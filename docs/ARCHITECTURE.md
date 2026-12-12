@@ -40,7 +40,10 @@ content/     moddable data, all JSON
 ## Steps
 
 1. **Done:** Node, Vite, TypeScript set up. The app runs unchanged inside Vite (`npm run dev`, `npm run build`).
-2. Split the CSS into `src/styles/`, then move the JS into typed modules with identical behaviour. Check with before/after screenshots.
+2. **In progress:** split the CSS, then move the JS into typed modules with identical behaviour.
+   - Done: CSS in `src/styles/` (10 files, same cascade order). App script in `src/app.js`, loaded by `src/main.ts`. Typed `src/core/`: `types.ts`, `time.ts`, `util.ts`, `content.ts`, `migrate.ts`.
+   - Next: state and storage (`core/state.ts`, `core/store.ts`), plan maths (`core/plan.ts`: `project`, `dur`, `cur`), animations (`fx/`), then the UI pieces (`ui/`).
+   - How it's checked: a fingerprint of every element's computed style, before and after, at 390px and 1280px in light and dark (must match exactly), plus a click-through of the main features.
 3. Move cards and themes into JSON packs with the three layers.
 4. Single-file build for the artifact.
 5. New features: mod editor, rarity plan theme, play mode.
