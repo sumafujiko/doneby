@@ -255,7 +255,7 @@ main{padding-bottom:140px}
  .empty{font:13px "Space Mono",monospace;color:var(--mut)}
  </style>
  <section class="sec planSec">
-  <div class="sh"><h3><span class="sl2">//</span> plan</h3><small id="planN"></small></div>
+  <div class="sh"><h3><button class="lvB" id="lvB" aria-expanded="false" aria-controls="plist" title="Open the plan as a list"><span class="sl2">//</span> plan <span class="lvI" aria-hidden="true">&#8801;</span></button></h3><small id="planN"></small></div>
   <div class="prog" id="prog" aria-hidden="true"><i></i></div>
   <div class="cap capS" id="capS" role="button" tabindex="0" aria-label="Wake up: start your day or set your wake time"><i></i><b>wake up</b><small id="capSt"></small><em id="capAvg"></em></div>
   <div id="list"></div>
@@ -263,6 +263,8 @@ main{padding-bottom:140px}
   <div class="cap capB" id="capB" role="button" tabindex="0" aria-label="Bedtime"><i></i><b>awake/by</b><small id="capBt"></small><em id="capBf"></em></div>
   <button class="add" id="addBtn">+ Add something</button>
  </section>
+ <div class="pscrim" id="pscrim" hidden></div>
+ <aside class="plist" id="plist" hidden aria-label="Plan as a list"><div class="plh"><b><span class="sl2">//</span> list</b><button id="plX" aria-label="Close the list">&#215;</button></div><ol id="plo"></ol><div class="plf" id="plf"></div></aside>
 
  <style>
  .cofc{display:grid;gap:18px}
@@ -536,6 +538,35 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing}
 
 /* fresh start: caps, footer, notes off */
 #notesSec,#fab{display:none!important}
+/* plan as a plain list: beside the tree on a wide screen, slides in on a phone */
+.lvB{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:inherit}
+.lvB:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.lvI{font:700 14px/1 "Space Mono",monospace;color:var(--mut);padding:1px 5px;border:1px solid var(--line);transition:color .2s,border-color .2s}
+.lvB:hover .lvI,.lvB[aria-expanded=true] .lvI{color:var(--acc);border-color:var(--acc)}
+.plist{position:fixed;z-index:7;top:0;right:0;bottom:0;width:min(360px,88vw);display:flex;flex-direction:column;background:var(--sf);border-left:1px solid var(--line);box-shadow:-20px 0 40px -20px rgba(0,0,0,.5);font:12px "Space Mono",monospace;transition:transform .32s var(--soft)}
+.plist.out{transform:translateX(105%)}
+.pscrim{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.35);transition:opacity .32s}.pscrim.out{opacity:0}
+.plh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.plh b{font:700 14px "Space Mono",monospace}.plh button{min-height:36px;min-width:36px;font-size:20px;background:none;color:var(--mut)}
+#plo{list-style:none;margin:0;padding:6px 0;overflow:auto;flex:1}
+#plo li{display:grid;grid-template-columns:30px 46px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 16px;border-left:3px solid transparent}
+#plo li.cur{border-left-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+#plo li.dn{color:var(--mut)}#plo li.dn .plt{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 60%,transparent)}
+#plo li.mn{opacity:.75}
+#plo .plk{width:24px;height:24px;min-height:0;padding:0;border:1px solid var(--line);background:none;color:transparent;font-size:13px;display:grid;place-items:center}
+#plo li.dn .plk{background:var(--acc);border-color:var(--acc);color:var(--on)}
+#plo .plk:hover{border-color:var(--acc)}
+#plo .pltm{color:var(--mut)}#plo li.cur .pltm{color:var(--acc);font-weight:700}
+#plo .plt{font:600 14px system-ui,sans-serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#plo li.dn .plt{color:var(--mut)}
+#plo .pll{color:var(--mut);text-align:right}
+.plf{padding:12px 16px;border-top:1px solid var(--line);color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}.plf b{color:var(--ink)}
+/* wide screen: sits beside the tree, no scrim */
+@media(min-width:1200px){.plist{top:calc(var(--toph,58px) + 16px);bottom:auto;max-height:calc(100vh - var(--toph,58px) - 32px);right:var(--lvm,16px);width:340px;border:1px solid var(--line);box-shadow:none}
+ .plist.out{transform:translateX(24px);opacity:0;transition:transform .32s var(--soft),opacity .25s}.pscrim{display:none}
+ /* the page slides left so the tree and the list sit side by side */
+ html{--lvw:min(980px,calc(100vw - 396px));--lvm:max(16px,calc((100vw - var(--lvw) - 364px)/2))}
+ main.wrap{transition:margin .32s var(--soft),max-width .32s var(--soft)}html.lvOn main.wrap{max-width:var(--lvw);margin-left:var(--lvm)}}
+html.calm .plist,html.calm .pscrim{transition:none}
 /* day progress bar behind the spine: pale theme tint at wake-up, deepening to full accent at finish */
 .planSec{position:relative}
 .prog{position:absolute;top:var(--pt,0);height:var(--ph,0);left:var(--px,50%);width:12px;margin-left:-6px;pointer-events:none;z-index:0;background:color-mix(in srgb,var(--ink) 5%,transparent)}
@@ -863,7 +894,7 @@ function renderList(){
  if(scanNext&&!RM)swapped.forEach(({nr,txt})=>{if(!txt)return;{const e=nr.querySelector('.tm b');if(e&&txt[0]&&e.textContent!==txt[0]&&/^\d\d:\d\d$/.test(txt[0])&&/^\d\d:\d\d$/.test(e.textContent)){const t=e.textContent;e.textContent=txt[0];flipTo(e,t,true)}}});
 }
 function autoTimer(){const d=D(),c=cur();if(!d.startedAt||!c||(timer&&timer.id===tid(c)))return;timer={date:DATE,id:tid(c),acc:0,run:Date.now(),rang:false};try{localStorage.setItem('dp-timer',JSON.stringify(timer))}catch(e){}}
-function render(){if(!sheet.hidden){pendingRender=true;return}renderHead();renderNow();renderList();renderCoffee(false);scanNext=false;requestAnimationFrame(progBar);
+function render(){if(!sheet.hidden){pendingRender=true;return}renderHead();renderNow();renderList();renderCoffee(false);scanNext=false;requestAnimationFrame(progBar);renderPlist();
  const w=$('wrapNote');if(document.activeElement!==w&&!listening)w.value=(D().wrap&&D().wrap.raw)||(D().wrap&&D().wrap.note)||'';
  const t=D().wrap&&D().wrap.tidy;$('tidy').hidden=!t;if(document.activeElement!==$('tidy'))$('tidy').value=t||''}
 
@@ -974,6 +1005,25 @@ function start(){
  const c=cur();if(c)c.startAt=now;save();render();
  scrollTo({top:0,behavior:'smooth'});
 }
+// ---- Build B: plan as a list (read + tick) ----
+const wideL=()=>matchMedia('(min-width:1200px)').matches;
+let plHTML='';
+function renderPlist(){const pl=$('plist');if(pl.hidden)return;const d=D(),p=project(),c=cur(),vis=d.items.filter(i=>i.status!=='dropped');
+ const h=vis.map(it=>{const dn=it.status==='done',cu=c&&c.id===it.id,t=dn?(it.doneAt?hm(it.doneAt):''):(cu&&!d.startedAt?'':(p.map[it.id]?hm(p.map[it.id]):'')),
+  ln=isRep(it)?(!dn&&it.repsDone?it.repsDone+'/'+it.reps:it.reps)+'×'+it.m+'m':it.m+'m';
+  return '<li data-id="'+it.id+'" class="'+(dn?'dn':'')+(cu?' cur':'')+(it.w==='minor'?' mn':'')+'"><button class="plk" aria-label="'+(dn?'Untick ':'Mark done: ')+esc(title(it))+'">&#10003;</button><span class="pltm">'+(cu&&d.startedAt?'now':t)+'</span><span class="plt">'+esc(title(it))+'</span><span class="pll">'+ln+'</span></li>'}).join('')||'<li><span></span><span></span><span class="plt" style="color:var(--mut)">Nothing on the plan.</span></li>';
+ const ft=(d.wokeAt?'<span>woke <b>'+hm(d.wokeAt)+'</b></span>':'')+'<span>start <b>'+(d.startedAt?hm(d.startedAt):'--:--')+'</b></span><span>done by <b>'+$('capEt').textContent+'</b></span>'+(d.bed?'<span>bed <b>'+hm(d.bed)+'</b></span>':'');
+ if(h+ft===plHTML)return;plHTML=h+ft;$('plo').innerHTML=h;$('plf').innerHTML=ft;
+ $('plo').querySelectorAll('li[data-id]').forEach(li=>{const it=D().items.find(i=>i.id===li.dataset.id);if(!it)return;
+  li.querySelector('.plk').onclick=()=>{if(it.status!=='done')return markDone(it);const ld=lastDone();if(ld&&ld.id!==it.id){if(!RM)li.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(5px)'},{transform:'none'}],{duration:300});return}undo(it)}})}
+function openPlist(){const pl=$('plist'),sc=$('pscrim');if(!pl.hidden&&!pl.classList.contains('out'))return;plHTML='';pl.hidden=false;sc.hidden=wideL();document.documentElement.classList.add('lvOn');$('lvB').setAttribute('aria-expanded','true');
+ pl.classList.add('out');sc.classList.add('out');renderPlist();requestAnimationFrame(()=>requestAnimationFrame(()=>{pl.classList.remove('out');sc.classList.remove('out')}));
+ if(wideL()){set.listOpen=true;saveSet()}else $('plX').focus()}
+function closePlist(){const pl=$('plist'),sc=$('pscrim');if(pl.hidden)return;document.documentElement.classList.remove('lvOn');$('lvB').setAttribute('aria-expanded','false');if(wideL()){set.listOpen=false;saveSet()}
+ const fin=()=>{pl.hidden=true;sc.hidden=true;pl.classList.remove('out');sc.classList.remove('out')};if(RM)return fin();pl.classList.add('out');sc.classList.add('out');setTimeout(fin,320)}
+$('lvB').onclick=()=>$('plist').hidden?openPlist():closePlist();$('plX').onclick=closePlist;$('pscrim').onclick=closePlist;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.hidden)closePlist()});
+setTimeout(()=>{if(set.listOpen&&wideL())openPlist()},0);
 // ---- Build B: wake node, 7-day wake average, awake/by bedtime ----
 const minOfDay=t=>{const d=new Date(t);return d.getHours()*60+d.getMinutes()};
 const atToday=(v,base)=>{const [h,m]=v.split(':').map(Number),d=new Date(base||Date.now());d.setHours(h,m,0,0);return d.getTime()};
@@ -1053,7 +1103,7 @@ setInterval(()=>{
   const card=ck&&ck.closest('.card');if(card)card.classList.toggle('over',rem<=0);
   if(rem<=0&&!timer.rang){timer.rang=true;beep(3);try{localStorage.setItem('dp-timer',JSON.stringify(timer))}catch(e){}}
  }
- renderHead();progBar();
+ renderHead();progBar();renderPlist();
 },1000);
 setInterval(()=>{if(!dragging&&!document.activeElement?.closest?.('#list'))renderList()},60000);
 
