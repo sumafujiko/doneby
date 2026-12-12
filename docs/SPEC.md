@@ -144,7 +144,7 @@ Settings also has: **Reset today to my day**, **Save today as my day**, **Try th
 ## 7. Roadmap (agreed order)
 
 1. **Finish polishing edit mode.** In progress, and the owner will stress-test it.
-2. **Build B:** done in the repo (Dec 2026): wake-up node with wake time and 7-day average, `awake/by` bedtime node, list view. Also added: the day progress bar and the flap-in top bar time. Not yet ported to the private artifact.
+2. **Build B:** done in the repo (Dec 2026): wake-up node with wake time and 7-day average, `awake/by` bedtime node, list view. Also added: the day progress bar and the flap-in top bar time. Ported to the private artifact too.
    - **Break nodes** (the `5 min` chips between cards) are plain today and will get something more interesting later. Ideas not decided yet.
 3. **Discuss play mode** and a gym-style rep display.
 4. **Real app:** Vite + TypeScript, an installable PWA and GitHub Pages, built with Claude Code (the owner uses WSL). Keep the artifact as the daily driver until the new app can hand data to Claude.
