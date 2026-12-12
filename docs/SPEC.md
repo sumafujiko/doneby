@@ -156,7 +156,7 @@ Settings also has: **Reset today to my day**, **Save today as my day**, **Try th
 1. **Finish polishing edit mode.** In progress, and the owner will stress-test it.
 2. **Build B:** done in the repo (Dec 2026): wake-up node with wake time and 7-day average, `awake/by` bedtime node, list view. Also added: the day progress bar and the flap-in top bar time. Ported to the private artifact too.
    - **Break nodes** (the `5 min` chips between cards) are plain today and will get something more interesting later. Ideas not decided yet.
-3. **Play mode:** designed (see section 2), not built yet. The plan is to build it after the Vite + TypeScript move.
+3. **Play mode:** designed (see section 2), not built yet.
 4. **Real app:** Vite + TypeScript, an installable PWA and GitHub Pages, built with Claude Code (the owner uses WSL). Keep the artifact as the daily driver until the new app can hand data to Claude.
 5. **Later:** a personal data page (history, wake/sleep, coffee spend), sleep tracking and accounts.
 
