@@ -41,6 +41,8 @@ This is the source of truth for how doneby should behave and look. It was writte
 
 **Art direction:** Nothing OS × Marathon (Bungie) × Destiny × ASCII terminal. That means blocky square shapes, square corner brackets on cards, the dot-matrix font **Doto** for big numbers, **Space Mono** for labels, `// section` headers, a red accent by default, and no rounded corners.
 
+**Square pixels:** dots are square pixels, never circles. This covers dot patterns, the dot field, nodes, toggles and swatches. It gives the numeric terminal/ASCII look. Keep to it in everything new.
+
 **Centre spine ("skill tree"):**
 - Cards alternate left and right of a dotted vertical spine. The user drags a card across the spine to change its side, and the side is saved per item.
 - On a phone (under 720px) it becomes a single column with the spine on the left.
@@ -170,15 +172,33 @@ Done: edit mode polish, Build B (wake node, 7-day wake average, `awake/by`, list
   - **plan:** a day.
   - **log:** what actually happened.
   - Built on top of it: import (paste/drop/open, with a preview, replace or append), export (JSON plus the Markdown summary for AIs), and an agent guide with example files.
-- **D. Windows app:** Tauri (a Rust app showing the same UI). Data folder `Documents\doneby\`, an inbox folder that agents can drop plan files into, timer notifications, a tray icon.
-- **E. Mobile:** an installable web app (PWA) first; Tauri mobile store apps later.
-- **Later:**
-  - A dashboard with graphs from the log.
-  - Accounts and sync.
-  - The full mod editor and rarity plan theme.
-  - **Play mode** (designed, see section 2).
-  - A single-file build for the artifact.
-  - **Break nodes** (the `5 min` chips are plain today; ideas not decided).
+- **E. Mobile, part 1:** the installable web app (PWA) is done (Dec 2026).
+
+**Finish the product first, port it last.** "Finished" means:
+- a plan you can produce, export and import
+- stats shown as graphs
+- everything works
+- one consistent design language
+
+Next, in order:
+- **F. Square pixels:** every round dot and node becomes a square pixel. See the design rule below.
+- **G. Structure:**
+  - feature folders under `src/features/`, each with its own code and CSS
+  - the UI in TypeScript
+  - readable formatting (Prettier)
+  - the blocky overrides folded into one style layer with design tokens
+- **H. Module editor and rarity theme:** edit modules and their fields in the app. Card size gets its own pixel frame.
+- **I. Stats dashboard:** graphs from the log.
+- **J. Play mode** (designed, see section 2).
+- **K. Break nodes.** The `5 min` chips are plain today; ideas not decided yet.
+- **L. A single-file build** for the Claude artifact.
+- **Then port:** the PC app (Tauri, a Rust app showing the same UI), then the store mobile apps (Tauri mobile), then accounts and sync.
+  - The PC app gets a data folder `Documents\doneby\`, an inbox folder that agents can drop plan files into, timer notifications and a tray icon.
+
+**Porting rules, so the port stays cheap:**
+- All data goes through `core/store.ts`.
+- Data only crosses the app's edge (import, export, downloads) in the doneby file format.
+- No browser-only API without a fallback.
 
 ## 8. Known gaps
 

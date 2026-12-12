@@ -20,7 +20,7 @@ button,.card,.it,.rep,.box,.tiles button,.cl button,.tg button,.sw button,.chips
 .chip{border-radius:0!important}
 /* ===== centre spine timeline ===== */
 #list{padding-left:0!important}
-#list::before{left:50%!important;transform:translateX(-1px);top:20px!important;bottom:20px!important;width:2px!important;background-image:radial-gradient(var(--mut) 1px,transparent 1.3px)!important;background-size:2px 7px!important;opacity:.7}
+#list::before{left:50%!important;transform:translateX(-1px);top:20px!important;bottom:20px!important;width:2px!important;background-image:conic-gradient(at 2px 2px,transparent 75%,var(--mut) 0)!important;background-size:2px 7px!important;opacity:.7}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);grid-template-areas:"b b b" "l n r" "sl . sr"}
 .row>.brk{grid-area:b}
 .row.L>.it{grid-area:l}.row.R>.it{grid-area:r}
@@ -28,7 +28,7 @@ button,.card,.it,.rep,.box,.tiles button,.cl button,.tg button,.sw button,.chips
 .subs{margin:8px 0 0!important}
 .row>.node{grid-area:n;position:relative!important;left:auto!important;top:auto!important;margin:0!important;align-self:center;justify-self:center;width:14px;height:14px;border-radius:0!important;transform:rotate(45deg)}
 .row.minor>.node{width:8px;height:8px}
-.row>.node::after{content:"";position:absolute;top:50%;width:24px;height:2px;margin-top:-1px;background-image:radial-gradient(var(--mut) 1px,transparent 1.3px);background-size:5px 2px;transform:rotate(-45deg);transform-origin:0 50%}
+.row>.node::after{content:"";position:absolute;top:50%;width:24px;height:2px;margin-top:-1px;background-image:conic-gradient(at 2px 2px,transparent 75%,var(--mut) 0);background-size:5px 2px;transform:rotate(-45deg);transform-origin:0 50%}
 .row.L>.node::after{left:50%;transform:rotate(-45deg) scaleX(-1);transform-origin:0 50%}
 .row.L>.node::after,.row.R>.node::after{display:none}
 .row.L>.it::before,.row.R>.it::before{display:none!important}
@@ -41,9 +41,9 @@ button,.card,.it,.rep,.box,.tiles button,.cl button,.tg button,.sw button,.chips
 .row.L>.it{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 7%,transparent)}
 .row .brk{position:relative;z-index:2}
 .row .brk b{background:var(--bg);border:1px solid var(--line)}
-.lnk{position:absolute;top:50%;height:2px;width:24px;margin-top:-1px;background-image:radial-gradient(var(--mut) 1px,transparent 1.3px);background-size:5px 2px}
+.lnk{position:absolute;top:50%;height:2px;width:24px;margin-top:-1px;background-image:conic-gradient(at 2px 2px,transparent 75%,var(--mut) 0);background-size:5px 2px}
 .row.L .lnk{right:-25px}.row.R .lnk{left:-25px}
-.row.cur .lnk,.row.done .lnk{background-image:radial-gradient(var(--acc) 1.1px,transparent 1.4px)}
+.row.cur .lnk,.row.done .lnk{background-image:conic-gradient(at 2px 2px,transparent 75%,var(--acc) 0)}
 @media (min-width:720px){
  .row.L>.it{direction:rtl}.row.L>.it>*{direction:ltr}
  .row.L .tm{align-items:flex-start;text-align:left}
@@ -95,7 +95,7 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing}
 #list.aimL::after,#list.aimR::after{display:none!important;content:"";position:absolute;top:0;bottom:0;width:50%;pointer-events:none;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--acc) 6%,transparent));transition:opacity .2s}
 #list.aimL::after{left:0;transform:scaleX(-1)}#list.aimR::after{right:0}
 .row.drag{transition:none}
-.row.connect .lnk{animation:conn .45s .12s cubic-bezier(.65,0,.35,1) both;background-image:radial-gradient(var(--acc) 1.2px,transparent 1.5px)!important}
+.row.connect .lnk{animation:conn .45s .12s cubic-bezier(.65,0,.35,1) both;background-image:conic-gradient(at 2px 2px,transparent 75%,var(--acc) 0)!important}
 .row.L.connect .lnk{transform-origin:100% 50%}.row.R.connect .lnk{transform-origin:0 50%}
 @keyframes conn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .row.connect>.node{animation:lock .5s .45s var(--spring)}

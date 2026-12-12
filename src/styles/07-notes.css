@@ -1,6 +1,6 @@
- .notes{background:var(--sf);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:16px;padding:20px;background-image:radial-gradient(color-mix(in srgb,var(--acc) 22%,transparent) .9px,transparent 1.2px);background-size:9px 9px;background-position:right -40px top -40px;background-repeat:no-repeat;background-clip:padding-box}
+ .notes{background:var(--sf);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:16px;padding:20px;background-image:conic-gradient(at 2px 2px,transparent 75%,color-mix(in srgb,var(--acc) 22%,transparent) 0);background-size:9px 9px;background-position:right -40px top -40px;background-repeat:no-repeat;background-clip:padding-box}
  .notes .sh h3{display:flex;align-items:center;gap:10px}
- .ndot{width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px var(--acc2);animation:railp 2s ease-in-out infinite}
+ .ndot{width:10px;height:10px;border-radius:0;background:var(--acc);box-shadow:0 0 0 4px var(--acc2);animation:railp 2s ease-in-out infinite}
  .notes textarea{width:100%;min-height:120px;font:16px/1.5 "Space Grotesk",sans-serif;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--sf);color:var(--ink);resize:vertical}
  .nrow{display:flex;gap:8px;margin-top:10px}
  .nrow button{flex:1}

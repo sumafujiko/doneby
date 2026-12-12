@@ -3,7 +3,7 @@ import { S } from '../core/state'
 import { $ } from '../core/util'
 import { RETRO } from '../ui/theme'
 
-/* hero dot field: dots swell and turn red near the pointer */
+/* hero dot field: square pixels that swell and turn red near the pointer */
 export function startDots(){
  const cv=$('dots'),hero=$('hero'),ctx=cv.getContext('2d');let W=0,H=0,dpr=1,px=-999,py=-999,act=0,raf=0,cols={};
  const probe=document.createElement('i');probe.style.display='none';hero.appendChild(probe);
@@ -19,7 +19,7 @@ export function startDots(){
    const d=Math.hypot(x-px,y-py),k=act*Math.max(0,1-d/REACH),e0=k*k*(3-2*k),e=RETRO?Math.round(e0*4)/4:e0;
    const r=R0+e*2.6,ox=d?(x-px)/d*e*4:0,oy=d?(y-py)/d*e*4:0;
    ctx.globalAlpha=fade*(e>.05?.4+e*.6:.32);ctx.fillStyle=e>.12?cols.acc:cols.dot;
-   ctx.beginPath();ctx.arc(x+ox,y+oy,r,0,6.283);ctx.fill();
+   const q=Math.max(2,Math.round(r*2));ctx.fillRect(Math.round(x+ox-q/2),Math.round(y+oy-q/2),q,q);
   }
   ctx.globalAlpha=1;
  }

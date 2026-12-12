@@ -7,10 +7,13 @@ Agreed with the owner in Dec 2026. Each step leaves the app working exactly as b
 ```
 src/
   core/      the engine, no UI: day model, finish-time maths, storage, data migrations
-  ui/        hero, NOW card, tree (keep renderList + rowCache keyed reconciliation), list view, sheets, settings
-  fx/        animations: scramble, split-flap, flap-in, progress bar
-  mods/      loads and validates packs, merges the layers
-  styles/    the CSS, split by area
+  app.ts     start-up only
+  core/      the engine, no UI: types, day model, finish-time maths, storage, modules, the doneby file format
+  features/  one folder per area of the page, each with its own .ts and .css:
+             head, spine (tree: keep renderList + rowCache keyed reconciliation, drag), now, list,
+             sheets, settings, coffee, notes, io (import/export/AI prompt), stats
+  fx/        animations: scramble, split-flap, flap-in, dot field, sound
+  styles/    tokens.css (colours, spacing, square-pixel dots, corner frames), base and shared controls
 src-tauri/   the Windows app (Rust): data folder, inbox watch, notifications, tray
 schema/      doneby.schema.json, the file format agents and imports use
 examples/    example plan files (generic, no personal data)
@@ -61,6 +64,8 @@ content/     moddable data, all JSON
    - Built-in cards become the default module pack; same three layers (default → optional → user).
    - Import, export, `docs/FOR-AGENTS.md` and `examples/*.doneby.json`.
    - Existing fields and card keys stay; items gain `values` for module fields.
-4. **Windows app:** `src-tauri/` (Rust, Tauri). It adds a file storage adapter (`Documents\doneby\`), an inbox folder watch for agent files, notifications and a tray icon. Vite stays the frontend.
-5. **Mobile:** PWA (manifest, icons, service worker), then Tauri mobile later.
-6. Later: dashboard, accounts/sync, mod editor + rarity plan theme, play mode, single-file artifact build.
+4. **Done:** PWA (manifest, icons, service worker).
+5. **Square pixels:** every dot pattern uses one square-dot token, and nodes, toggles and swatches are square.
+6. **Feature folders:** `src/ui/*.js` becomes `src/features/<area>/*.ts`, formatted with Prettier. Each area's CSS moves next to its code. The `10-blocky.css` overrides are folded into their base rules, without `!important`, and use the tokens. The check: the computed styles stay identical.
+7. **Module editor and rarity theme,** then the **stats dashboard** (`features/stats`, built from the log), play mode, break nodes, and the single-file artifact build.
+8. **Port last:** `src-tauri/` (Rust, Tauri) adds a file storage adapter (`Documents\doneby\`), an inbox folder watch, notifications and a tray icon. Vite stays the frontend. Then Tauri mobile, then accounts/sync.

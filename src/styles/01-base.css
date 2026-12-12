@@ -11,7 +11,7 @@ button.p{background:var(--acc);color:var(--on);font-weight:700}
 button:disabled{opacity:.4;cursor:default}
 .wrap{max-width:720px;margin:0 auto;padding:0 20px}
 @media (min-width:900px){main.wrap{max-width:980px}}
-.rip{position:absolute;width:var(--r);height:var(--r);border-radius:50%;background:currentColor;opacity:.16;transform:translate(-50%,-50%) scale(0);pointer-events:none;animation:rip .55s ease-out forwards}
+.rip{position:absolute;width:var(--r);height:var(--r);border-radius:0;background:currentColor;opacity:.16;transform:translate(-50%,-50%) scale(0);pointer-events:none;animation:rip .55s ease-out forwards}
 @keyframes rip{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
 @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes sel{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:none}}
