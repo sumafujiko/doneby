@@ -18,8 +18,10 @@ This is the source of truth for how doneby should behave and look. It was writte
 
 `wake up` (a fixed node at the top of the spine) → **Breakfast** → `finish` (a fixed node at the bottom).
 
-- The wake node shows "when you're ready", then the time you actually started.
+- The wake node is the start button (there is no separate *Start day* button). Before the day starts it gently pulses and says "tap when you're ready". Tapping it opens *Ready to begin?* with **Start now** and an optional **I woke up at __**. Wake time (`wokeAt`) and start time (`startedAt`) are separate, so a late start doesn't count as a late wake-up. After starting, tapping it again lets you fix the wake time.
+- Under the wake node: `woke HH:MM · avg HH:MM`. The average is over the **last 7 days before today** that have a wake time, read from the days saved on this device.
 - The finish node shows the projected end time.
+- Below finish sits an optional, faded **`awake/by`** bedtime node (dashed diamond). Tap it to set tonight's bedtime (saved per day as `bed`; times before wake-up count as after midnight). It shows the bedtime and the free time left after you're done, or `over` in the accent colour.
 - Everything else comes from the **Add** sheet, which has two groups:
   - **general:** Breakfast, Shower, Meditation, Morning walk, Reading (3×25 reps), Lunch, Coffee, Dinner, Cooking & shopping, Run, Gym, Free time, Fun reading.
   - **yours:** anything the user types under "or your own". It is saved in `set.lib` for next time.
@@ -49,9 +51,13 @@ This is the source of truth for how doneby should behave and look. It was writte
 - Rep blocks and the +/− buttons fold away during the drag and open again on drop.
 - To cancel, drop on the "drop here to cancel" zone at the bottom or press Esc.
 
+**Day progress bar:** a 12px bar behind the spine, from the wake node to the finish node. It fills down to the current card and creeps through it as its minutes pass (reps count per rep), with a glowing line at the tip. Colour goes from a pale tint of the theme accent at wake-up to full accent at finish. Before the day starts it's a faint empty track.
+
 **Headers:**
-- The sticky top bar shows `done/by` plus the finish time once you scroll. The time changes with a split-flap (departure-board) flip of only the digits that changed.
-- The `// plan` label sticks under the top bar until the plan ends.
+- The sticky top bar shows `done/by` plus the finish time once you scroll. The time **flaps into existence** like a departure board: each digit clacks through a couple of random digits and lands, left to right, with **no fade** (`flapIn()`). After that, changes flip only the digits that changed.
+- The `// plan` label sticks under the top bar until the plan ends. It is also a button (with a `≡` icon) that opens the **list view**.
+
+**List view:** a compact list of the plan: tick box, time (done time, `now`, or projected start), title, length. You can **tick** items (same rule: only the latest finished one can be unticked; others shake). Reordering stays in the tree. Footer: woke, start, done by, bed. On screens 1200px and wider it sits beside the tree (the main column narrows to fit) and stays open across reloads (`set.listOpen`); on narrower screens it slides in from the right over a scrim. Close with ×, Esc, or the scrim.
 
 **Number effects:**
 - The big finish time "scrambles" (terminal decode) when it changes. The scramble is longer the bigger the change.
@@ -112,6 +118,8 @@ Storage:
 | `brief` | morning brief notes |
 | `gap` | default break between items, in minutes |
 | `startedAt`, `plannedEnd` | when the day started, and the planned finish at that moment |
+| `wokeAt` | when you actually woke up (optional, set from the wake node) |
+| `bed` | tonight's bedtime for the `awake/by` node (optional) |
 
 **Settings fields:**
 
@@ -123,6 +131,7 @@ Storage:
 | `cafes[]`, `lastCafe` | the café list and the last café picked |
 | `theme`, `scheme`, `motion` | appearance settings |
 | `widgets{coffee,links}` | widget toggles |
+| `listOpen` | list view left open on a wide screen |
 | `libV`, `cafesV` | migration flags |
 
 Settings also has: **Reset today to my day**, **Save today as my day**, **Try the fresh start**, and **Export** (JSON, Markdown, coffee CSV).
@@ -135,10 +144,8 @@ Settings also has: **Reset today to my day**, **Save today as my day**, **Try th
 ## 7. Roadmap (agreed order)
 
 1. **Finish polishing edit mode.** In progress, and the owner will stress-test it.
-2. **Build B:**
-   - The wake-up node replaces the *Start day* button ("ready to begin"), with an optional actual wake time and an average wake time over the days.
-   - An optional `awake/by` bedtime end node that fades out, saved per day, so sleep data builds up over time.
-   - The `// plan` header opens a plain list view: side by side with the tree on PC, and as a slide-in panel on a phone.
+2. **Build B:** done in the repo (Dec 2026): wake-up node with wake time and 7-day average, `awake/by` bedtime node, list view. Also added: the day progress bar and the flap-in top bar time. Ported to the private artifact too.
+   - **Break nodes** (the `5 min` chips between cards) are plain today and will get something more interesting later. Ideas not decided yet.
 3. **Discuss play mode** and a gym-style rep display.
 4. **Real app:** Vite + TypeScript, an installable PWA and GitHub Pages, built with Claude Code (the owner uses WSL). Keep the artifact as the daily driver until the new app can hand data to Claude.
 5. **Later:** a personal data page (history, wake/sleep, coffee spend), sleep tracking and accounts.
@@ -148,3 +155,4 @@ Settings also has: **Reset today to my day**, **Save today as my day**, **Try th
 - Touch drag and long-press haven't been verified on a real phone.
 - The scheduled-task prompts are out of date (see section 6).
 - There is no licence yet; that is the owner's decision.
+- The 7-day wake average only reads days saved in this browser's `localStorage`. In the artifact, days synced from another device through `db` aren't counted unless they were also opened here.

@@ -52,8 +52,8 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 .seg.locked{opacity:.55}
 .brand{display:flex;align-items:baseline;font:900 26px/1 Doto,"Space Mono",monospace;letter-spacing:-.5px;margin-right:auto;white-space:nowrap}
 .brand .sl{color:var(--acc);margin:0 1px}
-.brand b{font:inherit;display:inline-block;max-width:0;overflow:hidden;opacity:0;margin-left:0;transition:max-width .55s var(--soft),opacity .35s,margin .45s var(--soft)}
-.top.stuck .brand b{max-width:5em;opacity:1;margin-left:12px}
+.brand b{font:inherit;display:inline-block;max-width:0;overflow:hidden;margin-left:0;transition:max-width .55s var(--soft),margin .45s var(--soft)}
+.top.stuck .brand b{max-width:5em;margin-left:12px}
 .date{margin-right:12px}
 @media(max-width:520px){.top.stuck .date{display:none}.brand{font-size:24px}}
 .more svg{width:16px;height:16px;fill:currentColor;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
@@ -255,12 +255,16 @@ main{padding-bottom:140px}
  .empty{font:13px "Space Mono",monospace;color:var(--mut)}
  </style>
  <section class="sec planSec">
-  <div class="sh"><h3><span class="sl2">//</span> plan</h3><small id="planN"></small></div>
-  <div class="cap capS"><i></i><b>wake up</b><small id="capSt"></small></div>
+  <div class="sh"><h3><button class="lvB" id="lvB" aria-expanded="false" aria-controls="plist" title="Open the plan as a list"><span class="sl2">//</span> plan <span class="lvI" aria-hidden="true">&#8801;</span></button></h3><small id="planN"></small></div>
+  <div class="prog" id="prog" aria-hidden="true"><i></i></div>
+  <div class="cap capS" id="capS" role="button" tabindex="0" aria-label="Wake up: start your day or set your wake time"><i></i><b>wake up</b><small id="capSt"></small><em id="capAvg"></em></div>
   <div id="list"></div>
   <div class="cap capE"><i></i><b>finish</b><small id="capEt"></small></div>
+  <div class="cap capB" id="capB" role="button" tabindex="0" aria-label="Bedtime"><i></i><b>awake/by</b><small id="capBt"></small><em id="capBf"></em></div>
   <button class="add" id="addBtn">+ Add something</button>
  </section>
+ <div class="pscrim" id="pscrim" hidden></div>
+ <aside class="plist" id="plist" hidden aria-label="Plan as a list"><div class="plh"><b><span class="sl2">//</span> list</b><button id="plX" aria-label="Close the list">&#215;</button></div><ol id="plo"></ol><div class="plf" id="plf"></div></aside>
 
  <style>
  .cofc{display:grid;gap:18px}
@@ -479,9 +483,9 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .row.connect>.node{animation:lock .5s .45s var(--spring)}
 @keyframes lock{0%{transform:rotate(45deg) scale(1)}40%{transform:rotate(45deg) scale(1.7);background:var(--acc);border-color:var(--acc)}100%{transform:rotate(45deg) scale(1)}}
 /* logo split-flap */
-.brand b span{display:inline-block;transform:perspective(220px) rotateX(-95deg);transform-origin:50% 60%;opacity:0;transition:transform .55s cubic-bezier(.34,1.56,.64,1) calc(var(--i)*70ms + 80ms),opacity .15s calc(var(--i)*70ms + 80ms)}
-.top.stuck .brand b span{transform:none;opacity:1}
-.top:not(.stuck) .brand b span{transition-delay:0s}
+/* the top-bar time flaps in like a departure board: no fade, the flips are driven by flapIn() */
+.brand b span{display:inline-block;transform:perspective(220px) rotateX(-90deg);transform-origin:50% 50%;backface-visibility:hidden;transition:transform .15s ease-in}
+.top.stuck .brand b span{transform:none;transition:none}
 /* dial: 0 at the top */
 .ringbox svg{transform:none!important}
 /* current card: scanlines */
@@ -534,10 +538,64 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing}
 
 /* fresh start: caps, footer, notes off */
 #notesSec,#fab{display:none!important}
+/* plan as a plain list: beside the tree on a wide screen, slides in on a phone */
+.lvB{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:inherit}
+.lvB:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.lvI{font:700 14px/1 "Space Mono",monospace;color:var(--mut);padding:1px 5px;border:1px solid var(--line);transition:color .2s,border-color .2s}
+.lvB:hover .lvI,.lvB[aria-expanded=true] .lvI{color:var(--acc);border-color:var(--acc)}
+.plist{position:fixed;z-index:7;top:0;right:0;bottom:0;width:min(360px,88vw);display:flex;flex-direction:column;background:var(--sf);border-left:1px solid var(--line);box-shadow:-20px 0 40px -20px rgba(0,0,0,.5);font:12px "Space Mono",monospace;transition:transform .32s var(--soft)}
+.plist.out{transform:translateX(105%)}
+.plist[hidden],.pscrim[hidden]{display:none}
+.pscrim{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.35);transition:opacity .32s}.pscrim.out{opacity:0}
+.plh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.plh b{font:700 14px "Space Mono",monospace}.plh button{min-height:36px;min-width:36px;font-size:20px;background:none;color:var(--mut)}
+#plo{list-style:none;margin:0;padding:6px 0;overflow:auto;flex:1}
+#plo li{display:grid;grid-template-columns:30px 46px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 16px;border-left:3px solid transparent}
+#plo li.cur{border-left-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+#plo li.dn{color:var(--mut)}#plo li.dn .plt{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 60%,transparent)}
+#plo li.mn{opacity:.75}
+#plo .plk{width:24px;height:24px;min-height:0;padding:0;border:1px solid var(--line);background:none;color:transparent;font-size:13px;display:grid;place-items:center}
+#plo li.dn .plk{background:var(--acc);border-color:var(--acc);color:var(--on)}
+#plo .plk:hover{border-color:var(--acc)}
+#plo .pltm{color:var(--mut)}#plo li.cur .pltm{color:var(--acc);font-weight:700}
+#plo .plt{font:600 14px system-ui,sans-serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#plo li.dn .plt{color:var(--mut)}
+#plo .pll{color:var(--mut);text-align:right}
+.plf{padding:12px 16px;border-top:1px solid var(--line);color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}.plf b{color:var(--ink)}
+/* wide screen: sits beside the tree, no scrim */
+@media(min-width:1200px){.plist{top:calc(var(--toph,58px) + 16px);bottom:auto;max-height:calc(100vh - var(--toph,58px) - 32px);right:var(--lvm,16px);width:340px;border:1px solid var(--line);box-shadow:none}
+ .plist.out{transform:translateX(24px);opacity:0;transition:transform .32s var(--soft),opacity .25s}.pscrim{display:none}
+ /* the page slides left so the tree and the list sit side by side */
+ html{--lvw:min(980px,calc(100vw - 396px));--lvm:max(16px,calc((100vw - var(--lvw) - 364px)/2))}
+ main.wrap{transition:margin .32s var(--soft),max-width .32s var(--soft)}html.lvOn main.wrap{max-width:var(--lvw);margin-left:var(--lvm)}}
+html.calm .plist,html.calm .pscrim{transition:none}
+/* day progress bar behind the spine: pale theme tint at wake-up, deepening to full accent at finish */
+.planSec{position:relative}
+.prog{position:absolute;top:var(--pt,0);height:var(--ph,0);left:var(--px,50%);width:12px;margin-left:-6px;pointer-events:none;z-index:0;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.prog i{position:absolute;inset:0;background:linear-gradient(color-mix(in srgb,var(--acc) 30%,var(--bg)),color-mix(in srgb,var(--acc) 65%,var(--bg)) 55%,var(--acc));opacity:.9;clip-path:inset(0 0 calc(100% - var(--pf,0px)) 0);transition:clip-path .8s var(--soft)}
+.prog i::after{content:"";position:absolute;left:-3px;right:-3px;top:var(--pf,0px);height:2px;margin-top:-2px;background:var(--acc);box-shadow:0 0 10px 2px color-mix(in srgb,var(--acc) 70%,transparent);transition:top .8s var(--soft)}
+.prog:not(.on) i::after{display:none}
+html.calm .prog i,html.calm .prog i::after{transition:none}
 .cap{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font:12px "Space Mono",monospace;color:var(--mut);position:relative}
 .cap i{width:14px;height:14px;border:2px solid var(--mut);background:var(--bg);transform:rotate(45deg);margin:4px 0 6px}
 .cap b{color:var(--ink);font-weight:700;text-transform:lowercase;letter-spacing:.5px}
 .capS.on i{background:var(--acc);border-color:var(--acc)}
+.cap em{font-style:normal;font-size:11px;color:var(--mut);opacity:.85}.cap em:empty{display:none}
+.capS,.capB{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.capS:hover b,.capB:hover b{color:var(--acc)}
+.capS:focus-visible,.capB:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+/* before the day starts, the wake node is the start button: it breathes */
+.capS:not(.on) i{animation:wakeP 2.4s ease-in-out infinite}
+@keyframes wakeP{50%{border-color:var(--acc);box-shadow:0 0 14px color-mix(in srgb,var(--acc) 55%,transparent)}}
+html.calm .capS:not(.on) i{animation:none;border-color:var(--acc)}
+/* bedtime: optional, faded, past the finish */
+.capB{opacity:.5;margin-top:6px;transition:opacity .3s}
+.capB:hover,.capB.set{opacity:.8}
+.capB i{border-style:dashed;width:10px;height:10px}
+@media(max-width:719px){.capB i{margin:0 6px 0 2px}}
+.capB.over em{color:var(--acc);opacity:1}
+.tin{display:block;width:100%;min-height:64px;margin:0 0 6px;padding:0 14px;border:0;border-radius:8px;background:var(--sf2);color:var(--ink);font:900 36px/1 Doto,"Space Mono",monospace;text-align:center}
+.nowc .hint.pre,#now .hint.pre{margin:0;padding:14px 0;text-align:center;font:12px "Space Mono",monospace;color:var(--mut)}#now .hint.pre b{color:var(--acc)}
+.box .hint{margin:0 0 8px;font:12px "Space Mono",monospace;color:var(--mut)}
 .capE i{border-color:var(--acc)}.capE small{color:var(--acc);font-weight:700}
 @media(max-width:719px){.cap{flex-direction:row;justify-content:flex-start;gap:10px;padding-left:8px}.cap i{margin:0 4px 0 0}}
 .foot{display:flex;justify-content:space-between;gap:12px;margin:56px 0 28px;padding-top:14px;border-top:1px solid var(--line);font:12px "Space Mono",monospace;color:var(--mut)}
@@ -679,6 +737,15 @@ function scan(el,to,delay,mag){
  el._scan=requestAnimationFrame(step);
 }
 /* split-flap: only the characters that change flip over, one after another */
+// split-flap entrance: each digit clacks through a couple of random digits, then lands; left to right, no fade
+function flapIn(el){flapIn.stop(el);if(RM)return;el.flaps=[];const sp=[...el.children];
+ sp.forEach((s,i)=>{const isD=/\d/.test(s.textContent),n=isD?3:1;let t=60+i*55;
+  for(let j=0;j<n;j++){const last=j===n-1,at=t;
+   el.flaps.push(setTimeout(()=>{const fin=(el.dataset.v||'')[i]??s.textContent;s.textContent=last?fin:String(Math.floor(Math.random()*10));
+    s.animate([{transform:'perspective(220px) rotateX(-90deg)'},{transform:'none'}],{duration:last?280:80,easing:last?'cubic-bezier(.34,1.56,.64,1)':'linear'})},at));
+   if(j===0)el.flaps.push(s.animate([{transform:'perspective(220px) rotateX(-90deg)'},{transform:'perspective(220px) rotateX(-90deg)'}],{duration:at}));
+   t+=last?0:85}})}
+flapIn.stop=el=>{(el.flaps||[]).forEach(f=>typeof f==='number'?clearTimeout(f):f.cancel());el.flaps=[];const v=el.dataset.v;if(v&&el.children.length===v.length)[...el.children].forEach((s,i)=>s.textContent=v[i])};
 function flipTo(el,to,quiet){
  const from=el.textContent;
  if(RM||!from||from.length!==to.length){el.innerHTML=to.split('').map((c,i)=>'<span style="--i:'+i+'">'+esc(c)+'</span>').join('');return}
@@ -705,7 +772,7 @@ function renderHead(){
  $('barI').style.width=(doneM+leftM?Math.round(doneM/(doneM+leftM)*100):0)+'%';
  const nd=d.items.filter(i=>i.status==='done').length;
  $('barA').textContent=nd+'/'+(nd+td.length)+' done';$('barB').textContent=td.length?hmin(leftM)+' left':'';
- document.querySelector('.capS small').textContent=d.startedAt?hm(d.startedAt):'when you’re ready';document.querySelector('.capS').classList.toggle('on',!!d.startedAt);$('planN').textContent=td.length?td.length+' · '+hmin(td.reduce((a,i)=>a+dur(i),0)):'';
+ document.querySelector('.capS small').textContent=d.startedAt?'started '+hm(d.startedAt):'tap when you’re ready';document.querySelector('.capS').classList.toggle('on',!!d.startedAt);$('planN').textContent=td.length?td.length+' · '+hmin(td.reduce((a,i)=>a+dur(i),0)):'';
  let fin,chip='';
  if(!d.startedAt){$('finLbl').textContent='done by';fin=td.length?hm(p.end):'--:--';$('finSub').textContent='if you start now'}
  else if(!c){const last=Math.max(d.startedAt,...d.items.filter(i=>i.doneAt).map(i=>i.doneAt));$('finLbl').textContent='finished';fin=hm(last);$('finSub').textContent='started '+hm(d.startedAt)+' · plan '+hm(d.plannedEnd)}
@@ -714,7 +781,8 @@ function renderHead(){
   $('finSub').textContent='started '+hm(d.startedAt)+' · plan '+hm(d.plannedEnd)}
  $('chip').hidden=!chip;if(chip&&$('chip').textContent!==chip)$('chip').textContent=chip;
  {const ce=document.querySelector('.capE small');if(ce)ce.textContent=fin;}
- if($('miniT').textContent!==fin){const mt=$('miniT');if(mt.textContent&&$('brand').closest('.top').classList.contains('stuck'))flipTo(mt,fin);else mt.innerHTML=fin.split('').map((ch,i)=>'<span style="--i:'+i+'">'+esc(ch)+'</span>').join('')}
+ renderCaps(d.startedAt&&!c?Math.max(d.startedAt,...d.items.filter(i=>i.doneAt).map(i=>i.doneAt)):p.end);
+ if($('miniT').dataset.v!==fin){const mt=$('miniT');mt.dataset.v=fin;flapIn.stop(mt);if(mt.textContent&&$('brand').closest('.top').classList.contains('stuck'))flipTo(mt,fin);else mt.innerHTML=fin.split('').map((ch,i)=>'<span style="--i:'+i+'">'+esc(ch)+'</span>').join('')}
  const f=$('fin');if(fin!==lastFin){const mm=x=>{const q=/^(\d\d):(\d\d)$/.exec(x);return q?+q[1]*60+ +q[2]:null},a=mm(lastFin),b=mm(fin),mag=a!=null&&b!=null?Math.min(Math.abs(b-a),1440-Math.abs(b-a)):20;
   if(lastFin&&scanNext)scan(f,fin,250,mag);else f.textContent=fin;lastFin=fin}
 }
@@ -723,7 +791,7 @@ function renderNow(){
  const d=D(),el=$('now'),c=cur(),key=d.startedAt?(c?c.id+'|'+(c.repsDone||0)+'|'+c.m+'|'+(c.shrunk?1:0)+'|'+(timer&&timer.id===tid(c)?(timer.run?'r':'p'):'-'):'end'):'pre'+todo().length;
  if(el.dataset.key===key&&key!=='pre0')return;el.dataset.key=key;
  if(!d.startedAt){
-  el.innerHTML=todo().length?'<button class="p go" id="go">Start day</button>':'';
+  el.innerHTML=todo().length?'<p class="hint pre">tap <b>wake up</b> in your plan to start the day</p>':'';
   if($('go'))$('go').onclick=start;return;
  }
  if(!c){el.innerHTML='<div class="card end"><h2>Done for today</h2></div>';return}
@@ -794,6 +862,12 @@ function flip(fn){
   const dy=b-a;if(Math.abs(dy)>1)r.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:520,easing:'cubic-bezier(.32,1.25,.6,1)'})});
 }
 let lastLH='',justDone=new Set(),openReps=new Set(),rowCache=new Map();
+// fill to the current card, creeping through it as its minutes pass
+function progBar(){const pg=$('prog');if(!pg||dragging)return;const sec=pg.parentElement,sr=sec.getBoundingClientRect(),a=sec.querySelector('.capS i').getBoundingClientRect(),b=sec.querySelector('.capE i').getBoundingClientRect();
+ const top=a.top+a.height/2-sr.top,h=Math.max(0,b.top+b.height/2-sr.top-top),d=D(),c=cur();let y=0;
+ if(d.startedAt){if(!c)y=h;else{const r=document.querySelector('.row[data-id="'+c.id+'"]');if(r){const rr=r.getBoundingClientRect(),run=timer&&timer.id===tid(c)?elapsed():(c.startAt?Date.now()-c.startAt:0);
+  const f=isRep(c)?Math.min(1,((c.repsDone||0)+Math.min(1,run/(c.m*60000||1)))/(c.reps||1)):Math.min(1,run/((dur(c)||1)*60000));y=Math.max(0,Math.min(h,rr.top-sr.top-top+f*rr.height))}}}
+ const st=pg.style;st.setProperty('--pt',top+'px');st.setProperty('--ph',h+'px');st.setProperty('--px',(a.left+a.width/2-sr.left)+'px');st.setProperty('--pf',y+'px');pg.classList.toggle('on',!!d.startedAt&&!!c)}
 function renderList(){
  if(dragging)return;
  const list=$('list'),d=D(),p=project(),c=cur(),vis=d.items.filter(i=>i.status!=='dropped');
@@ -821,7 +895,7 @@ function renderList(){
  if(scanNext&&!RM)swapped.forEach(({nr,txt})=>{if(!txt)return;{const e=nr.querySelector('.tm b');if(e&&txt[0]&&e.textContent!==txt[0]&&/^\d\d:\d\d$/.test(txt[0])&&/^\d\d:\d\d$/.test(e.textContent)){const t=e.textContent;e.textContent=txt[0];flipTo(e,t,true)}}});
 }
 function autoTimer(){const d=D(),c=cur();if(!d.startedAt||!c||(timer&&timer.id===tid(c)))return;timer={date:DATE,id:tid(c),acc:0,run:Date.now(),rang:false};try{localStorage.setItem('dp-timer',JSON.stringify(timer))}catch(e){}}
-function render(){if(!sheet.hidden){pendingRender=true;return}renderHead();renderNow();renderList();renderCoffee(false);scanNext=false;
+function render(){if(!sheet.hidden){pendingRender=true;return}renderHead();renderNow();renderList();renderCoffee(false);scanNext=false;requestAnimationFrame(progBar);renderPlist();
  const w=$('wrapNote');if(document.activeElement!==w&&!listening)w.value=(D().wrap&&D().wrap.raw)||(D().wrap&&D().wrap.note)||'';
  const t=D().wrap&&D().wrap.tidy;$('tidy').hidden=!t;if(document.activeElement!==$('tidy'))$('tidy').value=t||''}
 
@@ -932,6 +1006,57 @@ function start(){
  const c=cur();if(c)c.startAt=now;save();render();
  scrollTo({top:0,behavior:'smooth'});
 }
+// ---- Build B: plan as a list (read + tick) ----
+const wideL=()=>matchMedia('(min-width:1200px)').matches;
+let plHTML='';
+function renderPlist(){const pl=$('plist');if(pl.hidden)return;const d=D(),p=project(),c=cur(),vis=d.items.filter(i=>i.status!=='dropped');
+ const h=vis.map(it=>{const dn=it.status==='done',cu=c&&c.id===it.id,t=dn?(it.doneAt?hm(it.doneAt):''):(cu&&!d.startedAt?'':(p.map[it.id]?hm(p.map[it.id]):'')),
+  ln=isRep(it)?(!dn&&it.repsDone?it.repsDone+'/'+it.reps:it.reps)+'×'+it.m+'m':it.m+'m';
+  return '<li data-id="'+it.id+'" class="'+(dn?'dn':'')+(cu?' cur':'')+(it.w==='minor'?' mn':'')+'"><button class="plk" aria-label="'+(dn?'Untick ':'Mark done: ')+esc(title(it))+'">&#10003;</button><span class="pltm">'+(cu&&d.startedAt?'now':t)+'</span><span class="plt">'+esc(title(it))+'</span><span class="pll">'+ln+'</span></li>'}).join('')||'<li><span></span><span></span><span class="plt" style="color:var(--mut)">Nothing on the plan.</span></li>';
+ const ft=(d.wokeAt?'<span>woke <b>'+hm(d.wokeAt)+'</b></span>':'')+'<span>start <b>'+(d.startedAt?hm(d.startedAt):'--:--')+'</b></span><span>done by <b>'+$('capEt').textContent+'</b></span>'+(d.bed?'<span>bed <b>'+hm(d.bed)+'</b></span>':'');
+ if(h+ft===plHTML)return;plHTML=h+ft;$('plo').innerHTML=h;$('plf').innerHTML=ft;
+ $('plo').querySelectorAll('li[data-id]').forEach(li=>{const it=D().items.find(i=>i.id===li.dataset.id);if(!it)return;
+  li.querySelector('.plk').onclick=()=>{if(it.status!=='done')return markDone(it);const ld=lastDone();if(ld&&ld.id!==it.id){if(!RM)li.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(5px)'},{transform:'none'}],{duration:300});return}undo(it)}})}
+function openPlist(){const pl=$('plist'),sc=$('pscrim');if(!pl.hidden&&!pl.classList.contains('out'))return;plHTML='';pl.hidden=false;sc.hidden=wideL();document.documentElement.classList.add('lvOn');$('lvB').setAttribute('aria-expanded','true');
+ pl.classList.add('out');sc.classList.add('out');renderPlist();requestAnimationFrame(()=>requestAnimationFrame(()=>{pl.classList.remove('out');sc.classList.remove('out')}));
+ if(wideL()){set.listOpen=true;saveSet()}else $('plX').focus()}
+function closePlist(){const pl=$('plist'),sc=$('pscrim');if(pl.hidden)return;document.documentElement.classList.remove('lvOn');$('lvB').setAttribute('aria-expanded','false');if(wideL()){set.listOpen=false;saveSet()}
+ const fin=()=>{pl.hidden=true;sc.hidden=true;pl.classList.remove('out');sc.classList.remove('out')};if(RM)return fin();pl.classList.add('out');sc.classList.add('out');setTimeout(fin,320)}
+$('lvB').onclick=()=>$('plist').hidden?openPlist():closePlist();$('plX').onclick=closePlist;$('pscrim').onclick=closePlist;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.hidden)closePlist()});
+setTimeout(()=>{if(set.listOpen&&wideL())openPlist()},0);
+// ---- Build B: wake node, 7-day wake average, awake/by bedtime ----
+const minOfDay=t=>{const d=new Date(t);return d.getHours()*60+d.getMinutes()};
+const atToday=(v,base)=>{const [h,m]=v.split(':').map(Number),d=new Date(base||Date.now());d.setHours(h,m,0,0);return d.getTime()};
+const mm2hm=m=>pad(Math.floor(m/60)%24)+':'+pad(Math.round(m)%60);
+// average wake time over the last 7 days before today, from days saved on this device
+function wakeAvg(){const v=[];for(let k=1;k<=7;k++){const t=new Date();t.setDate(t.getDate()-k);const key='dp-'+t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
+  try{const x=JSON.parse(localStorage.getItem(key)||'null');if(x&&x.wokeAt)v.push(minOfDay(x.wokeAt))}catch(e){}}
+ return v.length?{m:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null}
+function openWake(){const d=D(),av=wakeAvg(),st=!!d.startedAt;
+ box.innerHTML='<h4>'+(st?'Your morning':'Ready to begin?')+'</h4>'+
+ '<p class="hint">I woke up at <span style="opacity:.7">(optional)</span></p><input class="tin" id="wk" type="time" value="'+(d.wokeAt?hm(d.wokeAt):'')+'" aria-label="Wake time">'+
+ '<p class="hint">'+(av?'average wake-up '+mm2hm(av.m)+' · last '+av.n+' day'+(av.n>1?'s':''):'your average wake-up shows here after a few days')+(st?' · started '+hm(d.startedAt):'')+'</p>'+
+ '<div class="opts">'+(st?'<button class="p" id="wkS">Save</button>':'<button class="p" id="wkGo">Start now<small>your plan begins at '+hm(Date.now())+'</small></button>')+'<button id="cx">'+(st?'Cancel':'Not yet')+'</button></div>';
+ openSheet();
+ const keep=()=>{const v=$('wk').value;if(v){let t=atToday(v);if(t>Date.now())t-=864e5;d.wokeAt=t}else delete d.wokeAt};
+ if($('wkGo'))$('wkGo').onclick=()=>{keep();pendingRender=true;closeSheet();start()};
+ if($('wkS'))$('wkS').onclick=()=>{keep();save();pendingRender=true;closeSheet()};
+ $('cx').onclick=closeSheet}
+function openBed(){const d=D();
+ box.innerHTML='<h4>awake/by</h4><p class="hint">when you want to be in bed tonight</p><input class="tin" id="bd" type="time" value="'+(d.bed?hm(d.bed):'')+'" aria-label="Bedtime">'+
+ '<div class="opts"><button class="p" id="bdS">Save</button>'+(d.bed?'<button id="bdX">Clear bedtime</button>':'')+'<button id="cx">Cancel</button></div>';
+ openSheet();
+ $('bdS').onclick=()=>{const v=$('bd').value;if(v){let t=atToday(v);const ref=d.wokeAt||d.startedAt||Date.now();if(t<ref-36e5)t+=864e5;d.bed=t}else delete d.bed;save();pendingRender=true;closeSheet()};
+ if($('bdX'))$('bdX').onclick=()=>{delete d.bed;save();pendingRender=true;closeSheet()};
+ $('cx').onclick=closeSheet}
+function renderCaps(endT){const d=D(),av=wakeAvg();
+ $('capAvg').textContent=[d.wokeAt?'woke '+hm(d.wokeAt):'',av?'avg '+mm2hm(av.m):''].filter(Boolean).join(' · ');
+ const b=$('capB');b.classList.toggle('set',!!d.bed);
+ if(!d.bed){$('capBt').textContent='+ bedtime';$('capBf').textContent='';b.classList.remove('over');return}
+ $('capBt').textContent=hm(d.bed);const free=Math.round((d.bed-endT)/60000);
+ $('capBf').textContent=free>=0?hmin(free)+' free':hmin(-free)+' over';b.classList.toggle('over',free<0)}
+{const on=(el,fn)=>{el.onclick=fn;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}}};on($('capS'),openWake);on($('capB'),openBed)}
 function stopTimer(){timer=null;try{localStorage.removeItem('dp-timer')}catch(e){}}
 function advance(){const n=cur();if(n&&!n.startAt)n.startAt=Date.now()}
 function markDone(it){justDone.add(it.id);ding();
@@ -979,7 +1104,7 @@ setInterval(()=>{
   const card=ck&&ck.closest('.card');if(card)card.classList.toggle('over',rem<=0);
   if(rem<=0&&!timer.rang){timer.rang=true;beep(3);try{localStorage.setItem('dp-timer',JSON.stringify(timer))}catch(e){}}
  }
- renderHead();
+ renderHead();progBar();renderPlist();
 },1000);
 setInterval(()=>{if(!dragging&&!document.activeElement?.closest?.('#list'))renderList()},60000);
 
@@ -1194,7 +1319,7 @@ function md(){
 }
 applyTheme();
 {const tb=$('brand').closest('.top');const st=()=>document.documentElement.style.setProperty('--toph',tb.offsetHeight+'px');st();try{new ResizeObserver(st).observe(tb)}catch(_){}}
-new IntersectionObserver(([e])=>$('brand').closest('.top').classList.toggle('stuck',!e.isIntersecting),{rootMargin:'-60px 0px 0px 0px'}).observe($('fin'));
+new IntersectionObserver(([e])=>{const top=$('brand').closest('.top'),was=top.classList.contains('stuck');top.classList.toggle('stuck',!e.isIntersecting);if(!was&&!e.isIntersecting)flapIn($('miniT'));else if(was&&e.isIntersecting)flapIn.stop($('miniT'))},{rootMargin:'-60px 0px 0px 0px'}).observe($('fin'));
 new IntersectionObserver(([e])=>$('fab').classList.toggle('hide',e.isIntersecting)).observe($('notesSec'));
 $('fab').onclick=()=>{$('notesSec').scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});setTimeout(()=>$('wrapNote').focus({preventScroll:true}),RM?0:450)};
 
