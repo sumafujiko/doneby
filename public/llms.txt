@@ -1,0 +1,16 @@
+# doneby
+
+> A one-page day planner. You line up activities on a spine; doneby tells you when you'll be done by, runs a timer for the current card, and logs what happened. AI agents can plan a day with the user and hand back a JSON plan file that doneby turns into the spine.
+
+To plan a day for a user, talk with them (what they want to do, how long, sets/reps, details like the book, bedtime), then reply with one JSON code block in the doneby format, version 1:
+
+{"doneby": 1, "kind": "plan", "plan": {"bed": "23:00", "gap": 5, "items": [{"module": "brk"}, {"module": "read", "reps": 3, "minutes": 25, "values": {"book": "To Kill a Mockingbird"}}, {"name": "Stretching", "icon": "🤸", "minutes": 15, "size": "small"}]}}
+
+The user pastes it into doneby (Settings → Import a plan, or anywhere on the page) and picks Replace today or Add to the end.
+
+## Docs
+
+- [Guide for agents](https://github.com/sumafujiko/doneby/blob/main/docs/FOR-AGENTS.md): the conversation, every field, built-in module ids, reading exports
+- [JSON Schema](https://github.com/sumafujiko/doneby/blob/main/schema/doneby.schema.json)
+- [Example: reading day](https://github.com/sumafujiko/doneby/blob/main/examples/reading-day.doneby.json)
+- [Example: training day](https://github.com/sumafujiko/doneby/blob/main/examples/gym-day.doneby.json)

@@ -22,12 +22,27 @@ The owner is GitHub user `sumafujiko`. He is not a professional developer (a beg
 ## Repo layout (today)
 
 ```
-index.html      the whole app: HTML + CSS + JS in one file, no build step
-README.md       public description
-AGENTS.md       this file
-CLAUDE.md       points here
-docs/SPEC.md    full spec, design language, data model, decisions, roadmap
+index.html            the page's HTML
+src/main.ts           entry; src/app.js is start-up (load, wire buttons, first render)
+src/core/             typed, no DOM: data types, plan maths, storage, modules, the doneby file format
+src/ui/               one file per area of the page (tree, NOW card, list, sheets, settings, import/export…)
+src/fx/               animations, sounds, the dot field
+src/styles/           the CSS, split by area (same cascade order)
+schema/               doneby.schema.json, the file format for agents and imports
+examples/             example .doneby.json plans (generic, no personal data)
+public/               manifest, icons, service worker (PWA), llms.txt
+docs/FOR-AGENTS.md    guide for AI agents: planning a day, every field, reading exports
+vite.config.ts        build config
+package.json          scripts: npm run dev / build / typecheck / check:examples
+README.md             public description
+AGENTS.md             this file
+CLAUDE.md             points here
+docs/SPEC.md          full spec, design language, data model, decisions, roadmap
+docs/ARCHITECTURE.md  the Vite + TypeScript move: target structure, mods, steps
+.claude/launch.json   dev server for Claude's browser preview
 ```
+
+Node is installed on Windows (`C:\Program Files\nodejs`). Run `npm run dev` for the dev server and `npm run build` to check types and build into `dist/`.
 
 ## Two copies of the app
 
@@ -38,7 +53,7 @@ Some changes apply to both copies (bug fixes, UI). For those, change the repo `i
 
 ## Rules for code changes
 
-- Keep it one self-contained `index.html` until the planned move to Vite + TypeScript (see the roadmap in SPEC).
+- The Vite + TypeScript move is in progress (see `docs/ARCHITECTURE.md`). Each step must leave the app working exactly as before. Storage keys, field names and card keys (`brk`, `shower`, `read`…) never change, so existing data and the artifact keep working.
 - Make small, incremental patches, and keep backups. Don't rewrite large sections without asking.
 - Rows are rendered with keyed reconciliation (`renderList` + `rowCache`). Don't replace it with innerHTML rebuilds, because that causes a visible "refresh" flash the owner hates.
 - Any action in a sheet (modal) that changes the day must set `pendingRender=true` before `closeSheet()`.

@@ -14,11 +14,22 @@ doneby is a one-page daily planner built around that question. You line up what 
 - **Timer:** a HUD-style dial; clicking it sets the length without starting it.
 - **Coffee log** (optional): home coffee is free, and you add your own cafés and prices.
 - **Themes and appearance:** 8 colour themes, light/dark/system, and smooth or reduced motion.
-- **Export:** everything as JSON, Markdown or CSV.
+- **Details on cards:** modules have fields, such as the book you're reading, shown on the card and kept in the log.
+- **Plan with an AI:** copy a planning prompt, talk your day through with Claude or another AI, and paste its answer back. doneby builds the spine from it. The file format is open: see [docs/FOR-AGENTS.md](docs/FOR-AGENTS.md), [the schema](schema/doneby.schema.json) and [examples](examples).
+- **Export:** today or everything as a `.doneby.json` file (plan, log and modules), or as Markdown or CSV.
+- **Installable:** add it to your phone's home screen; it works offline.
 
 ## Run it
 
-It's a single `index.html` with no build step. Open it in a browser or serve it with GitHub Pages. Your data stays in your browser (localStorage).
+It runs with [Vite](https://vite.dev). You need [Node.js](https://nodejs.org) installed.
+
+```
+npm install
+npm run dev      # open the local address it prints
+npm run build    # type-check and build into dist/
+```
+
+Your data stays in your browser (localStorage).
 
 ## Status
 

@@ -4,15 +4,26 @@ This is the source of truth for how doneby should behave and look. It was writte
 
 ## 1. Core idea
 
+- **Vision (Dec 2026):** know when your day is *done by*, build your own plan out of **modules** (the leaves on the spine: reading, gym, Anki…), and **track your own data**. Modules have settings and tags (e.g. Reading → book title, 3 sets × 25 min). An agent such as Claude can talk with you about your day, write a plan file, and doneby reads it and builds the spine. Everything can be exported for a dashboard or another AI. Data stays in local files the user owns; accounts come later.
 - **One question:** "What time will I be done if I do everything I want to do today?" The big number at the top is the projected finish time, labelled *done by HH:MM*. If you haven't started yet, it adds *if you start now*.
 - **One card at a time:** when the day is running, the *NOW* card shows the current activity, a timer and Done / Skip.
 - **Skipping isn't failing:** Skip first offers a smaller version of the activity (for example "2-minute rinse" instead of "Shower"), then *later* (moves it to the end) or *drop*, with an optional reason.
 - **Time moves forward:** finished items sit at the top in the order they were done. Only the most recently finished one can be unticked; trying to untick any other one shakes it. Dragging a finished card down into the plan asks "Untick …?".
 
-## 2. Two modes (planned split)
+## 2. Two modes
 
 - **Edit mode** (what exists now): build and arrange the plan. You can add, drag, change sides, resize, change lengths and breaks, change reps, and minus a rep off a finished card.
-- **Play mode** (future): the live day. Some edit features will be locked there. This split hasn't been built yet; check with the owner before designing it.
+- **Play mode** (designed Dec 2026, not built yet): the live day.
+  - **When:** starts with **Start now** on the wake node and ends when the last card is done. *Back to planning* (Settings) returns to edit mode.
+  - **Soft lock:** reorder, resize and editing upcoming lengths are hidden. A small **edit plan** button unlocks them for a moment. Still available: Done, Skip (smaller / later / drop), extending the current timer, and adding a spontaneous card.
+  - **Layout:** the NOW card grows to fill most of the first screen. The tree stays below as the timeline, with its progress bar.
+  - **Gym-style reps** (cards with reps, like Reading 3×25):
+    - The NOW card shows **SET 2/3** in the big Doto font, with the rep blocks underneath lighting up as you go.
+    - **Set done** starts a **rest countdown** (the break length). When it ends, you tap **Go** to start the next set; it doesn't start by itself.
+  - **Still open:**
+    - Where a spontaneous card goes (right after the current one?).
+    - How long *edit plan* stays unlocked.
+    - Whether the breaks between cards should use the same rest countdown. That would also give the break nodes their "something more interesting" (see roadmap).
 
 ## 3. Default plan for a new user
 
@@ -143,14 +154,36 @@ Settings also has: **Reset today to my day**, **Save today as my day**, **Try th
 
 ## 7. Roadmap (agreed order)
 
-1. **Finish polishing edit mode.** In progress, and the owner will stress-test it.
-2. **Build B:** done in the repo (Dec 2026): wake-up node with wake time and 7-day average, `awake/by` bedtime node, list view. Also added: the day progress bar and the flap-in top bar time. Ported to the private artifact too.
-   - **Break nodes** (the `5 min` chips between cards) are plain today and will get something more interesting later. Ideas not decided yet.
-3. **Discuss play mode** and a gym-style rep display.
-4. **Real app:** Vite + TypeScript, an installable PWA and GitHub Pages, built with Claude Code (the owner uses WSL). Keep the artifact as the daily driver until the new app can hand data to Claude.
-5. **Later:** a personal data page (history, wake/sleep, coffee spend), sleep tracking and accounts.
+Done: edit mode polish, Build B (wake node, 7-day wake average, `awake/by`, list view, day progress bar, flap-in top bar time; ported to the private artifact), design fixes, the start of the Vite + TypeScript move.
+
+- **A. UI fixes:** done (Dec 2026).
+  - The 10+ rep bar lines up with its + / −.
+  - Drag dots slide across the spine.
+  - The list view is a full-height right panel, like an artifact pane, with edit actions (move up/down, remove with undo, tap to edit, + Add).
+- **B. Finish the Vite move, step 2:** a storage adapter (`core/store.ts`) and the UI split into `src/ui/`.
+- **C. The doneby file format:** done (Dec 2026). `src/core/format.ts`, `schema/`, `examples/`, `docs/FOR-AGENTS.md`, `public/llms.txt`.
+  - Import: paste, open or drop a file, see a preview with the finish time, then replace today or add to the end.
+  - Export: copy today for an AI, export today, export everything, and copy a planning prompt.
+  - Cards carry `values` for module fields (e.g. the book), editable in the card's edit sheet. *Save as a module* stores user modules in settings (`mods`).
+  - The original plan for this phase: one versioned JSON format (`"doneby": 1`) with a JSON Schema in the repo. Three parts:
+  - **modules:** leaf definitions with typed fields and tags, and what they track.
+  - **plan:** a day.
+  - **log:** what actually happened.
+  - Built on top of it: import (paste/drop/open, with a preview, replace or append), export (JSON plus the Markdown summary for AIs), and an agent guide with example files.
+- **D. Windows app:** Tauri (a Rust app showing the same UI). Data folder `Documents\doneby\`, an inbox folder that agents can drop plan files into, timer notifications, a tray icon.
+- **E. Mobile:** an installable web app (PWA) first; Tauri mobile store apps later.
+- **Later:**
+  - A dashboard with graphs from the log.
+  - Accounts and sync.
+  - The full mod editor and rarity plan theme.
+  - **Play mode** (designed, see section 2).
+  - A single-file build for the artifact.
+  - **Break nodes** (the `5 min` chips are plain today; ideas not decided).
 
 ## 8. Known gaps
+
+- The planning prompt's "recent days" and *Export everything* use the days saved on this device (plus the synced db in the artifact). There is no cross-device sync on the web yet.
+- No in-app editor yet for a module's fields beyond "add a detail" on a card and *Save as a module*. The full mod editor is later.
 
 - Touch drag and long-press haven't been verified on a real phone.
 - The scheduled-task prompts are out of date (see section 6).

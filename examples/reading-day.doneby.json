@@ -1,0 +1,29 @@
+{
+  "doneby": 1,
+  "kind": "plan",
+  "note": "Example: a reading day. Built-in modules plus one new module (flashcards) defined in this file.",
+  "modules": [
+    {
+      "id": "flashcards",
+      "name": "Flashcards",
+      "icon": "🗂️",
+      "size": "medium",
+      "minutes": 20,
+      "description": "One deck, then stop.",
+      "fields": [{ "key": "deck", "label": "Deck", "type": "text" }]
+    }
+  ],
+  "plan": {
+    "gap": 5,
+    "bed": "23:00",
+    "items": [
+      { "module": "brk" },
+      { "module": "walk" },
+      { "module": "read", "reps": 3, "minutes": 25, "values": { "book": "To Kill a Mockingbird" } },
+      { "module": "lunch" },
+      { "module": "flashcards", "values": { "deck": "Spanish verbs" } },
+      { "module": "shower" },
+      { "module": "games", "minutes": 45 }
+    ]
+  }
+}

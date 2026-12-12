@@ -3,9 +3,15 @@
   "configurations": [
     {
       "name": "doneby",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8771", "--bind", "127.0.0.1"],
-      "port": 8771
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["node_modules/vite/bin/vite.js", "--port", "5173"],
+      "port": 5173
+    },
+    {
+      "name": "doneby-preview",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["node_modules/vite/bin/vite.js", "preview", "--port", "4173", "--strictPort"],
+      "port": 4173
     }
   ]
 }

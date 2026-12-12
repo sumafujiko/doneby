@@ -1,0 +1,62 @@
+// The NOW card: current activity, timer ring, Done / Skip.
+import { KIT } from '../core/content'
+import { D, cur, elapsed, info, isRep, tid, todo } from '../core/plan'
+import { S } from '../core/state'
+import { save } from '../core/store'
+import { pad } from '../core/time'
+import { $, esc } from '../core/util'
+import { ding } from '../fx/sound'
+import { markDone, repDone, setRep, toggleTimer } from './actions'
+import { render } from './render'
+import { openSkip } from './sheet'
+import { start } from './tree'
+import { valueText } from '../core/modules'
+
+export const C=2*Math.PI*96;
+const i0=c=>info(c).t+'|'+valueText(c);
+export function renderNow(){
+ const d=D(),el=$('now'),c=cur(),key=d.startedAt?(c?c.id+'|'+(c.repsDone||0)+'|'+c.m+'|'+(c.shrunk?1:0)+'|'+i0(c)+'|'+(S.timer&&S.timer.id===tid(c)?(S.timer.run?'r':'p'):'-'):'end'):'pre'+todo().length;
+ if(el.dataset.key===key&&key!=='pre0')return;el.dataset.key=key;
+ if(!d.startedAt){
+  el.innerHTML=todo().length?'<p class="hint pre">tap <b>wake up</b> in your plan to start the day</p>':'';
+  if($('go'))$('go').onclick=start;return;
+ }
+ if(!c){el.innerHTML='<div class="card end"><h2>Done for today</h2></div>';return}
+ const i=info(c),own=S.timer&&S.timer.id===tid(c),running=own&&S.timer.run,isR=isRep(c);
+ const rem=c.m*60000-(own?elapsed():0);
+ const repBar=isR?'<div class="reps">'+Array.from({length:c.reps},(_,k)=>'<button data-k="'+k+'" class="'+(k<(c.repsDone||0)?'on':k===(c.repsDone||0)?'now':'')+'">'+(k<(c.repsDone||0)?'✓ ':'')+'Rep '+(k+1)+'</button>').join('')+'</div>':'';
+ el.innerHTML='<div class="card nowc'+(running?' running':'')+'"><span class="crn"></span><div class="nl"><div class="kind">&gt; NOW'+(isR?' · '+((c.repsDone||0)+1)+'/'+c.reps:'')+(c.extra?' <span class="pill">bonus</span>':'')+(c.shrunk?' <span class="pill">small</span>':'')+'</div>'+
+ '<h2>'+(c.ic?'<span class="ic">'+esc(c.ic)+'</span> ':'')+esc(i.t)+'</h2>'+(valueText(c)?'<p class="tv">'+esc(valueText(c))+'</p>':'')+'<p class="det">'+esc(i.d)+'</p>'+repBar+kit(c)+'</div><div class="nr">'+
+ '<div class="ringbox" id="rb"><svg viewBox="0 0 220 220" id="ticks">'+TICKS+'<path class="hv" id="hv" d="M104 -2 L116 -2 L110 9 Z"/></svg><div class="tip" id="tip"></div>'+
+ '<div class="c"><div><div class="clock" id="clock">'+fmt(rem)+'</div><div class="adj"><button id="minus" aria-label="5 minutes less">−5</button>'+c.m+' min<button id="plus" aria-label="5 minutes more">+5</button></div></div></div></div>'+
+ '</div><div class="acts"><button class="w" id="tbtn">'+(running?'❚❚ Pause':own?'▶ Resume':'▶ Start timer')+'</button><button class="p" id="done">'+(isR&&(c.repsDone||0)+1<c.reps?'Rep done':'Done')+'</button><button id="skip">'+(isR&&c.repsDone?'Stop here':'Skip')+'</button></div></div>';
+ $('done').onclick=()=>isR?repDone(c):markDone(c);
+ bindRing(c);setTicks(rem);
+ el.querySelectorAll('.reps button').forEach(b=>b.onclick=()=>setRep(c,+b.dataset.k));$('skip').onclick=openSkip;$('tbtn').onclick=toggleTimer;
+ $('minus').onclick=()=>{c.m=Math.max(5,c.m-5);save();render()};
+ $('plus').onclick=()=>{c.m+=5;save();render()};
+}
+export function bindRing(c){
+ const rb=$('rb'),hv=$('hv'),tip=$('tip'),sv=$('ticks');if(!rb)return;
+ const at=e=>{const r=rb.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;let a=Math.atan2(x,-y);if(a<0)a+=2*Math.PI;return{r,min:Math.max(1,Math.round(a/(2*Math.PI)*60))||60}};
+ const mv=e=>{const {r,min}=at(e),aa=min/60*2*Math.PI;
+  hv.setAttribute('transform','rotate('+(min*6)+' 110 110)');
+  sv.querySelectorAll('.tk').forEach((t,i)=>t.classList.toggle('pv',i<min));
+  tip.innerHTML='<b>'+min+' min</b>set length';
+  tip.style.left=(r.width/2+Math.sin(aa)*r.width*.66)+'px';tip.style.top=(r.height/2-Math.cos(aa)*r.height*.66)+'px';
+  rb.classList.add('scrub')};
+ rb.onpointermove=mv;rb.onpointerleave=()=>{rb.classList.remove('scrub');sv.querySelectorAll('.tk.pv').forEach(t=>t.classList.remove('pv'))};
+ rb.onclick=e=>{if(e.target.closest('button'))return;const {min}=at(e);c.m=min;
+  if(S.timer&&S.timer.id===tid(c))S.timer.rang=false;
+  rb.classList.remove('scrub');ding(1);save();render()};
+}
+export const kit=c=>KIT[c.k]&&!c.shrunk&&(S.set.widgets||{}).links!==false?'<div class="kit">'+KIT[c.k].map(([n,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+n+' ↗</a>').join('')+'</div>':'';
+export const TICKS='<circle class="o1" cx="110" cy="110" r="106"/><circle class="o2" cx="110" cy="110" r="84"/>'+
+ Array.from({length:60},(_,i)=>'<rect class="tk'+(i%5?'':' q')+'" x="'+(i%5?108.5:108)+'" y="'+(i%5?13:11)+'" width="'+(i%5?3:4)+'" height="'+(i%5?3:7)+'" transform="rotate('+(i*6+3)+' 110 110)"/>').join('')+
+ [0,90,180,270].map(a=>'<line class="cx" x1="110" y1="0" x2="110" y2="8" transform="rotate('+a+' 110 110)"/>').join('')+
+ [45,135,225,315].map(a=>'<path class="br" d="M102 3 L110 0 L118 3" transform="rotate('+a+' 110 110)"/>').join('')+
+ [['00',110,30],['15',190,113],['30',110,196],['45',30,113]].map(([t,x,y])=>'<text class="ql" x="'+x+'" y="'+y+'">'+t+'</text>').join('')+
+ '<circle class="arc" id="arc" cx="110" cy="110" r="98" pathLength="60" stroke-dasharray="0 60" transform="rotate(-90 110 110)"/>';
+export function setTicks(rem){const sv=$('ticks');if(!sv)return;const lit=Math.max(0,Math.min(60,Math.ceil(rem/60000)));const a=$('arc');if(a)a.setAttribute('stroke-dasharray',Math.max(0,Math.min(60,rem/60000))+' 60');sv.querySelectorAll('.tk').forEach((t,i)=>{t.classList.toggle('on',i<lit);t.classList.toggle('edge',i===lit-1)})}
+export const ringOff=(rem,m)=>C*(1-Math.min(1,Math.max(0,rem/3600000)));
+export const fmt=ms=>{const neg=ms<0,s=Math.ceil(Math.abs(ms)/1000);return(neg?'+':'')+pad(Math.floor(s/60))+':'+pad(s%60)};

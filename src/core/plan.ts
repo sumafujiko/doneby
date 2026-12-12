@@ -1,0 +1,77 @@
+// The day's plan: building today from the template, card lengths, and when each card will start.
+// No DOM here, so it can be tested and reused (play mode, list view, a future app).
+import type { CardTpl, Day, Item } from './types'
+import { DEF, STARTER } from './content'
+import { S } from './state'
+import { today } from './time'
+import { uid } from './util'
+import { migrate } from './migrate'
+
+/** The date this page was opened on. The app keeps working on that day until reload. */
+export const DATE = today()
+
+/** The user's default day, or the starter day. */
+export const dayTpl = (): CardTpl[] => (Array.isArray(S.set.day) && S.set.day.length ? S.set.day : STARTER)
+
+/** A day item from a template. `used` keeps ids unique within the day. */
+export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
+  const k = t.k || 'c'
+  const it: Item = { id: (t.k && !used.has(t.k)) ? t.k : uid(), k, t: (k === 'read' && t.t === 'Japanese reading') ? 'Reading' : t.t, m: t.m, w: t.w || 'major', ic: t.ic || '', d: t.d || '', status: 'todo' }
+  if (t.side) it.side = t.side
+  if (!DEF[k] || t.extra) it.extra = !DEF[k]
+  if (k === 'read' || t.reps != null) { it.reps = t.reps ?? 3; it.repsDone = 0 }
+  if (t.values && Object.keys(t.values).length) it.values = JSON.parse(JSON.stringify(t.values))
+  if (t.gb != null) it.gb = t.gb
+  used.add(it.id)
+  return it
+}
+export const fromTpl = (tpl: CardTpl[]) => { const used = new Set<string>(); return tpl.map(t => mkFrom(t, used)) }
+/** A new item from a built-in card. */
+export const mk = (k: string) => mkFrom(Object.assign({ k }, DEF[k]), new Set(D().items.map(i => i.id)))
+
+/** Today, always ready: created from the template if empty, migrated, with a coffee list. */
+export const D = (): Day => {
+  if (!S.day) S.day = { date: DATE, brief: {} } as Day
+  if (!S.day.items || !S.day.items.length) S.day.items = fromTpl(dayTpl())
+  migrate(S.day)
+  if (!S.day.coffee) S.day.coffee = []
+  return S.day
+}
+
+export const lastDone = () => { const dn = D().items.filter(i => i.status === 'done'); return dn[dn.length - 1] }
+/** Break between cards, minutes. */
+export const gap = () => (D().gap ?? 5)
+export const isRep = (x: Item | null | undefined) => !!x && (x.k === 'read' || (x.reps || 0) > 0 || (x.repsDone || 0) > 0)
+/** Reps (or 1) still to do. */
+export const left = (it: Item) => isRep(it) ? ((it.reps || 0) - (it.repsDone || 0)) : 1
+/** Minutes this card still needs, including breaks between its reps. */
+export const dur = (it: Item) => { const n = left(it); return n <= 0 ? 0 : n * it.m + (n - 1) * gap() }
+export const title = (it: Item) => it.t || (DEF[it.k] && DEF[it.k].t) || 'Activity'
+/** Title and description to show for a card. */
+export const info = (it: Item) => {
+  if (it.extra || !DEF[it.k]) return { t: title(it), d: it.d || '' }
+  if (it.shrunk) return { t: it.t, d: 'Smaller version of: ' + DEF[it.k].t }
+  const d = (S.set.desc && S.set.desc[it.k]) || DEF[it.k].d
+  return { t: title(it), d }
+}
+export const todo = () => D().items.filter(i => i.status === 'todo')
+/** The card being done now (only once the day has started). */
+export const cur = () => D().startedAt ? todo()[0] : null
+
+/** Timer id: card id plus rep number, so each rep has its own timer. */
+export const tid = (c: Item | null | undefined) => c ? c.id + '#' + (isRep(c) ? (c.repsDone || 0) : 0) : ''
+export const tOf = (it: Item) => !!S.timer && S.timer.id.split('#')[0] === it.id
+/** Milliseconds on the running timer. */
+export const elapsed = () => S.timer ? S.timer.acc + (S.timer.run ? Date.now() - S.timer.run : 0) : 0
+
+/** Start time (ms) of every card still to do, and when the day will finish. */
+export function project() {
+  const now = Date.now(), c = cur(), out: Record<string, number> = {}
+  let t = now
+  todo().forEach((it, i) => {
+    let start = i === 0 ? now : t + (it.gb ?? gap()) * 60000, end = start + dur(it) * 60000
+    if (c && it.id === c.id && S.timer && S.timer.id === tid(c)) { const el = elapsed(); start = now - el; end = now + Math.max(0, dur(it) * 60000 - el) }
+    out[it.id] = start; t = end
+  })
+  return { map: out, end: t }
+}
