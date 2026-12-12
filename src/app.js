@@ -1,39 +1,15 @@
 // doneby app code, moved unchanged from index.html (Vite move, step 2).
 // It is being split into typed modules under src/core, src/fx and src/ui.
+import { DEF, GENERAL, STARTER, MINS, GAPS, EXTRAS, REASONS, CAFES, DRINKS, THEMES, KIT } from './core/content'
+import { pad, today, hm, hmin, mm2hm, minOfDay, atToday, eur } from './core/time'
+import { $, esc, uid } from './core/util'
+import { migrate } from './core/migrate'
 {
-const DEF={
- walk:{t:'Morning walk',m:30,w:'mid',ic:'🚶',d:'Straight out the door.',s:['10-minute walk round the block',10]},
- brk:{t:'Breakfast',m:15,w:'minor',ic:'🍳',d:'With a full glass of water.',s:['Just a glass of water and something quick',5]},
- shower:{t:'Shower',m:10,w:'minor',ic:'🚿',d:'',s:['2-minute rinse',3]},
- med:{t:'Meditation',m:15,w:'minor',ic:'🧘',d:'Focus on your breathing.',s:['5 minutes of breathing',5]},
- read:{t:'Reading',m:25,reps:3,w:'major',ic:'📖',d:'Phone away. One rep at a time.',s:['One 10-minute rep',10]}
-};
-const GENERAL=['brk','shower','med','walk','read'];
-const STARTER=[{k:'brk',t:DEF.brk.t,m:DEF.brk.m,w:DEF.brk.w,ic:DEF.brk.ic}];
-const MINS=[15,20,30,60],GAPS=[0,5,10,15];
-const EXTRAS=[
- {t:'Lunch',m:30,w:'minor',ic:'🥪',d:''},
- {t:'Coffee',m:15,w:'minor',ic:'☕',d:''},
- {t:'Cooking & shopping',m:45,w:'minor',ic:'🛒',d:'Check the fridge first.'},
- {t:'Dinner',m:30,w:'minor',ic:'🍝',d:''},{t:'Run',m:30,w:'major',ic:'🏃',d:''},{t:'Gym',m:60,w:'major',ic:'🏋️',d:''},
- {t:'Free time: games',m:60,w:'major',ic:'🎮',d:'This is planned. Enjoy it without guilt.'},
- {t:'Fun reading',m:30,w:'major',ic:'📚',d:'Whatever you feel like reading.'}
-];
-const REASONS=['Tired','No time','Not feeling it','Something came up'];
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pad=n=>String(n).padStart(2,'0');
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
-const eur=n=>'€'+(Math.round(n*100)/100).toFixed(2);
 const DATE=today(),LS='dp-'+DATE,C=2*Math.PI*96;
 const TICK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const GRIP='<svg viewBox="0 0 14 14" fill="currentColor"><circle cx="4" cy="3" r="1.3"/><circle cx="10" cy="3" r="1.3"/><circle cx="4" cy="7" r="1.3"/><circle cx="10" cy="7" r="1.3"/><circle cx="4" cy="11" r="1.3"/><circle cx="10" cy="11" r="1.3"/></svg>';
 let RM=false,RETRO=false;
 let day=null,db=null,dl=null,dict=null,sample=null,timer=null,actx=null,dragging=false;
-const CAFES=[{n:'Home',p:0}];
-const DRINKS=['Cappuccino','Flat white','Latte','Americano','Espresso','Mocha'];
-const THEMES=[['Red','#d71921','#fff'],['Mono','var(--ink)','var(--bg)'],['Blue','#2f6bff','#fff'],['Violet','#7c5cff','#fff'],['Green','#19c37d','#04170d'],['Amber','#ffb020','#1b1200'],['Pink','#ff3d8b','#fff'],['Cyan','#00b8d9','#00161b']];
 let set={reps:3,cafes:CAFES.slice(),cafesV:1,lastCafe:'Home',theme:'Red',scheme:'system',widgets:{coffee:true,links:false},lib:[],libV:1},setLoaded=false,pendingRender=false;
 try{const s=localStorage.getItem(LS);if(s)day=JSON.parse(s)}catch(e){}
 try{const s=localStorage.getItem('dp-timer');if(s){const t=JSON.parse(s);if(t.date===DATE)timer=t}}catch(e){}
@@ -45,25 +21,9 @@ $('date').textContent=dt.toLocaleDateString('en-IE',{weekday:'short',day:'numeri
 function applyTheme(){if(!set.motion||set.motion==='full'||set.motion==='retro')set.motion='smooth';RM=set.motion==='reduced';RETRO=false;document.documentElement.classList.toggle('calm',RM);document.documentElement.classList.remove('retro');const t=THEMES.find(x=>x[0]===set.theme)||THEMES[0],r=document.documentElement.style;r.setProperty('--acc',t[1]);r.setProperty('--on',t[2]);r.colorScheme=set.scheme==='light'?'light':set.scheme==='dark'?'dark':'';
  const w=set.widgets||{};$('cofSec').hidden=w.coffee===false;window.dispatchEvent(new Event('themechange'))}
 const dayTpl=()=>(Array.isArray(set.day)&&set.day.length?set.day:STARTER);
-const uid=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const mkFrom=(t,used)=>{const k=t.k||'c',it={id:(t.k&&!used.has(t.k))?t.k:uid(),k,t:(k==='read'&&t.t==='Japanese reading')?'Reading':t.t,m:t.m,w:t.w||'major',ic:t.ic||'',d:t.d||'',status:'todo'};if(t.side)it.side=t.side;if(!DEF[k]||t.extra)it.extra=!DEF[k];if(k==='read'||t.reps!=null){it.reps=t.reps??3;it.repsDone=0}used.add(it.id);return it};
 const fromTpl=tpl=>{const used=new Set();return tpl.map(t=>mkFrom(t,used))};
 const mk=k=>mkFrom(Object.assign({k},DEF[k]),new Set(D().items.map(i=>i.id)));
-function migrate(d){
- if(!d.v3){d.v3=1;const w=d.items.find(i=>i.k==='walk'&&i.status==='todo'&&i.m===20);if(w)w.m=30;const b=d.items.find(i=>i.k==='brk');if(b&&/Porridge/.test(b.t))b.t='Breakfast'}
- const rs=d.items.filter(i=>/^r[123]$/.test(i.k));
- if(rs.length){const at=d.items.indexOf(rs[0]),done=rs.filter(i=>i.status==='done');
-  const it={id:'read',k:'read',t:DEF.read.t,m:rs[0].m,reps:3,repsDone:done.length,status:'todo'};if(done.length===3){it.status='done';it.doneAt=Math.max(...done.map(i=>i.doneAt||0))}
-  d.items=d.items.filter(i=>!rs.includes(i));d.items.splice(at,0,it)}
- {const so=new Set(),si=new Set();d.items=d.items.filter(i=>{if(!i||so.has(i))return false;so.add(i);return true});d.items.forEach(i=>{if(si.has(i.id))i.id=uid();si.add(i.id)})}
- d.items.forEach(i=>{if(i.k==='read'&&i.t==='Japanese reading')i.t='Reading'});
- if(!d.v4){d.v4=1;d.items.forEach(i=>{if(DEF[i.k])i.w=DEF[i.k].w})}
- {let prev=null;d.items.forEach((i,ix)=>{if(!i.side)i.side=prev?(prev==='L'?'R':'L'):(ix%2?'R':'L');prev=i.side})}
- d.items.forEach(i=>{const df=DEF[i.k]||EXTRAS.find(x=>x.t===i.t)||{};if(!i.w)i.w=df.w||'major';if(i.ic==null)i.ic=df.ic||'';if(!i.t)i.t=df.t||'Activity'});
- // time moves forward: finished activities sit at the top, in the order they were finished
- const dn=d.items.filter(i=>i.status==='done').sort((a,b)=>(a.doneAt||0)-(b.doneAt||0));
- if(dn.length){const rest=d.items.filter(i=>i.status!=='done');const nx=dn.concat(rest);if(nx.some((x,i)=>x!==d.items[i]))d.items=nx}
-}
 const D=()=>{if(!day)day={date:DATE,brief:{}};if(!day.items||!day.items.length)day.items=fromTpl(dayTpl());migrate(day);if(!day.coffee)day.coffee=[];return day};
 const lastDone=()=>{const dn=D().items.filter(i=>i.status==='done');return dn[dn.length-1]};
 const gap=()=>(D().gap??5);
@@ -155,7 +115,6 @@ function countUp(el,to){
   if(p<1)requestAnimationFrame(step);else{el.classList.remove('glow');void el.offsetWidth;el.classList.add('glow')}};
  requestAnimationFrame(step);
 }
-const hmin=m=>{const h=Math.floor(m/60),r=m%60;return(h?h+'h ':'')+pad(r)+'m'};
 function renderHead(){
  const d=D(),p=project(),c=cur(),td=todo();
  const brief=d.brief&&d.brief.note;$('brief').hidden=!brief;$('brief').textContent=brief||'';
@@ -215,7 +174,6 @@ function bindRing(c){
   if(timer&&timer.id===tid(c))timer.rang=false;
   rb.classList.remove('scrub');ding(1);save();render()};
 }
-const KIT={read:[['ッツ Reader','https://reader.ttsu.app'],['Lo-fi','https://www.youtube.com/watch?v=jfKfPfyJRdk']]};
 const kit=c=>KIT[c.k]&&!c.shrunk&&(set.widgets||{}).links!==false?'<div class="kit">'+KIT[c.k].map(([n,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+n+' ↗</a>').join('')+'</div>':'';
 const TICKS='<circle class="o1" cx="110" cy="110" r="106"/><circle class="o2" cx="110" cy="110" r="84"/>'+
  Array.from({length:60},(_,i)=>'<rect class="tk'+(i%5?'':' q')+'" x="'+(i%5?108.5:108)+'" y="'+(i%5?13:11)+'" width="'+(i%5?3:4)+'" height="'+(i%5?3:7)+'" transform="rotate('+(i*6+3)+' 110 110)"/>').join('')+
@@ -422,9 +380,6 @@ $('lvB').onclick=()=>$('plist').hidden?openPlist():closePlist();$('plX').onclick
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.hidden)closePlist()});
 setTimeout(()=>{if(set.listOpen&&wideL())openPlist()},0);
 // ---- Build B: wake node, 7-day wake average, awake/by bedtime ----
-const minOfDay=t=>{const d=new Date(t);return d.getHours()*60+d.getMinutes()};
-const atToday=(v,base)=>{const [h,m]=v.split(':').map(Number),d=new Date(base||Date.now());d.setHours(h,m,0,0);return d.getTime()};
-const mm2hm=m=>pad(Math.floor(m/60)%24)+':'+pad(Math.round(m)%60);
 // average wake time over the last 7 days before today, from days saved on this device
 function wakeAvg(){const v=[];for(let k=1;k<=7;k++){const t=new Date();t.setDate(t.getDate()-k);const key='dp-'+t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
   try{const x=JSON.parse(localStorage.getItem(key)||'null');if(x&&x.wokeAt)v.push(minOfDay(x.wokeAt))}catch(e){}}
