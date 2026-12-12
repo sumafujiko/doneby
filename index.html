@@ -213,7 +213,8 @@ main{padding-bottom:140px}
  .row.cur .dd{background-image:radial-gradient(var(--acc) 1.4px,transparent 1.8px);opacity:1}
  .nm small{display:block;font:11px "Space Mono",monospace;color:var(--acc)}
  .tm{font:12px "Space Mono",monospace;color:var(--mut);text-align:right;padding:4px 8px;min-height:44px;background:none;display:flex;flex-direction:column;justify-content:center;align-items:flex-end}
- button.tm:hover{background:var(--sf2)}
+ /* hover keeps the card's glow and dots: no solid fill, just an accent outline */
+ button.tm:hover{background:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent)}button.tm:hover .ln{color:var(--acc)}
  .tm b{display:block;color:var(--ink);font-weight:700;font-size:14px}
  .row.cur .tm b{color:var(--acc)}
  .tick{width:48px;min-height:48px;padding:0;display:grid;place-items:center}
@@ -458,6 +459,7 @@ button,.card,.it,.rep,.box,.tiles button,.cl button,.tg button,.sw button,.chips
 .set.ok{background:var(--acc);border-color:var(--acc);color:var(--on)}.set.ok b{color:var(--on)}
 .set.now{border-color:var(--acc);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);animation:railp 1.8s ease-in-out infinite}
 .set:disabled{opacity:1;cursor:default}
+.set:not(:disabled):not(.ok):hover{border-color:var(--acc);color:var(--acc)}
 .setc{display:flex;gap:4px;align-self:flex-start}
 .setc button{min-height:34px;width:34px;padding:0;font:700 12px/1 "Space Mono",monospace;background:var(--sf2);color:var(--mut)}
 .setc button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
@@ -529,8 +531,6 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .seg.now{border-color:var(--acc);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .seg:hover:not(:disabled){background:var(--ink);color:var(--bg)}
 .seg:disabled{opacity:1;cursor:default}
-@media(any-hover:hover){.sqw:hover>.segs{opacity:1;pointer-events:auto}.sqw:hover>.segs .seg{transform:none}.sqw:hover>.bar{opacity:0}}
-.sqw.open>.segs{opacity:1;pointer-events:auto}.sqw.open>.segs .seg{transform:none}.sqw.open>.bar{opacity:0}
 .done .setc button{opacity:.9}
 /* sticky plan label, until the plan ends */
 .planSec>.sh{position:sticky;top:var(--toph,58px);z-index:3;margin:0 -12px 14px;padding:10px 12px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -842,7 +842,8 @@ function rowHTML(it,p,c,ix){
  let subs='';
  if(isR){const rd=done?(it.repsDone||it.reps||0):(it.repsDone||0),t0=p.map[it.id],n=it.reps||0,cols=Math.min(3,Math.max(1,n));
   const remOk=done?!locked:n>Math.max(1,rd);const ctl='<span class="setc"><button class="sadd" aria-label="Add a rep"'+(done&&locked?' disabled':'')+'>+</button><button class="srem" aria-label="'+(done?'Take off the last rep (unticks it)':'Remove a rep')+'"'+(remOk?'':' disabled')+'>−</button></span>';
-  if(n>9){const segs=Array.from({length:n},(_,k)=>'<button class="seg'+(k<rd?' ok':isC&&k===rd?' now':'')+'" style="--i:'+k+'" data-k="'+k+'" aria-label="'+(k<rd?'Undo':'Tick')+' rep '+(k+1)+'"'+(done||k<rd-1?' disabled':'')+'><i>'+(k+1)+'</i></button>').join('');subs='<div class="subs sets sq"><div class="sqw'+(openReps.has(it.id)?' open':'')+'"><button class="set bar'+(isC?' now':'')+'" style="--f:'+(n?rd/n*100:0)+'%" aria-label="Show all '+n+' reps"><b>'+rd+'/'+n+'</b><span>reps</span></button><div class="segs">'+segs+'</div></div>'+ctl+'</div>'}
+  // 10+ reps: just a progress bar (no cube split); tapping it ticks the next rep, the − button takes one off
+  if(n>9){subs='<div class="subs sets sq"><div class="sqw"><button class="set bar'+(isC?' now':'')+'" style="--f:'+(n?rd/n*100:0)+'%" data-k="'+rd+'" aria-label="'+(done?'All '+n+' reps done':'Tick rep '+(rd+1)+' of '+n)+'"'+(done?' disabled':'')+'><b>'+rd+'/'+n+'</b><span>reps</span></button></div>'+ctl+'</div>'}
   else subs='<div class="subs sets"><div class="sgrid">'+Array.from({length:Math.ceil(n/3)},(_,rw)=>'<div class="srow">'+Array.from({length:Math.min(3,n-rw*3)},(_,j)=>{const k=rw*3+j;const st=k<rd?'ok':isC&&k===rd?'now':'';
    const tt=k<rd?'✓':isC&&k===rd?'now':t0?hm(t0+(k-rd)*(it.m+gap())*60000):'';
    return '<button class="set '+st+'" data-k="'+k+'" aria-label="'+(k<rd?'Undo':'Tick')+' rep '+(k+1)+'"'+(done||k<rd-1?' disabled':'')+'><b>'+(k+1)+'</b><span>'+tt+'</span></button>'}).join('')+'</div>').join('')+'</div>'+ctl+'</div>'}
@@ -905,7 +906,7 @@ function bindRows(){
   r.querySelector('.tick').onclick=()=>{if(it.status!=='done')return markDone(it);const ld=lastDone();if(ld&&ld.id!==it.id){nope(r);return}undo(it)};
   const tm=r.querySelector('button.tm');if(tm)tm.onclick=()=>openDur(it);
   r.querySelectorAll('.set:not(.bar),.seg').forEach(b=>b.onclick=()=>setRep(it,+b.dataset.k));
-  const bar=r.querySelector('.set.bar');if(bar)bar.onclick=()=>{const w=bar.parentNode;w.classList.toggle('open');if(w.classList.contains('open'))openReps.add(it.id);else openReps.delete(it.id);rowCache.delete(it.id)};
+  const bar=r.querySelector('.set.bar');if(bar)bar.onclick=()=>{if(it.status!=='done')setRep(it,+bar.dataset.k)};
   const reopen=()=>{const ld=lastDone();if(ld&&ld.id!==it.id){nope(r);return false}it.status='todo';delete it.doneAt;delete it.early;it.startAt=null;return true};
   const sa=r.querySelector('.sadd');if(sa)sa.onclick=()=>{if(it.status==='done'&&!reopen())return;it.reps=(it.reps||0)+1;save();render()};
   const sr=r.querySelector('.srem');if(sr)sr.onclick=()=>{if(it.status==='done'){if(!reopen())return;it.repsDone=Math.max(0,(it.repsDone||it.reps||1)-1);it.repLog=(it.repLog||[]).slice(0,it.repsDone);if(tOf(it))stopTimer();save();render();return}it.reps=Math.max(1,it.repsDone||0,(it.reps||0)-1);save();render()};
