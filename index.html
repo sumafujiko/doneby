@@ -256,6 +256,7 @@ main{padding-bottom:140px}
  </style>
  <section class="sec planSec">
   <div class="sh"><h3><span class="sl2">//</span> plan</h3><small id="planN"></small></div>
+  <div class="prog" id="prog" aria-hidden="true"><i></i></div>
   <div class="cap capS"><i></i><b>wake up</b><small id="capSt"></small></div>
   <div id="list"></div>
   <div class="cap capE"><i></i><b>finish</b><small id="capEt"></small></div>
@@ -534,6 +535,13 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing}
 
 /* fresh start: caps, footer, notes off */
 #notesSec,#fab{display:none!important}
+/* day progress bar behind the spine: pale theme tint at wake-up, deepening to full accent at finish */
+.planSec{position:relative}
+.prog{position:absolute;top:var(--pt,0);height:var(--ph,0);left:var(--px,50%);width:12px;margin-left:-6px;pointer-events:none;z-index:0;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.prog i{position:absolute;inset:0;background:linear-gradient(color-mix(in srgb,var(--acc) 30%,var(--bg)),color-mix(in srgb,var(--acc) 65%,var(--bg)) 55%,var(--acc));opacity:.9;clip-path:inset(0 0 calc(100% - var(--pf,0px)) 0);transition:clip-path .8s var(--soft)}
+.prog i::after{content:"";position:absolute;left:-3px;right:-3px;top:var(--pf,0px);height:2px;margin-top:-2px;background:var(--acc);box-shadow:0 0 10px 2px color-mix(in srgb,var(--acc) 70%,transparent);transition:top .8s var(--soft)}
+.prog:not(.on) i::after{display:none}
+html.calm .prog i,html.calm .prog i::after{transition:none}
 .cap{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font:12px "Space Mono",monospace;color:var(--mut);position:relative}
 .cap i{width:14px;height:14px;border:2px solid var(--mut);background:var(--bg);transform:rotate(45deg);margin:4px 0 6px}
 .cap b{color:var(--ink);font-weight:700;text-transform:lowercase;letter-spacing:.5px}
@@ -803,6 +811,12 @@ function flip(fn){
   const dy=b-a;if(Math.abs(dy)>1)r.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:520,easing:'cubic-bezier(.32,1.25,.6,1)'})});
 }
 let lastLH='',justDone=new Set(),openReps=new Set(),rowCache=new Map();
+// fill to the current card, creeping through it as its minutes pass
+function progBar(){const pg=$('prog');if(!pg||dragging)return;const sec=pg.parentElement,sr=sec.getBoundingClientRect(),a=sec.querySelector('.capS i').getBoundingClientRect(),b=sec.querySelector('.capE i').getBoundingClientRect();
+ const top=a.top+a.height/2-sr.top,h=Math.max(0,b.top+b.height/2-sr.top-top),d=D(),c=cur();let y=0;
+ if(d.startedAt){if(!c)y=h;else{const r=document.querySelector('.row[data-id="'+c.id+'"]');if(r){const rr=r.getBoundingClientRect(),run=timer&&timer.id===tid(c)?elapsed():(c.startAt?Date.now()-c.startAt:0);
+  const f=isRep(c)?Math.min(1,((c.repsDone||0)+Math.min(1,run/(c.m*60000||1)))/(c.reps||1)):Math.min(1,run/((dur(c)||1)*60000));y=Math.max(0,Math.min(h,rr.top-sr.top-top+f*rr.height))}}}
+ const st=pg.style;st.setProperty('--pt',top+'px');st.setProperty('--ph',h+'px');st.setProperty('--px',(a.left+a.width/2-sr.left)+'px');st.setProperty('--pf',y+'px');pg.classList.toggle('on',!!d.startedAt&&!!c)}
 function renderList(){
  if(dragging)return;
  const list=$('list'),d=D(),p=project(),c=cur(),vis=d.items.filter(i=>i.status!=='dropped');
@@ -830,7 +844,7 @@ function renderList(){
  if(scanNext&&!RM)swapped.forEach(({nr,txt})=>{if(!txt)return;{const e=nr.querySelector('.tm b');if(e&&txt[0]&&e.textContent!==txt[0]&&/^\d\d:\d\d$/.test(txt[0])&&/^\d\d:\d\d$/.test(e.textContent)){const t=e.textContent;e.textContent=txt[0];flipTo(e,t,true)}}});
 }
 function autoTimer(){const d=D(),c=cur();if(!d.startedAt||!c||(timer&&timer.id===tid(c)))return;timer={date:DATE,id:tid(c),acc:0,run:Date.now(),rang:false};try{localStorage.setItem('dp-timer',JSON.stringify(timer))}catch(e){}}
-function render(){if(!sheet.hidden){pendingRender=true;return}renderHead();renderNow();renderList();renderCoffee(false);scanNext=false;
+function render(){if(!sheet.hidden){pendingRender=true;return}renderHead();renderNow();renderList();renderCoffee(false);scanNext=false;requestAnimationFrame(progBar);
  const w=$('wrapNote');if(document.activeElement!==w&&!listening)w.value=(D().wrap&&D().wrap.raw)||(D().wrap&&D().wrap.note)||'';
  const t=D().wrap&&D().wrap.tidy;$('tidy').hidden=!t;if(document.activeElement!==$('tidy'))$('tidy').value=t||''}
 
@@ -988,7 +1002,7 @@ setInterval(()=>{
   const card=ck&&ck.closest('.card');if(card)card.classList.toggle('over',rem<=0);
   if(rem<=0&&!timer.rang){timer.rang=true;beep(3);try{localStorage.setItem('dp-timer',JSON.stringify(timer))}catch(e){}}
  }
- renderHead();
+ renderHead();progBar();
 },1000);
 setInterval(()=>{if(!dragging&&!document.activeElement?.closest?.('#list'))renderList()},60000);
 
