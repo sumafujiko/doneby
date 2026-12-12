@@ -545,6 +545,7 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .lvB:hover .lvI,.lvB[aria-expanded=true] .lvI{color:var(--acc);border-color:var(--acc)}
 .plist{position:fixed;z-index:7;top:0;right:0;bottom:0;width:min(360px,88vw);display:flex;flex-direction:column;background:var(--sf);border-left:1px solid var(--line);box-shadow:-20px 0 40px -20px rgba(0,0,0,.5);font:12px "Space Mono",monospace;transition:transform .32s var(--soft)}
 .plist.out{transform:translateX(105%)}
+.plist[hidden],.pscrim[hidden]{display:none}
 .pscrim{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.35);transition:opacity .32s}.pscrim.out{opacity:0}
 .plh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
 .plh b{font:700 14px "Space Mono",monospace}.plh button{min-height:36px;min-width:36px;font-size:20px;background:none;color:var(--mut)}
