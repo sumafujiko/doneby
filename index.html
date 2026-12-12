@@ -589,7 +589,7 @@ html.calm .prog i,html.calm .prog i::after{transition:none}
 html.calm .capS:not(.on) i{animation:none;border-color:var(--acc)}
 /* bedtime: optional, faded, past the finish */
 .capB{opacity:.5;margin-top:6px;transition:opacity .3s}
-.capB:hover,.capB.set{opacity:.8}
+.capB:hover,.capB.has{opacity:.8}
 .capB i{border-style:dashed;width:10px;height:10px}
 @media(max-width:719px){.capB i{margin:0 6px 0 2px}}
 .capB.over em{color:var(--acc);opacity:1}
@@ -957,7 +957,10 @@ function startDrag(e,r){
   const vel=ev.clientY-lastY;lastY=ev.clientY;dx=wide?ev.clientX-x0:0;
   r.style.transform='translateX('+dx+'px) rotate('+Math.max(-.8,Math.min(.8,vel*.12))+'deg)';
   const y=ev.clientY-list.getBoundingClientRect().top;r.style.top=(y-grab)+'px';
-  if(wide){const cr=r.querySelector('.it').getBoundingClientRect(),lr=list.getBoundingClientRect(),toL=cr.left+cr.width/2<lr.left+lr.width/2;list.classList.toggle('aimL',toL);list.classList.toggle('aimR',!toL)}
+  if(wide){const cr=r.querySelector('.it').getBoundingClientRect(),lr=list.getBoundingClientRect(),toL=cr.left+cr.width/2<lr.left+lr.width/2;list.classList.toggle('aimL',toL);list.classList.toggle('aimR',!toL);
+   // the spine gives off a field: the card's dots always grow from the side facing it, denser the closer the card is
+   const sx=lr.left+lr.width/2,dist=toL?Math.max(0,sx-cr.right):Math.max(0,cr.left-sx),k=Math.max(0,Math.min(1,1-dist/320)),fd=r.querySelector('.it>.fade');
+   if(fd){const m='linear-gradient('+(toL?90:270)+'deg,transparent '+Math.round(62-34*k)+'%,#000 '+Math.round(96-6*k)+'%)';fd.style.maskImage=fd.style.webkitMaskImage=m;fd.style.opacity=(.45+.55*k).toFixed(2)}}
   const rows=[...list.querySelectorAll('.row')].filter(x=>x!==r),open=rows.filter(x=>!x.classList.contains('done'));let before=null;
   if(wasDone){const dn=rows.filter(x=>x.classList.contains('done'));const lastD=dn[dn.length-1];if(lastD&&y<lastD.offsetTop+lastD.offsetHeight+10){if(ev.clientY<90)scrollBy(0,-10);else if(ev.clientY>innerHeight-90)scrollBy(0,10);return}}
   for(const x of open){if(y<x.offsetTop+x.offsetHeight/2){before=x;break}}
@@ -972,7 +975,7 @@ function startDrag(e,r){
  const up=ev=>{
   if(ev&&ev.clientY>innerHeight-70)cancelled=true;
   document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);document.removeEventListener('touchmove',block);document.removeEventListener('keydown',escK);
-  cancelAnimationFrame(tl);teth.remove();cz.classList.add('out');setTimeout(()=>cz.remove(),250);
+  cancelAnimationFrame(tl);teth.remove();{const fd=r.querySelector('.it>.fade');if(fd)fd.removeAttribute('style')}cz.classList.add('out');setTimeout(()=>cz.remove(),250);
   if(cancelled){unkid();list.classList.remove('aimL','aimR','dragging');document.body.classList.remove('dragging-now');ghost.remove();r.removeAttribute('style');r.classList.remove('drag');list.insertBefore(r,home&&home.parentNode===list?home:null);dragging=false;rowCache.clear();render();return}
   const it=D().items.find(i=>i.id===r.dataset.id),card=r.querySelector('.it'),from=card.getBoundingClientRect();
   let sideChanged=false;
@@ -1053,7 +1056,7 @@ function openBed(){const d=D();
  $('cx').onclick=closeSheet}
 function renderCaps(endT){const d=D(),av=wakeAvg();
  $('capAvg').textContent=[d.wokeAt?'woke '+hm(d.wokeAt):'',av?'avg '+mm2hm(av.m):''].filter(Boolean).join(' · ');
- const b=$('capB');b.classList.toggle('set',!!d.bed);
+ const b=$('capB');b.classList.toggle('has',!!d.bed);
  if(!d.bed){$('capBt').textContent='+ bedtime';$('capBf').textContent='';b.classList.remove('over');return}
  $('capBt').textContent=hm(d.bed);const free=Math.round((d.bed-endT)/60000);
  $('capBf').textContent=free>=0?hmin(free)+' free':hmin(-free)+' over';b.classList.toggle('over',free<0)}
