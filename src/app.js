@@ -5,36 +5,22 @@ import { pad, today, hm, hmin, mm2hm, minOfDay, atToday, eur } from './core/time
 import { $, esc, uid } from './core/util'
 import { migrate } from './core/migrate'
 import { S } from './core/state'
+import { loadAll, loadDay, writeDay, writeTimer, clearTimer, mergeRemoteSettings, lastSaved, onSaveStatus, save, saveSet } from './core/store'
 import { scan, flapIn, flipTo, countUp } from './fx/text'
 import { ding, beep, unlockAudio } from './fx/sound'
 import { DATE, dayTpl, mkFrom, fromTpl, mk, D, lastDone, gap, isRep, left, dur, title, info, todo, cur, tid, tOf, elapsed, project } from './core/plan'
 {
-const LS='dp-'+DATE,C=2*Math.PI*96;
+const C=2*Math.PI*96;
 const TICK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const GRIP='<svg viewBox="0 0 14 14" fill="currentColor"><circle cx="4" cy="3" r="1.3"/><circle cx="10" cy="3" r="1.3"/><circle cx="4" cy="7" r="1.3"/><circle cx="10" cy="7" r="1.3"/><circle cx="4" cy="11" r="1.3"/><circle cx="10" cy="11" r="1.3"/></svg>';
 let RETRO=false;
-try{const s=localStorage.getItem(LS);if(s)S.day=JSON.parse(s)}catch(e){}
-try{const s=localStorage.getItem('dp-timer');if(s){const t=JSON.parse(s);if(t.date===DATE)S.timer=t}}catch(e){}
-try{const s=localStorage.getItem('dp-settings');if(s){const o=JSON.parse(s);if(o.cafesV)S.set=Object.assign(S.set,o);else S.set.reps=o.reps||3}}catch(e){}
+loadAll();onSaveStatus(t=>{$('saveState').textContent=t});
 
 const dt=new Date();
 $('date').textContent=dt.toLocaleDateString('en-IE',{weekday:'short',day:'numeric',month:'short'});
 
 function applyTheme(){if(!S.set.motion||S.set.motion==='full'||S.set.motion==='retro')S.set.motion='smooth';S.RM=S.set.motion==='reduced';RETRO=false;document.documentElement.classList.toggle('calm',S.RM);document.documentElement.classList.remove('retro');const t=THEMES.find(x=>x[0]===S.set.theme)||THEMES[0],r=document.documentElement.style;r.setProperty('--acc',t[1]);r.setProperty('--on',t[2]);r.colorScheme=S.set.scheme==='light'?'light':S.set.scheme==='dark'?'dark':'';
  const w=S.set.widgets||{};$('cofSec').hidden=w.coffee===false;window.dispatchEvent(new Event('themechange'))}
-let chain=Promise.resolve();
-let lastSaved='';
-function save(){S.scanNext=true;
- const snap=JSON.parse(JSON.stringify(D()));lastSaved=JSON.stringify(snap);
- try{localStorage.setItem(LS,JSON.stringify(snap))}catch(e){}
- if(!S.db){$('saveState').textContent='local';return}
- $('saveState').textContent='saving';
- chain=chain.then(()=>S.db.doc('days/'+DATE).set(snap)).then(()=>{$('saveState').textContent='saved '+hm(Date.now())}).catch(()=>{$('saveState').textContent='local only'});
-}
-function saveSet(){
- try{localStorage.setItem('dp-settings',JSON.stringify(S.set))}catch(e){}
- if(S.db&&S.setLoaded)S.db.doc('settings/main').set(JSON.parse(JSON.stringify(S.set))).catch(()=>{});
-}
 let lastFin='';
 function renderHead(){
  const d=D(),p=project(),c=cur(),td=todo();
@@ -166,7 +152,7 @@ function renderList(){
  bindRows();
  if(S.scanNext&&!S.RM)swapped.forEach(({nr,txt})=>{if(!txt)return;{const e=nr.querySelector('.tm b');if(e&&txt[0]&&e.textContent!==txt[0]&&/^\d\d:\d\d$/.test(txt[0])&&/^\d\d:\d\d$/.test(e.textContent)){const t=e.textContent;e.textContent=txt[0];flipTo(e,t,true)}}});
 }
-function autoTimer(){const d=D(),c=cur();if(!d.startedAt||!c||(S.timer&&S.timer.id===tid(c)))return;S.timer={date:DATE,id:tid(c),acc:0,run:Date.now(),rang:false};try{localStorage.setItem('dp-timer',JSON.stringify(S.timer))}catch(e){}}
+function autoTimer(){const d=D(),c=cur();if(!d.startedAt||!c||(S.timer&&S.timer.id===tid(c)))return;S.timer={date:DATE,id:tid(c),acc:0,run:Date.now(),rang:false};writeTimer()}
 function render(){if(!sheet.hidden){S.pendingRender=true;return}renderHead();renderNow();renderList();renderCoffee(false);S.scanNext=false;requestAnimationFrame(progBar);renderPlist();
  const w=$('wrapNote');if(document.activeElement!==w&&!listening)w.value=(D().wrap&&D().wrap.raw)||(D().wrap&&D().wrap.note)||'';
  const t=D().wrap&&D().wrap.tidy;$('tidy').hidden=!t;if(document.activeElement!==$('tidy'))$('tidy').value=t||''}
@@ -320,7 +306,7 @@ setTimeout(()=>{if(S.set.listOpen&&wideL())openPlist()},0);
 // ---- Build B: wake node, 7-day wake average, awake/by bedtime ----
 // average wake time over the last 7 days before today, from days saved on this device
 function wakeAvg(){const v=[];for(let k=1;k<=7;k++){const t=new Date();t.setDate(t.getDate()-k);const key='dp-'+t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
-  try{const x=JSON.parse(localStorage.getItem(key)||'null');if(x&&x.wokeAt)v.push(minOfDay(x.wokeAt))}catch(e){}}
+  try{const x=loadDay(key.slice(3));if(x&&x.wokeAt)v.push(minOfDay(x.wokeAt))}catch(e){}}
  return v.length?{m:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null}
 function openWake(){const d=D(),av=wakeAvg(),st=!!d.startedAt;
  box.innerHTML='<h4>'+(st?'Your morning':'Ready to begin?')+'</h4>'+
@@ -346,7 +332,7 @@ function renderCaps(endT){const d=D(),av=wakeAvg();
  $('capBt').textContent=hm(d.bed);const free=Math.round((d.bed-endT)/60000);
  $('capBf').textContent=free>=0?hmin(free)+' free':hmin(-free)+' over';b.classList.toggle('over',free<0)}
 {const on=(el,fn)=>{el.onclick=fn;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}}};on($('capS'),openWake);on($('capB'),openBed)}
-function stopTimer(){S.timer=null;try{localStorage.removeItem('dp-timer')}catch(e){}}
+function stopTimer(){S.timer=null;clearTimer()}
 function advance(){const n=cur();if(n&&!n.startAt)n.startAt=Date.now()}
 function markDone(it){S.justDone.add(it.id);ding();
  const wasCur=cur()&&cur().id===it.id;
@@ -376,7 +362,7 @@ function toggleTimer(){
  unlockAudio();
  if(!S.timer||S.timer.id!==tid(c))S.timer={date:DATE,id:tid(c),acc:0,run:Date.now(),rang:false};
  else if(S.timer.run){S.timer.acc+=Date.now()-S.timer.run;S.timer.run=null}else S.timer.run=Date.now();
- try{localStorage.setItem('dp-timer',JSON.stringify(S.timer))}catch(e){}
+ writeTimer()
  render();
 }
 document.addEventListener('pointerdown',unlockAudio,{capture:true});
@@ -386,7 +372,7 @@ setInterval(()=>{
   const rem=c.m*60000-elapsed(),ck=$('clock'),rg=$('ring');
   if(ck)ck.textContent=fmt(rem);setTicks(rem);
   const card=ck&&ck.closest('.card');if(card)card.classList.toggle('over',rem<=0);
-  if(rem<=0&&!S.timer.rang){S.timer.rang=true;beep(3);try{localStorage.setItem('dp-timer',JSON.stringify(S.timer))}catch(e){}}
+  if(rem<=0&&!S.timer.rang){S.timer.rang=true;beep(3);writeTimer()}
  }
  renderHead();progBar();renderPlist();
 },1000);
@@ -657,14 +643,14 @@ render();
  S.db=await claude.use('db');if(!S.db)return;
  S.db.doc('settings/main').onSnapshot(s=>{
   if(s.metadata.fromCache&&!s.exists)return;
-  if(s.exists){const rd=JSON.parse(JSON.stringify(s.data()));S.set=Object.assign(S.set,rd);if(!rd.cafesV){const have=new Set(S.set.cafes.map(c=>c.n));CAFES.forEach(c=>{if(!have.has(c.n))S.set.cafes.push(c)});S.set.cafesV=1;setTimeout(saveSet,0)}try{localStorage.setItem('dp-settings',JSON.stringify(S.set))}catch(e){}}
+  if(s.exists){if(mergeRemoteSettings(JSON.parse(JSON.stringify(s.data()))))setTimeout(saveSet,0)}
   applyTheme();const first=!S.setLoaded;S.setLoaded=true;if(first&&!s.exists)saveSet();renderCoffee(false);
  },()=>{});
  S.db.doc('days/'+DATE).onSnapshot(s=>{
   if(s.exists){const r=JSON.parse(JSON.stringify(s.data()));if(JSON.stringify(r)===lastSaved||JSON.stringify(r)===JSON.stringify(S.day))return;
    const touched=x=>x&&(x.startedAt||x.items?.some(i=>i.status!=='todo')||x.coffee?.length||x.wrap);
    if(!touched(S.day)||touched(r))S.day=r;else{S.day.brief=r.brief||S.day.brief;save()}
-   try{localStorage.setItem(LS,JSON.stringify(S.day))}catch(e){}
+   writeDay(DATE,S.day);
    render();
   }else if(!s.metadata.fromCache&&(S.day&&(S.day.startedAt||S.day.items?.some(i=>i.status!=='todo')||S.day.coffee?.length)))save();
  },()=>{});
