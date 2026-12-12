@@ -1,0 +1,122 @@
+/* Coffee counter widget and sheet. */
+@layer base {
+  .cofc {
+    display: grid;
+    gap: 18px;
+  }
+  .ctop {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .cnum {
+    font:
+      900 72px/0.9 Doto,
+      'Space Mono',
+      monospace;
+  }
+  .cnum.pop {
+    animation: pop 0.6s var(--spring);
+  }
+  @keyframes pop {
+    25% {
+      transform: translateY(-8px) scale(1.18);
+      color: var(--acc);
+    }
+  }
+  .cmeta {
+    text-align: right;
+    font:
+      12px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .cmeta b {
+    display: block;
+    font:
+      900 40px/1 Doto,
+      'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .cbtns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .cbtns button {
+    min-height: 76px;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0 18px;
+    text-align: left;
+  }
+  .cbtns button small {
+    font:
+      12px 'Space Mono',
+      monospace;
+    font-weight: 400;
+    opacity: 0.75;
+  }
+  .cups {
+    display: grid;
+    gap: 6px;
+  }
+  .cup {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto 36px;
+    gap: 10px;
+    align-items: center;
+    font:
+      13px 'Space Mono',
+      monospace;
+    padding: 6px 6px 6px 12px;
+    border-radius: 8px;
+    background: var(--sf2);
+    animation: up 0.35s var(--spring) both;
+  }
+  .cup .w {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+  }
+  .cup button {
+    min-height: 32px;
+    width: 36px;
+    padding: 0;
+    background: none;
+    color: var(--mut);
+  }
+  .cup button:hover {
+    background: var(--acc);
+    color: var(--on);
+  }
+  .plus1 {
+    position: absolute;
+    font:
+      900 22px Doto,
+      monospace;
+    color: var(--acc);
+    pointer-events: none;
+    animation: float 0.9s ease-out forwards;
+  }
+  @keyframes float {
+    0% {
+      transform: translate(-50%, 0) scale(0.6);
+      opacity: 0;
+    }
+    20% {
+      opacity: 1;
+      transform: translate(-50%, -10px) scale(1.1);
+    }
+    100% {
+      transform: translate(-50%, -60px);
+      opacity: 0;
+    }
+  }
+}

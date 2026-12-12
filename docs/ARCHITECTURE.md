@@ -65,7 +65,7 @@ content/     moddable data, all JSON
    - Import, export, `docs/FOR-AGENTS.md` and `examples/*.doneby.json`.
    - Existing fields and card keys stay; items gain `values` for module fields.
 4. **Done:** PWA (manifest, icons, service worker).
-5. **Square pixels:** every dot pattern uses one square-dot token, and nodes, toggles and swatches are square.
-6. **Feature folders:** `src/ui/*.js` becomes `src/features/<area>/*.ts`, formatted with Prettier. Each area's CSS moves next to its code. The `10-blocky.css` overrides are folded into their base rules, without `!important`, and use the tokens. The check: the computed styles stay identical.
+5. **Done: square pixels:** every dot pattern uses one square-dot token, and nodes, toggles and swatches are square.
+6. **Done: feature folders.** `src/ui/*.js` became `src/features/<area>/*.ts` (strict TypeScript, Prettier). Each area's CSS sits next to its code, in two cascade layers: `base` (the old styles) and `look` (the old `10-blocky.css` overrides). Because `look` always wins, all 37 `!important` flags were dropped. Computed styles are identical in 7 page states at 390 and 1280, in light and dark.
 7. **Module editor and rarity theme,** then the **stats dashboard** (`features/stats`, built from the log), play mode, break nodes, and the single-file artifact build.
 8. **Port last:** `src-tauri/` (Rust, Tauri) adds a file storage adapter (`Documents\doneby\`), an inbox folder watch, notifications and a tray icon. Vite stays the frontend. Then Tauri mobile, then accounts/sync.

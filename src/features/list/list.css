@@ -1,0 +1,295 @@
+/* The plan as a list: right-hand panel on wide screens, slide-in on phones. */
+@layer look {
+  /* plan as a plain list: beside the tree on a wide screen, slides in on a phone */
+  .lvB {
+    all: unset;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: inherit;
+  }
+  .lvB:focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: 3px;
+  }
+  .lvI {
+    font:
+      700 14px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    transition:
+      color 0.2s,
+      border-color 0.2s;
+  }
+  .lvB:hover .lvI,
+  .lvB[aria-expanded='true'] .lvI {
+    color: var(--acc);
+    border-color: var(--acc);
+  }
+  .plist {
+    position: fixed;
+    z-index: 7;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(360px, 88vw);
+    display: flex;
+    flex-direction: column;
+    background: var(--sf);
+    border-left: 1px solid var(--line);
+    box-shadow: -20px 0 40px -20px rgba(0, 0, 0, 0.5);
+    font:
+      12px 'Space Mono',
+      monospace;
+    transition: transform 0.32s var(--soft);
+  }
+  .plist.out {
+    transform: translateX(105%);
+  }
+  .plist[hidden],
+  .pscrim[hidden] {
+    display: none;
+  }
+  .pscrim {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    background: rgba(0, 0, 0, 0.35);
+    transition: opacity 0.32s;
+  }
+  .pscrim.out {
+    opacity: 0;
+  }
+  .plh {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .plh b {
+    font:
+      700 14px 'Space Mono',
+      monospace;
+  }
+  .plh button {
+    min-height: 36px;
+    min-width: 36px;
+    font-size: 20px;
+    background: none;
+    color: var(--mut);
+  }
+  #plo {
+    list-style: none;
+    margin: 0;
+    padding: 6px 0;
+    overflow: auto;
+    flex: 0 1 auto;
+  }
+  #plo li {
+    display: grid;
+    grid-template-columns: 30px 46px minmax(0, 1fr) auto 78px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-left: 3px solid transparent;
+  }
+  #plo li.cur {
+    border-left-color: var(--acc);
+    background: color-mix(in srgb, var(--acc) 8%, transparent);
+  }
+  #plo li.dn {
+    color: var(--mut);
+  }
+  #plo li.dn .plt {
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--mut) 60%, transparent);
+  }
+  #plo li.mn {
+    opacity: 0.75;
+  }
+  #plo .plk {
+    width: 24px;
+    height: 24px;
+    min-height: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: none;
+    color: transparent;
+    font-size: 13px;
+    display: grid;
+    place-items: center;
+  }
+  #plo li.dn .plk {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  #plo .plk:hover {
+    border-color: var(--acc);
+  }
+  #plo .pltm {
+    color: var(--mut);
+  }
+  #plo li.cur .pltm {
+    color: var(--acc);
+    font-weight: 700;
+  }
+  #plo .plt {
+    font:
+      600 14px system-ui,
+      sans-serif;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  button.plt {
+    min-height: 0;
+    padding: 2px 0;
+    background: none;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+  }
+  button.plt:hover {
+    color: var(--acc);
+  }
+  #plo li.dn .plt {
+    color: var(--mut);
+  }
+  #plo .pll {
+    color: var(--mut);
+    text-align: right;
+  }
+  .plf {
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    color: var(--mut);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  .plf b {
+    color: var(--ink);
+  }
+  /* wide screen: sits beside the tree, no scrim */
+  /* list edit actions: up, down, remove */
+  .pla {
+    display: flex;
+    gap: 2px;
+    justify-content: flex-end;
+  }
+  .pla button {
+    min-height: 0;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid transparent;
+    background: none;
+    color: var(--mut);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .pla button:hover,
+  .pla button:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  #plo li:first-child .plu,
+  #plo li.dn + li:not(.dn) .plu,
+  #plo li:last-child .pld {
+    visibility: hidden;
+  }
+  @media (hover: hover) {
+    .pla {
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    #plo li:hover .pla,
+    #plo li:focus-within .pla {
+      opacity: 1;
+    }
+  }
+  .plAdd {
+    margin: 4px 16px auto;
+    min-height: 36px;
+    border: 1px dashed var(--line);
+    background: none;
+    color: var(--mut);
+    font:
+      700 12px 'Space Mono',
+      monospace;
+    text-align: left;
+    padding: 0 12px;
+  }
+  .plAdd:hover {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .plToast {
+    margin: 0 16px 8px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .plToast[hidden] {
+    display: none;
+  }
+  .plToast b {
+    flex: 1;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .plToast button {
+    min-height: 28px;
+    padding: 0 10px;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 12px 'Space Mono',
+      monospace;
+  }
+  /* wide screen: a full-height panel on the right, like an artifact pane; the page shrinks beside it, no scrim */
+  @media (min-width: 1200px) {
+    html {
+      --plw: 400px;
+    }
+    .plist {
+      width: var(--plw);
+      box-shadow: none;
+    }
+    .plist.out {
+      transform: translateX(100%);
+    }
+    .pscrim {
+      display: none;
+    }
+    body {
+      transition: padding-right 0.32s var(--soft);
+    }
+    html.lvOn body {
+      padding-right: var(--plw);
+    }
+    html.lvOn .fab {
+      right: calc(var(--plw) + 20px);
+    }
+    html.lvOn .cancelz {
+      right: var(--plw);
+    }
+  }
+  html.calm .plist,
+  html.calm .pscrim,
+  html.calm body {
+    transition: none;
+  }
+}
