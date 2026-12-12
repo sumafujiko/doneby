@@ -1,0 +1,33 @@
+// Sounds: a soft two-note ding when a card is done, and an alarm when a timer runs out.
+// Browsers only allow audio after a tap, so unlockAudio() runs on every pointerdown.
+
+let actx: AudioContext | null = null
+type WinAudio = typeof window & { webkitAudioContext?: typeof AudioContext }
+const ctx = () => { actx = actx || new (window.AudioContext || (window as WinAudio).webkitAudioContext!)(); actx.resume(); return actx }
+
+export function unlockAudio() { try { ctx() } catch (e) { /* no audio */ } }
+
+export function ding(soft?: boolean) {
+  try {
+    const a = ctx(), t = a.currentTime
+    ;[[1318.5, 0], [1975.5, .09]].forEach(([f, o]) => {
+      const g = a.createGain(), os = a.createOscillator(); os.type = 'sine'; os.frequency.value = f
+      g.gain.setValueAtTime(.0001, t + o); g.gain.exponentialRampToValueAtTime(soft ? .12 : .22, t + o + .01); g.gain.exponentialRampToValueAtTime(.0001, t + o + .6)
+      os.connect(g).connect(a.destination); os.start(t + o); os.stop(t + o + .62)
+    })
+  } catch (e) { /* no audio */ }
+}
+
+/** Timer alarm: `times` rounds of three rising notes, plus a vibration. */
+export function beep(times?: number) {
+  try {
+    if (!actx) return
+    const a = actx, t = a.currentTime
+    for (let r = 0; r < (times || 3); r++) [0, .18, .36].forEach((o, j) => {
+      const at = t + r * 1.1 + o, g = a.createGain(), os = a.createOscillator(); os.type = 'triangle'; os.frequency.value = [988, 1319, 1568][j]
+      g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.35, at + .02); g.gain.exponentialRampToValueAtTime(.0001, at + .35)
+      os.connect(g).connect(a.destination); os.start(at); os.stop(at + .37)
+    })
+  } catch (e) { /* no audio */ }
+  try { navigator.vibrate && navigator.vibrate([300, 120, 300, 120, 300]) } catch (e) { /* no vibration */ }
+}

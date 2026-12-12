@@ -50,7 +50,7 @@ export interface Day {
 export interface CardDef { t: string; m: number; w: Size; ic: string; d: string; s?: [string, number]; reps?: number }
 
 /** A card template (in the "yours" library, or the user's default day). */
-export interface CardTpl { k?: string; t: string; m: number; w?: Size; ic?: string; d?: string; side?: Side }
+export interface CardTpl { k?: string; t: string; m: number; w?: Size; ic?: string; d?: string; side?: Side; reps?: number; extra?: boolean }
 
 export interface Cafe { n: string; p: number }
 

@@ -5,12 +5,14 @@ import { pad, today, hm, hmin, mm2hm, minOfDay, atToday, eur } from './core/time
 import { $, esc, uid } from './core/util'
 import { migrate } from './core/migrate'
 import { S } from './core/state'
+import { scan, flapIn, flipTo, countUp } from './fx/text'
+import { ding, beep, unlockAudio } from './fx/sound'
+import { DATE, dayTpl, mkFrom, fromTpl, mk, D, lastDone, gap, isRep, left, dur, title, info, todo, cur, tid, tOf, elapsed, project } from './core/plan'
 {
-const DATE=today(),LS='dp-'+DATE,C=2*Math.PI*96;
+const LS='dp-'+DATE,C=2*Math.PI*96;
 const TICK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const GRIP='<svg viewBox="0 0 14 14" fill="currentColor"><circle cx="4" cy="3" r="1.3"/><circle cx="10" cy="3" r="1.3"/><circle cx="4" cy="7" r="1.3"/><circle cx="10" cy="7" r="1.3"/><circle cx="4" cy="11" r="1.3"/><circle cx="10" cy="11" r="1.3"/></svg>';
 let RETRO=false;
-let actx=null;
 try{const s=localStorage.getItem(LS);if(s)S.day=JSON.parse(s)}catch(e){}
 try{const s=localStorage.getItem('dp-timer');if(s){const t=JSON.parse(s);if(t.date===DATE)S.timer=t}}catch(e){}
 try{const s=localStorage.getItem('dp-settings');if(s){const o=JSON.parse(s);if(o.cafesV)S.set=Object.assign(S.set,o);else S.set.reps=o.reps||3}}catch(e){}
@@ -20,27 +22,6 @@ $('date').textContent=dt.toLocaleDateString('en-IE',{weekday:'short',day:'numeri
 
 function applyTheme(){if(!S.set.motion||S.set.motion==='full'||S.set.motion==='retro')S.set.motion='smooth';S.RM=S.set.motion==='reduced';RETRO=false;document.documentElement.classList.toggle('calm',S.RM);document.documentElement.classList.remove('retro');const t=THEMES.find(x=>x[0]===S.set.theme)||THEMES[0],r=document.documentElement.style;r.setProperty('--acc',t[1]);r.setProperty('--on',t[2]);r.colorScheme=S.set.scheme==='light'?'light':S.set.scheme==='dark'?'dark':'';
  const w=S.set.widgets||{};$('cofSec').hidden=w.coffee===false;window.dispatchEvent(new Event('themechange'))}
-const dayTpl=()=>(Array.isArray(S.set.day)&&S.set.day.length?S.set.day:STARTER);
-const mkFrom=(t,used)=>{const k=t.k||'c',it={id:(t.k&&!used.has(t.k))?t.k:uid(),k,t:(k==='read'&&t.t==='Japanese reading')?'Reading':t.t,m:t.m,w:t.w||'major',ic:t.ic||'',d:t.d||'',status:'todo'};if(t.side)it.side=t.side;if(!DEF[k]||t.extra)it.extra=!DEF[k];if(k==='read'||t.reps!=null){it.reps=t.reps??3;it.repsDone=0}used.add(it.id);return it};
-const fromTpl=tpl=>{const used=new Set();return tpl.map(t=>mkFrom(t,used))};
-const mk=k=>mkFrom(Object.assign({k},DEF[k]),new Set(D().items.map(i=>i.id)));
-const D=()=>{if(!S.day)S.day={date:DATE,brief:{}};if(!S.day.items||!S.day.items.length)S.day.items=fromTpl(dayTpl());migrate(S.day);if(!S.day.coffee)S.day.coffee=[];return S.day};
-const lastDone=()=>{const dn=D().items.filter(i=>i.status==='done');return dn[dn.length-1]};
-const gap=()=>(D().gap??5);
-const isRep=x=>!!x&&(x.k==='read'||(x.reps||0)>0||x.repsDone>0);
-const left=it=>isRep(it)?(it.reps-(it.repsDone||0)):1;
-const dur=it=>{const n=left(it);return n<=0?0:n*it.m+(n-1)*gap()};
-const title=it=>it.t||(DEF[it.k]&&DEF[it.k].t)||'Activity';
-const info=it=>{
- const b=D().brief||{};
- if(it.extra||!DEF[it.k])return{t:title(it),d:it.d||''};
- if(it.shrunk)return{t:it.t,d:'Smaller version of: '+DEF[it.k].t};
- let d=(S.set.desc&&S.set.desc[it.k])||DEF[it.k].d;
- return{t:title(it),d};
-};
-const todo=()=>D().items.filter(i=>i.status==='todo');
-const cur=()=>D().startedAt?todo()[0]:null;
-
 let chain=Promise.resolve();
 let lastSaved='';
 function save(){S.scanNext=true;
@@ -54,67 +35,7 @@ function saveSet(){
  try{localStorage.setItem('dp-settings',JSON.stringify(S.set))}catch(e){}
  if(S.db&&S.setLoaded)S.db.doc('settings/main').set(JSON.parse(JSON.stringify(S.set))).catch(()=>{});
 }
-const tid=c=>c?c.id+'#'+(isRep(c)?(c.repsDone||0):0):'';
-const tOf=it=>S.timer&&S.timer.id.split('#')[0]===it.id;
-const elapsed=()=>S.timer?S.timer.acc+(S.timer.run?Date.now()-S.timer.run:0):0;
-function project(){
- const now=Date.now(),g=gap()*60000,c=cur(),out={};let t=now;
- todo().forEach((it,i)=>{
-  let start=i===0?now:t+(it.gb??gap())*60000,end=start+dur(it)*60000;
-  if(c&&it.id===c.id&&S.timer&&S.timer.id===tid(c)){const el=elapsed();start=now-el;end=now+Math.max(0,dur(it)*60000-el)}
-  out[it.id]=start;t=end;
- });
- return{map:out,end:t};
-}
-
 let lastFin='';
-const GLY='0123456789#%&@$*+=?';
-function scan(el,to,delay,mag){
- const from=el.textContent;if(S.RM||from===to||!from){el.textContent=to;return}
- if(el._scan)cancelAnimationFrame(el._scan);
- el.classList.add('scan');el.classList.remove('glow');const n=to.length,chars=[];el.textContent='';
- for(let i=0;i<n;i++){const c=document.createElement('span');c.textContent=to[i];el.appendChild(c);chars.push(c)}
- const fixed=ch=>/[\s:.,·\/€]/.test(ch);
- const m=mag??20,t0=performance.now()+(delay??250),SCR=Math.min(520,140+m*5),LOCK=Math.min(1600,Math.max(320,240+m*14)),lockAt=i=>SCR+(i+1)*LOCK/n;
- let last=0;
- const step=t=>{const e=t-t0;
-  if(e>=SCR+LOCK+40){el._scan=0;chars.forEach((c,i)=>{c.className='';c.textContent=to[i]});el.textContent=to;void el.offsetWidth;el.classList.add('glow');return}
-  const re=t-last>(RETRO?110:55);if(re)last=t;
-  chars.forEach((c,i)=>{const ch=to[i];
-   if(e<0){c.textContent=from[i]??ch;return}
-   if(fixed(ch)){c.textContent=ch;return}
-   if(e>=lockAt(i)){if(c.className!=='lk'){c.className='lk';c.textContent=ch}}
-   else if(re){c.className='sc';c.textContent=GLY[(Math.random()*GLY.length)|0]}});
-  el._scan=requestAnimationFrame(step)};
- el._scan=requestAnimationFrame(step);
-}
-/* split-flap: only the characters that change flip over, one after another */
-// split-flap entrance: each digit clacks through a couple of random digits, then lands; left to right, no fade
-function flapIn(el){flapIn.stop(el);if(S.RM)return;el.flaps=[];const sp=[...el.children];
- sp.forEach((s,i)=>{const isD=/\d/.test(s.textContent),n=isD?3:1;let t=60+i*55;
-  for(let j=0;j<n;j++){const last=j===n-1,at=t;
-   el.flaps.push(setTimeout(()=>{const fin=(el.dataset.v||'')[i]??s.textContent;s.textContent=last?fin:String(Math.floor(Math.random()*10));
-    s.animate([{transform:'perspective(220px) rotateX(-90deg)'},{transform:'none'}],{duration:last?280:80,easing:last?'cubic-bezier(.34,1.56,.64,1)':'linear'})},at));
-   if(j===0)el.flaps.push(s.animate([{transform:'perspective(220px) rotateX(-90deg)'},{transform:'perspective(220px) rotateX(-90deg)'}],{duration:at}));
-   t+=last?0:85}})}
-flapIn.stop=el=>{(el.flaps||[]).forEach(f=>typeof f==='number'?clearTimeout(f):f.cancel());el.flaps=[];const v=el.dataset.v;if(v&&el.children.length===v.length)[...el.children].forEach((s,i)=>s.textContent=v[i])};
-function flipTo(el,to,quiet){
- const from=el.textContent;
- if(S.RM||!from||from.length!==to.length){el.innerHTML=to.split('').map((c,i)=>'<span style="--i:'+i+'">'+esc(c)+'</span>').join('');return}
- if([...el.children].length!==from.length||[...el.children].some(c=>c.tagName!=='SPAN'))el.innerHTML=from.split('').map((c,i)=>'<span style="--i:'+i+'">'+esc(c)+'</span>').join('');
- const sp=[...el.children];let k=0;
- to.split('').forEach((c,i)=>{const s=sp[i];if(s.textContent===c)return;s.style.display='inline-block';const d=k++*70;
-  const a=s.animate([{transform:'perspective(240px) rotateX(0)'},{transform:'perspective(240px) rotateX(88deg)',opacity:.6}],{duration:150,delay:d,fill:'forwards'});
-  a.onfinish=()=>{s.textContent=c;a.cancel();s.animate([{transform:'perspective(240px) rotateX(-88deg)',opacity:.6,color:quiet?'inherit':'var(--acc)'},{transform:'none',opacity:1}],{duration:200})}});
-}
-function countUp(el,to){
- const from=parseFloat(el.dataset.v||'0');el.dataset.v=to;
- if(S.RM||from===to){el.textContent=eur(to);return}
- const t0=performance.now(),D0=RETRO?1500:1100;let lastS=0;
- const step=t=>{const p=Math.min(1,(t-t0)/D0),e=1-Math.pow(1-p,3);if(RETRO&&p<1&&t-lastS<90){requestAnimationFrame(step);return}lastS=t;el.textContent=eur(from+(to-from)*e);
-  if(p<1)requestAnimationFrame(step);else{el.classList.remove('glow');void el.offsetWidth;el.classList.add('glow')}};
- requestAnimationFrame(step);
-}
 function renderHead(){
  const d=D(),p=project(),c=cur(),td=todo();
  const brief=d.brief&&d.brief.note;$('brief').hidden=!brief;$('brief').textContent=brief||'';
@@ -435,18 +356,13 @@ function undo(it){it.status='todo';delete it.doneAt;delete it.early;it.startAt=n
  if(S.timer)stopTimer();save();render()}
 function toggleTimer(){
  const c=cur();if(!c)return;
- try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
+ unlockAudio();
  if(!S.timer||S.timer.id!==tid(c))S.timer={date:DATE,id:tid(c),acc:0,run:Date.now(),rang:false};
  else if(S.timer.run){S.timer.acc+=Date.now()-S.timer.run;S.timer.run=null}else S.timer.run=Date.now();
  try{localStorage.setItem('dp-timer',JSON.stringify(S.timer))}catch(e){}
  render();
 }
-function ding(soft){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();const t=actx.currentTime;[[1318.5,0],[1975.5,.09]].forEach(([f,o])=>{const g=actx.createGain(),os=actx.createOscillator();os.type='sine';os.frequency.value=f;g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(soft?.12:.22,t+o+.01);g.gain.exponentialRampToValueAtTime(.0001,t+o+.6);os.connect(g).connect(actx.destination);os.start(t+o);os.stop(t+o+.62)})}catch(e){}}
-function beep(times){
- try{if(!actx)return;const t=actx.currentTime;for(let r=0;r<(times||3);r++)[0,.18,.36].forEach((o,j)=>{const at=t+r*1.1+o,g=actx.createGain(),os=actx.createOscillator();os.type='triangle';os.frequency.value=[988,1319,1568][j];g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.35,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+.35);os.connect(g).connect(actx.destination);os.start(at);os.stop(at+.37)})}catch(e){}
- try{navigator.vibrate&&navigator.vibrate([300,120,300,120,300])}catch(e){}
-}
-document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}},{capture:true});
+document.addEventListener('pointerdown',unlockAudio,{capture:true});
 setInterval(()=>{
  const c=cur();
  if(c&&S.timer&&S.timer.id===tid(c)){
