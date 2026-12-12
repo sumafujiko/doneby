@@ -26,7 +26,7 @@ index.html            the page's HTML
 src/main.ts           entry; src/app.ts is start-up (load, wire buttons, first render)
 src/core/             typed, no DOM: data types, plan maths, storage, modules, the doneby file format
 src/features/<area>/  one folder per area of the page, each with its .ts and .css:
-                      head, now, spine, list, sheets, settings, coffee, notes, io (import/export)
+                      head, now, spine, list, sheets, settings, modules (editor), stats (dashboard), coffee, notes, io (import/export)
 src/fx/               animations, sounds, the dot field
 src/styles/           tokens.css (colours, easing), base.css (page basics + shared look), index.css (import order)
 schema/               doneby.schema.json, the file format for agents and imports

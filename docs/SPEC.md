@@ -187,8 +187,8 @@ Next, in order:
   - the UI in TypeScript
   - readable formatting (Prettier)
   - the blocky overrides folded into one style layer with design tokens
-- **H. Module editor and rarity theme:** edit modules and their fields in the app. Card size gets its own pixel frame.
-- **I. Stats dashboard:** graphs from the log.
+- **H. Module editor and rarity theme (done):** Settings → Edit modules. Change length, reps, size, the note, the smaller version, the details to track and the links; reset a built-in or delete your own; export or import modules. Editing a module changes new cards, not the ones already on today. Size shows as one to three square pips; big cards get accent corner brackets.
+- **I. Stats dashboard (done):** the bar-chart button in the top bar. 7 / 30 / 90 days or all: time spent, cards done, skipped, done-by vs plan; time per day; time by module; time by detail (the book, the deck); finished vs planned per day; a table of the same numbers; export the range as a doneby file. Time = measured time when timed, else planned time once done.
 - **J. Play mode** (designed, see section 2).
 - **K. Break nodes.** The `5 min` chips are plain today; ideas not decided yet.
 - **L. A single-file build** for the Claude artifact.

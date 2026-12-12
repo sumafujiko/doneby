@@ -1,0 +1,237 @@
+/* Stats dashboard: full-screen view, square marks in the theme accent, hairline grids. */
+@layer look {
+  html.statsOn {
+    overflow: hidden;
+  }
+  .stats {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    overflow: auto;
+    background: var(--bg);
+    color: var(--ink);
+    animation: up 0.35s var(--soft) both;
+  }
+  .stats[hidden] {
+    display: none;
+  }
+  .stats.calm {
+    animation: none;
+  }
+  .stw {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 16px 20px 60px;
+  }
+  .sth {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 0 12px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .sth h2 {
+    margin: 0 auto 0 0;
+    font:
+      700 14px 'Space Mono',
+      monospace;
+  }
+  .sth .acc {
+    color: var(--acc);
+  }
+  .sth .chips {
+    margin: 0;
+  }
+  @media (max-width: 559px) {
+    .sth .chips {
+      order: 3;
+      width: 100%;
+    }
+  }
+  .stx {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    background: var(--sf2);
+    color: var(--ink);
+    font-size: 20px;
+  }
+  .tiles4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 16px 0;
+  }
+  @media (max-width: 719px) {
+    .tiles4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .stile {
+    display: grid;
+    gap: 4px;
+    padding: 14px;
+    background: var(--sf);
+    border: 1px solid var(--line);
+  }
+  .stile span,
+  .scard h3 {
+    font:
+      11px 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: lowercase;
+    margin: 0;
+  }
+  .stile b {
+    font:
+      700 26px 'Space Grotesk',
+      sans-serif;
+    letter-spacing: -0.5px;
+  }
+  .stile small {
+    font-size: 12px;
+    color: var(--mut);
+  }
+  .scard {
+    margin: 0 0 10px;
+    padding: 14px 16px 16px;
+    background: var(--sf);
+    border: 1px solid var(--line);
+  }
+  .scard h3 {
+    margin-bottom: 12px;
+  }
+  .sch {
+    display: block;
+    overflow: visible;
+  }
+  .sch .gl {
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .sch .zl {
+    stroke: var(--mut);
+    stroke-width: 1;
+  }
+  .sch .ax {
+    fill: var(--mut);
+    font:
+      10px 'Space Mono',
+      monospace;
+  }
+  .sch .mk {
+    fill: var(--acc);
+  }
+  .sch .mk2 {
+    fill: var(--mut);
+  }
+  .sch .hit {
+    fill: transparent;
+  }
+  .sch .hit.on {
+    fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+  .hbars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .hbars li {
+    display: grid;
+    grid-template-columns: minmax(0, 34%) minmax(0, 1fr) 64px;
+    align-items: center;
+    gap: 10px;
+    min-height: 22px;
+    outline-offset: 2px;
+  }
+  .hbars li.on .hb {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+  .hl {
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hb {
+    height: 12px;
+  }
+  .hb i {
+    display: block;
+    height: 100%;
+    background: var(--acc);
+  }
+  .hv {
+    font:
+      11px 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .sttip {
+    position: fixed;
+    z-index: 31;
+    display: grid;
+    gap: 2px;
+    padding: 8px 10px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 12px;
+    pointer-events: none;
+    max-width: 240px;
+  }
+  .sttip small {
+    opacity: 0.75;
+  }
+  .stbl {
+    margin: 10px 0;
+    font-size: 13px;
+  }
+  .stbl summary {
+    cursor: pointer;
+    font:
+      700 12px 'Space Mono',
+      monospace;
+    color: var(--mut);
+    padding: 8px 0;
+  }
+  .stbl .tw {
+    overflow: auto;
+    max-height: 50vh;
+    border: 1px solid var(--line);
+  }
+  .stbl table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .stbl th,
+  .stbl td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .stbl th {
+    position: sticky;
+    top: 0;
+    background: var(--sf);
+    font:
+      11px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .stEmpty {
+    margin: 40px 0;
+    text-align: center;
+  }
+}

@@ -12,4 +12,5 @@
 @import '../features/sheets/sheets.css';
 @import '../features/modules/modules.css';
 @import '../features/list/list.css';
+@import '../features/stats/stats.css';
 @import '../features/io/io.css';

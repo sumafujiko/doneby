@@ -67,5 +67,6 @@ content/     moddable data, all JSON
 4. **Done:** PWA (manifest, icons, service worker).
 5. **Done: square pixels:** every dot pattern uses one square-dot token, and nodes, toggles and swatches are square.
 6. **Done: feature folders.** `src/ui/*.js` became `src/features/<area>/*.ts` (strict TypeScript, Prettier). Each area's CSS sits next to its code, in two cascade layers: `base` (the old styles) and `look` (the old `10-blocky.css` overrides). Because `look` always wins, all 37 `!important` flags were dropped. Computed styles are identical in 7 page states at 390 and 1280, in light and dark.
-7. **Module editor and rarity theme,** then the **stats dashboard** (`features/stats`, built from the log), play mode, break nodes, and the single-file artifact build.
-8. **Port last:** `src-tauri/` (Rust, Tauri) adds a file storage adapter (`Documents\doneby\`), an inbox folder watch, notifications and a tray icon. Vite stays the frontend. Then Tauri mobile, then accounts/sync.
+7. **Done:** module editor and rarity theme (`features/modules`); stats dashboard (`features/stats`, numbers in `core/stats.ts`, built from the log, no chart library).
+8. **Next:** play mode, break nodes, and the single-file artifact build.
+9. **Port last:** `src-tauri/` (Rust, Tauri) adds a file storage adapter (`Documents\doneby\`), an inbox folder watch, notifications and a tray icon. Vite stays the frontend. Then Tauri mobile, then accounts/sync.
