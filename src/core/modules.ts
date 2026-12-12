@@ -2,7 +2,7 @@
 // Layers: built-in (content.ts) → user (settings.mods, from imports or "save as module"). A user module with the
 // same id as a built-in one overrides its definition (name, fields…); the card key `k` of built-ins never changes.
 import type { Field, Module, SizeName, Value } from './format'
-import type { Item, Size } from './types'
+import type { CardTpl, Item, Size } from './types'
 import { DEF, EXTRAS, KIT } from './content'
 import { S } from './state'
 import { title } from './plan'
@@ -72,6 +72,25 @@ export function allModules(): Module[] {
 export const findModule = (id?: string) =>
   id ? userModules().find(m => m.id === id) || builtinModules().find(m => m.id === id) : undefined
 export const isBuiltinExtra = (id: string) => EXTRAS.some(x => x.id === id)
+/** A user module's own entry (an override of a built-in, or a new one). */
+export const userModule = (id?: string) => (id ? userModules().find(m => m.id === id) : undefined)
+
+/** The card template a module makes: built-in card keys stay, other modules use their id as the key. */
+export const moduleTemplate = (m: Module): CardTpl => ({
+  k: DEF[m.id] ? m.id : isBuiltinExtra(m.id) ? undefined : m.id,
+  t: m.name,
+  m: m.minutes,
+  w: sizeOf(m.size) || 'mid',
+  ic: m.icon || '',
+  reps: m.reps,
+  d: m.description || '',
+  extra: !DEF[m.id],
+})
+
+/** Remove a user module (a built-in it overrode comes back). */
+export function removeUserModule(id: string) {
+  S.set.mods = userModules().filter(m => m.id !== id)
+}
 
 /** Which module a card belongs to. */
 export function moduleIdOf(it: Item): string {

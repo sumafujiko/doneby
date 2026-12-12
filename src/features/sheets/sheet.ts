@@ -7,7 +7,15 @@ import { save } from '../../core/store'
 import { $, esc, q } from '../../core/util'
 import { advance, stopTimer } from '../spine/actions'
 import { render } from '../render'
-import { fieldsFor, moduleIdOf, findModule, saveUserModules, sizeName, slug } from '../../core/modules'
+import {
+  fieldsFor,
+  moduleIdOf,
+  findModule,
+  saveUserModules,
+  sizeName,
+  slug,
+  userModule,
+} from '../../core/modules'
 import { saveSet } from '../../core/store'
 
 export const sheet = $('sheet'),
@@ -307,7 +315,14 @@ export function openSkip() {
   const c = cur()
   if (!c) return
   const isR = isRep(c),
-    s = (!c.extra && !c.shrunk && DEF[c.k] && DEF[c.k].s) || null
+    um = userModule(moduleIdOf(c)),
+    s: [string, number] | null = c.shrunk
+      ? null
+      : um
+        ? um.smaller
+          ? [um.smaller.name, um.smaller.minutes]
+          : null
+        : (!c.extra && DEF[c.k] && DEF[c.k].s) || null
   let reason = ''
   box.innerHTML =
     '<h4>' +

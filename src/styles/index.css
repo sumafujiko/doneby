@@ -10,5 +10,6 @@
 @import '../features/coffee/coffee.css';
 @import '../features/notes/notes.css';
 @import '../features/sheets/sheets.css';
+@import '../features/modules/modules.css';
 @import '../features/list/list.css';
 @import '../features/io/io.css';

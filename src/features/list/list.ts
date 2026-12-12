@@ -1,4 +1,6 @@
 // The plan as a list: the right-hand panel, with tick, move, remove and edit.
+import { sizeName } from '../../core/modules'
+import { pips } from '../modules/modules'
 import type { Item } from '../../core/types'
 import { D, cur, isRep, lastDone, project, tOf, title } from '../../core/plan'
 import { S } from '../../core/state'
@@ -62,6 +64,7 @@ export function renderPlist() {
               '</button>') +
           '<span class="pll">' +
           ln +
+          pips(sizeName(it.w)) +
           '</span>' +
           (dn
             ? '<span class="pla"></span>'

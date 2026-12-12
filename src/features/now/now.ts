@@ -11,7 +11,8 @@ import { markDone, repDone, setRep, toggleTimer } from '../spine/actions'
 import { render } from '../render'
 import { openSkip } from '../sheets/sheet'
 import { start } from '../spine/tree'
-import { valueText } from '../../core/modules'
+import { moduleIdOf, sizeName, userModule, valueText } from '../../core/modules'
+import { pips } from '../modules/modules'
 
 export const C = 2 * Math.PI * 96
 const i0 = (c: Item) => info(c).t + '|' + valueText(c)
@@ -74,6 +75,8 @@ export function renderNow() {
     (running ? ' running' : '') +
     '"><span class="crn"></span><div class="nl"><div class="kind">&gt; NOW' +
     (isR ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps : '') +
+    ' ' +
+    pips(sizeName(c.w)) +
     (c.extra ? ' <span class="pill">bonus</span>' : '') +
     (c.shrunk ? ' <span class="pill">small</span>' : '') +
     '</div>' +
@@ -160,14 +163,21 @@ export function bindRing(c: Item) {
     render()
   }
 }
-export const kit = (c: Item) =>
-  KIT[c.k] && !c.shrunk && (S.set.widgets || {}).links !== false
+/** Quick links on the card: from the user's module if they changed it, else the built-in ones. */
+const linksOf = (c: Item): [string, string][] | undefined => {
+  const um = userModule(moduleIdOf(c))
+  return um ? um.links?.filter(l => /^https?:\/\//i.test(l.url)).map(l => [l.name, l.url]) : KIT[c.k]
+}
+export const kit = (c: Item) => {
+  const L = linksOf(c)
+  return L && L.length && !c.shrunk && (S.set.widgets || {}).links !== false
     ? '<div class="kit">' +
-      KIT[c.k]
-        .map(([n, u]) => '<a href="' + u + '" target="_blank" rel="noopener">' + n + ' ↗</a>')
-        .join('') +
-      '</div>'
+        L.map(
+          ([n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(n) + ' ↗</a>',
+        ).join('') +
+        '</div>'
     : ''
+}
 export const TICKS =
   '<circle class="o1" cx="110" cy="110" r="106"/><circle class="o2" cx="110" cy="110" r="84"/>' +
   Array.from(

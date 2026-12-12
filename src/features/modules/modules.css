@@ -1,0 +1,145 @@
+/* Module editor and rarity pips. */
+@layer look {
+  /* rarity: one, two or three square pixels for small, medium, big */
+  .pips {
+    display: inline-flex;
+    gap: 2px;
+    vertical-align: middle;
+    font-style: normal;
+  }
+  .pips b {
+    width: 5px;
+    height: 5px;
+    background: var(--line);
+  }
+  .pips.r-small b:nth-child(1),
+  .pips.r-medium b:nth-child(-n + 2) {
+    background: var(--mut);
+  }
+  .pips.r-big b {
+    background: var(--acc);
+  }
+
+  /* the list of modules */
+  .mlist {
+    display: grid;
+    gap: 4px;
+    margin: 6px 0 10px;
+    max-height: 52vh;
+    overflow: auto;
+  }
+  .mrow {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto 64px;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 6px 12px;
+    text-align: left;
+    background: var(--sf2);
+    color: var(--ink);
+  }
+  .mrow .mi {
+    font-size: 18px;
+    text-align: center;
+  }
+  .mrow .mn {
+    display: grid;
+    min-width: 0;
+  }
+  .mrow .mn b {
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mrow small,
+  .mrow em {
+    font:
+      11px 'Space Mono',
+      monospace;
+    color: var(--mut);
+    font-style: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mrow em {
+    text-align: right;
+  }
+
+  /* one module */
+  .mfld {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .mfld input:first-child {
+    text-align: center;
+    font-size: 22px;
+  }
+  .fld.one {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mfld + p,
+  .fld.one + p,
+  .fld:has(#mdSn) + p,
+  #mdSt + p,
+  #mdR + p,
+  #mdS + div {
+    margin-top: 16px;
+  }
+  .mdf {
+    display: grid;
+    gap: 6px;
+    margin: 4px 0 6px;
+  }
+  .mfr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 92px minmax(0, 0.8fr) 36px;
+    gap: 6px;
+  }
+  .mfr:has(.wide) {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr) 36px;
+  }
+  .mfr input,
+  .mfr select {
+    font:
+      14px 'Space Grotesk',
+      sans-serif;
+    min-height: 40px;
+    border: 0;
+    border-radius: 0;
+    padding: 0 10px;
+    background: var(--sf2);
+    color: var(--ink);
+    min-width: 0;
+  }
+  .mfr .mx {
+    min-height: 40px;
+    padding: 0;
+    background: var(--sf2);
+    color: var(--mut);
+    font-size: 18px;
+  }
+  .mdf + .addf,
+  #mdFa,
+  #mdLa {
+    margin: 2px 0 14px;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px dashed var(--line);
+    background: none;
+    color: var(--mut);
+    font:
+      700 11px 'Space Mono',
+      monospace;
+  }
+
+  /* rarity on the spine: big cards get accent corner brackets */
+  .row.big:not(.done) > .it .crn {
+    --k: var(--acc);
+  }
+  /* the size in the list */
+  #plo .pips {
+    margin-left: 6px;
+  }
+}

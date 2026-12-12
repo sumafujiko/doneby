@@ -8,7 +8,7 @@ import { save, saveSet } from '../../core/store'
 import { $, esc } from '../../core/util'
 import { advance } from '../spine/actions'
 import { box, chipRow, closeSheet, openSheet } from './sheet'
-import { isBuiltinExtra, sizeOf, userModules } from '../../core/modules'
+import { moduleTemplate, userModule, userModules } from '../../core/modules'
 import { openImport } from '../io/io'
 
 export function openAdd() {
@@ -19,26 +19,18 @@ export function openAdd() {
   )
   const asT = (x: string | CardTpl): CardTpl | null =>
     typeof x === 'string'
-      ? DEF[x]
-        ? { k: x, t: DEF[x].t, m: DEF[x].m, w: DEF[x].w, ic: DEF[x].ic, reps: DEF[x].reps, d: DEF[x].d }
-        : null
+      ? userModule(x)
+        ? moduleTemplate(userModule(x)!)
+        : DEF[x]
+          ? { k: x, t: DEF[x].t, m: DEF[x].m, w: DEF[x].w, ic: DEF[x].ic, reps: DEF[x].reps, d: DEF[x].d }
+          : null
       : x
   const keyOf = (t: CardTpl) => (t.k && DEF[t.k] ? t.k : 't:' + t.t)
   const gen = GENERAL.map(asT)
-    .concat(EXTRAS)
+    .concat(EXTRAS.map(x => (userModule(x.id) ? moduleTemplate(userModule(x.id)!) : x)))
     .filter((t): t is CardTpl => !!t && !have.has(keyOf(t)))
-  const modT = (m: Module): CardTpl => ({
-    k: DEF[m.id] ? m.id : isBuiltinExtra(m.id) ? undefined : m.id,
-    t: m.name,
-    m: m.minutes,
-    w: sizeOf(m.size) || 'mid',
-    ic: m.icon || '',
-    reps: m.reps,
-    d: m.description || '',
-    extra: !DEF[m.id],
-  })
   const yours = userModules()
-    .map(modT as (m: Module) => string | CardTpl)
+    .map(moduleTemplate as (m: Module) => string | CardTpl)
     .concat(S.set.lib || [])
     .map(asT)
     .filter((t): t is CardTpl => !!t && !have.has(keyOf(t)) && !gen.some(g => keyOf(g) === keyOf(t)))
