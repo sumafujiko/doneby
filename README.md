@@ -18,7 +18,15 @@ doneby is a one-page daily planner built around that question. You line up what 
 
 ## Run it
 
-It's a single `index.html` with no build step. Open it in a browser or serve it with GitHub Pages. Your data stays in your browser (localStorage).
+It runs with [Vite](https://vite.dev). You need [Node.js](https://nodejs.org) installed.
+
+```
+npm install
+npm run dev      # open the local address it prints
+npm run build    # type-check and build into dist/
+```
+
+Your data stays in your browser (localStorage).
 
 ## Status
 

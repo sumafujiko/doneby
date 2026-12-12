@@ -22,12 +22,19 @@ The owner is GitHub user `sumafujiko`. He is not a professional developer (a beg
 ## Repo layout (today)
 
 ```
-index.html      the whole app: HTML + CSS + JS in one file, no build step
-README.md       public description
-AGENTS.md       this file
-CLAUDE.md       points here
-docs/SPEC.md    full spec, design language, data model, decisions, roadmap
+index.html            the app: HTML + CSS + JS (the JS still lives inline, mid-move)
+src/main.ts           TypeScript entry; app code moves here in step 2 of the Vite move
+vite.config.ts        build config
+package.json          scripts: npm run dev / build / typecheck
+README.md             public description
+AGENTS.md             this file
+CLAUDE.md             points here
+docs/SPEC.md          full spec, design language, data model, decisions, roadmap
+docs/ARCHITECTURE.md  the Vite + TypeScript move: target structure, mods, steps
+.claude/launch.json   dev server for Claude's browser preview
 ```
+
+Node is installed on Windows (`C:\Program Files\nodejs`). Run `npm run dev` for the dev server and `npm run build` to check types and build into `dist/`.
 
 ## Two copies of the app
 
@@ -38,7 +45,7 @@ Some changes apply to both copies (bug fixes, UI). For those, change the repo `i
 
 ## Rules for code changes
 
-- Keep it one self-contained `index.html` until the planned move to Vite + TypeScript (see the roadmap in SPEC).
+- The Vite + TypeScript move is in progress (see `docs/ARCHITECTURE.md`). Each step must leave the app working exactly as before. Storage keys, field names and card keys (`brk`, `shower`, `read`…) never change, so existing data and the artifact keep working.
 - Make small, incremental patches, and keep backups. Don't rewrite large sections without asking.
 - Rows are rendered with keyed reconciliation (`renderList` + `rowCache`). Don't replace it with innerHTML rebuilds, because that causes a visible "refresh" flash the owner hates.
 - Any action in a sheet (modal) that changes the day must set `pendingRender=true` before `closeSheet()`.
