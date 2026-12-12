@@ -1,0 +1,25 @@
+/* Design tokens: colours (light/dark), accent, easing. Themes override --acc and --on from code. */
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#efefef, #000);
+    --sf: light-dark(#fff, #0e0e0e);
+    --sf2: light-dark(#e6e6e6, #1a1a1a);
+    --ink: light-dark(#0a0a0a, #f4f4f4);
+    --mut: light-dark(#707070, #8a8a8a);
+    --line: light-dark(#d6d6d6, #262626);
+    --dot: light-dark(#cfcfcf, #222);
+    --acc: #d71921;
+    --on: #fff;
+    --acc2: light-dark(color-mix(in srgb, var(--acc) 13%, #fff), color-mix(in srgb, var(--acc) 22%, #000));
+    --ok: light-dark(#0a0a0a, #f4f4f4);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --soft: cubic-bezier(0.32, 1.25, 0.6, 1);
+  }
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+}

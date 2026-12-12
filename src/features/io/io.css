@@ -1,0 +1,99 @@
+/* Import sheet and drop target. */
+@layer look {
+  /* import sheet */
+  .itx {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 140px;
+    padding: 10px 12px;
+    border: 0;
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      12px/1.45 'Space Mono',
+      monospace;
+    resize: vertical;
+  }
+  .iRow {
+    display: flex;
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .iRow button {
+    min-height: 36px;
+    padding: 0 12px;
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      700 12px 'Space Mono',
+      monospace;
+  }
+  .lnk2 {
+    min-height: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--acc);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .iOut {
+    margin: 4px 0 8px;
+  }
+  .iErr {
+    color: var(--acc);
+    font:
+      700 12px 'Space Mono',
+      monospace;
+    margin: 6px 0;
+  }
+  .iErrs {
+    margin: 0 0 6px;
+    padding-left: 18px;
+    font:
+      12px/1.5 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .iList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+    max-height: 38vh;
+    overflow: auto;
+  }
+  .iList li {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 2px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .iList i {
+    font-style: normal;
+    color: var(--mut);
+  }
+  .iList b {
+    font:
+      700 12px 'Space Mono',
+      monospace;
+    color: var(--mut);
+    white-space: nowrap;
+  }
+  .iSum {
+    font:
+      12px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .iSum b {
+    color: var(--ink);
+  }
+  html.dropping body {
+    outline: 3px dashed var(--acc);
+    outline-offset: -10px;
+  }
+}

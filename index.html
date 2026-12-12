@@ -1,76 +1,163 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>doneby</title>
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<meta name="theme-color" content="#efefef" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="doneby">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="claude:search" content="doneby: a day planner built around one number, the time you will be done if you do everything you planned. A one-card-at-a-time daily routine app in a monochrome, dot-matrix style with a red accent. Tick off and drag cards, change lengths and the breaks between them, and see when the day will be finished. Japanese reading is split into Pomodoro reps, there is a ring timer and a coffee log for home or café cups, plus voice notes tidied automatically.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/src/styles/index.css">
-</head>
-<body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>doneby</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#efefef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="doneby" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta
+      name="claude:search"
+      content="doneby: a day planner built around one number, the time you will be done if you do everything you planned. A one-card-at-a-time daily routine app in a monochrome, dot-matrix style with a red accent. Tick off and drag cards, change lengths and the breaks between them, and see when the day will be finished. Japanese reading is split into Pomodoro reps, there is a ring timer and a coffee log for home or café cups, plus voice notes tidied automatically."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles/index.css" />
+  </head>
+  <body>
+    <div class="top">
+      <div class="wrap">
+        <div class="brand" id="brand">
+          <span>done</span><span class="sl">/</span><span>by</span><b id="miniT">--:--</b>
+        </div>
+        <div class="date" id="date"></div>
+        <div class="tr">
+          <button class="more" id="statsBtn" aria-label="Stats">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="9" width="2.6" height="5" />
+              <rect x="6.7" y="5" width="2.6" height="9" />
+              <rect x="11.4" y="2" width="2.6" height="12" />
+            </svg>
+          </button>
+          <button class="more" id="menuBtn" aria-label="Settings">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="2" width="2.6" height="2.6" />
+              <rect x="6" y="2" width="2.6" height="2.6" />
+              <rect x="11" y="2" width="2.6" height="2.6" />
+              <rect x="2" y="6" width="2.6" height="2.6" />
+              <rect x="6" y="6" width="2.6" height="2.6" />
+              <rect x="11" y="6" width="2.6" height="2.6" />
+              <rect x="2" y="11" width="2.6" height="2.6" />
+              <rect x="6" y="11" width="2.6" height="2.6" />
+              <rect x="11" y="11" width="2.6" height="2.6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
 
-<div class="top"><div class="wrap">
- <div class="brand" id="brand"><span>done</span><span class="sl">/</span><span>by</span><b id="miniT">--:--</b></div><div class="date" id="date"></div>
- <div class="tr">
-  <button class="more" id="menuBtn" aria-label="Settings"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="2.6" height="2.6"/><rect x="6" y="2" width="2.6" height="2.6"/><rect x="11" y="2" width="2.6" height="2.6"/><rect x="2" y="6" width="2.6" height="2.6"/><rect x="6" y="6" width="2.6" height="2.6"/><rect x="11" y="6" width="2.6" height="2.6"/><rect x="2" y="11" width="2.6" height="2.6"/><rect x="6" y="11" width="2.6" height="2.6"/><rect x="11" y="11" width="2.6" height="2.6"/></svg></button>
- </div>
-</div></div>
+    <section class="hero" id="hero">
+      <canvas id="dots" aria-hidden="true"></canvas>
+      <div class="wrap">
+        <div class="lbl" id="finLbl">done by</div>
+        <div class="finrow">
+          <div class="fin" id="fin">--:--</div>
+          <span class="chip" id="chip" hidden></span>
+        </div>
+        <div class="sub" id="finSub"></div>
+        <div class="bar"><i id="barI"></i></div>
+        <div class="barl"><span id="barA"></span><span id="barB"></span></div>
+        <div class="brief" id="brief" hidden></div>
+      </div>
+    </section>
 
-<section class="hero" id="hero"><canvas id="dots" aria-hidden="true"></canvas><div class="wrap">
- <div class="lbl" id="finLbl">done by</div>
- <div class="finrow"><div class="fin" id="fin">--:--</div><span class="chip" id="chip" hidden></span></div>
- <div class="sub" id="finSub"></div>
- <div class="bar"><i id="barI"></i></div>
- <div class="barl"><span id="barA"></span><span id="barB"></span></div>
- <div class="brief" id="brief" hidden></div>
-</div></section>
+    <main class="wrap">
+      <div id="now"></div>
 
-<main class="wrap">
- <div id="now"></div>
+      <section class="sec planSec">
+        <div class="sh">
+          <h3>
+            <button
+              class="lvB"
+              id="lvB"
+              aria-expanded="false"
+              aria-controls="plist"
+              title="Open the plan as a list"
+            >
+              <span class="sl2">//</span> plan <span class="lvI" aria-hidden="true">&#8801;</span>
+            </button>
+          </h3>
+          <small id="planN"></small>
+        </div>
+        <div class="prog" id="prog" aria-hidden="true"><i></i></div>
+        <div
+          class="cap capS"
+          id="capS"
+          role="button"
+          tabindex="0"
+          aria-label="Wake up: start your day or set your wake time"
+        >
+          <i></i><b>wake up</b><small id="capSt"></small><em id="capAvg"></em>
+        </div>
+        <div id="list"></div>
+        <div class="cap capE"><i></i><b>finish</b><small id="capEt"></small></div>
+        <div class="cap capB" id="capB" role="button" tabindex="0" aria-label="Bedtime">
+          <i></i><b>awake/by</b><small id="capBt"></small><em id="capBf"></em>
+        </div>
+        <button class="add" id="addBtn">+ Add something</button>
+      </section>
+      <div class="pscrim" id="pscrim" hidden></div>
+      <aside class="plist" id="plist" hidden aria-label="Plan as a list">
+        <div class="plh">
+          <b><span class="sl2">//</span> list</b><button id="plX" aria-label="Close the list">&#215;</button>
+        </div>
+        <ol id="plo"></ol>
+        <button class="plAdd" id="plAdd">+ Add</button>
+        <div class="plToast" id="plToast" role="status" hidden></div>
+        <div class="plf" id="plf"></div>
+      </aside>
 
- <section class="sec planSec">
-  <div class="sh"><h3><button class="lvB" id="lvB" aria-expanded="false" aria-controls="plist" title="Open the plan as a list"><span class="sl2">//</span> plan <span class="lvI" aria-hidden="true">&#8801;</span></button></h3><small id="planN"></small></div>
-  <div class="prog" id="prog" aria-hidden="true"><i></i></div>
-  <div class="cap capS" id="capS" role="button" tabindex="0" aria-label="Wake up: start your day or set your wake time"><i></i><b>wake up</b><small id="capSt"></small><em id="capAvg"></em></div>
-  <div id="list"></div>
-  <div class="cap capE"><i></i><b>finish</b><small id="capEt"></small></div>
-  <div class="cap capB" id="capB" role="button" tabindex="0" aria-label="Bedtime"><i></i><b>awake/by</b><small id="capBt"></small><em id="capBf"></em></div>
-  <button class="add" id="addBtn">+ Add something</button>
- </section>
- <div class="pscrim" id="pscrim" hidden></div>
- <aside class="plist" id="plist" hidden aria-label="Plan as a list"><div class="plh"><b><span class="sl2">//</span> list</b><button id="plX" aria-label="Close the list">&#215;</button></div><ol id="plo"></ol><button class="plAdd" id="plAdd">+ Add</button><div class="plToast" id="plToast" role="status" hidden></div><div class="plf" id="plf"></div></aside>
+      <section class="sec" id="cofSec">
+        <div class="sh">
+          <h3><span class="sl2">//</span> coffee</h3>
+        </div>
+        <div class="card cofc" style="position: relative">
+          <div class="ctop">
+            <div class="cnum" id="cofN">0</div>
+            <div class="cmeta" id="cofMeta"></div>
+          </div>
+          <div class="cbtns">
+            <button id="cHome">Home coffee<small>free</small></button
+            ><button class="p" id="cCafe">Café<small>pick a café</small></button>
+          </div>
+          <div class="cups" id="cups"></div>
+        </div>
+      </section>
 
- <section class="sec" id="cofSec">
-  <div class="sh"><h3><span class="sl2">//</span> coffee</h3></div>
-  <div class="card cofc" style="position:relative">
-   <div class="ctop"><div class="cnum" id="cofN">0</div><div class="cmeta" id="cofMeta"></div></div>
-   <div class="cbtns"><button id="cHome">Home coffee<small>free</small></button><button class="p" id="cCafe">Café<small>pick a café</small></button></div>
-   <div class="cups" id="cups"></div>
-  </div>
- </section>
+      <section class="sec notes" id="notesSec">
+        <div class="sh">
+          <h3><span class="ndot"></span>Notes for tonight</h3>
+          <small id="saveState"></small>
+        </div>
+        <textarea id="wrapNote" aria-label="Notes for tonight"></textarea>
+        <div class="nrow"><button class="mic" id="mic" hidden aria-pressed="false">Speak</button></div>
+        <textarea class="tidy" id="tidy" hidden aria-label="Tidied notes (editable)"></textarea>
+      </section>
+      <footer class="foot">
+        <span>© 2026 sumafujiko</span
+        ><a href="https://github.com/sumafujiko/doneby" target="_blank" rel="noopener">github ↗</a>
+      </footer>
+    </main>
+    <button class="fab" id="fab" aria-label="Write a note for tonight">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 20h4L19 9l-4-4L4 16z" />
+        <path d="M13.5 6.5l4 4" /></svg
+      >Note
+    </button>
 
- <section class="sec notes" id="notesSec">
-  <div class="sh"><h3><span class="ndot"></span>Notes for tonight</h3><small id="saveState"></small></div>
-  <textarea id="wrapNote" aria-label="Notes for tonight"></textarea>
-  <div class="nrow"><button class="mic" id="mic" hidden aria-pressed="false">Speak</button></div>
-  <textarea class="tidy" id="tidy" hidden aria-label="Tidied notes (editable)"></textarea>
- </section>
-<footer class="foot"><span>© 2026 sumafujiko</span><a href="https://github.com/sumafujiko/doneby" target="_blank" rel="noopener">github ↗</a></footer>
-</main>
-<button class="fab" id="fab" aria-label="Write a note for tonight"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Note</button>
-
-<div class="sheet" id="sheet" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
-<script type="module" src="/src/main.ts"></script>
-</body>
+    <div class="sheet" id="sheet" hidden>
+      <div class="box" id="box" role="dialog" aria-modal="true"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>

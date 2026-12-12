@@ -10,8 +10,13 @@ const WHITE = [0xff, 0xff, 0xff]
 
 // The tick, as cells on a 7x7 grid (column, row), counted from the top left.
 const TICK = [
-  [0, 3], [1, 4], [2, 5],          // short stroke, down to the bottom point
-  [3, 4], [4, 3], [5, 2], [6, 1],  // long stroke, up to the right
+  [0, 3],
+  [1, 4],
+  [2, 5], // short stroke, down to the bottom point
+  [3, 4],
+  [4, 3],
+  [5, 2],
+  [6, 1], // long stroke, up to the right
 ]
 const GRID = 7
 
@@ -23,13 +28,18 @@ function cells(size, pad) {
   const off = size * pad
   const gap = cell * 0.06
   return TICK.map(([c, r]) => ({
-    x: off + c * cell + gap, y: off + r * cell + gap, w: cell - 2 * gap,
+    x: off + c * cell + gap,
+    y: off + r * cell + gap,
+    w: cell - 2 * gap,
   }))
 }
 
 function svg(size, pad) {
   const rects = cells(size, pad)
-    .map(b => `<rect x="${b.x.toFixed(2)}" y="${b.y.toFixed(2)}" width="${b.w.toFixed(2)}" height="${b.w.toFixed(2)}"/>`)
+    .map(
+      b =>
+        `<rect x="${b.x.toFixed(2)}" y="${b.y.toFixed(2)}" width="${b.w.toFixed(2)}" height="${b.w.toFixed(2)}"/>`,
+    )
     .join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#d71921"/><g fill="#fff">${rects}</g></svg>\n`
 }
@@ -43,21 +53,27 @@ function png(size, pad) {
     raw[y * (size * 3 + 1)] = 0 // filter: none
     for (let x = 0; x < size; x++) {
       let hit = 0
-      for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) {
-        const px = x + (sx + 0.5) / S, py = y + (sy + 0.5) / S
-        if (blocks.some(b => px >= b.x && px < b.x + b.w && py >= b.y && py < b.y + b.w)) hit++
-      }
+      for (let sy = 0; sy < S; sy++)
+        for (let sx = 0; sx < S; sx++) {
+          const px = x + (sx + 0.5) / S,
+            py = y + (sy + 0.5) / S
+          if (blocks.some(b => px >= b.x && px < b.x + b.w && py >= b.y && py < b.y + b.w)) hit++
+        }
       const t = hit / (S * S)
       const o = y * (size * 3 + 1) + 1 + x * 3
       for (let i = 0; i < 3; i++) raw[o + i] = Math.round(RED[i] + (WHITE[i] - RED[i]) * t)
     }
   }
   const ihdr = Buffer.alloc(13)
-  ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4)
-  ihdr[8] = 8; ihdr[9] = 2 // 8-bit RGB
+  ihdr.writeUInt32BE(size, 0)
+  ihdr.writeUInt32BE(size, 4)
+  ihdr[8] = 8
+  ihdr[9] = 2 // 8-bit RGB
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0)),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw, { level: 9 })),
+    chunk('IEND', Buffer.alloc(0)),
   ])
 }
 
@@ -72,9 +88,11 @@ function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0
 }
 function chunk(type, data) {
-  const len = Buffer.alloc(4); len.writeUInt32BE(data.length)
+  const len = Buffer.alloc(4)
+  len.writeUInt32BE(data.length)
   const td = Buffer.concat([Buffer.from(type, 'ascii'), data])
-  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td))
+  const crc = Buffer.alloc(4)
+  crc.writeUInt32BE(crc32(td))
   return Buffer.concat([len, td, crc])
 }
 

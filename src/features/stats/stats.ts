@@ -1,0 +1,420 @@
+// The stats dashboard: a full-screen view over the page, built from the log (core/stats.ts).
+// One hue (the theme accent) for magnitude, square marks, hairline grids, a tooltip on every mark,
+// and a table of the same numbers for anyone who can't use the charts.
+import { allFile } from '../../core/exchange'
+import { D, DATE } from '../../core/plan'
+import { S } from '../../core/state'
+import { computeStats, rangeDates, type DayStat, type Group, type Stats } from '../../core/stats'
+import { listDays } from '../../core/store'
+import { hmin } from '../../core/time'
+import type { Day } from '../../core/types'
+import { $, esc, q } from '../../core/util'
+import { downloadText } from '../io/io'
+
+const RANGES: [string, number][] = [
+  ['7 days', 7],
+  ['30 days', 30],
+  ['90 days', 90],
+  ['all', 0],
+]
+let range = 30,
+  el: HTMLElement | null = null,
+  last: HTMLElement | null = null
+
+const days = (): Map<string, Day> => {
+  const m = new Map(listDays().map(d => [d.date, d] as [string, Day]))
+  m.set(DATE, JSON.parse(JSON.stringify(D())))
+  return m
+}
+
+export function openStats() {
+  last = document.activeElement as HTMLElement | null
+  if (!el) {
+    el = document.createElement('section')
+    el.id = 'stats'
+    el.className = 'stats'
+    el.setAttribute('role', 'dialog')
+    el.setAttribute('aria-modal', 'true')
+    el.setAttribute('aria-label', 'Stats')
+    document.body.appendChild(el)
+    let rt = 0
+    addEventListener('resize', () => {
+      clearTimeout(rt)
+      rt = setTimeout(() => el && !el.hidden && draw(), 150)
+    })
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeStats()
+    })
+  }
+  el.hidden = false
+  draw()
+  document.documentElement.classList.add('statsOn')
+  q('#stX', el).focus()
+}
+export function closeStats() {
+  if (!el) return
+  el.hidden = true
+  document.documentElement.classList.remove('statsOn')
+  last?.focus()
+}
+
+function draw() {
+  const map = days(),
+    dates = rangeDates(DATE, range, [...map.keys()]),
+    st = computeStats(dates, map)
+  const used = st.days.filter(d => d.minutes > 0 || d.done > 0)
+  const total = st.done + st.dropped + st.notReached
+  const lates = st.days.filter(d => d.late !== undefined)
+  const avgLate = lates.length ? Math.round(lates.reduce((a, d) => a + d.late!, 0) / lates.length) : null
+  el!.innerHTML =
+    '<div class="stw"><header class="sth"><h2><span class="acc">//</span> stats</h2>' +
+    '<div class="chips" id="stR">' +
+    RANGES.map(
+      ([l, n]) => '<button data-n="' + n + '" aria-pressed="' + (n === range) + '">' + l + '</button>',
+    ).join('') +
+    '</div><button id="stX" class="stx" aria-label="Close stats">×</button></header>' +
+    (used.length
+      ? '<div class="tiles4">' +
+        tile(
+          'time spent',
+          hmin(st.minutes),
+          used.length + ' day' + (used.length > 1 ? 's' : '') + ' with something done',
+        ) +
+        tile(
+          'cards done',
+          String(st.done),
+          total ? Math.round((st.done / total) * 100) + '% of ' + total + ' planned' : '',
+        ) +
+        tile('skipped', String(st.dropped), st.notReached + ' not reached') +
+        tile(
+          'done by vs plan',
+          avgLate === null ? '–' : (avgLate > 0 ? '+' : avgLate < 0 ? '−' : '±') + Math.abs(avgLate) + ' min',
+          avgLate === null
+            ? 'finish a day to see this'
+            : 'on average, over ' + lates.length + ' finished day' + (lates.length > 1 ? 's' : ''),
+        ) +
+        '</div>' +
+        card('time per day', perDay(st.days)) +
+        card('time by module', bars(st.modules, 'mod')) +
+        (st.details.length ? card('by detail · the book, the deck…', bars(st.details, 'det')) : '') +
+        (lates.length
+          ? card('finished vs planned · minutes late (up) or early (down)', lateChart(st.days))
+          : '') +
+        table(st) +
+        '<div class="opts"><button id="stOut">Export these days (.doneby.json)<small>plan, log and modules, for an AI or a backup</small></button></div>'
+      : '<p class="hint stEmpty">Nothing logged in this range yet. Tick off a few cards and come back.</p>') +
+    '</div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
+  q('#stX', el!).onclick = closeStats
+  el!.querySelectorAll<HTMLElement>('#stR button').forEach(
+    b =>
+      (b.onclick = () => {
+        range = +b.dataset.n!
+        draw()
+        q<HTMLElement>('#stR button[aria-pressed=true]', el!)?.focus()
+      }),
+  )
+  const out = el!.querySelector<HTMLElement>('#stOut')
+  if (out)
+    out.onclick = async () => {
+      const ds = dates.map(d => map.get(d)).filter((d): d is Day => !!d)
+      if (
+        await downloadText(
+          'doneby ' + (dates[0] || DATE) + ' to ' + DATE + '.doneby.json',
+          JSON.stringify(allFile(ds), null, 2),
+        )
+      )
+        out.innerHTML = 'Exported ✓'
+    }
+  bindTips()
+}
+
+const tile = (lab: string, v: string, sub: string) =>
+  '<div class="stile"><span>' + lab + '</span><b>' + esc(v) + '</b><small>' + esc(sub) + '</small></div>'
+const card = (title: string, body: string) =>
+  '<section class="scard"><h3>' + esc(title) + '</h3>' + body + '</section>'
+const dlabel = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
+}
+const short = (date: string) => {
+  const [, m, d] = date.split('-').map(Number)
+  return d + '/' + m
+}
+
+/** Vertical bars, one per day. Square pixel tops; tooltip on a full-height hit column. */
+function perDay(ds: DayStat[]) {
+  const W = cw(),
+    H = 160,
+    pad = 28,
+    max = Math.max(60, ...ds.map(d => d.minutes)),
+    step = niceStep(max),
+    top = Math.ceil(max / step) * step,
+    bw = (W - pad) / ds.length,
+    y = (v: number) => H - (v / top) * H
+  let g = ''
+  for (let v = 0; v <= top; v += step)
+    g +=
+      '<line class="gl" x1="' +
+      pad +
+      '" x2="' +
+      W +
+      '" y1="' +
+      y(v) +
+      '" y2="' +
+      y(v) +
+      '"/>' +
+      '<text class="ax" x="' +
+      (pad - 6) +
+      '" y="' +
+      (y(v) + 4) +
+      '" text-anchor="end">' +
+      (v % 60 ? hmin(v) : v / 60 + 'h') +
+      '</text>'
+  const every = Math.max(1, Math.ceil(ds.length / 8))
+  ds.forEach((d, i) => {
+    const x = pad + i * bw,
+      w = Math.max(1, bw - Math.min(4, bw * 0.25)),
+      h = (d.minutes / top) * H
+    if (h > 0)
+      g +=
+        '<rect class="mk" x="' +
+        (x + (bw - w) / 2) +
+        '" y="' +
+        (H - h) +
+        '" width="' +
+        w +
+        '" height="' +
+        h +
+        '"/>'
+    if ((ds.length - 1 - i) % every === 0)
+      g +=
+        '<text class="ax" x="' +
+        (x + bw / 2) +
+        '" y="' +
+        (H + 16) +
+        '" text-anchor="middle">' +
+        short(d.date) +
+        '</text>'
+    g +=
+      '<rect class="hit" x="' +
+      x +
+      '" y="0" width="' +
+      bw +
+      '" height="' +
+      H +
+      '" data-tip="' +
+      esc(
+        dlabel(d.date) +
+          '|' +
+          (d.minutes ? hmin(d.minutes) : 'nothing') +
+          '|' +
+          d.done +
+          ' done' +
+          (d.dropped ? ', ' + d.dropped + ' skipped' : ''),
+      ) +
+      '"/>'
+  })
+  return svg(W, H + 22, g, 'Time spent per day')
+}
+
+/** Finished minus planned, per finished day: accent up for late, muted down for early, zero line in ink. */
+function lateChart(ds: DayStat[]) {
+  const W = cw(),
+    H = 120,
+    pad = 28,
+    m = Math.max(15, ...ds.map(d => Math.abs(d.late ?? 0))),
+    bw = (W - pad) / ds.length,
+    mid = H / 2,
+    s = (v: number) => (v / m) * (H / 2 - 4)
+  let g =
+    '<line class="zl" x1="' +
+    pad +
+    '" x2="' +
+    W +
+    '" y1="' +
+    mid +
+    '" y2="' +
+    mid +
+    '"/>' +
+    '<text class="ax" x="' +
+    (pad - 6) +
+    '" y="10" text-anchor="end">+' +
+    m +
+    '</text>' +
+    '<text class="ax" x="' +
+    (pad - 6) +
+    '" y="' +
+    H +
+    '" text-anchor="end">−' +
+    m +
+    '</text>'
+  ds.forEach((d, i) => {
+    if (d.late === undefined) return
+    const x = pad + i * bw,
+      w = Math.max(1, bw - Math.min(4, bw * 0.25)),
+      h = Math.max(1, Math.abs(s(d.late)))
+    g +=
+      '<rect class="' +
+      (d.late > 0 ? 'mk' : 'mk2') +
+      '" x="' +
+      (x + (bw - w) / 2) +
+      '" y="' +
+      (d.late > 0 ? mid - h : mid) +
+      '" width="' +
+      w +
+      '" height="' +
+      h +
+      '"/>' +
+      '<rect class="hit" x="' +
+      x +
+      '" y="0" width="' +
+      bw +
+      '" height="' +
+      H +
+      '" data-tip="' +
+      esc(
+        dlabel(d.date) +
+          '|' +
+          (d.late > 0
+            ? d.late + ' min later than planned'
+            : d.late < 0
+              ? -d.late + ' min earlier than planned'
+              : 'right on plan'),
+      ) +
+      '"/>'
+  })
+  return svg(W, H + 4, g, 'Finished compared with the plan, per day')
+}
+
+/** Horizontal bars, longest first; the label and value sit outside the bar so they never clip. */
+function bars(gs: Group[], kind: string) {
+  const top = gs.slice(0, 12),
+    max = Math.max(1, ...top.map(g => g.minutes))
+  return (
+    '<ol class="hbars">' +
+    top
+      .map(
+        g =>
+          '<li data-tip="' +
+          esc(
+            g.label +
+              '|' +
+              hmin(g.minutes) +
+              '|' +
+              g.done +
+              ' done' +
+              (g.reps ? ' · ' + g.reps + ' reps' : '') +
+              ' · ' +
+              g.days +
+              ' day' +
+              (g.days > 1 ? 's' : ''),
+          ) +
+          '" tabindex="0"><span class="hl">' +
+          esc(g.label) +
+          '</span><span class="hb"><i style="width:' +
+          Math.max(1, (g.minutes / max) * 100).toFixed(1) +
+          '%"></i></span><span class="hv">' +
+          hmin(g.minutes) +
+          '</span></li>',
+      )
+      .join('') +
+    '</ol>' +
+    (gs.length > top.length
+      ? '<p class="hint">+ ' +
+        (gs.length - top.length) +
+        ' more ' +
+        (kind === 'mod' ? 'modules' : 'details') +
+        ' in the table below</p>'
+      : '')
+  )
+}
+
+/** Chart width in CSS pixels, so text in the SVG stays at its real size. */
+const cw = () => Math.max(240, Math.min(880, innerWidth) - 40 - 34)
+
+const svg = (w: number, h: number, body: string, label: string) =>
+  '<svg class="sch" width="' +
+  w +
+  '" height="' +
+  h +
+  '" viewBox="0 0 ' +
+  w +
+  ' ' +
+  h +
+  '" role="img" aria-label="' +
+  esc(label) +
+  '">' +
+  body +
+  '</svg>'
+
+function niceStep(max: number) {
+  for (const s of [30, 60, 120, 180, 240, 360, 480, 720]) if (max / s <= 4) return s
+  return 1440
+}
+
+function table(st: Stats) {
+  const rows = st.log.filter(e => e.status === 'done' || (e.repsDone || 0) > 0)
+  return (
+    '<details class="stbl"><summary>Show as a table (' +
+    rows.length +
+    ' cards)</summary><div class="tw"><table><thead><tr><th>date</th><th>card</th><th>details</th><th>status</th><th>planned</th><th>took</th></tr></thead><tbody>' +
+    rows
+      .map(
+        e =>
+          '<tr><td>' +
+          e.date +
+          '</td><td>' +
+          esc(e.name) +
+          '</td><td>' +
+          esc(
+            Object.entries(e.values || {})
+              .map(([k, v]) => k + ': ' + (Array.isArray(v) ? v.join(', ') : v))
+              .join(' · '),
+          ) +
+          '</td><td>' +
+          e.status +
+          (e.reps ? ' ' + (e.repsDone || 0) + '/' + e.reps : '') +
+          '</td><td>' +
+          e.plannedMinutes +
+          'm</td><td>' +
+          (e.actualMinutes !== undefined ? e.actualMinutes + 'm' : '–') +
+          '</td></tr>',
+      )
+      .join('') +
+    '</tbody></table></div></details>'
+  )
+}
+
+/** One tooltip for every mark: follows the pointer, and shows on keyboard focus for list bars. */
+function bindTips() {
+  const tip = $('stTip')
+  const show = (t: HTMLElement, x: number, y: number) => {
+    const [a, b, c] = (t.dataset.tip || '').split('|')
+    tip.innerHTML =
+      '<b>' + esc(a) + '</b><span>' + esc(b) + '</span>' + (c ? '<small>' + esc(c) + '</small>' : '')
+    tip.hidden = false
+    const r = tip.getBoundingClientRect()
+    tip.style.left = Math.min(innerWidth - r.width - 8, Math.max(8, x - r.width / 2)) + 'px'
+    tip.style.top = Math.max(8, y - r.height - 12) + 'px'
+    el!.querySelectorAll('.on').forEach(n => n.classList.remove('on'))
+    t.classList.add('on')
+  }
+  const hide = () => {
+    tip.hidden = true
+    el!.querySelectorAll('.on').forEach(n => n.classList.remove('on'))
+  }
+  el!.querySelectorAll<HTMLElement>('[data-tip]').forEach(t => {
+    t.onpointermove = e => show(t, e.clientX, e.clientY)
+    t.onpointerleave = hide
+    t.onfocus = () => {
+      const r = t.getBoundingClientRect()
+      show(t, r.left + r.width / 2, r.top)
+    }
+    t.onblur = hide
+  })
+  if (S.RM) el!.classList.add('calm')
+}

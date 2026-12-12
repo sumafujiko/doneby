@@ -2,28 +2,81 @@
 // core/modules.ts turns these into doneby-format modules; user modules live in settings (mods).
 import type { CardDef, CardTpl, Cafe } from './types'
 
-export const DEF:Record<string, CardDef>={
- walk:{t:'Morning walk',m:30,w:'mid',ic:'🚶',d:'Straight out the door.',s:['10-minute walk round the block',10]},
- brk:{t:'Breakfast',m:15,w:'minor',ic:'🍳',d:'With a full glass of water.',s:['Just a glass of water and something quick',5]},
- shower:{t:'Shower',m:10,w:'minor',ic:'🚿',d:'',s:['2-minute rinse',3]},
- med:{t:'Meditation',m:15,w:'minor',ic:'🧘',d:'Focus on your breathing.',s:['5 minutes of breathing',5]},
- read:{t:'Reading',m:25,reps:3,w:'major',ic:'📖',d:'Phone away. One rep at a time.',s:['One 10-minute rep',10]}
-};
-export const GENERAL:string[]=['brk','shower','med','walk','read'];
-export const STARTER:CardTpl[]=[{k:'brk',t:DEF.brk.t,m:DEF.brk.m,w:DEF.brk.w,ic:DEF.brk.ic}];
-export const MINS=[15,20,30,60],GAPS=[0,5,10,15];
-export const EXTRAS:CardTpl[]=[
- {id:'lunch',t:'Lunch',m:30,w:'minor',ic:'🥪',d:''},
- {id:'coffee',t:'Coffee',m:15,w:'minor',ic:'☕',d:''},
- {id:'cooking',t:'Cooking & shopping',m:45,w:'minor',ic:'🛒',d:'Check the fridge first.'},
- {id:'dinner',t:'Dinner',m:30,w:'minor',ic:'🍝',d:''},{id:'run',t:'Run',m:30,w:'major',ic:'🏃',d:''},{id:'gym',t:'Gym',m:60,w:'major',ic:'🏋️',d:''},
- {id:'games',t:'Free time: games',m:60,w:'major',ic:'🎮',d:'This is planned. Enjoy it without guilt.'},
- {id:'fun-reading',t:'Fun reading',m:30,w:'major',ic:'📚',d:'Whatever you feel like reading.'}
-];
-export const REASONS:string[]=['Tired','No time','Not feeling it','Something came up'];
-export const CAFES:Cafe[]=[{n:'Home',p:0}];
-export const DRINKS:string[]=['Cappuccino','Flat white','Latte','Americano','Espresso','Mocha'];
+export const DEF: Record<string, CardDef> = {
+  walk: {
+    t: 'Morning walk',
+    m: 30,
+    w: 'mid',
+    ic: '🚶',
+    d: 'Straight out the door.',
+    s: ['10-minute walk round the block', 10],
+  },
+  brk: {
+    t: 'Breakfast',
+    m: 15,
+    w: 'minor',
+    ic: '🍳',
+    d: 'With a full glass of water.',
+    s: ['Just a glass of water and something quick', 5],
+  },
+  shower: { t: 'Shower', m: 10, w: 'minor', ic: '🚿', d: '', s: ['2-minute rinse', 3] },
+  med: {
+    t: 'Meditation',
+    m: 15,
+    w: 'minor',
+    ic: '🧘',
+    d: 'Focus on your breathing.',
+    s: ['5 minutes of breathing', 5],
+  },
+  read: {
+    t: 'Reading',
+    m: 25,
+    reps: 3,
+    w: 'major',
+    ic: '📖',
+    d: 'Phone away. One rep at a time.',
+    s: ['One 10-minute rep', 10],
+  },
+}
+export const GENERAL: string[] = ['brk', 'shower', 'med', 'walk', 'read']
+export const STARTER: CardTpl[] = [{ k: 'brk', t: DEF.brk.t, m: DEF.brk.m, w: DEF.brk.w, ic: DEF.brk.ic }]
+export const MINS = [15, 20, 30, 60],
+  GAPS = [0, 5, 10, 15]
+export const EXTRAS: CardTpl[] = [
+  { id: 'lunch', t: 'Lunch', m: 30, w: 'minor', ic: '🥪', d: '' },
+  { id: 'coffee', t: 'Coffee', m: 15, w: 'minor', ic: '☕', d: '' },
+  { id: 'cooking', t: 'Cooking & shopping', m: 45, w: 'minor', ic: '🛒', d: 'Check the fridge first.' },
+  { id: 'dinner', t: 'Dinner', m: 30, w: 'minor', ic: '🍝', d: '' },
+  { id: 'run', t: 'Run', m: 30, w: 'major', ic: '🏃', d: '' },
+  { id: 'gym', t: 'Gym', m: 60, w: 'major', ic: '🏋️', d: '' },
+  {
+    id: 'games',
+    t: 'Free time: games',
+    m: 60,
+    w: 'major',
+    ic: '🎮',
+    d: 'This is planned. Enjoy it without guilt.',
+  },
+  { id: 'fun-reading', t: 'Fun reading', m: 30, w: 'major', ic: '📚', d: 'Whatever you feel like reading.' },
+]
+export const REASONS: string[] = ['Tired', 'No time', 'Not feeling it', 'Something came up']
+export const CAFES: Cafe[] = [{ n: 'Home', p: 0 }]
+export const DRINKS: string[] = ['Cappuccino', 'Flat white', 'Latte', 'Americano', 'Espresso', 'Mocha']
 /** [name, accent colour, text-on-accent colour] */
-export const THEMES:[string, string, string][]=[['Red','#d71921','#fff'],['Mono','var(--ink)','var(--bg)'],['Blue','#2f6bff','#fff'],['Violet','#7c5cff','#fff'],['Green','#19c37d','#04170d'],['Amber','#ffb020','#1b1200'],['Pink','#ff3d8b','#fff'],['Cyan','#00b8d9','#00161b']];
+export const THEMES: [string, string, string][] = [
+  ['Red', '#d71921', '#fff'],
+  ['Mono', 'var(--ink)', 'var(--bg)'],
+  ['Blue', '#2f6bff', '#fff'],
+  ['Violet', '#7c5cff', '#fff'],
+  ['Green', '#19c37d', '#04170d'],
+  ['Amber', '#ffb020', '#1b1200'],
+  ['Pink', '#ff3d8b', '#fff'],
+  ['Cyan', '#00b8d9', '#00161b'],
+]
 /** Quick links shown on a card (the 'Reading links' widget). */
-export const KIT:Record<string, [string, string][]>={read:[['ッツ Reader','https://reader.ttsu.app'],['Lo-fi','https://www.youtube.com/watch?v=jfKfPfyJRdk']]};
+export const KIT: Record<string, [string, string][]> = {
+  read: [
+    ['ッツ Reader', 'https://reader.ttsu.app'],
+    ['Lo-fi', 'https://www.youtube.com/watch?v=jfKfPfyJRdk'],
+  ],
+}

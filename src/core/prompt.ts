@@ -25,6 +25,11 @@ Full format: ${GUIDE_URL}`
 
 /** A prompt for planning a day: the rules, my modules, and what my recent days looked like. */
 export function planningPrompt(modules: DonebyFile, recent: string) {
-  return PLAN_RULES + '\n\nMy modules:\n```json\n' + JSON.stringify(modules.modules, null, 1) + '\n```\n' +
-    (recent ? '\nMy recent days (for context, don\'t copy them blindly):\n' + recent + '\n' : '')
+  return (
+    PLAN_RULES +
+    '\n\nMy modules:\n```json\n' +
+    JSON.stringify(modules.modules, null, 1) +
+    '\n```\n' +
+    (recent ? "\nMy recent days (for context, don't copy them blindly):\n" + recent + '\n' : '')
+  )
 }

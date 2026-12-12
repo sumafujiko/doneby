@@ -8,9 +8,12 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "check:examples": "node scripts/check-examples.mjs"
+    "check:examples": "node scripts/check-examples.mjs",
+    "format": "prettier --write src scripts index.html schema examples",
+    "format:check": "prettier --check src scripts index.html schema examples"
   },
   "devDependencies": {
+    "prettier": "^3.10.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
   }

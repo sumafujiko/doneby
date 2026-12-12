@@ -16,16 +16,31 @@ export const dayTpl = (): CardTpl[] => (Array.isArray(S.set.day) && S.set.day.le
 /** A day item from a template. `used` keeps ids unique within the day. */
 export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
   const k = t.k || 'c'
-  const it: Item = { id: (t.k && !used.has(t.k)) ? t.k : uid(), k, t: (k === 'read' && t.t === 'Japanese reading') ? 'Reading' : t.t, m: t.m, w: t.w || 'major', ic: t.ic || '', d: t.d || '', status: 'todo' }
+  const it: Item = {
+    id: t.k && !used.has(t.k) ? t.k : uid(),
+    k,
+    t: k === 'read' && t.t === 'Japanese reading' ? 'Reading' : t.t,
+    m: t.m,
+    w: t.w || 'major',
+    ic: t.ic || '',
+    d: t.d || '',
+    status: 'todo',
+  }
   if (t.side) it.side = t.side
   if (!DEF[k] || t.extra) it.extra = !DEF[k]
-  if (k === 'read' || t.reps != null) { it.reps = t.reps ?? 3; it.repsDone = 0 }
+  if (k === 'read' || t.reps != null) {
+    it.reps = t.reps ?? 3
+    it.repsDone = 0
+  }
   if (t.values && Object.keys(t.values).length) it.values = JSON.parse(JSON.stringify(t.values))
   if (t.gb != null) it.gb = t.gb
   used.add(it.id)
   return it
 }
-export const fromTpl = (tpl: CardTpl[]) => { const used = new Set<string>(); return tpl.map(t => mkFrom(t, used)) }
+export const fromTpl = (tpl: CardTpl[]) => {
+  const used = new Set<string>()
+  return tpl.map(t => mkFrom(t, used))
+}
 /** A new item from a built-in card. */
 export const mk = (k: string) => mkFrom(Object.assign({ k }, DEF[k]), new Set(D().items.map(i => i.id)))
 
@@ -38,14 +53,21 @@ export const D = (): Day => {
   return S.day
 }
 
-export const lastDone = () => { const dn = D().items.filter(i => i.status === 'done'); return dn[dn.length - 1] }
+export const lastDone = () => {
+  const dn = D().items.filter(i => i.status === 'done')
+  return dn[dn.length - 1]
+}
 /** Break between cards, minutes. */
-export const gap = () => (D().gap ?? 5)
-export const isRep = (x: Item | null | undefined) => !!x && (x.k === 'read' || (x.reps || 0) > 0 || (x.repsDone || 0) > 0)
+export const gap = () => D().gap ?? 5
+export const isRep = (x: Item | null | undefined) =>
+  !!x && (x.k === 'read' || (x.reps || 0) > 0 || (x.repsDone || 0) > 0)
 /** Reps (or 1) still to do. */
-export const left = (it: Item) => isRep(it) ? ((it.reps || 0) - (it.repsDone || 0)) : 1
+export const left = (it: Item) => (isRep(it) ? (it.reps || 0) - (it.repsDone || 0) : 1)
 /** Minutes this card still needs, including breaks between its reps. */
-export const dur = (it: Item) => { const n = left(it); return n <= 0 ? 0 : n * it.m + (n - 1) * gap() }
+export const dur = (it: Item) => {
+  const n = left(it)
+  return n <= 0 ? 0 : n * it.m + (n - 1) * gap()
+}
 export const title = (it: Item) => it.t || (DEF[it.k] && DEF[it.k].t) || 'Activity'
 /** Title and description to show for a card. */
 export const info = (it: Item) => {
@@ -56,22 +78,30 @@ export const info = (it: Item) => {
 }
 export const todo = () => D().items.filter(i => i.status === 'todo')
 /** The card being done now (only once the day has started). */
-export const cur = () => D().startedAt ? todo()[0] : null
+export const cur = () => (D().startedAt ? todo()[0] : null)
 
 /** Timer id: card id plus rep number, so each rep has its own timer. */
-export const tid = (c: Item | null | undefined) => c ? c.id + '#' + (isRep(c) ? (c.repsDone || 0) : 0) : ''
+export const tid = (c: Item | null | undefined) => (c ? c.id + '#' + (isRep(c) ? c.repsDone || 0 : 0) : '')
 export const tOf = (it: Item) => !!S.timer && S.timer.id.split('#')[0] === it.id
 /** Milliseconds on the running timer. */
-export const elapsed = () => S.timer ? S.timer.acc + (S.timer.run ? Date.now() - S.timer.run : 0) : 0
+export const elapsed = () => (S.timer ? S.timer.acc + (S.timer.run ? Date.now() - S.timer.run : 0) : 0)
 
 /** Start time (ms) of every card still to do, and when the day will finish. */
 export function project() {
-  const now = Date.now(), c = cur(), out: Record<string, number> = {}
+  const now = Date.now(),
+    c = cur(),
+    out: Record<string, number> = {}
   let t = now
   todo().forEach((it, i) => {
-    let start = i === 0 ? now : t + (it.gb ?? gap()) * 60000, end = start + dur(it) * 60000
-    if (c && it.id === c.id && S.timer && S.timer.id === tid(c)) { const el = elapsed(); start = now - el; end = now + Math.max(0, dur(it) * 60000 - el) }
-    out[it.id] = start; t = end
+    let start = i === 0 ? now : t + (it.gb ?? gap()) * 60000,
+      end = start + dur(it) * 60000
+    if (c && it.id === c.id && S.timer && S.timer.id === tid(c)) {
+      const el = elapsed()
+      start = now - el
+      end = now + Math.max(0, dur(it) * 60000 - el)
+    }
+    out[it.id] = start
+    t = end
   })
   return { map: out, end: t }
 }

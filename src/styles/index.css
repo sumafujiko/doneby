@@ -1,12 +1,16 @@
-/* All of doneby's CSS, in cascade order: later files override earlier ones.
-   10-blocky.css is the square, terminal-style layer on top of everything. */
-@import "./01-base.css";
-@import "./02-topbar.css";
-@import "./03-hero.css";
-@import "./04-main.css";
-@import "./05-plan.css";
-@import "./06-coffee.css";
-@import "./07-notes.css";
-@import "./08-fab.css";
-@import "./09-sheet.css";
-@import "./10-blocky.css";
+/* All of doneby's CSS. Two cascade layers: "base" (layout and behaviour) and "look" (the square, terminal-style
+   design on top). "look" always wins over "base", whatever the selector, so no !important is needed.
+   Each feature keeps its CSS next to its code. Rules: square pixels, no round dots, no rounded corners. */
+@layer base, look;
+@import './tokens.css';
+@import './base.css';
+@import '../features/head/head.css';
+@import '../features/now/now.css';
+@import '../features/spine/spine.css';
+@import '../features/coffee/coffee.css';
+@import '../features/notes/notes.css';
+@import '../features/sheets/sheets.css';
+@import '../features/modules/modules.css';
+@import '../features/list/list.css';
+@import '../features/stats/stats.css';
+@import '../features/io/io.css';

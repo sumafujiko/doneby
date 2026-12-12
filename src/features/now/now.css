@@ -1,0 +1,412 @@
+/* The NOW card: current activity, timer dial, reps. */
+@layer base {
+  main {
+    padding-bottom: 140px;
+  }
+  #now > * {
+    animation: up 0.45s var(--soft) both;
+  }
+  .card {
+    background: var(--sf);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .kind {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font:
+      12px 'Space Mono',
+      monospace;
+    color: var(--mut);
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: var(--acc);
+    color: var(--on);
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-weight: 700;
+  }
+  .card h2 {
+    font-size: 30px;
+    line-height: 1.1;
+    margin: 10px 0 6px;
+    letter-spacing: -0.5px;
+    font-weight: 700;
+  }
+  .det {
+    color: var(--mut);
+    margin: 0;
+    font-size: 15px;
+  }
+  .reps {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .reps button {
+    flex: 1;
+    min-height: 40px;
+    font:
+      700 13px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .reps button.on {
+    background: var(--ink);
+    color: var(--bg);
+    animation: sel 0.45s var(--spring);
+  }
+  .reps button.now {
+    box-shadow: inset 0 0 0 2px var(--acc);
+    color: var(--acc);
+  }
+  .kit {
+    display: none;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .kit {
+      display: flex;
+    }
+  }
+  .kit a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 6px;
+    background: var(--sf2);
+    color: var(--ink);
+    text-decoration: none;
+    font:
+      13px 'Space Mono',
+      monospace;
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+  .kit a:hover {
+    background: var(--acc);
+    color: var(--on);
+  }
+  .ringbox {
+    position: relative;
+    width: min(240px, 64vw);
+    aspect-ratio: 1;
+    margin: 24px auto 10px;
+  }
+  .ringbox svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .ringbox circle {
+    fill: none;
+    stroke-width: 6;
+  }
+  .ringbox .bg {
+    stroke: var(--sf2);
+    stroke-dasharray: 2 6;
+  }
+  .ringbox .fg {
+    stroke: var(--acc);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s linear;
+  }
+  .ringbox {
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .ringbox .pv {
+    fill: none;
+    stroke: var(--acc);
+    stroke-width: 6;
+    opacity: 0;
+    transition:
+      opacity 0.2s,
+      stroke-dashoffset 0.25s var(--soft);
+  }
+  .ringbox.scrub .pv {
+    opacity: 0.3;
+  }
+  .ringbox .hv {
+    fill: var(--ink);
+    stroke: var(--acc);
+    stroke-width: 3;
+    opacity: 0;
+    transition:
+      opacity 0.2s,
+      r 0.3s var(--spring);
+  }
+  .ringbox.scrub .hv {
+    opacity: 1;
+  }
+  .tip {
+    position: absolute;
+    transform: translate(-50%, -50%) scale(0.8);
+    opacity: 0;
+    pointer-events: none;
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font:
+      11px 'Space Mono',
+      monospace;
+    text-align: center;
+    white-space: nowrap;
+    transition:
+      opacity 0.15s,
+      transform 0.25s var(--spring);
+    z-index: 2;
+  }
+  .tip b {
+    display: block;
+    font:
+      900 18px/1 Doto,
+      'Space Mono',
+      monospace;
+  }
+  .ringbox.scrub .tip {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .ringbox .c {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    text-align: center;
+  }
+  .clock {
+    font:
+      900 clamp(44px, 12vw, 58px)/1 Doto,
+      'Space Mono',
+      monospace;
+  }
+  .adj {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    align-items: center;
+    font:
+      12px 'Space Mono',
+      monospace;
+    color: var(--mut);
+    margin-top: 8px;
+  }
+  .adj button {
+    min-height: 32px;
+    padding: 0 10px;
+    font:
+      700 13px 'Space Mono',
+      monospace;
+    background: var(--acc2);
+    color: var(--acc);
+  }
+  .running .ringbox {
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  .over .clock {
+    color: var(--acc);
+    animation: blink 1s steps(2) infinite;
+  }
+  .over .ringbox .fg {
+    stroke-dasharray: none;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @keyframes pulse {
+    50% {
+      filter: drop-shadow(0 0 14px color-mix(in srgb, var(--acc) 45%, transparent));
+    }
+  }
+  .acts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .acts .w {
+    grid-column: 1/-1;
+  }
+  .acts button {
+    min-height: 52px;
+  }
+  .go {
+    width: 100%;
+    min-height: 64px;
+    font-size: 18px;
+    border-radius: 12px;
+  }
+  .end {
+    text-align: center;
+  }
+  .end h2 {
+    margin: 0;
+  }
+}
+@layer look {
+  /* dial: 0 at the top */
+  .ringbox svg {
+    transform: none;
+  }
+  /* current card: scanlines */
+  .nowc {
+    overflow: hidden;
+  }
+  .nowc::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--ink) 5%, transparent) 0 1px,
+      transparent 1px 4px
+    );
+    opacity: 0.6;
+  }
+  .nowc::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 90px;
+    top: -90px;
+    pointer-events: none;
+    z-index: 0;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--acc) 9%, transparent), transparent);
+    animation: sweep 6s linear infinite;
+  }
+  @keyframes sweep {
+    to {
+      transform: translateY(900px);
+    }
+  }
+  .nowc > * {
+    position: relative;
+    z-index: 1;
+  }
+  .nowc > .crn {
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+  }
+  /* ===== timer card ===== */
+  .nowc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'nl nr' 'a a';
+    gap: 8px 24px;
+    align-items: center;
+  }
+  .nowc .nl {
+    grid-area: nl;
+  }
+  .nowc .nr {
+    grid-area: nr;
+  }
+  .nowc .acts {
+    grid-area: a;
+  }
+  @media (max-width: 719px) {
+    .nowc {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'nl' 'nr' 'a';
+    }
+  }
+  .nowc .kind {
+    color: var(--acc);
+    font-weight: 700;
+  }
+  .ringbox svg {
+    overflow: visible;
+  }
+  .ringbox .o1 {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .ringbox .o2 {
+    fill: none;
+    stroke: color-mix(in srgb, var(--line) 70%, transparent);
+    stroke-width: 1;
+    stroke-dasharray: 1 5;
+  }
+  .ringbox .cx {
+    stroke: var(--mut);
+    stroke-width: 1.5;
+  }
+  .ringbox .br {
+    fill: none;
+    stroke: var(--mut);
+    stroke-width: 1;
+    opacity: 0.7;
+  }
+  .ringbox .ql {
+    font:
+      9px 'Space Mono',
+      monospace;
+    fill: var(--mut);
+    text-anchor: middle;
+    dominant-baseline: middle;
+    letter-spacing: 0.5px;
+  }
+  .ringbox .arc {
+    fill: none;
+    stroke: var(--acc);
+    stroke-width: 2;
+    transition: stroke-dasharray 1s linear;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--acc) 70%, transparent));
+  }
+  .ringbox .tk {
+    fill: color-mix(in srgb, var(--mut) 45%, transparent);
+    transition: fill 0.3s;
+  }
+  .ringbox .tk.q {
+    fill: var(--mut);
+  }
+  .ringbox .tk.on {
+    fill: var(--acc);
+  }
+  .ringbox .tk.edge {
+    animation: blink 1s steps(2) infinite;
+  }
+  .ringbox .tk.pv {
+    fill: color-mix(in srgb, var(--ink) 55%, transparent);
+  }
+  .ringbox.scrub .tk.on.pv {
+    fill: var(--acc);
+  }
+  .ringbox .hv {
+    fill: var(--ink);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .ringbox.scrub .hv {
+    opacity: 1;
+  }
+  .ringbox .bg,
+  .ringbox .fg,
+  .ringbox .pv:not(.tk) {
+    display: none;
+  }
+  .clock {
+    font-size: clamp(40px, 10vw, 54px);
+  }
+  .acts button {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+}

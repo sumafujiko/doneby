@@ -2,16 +2,22 @@
 // Layers: built-in (content.ts) → user (settings.mods, from imports or "save as module"). A user module with the
 // same id as a built-in one overrides its definition (name, fields…); the card key `k` of built-ins never changes.
 import type { Field, Module, SizeName, Value } from './format'
-import type { Item, Size } from './types'
+import type { CardTpl, Item, Size } from './types'
 import { DEF, EXTRAS, KIT } from './content'
 import { S } from './state'
 import { title } from './plan'
 
-export const sizeName = (w?: Size): SizeName => w === 'minor' ? 'small' : w === 'mid' ? 'medium' : 'big'
-export const sizeOf = (s?: SizeName): Size | undefined => s === 'small' ? 'minor' : s === 'medium' ? 'mid' : s === 'big' ? 'major' : undefined
+export const sizeName = (w?: Size): SizeName => (w === 'minor' ? 'small' : w === 'mid' ? 'medium' : 'big')
+export const sizeOf = (s?: SizeName): Size | undefined =>
+  s === 'small' ? 'minor' : s === 'medium' ? 'mid' : s === 'big' ? 'major' : undefined
 
 /** A module id from a name: "Fun reading" → "fun-reading". */
-export const slug = (t: string) => t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'activity'
+export const slug = (t: string) =>
+  t
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'activity'
 
 // fields (settings/tags) of the built-in modules
 const book: Field = { key: 'book', label: 'Book', type: 'text' }
@@ -25,15 +31,31 @@ const FIELDS: Record<string, Field[]> = {
 let builtins: Module[] | null = null
 export function builtinModules(): Module[] {
   if (builtins) return builtins
-  const fromDef = Object.entries(DEF).map(([id, d]): Module => clean({
-    id, name: d.t, icon: d.ic, size: sizeName(d.w), minutes: d.m, reps: d.reps, description: d.d || undefined,
-    smaller: d.s ? { name: d.s[0], minutes: d.s[1] } : undefined,
-    links: KIT[id] ? KIT[id].map(([name, url]) => ({ name, url })) : undefined,
-    fields: FIELDS[id],
-  }))
-  const fromExtras = EXTRAS.map((x): Module => clean({
-    id: x.id || slug(x.t), name: x.t, icon: x.ic, size: sizeName(x.w), minutes: x.m, description: x.d || undefined, fields: FIELDS[x.id || slug(x.t)],
-  }))
+  const fromDef = Object.entries(DEF).map(([id, d]): Module =>
+    clean({
+      id,
+      name: d.t,
+      icon: d.ic,
+      size: sizeName(d.w),
+      minutes: d.m,
+      reps: d.reps,
+      description: d.d || undefined,
+      smaller: d.s ? { name: d.s[0], minutes: d.s[1] } : undefined,
+      links: KIT[id] ? KIT[id].map(([name, url]) => ({ name, url })) : undefined,
+      fields: FIELDS[id],
+    }),
+  )
+  const fromExtras = EXTRAS.map((x): Module =>
+    clean({
+      id: x.id || slug(x.t),
+      name: x.t,
+      icon: x.ic,
+      size: sizeName(x.w),
+      minutes: x.m,
+      description: x.d || undefined,
+      fields: FIELDS[x.id || slug(x.t)],
+    }),
+  )
   return (builtins = fromDef.concat(fromExtras))
 }
 
@@ -41,11 +63,34 @@ export const userModules = (): Module[] => S.set.mods || []
 
 /** All modules, user ones overriding built-ins with the same id. */
 export function allModules(): Module[] {
-  const u = userModules(), ids = new Set(u.map(m => m.id))
-  return builtinModules().filter(m => !ids.has(m.id)).concat(u)
+  const u = userModules(),
+    ids = new Set(u.map(m => m.id))
+  return builtinModules()
+    .filter(m => !ids.has(m.id))
+    .concat(u)
 }
-export const findModule = (id?: string) => id ? (userModules().find(m => m.id === id) || builtinModules().find(m => m.id === id)) : undefined
+export const findModule = (id?: string) =>
+  id ? userModules().find(m => m.id === id) || builtinModules().find(m => m.id === id) : undefined
 export const isBuiltinExtra = (id: string) => EXTRAS.some(x => x.id === id)
+/** A user module's own entry (an override of a built-in, or a new one). */
+export const userModule = (id?: string) => (id ? userModules().find(m => m.id === id) : undefined)
+
+/** The card template a module makes: built-in card keys stay, other modules use their id as the key. */
+export const moduleTemplate = (m: Module): CardTpl => ({
+  k: DEF[m.id] ? m.id : isBuiltinExtra(m.id) ? undefined : m.id,
+  t: m.name,
+  m: m.minutes,
+  w: sizeOf(m.size) || 'mid',
+  ic: m.icon || '',
+  reps: m.reps,
+  d: m.description || '',
+  extra: !DEF[m.id],
+})
+
+/** Remove a user module (a built-in it overrode comes back). */
+export function removeUserModule(id: string) {
+  S.set.mods = userModules().filter(m => m.id !== id)
+}
 
 /** Which module a card belongs to. */
 export function moduleIdOf(it: Item): string {
@@ -58,18 +103,25 @@ export function moduleIdOf(it: Item): string {
 /** The fields to show for a card: its module's, plus any values it has that no field describes. */
 export function fieldsFor(it: Item): Field[] {
   const f = (findModule(moduleIdOf(it))?.fields || []).slice()
-  for (const k of Object.keys(it.values || {})) if (!f.some(x => x.key === k)) f.push({ key: k, label: k, type: Array.isArray(it.values![k]) ? 'tags' : 'text' })
+  for (const k of Object.keys(it.values || {}))
+    if (!f.some(x => x.key === k))
+      f.push({ key: k, label: k, type: Array.isArray(it.values![k]) ? 'tags' : 'text' })
   return f
 }
 
 /** A card's values as short text: "To Kill a Mockingbird · 5 km". */
 export function valueText(it: Item): string {
-  const v = it.values || {}, f = fieldsFor(it)
-  return Object.keys(v).map(k => {
-    const x: Value = v[k], unit = f.find(y => y.key === k)?.unit
-    const s = Array.isArray(x) ? x.join(', ') : String(x)
-    return s && unit ? s + ' ' + unit : s
-  }).filter(Boolean).join(' · ')
+  const v = it.values || {},
+    f = fieldsFor(it)
+  return Object.keys(v)
+    .map(k => {
+      const x: Value = v[k],
+        unit = f.find(y => y.key === k)?.unit
+      const s = Array.isArray(x) ? x.join(', ') : String(x)
+      return s && unit ? s + ' ' + unit : s
+    })
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /** Add or replace user modules (by id). */
@@ -79,4 +131,7 @@ export function saveUserModules(mods: Module[]) {
 }
 
 /** Drop undefined keys so exported JSON stays tidy. */
-function clean<T extends object>(o: T): T { for (const k of Object.keys(o) as (keyof T)[]) if (o[k] === undefined) delete o[k]; return o }
+function clean<T extends object>(o: T): T {
+  for (const k of Object.keys(o) as (keyof T)[]) if (o[k] === undefined) delete o[k]
+  return o
+}

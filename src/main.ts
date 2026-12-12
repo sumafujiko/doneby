@@ -1,5 +1,5 @@
 // Entry point for doneby.
-import './app.js'
+import './app'
 
 // Offline support for the installed app (built site only). Skipped in dev
 // and inside the Claude artifact, which has its own runtime.

@@ -1,8 +1,0 @@
-// Accent theme, light/dark and the motion setting.
-import { THEMES } from '../core/content'
-import { S } from '../core/state'
-import { $ } from '../core/util'
-
-export let RETRO=false;
-export function applyTheme(){if(!S.set.motion||S.set.motion==='full'||S.set.motion==='retro')S.set.motion='smooth';S.RM=S.set.motion==='reduced';RETRO=false;document.documentElement.classList.toggle('calm',S.RM);document.documentElement.classList.remove('retro');const t=THEMES.find(x=>x[0]===S.set.theme)||THEMES[0],r=document.documentElement.style;r.setProperty('--acc',t[1]);r.setProperty('--on',t[2]);r.colorScheme=S.set.scheme==='light'?'light':S.set.scheme==='dark'?'dark':'';
- const w=S.set.widgets||{};$('cofSec').hidden=w.coffee===false;window.dispatchEvent(new Event('themechange'))}

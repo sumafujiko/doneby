@@ -21,7 +21,10 @@
     "log": { "type": "array", "items": { "$ref": "#/$defs/logEntry" } }
   },
   "$defs": {
-    "size": { "enum": ["small", "medium", "big"], "description": "How much the card matters. Big cards are drawn larger." },
+    "size": {
+      "enum": ["small", "medium", "big"],
+      "description": "How much the card matters. Big cards are drawn larger."
+    },
     "values": {
       "type": "object",
       "description": "Field values for this card, e.g. {\"book\": \"To Kill a Mockingbird\"}.",
@@ -52,7 +55,12 @@
         "name": { "type": "string", "minLength": 1 },
         "icon": { "type": "string", "description": "One emoji." },
         "size": { "$ref": "#/$defs/size" },
-        "minutes": { "type": "number", "minimum": 1, "maximum": 600, "description": "Length, or length of one rep if reps is set." },
+        "minutes": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 600,
+          "description": "Length, or length of one rep if reps is set."
+        },
         "reps": { "type": "integer", "minimum": 0, "maximum": 50 },
         "description": { "type": "string" },
         "smaller": {
@@ -63,7 +71,11 @@
         },
         "links": {
           "type": "array",
-          "items": { "type": "object", "required": ["name", "url"], "properties": { "name": { "type": "string" }, "url": { "type": "string" } } }
+          "items": {
+            "type": "object",
+            "required": ["name", "url"],
+            "properties": { "name": { "type": "string" }, "url": { "type": "string" } }
+          }
         },
         "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
       }
@@ -72,7 +84,10 @@
       "type": "object",
       "anyOf": [{ "required": ["module"] }, { "required": ["name"] }],
       "properties": {
-        "module": { "type": "string", "description": "A module id: built-in (e.g. read) or from this file's modules." },
+        "module": {
+          "type": "string",
+          "description": "A module id: built-in (e.g. read) or from this file's modules."
+        },
         "name": { "type": "string" },
         "icon": { "type": "string" },
         "size": { "$ref": "#/$defs/size" },
@@ -89,7 +104,12 @@
       "required": ["items"],
       "properties": {
         "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-        "gap": { "type": "number", "minimum": 0, "maximum": 120, "description": "Default break between cards, minutes." },
+        "gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 120,
+          "description": "Default break between cards, minutes."
+        },
         "bed": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
         "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/planItem" } }
       }

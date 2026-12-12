@@ -23,17 +23,18 @@ The owner is GitHub user `sumafujiko`. He is not a professional developer (a beg
 
 ```
 index.html            the page's HTML
-src/main.ts           entry; src/app.js is start-up (load, wire buttons, first render)
+src/main.ts           entry; src/app.ts is start-up (load, wire buttons, first render)
 src/core/             typed, no DOM: data types, plan maths, storage, modules, the doneby file format
-src/ui/               one file per area of the page (tree, NOW card, list, sheets, settings, import/export…)
+src/features/<area>/  one folder per area of the page, each with its .ts and .css:
+                      head, now, spine, list, sheets, settings, modules (editor), stats (dashboard), coffee, notes, io (import/export)
 src/fx/               animations, sounds, the dot field
-src/styles/           the CSS, split by area (same cascade order)
+src/styles/           tokens.css (colours, easing), base.css (page basics + shared look), index.css (import order)
 schema/               doneby.schema.json, the file format for agents and imports
 examples/             example .doneby.json plans (generic, no personal data)
 public/               manifest, icons, service worker (PWA), llms.txt
 docs/FOR-AGENTS.md    guide for AI agents: planning a day, every field, reading exports
 vite.config.ts        build config
-package.json          scripts: npm run dev / build / typecheck / check:examples
+package.json          scripts: npm run dev / build / typecheck / check:examples / format
 README.md             public description
 AGENTS.md             this file
 CLAUDE.md             points here
@@ -41,6 +42,8 @@ docs/SPEC.md          full spec, design language, data model, decisions, roadmap
 docs/ARCHITECTURE.md  the Vite + TypeScript move: target structure, mods, steps
 .claude/launch.json   dev server for Claude's browser preview
 ```
+
+**CSS:** two cascade layers. `base` is layout and behaviour; `look` is the square, terminal-style design and always wins over `base` whatever the selector, so never use `!important`. Dots are square pixels, never circles; no rounded corners. Run `npm run format` before committing.
 
 Node is installed on Windows (`C:\Program Files\nodejs`). Run `npm run dev` for the dev server and `npm run build` to check types and build into `dist/`.
 

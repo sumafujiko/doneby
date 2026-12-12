@@ -11,5 +11,9 @@ for (const f of readdirSync(new URL('../examples/', import.meta.url))) {
 }
 // a broken file must be rejected with readable messages
 const broken = checkFile({ plan: { items: [{ minutes: 0, size: 'huge' }] } })
-console.log(broken.ok ? 'FAIL broken file accepted' : 'ok    broken file rejected: ' + broken.errors.length + ' messages')
+console.log(
+  broken.ok
+    ? 'FAIL broken file accepted'
+    : 'ok    broken file rejected: ' + broken.errors.length + ' messages',
+)
 process.exit(bad || broken.ok ? 1 : 0)

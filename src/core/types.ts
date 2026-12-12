@@ -25,14 +25,21 @@ export interface Item {
   gb?: number // break before this card, overrides the day's gap
   shrunk?: boolean
   orig?: Partial<Item>
-  pushed?: boolean
+  pushed?: number | boolean // times moved to later today (true in old data)
   reason?: string
+  stoppedEarly?: boolean // a rep card ended before all its reps
+  droppedAt?: number
   extra?: boolean
   /** module field values, e.g. { book: 'To Kill a Mockingbird' } (doneby format) */
   values?: Record<string, Value>
 }
 
-export interface Cup { t: number; w: string; dr?: string; p: number }
+export interface Cup {
+  t: number
+  w: string
+  dr?: string
+  p: number
+}
 
 export interface Day {
   date: string
@@ -50,12 +57,36 @@ export interface Day {
 }
 
 /** A built-in card in the library. `s` is the smaller version: [title, minutes]. */
-export interface CardDef { t: string; m: number; w: Size; ic: string; d: string; s?: [string, number]; reps?: number }
+export interface CardDef {
+  t: string
+  m: number
+  w: Size
+  ic: string
+  d: string
+  s?: [string, number]
+  reps?: number
+}
 
 /** A card template (in the "yours" library, or the user's default day). */
-export interface CardTpl { k?: string; id?: string; t: string; m: number; w?: Size; ic?: string; d?: string; side?: Side; reps?: number; extra?: boolean; values?: Record<string, Value>; gb?: number }
+export interface CardTpl {
+  k?: string
+  id?: string
+  t: string
+  m: number
+  w?: Size
+  ic?: string
+  d?: string
+  side?: Side
+  reps?: number
+  extra?: boolean
+  values?: Record<string, Value>
+  gb?: number
+}
 
-export interface Cafe { n: string; p: number }
+export interface Cafe {
+  n: string
+  p: number
+}
 
 export interface Settings {
   reps: number
@@ -64,7 +95,7 @@ export interface Settings {
   lastCafe: string
   theme: string
   scheme: 'system' | 'light' | 'dark'
-  motion?: 'smooth' | 'reduced'
+  motion?: 'smooth' | 'reduced' | 'full' | 'retro' // full/retro: old values, read as smooth
   widgets: { coffee?: boolean; links?: boolean }
   lib: CardTpl[]
   libV?: number
@@ -75,4 +106,10 @@ export interface Settings {
   mods?: Module[]
 }
 
-export interface Timer { date: string; id: string; acc: number; run: number | null; rang: boolean }
+export interface Timer {
+  date: string
+  id: string
+  acc: number
+  run: number | null
+  rang: boolean
+}
