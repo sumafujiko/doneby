@@ -1,13 +1,15 @@
 // The "Add something" sheet.
-import { DEF, EXTRAS, GENERAL } from '../core/content'
-import { D, mkFrom, title } from '../core/plan'
-import { S } from '../core/state'
-import { save, saveSet } from '../core/store'
-import { $, esc } from '../core/util'
-import { advance } from './actions'
+import type { Module } from '../../core/format'
+import type { CardTpl, Size } from '../../core/types'
+import { DEF, EXTRAS, GENERAL } from '../../core/content'
+import { D, mkFrom, title } from '../../core/plan'
+import { S } from '../../core/state'
+import { save, saveSet } from '../../core/store'
+import { $, esc } from '../../core/util'
+import { advance } from '../spine/actions'
 import { box, chipRow, closeSheet, openSheet } from './sheet'
-import { isBuiltinExtra, sizeOf, userModules } from '../core/modules'
-import { openImport } from './io'
+import { isBuiltinExtra, sizeOf, userModules } from '../../core/modules'
+import { openImport } from '../io/io'
 
 export function openAdd() {
   const have = new Set(
@@ -15,17 +17,17 @@ export function openAdd() {
       .items.filter(i => i.status !== 'dropped')
       .map(i => (i.k !== 'c' && DEF[i.k] ? i.k : 't:' + title(i))),
   )
-  const asT = x =>
+  const asT = (x: string | CardTpl): CardTpl | null =>
     typeof x === 'string'
       ? DEF[x]
         ? { k: x, t: DEF[x].t, m: DEF[x].m, w: DEF[x].w, ic: DEF[x].ic, reps: DEF[x].reps, d: DEF[x].d }
         : null
       : x
-  const keyOf = t => (t.k && DEF[t.k] ? t.k : 't:' + t.t)
+  const keyOf = (t: CardTpl) => (t.k && DEF[t.k] ? t.k : 't:' + t.t)
   const gen = GENERAL.map(asT)
     .concat(EXTRAS)
-    .filter(t => t && !have.has(keyOf(t)))
-  const modT = m => ({
+    .filter((t): t is CardTpl => !!t && !have.has(keyOf(t)))
+  const modT = (m: Module): CardTpl => ({
     k: DEF[m.id] ? m.id : isBuiltinExtra(m.id) ? undefined : m.id,
     t: m.name,
     m: m.minutes,
@@ -36,13 +38,13 @@ export function openAdd() {
     extra: !DEF[m.id],
   })
   const yours = userModules()
-    .map(modT)
+    .map(modT as (m: Module) => string | CardTpl)
     .concat(S.set.lib || [])
     .map(asT)
-    .filter(t => t && !have.has(keyOf(t)) && !gen.some(g => keyOf(g) === keyOf(t)))
+    .filter((t): t is CardTpl => !!t && !have.has(keyOf(t)) && !gen.some(g => keyOf(g) === keyOf(t)))
     .filter((t, i, a) => a.findIndex(x => keyOf(x) === keyOf(t)) === i)
   const pool = gen.concat(yours)
-  const tile = (x, i) =>
+  const tile = (x: CardTpl, i: number) =>
     '<button data-i="' +
     i +
     '" class="' +
@@ -54,7 +56,7 @@ export function openAdd() {
     (x.reps ? x.reps + '×' : '') +
     x.m +
     ' min</span></button>'
-  let w = 'mid'
+  let w: Size = 'mid'
   box.innerHTML =
     '<h4>Add to today</h4><div class="lab">general</div><div class="tiles">' +
     gen.map((x, i) => tile(x, i)).join('') +
@@ -67,14 +69,16 @@ export function openAdd() {
     chipRow('cW', ['small', 'medium', 'big'], 'medium') +
     '<div class="opts"><button class="p" id="cA">Add</button><button id="cImp">Paste a plan from an AI<small>a .doneby.json file or its text</small></button><button id="cx">Cancel</button></div>'
   openSheet()
-  box.querySelectorAll('#cW button').forEach(
+  box.querySelectorAll<HTMLElement>('#cW button').forEach(
     b =>
       (b.onclick = () => {
-        w = { small: 'minor', medium: 'mid', big: 'major' }[b.dataset.v]
-        box.querySelectorAll('#cW button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+        w = ({ small: 'minor', medium: 'mid', big: 'major' } as Record<string, Size>)[b.dataset.v!]
+        box
+          .querySelectorAll<HTMLElement>('#cW button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
       }),
   )
-  const add = t => {
+  const add = (t: CardTpl) => {
     const d = D(),
       it = mkFrom(t, new Set(d.items.map(i => i.id)))
     d.items.push(it)
@@ -84,14 +88,16 @@ export function openAdd() {
     S.pendingRender = true
     closeSheet()
   }
-  box.querySelectorAll('.tiles button').forEach(b => (b.onclick = () => add(pool[+b.dataset.i])))
+  box
+    .querySelectorAll<HTMLElement>('.tiles button')
+    .forEach(b => (b.onclick = () => add(pool[+b.dataset.i!])))
   $('cA').onclick = () => {
     const t = $('cT').value.trim()
     if (!t) {
       $('cT').focus()
       return
     }
-    const o = { t, m: Math.max(1, parseInt($('cM').value) || 30), w, ic: '' }
+    const o: CardTpl = { t, m: Math.max(1, parseInt($('cM').value) || 30), w, ic: '' }
     S.set.lib = (S.set.lib || [])
       .filter(x => typeof x === 'string' || x.t.toLowerCase() !== t.toLowerCase())
       .concat([o])

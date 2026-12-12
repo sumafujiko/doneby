@@ -1,9 +1,9 @@
 // End-of-day notes, dictation and tidy-up (artifact only).
-import { D } from '../core/plan'
-import { S } from '../core/state'
-import { save } from '../core/store'
-import { $ } from '../core/util'
-import { render } from './render'
+import { D } from '../../core/plan'
+import { S } from '../../core/state'
+import { save } from '../../core/store'
+import { $ } from '../../core/util'
+import { render } from '../render'
 
 /* notes: raw text is the source; a tidy version is made automatically */
 export let listening = false,
@@ -41,7 +41,7 @@ export async function runTidy() {
         raw,
       {
         modelTier: 'quick',
-        onText: ({ text }) => {
+        onText: ({ text }: { text: string }) => {
           $('tidy').value = text
         },
       },
@@ -51,7 +51,7 @@ export async function runTidy() {
     d.wrap = Object.assign({}, d.wrap, { raw, tidy: r.text.trim() })
     save()
   } catch (e) {
-    if (e && e.code === 'not_granted') S.sample = null
+    if ((e as { code?: string })?.code === 'not_granted') S.sample = null
     $('tidy').hidden = true
   }
   tidyBusy = false
@@ -64,8 +64,8 @@ export function toggleMic() {
     S.dict.stop().catch(() => {})
     return
   }
-  S.dict.start().catch(err => {
-    if (err && err.code === 'not_granted') $('mic').hidden = true
+  S.dict.start().catch((err: unknown) => {
+    if ((err as { code?: string })?.code === 'not_granted') $('mic').hidden = true
   })
 }
 
@@ -75,7 +75,7 @@ export async function connectDictation() {
     if (!S.dict) return
     $('mic').hidden = false
     let base = ''
-    S.dict.onState(({ state }) => {
+    S.dict.onState(({ state }: { state: string }) => {
       listening = state === 'listening'
       $('mic').setAttribute('aria-pressed', String(listening))
       $('mic').textContent = listening ? 'Stop' : 'Speak'
@@ -84,10 +84,10 @@ export async function connectDictation() {
         if (base && !/\s$/.test(base)) base += ' '
       } else saveNote()
     })
-    S.dict.onPartial(({ text }) => {
+    S.dict.onPartial(({ text }: { text: string }) => {
       $('wrapNote').value = base + text
     })
-    S.dict.onFinal(({ text }) => {
+    S.dict.onFinal(({ text }: { text: string }) => {
       base += text + ' '
       $('wrapNote').value = base
     })

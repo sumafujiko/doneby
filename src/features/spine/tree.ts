@@ -1,4 +1,5 @@
 // The plan tree: rows on the spine (keyed reconciliation, never rebuild with innerHTML), drag to reorder, the day progress bar.
+import type { Item } from '../../core/types'
 import {
   D,
   cur,
@@ -13,21 +14,21 @@ import {
   tid,
   title,
   todo,
-} from '../core/plan'
-import { S } from '../core/state'
-import { save } from '../core/store'
-import { hm } from '../core/time'
-import { $, esc } from '../core/util'
-import { flipTo } from '../fx/text'
+} from '../../core/plan'
+import { S } from '../../core/state'
+import { save } from '../../core/store'
+import { hm } from '../../core/time'
+import { $, esc, q } from '../../core/util'
+import { flipTo } from '../../fx/text'
 import { finishRead, markDone, nope, setRep, stopTimer, undo } from './actions'
-import { render } from './render'
-import { box, closeSheet, openDur, openGap, openSheet } from './sheet'
-import { valueText } from '../core/modules'
+import { render } from '../render'
+import { box, closeSheet, openDur, openGap, openSheet } from '../sheets/sheet'
+import { valueText } from '../../core/modules'
 
 export const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 export const GRIP =
   '<svg viewBox="0 0 14 14" fill="currentColor"><circle cx="4" cy="3" r="1.3"/><circle cx="10" cy="3" r="1.3"/><circle cx="4" cy="7" r="1.3"/><circle cx="10" cy="7" r="1.3"/><circle cx="4" cy="11" r="1.3"/><circle cx="10" cy="11" r="1.3"/></svg>'
-export function rowHTML(it, p, c, ix) {
+export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null | undefined, ix: number) {
   const done = it.status === 'done',
     isC = c && c.id === it.id,
     isR = isRep(it),
@@ -167,12 +168,12 @@ export function rowHTML(it, p, c, ix) {
     '</div>'
   )
 }
-export function flip(fn) {
-  const rows = [...document.querySelectorAll('.row')],
+export function flip(fn: () => void) {
+  const rows = [...document.querySelectorAll<HTMLElement>('.row')],
     before = new Map(rows.map(r => [r.dataset.id, r.getBoundingClientRect().top]))
   fn()
   if (S.RM) return
-  document.querySelectorAll('.row').forEach(r => {
+  document.querySelectorAll<HTMLElement>('.row').forEach(r => {
     const b = before.get(r.dataset.id),
       a = r.getBoundingClientRect().top
     if (b === undefined) {
@@ -198,10 +199,10 @@ export let lastLH = ''
 export function progBar() {
   const pg = $('prog')
   if (!pg || S.dragging) return
-  const sec = pg.parentElement,
+  const sec = pg.parentElement!,
     sr = sec.getBoundingClientRect(),
-    a = sec.querySelector('.capS i').getBoundingClientRect(),
-    b = sec.querySelector('.capE i').getBoundingClientRect()
+    a = q('.capS i', sec).getBoundingClientRect(),
+    b = q('.capE i', sec).getBoundingClientRect()
   const top = a.top + a.height / 2 - sr.top,
     h = Math.max(0, b.top + b.height / 2 - sr.top - top),
     d = D(),
@@ -210,7 +211,7 @@ export function progBar() {
   if (d.startedAt) {
     if (!c) y = h
     else {
-      const r = document.querySelector('.row[data-id="' + c.id + '"]')
+      const r = q('.row[data-id="' + c.id + '"]')
       if (r) {
         const rr = r.getBoundingClientRect(),
           run = S.timer && S.timer.id === tid(c) ? elapsed() : c.startAt ? Date.now() - c.startAt : 0
@@ -240,12 +241,18 @@ export function renderList() {
     S.rowCache.clear()
     return
   }
-  const em = list.querySelector('.empty')
+  const em = q('.empty', list)
   if (em) em.remove()
-  const existing = new Map([...list.querySelectorAll(':scope>.row')].map(r => [r.dataset.id, r]))
+  const existing = new Map([...list.querySelectorAll<HTMLElement>(':scope>.row')].map(r => [r.dataset.id, r]))
   const tops = new Map([...existing].map(([id, r]) => [id, r.getBoundingClientRect().top]))
-  const nodes = [],
-    swapped = []
+  const nodes: HTMLElement[] = [],
+    swapped: {
+      id: string
+      nr: HTMLElement
+      old: HTMLElement | undefined
+      txt: (string | null | undefined)[] | null
+      sets: DOMRect[]
+    }[] = []
   vis.forEach((it, i) => {
     const h = rowHTML(it, p, c, i),
       old = existing.get(it.id)
@@ -256,7 +263,7 @@ export function renderList() {
     }
     const t = document.createElement('div')
     t.innerHTML = h
-    const nr = t.firstElementChild
+    const nr = t.firstElementChild as HTMLElement
     S.rowCache.set(it.id, h)
     nodes.push(nr)
     swapped.push({
@@ -264,19 +271,15 @@ export function renderList() {
       nr,
       old,
       txt: old
-        ? [
-            old.querySelector('.tm b')?.textContent,
-            old.querySelector('.tm .ln')?.textContent,
-            old.querySelector('.brk b')?.textContent,
-          ]
+        ? [q('.tm b', old)?.textContent, q('.tm .ln', old)?.textContent, q('.brk b', old)?.textContent]
         : null,
-      sets: old ? [...old.querySelectorAll('.set')].map(b => b.getBoundingClientRect()) : [],
+      sets: old ? [...old.querySelectorAll<HTMLElement>('.set')].map(b => b.getBoundingClientRect()) : [],
     })
     if (old) old.replaceWith(nr)
   })
   existing.forEach((r, id) => {
     r.remove()
-    S.rowCache.delete(id)
+    S.rowCache.delete(id!)
   })
   nodes.forEach((n, i) => {
     const at = list.children[i]
@@ -303,7 +306,7 @@ export function renderList() {
         })
     })
     swapped.forEach(({ nr, sets }) => {
-      const now = [...nr.querySelectorAll('.set')]
+      const now = [...nr.querySelectorAll<HTMLElement>('.set')]
       now.forEach((b, k) => {
         const o = sets[k],
           q = b.getBoundingClientRect()
@@ -355,7 +358,7 @@ export function renderList() {
     })
   }
   S.justDone.forEach(id => {
-    const r = list.querySelector('.row[data-id="' + CSS.escape(id) + '"]')
+    const r = list.querySelector<HTMLElement>('.row[data-id="' + CSS.escape(id) + '"]')
     if (r && !S.RM) {
       r.classList.add('just')
       setTimeout(() => r.classList.remove('just'), 900)
@@ -367,7 +370,7 @@ export function renderList() {
     swapped.forEach(({ nr, txt }) => {
       if (!txt) return
       {
-        const e = nr.querySelector('.tm b')
+        const e = q('.tm b', nr)
         if (
           e &&
           txt[0] &&
@@ -383,10 +386,10 @@ export function renderList() {
     })
 }
 export function bindRows() {
-  document.querySelectorAll('.row').forEach(r => {
+  document.querySelectorAll<HTMLElement>('.row').forEach(r => {
     const it = D().items.find(i => i.id === r.dataset.id)
     if (!it) return
-    r.querySelector('.tick').onclick = () => {
+    q('.tick', r).onclick = () => {
       if (it.status !== 'done') return markDone(it)
       const ld = lastDone()
       if (ld && ld.id !== it.id) {
@@ -395,13 +398,15 @@ export function bindRows() {
       }
       undo(it)
     }
-    const tm = r.querySelector('button.tm')
+    const tm = q('button.tm', r)
     if (tm) tm.onclick = () => openDur(it)
-    r.querySelectorAll('.set:not(.bar),.seg').forEach(b => (b.onclick = () => setRep(it, +b.dataset.k)))
-    const bar = r.querySelector('.set.rbar')
+    r.querySelectorAll<HTMLElement>('.set:not(.bar),.seg').forEach(
+      b => (b.onclick = () => setRep(it, +b.dataset.k!)),
+    )
+    const bar = q('.set.rbar', r)
     if (bar)
       bar.onclick = () => {
-        if (it.status !== 'done') setRep(it, +bar.dataset.k)
+        if (it.status !== 'done') setRep(it, +bar.dataset.k!)
       }
     const reopen = () => {
       const ld = lastDone()
@@ -415,7 +420,7 @@ export function bindRows() {
       it.startAt = null
       return true
     }
-    const sa = r.querySelector('.sadd')
+    const sa = q('.sadd', r)
     if (sa)
       sa.onclick = () => {
         if (it.status === 'done' && !reopen()) return
@@ -423,7 +428,7 @@ export function bindRows() {
         save()
         render()
       }
-    const sr = r.querySelector('.srem')
+    const sr = q('.srem', r)
     if (sr)
       sr.onclick = () => {
         if (it.status === 'done') {
@@ -439,20 +444,20 @@ export function bindRows() {
         save()
         render()
       }
-    const gb = r.querySelector('button.brk')
+    const gb = q('button.brk', r)
     if (gb) gb.onclick = () => openGap(it)
-    r.querySelectorAll('.rt').forEach(b => (b.onclick = () => setRep(it, +b.dataset.k)))
-    const tg = r.querySelector('.rtog')
+    r.querySelectorAll<HTMLElement>('.rt').forEach(b => (b.onclick = () => setRep(it, +b.dataset.k!)))
+    const tg = q('.rtog', r)
     if (tg)
       tg.onclick = () => {
         if (S.openReps.has(it.id)) S.openReps.delete(it.id)
         else S.openReps.add(it.id)
         renderList()
       }
-    r.querySelectorAll('.rx').forEach(
+    r.querySelectorAll<HTMLElement>('.rx').forEach(
       b =>
         (b.onclick = () => {
-          const sub = b.closest('.rep')
+          const sub = b.closest<HTMLElement>('.rep')!
           const go = () => {
             it.reps = Math.max(it.repsDone || 0, (it.reps || 0) - 1)
             if (it.reps && (it.repsDone || 0) >= it.reps) finishRead(it)
@@ -470,7 +475,7 @@ export function bindRows() {
             ).onfinish = go
         }),
     )
-    const h = r.querySelector('.h')
+    const h = q('.h', r)
     if (!h) return
     h.onkeydown = e => {
       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
@@ -481,16 +486,16 @@ export function bindRows() {
       if (j < 0 || j >= ids.length) return
       ;[ids[ix], ids[j]] = [ids[j], ids[ix]]
       commit(ids)
-      const nh = document.querySelector('.row[data-id="' + CSS.escape(it.id) + '"] .h')
+      const nh = q('.row[data-id="' + CSS.escape(it.id) + '"] .h')
       nh && nh.focus()
     }
     h.onpointerdown = e => startDrag(e, r)
-    const card = r.querySelector('.it')
+    const card = q('.it', r)
     card.oncontextmenu = e => {
       if (e.pointerType !== 'mouse') e.preventDefault()
     }
     card.onpointerdown = e => {
-      if (e.target.closest('button') || (e.pointerType === 'mouse' && e.button !== 0)) return
+      if ((e.target as HTMLElement).closest('button') || (e.pointerType === 'mouse' && e.button !== 0)) return
       const y0 = e.clientY,
         x0 = e.clientX
       let tmr = 0,
@@ -502,7 +507,7 @@ export function bindRows() {
         document.removeEventListener('pointercancel', off)
         card.classList.remove('press')
       }
-      const mm = ev => {
+      const mm = (ev: PointerEvent) => {
         last = ev
         const d = Math.hypot(ev.clientY - y0, ev.clientX - x0)
         if (e.pointerType === 'mouse') {
@@ -522,13 +527,13 @@ export function bindRows() {
           try {
             navigator.vibrate && navigator.vibrate(15)
           } catch (_) {}
-          startDrag({ clientY: last.clientY, preventDefault() {} }, r)
+          startDrag({ clientY: last.clientY, clientX: last.clientX, preventDefault() {} }, r)
         }, 320)
       }
     }
   })
 }
-export function startDrag(e, r) {
+export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'preventDefault'>, r: HTMLElement) {
   e.preventDefault()
   const list = $('list'),
     rb = r.getBoundingClientRect(),
@@ -540,14 +545,14 @@ export function startDrag(e, r) {
   list.classList.add('dragging')
   document.body.classList.add('dragging-now')
   try {
-    getSelection().removeAllRanges()
+    getSelection()?.removeAllRanges()
   } catch (_) {}
-  const block = ev => ev.preventDefault()
+  const block = (ev: Event) => ev.preventDefault()
   document.addEventListener('touchmove', block, { passive: false })
   const ghost = document.createElement('div')
   ghost.className = 'slot'
   ghost.style.height = r.offsetHeight + 'px'
-  const itH = r.querySelector('.it').offsetHeight
+  const itH = q('.it', r).offsetHeight
   ghost.style.setProperty('--cy', r.offsetHeight - itH / 2 + 'px')
   const home = r.nextElementSibling
   list.insertBefore(ghost, r)
@@ -561,7 +566,7 @@ export function startDrag(e, r) {
   let cancelled = false
   const tether = () => {
     const lr = list.getBoundingClientRect(),
-      cr = r.querySelector('.it').getBoundingClientRect()
+      cr = q('.it', r).getBoundingClientRect()
     const gx = wide ? lr.width / 2 : 15,
       gy = ghost.offsetTop + (ghost.offsetHeight - itH / 2)
     const cx = (cr.left + cr.width / 2 - lr.left < gx ? cr.right : cr.left) - lr.left,
@@ -570,14 +575,14 @@ export function startDrag(e, r) {
       a = Math.atan2(cy - gy, cx - gx)
     teth.style.cssText = 'left:' + gx + 'px;top:' + gy + 'px;width:' + L + 'px;transform:rotate(' + a + 'rad)'
   }
-  const escK = ev => {
+  const escK = (ev: KeyboardEvent) => {
     if (ev.key === 'Escape') {
       cancelled = true
       up()
     }
   }
   document.addEventListener('keydown', escK)
-  const kids = r.querySelector(':scope>.subs')
+  const kids = q(':scope>.subs', r)
   if (kids) {
     if (S.RM) kids.style.display = 'none'
     else {
@@ -621,7 +626,7 @@ export function startDrag(e, r) {
     } catch (_) {}
     tl = requestAnimationFrame(loop)
   })
-  const mv = ev => {
+  const mv = (ev: PointerEvent) => {
     cz.classList.toggle('hot', ev.clientY > innerHeight - 70)
     const vel = ev.clientY - lastY
     lastY = ev.clientY
@@ -631,7 +636,7 @@ export function startDrag(e, r) {
     const y = ev.clientY - list.getBoundingClientRect().top
     r.style.top = y - grab + 'px'
     if (wide) {
-      const cr = r.querySelector('.it').getBoundingClientRect(),
+      const cr = q('.it', r).getBoundingClientRect(),
         lr = list.getBoundingClientRect(),
         toL = cr.left + cr.width / 2 < lr.left + lr.width / 2
       list.classList.toggle('aimL', toL)
@@ -641,7 +646,7 @@ export function startDrag(e, r) {
       const sx = lr.left + lr.width / 2,
         dist = Math.max(0, sx - cr.right, cr.left - sx),
         k = Math.max(0, Math.min(1, 1 - dist / 320)),
-        fd = r.querySelector('.it>.fade')
+        fd = q('.it>.fade', r)
       if (fd) {
         const u = Math.max(-0.1, Math.min(1.1, (sx - cr.left) / cr.width)),
           m =
@@ -656,7 +661,7 @@ export function startDrag(e, r) {
         fd.style.opacity = (0.45 + 0.55 * k).toFixed(2)
       }
     }
-    const rows = [...list.querySelectorAll('.row')].filter(x => x !== r),
+    const rows = [...list.querySelectorAll<HTMLElement>('.row')].filter(x => x !== r),
       open = rows.filter(x => !x.classList.contains('done'))
     let before = null
     if (wasDone) {
@@ -685,7 +690,7 @@ export function startDrag(e, r) {
       } catch (_) {}
       if (!S.RM)
         rows.forEach(x => {
-          const d = pos.get(x) - x.getBoundingClientRect().top
+          const d = pos.get(x)! - x.getBoundingClientRect().top
           if (Math.abs(d) > 1)
             x.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], {
               duration: 420,
@@ -696,7 +701,7 @@ export function startDrag(e, r) {
     if (ev.clientY < 90) scrollBy(0, -10)
     else if (ev.clientY > innerHeight - 130) scrollBy(0, 10)
   }
-  const up = ev => {
+  const up = (ev?: PointerEvent) => {
     if (ev && ev.clientY > innerHeight - 70) cancelled = true
     document.removeEventListener('pointermove', mv)
     document.removeEventListener('pointerup', up)
@@ -706,7 +711,7 @@ export function startDrag(e, r) {
     cancelAnimationFrame(tl)
     teth.remove()
     {
-      const fd = r.querySelector('.it>.fade')
+      const fd = q('.it>.fade', r)
       if (fd) fd.removeAttribute('style')
     }
     cz.classList.add('out')
@@ -725,7 +730,7 @@ export function startDrag(e, r) {
       return
     }
     const it = D().items.find(i => i.id === r.dataset.id),
-      card = r.querySelector('.it'),
+      card = q('.it', r),
       from = card.getBoundingClientRect()
     let sideChanged = false
     if (wide && it) {
@@ -748,7 +753,7 @@ export function startDrag(e, r) {
     r.classList.remove('drag')
     list.classList.remove('dragging')
     const changed = moved || sideChanged,
-      ids = [...list.querySelectorAll('.row')].map(x => x.dataset.id)
+      ids = [...list.querySelectorAll<HTMLElement>('.row')].map(x => x.dataset.id!)
     const fin = () => {
       S.dragging = false
       if (!changed) return render()
@@ -801,10 +806,10 @@ export function startDrag(e, r) {
   document.addEventListener('pointerup', up)
   document.addEventListener('pointercancel', up)
 }
-export function commit(ids) {
+export function commit(ids: string[]) {
   ids = [...new Set(ids)]
   const d = D(),
-    inList = [...new Set(ids.map(id => d.items.find(i => i.id === id)).filter(Boolean))]
+    inList = [...new Set(ids.map(id => d.items.find(i => i.id === id)).filter((i): i is Item => !!i))]
   d.items = inList.concat(d.items.filter(i => !inList.includes(i)))
   const c = cur()
   if (c && !c.startAt) c.startAt = Date.now()

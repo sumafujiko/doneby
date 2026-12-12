@@ -1,19 +1,20 @@
 // The NOW card: current activity, timer ring, Done / Skip.
-import { KIT } from '../core/content'
-import { D, cur, elapsed, info, isRep, tid, todo } from '../core/plan'
-import { S } from '../core/state'
-import { save } from '../core/store'
-import { pad } from '../core/time'
-import { $, esc } from '../core/util'
-import { ding } from '../fx/sound'
-import { markDone, repDone, setRep, toggleTimer } from './actions'
-import { render } from './render'
-import { openSkip } from './sheet'
-import { start } from './tree'
-import { valueText } from '../core/modules'
+import type { Item } from '../../core/types'
+import { KIT } from '../../core/content'
+import { D, cur, elapsed, info, isRep, tid, todo } from '../../core/plan'
+import { S } from '../../core/state'
+import { save } from '../../core/store'
+import { pad } from '../../core/time'
+import { $, esc } from '../../core/util'
+import { ding } from '../../fx/sound'
+import { markDone, repDone, setRep, toggleTimer } from '../spine/actions'
+import { render } from '../render'
+import { openSkip } from '../sheets/sheet'
+import { start } from '../spine/tree'
+import { valueText } from '../../core/modules'
 
 export const C = 2 * Math.PI * 96
-const i0 = c => info(c).t + '|' + valueText(c)
+const i0 = (c: Item) => info(c).t + '|' + valueText(c)
 export function renderNow() {
   const d = D(),
     el = $('now'),
@@ -48,13 +49,13 @@ export function renderNow() {
   }
   const i = info(c),
     own = S.timer && S.timer.id === tid(c),
-    running = own && S.timer.run,
+    running = own && S.timer!.run,
     isR = isRep(c)
   const rem = c.m * 60000 - (own ? elapsed() : 0)
   const repBar = isR
     ? '<div class="reps">' +
       Array.from(
-        { length: c.reps },
+        { length: c.reps! },
         (_, k) =>
           '<button data-k="' +
           k +
@@ -98,14 +99,14 @@ export function renderNow() {
     '</div><div class="acts"><button class="w" id="tbtn">' +
     (running ? '❚❚ Pause' : own ? '▶ Resume' : '▶ Start timer') +
     '</button><button class="p" id="done">' +
-    (isR && (c.repsDone || 0) + 1 < c.reps ? 'Rep done' : 'Done') +
+    (isR && (c.repsDone || 0) + 1 < c.reps! ? 'Rep done' : 'Done') +
     '</button><button id="skip">' +
     (isR && c.repsDone ? 'Stop here' : 'Skip') +
     '</button></div></div>'
   $('done').onclick = () => (isR ? repDone(c) : markDone(c))
   bindRing(c)
   setTicks(rem)
-  el.querySelectorAll('.reps button').forEach(b => (b.onclick = () => setRep(c, +b.dataset.k)))
+  el.querySelectorAll<HTMLElement>('.reps button').forEach(b => (b.onclick = () => setRep(c, +b.dataset.k!)))
   $('skip').onclick = openSkip
   $('tbtn').onclick = toggleTimer
   $('minus').onclick = () => {
@@ -119,13 +120,13 @@ export function renderNow() {
     render()
   }
 }
-export function bindRing(c) {
+export function bindRing(c: Item) {
   const rb = $('rb'),
     hv = $('hv'),
     tip = $('tip'),
     sv = $('ticks')
   if (!rb) return
-  const at = e => {
+  const at = (e: PointerEvent) => {
     const r = rb.getBoundingClientRect(),
       x = e.clientX - r.left - r.width / 2,
       y = e.clientY - r.top - r.height / 2
@@ -133,11 +134,11 @@ export function bindRing(c) {
     if (a < 0) a += 2 * Math.PI
     return { r, min: Math.max(1, Math.round((a / (2 * Math.PI)) * 60)) || 60 }
   }
-  const mv = e => {
+  const mv = (e: PointerEvent) => {
     const { r, min } = at(e),
       aa = (min / 60) * 2 * Math.PI
     hv.setAttribute('transform', 'rotate(' + min * 6 + ' 110 110)')
-    sv.querySelectorAll('.tk').forEach((t, i) => t.classList.toggle('pv', i < min))
+    sv.querySelectorAll<HTMLElement>('.tk').forEach((t, i) => t.classList.toggle('pv', i < min))
     tip.innerHTML = '<b>' + min + ' min</b>set length'
     tip.style.left = r.width / 2 + Math.sin(aa) * r.width * 0.66 + 'px'
     tip.style.top = r.height / 2 - Math.cos(aa) * r.height * 0.66 + 'px'
@@ -146,20 +147,20 @@ export function bindRing(c) {
   rb.onpointermove = mv
   rb.onpointerleave = () => {
     rb.classList.remove('scrub')
-    sv.querySelectorAll('.tk.pv').forEach(t => t.classList.remove('pv'))
+    sv.querySelectorAll<HTMLElement>('.tk.pv').forEach(t => t.classList.remove('pv'))
   }
   rb.onclick = e => {
-    if (e.target.closest('button')) return
+    if ((e.target as HTMLElement).closest('button')) return
     const { min } = at(e)
     c.m = min
     if (S.timer && S.timer.id === tid(c)) S.timer.rang = false
     rb.classList.remove('scrub')
-    ding(1)
+    ding(true)
     save()
     render()
   }
 }
-export const kit = c =>
+export const kit = (c: Item) =>
   KIT[c.k] && !c.shrunk && (S.set.widgets || {}).links !== false
     ? '<div class="kit">' +
       KIT[c.k]
@@ -201,19 +202,19 @@ export const TICKS =
     .map(([t, x, y]) => '<text class="ql" x="' + x + '" y="' + y + '">' + t + '</text>')
     .join('') +
   '<circle class="arc" id="arc" cx="110" cy="110" r="98" pathLength="60" stroke-dasharray="0 60" transform="rotate(-90 110 110)"/>'
-export function setTicks(rem) {
+export function setTicks(rem: number) {
   const sv = $('ticks')
   if (!sv) return
   const lit = Math.max(0, Math.min(60, Math.ceil(rem / 60000)))
   const a = $('arc')
   if (a) a.setAttribute('stroke-dasharray', Math.max(0, Math.min(60, rem / 60000)) + ' 60')
-  sv.querySelectorAll('.tk').forEach((t, i) => {
+  sv.querySelectorAll<HTMLElement>('.tk').forEach((t, i) => {
     t.classList.toggle('on', i < lit)
     t.classList.toggle('edge', i === lit - 1)
   })
 }
-export const ringOff = (rem, m) => C * (1 - Math.min(1, Math.max(0, rem / 3600000)))
-export const fmt = ms => {
+export const ringOff = (rem: number, m?: number) => C * (1 - Math.min(1, Math.max(0, rem / 3600000)))
+export const fmt = (ms: number) => {
   const neg = ms < 0,
     s = Math.ceil(Math.abs(ms) / 1000)
   return (neg ? '+' : '') + pad(Math.floor(s / 60)) + ':' + pad(s % 60)

@@ -1,19 +1,20 @@
 // The plan as a list: the right-hand panel, with tick, move, remove and edit.
-import { D, cur, isRep, lastDone, project, tOf, title } from '../core/plan'
-import { S } from '../core/state'
-import { save, saveSet } from '../core/store'
-import { hm } from '../core/time'
-import { $, esc } from '../core/util'
-import { markDone, stopTimer, undo } from './actions'
-import { render } from './render'
-import { openDur } from './sheet'
-import { commit } from './tree'
-import { valueText } from '../core/modules'
+import type { Item } from '../../core/types'
+import { D, cur, isRep, lastDone, project, tOf, title } from '../../core/plan'
+import { S } from '../../core/state'
+import { save, saveSet } from '../../core/store'
+import { hm } from '../../core/time'
+import { $, esc, q } from '../../core/util'
+import { markDone, stopTimer, undo } from '../spine/actions'
+import { render } from '../render'
+import { openDur } from '../sheets/sheet'
+import { commit } from '../spine/tree'
+import { valueText } from '../../core/modules'
 
 // ---- Build B: plan as a list (read + tick) ----
 export const wideL = () => matchMedia('(min-width:1200px)').matches
 export let plHTML = ''
-const plv = it => (valueText(it) ? '<i class="plv"> · ' + esc(valueText(it)) + '</i>' : '')
+const plv = (it: Item) => (valueText(it) ? '<i class="plv"> · ' + esc(valueText(it)) + '</i>' : '')
 export function renderPlist() {
   const pl = $('plist')
   if (pl.hidden) return
@@ -89,11 +90,11 @@ export function renderPlist() {
   $('plo').innerHTML = h
   $('plf').innerHTML = ft
   $('plo')
-    .querySelectorAll('li[data-id]')
+    .querySelectorAll<HTMLElement>('li[data-id]')
     .forEach(li => {
       const it = D().items.find(i => i.id === li.dataset.id)
       if (!it) return
-      li.querySelector('.plk').onclick = () => {
+      q('.plk', li).onclick = () => {
         if (it.status !== 'done') return markDone(it)
         const ld = lastDone()
         if (ld && ld.id !== it.id) {
@@ -112,15 +113,15 @@ export function renderPlist() {
         undo(it)
       }
       if (it.status === 'done') return
-      li.querySelector('.plt').onclick = () => openDur(it)
-      li.querySelector('.plu').onclick = () => plMove(it, -1)
-      li.querySelector('.pld').onclick = () => plMove(it, 1)
-      li.querySelector('.plr').onclick = () => plRemove(it)
+      q('.plt', li).onclick = () => openDur(it)
+      q('.plu', li).onclick = () => plMove(it, -1)
+      q('.pld', li).onclick = () => plMove(it, 1)
+      q('.plr', li).onclick = () => plRemove(it)
     })
   $('plAdd').onclick = () => $('addBtn').click()
 }
 // move a card one place up or down among the cards still to do (finished cards stay on top)
-export function plMove(it, dir) {
+export function plMove(it: Item, dir: number) {
   const d = D(),
     open = d.items.filter(i => i.status !== 'done'),
     i = open.indexOf(it),
@@ -134,13 +135,15 @@ export function plMove(it, dir) {
       .map(x => x.id),
   )
   requestAnimationFrame(() => {
-    const b = $('plo').querySelector('li[data-id="' + CSS.escape(it.id) + '"] .' + (dir < 0 ? 'plu' : 'pld'))
+    const b = $('plo').querySelector<HTMLElement>(
+      'li[data-id="' + CSS.escape(it.id) + '"] .' + (dir < 0 ? 'plu' : 'pld'),
+    )
     if (b) b.focus()
   })
 }
 // remove a card from today, with a few seconds to undo
-export let plUndo = null
-export function plRemove(it) {
+export let plUndo: { t: number } | null = null
+export function plRemove(it: Item) {
   const d = D(),
     at = d.items.indexOf(it)
   if (at < 0) return
@@ -148,7 +151,7 @@ export function plRemove(it) {
   if (tOf(it)) stopTimer()
   save()
   render()
-  clearTimeout(plUndo && plUndo.t)
+  clearTimeout(plUndo?.t)
   const el = $('plToast')
   el.innerHTML = 'Removed <b>' + esc(title(it)) + '</b> <button id="plUn">Undo</button>'
   el.hidden = false
@@ -159,7 +162,7 @@ export function plRemove(it) {
     }, 5000),
   }
   $('plUn').onclick = () => {
-    clearTimeout(plUndo.t)
+    clearTimeout(plUndo!.t)
     plUndo = null
     el.hidden = true
     const dd = D()

@@ -1,5 +1,6 @@
 // doneby start-up: load saved data, wire up buttons and timers, first render.
 // The code itself lives in src/core (no DOM), src/ui and src/fx.
+import type { Day } from './core/types'
 import { D, DATE, cur, elapsed, tid } from './core/plan'
 import { S } from './core/state'
 import {
@@ -15,20 +16,20 @@ import {
 import { $ } from './core/util'
 import { beep, unlockAudio } from './fx/sound'
 import { flapIn } from './fx/text'
-import { openBed, openWake } from './ui/caps'
-import { logCup, openCafePick, renderCoffee } from './ui/coffee'
-import { renderHead } from './ui/head'
-import { connectDictation, saveNote, tidyTimer, toggleMic } from './ui/notes'
-import { fmt, setTicks } from './ui/now'
-import { closePlist, openPlist, renderPlist, wideL } from './ui/plist'
-import { render } from './ui/render'
-import { closeSheet, sheet } from './ui/sheet'
-import { applyTheme } from './ui/theme'
-import { openAdd } from './ui/add'
-import { openSettings } from './ui/settings'
+import { openBed, openWake } from './features/spine/caps'
+import { logCup, openCafePick, renderCoffee } from './features/coffee/coffee'
+import { renderHead } from './features/head/head'
+import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
+import { fmt, setTicks } from './features/now/now'
+import { closePlist, openPlist, renderPlist, wideL } from './features/list/list'
+import { render } from './features/render'
+import { closeSheet, sheet } from './features/sheets/sheet'
+import { applyTheme } from './features/settings/theme'
+import { openAdd } from './features/sheets/add'
+import { openSettings } from './features/settings/settings'
 import { startDots } from './fx/dots'
-import { initImportDrop } from './ui/io'
-import { progBar, renderList } from './ui/tree'
+import { initImportDrop } from './features/io/io'
+import { progBar, renderList } from './features/spine/tree'
 
 loadAll()
 onSaveStatus(t => {
@@ -47,9 +48,9 @@ setTimeout(() => {
   if (S.set.listOpen && wideL()) openPlist()
 }, 0)
 {
-  const on = (el, fn) => {
+  const on = (el: HTMLElement, fn: () => void) => {
     el.onclick = fn
-    el.onkeydown = e => {
+    el.onkeydown = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         fn()
@@ -83,8 +84,8 @@ setInterval(() => {
 setInterval(() => {
   if (!S.dragging && !document.activeElement?.closest?.('#list')) renderList()
 }, 60000)
-const spot = e => {
-  const it = e.target.closest && e.target.closest('.it')
+const spot = (e: PointerEvent) => {
+  const it = (e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('.it')
   if (!it) return
   const r = it.getBoundingClientRect()
   it.style.setProperty('--mx', e.clientX - r.left + 'px')
@@ -95,8 +96,8 @@ document.addEventListener('pointerdown', spot, { passive: true })
 document.addEventListener(
   'pointerout',
   e => {
-    const it = e.target.closest && e.target.closest('.it')
-    if (it && !it.contains(e.relatedTarget)) {
+    const it = (e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('.it')
+    if (it && !it.contains(e.relatedTarget as Node | null)) {
       it.style.removeProperty('--mx')
       it.style.removeProperty('--my')
     }
@@ -106,7 +107,7 @@ document.addEventListener(
 document.addEventListener(
   'pointerdown',
   e => {
-    const b = e.target.closest('button')
+    const b = (e.target as HTMLElement).closest('button')
     if (!b || S.RM || b.classList.contains('h')) return
     const r = b.getBoundingClientRect(),
       d = Math.max(r.width, r.height) * 2.2,
@@ -145,7 +146,7 @@ $('mic').onclick = toggleMic
 
 applyTheme()
 {
-  const tb = $('brand').closest('.top')
+  const tb = $('brand').closest<HTMLElement>('.top')!
   const st = () => document.documentElement.style.setProperty('--toph', tb.offsetHeight + 'px')
   st()
   try {
@@ -154,7 +155,7 @@ applyTheme()
 }
 new IntersectionObserver(
   ([e]) => {
-    const top = $('brand').closest('.top'),
+    const top = $('brand').closest('.top')!,
       was = top.classList.contains('stuck')
     top.classList.toggle('stuck', !e.isIntersecting)
     if (!was && !e.isIntersecting) flapIn($('miniT'))
@@ -191,7 +192,7 @@ connectDictation()
     S.db = await claude.use('db')
     if (!S.db) return
     S.db.doc('settings/main').onSnapshot(
-      s => {
+      (s: any) => {
         if (s.metadata.fromCache && !s.exists) return
         if (s.exists) {
           if (mergeRemoteSettings(JSON.parse(JSON.stringify(s.data())))) setTimeout(saveSet, 0)
@@ -205,18 +206,18 @@ connectDictation()
       () => {},
     )
     S.db.doc('days/' + DATE).onSnapshot(
-      s => {
+      (s: any) => {
         if (s.exists) {
           const r = JSON.parse(JSON.stringify(s.data()))
           if (JSON.stringify(r) === lastSaved || JSON.stringify(r) === JSON.stringify(S.day)) return
-          const touched = x =>
+          const touched = (x: Day | null) =>
             x && (x.startedAt || x.items?.some(i => i.status !== 'todo') || x.coffee?.length || x.wrap)
           if (!touched(S.day) || touched(r)) S.day = r
           else {
-            S.day.brief = r.brief || S.day.brief
+            S.day!.brief = r.brief || S.day!.brief
             save()
           }
-          writeDay(DATE, S.day)
+          writeDay(DATE, S.day!)
           render()
         } else if (
           !s.metadata.fromCache &&

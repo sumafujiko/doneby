@@ -1,22 +1,23 @@
 // The coffee log.
-import { DRINKS } from '../core/content'
-import { D, DATE } from '../core/plan'
-import { S } from '../core/state'
-import { save, saveSet } from '../core/store'
-import { eur, hm } from '../core/time'
-import { $, esc } from '../core/util'
-import { countUp, flipTo } from '../fx/text'
-import { box, closeSheet, openSheet } from './sheet'
+import type { Cafe, Cup } from '../../core/types'
+import { DRINKS } from '../../core/content'
+import { D, DATE } from '../../core/plan'
+import { S } from '../../core/state'
+import { save, saveSet } from '../../core/store'
+import { eur, hm } from '../../core/time'
+import { $, esc } from '../../core/util'
+import { countUp, flipTo } from '../../fx/text'
+import { box, closeSheet, openSheet } from '../sheets/sheet'
 
 /* coffee */
-export function renderCoffee(pop) {
+export function renderCoffee(pop?: boolean) {
   const d = D(),
     n = d.coffee.length,
     spent = d.coffee.reduce((a, c) => a + (c.p || 0), 0)
   const b = $('cofN')
   if (b.textContent !== String(n)) {
     if (pop && b.textContent.length === String(n).length) flipTo(b, String(n))
-    else b.textContent = n
+    else b.textContent = String(n)
   }
   if (!$('cofE')) $('cofMeta').innerHTML = '<b id="cofE"></b>today'
   const ce = $('cofE')
@@ -24,7 +25,7 @@ export function renderCoffee(pop) {
     if (pop && ce.textContent) countUp(ce, spent)
     else {
       ce.textContent = eur(spent)
-      ce.dataset.v = spent
+      ce.dataset.v = String(spent)
     }
   }
   const lc = S.set.cafes.find(c => c.n === S.set.lastCafe && c.n !== 'Home')
@@ -48,25 +49,25 @@ export function renderCoffee(pop) {
     )
     .join('')
   $('cups')
-    .querySelectorAll('button')
+    .querySelectorAll<HTMLElement>('button')
     .forEach(
       x =>
         (x.onclick = () => {
           const row = x.closest('.cup'),
             go = () => {
-              D().coffee.splice(+x.dataset.i, 1)
+              D().coffee.splice(+x.dataset.i!, 1)
               save()
               renderCoffee(true)
             }
           if (S.RM) go()
           else
-            row.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(30px)' }], {
+            row!.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(30px)' }], {
               duration: 200,
             }).onfinish = go
         }),
     )
 }
-export function logCup(c, btn) {
+export function logCup(c: Cup, btn?: HTMLElement) {
   D().coffee.push(c)
   save()
   renderCoffee(true)
@@ -74,7 +75,7 @@ export function logCup(c, btn) {
     const f = document.createElement('span')
     f.className = 'plus1'
     f.textContent = '+1'
-    const card = btn.closest('.card'),
+    const card = btn.closest('.card')!,
       r = btn.getBoundingClientRect(),
       cr = card.getBoundingClientRect()
     f.style.left = r.left - cr.left + r.width / 2 + 'px'
@@ -88,7 +89,7 @@ export function logCup(c, btn) {
 }
 export function openCafePick() {
   const cafes = S.set.cafes.filter(c => c.n !== 'Home')
-  let sel = cafes.find(c => c.n === S.set.lastCafe) || cafes[0],
+  let sel: Cafe | undefined = cafes.find(c => c.n === S.set.lastCafe) || cafes[0],
     drink = 'Cappuccino'
   box.innerHTML =
     '<h4>Café coffee</h4><div class="cl" id="cl">' +
@@ -118,22 +119,24 @@ export function openCafePick() {
     '<div class="opts"><button class="p" id="logC"' +
     (sel ? '' : ' disabled') +
     '>Log coffee</button><button id="cx">Cancel</button></div>'
-  box.querySelectorAll('#cl button[data-n]').forEach(
+  box.querySelectorAll<HTMLElement>('#cl button[data-n]').forEach(
     b =>
       (b.onclick = () => {
         sel = cafes.find(c => c.n === b.dataset.n)
         box
-          .querySelectorAll('#cl button[data-n]')
+          .querySelectorAll<HTMLElement>('#cl button[data-n]')
           .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        $('pr').value = sel.p.toFixed(2)
+        $('pr').value = sel!.p.toFixed(2)
         $('logC').disabled = false
       }),
   )
-  box.querySelectorAll('#dk button').forEach(
+  box.querySelectorAll<HTMLElement>('#dk button').forEach(
     b =>
       (b.onclick = () => {
-        drink = b.dataset.v
-        box.querySelectorAll('#dk button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+        drink = b.dataset.v!
+        box
+          .querySelectorAll<HTMLElement>('#dk button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
       }),
   )
   $('newC').onclick = openNewCafe
@@ -177,7 +180,7 @@ export function openNewCafe() {
     renderCoffee(false)
     openCafePick()
   }
-  box.querySelectorAll('#kR button').forEach(
+  box.querySelectorAll<HTMLElement>('#kR button').forEach(
     b =>
       (b.onclick = () => {
         S.set.cafes = S.set.cafes.filter(c => c.n !== b.dataset.n)
@@ -193,7 +196,7 @@ export async function coffeeCSV() {
   if (S.db) {
     try {
       const q = await S.db.collection('days').get()
-      days = q.docs.map(x => x.data())
+      days = q.docs.map((x: any) => x.data())
       if (!days.some(x => x.date === DATE)) days.push(D())
     } catch (e) {}
   }

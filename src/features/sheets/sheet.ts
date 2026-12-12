@@ -1,13 +1,14 @@
 // The bottom sheet and the sheets for editing a card, the break before it, and skipping.
-import { DEF, GAPS, MINS, REASONS } from '../core/content'
-import { D, cur, gap, info, isRep, tOf, title } from '../core/plan'
-import { S } from '../core/state'
-import { save } from '../core/store'
-import { $, esc } from '../core/util'
-import { advance, stopTimer } from './actions'
-import { render } from './render'
-import { fieldsFor, moduleIdOf, findModule, saveUserModules, sizeName, slug } from '../core/modules'
-import { saveSet } from '../core/store'
+import type { Item, Size } from '../../core/types'
+import { DEF, GAPS, MINS, REASONS } from '../../core/content'
+import { D, cur, gap, info, isRep, tOf, title } from '../../core/plan'
+import { S } from '../../core/state'
+import { save } from '../../core/store'
+import { $, esc, q } from '../../core/util'
+import { advance, stopTimer } from '../spine/actions'
+import { render } from '../render'
+import { fieldsFor, moduleIdOf, findModule, saveUserModules, sizeName, slug } from '../../core/modules'
+import { saveSet } from '../../core/store'
 
 export const sheet = $('sheet'),
   box = $('box')
@@ -30,7 +31,12 @@ export function openSheet() {
   sheet.classList.remove('out')
   sheet.hidden = false
 }
-export const chipRow = (id, vals, on, lab) =>
+export const chipRow = (
+  id: string,
+  vals: (string | number)[],
+  on: string | number,
+  lab?: (v: string | number) => string,
+) =>
   '<div class="chips" id="' +
   id +
   '">' +
@@ -40,7 +46,14 @@ export const chipRow = (id, vals, on, lab) =>
     )
     .join('') +
   '</div>'
-export function stepper(lbl, val, presets, min, unit, onSet) {
+export function stepper(
+  lbl: string,
+  val: number,
+  presets: number[],
+  min: number,
+  unit: string,
+  onSet: (v: number) => void,
+) {
   let v = val
   const h =
     '<p>' +
@@ -59,14 +72,14 @@ export function stepper(lbl, val, presets, min, unit, onSet) {
       .map(p => '<button data-v="' + p + '" aria-pressed="' + (p === v) + '">' + p + ' min</button>')
       .join('') +
     '</div>'
-  const bind = root => {
-    const inp = root.querySelector('input'),
-      chips = root.querySelectorAll('.pre button')
-    const apply = n => {
+  const bind = (root: ParentNode) => {
+    const inp = q<HTMLInputElement>('input', root),
+      chips = root.querySelectorAll<HTMLElement>('.pre button')
+    const apply = (n: number) => {
       const nv = Math.max(min, Math.round(n) || 0),
         dir = nv > v ? 1 : -1
       v = nv
-      inp.value = v
+      inp.value = String(v)
       if (!S.RM)
         inp.animate(
           [
@@ -75,20 +88,22 @@ export function stepper(lbl, val, presets, min, unit, onSet) {
           ],
           { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' },
         )
-      chips.forEach(c => c.setAttribute('aria-pressed', String(+c.dataset.v === v)))
+      chips.forEach(c => c.setAttribute('aria-pressed', String(+c.dataset.v! === v)))
       onSet(v)
       save()
       render()
     }
-    root.querySelectorAll('.step>button').forEach(b => (b.onclick = () => apply(v + +b.dataset.d)))
-    chips.forEach(c => (c.onclick = () => apply(+c.dataset.v)))
+    root
+      .querySelectorAll<HTMLElement>('.step>button')
+      .forEach(b => (b.onclick = () => apply(v + +b.dataset.d!)))
+    chips.forEach(c => (c.onclick = () => apply(+c.dataset.v!)))
     inp.onchange = () => apply(+inp.value)
   }
   return { h, bind }
 }
-export function openDur(it) {
+export function openDur(it: Item) {
   const isR = isRep(it)
-  const st = stepper(isR ? 'each rep' : 'length', it.m, MINS, 1, 'min', v => {
+  const st = stepper(isR ? 'each rep' : 'length', it.m, MINS, 1, 'min', (v: number) => {
     it.m = v
   })
   box.innerHTML =
@@ -122,22 +137,24 @@ export function openDur(it) {
   }
   $('eN').onchange = sv
   $('eI').onchange = sv
-  box.querySelectorAll('#eW button').forEach(
+  box.querySelectorAll<HTMLElement>('#eW button').forEach(
     b =>
       (b.onclick = () => {
-        it.w = { small: 'minor', medium: 'mid', big: 'major' }[b.dataset.v]
-        box.querySelectorAll('#eW button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+        it.w = ({ small: 'minor', medium: 'mid', big: 'major' } as Record<string, Size>)[b.dataset.v!]
+        box
+          .querySelectorAll<HTMLElement>('#eW button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
         save()
         render()
       }),
   )
-  box.querySelectorAll('#dr button').forEach(
+  box.querySelectorAll<HTMLElement>('#dr button').forEach(
     b =>
       (b.onclick = () => {
-        it.reps = Math.max(+b.dataset.v, it.repsDone || 0)
+        it.reps = Math.max(+b.dataset.v!, it.repsDone || 0)
         box
-          .querySelectorAll('#dr button')
-          .forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.v === it.reps)))
+          .querySelectorAll<HTMLElement>('#dr button')
+          .forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.v! === it.reps)))
         save()
         render()
       }),
@@ -169,7 +186,7 @@ export function openDur(it) {
         name: title(it),
         icon: it.ic || undefined,
         size: sizeName(it.w),
-        minutes: it.shrunk && it.orig ? it.orig.m : it.m,
+        minutes: (it.shrunk && it.orig ? it.orig.m : it.m)!,
         reps: isRep(it) ? it.reps : undefined,
         fields: f.length ? f : undefined,
       }),
@@ -183,7 +200,7 @@ export function openDur(it) {
   }
 }
 // module fields (e.g. Book) as inputs; empty clears the value
-function fieldsHTML(it) {
+function fieldsHTML(it: Item) {
   const v = it.values || {}
   return (
     fieldsFor(it)
@@ -222,17 +239,18 @@ function fieldsHTML(it) {
       .join('') + '<button class="addf" id="addF">+ add a detail</button>'
   )
 }
-function bindFields(it) {
-  box.querySelectorAll('#flds [data-f]').forEach(
+function bindFields(it: Item) {
+  box.querySelectorAll<HTMLInputElement>('#flds [data-f]').forEach(
     el =>
       (el.onchange = () => {
-        const k = el.dataset.f,
+        const k = el.dataset.f!,
           t = el.dataset.t,
           raw = el.value.trim()
         it.values = Object.assign({}, it.values)
-        if (!raw) delete it.values[k]
+        const vals = it.values!
+        if (!raw) delete vals[k]
         else
-          it.values[k] =
+          vals[k] =
             t === 'number' && !isNaN(+raw)
               ? +raw
               : t === 'tags'
@@ -241,7 +259,7 @@ function bindFields(it) {
                     .map(s => s.trim())
                     .filter(Boolean)
                 : raw
-        if (!Object.keys(it.values).length) delete it.values
+        if (!Object.keys(vals).length) delete it.values
         save()
         render()
       }),
@@ -251,7 +269,7 @@ function bindFields(it) {
     l.innerHTML =
       '<input placeholder="name, e.g. Book" aria-label="Detail name"><input placeholder="value" aria-label="Detail value">'
     $('addF').before(l)
-    const [a, b] = l.querySelectorAll('input')
+    const [a, b] = l.querySelectorAll<HTMLInputElement>('input')
     a.focus()
     const commitF = () => {
       const n = a.value.trim(),
@@ -260,7 +278,7 @@ function bindFields(it) {
       const k =
         n
           .toLowerCase()
-          .replace(/[^a-z0-9]+(.)?/g, (_, c) => (c ? c.toUpperCase() : ''))
+          .replace(/[^a-z0-9]+(.)?/g, (_: string, c?: string) => (c ? c.toUpperCase() : ''))
           .replace(/^[^a-z]+/, '') || 'note'
       it.values = Object.assign({}, it.values, { [k]: v })
       save()
@@ -271,8 +289,8 @@ function bindFields(it) {
     b.onchange = commitF
   }
 }
-export function openGap(it) {
-  const st = stepper('before ' + esc(title(it)), it.gb ?? gap(), GAPS, 0, 'min', v => {
+export function openGap(it: Item) {
+  const st = stepper('before ' + esc(title(it)), it.gb ?? gap(), GAPS, 0, 'min', (v: number) => {
     if (v === gap()) delete it.gb
     else it.gb = v
   })
@@ -289,7 +307,7 @@ export function openSkip() {
   const c = cur()
   if (!c) return
   const isR = isRep(c),
-    s = !c.extra && !c.shrunk && DEF[c.k] && DEF[c.k].s
+    s = (!c.extra && !c.shrunk && DEF[c.k] && DEF[c.k].s) || null
   let reason = ''
   box.innerHTML =
     '<h4>' +
@@ -308,12 +326,12 @@ export function openSkip() {
       : '') +
     '<button id="lt">Later today</button><button id="dr">Drop for today</button><button id="cx">Cancel</button></div>'
   openSheet()
-  box.querySelectorAll('#rs button').forEach(
+  box.querySelectorAll<HTMLElement>('#rs button').forEach(
     b =>
       (b.onclick = () => {
-        reason = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.r
+        reason = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.r || ''
         box
-          .querySelectorAll('#rs button')
+          .querySelectorAll<HTMLElement>('#rs button')
           .forEach(x => x.setAttribute('aria-pressed', String(x.dataset.r === reason)))
       }),
   )
@@ -335,8 +353,8 @@ export function openSkip() {
   if (sm)
     sm.onclick = () => {
       c.orig = { t: c.t, m: c.m, reps: c.reps }
-      c.t = s[0]
-      c.m = s[1]
+      c.t = s![0]
+      c.m = s![1]
       if (isR) {
         c.reps = 1
         c.repsDone = 0
@@ -352,7 +370,7 @@ export function openSkip() {
     const d = D()
     d.items.splice(d.items.indexOf(c), 1)
     d.items.push(c)
-    c.pushed = (c.pushed || 0) + 1
+    c.pushed = +(c.pushed || 0) + 1
     c.reason = reason || c.reason
     c.startAt = null
     stopTimer()

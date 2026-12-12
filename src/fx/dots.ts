@@ -1,13 +1,13 @@
 // The dot field behind the top of the page.
 import { S } from '../core/state'
 import { $ } from '../core/util'
-import { RETRO } from '../ui/theme'
+import { RETRO } from '../features/settings/theme'
 
 /* hero dot field: square pixels that swell and turn red near the pointer */
 export function startDots() {
-  const cv = $('dots'),
+  const cv = $<HTMLCanvasElement>('dots'),
     hero = $('hero'),
-    ctx = cv.getContext('2d')
+    ctx = cv.getContext('2d')!
   let W = 0,
     H = 0,
     dpr = 1,
@@ -15,11 +15,11 @@ export function startDots() {
     py = -999,
     act = 0,
     raf = 0,
-    cols = {}
+    cols = { dot: '', acc: '' }
   const probe = document.createElement('i')
   probe.style.display = 'none'
   hero.appendChild(probe)
-  const res = v => {
+  const res = (v: string) => {
     probe.style.color = v
     return getComputedStyle(probe).color
   }
@@ -65,7 +65,7 @@ export function startDots() {
     ctx.globalAlpha = 1
   }
   let lastD = 0
-  const loop = t => {
+  const loop = (t: number) => {
     if (RETRO && t - lastD < 80) {
       raf = requestAnimationFrame(loop)
       return

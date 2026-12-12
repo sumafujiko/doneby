@@ -25,8 +25,10 @@ export interface Item {
   gb?: number // break before this card, overrides the day's gap
   shrunk?: boolean
   orig?: Partial<Item>
-  pushed?: boolean
+  pushed?: number | boolean // times moved to later today (true in old data)
   reason?: string
+  stoppedEarly?: boolean // a rep card ended before all its reps
+  droppedAt?: number
   extra?: boolean
   /** module field values, e.g. { book: 'To Kill a Mockingbird' } (doneby format) */
   values?: Record<string, Value>
@@ -93,7 +95,7 @@ export interface Settings {
   lastCafe: string
   theme: string
   scheme: 'system' | 'light' | 'dark'
-  motion?: 'smooth' | 'reduced'
+  motion?: 'smooth' | 'reduced' | 'full' | 'retro' // full/retro: old values, read as smooth
   widgets: { coffee?: boolean; links?: boolean }
   lib: CardTpl[]
   libV?: number

@@ -1,17 +1,18 @@
 // The settings sheet, and the Markdown export of the day.
-import { DEF, GAPS, STARTER, THEMES } from '../core/content'
-import { D, DATE, fromTpl, gap, isRep, title } from '../core/plan'
-import { S } from '../core/state'
-import { save, saveSet } from '../core/store'
-import { eur, hm } from '../core/time'
-import { $ } from '../core/util'
-import { stopTimer } from './actions'
-import { coffeeCSV } from './coffee'
-import { render } from './render'
-import { box, chipRow, closeSheet, openSheet } from './sheet'
+import type { CardTpl, Day, Item, Settings } from '../../core/types'
+import { DEF, GAPS, STARTER, THEMES } from '../../core/content'
+import { D, DATE, fromTpl, gap, isRep, title } from '../../core/plan'
+import { S } from '../../core/state'
+import { save, saveSet } from '../../core/store'
+import { eur, hm } from '../../core/time'
+import { $ } from '../../core/util'
+import { stopTimer } from '../spine/actions'
+import { coffeeCSV } from '../coffee/coffee'
+import { render } from '../render'
+import { box, chipRow, closeSheet, openSheet } from '../sheets/sheet'
 import { applyTheme } from './theme'
-import { valueText } from '../core/modules'
-import { copyPlanningPrompt, copyTodayForAI, exportAll, exportToday, openImport } from './io'
+import { valueText } from '../../core/modules'
+import { copyPlanningPrompt, copyTodayForAI, exportAll, exportToday, openImport } from '../io/io'
 
 export function openSettings() {
   const d = D()
@@ -61,34 +62,40 @@ export function openSettings() {
     '<button id="mExp">Export everything (.doneby.json)<small>every day, the log, modules, coffee and settings</small></button>' +
     '<button id="mMd">Copy as Markdown</button><button id="mCsv">Coffee log (.csv)</button><button class="p" id="cx">Done</button></div>'
   openSheet()
-  box.querySelectorAll('#sw button').forEach(
+  box.querySelectorAll<HTMLElement>('#sw button').forEach(
     b =>
       (b.onclick = () => {
-        S.set.theme = b.dataset.t
-        box.querySelectorAll('#sw button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+        S.set.theme = b.dataset.t!
+        box
+          .querySelectorAll<HTMLElement>('#sw button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
         applyTheme()
         saveSet()
       }),
   )
-  box.querySelectorAll('#mo button').forEach(
+  box.querySelectorAll<HTMLElement>('#mo button').forEach(
     b =>
       (b.onclick = () => {
-        S.set.motion = b.dataset.v
-        box.querySelectorAll('#mo button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+        S.set.motion = b.dataset.v as Settings['motion']
+        box
+          .querySelectorAll<HTMLElement>('#mo button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
         applyTheme()
         saveSet()
       }),
   )
-  box.querySelectorAll('#sc button').forEach(
+  box.querySelectorAll<HTMLElement>('#sc button').forEach(
     b =>
       (b.onclick = () => {
-        S.set.scheme = b.dataset.v
-        box.querySelectorAll('#sc button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+        S.set.scheme = b.dataset.v as Settings['scheme']
+        box
+          .querySelectorAll<HTMLElement>('#sc button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
         applyTheme()
         saveSet()
       }),
   )
-  const tg = (id, k) => {
+  const tg = (id: string, k: 'coffee' | 'links') => {
     $(id).onclick = () => {
       S.set.widgets = Object.assign({ coffee: true, links: true }, S.set.widgets)
       S.set.widgets[k] = !S.set.widgets[k]
@@ -101,12 +108,14 @@ export function openSettings() {
   }
   tg('wC', 'coffee')
   tg('wL', 'links')
-  box.querySelectorAll('#gG button').forEach(
+  box.querySelectorAll<HTMLElement>('#gG button').forEach(
     b =>
       (b.onclick = () => {
-        d.gap = +b.dataset.v
+        d.gap = +b.dataset.v!
         d.items.forEach(i => delete i.gb)
-        box.querySelectorAll('#gG button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+        box
+          .querySelectorAll<HTMLElement>('#gG button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
         save()
         render()
       }),
@@ -132,7 +141,7 @@ export function openSettings() {
       return
     }
     const keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
-    S.day = Object.assign({ date: DATE }, keep)
+    S.day = Object.assign({ date: DATE }, keep) as Day
     stopTimer()
     D()
     S.rowCache.clear()
@@ -145,10 +154,10 @@ export function openSettings() {
     S.set.day = D()
       .items.filter(i => i.status !== 'dropped')
       .map(i => {
-        const t = {
+        const t: CardTpl = {
           k: DEF[i.k] ? i.k : undefined,
           t: title(i),
-          m: i.shrunk && i.orig ? i.orig.m : i.m,
+          m: i.shrunk && i.orig ? i.orig.m! : i.m,
           w: i.w,
           ic: i.ic,
           side: i.side,
@@ -169,7 +178,7 @@ export function openSettings() {
       return
     }
     const keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
-    S.day = Object.assign({ date: DATE }, keep)
+    S.day = Object.assign({ date: DATE }, keep) as Day
     S.day.items = fromTpl(STARTER)
     stopTimer()
     D()
@@ -210,7 +219,7 @@ export function openSettings() {
   $('cx').onclick = closeSheet
 }
 
-const vt = i => (valueText(i) ? ' [' + valueText(i) + ']' : '')
+const vt = (i: Item) => (valueText(i) ? ' [' + valueText(i) + ']' : '')
 export function md() {
   const d = D(),
     it = d.items,
@@ -220,7 +229,7 @@ export function md() {
       d.startedAt ? 'Started ' + hm(d.startedAt) + ' · Planned finish ' + hm(d.plannedEnd) : ' · Not started',
       '',
     ]
-  const ex = i =>
+  const ex = (i: Item) =>
     isRep(i)
       ? ' (' +
         (i.repsDone || 0) +
@@ -232,7 +241,7 @@ export function md() {
         (i.stoppedEarly ? ', stopped early' : '') +
         ')'
       : ''
-  const done = it.filter(i => i.status === 'done').sort((a, b) => a.doneAt - b.doneAt)
+  const done = it.filter(i => i.status === 'done').sort((a, b) => a.doneAt! - b.doneAt!)
   if (done.length) {
     L.push('## Done')
     done.forEach(i =>
@@ -245,7 +254,7 @@ export function md() {
           (i.extra ? ' (bonus)' : '') +
           (i.shrunk ? ' (smaller version of ' + (i.orig ? i.orig.t : '') + ')' : '') +
           (isRep(i) ? '' : ' · planned ' + i.m + ' min') +
-          (i.startAt && !i.early ? ', took ' + Math.round((i.doneAt - i.startAt) / 60000) + ' min' : '') +
+          (i.startAt && !i.early ? ', took ' + Math.round((i.doneAt! - i.startAt) / 60000) + ' min' : '') +
           (i.reason ? ' · reason: ' + i.reason : ''),
       ),
     )
@@ -284,6 +293,6 @@ export function md() {
       '',
     )
   }
-  if (d.wrap && (d.wrap.tidy || d.wrap.raw)) L.push('## Note', '', d.wrap.tidy || d.wrap.raw, '')
+  if (d.wrap && (d.wrap.tidy || d.wrap.raw)) L.push('## Note', '', (d.wrap.tidy || d.wrap.raw)!, '')
   return L.join('\n')
 }

@@ -3,13 +3,13 @@ import { D, DATE, cur, tid } from '../core/plan'
 import { S } from '../core/state'
 import { writeTimer } from '../core/store'
 import { $ } from '../core/util'
-import { renderCoffee } from './coffee'
-import { renderHead } from './head'
-import { listening } from './notes'
-import { renderNow } from './now'
-import { renderPlist } from './plist'
-import { sheet } from './sheet'
-import { progBar, renderList } from './tree'
+import { renderCoffee } from './coffee/coffee'
+import { renderHead } from './head/head'
+import { listening } from './notes/notes'
+import { renderNow } from './now/now'
+import { renderPlist } from './list/list'
+import { sheet } from './sheets/sheet'
+import { progBar, renderList } from './spine/tree'
 
 export function autoTimer() {
   const d = D(),
@@ -31,9 +31,8 @@ export function render() {
   requestAnimationFrame(progBar)
   renderPlist()
   const w = $('wrapNote')
-  if (document.activeElement !== w && !listening)
-    w.value = (D().wrap && D().wrap.raw) || (D().wrap && D().wrap.note) || ''
-  const t = D().wrap && D().wrap.tidy
+  if (document.activeElement !== w && !listening) w.value = D().wrap?.raw || D().wrap?.note || ''
+  const t = D().wrap?.tidy
   $('tidy').hidden = !t
   if (document.activeElement !== $('tidy')) $('tidy').value = t || ''
 }

@@ -1,18 +1,20 @@
 // Import and export in the doneby format: the import sheet (paste, open, drop), downloads, and copy-for-AI.
-import { checkFile, parseLoose } from '../core/format'
-import { allFile, dayFile, importFile, modulesFile, planTemplates, previewEnd } from '../core/exchange'
-import { planningPrompt, GUIDE_URL } from '../core/prompt'
-import { valueText } from '../core/modules'
-import { D, DATE, gap, isRep, mkFrom, title } from '../core/plan'
-import { S } from '../core/state'
-import { listDays, save, saveSet } from '../core/store'
-import { hm } from '../core/time'
-import { $, esc } from '../core/util'
-import { md } from './settings'
-import { box, closeSheet, openSheet } from './sheet'
+import type { DonebyFile } from '../../core/format'
+import type { Day, Status } from '../../core/types'
+import { checkFile, parseLoose } from '../../core/format'
+import { allFile, dayFile, importFile, modulesFile, planTemplates, previewEnd } from '../../core/exchange'
+import { planningPrompt, GUIDE_URL } from '../../core/prompt'
+import { valueText } from '../../core/modules'
+import { D, DATE, gap, isRep, mkFrom, title } from '../../core/plan'
+import { S } from '../../core/state'
+import { listDays, save, saveSet } from '../../core/store'
+import { hm } from '../../core/time'
+import { $, esc } from '../../core/util'
+import { md } from '../settings/settings'
+import { box, closeSheet, openSheet } from '../sheets/sheet'
 
 /** Save a text file: the Claude artifact's downloads, else a normal browser download. */
-export async function downloadText(name, text, type = 'application/json') {
+export async function downloadText(name: string, text: string, type = 'application/json') {
   if (S.dl) {
     try {
       await S.dl.save({ filename: name, data: text })
@@ -33,7 +35,7 @@ export async function downloadText(name, text, type = 'application/json') {
     return false
   }
 }
-const copy = async (text, btn, label = 'Copied ✓') => {
+const copy = async (text: string, btn: HTMLElement | null, label = 'Copied ✓') => {
   try {
     await navigator.clipboard.writeText(text)
     if (btn) btn.innerHTML = label
@@ -53,7 +55,7 @@ export async function exportAll() {
   if (S.db) {
     try {
       const q = await S.db.collection('days').get()
-      const remote = q.docs.map(x => x.data())
+      const remote: Day[] = q.docs.map((x: any) => x.data())
       const by = new Map(days.map(x => [x.date, x]))
       remote.forEach(x => {
         if (x && x.date) by.set(x.date, x)
@@ -68,7 +70,7 @@ export async function exportAll() {
   return downloadText('doneby export ' + DATE + '.doneby.json', JSON.stringify(allFile(days), null, 2))
 }
 /** Today for an AI: the readable summary plus the file. */
-export const copyTodayForAI = btn =>
+export const copyTodayForAI = (btn: HTMLElement) =>
   copy(
     md() +
       '\n\nThe same day as a doneby file (format: ' +
@@ -79,15 +81,15 @@ export const copyTodayForAI = btn =>
     btn,
   )
 /** A prompt to plan a day with an AI, with my modules and the last week. */
-export const copyPlanningPrompt = btn =>
+export const copyPlanningPrompt = (btn: HTMLElement) =>
   copy(planningPrompt(modulesFile(), recentDays(7)), btn, 'Copied ✓ paste it into your AI')
 
-function recentDays(n) {
+function recentDays(n: number) {
   return listDays()
     .filter(d => d.date < DATE)
     .slice(-n)
     .map(d => {
-      const part = s =>
+      const part = (s: Status) =>
         d.items
           .filter(i => i.status === s)
           .map(
@@ -115,8 +117,8 @@ function recentDays(n) {
 }
 
 // ---- import ----
-let parsed = null
-export function openImport(text) {
+let parsed: DonebyFile | null = null
+export function openImport(text?: string) {
   parsed = null
   box.innerHTML =
     '<h4>Import a plan</h4><p class="hint">Paste a doneby file from an AI, or open one. <button class="lnk2" id="iHow">How to ask an AI</button></p>' +
@@ -133,7 +135,7 @@ export function openImport(text) {
   }
   $('iOpen').onclick = () => $('iF').click()
   $('iF').onchange = async () => {
-    const f = $('iF').files[0]
+    const f = $('iF').files![0]
     if (f) {
       ta.value = await f.text()
       check(ta.value)
@@ -157,7 +159,7 @@ export function openImport(text) {
     check(text)
   } else ta.focus()
 }
-function check(text) {
+function check(text: string) {
   const out = $('iOut'),
     rep = $('iRep'),
     app = $('iApp')
@@ -171,7 +173,7 @@ function check(text) {
   try {
     x = parseLoose(text)
   } catch (e) {
-    out.innerHTML = '<p class="iErr">Not valid JSON: ' + esc(e.message) + '</p>'
+    out.innerHTML = '<p class="iErr">Not valid JSON: ' + esc((e as Error).message) + '</p>'
     return
   }
   const r = checkFile(x)
@@ -185,12 +187,12 @@ function check(text) {
       '</ul><p class="hint">Tip: paste these lines back to the AI that wrote it.</p>'
     return
   }
-  parsed = r.file
+  parsed = r.file!
   const f = parsed,
     mods = f.modules || []
   let h = ''
   if (f.plan) {
-    const used = new Set(),
+    const used = new Set<string>(),
       items = planTemplates(f.plan, mods).map(t => mkFrom(t, used)),
       g = f.plan.gap ?? gap()
     h +=
@@ -238,7 +240,7 @@ function check(text) {
   if (!f.plan && !mods.length) h += '<p class="iErr">There is no plan in this file to put into today.</p>'
   out.innerHTML = h
 }
-function apply(mode) {
+function apply(mode: 'replace' | 'append') {
   if (!parsed) return
   importFile(parsed, mode)
   if (parsed.modules && parsed.modules.length) saveSet()
@@ -252,7 +254,7 @@ function apply(mode) {
 
 /** Drop a file anywhere, or paste a doneby file outside a text box, to import it. */
 export function initImportDrop() {
-  const isFile = e => [...(e.dataTransfer?.types || [])].includes('Files')
+  const isFile = (e: DragEvent) => [...(e.dataTransfer?.types || [])].includes('Files')
   document.addEventListener('dragover', e => {
     if (isFile(e)) {
       e.preventDefault()
@@ -271,7 +273,7 @@ export function initImportDrop() {
     openImport(await f.text())
   })
   document.addEventListener('paste', e => {
-    const t = e.target
+    const t = e.target as HTMLElement | null
     if (t && t.closest && t.closest('input,textarea,[contenteditable]')) return
     const text = e.clipboardData?.getData('text') || ''
     if (/"doneby"\s*:/.test(text)) {

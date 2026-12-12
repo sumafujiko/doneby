@@ -1,7 +1,7 @@
 // Accent theme, light/dark and the motion setting.
-import { THEMES } from '../core/content'
-import { S } from '../core/state'
-import { $ } from '../core/util'
+import { THEMES } from '../../core/content'
+import { S } from '../../core/state'
+import { $ } from '../../core/util'
 
 export let RETRO = false
 export function applyTheme() {

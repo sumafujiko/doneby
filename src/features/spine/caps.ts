@@ -1,10 +1,10 @@
 // The wake-up node (with the 7-day average) and the awake/by bedtime node.
-import { D } from '../core/plan'
-import { S } from '../core/state'
-import { loadDay, save } from '../core/store'
-import { atToday, hm, hmin, minOfDay, mm2hm, pad } from '../core/time'
-import { $ } from '../core/util'
-import { box, closeSheet, openSheet } from './sheet'
+import { D } from '../../core/plan'
+import { S } from '../../core/state'
+import { loadDay, save } from '../../core/store'
+import { atToday, hm, hmin, minOfDay, mm2hm, pad } from '../../core/time'
+import { $ } from '../../core/util'
+import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { start } from './tree'
 
 // ---- Build B: wake node, 7-day wake average, awake/by bedtime ----
@@ -104,7 +104,7 @@ export function openBed() {
     }
   $('cx').onclick = closeSheet
 }
-export function renderCaps(endT) {
+export function renderCaps(endT: number) {
   const d = D(),
     av = wakeAvg()
   $('capAvg').textContent = [d.wokeAt ? 'woke ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : '']
