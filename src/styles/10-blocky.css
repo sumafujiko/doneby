@@ -67,8 +67,8 @@ button,.card,.it,.rep,.box,.tiles button,.cl button,.tg button,.sw button,.chips
 .sets{display:flex;gap:4px;align-items:stretch;margin-top:6px!important}
 .sgrid{flex:1;display:flex;flex-direction:column;gap:4px}
 .srow{display:flex;gap:4px}.srow>.set{flex:1 1 0;min-width:0}
-.set.bar{flex:1;position:relative;background:linear-gradient(var(--acc),var(--acc)) no-repeat 0 0/var(--f) 100%,color-mix(in srgb,var(--sf) 80%,transparent)}
-.set.bar b,.set.bar span{position:relative;mix-blend-mode:difference;color:#fff}
+.set.rbar{flex:1;position:relative;background:linear-gradient(var(--acc),var(--acc)) no-repeat 0 0/var(--f) 100%,color-mix(in srgb,var(--sf) 80%,transparent)}
+.set.rbar b,.set.rbar span{position:relative;mix-blend-mode:difference;color:#fff}
 .done .set{opacity:.85}
 .set{flex:1;min-height:34px;padding:0 8px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:color-mix(in srgb,var(--sf) 80%,transparent);border:1px solid var(--line);font:11px "Space Mono",monospace;color:var(--mut)}
 .set b{font-weight:700;color:var(--ink)}
@@ -139,7 +139,7 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing}
 
 /* edit-mode reps bar: splits into cubes on hover/tap */
 .sqw{flex:1;position:relative;display:flex;align-self:flex-start}
-.sqw>.bar{transition:opacity .15s}
+.sqw>.rbar{transition:opacity .15s}
 .segs{position:absolute;inset:0 0 auto 0;height:34px;display:flex;gap:2px;opacity:0;pointer-events:none}
 .seg{flex:1 1 0;min-width:0;min-height:0;height:34px;padding:0;border:1px solid var(--line);background:color-mix(in srgb,var(--sf) 90%,transparent);font:700 9px "Space Mono",monospace;color:var(--mut);display:grid;place-items:center;transform:scaleY(.2);transition:transform .22s cubic-bezier(.2,.8,.2,1) calc(var(--i)*12ms),background .15s}
 .seg i{font-style:normal;opacity:.8}
@@ -165,8 +165,8 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .pscrim{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.35);transition:opacity .32s}.pscrim.out{opacity:0}
 .plh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
 .plh b{font:700 14px "Space Mono",monospace}.plh button{min-height:36px;min-width:36px;font-size:20px;background:none;color:var(--mut)}
-#plo{list-style:none;margin:0;padding:6px 0;overflow:auto;flex:1}
-#plo li{display:grid;grid-template-columns:30px 46px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 16px;border-left:3px solid transparent}
+#plo{list-style:none;margin:0;padding:6px 0;overflow:auto;flex:0 1 auto}
+#plo li{display:grid;grid-template-columns:30px 46px minmax(0,1fr) auto 78px;align-items:center;gap:8px;padding:6px 16px;border-left:3px solid transparent}
 #plo li.cur{border-left-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
 #plo li.dn{color:var(--mut)}#plo li.dn .plt{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 60%,transparent)}
 #plo li.mn{opacity:.75}
@@ -174,16 +174,29 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing}
 #plo li.dn .plk{background:var(--acc);border-color:var(--acc);color:var(--on)}
 #plo .plk:hover{border-color:var(--acc)}
 #plo .pltm{color:var(--mut)}#plo li.cur .pltm{color:var(--acc);font-weight:700}
-#plo .plt{font:600 14px system-ui,sans-serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#plo li.dn .plt{color:var(--mut)}
+#plo .plt{font:600 14px system-ui,sans-serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.plt{min-height:0;padding:2px 0;background:none;border:0;text-align:left;cursor:pointer}button.plt:hover{color:var(--acc)}#plo li.dn .plt{color:var(--mut)}
 #plo .pll{color:var(--mut);text-align:right}
 .plf{padding:12px 16px;border-top:1px solid var(--line);color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}.plf b{color:var(--ink)}
 /* wide screen: sits beside the tree, no scrim */
-@media(min-width:1200px){.plist{top:calc(var(--toph,58px) + 16px);bottom:auto;max-height:calc(100vh - var(--toph,58px) - 32px);right:var(--lvm,16px);width:340px;border:1px solid var(--line);box-shadow:none}
- .plist.out{transform:translateX(24px);opacity:0;transition:transform .32s var(--soft),opacity .25s}.pscrim{display:none}
- /* the page slides left so the tree and the list sit side by side */
- html{--lvw:min(980px,calc(100vw - 396px));--lvm:max(16px,calc((100vw - var(--lvw) - 364px)/2))}
- main.wrap{transition:margin .32s var(--soft),max-width .32s var(--soft)}html.lvOn main.wrap{max-width:var(--lvw);margin-left:var(--lvm)}}
-html.calm .plist,html.calm .pscrim{transition:none}
+/* list edit actions: up, down, remove */
+.pla{display:flex;gap:2px;justify-content:flex-end}
+.pla button{min-height:0;width:24px;height:24px;padding:0;border:1px solid transparent;background:none;color:var(--mut);font:700 12px/1 "Space Mono",monospace}
+.pla button:hover,.pla button:focus-visible{border-color:var(--acc);color:var(--acc)}
+#plo li:first-child .plu,#plo li.dn+li:not(.dn) .plu,#plo li:last-child .pld{visibility:hidden}
+@media(hover:hover){.pla{opacity:0;transition:opacity .15s}#plo li:hover .pla,#plo li:focus-within .pla{opacity:1}}
+.plAdd{margin:4px 16px auto;min-height:36px;border:1px dashed var(--line);background:none;color:var(--mut);font:700 12px "Space Mono",monospace;text-align:left;padding:0 12px}
+.plAdd:hover{border-color:var(--acc);color:var(--acc)}
+.plToast{margin:0 16px 8px;padding:8px 12px;display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg)}
+.plToast[hidden]{display:none}.plToast b{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plToast button{min-height:28px;padding:0 10px;background:var(--acc);color:var(--on);font:700 12px "Space Mono",monospace}
+/* wide screen: a full-height panel on the right, like an artifact pane; the page shrinks beside it, no scrim */
+@media(min-width:1200px){html{--plw:400px}
+ .plist{width:var(--plw);box-shadow:none}
+ .plist.out{transform:translateX(100%)}.pscrim{display:none}
+ body{transition:padding-right .32s var(--soft)}html.lvOn body{padding-right:var(--plw)}
+ html.lvOn .fab{right:calc(var(--plw) + 20px)}html.lvOn .cancelz{right:var(--plw)}}
+html.calm .plist,html.calm .pscrim,html.calm body{transition:none}
 /* day progress bar behind the spine: pale theme tint at wake-up, deepening to full accent at finish */
 .planSec{position:relative}
 .prog{position:absolute;top:var(--pt,0);height:var(--ph,0);left:var(--px,50%);width:12px;margin-left:-6px;pointer-events:none;z-index:0;background:color-mix(in srgb,var(--ink) 5%,transparent)}

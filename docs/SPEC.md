@@ -4,6 +4,7 @@ This is the source of truth for how doneby should behave and look. It was writte
 
 ## 1. Core idea
 
+- **Vision (Dec 2026):** know when your day is *done by*, build your own plan out of **modules** (the leaves on the spine: reading, gym, Anki…), and **track your own data**. Modules have settings and tags (e.g. Reading → book title, 3 sets × 25 min). An agent such as Claude can talk with you about your day, write a plan file, and doneby reads it and builds the spine. Everything can be exported for a dashboard or another AI. Data stays in local files the user owns; accounts come later.
 - **One question:** "What time will I be done if I do everything I want to do today?" The big number at the top is the projected finish time, labelled *done by HH:MM*. If you haven't started yet, it adds *if you start now*.
 - **One card at a time:** when the day is running, the *NOW* card shows the current activity, a timer and Done / Skip.
 - **Skipping isn't failing:** Skip first offers a smaller version of the activity (for example "2-minute rinse" instead of "Shower"), then *later* (moves it to the end) or *drop*, with an optional reason.
@@ -153,12 +154,27 @@ Settings also has: **Reset today to my day**, **Save today as my day**, **Try th
 
 ## 7. Roadmap (agreed order)
 
-1. **Finish polishing edit mode.** In progress, and the owner will stress-test it.
-2. **Build B:** done in the repo (Dec 2026): wake-up node with wake time and 7-day average, `awake/by` bedtime node, list view. Also added: the day progress bar and the flap-in top bar time. Ported to the private artifact too.
-   - **Break nodes** (the `5 min` chips between cards) are plain today and will get something more interesting later. Ideas not decided yet.
-3. **Play mode:** designed (see section 2), not built yet.
-4. **Real app:** Vite + TypeScript, an installable PWA and GitHub Pages, built with Claude Code (the owner uses WSL). Keep the artifact as the daily driver until the new app can hand data to Claude.
-5. **Later:** a personal data page (history, wake/sleep, coffee spend), sleep tracking and accounts.
+Done: edit mode polish, Build B (wake node, 7-day wake average, `awake/by`, list view, day progress bar, flap-in top bar time; ported to the private artifact), design fixes, the start of the Vite + TypeScript move.
+
+- **A. UI fixes:** done (Dec 2026).
+  - The 10+ rep bar lines up with its + / −.
+  - Drag dots slide across the spine.
+  - The list view is a full-height right panel, like an artifact pane, with edit actions (move up/down, remove with undo, tap to edit, + Add).
+- **B. Finish the Vite move, step 2:** a storage adapter (`core/store.ts`) and the UI split into `src/ui/`.
+- **C. The doneby file format:** one versioned JSON format (`"doneby": 1`) with a JSON Schema in the repo. Three parts:
+  - **modules:** leaf definitions with typed fields and tags, and what they track.
+  - **plan:** a day.
+  - **log:** what actually happened.
+  - Built on top of it: import (paste/drop/open, with a preview, replace or append), export (JSON plus the Markdown summary for AIs), and an agent guide with example files.
+- **D. Windows app:** Tauri (a Rust app showing the same UI). Data folder `Documents\doneby\`, an inbox folder that agents can drop plan files into, timer notifications, a tray icon.
+- **E. Mobile:** an installable web app (PWA) first; Tauri mobile store apps later.
+- **Later:**
+  - A dashboard with graphs from the log.
+  - Accounts and sync.
+  - The full mod editor and rarity plan theme.
+  - **Play mode** (designed, see section 2).
+  - A single-file build for the artifact.
+  - **Break nodes** (the `5 min` chips are plain today; ideas not decided).
 
 ## 8. Known gaps
 

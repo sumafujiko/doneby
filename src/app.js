@@ -114,7 +114,7 @@ function rowHTML(it,p,c,ix){
  if(isR){const rd=done?(it.repsDone||it.reps||0):(it.repsDone||0),t0=p.map[it.id],n=it.reps||0,cols=Math.min(3,Math.max(1,n));
   const remOk=done?!locked:n>Math.max(1,rd);const ctl='<span class="setc"><button class="sadd" aria-label="Add a rep"'+(done&&locked?' disabled':'')+'>+</button><button class="srem" aria-label="'+(done?'Take off the last rep (unticks it)':'Remove a rep')+'"'+(remOk?'':' disabled')+'>−</button></span>';
   // 10+ reps: just a progress bar (no cube split); tapping it ticks the next rep, the − button takes one off
-  if(n>9){subs='<div class="subs sets sq"><div class="sqw"><button class="set bar'+(isC?' now':'')+'" style="--f:'+(n?rd/n*100:0)+'%" data-k="'+rd+'" aria-label="'+(done?'All '+n+' reps done':'Tick rep '+(rd+1)+' of '+n)+'"'+(done?' disabled':'')+'><b>'+rd+'/'+n+'</b><span>reps</span></button></div>'+ctl+'</div>'}
+  if(n>9){subs='<div class="subs sets sq"><div class="sqw"><button class="set rbar'+(isC?' now':'')+'" style="--f:'+(n?rd/n*100:0)+'%" data-k="'+rd+'" aria-label="'+(done?'All '+n+' reps done':'Tick rep '+(rd+1)+' of '+n)+'"'+(done?' disabled':'')+'><b>'+rd+'/'+n+'</b><span>reps</span></button></div>'+ctl+'</div>'}
   else subs='<div class="subs sets"><div class="sgrid">'+Array.from({length:Math.ceil(n/3)},(_,rw)=>'<div class="srow">'+Array.from({length:Math.min(3,n-rw*3)},(_,j)=>{const k=rw*3+j;const st=k<rd?'ok':isC&&k===rd?'now':'';
    const tt=k<rd?'✓':isC&&k===rd?'now':t0?hm(t0+(k-rd)*(it.m+gap())*60000):'';
    return '<button class="set '+st+'" data-k="'+k+'" aria-label="'+(k<rd?'Undo':'Tick')+' rep '+(k+1)+'"'+(done||k<rd-1?' disabled':'')+'><b>'+(k+1)+'</b><span>'+tt+'</span></button>'}).join('')+'</div>').join('')+'</div>'+ctl+'</div>'}
@@ -177,7 +177,7 @@ function bindRows(){
   r.querySelector('.tick').onclick=()=>{if(it.status!=='done')return markDone(it);const ld=lastDone();if(ld&&ld.id!==it.id){nope(r);return}undo(it)};
   const tm=r.querySelector('button.tm');if(tm)tm.onclick=()=>openDur(it);
   r.querySelectorAll('.set:not(.bar),.seg').forEach(b=>b.onclick=()=>setRep(it,+b.dataset.k));
-  const bar=r.querySelector('.set.bar');if(bar)bar.onclick=()=>{if(it.status!=='done')setRep(it,+bar.dataset.k)};
+  const bar=r.querySelector('.set.rbar');if(bar)bar.onclick=()=>{if(it.status!=='done')setRep(it,+bar.dataset.k)};
   const reopen=()=>{const ld=lastDone();if(ld&&ld.id!==it.id){nope(r);return false}it.status='todo';delete it.doneAt;delete it.early;it.startAt=null;return true};
   const sa=r.querySelector('.sadd');if(sa)sa.onclick=()=>{if(it.status==='done'&&!reopen())return;it.reps=(it.reps||0)+1;save();render()};
   const sr=r.querySelector('.srem');if(sr)sr.onclick=()=>{if(it.status==='done'){if(!reopen())return;it.repsDone=Math.max(0,(it.repsDone||it.reps||1)-1);it.repLog=(it.repLog||[]).slice(0,it.repsDone);if(tOf(it))stopTimer();save();render();return}it.reps=Math.max(1,it.repsDone||0,(it.reps||0)-1);save();render()};
@@ -229,9 +229,10 @@ function startDrag(e,r){
   r.style.transform='translateX('+dx+'px) rotate('+Math.max(-.8,Math.min(.8,vel*.12))+'deg)';
   const y=ev.clientY-list.getBoundingClientRect().top;r.style.top=(y-grab)+'px';
   if(wide){const cr=r.querySelector('.it').getBoundingClientRect(),lr=list.getBoundingClientRect(),toL=cr.left+cr.width/2<lr.left+lr.width/2;list.classList.toggle('aimL',toL);list.classList.toggle('aimR',!toL);
-   // the spine gives off a field: the card's dots always grow from the side facing it, denser the closer the card is
-   const sx=lr.left+lr.width/2,dist=toL?Math.max(0,sx-cr.right):Math.max(0,cr.left-sx),k=Math.max(0,Math.min(1,1-dist/320)),fd=r.querySelector('.it>.fade');
-   if(fd){const m='linear-gradient('+(toL?90:270)+'deg,transparent '+Math.round(62-34*k)+'%,#000 '+Math.round(96-6*k)+'%)';fd.style.maskImage=fd.style.webkitMaskImage=m;fd.style.opacity=(.45+.55*k).toFixed(2)}}
+   // the spine gives off a field: the card's dots are densest where the spine is, relative to the card, and reach further the closer it is.
+   // u = the spine's x inside the card (0 = left edge, 1 = right edge), so the dense spot slides across the card as it crosses: no flip.
+   const sx=lr.left+lr.width/2,dist=Math.max(0,sx-cr.right,cr.left-sx),k=Math.max(0,Math.min(1,1-dist/320)),fd=r.querySelector('.it>.fade');
+   if(fd){const u=Math.max(-.1,Math.min(1.1,(sx-cr.left)/cr.width)),m='radial-gradient(ellipse '+Math.round(40+70*k)+'% 160% at '+(u*100).toFixed(1)+'% 50%,#000 '+Math.round(22*k)+'%,transparent 100%)';fd.style.maskImage=fd.style.webkitMaskImage=m;fd.style.opacity=(.45+.55*k).toFixed(2)}}
   const rows=[...list.querySelectorAll('.row')].filter(x=>x!==r),open=rows.filter(x=>!x.classList.contains('done'));let before=null;
   if(wasDone){const dn=rows.filter(x=>x.classList.contains('done'));const lastD=dn[dn.length-1];if(lastD&&y<lastD.offsetTop+lastD.offsetHeight+10){if(ev.clientY<90)scrollBy(0,-10);else if(ev.clientY>innerHeight-90)scrollBy(0,10);return}}
   for(const x of open){if(y<x.offsetTop+x.offsetHeight/2){before=x;break}}
@@ -287,11 +288,27 @@ let plHTML='';
 function renderPlist(){const pl=$('plist');if(pl.hidden)return;const d=D(),p=project(),c=cur(),vis=d.items.filter(i=>i.status!=='dropped');
  const h=vis.map(it=>{const dn=it.status==='done',cu=c&&c.id===it.id,t=dn?(it.doneAt?hm(it.doneAt):''):(cu&&!d.startedAt?'':(p.map[it.id]?hm(p.map[it.id]):'')),
   ln=isRep(it)?(!dn&&it.repsDone?it.repsDone+'/'+it.reps:it.reps)+'×'+it.m+'m':it.m+'m';
-  return '<li data-id="'+it.id+'" class="'+(dn?'dn':'')+(cu?' cur':'')+(it.w==='minor'?' mn':'')+'"><button class="plk" aria-label="'+(dn?'Untick ':'Mark done: ')+esc(title(it))+'">&#10003;</button><span class="pltm">'+(cu&&d.startedAt?'now':t)+'</span><span class="plt">'+esc(title(it))+'</span><span class="pll">'+ln+'</span></li>'}).join('')||'<li><span></span><span></span><span class="plt" style="color:var(--mut)">Nothing on the plan.</span></li>';
+  return '<li data-id="'+it.id+'" class="'+(dn?'dn':'')+(cu?' cur':'')+(it.w==='minor'?' mn':'')+'"><button class="plk" aria-label="'+(dn?'Untick ':'Mark done: ')+esc(title(it))+'">&#10003;</button><span class="pltm">'+(cu&&d.startedAt?'now':t)+'</span>'+(dn?'<span class="plt">'+esc(title(it))+'</span>':'<button class="plt" aria-label="Edit '+esc(title(it))+'">'+esc(title(it))+'</button>')+'<span class="pll">'+ln+'</span>'+
+  (dn?'<span class="pla"></span>':'<span class="pla"><button class="plu" aria-label="Move '+esc(title(it))+' up">&#8593;</button><button class="pld" aria-label="Move '+esc(title(it))+' down">&#8595;</button><button class="plr" aria-label="Remove '+esc(title(it))+' from today">&#215;</button></span>')+'</li>'}).join('')||'<li><span></span><span></span><span class="plt" style="color:var(--mut)">Nothing on the plan.</span></li>';
  const ft=(d.wokeAt?'<span>woke <b>'+hm(d.wokeAt)+'</b></span>':'')+'<span>start <b>'+(d.startedAt?hm(d.startedAt):'--:--')+'</b></span><span>done by <b>'+$('capEt').textContent+'</b></span>'+(d.bed?'<span>bed <b>'+hm(d.bed)+'</b></span>':'');
  if(h+ft===plHTML)return;plHTML=h+ft;$('plo').innerHTML=h;$('plf').innerHTML=ft;
  $('plo').querySelectorAll('li[data-id]').forEach(li=>{const it=D().items.find(i=>i.id===li.dataset.id);if(!it)return;
-  li.querySelector('.plk').onclick=()=>{if(it.status!=='done')return markDone(it);const ld=lastDone();if(ld&&ld.id!==it.id){if(!S.RM)li.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(5px)'},{transform:'none'}],{duration:300});return}undo(it)}})}
+  li.querySelector('.plk').onclick=()=>{if(it.status!=='done')return markDone(it);const ld=lastDone();if(ld&&ld.id!==it.id){if(!S.RM)li.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(5px)'},{transform:'none'}],{duration:300});return}undo(it)};
+  if(it.status==='done')return;
+  li.querySelector('.plt').onclick=()=>openDur(it);
+  li.querySelector('.plu').onclick=()=>plMove(it,-1);li.querySelector('.pld').onclick=()=>plMove(it,1);
+  li.querySelector('.plr').onclick=()=>plRemove(it)});
+ $('plAdd').onclick=()=>$('addBtn').click()}
+// move a card one place up or down among the cards still to do (finished cards stay on top)
+function plMove(it,dir){const d=D(),open=d.items.filter(i=>i.status!=='done'),i=open.indexOf(it),j=i+dir;if(i<0||j<0||j>=open.length)return;
+ [open[i],open[j]]=[open[j],open[i]];commit(d.items.filter(x=>x.status==='done').concat(open).map(x=>x.id));
+ requestAnimationFrame(()=>{const b=$('plo').querySelector('li[data-id="'+CSS.escape(it.id)+'"] .'+(dir<0?'plu':'pld'));if(b)b.focus()})}
+// remove a card from today, with a few seconds to undo
+let plUndo=null;
+function plRemove(it){const d=D(),at=d.items.indexOf(it);if(at<0)return;d.items.splice(at,1);if(tOf(it))stopTimer();save();render();
+ clearTimeout(plUndo&&plUndo.t);const el=$('plToast');el.innerHTML='Removed <b>'+esc(title(it))+'</b> <button id="plUn">Undo</button>';el.hidden=false;
+ plUndo={t:setTimeout(()=>{el.hidden=true;plUndo=null},5000)};
+ $('plUn').onclick=()=>{clearTimeout(plUndo.t);plUndo=null;el.hidden=true;const dd=D();if(!dd.items.includes(it)){dd.items.splice(Math.min(at,dd.items.length),0,it);save();render()}}}
 function openPlist(){const pl=$('plist'),sc=$('pscrim');if(!pl.hidden&&!pl.classList.contains('out'))return;plHTML='';pl.hidden=false;sc.hidden=wideL();document.documentElement.classList.add('lvOn');$('lvB').setAttribute('aria-expanded','true');
  pl.classList.add('out');sc.classList.add('out');renderPlist();requestAnimationFrame(()=>requestAnimationFrame(()=>{pl.classList.remove('out');sc.classList.remove('out')}));
  if(wideL()){S.set.listOpen=true;saveSet()}else $('plX').focus()}
@@ -416,7 +433,7 @@ function openDur(it){
  box.querySelectorAll('#dr button').forEach(b=>b.onclick=()=>{it.reps=Math.max(+b.dataset.v,it.repsDone||0);box.querySelectorAll('#dr button').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.v===it.reps)));save();render()});
  let armed=false;
  $('eDel').onclick=()=>{if(!armed){armed=true;$('eDel').textContent='Tap again to remove';$('eDel').classList.add('p');return}
-  const d=D();d.items.splice(d.items.indexOf(it),1);if(tOf(it))stopTimer();save();closeSheet()};
+  const d=D();d.items.splice(d.items.indexOf(it),1);if(tOf(it))stopTimer();save();S.pendingRender=true;closeSheet()};
  $('cx').onclick=()=>{sv();closeSheet()};
 }
 function openGap(it){

@@ -11,6 +11,9 @@ src/
   fx/        animations: scramble, split-flap, flap-in, progress bar
   mods/      loads and validates packs, merges the layers
   styles/    the CSS, split by area
+src-tauri/   the Windows app (Rust): data folder, inbox watch, notifications, tray
+schema/      doneby.schema.json, the file format agents and imports use
+examples/    example plan files (generic, no personal data)
 content/     moddable data, all JSON
   cards/default/    on for new users (Breakfast …)
   cards/optional/   off until enabled (Reading + links, Gym, Anki, Side project …)
@@ -44,6 +47,11 @@ content/     moddable data, all JSON
    - Done: CSS in `src/styles/` (10 files, same cascade order). App script in `src/app.js`, loaded by `src/main.ts`. Typed `src/core/`: `types.ts`, `time.ts`, `util.ts`, `content.ts`, `migrate.ts`, `state.ts` (all shared state in one `S` object), `plan.ts` (today's items, card lengths, `project()` finish times; no DOM). `src/fx/`: `text.ts` (scan, split-flap, count-up), `sound.ts`.
    - Next: storage (`core/store.ts`: save, load, Claude db sync), then the UI pieces (`ui/`: head, NOW card, tree + drag, list view, sheets, settings, coffee, notes). `src/app.js` is what's left (about 650 lines).
    - How it's checked: a fingerprint of every element's computed style, before and after, at 390px and 1280px in light and dark (must match exactly), plus a click-through of the main features.
-3. Move cards and themes into JSON packs with the three layers.
-4. Single-file build for the artifact.
-5. New features: mod editor, rarity plan theme, play mode.
+3. **The doneby file format** (replaces "JSON packs"):
+   - `schema/doneby.schema.json`, versioned `"doneby": 1`, with parts `modules` / `plan` / `log`.
+   - Built-in cards become the default module pack; same three layers (default → optional → user).
+   - Import, export, `docs/FOR-AGENTS.md` and `examples/*.doneby.json`.
+   - Existing fields and card keys stay; items gain `values` for module fields.
+4. **Windows app:** `src-tauri/` (Rust, Tauri). It adds a file storage adapter (`Documents\doneby\`), an inbox folder watch for agent files, notifications and a tray icon. Vite stays the frontend.
+5. **Mobile:** PWA (manifest, icons, service worker), then Tauri mobile later.
+6. Later: dashboard, accounts/sync, mod editor + rarity plan theme, play mode, single-file artifact build.
