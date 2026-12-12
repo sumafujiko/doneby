@@ -52,8 +52,8 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 .seg.locked{opacity:.55}
 .brand{display:flex;align-items:baseline;font:900 26px/1 Doto,"Space Mono",monospace;letter-spacing:-.5px;margin-right:auto;white-space:nowrap}
 .brand .sl{color:var(--acc);margin:0 1px}
-.brand b{font:inherit;display:inline-block;max-width:0;overflow:hidden;opacity:0;margin-left:0;transition:max-width .55s var(--soft),opacity .35s,margin .45s var(--soft)}
-.top.stuck .brand b{max-width:5em;opacity:1;margin-left:12px}
+.brand b{font:inherit;display:inline-block;max-width:0;overflow:hidden;margin-left:0;transition:max-width .55s var(--soft),margin .45s var(--soft)}
+.top.stuck .brand b{max-width:5em;margin-left:12px}
 .date{margin-right:12px}
 @media(max-width:520px){.top.stuck .date{display:none}.brand{font-size:24px}}
 .more svg{width:16px;height:16px;fill:currentColor;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
@@ -479,9 +479,9 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .row.connect>.node{animation:lock .5s .45s var(--spring)}
 @keyframes lock{0%{transform:rotate(45deg) scale(1)}40%{transform:rotate(45deg) scale(1.7);background:var(--acc);border-color:var(--acc)}100%{transform:rotate(45deg) scale(1)}}
 /* logo split-flap */
-.brand b span{display:inline-block;transform:perspective(220px) rotateX(-95deg);transform-origin:50% 60%;opacity:0;transition:transform .55s cubic-bezier(.34,1.56,.64,1) calc(var(--i)*70ms + 80ms),opacity .15s calc(var(--i)*70ms + 80ms)}
-.top.stuck .brand b span{transform:none;opacity:1}
-.top:not(.stuck) .brand b span{transition-delay:0s}
+/* the top-bar time flaps in like a departure board: no fade, the flips are driven by flapIn() */
+.brand b span{display:inline-block;transform:perspective(220px) rotateX(-90deg);transform-origin:50% 50%;backface-visibility:hidden;transition:transform .15s ease-in}
+.top.stuck .brand b span{transform:none;transition:none}
 /* dial: 0 at the top */
 .ringbox svg{transform:none!important}
 /* current card: scanlines */
@@ -679,6 +679,15 @@ function scan(el,to,delay,mag){
  el._scan=requestAnimationFrame(step);
 }
 /* split-flap: only the characters that change flip over, one after another */
+// split-flap entrance: each digit clacks through a couple of random digits, then lands; left to right, no fade
+function flapIn(el){flapIn.stop(el);if(RM)return;el.flaps=[];const sp=[...el.children];
+ sp.forEach((s,i)=>{const isD=/\d/.test(s.textContent),n=isD?3:1;let t=60+i*55;
+  for(let j=0;j<n;j++){const last=j===n-1,at=t;
+   el.flaps.push(setTimeout(()=>{const fin=(el.dataset.v||'')[i]??s.textContent;s.textContent=last?fin:String(Math.floor(Math.random()*10));
+    s.animate([{transform:'perspective(220px) rotateX(-90deg)'},{transform:'none'}],{duration:last?280:80,easing:last?'cubic-bezier(.34,1.56,.64,1)':'linear'})},at));
+   if(j===0)el.flaps.push(s.animate([{transform:'perspective(220px) rotateX(-90deg)'},{transform:'perspective(220px) rotateX(-90deg)'}],{duration:at}));
+   t+=last?0:85}})}
+flapIn.stop=el=>{(el.flaps||[]).forEach(f=>typeof f==='number'?clearTimeout(f):f.cancel());el.flaps=[];const v=el.dataset.v;if(v&&el.children.length===v.length)[...el.children].forEach((s,i)=>s.textContent=v[i])};
 function flipTo(el,to,quiet){
  const from=el.textContent;
  if(RM||!from||from.length!==to.length){el.innerHTML=to.split('').map((c,i)=>'<span style="--i:'+i+'">'+esc(c)+'</span>').join('');return}
@@ -714,7 +723,7 @@ function renderHead(){
   $('finSub').textContent='started '+hm(d.startedAt)+' · plan '+hm(d.plannedEnd)}
  $('chip').hidden=!chip;if(chip&&$('chip').textContent!==chip)$('chip').textContent=chip;
  {const ce=document.querySelector('.capE small');if(ce)ce.textContent=fin;}
- if($('miniT').textContent!==fin){const mt=$('miniT');if(mt.textContent&&$('brand').closest('.top').classList.contains('stuck'))flipTo(mt,fin);else mt.innerHTML=fin.split('').map((ch,i)=>'<span style="--i:'+i+'">'+esc(ch)+'</span>').join('')}
+ if($('miniT').dataset.v!==fin){const mt=$('miniT');mt.dataset.v=fin;flapIn.stop(mt);if(mt.textContent&&$('brand').closest('.top').classList.contains('stuck'))flipTo(mt,fin);else mt.innerHTML=fin.split('').map((ch,i)=>'<span style="--i:'+i+'">'+esc(ch)+'</span>').join('')}
  const f=$('fin');if(fin!==lastFin){const mm=x=>{const q=/^(\d\d):(\d\d)$/.exec(x);return q?+q[1]*60+ +q[2]:null},a=mm(lastFin),b=mm(fin),mag=a!=null&&b!=null?Math.min(Math.abs(b-a),1440-Math.abs(b-a)):20;
   if(lastFin&&scanNext)scan(f,fin,250,mag);else f.textContent=fin;lastFin=fin}
 }
@@ -1194,7 +1203,7 @@ function md(){
 }
 applyTheme();
 {const tb=$('brand').closest('.top');const st=()=>document.documentElement.style.setProperty('--toph',tb.offsetHeight+'px');st();try{new ResizeObserver(st).observe(tb)}catch(_){}}
-new IntersectionObserver(([e])=>$('brand').closest('.top').classList.toggle('stuck',!e.isIntersecting),{rootMargin:'-60px 0px 0px 0px'}).observe($('fin'));
+new IntersectionObserver(([e])=>{const top=$('brand').closest('.top'),was=top.classList.contains('stuck');top.classList.toggle('stuck',!e.isIntersecting);if(!was&&!e.isIntersecting)flapIn($('miniT'));else if(was&&e.isIntersecting)flapIn.stop($('miniT'))},{rootMargin:'-60px 0px 0px 0px'}).observe($('fin'));
 new IntersectionObserver(([e])=>$('fab').classList.toggle('hide',e.isIntersecting)).observe($('notesSec'));
 $('fab').onclick=()=>{$('notesSec').scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});setTimeout(()=>$('wrapNote').focus({preventScroll:true}),RM?0:450)};
 
