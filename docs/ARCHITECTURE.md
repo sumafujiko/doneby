@@ -43,10 +43,19 @@ content/     moddable data, all JSON
 ## Steps
 
 1. **Done:** Node, Vite, TypeScript set up. The app runs unchanged inside Vite (`npm run dev`, `npm run build`).
-2. **In progress:** split the CSS, then move the JS into typed modules with identical behaviour.
-   - Done: CSS in `src/styles/` (10 files, same cascade order). App script in `src/app.js`, loaded by `src/main.ts`. Typed `src/core/`: `types.ts`, `time.ts`, `util.ts`, `content.ts`, `migrate.ts`, `state.ts` (all shared state in one `S` object), `plan.ts` (today's items, card lengths, `project()` finish times; no DOM). `src/fx/`: `text.ts` (scan, split-flap, count-up), `sound.ts`.
-   - Next: storage (`core/store.ts`: save, load, Claude db sync), then the UI pieces (`ui/`: head, NOW card, tree + drag, list view, sheets, settings, coffee, notes). `src/app.js` is what's left (about 650 lines).
-   - How it's checked: a fingerprint of every element's computed style, before and after, at 390px and 1280px in light and dark (must match exactly), plus a click-through of the main features.
+2. **Done:** CSS split into `src/styles/` (10 files, same cascade order), and the JS split into modules with identical behaviour.
+   - `src/core/` (typed, no DOM):
+     - `types.ts`, `time.ts`, `util.ts`, `content.ts`, `migrate.ts`
+     - `state.ts`: all shared state in one `S` object
+     - `plan.ts`: today's items, card lengths and `project()` finish times
+     - `store.ts`: every save and load goes through one backend interface. Browser localStorage now; the Windows app plugs in files later. It also mirrors to the Claude db.
+   - `src/fx/`: `text.ts` (scramble, split-flap, count-up), `sound.ts`, `dots.js` (the dot field behind the header).
+   - `src/ui/`, one file per area:
+     - `head`, `now`, `tree` (rows, drag, progress bar), `render`, `plist` (list panel), `caps` (wake and bedtime nodes)
+     - `actions` (done, reps, undo, timer), `sheet` (edit, break, skip), `add`, `settings`, `coffee`, `notes`, `theme`
+   - `src/app.js` is only start-up: load, wire up buttons and timers, first render.
+   - The `ui/` files are still plain JavaScript. They get types one at a time when they are next changed.
+   - How it's checked: a fingerprint of every element's computed style, before and after, at 390px and 1280px in light and dark (must match exactly), plus a click-through of the main features and the production build.
 3. **The doneby file format** (replaces "JSON packs"):
    - `schema/doneby.schema.json`, versioned `"doneby": 1`, with parts `modules` / `plan` / `log`.
    - Built-in cards become the default module pack; same three layers (default → optional → user).
