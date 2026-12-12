@@ -2,7 +2,16 @@
 // The code itself lives in src/core (no DOM), src/ui and src/fx.
 import { D, DATE, cur, elapsed, tid } from './core/plan'
 import { S } from './core/state'
-import { lastSaved, loadAll, mergeRemoteSettings, onSaveStatus, save, saveSet, writeDay, writeTimer } from './core/store'
+import {
+  lastSaved,
+  loadAll,
+  mergeRemoteSettings,
+  onSaveStatus,
+  save,
+  saveSet,
+  writeDay,
+  writeTimer,
+} from './core/store'
 import { $ } from './core/util'
 import { beep, unlockAudio } from './fx/sound'
 import { flapIn } from './fx/text'
@@ -21,75 +30,202 @@ import { startDots } from './fx/dots'
 import { initImportDrop } from './ui/io'
 import { progBar, renderList } from './ui/tree'
 
-loadAll();onSaveStatus(t=>{$('saveState').textContent=t});
+loadAll()
+onSaveStatus(t => {
+  $('saveState').textContent = t
+})
 
-const dt=new Date();
-$('date').textContent=dt.toLocaleDateString('en-IE',{weekday:'short',day:'numeric',month:'short'});
-$('lvB').onclick=()=>$('plist').hidden?openPlist():closePlist();$('plX').onclick=closePlist;$('pscrim').onclick=closePlist;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.hidden)closePlist()});
-setTimeout(()=>{if(S.set.listOpen&&wideL())openPlist()},0);
-{const on=(el,fn)=>{el.onclick=fn;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}}};on($('capS'),openWake);on($('capB'),openBed)}
-document.addEventListener('pointerdown',unlockAudio,{capture:true});
-setInterval(()=>{
- const c=cur();
- if(c&&S.timer&&S.timer.id===tid(c)){
-  const rem=c.m*60000-elapsed(),ck=$('clock'),rg=$('ring');
-  if(ck)ck.textContent=fmt(rem);setTicks(rem);
-  const card=ck&&ck.closest('.card');if(card)card.classList.toggle('over',rem<=0);
-  if(rem<=0&&!S.timer.rang){S.timer.rang=true;beep(3);writeTimer()}
- }
- renderHead();progBar();renderPlist();
-},1000);
-setInterval(()=>{if(!S.dragging&&!document.activeElement?.closest?.('#list'))renderList()},60000);
-const spot=e=>{const it=e.target.closest&&e.target.closest('.it');if(!it)return;const r=it.getBoundingClientRect();it.style.setProperty('--mx',(e.clientX-r.left)+'px');it.style.setProperty('--my',(e.clientY-r.top)+'px')};
-document.addEventListener('pointermove',spot,{passive:true});document.addEventListener('pointerdown',spot,{passive:true});
-document.addEventListener('pointerout',e=>{const it=e.target.closest&&e.target.closest('.it');if(it&&!it.contains(e.relatedTarget)){it.style.removeProperty('--mx');it.style.removeProperty('--my')}},{passive:true});
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||S.RM||b.classList.contains('h'))return;
- const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,s=document.createElement('span');s.className='rip';
- s.style.left=(e.clientX-r.left)+'px';s.style.top=(e.clientY-r.top)+'px';s.style.setProperty('--r',d+'px');b.appendChild(s);setTimeout(()=>s.remove(),600)},true);
-sheet.onclick=e=>{if(e.target===sheet)closeSheet()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-$('addBtn').onclick=openAdd;
+const dt = new Date()
+$('date').textContent = dt.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
+$('lvB').onclick = () => ($('plist').hidden ? openPlist() : closePlist())
+$('plX').onclick = closePlist
+$('pscrim').onclick = closePlist
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && sheet.hidden) closePlist()
+})
+setTimeout(() => {
+  if (S.set.listOpen && wideL()) openPlist()
+}, 0)
+{
+  const on = (el, fn) => {
+    el.onclick = fn
+    el.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        fn()
+      }
+    }
+  }
+  on($('capS'), openWake)
+  on($('capB'), openBed)
+}
+document.addEventListener('pointerdown', unlockAudio, { capture: true })
+setInterval(() => {
+  const c = cur()
+  if (c && S.timer && S.timer.id === tid(c)) {
+    const rem = c.m * 60000 - elapsed(),
+      ck = $('clock'),
+      rg = $('ring')
+    if (ck) ck.textContent = fmt(rem)
+    setTicks(rem)
+    const card = ck && ck.closest('.card')
+    if (card) card.classList.toggle('over', rem <= 0)
+    if (rem <= 0 && !S.timer.rang) {
+      S.timer.rang = true
+      beep(3)
+      writeTimer()
+    }
+  }
+  renderHead()
+  progBar()
+  renderPlist()
+}, 1000)
+setInterval(() => {
+  if (!S.dragging && !document.activeElement?.closest?.('#list')) renderList()
+}, 60000)
+const spot = e => {
+  const it = e.target.closest && e.target.closest('.it')
+  if (!it) return
+  const r = it.getBoundingClientRect()
+  it.style.setProperty('--mx', e.clientX - r.left + 'px')
+  it.style.setProperty('--my', e.clientY - r.top + 'px')
+}
+document.addEventListener('pointermove', spot, { passive: true })
+document.addEventListener('pointerdown', spot, { passive: true })
+document.addEventListener(
+  'pointerout',
+  e => {
+    const it = e.target.closest && e.target.closest('.it')
+    if (it && !it.contains(e.relatedTarget)) {
+      it.style.removeProperty('--mx')
+      it.style.removeProperty('--my')
+    }
+  },
+  { passive: true },
+)
+document.addEventListener(
+  'pointerdown',
+  e => {
+    const b = e.target.closest('button')
+    if (!b || S.RM || b.classList.contains('h')) return
+    const r = b.getBoundingClientRect(),
+      d = Math.max(r.width, r.height) * 2.2,
+      s = document.createElement('span')
+    s.className = 'rip'
+    s.style.left = e.clientX - r.left + 'px'
+    s.style.top = e.clientY - r.top + 'px'
+    s.style.setProperty('--r', d + 'px')
+    b.appendChild(s)
+    setTimeout(() => s.remove(), 600)
+  },
+  true,
+)
+sheet.onclick = e => {
+  if (e.target === sheet) closeSheet()
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeSheet()
+})
+$('addBtn').onclick = openAdd
 
-$('menuBtn').onclick=openSettings;
+$('menuBtn').onclick = openSettings
 
-$('cHome').onclick=()=>logCup({t:Date.now(),w:'Home',dr:'Home coffee',p:0},$('cHome'));
-$('cCafe').onclick=()=>openCafePick();
-$('wrapNote').addEventListener('change',saveNote);
-$('tidy').addEventListener('change',()=>{const d=D();d.wrap=Object.assign({},d.wrap,{tidy:$('tidy').value});save()});
-$('wrapNote').addEventListener('input',()=>{clearTimeout(tidyTimer)});
-$('mic').onclick=toggleMic;
+$('cHome').onclick = () => logCup({ t: Date.now(), w: 'Home', dr: 'Home coffee', p: 0 }, $('cHome'))
+$('cCafe').onclick = () => openCafePick()
+$('wrapNote').addEventListener('change', saveNote)
+$('tidy').addEventListener('change', () => {
+  const d = D()
+  d.wrap = Object.assign({}, d.wrap, { tidy: $('tidy').value })
+  save()
+})
+$('wrapNote').addEventListener('input', () => {
+  clearTimeout(tidyTimer)
+})
+$('mic').onclick = toggleMic
 
-applyTheme();
-{const tb=$('brand').closest('.top');const st=()=>document.documentElement.style.setProperty('--toph',tb.offsetHeight+'px');st();try{new ResizeObserver(st).observe(tb)}catch(_){}}
-new IntersectionObserver(([e])=>{const top=$('brand').closest('.top'),was=top.classList.contains('stuck');top.classList.toggle('stuck',!e.isIntersecting);if(!was&&!e.isIntersecting)flapIn($('miniT'));else if(was&&e.isIntersecting)flapIn.stop($('miniT'))},{rootMargin:'-60px 0px 0px 0px'}).observe($('fin'));
-new IntersectionObserver(([e])=>$('fab').classList.toggle('hide',e.isIntersecting)).observe($('notesSec'));
-$('fab').onclick=()=>{$('notesSec').scrollIntoView({behavior:S.RM?'auto':'smooth',block:'center'});setTimeout(()=>$('wrapNote').focus({preventScroll:true}),S.RM?0:450)};
+applyTheme()
+{
+  const tb = $('brand').closest('.top')
+  const st = () => document.documentElement.style.setProperty('--toph', tb.offsetHeight + 'px')
+  st()
+  try {
+    new ResizeObserver(st).observe(tb)
+  } catch (_) {}
+}
+new IntersectionObserver(
+  ([e]) => {
+    const top = $('brand').closest('.top'),
+      was = top.classList.contains('stuck')
+    top.classList.toggle('stuck', !e.isIntersecting)
+    if (!was && !e.isIntersecting) flapIn($('miniT'))
+    else if (was && e.isIntersecting) flapIn.stop($('miniT'))
+  },
+  { rootMargin: '-60px 0px 0px 0px' },
+).observe($('fin'))
+new IntersectionObserver(([e]) => $('fab').classList.toggle('hide', e.isIntersecting)).observe($('notesSec'))
+$('fab').onclick = () => {
+  $('notesSec').scrollIntoView({ behavior: S.RM ? 'auto' : 'smooth', block: 'center' })
+  setTimeout(() => $('wrapNote').focus({ preventScroll: true }), S.RM ? 0 : 450)
+}
 
 /* hero dot field: dots swell and turn red near the pointer */
-startDots();
-initImportDrop();
+startDots()
+initImportDrop()
 
+render()
 
-render();
+;(async () => {
+  try {
+    S.dl = await claude.use('downloads')
+  } catch (e) {}
+})()
+;(async () => {
+  try {
+    S.sample = await claude.use('sample')
+  } catch (e) {}
+})()
+connectDictation()
 
-(async()=>{try{S.dl=await claude.use('downloads')}catch(e){}})();
-(async()=>{try{S.sample=await claude.use('sample')}catch(e){}})();
-connectDictation();
-
-(async()=>{try{
- S.db=await claude.use('db');if(!S.db)return;
- S.db.doc('settings/main').onSnapshot(s=>{
-  if(s.metadata.fromCache&&!s.exists)return;
-  if(s.exists){if(mergeRemoteSettings(JSON.parse(JSON.stringify(s.data()))))setTimeout(saveSet,0)}
-  applyTheme();const first=!S.setLoaded;S.setLoaded=true;if(first&&!s.exists)saveSet();renderCoffee(false);
- },()=>{});
- S.db.doc('days/'+DATE).onSnapshot(s=>{
-  if(s.exists){const r=JSON.parse(JSON.stringify(s.data()));if(JSON.stringify(r)===lastSaved||JSON.stringify(r)===JSON.stringify(S.day))return;
-   const touched=x=>x&&(x.startedAt||x.items?.some(i=>i.status!=='todo')||x.coffee?.length||x.wrap);
-   if(!touched(S.day)||touched(r))S.day=r;else{S.day.brief=r.brief||S.day.brief;save()}
-   writeDay(DATE,S.day);
-   render();
-  }else if(!s.metadata.fromCache&&(S.day&&(S.day.startedAt||S.day.items?.some(i=>i.status!=='todo')||S.day.coffee?.length)))save();
- },()=>{});
-}catch(e){}})();
+;(async () => {
+  try {
+    S.db = await claude.use('db')
+    if (!S.db) return
+    S.db.doc('settings/main').onSnapshot(
+      s => {
+        if (s.metadata.fromCache && !s.exists) return
+        if (s.exists) {
+          if (mergeRemoteSettings(JSON.parse(JSON.stringify(s.data())))) setTimeout(saveSet, 0)
+        }
+        applyTheme()
+        const first = !S.setLoaded
+        S.setLoaded = true
+        if (first && !s.exists) saveSet()
+        renderCoffee(false)
+      },
+      () => {},
+    )
+    S.db.doc('days/' + DATE).onSnapshot(
+      s => {
+        if (s.exists) {
+          const r = JSON.parse(JSON.stringify(s.data()))
+          if (JSON.stringify(r) === lastSaved || JSON.stringify(r) === JSON.stringify(S.day)) return
+          const touched = x =>
+            x && (x.startedAt || x.items?.some(i => i.status !== 'todo') || x.coffee?.length || x.wrap)
+          if (!touched(S.day) || touched(r)) S.day = r
+          else {
+            S.day.brief = r.brief || S.day.brief
+            save()
+          }
+          writeDay(DATE, S.day)
+          render()
+        } else if (
+          !s.metadata.fromCache &&
+          S.day &&
+          (S.day.startedAt || S.day.items?.some(i => i.status !== 'todo') || S.day.coffee?.length)
+        )
+          save()
+      },
+      () => {},
+    )
+  } catch (e) {}
+})()

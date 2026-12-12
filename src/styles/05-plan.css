@@ -1,108 +1,668 @@
- .sec{margin-top:36px}
- .sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}
- .sh h3{margin:0;font-size:18px;font-weight:700}
- .sh small{font:12px "Space Mono",monospace;color:var(--mut)}
- #list{position:relative}
- .row{position:relative}
- .brk{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;min-height:40px;width:100%;padding:0;background:none;border-radius:6px;font:12px "Space Mono",monospace;color:var(--mut)}
- .brk::before,.brk::after{content:"";flex:1;max-width:80px;height:1px;background-image:conic-gradient(at 2px 2px,transparent 75%,var(--line) 0);background-size:5px 2px}
- .brk b{font-weight:700;padding:3px 9px;border-radius:5px;background:var(--sf2);transition:background .2s,color .2s}
- .brk:hover b{background:var(--ink);color:var(--bg)}
- .brk.ed b{background:var(--acc);color:var(--on)}
- #list .row:first-child .brk{display:none}
- #list{padding-left:28px}
- #list::before{content:"";position:absolute;left:9px;top:30px;bottom:30px;width:2px;background-image:conic-gradient(at 2px 2px,transparent 75%,var(--line) 0);background-size:2px 6px}
- .node{position:absolute;left:-26px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;border:2px solid var(--line);background:var(--bg);z-index:3;transition:background .3s,border-color .3s,transform .4s var(--spring)}
- .row.cur .node{border-color:var(--acc);box-shadow:0 0 0 5px var(--acc2);animation:railp 1.8s ease-in-out infinite}
- .row.done .node{background:var(--acc);border-color:var(--acc)}
- .minor .node{width:8px;height:8px;margin-top:-4px;left:-40px;border-width:1.5px}
- .minor .node::before{content:"";position:absolute;right:100%;top:50%;width:0;height:0}
- .minor .it::before{display:none}
- .minor .it{margin-left:18px;min-height:48px;padding:6px 6px 6px 0;grid-template-columns:30px minmax(0,1fr) auto 40px;background:color-mix(in srgb,var(--sf) 55%,transparent);border-style:dashed;box-shadow:none}
- .minor .it>.br{display:none}
- .minor .it .fade{display:none}
- .minor .nm{font-size:14px!important;color:var(--mut);font-weight:400}
- .minor .tm b{font-size:15px!important}
- .minor .tm .ln{font-size:11px}
- .minor .tick{width:40px;min-height:40px}
- .minor .brk{height:30px;min-height:30px}
- .minor .it::after{display:none}
- .minor .h{width:30px}
- .row.minor .it{position:relative}
- .row.minor .it .rail{left:-1px}
- .row.minor .it>.node::after{content:"";position:absolute;left:100%;top:50%;width:30px;height:2px;margin-top:-1px;background-image:conic-gradient(at 2px 2px,transparent 75%,var(--line) 0);background-size:4px 2px}
- .row.minor.done .it{border-style:solid}
- .tt{display:inline-flex;align-items:center;gap:8px}
- .ic{font-size:18px;line-height:1;filter:saturate(.9)}
- .minor .ic{font-size:15px}
- .locked .tick{opacity:.55;cursor:not-allowed}
- .locked .it{filter:saturate(.75)}
- .press{transform:scale(.98)!important;transition-duration:.3s!important}
- .radd{width:100%;min-height:40px;font:12px "Space Mono",monospace;color:var(--mut);background:none;border:1px dashed var(--line)}
- .radd:hover{color:var(--ink);border-color:var(--ink)}
- .tiles button.sm b{font-size:14px;color:var(--mut)}
- .it{position:relative;isolation:isolate;display:grid;grid-template-columns:38px minmax(0,1fr) auto 48px;align-items:center;gap:6px;background:radial-gradient(260px circle at var(--mx,-300px) var(--my,-300px),color-mix(in srgb,var(--acc) 20%,transparent),transparent 65%),var(--sf);border:1px solid var(--line);border-radius:12px;padding:10px 8px 10px 0;min-height:68px;transition:transform .45s var(--spring),box-shadow .35s var(--soft),border-color .2s}
- .it{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 7%,transparent),0 1px 0 rgba(0,0,0,.25)}
- .it>.nm,.it>.tm,.it>.tick,.it>.h{position:relative;z-index:1}
- .it .fade{position:absolute;inset:0;border-radius:inherit;background-image:conic-gradient(at 2px 2px,transparent 75%,color-mix(in srgb,var(--mut) 45%,transparent) 0);background-size:6px 6px;-webkit-mask-image:linear-gradient(90deg,transparent 45%,#000 92%);mask-image:linear-gradient(90deg,transparent 45%,#000 92%);opacity:.6;pointer-events:none;z-index:0;transition:opacity .3s}
- .it:hover .fade{opacity:1}
- .row.cur .it{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 10px 34px -14px color-mix(in srgb,var(--acc) 70%,transparent)}
- .row.cur .it .rail{opacity:1;animation:railp 1.8s ease-in-out infinite}
- .rail{position:absolute;left:-1px;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--acc);opacity:0;z-index:2}
- @keyframes railp{50%{opacity:.35}}
- .tm b{font:900 22px/1 Doto,"Space Mono",monospace!important;letter-spacing:.5px;margin-bottom:3px}
- .nm{font-size:17px!important}
- .rtog{display:inline-flex;align-items:center;gap:6px;margin-top:6px;min-height:28px;padding:0 10px;font:11px "Space Mono",monospace;color:var(--mut);background:var(--sf2);border-radius:6px}
- .rtog i{display:inline-block;transition:transform .35s var(--spring)}
- .rtog[aria-expanded=true] i{transform:rotate(180deg)}
- .rtog:hover{color:var(--ink)}
- .h{min-height:44px;width:38px;padding:0;background:none;cursor:grab;touch-action:none;color:var(--mut);display:grid;place-items:center}
- .h svg{width:14px;height:14px}
- .nm{font-weight:500;font-size:16px;overflow-wrap:break-word;hyphens:auto}
- .it::before{content:"";position:absolute;inset:-1px;border-radius:12px;padding:1px;background:radial-gradient(180px circle at var(--mx,-300px) var(--my,-300px),var(--acc),transparent 70%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:-1}
- .it::after{content:"";position:absolute;right:12px;top:10px;width:9px;height:9px;background-image:conic-gradient(at 2px 2px,transparent 75%,var(--mut) 0);background-size:3px 3px;opacity:.5}
- .dd{display:block;height:5px;margin-top:7px;max-width:100%;background-image:conic-gradient(at 3px 3px,transparent 75%,var(--mut) 0);background-size:7px 5px;opacity:.55;transition:width .6s var(--soft)}
- .row.cur .dd{background-image:conic-gradient(at 3px 3px,transparent 75%,var(--acc) 0);opacity:1}
- .nm small{display:block;font:11px "Space Mono",monospace;color:var(--acc)}
- .tm{font:12px "Space Mono",monospace;color:var(--mut);text-align:right;padding:4px 8px;min-height:44px;background:none;display:flex;flex-direction:column;justify-content:center;align-items:flex-end}
- /* hover keeps the card's glow and dots: no solid fill, just an accent outline */
- button.tm:hover{background:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent)}button.tm:hover .ln{color:var(--acc)}
- .tm b{display:block;color:var(--ink);font-weight:700;font-size:14px}
- .row.cur .tm b{color:var(--acc)}
- .tick{width:48px;min-height:48px;padding:0;display:grid;place-items:center}
- .tick svg{width:18px;height:18px;stroke:var(--mut);fill:none;stroke-width:2.6}
- .tick:hover svg{stroke:var(--ink)}
- .done .it{background:linear-gradient(var(--acc),var(--acc)) no-repeat 0 0/100% 100%,var(--sf);border-color:var(--acc);color:var(--on);grid-template-columns:38px minmax(0,1fr) auto 48px}
- .done .it::before,.done .it::after,.done .fade{display:none}
- .done .tm b{font-size:18px!important}
- .done .nm,.done .tm,.done .tm b{color:var(--on)}
- .done .tm{opacity:.85}
- .done .tick{background:color-mix(in srgb,var(--on) 22%,transparent)}
- .done .tick svg{stroke:var(--on)}
- .done .it:hover{transform:none!important}
- .just .it{animation:fillin .5s cubic-bezier(.65,0,.35,1),bump .6s .35s var(--spring)}
- .just .tick{animation:tickpop .6s .3s var(--spring) both}
- .just .tick svg{animation:draw .3s .35s both}
- @keyframes fillin{from{background-size:0% 100%,auto}to{background-size:100% 100%,auto}}
- @keyframes bump{40%{transform:scale(1.025)}}
- .brk.sp{height:40px;pointer-events:none}.brk.sp::before,.brk.sp::after{display:none}
- @keyframes draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
- @keyframes tickpop{0%{transform:scale(.6);box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 60%,transparent)}60%{transform:scale(1.1)}100%{transform:none;box-shadow:0 0 0 16px transparent}}
- #doneList .row+.row{margin-top:8px}
- .subs{margin:8px 0 0 38px;display:grid;gap:6px}
- .rep{display:grid;grid-template-columns:minmax(0,1fr) auto 40px 40px;align-items:center;gap:6px;padding:4px 4px 4px 14px;border-radius:8px;background:var(--sf);border:1px solid var(--line);font-size:14px;animation:up .35s var(--soft) both}
- .rep .st{font:12px "Space Mono",monospace;color:var(--mut)}
- .rep.now{border-color:var(--acc)}.rep.now .st{color:var(--acc);font-weight:700}
- .rep.ok .sn{text-decoration:line-through;color:var(--mut)}
- .rep button{min-height:38px;width:40px;padding:0;display:grid;place-items:center;font-size:13px;color:var(--mut)}
- .rep .rt svg{width:15px;height:15px;stroke:var(--mut);fill:none;stroke-width:2.6}
- .rep.ok .rt{background:var(--ink);animation:tickpop .5s var(--spring)}.rep.ok .rt svg{stroke:var(--bg)}
- .rep .rx:hover{background:var(--acc);color:var(--on)}
- .row.drag{z-index:4}
- .row.drag .brk{opacity:0}
- .row.drag .it{transform:scale(1.04) rotate(var(--tilt,0deg));box-shadow:0 24px 48px -16px rgba(0,0,0,.5);border-color:var(--acc)}
- .slot{border-radius:12px;background-image:conic-gradient(at 2px 2px,transparent 75%,var(--line) 0);background-size:10px 10px;opacity:.9;transition:height .3s var(--soft)}
- @media (hover:hover) and (pointer:fine){.row:not(.done) .it{cursor:grab}.row:not(.done):not(.drag) .it:hover{transform:translateY(-2px);box-shadow:0 12px 26px -16px rgba(0,0,0,.4)}}
- .add{width:100%;margin-top:18px;min-height:52px;background:none;border:1px dashed var(--line);color:var(--mut);font:13px "Space Mono",monospace}
- .add:hover{border-color:var(--ink);color:var(--ink)}
- .empty{font:13px "Space Mono",monospace;color:var(--mut)}
+.sec {
+  margin-top: 36px;
+}
+.sh {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.sh h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.sh small {
+  font:
+    12px 'Space Mono',
+    monospace;
+  color: var(--mut);
+}
+#list {
+  position: relative;
+}
+.row {
+  position: relative;
+}
+.brk {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 40px;
+  min-height: 40px;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border-radius: 6px;
+  font:
+    12px 'Space Mono',
+    monospace;
+  color: var(--mut);
+}
+.brk::before,
+.brk::after {
+  content: '';
+  flex: 1;
+  max-width: 80px;
+  height: 1px;
+  background-image: conic-gradient(at 2px 2px, transparent 75%, var(--line) 0);
+  background-size: 5px 2px;
+}
+.brk b {
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: var(--sf2);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.brk:hover b {
+  background: var(--ink);
+  color: var(--bg);
+}
+.brk.ed b {
+  background: var(--acc);
+  color: var(--on);
+}
+#list .row:first-child .brk {
+  display: none;
+}
+#list {
+  padding-left: 28px;
+}
+#list::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 30px;
+  bottom: 30px;
+  width: 2px;
+  background-image: conic-gradient(at 2px 2px, transparent 75%, var(--line) 0);
+  background-size: 2px 6px;
+}
+.node {
+  position: absolute;
+  left: -26px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  z-index: 3;
+  transition:
+    background 0.3s,
+    border-color 0.3s,
+    transform 0.4s var(--spring);
+}
+.row.cur .node {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 5px var(--acc2);
+  animation: railp 1.8s ease-in-out infinite;
+}
+.row.done .node {
+  background: var(--acc);
+  border-color: var(--acc);
+}
+.minor .node {
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  left: -40px;
+  border-width: 1.5px;
+}
+.minor .node::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+.minor .it::before {
+  display: none;
+}
+.minor .it {
+  margin-left: 18px;
+  min-height: 48px;
+  padding: 6px 6px 6px 0;
+  grid-template-columns: 30px minmax(0, 1fr) auto 40px;
+  background: color-mix(in srgb, var(--sf) 55%, transparent);
+  border-style: dashed;
+  box-shadow: none;
+}
+.minor .it > .br {
+  display: none;
+}
+.minor .it .fade {
+  display: none;
+}
+.minor .nm {
+  font-size: 14px !important;
+  color: var(--mut);
+  font-weight: 400;
+}
+.minor .tm b {
+  font-size: 15px !important;
+}
+.minor .tm .ln {
+  font-size: 11px;
+}
+.minor .tick {
+  width: 40px;
+  min-height: 40px;
+}
+.minor .brk {
+  height: 30px;
+  min-height: 30px;
+}
+.minor .it::after {
+  display: none;
+}
+.minor .h {
+  width: 30px;
+}
+.row.minor .it {
+  position: relative;
+}
+.row.minor .it .rail {
+  left: -1px;
+}
+.row.minor .it > .node::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: 30px;
+  height: 2px;
+  margin-top: -1px;
+  background-image: conic-gradient(at 2px 2px, transparent 75%, var(--line) 0);
+  background-size: 4px 2px;
+}
+.row.minor.done .it {
+  border-style: solid;
+}
+.tt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ic {
+  font-size: 18px;
+  line-height: 1;
+  filter: saturate(0.9);
+}
+.minor .ic {
+  font-size: 15px;
+}
+.locked .tick {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.locked .it {
+  filter: saturate(0.75);
+}
+.press {
+  transform: scale(0.98) !important;
+  transition-duration: 0.3s !important;
+}
+.radd {
+  width: 100%;
+  min-height: 40px;
+  font:
+    12px 'Space Mono',
+    monospace;
+  color: var(--mut);
+  background: none;
+  border: 1px dashed var(--line);
+}
+.radd:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.tiles button.sm b {
+  font-size: 14px;
+  color: var(--mut);
+}
+.it {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto 48px;
+  align-items: center;
+  gap: 6px;
+  background:
+    radial-gradient(
+      260px circle at var(--mx, -300px) var(--my, -300px),
+      color-mix(in srgb, var(--acc) 20%, transparent),
+      transparent 65%
+    ),
+    var(--sf);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 8px 10px 0;
+  min-height: 68px;
+  transition:
+    transform 0.45s var(--spring),
+    box-shadow 0.35s var(--soft),
+    border-color 0.2s;
+}
+.it {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent),
+    0 1px 0 rgba(0, 0, 0, 0.25);
+}
+.it > .nm,
+.it > .tm,
+.it > .tick,
+.it > .h {
+  position: relative;
+  z-index: 1;
+}
+.it .fade {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: conic-gradient(
+    at 2px 2px,
+    transparent 75%,
+    color-mix(in srgb, var(--mut) 45%, transparent) 0
+  );
+  background-size: 6px 6px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 45%, #000 92%);
+  mask-image: linear-gradient(90deg, transparent 45%, #000 92%);
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.3s;
+}
+.it:hover .fade {
+  opacity: 1;
+}
+.row.cur .it {
+  border-color: var(--acc);
+  box-shadow:
+    0 0 0 1px var(--acc),
+    0 10px 34px -14px color-mix(in srgb, var(--acc) 70%, transparent);
+}
+.row.cur .it .rail {
+  opacity: 1;
+  animation: railp 1.8s ease-in-out infinite;
+}
+.rail {
+  position: absolute;
+  left: -1px;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--acc);
+  opacity: 0;
+  z-index: 2;
+}
+@keyframes railp {
+  50% {
+    opacity: 0.35;
+  }
+}
+.tm b {
+  font:
+    900 22px/1 Doto,
+    'Space Mono',
+    monospace !important;
+  letter-spacing: 0.5px;
+  margin-bottom: 3px;
+}
+.nm {
+  font-size: 17px !important;
+}
+.rtog {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  font:
+    11px 'Space Mono',
+    monospace;
+  color: var(--mut);
+  background: var(--sf2);
+  border-radius: 6px;
+}
+.rtog i {
+  display: inline-block;
+  transition: transform 0.35s var(--spring);
+}
+.rtog[aria-expanded='true'] i {
+  transform: rotate(180deg);
+}
+.rtog:hover {
+  color: var(--ink);
+}
+.h {
+  min-height: 44px;
+  width: 38px;
+  padding: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+  color: var(--mut);
+  display: grid;
+  place-items: center;
+}
+.h svg {
+  width: 14px;
+  height: 14px;
+}
+.nm {
+  font-weight: 500;
+  font-size: 16px;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.it::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 12px;
+  padding: 1px;
+  background: radial-gradient(
+    180px circle at var(--mx, -300px) var(--my, -300px),
+    var(--acc),
+    transparent 70%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: -1;
+}
+.it::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  width: 9px;
+  height: 9px;
+  background-image: conic-gradient(at 2px 2px, transparent 75%, var(--mut) 0);
+  background-size: 3px 3px;
+  opacity: 0.5;
+}
+.dd {
+  display: block;
+  height: 5px;
+  margin-top: 7px;
+  max-width: 100%;
+  background-image: conic-gradient(at 3px 3px, transparent 75%, var(--mut) 0);
+  background-size: 7px 5px;
+  opacity: 0.55;
+  transition: width 0.6s var(--soft);
+}
+.row.cur .dd {
+  background-image: conic-gradient(at 3px 3px, transparent 75%, var(--acc) 0);
+  opacity: 1;
+}
+.nm small {
+  display: block;
+  font:
+    11px 'Space Mono',
+    monospace;
+  color: var(--acc);
+}
+.tm {
+  font:
+    12px 'Space Mono',
+    monospace;
+  color: var(--mut);
+  text-align: right;
+  padding: 4px 8px;
+  min-height: 44px;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+}
+/* hover keeps the card's glow and dots: no solid fill, just an accent outline */
+button.tm:hover {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 50%, transparent);
+}
+button.tm:hover .ln {
+  color: var(--acc);
+}
+.tm b {
+  display: block;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+.row.cur .tm b {
+  color: var(--acc);
+}
+.tick {
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.tick svg {
+  width: 18px;
+  height: 18px;
+  stroke: var(--mut);
+  fill: none;
+  stroke-width: 2.6;
+}
+.tick:hover svg {
+  stroke: var(--ink);
+}
+.done .it {
+  background:
+    linear-gradient(var(--acc), var(--acc)) no-repeat 0 0/100% 100%,
+    var(--sf);
+  border-color: var(--acc);
+  color: var(--on);
+  grid-template-columns: 38px minmax(0, 1fr) auto 48px;
+}
+.done .it::before,
+.done .it::after,
+.done .fade {
+  display: none;
+}
+.done .tm b {
+  font-size: 18px !important;
+}
+.done .nm,
+.done .tm,
+.done .tm b {
+  color: var(--on);
+}
+.done .tm {
+  opacity: 0.85;
+}
+.done .tick {
+  background: color-mix(in srgb, var(--on) 22%, transparent);
+}
+.done .tick svg {
+  stroke: var(--on);
+}
+.done .it:hover {
+  transform: none !important;
+}
+.just .it {
+  animation:
+    fillin 0.5s cubic-bezier(0.65, 0, 0.35, 1),
+    bump 0.6s 0.35s var(--spring);
+}
+.just .tick {
+  animation: tickpop 0.6s 0.3s var(--spring) both;
+}
+.just .tick svg {
+  animation: draw 0.3s 0.35s both;
+}
+@keyframes fillin {
+  from {
+    background-size:
+      0% 100%,
+      auto;
+  }
+  to {
+    background-size:
+      100% 100%,
+      auto;
+  }
+}
+@keyframes bump {
+  40% {
+    transform: scale(1.025);
+  }
+}
+.brk.sp {
+  height: 40px;
+  pointer-events: none;
+}
+.brk.sp::before,
+.brk.sp::after {
+  display: none;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes tickpop {
+  0% {
+    transform: scale(0.6);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 60%, transparent);
+  }
+  60% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 16px transparent;
+  }
+}
+#doneList .row + .row {
+  margin-top: 8px;
+}
+.subs {
+  margin: 8px 0 0 38px;
+  display: grid;
+  gap: 6px;
+}
+.rep {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 40px 40px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 8px;
+  background: var(--sf);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  animation: up 0.35s var(--soft) both;
+}
+.rep .st {
+  font:
+    12px 'Space Mono',
+    monospace;
+  color: var(--mut);
+}
+.rep.now {
+  border-color: var(--acc);
+}
+.rep.now .st {
+  color: var(--acc);
+  font-weight: 700;
+}
+.rep.ok .sn {
+  text-decoration: line-through;
+  color: var(--mut);
+}
+.rep button {
+  min-height: 38px;
+  width: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--mut);
+}
+.rep .rt svg {
+  width: 15px;
+  height: 15px;
+  stroke: var(--mut);
+  fill: none;
+  stroke-width: 2.6;
+}
+.rep.ok .rt {
+  background: var(--ink);
+  animation: tickpop 0.5s var(--spring);
+}
+.rep.ok .rt svg {
+  stroke: var(--bg);
+}
+.rep .rx:hover {
+  background: var(--acc);
+  color: var(--on);
+}
+.row.drag {
+  z-index: 4;
+}
+.row.drag .brk {
+  opacity: 0;
+}
+.row.drag .it {
+  transform: scale(1.04) rotate(var(--tilt, 0deg));
+  box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.5);
+  border-color: var(--acc);
+}
+.slot {
+  border-radius: 12px;
+  background-image: conic-gradient(at 2px 2px, transparent 75%, var(--line) 0);
+  background-size: 10px 10px;
+  opacity: 0.9;
+  transition: height 0.3s var(--soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .row:not(.done) .it {
+    cursor: grab;
+  }
+  .row:not(.done):not(.drag) .it:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -16px rgba(0, 0, 0, 0.4);
+  }
+}
+.add {
+  width: 100%;
+  margin-top: 18px;
+  min-height: 52px;
+  background: none;
+  border: 1px dashed var(--line);
+  color: var(--mut);
+  font:
+    13px 'Space Mono',
+    monospace;
+}
+.add:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.empty {
+  font:
+    13px 'Space Mono',
+    monospace;
+  color: var(--mut);
+}

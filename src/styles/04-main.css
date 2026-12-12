@@ -1,42 +1,253 @@
-main{padding-bottom:140px}
-#now>*{animation:up .45s var(--soft) both}
-.card{background:var(--sf);border:1px solid var(--line);border-radius:16px;padding:24px}
-.kind{display:flex;gap:8px;align-items:center;font:12px "Space Mono",monospace;color:var(--mut);flex-wrap:wrap}
-.pill{background:var(--acc);color:var(--on);border-radius:4px;padding:1px 8px;font-weight:700}
-.card h2{font-size:30px;line-height:1.1;margin:10px 0 6px;letter-spacing:-.5px;font-weight:700}
-.det{color:var(--mut);margin:0;font-size:15px}
-.reps{display:flex;gap:8px;margin-top:16px}
-.reps button{flex:1;min-height:40px;font:700 13px "Space Mono",monospace;color:var(--mut)}
-.reps button.on{background:var(--ink);color:var(--bg);animation:sel .45s var(--spring)}
-.reps button.now{box-shadow:inset 0 0 0 2px var(--acc);color:var(--acc)}
-.kit{display:none;gap:8px;flex-wrap:wrap;margin-top:14px}
-@media (hover:hover) and (pointer:fine){.kit{display:flex}}
-.kit a{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:6px;background:var(--sf2);color:var(--ink);text-decoration:none;font:13px "Space Mono",monospace;transition:background .2s,color .2s}
-.kit a:hover{background:var(--acc);color:var(--on)}
-.ringbox{position:relative;width:min(240px,64vw);aspect-ratio:1;margin:24px auto 10px}
-.ringbox svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ringbox circle{fill:none;stroke-width:6}
-.ringbox .bg{stroke:var(--sf2);stroke-dasharray:2 6}
-.ringbox .fg{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
-.ringbox{touch-action:none;cursor:crosshair}
-.ringbox .pv{fill:none;stroke:var(--acc);stroke-width:6;opacity:0;transition:opacity .2s,stroke-dashoffset .25s var(--soft)}
-.ringbox.scrub .pv{opacity:.3}
-.ringbox .hv{fill:var(--ink);stroke:var(--acc);stroke-width:3;opacity:0;transition:opacity .2s,r .3s var(--spring)}
-.ringbox.scrub .hv{opacity:1}
-.tip{position:absolute;transform:translate(-50%,-50%) scale(.8);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 8px;font:11px "Space Mono",monospace;text-align:center;white-space:nowrap;transition:opacity .15s,transform .25s var(--spring);z-index:2}
-.tip b{display:block;font:900 18px/1 Doto,"Space Mono",monospace}
-.ringbox.scrub .tip{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.ringbox .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
-.clock{font:900 clamp(44px,12vw,58px)/1 Doto,"Space Mono",monospace}
-.adj{display:flex;gap:6px;justify-content:center;align-items:center;font:12px "Space Mono",monospace;color:var(--mut);margin-top:8px}
-.adj button{min-height:32px;padding:0 10px;font:700 13px "Space Mono",monospace;background:var(--acc2);color:var(--acc)}
-.running .ringbox{animation:pulse 2.4s ease-in-out infinite}
-.over .clock{color:var(--acc);animation:blink 1s steps(2) infinite}
-.over .ringbox .fg{stroke-dasharray:none}
-@keyframes blink{50%{opacity:.35}}
-@keyframes pulse{50%{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--acc) 45%,transparent))}}
-.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:18px}
-.acts .w{grid-column:1/-1}
-.acts button{min-height:52px}
-.go{width:100%;min-height:64px;font-size:18px;border-radius:12px}
-.end{text-align:center}.end h2{margin:0}
+main {
+  padding-bottom: 140px;
+}
+#now > * {
+  animation: up 0.45s var(--soft) both;
+}
+.card {
+  background: var(--sf);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+}
+.kind {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font:
+    12px 'Space Mono',
+    monospace;
+  color: var(--mut);
+  flex-wrap: wrap;
+}
+.pill {
+  background: var(--acc);
+  color: var(--on);
+  border-radius: 4px;
+  padding: 1px 8px;
+  font-weight: 700;
+}
+.card h2 {
+  font-size: 30px;
+  line-height: 1.1;
+  margin: 10px 0 6px;
+  letter-spacing: -0.5px;
+  font-weight: 700;
+}
+.det {
+  color: var(--mut);
+  margin: 0;
+  font-size: 15px;
+}
+.reps {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.reps button {
+  flex: 1;
+  min-height: 40px;
+  font:
+    700 13px 'Space Mono',
+    monospace;
+  color: var(--mut);
+}
+.reps button.on {
+  background: var(--ink);
+  color: var(--bg);
+  animation: sel 0.45s var(--spring);
+}
+.reps button.now {
+  box-shadow: inset 0 0 0 2px var(--acc);
+  color: var(--acc);
+}
+.kit {
+  display: none;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .kit {
+    display: flex;
+  }
+}
+.kit a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--sf2);
+  color: var(--ink);
+  text-decoration: none;
+  font:
+    13px 'Space Mono',
+    monospace;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.kit a:hover {
+  background: var(--acc);
+  color: var(--on);
+}
+.ringbox {
+  position: relative;
+  width: min(240px, 64vw);
+  aspect-ratio: 1;
+  margin: 24px auto 10px;
+}
+.ringbox svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.ringbox circle {
+  fill: none;
+  stroke-width: 6;
+}
+.ringbox .bg {
+  stroke: var(--sf2);
+  stroke-dasharray: 2 6;
+}
+.ringbox .fg {
+  stroke: var(--acc);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+.ringbox {
+  touch-action: none;
+  cursor: crosshair;
+}
+.ringbox .pv {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 6;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    stroke-dashoffset 0.25s var(--soft);
+}
+.ringbox.scrub .pv {
+  opacity: 0.3;
+}
+.ringbox .hv {
+  fill: var(--ink);
+  stroke: var(--acc);
+  stroke-width: 3;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    r 0.3s var(--spring);
+}
+.ringbox.scrub .hv {
+  opacity: 1;
+}
+.tip {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(0.8);
+  opacity: 0;
+  pointer-events: none;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font:
+    11px 'Space Mono',
+    monospace;
+  text-align: center;
+  white-space: nowrap;
+  transition:
+    opacity 0.15s,
+    transform 0.25s var(--spring);
+  z-index: 2;
+}
+.tip b {
+  display: block;
+  font:
+    900 18px/1 Doto,
+    'Space Mono',
+    monospace;
+}
+.ringbox.scrub .tip {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.ringbox .c {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.clock {
+  font:
+    900 clamp(44px, 12vw, 58px)/1 Doto,
+    'Space Mono',
+    monospace;
+}
+.adj {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  font:
+    12px 'Space Mono',
+    monospace;
+  color: var(--mut);
+  margin-top: 8px;
+}
+.adj button {
+  min-height: 32px;
+  padding: 0 10px;
+  font:
+    700 13px 'Space Mono',
+    monospace;
+  background: var(--acc2);
+  color: var(--acc);
+}
+.running .ringbox {
+  animation: pulse 2.4s ease-in-out infinite;
+}
+.over .clock {
+  color: var(--acc);
+  animation: blink 1s steps(2) infinite;
+}
+.over .ringbox .fg {
+  stroke-dasharray: none;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes pulse {
+  50% {
+    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--acc) 45%, transparent));
+  }
+}
+.acts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 18px;
+}
+.acts .w {
+  grid-column: 1/-1;
+}
+.acts button {
+  min-height: 52px;
+}
+.go {
+  width: 100%;
+  min-height: 64px;
+  font-size: 18px;
+  border-radius: 12px;
+}
+.end {
+  text-align: center;
+}
+.end h2 {
+  margin: 0;
+}

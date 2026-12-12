@@ -14,7 +14,9 @@ export default function swVersion() {
   return {
     name: 'doneby-sw',
     apply: 'build',
-    configResolved(c) { outDir = resolve(c.root, c.build.outDir) },
+    configResolved(c) {
+      outDir = resolve(c.root, c.build.outDir)
+    },
     generateBundle(_, bundle) {
       const names = Object.keys(bundle).sort()
       files = names.filter(f => !f.endsWith('.map') && f !== 'index.html')
@@ -29,7 +31,12 @@ export default function swVersion() {
     closeBundle() {
       const sw = resolve(outDir, 'sw.js')
       if (!existsSync(sw)) return
-      const shell = ['./', './manifest.webmanifest', ...ICONS.map(f => './icons/' + f), ...files.map(f => './' + f)]
+      const shell = [
+        './',
+        './manifest.webmanifest',
+        ...ICONS.map(f => './icons/' + f),
+        ...files.map(f => './' + f),
+      ]
       const src = readFileSync(sw, 'utf8')
         .replace("const VERSION = 'dev'", `const VERSION = '${hash}'`)
         .replace(/const SHELL = \[.*\]/, `const SHELL = ${JSON.stringify(shell)}`)

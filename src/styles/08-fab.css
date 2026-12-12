@@ -1,12 +1,88 @@
-.fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;min-height:52px;border-radius:26px;padding:0 20px 0 16px;display:flex;align-items:center;gap:10px;background:var(--acc);color:var(--on);font-weight:700;box-shadow:0 14px 30px -10px color-mix(in srgb,var(--acc) 70%,transparent);transition:transform .45s var(--spring),opacity .25s}
-.fab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2}
-.fab.hide{transform:translateY(90px);opacity:0;pointer-events:none}
-.mini{display:flex;align-items:baseline;gap:8px;font:12px "Space Mono",monospace;color:var(--mut);transition:opacity .3s,transform .45s var(--spring)}
-.mini b{font:900 22px/1 Doto,"Space Mono",monospace;color:var(--ink)}
-.mini i{font-style:normal;font-weight:700;font-size:11px;padding:2px 6px;border-radius:4px;background:var(--acc);color:var(--on)}
-.mini i:empty{display:none}
-.lft{position:relative;min-height:28px;display:flex;align-items:center}
-.lft>*{transition:opacity .3s,transform .45s var(--spring)}
-.lft .mini{position:absolute;left:0;opacity:0;transform:translateY(14px);pointer-events:none}
-.top.stuck .lft .mini{opacity:1;transform:none}
-.top.stuck .lft .date{opacity:0;transform:translateY(-14px)}
+.fab {
+  position: fixed;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 6;
+  min-height: 52px;
+  border-radius: 26px;
+  padding: 0 20px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--acc);
+  color: var(--on);
+  font-weight: 700;
+  box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--acc) 70%, transparent);
+  transition:
+    transform 0.45s var(--spring),
+    opacity 0.25s;
+}
+.fab svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+.fab.hide {
+  transform: translateY(90px);
+  opacity: 0;
+  pointer-events: none;
+}
+.mini {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font:
+    12px 'Space Mono',
+    monospace;
+  color: var(--mut);
+  transition:
+    opacity 0.3s,
+    transform 0.45s var(--spring);
+}
+.mini b {
+  font:
+    900 22px/1 Doto,
+    'Space Mono',
+    monospace;
+  color: var(--ink);
+}
+.mini i {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--acc);
+  color: var(--on);
+}
+.mini i:empty {
+  display: none;
+}
+.lft {
+  position: relative;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+}
+.lft > * {
+  transition:
+    opacity 0.3s,
+    transform 0.45s var(--spring);
+}
+.lft .mini {
+  position: absolute;
+  left: 0;
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+}
+.top.stuck .lft .mini {
+  opacity: 1;
+  transform: none;
+}
+.top.stuck .lft .date {
+  opacity: 0;
+  transform: translateY(-14px);
+}

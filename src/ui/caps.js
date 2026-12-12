@@ -9,29 +9,117 @@ import { start } from './tree'
 
 // ---- Build B: wake node, 7-day wake average, awake/by bedtime ----
 // average wake time over the last 7 days before today, from days saved on this device
-export function wakeAvg(){const v=[];for(let k=1;k<=7;k++){const t=new Date();t.setDate(t.getDate()-k);const key='dp-'+t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
-  try{const x=loadDay(key.slice(3));if(x&&x.wokeAt)v.push(minOfDay(x.wokeAt))}catch(e){}}
- return v.length?{m:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null}
-export function openWake(){const d=D(),av=wakeAvg(),st=!!d.startedAt;
- box.innerHTML='<h4>'+(st?'Your morning':'Ready to begin?')+'</h4>'+
- '<p class="hint">I woke up at <span style="opacity:.7">(optional)</span></p><input class="tin" id="wk" type="time" value="'+(d.wokeAt?hm(d.wokeAt):'')+'" aria-label="Wake time">'+
- '<p class="hint">'+(av?'average wake-up '+mm2hm(av.m)+' · last '+av.n+' day'+(av.n>1?'s':''):'your average wake-up shows here after a few days')+(st?' · started '+hm(d.startedAt):'')+'</p>'+
- '<div class="opts">'+(st?'<button class="p" id="wkS">Save</button>':'<button class="p" id="wkGo">Start now<small>your plan begins at '+hm(Date.now())+'</small></button>')+'<button id="cx">'+(st?'Cancel':'Not yet')+'</button></div>';
- openSheet();
- const keep=()=>{const v=$('wk').value;if(v){let t=atToday(v);if(t>Date.now())t-=864e5;d.wokeAt=t}else delete d.wokeAt};
- if($('wkGo'))$('wkGo').onclick=()=>{keep();S.pendingRender=true;closeSheet();start()};
- if($('wkS'))$('wkS').onclick=()=>{keep();save();S.pendingRender=true;closeSheet()};
- $('cx').onclick=closeSheet}
-export function openBed(){const d=D();
- box.innerHTML='<h4>awake/by</h4><p class="hint">when you want to be in bed tonight</p><input class="tin" id="bd" type="time" value="'+(d.bed?hm(d.bed):'')+'" aria-label="Bedtime">'+
- '<div class="opts"><button class="p" id="bdS">Save</button>'+(d.bed?'<button id="bdX">Clear bedtime</button>':'')+'<button id="cx">Cancel</button></div>';
- openSheet();
- $('bdS').onclick=()=>{const v=$('bd').value;if(v){let t=atToday(v);const ref=d.wokeAt||d.startedAt||Date.now();if(t<ref-36e5)t+=864e5;d.bed=t}else delete d.bed;save();S.pendingRender=true;closeSheet()};
- if($('bdX'))$('bdX').onclick=()=>{delete d.bed;save();S.pendingRender=true;closeSheet()};
- $('cx').onclick=closeSheet}
-export function renderCaps(endT){const d=D(),av=wakeAvg();
- $('capAvg').textContent=[d.wokeAt?'woke '+hm(d.wokeAt):'',av?'avg '+mm2hm(av.m):''].filter(Boolean).join(' · ');
- const b=$('capB');b.classList.toggle('has',!!d.bed);
- if(!d.bed){$('capBt').textContent='+ bedtime';$('capBf').textContent='';b.classList.remove('over');return}
- $('capBt').textContent=hm(d.bed);const free=Math.round((d.bed-endT)/60000);
- $('capBf').textContent=free>=0?hmin(free)+' free':hmin(-free)+' over';b.classList.toggle('over',free<0)}
+export function wakeAvg() {
+  const v = []
+  for (let k = 1; k <= 7; k++) {
+    const t = new Date()
+    t.setDate(t.getDate() - k)
+    const key = 'dp-' + t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate())
+    try {
+      const x = loadDay(key.slice(3))
+      if (x && x.wokeAt) v.push(minOfDay(x.wokeAt))
+    } catch (e) {}
+  }
+  return v.length ? { m: v.reduce((a, b) => a + b, 0) / v.length, n: v.length } : null
+}
+export function openWake() {
+  const d = D(),
+    av = wakeAvg(),
+    st = !!d.startedAt
+  box.innerHTML =
+    '<h4>' +
+    (st ? 'Your morning' : 'Ready to begin?') +
+    '</h4>' +
+    '<p class="hint">I woke up at <span style="opacity:.7">(optional)</span></p><input class="tin" id="wk" type="time" value="' +
+    (d.wokeAt ? hm(d.wokeAt) : '') +
+    '" aria-label="Wake time">' +
+    '<p class="hint">' +
+    (av
+      ? 'average wake-up ' + mm2hm(av.m) + ' · last ' + av.n + ' day' + (av.n > 1 ? 's' : '')
+      : 'your average wake-up shows here after a few days') +
+    (st ? ' · started ' + hm(d.startedAt) : '') +
+    '</p>' +
+    '<div class="opts">' +
+    (st
+      ? '<button class="p" id="wkS">Save</button>'
+      : '<button class="p" id="wkGo">Start now<small>your plan begins at ' +
+        hm(Date.now()) +
+        '</small></button>') +
+    '<button id="cx">' +
+    (st ? 'Cancel' : 'Not yet') +
+    '</button></div>'
+  openSheet()
+  const keep = () => {
+    const v = $('wk').value
+    if (v) {
+      let t = atToday(v)
+      if (t > Date.now()) t -= 864e5
+      d.wokeAt = t
+    } else delete d.wokeAt
+  }
+  if ($('wkGo'))
+    $('wkGo').onclick = () => {
+      keep()
+      S.pendingRender = true
+      closeSheet()
+      start()
+    }
+  if ($('wkS'))
+    $('wkS').onclick = () => {
+      keep()
+      save()
+      S.pendingRender = true
+      closeSheet()
+    }
+  $('cx').onclick = closeSheet
+}
+export function openBed() {
+  const d = D()
+  box.innerHTML =
+    '<h4>awake/by</h4><p class="hint">when you want to be in bed tonight</p><input class="tin" id="bd" type="time" value="' +
+    (d.bed ? hm(d.bed) : '') +
+    '" aria-label="Bedtime">' +
+    '<div class="opts"><button class="p" id="bdS">Save</button>' +
+    (d.bed ? '<button id="bdX">Clear bedtime</button>' : '') +
+    '<button id="cx">Cancel</button></div>'
+  openSheet()
+  $('bdS').onclick = () => {
+    const v = $('bd').value
+    if (v) {
+      let t = atToday(v)
+      const ref = d.wokeAt || d.startedAt || Date.now()
+      if (t < ref - 36e5) t += 864e5
+      d.bed = t
+    } else delete d.bed
+    save()
+    S.pendingRender = true
+    closeSheet()
+  }
+  if ($('bdX'))
+    $('bdX').onclick = () => {
+      delete d.bed
+      save()
+      S.pendingRender = true
+      closeSheet()
+    }
+  $('cx').onclick = closeSheet
+}
+export function renderCaps(endT) {
+  const d = D(),
+    av = wakeAvg()
+  $('capAvg').textContent = [d.wokeAt ? 'woke ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : '']
+    .filter(Boolean)
+    .join(' · ')
+  const b = $('capB')
+  b.classList.toggle('has', !!d.bed)
+  if (!d.bed) {
+    $('capBt').textContent = '+ bedtime'
+    $('capBf').textContent = ''
+    b.classList.remove('over')
+    return
+  }
+  $('capBt').textContent = hm(d.bed)
+  const free = Math.round((d.bed - endT) / 60000)
+  $('capBf').textContent = free >= 0 ? hmin(free) + ' free' : hmin(-free) + ' over'
+  b.classList.toggle('over', free < 0)
+}

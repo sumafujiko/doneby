@@ -7,7 +7,17 @@ import { CAFES } from './content'
 export const S = {
   /** today, as loaded from storage (see D() for the always-ready version) */
   day: null as Day | null,
-  set: { reps: 3, cafes: CAFES.slice(), cafesV: 1, lastCafe: 'Home', theme: 'Red', scheme: 'system', widgets: { coffee: true, links: false }, lib: [], libV: 1 } as Settings,
+  set: {
+    reps: 3,
+    cafes: CAFES.slice(),
+    cafesV: 1,
+    lastCafe: 'Home',
+    theme: 'Red',
+    scheme: 'system',
+    widgets: { coffee: true, links: false },
+    lib: [],
+    libV: 1,
+  } as Settings,
   /** settings have arrived from the synced db (Claude artifact only) */
   setLoaded: false,
   timer: null as Timer | null,
