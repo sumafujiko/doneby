@@ -9,10 +9,20 @@ This is the source of truth for how doneby should behave and look. It was writte
 - **Skipping isn't failing:** Skip first offers a smaller version of the activity (for example "2-minute rinse" instead of "Shower"), then *later* (moves it to the end) or *drop*, with an optional reason.
 - **Time moves forward:** finished items sit at the top in the order they were done. Only the most recently finished one can be unticked; trying to untick any other one shakes it. Dragging a finished card down into the plan asks "Untick …?".
 
-## 2. Two modes (planned split)
+## 2. Two modes
 
 - **Edit mode** (what exists now): build and arrange the plan. You can add, drag, change sides, resize, change lengths and breaks, change reps, and minus a rep off a finished card.
-- **Play mode** (future): the live day. Some edit features will be locked there. This split hasn't been built yet; check with the owner before designing it.
+- **Play mode** (designed Dec 2026, not built yet): the live day.
+  - **When:** starts with **Start now** on the wake node and ends when the last card is done. *Back to planning* (Settings) returns to edit mode.
+  - **Soft lock:** reorder, resize and editing upcoming lengths are hidden. A small **edit plan** button unlocks them for a moment. Still available: Done, Skip (smaller / later / drop), extending the current timer, and adding a spontaneous card.
+  - **Layout:** the NOW card grows to fill most of the first screen. The tree stays below as the timeline, with its progress bar.
+  - **Gym-style reps** (cards with reps, like Reading 3×25):
+    - The NOW card shows **SET 2/3** in the big Doto font, with the rep blocks underneath lighting up as you go.
+    - **Set done** starts a **rest countdown** (the break length). When it ends, you tap **Go** to start the next set; it doesn't start by itself.
+  - **Still open:**
+    - Where a spontaneous card goes (right after the current one?).
+    - How long *edit plan* stays unlocked.
+    - Whether the breaks between cards should use the same rest countdown. That would also give the break nodes their "something more interesting" (see roadmap).
 
 ## 3. Default plan for a new user
 
@@ -146,7 +156,7 @@ Settings also has: **Reset today to my day**, **Save today as my day**, **Try th
 1. **Finish polishing edit mode.** In progress, and the owner will stress-test it.
 2. **Build B:** done in the repo (Dec 2026): wake-up node with wake time and 7-day average, `awake/by` bedtime node, list view. Also added: the day progress bar and the flap-in top bar time. Ported to the private artifact too.
    - **Break nodes** (the `5 min` chips between cards) are plain today and will get something more interesting later. Ideas not decided yet.
-3. **Discuss play mode** and a gym-style rep display.
+3. **Play mode:** designed (see section 2), not built yet. The plan is to build it after the Vite + TypeScript move.
 4. **Real app:** Vite + TypeScript, an installable PWA and GitHub Pages, built with Claude Code (the owner uses WSL). Keep the artifact as the daily driver until the new app can hand data to Claude.
 5. **Later:** a personal data page (history, wake/sleep, coffee spend), sleep tracking and accounts.
 
