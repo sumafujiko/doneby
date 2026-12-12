@@ -1,4 +1,5 @@
 // Data shapes stored in localStorage / the Claude db. Field names never change (see docs/SPEC.md §5).
+import type { Module, Value } from './format'
 
 export type Size = 'minor' | 'mid' | 'major' // small, medium, big
 export type Side = 'L' | 'R'
@@ -27,6 +28,8 @@ export interface Item {
   pushed?: boolean
   reason?: string
   extra?: boolean
+  /** module field values, e.g. { book: 'To Kill a Mockingbird' } (doneby format) */
+  values?: Record<string, Value>
 }
 
 export interface Cup { t: number; w: string; dr?: string; p: number }
@@ -50,7 +53,7 @@ export interface Day {
 export interface CardDef { t: string; m: number; w: Size; ic: string; d: string; s?: [string, number]; reps?: number }
 
 /** A card template (in the "yours" library, or the user's default day). */
-export interface CardTpl { k?: string; t: string; m: number; w?: Size; ic?: string; d?: string; side?: Side; reps?: number; extra?: boolean }
+export interface CardTpl { k?: string; id?: string; t: string; m: number; w?: Size; ic?: string; d?: string; side?: Side; reps?: number; extra?: boolean; values?: Record<string, Value>; gb?: number }
 
 export interface Cafe { n: string; p: number }
 
@@ -68,6 +71,8 @@ export interface Settings {
   day?: CardTpl[]
   desc?: Record<string, string>
   listOpen?: boolean
+  /** user modules (imported or saved), doneby format */
+  mods?: Module[]
 }
 
 export interface Timer { date: string; id: string; acc: number; run: number | null; rang: boolean }

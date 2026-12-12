@@ -1,5 +1,5 @@
 // Built-in content: the card library, themes, coffee and skip options.
-// Step 3 of the Vite move turns these into JSON packs (default / optional / user), see docs/ARCHITECTURE.md.
+// core/modules.ts turns these into doneby-format modules; user modules live in settings (mods).
 import type { CardDef, CardTpl, Cafe } from './types'
 
 export const DEF:Record<string, CardDef>={
@@ -13,12 +13,12 @@ export const GENERAL:string[]=['brk','shower','med','walk','read'];
 export const STARTER:CardTpl[]=[{k:'brk',t:DEF.brk.t,m:DEF.brk.m,w:DEF.brk.w,ic:DEF.brk.ic}];
 export const MINS=[15,20,30,60],GAPS=[0,5,10,15];
 export const EXTRAS:CardTpl[]=[
- {t:'Lunch',m:30,w:'minor',ic:'🥪',d:''},
- {t:'Coffee',m:15,w:'minor',ic:'☕',d:''},
- {t:'Cooking & shopping',m:45,w:'minor',ic:'🛒',d:'Check the fridge first.'},
- {t:'Dinner',m:30,w:'minor',ic:'🍝',d:''},{t:'Run',m:30,w:'major',ic:'🏃',d:''},{t:'Gym',m:60,w:'major',ic:'🏋️',d:''},
- {t:'Free time: games',m:60,w:'major',ic:'🎮',d:'This is planned. Enjoy it without guilt.'},
- {t:'Fun reading',m:30,w:'major',ic:'📚',d:'Whatever you feel like reading.'}
+ {id:'lunch',t:'Lunch',m:30,w:'minor',ic:'🥪',d:''},
+ {id:'coffee',t:'Coffee',m:15,w:'minor',ic:'☕',d:''},
+ {id:'cooking',t:'Cooking & shopping',m:45,w:'minor',ic:'🛒',d:'Check the fridge first.'},
+ {id:'dinner',t:'Dinner',m:30,w:'minor',ic:'🍝',d:''},{id:'run',t:'Run',m:30,w:'major',ic:'🏃',d:''},{id:'gym',t:'Gym',m:60,w:'major',ic:'🏋️',d:''},
+ {id:'games',t:'Free time: games',m:60,w:'major',ic:'🎮',d:'This is planned. Enjoy it without guilt.'},
+ {id:'fun-reading',t:'Fun reading',m:30,w:'major',ic:'📚',d:'Whatever you feel like reading.'}
 ];
 export const REASONS:string[]=['Tired','No time','Not feeling it','Something came up'];
 export const CAFES:Cafe[]=[{n:'Home',p:0}];

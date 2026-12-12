@@ -10,10 +10,12 @@ import { markDone, repDone, setRep, toggleTimer } from './actions'
 import { render } from './render'
 import { openSkip } from './sheet'
 import { start } from './tree'
+import { valueText } from '../core/modules'
 
 export const C=2*Math.PI*96;
+const i0=c=>info(c).t+'|'+valueText(c);
 export function renderNow(){
- const d=D(),el=$('now'),c=cur(),key=d.startedAt?(c?c.id+'|'+(c.repsDone||0)+'|'+c.m+'|'+(c.shrunk?1:0)+'|'+(S.timer&&S.timer.id===tid(c)?(S.timer.run?'r':'p'):'-'):'end'):'pre'+todo().length;
+ const d=D(),el=$('now'),c=cur(),key=d.startedAt?(c?c.id+'|'+(c.repsDone||0)+'|'+c.m+'|'+(c.shrunk?1:0)+'|'+i0(c)+'|'+(S.timer&&S.timer.id===tid(c)?(S.timer.run?'r':'p'):'-'):'end'):'pre'+todo().length;
  if(el.dataset.key===key&&key!=='pre0')return;el.dataset.key=key;
  if(!d.startedAt){
   el.innerHTML=todo().length?'<p class="hint pre">tap <b>wake up</b> in your plan to start the day</p>':'';
@@ -24,7 +26,7 @@ export function renderNow(){
  const rem=c.m*60000-(own?elapsed():0);
  const repBar=isR?'<div class="reps">'+Array.from({length:c.reps},(_,k)=>'<button data-k="'+k+'" class="'+(k<(c.repsDone||0)?'on':k===(c.repsDone||0)?'now':'')+'">'+(k<(c.repsDone||0)?'✓ ':'')+'Rep '+(k+1)+'</button>').join('')+'</div>':'';
  el.innerHTML='<div class="card nowc'+(running?' running':'')+'"><span class="crn"></span><div class="nl"><div class="kind">&gt; NOW'+(isR?' · '+((c.repsDone||0)+1)+'/'+c.reps:'')+(c.extra?' <span class="pill">bonus</span>':'')+(c.shrunk?' <span class="pill">small</span>':'')+'</div>'+
- '<h2>'+(c.ic?'<span class="ic">'+esc(c.ic)+'</span> ':'')+esc(i.t)+'</h2><p class="det">'+esc(i.d)+'</p>'+repBar+kit(c)+'</div><div class="nr">'+
+ '<h2>'+(c.ic?'<span class="ic">'+esc(c.ic)+'</span> ':'')+esc(i.t)+'</h2>'+(valueText(c)?'<p class="tv">'+esc(valueText(c))+'</p>':'')+'<p class="det">'+esc(i.d)+'</p>'+repBar+kit(c)+'</div><div class="nr">'+
  '<div class="ringbox" id="rb"><svg viewBox="0 0 220 220" id="ticks">'+TICKS+'<path class="hv" id="hv" d="M104 -2 L116 -2 L110 9 Z"/></svg><div class="tip" id="tip"></div>'+
  '<div class="c"><div><div class="clock" id="clock">'+fmt(rem)+'</div><div class="adj"><button id="minus" aria-label="5 minutes less">−5</button>'+c.m+' min<button id="plus" aria-label="5 minutes more">+5</button></div></div></div></div>'+
  '</div><div class="acts"><button class="w" id="tbtn">'+(running?'❚❚ Pause':own?'▶ Resume':'▶ Start timer')+'</button><button class="p" id="done">'+(isR&&(c.repsDone||0)+1<c.reps?'Rep done':'Done')+'</button><button id="skip">'+(isR&&c.repsDone?'Stop here':'Skip')+'</button></div></div>';

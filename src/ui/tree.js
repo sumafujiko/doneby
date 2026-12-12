@@ -8,6 +8,7 @@ import { flipTo } from '../fx/text'
 import { finishRead, markDone, nope, setRep, stopTimer, undo } from './actions'
 import { render } from './render'
 import { box, closeSheet, openDur, openGap, openSheet } from './sheet'
+import { valueText } from '../core/modules'
 
 export const TICK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 export const GRIP='<svg viewBox="0 0 14 14" fill="currentColor"><circle cx="4" cy="3" r="1.3"/><circle cx="10" cy="3" r="1.3"/><circle cx="4" cy="7" r="1.3"/><circle cx="10" cy="7" r="1.3"/><circle cx="4" cy="11" r="1.3"/><circle cx="10" cy="11" r="1.3"/></svg>';
@@ -26,7 +27,7 @@ export function rowHTML(it,p,c,ix){
  const ic=it.ic?'<span class="ic" aria-hidden="true">'+esc(it.ic)+'</span>':'';
  return '<div class="row '+side+(it.w==='major'?' big':'')+(done?' done':'')+(isC?' cur':'')+(minor?' minor':'')+(locked?' locked':'')+'" data-id="'+esc(it.id)+'">'+(done?'<div class="brk sp"></div>':'<button class="brk'+(it.gb!=null?' ed':'')+'" aria-label="Change the break before this"><b>'+(it.gb??gap())+' min</b></button>')+
  '<span class="node"></span><div class="it"><span class="lnk"></span><span class="crn"></span><span class="fade"></span><span class="rail"></span>'+'<button class="h" aria-label="Reorder '+esc(title(it))+(done?' (drag down to untick)':' (drag, or use arrow keys)')+'">'+GRIP+'</button>'+
- '<div class="nm"><span class="tt">'+ic+esc(info(it).t)+'</span>'+(done||minor?'':'<i class="dd" style="width:'+Math.min(36,Math.round((isR?(it.reps||0)*it.m:it.m)/5))*7+'px"></i>')+''+'</div>'+
+ '<div class="nm"><span class="tt">'+ic+esc(info(it).t)+'</span>'+(valueText(it)?'<small class="tv">'+esc(valueText(it))+'</small>':'')+(done||minor?'':'<i class="dd" style="width:'+Math.min(36,Math.round((isR?(it.reps||0)*it.m:it.m)/5))*7+'px"></i>')+''+'</div>'+
  (done?'<div class="tm"><b>'+time+'</b>'+len+'</div>':'<button class="tm" aria-label="Edit '+esc(title(it))+'"><b>'+time+'</b><span class="ln">'+len+'</span></button>')+
  '<button class="tick" aria-label="'+(done?(locked?'Finished (only the latest can be undone)':'Undo '):'Mark done: ')+esc(title(it))+'"'+(locked?' aria-disabled="true"':'')+'>'+TICK+'</button></div>'+subs+'</div>';
 }

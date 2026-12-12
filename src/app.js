@@ -18,6 +18,7 @@ import { applyTheme } from './ui/theme'
 import { openAdd } from './ui/add'
 import { openSettings } from './ui/settings'
 import { startDots } from './fx/dots'
+import { initImportDrop } from './ui/io'
 import { progBar, renderList } from './ui/tree'
 
 loadAll();onSaveStatus(t=>{$('saveState').textContent=t});
@@ -67,6 +68,7 @@ $('fab').onclick=()=>{$('notesSec').scrollIntoView({behavior:S.RM?'auto':'smooth
 
 /* hero dot field: dots swell and turn red near the pointer */
 startDots();
+initImportDrop();
 
 
 render();

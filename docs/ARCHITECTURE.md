@@ -56,7 +56,7 @@ content/     moddable data, all JSON
    - `src/app.js` is only start-up: load, wire up buttons and timers, first render.
    - The `ui/` files are still plain JavaScript. They get types one at a time when they are next changed.
    - How it's checked: a fingerprint of every element's computed style, before and after, at 390px and 1280px in light and dark (must match exactly), plus a click-through of the main features and the production build.
-3. **The doneby file format** (replaces "JSON packs"):
+3. **Done: the doneby file format** (replaces "JSON packs"). Code: `core/format.ts` (types, validator, loose parsing of AI replies), `core/modules.ts` (built-in + user modules, fields, values), `core/exchange.ts` (plan ↔ today, log, export files), `core/prompt.ts` (the planning prompt), `ui/io.js` (import sheet, drop/paste, downloads). `npm run check:examples` validates `examples/`. The original plan:
    - `schema/doneby.schema.json`, versioned `"doneby": 1`, with parts `modules` / `plan` / `log`.
    - Built-in cards become the default module pack; same three layers (default → optional → user).
    - Import, export, `docs/FOR-AGENTS.md` and `examples/*.doneby.json`.

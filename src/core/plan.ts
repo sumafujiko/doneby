@@ -20,6 +20,8 @@ export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
   if (t.side) it.side = t.side
   if (!DEF[k] || t.extra) it.extra = !DEF[k]
   if (k === 'read' || t.reps != null) { it.reps = t.reps ?? 3; it.repsDone = 0 }
+  if (t.values && Object.keys(t.values).length) it.values = JSON.parse(JSON.stringify(t.values))
+  if (t.gb != null) it.gb = t.gb
   used.add(it.id)
   return it
 }

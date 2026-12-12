@@ -10,6 +10,8 @@ import { coffeeCSV } from './coffee'
 import { render } from './render'
 import { box, chipRow, closeSheet, openSheet } from './sheet'
 import { applyTheme } from './theme'
+import { valueText } from '../core/modules'
+import { copyPlanningPrompt, copyTodayForAI, exportAll, exportToday, openImport } from './io'
 
 export function openSettings(){
  const d=D();let armed=false;
@@ -25,7 +27,11 @@ export function openSettings(){
  '<button id="mReset">Reset today to my day<small>clears ticks and changes · coffee + notes stay</small></button>'+
  '<button id="mSave">Save today as my day<small>order, lengths, sizes and icons become your default</small></button>'+
  '<button id="mStarter">Try the fresh start<small>what a new person sees: wake up, breakfast, finish</small></button>'+
- '<div class="lab">your data</div><button id="mExp">Export everything (.json)<small>every day, coffee and settings</small></button>'+
+ '<div class="lab">plan with an AI</div><button id="mAsk">Copy a planning prompt<small>paste it into Claude or another AI, talk through your day, paste its answer back here</small></button>'+
+ '<button id="mImp">Import a plan<small>paste or open a .doneby.json file · you can also drop one on the page</small></button>'+
+ '<div class="lab">your data</div><button id="mAI">Copy today for an AI<small>summary + the day as a doneby file</small></button>'+
+ '<button id="mDay">Export today (.doneby.json)<small>plan, log and modules</small></button>'+
+ '<button id="mExp">Export everything (.doneby.json)<small>every day, the log, modules, coffee and settings</small></button>'+
  '<button id="mMd">Copy as Markdown</button><button id="mCsv">Coffee log (.csv)</button><button class="p" id="cx">Done</button></div>';
  openSheet();
  box.querySelectorAll('#sw button').forEach(b=>b.onclick=()=>{S.set.theme=b.dataset.t;box.querySelectorAll('#sw button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));applyTheme();saveSet()});
@@ -36,22 +42,25 @@ export function openSettings(){
  const bk=$('mBack');if(bk)bk.onclick=()=>{delete d.startedAt;delete d.plannedEnd;d.items.forEach(i=>{if(i.status==='todo')i.startAt=null});stopTimer();save();closeSheet();render()};
  $('mReset').onclick=()=>{if(!armed){armed=true;$('mReset').innerHTML='Tap again';$('mReset').classList.add('p');return}
   const keep={coffee:d.coffee,wrap:d.wrap,brief:d.brief};S.day=Object.assign({date:DATE},keep);stopTimer();D();S.rowCache.clear();$('list').innerHTML='';save();closeSheet();render()};
- $('mSave').onclick=()=>{S.set.day=D().items.filter(i=>i.status!=='dropped').map(i=>{const t={k:DEF[i.k]?i.k:undefined,t:title(i),m:i.shrunk&&i.orig?i.orig.m:i.m,w:i.w,ic:i.ic,side:i.side};if(isRep(i))t.reps=i.reps||3;return t});saveSet();$('mSave').innerHTML='Saved as my day ✓'};
+ $('mSave').onclick=()=>{S.set.day=D().items.filter(i=>i.status!=='dropped').map(i=>{const t={k:DEF[i.k]?i.k:undefined,t:title(i),m:i.shrunk&&i.orig?i.orig.m:i.m,w:i.w,ic:i.ic,side:i.side};if(isRep(i))t.reps=i.reps||3;if(i.values)t.values=i.values;return t});saveSet();$('mSave').innerHTML='Saved as my day ✓'};
  let armS=false;$('mStarter').onclick=()=>{if(!armS){armS=true;$('mStarter').innerHTML='Tap again · replaces today';$('mStarter').classList.add('p');return}
   const keep={coffee:d.coffee,wrap:d.wrap,brief:d.brief};S.day=Object.assign({date:DATE},keep);S.day.items=fromTpl(STARTER);stopTimer();D();S.rowCache.clear();$('list').innerHTML='';save();closeSheet();render()};
- $('mExp').onclick=async()=>{let days=[D()];if(S.db){try{const q=await S.db.collection('days').get();days=q.docs.map(x=>x.data());if(!days.some(x=>x.date===DATE))days.push(D())}catch(e){}}
-  const json=JSON.stringify({app:'doneby',exported:new Date().toISOString(),settings:S.set,days},null,2);
-  if(S.dl){try{await S.dl.save({filename:'doneby export '+DATE+'.json',data:json});return}catch(e){}}try{await navigator.clipboard.writeText(json);$('mExp').innerHTML='Copied to clipboard'}catch(e){}};
+ $('mExp').onclick=async()=>{if(await exportAll())$('mExp').innerHTML='Exported ✓'};
+ $('mDay').onclick=async()=>{if(await exportToday())$('mDay').innerHTML='Exported ✓'};
+ $('mAI').onclick=()=>copyTodayForAI($('mAI'));
+ $('mAsk').onclick=()=>copyPlanningPrompt($('mAsk'));
+ $('mImp').onclick=()=>openImport();
  $('mMd').onclick=async()=>{try{await navigator.clipboard.writeText(md());$('mMd').textContent='Copied'}catch(e){}};
  $('mCsv').onclick=async()=>{const csv=await coffeeCSV();if(S.dl){try{await S.dl.save({filename:'coffee log.csv',data:csv});return}catch(e){}}try{await navigator.clipboard.writeText(csv);$('mCsv').textContent='Copied'}catch(e){}};
  $('cx').onclick=closeSheet;
 }
 
+const vt=i=>valueText(i)?' ['+valueText(i)+']':'';
 export function md(){
  const d=D(),it=d.items,L=['# '+DATE+' doneby','',(d.startedAt?'Started '+hm(d.startedAt)+' · Planned finish '+hm(d.plannedEnd):' · Not started'),''];
  const ex=i=>(isRep(i)?' ('+(i.repsDone||0)+'/'+(i.stoppedEarly?i.orig?.reps||i.reps:i.reps)+' reps of '+i.m+' min'+(i.stoppedEarly?', stopped early':'')+')':'');
  const done=it.filter(i=>i.status==='done').sort((a,b)=>a.doneAt-b.doneAt);
- if(done.length){L.push('## Done');done.forEach(i=>L.push('- '+(i.early?'(before start) ':hm(i.doneAt)+' ')+title(i)+ex(i)+(i.extra?' (bonus)':'')+(i.shrunk?' (smaller version of '+(i.orig?i.orig.t:'')+')':'')+(isRep(i)?'':' · planned '+i.m+' min')+(i.startAt&&!i.early?', took '+Math.round((i.doneAt-i.startAt)/60000)+' min':'')+(i.reason?' · reason: '+i.reason:'')));L.push('')}
+ if(done.length){L.push('## Done');done.forEach(i=>L.push('- '+(i.early?'(before start) ':hm(i.doneAt)+' ')+title(i)+vt(i)+ex(i)+(i.extra?' (bonus)':'')+(i.shrunk?' (smaller version of '+(i.orig?i.orig.t:'')+')':'')+(isRep(i)?'':' · planned '+i.m+' min')+(i.startAt&&!i.early?', took '+Math.round((i.doneAt-i.startAt)/60000)+' min':'')+(i.reason?' · reason: '+i.reason:'')));L.push('')}
  const dr=it.filter(i=>i.status==='dropped');if(dr.length){L.push('## Dropped');dr.forEach(i=>L.push('- '+title(i)+ex(i)+(i.reason?' · '+i.reason:'')));L.push('')}
  const lf=it.filter(i=>i.status==='todo');if(lf.length){L.push('## Not reached');lf.forEach(i=>L.push('- '+title(i)+ex(i)+(i.pushed?' (pushed '+i.pushed+'×)':'')+(i.reason?' · '+i.reason:'')));L.push('')}
  if(d.coffee.length){const s=d.coffee.reduce((a,c)=>a+(c.p||0),0);L.push('## Coffee','',d.coffee.length+' cups'+(s?' · '+eur(s):'')+': '+d.coffee.map(c=>hm(c.t)+' '+c.w+(c.dr&&c.w!=='Home'?' ('+c.dr+')':'')).join(', '),'')}

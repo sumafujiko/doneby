@@ -161,7 +161,11 @@ Done: edit mode polish, Build B (wake node, 7-day wake average, `awake/by`, list
   - Drag dots slide across the spine.
   - The list view is a full-height right panel, like an artifact pane, with edit actions (move up/down, remove with undo, tap to edit, + Add).
 - **B. Finish the Vite move, step 2:** a storage adapter (`core/store.ts`) and the UI split into `src/ui/`.
-- **C. The doneby file format:** one versioned JSON format (`"doneby": 1`) with a JSON Schema in the repo. Three parts:
+- **C. The doneby file format:** done (Dec 2026). `src/core/format.ts`, `schema/`, `examples/`, `docs/FOR-AGENTS.md`, `public/llms.txt`.
+  - Import: paste, open or drop a file, see a preview with the finish time, then replace today or add to the end.
+  - Export: copy today for an AI, export today, export everything, and copy a planning prompt.
+  - Cards carry `values` for module fields (e.g. the book), editable in the card's edit sheet. *Save as a module* stores user modules in settings (`mods`).
+  - The original plan for this phase: one versioned JSON format (`"doneby": 1`) with a JSON Schema in the repo. Three parts:
   - **modules:** leaf definitions with typed fields and tags, and what they track.
   - **plan:** a day.
   - **log:** what actually happened.
@@ -177,6 +181,9 @@ Done: edit mode polish, Build B (wake node, 7-day wake average, `awake/by`, list
   - **Break nodes** (the `5 min` chips are plain today; ideas not decided).
 
 ## 8. Known gaps
+
+- The planning prompt's "recent days" and *Export everything* use the days saved on this device (plus the synced db in the artifact). There is no cross-device sync on the web yet.
+- No in-app editor yet for a module's fields beyond "add a detail" on a card and *Save as a module*. The full mod editor is later.
 
 - Touch drag and long-press haven't been verified on a real phone.
 - The scheduled-task prompts are out of date (see section 6).

@@ -6,6 +6,8 @@ import { save } from '../core/store'
 import { $, esc } from '../core/util'
 import { advance, stopTimer } from './actions'
 import { render } from './render'
+import { fieldsFor, moduleIdOf, findModule, saveUserModules, sizeName, slug } from '../core/modules'
+import { saveSet } from '../core/store'
 
 export const sheet=$('sheet'),box=$('box');
 export function closeSheet(){if(sheet.hidden||sheet.classList.contains('out'))return;const fin=()=>{sheet.hidden=true;sheet.classList.remove('out');if(S.pendingRender){S.pendingRender=false;S.scanNext=true;render()}};if(S.RM)return fin();sheet.classList.add('out');setTimeout(fin,200)}
@@ -31,7 +33,8 @@ export function openDur(it){
  '<div class="lab">size</div>'+chipRow('eW',['small','medium','big'],it.w==='minor'?'small':it.w==='mid'?'medium':'big')+
  '<div id="stp">'+st.h+'</div>'+
  '<div class="lab">sets / reps · 0 = off</div>'+chipRow('dr',[0,1,2,3,4,5,6],it.reps||0)+
- '<div class="opts"><button class="p" id="cx">Done</button><button id="eDel">Remove from today</button></div>';
+ '<div class="lab">details</div><div class="flds" id="flds">'+fieldsHTML(it)+'</div>'+
+ '<div class="opts"><button class="p" id="cx">Done</button><button id="eMod">Save as a module<small>reuse it with its details, and give it to an AI</small></button><button id="eDel">Remove from today</button></div>';
  openSheet();st.bind($('stp'));
  const sv=()=>{it.t=$('eN').value.trim()||title(it);it.ic=$('eI').value.trim();save();render()};
  $('eN').onchange=sv;$('eI').onchange=sv;
@@ -40,8 +43,26 @@ export function openDur(it){
  let armed=false;
  $('eDel').onclick=()=>{if(!armed){armed=true;$('eDel').textContent='Tap again to remove';$('eDel').classList.add('p');return}
   const d=D();d.items.splice(d.items.indexOf(it),1);if(tOf(it))stopTimer();save();S.pendingRender=true;closeSheet()};
+ bindFields(it);
+ $('eMod').onclick=()=>{sv();const id=moduleIdOf(it),old=findModule(id),f=fieldsFor(it);
+  saveUserModules([Object.assign({},old||{},{id:/^[a-z0-9][a-z0-9-]*$/.test(id)?id:slug(title(it)),name:title(it),icon:it.ic||undefined,size:sizeName(it.w),minutes:it.shrunk&&it.orig?it.orig.m:it.m,reps:isRep(it)?it.reps:undefined,fields:f.length?f:undefined})]);
+  saveSet();$('eMod').innerHTML='Saved as a module ✓<small>it is in Add → yours, and in exports</small>'};
  $('cx').onclick=()=>{sv();closeSheet()};
 }
+// module fields (e.g. Book) as inputs; empty clears the value
+function fieldsHTML(it){const v=it.values||{};
+ return fieldsFor(it).map(f=>{const x=v[f.key],val=Array.isArray(x)?x.join(', '):x??'';
+  const inp=f.type==='choice'?'<select data-f="'+esc(f.key)+'"><option value=""></option>'+(f.options||[]).map(o=>'<option'+(o===val?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>'
+   :'<input data-f="'+esc(f.key)+'" data-t="'+f.type+'"'+(f.type==='number'?' type="number" inputmode="decimal"':'')+' value="'+esc(val)+'" placeholder="'+(f.type==='tags'?'comma, separated':'')+'">';
+  return '<label><span>'+esc(f.label)+(f.unit?' ('+esc(f.unit)+')':'')+'</span>'+inp+'</label>'}).join('')+
+ '<button class="addf" id="addF">+ add a detail</button>'}
+function bindFields(it){
+ box.querySelectorAll('#flds [data-f]').forEach(el=>el.onchange=()=>{const k=el.dataset.f,t=el.dataset.t,raw=el.value.trim();it.values=Object.assign({},it.values);
+  if(!raw)delete it.values[k];else it.values[k]=t==='number'&&!isNaN(+raw)?+raw:t==='tags'?raw.split(',').map(s=>s.trim()).filter(Boolean):raw;
+  if(!Object.keys(it.values).length)delete it.values;save();render()});
+ $('addF').onclick=()=>{const l=document.createElement('label');l.innerHTML='<input placeholder="name, e.g. Book" aria-label="Detail name"><input placeholder="value" aria-label="Detail value">';$('addF').before(l);const[a,b]=l.querySelectorAll('input');a.focus();
+  const commitF=()=>{const n=a.value.trim(),v=b.value.trim();if(!n||!v)return;const k=n.toLowerCase().replace(/[^a-z0-9]+(.)?/g,(_,c)=>c?c.toUpperCase():'').replace(/^[^a-z]+/,'')||'note';
+   it.values=Object.assign({},it.values,{[k]:v});save();render();$('flds').innerHTML=fieldsHTML(it);bindFields(it)};b.onchange=commitF}}
 export function openGap(it){
  const st=stepper('before '+esc(title(it)),it.gb??gap(),GAPS,0,'min',v=>{if(v===gap())delete it.gb;else it.gb=v});
  box.innerHTML='<h4>Break</h4><div id="stp">'+st.h+'</div>'+

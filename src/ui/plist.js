@@ -8,14 +8,16 @@ import { markDone, stopTimer, undo } from './actions'
 import { render } from './render'
 import { openDur } from './sheet'
 import { commit } from './tree'
+import { valueText } from '../core/modules'
 
 // ---- Build B: plan as a list (read + tick) ----
 export const wideL=()=>matchMedia('(min-width:1200px)').matches;
 export let plHTML='';
+const plv=it=>valueText(it)?'<i class="plv"> · '+esc(valueText(it))+'</i>':'';
 export function renderPlist(){const pl=$('plist');if(pl.hidden)return;const d=D(),p=project(),c=cur(),vis=d.items.filter(i=>i.status!=='dropped');
  const h=vis.map(it=>{const dn=it.status==='done',cu=c&&c.id===it.id,t=dn?(it.doneAt?hm(it.doneAt):''):(cu&&!d.startedAt?'':(p.map[it.id]?hm(p.map[it.id]):'')),
   ln=isRep(it)?(!dn&&it.repsDone?it.repsDone+'/'+it.reps:it.reps)+'×'+it.m+'m':it.m+'m';
-  return '<li data-id="'+it.id+'" class="'+(dn?'dn':'')+(cu?' cur':'')+(it.w==='minor'?' mn':'')+'"><button class="plk" aria-label="'+(dn?'Untick ':'Mark done: ')+esc(title(it))+'">&#10003;</button><span class="pltm">'+(cu&&d.startedAt?'now':t)+'</span>'+(dn?'<span class="plt">'+esc(title(it))+'</span>':'<button class="plt" aria-label="Edit '+esc(title(it))+'">'+esc(title(it))+'</button>')+'<span class="pll">'+ln+'</span>'+
+  return '<li data-id="'+it.id+'" class="'+(dn?'dn':'')+(cu?' cur':'')+(it.w==='minor'?' mn':'')+'"><button class="plk" aria-label="'+(dn?'Untick ':'Mark done: ')+esc(title(it))+'">&#10003;</button><span class="pltm">'+(cu&&d.startedAt?'now':t)+'</span>'+(dn?'<span class="plt">'+esc(title(it))+plv(it)+'</span>':'<button class="plt" aria-label="Edit '+esc(title(it))+'">'+esc(title(it))+plv(it)+'</button>')+'<span class="pll">'+ln+'</span>'+
   (dn?'<span class="pla"></span>':'<span class="pla"><button class="plu" aria-label="Move '+esc(title(it))+' up">&#8593;</button><button class="pld" aria-label="Move '+esc(title(it))+' down">&#8595;</button><button class="plr" aria-label="Remove '+esc(title(it))+' from today">&#215;</button></span>')+'</li>'}).join('')||'<li><span></span><span></span><span class="plt" style="color:var(--mut)">Nothing on the plan.</span></li>';
  const ft=(d.wokeAt?'<span>woke <b>'+hm(d.wokeAt)+'</b></span>':'')+'<span>start <b>'+(d.startedAt?hm(d.startedAt):'--:--')+'</b></span><span>done by <b>'+$('capEt').textContent+'</b></span>'+(d.bed?'<span>bed <b>'+hm(d.bed)+'</b></span>':'');
  if(h+ft===plHTML)return;plHTML=h+ft;$('plo').innerHTML=h;$('plf').innerHTML=ft;

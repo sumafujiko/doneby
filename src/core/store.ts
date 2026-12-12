@@ -11,12 +11,13 @@ import { CAFES } from './content'
 import { hm } from './time'
 
 /** A synchronous key/value backend holding JSON strings. */
-export interface Backend { get(key: string): string | null; set(key: string, v: string): void; remove(key: string): void }
+export interface Backend { get(key: string): string | null; set(key: string, v: string): void; remove(key: string): void; keys(): string[] }
 
 export const browserBackend: Backend = {
   get: k => { try { return localStorage.getItem(k) } catch (e) { return null } },
   set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) { /* storage full or blocked */ } },
   remove: k => { try { localStorage.removeItem(k) } catch (e) { /* blocked */ } },
+  keys: () => { try { return Object.keys(localStorage) } catch (e) { return [] } },
 }
 let backend: Backend = browserBackend
 export const setBackend = (b: Backend) => { backend = b }
@@ -28,6 +29,8 @@ const read = <T>(key: string): T | null => { try { const s = backend.get(key); r
 
 /** A saved day, or null. */
 export const loadDay = (date: string) => read<Day>(dayKey(date))
+/** Every day saved on this device, oldest first. */
+export const listDays = () => backend.keys().filter(k => /^dp-\d{4}-\d{2}-\d{2}$/.test(k)).sort().map(k => read<Day>(k)).filter((d): d is Day => !!d && Array.isArray(d.items))
 export const writeDay = (date: string, day: Day) => backend.set(dayKey(date), JSON.stringify(day))
 export const writeSettings = (set: Settings) => backend.set(SETTINGS, JSON.stringify(set))
 

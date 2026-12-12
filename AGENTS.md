@@ -22,10 +22,18 @@ The owner is GitHub user `sumafujiko`. He is not a professional developer (a beg
 ## Repo layout (today)
 
 ```
-index.html            the app: HTML + CSS + JS (the JS still lives inline, mid-move)
-src/main.ts           TypeScript entry; app code moves here in step 2 of the Vite move
+index.html            the page's HTML
+src/main.ts           entry; src/app.js is start-up (load, wire buttons, first render)
+src/core/             typed, no DOM: data types, plan maths, storage, modules, the doneby file format
+src/ui/               one file per area of the page (tree, NOW card, list, sheets, settings, import/export…)
+src/fx/               animations, sounds, the dot field
+src/styles/           the CSS, split by area (same cascade order)
+schema/               doneby.schema.json, the file format for agents and imports
+examples/             example .doneby.json plans (generic, no personal data)
+public/               manifest, icons, service worker (PWA), llms.txt
+docs/FOR-AGENTS.md    guide for AI agents: planning a day, every field, reading exports
 vite.config.ts        build config
-package.json          scripts: npm run dev / build / typecheck
+package.json          scripts: npm run dev / build / typecheck / check:examples
 README.md             public description
 AGENTS.md             this file
 CLAUDE.md             points here
