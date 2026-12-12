@@ -257,9 +257,10 @@ main{padding-bottom:140px}
  <section class="sec planSec">
   <div class="sh"><h3><span class="sl2">//</span> plan</h3><small id="planN"></small></div>
   <div class="prog" id="prog" aria-hidden="true"><i></i></div>
-  <div class="cap capS"><i></i><b>wake up</b><small id="capSt"></small></div>
+  <div class="cap capS" id="capS" role="button" tabindex="0" aria-label="Wake up: start your day or set your wake time"><i></i><b>wake up</b><small id="capSt"></small><em id="capAvg"></em></div>
   <div id="list"></div>
   <div class="cap capE"><i></i><b>finish</b><small id="capEt"></small></div>
+  <div class="cap capB" id="capB" role="button" tabindex="0" aria-label="Bedtime"><i></i><b>awake/by</b><small id="capBt"></small><em id="capBf"></em></div>
   <button class="add" id="addBtn">+ Add something</button>
  </section>
 
@@ -546,6 +547,23 @@ html.calm .prog i,html.calm .prog i::after{transition:none}
 .cap i{width:14px;height:14px;border:2px solid var(--mut);background:var(--bg);transform:rotate(45deg);margin:4px 0 6px}
 .cap b{color:var(--ink);font-weight:700;text-transform:lowercase;letter-spacing:.5px}
 .capS.on i{background:var(--acc);border-color:var(--acc)}
+.cap em{font-style:normal;font-size:11px;color:var(--mut);opacity:.85}.cap em:empty{display:none}
+.capS,.capB{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.capS:hover b,.capB:hover b{color:var(--acc)}
+.capS:focus-visible,.capB:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+/* before the day starts, the wake node is the start button: it breathes */
+.capS:not(.on) i{animation:wakeP 2.4s ease-in-out infinite}
+@keyframes wakeP{50%{border-color:var(--acc);box-shadow:0 0 14px color-mix(in srgb,var(--acc) 55%,transparent)}}
+html.calm .capS:not(.on) i{animation:none;border-color:var(--acc)}
+/* bedtime: optional, faded, past the finish */
+.capB{opacity:.5;margin-top:6px;transition:opacity .3s}
+.capB:hover,.capB.set{opacity:.8}
+.capB i{border-style:dashed;width:10px;height:10px}
+@media(max-width:719px){.capB i{margin:0 6px 0 2px}}
+.capB.over em{color:var(--acc);opacity:1}
+.tin{display:block;width:100%;min-height:64px;margin:0 0 6px;padding:0 14px;border:0;border-radius:8px;background:var(--sf2);color:var(--ink);font:900 36px/1 Doto,"Space Mono",monospace;text-align:center}
+.nowc .hint.pre,#now .hint.pre{margin:0;padding:14px 0;text-align:center;font:12px "Space Mono",monospace;color:var(--mut)}#now .hint.pre b{color:var(--acc)}
+.box .hint{margin:0 0 8px;font:12px "Space Mono",monospace;color:var(--mut)}
 .capE i{border-color:var(--acc)}.capE small{color:var(--acc);font-weight:700}
 @media(max-width:719px){.cap{flex-direction:row;justify-content:flex-start;gap:10px;padding-left:8px}.cap i{margin:0 4px 0 0}}
 .foot{display:flex;justify-content:space-between;gap:12px;margin:56px 0 28px;padding-top:14px;border-top:1px solid var(--line);font:12px "Space Mono",monospace;color:var(--mut)}
@@ -722,7 +740,7 @@ function renderHead(){
  $('barI').style.width=(doneM+leftM?Math.round(doneM/(doneM+leftM)*100):0)+'%';
  const nd=d.items.filter(i=>i.status==='done').length;
  $('barA').textContent=nd+'/'+(nd+td.length)+' done';$('barB').textContent=td.length?hmin(leftM)+' left':'';
- document.querySelector('.capS small').textContent=d.startedAt?hm(d.startedAt):'when you’re ready';document.querySelector('.capS').classList.toggle('on',!!d.startedAt);$('planN').textContent=td.length?td.length+' · '+hmin(td.reduce((a,i)=>a+dur(i),0)):'';
+ document.querySelector('.capS small').textContent=d.startedAt?'started '+hm(d.startedAt):'tap when you’re ready';document.querySelector('.capS').classList.toggle('on',!!d.startedAt);$('planN').textContent=td.length?td.length+' · '+hmin(td.reduce((a,i)=>a+dur(i),0)):'';
  let fin,chip='';
  if(!d.startedAt){$('finLbl').textContent='done by';fin=td.length?hm(p.end):'--:--';$('finSub').textContent='if you start now'}
  else if(!c){const last=Math.max(d.startedAt,...d.items.filter(i=>i.doneAt).map(i=>i.doneAt));$('finLbl').textContent='finished';fin=hm(last);$('finSub').textContent='started '+hm(d.startedAt)+' · plan '+hm(d.plannedEnd)}
@@ -731,6 +749,7 @@ function renderHead(){
   $('finSub').textContent='started '+hm(d.startedAt)+' · plan '+hm(d.plannedEnd)}
  $('chip').hidden=!chip;if(chip&&$('chip').textContent!==chip)$('chip').textContent=chip;
  {const ce=document.querySelector('.capE small');if(ce)ce.textContent=fin;}
+ renderCaps(d.startedAt&&!c?Math.max(d.startedAt,...d.items.filter(i=>i.doneAt).map(i=>i.doneAt)):p.end);
  if($('miniT').dataset.v!==fin){const mt=$('miniT');mt.dataset.v=fin;flapIn.stop(mt);if(mt.textContent&&$('brand').closest('.top').classList.contains('stuck'))flipTo(mt,fin);else mt.innerHTML=fin.split('').map((ch,i)=>'<span style="--i:'+i+'">'+esc(ch)+'</span>').join('')}
  const f=$('fin');if(fin!==lastFin){const mm=x=>{const q=/^(\d\d):(\d\d)$/.exec(x);return q?+q[1]*60+ +q[2]:null},a=mm(lastFin),b=mm(fin),mag=a!=null&&b!=null?Math.min(Math.abs(b-a),1440-Math.abs(b-a)):20;
   if(lastFin&&scanNext)scan(f,fin,250,mag);else f.textContent=fin;lastFin=fin}
@@ -740,7 +759,7 @@ function renderNow(){
  const d=D(),el=$('now'),c=cur(),key=d.startedAt?(c?c.id+'|'+(c.repsDone||0)+'|'+c.m+'|'+(c.shrunk?1:0)+'|'+(timer&&timer.id===tid(c)?(timer.run?'r':'p'):'-'):'end'):'pre'+todo().length;
  if(el.dataset.key===key&&key!=='pre0')return;el.dataset.key=key;
  if(!d.startedAt){
-  el.innerHTML=todo().length?'<button class="p go" id="go">Start day</button>':'';
+  el.innerHTML=todo().length?'<p class="hint pre">tap <b>wake up</b> in your plan to start the day</p>':'';
   if($('go'))$('go').onclick=start;return;
  }
  if(!c){el.innerHTML='<div class="card end"><h2>Done for today</h2></div>';return}
@@ -955,6 +974,38 @@ function start(){
  const c=cur();if(c)c.startAt=now;save();render();
  scrollTo({top:0,behavior:'smooth'});
 }
+// ---- Build B: wake node, 7-day wake average, awake/by bedtime ----
+const minOfDay=t=>{const d=new Date(t);return d.getHours()*60+d.getMinutes()};
+const atToday=(v,base)=>{const [h,m]=v.split(':').map(Number),d=new Date(base||Date.now());d.setHours(h,m,0,0);return d.getTime()};
+const mm2hm=m=>pad(Math.floor(m/60)%24)+':'+pad(Math.round(m)%60);
+// average wake time over the last 7 days before today, from days saved on this device
+function wakeAvg(){const v=[];for(let k=1;k<=7;k++){const t=new Date();t.setDate(t.getDate()-k);const key='dp-'+t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
+  try{const x=JSON.parse(localStorage.getItem(key)||'null');if(x&&x.wokeAt)v.push(minOfDay(x.wokeAt))}catch(e){}}
+ return v.length?{m:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null}
+function openWake(){const d=D(),av=wakeAvg(),st=!!d.startedAt;
+ box.innerHTML='<h4>'+(st?'Your morning':'Ready to begin?')+'</h4>'+
+ '<p class="hint">I woke up at <span style="opacity:.7">(optional)</span></p><input class="tin" id="wk" type="time" value="'+(d.wokeAt?hm(d.wokeAt):'')+'" aria-label="Wake time">'+
+ '<p class="hint">'+(av?'average wake-up '+mm2hm(av.m)+' · last '+av.n+' day'+(av.n>1?'s':''):'your average wake-up shows here after a few days')+(st?' · started '+hm(d.startedAt):'')+'</p>'+
+ '<div class="opts">'+(st?'<button class="p" id="wkS">Save</button>':'<button class="p" id="wkGo">Start now<small>your plan begins at '+hm(Date.now())+'</small></button>')+'<button id="cx">'+(st?'Cancel':'Not yet')+'</button></div>';
+ openSheet();
+ const keep=()=>{const v=$('wk').value;if(v){let t=atToday(v);if(t>Date.now())t-=864e5;d.wokeAt=t}else delete d.wokeAt};
+ if($('wkGo'))$('wkGo').onclick=()=>{keep();pendingRender=true;closeSheet();start()};
+ if($('wkS'))$('wkS').onclick=()=>{keep();save();pendingRender=true;closeSheet()};
+ $('cx').onclick=closeSheet}
+function openBed(){const d=D();
+ box.innerHTML='<h4>awake/by</h4><p class="hint">when you want to be in bed tonight</p><input class="tin" id="bd" type="time" value="'+(d.bed?hm(d.bed):'')+'" aria-label="Bedtime">'+
+ '<div class="opts"><button class="p" id="bdS">Save</button>'+(d.bed?'<button id="bdX">Clear bedtime</button>':'')+'<button id="cx">Cancel</button></div>';
+ openSheet();
+ $('bdS').onclick=()=>{const v=$('bd').value;if(v){let t=atToday(v);const ref=d.wokeAt||d.startedAt||Date.now();if(t<ref-36e5)t+=864e5;d.bed=t}else delete d.bed;save();pendingRender=true;closeSheet()};
+ if($('bdX'))$('bdX').onclick=()=>{delete d.bed;save();pendingRender=true;closeSheet()};
+ $('cx').onclick=closeSheet}
+function renderCaps(endT){const d=D(),av=wakeAvg();
+ $('capAvg').textContent=[d.wokeAt?'woke '+hm(d.wokeAt):'',av?'avg '+mm2hm(av.m):''].filter(Boolean).join(' · ');
+ const b=$('capB');b.classList.toggle('set',!!d.bed);
+ if(!d.bed){$('capBt').textContent='+ bedtime';$('capBf').textContent='';b.classList.remove('over');return}
+ $('capBt').textContent=hm(d.bed);const free=Math.round((d.bed-endT)/60000);
+ $('capBf').textContent=free>=0?hmin(free)+' free':hmin(-free)+' over';b.classList.toggle('over',free<0)}
+{const on=(el,fn)=>{el.onclick=fn;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}}};on($('capS'),openWake);on($('capB'),openBed)}
 function stopTimer(){timer=null;try{localStorage.removeItem('dp-timer')}catch(e){}}
 function advance(){const n=cur();if(n&&!n.startAt)n.startAt=Date.now()}
 function markDone(it){justDone.add(it.id);ding();
