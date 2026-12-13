@@ -1,10 +1,13 @@
-// Leaf sizes on the tree and the resize maths (src/core/size.ts). Run: npm test
+﻿// Leaf sizes on the tree and the resize maths (src/core/size.ts). Run: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   DIM_MAX,
   DIM_MIN,
+  GRID_H,
+  GRID_W,
+  leafGrid,
   SIZES,
   SIZE_H,
   SIZE_W,
@@ -33,7 +36,7 @@ test("each size's own width and height picks that size", () => {
   for (const s of SIZES) assert.equal(nearestSize(SIZE_W[s], SIZE_H[s]), s)
 })
 
-test('fine-tuning stays within ±10%, whatever the pointer does', () => {
+test('fine-tuning stays within ﾂｱ10%, whatever the pointer does', () => {
   for (let wr = 0.2; wr < 1.4; wr += 0.03)
     for (let h = 20; h < 150; h += 7) {
       const f = fitSize(wr, h)
@@ -46,13 +49,13 @@ test('sizes that are not allowed are never picked (reps in the way)', () => {
   assert.equal(fitSize(SIZE_W.minor, SIZE_H.minor, ['major', 'xl']).w, 'major')
 })
 
-test('all four sizes stay apart even at ±10% fine-tune', () => {
+test('all four sizes stay apart even at ﾂｱ10% fine-tune', () => {
   assert.ok(SIZE_H.minor * DIM_MAX < SIZE_H.mid * DIM_MIN)
   assert.ok(SIZE_H.mid * DIM_MAX < SIZE_H.major * DIM_MIN)
   assert.ok(SIZE_H.major * DIM_MAX < SIZE_H.xl * DIM_MIN)
 })
 
-test('4x4 grid maps 1-4 small, 5-8 medium, 9-12 big, 13-16 anchor with smooth ±10% fine-tune', () => {
+test('4x4 grid maps 1-4 small, 5-8 medium, 9-12 big, 13-16 anchor with smooth ﾂｱ10% fine-tune', () => {
   assert.equal(sizeFromGridCells(1), 'minor')
   assert.equal(sizeFromGridCells(4), 'minor')
   assert.equal(sizeFromGridCells(5), 'mid')
@@ -83,4 +86,20 @@ test('a fine-tuning within 1.5% of the size is not saved; others are rounded and
   assert.equal(dimToSave(1.01, 0.99), undefined)
   assert.deepEqual(dimToSave(1.0567, 1), { w: 1.06, h: 1 })
   assert.deepEqual(dimToSave(1.3, 0.5), { w: 1.1, h: 0.9 })
+})
+
+test('the leaf takes exactly the shape lit on the 4x4 grid', () => {
+  for (let c = 1; c <= 4; c++)
+    for (let r = 1; r <= 4; r++) {
+      const g = gridFromPointer(GRID_W[c - 1], GRID_H[r - 1])
+      assert.deepEqual([g.cols, g.rows], [c, r])
+      assert.deepEqual(leafGrid(g.wanted, [c, r]), [c, r])
+    }
+  for (const s of SIZES) {
+    const [c, r] = gridForSize(s)
+    assert.equal(sizeFromGridCells(c * r), s)
+    assert.deepEqual([SIZE_W[s], SIZE_H[s]], [GRID_W[c - 1], GRID_H[r - 1]])
+  }
+  // a saved shape that no longer fits its size falls back to the size's own
+  assert.deepEqual(leafGrid('minor', [4, 4]), gridForSize('minor'))
 })

@@ -31,8 +31,8 @@ export interface RarityDef {
 export const TREE_STYLES: TreeStyleDef[] = [
   {
     id: 'default',
-    name: 'Default',
-    blurb: 'Clean straight constellation spine, uniform geometric branches & minimal base',
+    name: 'Destiny',
+    blurb: 'Set and predictable: straight dashed spine, every line connects, no random curves',
   },
   {
     id: 'organic',
@@ -48,7 +48,7 @@ export const TREE_STYLES: TreeStyleDef[] = [
 
 export const TREE_STYLE_IDS: TreeStyleId[] = TREE_STYLES.map(s => s.id)
 
-/** Safe structural style id with fallback to 'default'. */
+/** Safe structural style id with fallback to 'default' (shown as Destiny; the saved id stays 'default'). */
 export function treeStyleId(id?: string): TreeStyleId {
   return TREE_STYLE_IDS.includes(id as TreeStyleId) ? (id as TreeStyleId) : 'default'
 }

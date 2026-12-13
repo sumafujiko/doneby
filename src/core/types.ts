@@ -18,7 +18,8 @@ export interface Item {
   m: number // minutes (per rep for rep cards)
   w: Size
   skin?: 'rarity' // optional look: tier colour by size (small grey, medium blue, big purple)
-  dim?: { w: number; h: number } // fine-tuned size within its size: width and height factors, 0.9 to 1.1
+  dim?: { w: number; h: number } // old fine-tuning (no longer used: the leaf now takes its grid shape)
+  grid?: [number, number] // leaf shape on the 4×4 grid: columns × rows (its squares decide the size)
   ic: string
   d?: string
   side?: Side

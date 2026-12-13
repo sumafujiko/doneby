@@ -21,6 +21,7 @@ import {
   fromTpl,
 } from '../../core/plan'
 import { S } from '../../core/state'
+import { GRID_H, GRID_W, gridForSize, leafGrid } from '../../core/size'
 import { save } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
@@ -56,6 +57,13 @@ import { SIZE_NAME, sizeKey, startResize } from './resize'
 import { startSwipe, turnTo } from './swipe'
 import { branchHTML } from './branch'
 import { closeShell, keepShell, openShell, shellAfter } from './create'
+
+/** Inline shape for a leaf whose saved grid shape differs from its size's own. */
+function gridStyle(it: Item) {
+  const [c, r] = leafGrid(it.w || 'mid', it.grid),
+    [c0, r0] = gridForSize(it.w || 'mid')
+  return c === c0 && r === r0 ? '' : ' style="--cw:' + GRID_W[c - 1] + ';--ch:' + GRID_H[r - 1] + 'px"'
+}
 
 export const TICK = PX_CHECK
 export const GRIP =
@@ -309,7 +317,7 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     '" data-tier="' +
     tier +
     '"' +
-    (it.dim ? ' style="--fw:' + it.dim.w + ';--fh:' + it.dim.h + '"' : '') +
+    gridStyle(it) +
     '>' +
     brkHTML +
     '<span class="node"></span><div class="it"><span class="lnk">' +

@@ -4,7 +4,7 @@
 // Crossing a grid tier pops the leaf and updates its rarity live; arrow keys step across all 4 sizes.
 import type { Item, Size } from '../../core/types'
 import { resize, resizeBlock } from '../../core/reps'
-import { SIZES, SIZE_H, SIZE_W, dimToSave, gridForSize, gridFromPointer } from '../../core/size'
+import { GRID_H, GRID_W, SIZES, gridFromPointer, leafGrid } from '../../core/size'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { defaultRarityForSize, rarityDef } from '../../core/themes'
@@ -79,6 +79,8 @@ export function setSize(it: Item, r: HTMLElement, w: Size) {
   const why = resizeBlock(it, w)
   if (why) return refuse(r, why)
   if (resize(it, w) !== 'changed') return
+  delete it.grid
+  delete it.dim
   save()
   render()
   confirm(it.id, w)
@@ -112,14 +114,10 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
     ys = fromTop ? -1 : 1,
     x0 = e.clientX,
     y0 = e.clientY,
-    fw0 = it.dim?.w ?? 1,
-    fh0 = it.dim?.h ?? 1,
-    colsPx = getComputedStyle(r).gridTemplateColumns.split(' ').map(parseFloat),
-    col =
-      (out < 0 || colsPx.length > 2 ? colsPx[0] : colsPx[colsPx.length - 1]) ||
-      card.offsetWidth / (SIZE_W[w0] * fw0),
+    [c0, r0] = leafGrid(w0, it.grid),
+    col = card.offsetWidth / GRID_W[c0 - 1],
     W0 = card.offsetWidth,
-    H0 = SIZE_H[w0] * fh0,
+    H0 = GRID_H[r0 - 1],
     hStart = card.offsetHeight,
     ok = ORDER.filter(w => !resizeBlock(it, w))
 
@@ -127,11 +125,8 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
   const hud = document.createElement('div')
   hud.className = 'szgrid'
   hud.setAttribute('aria-live', 'polite')
-  const [c0, r0] = gridForSize(w0)
-  const paintHud = (cols: number, rows: number, w: Size, fw: number, blocked: string) => {
+  const paintHud = (cols: number, rows: number, w: Size, blocked: string) => {
     const tier = rarityDef(defaultRarityForSize(w))
-    const pct = Math.round((fw - 1) * 100)
-    const pctStr = pct === 0 ? '' : ' ' + (pct > 0 ? '+' : '') + pct + '%'
     hud.style.setProperty('--gcol', tier.color)
     hud.classList.toggle('no', !!blocked)
     hud.innerHTML =
@@ -144,16 +139,16 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
       ' · ' +
       cols * rows +
       'sq</b><em>' +
-      (blocked ? '✕ ' + blocked : SIZE_NAME[w] + ' · ' + tier.name + pctStr) +
+      (blocked ? '✕ ' + blocked : SIZE_NAME[w] + ' · ' + tier.name) +
       '</em></span>'
   }
-  paintHud(c0, r0, w0, fw0, '')
+  paintHud(c0, r0, w0, '')
   card.appendChild(hud)
 
   let target = w0,
     wanted = w0,
-    fw = fw0,
-    fh = fh0,
+    cols = c0,
+    rows = r0,
     moved = false
 
   const mv = (ev: PointerEvent) => {
@@ -165,22 +160,24 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
       h = H0 + dy
     const g = gridFromPointer(wr, h, ok)
     wanted = g.wanted
-    const t = g.w
-    fw = g.fw
-    fh = g.fh
-    r.style.setProperty('--fw', fw.toFixed(3))
-    r.style.setProperty('--fh', fh.toFixed(3))
-    if (t !== target) {
-      target = t
-      setCls(r, t)
-      pop(card)
-      try {
-        navigator.vibrate && navigator.vibrate(6)
-      } catch (_) {}
+    // the leaf snaps to exactly the shape lit on the grid; a blocked shape (reps in the way) keeps the last good one
+    if (g.w === g.wanted && (g.cols !== cols || g.rows !== rows)) {
+      cols = g.cols
+      rows = g.rows
+      r.style.setProperty('--cw', String(GRID_W[cols - 1]))
+      r.style.setProperty('--ch', GRID_H[rows - 1] + 'px')
+      if (g.w !== target) {
+        target = g.w
+        setCls(r, target)
+        pop(card)
+        try {
+          navigator.vibrate && navigator.vibrate(6)
+        } catch (_) {}
+      }
     }
     if (fromTop) card.style.translate = '0 ' + Math.round(hStart - card.offsetHeight) + 'px'
     const no = wanted !== target ? resizeBlock(it, wanted) : ''
-    paintHud(g.cols, g.rows, target, fw, no ? SIZE_NAME[wanted] + ': remove reps' : '')
+    paintHud(g.cols, g.rows, target, no ? SIZE_NAME[wanted] + ': remove reps' : '')
   }
 
   const up = () => {
@@ -200,9 +197,8 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
       })
     const why = wanted !== target ? resizeBlock(it, wanted) : ''
     if (resize(it, target) !== 'locked') {
-      const dim = dimToSave(fw, fh)
-      if (dim) it.dim = dim
-      else delete it.dim
+      it.grid = [cols, rows]
+      delete it.dim
       save()
     }
     render()

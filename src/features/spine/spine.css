@@ -1988,36 +1988,35 @@
     }
   }
 
-  /* ===== sizes: width and height per size (big is the reference), fine-tuned ±10% per leaf (--fw, --fh,
-     saved as it.dim). The same numbers as SIZE_W and SIZE_H in core/size.ts (tests/size.test.ts checks). ===== */
+  /* ===== sizes: each size's own 4×4 grid shape; a leaf's saved grid shape (it.grid) sets --cw and --ch inline. The same numbers as SIZE_W and SIZE_H in core/size.ts (tests/size.test.ts checks). ===== */
   .row {
-    --cw: 0.72;
-    --ch: 68px;
+    --cw: 0.82;
+    --ch: 66px;
   }
   .row.minor {
-    --cw: 0.54;
+    --cw: 0.64;
     --ch: 46px;
   }
   .row.big {
-    --cw: 0.86;
-    --ch: 88px;
+    --cw: 0.82;
+    --ch: 86px;
   }
   .row.xl {
-    --cw: 0.98;
-    --ch: 112px;
+    --cw: 1;
+    --ch: 106px;
   }
   .row > .it,
   .row.minor > .it,
   .row.big > .it,
   .row.xl > .it {
-    width: calc(100% * var(--cw) * var(--fw, 1));
+    width: calc(100% * var(--cw));
     max-width: 100%;
-    min-height: calc(var(--ch) * var(--fh, 1));
+    min-height: var(--ch);
     padding-top: 6px;
     padding-bottom: 6px;
   }
   .row > .subs {
-    width: calc(100% * var(--cw) * var(--fw, 1));
+    width: calc(100% * var(--cw));
     max-width: 100%;
   }
   .row.R > .it,
@@ -2268,7 +2267,7 @@
   }
   .lfoot {
     position: relative;
-    width: calc(100% * var(--cw) * var(--fw, 1));
+    width: calc(100% * var(--cw));
     height: 34px;
   }
   .row.R > .lfoot {

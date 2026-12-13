@@ -82,3 +82,17 @@ and headless browser verification at 390px and 1280px in light and dark.
   last two legacy `!important` lines, tightening sticky plan-header opacity & modal backdrop contrast, and widening narrow icon-card title space.
 - Checklists on leaves (as an alternative to reps) and XP / unlockable themes (future Phase 12+).
 - Native Windows & mobile port via Tauri (only after the web app feature set is complete).
+
+---
+
+## Planned — "done by what?" (nested done-by goals)
+
+Owner's note (Dec 2026), not started. Today the one question is "when will I be done with everything?". Users
+should also be able to ask "done by" for parts of the day: done with the morning routine by, done with work by,
+done with hobbies by. That means nested lists or structures: a named section of the tree (building on tree
+groups, `Item.group`) with its own finish time, shown on the spine.
+
+- Set up during the first-run introduction (onboarding) and changeable in Settings.
+- The default stays what exists now: one done-by for the whole day.
+- Open questions: can sections nest more than one level? Does each section get its own finish node and roots?
+  What happens to a section's done-by when its cards are moved out of it?

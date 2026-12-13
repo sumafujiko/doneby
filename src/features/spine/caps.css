@@ -1,6 +1,9 @@
 /* The wake-up and finish characters (spine/sprites.ts), soft 4-sided pixel sky dissolves,
    finish root/manifold/constellation base art (layered OVER the dusk fade), and end-of-plan divider. */
 @layer look {
+  .cap.gone {
+    display: none;
+  }
   .cap {
     --sp-k: var(--ink);
     --sp-m: var(--mut);

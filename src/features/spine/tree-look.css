@@ -314,6 +314,12 @@
   html.calm #list .row.sizing > .it {
     transition: none;
   }
+  /* while dragging a corner the leaf glides from one grid shape to the next */
+  .row.sizing > .it {
+    transition:
+      width 0.14s ease-out,
+      min-height 0.14s ease-out;
+  }
   .szgrid {
     position: absolute;
     left: 50%;

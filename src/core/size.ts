@@ -6,9 +6,25 @@ import type { Size } from './types'
 
 export const SIZES: Size[] = ['minor', 'mid', 'major', 'xl']
 /** width as a share of the leaf's side of the tree */
-export const SIZE_W: Record<Size, number> = { minor: 0.54, mid: 0.72, major: 0.86, xl: 0.98 }
+export const SIZE_W: Record<Size, number> = { minor: 0.64, mid: 0.82, major: 0.82, xl: 1 }
 /** height in px (a leaf may grow taller to fit its content) */
-export const SIZE_H: Record<Size, number> = { minor: 46, mid: 68, major: 88, xl: 112 }
+export const SIZE_H: Record<Size, number> = { minor: 46, mid: 66, major: 86, xl: 106 }
+
+/** The leaf's real shape on the 4×4 grid: width share per column count and height per row count.
+ *  A leaf that is c columns × r rows is exactly GRID_W[c-1] wide and GRID_H[r-1] tall, so the grid you
+ *  see while dragging is the shape you get. */
+export const GRID_W = [0.46, 0.64, 0.82, 1] as const
+export const GRID_H = [46, 66, 86, 106] as const
+export type Grid = [cols: number, rows: number]
+
+/** A saved grid shape, if it is valid and still agrees with the leaf's size (else the size's own shape). */
+export function leafGrid(w: Size, g?: unknown): Grid {
+  if (Array.isArray(g) && g.length === 2) {
+    const [c, r] = g.map(n => Math.round(Number(n)))
+    if (c >= 1 && c <= 4 && r >= 1 && r <= 4 && sizeFromGridCells(c * r) === w) return [c, r]
+  }
+  return gridForSize(w)
+}
 /** fine-tuning range within a size (±10%) */
 export const DIM_MIN = 0.9,
   DIM_MAX = 1.1
@@ -42,7 +58,7 @@ export function sizeFromGridCells(cells: number): Size {
 
 /** Default representative (cols, rows) on the 4×4 grid for each leaf size. */
 export function gridForSize(w: Size): [cols: 1 | 2 | 3 | 4, rows: 1 | 2 | 3 | 4] {
-  if (w === 'minor') return [2, 2]
+  if (w === 'minor') return [2, 1]
   if (w === 'mid') return [3, 2]
   if (w === 'major') return [3, 3]
   return [4, 4]
@@ -64,8 +80,10 @@ export interface GridFit {
  * respects `allowed` sizes (e.g. when reps block shrinking), and keeps smooth ±10% fine-tuning under the pointer.
  */
 export function gridFromPointer(wr: number, h: number, allowed: Size[] = SIZES): GridFit {
-  const cols = Math.max(1, Math.min(4, Math.round(((wr - 0.36) / (1.02 - 0.36)) * 3 + 1))) as 1 | 2 | 3 | 4
-  const rows = Math.max(1, Math.min(4, Math.round(((h - 36) / (118 - 36)) * 3 + 1))) as 1 | 2 | 3 | 4
+  const near = (xs: readonly number[], x: number) =>
+    (xs.reduce((a, _, i) => (Math.abs(xs[i] - x) < Math.abs(xs[a] - x) ? i : a), 0) + 1) as 1 | 2 | 3 | 4
+  const cols = near(GRID_W, wr)
+  const rows = near(GRID_H, h)
   const cells = cols * rows
   const wanted = sizeFromGridCells(cells)
   const from = allowed.length ? allowed : SIZES
