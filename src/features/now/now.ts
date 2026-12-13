@@ -16,6 +16,23 @@ import { moduleIdOf, sizeName, userModule, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
 
 export const C = 2 * Math.PI * 96
+/**
+ * The scan band moves in whole 4px steps: its travel (the card's height rounded up to 4px, plus the band) and the
+ * number of steps follow the card's size. Set on #now, so every NOW card drawn into it inherits them.
+ */
+let scanRO: ResizeObserver | null = null
+function fitScan(el: HTMLElement) {
+  if (scanRO || typeof ResizeObserver === 'undefined') return
+  scanRO = new ResizeObserver(() => {
+    const c = el.querySelector<HTMLElement>('.nowc')
+    if (!c) return
+    const b = parseFloat(getComputedStyle(c).getPropertyValue('--scan-b')) || 104,
+      d = Math.ceil(c.offsetHeight / 4) * 4 + b
+    el.style.setProperty('--scan-d', d + 'px')
+    el.style.setProperty('--scan-n', String(d / 4))
+  })
+  scanRO.observe(el)
+}
 const i0 = (c: Item) => info(c).t + '|' + valueText(c)
 export function renderNow() {
   const d = D(),
@@ -39,6 +56,7 @@ export function renderNow() {
       : 'pre' + todo().length
   if (el.dataset.key === key && key !== 'pre0') return
   el.dataset.key = key
+  fitScan(el)
   if (!d.startedAt) {
     el.innerHTML = todo().length
       ? '<p class="hint pre">tap <b>wake up</b> in your plan to start the day</p>'

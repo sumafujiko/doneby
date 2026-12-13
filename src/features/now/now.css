@@ -288,83 +288,63 @@
   .ringbox svg {
     transform: none;
   }
-  /* current card: scanlines */
+  /* the scan: a pixel-art radar sweep. A solid band on a 4px pixel grid moves down the card in whole 4px steps
+     (now.ts sets --scan-n and --scan-d from the card's height, so no row ever lands between pixels): one soft
+     leading row, then a trail of rows that each fade by the same step. No gaps between the pixels. It crosses the
+     card, fades out in a few hard steps, rests, repeats (12 s). */
   .nowc {
     overflow: hidden;
+    --scan-b: 104px;
   }
-  .nowc::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background: repeating-linear-gradient(
-      0deg,
-      color-mix(in srgb, var(--ink) 5%, transparent) 0 1px,
-      transparent 1px 4px
-    );
-    opacity: 0.6;
-  }
-  /* the scan: a band of square pixels (3px squares on a 4px grid) in hard-edged steps of brightness, with
-     ragged columns, that moves down in whole 4px steps. Not a smooth beam. */
-  /* the scan: square pixels sweep down the card. The leading rows are the strongest colour; behind them a
-     trail of dimmer pixels fades out in hard steps. It crosses the whole card, fades away, rests, repeats. */
   .nowc::after {
     content: '';
     position: absolute;
     left: 0;
     right: 0;
-    height: 160px;
-    top: -160px;
+    top: 0;
+    height: var(--scan-b);
     pointer-events: none;
     z-index: 0;
-    /* solid: no gaps between the pixels. The bottom two rows (the leading edge) are full colour, the trail
-       behind is a softer fill; the steps come from the masks below (hard rows, ragged 4px-wide columns). */
-    background:
-      linear-gradient(var(--acc), var(--acc)) 0 100% / 100% 8px no-repeat,
-      color-mix(in srgb, var(--acc) 60%, transparent);
-    --fade: linear-gradient(
-      transparent 0 16px,
-      rgba(0, 0, 0, 0.08) 16px 40px,
-      rgba(0, 0, 0, 0.16) 40px 64px,
-      rgba(0, 0, 0, 0.26) 64px 88px,
-      rgba(0, 0, 0, 0.38) 88px 112px,
-      rgba(0, 0, 0, 0.55) 112px 136px,
-      rgba(0, 0, 0, 0.78) 136px 152px,
-      #000 152px
+    --sc: var(--acc);
+    background: linear-gradient(
+      color-mix(in srgb, var(--sc) 4%, transparent) 0 12px,
+      color-mix(in srgb, var(--sc) 8%, transparent) 12px 24px,
+      color-mix(in srgb, var(--sc) 12%, transparent) 24px 36px,
+      color-mix(in srgb, var(--sc) 16%, transparent) 36px 48px,
+      color-mix(in srgb, var(--sc) 20%, transparent) 48px 60px,
+      color-mix(in srgb, var(--sc) 24%, transparent) 60px 72px,
+      color-mix(in srgb, var(--sc) 28%, transparent) 72px 84px,
+      color-mix(in srgb, var(--sc) 32%, transparent) 84px 96px,
+      color-mix(in srgb, var(--sc) 44%, transparent) 96px
     );
-    --rag: repeating-linear-gradient(
-      90deg,
-      #000 0 24px,
-      rgba(0, 0, 0, 0.7) 24px 32px,
-      #000 32px 44px,
-      rgba(0, 0, 0, 0.55) 44px 48px,
-      #000 48px 64px,
-      rgba(0, 0, 0, 0.85) 64px 72px
-    );
-    -webkit-mask-image: var(--fade), var(--rag);
-    -webkit-mask-composite: source-in;
-    mask-image: var(--fade), var(--rag);
-    mask-composite: intersect;
-    animation: sweep 12s infinite;
+    translate: 0 calc(-1 * var(--scan-b));
+    animation:
+      scan-move 12s steps(var(--scan-n, 60), end) infinite,
+      scan-fade 12s steps(1, end) infinite;
   }
-  @keyframes sweep {
+  @keyframes scan-move {
     0% {
-      top: -160px;
-      opacity: 1;
-      animation-timing-function: steps(110, end);
+      translate: 0 calc(-1 * var(--scan-b));
     }
-    62% {
-      top: calc(100% - 8px);
-      opacity: 1;
-      animation-timing-function: steps(8, end);
-    }
-    76% {
-      top: calc(100% + 40px);
-      opacity: 0;
-    }
+    62%,
     100% {
-      top: calc(100% + 40px);
+      translate: 0 calc(var(--scan-d, 136px) - var(--scan-b));
+    }
+  }
+  /* out in hard steps once it has crossed, back in (unseen, above the card) for the next sweep */
+  @keyframes scan-fade {
+    0%,
+    62% {
+      opacity: 1;
+    }
+    64% {
+      opacity: 0.66;
+    }
+    66% {
+      opacity: 0.33;
+    }
+    68%,
+    99% {
       opacity: 0;
     }
   }
