@@ -2,13 +2,12 @@
 
 Agreed with the owner in Dec 2026. Each step leaves the app working exactly as before.
 
-## Target structure
+## Structure (target; `src/` is as it is today, `src-tauri/` and `content/` are not built)
 
 ```
 src/
-  core/      the engine, no UI: day model, finish-time maths, storage, data migrations
-  app.ts     start-up only
-  core/      the engine, no UI: types, day model, finish-time maths, storage, modules, the doneby file format
+  main.ts    entry; app.ts is start-up only
+  core/      the engine, no UI: types, day model, finish-time maths, storage, reps, modules, stats, the doneby file format
   features/  one folder per area of the page, each with its own .ts and .css:
              head, spine (tree: keep renderList + rowCache keyed reconciliation, drag), now, list,
              sheets, settings, coffee, notes, io (import/export/AI prompt), stats
@@ -52,14 +51,13 @@ content/     moddable data, all JSON
      - `state.ts`: all shared state in one `S` object
      - `plan.ts`: today's items, card lengths and `project()` finish times
      - `store.ts`: every save and load goes through one backend interface. Browser localStorage now; the Windows app plugs in files later. It also mirrors to the Claude db.
-   - `src/fx/`: `text.ts` (scramble, split-flap, count-up), `sound.ts`, `dots.js` (the dot field behind the header).
-   - `src/ui/`, one file per area:
+   - `src/fx/`: `text.ts` (scramble, split-flap, count-up), `sound.ts`, `dots.ts` (the dot field behind the header).
+   - `src/ui/`, one file per area (now `src/features/<area>/*.ts`, see step 6):
      - `head`, `now`, `tree` (rows, drag, progress bar), `render`, `plist` (list panel), `caps` (wake and bedtime nodes)
      - `actions` (done, reps, undo, timer), `sheet` (edit, break, skip), `add`, `settings`, `coffee`, `notes`, `theme`
-   - `src/app.js` is only start-up: load, wire up buttons and timers, first render.
-   - The `ui/` files are still plain JavaScript. They get types one at a time when they are next changed.
+   - `src/app.js` (now `src/app.ts`) is only start-up: load, wire up buttons and timers, first render.
    - How it's checked: a fingerprint of every element's computed style, before and after, at 390px and 1280px in light and dark (must match exactly), plus a click-through of the main features and the production build.
-3. **Done: the doneby file format** (replaces "JSON packs"). Code: `core/format.ts` (types, validator, loose parsing of AI replies), `core/modules.ts` (built-in + user modules, fields, values), `core/exchange.ts` (plan ↔ today, log, export files), `core/prompt.ts` (the planning prompt), `ui/io.js` (import sheet, drop/paste, downloads). `npm run check:examples` validates `examples/`. The original plan:
+3. **Done: the doneby file format** (replaces "JSON packs"). Code: `core/format.ts` (types, validator, loose parsing of AI replies), `core/modules.ts` (built-in + user modules, fields, values), `core/exchange.ts` (plan ↔ today, log, export files), `core/prompt.ts` (the planning prompt), `features/io/io.ts` (import sheet, drop/paste, downloads). `npm run check:examples` validates `examples/`. The original plan:
    - `schema/doneby.schema.json`, versioned `"doneby": 1`, with parts `modules` / `plan` / `log`.
    - Built-in cards become the default module pack; same three layers (default → optional → user).
    - Import, export, `docs/FOR-AGENTS.md` and `examples/*.doneby.json`.

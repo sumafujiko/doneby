@@ -70,7 +70,7 @@ This is the source of truth for how doneby should behave and look. It was writte
 - The sticky top bar shows `done/by` plus the finish time once you scroll. The time **flaps into existence** like a departure board: each digit clacks through a couple of random digits and lands, left to right, with **no fade** (`flapIn()`). After that, changes flip only the digits that changed.
 - The `// plan` label sticks under the top bar until the plan ends. It is also a button (with a `≡` icon) that opens the **list view**.
 
-**List view:** a compact list of the plan: tick box, time (done time, `now`, or projected start), title, length. You can **tick** items (same rule: only the latest finished one can be unticked; others shake). Reordering stays in the tree. Footer: woke, start, done by, bed. On screens 1200px and wider it sits beside the tree (the main column narrows to fit) and stays open across reloads (`set.listOpen`); on narrower screens it slides in from the right over a scrim. Close with ×, Esc, or the scrim.
+**List view:** a compact list of the plan: tick box, time (done time, `now`, or projected start), title, length. You can **tick** items (same rule: only the latest finished one can be unticked; others shake) and reorder them by dragging the grip, or with ↑ ↓ on a focused grip. Footer: woke, start, done by, bed. On screens 1200px and wider it sits beside the tree (the main column narrows to fit) and stays open across reloads (`set.listOpen`); on narrower screens it slides in from the right over a scrim. Close with ×, Esc, or the scrim.
 
 **Number effects:**
 - The big finish time "scrambles" (terminal decode) when it changes. The scramble is longer the bigger the change.
@@ -95,84 +95,18 @@ This is the source of truth for how doneby should behave and look. It was writte
 
 ## 5. Data model
 
-Storage:
-- **In the Claude artifact:** the `db` capability, with documents `days/YYYY-MM-DD` and `settings/main`.
-- **Outside Claude:** `localStorage`. The day is stored under a key per date, and settings under `dp-settings`.
+The field-by-field shapes live in `src/core/types.ts` (Day, Item, Settings, Timer) and the file format in `src/core/format.ts` and `schema/doneby.schema.json`. The rules that matter:
 
-**Day item fields:**
-
-| Field | Meaning |
-|---|---|
-| `id` | unique id |
-| `k` | library key, or `c` for a custom item |
-| `t` | title |
-| `m` | minutes |
-| `w` | size: `minor`, `mid` or `major` |
-| `ic` | emoji |
-| `side` | `L` or `R` |
-| `reps`, `repsDone`, `repLog[]` | rep count, reps done, times each rep was done |
-| `status` | `todo`, `done` or `dropped` |
-| `doneAt` | when it was finished |
-| `early` | ticked before the day started |
-| `startAt` | when it started |
-| `gb` | break override (minutes) |
-| `shrunk`, `orig` | swapped for the smaller version, and the original |
-| `pushed` | moved to the end with *later* |
-| `reason` | skip or drop reason |
-| `extra` | an "or your own" item that isn't in the library |
-
-**Day fields:**
-
-| Field | Meaning |
-|---|---|
-| `items[]` | the day's items |
-| `coffee[]` | coffee log: `{t, w, dr, p}` |
-| `wrap` | evening note: `{raw, tidy, note}` |
-| `brief` | morning brief notes |
-| `gap` | default break between items, in minutes |
-| `startedAt`, `plannedEnd` | when the day started, and the planned finish at that moment |
-| `wokeAt` | when you actually woke up (optional, set from the wake node) |
-| `bed` | tonight's bedtime for the `awake/by` node (optional) |
-
-**Settings fields:**
-
-| Field | Meaning |
-|---|---|
-| `day[]` | the user's default plan template (*Save today as my day*) |
-| `lib[]` | the "yours" library |
-| `desc{}` | per-key description overrides |
-| `cafes[]`, `lastCafe` | the café list and the last café picked |
-| `theme`, `scheme`, `motion` | appearance settings |
-| `widgets{coffee,links}` | widget toggles |
-| `listOpen` | list view left open on a wide screen |
-| `libV`, `cafesV` | migration flags |
+- **In the Claude artifact:** the `db` capability, with documents `days/YYYY-MM-DD` and `settings/main`. **Outside Claude:** `localStorage`. Everything goes through `src/core/store.ts`.
+- Keys never change: `dp-YYYY-MM-DD` (a day), `dp-settings`, `dp-timer`. Field names and card keys (`brk`, `shower`, `read`…) never change either; new data is added beside the old.
+- `wokeAt` (woke up) and `startedAt` (started the day) are separate, so a late start isn't a late wake-up.
+- Reps change only through `src/core/reps.ts`. Old days that break the rep rules are repaired on load (`src/core/migrate.ts`).
 
 Settings also has: **Reset today to my day**, **Save today as my day**, **Try the fresh start**, and **Export** (JSON, Markdown, coffee CSV).
 
-## 6. Owner's private integrations (artifact only, not in this repo)
+## 6. Roadmap (agreed order)
 
-- An evening Claude scheduled task reads the day, writes a journal note to his notes app, logs coffee to a Google Sheet and writes tomorrow's brief. A morning task writes a brief.
-- The prompts for these tasks still use the old app name ("Daily plan") and the old mode fields, so they need updating.
-
-## 7. Roadmap (agreed order)
-
-Done: edit mode polish, Build B (wake node, 7-day wake average, `awake/by`, list view, day progress bar, flap-in top bar time; ported to the private artifact), design fixes, the start of the Vite + TypeScript move.
-
-- **A. UI fixes:** done (Dec 2026).
-  - The 10+ rep bar lines up with its + / −.
-  - Drag dots slide across the spine.
-  - The list view is a full-height right panel, like an artifact pane, with edit actions (move up/down, remove with undo, tap to edit, + Add).
-- **B. Finish the Vite move, step 2:** a storage adapter (`core/store.ts`) and the UI split into `src/ui/`.
-- **C. The doneby file format:** done (Dec 2026). `src/core/format.ts`, `schema/`, `examples/`, `docs/FOR-AGENTS.md`, `public/llms.txt`.
-  - Import: paste, open or drop a file, see a preview with the finish time, then replace today or add to the end.
-  - Export: copy today for an AI, export today, export everything, and copy a planning prompt.
-  - Cards carry `values` for module fields (e.g. the book), editable in the card's edit sheet. *Save as a module* stores user modules in settings (`mods`).
-  - The original plan for this phase: one versioned JSON format (`"doneby": 1`) with a JSON Schema in the repo. Three parts:
-  - **modules:** leaf definitions with typed fields and tags, and what they track.
-  - **plan:** a day.
-  - **log:** what actually happened.
-  - Built on top of it: import (paste/drop/open, with a preview, replace or append), export (JSON plus the Markdown summary for AIs), and an agent guide with example files.
-- **E. Mobile, part 1:** the installable web app (PWA) is done (Dec 2026).
+Done (Dec 2026): Build B, UI fixes, the Vite + TypeScript move, the doneby file format (import, export, planning prompt), the PWA, square pixels, feature folders, the module editor with rarity pips, the stats dashboard, and phases 1–2 of the tree (`docs/TREE.md`). Details are in git history and `docs/ARCHITECTURE.md`.
 
 **Finish the product first, port it last.** "Finished" means:
 - a plan you can produce, export and import
@@ -181,18 +115,10 @@ Done: edit mode polish, Build B (wake node, 7-day wake average, `awake/by`, list
 - one consistent design language
 
 Next, in order:
-- **F. Square pixels:** every round dot and node becomes a square pixel. See the design rule below.
-- **G. Structure:**
-  - feature folders under `src/features/`, each with its own code and CSS
-  - the UI in TypeScript
-  - readable formatting (Prettier)
-  - the blocky overrides folded into one style layer with design tokens
-- **H. Module editor and rarity theme (done):** Settings → Edit modules. Change length, reps, size, the note, the smaller version, the details to track and the links; reset a built-in or delete your own; export or import modules. Editing a module changes new cards, not the ones already on today. Size shows as one to three square pips; big cards get accent corner brackets.
-- **I. Stats dashboard (done):** the bar-chart button in the top bar. 7 / 30 / 90 days or all: time spent, cards done, skipped, done-by vs plan; time per day; time by module; time by detail (the book, the deck); finished vs planned per day; a table of the same numbers; export the range as a doneby file. Time = measured time when timed, else planned time once done.
+- **M. The tree:** the spine as an original pixel-art trunk with leaves, "create your own" in Add, themes with an original rarity system, then play mode. Plan, decisions and open questions: `docs/TREE.md`.
 - **J. Play mode** (designed, see section 2).
 - **K. Break nodes.** The `5 min` chips are plain today; ideas not decided yet.
 - **L. A single-file build** for the Claude artifact.
-- **M. The tree** (Dec 2026 brief): rep and clock fixes (phase 1 done), easier drag, the spine as an original pixel-art trunk with leaves, "create your own" in Add, themes with an original rarity system, then play mode. Plan, decisions and open questions: `docs/TREE.md`.
 - **Then port:** the PC app (Tauri, a Rust app showing the same UI), then the store mobile apps (Tauri mobile), then accounts and sync.
   - The PC app gets a data folder `Documents\doneby\`, an inbox folder that agents can drop plan files into, timer notifications and a tray icon.
 
@@ -201,12 +127,9 @@ Next, in order:
 - Data only crosses the app's edge (import, export, downloads) in the doneby file format.
 - No browser-only API without a fallback.
 
-## 8. Known gaps
+## 7. Known gaps
 
 - The planning prompt's "recent days" and *Export everything* use the days saved on this device (plus the synced db in the artifact). There is no cross-device sync on the web yet.
-- No in-app editor yet for a module's fields beyond "add a detail" on a card and *Save as a module*. The full mod editor is later.
-
 - Touch drag and long-press haven't been verified on a real phone.
-- The scheduled-task prompts are out of date (see section 6).
 - There is no licence yet; that is the owner's decision.
 - The 7-day wake average only reads days saved in this browser's `localStorage`. In the artifact, days synced from another device through `db` aren't counted unless they were also opened here.
