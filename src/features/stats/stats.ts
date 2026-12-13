@@ -9,6 +9,7 @@ import { listDays } from '../../core/store'
 import { hmin } from '../../core/time'
 import type { Day } from '../../core/types'
 import { $, esc, q } from '../../core/util'
+import { PX_CHECK } from '../../fx/icons'
 import { downloadText } from '../io/io'
 
 const RANGES: [string, number][] = [
@@ -123,7 +124,7 @@ function draw() {
           JSON.stringify(allFile(ds), null, 2),
         )
       )
-        out.innerHTML = 'Exported ✓'
+        out.innerHTML = 'Exported ' + PX_CHECK
     }
   bindTips()
 }

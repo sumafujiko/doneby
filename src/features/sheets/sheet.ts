@@ -5,6 +5,7 @@ import { D, cur, gap, info, isRep, rest, restDef, tOf, title } from '../../core/
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { $, esc, q } from '../../core/util'
+import { PX_CHECK } from '../../fx/icons'
 import { advance, finishRead, stopTimer } from '../spine/actions'
 import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { render } from '../render'
@@ -270,7 +271,8 @@ export function openDur(it: Item) {
       }),
     ])
     saveSet()
-    $('eMod').innerHTML = 'Saved as a module ✓<small>it is in Add → yours, and in exports</small>'
+    $('eMod').innerHTML =
+      'Saved as a module ' + PX_CHECK + '<small>it is in Add → Create your own, and in exports</small>'
   }
   $('cx').onclick = () => {
     sv()

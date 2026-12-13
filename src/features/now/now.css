@@ -456,8 +456,23 @@
   .ringbox .pv:not(.tk) {
     display: none;
   }
+  /* Phase 3 pixel digital readout for the NOW timer (Doto tabular pixels in a recessed LCD cell) */
   .clock {
-    font-size: clamp(40px, 10vw, 54px);
+    display: inline-block;
+    padding: 4px 10px 3px;
+    font-size: clamp(36px, 9vw, 48px);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    background:
+      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--ink) 5%, transparent) 0) 0 0 / 4px
+        4px,
+      color-mix(in srgb, var(--bg) 82%, var(--sf2));
+    border: 1px solid var(--line);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bg) 60%, transparent);
+  }
+  .running .clock {
+    border-color: color-mix(in srgb, var(--acc) 65%, var(--line));
+    text-shadow: 0 0 10px color-mix(in srgb, var(--acc) 45%, transparent);
   }
   .acts button {
     font-family: 'Space Mono', monospace;
@@ -484,7 +499,8 @@
   }
   .nowc.mini .clock {
     flex: none;
-    font-size: 26px;
+    font-size: 24px;
+    padding: 3px 8px 2px;
   }
   .nowc.mini button {
     flex: none;

@@ -16,6 +16,7 @@ import { D, DATE, mkFrom } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { $, esc, q } from '../../core/util'
+import { PX_CHECK } from '../../fx/icons'
 import { downloadText, openImport } from '../io/io'
 import { modulesFile } from '../../core/exchange'
 import { advance } from '../spine/actions'
@@ -64,7 +65,7 @@ export function openModules() {
   $('mNew').onclick = () => openModule()
   $('mOut').onclick = async () => {
     if (await downloadText('doneby modules ' + DATE + '.doneby.json', JSON.stringify(modulesFile(), null, 2)))
-      $('mOut').innerHTML = 'Exported ✓'
+      $('mOut').innerHTML = 'Exported ' + PX_CHECK
   }
   $('mIn').onclick = () => openImport()
   $('cx').onclick = closeSheet

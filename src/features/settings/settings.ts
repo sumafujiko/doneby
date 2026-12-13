@@ -7,6 +7,7 @@ import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { eur, hm } from '../../core/time'
 import { $ } from '../../core/util'
+import { PX_CHECK } from '../../fx/icons'
 import { stopTimer } from '../spine/actions'
 import { coffeeCSV } from '../coffee/coffee'
 import { render } from '../render'
@@ -219,7 +220,7 @@ export function openSettings() {
         return t
       })
     saveSet()
-    $('mSave').innerHTML = 'Saved as my day ✓'
+    $('mSave').innerHTML = 'Saved as my day ' + PX_CHECK
   }
   let armS = false
   $('mStarter').onclick = () => {
@@ -241,10 +242,10 @@ export function openSettings() {
     render()
   }
   $('mExp').onclick = async () => {
-    if (await exportAll()) $('mExp').innerHTML = 'Exported ✓'
+    if (await exportAll()) $('mExp').innerHTML = 'Exported ' + PX_CHECK
   }
   $('mDay').onclick = async () => {
-    if (await exportToday()) $('mDay').innerHTML = 'Exported ✓'
+    if (await exportToday()) $('mDay').innerHTML = 'Exported ' + PX_CHECK
   }
   $('mAI').onclick = () => copyTodayForAI($('mAI'))
   $('mAsk').onclick = () => copyPlanningPrompt($('mAsk'))

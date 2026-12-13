@@ -62,14 +62,9 @@
     cursor: default;
   }
   .wrap {
-    max-width: 720px;
+    max-width: var(--wrap-w);
     margin: 0 auto;
-    padding: 0 20px;
-  }
-  @media (min-width: 900px) {
-    main.wrap {
-      max-width: 980px;
-    }
+    padding: 0 var(--wrap-px);
   }
   .rip {
     position: absolute;
@@ -273,6 +268,36 @@
   }
   .done .tick {
     border-color: color-mix(in srgb, var(--on) 50%, transparent);
+  }
+  /* square-pixel check mark (fx/icons.ts PX_CHECK), inline and inside tick buttons */
+  .pxchk {
+    display: inline-block;
+    width: 11px;
+    height: 8px;
+    vertical-align: -1px;
+    fill: currentColor;
+    stroke: none;
+    flex: none;
+  }
+  .tick .pxchk {
+    width: 15px;
+    height: 10px;
+    fill: var(--mut);
+    stroke: none;
+  }
+  .tick:hover .pxchk {
+    fill: var(--ink);
+  }
+  .done .tick .pxchk {
+    fill: var(--on);
+  }
+  #plo .plk .pxchk {
+    width: 12px;
+    height: 8px;
+  }
+  .set.ok > span .pxchk {
+    width: 9px;
+    height: 6px;
   }
   .chip {
     border-radius: 0;

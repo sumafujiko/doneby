@@ -21,7 +21,7 @@
     height: auto;
     margin: 0;
     background: none;
-    color: color-mix(in srgb, var(--mut) 80%, transparent);
+    color: var(--stem);
     pointer-events: none;
   }
   #list .row.R > .it > .lnk {
@@ -49,7 +49,7 @@
   }
   #list .row.cur > .it > .lnk,
   #list .row.done > .it > .lnk {
-    color: var(--acc);
+    color: var(--stem-active);
   }
   /* dropped into place: the branch grows out of the node in a few pixel steps */
   #list .row.connect > .it > .lnk {

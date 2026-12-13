@@ -24,6 +24,7 @@ import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
+import { PX_CHECK } from '../../fx/icons'
 import { flipTo } from '../../fx/text'
 import { applyRep, finishRead, markDone, nope, refuse, setRep, stopTimer, undo } from './actions'
 import {
@@ -48,7 +49,7 @@ import { startSwipe, turnTo } from './swipe'
 import { branchHTML } from './branch'
 import { closeShell, keepShell, openShell, shellAfter } from './create'
 
-export const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+export const TICK = PX_CHECK
 export const GRIP =
   '<svg viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges"><rect x="3" y="2" width="2" height="2"/><rect x="9" y="2" width="2" height="2"/><rect x="3" y="6" width="2" height="2"/><rect x="9" y="6" width="2" height="2"/><rect x="3" y="10" width="2" height="2"/><rect x="9" y="10" width="2" height="2"/></svg>'
 /** A pixel hourglass: the rest between two reps. */
@@ -163,7 +164,13 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
         for (let j = 0; j < cnt; j++, k++) {
           const st = k < rd ? 'ok' : isC && k === rd ? 'now' : ''
           const tt =
-            k < rd ? '✓' : isC && k === rd ? 'now' : t0 ? hm(t0 + repStartOffset(it, k, rs, run) * 60000) : ''
+            k < rd
+              ? PX_CHECK
+              : isC && k === rd
+                ? 'now'
+                : t0
+                  ? hm(t0 + repStartOffset(it, k, rs, run) * 60000)
+                  : ''
           // the rest after this rep (none after the last): a small hourglass on the join
           const rc =
             k < n - 1 && j < cnt - 1 && rs

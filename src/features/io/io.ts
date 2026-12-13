@@ -10,6 +10,7 @@ import { S } from '../../core/state'
 import { listDays, save, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc } from '../../core/util'
+import { PX_CHECK } from '../../fx/icons'
 import { md } from '../settings/settings'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 
@@ -35,7 +36,7 @@ export async function downloadText(name: string, text: string, type = 'applicati
     return false
   }
 }
-const copy = async (text: string, btn: HTMLElement | null, label = 'Copied ✓') => {
+const copy = async (text: string, btn: HTMLElement | null, label = 'Copied ' + PX_CHECK) => {
   try {
     await navigator.clipboard.writeText(text)
     if (btn) btn.innerHTML = label
@@ -82,7 +83,7 @@ export const copyTodayForAI = (btn: HTMLElement) =>
   )
 /** A prompt to plan a day with an AI, with my modules and the last week. */
 export const copyPlanningPrompt = (btn: HTMLElement) =>
-  copy(planningPrompt(modulesFile(), recentDays(7)), btn, 'Copied ✓ paste it into your AI')
+  copy(planningPrompt(modulesFile(), recentDays(7)), btn, 'Copied ' + PX_CHECK + ' paste it into your AI')
 
 function recentDays(n: number) {
   return listDays()

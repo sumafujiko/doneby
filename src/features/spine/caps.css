@@ -9,9 +9,62 @@
     --sp-p: light-dark(color-mix(in srgb, #e0b000 45%, var(--mut)), #efe6c0);
     --sp-e: var(--bg);
     --sp-s: light-dark(color-mix(in srgb, var(--acc) 30%, var(--mut)), #f4f4f4);
+    isolation: isolate;
+  }
+  .capS > :not(.spr),
+  .capE > :not(.spr) {
+    position: relative;
+    z-index: 1;
+  }
+  /* Phase 3 sky dissolves: pixel-dithered night -> day behind wake, day -> dusk behind finish */
+  .capS::before,
+  .capE::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    inset: -2px 0;
+    pointer-events: none;
+    background-size:
+      4px 4px,
+      100% 240%;
+    background-position:
+      0 0,
+      0 0%;
+  }
+  .capS::before {
+    background-image:
+      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--bg) 55%, transparent) 0),
+      linear-gradient(180deg, var(--dawn-night) 0%, transparent 45%, var(--dawn-day) 100%);
+    animation: capSky 14s steps(14, end) infinite alternate;
+  }
+  .capE::before {
+    background-image:
+      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--bg) 55%, transparent) 0),
+      linear-gradient(180deg, var(--dusk-day) 0%, transparent 45%, var(--dusk-night) 100%);
+    animation: capSky 16s steps(14, end) infinite alternate;
+  }
+  @keyframes capSky {
+    0% {
+      background-position:
+        0 0,
+        0 0%;
+    }
+    100% {
+      background-position:
+        0 0,
+        0 100%;
+    }
+  }
+  html.calm .capS::before,
+  html.calm .capE::before {
+    animation: none;
+    background-position:
+      0 0,
+      0 55%;
   }
   .spr {
     position: absolute;
+    z-index: 1;
     top: 6px;
     left: calc(50% + 30px);
     width: 44px;

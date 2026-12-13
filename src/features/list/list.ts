@@ -7,6 +7,7 @@ import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
+import { PX_CHECK } from '../../fx/icons'
 import { markDone, stopTimer, undo } from '../spine/actions'
 import { render } from '../render'
 import { openDur } from '../sheets/sheet'
@@ -56,7 +57,9 @@ export function renderPlist() {
             ? '<button class="plk" aria-label="' +
               (dn ? 'Untick ' : 'Mark done (developer): ') +
               esc(title(it)) +
-              '">&#10003;</button>'
+              '">' +
+              PX_CHECK +
+              '</button>'
             : '<span class="plk off" aria-hidden="true"></span>') +
           '<span class="pltm">' +
           (cu && d.startedAt ? 'now' : t) +
