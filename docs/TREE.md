@@ -73,6 +73,15 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 - Follow-up: resize by dragging the corner (snaps, resists while reps are in the way, confirms); − removes the last rep; at most 20 reps; size corner cues; mirrored grab point on the flip; bigger rep blocks with a small centred hourglass and a rest total; segmented rep bars with hover; + between leaves; reset today in the header; Done By flips like the plan's times.
 - Edit / play mode switch beside the plan title; play locks the plan.
 
+**Phase 2d — tree interaction and visual foundations (done; plan: `plans/tree-interaction-visual-foundation.md`)**
+- Branches: each leaf sits above its node and a pixel branch climbs to it (curve on wide screens, hook on phones), drawn inside the leaf (`core/branch.ts`, tested).
+- Rep `+ −` fixed at the leaf's outer bottom corner; `−` always shown (dimmed when unusable); glow above, box under the leaf.
+- Sizes: one table (`core/size.ts`) tested against the CSS (fixes resize using old widths); names wrap between words, times stay on one line.
+- New leaf: a small provisional leaf with a pixel `+`; a speech bubble picker (General by category, Personal); more… opens the Add sheet. Also for the empty day.
+- Rests look the same between rows as within one; more rep and rest tests.
+- NOW scan: solid band in whole 4px steps, softer lead row, even fade.
+- Wake/finish characters: pixel rooster and sleepy moon from ASCII art, one animation per press.
+
 **Phase 3 — visual system** (can run beside phase 2; touches CSS mostly)
 - Tokens for the tree: trunk, bark texture (pixel pattern), branch, leaf frame per size.
 - Spine → trunk; card frames → leaves; connectors → stems.

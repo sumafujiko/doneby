@@ -25,7 +25,7 @@ See `docs/PROJECT_BRIEF.md` for the folders, where each feature lives, and a glo
 
 **CSS:** two cascade layers. `base` is layout and behaviour; `look` is the square, terminal-style design and always wins over `base` whatever the selector, so never use `!important`. Dots are square pixels, never circles; no rounded corners. Run `npm run format` before committing.
 
-**Reps:** change a card's reps only through `src/core/reps.ts` (tests in `tests/reps.test.ts`, run `npm test`). New third-party fonts or assets go in `docs/ASSETS.md` with their licence first.
+**Reps:** change a card's reps only through `src/core/reps.ts` (tests in `tests/reps.test.ts`, run `npm test`). Leaf sizes come from `src/core/size.ts` and branch shapes from `src/core/branch.ts`; the CSS size values must match (`tests/size.test.ts` checks). New third-party fonts or assets go in `docs/ASSETS.md` with their licence first.
 
 Node is installed on Windows (`C:\Program Files\nodejs`). Run `npm run dev` for the dev server and `npm run build` to check types and build into `dist/`.
 
