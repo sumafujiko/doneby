@@ -234,4 +234,224 @@
     margin: 40px 0;
     text-align: center;
   }
+
+  /* ===== Phase 9: monthly pixel calendar heatmap, day snapshot viewer, universal detail totals ===== */
+  .calHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .calHead h3 {
+    margin: 0;
+  }
+  .calNav {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .calNav b {
+    min-width: 132px;
+    text-align: center;
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .calNav button {
+    width: 30px;
+    height: 30px;
+    min-height: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      700 16px/1 'Space Mono',
+      monospace;
+  }
+  .calNav button:hover {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .calStreak {
+    display: inline-flex;
+    gap: 12px;
+    font:
+      400 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .calStreak b {
+    color: var(--acc);
+  }
+  .calDow,
+  .calGrid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .calDow {
+    margin-bottom: 4px;
+    text-align: center;
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .calday {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 40px;
+    padding: 4px 2px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .calday.out {
+    opacity: 0.35;
+  }
+  .calday i {
+    font-style: normal;
+    font-size: 9px;
+    opacity: 0.85;
+  }
+  .calday.lvl-1 {
+    background: color-mix(in srgb, var(--acc) 18%, var(--bg));
+    color: var(--ink);
+  }
+  .calday.lvl-2 {
+    background: color-mix(in srgb, var(--acc) 36%, var(--bg));
+    color: var(--ink);
+  }
+  .calday.lvl-3 {
+    background: color-mix(in srgb, var(--acc) 62%, var(--bg));
+    color: var(--on);
+  }
+  .calday.lvl-4 {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .calday.today {
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .calday.sel {
+    border-color: var(--ink);
+    outline: 2px solid var(--acc);
+    outline-offset: -2px;
+  }
+  .snapH {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px 12px;
+    margin-bottom: 10px;
+  }
+  .snapH h3 {
+    margin: 0;
+    color: var(--ink);
+  }
+  .snapH span {
+    font:
+      400 11px/1.3 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .snapList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .snapList li {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font-size: 13px;
+  }
+  .snapList li.sn-done .snm {
+    color: var(--confirm);
+  }
+  .snapList li.sn-dropped {
+    opacity: 0.55;
+    text-decoration: line-through;
+  }
+  .snapList .snt em {
+    font:
+      400 11px/1 'Space Mono',
+      monospace;
+    font-style: normal;
+    color: var(--mut);
+    margin-left: 6px;
+  }
+  .snapList .snl {
+    font:
+      400 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    white-space: nowrap;
+  }
+  .snapMeta {
+    margin: 10px 0 0;
+    font:
+      400 12px/1.4 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .snapNote {
+    margin: 10px 0 0;
+    padding: 8px 10px;
+    border-left: 2px solid var(--acc);
+    background: var(--bg);
+    font:
+      400 12px/1.45 'Space Mono',
+      monospace;
+    color: var(--ink);
+    white-space: pre-wrap;
+  }
+  .dtot {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 8px;
+  }
+  .dti {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .dti span {
+    font:
+      400 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .dti b {
+    font:
+      700 22px/1.1 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+  }
+  .dti small {
+    font:
+      400 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
 }

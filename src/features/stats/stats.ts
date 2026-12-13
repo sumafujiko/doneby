@@ -2,11 +2,13 @@
 // One hue (the theme accent) for magnitude, square marks, hairline grids, a tooltip on every mark,
 // and a table of the same numbers for anyone who can't use the charts.
 import { allFile } from '../../core/exchange'
-import { D, DATE } from '../../core/plan'
+import { computeNumericTotals, computeStreaks, dayHeat, monthGrid } from '../../core/history'
+import { valueText } from '../../core/modules'
+import { D, DATE, isRep, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { computeStats, rangeDates, type DayStat, type Group, type Stats } from '../../core/stats'
 import { listDays } from '../../core/store'
-import { hmin } from '../../core/time'
+import { eur, hm, hmin } from '../../core/time'
 import type { Day } from '../../core/types'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
@@ -20,7 +22,10 @@ const RANGES: [string, number][] = [
 ]
 let range = 30,
   el: HTMLElement | null = null,
-  last: HTMLElement | null = null
+  last: HTMLElement | null = null,
+  calYear = +DATE.slice(0, 4),
+  calMonth = +DATE.slice(5, 7),
+  pickedDate: string | null = DATE
 
 const days = (): Map<string, Day> => {
   const m = new Map(listDays().map(d => [d.date, d] as [string, Day]))
@@ -67,13 +72,18 @@ function draw() {
   const total = st.done + st.dropped + st.notReached
   const lates = st.days.filter(d => d.late !== undefined)
   const avgLate = lates.length ? Math.round(lates.reduce((a, d) => a + d.late!, 0) / lates.length) : null
+  const streaks = computeStreaks(map, DATE)
+  const rangeDays = dates.map(dt => map.get(dt)).filter((d): d is Day => !!d)
+  const numTotals = computeNumericTotals(rangeDays)
   el!.innerHTML =
-    '<div class="stw"><header class="sth"><h2><span class="acc">//</span> stats</h2>' +
+    '<div class="stw"><header class="sth"><h2><span class="acc">//</span> stats &amp; history</h2>' +
     '<div class="chips" id="stR">' +
     RANGES.map(
       ([l, n]) => '<button data-n="' + n + '" aria-pressed="' + (n === range) + '">' + l + '</button>',
     ).join('') +
     '</div><button id="stX" class="stx" aria-label="Close stats">×</button></header>' +
+    calendarCard(map, streaks) +
+    (pickedDate ? snapshotCard(pickedDate, map.get(pickedDate)) : '') +
     (used.length
       ? '<div class="tiles4">' +
         tile(
@@ -86,7 +96,11 @@ function draw() {
           String(st.done),
           total ? Math.round((st.done / total) * 100) + '% of ' + total + ' planned' : '',
         ) +
-        tile('skipped', String(st.dropped), st.notReached + ' not reached') +
+        tile(
+          'streak',
+          streaks.current + 'd',
+          'best ' + streaks.longest + 'd · ' + streaks.activeDays + ' active',
+        ) +
         tile(
           'done by vs plan',
           avgLate === null ? '–' : (avgLate > 0 ? '+' : avgLate < 0 ? '−' : '±') + Math.abs(avgLate) + ' min',
@@ -97,6 +111,27 @@ function draw() {
         '</div>' +
         card('time per day', perDay(st.days)) +
         card('time by module', bars(st.modules, 'mod')) +
+        (numTotals.length
+          ? card(
+              'universal detail totals',
+              '<div class="dtot">' +
+                numTotals
+                  .map(
+                    t =>
+                      '<div class="dti"><span>' +
+                      esc(t.label) +
+                      '</span><b>' +
+                      t.total +
+                      '</b><small>' +
+                      t.entries +
+                      ' ' +
+                      (t.entries === 1 ? 'entry' : 'entries') +
+                      '</small></div>',
+                  )
+                  .join('') +
+                '</div>',
+            )
+          : '') +
         (st.details.length ? card('by detail · the book, the deck…', bars(st.details, 'det')) : '') +
         (lates.length
           ? card('finished vs planned · minutes late (up) or early (down)', lateChart(st.days))
@@ -106,6 +141,32 @@ function draw() {
       : '<p class="hint stEmpty">Nothing logged in this range yet. Tick off a few cards and come back.</p>') +
     '</div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
   q('#stX', el!).onclick = closeStats
+  q('#calPrev', el!).onclick = () => {
+    calMonth--
+    if (calMonth < 1) {
+      calMonth = 12
+      calYear--
+    }
+    draw()
+  }
+  q('#calNext', el!).onclick = () => {
+    calMonth++
+    if (calMonth > 12) {
+      calMonth = 1
+      calYear++
+    }
+    draw()
+  }
+  el!.querySelectorAll<HTMLElement>('.calday').forEach(
+    b =>
+      (b.onclick = () => {
+        pickedDate = b.dataset.date!
+        const [y, m] = pickedDate.split('-').map(Number)
+        calYear = y
+        calMonth = m
+        draw()
+      }),
+  )
   el!.querySelectorAll<HTMLElement>('#stR button').forEach(
     b =>
       (b.onclick = () => {
@@ -144,6 +205,123 @@ const dlabel = (date: string) => {
 const short = (date: string) => {
   const [, m, d] = date.split('-').map(Number)
   return d + '/' + m
+}
+
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+/** Monthly pixel calendar heatmap with streaks and clickable historical days. */
+function calendarCard(byDate: Map<string, Day>, streaks: ReturnType<typeof computeStreaks>) {
+  const monthLabel = new Date(calYear, calMonth - 1, 1).toLocaleDateString(undefined, {
+    month: 'long',
+    year: 'numeric',
+  })
+  const cells = monthGrid(calYear, calMonth)
+  return (
+    '<section class="scard calCard"><div class="calHead"><h3>calendar</h3>' +
+    '<div class="calNav"><button id="calPrev" aria-label="Previous month">&#8249;</button><b>' +
+    esc(monthLabel) +
+    '</b><button id="calNext" aria-label="Next month">&#8250;</button></div>' +
+    '<div class="calStreak"><span>streak <b>' +
+    streaks.current +
+    'd</b></span><span>best <b>' +
+    streaks.longest +
+    'd</b></span></div></div>' +
+    '<div class="calDow">' +
+    DOW.map(d => '<span>' + d + '</span>').join('') +
+    '</div><div class="calGrid">' +
+    cells
+      .map(c => {
+        const h = dayHeat(byDate.get(c.date))
+        const isToday = c.date === DATE
+        const isPicked = c.date === pickedDate
+        return (
+          '<button class="calday lvl-' +
+          h.level +
+          (c.inMonth ? '' : ' out') +
+          (isToday ? ' today' : '') +
+          (isPicked ? ' sel' : '') +
+          '" data-date="' +
+          c.date +
+          '" aria-pressed="' +
+          isPicked +
+          '" aria-label="' +
+          esc(dlabel(c.date) + (h.done ? ': ' + h.done + ' done, ' + hmin(h.minutes) : ': no activity')) +
+          '"><span>' +
+          c.day +
+          '</span>' +
+          (h.done ? '<i>' + h.done + '</i>' : '') +
+          '</button>'
+        )
+      })
+      .join('') +
+    '</div></section>'
+  )
+}
+
+/** Read-only historical snapshot of one selected day (never mutates saved data). */
+function snapshotCard(date: string, d?: Day) {
+  const h = dayHeat(d)
+  const label = dlabel(date) + (date === DATE ? ' · today' : '')
+  if (!d || (!d.items.length && !d.coffee?.length && !d.wrap?.note && !d.wrap?.raw && !d.wrap?.tidy)) {
+    return (
+      '<section class="scard snapCard" id="snapCard"><div class="snapH"><h3>' +
+      esc(label) +
+      '</h3><span>no record saved</span></div><p class="hint">Nothing was recorded on this date.</p></section>'
+    )
+  }
+  const meta = [
+    d.wokeAt ? 'woke ' + hm(d.wokeAt) : '',
+    d.startedAt ? 'started ' + hm(d.startedAt) : '',
+    d.plannedEnd ? 'planned end ' + hm(d.plannedEnd) : '',
+    h.done ? h.done + '/' + h.total + ' done · ' + hmin(h.minutes) : h.total + ' planned',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const rows = d.items
+    .map(it => {
+      const mark = it.status === 'done' ? PX_CHECK : it.status === 'dropped' ? '×' : '·'
+      const len = isRep(it) ? (it.repsDone || 0) + '/' + it.reps + '×' + it.m + 'm' : it.m + 'm'
+      const val = valueText(it)
+      return (
+        '<li class="sn-' +
+        it.status +
+        '"><span class="snm">' +
+        mark +
+        '</span><span class="snt">' +
+        (it.ic ? esc(it.ic) + ' ' : '') +
+        esc(title(it)) +
+        (val ? ' <em>' + esc(val) + '</em>' : '') +
+        (it.reason ? ' <em>(' + esc(it.reason) + ')</em>' : '') +
+        '</span><span class="snl">' +
+        len +
+        (it.doneAt ? ' · ' + hm(it.doneAt) : '') +
+        '</span></li>'
+      )
+    })
+    .join('')
+  const cof =
+    d.coffee && d.coffee.length
+      ? '<p class="snapMeta">Coffee log: ' +
+        d.coffee.length +
+        ' cup' +
+        (d.coffee.length > 1 ? 's' : '') +
+        ' · ' +
+        eur(d.coffee.reduce((a, c) => a + (c.p || 0), 0)) +
+        '</p>'
+      : ''
+  const noteText = d.wrap?.tidy || d.wrap?.note || d.wrap?.raw || ''
+  const note = noteText ? '<blockquote class="snapNote">' + esc(noteText) + '</blockquote>' : ''
+  return (
+    '<section class="scard snapCard" id="snapCard"><div class="snapH"><h3>' +
+    esc(label) +
+    '</h3><span>' +
+    esc(meta) +
+    '</span></div>' +
+    (rows ? '<ul class="snapList">' + rows + '</ul>' : '') +
+    cof +
+    note +
+    '</section>'
+  )
 }
 
 /** Vertical bars, one per day. Square pixel tops; tooltip on a full-height hit column. */

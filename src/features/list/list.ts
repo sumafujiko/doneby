@@ -8,7 +8,8 @@ import { save, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { markDone, stopTimer, undo } from '../spine/actions'
+import { markDone, repDone, stopTimer, undo } from '../spine/actions'
+import { bindPlaySwipe } from '../now/swipeDone'
 import { render } from '../render'
 import { openDur } from '../sheets/sheet'
 import { GRIP, commit } from '../spine/tree'
@@ -91,6 +92,7 @@ export function renderPlist() {
       .join('') ||
     '<li><span></span><span></span><span class="plt" style="color:var(--mut)">Nothing on the plan.</span></li>'
   const ft =
+    (play ? '<span class="plHint">→ swipe right on any open item to mark done</span>' : '') +
     (d.wokeAt ? '<span>woke <b>' + hm(d.wokeAt) + '</b></span>' : '') +
     '<span>start <b>' +
     (d.startedAt ? hm(d.startedAt) : '--:--') +
@@ -127,7 +129,11 @@ export function renderPlist() {
           }
           undo(it)
         }
-      if (it.status === 'done' || play) return
+      if (it.status === 'done') return
+      if (play) {
+        bindPlaySwipe(li, it, () => (isRep(it) ? repDone(it) : markDone(it)))
+        return
+      }
       q('.plt', li).onclick = () => openDur(it)
       const g = q('.plg', li)
       g.onkeydown = e => {

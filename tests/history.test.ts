@@ -1,0 +1,91 @@
+// Calendar heatmap, streaks, and universal numeric detail total tests (Phase 9).
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import type { Day, Item } from '../src/core/types.ts'
+import { computeNumericTotals, computeStreaks, dayHeat, monthGrid, shiftDate } from '../src/core/history.ts'
+
+const mkItem = (p: Partial<Item> = {}): Item => ({
+  id: 'a',
+  k: 'walk',
+  t: 'Morning walk',
+  m: 30,
+  w: 'mid',
+  ic: '🚶',
+  status: 'done',
+  ...p,
+})
+
+const mkDay = (date: string, items: Item[], coffee: Day['coffee'] = []): Day => ({
+  date,
+  items,
+  coffee,
+})
+
+test('monthGrid builds a Monday-first grid covering the whole month cleanly', () => {
+  // Dec 2026 starts on Tuesday (index 1 in Mon..Sun) and has 31 days -> 35 cells
+  const grid = monthGrid(2026, 12)
+  assert.equal(grid.length, 35)
+  assert.equal(grid[0].date, '2026-11-30')
+  assert.equal(grid[0].inMonth, false)
+  assert.equal(grid[1].date, '2026-12-01')
+  assert.equal(grid[1].inMonth, true)
+  assert.equal(grid.filter(c => c.inMonth).length, 31)
+  assert.equal(shiftDate('2026-12-01', -1), '2026-11-30')
+})
+
+test('dayHeat computes 0..4 intensity levels without mutating the day', () => {
+  assert.equal(dayHeat(undefined).level, 0)
+  assert.equal(dayHeat(mkDay('2026-12-10', [mkItem({ status: 'todo' })])).level, 0)
+  assert.equal(
+    dayHeat(
+      mkDay('2026-12-11', [
+        mkItem({ m: 15, status: 'done' }),
+        mkItem({ id: 'b', status: 'todo' }),
+        mkItem({ id: 'c', status: 'todo' }),
+      ]),
+    ).level,
+    1,
+  )
+  assert.equal(dayHeat(mkDay('2026-12-12', [mkItem({ m: 60, status: 'done' })])).level, 4)
+})
+
+test('computeStreaks tracks current streak (with yesterday grace) and longest streak', () => {
+  const byDate = new Map<string, Day>([
+    ['2026-12-01', mkDay('2026-12-01', [mkItem()])],
+    ['2026-12-02', mkDay('2026-12-02', [mkItem()])],
+    ['2026-12-03', mkDay('2026-12-03', [mkItem()])],
+    ['2026-12-04', mkDay('2026-12-04', [mkItem()])],
+    ['2026-12-11', mkDay('2026-12-11', [mkItem()])],
+    ['2026-12-12', mkDay('2026-12-12', [mkItem()])],
+  ])
+  // Today is 2026-12-13 (not completed yet), yesterday was 2026-12-12 -> current streak = 2, longest = 4
+  const s1 = computeStreaks(byDate, '2026-12-13')
+  assert.deepEqual(s1, { current: 2, longest: 4, activeDays: 6 })
+
+  // Completing today extends current streak to 3
+  byDate.set('2026-12-13', mkDay('2026-12-13', [mkItem()]))
+  assert.deepEqual(computeStreaks(byDate, '2026-12-13'), { current: 3, longest: 4, activeDays: 7 })
+})
+
+test('computeNumericTotals sums universal numeric module details and legacy Day.coffee cups', () => {
+  const days: Day[] = [
+    mkDay(
+      '2026-12-11',
+      [mkItem({ k: 'run', t: 'Run', values: { distance: 5.5 } })],
+      [
+        { t: 1000, w: 'Home', p: 0 },
+        { t: 2000, w: 'Café', p: 3.5 },
+      ],
+    ),
+    mkDay('2026-12-12', [
+      mkItem({ k: 'run', t: 'Run', values: { distance: 4.5 } }),
+      mkItem({ k: 'coffee', t: 'Coffee', values: { cups: 2, spend: 4.0 } }),
+    ]),
+  ]
+  const totals = computeNumericTotals(days)
+  const byKey = new Map(totals.map(t => [t.key, t]))
+  assert.equal(byKey.get('run|distance')?.total, 10)
+  assert.equal(byKey.get('run|distance')?.entries, 2)
+  assert.equal(byKey.get('coffee|cups')?.total, 4)
+  assert.equal(byKey.get('coffee|spend')?.total, 7.5)
+})

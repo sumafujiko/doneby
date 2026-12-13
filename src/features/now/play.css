@@ -189,4 +189,100 @@
       0 0 0 2px var(--bg),
       0 0 0 4px var(--acc);
   }
+
+  /* ===== Phase 9: Play-mode green swipe-to-complete (in // list and on Play-mode leaves) ===== */
+  body.play #plo li:not(.dn),
+  body.play #list .row:not(.done) > .it {
+    position: relative;
+    touch-action: pan-y;
+  }
+  .swpDone {
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    transform: translateX(var(--swx, 0px));
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--confirm) 14%, transparent) 0 4px,
+        transparent 4px 8px
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--confirm) 42%, transparent) 0%,
+        color-mix(in srgb, var(--confirm) 20%, transparent) var(--swp, 0%),
+        transparent var(--swp, 0%)
+      );
+    box-shadow: inset 3px 0 0 var(--confirm);
+  }
+  .swpDone.swpReady {
+    border-color: var(--confirm);
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--confirm) 22%, transparent) 0 4px,
+        transparent 4px 8px
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--confirm) 62%, transparent) 0%,
+        color-mix(in srgb, var(--confirm) 30%, transparent) var(--swp, 100%),
+        transparent var(--swp, 100%)
+      );
+    box-shadow:
+      inset 4px 0 0 var(--confirm),
+      0 0 18px -8px var(--confirm);
+  }
+  .swpDone.swpConfirm {
+    animation: swpFlash 0.24s steps(4, end) forwards;
+  }
+  @keyframes swpFlash {
+    0% {
+      background-color: color-mix(in srgb, var(--confirm) 45%, var(--sf));
+      box-shadow: inset 0 0 0 2px var(--confirm);
+    }
+    55% {
+      background-color: var(--confirm);
+      color: var(--confirm-on);
+      transform: translateX(10px);
+    }
+    100% {
+      background-color: var(--confirm);
+      color: var(--confirm-on);
+      transform: translateX(0);
+    }
+  }
+  .swpCue {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border: 1px solid var(--confirm);
+    background: color-mix(in srgb, var(--confirm) 18%, var(--bg));
+    color: var(--confirm);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.4px;
+    pointer-events: none;
+  }
+  .swpReady > .swpCue {
+    background: var(--confirm);
+    color: var(--confirm-on);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--confirm) 65%, transparent);
+  }
+  .plHint {
+    display: block;
+    width: 100%;
+    color: var(--confirm);
+    font:
+      700 10px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+  }
 }

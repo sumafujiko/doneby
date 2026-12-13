@@ -13,6 +13,8 @@
     --on: #fff;
     --acc2: light-dark(color-mix(in srgb, var(--acc) 13%, #fff), color-mix(in srgb, var(--acc) 22%, #000));
     --ok: light-dark(#0a0a0a, #f4f4f4);
+    --confirm: #19c37d;
+    --confirm-on: #04170d;
     --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     --soft: cubic-bezier(0.32, 1.25, 0.6, 1);
 

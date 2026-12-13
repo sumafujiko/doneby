@@ -1,0 +1,154 @@
+// Calendar heatmap, streaks, historical day summaries, and universal numeric detail totals (Phase 9).
+// Pure, zero-DOM and zero runtime imports so node --test can run it directly.
+import type { Day } from './types'
+
+export interface CalCell {
+  date: string // YYYY-MM-DD
+  day: number
+  inMonth: boolean
+}
+
+export interface DayHeat {
+  done: number
+  total: number
+  minutes: number
+  /** 0 = unused, 1..4 = increasing completion/time intensity */
+  level: 0 | 1 | 2 | 3 | 4
+}
+
+export interface StreakInfo {
+  current: number
+  longest: number
+  activeDays: number
+}
+
+export interface DetailTotal {
+  key: string
+  label: string
+  total: number
+  entries: number
+}
+
+const pad2 = (n: number) => (n < 10 ? '0' + n : String(n))
+export const fmtDate = (y: number, m: number, d: number) => y + '-' + pad2(m) + '-' + pad2(d)
+
+/** Shift a YYYY-MM-DD date string by `deltaDays` calendar days. */
+export function shiftDate(date: string, deltaDays: number): string {
+  const [y, m, d] = date.split('-').map(Number)
+  const t = new Date(y, m - 1, d + deltaDays)
+  return fmtDate(t.getFullYear(), t.getMonth() + 1, t.getDate())
+}
+
+/** Build a Monday-first calendar grid (35 or 42 cells) for `year` and 1-based `month`. */
+export function monthGrid(year: number, month: number): CalCell[] {
+  const first = new Date(year, month - 1, 1)
+  const startDow = (first.getDay() + 6) % 7 // 0 = Mon .. 6 = Sun
+  const daysInMonth = new Date(year, month, 0).getDate()
+  const totalCells = startDow + daysInMonth <= 35 ? 35 : 42
+  const out: CalCell[] = []
+  for (let i = 0; i < totalCells; i++) {
+    const dt = new Date(year, month - 1, 1 - startDow + i)
+    const y = dt.getFullYear(),
+      m = dt.getMonth() + 1,
+      d = dt.getDate()
+    out.push({ date: fmtDate(y, m, d), day: d, inMonth: y === year && m === month })
+  }
+  return out
+}
+
+/** Compute heat level (0..4) and summary counts for one saved day without mutating it. */
+export function dayHeat(d?: Day): DayHeat {
+  if (!d) return { done: 0, total: 0, minutes: 0, level: 0 }
+  let done = 0,
+    total = 0,
+    minutes = 0
+  for (const it of d.items || []) {
+    if (it.status === 'dropped') continue
+    total++
+    if (it.status === 'done') {
+      done++
+      const reps = it.reps && it.reps > 0 ? it.reps : 1
+      minutes += it.m * reps
+    } else if (it.reps && it.repsDone) {
+      minutes += it.m * it.repsDone
+    }
+  }
+  if (done === 0 && minutes === 0) return { done: 0, total, minutes: 0, level: 0 }
+  const ratio = total > 0 ? done / total : 0
+  const level: 1 | 2 | 3 | 4 =
+    ratio >= 0.95 || minutes >= 180
+      ? 4
+      : ratio >= 0.65 || minutes >= 90
+        ? 3
+        : ratio >= 0.35 || minutes >= 40
+          ? 2
+          : 1
+  return { done, total, minutes, level }
+}
+
+/** True when a day counts as active for streak tracking (at least one item or rep completed). */
+export function isActiveDay(d?: Day): boolean {
+  const h = dayHeat(d)
+  return h.done > 0 || h.minutes > 0
+}
+
+/** Compute current and longest consecutive active-day streaks up to `today` (YYYY-MM-DD). */
+export function computeStreaks(byDate: Map<string, Day>, today: string): StreakInfo {
+  const active = [...byDate.entries()]
+    .filter(([dt, d]) => dt <= today && isActiveDay(d))
+    .map(([dt]) => dt)
+    .sort()
+  if (!active.length) return { current: 0, longest: 0, activeDays: 0 }
+  const activeSet = new Set(active)
+
+  // longest streak across all saved dates
+  let longest = 1,
+    run = 1
+  for (let i = 1; i < active.length; i++) {
+    if (shiftDate(active[i - 1], 1) === active[i]) {
+      run++
+      if (run > longest) longest = run
+    } else {
+      run = 1
+    }
+  }
+
+  // current streak: active today, OR active yesterday (grace until today's first tick)
+  let current = 0
+  let cursor = activeSet.has(today) ? today : activeSet.has(shiftDate(today, -1)) ? shiftDate(today, -1) : ''
+  while (cursor && activeSet.has(cursor)) {
+    current++
+    cursor = shiftDate(cursor, -1)
+  }
+  return { current, longest, activeDays: active.length }
+}
+
+/** Sum numeric module details across saved days (plus legacy Day.coffee cups/spend when no Coffee leaf exists). */
+export function computeNumericTotals(days: Day[]): DetailTotal[] {
+  const acc = new Map<string, DetailTotal>()
+  const add = (key: string, label: string, val: number) => {
+    if (!isFinite(val) || val === 0) return
+    const cur = acc.get(key) || { key, label, total: 0, entries: 0 }
+    cur.total = Math.round((cur.total + val) * 100) / 100
+    cur.entries++
+    acc.set(key, cur)
+  }
+  for (const d of days) {
+    let hasCoffeeLeaf = false
+    for (const it of d.items || []) {
+      if (it.status === 'dropped') continue
+      if (it.k === 'coffee' || (it.k === 'c' && it.t.trim().toLowerCase() === 'coffee')) hasCoffeeLeaf = true
+      if (!it.values) continue
+      const modName = it.t || it.k
+      for (const [k, v] of Object.entries(it.values)) {
+        if (typeof v === 'number' && isFinite(v)) add(modName.toLowerCase() + '|' + k, modName + ' · ' + k, v)
+      }
+    }
+    if (!hasCoffeeLeaf && d.coffee && d.coffee.length) {
+      add('coffee|cups', 'Coffee · cups', d.coffee.length)
+      const spend = d.coffee.reduce((s, c) => s + (c.p || 0), 0)
+      if (spend > 0) add('coffee|spend', 'Coffee · spend', spend)
+    }
+  }
+  return [...acc.values()].sort((a, b) => b.entries - a.entries || b.total - a.total)
+}

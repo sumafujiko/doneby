@@ -28,7 +28,8 @@ import { breakChipLabel, breakDef, isBreakSnipped, snipBreak } from '../../core/
 import { PX_CHECK } from '../../fx/icons'
 import { snip as snipSound } from '../../fx/sound'
 import { flipTo } from '../../fx/text'
-import { applyRep, finishRead, markDone, nope, refuse, setRep, stopTimer, undo } from './actions'
+import { applyRep, finishRead, markDone, nope, refuse, repDone, setRep, stopTimer, undo } from './actions'
+import { bindPlaySwipe } from '../now/swipeDone'
 import {
   MAX_REPS,
   addRep,
@@ -789,6 +790,12 @@ export function bindRows() {
       rz.onkeydown = e => sizeKey(e, it, r)
     })
     // + under the leaf: add the next activity, right after it (it boops out of the spine)
+    const cardEl = q<HTMLElement>('.it', r)
+    if (isPlay() && it.status !== 'done' && cardEl) {
+      bindPlaySwipe(cardEl, it, () => (isRep(it) ? repDone(it) : markDone(it)))
+    } else if (cardEl) {
+      cardEl.onpointerdown = null
+    }
     const ins = q('.ins', r)
     if (ins) ins.onclick = () => (shellAfter() === it.id ? closeShell() : openShell(it.id))
     const gb = q('.brk button.bchip', r)

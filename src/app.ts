@@ -45,7 +45,19 @@ onSaveStatus(t => {
 })
 
 const dt = new Date()
-$('date').textContent = dt.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
+const dateEl = $('date')
+dateEl.textContent = dt.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
+dateEl.setAttribute('role', 'button')
+dateEl.tabIndex = 0
+dateEl.title = 'Open calendar & day history'
+dateEl.style.cursor = 'pointer'
+dateEl.onclick = () => openStats()
+dateEl.onkeydown = e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    openStats()
+  }
+}
 $('lvB').onclick = () => ($('plist').hidden ? openPlist() : closePlist())
 $('plX').onclick = closePlist
 $('pscrim').onclick = closePlist
