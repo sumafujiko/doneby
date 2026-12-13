@@ -7,7 +7,8 @@ import { save } from '../../core/store'
 import { pad } from '../../core/time'
 import { $, esc } from '../../core/util'
 import { ding } from '../../fx/sound'
-import { markDone, repDone, setRep, toggleTimer } from '../spine/actions'
+import { markDone, repDone, toggleTimer } from '../spine/actions'
+import { repProgress, repsDoneOf } from '../../core/reps'
 import { render } from '../render'
 import { openSkip } from '../sheets/sheet'
 import { start } from '../spine/tree'
@@ -53,22 +54,31 @@ export function renderNow() {
     running = own && S.timer!.run,
     isR = isRep(c)
   const rem = c.m * 60000 - (own ? elapsed() : 0)
+  // reps as one bar, split into a segment per rep; it shows progress and is not a button
+  const rn = c.reps || 0,
+    rd = repsDoneOf(c)
   const repBar = isR
-    ? '<div class="reps">' +
-      Array.from(
-        { length: c.reps! },
-        (_, k) =>
-          '<button data-k="' +
-          k +
-          '" class="' +
-          (k < (c.repsDone || 0) ? 'on' : k === (c.repsDone || 0) ? 'now' : '') +
-          '">' +
-          (k < (c.repsDone || 0) ? '✓ ' : '') +
-          'Rep ' +
-          (k + 1) +
-          '</button>',
-      ).join('') +
-      '</div>'
+    ? '<div class="rprog" role="progressbar" aria-label="Reps done" aria-valuemin="0" aria-valuemax="' +
+      rn +
+      '" aria-valuenow="' +
+      rd +
+      '" aria-valuetext="' +
+      rd +
+      ' of ' +
+      rn +
+      ' reps done" style="--f:' +
+      (repProgress(c) * 100).toFixed(2) +
+      '%;--n:' +
+      rn +
+      '"><i></i></div><div class="rprogl"><span>rep ' +
+      Math.min(rd + 1, rn) +
+      ' of ' +
+      rn +
+      '</span><span>' +
+      rd +
+      '/' +
+      rn +
+      ' done</span></div>'
     : ''
   el.innerHTML =
     '<div class="card nowc' +
@@ -102,14 +112,13 @@ export function renderNow() {
     '</div><div class="acts"><button class="w" id="tbtn">' +
     (running ? '❚❚ Pause' : own ? '▶ Resume' : '▶ Start timer') +
     '</button><button class="p" id="done">' +
-    (isR && (c.repsDone || 0) + 1 < c.reps! ? 'Rep done' : 'Done') +
+    (isR && rd + 1 < rn ? 'Rep done' : 'Done') +
     '</button><button id="skip">' +
     (isR && c.repsDone ? 'Stop here' : 'Skip') +
     '</button></div></div>'
   $('done').onclick = () => (isR ? repDone(c) : markDone(c))
   bindRing(c)
   setTicks(rem)
-  el.querySelectorAll<HTMLElement>('.reps button').forEach(b => (b.onclick = () => setRep(c, +b.dataset.k!)))
   $('skip').onclick = openSkip
   $('tbtn').onclick = toggleTimer
   $('minus').onclick = () => {

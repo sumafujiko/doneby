@@ -1,4 +1,5 @@
 // Brings a saved day up to date with the current data model. Runs on every load; safe to run twice.
+import { normalizeReps } from './reps'
 import type { Day, Item, Side } from './types'
 import { DEF, EXTRAS } from './content'
 import { uid } from './util'
@@ -59,6 +60,14 @@ export function migrate(d: Day) {
       if (DEF[i.k]) i.w = DEF[i.k].w
     })
   }
+  // rep cards keep the rep rules (core/reps.ts); all reps ticked but not done → done
+  d.items.forEach(i => {
+    if (i.status === 'dropped') return
+    if (normalizeReps(i) === 'completed') {
+      i.status = 'done'
+      i.doneAt = i.doneAt || (i.repLog && i.repLog[i.repLog.length - 1]) || Date.now()
+    }
+  })
   // every card gets a side of the spine, alternating
   {
     let prev: Side | null = null

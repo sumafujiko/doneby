@@ -20,7 +20,8 @@ import { save } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { flipTo } from '../../fx/text'
-import { finishRead, markDone, nope, setRep, stopTimer, undo } from './actions'
+import { applyRep, finishRead, markDone, nope, setRep, stopTimer, undo } from './actions'
+import { addRep, canRemoveRep, removeRep, repsDoneOf } from '../../core/reps'
 import { render } from '../render'
 import { box, closeSheet, openDur, openGap, openSheet } from '../sheets/sheet'
 import { valueText } from '../../core/modules'
@@ -40,11 +41,11 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
   const len = isR ? (it.reps || 0) + '×' + it.m + 'm' : it.m + 'm'
   let subs = ''
   if (isR) {
-    const rd = done ? it.repsDone || it.reps || 0 : it.repsDone || 0,
+    const rd = repsDoneOf(it),
       t0 = p.map[it.id],
       n = it.reps || 0,
       cols = Math.min(3, Math.max(1, n))
-    const remOk = done ? !locked : n > Math.max(1, rd)
+    const remOk = done ? !locked : canRemoveRep(it)
     const ctl =
       '<span class="setc"><button class="sadd" aria-label="Add a rep"' +
       (done && locked ? ' disabled' : '') +
@@ -408,41 +409,26 @@ export function bindRows() {
       bar.onclick = () => {
         if (it.status !== 'done') setRep(it, +bar.dataset.k!)
       }
-    const reopen = () => {
+    // only the last finished card can be opened again (core/reps.ts does the reopening)
+    const canReopen = () => {
       const ld = lastDone()
       if (ld && ld.id !== it.id) {
         nope(r)
         return false
       }
-      it.status = 'todo'
-      delete it.doneAt
-      delete it.early
-      it.startAt = null
       return true
     }
     const sa = q('.sadd', r)
     if (sa)
       sa.onclick = () => {
-        if (it.status === 'done' && !reopen()) return
-        it.reps = (it.reps || 0) + 1
-        save()
-        render()
+        if (it.status === 'done' && !canReopen()) return
+        applyRep(it, addRep(it))
       }
     const sr = q('.srem', r)
     if (sr)
       sr.onclick = () => {
-        if (it.status === 'done') {
-          if (!reopen()) return
-          it.repsDone = Math.max(0, (it.repsDone || it.reps || 1) - 1)
-          it.repLog = (it.repLog || []).slice(0, it.repsDone)
-          if (tOf(it)) stopTimer()
-          save()
-          render()
-          return
-        }
-        it.reps = Math.max(1, it.repsDone || 0, (it.reps || 0) - 1)
-        save()
-        render()
+        if (it.status === 'done' && !canReopen()) return
+        applyRep(it, removeRep(it))
       }
     const gb = q('button.brk', r)
     if (gb) gb.onclick = () => openGap(it)
@@ -458,12 +444,7 @@ export function bindRows() {
       b =>
         (b.onclick = () => {
           const sub = b.closest<HTMLElement>('.rep')!
-          const go = () => {
-            it.reps = Math.max(it.repsDone || 0, (it.reps || 0) - 1)
-            if (it.reps && (it.repsDone || 0) >= it.reps) finishRead(it)
-            save()
-            render()
-          }
+          const go = () => applyRep(it, removeRep(it))
           if (S.RM) go()
           else
             sub.animate(

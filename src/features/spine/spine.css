@@ -529,6 +529,11 @@
     height: 40px;
     pointer-events: none;
   }
+  /* the dashed line only runs toward the card the break belongs to, not to the empty side */
+  .row.L > .brk::after,
+  .row.R > .brk::before {
+    visibility: hidden;
+  }
   .brk.sp::before,
   .brk.sp::after {
     display: none;

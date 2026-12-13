@@ -192,6 +192,7 @@ Next, in order:
 - **J. Play mode** (designed, see section 2).
 - **K. Break nodes.** The `5 min` chips are plain today; ideas not decided yet.
 - **L. A single-file build** for the Claude artifact.
+- **M. The tree** (Dec 2026 brief): rep and clock fixes (phase 1 done), easier drag, the spine as an original pixel-art trunk with leaves, "create your own" in Add, themes with an original rarity system, then play mode. Plan, decisions and open questions: `docs/TREE.md`.
 - **Then port:** the PC app (Tauri, a Rust app showing the same UI), then the store mobile apps (Tauri mobile), then accounts and sync.
   - The PC app gets a data folder `Documents\doneby\`, an inbox folder that agents can drop plan files into, timer notifications and a tray icon.
 
