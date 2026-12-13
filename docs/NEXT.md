@@ -18,13 +18,11 @@ and headless browser verification at 390px and 1280px in light and dark.
   grouped leaves (`Item.group`).
 - Core logic in `src/core/plans.ts`, unit tests in `tests/plans.test.ts`, UI in `src/features/plans/`.
 
-## Phase 8 — Interactive pixel break/recovery nodes & first-time onboarding
+## Phase 8 — Interactive pixel break/recovery nodes & first-time onboarding (done)
 
-- **Break & recovery nodes (SPEC roadmap K):** turn the plain `5 min` break chips on the spine into richer
-  pixel break nodes with optional recovery types (*Stretch*, *Water*, *Fresh air*, *Eyes off screen*, or plain
-  *Break*), quick length chips, and passing that recovery label straight into Play mode's break countdown.
-- **First-time onboarding:** a clean, skippable 3-step pixel welcome for brand-new users (no saved plan yet,
-  remembered via `Settings.onboarded`) explaining *done by*, the spine & leaf sizes, and how to start a day.
+- **Feathered wake/finish sky dissolves:** soft horizontal fade masks on `.capS::before` and `.capE::before` so sunrise/sunset pixel dissolves never cut off hard on the left and right.
+- **Break & recovery nodes (`core/breaks.ts`, `spine/breaks.css`, tested in `tests/breaks.test.ts`):** pixel icons and recovery types (*Break*, *Stretch*, *Water*, *Fresh air*, *Eyes off*, stored as additive `Item.gbt`), interactive **pixel scissors snip button (`.bsnip`)** with a stepped blade-cut & pixel-spark animation + snip sound (`fx/sound.ts`) to delete any break (`gb: 0`), quiet `+ break` restore seam in Edit mode, and passing recovery prompts directly into Play mode's break countdown.
+- **First-time onboarding (`features/onboarding/`):** skippable 3-step square-pixel tour opening once for brand-new empty workspaces (`Settings.onboarded`), with one-tap *Drop Morning routine* or *Start empty*, and replayable anytime via Settings → *Quick tour*.
 
 ## Phase 9 — Calendar & historical day viewer
 
