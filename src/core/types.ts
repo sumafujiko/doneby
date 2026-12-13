@@ -1,5 +1,6 @@
 // Data shapes stored in localStorage / the Claude db. Field names never change (see docs/SPEC.md §5).
 import type { Module, Value } from './format'
+import type { TreeThemeId } from './themes'
 
 export type Size = 'minor' | 'mid' | 'major' // small, medium, big
 export type Side = 'L' | 'R'
@@ -100,6 +101,10 @@ export interface Settings {
   cafesV?: number
   lastCafe: string
   theme: string
+  /** tree palette: terminal, cedar, signal, nightfall (Phase 5) */
+  treeTheme?: TreeThemeId
+  /** global rarity look on/off for the tree (Phase 5) */
+  rarity?: boolean
   scheme: 'system' | 'light' | 'dark'
   motion?: 'smooth' | 'reduced' | 'full' | 'retro' // full/retro: old values, read as smooth
   widgets: { coffee?: boolean; links?: boolean }

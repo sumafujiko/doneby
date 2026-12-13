@@ -6,6 +6,7 @@
 export const FORMAT = 1
 
 export type SizeName = 'small' | 'medium' | 'big'
+export type RarityName = 'routine' | 'steady' | 'keystone' | 'anchor'
 export type FieldType = 'text' | 'number' | 'choice' | 'tags'
 export type Value = string | number | string[]
 
@@ -24,6 +25,8 @@ export interface Module {
   name: string
   icon?: string
   size?: SizeName
+  /** optional rarity override; unset follows leaf size (routine / steady / keystone) */
+  rarity?: RarityName
   minutes: number // per rep for rep modules
   reps?: number
   description?: string
@@ -89,6 +92,7 @@ export interface Checked {
 }
 
 const SIZES = ['small', 'medium', 'big'],
+  RARITY_NAMES = ['routine', 'steady', 'keystone', 'anchor'],
   TYPES = ['text', 'number', 'choice', 'tags']
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
 const isStr = (x: unknown) => typeof x === 'string' && x.trim() !== ''
@@ -116,6 +120,8 @@ export function checkFile(x: unknown): Checked {
           e.push(at + '.id must be lowercase letters, numbers and dashes, e.g. "reading"')
         if (!isStr(m.name)) e.push(at + '.name is missing')
         if (!isNum(m.minutes, 1, 600)) e.push(at + '.minutes must be a number from 1 to 600')
+        if (m.rarity !== undefined && !RARITY_NAMES.includes(String(m.rarity)))
+          e.push(at + '.rarity must be one of ' + RARITY_NAMES.join(', '))
         checkCommon(m, at, e)
         if (m.fields !== undefined) {
           if (!Array.isArray(m.fields)) e.push(at + '.fields must be a list')

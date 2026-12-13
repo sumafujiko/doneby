@@ -25,6 +25,10 @@
       "enum": ["small", "medium", "big"],
       "description": "How much the card matters. Big cards are drawn larger."
     },
+    "rarity": {
+      "enum": ["routine", "steady", "keystone", "anchor"],
+      "description": "Optional visual rarity tier override for a module (defaults to size)."
+    },
     "values": {
       "type": "object",
       "description": "Field values for this card, e.g. {\"book\": \"To Kill a Mockingbird\"}.",
@@ -55,6 +59,7 @@
         "name": { "type": "string", "minLength": 1 },
         "icon": { "type": "string", "description": "One emoji." },
         "size": { "$ref": "#/$defs/size" },
+        "rarity": { "$ref": "#/$defs/rarity" },
         "minutes": {
           "type": "number",
           "minimum": 1,
@@ -91,6 +96,7 @@
         "name": { "type": "string" },
         "icon": { "type": "string" },
         "size": { "$ref": "#/$defs/size" },
+        "rarity": { "$ref": "#/$defs/rarity" },
         "minutes": { "type": "number", "minimum": 1, "maximum": 600 },
         "reps": { "type": "integer", "minimum": 0, "maximum": 50 },
         "side": { "enum": ["left", "right"] },

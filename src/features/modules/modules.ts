@@ -2,7 +2,8 @@
 // Editing a built-in saves your own copy with the same id, which overrides it; "Reset" brings the built-in back.
 // Cards already on today's spine keep what they were made with; edits apply to new cards, Add and imports.
 import { checkFile } from '../../core/format'
-import type { Field, FieldType, Module, SizeName } from '../../core/format'
+import type { Field, FieldType, Module, RarityName, SizeName } from '../../core/format'
+import { RARITY_IDS } from '../../core/themes'
 import {
   allModules,
   builtinModules,
@@ -23,6 +24,7 @@ import { advance } from '../spine/actions'
 import { box, chipRow, closeSheet, openSheet, stepper } from '../sheets/sheet'
 
 const SIZES: SizeName[] = ['small', 'medium', 'big']
+const RARITY_OPTS = ['auto', ...RARITY_IDS]
 const TYPES: FieldType[] = ['text', 'number', 'choice', 'tags']
 
 /** Rarity pips: one, two or three square pixels for small, medium, big. */
@@ -111,6 +113,8 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     '" placeholder="Name" aria-label="Name"></div>' +
     '<p>size</p>' +
     chipRow('mdS', SIZES, m.size || 'medium') +
+    '<p>rarity tier · auto follows leaf size</p>' +
+    chipRow('mdT', RARITY_OPTS, m.rarity || 'auto') +
     '<div id="mdSt">' +
     st.h +
     '</div>' +
@@ -137,6 +141,10 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
   openSheet()
   st.bind($('mdSt'))
   chips('mdS', v => (m.size = v as SizeName))
+  chips('mdT', v => {
+    if (v === 'auto') delete m.rarity
+    else m.rarity = v as RarityName
+  })
   chips('mdR', v => {
     m.reps = +v || undefined
     q('p', $('mdSt')).textContent = m.reps ? 'each rep' : 'length'

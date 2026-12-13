@@ -1,6 +1,7 @@
 // Accent theme, light/dark and the motion setting.
 import { THEMES } from '../../core/content'
 import { S } from '../../core/state'
+import { treeThemeId } from '../../core/themes'
 import { $ } from '../../core/util'
 
 export let RETRO = false
@@ -22,6 +23,8 @@ export function applyTheme() {
     delete root.dataset.theme
     r.colorScheme = ''
   }
+  root.dataset.tree = treeThemeId(S.set.treeTheme)
+  root.classList.toggle('rarityOn', !!S.set.rarity)
   const w = S.set.widgets || {}
   $('cofSec').hidden = w.coffee !== true && !(S.day && S.day.coffee && S.day.coffee.length > 0)
   window.dispatchEvent(new Event('themechange'))

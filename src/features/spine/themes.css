@@ -1,0 +1,124 @@
+/* Phase 5 layered tree themes (Terminal, Cedar, Signal, Nightfall) and original rarity tiers
+   (Routine, Steady, Keystone, Anchor). Pure CSS tokens — zero !important, square pixels only. */
+@layer base {
+  /* Terminal is the default in tokens.css; these override tree tokens cleanly in light and dark. */
+  :root[data-tree='cedar'],
+  .tprev[data-tree='cedar'] {
+    --trunk: light-dark(#c7a382, #2b1d13);
+    --trunk-bark: light-dark(#9a714d, #4b3220);
+    --trunk-edge: light-dark(#785334, #6b4930);
+    --stem: light-dark(#4e7a4a, #6ca466);
+    --leaf-bg: light-dark(#fcfaf5, #12110e);
+    --leaf-sm-edge: light-dark(#c9bda9, #312921);
+    --leaf-md-edge: light-dark(#8ea386, #3d5239);
+    --leaf-lg-edge: light-dark(#7c5838, #704c2e);
+    --leaf-sm-crn: light-dark(#b09e85, #4d4033);
+    --leaf-md-crn: light-dark(#4e7a4a, #6ca466);
+    --leaf-lg-crn: light-dark(#a65a2a, #d17c42);
+  }
+  :root[data-tree='signal'],
+  .tprev[data-tree='signal'] {
+    --trunk: light-dark(#cfd3da, #15171c);
+    --trunk-bark: light-dark(#969ea9, #2b303a);
+    --trunk-edge: light-dark(#565d68, #4b5260);
+    --stem: light-dark(#c24624, #eb5d34);
+    --leaf-bg: light-dark(#ffffff, #0b0c0f);
+    --leaf-sm-edge: light-dark(#bfc5cf, #262b34);
+    --leaf-md-edge: light-dark(#767f8c, #3d4554);
+    --leaf-lg-edge: light-dark(#c24624, #e0522b);
+    --leaf-sm-crn: light-dark(#8f98a6, #424957);
+    --leaf-md-crn: light-dark(#3b414c, #7e8796);
+    --leaf-lg-crn: light-dark(#d71921, #ff5b36);
+  }
+  :root[data-tree='nightfall'],
+  .tprev[data-tree='nightfall'] {
+    --trunk: light-dark(#c8d0e2, #151a28);
+    --trunk-bark: light-dark(#96a3c4, #283350);
+    --trunk-edge: light-dark(#6778a3, #435580);
+    --stem: light-dark(#4e69a8, #7594d9);
+    --leaf-bg: light-dark(#f8faff, #0d1018);
+    --leaf-sm-edge: light-dark(#c4cde0, #232b40);
+    --leaf-md-edge: light-dark(#8295c4, #3b4b75);
+    --leaf-lg-edge: light-dark(#546ca8, #6986cc);
+    --leaf-sm-crn: light-dark(#99a7c7, #3a4666);
+    --leaf-md-crn: light-dark(#4e69a8, #7594d9);
+    --leaf-lg-crn: light-dark(#3e5296, #9ab4f5);
+  }
+}
+
+@layer look {
+  /* ===== original rarity tiers: Routine, Steady, Keystone, Anchor ===== */
+  .row[data-tier='routine'],
+  .tp-leaf[data-tier='routine'] {
+    --tier: #8a96a3;
+  }
+  .row[data-tier='steady'],
+  .tp-leaf[data-tier='steady'] {
+    --tier: #3b8eea;
+  }
+  .row[data-tier='keystone'],
+  .tp-leaf[data-tier='keystone'] {
+    --tier: #9f6eff;
+  }
+  .row[data-tier='anchor'],
+  .tp-leaf[data-tier='anchor'] {
+    --tier: #e5a120;
+  }
+
+  /* active when global rarity is on (html.rarityOn) OR per-leaf rarity is on (.row.rar) */
+  html.rarityOn #list .row:not(.done) > .it,
+  #list .row.rar:not(.done) > .it {
+    border-color: color-mix(in srgb, var(--tier) 62%, var(--line));
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--tier) 13%, transparent),
+      transparent 58%
+    );
+    box-shadow:
+      inset 0 2px 0 color-mix(in srgb, var(--tier) 75%, transparent),
+      0 0 18px -12px var(--tier);
+  }
+  html.rarityOn #list .row:not(.done) .icw,
+  #list .row.rar:not(.done) .icw {
+    border-color: var(--tier);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier) 25%, transparent);
+  }
+  html.rarityOn #list .row:not(.cur):not(.done) > .it:not(:hover) > .crn,
+  #list .row.rar:not(.cur):not(.done) > .it:not(:hover) > .crn {
+    --k: var(--tier);
+    opacity: 0.9;
+  }
+  html.rarityOn #list .row:not(.cur):not(.done) > .it > .lnk,
+  #list .row.rar:not(.cur):not(.done) > .it > .lnk {
+    color: color-mix(in srgb, var(--tier) 72%, var(--stem));
+  }
+  /* Anchor tier: extra stepped gold trim so the defining pillar stands apart */
+  html.rarityOn #list .row[data-tier='anchor']:not(.done) > .it,
+  #list .row.rar[data-tier='anchor']:not(.done) > .it {
+    box-shadow:
+      inset 0 3px 0 var(--tier),
+      inset 0 -1px 0 color-mix(in srgb, var(--tier) 45%, transparent),
+      0 0 20px -10px var(--tier);
+  }
+  /* subtle tier tag in the leaf's name block when rarity is active */
+  .rtag {
+    display: none;
+    margin-left: 6px;
+    padding: 1px 4px;
+    border: 1px solid color-mix(in srgb, var(--tier) 60%, transparent);
+    background: color-mix(in srgb, var(--tier) 14%, transparent);
+    color: var(--tier);
+    font:
+      700 9px/1.2 'Space Mono',
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    vertical-align: middle;
+  }
+  html.rarityOn .row:not(.done):not(.minor) .rtag,
+  .row.rar:not(.done):not(.minor) .rtag,
+  html.rarityOn .row[data-tier='anchor']:not(.done) .rtag,
+  .row.rar[data-tier='anchor']:not(.done) .rtag {
+    display: inline-block;
+  }
+}

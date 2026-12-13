@@ -15,6 +15,7 @@ import { box, chipRow, closeSheet, openSheet } from '../sheets/sheet'
 import { applyTheme } from './theme'
 import { moduleIdOf, valueText } from '../../core/modules'
 import { openModules } from '../modules/modules'
+import { openThemes } from '../themes/themes'
 import { copyPlanningPrompt, copyTodayForAI, exportAll, exportToday, openImport } from '../io/io'
 
 /**
@@ -95,6 +96,7 @@ export function openSettings() {
     '<button id="mSave">Save today as my day<small>order, lengths, sizes and icons become your default</small></button>' +
     '<button id="mStarter">Try the fresh start<small>what a new person sees: wake up, breakfast, finish</small></button>' +
     '<div class="lab">modules</div><button id="mMods">Edit modules<small>your activities: length, reps, size, details to track, links</small></button>' +
+    '<div class="lab">tree &amp; rarity</div><button id="mThemes">Theme &amp; tree editor<small>tree themes, rarity tiers &amp; live mini-tree preview</small></button>' +
     '<div class="lab">plan with an AI</div><button id="mAsk">Copy a planning prompt<small>paste it into Claude or another AI, talk through your day, paste its answer back here</small></button>' +
     '<button id="mImp">Import a plan<small>paste or open a .doneby.json file · you can also drop one on the page</small></button>' +
     '<div class="lab">your data</div><button id="mAI">Copy today for an AI<small>summary + the day as a doneby file</small></button>' +
@@ -251,6 +253,7 @@ export function openSettings() {
   $('mAsk').onclick = () => copyPlanningPrompt($('mAsk'))
   $('mImp').onclick = () => openImport()
   $('mMods').onclick = () => openModules()
+  $('mThemes').onclick = () => openThemes(openSettings)
   $('mMd').onclick = async () => {
     try {
       await navigator.clipboard.writeText(md())

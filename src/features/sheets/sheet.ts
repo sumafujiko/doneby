@@ -148,7 +148,7 @@ export function openDur(it: Item) {
       ['small', 'medium', 'big'],
       it.w === 'minor' ? 'small' : it.w === 'mid' ? 'medium' : 'big',
     ) +
-    '<div class="lab">look · rarity colours by size: small grey, medium blue, big purple</div>' +
+    '<div class="lab">look · rarity tiers: routine, steady, keystone, anchor (or toggle all in Theme)</div>' +
     chipRow('eS', ['plain', 'rarity'], it.skin === 'rarity' ? 'rarity' : 'plain') +
     '<div id="stp">' +
     st.h +

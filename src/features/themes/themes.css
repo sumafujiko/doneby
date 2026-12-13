@@ -1,0 +1,311 @@
+/* Phase 5 Theme Editor button (edit mode), live mini-tree preview, theme cards, and rarity legend. */
+@layer look {
+  /* edit-mode trigger beside reset today */
+  .thmBtn {
+    min-height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    text-transform: lowercase;
+    letter-spacing: 0.3px;
+  }
+  .thmBtn:hover,
+  .thmBtn:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  body.play .thmBtn {
+    display: none;
+  }
+
+  /* ===== live mini-tree preview ===== */
+  .tprev {
+    position: relative;
+    margin: 2px 0 12px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .tp-sky {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 0;
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .tp-dawn {
+    background: linear-gradient(90deg, transparent, var(--dawn-night), var(--dawn-day), transparent);
+  }
+  .tp-dusk {
+    background: linear-gradient(90deg, transparent, var(--dusk-day), var(--dusk-night), transparent);
+  }
+  .tp-sky span {
+    width: 8px;
+    height: 8px;
+    border: 2px solid var(--acc);
+    background: var(--bg);
+    transform: rotate(45deg);
+  }
+  .tp-trunk {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    padding: 8px 0;
+  }
+  .tp-trunk::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: var(--trunk-w);
+    transform: translateX(calc(-0.5 * var(--trunk-w)));
+    border-left: 1px solid var(--trunk-edge);
+    border-right: 1px solid var(--trunk-edge);
+    background-color: var(--trunk);
+    background-image:
+      linear-gradient(90deg, var(--trunk-bark) 2px, transparent 2px),
+      linear-gradient(90deg, transparent 2px, var(--trunk-bark) 2px);
+    background-size:
+      4px 8px,
+      4px 12px;
+    background-position:
+      0 2px,
+      0 6px;
+    background-repeat: repeat-y;
+  }
+  .tp-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+    align-items: center;
+  }
+  .tp-node {
+    grid-column: 2;
+    justify-self: center;
+    width: 8px;
+    height: 8px;
+    border: 2px solid var(--mut);
+    background: var(--bg);
+    transform: rotate(45deg);
+    z-index: 2;
+  }
+  .tp-node.cur {
+    border-color: var(--acc);
+    background: var(--acc);
+  }
+  .tp-leaf {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    background: var(--leaf-bg);
+    border: 1px solid var(--leaf-md-edge);
+    font:
+      600 11px/1.2 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+  }
+  .tp-row.L .tp-leaf {
+    grid-column: 1;
+    justify-self: end;
+    border-right-width: 2px;
+  }
+  .tp-row.R .tp-leaf {
+    grid-column: 3;
+    justify-self: start;
+    border-left-width: 2px;
+  }
+  .tp-leaf.sm {
+    width: 66%;
+    border-color: var(--leaf-sm-edge);
+  }
+  .tp-leaf.md {
+    width: 82%;
+    border-color: var(--leaf-md-edge);
+  }
+  .tp-leaf.lg {
+    width: 96%;
+    border-color: var(--leaf-lg-edge);
+    padding: 7px 9px;
+  }
+  .tp-leaf i,
+  .tp-leaf em {
+    font:
+      400 10px/1 'Space Mono',
+      monospace;
+    font-style: normal;
+    color: var(--mut);
+  }
+  .tp-leaf em {
+    display: none;
+    padding: 1px 4px;
+    border: 1px solid color-mix(in srgb, var(--tier) 60%, transparent);
+    color: var(--tier);
+    font-size: 9px;
+    text-transform: uppercase;
+  }
+  .tp-stem {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 2px;
+    margin-top: -1px;
+    background: var(--stem);
+  }
+  .tp-row.L .tp-stem {
+    right: -13px;
+  }
+  .tp-row.R .tp-stem {
+    left: -13px;
+  }
+  .tp-crn {
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    --k: var(--leaf-md-crn);
+    background:
+      linear-gradient(var(--k) 0 0) 0 0 / 6px 2px,
+      linear-gradient(var(--k) 0 0) 0 0 / 2px 6px,
+      linear-gradient(var(--k) 0 0) 100% 0 / 6px 2px,
+      linear-gradient(var(--k) 0 0) 100% 0 / 2px 6px,
+      linear-gradient(var(--k) 0 0) 0 100% / 6px 2px,
+      linear-gradient(var(--k) 0 0) 0 100% / 2px 6px,
+      linear-gradient(var(--k) 0 0) 100% 100% / 6px 2px,
+      linear-gradient(var(--k) 0 0) 100% 100% / 2px 6px;
+    background-repeat: no-repeat;
+  }
+  .tp-leaf.sm .tp-crn {
+    --k: var(--leaf-sm-crn);
+  }
+  .tp-leaf.lg .tp-crn {
+    --k: var(--leaf-lg-crn);
+  }
+
+  /* preview with rarity toggled on */
+  .tprev.rarOn .tp-leaf {
+    border-color: color-mix(in srgb, var(--tier) 65%, var(--line));
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--tier) 16%, transparent),
+      transparent 65%
+    );
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--tier) 80%, transparent);
+  }
+  .tprev.rarOn .tp-leaf[data-tier='anchor'] {
+    box-shadow: inset 0 3px 0 var(--tier);
+  }
+  .tprev.rarOn .tp-leaf .tp-crn {
+    --k: var(--tier);
+  }
+  .tprev.rarOn .tp-leaf .tp-stem {
+    background: color-mix(in srgb, var(--tier) 75%, var(--stem));
+  }
+  .tprev.rarOn .tp-leaf em {
+    display: inline-block;
+  }
+
+  /* ===== tree theme cards ===== */
+  .ttgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 4px 0 12px;
+  }
+  .ttcard {
+    display: grid;
+    gap: 6px;
+    min-height: 62px;
+    padding: 8px 10px;
+    text-align: left;
+    background: var(--sf2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .ttcard[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: var(--sf);
+    box-shadow: inset 0 2px 0 var(--acc);
+  }
+  .ttsw {
+    display: flex;
+    gap: 2px;
+  }
+  .ttsw i {
+    flex: 1;
+    height: 6px;
+    border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+  .ttn {
+    display: grid;
+    gap: 2px;
+  }
+  .ttn b {
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+  }
+  .ttn small {
+    font:
+      400 11px/1.25 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+  }
+
+  /* ===== rarity legend ===== */
+  .rleg {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 8px 0 12px;
+  }
+  .rli {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 6px;
+    padding: 6px 8px;
+    border: 1px solid color-mix(in srgb, var(--tier) 45%, var(--line));
+    background: color-mix(in srgb, var(--tier) 8%, var(--sf));
+  }
+  .rlp {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .rlp b {
+    width: 5px;
+    height: 5px;
+    background: var(--tier);
+  }
+  .rli > b {
+    font:
+      700 11px/1.1 'Space Mono',
+      monospace;
+    color: var(--tier);
+  }
+  .rli > small {
+    grid-column: 1 / -1;
+    font:
+      400 11px/1.25 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+  }
+  @media (max-width: 440px) {
+    .ttgrid,
+    .rleg {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

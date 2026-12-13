@@ -42,7 +42,8 @@ import {
 import { render } from '../render'
 import { box, closeSheet, openDur, openGap, openSheet } from '../sheets/sheet'
 import { openAdd } from '../sheets/add'
-import { valueText } from '../../core/modules'
+import { findModule, moduleIdOf, valueText } from '../../core/modules'
+import { rarityDef, rarityOf } from '../../core/themes'
 import { morph } from './morph'
 import { SIZE_NAME, sizeKey, startResize } from './resize'
 import { startSwipe, turnTo } from './swipe'
@@ -236,6 +237,7 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
       totalMinutes(it, rsAll) +
       ' min in all'
     : it.m + ' min'
+  const tier = rarityOf(it.w, findModule(moduleIdOf(it))?.rarity)
   return (
     '<div class="row ' +
     side +
@@ -247,6 +249,8 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     (it.skin === 'rarity' ? ' rar' : '') +
     '" data-id="' +
     esc(it.id) +
+    '" data-tier="' +
+    tier +
     '"' +
     (it.dim ? ' style="--fw:' + it.dim.w + ';--fh:' + it.dim.h + '"' : '') +
     '>' +
@@ -306,6 +310,9 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
         '<span class="tn">' +
         esc(info(it).t) +
         '</span></span>') +
+    '<span class="rtag">' +
+    esc(rarityDef(tier).name) +
+    '</span>' +
     (valueText(it) ? '<small class="tv">' + esc(valueText(it)) + '</small>' : '') +
     (done || minor
       ? ''

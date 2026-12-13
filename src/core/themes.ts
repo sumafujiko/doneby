@@ -1,0 +1,111 @@
+// Tree themes and original rarity tiers for doneby (Phase 5).
+// Pure, zero-DOM and zero runtime imports so node --test can run it directly.
+import type { Size } from './types'
+
+export type TreeThemeId = 'terminal' | 'cedar' | 'signal' | 'nightfall'
+export type RarityId = 'routine' | 'steady' | 'keystone' | 'anchor'
+
+export interface TreeThemeDef {
+  id: TreeThemeId
+  name: string
+  blurb: string
+  /** Three preview swatch colours (trunk, bark, accent/stem) for the Theme Editor. */
+  swatches: [string, string, string]
+}
+
+export interface RarityDef {
+  id: RarityId
+  name: string
+  color: string
+  pips: 1 | 2 | 3
+  hint: string
+}
+
+export const TREE_THEMES: TreeThemeDef[] = [
+  {
+    id: 'terminal',
+    name: 'Terminal',
+    blurb: 'Crisp stone trunk & clean monochrome frames',
+    swatches: ['#d8d3ca', '#b9b1a4', '#707070'],
+  },
+  {
+    id: 'cedar',
+    name: 'Cedar',
+    blurb: 'Warm timber bark & quiet moss stems',
+    swatches: ['#8b6343', '#5c3f28', '#5e8c5a'],
+  },
+  {
+    id: 'signal',
+    name: 'Signal',
+    blurb: 'High-contrast carbon trunk & telemetry accents',
+    swatches: ['#2b2e35', '#525866', '#e0522b'],
+  },
+  {
+    id: 'nightfall',
+    name: 'Nightfall',
+    blurb: 'Cool slate-indigo trunk & silver-blue stems',
+    swatches: ['#3d4a6b', '#273049', '#6e88c4'],
+  },
+]
+
+export const TREE_THEME_IDS: TreeThemeId[] = TREE_THEMES.map(t => t.id)
+
+/** Original doneby rarity tiers (not copied from any game). */
+export const RARITIES: RarityDef[] = [
+  {
+    id: 'routine',
+    name: 'Routine',
+    color: '#8a96a3',
+    pips: 1,
+    hint: 'Small daily essentials',
+  },
+  {
+    id: 'steady',
+    name: 'Steady',
+    color: '#3b8eea',
+    pips: 2,
+    hint: 'Core medium blocks',
+  },
+  {
+    id: 'keystone',
+    name: 'Keystone',
+    color: '#9f6eff',
+    pips: 3,
+    hint: 'Big focus sessions',
+  },
+  {
+    id: 'anchor',
+    name: 'Anchor',
+    color: '#e5a120',
+    pips: 3,
+    hint: 'Defining pillar of the day (module override)',
+  },
+]
+
+export const RARITY_IDS: RarityId[] = RARITIES.map(r => r.id)
+
+/** Safe tree theme id with fallback to 'terminal'. */
+export function treeThemeId(id?: string): TreeThemeId {
+  return TREE_THEME_IDS.includes(id as TreeThemeId) ? (id as TreeThemeId) : 'terminal'
+}
+
+/** True when a string is a valid doneby rarity tier. */
+export function isRarityId(id?: unknown): id is RarityId {
+  return typeof id === 'string' && RARITY_IDS.includes(id as RarityId)
+}
+
+/** Default rarity tier derived from a leaf's size. */
+export function defaultRarityForSize(w?: Size): RarityId {
+  if (w === 'minor') return 'routine'
+  if (w === 'major') return 'keystone'
+  return 'steady'
+}
+
+/** Effective rarity tier for a leaf: an explicit module override wins, otherwise its size default. */
+export function rarityOf(w?: Size, moduleRarity?: string): RarityId {
+  return isRarityId(moduleRarity) ? moduleRarity : defaultRarityForSize(w)
+}
+
+export function rarityDef(id: RarityId): RarityDef {
+  return RARITIES.find(r => r.id === id) || RARITIES[1]
+}
