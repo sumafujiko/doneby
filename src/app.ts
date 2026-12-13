@@ -30,7 +30,7 @@ import { openSettings } from './features/settings/settings'
 import { startDots } from './fx/dots'
 import { openStats } from './features/stats/stats'
 import { initImportDrop } from './features/io/io'
-import { progBar, renderList } from './features/spine/tree'
+import { progBar, renderList, repTick } from './features/spine/tree'
 
 loadAll()
 onSaveStatus(t => {
@@ -80,6 +80,7 @@ setInterval(() => {
   }
   renderHead()
   progBar()
+  repTick()
   renderPlist()
 }, 1000)
 setInterval(() => {

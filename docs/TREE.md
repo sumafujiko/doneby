@@ -52,6 +52,14 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 - The grip icon is square pixels now (it was round dots).
 - The + on each leaf's top-right corner opens a small menu: +5 min, +1 rep (a card without reps becomes 2 reps), add a leaf right after this one. Settings → "the + on a leaf" can make it do one of those straight away instead. Kept open on purpose until the owner has tried it; the menu stays the default.
 
+**Phase 2b — desktop refinement (done)**
+- Drag: the leaf flips side live as the pointer crosses the spine (the pointer offset is corrected by the column shift, so it doesn't jump); the leaf is clamped between the wake-up and awake/by nodes and auto-scroll stops once they're in view.
+- Unrelated leaves no longer "refresh" after a reorder: `renderList` used to replace any row whose HTML changed (often only its start time); rows are now updated in place (`spine/morph.ts`), keeping elements, animations and focus.
+- Rep blocks: a 6-column grid (`repRows` in `core/reps.ts`), so 1, 2, 4, 5, 7 reps fill the width with no orphan cells or floating +/−.
+- Rest between reps (`Item.rest`, `Settings.rest`, maths in `core/reps.ts`): counted in each leaf's length and the finish time, never after the last rep; drawn as dotted joins between rep blocks. Also in the doneby file format (`rest` on a plan item).
+- Completion: ticking moved to the NOW card; plan and list only untick (developer setting brings plan ticks back). Ticked reps are locked; trying to change them shakes the leaf.
+- NOW card: one compact line while planning, ▾ for the full card. The leaf + sits inside the card, top corner on its outer side.
+
 **Phase 3 — visual system** (can run beside phase 2; touches CSS mostly)
 - Tokens for the tree: trunk, bark texture (pixel pattern), branch, leaf frame per size.
 - Spine → trunk; card frames → leaves; connectors → stems.
@@ -81,4 +89,4 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 
 ## 5. Not tested yet
 
-A real phone, real touch drag, the clock on a slow device.
+A real phone, real touch drag, the clock on a slow device. Drag was tested with simulated mouse pointer events in a desktop browser (1280px and 390px), not by hand.

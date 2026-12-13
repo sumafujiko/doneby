@@ -1,12 +1,12 @@
 // The bottom sheet and the sheets for editing a card, the break before it, and skipping.
 import type { Item, Size } from '../../core/types'
-import { DEF, GAPS, MINS, REASONS } from '../../core/content'
-import { D, cur, gap, info, isRep, tOf, title } from '../../core/plan'
+import { DEF, GAPS, MINS, REASONS, RESTS } from '../../core/content'
+import { D, cur, gap, info, isRep, rest, restDef, tOf, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { $, esc, q } from '../../core/util'
 import { advance, finishRead, stopTimer } from '../spine/actions'
-import { setReps } from '../../core/reps'
+import { repsDoneOf, setReps } from '../../core/reps'
 import { render } from '../render'
 import {
   fieldsFor,
@@ -110,10 +110,29 @@ export function stepper(
   }
   return { h, bind }
 }
+/** A short shake: this can't change (for example ticked reps; untick the card first). */
+export function shake(el: HTMLElement | null) {
+  if (!el || S.RM) return
+  el.animate(
+    [
+      { transform: 'translateX(0)' },
+      { transform: 'translateX(-7px)' },
+      { transform: 'translateX(6px)' },
+      { transform: 'translateX(-4px)' },
+      { transform: 'none' },
+    ],
+    { duration: 360, easing: 'ease-out' },
+  )
+}
 export function openDur(it: Item) {
   const isR = isRep(it)
   const st = stepper(isR ? 'each rep' : 'length', it.m, MINS, 1, 'min', (v: number) => {
     it.m = v
+  })
+  // rest between this card's reps (none after the last); the default is in Settings
+  const rs = stepper('rest between reps', rest(it), RESTS, 0, 'min', (v: number) => {
+    if (v === restDef()) delete it.rest
+    else it.rest = v
   })
   box.innerHTML =
     '<h4>Edit</h4><div class="fld" style="grid-template-columns:64px minmax(0,1fr)"><input id="eI" maxlength="4" value="' +
@@ -130,14 +149,24 @@ export function openDur(it: Item) {
     '<div id="stp">' +
     st.h +
     '</div>' +
-    '<div class="lab">sets / reps · 0 = off</div>' +
+    '<div class="lab">sets / reps · 0 = off' +
+    (it.status === 'done' ? ' · untick it to change' : repsDoneOf(it) ? ' · ticked reps stay' : '') +
+    '</div>' +
     chipRow('dr', [0, 1, 2, 3, 4, 5, 6], it.reps || 0) +
+    '<div id="rst"' +
+    (isR ? '' : ' hidden') +
+    '>' +
+    rs.h +
+    '<p class="hint">no rest after the last rep · default ' +
+    restDef() +
+    ' min (Settings)</p></div>' +
     '<div class="lab">details</div><div class="flds" id="flds">' +
     fieldsHTML(it) +
     '</div>' +
     '<div class="opts"><button class="p" id="cx">Done</button><button id="eMod">Save as a module<small>reuse it with its details, and give it to an AI</small></button><button id="eDel">Remove from today</button></div>'
   openSheet()
   st.bind($('stp'))
+  rs.bind($('rst'))
   const sv = () => {
     it.t = $('eN').value.trim() || title(it)
     it.ic = $('eI').value.trim()
@@ -161,7 +190,9 @@ export function openDur(it: Item) {
     b =>
       (b.onclick = () => {
         const r = setReps(it, +b.dataset.v!)
+        if (r === 'locked') return shake(q('#dr', box))
         if (r === 'completed') finishRead(it)
+        $('rst').hidden = !isRep(it)
         box
           .querySelectorAll<HTMLElement>('#dr button')
           .forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.v! === (it.reps || 0))))

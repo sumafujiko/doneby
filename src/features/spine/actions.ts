@@ -34,7 +34,7 @@ export function markDone(it: Item) {
 }
 /** After any rep change from core/reps.ts: finish the card if it's complete, then save and redraw. */
 export function applyRep(it: Item, r: RepResult) {
-  if (r === 'none') return
+  if (r === 'none' || r === 'locked') return
   if (r === 'completed') finishRead(it)
   if (tOf(it)) stopTimer()
   save()

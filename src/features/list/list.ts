@@ -49,10 +49,15 @@ export function renderPlist() {
           (dn ? 'dn' : '') +
           (cu ? ' cur' : '') +
           (it.w === 'minor' ? ' mn' : '') +
-          '"><button class="plk" aria-label="' +
-          (dn ? 'Untick ' : 'Mark done: ') +
-          esc(title(it)) +
-          '">&#10003;</button><span class="pltm">' +
+          '">' +
+          // ticking is a play action (the NOW card); the list only unticks, unless developer ticks are on
+          (dn || S.set.dev
+            ? '<button class="plk" aria-label="' +
+              (dn ? 'Untick ' : 'Mark done (developer): ') +
+              esc(title(it)) +
+              '">&#10003;</button>'
+            : '<span class="plk off" aria-hidden="true"></span>') +
+          '<span class="pltm">' +
           (cu && d.startedAt ? 'now' : t) +
           '</span>' +
           (dn
@@ -98,24 +103,26 @@ export function renderPlist() {
     .forEach(li => {
       const it = D().items.find(i => i.id === li.dataset.id)
       if (!it) return
-      q('.plk', li).onclick = () => {
-        if (it.status !== 'done') return markDone(it)
-        const ld = lastDone()
-        if (ld && ld.id !== it.id) {
-          if (!S.RM)
-            li.animate(
-              [
-                { transform: 'translateX(0)' },
-                { transform: 'translateX(-6px)' },
-                { transform: 'translateX(5px)' },
-                { transform: 'none' },
-              ],
-              { duration: 300 },
-            )
-          return
+      const tk = q('button.plk', li)
+      if (tk)
+        tk.onclick = () => {
+          if (it.status !== 'done') return markDone(it)
+          const ld = lastDone()
+          if (ld && ld.id !== it.id) {
+            if (!S.RM)
+              li.animate(
+                [
+                  { transform: 'translateX(0)' },
+                  { transform: 'translateX(-6px)' },
+                  { transform: 'translateX(5px)' },
+                  { transform: 'none' },
+                ],
+                { duration: 300 },
+              )
+            return
+          }
+          undo(it)
         }
-        undo(it)
-      }
       if (it.status === 'done') return
       q('.plt', li).onclick = () => openDur(it)
       const g = q('.plg', li)

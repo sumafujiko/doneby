@@ -3,7 +3,7 @@ import type { Item } from '../../core/types'
 import { KIT } from '../../core/content'
 import { D, cur, elapsed, info, isRep, tid, todo } from '../../core/plan'
 import { S } from '../../core/state'
-import { save } from '../../core/store'
+import { save, saveSet } from '../../core/store'
 import { pad } from '../../core/time'
 import { $, esc } from '../../core/util'
 import { ding } from '../../fx/sound'
@@ -33,7 +33,8 @@ export function renderNow() {
           '|' +
           i0(c) +
           '|' +
-          (S.timer && S.timer.id === tid(c) ? (S.timer.run ? 'r' : 'p') : '-')
+          (S.timer && S.timer.id === tid(c) ? (S.timer.run ? 'r' : 'p') : '-') +
+          (S.set.nowOpen ? '|open' : '|mini')
         : 'end'
       : 'pre' + todo().length
   if (el.dataset.key === key && key !== 'pre0') return
@@ -54,6 +55,32 @@ export function renderNow() {
     running = own && S.timer!.run,
     isR = isRep(c)
   const rem = c.m * 60000 - (own ? elapsed() : 0)
+  const doneLbl = isR && repsDoneOf(c) + 1 < (c.reps || 0) ? 'Rep done' : 'Done'
+  // while planning the NOW card is one compact line; the full card (dial, details, skip) opens on request.
+  // Play mode will show the full card by default.
+  if (!S.set.nowOpen) {
+    el.innerHTML =
+      '<div class="card nowc mini' +
+      (running ? ' running' : '') +
+      '"><span class="crn"></span><span class="kind">&gt; NOW' +
+      (isR ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps : '') +
+      '</span><b class="mt">' +
+      (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
+      esc(i.t) +
+      '</b><span class="clock" id="clock">' +
+      fmt(rem) +
+      '</span><button class="w" id="tbtn" aria-label="' +
+      (running ? 'Pause the timer' : own ? 'Resume the timer' : 'Start the timer') +
+      '">' +
+      (running ? '❚❚' : '▶') +
+      '</button><button class="p" id="done">' +
+      doneLbl +
+      '</button><button class="nowT" id="nowT" aria-expanded="false" aria-label="Show the full NOW card">▾</button></div>'
+    $('done').onclick = () => (isR ? repDone(c) : markDone(c))
+    $('tbtn').onclick = toggleTimer
+    $('nowT').onclick = toggleNow
+    return
+  }
   // reps as one bar, split into a segment per rep; it shows progress and is not a button
   const rn = c.reps || 0,
     rd = repsDoneOf(c)
@@ -83,7 +110,7 @@ export function renderNow() {
   el.innerHTML =
     '<div class="card nowc' +
     (running ? ' running' : '') +
-    '"><span class="crn"></span><div class="nl"><div class="kind">&gt; NOW' +
+    '"><span class="crn"></span><button class="nowT" id="nowT" aria-expanded="true" aria-label="Fold the NOW card to one line">▴</button><div class="nl"><div class="kind">&gt; NOW' +
     (isR ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps : '') +
     ' ' +
     pips(sizeName(c.w)) +
@@ -112,11 +139,12 @@ export function renderNow() {
     '</div><div class="acts"><button class="w" id="tbtn">' +
     (running ? '❚❚ Pause' : own ? '▶ Resume' : '▶ Start timer') +
     '</button><button class="p" id="done">' +
-    (isR && rd + 1 < rn ? 'Rep done' : 'Done') +
+    doneLbl +
     '</button><button id="skip">' +
     (isR && c.repsDone ? 'Stop here' : 'Skip') +
     '</button></div></div>'
   $('done').onclick = () => (isR ? repDone(c) : markDone(c))
+  $('nowT').onclick = toggleNow
   bindRing(c)
   setTicks(rem)
   $('skip').onclick = openSkip
@@ -131,6 +159,13 @@ export function renderNow() {
     save()
     render()
   }
+}
+/** Open the full NOW card, or fold it back to one line. Remembered in settings. */
+function toggleNow() {
+  S.set.nowOpen = !S.set.nowOpen
+  saveSet()
+  renderNow()
+  $('nowT')?.focus()
 }
 export function bindRing(c: Item) {
   const rb = $('rb'),

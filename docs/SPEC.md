@@ -12,7 +12,9 @@ This is the source of truth for how doneby should behave and look. It was writte
 
 ## 2. Two modes
 
-- **Edit mode** (what exists now): build and arrange the plan. You can add, drag, change sides, resize, change lengths and breaks, change reps, and minus a rep off a finished card.
+- **Edit mode** (what exists now): build and arrange the plan. You can add, drag, change sides, resize, change lengths, breaks and rests, and change reps that aren't ticked yet. Ticking is not a planning action: it happens on the NOW card (sequential, the play part). The plan and the list only untick the latest finished card. A developer setting (*Tick from the plan*) brings back plan ticks for testing.
+  - **Ticked reps are locked:** + / − and the edit sheet never change a ticked rep. On a finished card they shake it (untick it first); on a card part-way through, − stops at one rep left to do.
+  - The NOW card is one compact line while planning; ▾ opens the full card.
 - **Play mode** (designed Dec 2026, not built yet): the live day.
   - **When:** starts with **Start now** on the wake node and ends when the last card is done. *Back to planning* (Settings) returns to edit mode.
   - **Soft lock:** reorder, resize and editing upcoming lengths are hidden. A small **edit plan** button unlocks them for a moment. Still available: Done, Skip (smaller / later / drop), extending the current timer, and adding a spontaneous card.
@@ -54,13 +56,18 @@ This is the source of truth for how doneby should behave and look. It was writte
 - **big** cards are taller and use a bigger font.
 
 **Reps (sets):**
-- Rep blocks sit under the card in rows of 3. The last row stretches to fill the width.
-- Above 9 reps they collapse into one progress bar. Hovering over the bar (or tapping it on touch) splits it into numbered per-rep cubes you can tick.
-- Next to the blocks are + and − buttons. On a finished card, − takes the last rep off and unticks the card, and + adds a rep and reopens it. Both only work on the most recent finished card.
+- Rep blocks sit under the card, up to 3 a row; the last row's blocks share the full width (1 fills it, 2 halve it, 4 = 3 + one full-width, 5 = 3 + 2, 6 = 3 + 3). It is a 6-column grid where each block spans 6, 3 or 2 columns.
+- Each block has its own progress line along the bottom (full when ticked, filling live on the current rep).
+- **Rest between reps:** every gap between two reps is a rest, drawn as a dotted join (inside a row) or a dotted strip (between rows). No rest after the last rep. The rest counts in the card's length and the finish time. Default in Settings (5 min), per card in its edit sheet; 0 = no rest.
+- Above 9 reps they collapse into one progress bar.
+- + and − are joined to the end of the block (side by side for one row, stacked for more). See *Ticked reps are locked* in §2.
 
 **Drag:**
 - Drag starts with mouse-down anywhere on the card, or a long-press on touch.
 - The card follows the pointer like a pin, and a dashed tether line runs from the diamond slot on the spine to the card.
+- On wide screens the card flips to the other side's layout the moment the pointer crosses the spine (24px dead zone), not on release.
+- The card can't be dragged above the wake-up node or below the awake/by node, and the page only auto-scrolls until those nodes are in view.
+- Other cards keep their elements when one is moved: rows are updated in place (`features/spine/morph.ts`), so nothing else "refreshes".
 - Rep blocks and the +/− buttons fold away during the drag and open again on drop.
 - To cancel, drop on the "drop here to cancel" zone at the bottom or press Esc.
 
@@ -107,6 +114,8 @@ Settings also has: **Reset today to my day**, **Save today as my day**, **Try th
 ## 6. Roadmap (agreed order)
 
 Done (Dec 2026): Build B, UI fixes, the Vite + TypeScript move, the doneby file format (import, export, planning prompt), the PWA, square pixels, feature folders, the module editor with rarity pips, the stats dashboard, and phases 1–2 of the tree (`docs/TREE.md`). Details are in git history and `docs/ARCHITECTURE.md`.
+
+The longer list of agreed future requirements (saved plans, history snapshots, universal tracking, i18n, XP, onboarding, mobile tree and so on) is in `docs/PROJECT_BRIEF.md` → *Future requirements*. None of it is being built until the desktop basics are reliable.
 
 **Finish the product first, port it last.** "Finished" means:
 - a plan you can produce, export and import

@@ -4,7 +4,8 @@ import { FORMAT } from './format'
 import type { CardTpl, Day, Item } from './types'
 import { DEF } from './content'
 import { S } from './state'
-import { DATE, D, isRep, mkFrom, title } from './plan'
+import { DATE, D, isRep, mkFrom, rest, title } from './plan'
+import { totalMinutes } from './reps'
 import { atToday, hm } from './time'
 import { clearTimer } from './store'
 import {
@@ -42,6 +43,7 @@ export function planTemplates(plan: Plan, fileMods: Module[] = []): CardTpl[] {
     if (pi.side) t.side = pi.side === 'left' ? 'L' : 'R'
     if (pi.values) t.values = pi.values
     if (pi.breakBefore != null) t.gb = pi.breakBefore
+    if (pi.rest != null) t.rest = pi.rest
     if (!k) t.extra = true
     return t
   })
@@ -52,7 +54,7 @@ export function previewEnd(items: Item[], gapMin: number) {
   let t = Date.now()
   items.forEach((it, i) => {
     if (i) t += (it.gb ?? gapMin) * 60000
-    t += (isRep(it) ? (it.reps || 0) * it.m + Math.max(0, (it.reps || 0) - 1) * gapMin : it.m) * 60000
+    t += totalMinutes(it, rest(it)) * 60000
   })
   return t
 }
@@ -106,6 +108,7 @@ function itemToPlan(it: Item): PlanItem {
   if (isRep(o)) p.reps = o.reps
   if (it.side) p.side = it.side === 'L' ? 'left' : 'right'
   if (it.gb != null) p.breakBefore = it.gb
+  if (it.rest != null) p.rest = it.rest
   if (it.values && Object.keys(it.values).length) p.values = it.values
   if (!p.icon) delete p.icon
   return p

@@ -55,29 +55,41 @@ test('ticking every rep completes the card; the bar is full only then', () => {
   assert.equal(repProgress(it), 1)
 })
 
-test('− at 7 of 8 completes the card instead of leaving 7/7 not done (old bug)', () => {
+test('− at 7 of 8 is locked: planning never finishes a card, and never leaves 7/7 not done (old bug)', () => {
   const it = card(8, 7)
-  const r = removeRep(it)
-  assert.equal(r, 'completed')
-  apply(it, r)
-  valid(it)
-  assert.equal(it.reps, 7)
-})
-
-test('− on a done card unticks the last rep and reopens it', () => {
-  const it = card(4, 4, { status: 'done', doneAt: 5 })
-  assert.equal(removeRep(it), 'reopened')
-  assert.equal(it.status, 'todo')
-  assert.equal(it.repsDone, 3)
-  assert.equal(it.doneAt, undefined)
+  assert.equal(canRemoveRep(it), false)
+  assert.equal(removeRep(it), 'locked')
+  assert.equal(it.reps, 8)
+  assert.equal(it.repsDone, 7)
   valid(it)
 })
 
-test('+ on a done card reopens it with one rep to do', () => {
+test('− takes a rep that is not ticked yet, keeping one to do', () => {
+  const it = card(5, 2)
+  assert.equal(removeRep(it), 'changed')
+  assert.equal(removeRep(it), 'changed')
+  assert.equal(it.reps, 3)
+  assert.equal(removeRep(it), 'locked')
+  assert.equal(it.reps, 3)
+  valid(it)
+})
+
+test('a done card is locked: + and − change nothing (untick it first)', () => {
   const it = card(4, 4, { status: 'done', doneAt: 5 })
-  assert.equal(addRep(it), 'reopened')
-  assert.equal(it.reps, 5)
+  assert.equal(removeRep(it), 'locked')
+  assert.equal(addRep(it), 'locked')
+  assert.equal(it.status, 'done')
+  assert.equal(it.reps, 4)
   assert.equal(it.repsDone, 4)
+  assert.equal(it.doneAt, 5)
+  valid(it)
+})
+
+test('+ on an open card adds a rep to do', () => {
+  const it = card(4, 2)
+  assert.equal(addRep(it), 'changed')
+  assert.equal(it.reps, 5)
+  assert.equal(it.repsDone, 2)
   valid(it)
 })
 
@@ -110,20 +122,42 @@ test('unticking the last rep of a done card reopens it', () => {
   assert.equal(it.repsDone, 2)
 })
 
-test('setting more reps on a done card reopens it (old bug: stayed done at 7/8)', () => {
+test('the rep count of a done card is locked (old bug: it stayed done at 7/8)', () => {
   const it = card(7, 7, { status: 'done', doneAt: 5 })
-  assert.equal(setReps(it, 8), 'reopened')
+  assert.equal(setReps(it, 8), 'locked')
+  assert.equal(setReps(it, 7), 'none')
+  assert.equal(it.reps, 7)
+  assert.equal(it.status, 'done')
   valid(it)
-  assert.equal(repProgress(it), 7 / 8)
 })
 
-test('setting reps down to the reps ticked completes the card', () => {
+test('setting reps never goes down to the reps ticked: one is always left to do', () => {
   const it = card(8, 5)
-  const r = setReps(it, 3)
-  assert.equal(r, 'completed')
-  assert.equal(it.reps, 5) // never below what was ticked
-  apply(it, r)
+  assert.equal(setReps(it, 3), 'changed')
+  assert.equal(it.reps, 6)
+  assert.equal(setReps(it, 2), 'locked')
+  assert.equal(setReps(it, 0), 'locked') // reps can't be turned off once some are ticked
+  assert.equal(it.reps, 6)
   valid(it)
+})
+
+test('planning actions (+, −, set reps) never complete or reopen a card', () => {
+  let seed = 7
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let run = 0; run < 300; run++) {
+    const n = 1 + Math.floor(rnd() * 9),
+      done = rnd() < 0.3
+    const it = done ? card(n, n, { status: 'done', doneAt: 1 }) : card(n, Math.floor(rnd() * n))
+    for (let step = 0; step < 30; step++) {
+      const a = Math.floor(rnd() * 3)
+      const before = JSON.stringify(it)
+      const r = a === 0 ? addRep(it) : a === 1 ? removeRep(it) : setReps(it, Math.floor(rnd() * 10))
+      assert.ok(r !== 'completed' && r !== 'reopened', 'planning finished or reopened a card')
+      assert.equal(it.status, done ? 'done' : 'todo')
+      if (r === 'locked' || r === 'none') assert.equal(JSON.stringify(it), before, r + ' changed the card')
+      valid(it)
+    }
+  }
 })
 
 test('Reading always keeps at least one rep; other cards can turn reps off', () => {

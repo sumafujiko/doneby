@@ -17,7 +17,7 @@ When we agree, reply with ONE JSON code block in the doneby format, nothing else
 Rules:
 - items are in the order I'll do them. Use "module" with an id from my modules below when one fits; otherwise give "name" (and "icon", "size").
 - minutes is the length of the card, or of ONE rep when "reps" is set. Whole minutes, 1 to 600.
-- size is "small", "medium" or "big" (how much it matters). gap is the break between cards in minutes; "breakBefore" on an item overrides it.
+- size is "small", "medium" or "big" (how much it matters). gap is the break between cards in minutes; "breakBefore" on an item overrides it. "rest" on an item with reps is the rest in minutes between its reps (none after the last).
 - "values" holds details for the module's fields (see "fields" below), e.g. the book. You can add new keys if useful.
 - To add a new kind of activity I'll reuse, also include it in a top-level "modules" list: {"id": "japanese", "name": "Japanese flashcards", "icon": "🈁", "minutes": 20, "fields": [{"key": "deck", "label": "Deck", "type": "text"}]} and refer to it with "module": "japanese".
 - Don't add wake-up or finish cards; doneby adds those itself.

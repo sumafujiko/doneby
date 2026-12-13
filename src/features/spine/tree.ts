@@ -6,10 +6,12 @@ import {
   dur,
   elapsed,
   gap,
+  inRep,
   info,
   isRep,
   lastDone,
   project,
+  rest,
   tOf,
   tid,
   title,
@@ -21,11 +23,22 @@ import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { flipTo } from '../../fx/text'
 import { applyRep, finishRead, markDone, nope, setRep, stopTimer, undo } from './actions'
-import { addRep, canRemoveRep, removeRep, repsDoneOf, setReps } from '../../core/reps'
+import {
+  addRep,
+  canRemoveRep,
+  removeRep,
+  repRows,
+  repStartOffset,
+  repsDoneOf,
+  setReps,
+  totalMinutes,
+  type RepResult,
+} from '../../core/reps'
 import { render } from '../render'
 import { box, closeSheet, openDur, openGap, openSheet } from '../sheets/sheet'
 import { openAdd } from '../sheets/add'
 import { valueText } from '../../core/modules'
+import { morph } from './morph'
 
 export const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 export const GRIP =
@@ -37,7 +50,8 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     minor = it.w === 'minor',
     side = it.side || (ix % 2 ? 'R' : 'L'),
     ld = lastDone(),
-    locked = done && ld && ld.id !== it.id
+    locked = done && ld && ld.id !== it.id,
+    dev = !!S.set.dev
   const time = done ? (it.early ? 'earlier' : hm(it.doneAt)) : isC ? 'now' : hm(p.map[it.id])
   const len = isR ? (it.reps || 0) + '×' + it.m + 'm' : it.m + 'm'
   let subs = ''
@@ -45,75 +59,113 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     const rd = repsDoneOf(it),
       t0 = p.map[it.id],
       n = it.reps || 0,
-      cols = Math.min(3, Math.max(1, n))
-    const remOk = done ? !locked : canRemoveRep(it)
-    const ctl =
-      '<span class="setc"><button class="sadd" aria-label="Add a rep"' +
-      (done && locked ? ' disabled' : '') +
-      '>+</button><button class="srem" aria-label="' +
-      (done ? 'Take off the last rep (unticks it)' : 'Remove a rep') +
+      rs = rest(it),
+      run = inRep(it)
+    // + and −: a done card is locked (they shake it: untick first); − never takes the last rep still to do
+    const remState =
+      done || (!canRemoveRep(it) && rd > 0) ? ' aria-disabled="true"' : canRemoveRep(it) ? '' : ' disabled'
+    const ctl = (rows: number) =>
+      '<span class="setc"' +
+      (rows ? ' style="grid-row:1 / span ' + rows + '"' : '') +
+      '><button class="sadd" aria-label="' +
+      (done ? 'Add a rep (untick the card first)' : 'Add a rep') +
       '"' +
-      (remOk ? '' : ' disabled') +
+      (done ? ' aria-disabled="true"' : '') +
+      '>+</button><button class="srem" aria-label="' +
+      (done
+        ? 'Remove a rep (untick the card first)'
+        : rd > 0
+          ? 'Remove a rep (ticked reps stay)'
+          : 'Remove a rep') +
+      '"' +
+      remState +
       '>−</button></span>'
-    // 10+ reps: just a progress bar (no cube split); tapping it ticks the next rep, the − button takes one off
+    const tag = dev ? 'button' : 'span'
+    // 10+ reps: just a progress bar (no cube split); with developer ticks on, tapping it ticks the next rep
     if (n > 9) {
       subs =
-        '<div class="subs sets sq"><div class="sqw"><button class="set rbar' +
+        '<div class="subs sets sq"><div class="sqw"><' +
+        tag +
+        ' class="set rbar' +
         (isC ? ' now' : '') +
         '" style="--f:' +
         (n ? (rd / n) * 100 : 0) +
         '%" data-k="' +
         rd +
-        '" aria-label="' +
-        (done ? 'All ' + n + ' reps done' : 'Tick rep ' + (rd + 1) + ' of ' + n) +
         '"' +
-        (done ? ' disabled' : '') +
+        (dev
+          ? ' aria-label="' +
+            (done ? 'All ' + n + ' reps done' : 'Tick rep ' + (rd + 1) + ' of ' + n) +
+            '"' +
+            (done ? ' disabled' : '')
+          : ' role="img" aria-label="' + rd + ' of ' + n + ' reps done"') +
         '><b>' +
         rd +
         '/' +
         n +
-        '</b><span>reps</span></button></div>' +
-        ctl +
+        '</b><span>reps</span></' +
+        tag +
+        '></div>' +
+        ctl(0) +
         '</div>'
-    } else
-      subs =
-        '<div class="subs sets"><div class="sgrid">' +
-        Array.from(
-          { length: Math.ceil(n / 3) },
-          (_, rw) =>
-            '<div class="srow">' +
-            Array.from({ length: Math.min(3, n - rw * 3) }, (_, j) => {
-              const k = rw * 3 + j
-              const st = k < rd ? 'ok' : isC && k === rd ? 'now' : ''
-              const tt =
-                k < rd ? '✓' : isC && k === rd ? 'now' : t0 ? hm(t0 + (k - rd) * (it.m + gap()) * 60000) : ''
-              return (
-                '<button class="set ' +
-                st +
-                '" data-k="' +
-                k +
-                '" aria-label="' +
+    } else {
+      // up to three a row; the last row's blocks share the full width (a 6-column grid: span 6, 3 or 2).
+      // Each gap between reps is a rest: a dotted join inside a row, a dotted strip between rows.
+      const rows = repRows(n)
+      let k = 0,
+        cells = ''
+      rows.forEach((cnt, ri) => {
+        if (ri) cells += '<i class="rgap" aria-hidden="true"></i>'
+        for (let j = 0; j < cnt; j++, k++) {
+          const st = k < rd ? 'ok' : isC && k === rd ? 'now' : ''
+          const tt =
+            k < rd ? '✓' : isC && k === rd ? 'now' : t0 ? hm(t0 + repStartOffset(it, k, rs, run) * 60000) : ''
+          cells +=
+            '<' +
+            tag +
+            ' class="set ' +
+            st +
+            (j === cnt - 1 ? ' re' : '') +
+            '" style="grid-column:span ' +
+            6 / cnt +
+            '" data-k="' +
+            k +
+            '"' +
+            (dev
+              ? ' aria-label="' +
                 (k < rd ? 'Undo' : 'Tick') +
                 ' rep ' +
                 (k + 1) +
                 '"' +
-                (done || k < rd - 1 ? ' disabled' : '') +
-                '><b>' +
-                (k + 1) +
-                '</b><span>' +
-                tt +
-                '</span></button>'
-              )
-            }).join('') +
-            '</div>',
-        ).join('') +
-        // + and − join the end of the rep block, spanning all its rows
-        ctl.replace(
-          '<span class="setc"',
-          '<span class="setc" style="grid-row:1 / span ' + Math.ceil(n / 3) + '"',
-        ) +
-        '</div>' +
-        '</div>'
+                (done || k < rd - 1 ? ' disabled' : '')
+              : '') +
+            '><b>' +
+            (k + 1) +
+            '</b><span>' +
+            tt +
+            '</span></' +
+            tag +
+            '>'
+        }
+      })
+      subs =
+        '<div class="subs sets"><div class="sgrid' +
+        (rows.length > 1 ? ' multi' : '') +
+        (rs ? '' : ' r0') +
+        '" title="' +
+        n +
+        ' × ' +
+        it.m +
+        ' min' +
+        (n > 1 ? (rs ? ', ' + rs + ' min rest between' : ', no rest between') : '') +
+        ' · ' +
+        totalMinutes(it, rs) +
+        ' min">' +
+        cells +
+        // + and − join the end of the rep block, spanning all its rows (and the rest strips between them)
+        ctl(rows.length * 2 - 1) +
+        '</div></div>'
+    }
   }
   const ic = it.ic ? '<span class="ic" aria-hidden="true">' + esc(it.ic) + '</span>' : ''
   return (
@@ -154,7 +206,7 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     (done || minor
       ? ''
       : '<i class="dd" style="width:' +
-        Math.min(36, Math.round((isR ? (it.reps || 0) * it.m : it.m) / 5)) * 7 +
+        Math.min(36, Math.round(totalMinutes(it, rest(it)) / 5)) * 7 +
         'px"></i>') +
     '' +
     '</div>' +
@@ -167,14 +219,18 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
         '</b><span class="ln">' +
         len +
         '</span></button>') +
-    '<button class="tick" aria-label="' +
-    (done ? (locked ? 'Finished (only the latest can be undone)' : 'Undo ') : 'Mark done: ') +
-    esc(title(it)) +
-    '"' +
-    (locked ? ' aria-disabled="true"' : '') +
-    '>' +
-    TICK +
-    '</button></div>' +
+    // ticking is a play action (the NOW card); the plan only shows a tick to undo, unless developer ticks are on
+    (done || dev
+      ? '<button class="tick" aria-label="' +
+        (done ? (locked ? 'Finished (only the latest can be undone)' : 'Undo ') : 'Mark done (developer): ') +
+        esc(title(it)) +
+        '"' +
+        (locked ? ' aria-disabled="true"' : '') +
+        '>' +
+        TICK +
+        '</button>'
+      : '') +
+    '</div>' +
     subs +
     '</div>'
   )
@@ -275,20 +331,20 @@ export function renderList() {
     }
     const t = document.createElement('div')
     t.innerHTML = h
-    const nr = t.firstElementChild as HTMLElement
+    const fresh = t.firstElementChild as HTMLElement
     S.rowCache.set(it.id, h)
-    nodes.push(nr)
-    swapped.push({
-      id: it.id,
-      nr,
-      old,
+    const was = {
       txt: old
         ? [q('.tm b', old)?.textContent, q('.tm .ln', old)?.textContent, q('.brk b', old)?.textContent]
         : null,
       sets: old ? [...old.querySelectorAll<HTMLElement>('.set')].map(b => b.getBoundingClientRect()) : [],
       card: old && q('.it', old) ? { h: q('.it', old).offsetHeight } : null,
-    })
-    if (old) old.replaceWith(nr)
+    }
+    // an existing row is updated in place (same element), so moving one card never rebuilds the others
+    if (old) morph(old, fresh)
+    const nr = old || fresh
+    nodes.push(nr)
+    swapped.push({ id: it.id, nr, old, ...was })
   })
   existing.forEach((r, id) => {
     r.remove()
@@ -391,6 +447,7 @@ export function renderList() {
   })
   S.justDone.clear()
   bindRows()
+  repTick()
   if (S.scanNext && !S.RM)
     swapped.forEach(({ nr, txt }) => {
       if (!txt) return
@@ -410,52 +467,51 @@ export function renderList() {
       }
     })
 }
+/** The current rep's own progress line fills as its timer runs (each rep block has one). */
+export function repTick() {
+  const c = cur()
+  if (!c || !isRep(c)) return
+  const b = q('.row[data-id="' + CSS.escape(c.id) + '"] .sgrid > .set.now')
+  if (b)
+    b.style.setProperty(
+      '--p',
+      (inRep(c) ? Math.min(100, (elapsed() / (c.m * 60000 || 1)) * 100) : 0).toFixed(1) + '%',
+    )
+}
 export function bindRows() {
   document.querySelectorAll<HTMLElement>('.row').forEach(r => {
     const it = D().items.find(i => i.id === r.dataset.id)
     if (!it) return
-    q('.tick', r).onclick = () => {
-      if (it.status !== 'done') return markDone(it)
-      const ld = lastDone()
-      if (ld && ld.id !== it.id) {
-        nope(r)
-        return
+    const tk = q('.tick', r)
+    if (tk)
+      tk.onclick = () => {
+        if (it.status !== 'done') return markDone(it)
+        const ld = lastDone()
+        if (ld && ld.id !== it.id) {
+          nope(r)
+          return
+        }
+        undo(it)
       }
-      undo(it)
-    }
     const tm = q('button.tm', r)
     if (tm) tm.onclick = () => openDur(it)
     const lp = q('button.lplus', r)
     if (lp) lp.onclick = () => leafPlus(it, lp)
-    r.querySelectorAll<HTMLElement>('.set:not(.bar),.seg').forEach(
+    // rep blocks are buttons only with developer ticks on (ticking is a play action)
+    r.querySelectorAll<HTMLElement>('button.set:not(.rbar)').forEach(
       b => (b.onclick = () => setRep(it, +b.dataset.k!)),
     )
-    const bar = q('.set.rbar', r)
+    const bar = q('button.set.rbar', r)
     if (bar)
       bar.onclick = () => {
         if (it.status !== 'done') setRep(it, +bar.dataset.k!)
       }
-    // only the last finished card can be opened again (core/reps.ts does the reopening)
-    const canReopen = () => {
-      const ld = lastDone()
-      if (ld && ld.id !== it.id) {
-        nope(r)
-        return false
-      }
-      return true
-    }
+    // + and −: ticked reps can't change; trying shakes the card (untick it first)
+    const edit = (res: RepResult) => (res === 'locked' ? nope(r) : applyRep(it, res))
     const sa = q('.sadd', r)
-    if (sa)
-      sa.onclick = () => {
-        if (it.status === 'done' && !canReopen()) return
-        applyRep(it, addRep(it))
-      }
+    if (sa) sa.onclick = () => edit(addRep(it))
     const sr = q('.srem', r)
-    if (sr)
-      sr.onclick = () => {
-        if (it.status === 'done' && !canReopen()) return
-        applyRep(it, removeRep(it))
-      }
+    if (sr) sr.onclick = () => edit(removeRep(it))
     const gb = q('button.brk', r)
     if (gb) gb.onclick = () => openGap(it)
     r.querySelectorAll<HTMLElement>('.rt').forEach(b => (b.onclick = () => setRep(it, +b.dataset.k!)))
@@ -555,7 +611,6 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   const list = $('list'),
     rb = r.getBoundingClientRect(),
     grab = e.clientY - rb.top,
-    x0 = e.clientX,
     wasDone = r.classList.contains('done'),
     wide = matchMedia('(min-width:720px)').matches
   S.dragging = true
@@ -573,8 +628,26 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   ghost.style.setProperty('--cy', r.offsetHeight - itH / 2 + 'px')
   ghost.style.setProperty('--ih', itH + 'px')
   // which side it will land on: the half of the area the pointer is in (a small dead zone at the spine keeps it steady)
-  let aim: 'L' | 'R' = r.classList.contains('L') ? 'L' : 'R'
+  const side0: 'L' | 'R' = r.classList.contains('L') ? 'L' : 'R'
+  let aim = side0,
+    x0 = e.clientX
   if (wide) list.classList.add(aim === 'L' ? 'aimL' : 'aimR')
+  // the card may only travel between the wake-up node and the awake/by node, and the page only scrolls that far
+  const capS = $('capS'),
+    capB = $('capB'),
+    stick = q('.planSec > .sh'),
+    cardOff = q('.it', r).offsetTop
+  const clampTop = (top: number) => {
+    const lt = list.getBoundingClientRect().top,
+      lo = capS.getBoundingClientRect().bottom - lt - cardOff,
+      hi = capB.getBoundingClientRect().bottom - lt - cardOff - itH
+    return Math.max(lo, Math.min(hi, top))
+  }
+  const autoScroll = (cy: number) => {
+    const head = stick ? stick.getBoundingClientRect().bottom : 0
+    if (cy < 90 && capS.getBoundingClientRect().top < head + 8) scrollBy(0, -10)
+    else if (cy > innerHeight - 130 && capB.getBoundingClientRect().bottom > innerHeight - 70) scrollBy(0, 10)
+  }
   const home = r.nextElementSibling
   list.insertBefore(ghost, r)
   const teth = document.createElement('div')
@@ -654,19 +727,32 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     cz.classList.toggle('hot', ev.clientY > innerHeight - 70)
     const vel = ev.clientY - lastY
     lastY = ev.clientY
-    dx = wide ? ev.clientX - x0 : 0
-    r.style.transform =
-      'translateX(' + dx + 'px) rotate(' + Math.max(-0.8, Math.min(0.8, vel * 0.12)) + 'deg)'
-    const y = ev.clientY - list.getBoundingClientRect().top
-    r.style.top = y - grab + 'px'
     if (wide) {
-      const cr = q('.it', r).getBoundingClientRect(),
-        lr = list.getBoundingClientRect(),
+      const lr = list.getBoundingClientRect(),
         mid = lr.left + lr.width / 2
       if (ev.clientX < mid - 24) aim = 'L'
       else if (ev.clientX > mid + 24) aim = 'R'
       list.classList.toggle('aimL', aim === 'L')
       list.classList.toggle('aimR', aim === 'R')
+      // the card flips the moment it crosses the spine: it takes the new side's layout now, and the pointer
+      // offset is corrected by how far its column moved, so it stays under the pointer
+      if (!r.classList.contains(aim)) {
+        const card = q('.it', r),
+          o1 = card.offsetLeft
+        r.classList.remove('L', 'R')
+        r.classList.add(aim)
+        x0 += card.offsetLeft - o1
+      }
+    }
+    dx = wide ? ev.clientX - x0 : 0
+    r.style.transform =
+      'translateX(' + dx + 'px) rotate(' + Math.max(-0.8, Math.min(0.8, vel * 0.12)) + 'deg)'
+    const top = clampTop(ev.clientY - list.getBoundingClientRect().top - grab),
+      y = top + grab
+    r.style.top = top + 'px'
+    if (wide) {
+      const cr = q('.it', r).getBoundingClientRect(),
+        lr = list.getBoundingClientRect()
       // the spine gives off a field: the card's dots are densest where the spine is, relative to the card, and reach further the closer it is.
       // u = the spine's x inside the card (0 = left edge, 1 = right edge), so the dense spot slides across the card as it crosses: no flip.
       const sx = lr.left + lr.width / 2,
@@ -694,8 +780,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       const dn = rows.filter(x => x.classList.contains('done'))
       const lastD = dn[dn.length - 1]
       if (lastD && y < lastD.offsetTop + lastD.offsetHeight + 10) {
-        if (ev.clientY < 90) scrollBy(0, -10)
-        else if (ev.clientY > innerHeight - 90) scrollBy(0, 10)
+        autoScroll(ev.clientY)
         return
       }
     }
@@ -724,8 +809,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
             })
         })
     }
-    if (ev.clientY < 90) scrollBy(0, -10)
-    else if (ev.clientY > innerHeight - 130) scrollBy(0, 10)
+    autoScroll(ev.clientY)
   }
   const up = (ev?: PointerEvent) => {
     if (ev && ev.clientY > innerHeight - 70) cancelled = true
@@ -748,7 +832,8 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       document.body.classList.remove('dragging-now')
       ghost.remove()
       r.removeAttribute('style')
-      r.classList.remove('drag')
+      r.classList.remove('drag', 'L', 'R')
+      r.classList.add(side0)
       list.insertBefore(r, home && home.parentNode === list ? home : null)
       S.dragging = false
       S.rowCache.clear()
@@ -758,17 +843,9 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     const it = D().items.find(i => i.id === r.dataset.id),
       card = q('.it', r),
       from = card.getBoundingClientRect()
-    let sideChanged = false
-    if (wide && it) {
-      const ns = aim,
-        cs = r.classList.contains('L') ? 'L' : 'R'
-      if (ns !== cs || Math.abs(dx) > 40) {
-        sideChanged = ns !== cs
-        it.side = ns
-        r.classList.remove('L', 'R')
-        r.classList.add(ns)
-      }
-    }
+    // the row already shows the new side (it flipped live); save it
+    const sideChanged = wide && !!it && aim !== side0
+    if (sideChanged) it!.side = aim
     list.classList.remove('aimL', 'aimR')
     document.body.classList.remove('dragging-now')
     list.insertBefore(r, ghost)

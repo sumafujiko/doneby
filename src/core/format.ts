@@ -42,6 +42,7 @@ export interface PlanItem {
   reps?: number
   side?: 'left' | 'right'
   breakBefore?: number // minutes; overrides the day's break before this card
+  rest?: number // minutes of rest between this card's reps (none after the last); overrides the default
   description?: string
   values?: Record<string, Value>
 }
@@ -161,6 +162,8 @@ export function checkFile(x: unknown): Checked {
             e.push(at + '.side must be "left" or "right"')
           if (it.breakBefore !== undefined && !isNum(it.breakBefore, 0, 120))
             e.push(at + '.breakBefore must be minutes from 0 to 120')
+          if (it.rest !== undefined && !isNum(it.rest, 0, 120))
+            e.push(at + '.rest must be minutes from 0 to 120')
           checkCommon(it, at, e)
         })
     }

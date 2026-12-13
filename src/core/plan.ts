@@ -6,7 +6,7 @@ import { S } from './state'
 import { today } from './time'
 import { uid } from './util'
 import { migrate } from './migrate'
-import { isRepCard } from './reps'
+import { isRepCard, minutesLeft, restOf } from './reps'
 
 /** The date this page was opened on. The app keeps working on that day until reload. */
 export const DATE = today()
@@ -35,6 +35,7 @@ export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
   }
   if (t.values && Object.keys(t.values).length) it.values = JSON.parse(JSON.stringify(t.values))
   if (t.gb != null) it.gb = t.gb
+  if (t.rest != null) it.rest = t.rest
   used.add(it.id)
   return it
 }
@@ -63,11 +64,14 @@ export const gap = () => D().gap ?? 5
 export const isRep = isRepCard
 /** Reps (or 1) still to do. */
 export const left = (it: Item) => (isRep(it) ? (it.reps || 0) - (it.repsDone || 0) : 1)
-/** Minutes this card still needs, including breaks between its reps. */
-export const dur = (it: Item) => {
-  const n = left(it)
-  return n <= 0 ? 0 : n * it.m + (n - 1) * gap()
-}
+/** Default rest between a card's reps, minutes (Settings → rest between reps). */
+export const restDef = () => S.set.rest ?? 5
+/** Rest between this card's reps, minutes. */
+export const rest = (it: Item) => restOf(it, restDef())
+/** Has the card's current rep begun (its timer exists)? Then the rest before it is over. */
+export const inRep = (it: Item) => !!S.timer && S.timer.id === tid(it)
+/** Minutes this card still needs, including the rests between its reps (none after the last). */
+export const dur = (it: Item) => minutesLeft(it, rest(it), inRep(it))
 export const title = (it: Item) => it.t || (DEF[it.k] && DEF[it.k].t) || 'Activity'
 /** Title and description to show for a card. */
 export const info = (it: Item) => {

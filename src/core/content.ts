@@ -41,7 +41,9 @@ export const DEF: Record<string, CardDef> = {
 export const GENERAL: string[] = ['brk', 'shower', 'med', 'walk', 'read']
 export const STARTER: CardTpl[] = [{ k: 'brk', t: DEF.brk.t, m: DEF.brk.m, w: DEF.brk.w, ic: DEF.brk.ic }]
 export const MINS = [15, 20, 30, 60],
-  GAPS = [0, 5, 10, 15]
+  GAPS = [0, 5, 10, 15],
+  /** rest between reps, minutes */
+  RESTS = [0, 2, 5, 10]
 export const EXTRAS: CardTpl[] = [
   { id: 'lunch', t: 'Lunch', m: 30, w: 'minor', ic: '🥪', d: '' },
   { id: 'coffee', t: 'Coffee', m: 15, w: 'minor', ic: '☕', d: '' },

@@ -3,12 +3,16 @@
 //   - a rep card has at least 1 rep, and 0 ≤ repsDone ≤ reps
 //   - a done card has every rep ticked; a card that isn't done has at least one rep left
 //   - the progress bar is repsDone / reps, so it is full only when the card is done
+//   - planning never finishes or reopens a card: + and − and the rep count can't touch a ticked rep.
+//     A done card is 'locked' until it is unticked; − never removes the last rep still to do.
+//     (Finishing happens by ticking reps: the NOW card, or the plan with developer ticks on.)
 // These functions only change the card's data. When one returns 'completed' the caller finishes the card
-// (sound, times, moving on); 'reopened' means the card went back to not done.
+// (sound, times, moving on); 'reopened' means the card went back to not done; 'locked' means nothing
+// changed because a ticked rep is in the way (the caller shakes the card: untick it first).
 // Only type imports here, so `node --test` can run this file as it is.
 import type { Item } from './types'
 
-export type RepResult = 'none' | 'changed' | 'completed' | 'reopened'
+export type RepResult = 'none' | 'changed' | 'completed' | 'reopened' | 'locked'
 
 export const isRepCard = (x: Item | null | undefined) =>
   !!x && (x.k === 'read' || (x.reps || 0) > 0 || (x.repsDone || 0) > 0)
@@ -72,46 +76,37 @@ export function tapRep(it: Item, k: number, now = Date.now()): RepResult {
 /** The next rep is done (the NOW card's button). */
 export const nextRep = (it: Item, now = Date.now()) => tapRep(it, repsDoneOf(it), now)
 
-/** + : one more rep. A done card opens again with the new rep to do. */
+/** + : one more rep. A done card is locked (untick it first). */
 export function addRep(it: Item): RepResult {
-  const was = it.status === 'done'
-  if (was) it.repsDone = it.reps || 0
+  if (it.status === 'done') return 'locked'
   it.reps = (it.reps || 0) + 1
-  if (was) {
-    reopen(it)
-    return 'reopened'
-  }
   return 'changed'
 }
 
-/** Can − do anything? */
-export const canRemoveRep = (it: Item) => (it.status === 'done' ? (it.reps || 0) > 0 : (it.reps || 0) > 1)
+/** Can − do anything? Not on a done card, and never the last rep still to do. */
+export const canRemoveRep = (it: Item) =>
+  it.status !== 'done' && (it.reps || 0) > Math.max(1, repsDoneOf(it) + 1)
 
 /**
- * − : on a done card, untick the last rep (it opens again).
- * Otherwise one rep fewer; if that leaves every rep ticked, the card is complete.
+ * − : one rep fewer. A done card is locked, and so is a card whose only rep left to do would go
+ * (that would finish it from the plan). One rep can't go to none.
  */
 export function removeRep(it: Item): RepResult {
-  if (!canRemoveRep(it)) return 'none'
-  if (it.status === 'done') {
-    it.repsDone = Math.max(0, (it.reps || 0) - 1)
-    trimLog(it)
-    reopen(it)
-    return 'reopened'
-  }
+  if (it.status === 'done') return 'locked'
+  if (!canRemoveRep(it)) return repsDoneOf(it) > 0 ? 'locked' : 'none'
   it.reps = (it.reps || 0) - 1
-  it.repsDone = Math.min(it.repsDone || 0, it.reps)
   trimLog(it)
-  return it.repsDone >= it.reps && it.repsDone > 0 ? 'completed' : 'changed'
+  return 'changed'
 }
 
 /**
  * Set the number of reps (edit sheet). 0 turns reps off, except for Reading, which always has at least one.
- * Never below the reps already ticked. A done card with more reps opens again.
+ * A done card is locked. Otherwise never at or below the reps already ticked: one rep is always left to do.
  */
 export function setReps(it: Item, n: number): RepResult {
-  const rd = repsDoneOf(it)
   n = Math.max(0, Math.round(n))
+  if (it.status === 'done') return n === (it.reps || 0) ? 'none' : 'locked'
+  const rd = repsDoneOf(it)
   if (it.k === 'read') n = Math.max(1, n)
   if (n === 0 && rd === 0) {
     const had = (it.reps || 0) > 0
@@ -120,14 +115,57 @@ export function setReps(it: Item, n: number): RepResult {
     it.repLog = []
     return had ? 'changed' : 'none'
   }
-  n = Math.max(n, rd, 1)
+  const floor = rd > 0 ? rd + 1 : 1
+  if (n < floor) {
+    if ((it.reps || 0) === floor) return 'locked'
+    n = floor
+  }
   if (n === it.reps) return 'none'
-  const was = it.status === 'done'
   it.reps = n
   it.repsDone = rd
-  if (was && rd < n) {
-    reopen(it)
-    return 'reopened'
-  }
-  return !was && rd >= n ? 'completed' : 'changed'
+  return 'changed'
+}
+
+// ---- rest between reps ----
+// A rep card rests between its reps, never after the last one: 3 × 25 min with 5 min rest = 85 min.
+// The rest is the card's own `rest`, or the default (Settings → rest between reps). Breaks between
+// cards (the spine's break chips) are separate and are not counted here.
+
+/** Minutes of rest between this card's reps. */
+export const restOf = (it: Item, def: number) => Math.max(0, Math.round(it.rest ?? def))
+
+/** The whole length of a card, in minutes, including rests between its reps. */
+export function totalMinutes(it: Item, rest: number) {
+  if (!isRepCard(it)) return it.m
+  const n = Math.max(1, it.reps || 0)
+  return n * it.m + (n - 1) * rest
+}
+
+/**
+ * Minutes a card still needs. Reps not done yet, plus the rests between them; once a rep is ticked,
+ * also the rest before the next one, unless that rep has already begun (`inRep`, its timer runs).
+ */
+export function minutesLeft(it: Item, rest: number, inRep = false) {
+  if (!isRepCard(it)) return it.status === 'done' ? 0 : it.m
+  const rd = repsDoneOf(it),
+    n = (it.reps || 0) - rd
+  if (n <= 0) return 0
+  return n * it.m + (n - 1 + (rd > 0 && !inRep ? 1 : 0)) * rest
+}
+
+/** Minutes from a card's start to the start of rep k (0-based), counting reps already done as past. */
+export function repStartOffset(it: Item, k: number, rest: number, inRep = false) {
+  const rd = repsDoneOf(it)
+  if (k < rd) return 0
+  return (rd > 0 && !inRep ? rest : 0) + (k - rd) * (it.m + rest)
+}
+
+/**
+ * How rep blocks sit in rows: up to three a row, the last row holds what is left and its blocks share the
+ * full width. 1 → [1], 2 → [2], 4 → [3, 1], 5 → [3, 2], 6 → [3, 3], 7 → [3, 3, 1].
+ */
+export function repRows(n: number) {
+  const out: number[] = []
+  for (let left = Math.max(0, Math.round(n)); left > 0; left -= 3) out.push(Math.min(3, left))
+  return out
 }

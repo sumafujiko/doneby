@@ -128,8 +128,13 @@
     border-color: var(--acc);
     color: var(--on);
   }
-  #plo .plk:hover {
+  #plo button.plk:hover {
     border-color: var(--acc);
+  }
+  /* an open item: an empty box, not a button (ticking is a play action) */
+  #plo .plk.off {
+    border-style: dashed;
+    opacity: 0.5;
   }
   #plo .pltm {
     color: var(--mut);

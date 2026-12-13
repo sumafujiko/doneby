@@ -23,6 +23,7 @@ export interface Item {
   early?: boolean
   startAt?: number | null
   gb?: number // break before this card, overrides the day's gap
+  rest?: number // minutes of rest between this card's reps, overrides Settings.rest
   shrunk?: boolean
   orig?: Partial<Item>
   pushed?: number | boolean // times moved to later today (true in old data)
@@ -81,6 +82,7 @@ export interface CardTpl {
   extra?: boolean
   values?: Record<string, Value>
   gb?: number
+  rest?: number
 }
 
 export interface Cafe {
@@ -106,6 +108,12 @@ export interface Settings {
   mods?: Module[]
   /** what the + on a leaf's corner does: a small menu, or one action straight away */
   leafPlus?: 'menu' | 'minutes' | 'rep' | 'after'
+  /** default minutes of rest between a card's reps (a card's own `rest` overrides it); 5 if unset */
+  rest?: number
+  /** the NOW card is shown full size (it starts as one compact line while planning) */
+  nowOpen?: boolean
+  /** developer ticks: tick cards and reps straight from the plan and the list, for testing */
+  dev?: boolean
 }
 
 export interface Timer {

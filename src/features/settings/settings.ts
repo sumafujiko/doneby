@@ -1,7 +1,7 @@
 // The settings sheet, and the Markdown export of the day.
 import type { CardTpl, Day, Item, Settings } from '../../core/types'
-import { DEF, GAPS, STARTER, THEMES } from '../../core/content'
-import { D, DATE, fromTpl, gap, isRep, title } from '../../core/plan'
+import { DEF, GAPS, RESTS, STARTER, THEMES } from '../../core/content'
+import { D, DATE, fromTpl, gap, isRep, restDef, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { eur, hm } from '../../core/time'
@@ -54,6 +54,14 @@ export function openSettings() {
       g => '<button data-v="' + g + '" aria-pressed="' + (g === gap()) + '">' + g + ' min</button>',
     ).join('') +
     '</div>' +
+    '<div class="lab">rest between reps <small>· a card can set its own</small></div><div class="chips" id="gR">' +
+    RESTS.map(
+      g => '<button data-v="' + g + '" aria-pressed="' + (g === restDef()) + '">' + g + ' min</button>',
+    ).join('') +
+    '</div>' +
+    '<div class="lab">developer</div><div class="tg"><button id="wD" aria-pressed="' +
+    !!S.set.dev +
+    '">Tick from the plan (testing)<i></i></button></div>' +
     '<div class="opts">' +
     '<div class="lab">your day</div>' +
     (d.startedAt ? '<button id="mBack">Back to planning<small>keeps ticks</small></button>' : '') +
@@ -136,6 +144,25 @@ export function openSettings() {
         render()
       }),
   )
+  box.querySelectorAll<HTMLElement>('#gR button').forEach(
+    b =>
+      (b.onclick = () => {
+        S.set.rest = +b.dataset.v!
+        box
+          .querySelectorAll<HTMLElement>('#gR button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+        saveSet()
+        S.rowCache.clear()
+        S.pendingRender = true
+      }),
+  )
+  $('wD').onclick = () => {
+    S.set.dev = !S.set.dev
+    $('wD').setAttribute('aria-pressed', String(S.set.dev))
+    saveSet()
+    S.rowCache.clear()
+    S.pendingRender = true
+  }
   const bk = $('mBack')
   if (bk)
     bk.onclick = () => {
@@ -179,6 +206,7 @@ export function openSettings() {
           side: i.side,
         }
         if (isRep(i)) t.reps = i.reps || 3
+        if (i.rest != null) t.rest = i.rest
         if (i.values) t.values = i.values
         return t
       })

@@ -95,6 +95,7 @@
         "reps": { "type": "integer", "minimum": 0, "maximum": 50 },
         "side": { "enum": ["left", "right"] },
         "breakBefore": { "type": "number", "minimum": 0, "maximum": 120 },
+        "rest": { "type": "number", "minimum": 0, "maximum": 120 },
         "description": { "type": "string" },
         "values": { "$ref": "#/$defs/values" }
       }

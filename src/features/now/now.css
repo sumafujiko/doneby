@@ -420,4 +420,73 @@
     font-weight: 700;
     letter-spacing: 0.3px;
   }
+  /* the compact NOW line (planning): kind, title, timer, start/pause, done, open */
+  .nowc.mini {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px 10px 16px;
+  }
+  .nowc.mini .kind {
+    flex: none;
+  }
+  .nowc.mini .mt {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px;
+  }
+  .nowc.mini .clock {
+    flex: none;
+    font-size: 26px;
+  }
+  .nowc.mini button {
+    flex: none;
+    min-height: 40px;
+    padding: 0 14px;
+    font:
+      700 12px 'Space Mono',
+      monospace;
+  }
+  .nowc.mini #tbtn {
+    width: 44px;
+    padding: 0;
+  }
+  .nowc .nowT {
+    min-height: 0;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--mut);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .nowc .nowT:hover,
+  .nowc .nowT:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .nowc:not(.mini) > .nowT {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 5;
+  }
+  .nowc.mini .nowT {
+    width: 40px;
+    height: 40px;
+  }
+  @media (max-width: 719px) {
+    .nowc.mini {
+      flex-wrap: wrap;
+    }
+    .nowc.mini .mt {
+      flex-basis: calc(100% - 120px);
+    }
+  }
 }
