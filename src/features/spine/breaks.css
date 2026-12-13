@@ -4,6 +4,10 @@
     position: relative;
     z-index: 2;
     gap: 6px;
+    pointer-events: none;
+  }
+  .row .brk > * {
+    pointer-events: auto;
   }
   .brk .bchip {
     display: inline-flex;
@@ -256,5 +260,130 @@
   }
   .bkbtn[aria-pressed='true'] svg {
     color: var(--acc);
+  }
+
+  /* ===== Branch-snip pixel scissors on open leaves in Edit mode + safe Undo toast ===== */
+  .lsnip {
+    position: absolute;
+    top: calc(50% - 10px);
+    z-index: 6;
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    min-height: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    opacity: 0;
+    pointer-events: auto;
+    transition:
+      opacity 0.15s steps(3, end),
+      border-color 0.15s,
+      color 0.15s,
+      background 0.15s;
+  }
+  .row.R > .it > .lsnip {
+    left: -20px;
+  }
+  .row.L > .it > .lsnip {
+    right: -20px;
+  }
+  @media (max-width: 719px) {
+    .row.L > .it > .lsnip,
+    .row.R > .it > .lsnip {
+      left: -16px;
+      right: auto;
+      width: 18px;
+      height: 18px;
+    }
+  }
+  .row:hover > .it > .lsnip,
+  .row:focus-within > .it > .lsnip,
+  .lsnip:focus-visible {
+    opacity: 0.92;
+  }
+  .lsnip:hover,
+  .lsnip:focus-visible {
+    opacity: 1;
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+  .lsnip svg {
+    width: 11px;
+    height: 9px;
+    display: block;
+  }
+  body.play .lsnip {
+    display: none;
+  }
+  .row.snipping > .it > .lsnip {
+    opacity: 1;
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+  .row.snipping > .it > .lsnip .sb-top {
+    animation: snipTop 0.2s steps(2, end) both;
+  }
+  .row.snipping > .it > .lsnip .sb-bot {
+    animation: snipBot 0.2s steps(2, end) both;
+  }
+  .row.snipping > .it {
+    animation: leafSnipOut 0.26s steps(4, end) forwards;
+  }
+  @keyframes leafSnipOut {
+    0% {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(18px) scale(0.92);
+    }
+  }
+  .row.L.snipping > .it {
+    animation: leafSnipOutL 0.26s steps(4, end) forwards;
+  }
+  @keyframes leafSnipOutL {
+    0% {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(-18px) scale(0.92);
+    }
+  }
+  .snipToast {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    z-index: 90;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid var(--acc);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  .snipToast button {
+    min-height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--acc);
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
   }
 }

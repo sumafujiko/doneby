@@ -21,8 +21,24 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     overflow: hidden;
-    padding: 18px 0 52px;
+    padding: 18px 0 74px;
     margin-top: 18px;
+  }
+  /* Subtle vertical stem line continuing from the finish diamond down into the root base at the bottom of the gradient */
+  .capE::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    top: 26px;
+    bottom: 42px;
+    width: 4px;
+    transform: translateX(-50%);
+    background: var(--trunk);
+    border-left: 1px solid var(--trunk-edge);
+    border-right: 1px solid var(--trunk-edge);
+    opacity: 0.55;
+    pointer-events: none;
   }
   /* Layer order inside caps:
      z-index 0 = soft 4-sided pixel sky dissolve (::before)
@@ -82,15 +98,16 @@
       );
     animation: capSky 16s steps(14, end) infinite alternate;
   }
-  /* Theme-colored pixel finish base: sits OVER the dusk fade (z-index: 1), starts higher at the finish
-     node neck, and curves/branches deeply down into the bottom of the finish area */
+  /* Theme-colored pixel finish base: sits OVER the dusk fade (z-index: 1), anchored lower at the
+     bottom edge of the finish gradient where the tree trunk roots/drains out */
   .capE > .capRoots {
     position: absolute;
     z-index: 1;
     left: 50%;
-    top: 26px;
+    bottom: 0;
+    top: auto;
     width: 172px;
-    height: 56px;
+    height: 54px;
     transform: translateX(-50%);
     pointer-events: none;
   }
@@ -183,6 +200,103 @@
     outline-offset: 4px;
   }
 
+  /* Sneaky quiet optional awake/by bedtime node below finish, linked by a subtle pixel-dotted continuation line */
+  .capB {
+    position: relative;
+    margin-top: 20px;
+    opacity: 0.42;
+    transition: opacity 0.25s steps(3, end);
+  }
+  .capB::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -22px;
+    width: 2px;
+    height: 24px;
+    transform: translateX(-50%);
+    background-image: repeating-linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--trunk-edge) 70%, var(--line)) 0 2px,
+      transparent 2px 6px
+    );
+    pointer-events: none;
+  }
+  .capB:hover,
+  .capB:focus-visible,
+  .capB.has {
+    opacity: 0.88;
+  }
+  .capB.has::before,
+  .capB:hover::before {
+    background-image: repeating-linear-gradient(180deg, var(--energy) 0 2px, transparent 2px 6px);
+  }
+
+  /* Pre-wake "earlier today" section above Wake Up in 24h Edit mode */
+  .preWake {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 4px;
+    padding: 8px 12px 14px;
+  }
+  .preWake::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -10px;
+    width: 2px;
+    height: 18px;
+    transform: translateX(-50%);
+    background-image: repeating-linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--trunk-edge) 70%, var(--line)) 0 2px,
+      transparent 2px 6px
+    );
+    pointer-events: none;
+  }
+  .preWakeBar {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border: 1px dashed var(--line);
+    background: color-mix(in srgb, var(--sf) 75%, transparent);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    letter-spacing: 0.3px;
+  }
+  .preWakeBar b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .preWakeBar button {
+    min-height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    text-transform: lowercase;
+    cursor: pointer;
+  }
+  .preWakeBar button:hover,
+  .preWakeBar button:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  body.play .preWake {
+    display: none;
+  }
+
   /* Clear visual boundary leaving the plan tree section toward the bottom of the page */
   .planEnd {
     display: flex;
@@ -232,16 +346,32 @@
       margin-bottom: 10px;
     }
     .capE {
-      padding: 14px 0 38px;
+      padding: 14px 0 54px;
       margin-top: 12px;
+    }
+    .capE::after {
+      left: 15px;
+      top: 24px;
+      bottom: 34px;
     }
     .capE > .capRoots {
       left: 15px;
-      top: 22px;
+      bottom: 0;
+      top: auto;
       width: 112px;
       height: 36px;
       transform: translateX(-50%);
       opacity: 0.92;
+    }
+    .capB::before {
+      left: 15px;
+    }
+    .preWake {
+      align-items: flex-start;
+      padding-left: 28px;
+    }
+    .preWake::after {
+      left: 15px;
     }
     .spr {
       position: static;

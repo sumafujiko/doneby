@@ -314,7 +314,34 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     brkHTML +
     '<span class="node"></span><div class="it"><span class="lnk">' +
     branchHTML(it.w, it.id, treeStyleId(S.set.treeStyle)) +
-    '</span><span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
+    '</span>' +
+    (ed
+      ? '<button class="lsnip" aria-label="Snip ' +
+        esc(title(it)) +
+        ' from plan" title="Snip leaf">' +
+        SCISSORS +
+        '</button>'
+      : '') +
+    (ed && (it.w === 'major' || (isR && !minor))
+      ? '<span class="rctl">' +
+        (it.w === 'major' || isR
+          ? '<button class="radd" aria-label="' +
+            (isR ? 'Add a rep to ' : 'Add reps to ') +
+            esc(title(it)) +
+            '"' +
+            (nR >= MAX_REPS ? ' aria-disabled="true"' : '') +
+            '>+</button>'
+          : '') +
+        '<button class="rrem" aria-label="' +
+        (isR
+          ? 'Remove a rep from ' + esc(title(it)) + (nR === 1 ? ' (back to one task)' : '')
+          : esc(title(it)) + ' has no reps to remove') +
+        '"' +
+        (isR && canRemoveRep(it) ? '' : ' aria-disabled="true"') +
+        '>−</button>' +
+        '</span><i class="rglow" aria-hidden="true"></i>'
+      : '') +
+    '<span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
     (ed ? '<span class="swz" aria-hidden="true">' + SWZ + '</span>' : '') +
     (ed
       ? // size: drag either outer corner, top or bottom (or arrow keys on it); snaps to small, medium or big
@@ -393,31 +420,10 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
       : '') +
     '</div>' +
     subs +
-    // underneath the leaf (edit mode): + reps at its bottom-left (big leaves), + to add the next activity, centred.
+    // underneath the leaf (edit mode): + to add the next activity, centred.
     // The last leaf always has the +, even when it is finished.
     (!play && (ed || it.id === lastVisId())
-      ? '<div class="lfoot">' +
-        (ed && (it.w === 'major' || (isR && !minor))
-          ? '<span class="rctl">' +
-            (it.w === 'major' || isR
-              ? '<button class="radd" aria-label="' +
-                (isR ? 'Add a rep to ' : 'Add reps to ') +
-                esc(title(it)) +
-                '"' +
-                (nR >= MAX_REPS ? ' aria-disabled="true"' : '') +
-                '>+</button>'
-              : '') +
-            // − always takes its place beside + (dimmed when it can't be used), so neither ever moves
-            '<button class="rrem" aria-label="' +
-            (isR
-              ? 'Remove a rep from ' + esc(title(it)) + (nR === 1 ? ' (back to one task)' : '')
-              : esc(title(it)) + ' has no reps to remove') +
-            '"' +
-            (isR && canRemoveRep(it) ? '' : ' aria-disabled="true"') +
-            '>−</button>' +
-            '</span><i class="rglow" aria-hidden="true"></i>'
-          : '') +
-        '<button class="ins" aria-label="Add the next activity, after ' +
+      ? '<div class="lfoot"><button class="ins" aria-label="Add the next activity, after ' +
         esc(title(it)) +
         '"><i>+</i></button></div>'
       : '') +
@@ -539,8 +545,53 @@ export function progBar() {
   if (nt) nt.textContent = hm(Date.now())
   const nl = document.getElementById('nrLbl')
   if (nl) nl.textContent = t('nowRoot')
-  const ne = document.getElementById('nrEarlier')
-  if (ne) ne.textContent = t('addEarlier')
+  syncPreWake()
+}
+
+/** Pre-wake "earlier today" bar above Wake Up in Edit mode, synced to real time. */
+function syncPreWake() {
+  const pw = document.getElementById('preWake')
+  if (!pw) return
+  const d = D(),
+    play = isPlay()
+  pw.hidden = play
+  const infoEl = document.getElementById('preWakeInfo')
+  const addBtn = document.getElementById('preWakeAdd') as HTMLButtonElement | null
+  if (addBtn) {
+    addBtn.textContent = t('addEarlier')
+    if (!addBtn.onclick) addBtn.onclick = () => openAdd(ADD_EARLIER)
+  }
+  if (infoEl) {
+    const pastCount = document.querySelectorAll('#list > .row.past').length
+    const base = d.planStart ? hm(d.planStart) : hm(Date.now())
+    infoEl.innerHTML = pastCount
+      ? 'earlier today · <b>' + pastCount + '</b> before ' + hm(Date.now()) + ' (from ' + base + ')'
+      : 'before wake up · live <b>' + hm(Date.now()) + '</b>'
+  }
+}
+
+let snipToastTimer = 0
+/** Safe 5-second Undo toast after snipping a leaf off a branch so nothing is ever lost accidentally. */
+function showSnipUndo(it: Item) {
+  document.getElementById('snipToast')?.remove()
+  clearTimeout(snipToastTimer)
+  const toast = document.createElement('div')
+  toast.id = 'snipToast'
+  toast.className = 'snipToast'
+  toast.setAttribute('role', 'status')
+  toast.innerHTML =
+    '<span>Snipped ' + esc(title(it)) + '</span><button type="button" id="snipUndo">Undo</button>'
+  document.body.appendChild(toast)
+  const undoBtn = toast.querySelector<HTMLButtonElement>('#snipUndo')
+  if (undoBtn)
+    undoBtn.onclick = () => {
+      clearTimeout(snipToastTimer)
+      toast.remove()
+      it.status = 'todo'
+      save()
+      render()
+    }
+  snipToastTimer = window.setTimeout(() => toast.remove(), 5000)
 }
 export function renderList() {
   if (S.dragging) return
@@ -811,7 +862,7 @@ export function repTick() {
       s.dataset.tip = 'rep ' + (k + 1) + ' of ' + (c.reps || 0) + ' · ' + Math.round(p) + '%'
     })
 }
-/** Keep a pixel-art current-time root on the tree: chronologically in 24h Edit mode (+ Add earlier) and at live now in Play mode. */
+/** Keep a pixel-art current-time root centered cleanly on the spine in both Edit mode and Play mode. */
 function keepNowRoot(
   list: HTMLElement,
   vis: Item[],
@@ -836,19 +887,10 @@ function keepNowRoot(
       esc(t('nowRoot')) +
       '</span><b id="nrTime">' +
       hm(Date.now()) +
-      '</b></span><button class="nrEarlier" id="nrEarlier" type="button">' +
-      esc(t('addEarlier')) +
-      '</button></div>' +
+      '</b></span></div>' +
       ROOT_SVG
-    const btn = nr.querySelector<HTMLButtonElement>('#nrEarlier')
-    if (btn) btn.onclick = () => openAdd(ADD_EARLIER)
   }
   nr.classList.toggle('edit', !play)
-  const earlierBtn = nr.querySelector<HTMLButtonElement>('#nrEarlier')
-  if (earlierBtn) {
-    earlierBtn.hidden = play
-    earlierBtn.textContent = t('addEarlier')
-  }
   const beforeEl = idx < nodes.length ? nodes[idx] : null
   if (beforeEl) {
     if (nr.nextElementSibling !== beforeEl) list.insertBefore(nr, beforeEl)
@@ -908,6 +950,42 @@ export function bindRows() {
       rz.onpointerdown = e => startResize(e, it, r, rz.classList.contains('rt'))
       rz.onkeydown = e => sizeKey(e, it, r)
     })
+    // branch-snip scissors: snip a leaf cleanly off the tree (with 5-second Undo toast)
+    const lsn = q('.lsnip', r)
+    if (lsn)
+      lsn.onclick = e => {
+        e.stopPropagation()
+        if (r.classList.contains('snipping')) return
+        const commitLeafSnip = () => {
+          it.status = 'dropped'
+          if (tOf(it)) stopTimer()
+          save()
+          render()
+          showSnipUndo(it)
+        }
+        if (S.RM) return commitLeafSnip()
+        snipSound()
+        r.classList.add('snipping')
+        const host = q('.it', r) || r
+        ;[
+          [-18, -12],
+          [18, -10],
+          [-14, 12],
+          [16, 10],
+        ].forEach(([dx, dy]) => {
+          const sp = document.createElement('i')
+          sp.className = 'bspark'
+          host.appendChild(sp)
+          sp.animate(
+            [
+              { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+              { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(0.5)', opacity: 0 },
+            ],
+            { duration: 240, easing: 'steps(4, end)', fill: 'forwards' },
+          ).onfinish = () => sp.remove()
+        })
+        setTimeout(commitLeafSnip, 240)
+      }
     // + under the leaf: add the next activity, right after it (it boops out of the spine)
     const ins = q('.ins', r)
     if (ins) ins.onclick = () => (shellAfter() === it.id ? closeShell() : openShell(it.id))
