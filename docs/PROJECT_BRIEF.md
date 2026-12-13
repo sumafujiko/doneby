@@ -51,7 +51,7 @@ doneby (logo `done/by`) is a one-page daily planner built around one question: *
 
 - The day is a vertical **spine** of cards (**leaves**), alternating left and right. On phones it becomes one column.
 - A **NOW** card shows the current activity, a timer, and Done / Skip. While planning it is one compact line (title, timer, start/pause, Done); ▾ opens the full card (dial, details, Skip) and the choice is remembered. Skip offers a smaller version first, then *later* (moves it to the end) or *drop*.
-- **Edit mode / play mode** are switched beside the plan title (`EDIT MODE` · `PLAY MODE`; `≡ list` next to them opens the list view). Start now on the wake node enters play. Play locks the plan: no reordering, resizing, rep +/−, break or length edits, in the tree and the list; the NOW card is full size. Edit mode shows the NOW card as one line. Switching to play before the day has started opens the wake-up sheet. Stored per day as `Day.mode`; an older started day counts as play.
+- **Edit mode / play mode** are switched beside the plan title (`EDIT MODE` · `PLAY MODE`; `≡ list` next to them opens the list view), with a live `EDIT` / `PLAY` badge beside `done/by`. Start now on the wake node enters play. Play locks the plan (no reordering, resizing, rep +/−, break or length edits in the tree and list) and expands the NOW card into a focal play stage with big Doto `SET x/y` rep readouts, a live rest countdown (`core/play.ts`, persisted in `dp-rest`) for both rep rests and card breaks (with `+1 min rest`, `Skip rest`, and manual `▶ Go` — never auto-starts), a quick `edit plan` button (showing an **editing live plan · ▶ Back to play** banner until you return), and `+ Add next` to insert a spontaneous activity right after the current NOW card. Edit mode shows the NOW card as one compact line. Switching to play before the day has started opens the wake-up sheet. Stored per day as `Day.mode`; an older started day counts as play.
 - **Sizes:** small is one task with no reps; big can be split into reps; medium is unchanged (reps allowed). Side: a flick from the part of a leaf next to the spine turns it over the spine to the other side by itself; time order: drag from the rest of the leaf (grip on the outer edge). Normal cursor throughout. Sizes differ in width and height (small 56%, medium 74%, big 91% of a side; one table in `core/size.ts`, tested against the CSS). Resize a leaf in edit mode from either outer corner, top or bottom (or arrow keys): anchored at the spine, it can be fine-tuned ±10% within its size (saved as `dim`); pulling further pops it into the next size and flashes the size's name; it wobbles while held. Up/down drags show a pixel stream and dust; sideways swipes white pixel streaks of air; reps fold into the leaf while it moves; spine nodes, the drop slot and the tether are pixel shapes too. Each leaf sits a little above its node; a pixel branch climbs from the node to it (a curve on wide screens, a hook on phones; `core/branch.ts`), drawn inside the leaf so it moves with it. Reps attach straight onto their leaf. At the leaf's outer bottom corner (under its reps): a small dashed `+ −` for reps (big leaves, or any leaf with reps), always in the same place, `−` dimmed when it can't be used; the box tucks under the leaf, its hover glow sits above. Rests are tiny chain links, the same between rows as within one. The icon and title open a leaf's settings (the time only shows times). Optional per-leaf look: rarity colours by size (grey, blue, purple). A card with reps can't become small, and a big card with reps can't shrink at all, until its reps are removed: the leaf resists there and says why. − can remove the last rep (nothing ticked, not Reading), so a card is never stuck big. At most 20 reps. Corners show the size: big red, medium short and quiet, small none. Rules in `core/reps.ts` (`resizeBlock`, `resize`, `MAX_REPS`).
 - **Edit mode extras:** a small `+` floating under each leaf (and always under the last), or **WHAT'S YOUR FIRST TASK?** on an empty day, grows a small provisional leaf with a pixel `+` (`spine/create.ts`). Pressing it pops a speech bubble: **General** (built-ins by category, `CATS` in `core/content.ts`, display only) and **Personal** (your modules, your cards). Choosing one makes it a normal leaf at the module's own size (it boops out of the spine); Esc or a click outside closes the bubble, then the leaf; ✕ removes it; nothing is saved before a choice. **more…** opens the full Add sheet (size, details, your own name, paste a plan). A new or reset day starts empty (no Breakfast); play mode needs at least one activity. `↺ reset today` (plan header, top right) asks first; coffee, notes, past days, the log, modules and saved plans stay.
 - **Add:** two clear tabs — **General** (built-ins) and **Create your own** (full module editor, your modules & cards, and quick one-off entry). Pick the size first (small / medium / big), then an activity; the size applies to it (small drops reps; Reading needs medium or big). Each tile has a details chevron in its top-right corner: length, reps, rest, break before, then *Add*. Any leaf's Edit sheet also has **Edit module** to customize its links, tracked details, and defaults directly.
@@ -87,7 +87,7 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 ## Data model and storage
 
 - All saves and loads go through `core/store.ts`, a key/value backend interface. In the browser it uses `localStorage`.
-- Keys never change: `dp-YYYY-MM-DD` (one day), `dp-settings`, `dp-timer`.
+- Keys never change: `dp-YYYY-MM-DD` (one day), `dp-settings`, `dp-timer` (plus additive `dp-rest` for an active play-mode rest countdown).
 - **Day:** `items[]`, `coffee[]`, `gap` (default break), `startedAt`, `plannedEnd`, `wokeAt`, `bed`, plus `wrap` and `brief` notes.
 - **Item** (one card):
   - `id`, `k` (library key, or `c` for custom), `t` (title), `m` (minutes, per rep), `w` (size `minor`/`mid`/`major`), `side` (`L`/`R`)
@@ -104,7 +104,7 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 |---|---|
 | Top bar, finish-time clock | `features/head` |
 | Spine: rows, drag, reps, progress bar | `features/spine` (`tree.ts`, `actions.ts`, `swipe.ts` flip, `resize.ts`, `branch.ts`, `create.ts` new leaf + bubble, `caps.ts` + `sprites.ts` wake/finish nodes, `tree-look.css` pixel trunk/leaves, `morph.ts` in-place row updates) |
-| NOW card and timer | `features/now` |
+| NOW card, timer & play rest countdown | `features/now`, `core/play.ts` |
 | List panel (tick, drag to reorder) | `features/list` |
 | Add / edit / skip / break sheets | `features/sheets` |
 | Settings, themes | `features/settings`, `features/themes`, `core/themes.ts` |
@@ -126,14 +126,14 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 - **Wake node / finish node / awake/by:** the fixed nodes for start, projected end and bedtime.
 - **Break:** the gap between cards.
 - **Rest:** the gap between two reps of one card (drawn as a dotted join between rep blocks).
-- **Edit mode / play mode:** arranging the plan / living the day. Play mode exists as a lock and layout; the rest countdown and other play features in SPEC §2 are not built yet.
+- **Edit mode / play mode:** arranging the plan / living the day (with gym-style `SET x/y`, live rest countdowns for rep rests and card breaks, `edit plan` / `Back to play`, and spontaneous `+ Add next`).
 - **Rarity:** size shown as 1–3 square pips, with accent brackets on big cards. A fuller original tier system is planned.
 - **Tree group:** proposed, not defined yet.
 
 ## Known issues / tech debt
 
 - Not verified on a real phone or with touch drag.
-- 51 automated tests: rep rules, rest maths, leaf sizes, branch geometry, Coffee module / legacy `Day.coffee` sync, and tree themes / rarity tiers; drag and rendering are checked in a browser.
+- 56 automated tests: rep rules, rest maths, leaf sizes, branch geometry, Coffee module / legacy `Day.coffee` sync, tree themes / rarity tiers, and Play-mode rest & spontaneous insertion rules; drag and rendering are checked in a browser.
 - Plan data and live state share one `Item` type. They will need splitting for play mode.
 - No cross-device sync on the web. The 7-day wake average only reads this browser's saved days.
 - No licence yet.

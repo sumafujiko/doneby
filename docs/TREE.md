@@ -99,8 +99,10 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 - Theme editor in edit mode (`◈ theme` in the plan header, plus Settings → *Theme & tree editor*, `features/themes/`): live mini-tree preview, 4 original tree themes (**Terminal**, **Cedar**, **Signal**, **Nightfall**), global rarity frames on/off, app accent colours, and light/dark appearance.
 - First set of original rarity tiers (`core/themes.ts`, `spine/themes.css`, tested in `tests/themes.test.ts`): **Routine** (small), **Steady** (medium), **Keystone** (big), and **Anchor** (gold pillar), defaulting by leaf size with an optional per-module override in the module editor (`Module.rarity` in `core/format.ts` & `schema/doneby.schema.json`).
 
-**Phase 6 — modes**
-- An "edit" badge in edit mode; play mode (SPEC §2) after the tree look is in.
+**Phase 6 — modes (done)**
+- Top-bar `EDIT` / `PLAY` badge (`#modeBadge`) beside `done/by`, plus an **"editing live plan · ▶ Back to play"** banner (`#playBar`) whenever you switch to Edit mode from a live day.
+- Full Play-mode NOW stage (`features/now/play.css`, `features/now/now.ts`, `core/play.ts`, tested in `tests/play.test.ts`): expanded focus layout, big Doto `SET x/y` gym-style rep readout with `Set done`, live rest countdown (`dp-rest`) for both rep rests and card breaks with `+1 min rest`, `Skip rest`, and manual `▶ Go` (soft chime at 00:00, never auto-starts).
+- Spontaneous `+ Add next` in Play mode inserts the new card right after the active NOW activity (`spontaneousAfterId`), and `edit plan` unlocks editing until you tap `▶ Back to play`.
 
 ## 4. Open questions for the owner
 
