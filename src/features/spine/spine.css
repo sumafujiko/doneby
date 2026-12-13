@@ -2024,7 +2024,7 @@
   }
 
   /* ===== sizes: width and height per size (big is the reference), fine-tuned ±10% per leaf (--fw, --fh,
-     saved as it.dim). Keep in step with CW and CH in resize.ts. ===== */
+     saved as it.dim). The same numbers as SIZE_W and SIZE_H in core/size.ts (tests/size.test.ts checks). ===== */
   .row {
     --cw: 0.74;
     --ch: 70px;
@@ -2076,6 +2076,31 @@
   .row > .subs {
     container-type: inline-size;
   }
+  /* the time never squeezes the name: it takes at most 30% of the leaf, and its length line wraps */
+  #list .row > .it > .tm {
+    max-width: 30cqw;
+    min-width: min-content; /* but always room for the time itself, on one line */
+  }
+  #list .row > .it > .tm b {
+    white-space: nowrap;
+  }
+  #list .row > .it > .tm .ln {
+    white-space: normal;
+  }
+  #list .row.big > .it > .tm b {
+    font-size: min(28px, 6.8cqw);
+  }
+  #list .row > .it > .tm .rsum {
+    display: block;
+  }
+  /* names wrap between words, never inside one; a word too long for the leaf ends in … */
+  #list .row > .it .nm .tn {
+    white-space: normal;
+    overflow-wrap: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
   @container (max-width: 330px) {
     #list .row > .it > .tm b {
       font-size: 20px;
@@ -2089,11 +2114,6 @@
     }
     #list .row > .it .nm {
       font-size: 14px;
-    }
-    #list .row > .it .nm .tn {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
     #list .row > .it .nm .tt {
       min-width: 0;

@@ -5,20 +5,14 @@
 // Arrow keys on a corner step the size.
 import type { Item, Size } from '../../core/types'
 import { resize, resizeBlock } from '../../core/reps'
+import { SIZES, SIZE_H, SIZE_W, dimToSave, fitSize, nearestSize } from '../../core/size'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { q } from '../../core/util'
 import { render } from '../render'
 import { refuse } from './actions'
 
-const ORDER: Size[] = ['minor', 'mid', 'major']
-// each size's width (share of its side of the tree) and height: keep in step with spine.css (--cw, --ch)
-const CW: Record<Size, number> = { minor: 0.6, mid: 0.78, major: 0.92 }
-const CH: Record<Size, number> = { minor: 46, mid: 70, major: 90 }
-const FMIN = 0.9,
-  FMAX = 1.1
-const clamp = (x: number) => Math.max(FMIN, Math.min(FMAX, x))
-const r2 = (x: number) => Math.round(x * 100) / 100
+const ORDER = SIZES
 export const SIZE_NAME: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big' }
 // a tiny square-pixel mark per size: one, two, three steps
 const ICON = (w: Size) =>
@@ -109,15 +103,12 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
     fh0 = it.dim?.h ?? 1,
     // the width of this side of the tree (a leaf's width is a share of it)
     cols = getComputedStyle(r).gridTemplateColumns.split(' ').map(parseFloat),
-    col = (out < 0 || cols.length > 2 ? cols[0] : cols[cols.length - 1]) || card.offsetWidth / (CW[w0] * fw0),
+    col =
+      (out < 0 || cols.length > 2 ? cols[0] : cols[cols.length - 1]) || card.offsetWidth / (SIZE_W[w0] * fw0),
     W0 = card.offsetWidth,
-    H0 = CH[w0] * fh0,
+    H0 = SIZE_H[w0] * fh0,
     hStart = card.offsetHeight,
     ok = ORDER.filter(w => !resizeBlock(it, w))
-  // how far a width and height are from a size's own (relative), to pick the nearest size
-  const dist = (c: Size, wr: number, h: number) => ((wr - CW[c]) / CW[c]) ** 2 + ((h - CH[c]) / CH[c]) ** 2
-  const near = (wr: number, h: number, from: Size[]) =>
-    from.reduce((a, b) => (dist(b, wr, h) < dist(a, wr, h) ? b : a))
   r.classList.add('sizing')
   const tag = document.createElement('span')
   tag.className = 'sztag'
@@ -134,10 +125,11 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
     moved = true
     const wr = (W0 + dx) / col,
       h = H0 + dy
-    wanted = near(wr, h, ORDER)
-    const t = near(wr, h, ok)
-    fw = clamp(wr / CW[t])
-    fh = clamp(h / CH[t])
+    wanted = nearestSize(wr, h)
+    const f = fitSize(wr, h, ok),
+      t = f.w
+    fw = f.fw
+    fh = f.fh
     r.style.setProperty('--fw', fw.toFixed(3))
     r.style.setProperty('--fh', fh.toFixed(3))
     if (t !== target) {
@@ -172,8 +164,9 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
       })
     const why = wanted !== target ? resizeBlock(it, wanted) : ''
     if (resize(it, target) !== 'locked') {
-      if (Math.abs(fw - 1) < 0.015 && Math.abs(fh - 1) < 0.015) delete it.dim
-      else it.dim = { w: r2(fw), h: r2(fh) }
+      const dim = dimToSave(fw, fh)
+      if (dim) it.dim = dim
+      else delete it.dim
       save()
     }
     render()
