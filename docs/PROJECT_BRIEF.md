@@ -83,7 +83,7 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 
 ## Data model and storage
 
-- All saves and loads go through `core/store.ts`, a key/value backend interface. In the browser it uses `localStorage`; it also mirrors to a Claude artifact's synced db when it runs there.
+- All saves and loads go through `core/store.ts`, a key/value backend interface. In the browser it uses `localStorage`.
 - Keys never change: `dp-YYYY-MM-DD` (one day), `dp-settings`, `dp-timer`.
 - **Day:** `items[]`, `coffee[]`, `gap` (default break), `startedAt`, `plannedEnd`, `wokeAt`, `bed`, plus `wrap` and `brief` notes.
 - **Item** (one card):
@@ -131,7 +131,6 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 
 - Not verified on a real phone or with touch drag.
 - 42 automated tests: rep rules, rest maths, leaf sizes and branch geometry; drag and rendering are checked in a browser.
-- Fixes for the owner's private artifact copy are ported by hand until the single-file build exists.
 - Plan data and live state share one `Item` type. They will need splitting for play mode.
 - No cross-device sync on the web. The 7-day wake average only reads this browser's saved days.
 - No licence yet.

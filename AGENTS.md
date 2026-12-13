@@ -29,16 +29,15 @@ See `docs/PROJECT_BRIEF.md` for the folders, where each feature lives, and a glo
 
 Node is installed on Windows (`C:\Program Files\nodejs`). Run `npm run dev` for the dev server and `npm run build` to check types and build into `dist/`.
 
-## Two copies of the app
+## One copy of the app (privacy)
 
-1. **This repo**, the public and generic version. It has no personal data, and outside Claude it runs local-only with `localStorage`. This is what new users get.
-2. **A private, pinned Claude artifact.** This is the owner's daily driver, published through the claude-artifacts tools (slug `716e0f0b-66c3-457c-81d9-7f1f45627f34`). It is the same code plus a one-time migration that keeps his personal starter items. In there the app uses the Claude runtime: `claude.use('db')` for synced storage, `'dictation'`, `'sample'` and `'downloads'`. Every call is wrapped in try/catch, so the same file runs anywhere.
+**This repo is the only maintained copy of the app.** The owner hosts and runs it locally on Windows (the older private Claude artifact copy is retired — don't ask to port changes to it). Any existing `claude.use(...)` calls in `src/` stay wrapped in try/catch so nothing breaks, and outside Claude the app runs local-only with `localStorage`.
 
-Some changes apply to both copies (bug fixes, UI). For those, change the code in `src/`, then ask the owner whether to port it to the artifact. Until the single-file build exists (SPEC roadmap L), porting means applying the same edit to the artifact's HTML by hand. **Never commit personal data**: no names of real places or people, no cafés, no personal routines, no file paths from his PC.
+**Never commit personal data**: no names of real places or people, no cafés, no personal routines, no file paths from his PC.
 
 ## Rules for code changes
 
-- Each change must leave the app working as before (history of the Vite + TypeScript move: `docs/ARCHITECTURE.md`). Storage keys, field names and card keys (`brk`, `shower`, `read`…) never change, so existing data and the artifact keep working.
+- Each change must leave the app working as before (history of the Vite + TypeScript move: `docs/ARCHITECTURE.md`). Storage keys, field names and card keys (`brk`, `shower`, `read`…) never change, so existing saved data keeps working.
 - Make small, incremental patches, and keep backups. Don't rewrite large sections without asking.
 - Rows are rendered with keyed reconciliation (`renderList` + `rowCache`). Don't replace it with innerHTML rebuilds, because that causes a visible "refresh" flash the owner hates.
 - Any action in a sheet (modal) that changes the day must set `pendingRender=true` before `closeSheet()`.
