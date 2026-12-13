@@ -35,6 +35,7 @@ export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
   }
   if (t.values && Object.keys(t.values).length) it.values = JSON.parse(JSON.stringify(t.values))
   if (t.gb != null) it.gb = t.gb
+  if (t.gbt) it.gbt = t.gbt
   if (t.rest != null) it.rest = t.rest
   if (t.group) it.group = t.group
   used.add(it.id)

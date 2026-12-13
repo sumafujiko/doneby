@@ -92,6 +92,7 @@ export function itemToTemplate(it: Item, groupOverride?: string): CardTpl {
   if (it.reps && it.reps > 0) t.reps = it.reps
   if (it.rest != null) t.rest = it.rest
   if (it.gb != null) t.gb = it.gb
+  if (it.gbt) t.gbt = it.gbt
   if (it.extra) t.extra = true
   if (it.values && Object.keys(it.values).length) t.values = JSON.parse(JSON.stringify(it.values))
   const grp = groupOverride !== undefined ? groupOverride : it.group

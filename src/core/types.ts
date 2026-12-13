@@ -1,4 +1,5 @@
 // Data shapes stored in localStorage / the Claude db. Field names never change (see docs/SPEC.md §5).
+import type { BreakKind } from './breaks'
 import type { Module, Value } from './format'
 import type { SavedPlan, TreeGroup } from './plans'
 import type { TreeThemeId } from './themes'
@@ -27,6 +28,7 @@ export interface Item {
   early?: boolean
   startAt?: number | null
   gb?: number // break before this card, overrides the day's gap
+  gbt?: BreakKind // optional recovery/break type before this card (Phase 8)
   rest?: number // minutes of rest between this card's reps, overrides Settings.rest
   shrunk?: boolean
   orig?: Partial<Item>
@@ -90,6 +92,7 @@ export interface CardTpl {
   extra?: boolean
   values?: Record<string, Value>
   gb?: number
+  gbt?: BreakKind
   rest?: number
   group?: string
 }
@@ -123,6 +126,8 @@ export interface Settings {
   plans?: SavedPlan[]
   /** reusable tree groups / activity bundles (Phase 7) */
   groups?: TreeGroup[]
+  /** whether the first-time onboarding welcome has been seen/dismissed (Phase 8) */
+  onboarded?: boolean
   /** what the + on a leaf's corner does: a small menu, or one action straight away */
   leafPlus?: 'menu' | 'minutes' | 'rep' | 'after' // no longer used (the leaf + menu was removed); kept for old data
   /** default minutes of rest between a card's reps (a card's own `rest` overrides it); 5 if unset */

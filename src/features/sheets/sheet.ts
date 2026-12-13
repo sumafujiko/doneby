@@ -1,5 +1,6 @@
 // The bottom sheet and the sheets for editing a card, the break before it, and skipping.
 import type { Item, Size } from '../../core/types'
+import { BREAK_KINDS, setBreakNode, snipBreak, type BreakKind } from '../../core/breaks'
 import { DEF, GAPS, MINS, REASONS, RESTS } from '../../core/content'
 import { D, cur, gap, info, isRep, rest, restDef, tOf, title } from '../../core/plan'
 import { S } from '../../core/state'
@@ -383,17 +384,60 @@ function bindFields(it: Item) {
   }
 }
 export function openGap(it: Item) {
-  const st = stepper('before ' + esc(title(it)), it.gb ?? gap(), GAPS, 0, 'min', (v: number) => {
-    if (v === gap()) delete it.gb
-    else it.gb = v
+  let mins = it.gb ?? gap()
+  let kind: BreakKind = it.gbt || 'break'
+  const apply = () => {
+    setBreakNode(it, mins, gap(), kind)
+    save()
+    S.pendingRender = true
+  }
+  const st = stepper('before ' + esc(title(it)), mins, GAPS, 0, 'min', (v: number) => {
+    mins = v
+    apply()
   })
   box.innerHTML =
-    '<h4>Break</h4><div id="stp">' +
+    '<h4>Break &amp; recovery</h4><div id="stp">' +
     st.h +
     '</div>' +
-    '<div class="opts"><button class="p" id="cx">Done</button></div>'
+    '<div class="lab">recovery type</div><div class="bkgrid" id="bkGrid">' +
+    BREAK_KINDS.map(
+      b =>
+        '<button class="bkbtn" data-k="' +
+        b.id +
+        '" aria-pressed="' +
+        (b.id === kind) +
+        '">' +
+        b.icon +
+        '<span>' +
+        esc(b.name) +
+        '</span></button>',
+    ).join('') +
+    '</div>' +
+    '<div class="opts"><button class="p" id="cx">Done</button>' +
+    (mins > 0
+      ? '<button id="bkSnip">Snip break (0 min)<small>removes this break from the spine</small></button>'
+      : '') +
+    '</div>'
   openSheet()
   st.bind($('stp'))
+  box.querySelectorAll<HTMLElement>('#bkGrid button').forEach(
+    b =>
+      (b.onclick = () => {
+        kind = b.dataset.k as BreakKind
+        if (mins === 0) mins = gap() || 5
+        box
+          .querySelectorAll<HTMLElement>('#bkGrid button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+        apply()
+      }),
+  )
+  if ($('bkSnip'))
+    $('bkSnip').onclick = () => {
+      snipBreak(it)
+      save()
+      S.pendingRender = true
+      closeSheet()
+    }
   $('cx').onclick = closeSheet
 }
 export function openSkip() {

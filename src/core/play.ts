@@ -1,6 +1,7 @@
 // Play mode rules: rest countdowns (between reps and between cards), spontaneous card placement,
 // and a clean read-only split between plan structure and live run state.
 // Pure, zero-DOM and zero runtime imports so node --test can run it directly.
+import type { BreakKind } from './breaks'
 import type { Item, Side, Size, Status } from './types'
 
 export interface RestState {
@@ -10,6 +11,8 @@ export interface RestState {
   itemId: string
   /** Planned rest length in minutes (> 0). */
   minutes: number
+  /** Optional recovery type for card breaks (stretch, water, air, eyes). */
+  breakKind?: BreakKind
   startedAt: number
   /** True once the countdown reached 0 and played its chime. */
   rang?: boolean
@@ -72,7 +75,15 @@ export function makeBreakRest(
   if (!nextItem || nextItem.status !== 'todo') return null
   const mins = nextItem.gb ?? defaultGapMinutes
   if (mins <= 0) return null
-  return { date, kind: 'break', itemId: nextItem.id, minutes: mins, startedAt: now, rang: false }
+  return {
+    date,
+    kind: 'break',
+    itemId: nextItem.id,
+    minutes: mins,
+    breakKind: nextItem.gbt,
+    startedAt: now,
+    rang: false,
+  }
 }
 
 /**

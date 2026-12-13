@@ -1,0 +1,260 @@
+/* Phase 8: Interactive pixel break & recovery nodes with pixel scissors snip animation. */
+@layer look {
+  .row .brk {
+    position: relative;
+    z-index: 2;
+    gap: 6px;
+  }
+  .brk .bchip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 24px;
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .brk .bchip b {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+  .brk .bic {
+    display: inline-grid;
+    place-items: center;
+    width: 10px;
+    height: 10px;
+    color: var(--stem);
+    flex: none;
+  }
+  .brk .bic svg {
+    width: 9px;
+    height: 9px;
+    display: block;
+  }
+  .brk.kind .bchip {
+    border-color: color-mix(in srgb, var(--stem) 75%, var(--line));
+    color: var(--ink);
+  }
+  .brk.kind .bic {
+    color: var(--acc);
+  }
+  .brk.ed .bchip {
+    border-color: var(--acc);
+    background: color-mix(in srgb, var(--acc) 14%, var(--bg));
+    color: var(--acc);
+  }
+  .brk button.bchip:hover,
+  .brk button.bchip:focus-visible {
+    border-color: var(--acc);
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .brk button.bchip:hover .bic,
+  .brk button.bchip:focus-visible .bic {
+    color: var(--bg);
+  }
+
+  /* pixel scissors snip button beside the break chip in edit mode */
+  .bsnip {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    min-height: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    opacity: 0.45;
+    transition:
+      opacity 0.15s,
+      border-color 0.15s,
+      color 0.15s,
+      background 0.15s;
+  }
+  .brk:hover .bsnip,
+  .brk:focus-within .bsnip,
+  .bsnip:focus-visible {
+    opacity: 1;
+  }
+  .bsnip:hover,
+  .bsnip:focus-visible {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+  .bsnip svg {
+    width: 13px;
+    height: 11px;
+    display: block;
+  }
+  body.play .bsnip {
+    display: none;
+  }
+
+  /* snipped (0 min) break: quiet minimal seam in edit mode so you can restore it anytime; hidden in play */
+  .brk.snipped {
+    height: 22px;
+    min-height: 22px;
+  }
+  .brk.snipped::before,
+  .brk.snipped::after {
+    opacity: 0.25;
+  }
+  .brk.snipped .bchip {
+    min-height: 18px;
+    padding: 1px 7px;
+    border-style: dashed;
+    font-size: 10px;
+    opacity: 0.35;
+  }
+  .brk.snipped:hover .bchip,
+  .brk.snipped:focus-within .bchip {
+    opacity: 1;
+    border-color: var(--acc);
+    color: var(--acc);
+    background: var(--bg);
+  }
+  body.play .brk.snipped {
+    height: 10px;
+    min-height: 10px;
+  }
+  body.play .brk.snipped .bchip,
+  body.play .brk.snipped::before,
+  body.play .brk.snipped::after {
+    display: none;
+  }
+
+  /* ===== interactive pixel snipping animation ===== */
+  .brk.snipping .bsnip {
+    opacity: 1;
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+    animation: snipTool 0.26s steps(3, end) both;
+  }
+  .brk.snipping .bsnip .sb-top {
+    animation: snipTop 0.2s steps(2, end) both;
+  }
+  .brk.snipping .bsnip .sb-bot {
+    animation: snipBot 0.2s steps(2, end) both;
+  }
+  .brk.snipping .bchip {
+    border-color: var(--acc);
+    animation: snipCut 0.28s steps(4, end) forwards;
+  }
+  .brk.snipping::before {
+    animation: snipLineL 0.26s steps(4, end) forwards;
+  }
+  .brk.snipping::after {
+    animation: snipLineR 0.26s steps(4, end) forwards;
+  }
+  @keyframes snipTop {
+    50% {
+      transform: translateY(1.5px);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes snipBot {
+    50% {
+      transform: translateY(-1.5px);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes snipTool {
+    0% {
+      transform: scale(1);
+    }
+    45% {
+      transform: scale(1.18) translateX(-4px);
+    }
+    100% {
+      transform: scale(0.85);
+      opacity: 0;
+    }
+  }
+  @keyframes snipCut {
+    0% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    40% {
+      transform: scale(1.06, 0.72);
+      opacity: 0.9;
+    }
+    100% {
+      transform: scale(0.4, 0.05);
+      opacity: 0;
+    }
+  }
+  @keyframes snipLineL {
+    to {
+      transform: translateX(-18px);
+      opacity: 0;
+    }
+  }
+  @keyframes snipLineR {
+    to {
+      transform: translateX(18px);
+      opacity: 0;
+    }
+  }
+  .bspark {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 4px;
+    height: 4px;
+    background: var(--acc);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* recovery kind selector in the Break sheet */
+  .bkgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 6px;
+    margin: 6px 0 12px;
+  }
+  .bkbtn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    text-align: left;
+  }
+  .bkbtn svg {
+    width: 11px;
+    height: 11px;
+    flex: none;
+    color: var(--mut);
+  }
+  .bkbtn[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: var(--sf);
+    color: var(--acc);
+    box-shadow: inset 0 2px 0 var(--acc);
+  }
+  .bkbtn[aria-pressed='true'] svg {
+    color: var(--acc);
+  }
+}

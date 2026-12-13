@@ -24,7 +24,9 @@ import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
+import { breakChipLabel, breakDef, isBreakSnipped, snipBreak } from '../../core/breaks'
 import { PX_CHECK } from '../../fx/icons'
+import { snip as snipSound } from '../../fx/sound'
 import { flipTo } from '../../fx/text'
 import { applyRep, finishRead, markDone, nope, refuse, setRep, stopTimer, undo } from './actions'
 import {
@@ -70,6 +72,14 @@ const VWZ =
 /** A rest between two reps: a tiny chain link joining them. */
 const CHN =
   '<svg class="hg" viewBox="0 0 9 5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="1" width="1" height="3"/><rect x="1" y="0" width="3" height="1"/><rect x="1" y="4" width="3" height="1"/><rect x="3" y="2" width="3" height="1"/><rect x="5" y="0" width="3" height="1"/><rect x="5" y="4" width="3" height="1"/><rect x="8" y="1" width="1" height="3"/></svg>'
+/** Pixel scissors (9 × 7): interactively snips a break off the spine. */
+const SCISSORS =
+  '<svg viewBox="0 0 9 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
+  '<rect x="0" y="0" width="3" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="2" y="1" width="1" height="1"/><rect x="0" y="2" width="3" height="1"/>' +
+  '<rect x="0" y="4" width="3" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/><rect x="0" y="6" width="3" height="1"/>' +
+  '<rect x="3" y="3" width="1" height="1"/>' +
+  '<g class="sb-top"><rect x="4" y="2" width="2" height="1"/><rect x="6" y="1" width="2" height="1"/><rect x="8" y="0" width="1" height="1"/></g>' +
+  '<g class="sb-bot"><rect x="4" y="4" width="2" height="1"/><rect x="6" y="5" width="2" height="1"/><rect x="8" y="6" width="1" height="1"/></g></svg>'
 /** A small pixel cog: the leaf's settings, shown by its icon in edit mode. */
 const COG =
   '<svg class="cog" viewBox="0 0 7 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="1" y="1" width="5" height="1"/><rect x="1" y="5" width="5" height="1"/><rect x="1" y="2" width="1" height="3"/><rect x="5" y="2" width="1" height="3"/></svg>'
@@ -239,6 +249,38 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
       ' min in all'
     : it.m + ' min'
   const tier = rarityOf(it.w, findModule(moduleIdOf(it))?.rarity)
+  const brkSnipped = isBreakSnipped(it, gap()),
+    brkDef = breakDef(it.gbt),
+    brkText = breakChipLabel(it, gap())
+  const brkHTML = done
+    ? '<div class="brk sp"></div>'
+    : play
+      ? '<div class="brk' +
+        (brkSnipped ? ' snipped' : '') +
+        (it.gbt && it.gbt !== 'break' ? ' kind' : '') +
+        '"><span class="bchip">' +
+        (brkSnipped ? '' : '<span class="bic">' + brkDef.icon + '</span><b>' + esc(brkText) + '</b>') +
+        '</span></div>'
+      : '<div class="brk' +
+        (brkSnipped ? ' snipped' : '') +
+        (it.gb != null && !brkSnipped ? ' ed' : '') +
+        (it.gbt && it.gbt !== 'break' ? ' kind' : '') +
+        '"><button class="bchip" aria-label="' +
+        (brkSnipped ? 'Add a break before ' : 'Change break before ') +
+        esc(title(it)) +
+        '">' +
+        (brkSnipped
+          ? '<b>+ break</b>'
+          : '<span class="bic">' + brkDef.icon + '</span><b>' + esc(brkText) + '</b>') +
+        '</button>' +
+        (brkSnipped
+          ? ''
+          : '<button class="bsnip" aria-label="Snip break before ' +
+            esc(title(it)) +
+            '" title="Snip break">' +
+            SCISSORS +
+            '</button>') +
+        '</div>'
   return (
     '<div class="row ' +
     side +
@@ -255,15 +297,7 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     '"' +
     (it.dim ? ' style="--fw:' + it.dim.w + ';--fh:' + it.dim.h + '"' : '') +
     '>' +
-    (done
-      ? '<div class="brk sp"></div>'
-      : play
-        ? '<div class="brk"><b>' + (it.gb ?? gap()) + ' min</b></div>'
-        : '<button class="brk' +
-          (it.gb != null ? ' ed' : '') +
-          '" aria-label="Change the break before this"><b>' +
-          (it.gb ?? gap()) +
-          ' min</b></button>') +
+    brkHTML +
     '<span class="node"></span><div class="it"><span class="lnk">' +
     branchHTML(it.w) +
     '</span><span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
@@ -757,8 +791,42 @@ export function bindRows() {
     // + under the leaf: add the next activity, right after it (it boops out of the spine)
     const ins = q('.ins', r)
     if (ins) ins.onclick = () => (shellAfter() === it.id ? closeShell() : openShell(it.id))
-    const gb = q('button.brk', r)
+    const gb = q('.brk button.bchip', r)
     if (gb) gb.onclick = () => openGap(it)
+    const sn = q('.brk button.bsnip', r)
+    if (sn)
+      sn.onclick = e => {
+        e.stopPropagation()
+        const brkEl = q('.brk', r)
+        if (!brkEl || brkEl.classList.contains('snipping')) return
+        const commitSnip = () => {
+          snipBreak(it)
+          save()
+          render()
+        }
+        if (S.RM) return commitSnip()
+        snipSound()
+        brkEl.classList.add('snipping')
+        // tiny square pixel sparks flying out from the cut
+        ;[
+          [-26, -12],
+          [26, -10],
+          [-18, 12],
+          [20, 10],
+        ].forEach(([dx, dy]) => {
+          const sp = document.createElement('i')
+          sp.className = 'bspark'
+          brkEl.appendChild(sp)
+          sp.animate(
+            [
+              { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+              { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(0.5)', opacity: 0 },
+            ],
+            { duration: 260, easing: 'steps(4, end)', fill: 'forwards' },
+          ).onfinish = () => sp.remove()
+        })
+        setTimeout(commitSnip, 260)
+      }
     r.querySelectorAll<HTMLElement>('.rt').forEach(b => (b.onclick = () => setRep(it, +b.dataset.k!)))
     const tg = q('.rtog', r)
     if (tg)

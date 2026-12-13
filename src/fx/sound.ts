@@ -62,6 +62,27 @@ export function pop() {
   }
 }
 
+/** Short crisp metallic snip when deleting a break node on the spine. */
+export function snip() {
+  try {
+    const a = ctx(),
+      t = a.currentTime,
+      g = a.createGain(),
+      os = a.createOscillator()
+    os.type = 'sawtooth'
+    os.frequency.setValueAtTime(1600, t)
+    os.frequency.exponentialRampToValueAtTime(420, t + 0.045)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(0.09, t + 0.006)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05)
+    os.connect(g).connect(a.destination)
+    os.start(t)
+    os.stop(t + 0.055)
+  } catch (e) {
+    /* no audio */
+  }
+}
+
 /** Timer alarm: `times` rounds of three rising notes, plus a vibration. */
 export function beep(times?: number) {
   try {

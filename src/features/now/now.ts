@@ -1,5 +1,6 @@
 // The NOW card: current activity, timer ring, Done / Skip.
 import type { Item } from '../../core/types'
+import { breakDef } from '../../core/breaks'
 import { KIT } from '../../core/content'
 import { D, cur, elapsed, inRep, info, isPlay, isRep, tid, todo } from '../../core/plan'
 import { isRestOver, restRemaining, spontaneousAfterId } from '../../core/play'
@@ -91,25 +92,31 @@ export function renderNow() {
       pct = Math.max(0, Math.min(100, (1 - Math.max(0, rRem) / (r.minutes * 60000 || 1)) * 100)),
       rn = c.reps || 0,
       rd = repsDoneOf(c)
+    const bDef = r.kind === 'break' ? breakDef(r.breakKind) : null
     const nextLbl = r.kind === 'rep' ? 'SET ' + Math.min(rd + 1, rn) + '/' + rn + ' NEXT' : 'NEXT UP'
     const goLbl = r.kind === 'rep' ? '▶ Go · start set ' + Math.min(rd + 1, rn) : '▶ Go · start ' + esc(i.t)
+    const restTitle = r.kind === 'rep' ? 'REST' : (bDef?.name || 'BREAK').toUpperCase()
     el.innerHTML =
       '<div class="card nowc resting' +
       (over ? ' over' : '') +
       '"><span class="crn"></span>' +
       '<div class="restTop"><div class="kind">&gt; ' +
-      (r.kind === 'rep' ? 'REST' : 'BREAK') +
+      restTitle +
       ' · ' +
       nextLbl +
       '</div><div class="setHero dot">' +
-      (over ? 'READY' : r.kind === 'rep' ? 'REST · ' + Math.min(rd + 1, rn) + '/' + rn : 'BREAK') +
+      (over ? 'READY' : r.kind === 'rep' ? 'REST · ' + Math.min(rd + 1, rn) + '/' + rn : restTitle) +
       '</div><h2>' +
       (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
       esc(i.t) +
       '</h2><p class="det">' +
       (over
         ? 'Rest finished — tap Go when you’re ready.'
-        : r.minutes + ' min ' + (r.kind === 'rep' ? 'rest between sets' : 'break before this activity')) +
+        : r.kind === 'rep'
+          ? r.minutes + ' min rest between sets'
+          : (bDef && r.breakKind && r.breakKind !== 'break' ? bDef.prompt + ' · ' : '') +
+            r.minutes +
+            ' min break before this activity') +
       '</p></div>' +
       '<div class="restDial"><div class="clock" id="rclock">' +
       fmt(rRem) +

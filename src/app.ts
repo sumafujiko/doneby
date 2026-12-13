@@ -30,6 +30,7 @@ import { openAdd } from './features/sheets/add'
 import { openReset, openSettings } from './features/settings/settings'
 import { openThemes } from './features/themes/themes'
 import { openPlans } from './features/plans/plans'
+import { maybeOpenOnboarding } from './features/onboarding/onboarding'
 import { startDots } from './fx/dots'
 import { openStats } from './features/stats/stats'
 import { initImportDrop } from './features/io/io'
@@ -203,6 +204,7 @@ initImportDrop()
 $('statsBtn').onclick = () => openStats()
 
 render()
+maybeOpenOnboarding()
 
 ;(async () => {
   try {
