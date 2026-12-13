@@ -338,15 +338,15 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
                 (nR >= MAX_REPS ? ' aria-disabled="true"' : '') +
                 '>+</button>'
               : '') +
+            // − always takes its place beside + (dimmed when it can't be used), so neither ever moves
+            '<button class="rrem" aria-label="' +
             (isR
-              ? '<button class="rrem" aria-label="Remove a rep from ' +
-                esc(title(it)) +
-                (nR === 1 ? ' (back to one task)' : '') +
-                '"' +
-                (canRemoveRep(it) ? '' : ' aria-disabled="true"') +
-                '>−</button>'
-              : '') +
-            '</span>'
+              ? 'Remove a rep from ' + esc(title(it)) + (nR === 1 ? ' (back to one task)' : '')
+              : esc(title(it)) + ' has no reps to remove') +
+            '"' +
+            (isR && canRemoveRep(it) ? '' : ' aria-disabled="true"') +
+            '>−</button>' +
+            '</span><i class="rglow" aria-hidden="true"></i>'
           : '') +
         '<button class="ins" aria-label="Add the next activity, after ' +
         esc(title(it)) +
@@ -796,7 +796,7 @@ export function bindRows() {
     if (ra) ra.onclick = () => (isRep(it) ? edit(addRep(it)) : applyRep(it, setReps(it, 2)))
     // − beside it: one rep fewer, down to none (back to one task); ticked reps stay
     const rr = q('.rrem', r)
-    if (rr) rr.onclick = () => edit(removeRep(it))
+    if (rr) rr.onclick = () => isRep(it) && edit(removeRep(it))
     // size: drag the leaf's outer bottom corner, or arrow keys on it (blocked, with the reason, while reps are in the way)
     r.querySelectorAll<HTMLElement>('.rsz').forEach(rz => {
       rz.onpointerdown = e => startResize(e, it, r, rz.classList.contains('rt'))

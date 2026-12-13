@@ -1,0 +1,85 @@
+/* The rep controls under a leaf: a dashed + and − pinned to the leaf's outer bottom corner (bottom-right on a
+   right leaf and on phones, bottom-left on a left leaf), under the reps when it has some. Both always take their
+   place; − is dimmed when it can't be used, so nothing shifts on hover. The dashed box tucks under the leaf's
+   bottom edge; its hover glow is drawn above the leaf. */
+@layer look {
+  .row > .it,
+  .row > .subs {
+    z-index: 1;
+  }
+  .rctl {
+    position: absolute;
+    z-index: 0;
+    top: -1px;
+    left: 0;
+    display: flex;
+  }
+  .row.R > .lfoot > .rctl,
+  .row.R > .lfoot > .rglow {
+    left: auto;
+    right: 0;
+  }
+  @media (max-width: 719px) {
+    .row > .lfoot > .rctl,
+    .row > .lfoot > .rglow {
+      left: auto;
+      right: 0;
+    }
+  }
+  .lfoot .radd,
+  .lfoot .rrem {
+    position: relative;
+    width: 16px;
+    height: 16px;
+    min-height: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px dashed color-mix(in srgb, var(--mut) 70%, transparent);
+    background: color-mix(in srgb, #ff3b47 8%, var(--bg));
+    color: color-mix(in srgb, #ff3b47 55%, var(--mut));
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    opacity: 0.75;
+    transition:
+      opacity 0.2s,
+      border-color 0.2s,
+      color 0.2s;
+  }
+  .lfoot .rrem {
+    border-left-width: 0;
+  }
+  .lfoot .radd:hover,
+  .lfoot .radd:focus-visible,
+  .lfoot .rrem:hover,
+  .lfoot .rrem:focus-visible {
+    opacity: 1;
+    color: #ff3b47;
+    border-color: color-mix(in srgb, #ff3b47 60%, var(--mut));
+    outline: none;
+  }
+  .lfoot :is(.radd, .rrem)[aria-disabled='true'] {
+    opacity: 0.3;
+    cursor: default;
+  }
+  /* the glow: hard pixel rings around the whole +/− box, above the leaf's edge, only on hover or focus */
+  .rglow {
+    position: absolute;
+    z-index: 2;
+    top: -1px;
+    left: 0;
+    width: 32px;
+    height: 16px;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, #ff3b47 55%, transparent),
+      0 0 0 3px color-mix(in srgb, #ff3b47 18%, transparent);
+    transition: opacity 0.15s steps(3, end);
+  }
+  .rctl:hover + .rglow,
+  .rctl:focus-within + .rglow {
+    opacity: 1;
+  }
+}

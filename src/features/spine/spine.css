@@ -212,20 +212,6 @@
     transform: scale(0.98) !important;
     transition-duration: 0.3s !important;
   }
-  .radd {
-    width: 100%;
-    min-height: 40px;
-    font:
-      12px 'Space Mono',
-      monospace;
-    color: var(--mut);
-    background: none;
-    border: 1px dashed var(--line);
-  }
-  .radd:hover {
-    color: var(--ink);
-    border-color: var(--ink);
-  }
   .tiles button.sm b {
     font-size: 14px;
     color: var(--mut);
@@ -2358,62 +2344,6 @@
   .lfoot .ins:focus-visible {
     scale: 1.3;
     border-color: var(--acc);
-  }
-  /* reps: a small dashed grey + with a faint red, tucked under the leaf's bottom-left; when it has reps, a − shows
-     beside it on hover or focus (one fewer, down to none) */
-  .rctl {
-    position: absolute;
-    z-index: 2;
-    top: 0;
-    left: 0;
-    display: flex;
-  }
-  .lfoot .radd,
-  .lfoot .rrem {
-    position: relative;
-    width: 16px;
-    height: 16px;
-    min-height: 0;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    border: 1px dashed color-mix(in srgb, var(--mut) 70%, transparent);
-    background: color-mix(in srgb, #ff3b47 8%, transparent);
-    color: color-mix(in srgb, #ff3b47 55%, var(--mut));
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-    opacity: 0.7;
-    transition:
-      opacity 0.2s,
-      border-color 0.2s;
-  }
-  .lfoot .radd:hover,
-  .lfoot .radd:focus-visible,
-  .lfoot .rrem:hover,
-  .lfoot .rrem:focus-visible {
-    opacity: 1;
-    border-color: color-mix(in srgb, #ff3b47 60%, var(--mut));
-  }
-  .lfoot .rrem {
-    border-left-width: 0;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .rctl:hover .rrem,
-  .rctl:focus-within .rrem {
-    opacity: 0.8;
-    pointer-events: auto;
-  }
-  .lfoot .rrem[aria-disabled='true'] {
-    opacity: 0;
-  }
-  .rctl:hover .rrem[aria-disabled='true'],
-  .rctl:focus-within .rrem[aria-disabled='true'] {
-    opacity: 0.3;
-  }
-  .lfoot .radd[aria-disabled='true'] {
-    opacity: 0.3;
   }
   /* the reps are part of the leaf: joined straight onto its bottom edge */
   .row > .subs.sets {
