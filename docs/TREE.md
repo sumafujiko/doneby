@@ -82,18 +82,18 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 - NOW scan: solid band in whole 4px steps, softer lead row, even fade.
 - Wake/finish characters: pixel rooster and sleepy moon from ASCII art, one animation per press.
 
-**Phase 3 — visual system** (can run beside phase 2; touches CSS mostly)
-- Tokens for the tree: trunk, bark texture (pixel pattern), branch, leaf frame per size.
-- Spine → trunk; card frames → leaves; connectors → stems.
-- Pixel check mark (an SVG of square pixels) everywhere a ✓ is used.
-- Wake up: a slow dissolve from night to day behind the node. Finish: the counterpart, day to dusk.
-- Clock: pixel digital readout for the NOW timer (the Doto font is already pixel-style).
-- Desktop spacing: one container width and padding scale for 1024–1920, checked at 1280, 1440, 1920.
+**Phase 3 — visual system (done)**
+- Tokens for the tree (`styles/tokens.css`): trunk, bark texture, stems, leaf frames per size, sky dissolves.
+- Spine → pixel-art trunk with stepped 2px bark texture (`spine/tree-look.css`); card frames → size-tiered leaf frames; connectors → stems using tree tokens.
+- Pixel check mark (`PX_CHECK` in `fx/icons.ts`, square-pixel SVG with `crispEdges`) everywhere a ✓ is used (spine ticks, rep blocks, list panel, export/save confirmations).
+- Wake up: slow stepped pixel dissolve from night to day behind the wake node (`spine/caps.css`); finish: day to dusk behind the finish node (static in reduced motion).
+- Clock: recessed pixel digital readout for the NOW timer (`now/now.css`) in full and compact modes.
+- Desktop spacing: unified `--wrap-w` / `--wrap-px` container scale across 390px through 1024–1920px (checked at 390, 1280, 1440, 1920), plus live resize realignment for the trunk progress bar and `data-theme` light/dark fix.
 
-**Phase 4 — modules** (needs phase 2's leaf "+" decision)
-- Add sheet: two clear tabs, **General** and **Create your own** (opens the module editor that already exists).
-- Edit a leaf's module from the leaf itself (Reading's links, its book field).
-- Coffee becomes a module you own (a migration that keeps `Day.coffee` data readable; see open question 3).
+**Phase 4 — modules (done)**
+- Add sheet (`sheets/add.ts`): two clear tabs — **General** and **Create your own** (launches the existing module editor, lists your modules & cards, plus quick one-off entry).
+- Edit a leaf's module directly from its Edit sheet (`sheets/sheet.ts` → *Edit module*), including Reading's links and detail fields.
+- Coffee is now a built-in module with `cups`, `where`, and `spend` tracking details (`core/coffee.ts`, tested in `tests/coffee.test.ts`). Legacy `Day.coffee` data stays readable and intact on disk; the old standalone `#cofSec` widget is hidden by default unless today has legacy cups or *Legacy coffee counter* is turned on in Settings; CSV and Markdown exports read both.
 
 **Phase 5 — themes**
 - Theme editor in edit mode: app theme, tree theme, rarity on/off, with a live preview of a small tree.
@@ -106,7 +106,7 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 
 1. **Tree groups:** the app has no groups yet. Is a group a set of leaves you put together (for example "morning": breakfast, shower, walk) shown as one branch, which you can then size small/medium/large?
 2. **Leaf "+" button:** built as a menu with all three, plus a setting; the owner decides the default after using it.
-3. **Coffee as a module:** the coffee tally (cups and cost) is its own feature today. Should it become a module with a "count" detail, or keep its own small view?
+3. ~~**Coffee as a module:**~~ decided and built in Phase 4 (Coffee is a module with `cups`/`where`/`spend` details; legacy `Day.coffee` stays readable and the old counter widget is optional under Settings → Widgets).
 4. **Rarity:** which decides a leaf's tier, its size, a choice per module, or how often you finish it?
 
 ## 5. Not tested yet
