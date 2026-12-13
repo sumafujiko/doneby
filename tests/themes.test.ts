@@ -16,13 +16,14 @@ import {
   treeThemeId,
 } from '../src/core/themes.ts'
 
-test('organic and mechanical structural styles exist with safe fallback to organic', () => {
-  assert.deepEqual(TREE_STYLE_IDS, ['organic', 'mechanical'])
-  assert.equal(TREE_STYLES.length, 2)
+test('default, organic and mechanical structural styles exist with safe fallback to default', () => {
+  assert.deepEqual(TREE_STYLE_IDS, ['default', 'organic', 'mechanical'])
+  assert.equal(TREE_STYLES.length, 3)
+  assert.equal(treeStyleId('default'), 'default')
   assert.equal(treeStyleId('mechanical'), 'mechanical')
   assert.equal(treeStyleId('organic'), 'organic')
-  assert.equal(treeStyleId('bogus'), 'organic')
-  assert.equal(treeStyleId(undefined), 'organic')
+  assert.equal(treeStyleId('bogus'), 'default')
+  assert.equal(treeStyleId(undefined), 'default')
 })
 
 test('seven original tree themes exist with safe fallback to terminal', () => {

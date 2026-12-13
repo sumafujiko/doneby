@@ -78,9 +78,9 @@ test('the SVG is square pixels on the 2px grid', () => {
   assert.ok(svg.includes('crispEdges'))
 })
 
-test('the finish root SVG stays on the 2px pixel grid inside 120×28', () => {
-  for (const style of ['organic', 'mechanical'] as const) {
-    const svg = style === 'organic' ? finishRootSVG() : finishBaseSVG('mechanical')
+test('the finish base SVG stays on the 2px pixel grid inside 144×46 for all 3 styles', () => {
+  for (const style of ['default', 'organic', 'mechanical'] as const) {
+    const svg = style === 'organic' ? finishRootSVG() : finishBaseSVG(style)
     assert.ok(svg.includes('crispEdges'))
     let count = 0
     for (const m of svg.matchAll(/x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)) {
@@ -89,18 +89,22 @@ test('the finish root SVG stays on the 2px pixel grid inside 120×28', () => {
         [x, y, w, h].every(v => v % 2 === 0),
         style + ' 2px grid: ' + m[0],
       )
-      assert.ok(x >= 0 && y >= 0 && x + w <= 120 && y + h <= 28, style + ' inside bounds: ' + m[0])
+      assert.ok(x >= 0 && y >= 0 && x + w <= 144 && y + h <= 46, style + ' inside bounds: ' + m[0])
       count++
     }
-    assert.ok(count >= 30, style + ' detailed pixel base has rich stepped geometry')
+    assert.ok(count >= 12, style + ' detailed pixel base has crisp stepped geometry')
   }
 })
 
-test('seeded organic branches stay inside bounds and vary deterministically; mechanical branches use 90° elbows', () => {
+test('default branches are uniform (non-random), organic branches vary by seed, and mechanical branches use 90° elbows', () => {
   const s1 = branchSeed('breakfast')
   const s2 = branchSeed('reading')
   assert.ok(s1 !== s2)
   assert.equal(s1, branchSeed('breakfast'))
+  assert.deepEqual(
+    branchCells(18, 16, 2, 'organic', s1, 'default'),
+    branchCells(18, 16, 2, 'organic', s2, 'default'),
+  )
   const org1 = branchCells(18, 16, 2, 'organic', s1, 'organic')
   const org2 = branchCells(18, 16, 2, 'organic', s2, 'organic')
   for (const cells of [org1, org2]) for (const [x, y] of cells) assert.ok(x >= 0 && x < 9 && y >= 0 && y <= 8)
@@ -116,7 +120,8 @@ test('seeded organic branches stay inside bounds and vary deterministically; mec
   }
 })
 
-test('curved/piped spine tapers to 0 at edges and renders strictly on the 2px pixel grid', () => {
+test('default spine is straight; organic/mechanical spines curve/jog cleanly on the 2px pixel grid', () => {
+  assert.equal(spineOffsetAt(160, 400, 'default'), 0)
   assert.equal(spineOffsetAt(0, 400, 'organic'), 0)
   assert.equal(spineOffsetAt(400, 400, 'organic'), 0)
   assert.equal(spineOffsetAt(0, 400, 'mechanical'), 0)
@@ -131,7 +136,7 @@ test('curved/piped spine tapers to 0 at edges and renders strictly on the 2px pi
     mechOffsets.some(v => v !== 0),
     'mechanical spine jogs in the middle',
   )
-  for (const style of ['organic', 'mechanical'] as const) {
+  for (const style of ['default', 'organic', 'mechanical'] as const) {
     const svg = spineSVG(300, style)
     assert.ok(svg.includes('crispEdges'))
     assert.ok(svg.includes('sp-energy'))

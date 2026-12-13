@@ -1,6 +1,7 @@
-// Branches, curved/piped spine geometry, and finish base pixel art — all pure, zero-DOM on a 2px pixel grid.
+// Branches, straight/curved/piped spine geometry, and finish base pixel art — all pure, zero-DOM on a 2px pixel grid.
 // Structural styles:
-// - organic: gently swaying curved pixel trunk, seeded varied natural branches with trunk shoulder flare, spreading roots;
+// - default: clean straight geometric constellation rail, uniform non-random branches, crisp minimal anchor base;
+// - organic: gently swaying curved pixel trunk, seeded varied natural branches with trunk shoulder flare, deep curved roots;
 // - mechanical: stepped 90° industrial pipe spine with flange collars, 90° flanged elbow pipe branches, manifold drain base.
 import type { TreeStyleId } from './themes'
 
@@ -51,8 +52,9 @@ function walkOrtho(a: Cell, b: Cell, out: Cell[]) {
 /**
  * The cells of a branch, in pixel units (multiply by px for CSS px). Columns 0…cw−1, rows 0…ch, where
  * cw = w/px and ch = h/px; the first cell is the node end (0, ch), the last the leaf end (cw−1, 0).
- * - Organic branches vary subtly by `seed`, flare naturally at the trunk shoulder, and thicken near the spine.
- * - Mechanical branches form crisp 90° flanged industrial pipe elbows with collared end joints.
+ * - Default: clean uniform geometric curve (zero randomness, ignores seed).
+ * - Organic: subtly varied by `seed`, natural trunk shoulder flare, and optional bark nub.
+ * - Mechanical: crisp 90° flanged industrial pipe elbow with collared end joints.
  */
 export function branchCells(
   w: number,
@@ -60,7 +62,7 @@ export function branchCells(
   px = 2,
   shape = branchShape(w, h, px),
   seed = 0,
-  style: TreeStyleId = 'organic',
+  style: TreeStyleId = 'default',
 ): Cell[] {
   const cw = Math.max(1, Math.round(w / px)),
     ch = Math.max(0, Math.round(h / px)),
@@ -78,7 +80,6 @@ export function branchCells(
     walkOrtho([0, ch], [elbowX, ch], path)
     walkOrtho([elbowX, ch], [elbowX, 0], path)
     walkOrtho([elbowX, 0], end, path)
-    // Add flanged pipe collars at spine joint and leaf socket (strictly inside box)
     const extras: Cell[] = []
     const addCell = (cx: number, cy: number) => {
       if (
@@ -114,9 +115,10 @@ export function branchCells(
     return path
   }
 
-  // Organic: quadratic curve from the node, subtly varied by `seed` so every branch has natural character
-  const vX = seed ? ((seed % 7) - 3) * 0.06 : 0 // -0.18 .. +0.18
-  const vY = seed ? ((seed >>> 3) % 5) * 0.08 : 0 // 0 .. 0.32
+  // Default uses clean uniform geometry (no random seed); Organic subtly varies curve per leaf seed
+  const isOrg = style === 'organic'
+  const vX = isOrg && seed ? ((seed % 7) - 3) * 0.06 : 0
+  const vY = isOrg && seed ? ((seed >>> 3) % 5) * 0.08 : 0
   const c1: Cell = [Math.max(0, Math.min(cw - 1, cw * (0.45 + vX))), Math.min(ch, ch * vY)]
   let at: Cell = [0, ch]
   for (let i = 1; i <= 24; i++) {
@@ -130,7 +132,6 @@ export function branchCells(
   }
   if (at[0] !== end[0] || at[1] !== end[1]) walk(at, end, path)
 
-  // Natural trunk shoulder flare + thicker first third near the spine
   const third = Math.ceil(path.length / 3),
     thick: Cell[] = []
   const addThick = (cx: number, cy: number) => {
@@ -148,12 +149,13 @@ export function branchCells(
     const [x, y] = path[i]
     addThick(x, y + 1)
   }
-  // Natural root/trunk collar pixel above the start cell so the branch merges smoothly into the trunk
-  if (ch >= 2) addThick(0, ch - 1)
-  // Subtle deterministic pixel bark bud on ~half of seeded organic branches (kept strictly inside box)
-  if (seed && (seed & 1) === 1 && path.length > 4) {
-    const mid = path[Math.floor(path.length * 0.55)]
-    addThick(mid[0], mid[1] + (seed & 2 ? -1 : 1))
+  if (isOrg) {
+    // Organic trunk shoulder flare + subtle deterministic bark bud
+    if (ch >= 2) addThick(0, ch - 1)
+    if (seed && (seed & 1) === 1 && path.length > 4) {
+      const mid = path[Math.floor(path.length * 0.55)]
+      addThick(mid[0], mid[1] + (seed & 2 ? -1 : 1))
+    }
   }
   return path.concat(thick)
 }
@@ -166,7 +168,7 @@ export function branchSVG(
   shape = branchShape(w, h, px),
   cls = '',
   seed = 0,
-  style: TreeStyleId = 'organic',
+  style: TreeStyleId = 'default',
 ) {
   const cells = branchCells(w, h, px, shape, seed, style),
     rows = new Map<number, number[]>()
@@ -214,147 +216,163 @@ export function branchSVG(
 
 /**
  * Horizontal pixel offset (in px, snapped to 2px grid) of the spine centerline at vertical coordinate `y`.
- * Gives the spine natural organic sway (biological) or stepped industrial pipe jogs (mechanical)
- * instead of a rigid straight line, while staying anchored at `0` near the top and bottom caps.
+ * - Default: 0 (clean straight constellation spine).
+ * - Organic: gentle living tree sway quantized to the 2px pixel grid, tapering back to 0 at Wake/Finish.
+ * - Mechanical: stepped industrial pipe jogs, tapering back to 0 at Wake/Finish.
  */
-export function spineOffsetAt(y: number, totalH: number, style: TreeStyleId = 'organic', amp = 6): number {
-  if (totalH <= 40 || amp <= 0) return 0
-  // Smoothly taper back to 0 near top (wake) and bottom (finish) so caps connect dead-center
+export function spineOffsetAt(y: number, totalH: number, style: TreeStyleId = 'default', amp = 6): number {
+  if (style === 'default' || totalH <= 40 || amp <= 0) return 0
   const edge = Math.min(1, y / 44, Math.max(0, (totalH - y) / 44))
   if (edge <= 0) return 0
   if (style === 'mechanical') {
-    // Crisp stepped industrial pipe jogs (square-wave segments with straight vertical runs)
     const phase = Math.floor(y / 130) % 4
     const raw = phase === 1 ? amp : phase === 3 ? -amp : 0
     return Math.round((raw * edge) / 2) * 2
   }
-  // Organic: gentle multi-harmonic living tree sway quantized to the 2px pixel grid
   const wave = Math.sin(y / 95) * 0.78 + Math.sin(y / 215 + 0.9) * 0.22
   return Math.round((wave * amp * edge) / 2) * 2
 }
 
 /**
- * Full-height pixel-art spine SVG (strict 2px grid) containing both the curved/piped trunk
- * and an embedded energy-flow layer clipped via CSS `--ef` so energy follows the exact curve!
+ * Full-height pixel-art spine SVG (strict 2px grid) containing both the spine body
+ * and an embedded energy-flow layer clipped via CSS `--pf` so energy follows the exact geometry!
  */
-export function spineSVG(totalH: number, style: TreeStyleId = 'organic', amp = 6, trunkW = 8): string {
+export function spineSVG(totalH: number, style: TreeStyleId = 'default', amp = 6, trunkW = 8): string {
   const h = Math.max(24, Math.ceil(totalH / 2) * 2)
+  const effW = style === 'default' ? 4 : trunkW
   const pad = Math.max(10, amp + 8)
-  const W = pad * 2 + trunkW + 4
+  const W = pad * 2 + Math.max(trunkW, 8) + 4
   const cx = Math.floor(W / 2 / 2) * 2
-  const half = Math.floor(trunkW / 2 / 2) * 2
-  const step = style === 'mechanical' ? 6 : 6
+  const half = Math.floor(effW / 2 / 2) * 2
+  const step = 6
   const baseRects: string[] = []
   const energyRects: string[] = []
 
-  let prevX = cx
-  for (let y = 0; y < h; y += step) {
-    const sh = Math.min(step, h - y)
-    const ox = spineOffsetAt(y + sh / 2, h, style, amp)
-    const x = cx + ox
-    const left = x - half
-    // Horizontal connector elbow whenever the spine steps sideways so there are zero pixel gaps
-    if (x !== prevX && y > 0) {
-      const ex = Math.min(x, prevX) - half
-      const ew = Math.abs(x - prevX) + trunkW
-      baseRects.push(
-        '<rect class="sp-edge" x="' +
-          (ex - 2) +
-          '" y="' +
-          (y - 2) +
-          '" width="' +
-          (ew + 4) +
-          '" height="4"/>',
-      )
-      baseRects.push(
-        '<rect class="sp-core" x="' + ex + '" y="' + (y - 2) + '" width="' + ew + '" height="2"/>',
-      )
-      energyRects.push(
-        '<rect class="sp-efill" x="' +
-          (ex + 2) +
-          '" y="' +
-          (y - 2) +
-          '" width="' +
-          Math.max(2, ew - 4) +
-          '" height="2"/>',
-      )
+  if (style === 'default') {
+    // Sleek straight Destiny/Nothing constellation rail: crisp 2px center line + subtle spaced tick pixels
+    const left = cx - 2
+    baseRects.push('<rect class="sp-edge" x="' + left + '" y="0" width="2" height="' + h + '"/>')
+    baseRects.push('<rect class="sp-core" x="' + cx + '" y="0" width="2" height="' + h + '"/>')
+    for (let y = 12; y < h - 8; y += 24) {
+      baseRects.push('<rect class="sp-hi" x="' + (left - 2) + '" y="' + y + '" width="2" height="2"/>')
+      baseRects.push('<rect class="sp-hi" x="' + (cx + 2) + '" y="' + y + '" width="2" height="2"/>')
     }
-    prevX = x
-
-    // Outer pixel outline + core trunk/pipe fill
-    baseRects.push(
-      '<rect class="sp-edge" x="' + (left - 2) + '" y="' + y + '" width="2" height="' + sh + '"/>',
-    )
-    baseRects.push(
-      '<rect class="sp-edge" x="' + (left + trunkW) + '" y="' + y + '" width="2" height="' + sh + '"/>',
-    )
-    baseRects.push(
-      '<rect class="sp-core" x="' + left + '" y="' + y + '" width="' + trunkW + '" height="' + sh + '"/>',
-    )
-
-    if (style === 'mechanical') {
-      // Metallic highlight stripe along left inner wall + periodic riveted pipe flange rings
-      baseRects.push('<rect class="sp-hi" x="' + left + '" y="' + y + '" width="2" height="' + sh + '"/>')
-      if (y > 8 && y % 48 < step) {
+    energyRects.push('<rect class="sp-efill" x="' + left + '" y="0" width="4" height="' + h + '"/>')
+    for (let y = 0; y < h; y += 12)
+      energyRects.push('<rect class="sp-espk" x="' + cx + '" y="' + y + '" width="2" height="2"/>')
+  } else {
+    let prevX = cx
+    for (let y = 0; y < h; y += step) {
+      const sh = Math.min(step, h - y)
+      const ox = spineOffsetAt(y + sh / 2, h, style, amp)
+      const x = cx + ox
+      const left = x - half
+      if (x !== prevX && y > 0) {
+        const ex = Math.min(x, prevX) - half
+        const ew = Math.abs(x - prevX) + effW
         baseRects.push(
           '<rect class="sp-edge" x="' +
-            (left - 4) +
+            (ex - 2) +
             '" y="' +
-            y +
+            (y - 2) +
             '" width="' +
-            (trunkW + 8) +
+            (ew + 4) +
             '" height="4"/>',
         )
         baseRects.push(
-          '<rect class="sp-hi" x="' +
-            (left - 2) +
+          '<rect class="sp-core" x="' + ex + '" y="' + (y - 2) + '" width="' + ew + '" height="2"/>',
+        )
+        energyRects.push(
+          '<rect class="sp-efill" x="' +
+            (ex + 2) +
             '" y="' +
-            y +
+            (y - 2) +
             '" width="' +
-            (trunkW + 4) +
+            Math.max(2, ew - 4) +
             '" height="2"/>',
         )
-        baseRects.push(
-          '<rect class="sp-bark" x="' + (left - 2) + '" y="' + (y + 2) + '" width="2" height="2"/>',
-        )
-        baseRects.push(
-          '<rect class="sp-bark" x="' + (left + trunkW) + '" y="' + (y + 2) + '" width="2" height="2"/>',
-        )
       }
-    } else {
-      // Organic pixel bark knots & subtle sunlight highlight grain
-      const knot = ((y / step) | 0) % 3
-      if (knot === 0)
-        baseRects.push(
-          '<rect class="sp-hi" x="' + left + '" y="' + y + '" width="2" height="' + Math.min(4, sh) + '"/>',
-        )
-      else if (knot === 1)
-        baseRects.push(
-          '<rect class="sp-bark" x="' +
-            (left + 2) +
-            '" y="' +
-            y +
-            '" width="2" height="' +
-            Math.min(4, sh) +
-            '"/>',
-        )
-      else
-        baseRects.push(
-          '<rect class="sp-bark" x="' +
-            (left + Math.max(2, trunkW - 2)) +
-            '" y="' +
-            (y + 2) +
-            '" width="2" height="2"/>',
-        )
-    }
+      prevX = x
 
-    // Stepped pixel energy core running inside the exact spine curve
-    const eW = Math.max(2, trunkW - 4)
-    energyRects.push(
-      '<rect class="sp-efill" x="' + (left + 2) + '" y="' + y + '" width="' + eW + '" height="' + sh + '"/>',
-    )
-    if (((y / step) | 0) % 2 === 0)
-      energyRects.push('<rect class="sp-espk" x="' + (left + 2) + '" y="' + y + '" width="2" height="2"/>')
+      baseRects.push(
+        '<rect class="sp-edge" x="' + (left - 2) + '" y="' + y + '" width="2" height="' + sh + '"/>',
+      )
+      baseRects.push(
+        '<rect class="sp-edge" x="' + (left + effW) + '" y="' + y + '" width="2" height="' + sh + '"/>',
+      )
+      baseRects.push(
+        '<rect class="sp-core" x="' + left + '" y="' + y + '" width="' + effW + '" height="' + sh + '"/>',
+      )
+
+      if (style === 'mechanical') {
+        baseRects.push('<rect class="sp-hi" x="' + left + '" y="' + y + '" width="2" height="' + sh + '"/>')
+        if (y > 8 && y % 48 < step) {
+          baseRects.push(
+            '<rect class="sp-edge" x="' +
+              (left - 4) +
+              '" y="' +
+              y +
+              '" width="' +
+              (effW + 8) +
+              '" height="4"/>',
+          )
+          baseRects.push(
+            '<rect class="sp-hi" x="' +
+              (left - 2) +
+              '" y="' +
+              y +
+              '" width="' +
+              (effW + 4) +
+              '" height="2"/>',
+          )
+          baseRects.push(
+            '<rect class="sp-bark" x="' + (left - 2) + '" y="' + (y + 2) + '" width="2" height="2"/>',
+          )
+          baseRects.push(
+            '<rect class="sp-bark" x="' + (left + effW) + '" y="' + (y + 2) + '" width="2" height="2"/>',
+          )
+        }
+      } else {
+        const knot = ((y / step) | 0) % 3
+        if (knot === 0)
+          baseRects.push(
+            '<rect class="sp-hi" x="' + left + '" y="' + y + '" width="2" height="' + Math.min(4, sh) + '"/>',
+          )
+        else if (knot === 1)
+          baseRects.push(
+            '<rect class="sp-bark" x="' +
+              (left + 2) +
+              '" y="' +
+              y +
+              '" width="2" height="' +
+              Math.min(4, sh) +
+              '"/>',
+          )
+        else
+          baseRects.push(
+            '<rect class="sp-bark" x="' +
+              (left + Math.max(2, effW - 2)) +
+              '" y="' +
+              (y + 2) +
+              '" width="2" height="2"/>',
+          )
+      }
+
+      const eW = Math.max(2, effW - 4)
+      energyRects.push(
+        '<rect class="sp-efill" x="' +
+          (left + 2) +
+          '" y="' +
+          y +
+          '" width="' +
+          eW +
+          '" height="' +
+          sh +
+          '"/>',
+      )
+      if (((y / step) | 0) % 2 === 0)
+        energyRects.push('<rect class="sp-espk" x="' + (left + 2) + '" y="' + y + '" width="2" height="2"/>')
+    }
   }
 
   return (
@@ -380,120 +398,155 @@ export function spineSVG(totalH: number, style: TreeStyleId = 'organic', amp = 6
 }
 
 /**
- * Pixel-art spreading tree root system (organic) or industrial pipe manifold drain (mechanical)
- * for the finish cap (120 × 28 on a strict 2px pixel grid).
+ * Pixel-art finish base (144 × 46 on a strict 2px pixel grid):
+ * - default: crisp minimal constellation anchor & stepped horizon ticks;
+ * - organic: tall, deeply curved spreading tree roots starting higher from the trunk and branching deep;
+ * - mechanical: industrial pipe manifold collar, twin exhaust pipes & fading drain grate.
  */
-export function finishBaseSVG(style: TreeStyleId = 'organic', cls = 'rootSvg'): string {
-  // All coordinates are exact multiples of 2px for crisp square-pixel rendering.
+export function finishBaseSVG(style: TreeStyleId = 'default', cls = 'rootSvg'): string {
   const rects: [x: number, y: number, w: number, h: number, c: string, op?: string][] =
-    style === 'mechanical'
+    style === 'default'
       ? [
-          // Top flanged collar connecting straight into the pipe spine
-          [52, 0, 16, 4, 'rt-edge'],
-          [54, 0, 12, 2, 'rt-core'],
-          [58, 0, 4, 8, 'rt-vein'],
-          [54, 2, 2, 2, 'rt-bark'],
-          [64, 2, 2, 2, 'rt-bark'],
-          // Central pressurized manifold block
-          [38, 4, 44, 8, 'rt-edge'],
-          [40, 6, 40, 4, 'rt-core'],
-          [44, 6, 4, 4, 'rt-bark'],
-          [52, 6, 16, 4, 'rt-vein'],
-          [72, 6, 4, 4, 'rt-bark'],
-          // Left & right 90° exhaust pipes with bolted flanges
-          [22, 6, 16, 6, 'rt-edge'],
-          [82, 6, 16, 6, 'rt-edge'],
-          [24, 8, 14, 2, 'rt-core'],
-          [82, 8, 14, 2, 'rt-core'],
-          [20, 6, 2, 10, 'rt-edge', '0.85'],
-          [98, 6, 2, 10, 'rt-edge', '0.85'],
-          [22, 12, 6, 6, 'rt-core', '0.8'],
-          [92, 12, 6, 6, 'rt-core', '0.8'],
-          // Lower grate vents & coolant steam pixels fading down
-          [34, 12, 52, 4, 'rt-bark', '0.85'],
-          [42, 12, 4, 4, 'rt-vein', '0.75'],
-          [50, 12, 4, 4, 'rt-vein', '0.75'],
-          [58, 12, 4, 6, 'rt-vein', '0.85'],
-          [66, 12, 4, 4, 'rt-vein', '0.75'],
-          [74, 12, 4, 4, 'rt-vein', '0.75'],
-          [28, 16, 64, 2, 'rt-edge', '0.65'],
-          // Stepped industrial drain fade-out pixels
-          [12, 12, 6, 2, 'rt-edge', '0.5'],
-          [102, 12, 6, 2, 'rt-edge', '0.5'],
-          [20, 18, 8, 2, 'rt-bark', '0.5'],
-          [92, 18, 8, 2, 'rt-bark', '0.5'],
-          [38, 18, 8, 2, 'rt-edge', '0.5'],
-          [54, 18, 12, 2, 'rt-vein', '0.55'],
-          [74, 18, 8, 2, 'rt-edge', '0.5'],
-          [14, 20, 4, 2, 'rt-edge', '0.32'],
-          [102, 20, 4, 2, 'rt-edge', '0.32'],
-          [30, 22, 6, 2, 'rt-bark', '0.32'],
-          [84, 22, 6, 2, 'rt-bark', '0.32'],
-          [48, 22, 4, 2, 'rt-edge', '0.3'],
-          [68, 22, 4, 2, 'rt-edge', '0.3'],
-          [58, 24, 4, 2, 'rt-vein', '0.3'],
+          // Clean straight constellation anchor with stepped pixel wings
+          [70, 0, 4, 14, 'rt-edge'],
+          [70, 0, 4, 14, 'rt-vein'],
+          [66, 12, 12, 2, 'rt-edge'],
+          [62, 14, 20, 2, 'rt-core'],
+          [68, 14, 8, 4, 'rt-vein'],
+          [66, 18, 12, 2, 'rt-edge'],
+          [70, 20, 4, 6, 'rt-vein', '0.75'],
+          // Minimal constellation side ticks fading cleanly outward
+          [52, 14, 6, 2, 'rt-edge', '0.75'],
+          [86, 14, 6, 2, 'rt-edge', '0.75'],
+          [40, 14, 6, 2, 'rt-edge', '0.5'],
+          [98, 14, 6, 2, 'rt-edge', '0.5'],
+          [28, 14, 4, 2, 'rt-edge', '0.3'],
+          [112, 14, 4, 2, 'rt-edge', '0.3'],
+          [70, 28, 4, 2, 'rt-edge', '0.45'],
+          [70, 34, 4, 2, 'rt-edge', '0.25'],
         ]
-      : [
-          // Trunk neck joining the finish node
-          [54, 0, 2, 6, 'rt-edge'],
-          [64, 0, 2, 6, 'rt-edge'],
-          [56, 0, 8, 6, 'rt-core'],
-          [58, 0, 4, 8, 'rt-vein'],
-          [56, 2, 2, 2, 'rt-bark'],
-          [62, 4, 2, 2, 'rt-bark'],
-          // Upper crown flare spreading left & right
-          [48, 4, 6, 2, 'rt-edge'],
-          [66, 4, 6, 2, 'rt-edge'],
-          [46, 6, 28, 4, 'rt-core'],
-          [42, 6, 4, 2, 'rt-edge'],
-          [74, 6, 4, 2, 'rt-edge'],
-          [50, 6, 4, 2, 'rt-bark'],
-          [66, 6, 4, 2, 'rt-bark'],
-          [54, 8, 12, 2, 'rt-vein'],
-          // Primary left, center, and right roots stepping down
-          [34, 8, 12, 4, 'rt-core'],
-          [74, 8, 12, 4, 'rt-core'],
-          [32, 8, 2, 4, 'rt-edge'],
-          [86, 8, 2, 4, 'rt-edge'],
-          [38, 10, 4, 2, 'rt-bark'],
-          [78, 10, 4, 2, 'rt-bark'],
-          [48, 10, 8, 4, 'rt-core'],
-          [64, 10, 8, 4, 'rt-core'],
-          [56, 10, 8, 6, 'rt-bark'],
-          [58, 10, 4, 6, 'rt-vein'],
-          // Secondary root forks (mid fade)
-          [22, 12, 14, 2, 'rt-edge', '0.85'],
-          [84, 12, 14, 2, 'rt-edge', '0.85'],
-          [26, 14, 10, 2, 'rt-core', '0.8'],
-          [84, 14, 10, 2, 'rt-core', '0.8'],
-          [40, 12, 8, 4, 'rt-bark', '0.85'],
-          [72, 12, 8, 4, 'rt-bark', '0.85'],
-          [50, 14, 6, 4, 'rt-edge', '0.75'],
-          [64, 14, 6, 4, 'rt-edge', '0.75'],
-          [58, 16, 4, 4, 'rt-vein', '0.75'],
-          // Outer tendrils & pixel-dissolve soil speckles (fading down)
-          [14, 14, 8, 2, 'rt-edge', '0.6'],
-          [98, 14, 8, 2, 'rt-edge', '0.6'],
-          [18, 16, 6, 2, 'rt-bark', '0.5'],
-          [96, 16, 6, 2, 'rt-bark', '0.5'],
-          [34, 16, 6, 2, 'rt-edge', '0.6'],
-          [80, 16, 6, 2, 'rt-edge', '0.6'],
-          [44, 18, 6, 2, 'rt-bark', '0.55'],
-          [70, 18, 6, 2, 'rt-bark', '0.55'],
-          [56, 20, 8, 2, 'rt-edge', '0.5'],
-          // Distant fading pixel tips
-          [6, 16, 4, 2, 'rt-edge', '0.35'],
-          [110, 16, 4, 2, 'rt-edge', '0.35'],
-          [12, 20, 4, 2, 'rt-bark', '0.3'],
-          [104, 20, 4, 2, 'rt-bark', '0.3'],
-          [28, 20, 4, 2, 'rt-edge', '0.35'],
-          [88, 20, 4, 2, 'rt-edge', '0.35'],
-          [42, 22, 4, 2, 'rt-edge', '0.3'],
-          [74, 22, 4, 2, 'rt-edge', '0.3'],
-          [54, 24, 4, 2, 'rt-bark', '0.28'],
-          [62, 24, 4, 2, 'rt-bark', '0.28'],
-          [58, 26, 4, 2, 'rt-vein', '0.25'],
-        ]
+      : style === 'mechanical'
+        ? [
+            // Tall flanged vertical intake neck from the pipe spine
+            [64, 0, 16, 6, 'rt-edge'],
+            [66, 0, 12, 4, 'rt-core'],
+            [70, 0, 4, 12, 'rt-vein'],
+            [66, 4, 2, 2, 'rt-bark'],
+            [76, 4, 2, 2, 'rt-bark'],
+            // Central pressurized manifold block
+            [48, 6, 48, 10, 'rt-edge'],
+            [50, 8, 44, 6, 'rt-core'],
+            [54, 8, 4, 6, 'rt-bark'],
+            [62, 8, 20, 6, 'rt-vein'],
+            [86, 8, 4, 6, 'rt-bark'],
+            // Left & right 90° stepped exhaust pipes with bolted flanges
+            [30, 8, 18, 6, 'rt-edge'],
+            [96, 8, 18, 6, 'rt-edge'],
+            [32, 10, 16, 2, 'rt-core'],
+            [96, 10, 16, 2, 'rt-core'],
+            [28, 8, 2, 14, 'rt-edge', '0.88'],
+            [114, 8, 2, 14, 'rt-edge', '0.88'],
+            [30, 14, 6, 10, 'rt-core', '0.82'],
+            [108, 14, 6, 10, 'rt-core', '0.82'],
+            [22, 18, 8, 4, 'rt-edge', '0.68'],
+            [114, 18, 8, 4, 'rt-edge', '0.68'],
+            // Lower manifold grate & coolant steam vents
+            [44, 16, 56, 6, 'rt-bark', '0.88'],
+            [52, 16, 4, 6, 'rt-vein', '0.78'],
+            [60, 16, 4, 6, 'rt-vein', '0.78'],
+            [70, 16, 4, 10, 'rt-vein', '0.9'],
+            [80, 16, 4, 6, 'rt-vein', '0.78'],
+            [88, 16, 4, 6, 'rt-vein', '0.78'],
+            [38, 22, 68, 2, 'rt-edge', '0.7'],
+            // Deeper stepped drain fade-out
+            [14, 22, 6, 2, 'rt-edge', '0.45'],
+            [124, 22, 6, 2, 'rt-edge', '0.45'],
+            [26, 26, 10, 2, 'rt-bark', '0.5'],
+            [108, 26, 10, 2, 'rt-bark', '0.5'],
+            [46, 26, 10, 2, 'rt-edge', '0.55'],
+            [66, 26, 12, 2, 'rt-vein', '0.6'],
+            [88, 26, 10, 2, 'rt-edge', '0.55'],
+            [34, 32, 6, 2, 'rt-bark', '0.35'],
+            [104, 32, 6, 2, 'rt-bark', '0.35'],
+            [56, 32, 6, 2, 'rt-edge', '0.35'],
+            [82, 32, 6, 2, 'rt-edge', '0.35'],
+            [70, 34, 4, 4, 'rt-vein', '0.35'],
+            [68, 40, 8, 2, 'rt-edge', '0.22'],
+          ]
+        : [
+            // Organic: tall, sweeping curved trunk base flaring smoothly from y=0 and branching deep to y=46
+            // High curved trunk neck entering smoothly from the spine
+            [66, 0, 2, 8, 'rt-edge'],
+            [76, 0, 2, 8, 'rt-edge'],
+            [68, 0, 8, 10, 'rt-core'],
+            [70, 0, 4, 16, 'rt-vein'],
+            [68, 2, 2, 4, 'rt-bark'],
+            [74, 4, 2, 4, 'rt-bark'],
+            // Graceful upper flare curving smoothly outward left & right
+            [62, 6, 4, 4, 'rt-edge'],
+            [78, 6, 4, 4, 'rt-edge'],
+            [64, 8, 16, 4, 'rt-core'],
+            [58, 10, 6, 4, 'rt-edge'],
+            [80, 10, 6, 4, 'rt-edge'],
+            [60, 12, 24, 4, 'rt-core'],
+            [62, 12, 4, 2, 'rt-bark'],
+            [78, 12, 4, 2, 'rt-bark'],
+            [66, 14, 12, 2, 'rt-vein'],
+            // Sweeping primary left, center, and right curved roots
+            [50, 14, 10, 4, 'rt-edge'],
+            [84, 14, 10, 4, 'rt-edge'],
+            [52, 16, 14, 4, 'rt-core'],
+            [78, 16, 14, 4, 'rt-core'],
+            [66, 16, 12, 6, 'rt-bark'],
+            [70, 16, 4, 10, 'rt-vein'],
+            [40, 18, 12, 4, 'rt-edge', '0.92'],
+            [92, 18, 12, 4, 'rt-edge', '0.92'],
+            [42, 20, 14, 4, 'rt-core', '0.88'],
+            [88, 20, 14, 4, 'rt-core', '0.88'],
+            [56, 20, 10, 6, 'rt-core', '0.9'],
+            [78, 20, 10, 6, 'rt-core', '0.9'],
+            [46, 20, 4, 2, 'rt-bark', '0.88'],
+            [94, 20, 4, 2, 'rt-bark', '0.88'],
+            // Deep curving secondary root arches branching outward & downward
+            [28, 22, 14, 4, 'rt-edge', '0.82'],
+            [102, 22, 14, 4, 'rt-edge', '0.82'],
+            [30, 24, 12, 2, 'rt-core', '0.78'],
+            [102, 24, 12, 2, 'rt-core', '0.78'],
+            [48, 24, 10, 6, 'rt-bark', '0.82'],
+            [86, 24, 10, 6, 'rt-bark', '0.82'],
+            [62, 24, 8, 6, 'rt-edge', '0.8'],
+            [74, 24, 8, 6, 'rt-edge', '0.8'],
+            [70, 26, 4, 8, 'rt-vein', '0.78'],
+            // Wide outer curved tendrils
+            [18, 26, 12, 2, 'rt-edge', '0.65'],
+            [114, 26, 12, 2, 'rt-edge', '0.65'],
+            [22, 28, 10, 2, 'rt-bark', '0.58'],
+            [112, 28, 10, 2, 'rt-bark', '0.58'],
+            [38, 28, 10, 4, 'rt-edge', '0.68'],
+            [96, 28, 10, 4, 'rt-edge', '0.68'],
+            [54, 30, 8, 4, 'rt-bark', '0.65'],
+            [82, 30, 8, 4, 'rt-bark', '0.65'],
+            [66, 32, 12, 4, 'rt-edge', '0.6'],
+            // Deepest rootlets & pixel-dissolve soil tips fading smoothly out
+            [10, 30, 8, 2, 'rt-edge', '0.45'],
+            [126, 30, 8, 2, 'rt-edge', '0.45'],
+            [16, 34, 6, 2, 'rt-bark', '0.38'],
+            [122, 34, 6, 2, 'rt-bark', '0.38'],
+            [30, 34, 8, 2, 'rt-edge', '0.45'],
+            [106, 34, 8, 2, 'rt-edge', '0.45'],
+            [46, 36, 8, 2, 'rt-bark', '0.42'],
+            [90, 36, 8, 2, 'rt-bark', '0.42'],
+            [62, 36, 6, 4, 'rt-edge', '0.42'],
+            [76, 36, 6, 4, 'rt-edge', '0.42'],
+            [70, 36, 4, 6, 'rt-vein', '0.4'],
+            [24, 38, 4, 2, 'rt-edge', '0.28'],
+            [116, 38, 4, 2, 'rt-edge', '0.28'],
+            [40, 40, 6, 2, 'rt-edge', '0.28'],
+            [98, 40, 6, 2, 'rt-edge', '0.28'],
+            [56, 42, 6, 2, 'rt-bark', '0.25'],
+            [82, 42, 6, 2, 'rt-bark', '0.25'],
+            [70, 44, 4, 2, 'rt-vein', '0.24'],
+          ]
   const body = rects
     .map(
       ([x, y, w, h, c, op]) =>
@@ -515,7 +568,7 @@ export function finishBaseSVG(style: TreeStyleId = 'organic', cls = 'rootSvg'): 
   return (
     '<svg class="' +
     cls +
-    '" width="120" height="28" viewBox="0 0 120 28" shape-rendering="crispEdges" aria-hidden="true" data-style="' +
+    '" width="144" height="46" viewBox="0 0 144 46" shape-rendering="crispEdges" aria-hidden="true" data-style="' +
     style +
     '">' +
     body +

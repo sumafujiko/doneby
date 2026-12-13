@@ -60,24 +60,25 @@
     background: linear-gradient(90deg, transparent, var(--dawn-night), var(--dawn-day), transparent);
   }
   .tp-dusk {
-    padding-bottom: 16px;
+    padding-bottom: 26px;
     background: linear-gradient(
       180deg,
-      var(--root-fade) 0%,
-      var(--dusk-day) 38%,
-      var(--dusk-night) 85%,
+      transparent 0%,
+      var(--root-fade) 24%,
+      var(--dusk-day) 52%,
+      var(--dusk-night) 84%,
       transparent 100%
     );
   }
   .tp-roots {
     position: absolute;
     left: 50%;
-    bottom: -2px;
-    width: 96px;
-    height: 22px;
+    top: 12px;
+    width: 112px;
+    height: 36px;
     transform: translateX(-50%);
     pointer-events: none;
-    z-index: 0;
+    z-index: 1;
   }
   .tp-roots .rt-core {
     fill: var(--trunk);
@@ -90,14 +91,14 @@
   }
   .tp-roots .rt-vein {
     fill: var(--energy);
-    opacity: 0.7;
+    opacity: 0.75;
   }
   .tp-sky > b,
-  .tp-sky > span {
+  .tp-sky > span:first-child {
     position: relative;
-    z-index: 1;
+    z-index: 2;
   }
-  .tp-sky span {
+  .tp-sky > span:first-child {
     width: 8px;
     height: 8px;
     border: 2px solid var(--acc);
@@ -304,12 +305,20 @@
     display: inline-block;
   }
 
-  /* ===== tree theme cards ===== */
+  /* ===== tree architecture & colour skin cards ===== */
   .ttgrid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     margin: 4px 0 12px;
+  }
+  #tsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (max-width: 520px) {
+    #tsGrid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .ttcard {
     display: grid;

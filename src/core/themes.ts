@@ -2,7 +2,7 @@
 // Pure, zero-DOM and zero runtime imports so node --test can run it directly.
 import type { Size } from './types'
 
-export type TreeStyleId = 'organic' | 'mechanical'
+export type TreeStyleId = 'default' | 'organic' | 'mechanical'
 export type TreeThemeId = 'terminal' | 'oak' | 'sakura' | 'glitch' | 'cedar' | 'signal' | 'nightfall'
 export type RarityId = 'routine' | 'steady' | 'keystone' | 'anchor'
 
@@ -30,9 +30,14 @@ export interface RarityDef {
 
 export const TREE_STYLES: TreeStyleDef[] = [
   {
+    id: 'default',
+    name: 'Default',
+    blurb: 'Clean straight constellation spine, uniform geometric branches & minimal base',
+  },
+  {
     id: 'organic',
     name: 'Organic',
-    blurb: 'Curved living trunk, natural varied branches & fading pixel roots',
+    blurb: 'Curved living trunk, varied natural branches & deep spreading pixel roots',
   },
   {
     id: 'mechanical',
@@ -43,9 +48,9 @@ export const TREE_STYLES: TreeStyleDef[] = [
 
 export const TREE_STYLE_IDS: TreeStyleId[] = TREE_STYLES.map(s => s.id)
 
-/** Safe structural style id with fallback to 'organic'. */
+/** Safe structural style id with fallback to 'default'. */
 export function treeStyleId(id?: string): TreeStyleId {
-  return TREE_STYLE_IDS.includes(id as TreeStyleId) ? (id as TreeStyleId) : 'organic'
+  return TREE_STYLE_IDS.includes(id as TreeStyleId) ? (id as TreeStyleId) : 'default'
 }
 
 export const TREE_THEMES: TreeThemeDef[] = [

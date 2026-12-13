@@ -19,7 +19,7 @@
     --soft: cubic-bezier(0.32, 1.25, 0.6, 1);
 
     /* unified container width and padding scale (390px phone through 1024–1920px desktop) */
-    --wrap-w: 720px;
+    --wrap-w: 860px;
     --wrap-px: 16px;
 
     /* tree visual system: 3-tone pixel trunk, harmonized branches, leaf frames per size, energy & root fade */
@@ -66,19 +66,19 @@
   }
   @media (min-width: 1024px) {
     :root {
-      --wrap-w: 980px;
+      --wrap-w: 1080px;
       --wrap-px: 32px;
     }
   }
   @media (min-width: 1440px) {
     :root {
-      --wrap-w: 1100px;
+      --wrap-w: 1260px;
       --wrap-px: 40px;
     }
   }
   @media (min-width: 1920px) {
     :root {
-      --wrap-w: 1180px;
+      --wrap-w: 1420px;
       --wrap-px: 48px;
     }
   }

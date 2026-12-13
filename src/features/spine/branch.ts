@@ -13,9 +13,9 @@ const PHONE: Record<'minor' | 'other', [number, number]> = { minor: [12, 6], oth
 const memo = new Map<string, string>()
 
 /** The inside of a leaf's .lnk: both branch drawings for its size, seeded per leaf & structural style. */
-export function branchHTML(w: Size | undefined, id = '', style: TreeStyleId = 'organic') {
+export function branchHTML(w: Size | undefined, id = '', style: TreeStyleId = 'default') {
   const k = w === 'minor' ? 'minor' : 'other'
-  const seed = id ? branchSeed(id) : 0
+  const seed = style === 'default' || !id ? 0 : branchSeed(id)
   const bucket = seed % 24
   const key = style + ':' + k + ':' + bucket
   let h = memo.get(key)

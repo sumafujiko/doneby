@@ -1,4 +1,5 @@
-/* The wake-up and finish characters (spine/sprites.ts): square pixels, coloured from the theme. */
+/* The wake-up and finish characters (spine/sprites.ts), soft 4-sided pixel sky dissolves,
+   finish root/manifold/constellation base art (layered OVER the dusk fade), and end-of-plan divider. */
 @layer look {
   .cap {
     --sp-k: var(--ink);
@@ -11,19 +12,41 @@
     --sp-s: light-dark(color-mix(in srgb, var(--acc) 30%, var(--mut)), #f4f4f4);
     isolation: isolate;
   }
+  /* Generous breathing room so leaf cards never crowd or overlap the wake or finish gradients */
+  .capS {
+    padding: 18px 0 26px;
+    margin-bottom: 14px;
+  }
+  .capE {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
+    padding: 18px 0 52px;
+    margin-top: 18px;
+  }
+  /* Layer order inside caps:
+     z-index 0 = soft 4-sided pixel sky dissolve (::before)
+     z-index 1 = crisp finish pixel roots / manifold / constellation base (.capRoots) — OVER the gradient!
+     z-index 2 = wake/finish diamond, labels, and rooster/moon sprites (.spr) */
   .capS > :not(.spr),
   .capE > :not(.spr):not(.capRoots) {
     position: relative;
-    z-index: 1;
+    z-index: 2;
   }
-  /* Phase 3/8 sky dissolves: pixel-dithered night -> day behind wake, day -> dusk behind finish,
-     feathered softly at the left/right edges so they never cut off hard against the page. */
+  .capE > b,
+  .capE > small {
+    text-shadow:
+      0 0 8px var(--bg),
+      0 0 3px var(--bg);
+  }
+  /* Soft 4-sided fade mask on both wake & finish sky dissolves so top, bottom, left, and right
+     melt smoothly into the page with zero hard cut-off edge */
   .capS::before,
   .capE::before {
     content: '';
     position: absolute;
     z-index: 0;
-    inset: -4px 0;
+    inset: -12px 0;
     pointer-events: none;
     background-size:
       4px 4px,
@@ -31,13 +54,19 @@
     background-position:
       0 0,
       0 0%;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+    mask-composite: intersect;
   }
   .capS::before {
     background-image:
       conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--bg) 55%, transparent) 0),
-      linear-gradient(180deg, var(--dawn-night) 0%, transparent 45%, var(--dawn-day) 100%);
+      linear-gradient(180deg, var(--dawn-night) 0%, transparent 48%, var(--dawn-day) 100%);
     animation: capSky 14s steps(14, end) infinite alternate;
   }
   .capE::before {
@@ -45,25 +74,23 @@
       conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--bg) 52%, transparent) 0),
       linear-gradient(
         180deg,
-        var(--root-fade) 0%,
-        var(--dusk-day) 28%,
-        var(--dusk-night) 76%,
+        transparent 0%,
+        var(--root-fade) 22%,
+        var(--dusk-day) 48%,
+        var(--dusk-night) 82%,
         transparent 100%
       );
     animation: capSky 16s steps(14, end) infinite alternate;
   }
-  /* Theme-colored pixel tree roots fanning out into the finish background and pixel-fading downward */
-  .capE {
-    overflow: hidden;
-    padding-bottom: 34px;
-  }
+  /* Theme-colored pixel finish base: sits OVER the dusk fade (z-index: 1), starts higher at the finish
+     node neck, and curves/branches deeply down into the bottom of the finish area */
   .capE > .capRoots {
     position: absolute;
-    z-index: 0;
+    z-index: 1;
     left: 50%;
-    bottom: 2px;
-    width: 156px;
-    height: 36px;
+    top: 26px;
+    width: 172px;
+    height: 56px;
     transform: translateX(-50%);
     pointer-events: none;
   }
@@ -83,11 +110,13 @@
   }
   .capRoots .rt-vein {
     fill: var(--energy);
-    opacity: 0.28;
+    opacity: 0.45;
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--energy) 55%, transparent));
     transition: opacity 0.4s steps(4, end);
   }
   .capE.charged .capRoots .rt-vein {
-    opacity: 0.95;
+    opacity: 1;
+    filter: drop-shadow(0 0 6px var(--energy));
   }
   @keyframes capSky {
     0% {
@@ -110,9 +139,9 @@
   }
   .spr {
     position: absolute;
-    z-index: 1;
-    top: 6px;
-    left: calc(50% + 30px);
+    z-index: 2;
+    top: 16px;
+    left: calc(50% + 34px);
     width: 44px;
     height: 32px;
     pointer-events: none;
@@ -146,10 +175,6 @@
   .spr .ps {
     fill: var(--sp-s);
   }
-  .capE {
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
   .capE:hover b {
     color: var(--acc);
   }
@@ -157,17 +182,66 @@
     outline: 2px solid var(--acc);
     outline-offset: 4px;
   }
+
+  /* Clear visual boundary leaving the plan tree section toward the bottom of the page */
+  .planEnd {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 28px 0 8px;
+    color: var(--mut);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    user-select: none;
+  }
+  .planEnd::before,
+  .planEnd::after {
+    content: '';
+    flex: 1;
+    height: 2px;
+    background-image: repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--line) 85%, var(--trunk-edge)) 0 4px,
+      transparent 4px 8px
+    );
+  }
+  .planEnd span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+  }
+  .planEnd span::before,
+  .planEnd span::after {
+    content: '';
+    width: 5px;
+    height: 5px;
+    background: var(--trunk-edge);
+    transform: rotate(45deg);
+  }
+
   @media (max-width: 719px) {
+    .capS {
+      padding: 14px 0 20px;
+      margin-bottom: 10px;
+    }
     .capE {
-      padding-bottom: 24px;
+      padding: 14px 0 38px;
+      margin-top: 12px;
     }
     .capE > .capRoots {
       left: 15px;
-      bottom: 0;
-      width: 96px;
-      height: 22px;
+      top: 22px;
+      width: 112px;
+      height: 36px;
       transform: translateX(-50%);
-      opacity: 0.9;
+      opacity: 0.92;
     }
     .spr {
       position: static;
