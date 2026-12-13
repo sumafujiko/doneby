@@ -10,6 +10,7 @@ import { D, isPlay, title } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { S } from '../../core/state'
 import { $, esc, q } from '../../core/util'
+import { pop } from '../../fx/sound'
 import { render } from '../render'
 import { addChoices, addTemplate, openAdd } from '../sheets/add'
 import { branchHTML } from './branch'
@@ -245,6 +246,7 @@ function openBubble() {
     openAdd(after || undefined)
   }
   if (!S.RM) {
+    pop()
     bub.animate(
       [
         { scale: '0.1', opacity: 0 },

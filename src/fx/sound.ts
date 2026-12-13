@@ -1,4 +1,4 @@
-// Sounds: a soft two-note ding when a card is done, and an alarm when a timer runs out.
+// Sounds: a soft two-note ding when a card is done, a short pop for the picker bubble, and an alarm when a timer runs out.
 // Browsers only allow audio after a tap, so unlockAudio() runs on every pointerdown.
 
 let actx: AudioContext | null = null
@@ -36,6 +36,27 @@ export function ding(soft?: boolean) {
       os.start(t + o)
       os.stop(t + o + 0.62)
     })
+  } catch (e) {
+    /* no audio */
+  }
+}
+
+/** Short, crisp pop when the new-leaf speech bubble opens. */
+export function pop() {
+  try {
+    const a = ctx(),
+      t = a.currentTime,
+      g = a.createGain(),
+      os = a.createOscillator()
+    os.type = 'triangle'
+    os.frequency.setValueAtTime(340, t)
+    os.frequency.exponentialRampToValueAtTime(720, t + 0.055)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(0.11, t + 0.01)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075)
+    os.connect(g).connect(a.destination)
+    os.start(t)
+    os.stop(t + 0.08)
   } catch (e) {
     /* no audio */
   }
