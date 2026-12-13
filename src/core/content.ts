@@ -61,6 +61,16 @@ export const EXTRAS: CardTpl[] = [
   },
   { id: 'fun-reading', t: 'Fun reading', m: 30, w: 'major', ic: '📚', d: 'Whatever you feel like reading.' },
 ]
+/**
+ * Groups for the new-leaf picker's General tab, by built-in key or id. Display only: never saved, and your own
+ * modules are grouped as yours. A built-in not listed here shows under "Other".
+ */
+export const CATS: [string, string[]][] = [
+  ['Body', ['walk', 'run', 'gym', 'shower']],
+  ['Mind', ['med', 'read', 'fun-reading']],
+  ['Food', ['brk', 'lunch', 'dinner', 'coffee', 'cooking']],
+  ['Free time', ['games']],
+]
 export const REASONS: string[] = ['Tired', 'No time', 'Not feeling it', 'Something came up']
 export const CAFES: Cafe[] = [{ n: 'Home', p: 0 }]
 export const DRINKS: string[] = ['Cappuccino', 'Flat white', 'Latte', 'Americano', 'Espresso', 'Mocha']

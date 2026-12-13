@@ -22,37 +22,60 @@ const CHEV =
 import { moduleTemplate, userModule, userModules } from '../../core/modules'
 import { openImport } from '../io/io'
 
+/** Turn a module id, a built-in key or a template into a template (null if it is gone). */
+const asTpl = (x: string | CardTpl): CardTpl | null =>
+  typeof x === 'string'
+    ? userModule(x)
+      ? moduleTemplate(userModule(x)!)
+      : DEF[x]
+        ? { k: x, t: DEF[x].t, m: DEF[x].m, w: DEF[x].w, ic: DEF[x].ic, reps: DEF[x].reps, d: DEF[x].d }
+        : null
+    : x
+const keyOf = (t: CardTpl) => (t.k && DEF[t.k] ? t.k : 't:' + t.t)
+
 /**
- * The Add choices. With `afterId`, the new leaf goes right after that one instead of at the end. By default they
- * open in the sheet; with `into` they are drawn inside that element instead (the new-leaf shell in the tree), and
- * `done(added)` is called when a leaf was added (true) or the choices were cancelled (false).
+ * What can be added: the built-ins (general), your own modules, and the cards you typed in before (lib). Anything
+ * already on today's plan is left out, and nothing appears twice.
  */
-export function openAdd(afterId?: string, into?: HTMLElement, done?: (added: boolean) => void) {
-  const root: HTMLElement = into || box
-  const afterIt = afterId ? D().items.find(i => i.id === afterId) : undefined
+export function addChoices() {
   const have = new Set(
     D()
       .items.filter(i => i.status !== 'dropped')
       .map(i => (i.k !== 'c' && DEF[i.k] ? i.k : 't:' + title(i))),
   )
-  const asT = (x: string | CardTpl): CardTpl | null =>
-    typeof x === 'string'
-      ? userModule(x)
-        ? moduleTemplate(userModule(x)!)
-        : DEF[x]
-          ? { k: x, t: DEF[x].t, m: DEF[x].m, w: DEF[x].w, ic: DEF[x].ic, reps: DEF[x].reps, d: DEF[x].d }
-          : null
-      : x
-  const keyOf = (t: CardTpl) => (t.k && DEF[t.k] ? t.k : 't:' + t.t)
-  const gen = GENERAL.map(asT)
-    .concat(EXTRAS.map(x => (userModule(x.id) ? moduleTemplate(userModule(x.id)!) : x)))
-    .filter((t): t is CardTpl => !!t && !have.has(keyOf(t)))
-  const yours = userModules()
-    .map(moduleTemplate as (m: Module) => string | CardTpl)
-    .concat(S.set.lib || [])
-    .map(asT)
-    .filter((t): t is CardTpl => !!t && !have.has(keyOf(t)) && !gen.some(g => keyOf(g) === keyOf(t)))
-    .filter((t, i, a) => a.findIndex(x => keyOf(x) === keyOf(t)) === i)
+  const fresh = (t: CardTpl | null): t is CardTpl => !!t && !have.has(keyOf(t))
+  const gen = GENERAL.map(asTpl)
+    .concat(EXTRAS.map(x => (userModule(x.id!) ? moduleTemplate(userModule(x.id!)!) : x)))
+    .filter(fresh)
+  const seen = new Set(gen.map(keyOf))
+  const once = (t: CardTpl) => !seen.has(keyOf(t)) && !!seen.add(keyOf(t))
+  const mods = userModules()
+    .map(moduleTemplate as (m: Module) => CardTpl)
+    .filter(fresh)
+    .filter(once)
+  const lib = (S.set.lib || []).map(asTpl).filter(fresh).filter(once)
+  return { gen, mods, lib }
+}
+
+/** Add a leaf from a template, right after afterId (or at the end). It becomes the current card if it is next. */
+export function addTemplate(t: CardTpl, afterId?: string) {
+  const d = D(),
+    it = mkFrom(t, new Set(d.items.map(i => i.id))),
+    at = afterId ? d.items.findIndex(i => i.id === afterId) : -1
+  if (at >= 0) d.items.splice(at + 1, 0, it)
+  else d.items.push(it)
+  S.justDone.add('')
+  advance()
+  save()
+  return it
+}
+
+/** The Add sheet. With `afterId`, the new leaf goes right after that one instead of at the end. */
+export function openAdd(afterId?: string) {
+  const root: HTMLElement = box
+  const afterIt = afterId ? D().items.find(i => i.id === afterId) : undefined
+  const { gen, mods, lib } = addChoices()
+  const yours = mods.concat(lib)
   const pool = gen.concat(yours)
   // size comes first and applies to whatever is added: small = one task (no reps), medium, big (reps)
   let w: Size = 'mid'
@@ -77,11 +100,9 @@ export function openAdd(afterId?: string, into?: HTMLElement, done?: (added: boo
     CHEV +
     '</button></div>'
   root.innerHTML =
-    (into
-      ? '<div class="shh"><b class="dot">NEW LEAF</b><span>' +
-        (afterIt ? 'after ' + esc(title(afterIt)) : '') +
-        '</span><button class="shx" id="cx" aria-label="Cancel the new leaf">✕</button></div>'
-      : '<h4>' + (afterIt ? 'Add after ' + esc(title(afterIt)) : 'Add to today') + '</h4>') +
+    '<h4>' +
+    (afterIt ? 'Add after ' + esc(title(afterIt)) : 'Add to today') +
+    '</h4>' +
     '<div class="lab">1 · size</div>' +
     chipRow('aW', ['minor', 'mid', 'major'], w, v => SIZE_LAB[v as Size]) +
     '<p class="hint" id="aWh">' +
@@ -95,9 +116,9 @@ export function openAdd(afterId?: string, into?: HTMLElement, done?: (added: boo
       : '<p class="hint">Anything you add below is kept here for next time.</p>') +
     '<div class="lab">or your own</div><div class="fld"><input id="cT" placeholder="Name" aria-label="Activity name"><input id="cM" type="number" inputmode="numeric" value="30" min="1" step="5" aria-label="Minutes"></div>' +
     '<div class="opts"><button class="p" id="cA">Add</button><button id="cImp">Paste a plan from an AI<small>a .doneby.json file or its text</small></button>' +
-    (into ? '' : '<button id="cx">Cancel</button>') +
+    '<button id="cx">Cancel</button>' +
     '</div>'
-  if (!into) openSheet()
+  openSheet()
   /** Tiles follow the chosen size: reps only where the size has them; Reading needs medium or big. */
   const paint = () => {
     q('#aWh', root).textContent = SIZE_HINT[w]
@@ -121,15 +142,7 @@ export function openAdd(afterId?: string, into?: HTMLElement, done?: (added: boo
       }),
   )
   const add = (t: CardTpl) => {
-    const d = D(),
-      it = mkFrom(t, new Set(d.items.map(i => i.id))),
-      at = afterId ? d.items.findIndex(i => i.id === afterId) : -1
-    if (at >= 0) d.items.splice(at + 1, 0, it)
-    else d.items.push(it)
-    S.justDone.add('')
-    advance()
-    save()
-    if (into) return done?.(true)
+    addTemplate(t, afterId)
     S.pendingRender = true
     closeSheet()
   }
@@ -235,5 +248,5 @@ export function openAdd(afterId?: string, into?: HTMLElement, done?: (added: boo
     add(Object.assign({ extra: true }, o))
   }
   q('#cImp', root).onclick = () => openImport()
-  q('#cx', root).onclick = into ? () => done?.(false) : closeSheet
+  q('#cx', root).onclick = closeSheet
 }

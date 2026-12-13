@@ -46,6 +46,7 @@ import { morph } from './morph'
 import { SIZE_NAME, sizeKey, startResize } from './resize'
 import { startSwipe, turnTo } from './swipe'
 import { branchHTML } from './branch'
+import { closeShell, keepShell, openShell, shellAfter } from './create'
 
 export const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 export const GRIP =
@@ -439,7 +440,8 @@ export function renderList() {
         ? '<button class="fromDay" id="emptyDay">or start from your saved day</button>'
         : '') +
       '</div>'
-    $('emptyAdd').onclick = () => openAdd()
+    // the first task is made in the tree too: a provisional leaf right under the wake-up node
+    $('emptyAdd').onclick = () => (shellAfter() === '' ? closeShell() : openShell(''))
     const ed0 = document.getElementById('emptyDay')
     if (ed0)
       ed0.onclick = () => {
@@ -448,6 +450,7 @@ export function renderList() {
         render()
       }
     S.rowCache.clear()
+    keepShell()
     return
   }
   const em = q('.empty', list)
@@ -615,79 +618,6 @@ export function renderList() {
       }
     })
 }
-// ---- a new leaf, born in the tree: the + under a leaf grows an empty shell right after it, with the Add
-// choices inside; choosing one turns it into a normal leaf, ✕ or Esc takes it away (nothing is saved until then).
-let shell: { el: HTMLElement; after: string } | null = null
-function closeShell(anim = true) {
-  if (!shell) return
-  const el = shell.el
-  shell = null
-  document.removeEventListener('keydown', shellKey, true)
-  if (!anim || S.RM) return el.remove()
-  const box = q(':scope > .sbox', el)
-  box?.animate(
-    [
-      { scale: '1 1', opacity: 1 },
-      { scale: '0.05 0.3', opacity: 0 },
-    ],
-    { duration: 220, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' },
-  )
-  el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 240 }).onfinish =
-    () => el.remove()
-}
-const shellKey = (e: KeyboardEvent) => {
-  if (e.key !== 'Escape' || !shell) return
-  e.preventDefault()
-  e.stopImmediatePropagation()
-  closeShell()
-}
-/** After a render the shell stays right after its leaf (or goes, if that leaf did). */
-function keepShell() {
-  if (!shell) return
-  const a = q('#list > .row[data-id="' + CSS.escape(shell.after) + '"]')
-  if (!a || isPlay()) return closeShell(false)
-  if (a.nextElementSibling !== shell.el) a.after(shell.el)
-}
-export function openShell(afterId: string) {
-  closeShell(false)
-  const a = q('#list > .row[data-id="' + CSS.escape(afterId) + '"]')
-  if (!a) return
-  // the new leaf takes the side it will have: the one after this leaf's
-  const vis = D().items.filter(i => i.status !== 'dropped'),
-    ix = vis.findIndex(i => i.id === afterId) + 1,
-    side = ix % 2 ? 'R' : 'L'
-  const el = document.createElement('div')
-  el.className = 'shell ' + side
-  el.innerHTML = '<span class="node"></span><div class="sbox" role="group" aria-label="New leaf"></div>'
-  a.after(el)
-  shell = { el, after: afterId }
-  const box = q(':scope > .sbox', el)
-  openAdd(afterId, box, added => {
-    if (!added) return closeShell()
-    closeShell(false)
-    render() // the chosen leaf boops out of the spine where the shell was
-  })
-  document.addEventListener('keydown', shellKey, true)
-  if (!S.RM) {
-    const L = side === 'L' && matchMedia('(min-width:720px)').matches
-    box.style.transformOrigin = (L ? '100%' : '0%') + ' 0'
-    q(':scope > .node', el).animate([{ scale: '0' }, { scale: '1.8' }, { scale: '1' }], {
-      duration: 380,
-      easing: 'steps(5, end)',
-    })
-    box.animate(
-      [
-        { scale: '0.05 0.3', opacity: 0, offset: 0 },
-        { scale: '0.05 0.3', opacity: 1, offset: 0.25 },
-        { scale: '1.04 0.96', offset: 0.7 },
-        { scale: '1 1', opacity: 1 },
-      ],
-      { duration: 520, easing: 'cubic-bezier(.3,.9,.4,1)' },
-    )
-  }
-  ;(q<HTMLElement>('#aW button[aria-pressed="true"]', box) || box).focus({ preventScroll: true })
-  el.scrollIntoView({ block: 'nearest', behavior: S.RM ? 'auto' : 'smooth' })
-}
 /**
  * One square of pixel dust in the list at (x, y): it drifts away (dir 1 = down, -1 = up) and fades. With dir 0 it
  * is one of eight in a burst (k = 0..7) flying out from a point.
@@ -807,7 +737,7 @@ export function bindRows() {
     })
     // + under the leaf: add the next activity, right after it (it boops out of the spine)
     const ins = q('.ins', r)
-    if (ins) ins.onclick = () => openShell(it.id)
+    if (ins) ins.onclick = () => (shellAfter() === it.id ? closeShell() : openShell(it.id))
     const gb = q('button.brk', r)
     if (gb) gb.onclick = () => openGap(it)
     r.querySelectorAll<HTMLElement>('.rt').forEach(b => (b.onclick = () => setRep(it, +b.dataset.k!)))

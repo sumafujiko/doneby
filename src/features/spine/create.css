@@ -1,0 +1,355 @@
+/* A new leaf made in the tree (spine/create.ts): a small dashed provisional leaf with a pixel + in its middle, and
+   the speech bubble of choices anchored to it. */
+@layer look {
+  .shell {
+    position: relative;
+    z-index: 6;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+    align-items: center;
+    margin: 12px 0;
+    --bw: 20px;
+    --bdy: 10px;
+  }
+  .shell > .node {
+    position: relative;
+    top: auto;
+    left: auto;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    width: 8px;
+    height: 8px;
+    margin: 0;
+    border: 0;
+    translate: 0 var(--bdy);
+    z-index: 2;
+    background: var(--acc);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
+  .pleaf {
+    grid-row: 1;
+    position: relative;
+    width: calc(100% * 0.56);
+    height: 46px;
+    display: grid;
+    place-items: center;
+    background:
+      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--acc) 9%, transparent) 0) 0 0 / 6px
+        6px,
+      color-mix(in srgb, var(--sf) 85%, transparent);
+    border: 2px dashed color-mix(in srgb, var(--acc) 65%, transparent);
+  }
+  .shell.R > .pleaf {
+    grid-column: 3;
+    justify-self: start;
+  }
+  .shell.L > .pleaf {
+    grid-column: 1;
+    justify-self: end;
+  }
+  .pleaf > .lnk {
+    position: absolute;
+    top: calc(50% - 1px);
+    width: var(--bw);
+    color: var(--acc);
+    pointer-events: none;
+  }
+  .shell.R > .pleaf > .lnk {
+    left: calc(-1 * var(--bw) - 2px);
+  }
+  .shell.L > .pleaf > .lnk {
+    right: calc(-1 * var(--bw) - 2px);
+  }
+  .shell.L > .pleaf > .lnk svg {
+    scale: -1 1;
+  }
+  .pleaf > .lnk svg {
+    display: block;
+    fill: currentColor;
+  }
+  .pleaf > .lnk .bm {
+    display: none;
+  }
+  /* the + in the middle: big square pixels that bob a little while waiting */
+  .pplus {
+    width: 34px;
+    height: 34px;
+    min-height: 0;
+    padding: 6px;
+    display: grid;
+    place-items: center;
+    background: var(--bg);
+    border: 1px solid color-mix(in srgb, var(--acc) 60%, var(--line));
+    color: var(--acc);
+    animation: pbob 1.6s steps(2, end) infinite;
+  }
+  .pplus svg {
+    width: 21px;
+    height: 21px;
+  }
+  .pplus:hover,
+  .pplus:focus-visible,
+  .pplus[aria-expanded='true'] {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+    outline: none;
+    animation: none;
+  }
+  @keyframes pbob {
+    50% {
+      translate: 0 -2px;
+    }
+  }
+  html.calm .pplus {
+    animation: none;
+  }
+  .px {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 0;
+    color: var(--mut);
+    font:
+      12px/1 'Space Mono',
+      monospace;
+  }
+  .shell.L > .pleaf > .px {
+    right: auto;
+    left: 3px;
+  }
+  .px:hover,
+  .px:focus-visible {
+    color: var(--acc);
+  }
+  /* while making the first task, its button steps aside */
+  #list:has(> .shell) > .empty {
+    display: none;
+  }
+
+  /* ---- the speech bubble ---- */
+  .bub {
+    position: absolute;
+    z-index: 7;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 10px 8px;
+    background: var(--sf);
+    border: 2px solid var(--acc);
+    box-shadow:
+      4px 4px 0 color-mix(in srgb, var(--acc) 30%, transparent),
+      0 20px 40px -18px rgba(0, 0, 0, 0.6);
+  }
+  /* the tail: a stepped pixel triangle pointing at the leaf's + */
+  .bub::before,
+  .bub::after {
+    content: '';
+    position: absolute;
+    left: calc(var(--tx, 24px) - 8px);
+    width: 16px;
+    height: 8px;
+    clip-path: polygon(
+      0 100%,
+      0 75%,
+      12.5% 75%,
+      12.5% 50%,
+      25% 50%,
+      25% 25%,
+      37.5% 25%,
+      37.5% 0,
+      62.5% 0,
+      62.5% 25%,
+      75% 25%,
+      75% 50%,
+      87.5% 50%,
+      87.5% 75%,
+      100% 75%,
+      100% 100%
+    );
+  }
+  .bub::before {
+    top: -10px;
+    background: var(--acc);
+  }
+  .bub::after {
+    top: -7px;
+    background: var(--sf);
+    scale: 0.75 0.75;
+    transform-origin: 50% 100%;
+  }
+  .bub.up::before,
+  .bub.up::after {
+    top: auto;
+    rotate: 180deg;
+  }
+  .bub.up::before {
+    bottom: -10px;
+  }
+  .bub.up::after {
+    bottom: -7px;
+    transform-origin: 50% 0;
+  }
+  .bubt {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .bubt [role='tab'] {
+    min-height: 28px;
+    padding: 0 10px;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--mut);
+    font:
+      700 12px 'Space Mono',
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .bubt [role='tab'][aria-selected='true'] {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .bubt .bx {
+    margin-left: auto;
+    width: 28px;
+    min-height: 28px;
+    padding: 0;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--mut);
+  }
+  .bubt .bx:hover,
+  .bubt .bx:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .bubp {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+  .bcat + .bcat {
+    margin-top: 8px;
+  }
+  .bcat h5 {
+    margin: 0 0 4px;
+    font:
+      11px 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .btl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .bt {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 8px;
+    text-align: left;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .bt b {
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bt small {
+    font:
+      10px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .bt:hover,
+  .bt:focus-visible {
+    border-color: var(--acc);
+    outline: none;
+    translate: 0 -1px;
+    box-shadow: 0 2px 0 var(--acc);
+  }
+  .bnone {
+    margin: 4px 2px;
+    font:
+      12px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .bmore {
+    margin-top: 8px;
+    min-height: 30px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 0 8px;
+    background: none;
+    border: 1px dashed var(--line);
+    color: var(--ink);
+    font:
+      700 12px 'Space Mono',
+      monospace;
+  }
+  .bmore small {
+    font-weight: 400;
+    color: var(--mut);
+  }
+  .bmore:hover,
+  .bmore:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  @media (max-width: 719px) {
+    .shell {
+      grid-template-columns: 30px minmax(0, 1fr);
+      --bw: 12px;
+      --bdy: 6px;
+    }
+    .shell > .node {
+      grid-column: 1;
+    }
+    .shell.L > .pleaf,
+    .shell.R > .pleaf {
+      grid-column: 2;
+      justify-self: start;
+    }
+    .shell.L > .pleaf > .lnk {
+      right: auto;
+      left: calc(-1 * var(--bw) - 2px);
+    }
+    .shell.L > .pleaf > .lnk svg {
+      scale: none;
+    }
+    .pleaf > .lnk .bd {
+      display: none;
+    }
+    .pleaf > .lnk .bm {
+      display: block;
+    }
+    .shell.L > .pleaf > .px {
+      left: auto;
+      right: 3px;
+    }
+    .btl {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
