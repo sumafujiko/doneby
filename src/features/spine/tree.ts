@@ -28,7 +28,7 @@ import { valueText } from '../../core/modules'
 
 export const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 export const GRIP =
-  '<svg viewBox="0 0 14 14" fill="currentColor"><circle cx="4" cy="3" r="1.3"/><circle cx="10" cy="3" r="1.3"/><circle cx="4" cy="7" r="1.3"/><circle cx="10" cy="7" r="1.3"/><circle cx="4" cy="11" r="1.3"/><circle cx="10" cy="11" r="1.3"/></svg>'
+  '<svg viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges"><rect x="3" y="2" width="2" height="2"/><rect x="9" y="2" width="2" height="2"/><rect x="3" y="6" width="2" height="2"/><rect x="9" y="6" width="2" height="2"/><rect x="3" y="10" width="2" height="2"/><rect x="9" y="10" width="2" height="2"/></svg>'
 export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null | undefined, ix: number) {
   const done = it.status === 'done',
     isC = c && c.id === it.id,
@@ -106,8 +106,12 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
             }).join('') +
             '</div>',
         ).join('') +
+        // + and − join the end of the rep block, spanning all its rows
+        ctl.replace(
+          '<span class="setc"',
+          '<span class="setc" style="grid-row:1 / span ' + Math.ceil(n / 3) + '"',
+        ) +
         '</div>' +
-        ctl +
         '</div>'
   }
   const ic = it.ic ? '<span class="ic" aria-hidden="true">' + esc(it.ic) + '</span>' : ''
@@ -253,6 +257,7 @@ export function renderList() {
       old: HTMLElement | undefined
       txt: (string | null | undefined)[] | null
       sets: DOMRect[]
+      card: { h: number } | null
     }[] = []
   vis.forEach((it, i) => {
     const h = rowHTML(it, p, c, i),
@@ -275,6 +280,7 @@ export function renderList() {
         ? [q('.tm b', old)?.textContent, q('.tm .ln', old)?.textContent, q('.brk b', old)?.textContent]
         : null,
       sets: old ? [...old.querySelectorAll<HTMLElement>('.set')].map(b => b.getBoundingClientRect()) : [],
+      card: old && q('.it', old) ? { h: q('.it', old).offsetHeight } : null,
     })
     if (old) old.replaceWith(nr)
   })
@@ -306,7 +312,19 @@ export function renderList() {
           easing: 'cubic-bezier(.32,1.2,.6,1)',
         })
     })
-    swapped.forEach(({ nr, sets }) => {
+    swapped.forEach(({ nr, sets, card }) => {
+      // a leaf that changed size grows or shrinks to its new size instead of jumping
+      const it = q('.it', nr)
+      if (card && it && Math.abs(it.offsetHeight - card.h) > 2) {
+        const h = it.offsetHeight
+        it.animate(
+          [
+            { height: card.h + 'px', minHeight: card.h + 'px', overflow: 'hidden' },
+            { height: h + 'px', minHeight: h + 'px', overflow: 'hidden' },
+          ],
+          { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        )
+      }
       const now = [...nr.querySelectorAll<HTMLElement>('.set')]
       now.forEach((b, k) => {
         const o = sets[k],
@@ -459,6 +477,16 @@ export function bindRows() {
     const h = q('.h', r)
     if (!h) return
     h.onkeydown = e => {
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && matchMedia('(min-width:720px)').matches) {
+        e.preventDefault()
+        const ns = e.key === 'ArrowLeft' ? 'L' : 'R'
+        if ((it.side || (r.classList.contains('L') ? 'L' : 'R')) === ns) return
+        it.side = ns
+        save()
+        render()
+        q('.row[data-id="' + CSS.escape(it.id) + '"] .h')?.focus()
+        return
+      }
       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
       e.preventDefault()
       const ids = todo().map(i => i.id),
@@ -535,6 +563,10 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   ghost.style.height = r.offsetHeight + 'px'
   const itH = q('.it', r).offsetHeight
   ghost.style.setProperty('--cy', r.offsetHeight - itH / 2 + 'px')
+  ghost.style.setProperty('--ih', itH + 'px')
+  // which side it will land on: the half of the area the pointer is in (a small dead zone at the spine keeps it steady)
+  let aim: 'L' | 'R' = r.classList.contains('L') ? 'L' : 'R'
+  if (wide) list.classList.add(aim === 'L' ? 'aimL' : 'aimR')
   const home = r.nextElementSibling
   list.insertBefore(ghost, r)
   const teth = document.createElement('div')
@@ -558,11 +590,14 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   }
   const escK = (ev: KeyboardEvent) => {
     if (ev.key === 'Escape') {
+      // Esc only cancels the drag; it must not also close the list panel
+      ev.preventDefault()
+      ev.stopImmediatePropagation()
       cancelled = true
       up()
     }
   }
-  document.addEventListener('keydown', escK)
+  document.addEventListener('keydown', escK, true)
   const kids = q(':scope>.subs', r)
   if (kids) {
     if (S.RM) kids.style.display = 'none'
@@ -619,9 +654,11 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     if (wide) {
       const cr = q('.it', r).getBoundingClientRect(),
         lr = list.getBoundingClientRect(),
-        toL = cr.left + cr.width / 2 < lr.left + lr.width / 2
-      list.classList.toggle('aimL', toL)
-      list.classList.toggle('aimR', !toL)
+        mid = lr.left + lr.width / 2
+      if (ev.clientX < mid - 24) aim = 'L'
+      else if (ev.clientX > mid + 24) aim = 'R'
+      list.classList.toggle('aimL', aim === 'L')
+      list.classList.toggle('aimR', aim === 'R')
       // the spine gives off a field: the card's dots are densest where the spine is, relative to the card, and reach further the closer it is.
       // u = the spine's x inside the card (0 = left edge, 1 = right edge), so the dense spot slides across the card as it crosses: no flip.
       const sx = lr.left + lr.width / 2,
@@ -688,7 +725,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     document.removeEventListener('pointerup', up)
     document.removeEventListener('pointercancel', up)
     document.removeEventListener('touchmove', block)
-    document.removeEventListener('keydown', escK)
+    document.removeEventListener('keydown', escK, true)
     cancelAnimationFrame(tl)
     teth.remove()
     {
@@ -715,8 +752,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       from = card.getBoundingClientRect()
     let sideChanged = false
     if (wide && it) {
-      const lr = list.getBoundingClientRect(),
-        ns = from.left + from.width / 2 < lr.left + lr.width / 2 ? 'L' : 'R',
+      const ns = aim,
         cs = r.classList.contains('L') ? 'L' : 'R'
       if (ns !== cs || Math.abs(dx) > 40) {
         sideChanged = ns !== cs

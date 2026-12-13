@@ -43,12 +43,14 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 - Break markers: the dashed line only runs toward the card's side.
 - 14 tests for the rep rules, including 300 random tick/untick/+/− sequences.
 
-**Phase 2 — interaction** (needs phase 1)
-- Spine drop zones: the whole free half beside the spine is a drop target for that side, with a highlight while dragging.
-- List panel: drag to reorder (keyboard: keep ↑ ↓ and add Alt+↑/↓ on the row).
-- Rep selector on the spine: 1–3 / 4–6 / 7–9 drawn as three joined groups; + and − sit at the end of the same row instead of a separate box.
-- Small "+" on each leaf's top-right corner (behaviour: open question 2).
-- Size changes animate (height and frame), honouring reduced motion.
+**Phase 2 — interaction (done, except the leaf "+")**
+- Spine drop zones: on wide screens the pointer picks the side, not the card's centre, so anywhere in the left or right half works (a 24px dead zone at the spine stops flicker). That half lights up with a faint pixel field, and a dashed outline shows where the leaf will land. Keyboard: ← and → on a leaf's grip move it to that side; ↑ ↓ still reorder.
+- List panel: the ↑ ↓ buttons became a grip. Drag it to reorder (the dotted slot shows the new place; Esc cancels), or focus it and use ↑ ↓.
+- Esc during a drag (spine or list) only cancels the drag; before, it also closed the list panel.
+- Rep selector: reps are three joined strips (1–3, 4–6, 7–9) with a small gap between them; + and − are joined to the right end of the block (side by side for one row, stacked for more).
+- A leaf that changes size grows or shrinks to the new height instead of jumping (off with reduced motion). New leaves already slide in.
+- The grip icon is square pixels now (it was round dots).
+- Waiting on the owner: the "+" in each leaf's corner (open question 2).
 
 **Phase 3 — visual system** (can run beside phase 2; touches CSS mostly)
 - Tokens for the tree: trunk, bark texture (pixel pattern), branch, leaf frame per size.

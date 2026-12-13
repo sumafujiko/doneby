@@ -10,16 +10,17 @@ import { $, esc, q } from '../../core/util'
 import { markDone, stopTimer, undo } from '../spine/actions'
 import { render } from '../render'
 import { openDur } from '../sheets/sheet'
-import { commit } from '../spine/tree'
+import { GRIP, commit } from '../spine/tree'
 import { valueText } from '../../core/modules'
 
 // ---- Build B: plan as a list (read + tick) ----
 export const wideL = () => matchMedia('(min-width:1200px)').matches
 export let plHTML = ''
 const plv = (it: Item) => (valueText(it) ? '<i class="plv"> · ' + esc(valueText(it)) + '</i>' : '')
+let plDragging = false
 export function renderPlist() {
   const pl = $('plist')
-  if (pl.hidden) return
+  if (pl.hidden || plDragging) return
   const d = D(),
     p = project(),
     c = cur(),
@@ -68,11 +69,11 @@ export function renderPlist() {
           '</span>' +
           (dn
             ? '<span class="pla"></span>'
-            : '<span class="pla"><button class="plu" aria-label="Move ' +
+            : '<span class="pla"><button class="plg" aria-label="Reorder ' +
               esc(title(it)) +
-              ' up">&#8593;</button><button class="pld" aria-label="Move ' +
-              esc(title(it)) +
-              ' down">&#8595;</button><button class="plr" aria-label="Remove ' +
+              ' (drag, or use the up and down arrow keys)">' +
+              GRIP +
+              '</button><button class="plr" aria-label="Remove ' +
               esc(title(it)) +
               ' from today">&#215;</button></span>') +
           '</li>'
@@ -117,8 +118,16 @@ export function renderPlist() {
       }
       if (it.status === 'done') return
       q('.plt', li).onclick = () => openDur(it)
-      q('.plu', li).onclick = () => plMove(it, -1)
-      q('.pld', li).onclick = () => plMove(it, 1)
+      const g = q('.plg', li)
+      g.onkeydown = e => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+        e.preventDefault()
+        plMove(it, e.key === 'ArrowUp' ? -1 : 1)
+      }
+      g.onpointerdown = e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return
+        plDrag(e, li)
+      }
       q('.plr', li).onclick = () => plRemove(it)
     })
   $('plAdd').onclick = () => $('addBtn').click()
@@ -138,11 +147,90 @@ export function plMove(it: Item, dir: number) {
       .map(x => x.id),
   )
   requestAnimationFrame(() => {
-    const b = $('plo').querySelector<HTMLElement>(
-      'li[data-id="' + CSS.escape(it.id) + '"] .' + (dir < 0 ? 'plu' : 'pld'),
-    )
+    const b = $('plo').querySelector<HTMLElement>('li[data-id="' + CSS.escape(it.id) + '"] .plg')
     if (b) b.focus()
   })
+}
+/** Drag a row by its grip to a new place among the cards still to do. Esc cancels. */
+function plDrag(e: PointerEvent, li: HTMLElement) {
+  e.preventDefault()
+  const ol = $('plo'),
+    rb = li.getBoundingClientRect(),
+    grab = e.clientY - rb.top,
+    home = li.nextElementSibling
+  plDragging = true
+  const slot = document.createElement('li')
+  slot.className = 'plslot'
+  slot.style.height = rb.height + 'px'
+  ol.insertBefore(slot, li)
+  li.classList.add('pldrag')
+  Object.assign(li.style, {
+    position: 'fixed',
+    left: rb.left + 'px',
+    width: rb.width + 'px',
+    top: rb.top + 'px',
+  })
+  let moved = false,
+    cancelled = false
+  const mv = (ev: PointerEvent) => {
+    li.style.top = ev.clientY - grab + 'px'
+    const rows = [...ol.querySelectorAll<HTMLElement>('li[data-id]:not(.dn)')].filter(x => x !== li)
+    let before: HTMLElement | null = null
+    for (const x of rows) {
+      const r = x.getBoundingClientRect()
+      if (ev.clientY < r.top + r.height / 2) {
+        before = x
+        break
+      }
+    }
+    let next = slot.nextElementSibling
+    if (next === li) next = li.nextElementSibling
+    if (before !== next) {
+      const pos = new Map(rows.map(x => [x, x.getBoundingClientRect().top]))
+      if (before) ol.insertBefore(slot, before)
+      else ol.appendChild(slot)
+      moved = true
+      if (!S.RM)
+        rows.forEach(x => {
+          const d = pos.get(x)! - x.getBoundingClientRect().top
+          if (Math.abs(d) > 1)
+            x.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], {
+              duration: 220,
+              easing: 'cubic-bezier(.2,.8,.2,1)',
+            })
+        })
+    }
+    const or = ol.getBoundingClientRect()
+    if (ev.clientY < or.top + 30) ol.scrollTop -= 8
+    else if (ev.clientY > or.bottom - 30) ol.scrollTop += 8
+  }
+  const key = (ev: KeyboardEvent) => {
+    if (ev.key !== 'Escape') return
+    // Esc only cancels the drag; it must not also close the list panel
+    ev.preventDefault()
+    ev.stopImmediatePropagation()
+    cancelled = true
+    up()
+  }
+  const up = () => {
+    document.removeEventListener('pointermove', mv)
+    document.removeEventListener('pointerup', up)
+    document.removeEventListener('pointercancel', up)
+    document.removeEventListener('keydown', key, true)
+    li.removeAttribute('style')
+    li.classList.remove('pldrag')
+    if (cancelled) ol.insertBefore(li, home && home.parentNode === ol ? home : null)
+    else ol.insertBefore(li, slot)
+    slot.remove()
+    plDragging = false
+    if (!cancelled && moved)
+      commit([...ol.querySelectorAll<HTMLElement>('li[data-id]')].map(x => x.dataset.id!))
+    q('.plg', li)?.focus({ preventScroll: true })
+  }
+  document.addEventListener('pointermove', mv)
+  document.addEventListener('pointerup', up)
+  document.addEventListener('pointercancel', up)
+  document.addEventListener('keydown', key, true)
 }
 // remove a card from today, with a few seconds to undo
 export let plUndo: { t: number } | null = null
