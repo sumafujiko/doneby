@@ -32,6 +32,8 @@ import { openStats } from './features/stats/stats'
 import { initImportDrop } from './features/io/io'
 import { progBar, renderList, repTick } from './features/spine/tree'
 import { bindMode } from './features/spine/mode'
+import { mountSprite, playSprite } from './fx/sprite'
+import { FINISH, WAKE } from './features/spine/sprites'
 
 loadAll()
 onSaveStatus(t => {
@@ -59,7 +61,14 @@ setTimeout(() => {
       }
     }
   }
-  on($('capS'), openWake)
+  // the wake and finish characters: a short animation when their node is pressed (wake also opens its sheet)
+  mountSprite($('sprS'), WAKE)
+  mountSprite($('sprE'), FINISH)
+  on($('capS'), () => {
+    playSprite($('sprS'), WAKE)
+    openWake()
+  })
+  on($('capE'), () => playSprite($('sprE'), FINISH))
   bindMode()
   on($('rstT'), openReset)
   on($('capB'), openBed)

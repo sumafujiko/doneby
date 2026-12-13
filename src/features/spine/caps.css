@@ -1,0 +1,69 @@
+/* The wake-up and finish characters (spine/sprites.ts): square pixels, coloured from the theme. */
+@layer look {
+  .cap {
+    --sp-k: var(--ink);
+    --sp-m: var(--mut);
+    --sp-a: var(--acc);
+    --sp-y: color-mix(in srgb, var(--acc) 12%, #f0b000);
+    --sp-o: color-mix(in srgb, var(--acc) 50%, #ffae00);
+    --sp-p: light-dark(color-mix(in srgb, #e0b000 45%, var(--mut)), #efe6c0);
+    --sp-e: var(--bg);
+    --sp-s: light-dark(color-mix(in srgb, var(--acc) 30%, var(--mut)), #f4f4f4);
+  }
+  .spr {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 30px);
+    width: 44px;
+    height: 32px;
+    pointer-events: none;
+  }
+  .spr svg {
+    display: block;
+    width: 44px;
+    height: 32px;
+  }
+  .spr .pk {
+    fill: var(--sp-k);
+  }
+  .spr .pm {
+    fill: var(--sp-m);
+  }
+  .spr .pa {
+    fill: var(--sp-a);
+  }
+  .spr .py {
+    fill: var(--sp-y);
+  }
+  .spr .po {
+    fill: var(--sp-o);
+  }
+  .spr .pp {
+    fill: var(--sp-p);
+  }
+  .spr .pe {
+    fill: var(--sp-e);
+  }
+  .spr .ps {
+    fill: var(--sp-s);
+  }
+  .capE {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .capE:hover b {
+    color: var(--acc);
+  }
+  .capE:focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: 4px;
+  }
+  @media (max-width: 719px) {
+    .spr {
+      position: static;
+      margin-left: auto;
+      margin-right: 4px;
+      flex: none;
+    }
+  }
+}
