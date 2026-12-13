@@ -22,6 +22,7 @@ const CHEV =
 import { moduleTemplate, userModule, userModules } from '../../core/modules'
 import { openImport } from '../io/io'
 import { openModule, openModules } from '../modules/modules'
+import { openPlans } from '../plans/plans'
 
 /** Turn a module id, a built-in key or a template into a template (null if it is gone). */
 const asTpl = (x: string | CardTpl): CardTpl | null =>
@@ -128,7 +129,7 @@ export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'ge
     (gen.length
       ? '<div class="tiles">' + gen.map((x, i) => tile(x, i)).join('') + '</div>'
       : '<p class="hint">Every built-in activity is already on today’s plan.</p>') +
-    '<div class="opts"><button id="cImp">Paste a plan from an AI<small>a .doneby.json file or its text</small></button></div></div>' +
+    '<div class="opts"><button id="cGrp">&#9707; Drop a tree group or saved plan<small>e.g. Morning routine, Focus block, or your saved plans</small></button><button id="cImp">Paste a plan from an AI<small>a .doneby.json file or its text</small></button></div></div>' +
     '<div class="addpanel" role="tabpanel" id="apOwn" aria-labelledby="atOwn"' +
     (activeTab === 'create' ? '' : ' hidden') +
     '><div class="opts"><button class="p" id="cNewMod">+ New module<small>set icon, length, reps, details to track &amp; quick links</small></button></div>' +
@@ -293,6 +294,7 @@ export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'ge
   q('#cNewMod', root).onclick = () =>
     openModule(undefined, { afterId, onBack: () => openAdd(afterId, 'create') })
   q('#cAllMods', root).onclick = () => openModules()
+  q('#cGrp', root).onclick = () => openPlans('groups', afterId)
   q('#cImp', root).onclick = () => openImport()
   q('#cx', root).onclick = closeSheet
 }

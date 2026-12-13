@@ -16,6 +16,7 @@ import { applyTheme } from './theme'
 import { moduleIdOf, valueText } from '../../core/modules'
 import { openModules } from '../modules/modules'
 import { openThemes } from '../themes/themes'
+import { openPlans } from '../plans/plans'
 import { copyPlanningPrompt, copyTodayForAI, exportAll, exportToday, openImport } from '../io/io'
 
 /**
@@ -94,6 +95,7 @@ export function openSettings() {
     '<div class="lab">your day</div>' +
     (d.startedAt ? '<button id="mBack">Back to planning<small>keeps ticks</small></button>' : '') +
     '<button id="mReset">Reset today to my day<small>clears ticks and changes · coffee + notes stay</small></button>' +
+    '<button id="mPlans">Saved plans &amp; tree groups<small>save named day templates and reusable activity bundles</small></button>' +
     '<button id="mSave">Save today as my day<small>order, lengths, sizes and icons become your default</small></button>' +
     '<button id="mStarter">Try the fresh start<small>what a new person sees: wake up, breakfast, finish</small></button>' +
     '<div class="lab">modules</div><button id="mMods">Edit modules<small>your activities: length, reps, size, details to track, links</small></button>' +
@@ -254,6 +256,7 @@ export function openSettings() {
   $('mAsk').onclick = () => copyPlanningPrompt($('mAsk'))
   $('mImp').onclick = () => openImport()
   $('mMods').onclick = () => openModules()
+  $('mPlans').onclick = () => openPlans()
   $('mThemes').onclick = () => openThemes(openSettings)
   $('mMd').onclick = async () => {
     try {

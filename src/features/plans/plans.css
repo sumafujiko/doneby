@@ -1,0 +1,174 @@
+/* Phase 7: Saved plans & tree groups sheet, header button, and subtle group tags on leaves. */
+@layer look {
+  .plnBtn {
+    min-height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    text-transform: lowercase;
+    letter-spacing: 0.3px;
+    flex: none;
+    white-space: nowrap;
+  }
+  .plnBtn:hover,
+  .plnBtn:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  body.play .plnBtn {
+    display: none;
+  }
+
+  /* sheet layout for saved plans & tree groups */
+  .pfld {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .pfld input:first-child {
+    text-align: center;
+    font-size: 18px;
+  }
+  .plistC {
+    display: grid;
+    gap: 8px;
+    margin: 4px 0 14px;
+  }
+  .pcard {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .pch {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .pch b {
+    font:
+      700 14px/1.2 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+  }
+  .pch span {
+    font:
+      400 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    white-space: nowrap;
+  }
+  .pbi {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 4px;
+    border: 1px solid var(--line);
+    font:
+      700 9px/1.2 'Space Mono',
+      monospace;
+    font-style: normal;
+    text-transform: uppercase;
+    color: var(--mut);
+    vertical-align: 1px;
+  }
+  .pcp {
+    margin: 0;
+    font:
+      400 12px/1.4 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .pca {
+    display: flex;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .pca button {
+    min-height: 34px;
+    padding: 0 12px;
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .pca .pload,
+  .pca .gdrop {
+    flex: 1;
+  }
+  .pca .pdel,
+  .pca .gdel {
+    padding: 0 10px;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--mut);
+  }
+  .pca .pdel:hover,
+  .pca .gdel:hover {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+
+  /* checklist of today's leaves when building a new tree group */
+  .gpick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 8px;
+  }
+  .gchk {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    font:
+      500 12px/1.2 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .gchk input {
+    accent-color: var(--acc);
+    margin: 0;
+  }
+
+  /* quiet pixel group tag on grouped leaves in the spine */
+  .gtag {
+    display: inline-block;
+    margin-top: 2px;
+    margin-right: 6px;
+    padding: 1px 5px;
+    border: 1px dashed color-mix(in srgb, var(--stem) 75%, var(--line));
+    background: color-mix(in srgb, var(--trunk) 35%, transparent);
+    color: var(--mut);
+    font:
+      700 9px/1.25 'Space Mono',
+      monospace;
+    text-transform: lowercase;
+    letter-spacing: 0.3px;
+  }
+  .done .gtag {
+    border-color: color-mix(in srgb, var(--on) 45%, transparent);
+    background: color-mix(in srgb, var(--on) 14%, transparent);
+    color: var(--on);
+  }
+  .empty .loadP {
+    background: none;
+    border: 1px dashed var(--line);
+    color: var(--mut);
+    min-height: 34px;
+    padding: 0 12px;
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .empty .loadP:hover,
+  .empty .loadP:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+}

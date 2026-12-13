@@ -42,6 +42,7 @@ import {
 import { render } from '../render'
 import { box, closeSheet, openDur, openGap, openSheet } from '../sheets/sheet'
 import { openAdd } from '../sheets/add'
+import { openPlans } from '../plans/plans'
 import { findModule, moduleIdOf, valueText } from '../../core/modules'
 import { rarityDef, rarityOf } from '../../core/themes'
 import { morph } from './morph'
@@ -313,6 +314,7 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     '<span class="rtag">' +
     esc(rarityDef(tier).name) +
     '</span>' +
+    (it.group ? '<span class="gtag">' + esc(it.group) + '</span>' : '') +
     (valueText(it) ? '<small class="tv">' + esc(valueText(it)) + '</small>' : '') +
     (done || minor
       ? ''
@@ -454,9 +456,11 @@ export function renderList() {
       (Array.isArray(S.set.day) && S.set.day.length
         ? '<button class="fromDay" id="emptyDay">or start from your saved day</button>'
         : '') +
+      '<button class="loadP" id="emptyPlans">&#9707; load a saved plan or tree group</button>' +
       '</div>'
     // the first task is made in the tree too: a provisional leaf right under the wake-up node
     $('emptyAdd').onclick = () => (shellAfter() === '' ? closeShell() : openShell(''))
+    $('emptyPlans').onclick = () => openPlans(S.set.plans?.length ? 'plans' : 'groups')
     const ed0 = document.getElementById('emptyDay')
     if (ed0)
       ed0.onclick = () => {

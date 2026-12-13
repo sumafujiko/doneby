@@ -29,6 +29,7 @@ import { applyTheme } from './features/settings/theme'
 import { openAdd } from './features/sheets/add'
 import { openReset, openSettings } from './features/settings/settings'
 import { openThemes } from './features/themes/themes'
+import { openPlans } from './features/plans/plans'
 import { startDots } from './fx/dots'
 import { openStats } from './features/stats/stats'
 import { initImportDrop } from './features/io/io'
@@ -72,6 +73,7 @@ setTimeout(() => {
   })
   on($('capE'), () => playSprite($('sprE'), FINISH))
   bindMode()
+  on($('plnBtn'), () => openPlans())
   on($('thmBtn'), () => openThemes())
   on($('rstT'), openReset)
   on($('capB'), openBed)

@@ -1,5 +1,6 @@
 // Data shapes stored in localStorage / the Claude db. Field names never change (see docs/SPEC.md §5).
 import type { Module, Value } from './format'
+import type { SavedPlan, TreeGroup } from './plans'
 import type { TreeThemeId } from './themes'
 
 export type Size = 'minor' | 'mid' | 'major' // small, medium, big
@@ -36,6 +37,8 @@ export interface Item {
   extra?: boolean
   /** module field values, e.g. { book: 'To Kill a Mockingbird' } (doneby format) */
   values?: Record<string, Value>
+  /** optional tree group label (Phase 7), e.g. 'Morning routine' */
+  group?: string
 }
 
 export interface Cup {
@@ -88,6 +91,7 @@ export interface CardTpl {
   values?: Record<string, Value>
   gb?: number
   rest?: number
+  group?: string
 }
 
 export interface Cafe {
@@ -115,6 +119,10 @@ export interface Settings {
   listOpen?: boolean
   /** user modules (imported or saved), doneby format */
   mods?: Module[]
+  /** named reusable day plans (Phase 7) */
+  plans?: SavedPlan[]
+  /** reusable tree groups / activity bundles (Phase 7) */
+  groups?: TreeGroup[]
   /** what the + on a leaf's corner does: a small menu, or one action straight away */
   leafPlus?: 'menu' | 'minutes' | 'rep' | 'after' // no longer used (the leaf + menu was removed); kept for old data
   /** default minutes of rest between a card's reps (a card's own `rest` overrides it); 5 if unset */
