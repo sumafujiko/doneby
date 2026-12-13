@@ -26,11 +26,12 @@ import { render } from './features/render'
 import { closeSheet, sheet } from './features/sheets/sheet'
 import { applyTheme } from './features/settings/theme'
 import { openAdd } from './features/sheets/add'
-import { openSettings } from './features/settings/settings'
+import { openReset, openSettings } from './features/settings/settings'
 import { startDots } from './fx/dots'
 import { openStats } from './features/stats/stats'
 import { initImportDrop } from './features/io/io'
 import { progBar, renderList, repTick } from './features/spine/tree'
+import { bindMode } from './features/spine/mode'
 
 loadAll()
 onSaveStatus(t => {
@@ -59,6 +60,8 @@ setTimeout(() => {
     }
   }
   on($('capS'), openWake)
+  bindMode()
+  on($('rstT'), openReset)
   on($('capB'), openBed)
 }
 document.addEventListener('pointerdown', unlockAudio, { capture: true })

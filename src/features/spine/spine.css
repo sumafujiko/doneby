@@ -351,7 +351,6 @@
     width: 38px;
     padding: 0;
     background: none;
-    cursor: grab;
     touch-action: none;
     color: var(--mut);
     display: grid;
@@ -432,13 +431,19 @@
     justify-content: center;
     align-items: flex-end;
   }
-  /* hover keeps the card's glow and dots: no solid fill, just an accent outline */
-  button.tm:hover {
-    background: none;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 50%, transparent);
+  /* hover: no box, just a quiet shift of colour towards the accent (and a note saying what it holds) */
+  .tm[data-tip] {
+    position: relative;
   }
-  button.tm:hover .ln {
-    color: var(--acc);
+  .tm[data-tip] b,
+  .tm[data-tip] .ln {
+    transition: color 0.2s;
+  }
+  .tm[data-tip]:hover b {
+    color: color-mix(in srgb, var(--ink) 78%, var(--acc));
+  }
+  .tm[data-tip]:hover .ln {
+    color: color-mix(in srgb, var(--mut) 55%, var(--acc));
   }
   .tm b {
     display: block;
@@ -642,9 +647,6 @@
     transition: height 0.3s var(--soft);
   }
   @media (hover: hover) and (pointer: fine) {
-    .row:not(.done) .it {
-      cursor: grab;
-    }
     .row:not(.done):not(.drag) .it:hover {
       transform: translateY(-2px);
       box-shadow: 0 12px 26px -16px rgba(0, 0, 0, 0.4);
@@ -665,11 +667,16 @@
     border-color: var(--ink);
     color: var(--ink);
   }
-  .empty {
-    font:
-      13px 'Space Mono',
-      monospace;
-    color: var(--mut);
+  @keyframes nudge {
+    30% {
+      translate: 0 -4px;
+    }
+    60% {
+      translate: 0 2px;
+    }
+  }
+  #modeSw [data-m='play'][aria-disabled='true'] {
+    opacity: 0.45;
   }
 }
 @layer look {
@@ -770,12 +777,6 @@
   .row.R > .it {
     margin: 0;
   }
-  .row.minor.L > .it {
-    margin-left: 14%;
-  }
-  .row.minor.R > .it {
-    margin-right: 14%;
-  }
   .row.L > .it {
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent);
   }
@@ -849,10 +850,6 @@
       right: auto;
       width: 14px;
     }
-    .row.minor.L > .it,
-    .row.minor.R > .it {
-      margin: 0 0 0 14px;
-    }
     .row.L > .it > .rail {
       left: -1px;
       right: auto;
@@ -889,12 +886,19 @@
      spans 6, 3 or 2 columns, set inline). + and − join the end of the block in a 7th column that spans
      every row. Each gap between two reps is a rest: a dotted join inside a row, a dotted strip between rows. */
   .sets .sgrid {
+    --cg: 20px; /* room for the rest between two reps: a small hourglass on the join */
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr)) 68px;
-    column-gap: 6px;
+    column-gap: var(--cg);
     row-gap: 0;
   }
-  .sets .sgrid.multi {
+  .sets .sgrid.r0 {
+    --cg: 6px;
+  }
+  .sets .sgrid.noctl {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .sets .sgrid.multi:not(.noctl) {
     grid-template-columns: repeat(6, minmax(0, 1fr)) 40px;
   }
   .sgrid > .set {
@@ -906,21 +910,67 @@
     position: absolute;
     left: 100%;
     top: 50%;
-    width: 6px;
+    width: var(--cg);
     height: 2px;
     margin: -1px 0 0 1px;
     background-image: conic-gradient(at 2px 2px, transparent 75%, var(--mut) 0);
     background-size: 3px 2px;
     pointer-events: none;
   }
+  /* the rest between two reps in a row: a small hourglass sitting on the dotted join */
+  .sgrid .rc {
+    position: absolute;
+    z-index: 1;
+    left: 100%;
+    top: 50%;
+    width: var(--cg);
+    height: 13px;
+    margin: -6px 0 0 1px;
+    display: grid;
+    place-items: center;
+    color: var(--mut);
+  }
+  .sgrid .hg {
+    width: 7px;
+    height: 9px;
+    display: block;
+    padding: 0 2px;
+    box-sizing: content-box;
+    background: var(--bg);
+  }
+  .sgrid > .set.ok .rc {
+    color: var(--acc);
+  }
+  .sgrid > .set.now .rc .hg {
+    color: var(--acc);
+  }
+  /* the rest between rows (after the third, the sixth rep): a dotted strip with the hourglass in the middle */
   .sgrid > .rgap {
     grid-column: 1 / 7;
     height: 6px;
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--mut) 0);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-image: conic-gradient(
+      at 2px 2px,
+      transparent 75%,
+      color-mix(in srgb, var(--mut) 55%, transparent) 0
+    );
     background-size: 5px 2px;
     background-repeat: repeat-x;
     background-position: 0 50%;
-    opacity: 0.55;
+  }
+  .sgrid > .rgap:has(span) {
+    height: 16px;
+  }
+  .sgrid > .rgap span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0 4px;
+    background: var(--bg);
+    color: var(--mut);
   }
   .sgrid.r0 > .set::after,
   .sgrid.r0 > .rgap {
@@ -946,7 +996,7 @@
     flex-direction: row;
     gap: 0;
     align-self: stretch;
-    margin-left: -6px;
+    margin-left: calc(-1 * var(--cg));
   }
   .sgrid > .setc button {
     flex: 1;
@@ -977,12 +1027,9 @@
   .set.rbar {
     flex: 1;
     position: relative;
-    background:
-      linear-gradient(var(--acc), var(--acc)) no-repeat 0 0 / var(--f) 100%,
-      color-mix(in srgb, var(--sf) 80%, transparent);
   }
   .set.rbar b,
-  .set.rbar span {
+  .set.rbar span:not(.sgs) {
     position: relative;
     mix-blend-mode: difference;
     color: #fff;
@@ -1008,6 +1055,78 @@
   .set b {
     font-weight: 700;
     color: var(--ink);
+  }
+  /* rep blocks on the leaf: big enough to read at a glance */
+  .sgrid > .set {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+  .sgrid > .set b {
+    font-size: 15px;
+  }
+  .sgrid.multi > .set {
+    min-height: 36px;
+  }
+  /* the rests of a rep card, summed beside its length: quiet */
+  .rsum {
+    font-style: normal;
+    opacity: 0.7;
+    white-space: nowrap;
+  }
+  /* hover notes: what a rest or a rep segment is */
+  :is(.rc, .rgap > span, .sgs > i, .tm)[data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    z-index: 8;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    transform: translateX(-50%);
+    padding: 5px 8px;
+    background: var(--ink);
+    color: var(--bg);
+    font:
+      700 10px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .rsum {
+    position: relative;
+  }
+
+  /* 10+ reps: one bar split into a segment per rep, a thin line between each; hover one to see it */
+  .set.rbar {
+    padding: 0;
+    overflow: visible;
+  }
+  .set.rbar .sgs {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: 1px;
+    background: var(--line);
+  }
+  .sgs > i {
+    flex: 1;
+    position: relative;
+    background:
+      linear-gradient(var(--acc), var(--acc)) no-repeat 0 0 / var(--p, 0%) 100%,
+      color-mix(in srgb, var(--sf) 90%, var(--bg));
+    transition: background-size 0.8s var(--soft);
+  }
+  .sgs > i.now {
+    box-shadow: inset 0 0 0 1px var(--acc);
+  }
+  .sgs > i:hover {
+    filter: brightness(1.35);
+  }
+  .set.rbar b,
+  .set.rbar span:not(.sgs) {
+    pointer-events: none;
+    z-index: 1;
+    padding: 0 8px;
   }
   .set.ok {
     background: var(--acc);
@@ -1141,7 +1260,6 @@
   body.dragging-now {
     -webkit-user-select: none;
     user-select: none;
-    cursor: grabbing;
   }
   /* while dragging on a wide screen, the half the card will land on lights up with a faint pixel field */
   #list.aimL::after,
@@ -1539,71 +1657,1438 @@
       padding-right: 0;
     }
   }
-  /* the + on a leaf's top-right corner, and its small menu */
-  /* inside the card, in its top corner on the outer side (the column the tick uses on done cards) */
-  .row > .it > .lplus {
+  .row.drag > .it > .rsz {
+    display: none;
+  }
+  /* size: a resize grip on the leaf's outer bottom corner (drag it, like resizing a picture) */
+  .row > .it > .rsz {
     position: absolute;
-    top: 8px;
-    right: 8px;
-    z-index: 3;
+    bottom: 0;
+    right: 0;
+    z-index: 5;
     width: 22px;
     height: 22px;
     min-height: 0;
     padding: 0;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--mut);
-    font:
-      700 14px/1 'Space Mono',
-      monospace;
+    background: none;
+    border: 0;
+    touch-action: none;
   }
-  .row > .it > .lplus:hover,
-  .row > .it > .lplus:focus-visible,
-  .row > .it > .lplus[aria-expanded='true'] {
-    border-color: var(--acc);
-    color: var(--acc);
+  .rsz i {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: var(--mut);
+    transition: background 0.2s;
   }
-  .row.drag > .it > .lplus {
-    display: none;
+  /* three square dots on the diagonal of the corner */
+  .rsz i:nth-child(1) {
+    right: 4px;
+    bottom: 12px;
+  }
+  .rsz i:nth-child(2) {
+    right: 8px;
+    bottom: 8px;
+  }
+  .rsz i:nth-child(3) {
+    right: 12px;
+    bottom: 4px;
+  }
+  .rsz i:nth-child(1),
+  .rsz i:nth-child(2) {
+    box-shadow: 0 4px 0 var(--mut);
+  }
+  .rsz i:nth-child(1) {
+    box-shadow:
+      0 4px 0 var(--mut),
+      0 8px 0 var(--mut);
+  }
+  .rsz:hover i,
+  .rsz:focus-visible i,
+  .row.sizing .rsz i {
+    background: var(--acc);
+  }
+  .rsz:hover i:nth-child(1),
+  .rsz:focus-visible i:nth-child(1),
+  .row.sizing .rsz i:nth-child(1) {
+    box-shadow:
+      0 4px 0 var(--acc),
+      0 8px 0 var(--acc);
+  }
+  .rsz:hover i:nth-child(2),
+  .rsz:focus-visible i:nth-child(2),
+  .row.sizing .rsz i:nth-child(2) {
+    box-shadow: 0 4px 0 var(--acc);
   }
   @media (min-width: 720px) {
-    .row.L > .it > .lplus {
+    .row.L > .it > .rsz {
       right: auto;
-      left: 8px;
+      left: 0;
+      transform: scaleX(-1);
+    }
+    .row.L > .it > .rsz.rt {
+      transform: scale(-1, -1);
     }
   }
-  /* developer ticks: the tick shares the outer column with the +, so it sits below it */
-  .row:not(.done) > .it > .lplus ~ .tick {
-    align-self: end;
+  /* the second grip, on the top outer corner: the same dots, mirrored */
+  .row > .it > .rsz.rt {
+    top: 0;
+    bottom: auto;
+    transform: scaleY(-1);
+  }
+  /* while resizing: a small playful wobble, like a character picked up */
+  .row.sizing > .it {
+    animation: wob 0.46s ease-in-out infinite alternate;
+    user-select: none;
+  }
+  @keyframes wob {
+    0% {
+      rotate: -0.7deg;
+    }
+    100% {
+      rotate: 0.7deg;
+    }
+  }
+  /* while resizing: the size it will snap to, beside the grip; a refused size says why */
+  .sztag,
+  .szok {
+    position: absolute;
+    z-index: 6;
+    bottom: 6px;
+    right: 26px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 6px;
+    background: var(--ink);
+    color: var(--bg);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .sztag:empty {
+    display: none;
+  }
+  .sztag.no {
+    background: var(--acc);
+    color: var(--on);
+    text-transform: none;
+  }
+  .sztag svg,
+  .szok svg {
+    width: 11px;
+    height: 7px;
+    fill: currentColor;
+  }
+  /* after a size change: a small confirmation that fades */
+  .szok {
+    background: var(--acc);
+    color: var(--on);
+    animation: szok 1.5s steps(12, end) both;
+  }
+  @keyframes szok {
+    0% {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    15%,
+    70% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @media (min-width: 720px) {
+    .row.L > .it > :is(.sztag, .szok) {
+      right: 8px;
+    }
+  }
+  /* size cues: big has the red corners, medium quieter short corners, small none */
+  .row.big:not(.done) > .it > .crn {
+    --k: var(--acc);
+    opacity: 1;
+  }
+  .row:not(.big):not(.minor) > .it > .crn {
+    --cl: 7px;
+  }
+  .row:not(.big):not(.minor):not(.cur) > .it:not(:hover) > .crn {
+    opacity: 0.5;
+  }
+  .row.minor > .it > .crn {
+    display: none;
+  }
+  /* a short note on the leaf when an edit is refused (for example: a big card with reps can't shrink) */
+  .ltip {
+    position: absolute;
+    z-index: 6;
+    left: 12px;
+    right: 12px;
+    bottom: calc(100% + 6px);
+    padding: 6px 10px;
+    background: var(--ink);
+    color: var(--bg);
+    font:
+      700 11px/1.3 'Space Mono',
+      monospace;
+    pointer-events: none;
+    animation: ltip 2.6s linear both;
+  }
+  .ltip::after {
+    content: '';
+    position: absolute;
+    left: 24px;
+    top: 100%;
+    border: 5px solid transparent;
+    border-top-color: var(--ink);
+  }
+  @keyframes ltip {
+    0% {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    4% {
+      opacity: 1;
+      transform: none;
+    }
+    92% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  /* play mode: the plan is locked (no grip, no edits); the break chips are plain labels */
+  .row > .it > span.h {
+    width: 38px;
+  }
+  .row > div.brk {
+    cursor: default;
+  }
+
+  /* edit / play mode, beside the plan title: a two-part switch; the current mode is filled */
+  .planSec > .sh h3 {
+    flex: none;
+  }
+  .modeSw {
+    display: inline-flex;
+    margin-right: auto;
+    border: 1px solid var(--line);
+  }
+  .modeSw button {
+    min-height: 30px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: none;
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .modeSw button + button {
+    border-left: 1px solid var(--line);
+  }
+  .modeSw button i {
+    width: 6px;
+    height: 6px;
+    border: 1px solid currentColor;
+  }
+  .modeSw button:hover {
+    color: var(--ink);
+  }
+  .modeSw button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .modeSw button[aria-pressed='true'] i {
+    background: currentColor;
+  }
+  .modeSw button[data-m='play'][aria-pressed='true'] {
+    background: var(--acc);
+    color: var(--on);
+  }
+  .modeSw button[data-m='play'][aria-pressed='true'] i {
+    animation: railp 1.8s ease-in-out infinite;
+  }
+  @media (max-width: 719px) {
+    .modeSw button {
+      padding: 0 8px;
+      letter-spacing: 0.3px;
+    }
+  }
+  /* reset today: top right of the plan header, edit mode only (it asks first) */
+  .rstT {
+    margin-left: 12px;
+    min-height: 28px;
+    padding: 0 10px;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    white-space: nowrap;
+    transition:
+      color 0.2s,
+      border-color 0.2s;
+  }
+  .rstT:hover,
+  .rstT:focus-visible {
+    color: var(--acc);
+    border-color: var(--acc);
+  }
+  body.play .rstT {
+    display: none;
+  }
+  @media (max-width: 719px) {
+    .rstT {
+      margin-left: 6px;
+      padding: 0 6px;
+    }
+  }
+  /* Two zones on a leaf, normal cursor. Next to the spine: a flick across turns it to the other side (pixel
+     chevrons show on hover). The outer edge: the grip, for moving it up or down (it lights on hover). */
+  .swz {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 30%;
+    display: none;
+    align-items: center;
+    padding-left: 10px;
+    pointer-events: none;
+    opacity: 0;
+    color: var(--acc);
+    background-image: conic-gradient(
+      at 2px 2px,
+      transparent 75%,
+      color-mix(in srgb, var(--acc) 16%, transparent) 0
+    );
+    background-size: 4px 4px;
+    -webkit-mask-image: linear-gradient(90deg, #000, transparent);
+    mask-image: linear-gradient(90deg, #000, transparent);
+    transition: opacity 0.18s;
+  }
+  .swz svg {
+    width: 18px;
+    height: 14px;
+    animation: swz 1.1s steps(2, end) infinite;
+  }
+  @keyframes swz {
+    50% {
+      translate: -3px 0;
+    }
+  }
+  .row.zout > .it > button.h,
+  .row.drag > .it > button.h {
+    color: var(--acc);
+  }
+  /* the grip sits on the outer edge (edit mode, not finished); the + moves to the inner top corner */
+  .row:not(.done) > .it > button.h {
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: start;
+    width: 24px;
     min-height: 36px;
   }
-  .plusm {
-    position: absolute;
-    z-index: 50;
-    display: grid;
-    min-width: 190px;
-    padding: 4px;
-    background: var(--sf);
-    border: 1px solid var(--acc);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-    animation: up 0.16s var(--soft) both;
+  .row:not(.done) > .it:has(> button.h) > .nm {
+    grid-column: 2;
+    grid-row: 1;
   }
-  .plusm button {
-    min-height: 40px;
-    padding: 0 12px;
-    text-align: left;
+  .row:not(.done) > .it:has(> button.h) > .tm {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .row:not(.done) > .it:has(> button.h) > .tick {
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: end;
+    width: 24px;
+  }
+  @media (min-width: 720px) {
+    .swz {
+      display: flex;
+    }
+    .row.L > .it > .swz {
+      left: auto;
+      right: 0;
+      padding: 0 10px 0 0;
+      justify-content: flex-end;
+      -webkit-mask-image: linear-gradient(270deg, #000, transparent);
+      mask-image: linear-gradient(270deg, #000, transparent);
+    }
+    .row.L > .it > .swz svg {
+      scale: -1 1;
+    }
+    .row.zin > .it > .swz,
+    .row[data-turning] > .it > .swz {
+      opacity: 1;
+    }
+  }
+
+  /* ===== sizes: width and height per size (big is the reference), fine-tuned ±10% per leaf (--fw, --fh,
+     saved as it.dim). Keep in step with CW and CH in resize.ts. ===== */
+  .row {
+    --cw: 0.74;
+    --ch: 70px;
+  }
+  .row.minor {
+    --cw: 0.56;
+    --ch: 46px;
+  }
+  .row.big {
+    --cw: 0.91;
+    --ch: 90px;
+  }
+  .row > .it,
+  .row.minor > .it,
+  .row.big > .it {
+    width: calc(100% * var(--cw) * var(--fw, 1));
+    min-height: calc(var(--ch) * var(--fh, 1));
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .row > .subs {
+    width: calc(100% * var(--cw) * var(--fw, 1));
+  }
+  .row.R > .it,
+  .row.R > .subs {
+    justify-self: start;
+  }
+  @media (min-width: 720px) {
+    .row.L > .it,
+    .row.L > .subs {
+      justify-self: end;
+    }
+  }
+  .row:not(.drag) > .it {
+    transition:
+      transform 0.45s var(--spring),
+      box-shadow 0.35s var(--soft),
+      border-color 0.2s,
+      width 0.46s cubic-bezier(0.34, 1.45, 0.64, 1),
+      min-height 0.46s cubic-bezier(0.34, 1.45, 0.64, 1);
+  }
+  .row.sizing > .it {
+    transition:
+      width 0.12s,
+      min-height 0.12s;
+  }
+  /* what is inside a leaf follows the leaf's own width (it changes with its size and fine-tuning) */
+  .row > .it,
+  .row > .subs {
+    container-type: inline-size;
+  }
+  @container (max-width: 330px) {
+    #list .row > .it > .tm b {
+      font-size: 20px;
+    }
+    #list .row > .it > .tm .ln {
+      white-space: normal;
+      font-size: 10px;
+    }
+    #list .row > .it > .tm .rsum {
+      display: block;
+    }
+    #list .row > .it .nm {
+      font-size: 14px;
+    }
+    #list .row > .it .nm .tn {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #list .row > .it .nm .tt {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .sgrid > .set > span {
+      display: none;
+    }
+  }
+  @container (max-width: 210px) {
+    #list .row > .it > .tm b {
+      font-size: 15px;
+    }
+    #list .row > .it > .tm {
+      padding-inline: 2px;
+    }
+    #list .row > .it .nm .icw {
+      display: none;
+    }
+  }
+  /* narrow leaves (phones, small leaves) give the name the room the empty first column took */
+  .row.minor:not(.done) > .it:has(> button.h) {
+    grid-template-columns: 10px minmax(0, 1fr) auto 30px;
+  }
+  @media (max-width: 719px) {
+    .row:not(.done) > .it:has(> button.h) {
+      grid-template-columns: 10px minmax(0, 1fr) auto 30px;
+    }
+  }
+  /* small leaves are compact: the time drops its second line, the name may wrap */
+  .row.minor > .it {
+    grid-template-columns: 26px minmax(0, 1fr) auto 28px;
+    gap: 4px;
+  }
+  .row.minor .nm {
+    font-size: 13px;
+  }
+  .row.minor .tm .ln {
+    display: none;
+  }
+  .row.minor > .it > .tm,
+  .row.minor > .it > button.h,
+  .row.minor > .it > .tick {
+    min-height: 30px;
+  }
+  .row.minor > .it {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  /* ===== up and down: the outer edge. On hover pixel chevrons point up and down; held, the leaf is lifted and
+     a stream of pixels runs the way it moves, with dust trailing behind it ===== */
+  .row > .it > button.h {
+    position: relative;
+    overflow: visible;
+  }
+  .vwz {
+    position: absolute;
+    z-index: 0;
+    top: -9px;
+    bottom: -9px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3px 0;
+    pointer-events: none;
+    color: var(--acc);
+    opacity: 0;
+    transition: opacity 0.18s;
+  }
+  .vwz svg {
+    width: 10px;
+    height: 6px;
+    flex: none;
+  }
+  .vwz svg:last-child {
+    scale: 1 -1;
+  }
+  .vwz i {
+    flex: 1;
+    width: 2px;
+    margin: 3px 0;
+    opacity: 0;
+    background-image: linear-gradient(var(--acc) 50%, transparent 0);
+    background-size: 2px 6px;
+    -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+    mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  }
+  .row.zout > .it > button.h > .vwz {
+    opacity: 0.85;
+  }
+  .row.zout > .it > button.h > .vwz svg:first-child {
+    animation: vwzU 1.1s steps(2, end) infinite;
+  }
+  .row.zout > .it > button.h > .vwz svg:last-child {
+    animation: vwzD 1.1s steps(2, end) infinite;
+  }
+  @keyframes vwzU {
+    50% {
+      translate: 0 -2px;
+    }
+  }
+  @keyframes vwzD {
+    50% {
+      translate: 0 2px;
+    }
+  }
+  /* held: the grip gives way to the stream, and only the chevron of the way it moves shows */
+  .row.drag > .it > button.h > .vwz {
+    opacity: 1;
+  }
+  .row.drag > .it > button.h {
+    color: transparent;
+  }
+  .row.drag > .it > button.h > .vwz i {
+    opacity: 0.8;
+    animation: vwzS 0.32s steps(3, end) infinite;
+  }
+  .row.drag.gd > .it > button.h > .vwz i {
+    animation-direction: reverse;
+  }
+  .row.drag.gd > .it > button.h > .vwz svg:first-child,
+  .row.drag.gu > .it > button.h > .vwz svg:last-child {
+    opacity: 0;
+  }
+  .row.drag.gu > .it > button.h > .vwz svg:first-child {
+    animation: vwzU 0.3s steps(2, end) infinite;
+  }
+  .row.drag.gd > .it > button.h > .vwz svg:last-child {
+    animation: vwzD 0.3s steps(2, end) infinite;
+  }
+  @keyframes vwzS {
+    to {
+      background-position: 0 -6px;
+    }
+  }
+  /* pixel dust trailing a moving leaf, and the burst where it lands */
+  .pxd {
+    position: absolute;
+    z-index: 5;
+    width: 3px;
+    height: 3px;
+    background: var(--acc);
+    pointer-events: none;
+  }
+
+  .lfoot .ins:hover i,
+  .lfoot .ins:focus-visible i {
+    animation: insW 0.5s steps(4, end) infinite;
+  }
+  @keyframes insW {
+    0%,
+    100% {
+      rotate: 0deg;
+    }
+    25% {
+      rotate: -14deg;
+    }
+    75% {
+      rotate: 14deg;
+    }
+  }
+  .row.drag > .lfoot,
+  #list.dragging .lfoot {
+    visibility: hidden;
+  }
+
+  /* ===== under each leaf (edit mode): + reps at its bottom-left (big), + next activity, centred ===== */
+  .row {
+    grid-template-areas: 'b b b' 'l n r' 'sl . sr' 'fl . fr';
+  }
+  .row.L > .lfoot {
+    grid-area: fl;
+  }
+  .row.R > .lfoot {
+    grid-area: fr;
+  }
+  .lfoot {
+    position: relative;
+    width: calc(100% * var(--cw) * var(--fw, 1));
+    height: 34px;
+  }
+  .row.R > .lfoot {
+    justify-self: start;
+  }
+  @media (min-width: 720px) {
+    .row.L > .lfoot {
+      justify-self: end;
+    }
+  }
+  @media (max-width: 719px) {
+    .row {
+      grid-template-areas: 'b b' 'n c' '. s' '. f';
+    }
+    .row.L > .lfoot,
+    .row.R > .lfoot {
+      grid-area: f;
+      justify-self: start;
+    }
+  }
+  .lfoot .ins {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    translate: -50% 0;
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: var(--bg);
+    border: 1px solid color-mix(in srgb, var(--acc) 45%, var(--line));
+    color: var(--acc);
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+    opacity: 0.5;
+    transition:
+      opacity 0.2s,
+      scale 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+      border-color 0.2s;
+  }
+  .lfoot .ins i {
+    font-style: normal;
+  }
+  /* a dotted stem joins it to the leaf above, so it reads as part of the leaf */
+  .lfoot .ins::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 2px;
+    height: 11px;
+    margin-left: -1px;
+    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--line) 0);
+    background-size: 2px 3px;
+  }
+  .row:hover > .lfoot .ins,
+  .lfoot .ins:hover,
+  .lfoot .ins:focus-visible {
+    opacity: 1;
+  }
+  .lfoot .ins:hover,
+  .lfoot .ins:focus-visible {
+    scale: 1.3;
+    border-color: var(--acc);
+  }
+  /* reps: a small dashed grey + with a faint red, tucked under the leaf's bottom-left; when it has reps, a − shows
+     beside it on hover or focus (one fewer, down to none) */
+  .rctl {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    display: flex;
+  }
+  .lfoot .radd,
+  .lfoot .rrem {
+    position: relative;
+    width: 16px;
+    height: 16px;
+    min-height: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px dashed color-mix(in srgb, var(--mut) 70%, transparent);
+    background: color-mix(in srgb, #ff3b47 8%, transparent);
+    color: color-mix(in srgb, #ff3b47 55%, var(--mut));
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    opacity: 0.7;
+    transition:
+      opacity 0.2s,
+      border-color 0.2s;
+  }
+  .lfoot .radd:hover,
+  .lfoot .radd:focus-visible,
+  .lfoot .rrem:hover,
+  .lfoot .rrem:focus-visible {
+    opacity: 1;
+    border-color: color-mix(in srgb, #ff3b47 60%, var(--mut));
+  }
+  .lfoot .rrem {
+    border-left-width: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .rctl:hover .rrem,
+  .rctl:focus-within .rrem {
+    opacity: 0.8;
+    pointer-events: auto;
+  }
+  .lfoot .rrem[aria-disabled='true'] {
+    opacity: 0;
+  }
+  .rctl:hover .rrem[aria-disabled='true'],
+  .rctl:focus-within .rrem[aria-disabled='true'] {
+    opacity: 0.3;
+  }
+  .lfoot .radd[aria-disabled='true'] {
+    opacity: 0.3;
+  }
+  /* the reps are part of the leaf: joined straight onto its bottom edge */
+  .row > .subs.sets {
+    margin-top: -1px;
+  }
+  .row > .subs.sets .set {
+    border-top-color: color-mix(in srgb, var(--line) 60%, transparent);
+  }
+
+  /* ===== reps, compact: small joined blocks, a tiny chain for each rest, + and − only on hover or focus ===== */
+  .subs.sets {
+    position: relative;
+    outline: none;
+  }
+  .sets .sgrid,
+  .sets .sgrid.multi:not(.noctl) {
+    --cg: 10px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    position: relative;
+  }
+  .sets .sgrid.r0 {
+    --cg: 2px;
+  }
+  #list .sgrid > .set {
+    min-height: 26px;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+  #list .sgrid > .set b {
+    font-size: 12px;
+  }
+  #list .sgrid.multi > .set {
+    min-height: 24px;
+  }
+  .sgrid > .set:not(.re)::after {
+    height: 1px;
+    margin-top: 0;
+    background: var(--line);
+  }
+  .sgrid .rc {
+    height: 7px;
+    margin-top: -3px;
+    margin-left: 0;
+  }
+  .sgrid .hg {
+    width: 9px;
+    height: 5px;
+    padding: 0 1px;
+  }
+  .sgrid > .rgap,
+  .sgrid > .rgap:has(span) {
+    height: 7px;
+  }
+  #list .set.rbar {
+    min-height: 24px;
+  }
+  /* ===== header: the icon is the focal point; in edit mode it (with the title) opens the leaf's settings ===== */
+  .icw {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--sf2, var(--sf)) 80%, transparent);
+  }
+  .row.minor .icw {
+    width: 24px;
+    height: 24px;
+  }
+  .icw .ic {
+    margin: 0;
+  }
+  button.hd {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    max-width: 100%;
+    min-height: 0;
+    padding: 2px 4px 2px 0;
     background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+  }
+  .tn {
+    min-width: 0;
+  }
+  .icw .cog {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 9px;
+    height: 9px;
+    padding: 1px;
+    box-sizing: content-box;
+    background: var(--bg);
+    color: var(--acc);
+    opacity: 0;
+    scale: 0.6;
+    transition:
+      opacity 0.15s,
+      scale 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  button.hd:hover .icw,
+  button.hd:focus-visible .icw {
+    border-color: var(--acc);
+  }
+  button.hd:hover .cog,
+  button.hd:focus-visible .cog {
+    opacity: 1;
+    scale: 1;
+  }
+  button.hd:hover .tn,
+  button.hd:focus-visible .tn {
+    color: color-mix(in srgb, var(--ink) 80%, var(--acc));
+  }
+  @media (min-width: 720px) {
+    .row.L button.hd {
+      flex-direction: row-reverse;
+      padding: 2px 0 2px 4px;
+    }
+    .row.L .icw .cog {
+      right: auto;
+      left: -4px;
+    }
+  }
+
+  /* ===== optional look per leaf: rarity colours by size (small grey, medium blue, big purple) ===== */
+  .row.rar {
+    --tier: #9aa3ad;
+  }
+  .row.rar:not(.minor):not(.big) {
+    --tier: #4d8dff;
+  }
+  .row.rar.big {
+    --tier: #a970ff;
+  }
+  .row.rar > .it {
+    border-color: color-mix(in srgb, var(--tier) 55%, var(--line));
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--tier) 12%, transparent),
+      transparent 55%
+    );
+    box-shadow:
+      inset 0 2px 0 color-mix(in srgb, var(--tier) 70%, transparent),
+      0 0 18px -10px var(--tier);
+  }
+  .row.rar .icw {
+    border-color: var(--tier);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier) 25%, transparent);
+  }
+  .row.rar > .it > .crn {
+    color: var(--tier);
+    border-color: var(--tier);
+  }
+
+  /* ===== a sideways swipe: white streaks of air rushing past the leaf ===== */
+  .wind {
+    position: absolute;
+    z-index: 5;
+    height: 3px;
+    pointer-events: none;
+    -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px);
+    mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px);
+  }
+
+  /* ===== an empty day: one big pixel question, the way in ===== */
+  .empty {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    padding: 56px 0 40px;
+    position: relative;
+    z-index: 1;
+  }
+  .empty .first {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    padding: 26px 30px 22px;
+    background:
+      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--acc) 14%, transparent) 0) 0 0 / 6px
+        6px,
+      var(--bg);
+    border: 2px dashed color-mix(in srgb, var(--acc) 60%, transparent);
     color: var(--ink);
+    transition:
+      border-color 0.2s,
+      scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .empty .first .dot {
+    font-size: clamp(26px, 6vw, 44px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: 1px;
+    text-align: center;
+    text-shadow:
+      3px 3px 0 color-mix(in srgb, var(--acc) 45%, transparent),
+      6px 6px 0 color-mix(in srgb, var(--acc) 15%, transparent);
+  }
+  .empty .first i {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 22px/1 'Space Mono',
+      monospace;
+    font-style: normal;
+    animation: firstB 1.4s steps(2, end) infinite;
+  }
+  @keyframes firstB {
+    50% {
+      translate: 0 -3px;
+    }
+  }
+  .empty .first:hover,
+  .empty .first:focus-visible {
+    border-style: solid;
+    border-color: var(--acc);
+    scale: 1.03;
+  }
+  .empty .first.nudge {
+    animation: nudge 0.5s steps(6, end);
+  }
+  .empty .fromDay {
+    min-height: 0;
+    padding: 4px 8px;
+    background: none;
+    border: 0;
+    color: var(--mut);
     font:
       12px 'Space Mono',
       monospace;
+    text-decoration: underline dotted;
   }
-  .plusm button:hover,
-  .plusm button:focus-visible {
+  .empty .fromDay:hover {
+    color: var(--ink);
+  }
+
+  /* ===== the spine, in pixels: nodes are stepped pixel diamonds (no rotated, smoothed squares), links and the
+     drag tether run in straight dashed pixels, and their motion moves in steps ===== */
+  .row > .node,
+  .cap i {
+    --nb: var(--line);
+    --nf: var(--bg);
+    transform: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--nb);
+    clip-path: polygon(
+      57.14% 0%,
+      57.14% 14.29%,
+      71.43% 14.29%,
+      71.43% 28.57%,
+      85.71% 28.57%,
+      85.71% 42.86%,
+      100% 42.86%,
+      100% 57.14%,
+      85.71% 57.14%,
+      85.71% 71.43%,
+      71.43% 71.43%,
+      71.43% 85.71%,
+      57.14% 85.71%,
+      57.14% 100%,
+      42.86% 100%,
+      42.86% 85.71%,
+      28.57% 85.71%,
+      28.57% 71.43%,
+      14.29% 71.43%,
+      14.29% 57.14%,
+      0% 57.14%,
+      0% 42.86%,
+      14.29% 42.86%,
+      14.29% 28.57%,
+      28.57% 28.57%,
+      28.57% 14.29%,
+      42.86% 14.29%,
+      42.86% 0%
+    );
+    transition: none;
+  }
+  .cap i {
+    --nb: var(--mut);
+    position: relative;
+  }
+  .row > .node::before,
+  .cap i::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    right: 0;
+    width: auto;
+    margin: 0;
+    background: var(--nf);
+    clip-path: polygon(
+      57.14% 14.29%,
+      57.14% 28.57%,
+      71.43% 28.57%,
+      71.43% 42.86%,
+      85.71% 42.86%,
+      85.71% 57.14%,
+      71.43% 57.14%,
+      71.43% 71.43%,
+      57.14% 71.43%,
+      57.14% 85.71%,
+      42.86% 85.71%,
+      42.86% 71.43%,
+      28.57% 71.43%,
+      28.57% 57.14%,
+      14.29% 57.14%,
+      14.29% 42.86%,
+      28.57% 42.86%,
+      28.57% 28.57%,
+      42.86% 28.57%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%
+    );
+  }
+  .row.cur > .node,
+  .capS:not(.on) i {
+    --nb: var(--acc);
+  }
+  .row.cur > .node {
+    animation: npx 1.2s steps(1, end) infinite;
+  }
+  .row.done > .node,
+  .capS.on i {
+    --nb: var(--acc);
+    --nf: var(--acc);
+  }
+  @keyframes npx {
+    50% {
+      --nf: var(--acc2, var(--bg));
+      scale: 1.15;
+    }
+  }
+  .row.connect > .node {
+    animation: lock 0.5s 0.45s steps(4, end);
+  }
+  @keyframes lock {
+    0%,
+    100% {
+      scale: 1;
+    }
+    40% {
+      scale: 1.7;
+      --nb: var(--acc);
+      --nf: var(--acc);
+    }
+  }
+  .row.connect .lnk {
+    animation-timing-function: steps(6, end);
+  }
+  /* the slot a dragged leaf will drop into: a pixel cube turning (square, octagon, diamond frames) */
+  .slot::after {
+    transform: none;
+    border: 0;
+    box-shadow: none;
     background: var(--acc);
-    color: var(--on);
-    outline: none;
+    clip-path: polygon(
+      92.86% 7.14%,
+      92.86% 92.86%,
+      7.14% 92.86%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%
+    );
+    animation: pxcube 0.9s steps(1, end) infinite;
+  }
+  @keyframes pxcube {
+    0% {
+      clip-path: polygon(
+        92.86% 7.14%,
+        92.86% 92.86%,
+        7.14% 92.86%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%
+      );
+      opacity: 0.6;
+    }
+    25% {
+      clip-path: polygon(
+        71.43% 0%,
+        71.43% 14.29%,
+        85.71% 14.29%,
+        85.71% 28.57%,
+        100% 28.57%,
+        100% 71.43%,
+        85.71% 71.43%,
+        85.71% 85.71%,
+        71.43% 85.71%,
+        71.43% 100%,
+        28.57% 100%,
+        28.57% 85.71%,
+        14.29% 85.71%,
+        14.29% 71.43%,
+        0% 71.43%,
+        0% 28.57%,
+        14.29% 28.57%,
+        14.29% 14.29%,
+        28.57% 14.29%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%
+      );
+      opacity: 0.85;
+    }
+    50% {
+      clip-path: polygon(
+        57.14% 0%,
+        57.14% 14.29%,
+        71.43% 14.29%,
+        71.43% 28.57%,
+        85.71% 28.57%,
+        85.71% 42.86%,
+        100% 42.86%,
+        100% 57.14%,
+        85.71% 57.14%,
+        85.71% 71.43%,
+        71.43% 71.43%,
+        71.43% 85.71%,
+        57.14% 85.71%,
+        57.14% 100%,
+        42.86% 100%,
+        42.86% 85.71%,
+        28.57% 85.71%,
+        28.57% 71.43%,
+        14.29% 71.43%,
+        14.29% 57.14%,
+        0% 57.14%,
+        0% 42.86%,
+        14.29% 42.86%,
+        14.29% 28.57%,
+        28.57% 28.57%,
+        28.57% 14.29%,
+        42.86% 14.29%,
+        42.86% 0%
+      );
+      opacity: 1;
+    }
+    75% {
+      clip-path: polygon(
+        71.43% 0%,
+        71.43% 14.29%,
+        85.71% 14.29%,
+        85.71% 28.57%,
+        100% 28.57%,
+        100% 71.43%,
+        85.71% 71.43%,
+        85.71% 85.71%,
+        71.43% 85.71%,
+        71.43% 100%,
+        28.57% 100%,
+        28.57% 85.71%,
+        14.29% 85.71%,
+        14.29% 71.43%,
+        0% 71.43%,
+        0% 28.57%,
+        14.29% 28.57%,
+        14.29% 14.29%,
+        28.57% 14.29%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%
+      );
+      opacity: 0.85;
+    }
+  }
+  /* the drag tether: an elbow of straight dashed pixels (along the spine, then across to the leaf) */
+  .tether {
+    height: auto;
+    border: 0 dashed var(--acc);
+    filter: none;
+    transform: none;
+  }
+  /* new leaf: a provisional shell in the tree, with the Add choices inside; it floats until it is chosen */
+  .shell {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+    margin: 10px 0;
+  }
+  .shell > .node {
+    position: relative;
+    top: auto;
+    left: auto;
+    border: 0;
+    border-radius: 0;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    justify-self: center;
+    margin-top: 18px;
+    width: 14px;
+    height: 14px;
+    z-index: 3;
+    background: var(--acc);
+    clip-path: polygon(
+      57.14% 0%,
+      57.14% 14.29%,
+      71.43% 14.29%,
+      71.43% 28.57%,
+      85.71% 28.57%,
+      85.71% 42.86%,
+      100% 42.86%,
+      100% 57.14%,
+      85.71% 57.14%,
+      85.71% 71.43%,
+      71.43% 71.43%,
+      71.43% 85.71%,
+      57.14% 85.71%,
+      57.14% 100%,
+      42.86% 100%,
+      42.86% 85.71%,
+      28.57% 85.71%,
+      28.57% 71.43%,
+      14.29% 71.43%,
+      14.29% 57.14%,
+      0% 57.14%,
+      0% 42.86%,
+      14.29% 42.86%,
+      14.29% 28.57%,
+      28.57% 28.57%,
+      28.57% 14.29%,
+      42.86% 14.29%,
+      42.86% 0%
+    );
+  }
+  .shell > .sbox {
+    grid-row: 1;
+    position: relative;
+    min-width: 0;
+    padding: 10px 12px 12px;
+    background:
+      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--acc) 10%, transparent) 0) 0 0 / 6px
+        6px,
+      color-mix(in srgb, var(--sf) 92%, transparent);
+    border: 2px dashed color-mix(in srgb, var(--acc) 70%, transparent);
+    box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.7);
+    animation: shfl 2.4s steps(4, end) infinite;
+  }
+  @keyframes shfl {
+    50% {
+      translate: 0 -3px;
+    }
+  }
+  .shell.R > .sbox {
+    grid-column: 3;
+  }
+  .shell.L > .sbox {
+    grid-column: 1;
+  }
+  .shh {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .shh b {
+    font-size: 20px;
+    letter-spacing: 1px;
+    color: var(--acc);
+  }
+  .shh span {
+    flex: 1;
+    min-width: 0;
+    color: var(--mut);
+    font:
+      11px 'Space Mono',
+      monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .shh .shx {
+    width: 26px;
+    height: 26px;
+    min-height: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+  }
+  .shh .shx:hover,
+  .shh .shx:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .sbox .tiles {
+    max-height: 260px;
+    overflow: auto;
+  }
+  @media (max-width: 719px) {
+    .shell {
+      grid-template-columns: 30px minmax(0, 1fr);
+    }
+    .shell > .node {
+      grid-column: 1;
+    }
+    .shell.L > .sbox,
+    .shell.R > .sbox {
+      grid-column: 2;
+    }
   }
 }

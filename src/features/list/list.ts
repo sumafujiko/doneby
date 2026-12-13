@@ -2,7 +2,7 @@
 import { sizeName } from '../../core/modules'
 import { pips } from '../modules/modules'
 import type { Item } from '../../core/types'
-import { D, cur, isRep, lastDone, project, tOf, title } from '../../core/plan'
+import { D, cur, isPlay, isRep, lastDone, project, tOf, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
@@ -21,7 +21,8 @@ let plDragging = false
 export function renderPlist() {
   const pl = $('plist')
   if (pl.hidden || plDragging) return
-  const d = D(),
+  const play = isPlay(),
+    d = D(),
     p = project(),
     c = cur(),
     vis = d.items.filter(i => i.status !== 'dropped')
@@ -60,7 +61,7 @@ export function renderPlist() {
           '<span class="pltm">' +
           (cu && d.startedAt ? 'now' : t) +
           '</span>' +
-          (dn
+          (dn || play
             ? '<span class="plt">' + esc(title(it)) + plv(it) + '</span>'
             : '<button class="plt" aria-label="Edit ' +
               esc(title(it)) +
@@ -72,7 +73,7 @@ export function renderPlist() {
           ln +
           pips(sizeName(it.w)) +
           '</span>' +
-          (dn
+          (dn || play // play mode: the plan is locked
             ? '<span class="pla"></span>'
             : '<span class="pla"><button class="plg" aria-label="Reorder ' +
               esc(title(it)) +
@@ -123,7 +124,7 @@ export function renderPlist() {
           }
           undo(it)
         }
-      if (it.status === 'done') return
+      if (it.status === 'done' || play) return
       q('.plt', li).onclick = () => openDur(it)
       const g = q('.plg', li)
       g.onkeydown = e => {

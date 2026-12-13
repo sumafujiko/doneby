@@ -5,7 +5,7 @@ This is the source of truth for how doneby should behave and look. It was writte
 ## 1. Core idea
 
 - **Vision (Dec 2026):** know when your day is *done by*, build your own plan out of **modules** (the leaves on the spine: reading, gym, Anki…), and **track your own data**. Modules have settings and tags (e.g. Reading → book title, 3 sets × 25 min). An agent such as Claude can talk with you about your day, write a plan file, and doneby reads it and builds the spine. Everything can be exported for a dashboard or another AI. Data stays in local files the user owns; accounts come later.
-- **One question:** "What time will I be done if I do everything I want to do today?" The big number at the top is the projected finish time, labelled *done by HH:MM*. If you haven't started yet, it adds *if you start now*.
+- **One question:** "What time will I be done if I do everything I want to do today?" The big number at the top is the projected finish time, labelled *done by HH:MM*. If you haven't started yet, it adds *if you start now*. When an edit changes it (reps, lengths, breaks), it changes digit by digit like a split-flap board, the same way the plan's times do.
 - **One card at a time:** when the day is running, the *NOW* card shows the current activity, a timer and Done / Skip.
 - **Skipping isn't failing:** Skip first offers a smaller version of the activity (for example "2-minute rinse" instead of "Shower"), then *later* (moves it to the end) or *drop*, with an optional reason.
 - **Time moves forward:** finished items sit at the top in the order they were done. Only the most recently finished one can be unticked; trying to untick any other one shakes it. Dragging a finished card down into the plan asks "Untick …?".
@@ -15,7 +15,8 @@ This is the source of truth for how doneby should behave and look. It was writte
 - **Edit mode** (what exists now): build and arrange the plan. You can add, drag, change sides, resize, change lengths, breaks and rests, and change reps that aren't ticked yet. Ticking is not a planning action: it happens on the NOW card (sequential, the play part). The plan and the list only untick the latest finished card. A developer setting (*Tick from the plan*) brings back plan ticks for testing.
   - **Ticked reps are locked:** + / − and the edit sheet never change a ticked rep. On a finished card they shake it (untick it first); on a card part-way through, − stops at one rep left to do.
   - The NOW card is one compact line while planning; ▾ opens the full card.
-- **Play mode** (designed Dec 2026, not built yet): the live day.
+- **Switching (built):** a two-part `EDIT MODE` / `PLAY MODE` switch sits beside the `// plan` title; `≡ list` stays a separate button. Play needs a started day (switching before opens the wake-up sheet). Play hides reordering, resizing, rep +/−, break and length edits in the tree and list, and shows the full NOW card.
+- **Play mode** (designed Dec 2026; the lock and the switch are built, the items below are not all built): the live day.
   - **When:** starts with **Start now** on the wake node and ends when the last card is done. *Back to planning* (Settings) returns to edit mode.
   - **Soft lock:** reorder, resize and editing upcoming lengths are hidden. A small **edit plan** button unlocks them for a moment. Still available: Done, Skip (smaller / later / drop), extending the current timer, and adding a spontaneous card.
   - **Layout:** the NOW card grows to fill most of the first screen. The tree stays below as the timeline, with its progress bar.
@@ -29,7 +30,7 @@ This is the source of truth for how doneby should behave and look. It was writte
 
 ## 3. Default plan for a new user
 
-`wake up` (a fixed node at the top of the spine) → **Breakfast** → `finish` (a fixed node at the bottom).
+`wake up` (a fixed node at the top of the spine) → *(empty)* → `finish` (a fixed node at the bottom). A new day, and a reset one, starts with no activities: the plan shows one big dot-matrix call to action, **WHAT'S YOUR FIRST TASK?**, which opens Add; the first leaf boops out of the spine and the tree takes over. If a day is saved (Settings → save today as my day), a quiet `or start from your saved day` loads it. Nothing is added by itself (no Breakfast).
 
 - The wake node is the start button (there is no separate *Start day* button). Before the day starts it gently pulses and says "tap when you're ready". Tapping it opens *Ready to begin?* with **Start now** and an optional **I woke up at __**. Wake time (`wokeAt`) and start time (`startedAt`) are separate, so a late start doesn't count as a late wake-up. After starting, tapping it again lets you fix the wake time.
 - Under the wake node: `woke HH:MM · avg HH:MM`. The average is over the **last 7 days before today** that have a wake time, read from the days saved on this device.
@@ -51,21 +52,38 @@ This is the source of truth for how doneby should behave and look. It was writte
 - Each card has a diamond node on the spine. The dot-gradient fade inside a card always grows *from the spine side*, so it is mirrored on left-hand cards.
 
 **Card sizes:**
-- **small** cards are dashed, inset and lighter.
-- **medium** is the default.
-- **big** cards are taller and use a bigger font.
+- **small** cards are dashed, inset and lighter. A small card is one task: no reps.
+- **medium** is the default; reps allowed (unchanged).
+- **big** cards are taller and use a bigger font, and can be split into reps.
+- Each size has its own width and height (wide screens, share of its side of the tree × height): small 56% × 46px, medium 74% × 70px, big 91% × 90px (big is the reference). Within its size a leaf can be fine-tuned ±10% in width and height; this is saved on the item as `dim: {w, h}` (factors 0.9–1.1; left out when 1). The ranges never overlap, and big at its widest fills its side exactly, so a leaf never reaches past the tree. What is inside a leaf follows its own width (container queries): narrow leaves use a smaller time, wrap the time line, end long names with `…`, and the narrowest hide the icon; narrow rep rows drop their clock times.
+- Resize in edit mode from either outer corner, top or bottom (two equal grips), like resizing a picture: the leaf stays fixed at the spine and follows the pointer (its outer edge across, its bottom, or from the top grip its top, up and down), within its size's ±10%. Pulling past that moves it into the nearest size it may take: the leaf pops and the new size (`SMALL`, `MEDIUM`, `BIG`) flashes at its bottom right. While resizing the leaf wobbles a little, like a character picked up. On release the size and fine-tuning are saved and it springs to them. Arrow keys on the grip step the size. Never in play mode. A card with reps can't become small, and a big card with reps can't shrink, until its reps are removed (− down to none, or edit sheet: reps 0); the leaf resists past that point, the tag says why, and letting go there shows the reason. Reps are never dropped by a resize.
+- Size cues: big has the red corner marks, medium short quiet corners, small none.
+- Reps: at most 20 (`MAX_REPS`); + says so at the limit. − can remove the last rep of a card with nothing ticked (not Reading): it becomes a plain task.
+- Under each leaf (edit mode), below its reps if it has them:
+  - a small `+` floating a little below the leaf, centred on it, on a dotted stem (never on the spine): it grows a **new leaf** right after this one, inside the tree. The new leaf is a provisional shell on the side it will take (dashed accent border, a faint pixel grid, gently floating, a pixel node on the spine), marked `NEW LEAF · after …`, with the Add choices inside: size, the general and your own activities (with their details), or your own name and minutes. Choosing one turns the shell into a normal leaf, which boops out of the spine. ✕ or Esc takes the shell away; nothing is saved until a choice is made, so no empty activity is left behind. The last leaf always has the `+` (even when finished). The empty day's call to action, the wake-up sheet and the header's add button still open the Add sheet.
+  - tucked under the bottom-left (under its reps, if it has them): a smaller dashed grey `+` with a faint red: adds reps on a big leaf (2 with the default rest when it has none, otherwise one more). A leaf with reps also gets a `−` beside it, shown on hover or keyboard focus: one rep fewer, down to none (back to one task); ticked reps stay. On touch, the leaf's settings (reps 0 = off) also do it.
+- Header: the leaf's icon sits in a square tile, the focal point, with the title beside it. In edit mode the icon and title together are the button that opens the leaf's settings (a small pixel cog shows at the tile's corner on hover or focus); dragging from them still drags. The time area only shows times: it shifts colour slightly on hover with a note (`3 × 25 min, 5 min rest between reps · 85 min in all`), the same note is in the header button's label for keyboards and screen readers.
+- The spine is pixels too: nodes are stepped pixel diamonds (not rotated squares), their pops and the landing lock move in steps, the drop slot while dragging is a pixel cube turning in frames (square, octagon, diamond), and the drag tether is an elbow of straight dashed pixels (along the spine, then across to the leaf).
+- Look (per leaf, in its settings): plain (default) or **rarity**: the size picks a tier colour, small grey, medium blue, big purple, used for the border, a top highlight, the icon tile and the corners. Saved as `skin: 'rarity'` on the item. Only a look: no XP or unlocks.
+- Play mode needs a plan: with nothing on it the play button is off (dimmed), the day stays in edit mode, and the empty plan shows its first-task call to action (the wake-up sheet offers `Add your first activity` instead of Start now).
+- **Add sheet:** size first, then an activity (the size applies to it). Each tile's chevron opens its details (length, reps, rest, break before).
 
 **Reps (sets):**
 - Rep blocks sit under the card, up to 3 a row; the last row's blocks share the full width (1 fills it, 2 halve it, 4 = 3 + one full-width, 5 = 3 + 2, 6 = 3 + 3). It is a 6-column grid where each block spans 6, 3 or 2 columns.
 - Each block has its own progress line along the bottom (full when ticked, filling live on the current rep).
-- **Rest between reps:** every gap between two reps is a rest, drawn as a dotted join (inside a row) or a dotted strip (between rows). No rest after the last rep. The rest counts in the card's length and the finish time. Default in Settings (5 min), per card in its edit sheet; 0 = no rest.
+- **Reps, compact:** small rep blocks joined in rows of up to three (10+ reps: one segmented bar with `0/12`, the full width of the leaf), attached straight onto the leaf's bottom edge, with no gap, as part of the leaf. No + or − on the reps themselves (see the reps `+` and `−` under the leaf).
+- **Rest between reps:** every gap between two reps is a rest: a tiny pixel chain link joining the two blocks (inside a row), or on a thin strip (between rows). Hover says `5 min rest between rep 1 and rep 2`. The leaf's length shows the total quietly: `3×25m (+ rests · 10m)`. No link after the last rep, or when the rest is 0.
+- **Segmented rep bar:** 10+ reps on a leaf, and the reps on the NOW card, are one bar with a segment per rep and a thin line between; hover a segment for `rep 3 of 12 · 40%`. No rest after the last rep. The rest counts in the card's length and the finish time. Default in Settings (5 min), per card in its edit sheet; 0 = no rest.
 - Above 9 reps they collapse into one progress bar.
 - + and − are joined to the end of the block (side by side for one row, stacked for more). See *Ticked reps are locked* in §2.
 
 **Drag:**
 - Drag starts with mouse-down anywhere on the card, or a long-press on touch.
 - The card follows the pointer like a pin, and a dashed tether line runs from the diamond slot on the spine to the card.
-- On wide screens the card flips to the other side's layout the moment the pointer crosses the spine (24px dead zone), not on release.
+- **Two interactions, normal cursor (wide screens):**
+  - *Side (an action):* the part of a leaf next to the spine (its inner 30%) shows pixel chevrons on hover. Press there and flick towards the other side: a small move only leans the leaf and lights the other half; past 40px the leaf turns over by itself, a 3D half-turn hinged on the spine line (like a page), and lands on the other side with a small overshoot. The point held stays mirrored about the spine. Letting go early, or moving mostly up or down, springs it back. ← → on the grip does the same turn. While it moves sideways, white streaks of air rush past it the way it goes (more with speed; a gust as it turns): pixel streaks of 3px blocks on a 3px grid, brighter at the front, that jump along in steps and fade, the same pixel scale as the vertical drag's dust. Its reps fold up into the leaf like a closed book as the move starts, and open again where it lands (never holding the move up); a vertical drag folds them the same way. Reduced motion swaps instantly. Code: `spine/swipe.ts`.
+  - *Time order:* the rest of the leaf, out to the grip on its outer edge, drags it up or down; this never changes sides. On hover pixel chevrons bob above and below the grip. Held, the leaf is picked up (a stretch and settle), the grip turns into a stream of pixels running the way it moves with only that chevron showing, the leaf stretches a little with speed and pixel dust trails behind it; it lands with a squash and a burst of pixels from its spine node.
+  - Phones: every drag is up or down.
 - The card can't be dragged above the wake-up node or below the awake/by node, and the page only auto-scrolls until those nodes are in view.
 - Other cards keep their elements when one is moved: rows are updated in place (`features/spine/morph.ts`), so nothing else "refreshes".
 - Rep blocks and the +/− buttons fold away during the drag and open again on drop.
@@ -109,7 +127,7 @@ The field-by-field shapes live in `src/core/types.ts` (Day, Item, Settings, Time
 - `wokeAt` (woke up) and `startedAt` (started the day) are separate, so a late start isn't a late wake-up.
 - Reps change only through `src/core/reps.ts`. Old days that break the rep rules are repaired on load (`src/core/migrate.ts`).
 
-Settings also has: **Reset today to my day**, **Save today as my day**, **Try the fresh start**, and **Export** (JSON, Markdown, coffee CSV).
+Settings also has: **Reset today** (also `↺ reset today` in the plan header in edit mode; asks first; today starts empty again; coffee, notes, past days, the log, modules and saved plans stay), **Save today as my day**, **Try the fresh start**, and **Export** (JSON, Markdown, coffee CSV).
 
 ## 6. Roadmap (agreed order)
 

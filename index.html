@@ -84,10 +84,16 @@
               aria-controls="plist"
               title="Open the plan as a list"
             >
-              <span class="sl2">//</span> plan <span class="lvI" aria-hidden="true">&#8801;</span>
+              <span class="sl2">//</span> plan
+              <span class="lvI" aria-hidden="true">&#8801; list</span>
             </button>
           </h3>
+          <div class="modeSw" id="modeSw" role="group" aria-label="Mode">
+            <button data-m="edit" aria-pressed="true"><i aria-hidden="true"></i>edit mode</button
+            ><button data-m="play" aria-pressed="false"><i aria-hidden="true"></i>play mode</button>
+          </div>
           <small id="planN"></small>
+          <button class="rstT" id="rstT" aria-label="Reset today (asks first)">&#8634; reset today</button>
         </div>
         <div class="prog" id="prog" aria-hidden="true"><i></i></div>
         <div

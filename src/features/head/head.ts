@@ -3,7 +3,7 @@ import { D, cur, dur, isRep, left, project, todo } from '../../core/plan'
 import { S } from '../../core/state'
 import { hm, hmin } from '../../core/time'
 import { $, esc, q } from '../../core/util'
-import { flapIn, flipTo, scan, setText } from '../../fx/text'
+import { flapIn, flipTo, scan, setText, type AnimEl } from '../../fx/text'
 import { renderCaps } from '../spine/caps'
 
 export let lastFin = ''
@@ -77,8 +77,13 @@ export function renderHead() {
       a = mm(lastFin),
       b = mm(fin),
       mag = a != null && b != null ? Math.min(Math.abs(b - a), 1440 - Math.abs(b - a)) : 20
-    if (lastFin && S.scanNext) scan(f, fin, 250, mag)
-    else setText(f, fin)
+    // a change from editing the plan flips over like the plan's own times (split-flap), digit by digit
+    if (lastFin && S.scanNext && !S.RM && lastFin.length === fin.length) flipTo(f, fin)
+    else if (lastFin && S.scanNext) scan(f, fin, 250, mag)
+    else {
+      ;(f as AnimEl)._flips?.forEach(a => a.cancel())
+      setText(f, fin)
+    }
     lastFin = fin
   }
 }

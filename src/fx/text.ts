@@ -4,7 +4,7 @@ import { S } from '../core/state'
 import { esc } from '../core/util'
 import { eur } from '../core/time'
 
-type AnimEl = HTMLElement & {
+export type AnimEl = HTMLElement & {
   _scan?: number
   flaps?: (number | Animation)[]
   _flip?: number

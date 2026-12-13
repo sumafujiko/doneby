@@ -3,9 +3,11 @@ import type { Item } from '../../core/types'
 import {
   D,
   cur,
+  isPlay,
   dur,
   elapsed,
   gap,
+  hasPlan,
   inRep,
   info,
   isRep,
@@ -16,14 +18,16 @@ import {
   tid,
   title,
   todo,
+  fromTpl,
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { flipTo } from '../../fx/text'
-import { applyRep, finishRead, markDone, nope, setRep, stopTimer, undo } from './actions'
+import { applyRep, finishRead, markDone, nope, refuse, setRep, stopTimer, undo } from './actions'
 import {
+  MAX_REPS,
   addRep,
   canRemoveRep,
   removeRep,
@@ -39,10 +43,53 @@ import { box, closeSheet, openDur, openGap, openSheet } from '../sheets/sheet'
 import { openAdd } from '../sheets/add'
 import { valueText } from '../../core/modules'
 import { morph } from './morph'
+import { SIZE_NAME, sizeKey, startResize } from './resize'
+import { startSwipe, turnTo } from './swipe'
 
 export const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 export const GRIP =
   '<svg viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges"><rect x="3" y="2" width="2" height="2"/><rect x="9" y="2" width="2" height="2"/><rect x="3" y="6" width="2" height="2"/><rect x="9" y="6" width="2" height="2"/><rect x="3" y="10" width="2" height="2"/><rect x="9" y="10" width="2" height="2"/></svg>'
+/** A pixel hourglass: the rest between two reps. */
+export const HG =
+  '<svg class="hg" viewBox="0 0 7 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
+  '<rect x="0" y="0" width="7" height="1"/><rect x="1" y="1" width="5" height="1"/><rect x="2" y="2" width="3" height="1"/>' +
+  '<rect x="3" y="3" width="1" height="4"/><rect x="2" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/>' +
+  '<rect x="1" y="6" width="1" height="2"/><rect x="5" y="6" width="1" height="2"/><rect x="2" y="7" width="3" height="1"/>' +
+  '<rect x="0" y="8" width="7" height="1"/></svg>'
+/** The hint near the spine: two pixel chevrons pointing across it (mirrored by CSS on left leaves). */
+const SWZ =
+  '<svg viewBox="0 0 9 7" shape-rendering="crispEdges" fill="currentColor"><rect x="2" y="0" width="1" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="3"/><rect x="1" y="5" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="6" y="0" width="1" height="1"/><rect x="5" y="1" width="1" height="1"/><rect x="4" y="2" width="1" height="3"/><rect x="5" y="5" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/></svg>'
+/** The hint at the outer edge: a pixel chevron up and one down, with a stream of pixels between (CSS). */
+const VWZ =
+  '<svg viewBox="0 0 7 4" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="0" width="1" height="1"/><rect x="2" y="1" width="3" height="1"/><rect x="1" y="2" width="2" height="1"/><rect x="4" y="2" width="2" height="1"/><rect x="0" y="3" width="2" height="1"/><rect x="5" y="3" width="2" height="1"/></svg>'
+/** A rest between two reps: a tiny chain link joining them. */
+const CHN =
+  '<svg class="hg" viewBox="0 0 9 5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="1" width="1" height="3"/><rect x="1" y="0" width="3" height="1"/><rect x="1" y="4" width="3" height="1"/><rect x="3" y="2" width="3" height="1"/><rect x="5" y="0" width="3" height="1"/><rect x="5" y="4" width="3" height="1"/><rect x="8" y="1" width="1" height="3"/></svg>'
+/** A small pixel cog: the leaf's settings, shown by its icon in edit mode. */
+const COG =
+  '<svg class="cog" viewBox="0 0 7 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="1" y="1" width="5" height="1"/><rect x="1" y="5" width="5" height="1"/><rect x="1" y="2" width="1" height="3"/><rect x="5" y="2" width="1" height="3"/></svg>'
+/** A rest's hover text: the rest after rep k (1-based), before rep k + 1. */
+const restTip = (rs: number, k: number) => rs + ' min rest between rep ' + k + ' and rep ' + (k + 1)
+/** A bar split into one segment per rep (10+ reps, and the NOW card): each says which rep it is and how far. */
+export function repSegs(n: number, rd: number, now: number, pNow = 0) {
+  let h = ''
+  for (let k = 0; k < n; k++) {
+    const p = k < rd ? 100 : k === now ? pNow : 0
+    h +=
+      '<i class="' +
+      (k < rd ? 'ok' : k === now ? 'now' : '') +
+      '" style="--p:' +
+      p +
+      '%" data-tip="rep ' +
+      (k + 1) +
+      ' of ' +
+      n +
+      ' · ' +
+      Math.round(p) +
+      '%"></i>'
+  }
+  return h
+}
 export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null | undefined, ix: number) {
   const done = it.status === 'done',
     isC = c && c.id === it.id,
@@ -51,9 +98,20 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     side = it.side || (ix % 2 ? 'R' : 'L'),
     ld = lastDone(),
     locked = done && ld && ld.id !== it.id,
-    dev = !!S.set.dev
+    dev = !!S.set.dev,
+    play = isPlay(),
+    ed = !done && !play // the plan can be changed here (edit mode, not finished)
   const time = done ? (it.early ? 'earlier' : hm(it.doneAt)) : isC ? 'now' : hm(p.map[it.id])
-  const len = isR ? (it.reps || 0) + '×' + it.m + 'm' : it.m + 'm'
+  const nR = it.reps || 0,
+    rsAll = isR ? rest(it) : 0
+  // with reps: the rests between them as a quiet summary, e.g. 3×25m (+ rests · 10m); none after the last rep
+  const len = isR
+    ? nR +
+      '×' +
+      it.m +
+      'm' +
+      (nR > 1 && rsAll ? ' <i class="rsum">(+ rests · ' + (nR - 1) * rsAll + 'm)</i>' : '')
+    : it.m + 'm'
   let subs = ''
   if (isR) {
     const rd = repsDoneOf(it),
@@ -61,25 +119,6 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
       n = it.reps || 0,
       rs = rest(it),
       run = inRep(it)
-    // + and −: a done card is locked (they shake it: untick first); − never takes the last rep still to do
-    const remState =
-      done || (!canRemoveRep(it) && rd > 0) ? ' aria-disabled="true"' : canRemoveRep(it) ? '' : ' disabled'
-    const ctl = (rows: number) =>
-      '<span class="setc"' +
-      (rows ? ' style="grid-row:1 / span ' + rows + '"' : '') +
-      '><button class="sadd" aria-label="' +
-      (done ? 'Add a rep (untick the card first)' : 'Add a rep') +
-      '"' +
-      (done ? ' aria-disabled="true"' : '') +
-      '>+</button><button class="srem" aria-label="' +
-      (done
-        ? 'Remove a rep (untick the card first)'
-        : rd > 0
-          ? 'Remove a rep (ticked reps stay)'
-          : 'Remove a rep') +
-      '"' +
-      remState +
-      '>−</button></span>'
     const tag = dev ? 'button' : 'span'
     // 10+ reps: just a progress bar (no cube split); with developer ticks on, tapping it ticks the next rep
     if (n > 9) {
@@ -88,9 +127,7 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
         tag +
         ' class="set rbar' +
         (isC ? ' now' : '') +
-        '" style="--f:' +
-        (n ? (rd / n) * 100 : 0) +
-        '%" data-k="' +
+        '" data-k="' +
         rd +
         '"' +
         (dev
@@ -99,27 +136,37 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
             '"' +
             (done ? ' disabled' : '')
           : ' role="img" aria-label="' + rd + ' of ' + n + ' reps done"') +
-        '><b>' +
+        '><span class="sgs">' +
+        repSegs(n, rd, isC ? rd : -1) +
+        '</span><b>' +
         rd +
         '/' +
         n +
         '</b><span>reps</span></' +
         tag +
-        '></div>' +
-        ctl(0) +
-        '</div>'
+        '></div></div>'
     } else {
       // up to three a row; the last row's blocks share the full width (a 6-column grid: span 6, 3 or 2).
-      // Each gap between reps is a rest: a dotted join inside a row, a dotted strip between rows.
+      // Each gap between reps is a rest: a dotted join with a small hourglass on it (inside a row), a dotted
+      // strip with the hourglass (between rows). Hover says what it is; the minutes sit in the summary.
       const rows = repRows(n)
       let k = 0,
         cells = ''
       rows.forEach((cnt, ri) => {
-        if (ri) cells += '<i class="rgap" aria-hidden="true"></i>'
+        if (ri)
+          cells +=
+            '<i class="rgap">' +
+            (rs ? '<span data-tip="' + restTip(rs, k) + '">' + CHN + '</span>' : '') +
+            '</i>'
         for (let j = 0; j < cnt; j++, k++) {
           const st = k < rd ? 'ok' : isC && k === rd ? 'now' : ''
           const tt =
             k < rd ? '✓' : isC && k === rd ? 'now' : t0 ? hm(t0 + repStartOffset(it, k, rs, run) * 60000) : ''
+          // the rest after this rep (none after the last): a small hourglass on the join
+          const rc =
+            k < n - 1 && j < cnt - 1 && rs
+              ? '<i class="rc" data-tip="' + restTip(rs, k + 1) + '">' + CHN + '</i>'
+              : ''
           cells +=
             '<' +
             tag +
@@ -143,7 +190,9 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
             (k + 1) +
             '</b><span>' +
             tt +
-            '</span></' +
+            '</span>' +
+            rc +
+            '</' +
             tag +
             '>'
         }
@@ -152,7 +201,8 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
         '<div class="subs sets"><div class="sgrid' +
         (rows.length > 1 ? ' multi' : '') +
         (rs ? '' : ' r0') +
-        '" title="' +
+        (play ? ' noctl' : '') +
+        '" aria-label="' +
         n +
         ' × ' +
         it.m +
@@ -162,12 +212,21 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
         totalMinutes(it, rs) +
         ' min">' +
         cells +
-        // + and − join the end of the rep block, spanning all its rows (and the rest strips between them)
-        ctl(rows.length * 2 - 1) +
         '</div></div>'
     }
   }
   const ic = it.ic ? '<span class="ic" aria-hidden="true">' + esc(it.ic) + '</span>' : ''
+  // the time's hover note: its length, and its reps and the rest between them
+  const tmTip = isR
+    ? nR +
+      ' × ' +
+      it.m +
+      ' min' +
+      (nR > 1 ? (rsAll ? ', ' + rsAll + ' min rest between reps' : ', no rest between reps') : '') +
+      ' · ' +
+      totalMinutes(it, rsAll) +
+      ' min in all'
+    : it.m + ' min'
   return (
     '<div class="row ' +
     side +
@@ -176,32 +235,65 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     (isC ? ' cur' : '') +
     (minor ? ' minor' : '') +
     (locked ? ' locked' : '') +
+    (it.skin === 'rarity' ? ' rar' : '') +
     '" data-id="' +
     esc(it.id) +
-    '">' +
+    '"' +
+    (it.dim ? ' style="--fw:' + it.dim.w + ';--fh:' + it.dim.h + '"' : '') +
+    '>' +
     (done
       ? '<div class="brk sp"></div>'
-      : '<button class="brk' +
-        (it.gb != null ? ' ed' : '') +
-        '" aria-label="Change the break before this"><b>' +
-        (it.gb ?? gap()) +
-        ' min</b></button>') +
+      : play
+        ? '<div class="brk"><b>' + (it.gb ?? gap()) + ' min</b></div>'
+        : '<button class="brk' +
+          (it.gb != null ? ' ed' : '') +
+          '" aria-label="Change the break before this"><b>' +
+          (it.gb ?? gap()) +
+          ' min</b></button>') +
     '<span class="node"></span><div class="it"><span class="lnk"></span><span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
-    (done
-      ? ''
-      : '<button class="lplus" aria-label="More for ' +
+    (ed ? '<span class="swz" aria-hidden="true">' + SWZ + '</span>' : '') +
+    (ed
+      ? // size: drag either outer corner, top or bottom (or arrow keys on it); snaps to small, medium or big
+        ['rt', 'rb']
+          .map(
+            k =>
+              '<button class="rsz ' +
+              k +
+              '" aria-label="Size of ' +
+              esc(title(it)) +
+              ': ' +
+              SIZE_NAME[it.w || 'mid'] +
+              ' (drag the ' +
+              (k === 'rt' ? 'top' : 'bottom') +
+              ' corner, or use the arrow keys)"><i></i><i></i><i></i></button>',
+          )
+          .join('')
+      : '') +
+    (play
+      ? '<span class="h" aria-hidden="true"></span>'
+      : '<button class="h" aria-label="Reorder ' +
         esc(title(it)) +
-        '" aria-haspopup="menu">+</button>') +
-    '<button class="h" aria-label="Reorder ' +
-    esc(title(it)) +
-    (done ? ' (drag down to untick)' : ' (drag, or use arrow keys)') +
-    '">' +
-    GRIP +
-    '</button>' +
-    '<div class="nm"><span class="tt">' +
-    ic +
-    esc(info(it).t) +
-    '</span>' +
+        (done ? ' (drag down to untick)' : ' (drag, or use arrow keys)') +
+        '">' +
+        GRIP +
+        (ed ? '<span class="vwz" aria-hidden="true">' + VWZ + '<i></i>' + VWZ + '</span>' : '') +
+        '</button>') +
+    '<div class="nm">' +
+    (ed
+      ? '<button class="tt hd" aria-label="Edit ' +
+        esc(title(it)) +
+        ' (' +
+        esc(tmTip) +
+        ')"><span class="icw">' +
+        (ic || '<span class="ic"></span>') +
+        COG +
+        '</span><span class="tn">' +
+        esc(info(it).t) +
+        '</span></button>'
+      : '<span class="tt">' +
+        (ic ? '<span class="icw">' + ic + '</span>' : '') +
+        esc(info(it).t) +
+        '</span>') +
     (valueText(it) ? '<small class="tv">' + esc(valueText(it)) + '</small>' : '') +
     (done || minor
       ? ''
@@ -210,15 +302,15 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
         'px"></i>') +
     '' +
     '</div>' +
-    (done
-      ? '<div class="tm"><b>' + time + '</b>' + len + '</div>'
-      : '<button class="tm" aria-label="Edit ' +
-        esc(title(it)) +
+    (done || play
+      ? '<div class="tm"><b>' + time + '</b><span class="ln">' + len + '</span></div>'
+      : '<div class="tm" data-tip="' +
+        esc(tmTip) +
         '"><b>' +
         time +
         '</b><span class="ln">' +
         len +
-        '</span></button>') +
+        '</span></div>') +
     // ticking is a play action (the NOW card); the plan only shows a tick to undo, unless developer ticks are on
     (done || dev
       ? '<button class="tick" aria-label="' +
@@ -232,8 +324,41 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
       : '') +
     '</div>' +
     subs +
+    // underneath the leaf (edit mode): + reps at its bottom-left (big leaves), + to add the next activity, centred.
+    // The last leaf always has the +, even when it is finished.
+    (!play && (ed || it.id === lastVisId())
+      ? '<div class="lfoot">' +
+        (ed && (it.w === 'major' || (isR && !minor))
+          ? '<span class="rctl">' +
+            (it.w === 'major' || isR
+              ? '<button class="radd" aria-label="' +
+                (isR ? 'Add a rep to ' : 'Add reps to ') +
+                esc(title(it)) +
+                '"' +
+                (nR >= MAX_REPS ? ' aria-disabled="true"' : '') +
+                '>+</button>'
+              : '') +
+            (isR
+              ? '<button class="rrem" aria-label="Remove a rep from ' +
+                esc(title(it)) +
+                (nR === 1 ? ' (back to one task)' : '') +
+                '"' +
+                (canRemoveRep(it) ? '' : ' aria-disabled="true"') +
+                '>−</button>'
+              : '') +
+            '</span>'
+          : '') +
+        '<button class="ins" aria-label="Add the next activity, after ' +
+        esc(title(it)) +
+        '"><i>+</i></button></div>'
+      : '') +
     '</div>'
   )
+}
+/** The last activity on the plan (it always gets a + underneath). */
+const lastVisId = () => {
+  const v = D().items.filter(i => i.status !== 'dropped')
+  return v.length ? v[v.length - 1].id : ''
 }
 export function flip(fn: () => void) {
   const rows = [...document.querySelectorAll<HTMLElement>('.row')],
@@ -304,13 +429,30 @@ export function renderList() {
     c = cur(),
     vis = d.items.filter(i => i.status !== 'dropped')
   if (!vis.length) {
-    list.innerHTML = '<p class="empty">Nothing on the plan.</p>'
+    // empty: stay in edit mode, with the way to start a plan right here
+    list.innerHTML =
+      '<div class="empty"><button class="first" id="emptyAdd"><span class="dot">WHAT’S YOUR<br>FIRST TASK?</span><i aria-hidden="true">+</i></button>' +
+      (Array.isArray(S.set.day) && S.set.day.length
+        ? '<button class="fromDay" id="emptyDay">or start from your saved day</button>'
+        : '') +
+      '</div>'
+    $('emptyAdd').onclick = () => openAdd()
+    const ed0 = document.getElementById('emptyDay')
+    if (ed0)
+      ed0.onclick = () => {
+        d.items = fromTpl(S.set.day!)
+        save()
+        render()
+      }
     S.rowCache.clear()
     return
   }
   const em = q('.empty', list)
   if (em) em.remove()
-  const existing = new Map([...list.querySelectorAll<HTMLElement>(':scope>.row')].map(r => [r.dataset.id, r]))
+  const existing = new Map(
+      [...list.querySelectorAll<HTMLElement>(':scope>.row')].map(r => [r.dataset.id, r]),
+    ),
+    hadRows = existing.size > 0 || !!em
   const tops = new Map([...existing].map(([id, r]) => [id, r.getBoundingClientRect().top]))
   const nodes: HTMLElement[] = [],
     swapped: {
@@ -354,17 +496,20 @@ export function renderList() {
     const at = list.children[i]
     if (at !== n) list.insertBefore(n, at || null)
   })
+  keepShell()
   if (!S.RM) {
     nodes.forEach(n => {
       const b = tops.get(n.dataset.id)
       if (b === undefined) {
-        n.animate(
-          [
-            { opacity: 0, transform: 'translateX(' + (n.classList.contains('L') ? '-' : '') + '16px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' },
-        )
+        if (hadRows) boop(n)
+        else
+          n.animate(
+            [
+              { opacity: 0, transform: 'translateX(' + (n.classList.contains('L') ? '-' : '') + '16px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' },
+          )
         return
       }
       const dy = b - n.getBoundingClientRect().top
@@ -467,16 +612,145 @@ export function renderList() {
       }
     })
 }
+// ---- a new leaf, born in the tree: the + under a leaf grows an empty shell right after it, with the Add
+// choices inside; choosing one turns it into a normal leaf, ✕ or Esc takes it away (nothing is saved until then).
+let shell: { el: HTMLElement; after: string } | null = null
+function closeShell(anim = true) {
+  if (!shell) return
+  const el = shell.el
+  shell = null
+  document.removeEventListener('keydown', shellKey, true)
+  if (!anim || S.RM) return el.remove()
+  const box = q(':scope > .sbox', el)
+  box?.animate(
+    [
+      { scale: '1 1', opacity: 1 },
+      { scale: '0.05 0.3', opacity: 0 },
+    ],
+    { duration: 220, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' },
+  )
+  el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 240 }).onfinish =
+    () => el.remove()
+}
+const shellKey = (e: KeyboardEvent) => {
+  if (e.key !== 'Escape' || !shell) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  closeShell()
+}
+/** After a render the shell stays right after its leaf (or goes, if that leaf did). */
+function keepShell() {
+  if (!shell) return
+  const a = q('#list > .row[data-id="' + CSS.escape(shell.after) + '"]')
+  if (!a || isPlay()) return closeShell(false)
+  if (a.nextElementSibling !== shell.el) a.after(shell.el)
+}
+export function openShell(afterId: string) {
+  closeShell(false)
+  const a = q('#list > .row[data-id="' + CSS.escape(afterId) + '"]')
+  if (!a) return
+  // the new leaf takes the side it will have: the one after this leaf's
+  const vis = D().items.filter(i => i.status !== 'dropped'),
+    ix = vis.findIndex(i => i.id === afterId) + 1,
+    side = ix % 2 ? 'R' : 'L'
+  const el = document.createElement('div')
+  el.className = 'shell ' + side
+  el.innerHTML = '<span class="node"></span><div class="sbox" role="group" aria-label="New leaf"></div>'
+  a.after(el)
+  shell = { el, after: afterId }
+  const box = q(':scope > .sbox', el)
+  openAdd(afterId, box, added => {
+    if (!added) return closeShell()
+    closeShell(false)
+    render() // the chosen leaf boops out of the spine where the shell was
+  })
+  document.addEventListener('keydown', shellKey, true)
+  if (!S.RM) {
+    const L = side === 'L' && matchMedia('(min-width:720px)').matches
+    box.style.transformOrigin = (L ? '100%' : '0%') + ' 0'
+    q(':scope > .node', el).animate([{ scale: '0' }, { scale: '1.8' }, { scale: '1' }], {
+      duration: 380,
+      easing: 'steps(5, end)',
+    })
+    box.animate(
+      [
+        { scale: '0.05 0.3', opacity: 0, offset: 0 },
+        { scale: '0.05 0.3', opacity: 1, offset: 0.25 },
+        { scale: '1.04 0.96', offset: 0.7 },
+        { scale: '1 1', opacity: 1 },
+      ],
+      { duration: 520, easing: 'cubic-bezier(.3,.9,.4,1)' },
+    )
+  }
+  ;(q<HTMLElement>('#aW button[aria-pressed="true"]', box) || box).focus({ preventScroll: true })
+  el.scrollIntoView({ block: 'nearest', behavior: S.RM ? 'auto' : 'smooth' })
+}
+/**
+ * One square of pixel dust in the list at (x, y): it drifts away (dir 1 = down, -1 = up) and fades. With dir 0 it
+ * is one of eight in a burst (k = 0..7) flying out from a point.
+ */
+function dust(list: HTMLElement, x: number, y: number, dir: number, k = 0) {
+  const d = document.createElement('i')
+  d.className = 'pxd'
+  d.style.left = Math.round(x) + 'px'
+  d.style.top = Math.round(y) + 'px'
+  list.appendChild(d)
+  const a = (k / 8) * Math.PI * 2,
+    dx = dir ? (Math.random() - 0.5) * 8 : Math.cos(a) * 18,
+    dy = dir ? dir * (10 + Math.random() * 16) : Math.sin(a) * 18
+  d.animate(
+    [
+      { translate: '0 0', opacity: 1 },
+      { translate: Math.round(dx) + 'px ' + Math.round(dy) + 'px', opacity: 0 },
+    ],
+    { duration: dir ? 380 : 460, easing: 'steps(5, end)' },
+  ).onfinish = () => d.remove()
+}
+/**
+ * A new leaf grows out of the tree: a seed pops on the spine (the node), then the leaf branches out from the
+ * spine towards its side, overshoots a little and settles: a small "boop".
+ */
+function boop(n: HTMLElement) {
+  const L = n.classList.contains('L') && matchMedia('(min-width:720px)').matches,
+    card = q(':scope > .it', n),
+    node = q(':scope > .node', n),
+    subs = q(':scope > .subs', n)
+  node?.animate([{ scale: '0' }, { scale: '1.8' }, { scale: '0.85' }, { scale: '1' }], {
+    duration: 420,
+    easing: 'steps(6, end)',
+  })
+  if (card) {
+    card.style.transformOrigin = (L ? '100%' : '0%') + ' 50%'
+    card.animate(
+      [
+        { scale: '0.05 0.3', opacity: 0, offset: 0 },
+        { scale: '0.05 0.3', opacity: 1, offset: 0.3 },
+        { scale: '1.08 0.92', offset: 0.68 },
+        { scale: '0.97 1.04', offset: 0.84 },
+        { scale: '1 1', opacity: 1 },
+      ],
+      { duration: 620, easing: 'cubic-bezier(.3,.9,.4,1)' },
+    ).onfinish = () => (card.style.transformOrigin = '')
+  }
+  subs?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 700 })
+}
 /** The current rep's own progress line fills as its timer runs (each rep block has one). */
 export function repTick() {
   const c = cur()
   if (!c || !isRep(c)) return
+  const p = inRep(c) ? Math.min(100, (elapsed() / (c.m * 60000 || 1)) * 100) : 0,
+    k = repsDoneOf(c)
   const b = q('.row[data-id="' + CSS.escape(c.id) + '"] .sgrid > .set.now')
-  if (b)
-    b.style.setProperty(
-      '--p',
-      (inRep(c) ? Math.min(100, (elapsed() / (c.m * 60000 || 1)) * 100) : 0).toFixed(1) + '%',
+  if (b) b.style.setProperty('--p', p.toFixed(1) + '%')
+  // segmented bars (10+ reps on the leaf, and the NOW card): the current segment fills, and its hover says how far
+  document
+    .querySelectorAll<HTMLElement>(
+      '.row[data-id="' + CSS.escape(c.id) + '"] .sgs > i.now, #now .rprog > i.now',
     )
+    .forEach(s => {
+      s.style.setProperty('--p', p.toFixed(1) + '%')
+      s.dataset.tip = 'rep ' + (k + 1) + ' of ' + (c.reps || 0) + ' · ' + Math.round(p) + '%'
+    })
 }
 export function bindRows() {
   document.querySelectorAll<HTMLElement>('.row').forEach(r => {
@@ -493,10 +767,9 @@ export function bindRows() {
         }
         undo(it)
       }
-    const tm = q('button.tm', r)
-    if (tm) tm.onclick = () => openDur(it)
-    const lp = q('button.lplus', r)
-    if (lp) lp.onclick = () => leafPlus(it, lp)
+    // the icon and title: the leaf's settings
+    const hd = q('button.hd', r)
+    if (hd) hd.onclick = () => openDur(it)
     // rep blocks are buttons only with developer ticks on (ticking is a play action)
     r.querySelectorAll<HTMLElement>('button.set:not(.rbar)').forEach(
       b => (b.onclick = () => setRep(it, +b.dataset.k!)),
@@ -507,11 +780,31 @@ export function bindRows() {
         if (it.status !== 'done') setRep(it, +bar.dataset.k!)
       }
     // + and −: ticked reps can't change; trying shakes the card (untick it first)
-    const edit = (res: RepResult) => (res === 'locked' ? nope(r) : applyRep(it, res))
-    const sa = q('.sadd', r)
-    if (sa) sa.onclick = () => edit(addRep(it))
-    const sr = q('.srem', r)
-    if (sr) sr.onclick = () => edit(removeRep(it))
+    const edit = (res: RepResult) =>
+      res === 'locked'
+        ? refuse(
+            r,
+            it.status === 'done'
+              ? 'finished: untick it to change its reps'
+              : (it.reps || 0) >= MAX_REPS
+                ? MAX_REPS + ' reps is the most for one card'
+                : 'ticked reps stay',
+          )
+        : applyRep(it, res)
+    // + under a big leaf: starts reps (2, the default rest), or adds one more
+    const ra = q('.radd', r)
+    if (ra) ra.onclick = () => (isRep(it) ? edit(addRep(it)) : applyRep(it, setReps(it, 2)))
+    // − beside it: one rep fewer, down to none (back to one task); ticked reps stay
+    const rr = q('.rrem', r)
+    if (rr) rr.onclick = () => edit(removeRep(it))
+    // size: drag the leaf's outer bottom corner, or arrow keys on it (blocked, with the reason, while reps are in the way)
+    r.querySelectorAll<HTMLElement>('.rsz').forEach(rz => {
+      rz.onpointerdown = e => startResize(e, it, r, rz.classList.contains('rt'))
+      rz.onkeydown = e => sizeKey(e, it, r)
+    })
+    // + under the leaf: add the next activity, right after it (it boops out of the spine)
+    const ins = q('.ins', r)
+    if (ins) ins.onclick = () => openShell(it.id)
     const gb = q('button.brk', r)
     if (gb) gb.onclick = () => openGap(it)
     r.querySelectorAll<HTMLElement>('.rt').forEach(b => (b.onclick = () => setRep(it, +b.dataset.k!)))
@@ -539,16 +832,17 @@ export function bindRows() {
         }),
     )
     const h = q('.h', r)
-    if (!h) return
+    // play mode: no reordering (the grip is a plain span then); drop any handler left from edit mode
+    if (!h || h.tagName !== 'BUTTON') {
+      q('.it', r).onpointerdown = null
+      return
+    }
     h.onkeydown = e => {
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && matchMedia('(min-width:720px)').matches) {
         e.preventDefault()
         const ns = e.key === 'ArrowLeft' ? 'L' : 'R'
-        if ((it.side || (r.classList.contains('L') ? 'L' : 'R')) === ns) return
-        it.side = ns
-        save()
-        render()
-        q('.row[data-id="' + CSS.escape(it.id) + '"] .h')?.focus()
+        if ((r.classList.contains('L') ? 'L' : 'R') === ns) return
+        turnTo(it, r, ns, () => q('.row[data-id="' + CSS.escape(it.id) + '"] .h')?.focus())
         return
       }
       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
@@ -564,11 +858,32 @@ export function bindRows() {
     }
     h.onpointerdown = e => startDrag(e, r)
     const card = q('.it', r)
+    card.onpointerdown = null
     card.oncontextmenu = e => {
       if (e.pointerType !== 'mouse') e.preventDefault()
     }
+    // Two zones, normal cursor: the part of a leaf next to the spine (its inner 30%) is for a sideways flick,
+    // which turns the leaf over the spine to the other side (spine/swipe.ts); the rest, out to the grip on the
+    // outer edge, drags it up or down. Hovering a zone lights its hint (zin: the arrows, zout: the grip).
+    const inner = (x: number) => {
+      if (!matchMedia('(min-width:720px)').matches || r.classList.contains('done')) return false
+      const b = card.getBoundingClientRect(),
+        f = r.classList.contains('R') ? (x - b.left) / b.width : (b.right - x) / b.width
+      return f <= 0.3
+    }
+    card.onpointermove = e => {
+      if (S.dragging || e.buttons) return
+      const onBtn = !!(e.target as HTMLElement).closest('button:not(.hd)'),
+        z = inner(e.clientX)
+      r.classList.toggle('zin', z && !onBtn)
+      r.classList.toggle('zout', !z && !onBtn)
+    }
+    card.onpointerleave = () => r.classList.remove('zin', 'zout')
     card.onpointerdown = e => {
-      if ((e.target as HTMLElement).closest('button') || (e.pointerType === 'mouse' && e.button !== 0)) return
+      const bt = (e.target as HTMLElement).closest('button')
+      // buttons keep their click; the header (icon and title) may also start a drag (a click still opens it)
+      if ((bt && !bt.classList.contains('hd')) || (e.pointerType === 'mouse' && e.button !== 0)) return
+      if (inner(e.clientX)) return startSwipe(e, it, r)
       const y0 = e.clientY,
         x0 = e.clientX
       let tmr = 0,
@@ -606,13 +921,18 @@ export function bindRows() {
     }
   })
 }
+/**
+ * Drag a leaf up or down the plan (its time order). Changing sides is a separate gesture near the spine
+ * (spine/swipe.ts), so a vertical drag never moves a leaf across.
+ */
 export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'preventDefault'>, r: HTMLElement) {
   e.preventDefault()
+  r.classList.remove('zin', 'zout')
   const list = $('list'),
     rb = r.getBoundingClientRect(),
     grab = e.clientY - rb.top,
     wasDone = r.classList.contains('done'),
-    wide = matchMedia('(min-width:720px)').matches
+    wideScr = matchMedia('(min-width:720px)').matches
   S.dragging = true
   list.classList.add('dragging')
   document.body.classList.add('dragging-now')
@@ -627,11 +947,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   const itH = q('.it', r).offsetHeight
   ghost.style.setProperty('--cy', r.offsetHeight - itH / 2 + 'px')
   ghost.style.setProperty('--ih', itH + 'px')
-  // which side it will land on: the half of the area the pointer is in (a small dead zone at the spine keeps it steady)
   const side0: 'L' | 'R' = r.classList.contains('L') ? 'L' : 'R'
-  let aim = side0,
-    x0 = e.clientX
-  if (wide) list.classList.add(aim === 'L' ? 'aimL' : 'aimR')
   // the card may only travel between the wake-up node and the awake/by node, and the page only scrolls that far
   const capS = $('capS'),
     capB = $('capB'),
@@ -661,13 +977,27 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   const tether = () => {
     const lr = list.getBoundingClientRect(),
       cr = q('.it', r).getBoundingClientRect()
-    const gx = wide ? lr.width / 2 : 15,
+    const gx = wideScr ? lr.width / 2 : 15,
       gy = ghost.offsetTop + (ghost.offsetHeight - itH / 2)
     const cx = (cr.left + cr.width / 2 - lr.left < gx ? cr.right : cr.left) - lr.left,
       cy = cr.top + cr.height / 2 - lr.top
-    const L = Math.hypot(cx - gx, cy - gy),
-      a = Math.atan2(cy - gy, cx - gx)
-    teth.style.cssText = 'left:' + gx + 'px;top:' + gy + 'px;width:' + L + 'px;transform:rotate(' + a + 'rad)'
+    // an elbow in straight pixels: along the spine from the slot, then across to the leaf
+    const x0 = Math.round(Math.min(gx, cx)),
+      y0 = Math.round(Math.min(gy, cy)),
+      bw = (top: boolean, left: boolean) =>
+        (top ? 2 : 0) + 'px ' + (left ? 0 : 2) + 'px ' + (top ? 0 : 2) + 'px ' + (left ? 2 : 0) + 'px'
+    teth.style.cssText =
+      'left:' +
+      x0 +
+      'px;top:' +
+      y0 +
+      'px;width:' +
+      Math.round(Math.abs(cx - gx)) +
+      'px;height:' +
+      Math.round(Math.abs(cy - gy)) +
+      'px;border-width:' +
+      // the vertical run sits on the spine's side of the box, the horizontal one at the leaf's height
+      bw(cy <= gy, gx <= cx)
   }
   const escK = (ev: KeyboardEvent) => {
     if (ev.key === 'Escape') {
@@ -685,12 +1015,14 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     else {
       const h = kids.offsetHeight
       kids.style.overflow = 'hidden'
+      kids.style.transformOrigin = '50% 0'
+      // like closing a book before moving it: the reps fold up into the leaf
       kids.animate(
         [
-          { height: h + 'px', opacity: 1 },
-          { height: '0px', opacity: 0, marginTop: '0px' },
+          { height: h + 'px', opacity: 1, transform: 'perspective(500px) rotateX(0deg)' },
+          { height: '0px', opacity: 0, marginTop: '0px', transform: 'perspective(500px) rotateX(-85deg)' },
         ],
-        { duration: 200, easing: 'cubic-bezier(.4,0,.2,1)' },
+        { duration: 220, easing: 'cubic-bezier(.4,0,.2,1)' },
       ).onfinish = () => {
         kids.style.display = 'none'
       }
@@ -702,21 +1034,30 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     kids.removeAttribute('style')
     if (!S.RM) {
       const h = kids.offsetHeight
+      kids.style.transformOrigin = '50% 0'
       kids.animate(
         [
-          { height: '0px', opacity: 0, overflow: 'hidden' },
-          { height: h + 'px', opacity: 1, overflow: 'hidden' },
+          { height: '0px', opacity: 0, overflow: 'hidden', transform: 'perspective(500px) rotateX(-85deg)' },
+          { height: h + 'px', opacity: 1, overflow: 'hidden', transform: 'perspective(500px) rotateX(0deg)' },
         ],
-        { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' },
-      )
+        { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' },
+      ).onfinish = () => (kids.style.transformOrigin = '')
     }
   }
-  const top0 = r.offsetTop
+  // the slot now sits where the row was (the row itself is pushed below it until it is lifted out)
+  const top0 = ghost.offsetTop
   r.classList.add('drag')
+  const lifted = q('.it', r)
+  // picked up: a quick stretch and settle, like a game piece lifted off the board
+  if (!S.RM)
+    lifted.animate([{ scale: '1 1' }, { scale: '0.95 1.1' }, { scale: '1.02 0.98' }, { scale: '1 1' }], {
+      duration: 320,
+      easing: 'cubic-bezier(.34,1.56,.64,1)',
+    })
+  let dustAt = 0
   Object.assign(r.style, { position: 'absolute', left: 0, right: 0, top: top0 + 'px' })
   let lastY = e.clientY,
-    moved = false,
-    dx = 0
+    moved = false
   let tl = requestAnimationFrame(function loop() {
     try {
       tether()
@@ -727,52 +1068,27 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     cz.classList.toggle('hot', ev.clientY > innerHeight - 70)
     const vel = ev.clientY - lastY
     lastY = ev.clientY
-    if (wide) {
-      const lr = list.getBoundingClientRect(),
-        mid = lr.left + lr.width / 2
-      if (ev.clientX < mid - 24) aim = 'L'
-      else if (ev.clientX > mid + 24) aim = 'R'
-      list.classList.toggle('aimL', aim === 'L')
-      list.classList.toggle('aimR', aim === 'R')
-      // the card flips the moment it crosses the spine: it takes the new side's layout now, and the pointer
-      // offset is corrected by how far its column moved, so it stays under the pointer
-      if (!r.classList.contains(aim)) {
-        const card = q('.it', r),
-          o1 = card.offsetLeft
-        r.classList.remove('L', 'R')
-        r.classList.add(aim)
-        x0 += card.offsetLeft - o1
-      }
+    r.style.transform = 'rotate(' + Math.max(-0.8, Math.min(0.8, vel * 0.12)) + 'deg)'
+    // which way it moves: the stream and chevron follow; it stretches a little with speed; dust trails behind
+    if (Math.abs(vel) > 1) {
+      r.classList.toggle('gu', vel < 0)
+      r.classList.toggle('gd', vel > 0)
     }
-    dx = wide ? ev.clientX - x0 : 0
-    r.style.transform =
-      'translateX(' + dx + 'px) rotate(' + Math.max(-0.8, Math.min(0.8, vel * 0.12)) + 'deg)'
+    lifted.style.scale = '1 ' + (1 + Math.min(Math.abs(vel), 30) * 0.002).toFixed(3)
+    if (!S.RM && Math.abs(vel) > 3 && performance.now() - dustAt > 35) {
+      dustAt = performance.now()
+      const lr = list.getBoundingClientRect(),
+        cr = lifted.getBoundingClientRect()
+      dust(
+        list,
+        cr.left - lr.left + 8 + Math.random() * (cr.width - 16),
+        (vel < 0 ? cr.bottom : cr.top) - lr.top,
+        vel < 0 ? 1 : -1,
+      )
+    }
     const top = clampTop(ev.clientY - list.getBoundingClientRect().top - grab),
       y = top + grab
     r.style.top = top + 'px'
-    if (wide) {
-      const cr = q('.it', r).getBoundingClientRect(),
-        lr = list.getBoundingClientRect()
-      // the spine gives off a field: the card's dots are densest where the spine is, relative to the card, and reach further the closer it is.
-      // u = the spine's x inside the card (0 = left edge, 1 = right edge), so the dense spot slides across the card as it crosses: no flip.
-      const sx = lr.left + lr.width / 2,
-        dist = Math.max(0, sx - cr.right, cr.left - sx),
-        k = Math.max(0, Math.min(1, 1 - dist / 320)),
-        fd = q('.it>.fade', r)
-      if (fd) {
-        const u = Math.max(-0.1, Math.min(1.1, (sx - cr.left) / cr.width)),
-          m =
-            'radial-gradient(ellipse ' +
-            Math.round(40 + 70 * k) +
-            '% 160% at ' +
-            (u * 100).toFixed(1) +
-            '% 50%,#000 ' +
-            Math.round(22 * k) +
-            '%,transparent 100%)'
-        fd.style.maskImage = fd.style.webkitMaskImage = m
-        fd.style.opacity = (0.45 + 0.55 * k).toFixed(2)
-      }
-    }
     const rows = [...list.querySelectorAll<HTMLElement>('.row')].filter(x => x !== r),
       open = rows.filter(x => !x.classList.contains('done'))
     let before = null
@@ -813,6 +1129,13 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   }
   const up = (ev?: PointerEvent) => {
     if (ev && ev.clientY > innerHeight - 70) cancelled = true
+    // the release must not also count as a click on what is under the pointer (the time button opens the editor)
+    const eat = (c: Event) => {
+      c.stopPropagation()
+      c.preventDefault()
+    }
+    document.addEventListener('click', eat, true)
+    setTimeout(() => document.removeEventListener('click', eat, true), 0)
     document.removeEventListener('pointermove', mv)
     document.removeEventListener('pointerup', up)
     document.removeEventListener('pointercancel', up)
@@ -828,11 +1151,12 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     setTimeout(() => cz.remove(), 250)
     if (cancelled) {
       unkid()
-      list.classList.remove('aimL', 'aimR', 'dragging')
+      list.classList.remove('dragging')
       document.body.classList.remove('dragging-now')
       ghost.remove()
       r.removeAttribute('style')
-      r.classList.remove('drag', 'L', 'R')
+      lifted.style.scale = ''
+      r.classList.remove('drag', 'L', 'R', 'gu', 'gd')
       r.classList.add(side0)
       list.insertBefore(r, home && home.parentNode === list ? home : null)
       S.dragging = false
@@ -840,13 +1164,11 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       render()
       return
     }
+    lifted.style.scale = ''
+    r.classList.remove('gu', 'gd')
     const it = D().items.find(i => i.id === r.dataset.id),
       card = q('.it', r),
       from = card.getBoundingClientRect()
-    // the row already shows the new side (it flipped live); save it
-    const sideChanged = wide && !!it && aim !== side0
-    if (sideChanged) it!.side = aim
-    list.classList.remove('aimL', 'aimR')
     document.body.classList.remove('dragging-now')
     list.insertBefore(r, ghost)
     ghost.remove()
@@ -854,7 +1176,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     unkid()
     r.classList.remove('drag')
     list.classList.remove('dragging')
-    const changed = moved || sideChanged,
+    const changed = moved,
       ids = [...list.querySelectorAll<HTMLElement>('.row')].map(x => x.dataset.id!)
     const fin = () => {
       S.dragging = false
@@ -892,11 +1214,20 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     card.animate(
       [
         { transform: 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px) scale(1.04)' },
-        { transform: 'translate(0,0) scale(.985)', offset: 0.75 },
+        { transform: 'translate(0,0) scale(1.03,.94)', offset: 0.72 },
+        { transform: 'scale(.99,1.02)', offset: 0.88 },
         { transform: 'none' },
       ],
       { duration: 520, easing: 'cubic-bezier(.34,1.3,.64,1)' },
     )
+    setTimeout(() => {
+      const nd = q(':scope > .node', r)
+      if (!nd || !r.isConnected) return
+      const lr = list.getBoundingClientRect(),
+        nb = nd.getBoundingClientRect()
+      for (let k = 0; k < 8; k++)
+        dust(list, nb.left + nb.width / 2 - lr.left, nb.top + nb.height / 2 - lr.top, 0, k)
+    }, 330)
     r.classList.add('connect')
     setTimeout(() => r.classList.remove('connect'), 700)
     try {
@@ -920,96 +1251,15 @@ export function commit(ids: string[]) {
   render()
 }
 export function start() {
+  if (!hasPlan()) return openAdd() // nothing to play yet
   const d = D(),
     now = Date.now()
   d.startedAt = now
+  d.mode = 'play'
   d.plannedEnd = project().end
   const c = cur()
   if (c) c.startAt = now
   save()
   render()
   scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-// ---- the + on a leaf's corner ----
-// What it does is a setting (Settings → leaf +), because the right default isn't known yet:
-// a small menu (default), or one of its actions straight away.
-type PlusAct = 'minutes' | 'rep' | 'after'
-const plusLabel = (it: Item, a: PlusAct) =>
-  a === 'minutes'
-    ? '+5 min'
-    : a === 'rep'
-      ? isRep(it)
-        ? '+1 rep (' + ((it.reps || 0) + 1) + '×' + it.m + 'm)'
-        : 'Do it twice (2×' + it.m + 'm)'
-      : 'Add a leaf after this'
-function plusDo(it: Item, a: PlusAct) {
-  if (a === 'after') return openAdd(it.id)
-  if (a === 'minutes') {
-    it.m += 5
-    save()
-    render()
-    return
-  }
-  applyRep(it, isRep(it) ? addRep(it) : setReps(it, 2))
-}
-let plusMenu: HTMLElement | null = null
-function closePlus() {
-  if (!plusMenu) return
-  const id = plusMenu.dataset.for
-  if (id) q('.row[data-id="' + CSS.escape(id) + '"] .lplus')?.setAttribute('aria-expanded', 'false')
-  plusMenu.remove()
-  plusMenu = null
-  document.removeEventListener('pointerdown', outside, true)
-  document.removeEventListener('keydown', plusKey, true)
-}
-const outside = (e: Event) => {
-  const t = e.target as Element
-  // a tap on a + is handled by its own click (it toggles), so don't close here
-  if (plusMenu && !plusMenu.contains(t) && !t.closest?.('.lplus')) closePlus()
-}
-const plusKey = (e: KeyboardEvent) => {
-  if (!plusMenu) return
-  const items = [...plusMenu.querySelectorAll<HTMLElement>('button')],
-    i = items.indexOf(document.activeElement as HTMLElement)
-  if (e.key === 'Escape') {
-    e.preventDefault()
-    e.stopImmediatePropagation()
-    const back = plusMenu.dataset.for
-    closePlus()
-    if (back) q('.row[data-id="' + CSS.escape(back) + '"] .lplus')?.focus()
-  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    e.preventDefault()
-    items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus()
-  }
-}
-export function leafPlus(it: Item, btn: HTMLElement) {
-  const mode = S.set.leafPlus || 'menu'
-  if (mode !== 'menu') return plusDo(it, mode)
-  if (plusMenu && plusMenu.dataset.for === it.id) return closePlus()
-  closePlus()
-  const m = document.createElement('div')
-  m.className = 'plusm'
-  m.setAttribute('role', 'menu')
-  m.dataset.for = it.id
-  m.innerHTML = (['minutes', 'rep', 'after'] as PlusAct[])
-    .map(a => '<button role="menuitem" data-a="' + a + '">' + esc(plusLabel(it, a)) + '</button>')
-    .join('')
-  document.body.appendChild(m)
-  const b = btn.getBoundingClientRect(),
-    w = m.offsetWidth
-  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.right - w)) + 'px'
-  m.style.top = b.bottom + 6 + scrollY + 'px'
-  m.querySelectorAll<HTMLElement>('button').forEach(
-    x =>
-      (x.onclick = () => {
-        closePlus()
-        plusDo(it, x.dataset.a as PlusAct)
-      }),
-  )
-  plusMenu = m
-  btn.setAttribute('aria-expanded', 'true')
-  document.addEventListener('pointerdown', outside, true)
-  document.addEventListener('keydown', plusKey, true)
-  q('button', m).focus()
 }

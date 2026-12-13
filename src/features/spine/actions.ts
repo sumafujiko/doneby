@@ -77,6 +77,19 @@ export function nope(r: HTMLElement) {
     navigator.vibrate && navigator.vibrate([30, 40, 30])
   } catch (e) {}
 }
+/** Refuse an edit on a leaf: shake it and say why in a short note on the card. */
+export function refuse(r: HTMLElement, why: string) {
+  nope(r)
+  const it = q('.it', r)
+  if (!it) return
+  q('.ltip', it)?.remove()
+  const t = document.createElement('div')
+  t.className = 'ltip'
+  t.setAttribute('role', 'status')
+  t.textContent = why
+  it.appendChild(t)
+  setTimeout(() => t.remove(), 2600)
+}
 export function undo(it: Item) {
   it.status = 'todo'
   delete it.doneAt

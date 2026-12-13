@@ -15,8 +15,9 @@
   }
   .lvI {
     font:
-      700 14px/1 'Space Mono',
+      700 11px/1 'Space Mono',
       monospace;
+    text-transform: lowercase;
     color: var(--mut);
     padding: 1px 5px;
     border: 1px solid var(--line);

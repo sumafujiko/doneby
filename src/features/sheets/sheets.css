@@ -289,6 +289,80 @@
     color: inherit;
     opacity: 0.7;
   }
+  /* Add: each tile has a details chevron in its top-right corner; details open full width under it */
+  .tiles {
+    grid-auto-flow: row dense;
+  }
+  .tile {
+    position: relative;
+    display: grid;
+  }
+  .tile > .ta {
+    padding-right: 40px;
+  }
+  .tiles .tile > .tx {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--mut);
+  }
+  .tile > .tx svg {
+    width: 10px;
+    height: 6px;
+    transition: transform 0.2s var(--soft);
+  }
+  .tiles .tile > .tx:hover,
+  .tile > .tx[aria-expanded='true'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+  .tile > .tx[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  .tile.off > .ta {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .tile.off > .tx {
+    visibility: hidden;
+  }
+  .tiles .tile.off > .ta:hover {
+    background: none;
+    color: inherit;
+  }
+  .tdet {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 4px;
+    padding: 12px;
+    border: 1px solid var(--acc);
+    background: var(--sf);
+    animation: up 0.2s var(--soft) both;
+  }
+  .tdh {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .tdh span {
+    font:
+      12px 'Space Mono',
+      monospace;
+    color: var(--acc);
+  }
+  .tdet .p {
+    margin-top: 8px;
+    min-height: 48px;
+  }
   .cl {
     display: grid;
     gap: 6px;

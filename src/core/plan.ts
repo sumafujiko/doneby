@@ -11,7 +11,7 @@ import { isRepCard, minutesLeft, restOf } from './reps'
 /** The date this page was opened on. The app keeps working on that day until reload. */
 export const DATE = today()
 
-/** The user's default day, or the starter day. */
+/** The user's saved day, or the starter day (Settings can load either; a new day itself starts empty). */
 export const dayTpl = (): CardTpl[] => (Array.isArray(S.set.day) && S.set.day.length ? S.set.day : STARTER)
 
 /** A day item from a template. `used` keeps ids unique within the day. */
@@ -49,12 +49,20 @@ export const mk = (k: string) => mkFrom(Object.assign({ k }, DEF[k]), new Set(D(
 /** Today, always ready: created from the template if empty, migrated, with a coffee list. */
 export const D = (): Day => {
   if (!S.day) S.day = { date: DATE, brief: {} } as Day
-  if (!S.day.items || !S.day.items.length) S.day.items = fromTpl(dayTpl())
+  // a new day (and a reset one) starts empty: the user picks the first task (the saved day is one click away)
+  if (!S.day.items) S.day.items = []
   migrate(S.day)
   if (!S.day.coffee) S.day.coffee = []
   return S.day
 }
 
+/** Is there a plan to play: at least one activity on today's plan. */
+export const hasPlan = () => D().items.some(i => i.status !== 'dropped')
+/** Play mode: the day has started, there is a plan, and the user hasn't gone back to editing. Edit mode otherwise. */
+export const isPlay = () => {
+  const d = D()
+  return !!d.startedAt && hasPlan() && (d.mode ?? 'play') === 'play'
+}
 export const lastDone = () => {
   const dn = D().items.filter(i => i.status === 'done')
   return dn[dn.length - 1]

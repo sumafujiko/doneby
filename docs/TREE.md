@@ -50,7 +50,7 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 - Rep selector: reps are three joined strips (1–3, 4–6, 7–9) with a small gap between them; + and − are joined to the right end of the block (side by side for one row, stacked for more).
 - A leaf that changes size grows or shrinks to the new height instead of jumping (off with reduced motion). New leaves already slide in.
 - The grip icon is square pixels now (it was round dots).
-- The + on each leaf's top-right corner opens a small menu: +5 min, +1 rep (a card without reps becomes 2 reps), add a leaf right after this one. Settings → "the + on a leaf" can make it do one of those straight away instead. Kept open on purpose until the owner has tried it; the menu stays the default.
+- ~~The + on each leaf's corner (menu: +5 min, +1 rep, add after; Settings "the + on a leaf")~~ removed: adding is the `+` under each leaf, reps the dashed `+` under a big leaf. The old `leafPlus` setting is ignored.
 
 **Phase 2b — desktop refinement (done)**
 - Drag: the leaf flips side live as the pointer crosses the spine (the pointer offset is corrected by the column shift, so it doesn't jump); the leaf is clamped between the wake-up and awake/by nodes and auto-scroll stops once they're in view.
@@ -59,6 +59,19 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 - Rest between reps (`Item.rest`, `Settings.rest`, maths in `core/reps.ts`): counted in each leaf's length and the finish time, never after the last rep; drawn as dotted joins between rep blocks. Also in the doneby file format (`rest` on a plan item).
 - Completion: ticking moved to the NOW card; plan and list only untick (developer setting brings plan ticks back). Ticked reps are locked; trying to change them shakes the leaf.
 - NOW card: one compact line while planning, ▾ for the full card. The leaf + sits inside the card, top corner on its outer side.
+
+**Phase 2c — sizes, modes, page-turn drag (done)**
+- Sizes with meaning (small: no reps; big: reps; medium unchanged); resize on the leaf, blocked with a reason while reps are in the way.
+- Add sheet: size first; a details chevron per tile (length, reps, rest, break before).
+- Drag: the side change is a 3D page turn, not an instant swap.
+- Rests: tiny pixel chain links between reps.
+- NOW card scan: a solid band (no gaps between pixels) sweeps down the whole card in steps (12 s cycle): the leading rows strongest, a trail fading in hard pixel steps behind, then it fades and rests.
+- Interactions: a flick near the spine turns a leaf over the spine by itself (hinged page turn); the rest of the leaf drags it up or down (grip on the outer edge); normal cursor. Resize from either outer corner, pops and flashes the size at each step, wobbles while held. `+` under each leaf on the spine. Quiet time hover with a note. No play mode without a plan. Rep blocks a little smaller.
+- Vertical drag with its own cue (chevrons at the grip, pixel stream, dust, landing burst). Sizes differ in width and height, fine-tuned ±10% (saved as `dim`), contents follow the leaf's width. `+ reps` on big leaves. The leaf + menu is gone; a floating `+` on the spine between leaves adds there and the new leaf boops out.
+- Wind streaks on the sideways swipe; reps fold like a book while a leaf moves. `+` under each leaf (and the last), dashed reps `+` at a big leaf's bottom-left. Empty day: WHAT'S YOUR FIRST TASK? (no Breakfast, reset starts empty). Compact reps with ± on hover/focus and chain-link rests. Icon-centred header opens settings. Optional rarity look per leaf (first step towards themes).
+- Pixel wind (3px blocks, stepped) and a pixel spine (stepped diamonds, cube slot, elbow tether). Reps joined to their leaf; ± on the reps removed, `−` beside the reps `+` under the leaf. The `+` floats under its leaf and grows a new-leaf shell in the tree with the Add choices inside (✕/Esc cancels).
+- Follow-up: resize by dragging the corner (snaps, resists while reps are in the way, confirms); − removes the last rep; at most 20 reps; size corner cues; mirrored grab point on the flip; bigger rep blocks with a small centred hourglass and a rest total; segmented rep bars with hover; + between leaves; reset today in the header; Done By flips like the plan's times.
+- Edit / play mode switch beside the plan title; play locks the plan.
 
 **Phase 3 — visual system** (can run beside phase 2; touches CSS mostly)
 - Tokens for the tree: trunk, bark texture (pixel pattern), branch, leaf frame per size.

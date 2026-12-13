@@ -10,6 +10,7 @@ import { renderNow } from './now/now'
 import { renderPlist } from './list/list'
 import { sheet } from './sheets/sheet'
 import { progBar, renderList } from './spine/tree'
+import { renderMode } from './spine/mode'
 
 export function autoTimer() {
   const d = D(),
@@ -23,6 +24,7 @@ export function render() {
     S.pendingRender = true
     return
   }
+  renderMode()
   renderHead()
   renderNow()
   renderList()

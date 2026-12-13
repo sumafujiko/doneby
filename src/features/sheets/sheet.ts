@@ -6,7 +6,7 @@ import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { $, esc, q } from '../../core/util'
 import { advance, finishRead, stopTimer } from '../spine/actions'
-import { repsDoneOf, setReps } from '../../core/reps'
+import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { render } from '../render'
 import {
   fieldsFor,
@@ -146,6 +146,8 @@ export function openDur(it: Item) {
       ['small', 'medium', 'big'],
       it.w === 'minor' ? 'small' : it.w === 'mid' ? 'medium' : 'big',
     ) +
+    '<div class="lab">look · rarity colours by size: small grey, medium blue, big purple</div>' +
+    chipRow('eS', ['plain', 'rarity'], it.skin === 'rarity' ? 'rarity' : 'plain') +
     '<div id="stp">' +
     st.h +
     '</div>' +
@@ -167,6 +169,18 @@ export function openDur(it: Item) {
   openSheet()
   st.bind($('stp'))
   rs.bind($('rst'))
+  // a refused change: shake the row of chips and say why under it
+  const note = (sel: string, why: string) => {
+    const row = q(sel, box)
+    shake(row)
+    let n = row.nextElementSibling as HTMLElement | null
+    if (!n || !n.classList.contains('why')) {
+      n = document.createElement('p')
+      n.className = 'hint why'
+      row.after(n)
+    }
+    n.textContent = why
+  }
   const sv = () => {
     it.t = $('eN').value.trim() || title(it)
     it.ic = $('eI').value.trim()
@@ -175,10 +189,25 @@ export function openDur(it: Item) {
   }
   $('eN').onchange = sv
   $('eI').onchange = sv
+  box.querySelectorAll<HTMLElement>('#eS button').forEach(
+    b =>
+      (b.onclick = () => {
+        if (b.dataset.v === 'rarity') it.skin = 'rarity'
+        else delete it.skin
+        box
+          .querySelectorAll<HTMLElement>('#eS button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+        save()
+        render()
+      }),
+  )
   box.querySelectorAll<HTMLElement>('#eW button').forEach(
     b =>
       (b.onclick = () => {
-        it.w = ({ small: 'minor', medium: 'mid', big: 'major' } as Record<string, Size>)[b.dataset.v!]
+        const w = ({ small: 'minor', medium: 'mid', big: 'major' } as Record<string, Size>)[b.dataset.v!],
+          why = resizeBlock(it, w)
+        if (why) return note('#eW', why)
+        resize(it, w)
         box
           .querySelectorAll<HTMLElement>('#eW button')
           .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
@@ -190,7 +219,15 @@ export function openDur(it: Item) {
     b =>
       (b.onclick = () => {
         const r = setReps(it, +b.dataset.v!)
-        if (r === 'locked') return shake(q('#dr', box))
+        if (r === 'locked')
+          return note(
+            '#dr',
+            it.status === 'done'
+              ? 'finished: untick it to change its reps'
+              : !sizeAllowsReps(it.w)
+                ? 'small cards have no reps: make it medium or big'
+                : 'ticked reps stay',
+          )
         if (r === 'completed') finishRead(it)
         $('rst').hidden = !isRep(it)
         box

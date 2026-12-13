@@ -1,11 +1,12 @@
 // The wake-up node (with the 7-day average) and the awake/by bedtime node.
-import { D } from '../../core/plan'
+import { D, hasPlan } from '../../core/plan'
 import { S } from '../../core/state'
 import { loadDay, save } from '../../core/store'
 import { atToday, hm, hmin, minOfDay, mm2hm, pad } from '../../core/time'
 import { $ } from '../../core/util'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { start } from './tree'
+import { openAdd } from '../sheets/add'
 
 // ---- Build B: wake node, 7-day wake average, awake/by bedtime ----
 // average wake time over the last 7 days before today, from days saved on this device
@@ -42,9 +43,11 @@ export function openWake() {
     '<div class="opts">' +
     (st
       ? '<button class="p" id="wkS">Save</button>'
-      : '<button class="p" id="wkGo">Start now<small>your plan begins at ' +
-        hm(Date.now()) +
-        '</small></button>') +
+      : !hasPlan()
+        ? '<button class="p" id="wkAdd">Add your first activity<small>play starts once there is a plan</small></button>'
+        : '<button class="p" id="wkGo">Start now<small>your plan begins at ' +
+          hm(Date.now()) +
+          '</small></button>') +
     '<button id="cx">' +
     (st ? 'Cancel' : 'Not yet') +
     '</button></div>'
@@ -57,6 +60,13 @@ export function openWake() {
       d.wokeAt = t
     } else delete d.wokeAt
   }
+  if ($('wkAdd'))
+    $('wkAdd').onclick = () => {
+      keep()
+      save()
+      closeSheet()
+      openAdd()
+    }
   if ($('wkGo'))
     $('wkGo').onclick = () => {
       keep()

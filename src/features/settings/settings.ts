@@ -1,4 +1,5 @@
 // The settings sheet, and the Markdown export of the day.
+// Reset today also lives here (Settings, and the reset button in the plan header in edit mode).
 import type { CardTpl, Day, Item, Settings } from '../../core/types'
 import { DEF, GAPS, RESTS, STARTER, THEMES } from '../../core/content'
 import { D, DATE, fromTpl, gap, isRep, restDef, title } from '../../core/plan'
@@ -15,6 +16,34 @@ import { valueText } from '../../core/modules'
 import { openModules } from '../modules/modules'
 import { copyPlanningPrompt, copyTodayForAI, exportAll, exportToday, openImport } from '../io/io'
 
+/**
+ * Put today back to its start: an empty plan (the saved day can be loaded from there),
+ * not started, nothing ticked. Coffee and notes stay; past days, the log, modules and saved plans are untouched.
+ */
+export function resetToday() {
+  const d = D(),
+    keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
+  S.day = Object.assign({ date: DATE }, keep) as Day
+  stopTimer()
+  D()
+  S.rowCache.clear()
+  $('list').innerHTML = ''
+  save()
+  closeSheet()
+  render()
+}
+/** Ask first: a reset can't be undone. */
+export function openReset() {
+  box.innerHTML =
+    '<h4>Reset today?</h4>' +
+    '<p class="hint">Today starts again empty: not started, nothing planned or ticked, your changes to today gone. This can’t be undone.</p>' +
+    '<p class="hint">Stays: coffee and notes, past days, the log, modules and your saved plans (your saved day is one click away on the empty plan).</p>' +
+    '<div class="opts"><button class="p" id="rsGo">Reset today</button><button id="cx">Cancel</button></div>'
+  openSheet()
+  $('rsGo').onclick = resetToday
+  $('cx').onclick = closeSheet
+  $('cx').focus()
+}
 export function openSettings() {
   const d = D()
   let armed = false
@@ -40,10 +69,6 @@ export function openSettings() {
     chipRow('sc', ['system', 'light', 'dark'], S.set.scheme || 'system') +
     '<div class="lab">animations</div>' +
     chipRow('mo', ['smooth', 'reduced'], S.set.motion || 'smooth') +
-    '<div class="lab">the + on a leaf</div>' +
-    chipRow('lp', ['menu', 'minutes', 'rep', 'after'], S.set.leafPlus || 'menu', v =>
-      v === 'menu' ? 'menu' : v === 'minutes' ? '+5 min' : v === 'rep' ? '+1 rep' : 'add after',
-    ) +
     '<div class="lab">widgets</div><div class="tg"><button id="wC" aria-pressed="' +
     (w.coffee !== false) +
     '">Coffee<i></i></button><button id="wL" aria-pressed="' +
@@ -84,16 +109,6 @@ export function openSettings() {
           .querySelectorAll<HTMLElement>('#sw button')
           .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
         applyTheme()
-        saveSet()
-      }),
-  )
-  box.querySelectorAll<HTMLElement>('#lp button').forEach(
-    b =>
-      (b.onclick = () => {
-        S.set.leafPlus = b.dataset.v as Settings['leafPlus']
-        box
-          .querySelectorAll<HTMLElement>('#lp button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
         saveSet()
       }),
   )
@@ -168,6 +183,7 @@ export function openSettings() {
     bk.onclick = () => {
       delete d.startedAt
       delete d.plannedEnd
+      delete d.mode
       d.items.forEach(i => {
         if (i.status === 'todo') i.startAt = null
       })
@@ -183,15 +199,7 @@ export function openSettings() {
       $('mReset').classList.add('p')
       return
     }
-    const keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
-    S.day = Object.assign({ date: DATE }, keep) as Day
-    stopTimer()
-    D()
-    S.rowCache.clear()
-    $('list').innerHTML = ''
-    save()
-    closeSheet()
-    render()
+    resetToday()
   }
   $('mSave').onclick = () => {
     S.set.day = D()

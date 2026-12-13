@@ -1,17 +1,17 @@
 // The NOW card: current activity, timer ring, Done / Skip.
 import type { Item } from '../../core/types'
 import { KIT } from '../../core/content'
-import { D, cur, elapsed, info, isRep, tid, todo } from '../../core/plan'
+import { D, cur, elapsed, inRep, info, isPlay, isRep, tid, todo } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { pad } from '../../core/time'
 import { $, esc } from '../../core/util'
 import { ding } from '../../fx/sound'
 import { markDone, repDone, toggleTimer } from '../spine/actions'
-import { repProgress, repsDoneOf } from '../../core/reps'
+import { repsDoneOf } from '../../core/reps'
 import { render } from '../render'
 import { openSkip } from '../sheets/sheet'
-import { start } from '../spine/tree'
+import { repSegs, start } from '../spine/tree'
 import { moduleIdOf, sizeName, userModule, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
 
@@ -34,7 +34,7 @@ export function renderNow() {
           i0(c) +
           '|' +
           (S.timer && S.timer.id === tid(c) ? (S.timer.run ? 'r' : 'p') : '-') +
-          (S.set.nowOpen ? '|open' : '|mini')
+          (full() ? '|open' : '|mini')
         : 'end'
       : 'pre' + todo().length
   if (el.dataset.key === key && key !== 'pre0') return
@@ -58,7 +58,7 @@ export function renderNow() {
   const doneLbl = isR && repsDoneOf(c) + 1 < (c.reps || 0) ? 'Rep done' : 'Done'
   // while planning the NOW card is one compact line; the full card (dial, details, skip) opens on request.
   // Play mode will show the full card by default.
-  if (!S.set.nowOpen) {
+  if (!full()) {
     el.innerHTML =
       '<div class="card nowc mini' +
       (running ? ' running' : '') +
@@ -81,7 +81,7 @@ export function renderNow() {
     $('nowT').onclick = toggleNow
     return
   }
-  // reps as one bar, split into a segment per rep; it shows progress and is not a button
+  // reps as one bar, a segment per rep with a thin line between; hover a segment to see that rep and how far
   const rn = c.reps || 0,
     rd = repsDoneOf(c)
   const repBar = isR
@@ -93,11 +93,9 @@ export function renderNow() {
       rd +
       ' of ' +
       rn +
-      ' reps done" style="--f:' +
-      (repProgress(c) * 100).toFixed(2) +
-      '%;--n:' +
-      rn +
-      '"><i></i></div><div class="rprogl"><span>rep ' +
+      ' reps done">' +
+      repSegs(rn, rd, rd, inRep(c) ? Math.min(100, (elapsed() / (c.m * 60000 || 1)) * 100) : 0) +
+      '</div><div class="rprogl"><span>rep ' +
       Math.min(rd + 1, rn) +
       ' of ' +
       rn +
@@ -110,7 +108,11 @@ export function renderNow() {
   el.innerHTML =
     '<div class="card nowc' +
     (running ? ' running' : '') +
-    '"><span class="crn"></span><button class="nowT" id="nowT" aria-expanded="true" aria-label="Fold the NOW card to one line">▴</button><div class="nl"><div class="kind">&gt; NOW' +
+    '"><span class="crn"></span>' +
+    (isPlay()
+      ? ''
+      : '<button class="nowT" id="nowT" aria-expanded="true" aria-label="Fold the NOW card to one line">▴</button>') +
+    '<div class="nl"><div class="kind">&gt; NOW' +
     (isR ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps : '') +
     ' ' +
     pips(sizeName(c.w)) +
@@ -144,7 +146,7 @@ export function renderNow() {
     (isR && c.repsDone ? 'Stop here' : 'Skip') +
     '</button></div></div>'
   $('done').onclick = () => (isR ? repDone(c) : markDone(c))
-  $('nowT').onclick = toggleNow
+  if ($('nowT')) $('nowT').onclick = toggleNow
   bindRing(c)
   setTicks(rem)
   $('skip').onclick = openSkip
@@ -160,9 +162,11 @@ export function renderNow() {
     render()
   }
 }
-/** Open the full NOW card, or fold it back to one line. Remembered in settings. */
+/** Play mode shows the full NOW card; edit mode one line, unless it was opened there. */
+const full = () => isPlay() || !!S.set.nowOpen
+/** Open the full NOW card, or fold it back to one line (edit mode; remembered in settings). */
 function toggleNow() {
-  S.set.nowOpen = !S.set.nowOpen
+  S.set.nowOpen = !full()
   saveSet()
   renderNow()
   $('nowT')?.focus()

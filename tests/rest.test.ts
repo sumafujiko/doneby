@@ -1,7 +1,21 @@
 // Rest between reps and how rep blocks sit in rows (src/core/reps.ts). Run: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { minutesLeft, repRows, repStartOffset, restOf, totalMinutes } from '../src/core/reps.ts'
+import {
+  MAX_REPS,
+  addRep,
+  canRemoveRep,
+  removeRep,
+  minutesLeft,
+  repRows,
+  repStartOffset,
+  resize,
+  resizeBlock,
+  restOf,
+  setReps,
+  sizeAllowsReps,
+  totalMinutes,
+} from '../src/core/reps.ts'
 import type { Item } from '../src/core/types.ts'
 
 const card = (reps: number, m: number, extra: Partial<Item> = {}): Item =>
@@ -80,4 +94,51 @@ test('rep rows: up to three a row, the rest share the last row', () => {
   assert.deepEqual(repRows(9), [3, 3, 3])
   // every row fills the full width of a 6-column grid
   for (let n = 1; n <= 9; n++) for (const c of repRows(n)) assert.equal((6 / c) * c, 6)
+})
+
+test('sizes: small has no reps, a big card with reps cannot shrink until its reps are gone', () => {
+  const big = card(3, 25, { w: 'major' })
+  assert.ok(resizeBlock(big, 'mid'))
+  assert.ok(resizeBlock(big, 'minor'))
+  assert.equal(resize(big, 'minor'), 'locked')
+  assert.equal(big.w, 'major')
+  assert.equal(big.reps, 3) // reps are never dropped by a resize
+  // remove the reps (edit sheet: 0 = off), then it can shrink
+  const gym = card(3, 25, { w: 'major', k: 'gym' })
+  assert.equal(setReps(gym, 0), 'changed')
+  assert.equal(resize(gym, 'minor'), 'changed')
+  assert.equal(gym.w, 'minor')
+  // a small card can't get reps; growing it is always fine
+  assert.equal(addRep(gym), 'locked')
+  assert.equal(setReps(gym, 2), 'locked')
+  assert.equal(resize(gym, 'major'), 'changed')
+  assert.equal(addRep(gym), 'changed')
+  // medium keeps its reps as before, and can grow to big
+  const mid = card(2, 20, { w: 'mid' })
+  assert.equal(addRep(mid), 'changed')
+  assert.equal(resize(mid, 'minor'), 'locked')
+  assert.equal(resize(mid, 'major'), 'changed')
+  assert.equal(sizeAllowsReps('minor'), false)
+  assert.equal(sizeAllowsReps('mid'), true)
+})
+
+test('reps: the last rep can go (back to a plain task), 20 is the most', () => {
+  const big = card(1, 25, { w: 'major' })
+  assert.equal(canRemoveRep(big), true)
+  assert.equal(removeRep(big), 'changed')
+  assert.equal(big.reps, 0)
+  assert.equal(resize(big, 'minor'), 'changed') // never trapped: no reps, so it can shrink
+  // once a rep is ticked, the last rep still to do stays
+  const t = card(2, 25, { w: 'major', repsDone: 1 })
+  assert.equal(removeRep(t), 'locked')
+  // Reading always keeps one rep
+  const rd = card(1, 25, { w: 'major', k: 'read' })
+  assert.equal(removeRep(rd), 'none')
+  // the cap
+  const many = card(19, 5, { w: 'major' })
+  assert.equal(addRep(many), 'changed')
+  assert.equal(many.reps, MAX_REPS)
+  assert.equal(addRep(many), 'locked')
+  assert.equal(setReps(many, 21), 'locked')
+  assert.equal(many.reps, 20)
 })

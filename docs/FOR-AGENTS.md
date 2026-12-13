@@ -85,7 +85,7 @@ Don't add wake-up or finish cards; doneby draws those itself.
 | `module` | A module id (built-in, the user's, or from this file's `modules`). Its name, icon, size, length and reps are used unless you override them. |
 | `name` | The card's name. Needed if there is no `module`. |
 | `minutes` | Length of the card, or of **one rep** when `reps` is set. 1–600. |
-| `reps` | Sets or reps, 0–50. Reps are done one at a time with the break between them. |
+| `reps` | Sets or reps, 0–20. Reps are done one at a time with the break between them. |
 | `size` | `small`, `medium` or `big`: how much it matters. Big cards are drawn larger. |
 | `icon` | One emoji. |
 | `side` | `left` or `right` of the spine. Normally leave it out; cards alternate. |
@@ -108,7 +108,7 @@ Don't add wake-up or finish cards; doneby draws those itself.
 
 | id | name | default |
 |---|---|---|
-| `brk` | Breakfast | 15 min, small |
+| `brk` | Breakfast | 15 min, small (a library card; no longer added to new days by itself) |
 | `shower` | Shower | 10 min, small |
 | `med` | Meditation | 15 min, small |
 | `walk` | Morning walk | 30 min, medium |

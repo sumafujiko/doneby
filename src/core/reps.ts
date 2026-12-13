@@ -10,7 +10,7 @@
 // (sound, times, moving on); 'reopened' means the card went back to not done; 'locked' means nothing
 // changed because a ticked rep is in the way (the caller shakes the card: untick it first).
 // Only type imports here, so `node --test` can run this file as it is.
-import type { Item } from './types'
+import type { Item, Size } from './types'
 
 export type RepResult = 'none' | 'changed' | 'completed' | 'reopened' | 'locked'
 
@@ -76,24 +76,62 @@ export function tapRep(it: Item, k: number, now = Date.now()): RepResult {
 /** The next rep is done (the NOW card's button). */
 export const nextRep = (it: Item, now = Date.now()) => tapRep(it, repsDoneOf(it), now)
 
-/** + : one more rep. A done card is locked (untick it first). */
+// ---- sizes ----
+// Small is a standalone task: no reps. Medium and big can have reps. A card with reps can't become small,
+// and a big card with reps can't shrink at all, until its reps are removed (they are never dropped silently).
+const RANK: Record<Size, number> = { minor: 0, mid: 1, major: 2 }
+
+/** Can a card of this size have reps? */
+export const sizeAllowsReps = (w?: Size) => w !== 'minor'
+
+/** Why a card can't take size w, or '' if it can. */
+export function resizeBlock(it: Item, w: Size) {
+  if (w === it.w || !isRepCard(it)) return ''
+  if (it.w === 'major' && RANK[w] < RANK.major)
+    return 'a big card with reps can’t shrink: remove its reps first'
+  if (w === 'minor') return 'small cards have no reps: remove its reps first'
+  return ''
+}
+
+/** Change a card's size. 'locked' (nothing changes) when its reps are in the way. */
+export function resize(it: Item, w: Size): RepResult {
+  if (w === it.w) return 'none'
+  if (resizeBlock(it, w)) return 'locked'
+  it.w = w
+  return 'changed'
+}
+
+/** The most reps one card can have. */
+export const MAX_REPS = 20
+
+/** + : one more rep. A done card is locked (untick it first), a small card has no reps, and 20 is the most. */
 export function addRep(it: Item): RepResult {
-  if (it.status === 'done') return 'locked'
+  if (it.status === 'done' || !sizeAllowsReps(it.w) || (it.reps || 0) >= MAX_REPS) return 'locked'
   it.reps = (it.reps || 0) + 1
   return 'changed'
 }
 
-/** Can − do anything? Not on a done card, and never the last rep still to do. */
+/** Can the last rep go, so the card is one plain task again? Not Reading, and not once a rep is ticked. */
+const canDropLast = (it: Item) => it.k !== 'read' && (it.reps || 0) === 1 && repsDoneOf(it) === 0
+
+/** Can − do anything? Not on a done card, never the last rep still to do once one is ticked. */
 export const canRemoveRep = (it: Item) =>
-  it.status !== 'done' && (it.reps || 0) > Math.max(1, repsDoneOf(it) + 1)
+  it.status !== 'done' && ((it.reps || 0) > Math.max(1, repsDoneOf(it) + 1) || canDropLast(it))
 
 /**
  * − : one rep fewer. A done card is locked, and so is a card whose only rep left to do would go
- * (that would finish it from the plan). One rep can't go to none.
+ * (that would finish it from the plan). The last rep of a card with nothing ticked can go: the card is
+ * then a plain task with no reps (so it can be made smaller). Reading always keeps one.
  */
 export function removeRep(it: Item): RepResult {
   if (it.status === 'done') return 'locked'
   if (!canRemoveRep(it)) return repsDoneOf(it) > 0 ? 'locked' : 'none'
+  if (canDropLast(it)) {
+    it.reps = 0
+    it.repsDone = 0
+    it.repLog = []
+    return 'changed'
+  }
   it.reps = (it.reps || 0) - 1
   trimLog(it)
   return 'changed'
@@ -105,7 +143,9 @@ export function removeRep(it: Item): RepResult {
  */
 export function setReps(it: Item, n: number): RepResult {
   n = Math.max(0, Math.round(n))
+  if (n > MAX_REPS) return 'locked'
   if (it.status === 'done') return n === (it.reps || 0) ? 'none' : 'locked'
+  if (!sizeAllowsReps(it.w) && n > (it.reps || 0)) return 'locked' // small: no reps (fewer is fine)
   const rd = repsDoneOf(it)
   if (it.k === 'read') n = Math.max(1, n)
   if (n === 0 && rd === 0) {

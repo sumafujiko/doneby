@@ -12,6 +12,8 @@ export interface Item {
   t: string
   m: number // minutes (per rep for rep cards)
   w: Size
+  skin?: 'rarity' // optional look: tier colour by size (small grey, medium blue, big purple)
+  dim?: { w: number; h: number } // fine-tuned size within its size: width and height factors, 0.9 to 1.1
   ic: string
   d?: string
   side?: Side
@@ -53,6 +55,8 @@ export interface Day {
   plannedEnd?: number
   wokeAt?: number
   bed?: number
+  /** edit (arrange the plan) or play (live the day); unset: play once the day has started */
+  mode?: 'edit' | 'play'
   v3?: number
   v4?: number
 }
@@ -107,7 +111,7 @@ export interface Settings {
   /** user modules (imported or saved), doneby format */
   mods?: Module[]
   /** what the + on a leaf's corner does: a small menu, or one action straight away */
-  leafPlus?: 'menu' | 'minutes' | 'rep' | 'after'
+  leafPlus?: 'menu' | 'minutes' | 'rep' | 'after' // no longer used (the leaf + menu was removed); kept for old data
   /** default minutes of rest between a card's reps (a card's own `rest` overrides it); 5 if unset */
   rest?: number
   /** the NOW card is shown full size (it starts as one compact line while planning) */

@@ -176,8 +176,8 @@ export function checkFile(x: unknown): Checked {
 function checkCommon(o: Record<string, unknown>, at: string, e: string[]) {
   if (o.size !== undefined && !SIZES.includes(o.size as string))
     e.push(at + '.size must be small, medium or big')
-  if (o.reps !== undefined && !(Number.isInteger(o.reps) && isNum(o.reps, 0, 50)))
-    e.push(at + '.reps must be a whole number from 0 to 50')
+  if (o.reps !== undefined && !(Number.isInteger(o.reps) && isNum(o.reps, 0, 20)))
+    e.push(at + '.reps must be a whole number from 0 to 20')
   if (o.icon !== undefined && typeof o.icon !== 'string') e.push(at + '.icon must be text (an emoji)')
   if (o.values !== undefined) {
     if (!isObj(o.values)) e.push(at + '.values must be an object like {"book": "..."}')
