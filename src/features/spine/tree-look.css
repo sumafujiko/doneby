@@ -1,8 +1,8 @@
-/* Pixel-art tree visual system: 3-tone bark trunk, pixelated energy progress flow,
-   detailed 3-layer pixel diamond junctions, stem-connected leaf frames, and bounded done ticks.
-   Loaded after spine.css and branch.css so tokens govern the tree without touching --cw / --ch sizes. */
+/* Pixel-art tree visual system: curved organic trunk & stepped mechanical pipe spine,
+   pixelated energy flow along the exact curve, 3-layer diamond/hex-bolt junctions,
+   detached-drag nearest-slot highlighting, and bounded done ticks. Zero !important. */
 @layer look {
-  /* ===== spine -> 3-tone pixel-art tree trunk with bark knots & highlights ===== */
+  /* ===== fallback static trunk (hidden smoothly once the curved/piped #spineTrack mounts) ===== */
   #list::before {
     width: var(--trunk-w);
     transform: translateX(calc(-0.5 * var(--trunk-w)));
@@ -12,20 +12,16 @@
     border-left: 1px solid var(--trunk-edge);
     border-right: 1px solid var(--trunk-edge);
     background-color: var(--trunk);
-    /* stepped 2px pixel bark knots + highlight grain repeating vertically along the trunk */
     background-image:
       linear-gradient(90deg, var(--trunk-hi) 2px, transparent 2px),
-      linear-gradient(90deg, transparent 2px, var(--trunk-bark) 2px, var(--trunk-bark) 4px, transparent 4px),
-      linear-gradient(90deg, transparent 4px, var(--trunk-bark) 4px);
+      linear-gradient(90deg, transparent 2px, var(--trunk-bark) 2px, var(--trunk-bark) 4px, transparent 4px);
     background-size:
       6px 14px,
-      6px 10px,
-      6px 18px;
-    background-position:
-      0 4px,
-      0 2px,
-      0 10px;
+      6px 10px;
     background-repeat: repeat-y;
+  }
+  .planSec.hasSpine #list::before {
+    opacity: 0;
   }
   @media (max-width: 719px) {
     #list::before {
@@ -35,61 +31,81 @@
     }
   }
 
-  /* ===== pixelated energy progress bar flowing down the trunk to the root ===== */
+  /* ===== curved Organic trunk / stepped Mechanical pipe SVG spine + embedded curved energy ===== */
+  .spineTrack {
+    position: absolute;
+    left: var(--px, 50%);
+    top: var(--pt, 0px);
+    height: var(--ph, 0px);
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 0;
+    overflow: visible;
+  }
+  .spineTrack svg {
+    display: block;
+    height: 100%;
+    width: auto;
+  }
+  .spineTrack .sp-edge {
+    fill: var(--trunk-edge);
+  }
+  .spineTrack .sp-core {
+    fill: var(--trunk);
+  }
+  .spineTrack .sp-bark {
+    fill: var(--trunk-bark);
+  }
+  .spineTrack .sp-hi {
+    fill: var(--trunk-hi);
+  }
+  .spineTrack .sp-energy {
+    opacity: 0;
+    clip-path: inset(0 0 calc(100% - var(--pf, 0px)) 0);
+    transition: clip-path 0.8s var(--soft);
+  }
+  .spineTrack.on .sp-energy {
+    opacity: 1;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--energy) 75%, transparent));
+    animation: spineEnergyPulse 1.6s steps(4, end) infinite;
+  }
+  .spineTrack .sp-efill {
+    fill: var(--energy);
+    opacity: 0.88;
+  }
+  .spineTrack .sp-espk {
+    fill: color-mix(in srgb, #fff 65%, var(--energy));
+  }
+  @keyframes spineEnergyPulse {
+    0%,
+    100% {
+      opacity: 0.88;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  html.calm .spineTrack .sp-energy {
+    animation: none;
+    transition: none;
+  }
+
+  /* ===== glowing pixelated energy head riding down the curved trunk/pipe ===== */
   .prog {
     width: var(--trunk-w);
     margin-left: calc(-0.5 * var(--trunk-w));
     background: transparent;
     overflow: visible;
+    z-index: 2;
   }
-  @media (max-width: 719px) {
-    .prog {
-      width: 6px;
-      margin-left: -3px;
-    }
-  }
-  .prog i {
-    background-color: color-mix(in srgb, var(--energy) 38%, transparent);
-    background-image:
-      linear-gradient(
-        90deg,
-        transparent 1px,
-        color-mix(in srgb, #fff 55%, var(--energy)) 1px,
-        color-mix(in srgb, #fff 55%, var(--energy)) 3px,
-        var(--energy) 3px,
-        var(--energy) 5px,
-        transparent 5px
-      ),
-      repeating-linear-gradient(
-        180deg,
-        var(--energy) 0 4px,
-        color-mix(in srgb, var(--energy) 55%, transparent) 4px 6px,
-        color-mix(in srgb, #fff 35%, var(--energy)) 6px 8px,
-        transparent 8px 10px
-      );
-    background-size:
-      100% 100%,
-      100% 20px;
-    background-position:
-      0 0,
-      0 0;
-    box-shadow: 0 0 10px -1px color-mix(in srgb, var(--energy) 65%, transparent);
-    animation: energyFlow 1.6s steps(5, end) infinite;
-  }
-  @keyframes energyFlow {
-    0% {
-      background-position:
-        0 0,
-        0 0;
-    }
-    100% {
-      background-position:
-        0 0,
-        0 20px;
-    }
+  .planSec.hasSpine .prog i {
+    background: none;
+    box-shadow: none;
+    animation: none;
+    clip-path: none;
   }
   .prog i::after {
-    left: 50%;
+    left: calc(50% + var(--tip-ox, 0px));
     right: auto;
     width: 10px;
     height: 10px;
@@ -119,7 +135,7 @@
       40% 20%
     );
     box-shadow: none;
-    filter: drop-shadow(0 0 5px var(--energy));
+    filter: drop-shadow(0 0 6px var(--energy));
     animation: energyTip 0.9s steps(2, end) infinite;
   }
   @keyframes energyTip {
@@ -131,12 +147,11 @@
       scale: 1.25;
     }
   }
-  html.calm .prog i,
   html.calm .prog i::after {
     animation: none;
   }
 
-  /* ===== detailed 3-layer pixel diamond junctions on the trunk ===== */
+  /* ===== detailed 3-layer pixel diamond junctions (Organic) & hex-bolt valve junctions (Mechanical) ===== */
   #list .row > .node {
     --nb: var(--trunk-edge);
     --nf: var(--trunk);
@@ -168,6 +183,52 @@
     height: 2px;
     margin: -1px 0 0 -1px;
   }
+  /* Mechanical style: flat-topped pixel hex-bolt / flanged valve housing instead of organic diamond */
+  :root[data-style='mechanical'] #list .row > .node,
+  :root[data-style='mechanical'] .cap i {
+    clip-path: polygon(
+      25% 0%,
+      75% 0%,
+      75% 12.5%,
+      87.5% 12.5%,
+      87.5% 25%,
+      100% 25%,
+      100% 75%,
+      87.5% 75%,
+      87.5% 87.5%,
+      75% 87.5%,
+      75% 100%,
+      25% 100%,
+      25% 87.5%,
+      12.5% 87.5%,
+      12.5% 75%,
+      0% 75%,
+      0% 25%,
+      12.5% 25%,
+      12.5% 12.5%,
+      25% 12.5%
+    );
+  }
+  :root[data-style='mechanical'] #list .row > .node::before,
+  :root[data-style='mechanical'] .cap i::before {
+    clip-path: polygon(
+      25% 12.5%,
+      75% 12.5%,
+      75% 25%,
+      87.5% 25%,
+      87.5% 75%,
+      75% 75%,
+      75% 87.5%,
+      25% 87.5%,
+      25% 75%,
+      12.5% 75%,
+      12.5% 25%,
+      25% 25%
+    );
+  }
+  :root[data-style='mechanical'] #list .row > .it {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--trunk-edge) 32%, transparent);
+  }
   #list .row:hover > .node {
     --nb: var(--energy);
   }
@@ -191,6 +252,26 @@
     background: var(--confirm);
   }
 
+  /* ===== detached drag: highlight the closest neighboring target options & open spine socket ===== */
+  #list.dragging .row.near > .node {
+    --nb: var(--energy);
+    --nf: color-mix(in srgb, var(--energy) 35%, var(--bg));
+    scale: 1.25;
+  }
+  #list.dragging .row.near > .node::after {
+    background: var(--energy);
+    scale: 1.4;
+  }
+  #list.dragging .row.near > .it {
+    border-color: var(--energy);
+    box-shadow: 0 0 14px -6px var(--energy);
+  }
+  #list.dragging .slot::before {
+    border-color: var(--energy);
+    background: color-mix(in srgb, var(--energy) 10%, transparent);
+    box-shadow: 0 0 14px -4px color-mix(in srgb, var(--energy) 65%, transparent);
+  }
+
   /* ===== card frames -> size-tiered pixel leaves with theme tint ===== */
   #list .row > .it {
     background-color: var(--leaf-bg);
@@ -205,7 +286,7 @@
     border-color: var(--leaf-lg-edge);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--leaf-lg-edge) 28%, transparent);
   }
-  /* crisp pixel stem collar where the branch joins the leaf's inner edge */
+  /* crisp pixel stem/pipe collar where the branch joins the leaf's inner edge */
   #list .row.R > .it {
     border-left-width: 2px;
     border-left-color: var(--stem);
@@ -235,7 +316,7 @@
   #list .row.cur > .it {
     border-color: var(--energy);
   }
-  /* completed leaves: pixel-dithered terminal style with bounded green checkmark tile (no solid color block, no overflow) */
+  /* completed leaves: pixel-dithered terminal style with bounded green checkmark tile */
   #list .row.done > .it {
     background-color: var(--leaf-bg);
     background-image: conic-gradient(

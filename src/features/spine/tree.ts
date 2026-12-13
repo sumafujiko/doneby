@@ -47,8 +47,9 @@ import { box, closeSheet, openDur, openGap, openSheet } from '../sheets/sheet'
 import { openAdd, ADD_EARLIER } from '../sheets/add'
 import { openPlans } from '../plans/plans'
 import { t } from '../settings/lang'
+import { spineOffsetAt, spineSVG } from '../../core/branch'
 import { findModule, moduleIdOf, valueText } from '../../core/modules'
-import { rarityDef, rarityOf } from '../../core/themes'
+import { rarityDef, rarityOf, treeStyleId } from '../../core/themes'
 import { autoSideId, isPastInEdit, nowDividerIndex, sideForItem } from '../../core/timeline'
 import { morph } from './morph'
 import { SIZE_NAME, sizeKey, startResize } from './resize'
@@ -312,7 +313,7 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     '>' +
     brkHTML +
     '<span class="node"></span><div class="it"><span class="lnk">' +
-    branchHTML(it.w) +
+    branchHTML(it.w, it.id, treeStyleId(S.set.treeStyle)) +
     '</span><span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
     (ed ? '<span class="swz" aria-hidden="true">' + SWZ + '</span>' : '') +
     (ed
@@ -491,11 +492,49 @@ export function progBar() {
     }
   }
   const st = pg.style
+  const style = treeStyleId(S.set.treeStyle)
+  const wide = matchMedia('(min-width:720px)').matches
+  const amp = wide ? 6 : 2
+  const trunkW = wide ? 8 : 6
+  const cx = a.left + a.width / 2 - sr.left
+  const tipOx = spineOffsetAt(y, h, style, amp)
   st.setProperty('--pt', top + 'px')
   st.setProperty('--ph', h + 'px')
-  st.setProperty('--px', a.left + a.width / 2 - sr.left + 'px')
+  st.setProperty('--px', cx + 'px')
   st.setProperty('--pf', y + 'px')
+  st.setProperty('--tip-ox', tipOx + 'px')
   pg.classList.toggle('on', y > 2)
+
+  // Curved organic trunk / jogged mechanical pipe SVG spine + embedded curved energy fill
+  let sp = document.getElementById('spineTrack')
+  if (!sp) {
+    sp = document.createElement('div')
+    sp.id = 'spineTrack'
+    sp.className = 'spineTrack'
+    sp.setAttribute('aria-hidden', 'true')
+    sec.insertBefore(sp, pg)
+  }
+  sec.classList.add('hasSpine')
+  sp.style.setProperty('--pt', top + 'px')
+  sp.style.setProperty('--ph', h + 'px')
+  sp.style.setProperty('--px', cx + 'px')
+  sp.style.setProperty('--pf', y + 'px')
+  sp.classList.toggle('on', y > 2)
+  const spKey = style + ':' + Math.round(h / 4) + ':' + amp + ':' + trunkW
+  if (sp.dataset.key !== spKey) {
+    sp.dataset.key = spKey
+    sp.innerHTML = spineSVG(h, style, amp, trunkW)
+  }
+  // Align each row's node and branch cleanly onto the curved/piped spine centerline
+  const spineTop = sr.top + top
+  sec.querySelectorAll<HTMLElement>('#list > .row').forEach(r => {
+    const nd = q<HTMLElement>(':scope > .node', r)
+    if (!nd) return
+    const nr = nd.getBoundingClientRect()
+    const ny = nr.top + nr.height / 2 - spineTop
+    r.style.setProperty('--sox', spineOffsetAt(ny, h, style, amp) + 'px')
+  })
+
   const nt = document.getElementById('nrTime')
   if (nt) nt.textContent = hm(Date.now())
   const nl = document.getElementById('nrLbl')
@@ -1077,39 +1116,22 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   }
   const home = r.nextElementSibling
   list.insertBefore(ghost, r)
-  const teth = document.createElement('div')
-  teth.className = 'tether'
-  list.appendChild(teth)
   const cz = document.createElement('div')
   cz.className = 'cancelz'
   cz.innerHTML = '<span>✕ drop here to cancel · esc</span>'
   document.body.appendChild(cz)
   let cancelled = false
-  const tether = () => {
-    const lr = list.getBoundingClientRect(),
-      cr = q('.it', r).getBoundingClientRect()
-    const gx = wideScr ? lr.width / 2 : 15,
-      gy = ghost.offsetTop + (ghost.offsetHeight - itH / 2)
-    const cx = (cr.left + cr.width / 2 - lr.left < gx ? cr.right : cr.left) - lr.left,
-      cy = cr.top + cr.height / 2 - lr.top
-    // an elbow in straight pixels: along the spine from the slot, then across to the leaf
-    const x0 = Math.round(Math.min(gx, cx)),
-      y0 = Math.round(Math.min(gy, cy)),
-      bw = (top: boolean, left: boolean) =>
-        (top ? 2 : 0) + 'px ' + (left ? 0 : 2) + 'px ' + (top ? 0 : 2) + 'px ' + (left ? 2 : 0) + 'px'
-    teth.style.cssText =
-      'left:' +
-      x0 +
-      'px;top:' +
-      y0 +
-      'px;width:' +
-      Math.round(Math.abs(cx - gx)) +
-      'px;height:' +
-      Math.round(Math.abs(cy - gy)) +
-      'px;border-width:' +
-      // the vertical run sits on the spine's side of the box, the horizontal one at the leaf's height
-      bw(cy <= gy, gx <= cx)
+  // Highlight the closest neighboring leaves around the open drop socket so valid re-graft spots glow clearly
+  const markNearest = () => {
+    list.querySelectorAll<HTMLElement>(':scope > .row.near').forEach(el => el.classList.remove('near'))
+    let prev: Element | null = ghost.previousElementSibling
+    while (prev && (!prev.classList.contains('row') || prev === r)) prev = prev.previousElementSibling
+    let next: Element | null = ghost.nextElementSibling
+    while (next && (!next.classList.contains('row') || next === r)) next = next.nextElementSibling
+    if (prev) prev.classList.add('near')
+    if (next) next.classList.add('near')
   }
+  markNearest()
   const escK = (ev: KeyboardEvent) => {
     if (ev.key === 'Escape') {
       // Esc only cancels the drag; it must not also close the list panel
@@ -1157,24 +1179,26 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   }
   // the slot now sits where the row was (the row itself is pushed below it until it is lifted out)
   const top0 = ghost.offsetTop
-  r.classList.add('drag')
+  r.classList.add('drag', 'detached')
   const lifted = q('.it', r)
-  // picked up: a quick stretch and settle, like a game piece lifted off the board
-  if (!S.RM)
+  // uproot/detach pop: pixel sparks at the vacated node socket + quick elastic lift
+  if (!S.RM) {
+    const nd = q<HTMLElement>(':scope > .node', r)
+    if (nd) {
+      const lr = list.getBoundingClientRect(),
+        nb = nd.getBoundingClientRect()
+      for (let k = 0; k < 6; k++)
+        dust(list, nb.left + nb.width / 2 - lr.left, nb.top + nb.height / 2 - lr.top, 0, k)
+    }
     lifted.animate([{ scale: '1 1' }, { scale: '0.95 1.1' }, { scale: '1.02 0.98' }, { scale: '1 1' }], {
       duration: 320,
       easing: 'cubic-bezier(.34,1.56,.64,1)',
     })
+  }
   let dustAt = 0
   Object.assign(r.style, { position: 'absolute', left: 0, right: 0, top: top0 + 'px' })
   let lastY = e.clientY,
     moved = false
-  let tl = requestAnimationFrame(function loop() {
-    try {
-      tether()
-    } catch (_) {}
-    tl = requestAnimationFrame(loop)
-  })
   const mv = (ev: PointerEvent) => {
     cz.classList.toggle('hot', ev.clientY > innerHeight - 70)
     const vel = ev.clientY - lastY
@@ -1230,6 +1254,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       if (before) list.insertBefore(ghost, before)
       else list.appendChild(ghost)
       moved = true
+      markNearest()
       try {
         navigator.vibrate && navigator.vibrate(8)
       } catch (_) {}
@@ -1259,8 +1284,8 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     document.removeEventListener('pointercancel', up)
     document.removeEventListener('touchmove', block)
     document.removeEventListener('keydown', escK, true)
-    cancelAnimationFrame(tl)
-    teth.remove()
+    list.querySelectorAll<HTMLElement>(':scope > .row.near').forEach(el => el.classList.remove('near'))
+    r.classList.remove('detached')
     {
       const fd = q('.it>.fade', r)
       if (fd) fd.removeAttribute('style')

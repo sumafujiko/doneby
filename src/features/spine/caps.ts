@@ -1,8 +1,9 @@
 // The wake-up node (with the 7-day average) and the awake/by bedtime node.
-import { finishRootSVG } from '../../core/branch'
+import { finishBaseSVG } from '../../core/branch'
 import { D, cur, hasPlan } from '../../core/plan'
 import { S } from '../../core/state'
 import { loadDay, save } from '../../core/store'
+import { treeStyleId } from '../../core/themes'
 import { atToday, hm, hmin, minOfDay, mm2hm, pad } from '../../core/time'
 import { $ } from '../../core/util'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
@@ -145,13 +146,18 @@ export function renderCaps(endT: number) {
     .join(' · ')
   const capE = document.getElementById('capE')
   if (capE) {
-    if (!document.getElementById('capRoots')) {
-      const rt = document.createElement('span')
+    const style = treeStyleId(S.set.treeStyle)
+    let rt = document.getElementById('capRoots')
+    if (!rt) {
+      rt = document.createElement('span')
       rt.id = 'capRoots'
       rt.className = 'capRoots'
       rt.setAttribute('aria-hidden', 'true')
-      rt.innerHTML = finishRootSVG()
       capE.appendChild(rt)
+    }
+    if (rt.dataset.style !== style) {
+      rt.dataset.style = style
+      rt.innerHTML = finishBaseSVG(style)
     }
     capE.classList.toggle('charged', !!d.startedAt && !cur())
   }

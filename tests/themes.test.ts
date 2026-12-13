@@ -4,14 +4,26 @@ import assert from 'node:assert/strict'
 import {
   RARITIES,
   RARITY_IDS,
+  TREE_STYLES,
+  TREE_STYLE_IDS,
   TREE_THEMES,
   TREE_THEME_IDS,
   defaultRarityForSize,
   isRarityId,
   rarityDef,
   rarityOf,
+  treeStyleId,
   treeThemeId,
 } from '../src/core/themes.ts'
+
+test('organic and mechanical structural styles exist with safe fallback to organic', () => {
+  assert.deepEqual(TREE_STYLE_IDS, ['organic', 'mechanical'])
+  assert.equal(TREE_STYLES.length, 2)
+  assert.equal(treeStyleId('mechanical'), 'mechanical')
+  assert.equal(treeStyleId('organic'), 'organic')
+  assert.equal(treeStyleId('bogus'), 'organic')
+  assert.equal(treeStyleId(undefined), 'organic')
+})
 
 test('seven original tree themes exist with safe fallback to terminal', () => {
   assert.deepEqual(TREE_THEME_IDS, ['terminal', 'oak', 'sakura', 'glitch', 'cedar', 'signal', 'nightfall'])

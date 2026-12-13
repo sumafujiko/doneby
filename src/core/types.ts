@@ -3,7 +3,7 @@ import type { BreakKind } from './breaks'
 import type { Lang } from './i18n'
 import type { Module, Value } from './format'
 import type { SavedPlan, TreeGroup } from './plans'
-import type { TreeThemeId } from './themes'
+import type { TreeStyleId, TreeThemeId } from './themes'
 import type { AutoSide } from './timeline'
 
 export type Size = 'minor' | 'mid' | 'major' // small, medium, big
@@ -112,7 +112,9 @@ export interface Settings {
   cafesV?: number
   lastCafe: string
   theme: string
-  /** tree palette: terminal, cedar, signal, nightfall (Phase 5) */
+  /** structural architecture: organic (tree) or mechanical (industrial pipes) */
+  treeStyle?: TreeStyleId
+  /** tree palette: terminal, oak, sakura, glitch, cedar, signal, nightfall */
   treeTheme?: TreeThemeId
   /** global rarity look on/off for the tree (Phase 5) */
   rarity?: boolean

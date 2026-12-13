@@ -3,9 +3,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   branchCells,
+  branchSeed,
   branchShape,
   branchSVG,
+  finishBaseSVG,
   finishRootSVG,
+  spineOffsetAt,
+  spineSVG,
   type BranchShape,
   type Cell,
 } from '../src/core/branch.ts'
@@ -75,17 +79,67 @@ test('the SVG is square pixels on the 2px grid', () => {
 })
 
 test('the finish root SVG stays on the 2px pixel grid inside 120×28', () => {
-  const svg = finishRootSVG()
-  assert.ok(svg.includes('crispEdges'))
-  let count = 0
-  for (const m of svg.matchAll(/x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)) {
-    const [x, y, w, h] = [1, 2, 3, 4].map(i => +m[i])
-    assert.ok(
-      [x, y, w, h].every(v => v % 2 === 0),
-      '2px grid: ' + m[0],
-    )
-    assert.ok(x >= 0 && y >= 0 && x + w <= 120 && y + h <= 28, 'inside bounds: ' + m[0])
-    count++
+  for (const style of ['organic', 'mechanical'] as const) {
+    const svg = style === 'organic' ? finishRootSVG() : finishBaseSVG('mechanical')
+    assert.ok(svg.includes('crispEdges'))
+    let count = 0
+    for (const m of svg.matchAll(/x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)) {
+      const [x, y, w, h] = [1, 2, 3, 4].map(i => +m[i])
+      assert.ok(
+        [x, y, w, h].every(v => v % 2 === 0),
+        style + ' 2px grid: ' + m[0],
+      )
+      assert.ok(x >= 0 && y >= 0 && x + w <= 120 && y + h <= 28, style + ' inside bounds: ' + m[0])
+      count++
+    }
+    assert.ok(count >= 30, style + ' detailed pixel base has rich stepped geometry')
   }
-  assert.ok(count >= 30, 'detailed pixel root has rich stepped geometry')
+})
+
+test('seeded organic branches stay inside bounds and vary deterministically; mechanical branches use 90° elbows', () => {
+  const s1 = branchSeed('breakfast')
+  const s2 = branchSeed('reading')
+  assert.ok(s1 !== s2)
+  assert.equal(s1, branchSeed('breakfast'))
+  const org1 = branchCells(18, 16, 2, 'organic', s1, 'organic')
+  const org2 = branchCells(18, 16, 2, 'organic', s2, 'organic')
+  for (const cells of [org1, org2]) for (const [x, y] of cells) assert.ok(x >= 0 && x < 9 && y >= 0 && y <= 8)
+
+  const mech = branchCells(18, 16, 2, 'organic', s1, 'mechanical')
+  for (const [x, y] of mech) assert.ok(x >= 0 && x < 9 && y >= 0 && y <= 8)
+  const mainEnd = mech.findIndex((c, i) => i > 0 && c[0] === 8 && c[1] === 0)
+  assert.ok(mainEnd > 0)
+  for (let i = 1; i <= mainEnd; i++) {
+    const dx = Math.abs(mech[i][0] - mech[i - 1][0])
+    const dy = Math.abs(mech[i][1] - mech[i - 1][1])
+    assert.equal(dx + dy, 1, 'mechanical pipe step is strictly 90° orthogonal at ' + i)
+  }
+})
+
+test('curved/piped spine tapers to 0 at edges and renders strictly on the 2px pixel grid', () => {
+  assert.equal(spineOffsetAt(0, 400, 'organic'), 0)
+  assert.equal(spineOffsetAt(400, 400, 'organic'), 0)
+  assert.equal(spineOffsetAt(0, 400, 'mechanical'), 0)
+  assert.equal(spineOffsetAt(400, 400, 'mechanical'), 0)
+  const midOffsets = [80, 140, 200, 260].map(y => spineOffsetAt(y, 400, 'organic'))
+  assert.ok(
+    midOffsets.some(v => v !== 0),
+    'organic spine curves gently in the middle',
+  )
+  const mechOffsets = [80, 150, 200, 320].map(y => spineOffsetAt(y, 400, 'mechanical'))
+  assert.ok(
+    mechOffsets.some(v => v !== 0),
+    'mechanical spine jogs in the middle',
+  )
+  for (const style of ['organic', 'mechanical'] as const) {
+    const svg = spineSVG(300, style)
+    assert.ok(svg.includes('crispEdges'))
+    assert.ok(svg.includes('sp-energy'))
+    for (const m of svg.matchAll(/x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)) {
+      assert.ok(
+        [1, 2, 3, 4].every(i => +m[i] % 2 === 0),
+        style + ' spine 2px grid: ' + m[0],
+      )
+    }
+  }
 })

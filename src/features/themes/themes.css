@@ -111,43 +111,51 @@
     padding: 8px 0;
   }
   .tp-trunk::before {
-    content: '';
+    display: none;
+  }
+  .tp-spine {
     position: absolute;
     left: 50%;
     top: 0;
     bottom: 0;
-    width: var(--trunk-w);
-    transform: translateX(calc(-0.5 * var(--trunk-w)));
-    border-left: 1px solid var(--trunk-edge);
-    border-right: 1px solid var(--trunk-edge);
-    background-color: var(--trunk);
-    background-image:
-      linear-gradient(90deg, var(--trunk-hi) 2px, transparent 2px),
-      linear-gradient(90deg, transparent 2px, var(--trunk-bark) 2px);
-    background-size:
-      4px 10px,
-      4px 12px;
-    background-position:
-      0 2px,
-      0 6px;
-    background-repeat: repeat-y;
-  }
-  .tp-energy {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    height: 62%;
-    width: calc(var(--trunk-w) - 2px);
     transform: translateX(-50%);
-    background: repeating-linear-gradient(
-      180deg,
-      var(--energy) 0 4px,
-      color-mix(in srgb, #fff 35%, var(--energy)) 4px 6px,
-      color-mix(in srgb, var(--energy) 40%, transparent) 6px 8px
-    );
-    box-shadow: 0 0 8px color-mix(in srgb, var(--energy) 65%, transparent);
-    z-index: 1;
     pointer-events: none;
+    z-index: 0;
+  }
+  .tp-spine svg {
+    display: block;
+    height: 100%;
+    width: auto;
+  }
+  .tp-spine .sp-edge {
+    fill: var(--trunk-edge);
+  }
+  .tp-spine .sp-core {
+    fill: var(--trunk);
+  }
+  .tp-spine .sp-bark {
+    fill: var(--trunk-bark);
+  }
+  .tp-spine .sp-hi {
+    fill: var(--trunk-hi);
+  }
+  .tp-spine .sp-energy {
+    clip-path: inset(0 0 38% 0);
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--energy) 70%, transparent));
+  }
+  .tp-spine .sp-efill {
+    fill: var(--energy);
+    opacity: 0.9;
+  }
+  .tp-spine .sp-espk {
+    fill: color-mix(in srgb, #fff 65%, var(--energy));
+  }
+  .tprev[data-style='mechanical'] .tp-node {
+    transform: none;
+  }
+  .tprev[data-style='mechanical'] .tp-stem {
+    height: 3px;
+    border-top: 1px solid var(--stem-hi);
   }
   .tp-row {
     position: relative;

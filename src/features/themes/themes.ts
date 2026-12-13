@@ -1,28 +1,43 @@
-// Phase 5 Theme Editor (edit mode & Settings): app colour, light/dark, tree theme, and rarity on/off,
-// with a live pixel-art preview of a small tree.
-import { finishRootSVG } from '../../core/branch'
+// Theme Editor (edit mode & Settings): Structural architecture (Organic vs Mechanical pipes),
+// Color skins (Terminal, Oak, Sakura, Glitch, Cedar, Signal, Nightfall), accent colour, light/dark,
+// card sides, and rarity on/off — with a live pixel-art mini-tree preview.
+import { finishBaseSVG, spineSVG } from '../../core/branch'
 import { THEMES } from '../../core/content'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
-import { RARITIES, TREE_THEMES, treeThemeId, type TreeThemeId } from '../../core/themes'
+import {
+  RARITIES,
+  TREE_STYLES,
+  TREE_THEMES,
+  treeStyleId,
+  treeThemeId,
+  type TreeStyleId,
+  type TreeThemeId,
+} from '../../core/themes'
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import type { Settings } from '../../core/types'
 import { $, esc } from '../../core/util'
 import { render } from '../render'
-import { renderList } from '../spine/tree'
+import { renderList, progBar } from '../spine/tree'
+import { renderCaps } from '../spine/caps'
+import { project } from '../../core/plan'
 import { applyTheme } from '../settings/theme'
 import { box, chipRow, closeSheet, openSheet } from '../sheets/sheet'
 
-/** A compact live preview of a small tree using the active theme tokens and rarity setting. */
-function previewHTML(tree: TreeThemeId, rarityOn: boolean) {
+/** A compact live preview of a small tree/pipe using the active structural style, color skin, and rarity setting. */
+function previewHTML(style: TreeStyleId, tree: TreeThemeId, rarityOn: boolean) {
   return (
     '<div class="tprev' +
     (rarityOn ? ' rarOn' : '') +
-    '" id="tPrev" data-tree="' +
+    '" id="tPrev" data-style="' +
+    style +
+    '" data-tree="' +
     tree +
     '" aria-label="Live preview of the tree theme">' +
     '<div class="tp-sky tp-dawn"><span></span><b>wake up</b></div>' +
-    '<div class="tp-trunk"><span class="tp-energy" aria-hidden="true"></span>' +
+    '<div class="tp-trunk"><span class="tp-spine" id="tpSpine" aria-hidden="true">' +
+    spineSVG(136, style, 4, 8) +
+    '</span>' +
     '<div class="tp-row L">' +
     '<div class="tp-leaf sm" data-tier="routine"><span class="tp-crn"></span><span class="tp-stem"></span><b>Breakfast</b><i>15m</i></div>' +
     '<span class="tp-node"></span>' +
@@ -40,20 +55,36 @@ function previewHTML(tree: TreeThemeId, rarityOn: boolean) {
     '<div class="tp-leaf md" data-tier="anchor"><span class="tp-crn"></span><span class="tp-stem"></span><b>Deep work</b><em>anchor</em></div>' +
     '</div>' +
     '</div>' +
-    '<div class="tp-sky tp-dusk"><span></span><b>finish</b>' +
-    finishRootSVG('tp-roots') +
-    '</div>' +
+    '<div class="tp-sky tp-dusk"><span></span><b>finish</b><span id="tpBase" aria-hidden="true">' +
+    finishBaseSVG(style, 'tp-roots') +
+    '</span></div>' +
     '</div>'
   )
 }
 
 export function openThemes(onBack?: () => void) {
+  const curStyle = treeStyleId(S.set.treeStyle)
   const curTree = treeThemeId(S.set.treeTheme)
   const rarOn = !!S.set.rarity
   box.innerHTML =
-    '<h4>Theme &amp; tree look</h4>' +
-    previewHTML(curTree, rarOn) +
-    '<div class="lab">tree theme</div>' +
+    '<h4>Theme &amp; architecture</h4>' +
+    previewHTML(curStyle, curTree, rarOn) +
+    '<div class="lab">architecture · spine, branches, nodes &amp; base</div>' +
+    '<div class="ttgrid" id="tsGrid">' +
+    TREE_STYLES.map(
+      s =>
+        '<button class="ttcard" data-style="' +
+        s.id +
+        '" aria-pressed="' +
+        (s.id === curStyle) +
+        '"><span class="ttn"><b>' +
+        esc(s.name) +
+        '</b><small>' +
+        esc(s.blurb) +
+        '</small></span></button>',
+    ).join('') +
+    '</div>' +
+    '<div class="lab">colour skin · applies to any architecture</div>' +
     '<div class="ttgrid" id="ttGrid">' +
     TREE_THEMES.map(
       t =>
@@ -122,9 +153,33 @@ export function openThemes(onBack?: () => void) {
   const syncPreview = () => {
     const pv = $('tPrev')
     if (!pv) return
+    const st = treeStyleId(S.set.treeStyle)
+    pv.dataset.style = st
     pv.dataset.tree = treeThemeId(S.set.treeTheme)
     pv.classList.toggle('rarOn', !!S.set.rarity)
+    const sp = document.getElementById('tpSpine')
+    if (sp) sp.innerHTML = spineSVG(136, st, 4, 8)
+    const bs = document.getElementById('tpBase')
+    if (bs) bs.innerHTML = finishBaseSVG(st, 'tp-roots')
   }
+
+  box.querySelectorAll<HTMLElement>('#tsGrid button').forEach(
+    b =>
+      (b.onclick = () => {
+        S.set.treeStyle = treeStyleId(b.dataset.style)
+        box
+          .querySelectorAll<HTMLElement>('#tsGrid button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+        applyTheme()
+        saveSet()
+        syncPreview()
+        S.rowCache.clear()
+        S.pendingRender = true
+        renderList()
+        renderCaps(project().end)
+        requestAnimationFrame(progBar)
+      }),
+  )
 
   box.querySelectorAll<HTMLElement>('#ttGrid button').forEach(
     b =>

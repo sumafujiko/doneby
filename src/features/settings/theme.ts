@@ -1,7 +1,7 @@
 // Accent theme, light/dark and the motion setting.
 import { THEMES } from '../../core/content'
 import { S } from '../../core/state'
-import { treeThemeId } from '../../core/themes'
+import { treeStyleId, treeThemeId } from '../../core/themes'
 import { $ } from '../../core/util'
 import { applyLang } from './lang'
 
@@ -24,6 +24,7 @@ export function applyTheme() {
     delete root.dataset.theme
     r.colorScheme = ''
   }
+  root.dataset.style = treeStyleId(S.set.treeStyle)
   root.dataset.tree = treeThemeId(S.set.treeTheme)
   root.classList.toggle('rarityOn', !!S.set.rarity)
   const w = S.set.widgets || {}

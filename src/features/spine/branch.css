@@ -1,10 +1,11 @@
 /* The branch from each node to its leaf (spine/branch.ts): the leaf sits above its node, and a pixel branch climbs
    from the node to the leaf's inner edge. --bw: the branch's width (node edge to leaf), --bdy: how far the node
-   sits below the leaf's middle. Keep in step with WIDE and PHONE in branch.ts. */
+   sits below the leaf's middle, --sox: horizontal offset of the curved/piped spine at this row. */
 @layer look {
   .row {
     --bw: 18px;
     --bdy: 16px;
+    --sox: 0px;
     --bskew: 0deg;
     --bstretch: 1;
   }
@@ -13,7 +14,7 @@
     --bdy: 10px;
   }
   .row > .node {
-    translate: 0 var(--bdy);
+    translate: var(--sox, 0px) var(--bdy);
     z-index: 2;
   }
   #list .row > .it > .lnk {
@@ -28,17 +29,28 @@
     transform: skewY(var(--bskew)) scaleX(var(--bstretch));
     transition:
       transform 0.16s steps(4, end),
-      color 0.2s steps(2, end);
+      color 0.2s steps(2, end),
+      opacity 0.16s steps(3, end);
   }
+  /* Bridge the curved/piped spine horizontal offset cleanly so branches stay attached with zero gaps */
   #list .row.R > .it > .lnk {
-    left: calc(-1 * var(--bw));
+    width: calc(var(--bw) - var(--sox, 0px));
+    left: calc(-1 * (var(--bw) - var(--sox, 0px)));
     right: auto;
     transform-origin: 0 50%;
   }
   #list .row.L > .it > .lnk {
-    right: calc(-1 * var(--bw));
+    width: calc(var(--bw) + var(--sox, 0px));
+    right: calc(-1 * (var(--bw) + var(--sox, 0px)));
     left: auto;
     transform-origin: 100% 50%;
+  }
+  #list .row > .it > .lnk svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    fill: currentColor;
+    filter: drop-shadow(0 -1px 0 color-mix(in srgb, var(--stem-hi) 55%, transparent));
   }
   /* subtle hover perk: the pixel branch flexes and highlights when you point at its leaf */
   #list .row.R:not(.drag):hover > .it > .lnk {
@@ -49,19 +61,19 @@
     --bskew: 4deg;
     color: color-mix(in srgb, var(--stem-hi) 60%, var(--energy));
   }
-  /* while dragging or swiping: instant direct response without sluggish lag */
-  #list .row.drag > .it > .lnk,
+  /* Detached uproot look while dragging a leaf vertically: branch pulls cleanly free from the spine */
+  #list .row.drag.detached > .it > .lnk {
+    transition: none;
+    opacity: 0.45;
+    transform: scaleX(0.45) skewY(var(--bskew));
+    color: var(--energy);
+  }
   #list .row > .it.swpDone > .lnk {
     transition: none;
   }
   /* drawn for a right-hand leaf; a left-hand leaf mirrors the drawing */
   #list .row.L > .it > .lnk svg {
     scale: -1 1;
-  }
-  .lnk svg {
-    display: block;
-    fill: currentColor;
-    filter: drop-shadow(0 -1px 0 color-mix(in srgb, var(--stem-hi) 55%, transparent));
   }
   .lnk .bm {
     display: none;
@@ -72,7 +84,7 @@
   #list .row.done > .it > .lnk {
     color: var(--confirm);
   }
-  /* dropped into place: the branch grows out of the node in a few pixel steps */
+  /* dropped into place: the branch grows/bolts cleanly back into the node */
   #list .row.connect > .it > .lnk {
     background: none;
     color: var(--energy);
@@ -98,7 +110,8 @@
       display: block;
     }
     #list .row.L > .it > .lnk {
-      left: calc(-1 * var(--bw));
+      width: calc(var(--bw) - var(--sox, 0px));
+      left: calc(-1 * (var(--bw) - var(--sox, 0px)));
       right: auto;
       transform-origin: 0 50%;
     }
