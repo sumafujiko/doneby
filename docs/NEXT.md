@@ -7,7 +7,7 @@ and headless browser verification at 390px and 1280px in light and dark.
 
 ---
 
-## Phase 7 — Saved reusable plans & tree groups (current)
+## Phase 7 — Saved reusable plans & tree groups (done)
 
 - **Saved reusable plans (`Settings.plans[]`):** save today as a named day template (e.g. *Workday*, *Gym day*,
   *Weekend*) with its order, sizes, lengths, reps, rests, breaks and sides. Load (replace today, with safety
