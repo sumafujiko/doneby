@@ -1,45 +1,201 @@
-/* Phase 3 visual system: pixel-art trunk with bark texture, stem-connected leaf frames per size.
+/* Pixel-art tree visual system: 3-tone bark trunk, pixelated energy progress flow,
+   detailed 3-layer pixel diamond junctions, stem-connected leaf frames, and bounded done ticks.
    Loaded after spine.css and branch.css so tokens govern the tree without touching --cw / --ch sizes. */
 @layer look {
-  /* ===== spine -> pixel-art tree trunk ===== */
+  /* ===== spine -> 3-tone pixel-art tree trunk with bark knots & highlights ===== */
   #list::before {
     width: var(--trunk-w);
     transform: translateX(calc(-0.5 * var(--trunk-w)));
-    top: 8px;
-    bottom: 8px;
+    top: 6px;
+    bottom: 6px;
     opacity: 1;
     border-left: 1px solid var(--trunk-edge);
     border-right: 1px solid var(--trunk-edge);
     background-color: var(--trunk);
-    /* stepped 2px pixel bark knots repeating vertically along the trunk */
+    /* stepped 2px pixel bark knots + highlight grain repeating vertically along the trunk */
     background-image:
-      linear-gradient(90deg, var(--trunk-bark) 2px, transparent 2px),
-      linear-gradient(90deg, transparent 2px, var(--trunk-bark) 2px);
+      linear-gradient(90deg, var(--trunk-hi) 2px, transparent 2px),
+      linear-gradient(90deg, transparent 2px, var(--trunk-bark) 2px, var(--trunk-bark) 4px, transparent 4px),
+      linear-gradient(90deg, transparent 4px, var(--trunk-bark) 4px);
     background-size:
-      4px 10px,
-      4px 14px;
+      6px 14px,
+      6px 10px,
+      6px 18px;
     background-position:
+      0 4px,
       0 2px,
-      0 8px;
+      0 10px;
     background-repeat: repeat-y;
   }
   @media (max-width: 719px) {
     #list::before {
+      width: 6px;
       left: 15px;
-      transform: translateX(calc(-0.5 * var(--trunk-w)));
+      transform: translateX(-3px);
     }
   }
 
-  /* day progress bar wraps around the pixel trunk */
+  /* ===== pixelated energy progress bar flowing down the trunk to the root ===== */
   .prog {
-    width: calc(var(--trunk-w) + 6px);
-    margin-left: calc(-0.5 * (var(--trunk-w) + 6px));
-    background: color-mix(in srgb, var(--trunk-bark) 18%, transparent);
+    width: var(--trunk-w);
+    margin-left: calc(-0.5 * var(--trunk-w));
+    background: transparent;
+    overflow: visible;
+  }
+  @media (max-width: 719px) {
+    .prog {
+      width: 6px;
+      margin-left: -3px;
+    }
+  }
+  .prog i {
+    background-color: color-mix(in srgb, var(--energy) 38%, transparent);
+    background-image:
+      linear-gradient(
+        90deg,
+        transparent 1px,
+        color-mix(in srgb, #fff 55%, var(--energy)) 1px,
+        color-mix(in srgb, #fff 55%, var(--energy)) 3px,
+        var(--energy) 3px,
+        var(--energy) 5px,
+        transparent 5px
+      ),
+      repeating-linear-gradient(
+        180deg,
+        var(--energy) 0 4px,
+        color-mix(in srgb, var(--energy) 55%, transparent) 4px 6px,
+        color-mix(in srgb, #fff 35%, var(--energy)) 6px 8px,
+        transparent 8px 10px
+      );
+    background-size:
+      100% 100%,
+      100% 20px;
+    background-position:
+      0 0,
+      0 0;
+    box-shadow: 0 0 10px -1px color-mix(in srgb, var(--energy) 65%, transparent);
+    animation: energyFlow 1.6s steps(5, end) infinite;
+  }
+  @keyframes energyFlow {
+    0% {
+      background-position:
+        0 0,
+        0 0;
+    }
+    100% {
+      background-position:
+        0 0,
+        0 20px;
+    }
+  }
+  .prog i::after {
+    left: 50%;
+    right: auto;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    margin-top: -5px;
+    background: var(--energy);
+    clip-path: polygon(
+      40% 0%,
+      60% 0%,
+      60% 20%,
+      80% 20%,
+      80% 40%,
+      100% 40%,
+      100% 60%,
+      80% 60%,
+      80% 80%,
+      60% 80%,
+      60% 100%,
+      40% 100%,
+      40% 80%,
+      20% 80%,
+      20% 60%,
+      0% 60%,
+      0% 40%,
+      20% 40%,
+      20% 20%,
+      40% 20%
+    );
+    box-shadow: none;
+    filter: drop-shadow(0 0 5px var(--energy));
+    animation: energyTip 0.9s steps(2, end) infinite;
+  }
+  @keyframes energyTip {
+    0%,
+    100% {
+      scale: 1;
+    }
+    50% {
+      scale: 1.25;
+    }
+  }
+  html.calm .prog i,
+  html.calm .prog i::after {
+    animation: none;
   }
 
-  /* ===== card frames -> size-tiered pixel leaves ===== */
+  /* ===== detailed 3-layer pixel diamond junctions on the trunk ===== */
+  #list .row > .node {
+    --nb: var(--trunk-edge);
+    --nf: var(--trunk);
+    width: 18px;
+    height: 18px;
+    position: relative;
+  }
+  #list .row.minor > .node {
+    width: 12px;
+    height: 12px;
+  }
+  #list .row > .node::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 4px;
+    height: 4px;
+    margin: -2px 0 0 -2px;
+    background: var(--node-gem);
+    transform: none;
+    background-image: none;
+    transition:
+      background 0.2s steps(2, end),
+      scale 0.2s steps(2, end);
+  }
+  #list .row.minor > .node::after {
+    width: 2px;
+    height: 2px;
+    margin: -1px 0 0 -1px;
+  }
+  #list .row:hover > .node {
+    --nb: var(--energy);
+  }
+  #list .row:hover > .node::after {
+    background: var(--energy);
+    scale: 1.25;
+  }
+  #list .row.cur > .node {
+    --nb: var(--energy);
+    --nf: color-mix(in srgb, var(--energy) 24%, var(--bg));
+  }
+  #list .row.cur > .node::after {
+    background: var(--energy);
+    scale: 1.3;
+  }
+  #list .row.done > .node {
+    --nb: var(--confirm);
+    --nf: color-mix(in srgb, var(--confirm) 28%, var(--bg));
+  }
+  #list .row.done > .node::after {
+    background: var(--confirm);
+  }
+
+  /* ===== card frames -> size-tiered pixel leaves with theme tint ===== */
   #list .row > .it {
     background-color: var(--leaf-bg);
+    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--leaf-tint) 0);
+    background-size: 6px 6px;
     border-color: var(--leaf-md-edge);
   }
   #list .row.minor > .it {
@@ -47,19 +203,23 @@
   }
   #list .row.big > .it {
     border-color: var(--leaf-lg-edge);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--trunk-bark) 22%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--leaf-lg-edge) 28%, transparent);
   }
-  /* subtle inner-edge pixel stem notch where the branch meets the leaf */
+  /* crisp pixel stem collar where the branch joins the leaf's inner edge */
   #list .row.R > .it {
     border-left-width: 2px;
+    border-left-color: var(--stem);
   }
   #list .row.L > .it {
     border-right-width: 2px;
+    border-right-color: var(--stem);
   }
   @media (max-width: 719px) {
     #list .row.L > .it {
       border-right-width: 1px;
+      border-right-color: var(--leaf-md-edge);
       border-left-width: 2px;
+      border-left-color: var(--stem);
     }
   }
   /* corner bracket tokens per leaf size (active/hover/done rules in base.css still take over) */
@@ -73,7 +233,7 @@
     --k: var(--leaf-lg-crn);
   }
   #list .row.cur > .it {
-    border-color: var(--acc);
+    border-color: var(--energy);
   }
   /* completed leaves: pixel-dithered terminal style with bounded green checkmark tile (no solid color block, no overflow) */
   #list .row.done > .it {
@@ -128,10 +288,6 @@
   }
   #list .row.done > .it > .tick:hover .pxchk {
     fill: var(--confirm-on);
-  }
-  #list .row.done > .node {
-    border-color: var(--confirm);
-    background: var(--confirm);
   }
   /* play-mode and narrow leaves: keep names cleanly inside their column without overlapping timestamps */
   #list .row > .it .nm .tt {

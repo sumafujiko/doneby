@@ -53,6 +53,8 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
       el.style.translate = ''
       el.style.transformOrigin = ''
       r.style.perspective = ''
+      r.style.removeProperty('--bskew')
+      r.style.removeProperty('--bstretch')
       delete r.dataset.turning
       cue?.remove()
       cue = null
@@ -143,6 +145,8 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
         lean = (pct / 100) * 26
         el.style.rotate = 'y ' + (turnDir * lean).toFixed(1) + 'deg'
         el.style.translate = (turnDir * Math.min(12, dist * 0.14)).toFixed(1) + 'px 0'
+        r.style.setProperty('--bskew', (turnDir * lean * 0.55).toFixed(1) + 'deg')
+        r.style.setProperty('--bstretch', (1 + (pct / 100) * 0.22).toFixed(3))
       } else {
         const shift = Math.min(20, dist * 0.24) * dir
         el.style.setProperty('--swx', shift.toFixed(1) + 'px')

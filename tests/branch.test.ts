@@ -1,7 +1,14 @@
 // The branch from a spine node to its leaf (src/core/branch.ts). Run: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { branchCells, branchShape, branchSVG, type BranchShape, type Cell } from '../src/core/branch.ts'
+import {
+  branchCells,
+  branchShape,
+  branchSVG,
+  finishRootSVG,
+  type BranchShape,
+  type Cell,
+} from '../src/core/branch.ts'
 
 const SHAPES: BranchShape[] = ['organic', 'hook', 'straight']
 // every box the tree uses (desktop and phone, small and other leaves), and some odd ones
@@ -65,4 +72,20 @@ test('the SVG is square pixels on the 2px grid', () => {
   for (const m of svg.matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g))
     assert.ok([1, 2, 3, 4].every(i => +m[i] % 2 === 0))
   assert.ok(svg.includes('crispEdges'))
+})
+
+test('the finish root SVG stays on the 2px pixel grid inside 120×28', () => {
+  const svg = finishRootSVG()
+  assert.ok(svg.includes('crispEdges'))
+  let count = 0
+  for (const m of svg.matchAll(/x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)) {
+    const [x, y, w, h] = [1, 2, 3, 4].map(i => +m[i])
+    assert.ok(
+      [x, y, w, h].every(v => v % 2 === 0),
+      '2px grid: ' + m[0],
+    )
+    assert.ok(x >= 0 && y >= 0 && x + w <= 120 && y + h <= 28, 'inside bounds: ' + m[0])
+    count++
+  }
+  assert.ok(count >= 30, 'detailed pixel root has rich stepped geometry')
 })

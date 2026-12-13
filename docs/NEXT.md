@@ -47,13 +47,19 @@ and headless browser verification at 390px and 1280px in light and dark.
 - **3D physical green flip-to-complete & Auto-Side organization (`features/now/swipeDone.ts`, `Settings.autoSide`):**
   swiping an open tree leaf in Play mode leans and physically 3D-flips the card across the spine with an emerald-green confirmation gradient and pixel sparks; `card sides` (`Alternating`, `Done → Left`, `Done → Right`) in `◈ theme` and Settings organizes completed vs open cards live across the trunk.
 
+## Phase 11 — Pixel-art tree depth, energy flow, finish roots & expressive tree themes (done)
+
+- **3-tone pixel trunk & detailed diamond junctions (`spine/tree-look.css`):** upgraded trunk with bark knots & highlights, 3-layer stepped pixel diamond nodes (outer rim, dark bezel, glowing center gem), and cohesive trunk+branch wood palettes while leaves vary richly per style.
+- **Pixelated glowing energy progress bar (`spine/tree-look.css`, `spine/tree.ts`):** stepped pixel energy vein with glowing diamond-spark head flowing down the trunk toward the live current position / root (honoring `html.calm` reduced motion).
+- **Theme-colored fading pixel roots at Finish (`core/branch.ts` `finishRootSVG()`, `spine/caps.ts`, `spine/caps.css`):** 2px-grid pixel-art spreading root system dissolving into the finish dusk background on desktop and phone, lighting up its energy vein when the day completes.
+- **Movement-reactive pixel branches (`spine/branch.css`, `spine/tree.ts`, `spine/swipe.ts`, `now/swipeDone.ts`):** branches flex and highlight on hover, bend dynamically with vertical drag velocity, and lean with sideways flicks and Play-mode 3D green swipes.
+- **7 original tree themes (`core/themes.ts`, `spine/themes.css`, `features/themes/`):** added **Oak** (woodland green leaves on oak bark), **Sakura** (blossom-pink leaves on dark cherry bark), and **Glitch** (wacky cyber cyan/magenta/acid-lime leaves on circuit-violet bark) alongside Terminal, Cedar, Signal, and Nightfall, with an upgraded live mini-tree preview.
+
 ---
 
 ## Deferred until after features land
 
-- Dedicated polish & tech-debt pass: slimming and deduplicating `src/features/spine/spine.css` and removing the
-  last two legacy `!important` lines.
-- **Richer pixel tree art & reactive branches:** higher-detail pixel-art tree trunk, detailed pixel diamond
-  junctions connecting branches to leaves, and branches that bend/react dynamically during leaf movement and drag.
-- Checklists on leaves (as an alternative to reps) and XP / unlockable themes (future Phase 11+).
+- Dedicated polish & tech-debt pass: slimming and deduplicating `src/features/spine/spine.css`, removing the
+  last two legacy `!important` lines, tightening sticky plan-header opacity & modal backdrop contrast, and widening narrow icon-card title space.
+- Checklists on leaves (as an alternative to reps) and XP / unlockable themes (future Phase 12+).
 - Native Windows & mobile port via Tauri (only after the web app feature set is complete).

@@ -13,9 +13,12 @@ import {
   treeThemeId,
 } from '../src/core/themes.ts'
 
-test('four original tree themes exist with safe fallback to terminal', () => {
-  assert.deepEqual(TREE_THEME_IDS, ['terminal', 'cedar', 'signal', 'nightfall'])
-  assert.equal(TREE_THEMES.length, 4)
+test('seven original tree themes exist with safe fallback to terminal', () => {
+  assert.deepEqual(TREE_THEME_IDS, ['terminal', 'oak', 'sakura', 'glitch', 'cedar', 'signal', 'nightfall'])
+  assert.equal(TREE_THEMES.length, 7)
+  assert.equal(treeThemeId('oak'), 'oak')
+  assert.equal(treeThemeId('sakura'), 'sakura')
+  assert.equal(treeThemeId('glitch'), 'glitch')
   assert.equal(treeThemeId('cedar'), 'cedar')
   assert.equal(treeThemeId('nightfall'), 'nightfall')
   assert.equal(treeThemeId('unknown'), 'terminal')

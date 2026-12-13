@@ -1,14 +1,105 @@
 /* Phase 5 layered tree themes (Terminal, Cedar, Signal, Nightfall) and original rarity tiers
    (Routine, Steady, Keystone, Anchor). Pure CSS tokens — zero !important, square pixels only. */
 @layer base {
-  /* Terminal is the default in tokens.css; these override tree tokens cleanly in light and dark. */
+  /* Terminal is the default in tokens.css; every tree theme keeps trunk & branches in one wood/spine
+     palette while giving the leaves, energy flow, and fading pixel roots their own personality. */
+  :root[data-tree='oak'],
+  .tprev[data-tree='oak'] {
+    --trunk: light-dark(#b08256, #312012);
+    --trunk-bark: light-dark(#815835, #4d331d);
+    --trunk-hi: light-dark(#cfa174, #5e4026);
+    --trunk-edge: light-dark(#624023, #7a5434);
+    --stem: light-dark(#6c4829, #7d5635);
+    --stem-hi: light-dark(#9c6f44, #9c6e46);
+    --node-gem: light-dark(#529448, #6cc95f);
+    --energy: light-dark(#3b8f39, #5ee052);
+    --root-fade: light-dark(
+      color-mix(in srgb, #624023 30%, transparent),
+      color-mix(in srgb, #7a5434 38%, transparent)
+    );
+    --leaf-bg: light-dark(#f6fbf3, #0e150e);
+    --leaf-tint: light-dark(
+      color-mix(in srgb, #4ea854 7%, transparent),
+      color-mix(in srgb, #5ee052 7%, transparent)
+    );
+    --leaf-sm-edge: light-dark(#a4c49c, #273e26);
+    --leaf-md-edge: light-dark(#5e9c58, #3d6b3b);
+    --leaf-lg-edge: light-dark(#357a37, #59a853);
+    --leaf-sm-crn: light-dark(#7fae77, #3e633c);
+    --leaf-md-crn: light-dark(#448c42, #63bd5c);
+    --leaf-lg-crn: light-dark(#c78b26, #f0b23a);
+  }
+  :root[data-tree='sakura'],
+  .tprev[data-tree='sakura'] {
+    --trunk: light-dark(#8b636c, #29181e);
+    --trunk-bark: light-dark(#66424c, #422730);
+    --trunk-hi: light-dark(#aa818b, #56343f);
+    --trunk-edge: light-dark(#4d2e37, #6d4350);
+    --stem: light-dark(#593640, #754856);
+    --stem-hi: light-dark(#875c68, #996474);
+    --node-gem: light-dark(#d9608c, #ff99be);
+    --energy: light-dark(#de4f84, #ff85b3);
+    --root-fade: light-dark(
+      color-mix(in srgb, #593640 28%, transparent),
+      color-mix(in srgb, #754856 38%, transparent)
+    );
+    --leaf-bg: light-dark(#fff7fa, #170f13);
+    --leaf-tint: light-dark(
+      color-mix(in srgb, #f28eb2 9%, transparent),
+      color-mix(in srgb, #ff85b3 8%, transparent)
+    );
+    --leaf-sm-edge: light-dark(#e5bccb, #452935);
+    --leaf-md-edge: light-dark(#db88a7, #7a4258);
+    --leaf-lg-edge: light-dark(#c95582, #cf6992);
+    --leaf-sm-crn: light-dark(#d998b0, #693b4d);
+    --leaf-md-crn: light-dark(#d65e8c, #f58ab3);
+    --leaf-lg-crn: light-dark(#e03a77, #ffb5d1);
+  }
+  :root[data-tree='glitch'],
+  .tprev[data-tree='glitch'] {
+    --trunk: light-dark(#b5a7db, #19102e);
+    --trunk-bark: light-dark(#836ec4, #331f5c);
+    --trunk-hi: light-dark(#d4c9f5, #4d2e8a);
+    --trunk-edge: light-dark(#5c43a8, #7848e0);
+    --stem: light-dark(#5e44ad, #7f4ee8);
+    --stem-hi: light-dark(#8a6ee0, #a77dff);
+    --node-gem: light-dark(#00a8a0, #21f5e3);
+    --energy: light-dark(#d91b86, #21f5e3);
+    --root-fade: light-dark(
+      color-mix(in srgb, #5c43a8 30%, transparent),
+      color-mix(in srgb, #7848e0 40%, transparent)
+    );
+    --leaf-bg: light-dark(#faf7ff, #0b0916);
+    --leaf-tint: light-dark(
+      color-mix(in srgb, #21f5e3 7%, transparent),
+      color-mix(in srgb, #ff2ea6 7%, transparent)
+    );
+    --leaf-sm-edge: light-dark(#58bdb4, #1e6b68);
+    --leaf-md-edge: light-dark(#d92e92, #a82474);
+    --leaf-lg-edge: light-dark(#5a9e00, #88f026);
+    --leaf-sm-crn: light-dark(#00a89f, #21f5e3);
+    --leaf-md-crn: light-dark(#e01b8d, #ff47b2);
+    --leaf-lg-crn: light-dark(#6bb800, #a8ff35);
+  }
   :root[data-tree='cedar'],
   .tprev[data-tree='cedar'] {
     --trunk: light-dark(#c7a382, #2b1d13);
     --trunk-bark: light-dark(#9a714d, #4b3220);
+    --trunk-hi: light-dark(#debca0, #61412b);
     --trunk-edge: light-dark(#785334, #6b4930);
-    --stem: light-dark(#4e7a4a, #6ca466);
+    --stem: light-dark(#7f5939, #735035);
+    --stem-hi: light-dark(#a87c56, #966a47);
+    --node-gem: light-dark(#4e7a4a, #6ca466);
+    --energy: light-dark(#b86327, #e38642);
+    --root-fade: light-dark(
+      color-mix(in srgb, #785334 28%, transparent),
+      color-mix(in srgb, #6b4930 38%, transparent)
+    );
     --leaf-bg: light-dark(#fcfaf5, #12110e);
+    --leaf-tint: light-dark(
+      color-mix(in srgb, #6ca466 5%, transparent),
+      color-mix(in srgb, #6ca466 5%, transparent)
+    );
     --leaf-sm-edge: light-dark(#c9bda9, #312921);
     --leaf-md-edge: light-dark(#8ea386, #3d5239);
     --leaf-lg-edge: light-dark(#7c5838, #704c2e);
@@ -20,9 +111,18 @@
   .tprev[data-tree='signal'] {
     --trunk: light-dark(#cfd3da, #15171c);
     --trunk-bark: light-dark(#969ea9, #2b303a);
+    --trunk-hi: light-dark(#e3e6ec, #3b4250);
     --trunk-edge: light-dark(#565d68, #4b5260);
-    --stem: light-dark(#c24624, #eb5d34);
+    --stem: light-dark(#5d6572, #525a6a);
+    --stem-hi: light-dark(#87909e, #727c8f);
+    --node-gem: light-dark(#c24624, #ff5b36);
+    --energy: light-dark(#d71921, #ff5b36);
+    --root-fade: light-dark(
+      color-mix(in srgb, #565d68 25%, transparent),
+      color-mix(in srgb, #4b5260 35%, transparent)
+    );
     --leaf-bg: light-dark(#ffffff, #0b0c0f);
+    --leaf-tint: transparent;
     --leaf-sm-edge: light-dark(#bfc5cf, #262b34);
     --leaf-md-edge: light-dark(#767f8c, #3d4554);
     --leaf-lg-edge: light-dark(#c24624, #e0522b);
@@ -34,9 +134,21 @@
   .tprev[data-tree='nightfall'] {
     --trunk: light-dark(#c8d0e2, #151a28);
     --trunk-bark: light-dark(#96a3c4, #283350);
+    --trunk-hi: light-dark(#dfe5f2, #38466d);
     --trunk-edge: light-dark(#6778a3, #435580);
-    --stem: light-dark(#4e69a8, #7594d9);
+    --stem: light-dark(#6778a3, #4c6091);
+    --stem-hi: light-dark(#8f9fc7, #6e85bd);
+    --node-gem: light-dark(#4e69a8, #9ab4f5);
+    --energy: light-dark(#3e5296, #8cb0ff);
+    --root-fade: light-dark(
+      color-mix(in srgb, #6778a3 28%, transparent),
+      color-mix(in srgb, #435580 38%, transparent)
+    );
     --leaf-bg: light-dark(#f8faff, #0d1018);
+    --leaf-tint: light-dark(
+      color-mix(in srgb, #7594d9 6%, transparent),
+      color-mix(in srgb, #7594d9 6%, transparent)
+    );
     --leaf-sm-edge: light-dark(#c4cde0, #232b40);
     --leaf-md-edge: light-dark(#8295c4, #3b4b75);
     --leaf-lg-edge: light-dark(#546ca8, #6986cc);

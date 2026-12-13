@@ -2,7 +2,7 @@
 // Pure, zero-DOM and zero runtime imports so node --test can run it directly.
 import type { Size } from './types'
 
-export type TreeThemeId = 'terminal' | 'cedar' | 'signal' | 'nightfall'
+export type TreeThemeId = 'terminal' | 'oak' | 'sakura' | 'glitch' | 'cedar' | 'signal' | 'nightfall'
 export type RarityId = 'routine' | 'steady' | 'keystone' | 'anchor'
 
 export interface TreeThemeDef {
@@ -26,13 +26,31 @@ export const TREE_THEMES: TreeThemeDef[] = [
     id: 'terminal',
     name: 'Terminal',
     blurb: 'Crisp stone trunk & clean monochrome frames',
-    swatches: ['#d8d3ca', '#b9b1a4', '#707070'],
+    swatches: ['#d8d3ca', '#958c7e', '#707070'],
+  },
+  {
+    id: 'oak',
+    name: 'Oak',
+    blurb: 'Warm oak trunk & branches with lush woodland leaves',
+    swatches: ['#7b5332', '#52341d', '#4ea854'],
+  },
+  {
+    id: 'sakura',
+    name: 'Sakura',
+    blurb: 'Dark cherry bark & branches with blossom-pink leaves',
+    swatches: ['#54343c', '#3b2229', '#f28eb2'],
+  },
+  {
+    id: 'glitch',
+    name: 'Glitch',
+    blurb: 'Wacky neon-circuit trunk with cyber cyan & magenta leaves',
+    swatches: ['#2a1b47', '#ff2ea6', '#21f5e3'],
   },
   {
     id: 'cedar',
     name: 'Cedar',
-    blurb: 'Warm timber bark & quiet moss stems',
-    swatches: ['#8b6343', '#5c3f28', '#5e8c5a'],
+    blurb: 'Redwood timber bark & warm parchment-moss leaves',
+    swatches: ['#8b6343', '#5c3f28', '#6ca466'],
   },
   {
     id: 'signal',
@@ -43,8 +61,8 @@ export const TREE_THEMES: TreeThemeDef[] = [
   {
     id: 'nightfall',
     name: 'Nightfall',
-    blurb: 'Cool slate-indigo trunk & silver-blue stems',
-    swatches: ['#3d4a6b', '#273049', '#6e88c4'],
+    blurb: 'Cool twilight-indigo trunk & moonlit silver-blue leaves',
+    swatches: ['#3d4a6b', '#273049', '#7594d9'],
   },
 ]
 

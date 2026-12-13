@@ -127,6 +127,8 @@ export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement) {
     lean = Math.max(0, Math.min(14, along * 0.35))
     card.style.rotate = 'y ' + dir * lean + 'deg'
     card.style.translate = dir * Math.max(-4, Math.min(10, along * 0.25)) + 'px 0'
+    r.style.setProperty('--bskew', (dir * lean * 0.7).toFixed(1) + 'deg')
+    r.style.setProperty('--bstretch', (1 + Math.min(0.24, Math.max(0, along) * 0.006)).toFixed(3))
     list.classList.toggle(to === 'L' ? 'aimL' : 'aimR', along > 8)
   }
   const stop = () => {
@@ -134,6 +136,8 @@ export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement) {
     document.removeEventListener('pointerup', up)
     document.removeEventListener('pointercancel', up)
     list.classList.remove('aimL', 'aimR')
+    r.style.removeProperty('--bskew')
+    r.style.removeProperty('--bstretch')
   }
   const back = () => {
     stop()

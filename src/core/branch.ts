@@ -126,3 +126,97 @@ export function branchSVG(w: number, h: number, px = 2, shape = branchShape(w, h
     '</svg>'
   )
 }
+
+/**
+ * Pixel-art spreading tree root system for the finish cap (120 × 28 on a strict 2px pixel grid).
+ * Connects cleanly to the bottom of the center trunk and pixel-fades outward & downward into the background.
+ */
+export function finishRootSVG(cls = 'rootSvg') {
+  // All coordinates are exact multiples of 2px for crisp square-pixel rendering.
+  const rects: [x: number, y: number, w: number, h: number, c: string, op?: string][] = [
+    // Trunk neck joining the finish node
+    [54, 0, 2, 6, 'rt-edge'],
+    [64, 0, 2, 6, 'rt-edge'],
+    [56, 0, 8, 6, 'rt-core'],
+    [58, 0, 4, 8, 'rt-vein'],
+    [56, 2, 2, 2, 'rt-bark'],
+    [62, 4, 2, 2, 'rt-bark'],
+    // Upper crown flare spreading left & right
+    [48, 4, 6, 2, 'rt-edge'],
+    [66, 4, 6, 2, 'rt-edge'],
+    [46, 6, 28, 4, 'rt-core'],
+    [42, 6, 4, 2, 'rt-edge'],
+    [74, 6, 4, 2, 'rt-edge'],
+    [50, 6, 4, 2, 'rt-bark'],
+    [66, 6, 4, 2, 'rt-bark'],
+    [54, 8, 12, 2, 'rt-vein'],
+    // Primary left, center, and right roots stepping down
+    [34, 8, 12, 4, 'rt-core'],
+    [74, 8, 12, 4, 'rt-core'],
+    [32, 8, 2, 4, 'rt-edge'],
+    [86, 8, 2, 4, 'rt-edge'],
+    [38, 10, 4, 2, 'rt-bark'],
+    [78, 10, 4, 2, 'rt-bark'],
+    [48, 10, 8, 4, 'rt-core'],
+    [64, 10, 8, 4, 'rt-core'],
+    [56, 10, 8, 6, 'rt-bark'],
+    [58, 10, 4, 6, 'rt-vein'],
+    // Secondary root forks (mid fade)
+    [22, 12, 14, 2, 'rt-edge', '0.85'],
+    [84, 12, 14, 2, 'rt-edge', '0.85'],
+    [26, 14, 10, 2, 'rt-core', '0.8'],
+    [84, 14, 10, 2, 'rt-core', '0.8'],
+    [40, 12, 8, 4, 'rt-bark', '0.85'],
+    [72, 12, 8, 4, 'rt-bark', '0.85'],
+    [50, 14, 6, 4, 'rt-edge', '0.75'],
+    [64, 14, 6, 4, 'rt-edge', '0.75'],
+    [58, 16, 4, 4, 'rt-vein', '0.75'],
+    // Outer tendrils & pixel-dissolve soil speckles (fading down)
+    [14, 14, 8, 2, 'rt-edge', '0.6'],
+    [98, 14, 8, 2, 'rt-edge', '0.6'],
+    [18, 16, 6, 2, 'rt-bark', '0.5'],
+    [96, 16, 6, 2, 'rt-bark', '0.5'],
+    [34, 16, 6, 2, 'rt-edge', '0.6'],
+    [80, 16, 6, 2, 'rt-edge', '0.6'],
+    [44, 18, 6, 2, 'rt-bark', '0.55'],
+    [70, 18, 6, 2, 'rt-bark', '0.55'],
+    [56, 20, 8, 2, 'rt-edge', '0.5'],
+    // Distant fading pixel tips
+    [6, 16, 4, 2, 'rt-edge', '0.35'],
+    [110, 16, 4, 2, 'rt-edge', '0.35'],
+    [12, 20, 4, 2, 'rt-bark', '0.3'],
+    [104, 20, 4, 2, 'rt-bark', '0.3'],
+    [28, 20, 4, 2, 'rt-edge', '0.35'],
+    [88, 20, 4, 2, 'rt-edge', '0.35'],
+    [42, 22, 4, 2, 'rt-edge', '0.3'],
+    [74, 22, 4, 2, 'rt-edge', '0.3'],
+    [54, 24, 4, 2, 'rt-bark', '0.28'],
+    [62, 24, 4, 2, 'rt-bark', '0.28'],
+    [58, 26, 4, 2, 'rt-vein', '0.25'],
+  ]
+  const body = rects
+    .map(
+      ([x, y, w, h, c, op]) =>
+        '<rect class="' +
+        c +
+        '" x="' +
+        x +
+        '" y="' +
+        y +
+        '" width="' +
+        w +
+        '" height="' +
+        h +
+        '"' +
+        (op ? ' opacity="' + op + '"' : '') +
+        '/>',
+    )
+    .join('')
+  return (
+    '<svg class="' +
+    cls +
+    '" width="120" height="28" viewBox="0 0 120 28" shape-rendering="crispEdges" aria-hidden="true">' +
+    body +
+    '</svg>'
+  )
+}

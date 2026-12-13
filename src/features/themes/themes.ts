@@ -1,5 +1,6 @@
 // Phase 5 Theme Editor (edit mode & Settings): app colour, light/dark, tree theme, and rarity on/off,
 // with a live pixel-art preview of a small tree.
+import { finishRootSVG } from '../../core/branch'
 import { THEMES } from '../../core/content'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
@@ -21,7 +22,7 @@ function previewHTML(tree: TreeThemeId, rarityOn: boolean) {
     tree +
     '" aria-label="Live preview of the tree theme">' +
     '<div class="tp-sky tp-dawn"><span></span><b>wake up</b></div>' +
-    '<div class="tp-trunk">' +
+    '<div class="tp-trunk"><span class="tp-energy" aria-hidden="true"></span>' +
     '<div class="tp-row L">' +
     '<div class="tp-leaf sm" data-tier="routine"><span class="tp-crn"></span><span class="tp-stem"></span><b>Breakfast</b><i>15m</i></div>' +
     '<span class="tp-node"></span>' +
@@ -39,7 +40,9 @@ function previewHTML(tree: TreeThemeId, rarityOn: boolean) {
     '<div class="tp-leaf md" data-tier="anchor"><span class="tp-crn"></span><span class="tp-stem"></span><b>Deep work</b><em>anchor</em></div>' +
     '</div>' +
     '</div>' +
-    '<div class="tp-sky tp-dusk"><span></span><b>finish</b></div>' +
+    '<div class="tp-sky tp-dusk"><span></span><b>finish</b>' +
+    finishRootSVG('tp-roots') +
+    '</div>' +
     '</div>'
   )
 }

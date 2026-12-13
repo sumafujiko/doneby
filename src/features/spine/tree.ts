@@ -481,13 +481,21 @@ export function progBar() {
         y = Math.max(0, Math.min(h, rr.top - sr.top - top + f * rr.height))
       }
     }
+  } else {
+    // Edit mode: flow energy down to the live now root (when past hours exist) or the latest done leaf
+    const nr = document.getElementById('nowRoot')
+    const hasPast = !!document.querySelector('#list .row.past, #list .row.done')
+    if (hasPast && nr) {
+      const nb = nr.getBoundingClientRect()
+      y = Math.max(0, Math.min(h, nb.top + nb.height / 2 - sr.top - top))
+    }
   }
   const st = pg.style
   st.setProperty('--pt', top + 'px')
   st.setProperty('--ph', h + 'px')
   st.setProperty('--px', a.left + a.width / 2 - sr.left + 'px')
   st.setProperty('--pf', y + 'px')
-  pg.classList.toggle('on', !!d.startedAt && !!c)
+  pg.classList.toggle('on', y > 2)
   const nt = document.getElementById('nrTime')
   if (nt) nt.textContent = hm(Date.now())
   const nl = document.getElementById('nrLbl')
@@ -1172,6 +1180,13 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     const vel = ev.clientY - lastY
     lastY = ev.clientY
     r.style.transform = 'rotate(' + Math.max(-0.8, Math.min(0.8, vel * 0.12)) + 'deg)'
+    if (!S.RM) {
+      const sideSign = r.classList.contains('L') ? -1 : 1
+      const skew = Math.max(-18, Math.min(18, vel * 0.85)) * sideSign
+      const stretch = 1 + Math.min(0.28, Math.abs(vel) * 0.014)
+      r.style.setProperty('--bskew', skew.toFixed(1) + 'deg')
+      r.style.setProperty('--bstretch', stretch.toFixed(3))
+    }
     // which way it moves: the stream and chevron follow; it stretches a little with speed; dust trails behind
     if (Math.abs(vel) > 1) {
       r.classList.toggle('gu', vel < 0)

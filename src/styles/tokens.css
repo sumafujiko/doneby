@@ -22,14 +22,20 @@
     --wrap-w: 720px;
     --wrap-px: 16px;
 
-    /* tree visual system (Phase 3): trunk, bark texture, stems, leaf frames per size, sky dissolves */
-    --trunk: light-dark(#d8d3ca, #1b1a18);
-    --trunk-bark: light-dark(#b9b1a4, #322f2a);
-    --trunk-edge: light-dark(#a49b8d, #403c36);
-    --trunk-w: 6px;
-    --stem: color-mix(in srgb, var(--trunk-edge) 88%, var(--mut));
-    --stem-active: var(--acc);
+    /* tree visual system: 3-tone pixel trunk, harmonized branches, leaf frames per size, energy & root fade */
+    --trunk: light-dark(#d8d3ca, #1d1b18);
+    --trunk-bark: light-dark(#b4ab9d, #36322c);
+    --trunk-hi: light-dark(#ece8e1, #2b2823);
+    --trunk-edge: light-dark(#958c7e, #4b463e);
+    --trunk-w: 8px;
+    --stem: color-mix(in srgb, var(--trunk-edge) 82%, var(--trunk-bark));
+    --stem-hi: var(--trunk-hi);
+    --stem-active: var(--energy);
+    --node-gem: color-mix(in srgb, var(--trunk-hi) 60%, var(--mut));
+    --energy: var(--acc);
+    --root-fade: color-mix(in srgb, var(--trunk-edge) 28%, transparent);
     --leaf-bg: var(--sf);
+    --leaf-tint: transparent;
     --leaf-sm-edge: color-mix(in srgb, var(--line) 85%, var(--trunk-edge));
     --leaf-md-edge: color-mix(in srgb, var(--mut) 42%, var(--line));
     --leaf-lg-edge: color-mix(in srgb, var(--ink) 32%, var(--line));
