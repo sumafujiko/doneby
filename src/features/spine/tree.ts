@@ -303,8 +303,9 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
         '</span></button>'
       : '<span class="tt">' +
         (ic ? '<span class="icw">' + ic + '</span>' : '') +
+        '<span class="tn">' +
         esc(info(it).t) +
-        '</span>') +
+        '</span></span>') +
     (valueText(it) ? '<small class="tv">' + esc(valueText(it)) + '</small>' : '') +
     (done || minor
       ? ''

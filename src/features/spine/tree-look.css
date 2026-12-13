@@ -76,4 +76,17 @@
   #list .row.done > .it {
     border-color: var(--acc);
   }
+  /* play-mode and narrow leaves: keep names cleanly inside their column without overlapping timestamps */
+  #list .row > .it .nm .tt {
+    max-width: 100%;
+    min-width: 0;
+  }
+  #list .row.minor:not(.done) > .it:has(> span.h) {
+    grid-template-columns: 10px minmax(0, 1fr) auto 10px;
+  }
+  @media (max-width: 719px) {
+    #list .row:not(.done) > .it:has(> span.h) {
+      grid-template-columns: 10px minmax(0, 1fr) auto 10px;
+    }
+  }
 }

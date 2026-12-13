@@ -74,6 +74,14 @@ setTimeout(() => {
   on($('capB'), openBed)
 }
 document.addEventListener('pointerdown', unlockAudio, { capture: true })
+let progRaf = 0
+window.addEventListener('resize', () => {
+  if (progRaf) return
+  progRaf = requestAnimationFrame(() => {
+    progRaf = 0
+    progBar()
+  })
+})
 setInterval(() => {
   const c = cur()
   if (c && S.timer && S.timer.id === tid(c)) {

@@ -11,10 +11,17 @@ export function applyTheme() {
   document.documentElement.classList.toggle('calm', S.RM)
   document.documentElement.classList.remove('retro')
   const t = THEMES.find(x => x[0] === S.set.theme) || THEMES[0],
-    r = document.documentElement.style
+    root = document.documentElement,
+    r = root.style
   r.setProperty('--acc', t[1])
   r.setProperty('--on', t[2])
-  r.colorScheme = S.set.scheme === 'light' ? 'light' : S.set.scheme === 'dark' ? 'dark' : ''
+  if (S.set.scheme === 'light' || S.set.scheme === 'dark') {
+    root.dataset.theme = S.set.scheme
+    r.colorScheme = S.set.scheme
+  } else {
+    delete root.dataset.theme
+    r.colorScheme = ''
+  }
   const w = S.set.widgets || {}
   $('cofSec').hidden = w.coffee !== true && !(S.day && S.day.coffee && S.day.coffee.length > 0)
   window.dispatchEvent(new Event('themechange'))
