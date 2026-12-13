@@ -21,6 +21,7 @@ const CHEV =
   '<svg viewBox="0 0 7 4" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="2" height="1"/><rect x="5" y="0" width="2" height="1"/><rect x="1" y="1" width="2" height="1"/><rect x="4" y="1" width="2" height="1"/><rect x="2" y="2" width="3" height="1"/><rect x="3" y="3" width="1" height="1"/></svg>'
 import { moduleTemplate, userModule, userModules } from '../../core/modules'
 import { openImport } from '../io/io'
+import { openModule, openModules } from '../modules/modules'
 
 /** Turn a module id, a built-in key or a template into a template (null if it is gone). */
 const asTpl = (x: string | CardTpl): CardTpl | null =>
@@ -70,8 +71,8 @@ export function addTemplate(t: CardTpl, afterId?: string) {
   return it
 }
 
-/** The Add sheet. With `afterId`, the new leaf goes right after that one instead of at the end. */
-export function openAdd(afterId?: string) {
+/** The Add sheet: two tabs — General, and Create your own. With `afterId`, the new leaf goes right after that one. */
+export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'general') {
   const root: HTMLElement = box
   const afterIt = afterId ? D().items.find(i => i.id === afterId) : undefined
   const { gen, mods, lib } = addChoices()
@@ -79,6 +80,7 @@ export function openAdd(afterId?: string) {
   const pool = gen.concat(yours)
   // size comes first and applies to whatever is added: small = one task (no reps), medium, big (reps)
   let w: Size = 'mid'
+  let activeTab: 'general' | 'create' = initialTab
   const needsReps = (t: CardTpl) => t.k === 'read' // Reading is reps by nature
   const repsAt = (t: CardTpl) => (sizeAllowsReps(w) ? t.reps : undefined)
   const lenOf = (t: CardTpl) => (repsAt(t) ? repsAt(t) + '×' : '') + t.m + ' min'
@@ -103,22 +105,63 @@ export function openAdd(afterId?: string) {
     '<h4>' +
     (afterIt ? 'Add after ' + esc(title(afterIt)) : 'Add to today') +
     '</h4>' +
+    '<div class="addtabs" role="tablist" aria-label="Add activity">' +
+    '<button role="tab" id="atGen" data-tab="general" aria-selected="' +
+    (activeTab === 'general') +
+    '" aria-controls="apGen" tabindex="' +
+    (activeTab === 'general' ? 0 : -1) +
+    '">General</button>' +
+    '<button role="tab" id="atOwn" data-tab="create" aria-selected="' +
+    (activeTab === 'create') +
+    '" aria-controls="apOwn" tabindex="' +
+    (activeTab === 'create' ? 0 : -1) +
+    '">Create your own</button>' +
+    '</div>' +
     '<div class="lab">1 · size</div>' +
     chipRow('aW', ['minor', 'mid', 'major'], w, v => SIZE_LAB[v as Size]) +
     '<p class="hint" id="aWh">' +
     SIZE_HINT.mid +
-    '</p><div class="lab">2 · general</div><div class="tiles">' +
-    gen.map((x, i) => tile(x, i)).join('') +
-    '</div>' +
-    '<div class="lab">yours</div>' +
+    '</p>' +
+    '<div class="addpanel" role="tabpanel" id="apGen" aria-labelledby="atGen"' +
+    (activeTab === 'general' ? '' : ' hidden') +
+    '><div class="lab">2 · general</div>' +
+    (gen.length
+      ? '<div class="tiles">' + gen.map((x, i) => tile(x, i)).join('') + '</div>'
+      : '<p class="hint">Every built-in activity is already on today’s plan.</p>') +
+    '<div class="opts"><button id="cImp">Paste a plan from an AI<small>a .doneby.json file or its text</small></button></div></div>' +
+    '<div class="addpanel" role="tabpanel" id="apOwn" aria-labelledby="atOwn"' +
+    (activeTab === 'create' ? '' : ' hidden') +
+    '><div class="opts"><button class="p" id="cNewMod">+ New module<small>set icon, length, reps, details to track &amp; quick links</small></button></div>' +
+    '<div class="lab">your modules &amp; cards</div>' +
     (yours.length
       ? '<div class="tiles">' + yours.map((x, i) => tile(x, gen.length + i)).join('') + '</div>'
-      : '<p class="hint">Anything you add below is kept here for next time.</p>') +
-    '<div class="lab">or your own</div><div class="fld"><input id="cT" placeholder="Name" aria-label="Activity name"><input id="cM" type="number" inputmode="numeric" value="30" min="1" step="5" aria-label="Minutes"></div>' +
-    '<div class="opts"><button class="p" id="cA">Add</button><button id="cImp">Paste a plan from an AI<small>a .doneby.json file or its text</small></button>' +
-    '<button id="cx">Cancel</button>' +
-    '</div>'
+      : '<p class="hint">Modules you create or cards you add below appear here.</p>') +
+    '<div class="lab">quick one-off activity</div><div class="fld"><input id="cT" placeholder="Name" aria-label="Activity name"><input id="cM" type="number" inputmode="numeric" value="30" min="1" step="5" aria-label="Minutes"></div>' +
+    '<div class="opts"><button class="p" id="cA">Add to today</button><button id="cAllMods">Edit all modules<small>built-in and yours, export or import</small></button></div></div>' +
+    '<div class="opts"><button id="cx">Cancel</button></div>'
   openSheet()
+  const tabs = [...root.querySelectorAll<HTMLElement>('.addtabs [role="tab"]')]
+  const pickTab = (tab: 'general' | 'create', focusTab = false) => {
+    activeTab = tab
+    root.querySelector('.tdet')?.remove()
+    root.querySelectorAll('.tx').forEach(x => x.setAttribute('aria-expanded', 'false'))
+    open = null
+    tabs.forEach(t => {
+      const on = t.dataset.tab === tab
+      t.setAttribute('aria-selected', String(on))
+      t.tabIndex = on ? 0 : -1
+      q('#' + t.getAttribute('aria-controls')!, root).hidden = !on
+      if (on && focusTab) t.focus()
+    })
+  }
+  tabs.forEach(t => {
+    t.onclick = () => pickTab(t.dataset.tab as 'general' | 'create')
+    t.onkeydown = e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      e.preventDefault()
+      pickTab(activeTab === 'general' ? 'create' : 'general', true)
+    }
+  })
   /** Tiles follow the chosen size: reps only where the size has them; Reading needs medium or big. */
   const paint = () => {
     q('#aWh', root).textContent = SIZE_HINT[w]
@@ -247,6 +290,9 @@ export function openAdd(afterId?: string) {
     saveSet()
     add(Object.assign({ extra: true }, o))
   }
+  q('#cNewMod', root).onclick = () =>
+    openModule(undefined, { afterId, onBack: () => openAdd(afterId, 'create') })
+  q('#cAllMods', root).onclick = () => openModules()
   q('#cImp', root).onclick = () => openImport()
   q('#cx', root).onclick = closeSheet
 }

@@ -1,4 +1,5 @@
 // Brings a saved day up to date with the current data model. Runs on every load; safe to run twice.
+import { syncCoffeeLeaf } from './coffee'
 import { normalizeReps } from './reps'
 import type { Day, Item, Side } from './types'
 import { DEF, EXTRAS } from './content'
@@ -83,6 +84,8 @@ export function migrate(d: Day) {
     if (i.ic == null) i.ic = df.ic || ''
     if (!i.t) i.t = df.t || 'Activity'
   })
+  // legacy Day.coffee stays readable and populates a Coffee module leaf's count detail when present
+  if (d.coffee && d.coffee.length) syncCoffeeLeaf(d, false)
   // time moves forward: finished activities sit at the top, in the order they were finished
   const dn = d.items.filter(i => i.status === 'done').sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0))
   if (dn.length) {

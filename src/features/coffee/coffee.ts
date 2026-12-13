@@ -1,12 +1,15 @@
-// The coffee log.
-import type { Cafe, Cup } from '../../core/types'
+// The legacy coffee log widget (Coffee is now a module with cups/where/spend details; Day.coffee stays readable).
+import type { Cafe, Cup, Day } from '../../core/types'
 import { DRINKS } from '../../core/content'
+import { syncCoffeeLeaf } from '../../core/coffee'
+import { moduleIdOf } from '../../core/modules'
 import { D, DATE } from '../../core/plan'
 import { S } from '../../core/state'
-import { save, saveSet } from '../../core/store'
+import { listDays, save, saveSet } from '../../core/store'
 import { eur, hm } from '../../core/time'
 import { $, esc } from '../../core/util'
 import { countUp, flipTo } from '../../fx/text'
+import { render } from '../render'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 
 /* coffee */
@@ -14,6 +17,8 @@ export function renderCoffee(pop?: boolean) {
   const d = D(),
     n = d.coffee.length,
     spent = d.coffee.reduce((a, c) => a + (c.p || 0), 0)
+  // Coffee is a module now; keep the legacy widget visible only when enabled in Settings or when today has legacy cups.
+  $('cofSec').hidden = (S.set.widgets || {}).coffee !== true && n === 0
   const b = $('cofN')
   if (b.textContent !== String(n)) {
     if (pop && b.textContent.length === String(n).length) flipTo(b, String(n))
@@ -56,8 +61,10 @@ export function renderCoffee(pop?: boolean) {
           const row = x.closest('.cup'),
             go = () => {
               D().coffee.splice(+x.dataset.i!, 1)
+              const synced = syncCoffeeLeaf(D(), true)
               save()
-              renderCoffee(true)
+              if (synced) render()
+              else renderCoffee(true)
             }
           if (S.RM) go()
           else
@@ -69,7 +76,9 @@ export function renderCoffee(pop?: boolean) {
 }
 export function logCup(c: Cup, btn?: HTMLElement) {
   D().coffee.push(c)
+  const synced = syncCoffeeLeaf(D(), true)
   save()
+  if (synced) render()
   renderCoffee(true)
   if (!S.RM && btn) {
     const f = document.createElement('span')
@@ -192,22 +201,40 @@ export function openNewCafe() {
   $('cx').onclick = openCafePick
 }
 export async function coffeeCSV() {
-  let days = [D()]
+  const byDate = new Map<string, Day>(listDays().map(x => [x.date, x]))
+  byDate.set(DATE, D())
   if (S.db) {
     try {
       const q = await S.db.collection('days').get()
-      days = q.docs.map((x: any) => x.data())
-      if (!days.some(x => x.date === DATE)) days.push(D())
+      q.docs.forEach((x: any) => {
+        const d = x.data() as Day
+        if (d && d.date && d.date !== DATE) byDate.set(d.date, d)
+      })
     } catch (e) {}
   }
   const rows = [['date', 'time', 'cafe', 'drink', 'price_eur']]
-  days
+  ;[...byDate.values()]
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
-    .forEach(x =>
-      (x.date === DATE ? D() : x).coffee?.forEach(c =>
-        rows.push([x.date, hm(c.t), c.w, c.dr || 'Cappuccino', (c.p || 0).toFixed(2)]),
-      ),
-    )
+    .forEach(x => {
+      const day = x.date === DATE ? D() : x
+      if (day.coffee && day.coffee.length) {
+        day.coffee.forEach(c =>
+          rows.push([day.date, hm(c.t), c.w, c.dr || 'Cappuccino', (c.p || 0).toFixed(2)]),
+        )
+        return
+      }
+      // days tracked through the Coffee module (no legacy Day.coffee entries)
+      day.items?.forEach(it => {
+        if (it.status === 'dropped' || moduleIdOf(it) !== 'coffee') return
+        const cups = Number(it.values?.cups || 0)
+        if (!cups) return
+        const where = String(it.values?.where || 'Coffee module')
+        const spend = Number(it.values?.spend || 0)
+        const each = cups > 0 && spend > 0 ? spend / cups : 0
+        const t = it.doneAt ? hm(it.doneAt) : ''
+        for (let i = 0; i < cups; i++) rows.push([day.date, t, where, 'Coffee', each.toFixed(2)])
+      })
+    })
   return rows
     .map(r =>
       r.map(v => (/[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v)).join(','),

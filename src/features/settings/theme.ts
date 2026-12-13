@@ -16,6 +16,6 @@ export function applyTheme() {
   r.setProperty('--on', t[2])
   r.colorScheme = S.set.scheme === 'light' ? 'light' : S.set.scheme === 'dark' ? 'dark' : ''
   const w = S.set.widgets || {}
-  $('cofSec').hidden = w.coffee === false
+  $('cofSec').hidden = w.coffee !== true && !(S.day && S.day.coffee && S.day.coffee.length > 0)
   window.dispatchEvent(new Event('themechange'))
 }

@@ -14,7 +14,7 @@ export const S = {
     lastCafe: 'Home',
     theme: 'Red',
     scheme: 'system',
-    widgets: { coffee: true, links: false },
+    widgets: { coffee: false, links: false },
     lib: [],
     libV: 1,
   } as Settings,

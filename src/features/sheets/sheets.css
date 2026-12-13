@@ -386,6 +386,42 @@
   }
 }
 @layer look {
+  /* Phase 4 Add sheet tabs: General vs Create your own */
+  .addtabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    margin: 0 0 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .addtabs [role='tab'] {
+    min-height: 40px;
+    padding: 0 10px;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--mut);
+    font:
+      700 12px 'Space Mono',
+      monospace;
+    text-transform: lowercase;
+    letter-spacing: 0.3px;
+  }
+  .addtabs [role='tab'] + [role='tab'] {
+    border-left: 1px solid var(--line);
+  }
+  .addtabs [role='tab'][aria-selected='true'] {
+    background: var(--sf);
+    color: var(--ink);
+    border-bottom-color: var(--acc);
+  }
+  .addtabs [role='tab']:hover:not([aria-selected='true']) {
+    color: var(--ink);
+  }
+  .addpanel[hidden] {
+    display: none;
+  }
   /* module fields in the edit sheet */
   .flds {
     display: grid;

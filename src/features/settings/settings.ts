@@ -13,7 +13,7 @@ import { coffeeCSV } from '../coffee/coffee'
 import { render } from '../render'
 import { box, chipRow, closeSheet, openSheet } from '../sheets/sheet'
 import { applyTheme } from './theme'
-import { valueText } from '../../core/modules'
+import { moduleIdOf, valueText } from '../../core/modules'
 import { openModules } from '../modules/modules'
 import { copyPlanningPrompt, copyTodayForAI, exportAll, exportToday, openImport } from '../io/io'
 
@@ -71,8 +71,8 @@ export function openSettings() {
     '<div class="lab">animations</div>' +
     chipRow('mo', ['smooth', 'reduced'], S.set.motion || 'smooth') +
     '<div class="lab">widgets</div><div class="tg"><button id="wC" aria-pressed="' +
-    (w.coffee !== false) +
-    '">Coffee<i></i></button><button id="wL" aria-pressed="' +
+    (w.coffee === true) +
+    '">Legacy coffee counter<i></i></button><button id="wL" aria-pressed="' +
     (w.links !== false) +
     '">Reading links<i></i></button></div>' +
     '<div class="lab">all breaks</div><div class="chips" id="gG">' +
@@ -137,7 +137,7 @@ export function openSettings() {
   )
   const tg = (id: string, k: 'coffee' | 'links') => {
     $(id).onclick = () => {
-      S.set.widgets = Object.assign({ coffee: true, links: true }, S.set.widgets)
+      S.set.widgets = Object.assign({ coffee: false, links: true }, S.set.widgets)
       S.set.widgets[k] = !S.set.widgets[k]
       $(id).setAttribute('aria-pressed', String(S.set.widgets[k]))
       applyTheme()
@@ -346,6 +346,9 @@ export function md() {
         d.coffee.map(c => hm(c.t) + ' ' + c.w + (c.dr && c.w !== 'Home' ? ' (' + c.dr + ')' : '')).join(', '),
       '',
     )
+  } else {
+    const cl = it.find(i => i.status !== 'dropped' && moduleIdOf(i) === 'coffee' && i.values?.cups)
+    if (cl) L.push('## Coffee', '', valueText(cl), '')
   }
   if (d.wrap && (d.wrap.tidy || d.wrap.raw)) L.push('## Note', '', (d.wrap.tidy || d.wrap.raw)!, '')
   return L.join('\n')

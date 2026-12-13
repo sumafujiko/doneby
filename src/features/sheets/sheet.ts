@@ -19,6 +19,7 @@ import {
   userModule,
 } from '../../core/modules'
 import { saveSet } from '../../core/store'
+import { openModule } from '../modules/modules'
 
 export const sheet = $('sheet'),
   box = $('box')
@@ -166,7 +167,7 @@ export function openDur(it: Item) {
     '<div class="lab">details</div><div class="flds" id="flds">' +
     fieldsHTML(it) +
     '</div>' +
-    '<div class="opts"><button class="p" id="cx">Done</button><button id="eMod">Save as a module<small>reuse it with its details, and give it to an AI</small></button><button id="eDel">Remove from today</button></div>'
+    '<div class="opts"><button class="p" id="cx">Done</button><button id="eEditMod">Edit module<small>links, details to track, default length &amp; size</small></button><button id="eMod">Save as a module<small>save this leaf’s size &amp; length as the template</small></button><button id="eDel">Remove from today</button></div>'
   openSheet()
   st.bind($('stp'))
   rs.bind($('rst'))
@@ -254,6 +255,18 @@ export function openDur(it: Item) {
     closeSheet()
   }
   bindFields(it)
+  $('eEditMod').onclick = () => {
+    sv()
+    const id = moduleIdOf(it),
+      has = !!findModule(id)
+    openModule(has ? id : undefined, {
+      onBack: () => openDur(it),
+      onSaved: () => {
+        S.pendingRender = true
+        openDur(it)
+      },
+    })
+  }
   $('eMod').onclick = () => {
     sv()
     const id = moduleIdOf(it),

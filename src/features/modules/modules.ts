@@ -75,8 +75,14 @@ const meta = (m: Module) =>
   (m.reps ? m.reps + ' × ' + m.minutes + ' min' : m.minutes + ' min') +
   (m.fields && m.fields.length ? ' · ' + m.fields.map(f => f.label).join(', ') : '')
 
+export interface ModuleEditorOpts {
+  onBack?: () => void
+  onSaved?: (m: Module) => void
+  afterId?: string
+}
+
 /** One module's details. With no id, a new module. */
-export function openModule(id?: string) {
+export function openModule(id?: string, opts?: ModuleEditorOpts) {
   const base = id ? allModules().find(m => m.id === id) : undefined
   const m: Module = base
     ? JSON.parse(JSON.stringify(base))
@@ -209,14 +215,20 @@ export function openModule(id?: string) {
     const out = collect()
     if (!out) return
     store(out)
-    openModules()
+    S.pendingRender = true
+    if (opts?.onSaved) opts.onSaved(out)
+    else if (opts?.onBack) opts.onBack()
+    else openModules()
   }
   $('mdAdd').onclick = () => {
     const out = collect()
     if (!out) return
     store(out)
-    const d = D()
-    d.items.push(mkFrom(moduleTemplate(out), new Set(d.items.map(i => i.id))))
+    const d = D(),
+      it = mkFrom(moduleTemplate(out), new Set(d.items.map(i => i.id))),
+      at = opts?.afterId ? d.items.findIndex(i => i.id === opts.afterId) : -1
+    if (at >= 0) d.items.splice(at + 1, 0, it)
+    else d.items.push(it)
     S.justDone.add('')
     advance()
     save()
@@ -235,9 +247,11 @@ export function openModule(id?: string) {
       }
       removeUserModule(id!)
       saveSet()
-      openModules()
+      S.pendingRender = true
+      if (opts?.onBack) opts.onBack()
+      else openModules()
     }
-  $('mdBack').onclick = openModules
+  $('mdBack').onclick = () => (opts?.onBack ? opts.onBack() : openModules())
 }
 
 const keyOf = (label: string) =>

@@ -230,13 +230,18 @@ export function bindRing(c: Item) {
   }
 }
 /** Quick links on the card: from the user's module if they changed it, else the built-in ones. */
-const linksOf = (c: Item): [string, string][] | undefined => {
+const linksOf = (c: Item): { links?: [string, string][]; custom: boolean } => {
   const um = userModule(moduleIdOf(c))
-  return um ? um.links?.filter(l => /^https?:\/\//i.test(l.url)).map(l => [l.name, l.url]) : KIT[c.k]
+  if (um)
+    return {
+      links: um.links?.filter(l => /^https?:\/\//i.test(l.url)).map(l => [l.name, l.url]),
+      custom: true,
+    }
+  return { links: KIT[c.k], custom: false }
 }
 export const kit = (c: Item) => {
-  const L = linksOf(c)
-  return L && L.length && !c.shrunk && (S.set.widgets || {}).links !== false
+  const { links: L, custom } = linksOf(c)
+  return L && L.length && !c.shrunk && (custom || (S.set.widgets || {}).links !== false)
     ? '<div class="kit">' +
         L.map(
           ([n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(n) + ' ↗</a>',

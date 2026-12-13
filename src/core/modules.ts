@@ -3,6 +3,7 @@
 // same id as a built-in one overrides its definition (name, fields…); the card key `k` of built-ins never changes.
 import type { Field, Module, SizeName, Value } from './format'
 import type { CardTpl, Item, Size } from './types'
+import { COFFEE_FIELDS } from './coffee'
 import { DEF, EXTRAS, KIT } from './content'
 import { S } from './state'
 import { title } from './plan'
@@ -26,6 +27,7 @@ const FIELDS: Record<string, Field[]> = {
   'fun-reading': [book],
   gym: [{ key: 'focus', label: 'Focus', type: 'text' }],
   run: [{ key: 'distance', label: 'Distance', type: 'number', unit: 'km' }],
+  coffee: COFFEE_FIELDS,
 }
 
 let builtins: Module[] | null = null
