@@ -5,7 +5,7 @@
 
 export const FORMAT = 1
 
-export type SizeName = 'small' | 'medium' | 'big'
+export type SizeName = 'small' | 'medium' | 'big' | 'anchor'
 export type RarityName = 'routine' | 'steady' | 'keystone' | 'anchor'
 export type FieldType = 'text' | 'number' | 'choice' | 'tags'
 export type Value = string | number | string[]
@@ -91,7 +91,7 @@ export interface Checked {
   file?: DonebyFile
 }
 
-const SIZES = ['small', 'medium', 'big'],
+const SIZES = ['small', 'medium', 'big', 'anchor'],
   RARITY_NAMES = ['routine', 'steady', 'keystone', 'anchor'],
   TYPES = ['text', 'number', 'choice', 'tags']
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
@@ -181,7 +181,7 @@ export function checkFile(x: unknown): Checked {
 
 function checkCommon(o: Record<string, unknown>, at: string, e: string[]) {
   if (o.size !== undefined && !SIZES.includes(o.size as string))
-    e.push(at + '.size must be small, medium or big')
+    e.push(at + '.size must be small, medium, big or anchor')
   if (o.reps !== undefined && !(Number.isInteger(o.reps) && isNum(o.reps, 0, 20)))
     e.push(at + '.reps must be a whole number from 0 to 20')
   if (o.icon !== undefined && typeof o.icon !== 'string') e.push(at + '.icon must be text (an emoji)')

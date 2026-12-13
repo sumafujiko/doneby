@@ -64,7 +64,12 @@ and headless browser verification at 390px and 1280px in light and dark.
 
 - **Stationary Rep `+ −`, Unified Rep Styling, Branch Snip Scissors, Lower Finish Root & Pre-Wake Earlier Tray (`controls.css`, `breaks.css`, `caps.css`, `tree.ts`, `index.html`):** moved `+ −` rep buttons to the stationary top-outer edge of `.it` (zero shift when adding/removing reps) and styled rep tiles/progress bars to match the leaf's theme and uniform `34–36px` height; added branch-snip pixel scissors (`.lsnip`) with a safe 5-second Undo toast; moved finish roots to the bottom edge of the finish gradient with a quiet sneaky pixel-dotted line continuing down to optional `awake/by`; centered `#nowRoot` cleanly on the spine and placed the live real-time `#preWake` (`+ add earlier`) tray above Wake Up.
 
-## Phase 12 (Pass 2 — next) — 4th Leaf Size (XL / Anchor) & Floaty 4×4 Pixel Grid Resize UX
+## Phase 12 (Pass 2) — 4th Leaf Size (XL / Anchor) & Floaty 4×4 Pixel Grid Resize UX (built on `tree`, browser check pending)
+
+- **4 sizes ↔ 4 rarity tiers (`core/size.ts`, `core/types.ts`, `core/themes.ts`, `core/reps.ts`):** added `Size = 'xl'` (saved/exported as `anchor`), mapping 1-to-1 to the Anchor rarity; sizes are now small 0.54/46px, medium 0.72/68px, big 0.86/88px, anchor 0.98/112px (tested against `spine.css`). Anchor cards can have reps and can't shrink below big while reps exist.
+- **Floaty 4×4 pixel grid resize (`core/size.ts` `gridFromPointer`, `spine/resize.ts`, `tree-look.css`):** dragging a corner now floats the leaf under the pointer (±10% fine-tune) with a live 4×4 grid HUD (1–4 squares small, 5–8 medium, 9–12 big, 13–16 anchor) showing cols×rows, tier and rarity name; arrow keys step across all 4 sizes.
+- **Anchor everywhere:** Add sheet, Edit sheet, module editor, pips and file format accept `anchor`.
+- Still to verify in a browser (390px and 1280px, light and dark): live grid HUD while dragging, anchor leaf at 390px with no overflow, keyboard stepping to anchor.
 
 - Add a 4th leaf size (`xl` / Pillar → **Anchor** rarity) so all 4 rarity tiers map 1-to-1 to card sizes.
 - Upgrade corner resizing into a floaty **4×4 pixel grid** (1–4 Small/Routine, 5–8 Medium/Steady, 9–12 Big/Keystone, 13–16 XL/Anchor) with smooth ±10% fine-tuning around the pointer.

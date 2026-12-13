@@ -2,7 +2,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { DIM_MAX, DIM_MIN, SIZES, SIZE_H, SIZE_W, dimToSave, fitSize, nearestSize } from '../src/core/size.ts'
+import {
+  DIM_MAX,
+  DIM_MIN,
+  SIZES,
+  SIZE_H,
+  SIZE_W,
+  dimToSave,
+  fitSize,
+  gridForSize,
+  gridFromPointer,
+  nearestSize,
+  sizeFromGridCells,
+} from '../src/core/size.ts'
 
 test('the size table matches the CSS (spine.css --cw and --ch per size)', () => {
   const css = readFileSync('src/features/spine/spine.css', 'utf8')
@@ -14,6 +26,7 @@ test('the size table matches the CSS (spine.css --cw and --ch per size)', () => 
   assert.deepEqual(rule('.row'), { w: SIZE_W.mid, h: SIZE_H.mid })
   assert.deepEqual(rule('.row.minor'), { w: SIZE_W.minor, h: SIZE_H.minor })
   assert.deepEqual(rule('.row.big'), { w: SIZE_W.major, h: SIZE_H.major })
+  assert.deepEqual(rule('.row.xl'), { w: SIZE_W.xl, h: SIZE_H.xl })
 })
 
 test("each size's own width and height picks that size", () => {
@@ -22,20 +35,48 @@ test("each size's own width and height picks that size", () => {
 
 test('fine-tuning stays within ±10%, whatever the pointer does', () => {
   for (let wr = 0.2; wr < 1.4; wr += 0.03)
-    for (let h = 20; h < 140; h += 7) {
+    for (let h = 20; h < 150; h += 7) {
       const f = fitSize(wr, h)
       assert.ok(f.fw >= DIM_MIN && f.fw <= DIM_MAX && f.fh >= DIM_MIN && f.fh <= DIM_MAX)
     }
 })
 
 test('sizes that are not allowed are never picked (reps in the way)', () => {
-  assert.equal(fitSize(SIZE_W.minor, SIZE_H.minor, ['mid', 'major']).w, 'mid')
-  assert.equal(fitSize(SIZE_W.minor, SIZE_H.minor, ['major']).w, 'major')
+  assert.equal(fitSize(SIZE_W.minor, SIZE_H.minor, ['mid', 'major', 'xl']).w, 'mid')
+  assert.equal(fitSize(SIZE_W.minor, SIZE_H.minor, ['major', 'xl']).w, 'major')
 })
 
-test('the three sizes stay apart: the biggest medium is still smaller than the smallest big', () => {
-  assert.ok(SIZE_W.minor * DIM_MAX < SIZE_W.mid * DIM_MIN || SIZE_H.minor * DIM_MAX < SIZE_H.mid * DIM_MIN)
+test('all four sizes stay apart even at ±10% fine-tune', () => {
+  assert.ok(SIZE_H.minor * DIM_MAX < SIZE_H.mid * DIM_MIN)
   assert.ok(SIZE_H.mid * DIM_MAX < SIZE_H.major * DIM_MIN)
+  assert.ok(SIZE_H.major * DIM_MAX < SIZE_H.xl * DIM_MIN)
+})
+
+test('4x4 grid maps 1-4 small, 5-8 medium, 9-12 big, 13-16 anchor with smooth ±10% fine-tune', () => {
+  assert.equal(sizeFromGridCells(1), 'minor')
+  assert.equal(sizeFromGridCells(4), 'minor')
+  assert.equal(sizeFromGridCells(5), 'mid')
+  assert.equal(sizeFromGridCells(8), 'mid')
+  assert.equal(sizeFromGridCells(9), 'major')
+  assert.equal(sizeFromGridCells(12), 'major')
+  assert.equal(sizeFromGridCells(13), 'xl')
+  assert.equal(sizeFromGridCells(16), 'xl')
+  assert.deepEqual(gridForSize('xl'), [4, 4])
+
+  const sm = gridFromPointer(SIZE_W.minor, SIZE_H.minor)
+  assert.equal(sm.w, 'minor')
+  assert.ok(sm.cells >= 1 && sm.cells <= 4)
+
+  const anchor = gridFromPointer(SIZE_W.xl, SIZE_H.xl)
+  assert.equal(anchor.w, 'xl')
+  assert.ok(anchor.cells >= 13 && anchor.cells <= 16)
+  assert.ok(anchor.fw >= DIM_MIN && anchor.fw <= DIM_MAX)
+  assert.ok(anchor.fh >= DIM_MIN && anchor.fh <= DIM_MAX)
+
+  // Respects allowed sizes when reps block shrinking
+  const blocked = gridFromPointer(SIZE_W.minor, SIZE_H.minor, ['major', 'xl'])
+  assert.equal(blocked.wanted, 'minor')
+  assert.equal(blocked.w, 'major')
 })
 
 test('a fine-tuning within 1.5% of the size is not saved; others are rounded and clamped', () => {

@@ -111,7 +111,9 @@
     color: var(--ink);
   }
   #list .row.big > .subs .sgrid > .set,
-  #list .row.big > .subs .sqw > .set.rbar {
+  #list .row.big > .subs .sqw > .set.rbar,
+  #list .row.xl > .subs .sgrid > .set,
+  #list .row.xl > .subs .sqw > .set.rbar {
     border-color: var(--leaf-lg-edge);
   }
   #list .row.R > .subs .sgrid > .set:first-child,

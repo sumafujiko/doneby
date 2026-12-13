@@ -144,10 +144,11 @@ export function isRarityId(id?: unknown): id is RarityId {
   return typeof id === 'string' && RARITY_IDS.includes(id as RarityId)
 }
 
-/** Default rarity tier derived from a leaf's size. */
+/** Default rarity tier derived from a leaf's size (1-to-1 across all 4 sizes & tiers). */
 export function defaultRarityForSize(w?: Size): RarityId {
   if (w === 'minor') return 'routine'
   if (w === 'major') return 'keystone'
+  if (w === 'xl') return 'anchor'
   return 'steady'
 }
 

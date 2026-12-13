@@ -8,9 +8,10 @@ import { DEF, EXTRAS, KIT } from './content'
 import { S } from './state'
 import { title } from './plan'
 
-export const sizeName = (w?: Size): SizeName => (w === 'minor' ? 'small' : w === 'mid' ? 'medium' : 'big')
+export const sizeName = (w?: Size): SizeName =>
+  w === 'minor' ? 'small' : w === 'mid' ? 'medium' : w === 'xl' ? 'anchor' : 'big'
 export const sizeOf = (s?: SizeName): Size | undefined =>
-  s === 'small' ? 'minor' : s === 'medium' ? 'mid' : s === 'big' ? 'major' : undefined
+  s === 'small' ? 'minor' : s === 'medium' ? 'mid' : s === 'big' ? 'major' : s === 'anchor' ? 'xl' : undefined
 
 /** A module id from a name: "Fun reading" → "fun-reading". */
 export const slug = (t: string) =>

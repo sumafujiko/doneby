@@ -297,7 +297,7 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
   return (
     '<div class="row ' +
     side +
-    (it.w === 'major' ? ' big' : '') +
+    (it.w === 'xl' ? ' xl' : it.w === 'major' ? ' big' : '') +
     (done ? ' done' : '') +
     (isC ? ' cur' : '') +
     (past ? ' past' : '') +
@@ -322,9 +322,9 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
         SCISSORS +
         '</button>'
       : '') +
-    (ed && (it.w === 'major' || (isR && !minor))
+    (ed && (it.w === 'major' || it.w === 'xl' || (isR && !minor))
       ? '<span class="rctl">' +
-        (it.w === 'major' || isR
+        (it.w === 'major' || it.w === 'xl' || isR
           ? '<button class="radd" aria-label="' +
             (isR ? 'Add a rep to ' : 'Add reps to ') +
             esc(title(it)) +

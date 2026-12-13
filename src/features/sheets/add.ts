@@ -11,11 +11,12 @@ import { esc, q } from '../../core/util'
 import { advance } from '../spine/actions'
 import { box, chipRow, closeSheet, openSheet, stepper } from './sheet'
 
-const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big' }
+const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'anchor' }
 const SIZE_HINT: Record<Size, string> = {
-  minor: 'small · one task, no reps',
-  mid: 'medium · the usual',
-  major: 'big · can be split into reps, with rests between',
+  minor: 'small (routine) · 1–4 grid squares, one task, no reps',
+  mid: 'medium (steady) · 5–8 grid squares, the usual',
+  major: 'big (keystone) · 9–12 grid squares, supports reps',
+  xl: 'anchor (xl) · 13–16 grid squares, defining pillar of the day',
 }
 /** A pixel chevron: open the details. */
 const CHEV =
@@ -133,7 +134,7 @@ export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'ge
     '">Create your own</button>' +
     '</div>' +
     '<div class="lab">1 · size</div>' +
-    chipRow('aW', ['minor', 'mid', 'major'], w, v => SIZE_LAB[v as Size]) +
+    chipRow('aW', ['minor', 'mid', 'major', 'xl'], w, v => SIZE_LAB[v as Size]) +
     '<p class="hint" id="aWh">' +
     SIZE_HINT.mid +
     '</p>' +

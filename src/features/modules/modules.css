@@ -19,6 +19,9 @@
   .pips.r-big b {
     background: var(--acc);
   }
+  .pips.r-anchor b {
+    background: #e5a120;
+  }
 
   /* the list of modules */
   .mlist {

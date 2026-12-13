@@ -79,7 +79,7 @@ export const nextRep = (it: Item, now = Date.now()) => tapRep(it, repsDoneOf(it)
 // ---- sizes ----
 // Small is a standalone task: no reps. Medium and big can have reps. A card with reps can't become small,
 // and a big card with reps can't shrink at all, until its reps are removed (they are never dropped silently).
-const RANK: Record<Size, number> = { minor: 0, mid: 1, major: 2 }
+const RANK: Record<Size, number> = { minor: 0, mid: 1, major: 2, xl: 3 }
 
 /** Can a card of this size have reps? */
 export const sizeAllowsReps = (w?: Size) => w !== 'minor'
@@ -89,6 +89,8 @@ export function resizeBlock(it: Item, w: Size) {
   if (w === it.w || !isRepCard(it)) return ''
   if (it.w === 'major' && RANK[w] < RANK.major)
     return 'a big card with reps can’t shrink: remove its reps first'
+  if (it.w === 'xl' && RANK[w] < RANK.major)
+    return 'an anchor card with reps can’t shrink below big: remove its reps first'
   if (w === 'minor') return 'small cards have no reps: remove its reps first'
   return ''
 }

@@ -146,8 +146,8 @@ export function openDur(it: Item) {
     '<div class="lab">size</div>' +
     chipRow(
       'eW',
-      ['small', 'medium', 'big'],
-      it.w === 'minor' ? 'small' : it.w === 'mid' ? 'medium' : 'big',
+      ['small', 'medium', 'big', 'anchor'],
+      it.w === 'minor' ? 'small' : it.w === 'mid' ? 'medium' : it.w === 'xl' ? 'anchor' : 'big',
     ) +
     '<div class="lab">look · rarity tiers: routine, steady, keystone, anchor (or toggle all in Theme)</div>' +
     chipRow('eS', ['plain', 'rarity'], it.skin === 'rarity' ? 'rarity' : 'plain') +
@@ -207,7 +207,9 @@ export function openDur(it: Item) {
   box.querySelectorAll<HTMLElement>('#eW button').forEach(
     b =>
       (b.onclick = () => {
-        const w = ({ small: 'minor', medium: 'mid', big: 'major' } as Record<string, Size>)[b.dataset.v!],
+        const w = ({ small: 'minor', medium: 'mid', big: 'major', anchor: 'xl' } as Record<string, Size>)[
+            b.dataset.v!
+          ],
           why = resizeBlock(it, w)
         if (why) return note('#eW', why)
         resize(it, w)

@@ -23,13 +23,19 @@ import { modulesFile } from '../../core/exchange'
 import { advance } from '../spine/actions'
 import { box, chipRow, closeSheet, openSheet, stepper } from '../sheets/sheet'
 
-const SIZES: SizeName[] = ['small', 'medium', 'big']
+const SIZES: SizeName[] = ['small', 'medium', 'big', 'anchor']
 const RARITY_OPTS = ['auto', ...RARITY_IDS]
 const TYPES: FieldType[] = ['text', 'number', 'choice', 'tags']
 
-/** Rarity pips: one, two or three square pixels for small, medium, big. */
+/** Rarity pips: one, two, three or four square pixels for small, medium, big, anchor. */
 export const pips = (s?: SizeName) =>
-  '<i class="pips r-' + (s || 'medium') + '" aria-label="' + (s || 'medium') + '"><b></b><b></b><b></b></i>'
+  '<i class="pips r-' +
+  (s || 'medium') +
+  '" aria-label="' +
+  (s || 'medium') +
+  '">' +
+  '<b></b>'.repeat(s === 'anchor' ? 4 : 3) +
+  '</i>'
 
 const isBuiltin = (id: string) => builtinModules().some(m => m.id === id)
 

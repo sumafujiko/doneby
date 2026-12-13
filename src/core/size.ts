@@ -1,15 +1,15 @@
-// Leaf sizes on the tree: small, medium and big each have their own width (a share of their side of the tree)
-// and height. Within a size a leaf can be fine-tuned ±10% (saved as Item.dim). No DOM here: the resize gesture
-// (features/spine/resize.ts) asks these functions which size a pointer position means. The CSS (spine.css,
-// --cw and --ch per size) uses the same numbers; tests/size.test.ts checks that they agree.
+// Leaf sizes on the tree: 4 tiers (small / medium / big / anchor) mapping 1-to-1 to the 4 rarity tiers,
+// driven by a floaty 4×4 pixel grid (1–4 small, 5–8 medium, 9–12 big, 13–16 anchor) with ±10% fine-tuning
+// (saved as Item.dim). No DOM here: features/spine/resize.ts asks these functions what a pointer position means.
+// The CSS (spine.css, --cw and --ch per size) uses the same numbers; tests/size.test.ts checks that they agree.
 import type { Size } from './types'
 
-export const SIZES: Size[] = ['minor', 'mid', 'major']
+export const SIZES: Size[] = ['minor', 'mid', 'major', 'xl']
 /** width as a share of the leaf's side of the tree */
-export const SIZE_W: Record<Size, number> = { minor: 0.56, mid: 0.74, major: 0.91 }
+export const SIZE_W: Record<Size, number> = { minor: 0.54, mid: 0.72, major: 0.86, xl: 0.98 }
 /** height in px (a leaf may grow taller to fit its content) */
-export const SIZE_H: Record<Size, number> = { minor: 46, mid: 70, major: 90 }
-/** fine-tuning range within a size */
+export const SIZE_H: Record<Size, number> = { minor: 46, mid: 68, major: 88, xl: 112 }
+/** fine-tuning range within a size (±10%) */
 export const DIM_MIN = 0.9,
   DIM_MAX = 1.1
 
@@ -29,6 +29,56 @@ export function nearestSize(wr: number, h: number, allowed: Size[] = SIZES): Siz
 export function fitSize(wr: number, h: number, allowed: Size[] = SIZES) {
   const w = nearestSize(wr, h, allowed)
   return { w, fw: clampDim(wr / SIZE_W[w]), fh: clampDim(h / SIZE_H[w]) }
+}
+
+/** Map total highlighted squares (1..16) on the 4×4 resize grid to one of the 4 leaf sizes / rarities. */
+export function sizeFromGridCells(cells: number): Size {
+  const n = Math.max(1, Math.min(16, Math.round(cells)))
+  if (n <= 4) return 'minor'
+  if (n <= 8) return 'mid'
+  if (n <= 12) return 'major'
+  return 'xl'
+}
+
+/** Default representative (cols, rows) on the 4×4 grid for each leaf size. */
+export function gridForSize(w: Size): [cols: 1 | 2 | 3 | 4, rows: 1 | 2 | 3 | 4] {
+  if (w === 'minor') return [2, 2]
+  if (w === 'mid') return [3, 2]
+  if (w === 'major') return [3, 3]
+  return [4, 4]
+}
+
+export interface GridFit {
+  cols: 1 | 2 | 3 | 4
+  rows: 1 | 2 | 3 | 4
+  cells: number
+  wanted: Size
+  w: Size
+  fw: number
+  fh: number
+}
+
+/**
+ * Floaty 4×4 grid resize: turns continuous pointer width-share `wr` and height `h` into a 4×4 cell rectangle
+ * (`cols × rows`), derives the tier from total squares (1–4 small, 5–8 medium, 9–12 big, 13–16 anchor),
+ * respects `allowed` sizes (e.g. when reps block shrinking), and keeps smooth ±10% fine-tuning under the pointer.
+ */
+export function gridFromPointer(wr: number, h: number, allowed: Size[] = SIZES): GridFit {
+  const cols = Math.max(1, Math.min(4, Math.round(((wr - 0.36) / (1.02 - 0.36)) * 3 + 1))) as 1 | 2 | 3 | 4
+  const rows = Math.max(1, Math.min(4, Math.round(((h - 36) / (118 - 36)) * 3 + 1))) as 1 | 2 | 3 | 4
+  const cells = cols * rows
+  const wanted = sizeFromGridCells(cells)
+  const from = allowed.length ? allowed : SIZES
+  const w = from.includes(wanted) ? wanted : nearestSize(wr, h, from)
+  return {
+    cols,
+    rows,
+    cells,
+    wanted,
+    w,
+    fw: clampDim(wr / SIZE_W[w]),
+    fh: clampDim(h / SIZE_H[w]),
+  }
 }
 
 /** The fine-tuning to save: none when it is within 1.5% of the size's own, else rounded to 2 decimals. */

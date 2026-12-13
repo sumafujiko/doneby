@@ -6,7 +6,7 @@ import type { SavedPlan, TreeGroup } from './plans'
 import type { TreeStyleId, TreeThemeId } from './themes'
 import type { AutoSide } from './timeline'
 
-export type Size = 'minor' | 'mid' | 'major' // small, medium, big
+export type Size = 'minor' | 'mid' | 'major' | 'xl' // small, medium, big, anchor (xl)
 export type Side = 'L' | 'R'
 export type Status = 'todo' | 'done' | 'dropped'
 

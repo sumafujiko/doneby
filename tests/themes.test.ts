@@ -50,6 +50,7 @@ test('rarity defaults by leaf size and respects valid per-module overrides', () 
   assert.equal(defaultRarityForSize('minor'), 'routine')
   assert.equal(defaultRarityForSize('mid'), 'steady')
   assert.equal(defaultRarityForSize('major'), 'keystone')
+  assert.equal(defaultRarityForSize('xl'), 'anchor')
   assert.equal(defaultRarityForSize(undefined), 'steady')
 
   // per-module override wins over size

@@ -286,6 +286,93 @@
     border-color: var(--leaf-lg-edge);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--leaf-lg-edge) 28%, transparent);
   }
+  /* 4th leaf size (xl / Anchor): bold pillar presence mapping to the Anchor rarity tier */
+  #list .row.xl > .it {
+    border-color: color-mix(in srgb, #e5a120 68%, var(--leaf-lg-edge));
+    box-shadow:
+      inset 0 3px 0 color-mix(in srgb, #e5a120 75%, var(--energy)),
+      inset 0 0 0 1px color-mix(in srgb, #e5a120 26%, transparent);
+  }
+  #list .row.xl .nm {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  #list .row.xl > .it > .tm b {
+    font-size: min(30px, 7.2cqw);
+  }
+  #list .row.xl:not(.cur):not(.done) > .it:not(:hover) > .crn {
+    --k: #e5a120;
+    --cl: 11px;
+    opacity: 1;
+  }
+  /* Floaty smooth corner resizing + live 4×4 pixel grid HUD */
+  #list .row.sizing > .it {
+    transition:
+      width 0.08s ease-out,
+      min-height 0.08s ease-out;
+  }
+  html.calm #list .row.sizing > .it {
+    transition: none;
+  }
+  .szgrid {
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    transform: translateX(-50%);
+    z-index: 8;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border: 1px solid var(--gcol, var(--energy));
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    box-shadow:
+      inset 0 2px 0 var(--gcol, var(--energy)),
+      0 6px 18px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .szgrid.no {
+    border-color: var(--acc);
+    box-shadow: inset 0 2px 0 var(--acc);
+  }
+  .szm {
+    display: grid;
+    grid-template-columns: repeat(4, 6px);
+    grid-template-rows: repeat(4, 6px);
+    gap: 2px;
+    flex: none;
+  }
+  .szm i {
+    display: block;
+    width: 6px;
+    height: 6px;
+    background: color-mix(in srgb, var(--line) 75%, transparent);
+  }
+  .szm i.on {
+    background: var(--gcol, var(--energy));
+  }
+  .szgrid.no .szm i.on {
+    background: var(--acc);
+  }
+  .szl {
+    display: grid;
+    gap: 2px;
+    font:
+      700 10px/1.1 'Space Mono',
+      monospace;
+  }
+  .szl b {
+    color: var(--ink);
+  }
+  .szl em {
+    font-style: normal;
+    color: var(--gcol, var(--energy));
+    text-transform: lowercase;
+  }
+  .szgrid.no .szl em {
+    color: var(--acc);
+  }
   /* crisp pixel stem/pipe collar where the branch joins the leaf's inner edge */
   #list .row.R > .it {
     border-left-width: 2px;
