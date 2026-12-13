@@ -1,5 +1,6 @@
 // Data shapes stored in localStorage / the Claude db. Field names never change (see docs/SPEC.md §5).
 import type { BreakKind } from './breaks'
+import type { Lang } from './i18n'
 import type { Module, Value } from './format'
 import type { SavedPlan, TreeGroup } from './plans'
 import type { TreeThemeId } from './themes'
@@ -128,6 +129,8 @@ export interface Settings {
   groups?: TreeGroup[]
   /** whether the first-time onboarding welcome has been seen/dismissed (Phase 8) */
   onboarded?: boolean
+  /** display language: en, ja, or de (Phase 10) */
+  lang?: Lang
   /** what the + on a leaf's corner does: a small menu, or one action straight away */
   leafPlus?: 'menu' | 'minutes' | 'rep' | 'after' // no longer used (the leaf + menu was removed); kept for old data
   /** default minutes of rest between a card's reps (a card's own `rest` overrides it); 5 if unset */

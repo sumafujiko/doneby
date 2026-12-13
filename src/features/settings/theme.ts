@@ -3,6 +3,7 @@ import { THEMES } from '../../core/content'
 import { S } from '../../core/state'
 import { treeThemeId } from '../../core/themes'
 import { $ } from '../../core/util'
+import { applyLang } from './lang'
 
 export let RETRO = false
 export function applyTheme() {
@@ -27,5 +28,6 @@ export function applyTheme() {
   root.classList.toggle('rarityOn', !!S.set.rarity)
   const w = S.set.widgets || {}
   $('cofSec').hidden = w.coffee !== true && !(S.day && S.day.coffee && S.day.coffee.length > 0)
+  applyLang()
   window.dispatchEvent(new Event('themechange'))
 }

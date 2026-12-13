@@ -7,6 +7,7 @@ import { $, q } from '../../core/util'
 import { render } from '../render'
 import { openWake } from './caps'
 import { nope } from './actions'
+import { t } from '../settings/lang'
 
 export function renderMode() {
   const d = D(),
@@ -14,7 +15,7 @@ export function renderMode() {
   document.body.classList.toggle('play', play)
   const badge = $('modeBadge')
   if (badge) {
-    badge.textContent = play ? 'PLAY' : 'EDIT'
+    badge.textContent = play ? t('badgePlay') : t('badgeEdit')
     badge.classList.toggle('live', play)
   }
   const bar = $('playBar')
@@ -44,6 +45,12 @@ export function setMode(m: 'edit' | 'play') {
   d.mode = m
   save()
   render()
+  if (m === 'play') {
+    const nr = document.getElementById('nowRoot')
+    if (nr && d.items.some(i => i.status === 'done')) {
+      nr.scrollIntoView({ block: 'center', behavior: 'auto' })
+    }
+  }
 }
 export function bindMode() {
   $('modeSw')

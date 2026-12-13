@@ -1,9 +1,10 @@
 // The big "done by" time at the top and the top bar.
-import { D, cur, dur, isRep, left, project, todo } from '../../core/plan'
+import { D, cur, dur, isPlay, isRep, left, project, todo } from '../../core/plan'
 import { S } from '../../core/state'
 import { hm, hmin } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { flapIn, flipTo, scan, setText, type AnimEl } from '../../fx/text'
+import { t } from '../settings/lang'
 import { renderCaps } from '../spine/caps'
 
 export let lastFin = ''
@@ -22,31 +23,38 @@ export function renderHead() {
       0,
     ),
     leftM = td.reduce((a, i) => a + left(i) * i.m, 0)
-  $('barI').style.width = (doneM + leftM ? Math.round((doneM / (doneM + leftM)) * 100) : 0) + '%'
+  const itemPct = doneM + leftM ? (doneM / (doneM + leftM)) * 100 : 0
+  const timePct =
+    isPlay() && d.startedAt && c && p.end > d.startedAt
+      ? Math.max(0, Math.min(100, ((Date.now() - d.startedAt) / (p.end - d.startedAt)) * 100))
+      : 0
+  $('barI').style.width = Math.round(Math.max(itemPct, timePct)) + '%'
   const nd = d.items.filter(i => i.status === 'done').length
-  $('barA').textContent = nd + '/' + (nd + td.length) + ' done'
-  $('barB').textContent = td.length ? hmin(leftM) + ' left' : ''
-  q('.capS small').textContent = d.startedAt ? 'started ' + hm(d.startedAt) : 'tap when you’re ready'
+  $('barA').textContent = t('doneCount', { n: nd, m: nd + td.length })
+  $('barB').textContent = td.length ? t('leftTime', { t: hmin(leftM) }) : ''
+  q('.capS small').textContent = d.startedAt ? t('startedAt', { t: hm(d.startedAt) }) : t('tapWhenReady')
   q('.capS').classList.toggle('on', !!d.startedAt)
   $('planN').textContent = td.length ? td.length + ' · ' + hmin(td.reduce((a, i) => a + dur(i), 0)) : ''
   let fin,
     chip = ''
   if (!d.startedAt) {
-    $('finLbl').textContent = 'done by'
+    $('finLbl').textContent = t('doneBy')
     fin = td.length ? hm(p.end) : '--:--'
-    $('finSub').textContent = 'if you start now'
+    $('finSub').textContent = t('ifStartNow')
   } else if (!c) {
     const last = Math.max(d.startedAt, ...d.items.filter(i => i.doneAt).map(i => i.doneAt!))
-    $('finLbl').textContent = 'finished'
+    $('finLbl').textContent = t('finished')
     fin = hm(last)
-    $('finSub').textContent = 'started ' + hm(d.startedAt) + ' · plan ' + hm(d.plannedEnd)
+    $('finSub').textContent =
+      t('startedAt', { t: hm(d.startedAt) }) + ' · ' + t('planAt', { t: hm(d.plannedEnd) })
   } else {
-    $('finLbl').textContent = 'done by'
+    $('finLbl').textContent = t('doneBy')
     fin = hm(p.end)
     const diff = Math.round((p.end - d.plannedEnd!) / 60000)
     if (diff >= 3) chip = '+' + diff + ' min'
     $('chip').classList.toggle('bad', diff > 0)
-    $('finSub').textContent = 'started ' + hm(d.startedAt) + ' · plan ' + hm(d.plannedEnd)
+    $('finSub').textContent =
+      t('startedAt', { t: hm(d.startedAt) }) + ' · ' + t('planAt', { t: hm(d.plannedEnd) })
   }
   $('chip').hidden = !chip
   if (chip && $('chip').textContent !== chip) $('chip').textContent = chip

@@ -14,6 +14,7 @@ import { repsDoneOf } from '../../core/reps'
 import { render } from '../render'
 import { openAdd } from '../sheets/add'
 import { openSkip } from '../sheets/sheet'
+import { curLang, t } from '../settings/lang'
 import { setMode } from '../spine/mode'
 import { repSegs, start } from '../spine/tree'
 import { moduleIdOf, sizeName, userModule, valueText } from '../../core/modules'
@@ -60,21 +61,21 @@ export function renderNow() {
         '|' +
         (resting ? 'rest:' + S.rest!.kind + ':' + S.rest!.minutes + ':' + (S.rest!.rang ? 1 : 0) : 'act') +
         (isPlay() ? '|play' : '|edit') +
+        '|' +
+        curLang() +
         (full() ? '|open' : '|mini')
-      : 'end'
-    : 'pre' + todo().length
+      : 'end|' + curLang()
+    : 'pre' + todo().length + '|' + curLang()
   if (el.dataset.key === key && key !== 'pre0') return
   el.dataset.key = key
   fitScan(el)
   if (!d.startedAt) {
-    el.innerHTML = todo().length
-      ? '<p class="hint pre">tap <b>wake up</b> in your plan to start the day</p>'
-      : ''
+    el.innerHTML = todo().length ? '<p class="hint pre">' + esc(t('tapWakeHint')) + '</p>' : ''
     if ($('go')) $('go').onclick = start
     return
   }
   if (!c) {
-    el.innerHTML = '<div class="card end"><h2>Done for today</h2></div>'
+    el.innerHTML = '<div class="card end"><h2>' + esc(t('doneForToday')) + '</h2></div>'
     return
   }
   const i = info(c),
@@ -83,7 +84,7 @@ export function renderNow() {
     isR = isRep(c),
     play = isPlay()
   const rem = c.m * 60000 - (own ? elapsed() : 0)
-  const doneLbl = isR && repsDoneOf(c) + 1 < (c.reps || 0) ? 'Set done' : 'Done'
+  const doneLbl = isR && repsDoneOf(c) + 1 < (c.reps || 0) ? t('setDoneBtn') : t('doneBtn')
   // Play mode rest countdown (between reps or between cards): counts down to 0, then waits for Go.
   if (resting && S.rest) {
     const r = S.rest,
@@ -237,14 +238,18 @@ export function renderNow() {
     c.m +
     ' min<button id="plus" aria-label="5 minutes more">+5</button></div></div></div></div>' +
     '</div><div class="acts"><button class="w" id="tbtn">' +
-    (running ? '❚❚ Pause' : own ? '▶ Resume' : '▶ Start timer') +
+    (running ? '❚❚ ' + t('pauseTimer') : own ? '▶ ' + t('resumeTimer') : '▶ ' + t('startTimer')) +
     '</button><button class="p" id="done">' +
     doneLbl +
     '</button><button id="skip">' +
-    (isR && c.repsDone ? 'Stop here' : 'Skip') +
+    (isR && c.repsDone ? t('stopHere') : t('skipBtn')) +
     '</button></div>' +
     (play
-      ? '<div class="playFoot"><button id="pEdit">edit plan</button><button id="pAdd">+ Add next</button></div>'
+      ? '<div class="playFoot"><button id="pEdit">' +
+        esc(t('editPlan')) +
+        '</button><button id="pAdd">' +
+        esc(t('addNext')) +
+        '</button></div>'
       : '') +
     '</div>'
   $('done').onclick = () => (isR ? repDone(c) : markDone(c))

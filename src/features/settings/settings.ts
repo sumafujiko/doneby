@@ -2,6 +2,7 @@
 // Reset today also lives here (Settings, and the reset button in the plan header in edit mode).
 import type { CardTpl, Day, Item, Settings } from '../../core/types'
 import { DEF, GAPS, RESTS, STARTER, THEMES } from '../../core/content'
+import { LANGS, type Lang } from '../../core/i18n'
 import { D, DATE, fromTpl, gap, isRep, restDef, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
@@ -13,6 +14,7 @@ import { coffeeCSV } from '../coffee/coffee'
 import { render } from '../render'
 import { box, chipRow, closeSheet, openSheet } from '../sheets/sheet'
 import { applyTheme } from './theme'
+import { curLang, t } from './lang'
 import { moduleIdOf, valueText } from '../../core/modules'
 import { openModules } from '../modules/modules'
 import { openThemes } from '../themes/themes'
@@ -54,7 +56,20 @@ export function openSettings() {
   let armed = false
   const w = S.set.widgets || {}
   box.innerHTML =
-    '<h4>Settings</h4><div class="lab">colour</div><div class="sw" id="sw">' +
+    '<h4>' +
+    t('settingsTitle') +
+    '</h4><div class="lab">' +
+    t('languageLab') +
+    '</div>' +
+    chipRow(
+      'ln',
+      LANGS.map(l => l.id),
+      curLang(),
+      v => LANGS.find(l => l.id === v)?.label || String(v),
+    ) +
+    '<div class="lab">' +
+    t('colourLab') +
+    '</div><div class="sw" id="sw">' +
     THEMES.map(
       t =>
         '<button data-t="' +
@@ -109,6 +124,18 @@ export function openSettings() {
     '<button id="mExp">Export everything (.doneby.json)<small>every day, the log, modules, coffee and settings</small></button>' +
     '<button id="mMd">Copy as Markdown</button><button id="mCsv">Coffee log (.csv)</button><button class="p" id="cx">Done</button></div>'
   openSheet()
+  box.querySelectorAll<HTMLElement>('#ln button').forEach(
+    b =>
+      (b.onclick = () => {
+        S.set.lang = b.dataset.v as Lang
+        applyTheme()
+        saveSet()
+        S.pendingRender = true
+        S.rowCache.clear()
+        render()
+        openSettings()
+      }),
+  )
   box.querySelectorAll<HTMLElement>('#sw button').forEach(
     b =>
       (b.onclick = () => {

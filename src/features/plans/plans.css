@@ -161,9 +161,9 @@
     }
   }
   .done .gtag {
-    border-color: color-mix(in srgb, var(--on) 45%, transparent);
-    background: color-mix(in srgb, var(--on) 14%, transparent);
-    color: var(--on);
+    border-color: color-mix(in srgb, var(--confirm) 55%, var(--line));
+    background: color-mix(in srgb, var(--confirm) 10%, var(--bg));
+    color: var(--mut);
   }
   .empty .loadP {
     background: none;

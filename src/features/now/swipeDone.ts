@@ -1,15 +1,16 @@
-// Play-mode swipe-right to confirm completion (opposite/complementary green gradient + pixel checkmark cue).
-// Shared by the // list panel and Play-mode tree leaves so both feel identical and never fight vertical scroll.
+// Play-mode tree leaf swipe-to-complete (complementary confirmation green gradient + pixel burst animation).
+// Works horizontally on any open tree leaf in Play mode without fighting vertical scroll.
 import type { Item } from '../../core/types'
+import { langId, tr } from '../../core/i18n'
 import { isPlay, isRep } from '../../core/plan'
 import { repsDoneOf } from '../../core/reps'
 import { S } from '../../core/state'
 import { PX_CHECK } from '../../fx/icons'
 
 /**
- * Attach a swipe-right-to-complete gesture on `el` (a list row or a Play-mode leaf card).
- * Sweeps a live confirmation-green pixel gradient from left to right; releasing past the threshold flashes
- * green and calls `onComplete()`. Letting go early or pressing Esc springs cleanly back.
+ * Attach a Play-mode swipe-to-complete gesture on an open tree leaf card (`.row > .it`).
+ * Sweeps a live emerald-green pixel-stepped gradient across the leaf; releasing past threshold triggers
+ * a crisp green confirmation flash & pixel burst, then calls `onComplete()`.
  */
 export function bindPlaySwipe(el: HTMLElement, it: Item, onComplete: () => void) {
   el.onpointerdown = (e: PointerEvent) => {
@@ -19,11 +20,15 @@ export function bindPlaySwipe(el: HTMLElement, it: Item, onComplete: () => void)
 
     const x0 = e.clientX,
       y0 = e.clientY,
-      pid = e.pointerId
-    const threshold = Math.min(84, Math.max(52, el.offsetWidth * 0.28))
-    const doneText = isRep(it) && repsDoneOf(it) + 1 < (it.reps || 0) ? 'SET DONE' : 'DONE'
+      pid = e.pointerId,
+      lang = langId(S.set.lang)
+    const threshold = Math.min(92, Math.max(52, el.offsetWidth * 0.28))
+    const doneText =
+      isRep(it) && repsDoneOf(it) + 1 < (it.reps || 0) ? tr(lang, 'swipeSetDone') : tr(lang, 'swipeDone')
+    const cueIdle = tr(lang, 'swipeCue')
     let active = false,
       ready = false,
+      dir = 1,
       cue: HTMLSpanElement | null = null
 
     const cleanup = () => {
@@ -34,7 +39,7 @@ export function bindPlaySwipe(el: HTMLElement, it: Item, onComplete: () => void)
       try {
         if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid)
       } catch (_) {}
-      el.classList.remove('swpDone', 'swpReady')
+      el.classList.remove('swpDone', 'swpReady', 'swpLeft')
       el.style.removeProperty('--swp')
       el.style.removeProperty('--swx')
       cue?.remove()
@@ -48,30 +53,33 @@ export function bindPlaySwipe(el: HTMLElement, it: Item, onComplete: () => void)
     const onMove = (ev: PointerEvent) => {
       if (ev.pointerId !== pid) return
       const dx = ev.clientX - x0,
-        dy = ev.clientY - y0
+        dy = ev.clientY - y0,
+        adx = Math.abs(dx)
       if (!active) {
-        if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) return cleanup()
-        if (dx < 10 || dx <= Math.abs(dy) * 1.2) return
+        if (Math.abs(dy) > 14 && Math.abs(dy) > adx) return cleanup()
+        if (adx < 10 || adx <= Math.abs(dy) * 1.2) return
         active = true
+        dir = dx < 0 ? -1 : 1
         try {
           el.setPointerCapture(pid)
         } catch (_) {}
         el.classList.add('swpDone')
+        if (dir < 0) el.classList.add('swpLeft')
         cue = document.createElement('span')
         cue.className = 'swpCue'
-        cue.innerHTML = PX_CHECK + '<b>swipe</b>'
+        cue.innerHTML = PX_CHECK + '<b>' + cueIdle + '</b>'
         el.appendChild(cue)
       }
-      const clamped = Math.max(0, dx)
-      const pct = Math.min(100, (clamped / threshold) * 100)
-      const shift = Math.min(18, clamped * 0.22)
+      const dist = Math.max(0, dx * dir)
+      const pct = Math.min(100, (dist / threshold) * 100)
+      const shift = Math.min(20, dist * 0.24) * dir
       el.style.setProperty('--swp', pct.toFixed(1) + '%')
       el.style.setProperty('--swx', shift.toFixed(1) + 'px')
-      const nowReady = clamped >= threshold
+      const nowReady = dist >= threshold
       if (nowReady !== ready) {
         ready = nowReady
         el.classList.toggle('swpReady', ready)
-        if (cue) cue.innerHTML = PX_CHECK + '<b>' + (ready ? doneText : 'swipe') + '</b>'
+        if (cue) cue.innerHTML = PX_CHECK + '<b>' + (ready ? doneText : cueIdle) + '</b>'
       }
     }
 
@@ -93,13 +101,34 @@ export function bindPlaySwipe(el: HTMLElement, it: Item, onComplete: () => void)
       }
       el.style.setProperty('--swp', '100%')
       el.classList.add('swpConfirm')
+      // square-pixel confirmation sparks
+      ;[
+        [-22, -16],
+        [24, -14],
+        [-18, 16],
+        [22, 14],
+      ].forEach(([sx, sy]) => {
+        const sp = document.createElement('i')
+        sp.className = 'swpSpark'
+        el.appendChild(sp)
+        sp.animate(
+          [
+            { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+            {
+              transform: 'translate(calc(-50% + ' + sx + 'px), calc(-50% + ' + sy + 'px)) scale(0.5)',
+              opacity: 0,
+            },
+          ],
+          { duration: 260, easing: 'steps(4, end)', fill: 'forwards' },
+        ).onfinish = () => sp.remove()
+      })
       setTimeout(() => {
-        el.classList.remove('swpDone', 'swpReady', 'swpConfirm')
+        el.classList.remove('swpDone', 'swpReady', 'swpLeft', 'swpConfirm')
         el.style.removeProperty('--swp')
         el.style.removeProperty('--swx')
         cue?.remove()
         onComplete()
-      }, 240)
+      }, 260)
     }
 
     const onCancel = () => cleanup()

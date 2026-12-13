@@ -9,6 +9,8 @@ import { S } from '../../core/state'
 import { computeStats, rangeDates, type DayStat, type Group, type Stats } from '../../core/stats'
 import { listDays } from '../../core/store'
 import { eur, hm, hmin } from '../../core/time'
+import { localeTag } from '../../core/i18n'
+import { curLang, t } from '../settings/lang'
 import type { Day } from '../../core/types'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
@@ -76,7 +78,9 @@ function draw() {
   const rangeDays = dates.map(dt => map.get(dt)).filter((d): d is Day => !!d)
   const numTotals = computeNumericTotals(rangeDays)
   el!.innerHTML =
-    '<div class="stw"><header class="sth"><h2><span class="acc">//</span> stats &amp; history</h2>' +
+    '<div class="stw"><header class="sth"><h2><span class="acc">//</span> ' +
+    esc(t('statsTitle')) +
+    '</h2>' +
     '<div class="chips" id="stR">' +
     RANGES.map(
       ([l, n]) => '<button data-n="' + n + '" aria-pressed="' + (n === range) + '">' + l + '</button>',
@@ -196,7 +200,7 @@ const card = (title: string, body: string) =>
   '<section class="scard"><h3>' + esc(title) + '</h3>' + body + '</section>'
 const dlabel = (date: string) => {
   const [y, m, d] = date.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+  return new Date(y, m - 1, d).toLocaleDateString(localeTag(curLang()), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -211,13 +215,15 @@ const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 /** Monthly pixel calendar heatmap with streaks and clickable historical days. */
 function calendarCard(byDate: Map<string, Day>, streaks: ReturnType<typeof computeStreaks>) {
-  const monthLabel = new Date(calYear, calMonth - 1, 1).toLocaleDateString(undefined, {
+  const monthLabel = new Date(calYear, calMonth - 1, 1).toLocaleDateString(localeTag(curLang()), {
     month: 'long',
     year: 'numeric',
   })
   const cells = monthGrid(calYear, calMonth)
   return (
-    '<section class="scard calCard"><div class="calHead"><h3>calendar</h3>' +
+    '<section class="scard calCard"><div class="calHead"><h3>' +
+    esc(t('calendarTitle')) +
+    '</h3>' +
     '<div class="calNav"><button id="calPrev" aria-label="Previous month">&#8249;</button><b>' +
     esc(monthLabel) +
     '</b><button id="calNext" aria-label="Next month">&#8250;</button></div>' +

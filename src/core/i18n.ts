@@ -1,0 +1,201 @@
+// Phase 10: Lightweight zero-dependency i18n dictionary (English, Japanese, German).
+// Pure, zero-DOM and zero runtime imports so node --test can verify key completeness directly.
+
+export type Lang = 'en' | 'ja' | 'de'
+
+export const LANGS: { id: Lang; label: string; locale: string }[] = [
+  { id: 'en', label: 'English', locale: 'en-IE' },
+  { id: 'ja', label: '日本語', locale: 'ja-JP' },
+  { id: 'de', label: 'Deutsch', locale: 'de-DE' },
+]
+
+export const LANG_IDS: Lang[] = LANGS.map(l => l.id)
+
+const EN = {
+  doneBy: 'done by',
+  finished: 'finished',
+  ifStartNow: 'if you start now',
+  startedAt: 'started {t}',
+  planAt: 'plan {t}',
+  doneCount: '{n}/{m} done',
+  leftTime: '{t} left',
+  tapWhenReady: 'tap when you’re ready',
+  wakeUp: 'wake up',
+  finish: 'finish',
+  bedtime: 'awake/by',
+  addBedtime: '+ bedtime',
+  planTitle: 'plan',
+  listBtn: 'list',
+  editMode: 'edit mode',
+  playMode: 'play mode',
+  badgeEdit: 'EDIT',
+  badgePlay: 'PLAY',
+  plansBtn: 'plans',
+  themeBtn: 'theme',
+  resetToday: 'reset today',
+  addSomething: '+ Add something',
+  addNext: '+ Add next',
+  editPlan: 'edit plan',
+  editingLivePlan: 'editing live plan',
+  backToPlay: 'Back to play',
+  startTimer: 'Start timer',
+  pauseTimer: 'Pause',
+  resumeTimer: 'Resume',
+  doneBtn: 'Done',
+  setDoneBtn: 'Set done',
+  skipBtn: 'Skip',
+  stopHere: 'Stop here',
+  doneForToday: 'Done for today',
+  tapWakeHint: 'tap wake up in your plan to start the day',
+  firstTaskQ: 'WHAT’S YOUR FIRST TASK?',
+  loadPlanOrGroup: 'load a saved plan or tree group',
+  settingsTitle: 'Settings',
+  languageLab: 'language',
+  colourLab: 'colour',
+  appearanceLab: 'appearance',
+  animationsLab: 'animations',
+  widgetsLab: 'widgets',
+  allBreaksLab: 'all breaks',
+  restBetweenLab: 'rest between reps',
+  nowRoot: 'now',
+  swipeDone: 'DONE',
+  swipeSetDone: 'SET DONE',
+  swipeCue: 'swipe',
+  statsTitle: 'stats & history',
+  calendarTitle: 'calendar',
+  closeBtn: 'Close',
+  cancelBtn: 'Cancel',
+} as const
+
+export type MsgKey = keyof typeof EN
+
+const JA: Record<MsgKey, string> = {
+  doneBy: '完了予定',
+  finished: '完了',
+  ifStartNow: '今始めると',
+  startedAt: '{t} 開始',
+  planAt: '予定 {t}',
+  doneCount: '{n}/{m} 完了',
+  leftTime: '残り {t}',
+  tapWhenReady: '準備ができたらタップ',
+  wakeUp: '起床',
+  finish: '終了',
+  bedtime: '就寝予定',
+  addBedtime: '+ 就寝時刻',
+  planTitle: '予定',
+  listBtn: '一覧',
+  editMode: '編集モード',
+  playMode: '実行モード',
+  badgeEdit: '編集',
+  badgePlay: '実行',
+  plansBtn: 'プラン',
+  themeBtn: 'テーマ',
+  resetToday: '今日をリセット',
+  addSomething: '+ タスクを追加',
+  addNext: '+ 次に追加',
+  editPlan: '予定を編集',
+  editingLivePlan: '実行中の予定を編集中',
+  backToPlay: '実行に戻る',
+  startTimer: 'タイマー開始',
+  pauseTimer: '一時停止',
+  resumeTimer: '再開',
+  doneBtn: '完了',
+  setDoneBtn: 'セット完了',
+  skipBtn: 'スキップ',
+  stopHere: 'ここで終了',
+  doneForToday: '今日の予定はすべて完了',
+  tapWakeHint: '予定の「起床」をタップして1日を始めましょう',
+  firstTaskQ: '最初のタスクは？',
+  loadPlanOrGroup: '保存したプランやグループを読み込む',
+  settingsTitle: '設定',
+  languageLab: '言語',
+  colourLab: 'アクセント色',
+  appearanceLab: '外観',
+  animationsLab: 'アニメーション',
+  widgetsLab: 'ウィジェット',
+  allBreaksLab: '休憩の長さ',
+  restBetweenLab: 'セット間の休憩',
+  nowRoot: '現在',
+  swipeDone: '完了',
+  swipeSetDone: 'セット完了',
+  swipeCue: 'スワイプ',
+  statsTitle: '統計と履歴',
+  calendarTitle: 'カレンダー',
+  closeBtn: '閉じる',
+  cancelBtn: 'キャンセル',
+}
+
+const DE: Record<MsgKey, string> = {
+  doneBy: 'fertig um',
+  finished: 'geschafft',
+  ifStartNow: 'wenn du jetzt startest',
+  startedAt: 'gestartet {t}',
+  planAt: 'Plan {t}',
+  doneCount: '{n}/{m} erledigt',
+  leftTime: 'noch {t}',
+  tapWhenReady: 'tippen zum Starten',
+  wakeUp: 'Aufwachen',
+  finish: 'Ende',
+  bedtime: 'Schlafenszeit',
+  addBedtime: '+ Schlafenszeit',
+  planTitle: 'Plan',
+  listBtn: 'Liste',
+  editMode: 'Bearbeiten',
+  playMode: 'Play-Modus',
+  badgeEdit: 'EDIT',
+  badgePlay: 'PLAY',
+  plansBtn: 'Pläne',
+  themeBtn: 'Design',
+  resetToday: 'Heute zurücksetzen',
+  addSomething: '+ Aufgabe hinzufügen',
+  addNext: '+ Als Nächstes',
+  editPlan: 'Plan bearbeiten',
+  editingLivePlan: 'Aktiven Plan bearbeiten',
+  backToPlay: 'Zurück zum Play-Modus',
+  startTimer: 'Timer starten',
+  pauseTimer: 'Pause',
+  resumeTimer: 'Weiter',
+  doneBtn: 'Erledigt',
+  setDoneBtn: 'Satz erledigt',
+  skipBtn: 'Überspringen',
+  stopHere: 'Hier beenden',
+  doneForToday: 'Für heute geschafft',
+  tapWakeHint: 'Tippe oben auf Aufwachen, um den Tag zu starten',
+  firstTaskQ: 'WAS IST DEINE ERSTE AUFGABE?',
+  loadPlanOrGroup: 'Gespeicherten Plan oder Gruppe laden',
+  settingsTitle: 'Einstellungen',
+  languageLab: 'Sprache',
+  colourLab: 'Farbe',
+  appearanceLab: 'Darstellung',
+  animationsLab: 'Animationen',
+  widgetsLab: 'Widgets',
+  allBreaksLab: 'Alle Pausen',
+  restBetweenLab: 'Pause zwischen Sätzen',
+  nowRoot: 'jetzt',
+  swipeDone: 'ERLEDIGT',
+  swipeSetDone: 'SATZ FERTIG',
+  swipeCue: 'wischen',
+  statsTitle: 'Statistik & Verlauf',
+  calendarTitle: 'Kalender',
+  closeBtn: 'Schließen',
+  cancelBtn: 'Abbrechen',
+}
+
+export const DICTS: Record<Lang, Record<MsgKey, string>> = { en: EN, ja: JA, de: DE }
+
+export function langId(code?: string): Lang {
+  return LANG_IDS.includes(code as Lang) ? (code as Lang) : 'en'
+}
+
+export function localeTag(lang: Lang): string {
+  return LANGS.find(l => l.id === lang)?.locale || 'en-IE'
+}
+
+/** Translate a message key for `lang`, substituting `{param}` tokens when provided. */
+export function tr(lang: Lang, key: MsgKey, params?: Record<string, string | number>): string {
+  let s = (DICTS[lang] && DICTS[lang][key]) || EN[key]
+  if (params) {
+    for (const [k, v] of Object.entries(params)) s = s.replaceAll('{' + k + '}', String(v))
+  }
+  return s
+}

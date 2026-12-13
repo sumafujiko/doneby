@@ -46,6 +46,7 @@ import { render } from '../render'
 import { box, closeSheet, openDur, openGap, openSheet } from '../sheets/sheet'
 import { openAdd } from '../sheets/add'
 import { openPlans } from '../plans/plans'
+import { t } from '../settings/lang'
 import { findModule, moduleIdOf, valueText } from '../../core/modules'
 import { rarityDef, rarityOf } from '../../core/themes'
 import { morph } from './morph'
@@ -81,6 +82,14 @@ const SCISSORS =
   '<rect x="3" y="3" width="1" height="1"/>' +
   '<g class="sb-top"><rect x="4" y="2" width="2" height="1"/><rect x="6" y="1" width="2" height="1"/><rect x="8" y="0" width="1" height="1"/></g>' +
   '<g class="sb-bot"><rect x="4" y="4" width="2" height="1"/><rect x="6" y="5" width="2" height="1"/><rect x="8" y="6" width="1" height="1"/></g></svg>'
+/** Pixel-art tree root (24 × 9 on a 2px grid): marks the live current-time root in Play mode. */
+const ROOT_SVG =
+  '<svg viewBox="0 0 24 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
+  '<rect x="10" y="0" width="4" height="3"/>' +
+  '<rect x="8" y="2" width="8" height="2"/>' +
+  '<rect x="5" y="4" width="14" height="2"/>' +
+  '<rect x="2" y="6" width="5" height="2"/><rect x="10" y="6" width="4" height="3"/><rect x="17" y="6" width="5" height="2"/>' +
+  '<rect x="0" y="7" width="2" height="2"/><rect x="22" y="7" width="2" height="2"/></svg>'
 /** A small pixel cog: the leaf's settings, shown by its icon in edit mode. */
 const COG =
   '<svg class="cog" viewBox="0 0 7 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="1" y="1" width="5" height="1"/><rect x="1" y="5" width="5" height="1"/><rect x="1" y="2" width="1" height="3"/><rect x="5" y="2" width="1" height="3"/></svg>'
@@ -476,6 +485,10 @@ export function progBar() {
   st.setProperty('--px', a.left + a.width / 2 - sr.left + 'px')
   st.setProperty('--pf', y + 'px')
   pg.classList.toggle('on', !!d.startedAt && !!c)
+  const nt = document.getElementById('nrTime')
+  if (nt) nt.textContent = hm(Date.now())
+  const nl = document.getElementById('nrLbl')
+  if (nl) nl.textContent = t('nowRoot')
 }
 export function renderList() {
   if (S.dragging) return
@@ -487,11 +500,15 @@ export function renderList() {
   if (!vis.length) {
     // empty: stay in edit mode, with the way to start a plan right here
     list.innerHTML =
-      '<div class="empty"><button class="first" id="emptyAdd"><span class="dot">WHAT’S YOUR<br>FIRST TASK?</span><i aria-hidden="true">+</i></button>' +
+      '<div class="empty"><button class="first" id="emptyAdd"><span class="dot">' +
+      esc(t('firstTaskQ')) +
+      '</span><i aria-hidden="true">+</i></button>' +
       (Array.isArray(S.set.day) && S.set.day.length
         ? '<button class="fromDay" id="emptyDay">or start from your saved day</button>'
         : '') +
-      '<button class="loadP" id="emptyPlans">&#9707; load a saved plan or tree group</button>' +
+      '<button class="loadP" id="emptyPlans">&#9707; ' +
+      esc(t('loadPlanOrGroup')) +
+      '</button>' +
       '</div>'
     // the first task is made in the tree too: a provisional leaf right under the wake-up node
     $('emptyAdd').onclick = () => (shellAfter() === '' ? closeShell() : openShell(''))
@@ -556,6 +573,7 @@ export function renderList() {
     const at = list.children[i]
     if (at !== n) list.insertBefore(n, at || null)
   })
+  keepNowRoot(list, c)
   keepShell()
   if (!S.RM) {
     nodes.forEach(n => {
@@ -739,6 +757,34 @@ export function repTick() {
       s.dataset.tip = 'rep ' + (k + 1) + ' of ' + (c.reps || 0) + ' · ' + Math.round(p) + '%'
     })
 }
+/** In Play mode, keep a pixel-art current-time root right before the active leaf (completed leaves scroll above). */
+function keepNowRoot(list: HTMLElement, c: Item | null | undefined) {
+  let nr = document.getElementById('nowRoot')
+  if (!isPlay() || !D().startedAt || !c) {
+    nr?.remove()
+    return
+  }
+  const curRow = list.querySelector<HTMLElement>(':scope > .row[data-id="' + CSS.escape(c.id) + '"]')
+  if (!curRow) {
+    nr?.remove()
+    return
+  }
+  if (!nr) {
+    nr = document.createElement('div')
+    nr.id = 'nowRoot'
+    nr.className = 'nowRoot'
+    nr.setAttribute('aria-label', 'Current time on the tree')
+    nr.innerHTML =
+      '<span class="nrPill"><i aria-hidden="true"></i><span id="nrLbl">' +
+      esc(t('nowRoot')) +
+      '</span><b id="nrTime">' +
+      hm(Date.now()) +
+      '</b></span>' +
+      ROOT_SVG
+  }
+  if (nr.nextElementSibling !== curRow) list.insertBefore(nr, curRow)
+}
+
 export function bindRows() {
   document.querySelectorAll<HTMLElement>('.row').forEach(r => {
     const it = D().items.find(i => i.id === r.dataset.id)
