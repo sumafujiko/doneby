@@ -1,0 +1,84 @@
+# The tree: plan spine, leaves, look and modules (roadmap M)
+
+The brief (Dec 2026): fix rep and clock bugs, make the spine easier to use, turn it into an original
+pixel-art tree with leaves, let people make their own modules and themes, and prepare for play mode.
+This file is the assessment, the plan and the decisions. It is updated as each phase lands.
+
+Words used here: **spine** = the vertical line of the day (becomes the trunk). **Leaf** = one card on it.
+**Module** = the template a leaf is made from. **Tree group** = not in the app yet (see open questions).
+
+## 1. Assessment (what is there now)
+
+| Area | Where | State |
+|---|---|---|
+| Reps | `core/reps.ts` (new), `features/spine/actions.ts`, `tree.ts`, `now/now.ts`, `sheets/sheet.ts` | Rep changes were spread over six places with different rules. Fixed in phase 1 (below). |
+| Header clock | `features/head/head.ts`, `fx/text.ts` | Redrawn every second; a stale value came from animations finishing late. Fixed in phase 1. |
+| Break markers | `tree.ts` (`.brk`), `spine.css` | Dashed line drawn on both sides. Fixed in phase 1. |
+| Drag on the spine | `tree.ts` (`startDrag`, about 300 lines) | Works; the drop zones follow the cards, not the free space beside the spine. |
+| List panel | `features/list/list.ts` | Reorder with ↑ ↓ buttons only. |
+| Sizes | `Item.w` = `minor` / `mid` / `major` (small / medium / big) | Three sizes exist; heights are fixed per size. |
+| Modules | `core/modules.ts`, `features/modules/` | Built-in + your own, editor in Settings, export/import. "Add" lists both; no "create" entry in Add yet. |
+| Reading links | the NOW card's quick links come from the module (`now.ts linksOf`) | Editable in Settings → Edit modules, not from the Reading leaf itself. |
+| Coffee | `features/coffee/`, `Day.coffee`, `settings.widgets.coffee` | A built-in widget, not a module. |
+| Themes | `features/settings/theme.ts`, `styles/tokens.css` | One accent colour + light/dark. No tree theme, no rarity theme. |
+| Modes | SPEC §2 | Only edit mode exists; play mode is designed, not built. Plan structure and live state share one `Item`. |
+| Tests | `tests/` (new), `npm test` | Node's own test runner; no extra dependency. |
+
+## 2. Decisions
+
+- **Rep rules live in one place:** `src/core/reps.ts`. A rep card has at least 1 rep and `0 ≤ repsDone ≤ reps`. A done card has every rep ticked; a card that isn't done has a rep left. So the progress bar (`repsDone / reps`) is full only when the card is done. Old saved days that break the rules are repaired when they load (`migrate.ts`).
+- **Progress bars show progress; buttons act.** The NOW card's rep bar is a `progressbar`, not buttons. Ticking is the **Rep done** button, or a rep block on the spine. The spine's 10+ rep bar stays a button on purpose: it is labelled "Tick rep n of m".
+- **No new dependencies for tests.** `node --test` runs the TypeScript tests directly; `tests/node.d.ts` gives them just enough types.
+- **Storage stays compatible.** Keys (`dp-YYYY-MM-DD`, `dp-settings`, `dp-timer`), field names and card keys don't change. New data is added beside the old.
+- **Edit vs play:** keep one plan. Split later into plan (which leaves, order, sides, sizes, lengths) and run state (status, reps done, times), only when play mode needs it. Nothing is duplicated now.
+- **Themes are layered tokens:** app theme (page colours) → tree theme (trunk, branches, leaf frame) → leaf state (now, done, skipped) → rarity (an optional tier that changes a leaf's frame and accent). Each is a set of CSS custom properties, so a new theme is data, not code.
+- **All art is drawn for doneby.** Pixel shapes are made in CSS/SVG/canvas in this repo. No sprites, icons or textures from games or other apps. The rarity tiers get their own names and colours (not any game's). Third-party assets are listed in `docs/ASSETS.md`.
+
+## 3. Plan (phases, each one a small PR)
+
+**Phase 1 — correctness (done in this change)**
+- Rep tracking through `core/reps.ts`. Fixes: − at 7 of 8 left the card at 7/7 but not done (the "full bar" bug); changing reps in the edit sheet on a done card left it done at 7/8; Reading could get 0 reps.
+- NOW card: the 1…8 rep buttons became one segmented progress bar.
+- Header clock: a running digit scramble could finish late and put the old time back; the small top-bar clock could do the same with its flip. Both now stop when a newer time arrives.
+- Break markers: the dashed line only runs toward the card's side.
+- 14 tests for the rep rules, including 300 random tick/untick/+/− sequences.
+
+**Phase 2 — interaction (done)**
+- Spine drop zones: on wide screens the pointer picks the side, not the card's centre, so anywhere in the left or right half works (a 24px dead zone at the spine stops flicker). That half lights up with a faint pixel field, and a dashed outline shows where the leaf will land. Keyboard: ← and → on a leaf's grip move it to that side; ↑ ↓ still reorder.
+- List panel: the ↑ ↓ buttons became a grip. Drag it to reorder (the dotted slot shows the new place; Esc cancels), or focus it and use ↑ ↓.
+- Esc during a drag (spine or list) only cancels the drag; before, it also closed the list panel.
+- Rep selector: reps are three joined strips (1–3, 4–6, 7–9) with a small gap between them; + and − are joined to the right end of the block (side by side for one row, stacked for more).
+- A leaf that changes size grows or shrinks to the new height instead of jumping (off with reduced motion). New leaves already slide in.
+- The grip icon is square pixels now (it was round dots).
+- The + on each leaf's top-right corner opens a small menu: +5 min, +1 rep (a card without reps becomes 2 reps), add a leaf right after this one. Settings → "the + on a leaf" can make it do one of those straight away instead. Kept open on purpose until the owner has tried it; the menu stays the default.
+
+**Phase 3 — visual system** (can run beside phase 2; touches CSS mostly)
+- Tokens for the tree: trunk, bark texture (pixel pattern), branch, leaf frame per size.
+- Spine → trunk; card frames → leaves; connectors → stems.
+- Pixel check mark (an SVG of square pixels) everywhere a ✓ is used.
+- Wake up: a slow dissolve from night to day behind the node. Finish: the counterpart, day to dusk.
+- Clock: pixel digital readout for the NOW timer (the Doto font is already pixel-style).
+- Desktop spacing: one container width and padding scale for 1024–1920, checked at 1280, 1440, 1920.
+
+**Phase 4 — modules** (needs phase 2's leaf "+" decision)
+- Add sheet: two clear tabs, **General** and **Create your own** (opens the module editor that already exists).
+- Edit a leaf's module from the leaf itself (Reading's links, its book field).
+- Coffee becomes a module you own (a migration that keeps `Day.coffee` data readable; see open question 3).
+
+**Phase 5 — themes**
+- Theme editor in edit mode: app theme, tree theme, rarity on/off, with a live preview of a small tree.
+- A first set of original rarity tiers, by leaf size or chosen per module.
+
+**Phase 6 — modes**
+- An "edit" badge in edit mode; play mode (SPEC §2) after the tree look is in.
+
+## 4. Open questions for the owner
+
+1. **Tree groups:** the app has no groups yet. Is a group a set of leaves you put together (for example "morning": breakfast, shower, walk) shown as one branch, which you can then size small/medium/large?
+2. **Leaf "+" button:** built as a menu with all three, plus a setting; the owner decides the default after using it.
+3. **Coffee as a module:** the coffee tally (cups and cost) is its own feature today. Should it become a module with a "count" detail, or keep its own small view?
+4. **Rarity:** which decides a leaf's tier, its size, a choice per module, or how often you finish it?
+
+## 5. Not tested yet
+
+A real phone, real touch drag, the clock on a slow device.

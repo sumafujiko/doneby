@@ -5,7 +5,8 @@ import { D, cur, gap, info, isRep, tOf, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { $, esc, q } from '../../core/util'
-import { advance, stopTimer } from '../spine/actions'
+import { advance, finishRead, stopTimer } from '../spine/actions'
+import { setReps } from '../../core/reps'
 import { render } from '../render'
 import {
   fieldsFor,
@@ -159,10 +160,11 @@ export function openDur(it: Item) {
   box.querySelectorAll<HTMLElement>('#dr button').forEach(
     b =>
       (b.onclick = () => {
-        it.reps = Math.max(+b.dataset.v!, it.repsDone || 0)
+        const r = setReps(it, +b.dataset.v!)
+        if (r === 'completed') finishRead(it)
         box
           .querySelectorAll<HTMLElement>('#dr button')
-          .forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.v! === it.reps)))
+          .forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.v! === (it.reps || 0))))
         save()
         render()
       }),

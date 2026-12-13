@@ -200,10 +200,36 @@
     border-color: var(--acc);
     color: var(--acc);
   }
-  #plo li:first-child .plu,
-  #plo li.dn + li:not(.dn) .plu,
-  #plo li:last-child .pld {
-    visibility: hidden;
+  /* the grip: drag to reorder, or arrow keys */
+  .pla .plg {
+    cursor: grab;
+    touch-action: none;
+  }
+  .pla .plg svg {
+    width: 14px;
+    height: 14px;
+  }
+  #plo li.pldrag {
+    z-index: 40;
+    background: var(--sf);
+    box-shadow:
+      0 0 0 1px var(--acc),
+      0 10px 24px rgba(0, 0, 0, 0.18);
+    cursor: grabbing;
+  }
+  #plo li.pldrag .pla {
+    opacity: 1;
+  }
+  #plo .plslot {
+    display: block;
+    padding: 0;
+    border: 1px dashed color-mix(in srgb, var(--acc) 60%, transparent);
+    background-image: conic-gradient(
+      at 2px 2px,
+      transparent 75%,
+      color-mix(in srgb, var(--acc) 25%, transparent) 0
+    );
+    background-size: 8px 8px;
   }
   @media (hover: hover) {
     .pla {

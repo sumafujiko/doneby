@@ -4,14 +4,28 @@ import { S } from '../core/state'
 import { esc } from '../core/util'
 import { eur } from '../core/time'
 
-type AnimEl = HTMLElement & { _scan?: number; flaps?: (number | Animation)[] }
+type AnimEl = HTMLElement & {
+  _scan?: number
+  flaps?: (number | Animation)[]
+  _flip?: number
+  _flipTo?: string
+  _flips?: Animation[]
+}
 const GLY = '0123456789#%&@$*+=?'
+
+/** Set the text now, stopping a scramble that is still running (it would otherwise finish later with old text). */
+export function setText(el: AnimEl, to: string) {
+  if (el._scan) cancelAnimationFrame(el._scan)
+  el._scan = 0
+  el.classList.remove('scan')
+  el.textContent = to
+}
 
 /** Scramble the characters, then lock them in left to right. `mag` (size of the change) sets the duration. */
 export function scan(el: AnimEl, to: string, delay?: number, mag?: number) {
   const from = el.textContent || ''
   if (S.RM || from === to || !from) {
-    el.textContent = to
+    setText(el, to)
     return
   }
   if (el._scan) cancelAnimationFrame(el._scan)
@@ -122,13 +136,23 @@ export function stopFlap(el: AnimEl) {
 flapIn.stop = stopFlap
 
 /** Split-flap change: only the characters that change flip over, one after another. */
-export function flipTo(el: HTMLElement, to: string, quiet?: boolean) {
-  const from = el.textContent || ''
+export function flipTo(el: AnimEl, to: string, quiet?: boolean) {
   const spans = (s: string) =>
     s
       .split('')
       .map((c, i) => '<span style="--i:' + i + '">' + esc(c) + '</span>')
       .join('')
+  // a newer flip replaces any flip still running: stop it and start from the text it was going to show,
+  // so an old flip can't finish later and put stale digits back
+  const tok = (el._flip = (el._flip || 0) + 1)
+  const running = (el._flips || []).filter(a => a.playState === 'running' || a.playState === 'paused')
+  if (running.length && el._flipTo !== undefined) {
+    running.forEach(a => a.cancel())
+    el.innerHTML = spans(el._flipTo)
+  }
+  el._flips = []
+  el._flipTo = to
+  const from = el.textContent || ''
   if (S.RM || !from || from.length !== to.length) {
     el.innerHTML = spans(to)
     return
@@ -149,7 +173,9 @@ export function flipTo(el: HTMLElement, to: string, quiet?: boolean) {
       ],
       { duration: 150, delay: d, fill: 'forwards' },
     )
+    el._flips!.push(a)
     a.onfinish = () => {
+      if (el._flip !== tok) return
       s.textContent = c
       a.cancel()
       s.animate(

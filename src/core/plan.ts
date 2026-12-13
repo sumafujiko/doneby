@@ -6,6 +6,7 @@ import { S } from './state'
 import { today } from './time'
 import { uid } from './util'
 import { migrate } from './migrate'
+import { isRepCard } from './reps'
 
 /** The date this page was opened on. The app keeps working on that day until reload. */
 export const DATE = today()
@@ -59,8 +60,7 @@ export const lastDone = () => {
 }
 /** Break between cards, minutes. */
 export const gap = () => D().gap ?? 5
-export const isRep = (x: Item | null | undefined) =>
-  !!x && (x.k === 'read' || (x.reps || 0) > 0 || (x.repsDone || 0) > 0)
+export const isRep = isRepCard
 /** Reps (or 1) still to do. */
 export const left = (it: Item) => (isRep(it) ? (it.reps || 0) - (it.repsDone || 0) : 1)
 /** Minutes this card still needs, including breaks between its reps. */

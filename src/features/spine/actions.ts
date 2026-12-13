@@ -2,6 +2,7 @@ import { q } from '../../core/util'
 // Doing things to cards: done, reps, undo, the timer.
 import type { Item } from '../../core/types'
 import { D, DATE, cur, isRep, tOf, tid } from '../../core/plan'
+import { nextRep, tapRep, type RepResult } from '../../core/reps'
 import { S } from '../../core/state'
 import { clearTimer, save, writeTimer } from '../../core/store'
 import { ding, unlockAudio } from '../../fx/sound'
@@ -31,25 +32,16 @@ export function markDone(it: Item) {
   save()
   render()
 }
-export function setRep(it: Item, k: number) {
-  const rd = it.repsDone || 0
-  if (k < rd - 1) return
-  if (k < rd) {
-    it.repsDone = k
-    it.repLog = (it.repLog || []).slice(0, k)
-    if (it.status === 'done') {
-      it.status = 'todo'
-      delete it.doneAt
-    }
-  } else {
-    it.repsDone = k + 1
-    it.repLog = it.repLog || []
-    while (it.repLog.length < k + 1) it.repLog.push(Date.now())
-    if (it.repsDone! >= it.reps!) finishRead(it)
-  }
+/** After any rep change from core/reps.ts: finish the card if it's complete, then save and redraw. */
+export function applyRep(it: Item, r: RepResult) {
+  if (r === 'none') return
+  if (r === 'completed') finishRead(it)
   if (tOf(it)) stopTimer()
   save()
   render()
+}
+export function setRep(it: Item, k: number) {
+  applyRep(it, tapRep(it, k))
 }
 export function finishRead(it: Item) {
   S.justDone.add(it.id)
@@ -65,17 +57,8 @@ export function finishRead(it: Item) {
   advance()
 }
 export function repDone(it: Item) {
-  it.repsDone = (it.repsDone || 0) + 1
-  ;(it.repLog = it.repLog || []).push(Date.now())
   stopTimer()
-  if (it.repsDone! >= it.reps!) {
-    it.status = 'done'
-    it.doneAt = Date.now()
-    if (!it.startAt) it.startAt = it.doneAt
-    advance()
-  }
-  save()
-  render()
+  applyRep(it, nextRep(it))
 }
 export function nope(r: HTMLElement) {
   const it = q('.it', r)

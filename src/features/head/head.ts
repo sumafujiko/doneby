@@ -3,7 +3,7 @@ import { D, cur, dur, isRep, left, project, todo } from '../../core/plan'
 import { S } from '../../core/state'
 import { hm, hmin } from '../../core/time'
 import { $, esc, q } from '../../core/util'
-import { flapIn, flipTo, scan } from '../../fx/text'
+import { flapIn, flipTo, scan, setText } from '../../fx/text'
 import { renderCaps } from '../spine/caps'
 
 export let lastFin = ''
@@ -78,7 +78,7 @@ export function renderHead() {
       b = mm(fin),
       mag = a != null && b != null ? Math.min(Math.abs(b - a), 1440 - Math.abs(b - a)) : 20
     if (lastFin && S.scanNext) scan(f, fin, 250, mag)
-    else f.textContent = fin
+    else setText(f, fin)
     lastFin = fin
   }
 }

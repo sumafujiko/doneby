@@ -529,6 +529,11 @@
     height: 40px;
     pointer-events: none;
   }
+  /* the dashed line only runs toward the card the break belongs to, not to the empty side */
+  .row.L > .brk::after,
+  .row.R > .brk::before {
+    visibility: hidden;
+  }
   .brk.sp::before,
   .brk.sp::after {
     display: none;
@@ -880,13 +885,63 @@
     flex-direction: column;
     gap: 4px;
   }
+  /* reps come in groups of three (1-3, 4-6, 7-9): the cells of a group are joined into one strip,
+     groups sit 4px apart, and + − end the last group's row */
+  .sets .sgrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 40px;
+    gap: 4px 0;
+  }
   .srow {
-    display: flex;
-    gap: 4px;
+    display: contents;
   }
   .srow > .set {
-    flex: 1 1 0;
     min-width: 0;
+  }
+  .srow > .set:nth-child(3n + 1) {
+    grid-column: 1;
+  }
+  .srow > .set + .set {
+    border-left-width: 0;
+  }
+  .srow > .set.ok + .set:not(.ok) {
+    border-left: 1px solid var(--line);
+  }
+  .sgrid > .setc {
+    grid-column: 4;
+    flex-direction: column;
+    gap: 0;
+    align-self: stretch;
+  }
+  .sgrid > .setc button {
+    flex: 1;
+    width: auto;
+    min-height: 17px;
+    border: 1px solid var(--line);
+    border-left-width: 0;
+  }
+  .sgrid > .setc button + button {
+    border-top-width: 0;
+  }
+  /* one row only: + and − side by side, so each stays big enough to tap */
+  .sets .sgrid:not(:has(.srow + .srow)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 68px;
+  }
+  .sgrid:not(:has(.srow + .srow)) > .setc {
+    flex-direction: row;
+  }
+  .sgrid:not(:has(.srow + .srow)) > .setc button + button {
+    border-top-width: 1px;
+    border-left-width: 0;
+  }
+  .sq .setc button {
+    border: 1px solid var(--line);
+  }
+  .subs.sets.sq {
+    gap: 0;
+  }
+  .sq .setc button + button {
+    border-left-width: 0;
   }
   .set.rbar {
     flex: 1;
@@ -1057,24 +1112,52 @@
     user-select: none;
     cursor: grabbing;
   }
+  /* while dragging on a wide screen, the half the card will land on lights up with a faint pixel field */
   #list.aimL::after,
   #list.aimR::after {
-    display: none;
     content: '';
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 50%;
+    width: calc(50% - 24px);
     pointer-events: none;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--acc) 6%, transparent));
-    transition: opacity 0.2s;
+    background-image: conic-gradient(
+      at 2px 2px,
+      transparent 75%,
+      color-mix(in srgb, var(--acc) 22%, transparent) 0
+    );
+    background-size: 8px 8px;
+    background-color: color-mix(in srgb, var(--acc) 4%, transparent);
   }
   #list.aimL::after {
     left: 0;
-    transform: scaleX(-1);
   }
   #list.aimR::after {
     right: 0;
+  }
+  /* the outline of where the card lands, on the chosen side */
+  #list.aimL .slot::before,
+  #list.aimR .slot::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--cy, 50%) - var(--ih, 60px) / 2);
+    height: var(--ih, 60px);
+    border: 2px dashed color-mix(in srgb, var(--acc) 70%, transparent);
+  }
+  #list.aimL .slot::before {
+    left: 0;
+    right: calc(50% + 24px);
+  }
+  #list.aimR .slot::before {
+    left: calc(50% + 24px);
+    right: 0;
+  }
+  @media (max-width: 719px) {
+    #list.aimL::after,
+    #list.aimR::after,
+    #list .slot::before {
+      display: none;
+    }
   }
   .row.drag {
     transition: none;
@@ -1424,5 +1507,60 @@
       padding-left: 8px;
       padding-right: 0;
     }
+  }
+  /* the + on a leaf's top-right corner, and its small menu */
+  .row > .it > .lplus {
+    position: absolute;
+    top: -11px;
+    right: -11px;
+    z-index: 3;
+    width: 22px;
+    height: 22px;
+    min-height: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    font:
+      700 14px/1 'Space Mono',
+      monospace;
+  }
+  .row > .it > .lplus:hover,
+  .row > .it > .lplus:focus-visible,
+  .row > .it > .lplus[aria-expanded='true'] {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .row.drag > .it > .lplus {
+    display: none;
+  }
+  .plusm {
+    position: absolute;
+    z-index: 50;
+    display: grid;
+    min-width: 190px;
+    padding: 4px;
+    background: var(--sf);
+    border: 1px solid var(--acc);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+    animation: up 0.16s var(--soft) both;
+  }
+  .plusm button {
+    min-height: 40px;
+    padding: 0 12px;
+    text-align: left;
+    background: none;
+    color: var(--ink);
+    font:
+      12px 'Space Mono',
+      monospace;
+  }
+  .plusm button:hover,
+  .plusm button:focus-visible {
+    background: var(--acc);
+    color: var(--on);
+    outline: none;
   }
 }

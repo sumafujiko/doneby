@@ -34,7 +34,7 @@ examples/             example .doneby.json plans (generic, no personal data)
 public/               manifest, icons, service worker (PWA), llms.txt
 docs/FOR-AGENTS.md    guide for AI agents: planning a day, every field, reading exports
 vite.config.ts        build config
-package.json          scripts: npm run dev / build / typecheck / check:examples / format
+package.json          scripts: npm run dev / build / typecheck / test / check:examples / format
 README.md             public description
 AGENTS.md             this file
 CLAUDE.md             points here
@@ -44,6 +44,8 @@ docs/ARCHITECTURE.md  the Vite + TypeScript move: target structure, mods, steps
 ```
 
 **CSS:** two cascade layers. `base` is layout and behaviour; `look` is the square, terminal-style design and always wins over `base` whatever the selector, so never use `!important`. Dots are square pixels, never circles; no rounded corners. Run `npm run format` before committing.
+
+**Reps:** change a card's reps only through `src/core/reps.ts` (tests in `tests/reps.test.ts`, run `npm test`). New third-party fonts or assets go in `docs/ASSETS.md` with their licence first.
 
 Node is installed on Windows (`C:\Program Files\nodejs`). Run `npm run dev` for the dev server and `npm run build` to check types and build into `dist/`.
 

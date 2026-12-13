@@ -104,6 +104,8 @@ export interface Settings {
   listOpen?: boolean
   /** user modules (imported or saved), doneby format */
   mods?: Module[]
+  /** what the + on a leaf's corner does: a small menu, or one action straight away */
+  leafPlus?: 'menu' | 'minutes' | 'rep' | 'after'
 }
 
 export interface Timer {

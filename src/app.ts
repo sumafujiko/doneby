@@ -128,7 +128,7 @@ sheet.onclick = e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeSheet()
 })
-$('addBtn').onclick = openAdd
+$('addBtn').onclick = () => openAdd()
 
 $('menuBtn').onclick = openSettings
 
