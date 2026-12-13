@@ -191,6 +191,9 @@
   }
 
   /* ===== Phase 9: Play-mode green swipe-to-complete (in // list and on Play-mode leaves) ===== */
+  body.play #plo {
+    overflow-x: clip;
+  }
   body.play #plo li:not(.dn),
   body.play #list .row:not(.done) > .it {
     position: relative;

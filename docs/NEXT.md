@@ -24,14 +24,13 @@ and headless browser verification at 390px and 1280px in light and dark.
 - **Break & recovery nodes (`core/breaks.ts`, `spine/breaks.css`, tested in `tests/breaks.test.ts`):** pixel icons and recovery types (*Break*, *Stretch*, *Water*, *Fresh air*, *Eyes off*, stored as additive `Item.gbt`), interactive **pixel scissors snip button (`.bsnip`)** with a stepped blade-cut & pixel-spark animation + snip sound (`fx/sound.ts`) to delete any break (`gb: 0`), quiet `+ break` restore seam in Edit mode, and passing recovery prompts directly into Play mode's break countdown.
 - **First-time onboarding (`features/onboarding/`):** skippable 3-step square-pixel tour opening once for brand-new empty workspaces (`Settings.onboarded`), with one-tap *Drop Morning routine* or *Start empty*, and replayable anytime via Settings → *Quick tour*.
 
-## Phase 9 — Calendar & historical day viewer
+## Phase 9 — Calendar & historical day viewer + Play swipe-to-complete (done)
 
-- **Monthly pixel calendar heatmap** inside Stats (and clickable from the top-bar date): each day shaded by
-  completion / time spent, with current & longest streaks.
-- **Historical day viewer:** click any past day to inspect a clean read-only snapshot (planned vs finished times,
-  completed/skipped leaves, tracked details, and notes) without mutating historical records.
-- **Universal detail stats:** summarize numeric & tag details across any module (e.g. total km run, cups of
-  coffee, books read) from saved days.
+- **Monthly pixel calendar heatmap & streaks (`core/history.ts`, `features/stats/`, tested in `tests/history.test.ts`):**
+  monthly Mon–Sun pixel grid with 0–4 completion heat shading, month navigation, current & best streaks, and clickable straight from the top-bar date as well as the Stats button.
+- **Historical day viewer:** clicking any calendar cell shows a clean read-only snapshot (wake/start/planned times, completed/skipped/not-reached leaves with tracked details, legacy coffee summary, and notes) without mutating past records.
+- **Universal detail totals:** sums numeric module details across saved days (e.g. `Coffee · cups`, `Run · distance`, and any user-defined numeric fields) plus legacy `Day.coffee` compatibility.
+- **Play-mode green swipe-to-complete (`features/now/swipeDone.ts`, `play.css`):** in Play mode, swiping right on an open item in `// list` (or an unfinished leaf on the spine) sweeps a live emerald-green confirmation gradient (`--confirm`), shows a pixel checkmark `DONE` / `SET DONE` badge past threshold, and plays a green confirmation flash on release.
 
 ## Phase 10 — Internationalisation (English, Japanese, German)
 
@@ -45,5 +44,7 @@ and headless browser verification at 390px and 1280px in light and dark.
 
 - Dedicated polish & tech-debt pass: slimming and deduplicating `src/features/spine/spine.css` and removing the
   last two legacy `!important` lines.
+- **Richer pixel tree art & reactive branches:** higher-detail pixel-art tree trunk, detailed pixel diamond
+  junctions connecting branches to leaves, and branches that bend/react dynamically during leaf movement and drag.
 - Checklists on leaves (as an alternative to reps) and XP / unlockable themes (future Phase 11+).
 - Native Windows & mobile port via Tauri (only after the web app feature set is complete).
