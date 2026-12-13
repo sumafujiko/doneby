@@ -11,6 +11,7 @@ import { renderPlist } from './list/list'
 import { sheet } from './sheets/sheet'
 import { progBar, renderList } from './spine/tree'
 import { renderMode } from './spine/mode'
+import { applyScale } from './spine/scale'
 
 export function autoTimer() {
   const d = D(),
@@ -30,6 +31,7 @@ export function render() {
   renderList()
   renderCoffee(false)
   S.scanNext = false
+  applyScale()
   requestAnimationFrame(progBar)
   renderPlist()
   const w = $('wrapNote')

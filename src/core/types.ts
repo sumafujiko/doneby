@@ -159,6 +159,8 @@ export interface Settings {
   wake?: boolean
   /** guided first quest: the step reached; 'done' once finished or skipped */
   quest?: number | 'done'
+  /** play mode shows the spine to scale (edit mode always does); off: the compact overview */
+  playScale?: boolean
 }
 
 export interface Timer {

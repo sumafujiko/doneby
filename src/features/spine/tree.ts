@@ -485,8 +485,16 @@ export function progBar() {
   if (!pg || S.dragging) return
   const sec = pg.parentElement!,
     sr = sec.getBoundingClientRect(),
-    a = q('.capS i', sec).getBoundingClientRect(),
     b = q('.capE i', sec).getBoundingClientRect()
+  // the spine starts at the wake-up node; when that is hidden (no wake-up tracking, or past the morning), at the
+  // top of the day's earlier hours or of the plan, straight above the finish node
+  let a = q('.capS i', sec).getBoundingClientRect()
+  if (!a.width) {
+    const t = (
+      document.querySelector<HTMLElement>('#dayBefore:not([hidden])') || $('list')
+    ).getBoundingClientRect().top
+    a = new DOMRect(b.left, t, b.width, 0)
+  }
   const top = a.top + a.height / 2 - sr.top,
     h = Math.max(0, b.top + b.height / 2 - sr.top - top),
     d = D(),

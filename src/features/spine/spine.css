@@ -1223,6 +1223,70 @@
     user-select: none;
   }
   /* while dragging on a wide screen, the half the card will land on lights up with a faint pixel field */
+  /* the spine to scale (spine/scale.ts): rows stretch to their time; leaves sit at the top of their stretch */
+  body.scaled #preWake {
+    display: none;
+  }
+  body.scaled #list > .row[data-id] {
+    align-content: start;
+  }
+  #hours {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+  #hours i,
+  .dayEdge .hrs i {
+    position: absolute;
+    left: var(--sx, 50%);
+    width: 9px;
+    height: 1px;
+    translate: -50% 0;
+    background: var(--mut);
+  }
+  #hours b,
+  .dayEdge .hrs b {
+    position: absolute;
+    left: 12px;
+    top: -6px;
+    font:
+      700 9px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    white-space: nowrap;
+    padding: 1px 3px;
+    background: var(--bg);
+  }
+  .dayEdge {
+    position: relative;
+    --sx: 50%;
+    cursor: copy;
+    background-image: repeating-linear-gradient(180deg, var(--line) 0 3px, transparent 3px 7px);
+    background-size: 2px 100%;
+    background-position: calc(var(--sx) - 1px) 0;
+    background-repeat: no-repeat;
+  }
+  .dayEdge .tapAdd {
+    position: absolute;
+    left: calc(var(--sx) + 14px);
+    top: 0;
+    translate: 0 -50%;
+    padding: 3px 7px;
+    border: 1px dashed var(--acc);
+    background: var(--bg);
+    color: var(--acc);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .dayEdge:hover .tapAdd,
+  .dayEdge:focus-visible .tapAdd {
+    opacity: 1;
+  }
   /* leaves after dark in the user's city (Settings.city, core/sun.ts): a cool dotted wash on the leaf only,
      so the tree's own background always shows through around it */
   .row.night > .it {

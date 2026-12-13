@@ -36,7 +36,8 @@
     color: var(--acc);
   }
   body.play .thmBtn,
-  body.play .pvBtn {
+  body.play .pvBtn:not(.scaleBtn),
+  body:not(.play) .scaleBtn {
     display: none;
   }
   .pvBtn {
