@@ -1223,27 +1223,39 @@
     user-select: none;
   }
   /* while dragging on a wide screen, the half the card will land on lights up with a faint pixel field */
-  #list.aimL::after,
-  #list.aimR::after {
-    content: '';
+  /* a sideways swipe (edit mode): only the spot the leaf will land on lights, the leaf's own size, humming */
+  .row > .land {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    width: calc(50% - 24px);
+    z-index: 1;
     pointer-events: none;
+    opacity: 0;
+    border: 2px dashed color-mix(in srgb, var(--acc) 75%, transparent);
     background-image: conic-gradient(
       at 2px 2px,
       transparent 75%,
       color-mix(in srgb, var(--acc) 22%, transparent) 0
     );
-    background-size: 8px 8px;
-    background-color: color-mix(in srgb, var(--acc) 4%, transparent);
+    background-size: 6px 6px;
+    transition: opacity 0.12s;
   }
-  #list.aimL::after {
-    left: 0;
+  .row > .land.on {
+    opacity: 1;
+    animation: hum 0.18s steps(2, end) infinite;
   }
-  #list.aimR::after {
-    right: 0;
+  @keyframes hum {
+    0% {
+      translate: 0 0;
+      border-color: color-mix(in srgb, var(--acc) 75%, transparent);
+    }
+    50% {
+      translate: 1px -1px;
+      border-color: var(--acc);
+    }
+  }
+  @media (max-width: 719px) {
+    .row > .land {
+      display: none;
+    }
   }
   /* the outline of where the card lands, on the chosen side */
   #list.aimL .slot::before,

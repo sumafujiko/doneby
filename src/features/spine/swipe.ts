@@ -4,6 +4,7 @@
 // other side. A small move first only leans the leaf (and lights the other half); letting go before that, or
 // moving mostly up or down, springs it back. Up/down (time order) is the vertical drag in tree.ts.
 import type { Item } from '../../core/types'
+import { isPlay } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { $, q } from '../../core/util'
@@ -122,6 +123,27 @@ export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement) {
   let lean = 0,
     lastX = x0,
     windAt = 0
+  // edit mode only: an outline the size of this leaf, mirrored across the spine, where it will land
+  let land: HTMLElement | null = null
+  if (!isPlay()) {
+    const cr = card.getBoundingClientRect(),
+      rr = r.getBoundingClientRect(),
+      mid = spineX()
+    land = document.createElement('i')
+    land.className = 'land'
+    land.setAttribute('aria-hidden', 'true')
+    land.style.cssText =
+      'left:' +
+      Math.round(2 * mid - cr.right - rr.left) +
+      'px;top:' +
+      Math.round(cr.top - rr.top) +
+      'px;width:' +
+      Math.round(cr.width) +
+      'px;height:' +
+      Math.round(cr.height) +
+      'px'
+    r.appendChild(land)
+  }
   const show = (along: number) => {
     if (along > 4) fold(r)
     lean = Math.max(0, Math.min(14, along * 0.35))
@@ -129,13 +151,13 @@ export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement) {
     card.style.translate = dir * Math.max(-4, Math.min(10, along * 0.25)) + 'px 0'
     r.style.setProperty('--bskew', (dir * lean * 0.7).toFixed(1) + 'deg')
     r.style.setProperty('--bstretch', (1 + Math.min(0.24, Math.max(0, along) * 0.006)).toFixed(3))
-    list.classList.toggle(to === 'L' ? 'aimL' : 'aimR', along > 8)
+    land?.classList.toggle('on', along > 8)
   }
   const stop = () => {
     document.removeEventListener('pointermove', mv)
     document.removeEventListener('pointerup', up)
     document.removeEventListener('pointercancel', up)
-    list.classList.remove('aimL', 'aimR')
+    land?.remove()
     r.style.removeProperty('--bskew')
     r.style.removeProperty('--bstretch')
   }

@@ -286,12 +286,11 @@
     border-color: var(--leaf-lg-edge);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--leaf-lg-edge) 28%, transparent);
   }
-  /* 4th leaf size (xl / Anchor): bold pillar presence mapping to the Anchor rarity tier */
+  /* 4th leaf size (xl / Anchor): the same plain frame as big; its gold only shows with rarity colours on
+     (themes.css, html.rarityOn or .row.rar), like the other sizes' tier colours */
   #list .row.xl > .it {
-    border-color: color-mix(in srgb, #e5a120 68%, var(--leaf-lg-edge));
-    box-shadow:
-      inset 0 3px 0 color-mix(in srgb, #e5a120 75%, var(--energy)),
-      inset 0 0 0 1px color-mix(in srgb, #e5a120 26%, transparent);
+    border-color: var(--leaf-lg-edge);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--leaf-lg-edge) 28%, transparent);
   }
   #list .row.xl .nm {
     font-size: 20px;
@@ -299,11 +298,6 @@
   }
   #list .row.xl > .it > .tm b {
     font-size: min(30px, 7.2cqw);
-  }
-  #list .row.xl:not(.cur):not(.done) > .it:not(:hover) > .crn {
-    --k: #e5a120;
-    --cl: 11px;
-    opacity: 1;
   }
   /* Floaty smooth corner resizing + live 4×4 pixel grid HUD */
   #list .row.sizing > .it {
