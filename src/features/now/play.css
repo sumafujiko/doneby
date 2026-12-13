@@ -1,0 +1,192 @@
+/* Phase 6 Play mode: EDIT/PLAY badge, Back-to-play banner, expanded Play stage, gym-style SET x/y,
+   rest countdown UI, and Play-mode utility strip. Square pixels, zero !important. */
+@layer look {
+  /* ===== EDIT / PLAY mode badge in top bar ===== */
+  .mBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 10px;
+    padding: 3px 6px 2px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--mut);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.7px;
+    vertical-align: middle;
+  }
+  .mBadge::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    background: var(--mut);
+  }
+  .mBadge.live {
+    border-color: var(--acc);
+    background: color-mix(in srgb, var(--acc) 14%, var(--sf));
+    color: var(--acc);
+  }
+  .mBadge.live::before {
+    background: var(--acc);
+    animation: blink 1.4s steps(2) infinite;
+  }
+  html.calm .mBadge.live::before {
+    animation: none;
+  }
+  @media (max-width: 520px) {
+    .mBadge {
+      margin-left: 6px;
+      padding: 2px 5px;
+      font-size: 9px;
+    }
+  }
+
+  /* ===== "editing live plan · Back to play" banner ===== */
+  .playBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 14px 0 12px;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid var(--acc);
+    background: color-mix(in srgb, var(--acc) 10%, var(--sf));
+  }
+  .playBar[hidden] {
+    display: none;
+  }
+  .playBar > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+    color: var(--ink);
+    text-transform: lowercase;
+  }
+  .playBar > span > i {
+    width: 6px;
+    height: 6px;
+    background: var(--acc);
+    flex: none;
+  }
+  .playBar > button {
+    min-height: 36px;
+    padding: 0 14px;
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    flex: none;
+  }
+
+  /* ===== gym-style SET x/y in big Doto font ===== */
+  .setHero {
+    margin: 6px 0 4px;
+    font:
+      900 clamp(26px, 6vw, 38px)/1 Doto,
+      'Space Mono',
+      monospace;
+    color: var(--acc);
+    letter-spacing: 0.04em;
+  }
+
+  /* ===== expanded Play-mode NOW stage ===== */
+  body.play .nowc:not(.mini) {
+    padding: 28px 26px 22px;
+    border-color: color-mix(in srgb, var(--acc) 55%, var(--line));
+    box-shadow: inset 0 2px 0 var(--acc);
+  }
+  @media (min-width: 820px) {
+    body.play .nowc:not(.mini):not(.resting) {
+      min-height: min(440px, 56vh);
+      align-content: center;
+    }
+    body.play .nowc:not(.mini) .ringbox {
+      width: 268px;
+    }
+  }
+
+  /* ===== Play-mode footer strip: edit plan + spontaneous Add next ===== */
+  .playFoot {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+  .playFoot button {
+    min-height: 34px;
+    padding: 0 12px;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    text-transform: lowercase;
+  }
+  .playFoot button:hover,
+  .playFoot button:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+
+  /* ===== Rest countdown stage (rep rests & card breaks) ===== */
+  .nowc.resting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    text-align: center;
+  }
+  .restTop .kind {
+    justify-content: center;
+  }
+  .restTop h2 {
+    margin: 6px 0 4px;
+  }
+  .restDial {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 12px 0 4px;
+  }
+  .nowc.resting .clock {
+    font-size: clamp(46px, 12vw, 66px);
+    padding: 8px 18px 6px;
+    border-color: color-mix(in srgb, var(--acc) 55%, var(--line));
+  }
+  .nowc.resting.over .clock {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .rtrack {
+    width: min(360px, 100%);
+    height: 10px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    padding: 2px;
+  }
+  .rtrack > i {
+    display: block;
+    height: 100%;
+    background: var(--acc);
+    transition: width 0.5s linear;
+  }
+  html.calm .rtrack > i {
+    transition: none;
+  }
+  .nowc.resting .acts {
+    margin-top: 4px;
+  }
+  .nowc.resting.over #rGo {
+    box-shadow:
+      0 0 0 2px var(--bg),
+      0 0 0 4px var(--acc);
+  }
+}

@@ -8,7 +8,7 @@ import { save, saveSet } from '../../core/store'
 import { eur, hm } from '../../core/time'
 import { $ } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { stopTimer } from '../spine/actions'
+import { stopRest, stopTimer } from '../spine/actions'
 import { coffeeCSV } from '../coffee/coffee'
 import { render } from '../render'
 import { box, chipRow, closeSheet, openSheet } from '../sheets/sheet'
@@ -27,6 +27,7 @@ export function resetToday() {
     keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
   S.day = Object.assign({ date: DATE }, keep) as Day
   stopTimer()
+  stopRest()
   D()
   S.rowCache.clear()
   $('list').innerHTML = ''

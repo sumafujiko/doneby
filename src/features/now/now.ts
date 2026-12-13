@@ -2,15 +2,18 @@
 import type { Item } from '../../core/types'
 import { KIT } from '../../core/content'
 import { D, cur, elapsed, inRep, info, isPlay, isRep, tid, todo } from '../../core/plan'
+import { isRestOver, restRemaining, spontaneousAfterId } from '../../core/play'
 import { S } from '../../core/state'
-import { save, saveSet } from '../../core/store'
+import { save, saveSet, writeRest } from '../../core/store'
 import { pad } from '../../core/time'
 import { $, esc } from '../../core/util'
 import { ding } from '../../fx/sound'
-import { markDone, repDone, toggleTimer } from '../spine/actions'
+import { dismissRest, markDone, repDone, stopRest, toggleTimer } from '../spine/actions'
 import { repsDoneOf } from '../../core/reps'
 import { render } from '../render'
+import { openAdd } from '../sheets/add'
 import { openSkip } from '../sheets/sheet'
+import { setMode } from '../spine/mode'
 import { repSegs, start } from '../spine/tree'
 import { moduleIdOf, sizeName, userModule, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
@@ -37,23 +40,28 @@ const i0 = (c: Item) => info(c).t + '|' + valueText(c)
 export function renderNow() {
   const d = D(),
     el = $('now'),
-    c = cur(),
-    key = d.startedAt
-      ? c
-        ? c.id +
-          '|' +
-          (c.repsDone || 0) +
-          '|' +
-          c.m +
-          '|' +
-          (c.shrunk ? 1 : 0) +
-          '|' +
-          i0(c) +
-          '|' +
-          (S.timer && S.timer.id === tid(c) ? (S.timer.run ? 'r' : 'p') : '-') +
-          (full() ? '|open' : '|mini')
-        : 'end'
-      : 'pre' + todo().length
+    c = cur()
+  if (S.rest && (!c || S.rest.itemId !== c.id || !d.startedAt)) stopRest()
+  const resting = !!(isPlay() && S.rest && c && S.rest.itemId === c.id)
+  const key = d.startedAt
+    ? c
+      ? c.id +
+        '|' +
+        (c.repsDone || 0) +
+        '|' +
+        c.m +
+        '|' +
+        (c.shrunk ? 1 : 0) +
+        '|' +
+        i0(c) +
+        '|' +
+        (S.timer && S.timer.id === tid(c) ? (S.timer.run ? 'r' : 'p') : '-') +
+        '|' +
+        (resting ? 'rest:' + S.rest!.kind + ':' + S.rest!.minutes + ':' + (S.rest!.rang ? 1 : 0) : 'act') +
+        (isPlay() ? '|play' : '|edit') +
+        (full() ? '|open' : '|mini')
+      : 'end'
+    : 'pre' + todo().length
   if (el.dataset.key === key && key !== 'pre0') return
   el.dataset.key = key
   fitScan(el)
@@ -71,9 +79,63 @@ export function renderNow() {
   const i = info(c),
     own = S.timer && S.timer.id === tid(c),
     running = own && S.timer!.run,
-    isR = isRep(c)
+    isR = isRep(c),
+    play = isPlay()
   const rem = c.m * 60000 - (own ? elapsed() : 0)
-  const doneLbl = isR && repsDoneOf(c) + 1 < (c.reps || 0) ? 'Rep done' : 'Done'
+  const doneLbl = isR && repsDoneOf(c) + 1 < (c.reps || 0) ? 'Set done' : 'Done'
+  // Play mode rest countdown (between reps or between cards): counts down to 0, then waits for Go.
+  if (resting && S.rest) {
+    const r = S.rest,
+      rRem = restRemaining(r),
+      over = isRestOver(r),
+      pct = Math.max(0, Math.min(100, (1 - Math.max(0, rRem) / (r.minutes * 60000 || 1)) * 100)),
+      rn = c.reps || 0,
+      rd = repsDoneOf(c)
+    const nextLbl = r.kind === 'rep' ? 'SET ' + Math.min(rd + 1, rn) + '/' + rn + ' NEXT' : 'NEXT UP'
+    const goLbl = r.kind === 'rep' ? '▶ Go · start set ' + Math.min(rd + 1, rn) : '▶ Go · start ' + esc(i.t)
+    el.innerHTML =
+      '<div class="card nowc resting' +
+      (over ? ' over' : '') +
+      '"><span class="crn"></span>' +
+      '<div class="restTop"><div class="kind">&gt; ' +
+      (r.kind === 'rep' ? 'REST' : 'BREAK') +
+      ' · ' +
+      nextLbl +
+      '</div><div class="setHero dot">' +
+      (over ? 'READY' : r.kind === 'rep' ? 'REST · ' + Math.min(rd + 1, rn) + '/' + rn : 'BREAK') +
+      '</div><h2>' +
+      (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
+      esc(i.t) +
+      '</h2><p class="det">' +
+      (over
+        ? 'Rest finished — tap Go when you’re ready.'
+        : r.minutes + ' min ' + (r.kind === 'rep' ? 'rest between sets' : 'break before this activity')) +
+      '</p></div>' +
+      '<div class="restDial"><div class="clock" id="rclock">' +
+      fmt(rRem) +
+      '</div><div class="rtrack"><i id="rbar" style="width:' +
+      pct.toFixed(1) +
+      '%"></i></div>' +
+      '<div class="adj"><button id="rPlus" aria-label="Add 1 minute of rest">+1 min rest</button></div></div>' +
+      '<div class="acts"><button class="p w" id="rGo">' +
+      goLbl +
+      '</button>' +
+      (over ? '' : '<button class="w" id="rSkip">Skip rest</button>') +
+      '</div>' +
+      '<div class="playFoot"><button id="pEdit">edit plan</button><button id="pAdd">+ Add next</button></div></div>'
+    $('rGo').onclick = () => dismissRest(true)
+    if ($('rSkip')) $('rSkip').onclick = () => dismissRest(false)
+    $('rPlus').onclick = () => {
+      if (!S.rest) return
+      S.rest.minutes += 1
+      S.rest.rang = false
+      writeRest()
+      renderNow()
+    }
+    $('pEdit').onclick = () => setMode('edit')
+    $('pAdd').onclick = () => openAdd(spontaneousAfterId(D().items, c.id))
+    return
+  }
   // while planning the NOW card is one compact line; the full card (dial, details, skip) opens on request.
   // Play mode will show the full card by default.
   if (!full()) {
@@ -141,6 +203,17 @@ export function renderNow() {
     (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
     esc(i.t) +
     '</h2>' +
+    (isR
+      ? '<div class="setHero dot" aria-label="Set ' +
+        Math.min(rd + 1, rn) +
+        ' of ' +
+        rn +
+        '">SET ' +
+        Math.min(rd + 1, rn) +
+        '/' +
+        rn +
+        '</div>'
+      : '') +
     (valueText(c) ? '<p class="tv">' + esc(valueText(c)) + '</p>' : '') +
     '<p class="det">' +
     esc(i.d) +
@@ -162,9 +235,15 @@ export function renderNow() {
     doneLbl +
     '</button><button id="skip">' +
     (isR && c.repsDone ? 'Stop here' : 'Skip') +
-    '</button></div></div>'
+    '</button></div>' +
+    (play
+      ? '<div class="playFoot"><button id="pEdit">edit plan</button><button id="pAdd">+ Add next</button></div>'
+      : '') +
+    '</div>'
   $('done').onclick = () => (isR ? repDone(c) : markDone(c))
   if ($('nowT')) $('nowT').onclick = toggleNow
+  if ($('pEdit')) $('pEdit').onclick = () => setMode('edit')
+  if ($('pAdd')) $('pAdd').onclick = () => openAdd(spontaneousAfterId(D().items, c.id))
   bindRing(c)
   setTicks(rem)
   $('skip').onclick = openSkip
@@ -295,6 +374,26 @@ export function setTicks(rem: number) {
   })
 }
 export const ringOff = (rem: number, m?: number) => C * (1 - Math.min(1, Math.max(0, rem / 3600000)))
+/** Live 1-second update for an active Play-mode rest countdown. Plays one soft chime at 00:00, never auto-starts. */
+export function tickRest() {
+  if (!isPlay() || !S.rest) return
+  const r = S.rest,
+    rem = restRemaining(r),
+    ck = $('rclock'),
+    bar = $('rbar')
+  if (ck) ck.textContent = fmt(rem)
+  if (bar) {
+    const pct = Math.max(0, Math.min(100, (1 - Math.max(0, rem) / (r.minutes * 60000 || 1)) * 100))
+    bar.style.width = pct.toFixed(1) + '%'
+  }
+  if (isRestOver(r) && !r.rang) {
+    r.rang = true
+    writeRest()
+    ding(true)
+    renderNow()
+  }
+}
+
 export const fmt = (ms: number) => {
   const neg = ms < 0,
     s = Math.ceil(Math.abs(ms) / 1000)

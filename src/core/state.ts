@@ -1,5 +1,6 @@
 // The app's shared, changing state. Every module reads and writes it through S,
 // so there is one source of truth for the day, the settings and the timer.
+import type { RestState } from './play'
 import type { Day, Settings, Timer } from './types'
 import { CAFES } from './content'
 
@@ -21,6 +22,8 @@ export const S = {
   /** settings have arrived from the synced db (Claude artifact only) */
   setLoaded: false,
   timer: null as Timer | null,
+  /** active rest countdown in Play mode (between reps or between cards) */
+  rest: null as RestState | null,
   /** reduced motion (the app's own setting, not the OS one) */
   RM: false,
   dragging: false,

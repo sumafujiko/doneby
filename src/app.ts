@@ -1,7 +1,8 @@
 // doneby start-up: load saved data, wire up buttons and timers, first render.
 // The code itself lives in src/core (no DOM), src/ui and src/fx.
 import type { Day } from './core/types'
-import { D, DATE, cur, elapsed, tid } from './core/plan'
+import { D, DATE, cur, elapsed, isPlay, tid } from './core/plan'
+import { spontaneousAfterId } from './core/play'
 import { S } from './core/state'
 import {
   lastSaved,
@@ -20,7 +21,7 @@ import { openBed, openWake } from './features/spine/caps'
 import { logCup, openCafePick, renderCoffee } from './features/coffee/coffee'
 import { renderHead } from './features/head/head'
 import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
-import { fmt, setTicks } from './features/now/now'
+import { fmt, setTicks, tickRest } from './features/now/now'
 import { closePlist, openPlist, renderPlist, wideL } from './features/list/list'
 import { render } from './features/render'
 import { closeSheet, sheet } from './features/sheets/sheet'
@@ -100,6 +101,7 @@ setInterval(() => {
       writeTimer()
     }
   }
+  tickRest()
   renderHead()
   progBar()
   repTick()
@@ -151,7 +153,7 @@ sheet.onclick = e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeSheet()
 })
-$('addBtn').onclick = () => openAdd()
+$('addBtn').onclick = () => openAdd(isPlay() ? spontaneousAfterId(D().items, cur()?.id) : undefined)
 
 $('menuBtn').onclick = openSettings
 

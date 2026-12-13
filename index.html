@@ -29,6 +29,7 @@
       <div class="wrap">
         <div class="brand" id="brand">
           <span>done</span><span class="sl">/</span><span>by</span><b id="miniT">--:--</b>
+          <span class="mBadge" id="modeBadge" aria-label="Current mode">EDIT</span>
         </div>
         <div class="date" id="date"></div>
         <div class="tr">
@@ -72,6 +73,10 @@
     </section>
 
     <main class="wrap">
+      <div class="playBar" id="playBar" role="status" hidden>
+        <span><i aria-hidden="true"></i>editing live plan</span>
+        <button class="p" id="backPlay">&#9654; Back to play</button>
+      </div>
       <div id="now"></div>
 
       <section class="sec planSec">

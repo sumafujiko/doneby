@@ -1,16 +1,36 @@
 import { q } from '../../core/util'
 // Doing things to cards: done, reps, undo, the timer.
 import type { Item } from '../../core/types'
-import { D, DATE, cur, isRep, tOf, tid } from '../../core/plan'
+import { D, DATE, cur, gap, isPlay, isRep, rest, tOf, tid } from '../../core/plan'
+import { makeBreakRest, makeRepRest, type RestState } from '../../core/play'
 import { nextRep, tapRep, type RepResult } from '../../core/reps'
 import { S } from '../../core/state'
-import { clearTimer, save, writeTimer } from '../../core/store'
+import { clearRest, clearTimer, save, writeRest, writeTimer } from '../../core/store'
 import { ding, unlockAudio } from '../../fx/sound'
 import { render } from '../render'
 
 export function stopTimer() {
   S.timer = null
   clearTimer()
+}
+export function stopRest() {
+  if (!S.rest) return
+  S.rest = null
+  clearRest()
+}
+export function startRest(r: RestState | null) {
+  S.rest = r
+  writeRest()
+}
+export function dismissRest(startNextTimer = false) {
+  stopRest()
+  const c = cur()
+  if (startNextTimer && c) {
+    unlockAudio()
+    S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), rang: false }
+    writeTimer()
+  }
+  render()
 }
 export function advance() {
   const n = cur()
@@ -29,6 +49,8 @@ export function markDone(it: Item) {
   } else if (!it.startAt) it.startAt = it.doneAt
   if (wasCur || tOf(it)) stopTimer()
   advance()
+  if (wasCur && isPlay()) startRest(makeBreakRest(DATE, cur(), gap()))
+  else stopRest()
   save()
   render()
 }
@@ -58,7 +80,19 @@ export function finishRead(it: Item) {
 }
 export function repDone(it: Item) {
   stopTimer()
-  applyRep(it, nextRep(it))
+  const r = nextRep(it)
+  if (r === 'none' || r === 'locked') return
+  if (r === 'completed') {
+    finishRead(it)
+    if (isPlay()) startRest(makeBreakRest(DATE, cur(), gap()))
+    else stopRest()
+  } else if (isPlay()) {
+    startRest(makeRepRest(DATE, it, rest(it)))
+  } else {
+    stopRest()
+  }
+  save()
+  render()
 }
 export function nope(r: HTMLElement) {
   const it = q('.it', r)
@@ -100,6 +134,7 @@ export function undo(it: Item) {
     it.repLog = []
   }
   if (S.timer) stopTimer()
+  stopRest()
   save()
   render()
 }

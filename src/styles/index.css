@@ -6,6 +6,7 @@
 @import './base.css';
 @import '../features/head/head.css';
 @import '../features/now/now.css';
+@import '../features/now/play.css';
 @import '../features/spine/spine.css';
 @import '../features/spine/caps.css';
 @import '../features/spine/controls.css';

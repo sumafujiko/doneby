@@ -9,8 +9,16 @@ import { openWake } from './caps'
 import { nope } from './actions'
 
 export function renderMode() {
-  const play = isPlay()
+  const d = D(),
+    play = isPlay()
   document.body.classList.toggle('play', play)
+  const badge = $('modeBadge')
+  if (badge) {
+    badge.textContent = play ? 'PLAY' : 'EDIT'
+    badge.classList.toggle('live', play)
+  }
+  const bar = $('playBar')
+  if (bar) bar.hidden = !(d.startedAt && !play)
   $('modeSw')
     .querySelectorAll<HTMLElement>('button')
     .forEach(b => b.setAttribute('aria-pressed', String((b.dataset.m === 'play') === play)))
@@ -41,4 +49,6 @@ export function bindMode() {
   $('modeSw')
     .querySelectorAll<HTMLElement>('button')
     .forEach(b => (b.onclick = () => setMode(b.dataset.m as 'edit' | 'play')))
+  const bp = $('backPlay')
+  if (bp) bp.onclick = () => setMode('play')
 }

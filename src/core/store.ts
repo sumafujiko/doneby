@@ -4,6 +4,7 @@
 //  - the Windows app (files in Documents\doneby\), later, via setBackend()
 //  - the Claude artifact, which also mirrors to its synced db (see save() and the db listener in app.js)
 // Keys never change: dp-YYYY-MM-DD (a day), dp-settings, dp-timer.
+import type { RestState } from './play'
 import type { Day, Settings, Timer } from './types'
 import { S } from './state'
 import { DATE, D } from './plan'
@@ -55,7 +56,8 @@ export const setBackend = (b: Backend) => {
 
 export const dayKey = (date: string) => 'dp-' + date
 const SETTINGS = 'dp-settings',
-  TIMER = 'dp-timer'
+  TIMER = 'dp-timer',
+  REST = 'dp-rest'
 
 const read = <T>(key: string): T | null => {
   try {
@@ -85,6 +87,8 @@ export function loadAll() {
   if (d) S.day = d
   const t = read<Timer>(TIMER)
   if (t && t.date === DATE) S.timer = t
+  const r = read<RestState>(REST)
+  if (r && r.date === DATE) S.rest = r
   const o = read<Settings>(SETTINGS)
   if (o) {
     if (o.cafesV) S.set = Object.assign(S.set, o)
@@ -96,6 +100,11 @@ export const writeTimer = () => {
   if (S.timer) backend.set(TIMER, JSON.stringify(S.timer))
 }
 export const clearTimer = () => backend.remove(TIMER)
+export const writeRest = () => {
+  if (S.rest) backend.set(REST, JSON.stringify(S.rest))
+  else backend.remove(REST)
+}
+export const clearRest = () => backend.remove(REST)
 
 /** Merge settings that came from the synced db, upgrading old ones that had no café list. Returns true if they needed saving back. */
 export function mergeRemoteSettings(rd: Settings) {
