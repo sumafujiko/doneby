@@ -147,7 +147,6 @@ export function renderNow() {
     return
   }
   // while planning the NOW card is one compact line; the full card (dial, details, skip) opens on request.
-  // Play mode will show the full card by default.
   if (!full()) {
     el.innerHTML =
       '<div class="card nowc mini' +
@@ -273,8 +272,8 @@ export function renderNow() {
     render()
   }
 }
-/** Play mode shows the full NOW card; edit mode one line, unless it was opened there. */
-const full = () => isPlay() || !!S.set.nowOpen
+/** The NOW card is one compact line in both modes; the ▾ opens the full card (remembered in settings). */
+const full = () => !!S.set.nowOpen
 /** Open the full NOW card, or fold it back to one line (edit mode; remembered in settings). */
 function toggleNow() {
   S.set.nowOpen = !full()

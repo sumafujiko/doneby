@@ -1223,11 +1223,8 @@
     user-select: none;
   }
   /* while dragging on a wide screen, the half the card will land on lights up with a faint pixel field */
-  /* leaves after dark in the user's city (Settings.city, core/sun.ts): a faint night band across the tree
-     and a cool dotted wash on the leaf */
-  .row.night {
-    background: color-mix(in srgb, #3d4a8f 9%, transparent);
-  }
+  /* leaves after dark in the user's city (Settings.city, core/sun.ts): a cool dotted wash on the leaf only,
+     so the tree's own background always shows through around it */
   .row.night > .it {
     background-image: conic-gradient(
       at 1px 1px,
