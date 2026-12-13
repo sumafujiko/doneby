@@ -1,0 +1,173 @@
+/* The landing page (first visit). Square pixels, no rounded corners. */
+@layer look {
+  body.landing {
+    overflow: hidden;
+  }
+  #landing {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    overflow: auto;
+    padding: 24px;
+    background-color: var(--bg);
+    background-image: radial-gradient(color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1.5px);
+    background-size: 10px 10px;
+    color: var(--ink);
+    transition:
+      opacity 0.36s,
+      translate 0.36s;
+  }
+  #landing.out {
+    opacity: 0;
+    translate: 0 -16px;
+    pointer-events: none;
+  }
+  .ld-in {
+    width: min(1000px, 100%);
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 48px;
+    align-items: center;
+  }
+  .ld-l {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+  }
+  #landing .slash {
+    width: 72px;
+    height: 72px;
+    fill: var(--acc);
+    background: #000;
+    padding: 6px;
+  }
+  .ld-logo {
+    margin: 0;
+    font:
+      900 clamp(48px, 9vw, 88px) / 0.9 'Doto',
+      monospace;
+    letter-spacing: -1px;
+  }
+  .ld-logo .sl {
+    color: var(--acc);
+  }
+  .ld-q {
+    margin: 0;
+    font:
+      700 clamp(18px, 2.4vw, 24px) / 1.25 'Space Grotesk',
+      sans-serif;
+    max-width: 30ch;
+  }
+  .ld-b {
+    margin: 0;
+    color: var(--mut);
+    max-width: 46ch;
+    line-height: 1.5;
+  }
+  .ld-go {
+    margin-top: 6px;
+    padding: 14px 22px;
+    border: 0;
+    background: var(--acc);
+    color: #fff;
+    font:
+      700 15px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--ink);
+    transition:
+      translate 0.12s,
+      box-shadow 0.12s;
+  }
+  .ld-go:hover {
+    translate: -2px -2px;
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+  .ld-go:active {
+    translate: 2px 2px;
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+  .ld-f {
+    color: var(--mut);
+    font:
+      400 11px/1.4 'Space Mono',
+      monospace;
+  }
+  .ld-r {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 28px 20px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .ld-k {
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .ld-t {
+    font:
+      900 64px/1 'Doto',
+      monospace;
+  }
+  .ld-tree {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    width: 100%;
+    display: grid;
+    gap: 10px;
+    background: linear-gradient(var(--line), var(--line)) 50% 0 / 2px 100% no-repeat;
+  }
+  .ld-tree li {
+    width: 44%;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font:
+      500 13px/1.2 'Space Grotesk',
+      sans-serif;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    animation: ldIn 0.5s steps(5, end) both;
+  }
+  .ld-tree li:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .ld-tree li:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  .ld-tree li:nth-child(4) {
+    animation-delay: 0.45s;
+  }
+  .ld-tree li.R {
+    justify-self: end;
+  }
+  .ld-tree li i {
+    font-style: normal;
+    color: var(--mut);
+  }
+  @keyframes ldIn {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+  @media (max-width: 719px) {
+    .ld-in {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+    .ld-r {
+      display: none;
+    }
+  }
+}

@@ -1223,6 +1223,19 @@
     user-select: none;
   }
   /* while dragging on a wide screen, the half the card will land on lights up with a faint pixel field */
+  /* leaves after dark in the user's city (Settings.city, core/sun.ts): a faint night band across the tree
+     and a cool dotted wash on the leaf */
+  .row.night {
+    background: color-mix(in srgb, #3d4a8f 9%, transparent);
+  }
+  .row.night > .it {
+    background-image: conic-gradient(
+      at 1px 1px,
+      transparent 75%,
+      color-mix(in srgb, #7b8fe0 22%, transparent) 0
+    );
+    background-size: 5px 5px;
+  }
   /* a sideways swipe (edit mode): only the spot the leaf will land on lights, the leaf's own size, humming */
   .row > .land {
     position: absolute;

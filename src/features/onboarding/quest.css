@@ -1,0 +1,118 @@
+/* The guided first quest's coach box, and the pulsing outline on what it points at. */
+@layer look {
+  #quest {
+    position: fixed;
+    z-index: 60;
+    left: 50%;
+    bottom: 16px;
+    translate: -50% 0;
+    width: min(380px, calc(100% - 24px));
+    padding: 12px 14px;
+    border: 1px solid var(--acc);
+    background: var(--bg);
+    box-shadow: 4px 4px 0 color-mix(in srgb, var(--acc) 40%, transparent);
+    animation: qIn 0.3s steps(4, end);
+  }
+  #quest p {
+    margin: 0;
+  }
+  .q-tag {
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    color: var(--acc);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .q-t {
+    margin-top: 6px;
+    font:
+      700 16px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .q-h {
+    margin-top: 4px;
+    color: var(--mut);
+    font:
+      400 13px/1.45 'Space Grotesk',
+      sans-serif;
+  }
+  .q-b {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .q-b button {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .q-b button:hover {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .qaim {
+    outline: 2px dashed var(--acc);
+    outline-offset: 3px;
+    animation: qAim 0.9s steps(2, end) infinite;
+  }
+  @keyframes qAim {
+    50% {
+      outline-offset: 6px;
+    }
+  }
+  @keyframes qIn {
+    from {
+      opacity: 0;
+      translate: -50% 12px;
+    }
+  }
+  /* the intro's purpose chips and city list */
+  .ob-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ob-chip {
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      500 13px/1 'Space Grotesk',
+      sans-serif;
+    cursor: pointer;
+  }
+  .ob-chip[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: #fff;
+  }
+  .tin.ob-city {
+    width: 100%;
+    font:
+      500 15px/1.2 'Space Grotesk',
+      sans-serif;
+    padding: 10px;
+  }
+  @media (min-width: 900px) {
+    #quest {
+      left: auto;
+      right: 20px;
+      translate: none;
+    }
+    @keyframes qIn {
+      from {
+        opacity: 0;
+        translate: 0 12px;
+      }
+    }
+  }
+}

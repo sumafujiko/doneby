@@ -8,6 +8,8 @@ import { CAFES } from './content'
 export const S = {
   /** today, as loaded from storage (see D() for the always-ready version) */
   day: null as Day | null,
+  /** a preview of the day is playing (features/now/preview.ts): nothing is saved until it ends */
+  preview: false,
   set: {
     reps: 3,
     cafes: CAFES.slice(),

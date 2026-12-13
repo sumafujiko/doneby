@@ -9,12 +9,14 @@
   .planSec > .sh > small,
   .planSec > .sh .modeSw,
   .planSec > .sh .rstT,
-  .planSec > .sh .thmBtn {
+  .planSec > .sh .thmBtn,
+  .planSec > .sh .pvBtn {
     flex: none;
     white-space: nowrap;
   }
   /* edit-mode trigger beside reset today */
-  .thmBtn {
+  .thmBtn,
+  .pvBtn {
     min-height: 28px;
     padding: 0 9px;
     border: 1px solid var(--line);
@@ -27,12 +29,52 @@
     letter-spacing: 0.3px;
   }
   .thmBtn:hover,
-  .thmBtn:focus-visible {
+  .thmBtn:focus-visible,
+  .pvBtn:hover,
+  .pvBtn:focus-visible {
     border-color: var(--acc);
     color: var(--acc);
   }
-  body.play .thmBtn {
+  body.play .thmBtn,
+  body.play .pvBtn {
     display: none;
+  }
+  .pvBtn {
+    color: var(--acc);
+    border-color: color-mix(in srgb, var(--acc) 45%, var(--line));
+  }
+  /* while a preview plays: a banner, and the plan can't be touched */
+  #pvBar {
+    position: fixed;
+    z-index: 70;
+    top: 12px;
+    left: 50%;
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid var(--acc);
+    background: var(--bg);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    box-shadow: 4px 4px 0 color-mix(in srgb, var(--acc) 40%, transparent);
+  }
+  #pvBar b {
+    color: var(--acc);
+  }
+  #pvBar button {
+    min-height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  body.previewing #list {
+    pointer-events: none;
   }
 
   /* ===== live mini-tree preview ===== */

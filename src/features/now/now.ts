@@ -70,7 +70,9 @@ export function renderNow() {
   el.dataset.key = key
   fitScan(el)
   if (!d.startedAt) {
-    el.innerHTML = todo().length ? '<p class="hint pre">' + esc(t('tapWakeHint')) + '</p>' : ''
+    el.innerHTML = todo().length
+      ? '<p class="hint pre">' + esc(t(S.set.wake === false ? 'tapPlayHint' : 'tapWakeHint')) + '</p>'
+      : ''
     if ($('go')) $('go').onclick = start
     return
   }

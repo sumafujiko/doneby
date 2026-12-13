@@ -30,7 +30,9 @@ import { openAdd } from './features/sheets/add'
 import { openReset, openSettings } from './features/settings/settings'
 import { openThemes } from './features/themes/themes'
 import { openPlans } from './features/plans/plans'
-import { maybeOpenOnboarding } from './features/onboarding/onboarding'
+import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onboarding'
+import { resumeQuest } from './features/onboarding/quest'
+import { bindPreview } from './features/now/preview'
 import { startDots } from './fx/dots'
 import { openStats } from './features/stats/stats'
 import { initImportDrop } from './features/io/io'
@@ -215,8 +217,11 @@ startDots()
 initImportDrop()
 $('statsBtn').onclick = () => openStats()
 
+bindPreview()
+markOldUsersSeen()
 render()
 maybeOpenOnboarding()
+resumeQuest()
 
 ;(async () => {
   try {

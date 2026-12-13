@@ -1,18 +1,22 @@
-// Edit mode (arrange the plan) and play mode (live the day), switched beside the plan title.
+﻿// Edit mode (arrange the plan) and play mode (live the day), switched beside the plan title.
 // Play needs a started day: switching to play before that opens the wake-up sheet (Start now).
 // Play also needs a plan: with nothing on it, the play button is off and points to adding the first activity.
 import { D, hasPlan, isPlay } from '../../core/plan'
+import { S } from '../../core/state'
 import { save } from '../../core/store'
+import { start } from './tree'
 import { $, q } from '../../core/util'
 import { render } from '../render'
 import { openWake } from './caps'
 import { nope } from './actions'
 import { t } from '../settings/lang'
+import { questSignal } from '../onboarding/quest'
 
 export function renderMode() {
   const d = D(),
     play = isPlay()
   document.body.classList.toggle('play', play)
+  if (play && !S.preview) questSignal('play')
   const badge = $('modeBadge')
   if (badge) {
     badge.textContent = play ? t('badgePlay') : t('badgeEdit')
@@ -40,7 +44,8 @@ export function setMode(m: 'edit' | 'play') {
     a?.classList.add('nudge')
     return
   }
-  if (m === 'play' && !d.startedAt) return openWake()
+  // no wake-up tracking: play starts the day straight away
+  if (m === 'play' && !d.startedAt) return S.set.wake === false ? start() : openWake()
   if ((m === 'play') === isPlay()) return
   d.mode = m
   save()

@@ -96,3 +96,23 @@ groups, `Item.group`) with its own finish time, shown on the spine.
 - The default stays what exists now: one done-by for the whole day.
 - Open questions: can sections nest more than one level? Does each section get its own finish node and roots?
   What happens to a section's done-by when its cards are moved out of it?
+
+---
+
+## New-user flow (agreed Dec 2026, being built on `tree`)
+
+1. **Landing page**, first visit only (until Get started is pressed; the logo can reopen it). The done/by slash
+   is the main icon, also the browser tab icon. Left: icon, short blurb, Get started.
+2. **Intro**: the 3-step box that explains the purpose (as before).
+3. **Quick questions**, all skippable, all changeable later in Settings:
+   - *What are you using this for?* Pick several (gym, reading, running, work, study, morning routine, …).
+     Saved as `Settings.purposes`; for now it only suggests starter tasks in the guided quest. Full presets later.
+   - *Where are you?* Pick the nearest city (pre-filled from the browser's time zone). Saved as `Settings.city`.
+     Real sunrise and sunset are worked out offline from it (`src/core/sun.ts`) so leaves after dark show as
+     night. Toggle: `Settings.sky`. No location permission.
+   - *Track your wake-up?* Wake-up is optional, for people who track sleep. Off (`Settings.wake=false`): no wake-up
+     header, and Play starts the day directly.
+4. **Guided first quest** (not edit or play mode as such): add your first task, add another, snip one off,
+   flick one across the spine, drag one up or down, preview the day, then press Play. Every step skippable.
+5. **Preview my day**: a button in edit mode that plays the plan like a script (leaves fill, flip, complete),
+   then puts everything back. Nothing is saved while it runs.

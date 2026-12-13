@@ -147,6 +147,18 @@ export interface Settings {
   nowOpen?: boolean
   /** developer ticks: tick cards and reps straight from the plan and the list, for testing */
   dev?: boolean
+  /** the landing page's Get started has been pressed (new-user flow) */
+  landed?: boolean
+  /** what the user uses doneby for (gym, reading, running…): suggests starter tasks; presets later */
+  purposes?: string[]
+  /** nearest city id (core/sun.ts CITIES), for sunrise and sunset */
+  city?: string
+  /** show leaves after dark as night (needs a city); on unless false */
+  sky?: boolean
+  /** track the wake-up time (the wake-up header); on unless false */
+  wake?: boolean
+  /** guided first quest: the step reached; 'done' once finished or skipped */
+  quest?: number | 'done'
 }
 
 export interface Timer {

@@ -136,6 +136,7 @@ export const onSaveStatus = (fn: (t: string) => void) => {
 
 /** Save today: locally at once, then to the synced db if there is one. */
 export function save() {
+  if (S.preview) return
   S.scanNext = true
   const snap = JSON.parse(JSON.stringify(D()))
   lastSaved = JSON.stringify(snap)

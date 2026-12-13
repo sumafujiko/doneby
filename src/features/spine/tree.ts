@@ -21,6 +21,8 @@ import {
   fromTpl,
 } from '../../core/plan'
 import { S } from '../../core/state'
+import { cityById, isNight } from '../../core/sun'
+import { questSignal } from '../onboarding/quest'
 import { GRID_H, GRID_W, gridForSize, leafGrid } from '../../core/size'
 import { save } from '../../core/store'
 import { hm } from '../../core/time'
@@ -57,6 +59,12 @@ import { SIZE_NAME, sizeKey, startResize } from './resize'
 import { startSwipe, turnTo } from './swipe'
 import { branchHTML } from './branch'
 import { closeShell, keepShell, openShell, shellAfter } from './create'
+
+/** Is this time after dark in the user's city? (Off without a city, or with day and night turned off.) */
+function atNight(t?: number | null) {
+  const c = S.set.sky === false ? undefined : cityById(S.set.city)
+  return !!(c && t && isNight(t, c))
+}
 
 /** Inline shape for a leaf whose saved grid shape differs from its size's own. */
 function gridStyle(it: Item) {
@@ -309,6 +317,7 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     (done ? ' done' : '') +
     (isC ? ' cur' : '') +
     (past ? ' past' : '') +
+    (atNight(done ? it.doneAt : p.map[it.id]) ? ' night' : '') +
     (minor ? ' minor' : '') +
     (locked ? ' locked' : '') +
     (it.skin === 'rarity' ? ' rar' : '') +
@@ -574,7 +583,7 @@ function syncPreWake() {
     const base = d.planStart ? hm(d.planStart) : hm(Date.now())
     infoEl.innerHTML = pastCount
       ? 'earlier today · <b>' + pastCount + '</b> before ' + hm(Date.now()) + ' (from ' + base + ')'
-      : 'before wake up · live <b>' + hm(Date.now()) + '</b>'
+      : (S.set.wake === false ? 'earlier today' : 'before wake up') + ' · live <b>' + hm(Date.now()) + '</b>'
   }
 }
 
@@ -964,6 +973,7 @@ export function bindRows() {
       lsn.onclick = e => {
         e.stopPropagation()
         if (r.classList.contains('snipping')) return
+        questSignal('snip')
         const commitLeafSnip = () => {
           it.status = 'dropped'
           if (tOf(it)) stopTimer()
@@ -1401,6 +1411,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     document.body.classList.remove('dragging-now')
     list.insertBefore(r, ghost)
     ghost.remove()
+    if (moved) questSignal('move')
     r.removeAttribute('style')
     unkid()
     r.classList.remove('drag')

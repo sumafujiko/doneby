@@ -6,9 +6,10 @@ import { LANGS, type Lang } from '../../core/i18n'
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import { D, DATE, fromTpl, gap, isRep, restDef, title } from '../../core/plan'
 import { S } from '../../core/state'
+import { CITIES } from '../../core/sun'
 import { save, saveSet } from '../../core/store'
 import { eur, hm } from '../../core/time'
-import { $ } from '../../core/util'
+import { $, esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { stopRest, stopTimer } from '../spine/actions'
 import { coffeeCSV } from '../coffee/coffee'
@@ -115,6 +116,23 @@ export function openSettings() {
       g => '<button data-v="' + g + '" aria-pressed="' + (g === restDef()) + '">' + g + ' min</button>',
     ).join('') +
     '</div>' +
+    '<div class="lab">day &amp; night <small>· sunrise and sunset from your nearest city</small></div>' +
+    '<select class="tin" id="sCity" aria-label="Nearest city"><option value="">No city (day and night off)</option>' +
+    CITIES.map(
+      c =>
+        '<option value="' +
+        c.id +
+        '"' +
+        (c.id === S.set.city ? ' selected' : '') +
+        '>' +
+        esc(c.name) +
+        '</option>',
+    ).join('') +
+    '</select><div class="tg"><button id="wN" aria-pressed="' +
+    (S.set.sky !== false) +
+    '">Show leaves after dark as night<i></i></button><button id="wW" aria-pressed="' +
+    (S.set.wake !== false) +
+    '">Track my wake-up time<i></i></button></div>' +
     '<div class="lab">developer</div><div class="tg"><button id="wD" aria-pressed="' +
     !!S.set.dev +
     '">Tick from the plan (testing)<i></i></button></div>' +
@@ -125,7 +143,7 @@ export function openSettings() {
     '<button id="mPlans">Saved plans &amp; tree groups<small>save named day templates and reusable activity bundles</small></button>' +
     '<button id="mSave">Save today as my day<small>order, lengths, sizes and icons become your default</small></button>' +
     '<button id="mStarter">Try the fresh start<small>what a new person sees: wake up, breakfast, finish</small></button>' +
-    '<button id="mTour">Quick tour<small>3-step overview of done/by</small></button>' +
+    '<button id="mTour">Quick tour<small>the intro and quick questions again</small></button>' +
     '<div class="lab">modules</div><button id="mMods">Edit modules<small>your activities: length, reps, size, details to track, links</small></button>' +
     '<div class="lab">tree &amp; rarity</div><button id="mThemes">Theme &amp; tree editor<small>tree themes, rarity tiers &amp; live mini-tree preview</small></button>' +
     '<div class="lab">plan with an AI</div><button id="mAsk">Copy a planning prompt<small>paste it into Claude or another AI, talk through your day, paste its answer back here</small></button>' +
@@ -231,6 +249,27 @@ export function openSettings() {
         S.pendingRender = true
       }),
   )
+  ;($('sCity') as HTMLSelectElement).onchange = e => {
+    const v = (e.target as HTMLSelectElement).value
+    if (v) S.set.city = v
+    else delete S.set.city
+    saveSet()
+    S.rowCache.clear()
+    S.pendingRender = true
+  }
+  $('wN').onclick = () => {
+    S.set.sky = S.set.sky === false
+    $('wN').setAttribute('aria-pressed', String(S.set.sky))
+    saveSet()
+    S.rowCache.clear()
+    S.pendingRender = true
+  }
+  $('wW').onclick = () => {
+    S.set.wake = S.set.wake === false
+    $('wW').setAttribute('aria-pressed', String(S.set.wake))
+    saveSet()
+    S.pendingRender = true
+  }
   $('wD').onclick = () => {
     S.set.dev = !S.set.dev
     $('wD').setAttribute('aria-pressed', String(S.set.dev))

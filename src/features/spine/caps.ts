@@ -145,7 +145,10 @@ export function renderCaps(endT: number) {
     av = wakeAvg()
   // the wake-up header is for the morning: once the day has started and it is past noon, only the fade up
   // the spine is left (before starting it stays, since it is where you start the day)
-  $('capS').classList.toggle('gone', !!d.startedAt && new Date().getHours() >= MORNING_ENDS)
+  $('capS').classList.toggle(
+    'gone',
+    S.set.wake === false || (!!d.startedAt && new Date().getHours() >= MORNING_ENDS),
+  )
   $('capAvg').textContent = [d.wokeAt ? 'woke ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : '']
     .filter(Boolean)
     .join(' · ')
