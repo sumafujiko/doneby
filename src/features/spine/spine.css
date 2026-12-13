@@ -2463,9 +2463,17 @@
     height: 5px;
     padding: 0 1px;
   }
+  /* a rest between rows looks like a rest within a row: the same width of gap, the same 1px join, the same chain */
   .sgrid > .rgap,
   .sgrid > .rgap:has(span) {
-    height: 7px;
+    height: var(--cg);
+    background: linear-gradient(var(--line), var(--line)) 50% 50% / 100% 1px no-repeat;
+  }
+  .sgrid.r0 > .rgap {
+    background: none;
+  }
+  .sgrid > .set.ok.re + .rgap span {
+    color: var(--acc);
   }
   #list .set.rbar {
     min-height: 24px;

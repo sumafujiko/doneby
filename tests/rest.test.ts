@@ -142,3 +142,29 @@ test('reps: the last rep can go (back to a plain task), 20 is the most', () => {
   assert.equal(setReps(many, 21), 'locked')
   assert.equal(many.reps, 20)
 })
+
+test('for every count and rest: n reps have n − 1 rests, and the last rep ends at the total', () => {
+  for (let n = 1; n <= MAX_REPS; n++)
+    for (const rs of [0, 2, 5, 10]) {
+      const c = card(n, 25)
+      assert.equal(totalMinutes(c, rs), n * 25 + (n - 1) * rs)
+      assert.equal(minutesLeft(c, rs), totalMinutes(c, rs))
+      assert.equal(repStartOffset(c, n - 1, rs) + 25, totalMinutes(c, rs))
+    }
+})
+
+test('removing every rep leaves a plain task with its length, and no rest counted', () => {
+  const c = card(3, 20, { k: 'c', rest: 5 })
+  while (canRemoveRep(c)) removeRep(c)
+  assert.equal(c.reps, 0)
+  assert.equal(c.m, 20)
+  assert.equal(totalMinutes(c, restOf(c, 5)), 20)
+  assert.equal(minutesLeft(c, restOf(c, 5)), 20)
+})
+
+test('changing the rest never changes reps done', () => {
+  const c = card(4, 25, { repsDone: 2 })
+  c.rest = 10
+  assert.equal(c.repsDone, 2)
+  assert.equal(minutesLeft(c, restOf(c, 5)), 2 * 25 + 2 * 10)
+})
