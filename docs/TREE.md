@@ -43,14 +43,14 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 - Break markers: the dashed line only runs toward the card's side.
 - 14 tests for the rep rules, including 300 random tick/untick/+/− sequences.
 
-**Phase 2 — interaction (done, except the leaf "+")**
+**Phase 2 — interaction (done)**
 - Spine drop zones: on wide screens the pointer picks the side, not the card's centre, so anywhere in the left or right half works (a 24px dead zone at the spine stops flicker). That half lights up with a faint pixel field, and a dashed outline shows where the leaf will land. Keyboard: ← and → on a leaf's grip move it to that side; ↑ ↓ still reorder.
 - List panel: the ↑ ↓ buttons became a grip. Drag it to reorder (the dotted slot shows the new place; Esc cancels), or focus it and use ↑ ↓.
 - Esc during a drag (spine or list) only cancels the drag; before, it also closed the list panel.
 - Rep selector: reps are three joined strips (1–3, 4–6, 7–9) with a small gap between them; + and − are joined to the right end of the block (side by side for one row, stacked for more).
 - A leaf that changes size grows or shrinks to the new height instead of jumping (off with reduced motion). New leaves already slide in.
 - The grip icon is square pixels now (it was round dots).
-- Waiting on the owner: the "+" in each leaf's corner (open question 2).
+- The + on each leaf's top-right corner opens a small menu: +5 min, +1 rep (a card without reps becomes 2 reps), add a leaf right after this one. Settings → "the + on a leaf" can make it do one of those straight away instead. Kept open on purpose until the owner has tried it; the menu stays the default.
 
 **Phase 3 — visual system** (can run beside phase 2; touches CSS mostly)
 - Tokens for the tree: trunk, bark texture (pixel pattern), branch, leaf frame per size.
@@ -75,7 +75,7 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 ## 4. Open questions for the owner
 
 1. **Tree groups:** the app has no groups yet. Is a group a set of leaves you put together (for example "morning": breakfast, shower, walk) shown as one branch, which you can then size small/medium/large?
-2. **Leaf "+" button:** add another rep, add 5 minutes, or add a new leaf right after this one?
+2. **Leaf "+" button:** built as a menu with all three, plus a setting; the owner decides the default after using it.
 3. **Coffee as a module:** the coffee tally (cups and cost) is its own feature today. Should it become a module with a "count" detail, or keep its own small view?
 4. **Rarity:** which decides a leaf's tier, its size, a choice per module, or how often you finish it?
 

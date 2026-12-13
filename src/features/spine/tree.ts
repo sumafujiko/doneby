@@ -21,9 +21,10 @@ import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { flipTo } from '../../fx/text'
 import { applyRep, finishRead, markDone, nope, setRep, stopTimer, undo } from './actions'
-import { addRep, canRemoveRep, removeRep, repsDoneOf } from '../../core/reps'
+import { addRep, canRemoveRep, removeRep, repsDoneOf, setReps } from '../../core/reps'
 import { render } from '../render'
 import { box, closeSheet, openDur, openGap, openSheet } from '../sheets/sheet'
+import { openAdd } from '../sheets/add'
 import { valueText } from '../../core/modules'
 
 export const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
@@ -134,6 +135,11 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
         (it.gb ?? gap()) +
         ' min</b></button>') +
     '<span class="node"></span><div class="it"><span class="lnk"></span><span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
+    (done
+      ? ''
+      : '<button class="lplus" aria-label="More for ' +
+        esc(title(it)) +
+        '" aria-haspopup="menu">+</button>') +
     '<button class="h" aria-label="Reorder ' +
     esc(title(it)) +
     (done ? ' (drag down to untick)' : ' (drag, or use arrow keys)') +
@@ -419,6 +425,8 @@ export function bindRows() {
     }
     const tm = q('button.tm', r)
     if (tm) tm.onclick = () => openDur(it)
+    const lp = q('button.lplus', r)
+    if (lp) lp.onclick = () => leafPlus(it, lp)
     r.querySelectorAll<HTMLElement>('.set:not(.bar),.seg').forEach(
       b => (b.onclick = () => setRep(it, +b.dataset.k!)),
     )
@@ -844,4 +852,87 @@ export function start() {
   save()
   render()
   scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// ---- the + on a leaf's corner ----
+// What it does is a setting (Settings → leaf +), because the right default isn't known yet:
+// a small menu (default), or one of its actions straight away.
+type PlusAct = 'minutes' | 'rep' | 'after'
+const plusLabel = (it: Item, a: PlusAct) =>
+  a === 'minutes'
+    ? '+5 min'
+    : a === 'rep'
+      ? isRep(it)
+        ? '+1 rep (' + ((it.reps || 0) + 1) + '×' + it.m + 'm)'
+        : 'Do it twice (2×' + it.m + 'm)'
+      : 'Add a leaf after this'
+function plusDo(it: Item, a: PlusAct) {
+  if (a === 'after') return openAdd(it.id)
+  if (a === 'minutes') {
+    it.m += 5
+    save()
+    render()
+    return
+  }
+  applyRep(it, isRep(it) ? addRep(it) : setReps(it, 2))
+}
+let plusMenu: HTMLElement | null = null
+function closePlus() {
+  if (!plusMenu) return
+  const id = plusMenu.dataset.for
+  if (id) q('.row[data-id="' + CSS.escape(id) + '"] .lplus')?.setAttribute('aria-expanded', 'false')
+  plusMenu.remove()
+  plusMenu = null
+  document.removeEventListener('pointerdown', outside, true)
+  document.removeEventListener('keydown', plusKey, true)
+}
+const outside = (e: Event) => {
+  const t = e.target as Element
+  // a tap on a + is handled by its own click (it toggles), so don't close here
+  if (plusMenu && !plusMenu.contains(t) && !t.closest?.('.lplus')) closePlus()
+}
+const plusKey = (e: KeyboardEvent) => {
+  if (!plusMenu) return
+  const items = [...plusMenu.querySelectorAll<HTMLElement>('button')],
+    i = items.indexOf(document.activeElement as HTMLElement)
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    const back = plusMenu.dataset.for
+    closePlus()
+    if (back) q('.row[data-id="' + CSS.escape(back) + '"] .lplus')?.focus()
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus()
+  }
+}
+export function leafPlus(it: Item, btn: HTMLElement) {
+  const mode = S.set.leafPlus || 'menu'
+  if (mode !== 'menu') return plusDo(it, mode)
+  if (plusMenu && plusMenu.dataset.for === it.id) return closePlus()
+  closePlus()
+  const m = document.createElement('div')
+  m.className = 'plusm'
+  m.setAttribute('role', 'menu')
+  m.dataset.for = it.id
+  m.innerHTML = (['minutes', 'rep', 'after'] as PlusAct[])
+    .map(a => '<button role="menuitem" data-a="' + a + '">' + esc(plusLabel(it, a)) + '</button>')
+    .join('')
+  document.body.appendChild(m)
+  const b = btn.getBoundingClientRect(),
+    w = m.offsetWidth
+  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.right - w)) + 'px'
+  m.style.top = b.bottom + 6 + scrollY + 'px'
+  m.querySelectorAll<HTMLElement>('button').forEach(
+    x =>
+      (x.onclick = () => {
+        closePlus()
+        plusDo(it, x.dataset.a as PlusAct)
+      }),
+  )
+  plusMenu = m
+  btn.setAttribute('aria-expanded', 'true')
+  document.addEventListener('pointerdown', outside, true)
+  document.addEventListener('keydown', plusKey, true)
+  q('button', m).focus()
 }

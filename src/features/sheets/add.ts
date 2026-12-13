@@ -11,7 +11,9 @@ import { box, chipRow, closeSheet, openSheet } from './sheet'
 import { moduleTemplate, userModule, userModules } from '../../core/modules'
 import { openImport } from '../io/io'
 
-export function openAdd() {
+/** The Add sheet. With `afterId`, the new leaf goes right after that one instead of at the end. */
+export function openAdd(afterId?: string) {
+  const afterIt = afterId ? D().items.find(i => i.id === afterId) : undefined
   const have = new Set(
     D()
       .items.filter(i => i.status !== 'dropped')
@@ -50,7 +52,9 @@ export function openAdd() {
     ' min</span></button>'
   let w: Size = 'mid'
   box.innerHTML =
-    '<h4>Add to today</h4><div class="lab">general</div><div class="tiles">' +
+    '<h4>' +
+    (afterIt ? 'Add after ' + esc(title(afterIt)) : 'Add to today') +
+    '</h4><div class="lab">general</div><div class="tiles">' +
     gen.map((x, i) => tile(x, i)).join('') +
     '</div>' +
     '<div class="lab">yours</div>' +
@@ -72,8 +76,10 @@ export function openAdd() {
   )
   const add = (t: CardTpl) => {
     const d = D(),
-      it = mkFrom(t, new Set(d.items.map(i => i.id)))
-    d.items.push(it)
+      it = mkFrom(t, new Set(d.items.map(i => i.id))),
+      at = afterId ? d.items.findIndex(i => i.id === afterId) : -1
+    if (at >= 0) d.items.splice(at + 1, 0, it)
+    else d.items.push(it)
     S.justDone.add('')
     advance()
     save()

@@ -40,6 +40,10 @@ export function openSettings() {
     chipRow('sc', ['system', 'light', 'dark'], S.set.scheme || 'system') +
     '<div class="lab">animations</div>' +
     chipRow('mo', ['smooth', 'reduced'], S.set.motion || 'smooth') +
+    '<div class="lab">the + on a leaf</div>' +
+    chipRow('lp', ['menu', 'minutes', 'rep', 'after'], S.set.leafPlus || 'menu', v =>
+      v === 'menu' ? 'menu' : v === 'minutes' ? '+5 min' : v === 'rep' ? '+1 rep' : 'add after',
+    ) +
     '<div class="lab">widgets</div><div class="tg"><button id="wC" aria-pressed="' +
     (w.coffee !== false) +
     '">Coffee<i></i></button><button id="wL" aria-pressed="' +
@@ -72,6 +76,16 @@ export function openSettings() {
           .querySelectorAll<HTMLElement>('#sw button')
           .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
         applyTheme()
+        saveSet()
+      }),
+  )
+  box.querySelectorAll<HTMLElement>('#lp button').forEach(
+    b =>
+      (b.onclick = () => {
+        S.set.leafPlus = b.dataset.v as Settings['leafPlus']
+        box
+          .querySelectorAll<HTMLElement>('#lp button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
         saveSet()
       }),
   )
