@@ -1,92 +1,64 @@
-// Play-mode tree leaf swipe-to-complete (complementary confirmation green gradient + pixel burst animation).
-// Works horizontally on any open tree leaf in Play mode without fighting vertical scroll.
-import type { Item } from '../../core/types'
+// Play-mode tree leaf 3D physical green swipe-to-complete across the spine.
+// On wide screens (≥720px), swiping leans and physically flips the card over the spine like a 3D page turn
+// with emerald confirmation green gradient & pixel sparks; on phones, slides with a crisp green flash.
+import type { Item, Side } from '../../core/types'
 import { langId, tr } from '../../core/i18n'
 import { isPlay, isRep } from '../../core/plan'
 import { repsDoneOf } from '../../core/reps'
 import { S } from '../../core/state'
+import { autoSideId, completedFlipSide } from '../../core/timeline'
+import { $ } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
+import { gust } from '../spine/swipe'
+
+const spineX = () => {
+  const lr = $('list').getBoundingClientRect()
+  return lr.left + lr.width / 2
+}
 
 /**
  * Attach a Play-mode swipe-to-complete gesture on an open tree leaf card (`.row > .it`).
- * Sweeps a live emerald-green pixel-stepped gradient across the leaf; releasing past threshold triggers
- * a crisp green confirmation flash & pixel burst, then calls `onComplete()`.
+ * Sweeps a live emerald-green pixel-stepped gradient & 3D lean across the leaf; releasing past threshold
+ * flips the card over the spine (when completing the card on wide screens) and calls `onComplete()`.
  */
-export function bindPlaySwipe(el: HTMLElement, it: Item, onComplete: () => void) {
+export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onComplete: () => void) {
   el.onpointerdown = (e: PointerEvent) => {
-    if (!isPlay() || it.status === 'done') return
+    if (!isPlay() || it.status === 'done' || r.dataset.turning) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     if ((e.target as HTMLElement).closest('button, a, input, select')) return
 
     const x0 = e.clientX,
       y0 = e.clientY,
       pid = e.pointerId,
-      lang = langId(S.set.lang)
+      lang = langId(S.set.lang),
+      wide = matchMedia('(min-width:720px)').matches,
+      curSide: Side = r.classList.contains('L') ? 'L' : 'R',
+      targetSide: Side = completedFlipSide(curSide, autoSideId(S.set.autoSide)),
+      completesCard = !isRep(it) || repsDoneOf(it) + 1 >= (it.reps || 0),
+      turnDir = targetSide === 'R' ? 1 : -1
     const threshold = Math.min(92, Math.max(52, el.offsetWidth * 0.28))
-    const doneText =
-      isRep(it) && repsDoneOf(it) + 1 < (it.reps || 0) ? tr(lang, 'swipeSetDone') : tr(lang, 'swipeDone')
+    const doneText = completesCard ? tr(lang, 'swipeDone') : tr(lang, 'swipeSetDone')
     const cueIdle = tr(lang, 'swipeCue')
     let active = false,
       ready = false,
       dir = 1,
+      lean = 0,
       cue: HTMLSpanElement | null = null
 
-    const cleanup = () => {
-      document.removeEventListener('pointermove', onMove)
-      document.removeEventListener('pointerup', onUp)
-      document.removeEventListener('pointercancel', onCancel)
-      document.removeEventListener('keydown', onKey)
-      try {
-        if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid)
-      } catch (_) {}
-      el.classList.remove('swpDone', 'swpReady', 'swpLeft')
+    const clearStyles = () => {
+      el.classList.remove('swpDone', 'swpReady', 'swpLeft', 'swpConfirm')
       el.style.removeProperty('--swp')
       el.style.removeProperty('--swx')
+      el.style.rotate = ''
+      el.style.translate = ''
+      el.style.transformOrigin = ''
+      r.style.perspective = ''
+      delete r.dataset.turning
       cue?.remove()
       cue = null
     }
 
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape' && active) cleanup()
-    }
-
-    const onMove = (ev: PointerEvent) => {
-      if (ev.pointerId !== pid) return
-      const dx = ev.clientX - x0,
-        dy = ev.clientY - y0,
-        adx = Math.abs(dx)
-      if (!active) {
-        if (Math.abs(dy) > 14 && Math.abs(dy) > adx) return cleanup()
-        if (adx < 10 || adx <= Math.abs(dy) * 1.2) return
-        active = true
-        dir = dx < 0 ? -1 : 1
-        try {
-          el.setPointerCapture(pid)
-        } catch (_) {}
-        el.classList.add('swpDone')
-        if (dir < 0) el.classList.add('swpLeft')
-        cue = document.createElement('span')
-        cue.className = 'swpCue'
-        cue.innerHTML = PX_CHECK + '<b>' + cueIdle + '</b>'
-        el.appendChild(cue)
-      }
-      const dist = Math.max(0, dx * dir)
-      const pct = Math.min(100, (dist / threshold) * 100)
-      const shift = Math.min(20, dist * 0.24) * dir
-      el.style.setProperty('--swp', pct.toFixed(1) + '%')
-      el.style.setProperty('--swx', shift.toFixed(1) + 'px')
-      const nowReady = dist >= threshold
-      if (nowReady !== ready) {
-        ready = nowReady
-        el.classList.toggle('swpReady', ready)
-        if (cue) cue.innerHTML = PX_CHECK + '<b>' + (ready ? doneText : cueIdle) + '</b>'
-      }
-    }
-
-    const onUp = (ev: PointerEvent) => {
-      if (ev.pointerId !== pid) return
-      const commit = active && ready
-      if (!commit) return cleanup()
+    const cleanup = (spring = false) => {
       document.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerup', onUp)
       document.removeEventListener('pointercancel', onCancel)
@@ -94,14 +66,26 @@ export function bindPlaySwipe(el: HTMLElement, it: Item, onComplete: () => void)
       try {
         if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid)
       } catch (_) {}
-      if (S.RM) {
-        cleanup()
-        onComplete()
-        return
+      const a0 = el.style.rotate,
+        t0 = el.style.translate
+      clearStyles()
+      if (spring && wide && !S.RM && (a0 || t0)) {
+        r.style.perspective = '1400px'
+        el.style.transformOrigin = spineX() - el.getBoundingClientRect().left + 'px 50%'
+        el.animate(
+          [
+            { rotate: a0 || '0deg', translate: t0 || '0 0' },
+            { rotate: '0deg', translate: '0 0' },
+          ],
+          { duration: 280, easing: 'cubic-bezier(.34,1.5,.64,1)' },
+        ).onfinish = () => {
+          el.style.transformOrigin = ''
+          r.style.perspective = ''
+        }
       }
-      el.style.setProperty('--swp', '100%')
-      el.classList.add('swpConfirm')
-      // square-pixel confirmation sparks
+    }
+
+    const emitSparks = () => {
       ;[
         [-22, -16],
         [24, -14],
@@ -122,16 +106,127 @@ export function bindPlaySwipe(el: HTMLElement, it: Item, onComplete: () => void)
           { duration: 260, easing: 'steps(4, end)', fill: 'forwards' },
         ).onfinish = () => sp.remove()
       })
+    }
+
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && active) cleanup(true)
+    }
+
+    const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) return
+      const dx = ev.clientX - x0,
+        dy = ev.clientY - y0,
+        adx = Math.abs(dx)
+      if (!active) {
+        if (Math.abs(dy) > 14 && Math.abs(dy) > adx) return cleanup()
+        if (adx < 10 || adx <= Math.abs(dy) * 1.2) return
+        active = true
+        dir = dx < 0 ? -1 : 1
+        try {
+          el.setPointerCapture(pid)
+        } catch (_) {}
+        el.classList.add('swpDone')
+        if (dir < 0) el.classList.add('swpLeft')
+        if (wide) {
+          r.style.perspective = '1400px'
+          el.style.transformOrigin = spineX() - el.getBoundingClientRect().left + 'px 50%'
+        }
+        cue = document.createElement('span')
+        cue.className = 'swpCue'
+        cue.innerHTML = PX_CHECK + '<b>' + cueIdle + '</b>'
+        el.appendChild(cue)
+      }
+      const dist = Math.max(0, dx * dir)
+      const pct = Math.min(100, (dist / threshold) * 100)
+      el.style.setProperty('--swp', pct.toFixed(1) + '%')
+      if (wide) {
+        lean = (pct / 100) * 26
+        el.style.rotate = 'y ' + (turnDir * lean).toFixed(1) + 'deg'
+        el.style.translate = (turnDir * Math.min(12, dist * 0.14)).toFixed(1) + 'px 0'
+      } else {
+        const shift = Math.min(20, dist * 0.24) * dir
+        el.style.setProperty('--swx', shift.toFixed(1) + 'px')
+      }
+      const nowReady = dist >= threshold
+      if (nowReady !== ready) {
+        ready = nowReady
+        el.classList.toggle('swpReady', ready)
+        if (cue) cue.innerHTML = PX_CHECK + '<b>' + (ready ? doneText : cueIdle) + '</b>'
+      }
+    }
+
+    const onUp = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) return
+      const commit = active && ready
+      if (!commit) return cleanup(true)
+      document.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerup', onUp)
+      document.removeEventListener('pointercancel', onCancel)
+      document.removeEventListener('keydown', onKey)
+      try {
+        if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid)
+      } catch (_) {}
+      if (S.RM) {
+        if (completesCard) it.side = targetSide
+        clearStyles()
+        onComplete()
+        return
+      }
+      el.style.setProperty('--swp', '100%')
+      emitSparks()
+
+      // Wide screens: physically 3D-flip the card over the spine onto its completed side
+      if (completesCard && wide && targetSide !== curSide) {
+        r.dataset.turning = '1'
+        gust(r, turnDir, 6, 1.2)
+        const a0 = turnDir * lean
+        el.style.rotate = ''
+        el.style.translate = ''
+        r.style.perspective = '1400px'
+        el.style.transformOrigin = spineX() - el.getBoundingClientRect().left + 'px 50%'
+        const half1 = el.animate(
+          [
+            { transform: 'rotateY(' + a0.toFixed(1) + 'deg)', filter: 'brightness(1.08)' },
+            { transform: 'rotateY(' + 90 * turnDir + 'deg)', filter: 'brightness(0.7)' },
+          ],
+          {
+            duration: Math.max(120, Math.round(200 * (1 - Math.abs(a0) / 90))),
+            easing: 'cubic-bezier(.45,0,.8,.45)',
+          },
+        )
+        half1.onfinish = () => {
+          r.classList.remove('L', 'R')
+          r.classList.add(targetSide)
+          it.side = targetSide
+          el.classList.add('swpConfirm')
+          el.style.transformOrigin = spineX() - el.getBoundingClientRect().left + 'px 50%'
+          gust(r, turnDir, 5, 1.0)
+          const half2 = el.animate(
+            [
+              { transform: 'rotateY(' + -90 * turnDir + 'deg)', filter: 'brightness(1.3)' },
+              { transform: 'rotateY(' + 6 * turnDir + 'deg)', filter: 'brightness(1.05)', offset: 0.72 },
+              { transform: 'rotateY(0deg)', filter: 'brightness(1)' },
+            ],
+            { duration: 300, easing: 'cubic-bezier(.2,.75,.3,1)' },
+          )
+          half2.onfinish = () => {
+            clearStyles()
+            onComplete()
+          }
+        }
+        return
+      }
+
+      // Narrow screens or intermediate set on a multi-rep card: crisp green confirmation flash
+      if (completesCard) it.side = targetSide
+      el.classList.add('swpConfirm')
       setTimeout(() => {
-        el.classList.remove('swpDone', 'swpReady', 'swpLeft', 'swpConfirm')
-        el.style.removeProperty('--swp')
-        el.style.removeProperty('--swx')
-        cue?.remove()
+        clearStyles()
         onComplete()
       }, 260)
     }
 
-    const onCancel = () => cleanup()
+    const onCancel = () => cleanup(true)
 
     document.addEventListener('pointermove', onMove)
     document.addEventListener('pointerup', onUp)

@@ -4,6 +4,7 @@ import type { Lang } from './i18n'
 import type { Module, Value } from './format'
 import type { SavedPlan, TreeGroup } from './plans'
 import type { TreeThemeId } from './themes'
+import type { AutoSide } from './timeline'
 
 export type Size = 'minor' | 'mid' | 'major' // small, medium, big
 export type Side = 'L' | 'R'
@@ -61,6 +62,8 @@ export interface Day {
   startedAt?: number
   plannedEnd?: number
   wokeAt?: number
+  /** optional 24-hour plan start time (epoch ms today) for hypothetical/earlier Edit-mode planning */
+  planStart?: number
   bed?: number
   /** edit (arrange the plan) or play (live the day); unset: play once the day has started */
   mode?: 'edit' | 'play'
@@ -131,6 +134,8 @@ export interface Settings {
   onboarded?: boolean
   /** display language: en, ja, or de (Phase 10) */
   lang?: Lang
+  /** auto-side organization: alt (default), done-left, or done-right */
+  autoSide?: AutoSide
   /** what the + on a leaf's corner does: a small menu, or one action straight away */
   leafPlus?: 'menu' | 'minutes' | 'rep' | 'after' // no longer used (the leaf + menu was removed); kept for old data
   /** default minutes of rest between a card's reps (a card's own `rest` overrides it); 5 if unset */

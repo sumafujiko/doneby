@@ -42,8 +42,10 @@ and headless browser verification at 390px and 1280px in light and dark.
   pixel-stepped confirmation gradient (`--confirm`), `DONE` / `SET DONE` pixel checkmark badge, and pixel-spark burst on release.
 - **Pixel-dithered completed leaves & bounded tick box (`spine/tree-look.css`):** replaced solid-fill done cards with
   pixel-dithered green terminal frames and a `28×28` checkmark tile contained cleanly inside every leaf at both 390px and 1280px.
-- **Real-time Play-mode current-time root (`#nowRoot`):** pixel-art tree root marking the live `HH:MM` clock right
-  before the active leaf (with completed leaves & wake-up scrollable above), plus real-time synced hero & trunk progress bars.
+- **Real-time Play-mode current-time root (`#nowRoot`) & 24-hour Edit timeline (`core/timeline.ts`, tested in `tests/timeline.test.ts`):**
+  pixel-art tree root marking the live `HH:MM` clock chronologically in 24h Edit mode (with optional 24h `planStart` on Wake + `+ Add earlier` button to plan activities before `now`, styled as subtle dashed past leaves) and anchored at real time in Play mode (completed leaves & wake-up scrollable above), plus real-time synced hero & trunk progress bars.
+- **3D physical green flip-to-complete & Auto-Side organization (`features/now/swipeDone.ts`, `Settings.autoSide`):**
+  swiping an open tree leaf in Play mode leans and physically 3D-flips the card across the spine with an emerald-green confirmation gradient and pixel sparks; `card sides` (`Alternating`, `Done → Left`, `Done → Right`) in `◈ theme` and Settings organizes completed vs open cards live across the trunk.
 
 ---
 

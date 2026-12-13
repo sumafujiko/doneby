@@ -32,7 +32,11 @@ export function renderHead() {
   const nd = d.items.filter(i => i.status === 'done').length
   $('barA').textContent = t('doneCount', { n: nd, m: nd + td.length })
   $('barB').textContent = td.length ? t('leftTime', { t: hmin(leftM) }) : ''
-  q('.capS small').textContent = d.startedAt ? t('startedAt', { t: hm(d.startedAt) }) : t('tapWhenReady')
+  q('.capS small').textContent = d.startedAt
+    ? t('startedAt', { t: hm(d.startedAt) })
+    : d.planStart
+      ? t('planStartAt', { t: hm(d.planStart) })
+      : t('tapWhenReady')
   q('.capS').classList.toggle('on', !!d.startedAt)
   $('planN').textContent = td.length ? td.length + ' · ' + hmin(td.reduce((a, i) => a + dur(i), 0)) : ''
   let fin,
@@ -40,7 +44,7 @@ export function renderHead() {
   if (!d.startedAt) {
     $('finLbl').textContent = t('doneBy')
     fin = td.length ? hm(p.end) : '--:--'
-    $('finSub').textContent = t('ifStartNow')
+    $('finSub').textContent = d.planStart ? t('planStartAt', { t: hm(d.planStart) }) : t('ifStartNow')
   } else if (!c) {
     const last = Math.max(d.startedAt, ...d.items.filter(i => i.doneAt).map(i => i.doneAt!))
     $('finLbl').textContent = t('finished')

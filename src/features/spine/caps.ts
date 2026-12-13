@@ -40,14 +40,22 @@ export function openWake() {
       : 'your average wake-up shows here after a few days') +
     (st ? ' · started ' + hm(d.startedAt) : '') +
     '</p>' +
+    (!st
+      ? '<p class="hint">Plan start on 24h clock <span style="opacity:.7">(empty = start at now · set earlier to plan past hours)</span></p><input class="tin" id="ps" type="time" value="' +
+        (d.planStart ? hm(d.planStart) : '') +
+        '" aria-label="Plan start time">'
+      : '') +
     '<div class="opts">' +
     (st
       ? '<button class="p" id="wkS">Save</button>'
       : !hasPlan()
-        ? '<button class="p" id="wkAdd">Add your first activity<small>play starts once there is a plan</small></button>'
-        : '<button class="p" id="wkGo">Start now<small>your plan begins at ' +
+        ? '<button class="p" id="wkAdd">Add your first activity<small>play starts once there is a plan</small></button>' +
+          '<button id="wkS">Save start time<small>stay in edit mode</small></button>'
+        : '<button class="p" id="wkGo">Start now<small>play mode begins live at ' +
           hm(Date.now()) +
-          '</small></button>') +
+          '</small></button>' +
+          '<button id="wkS">Save 24h plan start<small>stay in edit mode</small></button>') +
+    (!st && d.planStart ? '<button id="wkNow">Reset plan start to now</button>' : '') +
     '<button id="cx">' +
     (st ? 'Cancel' : 'Not yet') +
     '</button></div>'
@@ -59,6 +67,11 @@ export function openWake() {
       if (t > Date.now()) t -= 864e5
       d.wokeAt = t
     } else delete d.wokeAt
+    const ps = document.getElementById('ps') as HTMLInputElement | null
+    if (ps) {
+      if (ps.value) d.planStart = atToday(ps.value)
+      else delete d.planStart
+    }
   }
   if ($('wkAdd'))
     $('wkAdd').onclick = () => {
@@ -78,6 +91,15 @@ export function openWake() {
     $('wkS').onclick = () => {
       keep()
       save()
+      S.rowCache.clear()
+      S.pendingRender = true
+      closeSheet()
+    }
+  if ($('wkNow'))
+    $('wkNow').onclick = () => {
+      delete d.planStart
+      save()
+      S.rowCache.clear()
       S.pendingRender = true
       closeSheet()
     }

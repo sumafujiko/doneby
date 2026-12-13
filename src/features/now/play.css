@@ -323,7 +323,7 @@
     z-index: 7;
   }
 
-  /* ===== Phase 10: pixel-art Current-Time Root at the live start of Play mode ===== */
+  /* ===== Phase 10 / 10b: pixel-art Current-Time Root (24h Edit timeline + live Play mode) ===== */
   .nowRoot {
     position: relative;
     z-index: 3;
@@ -333,6 +333,13 @@
     gap: 4px;
     margin: 12px 0 8px;
     padding: 4px 0;
+  }
+  .nowRoot .nrBar {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
   }
   .nowRoot svg {
     display: block;
@@ -369,12 +376,45 @@
     font-weight: 900;
     color: var(--acc);
   }
+  .nowRoot .nrEarlier {
+    min-height: 26px;
+    padding: 2px 8px;
+    border: 1px dashed var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+    text-transform: lowercase;
+    cursor: pointer;
+  }
+  .nowRoot .nrEarlier[hidden] {
+    display: none;
+  }
+  .nowRoot .nrEarlier:hover,
+  .nowRoot .nrEarlier:focus-visible {
+    border-color: var(--acc);
+    border-style: solid;
+    color: var(--acc);
+  }
+  /* Past-hour leaves in 24h Edit mode (planned before current time) */
+  #list .row.past > .it {
+    border-style: dashed;
+    opacity: 0.78;
+  }
+  #list .row.past > .it .tm b {
+    color: var(--mut);
+  }
   @media (max-width: 719px) {
     .nowRoot {
       flex-direction: row;
       justify-content: flex-start;
       padding-left: 2px;
       gap: 8px;
+    }
+    .nowRoot .nrBar {
+      justify-content: flex-start;
     }
     .nowRoot svg {
       width: 28px;

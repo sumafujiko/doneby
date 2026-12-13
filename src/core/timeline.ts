@@ -1,0 +1,83 @@
+// 24-hour Edit-mode timeline anchoring & Auto-Side status organization rules.
+// Pure, zero-DOM and zero runtime imports so node --test can run it directly.
+import type { Day, Item, Side } from './types'
+
+export type AutoSide = 'alt' | 'done-left' | 'done-right'
+
+export const AUTO_SIDES: { id: AutoSide; label: string }[] = [
+  { id: 'alt', label: 'Alternating' },
+  { id: 'done-left', label: 'Done → Left' },
+  { id: 'done-right', label: 'Done → Right' },
+]
+
+export function autoSideId(v?: string): AutoSide {
+  return v === 'done-left' || v === 'done-right' ? v : 'alt'
+}
+
+/**
+ * Determine which side of the spine a leaf sits on.
+ * - 'done-left': finished leaves organize on the left, open leaves on the right
+ * - 'done-right': finished leaves organize on the right, open leaves on the left
+ * - 'alt': preserve manual side or alternate left/right
+ */
+export function sideForItem(it: Pick<Item, 'status' | 'side'>, ix: number, mode: AutoSide = 'alt'): Side {
+  if (mode === 'done-left') return it.status === 'done' ? 'L' : 'R'
+  if (mode === 'done-right') return it.status === 'done' ? 'R' : 'L'
+  return it.side || (ix % 2 ? 'R' : 'L')
+}
+
+/** Target side when a leaf is swiped/marked complete: chosen Done side if auto-organized, else opposite side. */
+export function completedFlipSide(currentSide: Side, mode: AutoSide = 'alt'): Side {
+  if (mode === 'done-left') return 'L'
+  if (mode === 'done-right') return 'R'
+  return currentSide === 'L' ? 'R' : 'L'
+}
+
+/**
+ * Base anchor timestamp (ms) for projecting the day's timeline.
+ * - In Edit mode before the day starts: uses explicit 24h `day.planStart` if set (enabling past/hypothetical hours),
+ *   otherwise defaults to `now`.
+ * - Once started (Play mode): live remaining items always project forward from `now`.
+ */
+export function timelineAnchor(day: Pick<Day, 'startedAt' | 'planStart'>, now: number): number {
+  if (!day.startedAt && typeof day.planStart === 'number' && isFinite(day.planStart)) return day.planStart
+  return now
+}
+
+/**
+ * Find the index among visible items where the live `now` root marker belongs on the 24-hour tree.
+ * Returns the index of the first visible item whose timestamp is >= `now`, or `vis.length` if all items
+ * are scheduled earlier than `now`.
+ */
+export function nowDividerIndex(
+  vis: Pick<Item, 'id' | 'status' | 'doneAt'>[],
+  projectedStart: Record<string, number>,
+  now: number,
+  isLivePlay: boolean,
+  activeId?: string | null,
+): number {
+  if (isLivePlay) {
+    const firstTodo = vis.findIndex(i => i.status !== 'done')
+    return firstTodo < 0 ? vis.length : firstTodo
+  }
+  for (let i = 0; i < vis.length; i++) {
+    const it = vis[i]
+    if (it.status === 'done') continue
+    if (activeId && it.id === activeId) return i
+    const t = projectedStart[it.id]
+    if (t == null || t >= now - 60000) return i
+  }
+  return vis.length
+}
+
+/** True when a projected item in Edit mode falls strictly before the current wall-clock time `now`. */
+export function isPastInEdit(
+  it: Pick<Item, 'id' | 'status'>,
+  projectedStart: Record<string, number>,
+  now: number,
+  isLivePlay: boolean,
+): boolean {
+  if (isLivePlay || it.status === 'done') return false
+  const t = projectedStart[it.id]
+  return typeof t === 'number' && t < now - 30000
+}

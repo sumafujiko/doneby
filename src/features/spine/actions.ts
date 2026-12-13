@@ -6,6 +6,7 @@ import { makeBreakRest, makeRepRest, type RestState } from '../../core/play'
 import { nextRep, tapRep, type RepResult } from '../../core/reps'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, save, writeRest, writeTimer } from '../../core/store'
+import { autoSideId, completedFlipSide } from '../../core/timeline'
 import { ding, unlockAudio } from '../../fx/sound'
 import { render } from '../render'
 
@@ -42,6 +43,10 @@ export function markDone(it: Item) {
   const wasCur = cur()?.id === it.id
   it.status = 'done'
   it.doneAt = Date.now()
+  {
+    const mode = autoSideId(S.set.autoSide)
+    if (mode !== 'alt') it.side = completedFlipSide(it.side || 'R', mode)
+  }
   if (isRep(it)) it.repsDone = it.reps
   if (!D().startedAt || !wasCur) {
     it.early = true
@@ -72,6 +77,10 @@ export function finishRead(it: Item) {
   it.repsDone = it.reps
   it.status = 'done'
   it.doneAt = Date.now()
+  {
+    const mode = autoSideId(S.set.autoSide)
+    if (mode !== 'alt') it.side = completedFlipSide(it.side || 'R', mode)
+  }
   if (!D().startedAt || !wasCur) {
     it.early = !wasCur
   }

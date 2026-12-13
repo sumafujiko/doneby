@@ -7,6 +7,7 @@ import { today } from './time'
 import { uid } from './util'
 import { migrate } from './migrate'
 import { isRepCard, minutesLeft, restOf } from './reps'
+import { timelineAnchor } from './timeline'
 
 /** The date this page was opened on. The app keeps working on that day until reload. */
 export const DATE = today()
@@ -102,12 +103,14 @@ export const elapsed = () => (S.timer ? S.timer.acc + (S.timer.run ? Date.now() 
 
 /** Start time (ms) of every card still to do, and when the day will finish. */
 export function project() {
-  const now = Date.now(),
+  const d = D(),
+    now = Date.now(),
+    anchor = timelineAnchor(d, now),
     c = cur(),
     out: Record<string, number> = {}
-  let t = now
+  let t = anchor
   todo().forEach((it, i) => {
-    let start = i === 0 ? now : t + (it.gb ?? gap()) * 60000,
+    let start = i === 0 ? anchor : t + (it.gb ?? gap()) * 60000,
       end = start + dur(it) * 60000
     if (c && it.id === c.id && S.timer && S.timer.id === tid(c)) {
       const el = elapsed()

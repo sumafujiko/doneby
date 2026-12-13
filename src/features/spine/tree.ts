@@ -44,11 +44,12 @@ import {
 } from '../../core/reps'
 import { render } from '../render'
 import { box, closeSheet, openDur, openGap, openSheet } from '../sheets/sheet'
-import { openAdd } from '../sheets/add'
+import { openAdd, ADD_EARLIER } from '../sheets/add'
 import { openPlans } from '../plans/plans'
 import { t } from '../settings/lang'
 import { findModule, moduleIdOf, valueText } from '../../core/modules'
 import { rarityDef, rarityOf } from '../../core/themes'
+import { autoSideId, isPastInEdit, nowDividerIndex, sideForItem } from '../../core/timeline'
 import { morph } from './morph'
 import { SIZE_NAME, sizeKey, startResize } from './resize'
 import { startSwipe, turnTo } from './swipe'
@@ -120,11 +121,12 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     isC = c && c.id === it.id,
     isR = isRep(it),
     minor = it.w === 'minor',
-    side = it.side || (ix % 2 ? 'R' : 'L'),
+    side = sideForItem(it, ix, autoSideId(S.set.autoSide)),
     ld = lastDone(),
     locked = done && ld && ld.id !== it.id,
     dev = !!S.set.dev,
     play = isPlay(),
+    past = isPastInEdit(it, p.map, Date.now(), play),
     ed = !done && !play // the plan can be changed here (edit mode, not finished)
   const time = done ? (it.early ? 'earlier' : hm(it.doneAt)) : isC ? 'now' : hm(p.map[it.id])
   const nR = it.reps || 0,
@@ -297,6 +299,7 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     (it.w === 'major' ? ' big' : '') +
     (done ? ' done' : '') +
     (isC ? ' cur' : '') +
+    (past ? ' past' : '') +
     (minor ? ' minor' : '') +
     (locked ? ' locked' : '') +
     (it.skin === 'rarity' ? ' rar' : '') +
@@ -489,6 +492,8 @@ export function progBar() {
   if (nt) nt.textContent = hm(Date.now())
   const nl = document.getElementById('nrLbl')
   if (nl) nl.textContent = t('nowRoot')
+  const ne = document.getElementById('nrEarlier')
+  if (ne) ne.textContent = t('addEarlier')
 }
 export function renderList() {
   if (S.dragging) return
@@ -569,11 +574,13 @@ export function renderList() {
     r.remove()
     S.rowCache.delete(id!)
   })
-  nodes.forEach((n, i) => {
-    const at = list.children[i]
-    if (at !== n) list.insertBefore(n, at || null)
+  let curEl = list.firstElementChild
+  nodes.forEach(n => {
+    while (curEl && !curEl.classList.contains('row')) curEl = curEl.nextElementSibling
+    if (curEl !== n) list.insertBefore(n, curEl || null)
+    else curEl = curEl.nextElementSibling
   })
-  keepNowRoot(list, c)
+  keepNowRoot(list, vis, p, nodes, c)
   keepShell()
   if (!S.RM) {
     nodes.forEach(n => {
@@ -757,32 +764,51 @@ export function repTick() {
       s.dataset.tip = 'rep ' + (k + 1) + ' of ' + (c.reps || 0) + ' · ' + Math.round(p) + '%'
     })
 }
-/** In Play mode, keep a pixel-art current-time root right before the active leaf (completed leaves scroll above). */
-function keepNowRoot(list: HTMLElement, c: Item | null | undefined) {
+/** Keep a pixel-art current-time root on the tree: chronologically in 24h Edit mode (+ Add earlier) and at live now in Play mode. */
+function keepNowRoot(
+  list: HTMLElement,
+  vis: Item[],
+  p: ReturnType<typeof project>,
+  nodes: HTMLElement[],
+  c: Item | null | undefined,
+) {
   let nr = document.getElementById('nowRoot')
-  if (!isPlay() || !D().startedAt || !c) {
+  const play = isPlay()
+  if (!vis.length || (play && (!D().startedAt || !c))) {
     nr?.remove()
     return
   }
-  const curRow = list.querySelector<HTMLElement>(':scope > .row[data-id="' + CSS.escape(c.id) + '"]')
-  if (!curRow) {
-    nr?.remove()
-    return
-  }
+  const idx = nowDividerIndex(vis, p.map, Date.now(), play, c?.id)
   if (!nr) {
     nr = document.createElement('div')
     nr.id = 'nowRoot'
     nr.className = 'nowRoot'
     nr.setAttribute('aria-label', 'Current time on the tree')
     nr.innerHTML =
-      '<span class="nrPill"><i aria-hidden="true"></i><span id="nrLbl">' +
+      '<div class="nrBar"><span class="nrPill"><i aria-hidden="true"></i><span id="nrLbl">' +
       esc(t('nowRoot')) +
       '</span><b id="nrTime">' +
       hm(Date.now()) +
-      '</b></span>' +
+      '</b></span><button class="nrEarlier" id="nrEarlier" type="button">' +
+      esc(t('addEarlier')) +
+      '</button></div>' +
       ROOT_SVG
+    const btn = nr.querySelector<HTMLButtonElement>('#nrEarlier')
+    if (btn) btn.onclick = () => openAdd(ADD_EARLIER)
   }
-  if (nr.nextElementSibling !== curRow) list.insertBefore(nr, curRow)
+  nr.classList.toggle('edit', !play)
+  const earlierBtn = nr.querySelector<HTMLButtonElement>('#nrEarlier')
+  if (earlierBtn) {
+    earlierBtn.hidden = play
+    earlierBtn.textContent = t('addEarlier')
+  }
+  const beforeEl = idx < nodes.length ? nodes[idx] : null
+  if (beforeEl) {
+    if (nr.nextElementSibling !== beforeEl) list.insertBefore(nr, beforeEl)
+  } else if (nodes.length) {
+    const lastRow = nodes[nodes.length - 1]
+    if (lastRow.nextElementSibling !== nr) lastRow.after(nr)
+  }
 }
 
 export function bindRows() {
@@ -899,11 +925,11 @@ export function bindRows() {
         }),
     )
     const h = q('.h', r)
-    // play mode: no reordering; open tree leaves get the green swipe-to-complete gesture
+    // play mode: no reordering; open tree leaves get the green 3D flip-to-complete gesture
     if (!h || h.tagName !== 'BUTTON') {
       const cardEl = q<HTMLElement>('.it', r)
       if (isPlay() && it.status !== 'done' && cardEl) {
-        bindPlaySwipe(cardEl, it, () => (isRep(it) ? repDone(it) : markDone(it)))
+        bindPlaySwipe(cardEl, r, it, () => (isRep(it) ? repDone(it) : markDone(it)))
       } else if (cardEl) {
         cardEl.onpointerdown = null
       }
@@ -938,7 +964,12 @@ export function bindRows() {
     // which turns the leaf over the spine to the other side (spine/swipe.ts); the rest, out to the grip on the
     // outer edge, drags it up or down. Hovering a zone lights its hint (zin: the arrows, zout: the grip).
     const inner = (x: number) => {
-      if (!matchMedia('(min-width:720px)').matches || r.classList.contains('done')) return false
+      if (
+        !matchMedia('(min-width:720px)').matches ||
+        r.classList.contains('done') ||
+        autoSideId(S.set.autoSide) !== 'alt'
+      )
+        return false
       const b = card.getBoundingClientRect(),
         f = r.classList.contains('R') ? (x - b.left) / b.width : (b.right - x) / b.width
       return f <= 0.3

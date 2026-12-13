@@ -2,10 +2,11 @@
 import type { Module } from '../../core/format'
 import type { CardTpl, Size } from '../../core/types'
 import { DEF, EXTRAS, GAPS, GENERAL, MINS, RESTS } from '../../core/content'
-import { D, gap, mkFrom, restDef, title } from '../../core/plan'
+import { D, dur, gap, mkFrom, restDef, title } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
+import { atToday } from '../../core/time'
 import { esc, q } from '../../core/util'
 import { advance } from '../spine/actions'
 import { box, chipRow, closeSheet, openSheet, stepper } from './sheet'
@@ -59,13 +60,25 @@ export function addChoices() {
   return { gen, mods, lib }
 }
 
-/** Add a leaf from a template, right after afterId (or at the end). It becomes the current card if it is next. */
+/** Special sentinel for adding an earlier (before-now) activity at the top of the 24h Edit timeline. */
+export const ADD_EARLIER = '__earlier__'
+
+/** Add a leaf from a template, right after afterId (or at the end; ADD_EARLIER prepends and shifts planStart back). */
 export function addTemplate(t: CardTpl, afterId?: string) {
   const d = D(),
-    it = mkFrom(t, new Set(d.items.map(i => i.id))),
-    at = afterId ? d.items.findIndex(i => i.id === afterId) : -1
-  if (at >= 0) d.items.splice(at + 1, 0, it)
-  else d.items.push(it)
+    it = mkFrom(t, new Set(d.items.map(i => i.id)))
+  if (afterId === ADD_EARLIER) {
+    const firstTodo = d.items.findIndex(i => i.status === 'todo')
+    d.items.splice(firstTodo >= 0 ? firstTodo : 0, 0, it)
+    const spanMin = dur(it) + (it.gb ?? gap())
+    const base = typeof d.planStart === 'number' && isFinite(d.planStart) ? d.planStart : Date.now()
+    const midnight = atToday('00:00')
+    d.planStart = Math.max(midnight, base - spanMin * 60000)
+  } else {
+    const at = afterId ? d.items.findIndex(i => i.id === afterId) : -1
+    if (at >= 0) d.items.splice(at + 1, 0, it)
+    else d.items.push(it)
+  }
   S.justDone.add('')
   advance()
   save()
@@ -75,7 +88,8 @@ export function addTemplate(t: CardTpl, afterId?: string) {
 /** The Add sheet: two tabs — General, and Create your own. With `afterId`, the new leaf goes right after that one. */
 export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'general') {
   const root: HTMLElement = box
-  const afterIt = afterId ? D().items.find(i => i.id === afterId) : undefined
+  const earlier = afterId === ADD_EARLIER
+  const afterIt = afterId && !earlier ? D().items.find(i => i.id === afterId) : undefined
   const { gen, mods, lib } = addChoices()
   const yours = mods.concat(lib)
   const pool = gen.concat(yours)
@@ -104,7 +118,7 @@ export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'ge
     '</button></div>'
   root.innerHTML =
     '<h4>' +
-    (afterIt ? 'Add after ' + esc(title(afterIt)) : 'Add to today') +
+    (earlier ? 'Add earlier (before now)' : afterIt ? 'Add after ' + esc(title(afterIt)) : 'Add to today') +
     '</h4>' +
     '<div class="addtabs" role="tablist" aria-label="Add activity">' +
     '<button role="tab" id="atGen" data-tab="general" aria-selected="' +

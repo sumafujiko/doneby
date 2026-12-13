@@ -4,8 +4,11 @@ import { THEMES } from '../../core/content'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { RARITIES, TREE_THEMES, treeThemeId, type TreeThemeId } from '../../core/themes'
+import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import type { Settings } from '../../core/types'
 import { $, esc } from '../../core/util'
+import { render } from '../render'
+import { renderList } from '../spine/tree'
 import { applyTheme } from '../settings/theme'
 import { box, chipRow, closeSheet, openSheet } from '../sheets/sheet'
 
@@ -101,6 +104,13 @@ export function openThemes(onBack?: () => void) {
     '</div>' +
     '<div class="lab">appearance</div>' +
     chipRow('tSc', ['system', 'light', 'dark'], S.set.scheme || 'system') +
+    '<div class="lab">card sides · auto-organize done vs open leaves</div>' +
+    chipRow(
+      'tAs',
+      AUTO_SIDES.map(a => a.id),
+      autoSideId(S.set.autoSide),
+      v => AUTO_SIDES.find(a => a.id === v)?.label || String(v),
+    ) +
     '<div class="opts"><button class="p" id="tDone">' +
     (onBack ? 'Back' : 'Done') +
     '</button></div>'
@@ -156,6 +166,21 @@ export function openThemes(onBack?: () => void) {
           .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
         applyTheme()
         saveSet()
+      }),
+  )
+
+  box.querySelectorAll<HTMLElement>('#tAs button').forEach(
+    b =>
+      (b.onclick = () => {
+        S.set.autoSide = autoSideId(b.dataset.v) as AutoSide
+        box
+          .querySelectorAll<HTMLElement>('#tAs button')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+        saveSet()
+        S.rowCache.clear()
+        S.pendingRender = true
+        renderList()
+        render()
       }),
   )
 
