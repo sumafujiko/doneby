@@ -32,11 +32,18 @@ and headless browser verification at 390px and 1280px in light and dark.
 - **Universal detail totals:** sums numeric module details across saved days (e.g. `Coffee · cups`, `Run · distance`, and any user-defined numeric fields) plus legacy `Day.coffee` compatibility.
 - **Play-mode green swipe-to-complete (`features/now/swipeDone.ts`, `play.css`):** in Play mode, swiping right on an open item in `// list` (or an unfinished leaf on the spine) sweeps a live emerald-green confirmation gradient (`--confirm`), shows a pixel checkmark `DONE` / `SET DONE` badge past threshold, and plays a green confirmation flash on release.
 
-## Phase 10 — Internationalisation (English, Japanese, German)
+## Phase 10 — Internationalisation (English, Japanese, German) + Play tree refinements (done)
 
-- Lightweight, zero-dependency i18n dictionary (`src/core/i18n.ts`) supporting English (`en`), Japanese (`ja`),
-  and German (`de`), stored in `Settings.lang` with a live language switcher in Settings and locale-aware dates.
-- Automated test ensuring every translation key is present across all supported locales.
+- **Internationalisation (`core/i18n.ts`, `features/settings/lang.ts`, tested in `tests/i18n.test.ts`):** zero-dependency
+  dictionary supporting English (`en`), Japanese (`ja`), and German (`de`), saved in `Settings.lang` with a live
+  language switcher in Settings, locale-aware dates & calendar months, and automated key-parity tests across all 3 locales.
+- **Play-mode tree green swipe-to-complete (`features/now/swipeDone.ts`):** moved exclusively to open tree leaves in
+  Play mode (removed bottom swipe bar from `// list`), supporting horizontal swipe with a live emerald-green
+  pixel-stepped confirmation gradient (`--confirm`), `DONE` / `SET DONE` pixel checkmark badge, and pixel-spark burst on release.
+- **Pixel-dithered completed leaves & bounded tick box (`spine/tree-look.css`):** replaced solid-fill done cards with
+  pixel-dithered green terminal frames and a `28×28` checkmark tile contained cleanly inside every leaf at both 390px and 1280px.
+- **Real-time Play-mode current-time root (`#nowRoot`):** pixel-art tree root marking the live `HH:MM` clock right
+  before the active leaf (with completed leaves & wake-up scrollable above), plus real-time synced hero & trunk progress bars.
 
 ---
 

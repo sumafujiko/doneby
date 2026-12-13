@@ -836,12 +836,6 @@ export function bindRows() {
       rz.onkeydown = e => sizeKey(e, it, r)
     })
     // + under the leaf: add the next activity, right after it (it boops out of the spine)
-    const cardEl = q<HTMLElement>('.it', r)
-    if (isPlay() && it.status !== 'done' && cardEl) {
-      bindPlaySwipe(cardEl, it, () => (isRep(it) ? repDone(it) : markDone(it)))
-    } else if (cardEl) {
-      cardEl.onpointerdown = null
-    }
     const ins = q('.ins', r)
     if (ins) ins.onclick = () => (shellAfter() === it.id ? closeShell() : openShell(it.id))
     const gb = q('.brk button.bchip', r)
@@ -905,9 +899,14 @@ export function bindRows() {
         }),
     )
     const h = q('.h', r)
-    // play mode: no reordering (the grip is a plain span then); drop any handler left from edit mode
+    // play mode: no reordering; open tree leaves get the green swipe-to-complete gesture
     if (!h || h.tagName !== 'BUTTON') {
-      q('.it', r).onpointerdown = null
+      const cardEl = q<HTMLElement>('.it', r)
+      if (isPlay() && it.status !== 'done' && cardEl) {
+        bindPlaySwipe(cardEl, it, () => (isRep(it) ? repDone(it) : markDone(it)))
+      } else if (cardEl) {
+        cardEl.onpointerdown = null
+      }
       return
     }
     h.onkeydown = e => {
