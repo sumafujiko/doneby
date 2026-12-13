@@ -57,6 +57,8 @@ doneby (logo `done/by`) is a one-page daily planner built around one question: *
 - **Add:** two clear tabs — **General** (built-ins) and **Create your own** (full module editor, your modules & cards, and quick one-off entry). Pick the size first (small / medium / big), then an activity; the size applies to it (small drops reps; Reading needs medium or big). Each tile has a details chevron in its top-right corner: length, reps, rest, break before, then *Add*. Any leaf's Edit sheet also has **Edit module** to customize its links, tracked details, and defaults directly.
 - **Visual system & wake/finish:** the spine is a pixel-art trunk with stepped bark texture (`spine/tree-look.css`), size-tiered leaf frames, and token-driven stems. Every check mark is a square-pixel SVG (`fx/icons.ts`). Wake has a pixel rooster over a slow night-to-day pixel dissolve and finish has a sleepy moon over a day-to-dusk dissolve (static in reduced motion; pressing the node plays one short sprite animation). The NOW card's scan is a solid pixel band in 4px steps and its timer sits in a recessed pixel digital readout. The provisional new-leaf `+` stays still (no loop) and plays a short pop sound (`fx/sound.ts`) when its picker bubble opens.
 - **Coffee module:** Coffee is a built-in module with `cups`, `where`, and `spend` tracking details (`core/coffee.ts`). Legacy `Day.coffee` data stays readable on disk and in CSV/Markdown exports; the old standalone coffee counter widget is hidden by default unless enabled in Settings (*Legacy coffee counter*) or today has legacy cups.
+- **Themes & rarity:** Edit mode has a **◈ theme** button (also in Settings) opening a live mini-tree Theme Editor (`features/themes/`) with 4 original tree themes (**Terminal**, **Cedar**, **Signal**, **Nightfall**), app accent colours, light/dark mode, and a global rarity toggle. Original rarity tiers (`core/themes.ts`) default by leaf size (**Routine**, **Steady**, **Keystone**) and can be overridden per module (including **Anchor**).
+- **Local Windows launcher:** `start-doneby.bat` in the repo root adds `C:\Program Files\nodejs` to `PATH` if needed and starts `npm.cmd run dev -- --open`.
 - **Completion is a play action.** Cards and reps are ticked from the NOW card, not from the plan or the list; those only show a tick to *undo* the latest finished card. Settings → developer → *Tick from the plan (testing)* brings the old ticks back for testing.
 - **Reps and rests.** A card with reps rests between its reps, never after the last: 3 × 25 min with 5 min rest = 85 min, and the finish time counts it. Each rest is a tiny pixel chain link joining two reps (hover says how long); the card's length shows the total, e.g. `3×25m (+ rests · 10m)`. 10+ reps, and the NOW card, show one bar with a segment per rep (hover: which rep, how far). The default rest is in Settings; a card can set its own in its edit sheet. Breaks between cards (the spine's `5 min` chips) are separate.
 - **Ticked reps are locked.** + and − (and the rep count in the edit sheet) never change a ticked rep: a done card shakes until you untick it, and − always leaves one rep to do, so planning never finishes or reopens a card.
@@ -105,7 +107,7 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 | NOW card and timer | `features/now` |
 | List panel (tick, drag to reorder) | `features/list` |
 | Add / edit / skip / break sheets | `features/sheets` |
-| Settings, themes | `features/settings` |
+| Settings, themes | `features/settings`, `features/themes`, `core/themes.ts` |
 | Module editor | `features/modules`, `core/modules.ts` |
 | Stats dashboard | `features/stats`, `core/stats.ts` |
 | Import, export, AI planning prompt | `features/io`, `core/exchange.ts`, `core/prompt.ts`, `core/format.ts` |
@@ -131,11 +133,11 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 ## Known issues / tech debt
 
 - Not verified on a real phone or with touch drag.
-- 48 automated tests: rep rules, rest maths, leaf sizes, branch geometry, and Coffee module / legacy `Day.coffee` sync; drag and rendering are checked in a browser.
+- 51 automated tests: rep rules, rest maths, leaf sizes, branch geometry, Coffee module / legacy `Day.coffee` sync, and tree themes / rarity tiers; drag and rendering are checked in a browser.
 - Plan data and live state share one `Item` type. They will need splitting for play mode.
 - No cross-device sync on the web. The 7-day wake average only reads this browser's saved days.
 - No licence yet.
-- Open questions: tree groups, what decides rarity, categories for your own modules.
+- Open questions: tree groups, categories for your own modules.
 - Dev server: a newly created CSS file `@import`ed in `styles/index.css` may need a dev server restart before it loads.
 
 ## Conventions

@@ -1,5 +1,18 @@
 /* Phase 5 Theme Editor button (edit mode), live mini-tree preview, theme cards, and rarity legend. */
 @layer look {
+  /* allow the plan header bar to wrap cleanly on 390px phones so mode/theme/reset never squish */
+  .planSec > .sh {
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 8px;
+  }
+  .planSec > .sh > small,
+  .planSec > .sh .modeSw,
+  .planSec > .sh .rstT,
+  .planSec > .sh .thmBtn {
+    flex: none;
+    white-space: nowrap;
+  }
   /* edit-mode trigger beside reset today */
   .thmBtn {
     min-height: 28px;

@@ -95,9 +95,9 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 - Edit a leaf's module directly from its Edit sheet (`sheets/sheet.ts` → *Edit module*), including Reading's links and detail fields.
 - Coffee is now a built-in module with `cups`, `where`, and `spend` tracking details (`core/coffee.ts`, tested in `tests/coffee.test.ts`). Legacy `Day.coffee` data stays readable and intact on disk; the old standalone `#cofSec` widget is hidden by default unless today has legacy cups or *Legacy coffee counter* is turned on in Settings; CSV and Markdown exports read both.
 
-**Phase 5 — themes**
-- Theme editor in edit mode: app theme, tree theme, rarity on/off, with a live preview of a small tree.
-- A first set of original rarity tiers, by leaf size or chosen per module.
+**Phase 5 — themes (done)**
+- Theme editor in edit mode (`◈ theme` in the plan header, plus Settings → *Theme & tree editor*, `features/themes/`): live mini-tree preview, 4 original tree themes (**Terminal**, **Cedar**, **Signal**, **Nightfall**), global rarity frames on/off, app accent colours, and light/dark appearance.
+- First set of original rarity tiers (`core/themes.ts`, `spine/themes.css`, tested in `tests/themes.test.ts`): **Routine** (small), **Steady** (medium), **Keystone** (big), and **Anchor** (gold pillar), defaulting by leaf size with an optional per-module override in the module editor (`Module.rarity` in `core/format.ts` & `schema/doneby.schema.json`).
 
 **Phase 6 — modes**
 - An "edit" badge in edit mode; play mode (SPEC §2) after the tree look is in.
@@ -107,7 +107,7 @@ Words used here: **spine** = the vertical line of the day (becomes the trunk). *
 1. **Tree groups:** the app has no groups yet. Is a group a set of leaves you put together (for example "morning": breakfast, shower, walk) shown as one branch, which you can then size small/medium/large?
 2. **Leaf "+" button:** built as a menu with all three, plus a setting; the owner decides the default after using it.
 3. ~~**Coffee as a module:**~~ decided and built in Phase 4 (Coffee is a module with `cups`/`where`/`spend` details; legacy `Day.coffee` stays readable and the old counter widget is optional under Settings → Widgets).
-4. **Rarity:** which decides a leaf's tier, its size, a choice per module, or how often you finish it?
+4. ~~**Rarity:**~~ decided and built in Phase 5 (defaults by leaf size — Routine / Steady / Keystone — with an optional per-module override including Anchor).
 
 ## 5. Not tested yet
 
