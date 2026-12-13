@@ -45,6 +45,7 @@ import { valueText } from '../../core/modules'
 import { morph } from './morph'
 import { SIZE_NAME, sizeKey, startResize } from './resize'
 import { startSwipe, turnTo } from './swipe'
+import { branchHTML } from './branch'
 
 export const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 export const GRIP =
@@ -250,7 +251,9 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
           '" aria-label="Change the break before this"><b>' +
           (it.gb ?? gap()) +
           ' min</b></button>') +
-    '<span class="node"></span><div class="it"><span class="lnk"></span><span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
+    '<span class="node"></span><div class="it"><span class="lnk">' +
+    branchHTML(it.w) +
+    '</span><span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
     (ed ? '<span class="swz" aria-hidden="true">' + SWZ + '</span>' : '') +
     (ed
       ? // size: drag either outer corner, top or bottom (or arrow keys on it); snaps to small, medium or big

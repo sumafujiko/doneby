@@ -1,0 +1,84 @@
+/* The branch from each node to its leaf (spine/branch.ts): the leaf sits above its node, and a pixel branch climbs
+   from the node to the leaf's inner edge. --bw: the branch's width (node edge to leaf), --bdy: how far the node
+   sits below the leaf's middle. Keep in step with WIDE and PHONE in branch.ts. */
+@layer look {
+  .row {
+    --bw: 18px;
+    --bdy: 16px;
+  }
+  .row.minor {
+    --bw: 20px;
+    --bdy: 10px;
+  }
+  .row > .node {
+    translate: 0 var(--bdy);
+    z-index: 2;
+  }
+  #list .row > .it > .lnk {
+    position: absolute;
+    top: calc(50% - 1px);
+    width: var(--bw);
+    height: auto;
+    margin: 0;
+    background: none;
+    color: color-mix(in srgb, var(--mut) 80%, transparent);
+    pointer-events: none;
+  }
+  #list .row.R > .it > .lnk {
+    left: calc(-1 * var(--bw));
+    right: auto;
+  }
+  #list .row.L > .it > .lnk {
+    right: calc(-1 * var(--bw));
+    left: auto;
+    transform-origin: 100% 50%;
+  }
+  #list .row.R > .it > .lnk {
+    transform-origin: 0 50%;
+  }
+  /* drawn for a right-hand leaf; a left-hand leaf mirrors the drawing */
+  #list .row.L > .it > .lnk svg {
+    scale: -1 1;
+  }
+  .lnk svg {
+    display: block;
+    fill: currentColor;
+  }
+  .lnk .bm {
+    display: none;
+  }
+  #list .row.cur > .it > .lnk,
+  #list .row.done > .it > .lnk {
+    color: var(--acc);
+  }
+  /* dropped into place: the branch grows out of the node in a few pixel steps */
+  #list .row.connect > .it > .lnk {
+    background: none;
+    color: var(--acc);
+    animation: conn 0.4s 0.12s steps(5, end) both;
+  }
+  @media (max-width: 719px) {
+    .row {
+      --bw: 8px;
+      --bdy: 8px;
+    }
+    .row.minor {
+      --bw: 12px;
+      --bdy: 6px;
+    }
+    .lnk .bd {
+      display: none;
+    }
+    .lnk .bm {
+      display: block;
+    }
+    #list .row.L > .it > .lnk {
+      left: calc(-1 * var(--bw));
+      right: auto;
+      transform-origin: 0 50%;
+    }
+    #list .row.L > .it > .lnk svg {
+      scale: none;
+    }
+  }
+}

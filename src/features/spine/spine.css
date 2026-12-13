@@ -774,25 +774,6 @@
     background: var(--bg);
     border: 1px solid var(--line);
   }
-  .lnk {
-    position: absolute;
-    top: 50%;
-    height: 2px;
-    width: 24px;
-    margin-top: -1px;
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--mut) 0);
-    background-size: 5px 2px;
-  }
-  .row.L .lnk {
-    right: -25px;
-  }
-  .row.R .lnk {
-    left: -25px;
-  }
-  .row.cur .lnk,
-  .row.done .lnk {
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--acc) 0);
-  }
   @media (min-width: 720px) {
     .row.L > .it {
       direction: rtl;
@@ -829,12 +810,6 @@
     }
     #list::before {
       left: 15px;
-    }
-    .row.L .lnk,
-    .row.R .lnk {
-      left: -15px;
-      right: auto;
-      width: 14px;
     }
     .row.L > .it > .rail {
       left: -1px;
@@ -1296,16 +1271,6 @@
   }
   .row.drag {
     transition: none;
-  }
-  .row.connect .lnk {
-    animation: conn 0.45s 0.12s cubic-bezier(0.65, 0, 0.35, 1) both;
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--acc) 0);
-  }
-  .row.L.connect .lnk {
-    transform-origin: 100% 50%;
-  }
-  .row.R.connect .lnk {
-    transform-origin: 0 50%;
   }
   @keyframes conn {
     from {
