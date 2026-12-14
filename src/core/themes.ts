@@ -198,7 +198,9 @@ export function defaultRarityForSize(w?: Size): RarityId {
 }
 
 /** Effective rarity tier for a leaf: an explicit module override wins, otherwise its size default. */
-export function rarityOf(w?: Size, moduleRarity?: string): RarityId {
+/** A leaf's rarity: its own choice first (Item.rar), then its module's, then what its size gives. */
+export function rarityOf(w?: Size, moduleRarity?: string, itemRarity?: string): RarityId {
+  if (isRarityId(itemRarity)) return itemRarity
   return isRarityId(moduleRarity) ? moduleRarity : defaultRarityForSize(w)
 }
 

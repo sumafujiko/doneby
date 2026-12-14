@@ -447,6 +447,22 @@
     letter-spacing: 0.4px;
     vertical-align: 1px;
   }
+  .snapOpen {
+    margin-top: 10px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--acc);
+    background: none;
+    color: var(--acc);
+    font:
+      700 12px 'Space Mono',
+      monospace;
+  }
+  .snapOpen:hover,
+  .snapOpen:focus-visible {
+    background: var(--acc);
+    color: var(--on);
+  }
   .snapH {
     display: flex;
     flex-wrap: wrap;

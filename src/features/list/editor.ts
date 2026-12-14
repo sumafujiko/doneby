@@ -2,15 +2,18 @@
 // editor for the selected leaf (name, pinned start, length, size, reps, remove), instead of pop-up sheets. Every
 // change saves and redraws the tree straight away.
 import { findModule, moduleIdOf } from '../../core/modules'
+import { groupByDrop } from '../../core/groups'
 import { openModule } from '../modules/modules'
 import { questSignal } from '../onboarding/quest'
-import type { CardTpl, Size } from '../../core/types'
+import type { CardTpl, Item, Size } from '../../core/types'
 import { CATS, EXTRAS } from '../../core/content'
-import { D, isPlay, isRep, project, title } from '../../core/plan'
+import { D, isPlay, isRep, project, title, viewDate } from '../../core/plan'
 import { parseQuick } from '../../core/quick'
 import { resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { save } from '../../core/store'
-import { atToday, hm } from '../../core/time'
+import { atDate, hm } from '../../core/time'
+import { applyRetro, retroStart } from '../../core/retro'
+import { RARITIES, rarityOf } from '../../core/themes'
 import { $, esc, q } from '../../core/util'
 import { render } from '../render'
 import { addChoices, addTemplate, openAdd } from '../sheets/add'
@@ -67,12 +70,14 @@ export function closeListEditor() {
 export function syncListEditor() {
   bindQuick()
   const it = find()
-  if (!it || isPlay() || it.status === 'done') return closeListEditor()
+  if (!it || (isPlay() && it.status !== 'done')) return closeListEditor()
   document
     .querySelectorAll('#plo li')
     .forEach(l => l.classList.toggle('sel', (l as HTMLElement).dataset.id === sel))
   const e = document.getElementById('ple')
-  if (!e || e.hidden || e.dataset.id !== it.id) return draw()
+  if (!e || e.hidden || e.dataset.id !== it.id || e.dataset.done !== String(it.status === 'done'))
+    return draw()
+  if (it.status === 'done') return
   // refresh the values the user isn't typing in
   const set = (id: string, v: string) => {
     const el = document.getElementById(id) as HTMLInputElement | null
@@ -88,16 +93,104 @@ export function syncListEditor() {
   press('pleL', it.m)
   press('pleW', it.w)
   press('pleR', it.reps || 0)
+  press('pleRar', it.rar || '')
   q('#pleR', e).classList.toggle('off', !sizeAllowsReps(it.w))
+}
+
+/** the rarity chips: "auto" (follows size) or one of the four tiers */
+const rarChips = (it: { w: Size; rar?: string }) =>
+  '<div class="ple-l">rarity <small>auto = follows size (now ' +
+  esc(RARITIES.find(r => r.id === rarityOf(it.w))?.name || '') +
+  ')</small></div>' +
+  chips('pleRar', [''].concat(RARITIES.map(r => r.id)), it.rar || '', (v: string) =>
+    v ? RARITIES.find(r => r.id === v)!.name : 'auto',
+  )
+const bindRar = (e: HTMLElement, it: { rar?: string }, done: () => void) =>
+  e.querySelectorAll<HTMLButtonElement>('#pleRar button').forEach(
+    b =>
+      (b.onclick = () => {
+        if (b.dataset.v) it.rar = b.dataset.v
+        else delete it.rar
+        done()
+      }),
+  )
+
+/** A finished leaf: fix it after the fact. Times stay consistent (end = start + length); only this day changes. */
+function drawDone(e: HTMLElement, it: Item) {
+  const st = retroStart(it)
+  e.innerHTML =
+    '<div class="ple-h"><b>fix (done)</b><button id="pleX" aria-label="Close the editor">×</button></div>' +
+    '<p class="ple-note">Correct what really happened. The tree, the finish time and your stats follow.</p>' +
+    '<label class="ple-l">name<input id="pleN" value="' +
+    esc(title(it)) +
+    '"></label>' +
+    '<div class="ple-2"><label class="ple-l">started<input id="pleS" type="time" value="' +
+    (st != null ? hm(st) : '') +
+    '"></label><label class="ple-l">finished<input id="pleE" type="time" value="' +
+    (it.doneAt ? hm(it.doneAt) : '') +
+    '"></label></div>' +
+    '<div class="ple-l">length<span class="ple-m"><input id="pleM" type="number" min="1" max="1440" value="' +
+    it.m +
+    '" aria-label="Minutes"> min</span></div>' +
+    '<div class="ple-l">size</div>' +
+    chips(
+      'pleW',
+      SIZES.map(s => s[0]),
+      it.w,
+      (v: Size) => SIZES.find(s => s[0] === v)![1],
+    ) +
+    rarChips(it) +
+    '<p class="ple-why" id="pleWhy" role="status"></p>'
+  const done = () => {
+    save()
+    render()
+    draw()
+  }
+  const day = viewDate()
+  $('pleX').onclick = closeListEditor
+  $('pleN').onchange = () => {
+    it.t = ($('pleN') as HTMLInputElement).value.trim() || title(it)
+    done()
+  }
+  $('pleS').onchange = () => {
+    const v = ($('pleS') as HTMLInputElement).value
+    if (v) applyRetro(it, { start: atDate(v, day) })
+    done()
+  }
+  $('pleE').onchange = () => {
+    const v = ($('pleE') as HTMLInputElement).value
+    if (v) applyRetro(it, { end: atDate(v, day) })
+    done()
+  }
+  $('pleM').onchange = () => {
+    const v = Math.round(+($('pleM') as HTMLInputElement).value)
+    if (v >= 1 && v <= 1440) applyRetro(it, { m: v })
+    done()
+  }
+  e.querySelectorAll<HTMLButtonElement>('#pleW button').forEach(
+    b =>
+      (b.onclick = () => {
+        // a done leaf's size is a label only: no reps or blocks to re-check
+        it.w = b.dataset.v as Size
+        delete it.grid
+        done()
+      }),
+  )
+  bindRar(e, it, done)
 }
 
 function draw() {
   const it = find(),
     e = document.getElementById('ple')
   if (!e) return
-  if (!it || isPlay()) return closeListEditor()
+  if (!it || (isPlay() && it.status !== 'done')) return closeListEditor()
   e.hidden = false
   e.dataset.id = it.id
+  e.dataset.done = String(it.status === 'done')
+  document
+    .querySelectorAll('#plo li')
+    .forEach(l => l.classList.toggle('sel', (l as HTMLElement).dataset.id === sel))
+  if (it.status === 'done') return drawDone(e, it)
   e.innerHTML =
     '<div class="ple-h"><b>edit</b><button id="pleX" aria-label="Close the editor">×</button></div>' +
     '<label class="ple-l">name<input id="pleN" value="' +
@@ -119,7 +212,9 @@ function draw() {
     ) +
     '<div class="ple-l">reps <small>0 = off</small></div>' +
     chips('pleR', [0, 1, 2, 3, 4, 5, 6], it.reps || 0, (v: number) => String(v)) +
+    rarChips(it) +
     '<p class="ple-why" id="pleWhy" role="status"></p>' +
+    '<div class="ple-b"><button id="pleGp" aria-label="Group with the leaf before">⤒ group with previous</button><button id="pleGn" aria-label="Group with the leaf after">⤓ group with next</button></div>' +
     '<div class="ple-b"><button id="pleMod">+ add module</button><button id="pleMore">more options</button><button id="pleDel">remove</button></div>'
   const why = (t: string, row: string) => {
     $('pleWhy').textContent = t
@@ -137,7 +232,7 @@ function draw() {
   }
   $('pleAt').onchange = () => {
     const v = ($('pleAt') as HTMLInputElement).value
-    if (v) it.at = atToday(v)
+    if (v) it.at = atDate(v, viewDate())
     else delete it.at
     done()
   }
@@ -179,6 +274,25 @@ function draw() {
         done()
       }),
   )
+  bindRar(e, it, done)
+  // the keyboard way to group (the tree's drag-onto-a-leaf does the same)
+  const open = () => D().items.filter(i => i.status !== 'done' && i.status !== 'dropped' && !i.draft)
+  const near = (dir: -1 | 1) => {
+    const o = open()
+    return o[o.indexOf(it) + dir]
+  }
+  const gp = $('pleGp') as HTMLButtonElement,
+    gn = $('pleGn') as HTMLButtonElement
+  gp.disabled = !near(-1)
+  gn.disabled = !near(1)
+  gp.onclick = () => {
+    const p = near(-1)
+    if (p && groupByDrop(D().items, it.id, p.id).ok) done()
+  }
+  gn.onclick = () => {
+    const n = near(1)
+    if (n && groupByDrop(D().items, n.id, it.id).ok) done()
+  }
   $('pleMore').onclick = () => openDur(it)
   // a module: this leaf's template, with details to track (book, sets, links), its default length and size
   $('pleMod').onclick = () => {
@@ -244,7 +358,7 @@ function bindQuick() {
       reps: sizeAllowsReps(w) ? p.reps : undefined,
     } as never)
     it.extra = true
-    if (p.at) it.at = atToday(p.at)
+    if (p.at) it.at = atDate(p.at, viewDate())
     save()
     render()
     inp.value = ''

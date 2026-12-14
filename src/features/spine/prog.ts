@@ -118,13 +118,8 @@ function syncPreWake() {
     addBtn.textContent = t('addEarlier')
     if (!addBtn.onclick) addBtn.onclick = () => openAdd(ADD_EARLIER)
   }
-  if (infoEl) {
-    const pastCount = document.querySelectorAll('#list > .row.past').length
-    const base = d.planStart ? hm(d.planStart) : hm(Date.now())
-    infoEl.innerHTML = pastCount
-      ? 'earlier today · <b>' + pastCount + '</b> before ' + hm(Date.now()) + ' (from ' + base + ')'
-      : (S.set.wake === false ? 'earlier today' : 'before wake up') + ' · live <b>' + hm(Date.now()) + '</b>'
-  }
+  // no explanation here any more: scrolling above NOW simply shows the earlier hours, then the night before
+  if (infoEl) infoEl.textContent = ''
 }
 
 /** The current rep's own progress line fills as its timer runs (each rep block has one). */

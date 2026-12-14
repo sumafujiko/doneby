@@ -366,3 +366,18 @@ test('Play-first resolution opens unstarted onboarded today in Play Mode without
   assert.equal(isPlay(), false)
   assert.equal(isPlayReady(), false)
 })
+
+test('neighbourDays: the spine runs from the oldest saved day to tomorrow', async () => {
+  const { neighbourDays } = await import('../src/core/history.ts')
+  const live = '2026-12-14'
+  // today: back to yesterday (saved), on to tomorrow
+  assert.deepEqual(neighbourDays(live, live, '2026-12-01'), { prev: '2026-12-13', next: '2026-12-15' })
+  // tomorrow is the end
+  assert.deepEqual(neighbourDays('2026-12-15', live, '2026-12-01').next, null)
+  // the oldest saved day is the start
+  assert.deepEqual(neighbourDays('2026-12-01', live, '2026-12-01').prev, null)
+  // nothing saved yet: no going back, even from today
+  assert.deepEqual(neighbourDays(live, live, null).prev, null)
+  // a past day goes on down, day by day, to today
+  assert.deepEqual(neighbourDays('2026-12-13', live, '2026-12-01').next, live)
+})

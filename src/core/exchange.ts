@@ -4,6 +4,7 @@ import { FORMAT } from './format'
 import type { CardTpl, Day, Item } from './types'
 import { DEF } from './content'
 import { reconcileGroups } from './groups'
+import { isRarityId } from './themes'
 import { S } from './state'
 import { D, isRep, isViewingToday, mkFrom, rest, title, viewDate } from './plan'
 import { totalMinutes } from './reps'
@@ -50,6 +51,7 @@ export function planTemplates(plan: Plan, fileMods: Module[] = []): ImportedPlan
     if (pi.checks && pi.checks.length) t.checks = pi.checks.slice()
     if (pi.group && pi.group.trim()) t.group = pi.group.trim()
     if (pi.groupId && pi.groupId.trim()) t.groupId = pi.groupId.trim()
+    if (pi.rarity) t.rar = pi.rarity
     if (!k) t.extra = true
     return t
   })
@@ -133,6 +135,7 @@ function itemToPlan(it: Item): PlanItem {
   if (it.checks && it.checks.length) p.checks = it.checks.map(c => c.t)
   if (it.group && it.group.trim()) p.group = it.group.trim()
   if (it.groupId && it.groupId.trim()) p.groupId = it.groupId.trim()
+  if (isRarityId(it.rar)) p.rarity = it.rar
   if (!p.icon) delete p.icon
   return p
 }

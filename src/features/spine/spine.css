@@ -1010,11 +1010,20 @@
      (.capRoots: 1), so they visually sit inside evening/night atmosphere, while leaf cards, reps,
      hours, NOW root, and cap labels sit crisp and legible above at z-index 4+. */
   #skyWash {
+    /* quiet on purpose: the sky is background, the spine and leaves stay in front */
     --sky-day: transparent;
-    --sky-dawn: light-dark(rgb(240 162 70 / 0.17), rgb(235 148 56 / 0.2));
-    --sky-dusk: light-dark(rgb(232 126 56 / 0.22), rgb(224 116 48 / 0.25));
-    --sky-twilight: light-dark(rgb(118 88 168 / 0.18), rgb(122 94 196 / 0.24));
-    --sky-night: light-dark(rgb(42 56 108 / 0.21), rgb(48 70 148 / 0.3));
+    --sky-dawn: light-dark(rgb(240 162 70 / 0.08), rgb(235 148 56 / 0.1));
+    --sky-dusk: light-dark(rgb(232 126 56 / 0.1), rgb(224 116 48 / 0.12));
+    --sky-twilight: light-dark(rgb(118 88 168 / 0.08), rgb(122 94 196 / 0.11));
+    --sky-night: light-dark(rgb(42 56 108 / 0.09), rgb(48 70 148 / 0.14));
+    /* a clear lane down the trunk (centre on wide screens, left on phones) */
+    --lane: linear-gradient(
+      90deg,
+      #000 calc(var(--sx, 50%) - 44px),
+      transparent calc(var(--sx, 50%) - 16px),
+      transparent calc(var(--sx, 50%) + 16px),
+      #000 calc(var(--sx, 50%) + 44px)
+    );
     position: absolute;
     left: 0;
     right: 0;
@@ -1024,12 +1033,70 @@
     pointer-events: none;
     -webkit-mask-image:
       linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%);
+      linear-gradient(180deg, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%),
+      var(--lane);
     -webkit-mask-composite: source-in;
     mask-image:
       linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%);
+      linear-gradient(180deg, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%),
+      var(--lane);
     mask-composite: intersect;
+  }
+  @media (max-width: 719px) {
+    #skyWash {
+      --sx: 15px;
+    }
+  }
+  /* NOW on the sky: a faint band of light across the tree, and the sun (or the moon) at the outer edge */
+  #skyWash > .skyNow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 24px;
+    margin-top: -12px;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      light-dark(rgb(255 214 120 / 0.14), rgb(255 226 150 / 0.1)) 50%,
+      transparent
+    );
+    transition: top 1.2s steps(6, end);
+  }
+  #skyWash > .skyOrb {
+    position: absolute;
+    right: 13%;
+    width: 44px;
+    height: 32px;
+    margin-top: -16px;
+    opacity: 0.85;
+    transition: top 1.2s steps(6, end);
+    animation: orbBob 6s steps(3, end) infinite;
+  }
+  #skyWash > .skyOrb .spr {
+    position: static;
+  }
+  #skyWash > .skyOrb .sun {
+    position: absolute;
+    left: 14px;
+    top: 8px;
+    width: 16px;
+    height: 16px;
+    background: light-dark(#f2b230, #ffd36a);
+    box-shadow:
+      -4px 0 0 -0px light-dark(rgb(242 178 48 / 0.35), rgb(255 211 106 / 0.3)),
+      4px 0 0 0 light-dark(rgb(242 178 48 / 0.35), rgb(255 211 106 / 0.3)),
+      0 -4px 0 0 light-dark(rgb(242 178 48 / 0.35), rgb(255 211 106 / 0.3)),
+      0 4px 0 0 light-dark(rgb(242 178 48 / 0.35), rgb(255 211 106 / 0.3));
+  }
+  @keyframes orbBob {
+    50% {
+      translate: 0 -4px;
+    }
+  }
+  html.calm #skyWash > .skyOrb,
+  html.calm #skyWash > .skyNow {
+    animation: none;
+    transition: none;
   }
   /* 4px square pixel dither applied directly to the sky gradient (zero effect where daylight is transparent) */
   #skyWash::before {
@@ -1290,10 +1357,11 @@
   }
   /* Seamless vertical sky continuity across midnight day seams in 24h scale */
   body.zoomDay #skyWash {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
-    -webkit-mask-composite: source-over;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
-    mask-composite: add;
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%), var(--lane);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%), var(--lane);
+    mask-composite: intersect;
   }
   /* the zoom lens's top and bottom bars across the tree */
   .lensBar {
@@ -2326,33 +2394,93 @@
     mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px);
   }
 
-  /* ===== an empty day: one big pixel question, the way in ===== */
+  /* ===== an empty day: one big question in the middle of the free space, held by two sweeping branches ===== */
   .empty {
     display: grid;
     justify-items: center;
+    align-content: center;
     gap: 14px;
-    padding: 56px 0 40px;
+    min-height: max(320px, 44vh);
+    padding: 40px 0 32px;
     position: relative;
     z-index: 1;
+  }
+  .empty .sweep {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: min(560px, 92%);
+    height: 100%;
+    translate: -50% 0;
+    overflow: visible;
+    pointer-events: none;
+    transform-origin: 50% 0;
+    animation: sweepSway 7s ease-in-out infinite;
+  }
+  .empty .sweep path {
+    fill: none;
+    stroke: color-mix(in srgb, var(--trunk-edge, var(--acc)) 80%, var(--acc));
+    stroke-width: 4px;
+    stroke-linecap: square;
+    vector-effect: non-scaling-stroke;
+    shape-rendering: crispEdges;
+    stroke-dasharray: 8 4;
+    stroke-dashoffset: 0;
+    animation: sweepGrow 1.6s steps(20, end) both;
+  }
+  .empty .sweep .b2 {
+    animation-delay: 0.15s;
+  }
+  .empty .sweep .lf {
+    fill: var(--acc);
+    opacity: 0;
+    animation: sweepLeaf 0.4s steps(3, end) forwards;
+  }
+  .empty .sweep .l1,
+  .empty .sweep .l2 {
+    animation-delay: 1.1s;
+  }
+  .empty .sweep .l3,
+  .empty .sweep .l4 {
+    animation-delay: 1.4s;
+  }
+  @keyframes sweepGrow {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes sweepLeaf {
+    to {
+      opacity: 0.9;
+    }
+  }
+  @keyframes sweepSway {
+    50% {
+      scale: 1.03 1;
+    }
+  }
+  html.calm .empty .sweep,
+  html.calm .empty .sweep path,
+  html.calm .empty .sweep .lf {
+    animation: none;
+    opacity: 1;
   }
   .empty .first {
     position: relative;
     display: grid;
     justify-items: center;
     gap: 14px;
-    padding: 26px 30px 22px;
-    background:
-      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--acc) 14%, transparent) 0) 0 0 / 6px
-        6px,
-      var(--bg);
-    border: 2px dashed color-mix(in srgb, var(--acc) 60%, transparent);
+    padding: 18px 26px;
+    background: none;
+    border: 0;
     color: var(--ink);
-    transition:
-      border-color 0.2s,
-      scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .empty .first .dot {
-    font-size: clamp(26px, 6vw, 44px);
+    font-size: clamp(26px, 6vw, 48px);
     font-weight: 800;
     line-height: 1.05;
     letter-spacing: 1px;
@@ -2379,38 +2507,16 @@
       translate: 0 -3px;
     }
   }
+  html.calm .empty .first i {
+    animation: none;
+  }
   .empty .first:hover,
   .empty .first:focus-visible {
-    border-style: solid;
-    border-color: var(--acc);
-    scale: 1.03;
+    scale: 1.04;
   }
-  /* the first-task button: a terminal scan sweeps down it */
-  .empty .first.scanBtn {
-    overflow: hidden;
-  }
-  .empty .first.scanBtn::after {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: 48px;
-    pointer-events: none;
-    background: linear-gradient(
-      transparent 0 8px,
-      color-mix(in srgb, var(--acc) 8%, transparent) 8px 16px,
-      color-mix(in srgb, var(--acc) 16%, transparent) 16px 24px,
-      color-mix(in srgb, var(--acc) 24%, transparent) 24px 32px,
-      color-mix(in srgb, var(--acc) 34%, transparent) 32px 40px,
-      color-mix(in srgb, var(--acc) 50%, transparent) 40px
-    );
-    translate: 0 -48px;
-    animation: firstScan 4s steps(30, end) infinite;
-  }
-  @keyframes firstScan {
-    70%,
-    100% {
-      translate: 0 calc(100% + 200px);
-    }
+  .empty .first:focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: 6px;
   }
   .empty .first.nudge {
     animation: nudge 0.5s steps(6, end);
@@ -2730,7 +2836,23 @@
     }
   }
 
-  /* ===== day starter sheet ===== */
+  /* ===== day starter sheet: a game-menu "loadout" (original look: corner brackets, scan glow, equal tiles) ===== */
+  .stHead {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .stTag {
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: var(--acc);
+  }
+  .stHead h4 {
+    margin: 0;
+  }
   .stN {
     display: flex;
     align-items: center;
@@ -2756,43 +2878,165 @@
   }
   .stL {
     display: grid;
-    gap: 12px;
-    max-height: 56vh;
+    gap: 14px;
+    max-height: 60vh;
     overflow: auto;
     margin: 8px 0;
+    padding-right: 2px;
   }
+  /* one task: a framed slot with pixel corner brackets */
   .stT {
+    position: relative;
     display: grid;
-    gap: 6px;
-    padding: 10px;
+    gap: 10px;
+    padding: 12px;
     border: 1px solid var(--line);
+    background:
+      linear-gradient(var(--acc), var(--acc)) 0 0 / 10px 2px no-repeat,
+      linear-gradient(var(--acc), var(--acc)) 0 0 / 2px 10px no-repeat,
+      linear-gradient(var(--acc), var(--acc)) 100% 100% / 10px 2px no-repeat,
+      linear-gradient(var(--acc), var(--acc)) 100% 100% / 2px 10px no-repeat,
+      var(--sf);
+  }
+  .stTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
   }
   .stI {
     font:
-      700 11px 'Space Mono',
+      900 22px/1 'Doto',
       monospace;
     color: var(--acc);
   }
-  .stT .chips {
-    flex-wrap: wrap;
-    gap: 4px;
+  /* preset tiles: all the same size, icon over name over length */
+  .stTiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 6px;
   }
-  .stT .chips button {
-    min-height: 28px;
-    padding: 0 8px;
-    font-size: 12px;
+  .stTile {
+    position: relative;
+    display: grid;
+    grid-template-rows: 26px auto auto;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    height: 76px;
+    min-height: 0;
+    padding: 6px 4px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
   }
+  .stTile .stIc {
+    font-size: 20px;
+    line-height: 26px;
+  }
+  .stTile .stNm {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+  }
+  .stTile small {
+    color: var(--mut);
+    font:
+      400 10px/1 'Space Mono',
+      monospace;
+  }
+  .stTile:hover,
+  .stTile:focus-visible {
+    border-color: var(--acc);
+  }
+  .stTile[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: color-mix(in srgb, var(--acc) 16%, var(--bg));
+    box-shadow: inset 0 0 0 1px var(--acc);
+  }
+  /* the chosen tile: a stepped scan line sweeps down it once */
+  .stTile[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    background: color-mix(in srgb, var(--acc) 55%, transparent);
+    animation: stScan 0.5s steps(6, end) forwards;
+  }
+  @keyframes stScan {
+    to {
+      translate: 0 72px;
+      opacity: 0;
+    }
+  }
+  html.calm .stTile[aria-pressed='true']::after {
+    animation: none;
+    opacity: 0;
+  }
+  /* your own task: full width, as tall as a tile row is readable */
+  .stName {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px dashed var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 14px 'Space Mono',
+      monospace;
+  }
+  .stName:focus {
+    border-style: solid;
+    border-color: var(--acc);
+    outline: none;
+  }
+  /* start time: big pixel digits, the same frame as the tiles */
   .stAt {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 8px;
     font:
-      700 11px 'Space Mono',
+      700 10px 'Space Mono',
       monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
     color: var(--mut);
   }
-  .stAt input {
+  .stAt .stTime {
     width: auto;
+    min-height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    font:
+      900 20px/1 'Doto',
+      monospace;
+  }
+  .stAt.first .stTime,
+  .stT.pinned .stTime {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .stAt.big {
+    display: flex;
+    justify-content: center;
+    margin: 14px 0;
+  }
+  .stAt.big .stTime {
+    min-height: 56px;
+    font-size: 34px;
+  }
+  .stAt .stTime::-webkit-calendar-picker-indicator {
+    opacity: 0.5;
   }
 
   /* ===== past fold/wash, finish wash, landing branch stub ===== */
@@ -2819,12 +3063,12 @@
   #dayAfter .finWash {
     position: absolute;
     inset: 0 0 auto;
-    height: min(220px, 100%);
+    height: min(96px, 100%);
     pointer-events: none;
     background:
-      repeating-conic-gradient(color-mix(in srgb, var(--acc) 22%, transparent) 0 25%, transparent 0 50%) 0 0 /
+      repeating-conic-gradient(color-mix(in srgb, var(--acc) 9%, transparent) 0 25%, transparent 0 50%) 0 0 /
         4px 4px,
-      linear-gradient(color-mix(in srgb, var(--acc) 10%, transparent), transparent);
+      linear-gradient(color-mix(in srgb, var(--acc) 5%, transparent), transparent);
     -webkit-mask: linear-gradient(#000, transparent);
     mask: linear-gradient(#000, transparent);
   }
@@ -2877,6 +3121,15 @@
     animation: none;
   }
 
+  /* ===== Day (wake to bed): leaves grow with their time, never below their size's natural height ===== */
+  body.zoomHour #list > .row > .it {
+    min-height: max(var(--ch), var(--dh, 0px));
+    transition: min-height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  html.calm body.zoomHour #list > .row > .it {
+    transition: none;
+  }
+
   /* ===== 24 hours: the whole day on one screen ===== */
   body.zoomDay #list > .row > .brk,
   body.zoomDay #list > .row > .lfoot {
@@ -2887,7 +3140,7 @@
   }
   body.zoomDay #list > .row > .it {
     min-height: 0;
-    height: clamp(22px, var(--dh, 22px), var(--ch));
+    height: max(22px, var(--dh, 22px));
     grid-template-rows: 100%;
     align-items: center;
     padding-top: 0;
@@ -3065,91 +3318,158 @@
   body.futureDay #preWake {
     display: none;
   }
+  /* a day that is over: view only on the tree (no adding earlier, no adds under leaves) */
+  body.pastDay #preWake,
+  body.pastDay #addBtn,
+  body.pastDay #rstT,
+  body.pastDay #list .lfoot,
+  body.pastDay #list .ins,
+  body.pastDay #list .lsnip,
+  body.pastDay #list .rsz {
+    display: none;
+  }
+  body.pastDay #list > .row > .it {
+    cursor: default;
+  }
+  .empty.pastEmpty {
+    min-height: 200px;
+  }
+  .empty.pastEmpty .dot {
+    margin: 0;
+    color: var(--mut);
+    font:
+      700 18px/1 'Space Mono',
+      monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .date.past {
+    color: var(--mut);
+    border-style: dashed;
+  }
+  /* the night between two days: a band where the sky deepens to night, the trunk runs on through it, and a small
+     pixel date notch on the spine names the next day (a real button, for keyboard and screen readers) */
   .daySeam {
     position: relative;
     z-index: 4;
-    margin: 14px 0 8px;
-    padding: 8px 0;
+    height: 148px;
+    margin: 18px 0 0;
+    display: grid;
+    place-items: center;
+    --k: 0;
   }
   .daySeam.prev {
-    margin: 4px 0 12px;
+    margin: 0 0 18px;
   }
-  .daySeam::before {
-    content: '';
+  .daySeam .nbSky {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: 2px;
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--line) 0);
-    background-size: 6px 2px;
+    inset: 0 calc(-1 * var(--wrap-px, 28px));
     pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      color-mix(in srgb, #0a1230 calc(38% + 30% * var(--k)), transparent) 30%,
+      color-mix(in srgb, #050818 calc(52% + 30% * var(--k)), transparent) 50%,
+      color-mix(in srgb, #0a1230 calc(38% + 30% * var(--k)), transparent) 70%,
+      transparent
+    );
   }
+  html:not(.dark) .daySeam .nbSky {
+    background: linear-gradient(
+      180deg,
+      transparent,
+      color-mix(in srgb, #1b2a5c calc(14% + 20% * var(--k)), transparent) 35%,
+      color-mix(in srgb, #1b2a5c calc(22% + 20% * var(--k)), transparent) 50%,
+      color-mix(in srgb, #1b2a5c calc(14% + 20% * var(--k)), transparent) 65%,
+      transparent
+    );
+  }
+  /* a few square stars, twinkling in steps */
+  .daySeam .nbStar {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: #fff;
+    opacity: 0.7;
+    animation: nbTw 3.2s steps(2, end) infinite;
+  }
+  .daySeam .s1 {
+    left: 18%;
+    top: 44%;
+  }
+  .daySeam .s2 {
+    left: 74%;
+    top: 38%;
+    animation-delay: 1.1s;
+  }
+  .daySeam .s3 {
+    left: 62%;
+    top: 60%;
+    width: 4px;
+    height: 4px;
+    animation-delay: 2s;
+  }
+  @keyframes nbTw {
+    50% {
+      opacity: 0.15;
+    }
+  }
+  html.calm .daySeam .nbStar {
+    animation: none;
+  }
+  /* the trunk carries on through the night */
+  .daySeam .nbTrunk {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    margin-left: -1px;
+    background-image: repeating-linear-gradient(180deg, var(--line) 0 4px, transparent 4px 8px);
+  }
+  /* the date notch: small, on the spine; it fills as you pull past it */
   .daySeamBtn {
     position: relative;
     z-index: 1;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
-    width: min(440px, 100%);
-    min-height: 44px;
-    margin: 0 auto;
-    padding: 8px 14px;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font:
-      700 12px/1.2 'Space Mono',
-      monospace;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    cursor: pointer;
+    gap: 8px;
+    min-height: 30px;
+    padding: 0 10px;
     overflow: hidden;
-    transition:
-      border-color 0.16s,
-      background-color 0.16s,
-      color 0.16s;
+    border: 1px solid color-mix(in srgb, var(--line) 70%, #8fa6ff);
+    background: color-mix(in srgb, var(--bg) 82%, #0a1230);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.8px;
+    cursor: pointer;
   }
   .daySeamBtn:hover,
   .daySeamBtn:focus-visible,
   .daySeam.pulling .daySeamBtn {
     border-color: var(--acc);
-    background: color-mix(in srgb, var(--acc) 9%, var(--bg));
-    outline: none;
+    color: var(--ink);
   }
   .daySeam .dsArrow {
     color: var(--acc);
-    font-weight: 700;
-    flex: none;
   }
   .daySeam .dsMain {
     color: var(--ink);
-    white-space: nowrap;
-  }
-  .daySeam .dsMain b {
-    color: var(--acc);
   }
   .daySeam .dsMeta {
     color: var(--mut);
     font-weight: 400;
-    text-transform: none;
-    letter-spacing: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 10px;
   }
   .daySeam .dsFill {
     position: absolute;
     left: 0;
-    right: 0;
     bottom: 0;
-    height: 3px;
+    height: 2px;
+    width: calc(var(--k) * 100%);
     background: var(--acc);
-    transform-origin: left center;
-    transform: scaleX(var(--k, 0));
-    pointer-events: none;
   }
   .date.future {
     padding: 3px 8px;

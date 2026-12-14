@@ -95,9 +95,16 @@ export function isPastInEdit(
 }
 
 /**
+ * Where a pinned leaf really starts: at its own clock time, but never before the leaf above it has ended
+ * (`prevEnd`, null for the first leaf). This is the one rule that stops two leaves overlapping.
+ */
+export const pinnedStart = (at: number, prevEnd: number | null) =>
+  prevEnd === null ? at : Math.max(at, prevEnd)
+
+/**
  * Start times along the plan. Unpinned leaves flow one after another (a break between each); a pinned leaf
- * (`at`) starts at its own clock time whatever comes before it, and the ones after it flow on from its end.
- * Returns each start and the finish.
+ * (`at`) starts at its own clock time, but never underneath the one before it, and the ones after it flow on from
+ * its end. Returns each start and the finish.
  */
 export function flowStarts(
   items: { id: string; min: number; gb?: number; at?: number }[],
@@ -108,11 +115,43 @@ export function flowStarts(
   let t = anchor
   items.forEach((it, i) => {
     const flow = i === 0 ? anchor : t + (it.gb ?? gapMin) * 60000,
-      start = typeof it.at === 'number' && isFinite(it.at) ? it.at : flow
+      start = typeof it.at === 'number' && isFinite(it.at) ? pinnedStart(it.at, i === 0 ? null : t) : flow
     map[it.id] = start
     t = start + it.min * 60000
   })
   return { map, end: t }
+}
+
+/**
+ * The time a leaf dropped (or typed) at `at` can really have, placed after the leaves in `before` (in plan order):
+ * no earlier than the end of the last one. Use it before saving a pin so the saved time is the time shown.
+ */
+export function clampPin(
+  before: { id: string; min: number; gb?: number; at?: number }[],
+  at: number,
+  anchor: number,
+  gapMin: number,
+): number {
+  if (!before.length) return at
+  return Math.max(at, flowStarts(before, anchor, gapMin).end)
+}
+
+/**
+ * Suggested starts for new tasks: the first at `first`, the rest flowing on from the lengths before them plus the
+ * break (07:30 + 30 min + 5 min break -> 08:05); a task the user gave its own time (`at`) keeps it and the ones
+ * after flow from it. The first task's own `at` is ignored (it is `first`).
+ */
+export function suggestStarts(
+  picks: { min: number; at?: number }[],
+  first: number,
+  gapMin: number,
+): number[] {
+  const r = flowStarts(
+    picks.map((p, i) => ({ id: String(i), min: p.min, at: i === 0 ? undefined : p.at })),
+    first,
+    gapMin,
+  )
+  return picks.map((_, i) => r.map[String(i)])
 }
 
 /**
@@ -135,8 +174,10 @@ export function chronoOrder(
     for (let i = lockFirst ? 2 : 1; i < arr.length; i++) {
       const it = arr[i],
         prev = arr[i - 1]
-      if (!pin(it) || pin(prev)) continue
-      if (it.at! < map[prev.id] + prev.min * 6e4 - 6e4) {
+      if (!pin(it)) continue
+      // two pinned leaves: the earlier clock time goes first
+      const early = pin(prev) ? it.at! < prev.at! : it.at! < map[prev.id] + prev.min * 6e4 - 6e4
+      if (early) {
         arr[i - 1] = it
         arr[i] = prev
         moved = true

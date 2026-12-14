@@ -1,5 +1,17 @@
 // The big "done by" time at the top and the top bar.
-import { D, cur, dur, isPlay, isRep, isViewingToday, left, project, todo, viewDate } from '../../core/plan'
+import {
+  D,
+  cur,
+  dur,
+  isPlay,
+  isRep,
+  isViewingPast,
+  isViewingToday,
+  left,
+  project,
+  todo,
+  viewDate,
+} from '../../core/plan'
 import { computeSections, type SectionGoal } from '../../core/sections'
 import { S } from '../../core/state'
 import { hm, hmin, parseLocalDate } from '../../core/time'
@@ -90,12 +102,16 @@ function renderDatePill() {
       day: 'numeric',
       month: 'short',
     }),
-    lbl = onToday ? short : 'Tomorrow · ' + short
+    past = isViewingPast(),
+    lbl = onToday ? short : past ? 'Past · ' + short : 'Tomorrow · ' + short
   if (dateEl.textContent !== lbl) dateEl.textContent = lbl
   dateEl.classList.toggle('future', !onToday)
+  dateEl.classList.toggle('past', past)
   dateEl.title = onToday
     ? 'Open calendar & day history'
-    : 'Viewing tomorrow · click to open calendar & day history'
+    : past
+      ? 'Viewing a past day (view only; fix it in the list) · click to open the calendar'
+      : 'Viewing tomorrow · click to open calendar & day history'
   let back = document.getElementById('backTodayTop') as HTMLButtonElement | null
   if (!back) {
     back = document.createElement('button')
@@ -145,7 +161,14 @@ export function renderHead() {
   $('planN').textContent = td.length ? td.length + ' · ' + hmin(td.reduce((a, i) => a + dur(i), 0)) : ''
   let fin,
     chip = ''
-  if (!onToday) {
+  if (isViewingPast()) {
+    // a day that is over: when it really finished (the last tick), and how much got done
+    const dn = d.items.filter(i => i.status === 'done' && i.doneAt)
+    const last = dn.reduce((a, i) => Math.max(a, i.doneAt!), 0)
+    $('finLbl').textContent = 'finished'
+    fin = last ? hm(last) : '--:--'
+    $('finSub').textContent = all.length ? nd + ' of ' + all.length + ' done' : 'no record for this day'
+  } else if (!onToday) {
     $('finLbl').textContent = 'tomorrow · ' + t('doneBy')
     fin = td.length ? hm(p.end) : '--:--'
     $('finSub').textContent = d.planStart

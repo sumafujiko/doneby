@@ -9,7 +9,7 @@ import { carryOver } from './dayroll'
 import { uid } from './util'
 import { migrate } from './migrate'
 import { isRepCard, minutesLeft, restOf } from './reps'
-import { chronoOrder, timelineAnchor } from './timeline'
+import { chronoOrder, clampPin, pinnedStart, timelineAnchor } from './timeline'
 
 /**
  * Today's live date: the day this page was opened on, or yesterday's while a plan started then is still under way
@@ -44,6 +44,8 @@ export const tomorrowDate = () => shiftDate(LIVE_DATE, 1)
 export const isViewingToday = () => viewDate() === LIVE_DATE
 /** True when the spine is showing tomorrow. */
 export const isViewingTomorrow = () => viewDate() === tomorrowDate()
+/** True when the spine is showing a day before today (view-only on the tree; fixes go through the list). */
+export const isViewingPast = () => viewDate() < LIVE_DATE
 
 /** A day item from a template. `used` keeps ids unique within the day. */
 export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
@@ -69,6 +71,7 @@ export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
   if (t.gbt) it.gbt = t.gbt
   if (t.rest != null) it.rest = t.rest
   if (t.group) it.group = t.group
+  if (t.rar) it.rar = t.rar
   if (t.checks && t.checks.length && !it.reps && k !== 'read') {
     const ch = t.checks
       .map(s => s.trim())
@@ -238,7 +241,11 @@ export function project() {
     .forEach((it, i) => {
       // a pinned leaf keeps its clock time (until it is the one running)
       const pinned = typeof it.at === 'number' && isFinite(it.at)
-      let start = pinned ? it.at! : i === 0 ? anchor : t + (it.gb ?? gap()) * 60000,
+      let start = pinned
+          ? pinnedStart(it.at!, i === 0 ? null : t)
+          : i === 0
+            ? anchor
+            : t + (it.gb ?? gap()) * 60000,
         end = start + dur(it) * 60000
       if (onToday && c && it.id === c.id && S.timer && S.timer.id === tid(c)) {
         const el = elapsed()
@@ -272,4 +279,21 @@ export function keepChrono(): boolean {
   let k = 0
   d.items = d.items.map(i => (isOpen(i) ? byId.get(ids[k++])! : i))
   return true
+}
+
+/**
+ * A pin the plan can really hold: leaf `id` placed at `order` (ids in plan order) and pinned to `at` can't start
+ * before the open leaf above it ends. Returns the time to save (rounded up to the minute).
+ */
+export function validPin(id: string, at: number, order: string[]): number {
+  const d = D(),
+    play = isPlay(),
+    byId = new Map(d.items.map(i => [i.id, i])),
+    k = order.indexOf(id)
+  const before = (k < 0 ? [] : order.slice(0, k))
+    .map(x => byId.get(x))
+    .filter((i): i is Item => !!i && i.status === 'todo' && (!play || !i.draft))
+    .map(i => ({ id: i.id, min: dur(i), gb: i.gb, at: i.at }))
+  const t = clampPin(before, at, dayAnchor(d, Date.now()), gap())
+  return t === at ? at : Math.ceil(t / 6e4) * 6e4
 }

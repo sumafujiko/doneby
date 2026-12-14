@@ -20,11 +20,17 @@ import {
   viewDate,
 } from '../../core/plan'
 import { S } from '../../core/state'
-import { loadDay, saveSet, switchViewDate } from '../../core/store'
+import { firstDayDate, loadDay, saveSet, switchViewDate } from '../../core/store'
+import { neighbourDays } from '../../core/history'
 import { cityById, skyGradientStops, syntheticSkyStops } from '../../core/sun'
 import { atDate, hm, parseLocalDate } from '../../core/time'
 import { computeDayScaleLayout, computeOverviewLayout, dayWakeBedBounds } from '../../core/timeline'
 import { $, esc } from '../../core/util'
+import { leafSpanPx } from '../../core/size'
+import { effectiveSpriteId } from '../../core/sprites'
+import { mountSprite } from '../../fx/sprite'
+import { currentXP, isUnlockAll } from '../xp/xp'
+import { getSpriteArt } from './sprites'
 import { render } from '../render'
 import { type Lens, lensPx, pieces } from '../../core/lens'
 import { ADD_EARLIER, openAdd, setAddAt } from '../sheets/add'
@@ -150,13 +156,21 @@ function edge(id: string, t0: number, t1: number, before: boolean, ppm: number, 
 const shortDateLabel = (dateStr: string) =>
   parseLocalDate(dateStr).toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
 
+/** The day after the one on the spine, while that is no later than tomorrow; else null. */
+export const nextDayOf = (date = viewDate()) => neighbourDays(date, LIVE_DATE, firstDayDate()).next
+/** The day before the one on the spine, back to the oldest saved day; else null. */
+export const prevDayOf = (date = viewDate()) => neighbourDays(date, LIVE_DATE, firstDayDate()).prev
+
 /**
- * Switch the spine vertically between Today (LIVE_DATE) and Tomorrow while preserving `S.set.zoom`.
- * Older days stay accessible in Stats → Calendar.
+ * Move the spine to another day, keeping `S.set.zoom`: any saved day back to the first one, today, or tomorrow.
+ * Going down lands at the top of the next day (its dawn); going up lands at the bottom of the day before (its night),
+ * so the scroll feels continuous. Past days are view-only on the tree.
  */
 export function navigateDay(targetDate: string, dir?: 'down' | 'up') {
-  const tmr = tomorrowDate()
-  if (targetDate !== LIVE_DATE && targetDate !== tmr) return
+  const tmr = tomorrowDate(),
+    first = firstDayDate()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate) || targetDate > tmr) return
+  if (targetDate < LIVE_DATE && (!first || targetDate < first)) return
   if (targetDate === viewDate() || S.preview) return
   const direction = dir ?? (targetDate > viewDate() ? 'down' : 'up')
   switchViewDate(targetDate)
@@ -169,8 +183,12 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up') {
   userScrolled = false
   headCache = null
   render()
-  questSignal(targetDate === LIVE_DATE ? 'today' : 'tomorrow')
-  if (!isViewingToday()) jumpTo(0)
+  if (targetDate === LIVE_DATE) questSignal('today')
+  else if (targetDate === tmr) questSignal('tomorrow')
+  if (!isViewingToday()) {
+    if (direction === 'up') requestAnimationFrame(() => jumpTo(document.documentElement.scrollHeight))
+    else jumpTo(0)
+  }
   const sec = document.querySelector<HTMLElement>('.planSec')
   if (sec && !S.RM) {
     sec.animate(
@@ -178,15 +196,52 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up') {
         { translate: '0 ' + (direction === 'down' ? '20px' : '-20px'), opacity: 0.65 },
         { translate: '0 0', opacity: 1 },
       ],
-      { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' },
+      { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' },
     )
   }
 }
 
 export const goToTomorrow = () => navigateDay(tomorrowDate(), 'down')
-export const goToToday = () => navigateDay(LIVE_DATE, 'up')
+export const goToToday = () => navigateDay(LIVE_DATE, LIVE_DATE > viewDate() ? 'down' : 'up')
 
-/** Render `#nextDaySeam` below bedtime on today, or `#prevDaySeam` at the top of tomorrow. */
+/** A day's short summary for the seam notch: what is planned or what was done. */
+function seamMeta(date: string): string {
+  const d = S.days.get(date) || loadDay(date)
+  const items = d ? d.items.filter(i => i.status !== 'dropped' && !i.draft) : []
+  if (date === LIVE_DATE) {
+    const ld = liveDay()
+    const liveTask = ld.startedAt ? ld.items.find(i => i.status === 'todo' && !i.draft) : null
+    return liveTask ? 'live · ' + title(liveTask) : 'today'
+  }
+  if (date > LIVE_DATE) return items.length ? items.length + ' planned' : 'plan tomorrow'
+  const done = items.filter(i => i.status === 'done').length
+  return items.length ? done + '/' + items.length + ' done' : 'no record'
+}
+
+/**
+ * The night between two days, as a natural seam instead of a panel: the sky deepens to night, the trunk runs on
+ * through it, and a small pixel date notch on the spine names the next day. Scrolling on past it (bindWall's pull)
+ * carries on into that day. The notch is a real button, for keyboard and screen readers.
+ */
+function seamHTML(date: string, dir: 'down' | 'up') {
+  const lbl = date === LIVE_DATE ? 'today' : date === tomorrowDate() ? 'tomorrow' : shortDateLabel(date)
+  return (
+    '<i class="nbSky" aria-hidden="true"><i class="nbStar s1"></i><i class="nbStar s2"></i><i class="nbStar s3"></i></i>' +
+    '<i class="nbTrunk" aria-hidden="true"></i>' +
+    '<button type="button" class="daySeamBtn" aria-label="' +
+    (dir === 'down' ? 'Continue down to ' : 'Go back up to ') +
+    esc(lbl + ' (' + shortDateLabel(date) + ')') +
+    '"><span class="dsArrow" aria-hidden="true">' +
+    (dir === 'down' ? '↓' : '↑') +
+    '</span><span class="dsMain">' +
+    esc(shortDateLabel(date).toUpperCase()) +
+    '</span><span class="dsMeta">' +
+    esc(seamMeta(date)) +
+    '</span><i class="dsFill" aria-hidden="true"></i></button>'
+  )
+}
+
+/** Night-band seams: `#nextDaySeam` below bedtime (to the next day), `#prevDaySeam` above the wake-up (to the day before). */
 function renderDaySeams() {
   const sec = document.querySelector<HTMLElement>('.planSec')
   if (!sec || S.preview) {
@@ -194,77 +249,40 @@ function renderDaySeams() {
     document.getElementById('prevDaySeam')?.remove()
     return
   }
-  const onToday = isViewingToday()
-  if (onToday) {
-    document.getElementById('prevDaySeam')?.remove()
-    const capB = document.getElementById('capB')
-    if (!capB) return
+  const nx = nextDayOf(),
+    pv = prevDayOf()
+  const capB = document.getElementById('capB')
+  if (nx && capB) {
     let el = document.getElementById('nextDaySeam')
     if (!el) {
       el = document.createElement('div')
       el.id = 'nextDaySeam'
       el.className = 'daySeam next'
-      capB.after(el)
-    } else if (capB.nextElementSibling !== el) {
-      capB.after(el)
     }
-    const tmr = tomorrowDate()
-    const tdDay = S.days.get(tmr) || loadDay(tmr)
-    const count = tdDay ? tdDay.items.filter(i => i.status !== 'dropped' && !i.draft).length : 0
-    const meta = count ? count + ' planned' : 'plan tomorrow'
-    const key = tmr + '|' + meta
+    if (capB.nextElementSibling !== el) capB.after(el)
+    const key = nx + '|' + seamMeta(nx)
     if (el.dataset.key !== key) {
       el.dataset.key = key
-      el.innerHTML =
-        '<button type="button" class="daySeamBtn" aria-label="Continue down to tomorrow (' +
-        esc(shortDateLabel(tmr)) +
-        ')">' +
-        '<span class="dsArrow" aria-hidden="true">↓</span>' +
-        '<span class="dsMain"><b>tomorrow</b> · ' +
-        esc(shortDateLabel(tmr)) +
-        '</span>' +
-        '<span class="dsMeta">' +
-        esc(meta) +
-        '</span>' +
-        '<i class="dsFill" aria-hidden="true"></i>' +
-        '</button>'
-      el.querySelector<HTMLButtonElement>('.daySeamBtn')!.onclick = goToTomorrow
+      el.innerHTML = seamHTML(nx, 'down')
+      el.querySelector<HTMLButtonElement>('.daySeamBtn')!.onclick = () => navigateDay(nx, 'down')
     }
-  } else {
-    document.getElementById('nextDaySeam')?.remove()
-    const anchorEl = document.getElementById('preWake') || document.getElementById('capS')
-    if (!anchorEl) return
+  } else document.getElementById('nextDaySeam')?.remove()
+  const anchorEl = document.getElementById('preWake') || document.getElementById('capS')
+  if (pv && anchorEl) {
     let el = document.getElementById('prevDaySeam')
     if (!el) {
       el = document.createElement('div')
       el.id = 'prevDaySeam'
       el.className = 'daySeam prev'
-      anchorEl.before(el)
-    } else if (el.nextElementSibling !== anchorEl) {
-      anchorEl.before(el)
     }
-    const ld = liveDay()
-    const liveTask = ld.startedAt ? ld.items.find(i => i.status === 'todo' && !i.draft) : null
-    const meta = liveTask ? 'live · ' + title(liveTask) : 'return to today'
-    const key = LIVE_DATE + '|' + meta
+    if (el.nextElementSibling !== anchorEl) anchorEl.before(el)
+    const key = pv + '|' + seamMeta(pv)
     if (el.dataset.key !== key) {
       el.dataset.key = key
-      el.innerHTML =
-        '<button type="button" class="daySeamBtn" aria-label="Go back up to today (' +
-        esc(shortDateLabel(LIVE_DATE)) +
-        ')">' +
-        '<span class="dsArrow" aria-hidden="true">↑</span>' +
-        '<span class="dsMain"><b>back to today</b> · ' +
-        esc(shortDateLabel(LIVE_DATE)) +
-        '</span>' +
-        '<span class="dsMeta">' +
-        esc(meta) +
-        '</span>' +
-        '<i class="dsFill" aria-hidden="true"></i>' +
-        '</button>'
-      el.querySelector<HTMLButtonElement>('.daySeamBtn')!.onclick = goToToday
+      el.innerHTML = seamHTML(pv, 'up')
+      el.querySelector<HTMLButtonElement>('.daySeamBtn')!.onclick = () => navigateDay(pv, 'up')
     }
-  }
+  } else document.getElementById('prevDaySeam')?.remove()
 }
 
 /** Ensure Play-first unstarted today has `#nowRoot` in the spine, and tomorrow never shows a fake NOW divider. */
@@ -390,8 +408,8 @@ export function applyScale() {
     const [t0, t1] = span(i),
       px = lens ? lensPx(t0, t1, lens, LENS_PPM, 0) : ((t1 - t0) / 6e4) * rowP
     r.style.minHeight = px > 0 ? Math.round(px) + 'px' : ''
-    // 24 hours: the leaf itself compresses within limits so 24h fits on one screen
-    if (day) r.style.setProperty('--dh', Math.round(px) + 'px')
+    // Day and 24h: the leaf itself is as tall as its time (a 7h leaf is 7x a 1h leaf); Activity keeps size heights
+    if (day || hr) r.style.setProperty('--dh', leafSpanPx(px, day ? 'day' : 'hour') + 'px')
     else r.style.removeProperty('--dh')
   })
   if (!hrs) {
@@ -462,7 +480,10 @@ export function applyScale() {
     }
   }
   measure()
-  if (was) slide(rows, was)
+  if (was) {
+    zoomFeel(flip, anchor ? anchor.cy : null)
+    slide(rows, was)
+  }
   flip = 0
   clearTimeout(settle)
   settle = window.setTimeout(
@@ -502,10 +523,6 @@ function renderSkyWash(list: HTMLElement) {
   const stops = city
     ? skyGradientStops(t0, t1, city)
     : syntheticSkyStops(t0, t1, bounds.wakeMin, bounds.bedMin)
-  if (stops.every(s => s.phase === 'day')) {
-    wash?.remove()
-    return
-  }
   if (!wash) {
     wash = document.createElement('div')
     wash.id = 'skyWash'
@@ -544,9 +561,66 @@ function renderSkyWash(list: HTMLElement) {
     const yl = yp !== null ? yp - secTopPage - top : s.pos * h
     return s.color + ' ' + Math.round(Math.max(0, Math.min(h, yl))) + 'px'
   })
+  // the trunk's x inside the section, so the sky leaves a clear lane down it
+  const node = document.querySelector<HTMLElement>('.capE i')
+  if (node) {
+    const nr = node.getBoundingClientRect()
+    wash.style.setProperty('--sx', Math.round(nr.left + nr.width / 2 - sr.left) + 'px')
+  }
   wash.style.setProperty('--st', top + 'px')
   wash.style.setProperty('--sh', h + 'px')
   wash.style.setProperty('--sky-grad', 'linear-gradient(180deg,' + parts.join(',') + ')')
+  // the sky is alive: a light band and the sun (or, after dark, the finish character as the moon) ride at NOW
+  const now = Date.now()
+  const yNow = isViewingToday() ? yIn(page, now) : null
+  const phase = (
+    city ? skyGradientStops(now, now, city) : syntheticSkyStops(now, now, bounds.wakeMin, bounds.bedMin)
+  )[0].phase
+  paintOrb(wash, yNow === null ? null : yNow - secTopPage - top, h, phase)
+}
+
+/** Re-paint the sky from the clock alone (no render): called every minute so it follows real time. */
+export function refreshSky() {
+  const list = document.getElementById('list')
+  if (!list || S.dragging || !page.length) return
+  renderSkyWash(list)
+}
+
+/** The sun / moon on the sky at NOW, and a faint band of light across the tree there. */
+function paintOrb(wash: HTMLElement, y: number | null, h: number, phase: 'day' | 'dawn' | 'dusk' | 'night') {
+  let orb = wash.querySelector<HTMLElement>(':scope > .skyOrb'),
+    band = wash.querySelector<HTMLElement>(':scope > .skyNow')
+  if (y === null || y < 0 || y > h) {
+    orb?.remove()
+    band?.remove()
+    return
+  }
+  if (!band) {
+    band = document.createElement('i')
+    band.className = 'skyNow'
+    wash.appendChild(band)
+  }
+  if (!orb) {
+    orb = document.createElement('span')
+    orb.className = 'skyOrb'
+    wash.appendChild(orb)
+  }
+  const top = Math.round(y / 4) * 4 // whole pixel steps
+  band.style.top = top + 'px'
+  orb.style.top = top + 'px'
+  const moon = phase === 'night' || phase === 'dusk'
+  if (orb.dataset.phase !== phase) {
+    orb.dataset.phase = phase
+    orb.classList.toggle('moon', moon)
+    orb.innerHTML = ''
+    if (moon) {
+      const id = effectiveSpriteId('finish', S.set.finishSprite, currentXP().level, isUnlockAll())
+      const spr = document.createElement('span')
+      spr.className = 'spr'
+      orb.appendChild(spr)
+      mountSprite(spr, getSpriteArt(id, 'finish'))
+    } else orb.innerHTML = '<i class="sun" aria-hidden="true"></i>'
+  }
 }
 /** a zoom is under way: 1 in, -1 out, 0 none (the leaves slide to their new places) */
 let flip = 0
@@ -724,6 +798,30 @@ function slide(rows: HTMLElement[], was: Map<string, number>) {
   h?.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 320 })
 }
 
+/**
+ * Switching scale reads as a zoom: the whole tree eases in from slightly smaller (zooming in) or larger (zooming
+ * out), centred on the pointer (wheel / pinch) or on NOW, while the leaves slide to their new places (slide()).
+ */
+function zoomFeel(dir: number, pointerY: number | null) {
+  if (S.RM || !dir) return
+  const sec = document.querySelector<HTMLElement>('.planSec')
+  if (!sec) return
+  const r = sec.getBoundingClientRect()
+  const ny = nowY()
+  const y =
+    pointerY !== null ? pointerY - r.top : ny !== null ? ny - scrollY - r.top : innerHeight / 2 - r.top
+  const oy = Math.round(Math.max(0, Math.min(r.height, y)))
+  sec.style.transformOrigin = '50% ' + oy + 'px'
+  const a = sec.animate(
+    [
+      { scale: dir > 0 ? '0.94' : '1.06', opacity: 0.55 },
+      { scale: '1', opacity: 1 },
+    ],
+    { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' },
+  )
+  a.onfinish = a.oncancel = () => (sec.style.transformOrigin = '')
+}
+
 /** Where the wheel zooms: pixel arrows burst north and south (zoom in) or close together (zoom out). */
 function pulse(x: number, y: number, inward: boolean) {
   if (S.RM) return
@@ -885,8 +983,8 @@ function tugSeam(dir: 'down' | 'up', amount: number) {
     seamPull = 0
     seamDir = null
     drawSeamPull()
-    if (dir === 'down') goToTomorrow()
-    else goToToday()
+    const to = dir === 'down' ? nextDayOf() : prevDayOf()
+    if (to) navigateDay(to, dir)
     return
   }
   seamFade = window.setTimeout(() => {
@@ -903,11 +1001,11 @@ function bindWall() {
       if (e.defaultPrevented || e.ctrlKey) return
       // vertical day-seam crossing at bottom of today or top of tomorrow
       if (!S.dragging && !S.preview) {
-        if (isViewingToday() && e.deltaY > 0 && atBottom() && document.getElementById('nextDaySeam')) {
+        if (e.deltaY > 0 && atBottom() && document.getElementById('nextDaySeam')) {
           tugSeam('down', Math.min(60, Math.abs(e.deltaY)) * 0.6)
           return
         }
-        if (!isViewingToday() && e.deltaY < 0 && scrollY <= 4 && document.getElementById('prevDaySeam')) {
+        if (e.deltaY < 0 && scrollY <= 4 && !blocked(e.deltaY) && document.getElementById('prevDaySeam')) {
           tugSeam('up', Math.min(60, Math.abs(e.deltaY)) * 0.6)
           return
         }
@@ -939,11 +1037,11 @@ function bindWall() {
         dy = ty - y
       ty = y
       if (!S.dragging && !S.preview) {
-        if (isViewingToday() && dy > 0 && atBottom() && document.getElementById('nextDaySeam')) {
+        if (dy > 0 && atBottom() && document.getElementById('nextDaySeam')) {
           tugSeam('down', Math.min(60, Math.abs(dy)) * 0.8)
           return
         }
-        if (!isViewingToday() && dy < 0 && scrollY <= 4 && document.getElementById('prevDaySeam')) {
+        if (dy < 0 && scrollY <= 4 && !blocked(dy) && document.getElementById('prevDaySeam')) {
           tugSeam('up', Math.min(60, Math.abs(dy)) * 0.8)
           return
         }
@@ -973,13 +1071,21 @@ function bindWall() {
   })
 }
 
-/** Bedtime for the free stretch after the finish: the day's own, or 23:00 today (or null in Overview if already past). */
+/**
+ * Bedtime for the free stretch after the finish: the day's own (or the usual one), else 23:00 on the viewed day.
+ * A plan that runs past bedtime (or past midnight) never borrows the next night's bedtime: there is no free stretch
+ * (null in Overview), or a short one to scale.
+ */
 function bedtime(after: number, overview = false): number | null {
-  const b = bedOf(D())
-  if (b && b > after) return b
-  const t = new Date(after)
-  t.setHours(23, 0, 0, 0)
-  if (+t > after) return +t
+  const d = D()
+  const b =
+    bedOf(d) ??
+    dayWakeBedBounds({
+      dayStartMs: atDate('00:00', d.date || viewDate()),
+      wokeAt: d.wokeAt,
+      bedtime: '23:00',
+    }).bedMs
+  if (b > after) return b
   return overview ? null : after + 2 * HOUR
 }
 

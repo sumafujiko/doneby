@@ -103,3 +103,19 @@ test('the leaf takes exactly the shape lit on the 4x4 grid', () => {
   // a saved shape that no longer fits its size falls back to the size's own
   assert.deepEqual(leafGrid('minor', [4, 4]), gridForSize('minor'))
 })
+
+test('leaves to scale: 1h, 3h and 7h leaves are drawn in proportion in Day and 24h', async () => {
+  const { leafSpanPx } = await import('../src/core/size.ts')
+  for (const ppm of [0.5, 0.9, 1.6]) {
+    const px = (h: number) => h * 60 * ppm
+    for (const lv of ['hour', 'day'] as const) {
+      const a = leafSpanPx(px(1), lv),
+        b = leafSpanPx(px(3), lv),
+        c = leafSpanPx(px(7), lv)
+      assert.ok(b > a && c > b, lv + ' grows with time')
+      assert.ok(Math.abs(c / a - 7) < 1.5 || a <= 22, lv + ' 7h ~ 7x 1h at ' + ppm)
+    }
+  }
+  assert.equal(leafSpanPx(0, 'day'), 22)
+  assert.equal(leafSpanPx(10, 'day'), 22)
+})

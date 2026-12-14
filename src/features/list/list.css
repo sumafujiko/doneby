@@ -43,7 +43,7 @@
     top: 0;
     right: 0;
     bottom: 0;
-    width: min(360px, 88vw);
+    width: min(420px, 92vw);
     display: flex;
     flex-direction: column;
     background: var(--sf);
@@ -97,13 +97,137 @@
     overflow: auto;
     flex: 0 1 auto;
   }
+  /* every row on one grid, so ticks, times, names, lengths and actions line up column by column */
   #plo li {
     display: grid;
-    grid-template-columns: 30px 46px minmax(0, 1fr) auto 78px;
+    grid-template-columns: 26px 56px minmax(0, 1fr) 72px 74px;
     align-items: center;
     gap: 8px;
     padding: 6px 16px;
     border-left: 3px solid transparent;
+    font-variant-numeric: tabular-nums;
+  }
+  #plo .pltm,
+  #plo input.plTi {
+    text-align: left;
+    letter-spacing: 0;
+  }
+  /* name cell: the leaf's icon, then its name */
+  #plo .pln {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  #plo .pli {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    background: var(--sf2, var(--sf));
+    font-size: 13px;
+    line-height: 1;
+  }
+  #plo .pln.icOnly .pli {
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+  }
+  #plo .pln > .plt {
+    flex: 1;
+    min-width: 0;
+  }
+  #plo .pll {
+    white-space: nowrap;
+  }
+  /* the break before a leaf: a quiet dashed row, as on the spine */
+  #plo li.plbrk {
+    padding-top: 0;
+    padding-bottom: 0;
+    min-height: 18px;
+    color: var(--mut);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+  }
+  #plo li.plbrk > span:first-child {
+    grid-column: 2;
+    align-self: stretch;
+    width: 2px;
+    margin-left: 10px;
+    background-image: repeating-linear-gradient(180deg, var(--line) 0 2px, transparent 2px 5px);
+  }
+  #plo li.plbrk .plbt {
+    grid-column: 3 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #plo li.plbrk .plbt::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background-image: repeating-linear-gradient(90deg, var(--line) 0 3px, transparent 3px 6px);
+  }
+  /* the "view" panel: label style and visible columns */
+  .plOpt {
+    display: grid;
+    gap: 6px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .plOpt[hidden] {
+    display: none;
+  }
+  .plOpt .chips {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .plOpt .chips button {
+    min-height: 28px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+  /* hidden columns: the cell stays (so rows keep their grid) but is empty and narrow */
+  #plo.no-time li[data-id] {
+    grid-template-columns: 26px 0 minmax(0, 1fr) 72px 74px;
+  }
+  #plo.no-time .pltm {
+    visibility: hidden;
+  }
+  #plo.no-len .plm {
+    display: none;
+  }
+  #plo.no-size .pll .pips {
+    display: none;
+  }
+  #plo.no-len.no-size li[data-id] {
+    grid-template-columns: 26px 56px minmax(0, 1fr) 0 74px;
+  }
+  #plo.no-time.no-len.no-size li[data-id] {
+    grid-template-columns: 26px 0 minmax(0, 1fr) 0 74px;
+  }
+  .plh .plLbl {
+    margin-left: auto;
+    margin-right: 6px;
+    min-width: 0;
+    min-height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    text-transform: lowercase;
+  }
+  .plh .plLbl:hover,
+  .plh .plLbl:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
   }
   #plo li.cur {
     border-left-color: var(--acc);
@@ -298,17 +422,18 @@
     color: var(--acc);
   }
   /* quick add: one line, Enter adds */
+  /* quick add: lined up with the rows (inset to the name column), the same frame as a row */
   .plQ {
     display: flex;
-    gap: 4px;
-    margin: 4px 16px 0;
+    gap: 6px;
+    margin: 8px 16px 0 calc(16px + 3px + 26px + 8px);
   }
   .plQ input {
     flex: 1;
     min-width: 0;
     min-height: 36px;
     padding: 0 10px;
-    border: 1px dashed var(--line);
+    border: 1px solid var(--line);
     background: none;
     color: var(--ink);
     font:
@@ -414,6 +539,42 @@
   .ple-c.off {
     opacity: 0.4;
   }
+  .ple-note {
+    margin: 0;
+    color: var(--mut);
+    font-size: 12px;
+  }
+  /* fixing a done leaf: start and finish side by side */
+  .ple-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  /* rarity chips: each in its tier colour */
+  #pleRar button[data-v='routine'] {
+    --tier: #8a96a3;
+  }
+  #pleRar button[data-v='steady'] {
+    --tier: #3b8eea;
+  }
+  #pleRar button[data-v='keystone'] {
+    --tier: #9f6eff;
+  }
+  #pleRar button[data-v='anchor'] {
+    --tier: #e5a120;
+  }
+  #pleRar button[data-v]:not([data-v='']) {
+    box-shadow: inset 3px 0 0 var(--tier);
+  }
+  #pleRar button[aria-pressed='true']:not([data-v='']) {
+    border-color: var(--tier);
+    background: color-mix(in srgb, var(--tier) 18%, transparent);
+    color: var(--ink);
+  }
+  /* a done row's fix button stays visible (it is the only action) */
+  .pla.fix {
+    opacity: 1;
+  }
   /* wheel dials: time, length, size */
   .ple .dial {
     cursor: ns-resize;
@@ -507,8 +668,9 @@
     border-color: var(--acc);
     color: var(--acc);
   }
+  /* play locks the plan ahead; fixing a finished leaf (data-done) stays open */
   body.play .plQ,
-  body.play .ple {
+  body.play .ple:not([data-done='true']) {
     display: none;
   }
   .plToast {
@@ -542,7 +704,7 @@
   /* wide screen: a full-height panel on the right, like an artifact pane; the page shrinks beside it, no scrim */
   @media (min-width: 1200px) {
     html {
-      --plw: 400px;
+      --plw: 440px;
     }
     .plist {
       width: var(--plw);

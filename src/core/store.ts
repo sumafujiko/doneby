@@ -78,6 +78,13 @@ export const listDays = () =>
     .sort()
     .map(k => read<Day>(k))
     .filter((d): d is Day => !!d && Array.isArray(d.items))
+/** The oldest day saved on this device (YYYY-MM-DD), or null: how far back the spine can scroll. */
+export const firstDayDate = (): string | null =>
+  backend
+    .keys()
+    .filter(k => /^dp-\d{4}-\d{2}-\d{2}$/.test(k))
+    .sort()[0]
+    ?.slice(3) ?? null
 export const writeDay = (date: string, day: Day) => {
   if (S.onboardingReplay) return
   backend.set(dayKey(date), JSON.stringify(day))

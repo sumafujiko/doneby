@@ -7,6 +7,7 @@ import {
   D,
   bedOf,
   cur,
+  gap,
   isPlay,
   isRep,
   isViewingToday,
@@ -21,6 +22,7 @@ import { save, saveSet } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
+import { breakChipLabel, effectiveBreakMinutes } from '../../core/breaks'
 import { markDone, stopTimer, undo } from '../spine/actions'
 import { render } from '../render'
 import { dial, openListEditor, syncListEditor } from './editor'
@@ -40,10 +42,13 @@ export function renderPlist() {
     d = D(),
     p = project(),
     c = cur(),
-    vis = d.items.filter(i => i.status !== 'dropped')
+    vis = d.items.filter(i => i.status !== 'dropped'),
+    lbl = S.set.listLabel || 'both',
+    dayGap = gap()
+  paintLabelBtn(lbl)
   const h =
     vis
-      .map(it => {
+      .map((it, ix) => {
         const dn = it.status === 'done',
           cu = c && c.id === it.id,
           t = dn
@@ -58,7 +63,20 @@ export function renderPlist() {
           ln = isRep(it)
             ? (!dn && it.repsDone ? it.repsDone + '/' + it.reps : it.reps) + '×' + it.m + 'm'
             : it.m + 'm'
+        // the break before an open leaf, as its own quiet row (as on the spine)
+        const prevOpen = ix > 0 && vis[ix - 1].status !== 'done'
+        const brk =
+          !dn && prevOpen && effectiveBreakMinutes(it, dayGap) > 0
+            ? '<li class="plbrk" aria-label="Break: ' +
+              esc(breakChipLabel(it, dayGap)) +
+              '"><span></span><span class="plbt">' +
+              esc(breakChipLabel(it, dayGap)) +
+              '</span></li>'
+            : ''
+        const ic =
+          lbl === 'name' ? '' : '<span class="pli" aria-hidden="true">' + esc(it.ic || '•') + '</span>'
         return (
+          brk +
           '<li data-id="' +
           it.id +
           '" class="' +
@@ -83,24 +101,36 @@ export function renderPlist() {
               '" aria-label="Start time of ' +
               esc(title(it)) +
               ' (24h; scroll to change)">') +
-          (dn || play
-            ? '<span class="plt">' + esc(title(it)) + plv(it) + '</span>'
+          '<span class="pln' +
+          (lbl === 'icon' ? ' icOnly' : '') +
+          '" title="' +
+          esc(title(it)) +
+          '">' +
+          ic +
+          (dn || play || lbl === 'icon'
+            ? '<span class="plt">' + (lbl === 'icon' ? '' : esc(title(it)) + plv(it)) + '</span>'
             : '<input class="plt plN" value="' + esc(title(it)) + '" aria-label="Name">') +
-          '<span class="pll">' +
+          '</span>' +
+          '<span class="pll"><span class="plm">' +
           ln +
+          '</span>' +
           pips(sizeName(it.w)) +
           '</span>' +
-          (dn || play // play mode: the plan is locked
-            ? '<span class="pla"></span>'
-            : '<span class="pla"><button class="pld" aria-label="Details for ' +
+          (dn // a finished leaf (also in play: fixing the past doesn't change the plan ahead): fix it after the fact (name, times, length, size, rarity)
+            ? '<span class="pla fix"><button class="pld" aria-label="Fix ' +
               esc(title(it)) +
-              '">⋯</button><button class="plg" aria-label="Reorder ' +
-              esc(title(it)) +
-              ' (drag, or use the up and down arrow keys)">' +
-              GRIP +
-              '</button><button class="plr" aria-label="Remove ' +
-              esc(title(it)) +
-              ' from today">&#215;</button></span>') +
+              ' (it is done: correct its name, times, length, size or rarity)">✎</button></span>'
+            : dn || play // play mode: the plan is locked
+              ? '<span class="pla"></span>'
+              : '<span class="pla"><button class="pld" aria-label="Details for ' +
+                esc(title(it)) +
+                '">⋯</button><button class="plg" aria-label="Reorder ' +
+                esc(title(it)) +
+                ' (drag, or use the up and down arrow keys)">' +
+                GRIP +
+                '</button><button class="plr" aria-label="Remove ' +
+                esc(title(it)) +
+                ' from today">&#215;</button></span>') +
           '</li>'
         )
       })
@@ -144,23 +174,29 @@ export function renderPlist() {
           }
           undo(it)
         }
-      if (it.status === 'done' || play) return
+      if (it.status === 'done') {
+        q('.pld', li).onclick = () => openListEditor(it.id)
+        return
+      }
+      if (play) return
       q('.pld', li).onclick = () => openListEditor(it.id)
       const nm = q<HTMLInputElement>('.plN', li)
-      nm.onkeydown = e => {
-        if (e.key === 'Enter') nm.blur()
-        if (e.key === 'Escape') {
-          nm.value = title(it)
-          nm.blur()
+      if (nm)
+        nm.onkeydown = e => {
+          if (e.key === 'Enter') nm.blur()
+          if (e.key === 'Escape') {
+            nm.value = title(it)
+            nm.blur()
+          }
         }
-      }
-      nm.onchange = () => {
-        const v = nm.value.trim()
-        if (!v || v === title(it)) return
-        it.t = v
-        save()
-        render()
-      }
+      if (nm)
+        nm.onchange = () => {
+          const v = nm.value.trim()
+          if (!v || v === title(it)) return
+          it.t = v
+          save()
+          render()
+        }
       const ti = li.querySelector<HTMLInputElement>('.plTi')
       if (ti) {
         ti.onchange = () => {
@@ -392,4 +428,75 @@ export function closePlist() {
   pl.classList.add('out')
   sc.classList.add('out')
   setTimeout(fin, 320)
+}
+
+const LABELS = ['both', 'name', 'icon'] as const
+const LABEL_TXT = { both: 'icon + name', name: 'name', icon: 'icon' }
+const COLS = [
+  ['time', 'time'],
+  ['len', 'length'],
+  ['size', 'size'],
+] as const
+/**
+ * The list header's "view" button and its small panel: how leaves are labelled (icon + name, name, icon) and which
+ * columns show. Saved in Settings.listLabel and Settings.listHide.
+ */
+function paintLabelBtn(lbl: (typeof LABELS)[number]) {
+  const hide = S.set.listHide || []
+  const ol = $('plo')
+  COLS.forEach(([k]) => ol.classList.toggle('no-' + k, hide.includes(k)))
+  let b = document.getElementById('plLbl')
+  if (!b) {
+    b = document.createElement('button')
+    b.id = 'plLbl'
+    b.className = 'plLbl'
+    b.setAttribute('aria-expanded', 'false')
+    b.setAttribute('aria-controls', 'plOpt')
+    b.textContent = 'view'
+    const panel = document.createElement('div')
+    panel.id = 'plOpt'
+    panel.className = 'plOpt'
+    panel.hidden = true
+    b.onclick = () => {
+      panel.hidden = !panel.hidden
+      b!.setAttribute('aria-expanded', String(!panel.hidden))
+    }
+    $('plX').before(b)
+    $('plX').parentElement!.after(panel)
+  }
+  b.setAttribute('aria-label', 'List view: ' + LABEL_TXT[lbl])
+  const panel = $('plOpt')
+  panel.innerHTML =
+    '<div class="chips" role="group" aria-label="Labels">' +
+    LABELS.map(
+      v => '<button data-l="' + v + '" aria-pressed="' + (v === lbl) + '">' + LABEL_TXT[v] + '</button>',
+    ).join('') +
+    '</div><div class="chips" role="group" aria-label="Columns">' +
+    COLS.map(
+      ([k, t]) => '<button data-c="' + k + '" aria-pressed="' + !hide.includes(k) + '">' + t + '</button>',
+    ).join('') +
+    '</div>'
+  const redraw = () => {
+    saveSet()
+    plHTML = ''
+    renderPlist()
+  }
+  panel.querySelectorAll<HTMLButtonElement>('[data-l]').forEach(
+    x =>
+      (x.onclick = () => {
+        S.set.listLabel = x.dataset.l as (typeof LABELS)[number]
+        redraw()
+      }),
+  )
+  panel.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(
+    x =>
+      (x.onclick = () => {
+        const k = x.dataset.c as (typeof COLS)[number][0],
+          h = new Set(S.set.listHide || [])
+        if (h.has(k)) h.delete(k)
+        else h.add(k)
+        S.set.listHide = [...h]
+        redraw()
+      }),
+  )
 }

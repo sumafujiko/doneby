@@ -372,3 +372,56 @@ test('expandGroupTemplates stamps distinct groupIds per drop and computeSections
   assert.equal(secs[1].groupId, drop2[0].groupId)
   assert.equal(secs[1].lastId, 'd2b')
 })
+
+test('groupByDrop: dropping onto an ungrouped leaf makes a new group of the two, dragged one after', async () => {
+  const { groupByDrop } = await import('../src/core/groups.ts')
+  const mk = (id: string, extra: Partial<Item> = {}): Item =>
+    ({ id, k: 'c', t: id, m: 10, w: 'mid', ic: '', status: 'todo', ...extra }) as Item
+  const items = [mk('a'), mk('b'), mk('c'), mk('d')]
+  const r = groupByDrop(items, 'd', 'a')
+  assert.equal(r.ok, true)
+  assert.equal(r.joined, false)
+  assert.deepEqual(
+    items.map(i => i.id),
+    ['a', 'd', 'b', 'c'],
+  )
+  assert.equal(items[0].groupId, items[1].groupId)
+  assert.ok(items[0].groupId)
+  assert.equal(items[2].groupId, undefined)
+})
+
+test('groupByDrop: dropping onto a grouped leaf joins its group; leaving a pair dissolves the old one', async () => {
+  const { groupByDrop } = await import('../src/core/groups.ts')
+  const mk = (id: string, extra: Partial<Item> = {}): Item =>
+    ({ id, k: 'c', t: id, m: 10, w: 'mid', ic: '', status: 'todo', ...extra }) as Item
+  const items = [
+    mk('a', { group: 'Morning', groupId: 'g1' }),
+    mk('b', { group: 'Morning', groupId: 'g1' }),
+    mk('c', { group: 'Gym', groupId: 'g2' }),
+    mk('d', { group: 'Gym', groupId: 'g2' }),
+  ]
+  const r = groupByDrop(items, 'd', 'b')
+  assert.equal(r.ok, true)
+  assert.equal(r.joined, true)
+  assert.deepEqual(
+    items.map(i => i.id),
+    ['a', 'b', 'd', 'c'],
+  )
+  assert.equal(items[2].groupId, 'g1')
+  // c is now alone: its group dissolves
+  assert.equal(items[3].groupId, undefined)
+  assert.equal(items[3].group, undefined)
+})
+
+test('groupByDrop: a leaf onto itself, or a done leaf, does nothing', async () => {
+  const { groupByDrop } = await import('../src/core/groups.ts')
+  const mk = (id: string, extra: Partial<Item> = {}): Item =>
+    ({ id, k: 'c', t: id, m: 10, w: 'mid', ic: '', status: 'todo', ...extra }) as Item
+  const items = [mk('a'), mk('b', { status: 'done' })]
+  assert.equal(groupByDrop(items, 'a', 'a').ok, false)
+  assert.equal(groupByDrop(items, 'b', 'a').ok, false)
+  assert.deepEqual(
+    items.map(i => i.id),
+    ['a', 'b'],
+  )
+})

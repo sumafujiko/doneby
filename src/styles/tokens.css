@@ -19,6 +19,10 @@
     --soft: cubic-bezier(0.32, 1.25, 0.6, 1);
 
     /* unified container width and padding scale (390px phone through 1024–1920px desktop) */
+    /* NOW marker: fixed colours, the same on every theme and in light and dark, so it always reads */
+    --now-bg: #0d0d0d;
+    --now-ink: #ffffff;
+    --now-hot: #ffb020;
     --wrap-w: 860px;
     --wrap-px: 16px;
 

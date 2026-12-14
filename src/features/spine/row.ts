@@ -1,7 +1,19 @@
 // Row HTML rendering for leaves on the spine, pixel icon SVGs, and segmented rep progress bars.
 import type { Item } from '../../core/types'
 import type { GroupPos } from '../../core/groups'
-import { D, gap, inRep, info, isPlay, isRep, lastDone, project, rest, title } from '../../core/plan'
+import {
+  D,
+  gap,
+  inRep,
+  info,
+  isPlay,
+  isRep,
+  isViewingPast,
+  lastDone,
+  project,
+  rest,
+  title,
+} from '../../core/plan'
 import { S } from '../../core/state'
 import { cityById, isNight } from '../../core/sun'
 import { GRID_H, GRID_W, gridForSize, leafGrid } from '../../core/size'
@@ -345,9 +357,11 @@ export function rowHTML(
     dev = !!S.set.dev,
     play = isPlay(),
     past = isPastInEdit(it, p.map, Date.now(), play),
-    ed = !done && !play // the plan can be changed here (edit mode, not finished)
+    pastDay = isViewingPast(),
+    // the plan can be changed here (edit mode, not finished, not a day that is over: past days are view-only)
+    ed = !done && !play && !pastDay
   const time = done ? (it.early ? 'earlier' : hm(it.doneAt)) : isC ? 'now' : hm(p.map[it.id])
-  const tier = rarityOf(it.w, findModule(moduleIdOf(it))?.rarity)
+  const tier = rarityOf(it.w, findModule(moduleIdOf(it))?.rarity, it.rar)
 
   // Unfinished saved draft leaf: renders as a real keyed .row so drag, resize, scissors snip, and 3D spine swipe all work
   if (draft) {
@@ -467,7 +481,7 @@ export function rowHTML(
     '<span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
     (ed ? '<span class="swz" aria-hidden="true">' + SWZ + '</span>' : '') +
     (ed ? resizeHandlesHTML(it) : '') +
-    (play
+    (play || pastDay
       ? '<span class="h" aria-hidden="true"></span>'
       : '<button class="h" aria-label="Reorder ' +
         esc(title(it)) +
@@ -535,7 +549,7 @@ export function rowHTML(
         len +
         '</span></div>') +
     // ticking is a play action (the NOW card); the plan only shows a tick to undo, unless developer ticks are on
-    (done || dev
+    ((done || dev) && !pastDay
       ? '<button class="tick" aria-label="' +
         (done ? (locked ? 'Finished (only the latest can be undone)' : 'Undo ') : 'Mark done (developer): ') +
         esc(title(it)) +
@@ -549,7 +563,7 @@ export function rowHTML(
     subs +
     // underneath the leaf (edit mode): + to add the next activity (centred) and rep + − at the outer bottom edge.
     // The last real leaf always has the +, even when it is finished.
-    (!play && (ed || it.id === lastVisId())
+    (!play && !pastDay && (ed || it.id === lastVisId())
       ? '<div class="lfoot"><button class="ins" aria-label="Add the next activity, after ' +
         esc(title(it)) +
         '"><i>+</i></button>' +

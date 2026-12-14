@@ -110,6 +110,24 @@ export function showSnipUndo(it: Item) {
   snipToastTimer = window.setTimeout(() => toast.remove(), 5000)
 }
 
+/** A 5-second toast with an Undo button (the same look as the snip toast): `undo` puts things back. */
+export function showUndoToast(msg: string, undo: () => void) {
+  document.getElementById('snipToast')?.remove()
+  clearTimeout(snipToastTimer)
+  const toast = document.createElement('div')
+  toast.id = 'snipToast'
+  toast.className = 'snipToast'
+  toast.setAttribute('role', 'status')
+  toast.innerHTML = '<span>' + esc(msg) + '</span><button type="button">Undo</button>'
+  document.body.appendChild(toast)
+  toast.querySelector('button')!.onclick = () => {
+    clearTimeout(snipToastTimer)
+    toast.remove()
+    undo()
+  }
+  snipToastTimer = window.setTimeout(() => toast.remove(), 5000)
+}
+
 /** Animate rows entering, sliding to new vertical positions, resizing, and morphing rep blocks after renderList. */
 export function animateRowSwaps(
   nodes: HTMLElement[],

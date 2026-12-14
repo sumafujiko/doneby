@@ -34,7 +34,7 @@ import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onb
 import { isCreatingSetupStep, resumeQuest, tickSimTimer } from './features/onboarding/quest'
 import { openShell } from './features/spine/create'
 import { bindPreview } from './features/now/preview'
-import { bindScaleBtn } from './features/spine/scale'
+import { bindScaleBtn, refreshSky } from './features/spine/scale'
 import { startDots } from './fx/dots'
 import { openStats } from './features/stats/stats'
 import { initImportDrop } from './features/io/io'
@@ -126,6 +126,8 @@ setInterval(() => {
 }, 1000)
 setInterval(() => {
   if (!S.dragging && !document.activeElement?.closest?.('#list')) renderList()
+  // the day/night sky and the sun/moon at NOW follow real time, not only edits
+  refreshSky()
 }, 60000)
 const spot = (e: PointerEvent) => {
   const it = (e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('.it')

@@ -51,6 +51,8 @@ export interface PlanItem {
   checks?: string[]
   group?: string
   groupId?: string
+  /** optional rarity for this leaf (routine / steady / keystone / anchor); unset follows its size */
+  rarity?: RarityName
 }
 
 export interface Plan {
@@ -175,6 +177,8 @@ export function checkFile(x: unknown): Checked {
             e.push(at + '.rest must be minutes from 0 to 120')
           if (it.group !== undefined && typeof it.group !== 'string') e.push(at + '.group must be text')
           if (it.groupId !== undefined && typeof it.groupId !== 'string') e.push(at + '.groupId must be text')
+          if (it.rarity !== undefined && !RARITY_NAMES.includes(String(it.rarity)))
+            e.push(at + '.rarity must be one of ' + RARITY_NAMES.join(', '))
           checkCommon(it, at, e)
         })
     }

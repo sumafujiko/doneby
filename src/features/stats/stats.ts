@@ -22,6 +22,7 @@ import { $, esc, q } from '../../core/util'
 import { levelFromXP, totalXP } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
 import { downloadText } from '../io/io'
+import { navigateDay } from '../spine/scale'
 
 const RANGES: [string, number][] = [
   ['7 days', 7],
@@ -191,6 +192,13 @@ function draw() {
         q<HTMLElement>('#stR button[aria-pressed=true]', el!)?.focus()
       }),
   )
+  const so = el!.querySelector<HTMLElement>('#snapOpen')
+  if (so)
+    so.onclick = () => {
+      const dt = so.dataset.date!
+      closeStats()
+      navigateDay(dt, dt < DATE ? 'up' : 'down')
+    }
   const out = el!.querySelector<HTMLElement>('#stOut')
   if (out)
     out.onclick = async () => {
@@ -420,6 +428,14 @@ function snapshotCard(date: string, d?: Day) {
     (rows ? '<ul class="snapList">' + rows + '</ul>' : '') +
     cof +
     note +
+    // any saved day up to tomorrow opens on the spine (past days are view-only there; fix them in the list)
+    (date <= shiftDate(DATE, 1)
+      ? '<button type="button" class="snapOpen" id="snapOpen" data-date="' +
+        esc(date) +
+        '">' +
+        (date === DATE ? 'back to today on the tree' : 'open this day on the tree') +
+        ' ›</button>'
+      : '') +
     '</section>'
   )
 }

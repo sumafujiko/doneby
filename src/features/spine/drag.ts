@@ -1,15 +1,16 @@
 // Vertical drag-to-reorder on the spine: uproot pop, ghost slot, dust trail, cancel zone, drop graft, and commit.
 import type { Item } from '../../core/types'
-import { reconcileGroups } from '../../core/groups'
-import { D, cur, isRep, tOf, tid, title } from '../../core/plan'
+import { groupByDrop, reconcileGroups } from '../../core/groups'
+import { D, cur, isRep, isViewingPast, tOf, tid, title, validPin } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { $, esc, q } from '../../core/util'
 import { questSignal } from '../onboarding/quest'
 import { render } from '../render'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
-import { stopTimer } from './actions'
-import { dust } from './rowfx'
+import { nope, stopTimer } from './actions'
+import { dust, showUndoToast } from './rowfx'
+import { chimeBond } from '../../fx/sound'
 import { timeAt } from './scale'
 import { joinOn, snapOff } from './snap'
 
@@ -143,6 +144,8 @@ function animateDrop(list: HTMLElement, r: HTMLElement, card: HTMLElement, from:
  * (spine/swipe.ts), so a vertical drag never moves a leaf across.
  */
 export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'preventDefault'>, r: HTMLElement) {
+  // a day that is over is view-only on the tree (fix it in the list)
+  if (isViewingPast()) return
   e.preventDefault()
   r.classList.remove('zin', 'zout')
   const list = $('list'),
@@ -221,6 +224,29 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   Object.assign(r.style, { position: 'absolute', left: 0, right: 0, top: top0 + 'px' })
   let lastY = e.clientY,
     moved = false
+  // drag onto a leaf to group: hold over the middle half of another open leaf for ~300ms and it arms
+  // (the target glows, a pixel bond forms); the gaps between leaves still mean "reorder"
+  const groupable = !wasDone && !document.body.classList.contains('play')
+  let bondT: HTMLElement | null = null,
+    bondCand: HTMLElement | null = null,
+    bondTimer = 0
+  const clearBond = () => {
+    clearTimeout(bondTimer)
+    bondCand = null
+    if (bondT) bondT.classList.remove('bondT')
+    bondT = null
+    r.classList.remove('bonding')
+  }
+  /** the open leaf whose card's middle half is under y (list coordinates), if any */
+  const leafAt = (y: number, rows: HTMLElement[]) =>
+    rows.find(x => {
+      if (x.classList.contains('done') || !x.dataset.id) return false
+      const c = x.querySelector<HTMLElement>(':scope > .it')
+      if (!c) return false
+      const t = x.offsetTop + c.offsetTop,
+        h = c.offsetHeight
+      return y > t + h * 0.25 && y < t + h * 0.75
+    }) || null
   const mv = (ev: PointerEvent) => {
     cz.classList.toggle('hot', ev.clientY > innerHeight - 70)
     const vel = ev.clientY - lastY
@@ -255,6 +281,28 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     r.style.top = top + 'px'
     const rows = [...list.querySelectorAll<HTMLElement>('.row')].filter(x => x !== r),
       open = rows.filter(x => !x.classList.contains('done'))
+    if (groupable) {
+      const hit = leafAt(y, rows)
+      if (hit !== bondCand) {
+        clearBond()
+        if (hit) {
+          bondCand = hit
+          bondTimer = window.setTimeout(() => {
+            bondT = hit
+            hit.classList.add('bondT')
+            r.classList.add('bonding')
+            try {
+              navigator.vibrate && navigator.vibrate([10, 30, 10])
+            } catch (_) {}
+          }, 300)
+        }
+      }
+      // armed: the leaf stays put over its target (no reordering underneath)
+      if (bondT) {
+        autoScroll(ev.clientY)
+        return
+      }
+    }
     let before = null
     if (wasDone) {
       const dn = rows.filter(x => x.classList.contains('done'))
@@ -306,6 +354,8 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     document.removeEventListener('pointercancel', up)
     document.removeEventListener('touchmove', block)
     document.removeEventListener('keydown', escK, true)
+    const bondTo = cancelled ? null : bondT
+    clearBond()
     list.querySelectorAll<HTMLElement>(':scope > .row.near').forEach(el => el.classList.remove('near'))
     r.classList.remove('detached')
     {
@@ -331,6 +381,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     }
     lifted.style.scale = ''
     r.classList.remove('gu', 'gd')
+    if (bondTo && bondTo.dataset.id && r.dataset.id) return bondDrop(r, bondTo, kids, ghost, side0)
     const it = D().items.find(i => i.id === r.dataset.id),
       card = q('.it', r),
       from = card.getBoundingClientRect()
@@ -343,7 +394,16 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     if (moved && it && ev && document.body.classList.contains('scaled')) {
       const above = ev.clientY < list.getBoundingClientRect().top,
         t = timeAt(ev.clientY + scrollY)
-      if (t !== null && (above || typeof it.at === 'number')) it.at = Math.round(t / 9e5) * 9e5
+      if (t !== null && (above || typeof it.at === 'number')) {
+        // never under the leaf above it: a drop inside another leaf's time snaps to just after it ends
+        const order = [...list.querySelectorAll<HTMLElement>(':scope > .row[data-id]')].map(
+          x => x.dataset.id!,
+        )
+        const want = Math.round(t / 9e5) * 9e5,
+          ok = validPin(it.id, want, order)
+        it.at = ok
+        if (ok !== want) nope(r)
+      }
     }
     // in the overview a pinned leaf that is moved takes the time of the place it is dropped into (it is unpinned, so
     // it flows there), so the order and the clock always agree
@@ -365,6 +425,68 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   document.addEventListener('pointermove', mv)
   document.addEventListener('pointerup', up)
   document.addEventListener('pointercancel', up)
+}
+
+/** Finish a drag that was dropped onto a leaf: group the two (or join the target's group), with Undo. */
+function bondDrop(
+  r: HTMLElement,
+  target: HTMLElement,
+  kids: HTMLElement | null,
+  ghost: HTMLElement,
+  side0: 'L' | 'R',
+) {
+  const list = $('list'),
+    d = D(),
+    before = d.items.map(i => ({ id: i.id, group: i.group, groupId: i.groupId, at: i.at })),
+    it = d.items.find(i => i.id === r.dataset.id)
+  ghost.remove()
+  r.removeAttribute('style')
+  unfoldSubs(kids)
+  r.classList.remove('drag', 'L', 'R')
+  r.classList.add(side0)
+  list.classList.remove('dragging')
+  document.body.classList.remove('dragging-now')
+  S.dragging = false
+  const res = groupByDrop(d.items, r.dataset.id!, target.dataset.id!)
+  if (!res.ok || !it) {
+    nope(r)
+    S.rowCache.clear()
+    return render()
+  }
+  // a moved leaf flows into its new place (a pin would fight the group's order)
+  delete it.at
+  questSignal('move')
+  chimeBond()
+  save()
+  render()
+  // the join pop on both leaves of the new bond
+  if (!S.RM)
+    requestAnimationFrame(() =>
+      [it.id, target.dataset.id!].forEach(id => {
+        const c = list.querySelector<HTMLElement>(':scope > .row[data-id="' + CSS.escape(id) + '"] > .it')
+        c?.animate([{ scale: '1' }, { scale: '1.06' }, { scale: '0.98' }, { scale: '1' }], {
+          duration: 360,
+          easing: 'steps(4, end)',
+        })
+      }),
+    )
+  showUndoToast((res.joined ? 'Joined ' : 'Grouped into ') + res.name, () => {
+    const dd = D(),
+      byId = new Map(dd.items.map(i => [i.id, i]))
+    dd.items = before.map(b => byId.get(b.id)!).filter(Boolean)
+    for (const b of before) {
+      const x = byId.get(b.id)
+      if (!x) continue
+      if (b.group) x.group = b.group
+      else delete x.group
+      if (b.groupId) x.groupId = b.groupId
+      else delete x.groupId
+      if (typeof b.at === 'number') x.at = b.at
+    }
+    chimeBond(true)
+    save()
+    render()
+  })
 }
 
 /** Save a new row ordering to today's day items and redraw. */

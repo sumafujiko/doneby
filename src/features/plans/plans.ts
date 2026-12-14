@@ -24,7 +24,8 @@ import {
   type SavedPlan,
   type TreeGroup,
 } from '../../core/plans'
-import { D, gap, isViewingToday, mkFrom, restDef, title, viewDate } from '../../core/plan'
+import { D, gap, hasPlan, isViewingToday, mkFrom, restDef, title, viewDate } from '../../core/plan'
+import { askFirstStart } from '../sheets/starter'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, save, saveSet } from '../../core/store'
 import { hmin } from '../../core/time'
@@ -55,8 +56,13 @@ function libraryTemplates(): CardTpl[] {
   return out
 }
 
+/** An empty day with no first start yet: once a plan or group lands on it, ask when it starts (once). */
+const needsFirstStart = () => !hasPlan() && typeof D().planStart !== 'number'
+const askStartSoon = () => setTimeout(askFirstStart, 360)
+
 function insertTemplates(tpls: ExpandedGroupTpl[], afterId?: string) {
   if (!tpls.length) return
+  if (needsFirstStart()) askStartSoon()
   const d = D(),
     used = new Set(d.items.map(i => i.id)),
     made = tpls.map(t => {
@@ -74,6 +80,8 @@ function insertTemplates(tpls: ExpandedGroupTpl[], afterId?: string) {
 }
 
 function replaceTodayWith(plan: SavedPlan) {
+  // a replaced day is a new plan for the day (its old start goes with it): ask when it starts
+  askStartSoon()
   const d = D(),
     vd = viewDate(),
     keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }

@@ -484,3 +484,49 @@ export function groupPositions(items: readonly Item[]): Map<string, GroupPos> {
   }
   return out
 }
+
+export interface GroupByDropResult {
+  ok: boolean
+  /** the group the two now share */
+  groupId: string
+  name: string
+  /** true when the dragged leaf joined an existing group (false: a new group was made) */
+  joined: boolean
+}
+
+/**
+ * Drag a leaf onto another leaf (Edit mode): the dragged leaf moves right after the target and the two are grouped.
+ * - Target already in a group: the dragged leaf joins that group.
+ * - Target not grouped: both form a new group named `name` (default "Group").
+ * The dragged leaf leaves its old group (a group left with one member dissolves, as `reconcileGroups` does).
+ * Done leaves are not moved. Mutates `items` in place.
+ */
+export function groupByDrop(
+  items: Item[],
+  dragId: string,
+  targetId: string,
+  name = 'Group',
+): GroupByDropResult {
+  const fail: GroupByDropResult = { ok: false, groupId: '', name: '', joined: false }
+  if (dragId === targetId) return fail
+  const from = items.findIndex(i => i.id === dragId)
+  if (from < 0) return fail
+  const drag = items[from]
+  const target = items.find(i => i.id === targetId)
+  if (!target || !isEligible(drag) || !isEligible(target) || drag.status === 'done') return fail
+  // leave the old group, then sit directly after the target
+  delete drag.group
+  delete drag.groupId
+  items.splice(from, 1)
+  const at = items.indexOf(target)
+  items.splice(at + 1, 0, drag)
+  const tg = trimmedGroup(target)
+  if (tg) {
+    drag.group = tg
+    if (target.groupId) drag.groupId = target.groupId
+    reconcileGroups(items)
+    return { ok: true, groupId: drag.groupId || '', name: tg, joined: true }
+  }
+  const r = groupConsecutiveItems(items, [target.id, drag.id], name)
+  return r.ok ? { ok: true, groupId: r.groupId, name: r.name, joined: false } : fail
+}

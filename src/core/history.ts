@@ -199,3 +199,17 @@ export function computeNumericTotals(days: Day[], today?: string): DetailTotal[]
   }
   return [...acc.values()].sort((a, b) => b.entries - a.entries || b.total - a.total)
 }
+
+/**
+ * The days next to `view` on the continuous spine: the next one while it is no later than tomorrow, the one before
+ * while it is no earlier than the oldest saved day (`first`; null = nothing saved, so no going back).
+ */
+export function neighbourDays(
+  view: string,
+  live: string,
+  first: string | null,
+): { prev: string | null; next: string | null } {
+  const tomorrow = shiftDate(live, 1),
+    p = shiftDate(view, -1)
+  return { prev: first && p >= first ? p : null, next: view < tomorrow ? shiftDate(view, 1) : null }
+}

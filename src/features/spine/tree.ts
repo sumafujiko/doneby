@@ -2,7 +2,7 @@
 // Row markup lives in row.ts, visual effects in rowfx.ts, spine progress in prog.ts, drag in drag.ts, events in bind.ts.
 import type { Item } from '../../core/types'
 import { detachItemFromGroup, groupPositions, reconcileGroups, ungroupRun } from '../../core/groups'
-import { D, cur, dur, fromTpl, hasPlan, isPlay, project } from '../../core/plan'
+import { D, cur, dur, fromTpl, hasPlan, isPlay, isViewingPast, project } from '../../core/plan'
 import { computeSections } from '../../core/sections'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
@@ -26,8 +26,22 @@ export { GRIP, repSegs, rowHTML, progBar, repTick, bindRows, commit, startDrag }
 /** Empty day state inside #list: stay in edit mode with quick paths to start a plan. */
 function renderEmpty(list: HTMLElement) {
   const d = D()
+  // a day that is over with nothing on it: a quiet note, nothing to add (past days are view-only)
+  if (isViewingPast()) {
+    list.innerHTML =
+      '<div class="empty pastEmpty"><p class="dot">nothing recorded</p><p class="hint">This day has no saved activities.</p></div>'
+    return
+  }
   list.innerHTML =
-    '<div class="empty"><button class="first scanBtn" id="emptyAdd"><span class="dot">' +
+    '<div class="empty">' +
+    // two pixel branches sweep out from the spine and curl back round the question, like a leaf opening
+    '<svg class="sweep" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true">' +
+    '<path class="b1" d="M200 0 C200 60 376 30 352 112 S248 206 200 214"/>' +
+    '<path class="b2" d="M200 0 C200 60 24 30 48 112 S152 206 200 214"/>' +
+    '<rect class="lf l1" x="344" y="96" width="8" height="8"/><rect class="lf l2" x="48" y="96" width="8" height="8"/>' +
+    '<rect class="lf l3" x="300" y="170" width="6" height="6"/><rect class="lf l4" x="94" y="170" width="6" height="6"/>' +
+    '</svg>' +
+    '<button class="first" id="emptyAdd"><span class="dot">' +
     esc(t('firstTaskQ')) +
     '</span><i aria-hidden="true">+</i></button>' +
     (Array.isArray(S.set.day) && S.set.day.length

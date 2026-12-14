@@ -58,6 +58,8 @@ export interface Item {
   checks?: CheckItem[]
   /** unfinished new leaf saved in the plan until the user picks an activity or removes it */
   draft?: boolean
+  /** optional rarity for this leaf only (routine / steady / keystone / anchor); unset follows its size */
+  rar?: string
 }
 
 export interface Cup {
@@ -115,6 +117,8 @@ export interface CardTpl {
   rest?: number
   group?: string
   checks?: string[]
+  /** optional rarity override (see Item.rar) */
+  rar?: string
 }
 
 export interface Cafe {
@@ -142,6 +146,10 @@ export interface Settings {
   day?: CardTpl[]
   desc?: Record<string, string>
   listOpen?: boolean
+  /** how leaves are labelled in the list panel: icon + name (default), name only, or icon only */
+  listLabel?: 'both' | 'name' | 'icon'
+  /** list panel columns the user hid: start time, length, size pips */
+  listHide?: ('time' | 'len' | 'size')[]
   /** user modules (imported or saved), doneby format */
   mods?: Module[]
   /** named reusable day plans (Phase 7) */

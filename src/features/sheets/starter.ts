@@ -1,27 +1,33 @@
 // The day starter, from the empty day's "What's your first task?": a quick first gist of the tree in two steps.
 // 1. How many tasks? A counter (1, 2, 3, or + and − for more).
-// 2. For each: what it is (an activity chip, or type your own) and when it starts (24h clock, typed or picked).
-// Build my tree adds them all, each pinned to its time, in time order.
+// 2. For each: what it is (a preset tile, or type your own). Only the FIRST task asks when it starts (saved once
+//    as the day's plan start, Day.planStart); the others show a suggested start that follows from the lengths and
+//    breaks before them (07:30 + 30 min + break → about 08:05). A suggestion can be changed, which pins that one task.
+// Build my tree adds them all in order.
 import type { CardTpl } from '../../core/types'
 import { CATS } from '../../core/content'
+import { D, gap, hasPlan, isViewingToday, viewDate } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { save } from '../../core/store'
-import { atToday, hm } from '../../core/time'
+import { atDate, hm } from '../../core/time'
+import { suggestStarts } from '../../core/timeline'
 import { $, esc } from '../../core/util'
 import { render } from '../render'
 import { addChoices, addTemplate } from './add'
 import { box, closeSheet, openSheet, shake } from './sheet'
 
 const MAX = 12
+const CUSTOM_MIN = 30
 let n = 1
 
 interface Pick {
   tpl: CardTpl | null
   name: string
+  /** HH:MM typed by the user (pins the task); empty = follow the suggestion */
   at: string
 }
 
-/** the activities offered as chips: the everyday ones first */
+/** the activities offered as tiles: the everyday ones first */
 function offered(): CardTpl[] {
   const { gen } = addChoices()
   const common = CATS.flatMap(c => c[1])
@@ -32,6 +38,14 @@ function offered(): CardTpl[] {
   }
 }
 
+/** The next quarter hour from now (today), or 09:00 (another day): the default first start. */
+function defaultFirstStart(): number {
+  return isViewingToday() ? Math.ceil(Date.now() / 9e5) * 9e5 : atDate('09:00', viewDate())
+}
+
+/** The day already has a first start (asked before): don't ask again. */
+const hasFirstStart = () => typeof D().planStart === 'number'
+
 export function openStarter() {
   countStep()
   openSheet()
@@ -39,7 +53,8 @@ export function openStarter() {
 
 function countStep() {
   box.innerHTML =
-    '<h4>How many tasks today?</h4><p class="hint">Just a first gist. You can add, move and change anything after.</p>' +
+    '<div class="stHead"><span class="stTag">// new day</span><h4>How many tasks today?</h4>' +
+    '<p class="hint">Just a first gist. You can add, move and change anything after.</p></div>' +
     '<div class="stN"><button id="stM" aria-label="One fewer">−</button><b id="stV" aria-live="polite">' +
     n +
     '</b><button id="stP" aria-label="One more">+</button></div>' +
@@ -66,80 +81,149 @@ function countStep() {
 }
 
 function tasksStep() {
-  const chips = offered()
-  // starting times: from the next quarter hour, an hour apart
-  const t0 = Math.ceil(Date.now() / 9e5) * 9e5
-  const picks: Pick[] = Array.from({ length: n }, (_, i) => ({ tpl: null, name: '', at: hm(t0 + i * 36e5) }))
+  const tiles = offered()
+  const askFirst = !hasFirstStart()
+  let first = askFirst ? defaultFirstStart() : D().planStart!
+  const picks: Pick[] = Array.from({ length: n }, () => ({ tpl: null, name: '', at: '' }))
+  const minOf = (p: Pick) => (p.tpl ? p.tpl.m : CUSTOM_MIN)
+  const atOf = (p: Pick) => (p.at ? atDate(p.at, viewDate()) : undefined)
+
   box.innerHTML =
-    '<h4>What are they?</h4><p class="hint">Pick one or type your own, then set when it starts (24h).</p><div class="stL">' +
+    '<div class="stHead"><span class="stTag">// loadout</span><h4>What are they?</h4>' +
+    '<p class="hint">Pick a tile or type your own. ' +
+    (askFirst ? 'Set when the first one starts; ' : '') +
+    'the rest follow on (change one to pin it).</p></div><div class="stL">' +
     picks
       .map(
-        (p, i) =>
+        (_, i) =>
           '<div class="stT" data-i="' +
           i +
-          '"><span class="stI">' +
+          '"><div class="stTop"><span class="stI">' +
+          String(i + 1).padStart(2, '0') +
+          '</span>' +
+          (i === 0 && askFirst
+            ? '<label class="stAt first">starts<input class="stTime" type="time" value="' +
+              hm(first) +
+              '" aria-label="When the first task starts (24h)"></label>'
+            : '<label class="stAt"><span class="stSug">about</span><input class="stTime" type="time" aria-label="Task ' +
+              (i + 1) +
+              ' start (suggested; change it to pin)"></label>') +
+          '</div><div class="stTiles" role="group" aria-label="Task ' +
           (i + 1) +
-          '</span><div class="chips">' +
-          chips
+          ' activity">' +
+          tiles
             .map(
               (c, k) =>
-                '<button data-k="' +
+                '<button type="button" class="stTile" data-k="' +
                 k +
-                '" aria-pressed="false">' +
-                esc((c.ic ? c.ic + ' ' : '') + c.t) +
-                '</button>',
+                '" aria-pressed="false"><span class="stIc" aria-hidden="true">' +
+                esc(c.ic || '•') +
+                '</span><span class="stNm">' +
+                esc(c.t) +
+                '</span><small>' +
+                c.m +
+                'm</small></button>',
             )
             .join('') +
-          '</div><input class="tin stName" placeholder="or type a task" aria-label="Task ' +
+          '</div><input class="stName" placeholder="or type your own task" aria-label="Task ' +
           (i + 1) +
-          ' name"><label class="stAt">⏱ starts <input class="tin" type="time" value="' +
-          p.at +
-          '" aria-label="Task ' +
-          (i + 1) +
-          ' start time"></label></div>',
+          ' name"></div>',
       )
       .join('') +
     '</div><div class="opts"><button class="p" id="stGo">Build my tree</button><button id="stBk">‹ Back</button></div>'
-  box.querySelectorAll<HTMLElement>('.stT').forEach(row => {
-    const p = picks[+row.dataset.i!],
-      name = row.querySelector<HTMLInputElement>('.stName')!
-    row.querySelectorAll<HTMLButtonElement>('.chips button').forEach(
+
+  const rows = [...box.querySelectorAll<HTMLElement>('.stT')]
+  /** show each task's start: the first as set, the rest as live suggestions (unless pinned by hand) */
+  const paintTimes = () => {
+    const starts = suggestStarts(
+      picks.map(p => ({ min: minOf(p), at: atOf(p) })),
+      first,
+      D().gap ?? gap(),
+    )
+    rows.forEach((row, i) => {
+      const inp = row.querySelector<HTMLInputElement>('.stTime')!
+      if (i === 0 && askFirst) return
+      if (!picks[i].at && document.activeElement !== inp) inp.value = hm(starts[i])
+      row.classList.toggle('pinned', !!picks[i].at)
+    })
+  }
+  rows.forEach(row => {
+    const i = +row.dataset.i!,
+      p = picks[i],
+      name = row.querySelector<HTMLInputElement>('.stName')!,
+      time = row.querySelector<HTMLInputElement>('.stTime')!
+    row.querySelectorAll<HTMLButtonElement>('.stTile').forEach(
       b =>
         (b.onclick = () => {
           const on = b.getAttribute('aria-pressed') !== 'true'
-          row.querySelectorAll('.chips button').forEach(x => x.setAttribute('aria-pressed', 'false'))
+          row.querySelectorAll('.stTile').forEach(x => x.setAttribute('aria-pressed', 'false'))
           b.setAttribute('aria-pressed', String(on))
-          p.tpl = on ? chips[+b.dataset.k!] : null
+          p.tpl = on ? tiles[+b.dataset.k!] : null
           if (on) name.value = ''
+          paintTimes()
         }),
     )
     name.oninput = () => {
       p.name = name.value.trim()
       if (p.name) {
         p.tpl = null
-        row.querySelectorAll('.chips button').forEach(x => x.setAttribute('aria-pressed', 'false'))
+        row.querySelectorAll('.stTile').forEach(x => x.setAttribute('aria-pressed', 'false'))
       }
+      paintTimes()
     }
-    row.querySelector<HTMLInputElement>('input[type=time]')!.onchange = e =>
-      (p.at = (e.target as HTMLInputElement).value)
+    time.onchange = () => {
+      if (i === 0 && askFirst) {
+        if (time.value) first = atDate(time.value, viewDate())
+      } else p.at = time.value
+      paintTimes()
+    }
   })
+  paintTimes()
   $('stBk').onclick = countStep
   $('stGo').onclick = () => {
     const ready = picks.filter(p => p.tpl || p.name)
     if (!ready.length) return shake(box.querySelector('.stT'))
-    ready
-      .map(p => ({ p, t: p.at ? atToday(p.at) : Infinity }))
-      .sort((a, b) => a.t - b.t)
-      .forEach(({ p, t }) => {
-        const tpl: CardTpl = p.tpl
-          ? { ...p.tpl, w: p.tpl.w || 'mid' }
-          : { k: 'c', t: p.name[0].toUpperCase() + p.name.slice(1), m: 30, w: 'mid', ic: '' }
-        if (!sizeAllowsReps(tpl.w!)) delete tpl.reps
-        const it = addTemplate(tpl)
-        if (t !== Infinity) it.at = t
-      })
+    const d = D(),
+      hadPlan = hasPlan()
+    // the first start is asked once per day: it becomes the day's plan start; later tasks are not pinned
+    if (askFirst && !hadPlan) d.planStart = first
+    ready.forEach((p, k) => {
+      const tpl: CardTpl = p.tpl
+        ? { ...p.tpl, w: p.tpl.w || 'mid' }
+        : { k: 'c', t: p.name[0].toUpperCase() + p.name.slice(1), m: CUSTOM_MIN, w: 'mid', ic: '' }
+      if (!sizeAllowsReps(tpl.w!)) delete tpl.reps
+      const it = addTemplate(tpl)
+      // a later task whose time the user changed is pinned there; the first follows the plan start
+      if (k > 0 && p.at) it.at = atDate(p.at, viewDate())
+      else if (k === 0 && askFirst && hadPlan) it.at = first
+    })
     save()
     closeSheet()
     render()
   }
+}
+
+/**
+ * Ask once when the day's first activity starts (Day.planStart), e.g. right after a saved plan or a group lands on
+ * an empty day. Does nothing if the day already has a first start.
+ */
+export function askFirstStart() {
+  if (hasFirstStart()) return
+  const def = defaultFirstStart()
+  box.innerHTML =
+    '<div class="stHead"><span class="stTag">// start</span><h4>When does your first activity start?</h4>' +
+    '<p class="hint">Asked once for this day. The rest follow on from each activity’s length and breaks.</p></div>' +
+    '<label class="stAt first big">starts<input class="stTime" id="fsT" type="time" value="' +
+    hm(def) +
+    '" aria-label="First activity start (24h)"></label>' +
+    '<div class="opts"><button class="p" id="fsGo">Set start</button><button id="fsX">Later</button></div>'
+  openSheet()
+  $('fsGo').onclick = () => {
+    const v = ($('fsT') as HTMLInputElement).value
+    D().planStart = v ? atDate(v, viewDate()) : def
+    save()
+    closeSheet()
+    render()
+  }
+  $('fsX').onclick = closeSheet
 }

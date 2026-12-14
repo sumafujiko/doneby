@@ -13,6 +13,7 @@ import {
   dayWakeBedBounds,
   flowStarts,
   chronoOrder,
+  clampPin,
   isPastInEdit,
   nowDividerIndex,
   sideForItem,
@@ -243,4 +244,78 @@ test('computeDayScaleLayout (Day scale) frames wake -> bed proportionally withou
     availPx: 720,
   })
   assert.equal(safe.bedEnd, wakeMs + 16 * H)
+})
+
+test('no two open leaves overlap: a pinned leaf waits for the one above it to end', () => {
+  const H = 36e5,
+    a = 12 * H
+  // Lunch pinned 12:00-13:00, then Gym pinned at 12:30 (inside Lunch): Gym starts at 13:00, not 12:30
+  const r = flowStarts(
+    [
+      { id: 'lunch', min: 60, at: a },
+      { id: 'gym', min: 60, at: a + H / 2 },
+    ],
+    a,
+    5,
+  )
+  assert.equal(r.map.gym, a + H)
+  assert.equal(r.end, a + 2 * H)
+  // two pins out of clock order swap into clock order
+  assert.deepEqual(
+    chronoOrder(
+      [
+        { id: 'late', min: 30, at: a + 2 * H },
+        { id: 'early', min: 30, at: a + H },
+      ],
+      a,
+      0,
+    ),
+    ['early', 'late'],
+  )
+  // clampPin: a drop at 12:30 under a 12:00-13:00 leaf is saved as 13:00
+  assert.equal(clampPin([{ id: 'lunch', min: 60, at: a }], a + H / 2, a, 5), a + H)
+  assert.equal(clampPin([{ id: 'lunch', min: 60, at: a }], a + 2 * H, a, 5), a + 2 * H)
+  assert.equal(clampPin([], a - H, a, 5), a - H)
+})
+
+test('fuzz: whatever the pins and order, chronoOrder + flowStarts never overlap', () => {
+  const H = 36e5,
+    a = 8 * H
+  let seed = 7
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let n = 0; n < 300; n++) {
+    const items = Array.from({ length: 2 + Math.floor(rnd() * 6) }, (_, i) => ({
+      id: 'i' + i,
+      min: 5 + Math.floor(rnd() * 180),
+      gb: Math.floor(rnd() * 10),
+      ...(rnd() < 0.5 ? { at: a + Math.floor(rnd() * 14 * 4) * 9e5 } : {}),
+    }))
+    const order = chronoOrder(items, a, 5)
+    const sorted = order.map(id => items.find(i => i.id === id)!)
+    const { map } = flowStarts(sorted, a, 5)
+    for (let i = 1; i < sorted.length; i++) {
+      const prev = sorted[i - 1]
+      assert.ok(map[sorted[i].id] >= map[prev.id] + prev.min * 6e4, 'overlap at run ' + n)
+    }
+  }
+})
+
+test('suggestStarts: only the first start is asked; the rest follow from lengths and breaks', async () => {
+  const { suggestStarts } = await import('../src/core/timeline.ts')
+  const H = 36e5,
+    first = 7.5 * H // 07:30
+  // 07:30 for 30 min, no break -> next at 08:00 (the annotation's example)
+  assert.deepEqual(suggestStarts([{ min: 30 }, { min: 60 }], first, 0), [first, 8 * H])
+  // with a 5 min break: 08:05, then 09:10
+  assert.deepEqual(suggestStarts([{ min: 30 }, { min: 60 }, { min: 15 }], first, 5), [
+    first,
+    8 * H + 5 * 6e4,
+    9 * H + 10 * 6e4,
+  ])
+  // a task pinned by hand keeps its time; the next flows from it
+  assert.deepEqual(suggestStarts([{ min: 30 }, { min: 60, at: 10 * H }, { min: 15 }], first, 5), [
+    first,
+    10 * H,
+    11 * H + 5 * 6e4,
+  ])
 })

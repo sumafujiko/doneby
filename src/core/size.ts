@@ -105,3 +105,14 @@ export function dimToSave(fw: number, fh: number): { w: number; h: number } | un
   const r2 = (x: number) => Math.round(x * 100) / 100
   return { w: r2(clampDim(fw)), h: r2(clampDim(fh)) }
 }
+
+/**
+ * How tall a leaf is drawn to scale (Day and 24h views), from the pixels its time takes on the spine (`spanPx`).
+ * - day (24h): the leaf fills its time, at least one text line (22px); break chips are hidden there.
+ * - hour (Day): the leaf takes most of its time (the rest is its break chip and foot); the CSS keeps it at least
+ *   its size's natural height, so short leaves stay readable and long ones grow in proportion.
+ */
+export function leafSpanPx(spanPx: number, level: 'hour' | 'day'): number {
+  if (!(spanPx > 0)) return level === 'day' ? 22 : 0
+  return level === 'day' ? Math.max(22, Math.round(spanPx - 4)) : Math.round(spanPx * 0.8)
+}

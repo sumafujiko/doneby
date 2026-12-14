@@ -140,7 +140,7 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 ## Known issues / tech debt
 
 - Not verified on a real phone or with touch drag.
-- 78 automated tests: rep rules, rest maths, leaf sizes, uniform default + seeded organic + 90° mechanical branch geometry, straight/curved/piped spine & 144×46 finish-base pixel geometry, Coffee module / legacy `Day.coffee` sync, 3 structural architectures + 7 color skins / rarity tiers, Play-mode rest & spontaneous insertion rules, saved plans / tree groups, break/recovery snip rules, calendar/streaks/universal detail totals, i18n key parity (en/ja/de), and 24h Edit timeline / Auto-Side rules; drag and rendering are checked in a browser.
+- 192 automated tests: rep rules, rest maths, leaf sizes, uniform default + seeded organic + 90° mechanical branch geometry, straight/curved/piped spine & 144×46 finish-base pixel geometry, Coffee module / legacy `Day.coffee` sync, 3 structural architectures + 7 color skins / rarity tiers, Play-mode rest & spontaneous insertion rules, saved plans / tree groups, break/recovery snip rules, calendar/streaks/universal detail totals, i18n key parity (en/ja/de), 24h Edit timeline / Auto-Side rules, pinned-leaf overlap, start-time suggestions, retrospective fixes, per-leaf rarity, drop-to-group and the continuous day range; drag and rendering are checked in a browser.
 - Plan data and live state share one `Item` type. They will need splitting for play mode.
 - No cross-device sync on the web. The 7-day wake average only reads this browser's saved days.
 - No licence yet.

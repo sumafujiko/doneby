@@ -1,7 +1,7 @@
 ﻿// Edit mode (arrange the plan) and play mode (live the day), switched beside the plan title.
 // Play needs a started day: switching to play before that opens the wake-up sheet (Start now).
 // Play also needs a plan: with nothing on it, the play button is off and points to adding the first activity.
-import { D, hasPlan, isPlay, isViewingToday } from '../../core/plan'
+import { D, hasPlan, isPlay, isViewingPast, isViewingToday } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { start } from './tree'
@@ -16,7 +16,9 @@ export function renderMode() {
     play = isPlay(),
     onToday = isViewingToday()
   document.body.classList.toggle('play', play)
-  document.body.classList.toggle('futureDay', !onToday)
+  document.body.classList.toggle('futureDay', !onToday && !isViewingPast())
+  // a past day: view-only on the tree (no drag, add, resize or snip); fixes go through the list
+  document.body.classList.toggle('pastDay', isViewingPast())
   if (play && !S.preview) questSignal('play')
   $('modeSw')
     .querySelectorAll<HTMLElement>('button')
@@ -25,7 +27,9 @@ export function renderMode() {
     can = onToday && hasPlan()
   pb.setAttribute('aria-disabled', String(!can))
   pb.title = !onToday
-    ? 'Play mode is for today — go back to today to play'
+    ? isViewingPast()
+      ? 'This day is over: fix what happened in the list'
+      : 'Play mode is for today — go back to today to play'
     : can
       ? ''
       : 'Add an activity first: play mode needs a plan'

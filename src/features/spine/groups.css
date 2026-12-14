@@ -311,4 +311,59 @@
   html.calm .gsep {
     transition: none;
   }
+
+  /* ===== drag onto a leaf to group: the target glows, a stepped pixel bond grows toward it ===== */
+  #list > .row.bondT > .it {
+    outline: 2px solid var(--energy, var(--acc));
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--energy, var(--acc)) 18%, transparent);
+    animation: bondGlow 0.6s steps(2, end) infinite;
+  }
+  #list > .row.bondT > .it::after {
+    content: 'group';
+    position: absolute;
+    top: -9px;
+    right: 8px;
+    padding: 1px 5px;
+    background: var(--energy, var(--acc));
+    color: var(--bg);
+    font:
+      700 9px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  /* the dragged leaf: a dashed pixel link drops from it, as if bonding */
+  #list > .row.bonding > .it {
+    outline: 2px dashed var(--energy, var(--acc));
+    outline-offset: 3px;
+  }
+  #list > .row.bonding > .it::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    width: 4px;
+    height: 0;
+    margin-left: -2px;
+    background: repeating-linear-gradient(180deg, var(--energy, var(--acc)) 0 4px, transparent 4px 8px);
+    animation: bondLink 0.3s steps(4, end) forwards;
+  }
+  @keyframes bondGlow {
+    50% {
+      outline-color: transparent;
+    }
+  }
+  @keyframes bondLink {
+    to {
+      height: 24px;
+    }
+  }
+  html.calm #list > .row.bondT > .it,
+  html.calm #list > .row.bonding > .it::before {
+    animation: none;
+  }
+  html.calm #list > .row.bonding > .it::before {
+    height: 24px;
+  }
 }
