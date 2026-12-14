@@ -129,6 +129,7 @@ export function applyScale() {
   const on = scaled() && !S.preview && !!list.querySelector(':scope > .row[data-id]')
   document.body.classList.toggle('scaled', on)
   document.body.classList.toggle('lensed', on && !!lens)
+  document.body.classList.toggle('zoomDay', on && level() === 'day')
   const rows = [...list.querySelectorAll<HTMLElement>(':scope > .row[data-id]')]
   let hrs = document.getElementById('hours')
   if (!on) {
@@ -169,6 +170,9 @@ export function applyScale() {
     const [t0, t1] = span(i),
       px = lens ? lensPx(t0, t1, lens, LENS_PPM, 0) : ((t1 - t0) / 6e4) * rowP
     r.style.minHeight = px > 0 ? Math.round(px) + 'px' : ''
+    // 24 hours: the leaf itself is as tall as its time (within limits), so the whole day fits the screen
+    if (day) r.style.setProperty('--dh', Math.round(px) + 'px')
+    else r.style.removeProperty('--dh')
   })
   if (!hrs) {
     hrs = document.createElement('div')

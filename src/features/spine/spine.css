@@ -3518,3 +3518,60 @@
     mask: linear-gradient(#000, transparent);
   }
 }
+
+@layer look {
+  /* 24 hours: the whole day on one screen. No break chips or add buttons between leaves (they are in the other
+     views), and each leaf is as tall as its time (at least one line, at most its own size), with one line of
+     name and time. */
+  body.zoomDay #list > .row > .brk,
+  body.zoomDay #list > .row > .lfoot {
+    display: none;
+  }
+  body.zoomDay #list > .row {
+    align-content: center;
+  }
+  body.zoomDay #list > .row > .it {
+    min-height: 0;
+    height: clamp(22px, var(--dh, 22px), var(--ch));
+    grid-template-rows: 100%;
+    align-items: center;
+    padding-top: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+  body.zoomDay #list > .row > .it > .h,
+  body.zoomDay #list > .row > .it > .nm,
+  body.zoomDay #list > .row > .it > .tm {
+    min-height: 0;
+    max-height: 100%;
+    padding-top: 0;
+    padding-bottom: 0;
+    align-self: center;
+  }
+  body.zoomDay #list > .row > .it > .tm b {
+    font-size: clamp(12px, calc(var(--dh, 22px) * 0.5), 26px);
+  }
+  body.zoomDay #list > .row > .it > .tm .ln,
+  body.zoomDay #list > .row > .it > .nm .dd,
+  body.zoomDay #list > .row > .it > .tm small,
+  body.zoomDay #list > .row > .it > .rail,
+  body.zoomDay #list > .row > .it > .swz {
+    display: none;
+  }
+  body.zoomDay #list > .row > .it > .nm {
+    font-size: 13px;
+  }
+  body.zoomDay #list > .row > .it > .nm .icw {
+    display: none;
+  }
+  body.zoomDay #list > .row > .it > .nm .tt {
+    line-height: 1.2;
+    min-height: 0;
+    height: auto;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  body.zoomDay #list > .row > .it > .tm b {
+    line-height: 1;
+  }
+}
