@@ -317,6 +317,8 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     (done ? ' done' : '') +
     (isC ? ' cur' : '') +
     (past ? ' past' : '') +
+    (typeof it.at === 'number' && !done ? ' pinned' : '') +
+    (it.k === 'qx' && !done ? ' quake' : '') +
     (atNight(done ? it.doneAt : p.map[it.id]) ? ' night' : '') +
     (minor ? ' minor' : '') +
     (locked ? ' locked' : '') +

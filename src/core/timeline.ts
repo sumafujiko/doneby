@@ -81,3 +81,24 @@ export function isPastInEdit(
   const t = projectedStart[it.id]
   return typeof t === 'number' && t < now - 30000
 }
+
+/**
+ * Start times along the plan. Unpinned leaves flow one after another (a break between each); a pinned leaf
+ * (`at`) starts at its own clock time whatever comes before it, and the ones after it flow on from its end.
+ * Returns each start and the finish.
+ */
+export function flowStarts(
+  items: { id: string; min: number; gb?: number; at?: number }[],
+  anchor: number,
+  gapMin: number,
+): { map: Record<string, number>; end: number } {
+  const map: Record<string, number> = {}
+  let t = anchor
+  items.forEach((it, i) => {
+    const flow = i === 0 ? anchor : t + (it.gb ?? gapMin) * 60000,
+      start = typeof it.at === 'number' && isFinite(it.at) ? it.at : flow
+    map[it.id] = start
+    t = start + it.min * 60000
+  })
+  return { map, end: t }
+}

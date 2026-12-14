@@ -5,6 +5,7 @@ import { DEF, GAPS, MINS, REASONS, RESTS } from '../../core/content'
 import { D, cur, gap, info, isRep, rest, restDef, tOf, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
+import { atToday, hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { advance, finishRead, stopTimer } from '../spine/actions'
@@ -143,6 +144,10 @@ export function openDur(it: Item) {
     '" aria-label="Icon (emoji)" style="text-align:center;font-size:22px"><input id="eN" value="' +
     esc(title(it)) +
     '" aria-label="Name"></div>' +
+    '<div class="lab">starts at <small>· pinned to the clock · empty = follows the one before</small></div>' +
+    '<input class="tin pinT" id="eAt" type="time" value="' +
+    (typeof it.at === 'number' ? hm(it.at) : '') +
+    '" aria-label="Pinned start time">' +
     '<div class="lab">size</div>' +
     chipRow(
       'eW',
@@ -191,6 +196,13 @@ export function openDur(it: Item) {
     render()
   }
   $('eN').onchange = sv
+  $('eAt').onchange = () => {
+    const v = ($('eAt') as HTMLInputElement).value
+    if (v) it.at = atToday(v)
+    else delete it.at
+    save()
+    render()
+  }
   $('eI').onchange = sv
   box.querySelectorAll<HTMLElement>('#eS button').forEach(
     b =>

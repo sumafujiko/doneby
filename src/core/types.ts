@@ -19,6 +19,8 @@ export interface Item {
   w: Size
   skin?: 'rarity' // optional look: tier colour by size (small grey, medium blue, big purple)
   dim?: { w: number; h: number } // old fine-tuning (no longer used: the leaf now takes its grid shape)
+  /** pinned start time (ms, today): the leaf stays at this clock time; unpinned leaves flow around it */
+  at?: number
   grid?: [number, number] // leaf shape on the 4×4 grid: columns × rows (its squares decide the size)
   ic: string
   d?: string

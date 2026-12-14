@@ -1223,6 +1223,16 @@
     user-select: none;
   }
   /* while dragging on a wide screen, the half the card will land on lights up with a faint pixel field */
+  /* a leaf pinned to a clock time: a small square pin by its time */
+  .row.pinned > .it > .tm b::before {
+    content: '';
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 5px;
+    vertical-align: middle;
+    background: var(--acc);
+  }
   /* the spine to scale (spine/scale.ts): rows stretch to their time; leaves sit at the top of their stretch */
   body.scaled #preWake {
     display: none;

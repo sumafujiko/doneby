@@ -110,7 +110,9 @@ export function project() {
     out: Record<string, number> = {}
   let t = anchor
   todo().forEach((it, i) => {
-    let start = i === 0 ? anchor : t + (it.gb ?? gap()) * 60000,
+    // a pinned leaf keeps its clock time (until it is the one running)
+    const pinned = typeof it.at === 'number' && isFinite(it.at)
+    let start = pinned ? it.at! : i === 0 ? anchor : t + (it.gb ?? gap()) * 60000,
       end = start + dur(it) * 60000
     if (c && it.id === c.id && S.timer && S.timer.id === tid(c)) {
       const el = elapsed()

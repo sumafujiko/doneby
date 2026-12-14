@@ -159,7 +159,8 @@ function setLens(l: Lens | null, jump = false) {
 export function applyScale() {
   const list = document.getElementById('list')
   if (!list || S.dragging) return
-  const on = scaled() && !S.preview
+  // nothing planned yet: no ruler or empty hours, just the way to add the first task
+  const on = scaled() && !S.preview && !!list.querySelector(':scope > .row[data-id]')
   document.body.classList.toggle('scaled', on)
   document.body.classList.toggle('lensed', on && !!lens)
   const rows = [...list.querySelectorAll<HTMLElement>(':scope > .row[data-id]')]
