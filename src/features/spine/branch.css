@@ -61,6 +61,10 @@
     --bskew: 4deg;
     color: color-mix(in srgb, var(--stem-hi) 60%, var(--energy));
   }
+  /* Destiny: branches stay straight, even on hover */
+  #list .row:hover > .it > .lnk:has(svg[data-style='default']) {
+    --bskew: 0deg;
+  }
   /* Detached uproot look while dragging a leaf vertically: branch pulls cleanly free from the spine */
   #list .row.drag.detached > .it > .lnk {
     transition: none;

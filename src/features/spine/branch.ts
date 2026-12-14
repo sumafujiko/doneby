@@ -21,8 +21,9 @@ export function branchHTML(w: Size | undefined, id = '', style: TreeStyleId = 'd
   let h = memo.get(key)
   if (!h) {
     h =
-      branchSVG(WIDE[k][0], WIDE[k][1], 2, undefined, 'bd', seed, style) +
-      branchSVG(PHONE[k][0], PHONE[k][1], 2, undefined, 'bm', seed, style)
+      // Destiny (the default style) is strictly straight: set, predictable lines, never a curve
+      branchSVG(WIDE[k][0], WIDE[k][1], 2, style === 'default' ? 'straight' : undefined, 'bd', seed, style) +
+      branchSVG(PHONE[k][0], PHONE[k][1], 2, style === 'default' ? 'straight' : undefined, 'bm', seed, style)
     memo.set(key, h)
   }
   return h

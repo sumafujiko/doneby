@@ -1,6 +1,8 @@
 // Power-user editing in the list sidebar (edit mode): a quick-add line ("gym 45m 9:00 big" + Enter) and an inline
 // editor for the selected leaf (name, pinned start, length, size, reps, remove), instead of pop-up sheets. Every
 // change saves and redraws the tree straight away.
+import { findModule, moduleIdOf } from '../../core/modules'
+import { openModule } from '../modules/modules'
 import { questSignal } from '../onboarding/quest'
 import type { Item, Size } from '../../core/types'
 import { D, isPlay, isRep, title } from '../../core/plan'
@@ -120,7 +122,7 @@ function draw() {
     '<div class="ple-l">reps <small>0 = off</small></div>' +
     chips('pleR', [0, 1, 2, 3, 4, 5, 6], it.reps || 0, (v: number) => String(v)) +
     '<p class="ple-why" id="pleWhy" role="status"></p>' +
-    '<div class="ple-b"><button id="pleMore">more options</button><button id="pleDel">remove</button></div>'
+    '<div class="ple-b"><button id="pleMod">+ add module</button><button id="pleMore">more options</button><button id="pleDel">remove</button></div>'
   const why = (t: string, row: string) => {
     $('pleWhy').textContent = t
     shake(q('#' + row, e))
@@ -180,6 +182,11 @@ function draw() {
       }),
   )
   $('pleMore').onclick = () => openDur(it)
+  // a module: this leaf's template, with details to track (book, sets, links), its default length and size
+  $('pleMod').onclick = () => {
+    const id = moduleIdOf(it)
+    openModule(findModule(id) ? id : undefined, { onSaved: () => render() })
+  }
   // the mouse wheel steps the time (15 min), the length and the size, like a dial
   dial($('pleAt'), up => {
     const base = typeof it.at === 'number' ? it.at : (project().map[it.id] ?? Date.now())
@@ -252,7 +259,7 @@ function bindQuick() {
 }
 
 /** Wheel over an element: up or down steps its value (the page doesn't scroll while over it). */
-function dial(el: HTMLElement, step: (up: boolean) => void) {
+export function dial(el: HTMLElement, step: (up: boolean) => void) {
   el.classList.add('dial')
   let last = 0
   el.addEventListener(

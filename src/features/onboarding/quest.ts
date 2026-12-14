@@ -190,8 +190,8 @@ const STEPS: Step[] = [
   },
   {
     title: 'Edit from the list',
-    hint: 'Tap a task in the list. Its editor opens in the sidebar: hover the start time, length or size and scroll the wheel to change it. The tree follows.',
-    aim: '#plo li[data-id] .plt',
+    hint: 'In the list, click a name or time to change it right there (scroll the wheel over a time). Then tap ⋯ on a task: its details open in the sidebar. The tree follows.',
+    aim: '#plo li[data-id] .pld',
     on: 'listEdit',
   },
   {

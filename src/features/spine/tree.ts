@@ -103,14 +103,6 @@ const SCISSORS =
   '<rect x="3" y="3" width="1" height="1"/>' +
   '<g class="sb-top"><rect x="4" y="2" width="2" height="1"/><rect x="6" y="1" width="2" height="1"/><rect x="8" y="0" width="1" height="1"/></g>' +
   '<g class="sb-bot"><rect x="4" y="4" width="2" height="1"/><rect x="6" y="5" width="2" height="1"/><rect x="8" y="6" width="1" height="1"/></g></svg>'
-/** Pixel-art tree root (24 × 9 on a 2px grid): marks the live current-time root in Play mode. */
-const ROOT_SVG =
-  '<svg viewBox="0 0 24 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
-  '<rect x="10" y="0" width="4" height="3"/>' +
-  '<rect x="8" y="2" width="8" height="2"/>' +
-  '<rect x="5" y="4" width="14" height="2"/>' +
-  '<rect x="2" y="6" width="5" height="2"/><rect x="10" y="6" width="4" height="3"/><rect x="17" y="6" width="5" height="2"/>' +
-  '<rect x="0" y="7" width="2" height="2"/><rect x="22" y="7" width="2" height="2"/></svg>'
 /** A small pixel cog: the leaf's settings, shown by its icon in edit mode. */
 const COG =
   '<svg class="cog" viewBox="0 0 7 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="1" y="1" width="5" height="1"/><rect x="1" y="5" width="5" height="1"/><rect x="1" y="2" width="1" height="3"/><rect x="5" y="2" width="1" height="3"/></svg>'
@@ -914,12 +906,11 @@ function keepNowRoot(
     nr.className = 'nowRoot'
     nr.setAttribute('aria-label', 'Current time on the tree')
     nr.innerHTML =
-      '<div class="nrBar"><span class="nrPill"><i aria-hidden="true"></i><span id="nrLbl">' +
+      '<div class="nrBar"><span class="nrPill"><i class="gem" aria-hidden="true"><b></b></i><span id="nrLbl">' +
       esc(t('nowRoot')) +
       '</span><b id="nrTime">' +
       hm(Date.now()) +
-      '</b></span></div>' +
-      ROOT_SVG
+      '</b></span></div>'
   }
   nr.classList.toggle('edit', !play)
   const beforeEl = idx < nodes.length ? nodes[idx] : null
