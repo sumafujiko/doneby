@@ -1,4 +1,5 @@
 // The plan as a list: the right-hand panel, with tick, move, remove and edit.
+import { questSignal } from '../onboarding/quest'
 import { sizeName } from '../../core/modules'
 import { pips } from '../modules/modules'
 import type { Item } from '../../core/types'
@@ -276,6 +277,7 @@ export function plRemove(it: Item) {
   }
 }
 export function openPlist() {
+  setTimeout(() => questSignal('list'), 0)
   const pl = $('plist'),
     sc = $('pscrim')
   if (!pl.hidden && !pl.classList.contains('out')) return

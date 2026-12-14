@@ -18,6 +18,9 @@ export const PPM = 1.6,
   LENS_PPM = 3.2,
   EDGE_PPM = 0.4
 
+/** The clock time drawn at this page y (to scale), or null off the timeline. */
+export const timeAt = (yPage: number) => tIn(page, yPage)
+
 export const scaled = () => !isPlay() || !!S.set.playScale
 
 interface Seg {
@@ -423,7 +426,7 @@ const PULL = 1100,
 function wallAt() {
   const y = yIn(page, Date.now())
   // only worth a wall when there is a real stretch above now
-  wall = y !== null && y - ABOVE > 160 ? Math.round(y - ABOVE) : null
+  wall = y !== null ? Math.max(0, Math.round(y - ABOVE)) : null
   // once per day and mode: open at now
   const key = D().date + (isPlay() ? 'p' : 'e')
   // (and again while the layout settles in the first moments, and over the browser's own scroll restore)

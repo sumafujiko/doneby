@@ -38,7 +38,7 @@ const STARTERS: Record<string, [string, string]> = {
   chores: ['Quick tidy', '🧹'],
 }
 
-type Sig = 'turn' | 'move' | 'snip' | 'preview' | 'play'
+type Sig = 'turn' | 'move' | 'snip' | 'list' | 'listEdit' | 'preview' | 'play'
 
 interface Step {
   title: string | (() => string)
@@ -89,6 +89,8 @@ const CHEERS = [
   'Snip! Clean cut.',
   'Flip! Leaves go either side.',
   'Order sorted.',
+  'The same day, as a list.',
+  'Quick edits, no pop-ups.',
   'That’s how your day plays out.',
   'Quest complete.',
 ]
@@ -179,6 +181,18 @@ const STEPS: Step[] = [
     title: 'Drag a leaf up or down',
     hint: 'Hold the grip on a leaf’s outer edge and drag it to change the order.',
     on: 'move',
+  },
+  {
+    title: 'Open the list',
+    hint: 'Your day as a list too, same plan. Tap “list” at the top of the plan.',
+    aim: '[aria-controls="plist"]',
+    on: 'list',
+  },
+  {
+    title: 'Edit from the list',
+    hint: 'Tap a task in the list. Its editor opens in the sidebar: hover the start time, length or size and scroll the wheel to change it. The tree follows.',
+    aim: '#plo li[data-id] .plt',
+    on: 'listEdit',
   },
   {
     title: 'Preview your day',

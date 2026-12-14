@@ -1,6 +1,7 @@
 // Power-user editing in the list sidebar (edit mode): a quick-add line ("gym 45m 9:00 big" + Enter) and an inline
 // editor for the selected leaf (name, pinned start, length, size, reps, remove), instead of pop-up sheets. Every
 // change saves and redraws the tree straight away.
+import { questSignal } from '../onboarding/quest'
 import type { Item, Size } from '../../core/types'
 import { D, isPlay, isRep, title } from '../../core/plan'
 import { parseQuick } from '../../core/quick'
@@ -49,6 +50,7 @@ const chips = (id: string, vals: (string | number)[], on: string | number, label
 
 export function openListEditor(id: string) {
   sel = id
+  questSignal('listEdit')
   draw()
   q<HTMLInputElement>('#pleN')?.focus()
   q<HTMLInputElement>('#pleN')?.select()

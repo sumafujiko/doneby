@@ -47,7 +47,7 @@ export function openShell(afterId = '') {
     '">' +
     PLUS +
     '</button><button class="px" aria-label="Cancel the new leaf">✕</button>' +
-    '<span class="pnew" aria-hidden="true"><b>--:--</b><i>new leaf</i></span>' +
+    '<span class="pnew" aria-hidden="true"><b>--:--</b></span>' +
     '<button class="psz" aria-label="Size: the activity’s own. Click or use arrow keys to change"></button></div>'
   if (anchor) anchor.after(el)
   else list.prepend(el)
@@ -58,7 +58,10 @@ export function openShell(afterId = '') {
   bindShellControls(el, pleaf)
   document.addEventListener('keydown', onKey, true)
   document.addEventListener('pointerdown', onOutside, true)
-  if (!S.RM) {
+  // to scale the new leaf can land below a tall row: grow it in once it is on screen, not while scrolling to it
+  const grow = () => {
+    if (S.RM || !el.isConnected) return
+    pleaf.style.opacity = ''
     const L = side === 'L' && wide()
     pleaf.style.transformOrigin = (L ? '100%' : '0%') + ' 50%'
     q(':scope > .node', el).animate([{ scale: '0' }, { scale: '1.8' }, { scale: '1' }], {
@@ -74,6 +77,22 @@ export function openShell(afterId = '') {
       ],
       { duration: 460, easing: 'steps(8, end)' },
     ).onfinish = () => (pleaf.style.transformOrigin = '')
+  }
+  if (!S.RM) {
+    const r = el.getBoundingClientRect()
+    if (r.top >= 0 && r.bottom <= innerHeight) grow()
+    else {
+      pleaf.style.opacity = '0'
+      const io = new IntersectionObserver(
+        ([e]) => {
+          if (!e.isIntersecting) return
+          io.disconnect()
+          grow()
+        },
+        { threshold: 0.9 },
+      )
+      io.observe(pleaf)
+    }
   }
   q<HTMLElement>('.pplus', pleaf).focus({ preventScroll: true })
   el.scrollIntoView({ block: 'nearest', behavior: S.RM ? 'auto' : 'smooth' })

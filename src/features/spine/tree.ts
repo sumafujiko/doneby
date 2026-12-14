@@ -20,6 +20,7 @@ import {
   todo,
   fromTpl,
 } from '../../core/plan'
+import { timeAt } from './scale'
 import { openStarter } from '../sheets/starter'
 import { S } from '../../core/state'
 import { cityById, isNight } from '../../core/sun'
@@ -1219,7 +1220,12 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   }
   const autoScroll = (cy: number) => {
     const head = stick ? stick.getBoundingClientRect().bottom : 0
-    if (cy < 90 && capS.getBoundingClientRect().top < head + 8) scrollBy(0, -10)
+    // to scale, the earlier hours above the plan are a place to drop too: scroll on up into them
+    if (
+      cy < 90 &&
+      (document.body.classList.contains('scaled') ? scrollY > 0 : capS.getBoundingClientRect().top < head + 8)
+    )
+      scrollBy(0, -10)
     else if (cy > innerHeight - 130 && capB.getBoundingClientRect().bottom > innerHeight - 70) scrollBy(0, 10)
   }
   const home = r.nextElementSibling
@@ -1424,6 +1430,13 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     list.insertBefore(r, ghost)
     ghost.remove()
     if (moved) questSignal('move')
+    // to scale, a leaf sits on clock time: dropped into the earlier hours above the plan, or already pinned, it is
+    // pinned to the time where it was let go (to the quarter hour), so it can be moved into the past too
+    if (moved && it && ev && document.body.classList.contains('scaled')) {
+      const above = ev.clientY < list.getBoundingClientRect().top,
+        t = timeAt(ev.clientY + scrollY)
+      if (t !== null && (above || typeof it.at === 'number')) it.at = Math.round(t / 9e5) * 9e5
+    }
     r.removeAttribute('style')
     unkid()
     r.classList.remove('drag')
