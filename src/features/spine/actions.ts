@@ -9,6 +9,7 @@ import { clearRest, clearTimer, save, writeRest, writeTimer } from '../../core/s
 import { autoSideId, completedFlipSide } from '../../core/timeline'
 import { ding, unlockAudio } from '../../fx/sound'
 import { render } from '../render'
+import { currentXP, popXP } from '../xp/xp'
 
 export function stopTimer() {
   S.timer = null
@@ -38,6 +39,7 @@ export function advance() {
   if (n && !n.startAt) n.startAt = Date.now()
 }
 export function markDone(it: Item) {
+  const before = S.preview ? null : currentXP()
   S.justDone.add(it.id)
   ding()
   const wasCur = cur()?.id === it.id
@@ -58,6 +60,11 @@ export function markDone(it: Item) {
   else stopRest()
   save()
   render()
+  if (before) {
+    const after = currentXP()
+    const gained = after.xp - before.xp
+    if (gained > 0) popXP(gained, after.level > before.level ? after.level : false)
+  }
 }
 /** After any rep change from core/reps.ts: finish the card if it's complete, then save and redraw. */
 export function applyRep(it: Item, r: RepResult) {
@@ -71,6 +78,7 @@ export function setRep(it: Item, k: number) {
   applyRep(it, tapRep(it, k))
 }
 export function finishRead(it: Item) {
+  const before = S.preview ? null : currentXP()
   S.justDone.add(it.id)
   ding()
   const wasCur = cur()?.id === it.id
@@ -86,6 +94,11 @@ export function finishRead(it: Item) {
   }
   if (!it.startAt && !it.early) it.startAt = it.doneAt
   advance()
+  if (before) {
+    const after = currentXP()
+    const gained = after.xp - before.xp
+    if (gained > 0) popXP(gained, after.level > before.level ? after.level : false)
+  }
 }
 export function repDone(it: Item) {
   stopTimer()

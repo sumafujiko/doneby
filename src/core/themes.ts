@@ -3,7 +3,17 @@
 import type { Size } from './types'
 
 export type TreeStyleId = 'default' | 'organic' | 'mechanical'
-export type TreeThemeId = 'terminal' | 'oak' | 'sakura' | 'glitch' | 'cedar' | 'signal' | 'nightfall'
+export type TreeThemeId =
+  | 'terminal'
+  | 'oak'
+  | 'sakura'
+  | 'glitch'
+  | 'cedar'
+  | 'signal'
+  | 'nightfall'
+  | 'solaris'
+  | 'biolum'
+  | 'obsidian'
 export type RarityId = 'routine' | 'steady' | 'keystone' | 'anchor'
 
 export interface TreeStyleDef {
@@ -18,6 +28,8 @@ export interface TreeThemeDef {
   blurb: string
   /** Three preview swatch colours (trunk, bark, accent/stem) for the Theme Editor. */
   swatches: [string, string, string]
+  /** Optional level required to unlock this colour skin (default 1 = always unlocked). */
+  unlockLevel?: number
 }
 
 export interface RarityDef {
@@ -95,6 +107,27 @@ export const TREE_THEMES: TreeThemeDef[] = [
     name: 'Nightfall',
     blurb: 'Cool twilight-indigo trunk & moonlit silver-blue leaves',
     swatches: ['#3d4a6b', '#273049', '#7594d9'],
+  },
+  {
+    id: 'solaris',
+    name: 'Solaris',
+    blurb: 'Warm solar-amber trunk & radiant gold-coral leaves',
+    swatches: ['#b86e2a', '#7a3f18', '#ff9b42'],
+    unlockLevel: 2,
+  },
+  {
+    id: 'biolum',
+    name: 'Biolum',
+    blurb: 'Deep abyssal-teal trunk & glowing bioluminescent cyan-mint leaves',
+    swatches: ['#164a52', '#0b2b33', '#2ef2d6'],
+    unlockLevel: 4,
+  },
+  {
+    id: 'obsidian',
+    name: 'Obsidian',
+    blurb: 'Matte volcanic-black trunk & molten gold-crimson leaves',
+    swatches: ['#231f22', '#4a1c1c', '#f5a623'],
+    unlockLevel: 6,
   },
 ]
 

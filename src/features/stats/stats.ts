@@ -13,6 +13,7 @@ import { localeTag } from '../../core/i18n'
 import { curLang, t } from '../settings/lang'
 import type { Day } from '../../core/types'
 import { $, esc, q } from '../../core/util'
+import { levelFromXP, totalXP } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
 import { downloadText } from '../io/io'
 
@@ -75,6 +76,7 @@ function draw() {
   const lates = st.days.filter(d => d.late !== undefined)
   const avgLate = lates.length ? Math.round(lates.reduce((a, d) => a + d.late!, 0) / lates.length) : null
   const streaks = computeStreaks(map, DATE)
+  const xp = levelFromXP(totalXP(map.values()))
   const rangeDays = dates.map(dt => map.get(dt)).filter((d): d is Day => !!d)
   const numTotals = computeNumericTotals(rangeDays)
   el!.innerHTML =
@@ -86,6 +88,7 @@ function draw() {
       ([l, n]) => '<button data-n="' + n + '" aria-pressed="' + (n === range) + '">' + l + '</button>',
     ).join('') +
     '</div><button id="stX" class="stx" aria-label="Close stats">×</button></header>' +
+    xpCard(xp) +
     calendarCard(map, streaks) +
     (pickedDate ? snapshotCard(pickedDate, map.get(pickedDate)) : '') +
     (used.length
@@ -212,6 +215,41 @@ const short = (date: string) => {
 }
 
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+/** Crisp Level & XP pixel card at the top of Stats. */
+function xpCard(xp: ReturnType<typeof levelFromXP>) {
+  const inLevel = xp.xp - xp.curLevelXp
+  const span = xp.nextLevelXp - xp.curLevelXp
+  const toNext = Math.max(0, xp.nextLevelXp - xp.xp)
+  return (
+    '<section class="scard xpCard" aria-label="Level and XP">' +
+    '<div class="xpTop">' +
+    '<div class="xpBadge">LV ' +
+    xp.level +
+    '</div>' +
+    '<div class="xpMain"><b>' +
+    esc(xp.title) +
+    '</b><small>' +
+    xp.xp +
+    ' total XP · ' +
+    toNext +
+    ' XP to LV ' +
+    (xp.level + 1) +
+    '</small></div>' +
+    '<div class="xpFrac">' +
+    inLevel +
+    ' / ' +
+    span +
+    ' XP</div>' +
+    '</div>' +
+    '<div class="xpTrack" role="progressbar" aria-valuenow="' +
+    xp.pct +
+    '" aria-valuemin="0" aria-valuemax="100"><i style="width:' +
+    xp.pct +
+    '%"></i></div>' +
+    '</section>'
+  )
+}
 
 /** Monthly pixel calendar heatmap with streaks and clickable historical days. */
 function calendarCard(byDate: Map<string, Day>, streaks: ReturnType<typeof computeStreaks>) {

@@ -9,8 +9,10 @@ import { save, saveSet, writeRest } from '../../core/store'
 import { pad } from '../../core/time'
 import { $, esc } from '../../core/util'
 import { ding } from '../../fx/sound'
+import { PX_CHECK } from '../../fx/icons'
 import { dismissRest, markDone, repDone, stopRest, toggleTimer } from '../spine/actions'
 import { repsDoneOf } from '../../core/reps'
+import { checksDone, hasChecks, toggleCheck } from '../../core/checklist'
 import { render } from '../render'
 import { openAdd } from '../sheets/add'
 import { openSkip } from '../sheets/sheet'
@@ -48,6 +50,8 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     c.id +
     '|' +
     (c.repsDone || 0) +
+    '|' +
+    (c.checks || []).map(x => (x.ok ? '1' : '0') + x.t).join(',') +
     '|' +
     c.m +
     '|' +
@@ -159,12 +163,17 @@ function renderMiniNow(
   doneLbl: string,
 ) {
   const i = info(c),
-    isR = isRep(c)
+    isR = isRep(c),
+    hasC = hasChecks(c)
   el.innerHTML =
     '<div class="card nowc mini' +
     (running ? ' running' : '') +
     '"><span class="crn"></span><span class="kind">&gt; NOW' +
-    (isR ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps : '') +
+    (isR
+      ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps
+      : hasC
+        ? ' · ' + checksDone(c) + '/' + c.checks!.length
+        : '') +
     '</span><b class="mt">' +
     (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
     esc(i.t) +
@@ -178,6 +187,19 @@ function renderMiniNow(
     doneLbl +
     '</button><button class="nowT" id="nowT" aria-expanded="false" aria-label="Show the full NOW card">▾</button></div>'
   $('done').onclick = () => (isR ? repDone(c) : markDone(c))
+  el.querySelectorAll<HTMLElement>('.nchk').forEach(b => {
+    b.onclick = () => {
+      const r = toggleCheck(c, +b.dataset.ci!)
+      if (r === 'none') return
+      if (r === 'completed') {
+        c.status = 'todo'
+        markDone(c)
+        return
+      }
+      save()
+      render()
+    }
+  })
   $('tbtn').onclick = toggleTimer
   $('nowT').onclick = toggleNow
 }
@@ -209,6 +231,37 @@ function repBarHTML(c: Item) {
   )
 }
 
+/** Interactive square-pixel checklist inside the full NOW card. */
+function nowChecksHTML(c: Item) {
+  const list = c.checks || [],
+    dn = checksDone(c)
+  return (
+    '<div class="nchks" role="group" aria-label="Checklist">' +
+    '<div class="nchkh"><span>checklist</span><span>' +
+    dn +
+    '/' +
+    list.length +
+    ' done</span></div>' +
+    list
+      .map(
+        (ch, idx) =>
+          '<button type="button" class="nchk' +
+          (ch.ok ? ' ok' : '') +
+          '" data-ci="' +
+          idx +
+          '" aria-pressed="' +
+          !!ch.ok +
+          '"><span class="cbox">' +
+          (ch.ok ? PX_CHECK : '') +
+          '</span><span class="ctxt">' +
+          esc(ch.t) +
+          '</span></button>',
+      )
+      .join('') +
+    '</div>'
+  )
+}
+
 /** Full NOW card: activity details, rep progress, scrubbable 60-tick dial, and Play controls. */
 function renderFullNow(
   el: HTMLElement,
@@ -220,6 +273,7 @@ function renderFullNow(
 ) {
   const i = info(c),
     isR = isRep(c),
+    hasC = hasChecks(c),
     play = isPlay(),
     rn = c.reps || 0,
     rd = repsDoneOf(c)
@@ -231,7 +285,11 @@ function renderFullNow(
       ? ''
       : '<button class="nowT" id="nowT" aria-expanded="true" aria-label="Fold the NOW card to one line">▴</button>') +
     '<div class="nl"><div class="kind">&gt; NOW' +
-    (isR ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps : '') +
+    (isR
+      ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps
+      : hasC
+        ? ' · ' + checksDone(c) + '/' + c.checks!.length
+        : '') +
     ' ' +
     pips(sizeName(c.w)) +
     (c.extra ? ' <span class="pill">bonus</span>' : '') +
@@ -256,7 +314,7 @@ function renderFullNow(
     '<p class="det">' +
     esc(i.d) +
     '</p>' +
-    (isR ? repBarHTML(c) : '') +
+    (isR ? repBarHTML(c) : hasC ? nowChecksHTML(c) : '') +
     kit(c) +
     '</div><div class="nr">' +
     '<div class="ringbox" id="rb"><svg viewBox="0 0 220 220" id="ticks">' +
@@ -283,6 +341,19 @@ function renderFullNow(
       : '') +
     '</div>'
   $('done').onclick = () => (isR ? repDone(c) : markDone(c))
+  el.querySelectorAll<HTMLElement>('.nchk').forEach(b => {
+    b.onclick = () => {
+      const r = toggleCheck(c, +b.dataset.ci!)
+      if (r === 'none') return
+      if (r === 'completed') {
+        c.status = 'todo'
+        markDone(c)
+        return
+      }
+      save()
+      render()
+    }
+  })
   if ($('nowT')) $('nowT').onclick = toggleNow
   if ($('pEdit')) $('pEdit').onclick = () => setMode('edit')
   if ($('pAdd')) $('pAdd').onclick = () => openAdd(spontaneousAfterId(D().items, c.id))

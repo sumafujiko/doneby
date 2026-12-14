@@ -74,28 +74,19 @@ and headless browser verification at 390px and 1280px in light and dark.
 - Add a 4th leaf size (`xl` / Pillar → **Anchor** rarity) so all 4 rarity tiers map 1-to-1 to card sizes.
 - Upgrade corner resizing into a floaty **4×4 pixel grid** (1–4 Small/Routine, 5–8 Medium/Steady, 9–12 Big/Keystone, 13–16 XL/Anchor) with smooth ±10% fine-tuning around the pointer.
 
----
+## Phase 13 — XP & Unlockable Themes, Leaf Checklists & Nested "Done By What?" Section Goals (done)
 
-## Deferred until after features land
-
-- Dedicated polish & tech-debt pass: slimming and deduplicating `src/features/spine/spine.css`, removing the
-  last two legacy `!important` lines, tightening sticky plan-header opacity & modal backdrop contrast, and widening narrow icon-card title space.
-- Checklists on leaves (as an alternative to reps) and XP / unlockable themes (future Phase 12+).
-- Native Windows & mobile port via Tauri (only after the web app feature set is complete).
+- **XP, Levels & Unlockable Themes (`core/xp.ts`, `features/xp/`, `core/themes.ts`, `features/themes/`, `features/stats/`, tested in `tests/xp.test.ts`):** deterministic XP & levels computed from completed leaves (weighted by size/rarity + rep & full-day bonuses), floating square-pixel `+XP` / `LEVEL UP` pop on completion, Level & XP card in Stats, and 3 unlockable bonus colour skins (**Solaris** Lv 2, **Biolum** Lv 4, **Obsidian** Lv 6) alongside an *Unlock all skins* toggle (`dp-xp-unlock`).
+- **Checklists on Leaves (`core/checklist.ts`, `features/sheets/sheet.ts`, `features/spine/row.ts`/`bind.ts`/`controls.css`, `features/now/now.ts`, tested in `tests/checklist.test.ts`):** additive `Item.checks` as an alternative to reps, inline step editor in the leaf Edit sheet, and interactive square-pixel checklists tucked under leaves on the spine and inside the Play-mode NOW card (ticking all steps completes the leaf; unticking reopens it).
+- **Nested "Done By What?" Section Goals (`core/sections.ts`, `features/head/head.ts`, `features/spine/tree.ts`, `tree-look.css`, tested in `tests/sections.test.ts`):** automatic per-group finish times (`#secGoals` clickable hero pills + `.secEnd` spine milestones) for contiguous named tree-group runs (*Morning routine*, *Focus block*, etc.), leaving ungrouped days unchanged.
+- **Zero `!important` across all CSS:** removed the last 3 legacy `!important` rules in `head.css` and `sheets.css`.
 
 ---
 
-## Planned — "done by what?" (nested done-by goals)
+## Remaining future platform work
 
-Owner's note (Dec 2026), not started. Today the one question is "when will I be done with everything?". Users
-should also be able to ask "done by" for parts of the day: done with the morning routine by, done with work by,
-done with hobbies by. That means nested lists or structures: a named section of the tree (building on tree
-groups, `Item.group`) with its own finish time, shown on the spine.
-
-- Set up during the first-run introduction (onboarding) and changeable in Settings.
-- The default stays what exists now: one done-by for the whole day.
-- Open questions: can sections nest more than one level? Does each section get its own finish node and roots?
-  What happens to a section's done-by when its cards are moved out of it?
+- Native Windows & mobile port via Tauri (after web app polish).
+- Optional further sub-nesting of section goals (>1 level) if needed later.
 
 ---
 

@@ -459,4 +459,88 @@
       grid-template-columns: 10px minmax(0, 1fr) auto 10px;
     }
   }
+
+  /* ===== Nested "done by what?" section finish milestones on the spine ===== */
+  .secEnd {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    justify-content: center;
+    margin: 10px auto 12px;
+    max-width: 100%;
+    pointer-events: none;
+  }
+  .secEnd .sePill {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 4px 10px 3px;
+    border: 1px solid color-mix(in srgb, var(--energy) 55%, var(--line));
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+    box-shadow: inset 0 2px 0 var(--energy);
+  }
+  .secEnd .seMk {
+    color: var(--energy);
+    flex: none;
+  }
+  .secEnd .seNm {
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 180px;
+  }
+  .secEnd .seSep {
+    color: var(--mut);
+    font-weight: 400;
+  }
+  .secEnd .seTm {
+    color: var(--mut);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .secEnd .seTm b {
+    color: var(--energy);
+    font-weight: 700;
+  }
+  .secEnd .seCnt {
+    color: var(--mut);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .secEnd.done .sePill {
+    border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
+    background: color-mix(in srgb, var(--confirm) 10%, var(--bg));
+    box-shadow: inset 0 2px 0 var(--confirm);
+  }
+  .secEnd.done .seMk,
+  .secEnd.done .seTm b,
+  .secEnd.done .seCnt {
+    color: var(--confirm);
+  }
+  @media (max-width: 719px) {
+    .secEnd {
+      justify-content: flex-start;
+      margin: 8px 0 10px;
+      padding-left: 2px;
+    }
+    .secEnd .sePill {
+      justify-content: flex-start;
+      font-size: 10px;
+      padding: 4px 8px 3px;
+      gap: 4px;
+    }
+    .secEnd .seNm {
+      max-width: 120px;
+    }
+  }
 }

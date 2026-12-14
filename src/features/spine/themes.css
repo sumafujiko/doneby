@@ -156,6 +156,84 @@
     --leaf-md-crn: light-dark(#4e69a8, #7594d9);
     --leaf-lg-crn: light-dark(#3e5296, #9ab4f5);
   }
+  :root[data-tree='solaris'],
+  .tprev[data-tree='solaris'] {
+    --trunk: light-dark(#dba66e, #361f0d);
+    --trunk-bark: light-dark(#b07036, #5c3314);
+    --trunk-hi: light-dark(#f2c794, #7a461c);
+    --trunk-edge: light-dark(#854c1e, #a86428);
+    --stem: light-dark(#945622, #b56c2c);
+    --stem-hi: light-dark(#c9823c, #db8c42);
+    --node-gem: light-dark(#d96a1c, #ffad42);
+    --energy: light-dark(#e04f26, #ff8f36);
+    --root-fade: light-dark(
+      color-mix(in srgb, #854c1e 28%, transparent),
+      color-mix(in srgb, #a86428 38%, transparent)
+    );
+    --leaf-bg: light-dark(#fffaf2, #17110b);
+    --leaf-tint: light-dark(
+      color-mix(in srgb, #ff9b42 9%, transparent),
+      color-mix(in srgb, #ff9b42 8%, transparent)
+    );
+    --leaf-sm-edge: light-dark(#e3c29c, #47301b);
+    --leaf-md-edge: light-dark(#db8f48, #7d4a20);
+    --leaf-lg-edge: light-dark(#cc522b, #d96938);
+    --leaf-sm-crn: light-dark(#c99863, #6e4827);
+    --leaf-md-crn: light-dark(#d97826, #ffad42);
+    --leaf-lg-crn: light-dark(#d93b26, #ff7052);
+  }
+  :root[data-tree='biolum'],
+  .tprev[data-tree='biolum'] {
+    --trunk: light-dark(#8ebec4, #0a2229);
+    --trunk-bark: light-dark(#4e8a94, #143f4a);
+    --trunk-hi: light-dark(#b5dce0, #1f5c69);
+    --trunk-edge: light-dark(#225c66, #287a87);
+    --stem: light-dark(#246470, #2b8694);
+    --stem-hi: light-dark(#4295a3, #48b4c4);
+    --node-gem: light-dark(#009e89, #2ef2d6);
+    --energy: light-dark(#00a896, #38ffd8);
+    --root-fade: light-dark(
+      color-mix(in srgb, #225c66 28%, transparent),
+      color-mix(in srgb, #287a87 40%, transparent)
+    );
+    --leaf-bg: light-dark(#f2fcfb, #071317);
+    --leaf-tint: light-dark(
+      color-mix(in srgb, #2ef2d6 8%, transparent),
+      color-mix(in srgb, #2ef2d6 7%, transparent)
+    );
+    --leaf-sm-edge: light-dark(#9fd1cc, #184247);
+    --leaf-md-edge: light-dark(#3aa69b, #236e6c);
+    --leaf-lg-edge: light-dark(#008a7e, #2ac9b4);
+    --leaf-sm-crn: light-dark(#64b0a8, #27666b);
+    --leaf-md-crn: light-dark(#009688, #2ef2d6);
+    --leaf-lg-crn: light-dark(#0077a8, #70ffe8);
+  }
+  :root[data-tree='obsidian'],
+  .tprev[data-tree='obsidian'] {
+    --trunk: light-dark(#a8a2a6, #141214);
+    --trunk-bark: light-dark(#6b6369, #292328);
+    --trunk-hi: light-dark(#c7c1c5, #3d333b);
+    --trunk-edge: light-dark(#3d363b, #574952);
+    --stem: light-dark(#473c42, #634d55);
+    --stem-hi: light-dark(#75626a, #8a6973);
+    --node-gem: light-dark(#c43326, #ff5940);
+    --energy: light-dark(#c98412, #f5b324);
+    --root-fade: light-dark(
+      color-mix(in srgb, #3d363b 30%, transparent),
+      color-mix(in srgb, #574952 40%, transparent)
+    );
+    --leaf-bg: light-dark(#faf8f6, #0d0b0d);
+    --leaf-tint: light-dark(
+      color-mix(in srgb, #f5a623 7%, transparent),
+      color-mix(in srgb, #d93b26 7%, transparent)
+    );
+    --leaf-sm-edge: light-dark(#c4bcb8, #2e282c);
+    --leaf-md-edge: light-dark(#b57c3a, #694122);
+    --leaf-lg-edge: light-dark(#b33224, #b83728);
+    --leaf-sm-crn: light-dark(#8a7f85, #4d4248);
+    --leaf-md-crn: light-dark(#c98412, #f5b324);
+    --leaf-lg-crn: light-dark(#c42b1c, #ff5940);
+  }
 }
 
 @layer look {

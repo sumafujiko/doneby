@@ -123,8 +123,8 @@
     color: var(--acc);
   }
   .more {
-    border: 1px solid var(--line) !important;
-    background: transparent !important;
+    border: 1px solid var(--line);
+    background: transparent;
     display: grid;
     place-items: center;
     position: relative;
@@ -268,5 +268,79 @@
   .top.stuck .brand b span {
     transform: none;
     transition: none;
+  }
+  /* Nested "done by what?" section goal pills under the hero progress bar */
+  .secGoals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+    max-width: 100%;
+  }
+  .secGoals .sgPill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    max-width: 100%;
+    padding: 4px 9px 3px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 0.2px;
+    box-shadow: inset 0 2px 0 var(--energy, var(--acc));
+    transition:
+      border-color 0.2s,
+      background 0.2s,
+      transform 0.25s var(--spring);
+  }
+  .secGoals .sgPill:hover {
+    border-color: var(--energy, var(--acc));
+  }
+  .secGoals .sgNm {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 180px;
+  }
+  .secGoals .sgSep {
+    color: var(--mut);
+    font-weight: 400;
+  }
+  .secGoals .sgTm {
+    color: var(--mut);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .secGoals .sgTm b {
+    color: var(--energy, var(--acc));
+    font-weight: 700;
+  }
+  .secGoals .sgPill.done {
+    border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
+    background: color-mix(in srgb, var(--confirm) 10%, var(--sf));
+    color: var(--confirm);
+    box-shadow: inset 0 2px 0 var(--confirm);
+  }
+  .secGoals .sgPill.done:hover {
+    border-color: var(--confirm);
+  }
+  .secGoals .sgChk {
+    flex: none;
+    color: var(--confirm);
+  }
+  @media (max-width: 520px) {
+    .secGoals .sgPill {
+      font-size: 10px;
+      padding: 4px 7px 3px;
+      gap: 4px;
+    }
+    .secGoals .sgNm {
+      max-width: 130px;
+    }
   }
 }

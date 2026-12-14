@@ -1,8 +1,11 @@
 // The plan tree: keyed reconciliation on the spine (renderList + rowCache + morph), empty day view, and starting play.
 // Row markup lives in row.ts, visual effects in rowfx.ts, spine progress in prog.ts, drag in drag.ts, events in bind.ts.
-import { D, cur, fromTpl, hasPlan, project } from '../../core/plan'
+import type { Item } from '../../core/types'
+import { D, cur, dur, fromTpl, hasPlan, project } from '../../core/plan'
+import { computeSections } from '../../core/sections'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
+import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { openPlans } from '../plans/plans'
 import { render } from '../render'
@@ -101,6 +104,7 @@ export function renderList() {
     else curEl = curEl.nextElementSibling
   })
   keepNowRoot(list, vis, p, nodes, c)
+  keepSectionEnds(list, d.items, p, nodes)
   keepShell()
   if (!S.RM) animateRowSwaps(nodes, tops, hadRows, swapped)
   S.justDone.forEach(id => {
@@ -114,6 +118,68 @@ export function renderList() {
   bindRows()
   repTick()
   if (S.scanNext && !S.RM) animateFlipTimes(swapped)
+}
+
+/** Insert/update compact square-pixel section finish milestones directly after each section's lastId row. */
+function keepSectionEnds(
+  list: HTMLElement,
+  items: Item[],
+  p: ReturnType<typeof project>,
+  nodes: HTMLElement[],
+) {
+  const secs = computeSections(items, p.map, dur)
+  const existing = new Map(
+    [...list.querySelectorAll<HTMLElement>(':scope > .secEnd')].map(el => [el.dataset.secEnd || '', el]),
+  )
+  if (!secs.length) {
+    existing.forEach(el => el.remove())
+    return
+  }
+  const rowById = new Map(nodes.map(r => [r.dataset.id || '', r]))
+  for (const sec of secs) {
+    const lastRow = rowById.get(sec.lastId)
+    if (!lastRow) continue
+    let el = existing.get(sec.lastId)
+    if (el) existing.delete(sec.lastId)
+    else {
+      el = document.createElement('div')
+      el.className = 'secEnd'
+      el.dataset.secEnd = sec.lastId
+    }
+    el.classList.toggle('done', sec.allDone)
+    const time = sec.doneByMs != null ? hm(sec.doneByMs) : '--:--'
+    const key = `${sec.name}:${sec.doneCount}/${sec.count}:${sec.allDone ? 1 : 0}:${time}`
+    if (el.dataset.key !== key) {
+      el.dataset.key = key
+      el.setAttribute(
+        'aria-label',
+        `${sec.name} section finish ${time}, ${sec.doneCount} of ${sec.count} done`,
+      )
+      const timeHtml =
+        sec.doneByMs != null
+          ? '<span class="seSep" aria-hidden="true">&#183;</span><span class="seTm">' +
+            esc(t('doneBy')) +
+            ' <b>' +
+            esc(time) +
+            '</b></span>'
+          : ''
+      el.innerHTML =
+        '<div class="sePill">' +
+        '<span class="seMk" aria-hidden="true">&#9670;</span>' +
+        '<span class="seNm">' +
+        esc(sec.name) +
+        '</span>' +
+        timeHtml +
+        '<span class="seSep" aria-hidden="true">&#183;</span>' +
+        '<span class="seCnt">' +
+        sec.doneCount +
+        '/' +
+        sec.count +
+        '</span></div>'
+    }
+    if (lastRow.nextElementSibling !== el) lastRow.after(el)
+  }
+  existing.forEach(el => el.remove())
 }
 
 export function start() {

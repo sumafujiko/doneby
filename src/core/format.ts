@@ -48,6 +48,7 @@ export interface PlanItem {
   rest?: number // minutes of rest between this card's reps (none after the last); overrides the default
   description?: string
   values?: Record<string, Value>
+  checks?: string[]
 }
 
 export interface Plan {
@@ -185,6 +186,8 @@ function checkCommon(o: Record<string, unknown>, at: string, e: string[]) {
   if (o.reps !== undefined && !(Number.isInteger(o.reps) && isNum(o.reps, 0, 20)))
     e.push(at + '.reps must be a whole number from 0 to 20')
   if (o.icon !== undefined && typeof o.icon !== 'string') e.push(at + '.icon must be text (an emoji)')
+  if (o.checks !== undefined && !(Array.isArray(o.checks) && o.checks.every(s => typeof s === 'string')))
+    e.push(at + '.checks must be a list of text')
   if (o.values !== undefined) {
     if (!isObj(o.values)) e.push(at + '.values must be an object like {"book": "..."}')
     else

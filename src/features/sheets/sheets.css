@@ -59,9 +59,6 @@
       opacity: 0;
     }
   }
-  .box {
-    border-top: 2px solid var(--acc) !important;
-  }
   .box h4 {
     margin: 0 0 14px;
     font-size: 20px;
@@ -386,6 +383,9 @@
   }
 }
 @layer look {
+  .box {
+    border-top: 2px solid var(--acc);
+  }
   /* Phase 4 Add sheet tabs: General vs Create your own */
   .addtabs {
     display: grid;
@@ -461,5 +461,90 @@
     background: var(--sf2);
     color: var(--ink);
     min-width: 0;
+  }
+  /* checklist editor in the edit sheet (alternative to reps) */
+  .chkEd {
+    display: grid;
+    gap: 6px;
+    margin: 4px 0 8px;
+    text-align: left;
+  }
+  .chkEd .hint {
+    margin: 2px 0 4px;
+    text-align: center;
+  }
+  .chkItems {
+    display: grid;
+    gap: 4px;
+  }
+  .chkRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 34px;
+    align-items: center;
+    gap: 6px;
+    background: var(--sf2);
+    border: 1px solid var(--line);
+    padding: 4px 4px 4px 10px;
+  }
+  .chkTxt {
+    font:
+      14px/1.3 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .chkTxt.ok {
+    color: var(--mut);
+    text-decoration: line-through;
+  }
+  .chkDel {
+    min-height: 28px;
+    width: 30px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--mut);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .chkDel:hover,
+  .chkDel:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .chkAdd {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 6px;
+  }
+  .chkAdd input {
+    font:
+      15px 'Space Grotesk',
+      sans-serif;
+    min-height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    padding: 0 10px;
+    background: var(--sf2);
+    color: var(--ink);
+    min-width: 0;
+  }
+  .chkAdd button {
+    min-height: 40px;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--acc2);
+    color: var(--acc);
+    font:
+      700 18px/1 'Space Mono',
+      monospace;
+  }
+  .chkAdd button:hover,
+  .chkAdd button:focus-visible {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
   }
 }

@@ -16,12 +16,14 @@ import {
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import type { Settings } from '../../core/types'
 import { $, esc } from '../../core/util'
+import { isThemeUnlocked } from '../../core/xp'
 import { render } from '../render'
 import { renderList, progBar } from '../spine/tree'
 import { renderCaps } from '../spine/caps'
 import { project } from '../../core/plan'
 import { applyTheme } from '../settings/theme'
 import { bindPressGroup, box, chipRow, closeSheet, openSheet, swatchRow } from '../sheets/sheet'
+import { currentXP, isUnlockAll, setUnlockAll } from '../xp/xp'
 
 /** A compact live preview of a small tree/pipe using the active structural style, color skin, and rarity setting. */
 function previewHTML(style: TreeStyleId, tree: TreeThemeId, rarityOn: boolean) {
@@ -62,6 +64,9 @@ function previewHTML(style: TreeStyleId, tree: TreeThemeId, rarityOn: boolean) {
 }
 
 function themesHTML(curStyle: TreeStyleId, curTree: TreeThemeId, rarOn: boolean, hasBack: boolean) {
+  const xp = currentXP()
+  const unlockAll = isUnlockAll()
+  const toNext = Math.max(0, xp.nextLevelXp - xp.xp)
   return (
     '<h4>Theme &amp; architecture</h4>' +
     previewHTML(curStyle, curTree, rarOn) +
@@ -81,21 +86,58 @@ function themesHTML(curStyle: TreeStyleId, curTree: TreeThemeId, rarOn: boolean,
     ).join('') +
     '</div>' +
     '<div class="lab">colour skin · applies to any architecture</div>' +
+    '<div class="txp" aria-label="Level ' +
+    xp.level +
+    ' ' +
+    esc(xp.title) +
+    ', ' +
+    xp.xp +
+    ' XP">' +
+    '<div class="txp-row"><span class="txp-lv">LV ' +
+    xp.level +
+    ' · ' +
+    esc(xp.title) +
+    '</span><span class="txp-num">' +
+    xp.xp +
+    ' XP · ' +
+    toNext +
+    ' to LV ' +
+    (xp.level + 1) +
+    '</span></div>' +
+    '<div class="txp-bar" role="progressbar" aria-valuenow="' +
+    xp.pct +
+    '" aria-valuemin="0" aria-valuemax="100"><i style="width:' +
+    xp.pct +
+    '%"></i></div>' +
+    '</div>' +
+    '<div class="tg"><button id="tUnlockAll" aria-pressed="' +
+    unlockAll +
+    '">Unlock all skins<i></i></button></div>' +
     '<div class="ttgrid" id="ttGrid">' +
-    TREE_THEMES.map(
-      t =>
-        '<button class="ttcard" data-tree="' +
+    TREE_THEMES.map(t => {
+      const unlocked = isThemeUnlocked(t.id, xp.level, unlockAll)
+      const req = t.unlockLevel && t.unlockLevel > 1 ? t.unlockLevel : 0
+      const badge = req ? '<span class="ttlock' + (unlocked ? ' open' : '') + '">LV ' + req + '</span>' : ''
+      return (
+        '<button class="ttcard' +
+        (unlocked ? '' : ' locked') +
+        '" data-tree="' +
         t.id +
         '" aria-pressed="' +
         (t.id === curTree) +
-        '"><span class="ttsw" aria-hidden="true">' +
+        '"' +
+        (unlocked ? '' : ' disabled aria-disabled="true"') +
+        '><span class="ttsw" aria-hidden="true">' +
         t.swatches.map(c => '<i style="background:' + c + '"></i>').join('') +
-        '</span><span class="ttn"><b>' +
+        '</span><span class="ttn"><span class="tth"><b>' +
         esc(t.name) +
-        '</b><small>' +
+        '</b>' +
+        badge +
+        '</span><small>' +
         esc(t.blurb) +
-        '</small></span></button>',
-    ).join('') +
+        '</small></span></button>'
+      )
+    }).join('') +
     '</div>' +
     '<div class="lab">rarity tiers · default by leaf size, or override per module</div>' +
     '<div class="tg"><button id="tRar" aria-pressed="' +
@@ -158,11 +200,20 @@ function bindThemesControls(onBack?: () => void) {
     requestAnimationFrame(progBar)
   })
   bindPressGroup('#ttGrid button', b => {
+    if (b.hasAttribute('disabled') || b.classList.contains('locked')) return
     S.set.treeTheme = treeThemeId(b.dataset.tree)
     applyTheme()
     saveSet()
     syncPreview()
   })
+  $('tUnlockAll').onclick = () => {
+    setUnlockAll(!isUnlockAll())
+    const curStyle = treeStyleId(S.set.treeStyle)
+    const curTree = treeThemeId(S.set.treeTheme)
+    box.innerHTML = themesHTML(curStyle, curTree, !!S.set.rarity, !!onBack)
+    bindThemesControls(onBack)
+    $('tUnlockAll')?.focus()
+  }
   $('tRar').onclick = () => {
     S.set.rarity = !S.set.rarity
     $('tRar').setAttribute('aria-pressed', String(S.set.rarity))

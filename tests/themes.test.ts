@@ -26,16 +26,38 @@ test('default, organic and mechanical structural styles exist with safe fallback
   assert.equal(treeStyleId(undefined), 'default')
 })
 
-test('seven original tree themes exist with safe fallback to terminal', () => {
-  assert.deepEqual(TREE_THEME_IDS, ['terminal', 'oak', 'sakura', 'glitch', 'cedar', 'signal', 'nightfall'])
-  assert.equal(TREE_THEMES.length, 7)
+test('ten original tree themes exist (7 base + 3 unlockable) with safe fallback to terminal', () => {
+  assert.deepEqual(TREE_THEME_IDS, [
+    'terminal',
+    'oak',
+    'sakura',
+    'glitch',
+    'cedar',
+    'signal',
+    'nightfall',
+    'solaris',
+    'biolum',
+    'obsidian',
+  ])
+  assert.equal(TREE_THEMES.length, 10)
   assert.equal(treeThemeId('oak'), 'oak')
   assert.equal(treeThemeId('sakura'), 'sakura')
   assert.equal(treeThemeId('glitch'), 'glitch')
   assert.equal(treeThemeId('cedar'), 'cedar')
   assert.equal(treeThemeId('nightfall'), 'nightfall')
+  assert.equal(treeThemeId('solaris'), 'solaris')
+  assert.equal(treeThemeId('biolum'), 'biolum')
+  assert.equal(treeThemeId('obsidian'), 'obsidian')
   assert.equal(treeThemeId('unknown'), 'terminal')
   assert.equal(treeThemeId(undefined), 'terminal')
+
+  const byId = new Map(TREE_THEMES.map(t => [t.id, t]))
+  for (const base of ['terminal', 'oak', 'sakura', 'glitch', 'cedar', 'signal', 'nightfall'] as const) {
+    assert.equal(byId.get(base)?.unlockLevel, undefined)
+  }
+  assert.equal(byId.get('solaris')?.unlockLevel, 2)
+  assert.equal(byId.get('biolum')?.unlockLevel, 4)
+  assert.equal(byId.get('obsidian')?.unlockLevel, 6)
 })
 
 test('four original rarity tiers exist with unique colours and names', () => {
