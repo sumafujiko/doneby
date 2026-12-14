@@ -1239,7 +1239,6 @@
   }
   body.scaled #list > .row[data-id] {
     align-content: start;
-    transition: min-height 0.34s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
   #hours {
     position: absolute;
@@ -1278,8 +1277,55 @@
     background-position: calc(var(--sx) - 1px) 0;
     background-repeat: no-repeat;
   }
-  .dayEdge {
-    transition: height 0.34s cubic-bezier(0.3, 0.7, 0.2, 1);
+  /* the zoom pulse at the pointer: arrows burst north and south (in) or close up (out) */
+  .zoomPulse {
+    position: fixed;
+    z-index: 50;
+    pointer-events: none;
+    translate: -50% -50%;
+    display: grid;
+    justify-items: center;
+    color: var(--acc);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .zoomPulse b {
+    width: 22px;
+    height: 2px;
+    background: var(--acc);
+  }
+  .zoomPulse.in .n {
+    animation: zpN 0.42s steps(6, end) both;
+  }
+  .zoomPulse.in .s {
+    animation: zpS 0.42s steps(6, end) both;
+  }
+  .zoomPulse.out .n {
+    animation: zpS 0.42s steps(6, end) reverse both;
+  }
+  .zoomPulse.out .s {
+    animation: zpN 0.42s steps(6, end) reverse both;
+  }
+  @keyframes zpN {
+    from {
+      translate: 0 0;
+      opacity: 1;
+    }
+    to {
+      translate: 0 -26px;
+      opacity: 0;
+    }
+  }
+  @keyframes zpS {
+    from {
+      translate: 0 0;
+      opacity: 1;
+    }
+    to {
+      translate: 0 26px;
+      opacity: 0;
+    }
   }
   body.zooming #list > .row[data-id],
   body.zooming .dayEdge {

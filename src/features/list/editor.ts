@@ -9,7 +9,10 @@ import { save } from '../../core/store'
 import { atToday, hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { render } from '../render'
-import { addTemplate, openAdd } from '../sheets/add'
+import { addChoices, addTemplate, openAdd } from '../sheets/add'
+import type { CardTpl } from '../../core/types'
+import { CATS, EXTRAS } from '../../core/content'
+import { project } from '../../core/plan'
 import { openDur, shake } from '../sheets/sheet'
 import { finishRead, stopTimer } from '../spine/actions'
 
@@ -98,14 +101,14 @@ function draw() {
     '<label class="ple-l">name<input id="pleN" value="' +
     esc(title(it)) +
     '"></label>' +
-    '<label class="ple-l">starts at <small>pinned · empty = follows the one before</small><input id="pleAt" type="time" value="' +
+    '<label class="ple-l">starts at <small>scroll to change · pinned · empty = follows</small><input id="pleAt" type="time" value="' +
     (typeof it.at === 'number' ? hm(it.at) : '') +
     '"></label>' +
-    '<div class="ple-l">length<span class="ple-m"><input id="pleM" type="number" min="1" max="1440" value="' +
+    '<div class="ple-l">length <small>scroll to change</small><span class="ple-m"><input id="pleM" type="number" min="1" max="1440" value="' +
     it.m +
     '" aria-label="Minutes"> min</span></div>' +
     chips('pleL', LENS, it.m, (v: number) => (v < 60 ? v + 'm' : v / 60 + 'h')) +
-    '<div class="ple-l">size</div>' +
+    '<div class="ple-l">size <small>scroll to change</small></div>' +
     chips(
       'pleW',
       SIZES.map(s => s[0]),
@@ -175,6 +178,27 @@ function draw() {
       }),
   )
   $('pleMore').onclick = () => openDur(it)
+  // the mouse wheel steps the time (15 min), the length and the size, like a dial
+  dial($('pleAt'), up => {
+    const base = typeof it.at === 'number' ? it.at : (project().map[it.id] ?? Date.now())
+    it.at = Math.round(base / 9e5) * 9e5 + (up ? 9e5 : -9e5)
+    done()
+  })
+  dial(q('.ple-m', e), up => {
+    const nx = up ? LENS.find(v => v > it.m) : [...LENS].reverse().find(v => v < it.m)
+    if (nx) it.m = nx
+    done()
+  })
+  dial(q('#pleW', e), up => {
+    const order = SIZES.map(s => s[0]),
+      w = order[order.indexOf(it.w) + (up ? 1 : -1)]
+    if (!w) return
+    const no = resizeBlock(it, w)
+    if (no) return why(no, 'pleW')
+    resize(it, w)
+    delete it.grid
+    done()
+  })
   let armed = false
   $('pleDel').onclick = () => {
     if (!armed) {
@@ -222,5 +246,93 @@ function bindQuick() {
     inp.focus()
   }
   const more = document.getElementById('plMore')
-  if (more) more.onclick = () => openAdd()
+  if (more) more.onclick = () => openPicker()
+}
+
+/** Wheel over an element: up or down steps its value (the page doesn't scroll while over it). */
+function dial(el: HTMLElement, step: (up: boolean) => void) {
+  el.classList.add('dial')
+  let last = 0
+  el.addEventListener(
+    'wheel',
+    e => {
+      e.preventDefault()
+      const now = Date.now()
+      if (now - last < 60) return // one step per notch, even on fast wheels
+      last = now
+      step(e.deltaY < 0)
+      el.classList.remove('tick')
+      void el.offsetWidth
+      el.classList.add('tick')
+    },
+    { passive: false },
+  )
+}
+
+/** The activity picker in the sidebar: built-ins by group and your own; one click adds it and opens its editor. */
+function openPicker() {
+  const e = document.getElementById('ple')
+  if (!e) return
+  sel = null
+  document.querySelectorAll('#plo li.sel').forEach(l => l.classList.remove('sel'))
+  const { gen, mods, lib } = addChoices(),
+    pool: CardTpl[] = []
+  const tile = (t: CardTpl) => {
+    pool.push(t)
+    return (
+      '<button class="ple-t" data-i="' +
+      (pool.length - 1) +
+      '"><span aria-hidden="true">' +
+      esc(t.ic || '•') +
+      '</span><b>' +
+      esc(t.t) +
+      '</b><small>' +
+      t.m +
+      'm</small></button>'
+    )
+  }
+  const catOf = (t: CardTpl) => {
+    const key = t.k || t.id || EXTRAS.find(x => x.t === t.t)?.id || ''
+    return CATS.find(c => c[1].includes(key))?.[0] || 'Other'
+  }
+  const group = (name: string, ts: CardTpl[]) =>
+    ts.length
+      ? '<div class="ple-g"><h5>' +
+        esc(name) +
+        '</h5><div class="ple-ts">' +
+        ts.map(tile).join('') +
+        '</div></div>'
+      : ''
+  e.hidden = false
+  e.dataset.id = ''
+  e.innerHTML =
+    '<div class="ple-h"><b>add</b><button id="pleX" aria-label="Close">×</button></div>' +
+    CATS.map(c => c[0])
+      .concat('Other')
+      .map(c =>
+        group(
+          c,
+          gen.filter(t => catOf(t) === c),
+        ),
+      )
+      .join('') +
+    group('Yours', mods.concat(lib)) +
+    '<button class="ple-full" id="pleFull">your own name, details, paste a plan…</button>'
+  $('pleX').onclick = closeListEditor
+  $('pleFull').onclick = () => openAdd()
+  e.querySelectorAll<HTMLButtonElement>('.ple-t').forEach(
+    b =>
+      (b.onclick = () => {
+        const t = Object.assign({}, pool[+b.dataset.i!], { w: pool[+b.dataset.i!].w || 'mid' })
+        if (!sizeAllowsReps(t.w!)) {
+          delete t.reps
+          delete t.rest
+        }
+        const it = addTemplate(t)
+        save()
+        render()
+        sel = it.id
+        draw()
+      }),
+  )
 }

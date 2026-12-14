@@ -364,6 +364,74 @@
   .ple-c.off {
     opacity: 0.4;
   }
+  /* wheel dials: time, length, size */
+  .ple .dial {
+    cursor: ns-resize;
+  }
+  .ple .dial:hover {
+    outline: 1px dashed color-mix(in srgb, var(--acc) 60%, transparent);
+    outline-offset: 2px;
+  }
+  .ple .dial.tick {
+    animation: dialTick 0.16s steps(2, end);
+  }
+  @keyframes dialTick {
+    50% {
+      translate: 0 -2px;
+    }
+  }
+  /* the activity picker */
+  .ple-g h5 {
+    margin: 6px 0 4px;
+    font:
+      700 10px 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: uppercase;
+  }
+  .ple-ts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .ple-t {
+    display: grid;
+    grid-template-columns: 20px 1fr auto;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    font:
+      500 12px 'Space Grotesk',
+      sans-serif;
+  }
+  .ple-t b {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ple-t small {
+    color: var(--mut);
+    font-family: 'Space Mono', monospace;
+  }
+  .ple-t:hover {
+    border-color: var(--acc);
+  }
+  .ple-full {
+    margin-top: 6px;
+    min-height: 30px;
+    border: 1px dashed var(--line);
+    background: none;
+    color: var(--mut);
+    font:
+      700 11px 'Space Mono',
+      monospace;
+  }
   .ple-why {
     margin: 0;
     min-height: 1em;

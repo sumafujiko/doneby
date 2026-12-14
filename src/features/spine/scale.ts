@@ -147,6 +147,7 @@ function zoomBar(day0: number) {
 
 /** Change the lens; with `jump`, scroll so its top bar is in view. */
 function setLens(l: Lens | null, jump = false) {
+  flip = !lens || (l && l.t1 - l.t0 < lens.t1 - lens.t0) ? 1 : -1
   lens = l
   applyScale()
   if (jump && l) {
@@ -172,6 +173,8 @@ export function applyScale() {
     page = []
     return
   }
+  // where every leaf is on screen before the change, to slide them to their new places (zoom animation)
+  const was = flip ? new Map(rows.map(r => [r.dataset.id!, r.getBoundingClientRect().top])) : null
   const d = D(),
     p = project(),
     byId = new Map(d.items.map(i => [i.id, i])),
@@ -235,6 +238,8 @@ export function applyScale() {
     }
   }
   measure()
+  if (was) slide(rows, was)
+  flip = 0
   clearTimeout(settle)
   settle = window.setTimeout(
     () => {
@@ -244,6 +249,8 @@ export function applyScale() {
     S.RM ? 0 : 380,
   )
 }
+/** a zoom is under way: 1 in, -1 out, 0 none (the leaves slide to their new places) */
+let flip = 0
 let settle = 0,
   zoomEnd = 0,
   anchor: { t: number; cy: number } | null = null
@@ -296,6 +303,8 @@ function onWheel(e: WheelEvent) {
     t = tIn(page, yPage)
   if (t === null) return
   anchor = { t, cy: e.clientY }
+  flip = e.deltaY < 0 ? 1 : -1
+  pulse(e.clientX, e.clientY, flip > 0)
   // the wheel moves in small steps: no glide, so each step measures the real layout
   document.body.classList.add('zooming')
   clearTimeout(zoomEnd)
@@ -343,4 +352,43 @@ export function bindScaleBtn() {
     paint()
     applyScale()
   }
+}
+
+/**
+ * The zoom animation: every leaf slides from where it was to where it is now, so zooming in visibly pushes the leaves
+ * north and south away from the pointer (and zooming out pulls them back), with a little squash as they move.
+ */
+function slide(rows: HTMLElement[], was: Map<string, number>) {
+  if (S.RM) return
+  for (const r of rows) {
+    const a = was.get(r.dataset.id!)
+    if (a === undefined) continue
+    const dy = a - r.getBoundingClientRect().top
+    if (Math.abs(dy) < 2) continue
+    const it = r.querySelector<HTMLElement>(':scope > .it')
+    r.animate([{ translate: '0 ' + Math.round(dy) + 'px' }, { translate: '0 0' }], {
+      duration: 320,
+      easing: 'cubic-bezier(.2,.8,.2,1)',
+    })
+    it?.animate([{ scale: '1 ' + (dy > 0 ? 0.94 : 1.04) }, { scale: '1 1' }], {
+      duration: 320,
+      easing: 'ease-out',
+    })
+  }
+  const h = document.getElementById('hours')
+  h?.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 320 })
+}
+
+/** Where the wheel zooms: pixel arrows burst north and south (zoom in) or close together (zoom out). */
+function pulse(x: number, y: number, inward: boolean) {
+  if (S.RM) return
+  const n = document.querySelector<HTMLElement>('.capE i')
+  const cx = n ? n.getBoundingClientRect().left + n.getBoundingClientRect().width / 2 : x
+  const el = document.createElement('div')
+  el.className = 'zoomPulse ' + (inward ? 'in' : 'out')
+  el.setAttribute('aria-hidden', 'true')
+  el.style.cssText = 'left:' + Math.round(cx) + 'px;top:' + Math.round(y) + 'px'
+  el.innerHTML = '<i class="n">▲</i><b></b><i class="s">▼</i>'
+  document.body.appendChild(el)
+  setTimeout(() => el.remove(), 420)
 }
