@@ -1,0 +1,292 @@
+// Reusable anchored pixel "thinking box" popover engine.
+// Modeled on the .bub thinking-bubble aesthetic: 2px accent border, stepped pixel tail (--tx)
+// pointing at the clicked trigger, hard pixel shadow, zero rounded corners, and a fast smooth
+// spring pop (no choppy steps, respects S.RM).
+import { S } from '../../core/state'
+import { esc } from '../../core/util'
+import { render } from '../render'
+
+export interface PopoverOpts {
+  /** Optional identifier so togglePopover / isPopoverOpen can recognize this popover. */
+  id?: string
+  /** Accessible dialog label and terminal header title. */
+  label: string
+  /** Preferred width in px (clamped to viewport width - 24px). */
+  width?: number
+  /** Optional max height cap in px (also clamped to available viewport space). */
+  maxHeight?: number
+  /** Optional initial HTML placed into .tpop-body. */
+  html?: string
+  /** Optional space-separated class name(s) added to the .tpop root element. */
+  className?: string
+  /** Optional callback fired when this popover closes. */
+  onClose?: () => void
+}
+
+interface ActivePopover {
+  id: string
+  el: HTMLElement
+  body: HTMLElement
+  anchor: HTMLElement | null
+  opts: PopoverOpts
+  ro: ResizeObserver | null
+  up: boolean
+}
+
+const MARGIN = 12
+const TAIL_GAP = 12
+
+let active: ActivePopover | null = null
+let exiting: HTMLElement | null = null
+let seq = 0
+let rafId = 0
+
+function flushPendingRender() {
+  if (!S.pendingRender) return
+  S.pendingRender = false
+  S.scanNext = true
+  render()
+}
+
+function scheduleReposition() {
+  if (!active || rafId) return
+  rafId = requestAnimationFrame(() => {
+    rafId = 0
+    repositionPopover()
+  })
+}
+
+function onKeyDown(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || !active) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  const back = active.anchor
+  closePopover(true)
+  if (back?.isConnected) back.focus({ preventScroll: true })
+}
+
+function onPointerDown(e: PointerEvent) {
+  if (!active) return
+  const target = e.target as Node | null
+  if (!target) return
+  if (active.el.contains(target)) return
+  // Let clicking the anchor itself run its own click/toggle handler cleanly.
+  if (active.anchor && active.anchor.contains(target)) return
+  closePopover(true)
+}
+
+function onScroll(e: Event) {
+  if (!active) return
+  const target = e.target as Node | null
+  if (target && active.el.contains(target)) return
+  scheduleReposition()
+}
+
+function attachListeners() {
+  document.addEventListener('keydown', onKeyDown, true)
+  document.addEventListener('pointerdown', onPointerDown, true)
+  window.addEventListener('resize', scheduleReposition, { passive: true })
+  window.addEventListener('scroll', onScroll, { capture: true, passive: true })
+}
+
+function detachListeners() {
+  document.removeEventListener('keydown', onKeyDown, true)
+  document.removeEventListener('pointerdown', onPointerDown, true)
+  window.removeEventListener('resize', scheduleReposition)
+  window.removeEventListener('scroll', onScroll, true)
+  if (rafId) {
+    cancelAnimationFrame(rafId)
+    rafId = 0
+  }
+}
+
+/** Reposition the active thinking-box popover within the viewport and aim its pixel tail. */
+export function repositionPopover() {
+  if (!active) return
+  const { el, anchor, opts } = active
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const w = Math.max(200, Math.min(opts.width ?? 320, vw - MARGIN * 2))
+  el.style.width = Math.round(w) + 'px'
+
+  const maxCap = Math.max(160, Math.min(opts.maxHeight ?? 540, vh - MARGIN * 2))
+
+  if (!anchor || !anchor.isConnected) {
+    active.up = false
+    el.classList.remove('up')
+    el.classList.add('no-tail')
+    const x = Math.max(MARGIN, Math.round((vw - w) / 2))
+    const top = Math.min(76, Math.max(MARGIN, Math.round(vh * 0.1)))
+    const avail = Math.max(160, Math.min(maxCap, vh - top - MARGIN))
+    el.style.left = x + 'px'
+    el.style.top = top + 'px'
+    el.style.bottom = ''
+    el.style.maxHeight = Math.round(avail) + 'px'
+    el.style.transformOrigin = '50% 0%'
+    return
+  }
+
+  const ar = anchor.getBoundingClientRect()
+  const anchorCx = ar.left + ar.width / 2
+  const x = Math.max(MARGIN, Math.min(vw - MARGIN - w, anchorCx - w / 2))
+
+  const headH = el.querySelector<HTMLElement>('.tpop-head')?.offsetHeight ?? 40
+  const naturalH = Math.min(maxCap, headH + active.body.scrollHeight + 4)
+
+  const below = vh - ar.bottom - TAIL_GAP - MARGIN
+  const above = ar.top - TAIL_GAP - MARGIN
+  const up = below < naturalH && above > below
+  active.up = up
+
+  const avail = Math.max(140, Math.min(maxCap, up ? above : below))
+  el.classList.toggle('up', up)
+  el.classList.remove('no-tail')
+  el.style.left = Math.round(x) + 'px'
+  el.style.maxHeight = Math.round(avail) + 'px'
+
+  if (up) {
+    el.style.top = ''
+    el.style.bottom = Math.round(vh - ar.top + TAIL_GAP) + 'px'
+  } else {
+    el.style.bottom = ''
+    el.style.top = Math.round(ar.bottom + TAIL_GAP) + 'px'
+  }
+
+  const tx = Math.max(16, Math.min(w - 16, anchorCx - x))
+  el.style.setProperty('--tx', Math.round(tx) + 'px')
+  el.style.transformOrigin = Math.round(tx) + 'px ' + (up ? '100%' : '0%')
+}
+
+/** Close the active popover (if any). Runs pending render if a mutation set S.pendingRender. */
+export function closePopover(anim = true) {
+  if (!active) return
+  const cur = active
+  active = null
+  detachListeners()
+  cur.ro?.disconnect()
+  if (cur.anchor?.isConnected) cur.anchor.setAttribute('aria-expanded', 'false')
+  cur.opts.onClose?.()
+
+  const finish = () => {
+    if (exiting === cur.el) exiting = null
+    cur.el.remove()
+    flushPendingRender()
+  }
+
+  if (!anim || S.RM) {
+    finish()
+    return
+  }
+
+  if (exiting && exiting !== cur.el) exiting.remove()
+  exiting = cur.el
+  cur.el.style.pointerEvents = 'none'
+  const dy = cur.up ? '4px' : '-4px'
+  const a = cur.el.animate(
+    [
+      { transform: 'scale(1) translateY(0)', opacity: 1 },
+      { transform: 'scale(0.92) translateY(' + dy + ')', opacity: 0 },
+    ],
+    { duration: 130, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+  )
+  a.onfinish = finish
+  a.oncancel = () => {
+    if (exiting === cur.el) exiting = null
+    cur.el.remove()
+  }
+}
+
+/**
+ * Open (or replace) an anchored pixel thinking-box popover and return its `.tpop-body` container.
+ * Callers populate HTML and bind events directly on the returned element.
+ */
+export function openPopover(anchor: HTMLElement | null, opts: PopoverOpts): HTMLElement {
+  if (exiting) {
+    exiting.remove()
+    exiting = null
+  }
+  if (active) closePopover(false)
+
+  const id = opts.id || 'pop-' + ++seq
+  const el = document.createElement('div')
+  el.className = 'tpop'
+  if (opts.className) {
+    opts.className
+      .split(/\s+/)
+      .filter(Boolean)
+      .forEach(c => el.classList.add(c))
+  }
+  el.dataset.popId = id
+  el.setAttribute('role', 'dialog')
+  el.setAttribute('aria-label', opts.label)
+  el.tabIndex = -1
+
+  el.innerHTML =
+    '<div class="tpop-tail" aria-hidden="true"></div>' +
+    '<div class="tpop-head">' +
+    '<span class="tpop-title">' +
+    esc(opts.label) +
+    '</span>' +
+    '<button type="button" class="tpop-x" aria-label="Close ' +
+    esc(opts.label) +
+    '">✕</button>' +
+    '</div>' +
+    '<div class="tpop-body"></div>'
+
+  const body = el.querySelector<HTMLElement>('.tpop-body')!
+  if (opts.html) body.innerHTML = opts.html
+
+  el.querySelector<HTMLButtonElement>('.tpop-x')!.onclick = () => {
+    const back = active?.anchor
+    closePopover(true)
+    if (back?.isConnected) back.focus({ preventScroll: true })
+  }
+
+  document.body.appendChild(el)
+
+  let ro: ResizeObserver | null = null
+  if (typeof ResizeObserver !== 'undefined') {
+    ro = new ResizeObserver(() => scheduleReposition())
+    ro.observe(body)
+  }
+
+  active = { id, el, body, anchor, opts, ro, up: false }
+  if (anchor?.isConnected) anchor.setAttribute('aria-expanded', 'true')
+
+  repositionPopover()
+  attachListeners()
+
+  if (!S.RM) {
+    const dy = active.up ? '6px' : '-6px'
+    el.animate(
+      [
+        { transform: 'scale(0.88) translateY(' + dy + ')', opacity: 0 },
+        { transform: 'scale(1) translateY(0)', opacity: 1 },
+      ],
+      { duration: 220, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
+    )
+  }
+
+  el.focus({ preventScroll: true })
+  return body
+}
+
+/** Toggle a popover by id: closes and returns null if already open, else opens and returns `.tpop-body`. */
+export function togglePopover(anchor: HTMLElement | null, opts: PopoverOpts): HTMLElement | null {
+  if (opts.id && isPopoverOpen(opts.id)) {
+    closePopover(true)
+    return null
+  }
+  return openPopover(anchor, opts)
+}
+
+/** Whether a popover (or a specific popover id) is currently open. */
+export function isPopoverOpen(id?: string): boolean {
+  if (!active) return false
+  return id === undefined ? true : active.id === id
+}
+
+/** Active popover's `.tpop-body` container, or null if none is open. */
+export function popoverBox(): HTMLElement | null {
+  return active ? active.body : null
+}

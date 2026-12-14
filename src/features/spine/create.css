@@ -1,215 +1,153 @@
-/* A new leaf made in the tree (spine/create.ts): a small dashed provisional leaf with a pixel + in its middle, and
-   the speech bubble of choices anchored to it. */
+/* Saved unfinished draft leaf (.row.draft) and its activity-picker speech bubble (.bub) (spine/create.ts). */
 @layer look {
-  .shell {
-    position: relative;
-    z-index: 6;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
-    align-items: center;
-    margin: 12px 0;
-    --bw: 20px;
-    --bdy: 10px;
+  .row.draft.bubOpen {
+    z-index: 8;
   }
-  .shell > .node {
-    position: relative;
-    top: auto;
-    left: auto;
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: center;
-    width: 8px;
-    height: 8px;
-    margin: 0;
-    border: 0;
-    translate: 0 var(--bdy);
-    z-index: 2;
+  .row.draft > .node {
     background: var(--acc);
-    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    border-color: var(--acc);
   }
-  .pleaf {
-    grid-row: 1;
-    position: relative;
-    width: calc(100% * 0.56);
-    height: 46px;
-    display: grid;
-    place-items: center;
+  .row.draft > .it {
     background:
       conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--acc) 9%, transparent) 0) 0 0 / 6px
         6px,
-      color-mix(in srgb, var(--sf) 85%, transparent);
+      color-mix(in srgb, var(--sf) 88%, transparent);
     border: 2px dashed color-mix(in srgb, var(--acc) 65%, transparent);
+    animation: draftBreath 2.6s ease-in-out infinite;
   }
-  .shell.R > .pleaf {
-    grid-column: 3;
-    justify-self: start;
+  .row.draft.drag > .it,
+  .row.draft.sizing > .it,
+  html.calm .row.draft > .it {
+    animation: none;
   }
-  .shell.L > .pleaf {
-    grid-column: 1;
-    justify-self: end;
-  }
-  .pleaf > .lnk {
-    position: absolute;
-    top: calc(50% - 1px);
-    width: var(--bw);
-    color: var(--acc);
-    pointer-events: none;
-  }
-  .shell.R > .pleaf > .lnk {
-    left: calc(-1 * var(--bw) - 2px);
-  }
-  .shell.L > .pleaf > .lnk {
-    right: calc(-1 * var(--bw) - 2px);
-  }
-  .shell.L > .pleaf > .lnk svg {
-    scale: -1 1;
-  }
-  .pleaf > .lnk svg {
-    display: block;
-    fill: currentColor;
-  }
-  .pleaf > .lnk .bm {
-    display: none;
-  }
-  /* the + in the middle: big square pixels, still while waiting (no loops) */
-  .pplus {
-    width: 34px;
-    height: 34px;
-    min-height: 0;
-    padding: 6px;
-    display: grid;
-    place-items: center;
-    background: var(--bg);
-    border: 1px solid color-mix(in srgb, var(--acc) 60%, var(--line));
-    color: var(--acc);
-  }
-  .pplus svg {
-    width: 21px;
-    height: 21px;
-  }
-  .pplus:hover,
-  .pplus:focus-visible,
-  .pplus[aria-expanded='true'] {
-    border-color: var(--acc);
-    background: var(--acc);
-    color: var(--on);
-    outline: none;
-  }
-  .px {
-    position: absolute;
-    top: 3px;
-    right: 3px;
-    width: 18px;
-    height: 18px;
-    min-height: 0;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    background: none;
-    border: 0;
-    color: var(--mut);
-    font:
-      12px/1 'Space Mono',
-      monospace;
-  }
-  .shell.L > .pleaf > .px {
-    right: auto;
-    left: 3px;
-  }
-  /* a fresh, not yet chosen leaf: a blank time and name like any leaf, breathing gently */
-  .pnew {
-    position: absolute;
-    inset: 6px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    pointer-events: none;
-    color: color-mix(in srgb, var(--acc) 55%, var(--mut));
-    font:
-      700 13px 'Space Mono',
-      monospace;
-  }
-  .pnew i {
-    font:
-      500 12px 'Space Grotesk',
-      sans-serif;
-  }
-  .shell.L > .pleaf > .pnew {
-    flex-direction: row-reverse;
-  }
-  .pleaf {
-    animation: shellBreath 2.4s steps(6, end) infinite;
-  }
-  @keyframes shellBreath {
+  @keyframes draftBreath {
+    0%,
+    100% {
+      border-color: color-mix(in srgb, var(--acc) 62%, transparent);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 0%, transparent);
+    }
     50% {
       border-color: var(--acc);
       box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 18%, transparent);
     }
   }
-  /* size pips on the fresh leaf (bottom corner): click or arrow keys to step the size */
-  .psz {
-    position: absolute;
-    right: 4px;
-    bottom: 4px;
-    min-height: 0;
-    padding: 3px;
-    display: flex;
-    gap: 2px;
-    background: none;
-    border: 0;
-    cursor: pointer;
-  }
-  .psz i {
-    width: 5px;
-    height: 5px;
-    background: var(--line);
-  }
-  .psz i.on {
-    background: var(--acc);
-  }
-  .shell.L > .pleaf > .psz {
-    right: auto;
-    left: 4px;
-  }
-  .psz:hover i,
-  .psz:focus-visible i {
-    background: color-mix(in srgb, var(--acc) 50%, var(--line));
-  }
-  .psz:hover i.on,
-  .psz:focus-visible i.on {
-    background: var(--acc);
-  }
-  @media (min-width: 720px) {
-    .pleaf {
-      cursor: ew-resize;
-      transition:
-        width 0.14s,
-        height 0.14s;
-    }
-  }
-  .px:hover,
-  .px:focus-visible {
+  .row.draft > .it > .lnk {
     color: var(--acc);
   }
-  /* while making the first task, its button steps aside */
-  #list:has(> .shell) > .empty {
-    display: none;
+  .row.draft > .it > .nm {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .row.draft .pplus {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 28px;
+    max-width: 100%;
+    padding: 3px 8px 3px 5px;
+    border-radius: 0;
+    background: var(--bg);
+    border: 1px solid color-mix(in srgb, var(--acc) 60%, var(--line));
+    color: var(--acc);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+    transition:
+      border-color 0.16s ease,
+      background-color 0.16s ease,
+      color 0.16s ease,
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .row.draft .pplusIc {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+  }
+  .row.draft .pplusIc svg {
+    width: 13px;
+    height: 13px;
+    display: block;
+  }
+  .row.draft .pplusLbl {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row.draft .pplus:hover,
+  .row.draft .pplus:focus-visible,
+  .row.draft .pplus[aria-expanded='true'] {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+    outline: none;
+  }
+  .row.draft .px {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 0;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 1px solid transparent;
+    color: var(--mut);
+    font:
+      12px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+  .row.draft .px:hover,
+  .row.draft .px:focus-visible {
+    color: var(--acc);
+    border-color: color-mix(in srgb, var(--acc) 55%, var(--line));
+    background: var(--bg);
+    outline: none;
+  }
+  .row.draft > .it > .tm b {
+    color: color-mix(in srgb, var(--acc) 65%, var(--mut));
+  }
+  @container (max-width: 195px) {
+    .row.draft .pplus {
+      padding: 4px;
+      gap: 0;
+    }
+    .row.draft .pplusLbl {
+      display: none;
+    }
+  }
+  @media (min-width: 720px) {
+    .row.L.draft > .it > .nm {
+      flex-direction: row-reverse;
+      justify-content: flex-start;
+    }
   }
 
   /* ---- the speech bubble ---- */
   .bub {
     position: absolute;
-    z-index: 7;
+    z-index: 9;
     display: flex;
     flex-direction: column;
     padding: 10px 10px 8px;
+    border-radius: 0;
     background: var(--sf);
     border: 2px solid var(--acc);
     box-shadow:
       4px 4px 0 color-mix(in srgb, var(--acc) 30%, transparent),
       0 20px 40px -18px rgba(0, 0, 0, 0.6);
   }
-  /* the tail: a stepped pixel triangle pointing at the leaf's + */
+  /* the tail: a stepped pixel triangle pointing at the leaf */
   .bub::before,
   .bub::after {
     content: '';
@@ -266,6 +204,7 @@
   .bubt [role='tab'] {
     min-height: 28px;
     padding: 0 10px;
+    border-radius: 0;
     background: none;
     border: 1px solid var(--line);
     color: var(--mut);
@@ -274,6 +213,10 @@
       monospace;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+    transition:
+      background-color 0.14s ease,
+      border-color 0.14s ease,
+      color 0.14s ease;
   }
   .bubt [role='tab'][aria-selected='true'] {
     background: var(--acc);
@@ -285,9 +228,13 @@
     width: 28px;
     min-height: 28px;
     padding: 0;
+    border-radius: 0;
     background: none;
     border: 1px solid var(--line);
     color: var(--mut);
+    transition:
+      border-color 0.14s ease,
+      color 0.14s ease;
   }
   .bubt .bx:hover,
   .bubt .bx:focus-visible {
@@ -323,10 +270,15 @@
     gap: 6px;
     min-height: 36px;
     padding: 0 8px;
+    border-radius: 0;
     text-align: left;
     background: var(--bg);
     border: 1px solid var(--line);
     color: var(--ink);
+    transition:
+      border-color 0.14s ease,
+      translate 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.14s ease;
   }
   .bt b {
     font-size: 13px;
@@ -362,12 +314,16 @@
     align-items: baseline;
     gap: 8px;
     padding: 0 8px;
+    border-radius: 0;
     background: none;
     border: 1px dashed var(--line);
     color: var(--ink);
     font:
       700 12px 'Space Mono',
       monospace;
+    transition:
+      border-color 0.14s ease,
+      color 0.14s ease;
   }
   .bmore small {
     font-weight: 400;
@@ -378,37 +334,15 @@
     border-color: var(--acc);
     color: var(--acc);
   }
+  html.calm .row.draft .pplus,
+  html.calm .row.draft .px,
+  html.calm .bubt [role='tab'],
+  html.calm .bubt .bx,
+  html.calm .bt,
+  html.calm .bmore {
+    transition: none;
+  }
   @media (max-width: 719px) {
-    .shell {
-      grid-template-columns: 30px minmax(0, 1fr);
-      --bw: 12px;
-      --bdy: 6px;
-    }
-    .shell > .node {
-      grid-column: 1;
-    }
-    .shell.L > .pleaf,
-    .shell.R > .pleaf {
-      grid-column: 2;
-      justify-self: start;
-    }
-    .shell.L > .pleaf > .lnk {
-      right: auto;
-      left: calc(-1 * var(--bw) - 2px);
-    }
-    .shell.L > .pleaf > .lnk svg {
-      scale: none;
-    }
-    .pleaf > .lnk .bd {
-      display: none;
-    }
-    .pleaf > .lnk .bm {
-      display: block;
-    }
-    .shell.L > .pleaf > .px {
-      left: auto;
-      right: 3px;
-    }
     .btl {
       grid-template-columns: minmax(0, 1fr);
     }

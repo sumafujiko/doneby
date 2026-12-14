@@ -4,10 +4,11 @@
 // other side. A small move first only leans the leaf (and lights the other half); letting go before that, or
 // moving mostly up or down, springs it back. Up/down (time order) is the vertical drag in tree.ts.
 import type { Item } from '../../core/types'
-import { isPlay } from '../../core/plan'
+import { D, isPlay } from '../../core/plan'
 import { S } from '../../core/state'
 import { questSignal } from '../onboarding/quest'
-import { save } from '../../core/store'
+import { save, saveSet } from '../../core/store'
+import { autoSideId, sideForItem } from '../../core/timeline'
 import { $, q } from '../../core/util'
 import { render } from '../render'
 
@@ -108,10 +109,28 @@ const spineX = () => {
   return lr.left + lr.width / 2
 }
 
-/** Press near the spine: lean with the pointer, and turn over once the flick is clear. */
-export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement) {
+/** Save a manual Edit-mode side flip; if auto-side was locking sides, pin existing leaves and return to 'alt'. */
+function commitSide(it: Item, to: 'L' | 'R') {
+  const prevAuto = autoSideId(S.set.autoSide)
+  if (prevAuto !== 'alt') {
+    const vis = D().items.filter(i => i.status !== 'dropped')
+    vis.forEach((v, ix) => {
+      if (v.id !== it.id) v.side = sideForItem(v, ix, prevAuto)
+    })
+    S.set.autoSide = 'alt'
+    saveSet()
+  }
+  it.side = to
+  save()
+}
+
+/** Press near the spine (or swipe horizontally from the card body): lean with the pointer, and turn over once clear. */
+export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement, curEv?: PointerEvent) {
   if (r.dataset.turning) return
   e.preventDefault()
+  try {
+    getSelection()?.removeAllRanges()
+  } catch (_) {}
   const card = q('.it', r),
     to = sideOf(r) === 'R' ? 'L' : 'R',
     dir = to === 'R' ? 1 : -1,
@@ -210,6 +229,7 @@ export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement) {
   document.addEventListener('pointermove', mv)
   document.addEventListener('pointerup', up)
   document.addEventListener('pointercancel', up)
+  if (curEv) mv(curEv)
 }
 
 /** The release after a turn must not also count as a click on whatever is under the pointer. */
@@ -236,8 +256,7 @@ export function turnTo(it: Item, r: HTMLElement, to: 'L' | 'R', after?: () => vo
     after?.()
   }
   if (S.RM || !matchMedia('(min-width:720px)').matches) {
-    it.side = to
-    save()
+    commitSide(it, to)
     unfold(r)
     return done()
   }
@@ -261,8 +280,7 @@ export function turnTo(it: Item, r: HTMLElement, to: 'L' | 'R', after?: () => vo
     // edge-on: take the other side's mirrored layout, then finish the turn from the far side of the spine
     r.classList.remove('L', 'R')
     r.classList.add(to)
-    it.side = to
-    save()
+    commitSide(it, to)
     card.style.transformOrigin = spineX() - card.getBoundingClientRect().left + 'px 50%'
     const a2 = card.animate(
       [

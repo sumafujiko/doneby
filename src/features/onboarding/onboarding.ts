@@ -93,8 +93,8 @@ export function openOnboarding() {
       tag = '05 · QUICK QUESTIONS'
       title = 'Where are you?'
       body =
-        '<p class="ob-body">Pick the nearest city. doneby works out sunrise and sunset from it, so you can see ' +
-        'which tasks fall after dark. Nothing leaves your device.</p>'
+        '<p class="ob-body">Pick the nearest city so sunrise and sunset sync directly to your timeline clock — ' +
+        'showing daylight, golden dusk, and night hours across your schedule. Nothing leaves your device.</p>'
       art =
         '<select class="tin ob-city" id="obCity" aria-label="Nearest city"><option value="">Don’t show day and night</option>' +
         CITIES.map(
@@ -174,6 +174,7 @@ export function openOnboarding() {
         if (v) S.set.city = v
         else delete S.set.city
         saveSet()
+        S.pendingRender = true
       }
     }
     const next = () => {

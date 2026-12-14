@@ -54,6 +54,8 @@ export interface Item {
   group?: string
   /** optional checklist steps (alternative to reps) */
   checks?: CheckItem[]
+  /** unfinished new leaf saved in the plan until the user picks an activity or removes it */
+  draft?: boolean
 }
 
 export interface Cup {
@@ -176,8 +178,10 @@ export interface Settings {
   quest?: number | 'done'
   /** play mode shows the spine to scale (edit mode always does); off: the compact overview */
   playScale?: boolean
-  /** edit mode: false = the overview instead of to scale */
-  editScale?: boolean
+  /** equipped wake-up pixel sprite id (defaults to 'rooster') */
+  wakeSprite?: string
+  /** equipped finish pixel sprite id (defaults to 'moon') */
+  finishSprite?: string
 }
 
 export interface Timer {

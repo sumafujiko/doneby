@@ -15,8 +15,13 @@ import { rarityDef, rarityOf, treeStyleId } from '../../core/themes'
 import { autoSideId, isPastInEdit, sideForItem } from '../../core/timeline'
 import { SIZE_NAME } from './resize'
 import { branchHTML } from './branch'
+import { isRepEditing } from './bind'
 
 const TICK = PX_CHECK
+
+/** Crisp 7 × 7 square-pixel plus icon for unfinished draft leaves. */
+const PLUS =
+  '<svg viewBox="0 0 7 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="1" height="7"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="1" width="3" height="1" opacity=".35"/><rect x="2" y="5" width="3" height="1" opacity=".35"/></svg>'
 
 export const GRIP =
   '<svg viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges"><rect x="3" y="2" width="2" height="2"/><rect x="9" y="2" width="2" height="2"/><rect x="3" y="6" width="2" height="2"/><rect x="9" y="6" width="2" height="2"/><rect x="3" y="10" width="2" height="2"/><rect x="9" y="10" width="2" height="2"/></svg>'
@@ -62,9 +67,9 @@ function gridStyle(it: Item) {
 /** A rest's hover text: the rest after rep k (1-based), before rep k + 1. */
 const restTip = (rs: number, k: number) => rs + ' min rest between rep ' + k + ' and rep ' + (k + 1)
 
-/** The last activity on the plan (it always gets a + underneath). */
+/** The last real activity on the plan (it always gets a + underneath). */
 const lastVisId = () => {
-  const v = D().items.filter(i => i.status !== 'dropped')
+  const v = D().items.filter(i => i.status !== 'dropped' && !i.draft)
   return v.length ? v[v.length - 1].id : ''
 }
 
@@ -271,10 +276,12 @@ function breakHTML(it: Item, done: boolean, play: boolean) {
   )
 }
 
-/** + and − rep controls shown on eligible leaves in edit mode. */
-function repControlsHTML(it: Item, isR: boolean, nR: number) {
+/** + and − rep controls anchored below eligible leaves (inside .lfoot) in edit mode. */
+function repControlsHTML(it: Item, isR: boolean, nR: number, active: boolean) {
   return (
-    '<span class="rctl">' +
+    '<span class="rctl' +
+    (active ? ' active' : '') +
+    '">' +
     (it.w === 'major' || it.w === 'xl' || isR
       ? '<button class="radd" aria-label="' +
         (isR ? 'Add a rep to ' : 'Add reps to ') +
@@ -290,7 +297,7 @@ function repControlsHTML(it: Item, isR: boolean, nR: number) {
     '"' +
     (isR && canRemoveRep(it) ? '' : ' aria-disabled="true"') +
     '>−</button>' +
-    '</span><i class="rglow" aria-hidden="true"></i>'
+    '</span>'
   )
 }
 
@@ -313,9 +320,10 @@ function resizeHandlesHTML(it: Item) {
 }
 
 export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null | undefined, ix: number) {
-  const done = it.status === 'done',
-    isC = !!(c && c.id === it.id),
-    isR = isRep(it),
+  const draft = !!it.draft,
+    done = !draft && it.status === 'done',
+    isC = !draft && !!(c && c.id === it.id),
+    isR = !draft && isRep(it),
     minor = it.w === 'minor',
     side = sideForItem(it, ix, autoSideId(S.set.autoSide)),
     ld = lastDone(),
@@ -325,6 +333,62 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     past = isPastInEdit(it, p.map, Date.now(), play),
     ed = !done && !play // the plan can be changed here (edit mode, not finished)
   const time = done ? (it.early ? 'earlier' : hm(it.doneAt)) : isC ? 'now' : hm(p.map[it.id])
+  const tier = rarityOf(it.w, findModule(moduleIdOf(it))?.rarity)
+
+  // Unfinished saved draft leaf: renders as a real keyed .row so drag, resize, scissors snip, and 3D spine swipe all work
+  if (draft) {
+    return (
+      '<div class="row ' +
+      side +
+      (it.w === 'xl' ? ' xl' : it.w === 'major' ? ' big' : '') +
+      (minor ? ' minor' : '') +
+      ' draft' +
+      (past ? ' past' : '') +
+      (atNight(p.map[it.id]) ? ' night' : '') +
+      '" data-id="' +
+      esc(it.id) +
+      '" data-tier="' +
+      tier +
+      '"' +
+      gridStyle(it) +
+      '>' +
+      breakHTML(it, false, play) +
+      '<span class="node"></span><div class="it"><span class="lnk">' +
+      branchHTML(it.w, it.id, treeStyleId(S.set.treeStyle)) +
+      '</span>' +
+      '<button class="lsnip" aria-label="Snip unfinished leaf from plan" title="Snip leaf">' +
+      SCISSORS +
+      '</button>' +
+      '<span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
+      '<span class="swz" aria-hidden="true">' +
+      SWZ +
+      '</span>' +
+      resizeHandlesHTML(it) +
+      '<button class="h" aria-label="Reorder unfinished leaf (drag, or use arrow keys)">' +
+      GRIP +
+      '<span class="vwz" aria-hidden="true">' +
+      VWZ +
+      '<i></i>' +
+      VWZ +
+      '</span></button>' +
+      '<div class="nm">' +
+      '<button class="pplus" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose what the new leaf is">' +
+      '<span class="pplusIc">' +
+      PLUS +
+      '</span><span class="pplusLbl">new leaf</span></button>' +
+      '<button class="px" aria-label="Remove unfinished leaf" title="Remove">✕</button>' +
+      '</div>' +
+      '<div class="tm" data-tip="' +
+      it.m +
+      ' min placeholder"><b>' +
+      (time || '--:--') +
+      '</b><span class="ln">' +
+      it.m +
+      'm</span></div>' +
+      '</div></div>'
+    )
+  }
+
   const nR = it.reps || 0,
     rsAll = isR ? rest(it) : 0
   // with reps: the rests between them as a quiet summary, e.g. 3×25m (+ rests · 10m); none after the last rep
@@ -336,6 +400,8 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
       (nR > 1 && rsAll ? ' <i class="rsum">(+ rests · ' + (nR - 1) * rsAll + 'm)</i>' : '')
     : it.m + 'm'
   const hasC = hasChecks(it)
+  const showRepCtl = ed && !hasC && (it.w === 'major' || it.w === 'xl' || (isR && !minor))
+  const repEd = showRepCtl && isRepEditing(it.id)
   const subs = isR ? repSubsHTML(it, p.map[it.id], isC, done, dev, play) : hasC ? checkSubsHTML(it, done) : ''
   const ic = it.ic ? '<span class="ic" aria-hidden="true">' + esc(it.ic) + '</span>' : ''
   // the time's hover note: its length, and its reps and the rest between them
@@ -349,7 +415,6 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
       totalMinutes(it, rsAll) +
       ' min in all'
     : it.m + ' min'
-  const tier = rarityOf(it.w, findModule(moduleIdOf(it))?.rarity)
   return (
     '<div class="row ' +
     side +
@@ -363,6 +428,7 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     (minor ? ' minor' : '') +
     (locked ? ' locked' : '') +
     (it.skin === 'rarity' ? ' rar' : '') +
+    (repEd ? ' repEdit' : '') +
     '" data-id="' +
     esc(it.id) +
     '" data-tier="' +
@@ -380,9 +446,6 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
         ' from plan" title="Snip leaf">' +
         SCISSORS +
         '</button>'
-      : '') +
-    (ed && !hasC && (it.w === 'major' || it.w === 'xl' || (isR && !minor))
-      ? repControlsHTML(it, isR, nR)
       : '') +
     '<span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
     (ed ? '<span class="swz" aria-hidden="true">' + SWZ + '</span>' : '') +
@@ -455,12 +518,14 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
       : '') +
     '</div>' +
     subs +
-    // underneath the leaf (edit mode): + to add the next activity, centred.
-    // The last leaf always has the +, even when it is finished.
+    // underneath the leaf (edit mode): + to add the next activity (centred) and rep + − at the outer bottom edge.
+    // The last real leaf always has the +, even when it is finished.
     (!play && (ed || it.id === lastVisId())
       ? '<div class="lfoot"><button class="ins" aria-label="Add the next activity, after ' +
         esc(title(it)) +
-        '"><i>+</i></button></div>'
+        '"><i>+</i></button>' +
+        (showRepCtl ? repControlsHTML(it, isR, nR, repEd) : '') +
+        '</div>'
       : '') +
     '</div>'
   )

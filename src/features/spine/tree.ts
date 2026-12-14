@@ -1,7 +1,7 @@
 // The plan tree: keyed reconciliation on the spine (renderList + rowCache + morph), empty day view, and starting play.
 // Row markup lives in row.ts, visual effects in rowfx.ts, spine progress in prog.ts, drag in drag.ts, events in bind.ts.
 import type { Item } from '../../core/types'
-import { D, cur, dur, fromTpl, hasPlan, project } from '../../core/plan'
+import { D, cur, dur, fromTpl, hasPlan, isPlay, project } from '../../core/plan'
 import { computeSections } from '../../core/sections'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
@@ -57,7 +57,8 @@ export function renderList() {
     d = D(),
     p = project(),
     c = cur(),
-    vis = d.items.filter(i => i.status !== 'dropped')
+    play = isPlay(),
+    vis = d.items.filter(i => i.status !== 'dropped' && (!play || !i.draft))
   if (!vis.length) return renderEmpty(list)
   const em = q('.empty', list)
   if (em) em.remove()

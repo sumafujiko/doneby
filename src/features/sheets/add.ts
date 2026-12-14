@@ -13,7 +13,8 @@ import { advance } from '../spine/actions'
 import { openImport } from '../io/io'
 import { openModule, openModules } from '../modules/modules'
 import { openPlans } from '../plans/plans'
-import { bindPressGroup, bindSheetTabs, box, chipRow, closeSheet, openSheet, stepper } from './sheet'
+import { closePopover, openPopover } from './popover'
+import { bindPressGroup, bindSheetTabs, chipRow, closeSheet, sheet, stepper } from './sheet'
 
 const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'anchor' }
 const SIZE_HINT: Record<Size, string> = {
@@ -44,7 +45,7 @@ const keyOf = (t: CardTpl) => (t.k && DEF[t.k] ? t.k : 't:' + t.t)
 export function addChoices() {
   const have = new Set(
     D()
-      .items.filter(i => i.status !== 'dropped')
+      .items.filter(i => i.status !== 'dropped' && !i.draft)
       .map(i => (i.k !== 'c' && DEF[i.k] ? i.k : 't:' + title(i))),
   )
   const fresh = (t: CardTpl | null): t is CardTpl => !!t && !have.has(keyOf(t))
@@ -136,17 +137,8 @@ function addTileHTML(x: CardTpl, i: number, w: Size) {
   )
 }
 
-function addSheetHTML(
-  heading: string,
-  activeTab: 'general' | 'create',
-  w: Size,
-  gen: CardTpl[],
-  yours: CardTpl[],
-) {
+function addSheetHTML(activeTab: 'general' | 'create', w: Size, gen: CardTpl[], yours: CardTpl[]) {
   return (
-    '<h4>' +
-    heading +
-    '</h4>' +
     '<div class="addtabs" role="tablist" aria-label="Add activity">' +
     '<button role="tab" id="atGen" data-tab="general" aria-selected="' +
     (activeTab === 'general') +
@@ -259,9 +251,42 @@ function bindQuickOneOff(root: HTMLElement, getW: () => Size, add: (tpl: CardTpl
   }
 }
 
-/** The Add sheet: two tabs — General, and Create your own. With `afterId`, the new leaf goes right after that one. */
-export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'general') {
-  const root: HTMLElement = box
+function visibleAnchor(el: HTMLElement | null): HTMLElement | null {
+  if (!el || !el.isConnected) return null
+  const r = el.getBoundingClientRect()
+  if (r.width === 0 || r.height === 0) return null
+  if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return null
+  return el
+}
+
+function defaultAddAnchor(afterId?: string): HTMLElement | null {
+  if (afterId === ADD_EARLIER) {
+    const pw = visibleAnchor(document.getElementById('preWakeAdd'))
+    if (pw) return pw
+  }
+  if (document.body.classList.contains('play')) {
+    const na =
+      visibleAnchor(document.getElementById('nowAdd')) || visibleAnchor(document.getElementById('pAdd'))
+    if (na) return na
+  }
+  const ea = visibleAnchor(document.getElementById('emptyAdd'))
+  if (ea) return ea
+  return visibleAnchor(document.getElementById('addBtn'))
+}
+
+/** The Add thinking-box: two tabs — General, and Create your own. With `afterId`, the new leaf goes right after that one. */
+export function openAdd(
+  afterId?: string,
+  anchorOrTab?: HTMLElement | 'general' | 'create' | null,
+  tabArg: 'general' | 'create' = 'general',
+) {
+  const initialTab: 'general' | 'create' =
+    anchorOrTab === 'general' || anchorOrTab === 'create' ? anchorOrTab : tabArg
+  const anchor =
+    anchorOrTab === undefined || anchorOrTab === 'general' || anchorOrTab === 'create'
+      ? defaultAddAnchor(afterId)
+      : visibleAnchor(anchorOrTab)
+
   const earlier = afterId === ADD_EARLIER
   const afterIt = afterId && !earlier ? D().items.find(i => i.id === afterId) : undefined
   const { gen, mods, lib } = addChoices()
@@ -270,19 +295,27 @@ export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'ge
   // size comes first and applies to whatever is added: small = one task (no reps), medium, big (reps)
   let w: Size = 'mid'
   let open: number | null = null
-  const heading = earlier
+  const label = earlier
     ? 'Add earlier (before now)'
     : afterIt
-      ? 'Add after ' + esc(title(afterIt))
+      ? 'Add after ' + title(afterIt)
       : 'Add to today'
 
-  root.innerHTML = addSheetHTML(heading, initialTab, w, gen, yours)
-  openSheet()
+  if (!sheet.hidden) closeSheet()
+
+  const root = openPopover(anchor, {
+    id: 'add-popover',
+    label,
+    width: 420,
+    maxHeight: 560,
+    className: 'addPop',
+    html: addSheetHTML(initialTab, w, gen, yours),
+  })
 
   const add = (t: CardTpl) => {
     addTemplate(t, afterId)
     S.pendingRender = true
-    closeSheet()
+    closePopover()
   }
   const openDetails = (i: number) => {
     open = i
@@ -332,10 +365,18 @@ export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'ge
       }),
   )
   bindQuickOneOff(root, () => w, add)
-  q('#cNewMod', root).onclick = () =>
-    openModule(undefined, { afterId, onBack: () => openAdd(afterId, 'create') })
-  q('#cAllMods', root).onclick = () => openModules()
-  q('#cGrp', root).onclick = () => openPlans('groups', afterId)
-  q('#cImp', root).onclick = () => openImport()
-  q('#cx', root).onclick = closeSheet
+  q('#cNewMod', root).onclick = () => {
+    closePopover(false)
+    openModule(undefined, { afterId, onBack: () => openAdd(afterId, anchor, 'create') })
+  }
+  q('#cAllMods', root).onclick = () => {
+    closePopover(false)
+    openModules()
+  }
+  q('#cGrp', root).onclick = () => openPlans('groups', anchor, afterId)
+  q('#cImp', root).onclick = () => {
+    closePopover(false)
+    openImport()
+  }
+  q('#cx', root).onclick = () => closePopover()
 }

@@ -1,9 +1,10 @@
 // Live XP & Level tracking, Unlock-All preference, and square-pixel floating XP badge.
+import { findModule, moduleIdOf } from '../../core/modules'
 import { D, DATE } from '../../core/plan'
 import { S } from '../../core/state'
 import { listDays } from '../../core/store'
-import type { Day } from '../../core/types'
-import { levelFromXP, totalXP, type LevelInfo } from '../../core/xp'
+import type { Day, Item } from '../../core/types'
+import { levelFromXP, totalXP, xpForItem, type LevelInfo } from '../../core/xp'
 
 const UNLOCK_KEY = 'dp-xp-unlock'
 
@@ -15,12 +16,22 @@ export function allDaysWithToday(): Day[] {
   return [...map.values()]
 }
 
-/** Live XP & Level info across all saved days plus today. */
-export function currentXP(): LevelInfo {
-  return levelFromXP(totalXP(allDaysWithToday()))
+/** Resolve a leaf's explicit module rarity override (e.g. 'anchor') from `S.set.mods`. */
+export function moduleRarityFor(it: Item): string | undefined {
+  return findModule(moduleIdOf(it))?.rarity
 }
 
-/** Whether the user has toggled "Unlock all skins" to preview/use locked bonus skins. */
+/** XP awarded for a single leaf using live module rarity overrides from `S.set.mods`. */
+export function xpForTodayItem(it: Item): number {
+  return xpForItem(it, moduleRarityFor(it))
+}
+
+/** Live XP & Level info across all saved days plus today (including module rarity overrides & streaks). */
+export function currentXP(): LevelInfo {
+  return levelFromXP(totalXP(allDaysWithToday(), moduleRarityFor))
+}
+
+/** Whether the user has toggled "Unlock all skins" to preview/use locked bonus skins & sprites. */
 export function isUnlockAll(): boolean {
   try {
     return localStorage.getItem(UNLOCK_KEY) === '1'

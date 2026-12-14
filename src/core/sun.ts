@@ -127,3 +127,156 @@ export function isNight(t: number, city: { lat: number; lon: number }) {
   }
   return true
 }
+
+export type SkyPhase = 'day' | 'dawn' | 'dusk' | 'night'
+
+/** Length of dawn/dusk twilight transition (minutes) around sunrise and sunset. */
+export const TWILIGHT_MIN = 45
+const TWILIGHT_MS = TWILIGHT_MIN * 60_000
+const DAY_MS = 864e5
+
+/** Theme-friendly CSS color tokens for each stage of the real-hour sky wash. */
+export const SKY_COLORS = {
+  day: 'var(--sky-day)',
+  dawn: 'var(--sky-dawn)',
+  dusk: 'var(--sky-dusk)',
+  twilight: 'var(--sky-twilight)',
+  night: 'var(--sky-night)',
+} as const
+
+export interface SkyStop {
+  /** Normalized position along [t0, t1], in [0, 1] */
+  pos: number
+  /** Clock timestamp (ms) */
+  t: number
+  /** Solar phase at this stop */
+  phase: SkyPhase
+  /** CSS color token or blended color-mix() for this stop */
+  color: string
+}
+
+/**
+ * Which part of the solar cycle `t` falls in for this city:
+ * - 'day': full daylight (more than 45 min after sunrise and 45 min before sunset)
+ * - 'dawn': ~45-min dawn/sunrise transition around sunrise
+ * - 'dusk': ~45-min golden sunset/dusk twilight transition around sunset
+ * - 'night': full night
+ */
+export function skyPhaseAt(t: number, city: { lat: number; lon: number }): SkyPhase {
+  let polarDay = false
+  let inDawn = false
+  let inDusk = false
+  for (const k of [-2, -1, 0, 1, 2]) {
+    const s = sunTimes(t + k * DAY_MS, city.lat, city.lon)
+    if (s.rise === null) {
+      if (k === 0 && !s.night) polarDay = true
+      continue
+    }
+    const tw = Math.min(TWILIGHT_MS, Math.max(0, (s.set - s.rise) / 2))
+    if (t > s.rise + tw && t < s.set - tw) return 'day'
+    const mid = (s.rise + s.set) / 2
+    if (t >= s.rise - TWILIGHT_MS && t <= s.rise + tw && t < mid) inDawn = true
+    if (t >= s.set - tw && t <= s.set + TWILIGHT_MS && t >= mid) inDusk = true
+  }
+  if (polarDay) return 'day'
+  if (inDusk) return 'dusk'
+  if (inDawn) return 'dawn'
+  return 'night'
+}
+
+interface SkyPoint {
+  t: number
+  phase: SkyPhase
+  color: string
+}
+
+function solarControlPoints(t0: number, t1: number, city: { lat: number; lon: number }): SkyPoint[] {
+  const d0 = Math.floor(t0 / DAY_MS) - 2
+  const d1 = Math.floor(t1 / DAY_MS) + 2
+  const spans: { rise: number; set: number }[] = []
+  for (let d = d0; d <= d1; d++) {
+    const s = sunTimes(d * DAY_MS + 432e5, city.lat, city.lon)
+    if (s.rise !== null && s.set !== null) spans.push({ rise: s.rise, set: s.set })
+  }
+  spans.sort((a, b) => a.rise - b.rise)
+  const pts: SkyPoint[] = []
+  for (let i = 0; i < spans.length; i++) {
+    const { rise, set } = spans[i]
+    const twDay = Math.min(TWILIGHT_MS, Math.max(0, (set - rise) / 2))
+    const prevNight = i > 0 ? rise - spans[i - 1].set : DAY_MS
+    const nextNight = i + 1 < spans.length ? spans[i + 1].rise - set : DAY_MS
+    const twPre = Math.min(TWILIGHT_MS, Math.max(0, prevNight / 2))
+    const twPost = Math.min(TWILIGHT_MS, Math.max(0, nextNight / 2))
+
+    if (prevNight >= 2 * TWILIGHT_MS) {
+      pts.push({ t: rise - TWILIGHT_MS, phase: 'night', color: SKY_COLORS.night })
+    }
+    if (twPre > 0) {
+      pts.push({ t: Math.round(rise - twPre * 0.45), phase: 'dawn', color: SKY_COLORS.twilight })
+    }
+    pts.push({ t: rise, phase: 'dawn', color: SKY_COLORS.dawn })
+    pts.push({ t: Math.round(rise + twDay), phase: 'day', color: SKY_COLORS.day })
+    if (set - twDay > rise + twDay + 1000) {
+      pts.push({ t: Math.round(set - twDay), phase: 'day', color: SKY_COLORS.day })
+    }
+    pts.push({ t: set, phase: 'dusk', color: SKY_COLORS.dusk })
+    if (twPost > 0) {
+      pts.push({ t: Math.round(set + twPost * 0.5), phase: 'dusk', color: SKY_COLORS.twilight })
+    }
+    if (nextNight >= 2 * TWILIGHT_MS) {
+      pts.push({ t: set + TWILIGHT_MS, phase: 'night', color: SKY_COLORS.night })
+    }
+  }
+  return pts
+}
+
+function colorAtPoint(t: number, pts: SkyPoint[], city: { lat: number; lon: number }): string {
+  if (!pts.length) return skyPhaseAt(t, city) === 'day' ? SKY_COLORS.day : SKY_COLORS.night
+  if (t <= pts[0].t) return pts[0].color
+  if (t >= pts[pts.length - 1].t) return pts[pts.length - 1].color
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i],
+      b = pts[i + 1]
+    if (t >= a.t && t <= b.t) {
+      if (a.color === b.color || b.t <= a.t) return a.color
+      const pct = Math.round(((t - a.t) / (b.t - a.t)) * 100)
+      if (pct <= 0) return a.color
+      if (pct >= 100) return b.color
+      return `color-mix(in srgb, ${b.color} ${pct}%, ${a.color})`
+    }
+  }
+  return SKY_COLORS.night
+}
+
+/**
+ * Compute smooth daylight → golden sunset/twilight → night gradient stops across any clock span [t0, t1]
+ * using real sunrise & sunset times for `city`.
+ */
+export function skyGradientStops(t0: number, t1: number, city: { lat: number; lon: number }): SkyStop[] {
+  if (t1 <= t0) {
+    const phase = skyPhaseAt(t0, city)
+    const color =
+      phase === 'day'
+        ? SKY_COLORS.day
+        : phase === 'dawn'
+          ? SKY_COLORS.dawn
+          : phase === 'dusk'
+            ? SKY_COLORS.dusk
+            : SKY_COLORS.night
+    return [
+      { pos: 0, t: t0, phase, color },
+      { pos: 1, t: t0, phase, color },
+    ]
+  }
+  const pts = solarControlPoints(t0, t1, city)
+  const span = t1 - t0
+  const stops: SkyStop[] = [
+    { pos: 0, t: t0, phase: skyPhaseAt(t0, city), color: colorAtPoint(t0, pts, city) },
+  ]
+  for (const p of pts) {
+    if (p.t <= t0 + 1000 || p.t >= t1 - 1000) continue
+    stops.push({ pos: (p.t - t0) / span, t: p.t, phase: p.phase, color: p.color })
+  }
+  stops.push({ pos: 1, t: t1, phase: skyPhaseAt(t1, city), color: colorAtPoint(t1, pts, city) })
+  return stops
+}

@@ -13,7 +13,7 @@ import { addChoices, addTemplate } from './add'
 import { box, closeSheet, openSheet, shake } from './sheet'
 
 const MAX = 12
-let n = 3
+let n = 1
 
 interface Pick {
   tpl: CardTpl | null
