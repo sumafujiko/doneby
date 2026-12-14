@@ -1208,6 +1208,10 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   ghost.style.setProperty('--cy', r.offsetHeight - itH / 2 + 'px')
   ghost.style.setProperty('--ih', itH + 'px')
   const side0: 'L' | 'R' = r.classList.contains('L') ? 'L' : 'R'
+  // the open root where the leaf would land: a branch stub grows out of the spine toward the leaf's side, and
+  // grows again each time the slot moves (moving it restarts the animation)
+  ghost.classList.add(side0)
+  ghost.innerHTML = '<i class="stub" aria-hidden="true"></i>'
   // the card may only travel between the wake-up node and the awake/by node, and the page only scrolls that far
   const capS = $('capS'),
     capB = $('capB'),

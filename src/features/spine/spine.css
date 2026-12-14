@@ -3407,3 +3407,68 @@
     display: none;
   }
 }
+
+@layer look {
+  /* the open root at the landing slot while dragging: a dashed branch stub grows from the spine, then hums */
+  /* (above the lifted leaf, which hovers right over its slot) */
+  #list .slot:has(> .stub) {
+    z-index: 5;
+  }
+  #list .slot > .stub {
+    position: absolute;
+    top: calc(var(--cy, 50%) - 1px);
+    left: 50%;
+    width: 64px;
+    height: 2px;
+    z-index: 60;
+    transform-origin: 0 50%;
+    background: repeating-linear-gradient(90deg, var(--energy, var(--acc)) 0 4px, transparent 4px 8px);
+    animation:
+      stubGrow 0.3s steps(5, end) both,
+      stubHum 0.6s 0.3s steps(2, end) infinite;
+  }
+  #list .slot.L > .stub {
+    left: auto;
+    right: 50%;
+    transform-origin: 100% 50%;
+  }
+  /* its tip: a pixel bud where the leaf will attach */
+  #list .slot > .stub::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    right: -4px;
+    width: 8px;
+    height: 8px;
+    background: var(--energy, var(--acc));
+  }
+  #list .slot.L > .stub::after {
+    right: auto;
+    left: -4px;
+  }
+  @keyframes stubGrow {
+    from {
+      scale: 0 1;
+    }
+  }
+  @keyframes stubHum {
+    50% {
+      opacity: 0.5;
+    }
+  }
+  @media (max-width: 719px) {
+    #list .slot > .stub,
+    #list .slot.L > .stub {
+      left: 15px;
+      right: auto;
+      transform-origin: 0 50%;
+    }
+    #list .slot.L > .stub::after {
+      left: auto;
+      right: -4px;
+    }
+  }
+  html.calm #list .slot > .stub {
+    animation: none;
+  }
+}
