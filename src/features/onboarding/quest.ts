@@ -81,7 +81,7 @@ function starter(): [string, string] {
 
 /** One line of personality for each level reached. */
 const CHEERS = [
-  'Nice. Your tree has its first leaf.',
+  'Nice. Your tree is growing.',
   'Pinned to the clock. That’s real time now.',
   'Got it.',
   'Look at that, a plan.',
@@ -100,19 +100,21 @@ const STEPS: Step[] = [
     act: () => [['Begin', () => next()]],
   },
   {
-    title: 'Add an activity',
+    title: 'Sketch your day',
     hint: () => {
       const mine = PURPOSES.filter(([id]) => S.set.purposes?.includes(id)).map(p => p[1])
       return (
-        'Tap the + on the tree and pick something you want to do today' +
-        (mine.length ? ', like ' + mine.slice(0, 2).join(' or ') : '') +
-        '.'
+        'Tap “What’s your first task?”. Say how many things you want to do, pick what they are' +
+        (mine.length ? ' (' + mine.slice(0, 2).join(', ') + '…)' : '') +
+        ' and when each starts. Then build your tree.'
       )
     },
     aim: '#emptyAdd',
     ok: () => leaves() >= 1,
   },
   {
+    // the starter already pins every task to its time: only asked when the first one has none
+    skip: () => typeof firstLeaf()?.at === 'number',
     title: () => 'When does ' + (firstLeaf()?.t || 'it') + ' start?',
     hint: 'Leaves sit on real clock time. Set when it starts and how long it takes.',
     enter: () => setTimeout(timePrompt, 350),
