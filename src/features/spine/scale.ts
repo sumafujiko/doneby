@@ -135,7 +135,7 @@ function zoomBar(day0: number) {
       )
       .join('') +
     (lens && !qs.some(on) ? '<span class="zl">' + hm(lens.t0) + '–' + hm(lens.t1) + '</span>' : '') +
-    '<small class="zh">ctrl + wheel to zoom</small>'
+    '<small class="zh">mouse wheel over the spine to zoom</small>'
   bar.querySelectorAll<HTMLButtonElement>('button').forEach(
     b =>
       (b.onclick = () => {
@@ -275,10 +275,22 @@ function bars() {
   }
 }
 
+/** half the width of the band around the spine where the wheel zooms, px */
+const BAND = 36
+function onSpine(x: number) {
+  const n = document.querySelector<HTMLElement>('.capE i')
+  if (!n) return false
+  const r = n.getBoundingClientRect()
+  return Math.abs(x - (r.left + r.width / 2)) <= BAND
+}
+
 /** Ctrl + mouse wheel (or a trackpad pinch) over the tree zooms the day around the pointer. */
 function onWheel(e: WheelEvent) {
-  if (!e.ctrlKey || !document.body.classList.contains('scaled')) return
+  if (!document.body.classList.contains('scaled')) return
   if (!(e.target as HTMLElement).closest?.('#list, .dayEdge, #zoomBar')) return
+  // the mouse wheel zooms over the spine (a band either side of it); anywhere else it scrolls the page as usual.
+  // ctrl + wheel (or a trackpad pinch) zooms anywhere on the tree.
+  if (!e.ctrlKey && !onSpine(e.clientX)) return
   e.preventDefault()
   const yPage = e.clientY + scrollY,
     t = tIn(page, yPage)
@@ -307,7 +319,24 @@ export function bindScaleBtn() {
     cancelAnimationFrame(raf)
     raf = requestAnimationFrame(applyScale)
   })
+  // ...and when the tree itself gets narrower or wider (the list panel opening or closing beside it)
+  let lastW = 0
+  new ResizeObserver(([e]) => {
+    const w = Math.round(e.contentRect.width)
+    if (w === lastW) return
+    lastW = w
+    cancelAnimationFrame(raf)
+    raf = requestAnimationFrame(applyScale)
+  }).observe($('list'))
   document.addEventListener('wheel', onWheel, { passive: false })
+  // over the spine the cursor shows that the wheel zooms there
+  document.addEventListener('pointermove', e => {
+    const on =
+      document.body.classList.contains('scaled') &&
+      !!(e.target as HTMLElement).closest?.('#list, .dayEdge') &&
+      onSpine(e.clientX)
+    document.body.classList.toggle('spineHover', on)
+  })
   b.onclick = () => {
     S.set.playScale = !S.set.playScale
     saveSet()

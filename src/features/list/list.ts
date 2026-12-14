@@ -10,7 +10,7 @@ import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { markDone, stopTimer, undo } from '../spine/actions'
 import { render } from '../render'
-import { openDur } from '../sheets/sheet'
+import { openListEditor, syncListEditor } from './editor'
 import { GRIP, commit } from '../spine/tree'
 import { valueText } from '../../core/modules'
 
@@ -98,10 +98,11 @@ export function renderPlist() {
     $('capEt').textContent +
     '</b></span>' +
     (d.bed ? '<span>bed <b>' + hm(d.bed) + '</b></span>' : '')
-  if (h + ft === plHTML) return
+  if (h + ft === plHTML) return syncListEditor()
   plHTML = h + ft
   $('plo').innerHTML = h
   $('plf').innerHTML = ft
+  queueMicrotask(syncListEditor)
   $('plo')
     .querySelectorAll<HTMLElement>('li[data-id]')
     .forEach(li => {
@@ -128,7 +129,7 @@ export function renderPlist() {
           undo(it)
         }
       if (it.status === 'done' || play) return
-      q('.plt', li).onclick = () => openDur(it)
+      q('.plt', li).onclick = () => openListEditor(it.id)
       const g = q('.plg', li)
       g.onkeydown = e => {
         if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
@@ -141,7 +142,6 @@ export function renderPlist() {
       }
       q('.plr', li).onclick = () => plRemove(it)
     })
-  $('plAdd').onclick = () => $('addBtn').click()
 }
 // move a card one place up or down among the cards still to do (finished cards stay on top)
 export function plMove(it: Item, dir: number) {

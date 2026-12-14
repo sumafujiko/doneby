@@ -247,21 +247,151 @@
       opacity: 1;
     }
   }
-  .plAdd {
-    margin: 4px 16px auto;
+  /* quick add: one line, Enter adds */
+  .plQ {
+    display: flex;
+    gap: 4px;
+    margin: 4px 16px 0;
+  }
+  .plQ input {
+    flex: 1;
+    min-width: 0;
     min-height: 36px;
+    padding: 0 10px;
     border: 1px dashed var(--line);
     background: none;
-    color: var(--mut);
+    color: var(--ink);
     font:
       700 12px 'Space Mono',
       monospace;
-    text-align: left;
-    padding: 0 12px;
   }
-  .plAdd:hover {
+  .plQ input:focus {
+    border-style: solid;
+    border-color: var(--acc);
+    outline: none;
+  }
+  .plQ button {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--mut);
+    font:
+      700 11px 'Space Mono',
+      monospace;
+  }
+  .plQ button:hover {
     border-color: var(--acc);
     color: var(--acc);
+  }
+  /* the selected leaf's editor, inside the sidebar */
+  #plo li.sel {
+    background: color-mix(in srgb, var(--acc) 10%, transparent);
+    box-shadow: inset 3px 0 0 var(--acc);
+  }
+  .ple {
+    margin: 10px 16px auto;
+    padding: 10px 12px 12px;
+    border: 1px solid var(--acc);
+    display: grid;
+    gap: 6px;
+  }
+  .ple[hidden] {
+    display: none;
+  }
+  .ple-h {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font:
+      700 11px 'Space Mono',
+      monospace;
+    color: var(--acc);
+    text-transform: uppercase;
+  }
+  .ple-h button {
+    min-height: 0;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font-size: 16px;
+  }
+  .ple-l {
+    display: grid;
+    gap: 4px;
+    font:
+      700 10px 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: uppercase;
+  }
+  .ple-l small {
+    text-transform: none;
+    font-weight: 400;
+  }
+  .ple input {
+    min-height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      500 14px 'Space Grotesk',
+      sans-serif;
+  }
+  .ple input:focus {
+    border-color: var(--acc);
+    outline: none;
+  }
+  .ple-m {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ple-m input {
+    width: 80px;
+  }
+  .ple-c {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .ple-c button {
+    min-height: 26px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  .ple-c.off {
+    opacity: 0.4;
+  }
+  .ple-why {
+    margin: 0;
+    min-height: 1em;
+    color: var(--acc);
+    font-size: 12px;
+  }
+  .ple-b {
+    display: flex;
+    gap: 6px;
+  }
+  .ple-b button {
+    flex: 1;
+    min-height: 32px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--mut);
+    font:
+      700 11px 'Space Mono',
+      monospace;
+  }
+  .ple-b button:hover,
+  .ple-b button.arm {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  body.play .plQ,
+  body.play .ple {
+    display: none;
   }
   .plToast {
     margin: 0 16px 8px;

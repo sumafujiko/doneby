@@ -145,7 +145,15 @@
           <b><span class="sl2">//</span> list</b><button id="plX" aria-label="Close the list">&#215;</button>
         </div>
         <ol id="plo"></ol>
-        <button class="plAdd" id="plAdd">+ Add</button>
+        <div class="plQ">
+          <input
+            id="plQ"
+            placeholder="+ add: gym 45m 9:00 big"
+            aria-label="Quick add: name, then optional length, start time, size"
+          />
+          <button id="plMore" aria-label="Add with all options">more</button>
+        </div>
+        <div class="ple" id="ple" hidden></div>
         <div class="plToast" id="plToast" role="status" hidden></div>
         <div class="plf" id="plf"></div>
       </aside>

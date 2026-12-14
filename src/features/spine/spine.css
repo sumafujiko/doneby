@@ -1285,6 +1285,13 @@
   body.zooming .dayEdge {
     transition: none;
   }
+  body.spineHover #list,
+  body.spineHover .dayEdge {
+    cursor: zoom-in;
+  }
+  body.spineHover #hours i {
+    background: var(--acc);
+  }
   /* the zoom bar, and the zoom lens's top and bottom bars across the tree */
   #zoomBar {
     display: flex;
