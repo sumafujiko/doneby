@@ -5,7 +5,7 @@
 // A zoom lens (the zoom bar's quarters, or ctrl + mouse wheel) draws one stretch of the day large between a top and
 // a bottom bar; the rest keeps its overview size.
 // Leaves keep their grid size, so a short task's row can't be shorter than its leaf: there the scale stretches.
-import { D, cur, dur, isPlay, project } from '../../core/plan'
+import { D, bedOf, cur, dur, isPlay, project } from '../../core/plan'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { hm } from '../../core/time'
@@ -22,8 +22,17 @@ export const PPM = 1.6,
 /** The clock time drawn at this page y (to scale), or null off the timeline. */
 export const timeAt = (yPage: number) => tIn(page, yPage)
 
-/** to scale: in play mode when switched on; in edit mode unless switched to the overview */
-export const scaled = () => (isPlay() ? !!S.set.playScale : S.set.editScale !== false)
+/**
+ * Three ways to see the day (Settings.zoom), the same in edit and play mode:
+ * fit (the default): the overview, everything fitted in; hour: true to time (96px an hour);
+ * day: 24 hours fitted to the screen's height.
+ */
+export const LEVELS = ['fit', 'hour', 'day'] as const
+export type Level = (typeof LEVELS)[number]
+export const level = (): Level => S.set.zoom || 'fit'
+export const scaled = () => level() !== 'fit'
+/** px per minute in the empty hours (set for each layout: smaller than the plan's, or the day's own) */
+let edgeP = EDGE_PPM
 
 interface Seg {
   t0: number
@@ -71,7 +80,7 @@ function edge(id: string, t0: number, t1: number, before: boolean, extra = ''): 
     else list.after(el)
   }
   let y = 0
-  const segs: Seg[] = pieces(t0, t1, lens, lens ? LENS_PPM : EDGE_PPM, EDGE_PPM).map(p => {
+  const segs: Seg[] = pieces(t0, t1, lens, lens ? LENS_PPM : edgeP, edgeP).map(p => {
     const h = ((p.t1 - p.t0) / 6e4) * p.ppm,
       s = { t0: p.t0, t1: p.t1, y0: y, y1: y + h }
     y += h
@@ -112,58 +121,6 @@ function edge(id: string, t0: number, t1: number, before: boolean, extra = ''): 
   return segs
 }
 
-/** The zoom bar above the day: the whole plan, or one quarter of the day close up. */
-function zoomBar(day0: number) {
-  let bar = document.getElementById('zoomBar')
-  if (!bar) {
-    bar = document.createElement('div')
-    bar.id = 'zoomBar'
-    bar.setAttribute('role', 'group')
-    bar.setAttribute('aria-label', 'Zoom the day')
-    document.getElementById('dayBefore')?.before(bar)
-  }
-  const qs = quarters(day0),
-    on = (l: Lens | null) => (lens && l ? lens.t0 === l.t0 && lens.t1 === l.t1 : !lens && !l)
-  bar.innerHTML =
-    '<button data-q="-1" aria-pressed="' +
-    on(null) +
-    '">plan</button>' +
-    qs
-      .map(
-        (l, i) =>
-          '<button data-q="' +
-          i +
-          '" aria-pressed="' +
-          on(l) +
-          '">' +
-          hm(l.t0) +
-          '–' +
-          (i === 3 ? '24:00' : hm(l.t1)) +
-          '</button>',
-      )
-      .join('') +
-    (lens && !qs.some(on) ? '<span class="zl">' + hm(lens.t0) + '–' + hm(lens.t1) + '</span>' : '') +
-    '<small class="zh">mouse wheel over the spine to zoom</small>'
-  bar.querySelectorAll<HTMLButtonElement>('button').forEach(
-    b =>
-      (b.onclick = () => {
-        const i = +b.dataset.q!
-        setLens(i < 0 ? null : qs[i], true)
-      }),
-  )
-}
-
-/** Change the lens; with `jump`, scroll so its top bar is in view. */
-function setLens(l: Lens | null, jump = false) {
-  flip = !lens || (l && l.t1 - l.t0 < lens.t1 - lens.t0) ? 1 : -1
-  lens = l
-  applyScale()
-  if (jump && l) {
-    const y = yIn(page, l.t0)
-    if (y !== null) scrollTo({ top: y - 140, behavior: S.RM ? 'auto' : 'smooth' })
-  }
-}
-
 /** Lay the rows out to scale (or back to the overview), after every render. */
 export function applyScale() {
   const list = document.getElementById('list')
@@ -175,50 +132,42 @@ export function applyScale() {
   const rows = [...list.querySelectorAll<HTMLElement>(':scope > .row[data-id]')]
   let hrs = document.getElementById('hours')
   if (!on) {
-    rows.forEach(r => {
-      r.style.minHeight = ''
-      r.classList.remove('pastFold')
-    })
+    rows.forEach(r => (r.style.minHeight = ''))
     hrs?.remove()
     document.querySelectorAll('.dayEdge, #zoomBar, .lensBar').forEach(e => e.remove())
     page = []
+    if (!S.preview) markPast(rows)
+    chip()
+    requestAnimationFrame(wallAt)
     return
   }
+  document.getElementById('zoomBar')?.remove()
   // where every leaf is on screen before the change, to slide them to their new places (zoom animation)
   const was = flip ? new Map(rows.map(r => [r.dataset.id!, r.getBoundingClientRect().top])) : null
   const d = D(),
     p = project(),
     byId = new Map(d.items.map(i => [i.id, i])),
-    planned = rows.filter(r => p.map[r.dataset.id!] !== undefined)
-  // the past is folded away until pulled open: leaves done, or over before now, are hidden, so now is the top of
-  // the spine (the running task stays)
-  const now = Date.now(),
-    curId = cur()?.id
-  rows.forEach(r => {
-    const it = byId.get(r.dataset.id!),
-      i = planned.indexOf(r),
-      end =
-        i < 0
-          ? 0
-          : i + 1 < planned.length
-            ? p.map[planned[i + 1].dataset.id!]
-            : p.map[it!.id] + dur(it!) * 6e4
-    const gone = !!it && it.id !== curId && (it.status === 'done' || (i >= 0 && end <= now))
-    r.classList.toggle('pastFold', !open && gone)
-  })
+    planned = rows.filter(r => p.map[r.dataset.id!] !== undefined),
+    now = Date.now(),
+    fold = markPast(rows),
+    day = level() === 'day'
+  // 24 hours fitted to the screen, or true to time; the empty hours smaller (to time), or the same (24 hours)
+  const dayP = Math.max(0.15, (innerHeight - headH() - 90) / 1440),
+    rowP = day ? dayP : PPM
+  edgeP = day ? dayP : EDGE_PPM
   const timed = planned.filter(r => !r.classList.contains('pastFold')),
     span = (i: number) => {
       const it = byId.get(timed[i].dataset.id!)!,
         s0 = p.map[it.id],
         t1 = i + 1 < timed.length ? p.map[timed[i + 1].dataset.id!] : s0 + dur(it) * 6e4
       // folded, the running task is drawn from now: the spine starts at now
-      return [!open && i === 0 ? Math.max(s0, Math.min(now, t1 - 6e4)) : s0, t1]
+      return [fold && i === 0 ? Math.max(s0, Math.min(now, t1 - 6e4)) : s0, t1]
     }
   // each row runs from its task's start to the next task's start (the last one to the finish); with a lens, rows
   // inside it are large and the rest keep their overview height
   timed.forEach((r, i) => {
     const [t0, t1] = span(i),
-      px = lens ? lensPx(t0, t1, lens, LENS_PPM, 0) : ((t1 - t0) / 6e4) * PPM
+      px = lens ? lensPx(t0, t1, lens, LENS_PPM, 0) : ((t1 - t0) / 6e4) * rowP
     r.style.minHeight = px > 0 ? Math.round(px) + 'px' : ''
   })
   if (!hrs) {
@@ -231,25 +180,31 @@ export function applyScale() {
     last = timed.length ? span(timed.length - 1)[1] : first
   // the quarters are of the day the plan starts on; the quieter hours run 6 hours either side of the plan, not
   // midnight to midnight, so a plan that runs through the night is drawn in one piece
-  const day0 = new Date(first).setHours(0, 0, 0, 0)
-  const before = edge(
-      'dayBefore',
-      open ? Math.min(first - 6 * HOUR, now - HOUR) : Math.min(now, first),
-      first,
-      true,
-    ),
+  // play: the past folded away, so the spine starts at now; 24 hours: the day from the hour of the start; to time:
+  // 6 quiet hours before the plan
+  const b0 = fold
+      ? Math.min(now, first)
+      : day
+        ? new Date(Math.min(now, first)).setMinutes(0, 0, 0)
+        : Math.min(first - 6 * HOUR, now - HOUR),
     bed = bedtime(last),
-    after = edge('dayAfter', last, Math.max(bed, Date.now() + HOUR, last + HOUR), false, cut(last, bed))
+    before = edge('dayBefore', b0, first, true),
+    after = edge(
+      'dayAfter',
+      last,
+      day ? Math.max(b0 + 24 * HOUR, bed) : Math.max(bed, now + HOUR, last + HOUR),
+      false,
+      cut(last, bed),
+    )
   // with a lens on, leaves outside it shrink toward the spine: zoom in there to see them full size
   timed.forEach((r, i) => {
     const [t0, t1] = span(i)
     r.classList.toggle('far', !!lens && (t1 <= lens.t0 || t0 >= lens.t1))
   })
-  zoomBar(day0)
-  // folded, NOW leads the spine: right under the zoom bar, above everything still to come
+  // folded (play), NOW leads the spine, above everything still to come
   const nr = document.getElementById('nowRoot'),
     db = document.getElementById('dayBefore')
-  if (nr && db && !open && nr.nextElementSibling !== db) db.before(nr)
+  if (nr && db && fold && nr.nextElementSibling !== db) db.before(nr)
   // where the spine is, so the ruler sits on it
   const node = document.querySelector<HTMLElement>('.capE i')
   if (node) {
@@ -341,37 +296,46 @@ function onSpine(x: number) {
 }
 
 /** Ctrl + mouse wheel (or a trackpad pinch) over the tree zooms the day around the pointer. */
+let stepAt = 0
 function onWheel(e: WheelEvent) {
-  if (!document.body.classList.contains('scaled')) return
-  if (!(e.target as HTMLElement).closest?.('#list, .dayEdge, #zoomBar')) return
-  // the mouse wheel zooms over the spine (a band either side of it); anywhere else it scrolls the page as usual.
-  // ctrl + wheel (or a trackpad pinch) zooms anywhere on the tree.
+  if (!(e.target as HTMLElement).closest?.('#list, .dayEdge')) return
+  // the mouse wheel over the spine (a band either side of it) steps between the three views: down zooms out
+  // (overview → true to time → 24 hours), up zooms back in. Anywhere else it scrolls the page as usual.
+  // ctrl + wheel (or a trackpad pinch) does the same anywhere on the tree.
   if (!e.ctrlKey && !onSpine(e.clientX)) return
   e.preventDefault()
-  const yPage = e.clientY + scrollY,
-    t = tIn(page, yPage)
-  if (t === null) return
-  anchor = { t, cy: e.clientY }
-  flip = e.deltaY < 0 ? 1 : -1
-  pulse(e.clientX, e.clientY, flip > 0)
-  // the wheel moves in small steps: no glide, so each step measures the real layout
-  document.body.classList.add('zooming')
-  clearTimeout(zoomEnd)
-  zoomEnd = window.setTimeout(() => document.body.classList.remove('zooming'), 250)
-  lens = zoomAt(lens, t, e.deltaY < 0 ? 0.7 : 1 / 0.7, new Date(t).setHours(0, 0, 0, 0))
+  if (Date.now() - stepAt < 450) return // one view per flick of the wheel
+  const i = LEVELS.indexOf(level()) + (e.deltaY > 0 ? 1 : -1)
+  if (i < 0 || i >= LEVELS.length) return
+  stepAt = Date.now()
+  const t = tIn(page, e.clientY + scrollY)
+  if (t !== null) anchor = { t, cy: e.clientY }
+  pulse(e.clientX, e.clientY, e.deltaY < 0)
+  setLevel(LEVELS[i])
+}
+
+/** Switch view, with the leaves sliding to their new places. */
+export function setLevel(l: Level) {
+  if (l === level()) return
+  flip = LEVELS.indexOf(l) > LEVELS.indexOf(level()) ? -1 : 1
+  S.set.zoom = l
+  saveSet()
+  paintSw()
   applyScale()
+}
+
+function paintSw() {
+  document
+    .querySelectorAll<HTMLButtonElement>('#zoomSw button')
+    .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === level())))
 }
 
 /** Play mode: switch between the compact overview and the spine to scale. */
 export function bindScaleBtn() {
-  const b = document.getElementById('scaleBtn')
-  if (!b) return
-  const paint = () => {
-    const on = scaled()
-    b.setAttribute('aria-pressed', String(on))
-    b.textContent = on ? '≡ overview' : '▤ to scale'
-  }
-  paint()
+  document
+    .querySelectorAll<HTMLButtonElement>('#zoomSw button')
+    .forEach(b => (b.onclick = () => setLevel(b.dataset.z as Level)))
+  paintSw()
   // the spine moves between phone and wide layouts: measure the ruler again
   let raf = 0
   addEventListener('resize', () => {
@@ -391,19 +355,9 @@ export function bindScaleBtn() {
   bindWall()
   // over the spine the cursor shows that the wheel zooms there
   document.addEventListener('pointermove', e => {
-    const on =
-      document.body.classList.contains('scaled') &&
-      !!(e.target as HTMLElement).closest?.('#list, .dayEdge') &&
-      onSpine(e.clientX)
+    const on = !!(e.target as HTMLElement).closest?.('#list, .dayEdge') && onSpine(e.clientX)
     document.body.classList.toggle('spineHover', on)
   })
-  b.onclick = () => {
-    if (isPlay()) S.set.playScale = !S.set.playScale
-    else S.set.editScale = S.set.editScale === false
-    saveSet()
-    paint()
-    applyScale()
-  }
 }
 
 /**
@@ -455,20 +409,20 @@ let wall: number | null = null,
   placed = '',
   placedAt = 0
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
-const PULL = 1100,
-  ABOVE = 110
+/** how far to pull past now: play is a real checkpoint (the past is folded away), edit only a little friction */
+const pullMax = () => (isPlay() ? 1100 : 280)
+
+/** Where now is on the page: the NOW marker, or its time on the scale. */
+function nowY() {
+  const nr = document.getElementById('nowRoot')
+  if (nr && (!nr.closest('#list') || !page.length)) return nr.getBoundingClientRect().top + scrollY
+  return yIn(page, Date.now())
+}
 
 function wallAt() {
-  const y = yIn(page, Date.now())
-  // only worth a wall when there is a real stretch above now
-  // folded, NOW is the top of the spine and the top of the screen, just under the sticky header
-  const nr = document.getElementById('nowRoot')
-  wall =
-    !open && nr && !nr.closest('#list')
-      ? Math.max(0, Math.round(nr.getBoundingClientRect().top + scrollY - headH() - 8))
-      : y !== null
-        ? Math.max(0, Math.round(y - ABOVE))
-        : null
+  // NOW at the top of the screen, just under the sticky header and plan bar
+  const y = nowY()
+  wall = y !== null ? Math.max(0, Math.round(y - headH() - 8)) : null
   // once per day and mode: open at now
   const key = D().date + (isPlay() ? 'p' : 'e')
   // (and again while the layout settles in the first moments, and over the browser's own scroll restore)
@@ -495,15 +449,16 @@ function veil() {
 
 function drawPull() {
   const v = veil(),
-    k = Math.min(1, pull / PULL)
+    k = Math.min(1, pull / pullMax())
   // it hangs from the bottom of the plan bar, right above NOW, not from the top of the app
   v.style.top = headH() + 'px'
   // the gradient grows in whole pixel rows (8px), like the leaves' swipe outline
   v.style.setProperty('--rows', String(Math.round(k * 14)))
   v.style.setProperty('--k', String(k))
   v.classList.toggle('on', pull > 0)
-  v.querySelector('span')!.textContent =
-    k >= 1
+  v.querySelector('span')!.textContent = !isPlay()
+    ? '↑ earlier'
+    : k >= 1
       ? '↑ into the past'
       : '■ NOW ' + hm(Date.now()) + ' · checkpoint · keep pulling to go into the past'
 }
@@ -513,10 +468,10 @@ function tug(dy: number) {
   pull = Math.max(0, pull + dy)
   drawPull()
   clearTimeout(fade)
-  if (pull >= PULL) {
+  if (pull >= pullMax()) {
     pull = 0
     setOpen(true)
-    document.body.classList.add('inPast')
+    if (isPlay()) document.body.classList.add('inPast')
     veil().classList.add('open')
     setTimeout(() => veil().classList.remove('open', 'on'), 420)
     return
@@ -529,8 +484,7 @@ function tug(dy: number) {
 }
 
 /** Would this scroll go above the wall? */
-const blocked = (dy: number) =>
-  wall !== null && !open && document.body.classList.contains('scaled') && dy < 0 && scrollY + dy < wall
+const blocked = (dy: number) => wall !== null && !open && !S.dragging && dy < 0 && scrollY + dy < wall
 
 function bindWall() {
   document.addEventListener(
@@ -559,19 +513,19 @@ function bindWall() {
   )
   // well below now again: the earlier hours fold away
   addEventListener('scroll', () => {
-    const ny = yIn(page, Date.now())
+    const ny = nowY()
     if (open && ny !== null && scrollY > ny + 300) {
       setOpen(false)
       document.body.classList.remove('inPast')
     }
-    document.body.classList.toggle('pastView', open && wall !== null && scrollY < wall)
+    document.body.classList.toggle('pastView', open && isPlay() && wall !== null && scrollY < wall)
     chip()
   })
 }
 
 /** Bedtime for the free stretch after the finish: the day's own, or 23:00 (the next one, past the finish). */
 function bedtime(after: number) {
-  const b = D().bed
+  const b = bedOf(D())
   if (b && b > after) return b
   const t = new Date(after)
   t.setHours(23, 0, 0, 0)
@@ -592,7 +546,7 @@ function cut(last: number, bed: number) {
     span2(bed - last) +
     ' until bed ' +
     hm(bed) +
-    '</span></span>'
+    '</span></span><span class="finWash" aria-hidden="true"></span>'
   )
 }
 
@@ -600,6 +554,7 @@ function cut(last: number, bed: number) {
 function chip() {
   let c = document.getElementById('scaleChip')
   if (!document.body.classList.contains('scaled') || !page.length) return c?.remove()
+  const lv = level()
   if (!c) {
     c = document.createElement('div')
     c.id = 'scaleChip'
@@ -614,10 +569,10 @@ function chip() {
   const step = [5, 10, 15, 30, 60, 120, 240].find(m => m * ppm >= 24) || 240
   const where = document.body.classList.contains('pastView')
     ? 'past'
-    : lens
-      ? hm(lens.t0) + '–' + hm(lens.t1)
-      : 'plan'
-  const key = step + '|' + Math.round(step * ppm) + '|' + where + '|' + !!lens
+    : lv === 'day'
+      ? '24 hours'
+      : 'true to time'
+  const key = step + '|' + Math.round(step * ppm) + '|' + where
   if (c.dataset.k === key) return
   c.dataset.k = key
   c.innerHTML =
@@ -626,12 +581,9 @@ function chip() {
     'px"></i><span><b>' +
     (step < 60 ? step + ' min' : step / 60 + ' h') +
     '</b><small>' +
-    (ppm >= LENS_PPM - 0.01 ? 'zoomed in · ' : ppm <= EDGE_PPM + 0.01 ? 'quiet hours · ' : 'to scale · ') +
+    (lv === 'hour' && ppm <= EDGE_PPM + 0.01 ? 'quiet hours · ' : '') +
     where +
-    '</small></span>' +
-    (lens ? '<button id="scOut" aria-label="Zoom out to the whole plan">− out</button>' : '')
-  const out = c.querySelector<HTMLButtonElement>('#scOut')
-  if (out) out.onclick = () => setLens(null)
+    '</small></span>'
 }
 
 /** Unfold or fold the past, keeping now where it is on screen. */
@@ -666,4 +618,32 @@ function headH() {
   for (const [top, ht] of bars.sort((a, b) => a[0] - b[0])) if (top <= h + 1) h = Math.max(h, top + ht)
   headCache = [h, Date.now()]
   return h
+}
+
+/**
+ * The past: leaves done, or over before now (not the running one). In play mode they are folded away until pulled
+ * open (focus is on what's ahead); in edit mode they stay, under a gradient wash. Returns whether it is folded.
+ */
+function markPast(rows: HTMLElement[]) {
+  const p = project(),
+    byId = new Map(D().items.map(i => [i.id, i])),
+    planned = rows.filter(r => p.map[r.dataset.id!] !== undefined),
+    now = Date.now(),
+    curId = cur()?.id,
+    play = isPlay(),
+    fold = play && !open
+  rows.forEach(r => {
+    const it = byId.get(r.dataset.id!),
+      i = planned.indexOf(r),
+      end =
+        i < 0
+          ? 0
+          : i + 1 < planned.length
+            ? p.map[planned[i + 1].dataset.id!]
+            : p.map[it!.id] + dur(it!) * 6e4
+    const gone = !!it && it.id !== curId && (it.status === 'done' || (i >= 0 && end <= now))
+    r.classList.toggle('pastFold', fold && gone)
+    r.classList.toggle('pastWash', !play && gone)
+  })
+  return fold
 }

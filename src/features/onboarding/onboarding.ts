@@ -45,7 +45,7 @@ function markSeen() {
   }
 }
 
-const Q_STEPS = 3
+const Q_STEPS = 4
 
 export function openOnboarding() {
   let step = 0
@@ -109,8 +109,19 @@ export function openOnboarding() {
         ).join('') +
         '</select>'
       opts = '<button class="p" id="obNext">Next</button>'
-    } else {
+    } else if (q === 2) {
       tag = '06 · QUICK QUESTIONS'
+      title = 'When do you expect to go to bed?'
+      body =
+        '<p class="ob-body">Your bedtime is where the day ends. Below your last task the tree shows the free time ' +
+        'left until then. You can change it any day, and in Settings.</p>'
+      art =
+        '<input class="tin ob-city" id="obBed" type="time" value="' +
+        (S.set.bedtime || '23:00') +
+        '" aria-label="Bedtime (24h)">'
+      opts = '<button class="p" id="obNext">Next</button>'
+    } else {
+      tag = '07 · QUICK QUESTIONS'
       title = 'Track your wake-up time?'
       body =
         '<p class="ob-body">Optional, for people who track their sleep. It adds a wake-up point at the top of ' +
@@ -151,6 +162,12 @@ export function openOnboarding() {
       if (q === 0) {
         S.set.purposes = [...picked]
         saveSet()
+      }
+      if (q === 2) {
+        const v = ($('obBed') as HTMLInputElement).value
+        if (v) S.set.bedtime = v
+        saveSet()
+        S.pendingRender = true
       }
       if (q === 1) {
         const v = ($('obCity') as HTMLSelectElement).value

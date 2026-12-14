@@ -3,7 +3,7 @@ import { questSignal } from '../onboarding/quest'
 import { sizeName } from '../../core/modules'
 import { pips } from '../modules/modules'
 import type { Item } from '../../core/types'
-import { D, cur, isPlay, isRep, lastDone, project, tOf, title } from '../../core/plan'
+import { D, bedOf, cur, isPlay, isRep, lastDone, project, tOf, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
@@ -103,7 +103,7 @@ export function renderPlist() {
     '</b></span><span>done by <b>' +
     $('capEt').textContent +
     '</b></span>' +
-    (d.bed ? '<span>bed <b>' + hm(d.bed) + '</b></span>' : '')
+    (bedOf(d) ? '<span>bed <b>' + hm(bedOf(d)) + '</b></span>' : '')
   if (h + ft === plHTML) return syncListEditor()
   plHTML = h + ft
   $('plo').innerHTML = h

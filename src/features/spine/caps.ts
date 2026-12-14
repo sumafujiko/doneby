@@ -1,6 +1,6 @@
 // The wake-up node (with the 7-day average) and the awake/by bedtime node.
 import { finishBaseSVG } from '../../core/branch'
-import { D, cur, hasPlan } from '../../core/plan'
+import { D, cur, hasPlan, bedOf } from '../../core/plan'
 import { S } from '../../core/state'
 import { loadDay, save } from '../../core/store'
 import { treeStyleId } from '../../core/themes'
@@ -110,11 +110,13 @@ export function openWake() {
 export function openBed() {
   const d = D()
   box.innerHTML =
-    '<h4>awake/by</h4><p class="hint">when you want to be in bed tonight</p><input class="tin" id="bd" type="time" value="' +
-    (d.bed ? hm(d.bed) : '') +
+    '<h4>Bedtime</h4><p class="hint">When do you expect to go to bed tonight?' +
+    (S.set.bedtime ? ' Usually ' + S.set.bedtime + ' (Settings).' : '') +
+    '</p><input class="tin" id="bd" type="time" value="' +
+    (bedOf(d) ? hm(bedOf(d)) : '') +
     '" aria-label="Bedtime">' +
     '<div class="opts"><button class="p" id="bdS">Save</button>' +
-    (d.bed ? '<button id="bdX">Clear bedtime</button>' : '') +
+    (d.bed ? '<button id="bdX">' + (S.set.bedtime ? 'Back to usual' : 'Clear bedtime') + '</button>' : '') +
     '<button id="cx">Cancel</button></div>'
   openSheet()
   $('bdS').onclick = () => {
@@ -170,15 +172,16 @@ export function renderCaps(endT: number) {
     capE.classList.toggle('charged', !!d.startedAt && !cur())
   }
   const b = $('capB')
-  b.classList.toggle('has', !!d.bed)
-  if (!d.bed) {
+  const bed = bedOf(d)
+  b.classList.toggle('has', !!bed)
+  if (!bed) {
     $('capBt').textContent = '+ bedtime'
     $('capBf').textContent = ''
     b.classList.remove('over')
     return
   }
-  $('capBt').textContent = hm(d.bed)
-  const free = Math.round((d.bed - endT) / 60000)
+  $('capBt').textContent = hm(bed)
+  const free = Math.round((bed - endT) / 60000)
   $('capBf').textContent = free >= 0 ? hmin(free) + ' free' : hmin(-free) + ' over'
   b.classList.toggle('over', free < 0)
 }

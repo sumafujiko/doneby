@@ -23,7 +23,7 @@ const EN = {
   tapWhenReady: 'tap when you’re ready',
   wakeUp: 'wake up',
   finish: 'finish',
-  bedtime: 'awake/by',
+  bedtime: 'bedtime',
   addBedtime: '+ bedtime',
   planTitle: 'plan',
   listBtn: 'list',

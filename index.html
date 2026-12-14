@@ -100,7 +100,11 @@
           <button class="pvBtn" id="pvBtn" aria-label="Preview my day: play the plan through, nothing saved">
             &#9654; preview
           </button>
-          <button class="pvBtn scaleBtn" id="scaleBtn" aria-pressed="false">&#9636; to scale</button>
+          <span class="zoomSw" id="zoomSw" role="group" aria-label="View: overview, true to time, or 24 hours"
+            ><button class="pvBtn scaleBtn" data-z="fit">overview</button
+            ><button class="pvBtn scaleBtn" data-z="hour">1 hour</button
+            ><button class="pvBtn scaleBtn" data-z="day">24 hours</button></span
+          >
           <small id="planN"></small>
           <button class="plnBtn" id="plnBtn" aria-label="Saved plans and tree groups">&#9707; plans</button>
           <button class="thmBtn" id="thmBtn" aria-label="Open theme editor">&#9672; theme</button>
@@ -134,7 +138,7 @@
           <i></i><b>finish</b><small id="capEt"></small><span class="spr" id="sprE"></span>
         </div>
         <div class="cap capB" id="capB" role="button" tabindex="0" aria-label="Bedtime">
-          <i></i><b>awake/by</b><small id="capBt"></small><em id="capBf"></em>
+          <i></i><b>bedtime</b><small id="capBt"></small><em id="capBf"></em>
         </div>
         <button class="add" id="addBtn">+ Add something</button>
         <div class="planEnd" aria-hidden="true"><span>end of plan</span></div>

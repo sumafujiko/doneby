@@ -1777,7 +1777,7 @@
   .planSec > .sh {
     position: sticky;
     top: var(--toph, 58px);
-    z-index: 3;
+    z-index: 6; /* above leaves (3) and a dragged leaf (4–5), under sheets (9) */
     margin: 0 -12px 14px;
     padding: 10px 12px;
     background: color-mix(in srgb, var(--bg) 88%, transparent);
@@ -3470,5 +3470,51 @@
   }
   html.calm #list .slot > .stub {
     animation: none;
+  }
+}
+
+@layer look {
+  /* the view switch: overview, true to time, 24 hours */
+  .zoomSw {
+    display: inline-flex;
+  }
+  .zoomSw .pvBtn + .pvBtn {
+    margin-left: -1px;
+  }
+  .zoomSw .pvBtn[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: #fff;
+  }
+  /* edit mode: the past stays, under a pixel gradient wash */
+  #list > .row.pastWash > .it {
+    opacity: 0.55;
+    filter: grayscale(0.6);
+    -webkit-mask: linear-gradient(transparent, #000 60%);
+    mask: linear-gradient(rgb(0 0 0 / 0.35), #000 70%);
+  }
+  #list > .row.pastWash::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-conic-gradient(
+        color-mix(in srgb, var(--mut) 18%, transparent) 0 25%,
+        transparent 0 50%
+      )
+      0 0 / 4px 4px;
+  }
+  /* below the finish: a fading pixel gradient into the free time before bed */
+  #dayAfter .finWash {
+    position: absolute;
+    inset: 0 0 auto;
+    height: min(220px, 100%);
+    pointer-events: none;
+    background:
+      repeating-conic-gradient(color-mix(in srgb, var(--acc) 22%, transparent) 0 25%, transparent 0 50%) 0 0 /
+        4px 4px,
+      linear-gradient(color-mix(in srgb, var(--acc) 10%, transparent), transparent);
+    -webkit-mask: linear-gradient(#000, transparent);
+    mask: linear-gradient(#000, transparent);
   }
 }
