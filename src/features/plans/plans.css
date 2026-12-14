@@ -180,4 +180,15 @@
     border-color: var(--acc);
     color: var(--acc);
   }
+
+  /* Popover fit refinements for Plans thinking-box */
+  .plansPop .pcard {
+    background: var(--bg);
+  }
+  .plansPop .pca {
+    flex-wrap: wrap;
+  }
+  .plansPop .opts button {
+    min-height: 40px;
+  }
 }

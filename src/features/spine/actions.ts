@@ -9,7 +9,28 @@ import { clearRest, clearTimer, save, writeRest, writeTimer } from '../../core/s
 import { autoSideId, completedFlipSide } from '../../core/timeline'
 import { ding, unlockAudio } from '../../fx/sound'
 import { render } from '../render'
-import { currentXP, popXP } from '../xp/xp'
+import { currentXP, popXP, xpForTodayItem } from '../xp/xp'
+
+/** Snapshot XP before completing `it` (handles `toggleCheck` setting `status = 'done'` right before `markDone`). */
+function xpBeforeComplete(it: Item) {
+  if (S.preview) return null
+  if (it.status === 'done' && !it.doneAt) {
+    it.status = 'todo'
+    const snap = currentXP()
+    it.status = 'done'
+    return snap
+  }
+  return currentXP()
+}
+
+/** Pop earned weighted XP (rarity + reps + checklist + full-day/streak delta) and any level-up. */
+function announceXP(it: Item, before: ReturnType<typeof currentXP> | null) {
+  if (!before) return
+  const after = currentXP()
+  const delta = after.xp - before.xp
+  const gained = delta > 0 ? delta : xpForTodayItem(it)
+  if (gained > 0) popXP(gained, after.level > before.level ? after.level : false)
+}
 
 export function stopTimer() {
   S.timer = null
@@ -39,7 +60,7 @@ export function advance() {
   if (n && !n.startAt) n.startAt = Date.now()
 }
 export function markDone(it: Item) {
-  const before = S.preview ? null : currentXP()
+  const before = xpBeforeComplete(it)
   S.justDone.add(it.id)
   ding()
   const wasCur = cur()?.id === it.id
@@ -60,11 +81,7 @@ export function markDone(it: Item) {
   else stopRest()
   save()
   render()
-  if (before) {
-    const after = currentXP()
-    const gained = after.xp - before.xp
-    if (gained > 0) popXP(gained, after.level > before.level ? after.level : false)
-  }
+  announceXP(it, before)
 }
 /** After any rep change from core/reps.ts: finish the card if it's complete, then save and redraw. */
 export function applyRep(it: Item, r: RepResult) {
@@ -78,7 +95,7 @@ export function setRep(it: Item, k: number) {
   applyRep(it, tapRep(it, k))
 }
 export function finishRead(it: Item) {
-  const before = S.preview ? null : currentXP()
+  const before = xpBeforeComplete(it)
   S.justDone.add(it.id)
   ding()
   const wasCur = cur()?.id === it.id
@@ -94,11 +111,7 @@ export function finishRead(it: Item) {
   }
   if (!it.startAt && !it.early) it.startAt = it.doneAt
   advance()
-  if (before) {
-    const after = currentXP()
-    const gained = after.xp - before.xp
-    if (gained > 0) popXP(gained, after.level > before.level ? after.level : false)
-  }
+  announceXP(it, before)
 }
 export function repDone(it: Item) {
   stopTimer()

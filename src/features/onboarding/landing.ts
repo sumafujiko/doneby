@@ -2,6 +2,7 @@
 // straight away. The done/by slash is the main icon. Get started leads into the intro and quick questions.
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
+import { openOnboarding } from './onboarding'
 
 /** The done/by slash as square pixels (the same mark as the tab icon). */
 export const SLASH_SVG =
@@ -18,8 +19,9 @@ export const SLASH_SVG =
     .join('') +
   '</svg>'
 
-export function openLanding(onStart: () => void) {
+export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
   if (document.getElementById('landing')) return
+  const revisit = !!opts?.revisit
   const el = document.createElement('section')
   el.id = 'landing'
   el.setAttribute('aria-label', 'Welcome to doneby')
@@ -31,7 +33,14 @@ export function openLanding(onStart: () => void) {
     '<p class="ld-q">What time will you be done if you do everything you want to do today?</p>' +
     '<p class="ld-b">Plan your day as a tree of tasks. doneby adds up every task, rep and break and shows ' +
     'one number: the time you’ll be done. It updates as the day goes.</p>' +
-    '<button class="ld-go" id="ldGo">Get started <span aria-hidden="true">→</span></button>' +
+    '<div class="ld-acts" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:6px">' +
+    '<button class="ld-go" id="ldGo" style="margin-top:0">' +
+    (revisit ? 'Back to my day' : 'Get started') +
+    ' <span aria-hidden="true">→</span></button>' +
+    (revisit
+      ? '<button type="button" class="ld-sec" id="ldReplay" style="min-height:46px;padding:0 18px;border:1px solid var(--line);background:var(--sf);color:var(--ink);font:700 13px/1 \'Space Mono\',monospace;letter-spacing:0.3px">Replay intro</button>'
+      : '') +
+    '</div>' +
     '<small class="ld-f">Free · works offline · your plans stay on this device</small>' +
     '</div>' +
     '<div class="ld-r" aria-hidden="true">' +
@@ -42,13 +51,32 @@ export function openLanding(onStart: () => void) {
   document.body.appendChild(el)
   document.body.classList.add('landing')
   const go = el.querySelector<HTMLButtonElement>('#ldGo')!
-  go.focus()
-  go.onclick = () => {
-    S.set.landed = true
-    saveSet()
+  const replay = el.querySelector<HTMLButtonElement>('#ldReplay')
+  const dismiss = (after: () => void) => {
+    document.removeEventListener('keydown', onKey, true)
     document.body.classList.remove('landing')
     el.classList.add('out')
     setTimeout(() => el.remove(), S.RM ? 0 : 380)
-    onStart()
+    after()
+  }
+  const onKey = (e: KeyboardEvent) => {
+    if (!revisit || e.key !== 'Escape') return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    dismiss(onStart)
+  }
+  if (revisit) document.addEventListener('keydown', onKey, true)
+  go.focus()
+  go.onclick = () => {
+    if (!revisit) {
+      S.set.landed = true
+      saveSet()
+    }
+    dismiss(onStart)
+  }
+  if (replay) {
+    replay.onclick = () => {
+      dismiss(() => openOnboarding())
+    }
   }
 }

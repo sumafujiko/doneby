@@ -999,17 +999,72 @@
   }
 
   /* ===== the spine to scale (spine/scale.ts) ===== */
-  body.scaled #preWake {
+  body.scaled:not(.zoomFit) #preWake {
     display: none;
   }
   body.scaled #list > .row[data-id] {
     align-content: start;
   }
+  /* Real-hour daylight → golden sunset → night sky wash (src/core/sun.ts + spine/scale.ts).
+     Layered at z-index 3: ABOVE spine trunk (#spineTrack: 0, #prog: 2, .node: 2) and finish roots
+     (.capRoots: 1), so they visually sit inside evening/night atmosphere, while leaf cards, reps,
+     hours, NOW root, and cap labels sit crisp and legible above at z-index 4+. */
+  #skyWash {
+    --sky-day: transparent;
+    --sky-dawn: light-dark(rgb(240 162 70 / 0.17), rgb(235 148 56 / 0.2));
+    --sky-dusk: light-dark(rgb(232 126 56 / 0.22), rgb(224 116 48 / 0.25));
+    --sky-twilight: light-dark(rgb(118 88 168 / 0.18), rgb(122 94 196 / 0.24));
+    --sky-night: light-dark(rgb(42 56 108 / 0.21), rgb(48 70 148 / 0.3));
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--st, 0px);
+    height: var(--sh, 0px);
+    z-index: 3;
+    pointer-events: none;
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 22px, #000 calc(100% - 26px), transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 22px, #000 calc(100% - 26px), transparent 100%);
+    mask-composite: intersect;
+  }
+  /* 4px square pixel dither applied directly to the sky gradient (zero effect where daylight is transparent) */
+  #skyWash::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: var(--sky-grad, none);
+    -webkit-mask-image: conic-gradient(at 2px 2px, #000 75%, rgb(0 0 0 / 0.56) 0);
+    -webkit-mask-size: 4px 4px;
+    mask-image: conic-gradient(at 2px 2px, #000 75%, rgb(0 0 0 / 0.56) 0);
+    mask-size: 4px 4px;
+  }
+  /* Keep interactive cards, rep/checklist subs, break chips, insert buttons, and cap controls above #skyWash (3) */
+  #list > .row > .it,
+  #list > .row > .subs,
+  #list > .row > .brk,
+  #list > .row > .lfoot {
+    position: relative;
+    z-index: 4;
+  }
+  #list > .row.drag {
+    z-index: 5;
+  }
+  .planSec > .add,
+  .planSec > .capB,
+  .planSec > .preWake {
+    position: relative;
+    z-index: 4;
+  }
   #hours {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    z-index: 3;
+    z-index: 4;
   }
   #hours i,
   .dayEdge .hrs i {
@@ -1132,7 +1187,7 @@
   #dayAfter .finCut {
     position: absolute;
     inset: 0 0 auto;
-    z-index: 1;
+    z-index: 4;
     display: flex;
     justify-content: center;
     gap: 10px;
@@ -1309,8 +1364,14 @@
       scale: 0.6 1;
     }
   }
+  .dayEdge .hrs {
+    position: relative;
+    z-index: 4;
+    display: block;
+  }
   .dayEdge .tapAdd {
     position: absolute;
+    z-index: 4;
     left: calc(var(--sx) + 14px);
     top: 0;
     translate: 0 -50%;
@@ -3033,6 +3094,9 @@
     #list .slot.L > .stub::after {
       left: auto;
       right: -4px;
+    }
+    #scaleChip {
+      display: none;
     }
   }
 }

@@ -17,13 +17,14 @@ import {
 import { $ } from './core/util'
 import { beep, unlockAudio } from './fx/sound'
 import { flapIn } from './fx/text'
-import { openBed, openWake } from './features/spine/caps'
+import { openBed, openWake, playCapSprite, syncCapSprites } from './features/spine/caps'
 import { logCup, openCafePick, renderCoffee } from './features/coffee/coffee'
-import { renderHead } from './features/head/head'
+import { bindBrandMenu, renderHead } from './features/head/head'
 import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
 import { fmt, setTicks, tickRest } from './features/now/now'
 import { closePlist, openPlist, renderPlist, wideL } from './features/list/list'
 import { render } from './features/render'
+import { isPopoverOpen } from './features/sheets/popover'
 import { closeSheet, sheet } from './features/sheets/sheet'
 import { applyTheme } from './features/settings/theme'
 import { openAdd } from './features/sheets/add'
@@ -39,8 +40,6 @@ import { openStats } from './features/stats/stats'
 import { initImportDrop } from './features/io/io'
 import { progBar, renderList, repTick } from './features/spine/tree'
 import { bindMode } from './features/spine/mode'
-import { mountSprite, playSprite } from './fx/sprite'
-import { FINISH, WAKE } from './features/spine/sprites'
 
 loadAll()
 onSaveStatus(t => {
@@ -65,7 +64,7 @@ $('lvB').onclick = () => ($('plist').hidden ? openPlist() : closePlist())
 $('plX').onclick = closePlist
 $('pscrim').onclick = closePlist
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && sheet.hidden) closePlist()
+  if (e.key === 'Escape' && sheet.hidden && !isPopoverOpen()) closePlist()
 })
 setTimeout(() => {
   if (S.set.listOpen && wideL()) openPlist()
@@ -81,15 +80,14 @@ setTimeout(() => {
     }
   }
   // the wake and finish characters: a short animation when their node is pressed (wake also opens its sheet)
-  mountSprite($('sprS'), WAKE)
-  mountSprite($('sprE'), FINISH)
+  syncCapSprites()
   on($('capS'), () => {
-    playSprite($('sprS'), WAKE)
+    playCapSprite('wake')
     openWake()
   })
-  on($('capE'), () => playSprite($('sprE'), FINISH))
+  on($('capE'), () => playCapSprite('finish'))
   bindMode()
-  on($('plnBtn'), () => openPlans())
+  on($('plnBtn'), () => openPlans(undefined, $('plnBtn')))
   on($('thmBtn'), () => openThemes())
   on($('rstT'), openReset)
   on($('capB'), openBed)
@@ -171,9 +169,10 @@ sheet.onclick = e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeSheet()
 })
-$('addBtn').onclick = () => openAdd(isPlay() ? spontaneousAfterId(D().items, cur()?.id) : undefined)
+$('addBtn').onclick = () =>
+  openAdd(isPlay() ? spontaneousAfterId(D().items, cur()?.id) : undefined, $('addBtn'))
 
-$('menuBtn').onclick = openSettings
+$('menuBtn').onclick = () => openSettings()
 
 $('cHome').onclick = () => logCup({ t: Date.now(), w: 'Home', dr: 'Home coffee', p: 0 }, $('cHome'))
 $('cCafe').onclick = () => openCafePick()
@@ -218,6 +217,7 @@ startDots()
 initImportDrop()
 $('statsBtn').onclick = () => openStats()
 
+bindBrandMenu()
 bindPreview()
 bindScaleBtn()
 markOldUsersSeen()

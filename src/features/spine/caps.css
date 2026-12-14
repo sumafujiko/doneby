@@ -1,5 +1,5 @@
-/* The wake-up and finish characters (spine/sprites.ts), soft 4-sided pixel sky dissolves,
-   finish root/manifold/constellation base art (layered OVER the dusk fade), and end-of-plan divider. */
+/* The wake-up and finish characters (spine/sprites.ts), finish root/manifold/constellation
+   base art (layered inside the real-hour #skyWash), and end-of-plan divider. */
 @layer look {
   .cap.gone {
     display: none;
@@ -13,9 +13,8 @@
     --sp-p: light-dark(color-mix(in srgb, #e0b000 45%, var(--mut)), #efe6c0);
     --sp-e: var(--bg);
     --sp-s: light-dark(color-mix(in srgb, var(--acc) 30%, var(--mut)), #f4f4f4);
-    isolation: isolate;
   }
-  /* Generous breathing room so leaf cards never crowd or overlap the wake or finish gradients */
+  /* Generous breathing room so leaf cards never crowd or overlap the wake or finish caps */
   .capS {
     padding: 18px 0 26px;
     margin-bottom: 14px;
@@ -27,7 +26,7 @@
     padding: 18px 0 74px;
     margin-top: 18px;
   }
-  /* Subtle vertical stem line continuing from the finish diamond down into the root base at the bottom of the gradient */
+  /* Subtle vertical stem line continuing from the finish diamond down into the root base */
   .capE::after {
     content: '';
     position: absolute;
@@ -43,14 +42,16 @@
     opacity: 0.55;
     pointer-events: none;
   }
-  /* Layer order inside caps:
-     z-index 0 = soft 4-sided pixel sky dissolve (::before)
-     z-index 1 = crisp finish pixel roots / manifold / constellation base (.capRoots) — OVER the gradient!
-     z-index 2 = wake/finish diamond, labels, and rooster/moon sprites (.spr) */
+  /* Layer order inside .planSec:
+     z-index 0 = spine trunk (#spineTrack)
+     z-index 1 = finish pixel roots / manifold / constellation base (.capRoots) and finish stem
+     z-index 2 = spine progress head (#prog) and junction nodes (.node)
+     z-index 3 = real-hour sky wash (#skyWash) — softly tints trunk & roots inside dusk/night
+     z-index 4 = crisp wake/finish diamonds, labels, sprites (.spr), leaf cards, and NOW root */
   .capS > :not(.spr),
   .capE > :not(.spr):not(.capRoots) {
     position: relative;
-    z-index: 2;
+    z-index: 4;
   }
   .capE > b,
   .capE > small {
@@ -58,51 +59,8 @@
       0 0 8px var(--bg),
       0 0 3px var(--bg);
   }
-  /* Soft 4-sided fade mask on both wake & finish sky dissolves so top, bottom, left, and right
-     melt smoothly into the page with zero hard cut-off edge */
-  .capS::before,
-  .capE::before {
-    content: '';
-    position: absolute;
-    z-index: 0;
-    inset: -12px 0;
-    pointer-events: none;
-    background-size:
-      4px 4px,
-      100% 240%;
-    background-position:
-      0 0,
-      0 0%;
-    -webkit-mask-image:
-      linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
-    mask-composite: intersect;
-  }
-  .capS::before {
-    background-image:
-      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--bg) 55%, transparent) 0),
-      linear-gradient(180deg, var(--dawn-night) 0%, transparent 48%, var(--dawn-day) 100%);
-    animation: capSky 14s steps(14, end) infinite alternate;
-  }
-  .capE::before {
-    background-image:
-      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--bg) 52%, transparent) 0),
-      linear-gradient(
-        180deg,
-        transparent 0%,
-        var(--root-fade) 22%,
-        var(--dusk-day) 48%,
-        var(--dusk-night) 82%,
-        transparent 100%
-      );
-    animation: capSky 16s steps(14, end) infinite alternate;
-  }
-  /* Theme-colored pixel finish base: sits OVER the dusk fade (z-index: 1), anchored lower at the
-     bottom edge of the finish gradient where the tree trunk roots/drains out */
+  /* Theme-colored pixel finish base: sits at z-index 1 so the real-hour #skyWash (z-index 3)
+     softly wraps the roots inside evening/night atmosphere instead of poking starkly above it */
   .capE > .capRoots {
     position: absolute;
     z-index: 1;
@@ -138,28 +96,9 @@
     opacity: 1;
     filter: drop-shadow(0 0 6px var(--energy));
   }
-  @keyframes capSky {
-    0% {
-      background-position:
-        0 0,
-        0 0%;
-    }
-    100% {
-      background-position:
-        0 0,
-        0 100%;
-    }
-  }
-  html.calm .capS::before,
-  html.calm .capE::before {
-    animation: none;
-    background-position:
-      0 0,
-      0 55%;
-  }
   .spr {
     position: absolute;
-    z-index: 2;
+    z-index: 4;
     top: 16px;
     left: calc(50% + 34px);
     width: 44px;

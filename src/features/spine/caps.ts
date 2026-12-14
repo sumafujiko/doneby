@@ -1,12 +1,17 @@
 // The wake-up node (with the 7-day average) and the awake/by bedtime node.
 import { finishBaseSVG } from '../../core/branch'
 import { D, cur, hasPlan, bedOf } from '../../core/plan'
+import { effectiveSpriteId, type SpriteSlot } from '../../core/sprites'
 import { S } from '../../core/state'
 import { loadDay, save } from '../../core/store'
 import { treeStyleId } from '../../core/themes'
 import { atToday, hm, hmin, minOfDay, mm2hm, pad } from '../../core/time'
 import { $ } from '../../core/util'
+import { isStyleUnlocked } from '../../core/xp'
+import { mountSprite, playSprite } from '../../fx/sprite'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
+import { currentXP, isUnlockAll } from '../xp/xp'
+import { getSpriteArt } from './sprites'
 import { start } from './tree'
 import { openAdd } from '../sheets/add'
 
@@ -140,11 +145,48 @@ export function openBed() {
     }
   $('cx').onclick = closeSheet
 }
+/** Mount or update `#sprS` and `#sprE` to the user's equipped (and unlocked) wake & finish sprites. */
+export function syncCapSprites(): void {
+  const xp = currentXP()
+  const unlockAll = isUnlockAll()
+  const wakeId = effectiveSpriteId('wake', S.set.wakeSprite, xp.level, unlockAll)
+  const finishId = effectiveSpriteId('finish', S.set.finishSprite, xp.level, unlockAll)
+
+  const sprS = document.getElementById('sprS')
+  if (sprS && sprS.dataset.sprite !== wakeId) {
+    sprS.dataset.sprite = wakeId
+    mountSprite(sprS, getSpriteArt(wakeId, 'wake'))
+  }
+
+  const sprE = document.getElementById('sprE')
+  if (sprE && sprE.dataset.sprite !== finishId) {
+    sprE.dataset.sprite = finishId
+    mountSprite(sprE, getSpriteArt(finishId, 'finish'))
+  }
+}
+
+/** Play the animation of whichever sprite is currently equipped (and unlocked) for `slot`. */
+export function playCapSprite(slot: SpriteSlot): void {
+  const xp = currentXP()
+  const unlockAll = isUnlockAll()
+  const saved = slot === 'wake' ? S.set.wakeSprite : S.set.finishSprite
+  const id = effectiveSpriteId(slot, saved, xp.level, unlockAll)
+  const el = document.getElementById(slot === 'wake' ? 'sprS' : 'sprE')
+  if (!el) return
+  const art = getSpriteArt(id, slot)
+  if (el.dataset.sprite !== id) {
+    el.dataset.sprite = id
+    mountSprite(el, art)
+  }
+  playSprite(el, art)
+}
+
 /** Hour (24h) after which the wake-up header hides once the day has started. */
 export const MORNING_ENDS = 12
 export function renderCaps(endT: number) {
   const d = D(),
     av = wakeAvg()
+  syncCapSprites()
   // the wake-up header is for the morning: once the day has started and it is past noon, only the fade up
   // the spine is left (before starting it stays, since it is where you start the day)
   $('capS').classList.toggle(
@@ -156,7 +198,9 @@ export function renderCaps(endT: number) {
     .join(' · ')
   const capE = document.getElementById('capE')
   if (capE) {
-    const style = treeStyleId(S.set.treeStyle)
+    const xp = currentXP()
+    const savedStyle = treeStyleId(S.set.treeStyle)
+    const style = isStyleUnlocked(savedStyle, xp.level, isUnlockAll()) ? savedStyle : 'default'
     let rt = document.getElementById('capRoots')
     if (!rt) {
       rt = document.createElement('span')

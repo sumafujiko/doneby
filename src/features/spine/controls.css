@@ -1,77 +1,102 @@
-/* Stationary rep controls (+ −) pinned to the leaf's top-outer corner (never shifts when rep rows
-   grow or shrink below, like closing browser tabs in one spot) + unified theme-styled rep/set tiles. */
+/* Rep controls (+ −) anchored below the leaf at the outer bottom edge (below .subs reps if present),
+   with a 4-second padded active editing box (.row.repEdit / .rctl.active) + unified theme-styled rep/set tiles. */
 @layer look {
   .row > .it {
-    z-index: 3;
+    z-index: 4;
   }
   .row > .subs {
-    z-index: 1;
+    z-index: 4;
   }
-  /* Stationary + − pill tucked onto the top-outer edge of .it so tapping + or − repeatedly
-     never moves the buttons even as rep rows add/remove or switch to the 10+ rep bar below */
-  .row > .it > .rctl {
+  .row.repEdit {
+    z-index: 6;
+  }
+  /* Quiet idle + − pill hanging from the outer bottom edge below the leaf (and below .subs reps when present). */
+  .row > .lfoot > .rctl {
     position: absolute;
     z-index: 4;
-    top: -17px;
-    right: -1px;
+    top: 0;
+    right: 0;
     left: auto;
-    display: flex;
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    box-shadow: 0 0 0 0 transparent;
+    transition:
+      top 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+      padding 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+      gap 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      box-shadow 0.18s ease;
   }
-  .row.L > .it > .rctl {
-    left: -1px;
-    right: auto;
-  }
-  .row > .it > .rglow {
-    position: absolute;
-    z-index: 3;
-    top: -17px;
-    right: -1px;
-    left: auto;
-    width: 36px;
-    height: 16px;
-    pointer-events: none;
-    opacity: 0;
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--energy) 65%, transparent),
-      0 0 0 3px color-mix(in srgb, var(--energy) 20%, transparent);
-    transition: opacity 0.15s steps(3, end);
-  }
-  .row.L > .it > .rglow {
-    left: -1px;
+  .row.L > .lfoot > .rctl {
+    left: 0;
     right: auto;
   }
   @media (max-width: 719px) {
-    .row.L > .it > .rctl,
-    .row.L > .it > .rglow {
+    .row.L > .lfoot > .rctl {
       left: auto;
-      right: -1px;
+      right: 0;
     }
+  }
+  /* Active 4-second grace box: generous clickable padding so repeated clicks never collapse or lose the target. */
+  .row.repEdit > .lfoot > .rctl,
+  .row > .lfoot > .rctl.active {
+    z-index: 6;
+    top: 2px;
+    padding: 5px 6px;
+    gap: 4px;
+    background: var(--sf);
+    border-color: color-mix(in srgb, var(--energy) 78%, var(--line));
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--energy) 22%, transparent),
+      3px 3px 0 color-mix(in srgb, var(--energy) 24%, transparent);
   }
   .rctl .radd,
   .rctl .rrem {
     position: relative;
-    width: 18px;
-    height: 16px;
+    width: 20px;
+    height: 18px;
     min-height: 0;
     padding: 0;
+    border-radius: 0;
     display: grid;
     place-items: center;
     border: 1px solid color-mix(in srgb, var(--leaf-lg-edge) 75%, var(--line));
-    border-bottom-width: 0;
+    border-top-width: 0;
     background: var(--leaf-bg);
     color: var(--mut);
     font:
       700 12px/1 'Space Mono',
       monospace;
-    opacity: 0.85;
+    opacity: 0.78;
+    cursor: pointer;
     transition:
-      opacity 0.15s steps(2, end),
-      border-color 0.15s steps(2, end),
-      color 0.15s steps(2, end),
-      background 0.15s steps(2, end);
+      width 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.16s ease,
+      border-color 0.16s ease,
+      color 0.16s ease,
+      background-color 0.16s ease;
   }
   .rctl .rrem {
     border-left-width: 0;
+  }
+  .row.repEdit > .lfoot > .rctl .radd,
+  .row.repEdit > .lfoot > .rctl .rrem,
+  .rctl.active .radd,
+  .rctl.active .rrem {
+    width: 26px;
+    height: 24px;
+    border-top-width: 1px;
+    border-left-width: 1px;
+    font-size: 14px;
+    opacity: 1;
+    color: var(--ink);
   }
   .rctl .radd:hover,
   .rctl .radd:focus-visible,
@@ -87,9 +112,10 @@
     opacity: 0.3;
     cursor: default;
   }
-  .rctl:hover + .rglow,
-  .rctl:focus-within + .rglow {
-    opacity: 1;
+  html.calm .row > .lfoot > .rctl,
+  html.calm .rctl .radd,
+  html.calm .rctl .rrem {
+    transition: none;
   }
 
   /* ===== Unified theme/leaf styling on sets & reps + tight uniform height (no big jump 9 <-> 10+) ===== */

@@ -16,10 +16,11 @@ import { D, DATE, gap, mkFrom, restDef, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, save, saveSet } from '../../core/store'
 import { hmin } from '../../core/time'
-import { $, esc } from '../../core/util'
+import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { advance, stopRest, stopTimer } from '../spine/actions'
-import { armClick, bindSheetTabs, box, closeSheet, openSheet } from '../sheets/sheet'
+import { closePopover, togglePopover } from '../sheets/popover'
+import { armClick, bindSheetTabs, closeSheet, sheet } from '../sheets/sheet'
 
 const savedPlans = (): SavedPlan[] => S.set.plans || []
 const savedGroups = (): TreeGroup[] => S.set.groups || []
@@ -168,6 +169,14 @@ function groupsTabHTML(vis: Item[], groups: TreeGroup[], gMin: number, rMin: num
   )
 }
 
+function visibleAnchor(el: HTMLElement | null): HTMLElement | null {
+  if (!el || !el.isConnected) return null
+  const r = el.getBoundingClientRect()
+  if (r.width === 0 || r.height === 0) return null
+  if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return null
+  return el
+}
+
 function plansSheetHTML(
   tab: 'plans' | 'groups',
   vis: Item[],
@@ -175,9 +184,9 @@ function plansSheetHTML(
   groups: TreeGroup[],
   gMin: number,
   rMin: number,
+  hasBack: boolean,
 ) {
   return (
-    '<h4>Plans &amp; tree groups</h4>' +
     '<div class="addtabs" role="tablist" aria-label="Plans and tree groups">' +
     '<button role="tab" id="ptPlans" data-tab="plans" aria-selected="' +
     (tab === 'plans') +
@@ -196,32 +205,37 @@ function plansSheetHTML(
     '</div>' +
     plansTabHTML(vis, plans, gMin, rMin, tab === 'plans') +
     groupsTabHTML(vis, groups, gMin, rMin, tab === 'groups') +
-    '<div class="opts"><button id="cx">Close</button></div>'
+    '<div class="opts"><button id="cx">' +
+    (hasBack ? '‹ Back' : 'Close') +
+    '</button></div>'
   )
 }
 
-function bindPlanControls(afterId: string | undefined, draw: () => void) {
-  if ($('plSave')) {
-    $('plSave').onclick = () => {
-      const nm = $('plNm').value.trim()
+function bindPlanControls(root: HTMLElement, afterId: string | undefined, draw: () => void) {
+  const saveBtn = root.querySelector<HTMLButtonElement>('#plSave')
+  if (saveBtn) {
+    saveBtn.onclick = () => {
+      const nmEl = q<HTMLInputElement>('#plNm', root)
+      const icEl = q<HTMLInputElement>('#plIc', root)
+      const nm = nmEl.value.trim()
       if (!nm) {
-        $('plNm').focus()
+        nmEl.focus()
         return
       }
-      const entry = snapshotPlanFromDay(nm, D(), savedPlans(), $('plIc').value.trim())
+      const entry = snapshotPlanFromDay(nm, D(), savedPlans(), icEl.value.trim())
       S.set.plans = upsertById(savedPlans(), entry)
       saveSet()
       draw()
-      const b = $('plSave')
+      const b = root.querySelector<HTMLButtonElement>('#plSave')
       if (b) b.innerHTML = 'Saved "' + esc(entry.name) + '" ' + PX_CHECK
     }
   }
-  box.querySelectorAll<HTMLElement>('.pload').forEach(b => {
+  root.querySelectorAll<HTMLElement>('.pload').forEach(b => {
     let armed = false
     b.onclick = () => {
       const p = savedPlans().find(x => x.id === b.dataset.id)
       if (!p) return
-      const hasToday = D().items.some(i => i.status !== 'dropped')
+      const hasToday = D().items.some(i => i.status !== 'dropped' && !i.draft)
       if (hasToday && !armed) {
         armed = true
         b.textContent = 'Tap again · replace today'
@@ -229,19 +243,19 @@ function bindPlanControls(afterId: string | undefined, draw: () => void) {
       }
       replaceTodayWith(p)
       S.pendingRender = true
-      closeSheet()
+      closePopover()
     }
   })
-  box.querySelectorAll<HTMLElement>('.papp').forEach(b => {
+  root.querySelectorAll<HTMLElement>('.papp').forEach(b => {
     b.onclick = () => {
       const p = savedPlans().find(x => x.id === b.dataset.id)
       if (!p) return
       insertTemplates(p.items, afterId)
       S.pendingRender = true
-      closeSheet()
+      closePopover()
     }
   })
-  box.querySelectorAll<HTMLElement>('.pdel').forEach(b =>
+  root.querySelectorAll<HTMLElement>('.pdel').forEach(b =>
     armClick(b, 'Sure?', () => {
       S.set.plans = removeById(savedPlans(), b.dataset.id!)
       saveSet()
@@ -250,38 +264,41 @@ function bindPlanControls(afterId: string | undefined, draw: () => void) {
   )
 }
 
-function bindGroupControls(vis: Item[], afterId: string | undefined, draw: () => void) {
-  box.querySelectorAll<HTMLElement>('.gdrop').forEach(b => {
+function bindGroupControls(root: HTMLElement, vis: Item[], afterId: string | undefined, draw: () => void) {
+  root.querySelectorAll<HTMLElement>('.gdrop').forEach(b => {
     b.onclick = () => {
       const g = allGroups().find(x => x.id === b.dataset.gid)
       if (!g) return
-      const curVis = D().items.filter(i => i.status !== 'dropped')
+      const curVis = D().items.filter(i => i.status !== 'dropped' && !i.draft)
       const anchor = afterId ? curVis.find(i => i.id === afterId) : curVis[curVis.length - 1]
       insertTemplates(expandGroupTemplates(g, anchor?.side), afterId)
       S.pendingRender = true
-      closeSheet()
+      closePopover()
     }
   })
-  box.querySelectorAll<HTMLElement>('.gdel').forEach(b =>
+  root.querySelectorAll<HTMLElement>('.gdel').forEach(b =>
     armClick(b, 'Sure?', () => {
       S.set.groups = removeById(savedGroups(), b.dataset.gid!)
       saveSet()
       draw()
     }),
   )
-  if ($('grSave')) {
-    $('grSave').onclick = () => {
-      const nm = $('grNm').value.trim()
+  const grSave = root.querySelector<HTMLButtonElement>('#grSave')
+  if (grSave) {
+    grSave.onclick = () => {
+      const nmEl = q<HTMLInputElement>('#grNm', root)
+      const icEl = q<HTMLInputElement>('#grIc', root)
+      const nm = nmEl.value.trim()
       if (!nm) {
-        $('grNm').focus()
+        nmEl.focus()
         return
       }
       const ids = new Set(
-        [...box.querySelectorAll<HTMLInputElement>('#gPick input:checked')].map(i => i.value),
+        [...root.querySelectorAll<HTMLInputElement>('#gPick input:checked')].map(i => i.value),
       )
       const picked = vis.filter(i => ids.has(i.id))
       if (!picked.length) return
-      const g = snapshotGroupFromItems(nm, picked, savedGroups(), $('grIc').value.trim())
+      const g = snapshotGroupFromItems(nm, picked, savedGroups(), icEl.value.trim())
       S.set.groups = upsertById(savedGroups(), g)
       saveSet()
       draw()
@@ -289,22 +306,56 @@ function bindGroupControls(vis: Item[], afterId: string | undefined, draw: () =>
   }
 }
 
-export function openPlans(initialTab: 'plans' | 'groups' = 'plans', afterId?: string) {
+export function openPlans(
+  initialTab: 'plans' | 'groups' = 'plans',
+  anchorOrAfter?: HTMLElement | string | null,
+  opts?: string | { afterId?: string; onBack?: () => void },
+) {
+  const afterId =
+    typeof anchorOrAfter === 'string' ? anchorOrAfter : typeof opts === 'string' ? opts : opts?.afterId
+  const onBack = typeof opts === 'object' && opts ? opts.onBack : undefined
+  const anchor =
+    anchorOrAfter === undefined || typeof anchorOrAfter === 'string'
+      ? visibleAnchor(document.getElementById('plnBtn'))
+      : visibleAnchor(anchorOrAfter)
+
+  if (!sheet.hidden) closeSheet()
+
   let tab: 'plans' | 'groups' = initialTab
-  const vis = D().items.filter(i => i.status !== 'dropped'),
+  const vis = D().items.filter(i => i.status !== 'dropped' && !i.draft),
     gMin = gap(),
     rMin = restDef()
 
-  const draw = () => {
-    box.innerHTML = plansSheetHTML(tab, vis, savedPlans(), allGroups(), gMin, rMin)
+  const root = togglePopover(anchor, {
+    id: 'plans-popover',
+    label: 'Plans & tree groups',
+    width: 420,
+    maxHeight: 560,
+    className: 'plansPop',
+    html: plansSheetHTML(tab, vis, savedPlans(), allGroups(), gMin, rMin, !!onBack),
+  })
+  if (!root) return
+
+  const bind = () => {
     bindSheetTabs<'plans' | 'groups'>(next => {
       tab = next
-    })
-    bindPlanControls(afterId, draw)
-    bindGroupControls(vis, afterId, draw)
-    $('cx').onclick = closeSheet
+    }, root)
+    bindPlanControls(root, afterId, draw)
+    bindGroupControls(root, vis, afterId, draw)
+    q('#cx', root).onclick = () => {
+      if (onBack) {
+        closePopover(false)
+        onBack()
+      } else {
+        closePopover()
+      }
+    }
   }
 
-  draw()
-  openSheet()
+  const draw = () => {
+    root.innerHTML = plansSheetHTML(tab, vis, savedPlans(), allGroups(), gMin, rMin, !!onBack)
+    bind()
+  }
+
+  bind()
 }

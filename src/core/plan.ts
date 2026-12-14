@@ -89,8 +89,8 @@ export const D = (): Day => {
   return S.day
 }
 
-/** Is there a plan to play: at least one activity on today's plan. */
-export const hasPlan = () => D().items.some(i => i.status !== 'dropped')
+/** Is there a plan to play: at least one non-draft activity on today's plan. */
+export const hasPlan = () => D().items.some(i => i.status !== 'dropped' && !i.draft)
 /** Play mode: the day has started, there is a plan, and the user hasn't gone back to editing. Edit mode otherwise. */
 export const isPlay = () => {
   const d = D()
@@ -113,7 +113,7 @@ export const rest = (it: Item) => restOf(it, restDef())
 export const inRep = (it: Item) => !!S.timer && S.timer.id === tid(it)
 /** Minutes this card still needs, including the rests between its reps (none after the last). */
 export const dur = (it: Item) => minutesLeft(it, rest(it), inRep(it))
-export const title = (it: Item) => it.t || (DEF[it.k] && DEF[it.k].t) || 'Activity'
+export const title = (it: Item) => it.t || (DEF[it.k] && DEF[it.k].t) || (it.draft ? 'New leaf' : 'Activity')
 /** Title and description to show for a card. */
 export const info = (it: Item) => {
   if (it.extra || !DEF[it.k]) return { t: title(it), d: it.d || '' }
@@ -121,8 +121,9 @@ export const info = (it: Item) => {
   const d = (S.set.desc && S.set.desc[it.k]) || DEF[it.k].d
   return { t: title(it), d }
 }
-export const todo = () => D().items.filter(i => i.status === 'todo')
-/** The card being done now (only once the day has started). */
+/** Open real tasks still to do (skips unfinished draft placeholders). */
+export const todo = () => D().items.filter(i => i.status === 'todo' && !i.draft)
+/** The card being done now (only once the day has started; never an unfinished draft). */
 export const cur = () => (D().startedAt ? todo()[0] : null)
 
 /** Timer id: card id plus rep number, so each rep has its own timer. */
@@ -137,21 +138,25 @@ export function project() {
     now = Date.now(),
     anchor = timelineAnchor(d, now),
     c = cur(),
+    play = isPlay(),
     out: Record<string, number> = {}
   let t = anchor
-  todo().forEach((it, i) => {
-    // a pinned leaf keeps its clock time (until it is the one running)
-    const pinned = typeof it.at === 'number' && isFinite(it.at)
-    let start = pinned ? it.at! : i === 0 ? anchor : t + (it.gb ?? gap()) * 60000,
-      end = start + dur(it) * 60000
-    if (c && it.id === c.id && S.timer && S.timer.id === tid(c)) {
-      const el = elapsed()
-      start = now - el
-      end = now + Math.max(0, dur(it) * 60000 - el)
-    }
-    out[it.id] = start
-    t = end
-  })
+  // In Edit mode, unfinished draft leaves reserve their placeholder slot in the timeline; in Play mode, skip them.
+  d.items
+    .filter(i => i.status === 'todo' && (!play || !i.draft))
+    .forEach((it, i) => {
+      // a pinned leaf keeps its clock time (until it is the one running)
+      const pinned = typeof it.at === 'number' && isFinite(it.at)
+      let start = pinned ? it.at! : i === 0 ? anchor : t + (it.gb ?? gap()) * 60000,
+        end = start + dur(it) * 60000
+      if (c && it.id === c.id && S.timer && S.timer.id === tid(c)) {
+        const el = elapsed()
+        start = now - el
+        end = now + Math.max(0, dur(it) * 60000 - el)
+      }
+      out[it.id] = start
+      t = end
+    })
   return { map: out, end: t }
 }
 
@@ -161,7 +166,9 @@ export function project() {
  */
 export function keepChrono(): boolean {
   const d = D(),
-    td = todo()
+    play = isPlay(),
+    isOpen = (i: Item) => i.status === 'todo' && (!play || !i.draft),
+    td = d.items.filter(isOpen)
   if (td.length < 2) return false
   const ids = chronoOrder(
     td.map(i => ({ id: i.id, min: dur(i), gb: i.gb, at: i.at })),
@@ -172,6 +179,6 @@ export function keepChrono(): boolean {
   if (ids.every((id, k) => id === td[k].id)) return false
   const byId = new Map(td.map(i => [i.id, i]))
   let k = 0
-  d.items = d.items.map(i => (i.status === 'todo' ? byId.get(ids[k++])! : i))
+  d.items = d.items.map(i => (isOpen(i) ? byId.get(ids[k++])! : i))
   return true
 }

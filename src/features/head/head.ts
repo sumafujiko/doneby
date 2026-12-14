@@ -5,11 +5,80 @@ import { S } from '../../core/state'
 import { hm, hmin } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { flapIn, flipTo, scan, setText, type AnimEl } from '../../fx/text'
+import { openLanding } from '../onboarding/landing'
+import { openOnboarding } from '../onboarding/onboarding'
 import { t } from '../settings/lang'
+import { closePopover, togglePopover } from '../sheets/popover'
 import { renderCaps } from '../spine/caps'
 
 let lastFin = ''
+let brandBound = false
+
+/** Make the done/by logo clickable to open an anchored thinking-box menu. */
+export function bindBrandMenu() {
+  if (brandBound) return
+  const el = document.getElementById('brand')
+  if (!el) return
+  brandBound = true
+  el.setAttribute('role', 'button')
+  el.tabIndex = 0
+  el.setAttribute('aria-haspopup', 'dialog')
+  el.setAttribute('aria-expanded', 'false')
+  el.setAttribute('aria-label', 'done/by menu')
+
+  const openMenu = () => {
+    const body = togglePopover(el, {
+      id: 'brand-menu',
+      label: 'done/by',
+      width: 272,
+      className: 'brandMenu',
+    })
+    if (!body) return
+    body.innerHTML =
+      '<div class="bmList">' +
+      '<button type="button" class="bmItem" data-act="welcome">' +
+      '<span class="bmIco" aria-hidden="true">/</span>' +
+      '<span class="bmTxt"><b>Welcome page</b><small>revisit the done/by overview</small></span>' +
+      '</button>' +
+      '<button type="button" class="bmItem" data-act="intro">' +
+      '<span class="bmIco" aria-hidden="true">☀</span>' +
+      '<span class="bmTxt"><b>Replay intro &amp; daylight setup</b><small>tour, sunrise/sunset city &amp; bedtime</small></span>' +
+      '</button>' +
+      '<button type="button" class="bmItem" data-act="now">' +
+      '<span class="bmIco" aria-hidden="true">▸</span>' +
+      '<span class="bmTxt"><b>Jump to NOW</b><small>scroll timeline to right now</small></span>' +
+      '</button>' +
+      '</div>'
+
+    body.querySelector<HTMLButtonElement>('[data-act="welcome"]')!.onclick = () => {
+      closePopover(false)
+      openLanding(() => {}, { revisit: true })
+    }
+    body.querySelector<HTMLButtonElement>('[data-act="intro"]')!.onclick = () => {
+      closePopover(false)
+      openOnboarding()
+    }
+    body.querySelector<HTMLButtonElement>('[data-act="now"]')!.onclick = () => {
+      closePopover(true)
+      const target = document.getElementById('nowRoot') || document.getElementById('list')
+      if (!target) return
+      const topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 64
+      const y = Math.max(0, target.getBoundingClientRect().top + window.scrollY - topH - 12)
+      window.scrollTo({ top: y, behavior: S.RM ? 'auto' : 'smooth' })
+    }
+  }
+
+  el.addEventListener('click', openMenu)
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      openMenu()
+    }
+  })
+}
+
 export function renderHead() {
+  bindBrandMenu()
   const d = D(),
     p = project(),
     c = cur(),

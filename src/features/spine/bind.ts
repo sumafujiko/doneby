@@ -1,6 +1,7 @@
-// Event binding for spine rows: ticks, rep controls, resize handles, scissor snips, insert +, and drag/swipe gestures.
+// Event binding for spine rows: ticks, rep controls (with 4s grace box), resize handles, scissor snips,
+// insert +, draft leaf controls, and drag/swipe gestures.
 import type { Item } from '../../core/types'
-import { D, isPlay, isRep, lastDone, tOf, todo } from '../../core/plan'
+import { D, isPlay, isRep, lastDone, tOf } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { q } from '../../core/util'
@@ -8,17 +9,70 @@ import { snipBreak } from '../../core/breaks'
 import { snip as snipSound } from '../../fx/sound'
 import { MAX_REPS, addRep, removeRep, setReps, type RepResult } from '../../core/reps'
 import { toggleCheck } from '../../core/checklist'
-import { autoSideId } from '../../core/timeline'
 import { questSignal } from '../onboarding/quest'
 import { render } from '../render'
 import { openDur, openGap } from '../sheets/sheet'
 import { bindPlaySwipe } from '../now/swipeDone'
 import { applyRep, markDone, nope, refuse, repDone, setRep, stopRest, stopTimer, undo } from './actions'
-import { closeShell, openShell, shellAfter } from './create'
+import { closeShell, openShell, removeDraft, toggleBubble } from './create'
 import { commit, startDrag } from './drag'
 import { sizeKey, startResize } from './resize'
 import { showSnipUndo, snipSparks } from './rowfx'
 import { startSwipe, turnTo } from './swipe'
+
+/** Duration (ms) the padded rep-editing box stays open after hover, focus, or each +/− click. */
+export const REP_GRACE_MS = 4000
+
+const repGrace = new Map<string, number>()
+let repOutsideBound = false
+
+/** True while a leaf's rep +/− editing box is in its 4-second grace window. */
+export const isRepEditing = (id: string) => repGrace.has(id)
+
+function endRepGrace(id: string) {
+  const t = repGrace.get(id)
+  if (t !== undefined) clearTimeout(t)
+  repGrace.delete(id)
+  S.rowCache.delete(id)
+  const r = document.querySelector<HTMLElement>('#list > .row[data-id="' + CSS.escape(id) + '"]')
+  if (r) {
+    r.classList.remove('repEdit')
+    q('.rctl', r)?.classList.remove('active')
+  }
+  if (!repGrace.size && repOutsideBound) {
+    document.removeEventListener('pointerdown', onRepOutside, true)
+    repOutsideBound = false
+  }
+}
+
+function clearAllRepGrace() {
+  for (const id of [...repGrace.keys()]) endRepGrace(id)
+}
+
+function onRepOutside(e: PointerEvent) {
+  const rctl = (e.target as HTMLElement | null)?.closest?.('.rctl')
+  const insideId = rctl ? rctl.closest('.row')?.getAttribute('data-id') : null
+  for (const id of [...repGrace.keys()]) {
+    if (id !== insideId) endRepGrace(id)
+  }
+}
+
+/** Open or refresh the 4-second padded active editing box around a leaf's rep +/− controls. */
+function keepRepGrace(id: string, r: HTMLElement) {
+  const prev = repGrace.get(id)
+  if (prev !== undefined) clearTimeout(prev)
+  else S.rowCache.delete(id)
+  r.classList.add('repEdit')
+  q('.rctl', r)?.classList.add('active')
+  repGrace.set(
+    id,
+    window.setTimeout(() => endRepGrace(id), REP_GRACE_MS),
+  )
+  if (!repOutsideBound) {
+    document.addEventListener('pointerdown', onRepOutside, true)
+    repOutsideBound = true
+  }
+}
 
 const LEAF_SPARKS = [
   [-18, -12],
@@ -41,6 +95,7 @@ function bindLeafSnip(r: HTMLElement, it: Item) {
   lsn.onclick = e => {
     e.stopPropagation()
     if (r.classList.contains('snipping')) return
+    closeShell(false)
     questSignal('snip')
     const commitLeafSnip = () => {
       it.status = 'dropped'
@@ -86,36 +141,48 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
       e.preventDefault()
       const ns = e.key === 'ArrowLeft' ? 'L' : 'R'
       if ((r.classList.contains('L') ? 'L' : 'R') === ns) return
+      closeShell(false)
       turnTo(it, r, ns, () => q('.row[data-id="' + CSS.escape(it.id) + '"] .h')?.focus())
       return
     }
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
     e.preventDefault()
-    const ids = todo().map(i => i.id),
+    const ids = D()
+        .items.filter(i => i.status === 'todo')
+        .map(i => i.id),
       ix = ids.indexOf(it.id),
       j = ix + (e.key === 'ArrowUp' ? -1 : 1)
     if (j < 0 || j >= ids.length) return
     ;[ids[ix], ids[j]] = [ids[j], ids[ix]]
+    closeShell(false)
     commit(ids)
     const nh = q('.row[data-id="' + CSS.escape(it.id) + '"] .h')
     nh && nh.focus()
   }
-  h.onpointerdown = e => startDrag(e, r)
+  h.onpointerdown = e => {
+    closeShell(false)
+    startDrag(e, r)
+  }
   const card = q('.it', r)
+  // Clean up any leftover Play-mode swipe state when transitioning Play -> Edit
+  card.classList.remove('swpDone', 'swpReady', 'swpLeft', 'swpConfirm', 'press')
+  card.style.removeProperty('--swp')
+  card.style.removeProperty('--swx')
+  if (!r.dataset.turning) {
+    card.style.rotate = ''
+    card.style.translate = ''
+    card.style.transformOrigin = ''
+    r.style.perspective = ''
+  }
   card.onpointerdown = null
   card.oncontextmenu = e => {
     if (e.pointerType !== 'mouse') e.preventDefault()
   }
-  // Two zones, normal cursor: the part of a leaf next to the spine (its inner 30%) is for a sideways flick,
-  // which turns the leaf over the spine to the other side (spine/swipe.ts); the rest, out to the grip on the
-  // outer edge, drags it up or down. Hovering a zone lights its hint (zin: the arrows, zout: the grip).
+  const canSwipe = () => matchMedia('(min-width:720px)').matches && !r.classList.contains('done')
+  // Inner 30% next to the spine starts a sideways flick immediately; clear horizontal cross-spine swipes
+  // started from anywhere on the card body (dx toward spine > 28px and |dx| > |dy| * 1.4) also route into startSwipe.
   const inner = (x: number) => {
-    if (
-      !matchMedia('(min-width:720px)').matches ||
-      r.classList.contains('done') ||
-      autoSideId(S.set.autoSide) !== 'alt'
-    )
-      return false
+    if (!canSwipe()) return false
     const b = card.getBoundingClientRect(),
       f = r.classList.contains('R') ? (x - b.left) / b.width : (b.right - x) / b.width
     return f <= 0.3
@@ -130,15 +197,21 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
   card.onpointerleave = () => r.classList.remove('zin', 'zout')
   card.onpointerdown = e => {
     const bt = (e.target as HTMLElement).closest('button')
-    // buttons keep their click; the header (icon and title) may also start a drag (a click still opens it)
+    // buttons keep their click; the header (icon and title) may also start a drag/swipe (a click still opens it)
     if ((bt && !bt.classList.contains('hd')) || (e.pointerType === 'mouse' && e.button !== 0)) return
-    if (inner(e.clientX)) return startSwipe(e, it, r)
+    if (inner(e.clientX)) {
+      closeShell(false)
+      return startSwipe(e, it, r)
+    }
     const y0 = e.clientY,
-      x0 = e.clientX
+      x0 = e.clientX,
+      swOk = canSwipe(),
+      dir = r.classList.contains('R') ? -1 : 1
     let tmr = 0,
       last = e
     const off = () => {
       clearTimeout(tmr)
+      tmr = 0
       document.removeEventListener('pointermove', mm)
       document.removeEventListener('pointerup', off)
       document.removeEventListener('pointercancel', off)
@@ -146,21 +219,44 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
     }
     const mm = (ev: PointerEvent) => {
       last = ev
-      const d = Math.hypot(ev.clientY - y0, ev.clientX - x0)
+      const dx = ev.clientX - x0,
+        dy = ev.clientY - y0,
+        adx = Math.abs(dx),
+        ady = Math.abs(dy),
+        d = Math.hypot(dy, dx),
+        toward = dx * dir
+      // Clear horizontal cross-spine swipe started from anywhere on the card body
+      if (swOk && toward > 28 && adx > ady * 1.4) {
+        off()
+        closeShell(false)
+        return startSwipe(e, it, r, ev)
+      }
       if (e.pointerType === 'mouse') {
-        if (d > 4) {
+        // While moving horizontally toward the spine, let the swipe reach 28px instead of hijacking into vertical drag
+        if (swOk && toward > 0 && adx > ady * 1.4) return
+        if (d > 5) {
           off()
+          closeShell(false)
           startDrag(ev, r)
         }
-      } else if (d > 8) off()
+      } else {
+        if (d > 8 && tmr) {
+          clearTimeout(tmr)
+          tmr = 0
+          card.classList.remove('press')
+        }
+        if (!swOk && d > 8) return off()
+        if (swOk && ((ady > 16 && ady > adx) || toward < -16)) off()
+      }
     }
     document.addEventListener('pointermove', mm)
     document.addEventListener('pointerup', off)
     document.addEventListener('pointercancel', off)
     if (e.pointerType !== 'mouse') {
       card.classList.add('press')
-      tmr = setTimeout(() => {
+      tmr = window.setTimeout(() => {
         off()
+        closeShell(false)
         try {
           navigator.vibrate && navigator.vibrate(15)
         } catch (_) {}
@@ -174,6 +270,20 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
 function bindRow(r: HTMLElement) {
   const it = D().items.find(i => i.id === r.dataset.id)
   if (!it) return
+  if (it.draft) {
+    const pp = q('.pplus', r)
+    if (pp)
+      pp.onclick = e => {
+        e.stopPropagation()
+        toggleBubble(it.id)
+      }
+    const px = q('.px', r)
+    if (px)
+      px.onclick = e => {
+        e.stopPropagation()
+        removeDraft(it.id)
+      }
+  }
   const tk = q('.tick', r)
   if (tk)
     tk.onclick = () => {
@@ -216,7 +326,14 @@ function bindRow(r: HTMLElement) {
       render()
     }
   })
-  // + and −: ticked reps can't change; trying shakes the card (untick it first)
+  // + and − below the leaf with 4-second grace period: ticked reps can't change; trying shakes the card
+  const rctl = q('.rctl', r)
+  if (rctl) {
+    rctl.onpointerenter = () => keepRepGrace(it.id, r)
+    const active = isRepEditing(it.id)
+    r.classList.toggle('repEdit', active)
+    rctl.classList.toggle('active', active)
+  }
   const edit = (res: RepResult) =>
     res === 'locked'
       ? refuse(
@@ -230,19 +347,36 @@ function bindRow(r: HTMLElement) {
       : applyRep(it, res)
   // + under a big leaf: starts reps (2, the default rest), or adds one more
   const ra = q('.radd', r)
-  if (ra) ra.onclick = () => (isRep(it) ? edit(addRep(it)) : applyRep(it, setReps(it, 2)))
+  if (ra) {
+    ra.onfocus = () => keepRepGrace(it.id, r)
+    ra.onclick = e => {
+      e.stopPropagation()
+      keepRepGrace(it.id, r)
+      isRep(it) ? edit(addRep(it)) : applyRep(it, setReps(it, 2))
+    }
+  }
   // − beside it: one rep fewer, down to none (back to one task); ticked reps stay
   const rr = q('.rrem', r)
-  if (rr) rr.onclick = () => isRep(it) && edit(removeRep(it))
-  // size: drag the leaf's outer bottom corner, or arrow keys on it (blocked, with the reason, while reps are in the way)
+  if (rr) {
+    rr.onfocus = () => keepRepGrace(it.id, r)
+    rr.onclick = e => {
+      e.stopPropagation()
+      keepRepGrace(it.id, r)
+      isRep(it) && edit(removeRep(it))
+    }
+  }
+  // size: drag the leaf's outer corners, or arrow keys on it (blocked, with the reason, while reps are in the way)
   r.querySelectorAll<HTMLElement>('.rsz').forEach(rz => {
-    rz.onpointerdown = e => startResize(e, it, r, rz.classList.contains('rt'))
+    rz.onpointerdown = e => {
+      closeShell(false)
+      startResize(e, it, r, rz.classList.contains('rt'))
+    }
     rz.onkeydown = e => sizeKey(e, it, r)
   })
   bindLeafSnip(r, it)
-  // + under the leaf: add the next activity, right after it (it boops out of the spine)
+  // + under the leaf: create and save a new unfinished draft leaf right after it
   const ins = q('.ins', r)
-  if (ins) ins.onclick = () => (shellAfter() === it.id ? closeShell() : openShell(it.id))
+  if (ins) ins.onclick = () => openShell(it.id)
   const gb = q('.brk button.bchip', r)
   if (gb) gb.onclick = () => openGap(it)
   bindBreakSnip(r, it)
@@ -250,7 +384,13 @@ function bindRow(r: HTMLElement) {
   // play mode: no reordering; open tree leaves get the green 3D flip-to-complete gesture
   if (!h || h.tagName !== 'BUTTON') {
     const cardEl = q<HTMLElement>('.it', r)
-    if (isPlay() && it.status !== 'done' && cardEl) {
+    if (cardEl) {
+      cardEl.onpointermove = null
+      cardEl.onpointerleave = null
+      cardEl.oncontextmenu = null
+      r.classList.remove('zin', 'zout')
+    }
+    if (isPlay() && it.status !== 'done' && !it.draft && cardEl) {
       bindPlaySwipe(cardEl, r, it, () => (isRep(it) ? repDone(it) : markDone(it)))
     } else if (cardEl) {
       cardEl.onpointerdown = null
@@ -261,5 +401,6 @@ function bindRow(r: HTMLElement) {
 }
 
 export function bindRows() {
+  if (isPlay() && repGrace.size) clearAllRepGrace()
   document.querySelectorAll<HTMLElement>('.row').forEach(bindRow)
 }

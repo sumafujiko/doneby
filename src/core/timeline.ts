@@ -135,3 +135,71 @@ export function chronoOrder(
   }
   return arr.map(i => i.id)
 }
+
+/** Bounds for Overview (`fit`) proportional scaling so planned spans fit comfortably on screen without crushing cards. */
+export const OVERVIEW_MIN_PPM = 0.35
+export const OVERVIEW_MAX_PPM = 1.6
+export const OVERVIEW_MAX_BEFORE_PX = 120
+export const OVERVIEW_MAX_AFTER_PX = 88
+
+export interface OverviewLayout {
+  /** Start of the focused timeline span (ms): NOW or first active task */
+  focusStart: number
+  /** End of the planned tasks (ms) */
+  focusEnd: number
+  /** Proportional px per minute for planned tasks in Overview */
+  ppm: number
+  /** Start of optional pre-plan gap (ms); equals firstStart when hidden */
+  beforeStart: number
+  /** px per minute for the optional pre-plan gap when first task is pinned in the future */
+  beforePpm: number
+  /** End of optional compact free-time strip after finish (ms); equals lastEnd when none */
+  afterEnd: number
+  /** px per minute for the compact free-time strip after finish */
+  afterPpm: number
+}
+
+/**
+ * Compute proportional Overview (`fit`) scaling for the user's ACTUAL planned span (hiding unnecessary empty hours
+ * of the day). Fits comfortably within `availPx` (viewport height minus sticky chrome), while leaving card minimum
+ * heights untouched so no leaf is ever crushed smaller than its readable size.
+ */
+export function computeOverviewLayout(opts: {
+  firstStart: number
+  lastEnd: number
+  now: number
+  bed: number | null
+  availPx: number
+  firstActiveStart?: number | null
+}): OverviewLayout {
+  const { firstStart, lastEnd, now, bed, firstActiveStart } = opts
+  const availPx = Math.max(240, opts.availPx)
+
+  // Only show a pre-plan gap if the first task is pinned noticeably in the future (> 5 min after NOW)
+  const hasFutureGap = firstStart > now + 5 * 60_000
+  const beforeStart = hasFutureGap ? now : firstStart
+  const beforeMin = hasFutureGap ? (firstStart - now) / 60_000 : 0
+
+  // Focus span starts from NOW / first active task so past hours above NOW don't compress upcoming tasks
+  const focusStart =
+    firstActiveStart != null ? (hasFutureGap ? now : Math.min(now, firstActiveStart)) : firstStart
+  const focusEnd = Math.max(focusStart + 15 * 60_000, lastEnd)
+
+  // Compact free-time strip after finish up to bedtime (only if bedtime is actually after finish)
+  const afterEnd = bed != null && bed > lastEnd + 60_000 ? bed : lastEnd
+  const afterMin = Math.max(0, (afterEnd - lastEnd) / 60_000)
+
+  // Reserve modest, capped space for before/after strips so empty hours never crowd out planned tasks
+  const beforeCapPx = beforeMin > 0 ? Math.min(OVERVIEW_MAX_BEFORE_PX, Math.max(28, beforeMin * 0.5)) : 0
+  const afterCapPx = afterMin > 0 ? Math.min(OVERVIEW_MAX_AFTER_PX, Math.max(34, afterMin * 0.4)) : 0
+  const planBudget = Math.max(160, availPx - beforeCapPx - afterCapPx)
+
+  const planMin = Math.max(15, (focusEnd - Math.max(focusStart, firstStart)) / 60_000)
+  const rawPpm = planBudget / planMin
+  const ppm = Math.max(OVERVIEW_MIN_PPM, Math.min(OVERVIEW_MAX_PPM, rawPpm))
+
+  const beforePpm = beforeMin > 0 ? Math.min(ppm, beforeCapPx / beforeMin) : 0
+  const afterPpm = afterMin > 0 ? Math.min(ppm, afterCapPx / afterMin) : 0
+
+  return { focusStart, focusEnd, ppm, beforeStart, beforePpm, afterEnd, afterPpm }
+}

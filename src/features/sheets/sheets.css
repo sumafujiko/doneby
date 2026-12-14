@@ -29,7 +29,7 @@
     border: 1px solid var(--line);
     width: 100%;
     max-width: 420px;
-    border-radius: 18px;
+    border-radius: 0;
     padding: 22px 20px 20px;
     max-height: 88vh;
     overflow: auto;
@@ -132,7 +132,7 @@
     gap: 6px;
     min-height: 64px;
     padding-top: 10px;
-    border-radius: 8px;
+    border-radius: 0;
     background: var(--sf2);
   }
   .step input {
@@ -175,7 +175,7 @@
       sans-serif;
     min-height: 48px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 0;
     padding: 0 12px;
     background: var(--sf2);
     color: var(--ink);
@@ -546,5 +546,147 @@
     background: var(--acc);
     border-color: var(--acc);
     color: var(--on);
+  }
+
+  /* Anchored pixel "thinking box" popover (popover.ts) */
+  .tpop {
+    position: fixed;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    background: var(--sf);
+    color: var(--ink);
+    border: 2px solid var(--acc);
+    border-radius: 0;
+    box-shadow:
+      4px 4px 0 color-mix(in srgb, var(--acc) 30%, transparent),
+      0 20px 40px -18px rgba(0, 0, 0, 0.55);
+    outline: none;
+  }
+  .tpop-tail {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .tpop.no-tail .tpop-tail {
+    display: none;
+  }
+  .tpop-tail::before,
+  .tpop-tail::after {
+    content: '';
+    position: absolute;
+    left: calc(var(--tx, 24px) - 8px);
+    width: 16px;
+    height: 8px;
+    clip-path: polygon(
+      0 100%,
+      0 75%,
+      12.5% 75%,
+      12.5% 50%,
+      25% 50%,
+      25% 25%,
+      37.5% 25%,
+      37.5% 0,
+      62.5% 0,
+      62.5% 25%,
+      75% 25%,
+      75% 50%,
+      87.5% 50%,
+      87.5% 75%,
+      100% 75%,
+      100% 100%
+    );
+  }
+  .tpop-tail::before {
+    top: -10px;
+    background: var(--acc);
+  }
+  .tpop-tail::after {
+    top: -7px;
+    background: var(--sf);
+  }
+  .tpop.up .tpop-tail::before,
+  .tpop.up .tpop-tail::after {
+    top: auto;
+    rotate: 180deg;
+    transform-origin: 50% 50%;
+  }
+  .tpop.up .tpop-tail::before {
+    bottom: -10px;
+  }
+  .tpop.up .tpop-tail::after {
+    bottom: -7px;
+  }
+  .tpop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px 7px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--sf);
+    flex: none;
+  }
+  .tpop-title {
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: lowercase;
+    letter-spacing: 0.6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tpop-title::before {
+    content: '// ';
+    color: var(--acc);
+  }
+  .tpop-x {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    min-height: 26px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    color: var(--mut);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .tpop-x:hover,
+  .tpop-x:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .tpop-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 12px;
+    text-align: left;
+    overscroll-behavior: contain;
+  }
+  .tpop-body h4 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .tpop-body p {
+    margin: -4px 0 10px;
+    font:
+      12px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .tpop-body .lab {
+    margin: 12px 0 6px;
+  }
+  .tpop-body .lab:first-child {
+    margin-top: 2px;
   }
 }
