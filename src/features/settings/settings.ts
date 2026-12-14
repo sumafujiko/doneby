@@ -133,6 +133,9 @@ export function openSettings() {
     '">Show leaves after dark as night<i></i></button><button id="wW" aria-pressed="' +
     (S.set.wake !== false) +
     '">Track my wake-up time<i></i></button></div>' +
+    '<label class="lab" for="sBed">usual bedtime</label><input class="tin" id="sBed" type="time" value="' +
+    (S.set.bedtime || '') +
+    '" aria-label="Usual bedtime (24h)">' +
     '<div class="lab">developer</div><div class="tg"><button id="wD" aria-pressed="' +
     !!S.set.dev +
     '">Tick from the plan (testing)<i></i></button></div>' +
@@ -262,6 +265,13 @@ export function openSettings() {
     $('wN').setAttribute('aria-pressed', String(S.set.sky))
     saveSet()
     S.rowCache.clear()
+    S.pendingRender = true
+  }
+  $('sBed').onchange = () => {
+    const v = ($('sBed') as HTMLInputElement).value
+    if (v) S.set.bedtime = v
+    else delete S.set.bedtime
+    saveSet()
     S.pendingRender = true
   }
   $('wW').onclick = () => {

@@ -64,17 +64,30 @@ export function addChoices() {
 /** Special sentinel for adding an earlier (before-now) activity at the top of the 24h Edit timeline. */
 export const ADD_EARLIER = '__earlier__'
 
+/** A start time picked on the day's empty hours (spine/scale.ts): the next earlier task starts exactly there. */
+let addAt: number | undefined
+export const setAddAt = (t?: number) => (addAt = t)
+
 /** Add a leaf from a template, right after afterId (or at the end; ADD_EARLIER prepends and shifts planStart back). */
 export function addTemplate(t: CardTpl, afterId?: string) {
   const d = D(),
     it = mkFrom(t, new Set(d.items.map(i => i.id)))
+  // alternating sides come from each leaf's place in the list: pin them first, so adding one doesn't swap the
+  // leaves below it over to the other side
+  if (!S.set.autoSide || S.set.autoSide === 'alt')
+    d.items
+      .filter(i => i.status !== 'dropped')
+      .forEach((i, ix) => {
+        if (!i.side) i.side = ix % 2 ? 'R' : 'L'
+      })
   if (afterId === ADD_EARLIER) {
     const firstTodo = d.items.findIndex(i => i.status === 'todo')
     d.items.splice(firstTodo >= 0 ? firstTodo : 0, 0, it)
     const spanMin = dur(it) + (it.gb ?? gap())
     const base = typeof d.planStart === 'number' && isFinite(d.planStart) ? d.planStart : Date.now()
     const midnight = atToday('00:00')
-    d.planStart = Math.max(midnight, base - spanMin * 60000)
+    d.planStart = addAt ?? Math.max(midnight, base - spanMin * 60000)
+    addAt = undefined
   } else {
     const at = afterId ? d.items.findIndex(i => i.id === afterId) : -1
     if (at >= 0) d.items.splice(at + 1, 0, it)

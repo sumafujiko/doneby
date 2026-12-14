@@ -1,7 +1,7 @@
 // Redraw everything after a change, and start the timer for the current card.
-import { D, DATE, cur, tid } from '../core/plan'
+import { D, DATE, cur, keepChrono, tid } from '../core/plan'
 import { S } from '../core/state'
-import { writeTimer } from '../core/store'
+import { save, writeTimer } from '../core/store'
 import { $ } from '../core/util'
 import { renderCoffee } from './coffee/coffee'
 import { renderHead } from './head/head'
@@ -11,6 +11,7 @@ import { renderPlist } from './list/list'
 import { sheet } from './sheets/sheet'
 import { progBar, renderList } from './spine/tree'
 import { renderMode } from './spine/mode'
+import { applyScale } from './spine/scale'
 
 export function autoTimer() {
   const d = D(),
@@ -24,12 +25,18 @@ export function render() {
     S.pendingRender = true
     return
   }
+  // leaves follow the clock: a pinned leaf never sits after something still going at its time
+  if (!S.dragging && keepChrono()) {
+    S.rowCache.clear()
+    save()
+  }
   renderMode()
   renderHead()
   renderNow()
   renderList()
   renderCoffee(false)
   S.scanNext = false
+  applyScale()
   requestAnimationFrame(progBar)
   renderPlist()
   const w = $('wrapNote')

@@ -363,13 +363,59 @@
     letter-spacing: 0.4px;
     box-shadow: inset 0 2px 0 var(--acc);
   }
-  .nowRoot .nrPill i {
-    width: 6px;
-    height: 6px;
-    background: var(--acc);
-    animation: blink 1.4s steps(2) infinite;
+  /* the now jewel: a cut pixel gem in the theme's accent, with facets (light top-left, deep bottom-right), set
+     in a small dark bezel, and a glint that steps across it */
+  .nowRoot .nrPill i.gem {
+    position: relative;
+    width: 12px;
+    height: 12px;
+    display: block;
+    background: var(--ink);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   }
-  html.calm .nowRoot .nrPill i {
+  .nowRoot .nrPill i.gem::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    background:
+      linear-gradient(135deg, color-mix(in srgb, var(--acc) 35%, #fff) 0 35%, transparent 35%),
+      linear-gradient(315deg, color-mix(in srgb, var(--acc) 55%, #000) 0 35%, transparent 35%), var(--acc);
+    animation: gemPulse 1.4s steps(2) infinite;
+  }
+  .nowRoot .nrPill i.gem b {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    width: 2px;
+    height: 2px;
+    background: #fff;
+    animation: gemGlint 2.8s steps(1) infinite;
+  }
+  @keyframes gemPulse {
+    50% {
+      filter: brightness(1.35);
+    }
+  }
+  @keyframes gemGlint {
+    0%,
+    60% {
+      opacity: 0;
+    }
+    65% {
+      opacity: 1;
+      translate: 0 0;
+    }
+    75% {
+      opacity: 1;
+      translate: 2px 2px;
+    }
+    85% {
+      opacity: 0;
+    }
+  }
+  html.calm .nowRoot .nrPill i.gem::before,
+  html.calm .nowRoot .nrPill i.gem b {
     animation: none;
   }
   .nowRoot .nrPill b {

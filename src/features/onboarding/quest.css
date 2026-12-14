@@ -58,6 +58,99 @@
     border-color: var(--acc);
     color: var(--acc);
   }
+  #quest {
+    overflow: visible;
+  }
+  .q-b .q-go {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: #fff;
+  }
+  .q-b .q-go:hover {
+    color: #fff;
+  }
+  /* level progress: one square per level */
+  .q-bar {
+    display: flex;
+    gap: 3px;
+    margin-top: 6px;
+  }
+  .q-bar i {
+    width: 10px;
+    height: 4px;
+    background: var(--line);
+  }
+  .q-bar i.dn {
+    background: var(--mut);
+  }
+  .q-bar i.on {
+    background: var(--acc);
+  }
+  /* a level reached: a pixel pop above the coach box */
+  .q-lv {
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    translate: -50% -10px;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    width: max-content;
+    max-width: 320px;
+    padding: 8px 12px;
+    border: 1px solid var(--acc);
+    background: var(--bg);
+    text-align: center;
+    pointer-events: none;
+    animation: qLv 1.8s steps(12, end) both;
+  }
+  .q-lv b {
+    font:
+      900 22px/1 'Doto',
+      monospace;
+    color: var(--acc);
+  }
+  .q-lv span {
+    font:
+      500 12px/1.3 'Space Grotesk',
+      sans-serif;
+  }
+  @keyframes qLv {
+    0% {
+      opacity: 0;
+      scale: 0.4;
+    }
+    12% {
+      opacity: 1;
+      scale: 1.15;
+    }
+    20% {
+      scale: 1;
+    }
+    80% {
+      opacity: 1;
+      translate: -50% -14px;
+    }
+    100% {
+      opacity: 0;
+      translate: -50% -30px;
+    }
+  }
+  /* the "delete me" leaf in the quest shakes until it is snipped */
+  #list .row.quake > .it {
+    animation: quake 0.5s steps(4, end) infinite;
+    border-style: dashed;
+  }
+  @keyframes quake {
+    25% {
+      translate: -2px 0;
+      rotate: -1deg;
+    }
+    75% {
+      translate: 2px 0;
+      rotate: 1deg;
+    }
+  }
   .qaim {
     outline: 2px dashed var(--acc);
     outline-offset: 3px;

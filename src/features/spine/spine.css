@@ -1223,11 +1223,400 @@
     user-select: none;
   }
   /* while dragging on a wide screen, the half the card will land on lights up with a faint pixel field */
-  /* leaves after dark in the user's city (Settings.city, core/sun.ts): a faint night band across the tree
-     and a cool dotted wash on the leaf */
-  .row.night {
-    background: color-mix(in srgb, #3d4a8f 9%, transparent);
+  /* a leaf pinned to a clock time: a small square pin by its time */
+  .row.pinned > .it > .tm b::before {
+    content: '';
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 5px;
+    vertical-align: middle;
+    background: var(--acc);
   }
+  /* the spine to scale (spine/scale.ts): rows stretch to their time; leaves sit at the top of their stretch */
+  body.scaled #preWake {
+    display: none;
+  }
+  body.scaled #list > .row[data-id] {
+    align-content: start;
+  }
+  #hours {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+  #hours i,
+  .dayEdge .hrs i {
+    position: absolute;
+    left: var(--sx, 50%);
+    width: 9px;
+    height: 1px;
+    translate: -50% 0;
+    background: var(--mut);
+  }
+  #hours b,
+  .dayEdge .hrs b {
+    position: absolute;
+    left: 12px;
+    top: -6px;
+    font:
+      700 9px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    white-space: nowrap;
+    padding: 1px 3px;
+    background: var(--bg);
+  }
+  .dayEdge {
+    position: relative;
+    --sx: 50%;
+    cursor: copy;
+    background-image: repeating-linear-gradient(180deg, var(--line) 0 3px, transparent 3px 7px);
+    background-size: 2px 100%;
+    background-position: calc(var(--sx) - 1px) 0;
+    background-repeat: no-repeat;
+  }
+  /* outside the zoom lens, leaves shrink toward the spine */
+  body.lensed #list > .row > .it {
+    transition: scale 0.3s steps(4, end);
+  }
+  body.lensed #list > .row.far > .it {
+    scale: 0.72;
+    opacity: 0.75;
+  }
+  body.lensed #list > .row.far.L > .it {
+    transform-origin: right center;
+  }
+  body.lensed #list > .row.far.R > .it {
+    transform-origin: left center;
+  }
+  /* the wall at now: pulling past the top of the plan builds a pixel gradient, row by row, from under the plan
+     bar; full, the past opens. The rows hum like the leaves' swipe landing outline. */
+  #pastVeil {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 40;
+    height: calc(var(--rows, 0) * 8px);
+    pointer-events: none;
+    display: grid;
+    place-items: start center;
+    opacity: 0;
+    background: linear-gradient(var(--bg), transparent);
+  }
+  /* the dither: three densities of accent pixels, thickest next to the bar, each band 8px rows */
+  #pastVeil::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(transparent 0 0) 0 0 / 100% 100%,
+      repeating-conic-gradient(var(--acc) 0 25%, transparent 0 50%) 0 0 / 4px 4px;
+    -webkit-mask: linear-gradient(
+      #000 0 16px,
+      rgb(0 0 0 / 0.6) 16px 32px,
+      rgb(0 0 0 / 0.3) 32px 56px,
+      transparent 56px
+    );
+    mask: linear-gradient(
+      #000 0 16px,
+      rgb(0 0 0 / 0.6) 16px 32px,
+      rgb(0 0 0 / 0.3) 32px 56px,
+      transparent 56px
+    );
+    -webkit-mask-size: 100% calc(var(--rows, 0) * 8px);
+    mask-size: 100% calc(var(--rows, 0) * 8px);
+    animation: veilHum 0.5s steps(2, end) infinite;
+  }
+  #pastVeil::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--acc) 0 4px, transparent 4px 8px);
+    animation: veilHum 0.5s steps(2, end) infinite reverse;
+  }
+  @keyframes veilHum {
+    50% {
+      opacity: 0.55;
+    }
+  }
+  #pastVeil.on {
+    opacity: 1;
+  }
+  #pastVeil.open {
+    --rows: 16;
+    opacity: 1;
+  }
+  #pastVeil span {
+    position: relative;
+  }
+  #pastVeil.on {
+    opacity: calc(0.3 + var(--k, 0) * 0.7);
+  }
+  #pastVeil.open {
+    height: 140px;
+    opacity: 1;
+    transition:
+      height 0.4s steps(5, end),
+      opacity 0.4s steps(5, end);
+  }
+  #pastVeil span {
+    margin-top: 4px;
+    padding: 2px 8px;
+    background: var(--bg);
+    color: var(--acc);
+    font:
+      700 11px 'Space Mono',
+      monospace;
+  }
+  /* the finish: a cut across the tree, free time below it down to bed */
+  #dayAfter .finCut {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 4px 0;
+    border-top: 2px dashed var(--acc);
+    font:
+      700 11px 'Space Mono',
+      monospace;
+    color: var(--acc);
+    pointer-events: none;
+  }
+  #dayAfter .finCut span {
+    color: var(--mut);
+    font-weight: 400;
+  }
+  #dayAfter {
+    border-bottom: 1px solid var(--mut);
+  }
+  /* the past, once pulled open: greyed, with a banner */
+  body.pastView #dayBefore,
+  body.pastView #list {
+    filter: grayscale(0.7);
+  }
+  body.pastView::before {
+    content: '◂ the past · scroll down to return to now';
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 41;
+    padding: 6px;
+    text-align: center;
+    background: var(--acc);
+    color: #fff;
+    font:
+      700 11px 'Space Mono',
+      monospace;
+  }
+  /* the scale chip, top right */
+  #scaleChip {
+    position: fixed;
+    right: 16px;
+    top: 50%;
+    z-index: 8; /* under sheets (9) */
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font:
+      700 11px 'Space Mono',
+      monospace;
+  }
+  body:has(#plist:not([hidden])) #scaleChip {
+    right: calc(var(--plw, 460px) + 16px);
+  }
+  #scaleChip .sbar {
+    width: 6px;
+    border: solid var(--acc);
+    border-width: 2px 0;
+    background: linear-gradient(var(--acc), var(--acc)) center / 2px 100% no-repeat;
+    transition: height 0.2s steps(4, end);
+  }
+  #scaleChip span {
+    display: grid;
+  }
+  #scaleChip small {
+    color: var(--mut);
+    font-weight: 400;
+  }
+  #scaleChip button {
+    min-height: 26px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  /* where a branch snaps off or joins: a small pixel flash */
+  .snapSpark {
+    position: fixed;
+    z-index: 61;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    background: var(--energy, var(--acc));
+    pointer-events: none;
+  }
+  /* the zoom pulse at the pointer: arrows burst north and south (in) or close up (out) */
+  .zoomPulse {
+    position: fixed;
+    z-index: 50;
+    pointer-events: none;
+    translate: -50% -50%;
+    display: grid;
+    justify-items: center;
+    color: var(--acc);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .zoomPulse b {
+    width: 22px;
+    height: 2px;
+    background: var(--acc);
+  }
+  .zoomPulse.in .n {
+    animation: zpN 0.42s steps(6, end) both;
+  }
+  .zoomPulse.in .s {
+    animation: zpS 0.42s steps(6, end) both;
+  }
+  .zoomPulse.out .n {
+    animation: zpS 0.42s steps(6, end) reverse both;
+  }
+  .zoomPulse.out .s {
+    animation: zpN 0.42s steps(6, end) reverse both;
+  }
+  @keyframes zpN {
+    from {
+      translate: 0 0;
+      opacity: 1;
+    }
+    to {
+      translate: 0 -26px;
+      opacity: 0;
+    }
+  }
+  @keyframes zpS {
+    from {
+      translate: 0 0;
+      opacity: 1;
+    }
+    to {
+      translate: 0 26px;
+      opacity: 0;
+    }
+  }
+  body.zooming #list > .row[data-id],
+  body.zooming .dayEdge {
+    transition: none;
+  }
+  body.spineHover #list,
+  body.spineHover .dayEdge {
+    cursor: zoom-in;
+  }
+  body.spineHover #hours i {
+    background: var(--acc);
+  }
+  /* the zoom bar, and the zoom lens's top and bottom bars across the tree */
+  #zoomBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 6px 0 10px;
+  }
+  #zoomBar button {
+    min-height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--mut);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  #zoomBar button[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: #fff;
+  }
+  #zoomBar .zl {
+    padding: 0 6px;
+    color: var(--acc);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+  }
+  #zoomBar .zh {
+    margin-left: auto;
+    color: var(--mut);
+    font:
+      400 10px/1 'Space Mono',
+      monospace;
+  }
+  .lensBar {
+    position: absolute;
+    z-index: 4;
+    height: 2px;
+    pointer-events: none;
+    background: repeating-linear-gradient(90deg, var(--acc) 0 6px, transparent 6px 10px);
+    animation: lensIn 0.3s steps(4, end);
+  }
+  .lensBar b {
+    position: absolute;
+    right: 0;
+    padding: 2px 6px;
+    background: var(--acc);
+    color: #fff;
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+  }
+  .lensBar.top b {
+    bottom: 2px;
+  }
+  .lensBar.bot b {
+    top: 2px;
+  }
+  @keyframes lensIn {
+    from {
+      opacity: 0;
+      scale: 0.6 1;
+    }
+  }
+  @media (max-width: 719px) {
+    #zoomBar .zh {
+      display: none;
+    }
+  }
+  .dayEdge .tapAdd {
+    position: absolute;
+    left: calc(var(--sx) + 14px);
+    top: 0;
+    translate: 0 -50%;
+    padding: 3px 7px;
+    border: 1px dashed var(--acc);
+    background: var(--bg);
+    color: var(--acc);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .dayEdge:hover .tapAdd,
+  .dayEdge:focus-visible .tapAdd {
+    opacity: 1;
+  }
+  /* leaves after dark in the user's city (Settings.city, core/sun.ts): a cool dotted wash on the leaf only,
+     so the tree's own background always shows through around it */
   .row.night > .it {
     background-image: conic-gradient(
       at 1px 1px,
@@ -1388,7 +1777,7 @@
   .planSec > .sh {
     position: sticky;
     top: var(--toph, 58px);
-    z-index: 3;
+    z-index: 6; /* above leaves (3) and a dragged leaf (4–5), under sheets (9) */
     margin: 0 -12px 14px;
     padding: 10px 12px;
     background: color-mix(in srgb, var(--bg) 88%, transparent);
@@ -2597,6 +2986,33 @@
     border-color: var(--acc);
     scale: 1.03;
   }
+  /* the first-task button: a terminal scan sweeps down it */
+  .empty .first.scanBtn {
+    overflow: hidden;
+  }
+  .empty .first.scanBtn::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 48px;
+    pointer-events: none;
+    background: linear-gradient(
+      transparent 0 8px,
+      color-mix(in srgb, var(--acc) 8%, transparent) 8px 16px,
+      color-mix(in srgb, var(--acc) 16%, transparent) 16px 24px,
+      color-mix(in srgb, var(--acc) 24%, transparent) 24px 32px,
+      color-mix(in srgb, var(--acc) 34%, transparent) 32px 40px,
+      color-mix(in srgb, var(--acc) 50%, transparent) 40px
+    );
+    translate: 0 -48px;
+    animation: firstScan 4s steps(30, end) infinite;
+  }
+  @keyframes firstScan {
+    70%,
+    100% {
+      translate: 0 calc(100% + 200px);
+    }
+  }
   .empty .first.nudge {
     animation: nudge 0.5s steps(6, end);
   }
@@ -2915,5 +3331,247 @@
     border: 0 dashed var(--acc);
     filter: none;
     transform: none;
+  }
+}
+
+@layer look {
+  /* the day starter sheet */
+  .stN {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin: 14px 0 8px;
+  }
+  .stN button {
+    width: 48px;
+    height: 48px;
+    font-size: 22px;
+  }
+  .stN b {
+    min-width: 2ch;
+    text-align: center;
+    font:
+      900 56px/1 'Doto',
+      monospace;
+    color: var(--acc);
+  }
+  .stQ {
+    justify-content: center;
+  }
+  .stL {
+    display: grid;
+    gap: 12px;
+    max-height: 56vh;
+    overflow: auto;
+    margin: 8px 0;
+  }
+  .stT {
+    display: grid;
+    gap: 6px;
+    padding: 10px;
+    border: 1px solid var(--line);
+  }
+  .stI {
+    font:
+      700 11px 'Space Mono',
+      monospace;
+    color: var(--acc);
+  }
+  .stT .chips {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .stT .chips button {
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .stAt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font:
+      700 11px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .stAt input {
+    width: auto;
+  }
+}
+
+@layer look {
+  /* the past, folded away until pulled open */
+  #list > .row.pastFold {
+    display: none;
+  }
+}
+
+@layer look {
+  /* the open root at the landing slot while dragging: a dashed branch stub grows from the spine, then hums */
+  /* (above the lifted leaf, which hovers right over its slot) */
+  #list .slot:has(> .stub) {
+    z-index: 5;
+  }
+  #list .slot > .stub {
+    position: absolute;
+    top: calc(var(--cy, 50%) - 1px);
+    left: 50%;
+    width: 64px;
+    height: 2px;
+    z-index: 60;
+    transform-origin: 0 50%;
+    background: repeating-linear-gradient(90deg, var(--energy, var(--acc)) 0 4px, transparent 4px 8px);
+    animation:
+      stubGrow 0.3s steps(5, end) both,
+      stubHum 0.6s 0.3s steps(2, end) infinite;
+  }
+  #list .slot.L > .stub {
+    left: auto;
+    right: 50%;
+    transform-origin: 100% 50%;
+  }
+  /* its tip: a pixel bud where the leaf will attach */
+  #list .slot > .stub::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    right: -4px;
+    width: 8px;
+    height: 8px;
+    background: var(--energy, var(--acc));
+  }
+  #list .slot.L > .stub::after {
+    right: auto;
+    left: -4px;
+  }
+  @keyframes stubGrow {
+    from {
+      scale: 0 1;
+    }
+  }
+  @keyframes stubHum {
+    50% {
+      opacity: 0.5;
+    }
+  }
+  @media (max-width: 719px) {
+    #list .slot > .stub,
+    #list .slot.L > .stub {
+      left: 15px;
+      right: auto;
+      transform-origin: 0 50%;
+    }
+    #list .slot.L > .stub::after {
+      left: auto;
+      right: -4px;
+    }
+  }
+  html.calm #list .slot > .stub {
+    animation: none;
+  }
+}
+
+@layer look {
+  /* the view switch: overview, true to time, 24 hours */
+  .zoomSw {
+    display: inline-flex;
+  }
+  .zoomSw .pvBtn + .pvBtn {
+    margin-left: -1px;
+  }
+  .zoomSw .pvBtn[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: #fff;
+  }
+  /* edit mode: the past stays, under a pixel gradient wash */
+  #list > .row.pastWash > .it {
+    opacity: 0.55;
+    filter: grayscale(0.6);
+    -webkit-mask: linear-gradient(transparent, #000 60%);
+    mask: linear-gradient(rgb(0 0 0 / 0.35), #000 70%);
+  }
+  #list > .row.pastWash::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-conic-gradient(
+        color-mix(in srgb, var(--mut) 18%, transparent) 0 25%,
+        transparent 0 50%
+      )
+      0 0 / 4px 4px;
+  }
+  /* below the finish: a fading pixel gradient into the free time before bed */
+  #dayAfter .finWash {
+    position: absolute;
+    inset: 0 0 auto;
+    height: min(220px, 100%);
+    pointer-events: none;
+    background:
+      repeating-conic-gradient(color-mix(in srgb, var(--acc) 22%, transparent) 0 25%, transparent 0 50%) 0 0 /
+        4px 4px,
+      linear-gradient(color-mix(in srgb, var(--acc) 10%, transparent), transparent);
+    -webkit-mask: linear-gradient(#000, transparent);
+    mask: linear-gradient(#000, transparent);
+  }
+}
+
+@layer look {
+  /* 24 hours: the whole day on one screen. No break chips or add buttons between leaves (they are in the other
+     views), and each leaf is as tall as its time (at least one line, at most its own size), with one line of
+     name and time. */
+  body.zoomDay #list > .row > .brk,
+  body.zoomDay #list > .row > .lfoot {
+    display: none;
+  }
+  body.zoomDay #list > .row {
+    align-content: center;
+  }
+  body.zoomDay #list > .row > .it {
+    min-height: 0;
+    height: clamp(22px, var(--dh, 22px), var(--ch));
+    grid-template-rows: 100%;
+    align-items: center;
+    padding-top: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+  body.zoomDay #list > .row > .it > .h,
+  body.zoomDay #list > .row > .it > .nm,
+  body.zoomDay #list > .row > .it > .tm {
+    min-height: 0;
+    max-height: 100%;
+    padding-top: 0;
+    padding-bottom: 0;
+    align-self: center;
+  }
+  body.zoomDay #list > .row > .it > .tm b {
+    font-size: clamp(12px, calc(var(--dh, 22px) * 0.5), 26px);
+  }
+  body.zoomDay #list > .row > .it > .tm .ln,
+  body.zoomDay #list > .row > .it > .nm .dd,
+  body.zoomDay #list > .row > .it > .tm small,
+  body.zoomDay #list > .row > .it > .rail,
+  body.zoomDay #list > .row > .it > .swz {
+    display: none;
+  }
+  body.zoomDay #list > .row > .it > .nm {
+    font-size: 13px;
+  }
+  body.zoomDay #list > .row > .it > .nm .icw {
+    display: none;
+  }
+  body.zoomDay #list > .row > .it > .nm .tt {
+    line-height: 1.2;
+    min-height: 0;
+    height: auto;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  body.zoomDay #list > .row > .it > .tm b {
+    line-height: 1;
   }
 }

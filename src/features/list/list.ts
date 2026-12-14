@@ -1,8 +1,9 @@
 // The plan as a list: the right-hand panel, with tick, move, remove and edit.
+import { questSignal } from '../onboarding/quest'
 import { sizeName } from '../../core/modules'
 import { pips } from '../modules/modules'
 import type { Item } from '../../core/types'
-import { D, cur, isPlay, isRep, lastDone, project, tOf, title } from '../../core/plan'
+import { D, bedOf, cur, isPlay, isRep, lastDone, project, tOf, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
@@ -10,7 +11,8 @@ import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { markDone, stopTimer, undo } from '../spine/actions'
 import { render } from '../render'
-import { openDur } from '../sheets/sheet'
+import { dial, openListEditor, syncListEditor } from './editor'
+import { atToday } from '../../core/time'
 import { GRIP, commit } from '../spine/tree'
 import { valueText } from '../../core/modules'
 
@@ -22,6 +24,8 @@ let plDragging = false
 export function renderPlist() {
   const pl = $('plist')
   if (pl.hidden || plDragging) return
+  // never redraw under the user's typing (a name or time being edited in a row)
+  if ((document.activeElement as HTMLElement | null)?.matches?.('#plo input:not(.plTi)')) return
   const play = isPlay(),
     d = D(),
     p = project(),
@@ -61,24 +65,26 @@ export function renderPlist() {
               PX_CHECK +
               '</button>'
             : '<span class="plk off" aria-hidden="true"></span>') +
-          '<span class="pltm">' +
-          (cu && d.startedAt ? 'now' : t) +
-          '</span>' +
+          // edit mode: the start time and the name are edited right in the row (the time also by mouse wheel)
+          (dn || play || (cu && d.startedAt)
+            ? '<span class="pltm">' + (cu && d.startedAt ? 'now' : t) + '</span>'
+            : '<input class="pltm plTi" type="time" value="' +
+              t +
+              '" aria-label="Start time of ' +
+              esc(title(it)) +
+              ' (24h; scroll to change)">') +
           (dn || play
             ? '<span class="plt">' + esc(title(it)) + plv(it) + '</span>'
-            : '<button class="plt" aria-label="Edit ' +
-              esc(title(it)) +
-              '">' +
-              esc(title(it)) +
-              plv(it) +
-              '</button>') +
+            : '<input class="plt plN" value="' + esc(title(it)) + '" aria-label="Name">') +
           '<span class="pll">' +
           ln +
           pips(sizeName(it.w)) +
           '</span>' +
           (dn || play // play mode: the plan is locked
             ? '<span class="pla"></span>'
-            : '<span class="pla"><button class="plg" aria-label="Reorder ' +
+            : '<span class="pla"><button class="pld" aria-label="Details for ' +
+              esc(title(it)) +
+              '">⋯</button><button class="plg" aria-label="Reorder ' +
               esc(title(it)) +
               ' (drag, or use the up and down arrow keys)">' +
               GRIP +
@@ -97,11 +103,12 @@ export function renderPlist() {
     '</b></span><span>done by <b>' +
     $('capEt').textContent +
     '</b></span>' +
-    (d.bed ? '<span>bed <b>' + hm(d.bed) + '</b></span>' : '')
-  if (h + ft === plHTML) return
+    (bedOf(d) ? '<span>bed <b>' + hm(bedOf(d)) + '</b></span>' : '')
+  if (h + ft === plHTML) return syncListEditor()
   plHTML = h + ft
   $('plo').innerHTML = h
   $('plf').innerHTML = ft
+  queueMicrotask(syncListEditor)
   $('plo')
     .querySelectorAll<HTMLElement>('li[data-id]')
     .forEach(li => {
@@ -128,7 +135,63 @@ export function renderPlist() {
           undo(it)
         }
       if (it.status === 'done' || play) return
-      q('.plt', li).onclick = () => openDur(it)
+      q('.pld', li).onclick = () => openListEditor(it.id)
+      const nm = q<HTMLInputElement>('.plN', li)
+      nm.onkeydown = e => {
+        if (e.key === 'Enter') nm.blur()
+        if (e.key === 'Escape') {
+          nm.value = title(it)
+          nm.blur()
+        }
+      }
+      nm.onchange = () => {
+        const v = nm.value.trim()
+        if (!v || v === title(it)) return
+        it.t = v
+        save()
+        render()
+      }
+      const ti = li.querySelector<HTMLInputElement>('.plTi')
+      if (ti) {
+        ti.onchange = () => {
+          if (ti.value) it.at = atToday(ti.value)
+          else delete it.at
+          save()
+          render()
+        }
+        // the wheel steps it 15 minutes (and pins it there)
+        dial(ti, up => {
+          const base = typeof it.at === 'number' ? it.at : (project().map[it.id] ?? Date.now())
+          it.at = Math.round(base / 9e5) * 9e5 + (up ? 9e5 : -9e5)
+          save()
+          render()
+          // the time rolls like a dial: the new value slides in from below (later) or above (earlier) in pixel
+          // steps, and the row flashes where it lands (it may have moved, keeping time order: follow it)
+          requestAnimationFrame(() => {
+            const nt = q<HTMLElement>('#plo li[data-id="' + CSS.escape(it.id) + '"] .plTi')
+            if (!nt) return
+            nt.classList.add('dial')
+            nt.closest('li')?.scrollIntoView({ block: 'nearest' })
+            if (S.RM) return
+            const dy = up ? 10 : -10
+            nt.animate(
+              [
+                { translate: '0 ' + dy + 'px', opacity: 0 },
+                { translate: '0 ' + -dy * 0.2 + 'px', opacity: 1, offset: 0.7 },
+                { translate: '0 0', opacity: 1 },
+              ],
+              { duration: 200, easing: 'steps(5, end)' },
+            )
+            nt.closest('li')?.animate(
+              [
+                { background: 'color-mix(in srgb, var(--acc) 16%, transparent)' },
+                { background: 'transparent' },
+              ],
+              { duration: 420, easing: 'steps(4, end)' },
+            )
+          })
+        })
+      }
       const g = q('.plg', li)
       g.onkeydown = e => {
         if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
@@ -141,7 +204,6 @@ export function renderPlist() {
       }
       q('.plr', li).onclick = () => plRemove(it)
     })
-  $('plAdd').onclick = () => $('addBtn').click()
 }
 // move a card one place up or down among the cards still to do (finished cards stay on top)
 export function plMove(it: Item, dir: number) {
@@ -276,6 +338,7 @@ export function plRemove(it: Item) {
   }
 }
 export function openPlist() {
+  setTimeout(() => questSignal('list'), 0)
   const pl = $('plist'),
     sc = $('pscrim')
   if (!pl.hidden && !pl.classList.contains('out')) return

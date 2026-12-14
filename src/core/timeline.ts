@@ -81,3 +81,57 @@ export function isPastInEdit(
   const t = projectedStart[it.id]
   return typeof t === 'number' && t < now - 30000
 }
+
+/**
+ * Start times along the plan. Unpinned leaves flow one after another (a break between each); a pinned leaf
+ * (`at`) starts at its own clock time whatever comes before it, and the ones after it flow on from its end.
+ * Returns each start and the finish.
+ */
+export function flowStarts(
+  items: { id: string; min: number; gb?: number; at?: number }[],
+  anchor: number,
+  gapMin: number,
+): { map: Record<string, number>; end: number } {
+  const map: Record<string, number> = {}
+  let t = anchor
+  items.forEach((it, i) => {
+    const flow = i === 0 ? anchor : t + (it.gb ?? gapMin) * 60000,
+      start = typeof it.at === 'number' && isFinite(it.at) ? it.at : flow
+    map[it.id] = start
+    t = start + it.min * 60000
+  })
+  return { map, end: t }
+}
+
+/**
+ * Keep the plan in time order. A leaf pinned to a clock time can't sit after something that is still going at that
+ * time (it would start underneath it): it moves up, before that leaf, until it fits. Leaves without a pin keep the
+ * order the user gave them; two pinned leaves keep theirs. With lockFirst the first leaf (the running one) stays put.
+ * Returns the ids in their new order.
+ */
+export function chronoOrder(
+  items: { id: string; min: number; gb?: number; at?: number }[],
+  anchor: number,
+  gapMin: number,
+  lockFirst = false,
+): string[] {
+  const arr = [...items],
+    pin = (i: { at?: number }) => typeof i.at === 'number' && isFinite(i.at)
+  for (let pass = 0; pass < arr.length * arr.length; pass++) {
+    const { map } = flowStarts(arr, anchor, gapMin)
+    let moved = false
+    for (let i = lockFirst ? 2 : 1; i < arr.length; i++) {
+      const it = arr[i],
+        prev = arr[i - 1]
+      if (!pin(it) || pin(prev)) continue
+      if (it.at! < map[prev.id] + prev.min * 6e4 - 6e4) {
+        arr[i - 1] = it
+        arr[i] = prev
+        moved = true
+        break
+      }
+    }
+    if (!moved) break
+  }
+  return arr.map(i => i.id)
+}

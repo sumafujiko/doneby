@@ -1,9 +1,11 @@
-// 24-hour Edit timeline & Auto-Side organization tests.
+﻿// 24-hour Edit timeline & Auto-Side organization tests.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   autoSideId,
   completedFlipSide,
+  flowStarts,
+  chronoOrder,
   isPastInEdit,
   nowDividerIndex,
   sideForItem,
@@ -63,4 +65,64 @@ test('nowDividerIndex places the live now marker chronologically in Edit mode an
   assert.equal(nowDividerIndex(liveVis, { b: now }, now, true), 1)
   // Editing a live started plan: currently active item whose timer already started stays at/below nowRoot
   assert.equal(nowDividerIndex(liveVis, { b: now - 120000 }, now, false, 'b'), 1)
+})
+
+test('pinned leaves keep their clock time; the rest flow around them', () => {
+  const H = 36e5,
+    a = 8 * H
+  const r = flowStarts(
+    [
+      { id: 'x', min: 30 },
+      { id: 'w', min: 480, at: 9 * H },
+      { id: 'y', min: 60 },
+    ],
+    a,
+    5,
+  )
+  assert.equal(r.map.x, a)
+  assert.equal(r.map.w, 9 * H)
+  assert.equal(r.map.y, 17 * H + 5 * 60000)
+  assert.equal(r.end, 18 * H + 5 * 60000)
+})
+
+test('a pinned leaf never starts underneath the one before it', () => {
+  const H = 36e5,
+    a = 8 * H
+  // Work (unpinned, 2h from 08:00) then Gym pinned at 09:00: Gym moves up before Work
+  assert.deepEqual(
+    chronoOrder(
+      [
+        { id: 'work', min: 120 },
+        { id: 'gym', min: 60, at: a + H },
+      ],
+      a,
+      0,
+    ),
+    ['gym', 'work'],
+  )
+  // Gym pinned at 11:00 after Work (ends 10:00): it fits, the order stays
+  assert.deepEqual(
+    chronoOrder(
+      [
+        { id: 'work', min: 120 },
+        { id: 'gym', min: 60, at: a + 3 * H },
+      ],
+      a,
+      0,
+    ),
+    ['work', 'gym'],
+  )
+  // the running first leaf stays first
+  assert.deepEqual(
+    chronoOrder(
+      [
+        { id: 'now', min: 120 },
+        { id: 'gym', min: 60, at: a + H },
+      ],
+      a,
+      0,
+      true,
+    ),
+    ['now', 'gym'],
+  )
 })

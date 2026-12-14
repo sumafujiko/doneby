@@ -33,6 +33,7 @@ import { openPlans } from './features/plans/plans'
 import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onboarding'
 import { resumeQuest } from './features/onboarding/quest'
 import { bindPreview } from './features/now/preview'
+import { bindScaleBtn } from './features/spine/scale'
 import { startDots } from './fx/dots'
 import { openStats } from './features/stats/stats'
 import { initImportDrop } from './features/io/io'
@@ -218,6 +219,7 @@ initImportDrop()
 $('statsBtn').onclick = () => openStats()
 
 bindPreview()
+bindScaleBtn()
 markOldUsersSeen()
 render()
 maybeOpenOnboarding()

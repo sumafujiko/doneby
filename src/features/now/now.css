@@ -510,6 +510,20 @@
       700 12px 'Space Mono',
       monospace;
   }
+  .nowc.mini.resting {
+    position: relative;
+  }
+  .nowc.mini .mbar {
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--line);
+  }
+  .nowc.mini .mbar i {
+    display: block;
+    height: 100%;
+    background: var(--acc);
+  }
   .nowc.mini #tbtn {
     width: 44px;
     padding: 0;

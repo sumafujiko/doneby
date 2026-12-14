@@ -116,6 +116,77 @@
     right: auto;
     left: 3px;
   }
+  /* a fresh, not yet chosen leaf: a blank time and name like any leaf, breathing gently */
+  .pnew {
+    position: absolute;
+    inset: 6px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    color: color-mix(in srgb, var(--acc) 55%, var(--mut));
+    font:
+      700 13px 'Space Mono',
+      monospace;
+  }
+  .pnew i {
+    font:
+      500 12px 'Space Grotesk',
+      sans-serif;
+  }
+  .shell.L > .pleaf > .pnew {
+    flex-direction: row-reverse;
+  }
+  .pleaf {
+    animation: shellBreath 2.4s steps(6, end) infinite;
+  }
+  @keyframes shellBreath {
+    50% {
+      border-color: var(--acc);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 18%, transparent);
+    }
+  }
+  /* size pips on the fresh leaf (bottom corner): click or arrow keys to step the size */
+  .psz {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    min-height: 0;
+    padding: 3px;
+    display: flex;
+    gap: 2px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .psz i {
+    width: 5px;
+    height: 5px;
+    background: var(--line);
+  }
+  .psz i.on {
+    background: var(--acc);
+  }
+  .shell.L > .pleaf > .psz {
+    right: auto;
+    left: 4px;
+  }
+  .psz:hover i,
+  .psz:focus-visible i {
+    background: color-mix(in srgb, var(--acc) 50%, var(--line));
+  }
+  .psz:hover i.on,
+  .psz:focus-visible i.on {
+    background: var(--acc);
+  }
+  @media (min-width: 720px) {
+    .pleaf {
+      cursor: ew-resize;
+      transition:
+        width 0.14s,
+        height 0.14s;
+    }
+  }
   .px:hover,
   .px:focus-visible {
     color: var(--acc);

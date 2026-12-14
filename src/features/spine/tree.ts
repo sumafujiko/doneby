@@ -1,4 +1,5 @@
 // The plan tree: rows on the spine (keyed reconciliation, never rebuild with innerHTML), drag to reorder, the day progress bar.
+import { joinOn, snapOff } from './snap'
 import type { Item } from '../../core/types'
 import {
   D,
@@ -20,6 +21,8 @@ import {
   todo,
   fromTpl,
 } from '../../core/plan'
+import { timeAt } from './scale'
+import { openStarter } from '../sheets/starter'
 import { S } from '../../core/state'
 import { cityById, isNight } from '../../core/sun'
 import { questSignal } from '../onboarding/quest'
@@ -100,14 +103,6 @@ const SCISSORS =
   '<rect x="3" y="3" width="1" height="1"/>' +
   '<g class="sb-top"><rect x="4" y="2" width="2" height="1"/><rect x="6" y="1" width="2" height="1"/><rect x="8" y="0" width="1" height="1"/></g>' +
   '<g class="sb-bot"><rect x="4" y="4" width="2" height="1"/><rect x="6" y="5" width="2" height="1"/><rect x="8" y="6" width="1" height="1"/></g></svg>'
-/** Pixel-art tree root (24 × 9 on a 2px grid): marks the live current-time root in Play mode. */
-const ROOT_SVG =
-  '<svg viewBox="0 0 24 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
-  '<rect x="10" y="0" width="4" height="3"/>' +
-  '<rect x="8" y="2" width="8" height="2"/>' +
-  '<rect x="5" y="4" width="14" height="2"/>' +
-  '<rect x="2" y="6" width="5" height="2"/><rect x="10" y="6" width="4" height="3"/><rect x="17" y="6" width="5" height="2"/>' +
-  '<rect x="0" y="7" width="2" height="2"/><rect x="22" y="7" width="2" height="2"/></svg>'
 /** A small pixel cog: the leaf's settings, shown by its icon in edit mode. */
 const COG =
   '<svg class="cog" viewBox="0 0 7 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="1" y="1" width="5" height="1"/><rect x="1" y="5" width="5" height="1"/><rect x="1" y="2" width="1" height="3"/><rect x="5" y="2" width="1" height="3"/></svg>'
@@ -317,6 +312,8 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     (done ? ' done' : '') +
     (isC ? ' cur' : '') +
     (past ? ' past' : '') +
+    (typeof it.at === 'number' && !done ? ' pinned' : '') +
+    (it.k === 'qx' && !done ? ' quake' : '') +
     (atNight(done ? it.doneAt : p.map[it.id]) ? ' night' : '') +
     (minor ? ' minor' : '') +
     (locked ? ' locked' : '') +
@@ -485,8 +482,16 @@ export function progBar() {
   if (!pg || S.dragging) return
   const sec = pg.parentElement!,
     sr = sec.getBoundingClientRect(),
-    a = q('.capS i', sec).getBoundingClientRect(),
     b = q('.capE i', sec).getBoundingClientRect()
+  // the spine starts at the wake-up node; when that is hidden (no wake-up tracking, or past the morning), at the
+  // top of the day's earlier hours or of the plan, straight above the finish node
+  let a = q('.capS i', sec).getBoundingClientRect()
+  if (!a.width) {
+    const t = (
+      document.querySelector<HTMLElement>('#dayBefore:not([hidden])') || $('list')
+    ).getBoundingClientRect().top
+    a = new DOMRect(b.left, t, b.width, 0)
+  }
   const top = a.top + a.height / 2 - sr.top,
     h = Math.max(0, b.top + b.height / 2 - sr.top - top),
     d = D(),
@@ -620,7 +625,7 @@ export function renderList() {
   if (!vis.length) {
     // empty: stay in edit mode, with the way to start a plan right here
     list.innerHTML =
-      '<div class="empty"><button class="first" id="emptyAdd"><span class="dot">' +
+      '<div class="empty"><button class="first scanBtn" id="emptyAdd"><span class="dot">' +
       esc(t('firstTaskQ')) +
       '</span><i aria-hidden="true">+</i></button>' +
       (Array.isArray(S.set.day) && S.set.day.length
@@ -631,7 +636,8 @@ export function renderList() {
       '</button>' +
       '</div>'
     // the first task is made in the tree too: a provisional leaf right under the wake-up node
-    $('emptyAdd').onclick = () => (shellAfter() === '' ? closeShell() : openShell(''))
+    // the first gist of the day: how many tasks, what they are and when (sheets/starter.ts)
+    $('emptyAdd').onclick = () => openStarter()
     $('emptyPlans').onclick = () => openPlans(S.set.plans?.length ? 'plans' : 'groups')
     const ed0 = document.getElementById('emptyDay')
     if (ed0)
@@ -900,12 +906,11 @@ function keepNowRoot(
     nr.className = 'nowRoot'
     nr.setAttribute('aria-label', 'Current time on the tree')
     nr.innerHTML =
-      '<div class="nrBar"><span class="nrPill"><i aria-hidden="true"></i><span id="nrLbl">' +
+      '<div class="nrBar"><span class="nrPill"><i class="gem" aria-hidden="true"><b></b></i><span id="nrLbl">' +
       esc(t('nowRoot')) +
       '</span><b id="nrTime">' +
       hm(Date.now()) +
-      '</b></span></div>' +
-      ROOT_SVG
+      '</b></span></div>'
   }
   nr.classList.toggle('edit', !play)
   const beforeEl = idx < nodes.length ? nodes[idx] : null
@@ -1194,6 +1199,10 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   ghost.style.setProperty('--cy', r.offsetHeight - itH / 2 + 'px')
   ghost.style.setProperty('--ih', itH + 'px')
   const side0: 'L' | 'R' = r.classList.contains('L') ? 'L' : 'R'
+  // the open root where the leaf would land: a branch stub grows out of the spine toward the leaf's side, and
+  // grows again each time the slot moves (moving it restarts the animation)
+  ghost.classList.add(side0)
+  ghost.innerHTML = '<i class="stub" aria-hidden="true"></i>'
   // the card may only travel between the wake-up node and the awake/by node, and the page only scrolls that far
   const capS = $('capS'),
     capB = $('capB'),
@@ -1207,7 +1216,12 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   }
   const autoScroll = (cy: number) => {
     const head = stick ? stick.getBoundingClientRect().bottom : 0
-    if (cy < 90 && capS.getBoundingClientRect().top < head + 8) scrollBy(0, -10)
+    // to scale, the earlier hours above the plan are a place to drop too: scroll on up into them
+    if (
+      cy < 90 &&
+      (document.body.classList.contains('scaled') ? scrollY > 0 : capS.getBoundingClientRect().top < head + 8)
+    )
+      scrollBy(0, -10)
     else if (cy > innerHeight - 130 && capB.getBoundingClientRect().bottom > innerHeight - 70) scrollBy(0, 10)
   }
   const home = r.nextElementSibling
@@ -1275,6 +1289,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   }
   // the slot now sits where the row was (the row itself is pushed below it until it is lifted out)
   const top0 = ghost.offsetTop
+  snapOff(r)
   r.classList.add('drag', 'detached')
   const lifted = q('.it', r)
   // uproot/detach pop: pixel sparks at the vacated node socket + quick elastic lift
@@ -1412,6 +1427,16 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     list.insertBefore(r, ghost)
     ghost.remove()
     if (moved) questSignal('move')
+    // to scale, a leaf sits on clock time: dropped into the earlier hours above the plan, or already pinned, it is
+    // pinned to the time where it was let go (to the quarter hour), so it can be moved into the past too
+    if (moved && it && ev && document.body.classList.contains('scaled')) {
+      const above = ev.clientY < list.getBoundingClientRect().top,
+        t = timeAt(ev.clientY + scrollY)
+      if (t !== null && (above || typeof it.at === 'number')) it.at = Math.round(t / 9e5) * 9e5
+    }
+    // in the overview a pinned leaf that is moved takes the time of the place it is dropped into (it is unpinned, so
+    // it flows there), so the order and the clock always agree
+    else if (moved && it && typeof it.at === 'number') delete it.at
     r.removeAttribute('style')
     unkid()
     r.classList.remove('drag')
@@ -1461,6 +1486,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       { duration: 520, easing: 'cubic-bezier(.34,1.3,.64,1)' },
     )
     setTimeout(() => {
+      joinOn(r)
       const nd = q(':scope > .node', r)
       if (!nd || !r.isConnected) return
       const lr = list.getBoundingClientRect(),

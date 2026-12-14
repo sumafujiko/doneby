@@ -3,14 +3,32 @@
 import type { CardTpl, Day, Item } from './types'
 import { DEF, STARTER } from './content'
 import { S } from './state'
-import { today } from './time'
+import { atToday, pad, today } from './time'
+import { carryOver } from './dayroll'
 import { uid } from './util'
 import { migrate } from './migrate'
 import { isRepCard, minutesLeft, restOf } from './reps'
-import { timelineAnchor } from './timeline'
+import { chronoOrder, timelineAnchor } from './timeline'
 
-/** The date this page was opened on. The app keeps working on that day until reload. */
-export const DATE = today()
+/**
+ * The plan's date: the day this page was opened on, or yesterday's while a plan started then is still under way
+ * (nights and late evenings run past midnight; see core/dayroll.ts). The app keeps working on it until reload.
+ */
+export const DATE = (() => {
+  const d = new Date()
+  d.setDate(d.getDate() - 1)
+  const y = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+  try {
+    if (
+      typeof localStorage !== 'undefined' &&
+      carryOver(JSON.parse(localStorage.getItem('dp-' + y) || 'null'), Date.now())
+    )
+      return y
+  } catch {
+    /* unreadable: open today */
+  }
+  return today()
+})()
 
 /** The user's saved day, or the starter day (Settings can load either; a new day itself starts empty). */
 export const dayTpl = (): CardTpl[] => (Array.isArray(S.set.day) && S.set.day.length ? S.set.day : STARTER)
@@ -50,6 +68,16 @@ export const fromTpl = (tpl: CardTpl[]) => {
 export const mk = (k: string) => mkFrom(Object.assign({ k }, DEF[k]), new Set(D().items.map(i => i.id)))
 
 /** Today, always ready: created from the template if empty, migrated, with a coffee list. */
+/** The day's bedtime: its own, or the usual one from Settings (the next one after the day began). */
+export const bedOf = (d: Day): number | undefined => {
+  if (d.bed) return d.bed
+  if (!S.set.bedtime) return undefined
+  let t = atToday(S.set.bedtime)
+  const ref = d.wokeAt || d.startedAt || Date.now()
+  if (t < ref - 36e5) t += 864e5
+  return t
+}
+
 export const D = (): Day => {
   if (!S.day) S.day = { date: DATE, brief: {} } as Day
   // a new day (and a reset one) starts empty: the user picks the first task (the saved day is one click away)
@@ -110,7 +138,9 @@ export function project() {
     out: Record<string, number> = {}
   let t = anchor
   todo().forEach((it, i) => {
-    let start = i === 0 ? anchor : t + (it.gb ?? gap()) * 60000,
+    // a pinned leaf keeps its clock time (until it is the one running)
+    const pinned = typeof it.at === 'number' && isFinite(it.at)
+    let start = pinned ? it.at! : i === 0 ? anchor : t + (it.gb ?? gap()) * 60000,
       end = start + dur(it) * 60000
     if (c && it.id === c.id && S.timer && S.timer.id === tid(c)) {
       const el = elapsed()
@@ -121,4 +151,25 @@ export function project() {
     t = end
   })
   return { map: out, end: t }
+}
+
+/**
+ * Keep today's leaves in time order (core/timeline.ts chronoOrder): a pinned leaf moves up past anything still
+ * going at its time. The running leaf stays first. Returns true if the order changed (the caller saves).
+ */
+export function keepChrono(): boolean {
+  const d = D(),
+    td = todo()
+  if (td.length < 2) return false
+  const ids = chronoOrder(
+    td.map(i => ({ id: i.id, min: dur(i), gb: i.gb, at: i.at })),
+    timelineAnchor(d, Date.now()),
+    gap(),
+    !!d.startedAt,
+  )
+  if (ids.every((id, k) => id === td[k].id)) return false
+  const byId = new Map(td.map(i => [i.id, i]))
+  let k = 0
+  d.items = d.items.map(i => (i.status === 'todo' ? byId.get(ids[k++])! : i))
+  return true
 }

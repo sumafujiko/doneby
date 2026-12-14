@@ -19,6 +19,8 @@ export interface Item {
   w: Size
   skin?: 'rarity' // optional look: tier colour by size (small grey, medium blue, big purple)
   dim?: { w: number; h: number } // old fine-tuning (no longer used: the leaf now takes its grid shape)
+  /** pinned start time (ms, today): the leaf stays at this clock time; unpinned leaves flow around it */
+  at?: number
   grid?: [number, number] // leaf shape on the 4×4 grid: columns × rows (its squares decide the size)
   ic: string
   d?: string
@@ -157,8 +159,16 @@ export interface Settings {
   sky?: boolean
   /** track the wake-up time (the wake-up header); on unless false */
   wake?: boolean
+  /** when the user expects to go to bed, "HH:MM": each day's bedtime unless the day sets its own */
+  bedtime?: string
+  /** how the tree is drawn: fit (the overview), hour (true to time), day (24 hours fitted to the screen) */
+  zoom?: 'fit' | 'hour' | 'day'
   /** guided first quest: the step reached; 'done' once finished or skipped */
   quest?: number | 'done'
+  /** play mode shows the spine to scale (edit mode always does); off: the compact overview */
+  playScale?: boolean
+  /** edit mode: false = the overview instead of to scale */
+  editScale?: boolean
 }
 
 export interface Timer {
