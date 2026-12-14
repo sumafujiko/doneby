@@ -10,6 +10,7 @@ import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { advance, finishRead, stopTimer } from '../spine/actions'
 import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
+import { addCheck, removeCheck } from '../../core/checklist'
 import { render } from '../render'
 import {
   fieldsFor,
@@ -255,6 +256,10 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '<p class="hint">no rest after the last rep · default ' +
     restDef() +
     ' min (Settings)</p></div>' +
+    '<div class="lab">checklist <small>· alternative to reps</small></div>' +
+    '<div class="chkEd" id="chkEd">' +
+    checksEditorHTML(it) +
+    '</div>' +
     '<div class="lab">details</div><div class="flds" id="flds">' +
     fieldsHTML(it) +
     '</div>' +
@@ -324,6 +329,8 @@ function bindDurControls(it: Item, sv: () => void) {
           )
         if (r === 'completed') finishRead(it)
         $('rst').hidden = !isRep(it)
+        $('chkEd').innerHTML = checksEditorHTML(it)
+        bindChecksEditor(it)
         box
           .querySelectorAll<HTMLElement>('#dr button')
           .forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.v! === (it.reps || 0))))
@@ -331,6 +338,7 @@ function bindDurControls(it: Item, sv: () => void) {
         render()
       }),
   )
+  bindChecksEditor(it)
   armClick($('eDel'), 'Tap again to remove', () => {
     const d = D()
     d.items.splice(d.items.indexOf(it), 1)
@@ -383,6 +391,68 @@ export function openDur(it: Item) {
     render()
   }
   bindDurControls(it, sv)
+}
+// checklist editor (alternative to reps) in the edit sheet
+function checksEditorHTML(it: Item) {
+  if (isRep(it)) return '<p class="hint">turn reps off (0) to use a checklist instead</p>'
+  const list = it.checks || []
+  return (
+    (list.length
+      ? '<div class="chkItems">' +
+        list
+          .map(
+            (ch, idx) =>
+              '<div class="chkRow"><span class="chkTxt' +
+              (ch.ok ? ' ok' : '') +
+              '">' +
+              esc(ch.t) +
+              '</span><button type="button" class="chkDel" data-ci="' +
+              idx +
+              '" aria-label="Remove ' +
+              esc(ch.t) +
+              '">✕</button></div>',
+          )
+          .join('') +
+        '</div>'
+      : '') +
+    '<div class="chkAdd"><input id="chkIn" type="text" placeholder="add a step…" aria-label="New checklist step"><button type="button" id="chkAddBtn" aria-label="Add step">+</button></div>'
+  )
+}
+function bindChecksEditor(it: Item) {
+  const ed = $('chkEd')
+  if (!ed || isRep(it)) return
+  const refresh = (focusInput = false) => {
+    ed.innerHTML = checksEditorHTML(it)
+    bindChecksEditor(it)
+    if (focusInput) $('chkIn')?.focus()
+  }
+  ed.querySelectorAll<HTMLElement>('.chkDel').forEach(b => {
+    b.onclick = () => {
+      if (!removeCheck(it, +b.dataset.ci!)) return
+      save()
+      S.pendingRender = true
+      render()
+      refresh()
+    }
+  })
+  const inp = $('chkIn') as HTMLInputElement | null
+  const addBtn = $('chkAddBtn')
+  const commitStep = () => {
+    if (!inp) return
+    if (!addCheck(it, inp.value)) return
+    save()
+    S.pendingRender = true
+    render()
+    refresh(true)
+  }
+  if (addBtn) addBtn.onclick = commitStep
+  if (inp)
+    inp.onkeydown = e => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        commitStep()
+      }
+    }
 }
 // module fields (e.g. Book) as inputs; empty clears the value
 function fieldsHTML(it: Item) {

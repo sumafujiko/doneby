@@ -170,4 +170,104 @@
       var(--leaf-bg) var(--p, 0%)
     );
   }
+
+  /* ===== Checklists on leaves (alternative to reps): square-pixel badge + tucked checklist rows ===== */
+  #list .row .ctag {
+    display: inline-block;
+    padding: 1px 5px;
+    border: 1px solid var(--leaf-md-edge);
+    background: color-mix(in srgb, var(--leaf-tint) 60%, var(--leaf-bg));
+    color: var(--mut);
+    font:
+      700 10px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+    vertical-align: middle;
+  }
+  #list .row .ctag.ok {
+    border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
+    color: var(--confirm);
+  }
+  #list .row > .subs.chks {
+    display: grid;
+    gap: 2px;
+  }
+  #list .row > .subs.chks > .chk {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 28px;
+    padding: 4px 8px;
+    border-radius: 0;
+    border: 1px solid var(--leaf-md-edge);
+    background-color: var(--leaf-bg);
+    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--leaf-tint) 0);
+    background-size: 6px 6px;
+    color: var(--ink);
+    text-align: left;
+    font:
+      13px/1.25 'Space Grotesk',
+      sans-serif;
+    cursor: pointer;
+    transition:
+      border-color 0.15s steps(2, end),
+      background-color 0.15s steps(2, end),
+      color 0.15s steps(2, end);
+  }
+  #list .row.big > .subs.chks > .chk,
+  #list .row.xl > .subs.chks > .chk {
+    border-color: var(--leaf-lg-edge);
+  }
+  #list .row.R > .subs.chks > .chk {
+    border-left-width: 2px;
+    border-left-color: var(--stem);
+  }
+  #list .row.L > .subs.chks > .chk {
+    border-right-width: 2px;
+    border-right-color: var(--stem);
+  }
+  #list .row > .subs.chks > .chk:hover,
+  #list .row > .subs.chks > .chk:focus-visible {
+    border-color: var(--energy);
+    outline: none;
+  }
+  #list .row > .subs.chks > .chk .cbox {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--confirm);
+  }
+  #list .row > .subs.chks > .chk .cbox svg {
+    width: 9px;
+    height: 6px;
+  }
+  #list .row > .subs.chks > .chk .ctxt {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #list .row > .subs.chks > .chk.ok {
+    background-color: var(--leaf-bg);
+    background-image: conic-gradient(
+      at 2px 2px,
+      transparent 75%,
+      color-mix(in srgb, var(--confirm) 14%, transparent) 0
+    );
+    background-size: 6px 6px;
+    border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
+    color: var(--confirm);
+  }
+  #list .row > .subs.chks > .chk.ok .cbox {
+    border-color: var(--confirm);
+    background: color-mix(in srgb, var(--confirm) 18%, var(--bg));
+  }
+  #list .row > .subs.chks > .chk.ok .ctxt {
+    text-decoration: line-through;
+    opacity: 0.85;
+  }
 }

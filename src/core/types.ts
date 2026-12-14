@@ -10,6 +10,12 @@ export type Size = 'minor' | 'mid' | 'major' | 'xl' // small, medium, big, ancho
 export type Side = 'L' | 'R'
 export type Status = 'todo' | 'done' | 'dropped'
 
+/** One step in a card's checklist (alternative to reps). */
+export interface CheckItem {
+  t: string
+  ok?: boolean
+}
+
 /** One card in a day. */
 export interface Item {
   id: string
@@ -46,6 +52,8 @@ export interface Item {
   values?: Record<string, Value>
   /** optional tree group label (Phase 7), e.g. 'Morning routine' */
   group?: string
+  /** optional checklist steps (alternative to reps) */
+  checks?: CheckItem[]
 }
 
 export interface Cup {
@@ -102,6 +110,7 @@ export interface CardTpl {
   gbt?: BreakKind
   rest?: number
   group?: string
+  checks?: string[]
 }
 
 export interface Cafe {

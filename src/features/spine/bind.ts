@@ -7,12 +7,13 @@ import { q } from '../../core/util'
 import { snipBreak } from '../../core/breaks'
 import { snip as snipSound } from '../../fx/sound'
 import { MAX_REPS, addRep, removeRep, setReps, type RepResult } from '../../core/reps'
+import { toggleCheck } from '../../core/checklist'
 import { autoSideId } from '../../core/timeline'
 import { questSignal } from '../onboarding/quest'
 import { render } from '../render'
 import { openDur, openGap } from '../sheets/sheet'
 import { bindPlaySwipe } from '../now/swipeDone'
-import { applyRep, markDone, nope, refuse, repDone, setRep, stopTimer, undo } from './actions'
+import { applyRep, markDone, nope, refuse, repDone, setRep, stopRest, stopTimer, undo } from './actions'
 import { closeShell, openShell, shellAfter } from './create'
 import { commit, startDrag } from './drag'
 import { sizeKey, startResize } from './resize'
@@ -196,6 +197,25 @@ function bindRow(r: HTMLElement) {
     bar.onclick = () => {
       if (it.status !== 'done') setRep(it, +bar.dataset.k!)
     }
+  // checklist steps tucked under a leaf: toggle in both Play and Edit modes
+  r.querySelectorAll<HTMLElement>('.subs.chks button.chk').forEach(b => {
+    b.onclick = e => {
+      e.stopPropagation()
+      const res = toggleCheck(it, +b.dataset.ci!)
+      if (res === 'none') return
+      if (res === 'completed') {
+        it.status = 'todo'
+        markDone(it)
+        return
+      }
+      if (res === 'reopened') {
+        if (S.timer) stopTimer()
+        stopRest()
+      }
+      save()
+      render()
+    }
+  })
   // + and −: ticked reps can't change; trying shakes the card (untick it first)
   const edit = (res: RepResult) =>
     res === 'locked'

@@ -1,5 +1,6 @@
 // The big "done by" time at the top and the top bar.
 import { D, cur, dur, isPlay, isRep, left, project, todo } from '../../core/plan'
+import { computeSections, type SectionGoal } from '../../core/sections'
 import { S } from '../../core/state'
 import { hm, hmin } from '../../core/time'
 import { $, esc, q } from '../../core/util'
@@ -80,6 +81,7 @@ export function renderHead() {
         .map((ch, i) => '<span style="--i:' + i + '">' + esc(ch) + '</span>')
         .join('')
   }
+  renderSectionGoals(computeSections(d.items, p.map, dur))
   const f = $('fin')
   if (fin !== lastFin) {
     const mm = (x: string) => {
@@ -98,4 +100,66 @@ export function renderHead() {
     }
     lastFin = fin
   }
+}
+
+/** Lazy horizontal strip of section done-by pills right below .barl inside .hero .wrap. */
+function renderSectionGoals(secs: SectionGoal[]) {
+  const existing = document.getElementById('secGoals')
+  if (!secs.length) {
+    existing?.remove()
+    return
+  }
+  let box = existing
+  if (!box) {
+    const barl = q('.hero .barl')
+    if (!barl) return
+    box = document.createElement('div')
+    box.id = 'secGoals'
+    box.className = 'secGoals'
+    box.setAttribute('role', 'navigation')
+    box.setAttribute('aria-label', 'Section finish times')
+    box.addEventListener('click', e => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('.sgPill')
+      if (!btn || !btn.dataset.secEnd) return
+      const id = CSS.escape(btn.dataset.secEnd)
+      const target =
+        document.querySelector<HTMLElement>('#list > .secEnd[data-sec-end="' + id + '"]') ||
+        document.querySelector<HTMLElement>('#list > .row[data-id="' + id + '"]')
+      target?.scrollIntoView({ behavior: S.RM ? 'auto' : 'smooth', block: 'center' })
+    })
+    barl.after(box)
+  }
+  const key = secs.map(s => `${s.lastId}:${s.name}:${s.allDone ? 1 : 0}:${s.doneByMs ?? ''}`).join('|')
+  if (box.dataset.key === key) return
+  box.dataset.key = key
+  box.innerHTML = secs
+    .map(s => {
+      const time = s.doneByMs != null ? hm(s.doneByMs) : '--:--'
+      if (s.allDone) {
+        return (
+          '<button type="button" class="sgPill done" data-sec-end="' +
+          esc(s.lastId) +
+          '">' +
+          '<span class="sgChk" aria-hidden="true">&#10003;</span>' +
+          '<span class="sgNm">' +
+          esc(s.name) +
+          '</span></button>'
+        )
+      }
+      return (
+        '<button type="button" class="sgPill" data-sec-end="' +
+        esc(s.lastId) +
+        '">' +
+        '<span class="sgNm">' +
+        esc(s.name) +
+        '</span>' +
+        '<span class="sgSep" aria-hidden="true">&#183;</span>' +
+        '<span class="sgTm">' +
+        esc(t('doneBy')) +
+        ' <b>' +
+        esc(time) +
+        '</b></span></button>'
+      )
+    })
+    .join('')
 }

@@ -1,0 +1,55 @@
+/* Floating square-pixel XP & Level-Up badge. Zero !important, square pixels only.
+   Follows app motion setting (S.RM / html.calm) and deliberately ignores OS reduced-motion. */
+@layer look {
+  .xpPop {
+    position: fixed;
+    z-index: 80;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    padding: 6px 12px;
+    border: 2px solid var(--acc);
+    background: var(--bg);
+    color: var(--acc);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 4px 4px 0 color-mix(in srgb, var(--acc) 35%, transparent);
+    animation: xpFloat 1.5s steps(12, end) forwards;
+  }
+  .xpPop.lvl {
+    border-color: var(--ink);
+    background: var(--acc);
+    color: var(--on);
+    padding: 8px 14px;
+    font-size: 13px;
+    box-shadow: 4px 4px 0 var(--ink);
+    animation-duration: 2.3s;
+  }
+  .xpPop.calm,
+  html.calm .xpPop {
+    animation: none;
+  }
+  @keyframes xpFloat {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 8px);
+    }
+    14% {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    76% {
+      opacity: 1;
+      transform: translate(-50%, -14px);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -24px);
+    }
+  }
+}

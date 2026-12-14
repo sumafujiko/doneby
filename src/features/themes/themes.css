@@ -401,6 +401,77 @@
       sans-serif;
     color: var(--mut);
   }
+  .tth {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .ttlock {
+    flex: none;
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    font:
+      700 9px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .ttlock.open {
+    border-color: color-mix(in srgb, var(--acc) 55%, var(--line));
+    color: var(--acc);
+  }
+  .ttcard.locked {
+    opacity: 0.52;
+    cursor: not-allowed;
+    border-style: dashed;
+  }
+  .ttcard.locked:hover {
+    border-color: var(--line);
+  }
+
+  /* ===== compact Level & XP bar in Colour Skins ===== */
+  .txp {
+    display: grid;
+    gap: 6px;
+    margin: 4px 0 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+  }
+  .txp-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 10px;
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+  }
+  .txp-lv {
+    color: var(--acc);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .txp-num {
+    font-weight: 400;
+    color: var(--mut);
+    font-variant-numeric: tabular-nums;
+  }
+  .txp-bar {
+    height: 6px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .txp-bar i {
+    display: block;
+    height: 100%;
+    background: var(--acc);
+  }
 
   /* ===== rarity legend ===== */
   .rleg {

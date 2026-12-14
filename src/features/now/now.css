@@ -563,4 +563,78 @@
       flex-basis: calc(100% - 120px);
     }
   }
+  /* interactive square-pixel checklist inside the full NOW card */
+  .nchks {
+    display: grid;
+    gap: 4px;
+    margin-top: 14px;
+  }
+  .nchkh {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+    font:
+      11px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .nchk {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 10px;
+    border-radius: 0;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    text-align: left;
+    font:
+      14px/1.3 'Space Grotesk',
+      sans-serif;
+    cursor: pointer;
+    transition:
+      border-color 0.15s steps(2, end),
+      background-color 0.15s steps(2, end),
+      color 0.15s steps(2, end);
+  }
+  .nchk:hover,
+  .nchk:focus-visible {
+    border-color: var(--acc);
+    outline: none;
+  }
+  .nchk .cbox {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--confirm, var(--acc));
+  }
+  .nchk .cbox svg {
+    width: 10px;
+    height: 7px;
+  }
+  .nchk .ctxt {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .nchk.ok {
+    border-color: color-mix(in srgb, var(--confirm, var(--acc)) 65%, var(--line));
+    background: color-mix(in srgb, var(--confirm, var(--acc)) 12%, var(--sf2));
+    color: var(--confirm, var(--acc));
+  }
+  .nchk.ok .cbox {
+    border-color: var(--confirm, var(--acc));
+    background: color-mix(in srgb, var(--confirm, var(--acc)) 18%, var(--bg));
+  }
+  .nchk.ok .ctxt {
+    text-decoration: line-through;
+    opacity: 0.85;
+  }
 }

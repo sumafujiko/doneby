@@ -54,6 +54,13 @@ export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
   if (t.gbt) it.gbt = t.gbt
   if (t.rest != null) it.rest = t.rest
   if (t.group) it.group = t.group
+  if (t.checks && t.checks.length && !it.reps && k !== 'read') {
+    const ch = t.checks
+      .map(s => s.trim())
+      .filter(Boolean)
+      .map(s => ({ t: s }))
+    if (ch.length) it.checks = ch
+  }
   used.add(it.id)
   return it
 }

@@ -9,6 +9,7 @@ import { esc } from '../../core/util'
 import { breakChipLabel, breakDef, isBreakSnipped } from '../../core/breaks'
 import { PX_CHECK } from '../../fx/icons'
 import { MAX_REPS, canRemoveRep, repRows, repStartOffset, repsDoneOf, totalMinutes } from '../../core/reps'
+import { checksDone, hasChecks } from '../../core/checklist'
 import { findModule, moduleIdOf, valueText } from '../../core/modules'
 import { rarityDef, rarityOf, treeStyleId } from '../../core/themes'
 import { autoSideId, isPastInEdit, sideForItem } from '../../core/timeline'
@@ -203,6 +204,33 @@ function repSubsHTML(
   )
 }
 
+/** Compact square-pixel checklist tucked under a leaf (alternative to reps). */
+function checkSubsHTML(it: Item, done: boolean) {
+  const list = it.checks || []
+  const items = list
+    .map((ch, idx) => {
+      const ok = done || !!ch.ok
+      return (
+        '<button type="button" class="chk' +
+        (ok ? ' ok' : '') +
+        '" data-ci="' +
+        idx +
+        '" aria-pressed="' +
+        ok +
+        '" aria-label="' +
+        (ok ? 'Untick ' : 'Tick ') +
+        esc(ch.t) +
+        '"><span class="cbox">' +
+        (ok ? PX_CHECK : '') +
+        '</span><span class="ctxt">' +
+        esc(ch.t) +
+        '</span></button>'
+      )
+    })
+    .join('')
+  return '<div class="subs chks" role="group" aria-label="Checklist">' + items + '</div>'
+}
+
 /** Break chip (and snip scissors in edit mode) sitting above a leaf. */
 function breakHTML(it: Item, done: boolean, play: boolean) {
   if (done) return '<div class="brk sp"></div>'
@@ -307,7 +335,8 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
       'm' +
       (nR > 1 && rsAll ? ' <i class="rsum">(+ rests · ' + (nR - 1) * rsAll + 'm)</i>' : '')
     : it.m + 'm'
-  const subs = isR ? repSubsHTML(it, p.map[it.id], isC, done, dev, play) : ''
+  const hasC = hasChecks(it)
+  const subs = isR ? repSubsHTML(it, p.map[it.id], isC, done, dev, play) : hasC ? checkSubsHTML(it, done) : ''
   const ic = it.ic ? '<span class="ic" aria-hidden="true">' + esc(it.ic) + '</span>' : ''
   // the time's hover note: its length, and its reps and the rest between them
   const tmTip = isR
@@ -352,7 +381,9 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
         SCISSORS +
         '</button>'
       : '') +
-    (ed && (it.w === 'major' || it.w === 'xl' || (isR && !minor)) ? repControlsHTML(it, isR, nR) : '') +
+    (ed && !hasC && (it.w === 'major' || it.w === 'xl' || (isR && !minor))
+      ? repControlsHTML(it, isR, nR)
+      : '') +
     '<span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
     (ed ? '<span class="swz" aria-hidden="true">' + SWZ + '</span>' : '') +
     (ed ? resizeHandlesHTML(it) : '') +
@@ -386,6 +417,15 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     esc(rarityDef(tier).name) +
     '</span>' +
     (it.group ? '<span class="gtag">' + esc(it.group) + '</span>' : '') +
+    (hasC
+      ? '<span class="ctag' +
+        (done || checksDone(it) === it.checks!.length ? ' ok' : '') +
+        '">' +
+        checksDone(it) +
+        '/' +
+        it.checks!.length +
+        '</span>'
+      : '') +
     (valueText(it) ? '<small class="tv">' + esc(valueText(it)) + '</small>' : '') +
     (done || minor
       ? ''
