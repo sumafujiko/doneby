@@ -13,13 +13,20 @@
     outline: 2px solid var(--acc);
     outline-offset: 3px;
   }
+  /* the list toggle: the same box as the other plan-bar controls (.pvBtn) */
   .lvI {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 9px;
+    box-sizing: border-box;
     font:
       700 11px/1 'Space Mono',
       monospace;
     text-transform: lowercase;
+    letter-spacing: 0.3px;
     color: var(--mut);
-    padding: 1px 5px;
+    background: var(--sf);
     border: 1px solid var(--line);
     transition:
       color 0.2s,

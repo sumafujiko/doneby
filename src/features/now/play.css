@@ -1,87 +1,6 @@
-/* Phase 6 Play mode: EDIT/PLAY badge, Back-to-play banner, expanded Play stage, gym-style SET x/y,
+/* Phase 6 Play mode: expanded Play stage, gym-style SET x/y,
    rest countdown UI, and Play-mode utility strip. Square pixels, zero !important. */
 @layer look {
-  /* ===== EDIT / PLAY mode badge in top bar ===== */
-  .mBadge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: 10px;
-    padding: 3px 6px 2px;
-    border: 1px solid var(--line);
-    background: var(--sf);
-    color: var(--mut);
-    font:
-      700 10px/1 'Space Mono',
-      monospace;
-    letter-spacing: 0.7px;
-    vertical-align: middle;
-  }
-  .mBadge::before {
-    content: '';
-    width: 5px;
-    height: 5px;
-    background: var(--mut);
-  }
-  .mBadge.live {
-    border-color: var(--acc);
-    background: color-mix(in srgb, var(--acc) 14%, var(--sf));
-    color: var(--acc);
-  }
-  .mBadge.live::before {
-    background: var(--acc);
-    animation: blink 1.4s steps(2) infinite;
-  }
-  html.calm .mBadge.live::before {
-    animation: none;
-  }
-  @media (max-width: 520px) {
-    .mBadge {
-      margin-left: 6px;
-      padding: 2px 5px;
-      font-size: 9px;
-    }
-  }
-
-  /* ===== "editing live plan · Back to play" banner ===== */
-  .playBar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 14px 0 12px;
-    padding: 8px 10px 8px 14px;
-    border: 1px solid var(--acc);
-    background: color-mix(in srgb, var(--acc) 10%, var(--sf));
-  }
-  .playBar[hidden] {
-    display: none;
-  }
-  .playBar > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font:
-      700 12px/1.2 'Space Mono',
-      monospace;
-    color: var(--ink);
-    text-transform: lowercase;
-  }
-  .playBar > span > i {
-    width: 6px;
-    height: 6px;
-    background: var(--acc);
-    flex: none;
-  }
-  .playBar > button {
-    min-height: 36px;
-    padding: 0 14px;
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-    flex: none;
-  }
-
   /* ===== gym-style SET x/y in big Doto font ===== */
   .setHero {
     margin: 6px 0 4px;
@@ -332,8 +251,8 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    margin: 12px auto 8px;
-    padding: 4px 0;
+    margin: 2px auto 10px;
+    padding: 2px 0 4px;
     width: fit-content;
     pointer-events: none;
   }

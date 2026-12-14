@@ -676,9 +676,7 @@ export function openPlans(
     typeof anchorOrAfter === 'string' ? anchorOrAfter : typeof opts === 'string' ? opts : opts?.afterId
   const onBack = typeof opts === 'object' && opts ? opts.onBack : undefined
   const anchor =
-    anchorOrAfter === undefined || typeof anchorOrAfter === 'string'
-      ? visibleAnchor(document.getElementById('plnBtn'))
-      : visibleAnchor(anchorOrAfter)
+    anchorOrAfter === undefined || typeof anchorOrAfter === 'string' ? null : visibleAnchor(anchorOrAfter)
 
   if (!sheet.hidden) closeSheet()
 

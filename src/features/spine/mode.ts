@@ -18,13 +18,6 @@ export function renderMode() {
   document.body.classList.toggle('play', play)
   document.body.classList.toggle('futureDay', !onToday)
   if (play && !S.preview) questSignal('play')
-  const badge = $('modeBadge')
-  if (badge) {
-    badge.textContent = !onToday ? 'TOMORROW' : play ? t('badgePlay') : t('badgeEdit')
-    badge.classList.toggle('live', play)
-  }
-  const bar = $('playBar')
-  if (bar) bar.hidden = !(onToday && !play && (d.startedAt || (S.set.onboarded && hasPlan())))
   $('modeSw')
     .querySelectorAll<HTMLElement>('button')
     .forEach(b => b.setAttribute('aria-pressed', String((b.dataset.m === 'play') === play)))
@@ -80,6 +73,4 @@ export function bindMode() {
   $('modeSw')
     .querySelectorAll<HTMLElement>('button')
     .forEach(b => (b.onclick = () => setMode(b.dataset.m as 'edit' | 'play')))
-  const bp = $('backPlay')
-  if (bp) bp.onclick = () => setMode('play')
 }

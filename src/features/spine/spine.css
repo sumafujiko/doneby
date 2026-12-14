@@ -1224,44 +1224,6 @@
       700 11px 'Space Mono',
       monospace;
   }
-  /* the scale chip, top right */
-  #scaleChip {
-    position: fixed;
-    right: 16px;
-    top: 50%;
-    z-index: 8; /* under sheets (9) */
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
-    padding: 6px 8px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    font:
-      700 11px 'Space Mono',
-      monospace;
-  }
-  body:has(#plist:not([hidden])) #scaleChip {
-    right: calc(var(--plw, 460px) + 16px);
-  }
-  #scaleChip .sbar {
-    width: 6px;
-    border: solid var(--acc);
-    border-width: 2px 0;
-    background: linear-gradient(var(--acc), var(--acc)) center / 2px 100% no-repeat;
-    transition: height 0.2s steps(4, end);
-  }
-  #scaleChip span {
-    display: grid;
-  }
-  #scaleChip small {
-    color: var(--mut);
-    font-weight: 400;
-  }
-  #scaleChip button {
-    min-height: 26px;
-    padding: 0 8px;
-    font-size: 11px;
-  }
   /* where a branch snaps off or joins: a small pixel flash */
   .snapSpark {
     position: fixed;
@@ -1858,13 +1820,14 @@
   .modeSw button[data-m='play'][aria-pressed='true'] i {
     animation: railp 1.8s ease-in-out infinite;
   }
+  /* reset today: far right of the plan bar, in the theme colour */
   .rstT {
-    margin-left: 12px;
+    margin-left: auto;
     min-height: 28px;
     padding: 0 10px;
-    background: none;
-    border: 1px solid var(--line);
-    color: var(--mut);
+    background: color-mix(in srgb, var(--acc) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--acc) 55%, var(--line));
+    color: var(--acc);
     font:
       700 11px/1 'Space Mono',
       monospace;
@@ -1875,8 +1838,9 @@
   }
   .rstT:hover,
   .rstT:focus-visible {
-    color: var(--acc);
+    background: var(--acc);
     border-color: var(--acc);
+    color: var(--on);
   }
   body.play .rstT {
     display: none;
@@ -3079,7 +3043,7 @@
       letter-spacing: 0.3px;
     }
     .rstT {
-      margin-left: 6px;
+      margin-left: auto;
       padding: 0 6px;
     }
     .row:not(.done) > .it:has(> button.h) {
@@ -3094,9 +3058,6 @@
     #list .slot.L > .stub::after {
       left: auto;
       right: -4px;
-    }
-    #scaleChip {
-      display: none;
     }
   }
 

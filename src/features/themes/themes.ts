@@ -425,7 +425,7 @@ function bindWardrobe(pop: HTMLElement, onBack?: () => void) {
 }
 
 export function openThemes(onBack?: () => void, anchor?: HTMLElement | null) {
-  const target = resolveAnchor(anchor, 'thmBtn')
+  const target = resolveAnchor(anchor, 'menuBtn')
   const opts = {
     id: 'wardrobe',
     label: 'Wardrobe',

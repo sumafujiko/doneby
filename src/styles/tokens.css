@@ -66,20 +66,20 @@
   }
   @media (min-width: 1024px) {
     :root {
-      --wrap-w: 1080px;
-      --wrap-px: 32px;
+      --wrap-w: 1200px;
+      --wrap-px: 28px;
     }
   }
   @media (min-width: 1440px) {
     :root {
-      --wrap-w: 1260px;
-      --wrap-px: 40px;
+      --wrap-w: 1400px;
+      --wrap-px: 36px;
     }
   }
   @media (min-width: 1920px) {
     :root {
-      --wrap-w: 1420px;
-      --wrap-px: 48px;
+      --wrap-w: 1680px;
+      --wrap-px: 44px;
     }
   }
   :root[data-theme='light'] {

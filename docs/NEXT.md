@@ -83,6 +83,10 @@ and headless browser verification at 390px and 1280px in light and dark.
 
 ---
 
+## UI feedback roadmap (`plans/ui-feedback-roadmap.md`)
+
+- **Phase 1 — toolbar and spine cleanup (done):** removed the EDIT/PLAY badge, the plans/theme buttons in the plan bar (still in Settings, Add and the empty day), the floating scale chip, the `end of plan` divider and the "editing live plan · Back to play" banner. The list button matches the other plan-bar controls; reset today sits far right in the accent colour. The big finish time is compact outside Play mode. The `✂ finish` line in the free-time cut is gone; the finish sprite is hidden until it moves into the sky (Phase 3). Finish and bedtime sit further down the spine; the page is wider on desktop.
+
 ## Remaining future platform work
 
 - Native Windows & mobile port via Tauri (after web app polish).

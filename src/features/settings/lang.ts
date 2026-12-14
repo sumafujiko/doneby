@@ -45,19 +45,10 @@ export function applyLang() {
   const backTop = document.getElementById('backTodayTop')
   if (backTop) backTop.textContent = '↑ ' + t('backToToday')
 
-  const pln = $('plnBtn')
-  if (pln) pln.innerHTML = '&#9707; ' + t('plansBtn')
-  const thm = $('thmBtn')
-  if (thm) thm.innerHTML = '&#9672; ' + t('themeBtn')
   const rst = $('rstT')
   if (rst) rst.innerHTML = '&#8634; ' + t('resetToday')
   const add = $('addBtn')
   if (add) add.textContent = t('addSomething')
-
-  const pbSpan = q('#playBar > span')
-  if (pbSpan) pbSpan.innerHTML = '<i aria-hidden="true"></i>' + t('editingLivePlan')
-  const bp = $('backPlay')
-  if (bp) bp.innerHTML = '&#9654; ' + t('backToPlay')
 
   const capSb = q('#capS b')
   if (capSb) capSb.textContent = t('wakeUp')

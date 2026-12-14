@@ -9,13 +9,11 @@
   .planSec > .sh > small,
   .planSec > .sh .modeSw,
   .planSec > .sh .rstT,
-  .planSec > .sh .thmBtn,
   .planSec > .sh .pvBtn {
     flex: none;
     white-space: nowrap;
   }
   /* edit-mode trigger beside reset today */
-  .thmBtn,
   .pvBtn {
     min-height: 28px;
     padding: 0 9px;
@@ -28,14 +26,11 @@
     text-transform: lowercase;
     letter-spacing: 0.3px;
   }
-  .thmBtn:hover,
-  .thmBtn:focus-visible,
   .pvBtn:hover,
   .pvBtn:focus-visible {
     border-color: var(--acc);
     color: var(--acc);
   }
-  body.play .thmBtn,
   body.play .pvBtn:not(.scaleBtn) {
     display: none;
   }

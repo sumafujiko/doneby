@@ -1,5 +1,5 @@
 /* The wake-up and finish characters (spine/sprites.ts), finish root/manifold/constellation
-   base art (layered inside the real-hour #skyWash), and end-of-plan divider. */
+   base art (layered inside the real-hour #skyWash), and the bedtime node below. */
 @layer look {
   .cap.gone {
     display: none;
@@ -24,7 +24,7 @@
     -webkit-tap-highlight-color: transparent;
     overflow: hidden;
     padding: 18px 0 74px;
-    margin-top: 18px;
+    margin-top: 32px;
   }
   /* Subtle vertical stem line continuing from the finish diamond down into the root base */
   .capE::after {
@@ -134,6 +134,10 @@
   .spr .ps {
     fill: var(--sp-s);
   }
+  /* the finish character leaves its floating spot beside the node (it moves into the sky gradient later) */
+  .capE > .spr {
+    display: none;
+  }
   .capE:hover b {
     color: var(--acc);
   }
@@ -142,10 +146,10 @@
     outline-offset: 4px;
   }
 
-  /* Sneaky quiet optional awake/by bedtime node below finish, linked by a subtle pixel-dotted continuation line */
+  /* Sneaky quiet optional awake/by bedtime node well below finish, linked by a subtle pixel-dotted continuation line */
   .capB {
     position: relative;
-    margin-top: 20px;
+    margin-top: 64px;
     opacity: 0.42;
     transition: opacity 0.25s steps(3, end);
   }
@@ -153,9 +157,9 @@
     content: '';
     position: absolute;
     left: 50%;
-    top: -22px;
+    top: -66px;
     width: 2px;
-    height: 24px;
+    height: 68px;
     transform: translateX(-50%);
     background-image: repeating-linear-gradient(
       180deg,
@@ -249,50 +253,11 @@
     margin-top: 10px;
   }
   body.zoomDay .capB {
-    margin-top: 12px;
+    margin-top: 40px;
   }
-
-  /* Clear visual boundary leaving the plan tree section toward the bottom of the page */
-  .planEnd {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 28px 0 8px;
-    color: var(--mut);
-    font:
-      700 10px/1 'Space Mono',
-      monospace;
-    letter-spacing: 1.4px;
-    text-transform: uppercase;
-    user-select: none;
-  }
-  .planEnd::before,
-  .planEnd::after {
-    content: '';
-    flex: 1;
-    height: 2px;
-    background-image: repeating-linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--line) 85%, var(--trunk-edge)) 0 4px,
-      transparent 4px 8px
-    );
-  }
-  .planEnd span {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 10px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--mut);
-  }
-  .planEnd span::before,
-  .planEnd span::after {
-    content: '';
-    width: 5px;
-    height: 5px;
-    background: var(--trunk-edge);
-    transform: rotate(45deg);
+  body.zoomDay .capB::before {
+    top: -42px;
+    height: 44px;
   }
 
   @media (max-width: 719px) {
@@ -302,7 +267,7 @@
     }
     .capE {
       padding: 14px 0 54px;
-      margin-top: 12px;
+      margin-top: 24px;
     }
     .capE::after {
       left: 15px;

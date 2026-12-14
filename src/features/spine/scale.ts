@@ -321,7 +321,6 @@ export function applyScale() {
     document.querySelectorAll('.dayEdge, #zoomBar, .lensBar, #skyWash').forEach(e => e.remove())
     page = []
     if (!S.preview) markPast(rows)
-    chip()
     requestAnimationFrame(wallAt)
     return
   }
@@ -456,7 +455,6 @@ export function applyScale() {
     renderSkyWash(list)
     bars()
     wallAt()
-    chip()
     // after a wheel zoom, keep the time that was under the pointer under it
     if (anchor) {
       const y2 = yIn(page, anchor.t)
@@ -972,7 +970,6 @@ function bindWall() {
       document.body.classList.remove('inPast')
     }
     document.body.classList.toggle('pastView', open && isPlay() && wall !== null && scrollY < wall)
-    chip()
   })
 }
 
@@ -994,51 +991,12 @@ const span2 = (ms: number) => {
 /** The finish: a cut across the tree where the plan ends, then free time down to bed. */
 function cut(last: number, bed: number) {
   return (
-    '<span class="finCut"><b>✂ finish ' +
-    hm(last) +
-    '</b><span>free · ' +
+    '<span class="finCut"><span>free · ' +
     span2(bed - last) +
     ' until bed ' +
     hm(bed) +
     '</span></span><span class="finWash" aria-hidden="true"></span>'
   )
-}
-
-/** The scale chip (top right): how much time a short bar is worth where you are looking, and zoom out. */
-function chip() {
-  let c = document.getElementById('scaleChip')
-  if (!document.body.classList.contains('scaled') || !page.length) return c?.remove()
-  const lv = level()
-  if (!c) {
-    c = document.createElement('div')
-    c.id = 'scaleChip'
-    c.setAttribute('role', 'group')
-    c.setAttribute('aria-label', 'Scale')
-    document.body.appendChild(c)
-  }
-  const y = scrollY + innerHeight / 2,
-    s = page.find(g => y >= g.y0 && y <= g.y1) || page[0]
-  const ppm = (s.y1 - s.y0) / Math.max(1, (s.t1 - s.t0) / 6e4)
-  // the bar shows the step that is about 24-60px long here
-  const step = [5, 10, 15, 30, 60, 120, 240].find(m => m * ppm >= 24) || 240
-  const where = document.body.classList.contains('pastView')
-    ? 'past'
-    : lv === 'fit'
-      ? 'activity'
-      : lv === 'day'
-        ? '24h'
-        : 'day'
-  const key = step + '|' + Math.round(step * ppm) + '|' + where
-  if (c.dataset.k === key) return
-  c.dataset.k = key
-  c.innerHTML =
-    '<i class="sbar" style="height:' +
-    Math.round(step * ppm) +
-    'px"></i><span><b>' +
-    (step < 60 ? step + ' min' : step / 60 + ' h') +
-    '</b><small>' +
-    where +
-    '</small></span>'
 }
 
 /** Unfold or fold the past, keeping now where it is on screen. */
@@ -1073,7 +1031,7 @@ function headH() {
   if (headCache && Date.now() - headCache[1] < 2000) return headCache[0]
   const bars: [number, number][] = []
   document.querySelectorAll<HTMLElement>('body *').forEach(e => {
-    if (e.closest('#scaleChip, #pastVeil, #quest, .lensBar, .zoomPulse, #list, .dayEdge, #skyWash')) return
+    if (e.closest('#pastVeil, #quest, .lensBar, .zoomPulse, #list, .dayEdge, #skyWash')) return
     const cs = getComputedStyle(e)
     if (cs.position !== 'sticky' && cs.position !== 'fixed') return
     const r = e.getBoundingClientRect(),

@@ -30,8 +30,6 @@ import { closeSheet, sheet } from './features/sheets/sheet'
 import { applyTheme } from './features/settings/theme'
 import { openAdd } from './features/sheets/add'
 import { openReset, openSettings } from './features/settings/settings'
-import { openThemes } from './features/themes/themes'
-import { openPlans } from './features/plans/plans'
 import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onboarding'
 import { isCreatingSetupStep, resumeQuest, tickSimTimer } from './features/onboarding/quest'
 import { openShell } from './features/spine/create'
@@ -89,8 +87,6 @@ setTimeout(() => {
   })
   on($('capE'), () => playCapSprite('finish'))
   bindMode()
-  on($('plnBtn'), () => openPlans(undefined, $('plnBtn')))
-  on($('thmBtn'), () => openThemes())
   on($('rstT'), openReset)
   on($('capB'), openBed)
 }

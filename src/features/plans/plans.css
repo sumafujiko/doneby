@@ -1,28 +1,5 @@
 /* Phase 7: Saved plans & tree groups sheet, header button, and subtle group tags on leaves. */
 @layer look {
-  .plnBtn {
-    min-height: 28px;
-    padding: 0 9px;
-    border: 1px solid var(--line);
-    background: var(--sf);
-    color: var(--mut);
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    text-transform: lowercase;
-    letter-spacing: 0.3px;
-    flex: none;
-    white-space: nowrap;
-  }
-  .plnBtn:hover,
-  .plnBtn:focus-visible {
-    border-color: var(--acc);
-    color: var(--acc);
-  }
-  body.play .plnBtn {
-    display: none;
-  }
-
   /* sheet layout for saved plans & tree groups */
   .pfld {
     grid-template-columns: 56px minmax(0, 1fr);

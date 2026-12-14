@@ -172,6 +172,27 @@
     position: relative;
     z-index: 1;
   }
+  /* outside Play mode the finish time folds into one compact line; Play expands it */
+  body:not(.play) .hero {
+    padding: 12px 0 8px;
+  }
+  body:not(.play) .hero .wrap {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 12px;
+  }
+  body:not(.play) .hero .fin {
+    font-size: 34px;
+    letter-spacing: -1px;
+    margin: 0;
+  }
+  body:not(.play) .hero .chip {
+    margin-bottom: 0;
+  }
+  body:not(.play) .hero :is(.bar, .barl, .secGoals) {
+    display: none;
+  }
   .lbl {
     font:
       12px 'Space Mono',
