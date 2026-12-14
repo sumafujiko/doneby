@@ -53,7 +53,7 @@ function ticks(segs: Seg[], from: number, to: number) {
 }
 
 /** An empty stretch of the day (before the plan or after it), drawn smaller, that adds a task where tapped. */
-function edge(id: string, t0: number, t1: number, before: boolean): Seg[] {
+function edge(id: string, t0: number, t1: number, before: boolean, extra = ''): Seg[] {
   let el = document.getElementById(id)
   if (!el) {
     el = document.createElement('div')
@@ -77,7 +77,10 @@ function edge(id: string, t0: number, t1: number, before: boolean): Seg[] {
   el.hidden = h < 8
   el.setAttribute('aria-label', before ? 'Add a task earlier in the day' : 'Add a task later in the day')
   el.innerHTML =
-    '<span class="hrs">' + ticks(segs, t0, t1) + '</span><span class="tapAdd" aria-hidden="true">+ add</span>'
+    extra +
+    '<span class="hrs">' +
+    ticks(segs, t0, t1) +
+    '</span><span class="tapAdd" aria-hidden="true">+ add</span>'
   // snap to the quarter hour
   const at = (yy: number) => Math.round((tIn(segs, yy) ?? t0) / 9e5) * 9e5
   el.onpointermove = e => {
@@ -203,7 +206,8 @@ export function applyScale() {
   // midnight to midnight, so a plan that runs through the night is drawn in one piece
   const day0 = new Date(first).setHours(0, 0, 0, 0)
   const before = edge('dayBefore', Math.min(first - 6 * HOUR, Date.now() - HOUR), first, true),
-    after = edge('dayAfter', last, Math.max(last + 6 * HOUR, Date.now() + HOUR), false)
+    bed = bedtime(last),
+    after = edge('dayAfter', last, Math.max(bed, Date.now() + HOUR, last + HOUR), false, cut(last, bed))
   // with a lens on, leaves outside it shrink toward the spine: zoom in there to see them full size
   timed.forEach((r, i) => {
     const [t0, t1] = span(i)
@@ -239,6 +243,7 @@ export function applyScale() {
     ]
     bars()
     wallAt()
+    chip()
     // after a wheel zoom, keep the time that was under the pointer under it
     if (anchor) {
       const y2 = yIn(page, anchor.t)
@@ -409,8 +414,10 @@ function pulse(x: number, y: number, inward: boolean) {
 let wall: number | null = null,
   open = false,
   pull = 0,
-  placed = ''
-const PULL = 260,
+  placed = '',
+  placedAt = 0
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+const PULL = 1100,
   ABOVE = 110
 
 function wallAt() {
@@ -419,9 +426,12 @@ function wallAt() {
   wall = y !== null && y - ABOVE > 160 ? Math.round(y - ABOVE) : null
   // once per day and mode: open at now
   const key = D().date + (isPlay() ? 'p' : 'e')
-  if (wall !== null && placed !== key) {
+  // (and again while the layout settles in the first moments, and over the browser's own scroll restore)
+  if (wall !== null && (placed !== key || Date.now() - placedAt < 1500)) {
+    if (placed !== key) placedAt = Date.now()
     placed = key
     open = false
+    document.body.classList.remove('inPast', 'pastView')
     scrollTo({ top: wall, behavior: 'instant' as ScrollBehavior })
   }
 }
@@ -444,7 +454,9 @@ function drawPull() {
   v.style.setProperty('--k', String(k))
   v.classList.toggle('on', pull > 0)
   v.querySelector('span')!.textContent =
-    k >= 1 ? '↑ earlier' : '↑ keep pulling for earlier · ' + hm(Date.now())
+    k >= 1
+      ? '↑ into the past'
+      : '■ NOW ' + hm(Date.now()) + ' · checkpoint · keep pulling to go into the past'
 }
 
 let fade = 0
@@ -455,6 +467,7 @@ function tug(dy: number) {
   if (pull >= PULL) {
     open = true
     pull = 0
+    document.body.classList.add('inPast')
     veil().classList.add('open')
     setTimeout(() => veil().classList.remove('open', 'on'), 420)
     scrollBy({ top: -120, behavior: S.RM ? 'auto' : 'smooth' })
@@ -464,7 +477,7 @@ function tug(dy: number) {
   fade = window.setTimeout(() => {
     pull = 0
     drawPull()
-  }, 450)
+  }, 350)
 }
 
 /** Would this scroll go above the wall? */
@@ -478,7 +491,7 @@ function bindWall() {
       if (e.defaultPrevented || e.ctrlKey || !blocked(e.deltaY)) return
       e.preventDefault()
       if (scrollY > wall!) scrollTo({ top: wall!, behavior: 'instant' as ScrollBehavior })
-      tug(Math.abs(e.deltaY) * 0.6)
+      tug(Math.min(60, Math.abs(e.deltaY)) * 0.5)
     },
     { passive: false },
   )
@@ -492,12 +505,82 @@ function bindWall() {
       ty = y
       if (!blocked(dy)) return
       e.preventDefault()
-      tug(-dy)
+      tug(-dy * 0.5)
     },
     { passive: false },
   )
   // well below now again: the earlier hours fold away
   addEventListener('scroll', () => {
-    if (open && wall !== null && scrollY > wall + 500) open = false
+    if (open && wall !== null && scrollY > wall + 300) {
+      open = false
+      document.body.classList.remove('inPast')
+    }
+    document.body.classList.toggle('pastView', open && wall !== null && scrollY < wall)
+    chip()
   })
+}
+
+/** Bedtime for the free stretch after the finish: the day's own, or 23:00 (the next one, past the finish). */
+function bedtime(after: number) {
+  const b = D().bed
+  if (b && b > after) return b
+  const t = new Date(after)
+  t.setHours(23, 0, 0, 0)
+  return +t > after ? +t : +t + 24 * HOUR
+}
+
+const span2 = (ms: number) => {
+  const m = Math.max(0, Math.round(ms / 6e4))
+  return (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm'
+}
+
+/** The finish: a cut across the tree where the plan ends, then free time down to bed. */
+function cut(last: number, bed: number) {
+  return (
+    '<span class="finCut"><b>✂ finish ' +
+    hm(last) +
+    '</b><span>free · ' +
+    span2(bed - last) +
+    ' until bed ' +
+    hm(bed) +
+    '</span></span>'
+  )
+}
+
+/** The scale chip (top right): how much time a short bar is worth where you are looking, and zoom out. */
+function chip() {
+  let c = document.getElementById('scaleChip')
+  if (!document.body.classList.contains('scaled') || !page.length) return c?.remove()
+  if (!c) {
+    c = document.createElement('div')
+    c.id = 'scaleChip'
+    c.setAttribute('role', 'group')
+    c.setAttribute('aria-label', 'Scale')
+    document.body.appendChild(c)
+  }
+  const y = scrollY + innerHeight / 2,
+    s = page.find(g => y >= g.y0 && y <= g.y1) || page[0]
+  const ppm = (s.y1 - s.y0) / Math.max(1, (s.t1 - s.t0) / 6e4)
+  // the bar shows the step that is about 24-60px long here
+  const step = [5, 10, 15, 30, 60, 120, 240].find(m => m * ppm >= 24) || 240
+  const where = document.body.classList.contains('pastView')
+    ? 'past'
+    : lens
+      ? hm(lens.t0) + '–' + hm(lens.t1)
+      : 'plan'
+  const key = step + '|' + Math.round(step * ppm) + '|' + where + '|' + !!lens
+  if (c.dataset.k === key) return
+  c.dataset.k = key
+  c.innerHTML =
+    '<i class="sbar" style="height:' +
+    Math.round(step * ppm) +
+    'px"></i><span><b>' +
+    (step < 60 ? step + ' min' : step / 60 + ' h') +
+    '</b><small>' +
+    (ppm >= LENS_PPM - 0.01 ? 'zoomed in · ' : ppm <= EDGE_PPM + 0.01 ? 'quiet hours · ' : 'to scale · ') +
+    where +
+    '</small></span>' +
+    (lens ? '<button id="scOut" aria-label="Zoom out to the whole plan">− out</button>' : '')
+  const out = c.querySelector<HTMLButtonElement>('#scOut')
+  if (out) out.onclick = () => setLens(null)
 }

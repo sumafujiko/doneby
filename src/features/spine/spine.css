@@ -1335,6 +1335,85 @@
       700 11px 'Space Mono',
       monospace;
   }
+  /* the finish: a cut across the tree, free time below it down to bed */
+  #dayAfter .finCut {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 4px 0;
+    border-top: 2px dashed var(--acc);
+    font:
+      700 11px 'Space Mono',
+      monospace;
+    color: var(--acc);
+    pointer-events: none;
+  }
+  #dayAfter .finCut span {
+    color: var(--mut);
+    font-weight: 400;
+  }
+  #dayAfter {
+    border-bottom: 1px solid var(--mut);
+  }
+  /* the past, once pulled open: greyed, with a banner */
+  body.pastView #dayBefore,
+  body.pastView #list {
+    filter: grayscale(0.7);
+  }
+  body.pastView::before {
+    content: '◂ the past · scroll down to return to now';
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 41;
+    padding: 6px;
+    text-align: center;
+    background: var(--acc);
+    color: #fff;
+    font:
+      700 11px 'Space Mono',
+      monospace;
+  }
+  /* the scale chip, top right */
+  #scaleChip {
+    position: fixed;
+    right: 16px;
+    top: 50%;
+    z-index: 30;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font:
+      700 11px 'Space Mono',
+      monospace;
+  }
+  body:has(#plist:not([hidden])) #scaleChip {
+    right: calc(var(--plw, 460px) + 16px);
+  }
+  #scaleChip .sbar {
+    width: 6px;
+    border: solid var(--acc);
+    border-width: 2px 0;
+    background: linear-gradient(var(--acc), var(--acc)) center / 2px 100% no-repeat;
+    transition: height 0.2s steps(4, end);
+  }
+  #scaleChip span {
+    display: grid;
+  }
+  #scaleChip small {
+    color: var(--mut);
+    font-weight: 400;
+  }
+  #scaleChip button {
+    min-height: 26px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
   /* the zoom pulse at the pointer: arrows burst north and south (in) or close up (out) */
   .zoomPulse {
     position: fixed;

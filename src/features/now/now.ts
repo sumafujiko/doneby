@@ -99,6 +99,31 @@ export function renderNow() {
     const nextLbl = r.kind === 'rep' ? 'SET ' + Math.min(rd + 1, rn) + '/' + rn + ' NEXT' : 'NEXT UP'
     const goLbl = r.kind === 'rep' ? '▶ Go · start set ' + Math.min(rd + 1, rn) : '▶ Go · start ' + esc(i.t)
     const restTitle = r.kind === 'rep' ? 'REST' : (bDef?.name || 'BREAK').toUpperCase()
+    // the rest is one compact line too, like the NOW line: kind, what's next, countdown, Go and Skip
+    if (!full()) {
+      el.innerHTML =
+        '<div class="card nowc mini resting' +
+        (over ? ' over' : '') +
+        '"><span class="crn"></span><span class="kind">&gt; ' +
+        (over ? 'READY' : restTitle) +
+        '</span><b class="mt">' +
+        (r.kind === 'rep' ? 'set ' + Math.min(rd + 1, rn) + '/' + rn : 'next: ') +
+        (r.kind === 'rep' ? '' : (c.ic ? esc(c.ic) + ' ' : '') + esc(i.t)) +
+        '</b><span class="clock" id="rclock">' +
+        fmt(rRem) +
+        '</span><button class="w" id="rGo" aria-label="' +
+        goLbl.replace('▶ ', '') +
+        '">▶ Go</button>' +
+        (over ? '' : '<button class="w" id="rSkip">skip</button>') +
+        '<button class="nowT" id="nowT" aria-label="Open the full card">+</button>' +
+        '<i class="mbar"><i id="rbar" style="width:' +
+        pct.toFixed(1) +
+        '%"></i></i></div>'
+      $('rGo').onclick = () => dismissRest(true)
+      if ($('rSkip')) $('rSkip').onclick = () => dismissRest(false)
+      $('nowT').onclick = toggleNow
+      return
+    }
     el.innerHTML =
       '<div class="card nowc resting' +
       (over ? ' over' : '') +
