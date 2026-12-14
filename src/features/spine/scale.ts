@@ -8,7 +8,7 @@
 import { D, dur, isPlay, project } from '../../core/plan'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
-import { atToday, hm } from '../../core/time'
+import { hm } from '../../core/time'
 import { $ } from '../../core/util'
 import { type Lens, lensPx, pieces, quarters, zoomAt } from '../../core/lens'
 import { ADD_EARLIER, openAdd, setAddAt } from '../sheets/add'
@@ -197,11 +197,18 @@ export function applyScale() {
     hrs.setAttribute('aria-hidden', 'true')
   }
   if (hrs.parentElement !== list) list.appendChild(hrs)
-  const day0 = atToday('00:00')
   const first = timed.length ? span(0)[0] : Date.now(),
     last = timed.length ? span(timed.length - 1)[1] : first
-  const before = edge('dayBefore', Math.min(day0, first - HOUR), first, true),
-    after = edge('dayAfter', last, Math.max(day0 + 24 * HOUR, last + HOUR), false)
+  // the quarters are of the day the plan starts on; the quieter hours run 6 hours either side of the plan, not
+  // midnight to midnight, so a plan that runs through the night is drawn in one piece
+  const day0 = new Date(first).setHours(0, 0, 0, 0)
+  const before = edge('dayBefore', Math.min(first - 6 * HOUR, Date.now() - HOUR), first, true),
+    after = edge('dayAfter', last, Math.max(last + 6 * HOUR, Date.now() + HOUR), false)
+  // with a lens on, leaves outside it shrink toward the spine: zoom in there to see them full size
+  timed.forEach((r, i) => {
+    const [t0, t1] = span(i)
+    r.classList.toggle('far', !!lens && (t1 <= lens.t0 || t0 >= lens.t1))
+  })
   zoomBar(day0)
   // where the spine is, so the ruler sits on it
   const node = document.querySelector<HTMLElement>('.capE i')
@@ -231,6 +238,7 @@ export function applyScale() {
       ...at(document.getElementById('dayAfter'), after),
     ]
     bars()
+    wallAt()
     // after a wheel zoom, keep the time that was under the pointer under it
     if (anchor) {
       const y2 = yIn(page, anchor.t)
@@ -277,7 +285,7 @@ function bars() {
       'px;width:' +
       Math.round(list.width) +
       'px'
-    b.innerHTML = '<b>' + (t - atToday('00:00') >= 24 * HOUR ? '24:00' : hm(t)) + '</b>'
+    b.innerHTML = '<b>' + hm(t) + '</b>'
     document.body.appendChild(b)
   }
 }
@@ -309,7 +317,7 @@ function onWheel(e: WheelEvent) {
   document.body.classList.add('zooming')
   clearTimeout(zoomEnd)
   zoomEnd = window.setTimeout(() => document.body.classList.remove('zooming'), 250)
-  lens = zoomAt(lens, t, e.deltaY < 0 ? 0.7 : 1 / 0.7, atToday('00:00'))
+  lens = zoomAt(lens, t, e.deltaY < 0 ? 0.7 : 1 / 0.7, new Date(t).setHours(0, 0, 0, 0))
   applyScale()
 }
 
@@ -338,6 +346,7 @@ export function bindScaleBtn() {
     raf = requestAnimationFrame(applyScale)
   }).observe($('list'))
   document.addEventListener('wheel', onWheel, { passive: false })
+  bindWall()
   // over the spine the cursor shows that the wheel zooms there
   document.addEventListener('pointermove', e => {
     const on =
@@ -391,4 +400,104 @@ function pulse(x: number, y: number, inward: boolean) {
   el.innerHTML = '<i class="n">▲</i><b></b><i class="s">▼</i>'
   document.body.appendChild(el)
   setTimeout(() => el.remove(), 420)
+}
+
+// ---- The top of the plan sits at now ----
+// The page opens with the current time near the top. Scrolling up stops there, at a wall: keep pulling (wheel or
+// finger), like flicking a leaf, and a pixel gradient fills in until the earlier hours open. Scrolling well below
+// now closes them again.
+let wall: number | null = null,
+  open = false,
+  pull = 0,
+  placed = ''
+const PULL = 260,
+  ABOVE = 110
+
+function wallAt() {
+  const y = yIn(page, Date.now())
+  // only worth a wall when there is a real stretch above now
+  wall = y !== null && y - ABOVE > 160 ? Math.round(y - ABOVE) : null
+  // once per day and mode: open at now
+  const key = D().date + (isPlay() ? 'p' : 'e')
+  if (wall !== null && placed !== key) {
+    placed = key
+    open = false
+    scrollTo({ top: wall, behavior: 'instant' as ScrollBehavior })
+  }
+}
+
+function veil() {
+  let v = document.getElementById('pastVeil')
+  if (!v) {
+    v = document.createElement('div')
+    v.id = 'pastVeil'
+    v.setAttribute('aria-hidden', 'true')
+    v.innerHTML = '<span></span>'
+    document.body.appendChild(v)
+  }
+  return v
+}
+
+function drawPull() {
+  const v = veil(),
+    k = Math.min(1, pull / PULL)
+  v.style.setProperty('--k', String(k))
+  v.classList.toggle('on', pull > 0)
+  v.querySelector('span')!.textContent =
+    k >= 1 ? '↑ earlier' : '↑ keep pulling for earlier · ' + hm(Date.now())
+}
+
+let fade = 0
+function tug(dy: number) {
+  pull = Math.max(0, pull + dy)
+  drawPull()
+  clearTimeout(fade)
+  if (pull >= PULL) {
+    open = true
+    pull = 0
+    veil().classList.add('open')
+    setTimeout(() => veil().classList.remove('open', 'on'), 420)
+    scrollBy({ top: -120, behavior: S.RM ? 'auto' : 'smooth' })
+    return
+  }
+  // let go: the pull springs back
+  fade = window.setTimeout(() => {
+    pull = 0
+    drawPull()
+  }, 450)
+}
+
+/** Would this scroll go above the wall? */
+const blocked = (dy: number) =>
+  wall !== null && !open && document.body.classList.contains('scaled') && dy < 0 && scrollY + dy < wall
+
+function bindWall() {
+  document.addEventListener(
+    'wheel',
+    e => {
+      if (e.defaultPrevented || e.ctrlKey || !blocked(e.deltaY)) return
+      e.preventDefault()
+      if (scrollY > wall!) scrollTo({ top: wall!, behavior: 'instant' as ScrollBehavior })
+      tug(Math.abs(e.deltaY) * 0.6)
+    },
+    { passive: false },
+  )
+  let ty = 0
+  document.addEventListener('touchstart', e => (ty = e.touches[0].clientY), { passive: true })
+  document.addEventListener(
+    'touchmove',
+    e => {
+      const y = e.touches[0].clientY,
+        dy = ty - y
+      ty = y
+      if (!blocked(dy)) return
+      e.preventDefault()
+      tug(-dy)
+    },
+    { passive: false },
+  )
+  // well below now again: the earlier hours fold away
+  addEventListener('scroll', () => {
+    if (open && wall !== null && scrollY > wall + 500) open = false
+  })
 }

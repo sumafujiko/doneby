@@ -1277,6 +1277,64 @@
     background-position: calc(var(--sx) - 1px) 0;
     background-repeat: no-repeat;
   }
+  /* outside the zoom lens, leaves shrink toward the spine */
+  body.lensed #list > .row > .it {
+    transition: scale 0.3s steps(4, end);
+  }
+  body.lensed #list > .row.far > .it {
+    scale: 0.72;
+    opacity: 0.75;
+  }
+  body.lensed #list > .row.far.L > .it {
+    transform-origin: right center;
+  }
+  body.lensed #list > .row.far.R > .it {
+    transform-origin: left center;
+  }
+  /* the wall at now: pulling past the top fills a pixel gradient until the earlier hours open */
+  #pastVeil {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 40;
+    height: calc(var(--k, 0) * 140px);
+    pointer-events: none;
+    display: grid;
+    place-items: end center;
+    opacity: 0;
+    background: linear-gradient(var(--bg) 20%, transparent);
+  }
+  /* the dither: accent pixels thinning out downward */
+  #pastVeil::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: conic-gradient(var(--acc) 25%, transparent 0 50%, var(--acc) 0 75%, transparent 0) 0 0 / 4px
+      4px;
+    -webkit-mask: linear-gradient(#000, transparent);
+    mask: linear-gradient(#000, transparent);
+  }
+  #pastVeil span {
+    position: relative;
+  }
+  #pastVeil.on {
+    opacity: calc(0.3 + var(--k, 0) * 0.7);
+  }
+  #pastVeil.open {
+    height: 140px;
+    opacity: 1;
+    transition:
+      height 0.4s steps(5, end),
+      opacity 0.4s steps(5, end);
+  }
+  #pastVeil span {
+    margin-bottom: 6px;
+    padding: 2px 8px;
+    background: var(--bg);
+    color: var(--acc);
+    font:
+      700 11px 'Space Mono',
+      monospace;
+  }
   /* the zoom pulse at the pointer: arrows burst north and south (in) or close up (out) */
   .zoomPulse {
     position: fixed;

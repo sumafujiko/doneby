@@ -3,14 +3,32 @@
 import type { CardTpl, Day, Item } from './types'
 import { DEF, STARTER } from './content'
 import { S } from './state'
-import { today } from './time'
+import { pad, today } from './time'
+import { carryOver } from './dayroll'
 import { uid } from './util'
 import { migrate } from './migrate'
 import { isRepCard, minutesLeft, restOf } from './reps'
 import { timelineAnchor } from './timeline'
 
-/** The date this page was opened on. The app keeps working on that day until reload. */
-export const DATE = today()
+/**
+ * The plan's date: the day this page was opened on, or yesterday's while a plan started then is still under way
+ * (nights and late evenings run past midnight; see core/dayroll.ts). The app keeps working on it until reload.
+ */
+export const DATE = (() => {
+  const d = new Date()
+  d.setDate(d.getDate() - 1)
+  const y = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+  try {
+    if (
+      typeof localStorage !== 'undefined' &&
+      carryOver(JSON.parse(localStorage.getItem('dp-' + y) || 'null'), Date.now())
+    )
+      return y
+  } catch {
+    /* unreadable: open today */
+  }
+  return today()
+})()
 
 /** The user's saved day, or the starter day (Settings can load either; a new day itself starts empty). */
 export const dayTpl = (): CardTpl[] => (Array.isArray(S.set.day) && S.set.day.length ? S.set.day : STARTER)
