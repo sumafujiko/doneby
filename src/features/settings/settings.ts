@@ -1,7 +1,7 @@
 // The settings sheet, and the Markdown export of the day.
 // Reset today also lives here (Settings, and the reset button in the plan header in edit mode).
 import type { CardTpl, Day, Item, Settings } from '../../core/types'
-import { DEF, GAPS, RESTS, STARTER, THEMES } from '../../core/content'
+import { DEF, GAPS, RESTS, STARTER } from '../../core/content'
 import { LANGS, type Lang } from '../../core/i18n'
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import { D, DATE, fromTpl, gap, isRep, restDef, title } from '../../core/plan'
@@ -15,7 +15,7 @@ import { stopRest, stopTimer } from '../spine/actions'
 import { coffeeCSV } from '../coffee/coffee'
 import { render } from '../render'
 import { renderList } from '../spine/tree'
-import { box, chipRow, closeSheet, openSheet } from '../sheets/sheet'
+import { armClick, bindPressGroup, box, chipRow, closeSheet, openSheet, swatchRow } from '../sheets/sheet'
 import { applyTheme } from './theme'
 import { curLang, t } from './lang'
 import { moduleIdOf, valueText } from '../../core/modules'
@@ -29,7 +29,7 @@ import { copyPlanningPrompt, copyTodayForAI, exportAll, exportToday, openImport 
  * Put today back to its start: an empty plan (the saved day can be loaded from there),
  * not started, nothing ticked. Coffee and notes stay; past days, the log, modules and saved plans are untouched.
  */
-export function resetToday() {
+function resetToday() {
   const d = D(),
     keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
   S.day = Object.assign({ date: DATE }, keep) as Day
@@ -54,11 +54,9 @@ export function openReset() {
   $('cx').onclick = closeSheet
   $('cx').focus()
 }
-export function openSettings() {
-  const d = D()
-  let armed = false
+function settingsPrefsHTML() {
   const w = S.set.widgets || {}
-  box.innerHTML =
+  return (
     '<h4>' +
     t('settingsTitle') +
     '</h4><div class="lab">' +
@@ -72,22 +70,8 @@ export function openSettings() {
     ) +
     '<div class="lab">' +
     t('colourLab') +
-    '</div><div class="sw" id="sw">' +
-    THEMES.map(
-      t =>
-        '<button data-t="' +
-        t[0] +
-        '" aria-pressed="' +
-        (t[0] === S.set.theme) +
-        '" aria-label="' +
-        t[0] +
-        '" style="--c:' +
-        t[1] +
-        '"><i></i>' +
-        t[0] +
-        '</button>',
-    ).join('') +
     '</div>' +
+    swatchRow('sw') +
     '<div class="lab">appearance</div>' +
     chipRow('sc', ['system', 'light', 'dark'], S.set.scheme || 'system') +
     '<div class="lab">animations</div>' +
@@ -106,16 +90,10 @@ export function openSettings() {
     '">Legacy coffee counter<i></i></button><button id="wL" aria-pressed="' +
     (w.links !== false) +
     '">Reading links<i></i></button></div>' +
-    '<div class="lab">all breaks</div><div class="chips" id="gG">' +
-    GAPS.map(
-      g => '<button data-v="' + g + '" aria-pressed="' + (g === gap()) + '">' + g + ' min</button>',
-    ).join('') +
-    '</div>' +
-    '<div class="lab">rest between reps <small>· a card can set its own</small></div><div class="chips" id="gR">' +
-    RESTS.map(
-      g => '<button data-v="' + g + '" aria-pressed="' + (g === restDef()) + '">' + g + ' min</button>',
-    ).join('') +
-    '</div>' +
+    '<div class="lab">all breaks</div>' +
+    chipRow('gG', GAPS, gap(), g => g + ' min') +
+    '<div class="lab">rest between reps <small>· a card can set its own</small></div>' +
+    chipRow('gR', RESTS, restDef(), g => g + ' min') +
     '<div class="lab">day &amp; night <small>· sunrise and sunset from your nearest city</small></div>' +
     '<select class="tin" id="sCity" aria-label="Nearest city"><option value="">No city (day and night off)</option>' +
     CITIES.map(
@@ -138,7 +116,12 @@ export function openSettings() {
     '" aria-label="Usual bedtime (24h)">' +
     '<div class="lab">developer</div><div class="tg"><button id="wD" aria-pressed="' +
     !!S.set.dev +
-    '">Tick from the plan (testing)<i></i></button></div>' +
+    '">Tick from the plan (testing)<i></i></button></div>'
+  )
+}
+
+function settingsActionsHTML(d: Day) {
+  return (
     '<div class="opts">' +
     '<div class="lab">your day</div>' +
     (d.startedAt ? '<button id="mBack">Back to planning<small>keeps ticks</small></button>' : '') +
@@ -155,7 +138,10 @@ export function openSettings() {
     '<button id="mDay">Export today (.doneby.json)<small>plan, log and modules</small></button>' +
     '<button id="mExp">Export everything (.doneby.json)<small>every day, the log, modules, coffee and settings</small></button>' +
     '<button id="mMd">Copy as Markdown</button><button id="mCsv">Coffee log (.csv)</button><button class="p" id="cx">Done</button></div>'
-  openSheet()
+  )
+}
+
+function bindSettingsPrefs(d: Day) {
   box.querySelectorAll<HTMLElement>('#ln button').forEach(
     b =>
       (b.onclick = () => {
@@ -168,53 +154,29 @@ export function openSettings() {
         openSettings()
       }),
   )
-  box.querySelectorAll<HTMLElement>('#sw button').forEach(
-    b =>
-      (b.onclick = () => {
-        S.set.theme = b.dataset.t!
-        box
-          .querySelectorAll<HTMLElement>('#sw button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        applyTheme()
-        saveSet()
-      }),
-  )
-  box.querySelectorAll<HTMLElement>('#mo button').forEach(
-    b =>
-      (b.onclick = () => {
-        S.set.motion = b.dataset.v as Settings['motion']
-        box
-          .querySelectorAll<HTMLElement>('#mo button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        applyTheme()
-        saveSet()
-      }),
-  )
-  box.querySelectorAll<HTMLElement>('#as button').forEach(
-    b =>
-      (b.onclick = () => {
-        S.set.autoSide = autoSideId(b.dataset.v) as AutoSide
-        box
-          .querySelectorAll<HTMLElement>('#as button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        saveSet()
-        S.rowCache.clear()
-        S.pendingRender = true
-        renderList()
-        render()
-      }),
-  )
-  box.querySelectorAll<HTMLElement>('#sc button').forEach(
-    b =>
-      (b.onclick = () => {
-        S.set.scheme = b.dataset.v as Settings['scheme']
-        box
-          .querySelectorAll<HTMLElement>('#sc button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        applyTheme()
-        saveSet()
-      }),
-  )
+  bindPressGroup('#sw button', b => {
+    S.set.theme = b.dataset.t!
+    applyTheme()
+    saveSet()
+  })
+  bindPressGroup('#mo button', b => {
+    S.set.motion = b.dataset.v as Settings['motion']
+    applyTheme()
+    saveSet()
+  })
+  bindPressGroup('#as button', b => {
+    S.set.autoSide = autoSideId(b.dataset.v) as AutoSide
+    saveSet()
+    S.rowCache.clear()
+    S.pendingRender = true
+    renderList()
+    render()
+  })
+  bindPressGroup('#sc button', b => {
+    S.set.scheme = b.dataset.v as Settings['scheme']
+    applyTheme()
+    saveSet()
+  })
   const tg = (id: string, k: 'coffee' | 'links') => {
     $(id).onclick = () => {
       S.set.widgets = Object.assign({ coffee: false, links: true }, S.set.widgets)
@@ -228,30 +190,18 @@ export function openSettings() {
   }
   tg('wC', 'coffee')
   tg('wL', 'links')
-  box.querySelectorAll<HTMLElement>('#gG button').forEach(
-    b =>
-      (b.onclick = () => {
-        d.gap = +b.dataset.v!
-        d.items.forEach(i => delete i.gb)
-        box
-          .querySelectorAll<HTMLElement>('#gG button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        save()
-        render()
-      }),
-  )
-  box.querySelectorAll<HTMLElement>('#gR button').forEach(
-    b =>
-      (b.onclick = () => {
-        S.set.rest = +b.dataset.v!
-        box
-          .querySelectorAll<HTMLElement>('#gR button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        saveSet()
-        S.rowCache.clear()
-        S.pendingRender = true
-      }),
-  )
+  bindPressGroup('#gG button', b => {
+    d.gap = +b.dataset.v!
+    d.items.forEach(i => delete i.gb)
+    save()
+    render()
+  })
+  bindPressGroup('#gR button', b => {
+    S.set.rest = +b.dataset.v!
+    saveSet()
+    S.rowCache.clear()
+    S.pendingRender = true
+  })
   ;($('sCity') as HTMLSelectElement).onchange = e => {
     const v = (e.target as HTMLSelectElement).value
     if (v) S.set.city = v
@@ -287,6 +237,43 @@ export function openSettings() {
     S.rowCache.clear()
     S.pendingRender = true
   }
+}
+
+function saveTodayAsDefault() {
+  S.set.day = D()
+    .items.filter(i => i.status !== 'dropped')
+    .map(i => {
+      const t: CardTpl = {
+        k: DEF[i.k] ? i.k : undefined,
+        t: title(i),
+        m: i.shrunk && i.orig ? i.orig.m! : i.m,
+        w: i.w,
+        ic: i.ic,
+        side: i.side,
+      }
+      if (isRep(i)) t.reps = i.reps || 3
+      if (i.rest != null) t.rest = i.rest
+      if (i.values) t.values = i.values
+      return t
+    })
+  saveSet()
+  $('mSave').innerHTML = 'Saved as my day ' + PX_CHECK
+}
+
+function loadFreshStarter(d: Day) {
+  const keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
+  S.day = Object.assign({ date: DATE }, keep) as Day
+  S.day.items = fromTpl(STARTER)
+  stopTimer()
+  D()
+  S.rowCache.clear()
+  $('list').innerHTML = ''
+  save()
+  closeSheet()
+  render()
+}
+
+function bindSettingsActions(d: Day) {
   const bk = $('mBack')
   if (bk)
     bk.onclick = () => {
@@ -301,54 +288,9 @@ export function openSettings() {
       closeSheet()
       render()
     }
-  $('mReset').onclick = () => {
-    if (!armed) {
-      armed = true
-      $('mReset').innerHTML = 'Tap again'
-      $('mReset').classList.add('p')
-      return
-    }
-    resetToday()
-  }
-  $('mSave').onclick = () => {
-    S.set.day = D()
-      .items.filter(i => i.status !== 'dropped')
-      .map(i => {
-        const t: CardTpl = {
-          k: DEF[i.k] ? i.k : undefined,
-          t: title(i),
-          m: i.shrunk && i.orig ? i.orig.m! : i.m,
-          w: i.w,
-          ic: i.ic,
-          side: i.side,
-        }
-        if (isRep(i)) t.reps = i.reps || 3
-        if (i.rest != null) t.rest = i.rest
-        if (i.values) t.values = i.values
-        return t
-      })
-    saveSet()
-    $('mSave').innerHTML = 'Saved as my day ' + PX_CHECK
-  }
-  let armS = false
-  $('mStarter').onclick = () => {
-    if (!armS) {
-      armS = true
-      $('mStarter').innerHTML = 'Tap again · replaces today'
-      $('mStarter').classList.add('p')
-      return
-    }
-    const keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
-    S.day = Object.assign({ date: DATE }, keep) as Day
-    S.day.items = fromTpl(STARTER)
-    stopTimer()
-    D()
-    S.rowCache.clear()
-    $('list').innerHTML = ''
-    save()
-    closeSheet()
-    render()
-  }
+  armClick($('mReset'), 'Tap again', resetToday)
+  $('mSave').onclick = saveTodayAsDefault
+  armClick($('mStarter'), 'Tap again · replaces today', () => loadFreshStarter(d))
   $('mExp').onclick = async () => {
     if (await exportAll()) $('mExp').innerHTML = 'Exported ' + PX_CHECK
   }
@@ -382,6 +324,14 @@ export function openSettings() {
     } catch (e) {}
   }
   $('cx').onclick = closeSheet
+}
+
+export function openSettings() {
+  const d = D()
+  box.innerHTML = settingsPrefsHTML() + settingsActionsHTML(d)
+  openSheet()
+  bindSettingsPrefs(d)
+  bindSettingsActions(d)
 }
 
 const vt = (i: Item) => (valueText(i) ? ' [' + valueText(i) + ']' : '')

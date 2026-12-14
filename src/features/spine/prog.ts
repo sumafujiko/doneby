@@ -1,0 +1,184 @@
+// Spine progress bar, curved/piped SVG trunk alignment, live NOW root marker, pre-wake bar, and rep timer tick.
+import type { Item } from '../../core/types'
+import { D, cur, dur, elapsed, inRep, isPlay, isRep, project, tid } from '../../core/plan'
+import { S } from '../../core/state'
+import { hm } from '../../core/time'
+import { $, esc, q } from '../../core/util'
+import { repsDoneOf } from '../../core/reps'
+import { ADD_EARLIER, openAdd } from '../sheets/add'
+import { t } from '../settings/lang'
+import { spineOffsetAt, spineSVG } from '../../core/branch'
+import { treeStyleId } from '../../core/themes'
+import { nowDividerIndex } from '../../core/timeline'
+
+/** Fill the spine progress bar to the current card, creeping through it as its minutes pass. */
+export function progBar() {
+  const pg = $('prog')
+  if (!pg || S.dragging) return
+  const sec = pg.parentElement!,
+    sr = sec.getBoundingClientRect(),
+    b = q('.capE i', sec).getBoundingClientRect()
+  // the spine starts at the wake-up node; when that is hidden (no wake-up tracking, or past the morning), at the
+  // top of the day's earlier hours or of the plan, straight above the finish node
+  let a = q('.capS i', sec).getBoundingClientRect()
+  if (!a.width) {
+    const tTop = (
+      document.querySelector<HTMLElement>('#dayBefore:not([hidden])') || $('list')
+    ).getBoundingClientRect().top
+    a = new DOMRect(b.left, tTop, b.width, 0)
+  }
+  const top = a.top + a.height / 2 - sr.top,
+    h = Math.max(0, b.top + b.height / 2 - sr.top - top),
+    d = D(),
+    c = cur()
+  let y = 0
+  if (d.startedAt) {
+    if (!c) y = h
+    else {
+      const r = q('.row[data-id="' + c.id + '"]')
+      if (r) {
+        const rr = r.getBoundingClientRect(),
+          run = S.timer && S.timer.id === tid(c) ? elapsed() : c.startAt ? Date.now() - c.startAt : 0
+        const f = isRep(c)
+          ? Math.min(1, ((c.repsDone || 0) + Math.min(1, run / (c.m * 60000 || 1))) / (c.reps || 1))
+          : Math.min(1, run / ((dur(c) || 1) * 60000))
+        y = Math.max(0, Math.min(h, rr.top - sr.top - top + f * rr.height))
+      }
+    }
+  } else {
+    // Edit mode: flow energy down to the live now root (when past hours exist) or the latest done leaf
+    const nr = document.getElementById('nowRoot')
+    const hasPast = !!document.querySelector('#list .row.past, #list .row.done')
+    if (hasPast && nr) {
+      const nb = nr.getBoundingClientRect()
+      y = Math.max(0, Math.min(h, nb.top + nb.height / 2 - sr.top - top))
+    }
+  }
+  const st = pg.style
+  const style = treeStyleId(S.set.treeStyle)
+  const wide = matchMedia('(min-width:720px)').matches
+  const amp = wide ? 6 : 2
+  const trunkW = wide ? 8 : 6
+  const cx = a.left + a.width / 2 - sr.left
+  const tipOx = spineOffsetAt(y, h, style, amp)
+  st.setProperty('--pt', top + 'px')
+  st.setProperty('--ph', h + 'px')
+  st.setProperty('--px', cx + 'px')
+  st.setProperty('--pf', y + 'px')
+  st.setProperty('--tip-ox', tipOx + 'px')
+  pg.classList.toggle('on', y > 2)
+
+  // Curved organic trunk / jogged mechanical pipe SVG spine + embedded curved energy fill
+  let sp = document.getElementById('spineTrack')
+  if (!sp) {
+    sp = document.createElement('div')
+    sp.id = 'spineTrack'
+    sp.className = 'spineTrack'
+    sp.setAttribute('aria-hidden', 'true')
+    sec.insertBefore(sp, pg)
+  }
+  sec.classList.add('hasSpine')
+  sp.style.setProperty('--pt', top + 'px')
+  sp.style.setProperty('--ph', h + 'px')
+  sp.style.setProperty('--px', cx + 'px')
+  sp.style.setProperty('--pf', y + 'px')
+  sp.classList.toggle('on', y > 2)
+  const spKey = style + ':' + Math.round(h / 4) + ':' + amp + ':' + trunkW
+  if (sp.dataset.key !== spKey) {
+    sp.dataset.key = spKey
+    sp.innerHTML = spineSVG(h, style, amp, trunkW)
+  }
+  // Align each row's node and branch cleanly onto the curved/piped spine centerline
+  const spineTop = sr.top + top
+  sec.querySelectorAll<HTMLElement>('#list > .row').forEach(r => {
+    const nd = q<HTMLElement>(':scope > .node', r)
+    if (!nd) return
+    const nr = nd.getBoundingClientRect()
+    const ny = nr.top + nr.height / 2 - spineTop
+    r.style.setProperty('--sox', spineOffsetAt(ny, h, style, amp) + 'px')
+  })
+
+  const nt = document.getElementById('nrTime')
+  if (nt) nt.textContent = hm(Date.now())
+  const nl = document.getElementById('nrLbl')
+  if (nl) nl.textContent = t('nowRoot')
+  syncPreWake()
+}
+
+/** Pre-wake "earlier today" bar above Wake Up in Edit mode, synced to real time. */
+function syncPreWake() {
+  const pw = document.getElementById('preWake')
+  if (!pw) return
+  const d = D(),
+    play = isPlay()
+  pw.hidden = play
+  const infoEl = document.getElementById('preWakeInfo')
+  const addBtn = document.getElementById('preWakeAdd') as HTMLButtonElement | null
+  if (addBtn) {
+    addBtn.textContent = t('addEarlier')
+    if (!addBtn.onclick) addBtn.onclick = () => openAdd(ADD_EARLIER)
+  }
+  if (infoEl) {
+    const pastCount = document.querySelectorAll('#list > .row.past').length
+    const base = d.planStart ? hm(d.planStart) : hm(Date.now())
+    infoEl.innerHTML = pastCount
+      ? 'earlier today · <b>' + pastCount + '</b> before ' + hm(Date.now()) + ' (from ' + base + ')'
+      : (S.set.wake === false ? 'earlier today' : 'before wake up') + ' · live <b>' + hm(Date.now()) + '</b>'
+  }
+}
+
+/** The current rep's own progress line fills as its timer runs (each rep block has one). */
+export function repTick() {
+  const c = cur()
+  if (!c || !isRep(c)) return
+  const p = inRep(c) ? Math.min(100, (elapsed() / (c.m * 60000 || 1)) * 100) : 0,
+    k = repsDoneOf(c)
+  const b = q('.row[data-id="' + CSS.escape(c.id) + '"] .sgrid > .set.now')
+  if (b) b.style.setProperty('--p', p.toFixed(1) + '%')
+  // segmented bars (10+ reps on the leaf, and the NOW card): the current segment fills, and its hover says how far
+  document
+    .querySelectorAll<HTMLElement>(
+      '.row[data-id="' + CSS.escape(c.id) + '"] .sgs > i.now, #now .rprog > i.now',
+    )
+    .forEach(s => {
+      s.style.setProperty('--p', p.toFixed(1) + '%')
+      s.dataset.tip = 'rep ' + (k + 1) + ' of ' + (c.reps || 0) + ' · ' + Math.round(p) + '%'
+    })
+}
+
+/** Keep a pixel-art current-time root centered cleanly on the spine in both Edit mode and Play mode. */
+export function keepNowRoot(
+  list: HTMLElement,
+  vis: Item[],
+  p: ReturnType<typeof project>,
+  nodes: HTMLElement[],
+  c: Item | null | undefined,
+) {
+  let nr = document.getElementById('nowRoot')
+  const play = isPlay()
+  if (!vis.length || (play && (!D().startedAt || !c))) {
+    nr?.remove()
+    return
+  }
+  const idx = nowDividerIndex(vis, p.map, Date.now(), play, c?.id)
+  if (!nr) {
+    nr = document.createElement('div')
+    nr.id = 'nowRoot'
+    nr.className = 'nowRoot'
+    nr.setAttribute('aria-label', 'Current time on the tree')
+    nr.innerHTML =
+      '<div class="nrBar"><span class="nrPill"><i class="gem" aria-hidden="true"><b></b></i><span id="nrLbl">' +
+      esc(t('nowRoot')) +
+      '</span><b id="nrTime">' +
+      hm(Date.now()) +
+      '</b></span></div>'
+  }
+  nr.classList.toggle('edit', !play)
+  const beforeEl = idx < nodes.length ? nodes[idx] : null
+  if (beforeEl) {
+    if (nr.nextElementSibling !== beforeEl) list.insertBefore(nr, beforeEl)
+  } else if (nodes.length) {
+    const lastRow = nodes[nodes.length - 1]
+    if (lastRow.nextElementSibling !== nr) lastRow.after(nr)
+  }
+}

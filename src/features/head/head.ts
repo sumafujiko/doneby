@@ -7,7 +7,7 @@ import { flapIn, flipTo, scan, setText, type AnimEl } from '../../fx/text'
 import { t } from '../settings/lang'
 import { renderCaps } from '../spine/caps'
 
-export let lastFin = ''
+let lastFin = ''
 export function renderHead() {
   const d = D(),
     p = project(),

@@ -23,6 +23,7 @@
   }
   #list {
     position: relative;
+    padding-left: 28px;
   }
   .row {
     position: relative;
@@ -71,9 +72,6 @@
   }
   #list .row:first-child .brk {
     display: none;
-  }
-  #list {
-    padding-left: 28px;
   }
   #list::before {
     content: '';
@@ -137,9 +135,6 @@
     border-style: dashed;
     box-shadow: none;
   }
-  .minor .it > .br {
-    display: none;
-  }
   .minor .it .fade {
     display: none;
   }
@@ -168,22 +163,8 @@
   .minor .h {
     width: 30px;
   }
-  .row.minor .it {
-    position: relative;
-  }
   .row.minor .it .rail {
     left: -1px;
-  }
-  .row.minor .it > .node::after {
-    content: '';
-    position: absolute;
-    left: 100%;
-    top: 50%;
-    width: 30px;
-    height: 2px;
-    margin-top: -1px;
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--line) 0);
-    background-size: 4px 2px;
   }
   .row.minor.done .it {
     border-style: solid;
@@ -208,14 +189,6 @@
   .locked .it {
     filter: saturate(0.75);
   }
-  .press {
-    transform: scale(0.98) !important;
-    transition-duration: 0.3s !important;
-  }
-  .tiles button.sm b {
-    font-size: 14px;
-    color: var(--mut);
-  }
   .it {
     position: relative;
     isolation: isolate;
@@ -234,15 +207,13 @@
     border-radius: 12px;
     padding: 10px 8px 10px 0;
     min-height: 68px;
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent),
+      0 1px 0 rgba(0, 0, 0, 0.25);
     transition:
       transform 0.45s var(--spring),
       box-shadow 0.35s var(--soft),
       border-color 0.2s;
-  }
-  .it {
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent),
-      0 1px 0 rgba(0, 0, 0, 0.25);
   }
   .it > .nm,
   .it > .tm,
@@ -296,41 +267,6 @@
     50% {
       opacity: 0.35;
     }
-  }
-  .tm b {
-    font:
-      900 22px/1 Doto,
-      'Space Mono',
-      monospace;
-    letter-spacing: 0.5px;
-    margin-bottom: 3px;
-  }
-  .nm {
-    font-size: 17px;
-  }
-  .rtog {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 6px;
-    min-height: 28px;
-    padding: 0 10px;
-    font:
-      11px 'Space Mono',
-      monospace;
-    color: var(--mut);
-    background: var(--sf2);
-    border-radius: 6px;
-  }
-  .rtog i {
-    display: inline-block;
-    transition: transform 0.35s var(--spring);
-  }
-  .rtog[aria-expanded='true'] i {
-    transform: rotate(180deg);
-  }
-  .rtog:hover {
-    color: var(--ink);
   }
   .h {
     min-height: 44px;
@@ -433,6 +369,12 @@
   }
   .tm b {
     display: block;
+    font:
+      900 22px/1 Doto,
+      'Space Mono',
+      monospace;
+    letter-spacing: 0.5px;
+    margin-bottom: 3px;
     color: var(--ink);
   }
   .row.cur .tm b {
@@ -486,7 +428,7 @@
     stroke: var(--on);
   }
   .done .it:hover {
-    transform: none !important;
+    transform: none;
   }
   .just .it {
     animation:
@@ -550,69 +492,10 @@
       box-shadow: 0 0 0 16px transparent;
     }
   }
-  #doneList .row + .row {
-    margin-top: 8px;
-  }
   .subs {
     margin: 8px 0 0 38px;
     display: grid;
     gap: 6px;
-  }
-  .rep {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 40px 40px;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 4px 4px 14px;
-    border-radius: 8px;
-    background: var(--sf);
-    border: 1px solid var(--line);
-    font-size: 14px;
-    animation: up 0.35s var(--soft) both;
-  }
-  .rep .st {
-    font:
-      12px 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-  .rep.now {
-    border-color: var(--acc);
-  }
-  .rep.now .st {
-    color: var(--acc);
-    font-weight: 700;
-  }
-  .rep.ok .sn {
-    text-decoration: line-through;
-    color: var(--mut);
-  }
-  .rep button {
-    min-height: 38px;
-    width: 40px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    font-size: 13px;
-    color: var(--mut);
-  }
-  .rep .rt svg {
-    width: 15px;
-    height: 15px;
-    stroke: var(--mut);
-    fill: none;
-    stroke-width: 2.6;
-  }
-  .rep.ok .rt {
-    background: var(--ink);
-    animation: tickpop 0.5s var(--spring);
-  }
-  .rep.ok .rt svg {
-    stroke: var(--bg);
-  }
-  .rep .rx:hover {
-    background: var(--acc);
-    color: var(--on);
   }
   .row.drag {
     z-index: 4;
@@ -665,8 +548,9 @@
     opacity: 0.45;
   }
 }
+
 @layer look {
-  /* ===== centre spine timeline ===== */
+  /* ===== centre spine timeline & leaf sizes (SIZE_W / SIZE_H in core/size.ts; tests/size.test.ts checks) ===== */
   #list {
     padding-left: 0;
   }
@@ -681,15 +565,30 @@
     opacity: 0.7;
   }
   .row {
+    --cw: 0.82;
+    --ch: 66px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
-    grid-template-areas: 'b b b' 'l n r' 'sl . sr';
+    grid-template-areas: 'b b b' 'l n r' 'sl . sr' 'fl . fr';
+  }
+  .row.minor {
+    --cw: 0.64;
+    --ch: 46px;
+  }
+  .row.big {
+    --cw: 0.82;
+    --ch: 86px;
+  }
+  .row.xl {
+    --cw: 1;
+    --ch: 106px;
   }
   .row > .brk {
     grid-area: b;
   }
   .row.L > .it {
     grid-area: l;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent);
   }
   .row.R > .it {
     grid-area: r;
@@ -714,7 +613,6 @@
     width: 14px;
     height: 14px;
     border-radius: 0;
-    transform: rotate(45deg);
   }
   .row.minor > .node {
     width: 8px;
@@ -756,15 +654,9 @@
   .row.L > .it::marker {
     display: none;
   }
-  .row.L .lk,
-  .row.R .lk {
-  }
   .row.L > .it,
   .row.R > .it {
     margin: 0;
-  }
-  .row.L > .it {
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent);
   }
   .row .brk {
     position: relative;
@@ -774,52 +666,7 @@
     background: var(--bg);
     border: 1px solid var(--line);
   }
-  @media (min-width: 720px) {
-    .row.L > .it {
-      direction: rtl;
-    }
-    .row.L > .it > * {
-      direction: ltr;
-    }
-    .row.L .tm {
-      align-items: flex-start;
-      text-align: left;
-    }
-    .row.L .nm {
-      text-align: right;
-    }
-    .row.L .tt {
-      flex-direction: row-reverse;
-    }
-    .row.L .dd {
-      margin-left: auto;
-    }
-  }
-  @media (max-width: 719px) {
-    .row {
-      grid-template-columns: 30px minmax(0, 1fr);
-      grid-template-areas: 'b b' 'n c' '. s';
-    }
-    .row.L > .it,
-    .row.R > .it {
-      grid-area: c;
-    }
-    .row.L > .subs,
-    .row.R > .subs {
-      grid-area: s;
-    }
-    #list::before {
-      left: 15px;
-    }
-    .row.L > .it > .rail {
-      left: -1px;
-      right: auto;
-    }
-  }
   /* sizes */
-  .row.big > .it {
-    min-height: 84px;
-  }
   .row.big .nm {
     font-size: 19px;
     font-weight: 700;
@@ -830,41 +677,56 @@
   .row:not(.big):not(.minor) .nm {
     font-size: 16px;
   }
-  /* rep blocks: half-height, split the card's width */
+
+  /* ===== rep blocks: compact joined blocks, a tiny chain for each rest ===== */
   .sets {
     display: flex;
     gap: 4px;
     align-items: stretch;
     margin-top: 6px;
   }
-  .sgrid {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+  .subs.sets {
+    position: relative;
+    outline: none;
   }
-  /* reps: up to three a row; the last row's blocks share the full width (a 6-column grid, each block
-     spans 6, 3 or 2 columns, set inline). + and − join the end of the block in a 7th column that spans
-     every row. Each gap between two reps is a rest: a dotted join inside a row, a dotted strip between rows. */
+  .subs.sets.sq {
+    gap: 0;
+  }
   .sets .sgrid {
-    --cg: 20px; /* room for the rest between two reps: a small hourglass on the join */
+    --cg: 10px;
+    flex: 1;
+    position: relative;
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr)) 68px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     column-gap: var(--cg);
     row-gap: 0;
   }
   .sets .sgrid.r0 {
-    --cg: 6px;
-  }
-  .sets .sgrid.noctl {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .sets .sgrid.multi:not(.noctl) {
-    grid-template-columns: repeat(6, minmax(0, 1fr)) 40px;
+    --cg: 2px;
   }
   .sgrid > .set {
     min-width: 0;
     position: relative;
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+  .sgrid > .set b {
+    font-size: 15px;
+  }
+  .sgrid.multi > .set {
+    min-height: 36px;
+  }
+  #list .sgrid > .set {
+    min-height: 26px;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+  #list .sgrid > .set b {
+    font-size: 12px;
+  }
+  #list .sgrid.multi > .set {
+    min-height: 24px;
   }
   .sgrid > .set:not(.re)::after {
     content: '';
@@ -872,58 +734,48 @@
     left: 100%;
     top: 50%;
     width: var(--cg);
-    height: 2px;
-    margin: -1px 0 0 1px;
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--mut) 0);
-    background-size: 3px 2px;
+    height: 1px;
+    margin: 0 0 0 1px;
+    background: var(--line);
     pointer-events: none;
   }
-  /* the rest between two reps in a row: a small hourglass sitting on the dotted join */
+  .sgrid > .set.ok:not(.re)::after {
+    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--acc) 0);
+  }
+  /* the rest between two reps in a row: a tiny chain sitting on the join */
   .sgrid .rc {
     position: absolute;
     z-index: 1;
     left: 100%;
     top: 50%;
     width: var(--cg);
-    height: 13px;
-    margin: -6px 0 0 1px;
+    height: 7px;
+    margin: -3px 0 0 0;
     display: grid;
     place-items: center;
     color: var(--mut);
   }
   .sgrid .hg {
-    width: 7px;
-    height: 9px;
+    width: 9px;
+    height: 5px;
     display: block;
-    padding: 0 2px;
+    padding: 0 1px;
     box-sizing: content-box;
     background: var(--bg);
   }
-  .sgrid > .set.ok .rc {
-    color: var(--acc);
-  }
+  .sgrid > .set.ok .rc,
   .sgrid > .set.now .rc .hg {
     color: var(--acc);
   }
-  /* the rest between rows (after the third, the sixth rep): a dotted strip with the hourglass in the middle */
+  /* the rest between rows (after the third, the sixth rep) */
   .sgrid > .rgap {
     grid-column: 1 / 7;
-    height: 6px;
+    height: var(--cg);
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    background-image: conic-gradient(
-      at 2px 2px,
-      transparent 75%,
-      color-mix(in srgb, var(--mut) 55%, transparent) 0
-    );
-    background-size: 5px 2px;
-    background-repeat: repeat-x;
-    background-position: 0 50%;
-  }
-  .sgrid > .rgap:has(span) {
-    height: 16px;
+    background: linear-gradient(var(--line), var(--line)) 50% 50% / 100% 1px no-repeat;
   }
   .sgrid > .rgap span {
     position: relative;
@@ -933,12 +785,11 @@
     background: var(--bg);
     color: var(--mut);
   }
-  .sgrid.r0 > .set::after,
   .sgrid.r0 > .rgap {
     background: none;
   }
-  .sgrid > .set.ok:not(.re)::after {
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--acc) 0);
+  .sgrid > .set.ok.re + .rgap span {
+    color: var(--acc);
   }
   /* each rep has its own progress: a thin line along the bottom (full when ticked, live on the current rep) */
   .sgrid > .set::before {
@@ -951,49 +802,6 @@
     background: var(--acc);
     pointer-events: none;
     transition: width 0.8s var(--soft);
-  }
-  .sgrid > .setc {
-    grid-column: 7;
-    flex-direction: row;
-    gap: 0;
-    align-self: stretch;
-    margin-left: calc(-1 * var(--cg));
-  }
-  .sgrid > .setc button {
-    flex: 1;
-    width: auto;
-    min-height: 17px;
-    border: 1px solid var(--line);
-    border-left-width: 0;
-  }
-  .sgrid.multi > .setc {
-    flex-direction: column;
-  }
-  .sgrid.multi > .setc button + button {
-    border-top-width: 0;
-  }
-  .setc button[aria-disabled='true'] {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-  .sq .setc button {
-    border: 1px solid var(--line);
-  }
-  .subs.sets.sq {
-    gap: 0;
-  }
-  .sq .setc button + button {
-    border-left-width: 0;
-  }
-  .set.rbar {
-    flex: 1;
-    position: relative;
-  }
-  .set.rbar b,
-  .set.rbar span:not(.sgs) {
-    position: relative;
-    mix-blend-mode: difference;
-    color: #fff;
   }
   .done .set {
     opacity: 0.85;
@@ -1017,20 +825,9 @@
     font-weight: 700;
     color: var(--ink);
   }
-  /* rep blocks on the leaf: big enough to read at a glance */
-  .sgrid > .set {
-    min-height: 40px;
-    padding: 0 10px;
-    font-size: 11px;
-  }
-  .sgrid > .set b {
-    font-size: 15px;
-  }
-  .sgrid.multi > .set {
-    min-height: 36px;
-  }
   /* the rests of a rep card, summed beside its length: quiet */
   .rsum {
+    position: relative;
     font-style: normal;
     opacity: 0.7;
     white-space: nowrap;
@@ -1053,14 +850,15 @@
     white-space: nowrap;
     pointer-events: none;
   }
-  .rsum {
-    position: relative;
-  }
-
   /* 10+ reps: one bar split into a segment per rep, a thin line between each; hover one to see it */
   .set.rbar {
+    flex: 1;
+    position: relative;
     padding: 0;
     overflow: visible;
+  }
+  #list .set.rbar {
+    min-height: 24px;
   }
   .set.rbar .sgs {
     position: absolute;
@@ -1085,6 +883,9 @@
   }
   .set.rbar b,
   .set.rbar span:not(.sgs) {
+    position: relative;
+    mix-blend-mode: difference;
+    color: #fff;
     pointer-events: none;
     z-index: 1;
     padding: 0 8px;
@@ -1111,72 +912,28 @@
     border-color: var(--acc);
     color: var(--acc);
   }
-  .setc {
+  .sqw {
+    flex: 1;
+    position: relative;
     display: flex;
-    gap: 4px;
     align-self: flex-start;
   }
-  .setc button {
-    min-height: 34px;
-    width: 34px;
-    padding: 0;
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-    background: var(--sf2);
-    color: var(--mut);
+  .sqw > .rbar {
+    transition: opacity 0.15s;
   }
-  .setc button:hover:not(:disabled):not([aria-disabled='true']) {
-    background: var(--ink);
-    color: var(--bg);
+  /* the reps are part of the leaf: joined straight onto its bottom edge */
+  .row > .subs.sets {
+    margin-top: -1px;
   }
-  /* drag: no visible slot, aim hint on the spine, connect-and-lock */
+  .row > .subs.sets .set {
+    border-top-color: color-mix(in srgb, var(--line) 60%, transparent);
+  }
+
+  /* ===== drag: landing slot, cancel zone, branch stub ===== */
   .slot {
     background: none;
     border: 0;
     position: relative;
-  }
-  .slot::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: var(--cy, 50%);
-    width: 14px;
-    height: 14px;
-    margin: -7px 0 0 -7px;
-    border: 2px solid var(--acc);
-    transform: rotate(45deg);
-    animation: wait 1.1s linear infinite;
-    box-shadow: 0 0 12px color-mix(in srgb, var(--acc) 60%, transparent);
-  }
-  @keyframes wait {
-    0% {
-      transform: rotate(45deg) scale(0.8);
-      opacity: 0.5;
-    }
-    50% {
-      transform: rotate(225deg) scale(1.05);
-      opacity: 1;
-    }
-    100% {
-      transform: rotate(405deg) scale(0.8);
-      opacity: 0.5;
-    }
-  }
-  @media (max-width: 719px) {
-    .slot::after {
-      left: 15px;
-    }
-  }
-  .tether {
-    position: absolute;
-    height: 0;
-    border-top: 2px dashed var(--acc);
-    transform-origin: 0 0;
-    pointer-events: none;
-    z-index: 3;
-    opacity: 0.9;
-    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--acc) 60%, transparent));
   }
   .cancelz {
     position: fixed;
@@ -1209,20 +966,27 @@
       transform: translateY(100%);
     }
   }
+  .row.drag {
+    transition: none;
+  }
   .row.drag > .node,
   .row.drag .lnk {
     opacity: 0;
   }
   #list .row,
-  #list .slot {
-    -webkit-user-select: none;
-    user-select: none;
-  }
+  #list .slot,
   body.dragging-now {
     -webkit-user-select: none;
     user-select: none;
   }
-  /* while dragging on a wide screen, the half the card will land on lights up with a faint pixel field */
+  @keyframes conn {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
   /* a leaf pinned to a clock time: a small square pin by its time */
   .row.pinned > .it > .tm b::before {
     content: '';
@@ -1233,7 +997,8 @@
     vertical-align: middle;
     background: var(--acc);
   }
-  /* the spine to scale (spine/scale.ts): rows stretch to their time; leaves sit at the top of their stretch */
+
+  /* ===== the spine to scale (spine/scale.ts) ===== */
   body.scaled #preWake {
     display: none;
   }
@@ -1291,8 +1056,7 @@
   body.lensed #list > .row.far.R > .it {
     transform-origin: left center;
   }
-  /* the wall at now: pulling past the top of the plan builds a pixel gradient, row by row, from under the plan
-     bar; full, the past opens. The rows hum like the leaves' swipe landing outline. */
+  /* the wall at now: pulling past the top of the plan builds a pixel gradient, row by row */
   #pastVeil {
     position: fixed;
     left: 0;
@@ -1344,19 +1108,10 @@
     }
   }
   #pastVeil.on {
-    opacity: 1;
-  }
-  #pastVeil.open {
-    --rows: 16;
-    opacity: 1;
-  }
-  #pastVeil span {
-    position: relative;
-  }
-  #pastVeil.on {
     opacity: calc(0.3 + var(--k, 0) * 0.7);
   }
   #pastVeil.open {
+    --rows: 16;
     height: 140px;
     opacity: 1;
     transition:
@@ -1364,6 +1119,7 @@
       opacity 0.4s steps(5, end);
   }
   #pastVeil span {
+    position: relative;
     margin-top: 4px;
     padding: 2px 8px;
     background: var(--bg);
@@ -1522,44 +1278,7 @@
   body.spineHover #hours i {
     background: var(--acc);
   }
-  /* the zoom bar, and the zoom lens's top and bottom bars across the tree */
-  #zoomBar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    margin: 6px 0 10px;
-  }
-  #zoomBar button {
-    min-height: 26px;
-    padding: 0 8px;
-    border: 1px solid var(--line);
-    background: none;
-    color: var(--mut);
-    font:
-      700 10px/1 'Space Mono',
-      monospace;
-    cursor: pointer;
-  }
-  #zoomBar button[aria-pressed='true'] {
-    border-color: var(--acc);
-    background: var(--acc);
-    color: #fff;
-  }
-  #zoomBar .zl {
-    padding: 0 6px;
-    color: var(--acc);
-    font:
-      700 10px/1 'Space Mono',
-      monospace;
-  }
-  #zoomBar .zh {
-    margin-left: auto;
-    color: var(--mut);
-    font:
-      400 10px/1 'Space Mono',
-      monospace;
-  }
+  /* the zoom lens's top and bottom bars across the tree */
   .lensBar {
     position: absolute;
     z-index: 4;
@@ -1590,11 +1309,6 @@
       scale: 0.6 1;
     }
   }
-  @media (max-width: 719px) {
-    #zoomBar .zh {
-      display: none;
-    }
-  }
   .dayEdge .tapAdd {
     position: absolute;
     left: calc(var(--sx) + 14px);
@@ -1615,8 +1329,7 @@
   .dayEdge:focus-visible .tapAdd {
     opacity: 1;
   }
-  /* leaves after dark in the user's city (Settings.city, core/sun.ts): a cool dotted wash on the leaf only,
-     so the tree's own background always shows through around it */
+  /* leaves after dark in the user's city (Settings.city, core/sun.ts): a cool dotted wash on the leaf only */
   .row.night > .it {
     background-image: conic-gradient(
       at 1px 1px,
@@ -1654,126 +1367,11 @@
       border-color: var(--acc);
     }
   }
-  @media (max-width: 719px) {
-    .row > .land {
-      display: none;
-    }
-  }
-  /* the outline of where the card lands, on the chosen side */
-  #list.aimL .slot::before,
-  #list.aimR .slot::before {
-    content: '';
-    position: absolute;
-    top: calc(var(--cy, 50%) - var(--ih, 60px) / 2);
-    height: var(--ih, 60px);
-    border: 2px dashed color-mix(in srgb, var(--acc) 70%, transparent);
-  }
-  #list.aimL .slot::before {
-    left: 0;
-    right: calc(50% + 24px);
-  }
-  #list.aimR .slot::before {
-    left: calc(50% + 24px);
-    right: 0;
-  }
-  @media (max-width: 719px) {
-    #list.aimL::after,
-    #list.aimR::after,
-    #list .slot::before {
-      display: none;
-    }
-  }
-  .row.drag {
-    transition: none;
-  }
-  @keyframes conn {
-    from {
-      transform: scaleX(0);
-    }
-    to {
-      transform: scaleX(1);
-    }
-  }
-  .row.connect > .node {
-    animation: lock 0.5s 0.45s var(--spring);
-  }
-  @keyframes lock {
-    0% {
-      transform: rotate(45deg) scale(1);
-    }
-    40% {
-      transform: rotate(45deg) scale(1.7);
-      background: var(--acc);
-      border-color: var(--acc);
-    }
-    100% {
-      transform: rotate(45deg) scale(1);
-    }
-  }
-  /* edit-mode reps bar: splits into cubes on hover/tap */
-  .sqw {
-    flex: 1;
+
+  /* ===== sticky plan header, day progress bar, wake / finish / bedtime caps ===== */
+  .planSec {
     position: relative;
-    display: flex;
-    align-self: flex-start;
   }
-  .sqw > .rbar {
-    transition: opacity 0.15s;
-  }
-  .segs {
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 34px;
-    display: flex;
-    gap: 2px;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .seg {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 0;
-    height: 34px;
-    padding: 0;
-    border: 1px solid var(--line);
-    background: color-mix(in srgb, var(--sf) 90%, transparent);
-    font:
-      700 9px 'Space Mono',
-      monospace;
-    color: var(--mut);
-    display: grid;
-    place-items: center;
-    transform: scaleY(0.2);
-    transition:
-      transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 12ms),
-      background 0.15s;
-  }
-  .seg i {
-    font-style: normal;
-    opacity: 0.8;
-  }
-  .seg.ok {
-    background: var(--acc);
-    border-color: var(--acc);
-    color: var(--on);
-  }
-  .seg.now {
-    border-color: var(--acc);
-    color: var(--acc);
-    box-shadow: inset 0 0 0 1px var(--acc);
-  }
-  .seg:hover:not(:disabled) {
-    background: var(--ink);
-    color: var(--bg);
-  }
-  .seg:disabled {
-    opacity: 1;
-    cursor: default;
-  }
-  .done .setc button {
-    opacity: 0.9;
-  }
-  /* sticky plan label, until the plan ends */
   .planSec > .sh {
     position: sticky;
     top: var(--toph, 58px);
@@ -1784,12 +1382,8 @@
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
   }
-  .row.drag > .subs .setc {
-    display: none;
-  }
-  /* day progress bar behind the spine: pale theme tint at wake-up, deepening to full accent at finish */
-  .planSec {
-    position: relative;
+  .planSec > .sh h3 {
+    flex: none;
   }
   .prog {
     position: absolute;
@@ -1846,11 +1440,9 @@
     position: relative;
   }
   .cap i {
+    position: relative;
     width: 14px;
     height: 14px;
-    border: 2px solid var(--mut);
-    background: var(--bg);
-    transform: rotate(45deg);
     margin: 4px 0 6px;
   }
   .cap b {
@@ -1858,10 +1450,6 @@
     font-weight: 700;
     text-transform: lowercase;
     letter-spacing: 0.5px;
-  }
-  .capS.on i {
-    background: var(--acc);
-    border-color: var(--acc);
   }
   .cap em {
     font-style: normal;
@@ -1911,18 +1499,16 @@
     opacity: 0.8;
   }
   .capB i {
-    border-style: dashed;
     width: 10px;
     height: 10px;
-  }
-  @media (max-width: 719px) {
-    .capB i {
-      margin: 0 6px 0 2px;
-    }
   }
   .capB.over em {
     color: var(--acc);
     opacity: 1;
+  }
+  .capE small {
+    color: var(--acc);
+    font-weight: 700;
   }
   .tin {
     display: block;
@@ -1960,24 +1546,6 @@
       monospace;
     color: var(--mut);
   }
-  .capE i {
-    border-color: var(--acc);
-  }
-  .capE small {
-    color: var(--acc);
-    font-weight: 700;
-  }
-  @media (max-width: 719px) {
-    .cap {
-      flex-direction: row;
-      justify-content: flex-start;
-      gap: 10px;
-      padding-left: 8px;
-    }
-    .cap i {
-      margin: 0 4px 0 0;
-    }
-  }
   .foot {
     display: flex;
     justify-content: space-between;
@@ -2009,23 +1577,11 @@
     -webkit-mask-image: linear-gradient(270deg, transparent 45%, #000 92%);
     mask-image: linear-gradient(270deg, transparent 45%, #000 92%);
   }
-  @media (max-width: 719px) {
-    .row > .it > .fade {
-      -webkit-mask-image: linear-gradient(270deg, transparent 45%, #000 92%);
-      mask-image: linear-gradient(270deg, transparent 45%, #000 92%);
-    }
-  }
-  /* left cards: give the tick the same breathing room as right cards */
-  @media (min-width: 720px) {
-    .row.L > .it {
-      padding-left: 8px;
-      padding-right: 0;
-    }
-  }
+
+  /* ===== leaf corner resize grips, size cues, refusal tip ===== */
   .row.drag > .it > .rsz {
     display: none;
   }
-  /* size: a resize grip on the leaf's outer bottom corner (drag it, like resizing a picture) */
   .row > .it > .rsz {
     position: absolute;
     bottom: 0;
@@ -2050,23 +1606,18 @@
   .rsz i:nth-child(1) {
     right: 4px;
     bottom: 12px;
+    box-shadow:
+      0 4px 0 var(--mut),
+      0 8px 0 var(--mut);
   }
   .rsz i:nth-child(2) {
     right: 8px;
     bottom: 8px;
+    box-shadow: 0 4px 0 var(--mut);
   }
   .rsz i:nth-child(3) {
     right: 12px;
     bottom: 4px;
-  }
-  .rsz i:nth-child(1),
-  .rsz i:nth-child(2) {
-    box-shadow: 0 4px 0 var(--mut);
-  }
-  .rsz i:nth-child(1) {
-    box-shadow:
-      0 4px 0 var(--mut),
-      0 8px 0 var(--mut);
   }
   .rsz:hover i,
   .rsz:focus-visible i,
@@ -2085,26 +1636,11 @@
   .row.sizing .rsz i:nth-child(2) {
     box-shadow: 0 4px 0 var(--acc);
   }
-  @media (min-width: 720px) {
-    .row.L > .it > .rsz {
-      right: auto;
-      left: 0;
-      transform: scaleX(-1);
-    }
-    .row.L > .it > .rsz.rt {
-      transform: scale(-1, -1);
-    }
-  }
   /* the second grip, on the top outer corner: the same dots, mirrored */
   .row > .it > .rsz.rt {
     top: 0;
     bottom: auto;
     transform: scaleY(-1);
-  }
-  /* while resizing: a small playful wobble, like a character picked up */
-  .row.sizing > .it {
-    animation: wob 0.46s ease-in-out infinite alternate;
-    user-select: none;
   }
   @keyframes wob {
     0% {
@@ -2114,8 +1650,7 @@
       rotate: 0.7deg;
     }
   }
-  /* while resizing: the size it will snap to, beside the grip; a refused size says why */
-  .sztag,
+  /* after a size change: a small confirmation that fades */
   .szok {
     position: absolute;
     z-index: 6;
@@ -2125,8 +1660,8 @@
     align-items: center;
     gap: 5px;
     padding: 3px 6px;
-    background: var(--ink);
-    color: var(--bg);
+    background: var(--acc);
+    color: var(--on);
     font:
       700 10px/1 'Space Mono',
       monospace;
@@ -2134,26 +1669,12 @@
     letter-spacing: 0.5px;
     white-space: nowrap;
     pointer-events: none;
+    animation: szok 1.5s steps(12, end) both;
   }
-  .sztag:empty {
-    display: none;
-  }
-  .sztag.no {
-    background: var(--acc);
-    color: var(--on);
-    text-transform: none;
-  }
-  .sztag svg,
   .szok svg {
     width: 11px;
     height: 7px;
     fill: currentColor;
-  }
-  /* after a size change: a small confirmation that fades */
-  .szok {
-    background: var(--acc);
-    color: var(--on);
-    animation: szok 1.5s steps(12, end) both;
   }
   @keyframes szok {
     0% {
@@ -2167,11 +1688,6 @@
     }
     100% {
       opacity: 0;
-    }
-  }
-  @media (min-width: 720px) {
-    .row.L > .it > :is(.sztag, .szok) {
-      right: 8px;
     }
   }
   /* size cues: big has the red corners, medium quieter short corners, small none */
@@ -2236,10 +1752,7 @@
     cursor: default;
   }
 
-  /* edit / play mode, beside the plan title: a two-part switch; the current mode is filled */
-  .planSec > .sh h3 {
-    flex: none;
-  }
+  /* ===== plan header controls: edit/play switch, reset today, zoom switch ===== */
   .modeSw {
     display: inline-flex;
     margin-right: auto;
@@ -2284,13 +1797,6 @@
   .modeSw button[data-m='play'][aria-pressed='true'] i {
     animation: railp 1.8s ease-in-out infinite;
   }
-  @media (max-width: 719px) {
-    .modeSw button {
-      padding: 0 8px;
-      letter-spacing: 0.3px;
-    }
-  }
-  /* reset today: top right of the plan header, edit mode only (it asks first) */
   .rstT {
     margin-left: 12px;
     min-height: 28px;
@@ -2314,14 +1820,19 @@
   body.play .rstT {
     display: none;
   }
-  @media (max-width: 719px) {
-    .rstT {
-      margin-left: 6px;
-      padding: 0 6px;
-    }
+  .zoomSw {
+    display: inline-flex;
   }
-  /* Two zones on a leaf, normal cursor. Next to the spine: a flick across turns it to the other side (pixel
-     chevrons show on hover). The outer edge: the grip, for moving it up or down (it lights on hover). */
+  .zoomSw .pvBtn + .pvBtn {
+    margin-left: -1px;
+  }
+  .zoomSw .pvBtn[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: #fff;
+  }
+
+  /* ===== leaf zones (sideways swipe + vertical drag grip) and leaf sizing layout ===== */
   .swz {
     position: absolute;
     z-index: 2;
@@ -2359,7 +1870,7 @@
   .row.drag > .it > button.h {
     color: var(--acc);
   }
-  /* the grip sits on the outer edge (edit mode, not finished); the + moves to the inner top corner */
+  /* the grip sits on the outer edge (edit mode, not finished) */
   .row:not(.done) > .it > button.h {
     grid-column: 4;
     grid-row: 1;
@@ -2381,44 +1892,6 @@
     justify-self: end;
     width: 24px;
   }
-  @media (min-width: 720px) {
-    .swz {
-      display: flex;
-    }
-    .row.L > .it > .swz {
-      left: auto;
-      right: 0;
-      padding: 0 10px 0 0;
-      justify-content: flex-end;
-      -webkit-mask-image: linear-gradient(270deg, #000, transparent);
-      mask-image: linear-gradient(270deg, #000, transparent);
-    }
-    .row.L > .it > .swz svg {
-      scale: -1 1;
-    }
-    .row.zin > .it > .swz,
-    .row[data-turning] > .it > .swz {
-      opacity: 1;
-    }
-  }
-
-  /* ===== sizes: each size's own 4×4 grid shape; a leaf's saved grid shape (it.grid) sets --cw and --ch inline. The same numbers as SIZE_W and SIZE_H in core/size.ts (tests/size.test.ts checks). ===== */
-  .row {
-    --cw: 0.82;
-    --ch: 66px;
-  }
-  .row.minor {
-    --cw: 0.64;
-    --ch: 46px;
-  }
-  .row.big {
-    --cw: 0.82;
-    --ch: 86px;
-  }
-  .row.xl {
-    --cw: 1;
-    --ch: 106px;
-  }
   .row > .it,
   .row.minor > .it,
   .row.big > .it,
@@ -2437,12 +1910,6 @@
   .row.R > .subs {
     justify-self: start;
   }
-  @media (min-width: 720px) {
-    .row.L > .it,
-    .row.L > .subs {
-      justify-self: end;
-    }
-  }
   .row:not(.drag) > .it {
     transition:
       transform 0.45s var(--spring),
@@ -2451,7 +1918,15 @@
       width 0.46s cubic-bezier(0.34, 1.45, 0.64, 1),
       min-height 0.46s cubic-bezier(0.34, 1.45, 0.64, 1);
   }
+  /* touch press feedback before drag starts (replaces legacy @layer base !important) */
+  .row:not(.drag) > .it.press {
+    transform: scale(0.98);
+    transition-duration: 0.3s;
+  }
+  /* while resizing: a small playful wobble, like a character picked up */
   .row.sizing > .it {
+    animation: wob 0.46s ease-in-out infinite alternate;
+    user-select: none;
     transition:
       width 0.12s,
       min-height 0.12s;
@@ -2523,15 +1998,12 @@
   .row.minor:not(.done) > .it:has(> button.h) {
     grid-template-columns: 10px minmax(0, 1fr) auto 30px;
   }
-  @media (max-width: 719px) {
-    .row:not(.done) > .it:has(> button.h) {
-      grid-template-columns: 10px minmax(0, 1fr) auto 30px;
-    }
-  }
   /* small leaves are compact: the time drops its second line, the name may wrap */
   .row.minor > .it {
     grid-template-columns: 26px minmax(0, 1fr) auto 28px;
     gap: 4px;
+    padding-top: 4px;
+    padding-bottom: 4px;
   }
   .row.minor .nm {
     font-size: 13px;
@@ -2544,13 +2016,8 @@
   .row.minor > .it > .tick {
     min-height: 30px;
   }
-  .row.minor > .it {
-    padding-top: 4px;
-    padding-bottom: 4px;
-  }
 
-  /* ===== up and down: the outer edge. On hover pixel chevrons point up and down; held, the leaf is lifted and
-     a stream of pixels runs the way it moves, with dust trailing behind it ===== */
+  /* ===== up and down drag indicator + dust ===== */
   .row > .it > button.h {
     position: relative;
     overflow: visible;
@@ -2648,59 +2115,22 @@
     pointer-events: none;
   }
 
-  .lfoot .ins:hover i,
-  .lfoot .ins:focus-visible i {
-    animation: insW 0.5s steps(4, end) infinite;
-  }
-  @keyframes insW {
-    0%,
-    100% {
-      rotate: 0deg;
-    }
-    25% {
-      rotate: -14deg;
-    }
-    75% {
-      rotate: 14deg;
-    }
-  }
+  /* ===== under each leaf (edit mode): + next activity, centred ===== */
   .row.drag > .lfoot,
   #list.dragging .lfoot {
     visibility: hidden;
-  }
-
-  /* ===== under each leaf (edit mode): + reps at its bottom-left (big), + next activity, centred ===== */
-  .row {
-    grid-template-areas: 'b b b' 'l n r' 'sl . sr' 'fl . fr';
   }
   .row.L > .lfoot {
     grid-area: fl;
   }
   .row.R > .lfoot {
     grid-area: fr;
+    justify-self: start;
   }
   .lfoot {
     position: relative;
     width: calc(100% * var(--cw));
     height: 34px;
-  }
-  .row.R > .lfoot {
-    justify-self: start;
-  }
-  @media (min-width: 720px) {
-    .row.L > .lfoot {
-      justify-self: end;
-    }
-  }
-  @media (max-width: 719px) {
-    .row {
-      grid-template-areas: 'b b' 'n c' '. s' '. f';
-    }
-    .row.L > .lfoot,
-    .row.R > .lfoot {
-      grid-area: f;
-      justify-self: start;
-    }
   }
   .lfoot .ins {
     position: absolute;
@@ -2750,70 +2180,24 @@
     scale: 1.3;
     border-color: var(--acc);
   }
-  /* the reps are part of the leaf: joined straight onto its bottom edge */
-  .row > .subs.sets {
-    margin-top: -1px;
+  .lfoot .ins:hover i,
+  .lfoot .ins:focus-visible i {
+    animation: insW 0.5s steps(4, end) infinite;
   }
-  .row > .subs.sets .set {
-    border-top-color: color-mix(in srgb, var(--line) 60%, transparent);
+  @keyframes insW {
+    0%,
+    100% {
+      rotate: 0deg;
+    }
+    25% {
+      rotate: -14deg;
+    }
+    75% {
+      rotate: 14deg;
+    }
   }
 
-  /* ===== reps, compact: small joined blocks, a tiny chain for each rest, + and − only on hover or focus ===== */
-  .subs.sets {
-    position: relative;
-    outline: none;
-  }
-  .sets .sgrid,
-  .sets .sgrid.multi:not(.noctl) {
-    --cg: 10px;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    position: relative;
-  }
-  .sets .sgrid.r0 {
-    --cg: 2px;
-  }
-  #list .sgrid > .set {
-    min-height: 26px;
-    padding: 0 7px;
-    font-size: 10px;
-  }
-  #list .sgrid > .set b {
-    font-size: 12px;
-  }
-  #list .sgrid.multi > .set {
-    min-height: 24px;
-  }
-  .sgrid > .set:not(.re)::after {
-    height: 1px;
-    margin-top: 0;
-    background: var(--line);
-  }
-  .sgrid .rc {
-    height: 7px;
-    margin-top: -3px;
-    margin-left: 0;
-  }
-  .sgrid .hg {
-    width: 9px;
-    height: 5px;
-    padding: 0 1px;
-  }
-  /* a rest between rows looks like a rest within a row: the same width of gap, the same 1px join, the same chain */
-  .sgrid > .rgap,
-  .sgrid > .rgap:has(span) {
-    height: var(--cg);
-    background: linear-gradient(var(--line), var(--line)) 50% 50% / 100% 1px no-repeat;
-  }
-  .sgrid.r0 > .rgap {
-    background: none;
-  }
-  .sgrid > .set.ok.re + .rgap span {
-    color: var(--acc);
-  }
-  #list .set.rbar {
-    min-height: 24px;
-  }
-  /* ===== header: the icon is the focal point; in edit mode it (with the title) opens the leaf's settings ===== */
+  /* ===== leaf header: icon + title opens the leaf's settings in edit mode ===== */
   .icw {
     position: relative;
     flex: none;
@@ -2876,18 +2260,8 @@
   button.hd:focus-visible .tn {
     color: color-mix(in srgb, var(--ink) 80%, var(--acc));
   }
-  @media (min-width: 720px) {
-    .row.L button.hd {
-      flex-direction: row-reverse;
-      padding: 2px 0 2px 4px;
-    }
-    .row.L .icw .cog {
-      right: auto;
-      left: -4px;
-    }
-  }
 
-  /* ===== optional look per leaf: rarity colours by size (small grey, medium blue, big purple) ===== */
+  /* ===== optional look per leaf: rarity colours by size ===== */
   .row.rar {
     --tier: #9aa3ad;
   }
@@ -3031,8 +2405,7 @@
     color: var(--ink);
   }
 
-  /* ===== the spine, in pixels: nodes are stepped pixel diamonds (no rotated, smoothed squares), links and the
-     drag tether run in straight dashed pixels, and their motion moves in steps ===== */
+  /* ===== pixel-stepped diamonds on nodes & caps, pixel cube slot target ===== */
   .row > .node,
   .cap i {
     --nb: var(--line);
@@ -3076,7 +2449,6 @@
   }
   .cap i {
     --nb: var(--mut);
-    position: relative;
   }
   .row > .node::before,
   .cap i::before {
@@ -3155,6 +2527,13 @@
   }
   /* the slot a dragged leaf will drop into: a pixel cube turning (square, octagon, diamond frames) */
   .slot::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: var(--cy, 50%);
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
     transform: none;
     border: 0;
     box-shadow: none;
@@ -3325,17 +2704,8 @@
       opacity: 0.85;
     }
   }
-  /* the drag tether: an elbow of straight dashed pixels (along the spine, then across to the leaf) */
-  .tether {
-    height: auto;
-    border: 0 dashed var(--acc);
-    filter: none;
-    transform: none;
-  }
-}
 
-@layer look {
-  /* the day starter sheet */
+  /* ===== day starter sheet ===== */
   .stN {
     display: flex;
     align-items: center;
@@ -3399,18 +2769,41 @@
   .stAt input {
     width: auto;
   }
-}
 
-@layer look {
-  /* the past, folded away until pulled open */
+  /* ===== past fold/wash, finish wash, landing branch stub ===== */
   #list > .row.pastFold {
     display: none;
   }
-}
-
-@layer look {
+  #list > .row.pastWash > .it {
+    opacity: 0.55;
+    filter: grayscale(0.6);
+    -webkit-mask: linear-gradient(transparent, #000 60%);
+    mask: linear-gradient(rgb(0 0 0 / 0.35), #000 70%);
+  }
+  #list > .row.pastWash::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-conic-gradient(
+        color-mix(in srgb, var(--mut) 18%, transparent) 0 25%,
+        transparent 0 50%
+      )
+      0 0 / 4px 4px;
+  }
+  #dayAfter .finWash {
+    position: absolute;
+    inset: 0 0 auto;
+    height: min(220px, 100%);
+    pointer-events: none;
+    background:
+      repeating-conic-gradient(color-mix(in srgb, var(--acc) 22%, transparent) 0 25%, transparent 0 50%) 0 0 /
+        4px 4px,
+      linear-gradient(color-mix(in srgb, var(--acc) 10%, transparent), transparent);
+    -webkit-mask: linear-gradient(#000, transparent);
+    mask: linear-gradient(#000, transparent);
+  }
   /* the open root at the landing slot while dragging: a dashed branch stub grows from the spine, then hums */
-  /* (above the lifted leaf, which hovers right over its slot) */
   #list .slot:has(> .stub) {
     z-index: 5;
   }
@@ -3432,7 +2825,6 @@
     right: 50%;
     transform-origin: 100% 50%;
   }
-  /* its tip: a pixel bud where the leaf will attach */
   #list .slot > .stub::after {
     content: '';
     position: absolute;
@@ -3456,73 +2848,11 @@
       opacity: 0.5;
     }
   }
-  @media (max-width: 719px) {
-    #list .slot > .stub,
-    #list .slot.L > .stub {
-      left: 15px;
-      right: auto;
-      transform-origin: 0 50%;
-    }
-    #list .slot.L > .stub::after {
-      left: auto;
-      right: -4px;
-    }
-  }
   html.calm #list .slot > .stub {
     animation: none;
   }
-}
 
-@layer look {
-  /* the view switch: overview, true to time, 24 hours */
-  .zoomSw {
-    display: inline-flex;
-  }
-  .zoomSw .pvBtn + .pvBtn {
-    margin-left: -1px;
-  }
-  .zoomSw .pvBtn[aria-pressed='true'] {
-    border-color: var(--acc);
-    background: var(--acc);
-    color: #fff;
-  }
-  /* edit mode: the past stays, under a pixel gradient wash */
-  #list > .row.pastWash > .it {
-    opacity: 0.55;
-    filter: grayscale(0.6);
-    -webkit-mask: linear-gradient(transparent, #000 60%);
-    mask: linear-gradient(rgb(0 0 0 / 0.35), #000 70%);
-  }
-  #list > .row.pastWash::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-conic-gradient(
-        color-mix(in srgb, var(--mut) 18%, transparent) 0 25%,
-        transparent 0 50%
-      )
-      0 0 / 4px 4px;
-  }
-  /* below the finish: a fading pixel gradient into the free time before bed */
-  #dayAfter .finWash {
-    position: absolute;
-    inset: 0 0 auto;
-    height: min(220px, 100%);
-    pointer-events: none;
-    background:
-      repeating-conic-gradient(color-mix(in srgb, var(--acc) 22%, transparent) 0 25%, transparent 0 50%) 0 0 /
-        4px 4px,
-      linear-gradient(color-mix(in srgb, var(--acc) 10%, transparent), transparent);
-    -webkit-mask: linear-gradient(#000, transparent);
-    mask: linear-gradient(#000, transparent);
-  }
-}
-
-@layer look {
-  /* 24 hours: the whole day on one screen. No break chips or add buttons between leaves (they are in the other
-     views), and each leaf is as tall as its time (at least one line, at most its own size), with one line of
-     name and time. */
+  /* ===== 24 hours: the whole day on one screen ===== */
   body.zoomDay #list > .row > .brk,
   body.zoomDay #list > .row > .lfoot {
     display: none;
@@ -3550,19 +2880,18 @@
   }
   body.zoomDay #list > .row > .it > .tm b {
     font-size: clamp(12px, calc(var(--dh, 22px) * 0.5), 26px);
+    line-height: 1;
   }
   body.zoomDay #list > .row > .it > .tm .ln,
   body.zoomDay #list > .row > .it > .nm .dd,
   body.zoomDay #list > .row > .it > .tm small,
   body.zoomDay #list > .row > .it > .rail,
-  body.zoomDay #list > .row > .it > .swz {
+  body.zoomDay #list > .row > .it > .swz,
+  body.zoomDay #list > .row > .it > .nm .icw {
     display: none;
   }
   body.zoomDay #list > .row > .it > .nm {
     font-size: 13px;
-  }
-  body.zoomDay #list > .row > .it > .nm .icw {
-    display: none;
   }
   body.zoomDay #list > .row > .it > .nm .tt {
     line-height: 1.2;
@@ -3571,7 +2900,139 @@
     padding-top: 0;
     padding-bottom: 0;
   }
-  body.zoomDay #list > .row > .it > .tm b {
-    line-height: 1;
+
+  /* ===== wide layout (two-sided spine) ===== */
+  @media (min-width: 720px) {
+    .row.L > .it {
+      direction: rtl;
+      padding-left: 8px;
+      padding-right: 0;
+    }
+    .row.L > .it > * {
+      direction: ltr;
+    }
+    .row.L .tm {
+      align-items: flex-start;
+      text-align: left;
+    }
+    .row.L .nm {
+      text-align: right;
+    }
+    .row.L .tt {
+      flex-direction: row-reverse;
+    }
+    .row.L .dd {
+      margin-left: auto;
+    }
+    .row.L > .it,
+    .row.L > .subs,
+    .row.L > .lfoot {
+      justify-self: end;
+    }
+    .row.L > .it > .rsz {
+      right: auto;
+      left: 0;
+      transform: scaleX(-1);
+    }
+    .row.L > .it > .rsz.rt {
+      transform: scale(-1, -1);
+    }
+    .row.L > .it > .szok {
+      right: 8px;
+    }
+    .swz {
+      display: flex;
+    }
+    .row.L > .it > .swz {
+      left: auto;
+      right: 0;
+      padding: 0 10px 0 0;
+      justify-content: flex-end;
+      -webkit-mask-image: linear-gradient(270deg, #000, transparent);
+      mask-image: linear-gradient(270deg, #000, transparent);
+    }
+    .row.L > .it > .swz svg {
+      scale: -1 1;
+    }
+    .row.zin > .it > .swz,
+    .row[data-turning] > .it > .swz {
+      opacity: 1;
+    }
+    .row.L button.hd {
+      flex-direction: row-reverse;
+      padding: 2px 0 2px 4px;
+    }
+    .row.L .icw .cog {
+      right: auto;
+      left: -4px;
+    }
+  }
+
+  /* ===== narrow / phone layout (left-aligned spine) ===== */
+  @media (max-width: 719px) {
+    .row {
+      grid-template-columns: 30px minmax(0, 1fr);
+      grid-template-areas: 'b b' 'n c' '. s' '. f';
+    }
+    .row.L > .it,
+    .row.R > .it {
+      grid-area: c;
+    }
+    .row.L > .subs,
+    .row.R > .subs {
+      grid-area: s;
+    }
+    .row.L > .lfoot,
+    .row.R > .lfoot {
+      grid-area: f;
+      justify-self: start;
+    }
+    #list::before {
+      left: 15px;
+    }
+    .row.L > .it > .rail {
+      left: -1px;
+      right: auto;
+    }
+    .slot::after {
+      left: 15px;
+    }
+    .row > .land {
+      display: none;
+    }
+    .cap {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 10px;
+      padding-left: 8px;
+    }
+    .cap i {
+      margin: 0 4px 0 0;
+    }
+    .row > .it > .fade {
+      -webkit-mask-image: linear-gradient(270deg, transparent 45%, #000 92%);
+      mask-image: linear-gradient(270deg, transparent 45%, #000 92%);
+    }
+    .modeSw button {
+      padding: 0 8px;
+      letter-spacing: 0.3px;
+    }
+    .rstT {
+      margin-left: 6px;
+      padding: 0 6px;
+    }
+    .row:not(.done) > .it:has(> button.h) {
+      grid-template-columns: 10px minmax(0, 1fr) auto 30px;
+    }
+    #list .slot > .stub,
+    #list .slot.L > .stub {
+      left: 15px;
+      right: auto;
+      transform-origin: 0 50%;
+    }
+    #list .slot.L > .stub::after {
+      left: auto;
+      right: -4px;
+    }
   }
 }

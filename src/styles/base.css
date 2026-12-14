@@ -15,10 +15,6 @@
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
   }
-  .mono {
-    font-family: 'Space Mono', ui-monospace, monospace;
-    font-variant-numeric: tabular-nums;
-  }
   .dot {
     font-family: Doto, 'Space Mono', monospace;
     font-weight: 900;
@@ -156,19 +152,12 @@
       text-shadow: 0 0 0 transparent;
     }
   }
-  html.calm *,
-  html.calm *::before,
-  html.calm *::after {
-    animation: none !important;
-    transition: none !important;
-  }
 }
 @layer look {
   /* ===== blocky: square edges, corner brackets, terminal labels ===== */
   button,
   .card,
   .it,
-  .rep,
   .box,
   .tiles button,
   .cl button,
@@ -178,7 +167,6 @@
   .step > button,
   .step label,
   .fld input,
-  .cust input,
   .notes,
   .notes textarea,
   .tidy,
@@ -198,13 +186,11 @@
   .tm,
   .brk b,
   .more,
-  .rtog,
   .adj button,
   .tip {
     border-radius: 0;
   }
   .fab {
-    border-radius: 0;
     clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
   }
   .go {
@@ -254,11 +240,6 @@
   .sl2 {
     color: var(--acc);
   }
-  .notes .sh h3 {
-    font:
-      700 13px 'Space Mono',
-      monospace;
-  }
   .brk b {
     font-family: 'Space Mono', monospace;
   }
@@ -299,9 +280,6 @@
     width: 9px;
     height: 6px;
   }
-  .chip {
-    border-radius: 0;
-  }
   /* module values (e.g. the book) under the card name, on the NOW card and in the list */
   .nm small.tv {
     display: block;
@@ -327,4 +305,12 @@
     font-weight: 400;
     color: var(--mut);
   }
+}
+/* App-controlled reduced motion (ignores OS prefers-reduced-motion).
+   Unlayered so it overrides both @layer base and @layer look without !important. */
+html.calm *,
+html.calm *::before,
+html.calm *::after {
+  animation: none;
+  transition: none;
 }

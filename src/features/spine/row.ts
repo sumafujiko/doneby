@@ -1,0 +1,427 @@
+// Row HTML rendering for leaves on the spine, pixel icon SVGs, and segmented rep progress bars.
+import type { Item } from '../../core/types'
+import { D, gap, inRep, info, isPlay, isRep, lastDone, project, rest, title } from '../../core/plan'
+import { S } from '../../core/state'
+import { cityById, isNight } from '../../core/sun'
+import { GRID_H, GRID_W, gridForSize, leafGrid } from '../../core/size'
+import { hm } from '../../core/time'
+import { esc } from '../../core/util'
+import { breakChipLabel, breakDef, isBreakSnipped } from '../../core/breaks'
+import { PX_CHECK } from '../../fx/icons'
+import { MAX_REPS, canRemoveRep, repRows, repStartOffset, repsDoneOf, totalMinutes } from '../../core/reps'
+import { findModule, moduleIdOf, valueText } from '../../core/modules'
+import { rarityDef, rarityOf, treeStyleId } from '../../core/themes'
+import { autoSideId, isPastInEdit, sideForItem } from '../../core/timeline'
+import { SIZE_NAME } from './resize'
+import { branchHTML } from './branch'
+
+const TICK = PX_CHECK
+
+export const GRIP =
+  '<svg viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges"><rect x="3" y="2" width="2" height="2"/><rect x="9" y="2" width="2" height="2"/><rect x="3" y="6" width="2" height="2"/><rect x="9" y="6" width="2" height="2"/><rect x="3" y="10" width="2" height="2"/><rect x="9" y="10" width="2" height="2"/></svg>'
+
+/** The hint near the spine: two pixel chevrons pointing across it (mirrored by CSS on left leaves). */
+const SWZ =
+  '<svg viewBox="0 0 9 7" shape-rendering="crispEdges" fill="currentColor"><rect x="2" y="0" width="1" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="3"/><rect x="1" y="5" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="6" y="0" width="1" height="1"/><rect x="5" y="1" width="1" height="1"/><rect x="4" y="2" width="1" height="3"/><rect x="5" y="5" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/></svg>'
+
+/** The hint at the outer edge: a pixel chevron up and one down, with a stream of pixels between (CSS). */
+const VWZ =
+  '<svg viewBox="0 0 7 4" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="0" width="1" height="1"/><rect x="2" y="1" width="3" height="1"/><rect x="1" y="2" width="2" height="1"/><rect x="4" y="2" width="2" height="1"/><rect x="0" y="3" width="2" height="1"/><rect x="5" y="3" width="2" height="1"/></svg>'
+
+/** A rest between two reps: a tiny chain link joining them. */
+const CHN =
+  '<svg class="hg" viewBox="0 0 9 5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="1" width="1" height="3"/><rect x="1" y="0" width="3" height="1"/><rect x="1" y="4" width="3" height="1"/><rect x="3" y="2" width="3" height="1"/><rect x="5" y="0" width="3" height="1"/><rect x="5" y="4" width="3" height="1"/><rect x="8" y="1" width="1" height="3"/></svg>'
+
+/** Pixel scissors (9 × 7): interactively snips a break or leaf off the spine. */
+const SCISSORS =
+  '<svg viewBox="0 0 9 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
+  '<rect x="0" y="0" width="3" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="2" y="1" width="1" height="1"/><rect x="0" y="2" width="3" height="1"/>' +
+  '<rect x="0" y="4" width="3" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/><rect x="0" y="6" width="3" height="1"/>' +
+  '<rect x="3" y="3" width="1" height="1"/>' +
+  '<g class="sb-top"><rect x="4" y="2" width="2" height="1"/><rect x="6" y="1" width="2" height="1"/><rect x="8" y="0" width="1" height="1"/></g>' +
+  '<g class="sb-bot"><rect x="4" y="4" width="2" height="1"/><rect x="6" y="5" width="2" height="1"/><rect x="8" y="6" width="1" height="1"/></g></svg>'
+
+/** A small pixel cog: the leaf's settings, shown by its icon in edit mode. */
+const COG =
+  '<svg class="cog" viewBox="0 0 7 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="1" y="1" width="5" height="1"/><rect x="1" y="5" width="5" height="1"/><rect x="1" y="2" width="1" height="3"/><rect x="5" y="2" width="1" height="3"/></svg>'
+
+/** Is this time after dark in the user's city? (Off without a city, or with day and night turned off.) */
+function atNight(t?: number | null) {
+  const c = S.set.sky === false ? undefined : cityById(S.set.city)
+  return !!(c && t && isNight(t, c))
+}
+
+/** Inline shape for a leaf whose saved grid shape differs from its size's own. */
+function gridStyle(it: Item) {
+  const [c, r] = leafGrid(it.w || 'mid', it.grid),
+    [c0, r0] = gridForSize(it.w || 'mid')
+  return c === c0 && r === r0 ? '' : ' style="--cw:' + GRID_W[c - 1] + ';--ch:' + GRID_H[r - 1] + 'px"'
+}
+
+/** A rest's hover text: the rest after rep k (1-based), before rep k + 1. */
+const restTip = (rs: number, k: number) => rs + ' min rest between rep ' + k + ' and rep ' + (k + 1)
+
+/** The last activity on the plan (it always gets a + underneath). */
+const lastVisId = () => {
+  const v = D().items.filter(i => i.status !== 'dropped')
+  return v.length ? v[v.length - 1].id : ''
+}
+
+/** A bar split into one segment per rep (10+ reps, and the NOW card): each says which rep it is and how far. */
+export function repSegs(n: number, rd: number, now: number, pNow = 0) {
+  let h = ''
+  for (let k = 0; k < n; k++) {
+    const p = k < rd ? 100 : k === now ? pNow : 0
+    h +=
+      '<i class="' +
+      (k < rd ? 'ok' : k === now ? 'now' : '') +
+      '" style="--p:' +
+      p +
+      '%" data-tip="rep ' +
+      (k + 1) +
+      ' of ' +
+      n +
+      ' · ' +
+      Math.round(p) +
+      '%"></i>'
+  }
+  return h
+}
+
+/** Rep grid (1-9 reps) or segmented progress bar (10+ reps) rendered beneath a rep leaf. */
+function repSubsHTML(
+  it: Item,
+  t0: number | undefined,
+  isC: boolean,
+  done: boolean,
+  dev: boolean,
+  play: boolean,
+) {
+  const rd = repsDoneOf(it),
+    n = it.reps || 0,
+    rs = rest(it),
+    run = inRep(it),
+    tag = dev ? 'button' : 'span'
+  // 10+ reps: just a progress bar (no cube split); with developer ticks on, tapping it ticks the next rep
+  if (n > 9) {
+    return (
+      '<div class="subs sets sq"><div class="sqw"><' +
+      tag +
+      ' class="set rbar' +
+      (isC ? ' now' : '') +
+      '" data-k="' +
+      rd +
+      '"' +
+      (dev
+        ? ' aria-label="' +
+          (done ? 'All ' + n + ' reps done' : 'Tick rep ' + (rd + 1) + ' of ' + n) +
+          '"' +
+          (done ? ' disabled' : '')
+        : ' role="img" aria-label="' + rd + ' of ' + n + ' reps done"') +
+      '><span class="sgs">' +
+      repSegs(n, rd, isC ? rd : -1) +
+      '</span><b>' +
+      rd +
+      '/' +
+      n +
+      '</b><span>reps</span></' +
+      tag +
+      '></div></div>'
+    )
+  }
+  // up to three a row; the last row's blocks share the full width (a 6-column grid: span 6, 3 or 2).
+  // Each gap between reps is a rest: a dotted join with a small chain on it (inside a row), a dotted
+  // strip with the chain (between rows). Hover says what it is; the minutes sit in the summary.
+  const rows = repRows(n)
+  let k = 0,
+    cells = ''
+  rows.forEach((cnt, ri) => {
+    if (ri)
+      cells +=
+        '<i class="rgap">' + (rs ? '<span data-tip="' + restTip(rs, k) + '">' + CHN + '</span>' : '') + '</i>'
+    for (let j = 0; j < cnt; j++, k++) {
+      const st = k < rd ? 'ok' : isC && k === rd ? 'now' : ''
+      const tt =
+        k < rd
+          ? PX_CHECK
+          : isC && k === rd
+            ? 'now'
+            : t0
+              ? hm(t0 + repStartOffset(it, k, rs, run) * 60000)
+              : ''
+      // the rest after this rep (none after the last): a small chain on the join
+      const rc =
+        k < n - 1 && j < cnt - 1 && rs
+          ? '<i class="rc" data-tip="' + restTip(rs, k + 1) + '">' + CHN + '</i>'
+          : ''
+      cells +=
+        '<' +
+        tag +
+        ' class="set ' +
+        st +
+        (j === cnt - 1 ? ' re' : '') +
+        '" style="grid-column:span ' +
+        6 / cnt +
+        '" data-k="' +
+        k +
+        '"' +
+        (dev
+          ? ' aria-label="' +
+            (k < rd ? 'Undo' : 'Tick') +
+            ' rep ' +
+            (k + 1) +
+            '"' +
+            (done || k < rd - 1 ? ' disabled' : '')
+          : '') +
+        '><b>' +
+        (k + 1) +
+        '</b><span>' +
+        tt +
+        '</span>' +
+        rc +
+        '</' +
+        tag +
+        '>'
+    }
+  })
+  return (
+    '<div class="subs sets"><div class="sgrid' +
+    (rows.length > 1 ? ' multi' : '') +
+    (rs ? '' : ' r0') +
+    (play ? ' noctl' : '') +
+    '" aria-label="' +
+    n +
+    ' × ' +
+    it.m +
+    ' min' +
+    (n > 1 ? (rs ? ', ' + rs + ' min rest between' : ', no rest between') : '') +
+    ' · ' +
+    totalMinutes(it, rs) +
+    ' min">' +
+    cells +
+    '</div></div>'
+  )
+}
+
+/** Break chip (and snip scissors in edit mode) sitting above a leaf. */
+function breakHTML(it: Item, done: boolean, play: boolean) {
+  if (done) return '<div class="brk sp"></div>'
+  const brkSnipped = isBreakSnipped(it, gap()),
+    brkDef = breakDef(it.gbt),
+    brkText = breakChipLabel(it, gap())
+  if (play) {
+    return (
+      '<div class="brk' +
+      (brkSnipped ? ' snipped' : '') +
+      (it.gbt && it.gbt !== 'break' ? ' kind' : '') +
+      '"><span class="bchip">' +
+      (brkSnipped ? '' : '<span class="bic">' + brkDef.icon + '</span><b>' + esc(brkText) + '</b>') +
+      '</span></div>'
+    )
+  }
+  return (
+    '<div class="brk' +
+    (brkSnipped ? ' snipped' : '') +
+    (it.gb != null && !brkSnipped ? ' ed' : '') +
+    (it.gbt && it.gbt !== 'break' ? ' kind' : '') +
+    '"><button class="bchip" aria-label="' +
+    (brkSnipped ? 'Add a break before ' : 'Change break before ') +
+    esc(title(it)) +
+    '">' +
+    (brkSnipped
+      ? '<b>+ break</b>'
+      : '<span class="bic">' + brkDef.icon + '</span><b>' + esc(brkText) + '</b>') +
+    '</button>' +
+    (brkSnipped
+      ? ''
+      : '<button class="bsnip" aria-label="Snip break before ' +
+        esc(title(it)) +
+        '" title="Snip break">' +
+        SCISSORS +
+        '</button>') +
+    '</div>'
+  )
+}
+
+/** + and − rep controls shown on eligible leaves in edit mode. */
+function repControlsHTML(it: Item, isR: boolean, nR: number) {
+  return (
+    '<span class="rctl">' +
+    (it.w === 'major' || it.w === 'xl' || isR
+      ? '<button class="radd" aria-label="' +
+        (isR ? 'Add a rep to ' : 'Add reps to ') +
+        esc(title(it)) +
+        '"' +
+        (nR >= MAX_REPS ? ' aria-disabled="true"' : '') +
+        '>+</button>'
+      : '') +
+    '<button class="rrem" aria-label="' +
+    (isR
+      ? 'Remove a rep from ' + esc(title(it)) + (nR === 1 ? ' (back to one task)' : '')
+      : esc(title(it)) + ' has no reps to remove') +
+    '"' +
+    (isR && canRemoveRep(it) ? '' : ' aria-disabled="true"') +
+    '>−</button>' +
+    '</span><i class="rglow" aria-hidden="true"></i>'
+  )
+}
+
+/** Resize corner handles (top and bottom outer corners) in edit mode. */
+function resizeHandlesHTML(it: Item) {
+  return ['rt', 'rb']
+    .map(
+      k =>
+        '<button class="rsz ' +
+        k +
+        '" aria-label="Size of ' +
+        esc(title(it)) +
+        ': ' +
+        SIZE_NAME[it.w || 'mid'] +
+        ' (drag the ' +
+        (k === 'rt' ? 'top' : 'bottom') +
+        ' corner, or use the arrow keys)"><i></i><i></i><i></i></button>',
+    )
+    .join('')
+}
+
+export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null | undefined, ix: number) {
+  const done = it.status === 'done',
+    isC = !!(c && c.id === it.id),
+    isR = isRep(it),
+    minor = it.w === 'minor',
+    side = sideForItem(it, ix, autoSideId(S.set.autoSide)),
+    ld = lastDone(),
+    locked = done && ld && ld.id !== it.id,
+    dev = !!S.set.dev,
+    play = isPlay(),
+    past = isPastInEdit(it, p.map, Date.now(), play),
+    ed = !done && !play // the plan can be changed here (edit mode, not finished)
+  const time = done ? (it.early ? 'earlier' : hm(it.doneAt)) : isC ? 'now' : hm(p.map[it.id])
+  const nR = it.reps || 0,
+    rsAll = isR ? rest(it) : 0
+  // with reps: the rests between them as a quiet summary, e.g. 3×25m (+ rests · 10m); none after the last rep
+  const len = isR
+    ? nR +
+      '×' +
+      it.m +
+      'm' +
+      (nR > 1 && rsAll ? ' <i class="rsum">(+ rests · ' + (nR - 1) * rsAll + 'm)</i>' : '')
+    : it.m + 'm'
+  const subs = isR ? repSubsHTML(it, p.map[it.id], isC, done, dev, play) : ''
+  const ic = it.ic ? '<span class="ic" aria-hidden="true">' + esc(it.ic) + '</span>' : ''
+  // the time's hover note: its length, and its reps and the rest between them
+  const tmTip = isR
+    ? nR +
+      ' × ' +
+      it.m +
+      ' min' +
+      (nR > 1 ? (rsAll ? ', ' + rsAll + ' min rest between reps' : ', no rest between reps') : '') +
+      ' · ' +
+      totalMinutes(it, rsAll) +
+      ' min in all'
+    : it.m + ' min'
+  const tier = rarityOf(it.w, findModule(moduleIdOf(it))?.rarity)
+  return (
+    '<div class="row ' +
+    side +
+    (it.w === 'xl' ? ' xl' : it.w === 'major' ? ' big' : '') +
+    (done ? ' done' : '') +
+    (isC ? ' cur' : '') +
+    (past ? ' past' : '') +
+    (typeof it.at === 'number' && !done ? ' pinned' : '') +
+    (it.k === 'qx' && !done ? ' quake' : '') +
+    (atNight(done ? it.doneAt : p.map[it.id]) ? ' night' : '') +
+    (minor ? ' minor' : '') +
+    (locked ? ' locked' : '') +
+    (it.skin === 'rarity' ? ' rar' : '') +
+    '" data-id="' +
+    esc(it.id) +
+    '" data-tier="' +
+    tier +
+    '"' +
+    gridStyle(it) +
+    '>' +
+    breakHTML(it, done, play) +
+    '<span class="node"></span><div class="it"><span class="lnk">' +
+    branchHTML(it.w, it.id, treeStyleId(S.set.treeStyle)) +
+    '</span>' +
+    (ed
+      ? '<button class="lsnip" aria-label="Snip ' +
+        esc(title(it)) +
+        ' from plan" title="Snip leaf">' +
+        SCISSORS +
+        '</button>'
+      : '') +
+    (ed && (it.w === 'major' || it.w === 'xl' || (isR && !minor)) ? repControlsHTML(it, isR, nR) : '') +
+    '<span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
+    (ed ? '<span class="swz" aria-hidden="true">' + SWZ + '</span>' : '') +
+    (ed ? resizeHandlesHTML(it) : '') +
+    (play
+      ? '<span class="h" aria-hidden="true"></span>'
+      : '<button class="h" aria-label="Reorder ' +
+        esc(title(it)) +
+        (done ? ' (drag down to untick)' : ' (drag, or use arrow keys)') +
+        '">' +
+        GRIP +
+        (ed ? '<span class="vwz" aria-hidden="true">' + VWZ + '<i></i>' + VWZ + '</span>' : '') +
+        '</button>') +
+    '<div class="nm">' +
+    (ed
+      ? '<button class="tt hd" aria-label="Edit ' +
+        esc(title(it)) +
+        ' (' +
+        esc(tmTip) +
+        ')"><span class="icw">' +
+        (ic || '<span class="ic"></span>') +
+        COG +
+        '</span><span class="tn">' +
+        esc(info(it).t) +
+        '</span></button>'
+      : '<span class="tt">' +
+        (ic ? '<span class="icw">' + ic + '</span>' : '') +
+        '<span class="tn">' +
+        esc(info(it).t) +
+        '</span></span>') +
+    '<span class="rtag">' +
+    esc(rarityDef(tier).name) +
+    '</span>' +
+    (it.group ? '<span class="gtag">' + esc(it.group) + '</span>' : '') +
+    (valueText(it) ? '<small class="tv">' + esc(valueText(it)) + '</small>' : '') +
+    (done || minor
+      ? ''
+      : '<i class="dd" style="width:' +
+        Math.min(36, Math.round(totalMinutes(it, rest(it)) / 5)) * 7 +
+        'px"></i>') +
+    '</div>' +
+    (done || play
+      ? '<div class="tm"><b>' + time + '</b><span class="ln">' + len + '</span></div>'
+      : '<div class="tm" data-tip="' +
+        esc(tmTip) +
+        '"><b>' +
+        time +
+        '</b><span class="ln">' +
+        len +
+        '</span></div>') +
+    // ticking is a play action (the NOW card); the plan only shows a tick to undo, unless developer ticks are on
+    (done || dev
+      ? '<button class="tick" aria-label="' +
+        (done ? (locked ? 'Finished (only the latest can be undone)' : 'Undo ') : 'Mark done (developer): ') +
+        esc(title(it)) +
+        '"' +
+        (locked ? ' aria-disabled="true"' : '') +
+        '>' +
+        TICK +
+        '</button>'
+      : '') +
+    '</div>' +
+    subs +
+    // underneath the leaf (edit mode): + to add the next activity, centred.
+    // The last leaf always has the +, even when it is finished.
+    (!play && (ed || it.id === lastVisId())
+      ? '<div class="lfoot"><button class="ins" aria-label="Add the next activity, after ' +
+        esc(title(it)) +
+        '"><i>+</i></button></div>'
+      : '') +
+    '</div>'
+  )
+}

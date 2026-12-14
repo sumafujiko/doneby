@@ -116,8 +116,7 @@ export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement) {
     to = sideOf(r) === 'R' ? 'L' : 'R',
     dir = to === 'R' ? 1 : -1,
     x0 = e.clientX,
-    y0 = e.clientY,
-    list = $('list')
+    y0 = e.clientY
   r.classList.remove('zin', 'zout')
   r.style.perspective = '1400px'
   card.style.transformOrigin = spineX() - card.getBoundingClientRect().left + 'px 50%'

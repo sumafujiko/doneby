@@ -11,7 +11,7 @@ import { saveSet } from '../../core/store'
 import { hm } from '../../core/time'
 import { $ } from '../../core/util'
 import { render } from '../render'
-import { type Lens, lensPx, pieces, quarters, zoomAt } from '../../core/lens'
+import { type Lens, lensPx, pieces } from '../../core/lens'
 import { ADD_EARLIER, openAdd, setAddAt } from '../sheets/add'
 
 /** px per minute on the plan (96px an hour), inside a zoom lens (192px an hour), and in the quieter hours */
@@ -260,7 +260,6 @@ export function applyScale() {
 /** a zoom is under way: 1 in, -1 out, 0 none (the leaves slide to their new places) */
 let flip = 0
 let settle = 0,
-  zoomEnd = 0,
   anchor: { t: number; cy: number } | null = null
 
 /** The lens's top and bottom bars across the tree, with their times. */

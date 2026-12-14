@@ -7,9 +7,9 @@ import { render } from '../render'
 
 /* notes: raw text is the source; a tidy version is made automatically */
 export let listening = false,
-  tidyFor = '',
-  tidyBusy = false,
   tidyTimer = 0
+let tidyFor = '',
+  tidyBusy = false
 export function saveNote() {
   const d = D(),
     raw = $('wrapNote').value
@@ -17,11 +17,11 @@ export function saveNote() {
   save()
   queueTidy()
 }
-export function queueTidy() {
+function queueTidy() {
   clearTimeout(tidyTimer)
   tidyTimer = setTimeout(runTidy, 1500)
 }
-export async function runTidy() {
+async function runTidy() {
   const raw = $('wrapNote').value.trim()
   if (!S.sample || tidyBusy || listening || !raw || raw === tidyFor) return
   if (raw.length < 60) {

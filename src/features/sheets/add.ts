@@ -8,8 +8,12 @@ import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { atToday } from '../../core/time'
 import { esc, q } from '../../core/util'
+import { moduleTemplate, userModule, userModules } from '../../core/modules'
 import { advance } from '../spine/actions'
-import { box, chipRow, closeSheet, openSheet, stepper } from './sheet'
+import { openImport } from '../io/io'
+import { openModule, openModules } from '../modules/modules'
+import { openPlans } from '../plans/plans'
+import { bindPressGroup, bindSheetTabs, box, chipRow, closeSheet, openSheet, stepper } from './sheet'
 
 const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'anchor' }
 const SIZE_HINT: Record<Size, string> = {
@@ -21,10 +25,6 @@ const SIZE_HINT: Record<Size, string> = {
 /** A pixel chevron: open the details. */
 const CHEV =
   '<svg viewBox="0 0 7 4" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="2" height="1"/><rect x="5" y="0" width="2" height="1"/><rect x="1" y="1" width="2" height="1"/><rect x="4" y="1" width="2" height="1"/><rect x="2" y="2" width="3" height="1"/><rect x="3" y="3" width="1" height="1"/></svg>'
-import { moduleTemplate, userModule, userModules } from '../../core/modules'
-import { openImport } from '../io/io'
-import { openModule, openModules } from '../modules/modules'
-import { openPlans } from '../plans/plans'
 
 /** Turn a module id, a built-in key or a template into a template (null if it is gone). */
 const asTpl = (x: string | CardTpl): CardTpl | null =>
@@ -99,21 +99,24 @@ export function addTemplate(t: CardTpl, afterId?: string) {
   return it
 }
 
-/** The Add sheet: two tabs — General, and Create your own. With `afterId`, the new leaf goes right after that one. */
-export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'general') {
-  const root: HTMLElement = box
-  const earlier = afterId === ADD_EARLIER
-  const afterIt = afterId && !earlier ? D().items.find(i => i.id === afterId) : undefined
-  const { gen, mods, lib } = addChoices()
-  const yours = mods.concat(lib)
-  const pool = gen.concat(yours)
-  // size comes first and applies to whatever is added: small = one task (no reps), medium, big (reps)
-  let w: Size = 'mid'
-  let activeTab: 'general' | 'create' = initialTab
-  const needsReps = (t: CardTpl) => t.k === 'read' // Reading is reps by nature
-  const repsAt = (t: CardTpl) => (sizeAllowsReps(w) ? t.reps : undefined)
-  const lenOf = (t: CardTpl) => (repsAt(t) ? repsAt(t) + '×' : '') + t.m + ' min'
-  const tile = (x: CardTpl, i: number) =>
+const needsReps = (t: CardTpl) => t.k === 'read' // Reading is reps by nature
+const lenAtSize = (t: CardTpl, w: Size) => {
+  const r = sizeAllowsReps(w) ? t.reps : undefined
+  return (r ? r + '×' : '') + t.m + ' min'
+}
+
+/** A template at the chosen size: small drops the reps (it is one task). */
+function sizedTemplate(t: CardTpl, w: Size): CardTpl {
+  const o: CardTpl = Object.assign({}, t, { w })
+  if (!sizeAllowsReps(w) || !o.reps) {
+    delete o.reps
+    delete o.rest
+  }
+  return o
+}
+
+function addTileHTML(x: CardTpl, i: number, w: Size) {
+  return (
     '<div class="tile" data-i="' +
     i +
     '"><button class="ta" data-i="' +
@@ -122,7 +125,7 @@ export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'ge
     (x.ic ? esc(x.ic) + ' ' : '') +
     esc(x.t) +
     '</b><span class="tl">' +
-    lenOf(x) +
+    lenAtSize(x, w) +
     '</span></button><button class="tx" data-i="' +
     i +
     '" aria-expanded="false" aria-label="Details for ' +
@@ -130,9 +133,19 @@ export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'ge
     '">' +
     CHEV +
     '</button></div>'
-  root.innerHTML =
+  )
+}
+
+function addSheetHTML(
+  heading: string,
+  activeTab: 'general' | 'create',
+  w: Size,
+  gen: CardTpl[],
+  yours: CardTpl[],
+) {
+  return (
     '<h4>' +
-    (earlier ? 'Add earlier (before now)' : afterIt ? 'Add after ' + esc(title(afterIt)) : 'Add to today') +
+    heading +
     '</h4>' +
     '<div class="addtabs" role="tablist" aria-label="Add activity">' +
     '<button role="tab" id="atGen" data-tab="general" aria-selected="' +
@@ -155,7 +168,7 @@ export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'ge
     (activeTab === 'general' ? '' : ' hidden') +
     '><div class="lab">2 · general</div>' +
     (gen.length
-      ? '<div class="tiles">' + gen.map((x, i) => tile(x, i)).join('') + '</div>'
+      ? '<div class="tiles">' + gen.map((x, i) => addTileHTML(x, i, w)).join('') + '</div>'
       : '<p class="hint">Every built-in activity is already on today’s plan.</p>') +
     '<div class="opts"><button id="cGrp">&#9707; Drop a tree group or saved plan<small>e.g. Morning routine, Focus block, or your saved plans</small></button><button id="cImp">Paste a plan from an AI<small>a .doneby.json file or its text</small></button></div></div>' +
     '<div class="addpanel" role="tabpanel" id="apOwn" aria-labelledby="atOwn"' +
@@ -163,34 +176,125 @@ export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'ge
     '><div class="opts"><button class="p" id="cNewMod">+ New module<small>set icon, length, reps, details to track &amp; quick links</small></button></div>' +
     '<div class="lab">your modules &amp; cards</div>' +
     (yours.length
-      ? '<div class="tiles">' + yours.map((x, i) => tile(x, gen.length + i)).join('') + '</div>'
+      ? '<div class="tiles">' + yours.map((x, i) => addTileHTML(x, gen.length + i, w)).join('') + '</div>'
       : '<p class="hint">Modules you create or cards you add below appear here.</p>') +
     '<div class="lab">quick one-off activity</div><div class="fld"><input id="cT" placeholder="Name" aria-label="Activity name"><input id="cM" type="number" inputmode="numeric" value="30" min="1" step="5" aria-label="Minutes"></div>' +
     '<div class="opts"><button class="p" id="cA">Add to today</button><button id="cAllMods">Edit all modules<small>built-in and yours, export or import</small></button></div></div>' +
     '<div class="opts"><button id="cx">Cancel</button></div>'
+  )
+}
+
+/** Expand inline tile details (length, reps, rest, break before) under the chosen tile. */
+function renderTileDetails(root: HTMLElement, t: CardTpl, i: number, w: Size, add: (tpl: CardTpl) => void) {
+  root.querySelector('.tdet')?.remove()
+  root.querySelectorAll('.tx').forEach(x => x.setAttribute('aria-expanded', 'false'))
+  const el = q('.tile[data-i="' + i + '"]', root)
+  if (!el || el.classList.contains('off')) return
+  const cfg = sizedTemplate(t, w)
+  const len = stepper(cfg.reps ? 'each rep' : 'length', cfg.m, MINS, 1, 'min', v => (cfg.m = v))
+  const rst = stepper('rest between reps', cfg.rest ?? restDef(), RESTS, 0, 'min', v => (cfg.rest = v))
+  const brk = stepper('break before it', cfg.gb ?? gap(), GAPS, 0, 'min', v => (cfg.gb = v))
+  const det = document.createElement('div')
+  det.className = 'tdet'
+  det.innerHTML =
+    '<div class="tdh"><b>' +
+    esc(t.t) +
+    '</b><span>' +
+    SIZE_LAB[w] +
+    '</span></div>' +
+    (t.d ? '<p class="hint">' + esc(t.d) + '</p>' : '') +
+    '<div id="tdL">' +
+    len.h +
+    '</div>' +
+    (sizeAllowsReps(w)
+      ? '<div class="lab">sets / reps · 0 = off</div>' +
+        chipRow('tdR', needsReps(t) ? [1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6], cfg.reps || 0) +
+        '<div id="tdS"' +
+        (cfg.reps ? '' : ' hidden') +
+        '>' +
+        rst.h +
+        '</div>'
+      : '<p class="hint">small: one task, no reps</p>') +
+    '<div id="tdB">' +
+    brk.h +
+    '</div><button class="p" id="tdA">Add ' +
+    esc(t.t) +
+    '</button>'
+  el.after(det)
+  q('.tx', el).setAttribute('aria-expanded', 'true')
+  len.bind(q('#tdL', det))
+  brk.bind(q('#tdB', det))
+  const sd = q('#tdS', det)
+  if (sd) rst.bind(sd)
+  bindPressGroup(
+    '#tdR button',
+    b => {
+      cfg.reps = +b.dataset.v! || undefined
+      q('#tdS', det).hidden = !cfg.reps
+    },
+    det,
+  )
+  q('#tdA', det).onclick = () => add(cfg)
+  det.scrollIntoView({ block: 'nearest', behavior: S.RM ? 'auto' : 'smooth' })
+}
+
+function bindQuickOneOff(root: HTMLElement, getW: () => Size, add: (tpl: CardTpl) => void) {
+  q('#cA', root).onclick = () => {
+    const t = q<HTMLInputElement>('#cT', root).value.trim()
+    if (!t) {
+      q('#cT', root).focus()
+      return
+    }
+    const o: CardTpl = {
+      t,
+      m: Math.max(1, parseInt(q<HTMLInputElement>('#cM', root).value) || 30),
+      w: getW(),
+      ic: '',
+    }
+    S.set.lib = (S.set.lib || [])
+      .filter(x => typeof x === 'string' || x.t.toLowerCase() !== t.toLowerCase())
+      .concat([o])
+    saveSet()
+    add(Object.assign({ extra: true }, o))
+  }
+}
+
+/** The Add sheet: two tabs — General, and Create your own. With `afterId`, the new leaf goes right after that one. */
+export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'general') {
+  const root: HTMLElement = box
+  const earlier = afterId === ADD_EARLIER
+  const afterIt = afterId && !earlier ? D().items.find(i => i.id === afterId) : undefined
+  const { gen, mods, lib } = addChoices()
+  const yours = mods.concat(lib)
+  const pool = gen.concat(yours)
+  // size comes first and applies to whatever is added: small = one task (no reps), medium, big (reps)
+  let w: Size = 'mid'
+  let open: number | null = null
+  const heading = earlier
+    ? 'Add earlier (before now)'
+    : afterIt
+      ? 'Add after ' + esc(title(afterIt))
+      : 'Add to today'
+
+  root.innerHTML = addSheetHTML(heading, initialTab, w, gen, yours)
   openSheet()
-  const tabs = [...root.querySelectorAll<HTMLElement>('.addtabs [role="tab"]')]
-  const pickTab = (tab: 'general' | 'create', focusTab = false) => {
-    activeTab = tab
+
+  const add = (t: CardTpl) => {
+    addTemplate(t, afterId)
+    S.pendingRender = true
+    closeSheet()
+  }
+  const openDetails = (i: number) => {
+    open = i
+    renderTileDetails(root, pool[i], i, w, add)
+  }
+
+  bindSheetTabs<'general' | 'create'>(() => {
     root.querySelector('.tdet')?.remove()
     root.querySelectorAll('.tx').forEach(x => x.setAttribute('aria-expanded', 'false'))
     open = null
-    tabs.forEach(t => {
-      const on = t.dataset.tab === tab
-      t.setAttribute('aria-selected', String(on))
-      t.tabIndex = on ? 0 : -1
-      q('#' + t.getAttribute('aria-controls')!, root).hidden = !on
-      if (on && focusTab) t.focus()
-    })
-  }
-  tabs.forEach(t => {
-    t.onclick = () => pickTab(t.dataset.tab as 'general' | 'create')
-    t.onkeydown = e => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-      e.preventDefault()
-      pickTab(activeTab === 'general' ? 'create' : 'general', true)
-    }
-  })
+  }, root)
+
   /** Tiles follow the chosen size: reps only where the size has them; Reading needs medium or big. */
   const paint = () => {
     q('#aWh', root).textContent = SIZE_HINT[w]
@@ -199,95 +303,21 @@ export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'ge
         off = !sizeAllowsReps(w) && needsReps(t)
       el.classList.toggle('off', off)
       q<HTMLButtonElement>('.ta', el).disabled = off
-      q('.tl', el).textContent = off ? 'needs reps: medium or big' : lenOf(t)
+      q('.tl', el).textContent = off ? 'needs reps: medium or big' : lenAtSize(t, w)
     })
-    if (open != null) details(open)
+    if (open != null) openDetails(open)
   }
-  root.querySelectorAll<HTMLElement>('#aW button').forEach(
-    b =>
-      (b.onclick = () => {
-        w = b.dataset.v as Size
-        root
-          .querySelectorAll<HTMLElement>('#aW button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        paint()
-      }),
+  bindPressGroup(
+    '#aW button',
+    b => {
+      w = b.dataset.v as Size
+      paint()
+    },
+    root,
   )
-  const add = (t: CardTpl) => {
-    addTemplate(t, afterId)
-    S.pendingRender = true
-    closeSheet()
-  }
-  /** A template at the chosen size: small drops the reps (it is one task). */
-  const sized = (t: CardTpl): CardTpl => {
-    const o: CardTpl = Object.assign({}, t, { w })
-    if (!sizeAllowsReps(w) || !o.reps) {
-      delete o.reps
-      delete o.rest
-    }
-    return o
-  }
   root
     .querySelectorAll<HTMLElement>('.tiles .ta')
-    .forEach(b => (b.onclick = () => add(sized(pool[+b.dataset.i!]))))
-  // details: the same settings the edit sheet has (length, reps, rest, break before), only when asked for
-  let open: number | null = null
-  const details = (i: number) => {
-    root.querySelector('.tdet')?.remove()
-    root.querySelectorAll('.tx').forEach(x => x.setAttribute('aria-expanded', 'false'))
-    open = i
-    const t = pool[i],
-      el = q('.tile[data-i="' + i + '"]', root)
-    if (!el || el.classList.contains('off')) return
-    const cfg = sized(t)
-    const len = stepper(cfg.reps ? 'each rep' : 'length', cfg.m, MINS, 1, 'min', v => (cfg.m = v))
-    const rst = stepper('rest between reps', cfg.rest ?? restDef(), RESTS, 0, 'min', v => (cfg.rest = v))
-    const brk = stepper('break before it', cfg.gb ?? gap(), GAPS, 0, 'min', v => (cfg.gb = v))
-    const det = document.createElement('div')
-    det.className = 'tdet'
-    det.innerHTML =
-      '<div class="tdh"><b>' +
-      esc(t.t) +
-      '</b><span>' +
-      SIZE_LAB[w] +
-      '</span></div>' +
-      (t.d ? '<p class="hint">' + esc(t.d) + '</p>' : '') +
-      '<div id="tdL">' +
-      len.h +
-      '</div>' +
-      (sizeAllowsReps(w)
-        ? '<div class="lab">sets / reps · 0 = off</div>' +
-          chipRow('tdR', needsReps(t) ? [1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6], cfg.reps || 0) +
-          '<div id="tdS"' +
-          (cfg.reps ? '' : ' hidden') +
-          '>' +
-          rst.h +
-          '</div>'
-        : '<p class="hint">small: one task, no reps</p>') +
-      '<div id="tdB">' +
-      brk.h +
-      '</div><button class="p" id="tdA">Add ' +
-      esc(t.t) +
-      '</button>'
-    el.after(det)
-    q('.tx', el).setAttribute('aria-expanded', 'true')
-    len.bind(q('#tdL', det))
-    brk.bind(q('#tdB', det))
-    const sd = q('#tdS', det)
-    if (sd) rst.bind(sd)
-    det.querySelectorAll<HTMLElement>('#tdR button').forEach(
-      b =>
-        (b.onclick = () => {
-          cfg.reps = +b.dataset.v! || undefined
-          det
-            .querySelectorAll<HTMLElement>('#tdR button')
-            .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-          q('#tdS', det).hidden = !cfg.reps
-        }),
-    )
-    q('#tdA', det).onclick = () => add(cfg)
-    det.scrollIntoView({ block: 'nearest', behavior: S.RM ? 'auto' : 'smooth' })
-  }
+    .forEach(b => (b.onclick = () => add(sizedTemplate(pool[+b.dataset.i!], w))))
   root.querySelectorAll<HTMLElement>('.tiles .tx').forEach(
     b =>
       (b.onclick = () => {
@@ -298,27 +328,10 @@ export function openAdd(afterId?: string, initialTab: 'general' | 'create' = 'ge
           open = null
           return
         }
-        details(i)
+        openDetails(i)
       }),
   )
-  q('#cA', root).onclick = () => {
-    const t = q<HTMLInputElement>('#cT', root).value.trim()
-    if (!t) {
-      q('#cT', root).focus()
-      return
-    }
-    const o: CardTpl = {
-      t,
-      m: Math.max(1, parseInt(q<HTMLInputElement>('#cM', root).value) || 30),
-      w,
-      ic: '',
-    }
-    S.set.lib = (S.set.lib || [])
-      .filter(x => typeof x === 'string' || x.t.toLowerCase() !== t.toLowerCase())
-      .concat([o])
-    saveSet()
-    add(Object.assign({ extra: true }, o))
-  }
+  bindQuickOneOff(root, () => w, add)
   q('#cNewMod', root).onclick = () =>
     openModule(undefined, { afterId, onBack: () => openAdd(afterId, 'create') })
   q('#cAllMods', root).onclick = () => openModules()

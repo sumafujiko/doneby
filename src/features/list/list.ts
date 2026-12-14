@@ -1,24 +1,22 @@
 // The plan as a list: the right-hand panel, with tick, move, remove and edit.
 import { questSignal } from '../onboarding/quest'
-import { sizeName } from '../../core/modules'
+import { sizeName, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
 import type { Item } from '../../core/types'
 import { D, bedOf, cur, isPlay, isRep, lastDone, project, tOf, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
-import { hm } from '../../core/time'
+import { atToday, hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { markDone, stopTimer, undo } from '../spine/actions'
 import { render } from '../render'
 import { dial, openListEditor, syncListEditor } from './editor'
-import { atToday } from '../../core/time'
 import { GRIP, commit } from '../spine/tree'
-import { valueText } from '../../core/modules'
 
 // ---- Build B: plan as a list (read + tick) ----
 export const wideL = () => matchMedia('(min-width:1200px)').matches
-export let plHTML = ''
+let plHTML = ''
 const plv = (it: Item) => (valueText(it) ? '<i class="plv"> · ' + esc(valueText(it)) + '</i>' : '')
 let plDragging = false
 export function renderPlist() {
@@ -206,7 +204,7 @@ export function renderPlist() {
     })
 }
 // move a card one place up or down among the cards still to do (finished cards stay on top)
-export function plMove(it: Item, dir: number) {
+function plMove(it: Item, dir: number) {
   const d = D(),
     open = d.items.filter(i => i.status !== 'done'),
     i = open.indexOf(it),
@@ -306,8 +304,8 @@ function plDrag(e: PointerEvent, li: HTMLElement) {
   document.addEventListener('keydown', key, true)
 }
 // remove a card from today, with a few seconds to undo
-export let plUndo: { t: number } | null = null
-export function plRemove(it: Item) {
+let plUndo: { t: number } | null = null
+function plRemove(it: Item) {
   const d = D(),
     at = d.items.indexOf(it)
   if (at < 0) return

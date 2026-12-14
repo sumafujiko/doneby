@@ -2,7 +2,6 @@
 // Color skins (Terminal, Oak, Sakura, Glitch, Cedar, Signal, Nightfall), accent colour, light/dark,
 // card sides, and rarity on/off — with a live pixel-art mini-tree preview.
 import { finishBaseSVG, spineSVG } from '../../core/branch'
-import { THEMES } from '../../core/content'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import {
@@ -22,7 +21,7 @@ import { renderList, progBar } from '../spine/tree'
 import { renderCaps } from '../spine/caps'
 import { project } from '../../core/plan'
 import { applyTheme } from '../settings/theme'
-import { box, chipRow, closeSheet, openSheet } from '../sheets/sheet'
+import { bindPressGroup, box, chipRow, closeSheet, openSheet, swatchRow } from '../sheets/sheet'
 
 /** A compact live preview of a small tree/pipe using the active structural style, color skin, and rarity setting. */
 function previewHTML(style: TreeStyleId, tree: TreeThemeId, rarityOn: boolean) {
@@ -62,11 +61,8 @@ function previewHTML(style: TreeStyleId, tree: TreeThemeId, rarityOn: boolean) {
   )
 }
 
-export function openThemes(onBack?: () => void) {
-  const curStyle = treeStyleId(S.set.treeStyle)
-  const curTree = treeThemeId(S.set.treeTheme)
-  const rarOn = !!S.set.rarity
-  box.innerHTML =
+function themesHTML(curStyle: TreeStyleId, curTree: TreeThemeId, rarOn: boolean, hasBack: boolean) {
+  return (
     '<h4>Theme &amp; architecture</h4>' +
     previewHTML(curStyle, curTree, rarOn) +
     '<div class="lab">architecture · spine, branches, nodes &amp; base</div>' +
@@ -120,22 +116,7 @@ export function openThemes(onBack?: () => void) {
     ).join('') +
     '</div>' +
     '<div class="lab">app accent colour</div>' +
-    '<div class="sw" id="tSw">' +
-    THEMES.map(
-      t =>
-        '<button data-t="' +
-        t[0] +
-        '" aria-pressed="' +
-        (t[0] === S.set.theme) +
-        '" aria-label="' +
-        t[0] +
-        '" style="--c:' +
-        t[1] +
-        '"><i></i>' +
-        t[0] +
-        '</button>',
-    ).join('') +
-    '</div>' +
+    swatchRow('tSw') +
     '<div class="lab">appearance</div>' +
     chipRow('tSc', ['system', 'light', 'dark'], S.set.scheme || 'system') +
     '<div class="lab">card sides · auto-organize done vs open leaves</div>' +
@@ -146,54 +127,42 @@ export function openThemes(onBack?: () => void) {
       v => AUTO_SIDES.find(a => a.id === v)?.label || String(v),
     ) +
     '<div class="opts"><button class="p" id="tDone">' +
-    (onBack ? 'Back' : 'Done') +
+    (hasBack ? 'Back' : 'Done') +
     '</button></div>'
-  openSheet()
-
-  const syncPreview = () => {
-    const pv = $('tPrev')
-    if (!pv) return
-    const st = treeStyleId(S.set.treeStyle)
-    pv.dataset.style = st
-    pv.dataset.tree = treeThemeId(S.set.treeTheme)
-    pv.classList.toggle('rarOn', !!S.set.rarity)
-    const sp = document.getElementById('tpSpine')
-    if (sp) sp.innerHTML = spineSVG(136, st, 4, 8)
-    const bs = document.getElementById('tpBase')
-    if (bs) bs.innerHTML = finishBaseSVG(st, 'tp-roots')
-  }
-
-  box.querySelectorAll<HTMLElement>('#tsGrid button').forEach(
-    b =>
-      (b.onclick = () => {
-        S.set.treeStyle = treeStyleId(b.dataset.style)
-        box
-          .querySelectorAll<HTMLElement>('#tsGrid button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        applyTheme()
-        saveSet()
-        syncPreview()
-        S.rowCache.clear()
-        S.pendingRender = true
-        renderList()
-        renderCaps(project().end)
-        requestAnimationFrame(progBar)
-      }),
   )
+}
 
-  box.querySelectorAll<HTMLElement>('#ttGrid button').forEach(
-    b =>
-      (b.onclick = () => {
-        S.set.treeTheme = treeThemeId(b.dataset.tree)
-        box
-          .querySelectorAll<HTMLElement>('#ttGrid button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        applyTheme()
-        saveSet()
-        syncPreview()
-      }),
-  )
+function syncPreview() {
+  const pv = $('tPrev')
+  if (!pv) return
+  const st = treeStyleId(S.set.treeStyle)
+  pv.dataset.style = st
+  pv.dataset.tree = treeThemeId(S.set.treeTheme)
+  pv.classList.toggle('rarOn', !!S.set.rarity)
+  const sp = document.getElementById('tpSpine')
+  if (sp) sp.innerHTML = spineSVG(136, st, 4, 8)
+  const bs = document.getElementById('tpBase')
+  if (bs) bs.innerHTML = finishBaseSVG(st, 'tp-roots')
+}
 
+function bindThemesControls(onBack?: () => void) {
+  bindPressGroup('#tsGrid button', b => {
+    S.set.treeStyle = treeStyleId(b.dataset.style)
+    applyTheme()
+    saveSet()
+    syncPreview()
+    S.rowCache.clear()
+    S.pendingRender = true
+    renderList()
+    renderCaps(project().end)
+    requestAnimationFrame(progBar)
+  })
+  bindPressGroup('#ttGrid button', b => {
+    S.set.treeTheme = treeThemeId(b.dataset.tree)
+    applyTheme()
+    saveSet()
+    syncPreview()
+  })
   $('tRar').onclick = () => {
     S.set.rarity = !S.set.rarity
     $('tRar').setAttribute('aria-pressed', String(S.set.rarity))
@@ -202,45 +171,32 @@ export function openThemes(onBack?: () => void) {
     syncPreview()
     S.pendingRender = true
   }
-
-  box.querySelectorAll<HTMLElement>('#tSw button').forEach(
-    b =>
-      (b.onclick = () => {
-        S.set.theme = b.dataset.t!
-        box
-          .querySelectorAll<HTMLElement>('#tSw button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        applyTheme()
-        saveSet()
-      }),
-  )
-
-  box.querySelectorAll<HTMLElement>('#tSc button').forEach(
-    b =>
-      (b.onclick = () => {
-        S.set.scheme = b.dataset.v as Settings['scheme']
-        box
-          .querySelectorAll<HTMLElement>('#tSc button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        applyTheme()
-        saveSet()
-      }),
-  )
-
-  box.querySelectorAll<HTMLElement>('#tAs button').forEach(
-    b =>
-      (b.onclick = () => {
-        S.set.autoSide = autoSideId(b.dataset.v) as AutoSide
-        box
-          .querySelectorAll<HTMLElement>('#tAs button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        saveSet()
-        S.rowCache.clear()
-        S.pendingRender = true
-        renderList()
-        render()
-      }),
-  )
-
+  bindPressGroup('#tSw button', b => {
+    S.set.theme = b.dataset.t!
+    applyTheme()
+    saveSet()
+  })
+  bindPressGroup('#tSc button', b => {
+    S.set.scheme = b.dataset.v as Settings['scheme']
+    applyTheme()
+    saveSet()
+  })
+  bindPressGroup('#tAs button', b => {
+    S.set.autoSide = autoSideId(b.dataset.v) as AutoSide
+    saveSet()
+    S.rowCache.clear()
+    S.pendingRender = true
+    renderList()
+    render()
+  })
   $('tDone').onclick = () => (onBack ? onBack() : closeSheet())
+}
+
+export function openThemes(onBack?: () => void) {
+  const curStyle = treeStyleId(S.set.treeStyle)
+  const curTree = treeThemeId(S.set.treeTheme)
+  const rarOn = !!S.set.rarity
+  box.innerHTML = themesHTML(curStyle, curTree, rarOn, !!onBack)
+  openSheet()
+  bindThemesControls(onBack)
 }

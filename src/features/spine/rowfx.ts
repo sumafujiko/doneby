@@ -1,0 +1,223 @@
+// Visual effects and feedback for spine rows: pixel dust, sprout boop, FLIP transitions, snip sparks, and undo toast.
+import type { Item } from '../../core/types'
+import { title } from '../../core/plan'
+import { save } from '../../core/store'
+import { esc, q } from '../../core/util'
+import { flipTo } from '../../fx/text'
+import { render } from '../render'
+
+export interface SwappedRow {
+  id: string
+  nr: HTMLElement
+  old: HTMLElement | undefined
+  txt: (string | null | undefined)[] | null
+  sets: DOMRect[]
+  card: { h: number } | null
+}
+
+/**
+ * One square of pixel dust in the list at (x, y): it drifts away (dir 1 = down, -1 = up) and fades. With dir 0 it
+ * is one of eight in a burst (k = 0..7) flying out from a point.
+ */
+export function dust(list: HTMLElement, x: number, y: number, dir: number, k = 0) {
+  const d = document.createElement('i')
+  d.className = 'pxd'
+  d.style.left = Math.round(x) + 'px'
+  d.style.top = Math.round(y) + 'px'
+  list.appendChild(d)
+  const a = (k / 8) * Math.PI * 2,
+    dx = dir ? (Math.random() - 0.5) * 8 : Math.cos(a) * 18,
+    dy = dir ? dir * (10 + Math.random() * 16) : Math.sin(a) * 18
+  d.animate(
+    [
+      { translate: '0 0', opacity: 1 },
+      { translate: Math.round(dx) + 'px ' + Math.round(dy) + 'px', opacity: 0 },
+    ],
+    { duration: dir ? 380 : 460, easing: 'steps(5, end)' },
+  ).onfinish = () => d.remove()
+}
+
+/**
+ * A new leaf grows out of the tree: a seed pops on the spine (the node), then the leaf branches out from the
+ * spine towards its side, overshoots a little and settles: a small "boop".
+ */
+export function boop(n: HTMLElement) {
+  const L = n.classList.contains('L') && matchMedia('(min-width:720px)').matches,
+    card = q(':scope > .it', n),
+    node = q(':scope > .node', n),
+    subs = q(':scope > .subs', n)
+  node?.animate([{ scale: '0' }, { scale: '1.8' }, { scale: '0.85' }, { scale: '1' }], {
+    duration: 420,
+    easing: 'steps(6, end)',
+  })
+  if (card) {
+    card.style.transformOrigin = (L ? '100%' : '0%') + ' 50%'
+    card.animate(
+      [
+        { scale: '0.05 0.3', opacity: 0, offset: 0 },
+        { scale: '0.05 0.3', opacity: 1, offset: 0.3 },
+        { scale: '1.08 0.92', offset: 0.68 },
+        { scale: '0.97 1.04', offset: 0.84 },
+        { scale: '1 1', opacity: 1 },
+      ],
+      { duration: 620, easing: 'cubic-bezier(.3,.9,.4,1)' },
+    ).onfinish = () => (card.style.transformOrigin = '')
+  }
+  subs?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 700 })
+}
+
+/** Tiny square pixel sparks flying out from a scissor snip (leaf or break). */
+export function snipSparks(
+  host: HTMLElement,
+  offsets: readonly (readonly [number, number])[],
+  duration: number,
+) {
+  offsets.forEach(([dx, dy]) => {
+    const sp = document.createElement('i')
+    sp.className = 'bspark'
+    host.appendChild(sp)
+    sp.animate(
+      [
+        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+        { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(0.5)', opacity: 0 },
+      ],
+      { duration, easing: 'steps(4, end)', fill: 'forwards' },
+    ).onfinish = () => sp.remove()
+  })
+}
+
+let snipToastTimer = 0
+/** Safe 5-second Undo toast after snipping a leaf off a branch so nothing is ever lost accidentally. */
+export function showSnipUndo(it: Item) {
+  document.getElementById('snipToast')?.remove()
+  clearTimeout(snipToastTimer)
+  const toast = document.createElement('div')
+  toast.id = 'snipToast'
+  toast.className = 'snipToast'
+  toast.setAttribute('role', 'status')
+  toast.innerHTML =
+    '<span>Snipped ' + esc(title(it)) + '</span><button type="button" id="snipUndo">Undo</button>'
+  document.body.appendChild(toast)
+  const undoBtn = toast.querySelector<HTMLButtonElement>('#snipUndo')
+  if (undoBtn)
+    undoBtn.onclick = () => {
+      clearTimeout(snipToastTimer)
+      toast.remove()
+      it.status = 'todo'
+      save()
+      render()
+    }
+  snipToastTimer = window.setTimeout(() => toast.remove(), 5000)
+}
+
+/** Animate rows entering, sliding to new vertical positions, resizing, and morphing rep blocks after renderList. */
+export function animateRowSwaps(
+  nodes: HTMLElement[],
+  tops: Map<string | undefined, number>,
+  hadRows: boolean,
+  swapped: SwappedRow[],
+) {
+  nodes.forEach(n => {
+    const b = tops.get(n.dataset.id)
+    if (b === undefined) {
+      if (hadRows) boop(n)
+      else
+        n.animate(
+          [
+            { opacity: 0, transform: 'translateX(' + (n.classList.contains('L') ? '-' : '') + '16px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        )
+      return
+    }
+    const dy = b - n.getBoundingClientRect().top
+    if (Math.abs(dy) > 1)
+      n.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], {
+        duration: 480,
+        easing: 'cubic-bezier(.32,1.2,.6,1)',
+      })
+  })
+  swapped.forEach(({ nr, sets, card }) => {
+    // a leaf that changed size grows or shrinks to its new size instead of jumping
+    const it = q('.it', nr)
+    if (card && it && Math.abs(it.offsetHeight - card.h) > 2) {
+      const h = it.offsetHeight
+      it.animate(
+        [
+          { height: card.h + 'px', minHeight: card.h + 'px', overflow: 'hidden' },
+          { height: h + 'px', minHeight: h + 'px', overflow: 'hidden' },
+        ],
+        { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' },
+      )
+    }
+    const now = [...nr.querySelectorAll<HTMLElement>('.set')]
+    now.forEach((b, k) => {
+      const o = sets[k],
+        rect = b.getBoundingClientRect()
+      if (o) {
+        if (
+          Math.abs(o.left - rect.left) > 1 ||
+          Math.abs(o.width - rect.width) > 1 ||
+          Math.abs(o.top - rect.top) > 1
+        ) {
+          b.style.transformOrigin = '0 0'
+          b.animate(
+            [
+              {
+                transform:
+                  'translate(' +
+                  (o.left - rect.left) +
+                  'px,' +
+                  (o.top - rect.top) +
+                  'px) scaleX(' +
+                  o.width / rect.width +
+                  ')',
+              },
+              { transform: 'none' },
+            ],
+            { duration: 420, easing: 'cubic-bezier(.32,1.2,.6,1)' },
+          )
+        }
+      } else {
+        const src = sets[sets.length - 1]
+        b.style.transformOrigin = '0 50%'
+        b.animate(
+          [
+            {
+              transform: src
+                ? 'translate(' +
+                  (src.left + src.width - rect.left) +
+                  'px,' +
+                  (src.top - rect.top) +
+                  'px) scaleX(0.02)'
+                : 'scaleX(0.02)',
+              opacity: 0.3,
+            },
+            { transform: 'none', opacity: 1 },
+          ],
+          { duration: 460, easing: 'cubic-bezier(.32,1.2,.6,1)' },
+        )
+      }
+    })
+  })
+}
+
+/** Split-flap animation for changed start times (HH:MM) after a structural change. */
+export function animateFlipTimes(swapped: SwappedRow[]) {
+  swapped.forEach(({ nr, txt }) => {
+    if (!txt) return
+    const e = q('.tm b', nr)
+    if (
+      e &&
+      txt[0] &&
+      e.textContent !== txt[0] &&
+      /^\d\d:\d\d$/.test(txt[0]) &&
+      /^\d\d:\d\d$/.test(e.textContent)
+    ) {
+      const next = e.textContent
+      e.textContent = txt[0]
+      flipTo(e, next, true)
+    }
+  })
+}

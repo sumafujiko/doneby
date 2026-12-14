@@ -424,28 +424,6 @@
     font-weight: 900;
     color: var(--acc);
   }
-  .nowRoot .nrEarlier {
-    min-height: 26px;
-    padding: 2px 8px;
-    border: 1px dashed var(--line);
-    background: var(--bg);
-    color: var(--mut);
-    font:
-      700 10px/1 'Space Mono',
-      monospace;
-    letter-spacing: 0.3px;
-    text-transform: lowercase;
-    cursor: pointer;
-  }
-  .nowRoot .nrEarlier[hidden] {
-    display: none;
-  }
-  .nowRoot .nrEarlier:hover,
-  .nowRoot .nrEarlier:focus-visible {
-    border-color: var(--acc);
-    border-style: solid;
-    color: var(--acc);
-  }
   /* Past-hour leaves in 24h Edit mode (planned before current time) */
   #list .row.past > .it {
     border-style: dashed;

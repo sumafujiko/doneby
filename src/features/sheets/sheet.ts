@@ -1,10 +1,10 @@
 // The bottom sheet and the sheets for editing a card, the break before it, and skipping.
 import type { Item, Size } from '../../core/types'
 import { BREAK_KINDS, setBreakNode, snipBreak, type BreakKind } from '../../core/breaks'
-import { DEF, GAPS, MINS, REASONS, RESTS } from '../../core/content'
+import { DEF, GAPS, MINS, REASONS, RESTS, THEMES } from '../../core/content'
 import { D, cur, gap, info, isRep, rest, restDef, tOf, title } from '../../core/plan'
 import { S } from '../../core/state'
-import { save } from '../../core/store'
+import { save, saveSet } from '../../core/store'
 import { atToday, hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
@@ -20,7 +20,6 @@ import {
   slug,
   userModule,
 } from '../../core/modules'
-import { saveSet } from '../../core/store'
 import { openModule } from '../modules/modules'
 
 export const sheet = $('sheet'),
@@ -59,6 +58,80 @@ export const chipRow = (
     )
     .join('') +
   '</div>'
+/** Render the app accent-colour swatch grid. */
+export const swatchRow = (id: string, active = S.set.theme) =>
+  '<div class="sw" id="' +
+  id +
+  '">' +
+  THEMES.map(
+    t =>
+      '<button data-t="' +
+      t[0] +
+      '" aria-pressed="' +
+      (t[0] === active) +
+      '" aria-label="' +
+      t[0] +
+      '" style="--c:' +
+      t[1] +
+      '"><i></i>' +
+      t[0] +
+      '</button>',
+  ).join('') +
+  '</div>'
+/**
+ * Bind a mutually-exclusive button group (`aria-pressed="true"` on the active button).
+ * Return `false` from `onPick` to cancel the press update (for example, a refused resize).
+ */
+export function bindPressGroup(
+  sel: string,
+  onPick: (btn: HTMLElement) => boolean | void,
+  root: ParentNode = box,
+) {
+  const btns = root.querySelectorAll<HTMLElement>(sel)
+  btns.forEach(
+    b =>
+      (b.onclick = () => {
+        if (onPick(b) === false) return
+        btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+      }),
+  )
+}
+/** Bind a `.addtabs [role="tab"]` strip (click + ArrowLeft/ArrowRight switching). */
+export function bindSheetTabs<T extends string>(onPick: (tab: T) => void, root: ParentNode = box) {
+  const tabs = [...root.querySelectorAll<HTMLElement>('.addtabs [role="tab"]')]
+  const pick = (next: T, focusTab = false) => {
+    onPick(next)
+    tabs.forEach(t => {
+      const on = t.dataset.tab === next
+      t.setAttribute('aria-selected', String(on))
+      t.tabIndex = on ? 0 : -1
+      q('#' + t.getAttribute('aria-controls')!, root).hidden = !on
+      if (on && focusTab) t.focus()
+    })
+  }
+  tabs.forEach((t, i) => {
+    t.onclick = () => pick(t.dataset.tab as T)
+    t.onkeydown = e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      e.preventDefault()
+      const other = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]
+      pick(other.dataset.tab as T, true)
+    }
+  })
+}
+/** Two-tap confirmation button: first tap arms it with `confirmText`, second tap runs `onConfirm`. */
+export function armClick(btn: HTMLElement, confirmText: string, onConfirm: () => void, addPrimary = true) {
+  let armed = false
+  btn.onclick = () => {
+    if (!armed) {
+      armed = true
+      btn.textContent = confirmText
+      if (addPrimary) btn.classList.add('p')
+      return
+    }
+    onConfirm()
+  }
+}
 export function stepper(
   lbl: string,
   val: number,
@@ -128,17 +201,29 @@ export function shake(el: HTMLElement | null) {
     { duration: 360, easing: 'ease-out' },
   )
 }
-export function openDur(it: Item) {
+const SIZE_FROM_LABEL: Record<string, Size> = {
+  small: 'minor',
+  medium: 'mid',
+  big: 'major',
+  anchor: 'xl',
+}
+
+/** A refused change in a sheet: shake the chip row and explain why right underneath it. */
+function showSheetNote(sel: string, why: string) {
+  const row = q(sel, box)
+  shake(row)
+  let n = row.nextElementSibling as HTMLElement | null
+  if (!n || !n.classList.contains('why')) {
+    n = document.createElement('p')
+    n.className = 'hint why'
+    row.after(n)
+  }
+  n.textContent = why
+}
+
+function durHTML(it: Item, stH: string, rsH: string) {
   const isR = isRep(it)
-  const st = stepper(isR ? 'each rep' : 'length', it.m, MINS, 1, 'min', (v: number) => {
-    it.m = v
-  })
-  // rest between this card's reps (none after the last); the default is in Settings
-  const rs = stepper('rest between reps', rest(it), RESTS, 0, 'min', (v: number) => {
-    if (v === restDef()) delete it.rest
-    else it.rest = v
-  })
-  box.innerHTML =
+  return (
     '<h4>Edit</h4><div class="fld" style="grid-template-columns:64px minmax(0,1fr)"><input id="eI" maxlength="4" value="' +
     esc(it.ic || '') +
     '" aria-label="Icon (emoji)" style="text-align:center;font-size:22px"><input id="eN" value="' +
@@ -157,7 +242,7 @@ export function openDur(it: Item) {
     '<div class="lab">look · rarity tiers: routine, steady, keystone, anchor (or toggle all in Theme)</div>' +
     chipRow('eS', ['plain', 'rarity'], it.skin === 'rarity' ? 'rarity' : 'plain') +
     '<div id="stp">' +
-    st.h +
+    stH +
     '</div>' +
     '<div class="lab">sets / reps · 0 = off' +
     (it.status === 'done' ? ' · untick it to change' : repsDoneOf(it) ? ' · ticked reps stay' : '') +
@@ -166,7 +251,7 @@ export function openDur(it: Item) {
     '<div id="rst"' +
     (isR ? '' : ' hidden') +
     '>' +
-    rs.h +
+    rsH +
     '<p class="hint">no rest after the last rep · default ' +
     restDef() +
     ' min (Settings)</p></div>' +
@@ -174,28 +259,32 @@ export function openDur(it: Item) {
     fieldsHTML(it) +
     '</div>' +
     '<div class="opts"><button class="p" id="cx">Done</button><button id="eEditMod">Edit module<small>links, details to track, default length &amp; size</small></button><button id="eMod">Save as a module<small>save this leaf’s size &amp; length as the template</small></button><button id="eDel">Remove from today</button></div>'
-  openSheet()
-  st.bind($('stp'))
-  rs.bind($('rst'))
-  // a refused change: shake the row of chips and say why under it
-  const note = (sel: string, why: string) => {
-    const row = q(sel, box)
-    shake(row)
-    let n = row.nextElementSibling as HTMLElement | null
-    if (!n || !n.classList.contains('why')) {
-      n = document.createElement('p')
-      n.className = 'hint why'
-      row.after(n)
-    }
-    n.textContent = why
-  }
-  const sv = () => {
-    it.t = $('eN').value.trim() || title(it)
-    it.ic = $('eI').value.trim()
-    save()
-    render()
-  }
+  )
+}
+
+function saveItemAsModule(it: Item) {
+  const id = moduleIdOf(it),
+    old = findModule(id),
+    f = fieldsFor(it)
+  saveUserModules([
+    Object.assign({}, old || {}, {
+      id: /^[a-z0-9][a-z0-9-]*$/.test(id) ? id : slug(title(it)),
+      name: title(it),
+      icon: it.ic || undefined,
+      size: sizeName(it.w),
+      minutes: (it.shrunk && it.orig ? it.orig.m : it.m)!,
+      reps: isRep(it) ? it.reps : undefined,
+      fields: f.length ? f : undefined,
+    }),
+  ])
+  saveSet()
+  $('eMod').innerHTML =
+    'Saved as a module ' + PX_CHECK + '<small>it is in Add → Create your own, and in exports</small>'
+}
+
+function bindDurControls(it: Item, sv: () => void) {
   $('eN').onchange = sv
+  $('eI').onchange = sv
   $('eAt').onchange = () => {
     const v = ($('eAt') as HTMLInputElement).value
     if (v) it.at = atToday(v)
@@ -203,41 +292,29 @@ export function openDur(it: Item) {
     save()
     render()
   }
-  $('eI').onchange = sv
-  box.querySelectorAll<HTMLElement>('#eS button').forEach(
-    b =>
-      (b.onclick = () => {
-        if (b.dataset.v === 'rarity') it.skin = 'rarity'
-        else delete it.skin
-        box
-          .querySelectorAll<HTMLElement>('#eS button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        save()
-        render()
-      }),
-  )
-  box.querySelectorAll<HTMLElement>('#eW button').forEach(
-    b =>
-      (b.onclick = () => {
-        const w = ({ small: 'minor', medium: 'mid', big: 'major', anchor: 'xl' } as Record<string, Size>)[
-            b.dataset.v!
-          ],
-          why = resizeBlock(it, w)
-        if (why) return note('#eW', why)
-        resize(it, w)
-        box
-          .querySelectorAll<HTMLElement>('#eW button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        save()
-        render()
-      }),
-  )
+  bindPressGroup('#eS button', b => {
+    if (b.dataset.v === 'rarity') it.skin = 'rarity'
+    else delete it.skin
+    save()
+    render()
+  })
+  bindPressGroup('#eW button', b => {
+    const w = SIZE_FROM_LABEL[b.dataset.v!],
+      why = resizeBlock(it, w)
+    if (why) {
+      showSheetNote('#eW', why)
+      return false
+    }
+    resize(it, w)
+    save()
+    render()
+  })
   box.querySelectorAll<HTMLElement>('#dr button').forEach(
     b =>
       (b.onclick = () => {
         const r = setReps(it, +b.dataset.v!)
         if (r === 'locked')
-          return note(
+          return showSheetNote(
             '#dr',
             it.status === 'done'
               ? 'finished: untick it to change its reps'
@@ -254,21 +331,14 @@ export function openDur(it: Item) {
         render()
       }),
   )
-  let armed = false
-  $('eDel').onclick = () => {
-    if (!armed) {
-      armed = true
-      $('eDel').textContent = 'Tap again to remove'
-      $('eDel').classList.add('p')
-      return
-    }
+  armClick($('eDel'), 'Tap again to remove', () => {
     const d = D()
     d.items.splice(d.items.indexOf(it), 1)
     if (tOf(it)) stopTimer()
     save()
     S.pendingRender = true
     closeSheet()
-  }
+  })
   bindFields(it)
   $('eEditMod').onclick = () => {
     sv()
@@ -284,28 +354,35 @@ export function openDur(it: Item) {
   }
   $('eMod').onclick = () => {
     sv()
-    const id = moduleIdOf(it),
-      old = findModule(id),
-      f = fieldsFor(it)
-    saveUserModules([
-      Object.assign({}, old || {}, {
-        id: /^[a-z0-9][a-z0-9-]*$/.test(id) ? id : slug(title(it)),
-        name: title(it),
-        icon: it.ic || undefined,
-        size: sizeName(it.w),
-        minutes: (it.shrunk && it.orig ? it.orig.m : it.m)!,
-        reps: isRep(it) ? it.reps : undefined,
-        fields: f.length ? f : undefined,
-      }),
-    ])
-    saveSet()
-    $('eMod').innerHTML =
-      'Saved as a module ' + PX_CHECK + '<small>it is in Add → Create your own, and in exports</small>'
+    saveItemAsModule(it)
   }
   $('cx').onclick = () => {
     sv()
     closeSheet()
   }
+}
+
+export function openDur(it: Item) {
+  const isR = isRep(it)
+  const st = stepper(isR ? 'each rep' : 'length', it.m, MINS, 1, 'min', (v: number) => {
+    it.m = v
+  })
+  // rest between this card's reps (none after the last); the default is in Settings
+  const rs = stepper('rest between reps', rest(it), RESTS, 0, 'min', (v: number) => {
+    if (v === restDef()) delete it.rest
+    else it.rest = v
+  })
+  box.innerHTML = durHTML(it, st.h, rs.h)
+  openSheet()
+  st.bind($('stp'))
+  rs.bind($('rst'))
+  const sv = () => {
+    it.t = $('eN').value.trim() || title(it)
+    it.ic = $('eI').value.trim()
+    save()
+    render()
+  }
+  bindDurControls(it, sv)
 }
 // module fields (e.g. Book) as inputs; empty clears the value
 function fieldsHTML(it: Item) {
@@ -434,17 +511,11 @@ export function openGap(it: Item) {
     '</div>'
   openSheet()
   st.bind($('stp'))
-  box.querySelectorAll<HTMLElement>('#bkGrid button').forEach(
-    b =>
-      (b.onclick = () => {
-        kind = b.dataset.k as BreakKind
-        if (mins === 0) mins = gap() || 5
-        box
-          .querySelectorAll<HTMLElement>('#bkGrid button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        apply()
-      }),
-  )
+  bindPressGroup('#bkGrid button', b => {
+    kind = b.dataset.k as BreakKind
+    if (mins === 0) mins = gap() || 5
+    apply()
+  })
   if ($('bkSnip'))
     $('bkSnip').onclick = () => {
       snipBreak(it)

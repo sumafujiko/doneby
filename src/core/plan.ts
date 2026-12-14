@@ -1,7 +1,7 @@
 // The day's plan: building today from the template, card lengths, and when each card will start.
 // No DOM here, so it can be tested and reused (play mode, list view, a future app).
 import type { CardTpl, Day, Item } from './types'
-import { DEF, STARTER } from './content'
+import { DEF } from './content'
 import { S } from './state'
 import { atToday, pad, today } from './time'
 import { carryOver } from './dayroll'
@@ -29,9 +29,6 @@ export const DATE = (() => {
   }
   return today()
 })()
-
-/** The user's saved day, or the starter day (Settings can load either; a new day itself starts empty). */
-export const dayTpl = (): CardTpl[] => (Array.isArray(S.set.day) && S.set.day.length ? S.set.day : STARTER)
 
 /** A day item from a template. `used` keeps ids unique within the day. */
 export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
@@ -64,8 +61,6 @@ export const fromTpl = (tpl: CardTpl[]) => {
   const used = new Set<string>()
   return tpl.map(t => mkFrom(t, used))
 }
-/** A new item from a built-in card. */
-export const mk = (k: string) => mkFrom(Object.assign({ k }, DEF[k]), new Set(D().items.map(i => i.id)))
 
 /** Today, always ready: created from the template if empty, migrated, with a coffee list. */
 /** The day's bedtime: its own, or the usual one from Settings (the next one after the day began). */

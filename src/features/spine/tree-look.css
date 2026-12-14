@@ -266,11 +266,6 @@
     border-color: var(--energy);
     box-shadow: 0 0 14px -6px var(--energy);
   }
-  #list.dragging .slot::before {
-    border-color: var(--energy);
-    background: color-mix(in srgb, var(--energy) 10%, transparent);
-    box-shadow: 0 0 14px -4px color-mix(in srgb, var(--energy) 65%, transparent);
-  }
 
   /* ===== card frames -> size-tiered pixel leaves with theme tint ===== */
   #list .row > .it {
@@ -307,12 +302,6 @@
   }
   html.calm #list .row.sizing > .it {
     transition: none;
-  }
-  /* while dragging a corner the leaf glides from one grid shape to the next */
-  .row.sizing > .it {
-    transition:
-      width 0.14s ease-out,
-      min-height 0.14s ease-out;
   }
   .szgrid {
     position: absolute;

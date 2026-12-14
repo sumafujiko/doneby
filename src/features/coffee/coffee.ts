@@ -10,7 +10,7 @@ import { eur, hm } from '../../core/time'
 import { $, esc } from '../../core/util'
 import { countUp, flipTo } from '../../fx/text'
 import { render } from '../render'
-import { box, closeSheet, openSheet } from '../sheets/sheet'
+import { bindPressGroup, box, closeSheet, openSheet } from '../sheets/sheet'
 
 /* coffee */
 export function renderCoffee(pop?: boolean) {
@@ -128,26 +128,14 @@ export function openCafePick() {
     '<div class="opts"><button class="p" id="logC"' +
     (sel ? '' : ' disabled') +
     '>Log coffee</button><button id="cx">Cancel</button></div>'
-  box.querySelectorAll<HTMLElement>('#cl button[data-n]').forEach(
-    b =>
-      (b.onclick = () => {
-        sel = cafes.find(c => c.n === b.dataset.n)
-        box
-          .querySelectorAll<HTMLElement>('#cl button[data-n]')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-        $('pr').value = sel!.p.toFixed(2)
-        $('logC').disabled = false
-      }),
-  )
-  box.querySelectorAll<HTMLElement>('#dk button').forEach(
-    b =>
-      (b.onclick = () => {
-        drink = b.dataset.v!
-        box
-          .querySelectorAll<HTMLElement>('#dk button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-      }),
-  )
+  bindPressGroup('#cl button[data-n]', b => {
+    sel = cafes.find(c => c.n === b.dataset.n)
+    $('pr').value = sel!.p.toFixed(2)
+    $('logC').disabled = false
+  })
+  bindPressGroup('#dk button', b => {
+    drink = b.dataset.v!
+  })
   $('newC').onclick = openNewCafe
   $('logC').onclick = () => {
     if (!sel) return
@@ -160,7 +148,7 @@ export function openCafePick() {
   $('cx').onclick = closeSheet
   openSheet()
 }
-export function openNewCafe() {
+function openNewCafe() {
   box.innerHTML =
     '<h4>New café</h4><div class="fld"><input id="kN" placeholder="Name" aria-label="Café name"><input id="kP" type="number" inputmode="decimal" step="0.05" min="0" placeholder="€" aria-label="Cappuccino price in euro"></div>' +
     '<div class="opts"><button class="p" id="kA">Add</button></div>' +
