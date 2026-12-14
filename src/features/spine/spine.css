@@ -2939,6 +2939,33 @@
     border-color: var(--acc);
     scale: 1.03;
   }
+  /* the first-task button: a terminal scan sweeps down it */
+  .empty .first.scanBtn {
+    overflow: hidden;
+  }
+  .empty .first.scanBtn::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 48px;
+    pointer-events: none;
+    background: linear-gradient(
+      transparent 0 8px,
+      color-mix(in srgb, var(--acc) 8%, transparent) 8px 16px,
+      color-mix(in srgb, var(--acc) 16%, transparent) 16px 24px,
+      color-mix(in srgb, var(--acc) 24%, transparent) 24px 32px,
+      color-mix(in srgb, var(--acc) 34%, transparent) 32px 40px,
+      color-mix(in srgb, var(--acc) 50%, transparent) 40px
+    );
+    translate: 0 -48px;
+    animation: firstScan 4s steps(30, end) infinite;
+  }
+  @keyframes firstScan {
+    70%,
+    100% {
+      translate: 0 calc(100% + 200px);
+    }
+  }
   .empty .first.nudge {
     animation: nudge 0.5s steps(6, end);
   }
@@ -3257,5 +3284,72 @@
     border: 0 dashed var(--acc);
     filter: none;
     transform: none;
+  }
+}
+
+@layer look {
+  /* the day starter sheet */
+  .stN {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin: 14px 0 8px;
+  }
+  .stN button {
+    width: 48px;
+    height: 48px;
+    font-size: 22px;
+  }
+  .stN b {
+    min-width: 2ch;
+    text-align: center;
+    font:
+      900 56px/1 'Doto',
+      monospace;
+    color: var(--acc);
+  }
+  .stQ {
+    justify-content: center;
+  }
+  .stL {
+    display: grid;
+    gap: 12px;
+    max-height: 56vh;
+    overflow: auto;
+    margin: 8px 0;
+  }
+  .stT {
+    display: grid;
+    gap: 6px;
+    padding: 10px;
+    border: 1px solid var(--line);
+  }
+  .stI {
+    font:
+      700 11px 'Space Mono',
+      monospace;
+    color: var(--acc);
+  }
+  .stT .chips {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .stT .chips button {
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .stAt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font:
+      700 11px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .stAt input {
+    width: auto;
   }
 }

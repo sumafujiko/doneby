@@ -47,7 +47,8 @@ export function openShell(afterId = '') {
     '">' +
     PLUS +
     '</button><button class="px" aria-label="Cancel the new leaf">✕</button>' +
-    '<button class="psz" aria-label="Size: the activity’s own. Click or use arrow keys to change">size: auto</button></div>'
+    '<span class="pnew" aria-hidden="true"><b>--:--</b><i>new leaf</i></span>' +
+    '<button class="psz" aria-label="Size: the activity’s own. Click or use arrow keys to change"></button></div>'
   if (anchor) anchor.after(el)
   else list.prepend(el)
   shell = { el, after: afterId, side, bub: null }
@@ -340,7 +341,11 @@ function bindShellControls(el: HTMLElement, pleaf: HTMLElement) {
   const sz = q<HTMLButtonElement>('.psz', pleaf)
   const paint = () => {
     const w = shell?.w
-    sz.textContent = 'size: ' + (w ? SZ_NAME[w] : 'auto')
+    // pips like a leaf's size mark: one to four squares, none lit until a size is picked
+    const k = w ? SIZES.indexOf(w) + 1 : 0
+    sz.innerHTML = [1, 2, 3, 4].map(i => '<i class="' + (i <= k ? 'on' : '') + '"></i>').join('')
+    if (!S.RM && shell)
+      pleaf.animate([{ scale: '1.06 0.94' }, { scale: '1 1' }], { duration: 220, easing: 'steps(4, end)' })
     sz.setAttribute(
       'aria-label',
       'Size: ' + (w ? SZ_NAME[w] : 'the activity’s own') + '. Click or use arrow keys to change',

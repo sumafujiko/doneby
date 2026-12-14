@@ -20,6 +20,7 @@ import {
   todo,
   fromTpl,
 } from '../../core/plan'
+import { openStarter } from '../sheets/starter'
 import { S } from '../../core/state'
 import { cityById, isNight } from '../../core/sun'
 import { questSignal } from '../onboarding/quest'
@@ -630,7 +631,7 @@ export function renderList() {
   if (!vis.length) {
     // empty: stay in edit mode, with the way to start a plan right here
     list.innerHTML =
-      '<div class="empty"><button class="first" id="emptyAdd"><span class="dot">' +
+      '<div class="empty"><button class="first scanBtn" id="emptyAdd"><span class="dot">' +
       esc(t('firstTaskQ')) +
       '</span><i aria-hidden="true">+</i></button>' +
       (Array.isArray(S.set.day) && S.set.day.length
@@ -641,7 +642,8 @@ export function renderList() {
       '</button>' +
       '</div>'
     // the first task is made in the tree too: a provisional leaf right under the wake-up node
-    $('emptyAdd').onclick = () => (shellAfter() === '' ? closeShell() : openShell(''))
+    // the first gist of the day: how many tasks, what they are and when (sheets/starter.ts)
+    $('emptyAdd').onclick = () => openStarter()
     $('emptyPlans').onclick = () => openPlans(S.set.plans?.length ? 'plans' : 'groups')
     const ed0 = document.getElementById('emptyDay')
     if (ed0)
