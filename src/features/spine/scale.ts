@@ -10,6 +10,7 @@ import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { hm } from '../../core/time'
 import { $ } from '../../core/util'
+import { render } from '../render'
 import { type Lens, lensPx, pieces, quarters, zoomAt } from '../../core/lens'
 import { ADD_EARLIER, openAdd, setAddAt } from '../sheets/add'
 
@@ -245,6 +246,10 @@ export function applyScale() {
     r.classList.toggle('far', !!lens && (t1 <= lens.t0 || t0 >= lens.t1))
   })
   zoomBar(day0)
+  // folded, NOW leads the spine: right under the zoom bar, above everything still to come
+  const nr = document.getElementById('nowRoot'),
+    db = document.getElementById('dayBefore')
+  if (nr && db && !open && nr.nextElementSibling !== db) db.before(nr)
   // where the spine is, so the ruler sits on it
   const node = document.querySelector<HTMLElement>('.capE i')
   if (node) {
@@ -456,11 +461,11 @@ const PULL = 1100,
 function wallAt() {
   const y = yIn(page, Date.now())
   // only worth a wall when there is a real stretch above now
-  // folded, now is the top of the spine: the wall sits with the zoom bar just under the header
-  const zb = document.getElementById('zoomBar')
+  // folded, NOW is the top of the spine and the top of the screen, just under the sticky header
+  const nr = document.getElementById('nowRoot')
   wall =
-    !open && zb
-      ? Math.max(0, Math.round(zb.getBoundingClientRect().top + scrollY - ABOVE))
+    !open && nr && !nr.closest('#list')
+      ? Math.max(0, Math.round(nr.getBoundingClientRect().top + scrollY - headH() - 8))
       : y !== null
         ? Math.max(0, Math.round(y - ABOVE))
         : null
@@ -630,9 +635,31 @@ function setOpen(v: boolean) {
   if (open === v) return
   const before = yIn(page, Date.now())
   open = v
-  applyScale()
+  // the NOW marker goes back between the leaves (render), or up to the top
+  render()
   const after = yIn(page, Date.now())
   if (before !== null && after !== null)
     scrollBy({ top: after - before, behavior: 'instant' as ScrollBehavior })
   if (v) scrollBy({ top: -120, behavior: S.RM ? 'auto' : 'smooth' })
+}
+
+let headCache: [number, number] | null = null
+/** The height of what stays stuck at the top of the screen once scrolled (header, plan bar). */
+function headH() {
+  if (headCache && Date.now() - headCache[1] < 2000) return headCache[0]
+  const bars: [number, number][] = []
+  document.querySelectorAll<HTMLElement>('body *').forEach(e => {
+    if (e.closest('#scaleChip, #pastVeil, #quest, .lensBar, .zoomPulse, #list, .dayEdge')) return
+    const cs = getComputedStyle(e)
+    if (cs.position !== 'sticky' && cs.position !== 'fixed') return
+    const r = e.getBoundingClientRect(),
+      top = parseFloat(cs.top)
+    if (isNaN(top) || r.height > innerHeight / 3 || r.width < innerWidth / 3) return
+    bars.push([top, r.height])
+  })
+  // bars stack: each one that sticks at (or above) the bottom of the ones before it adds its height
+  let h = 0
+  for (const [top, ht] of bars.sort((a, b) => a[0] - b[0])) if (top <= h + 1) h = Math.max(h, top + ht)
+  headCache = [h, Date.now()]
+  return h
 }
