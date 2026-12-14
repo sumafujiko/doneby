@@ -1,4 +1,5 @@
 // The plan tree: rows on the spine (keyed reconciliation, never rebuild with innerHTML), drag to reorder, the day progress bar.
+import { joinOn, snapOff } from './snap'
 import type { Item } from '../../core/types'
 import {
   D,
@@ -1293,6 +1294,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   }
   // the slot now sits where the row was (the row itself is pushed below it until it is lifted out)
   const top0 = ghost.offsetTop
+  snapOff(r)
   r.classList.add('drag', 'detached')
   const lifted = q('.it', r)
   // uproot/detach pop: pixel sparks at the vacated node socket + quick elastic lift
@@ -1486,6 +1488,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       { duration: 520, easing: 'cubic-bezier(.34,1.3,.64,1)' },
     )
     setTimeout(() => {
+      joinOn(r)
       const nd = q(':scope > .node', r)
       if (!nd || !r.isConnected) return
       const lr = list.getBoundingClientRect(),

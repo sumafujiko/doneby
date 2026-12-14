@@ -496,6 +496,10 @@ function veil() {
 function drawPull() {
   const v = veil(),
     k = Math.min(1, pull / PULL)
+  // it hangs from the bottom of the plan bar, right above NOW, not from the top of the app
+  v.style.top = headH() + 'px'
+  // the gradient grows in whole pixel rows (8px), like the leaves' swipe outline
+  v.style.setProperty('--rows', String(Math.round(k * 14)))
   v.style.setProperty('--k', String(k))
   v.classList.toggle('on', pull > 0)
   v.querySelector('span')!.textContent =

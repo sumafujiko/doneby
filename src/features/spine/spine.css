@@ -1291,27 +1291,64 @@
   body.lensed #list > .row.far.R > .it {
     transform-origin: left center;
   }
-  /* the wall at now: pulling past the top fills a pixel gradient until the earlier hours open */
+  /* the wall at now: pulling past the top of the plan builds a pixel gradient, row by row, from under the plan
+     bar; full, the past opens. The rows hum like the leaves' swipe landing outline. */
   #pastVeil {
     position: fixed;
-    inset: 0 0 auto;
+    left: 0;
+    right: 0;
+    top: 0;
     z-index: 40;
-    height: calc(var(--k, 0) * 140px);
+    height: calc(var(--rows, 0) * 8px);
     pointer-events: none;
     display: grid;
-    place-items: end center;
+    place-items: start center;
     opacity: 0;
-    background: linear-gradient(var(--bg) 20%, transparent);
+    background: linear-gradient(var(--bg), transparent);
   }
-  /* the dither: accent pixels thinning out downward */
+  /* the dither: three densities of accent pixels, thickest next to the bar, each band 8px rows */
   #pastVeil::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: conic-gradient(var(--acc) 25%, transparent 0 50%, var(--acc) 0 75%, transparent 0) 0 0 / 4px
-      4px;
-    -webkit-mask: linear-gradient(#000, transparent);
-    mask: linear-gradient(#000, transparent);
+    background:
+      linear-gradient(transparent 0 0) 0 0 / 100% 100%,
+      repeating-conic-gradient(var(--acc) 0 25%, transparent 0 50%) 0 0 / 4px 4px;
+    -webkit-mask: linear-gradient(
+      #000 0 16px,
+      rgb(0 0 0 / 0.6) 16px 32px,
+      rgb(0 0 0 / 0.3) 32px 56px,
+      transparent 56px
+    );
+    mask: linear-gradient(
+      #000 0 16px,
+      rgb(0 0 0 / 0.6) 16px 32px,
+      rgb(0 0 0 / 0.3) 32px 56px,
+      transparent 56px
+    );
+    -webkit-mask-size: 100% calc(var(--rows, 0) * 8px);
+    mask-size: 100% calc(var(--rows, 0) * 8px);
+    animation: veilHum 0.5s steps(2, end) infinite;
+  }
+  #pastVeil::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--acc) 0 4px, transparent 4px 8px);
+    animation: veilHum 0.5s steps(2, end) infinite reverse;
+  }
+  @keyframes veilHum {
+    50% {
+      opacity: 0.55;
+    }
+  }
+  #pastVeil.on {
+    opacity: 1;
+  }
+  #pastVeil.open {
+    --rows: 16;
+    opacity: 1;
   }
   #pastVeil span {
     position: relative;
@@ -1327,7 +1364,7 @@
       opacity 0.4s steps(5, end);
   }
   #pastVeil span {
-    margin-bottom: 6px;
+    margin-top: 4px;
     padding: 2px 8px;
     background: var(--bg);
     color: var(--acc);
@@ -1413,6 +1450,16 @@
     min-height: 26px;
     padding: 0 8px;
     font-size: 11px;
+  }
+  /* where a branch snaps off or joins: a small pixel flash */
+  .snapSpark {
+    position: fixed;
+    z-index: 61;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    background: var(--energy, var(--acc));
+    pointer-events: none;
   }
   /* the zoom pulse at the pointer: arrows burst north and south (in) or close up (out) */
   .zoomPulse {
