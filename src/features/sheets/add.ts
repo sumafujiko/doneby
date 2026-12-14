@@ -72,6 +72,14 @@ export const setAddAt = (t?: number) => (addAt = t)
 export function addTemplate(t: CardTpl, afterId?: string) {
   const d = D(),
     it = mkFrom(t, new Set(d.items.map(i => i.id)))
+  // alternating sides come from each leaf's place in the list: pin them first, so adding one doesn't swap the
+  // leaves below it over to the other side
+  if (!S.set.autoSide || S.set.autoSide === 'alt')
+    d.items
+      .filter(i => i.status !== 'dropped')
+      .forEach((i, ix) => {
+        if (!i.side) i.side = ix % 2 ? 'R' : 'L'
+      })
   if (afterId === ADD_EARLIER) {
     const firstTodo = d.items.findIndex(i => i.status === 'todo')
     d.items.splice(firstTodo >= 0 ? firstTodo : 0, 0, it)

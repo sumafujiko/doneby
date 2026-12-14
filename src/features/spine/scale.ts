@@ -2,16 +2,20 @@
 // start to the next one's, at a fixed scale, with an hour ruler along the spine. Above the first task and below
 // the finish, the rest of the day (from midnight to midnight) is drawn smaller; tap an empty spot there to add a
 // task at that time. Play mode keeps the compact overview unless Settings.playScale is on.
+// A zoom lens (the zoom bar's quarters, or ctrl + mouse wheel) draws one stretch of the day large between a top and
+// a bottom bar; the rest keeps its overview size.
 // Leaves keep their grid size, so a short task's row can't be shorter than its leaf: there the scale stretches.
 import { D, dur, isPlay, project } from '../../core/plan'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { atToday, hm } from '../../core/time'
 import { $ } from '../../core/util'
+import { type Lens, lensPx, pieces, quarters, zoomAt } from '../../core/lens'
 import { ADD_EARLIER, openAdd, setAddAt } from '../sheets/add'
 
-/** px per minute on the plan (96px an hour), and in the quieter hours before and after it */
+/** px per minute on the plan (96px an hour), inside a zoom lens (192px an hour), and in the quieter hours */
 export const PPM = 1.6,
+  LENS_PPM = 3.2,
   EDGE_PPM = 0.4
 
 export const scaled = () => !isPlay() || !!S.set.playScale
@@ -25,19 +29,31 @@ interface Seg {
 
 const HOUR = 36e5
 
+/** The zoom lens: null = the plan to scale. Not saved; it is a way of looking, not part of the plan. */
+let lens: Lens | null = null
+/** every stretch drawn, in page coordinates, so a time can be found from a y and back */
+let page: Seg[] = []
+
+const yIn = (segs: Seg[], t: number) => {
+  const s = segs.find(g => t >= g.t0 && t <= g.t1)
+  return s ? s.y0 + ((t - s.t0) / Math.max(1, s.t1 - s.t0)) * (s.y1 - s.y0) : null
+}
+const tIn = (segs: Seg[], y: number) => {
+  const s = segs.find(g => y >= g.y0 && y <= g.y1)
+  return s ? s.t0 + ((y - s.y0) / Math.max(1, s.y1 - s.y0)) * (s.t1 - s.t0) : null
+}
+
 function ticks(segs: Seg[], from: number, to: number) {
   let h = ''
   for (let t = Math.ceil(from / HOUR) * HOUR; t <= to; t += HOUR) {
-    const s = segs.find(g => t >= g.t0 && t <= g.t1)
-    if (!s) continue
-    const y = s.y0 + ((t - s.t0) / Math.max(1, s.t1 - s.t0)) * (s.y1 - s.y0)
-    h += '<i style="top:' + Math.round(y) + 'px"><b>' + hm(t) + '</b></i>'
+    const y = yIn(segs, t)
+    if (y !== null) h += '<i style="top:' + Math.round(y) + 'px"><b>' + hm(t) + '</b></i>'
   }
   return h
 }
 
 /** An empty stretch of the day (before the plan or after it), drawn smaller, that adds a task where tapped. */
-function edge(id: string, t0: number, t1: number, before: boolean) {
+function edge(id: string, t0: number, t1: number, before: boolean): Seg[] {
   let el = document.getElementById(id)
   if (!el) {
     el = document.createElement('div')
@@ -49,25 +65,27 @@ function edge(id: string, t0: number, t1: number, before: boolean) {
     if (before) list.before(el)
     else list.after(el)
   }
-  const h = Math.max(0, Math.round(((t1 - t0) / 6e4) * EDGE_PPM))
+  let y = 0
+  const segs: Seg[] = pieces(t0, t1, lens, lens ? LENS_PPM : EDGE_PPM, EDGE_PPM).map(p => {
+    const h = ((p.t1 - p.t0) / 6e4) * p.ppm,
+      s = { t0: p.t0, t1: p.t1, y0: y, y1: y + h }
+    y += h
+    return s
+  })
+  const h = Math.round(y)
   el.style.height = h + 'px'
   el.hidden = h < 8
   el.setAttribute('aria-label', before ? 'Add a task earlier in the day' : 'Add a task later in the day')
   el.innerHTML =
-    '<span class="hrs">' +
-    ticks([{ t0, t1, y0: 0, y1: h }], t0, t1) +
-    '</span><span class="tapAdd" aria-hidden="true">+ add</span>'
-  const at = (y: number) => {
-    // snap to the quarter hour
-    const t = t0 + (y / Math.max(1, h)) * (t1 - t0)
-    return Math.round(t / 9e5) * 9e5
-  }
+    '<span class="hrs">' + ticks(segs, t0, t1) + '</span><span class="tapAdd" aria-hidden="true">+ add</span>'
+  // snap to the quarter hour
+  const at = (yy: number) => Math.round((tIn(segs, yy) ?? t0) / 9e5) * 9e5
   el.onpointermove = e => {
     const r = el!.getBoundingClientRect(),
-      y = e.clientY - r.top
+      yy = e.clientY - r.top
     const tag = el!.querySelector<HTMLElement>('.tapAdd')!
-    tag.style.top = Math.round(y) + 'px'
-    tag.textContent = '+ add at ' + hm(at(y))
+    tag.style.top = Math.round(yy) + 'px'
+    tag.textContent = '+ add at ' + hm(at(yy))
   }
   el.onclick = e => {
     const r = el!.getBoundingClientRect()
@@ -83,6 +101,58 @@ function edge(id: string, t0: number, t1: number, before: boolean) {
       else openAdd()
     }
   }
+  return segs
+}
+
+/** The zoom bar above the day: the whole plan, or one quarter of the day close up. */
+function zoomBar(day0: number) {
+  let bar = document.getElementById('zoomBar')
+  if (!bar) {
+    bar = document.createElement('div')
+    bar.id = 'zoomBar'
+    bar.setAttribute('role', 'group')
+    bar.setAttribute('aria-label', 'Zoom the day')
+    document.getElementById('dayBefore')?.before(bar)
+  }
+  const qs = quarters(day0),
+    on = (l: Lens | null) => (lens && l ? lens.t0 === l.t0 && lens.t1 === l.t1 : !lens && !l)
+  bar.innerHTML =
+    '<button data-q="-1" aria-pressed="' +
+    on(null) +
+    '">plan</button>' +
+    qs
+      .map(
+        (l, i) =>
+          '<button data-q="' +
+          i +
+          '" aria-pressed="' +
+          on(l) +
+          '">' +
+          hm(l.t0) +
+          '–' +
+          (i === 3 ? '24:00' : hm(l.t1)) +
+          '</button>',
+      )
+      .join('') +
+    (lens && !qs.some(on) ? '<span class="zl">' + hm(lens.t0) + '–' + hm(lens.t1) + '</span>' : '') +
+    '<small class="zh">ctrl + wheel to zoom</small>'
+  bar.querySelectorAll<HTMLButtonElement>('button').forEach(
+    b =>
+      (b.onclick = () => {
+        const i = +b.dataset.q!
+        setLens(i < 0 ? null : qs[i], true)
+      }),
+  )
+}
+
+/** Change the lens; with `jump`, scroll so its top bar is in view. */
+function setLens(l: Lens | null, jump = false) {
+  lens = l
+  applyScale()
+  if (jump && l) {
+    const y = yIn(page, l.t0)
+    if (y !== null) scrollTo({ top: y - 140, behavior: S.RM ? 'auto' : 'smooth' })
+  }
 }
 
 /** Lay the rows out to scale (or back to the overview), after every render. */
@@ -91,24 +161,31 @@ export function applyScale() {
   if (!list || S.dragging) return
   const on = scaled() && !S.preview
   document.body.classList.toggle('scaled', on)
+  document.body.classList.toggle('lensed', on && !!lens)
   const rows = [...list.querySelectorAll<HTMLElement>(':scope > .row[data-id]')]
   let hrs = document.getElementById('hours')
   if (!on) {
     rows.forEach(r => (r.style.minHeight = ''))
     hrs?.remove()
-    document.querySelectorAll('.dayEdge').forEach(e => e.remove())
+    document.querySelectorAll('.dayEdge, #zoomBar, .lensBar').forEach(e => e.remove())
+    page = []
     return
   }
   const d = D(),
     p = project(),
     byId = new Map(d.items.map(i => [i.id, i])),
-    timed = rows.filter(r => p.map[r.dataset.id!] !== undefined)
-  // each row runs from its task's start to the next task's start (the last one to the finish)
+    timed = rows.filter(r => p.map[r.dataset.id!] !== undefined),
+    span = (i: number) => {
+      const it = byId.get(timed[i].dataset.id!)!,
+        t0 = p.map[it.id]
+      return [t0, i + 1 < timed.length ? p.map[timed[i + 1].dataset.id!] : t0 + dur(it) * 6e4]
+    }
+  // each row runs from its task's start to the next task's start (the last one to the finish); with a lens, rows
+  // inside it are large and the rest keep their overview height
   timed.forEach((r, i) => {
-    const it = byId.get(r.dataset.id!)!,
-      t0 = p.map[it.id],
-      t1 = i + 1 < timed.length ? p.map[timed[i + 1].dataset.id!] : t0 + dur(it) * 6e4
-    r.style.minHeight = Math.round(((t1 - t0) / 6e4) * PPM) + 'px'
+    const [t0, t1] = span(i),
+      px = lens ? lensPx(t0, t1, lens, LENS_PPM, 0) : ((t1 - t0) / 6e4) * PPM
+    r.style.minHeight = px > 0 ? Math.round(px) + 'px' : ''
   })
   if (!hrs) {
     hrs = document.createElement('div')
@@ -116,22 +193,12 @@ export function applyScale() {
     hrs.setAttribute('aria-hidden', 'true')
   }
   if (hrs.parentElement !== list) list.appendChild(hrs)
-  const segs: Seg[] = timed.map((r, i) => {
-    const it = byId.get(r.dataset.id!)!,
-      t0 = p.map[it.id]
-    return {
-      t0,
-      t1: i + 1 < timed.length ? p.map[timed[i + 1].dataset.id!] : t0 + dur(it) * 6e4,
-      y0: r.offsetTop,
-      y1: r.offsetTop + r.offsetHeight,
-    }
-  })
-  const first = segs[0]?.t0 ?? Date.now(),
-    last = segs.length ? segs[segs.length - 1].t1 : first
-  hrs.innerHTML = ticks(segs, first, last)
   const day0 = atToday('00:00')
-  edge('dayBefore', Math.min(day0, first - HOUR), first, true)
-  edge('dayAfter', last, Math.max(day0 + 24 * HOUR, last + HOUR), false)
+  const first = timed.length ? span(0)[0] : Date.now(),
+    last = timed.length ? span(timed.length - 1)[1] : first
+  const before = edge('dayBefore', Math.min(day0, first - HOUR), first, true),
+    after = edge('dayAfter', last, Math.max(day0 + 24 * HOUR, last + HOUR), false)
+  zoomBar(day0)
   // where the spine is, so the ruler sits on it
   const node = document.querySelector<HTMLElement>('.capE i')
   if (node) {
@@ -143,6 +210,85 @@ export function applyScale() {
   }
   const pw = document.getElementById('preWake')
   if (pw) pw.hidden = true
+  // measure once the rows have settled (they glide to their new height)
+  const measure = () => {
+    const segs: Seg[] = timed.map((r, i) => {
+      const [t0, t1] = span(i)
+      return { t0, t1, y0: r.offsetTop, y1: r.offsetTop + r.offsetHeight }
+    })
+    hrs!.innerHTML = ticks(segs, first, last)
+    const at = (el: HTMLElement | null, ss: Seg[]) => {
+      const top = el ? el.getBoundingClientRect().top + scrollY : 0
+      return ss.map(s => ({ ...s, y0: s.y0 + top, y1: s.y1 + top }))
+    }
+    page = [
+      ...at(document.getElementById('dayBefore'), before),
+      ...at(list, segs),
+      ...at(document.getElementById('dayAfter'), after),
+    ]
+    bars()
+    // after a wheel zoom, keep the time that was under the pointer under it
+    if (anchor) {
+      const y2 = yIn(page, anchor.t)
+      if (y2 !== null) scrollTo({ top: y2 - anchor.cy, behavior: 'instant' as ScrollBehavior })
+    }
+  }
+  measure()
+  clearTimeout(settle)
+  settle = window.setTimeout(
+    () => {
+      measure()
+      anchor = null
+    },
+    S.RM ? 0 : 380,
+  )
+}
+let settle = 0,
+  zoomEnd = 0,
+  anchor: { t: number; cy: number } | null = null
+
+/** The lens's top and bottom bars across the tree, with their times. */
+function bars() {
+  document.querySelectorAll('.lensBar').forEach(e => e.remove())
+  if (!lens) return
+  const list = $('list').getBoundingClientRect()
+  for (const [t, cls] of [
+    [lens.t0, 'top'],
+    [lens.t1, 'bot'],
+  ] as const) {
+    const y = yIn(page, t)
+    if (y === null) continue
+    const b = document.createElement('div')
+    b.className = 'lensBar ' + cls
+    b.setAttribute('aria-hidden', 'true')
+    b.style.cssText =
+      'top:' +
+      Math.round(y) +
+      'px;left:' +
+      Math.round(list.left + scrollX) +
+      'px;width:' +
+      Math.round(list.width) +
+      'px'
+    b.innerHTML = '<b>' + (t - atToday('00:00') >= 24 * HOUR ? '24:00' : hm(t)) + '</b>'
+    document.body.appendChild(b)
+  }
+}
+
+/** Ctrl + mouse wheel (or a trackpad pinch) over the tree zooms the day around the pointer. */
+function onWheel(e: WheelEvent) {
+  if (!e.ctrlKey || !document.body.classList.contains('scaled')) return
+  if (!(e.target as HTMLElement).closest?.('#list, .dayEdge, #zoomBar')) return
+  e.preventDefault()
+  const yPage = e.clientY + scrollY,
+    t = tIn(page, yPage)
+  if (t === null) return
+  anchor = { t, cy: e.clientY }
+  // the wheel moves in small steps: no glide, so each step measures the real layout
+  document.body.classList.add('zooming')
+  clearTimeout(zoomEnd)
+  zoomEnd = window.setTimeout(() => document.body.classList.remove('zooming'), 250)
+  lens = zoomAt(lens, t, e.deltaY < 0 ? 0.7 : 1 / 0.7, atToday('00:00'))
+  applyScale()
 }
 
 /** Play mode: switch between the compact overview and the spine to scale. */
@@ -160,6 +306,7 @@ export function bindScaleBtn() {
     cancelAnimationFrame(raf)
     raf = requestAnimationFrame(applyScale)
   })
+  document.addEventListener('wheel', onWheel, { passive: false })
   b.onclick = () => {
     S.set.playScale = !S.set.playScale
     saveSet()

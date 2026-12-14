@@ -1229,6 +1229,7 @@
   }
   body.scaled #list > .row[data-id] {
     align-content: start;
+    transition: min-height 0.34s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
   #hours {
     position: absolute;
@@ -1266,6 +1267,86 @@
     background-size: 2px 100%;
     background-position: calc(var(--sx) - 1px) 0;
     background-repeat: no-repeat;
+  }
+  .dayEdge {
+    transition: height 0.34s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  body.zooming #list > .row[data-id],
+  body.zooming .dayEdge {
+    transition: none;
+  }
+  /* the zoom bar, and the zoom lens's top and bottom bars across the tree */
+  #zoomBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 6px 0 10px;
+  }
+  #zoomBar button {
+    min-height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--mut);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  #zoomBar button[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: #fff;
+  }
+  #zoomBar .zl {
+    padding: 0 6px;
+    color: var(--acc);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+  }
+  #zoomBar .zh {
+    margin-left: auto;
+    color: var(--mut);
+    font:
+      400 10px/1 'Space Mono',
+      monospace;
+  }
+  .lensBar {
+    position: absolute;
+    z-index: 4;
+    height: 2px;
+    pointer-events: none;
+    background: repeating-linear-gradient(90deg, var(--acc) 0 6px, transparent 6px 10px);
+    animation: lensIn 0.3s steps(4, end);
+  }
+  .lensBar b {
+    position: absolute;
+    right: 0;
+    padding: 2px 6px;
+    background: var(--acc);
+    color: #fff;
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+  }
+  .lensBar.top b {
+    bottom: 2px;
+  }
+  .lensBar.bot b {
+    top: 2px;
+  }
+  @keyframes lensIn {
+    from {
+      opacity: 0;
+      scale: 0.6 1;
+    }
+  }
+  @media (max-width: 719px) {
+    #zoomBar .zh {
+      display: none;
+    }
   }
   .dayEdge .tapAdd {
     position: absolute;

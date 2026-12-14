@@ -116,6 +116,38 @@
     right: auto;
     left: 3px;
   }
+  /* size picker on the provisional leaf (bottom corner) */
+  .psz {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    min-height: 0;
+    padding: 2px 5px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--mut);
+    font:
+      700 9px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .shell.L > .pleaf > .psz {
+    right: auto;
+    left: 3px;
+  }
+  .psz:hover,
+  .psz:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  @media (min-width: 720px) {
+    .pleaf {
+      cursor: ew-resize;
+      transition:
+        width 0.14s,
+        height 0.14s;
+    }
+  }
   .px:hover,
   .px:focus-visible {
     color: var(--acc);
