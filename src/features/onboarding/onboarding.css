@@ -79,7 +79,7 @@
   }
   .ob-portSpr {
     display: block;
-    width: 60px;
+    width: 50px;
     height: 45px;
     --m-k: var(--ink);
     --m-m: var(--mut);
@@ -90,7 +90,7 @@
   }
   .ob-portSpr svg {
     display: block;
-    width: 60px;
+    width: 50px;
     height: 45px;
   }
   .ob-portSpr .pk {
@@ -629,8 +629,8 @@
     }
     .ob-portSpr,
     .ob-portSpr svg {
-      width: 52px;
-      height: 39px;
+      width: 44px;
+      height: 40px;
     }
     .ob-cForm {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

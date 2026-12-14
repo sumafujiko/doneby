@@ -12,6 +12,8 @@ import {
   formatSpanMin,
   formatTaskDur,
   isDemoModified,
+  moveDemoTask,
+  setTaskDuration,
   pickAdjustableTaskId,
   projectDemo,
   switchDemoPreset,
@@ -165,4 +167,43 @@ test('time and duration formatters wrap across midnight and format cleanly', () 
   assert.equal(formatSpanMin(45), '45m')
   assert.equal(formatSpanMin(120), '2h')
   assert.equal(formatSpanMin(135), '2h 15m')
+})
+
+test('moveDemoTask reorders without losing tasks, re-alternates sides and keeps the finish time', () => {
+  const s0 = createDemoState('focus')
+  const before = projectDemo(s0)
+  const s1 = moveDemoTask(s0, 'f-ship', 0)
+  assert.deepEqual(
+    s1.tasks.map(t => t.id),
+    ['f-ship', 'f-setup', 'f-deep', 'f-lunch'],
+  )
+  assert.deepEqual(
+    s1.tasks.map(t => t.side),
+    ['R', 'L', 'R', 'L'],
+  )
+  const after = projectDemo(s1)
+  // same work + same breaks: the finish time does not change, but every start does
+  assert.equal(after.doneByMin, before.doneByMin)
+  assert.equal(after.tasks['f-ship'].startMin, s0.startMin)
+  assert.equal(after.tasks['f-setup'].startMin, s0.startMin + 90 + s0.gapMin)
+  assert.equal(isDemoModified(s1), true)
+  // clamped index and unknown ids are safe
+  assert.equal(moveDemoTask(s0, 'f-setup', -5), s0)
+  assert.equal(moveDemoTask(s0, 'nope', 2), s0)
+  assert.equal(moveDemoTask(s0, 'f-setup', 99).tasks.at(-1)!.id, 'f-setup')
+})
+
+test('finish time equals start + every open task total + breaks between them', () => {
+  const s = toggleTaskDone(createDemoState('gym'), 'g-reset')
+  const open = s.tasks.filter(t => !t.done)
+  const expected = s.startMin + open.reduce((a, t) => a + taskTotalMin(t), 0) + (open.length - 1) * s.gapMin
+  assert.equal(projectDemo(s).doneByMin, expected)
+})
+
+test('setTaskDuration snaps to 5 minutes and clamps to the allowed range', () => {
+  const s = createDemoState('focus')
+  assert.equal(setTaskDuration(s, 'f-setup', 33).tasks[0].minutes, 35)
+  assert.equal(setTaskDuration(s, 'f-setup', 1).tasks[0].minutes, DEMO_MIN_TASK_MIN)
+  assert.equal(setTaskDuration(s, 'f-setup', 9999).tasks[0].minutes, DEMO_MAX_TASK_MIN)
+  assert.equal(setTaskDuration(s, 'f-setup', 20), s)
 })

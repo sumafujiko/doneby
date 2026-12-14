@@ -17,6 +17,8 @@ export interface DemoTaskTemplate {
   restMinutes?: number
   size: DemoLeafSize
   side: DemoSide
+  /** Leaf icon (the same emoji style the app's built-in leaves use). */
+  icon?: string
 }
 
 export interface DemoTask extends DemoTaskTemplate {
@@ -89,12 +91,21 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
     startMin: 9 * 60,
     gapMin: 10,
     tasks: [
-      { id: 'f-setup', title: 'Morning setup', minutes: 20, size: 'minor', side: 'R' },
-      { id: 'f-deep', title: 'Deep work', minutes: 60, reps: 3, restMinutes: 10, size: 'major', side: 'L' },
-      { id: 'f-lunch', title: 'Lunch & walk', minutes: 45, size: 'mid', side: 'R' },
-      { id: 'f-ship', title: 'Review & ship', minutes: 90, size: 'major', side: 'L' },
+      { id: 'f-setup', title: 'Morning setup', icon: '☕', minutes: 20, size: 'minor', side: 'R' },
+      {
+        id: 'f-deep',
+        title: 'Deep work',
+        icon: '💻',
+        minutes: 60,
+        reps: 3,
+        restMinutes: 10,
+        size: 'major',
+        side: 'L',
+      },
+      { id: 'f-lunch', title: 'Lunch & walk', icon: '🥪', minutes: 45, size: 'mid', side: 'R' },
+      { id: 'f-ship', title: 'Review & ship', icon: '🚀', minutes: 90, size: 'major', side: 'L' },
     ],
-    bonusTask: { id: 'f-stretch', title: 'Quick stretch', minutes: 15, size: 'minor', side: 'R' },
+    bonusTask: { id: 'f-stretch', title: 'Quick stretch', icon: '🤸', minutes: 15, size: 'minor', side: 'R' },
   },
   {
     id: 'gym',
@@ -103,12 +114,21 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
     startMin: 9 * 60 + 30,
     gapMin: 10,
     tasks: [
-      { id: 'g-brk', title: 'Breakfast', minutes: 20, size: 'minor', side: 'R' },
-      { id: 'g-gym', title: 'Gym session', minutes: 20, reps: 3, restMinutes: 5, size: 'major', side: 'L' },
-      { id: 'g-reset', title: 'Shower & meal', minutes: 45, size: 'mid', side: 'R' },
-      { id: 'g-read', title: 'Reading', minutes: 60, size: 'major', side: 'L' },
+      { id: 'g-brk', title: 'Breakfast', icon: '🍳', minutes: 20, size: 'minor', side: 'R' },
+      {
+        id: 'g-gym',
+        title: 'Gym session',
+        icon: '🏋️',
+        minutes: 20,
+        reps: 3,
+        restMinutes: 5,
+        size: 'major',
+        side: 'L',
+      },
+      { id: 'g-reset', title: 'Shower & meal', icon: '🚿', minutes: 45, size: 'mid', side: 'R' },
+      { id: 'g-read', title: 'Reading', icon: '📖', minutes: 60, size: 'major', side: 'L' },
     ],
-    bonusTask: { id: 'g-walk', title: 'Evening walk', minutes: 30, size: 'mid', side: 'R' },
+    bonusTask: { id: 'g-walk', title: 'Evening walk', icon: '🚶', minutes: 30, size: 'mid', side: 'R' },
   },
   {
     id: 'reset',
@@ -117,12 +137,12 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
     startMin: 10 * 60,
     gapMin: 10,
     tasks: [
-      { id: 'r-desk', title: 'Tidy desk', minutes: 20, size: 'minor', side: 'R' },
-      { id: 'r-shop', title: 'Groceries', minutes: 45, size: 'mid', side: 'L' },
-      { id: 'r-cook', title: 'Cook & eat', minutes: 50, size: 'mid', side: 'R' },
-      { id: 'r-rest', title: 'Unwind', minutes: 45, size: 'minor', side: 'L' },
+      { id: 'r-desk', title: 'Tidy desk', icon: '🧹', minutes: 20, size: 'minor', side: 'R' },
+      { id: 'r-shop', title: 'Groceries', icon: '🛒', minutes: 45, size: 'mid', side: 'L' },
+      { id: 'r-cook', title: 'Cook & eat', icon: '🍲', minutes: 50, size: 'mid', side: 'R' },
+      { id: 'r-rest', title: 'Unwind', icon: '🛋️', minutes: 45, size: 'minor', side: 'L' },
     ],
-    bonusTask: { id: 'r-journal', title: 'Journal', minutes: 15, size: 'minor', side: 'R' },
+    bonusTask: { id: 'r-journal', title: 'Journal', icon: '📝', minutes: 15, size: 'minor', side: 'R' },
   },
 ]
 
@@ -246,12 +266,41 @@ export function pickAdjustableTaskId(state: DemoState, preferredId?: string | nu
   return activeDemoTaskId(state)
 }
 
-/** True when the user has edited, ticked, or toggled anything away from the preset's initial state. */
+/** True when the user has edited, ticked, reordered, or toggled anything away from the preset's initial state. */
 export function isDemoModified(state: DemoState): boolean {
   if (state.bonusAdded) return true
   const preset = getDemoPreset(state.presetId)
   if (state.tasks.length !== preset.tasks.length) return true
-  return state.tasks.some((t, i) => t.done || t.minutes !== preset.tasks[i].minutes)
+  return state.tasks.some(
+    (t, i) =>
+      t.done ||
+      t.id !== preset.tasks[i].id ||
+      t.minutes !== preset.tasks[i].minutes ||
+      t.side !== preset.tasks[i].side,
+  )
+}
+
+/**
+ * Move one task to a new position in the day (drag up/down on the landing tree), returning a new state.
+ * The index is clamped to the list; leaves keep alternating sides by their new position, like the app's tree.
+ */
+export function moveDemoTask(state: DemoState, taskId: string, toIndex: number): DemoState {
+  const from = state.tasks.findIndex(t => t.id === taskId)
+  if (from < 0) return state
+  const to = Math.max(0, Math.min(state.tasks.length - 1, Math.round(toIndex)))
+  if (to === from) return state
+  const tasks = state.tasks.slice()
+  const [moved] = tasks.splice(from, 1)
+  tasks.splice(to, 0, moved)
+  return { ...state, tasks: tasks.map((t, i) => ({ ...t, side: i % 2 ? 'L' : 'R' })) }
+}
+
+/** Set one task's per-unit duration directly (clamped to [5, 240], snapped to 5 minutes), returning a new state. */
+export function setTaskDuration(state: DemoState, taskId: string, minutes: number): DemoState {
+  const t = state.tasks.find(x => x.id === taskId)
+  if (!t || !Number.isFinite(minutes)) return state
+  const snapped = Math.round(minutes / DEMO_MIN_TASK_MIN) * DEMO_MIN_TASK_MIN
+  return adjustTaskDuration(state, taskId, snapped - t.minutes)
 }
 
 function projectEndMin(startMin: number, gapMin: number, tasks: readonly DemoTask[]): number {

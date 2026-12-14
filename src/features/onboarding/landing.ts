@@ -1,32 +1,25 @@
-// The landing page: product showcase + interactive zero-backend finish-time demo.
+// The landing page: a short pitch on the left and, on the right, a small working copy of the app: a mini top bar
+// with the live done/by time and a tree you can drag (reorder), swipe (tick done) and stretch (change length).
 // Shown on a first visit until Get started is pressed (Settings.landed), or when revisited from the done/by menu.
 // Interacting with the demo never touches localStorage or live app state.
 import {
-  DEMO_MAX_TASK_MIN,
   DEMO_MIN_TASK_MIN,
-  DEMO_PRESETS,
-  DEMO_STEP_MIN,
   activeDemoTaskId,
-  adjustTaskDuration,
   createDemoState,
   formatDemoMin,
-  formatSpanMin,
-  getDemoPreset,
   isDemoModified,
-  pickAdjustableTaskId,
+  moveDemoTask,
   projectDemo,
-  switchDemoPreset,
-  tickFirstTodo,
-  toggleBonusTask,
+  setTaskDuration,
+  taskTotalMin,
   toggleTaskDone,
-  type DemoPresetId,
   type DemoState,
+  type DemoTask,
 } from '../../core/landingDemo'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { mountSprite, playSprite, type Frame, type Layer, type Sprite } from '../../fx/sprite'
 import { flipTo, type AnimEl } from '../../fx/text'
 import { openOnboarding } from './onboarding'
 
@@ -45,98 +38,39 @@ export const SLASH_SVG =
     .join('') +
   '</svg>'
 
-// Original 20x16 pixel-art companion sprite (square pixels, theme palette slots: k ink, m muted, a accent, y gold, e sf, s confirm).
-const M_GROUND: Layer = { art: ['m.m.m.m.m.m.m.m.m.m.'], x: 0, y: 15 }
-const mBody = (y: number, eyes: 'open' | 'wink' | 'happy', armsUp: boolean): Layer[] => {
-  const antenna: Layer = {
-    art: ['...a', '..a.', '.a..', 'a...'],
-    x: 8,
-    y: y - 4,
-  }
-  const face: string[] =
-    eyes === 'happy'
-      ? ['keekeeeekeek', 'kekekeekekek']
-      : eyes === 'wink'
-        ? ['keekkeeeeeek', 'keekkeekkeek']
-        : ['keekkeekkeek', 'keekkeekkeek']
-  const box: Layer = {
-    art: [
-      '.kkkkkkkkkk.',
-      'keeeeeeeeeek',
-      face[0],
-      face[1],
-      'keeeeeeeeeek',
-      'keeeaaaaeeek',
-      'keeeeeeeeeek',
-      '.kkkkkkkkkk.',
-      '...kk..kk...',
-      '..kkk..kkk..',
-    ],
-    x: 4,
-    y,
-  }
-  const arms: Layer[] = armsUp
-    ? [
-        { art: ['k.', 'kk'], x: 2, y: y + 2 },
-        { art: ['.k', 'kk'], x: 16, y: y + 2 },
-      ]
-    : [
-        { art: ['kk', 'k.'], x: 2, y: y + 4 },
-        { art: ['kk', '.k'], x: 16, y: y + 4 },
-      ]
-  return [M_GROUND, antenna, box, ...arms]
-}
-const M_SPARK_SM: Layer = { art: ['.y.', 'y.y', '.y.'], x: 14, y: 1 }
-const M_SPARK_LG: Layer = { art: ['.s.', 'sys', '.s.'], x: 15, y: 0 }
-const M_SPARK_L: Layer = { art: ['a.', '.a'], x: 1, y: 2 }
+/** The wordmark with the pixel slash inside it (an accessible "done/by" for screen readers). */
+const WORDMARK = (cls: string) =>
+  '<span class="' +
+  cls +
+  '" aria-label="done/by"><span aria-hidden="true">done</span>' +
+  SLASH_SVG +
+  '<span aria-hidden="true">by</span></span>'
 
-const LANDING_SPRITE: Sprite = {
-  w: 20,
-  h: 16,
-  ms: 120,
-  frames: [
-    mBody(4, 'open', false),
-    [...mBody(4, 'wink', false), M_SPARK_SM],
-    [...mBody(3, 'happy', true), M_SPARK_SM, M_SPARK_L],
-    [...mBody(3, 'happy', true), M_SPARK_LG, M_SPARK_L],
-    [...mBody(4, 'wink', false), M_SPARK_SM],
-    mBody(4, 'open', false),
-  ] as Frame[],
-}
+/** Leaf height in the example: proportional to its length, like the app's Day scale (min one line). */
+const leafPx = (task: DemoTask) => Math.round(Math.max(38, Math.min(120, 30 + taskTotalMin(task) * 0.32)))
+/** Minutes per pixel when stretching a leaf's bottom edge. */
+const STRETCH_MIN_PER_PX = 1.25
+const SWIPE_DONE = 0.38
 
-const POKE_LINES = [
-  'try ticking a leaf →',
-  'one clock, zero guesswork',
-  'tweak +15m, watch it flip',
-  'works offline on your device',
-]
-
-function burstSparks(anchor: HTMLElement | null) {
-  if (S.RM || !anchor) return
-  const host = anchor.closest<HTMLElement>('.ld-r')
-  if (!host) return
-  const ar = anchor.getBoundingClientRect()
-  const hr = host.getBoundingClientRect()
-  const cx = ar.left - hr.left + ar.width / 2
-  const cy = ar.top - hr.top + ar.height / 2
-  const vecs = [
-    [-22, -16],
-    [22, -16],
-    [-26, 2],
-    [26, 2],
-    [-14, 18],
-    [14, 18],
-  ]
-  vecs.forEach(([dx, dy], idx) => {
+function sparks(host: HTMLElement, x: number, y: number) {
+  if (S.RM) return
+  ;[
+    [-20, -14],
+    [20, -14],
+    [-24, 4],
+    [24, 4],
+    [-12, 16],
+    [12, 16],
+  ].forEach(([dx, dy], i) => {
     const sp = document.createElement('i')
-    sp.className = 'ld-spk' + (idx % 2 ? ' alt' : '')
+    sp.className = 'ld-spk' + (i % 2 ? ' alt' : '')
     sp.setAttribute('aria-hidden', 'true')
-    sp.style.left = Math.round(cx) + 'px'
-    sp.style.top = Math.round(cy) + 'px'
+    sp.style.left = Math.round(x) + 'px'
+    sp.style.top = Math.round(y) + 'px'
     sp.style.setProperty('--dx', dx + 'px')
     sp.style.setProperty('--dy', dy + 'px')
     host.appendChild(sp)
-    setTimeout(() => sp.remove(), 380)
+    setTimeout(() => sp.remove(), 420)
   })
 }
 
@@ -144,9 +78,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
   if (document.getElementById('landing')) return
   const revisit = !!opts?.revisit
   let demo: DemoState = createDemoState('focus')
-  let selectedId: string | null = demo.tasks[0]?.id ?? null
   let lastFin = ''
-  let pokeIdx = 0
 
   const el = document.createElement('section')
   el.id = 'landing'
@@ -154,20 +86,15 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
   el.innerHTML =
     '<div class="ld-in">' +
     '<div class="ld-l">' +
-    '<div class="ld-topMark">' +
-    SLASH_SVG +
-    '<button type="button" class="ld-mascot" id="ldMascot" aria-label="Poke doneby pixel companion">' +
-    '<span class="ld-spr" id="ldSpr"></span>' +
-    '<span class="ld-say" id="ldSay">try the live demo →</span>' +
-    '</button>' +
-    '</div>' +
-    '<h1 class="ld-logo"><span>done</span><span class="sl">/</span><span>by</span></h1>' +
-    '<p class="ld-q">Get your day done.</p>' +
-    '<p class="ld-b">Map your day as a pixel tree of tasks. done/by adds up every task, rep and break into one live finish time — then guides you through it, one leaf at a time.</p>' +
+    '<h1 class="ld-logo">' +
+    WORDMARK('ld-word') +
+    '</h1>' +
+    '<p class="ld-q">Know <mark class="ld-hi">when you’ll be done</mark>, then <mark class="ld-hi">get it done</mark>.</p>' +
+    '<p class="ld-b">Plan your day as a pixel tree. Every task, rep and break adds up to one live finish time.</p>' +
     '<ul class="ld-pillars" aria-label="How doneby works">' +
-    '<li><b>01</b> map leaves</li>' +
-    '<li><b>02</b> see done by</li>' +
-    '<li><b>03</b> hit play</li>' +
+    '<li><b>01</b>map leaves</li>' +
+    '<li><b>02</b>see done by</li>' +
+    '<li><b>03</b>hit play</li>' +
     '</ul>' +
     '<div class="ld-acts">' +
     '<button type="button" class="ld-go" id="ldGo">' +
@@ -177,44 +104,19 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     '</div>' +
     '<small class="ld-f">Free · works offline · your plans stay on this device</small>' +
     '</div>' +
-    '<div class="ld-r" aria-label="Interactive finish-time demo">' +
-    '<span class="crn" aria-hidden="true"></span>' +
-    '<div class="ld-tabs" role="tablist" aria-label="Example plans">' +
-    DEMO_PRESETS.map(
-      p =>
-        '<button type="button" class="ld-tab" role="tab" data-preset="' +
-        p.id +
-        '" aria-selected="' +
-        (p.id === demo.presetId ? 'true' : 'false') +
-        '">' +
-        esc(p.label) +
-        '</button>',
-    ).join('') +
-    '</div>' +
-    '<div class="ld-hero">' +
-    '<div class="ld-krow">' +
-    '<span class="ld-k">done by</span>' +
-    '<span class="ld-chip" id="ldChip" hidden></span>' +
-    '</div>' +
+    '<div class="ld-r" aria-label="Interactive example day">' +
+    '<div class="ld-bar">' +
+    WORDMARK('ld-brand') +
     '<b class="ld-t dot" id="ldFin" aria-live="polite"></b>' +
-    '<div class="ld-sub" id="ldSub"></div>' +
-    '<div class="ld-bar" aria-hidden="true"><i id="ldBarI"></i></div>' +
-    '<div class="ld-barl"><span id="ldBarA"></span><span id="ldBarB"></span></div>' +
+    '<span class="ld-chip" id="ldChip" hidden></span>' +
+    '<button type="button" class="ld-reset" id="ldReset" aria-label="Reset the example" title="Reset">↺</button>' +
     '</div>' +
-    '<ol class="ld-tree" id="ldTree"></ol>' +
-    '<div class="ld-ctrl" aria-label="Demo controls">' +
-    '<div class="ld-stepGrp">' +
-    '<span class="ld-target" id="ldTarget"></span>' +
-    '<button type="button" class="ld-btn" id="ldMinus" aria-label="Subtract 15 minutes">−15m</button>' +
-    '<button type="button" class="ld-btn" id="ldPlus" aria-label="Add 15 minutes">+15m</button>' +
+    '<div class="ld-stage">' +
+    '<div class="ld-cap wake" aria-hidden="true"><i></i><span id="ldStart"></span></div>' +
+    '<ol class="ld-tree" id="ldTree" aria-label="Example day: drag to reorder, swipe to tick, stretch to change length"></ol>' +
+    '<div class="ld-cap fin" aria-hidden="true"><i></i><span>finish</span><b id="ldEnd"></b></div>' +
     '</div>' +
-    '<div class="ld-actGrp">' +
-    '<button type="button" class="ld-btn ld-bonus" id="ldBonus"></button>' +
-    '<button type="button" class="ld-btn ld-tickBtn" id="ldTickFirst"></button>' +
-    '<button type="button" class="ld-btn ld-reset" id="ldReset" aria-label="Reset demo" title="Reset demo">↺</button>' +
-    '</div>' +
-    '</div>' +
-    '<small class="ld-note">live sandbox · nothing saved until you press get started</small>' +
+    '<p class="ld-hint" aria-hidden="true"><span>↕ drag</span><span>→ swipe done</span><span>⇣ stretch</span></p>' +
     '</div></div>'
 
   document.body.appendChild(el)
@@ -222,44 +124,37 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
 
   const go = el.querySelector<HTMLButtonElement>('#ldGo')!
   const replay = el.querySelector<HTMLButtonElement>('#ldReplay')
-  const sprHost = el.querySelector<HTMLElement>('#ldSpr')!
-  const sayEl = el.querySelector<HTMLElement>('#ldSay')!
-  const mascotBtn = el.querySelector<HTMLButtonElement>('#ldMascot')!
   const finEl = el.querySelector<AnimEl>('#ldFin')!
   const chipEl = el.querySelector<HTMLElement>('#ldChip')!
-  const subEl = el.querySelector<HTMLElement>('#ldSub')!
-  const barI = el.querySelector<HTMLElement>('#ldBarI')!
-  const barA = el.querySelector<HTMLElement>('#ldBarA')!
-  const barB = el.querySelector<HTMLElement>('#ldBarB')!
+  const startEl = el.querySelector<HTMLElement>('#ldStart')!
+  const endEl = el.querySelector<HTMLElement>('#ldEnd')!
   const treeEl = el.querySelector<HTMLOListElement>('#ldTree')!
-  const targetEl = el.querySelector<HTMLElement>('#ldTarget')!
-  const minusBtn = el.querySelector<HTMLButtonElement>('#ldMinus')!
-  const plusBtn = el.querySelector<HTMLButtonElement>('#ldPlus')!
-  const bonusBtn = el.querySelector<HTMLButtonElement>('#ldBonus')!
-  const tickFirstBtn = el.querySelector<HTMLButtonElement>('#ldTickFirst')!
   const resetBtn = el.querySelector<HTMLButtonElement>('#ldReset')!
-  const tabBtns = [...el.querySelectorAll<HTMLButtonElement>('.ld-tab')]
+  const stage = el.querySelector<HTMLElement>('.ld-stage')!
 
-  mountSprite(sprHost, LANDING_SPRITE)
-
-  const react = (line: string, animate = true) => {
-    sayEl.textContent = line
-    if (animate) playSprite(sprHost, LANDING_SPRITE)
+  /** Remember where each leaf is, render, then glide every leaf from its old place (FLIP). */
+  const renderFlip = (skipId?: string) => {
+    const was = new Map<string, number>()
+    for (const li of treeEl.children as HTMLCollectionOf<HTMLElement>)
+      if (li.dataset.id) was.set(li.dataset.id, li.getBoundingClientRect().top)
+    renderDemo()
+    if (S.RM) return
+    for (const li of treeEl.children as HTMLCollectionOf<HTMLElement>) {
+      const id = li.dataset.id!
+      if (id === skipId || !was.has(id)) continue
+      const dy = was.get(id)! - li.getBoundingClientRect().top
+      if (Math.abs(dy) > 1)
+        li.animate([{ translate: '0 ' + Math.round(dy) + 'px' }, { translate: '0 0' }], {
+          duration: 220,
+          easing: 'cubic-bezier(.2,.8,.2,1)',
+        })
+    }
   }
 
-  const renderDemo = (opts?: { sparkEl?: HTMLElement | null }) => {
-    const preset = getDemoPreset(demo.presetId)
+  const renderDemo = () => {
     const proj = projectDemo(demo)
     const activeId = activeDemoTaskId(demo)
-    selectedId = pickAdjustableTaskId(demo, selectedId)
-    const selectedTask = selectedId ? demo.tasks.find(t => t.id === selectedId) : undefined
 
-    // Preset tabs
-    tabBtns.forEach(btn => {
-      btn.setAttribute('aria-selected', btn.dataset.preset === demo.presetId ? 'true' : 'false')
-    })
-
-    // Live Doto done-by split-flap
     if (!lastFin) {
       finEl.innerHTML = proj.doneBy
         .split('')
@@ -270,8 +165,6 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
       flipTo(finEl, proj.doneBy)
       lastFin = proj.doneBy
     }
-
-    // Delta / completion chip
     if (proj.allDone) {
       chipEl.hidden = false
       chipEl.textContent = 'all done'
@@ -282,54 +175,35 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
       chipEl.className = 'ld-chip ' + (proj.deltaMin > 0 ? 'bad' : 'ok')
     } else {
       chipEl.hidden = true
-      chipEl.textContent = ''
     }
+    startEl.textContent = 'wake · ' + formatDemoMin(demo.startMin)
+    endEl.textContent = proj.doneBy
+    resetBtn.disabled = !isDemoModified(demo)
 
-    // Sub-line & progress bar
-    subEl.textContent = proj.allDone
-      ? 'all ' + proj.totalCount + ' leaves done · finished at ' + formatDemoMin(demo.startMin)
-      : 'starts ' + formatDemoMin(demo.startMin) + ' · ' + formatSpanMin(proj.remainingMin) + ' left'
-    barI.style.width = proj.progressPct + '%'
-    barI.classList.toggle('full', proj.allDone)
-    barA.textContent = proj.doneCount + ' / ' + proj.totalCount + ' done'
-    barB.textContent = preset.tagline
-
-    // Square-pixel leaf spine (keyed updates so ticking/tweaking never flashes or drops button focus)
+    // keyed rows: reordering moves the same elements, so focus and pointer capture survive
     const existing = new Map<string, HTMLLIElement>()
-    for (const li of [...treeEl.children] as HTMLLIElement[]) {
+    for (const li of [...treeEl.children] as HTMLLIElement[])
       if (li.dataset.id) existing.set(li.dataset.id, li)
-    }
     const wanted = new Set(demo.tasks.map(t => t.id))
-    for (const [id, li] of existing) {
-      if (!wanted.has(id)) {
-        li.remove()
-        existing.delete(id)
-      }
-    }
+    for (const [id, li] of existing) if (!wanted.has(id)) li.remove()
     demo.tasks.forEach((task, idx) => {
       const tp = proj.tasks[task.id]
-      const isCur = task.id === activeId
-      const isSel = task.id === selectedId && !task.done
       let li = existing.get(task.id)
-      const isNew = !li
       if (!li) {
         li = document.createElement('li')
         li.dataset.id = task.id
         li.innerHTML =
           '<span class="ld-node" aria-hidden="true"></span>' +
-          '<div class="ld-leaf">' +
-          '<button type="button" class="ld-leafBody" data-sel="' +
-          esc(task.id) +
-          '">' +
-          '<span class="ld-tm"></span>' +
+          '<div class="ld-leaf" tabindex="0" role="button">' +
+          '<span class="ld-sweep" aria-hidden="true"></span>' +
+          '<span class="ld-ic" aria-hidden="true"></span>' +
           '<span class="ld-nm"></span>' +
+          '<span class="ld-tm"></span>' +
           '<i class="ld-dur"></i>' +
-          '</button>' +
-          '<button type="button" class="ld-tick" data-tick="' +
-          esc(task.id) +
-          '">' +
+          '<span class="ld-ok" aria-hidden="true">' +
           PX_CHECK +
-          '</button>' +
+          '</span>' +
+          '<span class="ld-grow" aria-hidden="true"></span>' +
           '</div>'
       }
       li.className = [
@@ -337,136 +211,181 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
         task.side,
         task.size,
         task.done ? 'done' : '',
-        isCur ? 'cur' : '',
-        isSel ? 'sel' : '',
-        isNew ? 'enter' : '',
+        task.id === activeId ? 'cur' : '',
       ]
         .filter(Boolean)
         .join(' ')
-      const bodyBtn = li.querySelector<HTMLButtonElement>('.ld-leafBody')!
-      bodyBtn.setAttribute('aria-pressed', isSel ? 'true' : 'false')
-      li.querySelector<HTMLElement>('.ld-tm')!.textContent = tp.startLabel
+      const leaf = li.querySelector<HTMLElement>('.ld-leaf')!
+      leaf.style.setProperty('--lh', leafPx(task) + 'px')
+      leaf.setAttribute(
+        'aria-label',
+        task.title +
+          ', ' +
+          tp.durLabel +
+          (task.done ? ', done' : ', starts ' + tp.startLabel) +
+          '. Space ticks, Alt+arrows move, + and − change length.',
+      )
+      leaf.setAttribute('aria-pressed', String(task.done))
+      li.querySelector<HTMLElement>('.ld-ic')!.textContent = task.icon || '•'
       li.querySelector<HTMLElement>('.ld-nm')!.textContent = task.title
+      li.querySelector<HTMLElement>('.ld-tm')!.textContent = task.done
+        ? 'done'
+        : tp.startLabel + '–' + tp.endLabel
       li.querySelector<HTMLElement>('.ld-dur')!.textContent = tp.durLabel
-      const tickBtn = li.querySelector<HTMLButtonElement>('.ld-tick')!
-      tickBtn.setAttribute('aria-label', (task.done ? 'Mark undone: ' : 'Tick done: ') + task.title)
-      tickBtn.setAttribute('aria-pressed', task.done ? 'true' : 'false')
       if (treeEl.children[idx] !== li) treeEl.insertBefore(li, treeEl.children[idx] || null)
     })
-
-    // Interactive controls
-    targetEl.textContent = selectedTask ? selectedTask.title : 'Day complete'
-    minusBtn.disabled = !selectedTask || selectedTask.minutes <= DEMO_MIN_TASK_MIN
-    plusBtn.disabled = !selectedTask || selectedTask.minutes >= DEMO_MAX_TASK_MIN
-
-    bonusBtn.innerHTML = demo.bonusAdded
-      ? '− ' + esc(preset.bonusTask.title)
-      : '+ ' + esc(preset.bonusTask.title) + ' <i>' + preset.bonusTask.minutes + 'm</i>'
-    bonusBtn.setAttribute('aria-pressed', demo.bonusAdded ? 'true' : 'false')
-    bonusBtn.classList.toggle('on', demo.bonusAdded)
-
-    if (proj.allDone) {
-      tickFirstBtn.textContent = '↺ Replay plan'
-      tickFirstBtn.classList.add('replay')
-    } else {
-      tickFirstBtn.innerHTML = PX_CHECK + ' Tick next'
-      tickFirstBtn.classList.remove('replay')
-    }
-
-    resetBtn.disabled = !isDemoModified(demo)
-
-    if (opts?.sparkEl) burstSparks(opts.sparkEl)
   }
 
-  // Preset tab clicks
-  tabBtns.forEach(btn => {
-    btn.onclick = () => {
-      const id = btn.dataset.preset as DemoPresetId
-      if (!id || id === demo.presetId) return
-      demo = switchDemoPreset(id)
-      selectedId = demo.tasks[0]?.id ?? null
+  const tick = (id: string, leaf: HTMLElement | null) => {
+    const was = demo.tasks.find(t => t.id === id)
+    demo = toggleTaskDone(demo, id)
+    renderDemo()
+    if (leaf && was && !was.done) {
+      const sr = stage.getBoundingClientRect(),
+        lr = leaf.getBoundingClientRect()
+      sparks(stage, lr.left - sr.left + lr.width / 2, lr.top - sr.top + lr.height / 2)
+    }
+  }
+
+  // ---- pointer gestures: vertical drag reorders, horizontal swipe ticks, the bottom edge stretches ----
+  type Gest = {
+    id: string
+    li: HTMLElement
+    leaf: HTMLElement
+    x0: number
+    y0: number
+    mode: 'none' | 'drag' | 'swipe' | 'grow'
+    min0: number
+    top0: number
+    /** the lifted leaf's current vertical offset (px) */
+    ty: number
+  }
+  let g: Gest | null = null
+
+  treeEl.addEventListener('pointerdown', e => {
+    const leaf = (e.target as HTMLElement).closest<HTMLElement>('.ld-leaf')
+    if (!leaf || e.button > 0) return
+    const li = leaf.closest<HTMLElement>('.ld-row')!
+    const task = demo.tasks.find(t => t.id === li.dataset.id)
+    if (!task) return
+    g = {
+      id: task.id,
+      li,
+      leaf,
+      x0: e.clientX,
+      y0: e.clientY,
+      mode: (e.target as HTMLElement).closest('.ld-grow') && !task.done ? 'grow' : 'none',
+      min0: task.minutes,
+      top0: li.getBoundingClientRect().top,
+      ty: 0,
+    }
+    try {
+      leaf.setPointerCapture(e.pointerId)
+    } catch {
+      /* ignore */
+    }
+    e.preventDefault()
+  })
+
+  treeEl.addEventListener('pointermove', e => {
+    if (!g) return
+    const dx = e.clientX - g.x0,
+      dy = e.clientY - g.y0
+    if (g.mode === 'none') {
+      if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return
+      g.mode = Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'drag'
+      g.li.classList.add(g.mode === 'drag' ? 'lifting' : 'swiping')
+    }
+    if (g.mode === 'grow') {
+      const task = demo.tasks.find(t => t.id === g!.id)!
+      const per = Math.max(1, task.reps && task.reps > 1 ? task.reps : 1)
+      const next = setTaskDuration(demo, g.id, g.min0 + (dy * STRETCH_MIN_PER_PX) / per)
+      if (next !== demo) {
+        demo = next
+        renderDemo()
+      }
+      return
+    }
+    if (g.mode === 'swipe') {
+      const w = g.leaf.offsetWidth || 1
+      const p = Math.max(-1, Math.min(1, dx / w))
+      g.leaf.style.translate = Math.round(dx * 0.6) + 'px 0'
+      g.leaf.style.setProperty('--sw', Math.abs(p).toFixed(3))
+      g.leaf.classList.toggle('ready', Math.abs(p) >= SWIPE_DONE)
+      return
+    }
+    // drag: find the slot under the pointer from the other leaves' middles
+    const rows = [...treeEl.children] as HTMLElement[]
+    let to = 0
+    rows.forEach(r => {
+      if (r === g!.li) return
+      const rr = r.getBoundingClientRect()
+      if (e.clientY > rr.top + rr.height / 2) to++
+    })
+    const from = rows.indexOf(g.li)
+    if (to !== from) {
+      demo = moveDemoTask(demo, g.id, to)
+      renderFlip(g.id)
+    }
+    // keep the lifted leaf under the pointer wherever its row now sits
+    const layoutTop = g.li.getBoundingClientRect().top - g.ty
+    g.ty = Math.round(g.top0 + dy - layoutTop)
+    g.li.style.translate = '0 ' + g.ty + 'px'
+  })
+
+  const endGesture = () => {
+    if (!g) return
+    const { li, leaf, mode, id } = g
+    g = null
+    li.classList.remove('lifting', 'swiping')
+    if (mode === 'swipe') {
+      const ready = leaf.classList.contains('ready')
+      leaf.classList.remove('ready')
+      leaf.style.translate = ''
+      leaf.style.removeProperty('--sw')
+      if (ready) tick(id, leaf)
+    } else if (mode === 'drag' && li.style.translate) {
+      const from = li.style.translate
+      li.style.translate = ''
+      if (!S.RM)
+        li.animate([{ translate: from }, { translate: '0 0' }], { duration: 160, easing: 'ease-out' })
+    } else if (mode === 'none') {
+      leaf.focus()
+    }
+  }
+  treeEl.addEventListener('pointerup', endGesture)
+  treeEl.addEventListener('pointercancel', endGesture)
+
+  // keyboard: Space/Enter ticks, Alt+↑/↓ moves, + / − change length
+  treeEl.addEventListener('keydown', e => {
+    const leaf = (e.target as HTMLElement).closest<HTMLElement>('.ld-leaf')
+    if (!leaf) return
+    const id = leaf.closest<HTMLElement>('.ld-row')!.dataset.id!
+    const idx = demo.tasks.findIndex(t => t.id === id)
+    const task = demo.tasks[idx]
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault()
+      tick(id, leaf)
+    } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault()
+      demo = moveDemoTask(demo, id, idx + (e.key === 'ArrowUp' ? -1 : 1))
+      renderFlip()
+      leaf.focus()
+    } else if ((e.key === '+' || e.key === '=' || e.key === '-' || e.key === '−') && !task.done) {
+      e.preventDefault()
+      demo = setTaskDuration(
+        demo,
+        id,
+        task.minutes + (e.key === '-' || e.key === '−' ? -1 : 1) * DEMO_MIN_TASK_MIN * 3,
+      )
       renderDemo()
-      react(getDemoPreset(id).label.toLowerCase() + ' loaded')
     }
   })
 
-  // Tree leaf interactions (select for duration tweak, or tick done)
-  treeEl.onclick = e => {
-    const target = e.target as HTMLElement
-    const tickBtn = target.closest<HTMLButtonElement>('[data-tick]')
-    if (tickBtn) {
-      const id = tickBtn.dataset.tick!
-      const prev = demo.tasks.find(t => t.id === id)
-      demo = toggleTaskDone(demo, id)
-      const proj = projectDemo(demo)
-      renderDemo({ sparkEl: prev && !prev.done ? finEl : null })
-      if (proj.allDone) react('all done! nice work.')
-      else if (prev && !prev.done) react('done by → ' + proj.doneBy)
-      else react('back on the tree')
-      return
-    }
-    const selBtn = target.closest<HTMLButtonElement>('[data-sel]')
-    if (selBtn) {
-      const id = selBtn.dataset.sel!
-      const task = demo.tasks.find(t => t.id === id)
-      if (!task || task.done) return
-      selectedId = id
-      renderDemo()
-      react('selected: ' + task.title.toLowerCase(), false)
-    }
-  }
-
-  // Duration ±15m buttons
-  const stepSelected = (delta: number, btn: HTMLButtonElement) => {
-    const id = pickAdjustableTaskId(demo, selectedId)
-    if (!id) return
-    const next = adjustTaskDuration(demo, id, delta)
-    if (next === demo) return
-    demo = next
-    const proj = projectDemo(demo)
-    renderDemo({ sparkEl: btn })
-    react((delta > 0 ? '+15m → ' : '−15m → ') + proj.doneBy)
-  }
-  minusBtn.onclick = () => stepSelected(-DEMO_STEP_MIN, minusBtn)
-  plusBtn.onclick = () => stepSelected(DEMO_STEP_MIN, plusBtn)
-
-  // Toggle sample bonus activity
-  bonusBtn.onclick = () => {
-    const adding = !demo.bonusAdded
-    demo = toggleBonusTask(demo)
-    const proj = projectDemo(demo)
-    renderDemo({ sparkEl: adding ? bonusBtn : null })
-    react(adding ? '+leaf → ' + proj.doneBy : 'snipped → ' + proj.doneBy)
-  }
-
-  // Tick first remaining item (or replay if all done)
-  tickFirstBtn.onclick = () => {
-    const projBefore = projectDemo(demo)
-    if (projBefore.allDone) {
-      demo = createDemoState(demo.presetId)
-      selectedId = demo.tasks[0]?.id ?? null
-      renderDemo()
-      react('fresh day, ready!')
-      return
-    }
-    demo = tickFirstTodo(demo)
-    const proj = projectDemo(demo)
-    renderDemo({ sparkEl: finEl })
-    react(proj.allDone ? 'all done! nice work.' : 'ticked → ' + proj.doneBy)
-  }
-
-  // Reset demo
   resetBtn.onclick = () => {
     if (!isDemoModified(demo)) return
     demo = createDemoState(demo.presetId)
-    selectedId = demo.tasks[0]?.id ?? null
-    renderDemo()
-    react('reset to baseline')
-  }
-
-  // Poke pixel companion
-  mascotBtn.onclick = () => {
-    react(POKE_LINES[pokeIdx++ % POKE_LINES.length])
+    renderFlip()
   }
 
   renderDemo()
@@ -493,9 +412,5 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     }
     dismiss(onStart)
   }
-  if (replay) {
-    replay.onclick = () => {
-      dismiss(() => openOnboarding({ replay: true }))
-    }
-  }
+  if (replay) replay.onclick = () => dismiss(() => openOnboarding({ replay: true }))
 }
