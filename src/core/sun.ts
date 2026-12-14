@@ -190,14 +190,7 @@ interface SkyPoint {
   color: string
 }
 
-function solarControlPoints(t0: number, t1: number, city: { lat: number; lon: number }): SkyPoint[] {
-  const d0 = Math.floor(t0 / DAY_MS) - 2
-  const d1 = Math.floor(t1 / DAY_MS) + 2
-  const spans: { rise: number; set: number }[] = []
-  for (let d = d0; d <= d1; d++) {
-    const s = sunTimes(d * DAY_MS + 432e5, city.lat, city.lon)
-    if (s.rise !== null && s.set !== null) spans.push({ rise: s.rise, set: s.set })
-  }
+function buildControlPointsFromSpans(spans: { rise: number; set: number }[]): SkyPoint[] {
   spans.sort((a, b) => a.rise - b.rise)
   const pts: SkyPoint[] = []
   for (let i = 0; i < spans.length; i++) {
@@ -230,8 +223,19 @@ function solarControlPoints(t0: number, t1: number, city: { lat: number; lon: nu
   return pts
 }
 
-function colorAtPoint(t: number, pts: SkyPoint[], city: { lat: number; lon: number }): string {
-  if (!pts.length) return skyPhaseAt(t, city) === 'day' ? SKY_COLORS.day : SKY_COLORS.night
+function solarControlPoints(t0: number, t1: number, city: { lat: number; lon: number }): SkyPoint[] {
+  const d0 = Math.floor(t0 / DAY_MS) - 2
+  const d1 = Math.floor(t1 / DAY_MS) + 2
+  const spans: { rise: number; set: number }[] = []
+  for (let d = d0; d <= d1; d++) {
+    const s = sunTimes(d * DAY_MS + 432e5, city.lat, city.lon)
+    if (s.rise !== null && s.set !== null) spans.push({ rise: s.rise, set: s.set })
+  }
+  return buildControlPointsFromSpans(spans)
+}
+
+function colorAtPoint(t: number, pts: SkyPoint[], fallbackPhase: SkyPhase): string {
+  if (!pts.length) return fallbackPhase === 'day' ? SKY_COLORS.day : SKY_COLORS.night
   if (t <= pts[0].t) return pts[0].color
   if (t >= pts[pts.length - 1].t) return pts[pts.length - 1].color
   for (let i = 0; i < pts.length - 1; i++) {
@@ -246,6 +250,21 @@ function colorAtPoint(t: number, pts: SkyPoint[], city: { lat: number; lon: numb
     }
   }
   return SKY_COLORS.night
+}
+
+function phaseFromSpans(t: number, spans: { rise: number; set: number }[]): SkyPhase {
+  let inDawn = false
+  let inDusk = false
+  for (const s of spans) {
+    const tw = Math.min(TWILIGHT_MS, Math.max(0, (s.set - s.rise) / 2))
+    if (t > s.rise + tw && t < s.set - tw) return 'day'
+    const mid = (s.rise + s.set) / 2
+    if (t >= s.rise - TWILIGHT_MS && t <= s.rise + tw && t < mid) inDawn = true
+    if (t >= s.set - tw && t <= s.set + TWILIGHT_MS && t >= mid) inDusk = true
+  }
+  if (inDusk) return 'dusk'
+  if (inDawn) return 'dawn'
+  return 'night'
 }
 
 /**
@@ -270,13 +289,69 @@ export function skyGradientStops(t0: number, t1: number, city: { lat: number; lo
   }
   const pts = solarControlPoints(t0, t1, city)
   const span = t1 - t0
-  const stops: SkyStop[] = [
-    { pos: 0, t: t0, phase: skyPhaseAt(t0, city), color: colorAtPoint(t0, pts, city) },
-  ]
+  const p0 = skyPhaseAt(t0, city),
+    p1 = skyPhaseAt(t1, city)
+  const stops: SkyStop[] = [{ pos: 0, t: t0, phase: p0, color: colorAtPoint(t0, pts, p0) }]
   for (const p of pts) {
     if (p.t <= t0 + 1000 || p.t >= t1 - 1000) continue
     stops.push({ pos: (p.t - t0) / span, t: p.t, phase: p.phase, color: p.color })
   }
-  stops.push({ pos: 1, t: t1, phase: skyPhaseAt(t1, city), color: colorAtPoint(t1, pts, city) })
+  stops.push({ pos: 1, t: t1, phase: p1, color: colorAtPoint(t1, pts, p1) })
+  return stops
+}
+
+/**
+ * Fallback synthetic solar curve when no city is chosen (derived from usual wake & bed minutes in [0, 1440)).
+ * Dawn sits near wake (clamped to 05:00..09:00) and dusk sits ~2h before bed (clamped to 17:00..21:30),
+ * guaranteeing `00:00` and `24:00` always resolve to identical `SKY_COLORS.night` tokens for seamless day looping.
+ */
+export function syntheticSkyStops(t0: number, t1: number, wakeMin = 420, bedMin = 1380): SkyStop[] {
+  const normWake = ((wakeMin % 1440) + 1440) % 1440
+  const normBedRaw = ((bedMin % 1440) + 1440) % 1440
+  const riseMin = Math.max(300, Math.min(540, normWake)) // 05:00 .. 09:00
+  const effBed = normBedRaw <= riseMin + 240 ? normBedRaw + 1440 : normBedRaw
+  const setMin = Math.max(1020, Math.min(1290, effBed - 120)) // 17:00 .. 21:30
+
+  const startDay = new Date(Math.min(t0, t1))
+  startDay.setHours(0, 0, 0, 0)
+  const endDay = new Date(Math.max(t0, t1))
+  endDay.setHours(0, 0, 0, 0)
+
+  const spans: { rise: number; set: number }[] = []
+  const cursor = new Date(startDay)
+  cursor.setDate(cursor.getDate() - 1)
+  const limit = endDay.getTime() + DAY_MS
+  while (cursor.getTime() <= limit) {
+    const mid = cursor.getTime()
+    spans.push({ rise: mid + riseMin * 60_000, set: mid + setMin * 60_000 })
+    cursor.setDate(cursor.getDate() + 1)
+  }
+
+  if (t1 <= t0) {
+    const phase = phaseFromSpans(t0, spans)
+    const color =
+      phase === 'day'
+        ? SKY_COLORS.day
+        : phase === 'dawn'
+          ? SKY_COLORS.dawn
+          : phase === 'dusk'
+            ? SKY_COLORS.dusk
+            : SKY_COLORS.night
+    return [
+      { pos: 0, t: t0, phase, color },
+      { pos: 1, t: t0, phase, color },
+    ]
+  }
+
+  const pts = buildControlPointsFromSpans(spans)
+  const span = t1 - t0
+  const p0 = phaseFromSpans(t0, spans),
+    p1 = phaseFromSpans(t1, spans)
+  const stops: SkyStop[] = [{ pos: 0, t: t0, phase: p0, color: colorAtPoint(t0, pts, p0) }]
+  for (const p of pts) {
+    if (p.t <= t0 + 1000 || p.t >= t1 - 1000) continue
+    stops.push({ pos: (p.t - t0) / span, t: p.t, phase: p.phase, color: p.color })
+  }
+  stops.push({ pos: 1, t: t1, phase: p1, color: colorAtPoint(t1, pts, p1) })
   return stops
 }

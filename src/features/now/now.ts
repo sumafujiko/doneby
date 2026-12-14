@@ -2,22 +2,39 @@
 import type { Day, Item } from '../../core/types'
 import { breakDef } from '../../core/breaks'
 import { KIT } from '../../core/content'
-import { D, cur, elapsed, inRep, info, isPlay, isRep, tid, todo } from '../../core/plan'
+import {
+  D,
+  cur,
+  elapsed,
+  inRep,
+  info,
+  isPlay,
+  isRep,
+  isViewingToday,
+  project,
+  tid,
+  todo,
+  viewDate,
+} from '../../core/plan'
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
+import { simTimerProgress, simTimerRemaining } from '../../core/onboarding'
 import { S } from '../../core/state'
 import { save, saveSet, writeRest } from '../../core/store'
-import { pad } from '../../core/time'
+import { hm, pad, parseLocalDate } from '../../core/time'
 import { $, esc } from '../../core/util'
-import { ding } from '../../fx/sound'
+import { ding, unlockAudio } from '../../fx/sound'
 import { PX_CHECK } from '../../fx/icons'
 import { dismissRest, markDone, repDone, stopRest, toggleTimer } from '../spine/actions'
 import { repsDoneOf } from '../../core/reps'
 import { checksDone, hasChecks, toggleCheck } from '../../core/checklist'
-import { render } from '../render'
+import { autoTimer, render } from '../render'
 import { openAdd } from '../sheets/add'
 import { openSkip } from '../sheets/sheet'
 import { curLang, t } from '../settings/lang'
+import { openWake } from '../spine/caps'
+import { getSimTimerState } from '../onboarding/quest'
 import { setMode } from '../spine/mode'
+import { goToToday } from '../spine/scale'
 import { repSegs, start } from '../spine/tree'
 import { moduleIdOf, sizeName, userModule, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
@@ -44,9 +61,38 @@ const restPct = (r: RestState, rem: number) =>
   Math.max(0, Math.min(100, (1 - Math.max(0, rem) / (r.minutes * 60000 || 1)) * 100))
 
 function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
-  if (!d.startedAt) return 'pre' + todo().length + '|' + curLang()
-  if (!c) return 'end|' + curLang()
+  const vd = viewDate()
+  if (!isViewingToday()) {
+    const td = todo()
+    return 'future|' + vd + '|' + td.length + '|' + (td.length ? hm(project().end) : '') + '|' + curLang()
+  }
+  if (!d.startedAt) {
+    const td = todo(),
+      first = td[0],
+      sim = getSimTimerState()
+    return (
+      'pre|' +
+      vd +
+      '|' +
+      (isPlay() ? 'play' : 'edit') +
+      '|' +
+      (sim ? 'sim:' + sim.item.id : 'nosim') +
+      '|' +
+      td.length +
+      '|' +
+      (first ? first.id + ':' + i0(first) + ':' + first.m : '') +
+      '|' +
+      (td.length ? hm(project().end) : '') +
+      '|' +
+      (S.set.wake === false ? 'nw' : 'w') +
+      '|' +
+      curLang()
+    )
+  }
+  if (!c) return 'end|' + vd + '|' + curLang()
   return (
+    vd +
+    '|' +
     c.id +
     '|' +
     (c.repsDone || 0) +
@@ -376,15 +422,108 @@ function renderFullNow(
 export function renderNow() {
   const d = D(),
     el = $('now'),
-    c = cur()
-  if (S.rest && (!c || S.rest.itemId !== c.id || !d.startedAt)) stopRest()
-  const resting = !!(isPlay() && S.rest && c && S.rest.itemId === c.id)
+    c = cur(),
+    onToday = isViewingToday()
+  if (onToday && S.rest && (!c || S.rest.itemId !== c.id || !d.startedAt)) stopRest()
+  const resting = !!(onToday && isPlay() && S.rest && c && S.rest.itemId === c.id)
   const key = nowRenderKey(d, c, resting)
-  if (el.dataset.key === key && key !== 'pre0') return
+  if (el.dataset.key === key && !key.startsWith('pre|')) return
   el.dataset.key = key
   fitScan(el)
+  if (!onToday) {
+    const td = todo(),
+      p = project(),
+      dateLbl = parseLocalDate(viewDate()).toLocaleDateString('en-IE', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      })
+    el.innerHTML =
+      '<div class="card nowc futureBanner" role="region" aria-label="Planning tomorrow">' +
+      '<span class="crn"></span>' +
+      '<div class="fbMain"><div class="kind">&gt; TOMORROW · ' +
+      esc(dateLbl) +
+      '</div><p class="det">' +
+      (td.length
+        ? td.length + ' planned · finishes ' + hm(p.end) + ' · today’s live timer stays untouched.'
+        : 'Plan tomorrow here — today’s live timer stays untouched.') +
+      '</p></div>' +
+      '<div class="fbActs"><button type="button" class="p" id="backTodayBtn">↑ Back to today</button></div>' +
+      '</div>'
+    $('backTodayBtn').onclick = goToToday
+    return
+  }
   if (!d.startedAt) {
-    el.innerHTML = todo().length
+    const td = todo()
+    if (isPlay()) {
+      const first = td[0]
+      if (!first) {
+        el.innerHTML = '<div class="card end"><h2>' + esc(t('doneForToday')) + '</h2></div>'
+        return
+      }
+      const fi = info(first),
+        p = project()
+      el.innerHTML =
+        '<div class="card nowc readyPlay" role="region" aria-label="Ready to start your day">' +
+        '<span class="crn"></span>' +
+        '<div class="rpMain"><div class="kind">&gt; NOW · READY</div>' +
+        '<h2>' +
+        (first.ic ? '<span class="ic">' + esc(first.ic) + '</span> ' : '') +
+        esc(fi.t) +
+        '</h2>' +
+        '<p class="det">' +
+        td.length +
+        (td.length === 1 ? ' task' : ' tasks') +
+        ' · done by ' +
+        hm(p.end) +
+        ' if you start now</p></div>' +
+        '<div class="rpActs">' +
+        '<button type="button" class="p" id="startDayBtn">▶ Start ' +
+        esc(fi.t) +
+        '</button>' +
+        (S.set.wake === false
+          ? ''
+          : '<button type="button" class="rpSubBtn" id="startWakeBtn">Wake-up time</button>') +
+        '<button type="button" class="rpSubBtn" id="pEdit">' +
+        esc(t('editPlan')) +
+        '</button>' +
+        '</div></div>'
+      $('startDayBtn').onclick = () => {
+        unlockAudio()
+        start()
+        autoTimer()
+        render()
+      }
+      const wb = document.getElementById('startWakeBtn')
+      if (wb) wb.onclick = openWake
+      $('pEdit').onclick = () => setMode('edit')
+      return
+    }
+    const sim = getSimTimerState()
+    if (sim) {
+      const now = Date.now()
+      const rem = simTimerRemaining(sim.timer, now)
+      const pct = (simTimerProgress(sim.timer, now) * 100).toFixed(1)
+      el.innerHTML =
+        '<div class="card nowc mini simTimer" role="region" aria-label="Simulated onboarding timer">' +
+        '<span class="crn"></span>' +
+        '<span class="kind">&gt; SETUP · SIM</span>' +
+        '<b class="mt"><span class="ic" aria-hidden="true">' +
+        esc(sim.item.ic || '✦') +
+        '</span> ' +
+        esc(sim.item.t) +
+        '</b>' +
+        '<span class="clock" id="simClock">' +
+        fmt(rem) +
+        '</span>' +
+        '<span class="simSub">preview timer · not logged</span>' +
+        '<i class="mbar"><i id="simBar" style="width:' +
+        pct +
+        '%"></i></i>' +
+        '</div>'
+      return
+    }
+    el.innerHTML = td.length
       ? '<p class="hint pre">' + esc(t(S.set.wake === false ? 'tapPlayHint' : 'tapWakeHint')) + '</p>'
       : ''
     if ($('go')) $('go').onclick = start
@@ -518,7 +657,7 @@ export function setTicks(rem: number) {
 }
 /** Live 1-second update for an active Play-mode rest countdown. Plays one soft chime at 00:00, never auto-starts. */
 export function tickRest() {
-  if (!isPlay() || !S.rest) return
+  if (!isViewingToday() || !isPlay() || !S.rest) return
   const r = S.rest,
     rem = restRemaining(r),
     ck = $('rclock'),

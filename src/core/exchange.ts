@@ -3,10 +3,11 @@ import type { DonebyFile, LogEntry, Module, Plan, PlanItem } from './format'
 import { FORMAT } from './format'
 import type { CardTpl, Day, Item } from './types'
 import { DEF } from './content'
+import { reconcileGroups } from './groups'
 import { S } from './state'
-import { DATE, D, isRep, mkFrom, rest, title } from './plan'
+import { D, isRep, isViewingToday, mkFrom, rest, title, viewDate } from './plan'
 import { totalMinutes } from './reps'
-import { atToday, hm } from './time'
+import { atDate, hm } from './time'
 import { clearTimer } from './store'
 import {
   findModule,
@@ -19,8 +20,10 @@ import {
   builtinModules,
 } from './modules'
 
+export type ImportedPlanTpl = CardTpl & { groupId?: string }
+
 /** Card templates from a plan. Modules come from the file first, then the user's, then built-in. */
-export function planTemplates(plan: Plan, fileMods: Module[] = []): CardTpl[] {
+export function planTemplates(plan: Plan, fileMods: Module[] = []): ImportedPlanTpl[] {
   return plan.items.map((pi: PlanItem) => {
     const mod = fileMods.find(m => m.id === pi.module) || findModule(pi.module)
     // built-in library cards keep their key; built-in extras stay custom cards ('c'); user modules use their id
@@ -31,7 +34,7 @@ export function planTemplates(plan: Plan, fileMods: Module[] = []): CardTpl[] {
           ? mod.id
           : undefined
     const reps = pi.reps ?? mod?.reps
-    const t: CardTpl = {
+    const t: ImportedPlanTpl = {
       k,
       t: pi.name || mod?.name || (pi.module ? pi.module.replace(/-/g, ' ') : 'Activity'),
       m: pi.minutes ?? mod?.minutes ?? 30,
@@ -44,6 +47,9 @@ export function planTemplates(plan: Plan, fileMods: Module[] = []): CardTpl[] {
     if (pi.values) t.values = pi.values
     if (pi.breakBefore != null) t.gb = pi.breakBefore
     if (pi.rest != null) t.rest = pi.rest
+    if (pi.checks && pi.checks.length) t.checks = pi.checks.slice()
+    if (pi.group && pi.group.trim()) t.group = pi.group.trim()
+    if (pi.groupId && pi.groupId.trim()) t.groupId = pi.groupId.trim()
     if (!k) t.extra = true
     return t
   })
@@ -59,30 +65,41 @@ export function previewEnd(items: Item[], gapMin: number) {
   return t
 }
 
-/** Put a checked file's plan into today. `replace` keeps coffee and notes; `append` adds to the end. */
+/** Put a checked file's plan into the viewed day. `replace` keeps coffee and notes; `append` adds to the end. */
 export function importFile(f: DonebyFile, mode: 'replace' | 'append') {
   if (f.modules && f.modules.length) saveUserModules(f.modules)
   if (!f.plan) return 0
   const tpl = planTemplates(f.plan, f.modules)
+  const vd = viewDate()
+  const instantiate = (t: ImportedPlanTpl, used: Set<string>): Item => {
+    const it = mkFrom(t, used)
+    if (t.groupId) it.groupId = t.groupId
+    return it
+  }
   if (mode === 'replace') {
     const d = D(),
       keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
-    S.day = Object.assign({ date: DATE }, keep) as Day
+    S.day = Object.assign({ date: vd }, keep) as Day
     if (f.plan.gap != null) S.day.gap = f.plan.gap
     const used = new Set<string>()
-    S.day.items = tpl.map(t => mkFrom(t, used))
-    S.timer = null
-    clearTimer()
+    S.day.items = tpl.map(t => instantiate(t, used))
+    reconcileGroups(S.day.items)
+    S.days.set(vd, S.day)
+    if (isViewingToday()) {
+      S.timer = null
+      clearTimer()
+    }
     S.rowCache.clear()
   } else {
     const d = D(),
       used = new Set(d.items.map(i => i.id))
-    tpl.forEach(t => d.items.push(mkFrom(t, used)))
+    tpl.forEach(t => d.items.push(instantiate(t, used)))
+    reconcileGroups(d.items)
   }
   const d = D()
   if (f.plan.bed) {
-    let t = atToday(f.plan.bed)
-    const ref = d.wokeAt || d.startedAt || Date.now()
+    let t = atDate(f.plan.bed, vd)
+    const ref = d.wokeAt || d.startedAt || (isViewingToday() ? Date.now() : atDate('09:00', vd))
     if (t < ref - 36e5) t += 864e5
     d.bed = t
   }
@@ -91,7 +108,10 @@ export function importFile(f: DonebyFile, mode: 'replace' | 'append') {
 
 /** Today (or any day) as a plan that can be imported again. */
 export function dayToPlan(d: Day): Plan {
-  const p: Plan = { date: d.date, items: d.items.filter(i => i.status !== 'dropped').map(itemToPlan) }
+  const p: Plan = {
+    date: d.date,
+    items: d.items.filter(i => i.status !== 'dropped' && !i.draft).map(itemToPlan),
+  }
   if (d.gap != null) p.gap = d.gap
   if (d.bed) p.bed = hm(d.bed)
   return p
@@ -110,6 +130,9 @@ function itemToPlan(it: Item): PlanItem {
   if (it.gb != null) p.breakBefore = it.gb
   if (it.rest != null) p.rest = it.rest
   if (it.values && Object.keys(it.values).length) p.values = it.values
+  if (it.checks && it.checks.length) p.checks = it.checks.map(c => c.t)
+  if (it.group && it.group.trim()) p.group = it.group.trim()
+  if (it.groupId && it.groupId.trim()) p.groupId = it.groupId.trim()
   if (!p.icon) delete p.icon
   return p
 }

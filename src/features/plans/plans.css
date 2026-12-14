@@ -135,6 +135,256 @@
     accent-color: var(--acc);
     margin: 0;
   }
+  .gchk .gix {
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    font-style: normal;
+    color: var(--mut);
+  }
+  .gpickHint {
+    margin: 2px 0 8px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font:
+      700 11px/1.35 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .gpickHint.ok {
+    border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
+    color: var(--confirm);
+  }
+  .gpickHint.err {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .gpickHint.warn {
+    border-color: var(--line);
+    color: var(--mut);
+  }
+
+  /* create empty group bar & inline group activity editor */
+  .geNewFld {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    margin-bottom: 10px;
+  }
+  .geNewFld button {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    white-space: nowrap;
+  }
+  .geNewFld button:hover,
+  .geNewFld button:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .pcardEmpty {
+    border-style: dashed;
+  }
+  .pcpEmpty {
+    font-style: italic;
+  }
+  .pca .gedit {
+    padding: 0 12px;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .pca .gedit.p {
+    flex: 1;
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .pca .gedit:hover,
+  .pca .gedit:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .pca .gedit.p:hover,
+  .pca .gedit.p:focus-visible {
+    color: var(--on);
+    filter: brightness(1.06);
+  }
+  .geHead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  .geHead button {
+    min-height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .geHead button:hover,
+  .geHead button:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .geHead span {
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .geRule {
+    margin-left: 6px;
+    font:
+      400 10px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: lowercase;
+  }
+  .geList {
+    display: grid;
+    gap: 4px;
+    margin: 4px 0 10px;
+  }
+  .geRow {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .geIdx {
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .geInfo {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+  .geInfo b {
+    font:
+      600 13px/1.2 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .geInfo em {
+    font:
+      400 11px/1 'Space Mono',
+      monospace;
+    font-style: normal;
+    color: var(--mut);
+    white-space: nowrap;
+  }
+  .geActs {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .geActs button {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0 5px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .geActs button:hover:not(:disabled),
+  .geActs button:focus-visible:not(:disabled) {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .geActs button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .geChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 4px 0 10px;
+  }
+  .geChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
+    padding: 3px 7px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      500 11px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .geChip span {
+    font:
+      400 10px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .geChip:hover,
+  .geChip:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .geAddRow {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) 54px 72px auto;
+    gap: 5px;
+    margin: 4px 0 10px;
+  }
+  .geAddRow input,
+  .geAddRow select {
+    min-height: 34px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      400 12px/1 'Space Mono',
+      monospace;
+  }
+  .geAddRow input:first-child {
+    text-align: center;
+  }
+  .geAddRow button {
+    min-height: 34px;
+    padding: 0 10px;
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    white-space: nowrap;
+  }
+  @media (max-width: 440px) {
+    .geAddRow {
+      grid-template-columns: 38px minmax(0, 1fr) 54px;
+    }
+    .geAddRow select {
+      grid-column: 1 / 3;
+    }
+  }
 
   /* quiet pixel group tag on grouped leaves in the spine (own sub-line so the title keeps full width) */
   .gtag {

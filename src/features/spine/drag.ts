@@ -1,5 +1,6 @@
 // Vertical drag-to-reorder on the spine: uproot pop, ghost slot, dust trail, cancel zone, drop graft, and commit.
 import type { Item } from '../../core/types'
+import { reconcileGroups } from '../../core/groups'
 import { D, cur, isRep, tOf, tid, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
@@ -372,6 +373,7 @@ export function commit(ids: string[]) {
   const d = D(),
     inList = [...new Set(ids.map(id => d.items.find(i => i.id === id)).filter((i): i is Item => !!i))]
   d.items = inList.concat(d.items.filter(i => !inList.includes(i)))
+  reconcileGroups(d.items)
   const c = cur()
   if (c && !c.startAt) c.startAt = Date.now()
   if (S.timer && c && S.timer.id !== tid(c)) stopTimer()

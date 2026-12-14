@@ -134,6 +134,9 @@ function settingsPrefsHTML() {
     '">Show leaves after dark as night<i></i></button><button type="button" id="wW" aria-pressed="' +
     (S.set.wake !== false) +
     '">Track my wake-up time<i></i></button></div>' +
+    '<label class="lab" for="sWake">usual wake-up</label><input class="tin" id="sWake" type="time" value="' +
+    (S.set.wakeTime || '') +
+    '" aria-label="Usual wake-up time (24h)">' +
     '<label class="lab" for="sBed">usual bedtime</label><input class="tin" id="sBed" type="time" value="' +
     (S.set.bedtime || '') +
     '" aria-label="Usual bedtime (24h)">' +
@@ -156,7 +159,7 @@ function settingsActionsHTML(d: Day) {
     '<button type="button" id="mPlans">Saved plans &amp; tree groups<small>save named day templates and reusable activity bundles</small></button>' +
     '<button type="button" id="mSave">Save today as my day<small>order, lengths, sizes and icons become your default</small></button>' +
     '<button type="button" id="mStarter">Try the fresh start<small>what a new person sees: wake up, breakfast, finish</small></button>' +
-    '<button type="button" id="mTour">Quick tour<small>the intro and quick questions again</small></button>' +
+    '<button type="button" id="mTour">Replay onboarding<small>safe sandbox — intro, 24h clock &amp; preferences (nothing saved)</small></button>' +
     '<div class="lab">modules</div><button type="button" id="mMods">Edit modules<small>your activities: length, reps, size, details to track, links</small></button>' +
     '<div class="lab">wardrobe &amp; rarity</div><button type="button" id="mThemes">Wardrobe &amp; collection<small>architectures, colour skins, pixel sprites &amp; XP</small></button>' +
     '<div class="lab">plan with an AI</div><button type="button" id="mAsk">Copy a planning prompt<small>paste it into Claude or another AI, talk through your day, paste its answer back here</small></button>' +
@@ -271,6 +274,14 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     wN.setAttribute('aria-pressed', String(S.set.sky))
     saveSet()
     S.rowCache.clear()
+    S.pendingRender = true
+  }
+  const sWake = byId<HTMLInputElement>('sWake')
+  sWake.onchange = () => {
+    const v = sWake.value
+    if (v) S.set.wakeTime = v
+    else delete S.set.wakeTime
+    saveSet()
     S.pendingRender = true
   }
   const sBed = byId<HTMLInputElement>('sBed')
@@ -393,7 +404,7 @@ function bindSettingsActions(pop: HTMLElement, d: Day, anchor: HTMLElement | nul
   }
   byId('mTour')!.onclick = () => {
     closePopover(false)
-    openOnboarding()
+    openOnboarding({ replay: true })
   }
   byId('mThemes')!.onclick = () => openThemes(() => openSettingsForce(anchor), anchor)
   const mMd = byId('mMd')!

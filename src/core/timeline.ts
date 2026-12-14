@@ -34,12 +34,24 @@ export function completedFlipSide(currentSide: Side, mode: AutoSide = 'alt'): Si
 }
 
 /**
- * Base anchor timestamp (ms) for projecting the day's timeline.
- * - In Edit mode before the day starts: uses explicit 24h `day.planStart` if set (enabling past/hypothetical hours),
+ * Base anchor timestamp (ms) for projecting a day's timeline.
+ * - On future days (e.g. tomorrow, `day.date > liveDate`): uses explicit `day.planStart` if set, else
+ *   `defaultStartMs` (so tomorrow's unpinned tasks never anchor to today's wall-clock `now`).
+ * - In Edit mode on today before the day starts: uses explicit 24h `day.planStart` if set (enabling past/hypothetical hours),
  *   otherwise defaults to `now`.
- * - Once started (Play mode): live remaining items always project forward from `now`.
+ * - Once started on today (Play mode): live remaining items always project forward from `now`.
  */
-export function timelineAnchor(day: Pick<Day, 'startedAt' | 'planStart'>, now: number): number {
+export function timelineAnchor(
+  day: Pick<Day, 'startedAt' | 'planStart'> & { date?: string },
+  now: number,
+  liveDate?: string,
+  defaultStartMs?: number,
+): number {
+  const isFuture = !!(day.date && liveDate && day.date > liveDate)
+  if (isFuture) {
+    if (typeof day.planStart === 'number' && isFinite(day.planStart)) return day.planStart
+    if (typeof defaultStartMs === 'number' && isFinite(defaultStartMs)) return defaultStartMs
+  }
   if (!day.startedAt && typeof day.planStart === 'number' && isFinite(day.planStart)) return day.planStart
   return now
 }
@@ -202,4 +214,97 @@ export function computeOverviewLayout(opts: {
   const afterPpm = afterMin > 0 ? Math.min(ppm, afterCapPx / afterMin) : 0
 
   return { focusStart, focusEnd, ppm, beforeStart, beforePpm, afterEnd, afterPpm }
+}
+
+/** Bounds for Day (`hour`) proportional scaling across the user's awake window (wake -> bedtime). */
+export const DAY_SCALE_MIN_PPM = 0.45
+export const DAY_SCALE_MAX_PPM = 1.6
+
+export interface DayScaleLayout {
+  /** Start of the framed awake window (ms): wake-up or earlier first planned task */
+  wakeStart: number
+  /** End of the framed awake window (ms): bedtime or later finish */
+  bedEnd: number
+  /** Uniform proportional px per minute across the awake window */
+  ppm: number
+  /** Start of optional empty hours before the first task (ms) */
+  beforeStart: number
+  /** End of optional empty hours after the last task (ms) */
+  afterEnd: number
+}
+
+const parseHHMM = (v?: string): number | null => {
+  if (!v) return null
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v.trim())
+  if (!m) return null
+  const hh = +m[1],
+    mm = +m[2]
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null
+  return hh * 60 + mm
+}
+
+/**
+ * Resolve wake-up and bedtime timestamps (ms) for a calendar day anchored at `dayStartMs` (local 00:00).
+ * Priority: explicit `wokeAt` / `bedMs` -> `Settings.wakeTime` / `Settings.bedtime` -> `07:00` / `23:00` fallback.
+ */
+export function dayWakeBedBounds(opts: {
+  dayStartMs: number
+  wokeAt?: number
+  wakeTime?: string
+  bedMs?: number
+  bedtime?: string
+}): { wakeMs: number; bedMs: number; wakeMin: number; bedMin: number } {
+  const wakeMinParsed = parseHHMM(opts.wakeTime)
+  const bedMinParsed = parseHHMM(opts.bedtime)
+  const defaultWakeMin = wakeMinParsed ?? 7 * 60
+  const defaultBedMin = bedMinParsed ?? 23 * 60
+
+  const validWoke =
+    typeof opts.wokeAt === 'number' &&
+    isFinite(opts.wokeAt) &&
+    opts.wokeAt >= opts.dayStartMs - 4 * 36e5 &&
+    opts.wokeAt <= opts.dayStartMs + 24 * 36e5
+
+  const wakeMs = validWoke ? opts.wokeAt! : opts.dayStartMs + defaultWakeMin * 60_000
+  const wakeMin = validWoke
+    ? Math.max(0, Math.min(1439, Math.round((wakeMs - opts.dayStartMs) / 60_000)))
+    : defaultWakeMin
+
+  let bedMs: number
+  if (typeof opts.bedMs === 'number' && isFinite(opts.bedMs) && opts.bedMs > wakeMs + 36e5) {
+    bedMs = opts.bedMs
+  } else {
+    let b = opts.dayStartMs + defaultBedMin * 60_000
+    if (b <= wakeMs + 36e5) b += 864e5
+    bedMs = b
+  }
+  const bedMin = Math.max(0, Math.round((bedMs - opts.dayStartMs) / 60_000)) % 1440
+  return { wakeMs, bedMs, wakeMin, bedMin }
+}
+
+/**
+ * Compute proportional Day-scale (`hour`) framing across the user's awake window (wake-up through bedtime),
+ * preserving all planned + free daylight/evening hours between wake and bed without clipping early or late tasks.
+ */
+export function computeDayScaleLayout(opts: {
+  wakeMs: number
+  bedMs: number
+  firstStart: number
+  lastEnd: number
+  availPx: number
+}): DayScaleLayout {
+  const bedNorm = opts.bedMs > opts.wakeMs + 36e5 ? opts.bedMs : opts.wakeMs + 16 * 36e5
+  const wakeStart = Math.min(opts.wakeMs, opts.firstStart)
+  const bedEnd = Math.max(bedNorm, opts.lastEnd)
+  const spanMin = Math.max(60, (bedEnd - wakeStart) / 60_000)
+  const availPx = Math.max(320, opts.availPx)
+  const rawPpm = (availPx * 1.15) / spanMin
+  const ppm = Math.max(DAY_SCALE_MIN_PPM, Math.min(DAY_SCALE_MAX_PPM, rawPpm))
+  return {
+    wakeStart,
+    bedEnd,
+    ppm,
+    beforeStart: wakeStart,
+    afterEnd: bedEnd,
+  }
 }

@@ -69,6 +69,19 @@ const EN = {
   calendarTitle: 'calendar',
   closeBtn: 'Close',
   cancelBtn: 'Cancel',
+  scaleActivity: 'activity',
+  scaleDay: 'day',
+  scale24h: '24h',
+  tomorrow: 'tomorrow',
+  backToToday: 'Back to today',
+  planTomorrow: 'plan tomorrow',
+  startDay: 'Start day',
+  emptyGroup: 'New empty group',
+  separateMember: 'Separate from group',
+  ungroup: 'Ungroup',
+  landingTagline: 'Get your day done.',
+  replayOnboarding: 'Replay onboarding',
+  skipOnboarding: 'Skip onboarding',
 } as const
 
 export type MsgKey = keyof typeof EN
@@ -131,6 +144,19 @@ const JA: Record<MsgKey, string> = {
   calendarTitle: 'カレンダー',
   closeBtn: '閉じる',
   cancelBtn: 'キャンセル',
+  scaleActivity: '活動',
+  scaleDay: '1日',
+  scale24h: '24時間',
+  tomorrow: '明日',
+  backToToday: '今日に戻る',
+  planTomorrow: '明日を計画',
+  startDay: '1日を始める',
+  emptyGroup: '空のグループを作成',
+  separateMember: 'グループから外す',
+  ungroup: 'グループ解除',
+  landingTagline: '今日を、やり切る。',
+  replayOnboarding: 'ガイドをもう一度見る',
+  skipOnboarding: 'ガイドをスキップ',
 }
 
 const DE: Record<MsgKey, string> = {
@@ -191,6 +217,19 @@ const DE: Record<MsgKey, string> = {
   calendarTitle: 'Kalender',
   closeBtn: 'Schließen',
   cancelBtn: 'Abbrechen',
+  scaleActivity: 'Aktivität',
+  scaleDay: 'Tag',
+  scale24h: '24 Std.',
+  tomorrow: 'Morgen',
+  backToToday: 'Zurück zu heute',
+  planTomorrow: 'Morgen planen',
+  startDay: 'Tag starten',
+  emptyGroup: 'Neue leere Gruppe',
+  separateMember: 'Aus Gruppe lösen',
+  ungroup: 'Gruppe auflösen',
+  landingTagline: 'Mach deinen Tag fertig.',
+  replayOnboarding: 'Einführung wiederholen',
+  skipOnboarding: 'Einführung überspringen',
 }
 
 export const DICTS: Record<Lang, Record<MsgKey, string>> = { en: EN, ja: JA, de: DE }

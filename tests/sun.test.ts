@@ -10,6 +10,7 @@ import {
   skyGradientStops,
   skyPhaseAt,
   sunTimes,
+  syntheticSkyStops,
 } from '../src/core/sun.ts'
 
 const hhmm = (ms: number, offsetH: number) => {
@@ -141,4 +142,43 @@ test('skyGradientStops handles midday-only, overnight, mid-twilight, and polar s
   assert.equal(zero.length, 2)
   assert.equal(zero[0].pos, 0)
   assert.equal(zero[1].pos, 1)
+})
+
+test('syntheticSkyStops provides a smooth fallback curve with seamless midnight loop continuity', () => {
+  const day0 = new Date(2026, 11, 14, 0, 0, 0, 0).getTime()
+  const day1 = new Date(2026, 11, 15, 0, 0, 0, 0).getTime()
+
+  const fullDay = syntheticSkyStops(day0, day1, 7 * 60, 23 * 60)
+  assert.equal(fullDay[0].pos, 0)
+  assert.equal(fullDay[fullDay.length - 1].pos, 1)
+  // Midnight loop continuity: 00:00 and 24:00 both resolve identically to --sky-night
+  assert.equal(fullDay[0].phase, 'night')
+  assert.equal(fullDay[0].color, SKY_COLORS.night)
+  assert.equal(fullDay[fullDay.length - 1].phase, 'night')
+  assert.equal(fullDay[fullDay.length - 1].color, SKY_COLORS.night)
+
+  // Includes dawn, day, and dusk transitions in non-decreasing order
+  assert.ok(fullDay.some(s => s.phase === 'dawn'))
+  assert.ok(fullDay.some(s => s.phase === 'day' && s.color === SKY_COLORS.day))
+  assert.ok(fullDay.some(s => s.phase === 'dusk'))
+  for (let i = 1; i < fullDay.length; i++) {
+    assert.ok(fullDay[i].pos >= fullDay[i - 1].pos)
+    assert.ok(fullDay[i].t >= fullDay[i - 1].t)
+  }
+
+  // Late-night bedtime past midnight (01:00) still yields midnight-safe night bounds
+  const late = syntheticSkyStops(day0, day1, 8 * 60, 1 * 60)
+  assert.equal(late[0].color, SKY_COLORS.night)
+  assert.equal(late[late.length - 1].color, SKY_COLORS.night)
+
+  // Real city 24h span also loops identically on --sky-night across midnight (00:00 == 24:00)
+  const ldn = cityById('london')!
+  const ldn24 = skyGradientStops(Date.UTC(2026, 11, 14, 0, 0), Date.UTC(2026, 11, 15, 0, 0), ldn)
+  assert.equal(ldn24[0].color, SKY_COLORS.night)
+  assert.equal(ldn24[ldn24.length - 1].color, SKY_COLORS.night)
+
+  // Zero-length span safe
+  const z = syntheticSkyStops(day0 + 12 * 36e5, day0 + 12 * 36e5)
+  assert.equal(z.length, 2)
+  assert.equal(z[0].phase, 'day')
 })

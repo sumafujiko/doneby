@@ -1,0 +1,314 @@
+/* Phase 3: Original square-pixel visual bond rail connecting consecutive group members,
+   quiet separate/ungroup controls, and stepped join/unbind pixel animations.
+   @layer look only, square pixels only, no rounded corners, respects html.calm (S.RM). */
+@layer look {
+  /* ===== Pixel-art double-bracket connector rail along the spine ===== */
+  #list .row[data-gpos] {
+    --gbond: color-mix(in srgb, var(--energy) 78%, var(--trunk-edge));
+    --gbond-dim: color-mix(in srgb, var(--energy) 34%, var(--line));
+  }
+  #list .row[data-gpos].done {
+    --gbond: color-mix(in srgb, var(--confirm) 80%, var(--trunk-edge));
+    --gbond-dim: color-mix(in srgb, var(--confirm) 35%, var(--line));
+  }
+
+  /* Continuous stepped pixel rail straddling the central spine channel (desktop: 48px center column) */
+  #list .row[data-gpos] > .grail {
+    position: absolute;
+    left: 50%;
+    width: 28px;
+    margin-left: -14px;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 1;
+    background-image:
+      repeating-linear-gradient(180deg, var(--gbond) 0 4px, transparent 4px 6px),
+      repeating-linear-gradient(180deg, var(--gbond) 0 4px, transparent 4px 6px);
+    background-size:
+      2px 6px,
+      2px 6px;
+    background-position:
+      0 0,
+      100% 0;
+    background-repeat: repeat-y;
+    opacity: 0.9;
+  }
+
+  /* Start member: begins above the leaf's node with a stepped square-pixel clamp cap */
+  #list .row[data-gpos='start'] > .grail {
+    top: 34px;
+  }
+  #list .row[data-gpos='start']:first-child > .grail {
+    top: 6px;
+  }
+  #list .row[data-gpos='start'] > .grail::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--gbond) 0 7px,
+      transparent 7px calc(100% - 7px),
+      var(--gbond) calc(100% - 7px) 100%
+    );
+    box-shadow:
+      0 -2px 0 0 var(--gbond-dim),
+      0 2px 0 0 transparent;
+  }
+  /* Bright square pixel corner studs on the top clamp */
+  #list .row[data-gpos='start'] > .grail::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 2px;
+    height: 2px;
+    background: var(--gbond);
+    box-shadow: 22px 0 0 var(--gbond);
+  }
+
+  /* Mid member: seamless full-height rail with inward pixel rivet ticks */
+  #list .row[data-gpos='mid'] > .grail::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 50%;
+    width: 3px;
+    height: 2px;
+    margin-top: -1px;
+    background: var(--gbond);
+    box-shadow: 21px 0 0 var(--gbond);
+  }
+
+  /* End member: runs into the bottom pixel clamp foot right above .secEnd */
+  #list .row[data-gpos='end'] > .grail {
+    bottom: 2px;
+  }
+  #list .row[data-gpos='end'] > .grail::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--gbond) 0 8px,
+      transparent 8px calc(100% - 8px),
+      var(--gbond) calc(100% - 8px) 100%
+    );
+  }
+  #list .row[data-gpos='end'] > .grail::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    bottom: 2px;
+    width: 2px;
+    height: 2px;
+    background: var(--gbond);
+    box-shadow: 22px 0 0 var(--gbond);
+  }
+
+  /* Hide rail cleanly while dragging a leaf out of its slot */
+  #list .row.drag > .grail {
+    opacity: 0;
+  }
+
+  /* Subtle bonded collar highlight where grouped leaves meet the spine */
+  #list .row[data-gpos]:not(.done):not(.cur).R > .it {
+    border-left-color: var(--gbond);
+    box-shadow: inset 2px 0 0 var(--gbond-dim);
+  }
+  #list .row[data-gpos]:not(.done):not(.cur).L > .it {
+    border-right-color: var(--gbond);
+    box-shadow: inset -2px 0 0 var(--gbond-dim);
+  }
+  #list .row[data-gpos].done.R > .it {
+    border-left-color: var(--gbond);
+  }
+  #list .row[data-gpos].done.L > .it {
+    border-right-color: var(--gbond);
+  }
+  #list .row[data-gpos]:not(.done):not(.cur) > .node {
+    --nb: var(--gbond);
+  }
+
+  /* Mobile (390px): frame the left spine column (30px wide, trunk at 15px) cleanly */
+  @media (max-width: 719px) {
+    #list .row[data-gpos] > .grail {
+      left: 2px;
+      width: 26px;
+      margin-left: 0;
+    }
+    #list .row[data-gpos='start'] > .grail::after {
+      box-shadow: 20px 0 0 var(--gbond);
+    }
+    #list .row[data-gpos='mid'] > .grail::before {
+      box-shadow: 19px 0 0 var(--gbond);
+    }
+    #list .row[data-gpos='end'] > .grail::after {
+      box-shadow: 20px 0 0 var(--gbond);
+    }
+    #list .row[data-gpos]:not(.done):not(.cur).L > .it {
+      border-right-color: var(--leaf-md-edge);
+      border-left-color: var(--gbond);
+      box-shadow: inset 2px 0 0 var(--gbond-dim);
+    }
+    #list .row[data-gpos].done.L > .it {
+      border-right-color: color-mix(in srgb, var(--confirm) 60%, var(--line));
+      border-left-color: var(--gbond);
+    }
+  }
+
+  /* ===== Quiet separate / detach control alongside .gtag ===== */
+  .gtagw {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    margin-top: 3px;
+  }
+  .gtagw .gtag {
+    margin-top: 0;
+  }
+  @media (min-width: 720px) {
+    .row.L .gtagw {
+      margin-left: auto;
+      flex-direction: row-reverse;
+    }
+    .row.L .gtagw .gtag {
+      margin-left: 0;
+    }
+  }
+  .gsep {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 16px;
+    min-height: 16px;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    opacity: 0.72;
+    flex: none;
+    cursor: pointer;
+    transition:
+      opacity 0.14s,
+      border-color 0.14s,
+      color 0.14s,
+      background 0.14s;
+  }
+  .gsep .gunl {
+    width: 9px;
+    height: 7px;
+    display: block;
+  }
+  .row:hover .gsep,
+  .gsep:hover,
+  .gsep:focus-visible {
+    opacity: 1;
+  }
+  .gsep:hover,
+  .gsep:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+    background: var(--sf);
+  }
+
+  /* Quiet ungroup action on the section finish pill in Edit mode */
+  .secEnd .seUngrp {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 18px;
+    height: 18px;
+    margin-left: 2px;
+    padding: 0 5px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--mut);
+    font:
+      700 9px/1 'Space Mono',
+      monospace;
+    text-transform: lowercase;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+  }
+  .secEnd .seUngrp:hover,
+  .secEnd .seUngrp:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+    background: var(--bg);
+  }
+
+  /* ===== Stepped square-pixel Join Pulse & Unbind Spark animations ===== */
+  #list .row.g-join > .grail {
+    animation: grpJoinRail 480ms steps(4, end);
+  }
+  #list .row.g-join > .it {
+    animation: grpJoinCard 480ms steps(4, end);
+  }
+  #list .row.g-unbind > .it {
+    animation: grpUnbindCard 400ms steps(4, end);
+  }
+
+  @keyframes grpJoinRail {
+    0% {
+      opacity: 0.2;
+      transform: scaleY(0.45);
+      filter: drop-shadow(0 0 6px var(--energy));
+    }
+    50% {
+      opacity: 1;
+      transform: scaleY(1.04);
+      filter: drop-shadow(0 0 8px var(--energy));
+    }
+    100% {
+      opacity: 0.9;
+      transform: none;
+      filter: none;
+    }
+  }
+
+  @keyframes grpJoinCard {
+    0% {
+      box-shadow: inset 4px 0 0 var(--energy);
+    }
+    50% {
+      box-shadow:
+        inset 3px 0 0 var(--energy),
+        0 0 0 2px color-mix(in srgb, var(--energy) 35%, transparent);
+    }
+    100% {
+      box-shadow: inset 2px 0 0 var(--gbond-dim);
+    }
+  }
+
+  @keyframes grpUnbindCard {
+    0% {
+      box-shadow: 0 0 0 2px var(--acc);
+    }
+    50% {
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 45%, transparent);
+    }
+    100% {
+      box-shadow: none;
+    }
+  }
+
+  /* App-owned reduced motion (S.RM -> html.calm): disable animations cleanly */
+  html.calm #list .row.g-join > .grail,
+  html.calm #list .row.g-join > .it,
+  html.calm #list .row.g-unbind > .it {
+    animation: none;
+  }
+  html.calm .gsep {
+    transition: none;
+  }
+}

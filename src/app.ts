@@ -1,7 +1,7 @@
 // doneby start-up: load saved data, wire up buttons and timers, first render.
 // The code itself lives in src/core (no DOM), src/ui and src/fx.
 import type { Day } from './core/types'
-import { D, DATE, cur, elapsed, isPlay, tid } from './core/plan'
+import { D, LIVE_DATE, cur, elapsed, isPlay, isViewingToday, liveDay, tid } from './core/plan'
 import { spontaneousAfterId } from './core/play'
 import { S } from './core/state'
 import {
@@ -14,6 +14,7 @@ import {
   writeDay,
   writeTimer,
 } from './core/store'
+import { parseLocalDate } from './core/time'
 import { $ } from './core/util'
 import { beep, unlockAudio } from './fx/sound'
 import { flapIn } from './fx/text'
@@ -32,7 +33,8 @@ import { openReset, openSettings } from './features/settings/settings'
 import { openThemes } from './features/themes/themes'
 import { openPlans } from './features/plans/plans'
 import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onboarding'
-import { resumeQuest } from './features/onboarding/quest'
+import { isCreatingSetupStep, resumeQuest, tickSimTimer } from './features/onboarding/quest'
+import { openShell } from './features/spine/create'
 import { bindPreview } from './features/now/preview'
 import { bindScaleBtn } from './features/spine/scale'
 import { startDots } from './fx/dots'
@@ -46,7 +48,7 @@ onSaveStatus(t => {
   $('saveState').textContent = t
 })
 
-const dt = new Date()
+const dt = parseLocalDate(LIVE_DATE)
 const dateEl = $('date')
 dateEl.textContent = dt.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
 dateEl.setAttribute('role', 'button')
@@ -102,15 +104,17 @@ window.addEventListener('resize', () => {
   })
 })
 setInterval(() => {
-  const c = cur()
-  if (c && S.timer && S.timer.id === tid(c)) {
-    const rem = c.m * 60000 - elapsed(),
-      ck = $('clock'),
-      rg = $('ring')
-    if (ck) ck.textContent = fmt(rem)
-    setTicks(rem)
-    const card = ck && ck.closest('.card')
-    if (card) card.classList.toggle('over', rem <= 0)
+  const ld = liveDay()
+  const lc = ld.startedAt ? ld.items.find(i => i.status === 'todo' && !i.draft) || null : null
+  if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc)) {
+    const rem = lc.m * 60000 - elapsed()
+    if (isViewingToday()) {
+      const ck = $('clock')
+      if (ck) ck.textContent = fmt(rem)
+      setTicks(rem)
+      const card = ck && ck.closest('.card')
+      if (card) card.classList.toggle('over', rem <= 0)
+    }
     if (rem <= 0 && !S.timer.rang) {
       S.timer.rang = true
       beep(3)
@@ -118,6 +122,7 @@ setInterval(() => {
     }
   }
   tickRest()
+  tickSimTimer()
   renderHead()
   progBar()
   repTick()
@@ -169,8 +174,10 @@ sheet.onclick = e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeSheet()
 })
-$('addBtn').onclick = () =>
+$('addBtn').onclick = () => {
+  if (isCreatingSetupStep() && !isPlay()) return openShell()
   openAdd(isPlay() ? spontaneousAfterId(D().items, cur()?.id) : undefined, $('addBtn'))
+}
 
 $('menuBtn').onclick = () => openSettings()
 
@@ -255,26 +262,31 @@ connectDictation()
       },
       () => {},
     )
-    S.db.doc('days/' + DATE).onSnapshot(
+    S.db.doc('days/' + LIVE_DATE).onSnapshot(
       (s: any) => {
+        const curLive = liveDay()
         if (s.exists) {
           const r = JSON.parse(JSON.stringify(s.data()))
-          if (JSON.stringify(r) === lastSaved || JSON.stringify(r) === JSON.stringify(S.day)) return
+          if (JSON.stringify(r) === lastSaved || JSON.stringify(r) === JSON.stringify(curLive)) return
           const touched = (x: Day | null) =>
             x && (x.startedAt || x.items?.some(i => i.status !== 'todo') || x.coffee?.length || x.wrap)
-          if (!touched(S.day) || touched(r)) S.day = r
+          let nextLive = curLive
+          if (!touched(curLive) || touched(r)) nextLive = r
           else {
-            S.day!.brief = r.brief || S.day!.brief
-            save()
+            nextLive.brief = r.brief || nextLive.brief
+            if (isViewingToday()) save()
           }
-          writeDay(DATE, S.day!)
+          S.days.set(LIVE_DATE, nextLive)
+          if (isViewingToday()) S.day = nextLive
+          writeDay(LIVE_DATE, nextLive)
           render()
         } else if (
           !s.metadata.fromCache &&
-          S.day &&
-          (S.day.startedAt || S.day.items?.some(i => i.status !== 'todo') || S.day.coffee?.length)
-        )
-          save()
+          curLive &&
+          (curLive.startedAt || curLive.items?.some(i => i.status !== 'todo') || curLive.coffee?.length)
+        ) {
+          if (isViewingToday()) save()
+        }
       },
       () => {},
     )

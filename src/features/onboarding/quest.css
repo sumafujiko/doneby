@@ -1,53 +1,95 @@
-/* The guided first quest's coach box, and the pulsing outline on what it points at. */
+/* Phase 6: Mascot-led 9-step onboarding coach dock, simulated setup timer card,
+   highlighted setup creation choice, and farewell card.
+   Square pixels only, zero rounded corners, layered look overrides, respects html.calm (S.RM). */
 @layer look {
   #quest {
     position: fixed;
     z-index: 60;
     left: 50%;
-    bottom: 16px;
+    bottom: 14px;
     translate: -50% 0;
-    width: min(380px, calc(100% - 24px));
+    width: min(440px, calc(100% - 20px));
     padding: 12px 14px;
-    border: 1px solid var(--acc);
-    background: var(--bg);
-    box-shadow: 4px 4px 0 color-mix(in srgb, var(--acc) 40%, transparent);
-    animation: qIn 0.3s steps(4, end);
+    border: 2px solid var(--acc);
+    border-radius: 0;
+    background: var(--sf);
+    color: var(--ink);
+    box-shadow:
+      4px 4px 0 color-mix(in srgb, var(--acc) 38%, transparent),
+      0 18px 36px -14px rgba(0, 0, 0, 0.55);
+    overflow: visible;
+    animation: qIn 0.28s steps(4, end);
   }
   #quest p {
     margin: 0;
   }
+  .q-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
   .q-tag {
     font:
-      700 10px/1 'Space Mono',
+      700 10px/1.2 'Space Mono',
       monospace;
     color: var(--acc);
     text-transform: uppercase;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.7px;
   }
-  .q-t {
-    margin-top: 6px;
+  .q-simPill {
+    padding: 2px 7px;
+    border: 1px dashed var(--acc);
+    background: color-mix(in srgb, var(--acc) 10%, var(--bg));
+    color: var(--ink);
     font:
-      700 16px/1.2 'Space Grotesk',
-      sans-serif;
+      700 10px/1.2 'Space Mono',
+      monospace;
+    white-space: nowrap;
   }
-  .q-h {
-    margin-top: 4px;
-    color: var(--mut);
-    font:
-      400 13px/1.45 'Space Grotesk',
-      sans-serif;
+  .q-simPill b {
+    color: var(--acc);
+  }
+  /* 9-step square-pixel progress bar */
+  .q-bar {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 3px;
+    margin: 7px 0 10px;
+  }
+  .q-bar i {
+    height: 4px;
+    background: var(--line);
+  }
+  .q-bar i.dn {
+    background: var(--confirm);
+  }
+  .q-bar i.on {
+    background: var(--acc);
+  }
+  .q-mascot .ob-dlg {
+    padding: 8px 10px;
+    border-width: 1px;
+    box-shadow: none;
+  }
+  .q-mascot .ob-line {
+    min-height: 2.4em;
+    font-size: 12.5px;
   }
   .q-b {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
+    align-items: center;
     gap: 6px;
     margin-top: 10px;
   }
   .q-b button {
-    min-height: 30px;
-    padding: 0 10px;
+    min-height: 34px;
+    padding: 0 11px;
     border: 1px solid var(--line);
-    background: none;
+    border-radius: 0;
+    background: var(--bg);
     color: var(--mut);
     font:
       700 11px/1 'Space Mono',
@@ -58,35 +100,17 @@
     border-color: var(--acc);
     color: var(--acc);
   }
-  #quest {
-    overflow: visible;
-  }
   .q-b .q-go {
+    margin-right: auto;
     border-color: var(--acc);
     background: var(--acc);
-    color: #fff;
+    color: var(--on);
   }
   .q-b .q-go:hover {
-    color: #fff;
+    color: var(--on);
   }
-  /* level progress: one square per level */
-  .q-bar {
-    display: flex;
-    gap: 3px;
-    margin-top: 6px;
-  }
-  .q-bar i {
-    width: 10px;
-    height: 4px;
-    background: var(--line);
-  }
-  .q-bar i.dn {
-    background: var(--mut);
-  }
-  .q-bar i.on {
-    background: var(--acc);
-  }
-  /* a level reached: a pixel pop above the coach box */
+
+  /* Step-up pixel pop above the dock */
   .q-lv {
     position: absolute;
     left: 50%;
@@ -94,19 +118,23 @@
     translate: -50% -10px;
     display: grid;
     justify-items: center;
-    gap: 4px;
+    gap: 3px;
     width: max-content;
     max-width: 320px;
-    padding: 8px 12px;
+    padding: 7px 12px;
     border: 1px solid var(--acc);
-    background: var(--bg);
+    border-radius: 0;
+    background: var(--sf);
+    color: var(--ink);
     text-align: center;
     pointer-events: none;
-    animation: qLv 1.8s steps(12, end) both;
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--acc) 35%, transparent);
+    animation: qLv 1.7s steps(10, end) both;
   }
   .q-lv b {
     font:
-      900 22px/1 'Doto',
+      900 18px/1 'Doto',
+      'Space Mono',
       monospace;
     color: var(--acc);
   }
@@ -115,16 +143,47 @@
       500 12px/1.3 'Space Grotesk',
       sans-serif;
   }
+
+  /* Highlighted setup activity option inside the real leaf creation bubble */
+  .bub .bt.setupHint {
+    grid-column: 1 / -1;
+    border: 2px solid var(--acc);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--acc) 12%, var(--sf));
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--acc) 32%, transparent);
+  }
+  .bub .bt.setupHint b {
+    color: var(--ink);
+  }
+  .bub .bt.setupHint small {
+    color: var(--acc);
+    font-weight: 700;
+  }
+
+  /* Simulated onboarding timer card inside #now during Steps 3..8 */
+  .card.nowc.simTimer {
+    border: 1px dashed var(--acc);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--acc) 7%, var(--sf));
+  }
+  .card.nowc.simTimer .simSub {
+    font:
+      400 10px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+    white-space: nowrap;
+  }
+
   @keyframes qLv {
     0% {
       opacity: 0;
-      scale: 0.4;
+      scale: 0.7;
     }
-    12% {
+    15% {
       opacity: 1;
-      scale: 1.15;
+      scale: 1.06;
     }
-    20% {
+    25% {
       scale: 1;
     }
     80% {
@@ -133,68 +192,16 @@
     }
     100% {
       opacity: 0;
-      translate: -50% -30px;
-    }
-  }
-  /* the "delete me" leaf in the quest shakes until it is snipped */
-  #list .row.quake > .it {
-    animation: quake 0.5s steps(4, end) infinite;
-    border-style: dashed;
-  }
-  @keyframes quake {
-    25% {
-      translate: -2px 0;
-      rotate: -1deg;
-    }
-    75% {
-      translate: 2px 0;
-      rotate: 1deg;
-    }
-  }
-  .qaim {
-    outline: 2px dashed var(--acc);
-    outline-offset: 3px;
-    animation: qAim 0.9s steps(2, end) infinite;
-  }
-  @keyframes qAim {
-    50% {
-      outline-offset: 6px;
+      translate: -50% -26px;
     }
   }
   @keyframes qIn {
     from {
       opacity: 0;
-      translate: -50% 12px;
+      translate: -50% 10px;
     }
   }
-  /* the intro's purpose chips and city list */
-  .ob-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .ob-chip {
-    padding: 8px 12px;
-    border: 1px solid var(--line);
-    background: none;
-    color: var(--ink);
-    font:
-      500 13px/1 'Space Grotesk',
-      sans-serif;
-    cursor: pointer;
-  }
-  .ob-chip[aria-pressed='true'] {
-    border-color: var(--acc);
-    background: var(--acc);
-    color: #fff;
-  }
-  .tin.ob-city {
-    width: 100%;
-    font:
-      500 15px/1.2 'Space Grotesk',
-      sans-serif;
-    padding: 10px;
-  }
+
   @media (min-width: 900px) {
     #quest {
       left: auto;
@@ -204,7 +211,7 @@
     @keyframes qIn {
       from {
         opacity: 0;
-        translate: 0 12px;
+        translate: 0 10px;
       }
     }
   }

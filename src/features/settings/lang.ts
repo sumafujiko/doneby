@@ -35,6 +35,16 @@ export function applyLang() {
   const plB = q('#modeSw [data-m="play"]')
   if (plB) plB.innerHTML = '<i aria-hidden="true"></i>' + t('playMode')
 
+  const zFit = q('#zoomSw [data-z="fit"]')
+  if (zFit) zFit.textContent = t('scaleActivity')
+  const zHour = q('#zoomSw [data-z="hour"]')
+  if (zHour) zHour.textContent = t('scaleDay')
+  const zDay = q('#zoomSw [data-z="day"]')
+  if (zDay) zDay.textContent = t('scale24h')
+
+  const backTop = document.getElementById('backTodayTop')
+  if (backTop) backTop.textContent = '↑ ' + t('backToToday')
+
   const pln = $('plnBtn')
   if (pln) pln.innerHTML = '&#9707; ' + t('plansBtn')
   const thm = $('thmBtn')

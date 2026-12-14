@@ -5,6 +5,8 @@ import type { Item } from './types'
 export interface SectionGoal {
   /** Trimmed group label shared by this contiguous run of leaves. */
   name: string
+  /** Optional unique group instance id when present on the run's items. */
+  groupId?: string
   /** First non-dropped item id in this section run. */
   firstId: string
   /** Last non-dropped item id in this section run (where the spine milestone attaches). */
@@ -20,8 +22,9 @@ export interface SectionGoal {
 }
 
 /**
- * Compute per-section finish goals for contiguous runs of non-dropped items sharing `Item.group`.
- * Ungrouped items and dropped items are skipped; two separate runs of the same group name each get their own goal.
+ * Compute per-section finish goals for contiguous runs of non-dropped items sharing `Item.groupId`
+ * (when present) or falling back to `Item.group` name for legacy items.
+ * Ungrouped items, draft placeholders, and dropped items are skipped; distinct runs each get their own goal.
  */
 export function computeSections(
   items: readonly Item[],
@@ -29,7 +32,9 @@ export function computeSections(
   durOf: (item: Item) => number,
 ): SectionGoal[] {
   const out: SectionGoal[] = []
+  let runKey = ''
   let runName = ''
+  let runGroupId = ''
   let runItems: Item[] = []
 
   const flush = () => {
@@ -61,7 +66,7 @@ export function computeSections(
       }
     }
 
-    out.push({
+    const goal: SectionGoal = {
       name: runName,
       firstId: runItems[0].id,
       lastId: runItems[count - 1].id,
@@ -69,21 +74,29 @@ export function computeSections(
       doneCount,
       doneByMs,
       allDone,
-    })
+    }
+    if (runGroupId) goal.groupId = runGroupId
+    out.push(goal)
+    runKey = ''
     runName = ''
+    runGroupId = ''
     runItems = []
   }
 
   for (const it of items) {
-    if (it.status === 'dropped') continue
+    if (it.status === 'dropped' || it.draft) continue
     const grp = typeof it.group === 'string' ? it.group.trim() : ''
     if (!grp) {
       flush()
       continue
     }
-    if (grp !== runName) {
+    const gid = typeof it.groupId === 'string' ? it.groupId.trim() : ''
+    const key = gid ? 'id:' + gid : 'name:' + grp
+    if (key !== runKey) {
       flush()
+      runKey = key
       runName = grp
+      runGroupId = gid
     }
     runItems.push(it)
   }

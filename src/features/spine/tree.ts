@@ -1,6 +1,7 @@
 // The plan tree: keyed reconciliation on the spine (renderList + rowCache + morph), empty day view, and starting play.
 // Row markup lives in row.ts, visual effects in rowfx.ts, spine progress in prog.ts, drag in drag.ts, events in bind.ts.
 import type { Item } from '../../core/types'
+import { detachItemFromGroup, groupPositions, reconcileGroups, ungroupRun } from '../../core/groups'
 import { D, cur, dur, fromTpl, hasPlan, isPlay, project } from '../../core/plan'
 import { computeSections } from '../../core/sections'
 import { S } from '../../core/state'
@@ -17,7 +18,7 @@ import { keepShell } from './create'
 import { morph } from './morph'
 import { keepNowRoot, progBar, repTick } from './prog'
 import { GRIP, repSegs, rowHTML } from './row'
-import { animateFlipTimes, animateRowSwaps, type SwappedRow } from './rowfx'
+import { animateFlipTimes, animateRowSwaps, snipSparks, type SwappedRow } from './rowfx'
 import { commit, startDrag } from './drag'
 
 export { GRIP, repSegs, rowHTML, progBar, repTick, bindRows, commit, startDrag }
@@ -51,14 +52,24 @@ function renderEmpty(list: HTMLElement) {
   keepShell()
 }
 
+const UNBIND_SPARKS = [
+  [-16, -10],
+  [16, -10],
+  [-14, 10],
+  [14, 10],
+] as const
+
 export function renderList() {
   if (S.dragging) return
   const list = $('list'),
-    d = D(),
-    p = project(),
+    d = D()
+  const rec = reconcileGroups(d.items)
+  if (rec.changed) save()
+  const p = project(),
     c = cur(),
     play = isPlay(),
-    vis = d.items.filter(i => i.status !== 'dropped' && (!play || !i.draft))
+    vis = d.items.filter(i => i.status !== 'dropped' && (!play || !i.draft)),
+    gPos = groupPositions(d.items)
   if (!vis.length) return renderEmpty(list)
   const em = q('.empty', list)
   if (em) em.remove()
@@ -68,18 +79,25 @@ export function renderList() {
     hadRows = existing.size > 0 || !!em
   const tops = new Map([...existing].map(([id, r]) => [id, r.getBoundingClientRect().top]))
   const nodes: HTMLElement[] = [],
-    swapped: SwappedRow[] = []
+    swapped: SwappedRow[] = [],
+    joinedRows: HTMLElement[] = [],
+    unboundRows: HTMLElement[] = []
   vis.forEach((it, i) => {
-    const h = rowHTML(it, p, c, i),
+    const pos = gPos.get(it.id),
+      h = rowHTML(it, p, c, i, pos),
       old = existing.get(it.id)
     existing.delete(it.id)
     if (old && S.rowCache.get(it.id) === h && !S.justDone.has(it.id)) {
       nodes.push(old)
       return
     }
+    const oldGpos = old?.dataset.gpos || ''
+    const oldGid = old?.dataset.gid || ''
     const tmp = document.createElement('div')
     tmp.innerHTML = h
     const fresh = tmp.firstElementChild as HTMLElement
+    const newGpos = fresh.dataset.gpos || ''
+    const newGid = fresh.dataset.gid || ''
     S.rowCache.set(it.id, h)
     const was = {
       txt: old
@@ -91,6 +109,10 @@ export function renderList() {
     // an existing row is updated in place (same element), so moving one card never rebuilds the others
     if (old) morph(old, fresh)
     const nr = old || fresh
+    if (!S.RM) {
+      if ((!old && hadRows && newGpos) || (old && !oldGpos && newGpos)) joinedRows.push(nr)
+      else if (old && oldGpos && (!newGpos || (oldGid && newGid && oldGid !== newGid))) unboundRows.push(nr)
+    }
     nodes.push(nr)
     swapped.push({ id: it.id, nr, old, ...was })
   })
@@ -107,7 +129,18 @@ export function renderList() {
   keepNowRoot(list, vis, p, nodes, c)
   keepSectionEnds(list, d.items, p, nodes)
   keepShell()
-  if (!S.RM) animateRowSwaps(nodes, tops, hadRows, swapped)
+  if (!S.RM) {
+    animateRowSwaps(nodes, tops, hadRows, swapped)
+    joinedRows.forEach(r => {
+      r.classList.add('g-join')
+      setTimeout(() => r.classList.remove('g-join'), 520)
+    })
+    unboundRows.forEach(r => {
+      r.classList.add('g-unbind')
+      snipSparks(q('.it', r) || r, UNBIND_SPARKS, 280)
+      setTimeout(() => r.classList.remove('g-unbind'), 440)
+    })
+  }
   S.justDone.forEach(id => {
     const r = list.querySelector<HTMLElement>('.row[data-id="' + CSS.escape(id) + '"]')
     if (r && !S.RM) {
@@ -117,8 +150,36 @@ export function renderList() {
   })
   S.justDone.clear()
   bindRows()
+  bindGroupActions(list)
   repTick()
   if (S.scanNext && !S.RM) animateFlipTimes(swapped)
+}
+
+/** Wire manual separate (single leaf) and ungroup (whole run) buttons on the spine. */
+function bindGroupActions(list: HTMLElement) {
+  list.querySelectorAll<HTMLButtonElement>(':scope > .row .gsep').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation()
+      const row = btn.closest<HTMLElement>('.row')
+      const id = row?.dataset.id
+      if (!id) return
+      const res = detachItemFromGroup(D().items, id)
+      if (!res.changed) return
+      save()
+      render()
+    }
+  })
+  list.querySelectorAll<HTMLButtonElement>(':scope > .secEnd .seUngrp').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation()
+      const key = btn.dataset.ungrp
+      if (!key) return
+      const res = ungroupRun(D().items, key)
+      if (!res.changed) return
+      save()
+      render()
+    }
+  })
 }
 
 /** Insert/update compact square-pixel section finish milestones directly after each section's lastId row. */
@@ -147,9 +208,11 @@ function keepSectionEnds(
       el.className = 'secEnd'
       el.dataset.secEnd = sec.lastId
     }
+    const play = isPlay()
+    const ungrpKey = sec.groupId || sec.firstId
     el.classList.toggle('done', sec.allDone)
     const time = sec.doneByMs != null ? hm(sec.doneByMs) : '--:--'
-    const key = `${sec.name}:${sec.doneCount}/${sec.count}:${sec.allDone ? 1 : 0}:${time}`
+    const key = `${sec.name}:${sec.doneCount}/${sec.count}:${sec.allDone ? 1 : 0}:${time}:${play ? 1 : 0}:${ungrpKey}`
     if (el.dataset.key !== key) {
       el.dataset.key = key
       el.setAttribute(
@@ -164,6 +227,13 @@ function keepSectionEnds(
             esc(time) +
             '</b></span>'
           : ''
+      const ungrpHtml = !play
+        ? '<button type="button" class="seUngrp" data-ungrp="' +
+          esc(ungrpKey) +
+          '" aria-label="Ungroup ' +
+          esc(sec.name) +
+          '" title="Ungroup all">ungroup</button>'
+        : ''
       el.innerHTML =
         '<div class="sePill">' +
         '<span class="seMk" aria-hidden="true">&#9670;</span>' +
@@ -176,7 +246,9 @@ function keepSectionEnds(
         sec.doneCount +
         '/' +
         sec.count +
-        '</span></div>'
+        '</span>' +
+        ungrpHtml +
+        '</div>'
     }
     if (lastRow.nextElementSibling !== el) lastRow.after(el)
   }

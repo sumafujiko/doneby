@@ -18,6 +18,20 @@ export interface TreeGroup {
   items: CardTpl[]
   createdAt: number
   builtin?: boolean
+  /** additive metadata reserved for future nested-group support (v1 groups hold flat activities only) */
+  parentGroupId?: string
+}
+
+/** Expanded template emitted when dropping a reusable TreeGroup onto a day. */
+export type ExpandedGroupTpl = CardTpl & { groupId?: string }
+
+let groupInstSeq = 0
+
+/** Generate a unique per-drop group instance id so identical group names stay distinct on a day. */
+export function makeGroupInstanceId(seed = 'group'): string {
+  groupInstSeq++
+  const slug = planSlug(seed)
+  return 'grp-' + slug + '-' + Date.now().toString(36) + '-' + groupInstSeq.toString(36)
 }
 
 /** Built-in starter tree groups so anyone can drop a routine onto today immediately. */
@@ -135,7 +149,7 @@ export function snapshotGroupFromItems(
     id: match ? match.id : uniqueEntryId(cleanName, existing.concat(STARTER_GROUPS)),
     name: cleanName,
     icon: icon?.trim() || undefined,
-    items: items.filter(i => i.status !== 'dropped').map(i => itemToTemplate(i, cleanName)),
+    items: items.filter(i => i.status !== 'dropped' && !i.draft).map(i => itemToTemplate(i, cleanName)),
     createdAt: now,
   }
 }
@@ -170,12 +184,22 @@ export function removeById<T extends { id: string }>(list: T[], id: string): T[]
   return list.filter(x => x.id !== id)
 }
 
-/** Return copies of a group's templates tagged with the group name and alternating sides starting after `prevSide`. */
-export function expandGroupTemplates(group: TreeGroup, prevSide?: Side): CardTpl[] {
+/** Return copies of a group's templates tagged with the group name, a unique groupId, and alternating sides starting after `prevSide`. */
+export function expandGroupTemplates(
+  group: TreeGroup,
+  prevSide?: Side,
+  groupId?: string,
+): ExpandedGroupTpl[] {
+  if (!group.items.length) return []
+  const gid = (groupId && groupId.trim()) || makeGroupInstanceId(group.id || group.name)
   let last: Side | undefined = prevSide
   return group.items.map((raw, i) => {
     const side: Side = last ? (last === 'L' ? 'R' : 'L') : i % 2 ? 'R' : 'L'
     last = side
-    return Object.assign({}, JSON.parse(JSON.stringify(raw)) as CardTpl, { group: group.name, side })
+    return Object.assign({}, JSON.parse(JSON.stringify(raw)) as CardTpl, {
+      group: group.name,
+      groupId: gid,
+      side,
+    })
   })
 }

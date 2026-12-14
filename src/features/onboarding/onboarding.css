@@ -1,8 +1,10 @@
-/* Phase 8: 3-step first-time onboarding modal. Square pixels, zero !important. */
+/* Mascot-led onboarding core: JRPG/Balatro dialogue box, interactive 24h Wake/Bed pixel clock,
+   fixed commitments picker, and safe replay sandbox cues.
+   Square pixels only, zero rounded corners, layered look overrides, light & dark support, respects html.calm (S.RM). */
 @layer look {
   .ob {
     display: grid;
-    gap: 10px;
+    gap: 12px;
   }
   .ob-top {
     display: flex;
@@ -22,7 +24,7 @@
     gap: 4px;
   }
   .ob-pips i {
-    width: 14px;
+    width: 16px;
     height: 4px;
     background: var(--line);
   }
@@ -34,95 +36,567 @@
   }
   .ob h4 {
     margin: 0;
-  }
-  .ob-art {
-    display: grid;
-    place-items: center;
-    gap: 6px;
-    padding: 18px 14px;
-    border: 1px solid var(--line);
-    background:
-      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--ink) 6%, transparent) 0) 0 0 / 6px
-        6px,
-      var(--bg);
-  }
-  .ob-clock {
-    font-size: 42px;
-    line-height: 1;
-    color: var(--ink);
-  }
-  .ob-sub {
     font:
-      400 11px/1 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-  .ob-tree {
-    display: grid;
-    justify-items: center;
-    gap: 6px;
-    width: 100%;
-  }
-  .ob-l {
-    padding: 5px 10px;
-    border: 1px solid var(--line);
-    background: var(--sf);
-    font:
-      600 12px/1.2 'Space Grotesk',
+      700 18px/1.2 'Space Grotesk',
       sans-serif;
     color: var(--ink);
   }
-  .ob-l.sm {
-    border-style: dashed;
-    font-size: 11px;
+
+  /* ===== JRPG / Balatro-inspired pixel mascot dialogue box ===== */
+  .ob-dlg {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    padding: 10px 12px;
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    background:
+      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--ink) 5%, transparent) 0) 0 0 / 8px
+        8px,
+      var(--bg);
+    box-shadow: 4px 4px 0 color-mix(in srgb, var(--acc) 35%, transparent);
+    cursor: pointer;
   }
-  .ob-l.lg {
-    border-color: var(--acc);
+  .ob-port {
+    display: grid;
+    place-items: center;
+    width: 74px;
+    height: 60px;
+    min-height: 60px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--sf);
+    cursor: pointer;
     box-shadow: inset 0 2px 0 var(--acc);
   }
-  .ob-b {
-    padding: 2px 8px;
-    border: 1px dashed var(--acc);
-    color: var(--acc);
-    font:
-      700 10px/1.2 'Space Mono',
-      monospace;
+  .ob-port:hover {
+    border-color: var(--acc);
   }
-  .ob-modes {
+  .ob-port:active {
+    transform: none;
+  }
+  .ob-portSpr {
+    display: block;
+    width: 60px;
+    height: 45px;
+    --m-k: var(--ink);
+    --m-m: var(--mut);
+    --m-a: var(--acc);
+    --m-y: color-mix(in srgb, var(--acc) 18%, #f0b000);
+    --m-e: var(--sf);
+    --m-s: var(--confirm);
+  }
+  .ob-portSpr svg {
+    display: block;
+    width: 60px;
+    height: 45px;
+  }
+  .ob-portSpr .pk {
+    fill: var(--m-k);
+  }
+  .ob-portSpr .pm {
+    fill: var(--m-m);
+  }
+  .ob-portSpr .pa {
+    fill: var(--m-a);
+  }
+  .ob-portSpr .py {
+    fill: var(--m-y);
+  }
+  .ob-portSpr .pe {
+    fill: var(--m-e);
+  }
+  .ob-portSpr .ps {
+    fill: var(--m-s);
+  }
+  .ob-dtxt {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+  }
+  .ob-dhead {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 6px;
   }
-  .ob-m {
-    padding: 6px 10px;
+  .ob-spk {
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    color: var(--acc);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .ob-badge {
+    padding: 2px 6px;
+    border: 1px solid var(--confirm);
+    background: color-mix(in srgb, var(--confirm) 14%, var(--sf));
+    color: var(--ink);
+    font:
+      700 9px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .ob-line {
+    margin: 0;
+    font:
+      500 13px/1.45 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+    min-height: 2.8em;
+  }
+  .ob-dlg.typing .ob-line::after {
+    content: '▌';
+    margin-left: 2px;
+    color: var(--acc);
+    animation: obCaret 0.5s steps(2, end) infinite;
+  }
+  @keyframes obCaret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* ===== Intro pillars ===== */
+  .ob-pillars {
+    display: grid;
+    gap: 8px;
+  }
+  .ob-pil {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    padding: 9px 11px;
     border: 1px solid var(--line);
-    background: var(--sf);
+    background: var(--bg);
+    box-shadow: inset 2px 0 0 var(--acc);
+  }
+  .ob-pil b {
+    grid-row: 1 / -1;
+    align-self: center;
     font:
       700 12px/1 'Space Mono',
       monospace;
+    color: var(--acc);
+  }
+  .ob-pil span {
+    font:
+      700 13px/1.25 'Space Grotesk',
+      sans-serif;
     color: var(--ink);
   }
-  .ob-m.live {
+  .ob-pil small {
+    font:
+      400 11px/1.35 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+
+  /* ===== Purpose chips & city/tz picker ===== */
+  .ob-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ob-chip {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .ob-chip:hover {
+    border-color: var(--acc);
+  }
+  .ob-chip[aria-pressed='true'] {
     border-color: var(--acc);
     background: var(--acc);
     color: var(--on);
   }
-  .ob-arr {
+  .ob-tzBox {
+    display: grid;
+    gap: 8px;
+  }
+  .ob-tzPill {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px dashed var(--line);
+    background: var(--bg);
     font:
-      700 16px/1 'Space Mono',
+      400 11px/1.2 'Space Mono',
       monospace;
     color: var(--mut);
   }
-  .ob-body {
-    margin: 2px 0 4px;
+  .ob-tzPill b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .ob-fldLab {
     font:
-      400 14px/1.5 'Space Grotesk',
+      700 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .ob-city {
+    width: 100%;
+    border-radius: 0;
+  }
+
+  /* ===== Game-like interactive 24-hour pixel Wake/Bed clock ===== */
+  .ob-clkWrap {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    --clk-night: light-dark(
+      color-mix(in srgb, #2b3556 36%, var(--line)),
+      color-mix(in srgb, #2e3d75 55%, var(--sf2))
+    );
+    --clk-day: light-dark(
+      color-mix(in srgb, #f2b749 52%, var(--sf)),
+      color-mix(in srgb, #f0a830 46%, var(--sf2))
+    );
+    --clk-twi: light-dark(
+      color-mix(in srgb, #e27f42 52%, var(--sf)),
+      color-mix(in srgb, #d46d34 52%, var(--sf2))
+    );
+  }
+  .ob-clkDial {
+    position: relative;
+    width: min(224px, 70vw);
+    aspect-ratio: 1;
+    touch-action: none;
+    user-select: none;
+    cursor: pointer;
+  }
+  .ob-clkSvg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ob-clkSvg .clk-tk {
+    fill: var(--line);
+  }
+  .ob-clkSvg .clk-tk.h {
+    fill: var(--mut);
+  }
+  .ob-clkSvg .clk-tk.q {
+    fill: var(--ink);
+  }
+  .ob-clkSvg .clk-ql {
+    fill: var(--mut);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    text-anchor: middle;
+  }
+  .ob-clkSvg .clk-night {
+    fill: none;
+    stroke: var(--clk-night);
+    stroke-width: 10;
+  }
+  .ob-clkSvg .clk-twi {
+    fill: none;
+    stroke: var(--clk-twi);
+    stroke-width: 10;
+    stroke-linecap: butt;
+  }
+  .ob-clkSvg .clk-day {
+    fill: none;
+    stroke: var(--clk-day);
+    stroke-width: 10;
+    stroke-linecap: butt;
+  }
+  .ob-clkSvg .clk-awake {
+    fill: none;
+    stroke: var(--acc);
+    stroke-width: 6;
+    stroke-linecap: butt;
+  }
+  .ob-clkCenter {
+    position: absolute;
+    inset: 24%;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    gap: 3px;
+    pointer-events: none;
+  }
+  .ob-clkSpan {
+    font:
+      900 19px/1.05 'Doto',
+      'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .ob-clkRange {
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--acc);
+  }
+  .ob-clkSun {
+    font:
+      400 9px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+    max-width: 16ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ob-clkH {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+    cursor: grab;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .ob-clkH.wake {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .ob-clkH.bed {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .ob-clkH.active,
+  .ob-clkH:focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: 2px;
+    cursor: grabbing;
+  }
+  .ob-clkH:active {
+    transform: translate(-50%, -50%);
+  }
+  .ob-clkInputs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ob-clkFld {
+    display: grid;
+    gap: 4px;
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: uppercase;
+  }
+  .ob-clkFld input {
+    width: 100%;
+    border-radius: 0;
+  }
+
+  /* ===== Toggle row ===== */
+  .ob-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      600 12px/1.3 'Space Grotesk',
       sans-serif;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ob-toggle:active {
+    transform: none;
+  }
+  .ob-toggle i {
+    flex: none;
+    width: 28px;
+    height: 16px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    position: relative;
+  }
+  .ob-toggle i::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    background: var(--mut);
+    transition: left 0.14s steps(3, end);
+  }
+  .ob-toggle[aria-pressed='true'] {
+    border-color: var(--acc);
+  }
+  .ob-toggle[aria-pressed='true'] i {
+    border-color: var(--acc);
+    background: var(--acc);
+  }
+  .ob-toggle[aria-pressed='true'] i::after {
+    left: 14px;
+    background: var(--on);
+  }
+
+  /* ===== Optional fixed commitments step ===== */
+  .ob-commit {
+    display: grid;
+    gap: 10px;
+  }
+  .ob-cPresets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ob-cPre {
+    min-height: 34px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .ob-cPre:hover {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .ob-cPre small {
+    font-weight: 400;
     color: var(--mut);
   }
+  .ob-cForm {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) 94px 66px auto;
+    gap: 6px;
+    align-items: center;
+  }
+  .ob-cForm input {
+    width: 100%;
+    min-height: 38px;
+    border-radius: 0;
+  }
+  .ob-cAdd {
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    background: var(--ink);
+    color: var(--bg);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .ob-cAdd:hover {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+  .ob-cList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .ob-cEmpty {
+    padding: 8px 10px;
+    border: 1px dashed var(--line);
+    font:
+      400 11px/1.3 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .ob-cItem {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font:
+      600 12px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .ob-cItem b {
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    color: var(--acc);
+  }
+  .ob-cItem i {
+    font:
+      400 11px/1 'Space Mono',
+      monospace;
+    font-style: normal;
+    color: var(--mut);
+  }
+  .ob-cDel {
+    min-height: 26px;
+    width: 26px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--sf);
+    color: var(--mut);
+    font:
+      700 14px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .ob-cDel:hover {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+
+  /* ===== Footer controls ===== */
   .ob-foot {
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ob-footR {
+    display: flex;
     align-items: center;
     gap: 8px;
   }
@@ -131,6 +605,7 @@
     padding: 0 12px;
     background: none;
     border: 1px solid var(--line);
+    border-radius: 0;
     color: var(--mut);
     font:
       700 11px/1 'Space Mono',
@@ -139,5 +614,32 @@
   .ob-foot button:hover {
     border-color: var(--acc);
     color: var(--acc);
+  }
+
+  @media (max-width: 520px) {
+    .ob-dlg {
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 10px;
+      padding: 8px 10px;
+    }
+    .ob-port {
+      width: 64px;
+      height: 54px;
+      min-height: 54px;
+    }
+    .ob-portSpr,
+    .ob-portSpr svg {
+      width: 52px;
+      height: 39px;
+    }
+    .ob-cForm {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    #obCTitle {
+      grid-column: 1 / -1;
+    }
+    .ob-cAdd {
+      grid-column: 1 / -1;
+    }
   }
 }

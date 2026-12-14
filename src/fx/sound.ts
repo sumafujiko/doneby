@@ -1,5 +1,6 @@
 // Sounds: a soft two-note ding when a card is done, a short pop for the picker bubble, and an alarm when a timer runs out.
 // Browsers only allow audio after a tap, so unlockAudio() runs on every pointerdown.
+import { S } from '../core/state'
 
 let actx: AudioContext | null = null
 type WinAudio = typeof window & { webkitAudioContext?: typeof AudioContext }
@@ -110,5 +111,55 @@ export function beep(times?: number) {
     navigator.vibrate && navigator.vibrate([300, 120, 300, 120, 300])
   } catch (e) {
     /* no vibration */
+  }
+}
+
+/** Crisp chip-style rising arpeggio for onboarding/mascot step transitions; quiet in reduced motion (`S.RM`). */
+export function chimeStep(celebrate = false) {
+  if (S.RM) return
+  try {
+    const a = ctx(),
+      t = a.currentTime,
+      notes = celebrate ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 880]
+    notes.forEach((f, i) => {
+      const at = t + i * 0.055,
+        g = a.createGain(),
+        os = a.createOscillator()
+      os.type = 'square'
+      os.frequency.setValueAtTime(f, at)
+      g.gain.setValueAtTime(0.0001, at)
+      g.gain.exponentialRampToValueAtTime(0.055, at + 0.008)
+      g.gain.exponentialRampToValueAtTime(0.0001, at + (celebrate ? 0.14 : 0.09))
+      os.connect(g).connect(a.destination)
+      os.start(at)
+      os.stop(at + (celebrate ? 0.15 : 0.1))
+    })
+  } catch (e) {
+    /* no audio */
+  }
+}
+
+/** Crisp square-pixel click interval for group bind (`unbind=false`) or unbind (`unbind=true`); quiet in `S.RM`. */
+export function chimeBond(unbind = false) {
+  if (S.RM) return
+  try {
+    const a = ctx(),
+      t = a.currentTime,
+      notes = unbind ? [660, 440] : [440, 660]
+    notes.forEach((f, i) => {
+      const at = t + i * 0.04,
+        g = a.createGain(),
+        os = a.createOscillator()
+      os.type = 'square'
+      os.frequency.setValueAtTime(f, at)
+      g.gain.setValueAtTime(0.0001, at)
+      g.gain.exponentialRampToValueAtTime(0.05, at + 0.006)
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.065)
+      os.connect(g).connect(a.destination)
+      os.start(at)
+      os.stop(at + 0.07)
+    })
+  } catch (e) {
+    /* no audio */
   }
 }

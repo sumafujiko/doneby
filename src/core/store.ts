@@ -7,7 +7,7 @@
 import type { RestState } from './play'
 import type { Day, Settings, Timer } from './types'
 import { S } from './state'
-import { DATE, D } from './plan'
+import { D, LIVE_DATE, setViewedDay, viewDate } from './plan'
 import { CAFES } from './content'
 import { hm } from './time'
 
@@ -78,17 +78,30 @@ export const listDays = () =>
     .sort()
     .map(k => read<Day>(k))
     .filter((d): d is Day => !!d && Array.isArray(d.items))
-export const writeDay = (date: string, day: Day) => backend.set(dayKey(date), JSON.stringify(day))
-export const writeSettings = (set: Settings) => backend.set(SETTINGS, JSON.stringify(set))
+export const writeDay = (date: string, day: Day) => {
+  if (S.onboardingReplay) return
+  backend.set(dayKey(date), JSON.stringify(day))
+}
+export const writeSettings = (set: Settings) => {
+  if (S.onboardingReplay) return
+  backend.set(SETTINGS, JSON.stringify(set))
+}
 
-/** Read everything saved for today into S (day, today's timer, settings). Runs once at start. */
+/** Read everything saved for today into S (day, today's timer/rest locked to LIVE_DATE, settings). Runs once at start. */
 export function loadAll() {
-  const d = loadDay(DATE)
-  if (d) S.day = d
+  S.viewDate = LIVE_DATE
+  S.days.clear()
+  const d = loadDay(LIVE_DATE)
+  if (d) {
+    S.day = d
+    S.days.set(LIVE_DATE, d)
+  } else {
+    S.day = null
+  }
   const t = read<Timer>(TIMER)
-  if (t && t.date === DATE) S.timer = t
+  S.timer = t && t.date === LIVE_DATE ? t : null
   const r = read<RestState>(REST)
-  if (r && r.date === DATE) S.rest = r
+  S.rest = r && r.date === LIVE_DATE ? r : null
   const o = read<Settings>(SETTINGS)
   if (o) {
     if (o.cafesV) S.set = Object.assign(S.set, o)
@@ -96,15 +109,34 @@ export function loadAll() {
   }
 }
 
+/** Switch the active viewed day (`S.viewDate`) to `date`, loading from storage if not yet in `S.days`. */
+export function switchViewDate(date: string): Day {
+  const prev = viewDate()
+  if (S.day && (!S.day.date || S.day.date === prev)) {
+    S.days.set(prev, S.day)
+  }
+  const cached = S.days.get(date)
+  if (cached) return setViewedDay(date, cached)
+  return setViewedDay(date, loadDay(date))
+}
+
 export const writeTimer = () => {
-  if (S.timer) backend.set(TIMER, JSON.stringify(S.timer))
+  if (S.preview || S.onboardingReplay) return
+  if (S.timer && S.timer.date === LIVE_DATE) backend.set(TIMER, JSON.stringify(S.timer))
 }
-export const clearTimer = () => backend.remove(TIMER)
+export const clearTimer = () => {
+  if (S.preview || S.onboardingReplay) return
+  backend.remove(TIMER)
+}
 export const writeRest = () => {
-  if (S.rest) backend.set(REST, JSON.stringify(S.rest))
-  else backend.remove(REST)
+  if (S.preview || S.onboardingReplay) return
+  if (S.rest && S.rest.date === LIVE_DATE) backend.set(REST, JSON.stringify(S.rest))
+  else if (!S.rest) backend.remove(REST)
 }
-export const clearRest = () => backend.remove(REST)
+export const clearRest = () => {
+  if (S.preview || S.onboardingReplay) return
+  backend.remove(REST)
+}
 
 /** Merge settings that came from the synced db, upgrading old ones that had no café list. Returns true if they needed saving back. */
 export function mergeRemoteSettings(rd: Settings) {
@@ -134,20 +166,25 @@ export const onSaveStatus = (fn: (t: string) => void) => {
   status = fn
 }
 
-/** Save today: locally at once, then to the synced db if there is one. */
+/** Save the currently viewed day (`S.viewDate`): locally at once, then to the synced db if there is one. */
 export function save() {
-  if (S.preview) return
+  if (S.preview || S.onboardingReplay) return
   S.scanNext = true
-  const snap = JSON.parse(JSON.stringify(D()))
-  lastSaved = JSON.stringify(snap)
-  writeDay(DATE, snap)
+  const date = viewDate()
+  const day = D()
+  if (!day.date) day.date = date
+  S.days.set(date, day)
+  const snap = JSON.parse(JSON.stringify(day)) as Day
+  snap.date = date
+  if (date === LIVE_DATE) lastSaved = JSON.stringify(snap)
+  writeDay(date, snap)
   if (!S.db) {
     status('local')
     return
   }
   status('saving')
   chain = chain
-    .then(() => S.db.doc('days/' + DATE).set(snap))
+    .then(() => S.db.doc('days/' + date).set(snap))
     .then(() => {
       status('saved ' + hm(Date.now()))
     })
@@ -156,6 +193,7 @@ export function save() {
     })
 }
 export function saveSet() {
+  if (S.onboardingReplay) return
   writeSettings(S.set)
   if (S.db && S.setLoaded)
     S.db

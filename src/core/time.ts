@@ -38,4 +38,18 @@ export const atToday = (v: string, base?: number) => {
   return d.getTime()
 }
 
+/** "HH:MM" on a specific local calendar date `YYYY-MM-DD`, as a timestamp. */
+export const atDate = (v: string, dateStr: string) => {
+  const mDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr)
+  if (!mDate) return atToday(v)
+  const [h, m] = v.split(':').map(Number)
+  return new Date(+mDate[1], +mDate[2] - 1, +mDate[3], h || 0, m || 0, 0, 0).getTime()
+}
+
+/** Parse a local YYYY-MM-DD string into a Date at local midnight (never UTC). */
+export const parseLocalDate = (dateStr: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr)
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date()
+}
+
 export const eur = (n: number) => '€' + (Math.round(n * 100) / 100).toFixed(2)

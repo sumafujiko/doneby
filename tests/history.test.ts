@@ -2,7 +2,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Day, Item } from '../src/core/types.ts'
-import { computeNumericTotals, computeStreaks, dayHeat, monthGrid, shiftDate } from '../src/core/history.ts'
+import {
+  classifyCalendarDay,
+  computeNumericTotals,
+  computeStreaks,
+  dayHeat,
+  monthGrid,
+  shiftDate,
+} from '../src/core/history.ts'
 
 const mkItem = (p: Partial<Item> = {}): Item => ({
   id: 'a',
@@ -88,4 +95,50 @@ test('computeNumericTotals sums universal numeric module details and legacy Day.
   assert.equal(byKey.get('run|distance')?.entries, 2)
   assert.equal(byKey.get('coffee|cups')?.total, 4)
   assert.equal(byKey.get('coffee|spend')?.total, 7.5)
+})
+
+test('future planned days classify as upcoming plans and never inflate heat, streaks, or totals', () => {
+  const today = '2026-12-13'
+  const tomorrow = '2026-12-14'
+  const tomorrowDay = mkDay(tomorrow, [
+    mkItem({ id: 't1', t: 'Morning walk', m: 30, status: 'todo' }),
+    mkItem({ id: 't2', k: 'read', t: 'Reading', m: 25, reps: 2, status: 'todo' }),
+    mkItem({ id: 't3', t: 'Draft placeholder', m: 15, status: 'todo', draft: true }),
+    mkItem({ id: 't4', t: 'Dropped', m: 10, status: 'dropped' }),
+  ])
+
+  const futurePlanned = classifyCalendarDay(tomorrow, today, tomorrowDay)
+  assert.equal(futurePlanned.kind, 'future-planned')
+  assert.equal(futurePlanned.isFuture, true)
+  assert.equal(futurePlanned.planned, 2)
+  assert.equal(futurePlanned.plannedMinutes, 80)
+  assert.equal(futurePlanned.heat.level, 0)
+  assert.equal(futurePlanned.heat.done, 0)
+
+  const futureEmpty = classifyCalendarDay('2026-12-15', today, undefined)
+  assert.equal(futureEmpty.kind, 'future-empty')
+  assert.equal(futureEmpty.isFuture, true)
+  assert.equal(futureEmpty.planned, 0)
+  assert.equal(futureEmpty.heat.level, 0)
+
+  // Even if a future day carries stray done items or numeric values, streaks and totals ignore > today
+  const futureStray = mkDay(tomorrow, [
+    mkItem({ id: 's1', k: 'run', t: 'Run', m: 30, status: 'done', values: { distance: 10 } }),
+  ])
+  const futureStrayClass = classifyCalendarDay(tomorrow, today, futureStray)
+  assert.equal(futureStrayClass.heat.level, 0)
+  assert.equal(futureStrayClass.heat.done, 0)
+
+  const byDate = new Map<string, Day>([
+    ['2026-12-12', mkDay('2026-12-12', [mkItem()])],
+    [tomorrow, futureStray],
+  ])
+  assert.deepEqual(computeStreaks(byDate, today), { current: 1, longest: 1, activeDays: 1 })
+
+  const totals = computeNumericTotals(
+    [mkDay('2026-12-12', [mkItem({ k: 'run', t: 'Run', values: { distance: 5 } })]), futureStray],
+    today,
+  )
+  assert.equal(totals.length, 1)
+  assert.equal(totals[0].total, 5)
 })

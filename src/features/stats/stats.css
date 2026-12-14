@@ -404,10 +404,48 @@
   .calday.today {
     box-shadow: inset 0 0 0 1px var(--ink);
   }
+  .calday.future {
+    border-style: dashed;
+    color: var(--mut);
+  }
+  .calday.future.planned {
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--acc) 58%, var(--line));
+    background-color: var(--bg);
+    background-image: conic-gradient(
+      at 2px 2px,
+      transparent 75%,
+      color-mix(in srgb, var(--acc) 12%, transparent) 0
+    );
+    background-size: 6px 6px;
+    color: var(--ink);
+  }
+  .calday .calPlan {
+    color: var(--acc);
+    opacity: 1;
+  }
   .calday.sel {
     border-color: var(--ink);
     outline: 2px solid var(--acc);
     outline-offset: -2px;
+  }
+  .snapCard.future {
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--acc) 55%, var(--line));
+  }
+  .snapBadge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 5px;
+    border: 1px dashed color-mix(in srgb, var(--acc) 65%, var(--line));
+    background: color-mix(in srgb, var(--acc) 10%, var(--bg));
+    color: var(--acc);
+    font:
+      700 9px/1.2 'Space Mono',
+      monospace;
+    font-style: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    vertical-align: 1px;
   }
   .snapH {
     display: flex;
@@ -446,6 +484,9 @@
   }
   .snapList li.sn-done .snm {
     color: var(--confirm);
+  }
+  .snapList li.sn-planned .snm {
+    color: var(--acc);
   }
   .snapList li.sn-dropped {
     opacity: 0.55;

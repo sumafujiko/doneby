@@ -29,6 +29,19 @@ export interface DetailTotal {
   entries: number
 }
 
+export type CalendarDayKind = 'future-planned' | 'future-empty' | 'today' | 'past-active' | 'past-empty'
+
+export interface CalendarDaySummary {
+  kind: CalendarDayKind
+  isFuture: boolean
+  /** Number of non-dropped, non-draft planned items on this date. */
+  planned: number
+  /** Planned duration (minutes) across non-dropped, non-draft items on this date. */
+  plannedMinutes: number
+  /** Heatmap metrics (always zeroed to level 0 for future dates so upcoming plans never count as completed). */
+  heat: DayHeat
+}
+
 const pad2 = (n: number) => (n < 10 ? '0' + n : String(n))
 export const fmtDate = (y: number, m: number, d: number) => y + '-' + pad2(m) + '-' + pad2(d)
 
@@ -63,7 +76,7 @@ export function dayHeat(d?: Day): DayHeat {
     total = 0,
     minutes = 0
   for (const it of d.items || []) {
-    if (it.status === 'dropped') continue
+    if (it.status === 'dropped' || it.draft) continue
     total++
     if (it.status === 'done') {
       done++
@@ -84,6 +97,39 @@ export function dayHeat(d?: Day): DayHeat {
           ? 2
           : 1
   return { done, total, minutes, level }
+}
+
+/**
+ * Classify a calendar cell relative to `today` (YYYY-MM-DD) so future planned days
+ * render as upcoming plans rather than missed past days and never report completion heat.
+ */
+export function classifyCalendarDay(date: string, today: string, d?: Day): CalendarDaySummary {
+  const raw = dayHeat(d)
+  let plannedMinutes = 0
+  for (const it of d?.items || []) {
+    if (it.status === 'dropped' || it.draft) continue
+    const reps = it.reps && it.reps > 0 ? it.reps : 1
+    plannedMinutes += it.m * reps
+  }
+  const isFuture = date > today
+  if (isFuture) {
+    return {
+      kind: raw.total > 0 ? 'future-planned' : 'future-empty',
+      isFuture: true,
+      planned: raw.total,
+      plannedMinutes,
+      heat: { done: 0, total: raw.total, minutes: 0, level: 0 },
+    }
+  }
+  const kind: CalendarDayKind =
+    date === today ? 'today' : raw.done > 0 || raw.minutes > 0 ? 'past-active' : 'past-empty'
+  return {
+    kind,
+    isFuture: false,
+    planned: raw.total,
+    plannedMinutes,
+    heat: raw,
+  }
 }
 
 /** True when a day counts as active for streak tracking (at least one item or rep completed). */
@@ -123,8 +169,8 @@ export function computeStreaks(byDate: Map<string, Day>, today: string): StreakI
   return { current, longest, activeDays: active.length }
 }
 
-/** Sum numeric module details across saved days (plus legacy Day.coffee cups/spend when no Coffee leaf exists). */
-export function computeNumericTotals(days: Day[]): DetailTotal[] {
+/** Sum numeric module details across saved days (skipping future dates when `today` is supplied). */
+export function computeNumericTotals(days: Day[], today?: string): DetailTotal[] {
   const acc = new Map<string, DetailTotal>()
   const add = (key: string, label: string, val: number) => {
     if (!isFinite(val) || val === 0) return
@@ -134,9 +180,10 @@ export function computeNumericTotals(days: Day[]): DetailTotal[] {
     acc.set(key, cur)
   }
   for (const d of days) {
+    if (today && d.date > today) continue
     let hasCoffeeLeaf = false
     for (const it of d.items || []) {
-      if (it.status === 'dropped') continue
+      if (it.status === 'dropped' || it.draft) continue
       if (it.k === 'coffee' || (it.k === 'c' && it.t.trim().toLowerCase() === 'coffee')) hasCoffeeLeaf = true
       if (!it.values) continue
       const modName = it.t || it.k

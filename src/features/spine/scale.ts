@@ -1,20 +1,35 @@
-// The spine to scale (Overview by default, plus true-to-time 1 hour and 24 hours):
-// - Overview (`fit`, default): scales the user's ACTUAL planned span (from NOW / first active task through
-//   finish/bedtime, hiding unnecessary empty hours) to fit comfortably on screen while keeping every leaf readable.
-// - 1 hour (`hour`): true to time (96px/hr) with quiet hours before and after.
-// - 24 hours (`day`): full 24h day fitted to the screen height.
-// Also anchors NOW (`#nowRoot`) at the top of the viewport by default (with gentle scroll-up into earlier hours)
-// and paints the continuous real-hour daylight/sunset/night `#skyWash` overlay driven by `core/sun.ts`.
-import { D, bedOf, cur, dur, isPlay, project } from '../../core/plan'
+// The spine at three scales (Activity by default, Day wake->bed, and full 24h):
+// - Activity (`fit`, default): NOW anchored at top, active/upcoming leaves spaced through the centre, FINISH at bottom.
+// - Day (`hour`): proportional wake-up through bedtime (`wokeAt`/`wakeTime` -> `bedOf`/`bedtime`, fallback 07:00 -> 23:00).
+// - 24h (`day`): complete 00:00-24:00 timeline fitted cleanly to the screen height.
+// Also paints the continuous looping `#skyWash` (city solar times or synthetic wake/bed fallback unless sky === false),
+// handles desktop Ctrl/Cmd+wheel + mobile 2-finger pinch zoom, and vertical Today <-> Tomorrow day seams.
+import {
+  D,
+  LIVE_DATE,
+  bedOf,
+  cur,
+  dayAnchor,
+  dur,
+  isPlay,
+  isViewingToday,
+  liveDay,
+  project,
+  title,
+  tomorrowDate,
+  viewDate,
+} from '../../core/plan'
 import { S } from '../../core/state'
-import { saveSet } from '../../core/store'
-import { cityById, skyGradientStops } from '../../core/sun'
-import { hm } from '../../core/time'
-import { computeOverviewLayout } from '../../core/timeline'
-import { $ } from '../../core/util'
+import { loadDay, saveSet, switchViewDate } from '../../core/store'
+import { cityById, skyGradientStops, syntheticSkyStops } from '../../core/sun'
+import { atDate, hm, parseLocalDate } from '../../core/time'
+import { computeDayScaleLayout, computeOverviewLayout, dayWakeBedBounds } from '../../core/timeline'
+import { $, esc } from '../../core/util'
 import { render } from '../render'
 import { type Lens, lensPx, pieces } from '../../core/lens'
 import { ADD_EARLIER, openAdd, setAddAt } from '../sheets/add'
+import { t } from '../settings/lang'
+import { questSignal } from '../onboarding/quest'
 
 /** px per minute on the plan (96px an hour), inside a zoom lens (192px an hour), and in the quieter hours */
 export const PPM = 1.6,
@@ -131,20 +146,171 @@ function edge(id: string, t0: number, t1: number, before: boolean, ppm: number, 
   return segs
 }
 
-/** Lay the rows out for the active timeline view (Overview by default, 1 hour, or 24 hours), after every render. */
+/** Format a YYYY-MM-DD local date cleanly for seam & banner cues. */
+const shortDateLabel = (dateStr: string) =>
+  parseLocalDate(dateStr).toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
+
+/**
+ * Switch the spine vertically between Today (LIVE_DATE) and Tomorrow while preserving `S.set.zoom`.
+ * Older days stay accessible in Stats → Calendar.
+ */
+export function navigateDay(targetDate: string, dir?: 'down' | 'up') {
+  const tmr = tomorrowDate()
+  if (targetDate !== LIVE_DATE && targetDate !== tmr) return
+  if (targetDate === viewDate() || S.preview) return
+  const direction = dir ?? (targetDate > viewDate() ? 'down' : 'up')
+  switchViewDate(targetDate)
+  S.rowCache.clear()
+  placed = ''
+  open = false
+  pull = 0
+  seamPull = 0
+  seamDir = null
+  userScrolled = false
+  headCache = null
+  render()
+  questSignal(targetDate === LIVE_DATE ? 'today' : 'tomorrow')
+  if (!isViewingToday()) jumpTo(0)
+  const sec = document.querySelector<HTMLElement>('.planSec')
+  if (sec && !S.RM) {
+    sec.animate(
+      [
+        { translate: '0 ' + (direction === 'down' ? '20px' : '-20px'), opacity: 0.65 },
+        { translate: '0 0', opacity: 1 },
+      ],
+      { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    )
+  }
+}
+
+export const goToTomorrow = () => navigateDay(tomorrowDate(), 'down')
+export const goToToday = () => navigateDay(LIVE_DATE, 'up')
+
+/** Render `#nextDaySeam` below bedtime on today, or `#prevDaySeam` at the top of tomorrow. */
+function renderDaySeams() {
+  const sec = document.querySelector<HTMLElement>('.planSec')
+  if (!sec || S.preview) {
+    document.getElementById('nextDaySeam')?.remove()
+    document.getElementById('prevDaySeam')?.remove()
+    return
+  }
+  const onToday = isViewingToday()
+  if (onToday) {
+    document.getElementById('prevDaySeam')?.remove()
+    const capB = document.getElementById('capB')
+    if (!capB) return
+    let el = document.getElementById('nextDaySeam')
+    if (!el) {
+      el = document.createElement('div')
+      el.id = 'nextDaySeam'
+      el.className = 'daySeam next'
+      capB.after(el)
+    } else if (capB.nextElementSibling !== el) {
+      capB.after(el)
+    }
+    const tmr = tomorrowDate()
+    const tdDay = S.days.get(tmr) || loadDay(tmr)
+    const count = tdDay ? tdDay.items.filter(i => i.status !== 'dropped' && !i.draft).length : 0
+    const meta = count ? count + ' planned' : 'plan tomorrow'
+    const key = tmr + '|' + meta
+    if (el.dataset.key !== key) {
+      el.dataset.key = key
+      el.innerHTML =
+        '<button type="button" class="daySeamBtn" aria-label="Continue down to tomorrow (' +
+        esc(shortDateLabel(tmr)) +
+        ')">' +
+        '<span class="dsArrow" aria-hidden="true">↓</span>' +
+        '<span class="dsMain"><b>tomorrow</b> · ' +
+        esc(shortDateLabel(tmr)) +
+        '</span>' +
+        '<span class="dsMeta">' +
+        esc(meta) +
+        '</span>' +
+        '<i class="dsFill" aria-hidden="true"></i>' +
+        '</button>'
+      el.querySelector<HTMLButtonElement>('.daySeamBtn')!.onclick = goToTomorrow
+    }
+  } else {
+    document.getElementById('nextDaySeam')?.remove()
+    const anchorEl = document.getElementById('preWake') || document.getElementById('capS')
+    if (!anchorEl) return
+    let el = document.getElementById('prevDaySeam')
+    if (!el) {
+      el = document.createElement('div')
+      el.id = 'prevDaySeam'
+      el.className = 'daySeam prev'
+      anchorEl.before(el)
+    } else if (el.nextElementSibling !== anchorEl) {
+      anchorEl.before(el)
+    }
+    const ld = liveDay()
+    const liveTask = ld.startedAt ? ld.items.find(i => i.status === 'todo' && !i.draft) : null
+    const meta = liveTask ? 'live · ' + title(liveTask) : 'return to today'
+    const key = LIVE_DATE + '|' + meta
+    if (el.dataset.key !== key) {
+      el.dataset.key = key
+      el.innerHTML =
+        '<button type="button" class="daySeamBtn" aria-label="Go back up to today (' +
+        esc(shortDateLabel(LIVE_DATE)) +
+        ')">' +
+        '<span class="dsArrow" aria-hidden="true">↑</span>' +
+        '<span class="dsMain"><b>back to today</b> · ' +
+        esc(shortDateLabel(LIVE_DATE)) +
+        '</span>' +
+        '<span class="dsMeta">' +
+        esc(meta) +
+        '</span>' +
+        '<i class="dsFill" aria-hidden="true"></i>' +
+        '</button>'
+      el.querySelector<HTMLButtonElement>('.daySeamBtn')!.onclick = goToToday
+    }
+  }
+}
+
+/** Ensure Play-first unstarted today has `#nowRoot` in the spine, and tomorrow never shows a fake NOW divider. */
+function syncNowRootForView(list: HTMLElement, rows: HTMLElement[]) {
+  if (!isViewingToday()) {
+    document.getElementById('nowRoot')?.remove()
+    return
+  }
+  const d = D()
+  if (isPlay() && !d.startedAt && rows.length && !document.getElementById('nowRoot')) {
+    const nr = document.createElement('div')
+    nr.id = 'nowRoot'
+    nr.className = 'nowRoot'
+    nr.setAttribute('aria-label', 'Current time on the tree')
+    nr.innerHTML =
+      '<div class="nrBar"><span class="nrPill"><i class="gem" aria-hidden="true"><b></b></i><span id="nrLbl">' +
+      esc(t('nowRoot')) +
+      '</span><b id="nrTime">' +
+      hm(Date.now()) +
+      '</b></span></div>'
+    const firstTodo = rows.find(r => !r.classList.contains('done')) || rows[0]
+    list.insertBefore(nr, firstTodo)
+  }
+}
+
+/** Read optional wakeTime preference safely without coupling to Phase 5 Settings additions. */
+const wakeTimePref = () => (S.set as { wakeTime?: string }).wakeTime
+
+/** Lay the rows out for the active timeline scale (Activity, Day wake->bed, or 24h), after every render. */
 export function applyScale() {
   const list = document.getElementById('list')
   if (!list || S.dragging) return
+  renderDaySeams()
   // nothing planned yet: no ruler, sky wash, or empty hours — just the way to add the first task
   const on = !S.preview && !!list.querySelector(':scope > .row[data-id]')
   const lv = level()
   const fit = lv === 'fit'
+  const hr = lv === 'hour'
   const day = lv === 'day'
   document.body.classList.toggle('scaled', on)
   document.body.classList.toggle('lensed', on && !!lens)
   document.body.classList.toggle('zoomFit', on && fit)
+  document.body.classList.toggle('zoomHour', on && hr)
   document.body.classList.toggle('zoomDay', on && day)
   const rows = [...list.querySelectorAll<HTMLElement>(':scope > .row[data-id]')]
+  syncNowRootForView(list, rows)
   let hrs = document.getElementById('hours')
   if (!on) {
     rows.forEach(r => {
@@ -163,6 +329,7 @@ export function applyScale() {
   // where every leaf is on screen before the change, to slide them to their new places (zoom animation)
   const was = flip ? new Map(rows.map(r => [r.dataset.id!, r.getBoundingClientRect().top])) : null
   const d = D(),
+    onToday = isViewingToday(),
     p = project(),
     byId = new Map(d.items.map(i => [i.id, i])),
     planned = rows.filter(r => p.map[r.dataset.id!] !== undefined),
@@ -176,24 +343,50 @@ export function applyScale() {
       // folded, the running task is drawn from now: the spine starts at now
       return [fold && i === 0 ? Math.max(s0, Math.min(now, t1 - 6e4)) : s0, t1]
     }
-  const first = timed.length ? span(0)[0] : now,
+  const dayStart = atDate('00:00', d.date || viewDate())
+  const fallbackAnchor = onToday ? now : dayAnchor(d, now)
+  const first = timed.length ? span(0)[0] : fallbackAnchor,
     last = timed.length ? span(timed.length - 1)[1] : first
-  // First active/upcoming task start (for Overview span sizing when earlier past tasks sit above NOW)
+  const refNow = onToday ? now : Math.min(first, fallbackAnchor)
+  // First active/upcoming task start (for Activity scale framing when earlier past tasks sit above NOW)
   const firstActiveRow = timed.find(r => !r.classList.contains('pastWash'))
   const firstActiveStart = firstActiveRow ? p.map[firstActiveRow.dataset.id!] : null
   const bed = bedtime(last, fit)
   const availH = Math.max(260, innerHeight - headH() - 120)
+  const bounds = dayWakeBedBounds({
+    dayStartMs: dayStart,
+    wokeAt: d.wokeAt,
+    wakeTime: wakeTimePref(),
+    bedMs: bedOf(d),
+    bedtime: S.set.bedtime,
+  })
   const ov = fit
-    ? computeOverviewLayout({ firstStart: first, lastEnd: last, now, bed, availPx: availH, firstActiveStart })
+    ? computeOverviewLayout({
+        firstStart: first,
+        lastEnd: last,
+        now: refNow,
+        bed,
+        availPx: availH,
+        firstActiveStart,
+      })
     : null
-  // Overview: proportional to actual planned span; 24 hours: full 24h fitted; 1 hour: true to time (96px/hr)
+  const ds = hr
+    ? computeDayScaleLayout({
+        wakeMs: bounds.wakeMs,
+        bedMs: bounds.bedMs,
+        firstStart: first,
+        lastEnd: last,
+        availPx: availH,
+      })
+    : null
+  // Activity (`fit`): planned span; Day (`hour`): wake->bed awake span; 24h (`day`): full 00:00-24:00 fitted
   const dayP = Math.max(0.15, (innerHeight - headH() - 90) / 1440),
-    rowP = fit ? ov!.ppm : day ? dayP : PPM,
-    beforeP = fit ? ov!.beforePpm : day ? dayP : EDGE_PPM,
-    afterP = fit ? ov!.afterPpm : day ? dayP : EDGE_PPM
+    rowP = fit ? ov!.ppm : hr ? ds!.ppm : dayP,
+    beforeP = fit ? ov!.beforePpm : hr ? ds!.ppm : dayP,
+    afterP = fit ? ov!.afterPpm : hr ? ds!.ppm : dayP
 
   // Each row spans from its task's start to the next task's start (last one to finish).
-  // In Overview (`fit`) and `hour`, minHeight preserves every leaf's readable card height (never crushing it).
+  // In Activity (`fit`) and Day (`hour`), minHeight preserves every leaf's readable card height (never crushing it).
   timed.forEach((r, i) => {
     const [t0, t1] = span(i),
       px = lens ? lensPx(t0, t1, lens, LENS_PPM, 0) : ((t1 - t0) / 6e4) * rowP
@@ -209,18 +402,8 @@ export function applyScale() {
   }
   if (hrs.parentElement !== list) list.appendChild(hrs)
 
-  const b0 = fit
-      ? ov!.beforeStart
-      : fold
-        ? Math.min(now, first)
-        : day
-          ? new Date(Math.min(now, first)).setMinutes(0, 0, 0)
-          : Math.min(first - 6 * HOUR, now - HOUR),
-    afterEnd = fit
-      ? ov!.afterEnd
-      : day
-        ? Math.max(b0 + 24 * HOUR, bed ?? last)
-        : Math.max(bed ?? last, now + HOUR, last + HOUR),
+  const b0 = fit ? ov!.beforeStart : fold ? Math.min(refNow, first) : day ? dayStart : ds!.beforeStart,
+    afterEnd = fit ? ov!.afterEnd : day ? Math.max(dayStart + 24 * HOUR, bed ?? last) : ds!.afterEnd,
     before = edge('dayBefore', b0, first, true, beforeP),
     after = edge('dayAfter', last, afterEnd, false, afterP, bed && bed > last + 60_000 ? cut(last, bed) : '')
   // with a lens on, leaves outside it shrink toward the spine: zoom in there to see them full size
@@ -228,10 +411,11 @@ export function applyScale() {
     const [t0, t1] = span(i)
     r.classList.toggle('far', !!lens && (t1 <= lens.t0 || t0 >= lens.t1))
   })
-  // NOW leads the spine above #dayBefore when folded (play) or when all tasks are pinned in the future
+  // NOW leads the spine above #dayBefore when folded (play) or when all tasks are pinned in the future (today only)
   const nr = document.getElementById('nowRoot'),
     db = document.getElementById('dayBefore')
   const leadBefore =
+    onToday &&
     !!nr &&
     !!db &&
     (fold || (!db.hidden && first > now + 5 * 60_000 && !rows.some(r => r.classList.contains('pastWash'))))
@@ -301,14 +485,25 @@ export function applyScale() {
 function renderSkyWash(list: HTMLElement) {
   const sec = list.parentElement
   let wash = document.getElementById('skyWash')
-  const city = S.set.sky === false ? undefined : cityById(S.set.city)
-  if (!sec || !city || !page.length) {
+  if (!sec || S.set.sky === false || !page.length) {
     wash?.remove()
     return
   }
+  const city = cityById(S.set.city)
   const t0 = page[0].t0,
     t1 = page[page.length - 1].t1
-  const stops = skyGradientStops(t0, t1, city)
+  const d = D()
+  const dayStart = atDate('00:00', d.date || viewDate())
+  const bounds = dayWakeBedBounds({
+    dayStartMs: dayStart,
+    wokeAt: d.wokeAt,
+    wakeTime: wakeTimePref(),
+    bedMs: bedOf(d),
+    bedtime: S.set.bedtime,
+  })
+  const stops = city
+    ? skyGradientStops(t0, t1, city)
+    : syntheticSkyStops(t0, t1, bounds.wakeMin, bounds.bedMin)
   if (stops.every(s => s.phase === 'day')) {
     wash?.remove()
     return
@@ -323,12 +518,22 @@ function renderSkyWash(list: HTMLElement) {
   }
   const sr = sec.getBoundingClientRect()
   const secTopPage = sr.top + scrollY
+  const prevSeam = document.getElementById('prevDaySeam')
   const capS = document.getElementById('capS')
   const db = document.getElementById('dayBefore')
   const da = document.getElementById('dayAfter')
   const capE = document.getElementById('capE')
-  const topEl = capS && capS.getBoundingClientRect().height > 0 ? capS : db && !db.hidden ? db : list
-  const botEl = capE || (da && !da.hidden ? da : list)
+  const capB = document.getElementById('capB')
+  const nextSeam = document.getElementById('nextDaySeam')
+  const topEl =
+    prevSeam && prevSeam.getBoundingClientRect().height > 0
+      ? prevSeam
+      : capS && capS.getBoundingClientRect().height > 0
+        ? capS
+        : db && !db.hidden
+          ? db
+          : list
+  const botEl = nextSeam || capB || capE || (da && !da.hidden ? da : list)
   const top = Math.max(0, Math.round(topEl.getBoundingClientRect().top - sr.top))
   const bot = Math.round(botEl.getBoundingClientRect().bottom - sr.top)
   const h = Math.max(0, bot - top)
@@ -377,32 +582,77 @@ function bars() {
   }
 }
 
-/** half the width of the band around the spine where the wheel zooms, px */
-const BAND = 36
-function onSpine(x: number) {
-  const n = document.querySelector<HTMLElement>('.capE i')
-  if (!n) return false
-  const r = n.getBoundingClientRect()
-  return Math.abs(x - (r.left + r.width / 2)) <= BAND
-}
-
-/** Ctrl + mouse wheel (or a trackpad pinch) over the tree zooms the day around the pointer. */
+/** Ctrl/Cmd + mouse wheel (or trackpad pinch) over the tree zooms between Activity / Day / 24h scales. */
 let stepAt = 0
-function onWheel(e: WheelEvent) {
-  if (!(e.target as HTMLElement).closest?.('#list, .dayEdge')) return
-  // the mouse wheel over the spine (a band either side of it) steps between the three views: down zooms out
-  // (overview → true to time → 24 hours), up zooms back in. Anywhere else it scrolls the page as usual.
-  // ctrl + wheel (or a trackpad pinch) does the same anywhere on the tree.
-  if (!e.ctrlKey && !onSpine(e.clientX)) return
-  e.preventDefault()
-  if (Date.now() - stepAt < 450) return // one view per flick of the wheel
-  const i = LEVELS.indexOf(level()) + (e.deltaY > 0 ? 1 : -1)
+let pinching = false
+let pinchD0 = 0
+const PINCH_ZOOM_IN = 1.25
+const PINCH_ZOOM_OUT = 0.8
+const ZOOM_DEBOUNCE_MS = 400
+
+function stepZoom(deltaDir: 1 | -1, cx: number, cy: number) {
+  if (Date.now() - stepAt < ZOOM_DEBOUNCE_MS) return
+  const i = LEVELS.indexOf(level()) + deltaDir
   if (i < 0 || i >= LEVELS.length) return
   stepAt = Date.now()
-  const t = tIn(page, e.clientY + scrollY)
-  if (t !== null) anchor = { t, cy: e.clientY }
-  pulse(e.clientX, e.clientY, e.deltaY < 0)
+  const t = tIn(page, cy + scrollY)
+  if (t !== null) anchor = { t, cy }
+  pulse(cx, cy, deltaDir < 0)
   setLevel(LEVELS[i])
+}
+
+function onWheel(e: WheelEvent) {
+  if (!(e.target as HTMLElement).closest?.('#list, .dayEdge, .planSec')) return
+  // Plain scroll wheel always scrolls the page vertically (never trapped near the spine).
+  // Only Ctrl/Cmd + wheel (and trackpad pinch, emitted with ctrlKey: true) steps between scales.
+  if (!e.ctrlKey && !e.metaKey) return
+  e.preventDefault()
+  if (Math.abs(e.deltaY) < 1) return
+  stepZoom(e.deltaY > 0 ? 1 : -1, e.clientX, e.clientY)
+}
+
+function touchDist(a: Touch, b: Touch) {
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+}
+
+/** Mobile 2-finger pinch zoom over `#list` / `.planSec` (ratio > 1.25 zooms in, < 0.80 zooms out). */
+function bindPinch() {
+  document.addEventListener(
+    'touchstart',
+    e => {
+      if (e.touches.length !== 2) return
+      const target = e.target as HTMLElement | null
+      if (!target?.closest?.('#list, .planSec, .dayEdge')) return
+      pinching = true
+      pinchD0 = touchDist(e.touches[0], e.touches[1])
+    },
+    { passive: true },
+  )
+  document.addEventListener(
+    'touchmove',
+    e => {
+      if (e.touches.length !== 2 || !pinching || pinchD0 <= 0) return
+      e.preventDefault()
+      const dist = touchDist(e.touches[0], e.touches[1])
+      const ratio = dist / pinchD0
+      if (ratio > PINCH_ZOOM_IN || ratio < PINCH_ZOOM_OUT) {
+        const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2
+        const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2
+        // Spread fingers apart (> 1.25) -> zoom IN (-1: 24h -> day -> activity); pinch together (< 0.80) -> zoom OUT (+1)
+        stepZoom(ratio > PINCH_ZOOM_IN ? -1 : 1, cx, cy)
+        pinchD0 = dist
+      }
+    },
+    { passive: false },
+  )
+  const endPinch = (e: TouchEvent) => {
+    if (e.touches.length < 2) {
+      pinching = false
+      pinchD0 = 0
+    }
+  }
+  document.addEventListener('touchend', endPinch, { passive: true })
+  document.addEventListener('touchcancel', endPinch, { passive: true })
 }
 
 /** Switch view, with the leaves sliding to their new places. */
@@ -447,12 +697,8 @@ export function bindScaleBtn() {
     raf = requestAnimationFrame(applyScale)
   }).observe($('list'))
   document.addEventListener('wheel', onWheel, { passive: false })
+  bindPinch()
   bindWall()
-  // over the spine the cursor shows that the wheel zooms there
-  document.addEventListener('pointermove', e => {
-    const on = !!(e.target as HTMLElement).closest?.('#list, .dayEdge') && onSpine(e.clientX)
-    document.body.classList.toggle('spineHover', on)
-  })
 }
 
 /**
@@ -501,6 +747,9 @@ function pulse(x: number, y: number, inward: boolean) {
 let wall: number | null = null,
   open = false,
   pull = 0,
+  seamPull = 0,
+  seamDir: 'down' | 'up' | null = null,
+  seamFade = 0,
   placed = '',
   placedAt = 0,
   userScrolled = false,
@@ -508,6 +757,8 @@ let wall: number | null = null,
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 /** Gentle pull threshold past NOW: light friction in edit mode, deliberate checkpoint in play mode. */
 const pullMax = () => (isPlay() ? 220 : 80)
+/** Pull threshold at the top/bottom day seam before crossing Today ↔ Tomorrow. */
+const SEAM_PULL_MAX = 160
 
 function jumpTo(top: number) {
   lastProgScroll = Date.now()
@@ -516,6 +767,7 @@ function jumpTo(top: number) {
 
 /** Where NOW is on the page: `#nowRoot` itself whenever visible, else its projected time on the scale. */
 function nowY() {
+  if (!isViewingToday()) return null
   const nr = document.getElementById('nowRoot')
   if (nr) {
     const r = nr.getBoundingClientRect()
@@ -525,11 +777,23 @@ function nowY() {
 }
 
 function wallAt() {
+  const key = viewDate() + (isPlay() ? 'p' : 'e')
+  if (!isViewingToday()) {
+    wall = null
+    open = false
+    document.body.classList.remove('inPast', 'pastView')
+    if (placed !== key) {
+      placed = key
+      placedAt = Date.now()
+      userScrolled = false
+      jumpTo(0)
+    }
+    return
+  }
   // NOW at the top of the screen, just under the sticky header and plan bar
   const y = nowY()
   wall = y !== null ? Math.max(0, Math.round(y - headH() - 8)) : null
   // once per day and mode: open with NOW anchored at the top
-  const key = D().date + (isPlay() ? 'p' : 'e')
   // re-anchor while initial layout settles, unless the user has already scrolled or opened earlier hours
   if (wall !== null && (placed !== key || (!userScrolled && !open && Date.now() - placedAt < 1500))) {
     if (placed !== key) {
@@ -592,13 +856,64 @@ function tug(dy: number) {
 }
 
 /** Would this scroll go above the wall? */
-const blocked = (dy: number) => wall !== null && !open && !S.dragging && dy < 0 && scrollY + dy < wall
+const blocked = (dy: number) =>
+  isViewingToday() && wall !== null && !open && !S.dragging && dy < 0 && scrollY + dy < wall
+
+const atBottom = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 4
+
+function drawSeamPull() {
+  const next = document.getElementById('nextDaySeam')
+  const prev = document.getElementById('prevDaySeam')
+  const k = Math.min(1, seamPull / SEAM_PULL_MAX)
+  if (next) {
+    next.style.setProperty('--k', seamDir === 'down' ? String(k) : '0')
+    next.classList.toggle('pulling', seamDir === 'down' && seamPull > 0)
+  }
+  if (prev) {
+    prev.style.setProperty('--k', seamDir === 'up' ? String(k) : '0')
+    prev.classList.toggle('pulling', seamDir === 'up' && seamPull > 0)
+  }
+}
+
+function tugSeam(dir: 'down' | 'up', amount: number) {
+  if (seamDir !== dir) {
+    seamDir = dir
+    seamPull = 0
+  }
+  seamPull = Math.max(0, seamPull + amount)
+  drawSeamPull()
+  clearTimeout(seamFade)
+  if (seamPull >= SEAM_PULL_MAX) {
+    seamPull = 0
+    seamDir = null
+    drawSeamPull()
+    if (dir === 'down') goToTomorrow()
+    else goToToday()
+    return
+  }
+  seamFade = window.setTimeout(() => {
+    seamPull = 0
+    seamDir = null
+    drawSeamPull()
+  }, 360)
+}
 
 function bindWall() {
   document.addEventListener(
     'wheel',
     e => {
       if (e.defaultPrevented || e.ctrlKey) return
+      // vertical day-seam crossing at bottom of today or top of tomorrow
+      if (!S.dragging && !S.preview) {
+        if (isViewingToday() && e.deltaY > 0 && atBottom() && document.getElementById('nextDaySeam')) {
+          tugSeam('down', Math.min(60, Math.abs(e.deltaY)) * 0.6)
+          return
+        }
+        if (!isViewingToday() && e.deltaY < 0 && scrollY <= 4 && document.getElementById('prevDaySeam')) {
+          tugSeam('up', Math.min(60, Math.abs(e.deltaY)) * 0.6)
+          return
+        }
+      }
       if (!blocked(e.deltaY)) {
         if (Math.abs(e.deltaY) > 2) userScrolled = true
         return
@@ -610,13 +925,31 @@ function bindWall() {
     { passive: false },
   )
   let ty = 0
-  document.addEventListener('touchstart', e => (ty = e.touches[0].clientY), { passive: true })
+  document.addEventListener(
+    'touchstart',
+    e => {
+      if (e.touches.length !== 1 || pinching) return
+      ty = e.touches[0].clientY
+    },
+    { passive: true },
+  )
   document.addEventListener(
     'touchmove',
     e => {
+      if (e.touches.length !== 1 || pinching) return
       const y = e.touches[0].clientY,
         dy = ty - y
       ty = y
+      if (!S.dragging && !S.preview) {
+        if (isViewingToday() && dy > 0 && atBottom() && document.getElementById('nextDaySeam')) {
+          tugSeam('down', Math.min(60, Math.abs(dy)) * 0.8)
+          return
+        }
+        if (!isViewingToday() && dy < 0 && scrollY <= 4 && document.getElementById('prevDaySeam')) {
+          tugSeam('up', Math.min(60, Math.abs(dy)) * 0.8)
+          return
+        }
+      }
       if (!blocked(dy)) {
         if (Math.abs(dy) > 2) userScrolled = true
         return
@@ -691,10 +1024,10 @@ function chip() {
   const where = document.body.classList.contains('pastView')
     ? 'past'
     : lv === 'fit'
-      ? 'overview'
+      ? 'activity'
       : lv === 'day'
-        ? '24 hours'
-        : 'true to time'
+        ? '24h'
+        : 'day'
   const key = step + '|' + Math.round(step * ppm) + '|' + where
   if (c.dataset.k === key) return
   c.dataset.k = key
@@ -704,7 +1037,6 @@ function chip() {
     'px"></i><span><b>' +
     (step < 60 ? step + ' min' : step / 60 + ' h') +
     '</b><small>' +
-    (lv === 'hour' && ppm <= EDGE_PPM + 0.01 ? 'quiet hours · ' : '') +
     where +
     '</small></span>'
 }
@@ -761,6 +1093,12 @@ function headH() {
  * open (focus is on what's ahead); in edit mode they stay, under a gradient wash. Returns whether it is folded.
  */
 function markPast(rows: HTMLElement[]) {
+  if (!isViewingToday()) {
+    rows.forEach(r => {
+      r.classList.remove('pastFold', 'pastWash')
+    })
+    return false
+  }
   const p = project(),
     byId = new Map(D().items.map(i => [i.id, i])),
     planned = rows.filter(r => p.map[r.dataset.id!] !== undefined),

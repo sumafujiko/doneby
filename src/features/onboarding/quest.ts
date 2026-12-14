@@ -1,20 +1,55 @@
-// The guided first quest: a small coach box walks a new user through making their first real plan, one level at a
-// time (Settings.quest is the step reached, 'done' when finished or ended). It starts with Begin, then: add an
-// activity and pin it to a clock time; if that is later than now, plan the next 15 minutes with a suggestion that
-// fits what they use doneby for; snip off a shaking "delete me" leaf; flick and drag leaves; preview; play.
-// Steps finish by themselves when the user does them: the app sends questSignal(...), and some steps watch the
-// plan. Each finished step levels up with a small pixel pop. Every step can be skipped.
-import type { Item } from '../../core/types'
-import { D, mkFrom, project } from '../../core/plan'
+// Phase 6: Mascot-led 9-step First-Use Journey runner with dimmed spotlight, first setup activity,
+// in-memory simulated onboarding timer (never persisted to dp-timer), and Decision #8 Play-Mode finish.
+import {
+  JOURNEY_STEPS,
+  JOURNEY_STEP_COUNT,
+  REPLAY_HINT,
+  SETUP_MINUTES,
+  SETUP_TITLE,
+  canAdvanceJourneyStep,
+  createSimTimer,
+  findSetupActivity,
+  finishJourney,
+  hasPlayablePlan,
+  isJourneyDone,
+  journeyStepByIndex,
+  makeSetupActivity,
+  normalizeQuestStep,
+  simTimerProgress,
+  simTimerRemaining,
+  skipJourney,
+  type JourneyContext,
+  type JourneyStepId,
+  type SimTimer,
+} from '../../core/onboarding'
+import {
+  D,
+  LIVE_DATE,
+  isPlay,
+  isViewingToday,
+  isViewingTomorrow,
+  keepChrono,
+  liveDay,
+  project,
+  tid,
+  tomorrowDate,
+} from '../../core/plan'
 import { S } from '../../core/state'
-import { save, saveSet } from '../../core/store'
-import { atToday, hm } from '../../core/time'
-import { $, esc } from '../../core/util'
-import { pop } from '../../fx/sound'
+import { loadDay, save, saveSet, writeTimer } from '../../core/store'
+import { hm, pad } from '../../core/time'
+import type { Item } from '../../core/types'
+import { esc } from '../../core/util'
+import { pop, unlockAudio } from '../../fx/sound'
 import { render } from '../render'
-import { box as sheetBox, closeSheet, openSheet } from '../sheets/sheet'
+import { openShell } from '../spine/create'
+import { setMode } from '../spine/mode'
+import { goToToday, goToTomorrow } from '../spine/scale'
+import { popXP } from '../xp/xp'
+import { mountMascotDialogue, type MascotDialogueHandle, type MascotMood } from './mascot'
+import { enterOnboardingReplay, exitOnboardingReplay, isOnboardingReplay } from './replay'
+import { hideSpotlight, showSpotlight } from './spotlight'
 
-/** What doneby can be used for. Saved as Settings.purposes; full presets come later. */
+/** What doneby can be used for. Saved as Settings.purposes; used for suggestions. */
 export const PURPOSES = [
   ['gym', 'Gym'],
   ['running', 'Running'],
@@ -26,403 +61,802 @@ export const PURPOSES = [
   ['chores', 'Chores'],
 ] as const
 
-/** A 15-minute starter for each use: the suggestion for "plan your next 15 minutes". */
-const STARTERS: Record<string, [string, string]> = {
-  gym: ['Stretch and warm up', '🤸'],
-  running: ['Lace up and warm up', '👟'],
-  reading: ['Read a chapter', '📖'],
-  work: ['Clear your inbox', '📥'],
-  study: ['Review yesterday’s notes', '📝'],
-  morning: ['Glass of water and make the bed', '💧'],
-  hobbies: ['Set up for your hobby', '🎨'],
-  chores: ['Quick tidy', '🧹'],
+export type QuestSignal =
+  | 'create'
+  | 'edit'
+  | 'resize'
+  | 'turn'
+  | 'move'
+  | 'snip'
+  | 'list'
+  | 'listEdit'
+  | 'preview'
+  | 'play'
+  | 'tomorrow'
+  | 'today'
+
+let dockEl: HTMLElement | null = null
+let dialogue: MascotDialogueHandle | null = null
+let pollTimer = 0
+let activeStep = 0 // 0 = inactive; 3..9 = live spine journey steps
+let simTimer: SimTimer | null = null
+let editedLeaf = false
+let viewedFinish = false
+let emptyAddInterceptBound = false
+let lastSpotKey = ''
+
+function fmtClock(ms: number): string {
+  const sec = Math.max(0, Math.ceil(ms / 1000))
+  return pad(Math.floor(sec / 60)) + ':' + pad(sec % 60)
 }
 
-type Sig = 'turn' | 'move' | 'snip' | 'list' | 'listEdit' | 'preview' | 'play'
-
-interface Step {
-  title: string | (() => string)
-  hint: string | (() => string)
-  /** buttons in the coach box */
-  act?: () => [string, () => void][]
-  /** the element to point at, if it is on screen */
-  aim?: string
-  /** finished when this signal comes in */
-  on?: Sig
-  /** or when this is true */
-  ok?: () => boolean
-  /** run when the step begins */
-  enter?: () => void
-  /** pass over this step */
-  skip?: () => boolean
+function getTomorrowItems(): readonly Item[] {
+  const tmr = tomorrowDate()
+  const td = S.days.get(tmr) || loadDay(tmr)
+  return td ? td.items : []
 }
 
-const live = () => D().items.filter(i => i.status !== 'dropped')
-const leaves = () => live().length
-/** the first leaf the user made in the quest */
-const firstLeaf = (): Item | undefined => live().find(i => i.k !== 'qx')
-const Q15 = 9e5
-const roundUp = (t: number) => Math.ceil(t / Q15) * Q15
-
-/** How far the first task is from now: 'past', 'soon' (within 15 minutes) or 'later'. */
-function when(): 'past' | 'soon' | 'later' {
-  const it = firstLeaf()
-  const at = it ? (it.at ?? project().map[it.id]) : Date.now()
-  const now = Date.now()
-  if (at < now - 6e4) return 'past'
-  if (at <= now + Q15) return 'soon'
-  return 'later'
-}
-
-function starter(): [string, string] {
-  const id = (S.set.purposes || []).find(p => STARTERS[p])
-  return id ? STARTERS[id] : ['Get a glass of water and tidy your desk', '💧']
-}
-
-/** One line of personality for each level reached. */
-const CHEERS = [
-  'Nice. Your tree is growing.',
-  'Pinned to the clock. That’s real time now.',
-  'Got it.',
-  'Look at that, a plan.',
-  'Two leaves. It’s a branch now.',
-  'Snip! Clean cut.',
-  'Flip! Leaves go either side.',
-  'Order sorted.',
-  'The same day, as a list.',
-  'Quick edits, no pop-ups.',
-  'That’s how your day plays out.',
-  'Quest complete.',
-]
-
-const STEPS: Step[] = [
-  {
-    title: 'Ready to plan your day?',
-    hint: 'I’ll walk you through it, one level at a time. It takes about two minutes, and you finish with a real plan.',
-    act: () => [['Begin', () => next()]],
-  },
-  {
-    title: 'Sketch your day',
-    hint: () => {
-      const mine = PURPOSES.filter(([id]) => S.set.purposes?.includes(id)).map(p => p[1])
-      return (
-        'Tap “What’s your first task?”. Say how many things you want to do, pick what they are' +
-        (mine.length ? ' (' + mine.slice(0, 2).join(', ') + '…)' : '') +
-        ' and when each starts. Then build your tree.'
-      )
-    },
-    aim: '#emptyAdd',
-    ok: () => leaves() >= 1,
-  },
-  {
-    // the starter already pins every task to its time: only asked when the first one has none
-    skip: () => typeof firstLeaf()?.at === 'number',
-    title: () => 'When does ' + (firstLeaf()?.t || 'it') + ' start?',
-    hint: 'Leaves sit on real clock time. Set when it starts and how long it takes.',
-    enter: () => setTimeout(timePrompt, 350),
-    act: () => [['Set the time', timePrompt]],
-  },
-  {
-    title: () => {
-      const w = when()
-      return w === 'past' ? 'That’s already begun' : w === 'soon' ? 'Perfect timing' : 'That’s later on'
-    },
-    hint: () => {
-      const it = firstLeaf(),
-        at = it?.at ? hm(it.at) : ''
-      const w = when()
-      return w === 'past'
-        ? 'It started at ' + at + '. That’s okay. We’ll carry on planning from here, ahead of time.'
-        : w === 'soon'
-          ? (it?.t || 'It') + ' starts at ' + at + ', right about now. Let’s keep going.'
-          : (it?.t || 'It') +
-            ' starts at ' +
-            at +
-            '. So what about the time until then? Let’s plan your next 15 minutes.'
-    },
-    act: () => [['Continue', () => next()]],
-  },
-  {
-    skip: () => when() !== 'later',
-    title: 'Your next 15 minutes',
-    hint: () => {
-      const [t, ic] = starter()
-      return 'How about this, starting now: ' + ic + ' ' + t + ' · 15m?'
-    },
-    act: () => [
-      ['Sounds good', addStarter],
-      [
-        'Pick my own',
-        () =>
-          (document.getElementById('emptyAdd') || document.querySelector<HTMLElement>('.row .ins'))?.click(),
-      ],
-    ],
-    ok: () => leaves() >= 2,
-  },
-  {
-    skip: () => leaves() >= 2,
-    title: 'Add one more',
-    hint: 'Tap a + under a leaf to add the next thing. Watch the done-by time at the top move.',
-    ok: () => leaves() >= 2,
-  },
-  {
-    title: 'Something’s not right…',
-    hint: 'One leaf is shaking: “delete me”. Tap the scissors on it to snip it off the tree.',
-    enter: addDeleteMe,
-    aim: '.row.quake .lsnip',
-    on: 'snip',
-  },
-  {
-    title: 'Flick a leaf across',
-    hint: 'Press on a leaf next to the spine and flick it to the other side.',
-    on: 'turn',
-  },
-  {
-    title: 'Drag a leaf up or down',
-    hint: 'Hold the grip on a leaf’s outer edge and drag it to change the order.',
-    on: 'move',
-  },
-  {
-    title: 'Open the list',
-    hint: 'Your day as a list too, same plan. Tap “list” at the top of the plan.',
-    aim: '[aria-controls="plist"]',
-    on: 'list',
-  },
-  {
-    title: 'Edit from the list',
-    hint: 'In the list, click a name or time to change it right there (scroll the wheel over a time). Then tap ⋯ on a task: its details open in the sidebar. The tree follows.',
-    aim: '#plo li[data-id] .pld',
-    on: 'listEdit',
-  },
-  {
-    title: 'Preview your day',
-    hint: 'Tap ▶ preview to watch your plan play out. Nothing is saved while it runs.',
-    aim: '#pvBtn',
-    on: 'preview',
-  },
-  {
-    title: 'Now play it for real',
-    hint: 'Press play mode to start your day. The NOW card takes it from there.',
-    aim: '#modeSw [data-m="play"]',
-    on: 'play',
-  },
-]
-
-/** The levels the user sees: every step after Begin. */
-const LEVELS = STEPS.length - 1
-
-let box: HTMLElement | null = null,
-  poll = 0
-
-const step = () => (typeof S.set.quest === 'number' ? S.set.quest : -1)
-
-function setStep(n: number | 'done') {
-  S.set.quest = n
-  saveSet()
-  draw()
-  if (typeof n === 'number') STEPS[n]?.enter?.()
-}
-
-function next() {
-  const was = step()
-  let n = was + 1
-  while (n < STEPS.length && STEPS[n].skip?.()) n++
-  if (n >= STEPS.length) return end(true)
-  setStep(n)
-  if (was >= 1) levelUp(was)
-}
-
-/** A level reached: a pixel "LV n" pops out of the coach box with one line. */
-function levelUp(level: number) {
-  if (!box) return
-  const p = document.createElement('div')
-  p.className = 'q-lv'
-  p.setAttribute('role', 'status')
-  p.innerHTML = '<b>LV ' + level + ' ↑</b><span>' + esc(CHEERS[(level - 1) % CHEERS.length]) + '</span>'
-  box.appendChild(p)
-  if (!S.RM) pop()
-  setTimeout(() => p.remove(), 1800)
-}
-
-function end(won = false) {
-  clearInterval(poll)
-  document.querySelectorAll('.qaim').forEach(e => e.classList.remove('qaim'))
-  S.set.quest = 'done'
-  saveSet()
-  if (!box) return
-  if (won) {
-    box.innerHTML =
-      '<p class="q-tag">quest complete · LV ' +
-      LEVELS +
-      '</p><p class="q-t">You’re set.</p><p class="q-h">That’s the whole loop: add, pin, tidy, preview, play. See you tomorrow.</p>'
-    const b = box
-    setTimeout(() => b.remove(), 4200)
-  } else box.remove()
-  box = null
-}
-
-function draw() {
-  const i = step()
-  if (i < 0) return
-  const s = STEPS[i]
-  if (!box) {
-    box = document.createElement('aside')
-    box.id = 'quest'
-    box.setAttribute('aria-live', 'polite')
-    document.body.appendChild(box)
+function currentContext(): JourneyContext {
+  return {
+    landed: true,
+    preferencesDone: true,
+    todayItems: liveDay().items,
+    tomorrowItems: getTomorrowItems(),
+    editedLeaf,
+    viewedFinish,
+    viewingTomorrow: isViewingTomorrow(),
+    viewingToday: isViewingToday(),
   }
-  const txt = (x: string | (() => string)) => esc(typeof x === 'function' ? x() : x)
-  const acts = s.act?.() || []
-  box.innerHTML =
-    '<p class="q-tag">' +
-    (i === 0 ? 'first quest' : 'first quest · LV ' + i + '/' + LEVELS) +
-    '</p>' +
-    (i > 0
-      ? '<div class="q-bar" aria-hidden="true">' +
-        Array.from(
-          { length: LEVELS },
-          (_, k) => '<i class="' + (k < i - 1 ? 'dn' : k === i - 1 ? 'on' : '') + '"></i>',
-        ).join('') +
-        '</div>'
-      : '') +
-    '<p class="q-t">' +
-    txt(s.title) +
-    '</p><p class="q-h">' +
-    txt(s.hint) +
-    '</p><div class="q-b">' +
-    acts
-      .map(
-        (a, k) =>
-          '<button class="' + (k === 0 ? 'q-go' : '') + '" data-a="' + k + '">' + esc(a[0]) + '</button>',
-      )
-      .join('') +
-    (i > 0 ? '<button id="qSkip">skip</button>' : '') +
-    '<button id="qEnd">' +
-    (i === 0 ? 'not now' : 'end quest') +
-    '</button></div>'
-  box
-    .querySelectorAll<HTMLButtonElement>('[data-a]')
-    .forEach(b => (b.onclick = () => acts[+b.dataset.a!][1]()))
-  const sk = box.querySelector<HTMLButtonElement>('#qSkip')
-  if (sk) sk.onclick = next
-  box.querySelector<HTMLButtonElement>('#qEnd')!.onclick = () => end()
-  aim()
 }
 
-/** Point at this step's element (a pulsing outline) whenever it is on screen. */
-function aim() {
-  const s = STEPS[step()]
-  document.querySelectorAll('.qaim').forEach(e => e.classList.remove('qaim'))
-  if (s?.aim) document.querySelector(s.aim)?.classList.add('qaim')
+/** True while Steps 3..9 of the onboarding journey are actively running. */
+export function isQuestActive(): boolean {
+  return activeStep >= 3 && activeStep <= JOURNEY_STEP_COUNT
 }
 
-/** "When does it start, and how long?": pins the first leaf to a clock time. */
-function timePrompt() {
-  const it = firstLeaf()
-  if (!it) return
-  const start = it.at ?? roundUp(Date.now()),
-    mins = [15, 30, 45, 60, 90, 120, 180, 240, 480]
-  let m = it.m
-  sheetBox.innerHTML =
-    '<h4>' +
-    esc(it.t) +
-    '</h4><p class="hint">Starts at (24h clock)</p><input class="tin" id="qAt" type="time" value="' +
-    hm(start) +
-    '" aria-label="Start time"><p class="hint">How long will it take?</p><div class="chips" id="qM">' +
-    mins
-      .map(
-        v =>
-          '<button data-v="' +
-          v +
-          '" aria-pressed="' +
-          (v === m) +
-          '">' +
-          (v < 60 ? v + 'm' : v / 60 + 'h') +
-          '</button>',
-      )
-      .join('') +
-    '</div><div class="opts"><button class="p" id="qOk">Pin it to the clock</button><button id="qCx">Later</button></div>'
-  openSheet()
-  sheetBox.querySelectorAll<HTMLButtonElement>('#qM button').forEach(
-    b =>
-      (b.onclick = () => {
-        m = +b.dataset.v!
-        sheetBox.querySelectorAll('#qM button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-      }),
-  )
-  $('qOk').onclick = () => {
-    const v = ($('qAt') as HTMLInputElement).value
-    if (v) it.at = atToday(v)
-    it.m = m
+/** True during Step 3 (`create-setup`), when the real `+` creation flow highlights the setup activity. */
+export function isCreatingSetupStep(): boolean {
+  return activeStep === 3
+}
+
+/** Return the active in-memory simulated onboarding timer and its setup item, or null. */
+export function getSimTimerState(): { timer: SimTimer; item: Item } | null {
+  if (!simTimer || !isQuestActive()) return null
+  const def = journeyStepByIndex(activeStep)
+  if (!def.simTimerActive) return null
+  const it = findSetupActivity(liveDay().items)
+  if (!it || it.status !== 'todo') return null
+  return { timer: simTimer, item: it }
+}
+
+/** Live 1-second tick for the in-memory simulated onboarding timer (never writes to dp-timer). */
+export function tickSimTimer(): void {
+  const st = getSimTimerState()
+  if (!st) return
+  const now = Date.now()
+  const rem = simTimerRemaining(st.timer, now)
+  const pct = (simTimerProgress(st.timer, now) * 100).toFixed(1) + '%'
+  const txt = fmtClock(rem)
+
+  const simClock = document.getElementById('simClock')
+  if (simClock) simClock.textContent = txt
+  const simBar = document.getElementById('simBar')
+  if (simBar) simBar.style.width = pct
+
+  const qClock = document.getElementById('qSimClock')
+  if (qClock) qClock.textContent = txt
+}
+
+function ensureSimTimerRunning() {
+  const setup = findSetupActivity(liveDay().items)
+  if (!setup || setup.status !== 'todo') {
+    simTimer = null
+    return
+  }
+  if (!simTimer || simTimer.itemId !== setup.id) {
+    simTimer = createSimTimer(setup.id, setup.m || SETUP_MINUTES, Date.now())
+  }
+}
+
+/**
+ * Create the real first setup activity ("Set up done/by") through the real `+` UI (replacing `draftId`
+ * in-place when chosen from the draft picker bubble, or inserting at the top of today's plan),
+ * start the in-memory simulated onboarding timer, and advance Step 3 -> Step 4.
+ */
+export function createSetupActivityFromUI(draftId?: string): Item {
+  if (!isViewingToday()) goToToday()
+  const d = liveDay()
+  const existing = findSetupActivity(d.items)
+  if (existing && existing.status !== 'dropped') {
+    if (draftId) {
+      const di = d.items.findIndex(i => i.id === draftId && i.draft)
+      if (di >= 0) d.items.splice(di, 1)
+    }
+    ensureSimTimerRunning()
     save()
     S.rowCache.clear()
-    S.pendingRender = true
-    closeSheet()
-    if (STEPS[step()]?.act && step() === 2) next()
+    render()
+    if (activeStep === 3) advanceStep()
+    return existing
   }
-  $('qCx').onclick = closeSheet
-}
 
-/** Accept the 15-minute suggestion: it goes first, starting now, and flows into the pinned task. */
-function addStarter() {
-  const d = D(),
-    [t, ic] = starter(),
-    it = mkFrom({ k: 'c', t, m: 15, w: 'minor', ic } as never, new Set(d.items.map(i => i.id)))
-  it.extra = true
-  const first = d.items.findIndex(i => i.status === 'todo')
-  d.items.splice(first < 0 ? 0 : first, 0, it)
-  d.planStart = roundUp(Date.now() - Q15 + 6e4)
+  const used = new Set(d.items.map(i => i.id))
+  const item = makeSetupActivity(used)
+
+  if (draftId) {
+    const idx = d.items.findIndex(i => i.id === draftId)
+    if (idx >= 0) {
+      const draft = d.items[idx]
+      if (draft.side) item.side = draft.side
+      d.items[idx] = item
+    } else {
+      d.items.unshift(item)
+    }
+  } else {
+    d.items.unshift(item)
+  }
+
+  simTimer = createSimTimer(item.id, item.m, Date.now())
   save()
   S.rowCache.clear()
   render()
-  next()
+
+  if (activeStep === 3) {
+    advanceStep()
+  }
+  return item
 }
 
-/** The shaking "delete me" leaf, added for the snip lesson. */
-function addDeleteMe() {
-  const d = D()
-  if (d.items.some(i => i.k === 'qx' && i.status !== 'dropped')) return
-  const it = mkFrom(
-    { k: 'qx', t: 'delete me', m: 5, w: 'minor', ic: '🗑' } as never,
-    new Set(d.items.map(i => i.id)),
+function bindEmptyAddIntercept() {
+  if (emptyAddInterceptBound) return
+  emptyAddInterceptBound = true
+  document.addEventListener(
+    'click',
+    e => {
+      if (!isCreatingSetupStep() || !isViewingToday()) return
+      const btn = (e.target as HTMLElement | null)?.closest?.('#emptyAdd')
+      if (!btn) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      if (isPlay()) setMode('edit')
+      openShell()
+    },
+    true,
   )
-  it.id = 'qx-' + it.id
-  it.extra = true
-  d.items.push(it)
+}
+
+function hasBlockingModal(): boolean {
+  const sheet = document.getElementById('sheet')
+  if (sheet && !sheet.hidden && !sheet.classList.contains('out')) return true
+  if (document.querySelector('.tpop')) return true
+  if (document.querySelector('.bub')) return true
+  return false
+}
+
+function pickSpotlightTarget(stepId: JourneyStepId): { el: HTMLElement | null; label?: string } {
+  const visible = (sel: string): HTMLElement | null => {
+    const el = document.querySelector<HTMLElement>(sel)
+    if (!el || !el.isConnected) return null
+    const r = el.getBoundingClientRect()
+    return r.width > 0 && r.height > 0 ? el : null
+  }
+
+  switch (stepId) {
+    case 'create-setup':
+      return {
+        el: visible('#emptyAdd') || visible('#addBtn') || visible('.row .ins'),
+        label: 'TAP + TO CREATE',
+      }
+    case 'guided-edit':
+      return {
+        el: visible('#list > .row:not(.draft) > .it'),
+        label: 'EDIT LEAF',
+      }
+    case 'build-today':
+      return {
+        el: visible('.row .ins') || visible('#addBtn') || visible('#emptyAdd'),
+        label: 'ADD ACTIVITY',
+      }
+    case 'show-finish':
+      return {
+        el: visible('#fin'),
+        label: 'DONE BY',
+      }
+    case 'to-tomorrow':
+      return {
+        el: visible('#nextDaySeam'),
+        label: 'SCROLL OR TAP',
+      }
+    case 'add-tomorrow':
+      return {
+        el: visible('#emptyAdd') || visible('#addBtn') || visible('.row .ins'),
+        label: 'PLAN TOMORROW',
+      }
+    case 'finish-play':
+      if (!isViewingToday()) {
+        return {
+          el: visible('#prevDaySeam') || visible('#backTodayTop') || visible('#backTodayBtn'),
+          label: 'BACK TO TODAY',
+        }
+      }
+      return {
+        el: visible('#modeSw [data-m="play"]') || visible('#now'),
+        label: 'READY TO PLAY',
+      }
+    default:
+      return { el: null }
+  }
+}
+
+function syncSpotlight(forceScroll = false) {
+  if (!isQuestActive()) {
+    lastSpotKey = ''
+    hideSpotlight()
+    return
+  }
+  if (hasBlockingModal()) {
+    lastSpotKey = ''
+    hideSpotlight()
+    return
+  }
+  const def = journeyStepByIndex(activeStep)
+  const { el, label } = pickSpotlightTarget(def.id)
+  if (!el) {
+    lastSpotKey = ''
+    hideSpotlight()
+    return
+  }
+  const key = `${def.id}|${el.id || el.className}|${label || ''}`
+  if (key === lastSpotKey && !forceScroll) return
+  lastSpotKey = key
+  showSpotlight(el, {
+    pad: 8,
+    label,
+    scroll: forceScroll,
+  })
+}
+
+function levelPop(stepNum: number, line: string) {
+  if (!dockEl) return
+  const p = document.createElement('div')
+  p.className = 'q-lv'
+  p.setAttribute('role', 'status')
+  p.innerHTML = '<b>STEP ' + stepNum + ' ✓</b><span>' + esc(line) + '</span>'
+  dockEl.appendChild(p)
+  if (!S.RM) pop()
+  setTimeout(() => p.remove(), 1700)
+}
+
+function clearDock() {
+  dialogue?.dispose()
+  dialogue = null
+  if (dockEl) {
+    dockEl.remove()
+    dockEl = null
+  }
+}
+
+function showBanner(opts: {
+  tag: string
+  mood: MascotMood
+  text: string
+  actionLabel?: string
+  autoHideMs?: number
+}) {
+  clearDock()
+  const b = document.createElement('aside')
+  b.id = 'quest'
+  b.className = 'q-farewell'
+  b.setAttribute('aria-live', 'polite')
+  b.innerHTML =
+    '<p class="q-tag">' +
+    esc(opts.tag) +
+    '</p>' +
+    '<div class="q-mascot" id="qMascotHost"></div>' +
+    '<div class="q-b"><button type="button" class="q-go" id="qClose">' +
+    esc(opts.actionLabel || 'Got it') +
+    '</button></div>'
+  document.body.appendChild(b)
+  dockEl = b
+
+  dialogue = mountMascotDialogue(b.querySelector<HTMLElement>('#qMascotHost')!, {
+    speaker: 'done/by // guide',
+    mood: opts.mood,
+    text: opts.text,
+  })
+
+  const close = () => {
+    if (dockEl === b) clearDock()
+  }
+  b.querySelector<HTMLButtonElement>('#qClose')!.onclick = close
+  if (opts.autoHideMs) {
+    setTimeout(close, opts.autoHideMs)
+  }
+}
+
+function stopRunner() {
+  clearInterval(pollTimer)
+  pollTimer = 0
+  activeStep = 0
+  simTimer = null
+  lastSpotKey = ''
+  hideSpotlight()
+}
+
+/** Complete Step 9: mark setup activity done, enter Play Mode on today, and auto-start first real task per Decision #8. */
+function completeOnboardingJourney() {
+  const replaying = isOnboardingReplay()
+  stopRunner()
+
+  if (replaying) {
+    exitOnboardingReplay()
+    showBanner({
+      tag: 'REPLAY COMPLETE',
+      mood: 'cheer',
+      text: 'Replay finished! Your live plans and settings were not modified.',
+      actionLabel: 'Back to my day',
+      autoHideMs: 4200,
+    })
+    return
+  }
+
+  if (!isViewingToday()) goToToday()
+  const now = Date.now()
+  const today = liveDay()
+  const outcome = finishJourney(today.items, now)
+
+  S.set.onboarded = true
+  S.set.quest = outcome.nextQuest
+  saveSet()
+
+  today.mode = 'play'
+  if (outcome.nextTask) {
+    today.startedAt = today.startedAt || now
+    today.plannedEnd = today.plannedEnd || project().end
+    outcome.nextTask.startAt = outcome.nextTask.startAt || now
+    if (outcome.autoStartTimer) {
+      unlockAudio()
+      S.timer = { date: LIVE_DATE, id: tid(outcome.nextTask), acc: 0, run: now, rang: false }
+      writeTimer()
+    }
+  }
+  keepChrono()
   save()
+  S.rowCache.clear()
   render()
-  setTimeout(() => {
-    document
-      .querySelector('.row.quake')
-      ?.scrollIntoView({ block: 'center', behavior: S.RM ? 'auto' : 'smooth' })
-    aim()
-  }, 120)
+
+  if (!S.RM) {
+    pop()
+    popXP(15, false)
+  }
+
+  const nr = document.getElementById('nowRoot')
+  nr?.scrollIntoView({ block: 'center', behavior: S.RM ? 'auto' : 'smooth' })
+
+  const nextMsg = outcome.nextTask
+    ? outcome.autoStartTimer
+      ? `Setup complete! "${outcome.nextTask.t}" is running now in Play Mode.`
+      : `Setup complete! "${outcome.nextTask.t}" is queued and ready in Play Mode.`
+    : 'Setup complete! Add your next activity whenever you are ready to play.'
+
+  showBanner({
+    tag: 'ONBOARDING COMPLETE · 9/9',
+    mood: 'cheer',
+    text: nextMsg,
+    actionLabel: 'Let’s go',
+    autoHideMs: 5200,
+  })
 }
 
-/** The app tells the quest something happened. */
-export function questSignal(sig: Sig) {
-  const s = STEPS[step()]
-  if (s && s.on === sig) next()
+/** Skip onboarding from any step: mark unfinished setup activity dropped, stop sim timer, and show replay hint. */
+export function skipOnboardingJourney() {
+  const replaying = isOnboardingReplay()
+  stopRunner()
+
+  if (replaying) {
+    exitOnboardingReplay()
+    showBanner({
+      tag: 'REPLAY EXITED',
+      mood: 'shrug',
+      text: 'Exited replay sandbox — your real plans and settings stayed untouched.',
+      actionLabel: 'Close',
+      autoHideMs: 4000,
+    })
+    return
+  }
+
+  if (!isViewingToday()) goToToday()
+  const today = liveDay()
+  const outcome = skipJourney(today.items, Date.now())
+
+  S.set.onboarded = outcome.onboarded
+  S.set.quest = outcome.nextQuest
+  save()
+  saveSet()
+  S.rowCache.clear()
+  render()
+
+  showBanner({
+    tag: 'ONBOARDING SKIPPED',
+    mood: 'shrug',
+    text: outcome.replayHint || REPLAY_HINT,
+    actionLabel: 'Got it',
+    autoHideMs: 6500,
+  })
 }
 
-function watch() {
-  clearInterval(poll)
-  poll = window.setInterval(() => {
-    const s = STEPS[step()]
-    if (!s) return clearInterval(poll)
-    if (s.ok?.()) next()
-    else aim()
-  }, 500)
+function setStep(stepNum: number) {
+  const clamped = Math.min(JOURNEY_STEP_COUNT, Math.max(3, Math.floor(stepNum)))
+  activeStep = clamped
+  if (!isOnboardingReplay()) {
+    S.set.quest = clamped
+    saveSet()
+  }
+
+  const def = journeyStepByIndex(clamped)
+  if (def.simTimerActive) ensureSimTimerRunning()
+  else if (clamped === 9) simTimer = null
+
+  // Keep spine mode and day aligned to the step
+  if (
+    def.id === 'create-setup' ||
+    def.id === 'guided-edit' ||
+    def.id === 'build-today' ||
+    def.id === 'show-finish'
+  ) {
+    if (!isViewingToday()) goToToday()
+    if (isPlay()) setMode('edit')
+  } else if (def.id === 'add-tomorrow' && !isViewingTomorrow()) {
+    goToTomorrow()
+  }
+
+  render()
+  drawDock()
+  if (dockEl) {
+    if (def.id === 'build-today') {
+      dockEl.dataset.hadTodayOnEnter = hasPlayablePlan(liveDay().items) ? '1' : ''
+    }
+    if (def.id === 'add-tomorrow') {
+      dockEl.dataset.hadTomorrowOnEnter = getTomorrowItems().some(i => i.status !== 'dropped' && !i.draft)
+        ? '1'
+        : ''
+    }
+  }
+  lastSpotKey = ''
+  setTimeout(() => syncSpotlight(true), 60)
 }
 
-export function startQuest() {
-  setStep(0)
-  watch()
+function advanceStep() {
+  const was = activeStep
+  if (was >= JOURNEY_STEP_COUNT) {
+    completeOnboardingJourney()
+    return
+  }
+  const cheerMap: Record<number, string> = {
+    3: 'First leaf planted! Timer is rolling.',
+    4: 'You’ve got the feel for shaping leaves.',
+    5: 'Today’s tree is taking shape!',
+    6: 'One live number — no guesswork.',
+    7: 'Welcome to tomorrow on the same spine.',
+    8: 'Future-you will thank you!',
+  }
+  setStep(was + 1)
+  if (cheerMap[was]) levelPop(was, cheerMap[was])
 }
 
-/** Carry on a quest that was underway when the page was closed. */
-export function resumeQuest() {
-  if (step() < 0) return
-  draw()
-  watch()
+function stepMeta(stepId: JourneyStepId): {
+  mood: MascotMood
+  line: string
+  actions: [string, () => void][]
+} {
+  const ctx = currentContext()
+  const hasToday = hasPlayablePlan(liveDay().items)
+  const hasTomorrow = (ctx.tomorrowItems || []).some(i => i.status !== 'dropped' && !i.draft)
+
+  switch (stepId) {
+    case 'create-setup':
+      return {
+        mood: 'talk',
+        line: `Tap the glowing + button to add your first real leaf ("${SETUP_TITLE}", ${SETUP_MINUTES}m) — setting up counts as part of your day!`,
+        actions: [['+ Create setup leaf', () => createSetupActivityFromUI()]],
+      }
+    case 'guided-edit':
+      return {
+        mood: 'talk',
+        line: 'Your simulated setup timer is ticking! Try editing a leaf — tap its title, drag, flip across the spine, resize a corner, or snip a break.',
+        actions: [
+          [
+            'Got it →',
+            () => {
+              editedLeaf = true
+              advanceStep()
+            },
+          ],
+        ],
+      }
+    case 'build-today':
+      return hasToday
+        ? {
+            mood: 'cheer',
+            line: 'Nice — you already have real activities on today’s tree! Add another with + or continue when ready.',
+            actions: [['Continue →', () => advanceStep()]],
+          }
+        : {
+            mood: 'talk',
+            line: 'Add at least one real activity you want done today. Tap + to drop a leaf onto your tree.',
+            actions: [
+              [
+                '+ Add leaf',
+                () => {
+                  if (isPlay()) setMode('edit')
+                  openShell()
+                },
+              ],
+            ],
+          }
+    case 'show-finish': {
+      const endStr = hm(project().end)
+      return {
+        mood: 'cheer',
+        line: `Look up top: done by ${endStr}. Every leaf, rep, and break updates that number live — and shows your evening margin until bedtime.`,
+        actions: [
+          [
+            'Next: Tomorrow →',
+            () => {
+              viewedFinish = true
+              advanceStep()
+            },
+          ],
+        ],
+      }
+    }
+    case 'to-tomorrow':
+      return {
+        mood: 'talk',
+        line: 'Now scroll down past tonight’s bedtime — or tap the Tomorrow seam — to peek into tomorrow on the same spine.',
+        actions: [['↓ Go to tomorrow', () => goToTomorrow()]],
+      }
+    case 'add-tomorrow':
+      return hasTomorrow
+        ? {
+            mood: 'cheer',
+            line: 'Tomorrow already has an activity waiting! Add another leaf if you like, or head back to today.',
+            actions: [['Next: Back to today →', () => advanceStep()]],
+          }
+        : {
+            mood: 'talk',
+            line: 'Plant at least one activity for tomorrow so morning-you opens straight into a ready plan.',
+            actions: [
+              [
+                '+ Add for tomorrow',
+                () => {
+                  if (!isViewingTomorrow()) goToTomorrow()
+                  openShell()
+                },
+              ],
+            ],
+          }
+    case 'finish-play':
+      if (!isViewingToday()) {
+        return {
+          mood: 'cheer',
+          line: 'Awesome! Jump back up to today so we can mark setup done and launch Play Mode.',
+          actions: [
+            [
+              '↑ Back to today & Play',
+              () => {
+                goToToday()
+                completeOnboardingJourney()
+              },
+            ],
+          ],
+        }
+      }
+      return {
+        mood: 'cheer',
+        line: isOnboardingReplay()
+          ? 'That’s the full loop! Press Finish replay to restore your real workspace untouched.'
+          : 'Back on today! Press Play to mark setup done and start your day for real.',
+        actions: [
+          [isOnboardingReplay() ? 'Finish replay ✓' : '▶ Finish & Play', () => completeOnboardingJourney()],
+        ],
+      }
+    default:
+      return {
+        mood: 'talk',
+        line: journeyStepByIndex(activeStep).mascotLine,
+        actions: [['Continue →', () => advanceStep()]],
+      }
+  }
+}
+
+function drawDock() {
+  if (!isQuestActive()) return
+  const def = journeyStepByIndex(activeStep)
+  const meta = stepMeta(def.id)
+  const replaying = isOnboardingReplay()
+  const sim = getSimTimerState()
+
+  dialogue?.dispose()
+  dialogue = null
+
+  if (!dockEl) {
+    dockEl = document.createElement('aside')
+    dockEl.id = 'quest'
+    dockEl.setAttribute('aria-live', 'polite')
+    document.body.appendChild(dockEl)
+  } else {
+    dockEl.classList.remove('q-farewell')
+  }
+
+  dockEl.innerHTML =
+    '<div class="q-head">' +
+    '<p class="q-tag">step ' +
+    def.index +
+    ' / ' +
+    JOURNEY_STEP_COUNT +
+    ' · ' +
+    esc(def.title) +
+    '</p>' +
+    (sim
+      ? '<span class="q-simPill" title="Simulated onboarding timer (in-memory only)">⏱ <b id="qSimClock">' +
+        esc(fmtClock(simTimerRemaining(sim.timer, Date.now()))) +
+        '</b></span>'
+      : '') +
+    '</div>' +
+    '<div class="q-bar" aria-hidden="true">' +
+    JOURNEY_STEPS.map(
+      s => '<i class="' + (s.index < def.index ? 'dn' : s.index === def.index ? 'on' : '') + '"></i>',
+    ).join('') +
+    '</div>' +
+    '<div class="q-mascot" id="qMascotHost"></div>' +
+    '<div class="q-b">' +
+    meta.actions
+      .map(
+        (a, i) =>
+          '<button type="button" class="' +
+          (i === 0 ? 'q-go' : '') +
+          '" data-qa="' +
+          i +
+          '">' +
+          esc(a[0]) +
+          '</button>',
+      )
+      .join('') +
+    (def.index < JOURNEY_STEP_COUNT ? '<button type="button" id="qSkipStep">skip step</button>' : '') +
+    '<button type="button" id="qEnd">' +
+    (replaying ? 'exit replay' : 'skip onboarding') +
+    '</button>' +
+    '</div>'
+
+  dialogue = mountMascotDialogue(dockEl.querySelector<HTMLElement>('#qMascotHost')!, {
+    speaker: 'done/by // guide',
+    badge: replaying ? 'REPLAY SANDBOX' : undefined,
+    mood: meta.mood,
+    text: meta.line,
+  })
+
+  dockEl.querySelectorAll<HTMLButtonElement>('[data-qa]').forEach(btn => {
+    btn.onclick = () => meta.actions[Number(btn.dataset.qa)]?.[1]()
+  })
+  const skBtn = dockEl.querySelector<HTMLButtonElement>('#qSkipStep')
+  if (skBtn) skBtn.onclick = () => advanceStep()
+  dockEl.querySelector<HTMLButtonElement>('#qEnd')!.onclick = () => skipOnboardingJourney()
+}
+
+function checkAutoAdvance() {
+  if (!isQuestActive()) return
+  const def = journeyStepByIndex(activeStep)
+  const ctx = currentContext()
+
+  // Steps with automatic completion triggers
+  if (def.id === 'create-setup' && canAdvanceJourneyStep('create-setup', ctx)) {
+    ensureSimTimerRunning()
+    advanceStep()
+    return
+  }
+  if (def.id === 'guided-edit' && editedLeaf) {
+    advanceStep()
+    return
+  }
+  if (def.id === 'build-today' && canAdvanceJourneyStep('build-today', ctx)) {
+    // Only auto-advance if the user just added a leaf while on step 5 (avoid instant jump if pre-filled from step 2)
+    if (dockEl && !dockEl.dataset.hadTodayOnEnter) {
+      advanceStep()
+      return
+    }
+  }
+  if (def.id === 'to-tomorrow' && canAdvanceJourneyStep('to-tomorrow', ctx)) {
+    advanceStep()
+    return
+  }
+  if (def.id === 'add-tomorrow' && canAdvanceJourneyStep('add-tomorrow', ctx)) {
+    if (dockEl && !dockEl.dataset.hadTomorrowOnEnter) {
+      advanceStep()
+      return
+    }
+  }
+  syncSpotlight(false)
+}
+
+function startPolling() {
+  clearInterval(pollTimer)
+  pollTimer = window.setInterval(() => {
+    if (!isQuestActive()) {
+      clearInterval(pollTimer)
+      pollTimer = 0
+      return
+    }
+    checkAutoAdvance()
+  }, 450)
+}
+
+/** Notify the active onboarding journey that a real user interaction occurred. */
+export function questSignal(sig: QuestSignal): void {
+  if (!isQuestActive()) return
+  const def = journeyStepByIndex(activeStep)
+  if (
+    def.id === 'guided-edit' &&
+    (sig === 'edit' ||
+      sig === 'turn' ||
+      sig === 'move' ||
+      sig === 'resize' ||
+      sig === 'snip' ||
+      sig === 'listEdit')
+  ) {
+    editedLeaf = true
+    advanceStep()
+    return
+  }
+  if (def.id === 'build-today' && sig === 'create') {
+    if (hasPlayablePlan(liveDay().items)) advanceStep()
+    return
+  }
+  if (def.id === 'to-tomorrow' && sig === 'tomorrow') {
+    advanceStep()
+    return
+  }
+  if (def.id === 'add-tomorrow' && sig === 'create') {
+    if (getTomorrowItems().some(i => i.status !== 'dropped' && !i.draft)) advanceStep()
+    return
+  }
+  if (def.id === 'finish-play' && sig === 'today') {
+    drawDock()
+    lastSpotKey = ''
+    setTimeout(() => syncSpotlight(true), 60)
+    return
+  }
+  if (def.id === 'finish-play' && sig === 'play' && isViewingToday()) {
+    completeOnboardingJourney()
+  }
+}
+
+/** Start the guided 9-step spine journey (from Step 3 after preferences, or a given step). */
+export function startQuest(opts?: { startStep?: number; replay?: boolean }): void {
+  if (opts?.replay) enterOnboardingReplay()
+  editedLeaf = false
+  viewedFinish = false
+  bindEmptyAddIntercept()
+  const stepNum = Math.min(JOURNEY_STEP_COUNT, Math.max(3, opts?.startStep ?? 3))
+  setStep(stepNum)
+  if (dockEl) {
+    dockEl.dataset.hadTodayOnEnter = hasPlayablePlan(liveDay().items) ? '1' : ''
+    dockEl.dataset.hadTomorrowOnEnter = getTomorrowItems().some(i => i.status !== 'dropped' && !i.draft)
+      ? '1'
+      : ''
+  }
+  startPolling()
+}
+
+/** Resume an interrupted onboarding journey after reload without disturbing existing onboarded users. */
+export function resumeQuest(): void {
+  if (isJourneyDone(S.set.quest, S.set.onboarded)) return
+  if (typeof S.set.quest !== 'number') return
+  const normalized = normalizeQuestStep(S.set.quest)
+  if (normalized === 'done' || normalized < 3) return
+  editedLeaf = false
+  viewedFinish = false
+  bindEmptyAddIntercept()
+  setStep(normalized)
+  startPolling()
 }

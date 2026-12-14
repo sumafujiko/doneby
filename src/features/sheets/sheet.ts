@@ -2,10 +2,22 @@
 import type { Item, Size } from '../../core/types'
 import { BREAK_KINDS, setBreakNode, snipBreak, type BreakKind } from '../../core/breaks'
 import { DEF, GAPS, MINS, REASONS, RESTS, THEMES } from '../../core/content'
-import { D, cur, gap, info, isRep, rest, restDef, tOf, title } from '../../core/plan'
+import {
+  D,
+  cur,
+  gap,
+  info,
+  isRep,
+  isViewingToday,
+  rest,
+  restDef,
+  tOf,
+  title,
+  viewDate,
+} from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
-import { atToday, hm } from '../../core/time'
+import { atDate, hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { advance, finishRead, stopTimer } from '../spine/actions'
@@ -263,7 +275,9 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '<div class="lab">details</div><div class="flds" id="flds">' +
     fieldsHTML(it) +
     '</div>' +
-    '<div class="opts"><button class="p" id="cx">Done</button><button id="eEditMod">Edit module<small>links, details to track, default length &amp; size</small></button><button id="eMod">Save as a module<small>save this leaf’s size &amp; length as the template</small></button><button id="eDel">Remove from today</button></div>'
+    '<div class="opts"><button class="p" id="cx">Done</button><button id="eEditMod">Edit module<small>links, details to track, default length &amp; size</small></button><button id="eMod">Save as a module<small>save this leaf’s size &amp; length as the template</small></button><button id="eDel">Remove from ' +
+    (isViewingToday() ? 'today' : 'tomorrow') +
+    '</button></div>'
   )
 }
 
@@ -292,7 +306,7 @@ function bindDurControls(it: Item, sv: () => void) {
   $('eI').onchange = sv
   $('eAt').onchange = () => {
     const v = ($('eAt') as HTMLInputElement).value
-    if (v) it.at = atToday(v)
+    if (v) it.at = atDate(v, viewDate())
     else delete it.at
     save()
     render()
@@ -645,8 +659,8 @@ export function openSkip() {
       stopTimer()
       advance()
       save()
+      S.pendingRender = true
       closeSheet()
-      render()
     }
   const sm = $('sm')
   if (sm)
@@ -662,8 +676,8 @@ export function openSkip() {
       c.reason = reason || c.reason
       stopTimer()
       save()
+      S.pendingRender = true
       closeSheet()
-      render()
     }
   $('lt').onclick = () => {
     const d = D()
@@ -675,8 +689,8 @@ export function openSkip() {
     stopTimer()
     advance()
     save()
+    S.pendingRender = true
     closeSheet()
-    render()
   }
   $('dr').onclick = () => {
     c.status = 'dropped'
@@ -685,8 +699,8 @@ export function openSkip() {
     stopTimer()
     advance()
     save()
+    S.pendingRender = true
     closeSheet()
-    render()
   }
   $('cx').onclick = closeSheet
   ;(fin || sm || $('lt')).focus()

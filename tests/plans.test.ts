@@ -1,7 +1,9 @@
 // Saved reusable plans and tree groups tests (Phase 7).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import type { Day, Item } from '../src/core/types.ts'
+import { checkFile } from '../src/core/format.ts'
 import {
   STARTER_GROUPS,
   expandGroupTemplates,
@@ -97,4 +99,51 @@ test('expandGroupTemplates tags every card and alternates sides from the previou
     ['R', 'L', 'R'],
   )
   assert.ok(tpls.every(t => t.group === 'Morning routine'))
+})
+
+test('format checkFile and doneby.schema.json stay in parity for anchor, checks, group, and groupId', () => {
+  const schema = JSON.parse(readFileSync('schema/doneby.schema.json', 'utf8')) as {
+    $defs: {
+      size: { enum: string[] }
+      planItem: { properties: Record<string, unknown> }
+    }
+  }
+  assert.deepEqual(schema.$defs.size.enum, ['small', 'medium', 'big', 'anchor'])
+  assert.ok('checks' in schema.$defs.planItem.properties)
+  assert.ok('group' in schema.$defs.planItem.properties)
+  assert.ok('groupId' in schema.$defs.planItem.properties)
+
+  const ok = checkFile({
+    doneby: 1,
+    kind: 'plan',
+    plan: {
+      items: [
+        {
+          name: 'Deep work',
+          minutes: 60,
+          size: 'anchor',
+          checks: ['Outline', 'Draft'],
+          group: 'Focus block',
+          groupId: 'grp-focus-1',
+        },
+        {
+          module: 'read',
+          group: 'Focus block',
+          groupId: 'grp-focus-1',
+        },
+      ],
+    },
+  })
+  assert.equal(ok.ok, true)
+  assert.deepEqual(ok.errors, [])
+
+  const bad = checkFile({
+    doneby: 1,
+    plan: {
+      items: [{ name: 'Bad group', minutes: 15, group: 123, groupId: true }],
+    },
+  })
+  assert.equal(bad.ok, false)
+  assert.ok(bad.errors.some(e => e.includes('.group must be text')))
+  assert.ok(bad.errors.some(e => e.includes('.groupId must be text')))
 })

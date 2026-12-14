@@ -122,6 +122,7 @@ function bindBreakSnip(r: HTMLElement, it: Item) {
     if (!brkEl || brkEl.classList.contains('snipping')) return
     const commitSnip = () => {
       snipBreak(it)
+      questSignal('snip')
       save()
       render()
     }
@@ -199,12 +200,14 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
     const bt = (e.target as HTMLElement).closest('button')
     // buttons keep their click; the header (icon and title) may also start a drag/swipe (a click still opens it)
     if ((bt && !bt.classList.contains('hd')) || (e.pointerType === 'mouse' && e.button !== 0)) return
+    if (!e.isPrimary && e.pointerType !== 'mouse') return
     if (inner(e.clientX)) {
       closeShell(false)
       return startSwipe(e, it, r)
     }
     const y0 = e.clientY,
       x0 = e.clientX,
+      pid = e.pointerId,
       swOk = canSwipe(),
       dir = r.classList.contains('R') ? -1 : 1
     let tmr = 0,
@@ -215,9 +218,18 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
       document.removeEventListener('pointermove', mm)
       document.removeEventListener('pointerup', off)
       document.removeEventListener('pointercancel', off)
+      document.removeEventListener('pointerdown', onSecondPointer)
+      document.removeEventListener('touchstart', onMultiTouch)
       card.classList.remove('press')
     }
+    const onSecondPointer = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) off()
+    }
+    const onMultiTouch = (ev: TouchEvent) => {
+      if (ev.touches.length > 1) off()
+    }
     const mm = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) return
       last = ev
       const dx = ev.clientX - x0,
         dy = ev.clientY - y0,
@@ -252,6 +264,8 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
     document.addEventListener('pointermove', mm)
     document.addEventListener('pointerup', off)
     document.addEventListener('pointercancel', off)
+    document.addEventListener('pointerdown', onSecondPointer)
+    document.addEventListener('touchstart', onMultiTouch, { passive: true })
     if (e.pointerType !== 'mouse') {
       card.classList.add('press')
       tmr = window.setTimeout(() => {
@@ -297,7 +311,11 @@ function bindRow(r: HTMLElement) {
     }
   // the icon and title: the leaf's settings
   const hd = q('button.hd', r)
-  if (hd) hd.onclick = () => openDur(it)
+  if (hd)
+    hd.onclick = () => {
+      questSignal('edit')
+      openDur(it)
+    }
   // rep blocks are buttons only with developer ticks on (ticking is a play action)
   r.querySelectorAll<HTMLElement>('button.set:not(.rbar)').forEach(
     b => (b.onclick = () => setRep(it, +b.dataset.k!)),
@@ -369,9 +387,13 @@ function bindRow(r: HTMLElement) {
   r.querySelectorAll<HTMLElement>('.rsz').forEach(rz => {
     rz.onpointerdown = e => {
       closeShell(false)
+      questSignal('resize')
       startResize(e, it, r, rz.classList.contains('rt'))
     }
-    rz.onkeydown = e => sizeKey(e, it, r)
+    rz.onkeydown = e => {
+      questSignal('resize')
+      sizeKey(e, it, r)
+    }
   })
   bindLeafSnip(r, it)
   // + under the leaf: create and save a new unfinished draft leaf right after it

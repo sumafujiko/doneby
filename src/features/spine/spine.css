@@ -1024,11 +1024,11 @@
     pointer-events: none;
     -webkit-mask-image:
       linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, #000 22px, #000 calc(100% - 26px), transparent 100%);
+      linear-gradient(180deg, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%);
     -webkit-mask-composite: source-in;
     mask-image:
       linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, #000 22px, #000 calc(100% - 26px), transparent 100%);
+      linear-gradient(180deg, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%);
     mask-composite: intersect;
   }
   /* 4px square pixel dither applied directly to the sky gradient (zero effect where daylight is transparent) */
@@ -1326,12 +1326,12 @@
   body.zooming .dayEdge {
     transition: none;
   }
-  body.spineHover #list,
-  body.spineHover .dayEdge {
-    cursor: zoom-in;
-  }
-  body.spineHover #hours i {
-    background: var(--acc);
+  /* Seamless vertical sky continuity across midnight day seams in 24h scale */
+  body.zoomDay #skyWash {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+    -webkit-mask-composite: source-over;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+    mask-composite: add;
   }
   /* the zoom lens's top and bottom bars across the tree */
   .lensBar {
@@ -3097,6 +3097,219 @@
     }
     #scaleChip {
       display: none;
+    }
+  }
+
+  /* ===== multi-day vertical spine seams (#nextDaySeam / #prevDaySeam), top-bar date cue & Play-first ready NOW ===== */
+  body.futureDay #preWake {
+    display: none;
+  }
+  .daySeam {
+    position: relative;
+    z-index: 4;
+    margin: 14px 0 8px;
+    padding: 8px 0;
+  }
+  .daySeam.prev {
+    margin: 4px 0 12px;
+  }
+  .daySeam::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--line) 0);
+    background-size: 6px 2px;
+    pointer-events: none;
+  }
+  .daySeamBtn {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: min(440px, 100%);
+    min-height: 44px;
+    margin: 0 auto;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    overflow: hidden;
+    transition:
+      border-color 0.16s,
+      background-color 0.16s,
+      color 0.16s;
+  }
+  .daySeamBtn:hover,
+  .daySeamBtn:focus-visible,
+  .daySeam.pulling .daySeamBtn {
+    border-color: var(--acc);
+    background: color-mix(in srgb, var(--acc) 9%, var(--bg));
+    outline: none;
+  }
+  .daySeam .dsArrow {
+    color: var(--acc);
+    font-weight: 700;
+    flex: none;
+  }
+  .daySeam .dsMain {
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .daySeam .dsMain b {
+    color: var(--acc);
+  }
+  .daySeam .dsMeta {
+    color: var(--mut);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .daySeam .dsFill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--acc);
+    transform-origin: left center;
+    transform: scaleX(var(--k, 0));
+    pointer-events: none;
+  }
+  .date.future {
+    padding: 3px 8px;
+    border: 1px solid color-mix(in srgb, var(--acc) 65%, var(--line));
+    border-radius: 0;
+    background: color-mix(in srgb, var(--acc) 10%, var(--sf));
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .dayBackBtn {
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--acc);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--acc) 12%, var(--sf));
+    color: var(--acc);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .dayBackBtn[hidden] {
+    display: none;
+  }
+  .dayBackBtn:hover,
+  .dayBackBtn:focus-visible {
+    background: var(--acc);
+    color: var(--on);
+    outline: none;
+  }
+  .nowc.readyPlay {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 16px 18px;
+    border-radius: 0;
+  }
+  .nowc.readyPlay .rpMain {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+  .nowc.readyPlay h2 {
+    margin: 6px 0 4px;
+    font-size: 22px;
+    line-height: 1.15;
+  }
+  .nowc.readyPlay .rpActs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .nowc.readyPlay .rpActs button {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 0;
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+  }
+  .nowc.readyPlay .rpSubBtn {
+    min-height: 38px;
+    padding: 0 11px;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--mut);
+  }
+  .nowc.readyPlay .rpSubBtn:hover,
+  .nowc.readyPlay .rpSubBtn:focus-visible {
+    border-color: var(--acc);
+    color: var(--ink);
+  }
+  .nowc.futureBanner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 14px 16px;
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--acc) 55%, var(--line));
+    border-radius: 0;
+  }
+  .nowc.futureBanner::after {
+    display: none;
+  }
+  .nowc.futureBanner .fbMain {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .nowc.futureBanner .fbActs button {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 0;
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  html.calm .daySeamBtn,
+  html.calm .daySeam .dsFill {
+    transition: none;
+  }
+  @media (max-width: 520px) {
+    .daySeamBtn {
+      gap: 6px;
+      padding: 8px 10px;
+      font-size: 11px;
+    }
+    .nowc.readyPlay {
+      padding: 14px;
+    }
+    .nowc.readyPlay .rpActs {
+      width: 100%;
+    }
+    .nowc.readyPlay .rpActs .p {
+      flex: 1 1 auto;
     }
   }
 }

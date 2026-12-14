@@ -52,6 +52,8 @@ export interface Item {
   values?: Record<string, Value>
   /** optional tree group label (Phase 7), e.g. 'Morning routine' */
   group?: string
+  /** unique group instance id on a day so consecutive runs split and separate cleanly */
+  groupId?: string
   /** optional checklist steps (alternative to reps) */
   checks?: CheckItem[]
   /** unfinished new leaf saved in the plan until the user picks an activity or removes it */
@@ -166,10 +168,14 @@ export interface Settings {
   purposes?: string[]
   /** nearest city id (core/sun.ts CITIES), for sunrise and sunset */
   city?: string
+  /** optional IANA time zone string (supplements city) */
+  tz?: string
   /** show leaves after dark as night (needs a city); on unless false */
   sky?: boolean
   /** track the wake-up time (the wake-up header); on unless false */
   wake?: boolean
+  /** approximate usual wake-up time, "HH:MM" (pairs with bedtime for Day scale and interactive clock) */
+  wakeTime?: string
   /** when the user expects to go to bed, "HH:MM": each day's bedtime unless the day sets its own */
   bedtime?: string
   /** how the tree is drawn: fit (the overview), hour (true to time), day (24 hours fitted to the screen) */

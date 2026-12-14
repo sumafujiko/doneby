@@ -22,8 +22,8 @@
   },
   "$defs": {
     "size": {
-      "enum": ["small", "medium", "big"],
-      "description": "How much the card matters. Big cards are drawn larger."
+      "enum": ["small", "medium", "big", "anchor"],
+      "description": "How much the card matters. Big and anchor cards are drawn larger."
     },
     "rarity": {
       "enum": ["routine", "steady", "keystone", "anchor"],
@@ -103,7 +103,20 @@
         "breakBefore": { "type": "number", "minimum": 0, "maximum": 120 },
         "rest": { "type": "number", "minimum": 0, "maximum": 120 },
         "description": { "type": "string" },
-        "values": { "$ref": "#/$defs/values" }
+        "values": { "$ref": "#/$defs/values" },
+        "checks": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Optional checklist steps (alternative to reps)."
+        },
+        "group": {
+          "type": "string",
+          "description": "Optional reusable group label shared by contiguous leaves."
+        },
+        "groupId": {
+          "type": "string",
+          "description": "Optional group instance id distinguishing separate runs of the same group name."
+        }
       }
     },
     "plan": {

@@ -1,42 +1,63 @@
-// The intro: 3 steps that explain doneby, then quick questions (what it's for, nearest city, wake-up
-// tracking), then the guided first quest (quest.ts). Opens after the landing page on a first visit, and can
-// be replayed from Settings -> Quick tour. Every answer can be skipped and changed later in Settings.
-import { CITIES, guessCity } from '../../core/sun'
+// Mascot-led onboarding core: JRPG/Balatro-inspired dialogue guide, skippable preferences
+// (purposes, time zone / nearest city, interactive 24h wake/bed clock, optional fixed commitments),
+// and safe non-mutating Replay Sandbox support ({ replay: true }).
+import { D, keepChrono, tomorrowDate, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
-import { saveSet } from '../../core/store'
-import { $, esc } from '../../core/util'
-import { D } from '../../core/plan'
-import { box, closeSheet, openSheet } from '../sheets/sheet'
+import { loadDay, save, saveSet, writeDay } from '../../core/store'
+import { CITIES, cityById, guessCity } from '../../core/sun'
+import { atDate } from '../../core/time'
+import type { Day, Item } from '../../core/types'
+import { $, esc, uid } from '../../core/util'
+import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
+import { mountWakeBedClock, type WakeBedClockHandle } from './clock'
 import { openLanding } from './landing'
-import { PURPOSES, startQuest } from './quest'
+import { mountMascotDialogue, type MascotDialogueHandle, type MascotMood } from './mascot'
+import { PURPOSES, skipOnboardingJourney, startQuest } from './quest'
+import { enterOnboardingReplay, exitOnboardingReplay, isOnboardingReplay } from './replay'
+import { hideSpotlight } from './spotlight'
 
-interface TourStep {
-  tag: string
+interface FixedCommitmentDraft {
+  id: string
   title: string
-  art: string
-  body: string
+  time: string
+  minutes: number
 }
 
-const STEPS: TourStep[] = [
-  {
-    tag: '01 · ONE QUESTION',
-    title: 'What time will you be done?',
-    art: '<div class="ob-clock dot">18:45</div><span class="ob-sub">done by · updates live</span>',
-    body: 'done/by is built around one number at the top of the page. Every activity, rep, rest, or break you add updates your finish time immediately.',
-  },
-  {
-    tag: '02 · THE PIXEL TREE',
-    title: 'Shape your day with leaves',
-    art: '<div class="ob-tree"><span class="ob-l sm">Breakfast · 15m</span><span class="ob-b">✂ 5m stretch</span><span class="ob-l lg">Reading · 3×25m</span></div>',
-    body: 'Each task is a leaf on the tree, in four sizes. Drag to reorder, flick across the spine to flip sides, pull a corner to resize, or snip a leaf or break off with the scissors.',
-  },
-  {
-    tag: '03 · EDIT, THEN PLAY',
-    title: 'Build your plan, then live it',
-    art: '<div class="ob-modes"><span class="ob-m">■ EDIT</span><span class="ob-arr">→</span><span class="ob-m live">■ PLAY</span></div>',
-    body: 'Arrange your leaves in Edit mode, preview how the day plays out, then press Play to live it with a NOW timer and rest countdowns.',
-  },
+const COMMITMENT_PRESETS: readonly Omit<FixedCommitmentDraft, 'id'>[] = [
+  { title: 'Work', time: '09:00', minutes: 480 },
+  { title: 'Class', time: '10:00', minutes: 90 },
+  { title: 'Meeting', time: '14:00', minutes: 60 },
+  { title: 'Dinner', time: '19:00', minutes: 60 },
 ]
+
+function detectTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+  } catch {
+    return ''
+  }
+}
+
+function fmtMins(m: number): string {
+  const h = Math.floor(m / 60)
+  const r = m % 60
+  if (h && r) return `${h}h ${r}m`
+  if (h) return `${h}h`
+  return `${r}m`
+}
+
+function makePinnedItem(c: FixedCommitmentDraft, dateStr: string): Item {
+  return {
+    id: uid(),
+    k: 'c',
+    t: c.title,
+    m: c.minutes,
+    w: c.minutes >= 90 ? 'major' : c.minutes >= 40 ? 'mid' : 'minor',
+    ic: '◆',
+    at: atDate(c.time, dateStr),
+    status: 'todo',
+  }
+}
 
 function markSeen() {
   if (!S.set.onboarded) {
@@ -45,186 +66,454 @@ function markSeen() {
   }
 }
 
-const Q_STEPS = 4
+const TOTAL_STEPS = 5
 
-export function openOnboarding() {
+export function openOnboarding(opts?: { replay?: boolean }) {
+  const replay = !!opts?.replay
+  if (replay) enterOnboardingReplay()
+
+  const browserTz = detectTimeZone()
   let step = 0
-  const total = STEPS.length + Q_STEPS,
-    picked = new Set<string>(S.set.purposes || [])
-  const finish = () => {
-    markSeen()
-    closeSheet()
-    if (S.set.quest === undefined) startQuest()
+  let closed = false
+  let dialogue: MascotDialogueHandle | null = null
+  let clockHandle: WakeBedClockHandle | null = null
+  let sheetObserver: MutationObserver | null = null
+
+  const pickedPurposes = new Set<string>(S.set.purposes || [])
+  let chosenCity = S.set.city ?? (guessCity(browserTz)?.id || '')
+  let chosenTz = S.set.tz || browserTz
+  let wakeTime = S.set.wakeTime || '07:00'
+  let bedTime = S.set.bedtime || '23:00'
+  let trackWake = S.set.wake !== false
+  let mirrorTomorrow = false
+  const commitments: FixedCommitmentDraft[] = []
+
+  const disposeStepWidgets = () => {
+    dialogue?.dispose()
+    dialogue = null
+    clockHandle?.dispose()
+    clockHandle = null
   }
+
+  const cleanupSession = (restoreReplay: boolean) => {
+    if (closed) return
+    closed = true
+    disposeStepWidgets()
+    hideSpotlight()
+    sheetObserver?.disconnect()
+    sheetObserver = null
+    if (restoreReplay && (replay || isOnboardingReplay())) {
+      exitOnboardingReplay()
+    }
+  }
+
+  const commitCommitments = () => {
+    if (!commitments.length) return
+    const activeDate = viewDate()
+    const d = D()
+    for (const c of commitments) {
+      d.items.push(makePinnedItem(c, activeDate))
+    }
+    keepChrono()
+    save()
+    S.pendingRender = true
+
+    if (mirrorTomorrow) {
+      const tomDate = tomorrowDate()
+      const existing = S.days.get(tomDate) || loadDay(tomDate)
+      const tomDay: Day = existing
+        ? { ...existing, items: [...existing.items] }
+        : { date: tomDate, items: [], coffee: [] }
+      for (const c of commitments) {
+        tomDay.items.push(makePinnedItem(c, tomDate))
+      }
+      S.days.set(tomDate, tomDay)
+      writeDay(tomDate, tomDay)
+    }
+  }
+
+  const finish = (skipAll = false) => {
+    if (skipAll) {
+      if (replay) {
+        cleanupSession(true)
+        closeSheet()
+        return
+      }
+      S.pendingRender = true
+      cleanupSession(false)
+      closeSheet()
+      skipOnboardingJourney()
+      return
+    }
+    if (!replay) {
+      S.set.quest = 3
+      saveSet()
+    }
+    S.pendingRender = true
+    // Keep replay sandbox active across the handoff into Steps 3..9; quest.ts exits replay on finish/skip.
+    cleanupSession(false)
+    closeSheet()
+    startQuest({ startStep: 3, replay })
+  }
+
   const draw = () => {
-    const q = step - STEPS.length,
-      s = STEPS[step]
-    let tag = '',
-      title = '',
-      art = '',
-      body = '',
-      opts = ''
-    if (s) {
-      tag = s.tag
-      title = s.title
-      art = '<div class="ob-art">' + s.art + '</div>'
-      body = '<p class="ob-body">' + esc(s.body) + '</p>'
-      opts = '<button class="p" id="obNext">Next</button>'
-    } else if (q === 0) {
-      tag = '04 · QUICK QUESTIONS'
-      title = 'What are you using doneby for?'
-      body = '<p class="ob-body">Pick any. We’ll suggest tasks to start with.</p>'
-      art =
+    disposeStepWidgets()
+
+    let tag = ''
+    let title = ''
+    let mood: MascotMood = 'talk'
+    let line = ''
+    let bodyHtml = ''
+    let primaryLabel = 'Next →'
+    let skipLabel = 'Skip step'
+
+    if (step === 0) {
+      tag = '01 · WELCOME'
+      title = 'Get your day done.'
+      mood = 'cheer'
+      line =
+        'Hey! I am your done/by timepiece guide. Give me 30 seconds of basics so your pixel tree fits your real day — or skip any step.'
+      bodyHtml =
+        '<div class="ob-pillars">' +
+        '<div class="ob-pil"><b>01</b><span>One live finish time</span><small>Every leaf, rep &amp; break updates done by</small></div>' +
+        '<div class="ob-pil"><b>02</b><span>Pixel tree spine</span><small>Shape leaves, snip breaks, group routines</small></div>' +
+        '<div class="ob-pil"><b>03</b><span>Play first</span><small>Open directly at NOW with one-tap timers</small></div>' +
+        '</div>'
+      primaryLabel = 'Set up my day →'
+      skipLabel = replay ? 'Exit replay' : 'Skip setup'
+    } else if (step === 1) {
+      tag = '02 · FOCUS'
+      title = 'What are you using done/by for?'
+      mood = 'talk'
+      line = 'Pick whatever fits your days — totally optional. I will use it to suggest starter leaves.'
+      bodyHtml =
         '<div class="ob-chips" role="group" aria-label="Uses">' +
         PURPOSES.map(
           ([id, name]) =>
-            '<button class="ob-chip" data-p="' +
-            id +
+            '<button type="button" class="ob-chip" data-p="' +
+            esc(id) +
             '" aria-pressed="' +
-            picked.has(id) +
+            String(pickedPurposes.has(id)) +
             '">' +
-            name +
+            esc(name) +
             '</button>',
         ).join('') +
         '</div>'
-      opts = '<button class="p" id="obNext">Next</button>'
-    } else if (q === 1) {
-      const g = S.set.city || guessCity(Intl.DateTimeFormat().resolvedOptions().timeZone)?.id || ''
-      tag = '05 · QUICK QUESTIONS'
-      title = 'Where are you?'
-      body =
-        '<p class="ob-body">Pick the nearest city so sunrise and sunset sync directly to your timeline clock — ' +
-        'showing daylight, golden dusk, and night hours across your schedule. Nothing leaves your device.</p>'
-      art =
-        '<select class="tin ob-city" id="obCity" aria-label="Nearest city"><option value="">Don’t show day and night</option>' +
+    } else if (step === 2) {
+      tag = '03 · DAYLIGHT & TIME ZONE'
+      title = 'Sync sunrise and sunset'
+      mood = 'talk'
+      line =
+        'Pick your nearest city so dawn, daylight, dusk, and night paint right onto your timeline clock — 100% offline, zero location permission.'
+      bodyHtml =
+        '<div class="ob-tzBox">' +
+        (chosenTz
+          ? '<div class="ob-tzPill"><span>Detected time zone</span><b>' + esc(chosenTz) + '</b></div>'
+          : '') +
+        '<label class="ob-fldLab" for="obCity">Nearest city</label>' +
+        '<select class="tin ob-city" id="obCity" aria-label="Nearest city">' +
+        '<option value="">No city (use gentle default sky)</option>' +
         CITIES.map(
           c =>
             '<option value="' +
-            c.id +
+            esc(c.id) +
             '"' +
-            (c.id === g ? ' selected' : '') +
+            (c.id === chosenCity ? ' selected' : '') +
             '>' +
             esc(c.name) +
-            '</option>',
+            ' (' +
+            esc(c.tz.split('/').pop()!.replace(/_/g, ' ')) +
+            ')</option>',
         ).join('') +
-        '</select>'
-      opts = '<button class="p" id="obNext">Next</button>'
-    } else if (q === 2) {
-      tag = '06 · QUICK QUESTIONS'
-      title = 'When do you expect to go to bed?'
-      body =
-        '<p class="ob-body">Your bedtime is where the day ends. Below your last task the tree shows the free time ' +
-        'left until then. You can change it any day, and in Settings.</p>'
-      art =
-        '<input class="tin ob-city" id="obBed" type="time" value="' +
-        (S.set.bedtime || '23:00') +
-        '" aria-label="Bedtime (24h)">'
-      opts = '<button class="p" id="obNext">Next</button>'
+        '</select>' +
+        '</div>'
+    } else if (step === 3) {
+      tag = '04 · WAKE & BED CLOCK'
+      title = 'Dial your awake window'
+      mood = 'talk'
+      line =
+        'Drag the sun and moon around the 24-hour ring — or type exact times below. That frames your Day scale and bedtime marker.'
+      bodyHtml =
+        '<div id="obClockHost"></div>' +
+        '<button type="button" class="ob-toggle" id="obWakeTrack" aria-pressed="' +
+        String(trackWake) +
+        '"><span>Track wake-up time at the top of my tree</span><i></i></button>'
     } else {
-      tag = '07 · QUICK QUESTIONS'
-      title = 'Track your wake-up time?'
-      body =
-        '<p class="ob-body">Optional, for people who track their sleep. It adds a wake-up point at the top of ' +
-        'the tree and an average over the week. You can change this in Settings.</p>'
-      opts =
-        '<button class="p" id="obWakeY">Yes, track my wake-up</button>' +
-        '<button id="obWakeN">No, just plan my day</button>'
+      tag = '05 · FIXED COMMITMENTS'
+      title = 'Any fixed blocks today?'
+      mood = 'talk'
+      line =
+        'Optional: pin fixed blocks like work, class, or a meeting to their clock time. Everything else flows around them automatically.'
+      bodyHtml =
+        '<div class="ob-commit">' +
+        '<div class="ob-cPresets" role="group" aria-label="Quick fixed commitments">' +
+        COMMITMENT_PRESETS.map(
+          (p, i) =>
+            '<button type="button" class="ob-cPre" data-cp="' +
+            i +
+            '">+ ' +
+            esc(p.title) +
+            ' <small>' +
+            esc(p.time) +
+            ' · ' +
+            esc(fmtMins(p.minutes)) +
+            '</small></button>',
+        ).join('') +
+        '</div>' +
+        '<div class="ob-cForm">' +
+        '<input class="tin" id="obCTitle" type="text" placeholder="Custom block (e.g. Studio)" aria-label="Commitment title">' +
+        '<input class="tin" id="obCTime" type="time" value="11:00" aria-label="Start time">' +
+        '<input class="tin" id="obCMin" type="number" min="5" max="720" step="5" value="60" aria-label="Duration in minutes">' +
+        '<button type="button" class="ob-cAdd" id="obCAdd">+ Pin</button>' +
+        '</div>' +
+        '<ul class="ob-cList" id="obCList"></ul>' +
+        '<button type="button" class="ob-toggle" id="obMirrorTom" aria-pressed="' +
+        String(mirrorTomorrow) +
+        '"><span>Also pin these blocks to tomorrow</span><i></i></button>' +
+        '</div>'
+      primaryLabel = replay ? 'Continue tour →' : 'Continue to tree →'
+      skipLabel = replay ? 'Exit replay' : 'Skip & finish'
     }
+
     box.innerHTML =
       '<div class="ob">' +
-      '<div class="ob-top"><span class="ob-tag">' +
+      '<div class="ob-top">' +
+      '<span class="ob-tag">' +
       esc(tag) +
-      '</span><div class="ob-pips" aria-label="Step ' +
+      '</span>' +
+      '<div class="ob-pips" aria-label="Step ' +
       (step + 1) +
       ' of ' +
-      total +
+      TOTAL_STEPS +
       '">' +
       Array.from(
-        { length: total },
+        { length: TOTAL_STEPS },
         (_, i) => '<i class="' + (i === step ? 'on' : i < step ? 'dn' : '') + '"></i>',
       ).join('') +
-      '</div></div>' +
+      '</div>' +
+      '</div>' +
+      '<div id="obMascotHost"></div>' +
       '<h4>' +
       esc(title) +
       '</h4>' +
-      art +
-      body +
+      bodyHtml +
       '<div class="opts">' +
-      opts +
+      '<button type="button" class="p" id="obNext">' +
+      esc(primaryLabel) +
+      '</button>' +
       '<div class="ob-foot">' +
-      (step > 0 ? '<button id="obBack">Back</button>' : '<span></span>') +
-      '<button id="obSkip">' +
-      (s ? 'Skip intro' : 'Skip question') +
-      '</button></div>' +
-      '</div></div>'
+      (step > 0 ? '<button type="button" id="obBack">← Back</button>' : '<span></span>') +
+      '<div class="ob-footR">' +
+      (replay && step > 0 && step < TOTAL_STEPS - 1
+        ? '<button type="button" id="obExitReplay">Exit replay</button>'
+        : '') +
+      '<button type="button" id="obSkip">' +
+      esc(skipLabel) +
+      '</button>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '</div>'
 
-    const keep = () => {
-      if (q === 0) {
-        S.set.purposes = [...picked]
-        saveSet()
+    dialogue = mountMascotDialogue($<HTMLElement>('obMascotHost'), {
+      speaker: 'done/by // guide',
+      badge: replay ? 'REPLAY SANDBOX · nothing saved' : undefined,
+      mood,
+      text: line,
+    })
+
+    if (step === 1) {
+      box.querySelectorAll<HTMLButtonElement>('.ob-chip').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.p!
+          if (pickedPurposes.has(id)) pickedPurposes.delete(id)
+          else pickedPurposes.add(id)
+          btn.setAttribute('aria-pressed', String(pickedPurposes.has(id)))
+        }
+      })
+    }
+
+    if (step === 2) {
+      const citySel = $<HTMLSelectElement>('obCity')
+      citySel.onchange = () => {
+        chosenCity = citySel.value
+        const c = cityById(chosenCity)
+        if (c) {
+          chosenTz = c.tz
+          dialogue?.say(`Synced solar curve to ${c.name}. Ready when you are!`, 'cheer')
+        } else {
+          dialogue?.say('No problem — I will use a gentle default sky curve.', 'shrug')
+        }
       }
-      if (q === 2) {
-        const v = ($('obBed') as HTMLInputElement).value
-        if (v) S.set.bedtime = v
-        saveSet()
-        S.pendingRender = true
+    }
+
+    if (step === 3) {
+      clockHandle = mountWakeBedClock($<HTMLElement>('obClockHost'), {
+        wakeTime,
+        bedTime,
+        city: cityById(chosenCity) ?? null,
+        onChange(w, b) {
+          wakeTime = w
+          bedTime = b
+        },
+      })
+      const wakeBtn = $<HTMLButtonElement>('obWakeTrack')
+      wakeBtn.onclick = () => {
+        trackWake = !trackWake
+        wakeBtn.setAttribute('aria-pressed', String(trackWake))
       }
-      if (q === 1) {
-        const v = ($('obCity') as HTMLSelectElement).value
-        if (v) S.set.city = v
+    }
+
+    if (step === 4) {
+      const listEl = $<HTMLUListElement>('obCList')
+      const renderCommitments = () => {
+        if (!commitments.length) {
+          listEl.innerHTML = '<li class="ob-cEmpty">No fixed blocks pinned yet — totally optional.</li>'
+          return
+        }
+        listEl.innerHTML = commitments
+          .map(
+            c =>
+              '<li class="ob-cItem"><b>' +
+              esc(c.time) +
+              '</b><span>' +
+              esc(c.title) +
+              '</span><i>' +
+              esc(fmtMins(c.minutes)) +
+              '</i><button type="button" class="ob-cDel" data-del="' +
+              esc(c.id) +
+              '" aria-label="Remove ' +
+              esc(c.title) +
+              '">×</button></li>',
+          )
+          .join('')
+      }
+      renderCommitments()
+
+      box.querySelectorAll<HTMLButtonElement>('.ob-cPre').forEach(btn => {
+        btn.onclick = () => {
+          const preset = COMMITMENT_PRESETS[Number(btn.dataset.cp)]
+          if (!preset) return
+          commitments.push({ id: uid(), ...preset })
+          renderCommitments()
+          dialogue?.say(`Pinned ${preset.title} at ${preset.time}.`, 'cheer')
+        }
+      })
+
+      $<HTMLButtonElement>('obCAdd').onclick = () => {
+        const titleIn = $<HTMLInputElement>('obCTitle')
+        const timeIn = $<HTMLInputElement>('obCTime')
+        const minIn = $<HTMLInputElement>('obCMin')
+        const t = titleIn.value.trim()
+        const tm = timeIn.value || '11:00'
+        const m = Math.max(5, Math.min(720, Math.round(Number(minIn.value) || 60)))
+        if (!t) {
+          titleIn.focus()
+          dialogue?.say('Give your block a quick name first!', 'shrug')
+          return
+        }
+        commitments.push({ id: uid(), title: t, time: tm, minutes: m })
+        titleIn.value = ''
+        renderCommitments()
+        dialogue?.say(`Pinned ${t} at ${tm} (${fmtMins(m)}).`, 'cheer')
+      }
+
+      listEl.onclick = e => {
+        const del = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-del]')
+        if (!del) return
+        const idx = commitments.findIndex(c => c.id === del.dataset.del)
+        if (idx >= 0) {
+          commitments.splice(idx, 1)
+          renderCommitments()
+        }
+      }
+
+      const mirBtn = $<HTMLButtonElement>('obMirrorTom')
+      mirBtn.onclick = () => {
+        mirrorTomorrow = !mirrorTomorrow
+        mirBtn.setAttribute('aria-pressed', String(mirrorTomorrow))
+      }
+    }
+
+    const persistStep = () => {
+      if (step === 1) {
+        S.set.purposes = [...pickedPurposes]
+        saveSet()
+      } else if (step === 2) {
+        if (chosenTz) S.set.tz = chosenTz
+        if (chosenCity) S.set.city = chosenCity
         else delete S.set.city
         saveSet()
         S.pendingRender = true
+      } else if (step === 3) {
+        if (wakeTime) S.set.wakeTime = wakeTime
+        if (bedTime) S.set.bedtime = bedTime
+        S.set.wake = trackWake
+        saveSet()
+        S.pendingRender = true
+      } else if (step === 4) {
+        commitCommitments()
       }
     }
-    const next = () => {
-      if (step >= total - 1) return finish()
+
+    const advance = () => {
+      if (step >= TOTAL_STEPS - 1) return finish()
       step++
       draw()
     }
-    box.querySelectorAll<HTMLButtonElement>('.ob-chip').forEach(
-      b =>
-        (b.onclick = () => {
-          const id = b.dataset.p!
-          if (picked.has(id)) picked.delete(id)
-          else picked.add(id)
-          b.setAttribute('aria-pressed', String(picked.has(id)))
-        }),
-    )
-    if ($('obNext'))
-      $('obNext').onclick = () => {
-        keep()
-        next()
-      }
-    if ($('obBack'))
-      $('obBack').onclick = () => {
+
+    $<HTMLButtonElement>('obNext').onclick = () => {
+      persistStep()
+      advance()
+    }
+
+    const backBtn = document.getElementById('obBack') as HTMLButtonElement | null
+    if (backBtn) {
+      backBtn.onclick = () => {
         step--
         draw()
       }
-    // skipping the intro jumps to the questions; skipping a question moves on without saving it
-    $('obSkip').onclick = () => {
-      if (s) {
-        step = STEPS.length
-        draw()
-      } else next()
     }
-    const wake = (on: boolean) => {
-      S.set.wake = on
-      saveSet()
-      S.pendingRender = true
-      next()
+
+    const exitReplayBtn = document.getElementById('obExitReplay') as HTMLButtonElement | null
+    if (exitReplayBtn) {
+      exitReplayBtn.onclick = () => {
+        cleanupSession(true)
+        closeSheet()
+      }
     }
-    if ($('obWakeY')) $('obWakeY').onclick = () => wake(true)
-    if ($('obWakeN')) $('obWakeN').onclick = () => wake(false)
+
+    $<HTMLButtonElement>('obSkip').onclick = () => {
+      if (step === 0) {
+        finish(true)
+      } else if (step >= TOTAL_STEPS - 1) {
+        finish(replay)
+      } else {
+        advance()
+      }
+    }
   }
-  draw()
+
   openSheet()
+  draw()
+
+  // Guarantee cleanup and replay restore even if closed externally via Escape or backdrop click.
+  if (typeof MutationObserver !== 'undefined') {
+    sheetObserver = new MutationObserver(() => {
+      if (sheet.hidden || sheet.classList.contains('out')) {
+        cleanupSession(true)
+      }
+    })
+    sheetObserver.observe(sheet, { attributes: true, attributeFilter: ['hidden', 'class'] })
+  }
 }
 
 /** First visit: the landing page, then the intro. A returning user who never saw the landing skips it. */
 export function maybeOpenOnboarding() {
-  if (S.set.onboarded) return
-  if (!S.set.landed) return openLanding(openOnboarding)
+  if (S.set.onboarded || S.set.quest === 'done') return
+  // Mid-journey resume (Steps 3..9) is handled directly on the spine by resumeQuest().
+  if (typeof S.set.quest === 'number' && S.set.quest >= 3) return
+  if (!S.set.landed) return openLanding(() => openOnboarding())
   openOnboarding()
 }
 

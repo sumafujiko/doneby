@@ -3,10 +3,22 @@ import { questSignal } from '../onboarding/quest'
 import { sizeName, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
 import type { Item } from '../../core/types'
-import { D, bedOf, cur, isPlay, isRep, lastDone, project, tOf, title } from '../../core/plan'
+import {
+  D,
+  bedOf,
+  cur,
+  isPlay,
+  isRep,
+  isViewingToday,
+  lastDone,
+  project,
+  tOf,
+  title,
+  viewDate,
+} from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
-import { atToday, hm } from '../../core/time'
+import { atDate, hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { markDone, stopTimer, undo } from '../spine/actions'
@@ -152,14 +164,15 @@ export function renderPlist() {
       const ti = li.querySelector<HTMLInputElement>('.plTi')
       if (ti) {
         ti.onchange = () => {
-          if (ti.value) it.at = atToday(ti.value)
+          if (ti.value) it.at = atDate(ti.value, viewDate())
           else delete it.at
           save()
           render()
         }
         // the wheel steps it 15 minutes (and pins it there)
         dial(ti, up => {
-          const base = typeof it.at === 'number' ? it.at : (project().map[it.id] ?? Date.now())
+          const fallback = isViewingToday() ? Date.now() : atDate('09:00', viewDate())
+          const base = typeof it.at === 'number' ? it.at : (project().map[it.id] ?? fallback)
           it.at = Math.round(base / 9e5) * 9e5 + (up ? 9e5 : -9e5)
           save()
           render()

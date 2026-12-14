@@ -2,9 +2,15 @@
 // One hue (the theme accent) for magnitude, square marks, hairline grids, a tooltip on every mark,
 // and a table of the same numbers for anyone who can't use the charts.
 import { allFile } from '../../core/exchange'
-import { computeNumericTotals, computeStreaks, dayHeat, monthGrid } from '../../core/history'
+import {
+  classifyCalendarDay,
+  computeNumericTotals,
+  computeStreaks,
+  monthGrid,
+  shiftDate,
+} from '../../core/history'
 import { valueText } from '../../core/modules'
-import { D, DATE, isRep, title } from '../../core/plan'
+import { DATE, isRep, liveDay, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { computeStats, rangeDates, type DayStat, type Group, type Stats } from '../../core/stats'
 import { listDays } from '../../core/store'
@@ -32,7 +38,10 @@ let range = 30,
 
 const days = (): Map<string, Day> => {
   const m = new Map(listDays().map(d => [d.date, d] as [string, Day]))
-  m.set(DATE, JSON.parse(JSON.stringify(D())))
+  for (const [dt, day] of S.days.entries()) {
+    if (dt) m.set(dt, JSON.parse(JSON.stringify(day)))
+  }
+  m.set(DATE, JSON.parse(JSON.stringify(liveDay())))
   return m
 }
 
@@ -76,9 +85,9 @@ function draw() {
   const lates = st.days.filter(d => d.late !== undefined)
   const avgLate = lates.length ? Math.round(lates.reduce((a, d) => a + d.late!, 0) / lates.length) : null
   const streaks = computeStreaks(map, DATE)
-  const xp = levelFromXP(totalXP(map.values()))
+  const xp = levelFromXP(totalXP([...map.values()].filter(d => d.date <= DATE)))
   const rangeDays = dates.map(dt => map.get(dt)).filter((d): d is Day => !!d)
-  const numTotals = computeNumericTotals(rangeDays)
+  const numTotals = computeNumericTotals(rangeDays, DATE)
   el!.innerHTML =
     '<div class="stw"><header class="sth"><h2><span class="acc">//</span> ' +
     esc(t('statsTitle')) +
@@ -275,25 +284,40 @@ function calendarCard(byDate: Map<string, Day>, streaks: ReturnType<typeof compu
     '</div><div class="calGrid">' +
     cells
       .map(c => {
-        const h = dayHeat(byDate.get(c.date))
+        const s = classifyCalendarDay(c.date, DATE, byDate.get(c.date))
+        const h = s.heat
         const isToday = c.date === DATE
         const isPicked = c.date === pickedDate
+        const isFuturePlanned = s.kind === 'future-planned'
+        const ariaDesc = s.isFuture
+          ? isFuturePlanned
+            ? ': ' + s.planned + ' planned (upcoming)'
+            : ': upcoming, nothing planned'
+          : h.done
+            ? ': ' + h.done + ' done, ' + hmin(h.minutes)
+            : ': no activity'
         return (
           '<button class="calday lvl-' +
           h.level +
           (c.inMonth ? '' : ' out') +
           (isToday ? ' today' : '') +
+          (s.isFuture ? ' future' : '') +
+          (isFuturePlanned ? ' planned' : '') +
           (isPicked ? ' sel' : '') +
           '" data-date="' +
           c.date +
           '" aria-pressed="' +
           isPicked +
           '" aria-label="' +
-          esc(dlabel(c.date) + (h.done ? ': ' + h.done + ' done, ' + hmin(h.minutes) : ': no activity')) +
+          esc(dlabel(c.date) + ariaDesc) +
           '"><span>' +
           c.day +
           '</span>' +
-          (h.done ? '<i>' + h.done + '</i>' : '') +
+          (isFuturePlanned
+            ? '<i class="calPlan" aria-hidden="true">' + s.planned + 'p</i>'
+            : h.done
+              ? '<i>' + h.done + '</i>'
+              : '') +
           '</button>'
         )
       })
@@ -302,62 +326,94 @@ function calendarCard(byDate: Map<string, Day>, streaks: ReturnType<typeof compu
   )
 }
 
-/** Read-only historical snapshot of one selected day (never mutates saved data). */
+/** Read-only snapshot of one selected day (past record or upcoming plan; never mutates saved data). */
 function snapshotCard(date: string, d?: Day) {
-  const h = dayHeat(d)
-  const label = dlabel(date) + (date === DATE ? ' · today' : '')
-  if (!d || (!d.items.length && !d.coffee?.length && !d.wrap?.note && !d.wrap?.raw && !d.wrap?.tidy)) {
+  const s = classifyCalendarDay(date, DATE, d)
+  const h = s.heat
+  const isTomorrow = date === shiftDate(DATE, 1)
+  const label =
+    dlabel(date) + (date === DATE ? ' · today' : isTomorrow ? ' · tomorrow' : s.isFuture ? ' · upcoming' : '')
+  const visibleItems = (d?.items || []).filter(i => !i.draft && (!s.isFuture || i.status !== 'dropped'))
+  const hasRecord =
+    !!d &&
+    (visibleItems.length > 0 || !!d.coffee?.length || !!d.wrap?.note || !!d.wrap?.raw || !!d.wrap?.tidy)
+
+  if (!hasRecord) {
     return (
-      '<section class="scard snapCard" id="snapCard"><div class="snapH"><h3>' +
+      '<section class="scard snapCard' +
+      (s.isFuture ? ' future' : '') +
+      '" id="snapCard"><div class="snapH"><h3>' +
       esc(label) +
-      '</h3><span>no record saved</span></div><p class="hint">Nothing was recorded on this date.</p></section>'
+      '</h3><span>' +
+      (s.isFuture ? 'upcoming' : 'no record saved') +
+      '</span></div><p class="hint">' +
+      (s.isFuture ? 'Nothing planned for this date yet.' : 'Nothing was recorded on this date.') +
+      '</p></section>'
     )
   }
-  const meta = [
-    d.wokeAt ? 'woke ' + hm(d.wokeAt) : '',
-    d.startedAt ? 'started ' + hm(d.startedAt) : '',
-    d.plannedEnd ? 'planned end ' + hm(d.plannedEnd) : '',
-    h.done ? h.done + '/' + h.total + ' done · ' + hmin(h.minutes) : h.total + ' planned',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  const rows = d.items
+
+  const meta = s.isFuture
+    ? [
+        s.planned + ' planned',
+        s.plannedMinutes ? hmin(s.plannedMinutes) : '',
+        d!.bed ? 'bed ' + hm(d!.bed) : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : [
+        d!.wokeAt ? 'woke ' + hm(d!.wokeAt) : '',
+        d!.startedAt ? 'started ' + hm(d!.startedAt) : '',
+        d!.plannedEnd ? 'planned end ' + hm(d!.plannedEnd) : '',
+        h.done ? h.done + '/' + h.total + ' done · ' + hmin(h.minutes) : h.total + ' planned',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+
+  const rows = visibleItems
     .map(it => {
-      const mark = it.status === 'done' ? PX_CHECK : it.status === 'dropped' ? '×' : '·'
-      const len = isRep(it) ? (it.repsDone || 0) + '/' + it.reps + '×' + it.m + 'm' : it.m + 'm'
+      const cls = s.isFuture ? 'sn-planned' : 'sn-' + it.status
+      const mark = s.isFuture ? '□' : it.status === 'done' ? PX_CHECK : it.status === 'dropped' ? '×' : '·'
+      const len = isRep(it)
+        ? s.isFuture
+          ? it.reps + '×' + it.m + 'm'
+          : (it.repsDone || 0) + '/' + it.reps + '×' + it.m + 'm'
+        : it.m + 'm'
       const val = valueText(it)
       return (
-        '<li class="sn-' +
-        it.status +
+        '<li class="' +
+        cls +
         '"><span class="snm">' +
         mark +
         '</span><span class="snt">' +
         (it.ic ? esc(it.ic) + ' ' : '') +
         esc(title(it)) +
         (val ? ' <em>' + esc(val) + '</em>' : '') +
-        (it.reason ? ' <em>(' + esc(it.reason) + ')</em>' : '') +
+        (!s.isFuture && it.reason ? ' <em>(' + esc(it.reason) + ')</em>' : '') +
         '</span><span class="snl">' +
         len +
-        (it.doneAt ? ' · ' + hm(it.doneAt) : '') +
+        (!s.isFuture && it.doneAt ? ' · ' + hm(it.doneAt) : '') +
         '</span></li>'
       )
     })
     .join('')
   const cof =
-    d.coffee && d.coffee.length
+    !s.isFuture && d!.coffee && d!.coffee.length
       ? '<p class="snapMeta">Coffee log: ' +
-        d.coffee.length +
+        d!.coffee.length +
         ' cup' +
-        (d.coffee.length > 1 ? 's' : '') +
+        (d!.coffee.length > 1 ? 's' : '') +
         ' · ' +
-        eur(d.coffee.reduce((a, c) => a + (c.p || 0), 0)) +
+        eur(d!.coffee.reduce((a, c) => a + (c.p || 0), 0)) +
         '</p>'
       : ''
-  const noteText = d.wrap?.tidy || d.wrap?.note || d.wrap?.raw || ''
+  const noteText = d!.wrap?.tidy || d!.wrap?.note || d!.wrap?.raw || ''
   const note = noteText ? '<blockquote class="snapNote">' + esc(noteText) + '</blockquote>' : ''
   return (
-    '<section class="scard snapCard" id="snapCard"><div class="snapH"><h3>' +
+    '<section class="scard snapCard' +
+    (s.isFuture ? ' future' : '') +
+    '" id="snapCard"><div class="snapH"><h3>' +
     esc(label) +
+    (s.isFuture ? ' <em class="snapBadge">planned</em>' : '') +
     '</h3><span>' +
     esc(meta) +
     '</span></div>' +

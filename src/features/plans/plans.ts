@@ -1,6 +1,17 @@
-// Phase 7: Saved reusable plans & tree groups sheet.
-// Lets the user save today as a named day plan, load or append saved plans, and drop or build reusable tree groups.
-import type { CardTpl, Day, Item } from '../../core/types'
+// Saved reusable plans & tree groups popover.
+// Lets the user save/load day plans, create & edit empty reusable tree groups (flat activities only),
+// and group consecutive activities on the current day.
+import type { CardTpl, Day, Item, Size } from '../../core/types'
+import { DEF, EXTRAS } from '../../core/content'
+import {
+  addTemplateToGroup,
+  createEmptyGroup,
+  groupConsecutiveItems,
+  moveTemplateInGroup,
+  reconcileGroups,
+  removeTemplateFromGroup,
+  validateConsecutiveSelection,
+} from '../../core/groups'
 import {
   STARTER_GROUPS,
   expandGroupTemplates,
@@ -9,10 +20,11 @@ import {
   snapshotPlanFromDay,
   templateMinutes,
   upsertById,
+  type ExpandedGroupTpl,
   type SavedPlan,
   type TreeGroup,
 } from '../../core/plans'
-import { D, DATE, gap, mkFrom, restDef, title } from '../../core/plan'
+import { D, gap, isViewingToday, mkFrom, restDef, title, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, save, saveSet } from '../../core/store'
 import { hmin } from '../../core/time'
@@ -26,13 +38,36 @@ const savedPlans = (): SavedPlan[] => S.set.plans || []
 const savedGroups = (): TreeGroup[] => S.set.groups || []
 const allGroups = (): TreeGroup[] => savedGroups().concat(STARTER_GROUPS)
 
-function insertTemplates(tpls: CardTpl[], afterId?: string) {
+function libraryTemplates(): CardTpl[] {
+  const seen = new Set<string>()
+  const out: CardTpl[] = []
+  const push = (t: CardTpl) => {
+    const key = (t.k || t.t).toLowerCase()
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push(t)
+  }
+  for (const [k, def] of Object.entries(DEF)) {
+    push({ k, t: def.t, m: def.m, w: def.w, ic: def.ic, reps: def.reps })
+  }
+  for (const ex of EXTRAS) push(ex)
+  for (const custom of S.set.lib || []) push(custom)
+  return out
+}
+
+function insertTemplates(tpls: ExpandedGroupTpl[], afterId?: string) {
+  if (!tpls.length) return
   const d = D(),
     used = new Set(d.items.map(i => i.id)),
-    made = tpls.map(t => mkFrom(t, used)),
+    made = tpls.map(t => {
+      const it = mkFrom(t, used)
+      if (t.groupId) it.groupId = t.groupId
+      return it
+    }),
     at = afterId ? d.items.findIndex(i => i.id === afterId) : -1
   if (at >= 0) d.items.splice(at + 1, 0, ...made)
   else d.items.push(...made)
+  reconcileGroups(d.items)
   S.justDone.add('')
   advance()
   save()
@@ -40,15 +75,20 @@ function insertTemplates(tpls: CardTpl[], afterId?: string) {
 
 function replaceTodayWith(plan: SavedPlan) {
   const d = D(),
+    vd = viewDate(),
     keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
-  S.day = Object.assign({ date: DATE }, keep) as Day
+  S.day = Object.assign({ date: vd }, keep) as Day
   if (plan.gap != null) S.day.gap = plan.gap
   const used = new Set<string>()
   S.day.items = plan.items.map(t => mkFrom(t, used))
-  stopTimer()
-  stopRest()
-  clearTimer()
-  clearRest()
+  reconcileGroups(S.day.items)
+  S.days.set(vd, S.day)
+  if (isViewingToday()) {
+    stopTimer()
+    stopRest()
+    clearTimer()
+    clearRest()
+  }
   S.rowCache.clear()
   $('list').innerHTML = ''
   save()
@@ -89,31 +129,127 @@ function planCardHTML(p: SavedPlan, gMin: number, rMin: number) {
 
 function groupCardHTML(g: TreeGroup, gMin: number, rMin: number) {
   const mins = templateMinutes(g.items, gMin, rMin)
-  const preview = g.items.map(i => (i.ic ? esc(i.ic) + ' ' : '') + esc(i.t)).join(' · ')
+  const isEmpty = g.items.length === 0
+  const preview = isEmpty
+    ? 'Empty group — add activities to drop it onto the spine.'
+    : g.items.map(i => (i.ic ? esc(i.ic) + ' ' : '') + esc(i.t)).join(' · ')
+  const meta = isEmpty
+    ? 'empty'
+    : g.items.length + ' ' + (g.items.length === 1 ? 'leaf' : 'leaves') + ' · ' + hmin(mins)
   return (
-    '<div class="pcard" data-gid="' +
+    '<div class="pcard' +
+    (isEmpty ? ' pcardEmpty' : '') +
+    '" data-gid="' +
     esc(g.id) +
     '"><div class="pch"><b>' +
     (g.icon ? esc(g.icon) + ' ' : '') +
     esc(g.name) +
     (g.builtin ? ' <em class="pbi">starter</em>' : '') +
     '</b><span>' +
-    g.items.length +
-    ' leaves · ' +
-    hmin(mins) +
-    '</span></div><p class="pcp">' +
+    meta +
+    '</span></div><p class="pcp' +
+    (isEmpty ? ' pcpEmpty' : '') +
+    '">' +
     preview +
-    '</p><div class="pca"><button class="p gdrop" data-gid="' +
-    esc(g.id) +
-    '">+ Drop into today</button>' +
+    '</p><div class="pca">' +
+    (isEmpty ? '' : '<button class="p gdrop" data-gid="' + esc(g.id) + '">+ Drop into today</button>') +
     (g.builtin
       ? ''
-      : '<button class="gdel" data-gid="' +
+      : '<button class="' +
+        (isEmpty ? 'p ' : '') +
+        'gedit" data-gid="' +
+        esc(g.id) +
+        '">Edit</button><button class="gdel" data-gid="' +
         esc(g.id) +
         '" aria-label="Delete group ' +
         esc(g.name) +
         '">✕</button>') +
     '</div></div>'
+  )
+}
+
+function groupEditorHTML(g: TreeGroup, gMin: number, rMin: number) {
+  const mins = templateMinutes(g.items, gMin, rMin)
+  const lib = libraryTemplates()
+  const rows = g.items.length
+    ? '<div class="geList" id="geList">' +
+      g.items
+        .map(
+          (t, idx) =>
+            '<div class="geRow" data-idx="' +
+            idx +
+            '"><span class="geIdx">' +
+            (idx + 1) +
+            '</span><span class="geInfo"><b>' +
+            (t.ic ? esc(t.ic) + ' ' : '') +
+            esc(t.t) +
+            '</b><em>' +
+            t.m +
+            'm' +
+            (t.reps ? ' × ' + t.reps : '') +
+            '</em></span><span class="geActs"><button type="button" class="geUp" data-idx="' +
+            idx +
+            '" aria-label="Move up"' +
+            (idx === 0 ? ' disabled' : '') +
+            '>↑</button><button type="button" class="geDn" data-idx="' +
+            idx +
+            '" aria-label="Move down"' +
+            (idx === g.items.length - 1 ? ' disabled' : '') +
+            '>↓</button><button type="button" class="geRm" data-idx="' +
+            idx +
+            '" aria-label="Remove ' +
+            esc(t.t) +
+            '">✕</button></span></div>',
+        )
+        .join('') +
+      '</div>'
+    : '<p class="hint">No activities yet. Pick from the library or add a custom activity below.</p>'
+
+  const chips = lib
+    .slice(0, 14)
+    .map(
+      (t, i) =>
+        '<button type="button" class="geChip" data-lib="' +
+        i +
+        '">' +
+        (t.ic ? esc(t.ic) + ' ' : '') +
+        esc(t.t) +
+        ' <span>' +
+        t.m +
+        'm</span></button>',
+    )
+    .join('')
+
+  return (
+    '<div class="geHead"><button type="button" id="geBack">‹ All groups</button><span>' +
+    g.items.length +
+    ' ' +
+    (g.items.length === 1 ? 'leaf' : 'leaves') +
+    (g.items.length ? ' · ' + hmin(mins) : '') +
+    '</span></div>' +
+    '<div class="lab">group details</div>' +
+    '<div class="fld pfld"><input id="geIc" maxlength="4" value="' +
+    esc(g.icon || '') +
+    '" placeholder="◈" aria-label="Group icon"><input id="geNm" value="' +
+    esc(g.name) +
+    '" placeholder="Group name" aria-label="Group name"></div>' +
+    '<div class="lab">activities in this group <small class="geRule">activities only</small></div>' +
+    rows +
+    '<div class="lab">quick add activity</div>' +
+    '<div class="geChips">' +
+    chips +
+    '</div>' +
+    '<div class="lab">add custom activity</div>' +
+    '<div class="geAddRow">' +
+    '<input id="geAddIc" maxlength="4" placeholder="✦" aria-label="Activity icon">' +
+    '<input id="geAddT" placeholder="Activity name" aria-label="Activity name">' +
+    '<input id="geAddM" type="number" min="1" max="360" value="20" aria-label="Minutes">' +
+    '<select id="geAddW" aria-label="Leaf size"><option value="minor">small</option><option value="mid" selected>medium</option><option value="major">big</option></select>' +
+    '<button type="button" class="p" id="geAddBtn">+ Add</button>' +
+    '</div>' +
+    '<div class="opts">' +
+    (g.items.length ? '<button type="button" class="p" id="geDrop">+ Drop into today</button>' : '') +
+    '<button type="button" id="geDone">Done editing</button></div>'
   )
 }
 
@@ -139,32 +275,56 @@ function plansTabHTML(vis: Item[], plans: SavedPlan[], gMin: number, rMin: numbe
   )
 }
 
-function groupsTabHTML(vis: Item[], groups: TreeGroup[], gMin: number, rMin: number, active: boolean) {
+function groupsTabHTML(
+  vis: Item[],
+  groups: TreeGroup[],
+  gMin: number,
+  rMin: number,
+  active: boolean,
+  editGroup: TreeGroup | null,
+) {
+  if (editGroup) {
+    return (
+      '<div class="addpanel" role="tabpanel" id="ppGroups" aria-labelledby="ptGroups"' +
+      (active ? '' : ' hidden') +
+      '>' +
+      groupEditorHTML(editGroup, gMin, rMin) +
+      '</div>'
+    )
+  }
+
   return (
     '<div class="addpanel" role="tabpanel" id="ppGroups" aria-labelledby="ptGroups"' +
     (active ? '' : ' hidden') +
     '>' +
-    '<div class="lab">drop a bundle of leaves into today</div>' +
+    '<div class="lab">new empty group</div>' +
+    '<div class="fld pfld geNewFld"><input id="geNewIc" maxlength="4" placeholder="◈" aria-label="Empty group icon"><input id="geNewNm" placeholder="e.g. Study sprint, Gym warmup" aria-label="Empty group name"><button type="button" id="geNewBtn">+ Empty</button></div>' +
+    '<div class="lab">reusable groups</div>' +
     '<div class="plistC">' +
     groups.map(g => groupCardHTML(g, gMin, rMin)).join('') +
     '</div>' +
-    '<div class="lab">create a tree group from today</div>' +
-    (vis.length
+    '<div class="lab">group consecutive leaves from today</div>' +
+    (vis.length >= 2
       ? '<div class="fld pfld"><input id="grIc" maxlength="4" placeholder="🌿" aria-label="Group icon"><input id="grNm" placeholder="e.g. Morning routine, Study sprint" aria-label="Group name"></div>' +
         '<div class="gpick" id="gPick">' +
         vis
           .map(
-            it =>
+            (it, idx) =>
               '<label class="gchk"><input type="checkbox" value="' +
               esc(it.id) +
-              '" checked><span>' +
+              '"' +
+              (idx < 2 ? ' checked' : '') +
+              '><em class="gix">' +
+              (idx + 1) +
+              '</em><span>' +
               (it.ic ? esc(it.ic) + ' ' : '') +
               esc(title(it)) +
               '</span></label>',
           )
           .join('') +
-        '</div><div class="opts"><button class="p" id="grSave">Save tree group</button></div>'
-      : '<p class="hint">Add activities to today to bundle them into your own tree group.</p>') +
+        '</div><p class="gpickHint" id="gPickHint" role="status" aria-live="polite"></p>' +
+        '<div class="opts"><button class="p" id="grSave">Group &amp; save</button></div>'
+      : '<p class="hint">Add at least 2 activities to today to group consecutive leaves on the spine.</p>') +
     '</div>'
   )
 }
@@ -185,6 +345,7 @@ function plansSheetHTML(
   gMin: number,
   rMin: number,
   hasBack: boolean,
+  editGroup: TreeGroup | null,
 ) {
   return (
     '<div class="addtabs" role="tablist" aria-label="Plans and tree groups">' +
@@ -204,7 +365,7 @@ function plansSheetHTML(
     ')</button>' +
     '</div>' +
     plansTabHTML(vis, plans, gMin, rMin, tab === 'plans') +
-    groupsTabHTML(vis, groups, gMin, rMin, tab === 'groups') +
+    groupsTabHTML(vis, groups, gMin, rMin, tab === 'groups', editGroup) +
     '<div class="opts"><button id="cx">' +
     (hasBack ? '‹ Back' : 'Close') +
     '</button></div>'
@@ -264,11 +425,167 @@ function bindPlanControls(root: HTMLElement, afterId: string | undefined, draw: 
   )
 }
 
-function bindGroupControls(root: HTMLElement, vis: Item[], afterId: string | undefined, draw: () => void) {
+function bindGroupEditorControls(
+  root: HTMLElement,
+  editGroup: TreeGroup,
+  afterId: string | undefined,
+  onExit: () => void,
+  draw: () => void,
+) {
+  const commitGroup = (next: TreeGroup) => {
+    S.set.groups = upsertById(savedGroups(), next)
+    saveSet()
+    draw()
+  }
+
+  const syncDetails = (): TreeGroup => {
+    const nmEl = root.querySelector<HTMLInputElement>('#geNm')
+    const icEl = root.querySelector<HTMLInputElement>('#geIc')
+    const cleanName = nmEl?.value.trim() || editGroup.name
+    const cleanIcon = icEl?.value.trim() || undefined
+    return {
+      ...editGroup,
+      name: cleanName,
+      icon: cleanIcon,
+      items: editGroup.items.map(t => ({ ...t, group: cleanName })),
+    }
+  }
+
+  const nmEl = root.querySelector<HTMLInputElement>('#geNm')
+  const icEl = root.querySelector<HTMLInputElement>('#geIc')
+  const saveDetails = () => {
+    const next = syncDetails()
+    if (next.name !== editGroup.name || next.icon !== editGroup.icon) {
+      S.set.groups = upsertById(savedGroups(), next)
+      saveSet()
+    }
+  }
+  if (nmEl) nmEl.onchange = saveDetails
+  if (icEl) icEl.onchange = saveDetails
+
+  const backBtn = root.querySelector<HTMLButtonElement>('#geBack')
+  const doneBtn = root.querySelector<HTMLButtonElement>('#geDone')
+  const exit = () => {
+    saveDetails()
+    onExit()
+  }
+  if (backBtn) backBtn.onclick = exit
+  if (doneBtn) doneBtn.onclick = exit
+
+  root.querySelectorAll<HTMLButtonElement>('.geUp').forEach(b => {
+    b.onclick = () => {
+      const idx = Number(b.dataset.idx)
+      commitGroup(moveTemplateInGroup(syncDetails(), idx, idx - 1))
+    }
+  })
+  root.querySelectorAll<HTMLButtonElement>('.geDn').forEach(b => {
+    b.onclick = () => {
+      const idx = Number(b.dataset.idx)
+      commitGroup(moveTemplateInGroup(syncDetails(), idx, idx + 1))
+    }
+  })
+  root.querySelectorAll<HTMLButtonElement>('.geRm').forEach(b => {
+    b.onclick = () => {
+      const idx = Number(b.dataset.idx)
+      commitGroup(removeTemplateFromGroup(syncDetails(), idx))
+    }
+  })
+
+  const lib = libraryTemplates()
+  root.querySelectorAll<HTMLButtonElement>('.geChip').forEach(b => {
+    b.onclick = () => {
+      const tpl = lib[Number(b.dataset.lib)]
+      if (!tpl) return
+      commitGroup(addTemplateToGroup(syncDetails(), tpl))
+    }
+  })
+
+  const addBtn = root.querySelector<HTMLButtonElement>('#geAddBtn')
+  if (addBtn) {
+    addBtn.onclick = () => {
+      const tEl = q<HTMLInputElement>('#geAddT', root)
+      const icAdd = q<HTMLInputElement>('#geAddIc', root)
+      const mEl = q<HTMLInputElement>('#geAddM', root)
+      const wEl = q<HTMLSelectElement>('#geAddW', root)
+      const name = tEl.value.trim()
+      if (!name) {
+        tEl.focus()
+        return
+      }
+      const mins = Math.max(1, Math.min(360, Math.round(Number(mEl.value) || 20)))
+      const w = (wEl.value as Size) || 'mid'
+      commitGroup(
+        addTemplateToGroup(syncDetails(), {
+          k: 'c',
+          t: name,
+          m: mins,
+          w,
+          ic: icAdd.value.trim() || undefined,
+          extra: true,
+        }),
+      )
+    }
+  }
+
+  const dropBtn = root.querySelector<HTMLButtonElement>('#geDrop')
+  if (dropBtn) {
+    dropBtn.onclick = () => {
+      const latest = syncDetails()
+      S.set.groups = upsertById(savedGroups(), latest)
+      saveSet()
+      if (!latest.items.length) return
+      const curVis = D().items.filter(i => i.status !== 'dropped' && !i.draft)
+      const anchor = afterId ? curVis.find(i => i.id === afterId) : curVis[curVis.length - 1]
+      insertTemplates(expandGroupTemplates(latest, anchor?.side), afterId)
+      S.pendingRender = true
+      closePopover()
+    }
+  }
+}
+
+function bindGroupControls(
+  root: HTMLElement,
+  afterId: string | undefined,
+  editGroup: TreeGroup | null,
+  setEditing: (id: string | null) => void,
+  draw: () => void,
+) {
+  if (editGroup) {
+    bindGroupEditorControls(
+      root,
+      editGroup,
+      afterId,
+      () => {
+        setEditing(null)
+        draw()
+      },
+      draw,
+    )
+    return
+  }
+
+  const newBtn = root.querySelector<HTMLButtonElement>('#geNewBtn')
+  if (newBtn) {
+    newBtn.onclick = () => {
+      const nmEl = q<HTMLInputElement>('#geNewNm', root)
+      const icEl = q<HTMLInputElement>('#geNewIc', root)
+      const nm = nmEl.value.trim()
+      if (!nm) {
+        nmEl.focus()
+        return
+      }
+      const g = createEmptyGroup(nm, allGroups(), icEl.value.trim())
+      S.set.groups = upsertById(savedGroups(), g)
+      saveSet()
+      setEditing(g.id)
+      draw()
+    }
+  }
+
   root.querySelectorAll<HTMLElement>('.gdrop').forEach(b => {
     b.onclick = () => {
       const g = allGroups().find(x => x.id === b.dataset.gid)
-      if (!g) return
+      if (!g || !g.items.length) return
       const curVis = D().items.filter(i => i.status !== 'dropped' && !i.draft)
       const anchor = afterId ? curVis.find(i => i.id === afterId) : curVis[curVis.length - 1]
       insertTemplates(expandGroupTemplates(g, anchor?.side), afterId)
@@ -276,6 +593,16 @@ function bindGroupControls(root: HTMLElement, vis: Item[], afterId: string | und
       closePopover()
     }
   })
+
+  root.querySelectorAll<HTMLElement>('.gedit').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.gid || null
+      if (!id) return
+      setEditing(id)
+      draw()
+    }
+  })
+
   root.querySelectorAll<HTMLElement>('.gdel').forEach(b =>
     armClick(b, 'Sure?', () => {
       S.set.groups = removeById(savedGroups(), b.dataset.gid!)
@@ -283,7 +610,36 @@ function bindGroupControls(root: HTMLElement, vis: Item[], afterId: string | und
       draw()
     }),
   )
+
+  const pickBox = root.querySelector<HTMLElement>('#gPick')
+  const hintEl = root.querySelector<HTMLElement>('#gPickHint')
   const grSave = root.querySelector<HTMLButtonElement>('#grSave')
+
+  const refreshPickValidation = () => {
+    if (!pickBox || !hintEl || !grSave) return
+    const checkedIds = [...pickBox.querySelectorAll<HTMLInputElement>('input:checked')].map(i => i.value)
+    const v = validateConsecutiveSelection(D().items, checkedIds)
+    hintEl.classList.remove('ok', 'err', 'warn')
+    if (v.ok) {
+      hintEl.classList.add('ok')
+      hintEl.textContent = v.items.length + ' consecutive activities ready to group.'
+      grSave.disabled = false
+    } else if (v.reason === 'non-consecutive') {
+      hintEl.classList.add('err')
+      hintEl.textContent = v.message || 'Grouped activities must be next to each other on the spine.'
+      grSave.disabled = true
+    } else {
+      hintEl.classList.add('warn')
+      hintEl.textContent = v.message || 'Pick at least 2 consecutive activities.'
+      grSave.disabled = true
+    }
+  }
+
+  if (pickBox) {
+    pickBox.addEventListener('change', refreshPickValidation)
+    refreshPickValidation()
+  }
+
   if (grSave) {
     grSave.onclick = () => {
       const nmEl = q<HTMLInputElement>('#grNm', root)
@@ -293,15 +649,20 @@ function bindGroupControls(root: HTMLElement, vis: Item[], afterId: string | und
         nmEl.focus()
         return
       }
-      const ids = new Set(
-        [...root.querySelectorAll<HTMLInputElement>('#gPick input:checked')].map(i => i.value),
+      const checkedIds = [...root.querySelectorAll<HTMLInputElement>('#gPick input:checked')].map(
+        i => i.value,
       )
-      const picked = vis.filter(i => ids.has(i.id))
-      if (!picked.length) return
-      const g = snapshotGroupFromItems(nm, picked, savedGroups(), icEl.value.trim())
+      const grouped = groupConsecutiveItems(D().items, checkedIds, nm)
+      if (!grouped.ok) {
+        refreshPickValidation()
+        return
+      }
+      const g = snapshotGroupFromItems(grouped.name, grouped.items, savedGroups(), icEl.value.trim())
       S.set.groups = upsertById(savedGroups(), g)
       saveSet()
-      draw()
+      save()
+      S.pendingRender = true
+      closePopover()
     }
   }
 }
@@ -322,9 +683,12 @@ export function openPlans(
   if (!sheet.hidden) closeSheet()
 
   let tab: 'plans' | 'groups' = initialTab
-  const vis = D().items.filter(i => i.status !== 'dropped' && !i.draft),
-    gMin = gap(),
-    rMin = restDef()
+  let editingGroupId: string | null = null
+  const getVis = () => D().items.filter(i => i.status !== 'dropped' && !i.draft)
+  const gMin = gap()
+  const rMin = restDef()
+  const currentEditGroup = () =>
+    editingGroupId ? savedGroups().find(g => g.id === editingGroupId && !g.builtin) || null : null
 
   const root = togglePopover(anchor, {
     id: 'plans-popover',
@@ -332,7 +696,7 @@ export function openPlans(
     width: 420,
     maxHeight: 560,
     className: 'plansPop',
-    html: plansSheetHTML(tab, vis, savedPlans(), allGroups(), gMin, rMin, !!onBack),
+    html: plansSheetHTML(tab, getVis(), savedPlans(), allGroups(), gMin, rMin, !!onBack, currentEditGroup()),
   })
   if (!root) return
 
@@ -341,7 +705,15 @@ export function openPlans(
       tab = next
     }, root)
     bindPlanControls(root, afterId, draw)
-    bindGroupControls(root, vis, afterId, draw)
+    bindGroupControls(
+      root,
+      afterId,
+      currentEditGroup(),
+      id => {
+        editingGroupId = id
+      },
+      draw,
+    )
     q('#cx', root).onclick = () => {
       if (onBack) {
         closePopover(false)
@@ -353,7 +725,16 @@ export function openPlans(
   }
 
   const draw = () => {
-    root.innerHTML = plansSheetHTML(tab, vis, savedPlans(), allGroups(), gMin, rMin, !!onBack)
+    root.innerHTML = plansSheetHTML(
+      tab,
+      getVis(),
+      savedPlans(),
+      allGroups(),
+      gMin,
+      rMin,
+      !!onBack,
+      currentEditGroup(),
+    )
     bind()
   }
 

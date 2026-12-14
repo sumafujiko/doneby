@@ -49,6 +49,8 @@ export interface PlanItem {
   description?: string
   values?: Record<string, Value>
   checks?: string[]
+  group?: string
+  groupId?: string
 }
 
 export interface Plan {
@@ -171,6 +173,8 @@ export function checkFile(x: unknown): Checked {
             e.push(at + '.breakBefore must be minutes from 0 to 120')
           if (it.rest !== undefined && !isNum(it.rest, 0, 120))
             e.push(at + '.rest must be minutes from 0 to 120')
+          if (it.group !== undefined && typeof it.group !== 'string') e.push(at + '.group must be text')
+          if (it.groupId !== undefined && typeof it.groupId !== 'string') e.push(at + '.groupId must be text')
           checkCommon(it, at, e)
         })
     }

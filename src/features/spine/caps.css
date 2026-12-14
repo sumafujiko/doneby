@@ -238,6 +238,19 @@
   body.play .preWake {
     display: none;
   }
+  /* Keep compact cap spacing in Day (wake->bed) and 24h scales so seams stay cleanly framed */
+  body.zoomDay .capS,
+  body.zoomHour .capS {
+    padding: 12px 0 16px;
+    margin-bottom: 8px;
+  }
+  body.zoomDay .capE {
+    padding: 14px 0 58px;
+    margin-top: 10px;
+  }
+  body.zoomDay .capB {
+    margin-top: 12px;
+  }
 
   /* Clear visual boundary leaving the plan tree section toward the bottom of the page */
   .planEnd {

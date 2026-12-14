@@ -1,5 +1,6 @@
 // Row HTML rendering for leaves on the spine, pixel icon SVGs, and segmented rep progress bars.
 import type { Item } from '../../core/types'
+import type { GroupPos } from '../../core/groups'
 import { D, gap, inRep, info, isPlay, isRep, lastDone, project, rest, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { cityById, isNight } from '../../core/sun'
@@ -50,6 +51,13 @@ const SCISSORS =
 /** A small pixel cog: the leaf's settings, shown by its icon in edit mode. */
 const COG =
   '<svg class="cog" viewBox="0 0 7 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="1" y="1" width="5" height="1"/><rect x="1" y="5" width="5" height="1"/><rect x="1" y="2" width="1" height="3"/><rect x="5" y="2" width="1" height="3"/></svg>'
+
+/** Crisp 9 × 7 square-pixel broken link icon: separates one leaf from its group. */
+const UNLINK =
+  '<svg class="gunl" viewBox="0 0 9 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
+  '<rect x="0" y="2" width="1" height="3"/><rect x="1" y="1" width="2" height="1"/><rect x="1" y="5" width="2" height="1"/>' +
+  '<rect x="4" y="0" width="1" height="2"/><rect x="4" y="5" width="1" height="2"/>' +
+  '<rect x="6" y="1" width="2" height="1"/><rect x="6" y="5" width="2" height="1"/><rect x="8" y="2" width="1" height="3"/></svg>'
 
 /** Is this time after dark in the user's city? (Off without a city, or with day and night turned off.) */
 function atNight(t?: number | null) {
@@ -319,7 +327,13 @@ function resizeHandlesHTML(it: Item) {
     .join('')
 }
 
-export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null | undefined, ix: number) {
+export function rowHTML(
+  it: Item,
+  p: ReturnType<typeof project>,
+  c: Item | null | undefined,
+  ix: number,
+  gpos?: GroupPos,
+) {
   const draft = !!it.draft,
     done = !draft && it.status === 'done',
     isC = !draft && !!(c && c.id === it.id),
@@ -434,9 +448,12 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     '" data-tier="' +
     tier +
     '"' +
+    (gpos ? ' data-gpos="' + gpos + '"' : '') +
+    (gpos && it.groupId ? ' data-gid="' + esc(it.groupId) + '"' : '') +
     gridStyle(it) +
     '>' +
     breakHTML(it, done, play) +
+    (gpos ? '<span class="grail" aria-hidden="true"></span>' : '') +
     '<span class="node"></span><div class="it"><span class="lnk">' +
     branchHTML(it.w, it.id, treeStyleId(S.set.treeStyle)) +
     '</span>' +
@@ -479,7 +496,19 @@ export function rowHTML(it: Item, p: ReturnType<typeof project>, c: Item | null 
     '<span class="rtag">' +
     esc(rarityDef(tier).name) +
     '</span>' +
-    (it.group ? '<span class="gtag">' + esc(it.group) + '</span>' : '') +
+    (it.group
+      ? !play && gpos
+        ? '<span class="gtagw"><span class="gtag">' +
+          esc(it.group) +
+          '</span><button type="button" class="gsep" aria-label="Separate ' +
+          esc(title(it)) +
+          ' from ' +
+          esc(it.group) +
+          '" title="Separate from group">' +
+          UNLINK +
+          '</button></span>'
+        : '<span class="gtag">' + esc(it.group) + '</span>'
+      : '') +
     (hasC
       ? '<span class="ctag' +
         (done || checksDone(it) === it.checks!.length ? ' ok' : '') +

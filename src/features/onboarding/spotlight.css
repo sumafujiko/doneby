@@ -1,0 +1,84 @@
+/* Dimmed 4-pane spotlight overlay for guided onboarding.
+   Square pixels only, zero rounded corners, layered look overrides, respects html.calm (S.RM). */
+@layer look {
+  .ob-spot {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    pointer-events: none;
+  }
+  .ob-scrim {
+    position: fixed;
+    background: rgba(0, 0, 0, 0.62);
+    pointer-events: auto;
+    transition: opacity 0.2s;
+  }
+  .ob-ring {
+    position: fixed;
+    pointer-events: none;
+    border: 2px solid var(--acc);
+    border-radius: 0;
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--acc) 35%, transparent),
+      0 0 18px color-mix(in srgb, var(--acc) 55%, transparent);
+    animation: obSpotPulse 1.4s steps(4, end) infinite;
+  }
+  /* Crisp square-pixel corner pips on the spotlight frame */
+  .ob-ring::before,
+  .ob-ring::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--acc) 0 0) 0 0 / 8px 2px,
+      linear-gradient(var(--acc) 0 0) 0 0 / 2px 8px,
+      linear-gradient(var(--acc) 0 0) 100% 0 / 8px 2px,
+      linear-gradient(var(--acc) 0 0) 100% 0 / 2px 8px,
+      linear-gradient(var(--acc) 0 0) 0 100% / 8px 2px,
+      linear-gradient(var(--acc) 0 0) 0 100% / 2px 8px,
+      linear-gradient(var(--acc) 0 0) 100% 100% / 8px 2px,
+      linear-gradient(var(--acc) 0 0) 100% 100% / 2px 8px;
+    background-repeat: no-repeat;
+  }
+  .ob-ring::after {
+    display: none;
+  }
+  .ob-spotLbl {
+    position: absolute;
+    left: -2px;
+    bottom: calc(100% + 6px);
+    padding: 3px 8px;
+    border: 1px solid var(--acc);
+    border-radius: 0;
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 10px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 2px 2px 0 var(--acc);
+  }
+  .ob-spotLbl.below {
+    bottom: auto;
+    top: calc(100% + 6px);
+  }
+  .ob-spotLbl[hidden] {
+    display: none;
+  }
+  @keyframes obSpotPulse {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--acc) 35%, transparent),
+        0 0 14px color-mix(in srgb, var(--acc) 45%, transparent);
+    }
+    50% {
+      box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--acc) 55%, transparent),
+        0 0 22px color-mix(in srgb, var(--acc) 75%, transparent);
+    }
+  }
+}

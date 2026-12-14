@@ -1,5 +1,5 @@
 // Redraw everything after a change, and start the timer for the current card.
-import { D, DATE, cur, keepChrono, tid } from '../core/plan'
+import { D, LIVE_DATE, cur, isViewingToday, keepChrono, tid } from '../core/plan'
 import { S } from '../core/state'
 import { save, writeTimer } from '../core/store'
 import { $ } from '../core/util'
@@ -14,10 +14,11 @@ import { renderMode } from './spine/mode'
 import { applyScale } from './spine/scale'
 
 export function autoTimer() {
+  if (!isViewingToday()) return
   const d = D(),
     c = cur()
   if (!d.startedAt || !c || (S.timer && S.timer.id === tid(c))) return
-  S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), rang: false }
+  S.timer = { date: LIVE_DATE, id: tid(c), acc: 0, run: Date.now(), rang: false }
   writeTimer()
 }
 export function render() {

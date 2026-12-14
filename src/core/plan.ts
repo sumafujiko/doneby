@@ -3,7 +3,8 @@
 import type { CardTpl, Day, Item } from './types'
 import { DEF } from './content'
 import { S } from './state'
-import { atToday, pad, today } from './time'
+import { atDate, pad, today } from './time'
+import { shiftDate } from './history'
 import { carryOver } from './dayroll'
 import { uid } from './util'
 import { migrate } from './migrate'
@@ -11,10 +12,10 @@ import { isRepCard, minutesLeft, restOf } from './reps'
 import { chronoOrder, timelineAnchor } from './timeline'
 
 /**
- * The plan's date: the day this page was opened on, or yesterday's while a plan started then is still under way
+ * Today's live date: the day this page was opened on, or yesterday's while a plan started then is still under way
  * (nights and late evenings run past midnight; see core/dayroll.ts). The app keeps working on it until reload.
  */
-export const DATE = (() => {
+export const LIVE_DATE = (() => {
   const d = new Date()
   d.setDate(d.getDate() - 1)
   const y = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
@@ -29,6 +30,20 @@ export const DATE = (() => {
   }
   return today()
 })()
+
+/** Backwards-compatible alias for today's live date. */
+export const DATE = LIVE_DATE
+
+if (!S.viewDate) S.viewDate = LIVE_DATE
+
+/** The date currently displayed on the spine (defaults to LIVE_DATE). */
+export const viewDate = () => S.viewDate || LIVE_DATE
+/** Tomorrow's calendar date relative to LIVE_DATE. */
+export const tomorrowDate = () => shiftDate(LIVE_DATE, 1)
+/** True when the spine is showing today's live day (LIVE_DATE). */
+export const isViewingToday = () => viewDate() === LIVE_DATE
+/** True when the spine is showing tomorrow. */
+export const isViewingTomorrow = () => viewDate() === tomorrowDate()
 
 /** A day item from a template. `used` keeps ids unique within the day. */
 export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
@@ -69,33 +84,101 @@ export const fromTpl = (tpl: CardTpl[]) => {
   return tpl.map(t => mkFrom(t, used))
 }
 
-/** Today, always ready: created from the template if empty, migrated, with a coffee list. */
 /** The day's bedtime: its own, or the usual one from Settings (the next one after the day began). */
 export const bedOf = (d: Day): number | undefined => {
   if (d.bed) return d.bed
   if (!S.set.bedtime) return undefined
-  let t = atToday(S.set.bedtime)
-  const ref = d.wokeAt || d.startedAt || Date.now()
+  const date = d.date || viewDate()
+  let t = atDate(S.set.bedtime, date)
+  const ref =
+    date === LIVE_DATE
+      ? d.wokeAt || d.startedAt || Date.now()
+      : d.wokeAt || d.planStart || atDate('09:00', date)
   if (t < ref - 36e5) t += 864e5
   return t
 }
 
+function normalizeDay(d: Day, date: string): Day {
+  if (!d.date) d.date = date
+  if (!d.items) d.items = []
+  migrate(d)
+  if (!d.coffee) d.coffee = []
+  return d
+}
+
+/** The currently viewed day (S.viewDate), always ready: migrated, with items and coffee lists. */
 export const D = (): Day => {
-  if (!S.day) S.day = { date: DATE, brief: {} } as Day
-  // a new day (and a reset one) starts empty: the user picks the first task (the saved day is one click away)
-  if (!S.day.items) S.day.items = []
-  migrate(S.day)
-  if (!S.day.coffee) S.day.coffee = []
+  const vd = viewDate()
+  if (!S.day) {
+    S.day = S.days.get(vd) || ({ date: vd, brief: {} } as Day)
+  }
+  normalizeDay(S.day, vd)
+  S.days.set(S.day.date || vd, S.day)
   return S.day
 }
 
-/** Is there a plan to play: at least one non-draft activity on today's plan. */
-export const hasPlan = () => D().items.some(i => i.status !== 'dropped' && !i.draft)
-/** Play mode: the day has started, there is a plan, and the user hasn't gone back to editing. Edit mode otherwise. */
-export const isPlay = () => {
-  const d = D()
-  return !!d.startedAt && hasPlan() && (d.mode ?? 'play') === 'play'
+/** Today's live day (LIVE_DATE), regardless of which day the spine is currently viewing. */
+export const liveDay = (): Day => {
+  if (isViewingToday()) return D()
+  let d = S.days.get(LIVE_DATE)
+  if (!d) {
+    d = normalizeDay({ date: LIVE_DATE, brief: {} } as Day, LIVE_DATE)
+    S.days.set(LIVE_DATE, d)
+  } else {
+    normalizeDay(d, LIVE_DATE)
+  }
+  return d
 }
+
+/** Switch the in-memory viewed day to `date`, preserving the previous day in `S.days`. */
+export function setViewedDay(date: string, loaded?: Day | null): Day {
+  const prev = viewDate()
+  if (S.day && (!S.day.date || S.day.date === prev)) {
+    S.days.set(prev, S.day)
+  }
+  S.viewDate = date
+  let next = S.days.get(date)
+  if (!next) {
+    next = normalizeDay(loaded || ({ date, brief: {} } as Day), date)
+    S.days.set(date, next)
+  } else {
+    normalizeDay(next, date)
+  }
+  S.day = next
+  return next
+}
+
+/**
+ * Resolve presentation mode for a day:
+ * - Non-live days (e.g. tomorrow) always stay in Plan Editor ('edit').
+ * - Empty days (no real non-draft activities) stay in 'edit'.
+ * - Explicit `d.mode === 'edit'` stays in 'edit'.
+ * - Started today (`d.startedAt`) defaults to 'play'.
+ * - Play-first: an onboarded user with a plan on an unstarted today opens directly in 'play'
+ *   (without auto-stamping `startedAt`).
+ */
+export function resolveMode(
+  d: Pick<Day, 'date' | 'items' | 'startedAt' | 'mode'>,
+  opts: { viewDate?: string; liveDate?: string; onboarded?: boolean } = {},
+): 'play' | 'edit' {
+  const live = opts.liveDate ?? LIVE_DATE
+  const vd = opts.viewDate ?? (d.date || live)
+  if (vd !== live) return 'edit'
+  const has = Array.isArray(d.items) && d.items.some(i => i.status !== 'dropped' && !i.draft)
+  if (!has) return 'edit'
+  if (d.mode === 'edit') return 'edit'
+  if (d.startedAt) return 'play'
+  if (d.mode === 'play') return 'play'
+  return opts.onboarded ? 'play' : 'edit'
+}
+
+/** Is there a plan to play: at least one non-draft activity on the viewed day. */
+export const hasPlan = () => D().items.some(i => i.status !== 'dropped' && !i.draft)
+/** Play mode: active on today when there is a plan and the user hasn't switched to Edit mode. */
+export const isPlay = () =>
+  resolveMode(D(), { viewDate: viewDate(), liveDate: LIVE_DATE, onboarded: S.set.onboarded }) === 'play'
+/** Play-first ready state: Play mode on today before `startedAt` has been stamped. */
+export const isPlayReady = () => isPlay() && !D().startedAt
 export const lastDone = () => {
   const dn = D().items.filter(i => i.status === 'done')
   return dn[dn.length - 1]
@@ -109,8 +192,8 @@ export const left = (it: Item) => (isRep(it) ? (it.reps || 0) - (it.repsDone || 
 export const restDef = () => S.set.rest ?? 5
 /** Rest between this card's reps, minutes. */
 export const rest = (it: Item) => restOf(it, restDef())
-/** Has the card's current rep begun (its timer exists)? Then the rest before it is over. */
-export const inRep = (it: Item) => !!S.timer && S.timer.id === tid(it)
+/** Has the card's current rep begun (its timer exists on today)? Then the rest before it is over. */
+export const inRep = (it: Item) => isViewingToday() && !!S.timer && S.timer.id === tid(it)
 /** Minutes this card still needs, including the rests between its reps (none after the last). */
 export const dur = (it: Item) => minutesLeft(it, rest(it), inRep(it))
 export const title = (it: Item) => it.t || (DEF[it.k] && DEF[it.k].t) || (it.draft ? 'New leaf' : 'Activity')
@@ -123,22 +206,30 @@ export const info = (it: Item) => {
 }
 /** Open real tasks still to do (skips unfinished draft placeholders). */
 export const todo = () => D().items.filter(i => i.status === 'todo' && !i.draft)
-/** The card being done now (only once the day has started; never an unfinished draft). */
-export const cur = () => (D().startedAt ? todo()[0] : null)
+/** The card being done now (only on today once the day has started; never an unfinished draft). */
+export const cur = () => (isViewingToday() && D().startedAt ? todo()[0] : null)
 
 /** Timer id: card id plus rep number, so each rep has its own timer. */
 export const tid = (c: Item | null | undefined) => (c ? c.id + '#' + (isRep(c) ? c.repsDone || 0 : 0) : '')
-export const tOf = (it: Item) => !!S.timer && S.timer.id.split('#')[0] === it.id
+export const tOf = (it: Item) => isViewingToday() && !!S.timer && S.timer.id.split('#')[0] === it.id
 /** Milliseconds on the running timer. */
 export const elapsed = () => (S.timer ? S.timer.acc + (S.timer.run ? Date.now() - S.timer.run : 0) : 0)
+
+/** Date-safe timeline anchor for a day (tomorrow defaults to 09:00 on tomorrow, never today's clock). */
+export const dayAnchor = (d: Day, now = Date.now()) => {
+  const date = d.date || viewDate()
+  const def = date > LIVE_DATE ? d.wokeAt || atDate('09:00', date) : undefined
+  return timelineAnchor(d, now, LIVE_DATE, def)
+}
 
 /** Start time (ms) of every card still to do, and when the day will finish. */
 export function project() {
   const d = D(),
     now = Date.now(),
-    anchor = timelineAnchor(d, now),
+    anchor = dayAnchor(d, now),
     c = cur(),
     play = isPlay(),
+    onToday = isViewingToday(),
     out: Record<string, number> = {}
   let t = anchor
   // In Edit mode, unfinished draft leaves reserve their placeholder slot in the timeline; in Play mode, skip them.
@@ -149,7 +240,7 @@ export function project() {
       const pinned = typeof it.at === 'number' && isFinite(it.at)
       let start = pinned ? it.at! : i === 0 ? anchor : t + (it.gb ?? gap()) * 60000,
         end = start + dur(it) * 60000
-      if (c && it.id === c.id && S.timer && S.timer.id === tid(c)) {
+      if (onToday && c && it.id === c.id && S.timer && S.timer.id === tid(c)) {
         const el = elapsed()
         start = now - el
         end = now + Math.max(0, dur(it) * 60000 - el)
@@ -161,7 +252,7 @@ export function project() {
 }
 
 /**
- * Keep today's leaves in time order (core/timeline.ts chronoOrder): a pinned leaf moves up past anything still
+ * Keep the viewed day's leaves in time order (core/timeline.ts chronoOrder): a pinned leaf moves up past anything still
  * going at its time. The running leaf stays first. Returns true if the order changed (the caller saves).
  */
 export function keepChrono(): boolean {
@@ -172,9 +263,9 @@ export function keepChrono(): boolean {
   if (td.length < 2) return false
   const ids = chronoOrder(
     td.map(i => ({ id: i.id, min: dur(i), gb: i.gb, at: i.at })),
-    timelineAnchor(d, Date.now()),
+    dayAnchor(d, Date.now()),
     gap(),
-    !!d.startedAt,
+    isViewingToday() && !!d.startedAt,
   )
   if (ids.every((id, k) => id === td[k].id)) return false
   const byId = new Map(td.map(i => [i.id, i]))

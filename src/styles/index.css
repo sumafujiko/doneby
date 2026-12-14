@@ -15,9 +15,11 @@
 @import '../features/spine/tree-look.css';
 @import '../features/spine/themes.css';
 @import '../features/spine/breaks.css';
+@import '../features/spine/groups.css';
 @import '../features/themes/themes.css';
 @import '../features/plans/plans.css';
 @import '../features/onboarding/onboarding.css';
+@import '../features/onboarding/spotlight.css';
 @import '../features/onboarding/landing.css';
 @import '../features/onboarding/quest.css';
 @import '../features/coffee/coffee.css';

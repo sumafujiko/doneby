@@ -2,11 +2,11 @@
 import type { Module } from '../../core/format'
 import type { CardTpl, Size } from '../../core/types'
 import { DEF, EXTRAS, GAPS, GENERAL, MINS, RESTS } from '../../core/content'
-import { D, dur, gap, mkFrom, restDef, title } from '../../core/plan'
+import { D, dur, gap, isViewingToday, mkFrom, restDef, title, viewDate } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
-import { atToday } from '../../core/time'
+import { atDate } from '../../core/time'
 import { esc, q } from '../../core/util'
 import { moduleTemplate, userModule, userModules } from '../../core/modules'
 import { advance } from '../spine/actions'
@@ -85,8 +85,14 @@ export function addTemplate(t: CardTpl, afterId?: string) {
     const firstTodo = d.items.findIndex(i => i.status === 'todo')
     d.items.splice(firstTodo >= 0 ? firstTodo : 0, 0, it)
     const spanMin = dur(it) + (it.gb ?? gap())
-    const base = typeof d.planStart === 'number' && isFinite(d.planStart) ? d.planStart : Date.now()
-    const midnight = atToday('00:00')
+    const vd = viewDate()
+    const base =
+      typeof d.planStart === 'number' && isFinite(d.planStart)
+        ? d.planStart
+        : isViewingToday()
+          ? Date.now()
+          : atDate('09:00', vd)
+    const midnight = atDate('00:00', vd)
     d.planStart = addAt ?? Math.max(midnight, base - spanMin * 60000)
     addAt = undefined
   } else {
@@ -171,7 +177,9 @@ function addSheetHTML(activeTab: 'general' | 'create', w: Size, gen: CardTpl[], 
       ? '<div class="tiles">' + yours.map((x, i) => addTileHTML(x, gen.length + i, w)).join('') + '</div>'
       : '<p class="hint">Modules you create or cards you add below appear here.</p>') +
     '<div class="lab">quick one-off activity</div><div class="fld"><input id="cT" placeholder="Name" aria-label="Activity name"><input id="cM" type="number" inputmode="numeric" value="30" min="1" step="5" aria-label="Minutes"></div>' +
-    '<div class="opts"><button class="p" id="cA">Add to today</button><button id="cAllMods">Edit all modules<small>built-in and yours, export or import</small></button></div></div>' +
+    '<div class="opts"><button class="p" id="cA">Add to ' +
+    (isViewingToday() ? 'today' : 'tomorrow') +
+    '</button><button id="cAllMods">Edit all modules<small>built-in and yours, export or import</small></button></div></div>' +
     '<div class="opts"><button id="cx">Cancel</button></div>'
   )
 }
@@ -299,7 +307,7 @@ export function openAdd(
     ? 'Add earlier (before now)'
     : afterIt
       ? 'Add after ' + title(afterIt)
-      : 'Add to today'
+      : 'Add to ' + (isViewingToday() ? 'today' : 'tomorrow')
 
   if (!sheet.hidden) closeSheet()
 

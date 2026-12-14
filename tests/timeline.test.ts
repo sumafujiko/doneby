@@ -2,8 +2,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  DAY_SCALE_MAX_PPM,
+  DAY_SCALE_MIN_PPM,
+  OVERVIEW_MAX_PPM,
+  OVERVIEW_MIN_PPM,
   autoSideId,
   completedFlipSide,
+  computeDayScaleLayout,
+  computeOverviewLayout,
+  dayWakeBedBounds,
   flowStarts,
   chronoOrder,
   isPastInEdit,
@@ -125,4 +132,115 @@ test('a pinned leaf never starts underneath the one before it', () => {
     ),
     ['now', 'gym'],
   )
+})
+
+test('computeOverviewLayout (Activity scale) frames NOW -> FINISH cleanly with capped before/after strips', () => {
+  const H = 36e5
+  const now = 10 * H
+  const firstStart = 10 * H
+  const lastEnd = 14 * H
+  const bed = 23 * H
+
+  const ov = computeOverviewLayout({ firstStart, lastEnd, now, bed, availPx: 600 })
+  assert.equal(ov.focusStart, firstStart)
+  assert.equal(ov.focusEnd, lastEnd)
+  assert.equal(ov.beforeStart, firstStart)
+  assert.equal(ov.beforePpm, 0)
+  assert.equal(ov.afterEnd, bed)
+  assert.ok(ov.afterPpm > 0 && ov.afterPpm <= ov.ppm)
+  assert.ok(ov.ppm >= OVERVIEW_MIN_PPM && ov.ppm <= OVERVIEW_MAX_PPM)
+
+  // Future pinned first task (>5 min after NOW) reserves compact pre-plan gap from NOW
+  const futureOv = computeOverviewLayout({
+    firstStart: 12 * H,
+    lastEnd: 15 * H,
+    now,
+    bed,
+    availPx: 600,
+    firstActiveStart: 12 * H,
+  })
+  assert.equal(futureOv.beforeStart, now)
+  assert.ok(futureOv.beforePpm > 0 && futureOv.beforePpm <= futureOv.ppm)
+
+  // Past tasks before NOW do not compress upcoming tasks when firstActiveStart is provided
+  const withPast = computeOverviewLayout({
+    firstStart: 7 * H,
+    lastEnd: 13 * H,
+    now,
+    bed,
+    availPx: 600,
+    firstActiveStart: 10 * H,
+  })
+  assert.equal(withPast.focusStart, now)
+  assert.ok(withPast.ppm >= OVERVIEW_MIN_PPM && withPast.ppm <= OVERVIEW_MAX_PPM)
+})
+
+test('dayWakeBedBounds resolves wake/bed priority and handles late-night bedtime rollover', () => {
+  const dayStartMs = new Date(2026, 11, 14, 0, 0, 0, 0).getTime()
+  const H = 36e5
+
+  // Fallback defaults: 07:00 -> 23:00
+  const def = dayWakeBedBounds({ dayStartMs })
+  assert.equal(def.wakeMs, dayStartMs + 7 * H)
+  assert.equal(def.bedMs, dayStartMs + 23 * H)
+  assert.equal(def.wakeMin, 420)
+  assert.equal(def.bedMin, 1380)
+
+  // Settings.wakeTime & Settings.bedtime override defaults
+  const pref = dayWakeBedBounds({ dayStartMs, wakeTime: '08:30', bedtime: '00:30' })
+  assert.equal(pref.wakeMs, dayStartMs + 8.5 * H)
+  assert.equal(pref.bedMs, dayStartMs + 24.5 * H) // past midnight rolls into next morning
+  assert.equal(pref.wakeMin, 510)
+  assert.equal(pref.bedMin, 30)
+
+  // Explicit wokeAt and bedMs take highest priority
+  const explicit = dayWakeBedBounds({
+    dayStartMs,
+    wokeAt: dayStartMs + 6.5 * H,
+    wakeTime: '08:30',
+    bedMs: dayStartMs + 22 * H,
+    bedtime: '23:30',
+  })
+  assert.equal(explicit.wakeMs, dayStartMs + 6.5 * H)
+  assert.equal(explicit.bedMs, dayStartMs + 22 * H)
+})
+
+test('computeDayScaleLayout (Day scale) frames wake -> bed proportionally without clipping early/late tasks', () => {
+  const H = 36e5
+  const wakeMs = 7 * H
+  const bedMs = 23 * H
+
+  const ds = computeDayScaleLayout({
+    wakeMs,
+    bedMs,
+    firstStart: 9 * H,
+    lastEnd: 18 * H,
+    availPx: 720,
+  })
+  assert.equal(ds.wakeStart, wakeMs)
+  assert.equal(ds.bedEnd, bedMs)
+  assert.equal(ds.beforeStart, wakeMs)
+  assert.equal(ds.afterEnd, bedMs)
+  assert.ok(ds.ppm >= DAY_SCALE_MIN_PPM && ds.ppm <= DAY_SCALE_MAX_PPM)
+
+  // Early task before wake and late task past bed expand bounds so nothing clips
+  const wide = computeDayScaleLayout({
+    wakeMs,
+    bedMs,
+    firstStart: 5.5 * H,
+    lastEnd: 24.5 * H,
+    availPx: 720,
+  })
+  assert.equal(wide.wakeStart, 5.5 * H)
+  assert.equal(wide.bedEnd, 24.5 * H)
+
+  // Degenerate/inverted bedMs safely falls back to 16h awake window
+  const safe = computeDayScaleLayout({
+    wakeMs,
+    bedMs: wakeMs - H,
+    firstStart: 9 * H,
+    lastEnd: 12 * H,
+    availPx: 720,
+  })
+  assert.equal(safe.bedEnd, wakeMs + 16 * H)
 })

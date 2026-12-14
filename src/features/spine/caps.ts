@@ -1,11 +1,11 @@
 // The wake-up node (with the 7-day average) and the awake/by bedtime node.
 import { finishBaseSVG } from '../../core/branch'
-import { D, cur, hasPlan, bedOf } from '../../core/plan'
+import { D, cur, hasPlan, bedOf, isViewingToday, viewDate } from '../../core/plan'
 import { effectiveSpriteId, type SpriteSlot } from '../../core/sprites'
 import { S } from '../../core/state'
 import { loadDay, save } from '../../core/store'
 import { treeStyleId } from '../../core/themes'
-import { atToday, hm, hmin, minOfDay, mm2hm, pad } from '../../core/time'
+import { atDate, hm, hmin, minOfDay, mm2hm, pad } from '../../core/time'
 import { $ } from '../../core/util'
 import { isStyleUnlocked } from '../../core/xp'
 import { mountSprite, playSprite } from '../../fx/sprite'
@@ -33,12 +33,16 @@ export function wakeAvg() {
 export function openWake() {
   const d = D(),
     av = wakeAvg(),
-    st = !!d.startedAt
+    st = !!d.startedAt,
+    onToday = isViewingToday(),
+    vd = viewDate()
   box.innerHTML =
     '<h4>' +
-    (st ? 'Your morning' : 'Ready to begin?') +
+    (!onToday ? 'Tomorrow’s morning' : st ? 'Your morning' : 'Ready to begin?') +
     '</h4>' +
-    '<p class="hint">I woke up at <span style="opacity:.7">(optional)</span></p><input class="tin" id="wk" type="time" value="' +
+    '<p class="hint">' +
+    (onToday ? 'I woke up at' : 'Expected wake-up') +
+    ' <span style="opacity:.7">(optional)</span></p><input class="tin" id="wk" type="time" value="' +
     (d.wokeAt ? hm(d.wokeAt) : '') +
     '" aria-label="Wake time">' +
     '<p class="hint">' +
@@ -48,12 +52,14 @@ export function openWake() {
     (st ? ' · started ' + hm(d.startedAt) : '') +
     '</p>' +
     (!st
-      ? '<p class="hint">Plan start on 24h clock <span style="opacity:.7">(empty = start at now · set earlier to plan past hours)</span></p><input class="tin" id="ps" type="time" value="' +
+      ? '<p class="hint">Plan start on 24h clock <span style="opacity:.7">' +
+        (onToday ? '(empty = start at now · set earlier to plan past hours)' : '(empty = starts at 09:00)') +
+        '</span></p><input class="tin" id="ps" type="time" value="' +
         (d.planStart ? hm(d.planStart) : '') +
         '" aria-label="Plan start time">'
       : '') +
     '<div class="opts">' +
-    (st
+    (st || !onToday
       ? '<button class="p" id="wkS">Save</button>'
       : !hasPlan()
         ? '<button class="p" id="wkAdd">Add your first activity<small>play starts once there is a plan</small></button>' +
@@ -62,21 +68,25 @@ export function openWake() {
           hm(Date.now()) +
           '</small></button>' +
           '<button id="wkS">Save 24h plan start<small>stay in edit mode</small></button>') +
-    (!st && d.planStart ? '<button id="wkNow">Reset plan start to now</button>' : '') +
+    (!st && d.planStart
+      ? '<button id="wkNow">' +
+        (onToday ? 'Reset plan start to now' : 'Reset plan start to 09:00') +
+        '</button>'
+      : '') +
     '<button id="cx">' +
-    (st ? 'Cancel' : 'Not yet') +
+    (st || !onToday ? 'Cancel' : 'Not yet') +
     '</button></div>'
   openSheet()
   const keep = () => {
     const v = $('wk').value
     if (v) {
-      let t = atToday(v)
-      if (t > Date.now()) t -= 864e5
+      let t = atDate(v, vd)
+      if (onToday && t > Date.now()) t -= 864e5
       d.wokeAt = t
     } else delete d.wokeAt
     const ps = document.getElementById('ps') as HTMLInputElement | null
     if (ps) {
-      if (ps.value) d.planStart = atToday(ps.value)
+      if (ps.value) d.planStart = atDate(ps.value, vd)
       else delete d.planStart
     }
   }
@@ -113,9 +123,12 @@ export function openWake() {
   $('cx').onclick = closeSheet
 }
 export function openBed() {
-  const d = D()
+  const d = D(),
+    onToday = isViewingToday(),
+    vd = viewDate()
   box.innerHTML =
-    '<h4>Bedtime</h4><p class="hint">When do you expect to go to bed tonight?' +
+    '<h4>Bedtime</h4><p class="hint">When do you expect to go to bed ' +
+    (onToday ? 'tonight?' : 'tomorrow night?') +
     (S.set.bedtime ? ' Usually ' + S.set.bedtime + ' (Settings).' : '') +
     '</p><input class="tin" id="bd" type="time" value="' +
     (bedOf(d) ? hm(bedOf(d)) : '') +
@@ -127,8 +140,10 @@ export function openBed() {
   $('bdS').onclick = () => {
     const v = $('bd').value
     if (v) {
-      let t = atToday(v)
-      const ref = d.wokeAt || d.startedAt || Date.now()
+      let t = atDate(v, vd)
+      const ref = onToday
+        ? d.wokeAt || d.startedAt || Date.now()
+        : d.wokeAt || d.planStart || atDate('09:00', vd)
       if (t < ref - 36e5) t += 864e5
       d.bed = t
     } else delete d.bed
@@ -185,17 +200,18 @@ export function playCapSprite(slot: SpriteSlot): void {
 export const MORNING_ENDS = 12
 export function renderCaps(endT: number) {
   const d = D(),
-    av = wakeAvg()
+    av = wakeAvg(),
+    onToday = isViewingToday()
   syncCapSprites()
   // the wake-up header is for the morning: once the day has started and it is past noon, only the fade up
   // the spine is left (before starting it stays, since it is where you start the day)
   $('capS').classList.toggle(
     'gone',
-    S.set.wake === false || (!!d.startedAt && new Date().getHours() >= MORNING_ENDS),
+    S.set.wake === false || (onToday && !!d.startedAt && new Date().getHours() >= MORNING_ENDS),
   )
-  $('capAvg').textContent = [d.wokeAt ? 'woke ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : '']
-    .filter(Boolean)
-    .join(' · ')
+  $('capAvg').textContent = onToday
+    ? [d.wokeAt ? 'woke ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : ''].filter(Boolean).join(' · ')
+    : [d.wokeAt ? 'wake ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : ''].filter(Boolean).join(' · ')
   const capE = document.getElementById('capE')
   if (capE) {
     const xp = currentXP()
@@ -213,7 +229,7 @@ export function renderCaps(endT: number) {
       rt.dataset.style = style
       rt.innerHTML = finishBaseSVG(style)
     }
-    capE.classList.toggle('charged', !!d.startedAt && !cur())
+    capE.classList.toggle('charged', onToday && !!d.startedAt && !cur())
   }
   const b = $('capB')
   const bed = bedOf(d)

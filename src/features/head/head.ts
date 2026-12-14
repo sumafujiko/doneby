@@ -1,8 +1,8 @@
 // The big "done by" time at the top and the top bar.
-import { D, cur, dur, isPlay, isRep, left, project, todo } from '../../core/plan'
+import { D, cur, dur, isPlay, isRep, isViewingToday, left, project, todo, viewDate } from '../../core/plan'
 import { computeSections, type SectionGoal } from '../../core/sections'
 import { S } from '../../core/state'
-import { hm, hmin } from '../../core/time'
+import { hm, hmin, parseLocalDate } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { flapIn, flipTo, scan, setText, type AnimEl } from '../../fx/text'
 import { openLanding } from '../onboarding/landing'
@@ -10,6 +10,7 @@ import { openOnboarding } from '../onboarding/onboarding'
 import { t } from '../settings/lang'
 import { closePopover, togglePopover } from '../sheets/popover'
 import { renderCaps } from '../spine/caps'
+import { goToToday } from '../spine/scale'
 
 let lastFin = ''
 let brandBound = false
@@ -56,10 +57,11 @@ export function bindBrandMenu() {
     }
     body.querySelector<HTMLButtonElement>('[data-act="intro"]')!.onclick = () => {
       closePopover(false)
-      openOnboarding()
+      openOnboarding({ replay: true })
     }
     body.querySelector<HTMLButtonElement>('[data-act="now"]')!.onclick = () => {
       closePopover(true)
+      if (!isViewingToday()) goToToday()
       const target = document.getElementById('nowRoot') || document.getElementById('list')
       if (!target) return
       const topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 64
@@ -77,12 +79,44 @@ export function bindBrandMenu() {
   })
 }
 
+/** Keep the top-bar date pill and `"↑ Back to today"` cue synced with `S.viewDate`. */
+function renderDatePill() {
+  const dateEl = document.getElementById('date')
+  if (!dateEl) return
+  const onToday = isViewingToday(),
+    vd = viewDate(),
+    short = parseLocalDate(vd).toLocaleDateString('en-IE', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    }),
+    lbl = onToday ? short : 'Tomorrow · ' + short
+  if (dateEl.textContent !== lbl) dateEl.textContent = lbl
+  dateEl.classList.toggle('future', !onToday)
+  dateEl.title = onToday
+    ? 'Open calendar & day history'
+    : 'Viewing tomorrow · click to open calendar & day history'
+  let back = document.getElementById('backTodayTop') as HTMLButtonElement | null
+  if (!back) {
+    back = document.createElement('button')
+    back.type = 'button'
+    back.id = 'backTodayTop'
+    back.className = 'dayBackBtn'
+    back.textContent = '↑ Back to today'
+    back.onclick = goToToday
+    dateEl.after(back)
+  }
+  back.hidden = onToday
+}
+
 export function renderHead() {
   bindBrandMenu()
+  renderDatePill()
   const d = D(),
     p = project(),
     c = cur(),
-    td = todo()
+    td = todo(),
+    onToday = isViewingToday()
   const brief = d.brief && d.brief.note
   $('brief').hidden = !brief
   $('brief').textContent = brief || ''
@@ -111,7 +145,15 @@ export function renderHead() {
   $('planN').textContent = td.length ? td.length + ' · ' + hmin(td.reduce((a, i) => a + dur(i), 0)) : ''
   let fin,
     chip = ''
-  if (!d.startedAt) {
+  if (!onToday) {
+    $('finLbl').textContent = 'tomorrow · ' + t('doneBy')
+    fin = td.length ? hm(p.end) : '--:--'
+    $('finSub').textContent = d.planStart
+      ? t('planStartAt', { t: hm(d.planStart) })
+      : td.length
+        ? 'starting 09:00 · planning tomorrow'
+        : 'empty plan for tomorrow'
+  } else if (!d.startedAt) {
     $('finLbl').textContent = t('doneBy')
     fin = td.length ? hm(p.end) : '--:--'
     $('finSub').textContent = d.planStart ? t('planStartAt', { t: hm(d.planStart) }) : t('ifStartNow')

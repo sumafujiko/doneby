@@ -25,6 +25,7 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
   el.onpointerdown = (e: PointerEvent) => {
     if (!isPlay() || it.status === 'done' || r.dataset.turning) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (!e.isPrimary && e.pointerType !== 'mouse') return
     if ((e.target as HTMLElement).closest('button, a, input, select')) return
 
     const x0 = e.clientX,
@@ -64,6 +65,8 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
       document.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerup', onUp)
       document.removeEventListener('pointercancel', onCancel)
+      document.removeEventListener('pointerdown', onSecondPointer)
+      document.removeEventListener('touchstart', onMultiTouch)
       document.removeEventListener('keydown', onKey)
       try {
         if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid)
@@ -113,6 +116,12 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape' && active) cleanup(true)
     }
+    const onSecondPointer = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) cleanup(true)
+    }
+    const onMultiTouch = (ev: TouchEvent) => {
+      if (ev.touches.length > 1) cleanup(true)
+    }
 
     const onMove = (ev: PointerEvent) => {
       if (ev.pointerId !== pid) return
@@ -121,7 +130,7 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
         adx = Math.abs(dx)
       if (!active) {
         if (Math.abs(dy) > 14 && Math.abs(dy) > adx) return cleanup()
-        if (adx < 10 || adx <= Math.abs(dy) * 1.2) return
+        if (adx <= 14 || adx <= Math.abs(dy) * 1.4) return
         active = true
         dir = dx < 0 ? -1 : 1
         try {
@@ -166,6 +175,8 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
       document.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerup', onUp)
       document.removeEventListener('pointercancel', onCancel)
+      document.removeEventListener('pointerdown', onSecondPointer)
+      document.removeEventListener('touchstart', onMultiTouch)
       document.removeEventListener('keydown', onKey)
       try {
         if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid)
@@ -235,6 +246,8 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
     document.addEventListener('pointermove', onMove)
     document.addEventListener('pointerup', onUp)
     document.addEventListener('pointercancel', onCancel)
+    document.addEventListener('pointerdown', onSecondPointer)
+    document.addEventListener('touchstart', onMultiTouch, { passive: true })
     document.addEventListener('keydown', onKey)
   }
 }

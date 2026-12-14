@@ -5,6 +5,7 @@
 // via ✕ or scissors snip.
 import type { CardTpl, Item, Side } from '../../core/types'
 import { CATS, EXTRAS } from '../../core/content'
+import { SETUP_MINUTES, SETUP_TITLE } from '../../core/onboarding'
 import { D, isPlay, mkFrom } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { S } from '../../core/state'
@@ -12,6 +13,7 @@ import { save } from '../../core/store'
 import { autoSideId, sideForItem } from '../../core/timeline'
 import { $, esc, q, uid } from '../../core/util'
 import { pop } from '../../fx/sound'
+import { createSetupActivityFromUI, isCreatingSetupStep, questSignal } from '../onboarding/quest'
 import { render } from '../render'
 import { addChoices, openAdd } from '../sheets/add'
 import { advance } from './actions'
@@ -184,6 +186,7 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl) {
   advance()
   save()
   render()
+  questSignal('create')
   if (!S.RM) {
     const card = q<HTMLElement>('#list > .row[data-id="' + CSS.escape(next.id) + '"] > .it')
     card?.animate(
@@ -227,15 +230,27 @@ export function openBubble(draftId: string) {
         ts.map(tile).join('') +
         '</div></div>'
       : ''
+  const setupBlock = isCreatingSetupStep()
+    ? '<div class="bcat"><h5>Onboarding · First activity</h5><div class="btl">' +
+      '<button type="button" class="bt setupHint" data-setup="1">' +
+      '<span class="bi" aria-hidden="true">✦</span>' +
+      '<b>' +
+      esc(SETUP_TITLE) +
+      '</b><small>' +
+      SETUP_MINUTES +
+      'm · start here</small></button></div></div>'
+    : ''
   const cats = CATS.map(c => c[0]).concat('Other')
-  const general = cats
-    .map(c =>
-      group(
-        c,
-        gen.filter(t => catOf(t) === c),
-      ),
-    )
-    .join('')
+  const general =
+    setupBlock +
+    cats
+      .map(c =>
+        group(
+          c,
+          gen.filter(t => catOf(t) === c),
+        ),
+      )
+      .join('')
   const personal =
     group('Your modules', mods) + group('Your cards', lib) ||
     '<p class="bnone">Nothing of your own yet. Make a module in Settings, or name your own under <b>more…</b></p>'
@@ -285,8 +300,15 @@ export function openBubble(draftId: string) {
     }
   })
   q('.bx', bub).onclick = () => closeBubble(true, true)
+  const setupBtn = bub.querySelector<HTMLButtonElement>('[data-setup="1"]')
+  if (setupBtn) {
+    setupBtn.onclick = () => {
+      closeBubble(false, false)
+      createSetupActivityFromUI(draftId)
+    }
+  }
   bub
-    .querySelectorAll<HTMLElement>('.bt')
+    .querySelectorAll<HTMLElement>('.bt:not([data-setup="1"])')
     .forEach(b => (b.onclick = () => replaceDraftWithTemplate(draftId, pool[+b.dataset.i!])))
   q('.bmore', bub).onclick = () => {
     closeBubble(false, false)

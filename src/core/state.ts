@@ -6,10 +6,16 @@ import { CAFES } from './content'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const S = {
-  /** today, as loaded from storage (see D() for the always-ready version) */
+  /** the currently viewed day (see D() for the always-ready version and liveDay() for today) */
   day: null as Day | null,
+  /** calendar date (YYYY-MM-DD) currently displayed on the spine; initialized to LIVE_DATE */
+  viewDate: '' as string,
+  /** in-memory cache of loaded/edited days keyed by YYYY-MM-DD */
+  days: new Map<string, Day>(),
   /** a preview of the day is playing (features/now/preview.ts): nothing is saved until it ends */
   preview: false,
+  /** non-mutating onboarding replay sandbox: suppresses all storage writes while active */
+  onboardingReplay: false,
   set: {
     reps: 3,
     cafes: CAFES.slice(),
