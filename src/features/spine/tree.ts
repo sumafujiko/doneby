@@ -1434,6 +1434,9 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
         t = timeAt(ev.clientY + scrollY)
       if (t !== null && (above || typeof it.at === 'number')) it.at = Math.round(t / 9e5) * 9e5
     }
+    // in the overview a pinned leaf that is moved takes the time of the place it is dropped into (it is unpinned, so
+    // it flows there), so the order and the clock always agree
+    else if (moved && it && typeof it.at === 'number') delete it.at
     r.removeAttribute('style')
     unkid()
     r.classList.remove('drag')

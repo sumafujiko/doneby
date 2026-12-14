@@ -165,9 +165,31 @@ export function renderPlist() {
           it.at = Math.round(base / 9e5) * 9e5 + (up ? 9e5 : -9e5)
           save()
           render()
-          requestAnimationFrame(() =>
-            q<HTMLElement>('#plo li[data-id="' + CSS.escape(it.id) + '"] .plTi')?.classList.add('dial'),
-          )
+          // the time rolls like a dial: the new value slides in from below (later) or above (earlier) in pixel
+          // steps, and the row flashes where it lands (it may have moved, keeping time order: follow it)
+          requestAnimationFrame(() => {
+            const nt = q<HTMLElement>('#plo li[data-id="' + CSS.escape(it.id) + '"] .plTi')
+            if (!nt) return
+            nt.classList.add('dial')
+            nt.closest('li')?.scrollIntoView({ block: 'nearest' })
+            if (S.RM) return
+            const dy = up ? 10 : -10
+            nt.animate(
+              [
+                { translate: '0 ' + dy + 'px', opacity: 0 },
+                { translate: '0 ' + -dy * 0.2 + 'px', opacity: 1, offset: 0.7 },
+                { translate: '0 0', opacity: 1 },
+              ],
+              { duration: 200, easing: 'steps(5, end)' },
+            )
+            nt.closest('li')?.animate(
+              [
+                { background: 'color-mix(in srgb, var(--acc) 16%, transparent)' },
+                { background: 'transparent' },
+              ],
+              { duration: 420, easing: 'steps(4, end)' },
+            )
+          })
         })
       }
       const g = q('.plg', li)

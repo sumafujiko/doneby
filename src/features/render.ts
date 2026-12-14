@@ -1,7 +1,7 @@
 // Redraw everything after a change, and start the timer for the current card.
-import { D, DATE, cur, tid } from '../core/plan'
+import { D, DATE, cur, keepChrono, tid } from '../core/plan'
 import { S } from '../core/state'
-import { writeTimer } from '../core/store'
+import { save, writeTimer } from '../core/store'
 import { $ } from '../core/util'
 import { renderCoffee } from './coffee/coffee'
 import { renderHead } from './head/head'
@@ -24,6 +24,11 @@ export function render() {
   if (!sheet.hidden) {
     S.pendingRender = true
     return
+  }
+  // leaves follow the clock: a pinned leaf never sits after something still going at its time
+  if (!S.dragging && keepChrono()) {
+    S.rowCache.clear()
+    save()
   }
   renderMode()
   renderHead()

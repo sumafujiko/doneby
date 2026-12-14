@@ -259,6 +259,7 @@
     font: inherit;
   }
   #plo input.plTi {
+    overflow: hidden;
     color: var(--mut);
     font:
       500 12px 'Space Mono',

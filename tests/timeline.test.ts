@@ -5,6 +5,7 @@ import {
   autoSideId,
   completedFlipSide,
   flowStarts,
+  chronoOrder,
   isPastInEdit,
   nowDividerIndex,
   sideForItem,
@@ -82,4 +83,46 @@ test('pinned leaves keep their clock time; the rest flow around them', () => {
   assert.equal(r.map.w, 9 * H)
   assert.equal(r.map.y, 17 * H + 5 * 60000)
   assert.equal(r.end, 18 * H + 5 * 60000)
+})
+
+test('a pinned leaf never starts underneath the one before it', () => {
+  const H = 36e5,
+    a = 8 * H
+  // Work (unpinned, 2h from 08:00) then Gym pinned at 09:00: Gym moves up before Work
+  assert.deepEqual(
+    chronoOrder(
+      [
+        { id: 'work', min: 120 },
+        { id: 'gym', min: 60, at: a + H },
+      ],
+      a,
+      0,
+    ),
+    ['gym', 'work'],
+  )
+  // Gym pinned at 11:00 after Work (ends 10:00): it fits, the order stays
+  assert.deepEqual(
+    chronoOrder(
+      [
+        { id: 'work', min: 120 },
+        { id: 'gym', min: 60, at: a + 3 * H },
+      ],
+      a,
+      0,
+    ),
+    ['work', 'gym'],
+  )
+  // the running first leaf stays first
+  assert.deepEqual(
+    chronoOrder(
+      [
+        { id: 'now', min: 120 },
+        { id: 'gym', min: 60, at: a + H },
+      ],
+      a,
+      0,
+      true,
+    ),
+    ['now', 'gym'],
+  )
 })

@@ -410,7 +410,7 @@ let wall: number | null = null,
   placedAt = 0
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 /** how far to pull past now: play is a real checkpoint (the past is folded away), edit only a little friction */
-const pullMax = () => (isPlay() ? 1100 : 280)
+const pullMax = () => (isPlay() ? 620 : 160)
 
 /** Where now is on the page: the NOW marker, or its time on the scale. */
 function nowY() {

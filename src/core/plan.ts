@@ -8,7 +8,7 @@ import { carryOver } from './dayroll'
 import { uid } from './util'
 import { migrate } from './migrate'
 import { isRepCard, minutesLeft, restOf } from './reps'
-import { timelineAnchor } from './timeline'
+import { chronoOrder, timelineAnchor } from './timeline'
 
 /**
  * The plan's date: the day this page was opened on, or yesterday's while a plan started then is still under way
@@ -151,4 +151,25 @@ export function project() {
     t = end
   })
   return { map: out, end: t }
+}
+
+/**
+ * Keep today's leaves in time order (core/timeline.ts chronoOrder): a pinned leaf moves up past anything still
+ * going at its time. The running leaf stays first. Returns true if the order changed (the caller saves).
+ */
+export function keepChrono(): boolean {
+  const d = D(),
+    td = todo()
+  if (td.length < 2) return false
+  const ids = chronoOrder(
+    td.map(i => ({ id: i.id, min: dur(i), gb: i.gb, at: i.at })),
+    timelineAnchor(d, Date.now()),
+    gap(),
+    !!d.startedAt,
+  )
+  if (ids.every((id, k) => id === td[k].id)) return false
+  const byId = new Map(td.map(i => [i.id, i]))
+  let k = 0
+  d.items = d.items.map(i => (i.status === 'todo' ? byId.get(ids[k++])! : i))
+  return true
 }
