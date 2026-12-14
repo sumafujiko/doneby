@@ -5,7 +5,7 @@
 // A zoom lens (the zoom bar's quarters, or ctrl + mouse wheel) draws one stretch of the day large between a top and
 // a bottom bar; the rest keeps its overview size.
 // Leaves keep their grid size, so a short task's row can't be shorter than its leaf: there the scale stretches.
-import { D, dur, isPlay, project } from '../../core/plan'
+import { D, cur, dur, isPlay, project } from '../../core/plan'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { hm } from '../../core/time'
@@ -21,7 +21,8 @@ export const PPM = 1.6,
 /** The clock time drawn at this page y (to scale), or null off the timeline. */
 export const timeAt = (yPage: number) => tIn(page, yPage)
 
-export const scaled = () => !isPlay() || !!S.set.playScale
+/** to scale: in play mode when switched on; in edit mode unless switched to the overview */
+export const scaled = () => (isPlay() ? !!S.set.playScale : S.set.editScale !== false)
 
 interface Seg {
   t0: number
@@ -173,7 +174,10 @@ export function applyScale() {
   const rows = [...list.querySelectorAll<HTMLElement>(':scope > .row[data-id]')]
   let hrs = document.getElementById('hours')
   if (!on) {
-    rows.forEach(r => (r.style.minHeight = ''))
+    rows.forEach(r => {
+      r.style.minHeight = ''
+      r.classList.remove('pastFold')
+    })
     hrs?.remove()
     document.querySelectorAll('.dayEdge, #zoomBar, .lensBar').forEach(e => e.remove())
     page = []
@@ -184,11 +188,30 @@ export function applyScale() {
   const d = D(),
     p = project(),
     byId = new Map(d.items.map(i => [i.id, i])),
-    timed = rows.filter(r => p.map[r.dataset.id!] !== undefined),
+    planned = rows.filter(r => p.map[r.dataset.id!] !== undefined)
+  // the past is folded away until pulled open: leaves done, or over before now, are hidden, so now is the top of
+  // the spine (the running task stays)
+  const now = Date.now(),
+    curId = cur()?.id
+  rows.forEach(r => {
+    const it = byId.get(r.dataset.id!),
+      i = planned.indexOf(r),
+      end =
+        i < 0
+          ? 0
+          : i + 1 < planned.length
+            ? p.map[planned[i + 1].dataset.id!]
+            : p.map[it!.id] + dur(it!) * 6e4
+    const gone = !!it && it.id !== curId && (it.status === 'done' || (i >= 0 && end <= now))
+    r.classList.toggle('pastFold', !open && gone)
+  })
+  const timed = planned.filter(r => !r.classList.contains('pastFold')),
     span = (i: number) => {
       const it = byId.get(timed[i].dataset.id!)!,
-        t0 = p.map[it.id]
-      return [t0, i + 1 < timed.length ? p.map[timed[i + 1].dataset.id!] : t0 + dur(it) * 6e4]
+        s0 = p.map[it.id],
+        t1 = i + 1 < timed.length ? p.map[timed[i + 1].dataset.id!] : s0 + dur(it) * 6e4
+      // folded, the running task is drawn from now: the spine starts at now
+      return [!open && i === 0 ? Math.max(s0, Math.min(now, t1 - 6e4)) : s0, t1]
     }
   // each row runs from its task's start to the next task's start (the last one to the finish); with a lens, rows
   // inside it are large and the rest keep their overview height
@@ -208,7 +231,12 @@ export function applyScale() {
   // the quarters are of the day the plan starts on; the quieter hours run 6 hours either side of the plan, not
   // midnight to midnight, so a plan that runs through the night is drawn in one piece
   const day0 = new Date(first).setHours(0, 0, 0, 0)
-  const before = edge('dayBefore', Math.min(first - 6 * HOUR, Date.now() - HOUR), first, true),
+  const before = edge(
+      'dayBefore',
+      open ? Math.min(first - 6 * HOUR, now - HOUR) : Math.min(now, first),
+      first,
+      true,
+    ),
     bed = bedtime(last),
     after = edge('dayAfter', last, Math.max(bed, Date.now() + HOUR, last + HOUR), false, cut(last, bed))
   // with a lens on, leaves outside it shrink toward the spine: zoom in there to see them full size
@@ -334,8 +362,9 @@ export function bindScaleBtn() {
   const b = document.getElementById('scaleBtn')
   if (!b) return
   const paint = () => {
-    b.setAttribute('aria-pressed', String(!!S.set.playScale))
-    b.textContent = S.set.playScale ? '≡ overview' : '▤ to scale'
+    const on = scaled()
+    b.setAttribute('aria-pressed', String(on))
+    b.textContent = on ? '≡ overview' : '▤ to scale'
   }
   paint()
   // the spine moves between phone and wide layouts: measure the ruler again
@@ -364,7 +393,8 @@ export function bindScaleBtn() {
     document.body.classList.toggle('spineHover', on)
   })
   b.onclick = () => {
-    S.set.playScale = !S.set.playScale
+    if (isPlay()) S.set.playScale = !S.set.playScale
+    else S.set.editScale = S.set.editScale === false
     saveSet()
     paint()
     applyScale()
@@ -426,7 +456,14 @@ const PULL = 1100,
 function wallAt() {
   const y = yIn(page, Date.now())
   // only worth a wall when there is a real stretch above now
-  wall = y !== null ? Math.max(0, Math.round(y - ABOVE)) : null
+  // folded, now is the top of the spine: the wall sits with the zoom bar just under the header
+  const zb = document.getElementById('zoomBar')
+  wall =
+    !open && zb
+      ? Math.max(0, Math.round(zb.getBoundingClientRect().top + scrollY - ABOVE))
+      : y !== null
+        ? Math.max(0, Math.round(y - ABOVE))
+        : null
   // once per day and mode: open at now
   const key = D().date + (isPlay() ? 'p' : 'e')
   // (and again while the layout settles in the first moments, and over the browser's own scroll restore)
@@ -468,12 +505,11 @@ function tug(dy: number) {
   drawPull()
   clearTimeout(fade)
   if (pull >= PULL) {
-    open = true
     pull = 0
+    setOpen(true)
     document.body.classList.add('inPast')
     veil().classList.add('open')
     setTimeout(() => veil().classList.remove('open', 'on'), 420)
-    scrollBy({ top: -120, behavior: S.RM ? 'auto' : 'smooth' })
     return
   }
   // let go: the pull springs back
@@ -514,8 +550,9 @@ function bindWall() {
   )
   // well below now again: the earlier hours fold away
   addEventListener('scroll', () => {
-    if (open && wall !== null && scrollY > wall + 300) {
-      open = false
+    const ny = yIn(page, Date.now())
+    if (open && ny !== null && scrollY > ny + 300) {
+      setOpen(false)
       document.body.classList.remove('inPast')
     }
     document.body.classList.toggle('pastView', open && wall !== null && scrollY < wall)
@@ -586,4 +623,16 @@ function chip() {
     (lens ? '<button id="scOut" aria-label="Zoom out to the whole plan">− out</button>' : '')
   const out = c.querySelector<HTMLButtonElement>('#scOut')
   if (out) out.onclick = () => setLens(null)
+}
+
+/** Unfold or fold the past, keeping now where it is on screen. */
+function setOpen(v: boolean) {
+  if (open === v) return
+  const before = yIn(page, Date.now())
+  open = v
+  applyScale()
+  const after = yIn(page, Date.now())
+  if (before !== null && after !== null)
+    scrollBy({ top: after - before, behavior: 'instant' as ScrollBehavior })
+  if (v) scrollBy({ top: -120, behavior: S.RM ? 'auto' : 'smooth' })
 }

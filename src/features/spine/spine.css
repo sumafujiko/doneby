@@ -3353,3 +3353,10 @@
     width: auto;
   }
 }
+
+@layer look {
+  /* the past, folded away until pulled open */
+  #list > .row.pastFold {
+    display: none;
+  }
+}

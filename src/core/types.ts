@@ -163,6 +163,8 @@ export interface Settings {
   quest?: number | 'done'
   /** play mode shows the spine to scale (edit mode always does); off: the compact overview */
   playScale?: boolean
+  /** edit mode: false = the overview instead of to scale */
+  editScale?: boolean
 }
 
 export interface Timer {
