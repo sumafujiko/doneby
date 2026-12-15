@@ -1,9 +1,10 @@
 ﻿// Edit mode (arrange the plan) and play mode (live the day), switched beside the plan title.
 // Play needs a started day: switching to play before that opens the wake-up sheet (Start now).
 // Play also needs a plan: with nothing on it, the play button is off and points to adding the first activity.
-import { D, hasPlan, isPlay, isViewingPast, isViewingToday } from '../../core/plan'
+import { D, hasPlan, isPlay, isViewingPast, isViewingToday, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
-import { save } from '../../core/store'
+import { save, saveSet } from '../../core/store'
+import { parseLocalDate } from '../../core/time'
 import { start } from './tree'
 import { $, q } from '../../core/util'
 import { render } from '../render'
@@ -18,6 +19,26 @@ export function renderMode() {
     onToday = isViewingToday()
   document.body.classList.toggle('play', play)
   document.body.classList.toggle('drafting', S.drafting)
+  // edit mode banner under the plan header: which day (or the undated plan) is being edited
+  const eb = document.getElementById('editBanner')
+  if (eb) {
+    eb.hidden = play
+    if (!play)
+      eb.textContent =
+        'EDIT MODE · ' +
+        (S.drafting
+          ? 'Undated Plan'
+          : (onToday ? 'Today (' : '') +
+            parseLocalDate(viewDate()).toLocaleDateString('en-IE', {
+              ...(onToday ? {} : { weekday: 'short' }),
+              day: 'numeric',
+              month: 'short',
+            }) +
+            (onToday ? ')' : ''))
+  }
+  document.body.classList.toggle('noFree', S.set.freeOff === true)
+  const ft = document.getElementById('freeT')
+  if (ft) ft.setAttribute('aria-pressed', String(S.set.freeOff !== true))
   document.body.classList.toggle('futureDay', !onToday && !isViewingPast())
   // a past day: view-only on the tree (no drag, add, resize or snip); fixes go through the list
   document.body.classList.toggle('pastDay', isViewingPast())
@@ -91,6 +112,13 @@ export function setMode(m: 'edit' | 'play') {
   }
 }
 export function bindMode() {
+  const ft = document.getElementById('freeT')
+  if (ft)
+    ft.onclick = () => {
+      S.set.freeOff = S.set.freeOff !== true
+      saveSet()
+      renderMode()
+    }
   $('modeSw')
     .querySelectorAll<HTMLElement>('button')
     .forEach(b => (b.onclick = () => setMode(b.dataset.m as 'edit' | 'play')))

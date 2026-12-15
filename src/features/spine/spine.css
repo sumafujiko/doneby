@@ -1270,6 +1270,41 @@
     color: var(--mut);
     font-weight: 400;
   }
+  /* free time after the finish: the completed-state green, toggled by "free" beside the scale buttons */
+  #dayAfter .finCut {
+    border-top-color: var(--confirm);
+  }
+  #dayAfter .finWash {
+    animation: freeGlow 3.2s ease-in-out infinite;
+  }
+  @keyframes freeGlow {
+    50% {
+      opacity: 0.55;
+    }
+  }
+  body.noFree #dayAfter .finWash {
+    display: none;
+  }
+  body.noFree #dayAfter .finCut {
+    border-top-color: var(--line);
+  }
+  /* EDIT MODE banner under the plan header, in the theme accent */
+  .editBanner {
+    margin: 6px 0 10px;
+    padding: 7px 12px;
+    border: 2px solid var(--acc);
+    background: color-mix(in srgb, var(--acc) 14%, transparent);
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--acc) 35%, transparent);
+    color: var(--acc);
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .editBanner[hidden] {
+    display: none;
+  }
   #dayAfter {
     border-bottom: 1px solid var(--mut);
   }
@@ -3270,9 +3305,9 @@
     height: min(96px, 100%);
     pointer-events: none;
     background:
-      repeating-conic-gradient(color-mix(in srgb, var(--acc) 9%, transparent) 0 25%, transparent 0 50%) 0 0 /
+      repeating-conic-gradient(color-mix(in srgb, var(--confirm) 14%, transparent) 0 25%, transparent 0 50%) 0 0 /
         4px 4px,
-      linear-gradient(color-mix(in srgb, var(--acc) 5%, transparent), transparent);
+      linear-gradient(color-mix(in srgb, var(--confirm) 9%, transparent), transparent);
     -webkit-mask: linear-gradient(#000, transparent);
     mask: linear-gradient(#000, transparent);
   }

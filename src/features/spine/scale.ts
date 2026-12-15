@@ -432,6 +432,15 @@ export function applyScale() {
     const [t0, t1] = span(i)
     r.classList.toggle('far', !!lens && (t1 <= lens.t0 || t0 >= lens.t1))
   })
+  // Day and 24h are true time scales: the hours before the first task sit above the wake-up node, so wake up is
+  // at its own time on the scale instead of pinned to the top (Activity keeps its compressed layout)
+  const capS = document.getElementById('capS'),
+    dbEl = document.getElementById('dayBefore')
+  if (capS && dbEl) {
+    if (day || hr) {
+      if (dbEl.nextElementSibling !== capS) capS.before(dbEl)
+    } else if (dbEl.nextElementSibling !== list) list.before(dbEl)
+  }
   // NOW at its true time on the spine: inside the empty stretch before the first task or after the finish (at its
   // exact height there), else between the leaves. When the past is folded away (play), it leads the spine.
   const nr = document.getElementById('nowRoot'),
@@ -759,14 +768,14 @@ export function setLevel(l: Level) {
 
 function paintSw() {
   document
-    .querySelectorAll<HTMLButtonElement>('#zoomSw button')
+    .querySelectorAll<HTMLButtonElement>('#zoomSw button[data-z]')
     .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === level())))
 }
 
 /** Play mode: switch between the compact overview and the spine to scale. */
 export function bindScaleBtn() {
   document
-    .querySelectorAll<HTMLButtonElement>('#zoomSw button')
+    .querySelectorAll<HTMLButtonElement>('#zoomSw button[data-z]')
     .forEach(b => (b.onclick = () => setLevel(b.dataset.z as Level)))
   paintSw()
   // the spine moves between phone and wide layouts: measure the ruler again
@@ -1114,11 +1123,12 @@ const span2 = (ms: number) => {
 /** The finish: a cut across the tree where the plan ends, then free time down to bed. */
 function cut(last: number, bed: number) {
   return (
-    '<span class="finCut"><span>free · ' +
+    // the free stretch speaks through its green wash (toggle: "free" by the scale buttons), not a text label
+    '<span class="finCut" data-free="' +
     span2(bed - last) +
-    ' until bed ' +
+    '" title="free until bed ' +
     hm(bed) +
-    '</span></span><span class="finWash" aria-hidden="true"></span>'
+    '"></span><span class="finWash" aria-hidden="true"></span>'
   )
 }
 

@@ -132,6 +132,8 @@ export interface Settings {
   reps: number
   /** saved tag labels per activity (tagKey), newest first */
   tags?: Record<string, string[]>
+  /** hide the free-time wash after the finish */
+  freeOff?: boolean
   cafes: Cafe[]
   cafesV?: number
   lastCafe: string

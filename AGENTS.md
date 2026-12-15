@@ -14,6 +14,8 @@ included), per-activity tags, and an Export Day JSON button.
 - Full post-run stress-test analytics (planned vs actual per task, comparing exported day JSON).
 - Tags: optional metadata links per saved tag (for example a Goodreads URL for a book on Reading). Tags are plain
   labels for now (`Item.tag`, saved per activity in `Settings.tags`).
+- Known bug (later pass): scrolling up on the `day` view shifts `now` out of sync with its time on the scale.
+  Also check Play mode on an empty day (no tasks): what `now` and the NOW card show there.
 
 ## What this is
 
