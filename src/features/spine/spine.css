@@ -2434,112 +2434,67 @@
     mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px);
   }
 
-  /* ===== an empty day: one big question in the middle of the free space, held by two sweeping branches ===== */
+  /* ===== an empty day: one ghost leaf on the trunk, "add your first activity". Its shape and entrance follow the
+     scale: Day = an hour-tall leaf that grows down the ruler, 24h = a slim leaf that slides in ===== */
   .empty {
     display: grid;
     justify-items: center;
-    align-content: center;
-    gap: 14px;
-    min-height: max(320px, 44vh);
-    padding: 40px 0 32px;
+    align-content: start;
+    gap: 12px;
+    min-height: max(280px, 40vh);
+    padding: 36px 0 28px;
     position: relative;
     z-index: 1;
-  }
-  .empty .sweep {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    width: min(560px, 92%);
-    height: 100%;
-    translate: -50% 0;
-    overflow: visible;
-    pointer-events: none;
-    transform-origin: 50% 0;
-    animation: sweepSway 7s ease-in-out infinite;
-  }
-  .empty .sweep path {
-    fill: none;
-    stroke: color-mix(in srgb, var(--trunk-edge, var(--acc)) 80%, var(--acc));
-    stroke-width: 4px;
-    stroke-linecap: square;
-    vector-effect: non-scaling-stroke;
-    shape-rendering: crispEdges;
-    stroke-dasharray: 8 4;
-    stroke-dashoffset: 0;
-    animation: sweepGrow 1.6s steps(20, end) both;
-  }
-  .empty .sweep .b2 {
-    animation-delay: 0.15s;
-  }
-  .empty .sweep .lf {
-    fill: var(--acc);
-    opacity: 0;
-    animation: sweepLeaf 0.4s steps(3, end) forwards;
-  }
-  .empty .sweep .l1,
-  .empty .sweep .l2 {
-    animation-delay: 1.1s;
-  }
-  .empty .sweep .l3,
-  .empty .sweep .l4 {
-    animation-delay: 1.4s;
-  }
-  @keyframes sweepGrow {
-    from {
-      clip-path: inset(0 0 100% 0);
-    }
-    to {
-      clip-path: inset(0 0 0 0);
-    }
-  }
-  @keyframes sweepLeaf {
-    to {
-      opacity: 0.9;
-    }
-  }
-  @keyframes sweepSway {
-    50% {
-      scale: 1.03 1;
-    }
-  }
-  html.calm .empty .sweep,
-  html.calm .empty .sweep path,
-  html.calm .empty .sweep .lf {
-    animation: none;
-    opacity: 1;
   }
   .empty .first {
     position: relative;
     display: grid;
     justify-items: center;
-    gap: 14px;
-    padding: 18px 26px;
+    gap: 12px;
+    padding: 0;
     background: none;
     border: 0;
     color: var(--ink);
-    transition: scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .empty .first .dot {
-    font-size: clamp(26px, 6vw, 48px);
-    font-weight: 800;
-    line-height: 1.05;
-    letter-spacing: 1px;
-    text-align: center;
-    text-shadow:
-      3px 3px 0 color-mix(in srgb, var(--acc) 45%, transparent),
-      6px 6px 0 color-mix(in srgb, var(--acc) 15%, transparent);
-  }
-  .empty .first i {
+  /* the ghost leaf: dashed pixel border, a "+" node, tied to the trunk by a short dashed branch */
+  .empty .ghost {
+    position: relative;
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: min(260px, 70vw);
+    height: 96px;
+    border: 2px dashed color-mix(in srgb, var(--acc) 70%, var(--line));
+    background:
+      repeating-linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--acc) 8%, transparent) 0 2px,
+        transparent 2px 6px
+      ),
+      color-mix(in srgb, var(--bg) 70%, transparent);
+    font-style: normal;
+    transition:
+      border-color 0.2s steps(2, end),
+      background-color 0.2s steps(2, end);
+  }
+  .empty .ghost::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    width: 2px;
+    height: 36px;
+    background: repeating-linear-gradient(180deg, var(--acc) 0 4px, transparent 4px 8px);
+  }
+  .empty .ghost b {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
     background: var(--acc);
     color: var(--on);
     font:
-      700 22px/1 'Space Mono',
+      700 20px/1 'Space Mono',
       monospace;
-    font-style: normal;
     animation: firstB 1.4s steps(2, end) infinite;
   }
   @keyframes firstB {
@@ -2547,12 +2502,53 @@
       translate: 0 -3px;
     }
   }
-  html.calm .empty .first i {
+  .empty .first .dot {
+    font:
+      700 clamp(18px, 4vw, 24px) / 1.1 'Space Mono',
+      monospace;
+    letter-spacing: 0.5px;
+    text-align: center;
+  }
+  /* Day: an hour-long leaf grows down from the trunk in pixel steps */
+  .empty[data-z='hour'] .ghost {
+    animation: ghostGrow 0.7s steps(8, end) both;
+  }
+  @keyframes ghostGrow {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  /* 24h: a slim leaf (half an hour on that ruler) slides out from the trunk */
+  .empty[data-z='day'] .ghost {
+    height: 36px;
+    width: min(200px, 60vw);
+    animation: ghostSlide 0.5s steps(6, end) both;
+  }
+  .empty[data-z='day'] .ghost b {
+    width: 22px;
+    height: 22px;
+    font-size: 16px;
+  }
+  @keyframes ghostSlide {
+    from {
+      clip-path: inset(0 50% 0 50%);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  html.calm .empty .ghost,
+  html.calm .empty .ghost b {
     animation: none;
   }
-  .empty .first:hover,
-  .empty .first:focus-visible {
-    scale: 1.04;
+  .empty .first:hover .ghost,
+  .empty .first:focus-visible .ghost {
+    border-style: solid;
+    border-color: var(--acc);
+    background-color: color-mix(in srgb, var(--acc) 10%, var(--bg));
   }
   .empty .first:focus-visible {
     outline: 2px solid var(--acc);

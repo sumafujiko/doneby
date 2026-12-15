@@ -203,18 +203,29 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up') {
   render()
   if (targetDate === LIVE_DATE) questSignal('today')
   else if (targetDate === tmr) questSignal('tomorrow')
-  if (!isViewingToday()) {
-    if (direction === 'up') requestAnimationFrame(() => jumpTo(document.documentElement.scrollHeight))
-    else jumpTo(0)
-  }
+  // going up lands at the bottom of the earlier day (its night, by the seam just crossed), going down at its top;
+  // today going up opens its earlier hours instead of snapping back to NOW
+  if (direction === 'up')
+    requestAnimationFrame(() => {
+      if (isViewingToday()) {
+        open = true
+        userScrolled = true
+        if (isPlay()) document.body.classList.add('inPast')
+      }
+      jumpTo(document.documentElement.scrollHeight)
+    })
+  else if (!isViewingToday()) jumpTo(0)
+  // the new day slides in from the side of the seam it came through, the old night between them
   const sec = document.querySelector<HTMLElement>('.planSec')
   if (sec && !S.RM) {
+    const from = direction === 'down' ? '72px' : '-72px'
     sec.animate(
       [
-        { translate: '0 ' + (direction === 'down' ? '20px' : '-20px'), opacity: 0.65 },
-        { translate: '0 0', opacity: 1 },
+        { translate: '0 ' + from, opacity: 0, filter: 'brightness(0.55)' },
+        { offset: 0.4, opacity: 0.75, filter: 'brightness(0.8)' },
+        { translate: '0 0', opacity: 1, filter: 'none' },
       ],
-      { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' },
+      { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' },
     )
   }
 }

@@ -6,7 +6,8 @@
     position: fixed;
     z-index: 60;
     left: 50%;
-    bottom: 14px;
+    /* higher than the very bottom: clear of the thumb zone and the add bar */
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
     translate: -50% 0;
     width: min(440px, calc(100% - 20px));
     padding: 12px 14px;
@@ -109,6 +110,18 @@
   .q-b .q-go:hover {
     color: var(--on);
   }
+  /* skip step / skip onboarding: small text buttons, so the step's own action stays the clear one */
+  .q-b #qSkipStep,
+  .q-b #qEnd {
+    min-height: 26px;
+    padding: 0 6px;
+    border-color: transparent;
+    background: none;
+    font-size: 10px;
+    font-weight: 400;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
 
   /* Step-up pixel pop above the dock */
   .q-lv {
@@ -206,6 +219,7 @@
     #quest {
       left: auto;
       right: 20px;
+      bottom: 96px;
       translate: none;
     }
     @keyframes qIn {

@@ -32,18 +32,16 @@ function renderEmpty(list: HTMLElement) {
       '<div class="empty pastEmpty"><p class="dot">nothing recorded</p><p class="hint">This day has no saved activities.</p></div>'
     return
   }
+  // nothing planned yet: one ghost leaf on the trunk to tap. Its shape and entrance follow the chosen scale (Day: an
+  // hour-long leaf that grows down the ruler; 24h: a slim leaf that slides in) — Activity needs activities first
+  const z = S.set.zoom === 'day' ? 'day' : 'hour'
   list.innerHTML =
-    '<div class="empty">' +
-    // two pixel branches sweep out from the spine and curl back round the question, like a leaf opening
-    '<svg class="sweep" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true">' +
-    '<path class="b1" d="M200 0 C200 60 376 30 352 112 S248 206 200 214"/>' +
-    '<path class="b2" d="M200 0 C200 60 24 30 48 112 S152 206 200 214"/>' +
-    '<rect class="lf l1" x="344" y="96" width="8" height="8"/><rect class="lf l2" x="48" y="96" width="8" height="8"/>' +
-    '<rect class="lf l3" x="300" y="170" width="6" height="6"/><rect class="lf l4" x="94" y="170" width="6" height="6"/>' +
-    '</svg>' +
-    '<button class="first" id="emptyAdd"><span class="dot">' +
+    '<div class="empty" data-z="' +
+    z +
+    '">' +
+    '<button class="first" id="emptyAdd"><i class="ghost" aria-hidden="true"><b>+</b></i><span class="dot">' +
     esc(t('firstTaskQ')) +
-    '</span><i aria-hidden="true">+</i></button>' +
+    '</span></button>' +
     (Array.isArray(S.set.day) && S.set.day.length
       ? '<button class="fromDay" id="emptyDay">or start from your saved day</button>'
       : '') +
