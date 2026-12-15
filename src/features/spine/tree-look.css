@@ -264,15 +264,63 @@
   }
   #list.dragging .row.near > .it {
     border-color: var(--energy);
-    box-shadow: 0 0 14px -6px var(--energy);
+    box-shadow:
+      0 0 0 1px var(--energy),
+      0 0 18px -4px color-mix(in srgb, var(--energy) 70%, transparent);
   }
 
-  /* ===== card frames -> size-tiered pixel leaves with theme tint ===== */
+  /* ===== card frames -> size-tiered pixel leaves with theme tint & active pointer outline ===== */
   #list .row > .it {
     background-color: var(--leaf-bg);
     background-image: conic-gradient(at 2px 2px, transparent 75%, var(--leaf-tint) 0);
     background-size: 6px 6px;
     border-color: var(--leaf-md-edge);
+  }
+  /* Square-pixel pointer-tracked border highlight (app.ts updates --mx / --my on move) */
+  #list .row:not(.done):not(.bonding) > .it::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    padding: 2px;
+    background: radial-gradient(
+      240px circle at var(--mx, -400px) var(--my, -400px),
+      var(--hi-col, var(--energy, var(--acc))),
+      color-mix(in srgb, var(--hi-col, var(--energy, var(--acc))) 42%, transparent) 46%,
+      transparent 74%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0;
+    transition: opacity 0.16s steps(3, end);
+  }
+  #list .row:not(.done):not(.bonding) > .it:hover::before,
+  #list .row:not(.done):not(.bonding) > .it:focus-within::before,
+  #list .row.cur:not(.done):not(.bonding) > .it::before {
+    opacity: 1;
+  }
+  #list .row:not(.done):not(.drag) > .it:hover,
+  #list .row:not(.done):not(.drag) > .it:focus-within {
+    border-color: color-mix(in srgb, var(--hi-col, var(--energy, var(--acc))) 85%, var(--ink));
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--hi-col, var(--energy, var(--acc))) 45%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--hi-col, var(--energy, var(--acc))) 55%, transparent),
+      0 0 16px -4px color-mix(in srgb, var(--hi-col, var(--energy, var(--acc))) 55%, transparent);
+  }
+  #list .row.drag > .it {
+    border-color: var(--energy, var(--acc));
+    box-shadow:
+      0 0 0 1px var(--energy, var(--acc)),
+      0 20px 40px -14px rgba(0, 0, 0, 0.5),
+      0 0 20px -4px color-mix(in srgb, var(--energy, var(--acc)) 65%, transparent);
   }
   #list .row.minor > .it {
     border-color: var(--leaf-sm-edge);
@@ -391,6 +439,28 @@
   }
   #list .row.cur > .it {
     border-color: var(--energy);
+    box-shadow:
+      0 0 0 1px var(--energy),
+      0 0 18px -4px color-mix(in srgb, var(--energy) 68%, transparent);
+    animation: curLeafPulse 2.4s steps(4, end) infinite;
+  }
+  @keyframes curLeafPulse {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 1px var(--energy),
+        0 0 14px -4px color-mix(in srgb, var(--energy) 55%, transparent);
+    }
+    50% {
+      box-shadow:
+        0 0 0 1px var(--energy),
+        0 0 22px -3px color-mix(in srgb, var(--energy) 82%, transparent);
+    }
+  }
+  html.calm #list .row.cur > .it,
+  html.calm #list .row > .it::before {
+    animation: none;
+    transition: none;
   }
   /* completed leaves: pixel-dithered terminal style with bounded green checkmark tile */
   #list .row.done > .it {
@@ -401,11 +471,17 @@
       color-mix(in srgb, var(--confirm) 11%, transparent) 0
     );
     background-size: 6px 6px;
-    border-color: color-mix(in srgb, var(--confirm) 60%, var(--line));
+    border-color: color-mix(in srgb, var(--confirm) 72%, var(--line));
     color: var(--ink);
-    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--confirm) 75%, transparent);
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--confirm) 82%, transparent);
     grid-template-columns: 10px minmax(0, 1fr) auto 34px;
     padding-inline: 4px;
+  }
+  #list .row.done > .it:hover {
+    border-color: var(--confirm);
+    box-shadow:
+      inset 0 2px 0 var(--confirm),
+      0 0 0 1px color-mix(in srgb, var(--confirm) 45%, transparent);
   }
   #list .row.done > .it > .crn {
     --k: var(--confirm);

@@ -4,9 +4,9 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    background: color-mix(in srgb, var(--bg) 85%, transparent);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
     border-bottom: 1px solid var(--line);
   }
   .top .wrap {
@@ -121,6 +121,8 @@
   }
   .more:hover {
     color: var(--acc);
+    border-color: var(--acc);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 35%, transparent);
   }
   .more {
     border: 1px solid var(--line);
@@ -137,7 +139,7 @@
     transition: border-color 0.2s;
   }
   .more:hover::after {
-    border-color: color-mix(in srgb, var(--acc) 40%, transparent);
+    border-color: color-mix(in srgb, var(--acc) 70%, transparent);
   }
   .more {
     min-height: 40px;
@@ -165,7 +167,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(var(--bg), transparent 30%, transparent 70%, var(--bg));
+    background: linear-gradient(var(--bg), transparent 14%, transparent 82%, var(--bg));
     pointer-events: none;
   }
   .hero .wrap {

@@ -15,8 +15,11 @@
   /* ===== expanded Play-mode NOW stage ===== */
   body.play .nowc:not(.mini) {
     padding: 28px 26px 22px;
-    border-color: color-mix(in srgb, var(--acc) 55%, var(--line));
-    box-shadow: inset 0 2px 0 var(--acc);
+    border-color: color-mix(in srgb, var(--acc) 80%, var(--line));
+    box-shadow:
+      inset 0 2px 0 var(--acc),
+      0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent),
+      0 0 22px -8px color-mix(in srgb, var(--acc) 55%, transparent);
   }
   @media (min-width: 820px) {
     body.play .nowc:not(.mini):not(.resting) {
@@ -281,7 +284,10 @@
       700 11px/1 'Space Mono',
       monospace;
     letter-spacing: 0.4px;
-    box-shadow: inset 0 2px 0 var(--now-hot);
+    box-shadow:
+      inset 0 2px 0 var(--now-hot),
+      0 0 0 1px color-mix(in srgb, var(--now-hot) 45%, transparent),
+      0 0 14px -2px color-mix(in srgb, var(--now-hot) 55%, transparent);
   }
   /* the now jewel: a cut pixel gem in the theme's accent, with facets (light top-left, deep bottom-right), set
      in a small dark bezel, and a glint that steps across it */

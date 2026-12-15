@@ -40,11 +40,11 @@
     --root-fade: color-mix(in srgb, var(--trunk-edge) 28%, transparent);
     --leaf-bg: var(--sf);
     --leaf-tint: transparent;
-    --leaf-sm-edge: color-mix(in srgb, var(--line) 85%, var(--trunk-edge));
-    --leaf-md-edge: color-mix(in srgb, var(--mut) 42%, var(--line));
-    --leaf-lg-edge: color-mix(in srgb, var(--ink) 32%, var(--line));
-    --leaf-sm-crn: var(--line);
-    --leaf-md-crn: var(--mut);
+    --leaf-sm-edge: color-mix(in srgb, var(--line) 72%, var(--trunk-edge));
+    --leaf-md-edge: color-mix(in srgb, var(--mut) 56%, var(--line));
+    --leaf-lg-edge: color-mix(in srgb, var(--ink) 44%, var(--line));
+    --leaf-sm-crn: color-mix(in srgb, var(--mut) 65%, var(--line));
+    --leaf-md-crn: color-mix(in srgb, var(--ink) 45%, var(--mut));
     --leaf-lg-crn: var(--acc);
     --dawn-night: light-dark(
       color-mix(in srgb, #2b3556 16%, transparent),

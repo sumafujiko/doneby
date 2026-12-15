@@ -36,6 +36,7 @@
   .lvB[aria-expanded='true'] .lvI {
     color: var(--acc);
     border-color: var(--acc);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent);
   }
   .plist {
     position: fixed;

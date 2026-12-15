@@ -30,6 +30,7 @@
   .pvBtn:focus-visible {
     border-color: var(--acc);
     color: var(--acc);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent);
   }
   body.play .pvBtn:not(.scaleBtn) {
     display: none;

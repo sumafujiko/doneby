@@ -618,12 +618,16 @@ function renderSkyWash(list: HTMLElement) {
     const yl = yp !== null ? yp - secTopPage - top : s.pos * h
     return s.color + ' ' + Math.round(Math.max(0, Math.min(h, yl))) + 'px'
   })
-  // the trunk's x inside the section, so the sky leaves a clear lane down it
+  // the trunk's x inside the full-bleed sky wash, so the clear lane stays dead-centre on the trunk
+  // (also at 390px and when the side list panel shifts the tree left)
+  const wr = wash.getBoundingClientRect()
   const node = document.querySelector<HTMLElement>('.capE i')
   if (node) {
     const nr = node.getBoundingClientRect()
-    wash.style.setProperty('--sx', Math.round(nr.left + nr.width / 2 - sr.left) + 'px')
+    wash.style.setProperty('--sx', Math.round(nr.left + nr.width / 2 - wr.left) + 'px')
   }
+  const orbR = Math.max(16, Math.round(wr.right - sr.right + 16))
+  wash.style.setProperty('--orb-r', orbR + 'px')
   wash.style.setProperty('--st', top + 'px')
   wash.style.setProperty('--sh', h + 'px')
   wash.style.setProperty('--sky-grad', 'linear-gradient(180deg,' + parts.join(',') + ')')
@@ -1191,7 +1195,10 @@ function renderFreeBands(list: HTMLElement, windows: TimeSpan[]) {
     host.setAttribute('aria-hidden', 'true')
     sec.appendChild(host)
   }
-  const top = sec.getBoundingClientRect().top + scrollY
+  const sr = sec.getBoundingClientRect()
+  const hr = host.getBoundingClientRect()
+  const top = sr.top + scrollY
+  host.style.setProperty('--fb-x', Math.max(12, Math.round(sr.left - hr.left + 8)) + 'px')
   host.innerHTML = windows
     .map(w => {
       const y0 = yIn(page, w.t0),

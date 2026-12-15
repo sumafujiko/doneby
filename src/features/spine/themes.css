@@ -258,15 +258,27 @@
   /* active when global rarity is on (html.rarityOn) OR per-leaf rarity is on (.row.rar) */
   html.rarityOn #list .row:not(.done) > .it,
   #list .row.rar:not(.done) > .it {
-    border-color: color-mix(in srgb, var(--tier) 62%, var(--line));
+    --hi-col: var(--tier);
+    border-color: color-mix(in srgb, var(--tier) 84%, var(--line));
     background-image: linear-gradient(
       180deg,
-      color-mix(in srgb, var(--tier) 13%, transparent),
+      color-mix(in srgb, var(--tier) 15%, transparent),
       transparent 58%
     );
     box-shadow:
-      inset 0 2px 0 color-mix(in srgb, var(--tier) 75%, transparent),
-      0 0 18px -12px var(--tier);
+      inset 0 2px 0 color-mix(in srgb, var(--tier) 90%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--tier) 28%, transparent),
+      0 0 16px -6px color-mix(in srgb, var(--tier) 60%, transparent);
+  }
+  html.rarityOn #list .row:not(.done):not(.drag) > .it:hover,
+  html.rarityOn #list .row:not(.done):not(.drag) > .it:focus-within,
+  #list .row.rar:not(.done):not(.drag) > .it:hover,
+  #list .row.rar:not(.done):not(.drag) > .it:focus-within {
+    border-color: var(--tier);
+    box-shadow:
+      inset 0 2px 0 var(--tier),
+      0 0 0 1px color-mix(in srgb, var(--tier) 65%, transparent),
+      0 0 20px -4px color-mix(in srgb, var(--tier) 75%, transparent);
   }
   html.rarityOn #list .row:not(.done) .icw,
   #list .row.rar:not(.done) .icw {
@@ -285,10 +297,12 @@
   /* Anchor tier: extra stepped gold trim so the defining pillar stands apart */
   html.rarityOn #list .row[data-tier='anchor']:not(.done) > .it,
   #list .row.rar[data-tier='anchor']:not(.done) > .it {
+    border-color: var(--tier);
     box-shadow:
       inset 0 3px 0 var(--tier),
-      inset 0 -1px 0 color-mix(in srgb, var(--tier) 45%, transparent),
-      0 0 20px -10px var(--tier);
+      inset 0 -1px 0 color-mix(in srgb, var(--tier) 65%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--tier) 45%, transparent),
+      0 0 22px -6px color-mix(in srgb, var(--tier) 75%, transparent);
   }
   /* subtle tier tag in the leaf's name block when rarity is active */
   .rtag {

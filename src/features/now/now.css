@@ -295,6 +295,8 @@
   .nowc {
     overflow: hidden;
     --scan-b: 104px;
+    border-color: color-mix(in srgb, var(--acc) 45%, var(--line));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 18%, transparent);
   }
   .nowc::after {
     content: '';

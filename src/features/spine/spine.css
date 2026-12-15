@@ -588,7 +588,6 @@
   }
   .row.L > .it {
     grid-area: l;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent);
   }
   .row.R > .it {
     grid-area: r;
@@ -637,10 +636,6 @@
   }
   .row.L > .node::after,
   .row.R > .node::after {
-    display: none;
-  }
-  .row.L > .it::before,
-  .row.R > .it::before {
     display: none;
   }
   .row > .it {
@@ -1012,10 +1007,10 @@
   #skyWash {
     /* quiet on purpose: the sky is background, the spine and leaves stay in front */
     --sky-day: transparent;
-    --sky-dawn: light-dark(rgb(240 162 70 / 0.08), rgb(235 148 56 / 0.1));
-    --sky-dusk: light-dark(rgb(232 126 56 / 0.1), rgb(224 116 48 / 0.12));
-    --sky-twilight: light-dark(rgb(118 88 168 / 0.08), rgb(122 94 196 / 0.11));
-    --sky-night: light-dark(rgb(42 56 108 / 0.09), rgb(48 70 148 / 0.14));
+    --sky-dawn: light-dark(rgb(240 162 70 / 0.09), rgb(235 148 56 / 0.11));
+    --sky-dusk: light-dark(rgb(232 126 56 / 0.11), rgb(224 116 48 / 0.13));
+    --sky-twilight: light-dark(rgb(118 88 168 / 0.09), rgb(122 94 196 / 0.12));
+    --sky-night: light-dark(rgb(42 56 108 / 0.1), rgb(48 70 148 / 0.16));
     /* a clear lane down the trunk (centre on wide screens, left on phones) */
     --lane: linear-gradient(
       90deg,
@@ -1025,50 +1020,46 @@
       #000 calc(var(--sx, 50%) + 44px)
     );
     position: absolute;
-    left: 0;
-    right: 0;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
     top: var(--st, 0px);
     height: var(--sh, 0px);
     z-index: 3;
     pointer-events: none;
     -webkit-mask-image:
-      linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%),
-      var(--lane);
+      linear-gradient(180deg, transparent 0%, #000 8px, #000 calc(100% - 8px), transparent 100%), var(--lane);
     -webkit-mask-composite: source-in;
     mask-image:
-      linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%),
-      var(--lane);
+      linear-gradient(180deg, transparent 0%, #000 8px, #000 calc(100% - 8px), transparent 100%), var(--lane);
     mask-composite: intersect;
   }
   @media (max-width: 719px) {
     #skyWash {
-      --sx: 15px;
+      --sx: 31px;
     }
   }
-  /* NOW on the sky: a faint band of light across the tree, and the sun (or the moon) at the outer edge */
+  /* NOW on the sky: a crisp pixel horizon ray across the viewport, and the sun (or moon) beside the tree */
   #skyWash > .skyNow {
     position: absolute;
     left: 0;
     right: 0;
-    height: 24px;
-    margin-top: -12px;
+    height: 6px;
+    margin-top: -3px;
     background: linear-gradient(
       180deg,
-      transparent,
-      light-dark(rgb(255 214 120 / 0.14), rgb(255 226 150 / 0.1)) 50%,
-      transparent
+      transparent 0 2px,
+      light-dark(rgb(242 178 48 / 0.24), rgb(255 214 120 / 0.2)) 2px 4px,
+      transparent 4px 6px
     );
     transition: top 1.2s steps(6, end);
   }
   #skyWash > .skyOrb {
     position: absolute;
-    right: 13%;
+    right: var(--orb-r, 24px);
     width: 44px;
     height: 32px;
     margin-top: -16px;
-    opacity: 0.85;
+    opacity: 0.9;
     transition: top 1.2s steps(6, end);
     animation: orbBob 6s steps(3, end) infinite;
   }
@@ -1266,6 +1257,20 @@
     color: var(--acc);
     pointer-events: none;
   }
+  @media (min-width: 720px) {
+    #dayAfter .finCut {
+      border-top: 0;
+    }
+    #dayAfter .finCut::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: calc(50% - 50vw);
+      right: calc(50% - 50vw);
+      border-top: 2px dashed var(--acc);
+      pointer-events: none;
+    }
+  }
   #dayAfter .finCut span {
     color: var(--mut);
     font-weight: 400;
@@ -1279,10 +1284,13 @@
     opacity: 0.55;
     background-image: repeating-linear-gradient(180deg, var(--line) 0 2px, transparent 2px 8px);
   }
-  /* the optional free-time filter: a light hatched band over each real free stretch */
+  /* the optional free-time filter: a full-width light hatched band over each real free stretch */
   #freeBands {
     position: absolute;
-    inset: 0;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
     z-index: 3;
     pointer-events: none;
   }
@@ -1290,10 +1298,10 @@
     position: absolute;
     left: 0;
     right: 0;
-    border-top: 1px dashed color-mix(in srgb, var(--confirm) 55%, transparent);
-    border-bottom: 1px dashed color-mix(in srgb, var(--confirm) 55%, transparent);
+    border-top: 1px dashed color-mix(in srgb, var(--confirm) 68%, transparent);
+    border-bottom: 1px dashed color-mix(in srgb, var(--confirm) 68%, transparent);
     background: repeating-conic-gradient(
-        color-mix(in srgb, var(--confirm) 10%, transparent) 0 25%,
+        color-mix(in srgb, var(--confirm) 11%, transparent) 0 25%,
         transparent 0 50%
       )
       0 0 / 4px 4px;
@@ -1301,13 +1309,20 @@
   #freeBands .freeBand span {
     position: absolute;
     top: 2px;
-    left: 8px;
-    padding: 1px 5px;
+    left: var(--fb-x, 16px);
+    padding: 1px 6px;
+    border: 1px solid color-mix(in srgb, var(--confirm) 45%, transparent);
     background: var(--bg);
     color: var(--confirm);
     font:
       700 10px/1.2 'Space Mono',
       monospace;
+  }
+  @media (max-width: 719px) {
+    #freeBands .freeBand span {
+      left: auto;
+      right: 12px;
+    }
   }
   .pvBtn.freeSw[aria-pressed='true'] {
     border-color: var(--confirm);
@@ -1397,11 +1412,10 @@
   }
   /* Seamless vertical sky continuity across midnight day seams in 24h scale */
   body.zoomDay #skyWash {
-    -webkit-mask-image:
-      linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%), var(--lane);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%), var(--lane);
-    mask-composite: intersect;
+    -webkit-mask-image: var(--lane);
+    -webkit-mask-composite: source-over;
+    mask-image: var(--lane);
+    mask-composite: add;
   }
   /* the zoom lens's top and bottom bars across the tree */
   .lensBar {
@@ -1475,11 +1489,14 @@
     z-index: 1;
     pointer-events: none;
     opacity: 0;
-    border: 2px dashed color-mix(in srgb, var(--acc) 75%, transparent);
+    border: 2px dashed var(--acc);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--acc) 35%, transparent),
+      0 0 16px -4px color-mix(in srgb, var(--acc) 55%, transparent);
     background-image: conic-gradient(
       at 2px 2px,
       transparent 75%,
-      color-mix(in srgb, var(--acc) 22%, transparent) 0
+      color-mix(in srgb, var(--acc) 26%, transparent) 0
     );
     background-size: 6px 6px;
     transition: opacity 0.12s;
@@ -1507,11 +1524,23 @@
     position: sticky;
     top: var(--toph, 58px);
     z-index: 6; /* above leaves (3) and a dragged leaf (4–5), under sheets (9) */
-    margin: 0 -12px 14px;
-    padding: 10px 12px;
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    margin: 0 0 14px;
+    padding: 10px 0;
+    background: transparent;
+  }
+  .planSec > .sh::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+    z-index: -1;
+    background: color-mix(in srgb, var(--bg) 95%, transparent);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+    pointer-events: none;
   }
   .planSec > .sh h3 {
     flex: none;
@@ -1827,10 +1856,15 @@
     opacity: 1;
   }
   .row:not(.big):not(.minor) > .it > .crn {
-    --cl: 7px;
+    --cl: 9px;
   }
-  .row:not(.big):not(.minor):not(.cur) > .it:not(:hover) > .crn {
-    opacity: 0.5;
+  .row:not(.big):not(.minor) > .it:hover > .crn,
+  .row:not(.big):not(.minor) > .it:focus-within > .crn,
+  .row.cur > .it > .crn {
+    --cl: 12px;
+  }
+  .row:not(.big):not(.minor):not(.cur) > .it:not(:hover):not(:focus-within) > .crn {
+    opacity: 0.72;
   }
   .row.minor > .it > .crn {
     display: none;
@@ -2463,18 +2497,20 @@
     place-items: center;
     width: min(260px, 70vw);
     height: 96px;
-    border: 2px dashed color-mix(in srgb, var(--acc) 70%, var(--line));
+    border: 2px dashed color-mix(in srgb, var(--acc) 85%, var(--line));
+    box-shadow: 0 0 14px -6px color-mix(in srgb, var(--acc) 45%, transparent);
     background:
       repeating-linear-gradient(
         180deg,
-        color-mix(in srgb, var(--acc) 8%, transparent) 0 2px,
+        color-mix(in srgb, var(--acc) 9%, transparent) 0 2px,
         transparent 2px 6px
       ),
       color-mix(in srgb, var(--bg) 70%, transparent);
     font-style: normal;
     transition:
       border-color 0.2s steps(2, end),
-      background-color 0.2s steps(2, end);
+      background-color 0.2s steps(2, end),
+      box-shadow 0.2s steps(2, end);
   }
   .empty .ghost::before {
     content: '';
@@ -2548,7 +2584,10 @@
   .empty .first:focus-visible .ghost {
     border-style: solid;
     border-color: var(--acc);
-    background-color: color-mix(in srgb, var(--acc) 10%, var(--bg));
+    background-color: color-mix(in srgb, var(--acc) 12%, var(--bg));
+    box-shadow:
+      0 0 0 1px var(--acc),
+      0 0 20px -4px color-mix(in srgb, var(--acc) 60%, transparent);
   }
   .empty .first:focus-visible {
     outline: 2px solid var(--acc);
@@ -3088,10 +3127,13 @@
   #list > .row.pastWash::before {
     content: '';
     position: absolute;
-    inset: 0;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
     pointer-events: none;
     background: repeating-conic-gradient(
-        color-mix(in srgb, var(--mut) 18%, transparent) 0 25%,
+        color-mix(in srgb, var(--mut) 16%, transparent) 0 25%,
         transparent 0 50%
       )
       0 0 / 4px 4px;
@@ -3420,7 +3462,10 @@
   }
   .daySeam .nbSky {
     position: absolute;
-    inset: 0 calc(-1 * var(--wrap-px, 28px));
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
     pointer-events: none;
     background: linear-gradient(
       180deg,
@@ -3508,6 +3553,9 @@
   .daySeam.pulling .daySeamBtn {
     border-color: var(--acc);
     color: var(--ink);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--acc) 50%, transparent),
+      0 0 14px -4px color-mix(in srgb, var(--acc) 55%, transparent);
   }
   .daySeam .dsArrow {
     color: var(--acc);
