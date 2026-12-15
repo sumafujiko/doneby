@@ -387,3 +387,14 @@
     cursor: pointer;
   }
 }
+
+/* "+ break" under its leaf (bind.ts): its own row below the card, adding the break between it and the next leaf */
+@layer look {
+  .row > .brk[hidden] {
+    display: none;
+  }
+  .row > .brk.below {
+    grid-row: 5;
+    grid-column: 1 / -1;
+  }
+}

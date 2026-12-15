@@ -70,7 +70,7 @@
     background: var(--acc);
     color: var(--on);
   }
-  #list .row:first-child .brk {
+  #list .row:first-child .brk:not(.below) {
     display: none;
   }
   #list::before {

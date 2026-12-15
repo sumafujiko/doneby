@@ -425,7 +425,12 @@ export function applyScale() {
 
   const b0 = fit ? ov!.beforeStart : fold ? Math.min(refNow, first) : day ? dayStart : ds!.beforeStart,
     afterEnd = fit ? ov!.afterEnd : day ? Math.max(dayStart + 24 * HOUR, bed ?? last) : ds!.afterEnd,
-    before = edge('dayBefore', b0, first, true, beforeP),
+    // day/24h: wake up stays on its own time; the stretch from wake to the first task sits between them, so moving
+    // or pinning the first task (list or tree) never drags wake up along
+    wk = (day || hr) && typeof D().planStart === 'number' ? D().planStart! : null,
+    split = wk !== null && wk > b0 && wk < first,
+    before = edge('dayBefore', b0, split ? wk! : first, true, beforeP),
+    wakeGap = edge('wakeGap', split ? wk! : first, first, true, beforeP),
     after = edge('dayAfter', last, afterEnd, false, afterP, bed && bed > last + 60_000 ? cut(last, bed) : '')
   // with a lens on, leaves outside it shrink toward the spine: zoom in there to see them full size
   timed.forEach((r, i) => {
@@ -493,6 +498,7 @@ export function applyScale() {
     }
     page = [
       ...at(document.getElementById('dayBefore'), before),
+      ...at(document.getElementById('wakeGap'), wakeGap),
       ...at(list, segs),
       ...at(document.getElementById('dayAfter'), after),
     ]

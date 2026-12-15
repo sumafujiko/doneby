@@ -1,7 +1,8 @@
 // Event binding for spine rows: ticks, rep controls (with 4s grace box), resize handles, scissor snips,
 // insert +, draft leaf controls, and drag/swipe gestures.
 import type { Item } from '../../core/types'
-import { D, isPlay, isRep, lastDone, project, tOf } from '../../core/plan'
+import { isBreakSnipped } from '../../core/breaks'
+import { D, gap, isPlay, isRep, lastDone, project, tOf } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { q } from '../../core/util'
@@ -402,7 +403,23 @@ function bindRow(r: HTMLElement) {
   const ins = q('.ins', r)
   if (ins) ins.onclick = () => openShell(it.id)
   const gb = q('.brk button.bchip', r)
-  if (gb) gb.onclick = () => openGap(it)
+  // "+ break" sits under a leaf and adds the break between it and the next leaf (below it, not above)
+  r.querySelector(':scope > .brk.below')?.remove()
+  if (gb && gb.parentElement?.classList.contains('snipped')) gb.parentElement.hidden = true
+  else if (gb) gb.onclick = () => openGap(it)
+  if (!isPlay() && it.status !== 'done' && !it.draft) {
+    const open = D().items.filter(i => i.status !== 'done' && i.status !== 'dropped' && !i.draft),
+      next = open[open.indexOf(it) + 1]
+    if (next && isBreakSnipped(next, gap())) {
+      const add = document.createElement('div')
+      add.className = 'brk snipped below'
+      add.innerHTML = '<button class="bchip"><b>+ break</b></button>'
+      const btn = add.firstElementChild as HTMLButtonElement
+      btn.setAttribute('aria-label', 'Add a break after ' + (it.t || 'this task'))
+      btn.onclick = () => openGap(next)
+      r.append(add)
+    }
+  }
   bindBreakSnip(r, it)
   const h = q('.h', r)
   // play mode: no reordering; open tree leaves get the green 3D flip-to-complete gesture

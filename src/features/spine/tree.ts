@@ -12,9 +12,8 @@ import { openPlans } from '../plans/plans'
 import { render } from '../render'
 import { t } from '../settings/lang'
 import { openAdd } from '../sheets/add'
-import { openStarter } from '../sheets/starter'
 import { bindRows } from './bind'
-import { keepShell } from './create'
+import { keepShell, openShell } from './create'
 import { morph } from './morph'
 import { keepNowRoot, progBar, repTick } from './prog'
 import { GRIP, repSegs, rowHTML } from './row'
@@ -53,7 +52,8 @@ function renderEmpty(list: HTMLElement) {
     '</div>'
   // the first task is made in the tree too: a provisional leaf right under the wake-up node
   // the first gist of the day: how many tasks, what they are and when (sheets/starter.ts)
-  $('emptyAdd').onclick = () => openStarter()
+  // + makes the first leaf right on the spine and opens its editor (no starter prompt in between)
+  $('emptyAdd').onclick = () => openShell()
   $('emptyPlans').onclick = () => openPlans(S.set.plans?.length ? 'plans' : 'groups')
   const ed0 = document.getElementById('emptyDay')
   if (ed0)
