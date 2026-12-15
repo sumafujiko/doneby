@@ -23,7 +23,6 @@ import {
   type SimTimer,
 } from '../../core/onboarding'
 import {
-  D,
   LIVE_DATE,
   isPlay,
   isViewingToday,
@@ -88,6 +87,10 @@ let lastSpotKey = ''
 function fmtClock(ms: number): string {
   const sec = Math.max(0, Math.ceil(ms / 1000))
   return pad(Math.floor(sec / 60)) + ':' + pad(sec % 60)
+}
+
+function hasRealItems(items: readonly Item[]): boolean {
+  return items.some(i => i.status !== 'dropped' && !i.draft)
 }
 
 function getTomorrowItems(): readonly Item[] {
@@ -517,9 +520,7 @@ function setStep(stepNum: number) {
       dockEl.dataset.hadTodayOnEnter = hasPlayablePlan(liveDay().items) ? '1' : ''
     }
     if (def.id === 'add-tomorrow') {
-      dockEl.dataset.hadTomorrowOnEnter = getTomorrowItems().some(i => i.status !== 'dropped' && !i.draft)
-        ? '1'
-        : ''
+      dockEl.dataset.hadTomorrowOnEnter = hasRealItems(getTomorrowItems()) ? '1' : ''
     }
   }
   lastSpotKey = ''
@@ -551,7 +552,7 @@ function stepMeta(stepId: JourneyStepId): {
 } {
   const ctx = currentContext()
   const hasToday = hasPlayablePlan(liveDay().items)
-  const hasTomorrow = (ctx.tomorrowItems || []).some(i => i.status !== 'dropped' && !i.draft)
+  const hasTomorrow = hasRealItems(ctx.tomorrowItems || [])
 
   switch (stepId) {
     case 'create-setup':
@@ -817,7 +818,7 @@ export function questSignal(sig: QuestSignal): void {
     return
   }
   if (def.id === 'add-tomorrow' && sig === 'create') {
-    if (getTomorrowItems().some(i => i.status !== 'dropped' && !i.draft)) advanceStep()
+    if (hasRealItems(getTomorrowItems())) advanceStep()
     return
   }
   if (def.id === 'finish-play' && sig === 'today') {
@@ -841,9 +842,7 @@ export function startQuest(opts?: { startStep?: number; replay?: boolean }): voi
   setStep(stepNum)
   if (dockEl) {
     dockEl.dataset.hadTodayOnEnter = hasPlayablePlan(liveDay().items) ? '1' : ''
-    dockEl.dataset.hadTomorrowOnEnter = getTomorrowItems().some(i => i.status !== 'dropped' && !i.draft)
-      ? '1'
-      : ''
+    dockEl.dataset.hadTomorrowOnEnter = hasRealItems(getTomorrowItems()) ? '1' : ''
   }
   startPolling()
 }

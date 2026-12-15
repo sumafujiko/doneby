@@ -62,6 +62,39 @@
       color-mix(in srgb, #3a3466 18%, transparent),
       color-mix(in srgb, #443b84 36%, transparent)
     );
+
+    /* rarity tier colours (Routine, Steady, Keystone, Anchor) */
+    --tier-routine: #8a96a3;
+    --tier-steady: #3b8eea;
+    --tier-keystone: #9f6eff;
+    --tier-anchor: #e5a120;
+
+    /* real-hour sky wash, horizon ray, sun orb, and after-dark leaf tint */
+    --sky-day: transparent;
+    --sky-dawn: light-dark(rgb(240 162 70 / 0.09), rgb(235 148 56 / 0.11));
+    --sky-dusk: light-dark(rgb(232 126 56 / 0.11), rgb(224 116 48 / 0.13));
+    --sky-twilight: light-dark(rgb(118 88 168 / 0.09), rgb(122 94 196 / 0.12));
+    --sky-night: light-dark(rgb(42 56 108 / 0.1), rgb(48 70 148 / 0.16));
+    --sky-now-ray: light-dark(rgb(242 178 48 / 0.24), rgb(255 214 120 / 0.2));
+    --sky-sun: light-dark(#f2b230, #ffd36a);
+    --sky-sun-glow: light-dark(rgb(242 178 48 / 0.35), rgb(255 211 106 / 0.3));
+    --night-leaf: #7b8fe0;
+
+    /* cap sprite & sleep-indicator palette */
+    --sleep-zz: #7aa7ff;
+    --sprite-gold: #f0b000;
+    --sprite-orange: #ffae00;
+    --sprite-pale: light-dark(color-mix(in srgb, #e0b000 45%, var(--mut)), #efe6c0);
+    --sprite-shine: light-dark(color-mix(in srgb, var(--acc) 30%, var(--mut)), #f4f4f4);
+
+    /* elevation shadows & pure highlight white */
+    --shadow-sm: rgba(0, 0, 0, 0.25);
+    --shadow-md: rgba(0, 0, 0, 0.35);
+    --shadow-hover: rgba(0, 0, 0, 0.4);
+    --shadow-drawer: rgba(0, 0, 0, 0.45);
+    --shadow-lg: rgba(0, 0, 0, 0.5);
+    --shadow-pop: rgba(0, 0, 0, 0.6);
+    --spark-hi: #fff;
   }
   @media (min-width: 720px) {
     :root {

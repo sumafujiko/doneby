@@ -24,6 +24,7 @@ import { spineOffsetAt, spineSVG } from '../../core/branch'
 import { treeStyleId } from '../../core/themes'
 import { nowDividerIndex } from '../../core/timeline'
 import { shouldShowNowMarker } from './dayNav'
+import { isWide } from './dom'
 
 let listRO: ResizeObserver | null = null
 let observedList: HTMLElement | null = null
@@ -106,7 +107,7 @@ export function progBar() {
   }
   const st = pg.style
   const style = treeStyleId(S.set.treeStyle)
-  const wide = matchMedia('(min-width:720px)').matches
+  const wide = isWide()
   const amp = wide ? 6 : 2
   const trunkW = wide ? 8 : 6
   const cx = a.left + a.width / 2 - sr.left

@@ -7,6 +7,7 @@ import { LIVE_DATE, liveDay, title, tomorrowDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { loadDay } from '../../core/store'
 import { hm, hmin, parseLocalDate } from '../../core/time'
+import { asElement } from './dom'
 
 export type DayNavDir = 'up' | 'down'
 
@@ -421,24 +422,16 @@ function isModalOrOverlayOpen(): boolean {
   return false
 }
 
-function eventTargetElement(target: EventTarget | null): HTMLElement | null {
-  if (target instanceof HTMLElement) return target
-  if (target instanceof Element) return target.parentElement
-  if (target instanceof Node) return target.parentElement
-  return null
-}
-
 function isEditableTarget(target: EventTarget | null): boolean {
-  const el = eventTargetElement(target)
+  const el = asElement(target)
   if (!el) return false
-  if (el.isContentEditable) return true
+  if (el instanceof HTMLElement && el.isContentEditable) return true
   const tag = el.tagName
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
 }
 
 function isInsideScrollableSubtree(target: EventTarget | null, deltaY: number): boolean {
-  let el: Element | null =
-    target instanceof Element ? target : target instanceof Node ? target.parentElement : null
+  let el = asElement(target)
   while (el && el !== document.body && el !== document.documentElement) {
     if (el instanceof HTMLElement && (el.id === 'plist' || el.id === 'sheet') && !el.hidden) return true
     const cs = getComputedStyle(el)

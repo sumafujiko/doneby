@@ -11,6 +11,7 @@ import { save, saveSet } from '../../core/store'
 import { autoSideId, sideForItem } from '../../core/timeline'
 import { $, q } from '../../core/util'
 import { render } from '../render'
+import { isWide, suppressNextClick, trackPointerDrag } from './dom'
 
 const COMMIT = 40
 
@@ -172,10 +173,9 @@ export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement, curEv?: Po
     r.style.setProperty('--bstretch', (1 + Math.min(0.24, Math.max(0, along) * 0.006)).toFixed(3))
     land?.classList.toggle('on', along > 8)
   }
+  let detach = () => {}
   const stop = () => {
-    document.removeEventListener('pointermove', mv)
-    document.removeEventListener('pointerup', up)
-    document.removeEventListener('pointercancel', up)
+    detach()
     land?.remove()
     r.style.removeProperty('--bskew')
     r.style.removeProperty('--bstretch')
@@ -208,7 +208,7 @@ export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement, curEv?: Po
     if (dy > 28 && along < 12) return back() // mostly up or down: not a flick across
     if (along >= COMMIT) {
       stop()
-      eatClick()
+      suppressNextClick(true)
       return turnTo(it, r, to, undefined, dir * lean)
     }
     // the faster it moves, the more air rushes past
@@ -225,23 +225,8 @@ export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement, curEv?: Po
     }
     show(along)
   }
-  const up = () => back()
-  document.addEventListener('pointermove', mv)
-  document.addEventListener('pointerup', up)
-  document.addEventListener('pointercancel', up)
+  detach = trackPointerDrag(mv, back)
   if (curEv) mv(curEv)
-}
-
-/** The release after a turn must not also count as a click on whatever is under the pointer. */
-function eatClick() {
-  const eat = (c: Event) => {
-    c.stopPropagation()
-    c.preventDefault()
-  }
-  document.addEventListener('click', eat, true)
-  addEventListener('pointerup', () => setTimeout(() => document.removeEventListener('click', eat, true), 0), {
-    once: true,
-  })
 }
 
 /** Turn a leaf over the spine to side `to` (also ← → on its grip). a0: the angle it is already leaning at. */
@@ -255,7 +240,7 @@ export function turnTo(it: Item, r: HTMLElement, to: 'L' | 'R', after?: () => vo
     render()
     after?.()
   }
-  if (S.RM || !matchMedia('(min-width:720px)').matches) {
+  if (S.RM || !isWide()) {
     commitSide(it, to)
     unfold(r)
     return done()

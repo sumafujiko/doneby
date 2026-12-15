@@ -44,13 +44,10 @@
   /* reps: one bar, a segment per rep, a 2px gap between segments */
   .rprog {
     position: relative;
-    height: 12px;
-    margin-top: 16px;
-    background: var(--sf2);
-  }
-  .rprog {
     display: flex;
     gap: 2px;
+    height: 12px;
+    margin-top: 16px;
     background: none;
   }
   .rprog > i {
@@ -128,40 +125,13 @@
     width: min(240px, 64vw);
     aspect-ratio: 1;
     margin: 24px auto 10px;
+    touch-action: none;
+    cursor: crosshair;
   }
   .ringbox svg {
     width: 100%;
     height: 100%;
     transform: rotate(-90deg);
-  }
-  .ringbox circle {
-    fill: none;
-    stroke-width: 6;
-  }
-  .ringbox .bg {
-    stroke: var(--sf2);
-    stroke-dasharray: 2 6;
-  }
-  .ringbox .fg {
-    stroke: var(--acc);
-    stroke-linecap: round;
-    transition: stroke-dashoffset 1s linear;
-  }
-  .ringbox {
-    touch-action: none;
-    cursor: crosshair;
-  }
-  .ringbox .pv {
-    fill: none;
-    stroke: var(--acc);
-    stroke-width: 6;
-    opacity: 0;
-    transition:
-      opacity 0.2s,
-      stroke-dashoffset 0.25s var(--soft);
-  }
-  .ringbox.scrub .pv {
-    opacity: 0.3;
   }
   .ringbox .hv {
     fill: var(--ink);
@@ -245,9 +215,6 @@
     color: var(--acc);
     animation: blink 1s steps(2) infinite;
   }
-  .over .ringbox .fg {
-    stroke-dasharray: none;
-  }
   @keyframes blink {
     50% {
       opacity: 0.35;
@@ -270,12 +237,6 @@
   .acts button {
     min-height: 52px;
   }
-  .go {
-    width: 100%;
-    min-height: 64px;
-    font-size: 18px;
-    border-radius: 0;
-  }
   .end {
     text-align: center;
   }
@@ -287,6 +248,7 @@
   /* dial: 0 at the top */
   .ringbox svg {
     transform: none;
+    overflow: visible;
   }
   /* the scan: a pixel-art radar sweep. A solid band on a 4px pixel grid moves down the card in whole 4px steps
      (now.ts sets --scan-n and --scan-d from the card's height, so no row ever lands between pixels): one soft
@@ -386,9 +348,6 @@
     color: var(--acc);
     font-weight: 700;
   }
-  .ringbox svg {
-    overflow: visible;
-  }
   .ringbox .o1 {
     fill: none;
     stroke: var(--line);
@@ -452,11 +411,6 @@
   }
   .ringbox.scrub .hv {
     opacity: 1;
-  }
-  .ringbox .bg,
-  .ringbox .fg,
-  .ringbox .pv:not(.tk) {
-    display: none;
   }
   /* Phase 3 pixel digital readout for the NOW timer (Doto tabular pixels in a recessed LCD cell) */
   .clock {

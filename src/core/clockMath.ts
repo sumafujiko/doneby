@@ -54,7 +54,6 @@ export function hhmmToMinutes(v: string | undefined, fallback: number): number {
   return h * 60 + mm
 }
 
-/** Format minutes since midnight as 24h "HH:MM". */
 /** A typed 24-hour time as "HH:MM", or '' when it isn't one. Accepts 9:05, 0930, 930, 09.30, 21h15 and 7 (07:00). */
 export function parse24h(v: string): string {
   const m = /^\s*([01]?\d|2[0-3])\s*[:.h]?\s*([0-5]\d)?\s*$/.exec(v)
@@ -62,6 +61,7 @@ export function parse24h(v: string): string {
   return m[1].padStart(2, '0') + ':' + (m[2] ?? '00')
 }
 
+/** Format minutes since midnight as 24h "HH:MM". */
 export function minutesToHHMM(min: number): string {
   const n = normalizeMinutes(min)
   const h = Math.floor(n / 60)

@@ -61,7 +61,7 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
       cue = null
     }
 
-    const cleanup = (spring = false) => {
+    const detachListeners = () => {
       document.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerup', onUp)
       document.removeEventListener('pointercancel', onCancel)
@@ -70,7 +70,13 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
       document.removeEventListener('keydown', onKey)
       try {
         if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid)
-      } catch (_) {}
+      } catch {
+        /* ignore */
+      }
+    }
+
+    const cleanup = (spring = false) => {
+      detachListeners()
       const a0 = el.style.rotate,
         t0 = el.style.translate
       clearStyles()
@@ -135,7 +141,9 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
         dir = dx < 0 ? -1 : 1
         try {
           el.setPointerCapture(pid)
-        } catch (_) {}
+        } catch {
+          /* ignore */
+        }
         el.classList.add('swpDone')
         if (dir < 0) el.classList.add('swpLeft')
         if (wide) {
@@ -172,15 +180,7 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
       if (ev.pointerId !== pid) return
       const commit = active && ready
       if (!commit) return cleanup(true)
-      document.removeEventListener('pointermove', onMove)
-      document.removeEventListener('pointerup', onUp)
-      document.removeEventListener('pointercancel', onCancel)
-      document.removeEventListener('pointerdown', onSecondPointer)
-      document.removeEventListener('touchstart', onMultiTouch)
-      document.removeEventListener('keydown', onKey)
-      try {
-        if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid)
-      } catch (_) {}
+      detachListeners()
       if (S.RM) {
         if (completesCard) it.side = targetSide
         clearStyles()

@@ -29,15 +29,17 @@ import { openAdd } from '../sheets/add'
 // ---- Build B: wake node, 7-day wake average, awake/by bedtime ----
 // average wake time over the last 7 days before today, from days saved on this device
 export function wakeAvg() {
-  const v = []
+  const v: number[] = []
   for (let k = 1; k <= 7; k++) {
     const t = new Date()
     t.setDate(t.getDate() - k)
-    const key = 'dp-' + t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate())
+    const date = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate())
     try {
-      const x = loadDay(key.slice(3))
+      const x = loadDay(date)
       if (x && x.wokeAt) v.push(minOfDay(x.wokeAt))
-    } catch (e) {}
+    } catch {
+      /* ignore unreadable historical day */
+    }
   }
   return v.length ? { m: v.reduce((a, b) => a + b, 0) / v.length, n: v.length } : null
 }

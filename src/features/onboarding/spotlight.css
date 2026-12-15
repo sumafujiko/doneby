@@ -24,8 +24,7 @@
     animation: obSpotPulse 1.4s steps(4, end) infinite;
   }
   /* Crisp square-pixel corner pips on the spotlight frame */
-  .ob-ring::before,
-  .ob-ring::after {
+  .ob-ring::before {
     content: '';
     position: absolute;
     inset: -5px;
@@ -40,9 +39,6 @@
       linear-gradient(var(--acc) 0 0) 100% 100% / 8px 2px,
       linear-gradient(var(--acc) 0 0) 100% 100% / 2px 8px;
     background-repeat: no-repeat;
-  }
-  .ob-ring::after {
-    display: none;
   }
   .ob-spotLbl {
     position: absolute;

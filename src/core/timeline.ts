@@ -292,6 +292,25 @@ const parseHHMM = (v?: string): number | null => {
   return hh * 60 + mm
 }
 
+/** Resolve a calendar day's wake-up timestamp and minute-of-day from `wokeAt` -> `wakeTime` -> 07:00 fallback. */
+function resolveWake(
+  dayStartMs: number,
+  wokeAt?: number,
+  wakeTime?: string,
+): { wakeMs: number; wakeMin: number } {
+  const defaultWakeMin = parseHHMM(wakeTime) ?? 7 * 60
+  const validWoke =
+    typeof wokeAt === 'number' &&
+    isFinite(wokeAt) &&
+    wokeAt >= dayStartMs - 4 * 36e5 &&
+    wokeAt <= dayStartMs + 24 * 36e5
+  const wakeMs = validWoke ? wokeAt! : dayStartMs + defaultWakeMin * 60_000
+  const wakeMin = validWoke
+    ? Math.max(0, Math.min(1439, Math.round((wakeMs - dayStartMs) / 60_000)))
+    : defaultWakeMin
+  return { wakeMs, wakeMin }
+}
+
 /**
  * Resolve a calendar day's bedtime timestamp (ms) anchored at `dayStartMs` (local 00:00).
  * - Evening bedtimes (e.g. 22:00, 23:00) stay on that calendar evening (never jumping to tomorrow when `now` is past bed).
@@ -305,14 +324,7 @@ export function resolveBedtimeMs(opts: {
   wokeAt?: number
   wakeTime?: string
 }): number | undefined {
-  const wakeMinParsed = parseHHMM(opts.wakeTime)
-  const defaultWakeMin = wakeMinParsed ?? 7 * 60
-  const validWoke =
-    typeof opts.wokeAt === 'number' &&
-    isFinite(opts.wokeAt) &&
-    opts.wokeAt >= opts.dayStartMs - 4 * 36e5 &&
-    opts.wokeAt <= opts.dayStartMs + 24 * 36e5
-  const wakeMs = validWoke ? opts.wokeAt! : opts.dayStartMs + defaultWakeMin * 60_000
+  const { wakeMs } = resolveWake(opts.dayStartMs, opts.wokeAt, opts.wakeTime)
 
   if (
     typeof opts.bedMs === 'number' &&
@@ -346,19 +358,7 @@ export function dayWakeBedBounds(opts: {
   bedMs?: number
   bedtime?: string
 }): { wakeMs: number; bedMs: number; wakeMin: number; bedMin: number } {
-  const wakeMinParsed = parseHHMM(opts.wakeTime)
-  const defaultWakeMin = wakeMinParsed ?? 7 * 60
-
-  const validWoke =
-    typeof opts.wokeAt === 'number' &&
-    isFinite(opts.wokeAt) &&
-    opts.wokeAt >= opts.dayStartMs - 4 * 36e5 &&
-    opts.wokeAt <= opts.dayStartMs + 24 * 36e5
-
-  const wakeMs = validWoke ? opts.wokeAt! : opts.dayStartMs + defaultWakeMin * 60_000
-  const wakeMin = validWoke
-    ? Math.max(0, Math.min(1439, Math.round((wakeMs - opts.dayStartMs) / 60_000)))
-    : defaultWakeMin
+  const { wakeMs, wakeMin } = resolveWake(opts.dayStartMs, opts.wokeAt, opts.wakeTime)
 
   const resolvedBed = resolveBedtimeMs({
     dayStartMs: opts.dayStartMs,

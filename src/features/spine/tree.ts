@@ -15,6 +15,7 @@ import { openAdd } from '../sheets/add'
 import { openStarter } from '../sheets/starter'
 import { bindRows } from './bind'
 import { keepShell } from './create'
+import { rowEl } from './dom'
 import { morph } from './morph'
 import { keepNowRoot, progBar, repTick } from './prog'
 import { GRIP, repSegs, rowHTML } from './row'
@@ -154,7 +155,7 @@ export function renderList() {
     })
   }
   S.justDone.forEach(id => {
-    const r = list.querySelector<HTMLElement>('.row[data-id="' + CSS.escape(id) + '"]')
+    const r = rowEl(id)
     if (r && !S.RM) {
       r.classList.add('just')
       setTimeout(() => r.classList.remove('just'), 900)

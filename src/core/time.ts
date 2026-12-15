@@ -10,7 +10,7 @@ export const today = () => {
 
 /** A timestamp as HH:MM. */
 export const hm = (t: number | undefined) => {
-  const d = new Date(t as number)
+  const d = new Date(t ?? NaN)
   return pad(d.getHours()) + ':' + pad(d.getMinutes())
 }
 
@@ -26,7 +26,7 @@ export const mm2hm = (m: number) => pad(Math.floor(m / 60) % 24) + ':' + pad(Mat
 
 /** Minutes since midnight of a timestamp. */
 export const minOfDay = (t: number) => {
-  const d = new Date(t as number)
+  const d = new Date(t)
   return d.getHours() * 60 + d.getMinutes()
 }
 

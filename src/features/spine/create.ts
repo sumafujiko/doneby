@@ -17,12 +17,9 @@ import { createSetupActivityFromUI, isCreatingSetupStep, questSignal } from '../
 import { render } from '../render'
 import { addChoices, openAdd } from '../sheets/add'
 import { advance } from './actions'
+import { asElement, isWide, rowEl } from './dom'
 
 let openBub: { draftId: string; el: HTMLElement } | null = null
-const wide = () => matchMedia('(min-width:720px)').matches
-
-/** Draft id whose activity-picker bubble is currently open, or null. */
-export const shellAfter = () => (openBub ? openBub.draftId : null)
 
 /** Create and save a real unfinished draft leaf after `afterId` (or at the top of an empty day). */
 export function openShell(afterId = '') {
@@ -37,7 +34,7 @@ export function openShell(afterId = '') {
       if (!i.side) i.side = ix % 2 ? 'R' : 'L'
     })
   }
-  const anchorEl = afterId ? q('#list > .row[data-id="' + CSS.escape(afterId) + '"]') : null
+  const anchorEl = afterId ? rowEl(afterId) : null
   const anchorIx = afterId ? vis.findIndex(i => i.id === afterId) : -1
   const side: Side = anchorEl
     ? anchorEl.classList.contains('L')
@@ -69,7 +66,7 @@ export function openShell(afterId = '') {
   save()
   render()
 
-  const row = q<HTMLElement>('#list > .row[data-id="' + CSS.escape(draft.id) + '"]')
+  const row = rowEl(draft.id)
   if (!row) return
   row.scrollIntoView({ block: 'nearest', behavior: S.RM ? 'auto' : 'smooth' })
   openBubble(draft.id)
@@ -92,12 +89,12 @@ export function removeDraft(draftId: string) {
     save()
     render()
   }
-  const row = q<HTMLElement>('#list > .row[data-id="' + CSS.escape(draftId) + '"]')
+  const row = rowEl(draftId)
   if (!row || S.RM) return commitRemove()
   if (row.dataset.removing) return
   row.dataset.removing = '1'
   const card = q(':scope > .it', row) || row
-  const L = row.classList.contains('L') && wide()
+  const L = row.classList.contains('L') && isWide()
   card.style.transformOrigin = (L ? '100%' : '0%') + ' 50%'
   card.animate(
     [
@@ -112,7 +109,7 @@ export function removeDraft(draftId: string) {
 export function keepShell() {
   if (!openBub) return
   if (isPlay()) return closeBubble(false, false)
-  const row = q<HTMLElement>('#list > .row[data-id="' + CSS.escape(openBub.draftId) + '"]')
+  const row = rowEl(openBub.draftId)
   if (!row || !row.classList.contains('draft')) return closeBubble(false, false)
   if (openBub.el.parentElement !== row) row.appendChild(openBub.el)
   row.classList.add('bubOpen')
@@ -136,10 +133,10 @@ function onKey(e: KeyboardEvent) {
 
 function onOutside(e: PointerEvent) {
   if (!openBub) return
-  const target = e.target as HTMLElement | null
+  const target = asElement(e.target)
   if (target && openBub.el.contains(target)) return
   // Let the same draft leaf's own + button toggle the bubble without double-firing.
-  const samePlus = target?.closest?.('.pplus')
+  const samePlus = target?.closest('.pplus')
   if (samePlus && samePlus.closest('.row')?.getAttribute('data-id') === openBub.draftId) return
   closeBubble(true, false)
 }
@@ -188,7 +185,8 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl) {
   render()
   questSignal('create')
   if (!S.RM) {
-    const card = q<HTMLElement>('#list > .row[data-id="' + CSS.escape(next.id) + '"] > .it')
+    const r = rowEl(next.id)
+    const card = r ? q<HTMLElement>(':scope > .it', r) : null
     card?.animate(
       [
         { transform: 'scale(0.95)', opacity: 0.85 },
@@ -200,14 +198,9 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl) {
   }
 }
 
-export function openBubble(draftId: string) {
-  if (isPlay()) return
-  if (openBub?.draftId === draftId) return
-  if (openBub) closeBubble(false, false)
-  const row = q<HTMLElement>('#list > .row[data-id="' + CSS.escape(draftId) + '"]')
-  if (!row) return
-  const { gen, mods, lib } = addChoices(),
-    pool: CardTpl[] = []
+/** Build the General + Personal tab panels for the draft activity-picker bubble and collect indexed choices. */
+function buildBubbleHTML(pool: CardTpl[]): string {
+  const { gen, mods, lib } = addChoices()
   const tile = (t: CardTpl) => {
     pool.push(t)
     return (
@@ -254,12 +247,7 @@ export function openBubble(draftId: string) {
   const personal =
     group('Your modules', mods) + group('Your cards', lib) ||
     '<p class="bnone">Nothing of your own yet. Make a module in Settings, or name your own under <b>more…</b></p>'
-
-  const bub = document.createElement('div')
-  bub.className = 'bub'
-  bub.setAttribute('role', 'dialog')
-  bub.setAttribute('aria-label', 'Choose an activity for the new leaf')
-  bub.innerHTML =
+  return (
     '<div class="bubt" role="tablist"><button role="tab" id="bubG" aria-selected="true" aria-controls="bubPG">General</button>' +
     '<button role="tab" id="bubP" aria-selected="false" aria-controls="bubPP" tabindex="-1">Personal</button>' +
     '<button class="bx" aria-label="Close the choices">✕</button></div>' +
@@ -268,6 +256,21 @@ export function openBubble(draftId: string) {
     '</div><div class="bubp" role="tabpanel" id="bubPP" aria-labelledby="bubP" hidden>' +
     personal +
     '</div><button class="bmore">more…<small>your own name, details, paste a plan</small></button>'
+  )
+}
+
+export function openBubble(draftId: string) {
+  if (isPlay()) return
+  if (openBub?.draftId === draftId) return
+  if (openBub) closeBubble(false, false)
+  const row = rowEl(draftId)
+  if (!row) return
+  const pool: CardTpl[] = []
+  const bub = document.createElement('div')
+  bub.className = 'bub'
+  bub.setAttribute('role', 'dialog')
+  bub.setAttribute('aria-label', 'Choose an activity for the new leaf')
+  bub.innerHTML = buildBubbleHTML(pool)
 
   row.appendChild(bub)
   row.classList.add('bubOpen')
@@ -358,7 +361,7 @@ function place(row: HTMLElement, bub: HTMLElement): boolean {
   const sr = row.getBoundingClientRect(),
     lr = $('list').getBoundingClientRect(),
     w = Math.min(340, innerWidth - 24),
-    L = row.classList.contains('L') && wide(),
+    L = row.classList.contains('L') && isWide(),
     cLeft = sr.left + card.offsetLeft,
     cTop = sr.top + card.offsetTop,
     cRight = cLeft + card.offsetWidth,
@@ -392,7 +395,7 @@ export function closeBubble(anim = true, focusPlus = true) {
   openBub = null
   document.removeEventListener('keydown', onKey, true)
   document.removeEventListener('pointerdown', onOutside, true)
-  const row = q<HTMLElement>('#list > .row[data-id="' + CSS.escape(draftId) + '"]')
+  const row = rowEl(draftId)
   if (row) {
     row.classList.remove('bubOpen')
     const plus = q<HTMLElement>('.pplus', row)

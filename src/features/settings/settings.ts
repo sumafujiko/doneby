@@ -17,7 +17,13 @@ import { openModules } from '../modules/modules'
 import { openOnboarding } from '../onboarding/onboarding'
 import { openPlans } from '../plans/plans'
 import { render } from '../render'
-import { closePopover, openPopover, repositionPopover, togglePopover } from '../sheets/popover'
+import {
+  closePopover,
+  openPopover,
+  repositionPopover,
+  resolveAnchor,
+  togglePopover,
+} from '../sheets/popover'
 import { armClick, bindPressGroup, chipRow, swatchRow } from '../sheets/sheet'
 import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'
@@ -27,25 +33,15 @@ import { isUnlockAll, setUnlockAll } from '../xp/xp'
 import { curLang, t } from './lang'
 import { applyTheme } from './theme'
 
-function resolveAnchor(
-  anchor: HTMLElement | Event | null | undefined,
-  fallbackId: string,
-): HTMLElement | null {
-  const el =
-    anchor instanceof HTMLElement ? anchor : anchor === null ? null : document.getElementById(fallbackId)
-  if (!el || !el.isConnected) return null
-  const r = el.getBoundingClientRect()
-  return r.width > 0 || r.height > 0 ? el : null
-}
+const byId = <T extends HTMLElement = HTMLElement>(root: ParentNode, id: string) =>
+  root.querySelector<T>('#' + id)
 
-/**
- * Put today back to its start: an empty plan (the saved day can be loaded from there),
- * not started, nothing ticked. Coffee and notes stay; past days, the log, modules and saved plans are untouched.
- */
-function resetToday() {
+/** Replace today's live day while preserving coffee, notes, and brief. */
+function replaceToday(items?: Item[]) {
   const d = D(),
     keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
   S.day = Object.assign({ date: DATE }, keep) as Day
+  if (items) S.day.items = items
   stopTimer()
   stopRest()
   D()
@@ -54,6 +50,14 @@ function resetToday() {
   save()
   S.pendingRender = true
   closePopover(false)
+}
+
+/**
+ * Put today back to its start: an empty plan (the saved day can be loaded from there),
+ * not started, nothing ticked. Coffee and notes stay; past days, the log, modules and saved plans are untouched.
+ */
+function resetToday() {
+  replaceToday()
 }
 
 /** Ask first: a reset can't be undone. */
@@ -172,7 +176,7 @@ function settingsActionsHTML(d: Day) {
 }
 
 function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null) {
-  const byId = <T extends HTMLElement = HTMLElement>(id: string) => pop.querySelector<T>('#' + id)!
+  const get = <T extends HTMLElement = HTMLElement>(id: string) => byId<T>(pop, id)!
 
   pop.querySelectorAll<HTMLElement>('#ln button').forEach(
     b =>
@@ -226,7 +230,7 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     pop,
   )
   const tg = (id: string, k: 'coffee' | 'links') => {
-    const btn = byId(id)
+    const btn = get(id)
     btn.onclick = () => {
       S.set.widgets = Object.assign({ coffee: false, links: true }, S.set.widgets)
       S.set.widgets[k] = !S.set.widgets[k]
@@ -260,7 +264,7 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     },
     pop,
   )
-  byId<HTMLSelectElement>('sCity').onchange = e => {
+  get<HTMLSelectElement>('sCity').onchange = e => {
     const v = (e.target as HTMLSelectElement).value
     if (v) S.set.city = v
     else delete S.set.city
@@ -268,7 +272,7 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     S.rowCache.clear()
     S.pendingRender = true
   }
-  const wN = byId('wN')
+  const wN = get('wN')
   wN.onclick = () => {
     S.set.sky = S.set.sky === false
     wN.setAttribute('aria-pressed', String(S.set.sky))
@@ -276,7 +280,7 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     S.rowCache.clear()
     S.pendingRender = true
   }
-  const sWake = byId<HTMLInputElement>('sWake')
+  const sWake = get<HTMLInputElement>('sWake')
   sWake.onchange = () => {
     const v = sWake.value
     if (v) S.set.wakeTime = v
@@ -284,7 +288,7 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     saveSet()
     S.pendingRender = true
   }
-  const sBed = byId<HTMLInputElement>('sBed')
+  const sBed = get<HTMLInputElement>('sBed')
   sBed.onchange = () => {
     const v = sBed.value
     if (v) S.set.bedtime = v
@@ -292,14 +296,14 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     saveSet()
     S.pendingRender = true
   }
-  const wW = byId('wW')
+  const wW = get('wW')
   wW.onclick = () => {
     S.set.wake = S.set.wake === false
     wW.setAttribute('aria-pressed', String(S.set.wake))
     saveSet()
     S.pendingRender = true
   }
-  const wD = byId('wD')
+  const wD = get('wD')
   wD.onclick = () => {
     S.set.dev = !S.set.dev
     wD.setAttribute('aria-pressed', String(S.set.dev))
@@ -307,7 +311,7 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     S.rowCache.clear()
     S.pendingRender = true
   }
-  const wU = byId('wU')
+  const wU = get('wU')
   wU.onclick = () => {
     const next = !isUnlockAll()
     setUnlockAll(next)
@@ -343,24 +347,14 @@ function saveTodayAsDefault(btn: HTMLElement) {
   btn.innerHTML = 'Saved as my day ' + PX_CHECK
 }
 
-function loadFreshStarter(d: Day) {
-  const keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
-  S.day = Object.assign({ date: DATE }, keep) as Day
-  S.day.items = fromTpl(STARTER)
-  stopTimer()
-  stopRest()
-  D()
-  S.rowCache.clear()
-  $('list').innerHTML = ''
-  save()
-  S.pendingRender = true
-  closePopover(false)
+function loadFreshStarter() {
+  replaceToday(fromTpl(STARTER))
 }
 
 function bindSettingsActions(pop: HTMLElement, d: Day, anchor: HTMLElement | null) {
-  const byId = <T extends HTMLElement = HTMLElement>(id: string) => pop.querySelector<T>('#' + id)
+  const get = <T extends HTMLElement = HTMLElement>(id: string) => byId<T>(pop, id)
 
-  const bk = byId('mBack')
+  const bk = get('mBack')
   if (bk)
     bk.onclick = () => {
       delete d.startedAt
@@ -374,47 +368,47 @@ function bindSettingsActions(pop: HTMLElement, d: Day, anchor: HTMLElement | nul
       S.pendingRender = true
       closePopover(true)
     }
-  armClick(byId('mReset')!, 'Tap again', resetToday)
-  const mSave = byId('mSave')!
+  armClick(get('mReset')!, 'Tap again', resetToday)
+  const mSave = get('mSave')!
   mSave.onclick = () => saveTodayAsDefault(mSave)
-  armClick(byId('mStarter')!, 'Tap again · replaces today', () => loadFreshStarter(d))
-  const mExp = byId('mExp')!
+  armClick(get('mStarter')!, 'Tap again · replaces today', loadFreshStarter)
+  const mExp = get('mExp')!
   mExp.onclick = async () => {
     if (await exportAll()) mExp.innerHTML = 'Exported ' + PX_CHECK
   }
-  const mDay = byId('mDay')!
+  const mDay = get('mDay')!
   mDay.onclick = async () => {
     if (await exportToday()) mDay.innerHTML = 'Exported ' + PX_CHECK
   }
-  const mAI = byId('mAI')!
+  const mAI = get('mAI')!
   mAI.onclick = () => copyTodayForAI(mAI)
-  const mAsk = byId('mAsk')!
+  const mAsk = get('mAsk')!
   mAsk.onclick = () => copyPlanningPrompt(mAsk)
-  byId('mImp')!.onclick = () => {
+  get('mImp')!.onclick = () => {
     closePopover(false)
     openImport()
   }
-  byId('mMods')!.onclick = () => {
+  get('mMods')!.onclick = () => {
     closePopover(false)
     openModules()
   }
-  byId('mPlans')!.onclick = () => {
+  get('mPlans')!.onclick = () => {
     closePopover(false)
     openPlans()
   }
-  byId('mTour')!.onclick = () => {
+  get('mTour')!.onclick = () => {
     closePopover(false)
     openOnboarding({ replay: true })
   }
-  byId('mThemes')!.onclick = () => openThemes(() => openSettingsForce(anchor), anchor)
-  const mMd = byId('mMd')!
+  get('mThemes')!.onclick = () => openThemes(() => openSettingsForce(anchor), anchor)
+  const mMd = get('mMd')!
   mMd.onclick = async () => {
     try {
       await navigator.clipboard.writeText(md())
       mMd.textContent = 'Copied'
     } catch (e) {}
   }
-  const mCsv = byId('mCsv')!
+  const mCsv = get('mCsv')!
   mCsv.onclick = async () => {
     const csv = await coffeeCSV()
     if (S.dl) {
@@ -428,7 +422,18 @@ function bindSettingsActions(pop: HTMLElement, d: Day, anchor: HTMLElement | nul
       mCsv.textContent = 'Copied'
     } catch (e) {}
   }
-  byId('cx')!.onclick = () => closePopover(true)
+  get('cx')!.onclick = () => closePopover(true)
+}
+
+function settingsPopoverOpts(d: Day) {
+  return {
+    id: 'settings',
+    label: t('settingsTitle'),
+    width: 380,
+    maxHeight: 620,
+    className: 'tpop-settings',
+    html: settingsPrefsHTML() + settingsActionsHTML(d),
+  }
 }
 
 function mountSettings(pop: HTMLElement, d: Day, anchor: HTMLElement | null) {
@@ -440,28 +445,13 @@ function mountSettings(pop: HTMLElement, d: Day, anchor: HTMLElement | null) {
 function openSettingsForce(anchor?: HTMLElement | Event | null) {
   const d = D()
   const target = resolveAnchor(anchor, 'menuBtn')
-  const pop = openPopover(target, {
-    id: 'settings',
-    label: t('settingsTitle'),
-    width: 380,
-    maxHeight: 620,
-    className: 'tpop-settings',
-    html: settingsPrefsHTML() + settingsActionsHTML(d),
-  })
-  mountSettings(pop, d, target)
+  mountSettings(openPopover(target, settingsPopoverOpts(d)), d, target)
 }
 
 export function openSettings(anchor?: HTMLElement | Event | null) {
   const d = D()
   const target = resolveAnchor(anchor, 'menuBtn')
-  const pop = togglePopover(target, {
-    id: 'settings',
-    label: t('settingsTitle'),
-    width: 380,
-    maxHeight: 620,
-    className: 'tpop-settings',
-    html: settingsPrefsHTML() + settingsActionsHTML(d),
-  })
+  const pop = togglePopover(target, settingsPopoverOpts(d))
   if (!pop) return
   mountSettings(pop, d, target)
 }

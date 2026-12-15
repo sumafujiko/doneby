@@ -15,6 +15,7 @@ import { openDur, openGap } from '../sheets/sheet'
 import { bindPlaySwipe } from '../now/swipeDone'
 import { applyRep, markDone, nope, refuse, repDone, setRep, stopRest, stopTimer, undo } from './actions'
 import { closeShell, openShell, removeDraft, toggleBubble } from './create'
+import { asElement, isWide, rowEl, vibrate } from './dom'
 import { commit, startDrag } from './drag'
 import { sizeKey, startResize } from './resize'
 import { showSnipUndo, snipSparks } from './rowfx'
@@ -34,7 +35,7 @@ function endRepGrace(id: string) {
   if (t !== undefined) clearTimeout(t)
   repGrace.delete(id)
   S.rowCache.delete(id)
-  const r = document.querySelector<HTMLElement>('#list > .row[data-id="' + CSS.escape(id) + '"]')
+  const r = rowEl(id)
   if (r) {
     r.classList.remove('repEdit')
     q('.rctl', r)?.classList.remove('active')
@@ -50,7 +51,7 @@ function clearAllRepGrace() {
 }
 
 function onRepOutside(e: PointerEvent) {
-  const rctl = (e.target as HTMLElement | null)?.closest?.('.rctl')
+  const rctl = asElement(e.target)?.closest('.rctl')
   const insideId = rctl ? rctl.closest('.row')?.getAttribute('data-id') : null
   for (const id of [...repGrace.keys()]) {
     if (id !== insideId) endRepGrace(id)
@@ -88,6 +89,22 @@ const BREAK_SPARKS = [
   [20, 10],
 ] as const
 
+/** Shared scissor-snip animation runner (guard, reduced-motion shortcut, sound, pixel sparks, commit). */
+function runSnip(
+  animEl: HTMLElement,
+  sparkHost: HTMLElement,
+  offsets: readonly (readonly [number, number])[],
+  duration: number,
+  onCommit: () => void,
+) {
+  if (animEl.classList.contains('snipping')) return
+  if (S.RM) return onCommit()
+  snipSound()
+  animEl.classList.add('snipping')
+  snipSparks(sparkHost, offsets, duration)
+  setTimeout(onCommit, duration)
+}
+
 /** Branch-snip scissors: snip a leaf cleanly off the tree (with 5-second Undo toast). */
 function bindLeafSnip(r: HTMLElement, it: Item) {
   const lsn = q('.lsnip', r)
@@ -97,18 +114,13 @@ function bindLeafSnip(r: HTMLElement, it: Item) {
     if (r.classList.contains('snipping')) return
     closeShell(false)
     questSignal('snip')
-    const commitLeafSnip = () => {
+    runSnip(r, q('.it', r) || r, LEAF_SPARKS, 240, () => {
       it.status = 'dropped'
       if (tOf(it)) stopTimer()
       save()
       render()
       showSnipUndo(it)
-    }
-    if (S.RM) return commitLeafSnip()
-    snipSound()
-    r.classList.add('snipping')
-    snipSparks(q('.it', r) || r, LEAF_SPARKS, 240)
-    setTimeout(commitLeafSnip, 240)
+    })
   }
 }
 
@@ -119,31 +131,25 @@ function bindBreakSnip(r: HTMLElement, it: Item) {
   sn.onclick = e => {
     e.stopPropagation()
     const brkEl = q('.brk', r)
-    if (!brkEl || brkEl.classList.contains('snipping')) return
-    const commitSnip = () => {
+    if (!brkEl) return
+    runSnip(brkEl, brkEl, BREAK_SPARKS, 260, () => {
       snipBreak(it)
       questSignal('snip')
       save()
       render()
-    }
-    if (S.RM) return commitSnip()
-    snipSound()
-    brkEl.classList.add('snipping')
-    // tiny square pixel sparks flying out from the cut
-    snipSparks(brkEl, BREAK_SPARKS, 260)
-    setTimeout(commitSnip, 260)
+    })
   }
 }
 
 /** Edit-mode gestures on a leaf: keyboard turn/reorder on the grip, hover zone hints, sideways flick, and drag. */
 function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
   h.onkeydown = e => {
-    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && matchMedia('(min-width:720px)').matches) {
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && isWide()) {
       e.preventDefault()
       const ns = e.key === 'ArrowLeft' ? 'L' : 'R'
       if ((r.classList.contains('L') ? 'L' : 'R') === ns) return
       closeShell(false)
-      turnTo(it, r, ns, () => q('.row[data-id="' + CSS.escape(it.id) + '"] .h')?.focus())
+      turnTo(it, r, ns, () => q('.h', rowEl(it.id) || document)?.focus())
       return
     }
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
@@ -157,8 +163,7 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
     ;[ids[ix], ids[j]] = [ids[j], ids[ix]]
     closeShell(false)
     commit(ids)
-    const nh = q('.row[data-id="' + CSS.escape(it.id) + '"] .h')
-    nh && nh.focus()
+    q('.h', rowEl(it.id) || document)?.focus()
   }
   h.onpointerdown = e => {
     closeShell(false)
@@ -175,11 +180,10 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
     card.style.transformOrigin = ''
     r.style.perspective = ''
   }
-  card.onpointerdown = null
   card.oncontextmenu = e => {
     if (e.pointerType !== 'mouse') e.preventDefault()
   }
-  const canSwipe = () => matchMedia('(min-width:720px)').matches && !r.classList.contains('done')
+  const canSwipe = () => isWide() && !r.classList.contains('done')
   // Inner 30% next to the spine starts a sideways flick immediately; clear horizontal cross-spine swipes
   // started from anywhere on the card body (dx toward spine > 28px and |dx| > |dy| * 1.4) also route into startSwipe.
   const inner = (x: number) => {
@@ -190,14 +194,14 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
   }
   card.onpointermove = e => {
     if (S.dragging || e.buttons) return
-    const onBtn = !!(e.target as HTMLElement).closest('button:not(.hd)'),
+    const onBtn = !!asElement(e.target)?.closest('button:not(.hd)'),
       z = inner(e.clientX)
     r.classList.toggle('zin', z && !onBtn)
     r.classList.toggle('zout', !z && !onBtn)
   }
   card.onpointerleave = () => r.classList.remove('zin', 'zout')
   card.onpointerdown = e => {
-    const bt = (e.target as HTMLElement).closest('button')
+    const bt = asElement(e.target)?.closest('button')
     // buttons keep their click; the header (icon and title) may also start a drag/swipe (a click still opens it)
     if ((bt && !bt.classList.contains('hd')) || (e.pointerType === 'mouse' && e.button !== 0)) return
     if (!e.isPrimary && e.pointerType !== 'mouse') return
@@ -271,11 +275,83 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
       tmr = window.setTimeout(() => {
         off()
         closeShell(false)
-        try {
-          navigator.vibrate && navigator.vibrate(15)
-        } catch (_) {}
+        vibrate(15)
         startDrag({ clientY: last.clientY, clientX: last.clientX, preventDefault() {} }, r)
       }, 320)
+    }
+  }
+}
+
+/** Wire checklist step toggles tucked under a leaf (works in both Play and Edit modes). */
+function bindChecklistControls(r: HTMLElement, it: Item) {
+  r.querySelectorAll<HTMLElement>('.subs.chks button.chk').forEach(b => {
+    b.onclick = e => {
+      e.stopPropagation()
+      const res = toggleCheck(it, +b.dataset.ci!)
+      if (res === 'none') return
+      if (res === 'completed') {
+        it.status = 'todo'
+        markDone(it)
+        return
+      }
+      if (res === 'reopened') {
+        if (S.timer) stopTimer()
+        stopRest()
+      }
+      save()
+      render()
+    }
+  })
+}
+
+/** Wire rep block buttons and the 4-second grace +/− rep-editing controls under a leaf. */
+function bindRepControls(r: HTMLElement, it: Item) {
+  // rep blocks are buttons only with developer ticks on (ticking is a play action)
+  r.querySelectorAll<HTMLElement>('button.set:not(.rbar)').forEach(
+    b => (b.onclick = () => setRep(it, +b.dataset.k!)),
+  )
+  const bar = q('button.set.rbar', r)
+  if (bar)
+    bar.onclick = () => {
+      if (it.status !== 'done') setRep(it, +bar.dataset.k!)
+    }
+  // + and − below the leaf with 4-second grace period: ticked reps can't change; trying shakes the card
+  const rctl = q('.rctl', r)
+  if (rctl) {
+    rctl.onpointerenter = () => keepRepGrace(it.id, r)
+    const active = isRepEditing(it.id)
+    r.classList.toggle('repEdit', active)
+    rctl.classList.toggle('active', active)
+  }
+  const edit = (res: RepResult) =>
+    res === 'locked'
+      ? refuse(
+          r,
+          it.status === 'done'
+            ? 'finished: untick it to change its reps'
+            : (it.reps || 0) >= MAX_REPS
+              ? MAX_REPS + ' reps is the most for one card'
+              : 'ticked reps stay',
+        )
+      : applyRep(it, res)
+  // + under a big leaf: starts reps (2, the default rest), or adds one more
+  const ra = q('.radd', r)
+  if (ra) {
+    ra.onfocus = () => keepRepGrace(it.id, r)
+    ra.onclick = e => {
+      e.stopPropagation()
+      keepRepGrace(it.id, r)
+      isRep(it) ? edit(addRep(it)) : applyRep(it, setReps(it, 2))
+    }
+  }
+  // − beside it: one rep fewer, down to none (back to one task); ticked reps stay
+  const rr = q('.rrem', r)
+  if (rr) {
+    rr.onfocus = () => keepRepGrace(it.id, r)
+    rr.onclick = e => {
+      e.stopPropagation()
+      keepRepGrace(it.id, r)
+      isRep(it) && edit(removeRep(it))
     }
   }
 }
@@ -316,73 +392,8 @@ function bindRow(r: HTMLElement) {
       questSignal('edit')
       openDur(it)
     }
-  // rep blocks are buttons only with developer ticks on (ticking is a play action)
-  r.querySelectorAll<HTMLElement>('button.set:not(.rbar)').forEach(
-    b => (b.onclick = () => setRep(it, +b.dataset.k!)),
-  )
-  const bar = q('button.set.rbar', r)
-  if (bar)
-    bar.onclick = () => {
-      if (it.status !== 'done') setRep(it, +bar.dataset.k!)
-    }
-  // checklist steps tucked under a leaf: toggle in both Play and Edit modes
-  r.querySelectorAll<HTMLElement>('.subs.chks button.chk').forEach(b => {
-    b.onclick = e => {
-      e.stopPropagation()
-      const res = toggleCheck(it, +b.dataset.ci!)
-      if (res === 'none') return
-      if (res === 'completed') {
-        it.status = 'todo'
-        markDone(it)
-        return
-      }
-      if (res === 'reopened') {
-        if (S.timer) stopTimer()
-        stopRest()
-      }
-      save()
-      render()
-    }
-  })
-  // + and − below the leaf with 4-second grace period: ticked reps can't change; trying shakes the card
-  const rctl = q('.rctl', r)
-  if (rctl) {
-    rctl.onpointerenter = () => keepRepGrace(it.id, r)
-    const active = isRepEditing(it.id)
-    r.classList.toggle('repEdit', active)
-    rctl.classList.toggle('active', active)
-  }
-  const edit = (res: RepResult) =>
-    res === 'locked'
-      ? refuse(
-          r,
-          it.status === 'done'
-            ? 'finished: untick it to change its reps'
-            : (it.reps || 0) >= MAX_REPS
-              ? MAX_REPS + ' reps is the most for one card'
-              : 'ticked reps stay',
-        )
-      : applyRep(it, res)
-  // + under a big leaf: starts reps (2, the default rest), or adds one more
-  const ra = q('.radd', r)
-  if (ra) {
-    ra.onfocus = () => keepRepGrace(it.id, r)
-    ra.onclick = e => {
-      e.stopPropagation()
-      keepRepGrace(it.id, r)
-      isRep(it) ? edit(addRep(it)) : applyRep(it, setReps(it, 2))
-    }
-  }
-  // − beside it: one rep fewer, down to none (back to one task); ticked reps stay
-  const rr = q('.rrem', r)
-  if (rr) {
-    rr.onfocus = () => keepRepGrace(it.id, r)
-    rr.onclick = e => {
-      e.stopPropagation()
-      keepRepGrace(it.id, r)
-      isRep(it) && edit(removeRep(it))
-    }
-  }
+  bindRepControls(r, it)
+  bindChecklistControls(r, it)
   // size: drag the leaf's outer corners, or arrow keys on it (blocked, with the reason, while reps are in the way)
   r.querySelectorAll<HTMLElement>('.rsz').forEach(rz => {
     rz.onpointerdown = e => {

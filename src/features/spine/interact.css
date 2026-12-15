@@ -1,0 +1,1129 @@
+/* Spine leaf interactions: drag & drop slots/stubs/cancel zone, sideways swipe landing & wind,
+   corner resize grips, leaf grid & container queries, vertical drag chevrons/dust, under-leaf +,
+   leaf header icon/cog, and pixel-stepped diamond nodes & rotating cube slot targets. */
+@layer look {
+  /* ===== drag: landing slot, cancel zone, branch stub ===== */
+  .slot {
+    background: none;
+    border: 0;
+    position: relative;
+  }
+  .cancelz {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 64px;
+    z-index: 8;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 92%, transparent) 40%);
+    border-top: 1px dashed var(--line);
+    font:
+      12px 'Space Mono',
+      monospace;
+    color: var(--mut);
+    animation: czin 0.2s ease-out both;
+    pointer-events: none;
+  }
+  .cancelz.hot {
+    color: var(--acc);
+    border-top-color: var(--acc);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--acc) 18%, transparent) 40%);
+  }
+  .cancelz.out {
+    animation: czin 0.2s reverse both;
+  }
+  @keyframes czin {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  .row.drag {
+    transition: none;
+  }
+  .row.drag > .node,
+  .row.drag .lnk {
+    opacity: 0;
+  }
+  #list .row,
+  #list .slot,
+  body.dragging-now {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  @keyframes conn {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  /* a leaf pinned to a clock time: a small square pin by its time */
+  .row.pinned > .it > .tm b::before {
+    content: '';
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 5px;
+    vertical-align: middle;
+    background: var(--acc);
+  }
+  /* a sideways swipe (edit mode): only the spot the leaf will land on lights, the leaf's own size, humming */
+  .row > .land {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    border: 2px dashed var(--acc);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--acc) 35%, transparent),
+      0 0 16px -4px color-mix(in srgb, var(--acc) 55%, transparent);
+    background-image: conic-gradient(
+      at 2px 2px,
+      transparent 75%,
+      color-mix(in srgb, var(--acc) 26%, transparent) 0
+    );
+    background-size: 6px 6px;
+    transition: opacity 0.12s;
+  }
+  .row > .land.on {
+    opacity: 1;
+    animation: hum 0.18s steps(2, end) infinite;
+  }
+  @keyframes hum {
+    0% {
+      translate: 0 0;
+      border-color: color-mix(in srgb, var(--acc) 75%, transparent);
+    }
+    50% {
+      translate: 1px -1px;
+      border-color: var(--acc);
+    }
+  }
+  /* dot fade always grows from the spine side */
+  .row.R > .it > .fade {
+    -webkit-mask-image: linear-gradient(270deg, transparent 45%, #000 92%);
+    mask-image: linear-gradient(270deg, transparent 45%, #000 92%);
+  }
+
+  /* ===== leaf corner resize grips, size cues, refusal tip ===== */
+  .row.drag > .it > .rsz {
+    display: none;
+  }
+  .row > .it > .rsz {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    z-index: 5;
+    width: 22px;
+    height: 22px;
+    min-height: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    touch-action: none;
+  }
+  .rsz i {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: var(--mut);
+    transition: background 0.2s;
+  }
+  /* three square dots on the diagonal of the corner */
+  .rsz i:nth-child(1) {
+    right: 4px;
+    bottom: 12px;
+    box-shadow:
+      0 4px 0 var(--mut),
+      0 8px 0 var(--mut);
+  }
+  .rsz i:nth-child(2) {
+    right: 8px;
+    bottom: 8px;
+    box-shadow: 0 4px 0 var(--mut);
+  }
+  .rsz i:nth-child(3) {
+    right: 12px;
+    bottom: 4px;
+  }
+  .rsz:hover i,
+  .rsz:focus-visible i,
+  .row.sizing .rsz i {
+    background: var(--acc);
+  }
+  .rsz:hover i:nth-child(1),
+  .rsz:focus-visible i:nth-child(1),
+  .row.sizing .rsz i:nth-child(1) {
+    box-shadow:
+      0 4px 0 var(--acc),
+      0 8px 0 var(--acc);
+  }
+  .rsz:hover i:nth-child(2),
+  .rsz:focus-visible i:nth-child(2),
+  .row.sizing .rsz i:nth-child(2) {
+    box-shadow: 0 4px 0 var(--acc);
+  }
+  /* the second grip, on the top outer corner: the same dots, mirrored */
+  .row > .it > .rsz.rt {
+    top: 0;
+    bottom: auto;
+    transform: scaleY(-1);
+  }
+  @keyframes wob {
+    0% {
+      rotate: -0.7deg;
+    }
+    100% {
+      rotate: 0.7deg;
+    }
+  }
+  /* after a size change: a small confirmation that fades */
+  .szok {
+    position: absolute;
+    z-index: 6;
+    bottom: 6px;
+    right: 26px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 6px;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: szok 1.5s steps(12, end) both;
+  }
+  .szok svg {
+    width: 11px;
+    height: 7px;
+    fill: currentColor;
+  }
+  @keyframes szok {
+    0% {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    15%,
+    70% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  /* size cues: big has the red corners, medium quieter short corners, small none */
+  .row.big:not(.done) > .it > .crn {
+    --k: var(--acc);
+    opacity: 1;
+  }
+  .row:not(.big):not(.minor) > .it > .crn {
+    --cl: 9px;
+  }
+  .row:not(.big):not(.minor) > .it:hover > .crn,
+  .row:not(.big):not(.minor) > .it:focus-within > .crn,
+  .row.cur > .it > .crn {
+    --cl: 12px;
+  }
+  .row:not(.big):not(.minor):not(.cur) > .it:not(:hover):not(:focus-within) > .crn {
+    opacity: 0.72;
+  }
+  .row.minor > .it > .crn {
+    display: none;
+  }
+  /* a short note on the leaf when an edit is refused (for example: a big card with reps can't shrink) */
+  .ltip {
+    position: absolute;
+    z-index: 6;
+    left: 12px;
+    right: 12px;
+    bottom: calc(100% + 6px);
+    padding: 6px 10px;
+    background: var(--ink);
+    color: var(--bg);
+    font:
+      700 11px/1.3 'Space Mono',
+      monospace;
+    pointer-events: none;
+    animation: ltip 2.6s linear both;
+  }
+  .ltip::after {
+    content: '';
+    position: absolute;
+    left: 24px;
+    top: 100%;
+    border: 5px solid transparent;
+    border-top-color: var(--ink);
+  }
+  @keyframes ltip {
+    0% {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    4% {
+      opacity: 1;
+      transform: none;
+    }
+    92% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  /* play mode: the plan is locked (no grip, no edits); the break chips are plain labels */
+  .row > .it > span.h {
+    width: 12px;
+  }
+  .row > div.brk {
+    cursor: default;
+  }
+
+  /* ===== leaf zones (sideways swipe + vertical drag grip) and leaf sizing layout ===== */
+  .swz {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 30%;
+    display: none;
+    align-items: center;
+    padding-left: 10px;
+    pointer-events: none;
+    opacity: 0;
+    color: var(--acc);
+    background-image: conic-gradient(
+      at 2px 2px,
+      transparent 75%,
+      color-mix(in srgb, var(--acc) 16%, transparent) 0
+    );
+    background-size: 4px 4px;
+    -webkit-mask-image: linear-gradient(90deg, #000, transparent);
+    mask-image: linear-gradient(90deg, #000, transparent);
+    transition: opacity 0.18s;
+  }
+  .swz svg {
+    width: 18px;
+    height: 14px;
+    animation: swz 1.1s steps(2, end) infinite;
+  }
+  @keyframes swz {
+    50% {
+      translate: -3px 0;
+    }
+  }
+  .row.zout > .it > button.h,
+  .row.drag > .it > button.h {
+    color: var(--acc);
+  }
+  /* the grip sits on the outer edge (edit mode, not finished); reclaim unused inner/outer gutter room */
+  .row:not(.done) > .it:has(> button.h) {
+    grid-template-columns: 12px minmax(0, 1fr) auto 30px;
+  }
+  .row:not(.done) > .it:has(> button.h):has(> .tick) {
+    grid-template-columns: 12px minmax(0, 1fr) auto 52px;
+  }
+  .row:not(.done) > .it:has(> span.h) {
+    grid-template-columns: 12px minmax(0, 1fr) auto 12px;
+  }
+  .row:not(.done) > .it:has(> span.h):has(> .tick) {
+    grid-template-columns: 12px minmax(0, 1fr) auto 38px;
+  }
+  .row:not(.done) > .it > button.h {
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: start;
+    width: 24px;
+    min-height: 36px;
+  }
+  .row:not(.done) > .it:has(> button.h) > .nm {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .row:not(.done) > .it:has(> button.h) > .tm {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .row:not(.done) > .it:has(> button.h) > .tick {
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: end;
+    width: 24px;
+  }
+  .row > .it,
+  .row.minor > .it,
+  .row.big > .it,
+  .row.xl > .it {
+    width: calc(100% * var(--cw));
+    max-width: 100%;
+    min-height: var(--ch);
+    padding-top: 6px;
+    padding-bottom: 6px;
+    overflow: visible;
+  }
+  .row > .subs {
+    width: calc(100% * var(--cw));
+    max-width: 100%;
+    transition: width 0.46s cubic-bezier(0.34, 1.45, 0.64, 1);
+  }
+  .row.R > .it,
+  .row.R > .subs {
+    justify-self: start;
+  }
+  .row:not(.drag) > .it {
+    transition:
+      transform 0.45s var(--spring),
+      box-shadow 0.35s var(--soft),
+      border-color 0.2s,
+      width 0.46s cubic-bezier(0.34, 1.45, 0.64, 1),
+      min-height 0.46s cubic-bezier(0.34, 1.45, 0.64, 1);
+  }
+  /* touch press feedback before drag starts (replaces legacy @layer base !important) */
+  .row:not(.drag) > .it.press {
+    transform: scale(0.98);
+    transition-duration: 0.3s;
+  }
+  /* while resizing: a small playful wobble, like a character picked up */
+  .row.sizing > .it {
+    animation: wob 0.46s ease-in-out infinite alternate;
+    user-select: none;
+    transition:
+      width 0.12s,
+      min-height 0.12s;
+  }
+  .row.sizing > .subs {
+    transition: width 0.12s;
+  }
+  /* what is inside a leaf follows the leaf's own width (it changes with its size and fine-tuning) */
+  .row > .it,
+  .row > .subs {
+    container-type: inline-size;
+  }
+  #list .row > .it > .nm {
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* the time never squeezes the name: it takes at most 34% of the leaf, and its length line wraps */
+  #list .row > .it > .tm {
+    max-width: 34cqw;
+    min-width: min-content; /* but always room for the time itself, on one line */
+  }
+  #list .row > .it > .tm b {
+    white-space: nowrap;
+  }
+  #list .row > .it > .tm .ln {
+    white-space: normal;
+  }
+  #list .row.big > .it > .tm b {
+    font-size: min(28px, 6.8cqw);
+  }
+  #list .row > .it > .tm .rsum {
+    display: block;
+  }
+  /* names wrap between words, never inside one; a word too long for the leaf ends in … */
+  #list .row > .it .nm .tn {
+    white-space: normal;
+    overflow-wrap: break-word;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  @container (max-width: 330px) {
+    #list .row:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+      font-size: 19px;
+    }
+    #list .row > .it > .tm {
+      padding: 2px 5px;
+    }
+    #list .row > .it > .tm .ln {
+      white-space: normal;
+      font-size: 10px;
+    }
+    #list .row > .it > .tm .rsum {
+      display: block;
+    }
+    #list .row:is(.minor, .big, .xl, [data-id]) > .it .nm {
+      font-size: 14px;
+    }
+    #list .row > .it .nm .tt {
+      min-width: 0;
+      max-width: 100%;
+      gap: 6px;
+    }
+    #list .row > .it .icw {
+      width: 26px;
+      height: 26px;
+    }
+    .sgrid > .set {
+      padding: 0 5px;
+    }
+  }
+  @container (max-width: 235px) {
+    #list .row:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+      font-size: 16px;
+    }
+    #list .row > .it > .tm {
+      padding-inline: 3px;
+    }
+    #list .row > .it .icw {
+      width: 22px;
+      height: 22px;
+    }
+    .sgrid > .set {
+      justify-content: center;
+      padding: 0 4px;
+    }
+    .sgrid > .set > span {
+      display: none;
+    }
+    .set.rbar > span:not(.sgs) {
+      display: none;
+    }
+  }
+  @container (max-width: 195px) {
+    #list .row:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+      font-size: 14px;
+    }
+    #list .row > .it > .tm {
+      padding-inline: 2px;
+    }
+    #list .row > .it .nm .icw {
+      display: none;
+    }
+  }
+  /* narrow leaves (phones, small leaves) give the name the room the empty first column took */
+  .row.minor:not(.done) > .it:has(> button.h) {
+    grid-template-columns: 10px minmax(0, 1fr) auto 28px;
+  }
+  /* small leaves are compact: the time drops its second line, the name may wrap */
+  .row.minor > .it {
+    grid-template-columns: 10px minmax(0, 1fr) auto 28px;
+    gap: 4px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .row.minor .nm {
+    font-size: 13px;
+  }
+  .row.minor .tm .ln {
+    display: none;
+  }
+  .row.minor > .it > .tm,
+  .row.minor > .it > button.h,
+  .row.minor > .it > .tick {
+    min-height: 30px;
+  }
+
+  /* ===== up and down drag indicator + dust ===== */
+  .row > .it > button.h {
+    position: relative;
+    overflow: visible;
+  }
+  .vwz {
+    position: absolute;
+    z-index: 0;
+    top: -9px;
+    bottom: -9px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3px 0;
+    pointer-events: none;
+    color: var(--acc);
+    opacity: 0;
+    transition: opacity 0.18s;
+  }
+  .vwz svg {
+    width: 10px;
+    height: 6px;
+    flex: none;
+  }
+  .vwz svg:last-child {
+    scale: 1 -1;
+  }
+  .vwz i {
+    flex: 1;
+    width: 2px;
+    margin: 3px 0;
+    opacity: 0;
+    background-image: linear-gradient(var(--acc) 50%, transparent 0);
+    background-size: 2px 6px;
+    -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+    mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  }
+  .row.zout > .it > button.h > .vwz {
+    opacity: 0.85;
+  }
+  .row.zout > .it > button.h > .vwz svg:first-child {
+    animation: vwzU 1.1s steps(2, end) infinite;
+  }
+  .row.zout > .it > button.h > .vwz svg:last-child {
+    animation: vwzD 1.1s steps(2, end) infinite;
+  }
+  @keyframes vwzU {
+    50% {
+      translate: 0 -2px;
+    }
+  }
+  @keyframes vwzD {
+    50% {
+      translate: 0 2px;
+    }
+  }
+  /* held: the grip gives way to the stream, and only the chevron of the way it moves shows */
+  .row.drag > .it > button.h > .vwz {
+    opacity: 1;
+  }
+  .row.drag > .it > button.h {
+    color: transparent;
+  }
+  .row.drag > .it > button.h > .vwz i {
+    opacity: 0.8;
+    animation: vwzS 0.32s steps(3, end) infinite;
+  }
+  .row.drag.gd > .it > button.h > .vwz i {
+    animation-direction: reverse;
+  }
+  .row.drag.gd > .it > button.h > .vwz svg:first-child,
+  .row.drag.gu > .it > button.h > .vwz svg:last-child {
+    opacity: 0;
+  }
+  .row.drag.gu > .it > button.h > .vwz svg:first-child {
+    animation: vwzU 0.3s steps(2, end) infinite;
+  }
+  .row.drag.gd > .it > button.h > .vwz svg:last-child {
+    animation: vwzD 0.3s steps(2, end) infinite;
+  }
+  @keyframes vwzS {
+    to {
+      background-position: 0 -6px;
+    }
+  }
+  /* pixel dust trailing a moving leaf, and the burst where it lands */
+  .pxd {
+    position: absolute;
+    z-index: 5;
+    width: 3px;
+    height: 3px;
+    background: var(--acc);
+    pointer-events: none;
+  }
+
+  /* ===== under each leaf (edit mode): + next activity, centred ===== */
+  .row.drag > .lfoot,
+  #list.dragging .lfoot {
+    visibility: hidden;
+  }
+  .row.L > .lfoot {
+    grid-area: fl;
+  }
+  .row.R > .lfoot {
+    grid-area: fr;
+    justify-self: start;
+  }
+  .lfoot {
+    position: relative;
+    width: calc(100% * var(--cw));
+    height: 34px;
+  }
+  .lfoot .ins {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    translate: -50% 0;
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: var(--bg);
+    border: 1px solid color-mix(in srgb, var(--acc) 45%, var(--line));
+    color: var(--acc);
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+    opacity: 0.5;
+    transition:
+      opacity 0.2s,
+      scale 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+      border-color 0.2s;
+  }
+  .lfoot .ins i {
+    font-style: normal;
+  }
+  /* a dotted stem joins it to the leaf above, so it reads as part of the leaf */
+  .lfoot .ins::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 2px;
+    height: 11px;
+    margin-left: -1px;
+    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--line) 0);
+    background-size: 2px 3px;
+  }
+  .row:hover > .lfoot .ins,
+  .lfoot .ins:hover,
+  .lfoot .ins:focus-visible {
+    opacity: 1;
+  }
+  .lfoot .ins:hover,
+  .lfoot .ins:focus-visible {
+    scale: 1.3;
+    border-color: var(--acc);
+  }
+  .lfoot .ins:hover i,
+  .lfoot .ins:focus-visible i {
+    animation: insW 0.5s steps(4, end) infinite;
+  }
+  @keyframes insW {
+    0%,
+    100% {
+      rotate: 0deg;
+    }
+    25% {
+      rotate: -14deg;
+    }
+    75% {
+      rotate: 14deg;
+    }
+  }
+
+  /* ===== leaf header: icon + title opens the leaf's settings in edit mode ===== */
+  .icw {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--sf2, var(--sf)) 80%, transparent);
+  }
+  .row.minor .icw {
+    width: 24px;
+    height: 24px;
+  }
+  .icw .ic {
+    margin: 0;
+  }
+  button.hd {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 0;
+    padding: 2px 4px 2px 0;
+    background: none;
+    border: 0;
+    overflow: visible;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+  }
+  .tn {
+    min-width: 0;
+  }
+  .icw .cog {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 9px;
+    height: 9px;
+    padding: 1px;
+    box-sizing: content-box;
+    background: var(--bg);
+    color: var(--acc);
+    opacity: 0;
+    scale: 0.6;
+    transition:
+      opacity 0.15s,
+      scale 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  button.hd:hover .icw,
+  button.hd:focus-visible .icw {
+    border-color: var(--acc);
+  }
+  button.hd:hover .cog,
+  button.hd:focus-visible .cog {
+    opacity: 1;
+    scale: 1;
+  }
+  button.hd:hover .tn,
+  button.hd:focus-visible .tn {
+    color: color-mix(in srgb, var(--ink) 80%, var(--acc));
+  }
+
+  /* ===== a sideways swipe: white streaks of air rushing past the leaf ===== */
+  .wind {
+    position: absolute;
+    z-index: 5;
+    height: 3px;
+    pointer-events: none;
+    -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px);
+    mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px);
+  }
+
+  /* ===== pixel-stepped diamonds on nodes & caps, pixel cube slot target & landing branch stub ===== */
+  .row > .node,
+  .cap i {
+    --nb: var(--line);
+    --nf: var(--bg);
+    transform: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--nb);
+    clip-path: polygon(
+      57.14% 0%,
+      57.14% 14.29%,
+      71.43% 14.29%,
+      71.43% 28.57%,
+      85.71% 28.57%,
+      85.71% 42.86%,
+      100% 42.86%,
+      100% 57.14%,
+      85.71% 57.14%,
+      85.71% 71.43%,
+      71.43% 71.43%,
+      71.43% 85.71%,
+      57.14% 85.71%,
+      57.14% 100%,
+      42.86% 100%,
+      42.86% 85.71%,
+      28.57% 85.71%,
+      28.57% 71.43%,
+      14.29% 71.43%,
+      14.29% 57.14%,
+      0% 57.14%,
+      0% 42.86%,
+      14.29% 42.86%,
+      14.29% 28.57%,
+      28.57% 28.57%,
+      28.57% 14.29%,
+      42.86% 14.29%,
+      42.86% 0%
+    );
+    transition: none;
+  }
+  .cap i {
+    --nb: var(--mut);
+  }
+  .row > .node::before,
+  .cap i::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    right: 0;
+    width: auto;
+    margin: 0;
+    background: var(--nf);
+    clip-path: polygon(
+      57.14% 14.29%,
+      57.14% 28.57%,
+      71.43% 28.57%,
+      71.43% 42.86%,
+      85.71% 42.86%,
+      85.71% 57.14%,
+      71.43% 57.14%,
+      71.43% 71.43%,
+      57.14% 71.43%,
+      57.14% 85.71%,
+      42.86% 85.71%,
+      42.86% 71.43%,
+      28.57% 71.43%,
+      28.57% 57.14%,
+      14.29% 57.14%,
+      14.29% 42.86%,
+      28.57% 42.86%,
+      28.57% 28.57%,
+      42.86% 28.57%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%,
+      42.86% 14.29%
+    );
+  }
+  .row.cur > .node,
+  .capS:not(.on) i {
+    --nb: var(--acc);
+  }
+  .row.cur > .node {
+    animation: npx 1.2s steps(1, end) infinite;
+  }
+  .row.done > .node,
+  .capS.on i {
+    --nb: var(--acc);
+    --nf: var(--acc);
+  }
+  @keyframes npx {
+    50% {
+      --nf: var(--acc2, var(--bg));
+      scale: 1.15;
+    }
+  }
+  .row.connect > .node {
+    animation: lock 0.5s 0.45s steps(4, end);
+  }
+  @keyframes lock {
+    0%,
+    100% {
+      scale: 1;
+    }
+    40% {
+      scale: 1.7;
+      --nb: var(--acc);
+      --nf: var(--acc);
+    }
+  }
+  .row.connect .lnk {
+    animation-timing-function: steps(6, end);
+  }
+  /* the slot a dragged leaf will drop into: a pixel cube turning (square, octagon, diamond frames) */
+  .slot::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: var(--cy, 50%);
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    transform: none;
+    border: 0;
+    box-shadow: none;
+    background: var(--acc);
+    clip-path: polygon(
+      92.86% 7.14%,
+      92.86% 92.86%,
+      7.14% 92.86%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%,
+      7.14% 7.14%
+    );
+    animation: pxcube 0.9s steps(1, end) infinite;
+  }
+  @keyframes pxcube {
+    0% {
+      clip-path: polygon(
+        92.86% 7.14%,
+        92.86% 92.86%,
+        7.14% 92.86%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%,
+        7.14% 7.14%
+      );
+      opacity: 0.6;
+    }
+    25% {
+      clip-path: polygon(
+        71.43% 0%,
+        71.43% 14.29%,
+        85.71% 14.29%,
+        85.71% 28.57%,
+        100% 28.57%,
+        100% 71.43%,
+        85.71% 71.43%,
+        85.71% 85.71%,
+        71.43% 85.71%,
+        71.43% 100%,
+        28.57% 100%,
+        28.57% 85.71%,
+        14.29% 85.71%,
+        14.29% 71.43%,
+        0% 71.43%,
+        0% 28.57%,
+        14.29% 28.57%,
+        14.29% 14.29%,
+        28.57% 14.29%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%
+      );
+      opacity: 0.85;
+    }
+    50% {
+      clip-path: polygon(
+        57.14% 0%,
+        57.14% 14.29%,
+        71.43% 14.29%,
+        71.43% 28.57%,
+        85.71% 28.57%,
+        85.71% 42.86%,
+        100% 42.86%,
+        100% 57.14%,
+        85.71% 57.14%,
+        85.71% 71.43%,
+        71.43% 71.43%,
+        71.43% 85.71%,
+        57.14% 85.71%,
+        57.14% 100%,
+        42.86% 100%,
+        42.86% 85.71%,
+        28.57% 85.71%,
+        28.57% 71.43%,
+        14.29% 71.43%,
+        14.29% 57.14%,
+        0% 57.14%,
+        0% 42.86%,
+        14.29% 42.86%,
+        14.29% 28.57%,
+        28.57% 28.57%,
+        28.57% 14.29%,
+        42.86% 14.29%,
+        42.86% 0%
+      );
+      opacity: 1;
+    }
+    75% {
+      clip-path: polygon(
+        71.43% 0%,
+        71.43% 14.29%,
+        85.71% 14.29%,
+        85.71% 28.57%,
+        100% 28.57%,
+        100% 71.43%,
+        85.71% 71.43%,
+        85.71% 85.71%,
+        71.43% 85.71%,
+        71.43% 100%,
+        28.57% 100%,
+        28.57% 85.71%,
+        14.29% 85.71%,
+        14.29% 71.43%,
+        0% 71.43%,
+        0% 28.57%,
+        14.29% 28.57%,
+        14.29% 14.29%,
+        28.57% 14.29%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%,
+        28.57% 0%
+      );
+      opacity: 0.85;
+    }
+  }
+  /* the open root at the landing slot while dragging: a dashed branch stub grows from the spine, then hums */
+  #list .slot:has(> .stub) {
+    z-index: 5;
+  }
+  #list .slot > .stub {
+    position: absolute;
+    top: calc(var(--cy, 50%) - 1px);
+    left: 50%;
+    width: 64px;
+    height: 2px;
+    z-index: 60;
+    transform-origin: 0 50%;
+    background: repeating-linear-gradient(90deg, var(--energy, var(--acc)) 0 4px, transparent 4px 8px);
+    animation:
+      stubGrow 0.3s steps(5, end) both,
+      stubHum 0.6s 0.3s steps(2, end) infinite;
+  }
+  #list .slot.L > .stub {
+    left: auto;
+    right: 50%;
+    transform-origin: 100% 50%;
+  }
+  #list .slot > .stub::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    right: -4px;
+    width: 8px;
+    height: 8px;
+    background: var(--energy, var(--acc));
+  }
+  #list .slot.L > .stub::after {
+    right: auto;
+    left: -4px;
+  }
+  @keyframes stubGrow {
+    from {
+      scale: 0 1;
+    }
+  }
+  @keyframes stubHum {
+    50% {
+      opacity: 0.5;
+    }
+  }
+  html.calm #list .slot > .stub {
+    animation: none;
+  }
+}

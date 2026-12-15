@@ -1,4 +1,3 @@
-import { q } from '../../core/util'
 // Doing things to cards: done, reps, undo, the timer.
 import type { Item } from '../../core/types'
 import { D, DATE, cur, gap, isPlay, isRep, rest, tOf, tid } from '../../core/plan'
@@ -7,9 +6,29 @@ import { nextRep, tapRep, type RepResult } from '../../core/reps'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, save, writeRest, writeTimer } from '../../core/store'
 import { autoSideId, completedFlipSide } from '../../core/timeline'
+import { q } from '../../core/util'
 import { ding, unlockAudio } from '../../fx/sound'
 import { render } from '../render'
 import { currentXP, popXP, xpForTodayItem } from '../xp/xp'
+import { vibrate } from './dom'
+
+/** Apply auto-side completion flip when a non-alternating auto-side mode is active. */
+function applyDoneSide(it: Item) {
+  const mode = autoSideId(S.set.autoSide)
+  if (mode !== 'alt') it.side = completedFlipSide(it.side || 'R', mode)
+}
+
+/** Reset a finished item's completion timestamps and rep progress back to open (`todo`). */
+export function resetToTodo(it: Item) {
+  it.status = 'todo'
+  delete it.doneAt
+  delete it.early
+  it.startAt = null
+  if (isRep(it)) {
+    it.repsDone = 0
+    it.repLog = []
+  }
+}
 
 /** Snapshot XP before completing `it` (handles `toggleCheck` setting `status = 'done'` right before `markDone`). */
 function xpBeforeComplete(it: Item) {
@@ -66,10 +85,7 @@ export function markDone(it: Item) {
   const wasCur = cur()?.id === it.id
   it.status = 'done'
   it.doneAt = Date.now()
-  {
-    const mode = autoSideId(S.set.autoSide)
-    if (mode !== 'alt') it.side = completedFlipSide(it.side || 'R', mode)
-  }
+  applyDoneSide(it)
   if (isRep(it)) it.repsDone = it.reps
   if (!D().startedAt || !wasCur) {
     it.early = true
@@ -102,10 +118,7 @@ export function finishRead(it: Item) {
   it.repsDone = it.reps
   it.status = 'done'
   it.doneAt = Date.now()
-  {
-    const mode = autoSideId(S.set.autoSide)
-    if (mode !== 'alt') it.side = completedFlipSide(it.side || 'R', mode)
-  }
+  applyDoneSide(it)
   if (!D().startedAt || !wasCur) {
     it.early = !wasCur
   }
@@ -142,9 +155,7 @@ export function nope(r: HTMLElement) {
     ],
     { duration: 360, easing: 'ease-out' },
   )
-  try {
-    navigator.vibrate && navigator.vibrate([30, 40, 30])
-  } catch (e) {}
+  vibrate([30, 40, 30])
 }
 /** Refuse an edit on a leaf: shake it and say why in a short note on the card. */
 export function refuse(r: HTMLElement, why: string) {
@@ -160,14 +171,7 @@ export function refuse(r: HTMLElement, why: string) {
   setTimeout(() => t.remove(), 2600)
 }
 export function undo(it: Item) {
-  it.status = 'todo'
-  delete it.doneAt
-  delete it.early
-  it.startAt = null
-  if (isRep(it)) {
-    it.repsDone = 0
-    it.repLog = []
-  }
+  resetToTodo(it)
   if (S.timer) stopTimer()
   stopRest()
   save()

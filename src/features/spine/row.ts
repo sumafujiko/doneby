@@ -340,6 +340,69 @@ function resizeHandlesHTML(it: Item) {
     .join('')
 }
 
+/** Unfinished saved draft leaf: renders as a real keyed .row so drag, resize, snip, and 3D swipe all work. */
+function draftRowHTML(
+  it: Item,
+  side: string,
+  tier: string,
+  past: boolean,
+  play: boolean,
+  time: string,
+  startMs: number | undefined,
+) {
+  const minor = it.w === 'minor'
+  return (
+    '<div class="row ' +
+    side +
+    (it.w === 'xl' ? ' xl' : it.w === 'major' ? ' big' : '') +
+    (minor ? ' minor' : '') +
+    ' draft' +
+    (past ? ' past' : '') +
+    (atNight(startMs) ? ' night' : '') +
+    '" data-id="' +
+    esc(it.id) +
+    '" data-tier="' +
+    tier +
+    '"' +
+    gridStyle(it) +
+    '>' +
+    breakHTML(it, false, play) +
+    '<span class="node"></span><div class="it"><span class="lnk">' +
+    branchHTML(it.w, it.id, treeStyleId(S.set.treeStyle)) +
+    '</span>' +
+    '<button class="lsnip" aria-label="Snip unfinished leaf from plan" title="Snip leaf">' +
+    SCISSORS +
+    '</button>' +
+    '<span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
+    '<span class="swz" aria-hidden="true">' +
+    SWZ +
+    '</span>' +
+    resizeHandlesHTML(it) +
+    '<button class="h" aria-label="Reorder unfinished leaf (drag, or use arrow keys)">' +
+    GRIP +
+    '<span class="vwz" aria-hidden="true">' +
+    VWZ +
+    '<i></i>' +
+    VWZ +
+    '</span></button>' +
+    '<div class="nm">' +
+    '<button class="pplus" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose what the new leaf is">' +
+    '<span class="pplusIc">' +
+    PLUS +
+    '</span><span class="pplusLbl">new leaf</span></button>' +
+    '<button class="px" aria-label="Remove unfinished leaf" title="Remove">✕</button>' +
+    '</div>' +
+    '<div class="tm" data-tip="' +
+    it.m +
+    ' min placeholder">' +
+    (time ? '<b>' + time + '</b>' : '') +
+    '<span class="ln">' +
+    it.m +
+    'm</span></div>' +
+    '</div></div>'
+  )
+}
+
 export function rowHTML(
   it: Item,
   p: ReturnType<typeof project>,
@@ -364,59 +427,7 @@ export function rowHTML(
   const time = done ? (it.early ? 'earlier' : hm(it.doneAt)) : isC ? 'now' : hm(p.map[it.id])
   const tier = rarityOf(it.w, findModule(moduleIdOf(it))?.rarity, it.rar)
 
-  // Unfinished saved draft leaf: renders as a real keyed .row so drag, resize, scissors snip, and 3D spine swipe all work
-  if (draft) {
-    return (
-      '<div class="row ' +
-      side +
-      (it.w === 'xl' ? ' xl' : it.w === 'major' ? ' big' : '') +
-      (minor ? ' minor' : '') +
-      ' draft' +
-      (past ? ' past' : '') +
-      (atNight(p.map[it.id]) ? ' night' : '') +
-      '" data-id="' +
-      esc(it.id) +
-      '" data-tier="' +
-      tier +
-      '"' +
-      gridStyle(it) +
-      '>' +
-      breakHTML(it, false, play) +
-      '<span class="node"></span><div class="it"><span class="lnk">' +
-      branchHTML(it.w, it.id, treeStyleId(S.set.treeStyle)) +
-      '</span>' +
-      '<button class="lsnip" aria-label="Snip unfinished leaf from plan" title="Snip leaf">' +
-      SCISSORS +
-      '</button>' +
-      '<span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
-      '<span class="swz" aria-hidden="true">' +
-      SWZ +
-      '</span>' +
-      resizeHandlesHTML(it) +
-      '<button class="h" aria-label="Reorder unfinished leaf (drag, or use arrow keys)">' +
-      GRIP +
-      '<span class="vwz" aria-hidden="true">' +
-      VWZ +
-      '<i></i>' +
-      VWZ +
-      '</span></button>' +
-      '<div class="nm">' +
-      '<button class="pplus" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose what the new leaf is">' +
-      '<span class="pplusIc">' +
-      PLUS +
-      '</span><span class="pplusLbl">new leaf</span></button>' +
-      '<button class="px" aria-label="Remove unfinished leaf" title="Remove">✕</button>' +
-      '</div>' +
-      '<div class="tm" data-tip="' +
-      it.m +
-      ' min placeholder">' +
-      (time ? '<b>' + time + '</b>' : '') +
-      '<span class="ln">' +
-      it.m +
-      'm</span></div>' +
-      '</div></div>'
-    )
-  }
+  if (draft) return draftRowHTML(it, side, tier, past, play, time, p.map[it.id])
 
   const nR = it.reps || 0,
     rsAll = isR ? rest(it) : 0

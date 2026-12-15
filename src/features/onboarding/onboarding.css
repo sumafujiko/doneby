@@ -161,42 +161,6 @@
     }
   }
 
-  /* ===== Intro pillars ===== */
-  .ob-pillars {
-    display: grid;
-    gap: 8px;
-  }
-  .ob-pil {
-    display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    column-gap: 10px;
-    padding: 9px 11px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    box-shadow: inset 2px 0 0 var(--acc);
-  }
-  .ob-pil b {
-    grid-row: 1 / -1;
-    align-self: center;
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-    color: var(--acc);
-  }
-  .ob-pil span {
-    font:
-      700 13px/1.25 'Space Grotesk',
-      sans-serif;
-    color: var(--ink);
-  }
-  .ob-pil small {
-    font:
-      400 11px/1.35 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-
   /* ===== Purpose chips & city/tz picker ===== */
   .ob-chips {
     display: flex;
@@ -243,18 +207,6 @@
   .ob-tzPill b {
     color: var(--ink);
     font-weight: 700;
-  }
-  .ob-fldLab {
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    color: var(--mut);
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-  }
-  .ob-city {
-    width: 100%;
-    border-radius: 0;
   }
 
   /* ===== Game-like interactive 24-hour pixel Wake/Bed clock ===== */
@@ -420,6 +372,7 @@
   .ob-clkFld input {
     width: 100%;
     border-radius: 0;
+    text-align: center;
   }
 
   /* the estimated sleep: a dim crackling arc of electric pixels (static with reduced motion) */
@@ -458,9 +411,6 @@
   }
   .ob-clkFld input.bad {
     outline: 2px solid var(--acc);
-  }
-  .ob-clkFld input {
-    text-align: center;
   }
   /* ===== Toggle row ===== */
   .ob-toggle {

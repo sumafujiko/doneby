@@ -2,7 +2,7 @@
 import { findModule, moduleIdOf } from '../../core/modules'
 import { DATE, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
-import { listDays } from '../../core/store'
+import { listDays, readKey, removeKey, writeKey } from '../../core/store'
 import type { Day, Item } from '../../core/types'
 import { levelFromXP, totalXP, xpForItem, type LevelInfo } from '../../core/xp'
 
@@ -36,21 +36,13 @@ export function currentXP(): LevelInfo {
 
 /** Whether the user has toggled "Unlock all skins" to preview/use locked bonus skins & sprites. */
 export function isUnlockAll(): boolean {
-  try {
-    return localStorage.getItem(UNLOCK_KEY) === '1'
-  } catch {
-    return false
-  }
+  return readKey(UNLOCK_KEY) === '1'
 }
 
-/** Persist the "Unlock all skins" toggle in localStorage. */
+/** Persist the "Unlock all skins" toggle via the storage backend. */
 export function setUnlockAll(on: boolean): void {
-  try {
-    if (on) localStorage.setItem(UNLOCK_KEY, '1')
-    else localStorage.removeItem(UNLOCK_KEY)
-  } catch {
-    /* storage blocked */
-  }
+  if (on) writeKey(UNLOCK_KEY, '1')
+  else removeKey(UNLOCK_KEY)
 }
 
 /**

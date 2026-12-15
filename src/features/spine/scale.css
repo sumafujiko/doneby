@@ -1,0 +1,875 @@
+/* Timeline scaling (spine/scale.ts): real-hour #skyWash + NOW sun/moon orb, #hours & .dayEdge rulers,
+   finish cut, night tail, free-time bands, zoom pulse/lens, past fold/wash, Day (zoomHour) & 24h (zoomDay)
+   proportional layouts, and wide/narrow responsive spine layouts. */
+@layer look {
+  /* ===== the spine to scale (spine/scale.ts) ===== */
+  body.scaled:not(.zoomFit) #preWake {
+    display: none;
+  }
+  body.scaled #list > .row[data-id] {
+    align-content: start;
+  }
+  /* Real-hour daylight → golden sunset → night sky wash (src/core/sun.ts + spine/scale.ts).
+     Layered at z-index 3: ABOVE spine trunk (#spineTrack: 0, #prog: 2, .node: 2) and finish roots
+     (.capRoots: 1), so they visually sit inside evening/night atmosphere, while leaf cards, reps,
+     hours, NOW root, and cap labels sit crisp and legible above at z-index 4+. */
+  #skyWash {
+    /* quiet on purpose: the sky is background; bare stretches of the spine stay recessed in fog,
+       and localized cutouts around active cards/markers are layered in spine/fog.css + spine/fog.ts */
+    position: absolute;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+    top: var(--st, 0px);
+    height: var(--sh, 0px);
+    z-index: 3;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      #000 8px,
+      #000 calc(100% - 8px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      #000 8px,
+      #000 calc(100% - 8px),
+      transparent 100%
+    );
+  }
+  @media (max-width: 719px) {
+    #skyWash {
+      --sx: 31px;
+    }
+  }
+  /* NOW on the sky: a crisp pixel horizon ray across the viewport, and the sun (or moon) beside the tree */
+  #skyWash > .skyNow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 6px;
+    margin-top: -3px;
+    background: linear-gradient(180deg, transparent 0 2px, var(--sky-now-ray) 2px 4px, transparent 4px 6px);
+    transition: top 1.2s steps(6, end);
+  }
+  #skyWash > .skyOrb {
+    position: absolute;
+    right: var(--orb-r, 24px);
+    width: 44px;
+    height: 32px;
+    margin-top: -16px;
+    opacity: 0.9;
+    transition: top 1.2s steps(6, end);
+    animation: orbBob 6s steps(3, end) infinite;
+  }
+  #skyWash > .skyOrb .spr {
+    position: static;
+  }
+  #skyWash > .skyOrb .sun {
+    position: absolute;
+    left: 14px;
+    top: 8px;
+    width: 16px;
+    height: 16px;
+    background: var(--sky-sun);
+    box-shadow:
+      -4px 0 0 0 var(--sky-sun-glow),
+      4px 0 0 0 var(--sky-sun-glow),
+      0 -4px 0 0 var(--sky-sun-glow),
+      0 4px 0 0 var(--sky-sun-glow);
+  }
+  @keyframes orbBob {
+    50% {
+      translate: 0 -4px;
+    }
+  }
+  html.calm #skyWash > .skyOrb,
+  html.calm #skyWash > .skyNow {
+    animation: none;
+    transition: none;
+  }
+  /* 4px square pixel dither applied directly to the sky gradient (zero effect where daylight is transparent) */
+  #skyWash::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: var(--sky-grad, none);
+    -webkit-mask-image: conic-gradient(at 2px 2px, #000 75%, rgb(0 0 0 / 0.56) 0);
+    -webkit-mask-size: 4px 4px;
+    mask-image: conic-gradient(at 2px 2px, #000 75%, rgb(0 0 0 / 0.56) 0);
+    mask-size: 4px 4px;
+  }
+  /* Keep interactive cards, rep/checklist subs, break chips, insert buttons, and cap controls above #skyWash (3) */
+  #list > .row > .it,
+  #list > .row > .subs,
+  #list > .row > .brk,
+  #list > .row > .lfoot {
+    position: relative;
+    z-index: 4;
+  }
+  #list > .row.drag {
+    z-index: 5;
+  }
+  .planSec > .add,
+  .planSec > .capB,
+  .planSec > .preWake {
+    position: relative;
+    z-index: 4;
+  }
+  #hours {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+  }
+  #hours i,
+  .dayEdge .hrs i {
+    position: absolute;
+    left: var(--sx, 50%);
+    width: 9px;
+    height: 1px;
+    translate: -50% 0;
+    background: var(--mut);
+  }
+  #hours b,
+  .dayEdge .hrs b {
+    position: absolute;
+    left: 12px;
+    top: -6px;
+    font:
+      700 9px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    white-space: nowrap;
+    padding: 1px 3px;
+    background: var(--bg);
+  }
+  .dayEdge {
+    position: relative;
+    --sx: 50%;
+    cursor: copy;
+    background-image: repeating-linear-gradient(180deg, var(--line) 0 3px, transparent 3px 7px);
+    background-size: 2px 100%;
+    background-position: calc(var(--sx) - 1px) 0;
+    background-repeat: no-repeat;
+  }
+  /* outside the zoom lens, leaves shrink toward the spine */
+  body.lensed #list > .row > .it {
+    transition: scale 0.3s steps(4, end);
+  }
+  body.lensed #list > .row.far > .it {
+    scale: 0.72;
+    opacity: 0.75;
+  }
+  body.lensed #list > .row.far.L > .it {
+    transform-origin: right center;
+  }
+  body.lensed #list > .row.far.R > .it {
+    transform-origin: left center;
+  }
+  /* the finish: a cut across the tree, free time below it down to bed */
+  #dayAfter .finCut {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 4;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 4px 0;
+    border-top: 2px dashed var(--acc);
+    font:
+      700 11px 'Space Mono',
+      monospace;
+    color: var(--acc);
+    pointer-events: none;
+  }
+  @media (min-width: 720px) {
+    #dayAfter .finCut {
+      border-top: 0;
+    }
+    #dayAfter .finCut::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: calc(50% - 50vw);
+      right: calc(50% - 50vw);
+      border-top: 2px dashed var(--acc);
+      pointer-events: none;
+    }
+  }
+  #dayAfter .finCut span {
+    color: var(--mut);
+    font-weight: 400;
+  }
+  #dayAfter .finCut b {
+    color: var(--confirm);
+    font-weight: 700;
+  }
+  /* after bedtime (24h and Day margins): the night, a fainter trunk */
+  #dayNight {
+    opacity: 0.55;
+    background-image: repeating-linear-gradient(180deg, var(--line) 0 2px, transparent 2px 8px);
+  }
+  /* the optional free-time filter: a full-width light hatched band over each real free stretch */
+  #freeBands {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+    z-index: 3;
+    pointer-events: none;
+  }
+  #freeBands .freeBand {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed color-mix(in srgb, var(--confirm) 68%, transparent);
+    border-bottom: 1px dashed color-mix(in srgb, var(--confirm) 68%, transparent);
+    background: repeating-conic-gradient(
+        color-mix(in srgb, var(--confirm) 11%, transparent) 0 25%,
+        transparent 0 50%
+      )
+      0 0 / 4px 4px;
+  }
+  #freeBands .freeBand span {
+    position: absolute;
+    top: 2px;
+    left: var(--fb-x, 16px);
+    padding: 1px 6px;
+    border: 1px solid color-mix(in srgb, var(--confirm) 45%, transparent);
+    background: var(--bg);
+    color: var(--confirm);
+    font:
+      700 10px/1.2 'Space Mono',
+      monospace;
+  }
+  @media (max-width: 719px) {
+    #freeBands .freeBand span {
+      left: auto;
+      right: 12px;
+    }
+  }
+  .pvBtn.freeSw[aria-pressed='true'] {
+    border-color: var(--confirm);
+    color: var(--confirm);
+  }
+  /* where a branch snaps off or joins: a small pixel flash */
+  .snapSpark {
+    position: fixed;
+    z-index: 61;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    background: var(--energy, var(--acc));
+    pointer-events: none;
+  }
+  /* the zoom pulse at the pointer: arrows burst north and south (in) or close up (out) */
+  .zoomPulse {
+    position: fixed;
+    z-index: 50;
+    pointer-events: none;
+    translate: -50% -50%;
+    display: grid;
+    justify-items: center;
+    color: var(--acc);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .zoomPulse b {
+    width: 22px;
+    height: 2px;
+    background: var(--acc);
+  }
+  .zoomPulse.in .n {
+    animation: zpN 0.42s steps(6, end) both;
+  }
+  .zoomPulse.in .s {
+    animation: zpS 0.42s steps(6, end) both;
+  }
+  .zoomPulse.out .n {
+    animation: zpS 0.42s steps(6, end) reverse both;
+  }
+  .zoomPulse.out .s {
+    animation: zpN 0.42s steps(6, end) reverse both;
+  }
+  @keyframes zpN {
+    from {
+      translate: 0 0;
+      opacity: 1;
+    }
+    to {
+      translate: 0 -26px;
+      opacity: 0;
+    }
+  }
+  @keyframes zpS {
+    from {
+      translate: 0 0;
+      opacity: 1;
+    }
+    to {
+      translate: 0 26px;
+      opacity: 0;
+    }
+  }
+  body.zooming #list > .row[data-id],
+  body.zooming .dayEdge {
+    transition: none;
+  }
+  /* Seamless vertical sky continuity across midnight day seams in 24h scale */
+  body.zoomDay #skyWash {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  /* the zoom lens's top and bottom bars across the tree */
+  .lensBar {
+    position: absolute;
+    z-index: 4;
+    height: 2px;
+    pointer-events: none;
+    background: repeating-linear-gradient(90deg, var(--acc) 0 6px, transparent 6px 10px);
+    animation: lensIn 0.3s steps(4, end);
+  }
+  .lensBar b {
+    position: absolute;
+    right: 0;
+    padding: 2px 6px;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+  }
+  .lensBar.top b {
+    bottom: 2px;
+  }
+  .lensBar.bot b {
+    top: 2px;
+  }
+  @keyframes lensIn {
+    from {
+      opacity: 0;
+      scale: 0.6 1;
+    }
+  }
+  .dayEdge .hrs {
+    position: relative;
+    z-index: 4;
+    display: block;
+  }
+  .dayEdge .tapAdd {
+    position: absolute;
+    z-index: 4;
+    left: calc(var(--sx) + 14px);
+    top: 0;
+    translate: 0 -50%;
+    padding: 3px 7px;
+    border: 1px dashed var(--acc);
+    background: var(--bg);
+    color: var(--acc);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .dayEdge:hover .tapAdd,
+  .dayEdge:focus-visible .tapAdd {
+    opacity: 1;
+  }
+  /* leaves after dark in the user's city (Settings.city, core/sun.ts): a cool dotted wash on the leaf only */
+  .row.night > .it {
+    background-image: conic-gradient(
+      at 1px 1px,
+      transparent 75%,
+      color-mix(in srgb, var(--night-leaf) 22%, transparent) 0
+    );
+    background-size: 5px 5px;
+  }
+
+  /* ===== past fold/wash ===== */
+  #list > .row.pastFold {
+    display: none;
+  }
+  #list > .row.pastWash > .it {
+    opacity: 0.55;
+    filter: grayscale(0.6);
+    -webkit-mask: linear-gradient(transparent, #000 60%);
+    mask: linear-gradient(rgb(0 0 0 / 0.35), #000 70%);
+  }
+  #list > .row.pastWash::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+    pointer-events: none;
+    background: repeating-conic-gradient(
+        color-mix(in srgb, var(--mut) 16%, transparent) 0 25%,
+        transparent 0 50%
+      )
+      0 0 / 4px 4px;
+  }
+
+  /* ===== Day and 24h, to scale: a leaf starts at its start time and is as tall as its own length ===== */
+  /* the break chip belongs to the time before the leaf: lift it out of the row so the leaf sits at its start */
+  body.zoomHour #list > .row > .brk {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 22px;
+    min-height: 0;
+    translate: 0 -100%;
+    z-index: 3;
+  }
+  body.zoomHour #list > .row,
+  body.zoomDay #list > .row {
+    align-content: start;
+  }
+  body.zoomHour #list > .row > .it {
+    min-height: 0;
+    height: max(30px, var(--dh, 30px));
+    grid-template-rows: minmax(0, 100%);
+    padding-top: 2px;
+    padding-bottom: 2px;
+    overflow: visible;
+    transition:
+      height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+      width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  body.zoomHour #list > .row > .it > .nm {
+    overflow: hidden;
+    max-height: 100%;
+    align-self: center;
+  }
+  body.zoomHour #list > .row > .it > .tm {
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+    padding: 0 6px;
+    align-self: center;
+  }
+  body.zoomHour #list > .row > .it > .tm[data-tip]:hover {
+    overflow: visible;
+  }
+  body.zoomHour #list > .row:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+    font-size: clamp(14px, calc(var(--dh, 44px) * 0.42), 26px);
+    line-height: 1;
+    margin-bottom: 1px;
+  }
+  body.zoomHour #list > .row > .it > .tm .ln {
+    font-size: 10px;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  body.zoomHour #list > .row > .it > .tm .rsum {
+    display: none;
+  }
+  body.zoomHour #list > .row > .it > .h {
+    min-height: 0;
+    max-height: 100%;
+  }
+  body.zoomHour #list > .row > .it .nm .dd {
+    margin-top: 3px;
+  }
+  /* a short leaf to scale: one compact line (title + time), the rest tucked away without clipping .lnk/.crn */
+  body.zoomHour #list > .row.slim > .it {
+    grid-template-rows: minmax(0, 100%);
+    align-items: center;
+    padding-top: 0;
+    padding-bottom: 0;
+    gap: 4px;
+  }
+  body.zoomHour #list > .row.slim > .it > .nm {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+  }
+  body.zoomHour #list > .row.slim > .it > .nm .tn {
+    white-space: nowrap;
+  }
+  body.zoomHour #list > .row.slim > .it > .nm .icw {
+    width: 22px;
+    height: 22px;
+  }
+  body.zoomHour #list > .row.slim > .it > .nm .ic {
+    font-size: 14px;
+  }
+  body.zoomHour #list > .row.slim > .it > .tm {
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  body.zoomHour #list > .row.slim:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+    font-size: 16px;
+    line-height: 1;
+    margin-bottom: 0;
+  }
+  body.zoomHour #list > .row.slim > .it > .h {
+    min-height: 24px;
+  }
+  body.zoomHour #list > .row.done.slim > .it > .tick {
+    width: 22px;
+    height: 22px;
+    min-height: 22px;
+  }
+  body.zoomHour #list > .row.slim > .it > .rsz.rt {
+    display: none;
+  }
+  body.zoomHour #list > .row.slim > .it > .rsz.rb {
+    width: 16px;
+    height: 16px;
+  }
+  body.zoomHour #list > .row.slim > .it > .tm small,
+  body.zoomHour #list > .row.slim > .it > .tm .ln,
+  body.zoomHour #list > .row.slim > .it > .nm .dd,
+  body.zoomHour #list > .row.slim > .it > .nm .rtag,
+  body.zoomHour #list > .row.slim > .it > .nm .gtag,
+  body.zoomHour #list > .row.slim > .it > .nm .gtagw,
+  body.zoomHour #list > .row.slim > .it > .nm .ctag,
+  body.zoomHour #list > .row.slim > .it > .nm small.tv,
+  body.zoomHour #list > .row.slim > .it > .rail {
+    display: none;
+  }
+  /* Day scale rep sub-cards: sleek proportional height and tighter rest gaps */
+  body.zoomHour #list > .row > .subs {
+    margin-top: 2px;
+  }
+  body.zoomHour #list > .row > .subs .sgrid {
+    --cg: 8px;
+  }
+  body.zoomHour #list > .row > .subs .sgrid.r0 {
+    --cg: 2px;
+  }
+  body.zoomHour #list > .row > .subs .sgrid > .set,
+  body.zoomHour #list > .row > .subs .sqw > .set.rbar {
+    min-height: 22px;
+    height: 22px;
+    padding: 0 6px;
+    font-size: 9px;
+  }
+  body.zoomHour #list > .row > .subs .sgrid.multi > .set {
+    min-height: 20px;
+    height: 20px;
+  }
+  body.zoomHour #list > .row > .subs .sgrid > .set b {
+    font-size: 11px;
+  }
+  body.zoomHour #list > .row > .subs .sgrid .hg {
+    width: 7px;
+    height: 4px;
+  }
+  body.zoomHour #list > .row.slim > .subs .sgrid > .set,
+  body.zoomHour #list > .row.slim > .subs .sqw > .set.rbar {
+    min-height: 18px;
+    height: 18px;
+    padding: 0 4px;
+    justify-content: center;
+  }
+  body.zoomHour #list > .row.slim > .subs .sgrid > .set > span {
+    display: none;
+  }
+  html.calm body.zoomHour #list > .row > .it,
+  html.calm body.zoomHour #list > .row > .subs,
+  html.calm body.zoomHour #list > .row > .subs .set,
+  body.zooming #list > .row > .subs,
+  body.zooming #list > .row > .subs .set {
+    transition: none;
+  }
+
+  /* ===== 24 hours: the whole day on one screen, leaves compact and narrower ===== */
+  body.zoomDay #list > .row > .brk,
+  body.zoomDay #list > .row > .lfoot,
+  body.zoomDay #list > .row > .it > .rsz {
+    display: none;
+  }
+  body.zoomDay #list > .row > .it {
+    min-height: 0;
+    height: max(20px, var(--dh, 20px));
+    width: max(132px, calc(var(--cw) * 62%));
+    max-width: 100%;
+    grid-template-rows: 100%;
+    align-items: center;
+    gap: 4px;
+    padding: 0 3px;
+    overflow: visible;
+  }
+  body.zoomDay #list > .row:not(.done) > .it:has(> button.h) {
+    grid-template-columns: 4px minmax(0, 1fr) auto 20px;
+  }
+  body.zoomDay #list > .row:not(.done) > .it:has(> button.h):has(> .tick) {
+    grid-template-columns: 4px minmax(0, 1fr) auto 40px;
+  }
+  body.zoomDay #list > .row:not(.done) > .it:has(> span.h) {
+    grid-template-columns: 4px minmax(0, 1fr) auto 4px;
+  }
+  body.zoomDay #list > .row.done > .it {
+    grid-template-columns: 4px minmax(0, 1fr) auto 22px;
+    padding-inline: 3px;
+  }
+  body.zoomDay #list > .row.done > .it > .tick {
+    width: 16px;
+    height: 16px;
+    min-height: 16px;
+  }
+  body.zoomDay #list > .row.done > .it > .tick .pxchk {
+    width: 9px;
+    height: 6px;
+  }
+  body.zoomDay #list > .row > .it > span.h {
+    width: 4px;
+  }
+  body.zoomDay #list > .row > .it > button.h {
+    width: 18px;
+  }
+  /* the branch decoration steps back so the timeline reads first */
+  body.zoomDay #list > .row > .it > .lnk,
+  body.zoomDay #list > .row > .node {
+    opacity: 0.65;
+  }
+  body.zoomDay #list > .row > .it > .h,
+  body.zoomDay #list > .row > .it > .nm,
+  body.zoomDay #list > .row > .it > .tm {
+    min-height: 0;
+    max-height: 100%;
+    padding-top: 0;
+    padding-bottom: 0;
+    align-self: center;
+  }
+  body.zoomDay #list > .row > .it > .tm {
+    padding-inline: 2px;
+    max-width: 44cqw;
+  }
+  body.zoomDay #list > .row:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+    font-size: clamp(11px, calc(var(--dh, 20px) * 0.48), 22px);
+    line-height: 1;
+  }
+  body.zoomDay #list > .row > .it > .tm .ln,
+  body.zoomDay #list > .row > .it > .nm .dd,
+  body.zoomDay #list > .row > .it > .nm .rtag,
+  body.zoomDay #list > .row > .it > .nm .gtag,
+  body.zoomDay #list > .row > .it > .nm .gtagw,
+  body.zoomDay #list > .row > .it > .nm .ctag,
+  body.zoomDay #list > .row > .it > .nm small.tv,
+  body.zoomDay #list > .row > .it > .tm small,
+  body.zoomDay #list > .row > .it > .rail,
+  body.zoomDay #list > .row > .it > .swz,
+  body.zoomDay #list > .row > .it > .nm .icw {
+    display: none;
+  }
+  body.zoomDay #list > .row:is(.minor, .big, .xl, [data-id]) > .it > .nm {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    font-size: 12px;
+  }
+  @media (min-width: 720px) {
+    body.zoomDay #list > .row.L > .it > .nm {
+      justify-content: flex-end;
+    }
+  }
+  body.zoomDay #list > .row > .it > .nm .tt {
+    line-height: 1.15;
+    min-height: 0;
+    height: auto;
+    padding-top: 0;
+    padding-bottom: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  body.zoomDay #list > .row > .it > .nm .tn {
+    white-space: nowrap;
+  }
+  /* 24h scale rep & checklist sub-cards: match parent card width and scale down cleanly */
+  body.zoomDay #list > .row > .subs {
+    width: max(132px, calc(var(--cw) * 62%));
+    max-width: 100%;
+    margin-top: 2px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid {
+    --cg: 5px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid.r0 {
+    --cg: 2px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid > .set,
+  body.zoomDay #list > .row > .subs .sqw > .set.rbar {
+    min-height: 16px;
+    height: 16px;
+    padding: 0 4px;
+    justify-content: center;
+    gap: 2px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid.multi > .set {
+    min-height: 14px;
+    height: 14px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid > .set b {
+    font-size: 10px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid > .set > span,
+  body.zoomDay #list > .row > .subs .set.rbar > span:not(.sgs) {
+    display: none;
+  }
+  body.zoomDay #list > .row > .subs .set > .scrn {
+    --scl: 3px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid .hg {
+    width: 5px;
+    height: 3px;
+    padding: 0;
+  }
+  body.zoomDay #list > .row > .subs .sgrid > .rgap span {
+    padding: 0 2px;
+  }
+  body.zoomDay #list > .row > .subs .set.rbar b {
+    font-size: 9px;
+    padding: 0 4px;
+  }
+  body.zoomDay #list > .row > .subs.chks > .chk {
+    min-height: 18px;
+    padding: 1px 5px;
+    font-size: 11px;
+    gap: 5px;
+  }
+  body.zoomDay #list > .row > .subs.chks > .chk .cbox {
+    width: 11px;
+    height: 11px;
+  }
+
+  /* ===== wide layout (two-sided spine) ===== */
+  @media (min-width: 720px) {
+    .row.L > .it {
+      direction: rtl;
+      padding-left: 8px;
+      padding-right: 0;
+    }
+    .row.L > .it > * {
+      direction: ltr;
+    }
+    .row.L .tm {
+      align-items: flex-start;
+      text-align: left;
+    }
+    .row.L .nm {
+      text-align: right;
+    }
+    .row.L .tt {
+      flex-direction: row-reverse;
+    }
+    .row.L .dd {
+      margin-left: auto;
+    }
+    .row.L > .it,
+    .row.L > .subs,
+    .row.L > .lfoot {
+      justify-self: end;
+    }
+    .row.L > .it > .rsz {
+      right: auto;
+      left: 0;
+      transform: scaleX(-1);
+    }
+    .row.L > .it > .rsz.rt {
+      transform: scale(-1, -1);
+    }
+    .row.L > .it > .szok {
+      right: 8px;
+    }
+    .swz {
+      display: flex;
+    }
+    .row.L > .it > .swz {
+      left: auto;
+      right: 0;
+      padding: 0 10px 0 0;
+      justify-content: flex-end;
+      -webkit-mask-image: linear-gradient(270deg, #000, transparent);
+      mask-image: linear-gradient(270deg, #000, transparent);
+    }
+    .row.L > .it > .swz svg {
+      scale: -1 1;
+    }
+    .row.zin > .it > .swz,
+    .row[data-turning] > .it > .swz {
+      opacity: 1;
+    }
+    .row.L button.hd {
+      flex-direction: row-reverse;
+      padding: 2px 0 2px 4px;
+    }
+    .row.L .icw .cog {
+      right: auto;
+      left: -4px;
+    }
+  }
+
+  /* ===== narrow / phone layout (left-aligned spine) ===== */
+  @media (max-width: 719px) {
+    .row {
+      grid-template-columns: 30px minmax(0, 1fr);
+      grid-template-areas: 'b b' 'n c' '. s' '. f';
+    }
+    .row.L > .it,
+    .row.R > .it {
+      grid-area: c;
+    }
+    .row.L > .subs,
+    .row.R > .subs {
+      grid-area: s;
+    }
+    .row.L > .lfoot,
+    .row.R > .lfoot {
+      grid-area: f;
+      justify-self: start;
+    }
+    #list::before {
+      left: 15px;
+    }
+    .row.L > .it > .rail {
+      left: -1px;
+      right: auto;
+    }
+    .slot::after {
+      left: 15px;
+    }
+    .row > .land {
+      display: none;
+    }
+    .row > .it > .fade {
+      -webkit-mask-image: linear-gradient(270deg, transparent 45%, #000 92%);
+      mask-image: linear-gradient(270deg, transparent 45%, #000 92%);
+    }
+    .modeSw button {
+      padding: 0 8px;
+      letter-spacing: 0.3px;
+    }
+    .rstT {
+      margin-left: auto;
+      padding: 0 6px;
+    }
+    .row:not(.done) > .it:has(> button.h) {
+      grid-template-columns: 10px minmax(0, 1fr) auto 30px;
+    }
+    #list .slot > .stub,
+    #list .slot.L > .stub {
+      left: 15px;
+      right: auto;
+      transform-origin: 0 50%;
+    }
+    #list .slot.L > .stub::after {
+      left: auto;
+      right: -4px;
+    }
+  }
+}

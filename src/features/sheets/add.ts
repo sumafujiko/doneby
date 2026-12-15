@@ -13,7 +13,7 @@ import { advance } from '../spine/actions'
 import { openImport } from '../io/io'
 import { openModule, openModules } from '../modules/modules'
 import { openPlans } from '../plans/plans'
-import { closePopover, openPopover } from './popover'
+import { closePopover, openPopover, visibleAnchor } from './popover'
 import { bindPressGroup, bindSheetTabs, chipRow, closeSheet, sheet, stepper } from './sheet'
 
 const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'anchor' }
@@ -257,14 +257,6 @@ function bindQuickOneOff(root: HTMLElement, getW: () => Size, add: (tpl: CardTpl
     saveSet()
     add(Object.assign({ extra: true }, o))
   }
-}
-
-function visibleAnchor(el: HTMLElement | null): HTMLElement | null {
-  if (!el || !el.isConnected) return null
-  const r = el.getBoundingClientRect()
-  if (r.width === 0 || r.height === 0) return null
-  if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return null
-  return el
 }
 
 function defaultAddAnchor(afterId?: string): HTMLElement | null {

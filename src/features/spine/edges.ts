@@ -1,0 +1,173 @@
+// Spine clock-face tick rendering, interactive empty day edges (#dayBefore/#dayAfter/#dayNight),
+// finish-to-bedtime cut label, and optional free-time overlay bands (#freeBands).
+import { isViewingToday } from '../../core/plan'
+import { S } from '../../core/state'
+import { buildClockTicks, type TickAnchor } from '../../core/ticks'
+import { hm } from '../../core/time'
+import type { TimeSpan } from '../../core/timeline'
+import { $ } from '../../core/util'
+import { ADD_EARLIER, openAdd, setAddAt } from '../sheets/add'
+import { scaleState, tIn, yIn, type Seg } from './scaleState'
+
+export interface TickRenderOpts {
+  dayStartMs: number
+  dayEndMs: number
+  anchors: TickAnchor[]
+  excludeStart?: boolean
+  excludeEnd?: boolean
+  hasBefore?: boolean
+  hasAfter?: boolean
+}
+
+/** Render clock-face major/minor/dynamic tick markup for one spine segment container. */
+export function renderTicks(segs: Seg[], from: number, to: number, opts: TickRenderOpts): string {
+  const list = buildClockTicks({
+    segs,
+    from,
+    to,
+    dayStartMs: opts.dayStartMs,
+    dayEndMs: opts.dayEndMs,
+    anchors: opts.anchors,
+    excludeStart: opts.excludeStart,
+    excludeEnd: opts.excludeEnd,
+    hasBefore: opts.hasBefore,
+    hasAfter: opts.hasAfter,
+  })
+  let h = ''
+  for (const tk of list) {
+    const y = Math.round(tk.y)
+    if (tk.kind === 'major') {
+      h += '<i class="tk tk-major" style="top:' + y + 'px"><b>' + tk.label + '</b></i>'
+    } else if (tk.kind === 'minor') {
+      h += '<i class="tk tk-minor" style="top:' + y + 'px"></i>'
+    } else {
+      const src = tk.source ? ' tk-src-' + tk.source : ''
+      h += '<i class="tk tk-dyn' + src + '" style="top:' + y + 'px"><b>' + tk.label + '</b></i>'
+    }
+  }
+  return h
+}
+
+/** An empty stretch of the day (before the plan or after it), drawn to scale, that adds a task where tapped. */
+export function renderEdge(
+  id: string,
+  t0: number,
+  t1: number,
+  before: boolean,
+  ppm: number,
+  tickOpts: TickRenderOpts,
+  extra = '',
+  /** for a stretch below the plan: the node it hangs under (finish for the free tail, bedtime for the night) */
+  under: Element | null = null,
+): Seg[] {
+  let el = document.getElementById(id)
+  if (!el) {
+    el = document.createElement('div')
+    el.id = id
+    el.className = 'dayEdge'
+    el.setAttribute('role', 'button')
+    el.tabIndex = 0
+    const list = $('list')
+    if (before) list.before(el)
+    else (under ?? list).after(el)
+  } else if (!before && under && under.nextElementSibling !== el) under.after(el)
+  if (t1 <= t0 || ppm <= 0) {
+    el.style.height = '0px'
+    el.hidden = true
+    el.innerHTML = ''
+    return []
+  }
+  const y = ((t1 - t0) / 6e4) * ppm
+  const segs: Seg[] = [{ t0, t1, y0: 0, y1: y }]
+  const h = Math.round(y)
+  el.style.height = h + 'px'
+  el.hidden = h < 8
+  el.setAttribute('aria-label', before ? 'Add a task earlier in the day' : 'Add a task later in the day')
+  el.innerHTML =
+    extra +
+    '<span class="hrs">' +
+    renderTicks(segs, t0, t1, tickOpts) +
+    '</span><span class="tapAdd" aria-hidden="true">+ add</span>'
+  // snap to the quarter hour
+  const at = (yy: number) => Math.round((tIn(segs, yy) ?? t0) / 9e5) * 9e5
+  el.onpointermove = e => {
+    const r = el!.getBoundingClientRect(),
+      yy = e.clientY - r.top
+    const tag = el!.querySelector<HTMLElement>('.tapAdd')!
+    tag.style.top = Math.round(yy) + 'px'
+    tag.textContent = '+ add at ' + hm(at(yy))
+  }
+  el.onclick = e => {
+    const r = el!.getBoundingClientRect()
+    if (before) {
+      setAddAt(at(e.clientY - r.top))
+      openAdd(ADD_EARLIER)
+    } else openAdd()
+  }
+  el.onkeydown = e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      if (before) openAdd(ADD_EARLIER)
+      else openAdd()
+    }
+  }
+  return segs
+}
+
+const formatSpan = (ms: number) => {
+  const m = Math.max(0, Math.round(ms / 6e4))
+  return (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm'
+}
+
+/** The finish: a cut across the tree where the plan ends, then free time down to bed. */
+export function renderFinishCut(last: number, bed: number, freeMin: number): string {
+  const total = Math.round(freeMin)
+  const freeLbl = isViewingToday() ? ' free today' : ' free'
+  return (
+    '<span class="finCut"><span>' +
+    formatSpan(bed - last) +
+    ' until bed' +
+    (total > Math.round((bed - last) / 6e4) + 4 ? ' · <b>' + formatSpan(total * 6e4) + freeLbl + '</b>' : '') +
+    '</span></span>'
+  )
+}
+
+/**
+ * The optional free-time filter (Settings.freeView, the `free` toggle beside the scale switch): a light band over each
+ * real free stretch of the day (core/timeline.ts freeWindows), at the same heights as the hour ruler. Off by default.
+ */
+export function renderFreeBands(list: HTMLElement, windows: TimeSpan[]): void {
+  const sec = list.parentElement
+  let host = document.getElementById('freeBands')
+  const { page } = scaleState
+  if (!sec || !S.set.freeView || !windows.length || !page.length) {
+    host?.remove()
+    return
+  }
+  if (!host) {
+    host = document.createElement('div')
+    host.id = 'freeBands'
+    host.setAttribute('aria-hidden', 'true')
+    sec.appendChild(host)
+  }
+  const sr = sec.getBoundingClientRect()
+  const hr = host.getBoundingClientRect()
+  const top = sr.top + scrollY
+  host.style.setProperty('--fb-x', Math.max(12, Math.round(sr.left - hr.left + 8)) + 'px')
+  host.innerHTML = windows
+    .map(w => {
+      const y0 = yIn(page, w.t0),
+        y1 = yIn(page, w.t1)
+      if (y0 === null || y1 === null || y1 - y0 < 6) return ''
+      return (
+        '<i class="freeBand" style="top:' +
+        Math.round(y0 - top) +
+        'px;height:' +
+        Math.round(y1 - y0) +
+        'px"><span>free · ' +
+        formatSpan(w.t1 - w.t0) +
+        '</span></i>'
+      )
+    })
+    .join('')
+}

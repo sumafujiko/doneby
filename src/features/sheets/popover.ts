@@ -290,3 +290,24 @@ export function isPopoverOpen(id?: string): boolean {
 export function popoverBox(): HTMLElement | null {
   return active ? active.body : null
 }
+
+/** Return `el` only when connected and visibly intersecting the viewport, else `null`. */
+export function visibleAnchor(el: HTMLElement | null): HTMLElement | null {
+  if (!el || !el.isConnected) return null
+  const r = el.getBoundingClientRect()
+  if (r.width === 0 || r.height === 0) return null
+  if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return null
+  return el
+}
+
+/** Resolve an optional element/event anchor, falling back to a laid-out element by DOM id. */
+export function resolveAnchor(
+  anchor: HTMLElement | Event | null | undefined,
+  fallbackId: string,
+): HTMLElement | null {
+  const el =
+    anchor instanceof HTMLElement ? anchor : anchor === null ? null : document.getElementById(fallbackId)
+  if (!el || !el.isConnected) return null
+  const r = el.getBoundingClientRect()
+  return r.width > 0 || r.height > 0 ? el : null
+}

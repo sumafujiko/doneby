@@ -41,7 +41,10 @@ import { goToToday } from '../spine/scale'
 import { repSegs, start } from '../spine/tree'
 import { moduleIdOf, sizeName, userModule, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
+import { DIAL_TICKS_SVG, bindRing, setTicks } from './dial'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
+
+export { setTicks }
 
 /**
  * The scan band moves in whole 4px steps: its travel (the card's height rounded up to 4px, plus the band) and the
@@ -385,19 +388,6 @@ function renderMiniNow(
     doneLbl +
     '</button><button class="nowT" id="nowT" aria-expanded="false" aria-label="Show the full NOW card">▾</button></div>'
   $('done').onclick = () => (isR ? repDone(c) : markDone(c))
-  el.querySelectorAll<HTMLElement>('.nchk').forEach(b => {
-    b.onclick = () => {
-      const r = toggleCheck(c, +b.dataset.ci!)
-      if (r === 'none') return
-      if (r === 'completed') {
-        c.status = 'todo'
-        markDone(c)
-        return
-      }
-      save()
-      render()
-    }
-  })
   $('tbtn').onclick = toggleTimer
   $('nowT').onclick = toggleNow
 }
@@ -516,7 +506,7 @@ function renderFullNow(
     kit(c) +
     '</div><div class="nr">' +
     '<div class="ringbox" id="rb"><svg viewBox="0 0 220 220" id="ticks">' +
-    TICKS +
+    DIAL_TICKS_SVG +
     '<path class="hv" id="hv" d="M104 -2 L116 -2 L110 9 Z"/></svg><div class="tip" id="tip"></div>' +
     '<div class="c"><div><div class="clock" id="clock">' +
     fmt(rem) +
@@ -689,7 +679,6 @@ export function renderNow() {
     el.innerHTML = td.length
       ? '<p class="hint pre">' + esc(t(S.set.wake === false ? 'tapPlayHint' : 'tapWakeHint')) + '</p>'
       : ''
-    if ($('go')) $('go').onclick = start
     return
   }
   if (!c) {
@@ -715,46 +704,6 @@ function toggleNow() {
   renderNow()
   $('nowT')?.focus()
 }
-function bindRing(c: Item) {
-  const rb = $('rb'),
-    hv = $('hv'),
-    tip = $('tip'),
-    sv = $('ticks')
-  if (!rb) return
-  const at = (e: PointerEvent) => {
-    const r = rb.getBoundingClientRect(),
-      x = e.clientX - r.left - r.width / 2,
-      y = e.clientY - r.top - r.height / 2
-    let a = Math.atan2(x, -y)
-    if (a < 0) a += 2 * Math.PI
-    return { r, min: Math.max(1, Math.round((a / (2 * Math.PI)) * 60)) || 60 }
-  }
-  const mv = (e: PointerEvent) => {
-    const { r, min } = at(e),
-      aa = (min / 60) * 2 * Math.PI
-    hv.setAttribute('transform', 'rotate(' + min * 6 + ' 110 110)')
-    sv.querySelectorAll<HTMLElement>('.tk').forEach((t, i) => t.classList.toggle('pv', i < min))
-    tip.innerHTML = '<b>' + min + ' min</b>set length'
-    tip.style.left = r.width / 2 + Math.sin(aa) * r.width * 0.66 + 'px'
-    tip.style.top = r.height / 2 - Math.cos(aa) * r.height * 0.66 + 'px'
-    rb.classList.add('scrub')
-  }
-  rb.onpointermove = mv
-  rb.onpointerleave = () => {
-    rb.classList.remove('scrub')
-    sv.querySelectorAll<HTMLElement>('.tk.pv').forEach(t => t.classList.remove('pv'))
-  }
-  rb.onclick = e => {
-    if ((e.target as HTMLElement).closest('button')) return
-    const { min } = at(e)
-    c.m = min
-    if (S.timer && S.timer.id === tid(c)) S.timer.rang = false
-    rb.classList.remove('scrub')
-    ding(true)
-    save()
-    render()
-  }
-}
 /** Quick links on the card: from the user's module if they changed it, else the built-in ones. */
 const linksOf = (c: Item): { links?: [string, string][]; custom: boolean } => {
   const um = userModule(moduleIdOf(c))
@@ -774,51 +723,6 @@ const kit = (c: Item) => {
         ).join('') +
         '</div>'
     : ''
-}
-const TICKS =
-  '<circle class="o1" cx="110" cy="110" r="106"/><circle class="o2" cx="110" cy="110" r="84"/>' +
-  Array.from(
-    { length: 60 },
-    (_, i) =>
-      '<rect class="tk' +
-      (i % 5 ? '' : ' q') +
-      '" x="' +
-      (i % 5 ? 108.5 : 108) +
-      '" y="' +
-      (i % 5 ? 13 : 11) +
-      '" width="' +
-      (i % 5 ? 3 : 4) +
-      '" height="' +
-      (i % 5 ? 3 : 7) +
-      '" transform="rotate(' +
-      (i * 6 + 3) +
-      ' 110 110)"/>',
-  ).join('') +
-  [0, 90, 180, 270]
-    .map(a => '<line class="cx" x1="110" y1="0" x2="110" y2="8" transform="rotate(' + a + ' 110 110)"/>')
-    .join('') +
-  [45, 135, 225, 315]
-    .map(a => '<path class="br" d="M102 3 L110 0 L118 3" transform="rotate(' + a + ' 110 110)"/>')
-    .join('') +
-  [
-    ['00', 110, 30],
-    ['15', 190, 113],
-    ['30', 110, 196],
-    ['45', 30, 113],
-  ]
-    .map(([t, x, y]) => '<text class="ql" x="' + x + '" y="' + y + '">' + t + '</text>')
-    .join('') +
-  '<circle class="arc" id="arc" cx="110" cy="110" r="98" pathLength="60" stroke-dasharray="0 60" transform="rotate(-90 110 110)"/>'
-export function setTicks(rem: number) {
-  const sv = $('ticks')
-  if (!sv) return
-  const lit = Math.max(0, Math.min(60, Math.ceil(rem / 60000)))
-  const a = $('arc')
-  if (a) a.setAttribute('stroke-dasharray', Math.max(0, Math.min(60, rem / 60000)) + ' 60')
-  sv.querySelectorAll<HTMLElement>('.tk').forEach((t, i) => {
-    t.classList.toggle('on', i < lit)
-    t.classList.toggle('edge', i === lit - 1)
-  })
 }
 /** Live 1-second update for an active Play-mode rest countdown. Plays one soft chime at 00:00, never auto-starts. */
 export function tickRest() {

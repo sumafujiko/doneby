@@ -11,6 +11,7 @@ import { defaultRarityForSize, rarityDef } from '../../core/themes'
 import { q } from '../../core/util'
 import { render } from '../render'
 import { refuse } from './actions'
+import { isWide, rowEl, trackPointerDrag, vibrate } from './dom'
 
 const ORDER = SIZES
 export const SIZE_NAME: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'anchor' }
@@ -62,7 +63,8 @@ function flash(it: HTMLElement, w: Size) {
   setTimeout(() => t.remove(), 1300)
 }
 function confirm(id: string, w: Size) {
-  const it = q('.row[data-id="' + CSS.escape(id) + '"] > .it')
+  const r = rowEl(id)
+  const it = r ? q(':scope > .it', r) : null
   if (it) flash(it, w)
 }
 /** Crossing into a new size: the leaf pops (a quick swell and settle). */
@@ -88,7 +90,7 @@ export function setSize(it: Item, r: HTMLElement, w: Size) {
 
 /** Arrow keys on the corner: up or outward = bigger, down or inward = smaller across all 4 sizes. */
 export function sizeKey(e: KeyboardEvent, it: Item, r: HTMLElement) {
-  const L = r.classList.contains('L') && matchMedia('(min-width:720px)').matches
+  const L = r.classList.contains('L') && isWide()
   const up = e.key === 'ArrowUp' || e.key === (L ? 'ArrowLeft' : 'ArrowRight'),
     down = e.key === 'ArrowDown' || e.key === (L ? 'ArrowRight' : 'ArrowLeft')
   if (!up && !down) return
@@ -96,7 +98,7 @@ export function sizeKey(e: KeyboardEvent, it: Item, r: HTMLElement) {
   const i = ORDER.indexOf(it.w || 'mid') + (up ? 1 : -1)
   if (i < 0 || i >= ORDER.length) return
   setSize(it, r, ORDER[i])
-  q('.row[data-id="' + CSS.escape(it.id) + '"] .rsz')?.focus()
+  q('.rsz', rowEl(it.id) || document)?.focus()
 }
 
 /**
@@ -110,7 +112,7 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
   e.stopPropagation()
   const card = q('.it', r),
     w0: Size = it.w || 'mid',
-    out = r.classList.contains('L') && matchMedia('(min-width:720px)').matches ? -1 : 1,
+    out = r.classList.contains('L') && isWide() ? -1 : 1,
     ys = fromTop ? -1 : 1,
     x0 = e.clientX,
     y0 = e.clientY,
@@ -170,9 +172,7 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
         target = g.w
         setCls(r, target)
         pop(card)
-        try {
-          navigator.vibrate && navigator.vibrate(6)
-        } catch (_) {}
+        vibrate(6)
       }
     }
     if (fromTop) card.style.translate = '0 ' + Math.round(hStart - card.offsetHeight) + 'px'
@@ -180,10 +180,9 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
     paintHud(g.cols, g.rows, target, no ? SIZE_NAME[wanted] + ': remove reps' : '')
   }
 
+  let detach = () => {}
   const up = () => {
-    document.removeEventListener('pointermove', mv)
-    document.removeEventListener('pointerup', up)
-    document.removeEventListener('pointercancel', up)
+    detach()
     hud.remove()
     r.classList.remove('sizing')
     if (!moved) return
@@ -206,7 +205,5 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
     else if (target !== w0) confirm(it.id, target)
   }
 
-  document.addEventListener('pointermove', mv)
-  document.addEventListener('pointerup', up)
-  document.addEventListener('pointercancel', up)
+  detach = trackPointerDrag(mv, up)
 }

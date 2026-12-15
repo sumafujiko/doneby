@@ -230,10 +230,6 @@ export function collectFogRects(
   const preWake = sec.querySelector<HTMLElement>('#preWake:not([hidden]) .preWakeBar')
   if (preWake) push(localRect(preWake.getBoundingClientRect(), originX, originY, 4))
 
-  sec.querySelectorAll<HTMLElement>('.daySeam .daySeamBtn').forEach(btn => {
-    push(localRect(btn.getBoundingClientRect(), originX, originY, 6))
-  })
-
   const emptyCta = sec.querySelector<HTMLElement>('#list .empty .first')
   if (emptyCta) push(localRect(emptyCta.getBoundingClientRect(), originX, originY, 6))
 

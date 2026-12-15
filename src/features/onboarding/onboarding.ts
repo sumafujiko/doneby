@@ -3,6 +3,7 @@
 // and safe non-mutating Replay Sandbox support ({ replay: true }).
 import { D, keepChrono, tomorrowDate, viewDate } from '../../core/plan'
 import { isFreeTimeTitle } from '../../core/timeline'
+import { formatSpanMin } from '../../core/landingDemo'
 import { S } from '../../core/state'
 import { loadDay, save, saveSet, writeDay } from '../../core/store'
 import { CITIES, cityById, guessCity } from '../../core/sun'
@@ -32,23 +33,12 @@ const COMMITMENT_PRESETS: readonly (Omit<FixedCommitmentDraft, 'id'> & { icon: s
   { title: 'Free time', icon: '🌿', time: '19:00', minutes: 120 },
 ]
 
-/** A "Free time" block (any custom leaf with that title) counts as free time on the timeline. */
-const isFreeTitle = (t: string) => isFreeTimeTitle(t)
-
 function detectTimeZone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || ''
   } catch {
     return ''
   }
-}
-
-function fmtMins(m: number): string {
-  const h = Math.floor(m / 60)
-  const r = m % 60
-  if (h && r) return `${h}h ${r}m`
-  if (h) return `${h}h`
-  return `${r}m`
 }
 
 function makePinnedItem(c: FixedCommitmentDraft, dateStr: string): Item {
@@ -234,13 +224,13 @@ export function openOnboarding(opts?: { replay?: boolean }) {
           .map(
             c =>
               '<li class="ob-cItem' +
-              (isFreeTitle(c.title) ? ' free' : '') +
+              (isFreeTimeTitle(c.title) ? ' free' : '') +
               '"><b>' +
               esc(c.time) +
               '</b><span>' +
               esc(c.title) +
               '</span><i>' +
-              esc(fmtMins(c.minutes)) +
+              esc(formatSpanMin(c.minutes)) +
               '</i><button type="button" class="ob-cDel" data-del="' +
               esc(c.id) +
               '" aria-label="Remove ' +
@@ -367,7 +357,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
         COMMITMENT_PRESETS.map(
           (p, i) =>
             '<button type="button" class="ob-cPre' +
-            (isFreeTitle(p.title) ? ' free' : '') +
+            (isFreeTimeTitle(p.title) ? ' free' : '') +
             '" data-cp="' +
             i +
             '"><i aria-hidden="true">' +
@@ -527,7 +517,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
         commitments.sort((a, b) => a.time.localeCompare(b.time))
         titleIn.value = ''
         renderCommitments()
-        dialogue?.say(`Pinned ${t} at ${tm} (${fmtMins(m)}).`, 'cheer')
+        dialogue?.say(`Pinned ${t} at ${tm} (${formatSpanMin(m)}).`, 'cheer')
       }
 
       listEl.onclick = e => {

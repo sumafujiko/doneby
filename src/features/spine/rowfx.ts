@@ -5,6 +5,7 @@ import { save } from '../../core/store'
 import { esc, q } from '../../core/util'
 import { flipTo } from '../../fx/text'
 import { render } from '../render'
+import { isWide } from './dom'
 
 export interface SwappedRow {
   id: string
@@ -42,7 +43,7 @@ export function dust(list: HTMLElement, x: number, y: number, dir: number, k = 0
  * spine towards its side, overshoots a little and settles: a small "boop".
  */
 export function boop(n: HTMLElement) {
-  const L = n.classList.contains('L') && matchMedia('(min-width:720px)').matches,
+  const L = n.classList.contains('L') && isWide(),
     card = q(':scope > .it', n),
     node = q(':scope > .node', n),
     subs = q(':scope > .subs', n)
@@ -89,6 +90,19 @@ export function snipSparks(
 let snipToastTimer = 0
 /** Safe 5-second Undo toast after snipping a leaf off a branch so nothing is ever lost accidentally. */
 export function showSnipUndo(it: Item) {
+  showUndoToast(
+    'Snipped ' + title(it),
+    () => {
+      it.status = 'todo'
+      save()
+      render()
+    },
+    'snipUndo',
+  )
+}
+
+/** A 5-second toast with an Undo button (the same look as the snip toast): `undo` puts things back. */
+export function showUndoToast(msg: string, undo: () => void, btnId?: string) {
   document.getElementById('snipToast')?.remove()
   clearTimeout(snipToastTimer)
   const toast = document.createElement('div')
@@ -96,29 +110,11 @@ export function showSnipUndo(it: Item) {
   toast.className = 'snipToast'
   toast.setAttribute('role', 'status')
   toast.innerHTML =
-    '<span>Snipped ' + esc(title(it)) + '</span><button type="button" id="snipUndo">Undo</button>'
-  document.body.appendChild(toast)
-  const undoBtn = toast.querySelector<HTMLButtonElement>('#snipUndo')
-  if (undoBtn)
-    undoBtn.onclick = () => {
-      clearTimeout(snipToastTimer)
-      toast.remove()
-      it.status = 'todo'
-      save()
-      render()
-    }
-  snipToastTimer = window.setTimeout(() => toast.remove(), 5000)
-}
-
-/** A 5-second toast with an Undo button (the same look as the snip toast): `undo` puts things back. */
-export function showUndoToast(msg: string, undo: () => void) {
-  document.getElementById('snipToast')?.remove()
-  clearTimeout(snipToastTimer)
-  const toast = document.createElement('div')
-  toast.id = 'snipToast'
-  toast.className = 'snipToast'
-  toast.setAttribute('role', 'status')
-  toast.innerHTML = '<span>' + esc(msg) + '</span><button type="button">Undo</button>'
+    '<span>' +
+    esc(msg) +
+    '</span><button type="button"' +
+    (btnId ? ' id="' + esc(btnId) + '"' : '') +
+    '>Undo</button>'
   document.body.appendChild(toast)
   toast.querySelector('button')!.onclick = () => {
     clearTimeout(snipToastTimer)

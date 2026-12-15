@@ -32,7 +32,7 @@ import { hmin } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { advance, stopRest, stopTimer } from '../spine/actions'
-import { closePopover, togglePopover } from '../sheets/popover'
+import { closePopover, togglePopover, visibleAnchor } from '../sheets/popover'
 import { armClick, bindSheetTabs, closeSheet, sheet } from '../sheets/sheet'
 
 const savedPlans = (): SavedPlan[] => S.set.plans || []
@@ -335,14 +335,6 @@ function groupsTabHTML(
       : '<p class="hint">Add at least 2 activities to today to group consecutive leaves on the spine.</p>') +
     '</div>'
   )
-}
-
-function visibleAnchor(el: HTMLElement | null): HTMLElement | null {
-  if (!el || !el.isConnected) return null
-  const r = el.getBoundingClientRect()
-  if (r.width === 0 || r.height === 0) return null
-  if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return null
-  return el
 }
 
 function plansSheetHTML(

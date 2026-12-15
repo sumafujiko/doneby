@@ -4,8 +4,9 @@ import type { CardTpl, Day, Item } from './types'
 import { DEF } from './content'
 import { S } from './state'
 import { atDate, pad, today } from './time'
+import { dayKey, readJSON } from './backend'
 import { shiftDate } from './history'
-import { carryOver } from './dayroll'
+import { carryOver, type RollDay } from './dayroll'
 import { uid } from './util'
 import { migrate } from './migrate'
 import { isRepCard, minutesLeft, restOf } from './reps'
@@ -32,11 +33,7 @@ export const LIVE_DATE = (() => {
   d.setDate(d.getDate() - 1)
   const y = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
   try {
-    if (
-      typeof localStorage !== 'undefined' &&
-      carryOver(JSON.parse(localStorage.getItem('dp-' + y) || 'null'), Date.now())
-    )
-      return y
+    if (carryOver(readJSON<RollDay>(dayKey(y)), Date.now())) return y
   } catch {
     /* unreadable: open today */
   }
@@ -111,6 +108,8 @@ export const bedOf = (d: Day): number | undefined => {
   })
 }
 
+const emptyDay = (date: string): Day => ({ date, items: [], coffee: [], brief: {} })
+
 function normalizeDay(d: Day, date: string): Day {
   if (!d.date) d.date = date
   if (!d.items) d.items = []
@@ -123,7 +122,7 @@ function normalizeDay(d: Day, date: string): Day {
 export const D = (): Day => {
   const vd = viewDate()
   if (!S.day) {
-    S.day = S.days.get(vd) || ({ date: vd, brief: {} } as Day)
+    S.day = S.days.get(vd) || emptyDay(vd)
   }
   normalizeDay(S.day, vd)
   S.days.set(S.day.date || vd, S.day)
@@ -135,7 +134,7 @@ export const liveDay = (): Day => {
   if (isViewingToday()) return D()
   let d = S.days.get(LIVE_DATE)
   if (!d) {
-    d = normalizeDay({ date: LIVE_DATE, brief: {} } as Day, LIVE_DATE)
+    d = normalizeDay(emptyDay(LIVE_DATE), LIVE_DATE)
     S.days.set(LIVE_DATE, d)
   } else {
     normalizeDay(d, LIVE_DATE)
@@ -152,7 +151,7 @@ export function setViewedDay(date: string, loaded?: Day | null): Day {
   S.viewDate = date
   let next = S.days.get(date)
   if (!next) {
-    next = normalizeDay(loaded || ({ date, brief: {} } as Day), date)
+    next = normalizeDay(loaded || emptyDay(date), date)
     S.days.set(date, next)
   } else {
     normalizeDay(next, date)

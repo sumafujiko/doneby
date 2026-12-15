@@ -28,7 +28,13 @@ import { RARITY_XP, isStyleUnlocked, isThemeUnlocked } from '../../core/xp'
 import { mountSprite, playSprite } from '../../fx/sprite'
 import { render } from '../render'
 import { applyTheme } from '../settings/theme'
-import { closePopover, openPopover, repositionPopover, togglePopover } from '../sheets/popover'
+import {
+  closePopover,
+  openPopover,
+  repositionPopover,
+  resolveAnchor,
+  togglePopover,
+} from '../sheets/popover'
 import { bindPressGroup, bindSheetTabs, chipRow, swatchRow } from '../sheets/sheet'
 import { playCapSprite, renderCaps, syncCapSprites } from '../spine/caps'
 import { getSpriteArt } from '../spine/sprites'
@@ -46,17 +52,6 @@ const THEME_LABELS: Record<string, string> = {
   sakura: 'Sakura',
   biolum: 'Biolum',
   obsidian: 'Obsidian',
-}
-
-function resolveAnchor(
-  anchor: HTMLElement | Event | null | undefined,
-  fallbackId: string,
-): HTMLElement | null {
-  const el =
-    anchor instanceof HTMLElement ? anchor : anchor === null ? null : document.getElementById(fallbackId)
-  if (!el || !el.isConnected) return null
-  const r = el.getBoundingClientRect()
-  return r.width > 0 || r.height > 0 ? el : null
 }
 
 function effectiveStyle(level: number, unlockAll: boolean): TreeStyleId {

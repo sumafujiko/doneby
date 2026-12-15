@@ -2,9 +2,9 @@
 // so there is one source of truth for the day, the settings and the timer.
 import type { RestState } from './play'
 import type { Day, Settings, Timer } from './types'
+import type { ClaudeDb, ClaudeDictation, ClaudeDownloads, ClaudeSample } from './claudeRuntime'
 import { CAFES } from './content'
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export const S = {
   /** the currently viewed day (see D() for the always-ready version and liveDay() for today) */
   day: null as Day | null,
@@ -46,8 +46,8 @@ export const S = {
   /** last rendered HTML per row id, for keyed reconciliation */
   rowCache: new Map<string, string>(),
   // Claude artifact runtime capabilities; null outside Claude
-  db: null as any,
-  dl: null as any,
-  dict: null as any,
-  sample: null as any,
+  db: null as ClaudeDb | null,
+  dl: null as ClaudeDownloads | null,
+  dict: null as ClaudeDictation | null,
+  sample: null as ClaudeSample | null,
 }

@@ -266,12 +266,6 @@
     justify-content: center;
     gap: 6px;
   }
-  .nowRoot svg {
-    display: block;
-    width: 48px;
-    height: 18px;
-    color: var(--trunk-edge);
-  }
   .nowRoot .nrPill {
     display: inline-flex;
     align-items: center;
@@ -306,7 +300,7 @@
     inset: 2px;
     clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
     background:
-      linear-gradient(135deg, color-mix(in srgb, var(--now-hot) 35%, #fff) 0 35%, transparent 35%),
+      linear-gradient(135deg, color-mix(in srgb, var(--now-hot) 35%, var(--now-ink)) 0 35%, transparent 35%),
       linear-gradient(315deg, color-mix(in srgb, var(--now-hot) 55%, #000) 0 35%, transparent 35%),
       var(--now-hot);
     animation: gemPulse 1.4s steps(2) infinite;
@@ -317,7 +311,7 @@
     left: 4px;
     width: 2px;
     height: 2px;
-    background: #fff;
+    background: var(--now-ink);
     animation: gemGlint 2.8s steps(1) infinite;
   }
   @keyframes gemPulse {
@@ -370,10 +364,6 @@
     }
     .nowRoot .nrBar {
       justify-content: flex-start;
-    }
-    .nowRoot svg {
-      width: 28px;
-      height: 14px;
     }
   }
 

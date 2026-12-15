@@ -267,30 +267,23 @@ function phaseFromSpans(t: number, spans: { rise: number; set: number }[]): SkyP
   return 'night'
 }
 
-/**
- * Compute smooth daylight → golden sunset/twilight → night gradient stops across any clock span [t0, t1]
- * using real sunrise & sunset times for `city`.
- */
-export function skyGradientStops(t0: number, t1: number, city: { lat: number; lon: number }): SkyStop[] {
-  if (t1 <= t0) {
-    const phase = skyPhaseAt(t0, city)
-    const color =
-      phase === 'day'
-        ? SKY_COLORS.day
-        : phase === 'dawn'
-          ? SKY_COLORS.dawn
-          : phase === 'dusk'
-            ? SKY_COLORS.dusk
-            : SKY_COLORS.night
-    return [
-      { pos: 0, t: t0, phase, color },
-      { pos: 1, t: t0, phase, color },
-    ]
-  }
-  const pts = solarControlPoints(t0, t1, city)
+const skyColorForPhase = (phase: SkyPhase): string =>
+  phase === 'day'
+    ? SKY_COLORS.day
+    : phase === 'dawn'
+      ? SKY_COLORS.dawn
+      : phase === 'dusk'
+        ? SKY_COLORS.dusk
+        : SKY_COLORS.night
+
+function stopsFromControlPoints(
+  t0: number,
+  t1: number,
+  pts: SkyPoint[],
+  p0: SkyPhase,
+  p1: SkyPhase,
+): SkyStop[] {
   const span = t1 - t0
-  const p0 = skyPhaseAt(t0, city),
-    p1 = skyPhaseAt(t1, city)
   const stops: SkyStop[] = [{ pos: 0, t: t0, phase: p0, color: colorAtPoint(t0, pts, p0) }]
   for (const p of pts) {
     if (p.t <= t0 + 1000 || p.t >= t1 - 1000) continue
@@ -298,6 +291,23 @@ export function skyGradientStops(t0: number, t1: number, city: { lat: number; lo
   }
   stops.push({ pos: 1, t: t1, phase: p1, color: colorAtPoint(t1, pts, p1) })
   return stops
+}
+
+/**
+ * Compute smooth daylight → golden sunset/twilight → night gradient stops across any clock span [t0, t1]
+ * using real sunrise & sunset times for `city`.
+ */
+export function skyGradientStops(t0: number, t1: number, city: { lat: number; lon: number }): SkyStop[] {
+  if (t1 <= t0) {
+    const phase = skyPhaseAt(t0, city)
+    const color = skyColorForPhase(phase)
+    return [
+      { pos: 0, t: t0, phase, color },
+      { pos: 1, t: t0, phase, color },
+    ]
+  }
+  const pts = solarControlPoints(t0, t1, city)
+  return stopsFromControlPoints(t0, t1, pts, skyPhaseAt(t0, city), skyPhaseAt(t1, city))
 }
 
 /**
@@ -329,14 +339,7 @@ export function syntheticSkyStops(t0: number, t1: number, wakeMin = 420, bedMin 
 
   if (t1 <= t0) {
     const phase = phaseFromSpans(t0, spans)
-    const color =
-      phase === 'day'
-        ? SKY_COLORS.day
-        : phase === 'dawn'
-          ? SKY_COLORS.dawn
-          : phase === 'dusk'
-            ? SKY_COLORS.dusk
-            : SKY_COLORS.night
+    const color = skyColorForPhase(phase)
     return [
       { pos: 0, t: t0, phase, color },
       { pos: 1, t: t0, phase, color },
@@ -344,14 +347,5 @@ export function syntheticSkyStops(t0: number, t1: number, wakeMin = 420, bedMin 
   }
 
   const pts = buildControlPointsFromSpans(spans)
-  const span = t1 - t0
-  const p0 = phaseFromSpans(t0, spans),
-    p1 = phaseFromSpans(t1, spans)
-  const stops: SkyStop[] = [{ pos: 0, t: t0, phase: p0, color: colorAtPoint(t0, pts, p0) }]
-  for (const p of pts) {
-    if (p.t <= t0 + 1000 || p.t >= t1 - 1000) continue
-    stops.push({ pos: (p.t - t0) / span, t: p.t, phase: p.phase, color: p.color })
-  }
-  stops.push({ pos: 1, t: t1, phase: p1, color: colorAtPoint(t1, pts, p1) })
-  return stops
+  return stopsFromControlPoints(t0, t1, pts, phaseFromSpans(t0, spans), phaseFromSpans(t1, spans))
 }

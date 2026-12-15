@@ -33,20 +33,18 @@ let sel: string | null = null
 
 const find = () => (sel ? D().items.find(i => i.id === sel && i.status !== 'dropped') : undefined)
 
-const chips = (id: string, vals: (string | number)[], on: string | number, label: (v: never) => string) =>
+const chips = <T extends string | number>(
+  id: string,
+  vals: readonly T[],
+  on: T,
+  label: (v: T) => string,
+) =>
   '<div class="chips ple-c" id="' +
   id +
   '">' +
   vals
     .map(
-      v =>
-        '<button data-v="' +
-        v +
-        '" aria-pressed="' +
-        (v === on) +
-        '">' +
-        esc(label(v as never)) +
-        '</button>',
+      v => '<button data-v="' + v + '" aria-pressed="' + (v === on) + '">' + esc(label(v)) + '</button>',
     )
     .join('') +
   '</div>'
