@@ -508,14 +508,18 @@ export function rowHTML(
         '" aria-label="' +
         (it.tag ? 'Tag: ' + esc(it.tag) + ' (change)' : 'Add a tag to ' + esc(title(it))) +
         '">' +
-        (it.tag ? esc(it.tag) : '+ tag') +
+        (it.tag ? esc(it.tag) + (it.tagUrl ? ' ↗' : '') : '+ tag') +
         '</button>'
       : '<span class="tt">' +
         (ic ? '<span class="icw">' + ic + '</span>' : '') +
         '<span class="tn">' +
         esc(info(it).t) +
         '</span></span>' +
-        (it.tag ? '<span class="ttag on">' + esc(it.tag) + '</span>' : '')) +
+        (it.tag
+          ? it.tagUrl
+            ? '<a class="ttag on" href="' + esc(it.tagUrl) + '" target="_blank" rel="noopener">' + esc(it.tag) + ' ↗</a>'
+            : '<span class="ttag on">' + esc(it.tag) + '</span>'
+          : '')) +
     '<span class="rtag">' +
     esc(rarityDef(tier).name) +
     '</span>' +

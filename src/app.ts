@@ -86,7 +86,7 @@ setTimeout(() => {
   bindMode()
   on($('rstT'), openReset)
   on($('expT'), openExportDay)
-  on($('aplT'), openApply)
+  on($('aplT'), () => openApply())
   on($('newT'), openNewPlan)
   on($('capB'), bedTap)
 }

@@ -11,7 +11,7 @@ import { render } from '../render'
 import { nope } from './actions'
 import { t } from '../settings/lang'
 import { questSignal } from '../onboarding/quest'
-import { enterDraft, exitDraft, openApply, todayHasPlan } from './draft'
+import { enterDraft, openPlayPick, todayHasPlan } from './draft'
 
 export function renderMode() {
   const d = D(),
@@ -47,7 +47,7 @@ export function renderMode() {
     .querySelectorAll<HTMLElement>('button')
     .forEach(b => b.setAttribute('aria-pressed', String((b.dataset.m === 'play') === play)))
   const pb = q('#modeSw [data-m="play"]'),
-    can = S.drafting ? todayHasPlan() || hasPlan() : onToday && hasPlan()
+    can = S.drafting ? todayHasPlan() || hasPlan() || (S.set.plans || []).some(p => p.items.length) : onToday && hasPlan()
   pb.setAttribute('aria-disabled', String(!can))
   pb.title = S.drafting
     ? todayHasPlan()
@@ -66,8 +66,8 @@ export function setMode(m: 'edit' | 'play') {
   if (S.set.onboarded) {
     if (m === 'edit' && !S.drafting) return enterDraft()
     if (m === 'play' && S.drafting) {
-      if (todayHasPlan()) return exitDraft()
-      if (hasPlan()) return openApply()
+      // Play runs a plan on today: pick today's own, the plan being edited, or a saved plan
+      if (todayHasPlan() || hasPlan() || (S.set.plans || []).some(p => p.items.length)) return openPlayPick()
       nope($('modeSw'))
       return
     }

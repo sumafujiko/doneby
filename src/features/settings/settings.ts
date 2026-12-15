@@ -110,9 +110,7 @@ function settingsPrefsHTML() {
     ) +
     '<div class="lab">widgets</div><div class="tg"><button type="button" id="wC" aria-pressed="' +
     (w.coffee === true) +
-    '">Legacy coffee counter<i></i></button><button type="button" id="wL" aria-pressed="' +
-    (w.links !== false) +
-    '">Reading links<i></i></button></div>' +
+    '">Legacy coffee counter<i></i></button></div>' +
     '<div class="lab">all breaks</div>' +
     chipRow('gG', GAPS, gap(), g => g + ' min') +
     '<div class="lab">rest between reps <small>· a card can set its own</small></div>' +
@@ -238,7 +236,6 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     }
   }
   tg('wC', 'coffee')
-  tg('wL', 'links')
   bindPressGroup(
     '#gG button',
     b => {

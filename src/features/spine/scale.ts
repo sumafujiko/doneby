@@ -452,7 +452,7 @@ export function applyScale() {
   }
   if (nr && onToday) {
     const yb = db && !db.hidden && !fold ? yAt(before) : null,
-      ya = da && !da.hidden && now >= last ? yAt(after) : null
+      ya = da && !da.hidden && !fit && now >= last ? yAt(after) : null
     const band = yb !== null ? db! : ya !== null ? da! : null
     nr.classList.toggle('inBand', !!band)
     if (band) {

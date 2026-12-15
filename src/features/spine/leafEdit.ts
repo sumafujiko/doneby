@@ -4,7 +4,7 @@ import type { Item } from '../../core/types'
 import { D, dayAnchor, title, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
-import { rememberTag, tagKey } from '../../core/tags'
+import { cleanUrl, rememberTag, savedTags, tagKey } from '../../core/tags'
 import { atDate, hm, pad } from '../../core/time'
 import { esc } from '../../core/util'
 import { render } from '../render'
@@ -22,6 +22,8 @@ interface FieldOpts {
   /** wheel / arrow step: minutes for time, units for number */
   step?: number
   commit: (v: string) => void
+  /** save even when the main value is unchanged (the tag's link may have changed) */
+  always?: boolean
   /** extra element shown under the field (the tag list) */
   below?: (inp: HTMLInputElement, done: (v: string | null) => void) => HTMLElement | null
 }
@@ -48,7 +50,7 @@ function inlineField(label: HTMLElement, o: FieldOpts) {
     closed = true
     wrap.remove()
     label.hidden = false
-    if (v !== null && v !== o.value) {
+    if (v !== null && (o.always || v !== o.value)) {
       o.commit(v)
       commitLeaf()
     }
@@ -81,7 +83,12 @@ function inlineField(label: HTMLElement, o: FieldOpts) {
       { passive: false },
     )
   }
-  inp.addEventListener('blur', () => setTimeout(() => done(inp.value), 120))
+  // leaving the field saves, unless focus moved to something inside it (the tag's link field)
+  wrap.addEventListener('focusout', () =>
+    setTimeout(() => {
+      if (!wrap.contains(document.activeElement)) done(inp.value)
+    }, 120),
+  )
   label.hidden = true
   label.after(wrap)
   inp.focus()
@@ -119,32 +126,66 @@ function editLength(label: HTMLElement, it: Item) {
 
 function editTag(chip: HTMLElement, it: Item) {
   const key = tagKey(it, title(it))
-  const saved = (S.set.tags && S.set.tags[key]) || []
+  const saved = savedTags(S.set.tags && S.set.tags[key], it.k)
+  let url: HTMLInputElement | null = null
+  let picked: string | undefined
   inlineField(chip, {
     type: 'text',
     value: it.tag || '',
     label: 'Tag for ' + title(it),
+    always: true,
     commit: v => {
       const t = v.trim().slice(0, 60)
-      if (!t) return void delete it.tag
+      if (!t) {
+        delete it.tag
+        delete it.tagUrl
+        return
+      }
+      // a picked saved tag brings its own link; else the link field (or the link it already had)
+      const u = picked !== undefined ? cleanUrl(picked) : cleanUrl(url?.value)
       it.tag = t
-      S.set.tags = { ...(S.set.tags || {}), [key]: rememberTag(saved, t) }
+      if (u) it.tagUrl = u
+      else delete it.tagUrl
+      S.set.tags = { ...(S.set.tags || {}), [key]: rememberTag(saved, { t, u }) }
       saveSet()
     },
     below: (inp, done) => {
-      const ul = document.createElement('span')
-      ul.className = 'tagPick'
-      const opts = saved.filter(x => x !== it.tag).slice(0, 8)
-      ul.innerHTML =
+      const box = document.createElement('span')
+      box.className = 'tagPick'
+      const opts = saved.filter(x => x.t !== it.tag).slice(0, 8)
+      box.innerHTML =
+        '<input class="tpUrl" type="url" placeholder="link (optional) · https://…" aria-label="Tag link" value="' +
+        esc(it.tagUrl || '') +
+        '">' +
         (opts.length
-          ? opts.map(x => '<button type="button" data-t="' + esc(x) + '">' + esc(x) + '</button>').join('')
+          ? opts
+              .map(
+                (x, i) =>
+                  '<button type="button" data-i="' + i + '">' + esc(x.t) + (x.u ? ' <i>↗</i>' : '') + '</button>',
+              )
+              .join('')
           : '<span class="tpHint">type a tag · enter to save</span>') +
-        (it.tag ? '<button type="button" class="tpX" data-t="">✕ remove tag</button>' : '')
-      // keep focus in the input while picking, so blur doesn't save the half-typed text first
-      ul.addEventListener('pointerdown', e => e.preventDefault())
-      ul.querySelectorAll<HTMLButtonElement>('button').forEach(b => (b.onclick = () => done(b.dataset.t!)))
+        (it.tag ? '<button type="button" class="tpX" data-x="1">✕ remove tag</button>' : '')
+      url = box.querySelector<HTMLInputElement>('.tpUrl')
+      url!.addEventListener('keydown', e => {
+        e.stopPropagation()
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          done(inp.value)
+        } else if (e.key === 'Escape') done(null)
+      })
+      // keep focus where it is while picking from the list
+      box.querySelectorAll<HTMLButtonElement>('button').forEach(b => {
+        b.addEventListener('pointerdown', e => e.preventDefault())
+        b.onclick = () => {
+          if (b.dataset.x) return done('')
+          const x = opts[+b.dataset.i!]
+          picked = x.u || ''
+          done(x.t)
+        }
+      })
       inp.placeholder = 'book, place, person…'
-      return ul
+      return box
     },
   })
 }

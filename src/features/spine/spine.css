@@ -1286,7 +1286,52 @@
     display: none;
   }
   body.noFree #dayAfter .finCut {
-    border-top-color: var(--line);
+    display: none;
+  }
+  /* the free toggle beside the plan actions: lit when free time shows */
+  .freeT {
+    margin-left: 6px;
+  }
+  /* play hides the plan actions, but free time can still be switched there */
+  body.play .rstT.freeT {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+  }
+  .freeT[aria-pressed='true'] {
+    border-color: var(--confirm);
+    color: var(--confirm);
+    background: color-mix(in srgb, var(--confirm) 10%, transparent);
+  }
+  .freeT[aria-pressed='false'] {
+    border-color: var(--line);
+    color: var(--mut);
+    background: none;
+  }
+  /* Activity view runs wake up -> finish only: no free stretch, no bedtime */
+  body.zoomFit #dayAfter,
+  body.zoomFit #capB {
+    display: none;
+  }
+  /* finish: a slim inline marker where the tasks end (the root artwork moved down to bedtime) */
+  .capE {
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+    padding-block: 6px;
+  }
+  .capE > i {
+    margin: 0;
+    width: 10px;
+    height: 10px;
+  }
+  .capE > b::after {
+    content: ' ·';
+    color: var(--mut);
+  }
+  .capB {
+    position: relative;
+    padding-bottom: 54px;
   }
   /* EDIT MODE banner under the plan header, in the theme accent */
   .editBanner {
@@ -1969,7 +2014,7 @@
     border-color: var(--acc);
     color: var(--on);
   }
-  body.drafting .rstT:not(.aplT, .newT, .expT) {
+  body.drafting .rstT:not(.aplT, .newT, .expT, .freeT) {
     display: none;
   }
   /* inline wake-up / bedtime time entry on the cap node: a square, game-menu style field */
@@ -2139,6 +2184,29 @@
   }
   .tagPick .tpHint {
     color: var(--mut);
+  }
+  .tagPick .tpUrl {
+    margin: 6px;
+    height: 24px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      400 10px/1 'Space Mono',
+      monospace;
+  }
+  .tagPick .tpUrl:focus-visible {
+    outline: none;
+    border-color: var(--acc);
+  }
+  .tagPick button i {
+    font-style: normal;
+    color: var(--acc);
+  }
+  a.ttag {
+    text-decoration: none;
   }
   .tagPick button:hover,
   .tagPick button:focus-visible {

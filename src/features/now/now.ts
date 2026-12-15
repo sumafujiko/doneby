@@ -450,7 +450,7 @@ export function renderNow() {
         '</p></div>' +
         '<div class="fbActs"><button type="button" class="p" id="aplNow">&#10003; Apply to today</button></div>' +
         '</div>'
-      $('aplNow').onclick = openApply
+      $('aplNow').onclick = () => openApply()
       return
     }
     el.innerHTML =
@@ -616,8 +616,11 @@ const linksOf = (c: Item): { links?: [string, string][]; custom: boolean } => {
   return { links: KIT[c.k], custom: false }
 }
 const kit = (c: Item) => {
-  const { links: L, custom } = linksOf(c)
-  return L && L.length && !c.shrunk && (custom || (S.set.widgets || {}).links !== false)
+  // the card's tag (label + optional link) replaces the old built-in Reading links; a module's own links stay
+  const { links: ml, custom } = linksOf(c)
+  const tag: [string, string][] = c.tag && c.tagUrl ? [[c.tag, c.tagUrl]] : []
+  const L = [...tag, ...(custom ? ml || [] : [])]
+  return L.length && !c.shrunk
     ? '<div class="kit">' +
         L.map(
           ([n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(n) + ' ↗</a>',

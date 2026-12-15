@@ -2,7 +2,7 @@
 // Today's live changes happen in Play mode; Edit mode never touches a real day until "apply to today".
 import type { Day } from '../../core/types'
 import { applyDraft, rebaseDay } from '../../core/draft'
-import { D, LIVE_DATE, hasPlan, liveDay } from '../../core/plan'
+import { D, LIVE_DATE, fromTpl, hasPlan, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
 import { clearDraft, loadDraft, save } from '../../core/store'
 import { hm } from '../../core/time'
@@ -47,10 +47,11 @@ function sheet(title: string, hint: string, buttons: [string, string, string?][]
   $('cx').onclick = closeSheet
 }
 
-/** Apply the draft plan to today: asks how to merge with today's tasks, then whether to keep the plan's times. */
-export function openApply() {
-  const draft = D()
-  if (!S.drafting || !realTasks(draft).length) {
+/** Apply a plan to today (the draft by default, or a saved plan): asks how to merge with today's tasks, then
+ * whether to keep the plan's times. Ends in Play mode on today. */
+export function openApply(src?: Day) {
+  const draft = src || D()
+  if ((!src && !S.drafting) || !realTasks(draft).length) {
     sheet('Nothing to apply yet', 'Add something to the plan first.', [], {})
     return
   }
@@ -92,6 +93,34 @@ export function openApply() {
     ],
     { apRep: () => askTiming('replace'), apAdd: () => askTiming('append') },
   )
+}
+
+/** Play: pick what to play today. Today's own plan, the plan being edited, or a saved plan. Edit mode's draft is
+ * never played live: it is applied to today first, like any saved plan. */
+export function openPlayPick() {
+  const plans = (S.set.plans || []).filter(p => p.items.length)
+  const today = todayHasPlan(),
+    draft = S.drafting && realTasks(D()).length > 0
+  if (!plans.length && !draft) return today ? exitDraft() : undefined
+  const btns: [string, string, string?][] = []
+  const on: Record<string, () => void> = {}
+  if (today) {
+    btns.push(['ppToday', 'Today’s plan<small>carry on with what today already has</small>', 'p'])
+    on.ppToday = () => {
+      closeSheet()
+      exitDraft()
+    }
+  }
+  if (draft) {
+    btns.push(['ppDraft', 'The plan you’re editing<small>apply it to today, then play</small>', today ? '' : 'p'])
+    on.ppDraft = () => openApply()
+  }
+  plans.forEach((p, i) => {
+    btns.push(['ppS' + i, (p.icon ? p.icon + ' ' : '') + p.name + '<small>saved plan · ' + p.items.length + ' tasks</small>'])
+    on['ppS' + i] = () =>
+      openApply({ date: LIVE_DATE, brief: {}, items: fromTpl(p.items), ...(p.gap != null ? { gap: p.gap } : {}) } as Day)
+  })
+  sheet('Play which plan?', 'Play runs a plan on today. Pick one; your Edit mode plan stays as it is.', btns, on)
 }
 
 /** Start a blank plan (asks first when there is something in the draft). */

@@ -301,9 +301,9 @@ export function renderCaps(endT: number) {
     'gone',
     S.set.wake === false || (onToday && !!d.startedAt && new Date().getHours() >= MORNING_ENDS),
   )
-  $('capAvg').textContent = onToday
-    ? [d.wokeAt ? 'woke ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : ''].filter(Boolean).join(' · ')
-    : [d.wokeAt ? 'wake ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : ''].filter(Boolean).join(' · ')
+  // no 7-day average under the node any more: just when you woke, if logged
+  void av
+  $('capAvg').textContent = d.wokeAt ? (onToday ? 'woke ' : 'wake ') + hm(d.wokeAt) : ''
   const capE = document.getElementById('capE')
   if (capE) {
     const xp = currentXP()
@@ -315,13 +315,15 @@ export function renderCaps(endT: number) {
       rt.id = 'capRoots'
       rt.className = 'capRoots'
       rt.setAttribute('aria-hidden', 'true')
-      capE.appendChild(rt)
     }
+    // the root artwork sits at bedtime, the end of the day; finish is a slim marker on the spine
+    const capB = document.getElementById('capB')
+    if (capB && rt.parentElement !== capB) capB.appendChild(rt)
     if (rt.dataset.style !== style) {
       rt.dataset.style = style
       rt.innerHTML = finishBaseSVG(style)
     }
-    capE.classList.toggle('charged', onToday && !!d.startedAt && !cur())
+    document.getElementById('capB')?.classList.toggle('charged', onToday && !!d.startedAt && !cur())
   }
   const b = $('capB')
   const bed = bedOf(d)

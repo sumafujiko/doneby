@@ -37,6 +37,8 @@ export interface Item {
   status: Status
   /** a short label for this instance, e.g. the book for Reading (saved per activity in Settings.tags) */
   tag?: string
+  /** the tag's optional link (http/https) */
+  tagUrl?: string
   doneAt?: number
   early?: boolean
   startAt?: number | null
@@ -128,10 +130,16 @@ export interface Cafe {
   p: number
 }
 
+/** A saved tag: its label and an optional link. */
+export interface TagEntry {
+  t: string
+  u?: string
+}
+
 export interface Settings {
   reps: number
   /** saved tag labels per activity (tagKey), newest first */
-  tags?: Record<string, string[]>
+  tags?: Record<string, (string | TagEntry)[]>
   /** hide the free-time wash after the finish */
   freeOff?: boolean
   cafes: Cafe[]
