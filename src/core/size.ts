@@ -106,13 +106,16 @@ export function dimToSave(fw: number, fh: number): { w: number; h: number } | un
   return { w: r2(clampDim(fw)), h: r2(clampDim(fh)) }
 }
 
+/** The shortest a leaf drawn to scale can be: one readable line (24h), or a compact title row (Day). */
+export const LEAF_MIN_PX = { day: 20, hour: 30 } as const
+
 /**
- * How tall a leaf is drawn to scale (Day and 24h views), from the pixels its time takes on the spine (`spanPx`).
- * - day (24h): the leaf fills its time, at least one text line (22px); break chips are hidden there.
- * - hour (Day): the leaf takes most of its time (the rest is its break chip and foot); the CSS keeps it at least
- *   its size's natural height, so short leaves stay readable and long ones grow in proportion.
+ * How tall a leaf is drawn to scale (Day and 24h views), from the pixels its own length takes on the spine
+ * (`durPx` = its minutes × the scale's px per minute). The leaf fills its time (less a 2px seam so neighbours never
+ * touch), never shorter than one readable line: a 7h leaf is 7× a 1h leaf whenever both are above that floor.
  */
-export function leafSpanPx(spanPx: number, level: 'hour' | 'day'): number {
-  if (!(spanPx > 0)) return level === 'day' ? 22 : 0
-  return level === 'day' ? Math.max(22, Math.round(spanPx - 4)) : Math.round(spanPx * 0.8)
+export function leafSpanPx(durPx: number, level: 'hour' | 'day'): number {
+  const min = LEAF_MIN_PX[level]
+  if (!(durPx > 0)) return min
+  return Math.max(min, Math.round(durPx - 2))
 }

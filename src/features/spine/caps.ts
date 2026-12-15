@@ -1,6 +1,6 @@
 // The wake-up node (with the 7-day average) and the awake/by bedtime node.
 import { finishBaseSVG } from '../../core/branch'
-import { D, cur, hasPlan, bedOf, isViewingToday, viewDate } from '../../core/plan'
+import { D, cur, dayFree, hasPlan, bedOf, isViewingToday, viewDate } from '../../core/plan'
 import { effectiveSpriteId, type SpriteSlot } from '../../core/sprites'
 import { S } from '../../core/state'
 import { loadDay, save } from '../../core/store'
@@ -212,7 +212,8 @@ export function renderCaps(endT: number) {
   $('capAvg').textContent = onToday
     ? [d.wokeAt ? 'woke ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : ''].filter(Boolean).join(' · ')
     : [d.wokeAt ? 'wake ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : ''].filter(Boolean).join(' · ')
-  const capE = document.getElementById('capE')
+  // the tree's roots grow under the bedtime node: the day's ground, below the finish and the free stretch
+  const capE = document.getElementById('capB')
   if (capE) {
     const xp = currentXP()
     const savedStyle = treeStyleId(S.set.treeStyle)
@@ -241,7 +242,8 @@ export function renderCaps(endT: number) {
     return
   }
   $('capBt').textContent = hm(bed)
-  const free = Math.round((bed - endT) / 60000)
-  $('capBf').textContent = free >= 0 ? hmin(free) + ' free' : hmin(-free) + ' over'
-  b.classList.toggle('over', free < 0)
+  // the same free time the tree shows: real gaps between commitments, not just finish → bed
+  const over = Math.round((endT - bed) / 60000)
+  $('capBf').textContent = over > 0 ? hmin(over) + ' over' : hmin(dayFree().totalMin) + ' free'
+  b.classList.toggle('over', over > 0)
 }

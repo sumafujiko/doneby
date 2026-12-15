@@ -113,9 +113,13 @@ test('leaves to scale: 1h, 3h and 7h leaves are drawn in proportion in Day and 2
         b = leafSpanPx(px(3), lv),
         c = leafSpanPx(px(7), lv)
       assert.ok(b > a && c > b, lv + ' grows with time')
-      assert.ok(Math.abs(c / a - 7) < 1.5 || a <= 22, lv + ' 7h ~ 7x 1h at ' + ppm)
+      assert.ok(Math.abs(c / a - 7) < 1.5 || a <= 30, lv + ' 7h ~ 7x 1h at ' + ppm)
     }
   }
-  assert.equal(leafSpanPx(0, 'day'), 22)
-  assert.equal(leafSpanPx(10, 'day'), 22)
+  assert.equal(leafSpanPx(0, 'day'), 20)
+  assert.equal(leafSpanPx(10, 'day'), 20)
+  assert.equal(leafSpanPx(10, 'hour'), 30)
+  // above the floor, the height is exactly the time (less the 2px seam): 2h at 1px/min is 118px
+  assert.equal(leafSpanPx(120, 'hour'), 118)
+  assert.equal(leafSpanPx(120, 'day'), 118)
 })

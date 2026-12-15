@@ -188,6 +188,8 @@ export interface Settings {
   bedtime?: string
   /** how the tree is drawn: fit (the overview), hour (true to time), day (24 hours fitted to the screen) */
   zoom?: 'fit' | 'hour' | 'day'
+  /** show the free-time filter on the tree (bands over each real free stretch); off unless true */
+  freeView?: boolean
   /** guided first quest: the step reached; 'done' once finished or skipped */
   quest?: number | 'done'
   /** play mode shows the spine to scale (edit mode always does); off: the compact overview */

@@ -9,7 +9,18 @@ import { carryOver } from './dayroll'
 import { uid } from './util'
 import { migrate } from './migrate'
 import { isRepCard, minutesLeft, restOf } from './reps'
-import { chronoOrder, clampPin, pinnedStart, timelineAnchor } from './timeline'
+import {
+  chronoOrder,
+  clampPin,
+  dayWakeBedBounds,
+  freeWindows,
+  isFreeTimeTitle,
+  pinnedStart,
+  settlePins,
+  timelineAnchor,
+  type FreeTime,
+  type TimeSpan,
+} from './timeline'
 
 /**
  * Today's live date: the day this page was opened on, or yesterday's while a plan started then is still under way
@@ -274,11 +285,22 @@ export function keepChrono(): boolean {
     gap(),
     isViewingToday() && !!d.startedAt,
   )
-  if (ids.every((id, k) => id === td[k].id)) return false
-  const byId = new Map(td.map(i => [i.id, i]))
-  let k = 0
-  d.items = d.items.map(i => (isOpen(i) ? byId.get(ids[k++])! : i))
-  return true
+  const same = ids.every((id, k) => id === td[k].id)
+  if (!same) {
+    const byId = new Map(td.map(i => [i.id, i]))
+    let k = 0
+    d.items = d.items.map(i => (isOpen(i) ? byId.get(ids[k++])! : i))
+  }
+  // a pin the plan can't hold (inside the leaf above it) is saved at the time it is really shown
+  const running = isViewingToday() && d.startedAt ? cur()?.id : undefined
+  const open = d.items.filter(isOpen)
+  const moved = settlePins(
+    open.map(i => ({ id: i.id, min: dur(i), gb: i.gb, at: i.id === running ? undefined : i.at })),
+    dayAnchor(d, Date.now()),
+    gap(),
+  )
+  for (const i of open) if (moved[i.id] !== undefined) i.at = moved[i.id]
+  return !same || Object.keys(moved).length > 0
 }
 
 /**
@@ -296,4 +318,36 @@ export function validPin(id: string, at: number, order: string[]): number {
     .map(i => ({ id: i.id, min: dur(i), gb: i.gb, at: i.at }))
   const t = clampPin(before, at, dayAnchor(d, Date.now()), gap())
   return t === at ? at : Math.ceil(t / 6e4) * 6e4
+}
+
+/**
+ * The viewed day's real free time (core/timeline.ts freeWindows): the gaps between the open activities (each from
+ * the start of its break to its end), clipped to wake → bedtime, plus any "Free time" leaves. On today it only counts
+ * what is still ahead (from now). One source for the tree's finish line, the bedtime node and the free-time filter.
+ */
+export function dayFree(): FreeTime & { wakeMs: number; bedMs: number } {
+  const d = D(),
+    now = Date.now(),
+    p = project(),
+    play = isPlay()
+  const bounds = dayWakeBedBounds({
+    dayStartMs: atDate('00:00', d.date || viewDate()),
+    wokeAt: d.wokeAt,
+    wakeTime: S.set.wakeTime,
+    bedMs: bedOf(d),
+    bedtime: S.set.bedtime,
+  })
+  const busy: TimeSpan[] = [],
+    free: TimeSpan[] = []
+  d.items
+    .filter(i => i.status === 'todo' && (!play || !i.draft) && p.map[i.id] !== undefined)
+    .forEach((it, k) => {
+      const s = p.map[it.id],
+        e = s + dur(it) * 60000
+      if (isFreeTimeTitle(it.t)) return free.push({ t0: s, t1: e })
+      const brk = k === 0 || typeof it.at === 'number' ? 0 : (it.gb ?? gap()) * 60000
+      busy.push({ t0: s - brk, t1: e })
+    })
+  const from = isViewingToday() ? Math.max(bounds.wakeMs, now) : bounds.wakeMs
+  return { ...freeWindows(busy, from, bounds.bedMs, free), wakeMs: bounds.wakeMs, bedMs: bounds.bedMs }
 }

@@ -10,6 +10,7 @@ import {
   bedOf,
   cur,
   dayAnchor,
+  dayFree,
   dur,
   isPlay,
   isViewingToday,
@@ -24,7 +25,14 @@ import { firstDayDate, loadDay, saveSet, switchViewDate } from '../../core/store
 import { neighbourDays } from '../../core/history'
 import { cityById, skyGradientStops, syntheticSkyStops } from '../../core/sun'
 import { atDate, hm, parseLocalDate } from '../../core/time'
-import { computeDayScaleLayout, computeOverviewLayout, dayWakeBedBounds } from '../../core/timeline'
+import {
+  afterRange,
+  computeDayScaleLayout,
+  computeOverviewLayout,
+  dayWakeBedBounds,
+  effectiveLevel,
+  type TimeSpan,
+} from '../../core/timeline'
 import { $, esc } from '../../core/util'
 import { leafSpanPx } from '../../core/size'
 import { effectiveSpriteId } from '../../core/sprites'
@@ -52,7 +60,8 @@ export const timeAt = (yPage: number) => tIn(page, yPage)
  */
 export const LEVELS = ['fit', 'hour', 'day'] as const
 export type Level = (typeof LEVELS)[number]
-export const level = (): Level => S.set.zoom || 'fit'
+/** The saved scale (Settings.zoom) as shown: Activity needs at least one activity on the viewed day, else Day. */
+export const level = (): Level => effectiveLevel<Level>(S.set.zoom || 'fit', D().items.length > 0, 'hour')
 export const scaled = () => level() !== 'fit'
 
 interface Seg {
@@ -92,7 +101,16 @@ function ticks(segs: Seg[], from: number, to: number) {
 }
 
 /** An empty stretch of the day (before the plan or after it), drawn smaller, that adds a task where tapped. */
-function edge(id: string, t0: number, t1: number, before: boolean, ppm: number, extra = ''): Seg[] {
+function edge(
+  id: string,
+  t0: number,
+  t1: number,
+  before: boolean,
+  ppm: number,
+  extra = '',
+  /** for a stretch below the plan: the node it hangs under (finish for the free tail, bedtime for the night) */
+  under: Element | null = null,
+): Seg[] {
   let el = document.getElementById(id)
   if (!el) {
     el = document.createElement('div')
@@ -102,8 +120,8 @@ function edge(id: string, t0: number, t1: number, before: boolean, ppm: number, 
     el.tabIndex = 0
     const list = $('list')
     if (before) list.before(el)
-    else list.after(el)
-  }
+    else (under ?? list).after(el)
+  } else if (!before && under && under.nextElementSibling !== el) under.after(el)
   if (t1 <= t0 || ppm <= 0) {
     el.style.height = '0px'
     el.hidden = true
@@ -259,7 +277,8 @@ function renderDaySeams() {
       el.id = 'nextDaySeam'
       el.className = 'daySeam next'
     }
-    if (capB.nextElementSibling !== el) capB.after(el)
+    const below = document.getElementById('dayNight') || capB
+    if (below.nextElementSibling !== el) below.after(el)
     const key = nx + '|' + seamMeta(nx)
     if (el.dataset.key !== key) {
       el.dataset.key = key
@@ -318,6 +337,7 @@ export function applyScale() {
   renderDaySeams()
   // nothing planned yet: no ruler, sky wash, or empty hours — just the way to add the first task
   const on = !S.preview && !!list.querySelector(':scope > .row[data-id]')
+  paintSw()
   const lv = level()
   const fit = lv === 'fit'
   const hr = lv === 'hour'
@@ -336,7 +356,7 @@ export function applyScale() {
       r.style.removeProperty('--dh')
     })
     hrs?.remove()
-    document.querySelectorAll('.dayEdge, #zoomBar, .lensBar, #skyWash').forEach(e => e.remove())
+    document.querySelectorAll('.dayEdge, #zoomBar, .lensBar, #skyWash, #freeBands').forEach(e => e.remove())
     page = []
     if (!S.preview) markPast(rows)
     requestAnimationFrame(wallAt)
@@ -368,7 +388,8 @@ export function applyScale() {
   // First active/upcoming task start (for Activity scale framing when earlier past tasks sit above NOW)
   const firstActiveRow = timed.find(r => !r.classList.contains('pastWash'))
   const firstActiveStart = firstActiveRow ? p.map[firstActiveRow.dataset.id!] : null
-  const bed = bedtime(last, fit)
+  // bedtime only where it really is after the finish (a plan running past bedtime has no free tail)
+  const bed = bedtime(last, true)
   const availH = Math.max(260, innerHeight - headH() - 120)
   const bounds = dayWakeBedBounds({
     dayStartMs: dayStart,
@@ -408,9 +429,18 @@ export function applyScale() {
     const [t0, t1] = span(i),
       px = lens ? lensPx(t0, t1, lens, LENS_PPM, 0) : ((t1 - t0) / 6e4) * rowP
     r.style.minHeight = px > 0 ? Math.round(px) + 'px' : ''
-    // Day and 24h: the leaf itself is as tall as its time (a 7h leaf is 7x a 1h leaf); Activity keeps size heights
-    if (day || hr) r.style.setProperty('--dh', leafSpanPx(px, day ? 'day' : 'hour') + 'px')
-    else r.style.removeProperty('--dh')
+    // Day and 24h: the leaf is as tall as its OWN length (a 7h leaf is 7x a 1h leaf), not the time until the next
+    // leaf: the rest of the row is the free gap. Activity keeps size heights.
+    if (day || hr) {
+      const it = byId.get(r.dataset.id!)!,
+        e = Math.min(t1, t0 + dur(it) * 6e4),
+        own = lens ? lensPx(t0, e, lens, LENS_PPM, 0) : ((e - t0) / 6e4) * rowP
+      r.style.setProperty('--dh', leafSpanPx(own, day ? 'day' : 'hour') + 'px')
+      r.classList.toggle('slim', own < 40)
+    } else {
+      r.style.removeProperty('--dh')
+      r.classList.remove('slim')
+    }
   })
   if (!hrs) {
     hrs = document.createElement('div')
@@ -421,8 +451,21 @@ export function applyScale() {
 
   const b0 = fit ? ov!.beforeStart : fold ? Math.min(refNow, first) : day ? dayStart : ds!.beforeStart,
     afterEnd = fit ? ov!.afterEnd : day ? Math.max(dayStart + 24 * HOUR, bed ?? last) : ds!.afterEnd,
+    // finish → bed hangs under the finish node and ends exactly at bedtime (so the bedtime node sits at its time on
+    // every scale); the rest of the view (24h: to midnight) runs on under the bedtime node as night
+    ar = afterRange(last, bed, afterEnd),
+    free = dayFree(),
     before = edge('dayBefore', b0, first, true, beforeP),
-    after = edge('dayAfter', last, afterEnd, false, afterP, bed && bed > last + 60_000 ? cut(last, bed) : '')
+    after = edge(
+      'dayAfter',
+      ar.toBed.t0,
+      ar.toBed.t1,
+      false,
+      afterP,
+      bed && bed > last + 60_000 ? cut(last, bed, free.totalMin) : '',
+      document.getElementById('capE'),
+    ),
+    night = edge('dayNight', ar.night.t0, ar.night.t1, false, afterP, '', document.getElementById('capB'))
   // with a lens on, leaves outside it shrink toward the spine: zoom in there to see them full size
   timed.forEach((r, i) => {
     const [t0, t1] = span(i)
@@ -469,7 +512,9 @@ export function applyScale() {
       ...at(document.getElementById('dayBefore'), before),
       ...at(list, segs),
       ...at(document.getElementById('dayAfter'), after),
+      ...at(document.getElementById('dayNight'), night),
     ]
+    renderFreeBands(list, free.windows)
     renderSkyWash(list)
     bars()
     wallAt()
@@ -548,7 +593,8 @@ function renderSkyWash(list: HTMLElement) {
         : db && !db.hidden
           ? db
           : list
-  const botEl = nextSeam || capB || capE || (da && !da.hidden ? da : list)
+  const dn = document.getElementById('dayNight')
+  const botEl = nextSeam || (dn && !dn.hidden ? dn : null) || capB || capE || (da && !da.hidden ? da : list)
   const top = Math.max(0, Math.round(topEl.getBoundingClientRect().top - sr.top))
   const bot = Math.round(botEl.getBoundingClientRect().bottom - sr.top)
   const h = Math.max(0, bot - top)
@@ -729,7 +775,7 @@ function bindPinch() {
 
 /** Switch view, with the leaves sliding to their new places. */
 export function setLevel(l: Level) {
-  if (l === level()) return
+  if (l === level() && l === (S.set.zoom || 'fit')) return
   const wasAtNow = !open && wall !== null && Math.abs(scrollY - wall) < 80
   flip = LEVELS.indexOf(l) > LEVELS.indexOf(level()) ? -1 : 1
   S.set.zoom = l
@@ -741,9 +787,12 @@ export function setLevel(l: Level) {
 }
 
 function paintSw() {
-  document
-    .querySelectorAll<HTMLButtonElement>('#zoomSw button')
-    .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === level())))
+  document.querySelectorAll<HTMLButtonElement>('#zoomSw button').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.z === level()))
+    // Activity spaces the day's activities: with none it has nothing to show
+    if (b.dataset.z === 'fit') b.disabled = !D().items.length
+  })
+  document.getElementById('freeSw')?.setAttribute('aria-pressed', String(!!S.set.freeView))
 }
 
 /** Play mode: switch between the compact overview and the spine to scale. */
@@ -751,6 +800,14 @@ export function bindScaleBtn() {
   document
     .querySelectorAll<HTMLButtonElement>('#zoomSw button')
     .forEach(b => (b.onclick = () => setLevel(b.dataset.z as Level)))
+  const fSw = document.getElementById('freeSw')
+  if (fSw)
+    fSw.onclick = () => {
+      S.set.freeView = !S.set.freeView
+      saveSet()
+      paintSw()
+      applyScale()
+    }
   paintSw()
   // the spine moves between phone and wide layouts: measure the ruler again
   let raf = 0
@@ -1095,14 +1152,51 @@ const span2 = (ms: number) => {
 }
 
 /** The finish: a cut across the tree where the plan ends, then free time down to bed. */
-function cut(last: number, bed: number) {
+function cut(last: number, bed: number, freeMin: number) {
+  const total = Math.round(freeMin)
   return (
-    '<span class="finCut"><span>free · ' +
+    '<span class="finCut"><span>' +
     span2(bed - last) +
-    ' until bed ' +
-    hm(bed) +
-    '</span></span><span class="finWash" aria-hidden="true"></span>'
+    ' until bed' +
+    (total > Math.round((bed - last) / 6e4) + 4 ? ' · <b>' + span2(total * 6e4) + ' free today</b>' : '') +
+    '</span></span>'
   )
+}
+
+/**
+ * The optional free-time filter (Settings.freeView, the `free` toggle beside the scale switch): a light band over each
+ * real free stretch of the day (core/timeline.ts freeWindows), at the same heights as the hour ruler. Off by default.
+ */
+function renderFreeBands(list: HTMLElement, windows: TimeSpan[]) {
+  const sec = list.parentElement
+  let host = document.getElementById('freeBands')
+  if (!sec || !S.set.freeView || !windows.length || !page.length) {
+    host?.remove()
+    return
+  }
+  if (!host) {
+    host = document.createElement('div')
+    host.id = 'freeBands'
+    host.setAttribute('aria-hidden', 'true')
+    sec.appendChild(host)
+  }
+  const top = sec.getBoundingClientRect().top + scrollY
+  host.innerHTML = windows
+    .map(w => {
+      const y0 = yIn(page, w.t0),
+        y1 = yIn(page, w.t1)
+      if (y0 === null || y1 === null || y1 - y0 < 6) return ''
+      return (
+        '<i class="freeBand" style="top:' +
+        Math.round(y0 - top) +
+        'px;height:' +
+        Math.round(y1 - y0) +
+        'px"><span>free · ' +
+        span2(w.t1 - w.t0) +
+        '</span></i>'
+      )
+    })
+    .join('')
 }
 
 /** Unfold or fold the past, keeping now where it is on screen. */

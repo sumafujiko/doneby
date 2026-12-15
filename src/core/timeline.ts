@@ -352,3 +352,119 @@ export function computeDayScaleLayout(opts: {
 
 /** A leaf called "Free time" (any capitalisation) is free time on the timeline, not a commitment. */
 export const isFreeTimeTitle = (t: string | undefined) => /^\s*free\s*time\s*$/i.test(t || '')
+
+export interface TimeSpan {
+  t0: number
+  t1: number
+}
+export interface FreeTime {
+  /** the free stretches, in time order, inside wake → bed */
+  windows: TimeSpan[]
+  /** total free minutes */
+  totalMin: number
+  /** free minutes from the plan's finish to bedtime (part of totalMin) */
+  tailMin: number
+}
+
+/**
+ * Real free time in a day: the gaps between what is planned, clipped to wake → bed, plus any "Free time" leaves.
+ * - `busy`: each planned activity from the start of its break to its end (breaks and rests are not free time).
+ * - `freeLeaves`: activities that ARE free time (a "Free time" block); they count as free and never as busy.
+ * - gaps shorter than `minGapMin` (a few spare minutes between two tasks) don't count.
+ * Overlapping busy spans are merged first, so commitments that overlap never make free time negative.
+ */
+export function freeWindows(
+  busy: TimeSpan[],
+  wakeMs: number,
+  bedMs: number,
+  freeLeaves: TimeSpan[] = [],
+  minGapMin = 10,
+): FreeTime {
+  const empty: FreeTime = { windows: [], totalMin: 0, tailMin: 0 }
+  if (!(bedMs > wakeMs)) return empty
+  const clip = (s: TimeSpan): TimeSpan | null => {
+    const t0 = Math.max(wakeMs, s.t0),
+      t1 = Math.min(bedMs, s.t1)
+    return t1 > t0 ? { t0, t1 } : null
+  }
+  const merged: TimeSpan[] = []
+  for (const s of busy
+    .map(clip)
+    .filter((s): s is TimeSpan => !!s)
+    .sort((a, b) => a.t0 - b.t0)) {
+    const last = merged[merged.length - 1]
+    if (last && s.t0 <= last.t1) last.t1 = Math.max(last.t1, s.t1)
+    else merged.push({ ...s })
+  }
+  const gaps: TimeSpan[] = []
+  let cur = wakeMs
+  for (const s of merged) {
+    if (s.t0 > cur) gaps.push({ t0: cur, t1: s.t0 })
+    cur = Math.max(cur, s.t1)
+  }
+  if (bedMs > cur) gaps.push({ t0: cur, t1: bedMs })
+  const minMs = minGapMin * 60_000
+  const windows = gaps.filter(g => g.t1 - g.t0 >= minMs)
+  // free-time leaves are free even when they sit between two busy blocks (they were never busy)
+  for (const f of freeLeaves) {
+    const c = clip(f)
+    if (c) windows.push(c)
+  }
+  windows.sort((a, b) => a.t0 - b.t0)
+  // merge touching windows (a free leaf next to a gap)
+  const out: TimeSpan[] = []
+  for (const w of windows) {
+    const last = out[out.length - 1]
+    if (last && w.t0 <= last.t1) last.t1 = Math.max(last.t1, w.t1)
+    else out.push({ ...w })
+  }
+  const lastBusyEnd = merged.length ? merged[merged.length - 1].t1 : wakeMs
+  const mins = (ms: number) => Math.round(ms / 60_000)
+  return {
+    windows: out,
+    totalMin: mins(out.reduce((a, w) => a + (w.t1 - w.t0), 0)),
+    tailMin: bedMs > lastBusyEnd && bedMs - lastBusyEnd >= minMs ? mins(bedMs - lastBusyEnd) : 0,
+  }
+}
+
+/**
+ * The stretch shown below the finish on each scale, split at bedtime so the bedtime node always sits at bedtime:
+ * `toBed` runs finish → bed (the free tail), `night` runs bed → the end of the view (24h: midnight; Day: its margin).
+ * When the plan runs past bedtime there is no free tail: `toBed` is empty and bed is not drawn at its time.
+ */
+export function afterRange(
+  lastEnd: number,
+  bed: number | null,
+  viewEnd: number,
+): { toBed: TimeSpan; night: TimeSpan } {
+  if (bed === null || bed <= lastEnd)
+    return { toBed: { t0: lastEnd, t1: lastEnd }, night: { t0: lastEnd, t1: Math.max(lastEnd, viewEnd) } }
+  return { toBed: { t0: lastEnd, t1: bed }, night: { t0: bed, t1: Math.max(bed, viewEnd) } }
+}
+
+/**
+ * Pins the plan can't hold, settled to the time they are really shown at: a leaf pinned earlier than the end of the
+ * leaf above it starts when that one ends (flowStarts), so its saved `at` moves there too. Returns id → new `at`
+ * for each pin that changed (empty when every pin already holds), so the saved time is always the time on screen.
+ */
+export function settlePins(
+  items: { id: string; min: number; gb?: number; at?: number }[],
+  anchor: number,
+  gapMin: number,
+): Record<string, number> {
+  const { map } = flowStarts(items, anchor, gapMin)
+  const out: Record<string, number> = {}
+  for (const it of items) {
+    if (typeof it.at !== 'number' || !isFinite(it.at)) continue
+    if (map[it.id] - it.at >= 60_000) out[it.id] = Math.ceil(map[it.id] / 6e4) * 6e4
+  }
+  return out
+}
+
+/**
+ * The scale actually shown: Activity (`fit`) spaces the day's activities, so a day with none falls back to the Day
+ * scale (the typical day, wake → bed). The saved choice is kept and comes back as soon as the day has an activity.
+ */
+export function effectiveLevel<L extends string>(saved: L, hasItems: boolean, fallback: L): L {
+  return !hasItems && saved === 'fit' ? fallback : saved
+}

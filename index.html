@@ -99,7 +99,14 @@
             ><button class="pvBtn scaleBtn" data-z="fit">activity</button
             ><button class="pvBtn scaleBtn" data-z="hour">day</button
             ><button class="pvBtn scaleBtn" data-z="day">24h</button></span
+          ><button
+            class="pvBtn freeSw"
+            id="freeSw"
+            aria-pressed="false"
+            aria-label="Show free time on the tree"
           >
+            free
+          </button>
           <small id="planN"></small>
           <button class="rstT" id="rstT" aria-label="Reset today (asks first)">&#8634; reset today</button>
         </div>
@@ -131,7 +138,8 @@
           <i></i><b>finish</b><small id="capEt"></small><span class="spr" id="sprE"></span>
         </div>
         <div class="cap capB" id="capB" role="button" tabindex="0" aria-label="Bedtime">
-          <i></i><b>bedtime</b><small id="capBt"></small><em id="capBf"></em>
+          <i></i><b>bedtime</b><small id="capBt"></small><em id="capBf"></em
+          ><span class="zz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>
         </div>
         <button class="add" id="addBtn">+ Add something</button>
       </section>

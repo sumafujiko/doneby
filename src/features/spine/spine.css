@@ -1270,8 +1270,48 @@
     color: var(--mut);
     font-weight: 400;
   }
-  #dayAfter {
-    border-bottom: 1px solid var(--mut);
+  #dayAfter .finCut b {
+    color: var(--confirm);
+    font-weight: 700;
+  }
+  /* after bedtime (24h and Day margins): the night, a fainter trunk */
+  #dayNight {
+    opacity: 0.55;
+    background-image: repeating-linear-gradient(180deg, var(--line) 0 2px, transparent 2px 8px);
+  }
+  /* the optional free-time filter: a light hatched band over each real free stretch */
+  #freeBands {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+  #freeBands .freeBand {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed color-mix(in srgb, var(--confirm) 55%, transparent);
+    border-bottom: 1px dashed color-mix(in srgb, var(--confirm) 55%, transparent);
+    background: repeating-conic-gradient(
+        color-mix(in srgb, var(--confirm) 10%, transparent) 0 25%,
+        transparent 0 50%
+      )
+      0 0 / 4px 4px;
+  }
+  #freeBands .freeBand span {
+    position: absolute;
+    top: 2px;
+    left: 8px;
+    padding: 1px 5px;
+    background: var(--bg);
+    color: var(--confirm);
+    font:
+      700 10px/1.2 'Space Mono',
+      monospace;
+  }
+  .pvBtn.freeSw[aria-pressed='true'] {
+    border-color: var(--confirm);
+    color: var(--confirm);
   }
   /* the past, once pulled open: greyed, with a banner */
   body.pastView #dayBefore,
@@ -3060,18 +3100,6 @@
       )
       0 0 / 4px 4px;
   }
-  #dayAfter .finWash {
-    position: absolute;
-    inset: 0 0 auto;
-    height: min(96px, 100%);
-    pointer-events: none;
-    background:
-      repeating-conic-gradient(color-mix(in srgb, var(--acc) 9%, transparent) 0 25%, transparent 0 50%) 0 0 /
-        4px 4px,
-      linear-gradient(color-mix(in srgb, var(--acc) 5%, transparent), transparent);
-    -webkit-mask: linear-gradient(#000, transparent);
-    mask: linear-gradient(#000, transparent);
-  }
   /* the open root at the landing slot while dragging: a dashed branch stub grows from the spine, then hums */
   #list .slot:has(> .stub) {
     z-index: 5;
@@ -3121,31 +3149,64 @@
     animation: none;
   }
 
-  /* ===== Day (wake to bed): leaves grow with their time, never below their size's natural height ===== */
+  /* ===== Day and 24h, to scale: a leaf starts at its start time and is as tall as its own length ===== */
+  /* the break chip belongs to the time before the leaf: lift it out of the row so the leaf sits at its start */
+  body.zoomHour #list > .row > .brk {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 22px;
+    min-height: 0;
+    translate: 0 -100%;
+    z-index: 3;
+  }
+  body.zoomHour #list > .row,
+  body.zoomDay #list > .row {
+    align-content: start;
+  }
   body.zoomHour #list > .row > .it {
-    min-height: max(var(--ch), var(--dh, 0px));
-    transition: min-height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+    min-height: 0;
+    height: max(30px, var(--dh, 30px));
+    overflow: hidden;
+    transition: height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* a short leaf to scale: one compact line (title + time), the rest tucked away */
+  body.zoomHour #list > .row.slim > .it {
+    grid-template-rows: 100%;
+    align-items: center;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  body.zoomHour #list > .row.slim > .it > .tm small,
+  body.zoomHour #list > .row.slim > .it > .tm .ln,
+  body.zoomHour #list > .row.slim > .it > .nm .dd,
+  body.zoomHour #list > .row.slim > .it > .rail {
+    display: none;
   }
   html.calm body.zoomHour #list > .row > .it {
     transition: none;
   }
 
-  /* ===== 24 hours: the whole day on one screen ===== */
+  /* ===== 24 hours: the whole day on one screen, leaves compact and narrower ===== */
   body.zoomDay #list > .row > .brk,
   body.zoomDay #list > .row > .lfoot {
     display: none;
   }
-  body.zoomDay #list > .row {
-    align-content: center;
-  }
   body.zoomDay #list > .row > .it {
     min-height: 0;
-    height: max(22px, var(--dh, 22px));
+    height: max(20px, var(--dh, 20px));
+    width: max(132px, calc(var(--cw) * 62%));
     grid-template-rows: 100%;
     align-items: center;
     padding-top: 0;
     padding-bottom: 0;
     overflow: hidden;
+  }
+  /* the branch decoration steps back so the timeline reads first */
+  body.zoomDay #list > .row > .it > .lnk,
+  body.zoomDay #list > .row > .node {
+    opacity: 0.6;
   }
   body.zoomDay #list > .row > .it > .h,
   body.zoomDay #list > .row > .it > .nm,
