@@ -1331,7 +1331,8 @@
   body.zoomDay .planSec .capE {
     flex-direction: row;
     gap: 10px;
-    padding: 12px 0;
+    padding-top: 12px;
+    padding-bottom: 12px;
     margin-top: 0;
     overflow: visible;
   }
@@ -1346,7 +1347,7 @@
     z-index: 2;
     left: 50%;
     top: 50%;
-    width: min(220px, 60%);
+    width: min(132px, 34%);
     height: 2px;
     translate: -50% -50%;
     background: linear-gradient(90deg, transparent, var(--acc) 22%, var(--acc) 78%, transparent);
@@ -1358,7 +1359,8 @@
     background: var(--bg);
   }
   /* the diamond stays on the spine; done/ and its time read off to the right */
-  .planSec .capE {
+  .planSec .capE,
+  body.zoomDay .planSec .capE {
     justify-content: flex-start;
     padding-left: calc(50% + 12px);
   }
@@ -1393,12 +1395,8 @@
   .capE > b.doneMk .sl {
     margin: 0 1px;
     color: var(--acc);
-    animation: doneCaret 1.1s steps(1, end) infinite;
-  }
-  @keyframes doneCaret {
-    50% {
-      opacity: 0;
-    }
+    /* the landing/onboarding terminal caret (obCaret, stepped), at a slower beat */
+    animation: obCaret 1.2s steps(2, end) infinite;
   }
   html.calm .capE > b.doneMk .sl {
     animation: none;

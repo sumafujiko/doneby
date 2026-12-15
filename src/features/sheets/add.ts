@@ -168,7 +168,7 @@ function addSheetHTML(activeTab: 'general' | 'create', w: Size, gen: CardTpl[], 
     (gen.length
       ? '<div class="tiles">' + gen.map((x, i) => addTileHTML(x, i, w)).join('') + '</div>'
       : '<p class="hint">Every built-in activity is already on today’s plan.</p>') +
-    '<div class="opts"><button id="cGrp">&#9707; Drop a tree group or saved plan<small>e.g. Morning routine, Focus block, or your saved plans</small></button><button id="cImp">Paste a plan from an AI<small>a .doneby.json file or its text</small></button></div></div>' +
+    '<div class="opts"><button class="p" id="cCustom">+ Create custom activity<small>name, icon, length and reps · saved to your activities</small></button><button id="cGrp">&#9707; Drop a tree group or saved plan<small>e.g. Morning routine, Focus block, or your saved plans</small></button><button id="cImp">Paste a plan from an AI<small>a .doneby.json file or its text</small></button></div></div>' +
     '<div class="addpanel" role="tabpanel" id="apOwn" aria-labelledby="atOwn"' +
     (activeTab === 'create' ? '' : ' hidden') +
     '><div class="opts"><button class="p" id="cNewMod">+ New module<small>set icon, length, reps, details to track &amp; quick links</small></button></div>' +
@@ -376,6 +376,10 @@ export function openAdd(
   q('#cNewMod', root).onclick = () => {
     closePopover(false)
     openModule(undefined, { afterId, onBack: () => openAdd(afterId, anchor, 'create') })
+  }
+  q('#cCustom', root).onclick = () => {
+    closePopover(false)
+    openModule(undefined, { afterId, onBack: () => openAdd(afterId, anchor, 'general') })
   }
   q('#cAllMods', root).onclick = () => {
     closePopover(false)

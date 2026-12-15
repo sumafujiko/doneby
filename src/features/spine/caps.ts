@@ -290,7 +290,31 @@ export function playCapSprite(slot: SpriteSlot): void {
 
 /** Hour (24h) after which the wake-up header hides once the day has started. */
 export const MORNING_ENDS = 12
+let doneY: number | null = null,
+  doneT = ''
+/** When done's time changes, glide the marker from where it was to its new place instead of snapping. */
+function glideDone() {
+  const el = document.getElementById('capE')
+  const tx = el?.querySelector('small')?.textContent || ''
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (!el) return
+      const y = el.getBoundingClientRect().top + scrollY
+      if (doneY !== null && tx !== doneT && Math.abs(y - doneY) > 2 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        el.animate(
+          [
+            { transform: 'translateY(' + Math.round(doneY - y) + 'px)', opacity: 0.35 },
+            { transform: 'none', opacity: 1 },
+          ],
+          { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        )
+      doneY = y
+      doneT = tx
+    }),
+  )
+}
 export function renderCaps(endT: number) {
+  glideDone()
   const d = D(),
     av = wakeAvg(),
     onToday = isViewingToday()
