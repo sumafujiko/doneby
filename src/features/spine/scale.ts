@@ -566,14 +566,10 @@ function renderSkyWash(list: HTMLElement) {
   const capE = document.getElementById('capE')
   const capB = document.getElementById('capB')
   const nextSeam = document.getElementById('nextDaySeam')
-  const topEl =
-    prevSeam && prevSeam.getBoundingClientRect().height > 0
-      ? prevSeam
-      : capS && capS.getBoundingClientRect().height > 0
-        ? capS
-        : db && !db.hidden
-          ? db
-          : list
+  // the sky starts at whatever is highest: in day/24h the earlier hours sit above wake up now
+  const topEl = [prevSeam, capS, db && !db.hidden ? db : null, list]
+    .filter((e): e is HTMLElement => !!e && e.getBoundingClientRect().height > 0)
+    .reduce((a, b) => (b.getBoundingClientRect().top < a.getBoundingClientRect().top ? b : a), list)
   const botEl = nextSeam || capB || capE || (da && !da.hidden ? da : list)
   const top = Math.max(0, Math.round(topEl.getBoundingClientRect().top - sr.top))
   const bot = Math.round(botEl.getBoundingClientRect().bottom - sr.top)

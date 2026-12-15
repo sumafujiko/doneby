@@ -53,7 +53,8 @@ export function applyLang() {
   const capSb = q('#capS b')
   if (capSb) capSb.textContent = t('wakeUp')
   const capEb = q('#capE b')
-  if (capEb) capEb.textContent = t('finish')
+  // the end of the tasks reads like the logo: done/ (with a waiting cursor on the slash)
+  if (capEb) capEb.innerHTML = 'done<span class="sl">/</span>'
   const capBb = q('#capB b')
   if (capBb) capBb.textContent = t('bedtime')
 }

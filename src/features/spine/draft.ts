@@ -104,23 +104,28 @@ export function openPlayPick() {
   if (!plans.length && !draft) return today ? exitDraft() : undefined
   const btns: [string, string, string?][] = []
   const on: Record<string, () => void> = {}
+  // saved plans first: that is what Play is for; then the one in Edit mode; carrying on with today comes last
+  plans.forEach((p, i) => {
+    btns.push([
+      'ppS' + i,
+      (p.icon ? p.icon + ' ' : '') + p.name + '<small>saved plan · ' + p.items.length + ' tasks</small>',
+      i === 0 ? 'p' : undefined,
+    ])
+    on['ppS' + i] = () =>
+      openApply({ date: LIVE_DATE, brief: {}, items: fromTpl(p.items), ...(p.gap != null ? { gap: p.gap } : {}) } as Day)
+  })
+  if (draft) {
+    btns.push(['ppDraft', 'The plan in Edit mode<small>not saved yet · put it on today and play</small>', plans.length ? undefined : 'p'])
+    on.ppDraft = () => openApply()
+  }
   if (today) {
-    btns.push(['ppToday', 'Today’s plan<small>carry on with what today already has</small>', 'p'])
+    btns.push(['ppToday', 'Keep playing today as it is<small>' + realTasks(liveDay()).length + ' tasks already on today</small>'])
     on.ppToday = () => {
       closeSheet()
       exitDraft()
     }
   }
-  if (draft) {
-    btns.push(['ppDraft', 'The plan you’re editing<small>apply it to today, then play</small>', today ? '' : 'p'])
-    on.ppDraft = () => openApply()
-  }
-  plans.forEach((p, i) => {
-    btns.push(['ppS' + i, (p.icon ? p.icon + ' ' : '') + p.name + '<small>saved plan · ' + p.items.length + ' tasks</small>'])
-    on['ppS' + i] = () =>
-      openApply({ date: LIVE_DATE, brief: {}, items: fromTpl(p.items), ...(p.gap != null ? { gap: p.gap } : {}) } as Day)
-  })
-  sheet('Play which plan?', 'Play runs a plan on today. Pick one; your Edit mode plan stays as it is.', btns, on)
+  sheet('Play a plan', 'Pick a saved plan to run today. Your Edit mode plan stays as it is.', btns, on)
 }
 
 /** Start a blank plan (asks first when there is something in the draft). */
@@ -133,7 +138,7 @@ export function openNewPlan() {
     render()
   }
   if (!realTasks(D()).length && D().planStart === undefined) return go()
-  sheet('Start a blank plan?', 'This clears the plan you are making. Today is not changed.', [['npGo', 'Clear the plan', 'p']], {
+  sheet('Make a new plan?', 'Starts a blank plan in Edit mode and clears the one there now. Today and your saved plans are not changed.', [['npGo', 'Make a new plan', 'p']], {
     npGo: go,
   })
 }
