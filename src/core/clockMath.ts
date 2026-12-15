@@ -55,6 +55,13 @@ export function hhmmToMinutes(v: string | undefined, fallback: number): number {
 }
 
 /** Format minutes since midnight as 24h "HH:MM". */
+/** A typed 24-hour time as "HH:MM", or '' when it isn't one. Accepts 9:05, 0930, 930, 09.30, 21h15 and 7 (07:00). */
+export function parse24h(v: string): string {
+  const m = /^\s*([01]?\d|2[0-3])\s*[:.h]?\s*([0-5]\d)?\s*$/.exec(v)
+  if (!m) return ''
+  return m[1].padStart(2, '0') + ':' + (m[2] ?? '00')
+}
+
 export function minutesToHHMM(min: number): string {
   const n = normalizeMinutes(min)
   const h = Math.floor(n / 60)
@@ -120,6 +127,31 @@ export function awakeDurationMinutes(wakeMin: number, bedMin: number): number {
 export function circularMinuteDiff(a: number, b: number): number {
   const d = Math.abs(normalizeMinutes(a) - normalizeMinutes(b))
   return Math.min(d, MINUTES_PER_DAY - d)
+}
+
+/** Minutes asleep: from bedtime clockwise round to wake-up (the rest of the 24h ring). */
+export function sleepDurationMinutes(wakeMin: number, bedMin: number): number {
+  const awake = awakeDurationMinutes(wakeMin, bedMin)
+  return awake === 0 ? 0 : MINUTES_PER_DAY - awake
+}
+
+/**
+ * A point part-way (`t` 0..1) from `from` to `to` round the 24h ring, taking the shorter way round
+ * (so 23:30 → 00:30 passes midnight instead of sweeping back through the day). Used to animate the handles.
+ */
+export function lerpMinutes(from: number, to: number, t: number): number {
+  const a = normalizeMinutes(from)
+  let d = normalizeMinutes(to) - a
+  if (d > MINUTES_PER_DAY / 2) d -= MINUTES_PER_DAY
+  else if (d < -MINUTES_PER_DAY / 2) d += MINUTES_PER_DAY
+  return normalizeMinutes(a + d * Math.max(0, Math.min(1, t)))
+}
+
+/** Hour labels round the full 24h ring, every `every` hours: [label, clockwise angle in degrees]. */
+export function hourLabels24(every = 3): [string, number][] {
+  const out: [string, number][] = []
+  for (let h = 0; h < 24; h += every) out.push([String(h).padStart(2, '0'), (h / 24) * 360])
+  return out
 }
 
 /** Human-readable awake span, e.g. "16h awake" or "15h 30m awake". */

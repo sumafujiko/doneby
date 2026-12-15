@@ -21,6 +21,11 @@ export interface MascotDialogueOptions {
   badge?: string
   mood?: MascotMood
   text: string
+  /**
+   * Where the guide sits relative to what it talks about: 'side' (a column beside a panel: portrait above a speech
+   * bubble pointing at the panel), 'corner' (a small portrait + one-line bubble), or 'top' (the classic wide box).
+   */
+  placement?: 'side' | 'corner' | 'top'
 }
 
 export interface MascotDialogueHandle {
@@ -43,7 +48,9 @@ export function mountMascotDialogue(host: HTMLElement, opts: MascotDialogueOptio
   let disposed = false
 
   host.innerHTML =
-    '<div class="ob-dlg" role="region" aria-label="Onboarding guide">' +
+    '<div class="ob-dlg ob-dlg--' +
+    (opts.placement ?? 'top') +
+    '" role="region" aria-label="Onboarding guide">' +
     '<button type="button" class="ob-port" aria-label="Poke doneby companion">' +
     '<span class="ob-portSpr"></span>' +
     '</button>' +

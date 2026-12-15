@@ -349,3 +349,6 @@ export function computeDayScaleLayout(opts: {
     afterEnd: bedEnd,
   }
 }
+
+/** A leaf called "Free time" (any capitalisation) is free time on the timeline, not a commitment. */
+export const isFreeTimeTitle = (t: string | undefined) => /^\s*free\s*time\s*$/i.test(t || '')
