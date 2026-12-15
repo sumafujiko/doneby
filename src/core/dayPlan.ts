@@ -44,6 +44,7 @@ export function dayPlanExport(p: DayPlanInput) {
       plannedEndTime: hhmm(end),
       ...(p.date ? { plannedStartAt: new Date(start).toISOString(), plannedEndAt: new Date(end).toISOString() } : {}),
       status: it.status,
+      tag: it.tag ?? null,
     }
   })
   const finish = items.length ? t : p.anchor

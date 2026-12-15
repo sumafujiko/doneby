@@ -5,7 +5,7 @@ import type { Item } from './types'
 export type CheckResult = 'none' | 'changed' | 'completed' | 'reopened'
 
 const isRep = (x: Item | null | undefined) =>
-  !!x && (x.k === 'read' || (x.reps || 0) > 0 || (x.repsDone || 0) > 0)
+  !!x && ((x.k === 'read' && x.reps == null) || (x.reps || 0) > 0 || (x.repsDone || 0) > 0)
 
 function reopen(it: Item) {
   it.status = 'todo'

@@ -501,12 +501,21 @@ export function rowHTML(
         COG +
         '</span><span class="tn">' +
         esc(info(it).t) +
-        '</span></button>'
+        '</span></button>' +
+        // the tag under the icon: + tag when unset, its label when set (edit mode opens the picker)
+        '<button type="button" class="ttag' +
+        (it.tag ? ' on' : '') +
+        '" aria-label="' +
+        (it.tag ? 'Tag: ' + esc(it.tag) + ' (change)' : 'Add a tag to ' + esc(title(it))) +
+        '">' +
+        (it.tag ? esc(it.tag) : '+ tag') +
+        '</button>'
       : '<span class="tt">' +
         (ic ? '<span class="icw">' + ic + '</span>' : '') +
         '<span class="tn">' +
         esc(info(it).t) +
-        '</span></span>') +
+        '</span></span>' +
+        (it.tag ? '<span class="ttag on">' + esc(it.tag) + '</span>' : '')) +
     '<span class="rtag">' +
     esc(rarityDef(tier).name) +
     '</span>' +
@@ -543,9 +552,11 @@ export function rowHTML(
       ? '<div class="tm"><b>' + time + '</b><span class="ln">' + len + '</span></div>'
       : '<div class="tm" data-tip="' +
         esc(tmTip) +
-        '"><b>' +
+        '"><b class="tmT" tabindex="0" role="button" aria-label="Start time ' +
         time +
-        '</b><span class="ln">' +
+        ': type a new one">' +
+        time +
+        '</b><span class="ln lnD" tabindex="0" role="button" aria-label="Length: type a new one">' +
         len +
         '</span></div>') +
     // ticking is a play action (the NOW card); the plan only shows a tick to undo, unless developer ticks are on

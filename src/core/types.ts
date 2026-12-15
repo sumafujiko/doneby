@@ -35,6 +35,8 @@ export interface Item {
   repsDone?: number
   repLog?: number[]
   status: Status
+  /** a short label for this instance, e.g. the book for Reading (saved per activity in Settings.tags) */
+  tag?: string
   doneAt?: number
   early?: boolean
   startAt?: number | null
@@ -128,6 +130,8 @@ export interface Cafe {
 
 export interface Settings {
   reps: number
+  /** saved tag labels per activity (tagKey), newest first */
+  tags?: Record<string, string[]>
   cafes: Cafe[]
   cafesV?: number
   lastCafe: string

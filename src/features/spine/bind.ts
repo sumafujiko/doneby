@@ -1,7 +1,7 @@
 // Event binding for spine rows: ticks, rep controls (with 4s grace box), resize handles, scissor snips,
 // insert +, draft leaf controls, and drag/swipe gestures.
 import type { Item } from '../../core/types'
-import { D, isPlay, isRep, lastDone, tOf } from '../../core/plan'
+import { D, isPlay, isRep, lastDone, project, tOf } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { q } from '../../core/util'
@@ -18,6 +18,7 @@ import { closeShell, openShell, removeDraft, toggleBubble } from './create'
 import { commit, startDrag } from './drag'
 import { sizeKey, startResize } from './resize'
 import { showSnipUndo, snipSparks } from './rowfx'
+import { bindLeafEdits } from './leafEdit'
 import { startSwipe, turnTo } from './swipe'
 
 /** Duration (ms) the padded rep-editing box stays open after hover, focus, or each +/− click. */
@@ -396,6 +397,7 @@ function bindRow(r: HTMLElement) {
     }
   })
   bindLeafSnip(r, it)
+  if (!isPlay() && it.status !== 'done') bindLeafEdits(r, it, project().map[it.id])
   // + under the leaf: create and save a new unfinished draft leaf right after it
   const ins = q('.ins', r)
   if (ins) ins.onclick = () => openShell(it.id)

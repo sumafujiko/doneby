@@ -2,6 +2,19 @@
 
 These instructions are for any AI agent (Claude, Codex, Cursor and so on) working on **doneby**. Read this file first, then the parts of `docs/SPEC.md` your task touches.
 
+## Deferred Roadmap (`feat/real-daily-flow` follow-ups)
+
+`feat/real-daily-flow` (branched off `main`) does data entry and export first: Edit mode as a dateless plan creator
+applied to today, inline wake-up/bedtime/start/length entry, correct finish and buffer maths (bedtimes past midnight
+included), per-activity tags, and an Export Day JSON button.
+**Leave these until that entry and export pass has been checked against a real day:**
+
+- Play Mode UX polish (no redesign until real-day data is in).
+- Live progress projections during a run (projected finish and buffer as tasks run over or under).
+- Full post-run stress-test analytics (planned vs actual per task, comparing exported day JSON).
+- Tags: optional metadata links per saved tag (for example a Goodreads URL for a book on Reading). Tags are plain
+  labels for now (`Item.tag`, saved per activity in `Settings.tags`).
+
 ## What this is
 
 **doneby** (logo: `done/by`, always lowercase and one word) is a one-page daily planner. It is built around one question:

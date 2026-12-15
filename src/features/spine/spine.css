@@ -1987,6 +1987,133 @@
     font: 700 13px/1 'Space Mono', monospace;
     color: var(--acc);
   }
+  /* tag chip under the leaf's icon: + tag when unset (edit mode only), its label when set */
+  .nm .ttag {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 0;
+    margin-top: 5px;
+    padding: 2px 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border: 1px dashed color-mix(in srgb, var(--mut) 60%, transparent);
+    border-radius: 0;
+    background: none;
+    color: var(--mut);
+    font:
+      700 10px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+    text-transform: lowercase;
+  }
+  .nm .ttag.on {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--acc) 60%, var(--line));
+    background: color-mix(in srgb, var(--acc) 10%, transparent);
+    color: var(--ink);
+    text-transform: none;
+  }
+  .nm button.ttag:hover,
+  .nm button.ttag:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  /* left-hand leaves have their icon on the right: the tag sits under it there */
+  .row.L .nm .ttag {
+    margin-left: auto;
+  }
+  /* the label being edited gives its place to the field */
+  .tm .tmT[hidden],
+  .tm .lnD[hidden],
+  .nm .ttag[hidden] {
+    display: none;
+  }
+  /* click-to-edit time and length on edit-mode leaves */
+  .tm .tmT,
+  .tm .lnD {
+    cursor: text;
+  }
+  .tm .tmT:hover,
+  .tm .tmT:focus-visible,
+  .tm .lnD:hover,
+  .tm .lnD:focus-visible {
+    outline: 1px dashed var(--acc);
+    outline-offset: 2px;
+    color: var(--acc);
+  }
+  .lfEd {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .lfIn {
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 0;
+    border: 2px solid var(--acc);
+    background: color-mix(in srgb, var(--acc) 10%, var(--bg));
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--acc) 35%, transparent);
+    color: var(--ink);
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+  }
+  .lfIn-time {
+    width: 96px;
+  }
+  .lfIn-number {
+    width: 64px;
+    text-align: right;
+  }
+  .lfIn-text {
+    width: 150px;
+    font-size: 11px;
+  }
+  .lfIn:focus-visible {
+    outline: none;
+  }
+  .tagPick {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    min-width: 150px;
+    margin-top: 4px;
+    border: 2px solid var(--acc);
+    background: var(--bg);
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--acc) 35%, transparent);
+  }
+  .tagPick button,
+  .tagPick .tpHint {
+    min-height: 0;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+  }
+  .tagPick .tpHint {
+    color: var(--mut);
+  }
+  .tagPick button:hover,
+  .tagPick button:focus-visible {
+    background: color-mix(in srgb, var(--acc) 18%, transparent);
+    color: var(--acc);
+  }
+  .tagPick .tpX {
+    border-top: 1px solid var(--line);
+    color: var(--mut);
+  }
   body.play .rstT {
     display: none;
   }

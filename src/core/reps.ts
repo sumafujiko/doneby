@@ -15,7 +15,8 @@ import type { Item, Size } from './types'
 export type RepResult = 'none' | 'changed' | 'completed' | 'reopened' | 'locked'
 
 export const isRepCard = (x: Item | null | undefined) =>
-  !!x && (x.k === 'read' || (x.reps || 0) > 0 || (x.repsDone || 0) > 0)
+  // Reading is a rep card by default; reps set to 0 turns them off like any other card
+  !!x && ((x.k === 'read' && x.reps == null) || (x.reps || 0) > 0 || (x.repsDone || 0) > 0)
 
 /** Reps ticked so far, never more than the reps planned. */
 export const repsDoneOf = (it: Item) =>
@@ -114,7 +115,7 @@ export function addRep(it: Item): RepResult {
 }
 
 /** Can the last rep go, so the card is one plain task again? Not Reading, and not once a rep is ticked. */
-const canDropLast = (it: Item) => it.k !== 'read' && (it.reps || 0) === 1 && repsDoneOf(it) === 0
+const canDropLast = (it: Item) => (it.reps || 0) === 1 && repsDoneOf(it) === 0
 
 /** Can − do anything? Not on a done card, never the last rep still to do once one is ticked. */
 export const canRemoveRep = (it: Item) =>
@@ -149,7 +150,6 @@ export function setReps(it: Item, n: number): RepResult {
   if (it.status === 'done') return n === (it.reps || 0) ? 'none' : 'locked'
   if (!sizeAllowsReps(it.w) && n > (it.reps || 0)) return 'locked' // small: no reps (fewer is fine)
   const rd = repsDoneOf(it)
-  if (it.k === 'read') n = Math.max(1, n)
   if (n === 0 && rd === 0) {
     const had = (it.reps || 0) > 0
     it.reps = 0

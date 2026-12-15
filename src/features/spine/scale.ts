@@ -31,6 +31,7 @@ import { effectiveSpriteId } from '../../core/sprites'
 import { mountSprite } from '../../fx/sprite'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import { getSpriteArt } from './sprites'
+import { placeNowRoot } from './prog'
 import { render } from '../render'
 import { type Lens, lensPx, pieces } from '../../core/lens'
 import { ADD_EARLIER, openAdd, setAddAt } from '../sheets/add'
@@ -102,7 +103,8 @@ function edge(id: string, t0: number, t1: number, before: boolean, ppm: number, 
     el.tabIndex = 0
     const list = $('list')
     if (before) list.before(el)
-    else list.after(el)
+    // the stretch after the plan starts at the finish: below the finish node, not above it
+    else (document.getElementById('capE') || list).after(el)
   }
   if (t1 <= t0 || ppm <= 0) {
     el.style.height = '0px'
@@ -294,7 +296,7 @@ function syncNowRootForView(list: HTMLElement, rows: HTMLElement[]) {
     return
   }
   const d = D()
-  if (isPlay() && !d.startedAt && rows.length && !document.getElementById('nowRoot')) {
+  if (rows.length && !document.getElementById('nowRoot')) {
     const nr = document.createElement('div')
     nr.id = 'nowRoot'
     nr.className = 'nowRoot'
@@ -305,9 +307,9 @@ function syncNowRootForView(list: HTMLElement, rows: HTMLElement[]) {
       '</span><b id="nrTime">' +
       hm(Date.now()) +
       '</b></span></div>'
-    const firstTodo = rows.find(r => !r.classList.contains('done')) || rows[0]
-    list.insertBefore(nr, firstTodo)
+    list.prepend(nr)
   }
+  placeNowRoot(list, rows)
 }
 
 /** Read optional wakeTime preference safely without coupling to Phase 5 Settings additions. */
@@ -430,19 +432,32 @@ export function applyScale() {
     const [t0, t1] = span(i)
     r.classList.toggle('far', !!lens && (t1 <= lens.t0 || t0 >= lens.t1))
   })
-  // NOW leads the spine above #dayBefore when folded (play) or when all tasks are pinned in the future (today only)
+  // NOW at its true time on the spine: inside the empty stretch before the first task or after the finish (at its
+  // exact height there), else between the leaves. When the past is folded away (play), it leads the spine.
   const nr = document.getElementById('nowRoot'),
-    db = document.getElementById('dayBefore')
-  const leadBefore =
-    onToday &&
-    !!nr &&
-    !!db &&
-    (fold || (!db.hidden && first > now + 5 * 60_000 && !rows.some(r => r.classList.contains('pastWash'))))
-  if (leadBefore && nr!.nextElementSibling !== db) db!.before(nr!)
-  else if (!leadBefore && nr && nr.parentElement !== list) {
-    const firstRow = list.querySelector(':scope > .row')
-    if (firstRow) list.insertBefore(nr, firstRow)
-    else list.prepend(nr)
+    db = document.getElementById('dayBefore'),
+    da = document.getElementById('dayAfter')
+  const yAt = (segs: Seg[]) => {
+    const s = segs.find(g => now >= g.t0 && now <= g.t1)
+    return s ? Math.round(s.y0 + ((now - s.t0) / Math.max(1, s.t1 - s.t0)) * (s.y1 - s.y0)) : null
+  }
+  if (nr && onToday) {
+    const yb = db && !db.hidden && !fold ? yAt(before) : null,
+      ya = da && !da.hidden && now >= last ? yAt(after) : null
+    const band = yb !== null ? db! : ya !== null ? da! : null
+    nr.classList.toggle('inBand', !!band)
+    if (band) {
+      if (nr.parentElement !== band) band.appendChild(nr)
+      nr.style.top = (yb ?? ya) + 'px'
+    } else {
+      nr.style.removeProperty('top')
+      if (fold && db) {
+        if (nr.nextElementSibling !== db) db.before(nr)
+      } else {
+        if (nr.parentElement !== list) list.prepend(nr)
+        placeNowRoot(list, rows)
+      }
+    }
   }
   // where the spine is, so the ruler sits on it
   const node = document.querySelector<HTMLElement>('.capE i')

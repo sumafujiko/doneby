@@ -22,7 +22,7 @@ import { save, saveSet } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { breakChipLabel, effectiveBreakMinutes } from '../../core/breaks'
+import { breakChipLabel, effectiveBreakMinutes, setBreakNode, snipBreak } from '../../core/breaks'
 import { markDone, stopTimer, undo } from '../spine/actions'
 import { render } from '../render'
 import { dial, openListEditor, syncListEditor } from './editor'
@@ -67,11 +67,20 @@ export function renderPlist() {
         const prevOpen = ix > 0 && vis[ix - 1].status !== 'done'
         const brk =
           !dn && prevOpen && effectiveBreakMinutes(it, dayGap) > 0
-            ? '<li class="plbrk" aria-label="Break: ' +
+            ? '<li class="plbrk" data-bid="' +
+              esc(it.id) +
+              '" aria-label="Break: ' +
               esc(breakChipLabel(it, dayGap)) +
               '"><span></span><span class="plbt">' +
               esc(breakChipLabel(it, dayGap)) +
-              '</span></li>'
+              '</span>' +
+              // edit mode: hover (or focus) the break to type or scroll its minutes, or remove it
+              (play
+                ? ''
+                : '<span class="plbEd"><input class="plbIn" type="number" min="0" max="240" step="5" inputmode="numeric" value="' +
+                  effectiveBreakMinutes(it, dayGap) +
+                  '" aria-label="Break minutes"><span>min</span><button type="button" class="plbX" aria-label="Remove this break">✕</button></span>') +
+              '</li>'
             : ''
         const ic =
           lbl === 'name' ? '' : '<span class="pli" aria-hidden="true">' + esc(it.ic || '•') + '</span>'
@@ -149,6 +158,45 @@ export function renderPlist() {
   $('plo').innerHTML = h
   $('plf').innerHTML = ft
   queueMicrotask(syncListEditor)
+  // breaks: type a number (Enter / leaving saves), scroll it in 5-minute steps, or ✕ to remove it
+  $('plo')
+    .querySelectorAll<HTMLElement>('li.plbrk[data-bid]')
+    .forEach(li => {
+      const it = D().items.find(i => i.id === li.dataset.bid)
+      const inp = q<HTMLInputElement>('input.plbIn', li)
+      if (!it || !inp) return
+      const apply = () => {
+        const m = Math.max(0, Math.min(240, Math.round(+inp.value || 0)))
+        if (m === effectiveBreakMinutes(it, gap())) return
+        if (m === 0) snipBreak(it)
+        else setBreakNode(it, m, gap(), it.gbt)
+        save()
+        S.rowCache.clear()
+        inp.blur()
+        render()
+      }
+      inp.onkeydown = e => {
+        if (e.key === 'Enter') apply()
+        if (e.key === 'Escape') inp.blur()
+      }
+      inp.onchange = apply
+      inp.addEventListener(
+        'wheel',
+        e => {
+          e.preventDefault()
+          inp.value = String(Math.max(0, Math.min(240, (+inp.value || 0) + (e.deltaY < 0 ? 5 : -5))))
+          clearTimeout(+(inp.dataset.t || 0))
+          inp.dataset.t = String(setTimeout(apply, 600))
+        },
+        { passive: false },
+      )
+      q<HTMLButtonElement>('button.plbX', li)!.onclick = () => {
+        snipBreak(it)
+        save()
+        S.rowCache.clear()
+        render()
+      }
+    })
   $('plo')
     .querySelectorAll<HTMLElement>('li[data-id]')
     .forEach(li => {

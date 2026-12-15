@@ -172,6 +172,47 @@
     height: 1px;
     background-image: repeating-linear-gradient(90deg, var(--line) 0 3px, transparent 3px 6px);
   }
+  /* edit mode: hover a break to type, scroll or remove its minutes */
+  #plo li.plbrk > span:first-child,
+  #plo li.plbrk .plbt {
+    grid-row: 1;
+  }
+  #plo li.plbrk .plbEd {
+    grid-column: 3 / -1;
+    grid-row: 1;
+    justify-self: end;
+    display: none;
+    align-items: center;
+    gap: 4px;
+  }
+  #plo li.plbrk:hover .plbEd,
+  #plo li.plbrk:focus-within .plbEd {
+    display: inline-flex;
+  }
+  #plo li.plbrk .plbIn {
+    width: 52px;
+    height: 20px;
+    padding: 0 4px;
+    border: 1px solid var(--acc);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--acc) 10%, var(--bg));
+    color: var(--ink);
+    font: inherit;
+    text-align: right;
+  }
+  #plo li.plbrk .plbX {
+    min-height: 0;
+    padding: 2px 5px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+    color: var(--mut);
+    font: inherit;
+  }
+  #plo li.plbrk .plbX:hover {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
   /* the "view" panel: label style and visible columns */
   .plOpt {
     display: grid;

@@ -256,6 +256,14 @@
     width: fit-content;
     pointer-events: none;
   }
+  /* NOW inside an empty stretch (before the first task or after the finish), at its exact time */
+  .nowRoot.inBand {
+    position: absolute;
+    left: var(--sx, 50%);
+    margin: 0;
+    padding: 0;
+    translate: -50% -50%;
+  }
   .nowRoot .nrBar {
     display: inline-flex;
     align-items: center;
