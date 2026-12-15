@@ -1917,25 +1917,75 @@
   body.play .expT {
     display: none;
   }
-  /* inline wake-up / bedtime time entry on the cap node, same scale as its label */
+  /* plan creator (Edit mode): apply / new plan instead of reset today */
+  .aplT,
+  .newT {
+    display: none;
+    margin-left: 6px;
+  }
+  body.drafting .aplT,
+  body.drafting .newT {
+    display: inline-flex;
+    align-items: center;
+  }
+  body.drafting .aplT {
+    margin-left: auto;
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  body.drafting .rstT:not(.aplT, .newT, .expT) {
+    display: none;
+  }
+  /* inline wake-up / bedtime time entry on the cap node: a square, game-menu style field */
   .cap.editing small,
   .cap.editing em {
     display: none;
   }
+  .capEd {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+  }
   .capIn {
-    height: 24px;
-    margin-left: 8px;
-    padding: 0 6px;
-    background: transparent;
-    border: 1px solid color-mix(in srgb, var(--acc) 55%, var(--line));
-    color: inherit;
+    height: 32px;
+    min-width: 108px;
+    padding: 0 10px;
+    border-radius: 0;
+    background: color-mix(in srgb, var(--acc) 10%, var(--bg));
+    border: 2px solid var(--acc);
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--acc) 35%, transparent);
+    color: var(--ink);
     font:
-      700 11px/1 'Space Mono',
+      700 16px/1 'Space Mono',
       monospace;
+    letter-spacing: 1px;
+    text-align: center;
   }
   .capIn:focus-visible {
     outline: none;
-    border-color: var(--acc);
+    box-shadow:
+      3px 3px 0 color-mix(in srgb, var(--acc) 35%, transparent),
+      0 0 14px color-mix(in srgb, var(--acc) 45%, transparent);
+  }
+  .capIn::-webkit-calendar-picker-indicator {
+    filter: invert(0.6);
+    cursor: pointer;
+  }
+  .capHint {
+    font:
+      700 9px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--mut);
+  }
+  /* the wake node's time while planning reads like the timeline's clock labels */
+  body.drafting .capS small {
+    font: 700 13px/1 'Space Mono', monospace;
+    color: var(--acc);
   }
   body.play .rstT {
     display: none;

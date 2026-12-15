@@ -289,7 +289,7 @@ export function initImportDrop() {
 export function dayPlanJSON() {
   const d = D()
   const plan = dayPlanExport({
-    date: d.date || DATE,
+    date: S.drafting ? null : d.date || DATE,
     items: d.items,
     anchor: d.startedAt || dayAnchor(d),
     gap: gap(),
@@ -304,12 +304,12 @@ export function dayPlanJSON() {
 export function openExportDay() {
   const d = D()
   box.innerHTML =
-    '<h4>Export day</h4><p class="hint">This day\u2019s plan as JSON: wake-up, tasks in order, finish, bedtime and buffer.</p>' +
+    '<h4>' + (S.drafting ? 'Export plan' : 'Export day') + '</h4><p class="hint">' + (S.drafting ? 'This plan' : 'This day\u2019s plan') + ' as JSON: wake-up, tasks in order, finish, bedtime and buffer.</p>' +
     '<div class="opts"><button class="p" id="xdDl">Download .json</button>' +
     '<button id="xdCp">Copy JSON</button><button id="cx">Cancel</button></div>'
   openSheet()
   $('xdDl').onclick = async () => {
-    if (await downloadText('doneby day ' + (d.date || DATE) + '.json', dayPlanJSON())) closeSheet()
+    if (await downloadText(S.drafting ? 'doneby plan.json' : 'doneby day ' + (d.date || DATE) + '.json', dayPlanJSON())) closeSheet()
   }
   $('xdCp').onclick = async () => {
     try {

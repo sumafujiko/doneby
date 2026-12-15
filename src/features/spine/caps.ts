@@ -164,7 +164,7 @@ function inlineTime(cap: HTMLElement, value: string, label: string, commit: (v: 
     if (done) return
     done = true
     const changed = inp.value !== value
-    inp.remove()
+    wrap.remove()
     cap.classList.remove('editing')
     if (keep && changed) {
       commit(inp.value)
@@ -183,9 +183,21 @@ function inlineTime(cap: HTMLElement, value: string, label: string, commit: (v: 
     } else if (e.key === 'Escape') close(false, false)
   })
   inp.addEventListener('blur', () => close(true, false))
+  const wrap = document.createElement('span')
+  wrap.className = 'capEd'
+  const hint = document.createElement('span')
+  hint.className = 'capHint'
+  hint.textContent = 'type or pick · enter to save'
+  wrap.append(inp, hint)
+  for (const ev of ['click', 'pointerdown', 'pointerup'] as const) wrap.addEventListener(ev, e => e.stopPropagation())
   cap.classList.add('editing')
-  cap.querySelector('b')!.after(inp)
+  cap.querySelector('b')!.after(wrap)
   inp.focus()
+  try {
+    inp.showPicker?.()
+  } catch (e) {
+    /* not allowed here: typing still works */
+  }
 }
 /** Wake-up node tap: inline plan-start entry in Edit mode before the day starts, else the wake-up sheet. */
 export function wakeTap() {

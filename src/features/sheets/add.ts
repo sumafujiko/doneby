@@ -178,7 +178,7 @@ function addSheetHTML(activeTab: 'general' | 'create', w: Size, gen: CardTpl[], 
       : '<p class="hint">Modules you create or cards you add below appear here.</p>') +
     '<div class="lab">quick one-off activity</div><div class="fld"><input id="cT" placeholder="Name" aria-label="Activity name"><input id="cM" type="number" inputmode="numeric" value="30" min="1" step="5" aria-label="Minutes"></div>' +
     '<div class="opts"><button class="p" id="cA">Add to ' +
-    (isViewingToday() ? 'today' : 'tomorrow') +
+    (S.drafting ? 'plan' : isViewingToday() ? 'today' : 'tomorrow') +
     '</button><button id="cAllMods">Edit all modules<small>built-in and yours, export or import</small></button></div></div>' +
     '<div class="opts"><button id="cx">Cancel</button></div>'
   )
@@ -307,7 +307,7 @@ export function openAdd(
     ? 'Add earlier (before now)'
     : afterIt
       ? 'Add after ' + title(afterIt)
-      : 'Add to ' + (isViewingToday() ? 'today' : 'tomorrow')
+      : 'Add to ' + (S.drafting ? 'plan' : isViewingToday() ? 'today' : 'tomorrow')
 
   if (!sheet.hidden) closeSheet()
 

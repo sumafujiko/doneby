@@ -10,7 +10,8 @@ const hhmm = (t: number) => {
 }
 
 export interface DayPlanInput {
-  date: string
+  /** null for the dateless draft plan: then only clock times are written */
+  date: string | null
   items: Item[]
   /** Plan start (ms): wake-up / plan start, as the timeline uses it. */
   anchor: number
@@ -41,8 +42,7 @@ export function dayPlanExport(p: DayPlanInput) {
       plannedDurationMinutes: m,
       plannedStartTime: hhmm(start),
       plannedEndTime: hhmm(end),
-      plannedStartAt: new Date(start).toISOString(),
-      plannedEndAt: new Date(end).toISOString(),
+      ...(p.date ? { plannedStartAt: new Date(start).toISOString(), plannedEndAt: new Date(end).toISOString() } : {}),
       status: it.status,
     }
   })
@@ -59,9 +59,13 @@ export function dayPlanExport(p: DayPlanInput) {
       calculatedFinishTime: hhmm(finish),
       totalPlannedMinutes: total,
       remainingBufferMinutes: p.bed ? Math.round((p.bed - finish) / 60000) : null,
-      wakeUpAt: new Date(p.anchor).toISOString(),
-      targetBedtimeAt: p.bed ? new Date(p.bed).toISOString() : null,
-      calculatedFinishAt: new Date(finish).toISOString(),
+      ...(p.date
+        ? {
+            wakeUpAt: new Date(p.anchor).toISOString(),
+            targetBedtimeAt: p.bed ? new Date(p.bed).toISOString() : null,
+            calculatedFinishAt: new Date(finish).toISOString(),
+          }
+        : {}),
     },
     tasks,
   }

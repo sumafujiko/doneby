@@ -7,7 +7,8 @@
 import type { RestState } from './play'
 import type { Day, Settings, Timer } from './types'
 import { S } from './state'
-import { D, LIVE_DATE, setViewedDay, viewDate } from './plan'
+import { D, LIVE_DATE, draftDate, setViewedDay, viewDate } from './plan'
+import { rebaseDay } from './draft'
 import { CAFES } from './content'
 import { hm } from './time'
 
@@ -57,7 +58,8 @@ export const setBackend = (b: Backend) => {
 export const dayKey = (date: string) => 'dp-' + date
 const SETTINGS = 'dp-settings',
   TIMER = 'dp-timer',
-  REST = 'dp-rest'
+  REST = 'dp-rest',
+  DRAFT = 'dp-draft'
 
 const read = <T>(key: string): T | null => {
   try {
@@ -66,6 +68,17 @@ const read = <T>(key: string): T | null => {
   } catch (e) {
     return null
   }
+}
+
+/** Load the saved draft plan into S.draft, its times moved onto draftDate(). */
+export function loadDraft() {
+  const d = read<Day>(DRAFT)
+  S.draft = d && Array.isArray(d.items) ? rebaseDay(d, draftDate()) : null
+}
+/** Throw the draft plan away (Edit mode starts blank again). */
+export function clearDraft() {
+  backend.remove(DRAFT)
+  S.draft = null
 }
 
 /** A saved day, or null. */
@@ -118,6 +131,7 @@ export function loadAll() {
 
 /** Switch the active viewed day (`S.viewDate`) to `date`, loading from storage if not yet in `S.days`. */
 export function switchViewDate(date: string): Day {
+  S.drafting = false
   const prev = viewDate()
   if (S.day && (!S.day.date || S.day.date === prev)) {
     S.days.set(prev, S.day)
@@ -176,6 +190,11 @@ export const onSaveStatus = (fn: (t: string) => void) => {
 /** Save the currently viewed day (`S.viewDate`): locally at once, then to the synced db if there is one. */
 export function save() {
   if (S.preview || S.onboardingReplay) return
+  if (S.drafting) {
+    if (S.draft) backend.set(DRAFT, JSON.stringify(S.draft))
+    status('plan saved')
+    return
+  }
   S.scanNext = true
   const date = viewDate()
   const day = D()

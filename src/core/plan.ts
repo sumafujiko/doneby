@@ -36,8 +36,11 @@ export const DATE = LIVE_DATE
 
 if (!S.viewDate) S.viewDate = LIVE_DATE
 
-/** The date currently displayed on the spine (defaults to LIVE_DATE). */
-export const viewDate = () => S.viewDate || LIVE_DATE
+/** The day after LIVE_DATE: the draft plan sits on it internally, so it plans like a fresh future day. */
+export const draftDate = () => shiftDate(LIVE_DATE, 1)
+
+/** The date currently displayed on the spine (defaults to LIVE_DATE; the draft plan's internal date while drafting). */
+export const viewDate = () => (S.drafting ? draftDate() : S.viewDate || LIVE_DATE)
 /** Tomorrow's calendar date relative to LIVE_DATE. */
 export const tomorrowDate = () => shiftDate(LIVE_DATE, 1)
 /** True when the spine is showing today's live day (LIVE_DATE). */
@@ -111,6 +114,10 @@ function normalizeDay(d: Day, date: string): Day {
 
 /** The currently viewed day (S.viewDate), always ready: migrated, with items and coffee lists. */
 export const D = (): Day => {
+  if (S.drafting) {
+    if (!S.draft) S.draft = { date: draftDate(), brief: {} } as Day
+    return normalizeDay(S.draft, draftDate())
+  }
   const vd = viewDate()
   if (!S.day) {
     S.day = S.days.get(vd) || ({ date: vd, brief: {} } as Day)
@@ -178,8 +185,12 @@ export function resolveMode(
 /** Is there a plan to play: at least one non-draft activity on the viewed day. */
 export const hasPlan = () => D().items.some(i => i.status !== 'dropped' && !i.draft)
 /** Play mode: active on today when there is a plan and the user hasn't switched to Edit mode. */
-export const isPlay = () =>
-  resolveMode(D(), { viewDate: viewDate(), liveDate: LIVE_DATE, onboarded: S.set.onboarded }) === 'play'
+export const isPlay = () => {
+  if (S.drafting) return false
+  // once onboarded, Edit mode is the separate plan creator, so today with a plan is always played
+  if (S.set.onboarded && isViewingToday() && hasPlan()) return true
+  return resolveMode(D(), { viewDate: viewDate(), liveDate: LIVE_DATE, onboarded: S.set.onboarded }) === 'play'
+}
 /** Play-first ready state: Play mode on today before `startedAt` has been stamped. */
 export const isPlayReady = () => isPlay() && !D().startedAt
 export const lastDone = () => {

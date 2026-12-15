@@ -167,6 +167,8 @@ export const prevDayOf = (date = viewDate()) => neighbourDays(date, LIVE_DATE, f
  * so the scroll feels continuous. Past days are view-only on the tree.
  */
 export function navigateDay(targetDate: string, dir?: 'down' | 'up') {
+  // the plan creator has no date: no scrolling on into other days
+  if (S.drafting) return
   const tmr = tomorrowDate(),
     first = firstDayDate()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate) || targetDate > tmr) return
@@ -244,7 +246,7 @@ function seamHTML(date: string, dir: 'down' | 'up') {
 /** Night-band seams: `#nextDaySeam` below bedtime (to the next day), `#prevDaySeam` above the wake-up (to the day before). */
 function renderDaySeams() {
   const sec = document.querySelector<HTMLElement>('.planSec')
-  if (!sec || S.preview) {
+  if (!sec || S.preview || S.drafting) {
     document.getElementById('nextDaySeam')?.remove()
     document.getElementById('prevDaySeam')?.remove()
     return

@@ -19,6 +19,7 @@ import {
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
 import { simTimerProgress, simTimerRemaining } from '../../core/onboarding'
 import { S } from '../../core/state'
+import { openApply } from '../spine/draft'
 import { save, saveSet, writeRest } from '../../core/store'
 import { hm, pad, parseLocalDate } from '../../core/time'
 import { $, esc } from '../../core/util'
@@ -438,6 +439,20 @@ export function renderNow() {
         day: 'numeric',
         month: 'short',
       })
+    if (S.drafting) {
+      el.innerHTML =
+        '<div class="card nowc futureBanner" role="region" aria-label="Making a plan">' +
+        '<span class="crn"></span>' +
+        '<div class="fbMain"><div class="kind">&gt; NEW PLAN · NO DATE</div><p class="det">' +
+        (td.length
+          ? td.length + ' planned · finishes ' + hm(p.end) + ' · nothing changes today until you apply it.'
+          : 'Build a day here: wake-up, tasks, bedtime. Nothing changes today until you apply it.') +
+        '</p></div>' +
+        '<div class="fbActs"><button type="button" class="p" id="aplNow">&#10003; Apply to today</button></div>' +
+        '</div>'
+      $('aplNow').onclick = openApply
+      return
+    }
     el.innerHTML =
       '<div class="card nowc futureBanner" role="region" aria-label="Planning tomorrow">' +
       '<span class="crn"></span>' +

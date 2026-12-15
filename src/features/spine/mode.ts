@@ -10,12 +10,14 @@ import { render } from '../render'
 import { nope } from './actions'
 import { t } from '../settings/lang'
 import { questSignal } from '../onboarding/quest'
+import { enterDraft, exitDraft, openApply, todayHasPlan } from './draft'
 
 export function renderMode() {
   const d = D(),
     play = isPlay(),
     onToday = isViewingToday()
   document.body.classList.toggle('play', play)
+  document.body.classList.toggle('drafting', S.drafting)
   document.body.classList.toggle('futureDay', !onToday && !isViewingPast())
   // a past day: view-only on the tree (no drag, add, resize or snip); fixes go through the list
   document.body.classList.toggle('pastDay', isViewingPast())
@@ -24,9 +26,13 @@ export function renderMode() {
     .querySelectorAll<HTMLElement>('button')
     .forEach(b => b.setAttribute('aria-pressed', String((b.dataset.m === 'play') === play)))
   const pb = q('#modeSw [data-m="play"]'),
-    can = onToday && hasPlan()
+    can = S.drafting ? todayHasPlan() || hasPlan() : onToday && hasPlan()
   pb.setAttribute('aria-disabled', String(!can))
-  pb.title = !onToday
+  pb.title = S.drafting
+    ? todayHasPlan()
+      ? 'Back to today'
+      : 'Apply this plan to today to play it'
+    : !onToday
     ? isViewingPast()
       ? 'This day is over: fix what happened in the list'
       : 'Play mode is for today — go back to today to play'
@@ -35,6 +41,17 @@ export function renderMode() {
       : 'Add an activity first: play mode needs a plan'
 }
 export function setMode(m: 'edit' | 'play') {
+  // once onboarded, Edit mode is the plan creator: a draft plan, applied to today on request
+  if (S.set.onboarded) {
+    if (m === 'edit' && !S.drafting) return enterDraft()
+    if (m === 'play' && S.drafting) {
+      if (todayHasPlan()) return exitDraft()
+      if (hasPlan()) return openApply()
+      nope($('modeSw'))
+      return
+    }
+    if (m === 'edit') return
+  }
   const d = D()
   if (m === 'play' && !isViewingToday()) {
     nope($('modeSw'))
