@@ -144,7 +144,7 @@ function repSubsHTML(
           '"' +
           (done ? ' disabled' : '')
         : ' role="img" aria-label="' + rd + ' of ' + n + ' reps done"') +
-      '><span class="sgs">' +
+      '><i class="scrn" aria-hidden="true"></i><span class="sgs">' +
       repSegs(n, rd, isC ? rd : -1) +
       '</span><b>' +
       rd +
@@ -183,8 +183,9 @@ function repSubsHTML(
       cells +=
         '<' +
         tag +
-        ' class="set ' +
-        st +
+        ' class="set' +
+        (st ? ' ' + st : '') +
+        (j === 0 ? ' rs' : '') +
         (j === cnt - 1 ? ' re' : '') +
         '" style="grid-column:span ' +
         6 / cnt +
@@ -199,7 +200,7 @@ function repSubsHTML(
             '"' +
             (done || k < rd - 1 ? ' disabled' : '')
           : '') +
-        '><b>' +
+        '><i class="scrn" aria-hidden="true"></i><b>' +
         (k + 1) +
         '</b><span>' +
         tt +
@@ -408,9 +409,9 @@ export function rowHTML(
       '</div>' +
       '<div class="tm" data-tip="' +
       it.m +
-      ' min placeholder"><b>' +
-      (time || '--:--') +
-      '</b><span class="ln">' +
+      ' min placeholder">' +
+      (time ? '<b>' + time + '</b>' : '') +
+      '<span class="ln">' +
       it.m +
       'm</span></div>' +
       '</div></div>'

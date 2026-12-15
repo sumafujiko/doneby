@@ -4,6 +4,7 @@ import { breakDef } from '../../core/breaks'
 import { KIT } from '../../core/content'
 import {
   D,
+  bedOf,
   cur,
   elapsed,
   inRep,
@@ -12,6 +13,7 @@ import {
   isRep,
   isViewingToday,
   project,
+  restDef,
   tid,
   todo,
   viewDate,
@@ -29,6 +31,7 @@ import { repsDoneOf } from '../../core/reps'
 import { checksDone, hasChecks, toggleCheck } from '../../core/checklist'
 import { autoTimer, render } from '../render'
 import { openAdd } from '../sheets/add'
+import { openStarter } from '../sheets/starter'
 import { openSkip } from '../sheets/sheet'
 import { curLang, t } from '../settings/lang'
 import { openWake } from '../spine/caps'
@@ -38,6 +41,7 @@ import { goToToday } from '../spine/scale'
 import { repSegs, start } from '../spine/tree'
 import { moduleIdOf, sizeName, userModule, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
+import { classifyPlayState, summarizeCompletedDay } from './playStates'
 
 /**
  * The scan band moves in whole 4px steps: its travel (the card's height rounded up to 4px, plus the band) and the
@@ -66,6 +70,35 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     const td = todo()
     return 'future|' + vd + '|' + td.length + '|' + (td.length ? hm(project().end) : '') + '|' + curLang()
   }
+  const play = isPlay()
+  if (play) {
+    const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
+    if (playState === 'empty') return 'play-empty|' + vd + '|' + curLang()
+    if (playState === 'completed') {
+      const sum = summarizeCompletedDay({
+        items: d.items,
+        defaultRestMin: restDef(),
+        bedMs: bedOf(d),
+        plannedEndMs: d.plannedEnd,
+      })
+      return (
+        'play-done|' +
+        vd +
+        '|' +
+        sum.doneCount +
+        '|' +
+        sum.droppedCount +
+        '|' +
+        sum.totalMinutes +
+        '|' +
+        sum.finishMs +
+        '|' +
+        (sum.targetMs ?? '') +
+        '|' +
+        curLang()
+      )
+    }
+  }
   if (!d.startedAt) {
     const td = todo(),
       first = td[0],
@@ -74,7 +107,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
       'pre|' +
       vd +
       '|' +
-      (isPlay() ? 'play' : 'edit') +
+      (play ? 'play' : 'edit') +
       '|' +
       (sim ? 'sim:' + sim.item.id : 'nosim') +
       '|' +
@@ -89,7 +122,10 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
       curLang()
     )
   }
-  if (!c) return 'end|' + vd + '|' + curLang()
+  if (!c) {
+    const state = classifyPlayState({ items: d.items, startedAt: d.startedAt })
+    return 'end|' + state + '|' + vd + '|' + curLang()
+  }
   return (
     vd +
     '|' +
@@ -108,11 +144,127 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     (S.timer && S.timer.id === tid(c) ? (S.timer.run ? 'r' : 'p') : '-') +
     '|' +
     (resting ? 'rest:' + S.rest!.kind + ':' + S.rest!.minutes + ':' + (S.rest!.rang ? 1 : 0) : 'act') +
-    (isPlay() ? '|play' : '|edit') +
+    (play ? '|play' : '|edit') +
     '|' +
     curLang() +
     (full() ? '|open' : '|mini')
   )
+}
+
+/** Play mode Empty Plan State: zero tasks scheduled for today, with direct paths to add tasks or return to Edit mode. */
+function renderPlayEmpty(el: HTMLElement) {
+  el.innerHTML =
+    '<div class="card nowc playEmpty" role="region" aria-label="Empty plan in Play mode">' +
+    '<span class="crn"></span>' +
+    '<div class="peHead">' +
+    '<div class="kind">&gt; PLAY · EMPTY PLAN</div>' +
+    '<div class="peHero dot" aria-hidden="true">0 TASKS</div>' +
+    '<h2>Nothing scheduled for today</h2>' +
+    '<p class="det">Add your first task to start the clock, or switch to Edit mode to shape the day.</p>' +
+    '</div>' +
+    '<div class="peActs">' +
+    '<button type="button" class="p" id="peAdd">+ Add tasks</button>' +
+    '<button type="button" class="peSubBtn" id="pePick">+ Pick activity</button>' +
+    '<button type="button" class="peSubBtn" id="peEdit">' +
+    esc(t('editMode')) +
+    '</button>' +
+    '</div>' +
+    '</div>'
+  $('peAdd').onclick = () => openStarter()
+  $('pePick').onclick = () => openAdd()
+  $('peEdit').onclick = () => setMode('edit')
+}
+
+/** Play mode All Tasks Completed State: final finish time vs. bedtime/target, completed totals, and quick actions. */
+function renderPlayCompleted(el: HTMLElement, d: Day) {
+  const sum = summarizeCompletedDay({
+    items: d.items,
+    defaultRestMin: restDef(),
+    bedMs: bedOf(d),
+    plannedEndMs: d.plannedEnd,
+  })
+  const finishTime = hm(sum.finishMs)
+  const taskWord = sum.doneCount === 1 ? 'task' : 'tasks'
+  const subline =
+    'All ' +
+    sum.doneCount +
+    ' planned ' +
+    taskWord +
+    ' finished' +
+    (sum.droppedCount > 0 ? ' · ' + sum.droppedCount + ' skipped' : '')
+  const targetLabel =
+    sum.targetKind === 'bedtime' ? 'bedtime' : sum.targetKind === 'planned' ? 'target' : 'progress'
+  const targetVal = sum.targetMs != null ? hm(sum.targetMs) : '100%'
+  const targetUnit = sum.shortDelta
+
+  el.innerHTML =
+    '<div class="card nowc playDone status-' +
+    sum.status +
+    '" role="region" aria-label="All tasks completed">' +
+    '<span class="crn"></span>' +
+    '<div class="pdTop">' +
+    '<div class="kind"><span class="pdChk" aria-hidden="true">' +
+    PX_CHECK +
+    '</span><span>&gt; PLAY · ' +
+    esc(sum.badge) +
+    '</span></div>' +
+    '<div class="pdHeroRow">' +
+    '<div class="pdTime dot" aria-label="Finished at ' +
+    esc(finishTime) +
+    '">' +
+    esc(finishTime) +
+    '</div>' +
+    '<span class="pdDelta ' +
+    sum.status +
+    '">' +
+    esc(sum.statusLabel) +
+    '</span>' +
+    '</div>' +
+    '<h2>' +
+    esc(t('doneForToday')) +
+    '</h2>' +
+    '<p class="det">' +
+    esc(subline) +
+    '</p>' +
+    '</div>' +
+    '<div class="pdStats" aria-label="Completed day summary">' +
+    '<div class="pdStat">' +
+    '<span class="pdLbl">completed</span>' +
+    '<b class="pdVal dot">' +
+    sum.doneCount +
+    '</b>' +
+    '<span class="pdUnit">' +
+    taskWord +
+    '</span>' +
+    '</div>' +
+    '<div class="pdStat">' +
+    '<span class="pdLbl">total time</span>' +
+    '<b class="pdVal dot">' +
+    esc(sum.durationLabel) +
+    '</b>' +
+    '<span class="pdUnit">logged</span>' +
+    '</div>' +
+    '<div class="pdStat">' +
+    '<span class="pdLbl">' +
+    targetLabel +
+    '</span>' +
+    '<b class="pdVal dot">' +
+    esc(targetVal) +
+    '</b>' +
+    '<span class="pdUnit">' +
+    esc(targetUnit) +
+    '</span>' +
+    '</div>' +
+    '</div>' +
+    '<div class="pdActs">' +
+    '<button type="button" class="p" id="pdAdd">+ Add spontaneous task</button>' +
+    '<button type="button" class="pdSubBtn" id="pdEdit">' +
+    esc(t('editPlan')) +
+    '</button>' +
+    '</div>' +
+    '</div>'
+  $('pdAdd').onclick = () => openAdd(undefined)
+  $('pdEdit').onclick = () => setMode('edit')
 }
 
 /** Play mode rest countdown (between reps or between cards): counts down to 0, then waits for Go. */
@@ -453,12 +605,23 @@ export function renderNow() {
     $('backTodayBtn').onclick = goToToday
     return
   }
+  if (isPlay()) {
+    const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
+    if (playState === 'empty') {
+      renderPlayEmpty(el)
+      return
+    }
+    if (playState === 'completed') {
+      renderPlayCompleted(el, d)
+      return
+    }
+  }
   if (!d.startedAt) {
     const td = todo()
     if (isPlay()) {
       const first = td[0]
       if (!first) {
-        el.innerHTML = '<div class="card end"><h2>' + esc(t('doneForToday')) + '</h2></div>'
+        renderPlayEmpty(el)
         return
       }
       const fi = info(first),
@@ -530,7 +693,9 @@ export function renderNow() {
     return
   }
   if (!c) {
-    el.innerHTML = '<div class="card end"><h2>' + esc(t('doneForToday')) + '</h2></div>'
+    const state = classifyPlayState({ items: d.items, startedAt: d.startedAt })
+    el.innerHTML =
+      state === 'empty' ? '' : '<div class="card end"><h2>' + esc(t('doneForToday')) + '</h2></div>'
     return
   }
   if (resting && S.rest) return renderRestCard(el, c, S.rest)

@@ -28,18 +28,37 @@
     <div class="top">
       <div class="wrap">
         <div class="brand" id="brand">
-          <span>done</span><span class="sl">/</span><span>by</span><b id="miniT">--:--</b>
+          <span>done</span><span class="sl">/</span><span>by</span><b id="miniT" hidden></b>
         </div>
-        <div class="date" id="date"></div>
         <div class="tr">
-          <button class="more" id="statsBtn" aria-label="Stats">
+          <button type="button" class="xpHud" id="xpHud" aria-label="Level and XP progression">
+            <span class="xpHudTop">
+              <span class="xpHudLv" id="xpHudLv">LV 1</span>
+              <span class="xpHudNum" id="xpHudNum">0/100</span>
+            </span>
+            <span class="xpHudTrack" aria-hidden="true"><i id="xpHudFill"></i></span>
+          </button>
+          <button type="button" class="more" id="collectionBtn" aria-label="Collection" title="Collection">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="6.7" y="1.5" width="2.6" height="2.6" />
+              <rect x="4.1" y="4.1" width="2.6" height="2.6" />
+              <rect x="9.3" y="4.1" width="2.6" height="2.6" />
+              <rect x="1.5" y="6.7" width="2.6" height="2.6" />
+              <rect x="6.7" y="6.7" width="2.6" height="2.6" />
+              <rect x="11.9" y="6.7" width="2.6" height="2.6" />
+              <rect x="4.1" y="9.3" width="2.6" height="2.6" />
+              <rect x="9.3" y="9.3" width="2.6" height="2.6" />
+              <rect x="6.7" y="11.9" width="2.6" height="2.6" />
+            </svg>
+          </button>
+          <button type="button" class="more" id="statsBtn" aria-label="Stats" title="Stats">
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <rect x="2" y="9" width="2.6" height="5" />
               <rect x="6.7" y="5" width="2.6" height="9" />
               <rect x="11.4" y="2" width="2.6" height="12" />
             </svg>
           </button>
-          <button class="more" id="menuBtn" aria-label="Settings">
+          <button type="button" class="more" id="menuBtn" aria-label="Settings" title="Settings">
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <rect x="2" y="2" width="2.6" height="2.6" />
               <rect x="6" y="2" width="2.6" height="2.6" />
@@ -60,8 +79,8 @@
       <canvas id="dots" aria-hidden="true"></canvas>
       <div class="wrap">
         <div class="lbl" id="finLbl">done by</div>
-        <div class="finrow">
-          <div class="fin" id="fin">--:--</div>
+        <div class="finrow" id="finrow" hidden>
+          <div class="fin" id="fin" hidden></div>
           <span class="chip" id="chip" hidden></span>
         </div>
         <div class="sub" id="finSub"></div>
@@ -109,6 +128,10 @@
           </button>
           <small id="planN"></small>
           <button class="rstT" id="rstT" aria-label="Reset today (asks first)">&#8634; reset today</button>
+        </div>
+        <div class="planDayBar" id="planDayBar">
+          <button type="button" class="date" id="date" title="Open calendar &amp; day history"></button>
+          <button type="button" class="dayBackBtn" id="dayBackBtn" hidden>&#8593; Back to today</button>
         </div>
         <div class="prog" id="prog" aria-hidden="true"><i></i></div>
         <div class="preWake" id="preWake" aria-label="Earlier today before wake up">

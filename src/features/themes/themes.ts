@@ -35,7 +35,7 @@ import { getSpriteArt } from '../spine/sprites'
 import { progBar, renderList } from '../spine/tree'
 import { currentXP, isUnlockAll } from '../xp/xp'
 
-type WardrobeTab = 'arch' | 'skins' | 'sprites'
+export type WardrobeTab = 'arch' | 'skins' | 'sprites'
 let lastTab: WardrobeTab = 'arch'
 
 const THEME_LABELS: Record<string, string> = {
@@ -424,11 +424,13 @@ function bindWardrobe(pop: HTMLElement, onBack?: () => void) {
   if (done) done.onclick = () => (onBack ? onBack() : closePopover(true))
 }
 
-export function openThemes(onBack?: () => void, anchor?: HTMLElement | null) {
+export function openThemes(onBack?: () => void, anchor?: HTMLElement | null, initialTab?: WardrobeTab) {
+  if (initialTab) lastTab = initialTab
   const target = resolveAnchor(anchor, 'menuBtn')
+  const isCollectionLaunch = initialTab === 'sprites' && !onBack
   const opts = {
     id: 'wardrobe',
-    label: 'Wardrobe',
+    label: isCollectionLaunch ? 'Collection' : 'Wardrobe',
     width: 420,
     maxHeight: 620,
     className: 'tpop-wardrobe',
@@ -438,4 +440,9 @@ export function openThemes(onBack?: () => void, anchor?: HTMLElement | null) {
   if (!pop) return
   bindWardrobe(pop, onBack)
   repositionPopover()
+}
+
+/** Open the Wardrobe popover directly on the Collection tab (skins, themes & sprites). */
+export function openCollection(anchor?: HTMLElement | null) {
+  openThemes(undefined, anchor ?? document.getElementById('collectionBtn'), 'sprites')
 }

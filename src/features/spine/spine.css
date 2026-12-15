@@ -38,7 +38,7 @@
     width: 100%;
     padding: 0;
     background: none;
-    border-radius: 6px;
+    border-radius: 0;
     font:
       12px 'Space Mono',
       monospace;
@@ -56,7 +56,7 @@
   .brk b {
     font-weight: 700;
     padding: 3px 9px;
-    border-radius: 5px;
+    border-radius: 0;
     background: var(--sf2);
     transition:
       background 0.2s,
@@ -90,7 +90,7 @@
     width: 14px;
     height: 14px;
     margin-top: -7px;
-    border-radius: 50%;
+    border-radius: 0;
     border: 2px solid var(--line);
     background: var(--bg);
     z-index: 3;
@@ -204,7 +204,7 @@
       ),
       var(--sf);
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 0;
     padding: 10px 8px 10px 0;
     min-height: 68px;
     box-shadow:
@@ -258,7 +258,7 @@
     top: 14px;
     bottom: 14px;
     width: 3px;
-    border-radius: 0 3px 3px 0;
+    border-radius: 0;
     background: var(--acc);
     opacity: 0;
     z-index: 2;
@@ -292,7 +292,7 @@
     content: '';
     position: absolute;
     inset: -1px;
-    border-radius: 12px;
+    border-radius: 0;
     padding: 1px;
     background: radial-gradient(
       180px circle at var(--mx, -300px) var(--my, -300px),
@@ -509,7 +509,7 @@
     border-color: var(--acc);
   }
   .slot {
-    border-radius: 12px;
+    border-radius: 0;
     background-image: conic-gradient(at 2px 2px, transparent 75%, var(--line) 0);
     background-size: 10px 10px;
     opacity: 0.9;
@@ -678,7 +678,7 @@
     display: flex;
     gap: 4px;
     align-items: stretch;
-    margin-top: 6px;
+    margin-top: 4px;
   }
   .subs.sets {
     position: relative;
@@ -688,7 +688,7 @@
     gap: 0;
   }
   .sets .sgrid {
-    --cg: 10px;
+    --cg: 9px;
     flex: 1;
     position: relative;
     display: grid;
@@ -702,26 +702,59 @@
   .sgrid > .set {
     min-width: 0;
     position: relative;
-    min-height: 40px;
-    padding: 0 10px;
-    font-size: 11px;
+    overflow: visible;
+    min-height: 28px;
+    padding: 0 7px;
+    font-size: 10px;
   }
   .sgrid > .set b {
-    font-size: 15px;
+    font:
+      900 13px/1 Doto,
+      'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+  }
+  .sgrid > .set > span {
+    white-space: nowrap;
+    line-height: 1;
   }
   .sgrid.multi > .set {
-    min-height: 36px;
+    min-height: 26px;
   }
   #list .sgrid > .set {
-    min-height: 26px;
+    min-height: 28px;
     padding: 0 7px;
     font-size: 10px;
   }
   #list .sgrid > .set b {
-    font-size: 12px;
+    font:
+      900 13px/1 Doto,
+      'Space Mono',
+      monospace;
   }
   #list .sgrid.multi > .set {
-    min-height: 24px;
+    min-height: 26px;
+  }
+  /* micro square-pixel corner accents on each rep tile (mirrors mother card's .crn) */
+  .set > .scrn {
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    z-index: 2;
+    --sk: var(--leaf-md-crn, var(--mut));
+    --scl: 5px;
+    background:
+      linear-gradient(var(--sk) 0 0) 0 0 / var(--scl) 1px,
+      linear-gradient(var(--sk) 0 0) 0 0 / 1px var(--scl),
+      linear-gradient(var(--sk) 0 0) 100% 0 / var(--scl) 1px,
+      linear-gradient(var(--sk) 0 0) 100% 0 / 1px var(--scl),
+      linear-gradient(var(--sk) 0 0) 0 100% / var(--scl) 1px,
+      linear-gradient(var(--sk) 0 0) 0 100% / 1px var(--scl),
+      linear-gradient(var(--sk) 0 0) 100% 100% / var(--scl) 1px,
+      linear-gradient(var(--sk) 0 0) 100% 100% / 1px var(--scl);
+    background-repeat: no-repeat;
+    opacity: 0.72;
+    transition: opacity 0.18s steps(2, end);
   }
   .sgrid > .set:not(.re)::after {
     content: '';
@@ -735,12 +768,15 @@
     pointer-events: none;
   }
   .sgrid > .set.ok:not(.re)::after {
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--acc) 0);
+    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--confirm) 0);
+  }
+  .sgrid > .set.now:not(.re)::after {
+    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--energy) 0);
   }
   /* the rest between two reps in a row: a tiny chain sitting on the join */
   .sgrid .rc {
     position: absolute;
-    z-index: 1;
+    z-index: 2;
     left: 100%;
     top: 50%;
     width: var(--cg);
@@ -758,9 +794,12 @@
     box-sizing: content-box;
     background: var(--bg);
   }
-  .sgrid > .set.ok .rc,
+  .sgrid > .set.ok .rc {
+    color: var(--confirm);
+  }
+  .sgrid > .set.now .rc,
   .sgrid > .set.now .rc .hg {
-    color: var(--acc);
+    color: var(--energy);
   }
   /* the rest between rows (after the third, the sixth rep) */
   .sgrid > .rgap {
@@ -784,7 +823,10 @@
     background: none;
   }
   .sgrid > .set.ok.re + .rgap span {
-    color: var(--acc);
+    color: var(--confirm);
+  }
+  .sgrid > .set.now.re + .rgap span {
+    color: var(--energy);
   }
   /* each rep has its own progress: a thin line along the bottom (full when ticked, live on the current rep) */
   .sgrid > .set::before {
@@ -794,30 +836,46 @@
     bottom: 0;
     height: 2px;
     width: var(--p, 0%);
-    background: var(--acc);
+    background: var(--energy);
     pointer-events: none;
     transition: width 0.8s var(--soft);
   }
+  .sgrid > .set.ok::before {
+    width: 100%;
+    background: var(--confirm);
+  }
   .done .set {
-    opacity: 0.85;
+    opacity: 0.9;
   }
   .set {
     flex: 1;
-    min-height: 34px;
-    padding: 0 8px;
+    min-height: 28px;
+    padding: 0 7px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 4px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--sf) 80%, transparent);
     border: 1px solid var(--line);
     font:
-      11px 'Space Mono',
+      10px/1 'Space Mono',
       monospace;
     color: var(--mut);
+    transition:
+      height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+      min-height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+      padding 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 0.2s,
+      background-color 0.2s,
+      color 0.2s,
+      box-shadow 0.2s;
   }
   .set b {
-    font-weight: 700;
+    font:
+      900 13px/1 Doto,
+      'Space Mono',
+      monospace;
     color: var(--ink);
   }
   /* the rests of a rep card, summed beside its length: quiet */
@@ -853,7 +911,7 @@
     overflow: visible;
   }
   #list .set.rbar {
-    min-height: 24px;
+    min-height: 26px;
   }
   .set.rbar .sgs {
     position: absolute;
@@ -866,12 +924,12 @@
     flex: 1;
     position: relative;
     background:
-      linear-gradient(var(--acc), var(--acc)) no-repeat 0 0 / var(--p, 0%) 100%,
+      linear-gradient(var(--energy), var(--energy)) no-repeat 0 0 / var(--p, 0%) 100%,
       color-mix(in srgb, var(--sf) 90%, var(--bg));
     transition: background-size 0.8s var(--soft);
   }
   .sgs > i.now {
-    box-shadow: inset 0 0 0 1px var(--acc);
+    box-shadow: inset 0 0 0 1px var(--energy);
   }
   .sgs > i:hover {
     filter: brightness(1.35);
@@ -883,20 +941,21 @@
     color: #fff;
     pointer-events: none;
     z-index: 1;
-    padding: 0 8px;
+    padding: 0 7px;
+    white-space: nowrap;
   }
   .set.ok {
-    background: var(--acc);
-    border-color: var(--acc);
-    color: var(--on);
+    background: var(--confirm);
+    border-color: var(--confirm);
+    color: var(--confirm-on);
   }
   .set.ok b {
-    color: var(--on);
+    color: var(--confirm-on);
   }
   .set.now {
-    border-color: var(--acc);
-    color: var(--acc);
-    box-shadow: inset 0 0 0 1px var(--acc);
+    border-color: var(--energy);
+    color: var(--energy);
+    box-shadow: inset 0 0 0 1px var(--energy);
     animation: railp 1.8s ease-in-out infinite;
   }
   .set:disabled {
@@ -904,8 +963,8 @@
     cursor: default;
   }
   button.set:not(:disabled):not(.ok):hover {
-    border-color: var(--acc);
-    color: var(--acc);
+    border-color: var(--hi-col, var(--energy));
+    color: var(--hi-col, var(--energy));
   }
   .sqw {
     flex: 1;
@@ -914,14 +973,17 @@
     align-self: flex-start;
   }
   .sqw > .rbar {
-    transition: opacity 0.15s;
+    transition:
+      opacity 0.15s,
+      height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+      min-height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   /* the reps are part of the leaf: joined straight onto its bottom edge */
   .row > .subs.sets {
-    margin-top: -1px;
+    margin-top: 2px;
   }
   .row > .subs.sets .set {
-    border-top-color: color-mix(in srgb, var(--line) 60%, transparent);
+    border-top-color: color-mix(in srgb, var(--line) 70%, transparent);
   }
 
   /* ===== drag: landing slot, cancel zone, branch stub ===== */
@@ -1005,20 +1067,13 @@
      (.capRoots: 1), so they visually sit inside evening/night atmosphere, while leaf cards, reps,
      hours, NOW root, and cap labels sit crisp and legible above at z-index 4+. */
   #skyWash {
-    /* quiet on purpose: the sky is background, the spine and leaves stay in front */
+    /* quiet on purpose: the sky is background; bare stretches of the spine stay recessed in fog,
+       and localized cutouts around active cards/markers are layered in spine/fog.css + spine/fog.ts */
     --sky-day: transparent;
     --sky-dawn: light-dark(rgb(240 162 70 / 0.09), rgb(235 148 56 / 0.11));
     --sky-dusk: light-dark(rgb(232 126 56 / 0.11), rgb(224 116 48 / 0.13));
     --sky-twilight: light-dark(rgb(118 88 168 / 0.09), rgb(122 94 196 / 0.12));
     --sky-night: light-dark(rgb(42 56 108 / 0.1), rgb(48 70 148 / 0.16));
-    /* a clear lane down the trunk (centre on wide screens, left on phones) */
-    --lane: linear-gradient(
-      90deg,
-      #000 calc(var(--sx, 50%) - 44px),
-      transparent calc(var(--sx, 50%) - 16px),
-      transparent calc(var(--sx, 50%) + 16px),
-      #000 calc(var(--sx, 50%) + 44px)
-    );
     position: absolute;
     left: calc(50% - 50vw);
     right: calc(50% - 50vw);
@@ -1026,12 +1081,14 @@
     height: var(--sh, 0px);
     z-index: 3;
     pointer-events: none;
-    -webkit-mask-image:
-      linear-gradient(180deg, transparent 0%, #000 8px, #000 calc(100% - 8px), transparent 100%), var(--lane);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(180deg, transparent 0%, #000 8px, #000 calc(100% - 8px), transparent 100%), var(--lane);
-    mask-composite: intersect;
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      #000 8px,
+      #000 calc(100% - 8px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(180deg, transparent 0%, #000 8px, #000 calc(100% - 8px), transparent 100%);
   }
   @media (max-width: 719px) {
     #skyWash {
@@ -1412,10 +1469,8 @@
   }
   /* Seamless vertical sky continuity across midnight day seams in 24h scale */
   body.zoomDay #skyWash {
-    -webkit-mask-image: var(--lane);
-    -webkit-mask-composite: source-over;
-    mask-image: var(--lane);
-    mask-composite: add;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   /* the zoom lens's top and bottom bars across the tree */
   .lensBar {
@@ -1677,7 +1732,7 @@
     margin: 0 0 6px;
     padding: 0 14px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 0;
     background: var(--sf2);
     color: var(--ink);
     font:
@@ -1911,7 +1966,7 @@
   }
   /* play mode: the plan is locked (no grip, no edits); the break chips are plain labels */
   .row > .it > span.h {
-    width: 38px;
+    width: 12px;
   }
   .row > div.brk {
     cursor: default;
@@ -2037,7 +2092,19 @@
   .row.drag > .it > button.h {
     color: var(--acc);
   }
-  /* the grip sits on the outer edge (edit mode, not finished) */
+  /* the grip sits on the outer edge (edit mode, not finished); reclaim unused inner/outer gutter room */
+  .row:not(.done) > .it:has(> button.h) {
+    grid-template-columns: 12px minmax(0, 1fr) auto 30px;
+  }
+  .row:not(.done) > .it:has(> button.h):has(> .tick) {
+    grid-template-columns: 12px minmax(0, 1fr) auto 52px;
+  }
+  .row:not(.done) > .it:has(> span.h) {
+    grid-template-columns: 12px minmax(0, 1fr) auto 12px;
+  }
+  .row:not(.done) > .it:has(> span.h):has(> .tick) {
+    grid-template-columns: 12px minmax(0, 1fr) auto 38px;
+  }
   .row:not(.done) > .it > button.h {
     grid-column: 4;
     grid-row: 1;
@@ -2068,10 +2135,12 @@
     min-height: var(--ch);
     padding-top: 6px;
     padding-bottom: 6px;
+    overflow: visible;
   }
   .row > .subs {
     width: calc(100% * var(--cw));
     max-width: 100%;
+    transition: width 0.46s cubic-bezier(0.34, 1.45, 0.64, 1);
   }
   .row.R > .it,
   .row.R > .subs {
@@ -2098,14 +2167,21 @@
       width 0.12s,
       min-height 0.12s;
   }
+  .row.sizing > .subs {
+    transition: width 0.12s;
+  }
   /* what is inside a leaf follows the leaf's own width (it changes with its size and fine-tuning) */
   .row > .it,
   .row > .subs {
     container-type: inline-size;
   }
+  #list .row > .it > .nm {
+    min-width: 0;
+    max-width: 100%;
+  }
   /* the time never squeezes the name: it takes at most 30% of the leaf, and its length line wraps */
   #list .row > .it > .tm {
-    max-width: 30cqw;
+    max-width: 34cqw;
     min-width: min-content; /* but always room for the time itself, on one line */
   }
   #list .row > .it > .tm b {
@@ -2123,14 +2199,17 @@
   /* names wrap between words, never inside one; a word too long for the leaf ends in … */
   #list .row > .it .nm .tn {
     white-space: normal;
-    overflow-wrap: normal;
+    overflow-wrap: break-word;
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
   }
   @container (max-width: 330px) {
-    #list .row > .it > .tm b {
-      font-size: 20px;
+    #list .row:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+      font-size: 19px;
+    }
+    #list .row > .it > .tm {
+      padding: 2px 5px;
     }
     #list .row > .it > .tm .ln {
       white-space: normal;
@@ -2139,20 +2218,47 @@
     #list .row > .it > .tm .rsum {
       display: block;
     }
-    #list .row > .it .nm {
+    #list .row:is(.minor, .big, .xl, [data-id]) > .it .nm {
       font-size: 14px;
     }
     #list .row > .it .nm .tt {
       min-width: 0;
       max-width: 100%;
+      gap: 6px;
+    }
+    #list .row > .it .icw {
+      width: 26px;
+      height: 26px;
+    }
+    .sgrid > .set {
+      padding: 0 5px;
+    }
+  }
+  @container (max-width: 235px) {
+    #list .row:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+      font-size: 16px;
+    }
+    #list .row > .it > .tm {
+      padding-inline: 3px;
+    }
+    #list .row > .it .icw {
+      width: 22px;
+      height: 22px;
+    }
+    .sgrid > .set {
+      justify-content: center;
+      padding: 0 4px;
     }
     .sgrid > .set > span {
       display: none;
     }
+    .set.rbar > span:not(.sgs) {
+      display: none;
+    }
   }
-  @container (max-width: 210px) {
-    #list .row > .it > .tm b {
-      font-size: 15px;
+  @container (max-width: 195px) {
+    #list .row:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+      font-size: 14px;
     }
     #list .row > .it > .tm {
       padding-inline: 2px;
@@ -2163,11 +2269,11 @@
   }
   /* narrow leaves (phones, small leaves) give the name the room the empty first column took */
   .row.minor:not(.done) > .it:has(> button.h) {
-    grid-template-columns: 10px minmax(0, 1fr) auto 30px;
+    grid-template-columns: 10px minmax(0, 1fr) auto 28px;
   }
   /* small leaves are compact: the time drops its second line, the name may wrap */
   .row.minor > .it {
-    grid-template-columns: 26px minmax(0, 1fr) auto 28px;
+    grid-template-columns: 10px minmax(0, 1fr) auto 28px;
     gap: 4px;
     padding-top: 4px;
     padding-bottom: 4px;
@@ -2386,11 +2492,13 @@
     display: inline-flex;
     align-items: center;
     gap: 9px;
+    min-width: 0;
     max-width: 100%;
     min-height: 0;
     padding: 2px 4px 2px 0;
     background: none;
     border: 0;
+    overflow: visible;
     color: inherit;
     font: inherit;
     text-align: inherit;
@@ -3206,45 +3314,206 @@
   body.zoomHour #list > .row > .it {
     min-height: 0;
     height: max(30px, var(--dh, 30px));
-    overflow: hidden;
-    transition: height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+    grid-template-rows: minmax(0, 100%);
+    padding-top: 2px;
+    padding-bottom: 2px;
+    overflow: visible;
+    transition:
+      height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+      width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  /* a short leaf to scale: one compact line (title + time), the rest tucked away */
+  body.zoomHour #list > .row > .it > .nm {
+    overflow: hidden;
+    max-height: 100%;
+    align-self: center;
+  }
+  body.zoomHour #list > .row > .it > .tm {
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+    padding: 0 6px;
+    align-self: center;
+  }
+  body.zoomHour #list > .row > .it > .tm[data-tip]:hover {
+    overflow: visible;
+  }
+  body.zoomHour #list > .row:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+    font-size: clamp(14px, calc(var(--dh, 44px) * 0.42), 26px);
+    line-height: 1;
+    margin-bottom: 1px;
+  }
+  body.zoomHour #list > .row > .it > .tm .ln {
+    font-size: 10px;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  body.zoomHour #list > .row > .it > .tm .rsum {
+    display: none;
+  }
+  body.zoomHour #list > .row > .it > .h {
+    min-height: 0;
+    max-height: 100%;
+  }
+  body.zoomHour #list > .row > .it .nm .dd {
+    margin-top: 3px;
+  }
+  /* a short leaf to scale: one compact line (title + time), the rest tucked away without clipping .lnk/.crn */
   body.zoomHour #list > .row.slim > .it {
-    grid-template-rows: 100%;
+    grid-template-rows: minmax(0, 100%);
     align-items: center;
     padding-top: 0;
     padding-bottom: 0;
+    gap: 4px;
+  }
+  body.zoomHour #list > .row.slim > .it > .nm {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+  }
+  body.zoomHour #list > .row.slim > .it > .nm .tn {
+    white-space: nowrap;
+  }
+  body.zoomHour #list > .row.slim > .it > .nm .icw {
+    width: 22px;
+    height: 22px;
+  }
+  body.zoomHour #list > .row.slim > .it > .nm .ic {
+    font-size: 14px;
+  }
+  body.zoomHour #list > .row.slim > .it > .tm {
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  body.zoomHour #list > .row.slim:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+    font-size: 16px;
+    line-height: 1;
+    margin-bottom: 0;
+  }
+  body.zoomHour #list > .row.slim > .it > .h {
+    min-height: 24px;
+  }
+  body.zoomHour #list > .row.done.slim > .it > .tick {
+    width: 22px;
+    height: 22px;
+    min-height: 22px;
+  }
+  body.zoomHour #list > .row.slim > .it > .rsz.rt {
+    display: none;
+  }
+  body.zoomHour #list > .row.slim > .it > .rsz.rb {
+    width: 16px;
+    height: 16px;
   }
   body.zoomHour #list > .row.slim > .it > .tm small,
   body.zoomHour #list > .row.slim > .it > .tm .ln,
   body.zoomHour #list > .row.slim > .it > .nm .dd,
+  body.zoomHour #list > .row.slim > .it > .nm .rtag,
+  body.zoomHour #list > .row.slim > .it > .nm .gtag,
+  body.zoomHour #list > .row.slim > .it > .nm .gtagw,
+  body.zoomHour #list > .row.slim > .it > .nm .ctag,
+  body.zoomHour #list > .row.slim > .it > .nm small.tv,
   body.zoomHour #list > .row.slim > .it > .rail {
     display: none;
   }
-  html.calm body.zoomHour #list > .row > .it {
+  /* Day scale rep sub-cards: sleek proportional height and tighter rest gaps */
+  body.zoomHour #list > .row > .subs {
+    margin-top: 2px;
+  }
+  body.zoomHour #list > .row > .subs .sgrid {
+    --cg: 8px;
+  }
+  body.zoomHour #list > .row > .subs .sgrid.r0 {
+    --cg: 2px;
+  }
+  body.zoomHour #list > .row > .subs .sgrid > .set,
+  body.zoomHour #list > .row > .subs .sqw > .set.rbar {
+    min-height: 22px;
+    height: 22px;
+    padding: 0 6px;
+    font-size: 9px;
+  }
+  body.zoomHour #list > .row > .subs .sgrid.multi > .set {
+    min-height: 20px;
+    height: 20px;
+  }
+  body.zoomHour #list > .row > .subs .sgrid > .set b {
+    font-size: 11px;
+  }
+  body.zoomHour #list > .row > .subs .sgrid .hg {
+    width: 7px;
+    height: 4px;
+  }
+  body.zoomHour #list > .row.slim > .subs .sgrid > .set,
+  body.zoomHour #list > .row.slim > .subs .sqw > .set.rbar {
+    min-height: 18px;
+    height: 18px;
+    padding: 0 4px;
+    justify-content: center;
+  }
+  body.zoomHour #list > .row.slim > .subs .sgrid > .set > span {
+    display: none;
+  }
+  html.calm body.zoomHour #list > .row > .it,
+  html.calm body.zoomHour #list > .row > .subs,
+  html.calm body.zoomHour #list > .row > .subs .set,
+  body.zooming #list > .row > .subs,
+  body.zooming #list > .row > .subs .set {
     transition: none;
   }
 
   /* ===== 24 hours: the whole day on one screen, leaves compact and narrower ===== */
   body.zoomDay #list > .row > .brk,
-  body.zoomDay #list > .row > .lfoot {
+  body.zoomDay #list > .row > .lfoot,
+  body.zoomDay #list > .row > .it > .rsz {
     display: none;
   }
   body.zoomDay #list > .row > .it {
     min-height: 0;
     height: max(20px, var(--dh, 20px));
     width: max(132px, calc(var(--cw) * 62%));
+    max-width: 100%;
     grid-template-rows: 100%;
     align-items: center;
-    padding-top: 0;
-    padding-bottom: 0;
-    overflow: hidden;
+    gap: 4px;
+    padding: 0 3px;
+    overflow: visible;
+  }
+  body.zoomDay #list > .row:not(.done) > .it:has(> button.h) {
+    grid-template-columns: 4px minmax(0, 1fr) auto 20px;
+  }
+  body.zoomDay #list > .row:not(.done) > .it:has(> button.h):has(> .tick) {
+    grid-template-columns: 4px minmax(0, 1fr) auto 40px;
+  }
+  body.zoomDay #list > .row:not(.done) > .it:has(> span.h) {
+    grid-template-columns: 4px minmax(0, 1fr) auto 4px;
+  }
+  body.zoomDay #list > .row.done > .it {
+    grid-template-columns: 4px minmax(0, 1fr) auto 22px;
+    padding-inline: 3px;
+  }
+  body.zoomDay #list > .row.done > .it > .tick {
+    width: 16px;
+    height: 16px;
+    min-height: 16px;
+  }
+  body.zoomDay #list > .row.done > .it > .tick .pxchk {
+    width: 9px;
+    height: 6px;
+  }
+  body.zoomDay #list > .row > .it > span.h {
+    width: 4px;
+  }
+  body.zoomDay #list > .row > .it > button.h {
+    width: 18px;
   }
   /* the branch decoration steps back so the timeline reads first */
   body.zoomDay #list > .row > .it > .lnk,
   body.zoomDay #list > .row > .node {
-    opacity: 0.6;
+    opacity: 0.65;
   }
   body.zoomDay #list > .row > .it > .h,
   body.zoomDay #list > .row > .it > .nm,
@@ -3255,27 +3524,105 @@
     padding-bottom: 0;
     align-self: center;
   }
-  body.zoomDay #list > .row > .it > .tm b {
-    font-size: clamp(12px, calc(var(--dh, 22px) * 0.5), 26px);
+  body.zoomDay #list > .row > .it > .tm {
+    padding-inline: 2px;
+    max-width: 44cqw;
+  }
+  body.zoomDay #list > .row:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+    font-size: clamp(11px, calc(var(--dh, 20px) * 0.48), 22px);
     line-height: 1;
   }
   body.zoomDay #list > .row > .it > .tm .ln,
   body.zoomDay #list > .row > .it > .nm .dd,
+  body.zoomDay #list > .row > .it > .nm .rtag,
+  body.zoomDay #list > .row > .it > .nm .gtag,
+  body.zoomDay #list > .row > .it > .nm .gtagw,
+  body.zoomDay #list > .row > .it > .nm .ctag,
+  body.zoomDay #list > .row > .it > .nm small.tv,
   body.zoomDay #list > .row > .it > .tm small,
   body.zoomDay #list > .row > .it > .rail,
   body.zoomDay #list > .row > .it > .swz,
   body.zoomDay #list > .row > .it > .nm .icw {
     display: none;
   }
-  body.zoomDay #list > .row > .it > .nm {
-    font-size: 13px;
+  body.zoomDay #list > .row:is(.minor, .big, .xl, [data-id]) > .it > .nm {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    font-size: 12px;
+  }
+  @media (min-width: 720px) {
+    body.zoomDay #list > .row.L > .it > .nm {
+      justify-content: flex-end;
+    }
   }
   body.zoomDay #list > .row > .it > .nm .tt {
-    line-height: 1.2;
+    line-height: 1.15;
     min-height: 0;
     height: auto;
     padding-top: 0;
     padding-bottom: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  body.zoomDay #list > .row > .it > .nm .tn {
+    white-space: nowrap;
+  }
+  /* 24h scale rep & checklist sub-cards: match parent card width and scale down cleanly */
+  body.zoomDay #list > .row > .subs {
+    width: max(132px, calc(var(--cw) * 62%));
+    max-width: 100%;
+    margin-top: 2px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid {
+    --cg: 5px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid.r0 {
+    --cg: 2px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid > .set,
+  body.zoomDay #list > .row > .subs .sqw > .set.rbar {
+    min-height: 16px;
+    height: 16px;
+    padding: 0 4px;
+    justify-content: center;
+    gap: 2px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid.multi > .set {
+    min-height: 14px;
+    height: 14px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid > .set b {
+    font-size: 10px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid > .set > span,
+  body.zoomDay #list > .row > .subs .set.rbar > span:not(.sgs) {
+    display: none;
+  }
+  body.zoomDay #list > .row > .subs .set > .scrn {
+    --scl: 3px;
+  }
+  body.zoomDay #list > .row > .subs .sgrid .hg {
+    width: 5px;
+    height: 3px;
+    padding: 0;
+  }
+  body.zoomDay #list > .row > .subs .sgrid > .rgap span {
+    padding: 0 2px;
+  }
+  body.zoomDay #list > .row > .subs .set.rbar b {
+    font-size: 9px;
+    padding: 0 4px;
+  }
+  body.zoomDay #list > .row > .subs.chks > .chk {
+    min-height: 18px;
+    padding: 1px 5px;
+    font-size: 11px;
+    gap: 5px;
+  }
+  body.zoomDay #list > .row > .subs.chks > .chk .cbox {
+    width: 11px;
+    height: 11px;
   }
 
   /* ===== wide layout (two-sided spine) ===== */

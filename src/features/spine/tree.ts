@@ -223,13 +223,15 @@ function keepSectionEnds(
     const play = isPlay()
     const ungrpKey = sec.groupId || sec.firstId
     el.classList.toggle('done', sec.allDone)
-    const time = sec.doneByMs != null ? hm(sec.doneByMs) : '--:--'
+    const time = sec.doneByMs != null ? hm(sec.doneByMs) : ''
     const key = `${sec.name}:${sec.doneCount}/${sec.count}:${sec.allDone ? 1 : 0}:${time}:${play ? 1 : 0}:${ungrpKey}`
     if (el.dataset.key !== key) {
       el.dataset.key = key
       el.setAttribute(
         'aria-label',
-        `${sec.name} section finish ${time}, ${sec.doneCount} of ${sec.count} done`,
+        time
+          ? `${sec.name} section finish ${time}, ${sec.doneCount} of ${sec.count} done`
+          : `${sec.name} section, ${sec.doneCount} of ${sec.count} done`,
       )
       const timeHtml =
         sec.doneByMs != null

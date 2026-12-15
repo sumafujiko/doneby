@@ -8,6 +8,9 @@ import {
   activeDemoTaskId,
   adjustTaskDuration,
   createDemoState,
+  demoNowIndex,
+  demoPlayStatus,
+  demoSizeClass,
   formatDemoMin,
   formatSpanMin,
   formatTaskDur,
@@ -206,4 +209,31 @@ test('setTaskDuration snaps to 5 minutes and clamps to the allowed range', () =>
   assert.equal(setTaskDuration(s, 'f-setup', 1).tasks[0].minutes, DEMO_MIN_TASK_MIN)
   assert.equal(setTaskDuration(s, 'f-setup', 9999).tasks[0].minutes, DEMO_MAX_TASK_MIN)
   assert.equal(setTaskDuration(s, 'f-setup', 20), s)
+})
+
+test('demoNowIndex, demoPlayStatus, and demoSizeClass drive live PLAY MODE demo state cleanly', () => {
+  let s = createDemoState('focus')
+  assert.equal(demoNowIndex(s), 0)
+  assert.equal(demoPlayStatus(s), 'active')
+  assert.equal(demoSizeClass('minor'), 'minor')
+  assert.equal(demoSizeClass('mid'), '')
+  assert.equal(demoSizeClass('major'), 'big')
+
+  // Completing first task advances .nowRoot to index 1
+  s = toggleTaskDone(s, 'f-setup')
+  assert.equal(demoNowIndex(s), 1)
+  assert.equal(demoPlayStatus(s), 'active')
+
+  // Completing an out-of-order task keeps .nowRoot at the first remaining unticked task
+  s = toggleTaskDone(s, 'f-lunch')
+  assert.equal(demoNowIndex(s), 1)
+
+  // Completing every remaining task moves .nowRoot to the end and enters all-done
+  s = toggleTaskDone(toggleTaskDone(s, 'f-deep'), 'f-ship')
+  assert.equal(demoNowIndex(s), s.tasks.length)
+  assert.equal(demoPlayStatus(s), 'all-done')
+
+  // Empty task list reports empty safely
+  assert.equal(demoPlayStatus({ ...s, tasks: [] }), 'empty')
+  assert.equal(demoNowIndex({ ...s, tasks: [] }), 0)
 })

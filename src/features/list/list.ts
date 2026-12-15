@@ -136,18 +136,20 @@ export function renderPlist() {
       })
       .join('') ||
     '<li><span></span><span></span><span class="plt" style="color:var(--mut)">Nothing on the plan.</span></li>'
+  const endTxt = ($('capEt').textContent || '').trim()
+  const hasEnd = /^\d{2}:\d{2}$/.test(endTxt)
   const ft =
     (d.wokeAt ? '<span>woke <b>' + hm(d.wokeAt) + '</b></span>' : '') +
-    '<span>start <b>' +
-    (d.startedAt ? hm(d.startedAt) : '--:--') +
-    '</b></span><span>done by <b>' +
-    $('capEt').textContent +
-    '</b></span>' +
+    (d.startedAt ? '<span>start <b>' + hm(d.startedAt) + '</b></span>' : '') +
+    (hasEnd ? '<span>done by <b>' + esc(endTxt) + '</b></span>' : '') +
     (bedOf(d) ? '<span>bed <b>' + hm(bedOf(d)) + '</b></span>' : '')
+  const plf = $('plf')
+  plf.hidden = !ft
+  plf.style.display = ft ? '' : 'none'
   if (h + ft === plHTML) return syncListEditor()
   plHTML = h + ft
   $('plo').innerHTML = h
-  $('plf').innerHTML = ft
+  plf.innerHTML = ft
   queueMicrotask(syncListEditor)
   $('plo')
     .querySelectorAll<HTMLElement>('li[data-id]')

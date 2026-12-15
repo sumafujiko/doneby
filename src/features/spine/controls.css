@@ -118,7 +118,7 @@
     transition: none;
   }
 
-  /* ===== Unified theme/leaf styling on sets & reps + tight uniform height (no big jump 9 <-> 10+) ===== */
+  /* ===== Unified mother-card theme/leaf styling on rep sub-cards: sleek proportional height, dither + scanlines, corners ===== */
   #list .row > .subs {
     margin-top: 3px;
   }
@@ -127,72 +127,145 @@
   }
   #list .row > .subs .sgrid > .set,
   #list .row > .subs .sqw > .set.rbar {
-    min-height: 36px;
-    height: 36px;
-    padding: 4px 8px;
+    min-height: 28px;
+    height: 28px;
+    padding: 2px 7px;
     background-color: var(--leaf-bg);
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--leaf-tint) 0);
-    background-size: 6px 6px;
+    background-image:
+      repeating-linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--ink) 2.5%, transparent) 0 1px,
+        transparent 1px 4px
+      ),
+      conic-gradient(at 2px 2px, transparent 75%, var(--leaf-tint) 0);
+    background-size:
+      100% 4px,
+      6px 6px;
     border: 1px solid var(--leaf-md-edge);
     color: var(--ink);
+  }
+  #list .row.minor > .subs .sgrid > .set,
+  #list .row.minor > .subs .sqw > .set.rbar {
+    border-color: var(--leaf-sm-edge);
   }
   #list .row.big > .subs .sgrid > .set,
   #list .row.big > .subs .sqw > .set.rbar,
   #list .row.xl > .subs .sgrid > .set,
   #list .row.xl > .subs .sqw > .set.rbar {
     border-color: var(--leaf-lg-edge);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--leaf-lg-edge) 22%, transparent);
   }
-  #list .row.R > .subs .sgrid > .set:first-child,
+  /* Spine-facing stem collar on the inner tile of every rep row (matches mother card .it collar) */
+  #list .row.R > .subs .sgrid > .set.rs,
   #list .row.R > .subs .sqw > .set.rbar {
     border-left-width: 2px;
     border-left-color: var(--stem);
   }
-  #list .row.L > .subs .sgrid > .set:last-child,
+  #list .row.L > .subs .sgrid > .set.re,
   #list .row.L > .subs .sqw > .set.rbar {
     border-right-width: 2px;
     border-right-color: var(--stem);
   }
+  @media (max-width: 719px) {
+    #list .row.L > .subs .sgrid > .set.re,
+    #list .row.L > .subs .sqw > .set.rbar {
+      border-right-width: 1px;
+      border-right-color: var(--leaf-md-edge);
+    }
+    #list .row.L.big > .subs .sgrid > .set.re,
+    #list .row.L.xl > .subs .sgrid > .set.re,
+    #list .row.L.big > .subs .sqw > .set.rbar,
+    #list .row.L.xl > .subs .sqw > .set.rbar {
+      border-right-color: var(--leaf-lg-edge);
+    }
+    #list .row.L > .subs .sgrid > .set.rs,
+    #list .row.L > .subs .sqw > .set.rbar {
+      border-left-width: 2px;
+      border-left-color: var(--stem);
+    }
+  }
   #list .row > .subs .sgrid.multi > .set {
-    min-height: 34px;
-    height: 34px;
+    min-height: 26px;
+    height: 26px;
+    padding: 2px 6px;
   }
-  /* Transfer rarity border colour cleanly onto sets & reps too */
-  html.rarityOn #list .row:not(.done) > .subs .set:not(.ok),
-  #list .row.rar:not(.done) > .subs .set:not(.ok) {
-    border-color: color-mix(in srgb, var(--tier) 62%, var(--line));
-    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--tier) 55%, transparent);
+  /* Size-tiered corner bracket tokens on rep sub-cards (mirror mother card .crn tokens; low specificity so themes.css rarity wins) */
+  :where(#list .row.minor:not(.cur):not(.done) > .subs .set:not(.ok):not(.now)) > .scrn {
+    --sk: var(--leaf-sm-crn);
   }
-  /* Completed sets match completed leaves (pixel-dithered confirmation green) */
-  #list .row > .subs .set.ok {
+  :where(#list .row:not(.minor):not(.big):not(.xl):not(.cur):not(.done) > .subs .set:not(.ok):not(.now))
+    > .scrn {
+    --sk: var(--leaf-md-crn);
+  }
+  :where(#list .row.big:not(.cur):not(.done) > .subs .set:not(.ok):not(.now)) > .scrn,
+  :where(#list .row.xl:not(.cur):not(.done) > .subs .set:not(.ok):not(.now)) > .scrn {
+    --sk: var(--leaf-lg-crn);
+    opacity: 0.9;
+  }
+  #list .row > .subs .set:not(.ok):hover > .scrn,
+  #list .row > .subs .set:not(.ok):focus-visible > .scrn,
+  #list .row.cur > .subs .set:not(.ok) > .scrn,
+  #list .row > .subs .set.now > .scrn {
+    --sk: var(--hi-col, var(--energy));
+    opacity: 1;
+  }
+  #list .row > .subs .set:not(.ok):hover,
+  #list .row > .subs .set:not(.ok):focus-visible {
+    border-color: color-mix(in srgb, var(--hi-col, var(--energy)) 82%, var(--ink));
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--hi-col, var(--energy)) 40%, transparent),
+      0 0 10px -4px color-mix(in srgb, var(--hi-col, var(--energy)) 55%, transparent);
+  }
+  /* Completed sets match completed leaves (pixel-dithered confirmation green + green corners) */
+  #list .row > .subs .set.ok,
+  #list .row.done > .subs .set {
     background-color: var(--leaf-bg);
-    background-image: conic-gradient(
-      at 2px 2px,
-      transparent 75%,
-      color-mix(in srgb, var(--confirm) 14%, transparent) 0
-    );
-    background-size: 6px 6px;
-    border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
+    background-image:
+      repeating-linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--confirm) 5%, transparent) 0 1px,
+        transparent 1px 4px
+      ),
+      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--confirm) 13%, transparent) 0);
+    background-size:
+      100% 4px,
+      6px 6px;
+    border-color: color-mix(in srgb, var(--confirm) 72%, var(--line));
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--confirm) 78%, transparent);
     color: var(--confirm);
   }
+  #list .row > .subs .set.ok > .scrn,
+  #list .row.done > .subs .set > .scrn {
+    --sk: var(--confirm);
+    opacity: 0.9;
+  }
   #list .row > .subs .set.ok b,
-  #list .row > .subs .set.ok span {
+  #list .row > .subs .set.ok span,
+  #list .row.done > .subs .set b,
+  #list .row.done > .subs .set span {
     color: var(--confirm);
   }
   #list .row > .subs .set.now {
     border-color: var(--energy);
-    box-shadow: inset 0 2px 0 var(--energy);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--energy) 55%, transparent),
+      inset 0 2px 0 var(--energy);
+    color: var(--energy);
+  }
+  #list .row > .subs .set.now b {
+    color: var(--energy);
   }
   /* 10+ rep progress bar segments: match theme surface, energy active fill, and confirm green done fill */
   #list .row > .subs .set.rbar .sgs {
     background: color-mix(in srgb, var(--line) 70%, transparent);
   }
   #list .row > .subs .set.rbar .sgs > i.ok {
-    background: color-mix(in srgb, var(--confirm) 45%, var(--leaf-bg));
+    background: color-mix(in srgb, var(--confirm) 48%, var(--leaf-bg));
   }
   #list .row > .subs .set.rbar .sgs > i.now {
     background: linear-gradient(
       90deg,
-      color-mix(in srgb, var(--energy) 55%, var(--leaf-bg)) var(--p, 0%),
+      color-mix(in srgb, var(--energy) 58%, var(--leaf-bg)) var(--p, 0%),
       var(--leaf-bg) var(--p, 0%)
     );
   }

@@ -1,0 +1,142 @@
+// Unit tests for PLAY MODE edge-state helpers (Empty Plan & All Tasks Completed).
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import type { Item } from '../src/core/types.ts'
+import {
+  ON_TIME_TOLERANCE_MIN,
+  classifyPlayState,
+  formatPlayDuration,
+  itemCompletedMinutes,
+  summarizeCompletedDay,
+} from '../src/features/now/playStates.ts'
+
+const mk = (p: Partial<Item> = {}): Item => ({
+  id: 'a',
+  k: 'c',
+  t: 'Task',
+  m: 30,
+  w: 'mid',
+  ic: '',
+  status: 'todo',
+  ...p,
+})
+
+const MIN = 60_000
+const BASE = Date.UTC(2026, 11, 15, 20, 0, 0) // 20:00 UTC
+
+test('classifyPlayState returns empty for zero tasks, draft-only, or all-dropped plans', () => {
+  assert.equal(classifyPlayState({ items: [] }), 'empty')
+  assert.equal(classifyPlayState({ items: [], startedAt: BASE }), 'empty')
+  assert.equal(classifyPlayState({ items: [mk({ id: 'd', draft: true })], startedAt: BASE }), 'empty')
+  assert.equal(classifyPlayState({ items: [mk({ id: 'x', status: 'dropped' })], startedAt: BASE }), 'empty')
+})
+
+test('classifyPlayState distinguishes ready, active, resting, and completed states', () => {
+  const todo = mk({ id: 't1', status: 'todo' })
+  const done = mk({ id: 'd1', status: 'done', doneAt: BASE })
+  const draft = mk({ id: 'dr', status: 'todo', draft: true })
+
+  // Unstarted plan with open task -> ready
+  assert.equal(classifyPlayState({ items: [todo] }), 'ready')
+  // Started plan with open task -> active / resting
+  assert.equal(classifyPlayState({ items: [done, todo], startedAt: BASE - 30 * MIN }), 'active')
+  assert.equal(
+    classifyPlayState({ items: [done, todo], startedAt: BASE - 30 * MIN, hasRest: true }),
+    'resting',
+  )
+  // All real tasks done (even if drafts or dropped items remain, or if startedAt was unset) -> completed
+  assert.equal(classifyPlayState({ items: [done, draft], startedAt: BASE - 30 * MIN }), 'completed')
+  assert.equal(classifyPlayState({ items: [done] }), 'completed')
+})
+
+test('itemCompletedMinutes and formatPlayDuration compute rep + rest totals cleanly', () => {
+  assert.equal(itemCompletedMinutes(mk({ m: 45 })), 45)
+  assert.equal(itemCompletedMinutes(mk({ k: 'read', m: 25, reps: 3, rest: 5 })), 85)
+  assert.equal(itemCompletedMinutes(mk({ k: 'read', m: 25, reps: 3 }), 10), 95)
+  assert.equal(itemCompletedMinutes(mk({ m: 20, reps: 1, rest: 5 })), 20)
+
+  assert.equal(formatPlayDuration(0), '0m')
+  assert.equal(formatPlayDuration(45), '45m')
+  assert.equal(formatPlayDuration(60), '1h')
+  assert.equal(formatPlayDuration(135), '2h 15m')
+})
+
+test('summarizeCompletedDay compares finish time vs bedtime across early, on-time, and past boundaries', () => {
+  const bedMs = BASE + 60 * MIN // 21:00
+  const items = [
+    mk({ id: 'a', m: 40, status: 'done', doneAt: BASE - 30 * MIN }),
+    mk({ id: 'b', k: 'read', m: 25, reps: 2, rest: 5, status: 'done', doneAt: BASE }),
+    mk({ id: 'drop', m: 15, status: 'dropped' }),
+    mk({ id: 'dr', m: 10, draft: true }),
+  ]
+
+  // Finished 60m before bedtime -> early
+  const early = summarizeCompletedDay({ items, bedMs, plannedEndMs: BASE + 10 * MIN })
+  assert.equal(early.doneCount, 2)
+  assert.equal(early.droppedCount, 1)
+  assert.equal(early.totalMinutes, 40 + (2 * 25 + 5))
+  assert.equal(early.durationLabel, '1h 35m')
+  assert.equal(early.finishMs, BASE)
+  assert.equal(early.targetKind, 'bedtime')
+  assert.equal(early.deltaMin, -60)
+  assert.equal(early.status, 'early')
+  assert.equal(early.badge, 'BEFORE BED')
+  assert.equal(early.statusLabel, '1h before bedtime')
+  assert.equal(early.shortDelta, '1h early')
+
+  // Boundary checks around ±ON_TIME_TOLERANCE_MIN (5m)
+  const justEarly = summarizeCompletedDay({
+    items: [mk({ status: 'done', doneAt: bedMs - (ON_TIME_TOLERANCE_MIN + 1) * MIN })],
+    bedMs,
+  })
+  assert.equal(justEarly.status, 'early')
+
+  const onTimeBefore = summarizeCompletedDay({
+    items: [mk({ status: 'done', doneAt: bedMs - ON_TIME_TOLERANCE_MIN * MIN })],
+    bedMs,
+  })
+  assert.equal(onTimeBefore.status, 'ontime')
+  assert.equal(onTimeBefore.badge, 'ON TIME')
+  assert.equal(onTimeBefore.statusLabel, 'right on bedtime')
+
+  const onTimeAfter = summarizeCompletedDay({
+    items: [mk({ status: 'done', doneAt: bedMs + ON_TIME_TOLERANCE_MIN * MIN })],
+    bedMs,
+  })
+  assert.equal(onTimeAfter.status, 'ontime')
+
+  const late = summarizeCompletedDay({
+    items: [mk({ status: 'done', doneAt: bedMs + (ON_TIME_TOLERANCE_MIN + 10) * MIN })],
+    bedMs,
+  })
+  assert.equal(late.status, 'late')
+  assert.equal(late.deltaMin, 15)
+  assert.equal(late.badge, 'PAST BEDTIME')
+  assert.equal(late.statusLabel, '15m past bedtime')
+  assert.equal(late.shortDelta, '15m past')
+})
+
+test('summarizeCompletedDay falls back to plannedEndMs, then none when no target is set', () => {
+  const items = [mk({ id: 'a', m: 50, status: 'done', doneAt: BASE })]
+
+  const earlyPlan = summarizeCompletedDay({ items, plannedEndMs: BASE + 20 * MIN })
+  assert.equal(earlyPlan.targetKind, 'planned')
+  assert.equal(earlyPlan.status, 'early')
+  assert.equal(earlyPlan.badge, 'FINISHED EARLY')
+  assert.equal(earlyPlan.statusLabel, '20m ahead of target')
+
+  const latePlan = summarizeCompletedDay({ items, plannedEndMs: BASE - 25 * MIN })
+  assert.equal(latePlan.targetKind, 'planned')
+  assert.equal(latePlan.status, 'late')
+  assert.equal(latePlan.badge, 'PAST TARGET')
+  assert.equal(latePlan.statusLabel, '25m past target')
+
+  const noTarget = summarizeCompletedDay({ items: [mk({ id: 'a', m: 30, status: 'done' })], nowMs: BASE })
+  assert.equal(noTarget.targetKind, 'none')
+  assert.equal(noTarget.targetMs, null)
+  assert.equal(noTarget.deltaMin, null)
+  assert.equal(noTarget.status, 'none')
+  assert.equal(noTarget.finishMs, BASE)
+  assert.equal(noTarget.badge, 'ALL DONE')
+  assert.equal(noTarget.shortDelta, 'complete')
+})

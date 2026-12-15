@@ -1,16 +1,27 @@
 // The wake-up node (with the 7-day average) and the awake/by bedtime node.
 import { finishBaseSVG } from '../../core/branch'
-import { D, cur, dayFree, hasPlan, bedOf, isViewingToday, viewDate } from '../../core/plan'
+import {
+  D,
+  LIVE_DATE,
+  bedOf,
+  cur,
+  dayFree,
+  hasPlan,
+  isViewingPast,
+  isViewingToday,
+  viewDate,
+} from '../../core/plan'
 import { effectiveSpriteId, type SpriteSlot } from '../../core/sprites'
 import { S } from '../../core/state'
 import { loadDay, save } from '../../core/store'
 import { treeStyleId } from '../../core/themes'
-import { atDate, hm, hmin, minOfDay, mm2hm, pad } from '../../core/time'
+import { atDate, hm, minOfDay, mm2hm, pad } from '../../core/time'
 import { $ } from '../../core/util'
 import { isStyleUnlocked } from '../../core/xp'
 import { mountSprite, playSprite } from '../../fx/sprite'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { currentXP, isUnlockAll } from '../xp/xp'
+import { resolveDayCapState } from './dayNav'
 import { getSpriteArt } from './sprites'
 import { start } from './tree'
 import { openAdd } from '../sheets/add'
@@ -35,13 +46,14 @@ export function openWake() {
     av = wakeAvg(),
     st = !!d.startedAt,
     onToday = isViewingToday(),
+    isPast = isViewingPast(),
     vd = viewDate()
   box.innerHTML =
     '<h4>' +
-    (!onToday ? 'Tomorrow’s morning' : st ? 'Your morning' : 'Ready to begin?') +
+    (isPast ? 'Past morning' : !onToday ? 'Tomorrow’s morning' : st ? 'Your morning' : 'Ready to begin?') +
     '</h4>' +
     '<p class="hint">' +
-    (onToday ? 'I woke up at' : 'Expected wake-up') +
+    (onToday ? 'I woke up at' : isPast ? 'Woke up at' : 'Expected wake-up') +
     ' <span style="opacity:.7">(optional)</span></p><input class="tin" id="wk" type="time" value="' +
     (d.wokeAt ? hm(d.wokeAt) : '') +
     '" aria-label="Wake time">' +
@@ -125,10 +137,11 @@ export function openWake() {
 export function openBed() {
   const d = D(),
     onToday = isViewingToday(),
+    isPast = isViewingPast(),
     vd = viewDate()
   box.innerHTML =
     '<h4>Bedtime</h4><p class="hint">When do you expect to go to bed ' +
-    (onToday ? 'tonight?' : 'tomorrow night?') +
+    (onToday ? 'tonight?' : isPast ? 'that night?' : 'tomorrow night?') +
     (S.set.bedtime ? ' Usually ' + S.set.bedtime + ' (Settings).' : '') +
     '</p><input class="tin" id="bd" type="time" value="' +
     (bedOf(d) ? hm(bedOf(d)) : '') +
@@ -201,20 +214,51 @@ export const MORNING_ENDS = 12
 export function renderCaps(endT: number) {
   const d = D(),
     av = wakeAvg(),
-    onToday = isViewingToday()
+    onToday = isViewingToday(),
+    isPast = isViewingPast(),
+    bed = bedOf(d),
+    c = cur(),
+    freeMin = isPast ? 0 : dayFree().totalMin
+  const cap = resolveDayCapState({
+    day: d,
+    viewDate: viewDate(),
+    liveDate: LIVE_DATE,
+    projectedEndMs: endT,
+    bedMs: bed,
+    freeTotalMin: freeMin,
+    hasCurrentTask: !!c,
+  })
   syncCapSprites()
   // the wake-up header is for the morning: once the day has started and it is past noon, only the fade up
   // the spine is left (before starting it stays, since it is where you start the day)
-  $('capS').classList.toggle(
+  const capS = $('capS')
+  capS.classList.toggle(
     'gone',
     S.set.wake === false || (onToday && !!d.startedAt && new Date().getHours() >= MORNING_ENDS),
   )
+  capS.classList.toggle('liveDay', cap.isToday)
+  if (cap.wakeSubText) {
+    const capSt = document.getElementById('capSt')
+    if (capSt) capSt.textContent = cap.wakeSubText
+  }
   $('capAvg').textContent = onToday
     ? [d.wokeAt ? 'woke ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : ''].filter(Boolean).join(' · ')
-    : [d.wokeAt ? 'wake ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : ''].filter(Boolean).join(' · ')
+    : isPast
+      ? d.wokeAt && d.startedAt
+        ? 'woke ' + hm(d.wokeAt)
+        : ''
+      : [d.wokeAt && d.planStart ? 'wake ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : '']
+          .filter(Boolean)
+          .join(' · ')
+
+  const capE = document.getElementById('capE')
+  if (capE) capE.classList.toggle('liveDay', cap.isToday)
+  const capEt = document.getElementById('capEt')
+  if (capEt) capEt.textContent = cap.finishText
+
   // the tree's roots grow under the bedtime node: the day's ground, below the finish and the free stretch
-  const capE = document.getElementById('capB')
-  if (capE) {
+  const b = $('capB')
+  if (b) {
     const xp = currentXP()
     const savedStyle = treeStyleId(S.set.treeStyle)
     const style = isStyleUnlocked(savedStyle, xp.level, isUnlockAll()) ? savedStyle : 'default'
@@ -224,26 +268,17 @@ export function renderCaps(endT: number) {
       rt.id = 'capRoots'
       rt.className = 'capRoots'
       rt.setAttribute('aria-hidden', 'true')
-      capE.appendChild(rt)
+      b.appendChild(rt)
     }
     if (rt.dataset.style !== style) {
       rt.dataset.style = style
       rt.innerHTML = finishBaseSVG(style)
     }
-    capE.classList.toggle('charged', onToday && !!d.startedAt && !cur())
+    b.classList.toggle('liveDay', cap.isToday)
+    b.classList.toggle('charged', cap.charged)
+    b.classList.toggle('has', cap.bedHas)
+    b.classList.toggle('over', cap.bedOver)
   }
-  const b = $('capB')
-  const bed = bedOf(d)
-  b.classList.toggle('has', !!bed)
-  if (!bed) {
-    $('capBt').textContent = '+ bedtime'
-    $('capBf').textContent = ''
-    b.classList.remove('over')
-    return
-  }
-  $('capBt').textContent = hm(bed)
-  // the same free time the tree shows: real gaps between commitments, not just finish → bed
-  const over = Math.round((endT - bed) / 60000)
-  $('capBf').textContent = over > 0 ? hmin(over) + ' over' : hmin(dayFree().totalMin) + ' free'
-  b.classList.toggle('over', over > 0)
+  $('capBt').textContent = cap.bedText
+  $('capBf').textContent = cap.bedSubText
 }

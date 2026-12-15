@@ -13,7 +13,7 @@
   }
 
   /* ===== expanded Play-mode NOW stage ===== */
-  body.play .nowc:not(.mini) {
+  body.play .nowc:not(.mini):not(.playEmpty):not(.playDone) {
     padding: 28px 26px 22px;
     border-color: color-mix(in srgb, var(--acc) 80%, var(--line));
     box-shadow:
@@ -22,7 +22,8 @@
       0 0 22px -8px color-mix(in srgb, var(--acc) 55%, transparent);
   }
   @media (min-width: 820px) {
-    body.play .nowc:not(.mini):not(.resting) {
+    body.play
+      .nowc:not(.mini):not(.resting):not(.playEmpty):not(.playDone):not(.readyPlay):not(.futureBanner) {
       min-height: min(440px, 56vh);
       align-content: center;
     }
@@ -373,6 +374,269 @@
     .nowRoot svg {
       width: 28px;
       height: 14px;
+    }
+  }
+
+  /* ===== PLAY MODE Empty Plan State & All Tasks Completed State (square-pixel, zero rounded corners) ===== */
+  .nowc.playEmpty {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+    gap: 18px;
+    padding: 24px 22px 20px;
+    border: 1px dashed color-mix(in srgb, var(--acc) 65%, var(--line));
+    border-radius: 0;
+    background-color: var(--sf);
+    background-image: conic-gradient(
+      at 2px 2px,
+      transparent 75%,
+      color-mix(in srgb, var(--ink) 5%, transparent) 0
+    );
+    background-size: 8px 8px;
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--acc) 75%, transparent);
+  }
+  .nowc.playEmpty::after {
+    display: none;
+  }
+  .nowc.playEmpty .peHead {
+    display: grid;
+    gap: 6px;
+  }
+  .nowc.playEmpty .peHero {
+    font:
+      900 clamp(30px, 8vw, 44px)/1 Doto,
+      'Space Mono',
+      monospace;
+    color: var(--mut);
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+  }
+  .nowc.playEmpty h2 {
+    margin: 2px 0 0;
+    font-size: 24px;
+    line-height: 1.15;
+  }
+  .nowc.playEmpty .peActs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+  .nowc.playEmpty .peActs button {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 0;
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+  }
+  .nowc.playEmpty .peSubBtn {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .nowc.playEmpty .peSubBtn:hover,
+  .nowc.playEmpty .peSubBtn:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+
+  .nowc.playDone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+    gap: 18px;
+    padding: 24px 22px 20px;
+    border: 1px solid color-mix(in srgb, var(--confirm) 75%, var(--line));
+    border-radius: 0;
+    background-color: var(--sf);
+    background-image: conic-gradient(
+      at 2px 2px,
+      transparent 75%,
+      color-mix(in srgb, var(--confirm) 10%, transparent) 0
+    );
+    background-size: 6px 6px;
+    box-shadow:
+      inset 0 2px 0 var(--confirm),
+      0 0 0 1px color-mix(in srgb, var(--confirm) 30%, transparent),
+      0 0 22px -8px color-mix(in srgb, var(--confirm) 45%, transparent);
+  }
+  .nowc.playDone::after {
+    --sc: var(--confirm);
+  }
+  .nowc.playDone > .crn {
+    --k: var(--confirm);
+  }
+  .nowc.playDone .pdTop {
+    display: grid;
+    gap: 6px;
+  }
+  .nowc.playDone .kind {
+    color: var(--confirm);
+  }
+  .nowc.playDone .pdChk {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--confirm);
+    background: color-mix(in srgb, var(--confirm) 18%, var(--bg));
+    color: var(--confirm);
+    flex: none;
+  }
+  .nowc.playDone .pdChk svg {
+    width: 10px;
+    height: 7px;
+  }
+  .nowc.playDone .pdHeroRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px 14px;
+    margin-top: 2px;
+  }
+  .nowc.playDone .pdTime {
+    font:
+      900 clamp(40px, 11vw, 58px)/0.95 Doto,
+      'Space Mono',
+      monospace;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .nowc.playDone .pdDelta {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border: 1px solid var(--confirm);
+    background: color-mix(in srgb, var(--confirm) 14%, var(--bg));
+    color: var(--confirm);
+    font:
+      700 11px/1.1 'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+  }
+  .nowc.playDone .pdDelta.late {
+    border-color: var(--acc);
+    background: color-mix(in srgb, var(--acc) 14%, var(--bg));
+    color: var(--acc);
+  }
+  .nowc.playDone .pdDelta.none {
+    border-color: var(--line);
+    background: var(--bg);
+    color: var(--mut);
+  }
+  .nowc.playDone h2 {
+    margin: 2px 0 0;
+    font-size: 24px;
+    line-height: 1.15;
+  }
+  .nowc.playDone .pdStats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .nowc.playDone .pdStat {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 82%, var(--sf));
+  }
+  .nowc.playDone .pdLbl {
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .nowc.playDone .pdVal {
+    font:
+      900 clamp(18px, 4.5vw, 24px)/1.05 Doto,
+      'Space Mono',
+      monospace;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .nowc.playDone .pdUnit {
+    font:
+      400 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .nowc.playDone.status-early .pdStat:last-child .pdUnit,
+  .nowc.playDone.status-ontime .pdStat:last-child .pdUnit {
+    color: var(--confirm);
+  }
+  .nowc.playDone.status-late .pdStat:last-child .pdUnit {
+    color: var(--acc);
+  }
+  .nowc.playDone .pdActs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+  .nowc.playDone .pdActs button {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 0;
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+  }
+  .nowc.playDone .pdSubBtn {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .nowc.playDone .pdSubBtn:hover,
+  .nowc.playDone .pdSubBtn:focus-visible {
+    border-color: var(--confirm);
+    color: var(--confirm);
+  }
+  html.calm .nowc.playDone::after {
+    animation: none;
+    display: none;
+  }
+  @media (max-width: 520px) {
+    .nowc.playEmpty,
+    .nowc.playDone {
+      padding: 16px 14px;
+      gap: 14px;
+    }
+    .nowc.playDone .pdStats {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .nowc.playDone .pdStat {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto;
+      align-items: baseline;
+      column-gap: 10px;
+    }
+    .nowc.playDone .pdLbl {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .nowc.playDone .pdUnit {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    .nowc.playDone .pdVal {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+    .nowc.playEmpty .peActs button,
+    .nowc.playDone .pdActs button {
+      flex: 1 1 auto;
     }
   }
 }

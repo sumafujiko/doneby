@@ -1,9 +1,9 @@
-// The spine at three scales (Activity by default, Day wake->bed, and full 24h):
-// - Activity (`fit`, default): NOW anchored at top, active/upcoming leaves spaced through the centre, FINISH at bottom.
+// The spine at three scales (24h default in Edit & across days, Day wake->bed, and Activity in Play/preview):
+// - 24h (`day`, default in Edit & day navigation): complete 00:00-24:00 timeline fitted cleanly to the screen height.
 // - Day (`hour`): proportional wake-up through bedtime (`wokeAt`/`wakeTime` -> `bedOf`/`bedtime`, fallback 07:00 -> 23:00).
-// - 24h (`day`): complete 00:00-24:00 timeline fitted cleanly to the screen height.
+// - Activity (`fit`, default in Play & preview): NOW anchored at top, active/upcoming leaves spaced through the centre, FINISH at bottom.
 // Also paints the continuous looping `#skyWash` (city solar times or synthetic wake/bed fallback unless sky === false),
-// handles desktop Ctrl/Cmd+wheel + mobile 2-finger pinch zoom, and vertical Today <-> Tomorrow day seams.
+// localized fog clearing (`fog.ts`), desktop Ctrl/Cmd+wheel + mobile 2-finger pinch zoom, and full-width weighted day navigation (`dayNav.ts`).
 import {
   D,
   LIVE_DATE,
@@ -14,23 +14,23 @@ import {
   dur,
   isPlay,
   isViewingToday,
-  liveDay,
   project,
-  title,
   tomorrowDate,
   viewDate,
 } from '../../core/plan'
 import { S } from '../../core/state'
-import { firstDayDate, loadDay, saveSet, switchViewDate } from '../../core/store'
-import { neighbourDays } from '../../core/history'
+import { firstDayDate, saveSet, switchViewDate } from '../../core/store'
+import { neighbourDays, shiftDate } from '../../core/history'
 import { cityById, skyGradientStops, syntheticSkyStops } from '../../core/sun'
-import { atDate, hm, parseLocalDate } from '../../core/time'
+import { atDate, hm } from '../../core/time'
+import { buildClockTicks, type TickAnchor } from '../../core/ticks'
 import {
   afterRange,
   computeDayScaleLayout,
   computeOverviewLayout,
   dayWakeBedBounds,
-  effectiveLevel,
+  dayWindowBounds,
+  resolveScaleLevel,
   type TimeSpan,
 } from '../../core/timeline'
 import { $, esc } from '../../core/util'
@@ -38,6 +38,8 @@ import { leafSpanPx } from '../../core/size'
 import { effectiveSpriteId } from '../../core/sprites'
 import { mountSprite } from '../../fx/sprite'
 import { currentXP, isUnlockAll } from '../xp/xp'
+import { bindDayNav, resetDayNavPull, shouldShowNowMarker, syncDayNav } from './dayNav'
+import { clearSkyFogMask, updateSkyFogMask } from './fog'
 import { getSpriteArt } from './sprites'
 import { render } from '../render'
 import { type Lens, lensPx, pieces } from '../../core/lens'
@@ -54,14 +56,33 @@ export const PPM = 1.6,
 export const timeAt = (yPage: number) => tIn(page, yPage)
 
 /**
- * Three ways to see the day (Settings.zoom), the same in edit and play mode:
- * fit (the default): the overview, everything fitted in; hour: true to time (96px an hour);
- * day: 24 hours fitted to the screen's height.
+ * Three ways to see the day (Settings.zoom):
+ * - day (24h): default in Edit mode and across past/future day navigation.
+ * - hour (Day): proportional wake-up through bedtime.
+ * - fit (Activity): default in Play mode and active plan preview/playback (manual switch always available).
  */
 export const LEVELS = ['fit', 'hour', 'day'] as const
 export type Level = (typeof LEVELS)[number]
-/** The saved scale (Settings.zoom) as shown: Activity needs at least one activity on the viewed day, else Day. */
-export const level = (): Level => effectiveLevel<Level>(S.set.zoom || 'fit', D().items.length > 0, 'hour')
+
+/** Manual scale override chosen via #zoomSw or zoom gesture for the current viewDate + mode context. */
+let manualZoom: Level | null = null
+let manualCtx = ''
+/** True after crossing days via navigateDay so day navigation lands cleanly on the default 24h scale. */
+let navigatedDay = false
+
+const scaleCtxKey = () => viewDate() + ':' + (S.preview ? 'preview' : isPlay() ? 'play' : 'edit')
+
+/** Active timeline scale for the current mode and viewed day. */
+export const level = (): Level =>
+  resolveScaleLevel({
+    saved: S.set.zoom,
+    manual: manualCtx === scaleCtxKey() ? manualZoom : null,
+    isPlay: isPlay(),
+    isPreview: S.preview,
+    isToday: isViewingToday(),
+    hasItems: D().items.some(i => i.status !== 'dropped'),
+    navigated: navigatedDay,
+  })
 export const scaled = () => level() !== 'fit'
 
 interface Seg {
@@ -87,14 +108,39 @@ const tIn = (segs: Seg[], y: number) => {
   return s ? s.t0 + ((y - s.y0) / Math.max(1, s.y1 - s.y0)) * (s.t1 - s.t0) : null
 }
 
-function ticks(segs: Seg[], from: number, to: number) {
-  let h = '',
-    lastY = -999
-  for (let t = Math.ceil(from / HOUR) * HOUR; t <= to; t += HOUR) {
-    const y = yIn(segs, t)
-    if (y !== null && y - lastY >= 20) {
-      h += '<i style="top:' + Math.round(y) + 'px"><b>' + hm(t) + '</b></i>'
-      lastY = y
+interface TickRenderOpts {
+  dayStartMs: number
+  dayEndMs: number
+  anchors: TickAnchor[]
+  excludeStart?: boolean
+  excludeEnd?: boolean
+  hasBefore?: boolean
+  hasAfter?: boolean
+}
+
+function ticks(segs: Seg[], from: number, to: number, opts: TickRenderOpts) {
+  const list = buildClockTicks({
+    segs,
+    from,
+    to,
+    dayStartMs: opts.dayStartMs,
+    dayEndMs: opts.dayEndMs,
+    anchors: opts.anchors,
+    excludeStart: opts.excludeStart,
+    excludeEnd: opts.excludeEnd,
+    hasBefore: opts.hasBefore,
+    hasAfter: opts.hasAfter,
+  })
+  let h = ''
+  for (const tk of list) {
+    const y = Math.round(tk.y)
+    if (tk.kind === 'major') {
+      h += '<i class="tk tk-major" style="top:' + y + 'px"><b>' + tk.label + '</b></i>'
+    } else if (tk.kind === 'minor') {
+      h += '<i class="tk tk-minor" style="top:' + y + 'px"></i>'
+    } else {
+      const src = tk.source ? ' tk-src-' + tk.source : ''
+      h += '<i class="tk tk-dyn' + src + '" style="top:' + y + 'px"><b>' + tk.label + '</b></i>'
     }
   }
   return h
@@ -107,6 +153,7 @@ function edge(
   t1: number,
   before: boolean,
   ppm: number,
+  tickOpts: TickRenderOpts,
   extra = '',
   /** for a stretch below the plan: the node it hangs under (finish for the free tail, bedtime for the night) */
   under: Element | null = null,
@@ -142,7 +189,7 @@ function edge(
   el.innerHTML =
     extra +
     '<span class="hrs">' +
-    ticks(segs, t0, t1) +
+    ticks(segs, t0, t1, tickOpts) +
     '</span><span class="tapAdd" aria-hidden="true">+ add</span>'
   // snap to the quarter hour
   const at = (yy: number) => Math.round((tIn(segs, yy) ?? t0) / 9e5) * 9e5
@@ -170,18 +217,14 @@ function edge(
   return segs
 }
 
-/** Format a YYYY-MM-DD local date cleanly for seam & banner cues. */
-const shortDateLabel = (dateStr: string) =>
-  parseLocalDate(dateStr).toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
-
 /** The day after the one on the spine, while that is no later than tomorrow; else null. */
 export const nextDayOf = (date = viewDate()) => neighbourDays(date, LIVE_DATE, firstDayDate()).next
 /** The day before the one on the spine, back to the oldest saved day; else null. */
 export const prevDayOf = (date = viewDate()) => neighbourDays(date, LIVE_DATE, firstDayDate()).prev
 
 /**
- * Move the spine to another day, keeping `S.set.zoom`: any saved day back to the first one, today, or tomorrow.
- * Going down lands at the top of the next day (its dawn); going up lands at the bottom of the day before (its night),
+ * Move the spine to another day: any saved day back to the first one, today, or tomorrow.
+ * Going down lands at the top of the next day; going up lands at the bottom of the day before,
  * so the scroll feels continuous. Past days are view-only on the tree.
  */
 export function navigateDay(targetDate: string, dir?: 'down' | 'up') {
@@ -192,18 +235,20 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up') {
   if (targetDate === viewDate() || S.preview) return
   const direction = dir ?? (targetDate > viewDate() ? 'down' : 'up')
   switchViewDate(targetDate)
+  manualZoom = null
+  manualCtx = ''
+  navigatedDay = true
   S.rowCache.clear()
   placed = ''
   open = false
-  pull = 0
-  seamPull = 0
-  seamDir = null
   userScrolled = false
   headCache = null
+  resetDayNavPull(true)
   render()
+  syncDayNav()
   if (targetDate === LIVE_DATE) questSignal('today')
   else if (targetDate === tmr) questSignal('tomorrow')
-  // going up lands at the bottom of the earlier day (its night, by the seam just crossed), going down at its top;
+  // going up lands at the bottom of the earlier day, going down at its top;
   // today going up opens its earlier hours instead of snapping back to NOW
   if (direction === 'up')
     requestAnimationFrame(() => {
@@ -215,7 +260,7 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up') {
       jumpTo(document.documentElement.scrollHeight)
     })
   else if (!isViewingToday()) jumpTo(0)
-  // the new day slides in from the side of the seam it came through, the old night between them
+  // the new day slides in cleanly from the direction crossed
   const sec = document.querySelector<HTMLElement>('.planSec')
   if (sec && !S.RM) {
     const from = direction === 'down' ? '72px' : '-72px'
@@ -233,96 +278,27 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up') {
 export const goToTomorrow = () => navigateDay(tomorrowDate(), 'down')
 export const goToToday = () => navigateDay(LIVE_DATE, LIVE_DATE > viewDate() ? 'down' : 'up')
 
-/** A day's short summary for the seam notch: what is planned or what was done. */
-function seamMeta(date: string): string {
-  const d = S.days.get(date) || loadDay(date)
-  const items = d ? d.items.filter(i => i.status !== 'dropped' && !i.draft) : []
-  if (date === LIVE_DATE) {
-    const ld = liveDay()
-    const liveTask = ld.startedAt ? ld.items.find(i => i.status === 'todo' && !i.draft) : null
-    return liveTask ? 'live · ' + title(liveTask) : 'today'
-  }
-  if (date > LIVE_DATE) return items.length ? items.length + ' planned' : 'plan tomorrow'
-  const done = items.filter(i => i.status === 'done').length
-  return items.length ? done + '/' + items.length + ' done' : 'no record'
-}
-
-/**
- * The night between two days, as a natural seam instead of a panel: the sky deepens to night, the trunk runs on
- * through it, and a small pixel date notch on the spine names the next day. Scrolling on past it (bindWall's pull)
- * carries on into that day. The notch is a real button, for keyboard and screen readers.
- */
-function seamHTML(date: string, dir: 'down' | 'up') {
-  const lbl = date === LIVE_DATE ? 'today' : date === tomorrowDate() ? 'tomorrow' : shortDateLabel(date)
-  return (
-    '<i class="nbSky" aria-hidden="true"><i class="nbStar s1"></i><i class="nbStar s2"></i><i class="nbStar s3"></i></i>' +
-    '<i class="nbTrunk" aria-hidden="true"></i>' +
-    '<button type="button" class="daySeamBtn" aria-label="' +
-    (dir === 'down' ? 'Continue down to ' : 'Go back up to ') +
-    esc(lbl + ' (' + shortDateLabel(date) + ')') +
-    '"><span class="dsArrow" aria-hidden="true">' +
-    (dir === 'down' ? '↓' : '↑') +
-    '</span><span class="dsMain">' +
-    esc(shortDateLabel(date).toUpperCase()) +
-    '</span><span class="dsMeta">' +
-    esc(seamMeta(date)) +
-    '</span><i class="dsFill" aria-hidden="true"></i></button>'
-  )
-}
-
-/** Night-band seams: `#nextDaySeam` below bedtime (to the next day), `#prevDaySeam` above the wake-up (to the day before). */
-function renderDaySeams() {
-  const sec = document.querySelector<HTMLElement>('.planSec')
-  if (!sec || S.preview) {
-    document.getElementById('nextDaySeam')?.remove()
-    document.getElementById('prevDaySeam')?.remove()
-    return
-  }
-  const nx = nextDayOf(),
-    pv = prevDayOf()
-  const capB = document.getElementById('capB')
-  if (nx && capB) {
-    let el = document.getElementById('nextDaySeam')
-    if (!el) {
-      el = document.createElement('div')
-      el.id = 'nextDaySeam'
-      el.className = 'daySeam next'
-    }
-    const below = document.getElementById('dayNight') || capB
-    if (below.nextElementSibling !== el) below.after(el)
-    const key = nx + '|' + seamMeta(nx)
-    if (el.dataset.key !== key) {
-      el.dataset.key = key
-      el.innerHTML = seamHTML(nx, 'down')
-      el.querySelector<HTMLButtonElement>('.daySeamBtn')!.onclick = () => navigateDay(nx, 'down')
-    }
-  } else document.getElementById('nextDaySeam')?.remove()
-  const anchorEl = document.getElementById('preWake') || document.getElementById('capS')
-  if (pv && anchorEl) {
-    let el = document.getElementById('prevDaySeam')
-    if (!el) {
-      el = document.createElement('div')
-      el.id = 'prevDaySeam'
-      el.className = 'daySeam prev'
-    }
-    if (el.nextElementSibling !== anchorEl) anchorEl.before(el)
-    const key = pv + '|' + seamMeta(pv)
-    if (el.dataset.key !== key) {
-      el.dataset.key = key
-      el.innerHTML = seamHTML(pv, 'up')
-      el.querySelector<HTMLButtonElement>('.daySeamBtn')!.onclick = () => navigateDay(pv, 'up')
-    }
-  } else document.getElementById('prevDaySeam')?.remove()
-}
-
-/** Ensure Play-first unstarted today has `#nowRoot` in the spine, and tomorrow never shows a fake NOW divider. */
+/** Strictly guard `#nowRoot` to Today only (including Play-first unstarted Today); remove immediately on past/future days. */
 function syncNowRootForView(list: HTMLElement, rows: HTMLElement[]) {
-  if (!isViewingToday()) {
+  const onToday = isViewingToday()
+  const d = D()
+  const play = isPlay()
+  const playReady = onToday && play && !d.startedAt && rows.length > 0
+  const allow =
+    playReady ||
+    shouldShowNowMarker({
+      viewDate: viewDate(),
+      liveDate: LIVE_DATE,
+      hasVisibleItems: rows.length > 0,
+      isPlayMode: play,
+      isStarted: !!d.startedAt,
+      hasCurrentTask: !!cur(),
+    })
+  if (!allow) {
     document.getElementById('nowRoot')?.remove()
     return
   }
-  const d = D()
-  if (isPlay() && !d.startedAt && rows.length && !document.getElementById('nowRoot')) {
+  if (playReady && !document.getElementById('nowRoot')) {
     const nr = document.createElement('div')
     nr.id = 'nowRoot'
     nr.className = 'nowRoot'
@@ -345,7 +321,7 @@ const wakeTimePref = () => (S.set as { wakeTime?: string }).wakeTime
 export function applyScale() {
   const list = document.getElementById('list')
   if (!list || S.dragging) return
-  renderDaySeams()
+  syncDayNav()
   // nothing planned yet: no ruler, sky wash, or empty hours — just the way to add the first task
   const on = !S.preview && !!list.querySelector(':scope > .row[data-id]')
   paintSw()
@@ -391,7 +367,9 @@ export function applyScale() {
       // folded, the running task is drawn from now: the spine starts at now
       return [fold && i === 0 ? Math.max(s0, Math.min(now, t1 - 6e4)) : s0, t1]
     }
-  const dayStart = atDate('00:00', d.date || viewDate())
+  const dayDate = d.date || viewDate()
+  const dayStart = atDate('00:00', dayDate)
+  const dayEnd = atDate('00:00', shiftDate(dayDate, 1))
   const fallbackAnchor = onToday ? now : dayAnchor(d, now)
   const first = timed.length ? span(0)[0] : fallbackAnchor,
     last = timed.length ? span(timed.length - 1)[1] : first
@@ -426,13 +404,52 @@ export function applyScale() {
         firstStart: first,
         lastEnd: last,
         availPx: availH,
+        clampStart: onToday ? undefined : dayStart,
+        clampEnd: onToday ? undefined : dayEnd,
       })
     : null
-  // Activity (`fit`): planned span; Day (`hour`): wake->bed awake span; 24h (`day`): full 00:00-24:00 fitted
-  const dayP = Math.max(0.15, (innerHeight - headH() - 90) / 1440),
+  const win = dayWindowBounds({
+    dayStartMs: dayStart,
+    dayEndMs: dayEnd,
+    firstStart: first,
+    lastEnd: last,
+    bedMs: bed,
+    isToday: onToday,
+    level: lv,
+    overviewBefore: ov?.beforeStart,
+    overviewAfter: ov?.afterEnd,
+    dayScaleBefore: ds?.beforeStart,
+    dayScaleAfter: ds?.afterEnd,
+    folded: fold,
+    refNow,
+  })
+  // Activity (`fit`): planned span; Day (`hour`): wake->bed awake span; 24h (`day`): bounded 00:00-24:00 (or past-midnight bed on today)
+  const daySpanMin = Math.max(1440, (win.viewEnd - dayStart) / 60_000),
+    dayP = Math.max(0.15, (innerHeight - headH() - 90) / daySpanMin),
     rowP = fit ? ov!.ppm : hr ? ds!.ppm : dayP,
     beforeP = fit ? ov!.beforePpm : hr ? ds!.ppm : dayP,
     afterP = fit ? ov!.afterPpm : hr ? ds!.ppm : dayP
+
+  // Collect off-interval clock anchors for dynamic timestamps (markers > tasks > breaks)
+  const tickAnchors: TickAnchor[] = []
+  if (onToday) tickAnchors.push({ t: now, source: 'marker' })
+  if (timed.length) tickAnchors.push({ t: last, source: 'marker' })
+  if (bed !== null) tickAnchors.push({ t: bed, source: 'marker' })
+  if (typeof d.wokeAt === 'number' && isFinite(d.wokeAt)) tickAnchors.push({ t: d.wokeAt, source: 'marker' })
+  const dayGap = d.gap ?? 5
+  timed.forEach((r, i) => {
+    const it = byId.get(r.dataset.id!)!
+    const [s0, slotEnd] = span(i)
+    const taskEnd = Math.min(slotEnd, s0 + dur(it) * 6e4)
+    tickAnchors.push({ t: s0, source: 'task' })
+    if (i + 1 < timed.length && slotEnd - taskEnd >= 10 * 60_000) {
+      tickAnchors.push({ t: taskEnd, source: 'task' })
+    }
+    if (i > 0 && !(typeof it.at === 'number' && isFinite(it.at))) {
+      const brkMin = it.gb ?? dayGap
+      if (brkMin > 0) tickAnchors.push({ t: s0 - brkMin * 60_000, source: 'break' })
+    }
+  })
 
   // Each row spans from its task's start to the next task's start (last one to finish).
   // In Activity (`fit`) and Day (`hour`), minHeight preserves every leaf's readable card height (never crushing it).
@@ -460,23 +477,54 @@ export function applyScale() {
   }
   if (hrs.parentElement !== list) list.appendChild(hrs)
 
-  const b0 = fit ? ov!.beforeStart : fold ? Math.min(refNow, first) : day ? dayStart : ds!.beforeStart,
-    afterEnd = fit ? ov!.afterEnd : day ? Math.max(dayStart + 24 * HOUR, bed ?? last) : ds!.afterEnd,
-    // finish → bed hangs under the finish node and ends exactly at bedtime (so the bedtime node sits at its time on
-    // every scale); the rest of the view (24h: to midnight) runs on under the bedtime node as night
-    ar = afterRange(last, bed, afterEnd),
+  // finish → bed hangs under the finish node and ends at bedtime (bounded to 24:00 on past/future days);
+  // the rest of the view (24h: to midnight) runs on under the bedtime node as night
+  const ar = afterRange(win.afterStart, bed, win.viewEnd, win.boundEnd),
     free = dayFree(),
-    before = edge('dayBefore', b0, first, true, beforeP),
+    hasBeforeEdge = win.beforeEnd > win.viewStart && beforeP > 0,
+    hasPlanSegs = timed.length > 0,
+    hasAfterEdge = ar.toBed.t1 > ar.toBed.t0 && afterP > 0,
+    hasNightEdge = ar.night.t1 > ar.night.t0 && afterP > 0,
+    baseTickOpts = { dayStartMs: dayStart, dayEndMs: dayEnd, anchors: tickAnchors },
+    before = edge('dayBefore', win.viewStart, win.beforeEnd, true, beforeP, {
+      ...baseTickOpts,
+      excludeStart: false,
+      excludeEnd: hasPlanSegs,
+      hasBefore: false,
+      hasAfter: hasPlanSegs || hasAfterEdge || hasNightEdge,
+    }),
     after = edge(
       'dayAfter',
       ar.toBed.t0,
       ar.toBed.t1,
       false,
       afterP,
+      {
+        ...baseTickOpts,
+        excludeStart: hasPlanSegs || hasBeforeEdge,
+        excludeEnd: false,
+        hasBefore: hasPlanSegs || hasBeforeEdge,
+        hasAfter: hasNightEdge,
+      },
       bed && bed > last + 60_000 ? cut(last, bed, free.totalMin) : '',
       document.getElementById('capE'),
     ),
-    night = edge('dayNight', ar.night.t0, ar.night.t1, false, afterP, '', document.getElementById('capB'))
+    night = edge(
+      'dayNight',
+      ar.night.t0,
+      ar.night.t1,
+      false,
+      afterP,
+      {
+        ...baseTickOpts,
+        excludeStart: hasPlanSegs || hasAfterEdge || hasBeforeEdge,
+        excludeEnd: false,
+        hasBefore: hasPlanSegs || hasAfterEdge || hasBeforeEdge,
+        hasAfter: false,
+      },
+      '',
+      document.getElementById('capB'),
+    )
   // with a lens on, leaves outside it shrink toward the spine: zoom in there to see them full size
   timed.forEach((r, i) => {
     const [t0, t1] = span(i)
@@ -513,7 +561,13 @@ export function applyScale() {
       const [t0, t1] = span(i)
       return { t0, t1, y0: r.offsetTop, y1: r.offsetTop + r.offsetHeight }
     })
-    hrs!.innerHTML = ticks(segs, first, last)
+    hrs!.innerHTML = ticks(segs, first, last, {
+      ...baseTickOpts,
+      excludeStart: false,
+      excludeEnd: false,
+      hasBefore: hasBeforeEdge,
+      hasAfter: hasAfterEdge || hasNightEdge,
+    })
     const at = (el: HTMLElement | null, ss: Seg[]) => {
       if (!el || el.hidden || !ss.length) return []
       const top = el.getBoundingClientRect().top + scrollY
@@ -561,6 +615,7 @@ function renderSkyWash(list: HTMLElement) {
   const sec = list.parentElement
   let wash = document.getElementById('skyWash')
   if (!sec || S.set.sky === false || !page.length) {
+    clearSkyFogMask(wash)
     wash?.remove()
     return
   }
@@ -589,27 +644,19 @@ function renderSkyWash(list: HTMLElement) {
   }
   const sr = sec.getBoundingClientRect()
   const secTopPage = sr.top + scrollY
-  const prevSeam = document.getElementById('prevDaySeam')
   const capS = document.getElementById('capS')
   const db = document.getElementById('dayBefore')
   const da = document.getElementById('dayAfter')
   const capE = document.getElementById('capE')
   const capB = document.getElementById('capB')
-  const nextSeam = document.getElementById('nextDaySeam')
-  const topEl =
-    prevSeam && prevSeam.getBoundingClientRect().height > 0
-      ? prevSeam
-      : capS && capS.getBoundingClientRect().height > 0
-        ? capS
-        : db && !db.hidden
-          ? db
-          : list
+  const topEl = capS && capS.getBoundingClientRect().height > 0 ? capS : db && !db.hidden ? db : list
   const dn = document.getElementById('dayNight')
-  const botEl = nextSeam || (dn && !dn.hidden ? dn : null) || capB || capE || (da && !da.hidden ? da : list)
+  const botEl = (dn && !dn.hidden ? dn : null) || capB || capE || (da && !da.hidden ? da : list)
   const top = Math.max(0, Math.round(topEl.getBoundingClientRect().top - sr.top))
   const bot = Math.round(botEl.getBoundingClientRect().bottom - sr.top)
   const h = Math.max(0, bot - top)
   if (h < 16) {
+    clearSkyFogMask(wash)
     wash.remove()
     return
   }
@@ -618,8 +665,7 @@ function renderSkyWash(list: HTMLElement) {
     const yl = yp !== null ? yp - secTopPage - top : s.pos * h
     return s.color + ' ' + Math.round(Math.max(0, Math.min(h, yl))) + 'px'
   })
-  // the trunk's x inside the full-bleed sky wash, so the clear lane stays dead-centre on the trunk
-  // (also at 390px and when the side list panel shifts the tree left)
+  // the trunk's x inside the full-bleed sky wash (also at 390px and when the side list panel shifts the tree left)
   const wr = wash.getBoundingClientRect()
   const node = document.querySelector<HTMLElement>('.capE i')
   if (node) {
@@ -631,13 +677,15 @@ function renderSkyWash(list: HTMLElement) {
   wash.style.setProperty('--st', top + 'px')
   wash.style.setProperty('--sh', h + 'px')
   wash.style.setProperty('--sky-grad', 'linear-gradient(180deg,' + parts.join(',') + ')')
-  // the sky is alive: a light band and the sun (or, after dark, the finish character as the moon) ride at NOW
+  // the sky is alive strictly on Today: a light band and the sun/moon ride at NOW; past & future days stay static
   const now = Date.now()
-  const yNow = isViewingToday() ? yIn(page, now) : null
+  const onToday = isViewingToday()
+  const yNow = onToday ? yIn(page, now) : null
   const phase = (
     city ? skyGradientStops(now, now, city) : syntheticSkyStops(now, now, bounds.wakeMin, bounds.bedMin)
   )[0].phase
   paintOrb(wash, yNow === null ? null : yNow - secTopPage - top, h, phase)
+  updateSkyFogMask(wash, sec)
 }
 
 /** Re-paint the sky from the clock alone (no render): called every minute so it follows real time. */
@@ -647,11 +695,11 @@ export function refreshSky() {
   renderSkyWash(list)
 }
 
-/** The sun / moon on the sky at NOW, and a faint band of light across the tree there. */
+/** The sun / moon on the sky at NOW (strictly Today only), and a faint band of light across the tree there. */
 function paintOrb(wash: HTMLElement, y: number | null, h: number, phase: 'day' | 'dawn' | 'dusk' | 'night') {
   let orb = wash.querySelector<HTMLElement>(':scope > .skyOrb'),
     band = wash.querySelector<HTMLElement>(':scope > .skyNow')
-  if (y === null || y < 0 || y > h) {
+  if (!isViewingToday() || y === null || y < 0 || y > h) {
     orb?.remove()
     band?.remove()
     return
@@ -790,9 +838,13 @@ function bindPinch() {
 
 /** Switch view, with the leaves sliding to their new places. */
 export function setLevel(l: Level) {
-  if (l === level() && l === (S.set.zoom || 'fit')) return
+  const prev = level()
+  manualZoom = l
+  manualCtx = scaleCtxKey()
+  navigatedDay = false
+  if (l === prev && l === S.set.zoom) return
   const wasAtNow = !open && wall !== null && Math.abs(scrollY - wall) < 80
-  flip = LEVELS.indexOf(l) > LEVELS.indexOf(level()) ? -1 : 1
+  flip = LEVELS.indexOf(l) > LEVELS.indexOf(prev) ? -1 : 1
   S.set.zoom = l
   saveSet()
   paintSw()
@@ -802,10 +854,11 @@ export function setLevel(l: Level) {
 }
 
 function paintSw() {
+  const has = D().items.some(i => i.status !== 'dropped')
   document.querySelectorAll<HTMLButtonElement>('#zoomSw button').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.z === level()))
     // Activity spaces the day's activities: with none it has nothing to show
-    if (b.dataset.z === 'fit') b.disabled = !D().items.length
+    if (b.dataset.z === 'fit') b.disabled = !has
   })
   document.getElementById('freeSw')?.setAttribute('aria-pressed', String(!!S.set.freeView))
 }
@@ -908,25 +961,16 @@ function pulse(x: number, y: number, inward: boolean) {
   setTimeout(() => el.remove(), 420)
 }
 
-// ---- The top of the plan sits at now ----
-// The page opens with NOW (`#nowRoot`) anchored cleanly below the sticky top bar + plan header in both
-// Overview and scaled views. Scrolling up meets a gentle checkpoint at NOW: keep pulling (wheel or finger)
-// and the earlier hours open smoothly without fighting the user. Scrolling well below NOW arms it again.
+// ---- Initial scroll anchoring & full-width weighted day navigation ----
+// Today opens with NOW (`#nowRoot`) anchored cleanly below the sticky top bar + plan header without
+// scroll-locking or red overscroll walls. Boundary overscroll (wheel + touch) is handled by `dayNav.ts`.
 let wall: number | null = null,
   open = false,
-  pull = 0,
-  seamPull = 0,
-  seamDir: 'down' | 'up' | null = null,
-  seamFade = 0,
   placed = '',
   placedAt = 0,
   userScrolled = false,
   lastProgScroll = 0
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
-/** Gentle pull threshold past NOW: light friction in edit mode, deliberate checkpoint in play mode. */
-const pullMax = () => (isPlay() ? 220 : 80)
-/** Pull threshold at the top/bottom day seam before crossing Today ↔ Tomorrow. */
-const SEAM_PULL_MAX = 160
 
 function jumpTo(top: number) {
   lastProgScroll = Date.now()
@@ -946,10 +990,11 @@ function nowY() {
 
 function wallAt() {
   const key = viewDate() + (isPlay() ? 'p' : 'e')
+  document.body.classList.remove('pastView')
   if (!isViewingToday()) {
     wall = null
     open = false
-    document.body.classList.remove('inPast', 'pastView')
+    document.body.classList.remove('inPast')
     if (placed !== key) {
       placed = key
       placedAt = Date.now()
@@ -970,177 +1015,37 @@ function wallAt() {
     }
     placed = key
     open = false
-    document.body.classList.remove('inPast', 'pastView')
+    document.body.classList.remove('inPast')
     jumpTo(wall)
   }
 }
 
-function veil() {
-  let v = document.getElementById('pastVeil')
-  if (!v) {
-    v = document.createElement('div')
-    v.id = 'pastVeil'
-    v.setAttribute('aria-hidden', 'true')
-    v.innerHTML = '<span></span>'
-    document.body.appendChild(v)
-  }
-  return v
-}
-
-function drawPull() {
-  const v = veil(),
-    k = Math.min(1, pull / pullMax())
-  // it hangs from the bottom of the plan bar, right above NOW, not from the top of the app
-  v.style.top = headH() + 'px'
-  // the gradient grows in whole pixel rows (8px), like the leaves' swipe outline
-  v.style.setProperty('--rows', String(Math.round(k * 14)))
-  v.style.setProperty('--k', String(k))
-  v.classList.toggle('on', pull > 0)
-  v.querySelector('span')!.textContent = !isPlay()
-    ? '↑ earlier'
-    : k >= 1
-      ? '↑ into the past'
-      : '■ NOW ' + hm(Date.now()) + ' · checkpoint · keep pulling to go into the past'
-}
-
-let fade = 0
-function tug(dy: number) {
-  pull = Math.max(0, pull + dy)
-  drawPull()
-  clearTimeout(fade)
-  if (pull >= pullMax()) {
-    pull = 0
-    setOpen(true)
-    if (isPlay()) document.body.classList.add('inPast')
-    veil().classList.add('open')
-    setTimeout(() => veil().classList.remove('open', 'on'), 420)
-    return
-  }
-  // let go: the pull springs back
-  fade = window.setTimeout(() => {
-    pull = 0
-    drawPull()
-  }, 350)
-}
-
-/** Would this scroll go above the wall? */
-const blocked = (dy: number) =>
-  isViewingToday() && wall !== null && !open && !S.dragging && dy < 0 && scrollY + dy < wall
-
-const atBottom = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 4
-
-function drawSeamPull() {
-  const next = document.getElementById('nextDaySeam')
-  const prev = document.getElementById('prevDaySeam')
-  const k = Math.min(1, seamPull / SEAM_PULL_MAX)
-  if (next) {
-    next.style.setProperty('--k', seamDir === 'down' ? String(k) : '0')
-    next.classList.toggle('pulling', seamDir === 'down' && seamPull > 0)
-  }
-  if (prev) {
-    prev.style.setProperty('--k', seamDir === 'up' ? String(k) : '0')
-    prev.classList.toggle('pulling', seamDir === 'up' && seamPull > 0)
-  }
-}
-
-function tugSeam(dir: 'down' | 'up', amount: number) {
-  if (seamDir !== dir) {
-    seamDir = dir
-    seamPull = 0
-  }
-  seamPull = Math.max(0, seamPull + amount)
-  drawSeamPull()
-  clearTimeout(seamFade)
-  if (seamPull >= SEAM_PULL_MAX) {
-    seamPull = 0
-    seamDir = null
-    drawSeamPull()
-    const to = dir === 'down' ? nextDayOf() : prevDayOf()
-    if (to) navigateDay(to, dir)
-    return
-  }
-  seamFade = window.setTimeout(() => {
-    seamPull = 0
-    seamDir = null
-    drawSeamPull()
-  }, 360)
-}
-
 function bindWall() {
-  document.addEventListener(
-    'wheel',
-    e => {
-      if (e.defaultPrevented || e.ctrlKey) return
-      // vertical day-seam crossing at bottom of today or top of tomorrow
-      if (!S.dragging && !S.preview) {
-        if (e.deltaY > 0 && atBottom() && document.getElementById('nextDaySeam')) {
-          tugSeam('down', Math.min(60, Math.abs(e.deltaY)) * 0.6)
-          return
-        }
-        if (e.deltaY < 0 && scrollY <= 4 && !blocked(e.deltaY) && document.getElementById('prevDaySeam')) {
-          tugSeam('up', Math.min(60, Math.abs(e.deltaY)) * 0.6)
-          return
-        }
+  // Replace legacy #pastVeil / inline .daySeam overscroll with full-width weighted day navigation
+  bindDayNav({
+    navigateDay: (target, dir) => navigateDay(target, dir),
+    prevDay: () => prevDayOf(),
+    nextDay: () => nextDayOf(),
+    isBlocked: () => pinching || S.dragging || S.preview,
+  })
+  // Passive scroll listener: unfold/refold Play mode's earlier hours smoothly without scroll locking
+  addEventListener(
+    'scroll',
+    () => {
+      if (Date.now() - lastProgScroll > 120) userScrolled = true
+      if (!isViewingToday()) return
+      if (userScrolled && !open && wall !== null && scrollY < wall - 16) {
+        open = true
+        if (isPlay()) document.body.classList.add('inPast')
       }
-      if (!blocked(e.deltaY)) {
-        if (Math.abs(e.deltaY) > 2) userScrolled = true
-        return
+      const ny = nowY()
+      if (open && ny !== null && scrollY > ny + 300) {
+        setOpen(false)
+        document.body.classList.remove('inPast')
       }
-      e.preventDefault()
-      if (scrollY > wall!) jumpTo(wall!)
-      tug(Math.min(60, Math.abs(e.deltaY)) * 0.5)
-    },
-    { passive: false },
-  )
-  let ty = 0
-  document.addEventListener(
-    'touchstart',
-    e => {
-      if (e.touches.length !== 1 || pinching) return
-      ty = e.touches[0].clientY
     },
     { passive: true },
   )
-  document.addEventListener(
-    'touchmove',
-    e => {
-      if (e.touches.length !== 1 || pinching) return
-      const y = e.touches[0].clientY,
-        dy = ty - y
-      ty = y
-      if (!S.dragging && !S.preview) {
-        if (dy > 0 && atBottom() && document.getElementById('nextDaySeam')) {
-          tugSeam('down', Math.min(60, Math.abs(dy)) * 0.8)
-          return
-        }
-        if (dy < 0 && scrollY <= 4 && !blocked(dy) && document.getElementById('prevDaySeam')) {
-          tugSeam('up', Math.min(60, Math.abs(dy)) * 0.8)
-          return
-        }
-      }
-      if (!blocked(dy)) {
-        if (Math.abs(dy) > 2) userScrolled = true
-        return
-      }
-      e.preventDefault()
-      tug(-dy * 0.5)
-    },
-    { passive: false },
-  )
-  // well below now again: the earlier hours fold away; manual scroll above NOW opens smoothly without fighting
-  addEventListener('scroll', () => {
-    if (Date.now() - lastProgScroll > 120) userScrolled = true
-    if (userScrolled && !open && wall !== null && scrollY < wall - 16) {
-      open = true
-      if (isPlay()) document.body.classList.add('inPast')
-    }
-    const ny = nowY()
-    if (open && ny !== null && scrollY > ny + 300) {
-      setOpen(false)
-      document.body.classList.remove('inPast')
-    }
-    document.body.classList.toggle('pastView', open && isPlay() && wall !== null && scrollY < wall)
-  })
 }
 
 /**
@@ -1155,6 +1060,7 @@ function bedtime(after: number, overview = false): number | null {
     dayWakeBedBounds({
       dayStartMs: atDate('00:00', d.date || viewDate()),
       wokeAt: d.wokeAt,
+      wakeTime: wakeTimePref(),
       bedtime: '23:00',
     }).bedMs
   if (b > after) return b
@@ -1169,11 +1075,12 @@ const span2 = (ms: number) => {
 /** The finish: a cut across the tree where the plan ends, then free time down to bed. */
 function cut(last: number, bed: number, freeMin: number) {
   const total = Math.round(freeMin)
+  const freeLbl = isViewingToday() ? ' free today' : ' free'
   return (
     '<span class="finCut"><span>' +
     span2(bed - last) +
     ' until bed' +
-    (total > Math.round((bed - last) / 6e4) + 4 ? ' · <b>' + span2(total * 6e4) + ' free today</b>' : '') +
+    (total > Math.round((bed - last) / 6e4) + 4 ? ' · <b>' + span2(total * 6e4) + freeLbl + '</b>' : '') +
     '</span></span>'
   )
 }
@@ -1249,7 +1156,7 @@ function headH() {
   if (headCache && Date.now() - headCache[1] < 2000) return headCache[0]
   const bars: [number, number][] = []
   document.querySelectorAll<HTMLElement>('body *').forEach(e => {
-    if (e.closest('#pastVeil, #quest, .lensBar, .zoomPulse, #list, .dayEdge, #skyWash')) return
+    if (e.closest('.dayNavBanner, #pastVeil, #quest, .lensBar, .zoomPulse, #list, .dayEdge, #skyWash')) return
     const cs = getComputedStyle(e)
     if (cs.position !== 'sticky' && cs.position !== 'fixed') return
     const r = e.getBoundingClientRect(),

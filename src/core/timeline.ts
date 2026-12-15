@@ -35,8 +35,10 @@ export function completedFlipSide(currentSide: Side, mode: AutoSide = 'alt'): Si
 
 /**
  * Base anchor timestamp (ms) for projecting a day's timeline.
- * - On future days (e.g. tomorrow, `day.date > liveDate`): uses explicit `day.planStart` if set, else
- *   `defaultStartMs` (so tomorrow's unpinned tasks never anchor to today's wall-clock `now`).
+ * - On future days (`day.date > liveDate`): uses explicit `day.planStart` if set, else `defaultStartMs`
+ *   (so tomorrow's unpinned tasks never anchor to today's wall-clock `now`).
+ * - On past days (`day.date < liveDate`): uses explicit `day.planStart`, else `day.startedAt`, else `defaultStartMs`
+ *   (so past days stay anchored on their own calendar date and never drift to today's `now`).
  * - In Edit mode on today before the day starts: uses explicit 24h `day.planStart` if set (enabling past/hypothetical hours),
  *   otherwise defaults to `now`.
  * - Once started on today (Play mode): live remaining items always project forward from `now`.
@@ -48,8 +50,14 @@ export function timelineAnchor(
   defaultStartMs?: number,
 ): number {
   const isFuture = !!(day.date && liveDate && day.date > liveDate)
+  const isPast = !!(day.date && liveDate && day.date < liveDate)
   if (isFuture) {
     if (typeof day.planStart === 'number' && isFinite(day.planStart)) return day.planStart
+    if (typeof defaultStartMs === 'number' && isFinite(defaultStartMs)) return defaultStartMs
+  }
+  if (isPast) {
+    if (typeof day.planStart === 'number' && isFinite(day.planStart)) return day.planStart
+    if (typeof day.startedAt === 'number' && isFinite(day.startedAt)) return day.startedAt
     if (typeof defaultStartMs === 'number' && isFinite(defaultStartMs)) return defaultStartMs
   }
   if (!day.startedAt && typeof day.planStart === 'number' && isFinite(day.planStart)) return day.planStart
@@ -285,6 +293,49 @@ const parseHHMM = (v?: string): number | null => {
 }
 
 /**
+ * Resolve a calendar day's bedtime timestamp (ms) anchored at `dayStartMs` (local 00:00).
+ * - Evening bedtimes (e.g. 22:00, 23:00) stay on that calendar evening (never jumping to tomorrow when `now` is past bed).
+ * - Past-midnight bedtimes (e.g. 00:30, 01:00, 02:00) roll cleanly into the early hours of the next morning
+ *   (`dayStartMs + 24h + HH:MM`), whether provided via `bedtime` ("HH:MM") or an unrolled early-morning `bedMs`.
+ */
+export function resolveBedtimeMs(opts: {
+  dayStartMs: number
+  bedMs?: number
+  bedtime?: string
+  wokeAt?: number
+  wakeTime?: string
+}): number | undefined {
+  const wakeMinParsed = parseHHMM(opts.wakeTime)
+  const defaultWakeMin = wakeMinParsed ?? 7 * 60
+  const validWoke =
+    typeof opts.wokeAt === 'number' &&
+    isFinite(opts.wokeAt) &&
+    opts.wokeAt >= opts.dayStartMs - 4 * 36e5 &&
+    opts.wokeAt <= opts.dayStartMs + 24 * 36e5
+  const wakeMs = validWoke ? opts.wokeAt! : opts.dayStartMs + defaultWakeMin * 60_000
+
+  if (
+    typeof opts.bedMs === 'number' &&
+    isFinite(opts.bedMs) &&
+    opts.bedMs >= opts.dayStartMs - 12 * 36e5 &&
+    opts.bedMs <= opts.dayStartMs + 48 * 36e5
+  ) {
+    let b = opts.bedMs
+    // Explicit early-morning timestamp stored on `dayStartMs` (e.g. 01:00 or 02:00) rolls into the next morning.
+    if (b >= opts.dayStartMs && b <= wakeMs + 36e5 && b - opts.dayStartMs < 12 * 36e5) {
+      b += 864e5
+    }
+    return b
+  }
+
+  const bedMinParsed = parseHHMM(opts.bedtime)
+  if (bedMinParsed === null) return undefined
+  let b = opts.dayStartMs + bedMinParsed * 60_000
+  if (b <= wakeMs + 36e5) b += 864e5
+  return b
+}
+
+/**
  * Resolve wake-up and bedtime timestamps (ms) for a calendar day anchored at `dayStartMs` (local 00:00).
  * Priority: explicit `wokeAt` / `bedMs` -> `Settings.wakeTime` / `Settings.bedtime` -> `07:00` / `23:00` fallback.
  */
@@ -296,9 +347,7 @@ export function dayWakeBedBounds(opts: {
   bedtime?: string
 }): { wakeMs: number; bedMs: number; wakeMin: number; bedMin: number } {
   const wakeMinParsed = parseHHMM(opts.wakeTime)
-  const bedMinParsed = parseHHMM(opts.bedtime)
   const defaultWakeMin = wakeMinParsed ?? 7 * 60
-  const defaultBedMin = bedMinParsed ?? 23 * 60
 
   const validWoke =
     typeof opts.wokeAt === 'number' &&
@@ -311,13 +360,22 @@ export function dayWakeBedBounds(opts: {
     ? Math.max(0, Math.min(1439, Math.round((wakeMs - opts.dayStartMs) / 60_000)))
     : defaultWakeMin
 
-  let bedMs: number
-  if (typeof opts.bedMs === 'number' && isFinite(opts.bedMs) && opts.bedMs > wakeMs + 36e5) {
-    bedMs = opts.bedMs
-  } else {
-    let b = opts.dayStartMs + defaultBedMin * 60_000
-    if (b <= wakeMs + 36e5) b += 864e5
-    bedMs = b
+  const resolvedBed = resolveBedtimeMs({
+    dayStartMs: opts.dayStartMs,
+    bedMs: opts.bedMs,
+    bedtime: opts.bedtime ?? '23:00',
+    wokeAt: opts.wokeAt,
+    wakeTime: opts.wakeTime,
+  })
+  let bedMs = resolvedBed ?? opts.dayStartMs + 23 * 36e5
+  if (bedMs <= wakeMs + 36e5) {
+    const fallbackBed = resolveBedtimeMs({
+      dayStartMs: opts.dayStartMs,
+      bedtime: opts.bedtime ?? '23:00',
+      wokeAt: opts.wokeAt,
+      wakeTime: opts.wakeTime,
+    })
+    bedMs = fallbackBed && fallbackBed > wakeMs + 36e5 ? fallbackBed : wakeMs + 16 * 36e5
   }
   const bedMin = Math.max(0, Math.round((bedMs - opts.dayStartMs) / 60_000)) % 1440
   return { wakeMs, bedMs, wakeMin, bedMin }
@@ -326,6 +384,7 @@ export function dayWakeBedBounds(opts: {
 /**
  * Compute proportional Day-scale (`hour`) framing across the user's awake window (wake-up through bedtime),
  * preserving all planned + free daylight/evening hours between wake and bed without clipping early or late tasks.
+ * Optional `clampStart` / `clampEnd` bound past & future day views strictly within their 00:00–24:00 window.
  */
 export function computeDayScaleLayout(opts: {
   wakeMs: number
@@ -333,10 +392,19 @@ export function computeDayScaleLayout(opts: {
   firstStart: number
   lastEnd: number
   availPx: number
+  clampStart?: number
+  clampEnd?: number
 }): DayScaleLayout {
   const bedNorm = opts.bedMs > opts.wakeMs + 36e5 ? opts.bedMs : opts.wakeMs + 16 * 36e5
-  const wakeStart = Math.min(opts.wakeMs, opts.firstStart)
-  const bedEnd = Math.max(bedNorm, opts.lastEnd)
+  let wakeStart = Math.min(opts.wakeMs, opts.firstStart)
+  let bedEnd = Math.max(bedNorm, opts.lastEnd)
+  if (typeof opts.clampStart === 'number' && isFinite(opts.clampStart)) {
+    wakeStart = Math.max(opts.clampStart, wakeStart)
+  }
+  if (typeof opts.clampEnd === 'number' && isFinite(opts.clampEnd)) {
+    bedEnd = Math.min(opts.clampEnd, bedEnd)
+    wakeStart = Math.min(wakeStart, bedEnd)
+  }
   const spanMin = Math.max(60, (bedEnd - wakeStart) / 60_000)
   const availPx = Math.max(320, opts.availPx)
   const rawPpm = (availPx * 1.15) / spanMin
@@ -431,15 +499,25 @@ export function freeWindows(
  * The stretch shown below the finish on each scale, split at bedtime so the bedtime node always sits at bedtime:
  * `toBed` runs finish → bed (the free tail), `night` runs bed → the end of the view (24h: midnight; Day: its margin).
  * When the plan runs past bedtime there is no free tail: `toBed` is empty and bed is not drawn at its time.
+ * Optional `boundEnd` strictly caps both spans at a bounded day's 24:00 ceiling (past/future views).
  */
 export function afterRange(
   lastEnd: number,
   bed: number | null,
   viewEnd: number,
+  boundEnd?: number,
 ): { toBed: TimeSpan; night: TimeSpan } {
-  if (bed === null || bed <= lastEnd)
-    return { toBed: { t0: lastEnd, t1: lastEnd }, night: { t0: lastEnd, t1: Math.max(lastEnd, viewEnd) } }
-  return { toBed: { t0: lastEnd, t1: bed }, night: { t0: bed, t1: Math.max(bed, viewEnd) } }
+  const cap = (t: number) => (boundEnd !== undefined ? Math.min(t, boundEnd) : t)
+  const start = cap(lastEnd)
+  const end = Math.max(start, cap(viewEnd))
+  if (bed === null || bed <= lastEnd) {
+    return { toBed: { t0: start, t1: start }, night: { t0: start, t1: end } }
+  }
+  const bedEnd = Math.max(start, cap(bed))
+  return {
+    toBed: { t0: start, t1: bedEnd },
+    night: { t0: bedEnd, t1: Math.max(bedEnd, end) },
+  }
 }
 
 /**
@@ -461,10 +539,133 @@ export function settlePins(
   return out
 }
 
+export type ScaleLevel = 'fit' | 'hour' | 'day'
+
 /**
  * The scale actually shown: Activity (`fit`) spaces the day's activities, so a day with none falls back to the Day
  * scale (the typical day, wake → bed). The saved choice is kept and comes back as soon as the day has an activity.
  */
 export function effectiveLevel<L extends string>(saved: L, hasItems: boolean, fallback: L): L {
   return !hasItems && saved === 'fit' ? fallback : saved
+}
+
+/**
+ * Resolve the active timeline scale for the current mode & day:
+ * - EDIT MODE and past/future day navigation default to 24h ('day') so full-day scheduling is unobstructed.
+ * - PLAY MODE (on today) and active plan preview/playback default to Activity ('fit').
+ * - Manual switching via #zoomSw / zoom gesture (`manual`) always wins for the current mode/day context.
+ * - `Settings.zoom` (`saved`) remains additive/compatible: an explicit saved 'hour' on today's initial Edit load
+ *   is honored before navigation, while stale 'fit' never leaks into Edit/other-day views and 'day' never blocks
+ *   Play mode's Activity default.
+ * - Empty days (`!hasItems`) fall back safely from 'fit' to 'day'.
+ */
+export function resolveScaleLevel(opts: {
+  saved?: ScaleLevel
+  manual?: ScaleLevel | null
+  isPlay: boolean
+  isPreview?: boolean
+  isToday: boolean
+  hasItems: boolean
+  navigated?: boolean
+}): ScaleLevel {
+  const playCtx = (opts.isPlay && opts.isToday) || !!opts.isPreview
+  const def: ScaleLevel = playCtx ? 'fit' : 'day'
+  let chosen: ScaleLevel
+  if (opts.manual) {
+    chosen = opts.manual
+  } else if (opts.navigated || !opts.isToday) {
+    chosen = def
+  } else if (!playCtx && opts.saved === 'hour') {
+    chosen = 'hour'
+  } else {
+    chosen = def
+  }
+  return effectiveLevel<ScaleLevel>(chosen, opts.hasItems, 'day')
+}
+
+export interface DayWindowBounds {
+  /** Start of the visible timeline window (ms). */
+  viewStart: number
+  /** End of the visible timeline window (ms). */
+  viewEnd: number
+  /** Clamped start-of-plan boundary where `#dayBefore` ends (ms). */
+  beforeEnd: number
+  /** Clamped end-of-plan boundary where `#dayAfter` / `#dayNight` start (ms). */
+  afterStart: number
+  /** Optional strict ceiling (`dayEndMs`) for past/future day views; undefined on today so past-midnight bedtimes fit. */
+  boundEnd?: number
+}
+
+/**
+ * Compute bounded timeline boundaries for a viewed day:
+ * - Past & future days (`!isToday`) stay strictly inside `[dayStartMs, dayEndMs]` (00:00–24:00) with no negative spans
+ *   and no drift into adjacent days.
+ * - Today (`isToday`) preserves past-midnight bedtimes (e.g. 01:00 / 02:00 next morning) and late finishes cleanly.
+ */
+export function dayWindowBounds(opts: {
+  dayStartMs: number
+  dayEndMs?: number
+  firstStart: number
+  lastEnd: number
+  bedMs: number | null
+  isToday: boolean
+  level: ScaleLevel
+  overviewBefore?: number
+  overviewAfter?: number
+  dayScaleBefore?: number
+  dayScaleAfter?: number
+  folded?: boolean
+  refNow?: number
+}): DayWindowBounds {
+  const dayStart = opts.dayStartMs
+  const dayEnd = opts.dayEndMs ?? dayStart + 24 * 36e5
+  const clamp = (t: number) => Math.max(dayStart, Math.min(dayEnd, t))
+
+  if (!opts.isToday) {
+    const first = clamp(opts.firstStart)
+    const last = Math.max(first, clamp(opts.lastEnd))
+    const viewStart =
+      opts.level === 'day'
+        ? dayStart
+        : opts.level === 'fit'
+          ? Math.min(first, clamp(opts.overviewBefore ?? first))
+          : Math.min(first, clamp(opts.dayScaleBefore ?? dayStart))
+    const viewEnd =
+      opts.level === 'day'
+        ? dayEnd
+        : opts.level === 'fit'
+          ? Math.max(last, clamp(opts.overviewAfter ?? last))
+          : Math.max(last, clamp(opts.dayScaleAfter ?? dayEnd))
+    return {
+      viewStart,
+      viewEnd,
+      beforeEnd: first,
+      afterStart: last,
+      boundEnd: dayEnd,
+    }
+  }
+
+  const first = opts.firstStart
+  const last = Math.max(first, opts.lastEnd)
+  const bed = opts.bedMs !== null && isFinite(opts.bedMs) && opts.bedMs > last ? opts.bedMs : null
+  const viewStart =
+    opts.level === 'fit'
+      ? (opts.overviewBefore ?? first)
+      : opts.folded && opts.refNow != null
+        ? Math.min(opts.refNow, first)
+        : opts.level === 'day'
+          ? Math.min(dayStart, first)
+          : (opts.dayScaleBefore ?? Math.min(dayStart, first))
+  const viewEnd =
+    opts.level === 'fit'
+      ? Math.max(last, opts.overviewAfter ?? last, bed ?? last)
+      : opts.level === 'day'
+        ? Math.max(dayEnd, bed ?? last, last)
+        : Math.max(last, opts.dayScaleAfter ?? dayEnd, bed ?? last)
+  return {
+    viewStart,
+    viewEnd,
+    beforeEnd: first,
+    afterStart: last,
+  }
 }

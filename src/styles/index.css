@@ -8,6 +8,9 @@
 @import '../features/now/now.css';
 @import '../features/now/play.css';
 @import '../features/spine/spine.css';
+@import '../features/spine/ticks.css';
+@import '../features/spine/fog.css';
+@import '../features/spine/dayNav.css';
 @import '../features/spine/caps.css';
 @import '../features/spine/controls.css';
 @import '../features/spine/branch.css';

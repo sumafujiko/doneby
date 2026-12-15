@@ -1,6 +1,6 @@
 // Live XP & Level tracking, Unlock-All preference, and square-pixel floating XP badge.
 import { findModule, moduleIdOf } from '../../core/modules'
-import { D, DATE } from '../../core/plan'
+import { DATE, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
 import { listDays } from '../../core/store'
 import type { Day, Item } from '../../core/types'
@@ -8,11 +8,14 @@ import { levelFromXP, totalXP, xpForItem, type LevelInfo } from '../../core/xp'
 
 const UNLOCK_KEY = 'dp-xp-unlock'
 
-/** All saved days merged with today's live in-memory day (deduplicated by date). */
+/** All saved days up to today merged with today's live in-memory day (deduplicated by date). */
 export function allDaysWithToday(): Day[] {
   const map = new Map<string, Day>()
-  for (const d of listDays()) map.set(d.date, d)
-  map.set(DATE, D())
+  for (const d of listDays()) if (d.date && d.date <= DATE) map.set(d.date, d)
+  for (const [dt, day] of S.days.entries()) {
+    if (dt && dt <= DATE) map.set(dt, day)
+  }
+  map.set(DATE, liveDay())
   return [...map.values()]
 }
 

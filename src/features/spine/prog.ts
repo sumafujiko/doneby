@@ -1,6 +1,19 @@
 // Spine progress bar, curved/piped SVG trunk alignment, live NOW root marker, pre-wake bar, and rep timer tick.
 import type { Item } from '../../core/types'
-import { D, cur, dur, elapsed, inRep, isPlay, isRep, project, tid } from '../../core/plan'
+import {
+  D,
+  LIVE_DATE,
+  cur,
+  dur,
+  elapsed,
+  inRep,
+  isPlay,
+  isRep,
+  isViewingToday,
+  project,
+  tid,
+  viewDate,
+} from '../../core/plan'
 import { S } from '../../core/state'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
@@ -10,14 +23,49 @@ import { t } from '../settings/lang'
 import { spineOffsetAt, spineSVG } from '../../core/branch'
 import { treeStyleId } from '../../core/themes'
 import { nowDividerIndex } from '../../core/timeline'
+import { shouldShowNowMarker } from './dayNav'
+
+let listRO: ResizeObserver | null = null
+let observedList: HTMLElement | null = null
+let lastListW = -1
+let lastListH = -1
+let roRaf = 0
+
+/** Observe `#list` width/height changes (e.g. `// list` drawer open/close) so `#spineTrack` stays aligned. */
+function ensureListObserver() {
+  if (typeof ResizeObserver === 'undefined') return
+  const list = document.getElementById('list')
+  if (!list || list === observedList) return
+  listRO?.disconnect()
+  observedList = list
+  lastListW = -1
+  lastListH = -1
+  listRO = new ResizeObserver(entries => {
+    const e = entries[0]
+    if (!e || S.dragging) return
+    const w = Math.round(e.contentRect.width)
+    const h = Math.round(e.contentRect.height)
+    if (w === lastListW && h === lastListH) return
+    lastListW = w
+    lastListH = h
+    cancelAnimationFrame(roRaf)
+    roRaf = requestAnimationFrame(() => progBar())
+  })
+  listRO.observe(list)
+}
 
 /** Fill the spine progress bar to the current card, creeping through it as its minutes pass. */
 export function progBar() {
+  ensureListObserver()
   const pg = $('prog')
   if (!pg || S.dragging) return
+  const onToday = isViewingToday()
+  if (!onToday) document.getElementById('nowRoot')?.remove()
   const sec = pg.parentElement!,
     sr = sec.getBoundingClientRect(),
-    b = q('.capE i', sec).getBoundingClientRect()
+    bNode = q('.capE i', sec)
+  if (!bNode) return
+  const b = bNode.getBoundingClientRect()
   // the spine starts at the wake-up node; when that is hidden (no wake-up tracking, or past the morning), at the
   // top of the day's earlier hours or of the plan, straight above the finish node
   let a = q('.capS i', sec).getBoundingClientRect()
@@ -32,26 +80,28 @@ export function progBar() {
     d = D(),
     c = cur()
   let y = 0
-  if (d.startedAt) {
-    if (!c) y = h
-    else {
-      const r = q('.row[data-id="' + c.id + '"]')
-      if (r) {
-        const rr = r.getBoundingClientRect(),
-          run = S.timer && S.timer.id === tid(c) ? elapsed() : c.startAt ? Date.now() - c.startAt : 0
-        const f = isRep(c)
-          ? Math.min(1, ((c.repsDone || 0) + Math.min(1, run / (c.m * 60000 || 1))) / (c.reps || 1))
-          : Math.min(1, run / ((dur(c) || 1) * 60000))
-        y = Math.max(0, Math.min(h, rr.top - sr.top - top + f * rr.height))
+  if (onToday) {
+    if (d.startedAt) {
+      if (!c) y = h
+      else {
+        const r = q('.row[data-id="' + c.id + '"]')
+        if (r) {
+          const rr = r.getBoundingClientRect(),
+            run = S.timer && S.timer.id === tid(c) ? elapsed() : c.startAt ? Date.now() - c.startAt : 0
+          const f = isRep(c)
+            ? Math.min(1, ((c.repsDone || 0) + Math.min(1, run / (c.m * 60000 || 1))) / (c.reps || 1))
+            : Math.min(1, run / ((dur(c) || 1) * 60000))
+          y = Math.max(0, Math.min(h, rr.top - sr.top - top + f * rr.height))
+        }
       }
-    }
-  } else {
-    // Edit mode: flow energy down to the live now root (when past hours exist) or the latest done leaf
-    const nr = document.getElementById('nowRoot')
-    const hasPast = !!document.querySelector('#list .row.past, #list .row.done')
-    if (hasPast && nr) {
-      const nb = nr.getBoundingClientRect()
-      y = Math.max(0, Math.min(h, nb.top + nb.height / 2 - sr.top - top))
+    } else {
+      // Edit mode on Today: flow energy down to the live now root (when past hours exist) or the latest done leaf
+      const nr = document.getElementById('nowRoot')
+      const hasPast = !!document.querySelector('#list .row.past, #list .row.done')
+      if (hasPast && nr) {
+        const nb = nr.getBoundingClientRect()
+        y = Math.max(0, Math.min(h, nb.top + nb.height / 2 - sr.top - top))
+      }
     }
   }
   const st = pg.style
@@ -66,7 +116,7 @@ export function progBar() {
   st.setProperty('--px', cx + 'px')
   st.setProperty('--pf', y + 'px')
   st.setProperty('--tip-ox', tipOx + 'px')
-  pg.classList.toggle('on', y > 2)
+  pg.classList.toggle('on', onToday && y > 2)
 
   // Curved organic trunk / jogged mechanical pipe SVG spine + embedded curved energy fill
   let sp = document.getElementById('spineTrack')
@@ -82,7 +132,7 @@ export function progBar() {
   sp.style.setProperty('--ph', h + 'px')
   sp.style.setProperty('--px', cx + 'px')
   sp.style.setProperty('--pf', y + 'px')
-  sp.classList.toggle('on', y > 2)
+  sp.classList.toggle('on', onToday && y > 2)
   const spKey = style + ':' + Math.round(h / 4) + ':' + amp + ':' + trunkW
   if (sp.dataset.key !== spKey) {
     sp.dataset.key = spKey
@@ -98,20 +148,21 @@ export function progBar() {
     r.style.setProperty('--sox', spineOffsetAt(ny, h, style, amp) + 'px')
   })
 
-  const nt = document.getElementById('nrTime')
-  if (nt) nt.textContent = hm(Date.now())
-  const nl = document.getElementById('nrLbl')
-  if (nl) nl.textContent = t('nowRoot')
+  if (onToday) {
+    const nt = document.getElementById('nrTime')
+    if (nt) nt.textContent = hm(Date.now())
+    const nl = document.getElementById('nrLbl')
+    if (nl) nl.textContent = t('nowRoot')
+  }
   syncPreWake()
 }
 
-/** Pre-wake "earlier today" bar above Wake Up in Edit mode, synced to real time. */
+/** Pre-wake "earlier today" bar above Wake Up in Edit mode on Today, synced to real time. */
 function syncPreWake() {
   const pw = document.getElementById('preWake')
   if (!pw) return
-  const d = D(),
-    play = isPlay()
-  pw.hidden = play
+  const play = isPlay()
+  pw.hidden = play || !isViewingToday()
   const infoEl = document.getElementById('preWakeInfo')
   const addBtn = document.getElementById('preWakeAdd') as HTMLButtonElement | null
   if (addBtn) {
@@ -151,7 +202,15 @@ export function keepNowRoot(
 ) {
   let nr = document.getElementById('nowRoot')
   const play = isPlay()
-  if (!vis.length || (play && (!D().startedAt || !c))) {
+  const show = shouldShowNowMarker({
+    viewDate: viewDate(),
+    liveDate: LIVE_DATE,
+    hasVisibleItems: vis.length > 0,
+    isPlayMode: play,
+    isStarted: !!D().startedAt,
+    hasCurrentTask: !!c,
+  })
+  if (!show) {
     nr?.remove()
     return
   }

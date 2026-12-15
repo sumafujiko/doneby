@@ -257,6 +257,23 @@ export function activeDemoTaskId(state: DemoState): string | null {
   return state.tasks.find(t => !t.done)?.id ?? null
 }
 
+/** 0-based slot index where the live `.nowRoot` marker sits (right above the active task, or at end when all done). */
+export function demoNowIndex(state: DemoState): number {
+  const idx = state.tasks.findIndex(t => !t.done)
+  return idx >= 0 ? idx : state.tasks.length
+}
+
+/** Live Play-mode status for the landing demo timeline. */
+export function demoPlayStatus(state: DemoState): 'empty' | 'active' | 'all-done' {
+  if (!state.tasks.length) return 'empty'
+  return state.tasks.every(t => t.done) ? 'all-done' : 'active'
+}
+
+/** Map DemoLeafSize to the production timeline `.row` size class (`minor`, `big`, or none for `mid`). */
+export function demoSizeClass(size: DemoLeafSize): '' | 'minor' | 'big' {
+  return size === 'minor' ? 'minor' : size === 'major' ? 'big' : ''
+}
+
 /** Resolve which task the ±15m control should adjust: preferred unticked task if valid, else first unticked task. */
 export function pickAdjustableTaskId(state: DemoState, preferredId?: string | null): string | null {
   if (preferredId) {

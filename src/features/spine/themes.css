@@ -304,6 +304,74 @@
       0 0 0 1px color-mix(in srgb, var(--tier) 45%, transparent),
       0 0 22px -6px color-mix(in srgb, var(--tier) 75%, transparent);
   }
+  /* Mirror mother-card rarity tier styling (surface tint + dither, borders, corner accents, chains) onto rep sub-cards */
+  html.rarityOn #list .row:not(.done) > .subs .set:not(.ok),
+  #list .row.rar:not(.done) > .subs .set:not(.ok) {
+    --hi-col: var(--tier);
+    border-color: color-mix(in srgb, var(--tier) 84%, var(--line));
+    background-image:
+      linear-gradient(180deg, color-mix(in srgb, var(--tier) 15%, transparent), transparent 64%),
+      repeating-linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--ink) 2.5%, transparent) 0 1px,
+        transparent 1px 4px
+      ),
+      conic-gradient(at 2px 2px, transparent 75%, var(--leaf-tint) 0);
+    background-size:
+      100% 100%,
+      100% 4px,
+      6px 6px;
+    box-shadow:
+      inset 0 2px 0 color-mix(in srgb, var(--tier) 88%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--tier) 24%, transparent);
+  }
+  html.rarityOn #list .row:not(.done) > .subs .set:not(.ok):hover,
+  html.rarityOn #list .row:not(.done) > .subs .set:not(.ok):focus-visible,
+  #list .row.rar:not(.done) > .subs .set:not(.ok):hover,
+  #list .row.rar:not(.done) > .subs .set:not(.ok):focus-visible {
+    border-color: var(--tier);
+    box-shadow:
+      inset 0 2px 0 var(--tier),
+      0 0 0 1px color-mix(in srgb, var(--tier) 55%, transparent),
+      0 0 14px -4px color-mix(in srgb, var(--tier) 70%, transparent);
+  }
+  html.rarityOn #list .row:not(.done) > .subs .set:not(.ok) > .scrn,
+  #list .row.rar:not(.done) > .subs .set:not(.ok) > .scrn {
+    --sk: var(--tier);
+    opacity: 0.92;
+  }
+  html.rarityOn #list .row:not(.done) > .subs .sgrid > .set:not(.ok):not(.re)::after,
+  #list .row.rar:not(.done) > .subs .sgrid > .set:not(.ok):not(.re)::after {
+    background: color-mix(in srgb, var(--tier) 55%, var(--line));
+  }
+  html.rarityOn #list .row:not(.done) > .subs .sgrid > .set:not(.ok) .rc,
+  #list .row.rar:not(.done) > .subs .sgrid > .set:not(.ok) .rc {
+    color: color-mix(in srgb, var(--tier) 76%, var(--mut));
+  }
+  html.rarityOn #list .row:not(.done) > .subs .sgrid > .set:not(.ok)::before,
+  #list .row.rar:not(.done) > .subs .sgrid > .set:not(.ok)::before {
+    background: var(--tier);
+  }
+  html.rarityOn #list .row[data-tier='anchor']:not(.done) > .subs .set:not(.ok),
+  #list .row.rar[data-tier='anchor']:not(.done) > .subs .set:not(.ok) {
+    border-color: var(--tier);
+    box-shadow:
+      inset 0 2px 0 var(--tier),
+      inset 0 -1px 0 color-mix(in srgb, var(--tier) 65%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--tier) 38%, transparent);
+  }
+  html.rarityOn #list .row:not(.done) > .subs .set.now,
+  #list .row.rar:not(.done) > .subs .set.now {
+    border-color: var(--tier);
+    box-shadow:
+      0 0 0 1px var(--tier),
+      inset 0 2px 0 var(--tier);
+    color: var(--tier);
+  }
+  html.rarityOn #list .row:not(.done) > .subs .set.now b,
+  #list .row.rar:not(.done) > .subs .set.now b {
+    color: var(--tier);
+  }
   /* subtle tier tag in the leaf's name block when rarity is active */
   .rtag {
     display: none;

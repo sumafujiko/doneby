@@ -1,6 +1,5 @@
 ﻿// Edit mode (arrange the plan) and play mode (live the day), switched beside the plan title.
-// Play needs a started day: switching to play before that opens the wake-up sheet (Start now).
-// Play also needs a plan: with nothing on it, the play button is off and points to adding the first activity.
+// Play mode can be entered on Today even with 0 tasks (shows the Empty Plan State inside #now).
 import { D, hasPlan, isPlay, isViewingPast, isViewingToday } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
@@ -8,12 +7,10 @@ import { start } from './tree'
 import { $, q } from '../../core/util'
 import { render } from '../render'
 import { nope } from './actions'
-import { t } from '../settings/lang'
 import { questSignal } from '../onboarding/quest'
 
 export function renderMode() {
-  const d = D(),
-    play = isPlay(),
+  const play = isPlay(),
     onToday = isViewingToday()
   document.body.classList.toggle('play', play)
   document.body.classList.toggle('futureDay', !onToday && !isViewingPast())
@@ -23,16 +20,13 @@ export function renderMode() {
   $('modeSw')
     .querySelectorAll<HTMLElement>('button')
     .forEach(b => b.setAttribute('aria-pressed', String((b.dataset.m === 'play') === play)))
-  const pb = q('#modeSw [data-m="play"]'),
-    can = onToday && hasPlan()
-  pb.setAttribute('aria-disabled', String(!can))
+  const pb = q('#modeSw [data-m="play"]')
+  pb.setAttribute('aria-disabled', String(!onToday))
   pb.title = !onToday
     ? isViewingPast()
       ? 'This day is over: fix what happened in the list'
       : 'Play mode is for today — go back to today to play'
-    : can
-      ? ''
-      : 'Add an activity first: play mode needs a plan'
+    : ''
 }
 export function setMode(m: 'edit' | 'play') {
   const d = D()
@@ -40,17 +34,14 @@ export function setMode(m: 'edit' | 'play') {
     nope($('modeSw'))
     return
   }
+  if ((m === 'play') === isPlay()) return
+  // Empty day in Play mode: enter cleanly without stamping startedAt so #now renders the Empty Plan State.
   if (m === 'play' && !hasPlan()) {
-    // nothing to play: stay in edit mode and point at the way to add the first activity
-    nope($('modeSw'))
-    const a = q<HTMLButtonElement>('#emptyAdd')
-    a?.focus()
-    a?.classList.remove('nudge')
-    void a?.offsetWidth
-    a?.classList.add('nudge')
+    d.mode = 'play'
+    save()
+    render()
     return
   }
-  if ((m === 'play') === isPlay()) return
   // Play-first: entering Play Mode on an unstarted today lands cleanly in Play Mode with the NOW ready card
   // (keeping wake-up logging optional and never auto-stamping startedAt).
   if (m === 'play' && !d.startedAt && !S.set.onboarded && S.set.wake !== false) {

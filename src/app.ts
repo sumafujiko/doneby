@@ -37,6 +37,7 @@ import { bindPreview } from './features/now/preview'
 import { bindScaleBtn, refreshSky } from './features/spine/scale'
 import { startDots } from './fx/dots'
 import { openStats } from './features/stats/stats'
+import { openCollection } from './features/themes/themes'
 import { initImportDrop } from './features/io/io'
 import { progBar, renderList, repTick } from './features/spine/tree'
 import { bindMode } from './features/spine/mode'
@@ -49,17 +50,8 @@ onSaveStatus(t => {
 const dt = parseLocalDate(LIVE_DATE)
 const dateEl = $('date')
 dateEl.textContent = dt.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
-dateEl.setAttribute('role', 'button')
-dateEl.tabIndex = 0
 dateEl.title = 'Open calendar & day history'
-dateEl.style.cursor = 'pointer'
-dateEl.onclick = () => openStats()
-dateEl.onkeydown = e => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault()
-    openStats()
-  }
-}
+dateEl.onclick = () => openStats('calendar')
 $('lvB').onclick = () => ($('plist').hidden ? openPlist() : closePlist())
 $('plX').onclick = closePlist
 $('pscrim').onclick = closePlist
@@ -204,13 +196,14 @@ applyTheme()
 new IntersectionObserver(
   ([e]) => {
     const top = $('brand').closest('.top')!,
-      was = top.classList.contains('stuck')
+      was = top.classList.contains('stuck'),
+      mt = $('miniT')
     top.classList.toggle('stuck', !e.isIntersecting)
-    if (!was && !e.isIntersecting) flapIn($('miniT'))
-    else if (was && e.isIntersecting) flapIn.stop($('miniT'))
+    if (!was && !e.isIntersecting && !mt.hidden) flapIn(mt)
+    else if (was && e.isIntersecting) flapIn.stop(mt)
   },
   { rootMargin: '-60px 0px 0px 0px' },
-).observe($('fin'))
+).observe($('hero'))
 new IntersectionObserver(([e]) => $('fab').classList.toggle('hide', e.isIntersecting)).observe($('notesSec'))
 $('fab').onclick = () => {
   $('notesSec').scrollIntoView({ behavior: S.RM ? 'auto' : 'smooth', block: 'center' })
@@ -220,6 +213,8 @@ $('fab').onclick = () => {
 /* hero dot field: dots swell and turn red near the pointer */
 startDots()
 initImportDrop()
+$('xpHud').onclick = () => openStats('xp')
+$('collectionBtn').onclick = () => openCollection($('collectionBtn'))
 $('statsBtn').onclick = () => openStats()
 
 bindBrandMenu()

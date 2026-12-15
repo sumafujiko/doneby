@@ -76,9 +76,14 @@ test('hasPlan requires at least one non-dropped, non-draft item', () => {
   assert.equal(hasPlan(), true)
 })
 
-test('isPlay stays false when only draft items exist even if startedAt is set', () => {
-  setDay([mkDraft()], { startedAt: 1000, mode: 'play' })
+test('isPlay stays false by default when only draft items exist, while explicit mode:"play" enters Play mode cleanly', () => {
+  setDay([mkDraft()], { startedAt: 1000 })
   assert.equal(isPlay(), false)
+
+  setDay([mkDraft()], { startedAt: 1000, mode: 'play' })
+  assert.equal(isPlay(), true)
+  assert.deepEqual(todo(), [])
+  assert.equal(cur(), undefined)
 
   setDay([mkDraft(), mkItem()], { startedAt: 1000, mode: 'play' })
   assert.equal(isPlay(), true)

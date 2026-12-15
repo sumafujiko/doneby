@@ -22,7 +22,11 @@ import { $, esc, q } from '../../core/util'
 import { levelFromXP, totalXP } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
 import { downloadText } from '../io/io'
+import { closePopover } from '../sheets/popover'
 import { navigateDay } from '../spine/scale'
+import { moduleRarityFor } from '../xp/xp'
+
+export type StatsFocus = 'xp' | 'calendar'
 
 const RANGES: [string, number][] = [
   ['7 days', 7],
@@ -46,7 +50,8 @@ const days = (): Map<string, Day> => {
   return m
 }
 
-export function openStats() {
+export function openStats(focus?: StatsFocus) {
+  closePopover(false)
   last = document.activeElement as HTMLElement | null
   if (!el) {
     el = document.createElement('section')
@@ -68,7 +73,21 @@ export function openStats() {
   el.hidden = false
   draw()
   document.documentElement.classList.add('statsOn')
-  q('#stX', el).focus()
+  if (focus === 'xp') {
+    el.scrollTop = 0
+    const xpEl = el.querySelector<HTMLElement>('#xpCard')
+    if (xpEl) xpEl.focus({ preventScroll: true })
+    else q('#stX', el).focus()
+  } else if (focus === 'calendar') {
+    const calEl = el.querySelector<HTMLElement>('#calCard')
+    if (calEl) {
+      calEl.scrollIntoView({ behavior: S.RM ? 'auto' : 'smooth', block: 'start' })
+      calEl.focus({ preventScroll: true })
+    } else q('#stX', el).focus()
+  } else {
+    el.scrollTop = 0
+    q('#stX', el).focus()
+  }
 }
 export function closeStats() {
   if (!el) return
@@ -86,7 +105,12 @@ function draw() {
   const lates = st.days.filter(d => d.late !== undefined)
   const avgLate = lates.length ? Math.round(lates.reduce((a, d) => a + d.late!, 0) / lates.length) : null
   const streaks = computeStreaks(map, DATE)
-  const xp = levelFromXP(totalXP([...map.values()].filter(d => d.date <= DATE)))
+  const xp = levelFromXP(
+    totalXP(
+      [...map.values()].filter(d => d.date <= DATE),
+      moduleRarityFor,
+    ),
+  )
   const rangeDays = dates.map(dt => map.get(dt)).filter((d): d is Day => !!d)
   const numTotals = computeNumericTotals(rangeDays, DATE)
   el!.innerHTML =
@@ -239,7 +263,7 @@ function xpCard(xp: ReturnType<typeof levelFromXP>) {
   const span = xp.nextLevelXp - xp.curLevelXp
   const toNext = Math.max(0, xp.nextLevelXp - xp.xp)
   return (
-    '<section class="scard xpCard" aria-label="Level and XP">' +
+    '<section class="scard xpCard" id="xpCard" tabindex="-1" aria-label="Level and XP">' +
     '<div class="xpTop">' +
     '<div class="xpBadge">LV ' +
     xp.level +
@@ -276,7 +300,7 @@ function calendarCard(byDate: Map<string, Day>, streaks: ReturnType<typeof compu
   })
   const cells = monthGrid(calYear, calMonth)
   return (
-    '<section class="scard calCard"><div class="calHead"><h3>' +
+    '<section class="scard calCard" id="calCard" tabindex="-1"><div class="calHead"><h3>' +
     esc(t('calendarTitle')) +
     '</h3>' +
     '<div class="calNav"><button id="calPrev" aria-label="Previous month">&#8249;</button><b>' +

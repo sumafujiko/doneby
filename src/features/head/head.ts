@@ -1,6 +1,7 @@
 // The big "done by" time at the top and the top bar.
 import {
   D,
+  LIVE_DATE,
   cur,
   dur,
   isPlay,
@@ -12,6 +13,7 @@ import {
   todo,
   viewDate,
 } from '../../core/plan'
+import { shiftDate } from '../../core/history'
 import { computeSections, type SectionGoal } from '../../core/sections'
 import { S } from '../../core/state'
 import { hm, hmin, parseLocalDate } from '../../core/time'
@@ -23,9 +25,13 @@ import { t } from '../settings/lang'
 import { closePopover, togglePopover } from '../sheets/popover'
 import { renderCaps } from '../spine/caps'
 import { goToToday } from '../spine/scale'
+import { currentXP } from '../xp/xp'
 
+const HAS_TIME = /^\d{2}:\d{2}$/
 let lastFin = ''
 let brandBound = false
+let lastXpKey = ''
+let lastXpTotal = -1
 
 /** Make the done/by logo clickable to open an anchored thinking-box menu. */
 export function bindBrandMenu() {
@@ -91,7 +97,59 @@ export function bindBrandMenu() {
   })
 }
 
-/** Keep the top-bar date pill and `"↑ Back to today"` cue synced with `S.viewDate`. */
+/** Keep the persistent top-right Level & XP bar synced with live XP progression. */
+export function renderXpHud() {
+  const hud = document.getElementById('xpHud')
+  if (!hud) return
+  const xp = currentXP()
+  const key = `${xp.level}:${xp.xp}:${xp.pct}`
+  if (key === lastXpKey) return
+  const grew = lastXpTotal >= 0 && xp.xp > lastXpTotal
+  lastXpKey = key
+  lastXpTotal = xp.xp
+  const inLevel = xp.xp - xp.curLevelXp
+  const span = xp.nextLevelXp - xp.curLevelXp
+  const toNext = Math.max(0, xp.nextLevelXp - xp.xp)
+  const lvEl = document.getElementById('xpHudLv')
+  const numEl = document.getElementById('xpHudNum')
+  const fillEl = document.getElementById('xpHudFill')
+  if (lvEl) lvEl.textContent = 'LV ' + xp.level
+  if (numEl) numEl.textContent = inLevel + '/' + span
+  if (fillEl) fillEl.style.width = xp.pct + '%'
+  hud.title =
+    'LV ' +
+    xp.level +
+    ' · ' +
+    xp.title +
+    ' — ' +
+    xp.xp +
+    ' total XP (' +
+    toNext +
+    ' XP to LV ' +
+    (xp.level + 1) +
+    ') · click to open progression'
+  hud.setAttribute(
+    'aria-label',
+    'Level ' +
+      xp.level +
+      ' ' +
+      xp.title +
+      ', ' +
+      inLevel +
+      ' of ' +
+      span +
+      ' XP (' +
+      xp.pct +
+      '%), open progression',
+  )
+  if (grew && !S.RM) {
+    hud.classList.remove('bump')
+    void hud.offsetWidth
+    hud.classList.add('bump')
+  }
+}
+
+/** Keep the plan-bar date pill and `"↑ Back to today"` cue synced with `S.viewDate`. */
 function renderDatePill() {
   const dateEl = document.getElementById('date')
   if (!dateEl) return
@@ -103,31 +161,34 @@ function renderDatePill() {
       month: 'short',
     }),
     past = isViewingPast(),
-    lbl = onToday ? short : past ? 'Past · ' + short : 'Tomorrow · ' + short
+    isTomorrow = vd === shiftDate(LIVE_DATE, 1),
+    lbl = onToday ? short : past ? 'Past · ' + short : (isTomorrow ? 'Tomorrow · ' : 'Upcoming · ') + short
   if (dateEl.textContent !== lbl) dateEl.textContent = lbl
-  dateEl.classList.toggle('future', !onToday)
+  dateEl.classList.toggle('future', !onToday && !past)
   dateEl.classList.toggle('past', past)
   dateEl.title = onToday
     ? 'Open calendar & day history'
     : past
       ? 'Viewing a past day (view only; fix it in the list) · click to open the calendar'
-      : 'Viewing tomorrow · click to open calendar & day history'
-  let back = document.getElementById('backTodayTop') as HTMLButtonElement | null
+      : 'Viewing ' + (isTomorrow ? 'tomorrow' : short) + ' · click to open calendar & day history'
+  let back = document.getElementById('dayBackBtn') as HTMLButtonElement | null
   if (!back) {
     back = document.createElement('button')
     back.type = 'button'
-    back.id = 'backTodayTop'
+    back.id = 'dayBackBtn'
     back.className = 'dayBackBtn'
-    back.textContent = '↑ Back to today'
-    back.onclick = goToToday
     dateEl.after(back)
   }
+  const backLbl = '↑ ' + t('backToToday')
+  if (back.textContent !== backLbl) back.textContent = backLbl
+  back.onclick = goToToday
   back.hidden = onToday
 }
 
 export function renderHead() {
   bindBrandMenu()
   renderDatePill()
+  renderXpHud()
   const d = D(),
     p = project(),
     c = cur(),
@@ -159,18 +220,18 @@ export function renderHead() {
       : t('tapWhenReady')
   q('.capS').classList.toggle('on', !!d.startedAt)
   $('planN').textContent = td.length ? td.length + ' · ' + hmin(td.reduce((a, i) => a + dur(i), 0)) : ''
-  let fin,
+  let fin = '',
     chip = ''
   if (isViewingPast()) {
     // a day that is over: when it really finished (the last tick), and how much got done
     const dn = d.items.filter(i => i.status === 'done' && i.doneAt)
     const last = dn.reduce((a, i) => Math.max(a, i.doneAt!), 0)
     $('finLbl').textContent = 'finished'
-    fin = last ? hm(last) : '--:--'
+    fin = last ? hm(last) : ''
     $('finSub').textContent = all.length ? nd + ' of ' + all.length + ' done' : 'no record for this day'
   } else if (!onToday) {
     $('finLbl').textContent = 'tomorrow · ' + t('doneBy')
-    fin = td.length ? hm(p.end) : '--:--'
+    fin = td.length ? hm(p.end) : ''
     $('finSub').textContent = d.planStart
       ? t('planStartAt', { t: hm(d.planStart) })
       : td.length
@@ -178,7 +239,7 @@ export function renderHead() {
         : 'empty plan for tomorrow'
   } else if (!d.startedAt) {
     $('finLbl').textContent = t('doneBy')
-    fin = td.length ? hm(p.end) : '--:--'
+    fin = td.length ? hm(p.end) : ''
     $('finSub').textContent = d.planStart ? t('planStartAt', { t: hm(d.planStart) }) : t('ifStartNow')
   } else if (!c) {
     const last = Math.max(d.startedAt, ...d.items.filter(i => i.doneAt).map(i => i.doneAt!))
@@ -195,17 +256,28 @@ export function renderHead() {
     $('finSub').textContent =
       t('startedAt', { t: hm(d.startedAt) }) + ' · ' + t('planAt', { t: hm(d.plannedEnd) })
   }
+  const hasFin = HAS_TIME.test(fin)
   $('chip').hidden = !chip
   if (chip && $('chip').textContent !== chip) $('chip').textContent = chip
   {
     const ce = q('.capE small')
-    if (ce) ce.textContent = fin
+    if (ce) {
+      ce.textContent = hasFin ? fin : ''
+      ce.hidden = !hasFin
+    }
   }
   renderCaps(
     d.startedAt && !c ? Math.max(d.startedAt, ...d.items.filter(i => i.doneAt).map(i => i.doneAt!)) : p.end,
   )
-  if ($('miniT').dataset.v !== fin) {
-    const mt = $('miniT')
+  const mt = $('miniT')
+  mt.hidden = !hasFin
+  if (!hasFin) {
+    if (mt.dataset.v || mt.textContent) {
+      mt.dataset.v = ''
+      flapIn.stop(mt)
+      mt.textContent = ''
+    }
+  } else if (mt.dataset.v !== fin) {
     mt.dataset.v = fin
     flapIn.stop(mt)
     if (mt.textContent && $('brand').closest('.top')!.classList.contains('stuck')) flipTo(mt, fin)
@@ -217,7 +289,18 @@ export function renderHead() {
   }
   renderSectionGoals(computeSections(d.items, p.map, dur))
   const f = $('fin')
-  if (fin !== lastFin) {
+  const finLbl = $('finLbl')
+  const finrow = document.getElementById('finrow')
+  f.hidden = !hasFin
+  finLbl.hidden = !hasFin
+  if (finrow) finrow.hidden = !hasFin && !chip
+  if (!hasFin) {
+    if (lastFin) {
+      ;(f as AnimEl)._flips?.forEach(a => a.cancel())
+      setText(f, '')
+      lastFin = ''
+    }
+  } else if (fin !== lastFin) {
     const mm = (x: string) => {
         const q = /^(\d\d):(\d\d)$/.exec(x)
         return q ? +q[1] * 60 + +q[2] : null
@@ -268,7 +351,7 @@ function renderSectionGoals(secs: SectionGoal[]) {
   box.dataset.key = key
   box.innerHTML = secs
     .map(s => {
-      const time = s.doneByMs != null ? hm(s.doneByMs) : '--:--'
+      const time = s.doneByMs != null ? hm(s.doneByMs) : ''
       if (s.allDone) {
         return (
           '<button type="button" class="sgPill done" data-sec-end="' +
@@ -287,12 +370,15 @@ function renderSectionGoals(secs: SectionGoal[]) {
         '<span class="sgNm">' +
         esc(s.name) +
         '</span>' +
-        '<span class="sgSep" aria-hidden="true">&#183;</span>' +
-        '<span class="sgTm">' +
-        esc(t('doneBy')) +
-        ' <b>' +
-        esc(time) +
-        '</b></span></button>'
+        (time
+          ? '<span class="sgSep" aria-hidden="true">&#183;</span>' +
+            '<span class="sgTm">' +
+            esc(t('doneBy')) +
+            ' <b>' +
+            esc(time) +
+            '</b></span>'
+          : '') +
+        '</button>'
       )
     })
     .join('')

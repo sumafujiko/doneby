@@ -1,0 +1,145 @@
+/* Clock-face major/minor/dynamic tick hierarchy on the timeline spine (Day, 24h, and Activity scales).
+   Imported after spine.css in styles/index.css so @layer look rules override base tick sizing cleanly.
+   Square pixels only, zero rounded corners, honors html.calm. */
+@layer base {
+  #hours .tk,
+  .dayEdge .hrs .tk {
+    position: absolute;
+    left: var(--sx, 50%);
+    translate: -50% 0;
+    border-radius: 0;
+    pointer-events: none;
+  }
+  #hours .tk b,
+  .dayEdge .hrs .tk b {
+    position: absolute;
+    white-space: nowrap;
+    border-radius: 0;
+    pointer-events: none;
+  }
+}
+
+@layer look {
+  /* Sit above #skyWash (z-index 3, earlier in DOM) and strictly below cards/reps/breaks (z-index 4) */
+  #hours {
+    z-index: 3;
+  }
+
+  /* Major 3-hour clock ticks: 00:00, 03:00, 06:00, 09:00, 12:00, 15:00, 18:00, 21:00, 24:00 */
+  #hours .tk-major,
+  .dayEdge .hrs .tk-major {
+    width: 14px;
+    height: 2px;
+    translate: -50% -1px;
+    background: var(--ink);
+    opacity: 0.72;
+  }
+  #hours .tk-major b,
+  .dayEdge .hrs .tk-major b {
+    left: 17px;
+    top: -5px;
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.03em;
+    color: var(--ink);
+    background: var(--bg);
+    padding: 1px 4px;
+    border-radius: 0;
+  }
+
+  /* Minor intermediate-hour ticks: quiet, shorter square marks without noisy labels */
+  #hours .tk-minor,
+  .dayEdge .hrs .tk-minor {
+    width: 6px;
+    height: 1px;
+    background: color-mix(in srgb, var(--mut) 58%, transparent);
+    opacity: 0.85;
+  }
+
+  /* Dynamic off-interval timestamps surfaced only where tasks, breaks, or active markers sit */
+  #hours .tk-dyn,
+  .dayEdge .hrs .tk-dyn {
+    width: 10px;
+    height: 1px;
+    background: var(--mut);
+    opacity: 0.9;
+  }
+  #hours .tk-dyn b,
+  .dayEdge .hrs .tk-dyn b {
+    left: 14px;
+    top: -5px;
+    font:
+      600 9px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.02em;
+    color: var(--mut);
+    background: var(--bg);
+    padding: 1px 3px;
+    border-radius: 0;
+  }
+
+  /* Active marker off-interval timestamps (NOW, finish, bedtime, wake) get a crisp accent notch */
+  #hours .tk-dyn.tk-src-marker,
+  .dayEdge .hrs .tk-dyn.tk-src-marker {
+    width: 12px;
+    height: 2px;
+    translate: -50% -1px;
+    background: var(--acc);
+    opacity: 0.92;
+  }
+  #hours .tk-dyn.tk-src-marker b,
+  .dayEdge .hrs .tk-dyn.tk-src-marker b {
+    left: 15px;
+    top: -5px;
+    color: var(--acc);
+    font-weight: 700;
+  }
+
+  /* Break boundary dynamic ticks stay slightly quieter than task starts */
+  #hours .tk-dyn.tk-src-break,
+  .dayEdge .hrs .tk-dyn.tk-src-break {
+    width: 8px;
+    background: color-mix(in srgb, var(--mut) 75%, transparent);
+  }
+  #hours .tk-dyn.tk-src-break b,
+  .dayEdge .hrs .tk-dyn.tk-src-break b {
+    opacity: 0.85;
+  }
+
+  /* 24h view: keep major labels compact so they never crowd slim 24h leaf rows */
+  body.zoomDay #hours .tk-major b,
+  body.zoomDay .dayEdge .hrs .tk-major b {
+    font-size: 9px;
+    padding: 1px 3px;
+  }
+  body.zoomDay #hours .tk-dyn b,
+  body.zoomDay .dayEdge .hrs .tk-dyn b {
+    font-size: 8.5px;
+  }
+
+  /* Mobile (<= 720px): spine sits in the 30px left gutter right beside cards — keep major labels compact inside
+     the 30px spine gutter and suppress redundant dynamic text labels over #list so ticks never touch card edges/icons */
+  @media (max-width: 720px) {
+    #hours .tk-major {
+      width: 10px;
+    }
+    #hours .tk-major b {
+      left: 50%;
+      translate: -50% 0;
+      top: -6px;
+      font-size: 7.5px;
+      letter-spacing: 0;
+      padding: 1px 2px;
+    }
+    #hours .tk-dyn b {
+      display: none;
+    }
+  }
+
+  /* Calm motion mode: zero transitions on ticks */
+  html.calm #hours .tk,
+  html.calm .dayEdge .hrs .tk {
+    transition: none;
+  }
+}

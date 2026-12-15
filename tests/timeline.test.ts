@@ -11,11 +11,14 @@ import {
   computeDayScaleLayout,
   computeOverviewLayout,
   dayWakeBedBounds,
+  dayWindowBounds,
   flowStarts,
   chronoOrder,
   clampPin,
   isPastInEdit,
   nowDividerIndex,
+  resolveBedtimeMs,
+  resolveScaleLevel,
   sideForItem,
   timelineAnchor,
 } from '../src/core/timeline.ts'
@@ -318,4 +321,141 @@ test('suggestStarts: only the first start is asked; the rest follow from lengths
     10 * H,
     11 * H + 5 * 6e4,
   ])
+})
+
+test('resolveScaleLevel defaults to 24h in Edit mode and day navigation, and Activity in Play/preview', () => {
+  // Edit mode defaults to 24h ('day') even when saved zoom is unset or stale 'fit'
+  assert.equal(resolveScaleLevel({ isPlay: false, isToday: true, hasItems: true }), 'day')
+  assert.equal(resolveScaleLevel({ saved: 'fit', isPlay: false, isToday: true, hasItems: true }), 'day')
+  assert.equal(resolveScaleLevel({ saved: 'day', isPlay: false, isToday: true, hasItems: false }), 'day')
+
+  // Past and future day navigation always defaults to 24h ('day')
+  assert.equal(resolveScaleLevel({ saved: 'fit', isPlay: false, isToday: false, hasItems: true }), 'day')
+  assert.equal(resolveScaleLevel({ saved: 'hour', isPlay: false, isToday: false, hasItems: true }), 'day')
+  assert.equal(
+    resolveScaleLevel({ saved: 'hour', isPlay: false, isToday: true, hasItems: true, navigated: true }),
+    'day',
+  )
+
+  // Play mode & preview reserve Activity ('fit') by default (with safe 'day' fallback on empty days)
+  assert.equal(resolveScaleLevel({ isPlay: true, isToday: true, hasItems: true }), 'fit')
+  assert.equal(resolveScaleLevel({ saved: 'day', isPlay: true, isToday: true, hasItems: true }), 'fit')
+  assert.equal(resolveScaleLevel({ isPlay: true, isToday: true, hasItems: false }), 'day')
+  assert.equal(resolveScaleLevel({ isPlay: false, isPreview: true, isToday: true, hasItems: true }), 'fit')
+
+  // Manual switching via #zoomSw always overrides defaults for the current context
+  assert.equal(resolveScaleLevel({ manual: 'fit', isPlay: false, isToday: true, hasItems: true }), 'fit')
+  assert.equal(resolveScaleLevel({ manual: 'hour', isPlay: false, isToday: false, hasItems: true }), 'hour')
+  assert.equal(resolveScaleLevel({ manual: 'day', isPlay: true, isToday: true, hasItems: true }), 'day')
+  // Manual 'fit' on an empty day still falls back cleanly to 'day'
+  assert.equal(resolveScaleLevel({ manual: 'fit', isPlay: false, isToday: true, hasItems: false }), 'day')
+})
+
+test('timelineAnchor keeps past days anchored to their own calendar date instead of today’s now', () => {
+  const pastStart = new Date(2026, 11, 10, 9, 0, 0, 0).getTime()
+  const pastStarted = new Date(2026, 11, 10, 8, 15, 0, 0).getTime()
+  const todayNow = new Date(2026, 11, 15, 16, 0, 0, 0).getTime()
+
+  assert.equal(timelineAnchor({ date: '2026-12-10' }, todayNow, '2026-12-15', pastStart), pastStart)
+  assert.equal(
+    timelineAnchor({ date: '2026-12-10', startedAt: pastStarted }, todayNow, '2026-12-15', pastStart),
+    pastStarted,
+  )
+  assert.equal(
+    timelineAnchor(
+      { date: '2026-12-10', planStart: pastStart, startedAt: pastStarted },
+      todayNow,
+      '2026-12-15',
+    ),
+    pastStart,
+  )
+})
+
+test('resolveBedtimeMs handles past-midnight bedtimes (01:00, 02:00) without jumping passed evening bedtimes to tomorrow', () => {
+  const dayStartMs = new Date(2026, 11, 15, 0, 0, 0, 0).getTime()
+  const H = 36e5
+
+  // Same-evening bedtime stays on that evening
+  assert.equal(resolveBedtimeMs({ dayStartMs, bedtime: '22:00', wakeTime: '07:00' }), dayStartMs + 22 * H)
+  assert.equal(resolveBedtimeMs({ dayStartMs, bedtime: '23:00' }), dayStartMs + 23 * H)
+
+  // Past-midnight bedtimes roll into the early hours of the next morning
+  assert.equal(resolveBedtimeMs({ dayStartMs, bedtime: '00:00' }), dayStartMs + 24 * H)
+  assert.equal(resolveBedtimeMs({ dayStartMs, bedtime: '01:00' }), dayStartMs + 25 * H)
+  assert.equal(resolveBedtimeMs({ dayStartMs, bedtime: '02:00' }), dayStartMs + 26 * H)
+
+  // Unrolled early-morning explicit bedMs (e.g. 01:30 saved on dayStartMs) rolls into next morning
+  assert.equal(resolveBedtimeMs({ dayStartMs, bedMs: dayStartMs + 1.5 * H }), dayStartMs + 25.5 * H)
+  // Already-rolled bedMs stays unchanged
+  assert.equal(resolveBedtimeMs({ dayStartMs, bedMs: dayStartMs + 25.5 * H }), dayStartMs + 25.5 * H)
+  // Corrupt / epoch-0 bedMs falls back cleanly to bedtime string (or undefined) instead of returning 1970
+  assert.equal(resolveBedtimeMs({ dayStartMs, bedMs: 0, bedtime: '23:00' }), dayStartMs + 23 * H)
+  assert.equal(resolveBedtimeMs({ dayStartMs, bedMs: 0 }), undefined)
+
+  // dayWakeBedBounds preserves explicit past-midnight bedMs too
+  const b = dayWakeBedBounds({ dayStartMs, wakeTime: '08:00', bedMs: dayStartMs + 2 * H })
+  assert.equal(b.bedMs, dayStartMs + 26 * H)
+  assert.equal(b.bedMin, 120)
+})
+
+test('dayWindowBounds enforces strict 00:00-24:00 bounds on past/future views and supports past-midnight bedtimes on today', () => {
+  const day0 = new Date(2026, 11, 15, 0, 0, 0, 0).getTime()
+  const H = 36e5
+  const day1 = day0 + 24 * H
+
+  // Future day with past-midnight bedtime (02:00 next morning) stays strictly bounded 00:00-24:00
+  const fut = dayWindowBounds({
+    dayStartMs: day0,
+    dayEndMs: day1,
+    firstStart: day0 + 9 * H,
+    lastEnd: day0 + 18 * H,
+    bedMs: day0 + 26 * H,
+    isToday: false,
+    level: 'day',
+  })
+  assert.equal(fut.viewStart, day0)
+  assert.equal(fut.viewEnd, day1)
+  assert.equal(fut.boundEnd, day1)
+
+  // Past day with out-of-range task timestamps never produces negative or multi-day spans
+  const past = dayWindowBounds({
+    dayStartMs: day0,
+    dayEndMs: day1,
+    firstStart: day0 - 2 * H,
+    lastEnd: day0 + 27 * H,
+    bedMs: day0 + 23 * H,
+    isToday: false,
+    level: 'day',
+  })
+  assert.equal(past.viewStart, day0)
+  assert.equal(past.beforeEnd, day0)
+  assert.equal(past.afterStart, day1)
+  assert.equal(past.viewEnd, day1)
+
+  // Active today plan with 02:00 past-midnight bedtime extends cleanly to 26:00 without clamping
+  const active = dayWindowBounds({
+    dayStartMs: day0,
+    dayEndMs: day1,
+    firstStart: day0 + 10 * H,
+    lastEnd: day0 + 23 * H,
+    bedMs: day0 + 26 * H,
+    isToday: true,
+    level: 'day',
+  })
+  assert.equal(active.viewStart, day0)
+  assert.equal(active.viewEnd, day0 + 26 * H)
+  assert.equal(active.boundEnd, undefined)
+
+  // Day scale clamping keeps non-today awake window within 00:00-24:00
+  const dsClamped = computeDayScaleLayout({
+    wakeMs: day0 + 7 * H,
+    bedMs: day0 + 26 * H,
+    firstStart: day0 + 9 * H,
+    lastEnd: day0 + 18 * H,
+    availPx: 720,
+    clampStart: day0,
+    clampEnd: day1,
+  })
+  assert.equal(dsClamped.wakeStart, day0 + 7 * H)
+  assert.equal(dsClamped.bedEnd, day1)
 })

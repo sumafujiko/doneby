@@ -1,0 +1,243 @@
+/* Full-width weighted overscroll / swipe day navigation banners (top = previous day, bottom = next day).
+   Hidden off-screen by default; progressively revealed on boundary pull with a full-width pixel progress bar.
+   Also retires the legacy red terminal overscroll wall (#pastVeil), body.pastView banner, and inline .daySeam panels.
+   Rules: @layer base / @layer look only, zero !important, zero rounded corners, square pixels only, honor html.calm. */
+@layer base {
+  .dayNavBanner {
+    position: fixed;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 8;
+    pointer-events: none;
+    --dn-p: 0;
+    --dn-reveal: 0;
+    will-change: transform;
+  }
+  .dayNavBanner[hidden] {
+    display: none;
+  }
+  .dayNavBanner.top {
+    top: 0;
+    transform: translateY(calc(-100% + var(--dn-reveal, 0) * 100%));
+  }
+  .dayNavBanner.bot {
+    bottom: 0;
+    transform: translateY(calc(100% - var(--dn-reveal, 0) * 100%));
+  }
+  .dayNavBanner.pulling,
+  .dayNavBanner:focus-within {
+    pointer-events: auto;
+  }
+  .dayNavBanner:focus-within {
+    transform: translateY(0);
+  }
+  .dayNavBanner .dnBtn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 52px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .dayNavBanner .dnInner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 16px;
+    box-sizing: border-box;
+  }
+  .dayNavBanner .dnTrack {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 4px;
+    overflow: hidden;
+  }
+  .dayNavBanner .dnFill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: left center;
+    transform: scaleX(var(--dn-p, 0));
+  }
+}
+
+@layer look {
+  /* Retire legacy red terminal overscroll wall, pastView banner, and inline day seams */
+  #pastVeil,
+  #nextDaySeam,
+  #prevDaySeam,
+  .daySeam,
+  body.pastView::before {
+    display: none;
+  }
+  body.pastView #dayBefore,
+  body.pastView #list {
+    filter: none;
+  }
+
+  /* Full-width monochrome dot-matrix overscroll drawers */
+  .dayNavBanner {
+    background:
+      repeating-conic-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 0 25%, transparent 0 50%) 0 0 /
+        4px 4px,
+      color-mix(in srgb, var(--bg) 96%, var(--sf));
+    transition:
+      transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1),
+      border-color 0.16s steps(2, end),
+      background-color 0.16s steps(2, end);
+  }
+  .dayNavBanner.top {
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.45);
+  }
+  .dayNavBanner.bot {
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -10px 26px -14px rgba(0, 0, 0, 0.45);
+  }
+  /* 1:1 tracking while actively pulling; crisp spring-back on release */
+  .dayNavBanner.pulling,
+  .dayNavBanner.instant {
+    transition: none;
+  }
+  .dayNavBanner.armed {
+    background:
+      repeating-conic-gradient(color-mix(in srgb, var(--acc) 14%, transparent) 0 25%, transparent 0 50%) 0 0 /
+        4px 4px,
+      color-mix(in srgb, var(--acc) 12%, var(--bg));
+    border-color: var(--acc);
+  }
+  .dayNavBanner .dnBtn {
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 0.6px;
+    color: var(--ink);
+  }
+  .dayNavBanner .dnBtn:focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: -2px;
+  }
+  .dayNavBanner .dnArrow {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--acc);
+    font-size: 13px;
+    flex: none;
+  }
+  .dayNavBanner.armed .dnArrow {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+  .dayNavBanner .dnTag {
+    padding: 3px 6px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--mut);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .dayNavBanner.armed .dnTag {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .dayNavBanner .dnDate {
+    font:
+      900 15px/1 Doto,
+      'Space Mono',
+      monospace;
+    letter-spacing: 0.6px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .dayNavBanner .dnMeta {
+    color: var(--mut);
+    font-weight: 400;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dayNavBanner .dnHint {
+    margin-left: auto;
+    padding: 3px 7px;
+    border: 1px dashed var(--line);
+    color: var(--mut);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .dayNavBanner.armed .dnHint {
+    border-style: solid;
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+
+  /* Full-width pixel progress track across the entire viewport edge */
+  .dayNavBanner .dnTrack {
+    height: 5px;
+    background: repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--line) 70%, transparent) 0 4px,
+      transparent 4px 8px
+    );
+  }
+  .dayNavBanner .dnFill {
+    background: repeating-linear-gradient(
+      90deg,
+      var(--acc) 0 6px,
+      color-mix(in srgb, var(--acc) 72%, var(--ink)) 6px 8px
+    );
+    transition: transform 0.24s cubic-bezier(0.2, 0.85, 0.25, 1);
+  }
+  .dayNavBanner.pulling .dnFill,
+  .dayNavBanner.instant .dnFill {
+    transition: none;
+  }
+  .dayNavBanner.armed .dnFill {
+    background: var(--acc);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--acc) 75%, transparent);
+  }
+
+  /* Honor app's own reduced-motion setting (html.calm); deliberately ignore OS reduced-motion */
+  html.calm .dayNavBanner,
+  html.calm .dayNavBanner .dnFill {
+    transition: none;
+  }
+
+  @media (max-width: 560px) {
+    .dayNavBanner .dnInner {
+      gap: 6px;
+      padding: 10px 10px;
+      justify-content: flex-start;
+    }
+    .dayNavBanner .dnTag {
+      display: none;
+    }
+    .dayNavBanner .dnDate {
+      font-size: 13px;
+    }
+    .dayNavBanner .dnMeta {
+      font-size: 10px;
+    }
+  }
+}

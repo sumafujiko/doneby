@@ -16,6 +16,7 @@ import {
   freeWindows,
   isFreeTimeTitle,
   pinnedStart,
+  resolveBedtimeMs,
   settlePins,
   timelineAnchor,
   type FreeTime,
@@ -98,18 +99,16 @@ export const fromTpl = (tpl: CardTpl[]) => {
   return tpl.map(t => mkFrom(t, used))
 }
 
-/** The day's bedtime: its own, or the usual one from Settings (the next one after the day began). */
+/** The day's bedtime: its own, or the usual one from Settings (supporting past-midnight bedtimes like 01:00/02:00). */
 export const bedOf = (d: Day): number | undefined => {
-  if (d.bed) return d.bed
-  if (!S.set.bedtime) return undefined
   const date = d.date || viewDate()
-  let t = atDate(S.set.bedtime, date)
-  const ref =
-    date === LIVE_DATE
-      ? d.wokeAt || d.startedAt || Date.now()
-      : d.wokeAt || d.planStart || atDate('09:00', date)
-  if (t < ref - 36e5) t += 864e5
-  return t
+  return resolveBedtimeMs({
+    dayStartMs: atDate('00:00', date),
+    bedMs: d.bed || undefined,
+    bedtime: S.set.bedtime,
+    wokeAt: d.wokeAt,
+    wakeTime: S.set.wakeTime,
+  })
 }
 
 function normalizeDay(d: Day, date: string): Day {
@@ -164,9 +163,10 @@ export function setViewedDay(date: string, loaded?: Day | null): Day {
 
 /**
  * Resolve presentation mode for a day:
- * - Non-live days (e.g. tomorrow) always stay in Plan Editor ('edit').
- * - Empty days (no real non-draft activities) stay in 'edit'.
+ * - Non-live days (past/future) always stay in Plan Editor ('edit').
  * - Explicit `d.mode === 'edit'` stays in 'edit'.
+ * - Explicit `d.mode === 'play'` enters 'play' even on an empty/draft-only today (Empty Plan State).
+ * - Unconfigured empty days (no real non-draft activities) default to 'edit'.
  * - Started today (`d.startedAt`) defaults to 'play'.
  * - Play-first: an onboarded user with a plan on an unstarted today opens directly in 'play'
  *   (without auto-stamping `startedAt`).
@@ -178,11 +178,11 @@ export function resolveMode(
   const live = opts.liveDate ?? LIVE_DATE
   const vd = opts.viewDate ?? (d.date || live)
   if (vd !== live) return 'edit'
+  if (d.mode === 'edit') return 'edit'
+  if (d.mode === 'play') return 'play'
   const has = Array.isArray(d.items) && d.items.some(i => i.status !== 'dropped' && !i.draft)
   if (!has) return 'edit'
-  if (d.mode === 'edit') return 'edit'
   if (d.startedAt) return 'play'
-  if (d.mode === 'play') return 'play'
   return opts.onboarded ? 'play' : 'edit'
 }
 
@@ -229,10 +229,10 @@ export const tOf = (it: Item) => isViewingToday() && !!S.timer && S.timer.id.spl
 /** Milliseconds on the running timer. */
 export const elapsed = () => (S.timer ? S.timer.acc + (S.timer.run ? Date.now() - S.timer.run : 0) : 0)
 
-/** Date-safe timeline anchor for a day (tomorrow defaults to 09:00 on tomorrow, never today's clock). */
+/** Date-safe timeline anchor for a day (past & future days default to that day's own date, never today's clock). */
 export const dayAnchor = (d: Day, now = Date.now()) => {
   const date = d.date || viewDate()
-  const def = date > LIVE_DATE ? d.wokeAt || atDate('09:00', date) : undefined
+  const def = date !== LIVE_DATE ? d.wokeAt || atDate('09:00', date) : undefined
   return timelineAnchor(d, now, LIVE_DATE, def)
 }
 

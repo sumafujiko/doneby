@@ -143,8 +143,16 @@
     outline-offset: 4px;
   }
 
+  /* Restrict wake breathing pulse strictly to Today; past & future days render statically */
+  body.pastDay .capS:not(.on) i,
+  body.futureDay .capS:not(.on) i,
+  .capS:not(.liveDay):not(.on) i {
+    animation: none;
+    box-shadow: none;
+    --nb: var(--mut);
+  }
   /* bedtime: sits exactly at its time on the ruler (the free stretch above ends there), with the tree's roots below
-     it and a small sleeping "z z Z" that drifts up while a bedtime is set */
+     it and a small sleeping "z z Z" that drifts up ONLY on Today while a bedtime is set */
   .capB {
     position: relative;
     margin-top: 0;
@@ -158,6 +166,7 @@
     opacity: 0.92;
   }
   .capB > .zz {
+    display: none;
     position: absolute;
     z-index: 4;
     top: 0;
@@ -165,6 +174,9 @@
     width: 30px;
     height: 26px;
     pointer-events: none;
+  }
+  body:not(.pastDay):not(.futureDay) .capB.liveDay.has > .zz {
+    display: block;
   }
   .capB > .zz i {
     position: absolute;
@@ -177,7 +189,7 @@
     color: color-mix(in srgb, #7aa7ff 70%, var(--ink));
     opacity: 0;
   }
-  .capB.has > .zz i {
+  body:not(.pastDay):not(.futureDay) .capB.liveDay.has > .zz i {
     animation: capZz 3.6s steps(6, end) infinite;
   }
   .capB > .zz i:nth-child(2) {
@@ -204,7 +216,10 @@
       translate: 14px -18px;
     }
   }
-  html.calm .capB.has > .zz i:nth-child(3) {
+  html.calm body:not(.pastDay):not(.futureDay) .capB.liveDay.has > .zz i {
+    animation: none;
+  }
+  html.calm body:not(.pastDay):not(.futureDay) .capB.liveDay.has > .zz i:nth-child(3) {
     opacity: 0.7;
     translate: 10px -12px;
   }
