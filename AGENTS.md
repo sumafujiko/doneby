@@ -2,6 +2,20 @@
 
 These instructions are for any AI agent (Claude, Codex, Cursor and so on) working on **doneby**. Read this file first, then the parts of `docs/SPEC.md` your task touches.
 
+## Active Swarm Handoff (round2-refinement)
+
+**If you are working on the `round2-refinement` branch, do this before anything else:**
+
+1. Read `SWARM_HANDOFF.md` in the repo root.
+2. Run `git log -n 3`. `5f68c09` is the unverified swarm WIP; `df03a9d` adds the handoff notes.
+3. Finish the incomplete CSS split before you build. `spine/interact.css`, `spine/scale.css`, `spine/reps.css` and
+   `sheets/starter.css` are copies of rules still in `spine/spine.css`, and none of them is imported in
+   `src/styles/index.css`. Add the imports, then delete the moved rules from `spine.css`.
+4. Work through the rest of the checklist in `SWARM_HANDOFF.md`: build and type-check, run the tests and pixel-diffs,
+   then do the English → Japanese/German pass in `src/core/i18n.ts` (`JA` and `DE`).
+
+Remove this section once `round2-refinement` is verified and merged.
+
 ## What this is
 
 **doneby** (logo: `done/by`, always lowercase and one word) is a one-page daily planner. It is built around one question:
