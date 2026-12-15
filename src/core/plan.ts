@@ -95,7 +95,7 @@ export const bedOf = (d: Day): number | undefined => {
   let t = atDate(S.set.bedtime, date)
   const ref =
     date === LIVE_DATE
-      ? d.wokeAt || d.startedAt || Date.now()
+      ? d.wokeAt || d.startedAt || d.planStart || Date.now()
       : d.wokeAt || d.planStart || atDate('09:00', date)
   if (t < ref - 36e5) t += 864e5
   return t

@@ -18,7 +18,7 @@ import { parseLocalDate } from './core/time'
 import { $ } from './core/util'
 import { beep, unlockAudio } from './fx/sound'
 import { flapIn } from './fx/text'
-import { openBed, openWake, playCapSprite, syncCapSprites } from './features/spine/caps'
+import { bedTap, playCapSprite, syncCapSprites, wakeTap } from './features/spine/caps'
 import { logCup, openCafePick, renderCoffee } from './features/coffee/coffee'
 import { bindBrandMenu, renderHead } from './features/head/head'
 import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
@@ -37,7 +37,7 @@ import { bindPreview } from './features/now/preview'
 import { bindScaleBtn, refreshSky } from './features/spine/scale'
 import { startDots } from './fx/dots'
 import { openStats } from './features/stats/stats'
-import { initImportDrop } from './features/io/io'
+import { initImportDrop, openExportDay } from './features/io/io'
 import { progBar, renderList, repTick } from './features/spine/tree'
 import { bindMode } from './features/spine/mode'
 
@@ -83,12 +83,13 @@ setTimeout(() => {
   syncCapSprites()
   on($('capS'), () => {
     playCapSprite('wake')
-    openWake()
+    wakeTap()
   })
   on($('capE'), () => playCapSprite('finish'))
   bindMode()
   on($('rstT'), openReset)
-  on($('capB'), openBed)
+  on($('expT'), openExportDay)
+  on($('capB'), bedTap)
 }
 document.addEventListener('pointerdown', unlockAudio, { capture: true })
 let progRaf = 0

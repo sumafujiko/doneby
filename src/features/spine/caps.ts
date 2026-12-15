@@ -1,6 +1,6 @@
 // The wake-up node (with the 7-day average) and the awake/by bedtime node.
 import { finishBaseSVG } from '../../core/branch'
-import { D, cur, hasPlan, bedOf, isViewingToday, viewDate } from '../../core/plan'
+import { D, cur, hasPlan, bedOf, isPlay, isViewingToday, viewDate } from '../../core/plan'
 import { effectiveSpriteId, type SpriteSlot } from '../../core/sprites'
 import { S } from '../../core/state'
 import { loadDay, save } from '../../core/store'
@@ -14,6 +14,7 @@ import { currentXP, isUnlockAll } from '../xp/xp'
 import { getSpriteArt } from './sprites'
 import { start } from './tree'
 import { openAdd } from '../sheets/add'
+import { render } from '../render'
 
 // ---- Build B: wake node, 7-day wake average, awake/by bedtime ----
 // average wake time over the last 7 days before today, from days saved on this device
@@ -122,6 +123,93 @@ export function openWake() {
     }
   $('cx').onclick = closeSheet
 }
+/** Set (or clear) the viewed day's bedtime from "HH:MM", rolling it past midnight when it falls before the day's start. */
+function setBed(v: string) {
+  const d = D(),
+    vd = viewDate()
+  if (!v) return void delete d.bed
+  let t = atDate(v, vd)
+  const ref = isViewingToday()
+    ? d.wokeAt || d.startedAt || d.planStart || Date.now()
+    : d.wokeAt || d.planStart || atDate('09:00', vd)
+  if (t < ref - 36e5) t += 864e5
+  d.bed = t
+}
+
+// ---- Inline same-scale time entry on the wake-up and bedtime nodes (Edit mode) ----
+const TIMES_ID = 'capTimes'
+function ensureTimes() {
+  if (document.getElementById(TIMES_ID)) return
+  const dl = document.createElement('datalist')
+  dl.id = TIMES_ID
+  for (let i = 0; i < 96; i++) {
+    const o = document.createElement('option')
+    o.value = pad(Math.floor(i / 4)) + ':' + pad((i % 4) * 15)
+    dl.appendChild(o)
+  }
+  document.body.appendChild(dl)
+}
+/** Put a small time input inside a cap node: type 11:30 or pick from the 15-minute list; Enter/blur saves, Esc cancels. */
+function inlineTime(cap: HTMLElement, value: string, label: string, commit: (v: string) => void, next?: () => void) {
+  if (cap.querySelector('.capIn')) return (cap.querySelector('.capIn') as HTMLInputElement).focus()
+  ensureTimes()
+  const inp = document.createElement('input')
+  inp.type = 'time'
+  inp.className = 'capIn'
+  inp.value = value
+  inp.setAttribute('list', TIMES_ID)
+  inp.setAttribute('aria-label', label)
+  let done = false
+  const close = (keep: boolean, go: boolean) => {
+    if (done) return
+    done = true
+    const changed = inp.value !== value
+    inp.remove()
+    cap.classList.remove('editing')
+    if (keep && changed) {
+      commit(inp.value)
+      save()
+      S.rowCache.clear()
+      render()
+    }
+    if (go && next) next()
+  }
+  for (const ev of ['click', 'pointerdown', 'pointerup'] as const) inp.addEventListener(ev, e => e.stopPropagation())
+  inp.addEventListener('keydown', e => {
+    e.stopPropagation()
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      close(true, true)
+    } else if (e.key === 'Escape') close(false, false)
+  })
+  inp.addEventListener('blur', () => close(true, false))
+  cap.classList.add('editing')
+  cap.querySelector('b')!.after(inp)
+  inp.focus()
+}
+/** Wake-up node tap: inline plan-start entry in Edit mode before the day starts, else the wake-up sheet. */
+export function wakeTap() {
+  const d = D()
+  if (isPlay() || d.startedAt) return openWake()
+  inlineTime(
+    $('capS'),
+    d.planStart ? hm(d.planStart) : '',
+    'Wake-up and plan start time',
+    v => {
+      if (!v) return void delete d.planStart
+      const t = atDate(v, viewDate())
+      d.planStart = t
+      if (isViewingToday() && t <= Date.now()) d.wokeAt = t
+    },
+    () => (!hasPlan() ? openAdd() : !bedOf(D()) ? bedTap() : undefined),
+  )
+}
+/** Bedtime node tap: inline entry in Edit mode, else the bedtime sheet. */
+export function bedTap() {
+  if (isPlay()) return openBed()
+  const bed = bedOf(D())
+  inlineTime($('capB'), bed ? hm(bed) : '', 'Bedtime', setBed)
+}
 export function openBed() {
   const d = D(),
     onToday = isViewingToday(),
@@ -138,15 +226,7 @@ export function openBed() {
     '<button id="cx">Cancel</button></div>'
   openSheet()
   $('bdS').onclick = () => {
-    const v = $('bd').value
-    if (v) {
-      let t = atDate(v, vd)
-      const ref = onToday
-        ? d.wokeAt || d.startedAt || Date.now()
-        : d.wokeAt || d.planStart || atDate('09:00', vd)
-      if (t < ref - 36e5) t += 864e5
-      d.bed = t
-    } else delete d.bed
+    setBed($('bd').value)
     save()
     S.pendingRender = true
     closeSheet()

@@ -5,7 +5,8 @@ import { checkFile, parseLoose } from '../../core/format'
 import { allFile, dayFile, importFile, modulesFile, planTemplates, previewEnd } from '../../core/exchange'
 import { planningPrompt, GUIDE_URL } from '../../core/prompt'
 import { valueText } from '../../core/modules'
-import { D, DATE, gap, isRep, mkFrom, title } from '../../core/plan'
+import { D, DATE, bedOf, dayAnchor, dur, gap, isRep, mkFrom, title } from '../../core/plan'
+import { dayPlanExport } from '../../core/dayPlan'
 import { S } from '../../core/state'
 import { listDays, save, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
@@ -282,4 +283,41 @@ export function initImportDrop() {
       openImport(text)
     }
   })
+}
+
+/** The viewed day's plan as self-describing JSON (wake-up, ordered tasks, finish, bedtime, buffer). */
+export function dayPlanJSON() {
+  const d = D()
+  const plan = dayPlanExport({
+    date: d.date || DATE,
+    items: d.items,
+    anchor: d.startedAt || dayAnchor(d),
+    gap: gap(),
+    bed: bedOf(d),
+    title,
+    minutes: it => (it.status === 'todo' ? dur(it) : it.m),
+  })
+  return JSON.stringify(plan, null, 2)
+}
+
+/** Edit mode's Export Day: download the plan as .json or copy it. */
+export function openExportDay() {
+  const d = D()
+  box.innerHTML =
+    '<h4>Export day</h4><p class="hint">This day\u2019s plan as JSON: wake-up, tasks in order, finish, bedtime and buffer.</p>' +
+    '<div class="opts"><button class="p" id="xdDl">Download .json</button>' +
+    '<button id="xdCp">Copy JSON</button><button id="cx">Cancel</button></div>'
+  openSheet()
+  $('xdDl').onclick = async () => {
+    if (await downloadText('doneby day ' + (d.date || DATE) + '.json', dayPlanJSON())) closeSheet()
+  }
+  $('xdCp').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(dayPlanJSON())
+      $('xdCp').textContent = 'Copied'
+    } catch (e) {
+      $('xdCp').textContent = 'Copy failed'
+    }
+  }
+  $('cx').onclick = closeSheet
 }

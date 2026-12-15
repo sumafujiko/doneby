@@ -1910,6 +1910,33 @@
     border-color: var(--acc);
     color: var(--on);
   }
+  /* export day: sits after reset today, edit mode only */
+  .expT {
+    margin-left: 6px;
+  }
+  body.play .expT {
+    display: none;
+  }
+  /* inline wake-up / bedtime time entry on the cap node, same scale as its label */
+  .cap.editing small,
+  .cap.editing em {
+    display: none;
+  }
+  .capIn {
+    height: 24px;
+    margin-left: 8px;
+    padding: 0 6px;
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--acc) 55%, var(--line));
+    color: inherit;
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .capIn:focus-visible {
+    outline: none;
+    border-color: var(--acc);
+  }
   body.play .rstT {
     display: none;
   }
