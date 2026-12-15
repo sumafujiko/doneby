@@ -16,6 +16,16 @@ These instructions are for any AI agent (Claude, Codex, Cursor and so on) workin
 
 Remove this section once `round2-refinement` is verified and merged.
 
+## Deferred Roadmap (`feat/real-daily-flow` follow-ups)
+
+`feat/real-daily-flow` (branched off `main`) does data entry and export first: a compact inline wake-up time,
+correct finish-time and buffer maths (including bedtimes past midnight), and an Export Day JSON button in Edit Mode.
+**Leave these until that entry and export pass has been checked against a real day:**
+
+- Play Mode UX polish (no redesign until real-day data is in).
+- Live progress projections during a run (projected finish and buffer as tasks run over or under).
+- Full post-run stress-test analytics (planned vs actual per task, comparing exported day JSON).
+
 ## What this is
 
 **doneby** (logo: `done/by`, always lowercase and one word) is a one-page daily planner. It is built around one question:
