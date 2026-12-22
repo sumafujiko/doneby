@@ -122,12 +122,14 @@
   }
 
   /* Mobile (<= 720px): spine sits in the 30px left gutter right beside cards — keep major labels compact inside
-     the 30px spine gutter and suppress redundant dynamic text labels over #list so ticks never touch card edges/icons */
+     the 30px spine gutter and suppress redundant dynamic text labels across both #hours and .dayEdge rulers */
   @media (max-width: 720px) {
-    #hours .tk-major {
+    #hours .tk-major,
+    .dayEdge .hrs .tk-major {
       width: 10px;
     }
-    #hours .tk-major b {
+    #hours .tk-major b,
+    .dayEdge .hrs .tk-major b {
       left: 50%;
       translate: -50% 0;
       top: -6px;
@@ -135,7 +137,8 @@
       letter-spacing: 0;
       padding: 1px 2px;
     }
-    #hours .tk-dyn b {
+    #hours .tk-dyn b,
+    .dayEdge .hrs .tk-dyn b {
       display: none;
     }
   }

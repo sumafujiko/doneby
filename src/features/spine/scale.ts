@@ -290,11 +290,10 @@ export function applyScale(): void {
     beforeP = fit ? ov!.beforePpm : hr ? ds!.ppm : dayP,
     afterP = fit ? ov!.afterPpm : hr ? ds!.ppm : dayP
 
-  // Collect off-interval clock anchors for dynamic timestamps (markers > tasks > breaks)
+  // Collect off-interval clock anchors for dynamic timestamps (markers > tasks > breaks).
+  // Omit finish (`last`) and bedtime (`bed`) since #capE and #capB already show their diamond + exact timestamp there.
   const tickAnchors: TickAnchor[] = []
   if (onToday) tickAnchors.push({ t: now, source: 'marker' })
-  if (timed.length) tickAnchors.push({ t: last, source: 'marker' })
-  if (bed !== null) tickAnchors.push({ t: bed, source: 'marker' })
   if (typeof d.wokeAt === 'number' && isFinite(d.wokeAt)) tickAnchors.push({ t: d.wokeAt, source: 'marker' })
   const dayGap = d.gap ?? 5
   timed.forEach((r, i) => {
@@ -363,7 +362,7 @@ export function applyScale(): void {
       {
         ...baseTickOpts,
         excludeStart: hasPlanSegs || hasBeforeEdge,
-        excludeEnd: false,
+        excludeEnd: !!(bed !== null && Math.abs(ar.toBed.t1 - bed) < 1000),
         hasBefore: hasPlanSegs || hasBeforeEdge,
         hasAfter: hasNightEdge,
       },
@@ -422,7 +421,7 @@ export function applyScale(): void {
     hrs!.innerHTML = renderTicks(segs, first, last, {
       ...baseTickOpts,
       excludeStart: false,
-      excludeEnd: false,
+      excludeEnd: hasPlanSegs,
       hasBefore: hasBeforeEdge,
       hasAfter: hasAfterEdge || hasNightEdge,
     })
