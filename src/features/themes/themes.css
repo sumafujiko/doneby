@@ -420,9 +420,24 @@
     color: var(--acc);
   }
   .ttcard.locked {
-    opacity: 0.52;
+    opacity: 1;
     cursor: not-allowed;
     border-style: dashed;
+    background: var(--bg);
+  }
+  .ttcard.locked .ttsw {
+    opacity: 0.55;
+    filter: grayscale(0.45);
+  }
+  .ttcard.locked .ttn b {
+    color: color-mix(in srgb, var(--ink) 72%, var(--mut));
+  }
+  .ttcard.locked .ttn small {
+    color: var(--mut);
+  }
+  .ttcard.locked .ttlock {
+    color: var(--ink);
+    border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
   }
   .ttcard.locked:hover {
     border-color: var(--line);
@@ -501,9 +516,24 @@
     box-shadow: inset 0 2px 0 var(--acc);
   }
   .sprCard.locked {
-    opacity: 0.52;
+    opacity: 1;
     cursor: not-allowed;
     border-style: dashed;
+    background: var(--bg);
+  }
+  .sprCard.locked .sprPrev {
+    opacity: 0.6;
+    filter: grayscale(0.45);
+  }
+  .sprCard.locked .ttn b {
+    color: color-mix(in srgb, var(--ink) 72%, var(--mut));
+  }
+  .sprCard.locked .ttn small {
+    color: var(--mut);
+  }
+  .sprCard.locked .ttlock {
+    color: var(--ink);
+    border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
   }
   .sprCard.locked:hover {
     border-color: var(--line);
