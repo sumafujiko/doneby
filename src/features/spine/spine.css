@@ -3431,6 +3431,10 @@
   body.zoomHour #list > .row.slim > .it > .rail {
     display: none;
   }
+  /* leaves 40–55px tall: hide the rarity tag so it doesn't slice in half at the card bottom */
+  body.zoomHour #list > .row.short > .it > .nm .rtag {
+    display: none;
+  }
   /* Day scale rep sub-cards: sleek proportional height and tighter rest gaps */
   body.zoomHour #list > .row > .subs {
     margin-top: 2px;

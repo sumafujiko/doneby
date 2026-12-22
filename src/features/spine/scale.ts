@@ -325,9 +325,10 @@ export function applyScale(): void {
         own = ((e - t0) / 6e4) * rowP
       r.style.setProperty('--dh', leafSpanPx(own, day ? 'day' : 'hour') + 'px')
       r.classList.toggle('slim', own < 40)
+      r.classList.toggle('short', own >= 40 && own < 56)
     } else {
       r.style.removeProperty('--dh')
-      r.classList.remove('slim')
+      r.classList.remove('slim', 'short')
     }
   })
   if (!hrs) {
