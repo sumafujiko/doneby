@@ -413,7 +413,35 @@ export function applyScale(): void {
   const pw = document.getElementById('preWake')
   if (pw && !fit) pw.hidden = true
   // measure once the rows have settled (they glide to their new height)
+  const syncTightBreaks = () => {
+    if (!hr) {
+      rows.forEach(r => r.classList.remove('tightBrk'))
+      return
+    }
+    const nrPill = document.querySelector<HTMLElement>('#nowRoot .nrPill')
+    const nrBot = nrPill ? nrPill.getBoundingClientRect().bottom : -Infinity
+    let prevBot = -Infinity
+    rows.forEach((r, i) => {
+      if (r.classList.contains('pastFold')) {
+        r.classList.remove('tightBrk')
+        return
+      }
+      const prevEl = r.previousElementSibling
+      const afterNow = prevEl?.id === 'nowRoot'
+      const refBot = afterNow ? Math.max(prevBot, nrBot) : prevBot
+      const top = r.getBoundingClientRect().top
+      r.classList.toggle('tightBrk', (i > 0 || afterNow) && top - refBot < 24)
+      const it = r.querySelector<HTMLElement>(':scope > .it')
+      const subs = r.querySelector<HTMLElement>(':scope > .subs')
+      let bot = top + (it ? it.offsetHeight : r.offsetHeight)
+      if (subs && subs.offsetHeight > 0) {
+        bot = Math.max(bot, subs.getBoundingClientRect().bottom)
+      }
+      prevBot = Math.max(prevBot, bot)
+    })
+  }
   const measure = () => {
+    syncTightBreaks()
     const segs: Seg[] = timed.map((r, i) => {
       const [t0, t1] = span(i)
       return { t0, t1, y0: r.offsetTop, y1: r.offsetTop + r.offsetHeight }

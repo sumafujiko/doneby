@@ -3315,6 +3315,9 @@
     translate: 0 -100%;
     z-index: 4;
   }
+  body.zoomHour #list > .row.tightBrk > .brk {
+    display: none;
+  }
   /* Keep the + insert button off the centered break chip in scaled Day mode */
   body.zoomHour #list > .row > .lfoot .ins {
     left: 14px;
