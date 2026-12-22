@@ -9,7 +9,7 @@ import { autoSideId, completedFlipSide } from '../../core/timeline'
 import { q } from '../../core/util'
 import { ding, unlockAudio } from '../../fx/sound'
 import { render } from '../render'
-import { syncTabTitle } from '../now/alerts'
+import { requestNotificationPermissionOnce, syncAlertSchedule, syncTabTitle } from '../now/alerts'
 import { currentXP, popXP, xpForTodayItem } from '../xp/xp'
 import { vibrate } from './dom'
 
@@ -55,17 +55,20 @@ function announceXP(it: Item, before: ReturnType<typeof currentXP> | null) {
 export function stopTimer() {
   S.timer = null
   clearTimer()
+  syncAlertSchedule()
   syncTabTitle()
 }
 export function stopRest() {
   if (!S.rest) return
   S.rest = null
   clearRest()
+  syncAlertSchedule()
   syncTabTitle()
 }
 export function startRest(r: RestState | null) {
   S.rest = r
   writeRest()
+  syncAlertSchedule()
   syncTabTitle()
 }
 export function dismissRest(startNextTimer = false) {
@@ -73,9 +76,11 @@ export function dismissRest(startNextTimer = false) {
   const c = cur()
   if (startNextTimer && c) {
     unlockAudio()
-    S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), rang: false }
+    requestNotificationPermissionOnce()
+    S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), warned: false, rang: false }
     writeTimer()
   }
+  syncAlertSchedule()
   syncTabTitle()
   render()
 }
@@ -186,13 +191,15 @@ export function toggleTimer() {
   const c = cur()
   if (!c) return
   unlockAudio()
+  requestNotificationPermissionOnce()
   if (!S.timer || S.timer.id !== tid(c))
-    S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), rang: false }
+    S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), warned: false, rang: false }
   else if (S.timer.run) {
     S.timer.acc += Date.now() - S.timer.run
     S.timer.run = null
   } else S.timer.run = Date.now()
   writeTimer()
+  syncAlertSchedule()
   syncTabTitle()
   render()
 }

@@ -8,6 +8,7 @@ import { $, q } from '../../core/util'
 import { render } from '../render'
 import { nope } from './actions'
 import { questSignal } from '../onboarding/quest'
+import { requestNotificationPermissionOnce } from '../now/alerts'
 
 export function renderMode() {
   const play = isPlay(),
@@ -35,6 +36,7 @@ export function setMode(m: 'edit' | 'play') {
     return
   }
   if ((m === 'play') === isPlay()) return
+  if (m === 'play') requestNotificationPermissionOnce()
   // Empty day in Play mode: enter cleanly without stamping startedAt so #now renders the Empty Plan State.
   if (m === 'play' && !hasPlan()) {
     d.mode = 'play'

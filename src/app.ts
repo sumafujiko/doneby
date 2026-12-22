@@ -4,26 +4,17 @@ import type { Day } from './core/types'
 import { D, LIVE_DATE, cur, elapsed, isPlay, isViewingToday, liveDay, tid } from './core/plan'
 import { spontaneousAfterId } from './core/play'
 import { S } from './core/state'
-import {
-  lastSaved,
-  loadAll,
-  mergeRemoteSettings,
-  onSaveStatus,
-  save,
-  saveSet,
-  writeDay,
-  writeTimer,
-} from './core/store'
+import { lastSaved, loadAll, mergeRemoteSettings, onSaveStatus, save, saveSet, writeDay } from './core/store'
 import { parseLocalDate } from './core/time'
 import { $ } from './core/util'
-import { beep, unlockAudio } from './fx/sound'
+import { unlockAudio } from './fx/sound'
 import { flapIn } from './fx/text'
 import { openBed, openWake, playCapSprite, syncCapSprites } from './features/spine/caps'
 import { logCup, openCafePick, renderCoffee } from './features/coffee/coffee'
 import { bindBrandMenu, renderHead } from './features/head/head'
 import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
-import { fmt, setTicks, tickRest } from './features/now/now'
-import { syncTabTitle } from './features/now/alerts'
+import { fmt, renderNow, setTicks, tickRest } from './features/now/now'
+import { checkAlertsAndTitle, initAlerts, setAlertRenderHook } from './features/now/alerts'
 import { closePlist, openPlist, renderPlist, wideL } from './features/list/list'
 import { render } from './features/render'
 import { isPopoverOpen } from './features/sheets/popover'
@@ -44,6 +35,8 @@ import { progBar, renderList, repTick } from './features/spine/tree'
 import { bindMode } from './features/spine/mode'
 
 loadAll()
+setAlertRenderHook(renderNow)
+initAlerts()
 onSaveStatus(t => {
   $('saveState').textContent = t
 })
@@ -104,14 +97,9 @@ setInterval(() => {
       const card = ck && ck.closest('.card')
       if (card) card.classList.toggle('over', rem <= 0)
     }
-    if (rem <= 0 && !S.timer.rang) {
-      S.timer.rang = true
-      beep(3)
-      writeTimer()
-    }
   }
   tickRest()
-  syncTabTitle()
+  checkAlertsAndTitle()
   tickSimTimer()
   renderHead()
   progBar()

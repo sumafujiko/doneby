@@ -14,6 +14,8 @@ export interface RestState {
   /** Optional recovery type for card breaks (stretch, water, air, eyes). */
   breakKind?: BreakKind
   startedAt: number
+  /** True once the 1-minute warning alert has fired. */
+  warned?: boolean
   /** True once the countdown reached 0 and played its chime. */
   rang?: boolean
 }
@@ -59,7 +61,15 @@ export function makeRepRest(date: string, it: Item, restMinutes: number, now = D
   const total = it.reps || 0,
     done = it.repsDone || 0
   if (total <= 1 || done <= 0 || done >= total) return null
-  return { date, kind: 'rep', itemId: it.id, minutes: restMinutes, startedAt: now, rang: false }
+  return {
+    date,
+    kind: 'rep',
+    itemId: it.id,
+    minutes: restMinutes,
+    startedAt: now,
+    warned: false,
+    rang: false,
+  }
 }
 
 /**
@@ -82,6 +92,7 @@ export function makeBreakRest(
     minutes: mins,
     breakKind: nextItem.gbt,
     startedAt: now,
+    warned: false,
     rang: false,
   }
 }

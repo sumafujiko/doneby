@@ -5,6 +5,7 @@ import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { $ } from '../../core/util'
 import { ding } from '../../fx/sound'
+import { rearmTimerForDuration } from './alerts'
 import { render } from '../render'
 
 /** Static 60-tick SVG dial geometry mounted inside `.ringbox #ticks`. */
@@ -77,7 +78,7 @@ export function bindRing(c: Item): void {
     if ((e.target as HTMLElement).closest('button')) return
     const { min } = at(e)
     c.m = min
-    if (S.timer && S.timer.id === tid(c)) S.timer.rang = false
+    if (S.timer && S.timer.id === tid(c)) rearmTimerForDuration(c.m)
     rb.classList.remove('scrub')
     ding(true)
     save()

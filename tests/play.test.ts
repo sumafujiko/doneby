@@ -40,6 +40,7 @@ test('makeRepRest starts a rest only between reps and never after the last rep o
     itemId: 'a',
     minutes: 5,
     startedAt: 5000,
+    warned: false,
     rang: false,
   })
   assert.equal(makeRepRest('2026-12-13', card, 0, 5000), null)

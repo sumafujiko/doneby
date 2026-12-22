@@ -206,4 +206,5 @@ export interface Timer {
   acc: number
   run: number | null
   rang: boolean
+  warned?: boolean
 }

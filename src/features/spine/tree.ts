@@ -10,6 +10,7 @@ import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { openPlans } from '../plans/plans'
 import { render } from '../render'
+import { requestNotificationPermissionOnce } from '../now/alerts'
 import { t } from '../settings/lang'
 import { openAdd } from '../sheets/add'
 import { openStarter } from '../sheets/starter'
@@ -272,6 +273,7 @@ function keepSectionEnds(
 
 export function start() {
   if (!hasPlan()) return openAdd() // nothing to play yet
+  requestNotificationPermissionOnce()
   const d = D(),
     now = Date.now()
   d.startedAt = now

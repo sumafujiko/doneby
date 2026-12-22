@@ -1,9 +1,17 @@
-// Browser tab title sync for running rep and rest timers.
-import { BASE_TAB_TITLE, formatTabTitle } from '../../core/alerts'
-import { LIVE_DATE, elapsed, info, isPlay, liveDay, tid } from '../../core/plan'
+// Browser tab title sync, Notification API alerts, and background-safe Web Worker wakeup scheduler.
+import {
+  BASE_TAB_TITLE,
+  computeAlertTargets,
+  evaluateAlertStep,
+  formatTabTitle,
+  rearmAfterAdjust,
+} from '../../core/alerts'
+import { LIVE_DATE, elapsed, info, isPlay, isViewingToday, liveDay, tid } from '../../core/plan'
 import { isRestOver, restRemaining } from '../../core/play'
 import { S } from '../../core/state'
+import { writeRest, writeTimer } from '../../core/store'
 import { pad } from '../../core/time'
+import { beep, ding, warnChime } from '../../fx/sound'
 
 const fmtClock = (ms: number) => {
   const neg = ms < 0,
@@ -11,11 +19,89 @@ const fmtClock = (ms: number) => {
   return (neg ? '+' : '') + pad(Math.floor(s / 60)) + ':' + pad(s % 60)
 }
 
-/** Keep `document.title` showing `"MM:SS · Task · doneby"` while a rep or rest timer runs; restore otherwise. */
+let permAsked = false
+let worker: Worker | null = null
+let workerBroken = false
+let lastSig = ''
+let onRestEndRender: (() => void) | null = null
+
+/** Register a render callback called when a background rest countdown finishes (avoids circular imports). */
+export function setAlertRenderHook(fn: () => void) {
+  onRestEndRender = fn
+}
+
+/** Ask for browser notification permission once, triggered by the user's first Play press. */
+export function requestNotificationPermissionOnce() {
+  if (permAsked || typeof Notification === 'undefined') return
+  if (Notification.permission !== 'default') {
+    permAsked = true
+    return
+  }
+  permAsked = true
+  try {
+    const p = Notification.requestPermission?.()
+    if (p && typeof p.catch === 'function') p.catch(() => {})
+  } catch {
+    /* notifications unavailable */
+  }
+}
+
+function sendNotification(title: string, body: string, tag: string) {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+  try {
+    const n = new Notification(title, { body, tag })
+    n.onclick = () => {
+      try {
+        window.focus()
+        n.close()
+      } catch {
+        /* ignore */
+      }
+    }
+  } catch {
+    /* notifications blocked */
+  }
+}
+
+const WORKER_SRC = `
+let ids = [];
+self.onmessage = function(e) {
+  const d = e.data;
+  if (!d || d.type !== 'schedule') return;
+  for (const id of ids) clearTimeout(id);
+  ids = [];
+  for (const delay of (d.delays || [])) {
+    ids.push(setTimeout(() => self.postMessage('wake'), Math.max(0, delay)));
+  }
+};
+`
+
+function getWorker(): Worker | null {
+  if (worker || workerBroken || typeof Worker === 'undefined' || typeof Blob === 'undefined') return worker
+  try {
+    const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }))
+    worker = new Worker(url)
+    worker.onmessage = () => checkAlertsAndTitle()
+    worker.onerror = () => {
+      workerBroken = true
+      worker = null
+    }
+  } catch {
+    workerBroken = true
+    worker = null
+  }
+  return worker
+}
+
+function activeLiveTask() {
+  const ld = liveDay()
+  return ld.startedAt ? ld.items.find(i => i.status === 'todo' && !i.draft) || null : null
+}
+
+/** Update `document.title` to `"MM:SS · Task · doneby"` while a rep or rest timer runs, or restore `doneby`. */
 export function syncTabTitle() {
   if (typeof document === 'undefined') return
-  const ld = liveDay()
-  const lc = ld.startedAt ? ld.items.find(i => i.status === 'todo' && !i.draft) || null : null
+  const lc = activeLiveTask()
   let next = BASE_TAB_TITLE
   if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc) && S.timer.run != null) {
     next = formatTabTitle({
@@ -40,4 +126,157 @@ export function syncTabTitle() {
     })
   }
   if (document.title !== next) document.title = next
+}
+
+/** Re-compute exact alert delays and send them to the background Web Worker when changed. */
+export function syncAlertSchedule() {
+  const lc = activeLiveTask()
+  const delays: number[] = []
+  let sig = 'idle'
+  if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc) && S.timer.run != null) {
+    const totalMs = lc.m * 60000
+    const remMs = totalMs - elapsed()
+    const targets = computeAlertTargets({
+      running: true,
+      totalMs,
+      remMs,
+      warned: !!S.timer.warned,
+      rang: !!S.timer.rang,
+    })
+    if (targets.warnInMs != null) delays.push(targets.warnInMs)
+    if (targets.endInMs != null) delays.push(targets.endInMs)
+    sig =
+      't|' +
+      S.timer.id +
+      '|' +
+      S.timer.run +
+      '|' +
+      totalMs +
+      '|' +
+      S.timer.acc +
+      '|' +
+      !!S.timer.warned +
+      '|' +
+      !!S.timer.rang
+  } else if (isPlay() && S.rest && S.rest.date === LIVE_DATE && lc && S.rest.itemId === lc.id) {
+    const totalMs = S.rest.minutes * 60000
+    const remMs = restRemaining(S.rest)
+    const targets = computeAlertTargets({
+      running: true,
+      totalMs,
+      remMs,
+      warned: !!S.rest.warned,
+      rang: !!S.rest.rang,
+    })
+    if (targets.warnInMs != null) delays.push(targets.warnInMs)
+    if (targets.endInMs != null) delays.push(targets.endInMs)
+    sig =
+      'r|' +
+      S.rest.itemId +
+      '|' +
+      S.rest.startedAt +
+      '|' +
+      totalMs +
+      '|' +
+      !!S.rest.warned +
+      '|' +
+      !!S.rest.rang
+  }
+  if (sig === lastSig) return
+  lastSig = sig
+  const w = getWorker()
+  if (w) w.postMessage({ type: 'schedule', delays })
+}
+
+/** Check whether any 1-minute warning, rep end, or rest end alert is due; fire once each, reschedule, sync title. */
+export function checkAlertsAndTitle() {
+  const lc = activeLiveTask()
+  if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc)) {
+    const running = S.timer.run != null
+    const totalMs = lc.m * 60000
+    const remMs = totalMs - elapsed()
+    const step = evaluateAlertStep({
+      running,
+      totalMs,
+      remMs,
+      warned: !!S.timer.warned,
+      rang: !!S.timer.rang,
+    })
+    if (step.fireWarn || step.fireEnd) {
+      S.timer.warned = step.nextWarned
+      S.timer.rang = step.nextRang
+      writeTimer()
+      const tName = info(lc).t
+      if (step.fireWarn) {
+        warnChime()
+        sendNotification('1 min left · ' + tName, 'Almost done with ' + tName, 'doneby-warn-' + S.timer.id)
+      }
+      if (step.fireEnd) {
+        beep(3)
+        sendNotification('Nice, take a break', tName + ' finished', 'doneby-end-' + S.timer.id)
+      }
+    }
+  }
+  if (isPlay() && S.rest && S.rest.date === LIVE_DATE && lc && S.rest.itemId === lc.id) {
+    const totalMs = S.rest.minutes * 60000
+    const remMs = restRemaining(S.rest)
+    const step = evaluateAlertStep({
+      running: true,
+      totalMs,
+      remMs,
+      warned: !!S.rest.warned,
+      rang: !!S.rest.rang,
+    })
+    if (step.fireWarn || step.fireEnd) {
+      S.rest.warned = step.nextWarned
+      S.rest.rang = step.nextRang
+      writeRest()
+      const tName = info(lc).t
+      if (step.fireWarn) {
+        warnChime()
+        sendNotification('1 min left · Rest', tName + ' is up next', 'doneby-rest-warn-' + S.rest.itemId)
+      }
+      if (step.fireEnd) {
+        ding(false)
+        sendNotification('Back to it', tName + ' is ready', 'doneby-rest-end-' + S.rest.itemId)
+        if (isViewingToday() && onRestEndRender) onRestEndRender()
+      }
+    }
+  }
+  syncAlertSchedule()
+  syncTabTitle()
+}
+
+/** Re-arm active timer flags after changing task duration (±5 min or dial scrub). */
+export function rearmTimerForDuration(minutes: number) {
+  if (!S.timer) return
+  const remMs = minutes * 60000 - elapsed()
+  const next = rearmAfterAdjust({ remMs, warned: !!S.timer.warned, rang: !!S.timer.rang })
+  S.timer.warned = next.warned
+  S.timer.rang = next.rang
+  writeTimer()
+  syncAlertSchedule()
+  syncTabTitle()
+}
+
+/** Re-arm active rest flags after adding rest time (+1 min rest). */
+export function rearmRestAfterAdjust() {
+  if (!S.rest) return
+  const remMs = restRemaining(S.rest)
+  const next = rearmAfterAdjust({ remMs, warned: !!S.rest.warned, rang: !!S.rest.rang })
+  S.rest.warned = next.warned
+  S.rest.rang = next.rang
+  writeRest()
+  syncAlertSchedule()
+  syncTabTitle()
+}
+
+/** Start background visibility listeners and schedule any restored timer/rest on page load. */
+export function initAlerts() {
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      checkAlertsAndTitle()
+    })
+  }
+  checkAlertsAndTitle()
 }

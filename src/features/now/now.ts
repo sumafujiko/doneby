@@ -21,10 +21,10 @@ import {
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
 import { simTimerProgress, simTimerRemaining } from '../../core/onboarding'
 import { S } from '../../core/state'
-import { save, saveSet, writeRest } from '../../core/store'
+import { save, saveSet } from '../../core/store'
 import { hm, pad, parseLocalDate } from '../../core/time'
 import { $, esc } from '../../core/util'
-import { ding, unlockAudio } from '../../fx/sound'
+import { unlockAudio } from '../../fx/sound'
 import { PX_CHECK } from '../../fx/icons'
 import { dismissRest, markDone, repDone, stopRest, toggleTimer } from '../spine/actions'
 import { repsDoneOf } from '../../core/reps'
@@ -42,7 +42,12 @@ import { repSegs, start } from '../spine/tree'
 import { moduleIdOf, sizeName, userModule, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
 import { DIAL_TICKS_SVG, bindRing, setTicks } from './dial'
-import { syncTabTitle } from './alerts'
+import {
+  rearmRestAfterAdjust,
+  rearmTimerForDuration,
+  requestNotificationPermissionOnce,
+  syncTabTitle,
+} from './alerts'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 
 export { setTicks }
@@ -347,9 +352,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
   $('rPlus').onclick = () => {
     if (!S.rest) return
     S.rest.minutes += 1
-    S.rest.rang = false
-    writeRest()
-    syncTabTitle()
+    rearmRestAfterAdjust()
     renderNow()
   }
   $('pEdit').onclick = () => setMode('edit')
@@ -554,13 +557,15 @@ function renderFullNow(
   $('minus').onclick = () => {
     c.m = Math.max(5, c.m - 5)
     save()
-    syncTabTitle()
+    if (S.timer && S.timer.id === tid(c)) rearmTimerForDuration(c.m)
+    else syncTabTitle()
     render()
   }
   $('plus').onclick = () => {
     c.m += 5
     save()
-    syncTabTitle()
+    if (S.timer && S.timer.id === tid(c)) rearmTimerForDuration(c.m)
+    else syncTabTitle()
     render()
   }
 }
@@ -648,6 +653,7 @@ export function renderNow() {
         '</div></div>'
       $('startDayBtn').onclick = () => {
         unlockAudio()
+        requestNotificationPermissionOnce()
         start()
         autoTimer()
         render()
@@ -738,13 +744,6 @@ export function tickRest() {
     bar = $('rbar')
   if (ck) ck.textContent = fmt(rem)
   if (bar) bar.style.width = restPct(r, rem).toFixed(1) + '%'
-  if (isRestOver(r) && !r.rang) {
-    r.rang = true
-    writeRest()
-    ding(true)
-    renderNow()
-  }
-  syncTabTitle()
 }
 
 export const fmt = (ms: number) => {

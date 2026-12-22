@@ -84,12 +84,37 @@ export function snip() {
   }
 }
 
+/** Soft two-note chime when 1 minute remains on a timer or rest. */
+export function warnChime() {
+  try {
+    const a = ctx(),
+      t = a.currentTime
+    ;[
+      [784, 0],
+      [1046.5, 0.11],
+    ].forEach(([f, o]) => {
+      const g = a.createGain(),
+        os = a.createOscillator()
+      os.type = 'sine'
+      os.frequency.value = f
+      g.gain.setValueAtTime(0.0001, t + o)
+      g.gain.exponentialRampToValueAtTime(0.14, t + o + 0.015)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + o + 0.42)
+      os.connect(g).connect(a.destination)
+      os.start(t + o)
+      os.stop(t + o + 0.44)
+    })
+  } catch (e) {
+    /* no audio */
+  }
+}
+
 /** Timer alarm: `times` rounds of three rising notes, plus a vibration. */
 export function beep(times?: number) {
   try {
-    if (!actx) return
-    const a = actx,
-      t = a.currentTime
+    const a = ctx()
+    a.resume().catch(() => {})
+    const t = a.currentTime
     for (let r = 0; r < (times || 3); r++)
       [0, 0.18, 0.36].forEach((o, j) => {
         const at = t + r * 1.1 + o,
