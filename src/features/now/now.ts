@@ -42,6 +42,7 @@ import { repSegs, start } from '../spine/tree'
 import { moduleIdOf, sizeName, userModule, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
 import { DIAL_TICKS_SVG, bindRing, setTicks } from './dial'
+import { syncTabTitle } from './alerts'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 
 export { setTicks }
@@ -348,6 +349,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     S.rest.minutes += 1
     S.rest.rang = false
     writeRest()
+    syncTabTitle()
     renderNow()
   }
   $('pEdit').onclick = () => setMode('edit')
@@ -552,16 +554,19 @@ function renderFullNow(
   $('minus').onclick = () => {
     c.m = Math.max(5, c.m - 5)
     save()
+    syncTabTitle()
     render()
   }
   $('plus').onclick = () => {
     c.m += 5
     save()
+    syncTabTitle()
     render()
   }
 }
 
 export function renderNow() {
+  syncTabTitle()
   const d = D(),
     el = $('now'),
     c = cur(),
@@ -739,6 +744,7 @@ export function tickRest() {
     ding(true)
     renderNow()
   }
+  syncTabTitle()
 }
 
 export const fmt = (ms: number) => {

@@ -23,6 +23,7 @@ import { logCup, openCafePick, renderCoffee } from './features/coffee/coffee'
 import { bindBrandMenu, renderHead } from './features/head/head'
 import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
 import { fmt, setTicks, tickRest } from './features/now/now'
+import { syncTabTitle } from './features/now/alerts'
 import { closePlist, openPlist, renderPlist, wideL } from './features/list/list'
 import { render } from './features/render'
 import { isPopoverOpen } from './features/sheets/popover'
@@ -110,6 +111,7 @@ setInterval(() => {
     }
   }
   tickRest()
+  syncTabTitle()
   tickSimTimer()
   renderHead()
   progBar()

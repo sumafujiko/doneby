@@ -9,6 +9,7 @@ import { autoSideId, completedFlipSide } from '../../core/timeline'
 import { q } from '../../core/util'
 import { ding, unlockAudio } from '../../fx/sound'
 import { render } from '../render'
+import { syncTabTitle } from '../now/alerts'
 import { currentXP, popXP, xpForTodayItem } from '../xp/xp'
 import { vibrate } from './dom'
 
@@ -54,15 +55,18 @@ function announceXP(it: Item, before: ReturnType<typeof currentXP> | null) {
 export function stopTimer() {
   S.timer = null
   clearTimer()
+  syncTabTitle()
 }
 export function stopRest() {
   if (!S.rest) return
   S.rest = null
   clearRest()
+  syncTabTitle()
 }
 export function startRest(r: RestState | null) {
   S.rest = r
   writeRest()
+  syncTabTitle()
 }
 export function dismissRest(startNextTimer = false) {
   stopRest()
@@ -72,6 +76,7 @@ export function dismissRest(startNextTimer = false) {
     S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), rang: false }
     writeTimer()
   }
+  syncTabTitle()
   render()
 }
 export function advance() {
@@ -188,5 +193,6 @@ export function toggleTimer() {
     S.timer.run = null
   } else S.timer.run = Date.now()
   writeTimer()
+  syncTabTitle()
   render()
 }
