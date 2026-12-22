@@ -246,13 +246,39 @@
   .chip[hidden] {
     display: none;
   }
+  .subrow {
+    display: flex;
+    align-items: center;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+  }
   .sub {
     font:
       13px/1.4 'Space Mono',
       monospace;
     color: var(--mut);
   }
-  .finrow[hidden] + .sub {
+  .subBtn {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .subBtn:hover {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .subBtn[hidden] {
+    display: none;
+  }
+  .finrow[hidden] + .subrow {
     margin-top: 6px;
   }
   .bar {

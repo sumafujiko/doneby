@@ -6,6 +6,7 @@ import {
   isRestOver,
   makeBreakRest,
   makeRepRest,
+  resetDayClock,
   restRemaining,
   splitPlanAndRun,
   spontaneousAfterId,
@@ -75,4 +76,27 @@ test('splitPlanAndRun separates static plan fields from live run state without m
   assert.equal(run[0].repsDone, 2)
   assert.equal(run[0].status, 'todo')
   assert.equal('repsDone' in plan[0], false)
+})
+
+test('resetDayClock clears startedAt, plannedEnd, planStart and open startAt while preserving progress', () => {
+  const day = {
+    startedAt: 1000,
+    plannedEnd: 9000,
+    planStart: 500,
+    items: [
+      mk({ id: 'd1', status: 'done', startAt: 1000, doneAt: 2000 }),
+      mk({ id: 'r1', status: 'todo', reps: 3, repsDone: 2, repLog: [2100, 2200], startAt: 2300 }),
+    ],
+  }
+  resetDayClock(day)
+  assert.equal(day.startedAt, undefined)
+  assert.equal(day.plannedEnd, undefined)
+  assert.equal(day.planStart, undefined)
+  assert.equal(day.items[0].status, 'done')
+  assert.equal(day.items[0].doneAt, 2000)
+  assert.equal(day.items[0].startAt, 1000)
+  assert.equal(day.items[1].status, 'todo')
+  assert.equal(day.items[1].repsDone, 2)
+  assert.deepEqual(day.items[1].repLog, [2100, 2200])
+  assert.equal(day.items[1].startAt, null)
 })

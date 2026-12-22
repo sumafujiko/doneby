@@ -20,7 +20,7 @@ import { save, saveSet } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { advance, finishRead, stopTimer } from '../spine/actions'
+import { advance, finishRead, restartClock, stopTimer } from '../spine/actions'
 import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { addCheck, removeCheck } from '../../core/checklist'
 import { render } from '../render'
@@ -704,4 +704,20 @@ export function openSkip() {
   }
   $('cx').onclick = closeSheet
   ;(fin || sm || $('lt')).focus()
+}
+
+/** Confirm sheet for returning today's clock to "not started" while keeping all tasks and completed reps. */
+export function openRestartClock() {
+  box.innerHTML =
+    '<h2>Restart clock?</h2>' +
+    '<p>Any running timer or rest stops and today returns to not started. Your next Play sets a new start time and updates finish time, plan time, and the timeline. Your tasks and completed reps stay.</p>' +
+    '<div class="acts"><button type="button" class="p" id="rcOk">Restart clock</button><button type="button" id="rcNo">Cancel</button></div>'
+  openSheet()
+  $('rcOk').onclick = () => {
+    restartClock()
+    S.pendingRender = true
+    closeSheet()
+  }
+  $('rcNo').onclick = closeSheet
+  $('rcNo').focus()
 }

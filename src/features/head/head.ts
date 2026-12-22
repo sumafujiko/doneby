@@ -23,6 +23,7 @@ import { openLanding } from '../onboarding/landing'
 import { openOnboarding } from '../onboarding/onboarding'
 import { t } from '../settings/lang'
 import { closePopover, togglePopover } from '../sheets/popover'
+import { openRestartClock } from '../sheets/sheet'
 import { renderCaps } from '../spine/caps'
 import { goToToday } from '../spine/scale'
 import { currentXP } from '../xp/xp'
@@ -246,15 +247,28 @@ export function renderHead() {
     $('finLbl').textContent = t('finished')
     fin = hm(last)
     $('finSub').textContent =
-      t('startedAt', { t: hm(d.startedAt) }) + ' · ' + t('planAt', { t: hm(d.plannedEnd) })
+      t('startedAt', { t: hm(d.startedAt) }) +
+      (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)
+        ? ' · ' + t('planAt', { t: hm(d.plannedEnd) })
+        : '')
   } else {
     $('finLbl').textContent = t('doneBy')
     fin = hm(p.end)
-    const diff = Math.round((p.end - d.plannedEnd!) / 60000)
-    if (diff >= 3) chip = '+' + diff + ' min'
-    $('chip').classList.toggle('bad', diff > 0)
+    if (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)) {
+      const diff = Math.round((p.end - d.plannedEnd) / 60000)
+      if (diff >= 3) chip = '+' + diff + ' min'
+      $('chip').classList.toggle('bad', diff > 0)
+    }
     $('finSub').textContent =
-      t('startedAt', { t: hm(d.startedAt) }) + ' · ' + t('planAt', { t: hm(d.plannedEnd) })
+      t('startedAt', { t: hm(d.startedAt) }) +
+      (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)
+        ? ' · ' + t('planAt', { t: hm(d.plannedEnd) })
+        : '')
+  }
+  const rcBtn = document.getElementById('restartClk')
+  if (rcBtn) {
+    rcBtn.hidden = !(onToday && !!d.startedAt)
+    if (!rcBtn.onclick) rcBtn.onclick = openRestartClock
   }
   const hasFin = HAS_TIME.test(fin)
   $('chip').hidden = !chip

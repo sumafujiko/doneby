@@ -1,7 +1,7 @@
 // Doing things to cards: done, reps, undo, the timer.
 import type { Item } from '../../core/types'
-import { D, DATE, cur, gap, isPlay, isRep, rest, tOf, tid } from '../../core/plan'
-import { makeBreakRest, makeRepRest, type RestState } from '../../core/play'
+import { D, DATE, cur, gap, isPlay, isRep, liveDay, rest, tOf, tid } from '../../core/plan'
+import { makeBreakRest, makeRepRest, resetDayClock, type RestState } from '../../core/play'
 import { nextRep, tapRep, type RepResult } from '../../core/reps'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, save, writeRest, writeTimer } from '../../core/store'
@@ -57,6 +57,13 @@ export function stopTimer() {
   clearTimer()
   syncAlertSchedule()
   syncTabTitle()
+}
+/** Stop any running timer/rest and return today to "not started", keeping all tasks and completed reps. */
+export function restartClock() {
+  stopTimer()
+  stopRest()
+  resetDayClock(liveDay())
+  save()
 }
 export function stopRest() {
   if (!S.rest) return

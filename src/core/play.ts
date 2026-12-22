@@ -2,7 +2,7 @@
 // and a clean read-only split between plan structure and live run state.
 // Pure, zero-DOM and zero runtime imports so node --test can run it directly.
 import type { BreakKind } from './breaks'
-import type { Item, Side, Size, Status } from './types'
+import type { Day, Item, Side, Size, Status } from './types'
 
 export interface RestState {
   date: string
@@ -105,6 +105,16 @@ export function spontaneousAfterId(items: Item[], currentId?: string): string | 
   if (!currentId) return undefined
   const hit = items.find(i => i.id === currentId && i.status === 'todo')
   return hit ? hit.id : undefined
+}
+
+/** Reset today's start/plan clock back to "not started", keeping all tasks, done items, and completed reps. */
+export function resetDayClock(d: Pick<Day, 'startedAt' | 'plannedEnd' | 'planStart' | 'items'>): void {
+  delete d.startedAt
+  delete d.plannedEnd
+  delete d.planStart
+  for (const it of d.items) {
+    if (it.status === 'todo') it.startAt = null
+  }
 }
 
 /** Clean read-only separation of plan structure vs live run state (keeps Item storage untouched). */
