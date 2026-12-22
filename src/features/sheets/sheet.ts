@@ -624,7 +624,7 @@ export function openSkip() {
   let reason = ''
   box.innerHTML =
     '<h4>' +
-    (isR && c.repsDone ? 'Stop reading here?' : 'Skip ' + esc(info(c).t) + '?') +
+    (isR && c.repsDone ? 'Stop ' + esc(info(c).t) + ' here?' : 'Skip ' + esc(info(c).t) + '?') +
     '</h4>' +
     '<div class="chips" id="rs">' +
     REASONS.map(r => '<button data-r="' + esc(r) + '" aria-pressed="false">' + esc(r) + '</button>').join(
