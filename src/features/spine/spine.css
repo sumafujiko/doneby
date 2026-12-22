@@ -1658,7 +1658,7 @@
     color: var(--mut);
     position: relative;
   }
-  .cap i {
+  .cap > i {
     position: relative;
     width: 14px;
     height: 14px;
@@ -1717,7 +1717,7 @@
   .capB.has {
     opacity: 0.8;
   }
-  .capB i {
+  .capB > i {
     width: 10px;
     height: 10px;
   }
@@ -2725,7 +2725,7 @@
 
   /* ===== pixel-stepped diamonds on nodes & caps, pixel cube slot target ===== */
   .row > .node,
-  .cap i {
+  .cap > i {
     --nb: var(--line);
     --nf: var(--bg);
     transform: none;
@@ -2765,11 +2765,11 @@
     );
     transition: none;
   }
-  .cap i {
+  .cap > i {
     --nb: var(--mut);
   }
   .row > .node::before,
-  .cap i::before {
+  .cap > i::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -3749,7 +3749,7 @@
       gap: 10px;
       padding-left: 8px;
     }
-    .cap i {
+    .cap > i {
       margin: 0 4px 0 0;
     }
     .row > .it > .fade {
