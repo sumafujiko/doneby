@@ -1,6 +1,6 @@
 # doneby — Feedback Tracker (`daily-driver`)
 
-A plain-English tracker of everything **done** and **open** on `daily-driver` (based on `origin/round2-refinement`). No personal data or local PC paths are included here.
+A plain-English tracker of everything **done** and **open** on `daily-driver` (based on `origin/round2-refinement`). No personal data, real names, or local PC paths are included here.
 
 ---
 
@@ -13,8 +13,25 @@ A plain-English tracker of everything **done** and **open** on `daily-driver` (b
 - **`af0c2f1`** — **Restart clock button**: added `"Restart clock"` beside `"started HH:MM"` with a confirm sheet (`Restart clock?`). Stops any running timer/rest, returns today to not started while keeping tasks and completed reps, and lets the next Play stamp a new start time and update finish time, plan time, and timeline. Also includes the defensive `plannedEnd` `NaN` guard in `src/features/head/head.ts`.
 
 ### Owner decisions implemented
-- **Play-mode `"time left"` includes rep rests** — `barB` (`Xh Ym left`) and progress bar math in `src/features/head/head.ts` now include remaining between-rep rests so the hero bar matches `planN` (`N · Xh Ym`).
-- **`(+ rests · Xm)` shows remaining rests** — `restMinutesLeft()` in `src/core/reps.ts` and `src/features/spine/row.ts` now count only undone rep rests (plus unit tests in `tests/rest.test.ts`).
+- **`880469d`** — **`(+ rests · Xm)` shows remaining rests**: `restMinutesLeft()` in `src/core/reps.ts` and `src/features/spine/row.ts` now count only undone rep rests (with unit tests in `tests/rest.test.ts`).
+- **`12aba6c`** — **Play-mode `"time left"` includes rep rests**: `barB` (`Xh Ym left`) and progress bar math in `src/features/head/head.ts` now include remaining between-rep rests so the hero bar matches `planN` (`N · Xh Ym`).
+
+### Round 2 phone-width QA fixes (`390×844`, dark & light)
+- **`47c6577`** — Hid phantom break chip above the first visible row in Play mode (including after completed tasks).
+- **`999c135`** — Improved rep bar label contrast (e.g. `2/11`) across dark, light, and rarity themes.
+- **`75f74ff`** — Kept mobile day-edge ticks compact and omitted redundant bedtime/finish ticks.
+- **`ea865f4`** — Targeted only cap diamond icons (`.cap > i`) so sleeping `z` marks stay letters.
+- **`ca49ff9`** — Added spacing below scaled bedtime node so labels and roots clear `+ Add something`.
+- **`0083e81`** — Kept draft cards readable with `+ new leaf` visible in `24h` scale on phones.
+- **`41816ee`** — Compacted mobile `.planSec > .sh` header (`124px` → `82–102px`, targets `>= 28px`) and improved disabled `activity` zoom button contrast.
+- **`1b15074`** — Hid cramped Day-scale break chips (`.tightBrk`) when gap `< 24px` so they don't overlap nearby cards or `#nowRoot`.
+- **`6ff2f8c`** — Kept stats calendar weekday header clear below sticky bar (`#date`).
+- **`9cb7982`** — Kept Add tile chevron compact (`28×28`) and widened `0–6` rep chips (`min-width: 34px`) on phone.
+- **`ffd9980`** — Moved onboarding guide dock (`#quest`) above spotlight when target sits low on `390×844`.
+- **`a088794`** — Kept locked Collection (`LV 2+`) and Architecture card descriptions readable in light and dark themes.
+- **`0497917`** — Kept Settings `card sides` chips on one row on phone and desktop.
+- **`bd8987c`** — Added spacing below list quick-add bar above footer.
+- **`13f549f`** — Kept `"Restart clock?"` confirm buttons cleanly on one line on phone.
 
 ### Round 1 QA fixes (desktop & phone, light & dark)
 - **`27e5949`** — Fixed 24h wake/bed clock tick collision (`.clk-tk.h` → `.hr`) and wrapped city + sunrise/sunset inside the ring.
@@ -25,7 +42,7 @@ A plain-English tracker of everything **done** and **open** on `daily-driver` (b
 - **`792e937`** — Aligned `#quest` dock to phone gutters and paused `#quest` / spotlight scrim while sheets or popovers are open.
 - **`22e419e`** — Raised mobile tap targets to `30px` for popover close, quest/onboarding skips, and `+ add earlier`.
 - **`1d562cc`** — Moved bedtime sleeping `z z Z` pixels clear of the `bedtime` label on phones.
-- **`970b99f`** — Hid phantom break chip above the first spine row and first todo after `#nowRoot`. *(Note: another phantom chip case was spotted above a partially done rep card in Play mode — tracked in Open below.)*
+- **`970b99f`** — Hid phantom break chip above the first spine row and first todo after `#nowRoot`.
 - **`0b7c464`** — Showed `XXm before bed` or `on time` instead of `"00m free"` when buffer is under 10 minutes (with unit tests).
 - **`3296d5b`** — Layered break chips above clock ticks and previous card branches while keeping `#nowRoot` above breaks.
 - **`67fd2fc`** — Centered spine clock tick labels inside the `48px` gutter on desktop.
@@ -42,32 +59,22 @@ A plain-English tracker of everything **done** and **open** on `daily-driver` (b
 ## Open
 
 ### Needs owner decision
+- **Show Reading links (`.kit`) on touch phones?**: `src/features/now/now.css` currently hides `.kit` (`ッツ Reader ↗`, `Lo-fi ↗`, `Goodreads ↗`) on touch devices via `@media (hover: hover) and (pointer: fine)`. Works cleanly on desktop; confirm if you want them visible on phones too.
 - **Landing demo button glyph**: `■ play` uses a solid square (looks like "stop") next to `"play"`.
 - **Onboarding step kicker**: Steps 4 and 5 both display `04 · WAKE & BED` under pip 4.
 - **Two creation flows**: `#emptyAdd` opens the Starter wizard, while `#addBtn` opens the `// add to today` popover.
-- **Inter-card breaks in totals**: `planN` and `barB` both include rep rests now, while inter-card breaks remain excluded (matches clock span only indirectly).
-- **Deferred Play Mode UX items** (per `AGENTS.md`): compact NOW card hides `skip` inside `▾`, expanded Play mode omits `#nowT` collapse, Play-mode `NOW · READY` subtitle over pink stripe in light mode, and immediate Undo toast after completing a task in Play mode.
+- **Inter-card breaks in totals**: `planN` and `barB` both include rep rests now, while inter-card breaks remain excluded.
+- **Deferred Play Mode UX items** (per `AGENTS.md`): compact NOW card hides `skip` inside `▾`, expanded Play mode omits `#nowT` collapse, Play-mode `NOW · READY` subtitle over pink stripe in light mode, CRT scan band contrast in light mode, and immediate Undo toast after completing a task in Play mode.
 
-### Bugs & visual polish to fix (Round 2 phone-width QA targets)
-- **Phantom break chip above first open card after a done task** in Play mode (spotted in `rest-verify-dark.png` above `Reading`).
-- **Clock tick / diamond collisions on `390px` and `24h` zoom**: exact-timestamp ticks (`23:30`, `24:00`, `19:48`) sit on top of `bedtime`/`finish` diamonds; `18:00` touches phone card edges; duplicate `23:00` on bedtime row.
-- **`bedtime` / `finish` / `+ Add something` spacing**: `bedtime` label sits right on the top border of `+ Add something`, root stem pokes into the border, and `+ add` can overlap `finish` in Day scale.
-- **Yellow `now` pill overlapping `|| 5 min` break pill** in Day scale after completing a task.
-- **Rep bar contrast (`2/11`)** in dark Play mode (purple text on green completed cells).
-- **Squished draft cards (`+ ne...`)** in `24h` mode on `390px` phone.
-- **Sticky header height on `390px` phone** (`.top` + 3-row `.planSec .sh` ≈ `185px`, ~22% of screen).
-- **Dim inactive `activity` zoom button** in dark empty Edit mode.
-- **Stats & history modal (`#date`)** opens with calendar weekday header row clipped at the top.
-- **`Escape` key not closing `#sheet`** consistently on phone / modals.
-- **Narrow `0–6` rep chips** in expanded add-tile details, `+ Add next` close `✕` (`26×26`), and Starter Step 2 tile wrapping on `390px`.
-- **Quest Step 3 dock overlapping lower half of spotlighted `+` box** on `390×844`.
-- **Light-mode contrast**: locked Collection (`LV 2+`) descriptions are soft grey; CRT scan band briefly lowers contrast over `BREAK` / `SET x/y` / `REST` text.
-- **Settings `card sides`** wraps awkwardly on desktop (`Done → Right` alone on row 2); `Onboarding` Step 2 `Morning routine` chip wraps to 2 lines.
-- **Small Edit-mode micro-controls on `390px`** (drag grips, resize handles, scissors, rep `+`/`−`, `24h` rows) and `#capB` `height: 0` outer container.
+### Bugs & visual polish still open
+- **Mid-word leaf wrapping on `390px` `24h` Edit spine** (e.g. `Breakfast` → `Breakfas`/`t`) and **2-line title clip on 60m cards in `zoomHour` phone view**.
+- **`24:00` major tick** sits over the bottom of the root stem in `24h` scale (kept visible on `--bg` pill).
+- **Thin ~20px tap strip** to open Edit on 25m leaves in `24h` Edit scale; small Edit-mode micro-controls (`18–24px`) on `390px` to avoid crowding slim cards.
+- **Quest Step 3 background blur** when jumping straight to `quest: 3` via seeded state (verify through full fresh-start flow).
 - **Remaining `SWARM_HANDOFF.md` housekeeping**: 4 unused CSS split copies (`spine/interact.css`, `spine/scale.css`, `spine/reps.css`, `sheets/starter.css`), 5 pre-existing Prettier warnings on untouched files, multi-day `.daySeam` fog cutout check, and Japanese/German (`JA`/`DE`) translation pass.
-- **Minor copy/polish**: `DEF.brk` description overrides custom text on `Breakfast`; `ONBOARDING SKIPPED` stays open until dismissed; hero shows bare `"if you start now"` on empty days; hero subtext `"tap wake up in your plan"` stays after `wokeAt` is set; duplicate `plan start` / `woke` labels on `#capS`; `#miniT` brief clip during unfold transition; `+20 XP` pop overlapping `Start timer`.
+- **Minor copy/polish**: `DEF.brk` description overrides custom text on `Breakfast`; `ONBOARDING SKIPPED` stays open until dismissed; empty hero shows bare `"if you start now"`; `"tap wake up in your plan"` stays after `wokeAt` is set; duplicate `plan start`/`woke` labels on `#capS`; `#miniT` brief clip during unfold transition; `+20 XP` briefly overlapping `Start timer`; `#capB` `height: 0` outer container.
 
 ### Manual / real-device checks
 - Test `daily-driver` on a real iOS/Android phone (safe areas, virtual keyboard, scroll bounce).
 - Test real touch drag/reorder, leaf edge resize, clock-handle dragging, and swipe-to-complete.
-- Verify timer/rest audio chimes, Export Day JSON download dialog, live Google Fonts, low-end device animation pacing, and past-midnight rollover sessions.
+- Verify OS notification banner UI, background-tab sleep/throttling on real phones, speaker audio chimes, Export Day JSON download dialog, live Google Fonts, low-end device animation pacing, and past-midnight rollover sessions.
