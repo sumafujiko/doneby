@@ -71,6 +71,7 @@
     color: var(--on);
   }
   #list > .row:nth-child(1 of .row) > .brk,
+  #list > .row:nth-child(1 of .row:not(.pastFold)) > .brk,
   #list > #nowRoot + .row > .brk {
     display: none;
   }
