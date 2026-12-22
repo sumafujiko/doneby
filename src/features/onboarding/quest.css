@@ -9,7 +9,7 @@
     /* higher than the very bottom: clear of the thumb zone and the add bar */
     bottom: calc(72px + env(safe-area-inset-bottom, 0px));
     translate: -50% 0;
-    width: min(440px, calc(100% - 20px));
+    width: min(440px, calc(100% - 32px));
     padding: 12px 14px;
     border: 2px solid var(--acc);
     border-radius: 0;
@@ -216,6 +216,12 @@
       opacity: 0;
       translate: -50% 10px;
     }
+  }
+
+  /* Keep open sheets and anchored popovers interactive above the coach dock */
+  body:has(.sheet:not([hidden]), .tpop) #quest {
+    opacity: 0;
+    pointer-events: none;
   }
 
   @media (min-width: 900px) {

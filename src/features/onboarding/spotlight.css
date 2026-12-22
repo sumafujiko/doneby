@@ -64,6 +64,11 @@
   .ob-spotLbl[hidden] {
     display: none;
   }
+  /* Pause spotlight scrim while a sheet or popover is open so controls stay reachable */
+  body:has(.sheet:not([hidden]), .tpop) .ob-spot {
+    opacity: 0;
+    pointer-events: none;
+  }
   @keyframes obSpotPulse {
     0%,
     100% {
