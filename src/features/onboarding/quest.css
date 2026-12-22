@@ -21,6 +21,9 @@
     overflow: visible;
     animation: qIn 0.28s steps(4, end);
   }
+  #quest.q-farewell {
+    z-index: 8;
+  }
   #quest p {
     margin: 0;
   }
