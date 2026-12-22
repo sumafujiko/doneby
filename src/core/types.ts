@@ -198,6 +198,8 @@ export interface Settings {
   wakeSprite?: string
   /** equipped finish pixel sprite id (defaults to 'moon') */
   finishSprite?: string
+  /** one-time migration flag for adding Goodreads to saved Reading module links */
+  goodreadsV?: number
 }
 
 export interface Timer {

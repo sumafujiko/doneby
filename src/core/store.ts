@@ -9,6 +9,7 @@ import type { Day, Settings, Timer } from './types'
 import { S } from './state'
 import { D, LIVE_DATE, setViewedDay, viewDate } from './plan'
 import { CAFES } from './content'
+import { ensureGoodreadsLink } from './modules'
 import { hm } from './time'
 import { dayKey, readJSON, removeKey, storedKeys, writeJSON } from './backend'
 
@@ -72,6 +73,11 @@ export function loadAll() {
   if (o) {
     if (o.cafesV) S.set = Object.assign(S.set, o)
     else S.set.reps = o.reps || 3
+  }
+  if (!S.set.goodreadsV) {
+    const updated = ensureGoodreadsLink(S.set.mods)
+    S.set.goodreadsV = 1
+    if (updated) saveSet()
   }
 }
 

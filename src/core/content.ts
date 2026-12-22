@@ -90,5 +90,26 @@ export const KIT: Record<string, [string, string][]> = {
   read: [
     ['ッツ Reader', 'https://reader.ttsu.app'],
     ['Lo-fi', 'https://www.youtube.com/watch?v=jfKfPfyJRdk'],
+    ['Goodreads', 'https://www.goodreads.com/'],
   ],
+}
+
+/** Add Goodreads to any saved user Reading module override that doesn't already include it. Returns true if changed. */
+export function ensureGoodreadsLink(
+  mods?: { id: string; links?: { name: string; url: string }[] }[],
+): boolean {
+  if (!mods || !mods.length) return false
+  let changed = false
+  for (const m of mods) {
+    const isRead =
+      m.id === 'read' ||
+      (m.links || []).some(l => /reader\.ttsu\.app/i.test(l.url) || /jfKfPfyJRdk/i.test(l.url))
+    if (!isRead) continue
+    m.links = m.links || []
+    if (!m.links.some(l => /goodreads\.com/i.test(l.url))) {
+      m.links.push({ name: 'Goodreads', url: 'https://www.goodreads.com/' })
+      changed = true
+    }
+  }
+  return changed
 }

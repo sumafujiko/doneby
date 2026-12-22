@@ -723,7 +723,7 @@ const linksOf = (c: Item): { links?: [string, string][]; custom: boolean } => {
       links: um.links?.filter(l => /^https?:\/\//i.test(l.url)).map(l => [l.name, l.url]),
       custom: true,
     }
-  return { links: KIT[c.k], custom: false }
+  return { links: KIT[c.k] || (moduleIdOf(c) === 'read' ? KIT.read : undefined), custom: false }
 }
 const kit = (c: Item) => {
   const { links: L, custom } = linksOf(c)

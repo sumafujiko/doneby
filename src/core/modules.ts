@@ -133,6 +133,8 @@ export function saveUserModules(mods: Module[]) {
   S.set.mods = have.concat(mods.map(m => JSON.parse(JSON.stringify(m))))
 }
 
+export { ensureGoodreadsLink } from './content'
+
 /** Drop undefined keys so exported JSON stays tidy. */
 function clean<T extends object>(o: T): T {
   for (const k of Object.keys(o) as (keyof T)[]) if (o[k] === undefined) delete o[k]
