@@ -6,6 +6,12 @@ A plain-English tracker of everything **done** and **open** on `daily-driver` (b
 
 ## Done
 
+### Requested updates (tab title, alerts, Goodreads, restart clock)
+- **`90b46b1`** — **Live browser tab title**: shows `"MM:SS · Task · doneby"` while a rep or rest timer runs, and restores `"doneby"` when paused, stopped, or finished (`src/core/alerts.ts`, `src/features/now/alerts.ts`).
+- **`9c5e0b7`** — **Background-safe alerts with sound**: fires a browser notification + chime once each at 1 minute left, when a rep ends (`"Nice, take a break"`), and when a rest ends (`"Back to it"`). Requests notification permission on the first Play press, schedules exact wakeups via a Web Worker so background tabs fire on time, stays silent while paused, and re-arms on `±5` / `+1 min rest` / dial changes (additive `warned` flag, storage keys unchanged).
+- **`86ed233`** — **Goodreads Reading link**: added `Goodreads` (`https://www.goodreads.com/`) beside `ッツ Reader` and `Lo-fi` in `KIT.read`, with a one-time migration (`ensureGoodreadsLink`, `Settings.goodreadsV`) so existing saved tasks and saved user Reading module overrides get it too.
+- **`af0c2f1`** — **Restart clock button**: added `"Restart clock"` beside `"started HH:MM"` with a confirm sheet (`Restart clock?`). Stops any running timer/rest, returns today to not started while keeping tasks and completed reps, and lets the next Play stamp a new start time and update finish time, plan time, and timeline. Also includes the defensive `plannedEnd` `NaN` guard in `src/features/head/head.ts`.
+
 ### Owner decisions implemented
 - **Play-mode `"time left"` includes rep rests** — `barB` (`Xh Ym left`) and progress bar math in `src/features/head/head.ts` now include remaining between-rep rests so the hero bar matches `planN` (`N · Xh Ym`).
 - **`(+ rests · Xm)` shows remaining rests** — `restMinutesLeft()` in `src/core/reps.ts` and `src/features/spine/row.ts` now count only undone rep rests (plus unit tests in `tests/rest.test.ts`).
@@ -49,7 +55,6 @@ A plain-English tracker of everything **done** and **open** on `daily-driver` (b
 - **Yellow `now` pill overlapping `|| 5 min` break pill** in Day scale after completing a task.
 - **Rep bar contrast (`2/11`)** in dark Play mode (purple text on green completed cells).
 - **Squished draft cards (`+ ne...`)** in `24h` mode on `390px` phone.
-- **Defensive `plannedEnd` `NaN:NaN` guard** in `src/features/head/head.ts` when `startedAt` exists without `plannedEnd`.
 - **Sticky header height on `390px` phone** (`.top` + 3-row `.planSec .sh` ≈ `185px`, ~22% of screen).
 - **Dim inactive `activity` zoom button** in dark empty Edit mode.
 - **Stats & history modal (`#date`)** opens with calendar weekday header row clipped at the top.
