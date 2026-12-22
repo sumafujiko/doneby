@@ -702,6 +702,72 @@
       700 12px 'Space Mono',
       monospace;
   }
+  /* phone: stack time and length/pips onto a second compact line so task names stay fully readable */
+  @media (max-width: 520px) {
+    #plo li[data-id] {
+      grid-template-columns: 26px minmax(0, 1fr) auto;
+      grid-template-rows: auto auto;
+      gap: 4px 8px;
+      padding: 8px 12px;
+    }
+    #plo li[data-id] .plk {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    #plo li[data-id] .pln {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    #plo li[data-id] .pla {
+      grid-column: 3;
+      grid-row: 1;
+      gap: 2px;
+    }
+    #plo li[data-id] .pla button {
+      width: 28px;
+      height: 28px;
+    }
+    #plo li[data-id] .pltm {
+      grid-column: 2;
+      grid-row: 2;
+      width: auto;
+      justify-self: start;
+      font-size: 11px;
+    }
+    #plo li[data-id] input.plTi {
+      max-width: 72px;
+      padding-left: 0;
+    }
+    #plo li[data-id] .pll {
+      grid-column: 3;
+      grid-row: 2;
+      justify-self: end;
+      font-size: 11px;
+    }
+    #plo li.plbrk {
+      grid-template-columns: 26px minmax(0, 1fr);
+      gap: 0 8px;
+      padding: 0 12px;
+    }
+    #plo li.plbrk > span:first-child {
+      grid-column: 1;
+      margin-left: 11px;
+    }
+    #plo li.plbrk .plbt {
+      grid-column: 2;
+    }
+    #plo.no-time li[data-id],
+    #plo.no-len.no-size li[data-id],
+    #plo.no-time.no-len.no-size li[data-id] {
+      grid-template-columns: 26px minmax(0, 1fr) auto;
+    }
+    #plo.no-time li[data-id] .pltm {
+      display: none;
+    }
+    #plo.no-time.no-len.no-size li[data-id] {
+      grid-template-rows: auto;
+    }
+  }
   /* wide screen: a full-height panel on the right, like an artifact pane; the page shrinks beside it, no scrim */
   @media (min-width: 1200px) {
     html {
