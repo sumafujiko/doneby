@@ -36,7 +36,8 @@
   }
   #hours .tk-major b,
   .dayEdge .hrs .tk-major b {
-    left: 17px;
+    left: 50%;
+    translate: -50% 0;
     top: -5px;
     font:
       700 10px/1 'Space Mono',
@@ -67,7 +68,8 @@
   }
   #hours .tk-dyn b,
   .dayEdge .hrs .tk-dyn b {
-    left: 14px;
+    left: 50%;
+    translate: -50% 0;
     top: -5px;
     font:
       600 9px/1 'Space Mono',
@@ -90,7 +92,8 @@
   }
   #hours .tk-dyn.tk-src-marker b,
   .dayEdge .hrs .tk-dyn.tk-src-marker b {
-    left: 15px;
+    left: 50%;
+    translate: -50% 0;
     top: -5px;
     color: var(--acc);
     font-weight: 700;
