@@ -208,7 +208,14 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
       if (finishMs !== null) {
         const overMin = Math.round((finishMs - bedMs!) / 60000)
         bedOver = overMin > 0
-        bedSubText = overMin > 0 ? hmin(overMin) + ' over' : hmin(Math.max(0, freeTotalMin)) + ' free'
+        bedSubText =
+          overMin > 0
+            ? hmin(overMin) + ' over'
+            : freeTotalMin > 0
+              ? hmin(freeTotalMin) + ' free'
+              : overMin < 0
+                ? hmin(-overMin) + ' before bed'
+                : 'on time'
       } else if (freeTotalMin > 0) {
         bedSubText = hmin(Math.max(0, freeTotalMin)) + ' open'
       }
@@ -216,7 +223,14 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
       if (finishMs !== null) {
         const overMin = Math.round((finishMs - bedMs!) / 60000)
         bedOver = overMin > 0
-        bedSubText = overMin > 0 ? hmin(overMin) + ' over' : hmin(Math.max(0, freeTotalMin)) + ' free'
+        bedSubText =
+          overMin > 0
+            ? hmin(overMin) + ' over'
+            : freeTotalMin > 0
+              ? hmin(freeTotalMin) + ' free'
+              : overMin < 0
+                ? hmin(-overMin) + ' before bed'
+                : 'on time'
       } else if (freeTotalMin > 0) {
         bedSubText = hmin(Math.max(0, freeTotalMin)) + ' free'
       }

@@ -666,6 +666,31 @@ test('resolveDayCapState isolates bedtime/finish per day, scopes sleep/wake anim
   assert.equal(futurePlanned.finishText, '17:00')
   assert.equal(futurePlanned.bedOver, false)
   assert.equal(futurePlanned.bedSubText, '6h 00m free')
+
+  // 8. Tight buffer (<10m, freeTotalMin=0) -> never displays "00m free"
+  const todayTight = resolveDayCapState({
+    day: { date: live, items: [mkItem({ id: 't1', m: 60, reps: undefined, repsDone: undefined })] },
+    viewDate: live,
+    liveDate: live,
+    projectedEndMs: atDate('23:28', live),
+    bedMs: atDate('23:30', live),
+    freeTotalMin: 0,
+    hasCurrentTask: true,
+  })
+  assert.equal(todayTight.bedOver, false)
+  assert.equal(todayTight.bedSubText, '02m before bed')
+
+  const todayOnTime = resolveDayCapState({
+    day: { date: live, items: [mkItem({ id: 't1', m: 60, reps: undefined, repsDone: undefined })] },
+    viewDate: live,
+    liveDate: live,
+    projectedEndMs: atDate('23:30', live),
+    bedMs: atDate('23:30', live),
+    freeTotalMin: 0,
+    hasCurrentTask: true,
+  })
+  assert.equal(todayOnTime.bedOver, false)
+  assert.equal(todayOnTime.bedSubText, 'on time')
 })
 
 test('bedOf resolves independently on past, today, and tomorrow dates without leaking Today', () => {
