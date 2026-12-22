@@ -3304,6 +3304,21 @@
     translate: 0 -100%;
     z-index: 4;
   }
+  /* Keep the + insert button off the centered break chip in scaled Day mode */
+  body.zoomHour #list > .row > .lfoot .ins {
+    left: 14px;
+    top: 2px;
+    translate: 0 0;
+  }
+  body.zoomHour #list > .row > .lfoot .ins::before {
+    height: 2px;
+  }
+  @media (min-width: 720px) {
+    body.zoomHour #list > .row.L > .lfoot .ins {
+      left: auto;
+      right: 14px;
+    }
+  }
   body.zoomHour #list > .row,
   body.zoomDay #list > .row {
     align-content: start;
