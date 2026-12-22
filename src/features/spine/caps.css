@@ -50,6 +50,16 @@
     position: relative;
     z-index: 4;
   }
+  .capS > b,
+  .capS > small,
+  .capS > em {
+    background: var(--bg);
+    padding: 0 6px;
+    opacity: 1;
+  }
+  .capS > em {
+    color: color-mix(in srgb, var(--mut) 85%, var(--bg));
+  }
   .capE > b,
   .capE > small {
     text-shadow:
