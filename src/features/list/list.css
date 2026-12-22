@@ -425,9 +425,10 @@
   /* quick add: one line, Enter adds */
   /* quick add: lined up with the rows (inset to the name column), the same frame as a row */
   .plQ {
+    flex: none;
     display: flex;
     gap: 6px;
-    margin: 8px 16px 0 calc(16px + 3px + 26px + 8px);
+    margin: 8px 16px 12px calc(16px + 3px + 26px + 8px);
   }
   .plQ input {
     flex: 1;
