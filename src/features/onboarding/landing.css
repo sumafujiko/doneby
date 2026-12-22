@@ -458,7 +458,7 @@
     border-right-color: var(--stem);
   }
   #landing .ld-list .row.minor > .it {
-    width: 82%;
+    width: 96%;
     border-style: solid;
     border-color: var(--leaf-sm-edge);
     margin-left: 0;
@@ -611,7 +611,9 @@
   #landing .ld-list .row.cur > .it .tm b {
     color: var(--energy);
   }
-  #landing .ld-list .row > .it .tm .ln {
+  #landing .ld-list .row > .it .tm .ln,
+  #landing .ld-list .row.minor > .it .tm .ln {
+    display: block;
     font:
       400 10px/1.1 'Space Mono',
       monospace;

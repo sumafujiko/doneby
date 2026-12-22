@@ -110,7 +110,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     '</div>' +
     '<div class="cap capE" aria-hidden="true"><i></i><b>finish</b><small id="ldEnd"></small></div>' +
     '</div>' +
-    '<p class="ld-hint" aria-hidden="true"><span>● click or swipe leaf</span><span>✓ live done by</span><span>↺ reset anytime</span></p>' +
+    '<p class="ld-hint" aria-hidden="true"><span>■ click or swipe leaf</span><span>✓ live done by</span><span>↺ reset anytime</span></p>' +
     '</div></div>'
 
   document.body.appendChild(el)
