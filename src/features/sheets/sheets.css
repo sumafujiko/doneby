@@ -698,4 +698,12 @@
   .tpop-body .chips {
     justify-content: flex-start;
   }
+  .tpop-settings #as {
+    gap: 6px;
+  }
+  .tpop-settings #as button {
+    padding: 0 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
 }
