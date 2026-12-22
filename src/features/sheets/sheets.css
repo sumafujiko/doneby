@@ -160,8 +160,9 @@
   .pre {
     margin-top: 10px;
   }
-  #stp {
-    margin-top: 18px;
+  #stp,
+  #rst {
+    margin-top: 22px;
   }
   .fld {
     display: grid;
