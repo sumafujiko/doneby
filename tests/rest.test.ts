@@ -11,6 +11,7 @@ import {
   repStartOffset,
   resize,
   resizeBlock,
+  restMinutesLeft,
   restOf,
   setReps,
   sizeAllowsReps,
@@ -61,6 +62,29 @@ test('partly done: the rest before the next rep counts until that rep begins', (
 
 test('a done card needs nothing more', () => {
   assert.equal(minutesLeft(card(3, 25, { repsDone: 3, status: 'done' }), 5), 0)
+  assert.equal(restMinutesLeft(card(3, 25, { repsDone: 3, status: 'done' }), 5), 0)
+})
+
+test('restMinutesLeft tracks remaining rests accurately across progress and inRep states', () => {
+  // untouched 3-rep card: 2 rests between reps
+  assert.equal(restMinutesLeft(card(3, 25), 5), 10)
+  // 1 done, not yet in rep 2: rest before rep 2 + rest before rep 3
+  assert.equal(restMinutesLeft(card(3, 25, { repsDone: 1 }), 5, false), 10)
+  // 1 done, rep 2 timer running: only rest before rep 3
+  assert.equal(restMinutesLeft(card(3, 25, { repsDone: 1 }), 5, true), 5)
+  // last rep pending: rest before last rep until started
+  assert.equal(restMinutesLeft(card(3, 25, { repsDone: 2 }), 5, false), 5)
+  assert.equal(restMinutesLeft(card(3, 25, { repsDone: 2 }), 5, true), 0)
+  // 11-rep card with 2 done and 2m rest: 8 between undone + 1 before rep 3 = 18m (16m once in rep 3)
+  assert.equal(restMinutesLeft(card(11, 10, { repsDone: 2 }), 2, false), 18)
+  assert.equal(restMinutesLeft(card(11, 10, { repsDone: 2 }), 2, true), 16)
+  // zero rest, single rep, and non-rep card
+  assert.equal(restMinutesLeft(card(3, 25), 0), 0)
+  assert.equal(restMinutesLeft(card(1, 25), 5), 0)
+  assert.equal(
+    restMinutesLeft({ id: 'w', k: 'walk', t: 'Walk', m: 30, w: 'mid', status: 'todo' } as Item, 5),
+    0,
+  )
 })
 
 test('each rep starts after the reps and rests before it', () => {

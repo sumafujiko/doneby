@@ -183,6 +183,15 @@ export function totalMinutes(it: Item, rest: number) {
   return n * it.m + (n - 1) * rest
 }
 
+/** Remaining rest minutes between this card's undone reps (and before the next rep unless `inRep`). */
+export function restMinutesLeft(it: Item, rest: number, inRep = false) {
+  if (!isRepCard(it) || rest <= 0) return 0
+  const rd = repsDoneOf(it),
+    n = (it.reps || 0) - rd
+  if (n <= 0) return 0
+  return (n - 1 + (rd > 0 && !inRep ? 1 : 0)) * rest
+}
+
 /**
  * Minutes a card still needs. Reps not done yet, plus the rests between them; once a rep is ticked,
  * also the rest before the next one, unless that rep has already begun (`inRep`, its timer runs).
@@ -192,7 +201,7 @@ export function minutesLeft(it: Item, rest: number, inRep = false) {
   const rd = repsDoneOf(it),
     n = (it.reps || 0) - rd
   if (n <= 0) return 0
-  return n * it.m + (n - 1 + (rd > 0 && !inRep ? 1 : 0)) * rest
+  return n * it.m + restMinutesLeft(it, rest, inRep)
 }
 
 /** Minutes from a card's start to the start of rep k (0-based), counting reps already done as past. */

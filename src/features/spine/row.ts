@@ -21,7 +21,15 @@ import { hm } from '../../core/time'
 import { esc } from '../../core/util'
 import { breakChipLabel, breakDef, isBreakSnipped } from '../../core/breaks'
 import { PX_CHECK } from '../../fx/icons'
-import { MAX_REPS, canRemoveRep, repRows, repStartOffset, repsDoneOf, totalMinutes } from '../../core/reps'
+import {
+  MAX_REPS,
+  canRemoveRep,
+  repRows,
+  repStartOffset,
+  repsDoneOf,
+  restMinutesLeft,
+  totalMinutes,
+} from '../../core/reps'
 import { checksDone, hasChecks } from '../../core/checklist'
 import { findModule, moduleIdOf, valueText } from '../../core/modules'
 import { rarityDef, rarityOf, treeStyleId } from '../../core/themes'
@@ -431,13 +439,10 @@ export function rowHTML(
 
   const nR = it.reps || 0,
     rsAll = isR ? rest(it) : 0
-  // with reps: the rests between them as a quiet summary, e.g. 3×25m (+ rests · 10m); none after the last rep
+  // with reps: remaining rests between undone reps, e.g. 3×25m (+ rests · 10m); none after the last rep
+  const remRest = isR ? restMinutesLeft(it, rsAll, inRep(it)) : 0
   const len = isR
-    ? nR +
-      '×' +
-      it.m +
-      'm' +
-      (nR > 1 && rsAll ? ' <i class="rsum">(+ rests · ' + (nR - 1) * rsAll + 'm)</i>' : '')
+    ? nR + '×' + it.m + 'm' + (remRest > 0 ? ' <i class="rsum">(+ rests · ' + remRest + 'm)</i>' : '')
     : it.m + 'm'
   const hasC = hasChecks(it)
   const showRepCtl = ed && !hasC && (it.w === 'major' || it.w === 'xl' || (isR && !minor))
