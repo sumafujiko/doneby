@@ -392,6 +392,10 @@
   .box {
     border-top: 2px solid var(--acc);
   }
+  .box .acts button {
+    padding: 0 12px;
+    white-space: nowrap;
+  }
   /* Phase 4 Add sheet tabs: General vs Create your own */
   .addtabs {
     display: grid;
