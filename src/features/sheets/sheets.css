@@ -644,9 +644,9 @@
   }
   .tpop-x {
     flex: none;
-    width: 26px;
-    height: 26px;
-    min-height: 26px;
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
     padding: 0;
     display: grid;
     place-items: center;

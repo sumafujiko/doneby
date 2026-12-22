@@ -358,7 +358,7 @@
     font-weight: 700;
   }
   .preWakeBar button {
-    min-height: 24px;
+    min-height: 30px;
     padding: 0 8px;
     border: 1px solid var(--line);
     background: var(--bg);

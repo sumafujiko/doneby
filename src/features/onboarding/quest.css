@@ -116,7 +116,7 @@
   /* skip step / skip onboarding: small text buttons, so the step's own action stays the clear one */
   .q-b #qSkipStep,
   .q-b #qEnd {
-    min-height: 26px;
+    min-height: 30px;
     padding: 0 6px;
     border-color: transparent;
     background: none;
