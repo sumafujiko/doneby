@@ -59,7 +59,7 @@ function buildTicks(): string {
     const y = cardinal ? 4 : major ? 6 : 8
     out +=
       '<rect class="clk-tk' +
-      (cardinal ? ' q' : major ? ' h' : '') +
+      (cardinal ? ' q' : major ? ' hr' : '') +
       '" x="' +
       (CX - w / 2) +
       '" y="' +
@@ -162,14 +162,18 @@ export function mountWakeBedClock(host: HTMLElement, opts: WakeBedClockOptions):
     dayPath.setAttribute('d', sky.daylight ? arcPath24h(CX, CY, R_SKY, sky.daylight[0], sky.daylight[1]) : '')
     if (sky.polarNight) sunEl.textContent = 'polar night'
     else if (sky.polarDay) sunEl.textContent = 'midnight sun'
-    else if (sky.riseMin != null && sky.setMin != null)
-      sunEl.textContent =
-        (city ? city.name + ' · ' : '') +
-        '☀ ' +
-        minutesToHHMM(sky.riseMin) +
-        ' · ☾ ' +
-        minutesToHHMM(sky.setMin)
-    else sunEl.textContent = ''
+    else if (sky.riseMin != null && sky.setMin != null) {
+      sunEl.textContent = ''
+      if (city) {
+        const citySpan = document.createElement('span')
+        citySpan.textContent = city.name
+        sunEl.append(citySpan, document.createElement('br'))
+      }
+      const times = document.createElement('span')
+      times.style.whiteSpace = 'nowrap'
+      times.textContent = '☀ ' + minutesToHHMM(sky.riseMin) + ' · ☾ ' + minutesToHHMM(sky.setMin)
+      sunEl.append(times)
+    } else sunEl.textContent = ''
   }
 
   const placeHandle = (btn: HTMLButtonElement, min: number) => {

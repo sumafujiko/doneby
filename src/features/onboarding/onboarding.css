@@ -246,7 +246,7 @@
   .ob-clkSvg .clk-tk {
     fill: var(--line);
   }
-  .ob-clkSvg .clk-tk.h {
+  .ob-clkSvg .clk-tk.hr {
     fill: var(--mut);
   }
   .ob-clkSvg .clk-tk.q {
@@ -309,13 +309,11 @@
   }
   .ob-clkSun {
     font:
-      400 9px/1.2 'Space Mono',
+      400 9px/1.25 'Space Mono',
       monospace;
     color: var(--mut);
-    max-width: 16ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .ob-clkH {
     position: absolute;
