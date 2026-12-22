@@ -21,6 +21,16 @@
     overflow: visible;
     animation: qIn 0.28s steps(4, end);
   }
+  #quest.q-top {
+    top: calc(var(--toph, 56px) + 12px);
+    bottom: auto;
+    animation: qInTop 0.28s steps(4, end);
+  }
+  #quest.q-top .q-lv {
+    bottom: auto;
+    top: 100%;
+    translate: -50% 10px;
+  }
   #quest.q-farewell {
     z-index: 8;
   }
@@ -217,6 +227,12 @@
       translate: -50% 10px;
     }
   }
+  @keyframes qInTop {
+    from {
+      opacity: 0;
+      translate: -50% -10px;
+    }
+  }
 
   /* Keep open sheets and anchored popovers interactive above the coach dock */
   body:has(.sheet:not([hidden]), .tpop) #quest {
@@ -231,10 +247,21 @@
       bottom: 96px;
       translate: none;
     }
+    #quest.q-top {
+      top: 72px;
+      bottom: auto;
+      animation: qInTopDesk 0.28s steps(4, end);
+    }
     @keyframes qIn {
       from {
         opacity: 0;
         translate: 0 10px;
+      }
+    }
+    @keyframes qInTopDesk {
+      from {
+        opacity: 0;
+        translate: 0 -10px;
       }
     }
   }

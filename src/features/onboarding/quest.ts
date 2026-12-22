@@ -310,13 +310,33 @@ function syncSpotlight(forceScroll = false) {
     return
   }
   const key = `${def.id}|${el.id || el.className}|${label || ''}`
-  if (key === lastSpotKey && !forceScroll) return
+  const placeDockAwayFromTarget = () => {
+    if (!dockEl) return
+    const tr = el.getBoundingClientRect()
+    const dr = dockEl.getBoundingClientRect()
+    const vh = window.innerHeight
+    const dh = dockEl.offsetHeight || 220
+    const bottomDockTop = vh - 72 - dh
+    // If the spotlighted target overlaps the bottom dock (e.g. empty day + on 390px phone),
+    // flip the dock up near the header so the whole target stays clear and tappable.
+    const hitsX = tr.right > dr.left && tr.left < dr.right
+    const hitsBottom = hitsX && tr.bottom + 12 > bottomDockTop && tr.top < vh - 72
+    const hitsTop = hitsX && tr.top - 12 < 68 + dh
+    const wantTop = hitsBottom && (!hitsTop || tr.top > vh - tr.bottom)
+    dockEl.classList.toggle('q-top', wantTop)
+  }
+  if (key === lastSpotKey && !forceScroll) {
+    placeDockAwayFromTarget()
+    return
+  }
   lastSpotKey = key
   showSpotlight(el, {
     pad: 8,
     label,
     scroll: forceScroll,
   })
+  placeDockAwayFromTarget()
+  if (!S.RM && forceScroll) setTimeout(placeDockAwayFromTarget, 280)
 }
 
 function levelPop(stepNum: number, line: string) {
