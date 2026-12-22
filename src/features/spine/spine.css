@@ -3062,10 +3062,7 @@
   .stL {
     display: grid;
     gap: 14px;
-    max-height: 60vh;
-    overflow: auto;
     margin: 8px 0;
-    padding-right: 2px;
   }
   /* one task: a framed slot with pixel corner brackets */
   .stT {
@@ -3106,8 +3103,7 @@
     justify-items: center;
     align-content: center;
     gap: 2px;
-    height: 76px;
-    min-height: 0;
+    min-height: 76px;
     padding: 6px 4px;
     border: 1px solid var(--line);
     background: var(--bg);
@@ -3123,9 +3119,9 @@
   }
   .stTile .stNm {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: break-word;
     font:
       700 11px/1.2 'Space Mono',
       monospace;
