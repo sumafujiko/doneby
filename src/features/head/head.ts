@@ -5,14 +5,14 @@ import {
   cur,
   dur,
   isPlay,
-  isRep,
   isViewingPast,
   isViewingToday,
-  left,
   project,
+  rest,
   todo,
   viewDate,
 } from '../../core/plan'
+import { totalMinutes } from '../../core/reps'
 import { shiftDate } from '../../core/history'
 import { computeSections, type SectionGoal } from '../../core/sections'
 import { S } from '../../core/state'
@@ -197,13 +197,13 @@ export function renderHead() {
   const brief = d.brief && d.brief.note
   $('brief').hidden = !brief
   $('brief').textContent = brief || ''
-  const all = d.items.filter(i => i.status !== 'dropped')
+  const all = d.items.filter(i => i.status !== 'dropped' && !i.draft)
   const doneM = all.reduce(
       (a, i) =>
-        a + (i.status === 'done' ? (isRep(i) ? i.reps! : 1) * i.m : isRep(i) ? (i.repsDone || 0) * i.m : 0),
+        a + (i.status === 'done' ? totalMinutes(i, rest(i)) : Math.max(0, totalMinutes(i, rest(i)) - dur(i))),
       0,
     ),
-    leftM = td.reduce((a, i) => a + left(i) * i.m, 0)
+    leftM = td.reduce((a, i) => a + dur(i), 0)
   const itemPct = doneM + leftM ? (doneM / (doneM + leftM)) * 100 : 0
   const timePct =
     isPlay() && d.startedAt && c && p.end > d.startedAt
@@ -219,7 +219,7 @@ export function renderHead() {
       ? t('planStartAt', { t: hm(d.planStart) })
       : t('tapWhenReady')
   q('.capS').classList.toggle('on', !!d.startedAt)
-  $('planN').textContent = td.length ? td.length + ' · ' + hmin(td.reduce((a, i) => a + dur(i), 0)) : ''
+  $('planN').textContent = td.length ? td.length + ' · ' + hmin(leftM) : ''
   let fin = '',
     chip = ''
   if (isViewingPast()) {
