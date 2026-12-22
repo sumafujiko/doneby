@@ -81,7 +81,10 @@ export function openStats(focus?: StatsFocus) {
   } else if (focus === 'calendar') {
     const calEl = el.querySelector<HTMLElement>('#calCard')
     if (calEl) {
-      calEl.scrollIntoView({ behavior: S.RM ? 'auto' : 'smooth', block: 'start' })
+      const headH = el.querySelector<HTMLElement>('.sth')?.offsetHeight ?? 0
+      const top =
+        calEl.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - headH - 12
+      el.scrollTo({ top: Math.max(0, top), behavior: S.RM ? 'auto' : 'smooth' })
       calEl.focus({ preventScroll: true })
     } else q('#stX', el).focus()
   } else {
