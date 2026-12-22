@@ -2057,6 +2057,14 @@
     background: var(--acc);
     color: #fff;
   }
+  .zoomSw button:disabled {
+    opacity: 0.78;
+    color: var(--mut);
+    border-color: var(--line);
+    border-style: dashed;
+    background: var(--sf);
+    cursor: default;
+  }
 
   /* ===== leaf zones (sideways swipe + vertical drag grip) and leaf sizing layout ===== */
   .swz {
@@ -3776,6 +3784,57 @@
     #list .slot.L > .stub::after {
       left: auto;
       right: -4px;
+    }
+  }
+
+  /* compact two-row sticky plan header on narrow phones (<= 480px) while keeping all controls & >=28px targets */
+  @media (max-width: 480px) {
+    .planSec > .sh {
+      padding: 8px 0;
+      gap: 6px;
+      row-gap: 6px;
+    }
+    .planSec > .sh h3 {
+      font-size: 16px;
+    }
+    .planSec > .sh .lvB {
+      padding-right: 4px;
+    }
+    .planSec > .sh .modeSw {
+      margin-right: 0;
+      margin-left: auto;
+    }
+    .planSec > .sh .modeSw button {
+      min-height: 28px;
+      padding: 0 7px;
+      gap: 5px;
+      font-size: 10px;
+      letter-spacing: 0.2px;
+    }
+    .planSec > .sh .pvBtn {
+      min-height: 28px;
+      padding: 0 6px;
+      font-size: 10px;
+      letter-spacing: 0.1px;
+    }
+    .planSec > .sh .rstT {
+      min-height: 28px;
+      padding: 0 6px;
+      font-size: 10px;
+    }
+    .planSec > .sh > small {
+      order: 10;
+      font-size: 10px;
+      line-height: 1.2;
+      flex-basis: 100%;
+    }
+    .planSec > .sh > small:empty {
+      display: none;
+    }
+    body.play .planSec > .sh > small {
+      order: 0;
+      flex-basis: auto;
+      margin-left: auto;
     }
   }
 
