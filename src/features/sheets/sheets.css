@@ -689,4 +689,7 @@
   .tpop-body .lab:first-child {
     margin-top: 2px;
   }
+  .tpop-body .chips {
+    justify-content: flex-start;
+  }
 }
