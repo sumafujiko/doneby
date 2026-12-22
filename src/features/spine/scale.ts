@@ -50,15 +50,7 @@ import {
   type Seg,
 } from './scaleState'
 import { refreshSky, renderSkyWash } from './sky'
-import {
-  bindWall,
-  headH,
-  jumpTo,
-  markPast,
-  openPastOnArrival,
-  resetWallForDayNav,
-  wallAt,
-} from './wall'
+import { bindWall, headH, jumpTo, markPast, openPastOnArrival, resetWallForDayNav, wallAt } from './wall'
 import { bindZoomControls, paintZoomSw, setZoomLevel, slide, zoomFeel } from './zoom'
 
 export { EDGE_PPM, LENS_PPM, LEVELS, PPM, level, refreshSky, scaled, timeAt, type Level }
@@ -374,7 +366,9 @@ export function applyScale(): void {
         hasBefore: hasPlanSegs || hasBeforeEdge,
         hasAfter: hasNightEdge,
       },
-      bed && bed > last + 60_000 ? renderFinishCut(last, bed, free.totalMin) : '',
+      bed && bed > last + 60_000 && ((bed - last) / 6e4) * afterP >= 56
+        ? renderFinishCut(last, bed, free.totalMin)
+        : '',
       document.getElementById('capE'),
     ),
     night = renderEdge(
