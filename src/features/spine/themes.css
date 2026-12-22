@@ -368,8 +368,8 @@
       inset 0 2px 0 var(--tier);
     color: var(--tier);
   }
-  html.rarityOn #list .row:not(.done) > .subs .set.now b,
-  #list .row.rar:not(.done) > .subs .set.now b {
+  html.rarityOn #list .row:not(.done) > .subs .set.now:not(.rbar) b,
+  #list .row.rar:not(.done) > .subs .set.now:not(.rbar) b {
     color: var(--tier);
   }
   /* subtle tier tag in the leaf's name block when rarity is active */

@@ -252,8 +252,12 @@
       inset 0 2px 0 var(--energy);
     color: var(--energy);
   }
-  #list .row > .subs .set.now b {
+  #list .row > .subs .set.now:not(.rbar) b {
     color: var(--energy);
+  }
+  #list .row > .subs .set.rbar.now b,
+  #list .row > .subs .set.rbar.now span:not(.sgs) {
+    color: var(--ink);
   }
   /* 10+ rep progress bar segments: match theme surface, energy active fill, and confirm green done fill */
   #list .row > .subs .set.rbar .sgs {

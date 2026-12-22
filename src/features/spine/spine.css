@@ -939,11 +939,13 @@
   .set.rbar b,
   .set.rbar span:not(.sgs) {
     position: relative;
-    mix-blend-mode: difference;
-    color: #fff;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
     pointer-events: none;
     z-index: 1;
-    padding: 0 7px;
+    padding: 1px 5px;
+    margin: 0 2px;
+    line-height: 1.1;
     white-space: nowrap;
   }
   .set.ok {
