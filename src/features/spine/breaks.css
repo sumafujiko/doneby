@@ -2,7 +2,7 @@
 @layer look {
   .row .brk {
     position: relative;
-    z-index: 2;
+    z-index: 4;
     gap: 6px;
     pointer-events: none;
   }

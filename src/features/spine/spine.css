@@ -3302,7 +3302,7 @@
     height: 22px;
     min-height: 0;
     translate: 0 -100%;
-    z-index: 3;
+    z-index: 4;
   }
   body.zoomHour #list > .row,
   body.zoomDay #list > .row {
