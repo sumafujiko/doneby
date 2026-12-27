@@ -152,6 +152,6 @@ test('keepChrono preserves draft items cleanly without dropping or corrupting th
 })
 
 test('title returns friendly fallback for untitled draft leaves', () => {
-  assert.equal(title(mkDraft()), 'New leaf')
+  assert.equal(title(mkDraft()), 'New task')
   assert.equal(title(mkItem({ t: 'Write' })), 'Write')
 })

@@ -14,6 +14,7 @@ import { dust, showUndoToast } from './rowfx'
 import { chimeBond } from '../../fx/sound'
 import { timeAt } from './scale'
 import { joinOn, snapOff } from './snap'
+import { tx } from '../settings/lang'
 
 /** Create the open-socket ghost slot where the dragged leaf will land. */
 function makeGhost(r: HTMLElement, itH: number, side0: 'L' | 'R') {
@@ -86,9 +87,15 @@ function uprootPop(list: HTMLElement, r: HTMLElement, lifted: HTMLElement) {
 /** Confirmation sheet when a finished leaf is dragged back down into the open plan. */
 function showUntickSheet(it: Item, ids: string[]) {
   box.innerHTML =
-    '<h4>Untick ' +
-    esc(title(it)) +
-    '?</h4><p>it moves back into your plan</p><div class="opts"><button class="p" id="uY">Untick</button><button id="uN">Keep it done</button></div>'
+    '<h4>' +
+    tx('Undo {name}', { name: esc(title(it)) }) +
+    '?</h4><p>' +
+    tx('it moves back into your plan') +
+    '</p><div class="opts"><button class="p" id="uY">' +
+    tx('Untick') +
+    '</button><button id="uN">' +
+    tx('Keep it done') +
+    '</button></div>'
   openSheet()
   $('uY').onclick = () => {
     resetToTodo(it)
@@ -275,7 +282,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   list.insertBefore(ghost, r)
   const cz = document.createElement('div')
   cz.className = 'cancelz'
-  cz.innerHTML = '<span>✕ drop here to put it back</span>'
+  cz.innerHTML = '<span>' + tx('✕ drop here to put it back') + '</span>'
   document.body.appendChild(cz)
   // the time on the leaf follows the drag: what it says is where it lands
   const dragged = D().items.find(i => i.id === r.dataset.id),
@@ -494,7 +501,7 @@ function bondDrop(
         })
       }),
     )
-  showUndoToast((res.joined ? 'Joined ' : 'Grouped into ') + res.name, () => {
+  showUndoToast(tx(res.joined ? 'Joined {name}' : 'Grouped into {name}', { name: res.name }), () => {
     const dd = D(),
       byId = new Map(dd.items.map(i => [i.id, i]))
     dd.items = before.map(b => byId.get(b.id)!).filter(Boolean)

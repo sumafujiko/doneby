@@ -34,6 +34,7 @@ import { PX_CHECK } from '../../fx/icons'
 import { advance, stopRest, stopTimer } from '../spine/actions'
 import { closePopover, togglePopover, visibleAnchor } from '../sheets/popover'
 import { armClick, bindSheetTabs, closeSheet, sheet } from '../sheets/sheet'
+import { tx } from '../settings/lang'
 
 const savedPlans = (): SavedPlan[] => S.set.plans || []
 const savedGroups = (): TreeGroup[] => S.set.groups || []
@@ -115,22 +116,24 @@ function planCardHTML(p: SavedPlan, gMin: number, rMin: number) {
     (p.icon ? esc(p.icon) + ' ' : '') +
     esc(p.name) +
     '</b><span>' +
-    p.items.length +
-    ' ' +
-    (p.items.length === 1 ? 'leaf' : 'leaves') +
+    tx(p.items.length === 1 ? '{n} task' : '{n} tasks', { n: p.items.length }) +
     ' · ' +
     hmin(mins) +
     '</span></div><p class="pcp">' +
     preview +
-    (p.items.length > 5 ? ' · +' + (p.items.length - 5) + ' more' : '') +
+    (p.items.length > 5 ? ' · +' + tx('{n} more', { n: p.items.length - 5 }) : '') +
     '</p><div class="pca"><button class="p pload" data-id="' +
     esc(p.id) +
-    '">Load</button><button class="papp" data-id="' +
+    '">' +
+    tx('Load') +
+    '</button><button class="papp" data-id="' +
     esc(p.id) +
-    '">Append</button><button class="pdel" data-id="' +
+    '">' +
+    tx('Append') +
+    '</button><button class="pdel" data-id="' +
     esc(p.id) +
-    '" aria-label="Delete ' +
-    esc(p.name) +
+    '" aria-label="' +
+    tx('Delete {name}', { name: esc(p.name) }) +
     '">✕</button></div></div>'
   )
 }
@@ -139,11 +142,11 @@ function groupCardHTML(g: TreeGroup, gMin: number, rMin: number) {
   const mins = templateMinutes(g.items, gMin, rMin)
   const isEmpty = g.items.length === 0
   const preview = isEmpty
-    ? 'Empty group — add activities to drop it onto the spine.'
+    ? tx('Empty group. Edit it to add tasks.')
     : g.items.map(i => (i.ic ? esc(i.ic) + ' ' : '') + esc(i.t)).join(' · ')
   const meta = isEmpty
-    ? 'empty'
-    : g.items.length + ' ' + (g.items.length === 1 ? 'leaf' : 'leaves') + ' · ' + hmin(mins)
+    ? tx('empty')
+    : tx(g.items.length === 1 ? '{n} task' : '{n} tasks', { n: g.items.length }) + ' · ' + hmin(mins)
   return (
     '<div class="pcard' +
     (isEmpty ? ' pcardEmpty' : '') +
@@ -152,7 +155,7 @@ function groupCardHTML(g: TreeGroup, gMin: number, rMin: number) {
     '"><div class="pch"><b>' +
     (g.icon ? esc(g.icon) + ' ' : '') +
     esc(g.name) +
-    (g.builtin ? ' <em class="pbi">starter</em>' : '') +
+    (g.builtin ? ' <em class="pbi">' + tx('starter') + '</em>' : '') +
     '</b><span>' +
     meta +
     '</span></div><p class="pcp' +
@@ -162,17 +165,23 @@ function groupCardHTML(g: TreeGroup, gMin: number, rMin: number) {
     '</p><div class="pca">' +
     (isEmpty
       ? ''
-      : '<button class="p gdrop" data-gid="' + esc(g.id) + '">+ Drop into ' + dayWord() + '</button>') +
+      : '<button class="p gdrop" data-gid="' +
+        esc(g.id) +
+        '">+ ' +
+        tx('Add to {day}', { day: tx(dayWord()) }) +
+        '</button>') +
     (g.builtin
       ? ''
       : '<button class="' +
         (isEmpty ? 'p ' : '') +
         'gedit" data-gid="' +
         esc(g.id) +
-        '">Edit</button><button class="gdel" data-gid="' +
+        '">' +
+        tx('Edit') +
+        '</button><button class="gdel" data-gid="' +
         esc(g.id) +
-        '" aria-label="Delete group ' +
-        esc(g.name) +
+        '" aria-label="' +
+        tx('Delete {name}', { name: esc(g.name) }) +
         '">✕</button>') +
     '</div></div>'
   )
@@ -199,21 +208,27 @@ function groupEditorHTML(g: TreeGroup, gMin: number, rMin: number) {
             (t.reps ? ' × ' + t.reps : '') +
             '</em></span><span class="geActs"><button type="button" class="geUp" data-idx="' +
             idx +
-            '" aria-label="Move up"' +
+            '" aria-label="' +
+            tx('Move up') +
+            '"' +
             (idx === 0 ? ' disabled' : '') +
             '>↑</button><button type="button" class="geDn" data-idx="' +
             idx +
-            '" aria-label="Move down"' +
+            '" aria-label="' +
+            tx('Move down') +
+            '"' +
             (idx === g.items.length - 1 ? ' disabled' : '') +
             '>↓</button><button type="button" class="geRm" data-idx="' +
             idx +
-            '" aria-label="Remove ' +
-            esc(t.t) +
+            '" aria-label="' +
+            tx('Remove {name}', { name: esc(t.t) }) +
             '">✕</button></span></div>',
         )
         .join('') +
       '</div>'
-    : '<p class="hint">No activities yet. Pick from the library or add a custom activity below.</p>'
+    : '<p class="hint">' +
+      tx('No activities yet. Pick from the library or add a custom activity below.') +
+      '</p>'
 
   const chips = lib
     .slice(0, 14)
@@ -231,37 +246,77 @@ function groupEditorHTML(g: TreeGroup, gMin: number, rMin: number) {
     .join('')
 
   return (
-    '<div class="geHead"><button type="button" id="geBack">‹ All groups</button><span>' +
+    '<div class="geHead"><button type="button" id="geBack">' +
+    tx('‹ All groups') +
+    '</button><span>' +
     g.items.length +
     ' ' +
     (g.items.length === 1 ? 'leaf' : 'leaves') +
     (g.items.length ? ' · ' + hmin(mins) : '') +
     '</span></div>' +
-    '<div class="lab">group details</div>' +
+    '<div class="lab">' +
+    tx('group details') +
+    '</div>' +
     '<div class="fld pfld"><input id="geIc" maxlength="4" value="' +
     esc(g.icon || '') +
-    '" placeholder="◈" aria-label="Group icon"><input id="geNm" value="' +
+    '" placeholder="◈" aria-label="' +
+    tx('Group icon') +
+    '"><input id="geNm" value="' +
     esc(g.name) +
-    '" placeholder="Group name" aria-label="Group name"></div>' +
-    '<div class="lab">activities in this group <small class="geRule">activities only</small></div>' +
+    '" placeholder="' +
+    tx('Group name') +
+    '" aria-label="' +
+    tx('Group name') +
+    '"></div>' +
+    '<div class="lab">' +
+    tx('activities in this group') +
+    ' <small class="geRule">' +
+    tx('activities only') +
+    '</small></div>' +
     rows +
-    '<div class="lab">quick add activity</div>' +
+    '<div class="lab">' +
+    tx('quick add activity') +
+    '</div>' +
     '<div class="geChips">' +
     chips +
     '</div>' +
-    '<div class="lab">add custom activity</div>' +
+    '<div class="lab">' +
+    tx('add custom activity') +
+    '</div>' +
     '<div class="geAddRow">' +
-    '<input id="geAddIc" maxlength="4" placeholder="✦" aria-label="Activity icon">' +
-    '<input id="geAddT" placeholder="Activity name" aria-label="Activity name">' +
-    '<input id="geAddM" type="number" min="1" max="360" value="20" aria-label="Minutes">' +
-    '<select id="geAddW" aria-label="Leaf size"><option value="minor">small</option><option value="mid" selected>medium</option><option value="major">big</option></select>' +
-    '<button type="button" class="p" id="geAddBtn">+ Add</button>' +
+    '<input id="geAddIc" maxlength="4" placeholder="✦" aria-label="' +
+    tx('Activity icon') +
+    '">' +
+    '<input id="geAddT" placeholder="' +
+    tx('Activity name') +
+    '" aria-label="' +
+    tx('Activity name') +
+    '">' +
+    '<input id="geAddM" type="number" min="1" max="360" value="20" aria-label="' +
+    tx('Minutes') +
+    '">' +
+    '<select id="geAddW" aria-label="' +
+    tx('task size') +
+    '"><option value="minor">' +
+    tx('small') +
+    '</option><option value="mid" selected>' +
+    tx('medium') +
+    '</option><option value="major">' +
+    tx('big') +
+    '</option></select>' +
+    '<button type="button" class="p" id="geAddBtn">' +
+    tx('+ Add') +
+    '</button>' +
     '</div>' +
     '<div class="opts">' +
     (g.items.length
-      ? '<button type="button" class="p" id="geDrop">+ Drop into ' + dayWord() + '</button>'
+      ? '<button type="button" class="p" id="geDrop">+ ' +
+        tx('Add to {day}', { day: tx(dayWord()) }) +
+        '</button>'
       : '') +
-    '<button type="button" id="geDone">Done editing</button></div>'
+    '<button type="button" id="geDone">' +
+    tx('Done editing') +
+    '</button></div>'
   )
 }
 
@@ -270,19 +325,29 @@ function plansTabHTML(vis: Item[], plans: SavedPlan[], gMin: number, rMin: numbe
     '<div class="addpanel" role="tabpanel" id="ppPlans" aria-labelledby="ptPlans"' +
     (active ? '' : ' hidden') +
     '>' +
-    '<div class="lab">save today as a reusable plan</div>' +
+    '<div class="lab">' +
+    tx('save today as a reusable plan') +
+    '</div>' +
     (vis.length
-      ? '<div class="fld pfld"><input id="plIc" maxlength="4" placeholder="📋" aria-label="Plan icon"><input id="plNm" placeholder="e.g. Workday, Gym day, Weekend" aria-label="Plan name"></div>' +
-        '<div class="opts"><button class="p" id="plSave">Save today (' +
-        vis.length +
-        ' ' +
-        (vis.length === 1 ? 'leaf' : 'leaves') +
-        ')</button></div>'
-      : '<p class="hint">Add activities to today first, then save today as a reusable plan.</p>') +
-    '<div class="lab">your saved plans</div>' +
+      ? '<div class="fld pfld"><input id="plIc" maxlength="4" placeholder="📋" aria-label="' +
+        tx('Plan icon') +
+        '"><input id="plNm" placeholder="' +
+        tx('e.g. Workday, Gym day, Weekend') +
+        '" aria-label="' +
+        tx('Plan name') +
+        '"></div>' +
+        '<div class="opts"><button class="p" id="plSave">' +
+        tx('Save today ({n})', { n: vis.length }) +
+        '</button></div>'
+      : '<p class="hint">' +
+        tx('Add activities to today first, then save today as a reusable plan.') +
+        '</p>') +
+    '<div class="lab">' +
+    tx('your saved plans') +
+    '</div>' +
     (plans.length
       ? '<div class="plistC">' + plans.map(p => planCardHTML(p, gMin, rMin)).join('') + '</div>'
-      : '<p class="hint">No saved plans yet. Save today above to reuse it any morning.</p>') +
+      : '<p class="hint">' + tx('No saved plans yet. Save today above to reuse it any morning.') + '</p>') +
     '</div>'
   )
 }
@@ -309,15 +374,35 @@ function groupsTabHTML(
     '<div class="addpanel" role="tabpanel" id="ppGroups" aria-labelledby="ptGroups"' +
     (active ? '' : ' hidden') +
     '>' +
-    '<div class="lab">new empty group</div>' +
-    '<div class="fld pfld geNewFld"><input id="geNewIc" maxlength="4" placeholder="◈" aria-label="Empty group icon"><input id="geNewNm" placeholder="e.g. Study sprint, Gym warmup" aria-label="Empty group name"><button type="button" id="geNewBtn">+ Empty</button></div>' +
-    '<div class="lab">reusable groups</div>' +
+    '<div class="lab">' +
+    tx('new empty group') +
+    '</div>' +
+    '<div class="fld pfld geNewFld"><input id="geNewIc" maxlength="4" placeholder="◈" aria-label="' +
+    tx('Empty group icon') +
+    '"><input id="geNewNm" placeholder="' +
+    tx('e.g. Study sprint, Gym warmup') +
+    '" aria-label="' +
+    tx('Empty group name') +
+    '"><button type="button" id="geNewBtn">' +
+    tx('+ Empty') +
+    '</button></div>' +
+    '<div class="lab">' +
+    tx('reusable groups') +
+    '</div>' +
     '<div class="plistC">' +
     groups.map(g => groupCardHTML(g, gMin, rMin)).join('') +
     '</div>' +
-    '<div class="lab">group consecutive leaves from today</div>' +
+    '<div class="lab">' +
+    tx('group tasks in a row from today') +
+    '</div>' +
     (vis.length >= 2
-      ? '<div class="fld pfld"><input id="grIc" maxlength="4" placeholder="🌿" aria-label="Group icon"><input id="grNm" placeholder="e.g. Morning routine, Study sprint" aria-label="Group name"></div>' +
+      ? '<div class="fld pfld"><input id="grIc" maxlength="4" placeholder="🌿" aria-label="' +
+        tx('Group icon') +
+        '"><input id="grNm" placeholder="' +
+        tx('e.g. Morning routine, Study sprint') +
+        '" aria-label="' +
+        tx('Group name') +
+        '"></div>' +
         '<div class="gpick" id="gPick">' +
         vis
           .map(
@@ -335,8 +420,12 @@ function groupsTabHTML(
           )
           .join('') +
         '</div><p class="gpickHint" id="gPickHint" role="status" aria-live="polite"></p>' +
-        '<div class="opts"><button class="p" id="grSave">Group &amp; save</button></div>'
-      : '<p class="hint">Add at least 2 activities to today to group consecutive leaves on the spine.</p>') +
+        '<div class="opts"><button class="p" id="grSave">' +
+        tx('Group & save') +
+        '</button></div>'
+      : '<p class="hint">' +
+        tx('Add at least 2 activities to today to group tasks in a row on the spine.') +
+        '</p>') +
     '</div>'
   )
 }
@@ -352,26 +441,32 @@ function plansSheetHTML(
   editGroup: TreeGroup | null,
 ) {
   return (
-    '<div class="addtabs" role="tablist" aria-label="Plans and tree groups">' +
+    '<div class="addtabs" role="tablist" aria-label="' +
+    tx('Plans and groups') +
+    '">' +
     '<button role="tab" id="ptPlans" data-tab="plans" aria-selected="' +
     (tab === 'plans') +
     '" aria-controls="ppPlans" tabindex="' +
     (tab === 'plans' ? 0 : -1) +
-    '">Saved plans (' +
+    '">' +
+    tx('Saved plans') +
+    ' (' +
     plans.length +
     ')</button>' +
     '<button role="tab" id="ptGroups" data-tab="groups" aria-selected="' +
     (tab === 'groups') +
     '" aria-controls="ppGroups" tabindex="' +
     (tab === 'groups' ? 0 : -1) +
-    '">Tree groups (' +
+    '">' +
+    tx('Groups') +
+    ' (' +
     groups.length +
     ')</button>' +
     '</div>' +
     plansTabHTML(vis, plans, gMin, rMin, tab === 'plans') +
     groupsTabHTML(vis, groups, gMin, rMin, tab === 'groups', editGroup) +
     '<div class="opts"><button id="cx">' +
-    (hasBack ? '‹ Back' : 'Close') +
+    tx(hasBack ? '‹ Back' : 'Close') +
     '</button></div>'
   )
 }
@@ -392,7 +487,7 @@ function bindPlanControls(root: HTMLElement, afterId: string | undefined, draw: 
       saveSet()
       draw()
       const b = root.querySelector<HTMLButtonElement>('#plSave')
-      if (b) b.innerHTML = 'Saved "' + esc(entry.name) + '" ' + PX_CHECK
+      if (b) b.innerHTML = tx('Saved: {name}', { name: esc(entry.name) }) + ' ' + PX_CHECK
     }
   }
   root.querySelectorAll<HTMLElement>('.pload').forEach(b => {
@@ -403,7 +498,7 @@ function bindPlanControls(root: HTMLElement, afterId: string | undefined, draw: 
       const hasToday = D().items.some(i => i.status !== 'dropped' && !i.draft)
       if (hasToday && !armed) {
         armed = true
-        b.textContent = 'Tap again · replace today'
+        b.textContent = tx('Tap again: this replaces today')
         return
       }
       replaceTodayWith(p)
@@ -421,7 +516,7 @@ function bindPlanControls(root: HTMLElement, afterId: string | undefined, draw: 
     }
   })
   root.querySelectorAll<HTMLElement>('.pdel').forEach(b =>
-    armClick(b, 'Sure?', () => {
+    armClick(b, tx('Sure?'), () => {
       S.set.plans = removeById(savedPlans(), b.dataset.id!)
       saveSet()
       draw()
@@ -608,7 +703,7 @@ function bindGroupControls(
   })
 
   root.querySelectorAll<HTMLElement>('.gdel').forEach(b =>
-    armClick(b, 'Sure?', () => {
+    armClick(b, tx('Sure?'), () => {
       S.set.groups = removeById(savedGroups(), b.dataset.gid!)
       saveSet()
       draw()
@@ -626,15 +721,15 @@ function bindGroupControls(
     hintEl.classList.remove('ok', 'err', 'warn')
     if (v.ok) {
       hintEl.classList.add('ok')
-      hintEl.textContent = v.items.length + ' consecutive activities ready to group.'
+      hintEl.textContent = tx('{n} tasks ready to group.', { n: v.items.length })
       grSave.disabled = false
     } else if (v.reason === 'non-consecutive') {
       hintEl.classList.add('err')
-      hintEl.textContent = v.message || 'Grouped activities must be next to each other on the spine.'
+      hintEl.textContent = tx(v.message || 'Grouped tasks must be next to each other.')
       grSave.disabled = true
     } else {
       hintEl.classList.add('warn')
-      hintEl.textContent = v.message || 'Pick at least 2 consecutive activities.'
+      hintEl.textContent = tx(v.message || 'Pick at least 2 tasks next to each other.')
       grSave.disabled = true
     }
   }
@@ -694,7 +789,7 @@ export function openPlans(
 
   const root = togglePopover(anchor, {
     id: 'plans-popover',
-    label: 'Plans & tree groups',
+    label: tx('Plans and groups'),
     width: 420,
     maxHeight: 560,
     className: 'plansPop',

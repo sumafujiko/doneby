@@ -10,9 +10,9 @@ export const COFFEE_FIELDS: Field[] = [
   { key: 'spend', label: 'Spent', type: 'number', unit: '€' },
 ]
 
-/** True when a card belongs to the Coffee module (built-in id 'coffee' or custom titled 'Coffee'). */
+/** True when a card belongs to the Coffee module (built-in id 'coffee' or custom titled 'Coffee' in one of the app's languages). */
 export const isCoffeeItem = (it: Item) =>
-  it.k === 'coffee' || (it.k === 'c' && it.t.trim().toLowerCase() === 'coffee')
+  it.k === 'coffee' || (it.k === 'c' && ['coffee', 'kaffee', 'コーヒー'].includes(it.t.trim().toLowerCase()))
 
 /** Summarise legacy `Day.coffee` cups into Coffee-module detail values (cups, where, spend). */
 export function coffeeValuesFromCups(cups?: Cup[]): Record<string, Value> | undefined {

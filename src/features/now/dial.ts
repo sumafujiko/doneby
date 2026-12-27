@@ -7,6 +7,7 @@ import { $ } from '../../core/util'
 import { ding } from '../../fx/sound'
 import { rearmTimerForDuration } from './alerts'
 import { render } from '../render'
+import { tx } from '../settings/lang'
 
 /** Static 60-tick SVG dial geometry mounted inside `.ringbox #ticks`. */
 export const DIAL_TICKS_SVG =
@@ -64,7 +65,7 @@ export function bindRing(c: Item): void {
       aa = (min / 60) * 2 * Math.PI
     hv.setAttribute('transform', 'rotate(' + min * 6 + ' 110 110)')
     sv.querySelectorAll<HTMLElement>('.tk').forEach((tk, i) => tk.classList.toggle('pv', i < min))
-    tip.innerHTML = '<b>' + min + ' min</b>set length'
+    tip.innerHTML = '<b>' + tx('{n} min', { n: min }) + '</b>' + tx('set length')
     tip.style.left = r.width / 2 + Math.sin(aa) * r.width * 0.66 + 'px'
     tip.style.top = r.height / 2 - Math.cos(aa) * r.height * 0.66 + 'px'
     rb.classList.add('scrub')

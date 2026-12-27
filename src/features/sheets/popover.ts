@@ -2,6 +2,7 @@
 // Modeled on the .bub thinking-bubble aesthetic: 2px accent border, stepped pixel tail (--tx)
 // pointing at the clicked trigger, hard pixel shadow, zero rounded corners, and a fast smooth
 // spring pop (no choppy steps, respects S.RM).
+import { tx } from '../settings/lang'
 import { S } from '../../core/state'
 import { esc } from '../../core/util'
 import { render } from '../render'
@@ -249,7 +250,9 @@ export function openPopover(anchor: HTMLElement | null, opts: PopoverOpts): HTML
     '<span class="tpop-title">' +
     esc(opts.label) +
     '</span>' +
-    '<button type="button" class="tpop-x" aria-label="Close ' +
+    '<button type="button" class="tpop-x" aria-label="' +
+    tx('Close') +
+    ': ' +
     esc(opts.label) +
     '">✕</button>' +
     '</div>' +

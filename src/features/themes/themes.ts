@@ -66,31 +66,47 @@ function previewHTML(style: TreeStyleId, tree: TreeThemeId, hidden = false) {
     style +
     '" data-tree="' +
     tree +
-    '" aria-label="Live preview of the tree theme"' +
+    '" aria-label="' +
+    tx('Live preview of the tree theme') +
+    '"' +
     (hidden ? ' hidden' : '') +
     '>' +
-    '<div class="tp-sky tp-dawn"><span></span><b>wake up</b></div>' +
+    '<div class="tp-sky tp-dawn"><span></span><b>' +
+    tx('wake up') +
+    '</b></div>' +
     '<div class="tp-trunk"><span class="tp-spine" id="tpSpine" aria-hidden="true">' +
     spineSVG(136, style, 4, 8) +
     '</span>' +
     '<div class="tp-row L">' +
-    '<div class="tp-leaf sm" data-tier="routine"><span class="tp-crn"></span><span class="tp-stem"></span><b>Breakfast</b><i>15m</i></div>' +
+    '<div class="tp-leaf sm" data-tier="routine"><span class="tp-crn"></span><span class="tp-stem"></span><b>' +
+    tx('Breakfast') +
+    '</b><i>15m</i></div>' +
     '<span class="tp-node"></span>' +
     '</div>' +
     '<div class="tp-row R">' +
     '<span class="tp-node"></span>' +
-    '<div class="tp-leaf md" data-tier="steady"><span class="tp-crn"></span><span class="tp-stem"></span><b>Walk</b><i>30m</i></div>' +
+    '<div class="tp-leaf md" data-tier="steady"><span class="tp-crn"></span><span class="tp-stem"></span><b>' +
+    tx('Walk') +
+    '</b><i>30m</i></div>' +
     '</div>' +
     '<div class="tp-row L">' +
-    '<div class="tp-leaf lg" data-tier="keystone"><span class="tp-crn"></span><span class="tp-stem"></span><b>Reading</b><i>3×25m</i></div>' +
+    '<div class="tp-leaf lg" data-tier="keystone"><span class="tp-crn"></span><span class="tp-stem"></span><b>' +
+    tx('Reading') +
+    '</b><i>3×25m</i></div>' +
     '<span class="tp-node cur"></span>' +
     '</div>' +
     '<div class="tp-row R">' +
     '<span class="tp-node"></span>' +
-    '<div class="tp-leaf md" data-tier="anchor"><span class="tp-crn"></span><span class="tp-stem"></span><b>Deep work</b><em>anchor</em></div>' +
+    '<div class="tp-leaf md" data-tier="anchor"><span class="tp-crn"></span><span class="tp-stem"></span><b>' +
+    tx('Deep work') +
+    '</b><em>' +
+    tx('anchor') +
+    '</em></div>' +
     '</div>' +
     '</div>' +
-    '<div class="tp-sky tp-dusk"><span></span><b>finish</b><span id="tpBase" aria-hidden="true">' +
+    '<div class="tp-sky tp-dusk"><span></span><b>' +
+    tx('finish') +
+    '</b><span id="tpBase" aria-hidden="true">' +
     finishBaseSVG(style, 'tp-roots') +
     '</span></div>' +
     '</div>'
@@ -101,7 +117,7 @@ function spriteCardHTML(s: SpriteDef, activeId: string, level: number, unlockAll
   const unlocked = isSpriteUnlocked(s.id, level, unlockAll)
   const req = s.unlockLevel > 1 ? s.unlockLevel : 0
   const badge = req ? '<span class="ttlock' + (unlocked ? ' open' : '') + '">LV ' + req + '</span>' : ''
-  const themeTag = THEME_LABELS[s.theme] || s.theme
+  const themeTag = tx(THEME_LABELS[s.theme] || s.theme)
   return (
     '<button type="button" class="sprCard' +
     (unlocked ? '' : ' locked') +
@@ -122,9 +138,9 @@ function spriteCardHTML(s: SpriteDef, activeId: string, level: number, unlockAll
     '</span>' +
     badge +
     '</span></span><span class="ttn"><b>' +
-    esc(s.name) +
+    esc(tx(s.name)) +
     '</b><small>' +
-    esc(s.blurb) +
+    esc(tx(s.blurb)) +
     '</small></span></button>'
   )
 }
@@ -152,23 +168,21 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
     '</button>'
 
   return (
-    '<div class="txp" aria-label="Level ' +
-    xp.level +
+    '<div class="txp" aria-label="' +
+    tx('Level {n}', { n: xp.level }) +
     ' ' +
-    esc(xp.title) +
+    esc(tx(xp.title)) +
     ', ' +
     xp.xp +
     ' XP">' +
     '<div class="txp-row"><span class="txp-lv">LV ' +
     xp.level +
     ' · ' +
-    esc(xp.title) +
+    esc(tx(xp.title)) +
     '</span><span class="txp-num">' +
     xp.xp +
     ' XP · ' +
-    toNext +
-    ' to LV ' +
-    (xp.level + 1) +
+    tx('{n} XP to level {m}', { n: toNext, m: xp.level + 1 }) +
     '</span></div>' +
     '<div class="txp-bar" role="progressbar" aria-valuenow="' +
     xp.pct +
@@ -176,17 +190,21 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
     xp.pct +
     '%"></i></div>' +
     '</div>' +
-    '<div class="addtabs tabs3" role="tablist" aria-label="Wardrobe sections">' +
-    tabBtn('arch', 'wdArch', 'Architecture') +
-    tabBtn('skins', 'wdSkins', 'Skins') +
-    tabBtn('sprites', 'wdSprites', 'Collection') +
+    '<div class="addtabs tabs3" role="tablist" aria-label="' +
+    tx('Wardrobe sections') +
+    '">' +
+    tabBtn('arch', 'wdArch', tx('Tree style')) +
+    tabBtn('skins', 'wdSkins', tx('Colours')) +
+    tabBtn('sprites', 'wdSprites', tx('Collection')) +
     '</div>' +
     previewHTML(curStyle, curTree, tab === 'sprites') +
     // ---- Tab 1: Architecture ----
     '<div class="addpanel" id="wdArch"' +
     (tab === 'arch' ? '' : ' hidden') +
     '>' +
-    '<div class="lab">architecture · spine, branches, nodes &amp; base</div>' +
+    '<div class="lab">' +
+    tx('architecture · spine, branches, nodes & base') +
+    '</div>' +
     '<div class="ttgrid" id="tsGrid">' +
     TREE_STYLES.map(s => {
       const unlocked = isStyleUnlocked(s.id, xp.level, unlockAll)
@@ -202,25 +220,31 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
         '"' +
         (unlocked ? '' : ' disabled aria-disabled="true"') +
         '><span class="ttn"><span class="tth"><b>' +
-        esc(s.name) +
+        esc(tx(s.name)) +
         '</b>' +
         badge +
         '</span><small>' +
-        esc(s.blurb) +
+        esc(tx(s.blurb)) +
         '</small></span></button>'
       )
     }).join('') +
     '</div>' +
-    '<div class="lab">app accent colour</div>' +
+    '<div class="lab">' +
+    tx('app accent colour') +
+    '</div>' +
     swatchRow('tSw') +
-    '<div class="lab">appearance</div>' +
-    chipRow('tSc', ['system', 'light', 'dark'], S.set.scheme || 'system') +
-    '<div class="lab">card sides · auto-organize done vs open leaves</div>' +
+    '<div class="lab">' +
+    tx('appearance') +
+    '</div>' +
+    chipRow('tSc', ['system', 'light', 'dark'], S.set.scheme || 'system', v => tx(String(v))) +
+    '<div class="lab">' +
+    tx('card sides · auto-organize done vs open tasks') +
+    '</div>' +
     chipRow(
       'tAs',
       AUTO_SIDES.map(a => a.id),
       autoSideId(S.set.autoSide),
-      v => AUTO_SIDES.find(a => a.id === v)?.label || String(v),
+      v => tx(AUTO_SIDES.find(a => a.id === v)?.label || String(v)),
     ) +
     '<div class="lab">' +
     esc(tx('What the colours mean')) +
@@ -231,7 +255,9 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
     '<div class="addpanel" id="wdSkins"' +
     (tab === 'skins' ? '' : ' hidden') +
     '>' +
-    '<div class="lab">colour skin · applies to any architecture</div>' +
+    '<div class="lab">' +
+    tx('colour skin · applies to any architecture') +
+    '</div>' +
     '<div class="ttgrid" id="ttGrid">' +
     TREE_THEMES.map(t => {
       const unlocked = isThemeUnlocked(t.id, xp.level, unlockAll)
@@ -249,11 +275,11 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
         '><span class="ttsw" aria-hidden="true">' +
         t.swatches.map(c => '<i style="background:' + c + '"></i>').join('') +
         '</span><span class="ttn"><span class="tth"><b>' +
-        esc(t.name) +
+        esc(tx(t.name)) +
         '</b>' +
         badge +
         '</span><small>' +
-        esc(t.blurb) +
+        esc(tx(t.blurb)) +
         '</small></span></button>'
       )
     }).join('') +
@@ -263,13 +289,17 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
     '<div class="addpanel" id="wdSprites"' +
     (tab === 'sprites' ? '' : ' hidden') +
     '>' +
-    '<div class="lab">wake sprites · top of your spine</div>' +
+    '<div class="lab">' +
+    tx('wake sprites · top of your spine') +
+    '</div>' +
     '<div class="sprGrid" id="sprWakeGrid">' +
     spritesForSlot('wake')
       .map(s => spriteCardHTML(s, wakeId, xp.level, unlockAll))
       .join('') +
     '</div>' +
-    '<div class="lab">finish sprites · bottom of your spine</div>' +
+    '<div class="lab">' +
+    tx('finish sprites · bottom of your spine') +
+    '</div>' +
     '<div class="sprGrid" id="sprFinishGrid">' +
     spritesForSlot('finish')
       .map(s => spriteCardHTML(s, finishId, xp.level, unlockAll))
@@ -277,7 +307,7 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
     '</div>' +
     '</div>' +
     '<div class="opts"><button type="button" class="p" id="tDone">' +
-    (hasBack ? 'Back' : 'Done') +
+    tx(hasBack ? 'Back' : 'Done') +
     '</button></div>'
   )
 }
@@ -407,7 +437,7 @@ export function openThemes(onBack?: () => void, anchor?: HTMLElement | null, ini
   const isCollectionLaunch = initialTab === 'sprites' && !onBack
   const opts = {
     id: 'wardrobe',
-    label: isCollectionLaunch ? 'Collection' : 'Wardrobe',
+    label: tx(isCollectionLaunch ? 'Collection' : 'Themes'),
     width: 420,
     maxHeight: 620,
     className: 'tpop-wardrobe',

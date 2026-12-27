@@ -28,6 +28,7 @@ import { getSpriteArt } from './sprites'
 import { start } from './tree'
 import { openAdd } from '../sheets/add'
 import { render } from '../render'
+import { t, tx } from '../settings/lang'
 
 // ---- Build B: wake node, 7-day wake average, awake/by bedtime ----
 // average wake time over the last 7 days before today, from days saved on this device
@@ -55,47 +56,72 @@ export function openWake() {
     vd = viewDate()
   box.innerHTML =
     '<h4>' +
-    (isPast ? 'Past morning' : !onToday ? 'Tomorrow’s morning' : st ? 'Your morning' : 'Ready to begin?') +
+    tx(isPast ? 'That morning' : !onToday ? 'Tomorrow morning' : st ? 'Your morning' : 'Ready to begin?') +
     '</h4>' +
     '<p class="hint">' +
-    (onToday ? 'I woke up at' : isPast ? 'Woke up at' : 'Expected wake-up') +
-    ' <span style="opacity:.7">(optional)</span></p><input class="tin" id="wk" ' +
+    tx(onToday ? 'I woke up at' : isPast ? 'Woke up at' : 'Expected wake-up') +
+    ' <span style="opacity:.7">' +
+    tx('(optional)') +
+    '</span></p><input class="tin" id="wk" ' +
     clockAttrs() +
     ' value="' +
     (d.wokeAt ? hm(d.wokeAt) : '') +
-    '" aria-label="Wake time">' +
+    '" aria-label="' +
+    tx('Wake time') +
+    '">' +
     '<p class="hint">' +
     (av
-      ? 'average wake-up ' + mm2hm(av.m) + ' · last ' + av.n + ' day' + (av.n > 1 ? 's' : '')
-      : 'your average wake-up shows here after a few days') +
-    (st ? ' · started ' + hm(d.startedAt) : '') +
+      ? tx(av.n === 1 ? 'usually {t} · from 1 day' : 'usually {t} · from the last {n} days', {
+          t: mm2hm(av.m),
+          n: av.n,
+        })
+      : tx('your usual wake-up shows here after a few days')) +
+    (st ? ' · ' + t('startedAt', { t: hm(d.startedAt) }) : '') +
     '</p>' +
     (!st
-      ? '<p class="hint">Plan start on 24h clock <span style="opacity:.7">' +
-        (onToday ? '(empty = start at now · set earlier to plan past hours)' : '(empty = starts at 09:00)') +
+      ? '<p class="hint">' +
+        tx('Plan start on 24h clock') +
+        ' <span style="opacity:.7">' +
+        tx(onToday ? '(empty = start now · set earlier to plan past hours)' : '(empty = starts at 09:00)') +
         '</span></p><input class="tin" id="ps" ' +
         clockAttrs() +
         ' value="' +
         (d.planStart ? hm(d.planStart) : '') +
-        '" aria-label="Plan start time">'
+        '" aria-label="' +
+        tx('Plan start time') +
+        '">'
       : '') +
     '<div class="opts">' +
     (st || !onToday
-      ? '<button class="p" id="wkS">Save</button>'
+      ? '<button class="p" id="wkS">' + tx('Save') + '</button>'
       : !hasPlan()
-        ? '<button class="p" id="wkAdd">Add your first activity<small>play starts once there is a plan</small></button>' +
-          '<button id="wkS">Save start time<small>stay in edit mode</small></button>'
-        : '<button class="p" id="wkGo">Start now<small>play mode begins live at ' +
-          hm(Date.now()) +
+        ? '<button class="p" id="wkAdd">' +
+          tx('Add your first activity') +
+          '<small>' +
+          tx('play starts once there is a plan') +
           '</small></button>' +
-          '<button id="wkS">Save 24h plan start<small>stay in edit mode</small></button>') +
+          '<button id="wkS">' +
+          tx('Save start time') +
+          '<small>' +
+          tx('stay in edit mode') +
+          '</small></button>'
+        : '<button class="p" id="wkGo">' +
+          tx('Start now') +
+          '<small>' +
+          tx('play mode begins at {t}', { t: hm(Date.now()) }) +
+          '</small></button>' +
+          '<button id="wkS">' +
+          tx('Save 24h plan start') +
+          '<small>' +
+          tx('stay in edit mode') +
+          '</small></button>') +
     (!st && d.planStart
       ? '<button id="wkNow">' +
-        (onToday ? 'Reset plan start to now' : 'Reset plan start to 09:00') +
+        tx(onToday ? 'Reset plan start to now' : 'Reset plan start to 09:00') +
         '</button>'
       : '') +
     '<button id="cx">' +
-    (st || !onToday ? 'Cancel' : 'Not yet') +
+    tx(st || !onToday ? 'Cancel' : 'Not yet') +
     '</button></div>'
   openSheet()
   const keep = () => {
@@ -193,7 +219,7 @@ function inlineTime(
     e.stopPropagation()
     if (e.key === 'Enter') {
       e.preventDefault()
-      if (clockValue(inp) === null) return void (hint.textContent = 'a time like 7:45')
+      if (clockValue(inp) === null) return void (hint.textContent = tx('a time like 7:45'))
       close(true, true)
     } else if (e.key === 'Escape') close(false, false)
   })
@@ -203,7 +229,7 @@ function inlineTime(
   const hint = document.createElement('span')
   hint.className = 'capHint'
   const touch = touchClock()
-  hint.textContent = touch ? 'pick a time' : 'type a time · enter saves'
+  hint.textContent = tx(touch ? 'pick a time' : 'type a time · enter saves')
   wrap.append(inp, hint)
   for (const ev of ['click', 'pointerdown', 'pointerup'] as const)
     wrap.addEventListener(ev, e => e.stopPropagation())
@@ -225,7 +251,7 @@ export function wakeTap() {
   inlineTime(
     $('capS'),
     d.planStart ? hm(d.planStart) : '',
-    'Wake-up and plan start time',
+    tx('Wake-up and plan start time'),
     v => {
       if (!v) return void delete d.planStart
       const t = atDate(v, viewDate())
@@ -239,7 +265,7 @@ export function wakeTap() {
 export function bedTap() {
   if (isPlay()) return openBed()
   const bed = bedOf(D())
-  inlineTime($('capB'), bed ? hm(bed) : '', 'Bedtime', setBed)
+  inlineTime($('capB'), bed ? hm(bed) : '', tx('Bedtime'), setBed)
 }
 export function openBed() {
   const d = D(),
@@ -247,17 +273,31 @@ export function openBed() {
     isPast = isViewingPast(),
     vd = viewDate()
   box.innerHTML =
-    '<h4>Bedtime</h4><p class="hint">When do you expect to go to bed ' +
-    (onToday ? 'tonight?' : isPast ? 'that night?' : 'tomorrow night?') +
-    (S.set.bedtime ? ' Usually ' + S.set.bedtime + ' (Settings).' : '') +
+    '<h4>' +
+    tx('Bedtime') +
+    '</h4><p class="hint">' +
+    tx(
+      onToday
+        ? 'When do you expect to go to bed tonight?'
+        : isPast
+          ? 'When did you go to bed that night?'
+          : 'When do you expect to go to bed tomorrow night?',
+    ) +
+    (S.set.bedtime ? ' ' + tx('Usually {t} (Settings).', { t: S.set.bedtime }) : '') +
     '</p><input class="tin" id="bd" ' +
     clockAttrs() +
     ' value="' +
     (bedOf(d) ? hm(bedOf(d)) : '') +
-    '" aria-label="Bedtime">' +
-    '<div class="opts"><button class="p" id="bdS">Save</button>' +
-    (d.bed ? '<button id="bdX">' + (S.set.bedtime ? 'Back to usual' : 'Clear bedtime') + '</button>' : '') +
-    '<button id="cx">Cancel</button></div>'
+    '" aria-label="' +
+    tx('Bedtime') +
+    '">' +
+    '<div class="opts"><button class="p" id="bdS">' +
+    tx('Save') +
+    '</button>' +
+    (d.bed ? '<button id="bdX">' + tx(S.set.bedtime ? 'Back to usual' : 'Clear bedtime') + '</button>' : '') +
+    '<button id="cx">' +
+    tx('Cancel') +
+    '</button></div>'
   openSheet()
   $('bdS').onclick = () => {
     setBed($('bd').value)
@@ -374,14 +414,14 @@ export function renderCaps(endT: number) {
   // no 7-day average under the node any more: just when you woke, if logged
   $('capAvg').textContent = onToday
     ? d.wokeAt
-      ? 'woke ' + hm(d.wokeAt)
+      ? tx('woke {t}', { t: hm(d.wokeAt) })
       : ''
     : isPast
       ? d.wokeAt && d.startedAt
-        ? 'woke ' + hm(d.wokeAt)
+        ? tx('woke {t}', { t: hm(d.wokeAt) })
         : ''
       : d.wokeAt && d.planStart
-        ? 'wake ' + hm(d.wokeAt)
+        ? tx('wake up {t}', { t: hm(d.wokeAt) })
         : ''
 
   const capE = document.getElementById('capE')

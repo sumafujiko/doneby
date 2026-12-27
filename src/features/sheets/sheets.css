@@ -251,12 +251,14 @@
     gap: 8px;
   }
   .tg button {
+    text-align: left;
     display: flex;
     justify-content: space-between;
     align-items: center;
     min-height: 50px;
   }
   .tg i {
+    flex: none;
     position: relative;
     width: 42px;
     height: 24px;

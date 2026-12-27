@@ -887,7 +887,9 @@
       700 10px/1.2 'Space Mono',
       monospace;
     letter-spacing: 0.2px;
-    white-space: nowrap;
+    width: max-content;
+    max-width: 210px;
+    text-align: center;
     pointer-events: none;
   }
   /* 10+ reps: one bar split into a segment per rep, a thin line between each; hover one to see it */

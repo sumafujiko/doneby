@@ -41,7 +41,9 @@ export interface CompletedSummary {
   deltaMin: number | null
   status: TargetStatus
   badge: string
+  /** A text key; `{t}` is the span. */
   statusLabel: string
+  span: string
   /** Short delta label for compact stat cells (e.g. "45m early", "on time", "15m past"). */
   shortDelta: string
 }
@@ -117,24 +119,25 @@ export function summarizeCompletedDay(input: CompletedSummaryInput): CompletedSu
   let badge = 'ALL DONE'
   let statusLabel = 'every planned task finished'
   let shortDelta = 'complete'
+  let span = ''
 
   if (deltaMin != null) {
     const abs = Math.abs(deltaMin)
-    const span = formatPlayDuration(abs)
+    span = formatPlayDuration(abs)
     if (deltaMin < -ON_TIME_TOLERANCE_MIN) {
       status = 'early'
       badge = targetKind === 'bedtime' ? 'BEFORE BED' : 'FINISHED EARLY'
-      statusLabel = targetKind === 'bedtime' ? `${span} before bedtime` : `${span} ahead of target`
-      shortDelta = `${span} early`
+      statusLabel = targetKind === 'bedtime' ? '{t} before bedtime' : '{t} ahead of plan'
+      shortDelta = '{t} early'
     } else if (deltaMin > ON_TIME_TOLERANCE_MIN) {
       status = 'late'
-      badge = targetKind === 'bedtime' ? 'PAST BEDTIME' : 'PAST TARGET'
-      statusLabel = targetKind === 'bedtime' ? `${span} past bedtime` : `${span} past target`
-      shortDelta = `${span} past`
+      badge = targetKind === 'bedtime' ? 'PAST BEDTIME' : 'LATER THAN PLANNED'
+      statusLabel = targetKind === 'bedtime' ? '{t} past bedtime' : '{t} past plan'
+      shortDelta = '{t} past'
     } else {
       status = 'ontime'
       badge = 'ON TIME'
-      statusLabel = targetKind === 'bedtime' ? 'right on bedtime' : 'right on target'
+      statusLabel = targetKind === 'bedtime' ? 'right on bedtime' : 'right on plan'
       shortDelta = 'on time'
     }
   }
@@ -151,6 +154,7 @@ export function summarizeCompletedDay(input: CompletedSummaryInput): CompletedSu
     status,
     badge,
     statusLabel,
+    span,
     shortDelta,
   }
 }

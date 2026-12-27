@@ -2,7 +2,7 @@
 // insert +, draft leaf controls, and drag/swipe gestures.
 import type { Item } from '../../core/types'
 import { isBreakSnipped } from '../../core/breaks'
-import { D, gap, isPlay, isRep, isViewingPast, lastDone, project, tOf } from '../../core/plan'
+import { D, gap, isPlay, isRep, isViewingPast, lastDone, project, title, tOf } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { q } from '../../core/util'
@@ -22,6 +22,7 @@ import { sizeKey, startResize } from './resize'
 import { showSnipUndo, snipSparks } from './rowfx'
 import { bindLeafEdits } from './leafEdit'
 import { startSwipe, turnTo } from './swipe'
+import { tx } from '../settings/lang'
 
 /** Duration (ms) the padded rep-editing box stays open after hover, focus, or each +/− click. */
 export const REP_GRACE_MS = 4000
@@ -349,10 +350,10 @@ function bindRepControls(r: HTMLElement, it: Item) {
       ? refuse(
           r,
           it.status === 'done'
-            ? 'finished: untick it to change its reps'
+            ? tx('finished: undo it first to change its sets')
             : (it.reps || 0) >= MAX_REPS
-              ? MAX_REPS + ' reps is the most for one card'
-              : 'ticked reps stay',
+              ? tx('{n} sets is the most for one task', { n: MAX_REPS })
+              : tx('finished sets stay'),
         )
       : applyRep(it, res)
   // + under a big leaf: starts reps (2, the default rest), or adds one more
@@ -451,9 +452,9 @@ function bindRow(r: HTMLElement) {
     if (next && isBreakSnipped(next, gap())) {
       const add = document.createElement('div')
       add.className = 'brk snipped below'
-      add.innerHTML = '<button class="bchip"><b>+ break</b></button>'
+      add.innerHTML = '<button class="bchip"><b>' + tx('+ break') + '</b></button>'
       const btn = add.firstElementChild as HTMLButtonElement
-      btn.setAttribute('aria-label', 'Add a break after ' + (it.t || 'this task'))
+      btn.setAttribute('aria-label', tx('Add a break after {name}', { name: title(it) }))
       btn.onclick = () => openGap(next)
       r.append(add)
     }

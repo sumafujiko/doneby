@@ -14,6 +14,7 @@ import { $, esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { md } from '../settings/settings'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
+import { tx } from '../settings/lang'
 
 /** Save a text file: the Claude artifact's downloads, else a normal browser download. */
 export async function downloadText(name: string, text: string, type = 'application/json') {
@@ -37,13 +38,13 @@ export async function downloadText(name: string, text: string, type = 'applicati
     return false
   }
 }
-const copy = async (text: string, btn: HTMLElement | null, label = 'Copied ' + PX_CHECK) => {
+const copy = async (text: string, btn: HTMLElement | null, label = tx('Copied') + ' ' + PX_CHECK) => {
   try {
     await navigator.clipboard.writeText(text)
     if (btn) btn.innerHTML = label
     return true
   } catch (e) {
-    if (btn) btn.innerHTML = 'Copy failed'
+    if (btn) btn.innerHTML = tx('Copy failed')
     return false
   }
 }
@@ -84,7 +85,11 @@ export const copyTodayForAI = (btn: HTMLElement) =>
   )
 /** A prompt to plan a day with an AI, with my modules and the last week. */
 export const copyPlanningPrompt = (btn: HTMLElement) =>
-  copy(planningPrompt(modulesFile(), recentDays(7)), btn, 'Copied ' + PX_CHECK + ' paste it into your AI')
+  copy(
+    planningPrompt(modulesFile(), recentDays(7)),
+    btn,
+    tx('Copied') + ' ' + PX_CHECK + ' ' + tx('now paste it into your AI'),
+  )
 
 function recentDays(n: number) {
   return listDays()
@@ -123,11 +128,29 @@ let parsed: DonebyFile | null = null
 export function openImport(text?: string) {
   parsed = null
   box.innerHTML =
-    '<h4>Import a plan</h4><p class="hint">Paste a doneby file from an AI, or open one. <button class="lnk2" id="iHow">How to ask an AI</button></p>' +
-    '<textarea class="itx" id="iT" rows="7" spellcheck="false" placeholder=\'{"doneby": 1, "plan": {"items": [...]}}\' aria-label="doneby file"></textarea>' +
-    '<div class="iRow"><button id="iOpen">Open a file…</button><input type="file" id="iF" accept=".json,application/json" hidden></div>' +
+    '<h4>' +
+    tx('Import a plan') +
+    '</h4><p class="hint">' +
+    tx('Paste a doneby file from an AI, or open one.') +
+    ' <button class="lnk2" id="iHow">' +
+    tx('How to ask an AI') +
+    '</button></p>' +
+    '<textarea class="itx" id="iT" rows="7" spellcheck="false" placeholder=\'{"doneby": 1, "plan": {"items": [...]}}\' aria-label="' +
+    tx('doneby file') +
+    '"></textarea>' +
+    '<div class="iRow"><button id="iOpen">' +
+    tx('Open a file…') +
+    '</button><input type="file" id="iF" accept=".json,application/json" hidden></div>' +
     '<div id="iOut" class="iOut" aria-live="polite"></div>' +
-    '<div class="opts"><button class="p" id="iRep" disabled>Replace today<small>coffee and notes stay</small></button><button id="iApp" disabled>Add to the end of today</button><button id="cx">Cancel</button></div>'
+    '<div class="opts"><button class="p" id="iRep" disabled>' +
+    tx('Replace today') +
+    '<small>' +
+    tx('coffee and notes stay') +
+    '</small></button><button id="iApp" disabled>' +
+    tx('Add to the end of today') +
+    '</button><button id="cx">' +
+    tx('Cancel') +
+    '</button></div>'
   openSheet()
   const ta = $('iT')
   let tm = 0
@@ -149,7 +172,8 @@ export function openImport(text?: string) {
     const d = D()
     if (!armed && (d.startedAt || d.items.some(i => i.status !== 'todo'))) {
       armed = true
-      $('iRep').innerHTML = "Tap again<small>today's ticks and timer are replaced</small>"
+      $('iRep').innerHTML =
+        tx('Tap again') + '<small>' + tx('today’s ticks and timer are replaced') + '</small>'
       return
     }
     apply('replace')
@@ -175,18 +199,25 @@ function check(text: string) {
   try {
     x = parseLoose(text)
   } catch (e) {
-    out.innerHTML = '<p class="iErr">Not valid JSON: ' + esc((e as Error).message) + '</p>'
+    out.innerHTML =
+      '<p class="iErr">' +
+      tx('This is not a readable file: {why}', { why: esc((e as Error).message) }) +
+      '</p>'
     return
   }
   const r = checkFile(x)
   if (!r.ok) {
     out.innerHTML =
-      '<p class="iErr">This file needs fixing:</p><ul class="iErrs">' +
+      '<p class="iErr">' +
+      tx('This file needs fixing:') +
+      '</p><ul class="iErrs">' +
       r.errors
         .slice(0, 12)
         .map(e => '<li>' + esc(e) + '</li>')
         .join('') +
-      '</ul><p class="hint">Tip: paste these lines back to the AI that wrote it.</p>'
+      '</ul><p class="hint">' +
+      tx('Tip: paste these lines back to the AI that wrote it.') +
+      '</p>'
     return
   }
   parsed = r.file!
@@ -213,13 +244,13 @@ function check(text: string) {
         .join('') +
       '</ol>' +
       '<p class="iSum">' +
-      items.length +
-      ' cards · done by about <b>' +
-      hm(previewEnd(items, g)) +
-      '</b> if you start now' +
-      (f.plan.bed ? ' · bed ' + esc(f.plan.bed) : '') +
+      tx('{n} tasks · done by about {t} if you start now', {
+        n: items.length,
+        t: '<b>' + hm(previewEnd(items, g)) + '</b>',
+      }) +
+      (f.plan.bed ? ' · ' + tx('bed {t}', { t: esc(f.plan.bed) }) : '') +
       (f.plan.date && f.plan.date !== DATE
-        ? ' · written for ' + esc(f.plan.date) + ', goes into today'
+        ? ' · ' + tx('written for {day}, goes into today', { day: esc(f.plan.date) })
         : '') +
       '</p>'
     rep.disabled = app.disabled = false
@@ -227,19 +258,16 @@ function check(text: string) {
   if (mods.length)
     h +=
       '<p class="iSum">' +
-      (f.plan ? 'Also saves' : 'Saves') +
-      ' ' +
-      mods.length +
-      ' module' +
-      (mods.length > 1 ? 's' : '') +
+      tx(f.plan ? 'Also saves {n} activities' : 'Saves {n} activities', { n: mods.length }) +
       ': ' +
       mods.map(m => esc(m.name)).join(', ') +
       '</p>'
   if (!f.plan && mods.length) {
     app.disabled = false
-    app.textContent = 'Save the modules'
+    app.textContent = tx('Save the activities')
   }
-  if (!f.plan && !mods.length) h += '<p class="iErr">There is no plan in this file to put into today.</p>'
+  if (!f.plan && !mods.length)
+    h += '<p class="iErr">' + tx('There is no plan in this file to put into today.') + '</p>'
   out.innerHTML = h
 }
 function apply(mode: 'replace' | 'append') {
@@ -305,12 +333,18 @@ export function openExportDay() {
   const d = D()
   box.innerHTML =
     '<h4>' +
-    (S.drafting ? 'Export plan' : 'Export day') +
+    (S.drafting ? tx('Export plan') : tx('Export day')) +
     '</h4><p class="hint">' +
-    (S.drafting ? 'This plan' : 'This day\u2019s plan') +
-    ' as JSON: wake-up, tasks in order, finish, bedtime and buffer.</p>' +
-    '<div class="opts"><button class="p" id="xdDl">Download .json</button>' +
-    '<button id="xdCp">Copy JSON</button><button id="cx">Cancel</button></div>'
+    tx('As a file: wake-up, tasks in order, finish and bedtime.') +
+    '</p>' +
+    '<div class="opts"><button class="p" id="xdDl">' +
+    tx('Download .json') +
+    '</button>' +
+    '<button id="xdCp">' +
+    tx('Copy JSON') +
+    '</button><button id="cx">' +
+    tx('Cancel') +
+    '</button></div>'
   openSheet()
   $('xdDl').onclick = async () => {
     if (
@@ -324,9 +358,9 @@ export function openExportDay() {
   $('xdCp').onclick = async () => {
     try {
       await navigator.clipboard.writeText(dayPlanJSON())
-      $('xdCp').textContent = 'Copied'
+      $('xdCp').textContent = tx('Copied')
     } catch (e) {
-      $('xdCp').textContent = 'Copy failed'
+      $('xdCp').textContent = tx('Copy failed')
     }
   }
   $('cx').onclick = closeSheet

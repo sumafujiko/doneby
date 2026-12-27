@@ -32,7 +32,7 @@ import {
 } from '../../core/timeline'
 import { esc } from '../../core/util'
 import { render } from '../render'
-import { t } from '../settings/lang'
+import { t, tx } from '../settings/lang'
 import { resetDayNavPull, shouldShowNowMarker, syncDayNav } from './dayNav'
 import { renderEdge, renderFinishCut, renderFreeBands, renderTicks } from './edges'
 import {
@@ -151,7 +151,7 @@ function syncNowRootForView(list: HTMLElement, rows: HTMLElement[]): void {
     const nr = document.createElement('div')
     nr.id = 'nowRoot'
     nr.className = 'nowRoot'
-    nr.setAttribute('aria-label', 'Current time on the tree')
+    nr.setAttribute('aria-label', tx('Current time'))
     nr.innerHTML =
       '<div class="nrBar"><span class="nrPill"><i class="gem" aria-hidden="true"><b></b></i><span id="nrLbl">' +
       esc(t('nowRoot')) +

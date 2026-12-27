@@ -25,6 +25,7 @@ import { PX_CHECK } from '../../fx/icons'
 import { flipTo, type AnimEl } from '../../fx/text'
 import { bindSwipe } from '../now/swipeDone'
 import { openOnboarding } from './onboarding'
+import { t, tx } from '../settings/lang'
 
 /** The done/by wordmark using the Doto dot-matrix font and accented `/` (matching the app header's .brand). */
 const WORDMARK = (cls: string) =>
@@ -76,51 +77,89 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
 
   const el = document.createElement('section')
   el.id = 'landing'
-  el.setAttribute('aria-label', 'Welcome to doneby')
+  el.setAttribute('aria-label', tx('Welcome to doneby'))
   el.innerHTML =
     '<div class="ld-in">' +
     '<div class="ld-l">' +
     '<h1 class="ld-logo">' +
     WORDMARK('ld-word') +
     '</h1>' +
-    '<p class="ld-q">Know <mark class="ld-hi">when you’ll be done</mark>, then <mark class="ld-hi">get it done</mark>.</p>' +
-    '<p class="ld-b">Plan your day as a pixel tree. Every task, rep and break adds up to one live finish time.</p>' +
-    '<ul class="ld-pillars" aria-label="How doneby works">' +
-    '<li><b>01</b>map leaves</li>' +
-    '<li><b>02</b>see done by</li>' +
-    '<li><b>03</b>hit play</li>' +
+    '<p class="ld-q">' +
+    tx('Know {when}, then {done}.', {
+      when: '<mark class="ld-hi">' + tx('when you’ll be done') + '</mark>',
+      done: '<mark class="ld-hi">' + tx('get it done') + '</mark>',
+    }) +
+    '</p>' +
+    '<p class="ld-b">' +
+    tx('Plan your day as a pixel tree. Every task, set and break adds up to one live finish time.') +
+    '</p>' +
+    '<ul class="ld-pillars" aria-label="' +
+    tx('How doneby works') +
+    '">' +
+    '<li><b>01</b>' +
+    tx('add tasks') +
+    '</li>' +
+    '<li><b>02</b>' +
+    tx('see when you’re done') +
+    '</li>' +
+    '<li><b>03</b>' +
+    tx('press play') +
+    '</li>' +
     '</ul>' +
     '<div class="ld-acts">' +
     '<button type="button" class="ld-go" id="ldGo">' +
-    (revisit ? 'Back to my day' : 'Get started') +
+    tx(revisit ? 'Back to my day' : 'Get started') +
     ' <span aria-hidden="true">→</span></button>' +
-    (revisit ? '<button type="button" class="ld-sec" id="ldReplay">Replay intro</button>' : '') +
+    (revisit
+      ? '<button type="button" class="ld-sec" id="ldReplay">' + tx('Replay the first setup') + '</button>'
+      : '') +
     '</div>' +
-    '<small class="ld-f">Free · works offline · your plans stay on this device</small>' +
+    '<small class="ld-f">' +
+    tx('Free · works offline · your plans stay on this device') +
+    '</small>' +
     '</div>' +
-    '<div class="ld-r" aria-label="Interactive live Play mode example">' +
+    '<div class="ld-r" aria-label="' +
+    tx('Example day') +
+    '">' +
     '<div class="ld-bar">' +
     WORDMARK('ld-brand') +
     '<b class="ld-t dot" id="ldFin" aria-live="polite"></b>' +
     '<span class="ld-chip" id="ldChip" hidden></span>' +
     '<span class="ld-mode" aria-hidden="true">' +
     PX_PLAY +
-    'play</span>' +
-    '<button type="button" class="ld-reset" id="ldReset" aria-label="Reset the example" title="Reset">↺</button>' +
+    tx('play') +
+    '</span>' +
+    '<button type="button" class="ld-reset" id="ldReset" aria-label="' +
+    tx('Reset the example') +
+    '" title="' +
+    tx('Reset the example') +
+    '">↺</button>' +
     '</div>' +
     '<div class="ld-stage">' +
-    '<div class="cap capS on" aria-hidden="true"><i></i><b>wake up</b><small id="ldStart"></small></div>' +
-    '<div class="ld-list" id="ldTree" role="list" aria-label="Live Play mode example: swipe any leaf to finish it"></div>' +
+    '<div class="cap capS on" aria-hidden="true"><i></i><b>' +
+    t('wakeUp') +
+    '</b><small id="ldStart"></small></div>' +
+    '<div class="ld-list" id="ldTree" role="list" aria-label="' +
+    tx('Example day: swipe a task to finish it') +
+    '"></div>' +
     '<div class="ld-allDone" id="ldAllDone" hidden role="status">' +
     '<span class="ld-adChk" aria-hidden="true">' +
     PX_CHECK +
     '</span>' +
-    '<span class="ld-adTxt">All tasks finished</span>' +
-    '<button type="button" class="ld-adBtn" id="ldDoneReset">Replay</button>' +
+    '<span class="ld-adTxt">' +
+    tx('All tasks finished') +
+    '</span>' +
+    '<button type="button" class="ld-adBtn" id="ldDoneReset">' +
+    tx('Again') +
+    '</button>' +
     '</div>' +
     '<div class="cap capE" aria-hidden="true"><i></i><b>done/</b><small id="ldEnd"></small></div>' +
     '</div>' +
-    '<p class="ld-hint" aria-hidden="true"><span>swipe a leaf → it’s done</span><span>↺ start again</span></p>' +
+    '<p class="ld-hint" aria-hidden="true"><span>' +
+    tx('swipe a task → it’s done') +
+    '</span><span>↺ ' +
+    tx('start again') +
+    '</span></p>' +
     '</div></div>'
 
   document.body.appendChild(el)
@@ -141,9 +180,11 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
   const nowRootEl = document.createElement('div')
   nowRootEl.id = 'ldNowRoot'
   nowRootEl.className = 'nowRoot'
-  nowRootEl.setAttribute('aria-label', 'Current time on the example tree')
+  nowRootEl.setAttribute('aria-label', tx('Current time'))
   nowRootEl.innerHTML =
-    '<div class="nrBar"><span class="nrPill"><i class="gem" aria-hidden="true"><b></b></i><span>now</span><b id="ldNowTime">' +
+    '<div class="nrBar"><span class="nrPill"><i class="gem" aria-hidden="true"><b></b></i><span>' +
+    t('nowRoot') +
+    '</span><b id="ldNowTime">' +
     formatDemoMin(demo.startMin) +
     '</b></span></div>'
   const nowTimeEl = nowRootEl.querySelector<HTMLElement>('#ldNowTime')!
@@ -166,7 +207,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
 
     if (proj.allDone) {
       chipEl.hidden = false
-      chipEl.textContent = 'all done'
+      chipEl.textContent = tx('all done')
       chipEl.className = 'ld-chip ok'
     } else if (proj.deltaMin !== 0) {
       chipEl.hidden = false
@@ -215,7 +256,9 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
           '<span class="tick" aria-hidden="true">' +
           PX_CHECK +
           '</span>' +
-          '<span class="ld-how" aria-hidden="true">swipe →</span>' +
+          '<span class="ld-how" aria-hidden="true">' +
+          t('swipeCue') +
+          ' →</span>' +
           '</div>'
         const own = row,
           leafEl = row.querySelector<HTMLElement>('.it')!,
@@ -251,20 +294,22 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
       card.style.setProperty('--lh', leafPx(task) + 'px')
       card.setAttribute(
         'aria-label',
-        task.title +
+        tx(task.title) +
           ', ' +
           tp.durLabel +
-          (task.done ? ', done' : isCur ? ', active now' : ', starts ' + tp.startLabel) +
-          (task.done ? '. Tap or press Space to take it back.' : '. Swipe or press Space to finish it.'),
+          ', ' +
+          (task.done ? tx('done') : isCur ? tx('now') : tx('starts {t}', { t: tp.startLabel })) +
+          '. ' +
+          tx(task.done ? 'Tap or press Space to take it back.' : 'Swipe or press Space to finish it.'),
       )
       card.setAttribute('aria-pressed', String(task.done))
 
       row.querySelector<HTMLElement>('.ic')!.textContent = task.icon || '•'
-      row.querySelector<HTMLElement>('.tn')!.textContent = task.title
+      row.querySelector<HTMLElement>('.tn')!.textContent = tx(task.title)
       row.querySelector<HTMLElement>('.tm b')!.textContent = task.done
         ? 'done'
         : isCur
-          ? 'now'
+          ? t('nowRoot')
           : tp.startLabel
       row.querySelector<HTMLElement>('.tm .ln')!.textContent = tp.durLabel
       orderedRows.push(row)

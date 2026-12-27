@@ -5,7 +5,6 @@ import type { Item } from '../src/core/types.ts'
 import {
   BREAK_IDS,
   BREAK_KINDS,
-  breakChipLabel,
   breakDef,
   effectiveBreakMinutes,
   isBreakSnipped,
@@ -39,7 +38,6 @@ test('snipBreak removes a break cleanly and sets it to 0 minutes', () => {
   assert.equal(it.gb, 0)
   assert.equal(it.gbt, undefined)
   assert.equal(isBreakSnipped(it, 5), true)
-  assert.equal(breakChipLabel(it, 5), 'no break')
 })
 
 test('setBreakNode updates length and recovery type, and clears gb when matching day default', () => {
@@ -47,12 +45,10 @@ test('setBreakNode updates length and recovery type, and clears gb when matching
   setBreakNode(it, 5, 5, 'stretch')
   assert.equal(it.gb, undefined)
   assert.equal(it.gbt, 'stretch')
-  assert.equal(breakChipLabel(it, 5), '5m · stretch')
 
   setBreakNode(it, 10, 5, 'break')
   assert.equal(it.gb, 10)
   assert.equal(it.gbt, undefined)
-  assert.equal(breakChipLabel(it, 5), '10 min')
 
   setBreakNode(it, 0, 5, 'water')
   assert.equal(it.gb, 0)

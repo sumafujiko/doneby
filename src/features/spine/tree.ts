@@ -11,7 +11,7 @@ import { $, esc, q } from '../../core/util'
 import { openPlans } from '../plans/plans'
 import { render } from '../render'
 import { requestNotificationPermissionOnce } from '../now/alerts'
-import { t } from '../settings/lang'
+import { t, tx } from '../settings/lang'
 import { openAdd } from '../sheets/add'
 import { bindRows } from './bind'
 import { keepShell, openShell } from './create'
@@ -30,7 +30,11 @@ function renderEmpty(list: HTMLElement) {
   // a day that is over with nothing on it: a quiet note, nothing to add (past days are view-only)
   if (isViewingPast()) {
     list.innerHTML =
-      '<div class="empty pastEmpty"><p class="dot">nothing recorded</p><p class="hint">This day has no saved activities.</p></div>'
+      '<div class="empty pastEmpty"><p class="dot">' +
+      tx('nothing recorded') +
+      '</p><p class="hint">' +
+      tx('This day has no saved activities.') +
+      '</p></div>'
     return
   }
   // nothing planned yet: one ghost leaf on the trunk to tap. Its shape and entrance follow the chosen scale (Day: an
@@ -44,7 +48,7 @@ function renderEmpty(list: HTMLElement) {
     esc(t('firstTaskQ')) +
     '</span></button>' +
     (Array.isArray(S.set.day) && S.set.day.length
-      ? '<button class="fromDay" id="emptyDay">or start from your saved day</button>'
+      ? '<button class="fromDay" id="emptyDay">' + tx('or start from your saved day') + '</button>'
       : '') +
     '<button class="loadP" id="emptyPlans">&#9707; ' +
     esc(t('loadPlanOrGroup')) +
@@ -232,8 +236,14 @@ function keepSectionEnds(
       el.setAttribute(
         'aria-label',
         time
-          ? `${sec.name} section finish ${time}, ${sec.doneCount} of ${sec.count} done`
-          : `${sec.name} section, ${sec.doneCount} of ${sec.count} done`,
+          ? sec.name +
+              ', ' +
+              t('finish') +
+              ' ' +
+              time +
+              ', ' +
+              t('doneCount', { n: sec.doneCount, m: sec.count })
+          : sec.name + ', ' + t('doneCount', { n: sec.doneCount, m: sec.count }),
       )
       const timeHtml =
         sec.doneByMs != null
@@ -246,9 +256,13 @@ function keepSectionEnds(
       const ungrpHtml = !play
         ? '<button type="button" class="seUngrp" data-ungrp="' +
           esc(ungrpKey) +
-          '" aria-label="Ungroup ' +
-          esc(sec.name) +
-          '" title="Ungroup all">ungroup</button>'
+          '" aria-label="' +
+          tx('Ungroup {name}', { name: esc(sec.name) }) +
+          '" title="' +
+          tx('Ungroup all') +
+          '">' +
+          tx('ungroup') +
+          '</button>'
         : ''
       el.innerHTML =
         '<div class="sePill">' +

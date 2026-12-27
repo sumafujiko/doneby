@@ -9,7 +9,6 @@ import {
   awakeDurationMinutes,
   circularMinuteDiff,
   daylightArcForClock,
-  formatAwakeDuration,
   hhmmToMinutes,
   hourLabels24,
   lerpMinutes,
@@ -22,7 +21,9 @@ import {
   sleepDurationMinutes,
 } from '../../core/clockMath'
 import { S } from '../../core/state'
+import { hmin } from '../../core/time'
 import type { City } from '../../core/sun'
+import { tx } from '../settings/lang'
 
 export interface WakeBedClockOptions {
   wakeTime: string
@@ -101,8 +102,16 @@ export function mountWakeBedClock(host: HTMLElement, opts: WakeBedClockOptions):
   host.innerHTML =
     '<div class="ob-clkWrap">' +
     '<div class="ob-clkInputs">' +
-    '<label class="ob-clkFld wake"><span>☀ wake</span><input class="tin" id="clkWakeIn" type="text" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="Usual wake-up time, 24-hour HH:MM"></label>' +
-    '<label class="ob-clkFld bed"><span>☾ bed</span><input class="tin" id="clkBedIn" type="text" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="Usual bedtime, 24-hour HH:MM"></label>' +
+    '<label class="ob-clkFld wake"><span>' +
+    tx('☀ wake') +
+    '</span><input class="tin" id="clkWakeIn" type="text" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="' +
+    tx('Usual wake-up time, 24-hour HH:MM') +
+    '"></label>' +
+    '<label class="ob-clkFld bed"><span>' +
+    tx('☾ bed') +
+    '</span><input class="tin" id="clkBedIn" type="text" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="' +
+    tx('Usual bedtime, 24-hour HH:MM') +
+    '"></label>' +
     '</div>' +
     '<div class="ob-clkDial" id="obClkDial">' +
     '<svg class="ob-clkSvg" viewBox="' +
@@ -131,8 +140,12 @@ export function mountWakeBedClock(host: HTMLElement, opts: WakeBedClockOptions):
     '<small class="ob-clkSleepT" id="clkSleepT"></small>' +
     '<small class="ob-clkSun" id="clkSun"></small>' +
     '</div>' +
-    '<button type="button" class="ob-clkH wake" id="clkWakeH" role="slider" aria-label="Usual wake-up time" aria-valuemin="0" aria-valuemax="1425">☀</button>' +
-    '<button type="button" class="ob-clkH bed" id="clkBedH" role="slider" aria-label="Usual bedtime" aria-valuemin="0" aria-valuemax="1425">☾</button>' +
+    '<button type="button" class="ob-clkH wake" id="clkWakeH" role="slider" aria-label="' +
+    tx('Usual wake-up time') +
+    '" aria-valuemin="0" aria-valuemax="1425">☀</button>' +
+    '<button type="button" class="ob-clkH bed" id="clkBedH" role="slider" aria-label="' +
+    tx('Usual bedtime') +
+    '" aria-valuemin="0" aria-valuemax="1425">☾</button>' +
     '</div>' +
     '</div>'
 
@@ -160,8 +173,8 @@ export function mountWakeBedClock(host: HTMLElement, opts: WakeBedClockOptions):
     dawnPath.setAttribute('d', sky.dawn ? arcPath24h(CX, CY, R_SKY, sky.dawn[0], sky.dawn[1]) : '')
     duskPath.setAttribute('d', sky.dusk ? arcPath24h(CX, CY, R_SKY, sky.dusk[0], sky.dusk[1]) : '')
     dayPath.setAttribute('d', sky.daylight ? arcPath24h(CX, CY, R_SKY, sky.daylight[0], sky.daylight[1]) : '')
-    if (sky.polarNight) sunEl.textContent = 'polar night'
-    else if (sky.polarDay) sunEl.textContent = 'midnight sun'
+    if (sky.polarNight) sunEl.textContent = tx('polar night')
+    else if (sky.polarDay) sunEl.textContent = tx('midnight sun')
     else if (sky.riseMin != null && sky.setMin != null) {
       sunEl.textContent = ''
       if (city) {
@@ -197,10 +210,10 @@ export function mountWakeBedClock(host: HTMLElement, opts: WakeBedClockOptions):
     chord.setAttribute('x2', bp.x.toFixed(1))
     chord.setAttribute('y2', bp.y.toFixed(1))
 
-    spanEl.textContent = formatAwakeDuration(awakeDurationMinutes(wakeMin, bedMin))
+    spanEl.textContent = tx('{t} awake', { t: hmin(awakeDurationMinutes(wakeMin, bedMin)) })
     rangeEl.textContent = `${wakeStr} → ${bedStr}`
     const sl = sleepDurationMinutes(wakeMin, bedMin)
-    sleepEl.textContent = 'sleep ~' + Math.floor(sl / 60) + 'h' + (sl % 60 ? ' ' + (sl % 60) + 'm' : '')
+    sleepEl.textContent = tx('sleep about {t}', { t: hmin(sl) })
     dialEl.classList.toggle('short', sl < 6 * 60)
 
     wakeBtn.setAttribute('aria-valuenow', String(wakeMin))

@@ -12,6 +12,7 @@ import { S } from '../../core/state'
 import { writeRest, writeTimer } from '../../core/store'
 import { pad } from '../../core/time'
 import { beep, ding, warnChime } from '../../fx/sound'
+import { tx } from '../settings/lang'
 
 const fmtClock = (ms: number) => {
   const neg = ms < 0,
@@ -209,11 +210,19 @@ export function checkAlertsAndTitle() {
       const tName = info(lc).t
       if (step.fireWarn) {
         warnChime()
-        sendNotification('1 min left · ' + tName, 'Almost done with ' + tName, 'doneby-warn-' + S.timer.id)
+        sendNotification(
+          tx('1 min left · {name}', { name: tName }),
+          tx('Almost done with {name}', { name: tName }),
+          'doneby-warn-' + S.timer.id,
+        )
       }
       if (step.fireEnd) {
         beep(3)
-        sendNotification('Nice, take a break', tName + ' finished', 'doneby-end-' + S.timer.id)
+        sendNotification(
+          tx('Nice, take a break'),
+          tx('{name} finished', { name: tName }),
+          'doneby-end-' + S.timer.id,
+        )
       }
     }
   }
@@ -234,11 +243,19 @@ export function checkAlertsAndTitle() {
       const tName = info(lc).t
       if (step.fireWarn) {
         warnChime()
-        sendNotification('1 min left · Rest', tName + ' is up next', 'doneby-rest-warn-' + S.rest.itemId)
+        sendNotification(
+          tx('1 min of rest left'),
+          tx('{name} is up next', { name: tName }),
+          'doneby-rest-warn-' + S.rest.itemId,
+        )
       }
       if (step.fireEnd) {
         ding(false)
-        sendNotification('Back to it', tName + ' is ready', 'doneby-rest-end-' + S.rest.itemId)
+        sendNotification(
+          tx('Back to it'),
+          tx('{name} is ready', { name: tName }),
+          'doneby-rest-end-' + S.rest.itemId,
+        )
         if (isViewingToday() && onRestEndRender) onRestEndRender()
       }
     }

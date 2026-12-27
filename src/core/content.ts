@@ -34,8 +34,8 @@ export const DEF: Record<string, CardDef> = {
     reps: 3,
     w: 'major',
     ic: '📖',
-    d: 'Phone away. One rep at a time.',
-    s: ['One 10-minute rep', 10],
+    d: 'Phone away. One set at a time.',
+    s: ['One 10-minute set', 10],
   },
 }
 export const GENERAL: string[] = ['brk', 'shower', 'med', 'walk', 'read']

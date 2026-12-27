@@ -218,6 +218,7 @@
   .ob-clkCenter {
     position: absolute;
     inset: 24%;
+    word-break: keep-all;
     display: grid;
     place-content: center;
     text-align: center;
@@ -225,6 +226,8 @@
     pointer-events: none;
   }
   .ob-clkSpan {
+    max-width: 96px;
+    margin: 0 auto;
     font:
       900 19px/1.05 'Doto',
       'Space Mono',

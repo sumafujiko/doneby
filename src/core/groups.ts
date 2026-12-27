@@ -212,7 +212,7 @@ export function validateConsecutiveSelection(
     return {
       ok: false,
       reason: 'too-few',
-      message: 'Pick at least 2 consecutive activities to make a group.',
+      message: 'Pick at least 2 tasks next to each other.',
       items: [],
       startIndex: -1,
       endIndex: -1,
@@ -230,7 +230,7 @@ export function validateConsecutiveSelection(
       return {
         ok: false,
         reason: 'invalid-item',
-        message: 'Only active activities on the spine can be grouped.',
+        message: 'Only tasks still to do can be grouped.',
         items: [],
         startIndex: -1,
         endIndex: -1,
@@ -248,7 +248,7 @@ export function validateConsecutiveSelection(
     return {
       ok: false,
       reason: 'too-few',
-      message: 'Pick at least 2 consecutive activities to make a group.',
+      message: 'Pick at least 2 tasks next to each other.',
       items: picked,
       startIndex,
       endIndex,
@@ -259,7 +259,7 @@ export function validateConsecutiveSelection(
     return {
       ok: false,
       reason: 'non-consecutive',
-      message: 'Grouped activities must be next to each other on the spine.',
+      message: 'Grouped tasks must be next to each other.',
       items: picked,
       startIndex,
       endIndex,

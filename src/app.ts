@@ -42,6 +42,7 @@ import { initImportDrop, openExportDay } from './features/io/io'
 import { openApply, openNewPlan } from './features/spine/draft'
 import { progBar, renderList, repTick } from './features/spine/tree'
 import { bindMode } from './features/spine/mode'
+import { shortDay, tx } from './features/settings/lang'
 
 loadAll()
 // once onboarded, an empty today opens in the plan creator (Edit mode) rather than editing today live
@@ -52,13 +53,13 @@ if (S.set.onboarded && !hasPlan()) {
 setAlertRenderHook(renderNow)
 initAlerts()
 onSaveStatus(t => {
-  $('saveState').textContent = t
+  $('saveState').textContent = t.startsWith('saved ') ? tx('saved {t}', { t: t.slice(6) }) : tx(t)
 })
 
 const dt = parseLocalDate(LIVE_DATE)
 const dateEl = $('date')
-dateEl.textContent = dt.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
-dateEl.title = 'Open calendar & day history'
+dateEl.textContent = shortDay(dt)
+dateEl.title = tx('Open calendar & day history')
 dateEl.onclick = () => openStats('calendar')
 $('lvB').onclick = () => ($('plist').hidden ? openPlist() : closePlist())
 $('plX').onclick = closePlist
@@ -184,7 +185,7 @@ $('addBtn').onclick = () => {
 
 $('menuBtn').onclick = () => openSettings()
 
-$('cHome').onclick = () => logCup({ t: Date.now(), w: 'Home', dr: 'Home coffee', p: 0 }, $('cHome'))
+$('cHome').onclick = () => logCup({ t: Date.now(), w: 'Home', dr: tx('Home coffee'), p: 0 }, $('cHome'))
 $('cCafe').onclick = () => openCafePick()
 $('wrapNote').addEventListener('change', saveNote)
 $('tidy').addEventListener('change', () => {

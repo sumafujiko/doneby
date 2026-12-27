@@ -7,6 +7,7 @@ import type { TimeSpan } from '../../core/timeline'
 import { $ } from '../../core/util'
 import { ADD_EARLIER, openAdd, setAddAt } from '../sheets/add'
 import { scaleState, tIn, yIn, type Seg } from './scaleState'
+import { t, tx } from '../settings/lang'
 
 export interface TickRenderOpts {
   dayStartMs: number
@@ -82,7 +83,7 @@ export function renderEdge(
   el.style.height = h + 'px'
   el.hidden = h < 8
   el.classList.toggle('roomy', h >= 110)
-  el.setAttribute('aria-label', before ? 'Add a task earlier in the day' : 'Add a task later in the day')
+  el.setAttribute('aria-label', tx(before ? 'Add a task earlier in the day' : 'Add a task later in the day'))
   // redrawn every minute: the hint stays where the pointer left it
   const hint = el.querySelector('.tapAdd')?.outerHTML
   el.innerHTML =
@@ -90,7 +91,7 @@ export function renderEdge(
     '<span class="hrs">' +
     renderTicks(segs, t0, t1, tickOpts) +
     '</span>' +
-    (hint || '<span class="tapAdd" aria-hidden="true">+ add</span>')
+    (hint || '<span class="tapAdd" aria-hidden="true">' + tx('+ add') + '</span>')
   // snap to the quarter hour
   const at = (yy: number) => Math.round((tIn(segs, yy) ?? t0) / 9e5) * 9e5
   el.onpointermove = e => {
@@ -98,7 +99,7 @@ export function renderEdge(
       yy = e.clientY - r.top
     const tag = el!.querySelector<HTMLElement>('.tapAdd')!
     tag.style.top = Math.round(yy) + 'px'
-    tag.textContent = '+ add at ' + hm(at(yy))
+    tag.textContent = '+ ' + tx('Add at {t}', { t: hm(at(yy)) })
   }
   el.onclick = e => {
     const r = el!.getBoundingClientRect()
@@ -126,7 +127,11 @@ const formatSpan = (ms: number) => {
  */
 export function renderFinishCut(last: number, bed: number): string {
   if (!freeShown()) return ''
-  return '<span class="finCut" title="' + formatSpan(bed - last) + ' free until bed ' + hm(bed) + '"></span>'
+  return (
+    '<span class="finCut" title="' +
+    tx('{t} free until bedtime {bed}', { t: formatSpan(bed - last), bed: hm(bed) }) +
+    '"></span>'
+  )
 }
 
 /**
@@ -161,7 +166,9 @@ export function renderFreeBands(list: HTMLElement, windows: TimeSpan[]): void {
         Math.round(y0 - top) +
         'px;height:' +
         Math.round(y1 - y0) +
-        'px"><span>free · ' +
+        'px"><span>' +
+        t('freeTime') +
+        ' · ' +
         formatSpan(w.t1 - w.t0) +
         '</span></i>'
       )

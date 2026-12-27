@@ -10,6 +10,7 @@ import { hm } from '../../core/time'
 import { $, uid } from '../../core/util'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { render } from '../render'
+import { tx } from '../settings/lang'
 
 const realTasks = (d: Day) => d.items.filter(i => i.status !== 'dropped' && !i.draft)
 
@@ -52,7 +53,9 @@ function sheet(
           '<button id="' + id + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + label + '</button>',
       )
       .join('') +
-    '<button id="cx">Cancel</button></div>'
+    '<button id="cx">' +
+    tx('Cancel') +
+    '</button></div>'
   openSheet()
   for (const id in on) $(id).onclick = on[id]
   $('cx').onclick = closeSheet
@@ -63,7 +66,7 @@ function sheet(
 export function openApply(src?: Day) {
   const draft = src || D()
   if ((!src && !S.drafting) || !realTasks(draft).length) {
-    sheet('Nothing to apply yet', 'Add something to the plan first.', [], {})
+    sheet(tx('This plan is empty'), tx('Add a task to it first.'), [], {})
     return
   }
   const today = liveDay()
@@ -85,22 +88,29 @@ export function openApply(src?: Day) {
   const askTiming = (how: 'replace' | 'append') => {
     if (!late) return finish(how, 'keep')
     sheet(
-      'Your plan starts at ' + hm(startAt) + '',
-      'That time has already passed today. Keep the plan’s clock times, or start it now and let everything follow?',
+      tx('Your plan starts at {t}', { t: hm(startAt) }),
+      tx('That time has already passed today. Start it now, or keep the plan’s times?'),
       [
-        ['apNow', 'Start now<small>first task begins at ' + hm(Date.now()) + '</small>', 'p'],
-        ['apKeep', 'Keep plan times<small>starts at ' + hm(startAt) + '</small>'],
+        [
+          'apNow',
+          tx('Start now') + '<small>' + tx('first task begins at {t}', { t: hm(Date.now()) }) + '</small>',
+          'p',
+        ],
+        [
+          'apKeep',
+          tx('Keep the plan’s times') + '<small>' + tx('starts {t}', { t: hm(startAt) }) + '</small>',
+        ],
       ],
       { apNow: () => finish(how, 'now'), apKeep: () => finish(how, 'keep') },
     )
   }
   if (!open) return askTiming('replace')
   sheet(
-    'Today already has ' + open + ' task' + (open > 1 ? 's' : ''),
-    'Replace them with this plan, or add the plan after them? Finished tasks stay either way.',
+    tx(open === 1 ? 'Today already has 1 task' : 'Today already has {n} tasks', { n: open }),
+    tx('Replace them with this plan, or add the plan after them? Finished tasks stay either way.'),
     [
-      ['apRep', 'Replace today’s tasks', 'p'],
-      ['apAdd', 'Add after them'],
+      ['apRep', tx('Replace today’s tasks'), 'p'],
+      ['apAdd', tx('Add after them')],
     ],
     { apRep: () => askTiming('replace'), apAdd: () => askTiming('append') },
   )
@@ -119,7 +129,13 @@ export function openPlayPick() {
   plans.forEach((p, i) => {
     btns.push([
       'ppS' + i,
-      (p.icon ? p.icon + ' ' : '') + p.name + '<small>saved plan · ' + p.items.length + ' tasks</small>',
+      (p.icon ? p.icon + ' ' : '') +
+        p.name +
+        '<small>' +
+        tx('saved plan') +
+        ' · ' +
+        tx(p.items.length === 1 ? '{n} task' : '{n} tasks', { n: p.items.length }) +
+        '</small>',
       i === 0 ? 'p' : undefined,
     ])
     on['ppS' + i] = () =>
@@ -133,7 +149,10 @@ export function openPlayPick() {
   if (draft) {
     btns.push([
       'ppDraft',
-      'The plan in Edit mode<small>not saved yet · put it on today and play</small>',
+      tx('The plan you are editing') +
+        '<small>' +
+        tx('not saved yet · put it on today and play') +
+        '</small>',
       plans.length ? undefined : 'p',
     ])
     on.ppDraft = () => openApply()
@@ -141,14 +160,17 @@ export function openPlayPick() {
   if (today) {
     btns.push([
       'ppToday',
-      'Keep playing today as it is<small>' + realTasks(liveDay()).length + ' tasks already on today</small>',
+      tx('Play today as it is') +
+        '<small>' +
+        tx(realTasks(liveDay()).length === 1 ? '{n} task' : '{n} tasks', { n: realTasks(liveDay()).length }) +
+        '</small>',
     ])
     on.ppToday = () => {
       closeSheet()
       exitDraft()
     }
   }
-  sheet('Play a plan', 'Pick a saved plan to run today. Your Edit mode plan stays as it is.', btns, on)
+  sheet(tx('Play a plan'), tx('Pick a plan to use today. The plan you are editing stays as it is.'), btns, on)
 }
 
 /** Start a blank plan (asks first when there is something in the draft). */
@@ -163,9 +185,9 @@ export function openNewPlan() {
   }
   if (!realTasks(D()).length && D().planStart === undefined) return go()
   sheet(
-    'Make a new plan?',
-    'Starts a blank plan in Edit mode and clears the one there now. Today and your saved plans are not changed.',
-    [['npGo', 'Make a new plan', 'p']],
+    tx('Make a new plan?'),
+    tx('This clears the plan you are editing. Today and your saved plans do not change.'),
+    [['npGo', tx('Make a new plan'), 'p']],
     {
       npGo: go,
     },

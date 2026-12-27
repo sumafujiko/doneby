@@ -662,10 +662,10 @@ test('resolveDayCapState isolates bedtime/finish per day, scopes sleep/wake anim
   assert.equal(futureEmpty.animateWake, false)
   assert.equal(futureEmpty.animateSleep, false)
   assert.equal(futureEmpty.charged, false)
-  assert.equal(futureEmpty.finishText, 'unplanned')
+  assert.equal(futureEmpty.finishText, 'no tasks')
   assert.ok(futureEmpty.finishText !== '--:--')
   assert.equal(futureEmpty.bedOver, false)
-  assert.equal(futureEmpty.bedSubText, '14h 00m open')
+  assert.equal(futureEmpty.bedSubText, '14h 00m free')
 
   // 7. Future day with planned items -> accurate finish & free time, still no sleep/wake live animations
   const futurePlanned = resolveDayCapState({
@@ -745,7 +745,7 @@ test('formatDayBannerMeta summarizes past, today, and future days cleanly', asyn
   const yest = yestDt.getFullYear() + '-' + pad2(yestDt.getMonth() + 1) + '-' + pad2(yestDt.getDate())
 
   assert.equal(formatDayBannerMeta(LIVE_DATE), 'today')
-  assert.equal(formatDayBannerMeta(tmr), 'empty plan')
+  assert.equal(formatDayBannerMeta(tmr), 'nothing planned')
   assert.equal(formatDayBannerMeta(yest), 'no record')
 
   writeDay(yest, {

@@ -1,28 +1,64 @@
 // Live UI localisation applier (English, Japanese, German — Phase 10).
 import { langId, localeTag, tr, type Lang, type MsgKey } from '../../core/i18n'
 import { S } from '../../core/state'
-import { txt } from '../../core/texts'
+import { TEXTS, txt } from '../../core/texts'
 import { $, q } from '../../core/util'
+import { localiseBuiltins } from './builtins'
 
 export const curLang = (): Lang => langId(S.set.lang)
 export const t = (key: MsgKey, params?: Record<string, string | number>) => tr(curLang(), key, params)
 /** The app's own sentences, written in English where they are used and translated in core/texts.ts. */
 export const tx = (en: string, params?: Record<string, string | number>) => txt(curLang(), en, params)
 
-/** Apply the active language to static shell labels, document lang, and the locale-formatted date. */
+/** A date as "Tue, 15 Dec", in the app's language. */
+export const shortDay = (d: Date) =>
+  d.toLocaleDateString(localeTag(curLang()), { weekday: 'short', day: 'numeric', month: 'short' })
+
+/** The page's own labels (index.html): each keeps its English, so it can change language and back. */
+let statics: { en: string; was: string; get: () => string; set: (s: string) => void }[] | null = null
+function collectStatic() {
+  const out: NonNullable<typeof statics> = []
+  const add = (text: string, get: () => string, set: (s: string) => void) => {
+    // a leading symbol stays ("✓ use this plan today")
+    const [, mark, en] = /^([^\p{L}+]*)(.*)$/su.exec(text.trim())!
+    if (TEXTS[en]) out.push({ en, was: get(), get, set: s => set(mark + s) })
+  }
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const node = n as Text
+    if (node.parentElement!.closest('#brand, .doneMk')) continue // the logo
+    add(
+      node.data.replace(/\s+/g, ' '),
+      () => node.data,
+      s => (node.data = s),
+    )
+  }
+  for (const a of ['aria-label', 'title', 'placeholder'])
+    document.querySelectorAll('body [' + a + ']').forEach(el =>
+      add(
+        el.getAttribute(a)!,
+        () => el.getAttribute(a) || '',
+        s => el.setAttribute(a, s),
+      ),
+    )
+  return out
+}
+function applyStatic() {
+  statics ||= collectStatic()
+  for (const s of statics) {
+    // changed by the app since: it says that itself
+    if (s.get() !== s.was) continue
+    s.set(tx(s.en))
+    s.was = s.get()
+  }
+}
+
+/** Apply the active language to static shell labels, built-in names and the document's language. */
 export function applyLang() {
   const lang = curLang()
   document.documentElement.lang = lang
-
-  const dt = new Date()
-  const dateEl = $('date')
-  if (dateEl) {
-    dateEl.textContent = dt.toLocaleDateString(localeTag(lang), {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-    })
-  }
+  localiseBuiltins()
+  applyStatic()
 
   const lv = $('lvB')
   if (lv) {

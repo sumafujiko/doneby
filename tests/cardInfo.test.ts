@@ -40,5 +40,5 @@ test('a built-in card shows its own description when it has one, else the built-
 })
 
 test('a shrunk card still says what it is a smaller version of', () => {
-  assert.equal(info(card({ d: 'Oats', shrunk: true, t: 'Quick bite' })).d, 'Smaller version of: Breakfast')
+  assert.equal(info(card({ d: 'Oats', shrunk: true, t: 'Quick bite' })).d, 'Breakfast → Quick bite')
 })

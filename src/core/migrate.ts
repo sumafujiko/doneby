@@ -82,7 +82,7 @@ export function migrate(d: Day) {
     const df: { w?: Item['w']; ic?: string; t?: string } = DEF[i.k] || EXTRAS.find(x => x.t === i.t) || {}
     if (!i.w) i.w = df.w || 'major'
     if (i.ic == null) i.ic = df.ic || ''
-    if (!i.t) i.t = df.t || 'Activity'
+    if (!i.t && !i.draft) i.t = df.t || 'Activity'
   })
   // legacy Day.coffee stays readable and populates a Coffee module leaf's count detail when present
   if (d.coffee && d.coffee.length) syncCoffeeLeaf(d, false)
