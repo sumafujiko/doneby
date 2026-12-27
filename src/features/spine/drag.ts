@@ -1,10 +1,11 @@
 // Vertical drag-to-reorder on the spine: uproot pop, ghost slot, dust trail, cancel zone, drop graft, and commit.
 import type { Item } from '../../core/types'
 import { groupByDrop, reconcileGroups } from '../../core/groups'
-import { D, cur, isViewingPast, tOf, tid, title, validPin } from '../../core/plan'
+import { D, cur, isViewingPast, tOf, tid, startIf, title, validPin } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { $, esc, q } from '../../core/util'
+import { hm } from '../../core/time'
 import { questSignal } from '../onboarding/quest'
 import { render } from '../render'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
@@ -188,6 +189,18 @@ function createBondTracker(r: HTMLElement, enabled: boolean) {
   return { update, clear, getTarget: () => target }
 }
 
+/** The clock time a leaf dropped at `y` (screen) is pinned to, or null where a drop only changes the order. */
+function pinAt(list: HTMLElement, r: HTMLElement, it: Item, y: number): number | null {
+  if (!document.body.classList.contains('scaled')) return null
+  const lr = list.getBoundingClientRect(),
+    above = y < lr.top,
+    // past done, into the free hours below the plan: pinned there too, and done moves with it
+    below = y > lr.bottom,
+    t = timeAt(y + scrollY)
+  if (t === null || !(above || below || typeof it.at === 'number')) return null
+  return Math.round(t / 9e5) * 9e5
+}
+
 /** Apply clock pinning (scaled view) or flow unpinning (overview) after a vertical drag lands. */
 function applyDropPin(
   list: HTMLElement,
@@ -198,16 +211,11 @@ function applyDropPin(
 ) {
   if (!moved || !it) return
   if (ev && document.body.classList.contains('scaled')) {
-    const lr = list.getBoundingClientRect(),
-      above = ev.clientY < lr.top,
-      // past done, into the free hours below the plan: pinned there too, and done moves with it
-      below = ev.clientY > lr.bottom,
-      t = timeAt(ev.clientY + scrollY)
-    if (t !== null && (above || below || typeof it.at === 'number')) {
+    const want = pinAt(list, r, it, ev.clientY)
+    if (want !== null) {
       // never under the leaf above it: a drop inside another leaf's time snaps to just after it ends
       const order = [...list.querySelectorAll<HTMLElement>(':scope > .row[data-id]')].map(x => x.dataset.id!)
-      const want = Math.round(t / 9e5) * 9e5,
-        ok = validPin(it.id, want, order)
+      const ok = validPin(it.id, want, order)
       it.at = ok
       if (ok !== want) nope(r)
     }
@@ -268,8 +276,21 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   list.insertBefore(ghost, r)
   const cz = document.createElement('div')
   cz.className = 'cancelz'
-  cz.innerHTML = '<span>✕ drop here to cancel · esc</span>'
+  cz.innerHTML = '<span>✕ drop here to put it back</span>'
   document.body.appendChild(cz)
+  // the time on the leaf follows the drag: what it says is where it lands
+  const dragged = D().items.find(i => i.id === r.dataset.id),
+    clock = wasDone ? null : q<HTMLElement>(':scope > .it > .tm b', r),
+    clock0 = clock?.innerHTML ?? ''
+  const showTime = (y: number) => {
+    if (!clock || !dragged) return
+    const order = [...list.children]
+      .filter(x => x !== r && (x === ghost || (x as HTMLElement).dataset.id))
+      .map(x => (x === ghost ? dragged.id : (x as HTMLElement).dataset.id!))
+    const want = pinAt(list, r, dragged, y),
+      start = startIf(order, dragged.id, want === null ? undefined : validPin(dragged.id, want, order))
+    if (start !== undefined && clock.textContent !== hm(start)) clock.textContent = hm(start)
+  }
   let cancelled = false
   markNearestToGhost(list, ghost, r)
   const escK = (ev: KeyboardEvent) => {
@@ -297,8 +318,13 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   const bond = createBondTracker(r, !wasDone && !document.body.classList.contains('play'))
   let detachPointer = () => {}
 
+  // a corner, not the whole bottom edge: that is where you drag to go further down
+  const onCancel = (ev: PointerEvent) => {
+    const b = cz.getBoundingClientRect()
+    return ev.clientY > b.top && ev.clientX < b.right
+  }
   const mv = (ev: PointerEvent) => {
-    cz.classList.toggle('hot', ev.clientY > innerHeight - 70)
+    cz.classList.toggle('hot', onCancel(ev))
     const vel = ev.clientY - lastY
     lastY = ev.clientY
     r.style.transform = 'rotate(' + Math.max(-0.8, Math.min(0.8, vel * 0.12)) + 'deg)'
@@ -367,11 +393,13 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
             })
         })
     }
+    if (moved) showTime(ev.clientY)
     autoScroll(ev.clientY)
   }
 
   const up = (ev?: PointerEvent) => {
-    if (ev && ev.clientY > innerHeight - 70) cancelled = true
+    if (ev && onCancel(ev)) cancelled = true
+    if (clock && (cancelled || !moved)) clock.innerHTML = clock0
     suppressNextClick()
     detachPointer()
     document.removeEventListener('touchmove', block)

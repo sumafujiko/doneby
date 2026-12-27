@@ -983,15 +983,17 @@
   }
   .cancelz {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 64px;
+    left: 12px;
+    bottom: 12px;
+    width: 132px;
+    height: 56px;
+    padding: 0 10px;
     z-index: 8;
     display: grid;
     place-items: center;
-    background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 92%, transparent) 40%);
-    border-top: 1px dashed var(--line);
+    text-align: center;
+    background: var(--bg);
+    border: 1px dashed var(--mut);
     font:
       12px 'Space Mono',
       monospace;
@@ -1001,15 +1003,15 @@
   }
   .cancelz.hot {
     color: var(--acc);
-    border-top-color: var(--acc);
-    background: linear-gradient(transparent, color-mix(in srgb, var(--acc) 18%, transparent) 40%);
+    border-color: var(--acc);
+    background: color-mix(in srgb, var(--acc) 18%, var(--bg));
   }
   .cancelz.out {
     animation: czin 0.2s reverse both;
   }
   @keyframes czin {
     from {
-      transform: translateY(100%);
+      transform: translateY(130%);
     }
   }
   .row.drag {
@@ -2196,6 +2198,11 @@
   .nm button.ttag:focus-visible {
     border-color: var(--acc);
     color: var(--acc);
+  }
+  @media (pointer: coarse) {
+    .nm button.ttag {
+      padding: 7px 10px;
+    }
   }
   /* left-hand leaves have their icon on the right: the tag sits under it there */
   @media (min-width: 720px) {
@@ -4163,7 +4170,7 @@
     }
   }
 
-  /* compact two-row sticky plan header on narrow phones (<= 480px) while keeping all controls & >=28px targets */
+  /* compact two-row sticky plan header on narrow phones (<= 480px) while keeping all controls & >=36px targets */
   @media (max-width: 480px) {
     .planSec > .sh {
       padding: 8px 0;
@@ -4181,14 +4188,14 @@
       margin-left: auto;
     }
     .planSec > .sh .modeSw button {
-      min-height: 28px;
+      min-height: 36px;
       padding: 0 7px;
       gap: 5px;
       font-size: 10px;
       letter-spacing: 0.2px;
     }
     .planSec > .sh .pvBtn {
-      min-height: 28px;
+      min-height: 36px;
       padding: 0 6px;
       font-size: 10px;
       letter-spacing: 0.1px;
@@ -4202,6 +4209,7 @@
       display: none;
     }
     .planSec > .sh > .hdAdd {
+      min-height: 36px;
       margin-left: auto;
     }
     .planSec > .sh > small:not(:empty) + .hdAdd {

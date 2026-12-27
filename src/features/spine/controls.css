@@ -118,15 +118,20 @@
     .lfoot .ins,
     .rctl .radd,
     .rctl .rrem,
-    .bsnip {
+    .bsnip,
+    .row > .it > .lsnip {
       overflow: visible;
     }
     .lfoot .ins::after,
     .rctl .radd::after,
     .rctl .rrem::after,
-    .bsnip::after {
+    .bsnip::after,
+    .row > .it > .lsnip::after {
       content: '';
       position: absolute;
+    }
+    .row > .it > .lsnip::after {
+      inset: -10px;
     }
     .lfoot .ins::after {
       inset: 0 -14px -8px;

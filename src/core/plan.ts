@@ -294,6 +294,24 @@ export function project() {
 }
 
 /**
+ * When leaf `id` would start if the plan were in this order (and pinned to `at`, if given). Nothing is changed: used
+ * to show the time on a leaf while it is dragged.
+ */
+export function startIf(order: string[], id: string, at?: number): number | undefined {
+  const d = D(),
+    was = d.items,
+    byId = new Map(was.map(i => [i.id, i]))
+  const { at: _pin, ...free } = byId.get(id) ?? ({} as Item)
+  byId.set(id, (at === undefined ? free : { ...free, at }) as Item)
+  try {
+    d.items = order.map(x => byId.get(x)).filter((i): i is Item => !!i)
+    return project().map[id]
+  } finally {
+    d.items = was
+  }
+}
+
+/**
  * Keep the viewed day's leaves in time order (core/timeline.ts chronoOrder): a pinned leaf moves up past anything still
  * going at its time. The running leaf stays first. Returns true if the order changed (the caller saves).
  */
