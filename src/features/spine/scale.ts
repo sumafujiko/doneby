@@ -1,5 +1,5 @@
-// Orchestrator for the timeline spine at three scales (24h default in Edit & across days, Day wake->bed,
-// and Activity in Play/preview) plus day navigation.
+// Orchestrator for the timeline spine at three scales (Activity, Day wake->bed, 24h; the one last picked stays) plus
+// day navigation.
 // Focused sub-modules: scaleState.ts (state & geometry), sky.ts (sky wash & orb), edges.ts (ticks, day edges,
 // finish cut & free bands), zoom.ts (scale switch, wheel/pinch & transitions), wall.ts (NOW anchoring & scroll).
 import {
@@ -42,7 +42,6 @@ import {
   LEVELS,
   PPM,
   level,
-  resetManualScale,
   scaleState,
   scaled,
   timeAt,
@@ -91,7 +90,6 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up'): void {
   if (targetDate === viewDate() || S.preview) return
   const direction = dir ?? (targetDate > viewDate() ? 'down' : 'up')
   switchViewDate(targetDate)
-  resetManualScale(true)
   S.rowCache.clear()
   resetWallForDayNav()
   resetDayNavPull(true)

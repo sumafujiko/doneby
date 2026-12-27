@@ -323,32 +323,15 @@ test('suggestStarts: only the first start is asked; the rest follow from lengths
   ])
 })
 
-test('resolveScaleLevel defaults to 24h in Edit mode and day navigation, and Activity in Play/preview', () => {
-  // Edit mode defaults to 24h ('day') even when saved zoom is unset or stale 'fit'
-  assert.equal(resolveScaleLevel({ isPlay: false, isToday: true, hasItems: true }), 'day')
-  assert.equal(resolveScaleLevel({ saved: 'fit', isPlay: false, isToday: true, hasItems: true }), 'day')
-  assert.equal(resolveScaleLevel({ saved: 'day', isPlay: false, isToday: true, hasItems: false }), 'day')
-
-  // Past and future day navigation always defaults to 24h ('day')
-  assert.equal(resolveScaleLevel({ saved: 'fit', isPlay: false, isToday: false, hasItems: true }), 'day')
-  assert.equal(resolveScaleLevel({ saved: 'hour', isPlay: false, isToday: false, hasItems: true }), 'day')
-  assert.equal(
-    resolveScaleLevel({ saved: 'hour', isPlay: false, isToday: true, hasItems: true, navigated: true }),
-    'day',
-  )
-
-  // Play mode & preview reserve Activity ('fit') by default (with safe 'day' fallback on empty days)
-  assert.equal(resolveScaleLevel({ isPlay: true, isToday: true, hasItems: true }), 'fit')
-  assert.equal(resolveScaleLevel({ saved: 'day', isPlay: true, isToday: true, hasItems: true }), 'fit')
-  assert.equal(resolveScaleLevel({ isPlay: true, isToday: true, hasItems: false }), 'day')
-  assert.equal(resolveScaleLevel({ isPlay: false, isPreview: true, isToday: true, hasItems: true }), 'fit')
-
-  // Manual switching via #zoomSw always overrides defaults for the current context
-  assert.equal(resolveScaleLevel({ manual: 'fit', isPlay: false, isToday: true, hasItems: true }), 'fit')
-  assert.equal(resolveScaleLevel({ manual: 'hour', isPlay: false, isToday: false, hasItems: true }), 'hour')
-  assert.equal(resolveScaleLevel({ manual: 'day', isPlay: true, isToday: true, hasItems: true }), 'day')
-  // Manual 'fit' on an empty day still falls back cleanly to 'day'
-  assert.equal(resolveScaleLevel({ manual: 'fit', isPlay: false, isToday: true, hasItems: false }), 'day')
+test('resolveScaleLevel keeps the scale last picked, starting with Activity', () => {
+  assert.equal(resolveScaleLevel({ hasItems: true }), 'fit')
+  assert.equal(resolveScaleLevel({ saved: 'fit', hasItems: true }), 'fit')
+  assert.equal(resolveScaleLevel({ saved: 'hour', hasItems: true }), 'hour')
+  assert.equal(resolveScaleLevel({ saved: 'day', hasItems: true }), 'day')
+  // Activity has nothing to space on an empty day
+  assert.equal(resolveScaleLevel({ hasItems: false }), 'day')
+  assert.equal(resolveScaleLevel({ saved: 'fit', hasItems: false }), 'day')
+  assert.equal(resolveScaleLevel({ saved: 'hour', hasItems: false }), 'hour')
 })
 
 test('timelineAnchor keeps past days anchored to their own calendar date instead of today’s now', () => {

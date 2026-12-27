@@ -1,6 +1,6 @@
 // Shared spine scale state, segment geometry, and active scale-level resolution.
 // Kept small and DOM-free (aside from reading app state) so sky.ts, edges.ts, wall.ts, zoom.ts, and scale.ts stay acyclic.
-import { D, isPlay, isViewingToday, viewDate } from '../../core/plan'
+import { D } from '../../core/plan'
 import { S } from '../../core/state'
 import { resolveScaleLevel } from '../../core/timeline'
 
@@ -10,10 +10,10 @@ export const PPM = 1.6,
   EDGE_PPM = 0.4
 
 /**
- * Three ways to see the day (Settings.zoom):
- * - day (24h): default in Edit mode and across past/future day navigation.
- * - hour (Day): proportional wake-up through bedtime.
- * - fit (Activity): default in Play mode and active plan preview/playback (manual switch always available).
+ * Three ways to see the day (Settings.zoom). The one last picked stays, on every day and in every mode:
+ * - fit (Activity): the tasks one after another, until another one is picked.
+ * - hour (Day): proportional, wake-up through bedtime.
+ * - day (24h): proportional, midnight to midnight.
  */
 export const LEVELS = ['fit', 'hour', 'day'] as const
 export type Level = (typeof LEVELS)[number]
@@ -38,39 +38,9 @@ export const scaleState = {
   pinching: false,
 }
 
-/** Manual scale override chosen via #zoomSw or zoom gesture for the current viewDate + mode context. */
-let manualZoom: Level | null = null
-let manualCtx = ''
-/** True after crossing days via navigateDay so day navigation lands cleanly on the default 24h scale. */
-let navigatedDay = false
-
-const scaleCtxKey = () => viewDate() + ':' + (S.preview ? 'preview' : isPlay() ? 'play' : 'edit')
-
-/** Record a manual scale selection for the current viewDate + mode context. */
-export function setManualScale(l: Level): void {
-  manualZoom = l
-  manualCtx = scaleCtxKey()
-  navigatedDay = false
-}
-
-/** Clear any manual scale override (used when navigating across days). */
-export function resetManualScale(navigated: boolean): void {
-  manualZoom = null
-  manualCtx = ''
-  navigatedDay = navigated
-}
-
-/** Active timeline scale for the current mode and viewed day. */
+/** Active timeline scale: the one last picked (Settings.zoom), whatever the day or mode. */
 export const level = (): Level =>
-  resolveScaleLevel({
-    saved: S.set.zoom,
-    manual: manualCtx === scaleCtxKey() ? manualZoom : null,
-    isPlay: isPlay(),
-    isPreview: S.preview,
-    isToday: isViewingToday(),
-    hasItems: D().items.some(i => i.status !== 'dropped'),
-    navigated: navigatedDay,
-  })
+  resolveScaleLevel({ saved: S.set.zoom, hasItems: D().items.some(i => i.status !== 'dropped') })
 
 export const scaled = () => level() !== 'fit'
 

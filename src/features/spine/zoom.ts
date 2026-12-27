@@ -4,7 +4,7 @@ import { D, freeShown } from '../../core/plan'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { $ } from '../../core/util'
-import { LEVELS, level, scaleState, setManualScale, tIn, type Level } from './scaleState'
+import { LEVELS, level, scaleState, tIn, type Level } from './scaleState'
 import { getNowWall, invalidateHeadCache, isNearNowWall, jumpTo, nowY } from './wall'
 
 let stepAt = 0
@@ -38,7 +38,6 @@ export function paintZoomSw(): void {
 /** Switch timeline scale, sliding leaves cleanly to their new positions. */
 export function setZoomLevel(l: Level, onApply: () => void): void {
   const prev = level()
-  setManualScale(l)
   if (l === prev && l === S.set.zoom) return
   const wasAtNow = isNearNowWall()
   scaleState.flip = LEVELS.indexOf(l) > LEVELS.indexOf(prev) ? -1 : 1

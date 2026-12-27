@@ -550,37 +550,11 @@ export function effectiveLevel<L extends string>(saved: L, hasItems: boolean, fa
 }
 
 /**
- * Resolve the active timeline scale for the current mode & day:
- * - EDIT MODE and past/future day navigation default to 24h ('day') so full-day scheduling is unobstructed.
- * - PLAY MODE (on today) and active plan preview/playback default to Activity ('fit').
- * - Manual switching via #zoomSw / zoom gesture (`manual`) always wins for the current mode/day context.
- * - `Settings.zoom` (`saved`) remains additive/compatible: an explicit saved 'hour' on today's initial Edit load
- *   is honored before navigation, while stale 'fit' never leaks into Edit/other-day views and 'day' never blocks
- *   Play mode's Activity default.
- * - Empty days (`!hasItems`) fall back safely from 'fit' to 'day'.
+ * The timeline scale to show: the one last picked, on every day and in every mode, so it never changes by itself.
+ * Activity (`fit`) until one is picked; a day with nothing on it falls back to 24h.
  */
-export function resolveScaleLevel(opts: {
-  saved?: ScaleLevel
-  manual?: ScaleLevel | null
-  isPlay: boolean
-  isPreview?: boolean
-  isToday: boolean
-  hasItems: boolean
-  navigated?: boolean
-}): ScaleLevel {
-  const playCtx = (opts.isPlay && opts.isToday) || !!opts.isPreview
-  const def: ScaleLevel = playCtx ? 'fit' : 'day'
-  let chosen: ScaleLevel
-  if (opts.manual) {
-    chosen = opts.manual
-  } else if (opts.navigated || !opts.isToday) {
-    chosen = def
-  } else if (!playCtx && opts.saved === 'hour') {
-    chosen = 'hour'
-  } else {
-    chosen = def
-  }
-  return effectiveLevel<ScaleLevel>(chosen, opts.hasItems, 'day')
+export function resolveScaleLevel(opts: { saved?: ScaleLevel; hasItems: boolean }): ScaleLevel {
+  return effectiveLevel<ScaleLevel>(opts.saved ?? 'fit', opts.hasItems, 'day')
 }
 
 export interface DayWindowBounds {
