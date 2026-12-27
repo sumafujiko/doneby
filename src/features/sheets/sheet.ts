@@ -241,12 +241,12 @@ function showSheetNote(sel: string, why: string) {
 function durHTML(it: Item, stH: string, rsH: string) {
   const isR = isRep(it)
   return (
-    '<h4>Edit</h4><div class="fld" style="grid-template-columns:64px minmax(0,1fr)"><input id="eI" maxlength="4" value="' +
+    '<h4 class="hdDone">Edit<button type="button" class="p" id="cxTop">Done</button></h4><div class="fld" style="grid-template-columns:64px minmax(0,1fr)"><input id="eI" maxlength="4" value="' +
     esc(it.ic || '') +
     '" aria-label="Icon (emoji)" style="text-align:center;font-size:22px"><input id="eN" value="' +
     esc(title(it)) +
     '" aria-label="Name"></div>' +
-    '<div class="lab">starts at <small>· pinned to the clock · empty = follows the one before</small></div>' +
+    '<div class="lab">starts at <small>· leave empty to follow the task before it</small></div>' +
     '<input class="tin pinT" id="eAt" ' +
     clockAttrs() +
     ' value="' +
@@ -258,7 +258,7 @@ function durHTML(it: Item, stH: string, rsH: string) {
       ['small', 'medium', 'big', 'anchor'],
       it.w === 'minor' ? 'small' : it.w === 'mid' ? 'medium' : it.w === 'xl' ? 'anchor' : 'big',
     ) +
-    '<div class="lab">look · rarity tiers: routine, steady, keystone, anchor (or toggle all in Theme)</div>' +
+    '<div class="lab">colour by size <small>· for all tasks at once: Theme</small></div>' +
     chipRow('eS', ['plain', 'rarity'], it.skin === 'rarity' ? 'rarity' : 'plain') +
     '<div id="stp">' +
     stH +
@@ -384,6 +384,7 @@ function bindDurControls(it: Item, sv: () => void) {
     sv()
     saveItemAsModule(it)
   }
+  $('cxTop').onclick = () => $('cx').click()
   $('cx').onclick = () => {
     sv()
     closeSheet()

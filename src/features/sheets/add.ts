@@ -18,10 +18,10 @@ import { bindPressGroup, bindSheetTabs, chipRow, closeSheet, sheet, stepper } fr
 
 const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'anchor' }
 const SIZE_HINT: Record<Size, string> = {
-  minor: 'small (routine) · 1–4 grid squares, one task, no reps',
-  mid: 'medium (steady) · 5–8 grid squares, the usual',
-  major: 'big (keystone) · 9–12 grid squares, supports reps',
-  xl: 'anchor (xl) · 13–16 grid squares, defining pillar of the day',
+  minor: 'small · a quick thing, no reps',
+  mid: 'medium · the usual',
+  major: 'big · one of the main things today, can have reps',
+  xl: 'anchor · the one thing the day is about',
 }
 /** A pixel chevron: open the details. */
 const CHEV =
