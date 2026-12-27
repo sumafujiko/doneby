@@ -1533,6 +1533,13 @@
   .dayEdge:focus-visible .tapAdd {
     opacity: 1;
   }
+  /* touch has no hover: in edit mode a tall empty stretch always shows that it can be tapped */
+  @media (hover: none) {
+    body:not(.play):not(.pastDay) .dayEdge.roomy .tapAdd {
+      top: 50%;
+      opacity: 0.7;
+    }
+  }
   /* leaves after dark in the user's city (Settings.city, core/sun.ts): a cool dotted wash on the leaf only */
   .row.night > .it {
     background-image: conic-gradient(

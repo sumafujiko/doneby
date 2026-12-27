@@ -82,6 +82,7 @@ export function renderEdge(
   const h = Math.round(y)
   el.style.height = h + 'px'
   el.hidden = h < 8
+  el.classList.toggle('roomy', h >= 110)
   el.setAttribute('aria-label', before ? 'Add a task earlier in the day' : 'Add a task later in the day')
   el.innerHTML =
     extra +
