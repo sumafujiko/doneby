@@ -3669,6 +3669,14 @@
     body.zoomDay #list > .row > .subs {
       width: calc(var(--cw) * 100%);
     }
+    /* Day: a name takes at most two lines and then ends in …, so it is never sliced off at the leaf's edge */
+    body.zoomHour #list > .row > .it > .nm .tn {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      line-height: 1.15;
+    }
     /* Day, the shortest leaves: a slightly smaller time leaves room for the name; a long one takes two tight lines */
     body.zoomHour #list > .row.slim > .it > .nm .tt {
       padding-block: 0;
@@ -3677,7 +3685,6 @@
     body.zoomHour #list > .row.slim > .it > .nm .tn {
       white-space: normal;
       line-height: 1.05;
-      max-height: 2.1em;
     }
     body.zoomHour #list > .row.slim > .it > .tm {
       padding-inline: 2px;
@@ -3688,9 +3695,6 @@
     /* Day, 40–55px leaves: a two-line name fits whole instead of losing its second line */
     body.zoomHour #list > .row.short > .it > .nm .tt {
       padding-block: 0;
-    }
-    body.zoomHour #list > .row.short > .it > .nm .tn {
-      line-height: 1.15;
     }
     body.zoomHour #list > .row.short > .it > .nm .dd {
       display: none;
