@@ -392,6 +392,13 @@ function bindRow(r: HTMLElement) {
       questSignal('edit')
       openDur(it)
     }
+  // 24h on a phone: a leaf is one thin line, so a tap anywhere on it (not just the name) opens its settings
+  const leaf = q('.it', r)
+  if (leaf)
+    leaf.onclick = e => {
+      if (!hd || isWide() || S.dragging || !document.body.classList.contains('zoomDay')) return
+      if (!asElement(e.target)?.closest('button')) hd.click()
+    }
   bindRepControls(r, it)
   bindChecklistControls(r, it)
   // size: drag the leaf's outer corners, or arrow keys on it (blocked, with the reason, while reps are in the way)
