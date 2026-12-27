@@ -112,6 +112,38 @@
     opacity: 0.3;
     cursor: default;
   }
+  /* touch: the small buttons around a leaf keep their size but answer to a finger-sized area, only over empty space
+     (the grip and the resize corner don't grow: a wider one would catch scrolling thumbs) */
+  @media (pointer: coarse) {
+    .lfoot .ins,
+    .rctl .radd,
+    .rctl .rrem,
+    .bsnip {
+      overflow: visible;
+    }
+    .lfoot .ins::after,
+    .rctl .radd::after,
+    .rctl .rrem::after,
+    .bsnip::after {
+      content: '';
+      position: absolute;
+    }
+    .lfoot .ins::after {
+      inset: 0 -14px -8px;
+    }
+    .rctl .radd::after {
+      inset: 0 0 -10px -14px;
+    }
+    .rctl .rrem::after {
+      inset: 0 -14px -10px 0;
+    }
+    .bsnip {
+      position: relative;
+    }
+    .bsnip::after {
+      inset: -4px -14px 0 -3px;
+    }
+  }
   html.calm .row > .lfoot > .rctl,
   html.calm .rctl .radd,
   html.calm .rctl .rrem {
