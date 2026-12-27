@@ -176,7 +176,7 @@ function addSheetHTML(activeTab: 'general' | 'create', w: Size, gen: CardTpl[], 
     (yours.length
       ? '<div class="tiles">' + yours.map((x, i) => addTileHTML(x, gen.length + i, w)).join('') + '</div>'
       : '<p class="hint">Modules you create or cards you add below appear here.</p>') +
-    '<div class="lab">quick one-off activity</div><div class="fld"><input id="cT" placeholder="Name" aria-label="Activity name"><input id="cM" type="number" inputmode="numeric" value="30" min="1" step="5" aria-label="Minutes"></div>' +
+    '<div class="lab">quick one-off activity</div><div class="fld"><input id="cT" placeholder="Name" aria-label="Activity name"><input id="cM" type="number" inputmode="numeric" value="30" min="1" step="5" aria-label="Minutes"><span aria-hidden="true">min</span></div>' +
     '<div class="opts"><button class="p" id="cA">Add to ' +
     (isViewingToday() ? 'today' : 'tomorrow') +
     '</button><button id="cAllMods">Edit all modules<small>built-in and yours, export or import</small></button></div></div>' +

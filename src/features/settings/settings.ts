@@ -17,13 +17,7 @@ import { openModules } from '../modules/modules'
 import { openOnboarding } from '../onboarding/onboarding'
 import { openPlans } from '../plans/plans'
 import { render } from '../render'
-import {
-  closePopover,
-  openPopover,
-  repositionPopover,
-  resolveAnchor,
-  togglePopover,
-} from '../sheets/popover'
+import { closePopover, openPopover, repositionPopover, resolveAnchor, togglePopover } from '../sheets/popover'
 import { armClick, bindPressGroup, chipRow, swatchRow } from '../sheets/sheet'
 import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'

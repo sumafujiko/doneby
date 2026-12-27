@@ -170,6 +170,10 @@
     gap: 8px;
     margin-top: 10px;
   }
+  .fld:has(> span) {
+    grid-template-columns: minmax(0, 1fr) 100px auto;
+    align-items: center;
+  }
   .fld input {
     font:
       16px 'Space Grotesk',

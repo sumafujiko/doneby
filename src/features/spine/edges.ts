@@ -127,7 +127,9 @@ export function renderFinishCut(last: number, bed: number, freeMin: number): str
     '<span class="finCut"><span>' +
     formatSpan(bed - last) +
     ' until bed' +
-    (total > Math.round((bed - last) / 6e4) + 4 ? ' · <b>' + formatSpan(total * 6e4) + freeLbl + '</b>' : '') +
+    (total > Math.round((bed - last) / 6e4) + 4
+      ? ' · <b>' + formatSpan(total * 6e4) + freeLbl + '</b>'
+      : '') +
     '</span></span>'
   )
 }

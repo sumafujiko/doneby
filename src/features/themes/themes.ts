@@ -28,13 +28,7 @@ import { RARITY_XP, isStyleUnlocked, isThemeUnlocked } from '../../core/xp'
 import { mountSprite, playSprite } from '../../fx/sprite'
 import { render } from '../render'
 import { applyTheme } from '../settings/theme'
-import {
-  closePopover,
-  openPopover,
-  repositionPopover,
-  resolveAnchor,
-  togglePopover,
-} from '../sheets/popover'
+import { closePopover, openPopover, repositionPopover, resolveAnchor, togglePopover } from '../sheets/popover'
 import { bindPressGroup, bindSheetTabs, chipRow, swatchRow } from '../sheets/sheet'
 import { playCapSprite, renderCaps, syncCapSprites } from '../spine/caps'
 import { getSpriteArt } from '../spine/sprites'
