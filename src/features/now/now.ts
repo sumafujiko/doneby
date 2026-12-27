@@ -49,6 +49,7 @@ import {
   syncTabTitle,
 } from './alerts'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
+import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
 
 export { setTicks }
 
@@ -392,7 +393,12 @@ function renderMiniNow(
     '</button><button class="p" id="done">' +
     doneLbl +
     '</button><button class="nowT" id="nowT" aria-expanded="false" aria-label="Show the full NOW card">▾</button></div>'
-  $('done').onclick = () => (isR ? repDone(c) : markDone(c))
+  $('done').onclick = () => {
+    const snap = snapshotForUndo(c)
+    if (isR) repDone(c)
+    else markDone(c)
+    showPlayDoneUndo(c, snap)
+  }
   $('tbtn').onclick = toggleTimer
   $('nowT').onclick = toggleNow
 }
@@ -533,14 +539,22 @@ function renderFullNow(
         '</button></div>'
       : '') +
     '</div>'
-  $('done').onclick = () => (isR ? repDone(c) : markDone(c))
+  $('done').onclick = () => {
+    const snap = snapshotForUndo(c)
+    if (isR) repDone(c)
+    else markDone(c)
+    showPlayDoneUndo(c, snap)
+  }
   el.querySelectorAll<HTMLElement>('.nchk').forEach(b => {
     b.onclick = () => {
+      const prevChecks = c.checks ? c.checks.map(x => ({ ...x })) : undefined
       const r = toggleCheck(c, +b.dataset.ci!)
       if (r === 'none') return
       if (r === 'completed') {
         c.status = 'todo'
+        const snap = snapshotForUndo(c, prevChecks)
         markDone(c)
+        showPlayDoneUndo(c, snap)
         return
       }
       save()

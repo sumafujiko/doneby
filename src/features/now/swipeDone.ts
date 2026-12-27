@@ -10,6 +10,7 @@ import { autoSideId, completedFlipSide } from '../../core/timeline'
 import { $ } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { gust } from '../spine/swipe'
+import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
 
 const spineX = () => {
   const lr = $('list').getBoundingClientRect()
@@ -181,10 +182,15 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
       const commit = active && ready
       if (!commit) return cleanup(true)
       detachListeners()
+      const snap = snapshotForUndo(it)
+      const finish = () => {
+        onComplete()
+        showPlayDoneUndo(it, snap)
+      }
       if (S.RM) {
         if (completesCard) it.side = targetSide
         clearStyles()
-        onComplete()
+        finish()
         return
       }
       el.style.setProperty('--swp', '100%')
@@ -226,7 +232,7 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
           )
           half2.onfinish = () => {
             clearStyles()
-            onComplete()
+            finish()
           }
         }
         return
@@ -237,7 +243,7 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
       el.classList.add('swpConfirm')
       setTimeout(() => {
         clearStyles()
-        onComplete()
+        finish()
       }, 260)
     }
 
