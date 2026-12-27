@@ -23,7 +23,7 @@ import { S } from '../../core/state'
 import { openApply } from '../spine/draft'
 import { save, saveSet } from '../../core/store'
 import { hm, pad, parseLocalDate } from '../../core/time'
-import { $, esc } from '../../core/util'
+import { $, esc, q } from '../../core/util'
 import { unlockAudio } from '../../fx/sound'
 import { PX_CHECK } from '../../fx/icons'
 import { dismissRest, markDone, repDone, stopRest, toggleTimer } from '../spine/actions'
@@ -48,6 +48,7 @@ import {
   syncTabTitle,
 } from './alerts'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
+import { bindNowSwipe } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
 
 export { setTicks }
@@ -443,12 +444,14 @@ function renderMiniNow(
     '</button><button class="nowT" id="nowT" aria-expanded="false" aria-label="' +
     tx('Show the full card') +
     '">▾</button></div>'
-  $('done').onclick = () => {
+  const finish = () => {
     const snap = snapshotForUndo(c)
     if (isR) repDone(c)
     else markDone(c)
     showPlayDoneUndo(c, snap)
   }
+  $('done').onclick = finish
+  if (isPlay()) bindNowSwipe(q('.nowc', el), c, finish)
   $('tbtn').onclick = toggleTimer
   $('nowT').onclick = toggleNow
 }
@@ -598,12 +601,14 @@ function renderFullNow(
         '</button></div>'
       : '') +
     '</div>'
-  $('done').onclick = () => {
+  const finish = () => {
     const snap = snapshotForUndo(c)
     if (isR) repDone(c)
     else markDone(c)
     showPlayDoneUndo(c, snap)
   }
+  $('done').onclick = finish
+  if (isPlay()) bindNowSwipe(q('.nowc', el), c, finish)
   el.querySelectorAll<HTMLElement>('.nchk').forEach(b => {
     b.onclick = () => {
       const prevChecks = c.checks ? c.checks.map(x => ({ ...x })) : undefined

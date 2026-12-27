@@ -22,6 +22,8 @@ export type SwipeLeaf = {
   /** Side a finished leaf lands on. */
   target: (from: Side) => Side
   setSide: (side: Side) => void
+  /** A card that is not on the tree (NOW): it slides, and never turns over the spine. */
+  flat?: boolean
   /** Called on release, before the animation; the function it returns runs when the leaf has landed. */
   commit: () => () => void
 }
@@ -46,6 +48,19 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
   })
 }
 
+/** The same swipe on the NOW card. */
+export function bindNowSwipe(card: HTMLElement, it: Item, onDone: () => void) {
+  bindSwipe(card, card, {
+    list: () => card,
+    can: () => true,
+    completes: () => !isRep(it) || repsDoneOf(it) + 1 >= (it.reps || 0),
+    target: from => from,
+    setSide: () => {},
+    flat: true,
+    commit: () => onDone,
+  })
+}
+
 /**
  * The swipe itself, shared by the real tree and the example on the landing page so both feel the same.
  * Sweeps a live emerald-green pixel-stepped gradient & 3D lean across the leaf; releasing past threshold
@@ -66,7 +81,7 @@ export function bindSwipe(el: HTMLElement, r: HTMLElement, leaf: SwipeLeaf) {
       y0 = e.clientY,
       pid = e.pointerId,
       lang = langId(S.set.lang),
-      wide = matchMedia('(min-width:720px)').matches,
+      wide = !leaf.flat && matchMedia('(min-width:720px)').matches,
       curSide: Side = r.classList.contains('L') ? 'L' : 'R',
       targetSide: Side = leaf.target(curSide),
       completesCard = leaf.completes(),

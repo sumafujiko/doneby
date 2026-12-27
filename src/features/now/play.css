@@ -113,6 +113,9 @@
   }
 
   /* ===== Phase 9/10: Play-mode green swipe-to-complete on tree leaves ===== */
+  body.play #now > .nowc:not(.resting) {
+    touch-action: pan-y;
+  }
   body.play #list .row:not(.done) > .it {
     position: relative;
     touch-action: pan-y;
