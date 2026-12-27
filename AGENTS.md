@@ -29,6 +29,10 @@ Found and decided in `reports/ux-audit.md` and `reports/ux-round.md`:
 - `+ add` is in the sticky plan header in every state that can change. There is no button at the bottom.
 - Nothing opens, folds, changes scale or changes day by itself. One deliberate pull at the edge is one day.
 - The scale stays as picked. A leaf keeps its shape in every scale (about four times as wide as tall).
+- Every text a person reads goes through `tx('English')` with a Japanese and German row in `src/core/texts.ts`
+  (`npm test` fails without one). Names people typed, files and the AI prompt stay as they are.
+- A tap or swipe that can't work here says why in one line (`showNote` in `spine/rowfx.ts`), never silence.
+- An interrupted drag (Esc, a call, the phone taking over) changes nothing.
 - What a label or a dragged leaf says is what happens. The example on the first page uses the app's own swipe.
 
 ## What this is
