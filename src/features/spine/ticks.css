@@ -143,6 +143,15 @@
     }
   }
 
+  /* Phones, 24h: midnight closes the ruler right where the bedtime roots start, so its label sits beside them */
+  @media (max-width: 720px) {
+    body.zoomDay #dayNight .tk-major:last-of-type b {
+      left: calc(50% + 10px);
+      translate: 0 0;
+      top: -8px;
+    }
+  }
+
   /* Calm motion mode: zero transitions on ticks */
   html.calm #hours .tk,
   html.calm .dayEdge .hrs .tk {
