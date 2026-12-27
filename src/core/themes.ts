@@ -152,28 +152,28 @@ export const RARITIES: RarityDef[] = [
     name: 'Routine',
     color: '#8a96a3',
     pips: 1,
-    hint: 'Small daily essentials',
+    hint: 'Small everyday things',
   },
   {
     id: 'steady',
     name: 'Steady',
     color: '#3b8eea',
     pips: 2,
-    hint: 'Core medium blocks',
+    hint: 'Medium tasks, the usual size',
   },
   {
     id: 'keystone',
     name: 'Keystone',
     color: '#9f6eff',
     pips: 3,
-    hint: 'Big focus sessions',
+    hint: 'Big tasks that need focus',
   },
   {
     id: 'anchor',
     name: 'Anchor',
     color: '#e5a120',
     pips: 3,
-    hint: 'Defining pillar of the day (module override)',
+    hint: 'The one thing the day is built around',
   },
 ]
 
@@ -197,7 +197,6 @@ export function defaultRarityForSize(w?: Size): RarityId {
   return 'steady'
 }
 
-/** Effective rarity tier for a leaf: an explicit module override wins, otherwise its size default. */
 /** A leaf's rarity: its own choice first (Item.rar), then its module's, then what its size gives. */
 export function rarityOf(w?: Size, moduleRarity?: string, itemRarity?: string): RarityId {
   if (isRarityId(itemRarity)) return itemRarity

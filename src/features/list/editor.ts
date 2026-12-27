@@ -13,9 +13,12 @@ import { resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { save } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { applyRetro, retroStart } from '../../core/retro'
-import { RARITIES, rarityOf } from '../../core/themes'
+import { RARITIES, rarityDef } from '../../core/themes'
+import { RARITY_XP } from '../../core/xp'
 import { $, esc, q } from '../../core/util'
 import { render } from '../render'
+import { tx } from '../settings/lang'
+import { leafRarity } from '../themes/rarity'
 import { addChoices, addTemplate, openAdd } from '../sheets/add'
 import { openDur, shake } from '../sheets/sheet'
 import { finishRead, stopTimer } from '../spine/actions'
@@ -84,16 +87,24 @@ export function syncListEditor() {
   press('pleW', it.w)
   press('pleR', it.reps || 0)
   press('pleRar', it.rar || '')
+  q('#pleRarWhat', e).textContent = rarSays(it)
   q('#pleR', e).classList.toggle('off', !sizeAllowsReps(it.w))
 }
 
-/** the rarity chips: "auto" (follows size) or one of the four tiers */
-const rarChips = (it: { w: Size; rar?: string }) =>
-  '<div class="ple-l">rarity <small>auto = follows size (now ' +
-  esc(RARITIES.find(r => r.id === rarityOf(it.w))?.name || '') +
-  ')</small></div>' +
+/** what the leaf's rarity means and earns, in one line */
+const rarSays = (it: Item) => {
+  const r = rarityDef(leafRarity(it))
+  return tx(r.name) + ': ' + tx(r.hint) + ' · +' + RARITY_XP[r.id] + ' XP'
+}
+/** the rarity chips: "by size" or one of the four, with what the current one means */
+const rarChips = (it: Item) =>
+  '<div class="ple-l">' +
+  esc(tx('rarity')) +
+  ' <small id="pleRarWhat">' +
+  esc(rarSays(it)) +
+  '</small></div>' +
   chips('pleRar', [''].concat(RARITIES.map(r => r.id)), it.rar || '', (v: string) =>
-    v ? RARITIES.find(r => r.id === v)!.name : 'auto',
+    v ? tx(RARITIES.find(r => r.id === v)!.name) : tx('by size'),
   )
 const bindRar = (e: HTMLElement, it: { rar?: string }, done: () => void) =>
   e.querySelectorAll<HTMLButtonElement>('#pleRar button').forEach(

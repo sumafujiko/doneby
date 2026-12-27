@@ -34,6 +34,7 @@ import { checksDone, hasChecks } from '../../core/checklist'
 import { findModule, moduleIdOf, valueText } from '../../core/modules'
 import { rarityDef, rarityOf, treeStyleId } from '../../core/themes'
 import { autoSideId, isPastInEdit, sideForItem } from '../../core/timeline'
+import { tx } from '../settings/lang'
 import { SIZE_NAME } from './resize'
 import { branchHTML } from './branch'
 import { isRepEditing } from './bind'
@@ -305,27 +306,33 @@ function breakHTML(it: Item, done: boolean, play: boolean) {
   )
 }
 
-/** + and − rep controls anchored below eligible leaves (inside .lfoot) in edit mode. */
+/** The set controls under a leaf (edit mode): "+ sets" on a big task without any, else "− set" and "+ set". */
 function repControlsHTML(it: Item, isR: boolean, nR: number, active: boolean) {
+  const name = title(it),
+    btn = (cls: string, text: string, label: string, off: boolean) =>
+      '<button type="button" class="' +
+      cls +
+      '" aria-label="' +
+      esc(label) +
+      '"' +
+      (off ? ' aria-disabled="true"' : '') +
+      '>' +
+      esc(text) +
+      '</button>'
   return (
     '<span class="rctl' +
     (active ? ' active' : '') +
     '">' +
-    (it.w === 'major' || it.w === 'xl' || isR
-      ? '<button class="radd" aria-label="' +
-        (isR ? 'Add a rep to ' : 'Add reps to ') +
-        esc(title(it)) +
-        '"' +
-        (nR >= MAX_REPS ? ' aria-disabled="true"' : '') +
-        '>+</button>'
-      : '') +
-    '<button class="rrem" aria-label="' +
     (isR
-      ? 'Remove a rep from ' + esc(title(it)) + (nR === 1 ? ' (back to one task)' : '')
-      : esc(title(it)) + ' has no reps to remove') +
-    '"' +
-    (isR && canRemoveRep(it) ? '' : ' aria-disabled="true"') +
-    '>−</button>' +
+      ? btn(
+          'rrem',
+          tx('− set'),
+          nR === 1
+            ? tx('Take the set off {name}: back to one task', { name })
+            : tx('Take a set off {name}', { name }),
+          !canRemoveRep(it),
+        ) + btn('radd', tx('+ set'), tx('Add a set to {name}', { name }), nR >= MAX_REPS)
+      : btn('radd', tx('+ sets'), tx('Split {name} into sets', { name }), false)) +
     '</span>'
   )
 }
@@ -551,9 +558,11 @@ export function rowHTML(
               ' ↗</a>'
             : '<span class="ttag on">' + esc(it.tag) + '</span>'
           : '')) +
-    '<span class="rtag">' +
-    esc(rarityDef(tier).name) +
-    '</span>' +
+    '<button type="button" class="rtag" aria-label="' +
+    esc(tx('{name}: what this means', { name: tx(rarityDef(tier).name) })) +
+    '">' +
+    esc(tx(rarityDef(tier).name)) +
+    '</button>' +
     (it.group
       ? !play && gpos
         ? '<span class="gtagw"><span class="gtag">' +
@@ -612,7 +621,9 @@ export function rowHTML(
     (!play && !pastDay && (ed || it.id === lastVisId())
       ? '<div class="lfoot"><button class="ins" aria-label="Add the next activity, after ' +
         esc(title(it)) +
-        '"><i>+</i></button>' +
+        '"><i>+</i> ' +
+        esc(tx('next task')) +
+        '</button>' +
         (showRepCtl ? repControlsHTML(it, isR, nR, repEd) : '') +
         '</div>'
       : '') +

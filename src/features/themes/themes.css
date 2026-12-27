@@ -622,6 +622,13 @@
     border: 1px solid color-mix(in srgb, var(--tier) 45%, var(--line));
     background: color-mix(in srgb, var(--tier) 8%, var(--sf));
   }
+  .rli.on {
+    outline: 2px solid var(--tier);
+  }
+  .tpop .rlegT {
+    margin: 2px 0 8px;
+    text-align: left;
+  }
   .rlp {
     display: inline-flex;
     gap: 2px;

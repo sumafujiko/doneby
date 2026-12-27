@@ -13,7 +13,6 @@ import {
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import {
-  RARITIES,
   TREE_STYLES,
   TREE_THEMES,
   treeStyleId,
@@ -24,9 +23,10 @@ import {
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import type { Settings } from '../../core/types'
 import { esc } from '../../core/util'
-import { RARITY_XP, isStyleUnlocked, isThemeUnlocked } from '../../core/xp'
+import { isStyleUnlocked, isThemeUnlocked } from '../../core/xp'
 import { mountSprite, playSprite } from '../../fx/sprite'
 import { render } from '../render'
+import { tx } from '../settings/lang'
 import { applyTheme } from '../settings/theme'
 import { closePopover, openPopover, repositionPopover, resolveAnchor, togglePopover } from '../sheets/popover'
 import { bindPressGroup, bindSheetTabs, chipRow, swatchRow } from '../sheets/sheet'
@@ -34,6 +34,7 @@ import { playCapSprite, renderCaps, syncCapSprites } from '../spine/caps'
 import { getSpriteArt } from '../spine/sprites'
 import { progBar, renderList } from '../spine/tree'
 import { currentXP, isUnlockAll } from '../xp/xp'
+import { rarityLegend } from './rarity'
 
 export type WardrobeTab = 'arch' | 'skins' | 'sprites'
 let lastTab: WardrobeTab = 'arch'
@@ -221,23 +222,10 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
       autoSideId(S.set.autoSide),
       v => AUTO_SIDES.find(a => a.id === v)?.label || String(v),
     ) +
-    '<div class="lab">rarity tiers &amp; XP · default by leaf size, or override per module</div>' +
-    '<div class="rleg" aria-label="Rarity tiers and XP">' +
-    RARITIES.map(
-      r =>
-        '<div class="rli" style="--tier:' +
-        r.color +
-        '"><span class="rlp" aria-hidden="true">' +
-        '<b></b>'.repeat(r.pips) +
-        '</span><b>' +
-        esc(r.name) +
-        '</b><span class="rli-xp">+' +
-        RARITY_XP[r.id] +
-        ' XP</span><small>' +
-        esc(r.hint) +
-        '</small></div>',
-    ).join('') +
+    '<div class="lab">' +
+    esc(tx('What the colours mean')) +
     '</div>' +
+    rarityLegend() +
     '</div>' +
     // ---- Tab 2: Skins ----
     '<div class="addpanel" id="wdSkins"' +
