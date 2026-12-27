@@ -1563,7 +1563,7 @@
     position: absolute;
     z-index: 4;
     left: calc(var(--sx) + 14px);
-    top: 0;
+    top: 50%;
     translate: 0 -50%;
     padding: 3px 7px;
     border: 1px dashed var(--acc);
@@ -1576,7 +1576,11 @@
     pointer-events: none;
     white-space: nowrap;
   }
-  .dayEdge:hover .tapAdd,
+  @media (hover: hover) {
+    .dayEdge:hover .tapAdd {
+      opacity: 1;
+    }
+  }
   .dayEdge:focus-visible .tapAdd {
     opacity: 1;
   }

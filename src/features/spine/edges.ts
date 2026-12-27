@@ -83,11 +83,14 @@ export function renderEdge(
   el.hidden = h < 8
   el.classList.toggle('roomy', h >= 110)
   el.setAttribute('aria-label', before ? 'Add a task earlier in the day' : 'Add a task later in the day')
+  // redrawn every minute: the hint stays where the pointer left it
+  const hint = el.querySelector('.tapAdd')?.outerHTML
   el.innerHTML =
     extra +
     '<span class="hrs">' +
     renderTicks(segs, t0, t1, tickOpts) +
-    '</span><span class="tapAdd" aria-hidden="true">+ add</span>'
+    '</span>' +
+    (hint || '<span class="tapAdd" aria-hidden="true">+ add</span>')
   // snap to the quarter hour
   const at = (yy: number) => Math.round((tIn(segs, yy) ?? t0) / 9e5) * 9e5
   el.onpointermove = e => {
