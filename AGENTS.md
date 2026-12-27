@@ -18,13 +18,18 @@ Remove this section once `round2-refinement` is verified and merged.
 
 ## Deferred Roadmap (`feat/real-daily-flow` follow-ups)
 
-`feat/real-daily-flow` (branched off `main`) does data entry and export first: a compact inline wake-up time,
-correct finish-time and buffer maths (including bedtimes past midnight), and an Export Day JSON button in Edit Mode.
+`feat/real-daily-flow` (branched off `main`) does data entry and export first: Edit mode as a dateless plan creator
+applied to today, inline wake-up/bedtime/start/length entry, correct finish and buffer maths (bedtimes past midnight
+included), per-activity tags, and an Export Day JSON button.
 **Leave these until that entry and export pass has been checked against a real day:**
 
 - Play Mode UX polish (no redesign until real-day data is in).
 - Live progress projections during a run (projected finish and buffer as tasks run over or under).
 - Full post-run stress-test analytics (planned vs actual per task, comparing exported day JSON).
+- Tags: optional metadata links per saved tag (for example a Goodreads URL for a book on Reading). Tags are plain
+  labels for now (`Item.tag`, saved per activity in `Settings.tags`).
+- Known bug (later pass): scrolling up on the `day` view shifts `now` out of sync with its time on the scale.
+  Also check Play mode on an empty day (no tasks): what `now` and the NOW card show there.
 
 ## What this is
 

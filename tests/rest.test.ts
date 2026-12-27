@@ -155,9 +155,10 @@ test('reps: the last rep can go (back to a plain task), 20 is the most', () => {
   // once a rep is ticked, the last rep still to do stays
   const t = card(2, 25, { w: 'major', repsDone: 1 })
   assert.equal(removeRep(t), 'locked')
-  // Reading always keeps one rep
+  // Reading is no exception
   const rd = card(1, 25, { w: 'major', k: 'read' })
-  assert.equal(removeRep(rd), 'none')
+  assert.equal(removeRep(rd), 'changed')
+  assert.equal(rd.reps, 0)
   // the cap
   const many = card(19, 5, { w: 'major' })
   assert.equal(addRep(many), 'changed')

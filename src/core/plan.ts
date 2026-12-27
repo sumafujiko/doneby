@@ -45,8 +45,11 @@ export const DATE = LIVE_DATE
 
 if (!S.viewDate) S.viewDate = LIVE_DATE
 
-/** The date currently displayed on the spine (defaults to LIVE_DATE). */
-export const viewDate = () => S.viewDate || LIVE_DATE
+/** The day after LIVE_DATE: the draft plan sits on it internally, so it plans like a fresh future day. */
+export const draftDate = () => shiftDate(LIVE_DATE, 1)
+
+/** The date currently displayed on the spine (defaults to LIVE_DATE; the draft plan's internal date while drafting). */
+export const viewDate = () => (S.drafting ? draftDate() : S.viewDate || LIVE_DATE)
 /** Tomorrow's calendar date relative to LIVE_DATE. */
 export const tomorrowDate = () => shiftDate(LIVE_DATE, 1)
 /** True when the spine is showing today's live day (LIVE_DATE). */
@@ -99,14 +102,20 @@ export const fromTpl = (tpl: CardTpl[]) => {
 /** The day's bedtime: its own, or the usual one from Settings (supporting past-midnight bedtimes like 01:00/02:00). */
 export const bedOf = (d: Day): number | undefined => {
   const date = d.date || viewDate()
-  return resolveBedtimeMs({
+  let bed = resolveBedtimeMs({
     dayStartMs: atDate('00:00', date),
     bedMs: d.bed || undefined,
     bedtime: S.set.bedtime,
     wokeAt: d.wokeAt,
     wakeTime: S.set.wakeTime,
   })
+  // a plan that starts late (say 11:30, or a night shift) has its bedtime after that start, never before it
+  if (bed && !d.wokeAt && d.planStart && bed < d.planStart - 36e5) bed += 864e5
+  return bed
 }
+
+/** Is free time shown on the tree (the `free` switch)? On until switched off; either older setting is respected. */
+export const freeShown = () => S.set.freeView ?? S.set.freeOff !== true
 
 const emptyDay = (date: string): Day => ({ date, items: [], coffee: [], brief: {} })
 
@@ -120,6 +129,10 @@ function normalizeDay(d: Day, date: string): Day {
 
 /** The currently viewed day (S.viewDate), always ready: migrated, with items and coffee lists. */
 export const D = (): Day => {
+  if (S.drafting) {
+    if (!S.draft) S.draft = { date: draftDate(), brief: {} } as Day
+    return normalizeDay(S.draft, draftDate())
+  }
   const vd = viewDate()
   if (!S.day) {
     S.day = S.days.get(vd) || emptyDay(vd)
@@ -188,8 +201,14 @@ export function resolveMode(
 /** Is there a plan to play: at least one non-draft activity on the viewed day. */
 export const hasPlan = () => D().items.some(i => i.status !== 'dropped' && !i.draft)
 /** Play mode: active on today when there is a plan and the user hasn't switched to Edit mode. */
-export const isPlay = () =>
-  resolveMode(D(), { viewDate: viewDate(), liveDate: LIVE_DATE, onboarded: S.set.onboarded }) === 'play'
+export const isPlay = () => {
+  if (S.drafting) return false
+  // once onboarded, Edit mode is the separate plan creator, so today with a plan is always played
+  if (S.set.onboarded && isViewingToday() && hasPlan()) return true
+  return (
+    resolveMode(D(), { viewDate: viewDate(), liveDate: LIVE_DATE, onboarded: S.set.onboarded }) === 'play'
+  )
+}
 /** Play-first ready state: Play mode on today before `startedAt` has been stamped. */
 export const isPlayReady = () => isPlay() && !D().startedAt
 export const lastDone = () => {
@@ -333,7 +352,8 @@ export function dayFree(): FreeTime & { wakeMs: number; bedMs: number } {
     play = isPlay()
   const bounds = dayWakeBedBounds({
     dayStartMs: atDate('00:00', d.date || viewDate()),
-    wokeAt: d.wokeAt,
+    // the time set on the wake-up node counts as waking until a real one is logged
+    wokeAt: d.wokeAt || d.planStart,
     wakeTime: S.set.wakeTime,
     bedMs: bedOf(d),
     bedtime: S.set.bedtime,

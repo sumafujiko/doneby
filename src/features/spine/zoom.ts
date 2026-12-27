@@ -1,6 +1,6 @@
 // Timeline scale controls (#zoomSw / #freeSw), Ctrl/Cmd+wheel & 2-finger pinch zoom gestures,
 // and zoom transition animations (slide, zoomFeel, pulse).
-import { D } from '../../core/plan'
+import { D, freeShown } from '../../core/plan'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { $ } from '../../core/util'
@@ -32,7 +32,7 @@ export function paintZoomSw(): void {
     // Activity spaces the day's activities: with none it has nothing to show
     if (b.dataset.z === 'fit') b.disabled = !has
   })
-  document.getElementById('freeSw')?.setAttribute('aria-pressed', String(!!S.set.freeView))
+  document.getElementById('freeSw')?.setAttribute('aria-pressed', String(freeShown()))
 }
 
 /** Switch timeline scale, sliding leaves cleanly to their new positions. */
@@ -70,7 +70,9 @@ export function bindZoomControls(onApply: () => void): void {
   const fSw = document.getElementById('freeSw')
   if (fSw)
     fSw.onclick = () => {
-      S.set.freeView = !S.set.freeView
+      const on = !freeShown()
+      S.set.freeView = on
+      S.set.freeOff = !on
       saveSet()
       paintZoomSw()
       onApply()

@@ -1,15 +1,24 @@
 // doneby start-up: load saved data, wire up buttons and timers, first render.
 // The code itself lives in src/core (no DOM), src/ui and src/fx.
 import type { Day } from './core/types'
-import { D, LIVE_DATE, cur, elapsed, isPlay, isViewingToday, liveDay, tid } from './core/plan'
+import { D, LIVE_DATE, cur, elapsed, hasPlan, isPlay, isViewingToday, liveDay, tid } from './core/plan'
 import { spontaneousAfterId } from './core/play'
 import { S } from './core/state'
-import { lastSaved, loadAll, mergeRemoteSettings, onSaveStatus, save, saveSet, writeDay } from './core/store'
+import {
+  lastSaved,
+  loadAll,
+  loadDraft,
+  mergeRemoteSettings,
+  onSaveStatus,
+  save,
+  saveSet,
+  writeDay,
+} from './core/store'
 import { parseLocalDate } from './core/time'
 import { $ } from './core/util'
 import { unlockAudio } from './fx/sound'
 import { flapIn } from './fx/text'
-import { openBed, openWake, playCapSprite, syncCapSprites } from './features/spine/caps'
+import { bedTap, playCapSprite, syncCapSprites, wakeTap } from './features/spine/caps'
 import { logCup, openCafePick, renderCoffee } from './features/coffee/coffee'
 import { bindBrandMenu, renderHead } from './features/head/head'
 import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
@@ -30,11 +39,17 @@ import { bindScaleBtn, refreshSky } from './features/spine/scale'
 import { startDots } from './fx/dots'
 import { openStats } from './features/stats/stats'
 import { openCollection } from './features/themes/themes'
-import { initImportDrop } from './features/io/io'
+import { initImportDrop, openExportDay } from './features/io/io'
+import { openApply, openNewPlan } from './features/spine/draft'
 import { progBar, renderList, repTick } from './features/spine/tree'
 import { bindMode } from './features/spine/mode'
 
 loadAll()
+// once onboarded, an empty today opens in the plan creator (Edit mode) rather than editing today live
+if (S.set.onboarded && !hasPlan()) {
+  loadDraft()
+  S.drafting = true
+}
 setAlertRenderHook(renderNow)
 initAlerts()
 onSaveStatus(t => {
@@ -69,12 +84,15 @@ setTimeout(() => {
   syncCapSprites()
   on($('capS'), () => {
     playCapSprite('wake')
-    openWake()
+    wakeTap()
   })
   on($('capE'), () => playCapSprite('finish'))
   bindMode()
   on($('rstT'), openReset)
-  on($('capB'), openBed)
+  on($('expT'), openExportDay)
+  on($('aplT'), () => openApply())
+  on($('newT'), openNewPlan)
+  on($('capB'), bedTap)
 }
 document.addEventListener('pointerdown', unlockAudio, { capture: true })
 let progRaf = 0

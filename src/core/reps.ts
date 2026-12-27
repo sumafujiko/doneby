@@ -15,7 +15,8 @@ import type { Item, Size } from './types'
 export type RepResult = 'none' | 'changed' | 'completed' | 'reopened' | 'locked'
 
 export const isRepCard = (x: Item | null | undefined) =>
-  !!x && (x.k === 'read' || (x.reps || 0) > 0 || (x.repsDone || 0) > 0)
+  // Reading is a rep card by default; reps set to 0 turns them off like any other card
+  !!x && ((x.k === 'read' && x.reps == null) || (x.reps || 0) > 0 || (x.repsDone || 0) > 0)
 
 /** Reps ticked so far, never more than the reps planned. */
 export const repsDoneOf = (it: Item) =>
@@ -113,8 +114,8 @@ export function addRep(it: Item): RepResult {
   return 'changed'
 }
 
-/** Can the last rep go, so the card is one plain task again? Not Reading, and not once a rep is ticked. */
-const canDropLast = (it: Item) => it.k !== 'read' && (it.reps || 0) === 1 && repsDoneOf(it) === 0
+/** Can the last rep go, so the card is one plain task again? Not once a rep is ticked. */
+const canDropLast = (it: Item) => (it.reps || 0) === 1 && repsDoneOf(it) === 0
 
 /** Can − do anything? Not on a done card, never the last rep still to do once one is ticked. */
 export const canRemoveRep = (it: Item) =>
@@ -123,7 +124,7 @@ export const canRemoveRep = (it: Item) =>
 /**
  * − : one rep fewer. A done card is locked, and so is a card whose only rep left to do would go
  * (that would finish it from the plan). The last rep of a card with nothing ticked can go: the card is
- * then a plain task with no reps (so it can be made smaller). Reading always keeps one.
+ * then a plain task with no reps (so it can be made smaller), Reading included.
  */
 export function removeRep(it: Item): RepResult {
   if (it.status === 'done') return 'locked'
@@ -140,7 +141,7 @@ export function removeRep(it: Item): RepResult {
 }
 
 /**
- * Set the number of reps (edit sheet). 0 turns reps off, except for Reading, which always has at least one.
+ * Set the number of reps (edit sheet). 0 turns reps off, on every card.
  * A done card is locked. Otherwise never at or below the reps already ticked: one rep is always left to do.
  */
 export function setReps(it: Item, n: number): RepResult {
@@ -149,7 +150,6 @@ export function setReps(it: Item, n: number): RepResult {
   if (it.status === 'done') return n === (it.reps || 0) ? 'none' : 'locked'
   if (!sizeAllowsReps(it.w) && n > (it.reps || 0)) return 'locked' // small: no reps (fewer is fine)
   const rd = repsDoneOf(it)
-  if (it.k === 'read') n = Math.max(1, n)
   if (n === 0 && rd === 0) {
     const had = (it.reps || 0) > 0
     it.reps = 0

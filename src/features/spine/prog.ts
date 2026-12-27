@@ -193,6 +193,22 @@ export function repTick() {
     })
 }
 
+/** Put `#nowRoot` at its true time among the rendered rows (the same rule keepNowRoot uses). */
+export function placeNowRoot(list: HTMLElement, rows: HTMLElement[]) {
+  const nr = document.getElementById('nowRoot')
+  if (!nr) return
+  const byId = new Map(D().items.map(i => [i.id, i]))
+  const vis = rows.map(r => byId.get(r.dataset.id!)).filter((i): i is Item => !!i)
+  const idx = nowDividerIndex(vis, project().map, Date.now(), false, cur()?.id)
+  const before = idx < vis.length ? rows.find(r => r.dataset.id === vis[idx].id) || null : null
+  if (before) {
+    if (nr.nextElementSibling !== before) list.insertBefore(nr, before)
+  } else if (rows.length) {
+    const last = rows[rows.length - 1]
+    if (last.nextElementSibling !== nr) last.after(nr)
+  }
+}
+
 /** Keep a pixel-art current-time root centered cleanly on the spine in both Edit mode and Play mode. */
 export function keepNowRoot(
   list: HTMLElement,
@@ -203,6 +219,7 @@ export function keepNowRoot(
 ) {
   let nr = document.getElementById('nowRoot')
   const play = isPlay()
+  // NOW is on today's spine from the first render, whatever the mode: never lazily added later
   const show = shouldShowNowMarker({
     viewDate: viewDate(),
     liveDate: LIVE_DATE,
@@ -215,7 +232,8 @@ export function keepNowRoot(
     nr?.remove()
     return
   }
-  const idx = nowDividerIndex(vis, p.map, Date.now(), play, c?.id)
+  // one rule for both modes: NOW sits at its real time among the leaves (before the first one still ahead)
+  const idx = nowDividerIndex(vis, p.map, Date.now(), false, c?.id)
   if (!nr) {
     nr = document.createElement('div')
     nr.id = 'nowRoot'

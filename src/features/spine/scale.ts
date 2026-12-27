@@ -49,6 +49,7 @@ import {
   type Level,
   type Seg,
 } from './scaleState'
+import { placeNowRoot } from './prog'
 import { refreshSky, renderSkyWash } from './sky'
 import { bindWall, headH, jumpTo, markPast, openPastOnArrival, resetWallForDayNav, wallAt } from './wall'
 import { bindZoomControls, paintZoomSw, setZoomLevel, slide, zoomFeel } from './zoom'
@@ -59,9 +60,11 @@ const HOUR = 36e5
 let settle = 0
 
 /** The day after the one on the spine, while that is no later than tomorrow; else null. */
-export const nextDayOf = (date = viewDate()) => neighbourDays(date, LIVE_DATE, firstDayDate()).next
+export const nextDayOf = (date = viewDate()) =>
+  S.drafting ? null : neighbourDays(date, LIVE_DATE, firstDayDate()).next
 /** The day before the one on the spine, back to the oldest saved day; else null. */
-export const prevDayOf = (date = viewDate()) => neighbourDays(date, LIVE_DATE, firstDayDate()).prev
+export const prevDayOf = (date = viewDate()) =>
+  S.drafting ? null : neighbourDays(date, LIVE_DATE, firstDayDate()).prev
 
 /**
  * Move the spine to another day: any saved day back to the first one, today, or tomorrow.
@@ -69,6 +72,8 @@ export const prevDayOf = (date = viewDate()) => neighbourDays(date, LIVE_DATE, f
  * so the scroll feels continuous. Past days are view-only on the tree.
  */
 export function navigateDay(targetDate: string, dir?: 'down' | 'up'): void {
+  // the plan creator has no date: no scrolling on into other days
+  if (S.drafting) return
   const tmr = tomorrowDate(),
     first = firstDayDate()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate) || targetDate > tmr) return
@@ -125,27 +130,21 @@ export function bindScaleBtn(): void {
   })
 }
 
-/** Strictly guard `#nowRoot` to Today only (including Play-first unstarted Today); remove immediately on past/future days. */
+/** Strictly guard `#nowRoot` to Today only; remove immediately on past/future days. On today it is there from the first render. */
 function syncNowRootForView(list: HTMLElement, rows: HTMLElement[]): void {
-  const onToday = isViewingToday()
-  const d = D()
-  const play = isPlay()
-  const playReady = onToday && play && !d.startedAt && rows.length > 0
-  const allow =
-    playReady ||
-    shouldShowNowMarker({
-      viewDate: viewDate(),
-      liveDate: LIVE_DATE,
-      hasVisibleItems: rows.length > 0,
-      isPlayMode: play,
-      isStarted: !!d.startedAt,
-      hasCurrentTask: !!cur(),
-    })
+  const allow = shouldShowNowMarker({
+    viewDate: viewDate(),
+    liveDate: LIVE_DATE,
+    hasVisibleItems: rows.length > 0,
+    isPlayMode: isPlay(),
+    isStarted: !!D().startedAt,
+    hasCurrentTask: !!cur(),
+  })
   if (!allow) {
     document.getElementById('nowRoot')?.remove()
     return
   }
-  if (playReady && !document.getElementById('nowRoot')) {
+  if (!document.getElementById('nowRoot')) {
     const nr = document.createElement('div')
     nr.id = 'nowRoot'
     nr.className = 'nowRoot'
@@ -156,9 +155,9 @@ function syncNowRootForView(list: HTMLElement, rows: HTMLElement[]): void {
       '</span><b id="nrTime">' +
       hm(Date.now()) +
       '</b></span></div>'
-    const firstTodo = rows.find(r => !r.classList.contains('done')) || rows[0]
-    list.insertBefore(nr, firstTodo)
+    list.prepend(nr)
   }
+  placeNowRoot(list, rows)
 }
 
 /**
@@ -242,7 +241,7 @@ export function applyScale(): void {
   const availH = Math.max(260, innerHeight - headH() - 120)
   const bounds = dayWakeBedBounds({
     dayStartMs: dayStart,
-    wokeAt: d.wokeAt,
+    wokeAt: d.wokeAt || d.planStart,
     wakeTime: S.set.wakeTime,
     bedMs: bedOf(d),
     bedtime: S.set.bedtime,
@@ -288,7 +287,8 @@ export function applyScale(): void {
     dayP = Math.max(0.15, (innerHeight - headH() - 90) / daySpanMin),
     rowP = fit ? ov!.ppm : hr ? ds!.ppm : dayP,
     beforeP = fit ? ov!.beforePpm : hr ? ds!.ppm : dayP,
-    afterP = fit ? ov!.afterPpm : hr ? ds!.ppm : dayP
+    // Activity runs wake up -> done only: no free stretch, no bedtime
+    afterP = fit ? 0 : hr ? ds!.ppm : dayP
 
   // Collect off-interval clock anchors for dynamic timestamps (markers > tasks > breaks).
   // Omit finish (`last`) and bedtime (`bed`) since #capE and #capB already show their diamond + exact timestamp there.
@@ -339,18 +339,29 @@ export function applyScale(): void {
 
   // finish -> bed hangs under the finish node and ends at bedtime (bounded to 24:00 on past/future days);
   // the rest of the view (24h: to midnight) runs on under the bedtime node as night
-  const ar = afterRange(win.afterStart, bed, win.viewEnd, win.boundEnd),
+  // day/24h: wake up stays on its own time; the stretch from wake to the first task sits between them, so moving
+  // or pinning the first task (list or tree) never drags wake up along
+  const wk = !fit && typeof d.planStart === 'number' ? d.planStart : null,
+    split = wk !== null && wk > win.viewStart && wk < win.beforeEnd,
+    ar = afterRange(win.afterStart, bed, win.viewEnd, win.boundEnd),
     free = dayFree(),
     hasBeforeEdge = win.beforeEnd > win.viewStart && beforeP > 0,
     hasPlanSegs = timed.length > 0,
     hasAfterEdge = ar.toBed.t1 > ar.toBed.t0 && afterP > 0,
     hasNightEdge = ar.night.t1 > ar.night.t0 && afterP > 0,
     baseTickOpts = { dayStartMs: dayStart, dayEndMs: dayEnd, anchors: tickAnchors },
-    before = renderEdge('dayBefore', win.viewStart, win.beforeEnd, true, beforeP, {
+    before = renderEdge('dayBefore', win.viewStart, split ? wk! : win.beforeEnd, true, beforeP, {
       ...baseTickOpts,
       excludeStart: false,
-      excludeEnd: hasPlanSegs,
+      excludeEnd: split || hasPlanSegs,
       hasBefore: false,
+      hasAfter: hasPlanSegs || hasAfterEdge || hasNightEdge,
+    }),
+    wakeGap = renderEdge('wakeGap', split ? wk! : win.beforeEnd, win.beforeEnd, true, beforeP, {
+      ...baseTickOpts,
+      excludeStart: true,
+      excludeEnd: hasPlanSegs,
+      hasBefore: true,
       hasAfter: hasPlanSegs || hasAfterEdge || hasNightEdge,
     }),
     after = renderEdge(
@@ -366,9 +377,7 @@ export function applyScale(): void {
         hasBefore: hasPlanSegs || hasBeforeEdge,
         hasAfter: hasNightEdge,
       },
-      bed && bed > last + 60_000 && ((bed - last) / 6e4) * afterP >= 56
-        ? renderFinishCut(last, bed, free.totalMin)
-        : '',
+      bed && bed > last + 60_000 && ((bed - last) / 6e4) * afterP >= 56 ? renderFinishCut(last, bed) : '',
       document.getElementById('capE'),
     ),
     night = renderEdge(
@@ -387,19 +396,46 @@ export function applyScale(): void {
       '',
       document.getElementById('capB'),
     )
-  // NOW leads the spine above #dayBefore when folded (play) or when all tasks are pinned in the future (today only)
+  // Day and 24h are true time scales: the hours before the first task sit above the wake-up node, so wake up is
+  // at its own time on the scale instead of pinned to the top (Activity keeps its compressed layout)
+  const capS = document.getElementById('capS'),
+    dbEl = document.getElementById('dayBefore')
+  if (capS && dbEl) {
+    if (!fit) {
+      if (dbEl.nextElementSibling !== capS) capS.before(dbEl)
+    } else if (dbEl.nextElementSibling !== list) list.before(dbEl)
+  }
+  // NOW at its true time on the spine: inside the empty stretch before the first task or after the finish (at its
+  // exact height there), else between the leaves. When the past is folded away (play), it leads the spine.
   const nr = document.getElementById('nowRoot'),
-    db = document.getElementById('dayBefore')
-  const leadBefore =
-    onToday &&
-    !!nr &&
-    !!db &&
-    (fold || (!db.hidden && first > now + 5 * 60_000 && !rows.some(r => r.classList.contains('pastWash'))))
-  if (leadBefore && nr!.nextElementSibling !== db) db!.before(nr!)
-  else if (!leadBefore && nr && nr.parentElement !== list) {
-    const firstRow = list.querySelector(':scope > .row')
-    if (firstRow) list.insertBefore(nr, firstRow)
-    else list.prepend(nr)
+    db = document.getElementById('dayBefore'),
+    da = document.getElementById('dayAfter')
+  const yAt = (segs: Seg[]) => {
+    const s = segs.find(g => now >= g.t0 && now <= g.t1)
+    return s ? Math.round(s.y0 + ((now - s.t0) / Math.max(1, s.t1 - s.t0)) * (s.y1 - s.y0)) : null
+  }
+  if (nr && onToday) {
+    const bands: [HTMLElement | null, Seg[], boolean][] = [
+      [db, before, !fold],
+      [document.getElementById('wakeGap'), wakeGap, !fold],
+      [da, after, !fit && now >= last],
+      [document.getElementById('dayNight'), night, !fit && now >= last],
+    ]
+    const hit = bands.find(([el, segs, ok]) => ok && !!el && !el.hidden && yAt(segs) !== null)
+    nr.classList.toggle('inBand', !!hit)
+    if (hit) {
+      const [band, segs] = hit
+      if (nr.parentElement !== band) band!.appendChild(nr)
+      nr.style.top = yAt(segs) + 'px'
+    } else {
+      nr.style.removeProperty('top')
+      if (fold && db) {
+        if (nr.nextElementSibling !== db) db.before(nr)
+      } else {
+        if (nr.parentElement !== list) list.prepend(nr)
+        placeNowRoot(list, rows)
+      }
+    }
   }
   // where the spine is, so the ruler sits on it
   const node = document.querySelector<HTMLElement>('.capE i')
@@ -460,6 +496,7 @@ export function applyScale(): void {
     }
     scaleState.page = [
       ...at(document.getElementById('dayBefore'), before),
+      ...at(document.getElementById('wakeGap'), wakeGap),
       ...at(list, segs),
       ...at(document.getElementById('dayAfter'), after),
       ...at(document.getElementById('dayNight'), night),

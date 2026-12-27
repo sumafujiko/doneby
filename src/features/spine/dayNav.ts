@@ -122,7 +122,8 @@ export function weightedPullMetrics(rawPull: number, threshold = DAY_NAV_THRESHO
 export function shouldShowNowMarker(input: NowMarkerGuardInput): boolean {
   if (input.viewDate !== input.liveDate) return false
   if (!input.hasVisibleItems) return false
-  if (input.isPlayMode && (!input.isStarted || !input.hasCurrentTask)) return false
+  // once the day has been played to the end there is nothing left to run: the finished card takes over
+  if (input.isPlayMode && input.isStarted && !input.hasCurrentTask) return false
   return true
 }
 

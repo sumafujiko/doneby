@@ -1,7 +1,8 @@
 // Event binding for spine rows: ticks, rep controls (with 4s grace box), resize handles, scissor snips,
 // insert +, draft leaf controls, and drag/swipe gestures.
 import type { Item } from '../../core/types'
-import { D, isPlay, isRep, lastDone, tOf } from '../../core/plan'
+import { isBreakSnipped } from '../../core/breaks'
+import { D, gap, isPlay, isRep, lastDone, project, tOf } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { q } from '../../core/util'
@@ -19,6 +20,7 @@ import { asElement, isWide, rowEl, vibrate } from './dom'
 import { commit, startDrag } from './drag'
 import { sizeKey, startResize } from './resize'
 import { showSnipUndo, snipSparks } from './rowfx'
+import { bindLeafEdits } from './leafEdit'
 import { startSwipe, turnTo } from './swipe'
 
 /** Duration (ms) the padded rep-editing box stays open after hover, focus, or each +/− click. */
@@ -431,11 +433,28 @@ function bindRow(r: HTMLElement) {
     }
   })
   bindLeafSnip(r, it)
+  if (!isPlay() && it.status !== 'done') bindLeafEdits(r, it, project().map[it.id])
   // + under the leaf: create and save a new unfinished draft leaf right after it
   const ins = q('.ins', r)
   if (ins) ins.onclick = () => openShell(it.id)
   const gb = q('.brk button.bchip', r)
-  if (gb) gb.onclick = () => openGap(it)
+  // "+ break" sits under a leaf and adds the break between it and the next leaf (below it, not above)
+  r.querySelector(':scope > .brk.below')?.remove()
+  if (gb && gb.parentElement?.classList.contains('snipped')) gb.parentElement.hidden = true
+  else if (gb) gb.onclick = () => openGap(it)
+  if (!isPlay() && it.status !== 'done' && !it.draft) {
+    const open = D().items.filter(i => i.status !== 'done' && i.status !== 'dropped' && !i.draft),
+      next = open[open.indexOf(it) + 1]
+    if (next && isBreakSnipped(next, gap())) {
+      const add = document.createElement('div')
+      add.className = 'brk snipped below'
+      add.innerHTML = '<button class="bchip"><b>+ break</b></button>'
+      const btn = add.firstElementChild as HTMLButtonElement
+      btn.setAttribute('aria-label', 'Add a break after ' + (it.t || 'this task'))
+      btn.onclick = () => openGap(next)
+      r.append(add)
+    }
+  }
   bindBreakSnip(r, it)
   const h = q('.h', r)
   // play mode: no reordering; open tree leaves get the green 3D flip-to-complete gesture

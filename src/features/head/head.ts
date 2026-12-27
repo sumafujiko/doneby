@@ -163,7 +163,13 @@ function renderDatePill() {
     }),
     past = isViewingPast(),
     isTomorrow = vd === shiftDate(LIVE_DATE, 1),
-    lbl = onToday ? short : past ? 'Past · ' + short : (isTomorrow ? 'Tomorrow · ' : 'Upcoming · ') + short
+    lbl = S.drafting
+      ? 'Plan · no date'
+      : onToday
+        ? short
+        : past
+          ? 'Past · ' + short
+          : (isTomorrow ? 'Tomorrow · ' : 'Upcoming · ') + short
   if (dateEl.textContent !== lbl) dateEl.textContent = lbl
   dateEl.classList.toggle('future', !onToday && !past)
   dateEl.classList.toggle('past', past)
@@ -183,7 +189,7 @@ function renderDatePill() {
   const backLbl = '↑ ' + t('backToToday')
   if (back.textContent !== backLbl) back.textContent = backLbl
   back.onclick = goToToday
-  back.hidden = onToday
+  back.hidden = onToday || S.drafting
 }
 
 export function renderHead() {
@@ -214,11 +220,15 @@ export function renderHead() {
   const nd = d.items.filter(i => i.status === 'done').length
   $('barA').textContent = t('doneCount', { n: nd, m: nd + td.length })
   $('barB').textContent = td.length ? t('leftTime', { t: hmin(leftM) }) : ''
-  q('.capS small').textContent = d.startedAt
-    ? t('startedAt', { t: hm(d.startedAt) })
-    : d.planStart
-      ? t('planStartAt', { t: hm(d.planStart) })
-      : t('tapWhenReady')
+  q('.capS small').textContent = S.drafting
+    ? d.planStart
+      ? hm(d.planStart)
+      : 'tap to set'
+    : d.startedAt
+      ? t('startedAt', { t: hm(d.startedAt) })
+      : d.planStart
+        ? t('planStartAt', { t: hm(d.planStart) })
+        : t('tapWhenReady')
   q('.capS').classList.toggle('on', !!d.startedAt)
   $('planN').textContent = td.length ? td.length + ' · ' + hmin(leftM) : ''
   let fin = '',
@@ -230,6 +240,13 @@ export function renderHead() {
     $('finLbl').textContent = 'finished'
     fin = last ? hm(last) : ''
     $('finSub').textContent = all.length ? nd + ' of ' + all.length + ' done' : 'no record for this day'
+  } else if (S.drafting) {
+    // the plan creator: no date, just the plan's own clock
+    $('finLbl').textContent = 'plan · ' + t('doneBy')
+    fin = td.length ? hm(p.end) : '--:--'
+    $('finSub').textContent = d.planStart
+      ? 'wake-up ' + hm(d.planStart)
+      : 'starts 09:00 · tap wake up to set it'
   } else if (!onToday) {
     $('finLbl').textContent = 'tomorrow · ' + t('doneBy')
     fin = td.length ? hm(p.end) : ''

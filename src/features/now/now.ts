@@ -21,6 +21,7 @@ import {
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
 import { simTimerProgress, simTimerRemaining } from '../../core/onboarding'
 import { S } from '../../core/state'
+import { openApply } from '../spine/draft'
 import { save, saveSet } from '../../core/store'
 import { hm, pad, parseLocalDate } from '../../core/time'
 import { $, esc } from '../../core/util'
@@ -78,7 +79,17 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   const vd = viewDate()
   if (!isViewingToday()) {
     const td = todo()
-    return 'future|' + vd + '|' + td.length + '|' + (td.length ? hm(project().end) : '') + '|' + curLang()
+    // the plan creator sits on tomorrow's date internally: keep its card apart from tomorrow's
+    return (
+      (S.drafting ? 'draft|' : 'future|') +
+      vd +
+      '|' +
+      td.length +
+      '|' +
+      (td.length ? hm(project().end) : '') +
+      '|' +
+      curLang()
+    )
   }
   const play = isPlay()
   if (play) {
@@ -604,6 +615,20 @@ export function renderNow() {
         day: 'numeric',
         month: 'short',
       })
+    if (S.drafting) {
+      el.innerHTML =
+        '<div class="card nowc futureBanner" role="region" aria-label="Making a plan">' +
+        '<span class="crn"></span>' +
+        '<div class="fbMain"><div class="kind">&gt; NEW PLAN · NO DATE</div><p class="det">' +
+        (td.length
+          ? td.length + ' planned · finishes ' + hm(p.end) + ' · nothing changes today until you apply it.'
+          : 'Build a day here: wake-up, tasks, bedtime. Nothing changes today until you apply it.') +
+        '</p></div>' +
+        '<div class="fbActs"><button type="button" class="p" id="aplNow">&#10003; Apply to today</button></div>' +
+        '</div>'
+      $('aplNow').onclick = () => openApply()
+      return
+    }
     el.innerHTML =
       '<div class="card nowc futureBanner" role="region" aria-label="Planning tomorrow">' +
       '<span class="crn"></span>' +
@@ -740,8 +765,12 @@ const linksOf = (c: Item): { links?: [string, string][]; custom: boolean } => {
   return { links: KIT[c.k] || (moduleIdOf(c) === 'read' ? KIT.read : undefined), custom: false }
 }
 const kit = (c: Item) => {
-  const { links: L, custom } = linksOf(c)
-  return L && L.length && !c.shrunk && (custom || (S.set.widgets || {}).links !== false)
+  // the card's own tag link first, then its module's links (or Reading's built-in ones, if switched on in Settings)
+  const { links: ml, custom } = linksOf(c)
+  const own = custom || (S.set.widgets || {}).links !== false ? ml || [] : []
+  const tag: [string, string][] = c.tag && c.tagUrl ? [[c.tag, c.tagUrl]] : []
+  const L = [...tag, ...own.filter(([, u]) => u !== c.tagUrl)]
+  return L.length && !c.shrunk
     ? '<div class="kit">' +
         L.map(
           ([n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(n) + ' ↗</a>',

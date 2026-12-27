@@ -131,11 +131,21 @@
           </button>
           <small id="planN"></small>
           <button class="rstT" id="rstT" aria-label="Reset today (asks first)">&#8634; reset today</button>
+          <button class="rstT aplT" id="aplT" aria-label="Apply this plan to today">
+            &#10003; apply to today
+          </button>
+          <button class="rstT newT" id="newT" aria-label="Make a new plan (clears the one in Edit mode)">
+            + make a new plan
+          </button>
+          <button class="rstT expT" id="expT" aria-label="Export this day's plan as JSON">
+            &#8595; export day
+          </button>
         </div>
         <div class="planDayBar" id="planDayBar">
           <button type="button" class="date" id="date" title="Open calendar &amp; day history"></button>
           <button type="button" class="dayBackBtn" id="dayBackBtn" hidden>&#8593; Back to today</button>
         </div>
+        <div class="editBanner" id="editBanner" role="status" hidden></div>
         <div class="prog" id="prog" aria-hidden="true"><i></i></div>
         <div class="preWake" id="preWake" aria-label="Earlier today before wake up">
           <div class="preWakeBar">
@@ -154,14 +164,9 @@
           ><span class="spr" id="sprS"></span>
         </div>
         <div id="list"></div>
-        <div
-          class="cap capE"
-          id="capE"
-          role="button"
-          tabindex="0"
-          aria-label="Finish: when your plan is done"
-        >
-          <i></i><b>finish</b><small id="capEt"></small><span class="spr" id="sprE"></span>
+        <div class="cap capE" id="capE" role="button" tabindex="0" aria-label="Done: where your tasks end">
+          <i></i><b class="doneMk">done<span class="sl">/</span></b
+          ><small id="capEt"></small><span class="spr" id="sprE"></span>
         </div>
         <div class="cap capB" id="capB" role="button" tabindex="0" aria-label="Bedtime">
           <i></i><b>bedtime</b><small id="capBt"></small><em id="capBf"></em

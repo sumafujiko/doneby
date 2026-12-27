@@ -198,9 +198,12 @@ function applyDropPin(
 ) {
   if (!moved || !it) return
   if (ev && document.body.classList.contains('scaled')) {
-    const above = ev.clientY < list.getBoundingClientRect().top,
+    const lr = list.getBoundingClientRect(),
+      above = ev.clientY < lr.top,
+      // past done, into the free hours below the plan: pinned there too, and done moves with it
+      below = ev.clientY > lr.bottom,
       t = timeAt(ev.clientY + scrollY)
-    if (t !== null && (above || typeof it.at === 'number')) {
+    if (t !== null && (above || below || typeof it.at === 'number')) {
       // never under the leaf above it: a drop inside another leaf's time snaps to just after it ends
       const order = [...list.querySelectorAll<HTMLElement>(':scope > .row[data-id]')].map(x => x.dataset.id!)
       const want = Math.round(t / 9e5) * 9e5,
@@ -246,7 +249,9 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   const clampTop = (top: number) => {
     const lt = list.getBoundingClientRect().top,
       lo = capS.getBoundingClientRect().bottom - lt - cardOff,
-      hi = capB.getBoundingClientRect().bottom - lt - cardOff - itH
+      // bedtime is hidden in Activity view: the plan ends at done there
+      end = capB.offsetParent ? capB : $('capE'),
+      hi = end.getBoundingClientRect().bottom - lt - cardOff - itH
     return Math.max(lo, Math.min(hi, top))
   }
   const autoScroll = (cy: number) => {

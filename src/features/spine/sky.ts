@@ -57,7 +57,10 @@ export function renderSkyWash(list: HTMLElement): void {
   const da = document.getElementById('dayAfter')
   const capE = document.getElementById('capE')
   const capB = document.getElementById('capB')
-  const topEl = capS && capS.getBoundingClientRect().height > 0 ? capS : db && !db.hidden ? db : list
+  // the sky starts at whatever is highest: in day/24h the earlier hours sit above wake up
+  const topEl = [capS, db && !db.hidden ? db : null, list]
+    .filter((e): e is HTMLElement => !!e && e.getBoundingClientRect().height > 0)
+    .reduce((a, b) => (b.getBoundingClientRect().top < a.getBoundingClientRect().top ? b : a), list)
   const dn = document.getElementById('dayNight')
   const botEl = (dn && !dn.hidden ? dn : null) || capB || capE || (da && !da.hidden ? da : list)
   const top = Math.max(0, Math.round(topEl.getBoundingClientRect().top - sr.top))

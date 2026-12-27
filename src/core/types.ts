@@ -35,6 +35,10 @@ export interface Item {
   repsDone?: number
   repLog?: number[]
   status: Status
+  /** a short label for this instance, e.g. the book for Reading (saved per activity in Settings.tags) */
+  tag?: string
+  /** the tag's optional link (http/https) */
+  tagUrl?: string
   doneAt?: number
   early?: boolean
   startAt?: number | null
@@ -126,8 +130,18 @@ export interface Cafe {
   p: number
 }
 
+/** A saved tag: its label and an optional link. */
+export interface TagEntry {
+  t: string
+  u?: string
+}
+
 export interface Settings {
   reps: number
+  /** saved tag labels per activity (tagKey), newest first */
+  tags?: Record<string, (string | TagEntry)[]>
+  /** older switch for free time on the tree; freeView wins when set */
+  freeOff?: boolean
   cafes: Cafe[]
   cafesV?: number
   lastCafe: string
@@ -188,7 +202,7 @@ export interface Settings {
   bedtime?: string
   /** how the tree is drawn: fit (the overview), hour (true to time), day (24 hours fitted to the screen) */
   zoom?: 'fit' | 'hour' | 'day'
-  /** show the free-time filter on the tree (bands over each real free stretch); off unless true */
+  /** show the free-time filter on the tree (bands over each real free stretch); see freeShown() */
   freeView?: boolean
   /** guided first quest: the step reached; 'done' once finished or skipped */
   quest?: number | 'done'

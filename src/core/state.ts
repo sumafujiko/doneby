@@ -12,6 +12,10 @@ export const S = {
   viewDate: '' as string,
   /** in-memory cache of loaded/edited days keyed by YYYY-MM-DD */
   days: new Map<string, Day>(),
+  /** Edit mode's plan creator is open: D() is the dateless draft plan (saved as dp-draft), not a real day */
+  drafting: false,
+  /** the draft plan (dates inside it are rebased to draftDate() whenever it is loaded) */
+  draft: null as Day | null,
   /** a preview of the day is playing (features/now/preview.ts): nothing is saved until it ends */
   preview: false,
   /** non-mutating onboarding replay sandbox: suppresses all storage writes while active */

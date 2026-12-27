@@ -7,6 +7,7 @@ import {
   cur,
   dayFree,
   hasPlan,
+  isPlay,
   isViewingPast,
   isViewingToday,
   viewDate,
@@ -25,6 +26,7 @@ import { resolveDayCapState } from './dayNav'
 import { getSpriteArt } from './sprites'
 import { start } from './tree'
 import { openAdd } from '../sheets/add'
+import { render } from '../render'
 
 // ---- Build B: wake node, 7-day wake average, awake/by bedtime ----
 // average wake time over the last 7 days before today, from days saved on this device
@@ -136,6 +138,113 @@ export function openWake() {
     }
   $('cx').onclick = closeSheet
 }
+/** Set (or clear) the viewed day's bedtime from "HH:MM", rolling it past midnight when it falls before the day's start. */
+function setBed(v: string) {
+  const d = D(),
+    vd = viewDate()
+  if (!v) return void delete d.bed
+  let t = atDate(v, vd)
+  const ref = isViewingToday()
+    ? d.wokeAt || d.startedAt || d.planStart || Date.now()
+    : d.wokeAt || d.planStart || atDate('09:00', vd)
+  if (t < ref - 36e5) t += 864e5
+  d.bed = t
+}
+
+// ---- Inline same-scale time entry on the wake-up and bedtime nodes (Edit mode) ----
+const TIMES_ID = 'capTimes'
+function ensureTimes() {
+  if (document.getElementById(TIMES_ID)) return
+  const dl = document.createElement('datalist')
+  dl.id = TIMES_ID
+  for (let i = 0; i < 96; i++) {
+    const o = document.createElement('option')
+    o.value = pad(Math.floor(i / 4)) + ':' + pad((i % 4) * 15)
+    dl.appendChild(o)
+  }
+  document.body.appendChild(dl)
+}
+/** Put a small time input inside a cap node: type 11:30 or pick from the 15-minute list; Enter/blur saves, Esc cancels. */
+function inlineTime(
+  cap: HTMLElement,
+  value: string,
+  label: string,
+  commit: (v: string) => void,
+  next?: () => void,
+) {
+  if (cap.querySelector('.capIn')) return (cap.querySelector('.capIn') as HTMLInputElement).focus()
+  ensureTimes()
+  const inp = document.createElement('input')
+  inp.type = 'time'
+  inp.className = 'capIn'
+  inp.value = value
+  inp.setAttribute('list', TIMES_ID)
+  inp.setAttribute('aria-label', label)
+  let done = false
+  const close = (keep: boolean, go: boolean) => {
+    if (done) return
+    done = true
+    const changed = inp.value !== value
+    wrap.remove()
+    cap.classList.remove('editing')
+    if (keep && changed) {
+      commit(inp.value)
+      save()
+      S.rowCache.clear()
+      render()
+    }
+    if (go && next) next()
+  }
+  for (const ev of ['click', 'pointerdown', 'pointerup'] as const)
+    inp.addEventListener(ev, e => e.stopPropagation())
+  inp.addEventListener('keydown', e => {
+    e.stopPropagation()
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      close(true, true)
+    } else if (e.key === 'Escape') close(false, false)
+  })
+  inp.addEventListener('blur', () => close(true, false))
+  const wrap = document.createElement('span')
+  wrap.className = 'capEd'
+  const hint = document.createElement('span')
+  hint.className = 'capHint'
+  hint.textContent = 'type or pick · enter to save'
+  wrap.append(inp, hint)
+  for (const ev of ['click', 'pointerdown', 'pointerup'] as const)
+    wrap.addEventListener(ev, e => e.stopPropagation())
+  cap.classList.add('editing')
+  cap.querySelector('b')!.after(wrap)
+  inp.focus()
+  try {
+    inp.showPicker?.()
+  } catch (e) {
+    /* not allowed here: typing still works */
+  }
+}
+/** Wake-up node tap: inline plan-start entry in Edit mode before the day starts, else the wake-up sheet. */
+export function wakeTap() {
+  const d = D()
+  if (isPlay() || d.startedAt) return openWake()
+  inlineTime(
+    $('capS'),
+    d.planStart ? hm(d.planStart) : '',
+    'Wake-up and plan start time',
+    v => {
+      if (!v) return void delete d.planStart
+      const t = atDate(v, viewDate())
+      d.planStart = t
+      if (isViewingToday() && t <= Date.now()) d.wokeAt = t
+    },
+    () => (!hasPlan() ? openAdd() : !bedOf(D()) ? bedTap() : undefined),
+  )
+}
+/** Bedtime node tap: inline entry in Edit mode, else the bedtime sheet. */
+export function bedTap() {
+  if (isPlay()) return openBed()
+  const bed = bedOf(D())
+  inlineTime($('capB'), bed ? hm(bed) : '', 'Bedtime', setBed)
+}
 export function openBed() {
   const d = D(),
     onToday = isViewingToday(),
@@ -153,15 +262,7 @@ export function openBed() {
     '<button id="cx">Cancel</button></div>'
   openSheet()
   $('bdS').onclick = () => {
-    const v = $('bd').value
-    if (v) {
-      let t = atDate(v, vd)
-      const ref = onToday
-        ? d.wokeAt || d.startedAt || Date.now()
-        : d.wokeAt || d.planStart || atDate('09:00', vd)
-      if (t < ref - 36e5) t += 864e5
-      d.bed = t
-    } else delete d.bed
+    setBed($('bd').value)
     save()
     S.pendingRender = true
     closeSheet()
@@ -213,7 +314,36 @@ export function playCapSprite(slot: SpriteSlot): void {
 
 /** Hour (24h) after which the wake-up header hides once the day has started. */
 export const MORNING_ENDS = 12
+let doneY: number | null = null,
+  doneT = ''
+/** When done's time changes, glide the marker from where it was to its new place instead of snapping. */
+function glideDone() {
+  const el = document.getElementById('capE')
+  const tx = el?.querySelector('small')?.textContent || ''
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (!el) return
+      const y = el.getBoundingClientRect().top + scrollY
+      if (
+        doneY !== null &&
+        tx !== doneT &&
+        Math.abs(y - doneY) > 2 &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      )
+        el.animate(
+          [
+            { transform: 'translateY(' + Math.round(doneY - y) + 'px)', opacity: 0.35 },
+            { transform: 'none', opacity: 1 },
+          ],
+          { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        )
+      doneY = y
+      doneT = tx
+    }),
+  )
+}
 export function renderCaps(endT: number) {
+  glideDone()
   const d = D(),
     av = wakeAvg(),
     onToday = isViewingToday(),
@@ -239,19 +369,22 @@ export function renderCaps(endT: number) {
     S.set.wake === false || (onToday && !!d.startedAt && new Date().getHours() >= MORNING_ENDS),
   )
   capS.classList.toggle('liveDay', cap.isToday)
-  if (cap.wakeSubText) {
+  if (cap.wakeSubText && !S.drafting) {
     const capSt = document.getElementById('capSt')
     if (capSt) capSt.textContent = cap.wakeSubText
   }
+  // no 7-day average under the node any more: just when you woke, if logged
   $('capAvg').textContent = onToday
-    ? [d.wokeAt ? 'woke ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : ''].filter(Boolean).join(' · ')
+    ? d.wokeAt
+      ? 'woke ' + hm(d.wokeAt)
+      : ''
     : isPast
       ? d.wokeAt && d.startedAt
         ? 'woke ' + hm(d.wokeAt)
         : ''
-      : [d.wokeAt && d.planStart ? 'wake ' + hm(d.wokeAt) : '', av ? 'avg ' + mm2hm(av.m) : '']
-          .filter(Boolean)
-          .join(' · ')
+      : d.wokeAt && d.planStart
+        ? 'wake ' + hm(d.wokeAt)
+        : ''
 
   const capE = document.getElementById('capE')
   if (capE) capE.classList.toggle('liveDay', cap.isToday)
@@ -272,6 +405,9 @@ export function renderCaps(endT: number) {
       rt.setAttribute('aria-hidden', 'true')
       b.appendChild(rt)
     }
+    // the root artwork sits at bedtime, the end of the day; finish is a slim marker on the spine
+    const capB = document.getElementById('capB')
+    if (capB && rt.parentElement !== capB) capB.appendChild(rt)
     if (rt.dataset.style !== style) {
       rt.dataset.style = style
       rt.innerHTML = finishBaseSVG(style)

@@ -35,8 +35,24 @@
   .capE i::before {
     background: repeating-conic-gradient(var(--ink) 0 25%, var(--bg) 0 50%) 0 0 / 4px 4px;
   }
-  .capE b {
+  /* done/ : the logo's type, theme colour, and a waiting cursor on the slash */
+  .capE > b.doneMk {
+    font:
+      900 18px/1 Doto,
+      'Space Mono',
+      monospace;
+    letter-spacing: -0.5px;
+    text-transform: none;
+    color: var(--ink);
+  }
+  .capE > b.doneMk .sl {
+    margin: 0 1px;
     color: var(--acc);
+    /* the landing/onboarding terminal caret (obCaret, stepped), at a slower beat */
+    animation: obCaret 1.2s steps(2, end) infinite;
+  }
+  html.calm .capE > b.doneMk .sl {
+    animation: none;
   }
   /* Layer order inside .planSec:
      z-index 0 = spine trunk (#spineTrack)
@@ -46,7 +62,7 @@
      z-index 4 = crisp wake/finish diamonds, labels, sprites (.spr), leaf cards, and NOW root */
   .capS > :not(.spr),
   .capE > :not(.spr),
-  .capB > :not(.capRoots):not(.zz) {
+  .capB > :not(.spr):not(.capRoots):not(.zz) {
     position: relative;
     z-index: 4;
   }
@@ -277,8 +293,29 @@
   body.scaled .capB > i {
     margin: 0 0 0 4px;
   }
+  /* done: a crisp cutoff across the spine. The diamond stays on the trunk at every scale; done/ and its time read off
+     to the right, just under the line, so they never sit on the last leaf (which ends exactly at the line) */
+  body.scaled .capE {
+    padding-left: calc(50% + 14px);
+  }
   body.scaled .capE > i {
+    position: absolute;
+    left: 50%;
+    top: 0;
     margin: 0;
+    translate: -50% -50%;
+  }
+  body.scaled .capE::before {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    top: -1px;
+    width: min(132px, 34%);
+    height: 2px;
+    translate: -50% 0;
+    background: linear-gradient(90deg, transparent, var(--acc) 22%, var(--acc) 78%, transparent);
+    pointer-events: none;
   }
   body.scaled .capE > b,
   body.scaled .capE > small,
@@ -290,11 +327,9 @@
     padding: 2px 4px;
     background: color-mix(in srgb, var(--bg) 80%, transparent);
   }
-  /* finish labels ride just above its line, bedtime labels just below its line, clear of the hour labels */
+  /* labels ride just below their line, clear of the hour labels */
   body.scaled .capE > b,
-  body.scaled .capE > small {
-    translate: 0 -11px;
-  }
+  body.scaled .capE > small,
   body.scaled .capB > b,
   body.scaled .capB > small,
   body.scaled .capB > em {
@@ -302,11 +337,6 @@
   }
   body.scaled .capB:not(.has) > b {
     display: none;
-  }
-  /* the "until bed / free today" note sits left of the trunk, so the finish label beside the node stays clear */
-  body.scaled #dayAfter .finCut {
-    justify-content: flex-end;
-    padding-right: calc(50% + 16px);
   }
   body.scaled .capB > .zz {
     top: -28px;
@@ -317,28 +347,27 @@
     body.scaled .capB {
       padding-left: 8px;
     }
+    body.scaled .capE {
+      padding-left: 26px;
+    }
+    body.scaled .capE > i {
+      left: 15px;
+    }
+    body.scaled .capE::before {
+      left: 0;
+      translate: 0 0;
+    }
     body.scaled .capB > .zz {
       left: 26px;
       top: -30px;
     }
-    /* phone: the hour labels and leaves share the left, so the labels go below each line, past the hour column */
-    body.scaled .capE > b,
-    body.scaled .capE > small,
-    body.scaled .capB > b,
-    body.scaled .capB > small,
-    body.scaled .capB > em {
-      translate: 0 12px;
+    /* phone: the hour labels and leaves share the left, so the labels start past the hour column */
+    body.scaled .capE > b {
+      margin-left: 42px;
     }
-    body.scaled .capE > b,
     body.scaled .capB > b,
     body.scaled .capB:not(.has) > small {
       margin-left: 60px;
-    }
-    body.scaled #dayAfter .finCut {
-      justify-content: flex-start;
-      padding: 0 0 0 86px;
-      top: 26px;
-      border-top: 0;
     }
     body.scaled #capB + .add,
     body.scaled #dayNight[hidden] + .add {

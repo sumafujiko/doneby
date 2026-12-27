@@ -70,9 +70,9 @@
     background: var(--acc);
     color: var(--on);
   }
-  #list > .row:nth-child(1 of .row) > .brk,
-  #list > .row:nth-child(1 of .row:not(.pastFold)) > .brk,
-  #list > #nowRoot + .row > .brk {
+  #list > .row:nth-child(1 of .row) > .brk:not(.below),
+  #list > .row:nth-child(1 of .row:not(.pastFold)) > .brk:not(.below),
+  #list > #nowRoot + .row > .brk:not(.below) {
     display: none;
   }
   #list::before {
@@ -1311,11 +1311,7 @@
     justify-content: center;
     gap: 10px;
     padding: 4px 0;
-    border-top: 2px dashed var(--acc);
-    font:
-      700 11px 'Space Mono',
-      monospace;
-    color: var(--acc);
+    border-top: 2px dashed var(--confirm);
     pointer-events: none;
   }
   @media (min-width: 720px) {
@@ -1328,17 +1324,9 @@
       top: 0;
       left: calc(50% - 50vw);
       right: calc(50% - 50vw);
-      border-top: 2px dashed var(--acc);
+      border-top: 2px dashed var(--confirm);
       pointer-events: none;
     }
-  }
-  #dayAfter .finCut span {
-    color: var(--mut);
-    font-weight: 400;
-  }
-  #dayAfter .finCut b {
-    color: var(--confirm);
-    font-weight: 700;
   }
   /* after bedtime (24h and Day margins): the night, a fainter trunk */
   #dayNight {
@@ -1361,11 +1349,25 @@
     right: 0;
     border-top: 1px dashed color-mix(in srgb, var(--confirm) 68%, transparent);
     border-bottom: 1px dashed color-mix(in srgb, var(--confirm) 68%, transparent);
+  }
+  #freeBands .freeBand::before {
+    content: '';
+    position: absolute;
+    inset: 0;
     background: repeating-conic-gradient(
         color-mix(in srgb, var(--confirm) 11%, transparent) 0 25%,
         transparent 0 50%
       )
       0 0 / 4px 4px;
+    animation: freeGlow 3.2s ease-in-out infinite;
+  }
+  html.calm #freeBands .freeBand::before {
+    animation: none;
+  }
+  @keyframes freeGlow {
+    50% {
+      opacity: 0.55;
+    }
   }
   #freeBands .freeBand span {
     position: absolute;
@@ -1388,6 +1390,37 @@
   .pvBtn.freeSw[aria-pressed='true'] {
     border-color: var(--confirm);
     color: var(--confirm);
+    background: color-mix(in srgb, var(--confirm) 10%, transparent);
+  }
+  /* Activity view runs wake up -> finish only: no free stretch, no bedtime */
+  body.zoomFit #capB {
+    display: none;
+  }
+  /* the root artwork at bedtime melts into the page's bottom gradient */
+  .capB > .capRoots {
+    -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+  }
+  .capB {
+    position: relative;
+    padding-bottom: 54px;
+  }
+  /* EDIT MODE banner under the plan header, in the theme accent */
+  .editBanner {
+    margin: 6px 0 10px;
+    padding: 7px 12px;
+    border: 2px solid var(--acc);
+    background: color-mix(in srgb, var(--acc) 14%, transparent);
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--acc) 35%, transparent);
+    color: var(--acc);
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .editBanner[hidden] {
+    display: none;
   }
   /* the past, once pulled open: greyed, with a banner */
   body.pastView #dayBefore,
@@ -2049,6 +2082,240 @@
     background: var(--acc);
     border-color: var(--acc);
     color: var(--on);
+  }
+  /* export day: sits after reset today, edit mode only */
+  .expT {
+    margin-left: 6px;
+  }
+  body.play .expT {
+    display: none;
+  }
+  /* plan creator (Edit mode): apply / new plan instead of reset today */
+  .aplT,
+  .newT {
+    display: none;
+    margin-left: 6px;
+  }
+  body.drafting .aplT,
+  body.drafting .newT {
+    display: inline-flex;
+    align-items: center;
+  }
+  body.drafting .aplT {
+    margin-left: auto;
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  body.drafting .rstT:not(.aplT, .newT, .expT) {
+    display: none;
+  }
+  /* inline wake-up / bedtime time entry on the cap node: a square, game-menu style field */
+  .cap.editing small,
+  .cap.editing em {
+    display: none;
+  }
+  .capEd {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .capIn {
+    height: 32px;
+    min-width: 108px;
+    padding: 0 10px;
+    border-radius: 0;
+    background: color-mix(in srgb, var(--acc) 10%, var(--bg));
+    border: 2px solid var(--acc);
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--acc) 35%, transparent);
+    color: var(--ink);
+    font:
+      700 16px/1 'Space Mono',
+      monospace;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+  .capIn:focus-visible {
+    outline: none;
+    box-shadow:
+      3px 3px 0 color-mix(in srgb, var(--acc) 35%, transparent),
+      0 0 14px color-mix(in srgb, var(--acc) 45%, transparent);
+  }
+  .capIn::-webkit-calendar-picker-indicator {
+    filter: invert(0.6);
+    cursor: pointer;
+  }
+  .capHint {
+    font:
+      700 9px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--mut);
+  }
+  /* the wake node's time while planning reads like the timeline's clock labels */
+  body.drafting .capS small {
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+    color: var(--acc);
+  }
+  /* tag chip under the leaf's icon: + tag when unset (edit mode only), its label when set */
+  .nm .ttag {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 0;
+    margin-top: 5px;
+    padding: 2px 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border: 1px dashed color-mix(in srgb, var(--mut) 60%, transparent);
+    border-radius: 0;
+    background: none;
+    color: var(--mut);
+    font:
+      700 10px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 0.3px;
+    text-transform: lowercase;
+  }
+  .nm .ttag.on {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--acc) 60%, var(--line));
+    background: color-mix(in srgb, var(--acc) 10%, transparent);
+    color: var(--ink);
+    text-transform: none;
+  }
+  .nm button.ttag:hover,
+  .nm button.ttag:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  /* left-hand leaves have their icon on the right: the tag sits under it there */
+  .row.L .nm .ttag {
+    margin-left: auto;
+  }
+  /* a leaf only as tall as one line (24h, short leaves in Day) has no room for the chip under its name */
+  body.zoomDay .nm .ttag,
+  body.zoomHour .row.slim .nm .ttag {
+    display: none;
+  }
+  /* the label being edited gives its place to the field */
+  .tm .tmT[hidden],
+  .tm .lnD[hidden],
+  .nm .ttag[hidden] {
+    display: none;
+  }
+  /* click-to-edit time and length on edit-mode leaves */
+  .tm .tmT,
+  .tm .lnD {
+    cursor: text;
+  }
+  .tm .tmT:hover,
+  .tm .tmT:focus-visible,
+  .tm .lnD:hover,
+  .tm .lnD:focus-visible {
+    outline: 1px dashed var(--acc);
+    outline-offset: 2px;
+    color: var(--acc);
+  }
+  .lfEd {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .lfIn {
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 0;
+    border: 2px solid var(--acc);
+    background: color-mix(in srgb, var(--acc) 10%, var(--bg));
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--acc) 35%, transparent);
+    color: var(--ink);
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+  }
+  .lfIn-time {
+    width: 96px;
+  }
+  .lfIn-number {
+    width: 64px;
+    text-align: right;
+  }
+  .lfIn-text {
+    width: 150px;
+    font-size: 11px;
+  }
+  .lfIn:focus-visible {
+    outline: none;
+  }
+  .tagPick {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    min-width: 150px;
+    margin-top: 4px;
+    border: 2px solid var(--acc);
+    background: var(--bg);
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--acc) 35%, transparent);
+  }
+  .tagPick button,
+  .tagPick .tpHint {
+    min-height: 0;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+  }
+  .tagPick .tpHint {
+    color: var(--mut);
+  }
+  .tagPick .tpUrl {
+    margin: 6px;
+    height: 24px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      400 10px/1 'Space Mono',
+      monospace;
+  }
+  .tagPick .tpUrl:focus-visible {
+    outline: none;
+    border-color: var(--acc);
+  }
+  .tagPick button i {
+    font-style: normal;
+    color: var(--acc);
+  }
+  a.ttag {
+    text-decoration: none;
+  }
+  .tagPick button:hover,
+  .tagPick button:focus-visible {
+    background: color-mix(in srgb, var(--acc) 18%, transparent);
+    color: var(--acc);
+  }
+  .tagPick .tpX {
+    border-top: 1px solid var(--line);
+    color: var(--mut);
   }
   body.play .rstT {
     display: none;

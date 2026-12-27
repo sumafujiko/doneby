@@ -1,7 +1,6 @@
 // Spine clock-face tick rendering, interactive empty day edges (#dayBefore/#dayAfter/#dayNight),
 // finish-to-bedtime cut label, and optional free-time overlay bands (#freeBands).
-import { isViewingToday } from '../../core/plan'
-import { S } from '../../core/state'
+import { freeShown } from '../../core/plan'
 import { buildClockTicks, type TickAnchor } from '../../core/ticks'
 import { hm } from '../../core/time'
 import type { TimeSpan } from '../../core/timeline'
@@ -120,30 +119,24 @@ const formatSpan = (ms: number) => {
   return (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm'
 }
 
-/** The finish: a cut across the tree where the plan ends, then free time down to bed. */
-export function renderFinishCut(last: number, bed: number, freeMin: number): string {
-  const total = Math.round(freeMin)
-  const freeLbl = isViewingToday() ? ' free today' : ' free'
-  return (
-    '<span class="finCut"><span>' +
-    formatSpan(bed - last) +
-    ' until bed' +
-    (total > Math.round((bed - last) / 6e4) + 4
-      ? ' · <b>' + formatSpan(total * 6e4) + freeLbl + '</b>'
-      : '') +
-    '</span></span>'
-  )
+/**
+ * The finish: a dashed cut across the tree where the plan ends. No text: the free stretch below it speaks through its
+ * green band (renderFreeBands), and both go away with the `free` switch.
+ */
+export function renderFinishCut(last: number, bed: number): string {
+  if (!freeShown()) return ''
+  return '<span class="finCut" title="' + formatSpan(bed - last) + ' free until bed ' + hm(bed) + '"></span>'
 }
 
 /**
- * The optional free-time filter (Settings.freeView, the `free` toggle beside the scale switch): a light band over each
- * real free stretch of the day (core/timeline.ts freeWindows), at the same heights as the hour ruler. Off by default.
+ * The optional free-time filter (the `free` switch beside the scale buttons, core/plan.ts freeShown): a light band over each
+ * real free stretch of the day (core/timeline.ts freeWindows), at the same heights as the hour ruler.
  */
 export function renderFreeBands(list: HTMLElement, windows: TimeSpan[]): void {
   const sec = list.parentElement
   let host = document.getElementById('freeBands')
   const { page } = scaleState
-  if (!sec || !S.set.freeView || !windows.length || !page.length) {
+  if (!sec || !freeShown() || !windows.length || !page.length) {
     host?.remove()
     return
   }

@@ -29,7 +29,12 @@ const apply = (it: Item, r: string) => (r === 'completed' ? finish(it) : undefin
 function valid(it: Item) {
   const n = it.reps || 0,
     d = it.repsDone || 0
-  assert.ok(n >= 1, 'at least one rep')
+  if (n === 0) {
+    // reps turned off: one plain task, with nothing ticked or logged
+    assert.equal(d, 0)
+    assert.equal((it.repLog || []).length, 0)
+    return
+  }
   assert.ok(d >= 0 && d <= n, 'repsDone within 0..reps (' + d + '/' + n + ')')
   if (it.status === 'done') assert.equal(d, n, 'done means every rep ticked')
   else assert.ok(d < n, 'not done means a rep is left (' + d + '/' + n + ')')
@@ -93,11 +98,12 @@ test('+ on an open card adds a rep to do', () => {
   valid(it)
 })
 
-test('− cannot go below one rep', () => {
+test('− on the last untouched rep turns reps off, and stops there', () => {
   const it = card(1, 0)
-  assert.equal(canRemoveRep(it), false)
+  assert.equal(canRemoveRep(it), true)
+  assert.equal(removeRep(it), 'changed')
+  assert.equal(it.reps, 0)
   assert.equal(removeRep(it), 'none')
-  assert.equal(it.reps, 1)
 })
 
 test('only the last ticked rep can be unticked', () => {
@@ -160,10 +166,10 @@ test('planning actions (+, −, set reps) never complete or reopen a card', () =
   }
 })
 
-test('Reading always keeps at least one rep; other cards can turn reps off', () => {
+test('every card can turn reps off, Reading included', () => {
   const rd = card(3, 0)
-  setReps(rd, 0)
-  assert.equal(rd.reps, 1)
+  assert.equal(setReps(rd, 0), 'changed')
+  assert.equal(rd.reps, 0)
   const gym = card(3, 0, { k: 'gym' })
   assert.equal(setReps(gym, 0), 'changed')
   assert.equal(gym.reps, 0)
@@ -175,9 +181,13 @@ test('normalize fixes broken saved data', () => {
   const b = card(3, 9, { status: 'done' }) // ticked more than planned
   normalizeReps(b)
   valid(b)
-  const c = card(0, 0) // Reading with no reps
-  normalizeReps(c)
-  assert.equal(c.reps, 1)
+  const c = card(0, 0) // Reading with its reps turned off: left alone
+  assert.equal(normalizeReps(c), 'none')
+  assert.equal(c.reps, 0)
+  const e = card(3, 0) // an old Reading card saved without a rep count is still a rep card
+  delete e.reps
+  normalizeReps(e)
+  assert.equal(e.reps, 1)
 })
 
 test('random sequences of tick, untick, + and − always keep the rules', () => {

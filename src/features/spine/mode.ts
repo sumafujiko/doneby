@@ -1,19 +1,39 @@
 ﻿// Edit mode (arrange the plan) and play mode (live the day), switched beside the plan title.
 // Play mode can be entered on Today even with 0 tasks (shows the Empty Plan State inside #now).
-import { D, hasPlan, isPlay, isViewingPast, isViewingToday } from '../../core/plan'
+import { D, hasPlan, isPlay, isViewingPast, isViewingToday, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
+import { parseLocalDate } from '../../core/time'
 import { start } from './tree'
 import { $, q } from '../../core/util'
 import { render } from '../render'
 import { nope } from './actions'
 import { questSignal } from '../onboarding/quest'
 import { requestNotificationPermissionOnce } from '../now/alerts'
+import { enterDraft, exitDraft, openPlayPick, todayHasPlan } from './draft'
 
 export function renderMode() {
   const play = isPlay(),
     onToday = isViewingToday()
   document.body.classList.toggle('play', play)
+  document.body.classList.toggle('drafting', S.drafting)
+  // edit mode banner under the plan header: which day (or the undated plan) is being edited
+  const eb = document.getElementById('editBanner')
+  if (eb) {
+    eb.hidden = play
+    if (!play)
+      eb.textContent =
+        'EDIT MODE · ' +
+        (S.drafting
+          ? 'Undated Plan'
+          : (onToday ? 'Today (' : '') +
+            parseLocalDate(viewDate()).toLocaleDateString('en-IE', {
+              ...(onToday ? {} : { weekday: 'short' }),
+              day: 'numeric',
+              month: 'short',
+            }) +
+            (onToday ? ')' : ''))
+  }
   document.body.classList.toggle('futureDay', !onToday && !isViewingPast())
   // a past day: view-only on the tree (no drag, add, resize or snip); fixes go through the list
   document.body.classList.toggle('pastDay', isViewingPast())
@@ -22,14 +42,35 @@ export function renderMode() {
     .querySelectorAll<HTMLElement>('button')
     .forEach(b => b.setAttribute('aria-pressed', String((b.dataset.m === 'play') === play)))
   const pb = q('#modeSw [data-m="play"]')
-  pb.setAttribute('aria-disabled', String(!onToday))
-  pb.title = !onToday
-    ? isViewingPast()
-      ? 'This day is over: fix what happened in the list'
-      : 'Play mode is for today — go back to today to play'
-    : ''
+  pb.setAttribute('aria-disabled', String(!S.drafting && !onToday))
+  pb.title = S.drafting
+    ? todayHasPlan()
+      ? 'Back to today'
+      : hasPlan()
+        ? 'Apply this plan to today to play it'
+        : ''
+    : !onToday
+      ? isViewingPast()
+        ? 'This day is over: fix what happened in the list'
+        : 'Play mode is for today — go back to today to play'
+      : ''
 }
 export function setMode(m: 'edit' | 'play') {
+  // once onboarded, Edit mode is the plan creator: a draft plan, applied to today on request
+  if (S.set.onboarded) {
+    if (m === 'edit' && !S.drafting) return enterDraft()
+    if (m === 'play' && S.drafting) {
+      // Play runs a plan on today: pick today's own, the plan being edited, or a saved plan
+      if (todayHasPlan() || hasPlan() || (S.set.plans || []).some(p => p.items.length)) return openPlayPick()
+      // nothing to play anywhere: Play still opens, with its "no plan yet" card
+      exitDraft()
+      D().mode = 'play'
+      save()
+      render()
+      return
+    }
+    if (m === 'edit') return
+  }
   const d = D()
   if (m === 'play' && !isViewingToday()) {
     nope($('modeSw'))

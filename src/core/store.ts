@@ -3,11 +3,12 @@
 //  - the browser (localStorage), today's default
 //  - the Windows app (files in Documents\doneby\), later, via setBackend()
 //  - the Claude artifact, which also mirrors to its synced db (see save() and the db listener in app.ts)
-// Keys never change: dp-YYYY-MM-DD (a day), dp-settings, dp-timer, dp-rest, dp-xp-unlock.
+// Keys never change: dp-YYYY-MM-DD (a day), dp-settings, dp-timer, dp-rest, dp-xp-unlock, dp-draft.
 import type { RestState } from './play'
 import type { Day, Settings, Timer } from './types'
 import { S } from './state'
-import { D, LIVE_DATE, setViewedDay, viewDate } from './plan'
+import { D, LIVE_DATE, draftDate, setViewedDay, viewDate } from './plan'
+import { rebaseDay } from './draft'
 import { CAFES } from './content'
 import { ensureGoodreadsLink } from './modules'
 import { hm } from './time'
@@ -28,7 +29,19 @@ export {
 
 const SETTINGS = 'dp-settings',
   TIMER = 'dp-timer',
-  REST = 'dp-rest'
+  REST = 'dp-rest',
+  DRAFT = 'dp-draft'
+
+/** Load the saved draft plan into S.draft, its times moved onto draftDate(). */
+export function loadDraft() {
+  const d = readJSON<Day>(DRAFT)
+  S.draft = d && Array.isArray(d.items) ? rebaseDay(d, draftDate()) : null
+}
+/** Throw the draft plan away (Edit mode starts blank again). */
+export function clearDraft() {
+  removeKey(DRAFT)
+  S.draft = null
+}
 
 /** Saved days' keys (dp-YYYY-MM-DD), oldest first. */
 const dayKeys = () =>
@@ -83,6 +96,7 @@ export function loadAll() {
 
 /** Switch the active viewed day (`S.viewDate`) to `date`, loading from storage if not yet in `S.days`. */
 export function switchViewDate(date: string): Day {
+  S.drafting = false
   const prev = viewDate()
   if (S.day && (!S.day.date || S.day.date === prev)) {
     S.days.set(prev, S.day)
@@ -141,6 +155,11 @@ export const onSaveStatus = (fn: (t: string) => void) => {
 /** Save the currently viewed day (`S.viewDate`): locally at once, then to the synced db if there is one. */
 export function save() {
   if (S.preview || S.onboardingReplay) return
+  if (S.drafting) {
+    if (S.draft) writeJSON(DRAFT, S.draft)
+    status('plan saved')
+    return
+  }
   S.scanNext = true
   const date = viewDate()
   const day = D()
