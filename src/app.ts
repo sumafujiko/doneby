@@ -24,7 +24,8 @@ import { bindBrandMenu, renderHead } from './features/head/head'
 import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
 import { fmt, renderNow, setTicks, tickRest } from './features/now/now'
 import { checkAlertsAndTitle, initAlerts, setAlertRenderHook } from './features/now/alerts'
-import { closePlist, openPlist, renderPlist, wideL } from './features/list/list'
+import { bindBackGesture } from './features/backGesture'
+import { bindPlistSwipe, closePlist, openPlist, renderPlist, wideL } from './features/list/list'
 import { render } from './features/render'
 import { isPopoverOpen } from './features/sheets/popover'
 import { closeSheet, sheet } from './features/sheets/sheet'
@@ -63,6 +64,8 @@ dateEl.title = tx('Open calendar & day history')
 dateEl.onclick = () => openStats('calendar')
 $('lvB').onclick = () => ($('plist').hidden ? openPlist() : closePlist())
 $('plX').onclick = closePlist
+bindPlistSwipe()
+bindBackGesture()
 $('pscrim').onclick = closePlist
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sheet.hidden && !isPopoverOpen()) closePlist()

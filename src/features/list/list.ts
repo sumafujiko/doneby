@@ -394,7 +394,8 @@ function plDrag(e: PointerEvent, li: HTMLElement) {
     cancelled = true
     up()
   }
-  const up = () => {
+  const up = (ev?: Event) => {
+    if (ev?.type === 'pointercancel') cancelled = true // the phone took the finger away: change nothing
     document.removeEventListener('pointermove', mv)
     document.removeEventListener('pointerup', up)
     document.removeEventListener('pointercancel', up)
@@ -472,6 +473,49 @@ export function openPlist() {
     S.set.listOpen = true
     saveSet()
   } else $('plX').focus()
+}
+/** Phones: a sideways swipe to the right puts the list away, the way it came in. */
+export function bindPlistSwipe() {
+  const pl = $('plist')
+  let x0 = 0,
+    y0 = 0,
+    dx = 0,
+    axis: '' | 'h' | 'off' = 'off'
+  const settle = (close: boolean) => {
+    if (axis === 'h') {
+      pl.style.transition = pl.style.transform = ''
+      if (close) closePlist()
+    }
+    axis = 'off'
+  }
+  pl.addEventListener(
+    'touchstart',
+    e => {
+      const el = e.target instanceof Element ? e.target : null
+      axis =
+        wideL() || e.touches.length !== 1 || el?.closest('input:focus, select, .plg, .chips') ? 'off' : ''
+      x0 = e.touches[0].clientX
+      y0 = e.touches[0].clientY
+      dx = 0
+    },
+    { passive: true },
+  )
+  pl.addEventListener(
+    'touchmove',
+    e => {
+      if (axis === 'off' || plDragging) return
+      dx = Math.max(0, e.touches[0].clientX - x0)
+      const dy = Math.abs(e.touches[0].clientY - y0)
+      if (!axis && Math.max(dx, dy) > 10) axis = dx > dy * 1.4 ? 'h' : 'off'
+      if (axis !== 'h') return
+      e.preventDefault()
+      pl.style.transition = 'none'
+      pl.style.transform = 'translateX(' + Math.round(dx) + 'px)'
+    },
+    { passive: false },
+  )
+  pl.addEventListener('touchend', () => settle(dx > 80))
+  pl.addEventListener('touchcancel', () => settle(false))
 }
 export function closePlist() {
   const pl = $('plist'),

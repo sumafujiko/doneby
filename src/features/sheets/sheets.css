@@ -1,5 +1,11 @@
 /* Bottom sheets: edit, add, skip, settings, chips and steppers. */
 @layer base {
+  /* an open sheet or list drawer holds the page still behind it */
+  html:has(#sheet:not([hidden])),
+  html:has(#pscrim:not([hidden])) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
   .sheet {
     position: fixed;
     inset: 0;
