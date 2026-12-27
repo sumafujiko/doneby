@@ -5,7 +5,6 @@ import { clockAttrs } from '../clock'
 import { findModule, moduleIdOf } from '../../core/modules'
 import { groupByDrop } from '../../core/groups'
 import { openModule } from '../modules/modules'
-import { questSignal } from '../onboarding/quest'
 import type { CardTpl, Item, Size } from '../../core/types'
 import { CATS, EXTRAS } from '../../core/content'
 import { D, isPlay, isRep, project, title, viewDate } from '../../core/plan'
@@ -45,7 +44,6 @@ const chips = <T extends string | number>(id: string, vals: readonly T[], on: T,
 
 export function openListEditor(id: string) {
   sel = id
-  questSignal('listEdit')
   draw()
   q<HTMLInputElement>('#pleN')?.focus()
   q<HTMLInputElement>('#pleN')?.select()

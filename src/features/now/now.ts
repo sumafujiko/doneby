@@ -19,7 +19,6 @@ import {
   viewDate,
 } from '../../core/plan'
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
-import { simTimerProgress, simTimerRemaining } from '../../core/onboarding'
 import { S } from '../../core/state'
 import { openApply } from '../spine/draft'
 import { save, saveSet } from '../../core/store'
@@ -36,7 +35,6 @@ import { openStarter } from '../sheets/starter'
 import { openSkip } from '../sheets/sheet'
 import { curLang, t } from '../settings/lang'
 import { openWake } from '../spine/caps'
-import { getSimTimerState } from '../onboarding/quest'
 import { setMode } from '../spine/mode'
 import { goToToday } from '../spine/scale'
 import { repSegs, start } from '../spine/tree'
@@ -109,15 +107,12 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   }
   if (!d.startedAt) {
     const td = todo(),
-      first = td[0],
-      sim = getSimTimerState()
+      first = td[0]
     return (
       'pre|' +
       vd +
       '|' +
       (play ? 'play' : 'edit') +
-      '|' +
-      (sim ? 'sim:' + sim.item.id : 'nosim') +
       '|' +
       td.length +
       '|' +
@@ -660,30 +655,6 @@ export function renderNow() {
       const wb = document.getElementById('startWakeBtn')
       if (wb) wb.onclick = openWake
       $('pEdit').onclick = () => setMode('edit')
-      return
-    }
-    const sim = getSimTimerState()
-    if (sim) {
-      const now = Date.now()
-      const rem = simTimerRemaining(sim.timer, now)
-      const pct = (simTimerProgress(sim.timer, now) * 100).toFixed(1)
-      el.innerHTML =
-        '<div class="card nowc mini simTimer" role="region" aria-label="Simulated onboarding timer">' +
-        '<span class="crn"></span>' +
-        '<span class="kind">&gt; SETUP · SIM</span>' +
-        '<b class="mt"><span class="ic" aria-hidden="true">' +
-        esc(sim.item.ic || '✦') +
-        '</span> ' +
-        esc(sim.item.t) +
-        '</b>' +
-        '<span class="clock" id="simClock">' +
-        fmt(rem) +
-        '</span>' +
-        '<span class="simSub">preview timer · not logged</span>' +
-        '<i class="mbar"><i id="simBar" style="width:' +
-        pct +
-        '%"></i></i>' +
-        '</div>'
       return
     }
     el.innerHTML = td.length

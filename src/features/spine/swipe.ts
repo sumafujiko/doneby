@@ -6,7 +6,6 @@
 import type { Item } from '../../core/types'
 import { D, isPlay } from '../../core/plan'
 import { S } from '../../core/state'
-import { questSignal } from '../onboarding/quest'
 import { save, saveSet } from '../../core/store'
 import { autoSideId, sideForItem } from '../../core/timeline'
 import { $, q } from '../../core/util'
@@ -230,7 +229,6 @@ export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement, curEv?: Po
 
 /** Turn a leaf over the spine to side `to` (also ← → on its grip). a0: the angle it is already leaning at. */
 export function turnTo(it: Item, r: HTMLElement, to: 'L' | 'R', after?: () => void, a0 = 0) {
-  questSignal('turn')
   const card = q('.it', r)
   const done = () => {
     card.style.transformOrigin = card.style.rotate = card.style.translate = ''

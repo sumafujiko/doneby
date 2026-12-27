@@ -6,33 +6,11 @@
     display: grid;
     gap: 12px;
   }
-  .ob-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-  .ob-tag {
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    color: var(--acc);
-    letter-spacing: 0.6px;
-  }
-  .ob-pips {
-    display: flex;
-    gap: 4px;
-  }
-  .ob-pips i {
-    width: 16px;
-    height: 4px;
-    background: var(--line);
-  }
-  .ob-pips i.dn {
-    background: var(--mut);
-  }
-  .ob-pips i.on {
-    background: var(--acc);
+  .ob-city {
+    margin: 10px 0 0;
+    color: var(--mut);
+    font-size: 12px;
+    text-align: center;
   }
   .ob h4 {
     margin: 0;
@@ -159,54 +137,6 @@
     50% {
       opacity: 0;
     }
-  }
-
-  /* ===== Purpose chips & city/tz picker ===== */
-  .ob-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .ob-chip {
-    min-height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-    cursor: pointer;
-  }
-  .ob-chip:hover {
-    border-color: var(--acc);
-  }
-  .ob-chip[aria-pressed='true'] {
-    border-color: var(--acc);
-    background: var(--acc);
-    color: var(--on);
-  }
-  .ob-tzBox {
-    display: grid;
-    gap: 8px;
-  }
-  .ob-tzPill {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    border: 1px dashed var(--line);
-    background: var(--bg);
-    font:
-      400 11px/1.2 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-  .ob-tzPill b {
-    color: var(--ink);
-    font-weight: 700;
   }
 
   /* ===== Game-like interactive 24-hour pixel Wake/Bed clock ===== */
@@ -410,173 +340,6 @@
   .ob-clkFld input.bad {
     outline: 2px solid var(--acc);
   }
-  /* ===== Toggle row ===== */
-  .ob-toggle {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 40px;
-    padding: 8px 10px;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font:
-      600 12px/1.3 'Space Grotesk',
-      sans-serif;
-    text-align: left;
-    cursor: pointer;
-  }
-  .ob-toggle:active {
-    transform: none;
-  }
-  .ob-toggle i {
-    flex: none;
-    width: 28px;
-    height: 16px;
-    border: 1px solid var(--line);
-    background: var(--sf);
-    position: relative;
-  }
-  .ob-toggle i::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 10px;
-    height: 10px;
-    background: var(--mut);
-    transition: left 0.14s steps(3, end);
-  }
-  .ob-toggle[aria-pressed='true'] {
-    border-color: var(--acc);
-  }
-  .ob-toggle[aria-pressed='true'] i {
-    border-color: var(--acc);
-    background: var(--acc);
-  }
-  .ob-toggle[aria-pressed='true'] i::after {
-    left: 14px;
-    background: var(--on);
-  }
-
-  /* ===== Optional fixed commitments step ===== */
-  .ob-commit {
-    display: grid;
-    gap: 10px;
-  }
-  .ob-cPresets {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .ob-cPre {
-    min-height: 34px;
-    padding: 4px 10px;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font:
-      700 11px/1.2 'Space Mono',
-      monospace;
-    cursor: pointer;
-  }
-  .ob-cPre:hover {
-    border-color: var(--acc);
-    color: var(--acc);
-  }
-  .ob-cPre small {
-    font-weight: 400;
-    color: var(--mut);
-  }
-  .ob-cForm {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) 94px 66px auto;
-    gap: 6px;
-    align-items: center;
-  }
-  .ob-cForm input {
-    width: 100%;
-    min-height: 38px;
-    border-radius: 0;
-  }
-  .ob-cAdd {
-    min-height: 38px;
-    padding: 0 12px;
-    border: 1px solid var(--ink);
-    border-radius: 0;
-    background: var(--ink);
-    color: var(--bg);
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    cursor: pointer;
-  }
-  .ob-cAdd:hover {
-    border-color: var(--acc);
-    background: var(--acc);
-    color: var(--on);
-  }
-  .ob-cList {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 6px;
-  }
-  .ob-cEmpty {
-    padding: 8px 10px;
-    border: 1px dashed var(--line);
-    font:
-      400 11px/1.3 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-  .ob-cItem {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    font:
-      600 12px/1.2 'Space Grotesk',
-      sans-serif;
-  }
-  .ob-cItem b {
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    color: var(--acc);
-  }
-  .ob-cItem i {
-    font:
-      400 11px/1 'Space Mono',
-      monospace;
-    font-style: normal;
-    color: var(--mut);
-  }
-  .ob-cDel {
-    min-height: 26px;
-    width: 26px;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    background: var(--sf);
-    color: var(--mut);
-    font:
-      700 14px/1 'Space Mono',
-      monospace;
-    cursor: pointer;
-  }
-  .ob-cDel:hover {
-    border-color: var(--acc);
-    color: var(--acc);
-  }
 
   /* ===== Footer controls ===== */
   .ob-foot {
@@ -585,11 +348,6 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-  }
-  .ob-footR {
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
   .ob-foot button {
     min-height: 34px;
@@ -623,13 +381,7 @@
       width: 44px;
       height: 40px;
     }
-    .ob-cForm {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
     #obCTitle {
-      grid-column: 1 / -1;
-    }
-    .ob-cAdd {
       grid-column: 1 / -1;
     }
   }
@@ -681,16 +433,6 @@
     top: 0;
     padding-top: var(--gy, 18px);
     transition: padding-top 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .ob-stage[data-at='3'] .ob-guide {
-    --gy: 100px;
-  }
-  .ob-stage[data-at='4'] .ob-guide {
-    --gy: 170px;
-  }
-  .ob-stage[data-at='5'] .ob-guide,
-  .ob-stage[data-at='6'] .ob-guide {
-    --gy: 70px;
   }
   /* side guide: portrait on top, speech bubble below pointing right at the panel */
   .ob-dlg--side {
@@ -765,88 +507,6 @@
     min-height: 44px;
   }
 
-  /* welcome: three compact feature rows instead of big cards */
-  .ob-feats {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 2px;
-    border-left: 2px solid var(--acc);
-  }
-  .ob-feats li {
-    display: grid;
-    grid-template-columns: 26px minmax(0, 1fr);
-    column-gap: 8px;
-    padding: 5px 10px;
-  }
-  .ob-feats b {
-    grid-row: 1 / span 2;
-    font:
-      700 11px/1.5 'Space Mono',
-      monospace;
-    color: var(--acc);
-  }
-  .ob-feats span {
-    font:
-      700 14px/1.3 'Space Grotesk',
-      sans-serif;
-    color: var(--ink);
-  }
-  .ob-feats small {
-    font:
-      400 11px/1.3 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-
-  /* purposes: equal cells, icon column lined up */
-  .ob-body .ob-chips {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 6px;
-  }
-  .ob-body .ob-chip {
-    display: grid;
-    grid-template-columns: 22px minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
-    padding: 0 10px;
-    text-align: left;
-  }
-  .ob-chip i {
-    font-style: normal;
-    font-size: 15px;
-    line-height: 1;
-    text-align: center;
-  }
-  .ob-chip span {
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-  }
-  .ob-yn {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .ob-why {
-    padding: 10px 12px;
-    border: 1px dashed var(--line);
-    background: var(--bg);
-    font:
-      400 12px/1.45 'Space Grotesk',
-      sans-serif;
-    color: var(--mut);
-  }
-  .ob-why p {
-    margin: 0 0 4px;
-    color: var(--ink);
-  }
-  .ob-why ul {
-    margin: 0;
-    padding-left: 16px;
-  }
-
   /* city: a search box and a short list that never takes over the panel */
   .obBox .tin {
     width: 100%;
@@ -858,80 +518,6 @@
       monospace;
     letter-spacing: 0;
     text-align: left;
-  }
-  .ob-cityList {
-    display: grid;
-    max-height: min(200px, 30vh);
-    overflow-y: auto;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    overscroll-behavior: contain;
-  }
-  .ob-cityOpt {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    min-height: 34px;
-    padding: 0 10px;
-    border: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
-    border-radius: 0;
-    background: none;
-    color: var(--ink);
-    font:
-      600 12px/1.2 'Space Grotesk',
-      sans-serif;
-    text-align: left;
-    cursor: pointer;
-  }
-  .ob-cityOpt small {
-    font:
-      400 10px/1 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-  .ob-cityOpt:hover {
-    background: color-mix(in srgb, var(--acc) 8%, transparent);
-  }
-  .ob-cityOpt[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--acc) 16%, transparent);
-    box-shadow: inset 2px 0 0 var(--acc);
-  }
-
-  /* fixed blocks: presets in one quiet row, custom form only on demand, the list is the focus */
-  .ob-cPre {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 30px;
-  }
-  .ob-cPre i {
-    font-style: normal;
-  }
-  .ob-cPre.free {
-    border-style: dashed;
-  }
-  .ob-cCustom {
-    color: var(--mut);
-    border-style: dashed;
-  }
-  .ob-cForm[hidden] {
-    display: none;
-  }
-  .ob-cItem {
-    border-left: 3px solid var(--acc);
-  }
-  .ob-cItem.free {
-    border-left-color: var(--confirm);
-    border-style: dashed;
-  }
-  .ob-toggle.ob-small {
-    min-height: 32px;
-    padding: 4px 8px;
-    border-style: dashed;
-    font-size: 11px;
-    color: var(--mut);
   }
 
   /* footer: back/skip are small text buttons, Next is the one main action */
@@ -954,8 +540,7 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 8px;
     }
-    .ob-guide,
-    .ob-stage[data-at] .ob-guide {
+    .ob-guide {
       position: static;
       --gy: 0px;
     }

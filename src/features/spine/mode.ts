@@ -8,7 +8,6 @@ import { start } from './tree'
 import { $, q } from '../../core/util'
 import { render } from '../render'
 import { nope } from './actions'
-import { questSignal } from '../onboarding/quest'
 import { requestNotificationPermissionOnce } from '../now/alerts'
 import { enterDraft, exitDraft, openPlayPick, todayHasPlan } from './draft'
 
@@ -77,7 +76,6 @@ export function renderMode() {
   document.body.classList.toggle('futureDay', !onToday && !isViewingPast())
   // a past day: view-only on the tree (no drag, add, resize or snip); fixes go through the list
   document.body.classList.toggle('pastDay', isViewingPast())
-  if (play && !S.preview) questSignal('play')
   $('modeSw')
     .querySelectorAll<HTMLElement>('button')
     .forEach(b =>

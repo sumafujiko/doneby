@@ -6,7 +6,6 @@ import { S } from '../../core/state'
 import type { Day } from '../../core/types'
 import { $ } from '../../core/util'
 import { markDone, nope, stopRest, stopTimer } from '../spine/actions'
-import { questSignal } from '../onboarding/quest'
 import { render } from '../render'
 
 const STEP_MS = 1100
@@ -79,7 +78,6 @@ export function stopPreview(finished = false) {
     bar = null
     S.rowCache.clear()
     render()
-    questSignal('preview')
   }
   if (finished && bar) {
     bar.innerHTML = '<b>▶ preview</b><span>that’s your day · putting it back</span>'

@@ -32,8 +32,7 @@ import { applyTheme } from './features/settings/theme'
 import { openAdd } from './features/sheets/add'
 import { openReset, openSettings } from './features/settings/settings'
 import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onboarding'
-import { isCreatingSetupStep, resumeQuest, tickSimTimer } from './features/onboarding/quest'
-import { openShell } from './features/spine/create'
+import { resumeQuest } from './features/onboarding/quest'
 import { bindPreview } from './features/now/preview'
 import { bindScaleBtn, refreshSky } from './features/spine/scale'
 import { startDots } from './fx/dots'
@@ -118,7 +117,6 @@ setInterval(() => {
   }
   tickRest()
   checkAlertsAndTitle()
-  tickSimTimer()
   renderHead()
   progBar()
   repTick()
@@ -181,7 +179,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeSheet()
 })
 $('addBtn').onclick = () => {
-  if (isCreatingSetupStep() && !isPlay()) return openShell()
   openAdd(isPlay() ? spontaneousAfterId(D().items, cur()?.id) : undefined, $('addBtn'))
 }
 

@@ -1,10 +1,13 @@
 // Live UI localisation applier (English, Japanese, German — Phase 10).
 import { langId, localeTag, tr, type Lang, type MsgKey } from '../../core/i18n'
 import { S } from '../../core/state'
+import { txt } from '../../core/texts'
 import { $, q } from '../../core/util'
 
 export const curLang = (): Lang => langId(S.set.lang)
 export const t = (key: MsgKey, params?: Record<string, string | number>) => tr(curLang(), key, params)
+/** The app's own sentences, written in English where they are used and translated in core/texts.ts. */
+export const tx = (en: string, params?: Record<string, string | number>) => txt(curLang(), en, params)
 
 /** Apply the active language to static shell labels, document lang, and the locale-formatted date. */
 export function applyLang() {

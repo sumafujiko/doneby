@@ -8,6 +8,7 @@ import { renderHead } from './head/head'
 import { listening } from './notes/notes'
 import { renderNow } from './now/now'
 import { renderPlist } from './list/list'
+import { syncHints } from './onboarding/quest'
 import { sheet } from './sheets/sheet'
 import { progBar, renderList } from './spine/tree'
 import { renderMode } from './spine/mode'
@@ -45,4 +46,5 @@ export function render() {
   const t = D().wrap?.tidy
   $('tidy').hidden = !t
   if (document.activeElement !== $('tidy')) $('tidy').value = t || ''
+  syncHints()
 }

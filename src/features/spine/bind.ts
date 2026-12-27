@@ -10,7 +10,6 @@ import { snipBreak } from '../../core/breaks'
 import { snip as snipSound } from '../../fx/sound'
 import { MAX_REPS, addRep, removeRep, setReps, type RepResult } from '../../core/reps'
 import { toggleCheck } from '../../core/checklist'
-import { questSignal } from '../onboarding/quest'
 import { render } from '../render'
 import { openDur, openGap, openLeaf } from '../sheets/sheet'
 import { bindPlaySwipe } from '../now/swipeDone'
@@ -136,7 +135,6 @@ function bindLeafSnip(r: HTMLElement, it: Item) {
     // (e.detail is 0 for a keyboard press)
     if (!byMouse && e.detail && pressedBefore !== it.id) return
     closeShell(false)
-    questSignal('snip')
     runSnip(r, q('.it', r) || r, LEAF_SPARKS, 240, () => {
       it.status = 'dropped'
       if (tOf(it)) stopTimer()
@@ -157,7 +155,6 @@ function bindBreakSnip(r: HTMLElement, it: Item) {
     if (!brkEl) return
     runSnip(brkEl, brkEl, BREAK_SPARKS, 260, () => {
       snipBreak(it)
-      questSignal('snip')
       save()
       render()
     })
@@ -417,7 +414,6 @@ function bindRow(r: HTMLElement) {
       if (!hd || S.dragging || (e.detail && !pressWasTap(e))) return
       if (asElement(e.target)?.closest('button:not(.hd), a, input, select, [role="button"], .lfEd')) return
       if (isPlay() || isViewingPast() || it.status === 'done') return openLeaf(it)
-      questSignal('edit')
       openDur(it)
     }
   bindRepControls(r, it)
@@ -426,11 +422,9 @@ function bindRow(r: HTMLElement) {
   r.querySelectorAll<HTMLElement>('.rsz').forEach(rz => {
     rz.onpointerdown = e => {
       closeShell(false)
-      questSignal('resize')
       startResize(e, it, r, rz.classList.contains('rt'))
     }
     rz.onkeydown = e => {
-      questSignal('resize')
       sizeKey(e, it, r)
     }
   })

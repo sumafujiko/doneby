@@ -6,7 +6,6 @@ import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { $, esc, q } from '../../core/util'
 import { hm } from '../../core/time'
-import { questSignal } from '../onboarding/quest'
 import { render } from '../render'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { nope, resetToTodo, stopTimer } from './actions'
@@ -434,7 +433,6 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     document.body.classList.remove('dragging-now')
     list.insertBefore(r, ghost)
     ghost.remove()
-    if (moved) questSignal('move')
     applyDropPin(list, r, it, ev, moved)
     r.removeAttribute('style')
     unfoldSubs(kids)
@@ -481,7 +479,6 @@ function bondDrop(
   }
   // a moved leaf flows into its new place (a pin would fight the group's order)
   delete it.at
-  questSignal('move')
   chimeBond()
   save()
   render()
