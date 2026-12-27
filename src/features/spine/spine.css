@@ -3655,6 +3655,15 @@
     height: 11px;
   }
 
+  /* ===== phones, to scale: names stay readable ===== */
+  @media (max-width: 719px) {
+    /* 24h: one column has room to spare, so leaves take their full size width and names aren't cut */
+    body.zoomDay #list > .row > .it,
+    body.zoomDay #list > .row > .subs {
+      width: calc(var(--cw) * 100%);
+    }
+  }
+
   /* ===== wide layout (two-sided spine) ===== */
   @media (min-width: 720px) {
     .row.L > .it {
