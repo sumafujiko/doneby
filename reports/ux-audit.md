@@ -75,3 +75,29 @@ So Play needs its own clear add button before the bottom one goes.
 
 Swipe to finish with Undo, drag to reorder, scroll position while scrolling, Escape closing every sheet, light and dark, and
 no page errors in any run.
+
+---
+
+# Compared with the owner's notes
+
+Added after the blind audit was committed. There was no audit on `origin/antigravity/ux-audit` (the branch does not exist).
+
+| Owner's point | Found blind? | Why missed, and what it really is |
+|---|---|---|
+| Leaves inconsistent across sizes and views; too horizontal outside Activity | Partly (B9, C3) | I noted details, not the shape. In Day and 24h a leaf is as tall as its time but keeps its full width, so short tasks become thin strips. |
+| Demo tree doesn't swipe like real leaves | **No** | I only clicked the demo. It has its own swipe: a different distance, no label text, no turn over the spine. |
+| Scrolling moves too fast, easy to change day by accident | Partly | I saw a fling land on another day but left it out of the table. A fling that reaches the edge keeps counting toward the next day. |
+| Fuzzy pixel thing when scrolling up in Activity | **No** | I took it for part of the design. Two causes: the previous-day strip slides over the header with only its dotted edge showing, and big digits show blurred through the see-through header. |
+| New activity at the time I scrolled to? | **No** | I never tapped the empty hours. Worse than asked: after the finish the label says "+ add at 20:00" and the task is not put at 20:00. |
+| The tree becomes a plain timeline further along | **No** | I read it as the ruler. The trunk stops at done/ and only a dashed line goes on to bedtime. |
+| Is Edit or Play obvious? | Yes (A1, B4) | |
+
+## Second search, same kinds
+
+| Kind | Also found | Severity |
+|---|---|---|
+| Labels that promise something else | "+ add at 20:00" ignores the time; "reset today" on tomorrow; "export day" on a plan | A |
+| Things that move without being asked | Finished tasks unfold up to a minute after scrolling up, when the clock ticks, and push the page | A |
+| Demo differs from the app | "finish" for done/, tapping completes a task there but not in the app | B |
+| One gesture, several results | Scrolling up can unfold the morning and then change the day | B |
+| Art that changes between views | Names swap sides on short leaves; the tag label comes and goes | B |
