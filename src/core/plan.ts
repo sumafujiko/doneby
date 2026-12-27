@@ -114,6 +114,9 @@ export const bedOf = (d: Day): number | undefined => {
   return bed
 }
 
+/** When the day begins for framing it. In the plan creator the wake-up node sets the plan's start, so that is it. */
+export const wokeOf = (d: Day) => d.wokeAt || (S.drafting ? d.planStart : undefined)
+
 /** Is free time shown on the tree (the `free` switch)? On until switched off; either older setting is respected. */
 export const freeShown = () => S.set.freeView ?? S.set.freeOff !== true
 
@@ -352,8 +355,7 @@ export function dayFree(): FreeTime & { wakeMs: number; bedMs: number } {
     play = isPlay()
   const bounds = dayWakeBedBounds({
     dayStartMs: atDate('00:00', d.date || viewDate()),
-    // the time set on the wake-up node counts as waking until a real one is logged
-    wokeAt: d.wokeAt || d.planStart,
+    wokeAt: wokeOf(d),
     wakeTime: S.set.wakeTime,
     bedMs: bedOf(d),
     bedtime: S.set.bedtime,

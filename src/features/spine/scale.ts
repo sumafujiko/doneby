@@ -15,6 +15,7 @@ import {
   project,
   tomorrowDate,
   viewDate,
+  wokeOf,
 } from '../../core/plan'
 import { neighbourDays, shiftDate } from '../../core/history'
 import { leafSpanPx } from '../../core/size'
@@ -241,7 +242,7 @@ export function applyScale(): void {
   const availH = Math.max(260, innerHeight - headH() - 120)
   const bounds = dayWakeBedBounds({
     dayStartMs: dayStart,
-    wokeAt: d.wokeAt || d.planStart,
+    wokeAt: wokeOf(d),
     wakeTime: S.set.wakeTime,
     bedMs: bedOf(d),
     bedtime: S.set.bedtime,
