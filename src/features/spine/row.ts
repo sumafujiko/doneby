@@ -432,7 +432,15 @@ export function rowHTML(
     pastDay = isViewingPast(),
     // the plan can be changed here (edit mode, not finished, not a day that is over: past days are view-only)
     ed = !done && !play && !pastDay
-  const time = done ? (it.early ? 'earlier' : hm(it.doneAt)) : isC ? 'now' : hm(p.map[it.id])
+  const time = done
+    ? it.early && !pastDay
+      ? 'earlier'
+      : hm(it.doneAt)
+    : pastDay
+      ? 'not done'
+      : isC
+        ? 'now'
+        : hm(p.map[it.id])
   const tier = rarityOf(it.w, findModule(moduleIdOf(it))?.rarity, it.rar)
 
   if (draft) return draftRowHTML(it, side, tier, past, play, time, p.map[it.id])
@@ -464,7 +472,7 @@ export function rowHTML(
     '<div class="row ' +
     side +
     (it.w === 'xl' ? ' xl' : it.w === 'major' ? ' big' : '') +
-    (done ? ' done' : '') +
+    (done ? ' done' : pastDay ? ' missed' : '') +
     (isC ? ' cur' : '') +
     (past ? ' past' : '') +
     (typeof it.at === 'number' && !done ? ' pinned' : '') +

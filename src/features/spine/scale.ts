@@ -293,7 +293,7 @@ export function applyScale(): void {
   })
   // Activity (`fit`): planned span; Day (`hour`): wake->bed awake span; 24h (`day`): bounded 00:00-24:00 (or past-midnight bed on today)
   const daySpanMin = Math.max(1440, (win.viewEnd - dayStart) / 60_000),
-    dayP = Math.max(0.15, (innerHeight - headH() - 90) / daySpanMin),
+    dayP = Math.max(0.6, (innerHeight - headH() - 90) / daySpanMin),
     rowP = fit ? ov!.ppm : hr ? ds!.ppm : dayP,
     beforeP = fit ? ov!.beforePpm : hr ? ds!.ppm : dayP,
     // Activity runs wake up -> done only: no free stretch, no bedtime
@@ -319,6 +319,13 @@ export function applyScale(): void {
     }
   })
 
+  // finished leaves have no length left on the scale: one line each
+  rows.forEach(r => {
+    if (timed.includes(r)) return
+    r.style.removeProperty('--dh')
+    r.classList.toggle('slim', !!(day || hr))
+    r.classList.remove('short')
+  })
   // Each row spans from its task's start to the next task's start (last one to finish).
   // In Activity (`fit`) and Day (`hour`), minHeight preserves every leaf's readable card height (never crushing it).
   timed.forEach((r, i) => {
@@ -330,7 +337,9 @@ export function applyScale(): void {
     if (day || hr) {
       const it = byId.get(r.dataset.id!)!,
         e = Math.min(t1, t0 + dur(it) * 6e4),
-        own = ((e - t0) / 6e4) * rowP
+        // its reps hang under it and are part of the same time, so they come off the leaf's own height
+        subs = r.querySelector<HTMLElement>(':scope > .subs'),
+        own = ((e - t0) / 6e4) * rowP - (subs ? subs.offsetHeight + 4 : 0)
       r.style.setProperty('--dh', leafSpanPx(own, day ? 'day' : 'hour') + 'px')
       r.classList.toggle('slim', own < 40)
       r.classList.toggle('short', own >= 40 && own < 56)

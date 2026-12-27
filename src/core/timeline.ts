@@ -266,7 +266,7 @@ export function computeOverviewLayout(opts: {
 }
 
 /** Bounds for Day (`hour`) proportional scaling across the user's awake window (wake -> bedtime). */
-export const DAY_SCALE_MIN_PPM = 0.45
+export const DAY_SCALE_MIN_PPM = 1.2
 export const DAY_SCALE_MAX_PPM = 1.6
 
 export interface DayScaleLayout {

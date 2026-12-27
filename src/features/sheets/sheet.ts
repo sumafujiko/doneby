@@ -628,7 +628,7 @@ export function openLeaf(it: Item) {
     (it.ic ? '<span aria-hidden="true">' + esc(it.ic) + '</span> ' : '') +
     esc(info(it).t) +
     '</h4><p class="hint">' +
-    (done ? 'done' + (at ? ' at ' + hm(at) : '') : at ? hm(at) : '') +
+    (done ? 'done' + (at ? ' at ' + hm(at) : '') : past ? 'not done' : at ? hm(at) : '') +
     ' · ' +
     reps +
     it.m +

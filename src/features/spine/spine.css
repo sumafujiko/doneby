@@ -3676,6 +3676,51 @@
   body.zoomHour #list > .row > .it .nm .dd {
     margin-top: 3px;
   }
+  /* the shape follows the length: never wider than about four times its height, so a short task is a short leaf
+     instead of a flat strip (its reps keep the same width) */
+  body.zoomHour #list > .row {
+    --lw: min(calc(var(--cw) * 100%), max(224px, calc(var(--dh, 44px) * 4)));
+  }
+  body.zoomDay #list > .row {
+    --lw: min(calc(var(--cw) * 100%), max(168px, calc(var(--dh, 20px) * 4.5)));
+  }
+  @media (min-width: 720px) {
+    body.zoomHour #list > .row {
+      --lw: min(calc(var(--cw) * 100%), max(272px, calc(var(--dh, 44px) * 4.2)));
+    }
+  }
+  body.zoomHour #list > .row > .it,
+  body.zoomHour #list > .row > .subs,
+  body.zoomHour #list > .row > .lfoot {
+    width: var(--lw);
+  }
+  /* to scale, a leaf shows what it is and when; adding a tag and the tier are in the Activity view and its settings */
+  body:is(.zoomHour, .zoomDay) #list > .row > .it > .nm :is(button.ttag:not(.on), .rtag) {
+    display: none;
+  }
+  /* on a day that is over: a task that was not done has no time of its own */
+  body #list > .row.missed.missed[data-id] > .it > .tm b {
+    font:
+      400 12px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  /* a finished leaf: its tick undoes it, so the drag dots are not in the way of its icon */
+  #list > .row.done > .it > button.h {
+    visibility: hidden;
+    width: 0;
+  }
+  body:is(.zoomHour, .zoomDay) #list > .row > .it > .nm .tn {
+    overflow-wrap: normal;
+    hyphens: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (min-width: 720px) {
+    body.zoomHour #list > .row.L.slim > .it > .nm {
+      justify-content: flex-end;
+    }
+  }
   /* a short leaf to scale: one compact line (title + time), the rest tucked away without clipping .lnk/.crn */
   body.zoomHour #list > .row.slim > .it {
     grid-template-rows: minmax(0, 100%);
@@ -3794,7 +3839,7 @@
   body.zoomDay #list > .row > .it {
     min-height: 0;
     height: max(20px, var(--dh, 20px));
-    width: max(132px, calc(var(--cw) * 62%));
+    width: var(--lw);
     max-width: 100%;
     grid-template-rows: 100%;
     align-items: center;
@@ -3890,7 +3935,7 @@
   }
   /* 24h scale rep & checklist sub-cards: match parent card width and scale down cleanly */
   body.zoomDay #list > .row > .subs {
-    width: max(132px, calc(var(--cw) * 62%));
+    width: var(--lw);
     max-width: 100%;
     margin-top: 2px;
   }
@@ -3947,11 +3992,6 @@
 
   /* ===== phones, to scale: names stay readable ===== */
   @media (max-width: 719px) {
-    /* 24h: one column has room to spare, so leaves take their full size width and names aren't cut */
-    body.zoomDay #list > .row > .it,
-    body.zoomDay #list > .row > .subs {
-      width: calc(var(--cw) * 100%);
-    }
     /* Day: a name takes at most two lines and then ends in …, so it is never sliced off at the leaf's edge */
     body.zoomHour #list > .row > .it > .nm .tn {
       display: -webkit-box;

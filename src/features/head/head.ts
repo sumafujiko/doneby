@@ -238,9 +238,10 @@ export function renderHead() {
         ? t('planStartAt', { t: hm(d.planStart) })
         : t('tapWhenReady')
   q('.capS').classList.toggle('on', !!d.startedAt)
-  $('planN').textContent = td.length
-    ? td.length + (td.length === 1 ? ' task' : ' tasks') + ' · ' + hmin(leftM)
-    : ''
+  $('planN').textContent =
+    td.length && !isViewingPast()
+      ? td.length + (td.length === 1 ? ' task' : ' tasks') + ' · ' + hmin(leftM)
+      : ''
   let fin = '',
     chip = ''
   if (isViewingPast()) {
