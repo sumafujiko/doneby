@@ -688,8 +688,8 @@
   .ob-stage[data-at='4'] .ob-guide {
     --gy: 170px;
   }
-  .ob-stage[data-at='4b'] .ob-guide,
-  .ob-stage[data-at='5'] .ob-guide {
+  .ob-stage[data-at='5'] .ob-guide,
+  .ob-stage[data-at='6'] .ob-guide {
     --gy: 70px;
   }
   /* side guide: portrait on top, speech bubble below pointing right at the panel */

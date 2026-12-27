@@ -171,8 +171,14 @@
     margin-top: 10px;
   }
   .fld:has(> span) {
-    grid-template-columns: minmax(0, 1fr) 100px auto;
+    grid-template-columns: minmax(0, 1fr) 88px auto;
     align-items: center;
+  }
+  .fld > span {
+    font:
+      12px 'Space Mono',
+      monospace;
+    color: var(--mut);
   }
   .fld input {
     font:

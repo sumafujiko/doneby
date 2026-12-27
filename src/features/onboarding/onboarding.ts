@@ -61,7 +61,7 @@ function markSeen() {
   }
 }
 
-const TOTAL_STEPS = 5
+const TOTAL_STEPS = 6
 
 /** Icons beside each purpose, in the same emoji style the app's built-in leaves use. */
 const PURPOSE_ICONS: Record<string, string> = {
@@ -108,8 +108,6 @@ export function openOnboarding(opts?: { replay?: boolean }) {
 
   const browserTz = detectTimeZone()
   let step = 0
-  /** step 3 has a follow-up screen (1): the wake-tracking question */
-  let sub = 0
   let lastPos = 0
   let closed = false
   let dialogue: MascotDialogueHandle | null = null
@@ -263,7 +261,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
 
   const draw = () => {
     disposeStepWidgets()
-    const pos = step * 2 + sub
+    const pos = step
     const dir = pos === lastPos ? 0 : pos > lastPos ? 1 : -1
     lastPos = pos
 
@@ -322,13 +320,13 @@ export function openOnboarding(opts?: { replay?: boolean }) {
         cityListHTML('') +
         '</div>' +
         '</div>'
-    } else if (step === 3 && sub === 0) {
+    } else if (step === 3) {
       tag = '04 · WAKE & BED'
       title = 'Your awake window'
       line = 'Drag the sun and moon round the 24-hour ring, or type the times.'
       bodyHtml = '<div id="obClockHost"></div>'
-    } else if (step === 3) {
-      tag = '04 · WAKE & BED'
+    } else if (step === 4) {
+      tag = '05 · WAKE TRACKING'
       title = 'Track your wake-up time?'
       mood = 'cheer'
       line = 'One tap each morning, and your plan starts when you really did.'
@@ -348,7 +346,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
         '"><i aria-hidden="true">·</i><span>Not now</span></button>' +
         '</div>'
     } else {
-      tag = '05 · FIXED BLOCKS'
+      tag = '06 · FIXED BLOCKS'
       title = 'Anything fixed today?'
       line = 'Pin the blocks that can’t move. Everything else flows round them.'
       bodyHtml =
@@ -390,10 +388,8 @@ export function openOnboarding(opts?: { replay?: boolean }) {
       primaryLabel = replay ? 'Continue tour →' : 'Continue to tree →'
       skipLabel = replay ? 'Exit replay' : 'Skip & finish'
     }
-    if (step === 3 && sub === 1) primaryLabel = 'Next →'
-
     $('obTag').textContent = tag
-    box.querySelector<HTMLElement>('.ob-stage')!.dataset.at = step + 1 + (sub ? 'b' : '')
+    box.querySelector<HTMLElement>('.ob-stage')!.dataset.at = String(step + 1)
     $('obPips').setAttribute('aria-label', 'Step ' + (step + 1) + ' of ' + TOTAL_STEPS)
     $('obPips').innerHTML = Array.from(
       { length: TOTAL_STEPS },
@@ -401,7 +397,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
     ).join('')
     swapBody($('obBody'), (title ? '<h4>' + esc(title) + '</h4>' : '') + bodyHtml, dir)
     $('obNext').textContent = primaryLabel
-    $('obBackSlot').innerHTML = step > 0 || sub > 0 ? '<button type="button" id="obBack">← Back</button>' : ''
+    $('obBackSlot').innerHTML = step > 0 ? '<button type="button" id="obBack">← Back</button>' : ''
     $('obFootR').innerHTML =
       (replay && step > 0 && step < TOTAL_STEPS - 1
         ? '<button type="button" id="obExitReplay">Exit replay</button>'
@@ -448,7 +444,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
       list.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
     }
 
-    if (step === 3 && sub === 0) {
+    if (step === 3) {
       clockHandle = mountWakeBedClock($<HTMLElement>('obClockHost'), {
         wakeTime,
         bedTime,
@@ -460,7 +456,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
       })
     }
 
-    if (step === 3 && sub === 1) {
+    if (step === 4) {
       const yes = $<HTMLButtonElement>('obTrackYes'),
         no = $<HTMLButtonElement>('obTrackNo')
       const pick = (v: boolean) => {
@@ -472,7 +468,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
       no.onclick = () => pick(false)
     }
 
-    if (step === 4) {
+    if (step === 5) {
       const listEl = $<HTMLUListElement>('obCList')
       const renderCommitments = () => (listEl.innerHTML = commitmentsHTML())
 
@@ -547,28 +543,23 @@ export function openOnboarding(opts?: { replay?: boolean }) {
         else delete S.set.city
         saveSet()
         S.pendingRender = true
-      } else if (step === 3 && sub === 0) {
+      } else if (step === 3) {
         if (wakeTime) S.set.wakeTime = wakeTime
         if (bedTime) S.set.bedtime = bedTime
         saveSet()
         S.pendingRender = true
-      } else if (step === 3) {
+      } else if (step === 4) {
         S.set.wake = trackWake
         saveSet()
         S.pendingRender = true
-      } else if (step === 4) {
+      } else if (step === 5) {
         commitCommitments()
       }
     }
 
     const advance = () => {
-      if (step === 3 && sub === 0) {
-        sub = 1
-        return draw()
-      }
       if (step >= TOTAL_STEPS - 1) return finish()
       step++
-      sub = 0
       draw()
     }
 
@@ -580,11 +571,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
     const backBtn = document.getElementById('obBack') as HTMLButtonElement | null
     if (backBtn) {
       backBtn.onclick = () => {
-        if (sub > 0) sub = 0
-        else {
-          step--
-          sub = step === 3 ? 1 : 0
-        }
+        step--
         draw()
       }
     }
@@ -603,9 +590,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
       } else if (step >= TOTAL_STEPS - 1) {
         finish(replay)
       } else {
-        // skipping the clock also skips its follow-up question (nothing is saved for either)
         step++
-        sub = 0
         draw()
       }
     }

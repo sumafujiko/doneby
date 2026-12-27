@@ -100,6 +100,26 @@ function detachListeners() {
   }
 }
 
+/** Top safe boundary: always clears the sticky top bar, and on desktop also clears a visible hero/NOW strip. */
+function topClearance(anchor: HTMLElement | null, vw: number, vh: number) {
+  const topBar = document.querySelector<HTMLElement>('.top')
+  const topBarBottom = topBar ? Math.max(0, Math.round(topBar.getBoundingClientRect().bottom)) : 0
+  const safeTop = Math.max(MARGIN, topBarBottom + 8)
+  const anchorInHeader = !!(anchor && anchor.closest('.top, .hero, #now'))
+  let clearTop = safeTop
+  if (vw >= 720 && !anchorInHeader) {
+    for (const sel of ['.hero', '#now']) {
+      const block = document.querySelector<HTMLElement>(sel)
+      if (!block) continue
+      const r = block.getBoundingClientRect()
+      if (r.height > 0 && r.bottom > clearTop && r.bottom <= vh * 0.45) {
+        clearTop = Math.max(clearTop, Math.round(r.bottom) + 10)
+      }
+    }
+  }
+  return { safeTop, clearTop }
+}
+
 /** Reposition the active thinking-box popover within the viewport and aim its pixel tail. */
 export function repositionPopover() {
   if (!active) return
@@ -109,14 +129,15 @@ export function repositionPopover() {
   const w = Math.max(200, Math.min(opts.width ?? 320, vw - MARGIN * 2))
   el.style.width = Math.round(w) + 'px'
 
-  const maxCap = Math.max(160, Math.min(opts.maxHeight ?? 540, vh - MARGIN * 2))
+  const { safeTop, clearTop } = topClearance(anchor, vw, vh)
+  const maxCap = Math.max(160, Math.min(opts.maxHeight ?? 540, vh - safeTop - MARGIN))
 
   if (!anchor || !anchor.isConnected) {
     active.up = false
     el.classList.remove('up')
     el.classList.add('no-tail')
     const x = Math.max(MARGIN, Math.round((vw - w) / 2))
-    const top = Math.min(76, Math.max(MARGIN, Math.round(vh * 0.1)))
+    const top = vh - clearTop - MARGIN >= 320 ? clearTop : safeTop
     const avail = Math.max(160, Math.min(maxCap, vh - top - MARGIN))
     el.style.left = x + 'px'
     el.style.top = top + 'px'
@@ -133,8 +154,9 @@ export function repositionPopover() {
   const headH = el.querySelector<HTMLElement>('.tpop-head')?.offsetHeight ?? 40
   const naturalH = Math.min(maxCap, headH + active.body.scrollHeight + 4)
 
-  const below = vh - ar.bottom - TAIL_GAP - MARGIN
-  const above = ar.top - TAIL_GAP - MARGIN
+  const ceiling = ar.top - TAIL_GAP - clearTop >= 260 ? clearTop : safeTop
+  const below = Math.max(0, vh - ar.bottom - TAIL_GAP - MARGIN)
+  const above = Math.max(0, ar.top - TAIL_GAP - ceiling)
   const up = below < naturalH && above > below
   active.up = up
 

@@ -241,7 +241,11 @@ export function renderHead() {
   } else if (!d.startedAt) {
     $('finLbl').textContent = t('doneBy')
     fin = td.length ? hm(p.end) : ''
-    $('finSub').textContent = d.planStart ? t('planStartAt', { t: hm(d.planStart) }) : t('ifStartNow')
+    $('finSub').textContent = d.planStart
+      ? t('planStartAt', { t: hm(d.planStart) })
+      : td.length
+        ? t('ifStartNow')
+        : t('emptyHeroHint')
   } else if (!c) {
     const last = Math.max(d.startedAt, ...d.items.filter(i => i.doneAt).map(i => i.doneAt!))
     $('finLbl').textContent = t('finished')
@@ -302,18 +306,19 @@ export function renderHead() {
         .join('')
   }
   renderSectionGoals(computeSections(d.items, p.map, dur))
+  const showPlaceholder = !hasFin && !isViewingPast()
   const f = $('fin')
   const finLbl = $('finLbl')
   const finrow = document.getElementById('finrow')
-  f.hidden = !hasFin
-  finLbl.hidden = !hasFin
-  if (finrow) finrow.hidden = !hasFin && !chip
+  f.hidden = !hasFin && !showPlaceholder
+  f.classList.toggle('finEmpty', showPlaceholder)
+  finLbl.hidden = !hasFin && !showPlaceholder
+  if (finrow) finrow.hidden = !hasFin && !showPlaceholder && !chip
   if (!hasFin) {
-    if (lastFin) {
-      ;(f as AnimEl)._flips?.forEach(a => a.cancel())
-      setText(f, '')
-      lastFin = ''
-    }
+    ;(f as AnimEl)._flips?.forEach(a => a.cancel())
+    const nextTxt = showPlaceholder ? '--:--' : ''
+    if (lastFin || f.textContent !== nextTxt) setText(f, nextTxt)
+    lastFin = ''
   } else if (fin !== lastFin) {
     const mm = (x: string) => {
         const q = /^(\d\d):(\d\d)$/.exec(x)

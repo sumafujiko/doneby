@@ -269,11 +269,11 @@
     letter-spacing: 0.4px;
     text-transform: lowercase;
   }
-  .ld-mode i {
+  .ld-mode .ld-playIco {
     width: 6px;
-    height: 6px;
-    background: var(--acc);
+    height: 10px;
     display: block;
+    flex: none;
   }
   .ld-reset {
     width: 28px;

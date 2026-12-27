@@ -228,6 +228,10 @@
     letter-spacing: -2px;
     margin: 8px 0 6px;
   }
+  .fin.finEmpty {
+    color: var(--mut);
+    opacity: 0.72;
+  }
   .chip {
     font:
       700 13px 'Space Mono',

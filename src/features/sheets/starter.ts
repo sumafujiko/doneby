@@ -13,7 +13,7 @@ import { atDate, hm } from '../../core/time'
 import { suggestStarts } from '../../core/timeline'
 import { $, esc } from '../../core/util'
 import { render } from '../render'
-import { addChoices, addTemplate } from './add'
+import { addChoices, addTemplate, openAdd } from './add'
 import { box, closeSheet, openSheet, shake } from './sheet'
 
 const MAX = 12
@@ -53,14 +53,14 @@ export function openStarter() {
 
 function countStep() {
   box.innerHTML =
-    '<div class="stHead"><span class="stTag">// new day</span><h4>How many tasks today?</h4>' +
-    '<p class="hint">Just a first gist. You can add, move and change anything after.</p></div>' +
+    '<div class="stHead"><span class="stTag">// quick day builder</span><h4>How many tasks today?</h4>' +
+    '<p class="hint">Build a quick multi-task plan, or pick one activity at a time.</p></div>' +
     '<div class="stN"><button id="stM" aria-label="One fewer">−</button><b id="stV" aria-live="polite">' +
     n +
     '</b><button id="stP" aria-label="One more">+</button></div>' +
     '<div class="chips stQ">' +
     [1, 2, 3, 4, 5].map(v => '<button data-v="' + v + '">' + v + '</button>').join('') +
-    '</div><div class="opts"><button class="p" id="stGo">Next ›</button><button id="stX">Cancel</button></div>'
+    '</div><div class="opts"><button class="p" id="stGo">Next ›</button><button id="stOne">Pick one activity instead<small>sizes, reps, custom &amp; saved groups</small></button><button id="stX">Cancel</button></div>'
   const paint = () => {
     $('stV').textContent = String(n)
     box
@@ -76,6 +76,7 @@ function countStep() {
   $('stP').onclick = () => set(n + 1)
   box.querySelectorAll<HTMLButtonElement>('.stQ button').forEach(b => (b.onclick = () => set(+b.dataset.v!)))
   $('stGo').onclick = tasksStep
+  $('stOne').onclick = () => openAdd()
   $('stX').onclick = closeSheet
   paint()
 }

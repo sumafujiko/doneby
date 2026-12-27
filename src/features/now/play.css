@@ -629,4 +629,17 @@
       flex: 1 1 auto;
     }
   }
+  /* Keep the Undo toast inside narrow phone viewports */
+  .snipToast {
+    max-width: calc(100vw - 24px);
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .snipToast span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .snipToast button {
+    flex: none;
+  }
 }
