@@ -105,6 +105,20 @@ function runSnip(
   setTimeout(onCommit, duration)
 }
 
+/** The leaves under the last two presses, and whether the last press was a mouse. */
+let pressed: string | undefined,
+  pressedBefore: string | undefined,
+  byMouse = true
+document.addEventListener(
+  'pointerdown',
+  e => {
+    pressedBefore = pressed
+    pressed = asElement(e.target)?.closest<HTMLElement>('.row')?.dataset.id
+    byMouse = e.pointerType === 'mouse'
+  },
+  true,
+)
+
 /** Branch-snip scissors: snip a leaf cleanly off the tree (with 5-second Undo toast). */
 function bindLeafSnip(r: HTMLElement, it: Item) {
   const lsn = q('.lsnip', r)
@@ -112,6 +126,9 @@ function bindLeafSnip(r: HTMLElement, it: Item) {
   lsn.onclick = e => {
     e.stopPropagation()
     if (r.classList.contains('snipping')) return
+    // touch: the scissors are invisible until the leaf is tapped, so the first tap only shows them
+    // (e.detail is 0 for a keyboard press)
+    if (!byMouse && e.detail && pressedBefore !== it.id) return
     closeShell(false)
     questSignal('snip')
     runSnip(r, q('.it', r) || r, LEAF_SPARKS, 240, () => {
