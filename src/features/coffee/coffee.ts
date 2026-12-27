@@ -11,6 +11,7 @@ import { $, esc } from '../../core/util'
 import { countUp, flipTo } from '../../fx/text'
 import { render } from '../render'
 import { bindPressGroup, box, closeSheet, openSheet } from '../sheets/sheet'
+import { tx } from '../settings/lang'
 
 /* coffee */
 export function renderCoffee(pop?: boolean) {
@@ -24,7 +25,7 @@ export function renderCoffee(pop?: boolean) {
     if (pop && b.textContent.length === String(n).length) flipTo(b, String(n))
     else b.textContent = String(n)
   }
-  if (!$('cofE')) $('cofMeta').innerHTML = '<b id="cofE"></b>today'
+  if (!$('cofE')) $('cofMeta').innerHTML = '<b id="cofE"></b>' + tx('today')
   const ce = $('cofE')
   if (ce.dataset.v !== String(spent)) {
     if (pop && ce.textContent) countUp(ce, spent)
@@ -34,7 +35,8 @@ export function renderCoffee(pop?: boolean) {
     }
   }
   const lc = S.set.cafes.find(c => c.n === S.set.lastCafe && c.n !== 'Home')
-  $('cCafe').innerHTML = 'Café<small>' + (lc ? esc(lc.n) + ' · ' + eur(lc.p) : 'pick a café') + '</small>'
+  $('cCafe').innerHTML =
+    tx('Café') + '<small>' + (lc ? esc(lc.n) + ' · ' + eur(lc.p) : tx('pick a café')) + '</small>'
   const sig = JSON.stringify(d.coffee)
   if ($('cups').dataset.sig === sig) return
   $('cups').dataset.sig = sig
@@ -50,7 +52,9 @@ export function renderCoffee(pop?: boolean) {
         (c.p ? eur(c.p) : 'free') +
         '</span><button data-i="' +
         i +
-        '" aria-label="Remove this cup">✕</button></div>',
+        '" aria-label="' +
+        tx('Remove this cup') +
+        '">✕</button></div>',
     )
     .join('')
   $('cups')
@@ -101,7 +105,9 @@ export function openCafePick() {
   let sel: Cafe | undefined = cafes.find(c => c.n === S.set.lastCafe) || cafes[0],
     drink = 'Cappuccino'
   box.innerHTML =
-    '<h4>Café coffee</h4><div class="cl" id="cl">' +
+    '<h4>' +
+    tx('Café coffee') +
+    '</h4><div class="cl" id="cl">' +
     cafes
       .map(
         c =>
@@ -116,18 +122,30 @@ export function openCafePick() {
           '</span></button>',
       )
       .join('') +
-    '<button id="newC" style="background:none;border:1px dashed var(--line);justify-content:center">+ New café</button></div>' +
-    '<div class="lab">drink</div><div class="chips" id="dk">' +
+    '<button id="newC" style="background:none;border:1px dashed var(--line);justify-content:center">+ ' +
+    tx('New café') +
+    '</button></div>' +
+    '<div class="lab">' +
+    tx('drink') +
+    '</div><div class="chips" id="dk">' +
     DRINKS.map(
-      x => '<button data-v="' + esc(x) + '" aria-pressed="' + (x === drink) + '">' + esc(x) + '</button>',
+      x => '<button data-v="' + esc(x) + '" aria-pressed="' + (x === drink) + '">' + esc(tx(x)) + '</button>',
     ).join('') +
     '</div>' +
-    '<div class="lab">price</div><div class="fld" style="grid-template-columns:1fr"><input id="pr" type="number" inputmode="decimal" step="0.05" min="0" value="' +
+    '<div class="lab">' +
+    tx('price') +
+    '</div><div class="fld" style="grid-template-columns:1fr"><input id="pr" type="number" inputmode="decimal" step="0.05" min="0" value="' +
     (sel ? sel.p.toFixed(2) : '') +
-    '" aria-label="Price in euro" style="text-align:center;font:700 20px Space Mono,monospace"></div>' +
+    '" aria-label="' +
+    tx('Price in euro') +
+    '" style="text-align:center;font:700 20px Space Mono,monospace"></div>' +
     '<div class="opts"><button class="p" id="logC"' +
     (sel ? '' : ' disabled') +
-    '>Log coffee</button><button id="cx">Cancel</button></div>'
+    '>' +
+    tx('Log coffee') +
+    '</button><button id="cx">' +
+    tx('Cancel') +
+    '</button></div>'
   bindPressGroup('#cl button[data-n]', b => {
     sel = cafes.find(c => c.n === b.dataset.n)
     $('pr').value = sel!.p.toFixed(2)
@@ -150,17 +168,31 @@ export function openCafePick() {
 }
 function openNewCafe() {
   box.innerHTML =
-    '<h4>New café</h4><div class="fld"><input id="kN" placeholder="Name" aria-label="Café name"><input id="kP" type="number" inputmode="decimal" step="0.05" min="0" placeholder="€" aria-label="Cappuccino price in euro"></div>' +
-    '<div class="opts"><button class="p" id="kA">Add</button></div>' +
+    '<h4>' +
+    tx('New café') +
+    '</h4><div class="fld"><input id="kN" placeholder="' +
+    tx('Name') +
+    '" aria-label="' +
+    tx('Café name') +
+    '"><input id="kP" type="number" inputmode="decimal" step="0.05" min="0" placeholder="€" aria-label="' +
+    tx('Cappuccino price in euro') +
+    '"></div>' +
+    '<div class="opts"><button class="p" id="kA">' +
+    tx('Add') +
+    '</button></div>' +
     (S.set.cafes.length > 1
-      ? '<div class="lab">remove</div><div class="chips" id="kR">' +
+      ? '<div class="lab">' +
+        tx('remove') +
+        '</div><div class="chips" id="kR">' +
         S.set.cafes
           .filter(c => c.n !== 'Home')
           .map(c => '<button data-n="' + esc(c.n) + '">✕ ' + esc(c.n) + '</button>')
           .join('') +
         '</div>'
       : '') +
-    '<div class="opts"><button id="cx">Back</button></div>'
+    '<div class="opts"><button id="cx">' +
+    tx('Back') +
+    '</button></div>'
   $('kN').focus()
   $('kA').onclick = () => {
     const n = $('kN').value.trim()

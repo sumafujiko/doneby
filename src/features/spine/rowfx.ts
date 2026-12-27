@@ -6,6 +6,7 @@ import { esc, q } from '../../core/util'
 import { flipTo } from '../../fx/text'
 import { render } from '../render'
 import { isWide } from './dom'
+import { tx } from '../settings/lang'
 
 export interface SwappedRow {
   id: string
@@ -91,7 +92,7 @@ let snipToastTimer = 0
 /** Safe 5-second Undo toast after snipping a leaf off a branch so nothing is ever lost accidentally. */
 export function showSnipUndo(it: Item) {
   showUndoToast(
-    'Snipped ' + title(it),
+    tx('Removed {name}', { name: title(it) }),
     () => {
       it.status = 'todo'
       save()
@@ -99,6 +100,19 @@ export function showSnipUndo(it: Item) {
     },
     'snipUndo',
   )
+}
+
+/** A short note at the bottom of the screen: why a tap or a swipe did nothing here. */
+export function showNote(msg: string) {
+  document.getElementById('snipToast')?.remove()
+  clearTimeout(snipToastTimer)
+  const toast = document.createElement('div')
+  toast.id = 'snipToast'
+  toast.className = 'snipToast'
+  toast.setAttribute('role', 'status')
+  toast.textContent = msg
+  document.body.appendChild(toast)
+  snipToastTimer = window.setTimeout(() => toast.remove(), 3500)
 }
 
 /** A 5-second toast with an Undo button (the same look as the snip toast): `undo` puts things back. */
@@ -114,7 +128,9 @@ export function showUndoToast(msg: string, undo: () => void, btnId?: string) {
     esc(msg) +
     '</span><button type="button"' +
     (btnId ? ' id="' + esc(btnId) + '"' : '') +
-    '>Undo</button>'
+    '>' +
+    tx('Undo') +
+    '</button>'
   document.body.appendChild(toast)
   toast.querySelector('button')!.onclick = () => {
     clearTimeout(snipToastTimer)

@@ -13,6 +13,7 @@ import { CAFES } from './content'
 import { ensureGoodreadsLink } from './modules'
 import { hm } from './time'
 import { dayKey, readJSON, removeKey, storedKeys, writeJSON } from './backend'
+import { langId } from './i18n'
 
 export {
   browserBackend,
@@ -86,7 +87,7 @@ export function loadAll() {
   if (o) {
     if (o.cafesV) S.set = Object.assign(S.set, o)
     else S.set.reps = o.reps || 3
-  }
+  } else S.set.lang = langId((navigator.language || '').slice(0, 2)) // first visit: the browser's language
   if (!S.set.goodreadsV) {
     const updated = ensureGoodreadsLink(S.set.mods)
     S.set.goodreadsV = 1

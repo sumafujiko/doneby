@@ -6,6 +6,7 @@ import type { CardTpl, Item, Size } from './types'
 import { COFFEE_FIELDS } from './coffee'
 import { DEF, EXTRAS, KIT } from './content'
 import { S } from './state'
+import { TEXTS } from './texts'
 import { title } from './plan'
 
 export const sizeName = (w?: Size): SizeName =>
@@ -18,12 +19,12 @@ export const slug = (t: string) =>
   t
     .toLowerCase()
     .normalize('NFKD')
-    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '') || 'activity'
 
 // fields (settings/tags) of the built-in modules
 const book: Field = { key: 'book', label: 'Book', type: 'text' }
-const FIELDS: Record<string, Field[]> = {
+export const FIELDS: Record<string, Field[]> = {
   read: [book],
   'fun-reading': [book],
   gym: [{ key: 'focus', label: 'Focus', type: 'text' }],
@@ -32,6 +33,8 @@ const FIELDS: Record<string, Field[]> = {
 }
 
 let builtins: Module[] | null = null
+/** Build them again (their names follow the app's language). */
+export const resetBuiltins = () => void (builtins = null)
 export function builtinModules(): Module[] {
   if (builtins) return builtins
   const fromDef = Object.entries(DEF).map(([id, d]): Module =>
@@ -95,12 +98,15 @@ export function removeUserModule(id: string) {
   S.set.mods = userModules().filter(m => m.id !== id)
 }
 
+/** The built-in extra with this name, in any of the app's languages (tasks keep the name they were added with). */
+const EXTRA_NAMES = EXTRAS.map(x => ({ id: x.id, names: [x.t, ...(TEXTS[x.t] || [])] }))
+const extraId = (name: string) => EXTRA_NAMES.find(x => x.names.includes(name))?.id
+
 /** Which module a card belongs to. */
 export function moduleIdOf(it: Item): string {
   if (DEF[it.k]) return it.k
   if (it.k && it.k !== 'c') return it.k
-  const ex = EXTRAS.find(x => x.t === it.t)
-  return ex && ex.id ? ex.id : slug(title(it))
+  return extraId(it.t) || slug(title(it))
 }
 
 /** The fields to show for a card: its module's, plus any values it has that no field describes. */

@@ -7,10 +7,10 @@ import { parseLocalDate } from '../../core/time'
 import { start } from './tree'
 import { $, q } from '../../core/util'
 import { render } from '../render'
-import { nope } from './actions'
-import { questSignal } from '../onboarding/quest'
+import { showNote } from './rowfx'
 import { requestNotificationPermissionOnce } from '../now/alerts'
-import { enterDraft, exitDraft, openPlayPick, todayHasPlan } from './draft'
+import { exitDraft, openPlayPick, todayHasPlan } from './draft'
+import { shortDay, t, tx } from '../settings/lang'
 
 /** One line that says which day this is and what changing it does. Play has none: it is always today. */
 function renderBanner(play: boolean) {
@@ -20,30 +20,27 @@ function renderBanner(play: boolean) {
   $('editBanner').classList.toggle('past', past)
   if (play) return
   const vd = viewDate(),
-    date = parseLocalDate(vd).toLocaleDateString('en-IE', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-    })
+    date = shortDay(parseLocalDate(vd))
   $('ebT').textContent = past
-    ? 'Past day · ' + date
-    : 'Edit mode · ' +
+    ? tx('Past day') + ' · ' + date
+    : t('editMode') +
+      ' · ' +
       (S.drafting
-        ? 'plan without a date'
+        ? tx('plan without a date')
         : isViewingToday()
-          ? 'today'
-          : (vd === tomorrowDate() ? 'tomorrow, ' : '') + date)
+          ? tx('today')
+          : (vd === tomorrowDate() ? t('tomorrow') + ', ' : '') + date)
   $('ebS').textContent = past
-    ? 'This day is over. To correct it, open ≡\u00a0list.'
+    ? tx('This day is over. To correct it, open ≡ list.')
     : S.drafting
       ? todayHasPlan()
-        ? 'Today does not change until you use this plan.'
-        : 'Today is still empty. Build a plan here, then use it today.'
+        ? tx('Today does not change until you use this plan.')
+        : tx('Today is still empty. Build a plan here, then use it today.')
       : isViewingToday()
         ? td
-          ? 'Changes count straight away.'
+          ? tx('Changes count straight away.')
           : ''
-        : 'You are planning ahead. Today does not change.'
+        : tx('You are planning ahead. Today does not change.')
 }
 
 export function renderMode() {
@@ -51,33 +48,29 @@ export function renderMode() {
     onToday = isViewingToday()
   document.body.classList.toggle('play', play)
   document.body.classList.toggle('drafting', S.drafting)
-  $('newT').textContent = S.drafting ? '+ start a blank plan' : '+ plan without a date'
+  $('newT').textContent = tx(S.drafting ? '+ start a blank plan' : '+ plan without a date')
   $('newT').setAttribute(
     'aria-label',
     S.drafting
-      ? 'Start a blank plan (clears the one here, asks first)'
-      : 'Make a plan without a date, to use on any day (today stays as it is)',
+      ? tx('Start a blank plan (clears the one here, asks first)')
+      : tx('Make a plan without a date, to use on any day (today stays as it is)'),
   )
   renderBanner(play)
   // nothing to reset, export or use yet
   document.body.classList.toggle('noPlan', !hasPlan() && !(isViewingToday() && !!D().startedAt))
   // the plan's own actions, under the banner
-  $('newT').textContent = S.drafting ? '+ start a blank plan' : '+ plan without a date'
+  $('newT').textContent = tx(S.drafting ? '+ start a blank plan' : '+ plan without a date')
   $('newT').setAttribute(
     'aria-label',
     S.drafting
-      ? 'Start a blank plan (clears the one here, asks first)'
-      : 'Make a plan without a date, to use on any day (today stays as it is)',
+      ? tx('Start a blank plan (clears the one here, asks first)')
+      : tx('Make a plan without a date, to use on any day (today stays as it is)'),
   )
-  $('expT').textContent = '↓ export ' + (S.drafting ? 'plan' : 'day')
-  $('expT').setAttribute(
-    'aria-label',
-    'Export this ' + (S.drafting ? 'plan' : 'day’s plan') + ' as a file or text',
-  )
+  $('expT').textContent = '↓ ' + tx(S.drafting ? 'export plan' : 'export day')
+  $('expT').setAttribute('aria-label', tx('Export as a file or text'))
   document.body.classList.toggle('futureDay', !onToday && !isViewingPast())
   // a past day: view-only on the tree (no drag, add, resize or snip); fixes go through the list
   document.body.classList.toggle('pastDay', isViewingPast())
-  if (play && !S.preview) questSignal('play')
   $('modeSw')
     .querySelectorAll<HTMLElement>('button')
     .forEach(b =>
@@ -88,21 +81,20 @@ export function renderMode() {
   pb.setAttribute('aria-disabled', String(!S.drafting && !onToday))
   pb.title = S.drafting
     ? todayHasPlan()
-      ? 'Back to today'
+      ? t('backToToday')
       : hasPlan()
-        ? 'Apply this plan to today to play it'
+        ? tx('Use this plan today to play it')
         : ''
     : !onToday
       ? isViewingPast()
-        ? 'This day is over: fix what happened in the list'
-        : 'Play mode is for today — go back to today to play'
+        ? tx('This day is over: fix what happened in the list')
+        : tx('Play mode is for today: go back to today to play')
       : ''
 }
 export function setMode(m: 'edit' | 'play') {
-  // Edit mode changes the day on screen. Once onboarded, a today with nothing on it opens the plan creator instead:
-  // a draft without a date, put on today on request (also reached from "+ plan without a date")
+  if (m === 'edit' && isViewingPast()) return showNote(tx('This day is over: fix what happened in the list'))
+  // Edit mode changes the day on screen, an empty today too. A plan without a date has its own button
   if (S.set.onboarded) {
-    if (m === 'edit' && !S.drafting && !hasPlan()) return enterDraft()
     if (m === 'play' && S.drafting) {
       // Play runs a plan on today: pick today's own, the plan being edited, or a saved plan
       if (todayHasPlan() || hasPlan() || (S.set.plans || []).some(p => p.items.length)) return openPlayPick()
@@ -117,7 +109,7 @@ export function setMode(m: 'edit' | 'play') {
   }
   const d = D()
   if (m === 'play' && !isViewingToday()) {
-    nope($('modeSw'))
+    showNote(q('#modeSw [data-m="play"]').title)
     return
   }
   if ((m === 'play') === isPlay()) return

@@ -19,13 +19,13 @@ import { openOnboarding } from '../onboarding/onboarding'
 import { openPlans } from '../plans/plans'
 import { render } from '../render'
 import { closePopover, openPopover, repositionPopover, resolveAnchor, togglePopover } from '../sheets/popover'
-import { armClick, bindPressGroup, chipRow, swatchRow } from '../sheets/sheet'
+import { armClick, bindPressGroup, bindSheetTabs, chipRow, swatchRow } from '../sheets/sheet'
 import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'
 import { progBar, renderList } from '../spine/tree'
 import { openThemes } from '../themes/themes'
 import { isUnlockAll, setUnlockAll } from '../xp/xp'
-import { curLang, t } from './lang'
+import { curLang, t, tx } from './lang'
 import { applyTheme } from './theme'
 
 const byId = <T extends HTMLElement = HTMLElement>(root: ParentNode, id: string) =>
@@ -60,13 +60,20 @@ export function openReset(anchor?: HTMLElement | Event | null) {
   const target = resolveAnchor(anchor, 'rstT')
   const pop = openPopover(target, {
     id: 'reset-today',
-    label: 'Reset today',
+    label: tx('Reset today'),
     width: 340,
     html:
-      '<h4>Reset today?</h4>' +
-      '<p class="hint">Today starts again empty: not started, nothing planned or ticked, your changes to today gone. This can’t be undone.</p>' +
-      '<p class="hint">Stays: coffee and notes, past days, the log, modules and your saved plans (your saved day is one click away on the empty plan).</p>' +
-      '<div class="opts"><button type="button" class="p" id="rsGo">Reset today</button><button type="button" id="cx">Cancel</button></div>',
+      '<h4>' +
+      esc(tx('Reset today?')) +
+      '</h4><p class="hint">' +
+      esc(tx('Today starts again empty: nothing planned, nothing done. This can’t be undone.')) +
+      '</p><p class="hint">' +
+      esc(tx('Coffee, notes, other days and your saved plans stay.')) +
+      '</p><div class="opts"><button type="button" class="p" id="rsGo">' +
+      esc(tx('Reset today')) +
+      '</button><button type="button" id="cx">' +
+      esc(t('cancelBtn')) +
+      '</button></div>',
   })
   const rsGo = pop.querySelector<HTMLButtonElement>('#rsGo')
   const cx = pop.querySelector<HTMLButtonElement>('#cx')
@@ -77,47 +84,85 @@ export function openReset(anchor?: HTMLElement | Event | null) {
   }
 }
 
-function settingsPrefsHTML() {
-  const w = S.set.widgets || {}
-  const unlockAll = isUnlockAll()
+type SetTab = 'look' | 'day' | 'plans' | 'data'
+const TABS: [SetTab, string][] = [
+  ['look', 'Look'],
+  ['day', 'Day'],
+  ['plans', 'Plans'],
+  ['data', 'Data & help'],
+]
+/** The section last looked at: Settings opens on it again. */
+let lastTab: SetTab = 'look'
+
+const lab = (text: string, more = '') =>
+  '<div class="lab">' + esc(text) + (more ? ' <small>· ' + esc(more) + '</small>' : '') + '</div>'
+/** An on/off row. */
+const toggle = (id: string, on: boolean, text: string) =>
+  '<button type="button" id="' + id + '" aria-pressed="' + on + '">' + esc(text) + '<i></i></button>'
+/** A button that does something, with a line under it saying what. */
+const act = (id: string, text: string, what = '') =>
+  '<button type="button" id="' +
+  id +
+  '">' +
+  esc(text) +
+  (what ? '<small>' + esc(what) + '</small>' : '') +
+  '</button>'
+
+function lookHTML() {
   return (
-    '<div class="lab">' +
-    t('languageLab') +
-    '</div>' +
+    lab(t('languageLab')) +
     chipRow(
       'ln',
       LANGS.map(l => l.id),
       curLang(),
       v => LANGS.find(l => l.id === v)?.label || String(v),
     ) +
-    '<div class="lab">' +
-    t('colourLab') +
-    '</div>' +
+    lab(t('colourLab')) +
     swatchRow('sw') +
-    '<div class="lab">appearance</div>' +
-    chipRow('sc', ['system', 'light', 'dark'], S.set.scheme || 'system') +
-    '<div class="lab">animations</div>' +
-    chipRow('mo', ['smooth', 'reduced'], S.set.motion || 'smooth') +
-    '<div class="lab">' +
-    t('cardSidesLab') +
-    '</div>' +
+    lab(t('appearanceLab')) +
+    chipRow('sc', ['system', 'light', 'dark'], S.set.scheme || 'system', v => tx(String(v))) +
+    lab(t('animationsLab')) +
+    chipRow('mo', ['smooth', 'reduced'], S.set.motion || 'smooth', v => tx(String(v))) +
+    lab(t('cardSidesLab')) +
     chipRow(
       'as',
       AUTO_SIDES.map(a => a.id),
       autoSideId(S.set.autoSide),
-      v => AUTO_SIDES.find(a => a.id === v)?.label || String(v),
+      v => tx(AUTO_SIDES.find(a => a.id === v)?.label || String(v)),
     ) +
-    '<div class="lab">widgets</div><div class="tg"><button type="button" id="wC" aria-pressed="' +
-    (w.coffee === true) +
-    '">Legacy coffee counter<i></i></button><button type="button" id="wL" aria-pressed="' +
-    (w.links !== false) +
-    '">Reading links<i></i></button></div>' +
-    '<div class="lab">all breaks</div>' +
-    chipRow('gG', GAPS, gap(), g => g + ' min') +
-    '<div class="lab">rest between reps <small>· a card can set its own</small></div>' +
-    chipRow('gR', RESTS, restDef(), g => g + ' min') +
-    '<div class="lab">day &amp; night <small>· sunrise and sunset from your nearest city</small></div>' +
-    '<select class="tin" id="sCity" aria-label="Nearest city"><option value="">No city (day and night off)</option>' +
+    '<div class="opts">' +
+    act('mThemes', tx('Themes and collection'), tx('tree styles, colour skins and little characters')) +
+    '</div>'
+  )
+}
+
+function dayHTML() {
+  const w = S.set.widgets || {}
+  const time = (id: string, text: string, v?: string) =>
+    '<label class="setTime">' +
+    esc(text) +
+    '<input class="tin" id="' +
+    id +
+    '" ' +
+    clockAttrs() +
+    ' value="' +
+    (v || '') +
+    '"></label>'
+  return (
+    '<div class="setTimes">' +
+    time('sWake', tx('usual wake-up'), S.set.wakeTime) +
+    time('sBed', tx('usual bedtime'), S.set.bedtime) +
+    '</div>' +
+    lab(t('allBreaksLab')) +
+    chipRow('gG', GAPS, gap(), g => tx('{n} min', { n: g })) +
+    lab(t('restBetweenLab'), tx('a task can set its own')) +
+    chipRow('gR', RESTS, restDef(), g => tx('{n} min', { n: g })) +
+    lab(tx('nearest city'), tx('for sunrise and sunset')) +
+    '<select class="tin" id="sCity" aria-label="' +
+    esc(tx('nearest city')) +
+    '"><option value="">' +
+    esc(tx('No city (day and night off)')) +
+    '</option>' +
     CITIES.map(
       c =>
         '<option value="' +
@@ -128,49 +173,95 @@ function settingsPrefsHTML() {
         esc(c.name) +
         '</option>',
     ).join('') +
-    '</select><div class="tg"><button type="button" id="wN" aria-pressed="' +
-    (S.set.sky !== false) +
-    '">Show leaves after dark as night<i></i></button><button type="button" id="wW" aria-pressed="' +
-    (S.set.wake !== false) +
-    '">Track my wake-up time<i></i></button></div>' +
-    '<label class="lab" for="sWake">usual wake-up</label><input class="tin" id="sWake" ' +
-    clockAttrs() +
-    ' value="' +
-    (S.set.wakeTime || '') +
-    '" aria-label="Usual wake-up time (24h)">' +
-    '<label class="lab" for="sBed">usual bedtime</label><input class="tin" id="sBed" ' +
-    clockAttrs() +
-    ' value="' +
-    (S.set.bedtime || '') +
-    '" aria-label="Usual bedtime (24h)">' +
-    '<div class="lab">developer</div><div class="tg"><button type="button" id="wD" aria-pressed="' +
-    !!S.set.dev +
-    '">Tick from the plan (testing)<i></i></button><button type="button" id="wU" aria-pressed="' +
-    unlockAll +
-    '">Unlock all themes, skins &amp; sprites (testing)<i></i></button></div>'
+    '</select>' +
+    lab(tx('show')) +
+    '<div class="tg">' +
+    toggle('wW', S.set.wake !== false, tx('Track my wake-up time')) +
+    toggle('wN', S.set.sky !== false, tx('Darken tasks after sunset')) +
+    toggle('wL', w.links !== false, tx('Reading links')) +
+    toggle('wC', w.coffee === true, tx('Coffee counter')) +
+    '</div>'
   )
 }
 
-function settingsActionsHTML(d: Day) {
+function plansHTML(d: Day) {
   return (
     '<div class="opts">' +
-    '<div class="lab">your day</div>' +
-    (d.startedAt
-      ? '<button type="button" id="mBack">Back to planning<small>keeps ticks</small></button>'
-      : '') +
-    '<button type="button" id="mReset">Reset today to my day<small>clears ticks and changes · coffee + notes stay</small></button>' +
-    '<button type="button" id="mPlans">Saved plans &amp; tree groups<small>save named day templates and reusable activity bundles</small></button>' +
-    '<button type="button" id="mSave">Save today as my day<small>order, lengths, sizes and icons become your default</small></button>' +
-    '<button type="button" id="mStarter">Try the fresh start<small>what a new person sees: wake up, breakfast, finish</small></button>' +
-    '<button type="button" id="mTour">Replay onboarding<small>safe sandbox — intro, 24h clock &amp; preferences (nothing saved)</small></button>' +
-    '<div class="lab">modules</div><button type="button" id="mMods">Edit modules<small>your activities: length, reps, size, details to track, links</small></button>' +
-    '<div class="lab">wardrobe &amp; rarity</div><button type="button" id="mThemes">Wardrobe &amp; collection<small>architectures, colour skins, pixel sprites &amp; XP</small></button>' +
-    '<div class="lab">plan with an AI</div><button type="button" id="mAsk">Copy a planning prompt<small>paste it into Claude or another AI, talk through your day, paste its answer back here</small></button>' +
-    '<button type="button" id="mImp">Import a plan<small>paste or open a .doneby.json file · you can also drop one on the page</small></button>' +
-    '<div class="lab">your data</div><button type="button" id="mAI">Copy today for an AI<small>summary + the day as a doneby file</small></button>' +
-    '<button type="button" id="mDay">Export today (.doneby.json)<small>plan, log and modules</small></button>' +
-    '<button type="button" id="mExp">Export everything (.doneby.json)<small>every day, the log, modules, coffee and settings</small></button>' +
-    '<button type="button" id="mMd">Copy as Markdown</button><button type="button" id="mCsv">Coffee log (.csv)</button><button type="button" class="p" id="cx">Done</button></div>'
+    act('mPlans', tx('Saved plans and groups'), tx('days and bundles of tasks to use again')) +
+    act('mMods', tx('My activities'), tx('length, sets, size, details to track, links')) +
+    act('mSave', tx('Save today as my usual day'), tx('one tap away on an empty day')) +
+    lab(tx('plan with an AI')) +
+    act('mAsk', tx('Copy a planning prompt'), tx('paste it into an AI, then bring its answer back here')) +
+    act('mImp', tx('Import a plan'), tx('paste or open a .doneby.json file, or drop one on the page')) +
+    lab(tx('today')) +
+    (d.startedAt ? act('mBack', tx('Back to planning'), tx('stops the clock, keeps what is done')) : '') +
+    act('mReset', tx('Reset today'), tx('starts again empty · coffee and notes stay')) +
+    '</div>'
+  )
+}
+
+function dataHTML() {
+  return (
+    '<div class="opts">' +
+    act('mExp', tx('Export everything'), tx('every day, your activities and settings, as one file')) +
+    act('mDay', tx('Export today'), tx('plan and log, as one file')) +
+    act('mAI', tx('Copy today for an AI')) +
+    act('mMd', tx('Copy today as text')) +
+    ((S.set.widgets || {}).coffee === true ? act('mCsv', tx('Copy the coffee log')) : '') +
+    lab(tx('help')) +
+    act('mTour', tx('Replay the first setup'), tx('just to look: nothing is saved')) +
+    '</div><details class="setDev"><summary>' +
+    esc(tx('For testing')) +
+    '</summary><div class="tg">' +
+    toggle('wD', !!S.set.dev, tx('Tick tasks from the plan')) +
+    toggle('wU', isUnlockAll(), tx('Unlock all themes and characters')) +
+    '</div><div class="opts">' +
+    act('mStarter', tx('Load the example day'), tx('replaces today')) +
+    '</div></details>'
+  )
+}
+
+/** Settings in four short sections, one on screen at a time. */
+function settingsHTML(d: Day) {
+  const panel: Record<SetTab, string> = {
+    look: lookHTML(),
+    day: dayHTML(),
+    plans: plansHTML(d),
+    data: dataHTML(),
+  }
+  return (
+    '<div class="addtabs tabs4" role="tablist" aria-label="' +
+    esc(t('settingsTitle')) +
+    '">' +
+    TABS.map(
+      ([id, name]) =>
+        '<button type="button" role="tab" id="st-' +
+        id +
+        '" data-tab="' +
+        id +
+        '" aria-controls="sp-' +
+        id +
+        '" aria-selected="' +
+        (id === lastTab) +
+        '" tabindex="' +
+        (id === lastTab ? 0 : -1) +
+        '">' +
+        esc(tx(name)) +
+        '</button>',
+    ).join('') +
+    '</div>' +
+    TABS.map(
+      ([id]) =>
+        '<div class="addpanel" role="tabpanel" id="sp-' +
+        id +
+        '" aria-labelledby="st-' +
+        id +
+        '"' +
+        (id === lastTab ? '' : ' hidden') +
+        '>' +
+        panel[id] +
+        '</div>',
+    ).join('')
   )
 }
 
@@ -343,7 +434,7 @@ function saveTodayAsDefault(btn: HTMLElement) {
       return tpl
     })
   saveSet()
-  btn.innerHTML = 'Saved as my day ' + PX_CHECK
+  btn.innerHTML = esc(tx('Saved as my usual day')) + ' ' + PX_CHECK
 }
 
 function loadFreshStarter() {
@@ -367,17 +458,17 @@ function bindSettingsActions(pop: HTMLElement, d: Day, anchor: HTMLElement | nul
       S.pendingRender = true
       closePopover(true)
     }
-  armClick(get('mReset')!, 'Tap again', resetToday)
+  armClick(get('mReset')!, tx('Tap again to reset today'), resetToday)
   const mSave = get('mSave')!
   mSave.onclick = () => saveTodayAsDefault(mSave)
-  armClick(get('mStarter')!, 'Tap again · replaces today', loadFreshStarter)
+  armClick(get('mStarter')!, tx('Tap again: this replaces today'), loadFreshStarter)
   const mExp = get('mExp')!
   mExp.onclick = async () => {
-    if (await exportAll()) mExp.innerHTML = 'Exported ' + PX_CHECK
+    if (await exportAll()) mExp.innerHTML = esc(tx('Exported')) + ' ' + PX_CHECK
   }
   const mDay = get('mDay')!
   mDay.onclick = async () => {
-    if (await exportToday()) mDay.innerHTML = 'Exported ' + PX_CHECK
+    if (await exportToday()) mDay.innerHTML = esc(tx('Exported')) + ' ' + PX_CHECK
   }
   const mAI = get('mAI')!
   mAI.onclick = () => copyTodayForAI(mAI)
@@ -404,24 +495,24 @@ function bindSettingsActions(pop: HTMLElement, d: Day, anchor: HTMLElement | nul
   mMd.onclick = async () => {
     try {
       await navigator.clipboard.writeText(md())
-      mMd.textContent = 'Copied'
+      mMd.textContent = tx('Copied')
     } catch (e) {}
   }
-  const mCsv = get('mCsv')!
-  mCsv.onclick = async () => {
-    const csv = await coffeeCSV()
-    if (S.dl) {
+  const mCsv = get('mCsv')
+  if (mCsv)
+    mCsv.onclick = async () => {
+      const csv = await coffeeCSV()
+      if (S.dl) {
+        try {
+          await S.dl.save({ filename: 'coffee log.csv', data: csv })
+          return
+        } catch (e) {}
+      }
       try {
-        await S.dl.save({ filename: 'coffee log.csv', data: csv })
-        return
+        await navigator.clipboard.writeText(csv)
+        mCsv.textContent = tx('Copied')
       } catch (e) {}
     }
-    try {
-      await navigator.clipboard.writeText(csv)
-      mCsv.textContent = 'Copied'
-    } catch (e) {}
-  }
-  get('cx')!.onclick = () => closePopover(true)
 }
 
 function settingsPopoverOpts(d: Day) {
@@ -431,13 +522,17 @@ function settingsPopoverOpts(d: Day) {
     width: 380,
     maxHeight: 620,
     className: 'tpop-settings',
-    html: settingsPrefsHTML() + settingsActionsHTML(d),
+    html: settingsHTML(d),
   }
 }
 
 function mountSettings(pop: HTMLElement, d: Day, anchor: HTMLElement | null) {
   bindSettingsPrefs(pop, d, anchor)
   bindSettingsActions(pop, d, anchor)
+  bindSheetTabs<SetTab>(tab => {
+    lastTab = tab
+    pop.scrollTop = 0
+  }, pop)
   repositionPopover()
 }
 

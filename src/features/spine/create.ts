@@ -4,7 +4,6 @@
 // is left taking up time. A leaf that was resized, or is being dragged, stays until it is filled in or removed.
 import type { CardTpl, Item, Side } from '../../core/types'
 import { CATS, EXTRAS } from '../../core/content'
-import { SETUP_MINUTES, SETUP_TITLE } from '../../core/onboarding'
 import { D, isPlay, mkFrom } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { S } from '../../core/state'
@@ -12,11 +11,11 @@ import { save } from '../../core/store'
 import { autoSideId, sideForItem } from '../../core/timeline'
 import { $, esc, q, uid } from '../../core/util'
 import { pop } from '../../fx/sound'
-import { createSetupActivityFromUI, isCreatingSetupStep, questSignal } from '../onboarding/quest'
 import { render } from '../render'
 import { addChoices, openAdd } from '../sheets/add'
 import { advance } from './actions'
 import { asElement, isWide, rowEl } from './dom'
+import { tx } from '../settings/lang'
 
 let openBub: { draftId: string; el: HTMLElement } | null = null
 
@@ -216,7 +215,6 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl) {
   advance()
   save()
   render()
-  questSignal('create')
   if (!S.RM) {
     const r = rowEl(next.id)
     const card = r ? q<HTMLElement>(':scope > .it', r) : null
@@ -251,44 +249,46 @@ function buildBubbleHTML(pool: CardTpl[]): string {
   const group = (name: string, ts: CardTpl[]) =>
     ts.length
       ? '<div class="bcat"><h5>' +
-        esc(name) +
+        esc(tx(name)) +
         '</h5><div class="btl">' +
         ts.map(tile).join('') +
         '</div></div>'
       : ''
-  const setupBlock = isCreatingSetupStep()
-    ? '<div class="bcat"><h5>Onboarding · First activity</h5><div class="btl">' +
-      '<button type="button" class="bt setupHint" data-setup="1">' +
-      '<span class="bi" aria-hidden="true">✦</span>' +
-      '<b>' +
-      esc(SETUP_TITLE) +
-      '</b><small>' +
-      SETUP_MINUTES +
-      'm · start here</small></button></div></div>'
-    : ''
   const cats = CATS.map(c => c[0]).concat('Other')
-  const general =
-    setupBlock +
-    cats
-      .map(c =>
-        group(
-          c,
-          gen.filter(t => catOf(t) === c),
-        ),
-      )
-      .join('')
+  const general = cats
+    .map(c =>
+      group(
+        c,
+        gen.filter(t => catOf(t) === c),
+      ),
+    )
+    .join('')
   const personal =
-    group('Your modules', mods) + group('Your cards', lib) ||
-    '<p class="bnone">Nothing of your own yet. Make a module in Settings, or name your own under <b>more…</b></p>'
+    group('Your activities', mods) + group('Your tasks', lib) ||
+    '<p class="bnone">' +
+      tx('Nothing of your own yet. Make an activity in Settings, or name your own under') +
+      ' <b>' +
+      tx('more…') +
+      '</b></p>'
   return (
-    '<div class="bubt" role="tablist"><button role="tab" id="bubG" aria-selected="true" aria-controls="bubPG">General</button>' +
-    '<button role="tab" id="bubP" aria-selected="false" aria-controls="bubPP" tabindex="-1">Personal</button>' +
-    '<button class="bx" aria-label="Close the choices">✕</button></div>' +
+    '<div class="bubt" role="tablist"><button role="tab" id="bubG" aria-selected="true" aria-controls="bubPG">' +
+    tx('General') +
+    '</button>' +
+    '<button role="tab" id="bubP" aria-selected="false" aria-controls="bubPP" tabindex="-1">' +
+    tx('Personal') +
+    '</button>' +
+    '<button class="bx" aria-label="' +
+    tx('Close the choices') +
+    '">✕</button></div>' +
     '<div class="bubp" role="tabpanel" id="bubPG" aria-labelledby="bubG">' +
-    (general || '<p class="bnone">Everything general is on today’s plan already.</p>') +
+    (general || '<p class="bnone">' + tx('Everything general is on today’s plan already.') + '</p>') +
     '</div><div class="bubp" role="tabpanel" id="bubPP" aria-labelledby="bubP" hidden>' +
     personal +
-    '</div><button class="bmore">more…<small>your own name, details, paste a plan</small></button>'
+    '</div><button class="bmore">' +
+    tx('more…') +
+    '<small>' +
+    tx('your own name, details, paste a plan') +
+    '</small></button>'
   )
 }
 
@@ -302,7 +302,7 @@ export function openBubble(draftId: string) {
   const bub = document.createElement('div')
   bub.className = 'bub'
   bub.setAttribute('role', 'dialog')
-  bub.setAttribute('aria-label', 'Choose an activity for the new leaf')
+  bub.setAttribute('aria-label', tx('Choose the new task'))
   bub.innerHTML = buildBubbleHTML(pool)
 
   row.appendChild(bub)
@@ -336,15 +336,8 @@ export function openBubble(draftId: string) {
     }
   })
   q('.bx', bub).onclick = dismissBubble
-  const setupBtn = bub.querySelector<HTMLButtonElement>('[data-setup="1"]')
-  if (setupBtn) {
-    setupBtn.onclick = () => {
-      closeBubble(false, false)
-      createSetupActivityFromUI(draftId)
-    }
-  }
   bub
-    .querySelectorAll<HTMLElement>('.bt:not([data-setup="1"])')
+    .querySelectorAll<HTMLElement>('.bt')
     .forEach(b => (b.onclick = () => replaceDraftWithTemplate(draftId, pool[+b.dataset.i!])))
   // the full picker adds its own leaf: this one makes room for it, in the same place
   q('.bmore', bub).onclick = () => {

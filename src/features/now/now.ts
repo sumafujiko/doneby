@@ -19,12 +19,11 @@ import {
   viewDate,
 } from '../../core/plan'
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
-import { simTimerProgress, simTimerRemaining } from '../../core/onboarding'
 import { S } from '../../core/state'
 import { openApply } from '../spine/draft'
 import { save, saveSet } from '../../core/store'
 import { hm, pad, parseLocalDate } from '../../core/time'
-import { $, esc } from '../../core/util'
+import { $, esc, q } from '../../core/util'
 import { unlockAudio } from '../../fx/sound'
 import { PX_CHECK } from '../../fx/icons'
 import { dismissRest, markDone, repDone, stopRest, toggleTimer } from '../spine/actions'
@@ -34,9 +33,8 @@ import { autoTimer, render } from '../render'
 import { openAdd } from '../sheets/add'
 import { openStarter } from '../sheets/starter'
 import { openSkip } from '../sheets/sheet'
-import { curLang, t } from '../settings/lang'
+import { curLang, t, tx } from '../settings/lang'
 import { openWake } from '../spine/caps'
-import { getSimTimerState } from '../onboarding/quest'
 import { setMode } from '../spine/mode'
 import { goToToday } from '../spine/scale'
 import { repSegs, start } from '../spine/tree'
@@ -50,6 +48,7 @@ import {
   syncTabTitle,
 } from './alerts'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
+import { bindNowSwipe } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
 
 export { setTicks }
@@ -109,15 +108,12 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   }
   if (!d.startedAt) {
     const td = todo(),
-      first = td[0],
-      sim = getSimTimerState()
+      first = td[0]
     return (
       'pre|' +
       vd +
       '|' +
       (play ? 'play' : 'edit') +
-      '|' +
-      (sim ? 'sim:' + sim.item.id : 'nosim') +
       '|' +
       td.length +
       '|' +
@@ -162,17 +158,32 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
 /** Play mode Empty Plan State: zero tasks scheduled for today, with direct paths to add tasks or return to Edit mode. */
 function renderPlayEmpty(el: HTMLElement) {
   el.innerHTML =
-    '<div class="card nowc playEmpty" role="region" aria-label="Empty plan in Play mode">' +
+    '<div class="card nowc playEmpty" role="region" aria-label="' +
+    tx('Empty plan in Play mode') +
+    '">' +
     '<span class="crn"></span>' +
     '<div class="peHead">' +
-    '<div class="kind">&gt; PLAY · EMPTY PLAN</div>' +
-    '<div class="peHero dot" aria-hidden="true">0 TASKS</div>' +
-    '<h2>Nothing scheduled for today</h2>' +
-    '<p class="det">Add your first task to start the clock, or switch to Edit mode to shape the day.</p>' +
+    '<div class="kind">' +
+    '&gt; ' +
+    tx('EMPTY PLAN') +
+    '</div>' +
+    '<div class="peHero dot" aria-hidden="true">' +
+    tx('0 TASKS') +
+    '</div>' +
+    '<h2>' +
+    tx('Nothing scheduled for today') +
+    '</h2>' +
+    '<p class="det">' +
+    tx('Add your first task to start the clock, or switch to Edit mode to shape the day.') +
+    '</p>' +
     '</div>' +
     '<div class="peActs">' +
-    '<button type="button" class="p" id="peAdd">+ Add tasks</button>' +
-    '<button type="button" class="peSubBtn" id="pePick">+ Pick activity</button>' +
+    '<button type="button" class="p" id="peAdd">' +
+    tx('+ Add tasks') +
+    '</button>' +
+    '<button type="button" class="peSubBtn" id="pePick">' +
+    tx('+ Pick activity') +
+    '</button>' +
     '<button type="button" class="peSubBtn" id="peEdit">' +
     esc(t('editMode')) +
     '</button>' +
@@ -192,40 +203,40 @@ function renderPlayCompleted(el: HTMLElement, d: Day) {
     plannedEndMs: d.plannedEnd,
   })
   const finishTime = hm(sum.finishMs)
-  const taskWord = sum.doneCount === 1 ? 'task' : 'tasks'
+  const taskWord = tx(sum.doneCount === 1 ? 'task' : 'tasks')
   const subline =
-    'All ' +
-    sum.doneCount +
-    ' planned ' +
-    taskWord +
-    ' finished' +
-    (sum.droppedCount > 0 ? ' · ' + sum.droppedCount + ' skipped' : '')
-  const targetLabel =
-    sum.targetKind === 'bedtime' ? 'bedtime' : sum.targetKind === 'planned' ? 'target' : 'progress'
+    tx(sum.doneCount === 1 ? 'Your planned task is finished' : 'All {n} planned tasks finished', {
+      n: sum.doneCount,
+    }) + (sum.droppedCount > 0 ? ' · ' + tx('{n} skipped', { n: sum.droppedCount }) : '')
+  const targetLabel = tx(
+    sum.targetKind === 'bedtime' ? 'bedtime' : sum.targetKind === 'planned' ? 'planned' : 'progress',
+  )
   const targetVal = sum.targetMs != null ? hm(sum.targetMs) : '100%'
-  const targetUnit = sum.shortDelta
+  const targetUnit = tx(sum.shortDelta, { t: sum.span })
 
   el.innerHTML =
     '<div class="card nowc playDone status-' +
     sum.status +
-    '" role="region" aria-label="All tasks completed">' +
+    '" role="region" aria-label="' +
+    tx('All tasks completed') +
+    '">' +
     '<span class="crn"></span>' +
     '<div class="pdTop">' +
     '<div class="kind"><span class="pdChk" aria-hidden="true">' +
     PX_CHECK +
-    '</span><span>&gt; PLAY · ' +
-    esc(sum.badge) +
+    '</span><span>&gt; ' +
+    esc(tx(sum.badge)) +
     '</span></div>' +
     '<div class="pdHeroRow">' +
-    '<div class="pdTime dot" aria-label="Finished at ' +
-    esc(finishTime) +
+    '<div class="pdTime dot" aria-label="' +
+    tx('Finished at {t}', { t: esc(finishTime) }) +
     '">' +
     esc(finishTime) +
     '</div>' +
     '<span class="pdDelta ' +
     sum.status +
     '">' +
-    esc(sum.statusLabel) +
+    esc(tx(sum.statusLabel, { t: sum.span })) +
     '</span>' +
     '</div>' +
     '<h2>' +
@@ -235,9 +246,13 @@ function renderPlayCompleted(el: HTMLElement, d: Day) {
     esc(subline) +
     '</p>' +
     '</div>' +
-    '<div class="pdStats" aria-label="Completed day summary">' +
+    '<div class="pdStats" aria-label="' +
+    tx('Completed day summary') +
+    '">' +
     '<div class="pdStat">' +
-    '<span class="pdLbl">completed</span>' +
+    '<span class="pdLbl">' +
+    tx('completed') +
+    '</span>' +
     '<b class="pdVal dot">' +
     sum.doneCount +
     '</b>' +
@@ -246,11 +261,15 @@ function renderPlayCompleted(el: HTMLElement, d: Day) {
     '</span>' +
     '</div>' +
     '<div class="pdStat">' +
-    '<span class="pdLbl">total time</span>' +
+    '<span class="pdLbl">' +
+    tx('total time') +
+    '</span>' +
     '<b class="pdVal dot">' +
     esc(sum.durationLabel) +
     '</b>' +
-    '<span class="pdUnit">logged</span>' +
+    '<span class="pdUnit">' +
+    tx('logged') +
+    '</span>' +
     '</div>' +
     '<div class="pdStat">' +
     '<span class="pdLbl">' +
@@ -265,7 +284,9 @@ function renderPlayCompleted(el: HTMLElement, d: Day) {
     '</div>' +
     '</div>' +
     '<div class="pdActs">' +
-    '<button type="button" class="p" id="pdAdd">+ Add another task</button>' +
+    '<button type="button" class="p" id="pdAdd">' +
+    tx('+ Add another task') +
+    '</button>' +
     '<button type="button" class="pdSubBtn" id="pdEdit">' +
     esc(t('editPlan')) +
     '</button>' +
@@ -292,28 +313,41 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     rn = c.reps || 0,
     rd = repsDoneOf(c)
   const bDef = r.kind === 'break' ? breakDef(r.breakKind) : null
-  const nextLbl = r.kind === 'rep' ? 'SET ' + Math.min(rd + 1, rn) + '/' + rn + ' NEXT' : 'NEXT UP'
-  const goLbl = r.kind === 'rep' ? '▶ Start set ' + Math.min(rd + 1, rn) : '▶ Start ' + esc(i.t)
-  const restTitle = r.kind === 'rep' ? 'REST' : (bDef?.name || 'BREAK').toUpperCase()
+  const nextLbl =
+    r.kind === 'rep' ? tx('NEXT: SET {n}/{m}', { n: Math.min(rd + 1, rn), m: rn }) : tx('NEXT UP')
+  const goLbl =
+    '▶ ' +
+    (r.kind === 'rep'
+      ? tx('Start set {n}', { n: Math.min(rd + 1, rn) })
+      : tx('Start {name}', { name: esc(i.t) }))
+  const restTitle = tx(r.kind === 'rep' ? 'Rest' : bDef?.name || 'Break').toUpperCase()
   // the rest is one compact line too, like the NOW line: kind, what's next, countdown, Go and Skip
   if (!full()) {
     el.innerHTML =
       '<div class="card nowc mini resting' +
       (over ? ' over' : '') +
       '"><span class="crn"></span><span class="kind">&gt; ' +
-      (over ? 'READY' : restTitle) +
+      (over ? tx('READY') : restTitle) +
       '</span><b class="mt">' +
-      (r.kind === 'rep' ? 'set ' + Math.min(rd + 1, rn) + '/' + rn : 'next: ') +
+      (r.kind === 'rep' ? tx('set {n}/{m}', { n: Math.min(rd + 1, rn), m: rn }) : tx('next:') + ' ') +
       (r.kind === 'rep' ? '' : (c.ic ? esc(c.ic) + ' ' : '') + esc(i.t)) +
       '</b><span class="clock" id="rclock">' +
       fmt(rRem) +
       '</span><button class="p" id="rGo" aria-label="' +
       goLbl.replace('▶ ', '') +
       '">▶ ' +
-      (r.kind === 'rep' ? 'Start set ' + Math.min(rd + 1, rn) : 'Start') +
+      (r.kind === 'rep' ? tx('Start set {n}', { n: Math.min(rd + 1, rn) }) : tx('Start')) +
       '</button>' +
-      (over ? '' : '<button class="w" id="rPlus" aria-label="Add 1 minute of rest">+1 min</button>') +
-      '<button class="nowT" id="nowT" aria-expanded="false" aria-label="Show the full card">▾</button>' +
+      (over
+        ? ''
+        : '<button class="w" id="rPlus" aria-label="' +
+          tx('Add 1 minute of rest') +
+          '">+' +
+          tx('{n} min', { n: 1 }) +
+          '</button>') +
+      '<button class="nowT" id="nowT" aria-expanded="false" aria-label="' +
+      tx('Show the full card') +
+      '">▾</button>' +
       '<i class="mbar"><i id="rbar" style="width:' +
       pct.toFixed(1) +
       '%"></i></i></div>'
@@ -331,31 +365,42 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     ' · ' +
     nextLbl +
     '</div><div class="setHero dot">' +
-    (over ? 'READY' : r.kind === 'rep' ? 'REST · ' + Math.min(rd + 1, rn) + '/' + rn : restTitle) +
+    (over
+      ? tx('READY')
+      : r.kind === 'rep'
+        ? restTitle + ' · ' + Math.min(rd + 1, rn) + '/' + rn
+        : restTitle) +
     '</div><h2>' +
     (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
     esc(i.t) +
     '</h2><p class="det">' +
     (over
-      ? 'Rest finished — start when you’re ready.'
+      ? tx('Rest is over. Start when you’re ready.')
       : r.kind === 'rep'
-        ? r.minutes + ' min rest between sets'
-        : (bDef && r.breakKind && r.breakKind !== 'break' ? bDef.prompt + ' · ' : '') +
-          r.minutes +
-          ' min break before this activity') +
+        ? tx('{n} min rest between sets', { n: r.minutes })
+        : (bDef && r.breakKind && r.breakKind !== 'break' ? tx(bDef.prompt) + ' · ' : '') +
+          tx('{n} min break before this task', { n: r.minutes })) +
     '</p></div>' +
     '<div class="restDial"><div class="clock" id="rclock">' +
     fmt(rRem) +
     '</div><div class="rtrack"><i id="rbar" style="width:' +
     pct.toFixed(1) +
     '%"></i></div>' +
-    '<div class="adj"><button id="rPlus" aria-label="Add 1 minute of rest">+1 min rest</button></div></div>' +
+    '<div class="adj"><button id="rPlus" aria-label="' +
+    tx('Add 1 minute of rest') +
+    '">+' +
+    tx('{n} min', { n: 1 }) +
+    '</button></div></div>' +
     '<div class="acts"><button class="p w" id="rGo">' +
     goLbl +
     '</button>' +
-    (over ? '' : '<button class="w" id="rSkip">End rest, start later</button>') +
+    (over ? '' : '<button class="w" id="rSkip">' + tx('End rest, start later') + '</button>') +
     '</div>' +
-    '<div class="playFoot"><button id="pEdit">edit plan</button><button id="pAdd">+ Add next</button></div></div>'
+    '<div class="playFoot"><button id="pEdit">' +
+    tx('edit plan') +
+    '</button><button id="pAdd">' +
+    tx('+ Add next') +
+    '</button></div></div>'
   $('rGo').onclick = () => dismissRest(true)
   if ($('rSkip')) $('rSkip').onclick = () => dismissRest(false)
   $('rPlus').onclick = longerRest
@@ -378,7 +423,8 @@ function renderMiniNow(
   el.innerHTML =
     '<div class="card nowc mini' +
     (running ? ' running' : '') +
-    '"><span class="crn"></span><span class="kind">&gt; NOW' +
+    '"><span class="crn"></span><span class="kind">&gt; ' +
+    t('nowRoot').toUpperCase() +
     (isR
       ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps
       : hasC
@@ -390,18 +436,22 @@ function renderMiniNow(
     '</b><span class="clock" id="clock">' +
     fmt(rem) +
     '</span><button class="w" id="tbtn" aria-label="' +
-    (running ? 'Pause the timer' : own ? 'Resume the timer' : 'Start the timer') +
+    tx(running ? 'Pause the timer' : own ? 'Resume the timer' : 'Start the timer') +
     '">' +
     (running ? '❚❚' : '▶') +
     '</button><button class="p" id="done">' +
     doneLbl +
-    '</button><button class="nowT" id="nowT" aria-expanded="false" aria-label="Show the full NOW card">▾</button></div>'
-  $('done').onclick = () => {
+    '</button><button class="nowT" id="nowT" aria-expanded="false" aria-label="' +
+    tx('Show the full card') +
+    '">▾</button></div>'
+  const finish = () => {
     const snap = snapshotForUndo(c)
     if (isR) repDone(c)
     else markDone(c)
     showPlayDoneUndo(c, snap)
   }
+  $('done').onclick = finish
+  if (isPlay()) bindNowSwipe(q('.nowc', el), c, finish)
   $('tbtn').onclick = toggleTimer
   $('nowT').onclick = toggleNow
 }
@@ -411,25 +461,21 @@ function repBarHTML(c: Item) {
   const rn = c.reps || 0,
     rd = repsDoneOf(c)
   return (
-    '<div class="rprog" role="progressbar" aria-label="Reps done" aria-valuemin="0" aria-valuemax="' +
+    '<div class="rprog" role="progressbar" aria-label="' +
+    tx('Sets done') +
+    '" aria-valuemin="0" aria-valuemax="' +
     rn +
     '" aria-valuenow="' +
     rd +
     '" aria-valuetext="' +
-    rd +
-    ' of ' +
-    rn +
-    ' reps done">' +
+    tx('{n} of {m} sets done', { n: rd, m: rn }) +
+    '">' +
     repSegs(rn, rd, rd, inRep(c) ? Math.min(100, (elapsed() / (c.m * 60000 || 1)) * 100) : 0) +
-    '</div><div class="rprogl"><span>rep ' +
-    Math.min(rd + 1, rn) +
-    ' of ' +
-    rn +
+    '</div><div class="rprogl"><span>' +
+    tx('set {n} of {m}', { n: Math.min(rd + 1, rn), m: rn }) +
     '</span><span>' +
-    rd +
-    '/' +
-    rn +
-    ' done</span></div>'
+    tx('{n}/{m} done', { n: rd, m: rn }) +
+    '</span></div>'
   )
 }
 
@@ -438,12 +484,18 @@ function nowChecksHTML(c: Item) {
   const list = c.checks || [],
     dn = checksDone(c)
   return (
-    '<div class="nchks" role="group" aria-label="Checklist">' +
-    '<div class="nchkh"><span>checklist</span><span>' +
+    '<div class="nchks" role="group" aria-label="' +
+    tx('Checklist') +
+    '">' +
+    '<div class="nchkh"><span>' +
+    tx('checklist') +
+    '</span><span>' +
     dn +
     '/' +
     list.length +
-    ' done</span></div>' +
+    ' ' +
+    tx('done') +
+    '</span></div>' +
     list
       .map(
         (ch, idx) =>
@@ -485,8 +537,11 @@ function renderFullNow(
     '"><span class="crn"></span>' +
     (play
       ? ''
-      : '<button class="nowT" id="nowT" aria-expanded="true" aria-label="Fold the NOW card to one line">▴</button>') +
-    '<div class="nl"><div class="kind">&gt; NOW' +
+      : '<button class="nowT" id="nowT" aria-expanded="true" aria-label="' +
+        tx('Fold to one line') +
+        '">▴</button>') +
+    '<div class="nl"><div class="kind">&gt; ' +
+    t('nowRoot').toUpperCase() +
     (isR
       ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps
       : hasC
@@ -494,19 +549,19 @@ function renderFullNow(
         : '') +
     ' ' +
     pips(sizeName(c.w)) +
-    (c.extra ? ' <span class="pill">bonus</span>' : '') +
-    (c.shrunk ? ' <span class="pill">small</span>' : '') +
+    (c.extra ? ' <span class="pill">' + tx('bonus') + '</span>' : '') +
+    (c.shrunk ? ' <span class="pill">' + tx('small') + '</span>' : '') +
     '</div>' +
     '<h2>' +
     (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
     esc(i.t) +
     '</h2>' +
     (isR
-      ? '<div class="setHero dot" aria-label="Set ' +
-        Math.min(rd + 1, rn) +
-        ' of ' +
-        rn +
-        '">SET ' +
+      ? '<div class="setHero dot" aria-label="' +
+        tx('set {n} of {m}', { n: Math.min(rd + 1, rn), m: rn }) +
+        '">' +
+        tx('SET') +
+        ' ' +
         Math.min(rd + 1, rn) +
         '/' +
         rn +
@@ -524,9 +579,13 @@ function renderFullNow(
     '<path class="hv" id="hv" d="M104 -2 L116 -2 L110 9 Z"/></svg><div class="tip" id="tip"></div>' +
     '<div class="c"><div><div class="clock" id="clock">' +
     fmt(rem) +
-    '</div><div class="adj"><button id="minus" aria-label="5 minutes less">−5</button>' +
-    c.m +
-    ' min<button id="plus" aria-label="5 minutes more">+5</button></div></div></div></div>' +
+    '</div><div class="adj"><button id="minus" aria-label="' +
+    tx('5 minutes less') +
+    '">−5</button>' +
+    tx('{n} min', { n: c.m }) +
+    '<button id="plus" aria-label="' +
+    tx('5 minutes more') +
+    '">+5</button></div></div></div></div>' +
     '</div><div class="acts"><button class="w" id="tbtn">' +
     (running ? '❚❚ ' + t('pauseTimer') : own ? '▶ ' + t('resumeTimer') : '▶ ' + t('startTimer')) +
     '</button><button class="p" id="done">' +
@@ -542,12 +601,14 @@ function renderFullNow(
         '</button></div>'
       : '') +
     '</div>'
-  $('done').onclick = () => {
+  const finish = () => {
     const snap = snapshotForUndo(c)
     if (isR) repDone(c)
     else markDone(c)
     showPlayDoneUndo(c, snap)
   }
+  $('done').onclick = finish
+  if (isPlay()) bindNowSwipe(q('.nowc', el), c, finish)
   el.querySelectorAll<HTMLElement>('.nchk').forEach(b => {
     b.onclick = () => {
       const prevChecks = c.checks ? c.checks.map(x => ({ ...x })) : undefined
@@ -626,26 +687,30 @@ export function renderNow() {
       const fi = info(first),
         p = project()
       el.innerHTML =
-        '<div class="card nowc readyPlay" role="region" aria-label="Ready to start your day">' +
+        '<div class="card nowc readyPlay" role="region" aria-label="' +
+        tx('Ready to start your day') +
+        '">' +
         '<span class="crn"></span>' +
-        '<div class="rpMain"><div class="kind">&gt; NOW · READY</div>' +
+        '<div class="rpMain"><div class="kind">' +
+        '&gt; ' +
+        tx('NOW · READY') +
+        '</div>' +
         '<h2>' +
         (first.ic ? '<span class="ic">' + esc(first.ic) + '</span> ' : '') +
         esc(fi.t) +
         '</h2>' +
         '<p class="det">' +
-        td.length +
-        (td.length === 1 ? ' task' : ' tasks') +
-        ' · done by ' +
-        hm(p.end) +
-        ' if you start now</p></div>' +
+        tx(td.length === 1 ? '{n} task' : '{n} tasks', { n: td.length }) +
+        ' · ' +
+        tx('done by {t} if you start now', { t: hm(p.end) }) +
+        '</p></div>' +
         '<div class="rpActs">' +
-        '<button type="button" class="p" id="startDayBtn">▶ Start ' +
-        esc(fi.t) +
+        '<button type="button" class="p" id="startDayBtn">▶ ' +
+        tx('Start {name}', { name: esc(fi.t) }) +
         '</button>' +
         (S.set.wake === false
           ? ''
-          : '<button type="button" class="rpSubBtn" id="startWakeBtn">Wake-up time</button>') +
+          : '<button type="button" class="rpSubBtn" id="startWakeBtn">' + tx('Wake-up time') + '</button>') +
         '<button type="button" class="rpSubBtn" id="pEdit">' +
         esc(t('editPlan')) +
         '</button>' +
@@ -660,30 +725,6 @@ export function renderNow() {
       const wb = document.getElementById('startWakeBtn')
       if (wb) wb.onclick = openWake
       $('pEdit').onclick = () => setMode('edit')
-      return
-    }
-    const sim = getSimTimerState()
-    if (sim) {
-      const now = Date.now()
-      const rem = simTimerRemaining(sim.timer, now)
-      const pct = (simTimerProgress(sim.timer, now) * 100).toFixed(1)
-      el.innerHTML =
-        '<div class="card nowc mini simTimer" role="region" aria-label="Simulated onboarding timer">' +
-        '<span class="crn"></span>' +
-        '<span class="kind">&gt; SETUP · SIM</span>' +
-        '<b class="mt"><span class="ic" aria-hidden="true">' +
-        esc(sim.item.ic || '✦') +
-        '</span> ' +
-        esc(sim.item.t) +
-        '</b>' +
-        '<span class="clock" id="simClock">' +
-        fmt(rem) +
-        '</span>' +
-        '<span class="simSub">preview timer · not logged</span>' +
-        '<i class="mbar"><i id="simBar" style="width:' +
-        pct +
-        '%"></i></i>' +
-        '</div>'
       return
     }
     el.innerHTML = td.length

@@ -88,11 +88,3 @@ export function setBreakNode(it: Item, minutes: number, dayGap: number, kind?: B
   if (m <= 0 || !kind || kind === 'break') delete it.gbt
   else it.gbt = kind
 }
-
-/** Short label for the spine break chip (e.g. "5 min" or "5m · stretch"). */
-export function breakChipLabel(it: Item, dayGap: number): string {
-  const m = effectiveBreakMinutes(it, dayGap)
-  if (m <= 0) return 'no break'
-  if (it.gbt && it.gbt !== 'break') return m + 'm · ' + breakDef(it.gbt).name.toLowerCase()
-  return m + ' min'
-}

@@ -5,7 +5,6 @@ import { clockAttrs } from '../clock'
 import { findModule, moduleIdOf } from '../../core/modules'
 import { groupByDrop } from '../../core/groups'
 import { openModule } from '../modules/modules'
-import { questSignal } from '../onboarding/quest'
 import type { CardTpl, Item, Size } from '../../core/types'
 import { CATS, EXTRAS } from '../../core/content'
 import { D, isPlay, isRep, project, title, viewDate } from '../../core/plan'
@@ -14,9 +13,12 @@ import { resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { save } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { applyRetro, retroStart } from '../../core/retro'
-import { RARITIES, rarityOf } from '../../core/themes'
+import { RARITIES, rarityDef } from '../../core/themes'
+import { RARITY_XP } from '../../core/xp'
 import { $, esc, q } from '../../core/util'
 import { render } from '../render'
+import { tx } from '../settings/lang'
+import { leafRarity } from '../themes/rarity'
 import { addChoices, addTemplate, openAdd } from '../sheets/add'
 import { openDur, shake } from '../sheets/sheet'
 import { finishRead, stopTimer } from '../spine/actions'
@@ -45,7 +47,6 @@ const chips = <T extends string | number>(id: string, vals: readonly T[], on: T,
 
 export function openListEditor(id: string) {
   sel = id
-  questSignal('listEdit')
   draw()
   q<HTMLInputElement>('#pleN')?.focus()
   q<HTMLInputElement>('#pleN')?.select()
@@ -86,16 +87,24 @@ export function syncListEditor() {
   press('pleW', it.w)
   press('pleR', it.reps || 0)
   press('pleRar', it.rar || '')
+  q('#pleRarWhat', e).textContent = rarSays(it)
   q('#pleR', e).classList.toggle('off', !sizeAllowsReps(it.w))
 }
 
-/** the rarity chips: "auto" (follows size) or one of the four tiers */
-const rarChips = (it: { w: Size; rar?: string }) =>
-  '<div class="ple-l">rarity <small>auto = follows size (now ' +
-  esc(RARITIES.find(r => r.id === rarityOf(it.w))?.name || '') +
-  ')</small></div>' +
+/** what the leaf's rarity means and earns, in one line */
+const rarSays = (it: Item) => {
+  const r = rarityDef(leafRarity(it))
+  return tx(r.name) + ': ' + tx(r.hint) + ' · +' + RARITY_XP[r.id] + ' XP'
+}
+/** the rarity chips: "by size" or one of the four, with what the current one means */
+const rarChips = (it: Item) =>
+  '<div class="ple-l">' +
+  esc(tx('rarity')) +
+  ' <small id="pleRarWhat">' +
+  esc(rarSays(it)) +
+  '</small></div>' +
   chips('pleRar', [''].concat(RARITIES.map(r => r.id)), it.rar || '', (v: string) =>
-    v ? RARITIES.find(r => r.id === v)!.name : 'auto',
+    v ? tx(RARITIES.find(r => r.id === v)!.name) : tx('by size'),
   )
 const bindRar = (e: HTMLElement, it: { rar?: string }, done: () => void) =>
   e.querySelectorAll<HTMLButtonElement>('#pleRar button').forEach(
@@ -111,29 +120,49 @@ const bindRar = (e: HTMLElement, it: { rar?: string }, done: () => void) =>
 function drawDone(e: HTMLElement, it: Item) {
   const st = retroStart(it)
   e.innerHTML =
-    '<div class="ple-h"><b>fix (done)</b><button id="pleX" aria-label="Close the editor">×</button></div>' +
-    '<p class="ple-note">Correct what really happened. The tree, the finish time and your stats follow.</p>' +
-    '<label class="ple-l">name<input id="pleN" value="' +
+    '<div class="ple-h"><b>' +
+    tx('fix (done)') +
+    '</b><button id="pleX" aria-label="' +
+    tx('Close the editor') +
+    '">×</button></div>' +
+    '<p class="ple-note">' +
+    tx('Correct what really happened. The tree, the finish time and your stats follow.') +
+    '</p>' +
+    '<label class="ple-l">' +
+    tx('name') +
+    '<input id="pleN" value="' +
     esc(title(it)) +
     '"></label>' +
-    '<div class="ple-2"><label class="ple-l">started<input id="pleS" ' +
+    '<div class="ple-2"><label class="ple-l">' +
+    tx('started') +
+    '<input id="pleS" ' +
     clockAttrs() +
     ' value="' +
     (st != null ? hm(st) : '') +
-    '"></label><label class="ple-l">finished<input id="pleE" ' +
+    '"></label><label class="ple-l">' +
+    tx('finished') +
+    '<input id="pleE" ' +
     clockAttrs() +
     ' value="' +
     (it.doneAt ? hm(it.doneAt) : '') +
     '"></label></div>' +
-    '<div class="ple-l">length<span class="ple-m"><input id="pleM" type="number" min="1" max="1440" value="' +
+    '<div class="ple-l">' +
+    tx('length') +
+    '<span class="ple-m"><input id="pleM" type="number" min="1" max="1440" value="' +
     it.m +
-    '" aria-label="Minutes"> min</span></div>' +
-    '<div class="ple-l">size</div>' +
+    '" aria-label="' +
+    tx('Minutes') +
+    '"> ' +
+    tx('min') +
+    '</span></div>' +
+    '<div class="ple-l">' +
+    tx('size') +
+    '</div>' +
     chips(
       'pleW',
       SIZES.map(s => s[0]),
       it.w,
-      (v: Size) => SIZES.find(s => s[0] === v)![1],
+      (v: Size) => tx(SIZES.find(s => s[0] === v)![1]),
     ) +
     rarChips(it) +
     '<p class="ple-why" id="pleWhy" role="status"></p>'
@@ -188,32 +217,72 @@ function draw() {
     .forEach(l => l.classList.toggle('sel', (l as HTMLElement).dataset.id === sel))
   if (it.status === 'done') return drawDone(e, it)
   e.innerHTML =
-    '<div class="ple-h"><b>edit</b><button id="pleX" aria-label="Close the editor">×</button></div>' +
-    '<label class="ple-l">name<input id="pleN" value="' +
+    '<div class="ple-h"><b>' +
+    tx('edit') +
+    '</b><button id="pleX" aria-label="' +
+    tx('Close the editor') +
+    '">×</button></div>' +
+    '<label class="ple-l">' +
+    tx('name') +
+    '<input id="pleN" value="' +
     esc(title(it)) +
     '"></label>' +
-    '<label class="ple-l">starts at <small>scroll to change · pinned · empty = follows</small><input id="pleAt" ' +
+    '<label class="ple-l">' +
+    tx('starts at') +
+    ' <small>' +
+    tx('scroll to change · pinned · empty = follows') +
+    '</small><input id="pleAt" ' +
     clockAttrs() +
     ' value="' +
     (typeof it.at === 'number' ? hm(it.at) : '') +
     '"></label>' +
-    '<div class="ple-l">length <small>scroll to change</small><span class="ple-m"><input id="pleM" type="number" min="1" max="1440" value="' +
+    '<div class="ple-l">' +
+    tx('length') +
+    ' <small>' +
+    tx('scroll to change') +
+    '</small><span class="ple-m"><input id="pleM" type="number" min="1" max="1440" value="' +
     it.m +
-    '" aria-label="Minutes"> min</span></div>' +
+    '" aria-label="' +
+    tx('Minutes') +
+    '"> ' +
+    tx('min') +
+    '</span></div>' +
     chips('pleL', LENS, it.m, (v: number) => (v < 60 ? v + 'm' : v / 60 + 'h')) +
-    '<div class="ple-l">size <small>scroll to change</small></div>' +
+    '<div class="ple-l">' +
+    tx('size') +
+    ' <small>' +
+    tx('scroll to change') +
+    '</small></div>' +
     chips(
       'pleW',
       SIZES.map(s => s[0]),
       it.w,
-      (v: Size) => SIZES.find(s => s[0] === v)![1],
+      (v: Size) => tx(SIZES.find(s => s[0] === v)![1]),
     ) +
-    '<div class="ple-l">reps <small>0 = off</small></div>' +
+    '<div class="ple-l">' +
+    tx('sets') +
+    ' <small>' +
+    tx('0 = off') +
+    '</small></div>' +
     chips('pleR', [0, 1, 2, 3, 4, 5, 6], it.reps || 0, (v: number) => String(v)) +
     rarChips(it) +
     '<p class="ple-why" id="pleWhy" role="status"></p>' +
-    '<div class="ple-b"><button id="pleGp" aria-label="Group with the leaf before">⤒ group with previous</button><button id="pleGn" aria-label="Group with the leaf after">⤓ group with next</button></div>' +
-    '<div class="ple-b"><button id="pleMod">+ add module</button><button id="pleMore">more options</button><button id="pleDel">remove</button></div>'
+    '<div class="ple-b"><button id="pleGp" aria-label="' +
+    tx('Group with the task before') +
+    '">' +
+    tx('⤒ group with previous') +
+    '</button><button id="pleGn" aria-label="' +
+    tx('Group with the task after') +
+    '">' +
+    tx('⤓ group with next') +
+    '</button></div>' +
+    '<div class="ple-b"><button id="pleMod">' +
+    tx('+ add activity') +
+    '</button><button id="pleMore">' +
+    tx('more options') +
+    '</button><button id="pleDel">' +
+    tx('remove') +
+    '</button></div>'
   const why = (t: string, row: string) => {
     $('pleWhy').textContent = t
     shake(q('#' + row, e))
@@ -250,7 +319,7 @@ function draw() {
     b =>
       (b.onclick = () => {
         const w = b.dataset.v as Size,
-          no = resizeBlock(it, w)
+          no = tx(resizeBlock(it, w))
         if (no) return why(no, 'pleW')
         resize(it, w)
         delete it.grid
@@ -264,8 +333,8 @@ function draw() {
         if (r === 'locked')
           return why(
             !sizeAllowsReps(it.w)
-              ? 'small leaves have no reps: make it medium or bigger'
-              : 'ticked reps stay',
+              ? tx('small tasks have no sets: make it medium or bigger')
+              : tx('finished sets stay'),
             'pleR',
           )
         if (r === 'completed') finishRead(it)
@@ -312,7 +381,7 @@ function draw() {
     const order = SIZES.map(s => s[0]),
       w = order[order.indexOf(it.w) + (up ? 1 : -1)]
     if (!w) return
-    const no = resizeBlock(it, w)
+    const no = tx(resizeBlock(it, w))
     if (no) return why(no, 'pleW')
     resize(it, w)
     delete it.grid
@@ -322,7 +391,7 @@ function draw() {
   $('pleDel').onclick = () => {
     if (!armed) {
       armed = true
-      $('pleDel').textContent = 'tap again to remove'
+      $('pleDel').textContent = tx('tap again to remove')
       $('pleDel').classList.add('arm')
       return
     }
@@ -417,7 +486,7 @@ function openPicker() {
   const group = (name: string, ts: CardTpl[]) =>
     ts.length
       ? '<div class="ple-g"><h5>' +
-        esc(name) +
+        esc(tx(name)) +
         '</h5><div class="ple-ts">' +
         ts.map(tile).join('') +
         '</div></div>'
@@ -425,7 +494,11 @@ function openPicker() {
   e.hidden = false
   e.dataset.id = ''
   e.innerHTML =
-    '<div class="ple-h"><b>add</b><button id="pleX" aria-label="Close">×</button></div>' +
+    '<div class="ple-h"><b>' +
+    tx('add') +
+    '</b><button id="pleX" aria-label="' +
+    tx('Close') +
+    '">×</button></div>' +
     CATS.map(c => c[0])
       .concat('Other')
       .map(c =>
@@ -436,7 +509,9 @@ function openPicker() {
       )
       .join('') +
     group('Yours', mods.concat(lib)) +
-    '<button class="ple-full" id="pleFull">your own name, details, paste a plan…</button>'
+    '<button class="ple-full" id="pleFull">' +
+    tx('your own name, details, paste a plan…') +
+    '</button>'
   $('pleX').onclick = closeListEditor
   $('pleFull').onclick = () => openAdd()
   e.querySelectorAll<HTMLButtonElement>('.ple-t').forEach(

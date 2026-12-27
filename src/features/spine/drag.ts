@@ -6,15 +6,15 @@ import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { $, esc, q } from '../../core/util'
 import { hm } from '../../core/time'
-import { questSignal } from '../onboarding/quest'
 import { render } from '../render'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { nope, resetToTodo, stopTimer } from './actions'
-import { rowEl, suppressNextClick, trackPointerDrag, vibrate } from './dom'
+import { rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
 import { dust, showUndoToast } from './rowfx'
 import { chimeBond } from '../../fx/sound'
 import { timeAt } from './scale'
 import { joinOn, snapOff } from './snap'
+import { tx } from '../settings/lang'
 
 /** Create the open-socket ghost slot where the dragged leaf will land. */
 function makeGhost(r: HTMLElement, itH: number, side0: 'L' | 'R') {
@@ -87,9 +87,15 @@ function uprootPop(list: HTMLElement, r: HTMLElement, lifted: HTMLElement) {
 /** Confirmation sheet when a finished leaf is dragged back down into the open plan. */
 function showUntickSheet(it: Item, ids: string[]) {
   box.innerHTML =
-    '<h4>Untick ' +
-    esc(title(it)) +
-    '?</h4><p>it moves back into your plan</p><div class="opts"><button class="p" id="uY">Untick</button><button id="uN">Keep it done</button></div>'
+    '<h4>' +
+    tx('Undo {name}', { name: esc(title(it)) }) +
+    '?</h4><p>' +
+    tx('it moves back into your plan') +
+    '</p><div class="opts"><button class="p" id="uY">' +
+    tx('Untick') +
+    '</button><button id="uN">' +
+    tx('Keep it done') +
+    '</button></div>'
   openSheet()
   $('uY').onclick = () => {
     resetToTodo(it)
@@ -276,7 +282,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   list.insertBefore(ghost, r)
   const cz = document.createElement('div')
   cz.className = 'cancelz'
-  cz.innerHTML = '<span>✕ drop here to put it back</span>'
+  cz.innerHTML = '<span>' + tx('✕ drop here to put it back') + '</span>'
   document.body.appendChild(cz)
   // the time on the leaf follows the drag: what it says is where it lands
   const dragged = D().items.find(i => i.id === r.dataset.id),
@@ -398,7 +404,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   }
 
   const up = (ev?: PointerEvent) => {
-    if (ev && onCancel(ev)) cancelled = true
+    if (ev && (wasCancelled(ev) || onCancel(ev))) cancelled = true
     if (clock && (cancelled || !moved)) clock.innerHTML = clock0
     suppressNextClick()
     detachPointer()
@@ -414,8 +420,9 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       unfoldSubs(kids)
       list.classList.remove('dragging')
       document.body.classList.remove('dragging-now')
-      ghost.remove()
+      // the leaf takes its room back before the slot goes: a shorter page would jump
       r.removeAttribute('style')
+      ghost.remove()
       lifted.style.scale = ''
       r.classList.remove('drag', 'L', 'R', 'gu', 'gd')
       r.classList.add(side0)
@@ -433,10 +440,11 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       from = card.getBoundingClientRect()
     document.body.classList.remove('dragging-now')
     list.insertBefore(r, ghost)
-    ghost.remove()
-    if (moved) questSignal('move')
-    applyDropPin(list, r, it, ev, moved)
+    // the leaf takes its room back before the slot goes: a shorter page would jump
     r.removeAttribute('style')
+    r.classList.remove('drag')
+    ghost.remove()
+    applyDropPin(list, r, it, ev, moved)
     unfoldSubs(kids)
     r.classList.remove('drag')
     list.classList.remove('dragging')
@@ -465,10 +473,10 @@ function bondDrop(
     d = D(),
     before = d.items.map(i => ({ id: i.id, group: i.group, groupId: i.groupId, at: i.at })),
     it = d.items.find(i => i.id === r.dataset.id)
-  ghost.remove()
   r.removeAttribute('style')
-  unfoldSubs(kids)
   r.classList.remove('drag', 'L', 'R')
+  ghost.remove()
+  unfoldSubs(kids)
   r.classList.add(side0)
   list.classList.remove('dragging')
   document.body.classList.remove('dragging-now')
@@ -481,7 +489,6 @@ function bondDrop(
   }
   // a moved leaf flows into its new place (a pin would fight the group's order)
   delete it.at
-  questSignal('move')
   chimeBond()
   save()
   render()
@@ -497,7 +504,7 @@ function bondDrop(
         })
       }),
     )
-  showUndoToast((res.joined ? 'Joined ' : 'Grouped into ') + res.name, () => {
+  showUndoToast(tx(res.joined ? 'Joined {name}' : 'Grouped into {name}', { name: res.name }), () => {
     const dd = D(),
       byId = new Map(dd.items.map(i => [i.id, i]))
     dd.items = before.map(b => byId.get(b.id)!).filter(Boolean)

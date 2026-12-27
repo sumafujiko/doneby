@@ -9,6 +9,7 @@ import { cleanUrl, rememberTag, savedTags, tagKey } from '../../core/tags'
 import { atDate, hm, pad } from '../../core/time'
 import { esc } from '../../core/util'
 import { render } from '../render'
+import { tx } from '../settings/lang'
 
 const commitLeaf = () => {
   save()
@@ -103,7 +104,7 @@ function editTime(label: HTMLElement, it: Item, start: number | undefined) {
   inlineField(label, {
     type: 'time',
     value: start ? hm(start) : '',
-    label: 'Start time for ' + title(it),
+    label: tx('Start time of {name}', { name: title(it) }),
     step: 5,
     commit: v => {
       if (!v) return void delete it.at
@@ -119,7 +120,7 @@ function editLength(label: HTMLElement, it: Item) {
   inlineField(label, {
     type: 'number',
     value: String(it.m),
-    label: (it.reps ? 'Minutes per rep for ' : 'Minutes for ') + title(it),
+    label: tx(it.reps ? 'Minutes per set of {name}' : 'Minutes of {name}', { name: title(it) }),
     step: 5,
     commit: v => {
       const m = Math.round(+v)
@@ -136,7 +137,7 @@ function editTag(chip: HTMLElement, it: Item) {
   inlineField(chip, {
     type: 'text',
     value: it.tag || '',
-    label: 'Tag for ' + title(it),
+    label: tx('Tag of {name}', { name: title(it) }),
     always: true,
     commit: v => {
       const t = v.trim().slice(0, 60)
@@ -158,7 +159,11 @@ function editTag(chip: HTMLElement, it: Item) {
       box.className = 'tagPick'
       const opts = saved.filter(x => x.t !== it.tag).slice(0, 8)
       box.innerHTML =
-        '<input class="tpUrl" type="url" placeholder="link (optional) · https://…" aria-label="Tag link" value="' +
+        '<input class="tpUrl" type="url" placeholder="' +
+        tx('link (optional) · https://…') +
+        '" aria-label="' +
+        tx('Tag link') +
+        '" value="' +
         esc(it.tagUrl || '') +
         '">' +
         (opts.length
@@ -173,8 +178,8 @@ function editTag(chip: HTMLElement, it: Item) {
                   '</button>',
               )
               .join('')
-          : '<span class="tpHint">type a tag · enter to save</span>') +
-        (it.tag ? '<button type="button" class="tpX" data-x="1">✕ remove tag</button>' : '')
+          : '<span class="tpHint">' + tx('type a tag · enter to save') + '</span>') +
+        (it.tag ? '<button type="button" class="tpX" data-x="1">' + tx('✕ remove tag') + '</button>' : '')
       url = box.querySelector<HTMLInputElement>('.tpUrl')
       url!.addEventListener('keydown', e => {
         e.stopPropagation()
@@ -193,7 +198,7 @@ function editTag(chip: HTMLElement, it: Item) {
           done(x.t)
         }
       })
-      inp.placeholder = 'book, place, person…'
+      inp.placeholder = tx('book, place, person…')
       return box
     },
   })
@@ -204,7 +209,6 @@ export function bindLeafEdits(r: HTMLElement, it: Item, start: number | undefine
   const on = (sel: string, fn: (el: HTMLElement) => void) => {
     const el = r.querySelector<HTMLElement>(sel)
     if (!el) return
-    el.onpointerdown = e => e.stopPropagation()
     el.onclick = e => {
       e.stopPropagation()
       fn(el)

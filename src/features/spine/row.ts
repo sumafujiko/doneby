@@ -19,7 +19,7 @@ import { cityById, isNight } from '../../core/sun'
 import { GRID_H, GRID_W, gridForSize, leafGrid } from '../../core/size'
 import { hm } from '../../core/time'
 import { esc } from '../../core/util'
-import { breakChipLabel, breakDef, isBreakSnipped } from '../../core/breaks'
+import { breakDef, effectiveBreakMinutes, isBreakSnipped } from '../../core/breaks'
 import { PX_CHECK } from '../../fx/icons'
 import {
   MAX_REPS,
@@ -34,7 +34,8 @@ import { checksDone, hasChecks } from '../../core/checklist'
 import { findModule, moduleIdOf, valueText } from '../../core/modules'
 import { rarityDef, rarityOf, treeStyleId } from '../../core/themes'
 import { autoSideId, isPastInEdit, sideForItem } from '../../core/timeline'
-import { SIZE_NAME } from './resize'
+import { t, tx } from '../settings/lang'
+import { sizeText } from './resize'
 import { branchHTML } from './branch'
 import { isRepEditing } from './bind'
 
@@ -93,7 +94,8 @@ function gridStyle(it: Item) {
 }
 
 /** A rest's hover text: the rest after rep k (1-based), before rep k + 1. */
-const restTip = (rs: number, k: number) => rs + ' min rest between rep ' + k + ' and rep ' + (k + 1)
+const restTip = (rs: number, k: number) =>
+  tx('{n} min rest between set {a} and {b}', { n: rs, a: k, b: k + 1 })
 
 /** The last real activity on the plan (it always gets a + underneath). */
 const lastVisId = () => {
@@ -111,10 +113,8 @@ export function repSegs(n: number, rd: number, now: number, pNow = 0) {
       (k < rd ? 'ok' : k === now ? 'now' : '') +
       '" style="--p:' +
       p +
-      '%" data-tip="rep ' +
-      (k + 1) +
-      ' of ' +
-      n +
+      '%" data-tip="' +
+      tx('set {n} of {m}', { n: k + 1, m: n }) +
       ' · ' +
       Math.round(p) +
       '%"></i>'
@@ -148,17 +148,19 @@ function repSubsHTML(
       '"' +
       (dev
         ? ' aria-label="' +
-          (done ? 'All ' + n + ' reps done' : 'Tick rep ' + (rd + 1) + ' of ' + n) +
+          (done ? tx('{n} of {m} sets done', { n, m: n }) : tx('Tick set {n}', { n: rd + 1 })) +
           '"' +
           (done ? ' disabled' : '')
-        : ' role="img" aria-label="' + rd + ' of ' + n + ' reps done"') +
+        : ' role="img" aria-label="' + tx('{n} of {m} sets done', { n: rd, m: n }) + '"') +
       '><i class="scrn" aria-hidden="true"></i><span class="sgs">' +
       repSegs(n, rd, isC ? rd : -1) +
       '</span><b>' +
       rd +
       '/' +
       n +
-      '</b><span>reps</span></' +
+      '</b><span>' +
+      tx('sets') +
+      '</span></' +
       tag +
       '></div></div>'
     )
@@ -179,7 +181,7 @@ function repSubsHTML(
         k < rd
           ? PX_CHECK
           : isC && k === rd
-            ? 'now'
+            ? t('nowRoot')
             : t0
               ? hm(t0 + repStartOffset(it, k, rs, run) * 60000)
               : ''
@@ -202,9 +204,7 @@ function repSubsHTML(
         '"' +
         (dev
           ? ' aria-label="' +
-            (k < rd ? 'Undo' : 'Tick') +
-            ' rep ' +
-            (k + 1) +
+            tx(k < rd ? 'Undo set {n}' : 'Tick set {n}', { n: k + 1 }) +
             '"' +
             (done || k < rd - 1 ? ' disabled' : '')
           : '') +
@@ -227,12 +227,10 @@ function repSubsHTML(
     '" aria-label="' +
     n +
     ' × ' +
-    it.m +
-    ' min' +
-    (n > 1 ? (rs ? ', ' + rs + ' min rest between' : ', no rest between') : '') +
+    tx('{n} min', { n: it.m }) +
     ' · ' +
-    totalMinutes(it, rs) +
-    ' min">' +
+    tx('{n} min in all', { n: totalMinutes(it, rs) }) +
+    '">' +
     cells +
     '</div></div>'
   )
@@ -252,8 +250,7 @@ function checkSubsHTML(it: Item, done: boolean) {
         '" aria-pressed="' +
         ok +
         '" aria-label="' +
-        (ok ? 'Untick ' : 'Tick ') +
-        esc(ch.t) +
+        tx(ok ? 'Undo {name}' : 'Tick {name}', { name: esc(ch.t) }) +
         '"><span class="cbox">' +
         (ok ? PX_CHECK : '') +
         '</span><span class="ctxt">' +
@@ -262,7 +259,14 @@ function checkSubsHTML(it: Item, done: boolean) {
       )
     })
     .join('')
-  return '<div class="subs chks" role="group" aria-label="Checklist">' + items + '</div>'
+  return '<div class="subs chks" role="group" aria-label="' + tx('Checklist') + '">' + items + '</div>'
+}
+
+/** What a break's chip says: its minutes, and its kind when it is a special one. */
+export const breakText = (it: Item, dayGap: number) => {
+  const m = effectiveBreakMinutes(it, dayGap)
+  if (m <= 0) return tx('no break')
+  return it.gbt && it.gbt !== 'break' ? m + 'm · ' + tx(breakDef(it.gbt).name) : tx('{n} min', { n: m })
 }
 
 /** Break chip (and snip scissors in edit mode) sitting above a leaf. */
@@ -270,7 +274,7 @@ function breakHTML(it: Item, done: boolean, play: boolean) {
   if (done) return '<div class="brk sp"></div>'
   const brkSnipped = isBreakSnipped(it, gap()),
     brkDef = breakDef(it.gbt),
-    brkText = breakChipLabel(it, gap())
+    brkText = breakText(it, gap())
   if (play) {
     return (
       '<div class="brk' +
@@ -287,45 +291,54 @@ function breakHTML(it: Item, done: boolean, play: boolean) {
     (it.gb != null && !brkSnipped ? ' ed' : '') +
     (it.gbt && it.gbt !== 'break' ? ' kind' : '') +
     '"><button class="bchip" aria-label="' +
-    (brkSnipped ? 'Add a break before ' : 'Change break before ') +
-    esc(title(it)) +
+    tx(brkSnipped ? 'Add a break before {name}' : 'Change the break before {name}', {
+      name: esc(title(it)),
+    }) +
     '">' +
     (brkSnipped
-      ? '<b>+ break</b>'
+      ? '<b>' + tx('+ break') + '</b>'
       : '<span class="bic">' + brkDef.icon + '</span><b>' + esc(brkText) + '</b>') +
     '</button>' +
     (brkSnipped
       ? ''
-      : '<button class="bsnip" aria-label="Snip break before ' +
-        esc(title(it)) +
-        '" title="Snip break">' +
+      : '<button class="bsnip" aria-label="' +
+        tx('Remove the break before {name}', { name: esc(title(it)) }) +
+        '" title="' +
+        tx('Snip break') +
+        '">' +
         SCISSORS +
         '</button>') +
     '</div>'
   )
 }
 
-/** + and − rep controls anchored below eligible leaves (inside .lfoot) in edit mode. */
+/** The set controls under a leaf (edit mode): "+ sets" on a big task without any, else "− set" and "+ set". */
 function repControlsHTML(it: Item, isR: boolean, nR: number, active: boolean) {
+  const name = title(it),
+    btn = (cls: string, text: string, label: string, off: boolean) =>
+      '<button type="button" class="' +
+      cls +
+      '" aria-label="' +
+      esc(label) +
+      '"' +
+      (off ? ' aria-disabled="true"' : '') +
+      '>' +
+      esc(text) +
+      '</button>'
   return (
     '<span class="rctl' +
     (active ? ' active' : '') +
     '">' +
-    (it.w === 'major' || it.w === 'xl' || isR
-      ? '<button class="radd" aria-label="' +
-        (isR ? 'Add a rep to ' : 'Add reps to ') +
-        esc(title(it)) +
-        '"' +
-        (nR >= MAX_REPS ? ' aria-disabled="true"' : '') +
-        '>+</button>'
-      : '') +
-    '<button class="rrem" aria-label="' +
     (isR
-      ? 'Remove a rep from ' + esc(title(it)) + (nR === 1 ? ' (back to one task)' : '')
-      : esc(title(it)) + ' has no reps to remove') +
-    '"' +
-    (isR && canRemoveRep(it) ? '' : ' aria-disabled="true"') +
-    '>−</button>' +
+      ? btn(
+          'rrem',
+          tx('− set'),
+          nR === 1
+            ? tx('Take the set off {name}: back to one task', { name })
+            : tx('Take a set off {name}', { name }),
+          !canRemoveRep(it),
+        ) + btn('radd', tx('+ set'), tx('Add a set to {name}', { name }), nR >= MAX_REPS)
+      : btn('radd', tx('+ sets'), tx('Split {name} into sets', { name }), false)) +
     '</span>'
   )
 }
@@ -337,13 +350,12 @@ function resizeHandlesHTML(it: Item) {
       k =>
         '<button class="rsz ' +
         k +
-        '" aria-label="Size of ' +
-        esc(title(it)) +
-        ': ' +
-        SIZE_NAME[it.w || 'mid'] +
-        ' (drag the ' +
-        (k === 'rt' ? 'top' : 'bottom') +
-        ' corner, or use the arrow keys)"><i></i><i></i><i></i></button>',
+        '" aria-label="' +
+        tx('Size of {name}: {size} (drag, or use the arrow keys)', {
+          name: esc(title(it)),
+          size: sizeText(it.w),
+        }) +
+        '"><i></i><i></i><i></i></button>',
     )
     .join('')
 }
@@ -378,7 +390,11 @@ function draftRowHTML(
     '<span class="node"></span><div class="it"><span class="lnk">' +
     branchHTML(it.w, it.id, treeStyleId(S.set.treeStyle)) +
     '</span>' +
-    '<button class="lsnip" aria-label="Snip unfinished leaf from plan" title="Snip leaf">' +
+    '<button class="lsnip" aria-label="' +
+    tx('Snip unfinished task from plan') +
+    '" title="' +
+    tx('Snip task') +
+    '">' +
     SCISSORS +
     '</button>' +
     '<span class="crn"></span><span class="fade"></span><span class="rail"></span>' +
@@ -386,7 +402,9 @@ function draftRowHTML(
     SWZ +
     '</span>' +
     resizeHandlesHTML(it) +
-    '<button class="h" aria-label="Reorder unfinished leaf (drag, or use arrow keys)">' +
+    '<button class="h" aria-label="' +
+    tx('Reorder unfinished task (drag, or use arrow keys)') +
+    '">' +
     GRIP +
     '<span class="vwz" aria-hidden="true">' +
     VWZ +
@@ -394,15 +412,23 @@ function draftRowHTML(
     VWZ +
     '</span></button>' +
     '<div class="nm">' +
-    '<button class="pplus" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose what the new leaf is">' +
+    '<button class="pplus" aria-haspopup="dialog" aria-expanded="false" aria-label="' +
+    tx('Choose what the new task is') +
+    '">' +
     '<span class="pplusIc">' +
     PLUS +
-    '</span><span class="pplusLbl">new leaf</span></button>' +
-    '<button class="px" aria-label="Remove unfinished leaf" title="Remove">✕</button>' +
+    '</span><span class="pplusLbl">' +
+    tx('new task') +
+    '</span></button>' +
+    '<button class="px" aria-label="' +
+    tx('Remove unfinished task') +
+    '" title="' +
+    tx('Remove') +
+    '">✕</button>' +
     '</div>' +
     '<div class="tm" data-tip="' +
-    it.m +
-    ' min placeholder">' +
+    tx('{n} min', { n: it.m }) +
+    '">' +
     (time ? '<b>' + time + '</b>' : '') +
     '<span class="ln">' +
     it.m +
@@ -434,12 +460,12 @@ export function rowHTML(
     ed = !done && !play && !pastDay
   const time = done
     ? it.early && !pastDay
-      ? 'earlier'
+      ? tx('earlier')
       : hm(it.doneAt)
     : pastDay
-      ? 'not done'
+      ? tx('not done')
       : isC
-        ? 'now'
+        ? t('nowRoot')
         : hm(p.map[it.id])
   const tier = rarityOf(it.w, findModule(moduleIdOf(it))?.rarity, it.rar)
 
@@ -450,7 +476,11 @@ export function rowHTML(
   // with reps: remaining rests between undone reps, e.g. 3×25m (+ rests · 10m); none after the last rep
   const remRest = isR ? restMinutesLeft(it, rsAll, inRep(it)) : 0
   const len = isR
-    ? nR + '×' + it.m + 'm' + (remRest > 0 ? ' <i class="rsum">(+ rests · ' + remRest + 'm)</i>' : '')
+    ? nR +
+      '×' +
+      it.m +
+      'm' +
+      (remRest > 0 ? ' <i class="rsum">(' + tx('+ rests · {n}m', { n: remRest }) + ')</i>' : '')
     : it.m + 'm'
   const hasC = hasChecks(it)
   const showRepCtl = ed && !hasC && (it.w === 'major' || it.w === 'xl' || (isR && !minor))
@@ -461,13 +491,11 @@ export function rowHTML(
   const tmTip = isR
     ? nR +
       ' × ' +
-      it.m +
-      ' min' +
-      (nR > 1 ? (rsAll ? ', ' + rsAll + ' min rest between reps' : ', no rest between reps') : '') +
+      tx('{n} min', { n: it.m }) +
+      (nR > 1 && rsAll ? ' · ' + tx('{n} min rest between sets', { n: rsAll }) : '') +
       ' · ' +
-      totalMinutes(it, rsAll) +
-      ' min in all'
-    : it.m + ' min'
+      tx('{n} min in all', { n: totalMinutes(it, rsAll) })
+    : tx('{n} min', { n: it.m })
   return (
     '<div class="row ' +
     side +
@@ -497,9 +525,11 @@ export function rowHTML(
     branchHTML(it.w, it.id, treeStyleId(S.set.treeStyle)) +
     '</span>' +
     (ed
-      ? '<button class="lsnip" aria-label="Snip ' +
-        esc(title(it)) +
-        ' from plan" title="Snip leaf">' +
+      ? '<button class="lsnip" aria-label="' +
+        tx('Remove {name}', { name: esc(title(it)) }) +
+        '" title="' +
+        tx('Snip task') +
+        '">' +
         SCISSORS +
         '</button>'
       : '') +
@@ -508,17 +538,18 @@ export function rowHTML(
     (ed ? resizeHandlesHTML(it) : '') +
     (play || pastDay
       ? '<span class="h" aria-hidden="true"></span>'
-      : '<button class="h" aria-label="Reorder ' +
-        esc(title(it)) +
-        (done ? ' (drag down to untick)' : ' (drag, or use arrow keys)') +
+      : '<button class="h" aria-label="' +
+        tx(done ? '{name} (drag down to untick)' : 'Reorder {name} (drag, or use the arrow keys)', {
+          name: esc(title(it)),
+        }) +
         '">' +
         GRIP +
         (ed ? '<span class="vwz" aria-hidden="true">' + VWZ + '<i></i>' + VWZ + '</span>' : '') +
         '</button>') +
     '<div class="nm">' +
     (ed
-      ? '<button class="tt hd" aria-label="Edit ' +
-        esc(title(it)) +
+      ? '<button class="tt hd" aria-label="' +
+        tx('Edit {name}', { name: esc(title(it)) }) +
         ' (' +
         esc(tmTip) +
         ')"><span class="icw">' +
@@ -531,12 +562,14 @@ export function rowHTML(
         '<button type="button" class="ttag' +
         (it.tag ? ' on' : '') +
         '" aria-label="' +
-        (it.tag ? 'Tag: ' + esc(it.tag) + ' (change)' : 'Add a tag to ' + esc(title(it))) +
+        (it.tag
+          ? tx('Tag: {tag} (change)', { tag: esc(it.tag) })
+          : tx('Add a tag to {name}', { name: esc(title(it)) })) +
         '">' +
-        (it.tag ? esc(it.tag) + (it.tagUrl ? ' ↗' : '') : '+ tag') +
+        (it.tag ? esc(it.tag) + (it.tagUrl ? ' ↗' : '') : tx('+ tag')) +
         '</button>'
-      : '<button class="tt hd" aria-label="Open ' +
-        esc(title(it)) +
+      : '<button class="tt hd" aria-label="' +
+        tx('Open {name}', { name: esc(title(it)) }) +
         '">' +
         (ic ? '<span class="icw">' + ic + '</span>' : '') +
         '<span class="tn">' +
@@ -551,18 +584,20 @@ export function rowHTML(
               ' ↗</a>'
             : '<span class="ttag on">' + esc(it.tag) + '</span>'
           : '')) +
-    '<span class="rtag">' +
-    esc(rarityDef(tier).name) +
-    '</span>' +
+    '<button type="button" class="rtag" aria-label="' +
+    esc(tx('{name}: what this means', { name: tx(rarityDef(tier).name) })) +
+    '">' +
+    esc(tx(rarityDef(tier).name)) +
+    '</button>' +
     (it.group
       ? !play && gpos
         ? '<span class="gtagw"><span class="gtag">' +
           esc(it.group) +
-          '</span><button type="button" class="gsep" aria-label="Separate ' +
-          esc(title(it)) +
-          ' from ' +
-          esc(it.group) +
-          '" title="Separate from group">' +
+          '</span><button type="button" class="gsep" aria-label="' +
+          tx('Take {name} out of {group}', { name: esc(title(it)), group: esc(it.group) }) +
+          '" title="' +
+          tx('Separate from group') +
+          '">' +
           UNLINK +
           '</button></span>'
         : '<span class="gtag">' + esc(it.group) + '</span>'
@@ -587,18 +622,26 @@ export function rowHTML(
       ? '<div class="tm"><b>' + time + '</b><span class="ln">' + len + '</span></div>'
       : '<div class="tm" data-tip="' +
         esc(tmTip) +
-        '"><b class="tmT" tabindex="0" role="button" aria-label="Start time ' +
+        '"><b class="tmT" tabindex="0" role="button" aria-label="' +
+        tx('Start time {t}: type a new one', { t: time }) +
+        '">' +
         time +
-        ': type a new one">' +
-        time +
-        '</b><span class="ln lnD" tabindex="0" role="button" aria-label="Length: type a new one">' +
+        '</b><span class="ln lnD" tabindex="0" role="button" aria-label="' +
+        tx('Length: type a new one') +
+        '">' +
         len +
         '</span></div>') +
     // ticking is a play action (the NOW card); the plan only shows a tick to undo, unless developer ticks are on
     ((done || dev) && !pastDay
       ? '<button class="tick" aria-label="' +
-        (done ? (locked ? 'Finished (only the latest can be undone)' : 'Undo ') : 'Mark done (developer): ') +
-        esc(title(it)) +
+        tx(
+          done
+            ? locked
+              ? '{name}: finished (only the latest can be undone)'
+              : 'Undo {name}'
+            : 'Mark {name} done',
+          { name: esc(title(it)) },
+        ) +
         '"' +
         (locked ? ' aria-disabled="true"' : '') +
         '>' +
@@ -610,9 +653,11 @@ export function rowHTML(
     // underneath the leaf (edit mode): + to add the next activity (centred) and rep + − at the outer bottom edge.
     // The last real leaf always has the +, even when it is finished.
     (!play && !pastDay && (ed || it.id === lastVisId())
-      ? '<div class="lfoot"><button class="ins" aria-label="Add the next activity, after ' +
-        esc(title(it)) +
-        '"><i>+</i></button>' +
+      ? '<div class="lfoot"><button class="ins" aria-label="' +
+        tx('Add after {name}', { name: esc(title(it)) }) +
+        '"><i>+</i> ' +
+        esc(tx('next task')) +
+        '</button>' +
         (showRepCtl ? repControlsHTML(it, isR, nR, repEd) : '') +
         '</div>'
       : '') +

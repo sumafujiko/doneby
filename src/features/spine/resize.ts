@@ -11,10 +11,13 @@ import { defaultRarityForSize, rarityDef } from '../../core/themes'
 import { q } from '../../core/util'
 import { render } from '../render'
 import { refuse } from './actions'
-import { isWide, rowEl, trackPointerDrag, vibrate } from './dom'
+import { isWide, rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
+import { tx } from '../settings/lang'
 
 const ORDER = SIZES
 export const SIZE_NAME: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'anchor' }
+/** The size's name in the app's language. */
+export const sizeText = (w: Size = 'mid') => tx(SIZE_NAME[w])
 // a tiny square-pixel mark per size: one, two, three, or four steps
 const ICON = (w: Size) =>
   '<svg viewBox="0 0 15 9" aria-hidden="true" shape-rendering="crispEdges">' +
@@ -58,7 +61,7 @@ function flash(it: HTMLElement, w: Size) {
   const t = document.createElement('span')
   t.className = 'szok'
   t.setAttribute('role', 'status')
-  t.innerHTML = ICON(w) + SIZE_NAME[w]
+  t.innerHTML = ICON(w) + tx(SIZE_NAME[w])
   it.appendChild(t)
   setTimeout(() => t.remove(), 1300)
 }
@@ -78,7 +81,7 @@ function pop(el: HTMLElement) {
 
 /** Give a card size w, or refuse with the reason (its reps are in the way). */
 export function setSize(it: Item, r: HTMLElement, w: Size) {
-  const why = resizeBlock(it, w)
+  const why = tx(resizeBlock(it, w))
   if (why) return refuse(r, why)
   if (resize(it, w) !== 'changed') return
   delete it.grid
@@ -141,7 +144,7 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
       ' · ' +
       cols * rows +
       'sq</b><em>' +
-      (blocked ? '✕ ' + blocked : SIZE_NAME[w] + ' · ' + tier.name) +
+      (blocked ? '✕ ' + blocked : tx(SIZE_NAME[w]) + ' · ' + tx(tier.name)) +
       '</em></span>'
   }
   paintHud(c0, r0, w0, '')
@@ -177,15 +180,27 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
     }
     if (fromTop) card.style.translate = '0 ' + Math.round(hStart - card.offsetHeight) + 'px'
     const no = wanted !== target ? resizeBlock(it, wanted) : ''
-    paintHud(g.cols, g.rows, target, no ? SIZE_NAME[wanted] + ': remove reps' : '')
+    paintHud(
+      g.cols,
+      g.rows,
+      target,
+      no ? tx('{size}: take the sets off first', { size: tx(SIZE_NAME[wanted]) }) : '',
+    )
   }
 
   let detach = () => {}
-  const up = () => {
+  const up = (ev?: Event) => {
     detach()
+    document.removeEventListener('keydown', escK, true)
     hud.remove()
     r.classList.remove('sizing')
     if (!moved) return
+    if (!ev || wasCancelled(ev)) {
+      // Esc, or the phone took the finger away: back to the size it had
+      card.style.translate = ''
+      S.rowCache.delete(it.id)
+      return render()
+    }
     const ty = parseFloat((card.style.translate || '0 0').split(' ')[1]) || 0
     card.style.translate = ''
     S.rowCache.delete(it.id)
@@ -194,7 +209,7 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
         duration: 420,
         easing: 'cubic-bezier(.34,1.45,.64,1)',
       })
-    const why = wanted !== target ? resizeBlock(it, wanted) : ''
+    const why = wanted !== target ? tx(resizeBlock(it, wanted)) : ''
     if (resize(it, target) !== 'locked') {
       it.grid = [cols, rows]
       delete it.dim
@@ -205,5 +220,13 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
     else if (target !== w0) confirm(it.id, target)
   }
 
+  const escK = (ev: KeyboardEvent) => {
+    if (ev.key !== 'Escape') return
+    ev.preventDefault()
+    ev.stopImmediatePropagation()
+    suppressNextClick(true)
+    up()
+  }
+  document.addEventListener('keydown', escK, true)
   detach = trackPointerDrag(mv, up)
 }

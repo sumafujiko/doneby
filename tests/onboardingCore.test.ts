@@ -28,7 +28,6 @@ const {
   circularMinuteDiff,
   createReplaySnapshot,
   daylightArcForClock,
-  formatAwakeDuration,
   hhmmToMinutes,
   minutesToAngle,
   minutesToHHMM,
@@ -81,12 +80,9 @@ test('hhmm parsing, formatting, awake duration across midnight, and SVG arc path
 
   // Normal daytime awake span: 07:00 -> 23:00 = 16h
   assert.equal(awakeDurationMinutes(7 * 60, 23 * 60), 16 * 60)
-  assert.equal(formatAwakeDuration(16 * 60), '16h awake')
-  assert.equal(formatAwakeDuration(15 * 60 + 30), '15h 30m awake')
 
   // Cross-midnight night-owl span: 08:00 -> 01:00 = 17h
   assert.equal(awakeDurationMinutes(8 * 60, 1 * 60), 17 * 60)
-  assert.equal(formatAwakeDuration(17 * 60), '17h awake')
 
   // Shortest circular diff wraps across midnight
   assert.equal(circularMinuteDiff(23 * 60 + 50, 10), 20)

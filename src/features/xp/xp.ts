@@ -5,6 +5,7 @@ import { S } from '../../core/state'
 import { listDays, readKey, removeKey, writeKey } from '../../core/store'
 import type { Day, Item } from '../../core/types'
 import { levelFromXP, totalXP, xpForItem, type LevelInfo } from '../../core/xp'
+import { tx } from '../settings/lang'
 
 const UNLOCK_KEY = 'dp-xp-unlock'
 
@@ -58,7 +59,9 @@ export function popXP(xp: number, leveledUp?: boolean | number): void {
   el.className = 'xpPop' + (isLvl ? ' lvl' : '') + (S.RM ? ' calm' : '')
   el.setAttribute('role', 'status')
   el.setAttribute('aria-live', 'polite')
-  el.textContent = isLvl ? 'LEVEL UP · LV ' + lvNum + (xp > 0 ? '  +' + xp + ' XP' : '') : '+' + xp + ' XP'
+  el.textContent = isLvl
+    ? tx('LEVEL UP') + ' · LV ' + lvNum + (xp > 0 ? '  +' + xp + ' XP' : '')
+    : '+' + xp + ' XP'
   document.body.appendChild(el)
   const ttl = isLvl ? 2300 : 1500
   setTimeout(() => el.remove(), ttl)

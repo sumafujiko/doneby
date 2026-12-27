@@ -154,16 +154,6 @@ export function hourLabels24(every = 3): [string, number][] {
   return out
 }
 
-/** Human-readable awake span, e.g. "16h awake" or "15h 30m awake". */
-export function formatAwakeDuration(minutes: number): string {
-  const m = Math.max(0, Math.round(minutes))
-  const h = Math.floor(m / 60)
-  const r = m % 60
-  if (h && r) return `${h}h ${r}m awake`
-  if (h) return `${h}h awake`
-  return `${r}m awake`
-}
-
 /**
  * Compute daylight, dawn, and dusk bands (in local minutes since midnight) for the 24h clock ring.
  * Uses `core/sun.ts` when a city is given; falls back to a gentle 06:30–19:30 curve when unset.

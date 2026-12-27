@@ -1,6 +1,5 @@
 // The plan as a list: the right-hand panel, with tick, move, remove and edit.
 import { clockAttrs } from '../clock'
-import { questSignal } from '../onboarding/quest'
 import { sizeName, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
 import type { Item } from '../../core/types'
@@ -23,11 +22,13 @@ import { save, saveSet } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { breakChipLabel, effectiveBreakMinutes, setBreakNode, snipBreak } from '../../core/breaks'
+import { effectiveBreakMinutes, setBreakNode, snipBreak } from '../../core/breaks'
 import { markDone, stopTimer, undo } from '../spine/actions'
 import { render } from '../render'
 import { dial, openListEditor, syncListEditor } from './editor'
+import { breakText } from '../spine/row'
 import { GRIP, commit } from '../spine/tree'
+import { tx } from '../settings/lang'
 
 // ---- Build B: plan as a list (read + tick) ----
 export const wideL = () => matchMedia('(min-width:1200px)').matches
@@ -70,17 +71,25 @@ export function renderPlist() {
           !dn && prevOpen && effectiveBreakMinutes(it, dayGap) > 0
             ? '<li class="plbrk" data-bid="' +
               esc(it.id) +
-              '" aria-label="Break: ' +
-              esc(breakChipLabel(it, dayGap)) +
+              '" aria-label="' +
+              tx('Break') +
+              ': ' +
+              esc(breakText(it, dayGap)) +
               '"><span></span><span class="plbt">' +
-              esc(breakChipLabel(it, dayGap)) +
+              esc(breakText(it, dayGap)) +
               '</span>' +
               // edit mode: hover (or focus) the break to type or scroll its minutes, or remove it
               (play
                 ? ''
                 : '<span class="plbEd"><input class="plbIn" type="number" min="0" max="240" step="5" inputmode="numeric" value="' +
                   effectiveBreakMinutes(it, dayGap) +
-                  '" aria-label="Break minutes"><span>min</span><button type="button" class="plbX" aria-label="Remove this break">✕</button></span>') +
+                  '" aria-label="' +
+                  tx('Break minutes') +
+                  '"><span>' +
+                  tx('min') +
+                  '</span><button type="button" class="plbX" aria-label="' +
+                  tx('Remove this break') +
+                  '">✕</button></span>') +
               '</li>'
             : ''
         const ic =
@@ -97,8 +106,7 @@ export function renderPlist() {
           // ticking is a play action (the NOW card); the list only unticks, unless developer ticks are on
           (dn || S.set.dev
             ? '<button class="plk" aria-label="' +
-              (dn ? 'Untick ' : 'Mark done (developer): ') +
-              esc(title(it)) +
+              tx(dn ? 'Undo {name}' : 'Mark {name} done', { name: esc(title(it)) }) +
               '">' +
               PX_CHECK +
               '</button>'
@@ -110,9 +118,11 @@ export function renderPlist() {
               clockAttrs() +
               ' value="' +
               t +
-              '" aria-label="Start time of ' +
-              esc(title(it)) +
-              ' (24h; scroll to change)">') +
+              '" aria-label="' +
+              tx('Start time of {name}', { name: esc(title(it)) }) +
+              ' (' +
+              tx('scroll to change') +
+              ')">') +
           '<span class="pln' +
           (lbl === 'icon' ? ' icOnly' : '') +
           '" title="' +
@@ -121,7 +131,7 @@ export function renderPlist() {
           ic +
           (dn || play || lbl === 'icon'
             ? '<span class="plt">' + (lbl === 'icon' ? '' : esc(title(it)) + plv(it)) + '</span>'
-            : '<input class="plt plN" value="' + esc(title(it)) + '" aria-label="Name">') +
+            : '<input class="plt plN" value="' + esc(title(it)) + '" aria-label="' + tx('Name') + '">') +
           '</span>' +
           '<span class="pll"><span class="plm">' +
           ln +
@@ -129,31 +139,31 @@ export function renderPlist() {
           pips(sizeName(it.w)) +
           '</span>' +
           (dn // a finished leaf (also in play: fixing the past doesn't change the plan ahead): fix it after the fact (name, times, length, size, rarity)
-            ? '<span class="pla fix"><button class="pld" aria-label="Fix ' +
-              esc(title(it)) +
-              ' (it is done: correct its name, times, length, size or rarity)">✎</button></span>'
+            ? '<span class="pla fix"><button class="pld" aria-label="' +
+              tx('Correct {name} (it is done)', { name: esc(title(it)) }) +
+              '">✎</button></span>'
             : dn || play // play mode: the plan is locked
               ? '<span class="pla"></span>'
-              : '<span class="pla"><button class="pld" aria-label="Details for ' +
-                esc(title(it)) +
-                '">⋯</button><button class="plg" aria-label="Reorder ' +
-                esc(title(it)) +
-                ' (drag, or use the up and down arrow keys)">' +
+              : '<span class="pla"><button class="pld" aria-label="' +
+                tx('Details for {name}', { name: esc(title(it)) }) +
+                '">⋯</button><button class="plg" aria-label="' +
+                tx('Reorder {name} (drag, or use the arrow keys)', { name: esc(title(it)) }) +
+                '">' +
                 GRIP +
-                '</button><button class="plr" aria-label="Remove ' +
-                esc(title(it)) +
-                ' from today">&#215;</button></span>') +
+                '</button><button class="plr" aria-label="' +
+                tx('Remove {name}', { name: esc(title(it)) }) +
+                '">&#215;</button></span>') +
           '</li>'
         )
       })
-      .join('') || '<li class="plNone">Nothing on the plan yet.</li>'
+      .join('') || '<li class="plNone">' + tx('Nothing on the plan yet.') + '</li>'
   const endTxt = ($('capEt').textContent || '').trim()
   const hasEnd = /^\d{2}:\d{2}$/.test(endTxt)
   const ft =
-    (d.wokeAt ? '<span>woke <b>' + hm(d.wokeAt) + '</b></span>' : '') +
-    (d.startedAt ? '<span>start <b>' + hm(d.startedAt) + '</b></span>' : '') +
-    (hasEnd ? '<span>done by <b>' + esc(endTxt) + '</b></span>' : '') +
-    (bedOf(d) ? '<span>bed <b>' + hm(bedOf(d)) + '</b></span>' : '')
+    (d.wokeAt ? '<span>' + tx('woke') + ' <b>' + hm(d.wokeAt) + '</b></span>' : '') +
+    (d.startedAt ? '<span>' + tx('start') + ' <b>' + hm(d.startedAt) + '</b></span>' : '') +
+    (hasEnd ? '<span>' + tx('done by') + ' <b>' + esc(endTxt) + '</b></span>' : '') +
+    (bedOf(d) ? '<span>' + tx('bed') + ' <b>' + hm(bedOf(d)) + '</b></span>' : '')
   const plf = $('plf')
   plf.hidden = !ft
   plf.style.display = ft ? '' : 'none'
@@ -384,7 +394,8 @@ function plDrag(e: PointerEvent, li: HTMLElement) {
     cancelled = true
     up()
   }
-  const up = () => {
+  const up = (ev?: Event) => {
+    if (ev?.type === 'pointercancel') cancelled = true // the phone took the finger away: change nothing
     document.removeEventListener('pointermove', mv)
     document.removeEventListener('pointerup', up)
     document.removeEventListener('pointercancel', up)
@@ -416,7 +427,11 @@ function plRemove(it: Item) {
   render()
   clearTimeout(plUndo?.t)
   const el = $('plToast')
-  el.innerHTML = 'Removed <b>' + esc(title(it)) + '</b> <button id="plUn">Undo</button>'
+  el.innerHTML =
+    tx('Removed {name}', { name: '<b>' + esc(title(it)) + '</b>' }) +
+    ' <button id="plUn">' +
+    tx('Undo') +
+    '</button>'
   el.hidden = false
   plUndo = {
     t: setTimeout(() => {
@@ -437,7 +452,6 @@ function plRemove(it: Item) {
   }
 }
 export function openPlist() {
-  setTimeout(() => questSignal('list'), 0)
   const pl = $('plist'),
     sc = $('pscrim')
   if (!pl.hidden && !pl.classList.contains('out')) return
@@ -459,6 +473,49 @@ export function openPlist() {
     S.set.listOpen = true
     saveSet()
   } else $('plX').focus()
+}
+/** Phones: a sideways swipe to the right puts the list away, the way it came in. */
+export function bindPlistSwipe() {
+  const pl = $('plist')
+  let x0 = 0,
+    y0 = 0,
+    dx = 0,
+    axis: '' | 'h' | 'off' = 'off'
+  const settle = (close: boolean) => {
+    if (axis === 'h') {
+      pl.style.transition = pl.style.transform = ''
+      if (close) closePlist()
+    }
+    axis = 'off'
+  }
+  pl.addEventListener(
+    'touchstart',
+    e => {
+      const el = e.target instanceof Element ? e.target : null
+      axis =
+        wideL() || e.touches.length !== 1 || el?.closest('input:focus, select, .plg, .chips') ? 'off' : ''
+      x0 = e.touches[0].clientX
+      y0 = e.touches[0].clientY
+      dx = 0
+    },
+    { passive: true },
+  )
+  pl.addEventListener(
+    'touchmove',
+    e => {
+      if (axis === 'off' || plDragging) return
+      dx = Math.max(0, e.touches[0].clientX - x0)
+      const dy = Math.abs(e.touches[0].clientY - y0)
+      if (!axis && Math.max(dx, dy) > 10) axis = dx > dy * 1.4 ? 'h' : 'off'
+      if (axis !== 'h') return
+      e.preventDefault()
+      pl.style.transition = 'none'
+      pl.style.transform = 'translateX(' + Math.round(dx) + 'px)'
+    },
+    { passive: false },
+  )
+  pl.addEventListener('touchend', () => settle(dx > 80))
+  pl.addEventListener('touchcancel', () => settle(false))
 }
 export function closePlist() {
   const pl = $('plist'),
@@ -504,7 +561,6 @@ function paintLabelBtn(lbl: (typeof LABELS)[number]) {
     b.className = 'plLbl'
     b.setAttribute('aria-expanded', 'false')
     b.setAttribute('aria-controls', 'plOpt')
-    b.textContent = 'view'
     const panel = document.createElement('div')
     panel.id = 'plOpt'
     panel.className = 'plOpt'
@@ -516,16 +572,22 @@ function paintLabelBtn(lbl: (typeof LABELS)[number]) {
     $('plX').before(b)
     $('plX').parentElement!.after(panel)
   }
-  b.setAttribute('aria-label', 'List view: ' + LABEL_TXT[lbl])
+  b.textContent = tx('view')
+  b.setAttribute('aria-label', tx('List shows: {what}', { what: tx(LABEL_TXT[lbl]) }))
   const panel = $('plOpt')
   panel.innerHTML =
-    '<div class="chips" role="group" aria-label="Labels">' +
+    '<div class="chips" role="group" aria-label="' +
+    tx('Labels') +
+    '">' +
     LABELS.map(
-      v => '<button data-l="' + v + '" aria-pressed="' + (v === lbl) + '">' + LABEL_TXT[v] + '</button>',
+      v => '<button data-l="' + v + '" aria-pressed="' + (v === lbl) + '">' + tx(LABEL_TXT[v]) + '</button>',
     ).join('') +
-    '</div><div class="chips" role="group" aria-label="Columns">' +
+    '</div><div class="chips" role="group" aria-label="' +
+    tx('Columns') +
+    '">' +
     COLS.map(
-      ([k, t]) => '<button data-c="' + k + '" aria-pressed="' + !hide.includes(k) + '">' + t + '</button>',
+      ([k, t]) =>
+        '<button data-c="' + k + '" aria-pressed="' + !hide.includes(k) + '">' + tx(t) + '</button>',
     ).join('') +
     '</div>'
   const redraw = () => {

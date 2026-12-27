@@ -2,7 +2,7 @@
 // insert +, draft leaf controls, and drag/swipe gestures.
 import type { Item } from '../../core/types'
 import { isBreakSnipped } from '../../core/breaks'
-import { D, gap, isPlay, isRep, isViewingPast, lastDone, project, tOf } from '../../core/plan'
+import { D, gap, isPlay, isRep, isViewingPast, lastDone, project, title, tOf } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { q } from '../../core/util'
@@ -10,8 +10,8 @@ import { snipBreak } from '../../core/breaks'
 import { snip as snipSound } from '../../fx/sound'
 import { MAX_REPS, addRep, removeRep, setReps, type RepResult } from '../../core/reps'
 import { toggleCheck } from '../../core/checklist'
-import { questSignal } from '../onboarding/quest'
 import { render } from '../render'
+import { openRarityHelp } from '../themes/rarity'
 import { openDur, openGap, openLeaf } from '../sheets/sheet'
 import { bindPlaySwipe } from '../now/swipeDone'
 import { applyRep, markDone, nope, refuse, repDone, setRep, stopRest, stopTimer, undo } from './actions'
@@ -19,9 +19,10 @@ import { closeShell, openShell, removeDraft, toggleBubble } from './create'
 import { asElement, isWide, rowEl, vibrate } from './dom'
 import { commit, startDrag } from './drag'
 import { sizeKey, startResize } from './resize'
-import { showSnipUndo, snipSparks } from './rowfx'
+import { showNote, showSnipUndo, snipSparks } from './rowfx'
 import { bindLeafEdits } from './leafEdit'
 import { startSwipe, turnTo } from './swipe'
+import { tx } from '../settings/lang'
 
 /** Duration (ms) the padded rep-editing box stays open after hover, focus, or each +/− click. */
 export const REP_GRACE_MS = 4000
@@ -136,7 +137,6 @@ function bindLeafSnip(r: HTMLElement, it: Item) {
     // (e.detail is 0 for a keyboard press)
     if (!byMouse && e.detail && pressedBefore !== it.id) return
     closeShell(false)
-    questSignal('snip')
     runSnip(r, q('.it', r) || r, LEAF_SPARKS, 240, () => {
       it.status = 'dropped'
       if (tOf(it)) stopTimer()
@@ -157,7 +157,6 @@ function bindBreakSnip(r: HTMLElement, it: Item) {
     if (!brkEl) return
     runSnip(brkEl, brkEl, BREAK_SPARKS, 260, () => {
       snipBreak(it)
-      questSignal('snip')
       save()
       render()
     })
@@ -284,7 +283,14 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
           tmr = 0
           card.classList.remove('press')
         }
-        if (!swOk && d > 8) return off()
+        if (!swOk && d > 8 && (isWide() || it.status === 'done' || adx < ady * 1.4)) return off()
+        // phones have one column: the sideways swipe is Play mode's "done", so say so
+        if (!swOk && adx > 48) {
+          off()
+          return showNote(
+            tx('Swiping finishes a task in play mode. Here, tap a task to change it, hold it to move it.'),
+          )
+        }
         if (swOk && ((ady > 16 && ady > adx) || toward < -16)) off()
       }
     }
@@ -351,10 +357,10 @@ function bindRepControls(r: HTMLElement, it: Item) {
       ? refuse(
           r,
           it.status === 'done'
-            ? 'finished: untick it to change its reps'
+            ? tx('finished: undo it first to change its sets')
             : (it.reps || 0) >= MAX_REPS
-              ? MAX_REPS + ' reps is the most for one card'
-              : 'ticked reps stay',
+              ? tx('{n} sets is the most for one task', { n: MAX_REPS })
+              : tx('finished sets stay'),
         )
       : applyRep(it, res)
   // + under a big leaf: starts reps (2, the default rest), or adds one more
@@ -417,7 +423,6 @@ function bindRow(r: HTMLElement) {
       if (!hd || S.dragging || (e.detail && !pressWasTap(e))) return
       if (asElement(e.target)?.closest('button:not(.hd), a, input, select, [role="button"], .lfEd')) return
       if (isPlay() || isViewingPast() || it.status === 'done') return openLeaf(it)
-      questSignal('edit')
       openDur(it)
     }
   bindRepControls(r, it)
@@ -426,16 +431,20 @@ function bindRow(r: HTMLElement) {
   r.querySelectorAll<HTMLElement>('.rsz').forEach(rz => {
     rz.onpointerdown = e => {
       closeShell(false)
-      questSignal('resize')
       startResize(e, it, r, rz.classList.contains('rt'))
     }
     rz.onkeydown = e => {
-      questSignal('resize')
       sizeKey(e, it, r)
     }
   })
   bindLeafSnip(r, it)
   if (!isPlay() && it.status !== 'done') bindLeafEdits(r, it, project().map[it.id])
+  const rt = q('.rtag', r)
+  if (rt)
+    rt.onclick = e => {
+      e.stopPropagation()
+      openRarityHelp(rt, it)
+    }
   // + under the leaf: create and save a new unfinished draft leaf right after it
   const ins = q('.ins', r)
   if (ins) ins.onclick = () => openShell(it.id)
@@ -450,9 +459,9 @@ function bindRow(r: HTMLElement) {
     if (next && isBreakSnipped(next, gap())) {
       const add = document.createElement('div')
       add.className = 'brk snipped below'
-      add.innerHTML = '<button class="bchip"><b>+ break</b></button>'
+      add.innerHTML = '<button class="bchip"><b>' + tx('+ break') + '</b></button>'
       const btn = add.firstElementChild as HTMLButtonElement
-      btn.setAttribute('aria-label', 'Add a break after ' + (it.t || 'this task'))
+      btn.setAttribute('aria-label', tx('Add a break after {name}', { name: title(it) }))
       btn.onclick = () => openGap(next)
       r.append(add)
     }

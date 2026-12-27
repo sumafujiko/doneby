@@ -1,19 +1,10 @@
 // doneby start-up: load saved data, wire up buttons and timers, first render.
 // The code itself lives in src/core (no DOM), src/ui and src/fx.
 import type { Day } from './core/types'
-import { D, LIVE_DATE, cur, elapsed, hasPlan, isPlay, isViewingToday, liveDay, tid } from './core/plan'
+import { D, LIVE_DATE, cur, elapsed, isPlay, isViewingToday, liveDay, tid } from './core/plan'
 import { spontaneousAfterId } from './core/play'
 import { S } from './core/state'
-import {
-  lastSaved,
-  loadAll,
-  loadDraft,
-  mergeRemoteSettings,
-  onSaveStatus,
-  save,
-  saveSet,
-  writeDay,
-} from './core/store'
+import { lastSaved, loadAll, mergeRemoteSettings, onSaveStatus, save, saveSet, writeDay } from './core/store'
 import { parseLocalDate } from './core/time'
 import { $ } from './core/util'
 import { unlockAudio } from './fx/sound'
@@ -24,7 +15,8 @@ import { bindBrandMenu, renderHead } from './features/head/head'
 import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
 import { fmt, renderNow, setTicks, tickRest } from './features/now/now'
 import { checkAlertsAndTitle, initAlerts, setAlertRenderHook } from './features/now/alerts'
-import { closePlist, openPlist, renderPlist, wideL } from './features/list/list'
+import { bindBackGesture } from './features/backGesture'
+import { bindPlistSwipe, closePlist, openPlist, renderPlist, wideL } from './features/list/list'
 import { render } from './features/render'
 import { isPopoverOpen } from './features/sheets/popover'
 import { closeSheet, sheet } from './features/sheets/sheet'
@@ -32,8 +24,7 @@ import { applyTheme } from './features/settings/theme'
 import { openAdd } from './features/sheets/add'
 import { openReset, openSettings } from './features/settings/settings'
 import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onboarding'
-import { isCreatingSetupStep, resumeQuest, tickSimTimer } from './features/onboarding/quest'
-import { openShell } from './features/spine/create'
+import { resumeQuest } from './features/onboarding/quest'
 import { bindPreview } from './features/now/preview'
 import { bindScaleBtn, refreshSky } from './features/spine/scale'
 import { startDots } from './fx/dots'
@@ -43,26 +34,24 @@ import { initImportDrop, openExportDay } from './features/io/io'
 import { openApply, openNewPlan } from './features/spine/draft'
 import { progBar, renderList, repTick } from './features/spine/tree'
 import { bindMode } from './features/spine/mode'
+import { shortDay, tx } from './features/settings/lang'
 
 loadAll()
-// once onboarded, an empty today opens in the plan creator (Edit mode) rather than editing today live
-if (S.set.onboarded && !hasPlan()) {
-  loadDraft()
-  S.drafting = true
-}
 setAlertRenderHook(renderNow)
 initAlerts()
 onSaveStatus(t => {
-  $('saveState').textContent = t
+  $('saveState').textContent = t.startsWith('saved ') ? tx('saved {t}', { t: t.slice(6) }) : tx(t)
 })
 
 const dt = parseLocalDate(LIVE_DATE)
 const dateEl = $('date')
-dateEl.textContent = dt.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
-dateEl.title = 'Open calendar & day history'
+dateEl.textContent = shortDay(dt)
+dateEl.title = tx('Open calendar & day history')
 dateEl.onclick = () => openStats('calendar')
 $('lvB').onclick = () => ($('plist').hidden ? openPlist() : closePlist())
 $('plX').onclick = closePlist
+bindPlistSwipe()
+bindBackGesture()
 $('pscrim').onclick = closePlist
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sheet.hidden && !isPopoverOpen()) closePlist()
@@ -118,7 +107,6 @@ setInterval(() => {
   }
   tickRest()
   checkAlertsAndTitle()
-  tickSimTimer()
   renderHead()
   progBar()
   repTick()
@@ -181,13 +169,12 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeSheet()
 })
 $('addBtn').onclick = () => {
-  if (isCreatingSetupStep() && !isPlay()) return openShell()
   openAdd(isPlay() ? spontaneousAfterId(D().items, cur()?.id) : undefined, $('addBtn'))
 }
 
 $('menuBtn').onclick = () => openSettings()
 
-$('cHome').onclick = () => logCup({ t: Date.now(), w: 'Home', dr: 'Home coffee', p: 0 }, $('cHome'))
+$('cHome').onclick = () => logCup({ t: Date.now(), w: 'Home', dr: tx('Home coffee'), p: 0 }, $('cHome'))
 $('cCafe').onclick = () => openCafePick()
 $('wrapNote').addEventListener('change', saveNote)
 $('tidy').addEventListener('change', () => {

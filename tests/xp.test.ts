@@ -35,6 +35,9 @@ test('xpForItem awards weighted rarity XP, rep bonus, and capped checklist bonus
 
   // Non-done or draft items award 0 XP
   assert.equal(xpForItem({ status: 'todo', w: 'major' }), 0)
+  // the rarity picked on the leaf itself counts, as its label says
+  assert.equal(xpForItem({ status: 'done', w: 'minor', rar: 'anchor' }), 60)
+  assert.equal(xpForItem({ status: 'done', w: 'mid', rar: 'routine' }, 'anchor'), 10)
   assert.equal(xpForItem({ status: 'dropped', w: 'xl', repsDone: 4 }), 0)
   assert.equal(xpForItem({ status: 'done', w: 'xl', draft: true, repsDone: 3 }), 0)
 

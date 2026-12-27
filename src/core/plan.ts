@@ -3,6 +3,8 @@
 import type { CardTpl, Day, Item } from './types'
 import { DEF } from './content'
 import { S } from './state'
+import { langId } from './i18n'
+import { txt } from './texts'
 import { atDate, pad, today } from './time'
 import { dayKey, readJSON } from './backend'
 import { shiftDate } from './history'
@@ -232,11 +234,12 @@ export const rest = (it: Item) => restOf(it, restDef())
 export const inRep = (it: Item) => isViewingToday() && !!S.timer && S.timer.id === tid(it)
 /** Minutes this card still needs, including the rests between its reps (none after the last). */
 export const dur = (it: Item) => minutesLeft(it, rest(it), inRep(it))
-export const title = (it: Item) => it.t || (DEF[it.k] && DEF[it.k].t) || (it.draft ? 'New leaf' : 'Activity')
+export const title = (it: Item) =>
+  it.t || (DEF[it.k] && DEF[it.k].t) || txt(langId(S.set.lang), it.draft ? 'New task' : 'Activity')
 /** Title and description to show for a card. */
 export const info = (it: Item) => {
   if (it.extra || !DEF[it.k]) return { t: title(it), d: it.d || '' }
-  if (it.shrunk) return { t: it.t, d: 'Smaller version of: ' + DEF[it.k].t }
+  if (it.shrunk) return { t: it.t, d: DEF[it.k].t + ' → ' + it.t }
   // a description of the card's own (from an edited module or an imported plan) wins over the built-in one
   const own = it.d && it.d !== DEF[it.k].d ? it.d : ''
   const d = own || (S.set.desc && S.set.desc[it.k]) || DEF[it.k].d

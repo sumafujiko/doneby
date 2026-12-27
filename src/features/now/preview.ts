@@ -6,8 +6,8 @@ import { S } from '../../core/state'
 import type { Day } from '../../core/types'
 import { $ } from '../../core/util'
 import { markDone, nope, stopRest, stopTimer } from '../spine/actions'
-import { questSignal } from '../onboarding/quest'
 import { render } from '../render'
+import { tx } from '../settings/lang'
 
 const STEP_MS = 1100
 
@@ -42,7 +42,18 @@ export function startPreview() {
   let n = 0
   const paint = () => {
     bar!.innerHTML =
-      '<b>▶ preview</b><span>' + n + '/' + total + ' done</span><button id="pvStop">stop</button>'
+      '<b>' +
+      '▶ ' +
+      tx('preview') +
+      '</b><span>' +
+      n +
+      '/' +
+      total +
+      ' ' +
+      tx('done') +
+      '</span><button id="pvStop">' +
+      tx('stop') +
+      '</button>'
     bar!.querySelector<HTMLButtonElement>('#pvStop')!.onclick = () => stopPreview()
   }
   paint()
@@ -79,10 +90,10 @@ export function stopPreview(finished = false) {
     bar = null
     S.rowCache.clear()
     render()
-    questSignal('preview')
   }
   if (finished && bar) {
-    bar.innerHTML = '<b>▶ preview</b><span>that’s your day · putting it back</span>'
+    bar.innerHTML =
+      '<b>' + '▶ ' + tx('preview') + '</b><span>' + tx('that’s your day · putting it back') + '</span>'
     setTimeout(end, 1600)
   } else end()
 }

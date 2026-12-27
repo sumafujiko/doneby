@@ -6,6 +6,7 @@ import { save } from '../../core/store'
 import { render } from '../render'
 import { stopRest, stopTimer } from '../spine/actions'
 import { showUndoToast } from '../spine/rowfx'
+import { tx } from '../settings/lang'
 
 export interface DoneSnapshot {
   status: Item['status']
@@ -38,7 +39,7 @@ export function showPlayDoneUndo(it: Item, snap: DoneSnapshot) {
   const raw = title(it)
   const label = raw.length > 26 ? raw.slice(0, 25).trimEnd() + '…' : raw
   showUndoToast(
-    'Done: ' + label,
+    tx('Done: {name}', { name: label }),
     () => {
       it.status = snap.status === 'done' ? 'todo' : snap.status
       delete it.doneAt

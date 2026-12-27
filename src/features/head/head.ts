@@ -21,11 +21,11 @@ import { $, esc, q } from '../../core/util'
 import { flapIn, flipTo, scan, setText, type AnimEl } from '../../fx/text'
 import { openLanding } from '../onboarding/landing'
 import { openOnboarding } from '../onboarding/onboarding'
-import { t } from '../settings/lang'
+import { shortDay, t, tx } from '../settings/lang'
 import { closePopover, togglePopover } from '../sheets/popover'
 import { openRestartClock } from '../sheets/sheet'
 import { renderCaps } from '../spine/caps'
-import { exitDraft, todayHasPlan } from '../spine/draft'
+import { exitDraft } from '../spine/draft'
 import { goToToday, navigateDay, prevDayOf } from '../spine/scale'
 import { currentXP } from '../xp/xp'
 
@@ -45,7 +45,7 @@ export function bindBrandMenu() {
   el.tabIndex = 0
   el.setAttribute('aria-haspopup', 'dialog')
   el.setAttribute('aria-expanded', 'false')
-  el.setAttribute('aria-label', 'done/by menu')
+  el.setAttribute('aria-label', tx('done/by menu'))
 
   const openMenu = () => {
     const body = togglePopover(el, {
@@ -59,15 +59,27 @@ export function bindBrandMenu() {
       '<div class="bmList">' +
       '<button type="button" class="bmItem" data-act="welcome">' +
       '<span class="bmIco" aria-hidden="true">/</span>' +
-      '<span class="bmTxt"><b>Welcome page</b><small>revisit the done/by overview</small></span>' +
+      '<span class="bmTxt"><b>' +
+      tx('Welcome page') +
+      '</b><small>' +
+      tx('what doneby is, in one page') +
+      '</small></span>' +
       '</button>' +
       '<button type="button" class="bmItem" data-act="intro">' +
       '<span class="bmIco" aria-hidden="true">☀</span>' +
-      '<span class="bmTxt"><b>Replay intro &amp; daylight setup</b><small>tour, sunrise/sunset city &amp; bedtime</small></span>' +
+      '<span class="bmTxt"><b>' +
+      tx('Replay the first setup') +
+      '</b><small>' +
+      tx('just to look: nothing is saved') +
+      '</small></span>' +
       '</button>' +
       '<button type="button" class="bmItem" data-act="now">' +
       '<span class="bmIco" aria-hidden="true">▸</span>' +
-      '<span class="bmTxt"><b>Jump to NOW</b><small>scroll timeline to right now</small></span>' +
+      '<span class="bmTxt"><b>' +
+      tx('Jump to NOW') +
+      '</b><small>' +
+      tx('back to the current time') +
+      '</small></span>' +
       '</button>' +
       '</div>'
 
@@ -122,27 +134,23 @@ export function renderXpHud() {
     'LV ' +
     xp.level +
     ' · ' +
-    xp.title +
+    tx(xp.title) +
     ' — ' +
     xp.xp +
-    ' total XP (' +
-    toNext +
-    ' XP to LV ' +
-    (xp.level + 1) +
-    ') · click to open progression'
+    ' XP · ' +
+    tx('{n} XP to level {m}', { n: toNext, m: xp.level + 1 })
   hud.setAttribute(
     'aria-label',
-    'Level ' +
-      xp.level +
+    tx('Level {n}', { n: xp.level }) +
       ' ' +
-      xp.title +
+      tx(xp.title) +
       ', ' +
       inLevel +
-      ' of ' +
+      '/' +
       span +
       ' XP (' +
       xp.pct +
-      '%), open progression',
+      '%)',
   )
   if (grew && !S.RM) {
     hud.classList.remove('bump')
@@ -151,8 +159,7 @@ export function renderXpHud() {
   }
 }
 
-const shortDate = (date: string) =>
-  parseLocalDate(date).toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
+const shortDate = (date: string) => shortDay(parseLocalDate(date))
 
 /** Keep the plan-bar date pill and `"↑ Back to today"` cue synced with `S.viewDate`. */
 function renderDatePill() {
@@ -163,26 +170,26 @@ function renderDatePill() {
     short = shortDate(vd),
     past = isViewingPast(),
     isTomorrow = vd === shiftDate(LIVE_DATE, 1),
-    lbl = S.drafting ? 'open a day' : short
+    lbl = S.drafting ? tx('open a day') : short
   if (dateEl.textContent !== lbl) dateEl.textContent = lbl
   dateEl.classList.toggle('future', !onToday && !past)
   dateEl.classList.toggle('past', past)
   dateEl.title = onToday
-    ? 'Open calendar & day history'
+    ? tx('Open calendar & day history')
     : past
-      ? 'Viewing a past day (view only; fix it in the list) · click to open the calendar'
-      : 'Viewing ' + (isTomorrow ? 'tomorrow' : short) + ' · click to open calendar & day history'
+      ? tx('A past day · opens the calendar')
+      : tx('{day} · opens the calendar', { day: isTomorrow ? t('tomorrow') : short })
   // a day back or on; past tomorrow too, once there
   const prev = S.drafting ? null : prevDayOf(),
     next = S.drafting ? null : shiftDate(vd, 1)
   for (const [id, to, word] of [
-    ['dayPrev', prev, 'Day before: '],
-    ['dayNext', next, 'Next day: '],
+    ['dayPrev', prev, 'Day before: {day}'],
+    ['dayNext', next, 'Next day: {day}'],
   ] as const) {
     const b = $(id) as HTMLButtonElement
     b.hidden = S.drafting
     b.disabled = !to
-    b.setAttribute('aria-label', to ? word + shortDate(to) : 'No earlier day saved')
+    b.setAttribute('aria-label', to ? tx(word, { day: shortDate(to) }) : tx('No earlier day saved'))
     b.onclick = () => to && navigateDay(to)
   }
   let back = document.getElementById('dayBackBtn') as HTMLButtonElement | null
@@ -196,8 +203,7 @@ function renderDatePill() {
   const backLbl = '↑ ' + t('backToToday')
   if (back.textContent !== backLbl) back.textContent = backLbl
   back.onclick = () => (S.drafting ? exitDraft() : goToToday())
-  // the plan creator opens by itself on an empty today: then there is no today to go back to
-  back.hidden = S.drafting ? !todayHasPlan() : onToday
+  back.hidden = !S.drafting && onToday
 }
 
 export function renderHead() {
@@ -231,7 +237,7 @@ export function renderHead() {
   q('.capS small').textContent = S.drafting
     ? d.planStart
       ? hm(d.planStart)
-      : 'tap to set'
+      : tx('tap to set')
     : d.startedAt
       ? t('startedAt', { t: hm(d.startedAt) })
       : d.planStart
@@ -242,7 +248,7 @@ export function renderHead() {
   q('.capS').classList.toggle('on', !!d.startedAt)
   $('planN').textContent =
     td.length && !isViewingPast()
-      ? td.length + (td.length === 1 ? ' task' : ' tasks') + ' · ' + hmin(leftM)
+      ? tx(td.length === 1 ? '{n} task' : '{n} tasks', { n: td.length }) + ' · ' + hmin(leftM)
       : ''
   let fin = '',
     chip = ''
@@ -250,25 +256,27 @@ export function renderHead() {
     // a day that is over: when it really finished (the last tick), and how much got done
     const dn = d.items.filter(i => i.status === 'done' && i.doneAt)
     const last = dn.reduce((a, i) => Math.max(a, i.doneAt!), 0)
-    $('finLbl').textContent = 'finished'
+    $('finLbl').textContent = t('finished')
     fin = last ? hm(last) : ''
-    $('finSub').textContent = all.length ? nd + ' of ' + all.length + ' done' : 'no record for this day'
+    $('finSub').textContent = all.length
+      ? t('doneCount', { n: nd, m: all.length })
+      : tx('no record for this day')
   } else if (S.drafting) {
     // the plan creator: no date, just the plan's own clock
     $('finLbl').textContent = t('doneBy')
     fin = td.length ? hm(p.end) : '--:--'
     $('finSub').textContent = d.planStart
-      ? 'wake up ' + hm(d.planStart)
-      : 'starts 09:00 · tap wake up to change it'
+      ? tx('wake up {t}', { t: hm(d.planStart) })
+      : tx('starts 09:00 · tap wake up to change it')
   } else if (!onToday) {
     $('finLbl').textContent =
-      (viewDate() === shiftDate(LIVE_DATE, 1) ? 'tomorrow' : shortDate(viewDate())) + ' · ' + t('doneBy')
+      (viewDate() === shiftDate(LIVE_DATE, 1) ? tx('tomorrow') : shortDate(viewDate())) + ' · ' + t('doneBy')
     fin = td.length ? hm(p.end) : ''
     $('finSub').textContent = d.planStart
       ? t('planStartAt', { t: hm(d.planStart) })
       : td.length
-        ? 'starting 09:00'
-        : 'nothing planned yet'
+        ? tx('starting 09:00')
+        : tx('nothing planned yet')
   } else if (!d.startedAt) {
     $('finLbl').textContent = t('doneBy')
     fin = td.length ? hm(p.end) : ''
@@ -291,7 +299,7 @@ export function renderHead() {
     fin = hm(p.end)
     if (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)) {
       const diff = Math.round((p.end - d.plannedEnd) / 60000)
-      if (diff >= 3) chip = '+' + diff + ' min'
+      if (diff >= 3) chip = '+' + tx('{n} min', { n: diff })
       $('chip').classList.toggle('bad', diff > 0)
     }
     $('finSub').textContent =
@@ -384,7 +392,7 @@ function renderSectionGoals(secs: SectionGoal[]) {
     box.id = 'secGoals'
     box.className = 'secGoals'
     box.setAttribute('role', 'navigation')
-    box.setAttribute('aria-label', 'Section finish times')
+    box.setAttribute('aria-label', tx('Section finish times'))
     box.addEventListener('click', e => {
       const btn = (e.target as HTMLElement).closest<HTMLElement>('.sgPill')
       if (!btn || !btn.dataset.secEnd) return

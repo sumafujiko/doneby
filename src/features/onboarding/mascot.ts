@@ -4,6 +4,7 @@ import { S } from '../../core/state'
 import { esc } from '../../core/util'
 import { mountSprite, playSprite } from '../../fx/sprite'
 import { MASCOT_SPRITES, type MascotMood } from './mascotArt'
+import { tx } from '../settings/lang'
 
 export { MASCOT_SPRITES, type MascotMood }
 
@@ -40,7 +41,7 @@ export interface MascotDialogueHandle {
  * and stepped text reveal (instant full text when S.RM is true; click to complete reveal).
  */
 export function mountMascotDialogue(host: HTMLElement, opts: MascotDialogueOptions): MascotDialogueHandle {
-  const speaker = opts.speaker ?? 'done/by // guide'
+  const speaker = opts.speaker ?? tx('done/by // guide')
   let curMood: MascotMood = opts.mood ?? 'talk'
   let fullText = opts.text
   let revealTimer = 0
@@ -50,8 +51,12 @@ export function mountMascotDialogue(host: HTMLElement, opts: MascotDialogueOptio
   host.innerHTML =
     '<div class="ob-dlg ob-dlg--' +
     (opts.placement ?? 'top') +
-    '" role="region" aria-label="Onboarding guide">' +
-    '<button type="button" class="ob-port" aria-label="Poke doneby companion">' +
+    '" role="region" aria-label="' +
+    tx('Onboarding guide') +
+    '">' +
+    '<button type="button" class="ob-port" aria-label="' +
+    tx('Poke doneby companion') +
+    '">' +
     '<span class="ob-portSpr"></span>' +
     '</button>' +
     '<div class="ob-dtxt">' +

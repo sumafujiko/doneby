@@ -31,9 +31,8 @@ import {
   dayWindowBounds,
 } from '../../core/timeline'
 import { esc } from '../../core/util'
-import { questSignal } from '../onboarding/quest'
 import { render } from '../render'
-import { t } from '../settings/lang'
+import { t, tx } from '../settings/lang'
 import { resetDayNavPull, shouldShowNowMarker, syncDayNav } from './dayNav'
 import { renderEdge, renderFinishCut, renderFreeBands, renderTicks } from './edges'
 import {
@@ -83,8 +82,7 @@ export const prevDayOf = (date = viewDate()) =>
 export function navigateDay(targetDate: string, dir?: 'down' | 'up', pulled = false): void {
   // the plan creator has no date: no scrolling on into other days
   if (S.drafting) return
-  const tmr = tomorrowDate(),
-    first = firstDayDate()
+  const first = firstDayDate()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) return
   if (targetDate < LIVE_DATE && (!first || targetDate < first)) return
   if (targetDate === viewDate() || S.preview) return
@@ -95,8 +93,6 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up', pulled = fa
   resetDayNavPull(true)
   render()
   syncDayNav()
-  if (targetDate === LIVE_DATE) questSignal('today')
-  else if (targetDate === tmr) questSignal('tomorrow')
   // today pulled in from below opens its earlier hours instead of snapping back to NOW
   if (pulled && direction === 'up')
     requestAnimationFrame(() => {
@@ -155,7 +151,7 @@ function syncNowRootForView(list: HTMLElement, rows: HTMLElement[]): void {
     const nr = document.createElement('div')
     nr.id = 'nowRoot'
     nr.className = 'nowRoot'
-    nr.setAttribute('aria-label', 'Current time on the tree')
+    nr.setAttribute('aria-label', tx('Current time'))
     nr.innerHTML =
       '<div class="nrBar"><span class="nrPill"><i class="gem" aria-hidden="true"><b></b></i><span id="nrLbl">' +
       esc(t('nowRoot')) +

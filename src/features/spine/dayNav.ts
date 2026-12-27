@@ -8,6 +8,7 @@ import { S } from '../../core/state'
 import { loadDay } from '../../core/store'
 import { hm, hmin, parseLocalDate } from '../../core/time'
 import { asElement } from './dom'
+import { shortDay, t, tx } from '../settings/lang'
 
 export type DayNavDir = 'up' | 'down'
 
@@ -177,32 +178,32 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
   if (finishMs !== null) {
     finishText = hm(finishMs)
   } else if (kind === 'past') {
-    finishText = items.length ? doneItems.length + '/' + items.length + ' done' : 'no record'
+    finishText = items.length ? t('doneCount', { n: doneItems.length, m: items.length }) : tx('no record')
   } else if (kind === 'future') {
-    finishText = 'unplanned'
+    finishText = tx('no tasks')
   } else {
-    finishText = 'no tasks'
+    finishText = tx('no tasks')
   }
 
   let wakeSubText = ''
   if (kind === 'past') {
     wakeSubText = day.startedAt
-      ? 'started ' + hm(day.startedAt)
+      ? t('startedAt', { t: hm(day.startedAt) })
       : day.wokeAt
-        ? 'woke ' + hm(day.wokeAt)
+        ? tx('woke {t}', { t: hm(day.wokeAt) })
         : day.planStart
-          ? 'planned ' + hm(day.planStart)
-          : 'past record'
+          ? t('planAt', { t: hm(day.planStart) })
+          : tx('past day')
   } else if (kind === 'future') {
     wakeSubText = day.planStart
-      ? 'starts ' + hm(day.planStart)
+      ? tx('starts {t}', { t: hm(day.planStart) })
       : day.wokeAt
-        ? 'wake ' + hm(day.wokeAt)
-        : 'starts 09:00'
+        ? tx('wake up {t}', { t: hm(day.wokeAt) })
+        : tx('starts {t}', { t: '09:00' })
   }
 
   const bedHas = typeof bedMs === 'number' && isFinite(bedMs)
-  const bedText = bedHas ? hm(bedMs!) : kind === 'past' ? 'no bedtime' : '+ bedtime'
+  const bedText = bedHas ? hm(bedMs!) : kind === 'past' ? tx('no bedtime') : t('addBedtime')
   let bedSubText = ''
   let bedOver = false
 
@@ -212,11 +213,11 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
         const overMin = Math.floor(finishMs / 60000) - Math.floor(bedMs! / 60000)
         if (overMin > 0) {
           bedOver = true
-          bedSubText = hmin(overMin) + ' over'
+          bedSubText = tx('{t} over', { t: hmin(overMin) })
         } else if (overMin < 0) {
-          bedSubText = hmin(-overMin) + ' before bed'
+          bedSubText = tx('{t} before bed', { t: hmin(-overMin) })
         } else {
-          bedSubText = 'on time'
+          bedSubText = tx('on time')
         }
       }
     } else if (kind === 'future') {
@@ -225,14 +226,14 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
         bedOver = overMin > 0
         bedSubText =
           overMin > 0
-            ? hmin(overMin) + ' over'
+            ? tx('{t} over', { t: hmin(overMin) })
             : freeTotalMin > 0
-              ? hmin(freeTotalMin) + ' free'
+              ? tx('{t} free', { t: hmin(freeTotalMin) })
               : overMin < 0
-                ? hmin(-overMin) + ' before bed'
-                : 'on time'
+                ? tx('{t} before bed', { t: hmin(-overMin) })
+                : tx('on time')
       } else if (freeTotalMin > 0) {
-        bedSubText = hmin(Math.max(0, freeTotalMin)) + ' open'
+        bedSubText = tx('{t} free', { t: hmin(Math.max(0, freeTotalMin)) })
       }
     } else {
       if (finishMs !== null) {
@@ -240,14 +241,14 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
         bedOver = overMin > 0
         bedSubText =
           overMin > 0
-            ? hmin(overMin) + ' over'
+            ? tx('{t} over', { t: hmin(overMin) })
             : freeTotalMin > 0
-              ? hmin(freeTotalMin) + ' free'
+              ? tx('{t} free', { t: hmin(freeTotalMin) })
               : overMin < 0
-                ? hmin(-overMin) + ' before bed'
-                : 'on time'
+                ? tx('{t} before bed', { t: hmin(-overMin) })
+                : tx('on time')
       } else if (freeTotalMin > 0) {
-        bedSubText = hmin(Math.max(0, freeTotalMin)) + ' free'
+        bedSubText = tx('{t} free', { t: hmin(Math.max(0, freeTotalMin)) })
       }
     }
   }
@@ -270,11 +271,7 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
 
 /** Short human date label for navigation banners (e.g. "Mon 14 Dec"). */
 export function shortDayNavDate(dateStr: string): string {
-  return parseLocalDate(dateStr).toLocaleDateString('en-IE', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  })
+  return shortDay(parseLocalDate(dateStr))
 }
 
 /** Concise banner summary for a target day. */
@@ -284,11 +281,11 @@ export function formatDayBannerMeta(date: string): string {
   if (date === LIVE_DATE) {
     const ld = liveDay()
     const liveTask = ld.startedAt ? ld.items.find(i => i.status === 'todo' && !i.draft) : null
-    return liveTask ? 'live · ' + title(liveTask) : 'today'
+    return liveTask ? t('nowRoot') + ' · ' + title(liveTask) : tx('today')
   }
-  if (date > LIVE_DATE) return items.length ? items.length + ' planned' : 'empty plan'
+  if (date > LIVE_DATE) return items.length ? tx('{n} planned', { n: items.length }) : tx('nothing planned')
   const done = items.filter(i => i.status === 'done').length
-  return items.length ? done + '/' + items.length + ' done' : 'no record'
+  return items.length ? t('doneCount', { n: done, m: items.length }) : tx('no record')
 }
 
 // ---- DOM controller state ----
@@ -349,9 +346,9 @@ function removeLegacyOverscroll() {
 }
 
 function tagForDate(date: string, dir: DayNavDir): string {
-  if (date === LIVE_DATE) return 'TODAY'
-  if (date === tomorrowDate()) return 'TOMORROW'
-  return dir === 'up' ? 'PREVIOUS DAY' : 'NEXT DAY'
+  if (date === LIVE_DATE) return tx('TODAY')
+  if (date === tomorrowDate()) return tx('TOMORROW')
+  return tx(dir === 'up' ? 'PREVIOUS DAY' : 'NEXT DAY')
 }
 
 /** Sync top/bottom off-screen navigation banners with current prev/next days and remove legacy seams. */
@@ -384,8 +381,7 @@ export function syncDayNav(): void {
       const btn = el.querySelector<HTMLButtonElement>('.dnBtn')!
       btn.setAttribute(
         'aria-label',
-        (dir === 'up' ? 'Go to previous day: ' : 'Go to next day: ') +
-          dateLbl +
+        tx(dir === 'up' ? 'Day before: {day}' : 'Next day: {day}', { day: dateLbl }) +
           (meta ? ' (' + meta + ')' : ''),
       )
     }
@@ -419,9 +415,9 @@ function paintBanner(
     if (!pulling) {
       hint.textContent = restHint(dir)
     } else if (m.armed) {
-      hint.textContent = source === 'touch' ? 'release to open' : 'keep scrolling'
+      hint.textContent = tx(source === 'touch' ? 'release to open' : 'keep scrolling')
     } else {
-      hint.textContent = source === 'touch' ? 'pull further' : 'keep scrolling'
+      hint.textContent = tx(source === 'touch' ? 'pull further' : 'keep scrolling')
     }
   }
   if (immediate) {
@@ -450,12 +446,22 @@ function commitNav(target: string, dir: DayNavDir, pulled = false) {
   syncDayNav()
 }
 
+/** Something lies over the plan: a sheet, a popover, the choices bubble, stats, the first-visit pages. */
 function isModalOrOverlayOpen(): boolean {
   const sheet = document.getElementById('sheet')
   if (sheet && !sheet.hidden) return true
-  if (document.querySelector('.pop:not([hidden]), .ld-root, .ob-root, #landing:not([hidden])')) return true
+  if (
+    document.querySelector(
+      '.pop:not([hidden]), .tpop, .bub, .stats:not([hidden]), .ld-root, .ob-root, #landing:not([hidden])',
+    )
+  )
+    return true
   return false
 }
+
+/** The same, or the list drawer on a phone. */
+export const isOverlayOpen = () =>
+  isModalOrOverlayOpen() || !(document.getElementById('pscrim')?.hidden ?? true)
 
 function isEditableTarget(target: EventTarget | null): boolean {
   const el = asElement(target)

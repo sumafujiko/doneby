@@ -1,7 +1,7 @@
 /* Saved unfinished draft leaf (.row.draft) and its activity-picker speech bubble (.bub) (spine/create.ts). */
 @layer look {
   .row.draft.bubOpen {
-    z-index: 8;
+    z-index: 5; /* over the other rows, under the sticky plan bar (6) */
   }
   .row.draft > .node {
     background: var(--acc);

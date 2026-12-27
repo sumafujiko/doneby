@@ -16,7 +16,7 @@ import { computeStats, rangeDates, type DayStat, type Group, type Stats } from '
 import { listDays } from '../../core/store'
 import { eur, hm, hmin } from '../../core/time'
 import { localeTag } from '../../core/i18n'
-import { curLang, t } from '../settings/lang'
+import { curLang, t, tx } from '../settings/lang'
 import type { Day } from '../../core/types'
 import { $, esc, q } from '../../core/util'
 import { levelFromXP, totalXP } from '../../core/xp'
@@ -59,7 +59,7 @@ export function openStats(focus?: StatsFocus) {
     el.className = 'stats'
     el.setAttribute('role', 'dialog')
     el.setAttribute('aria-modal', 'true')
-    el.setAttribute('aria-label', 'Stats')
+    el.setAttribute('aria-label', t('statsTitle'))
     document.body.appendChild(el)
     let rt = 0
     addEventListener('resize', () => {
@@ -122,42 +122,48 @@ function draw() {
     '</h2>' +
     '<div class="chips" id="stR">' +
     RANGES.map(
-      ([l, n]) => '<button data-n="' + n + '" aria-pressed="' + (n === range) + '">' + l + '</button>',
+      ([l, n]) => '<button data-n="' + n + '" aria-pressed="' + (n === range) + '">' + tx(l) + '</button>',
     ).join('') +
-    '</div><button id="stX" class="stx" aria-label="Close stats">×</button></header>' +
+    '</div><button id="stX" class="stx" aria-label="' +
+    tx('Close stats') +
+    '">×</button></header>' +
     xpCard(xp) +
     calendarCard(map, streaks) +
     (pickedDate ? snapshotCard(pickedDate, map.get(pickedDate)) : '') +
     (used.length
       ? '<div class="tiles4">' +
         tile(
-          'time spent',
+          tx('time spent'),
           hmin(st.minutes),
-          used.length + ' day' + (used.length > 1 ? 's' : '') + ' with something done',
+          tx(used.length === 1 ? 'on {n} day' : 'on {n} days', { n: used.length }),
         ) +
         tile(
-          'cards done',
+          tx('tasks done'),
           String(st.done),
-          total ? Math.round((st.done / total) * 100) + '% of ' + total + ' planned' : '',
+          total ? tx('{p}% of {n} planned', { p: Math.round((st.done / total) * 100), n: total }) : '',
         ) +
         tile(
-          'streak',
-          streaks.current + 'd',
-          'best ' + streaks.longest + 'd · ' + streaks.activeDays + ' active',
+          tx('streak'),
+          tx(streaks.current === 1 ? '{n} day' : '{n} days', { n: streaks.current }),
+          tx('best {n}d · {m} days with something done', { n: streaks.longest, m: streaks.activeDays }),
         ) +
         tile(
-          'done by vs plan',
-          avgLate === null ? '–' : (avgLate > 0 ? '+' : avgLate < 0 ? '−' : '±') + Math.abs(avgLate) + ' min',
+          tx('finish vs plan'),
           avgLate === null
-            ? 'finish a day to see this'
-            : 'on average, over ' + lates.length + ' finished day' + (lates.length > 1 ? 's' : ''),
+            ? '–'
+            : (avgLate > 0 ? '+' : avgLate < 0 ? '−' : '±') + tx('{n} min', { n: Math.abs(avgLate) }),
+          avgLate === null
+            ? tx('finish a day to see this')
+            : tx(lates.length === 1 ? 'over {n} finished day' : 'on average, over {n} finished days', {
+                n: lates.length,
+              }),
         ) +
         '</div>' +
-        card('time per day', perDay(st.days)) +
-        card('time by module', bars(st.modules, 'mod')) +
+        card(tx('time per day'), perDay(st.days)) +
+        card(tx('time by activity'), bars(st.modules, 'mod')) +
         (numTotals.length
           ? card(
-              'universal detail totals',
+              tx('totals of your details'),
               '<div class="dtot">' +
                 numTotals
                   .map(
@@ -176,13 +182,19 @@ function draw() {
                 '</div>',
             )
           : '') +
-        (st.details.length ? card('by detail · the book, the deck…', bars(st.details, 'det')) : '') +
+        (st.details.length ? card(tx('by detail · the book, the project…'), bars(st.details, 'det')) : '') +
         (lates.length
-          ? card('finished vs planned · minutes late (up) or early (down)', lateChart(st.days))
+          ? card(tx('finished vs planned · minutes late (up) or early (down)'), lateChart(st.days))
           : '') +
         table(st) +
-        '<div class="opts"><button id="stOut">Export these days (.doneby.json)<small>plan, log and modules, for an AI or a backup</small></button></div>'
-      : '<p class="hint stEmpty">Nothing logged in this range yet. Tick off a few cards and come back.</p>') +
+        '<div class="opts"><button id="stOut">' +
+        tx('Export these days (.doneby.json)') +
+        '<small>' +
+        tx('plan, log and activities, for an AI or a backup') +
+        '</small></button></div>'
+      : '<p class="hint stEmpty">' +
+        tx('Nothing logged in this range yet. Tick off a few tasks and come back.') +
+        '</p>') +
     '</div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
   q('#stX', el!).onclick = closeStats
   q('#calPrev', el!).onclick = () => {
@@ -236,7 +248,7 @@ function draw() {
           JSON.stringify(allFile(ds), null, 2),
         )
       )
-        out.innerHTML = 'Exported ' + PX_CHECK
+        out.innerHTML = tx('Exported') + ' ' + PX_CHECK
     }
   bindTips()
 }
@@ -258,7 +270,11 @@ const short = (date: string) => {
   return d + '/' + m
 }
 
-const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+/** Mon … Sun in the app's language (4 January 2021 was a Monday). */
+const weekdays = () =>
+  Array.from({ length: 7 }, (_, i) =>
+    new Date(2021, 0, 4 + i).toLocaleDateString(localeTag(curLang()), { weekday: 'short' }),
+  )
 
 /** Crisp Level & XP pixel card at the top of Stats. */
 function xpCard(xp: ReturnType<typeof levelFromXP>) {
@@ -266,19 +282,19 @@ function xpCard(xp: ReturnType<typeof levelFromXP>) {
   const span = xp.nextLevelXp - xp.curLevelXp
   const toNext = Math.max(0, xp.nextLevelXp - xp.xp)
   return (
-    '<section class="scard xpCard" id="xpCard" tabindex="-1" aria-label="Level and XP">' +
+    '<section class="scard xpCard" id="xpCard" tabindex="-1" aria-label="' +
+    tx('Level and XP') +
+    '">' +
     '<div class="xpTop">' +
     '<div class="xpBadge">LV ' +
     xp.level +
     '</div>' +
     '<div class="xpMain"><b>' +
-    esc(xp.title) +
+    esc(tx(xp.title)) +
     '</b><small>' +
     xp.xp +
-    ' total XP · ' +
-    toNext +
-    ' XP to LV ' +
-    (xp.level + 1) +
+    ' XP · ' +
+    tx('{n} XP to level {m}', { n: toNext, m: xp.level + 1 }) +
     '</small></div>' +
     '<div class="xpFrac">' +
     inLevel +
@@ -306,16 +322,26 @@ function calendarCard(byDate: Map<string, Day>, streaks: ReturnType<typeof compu
     '<section class="scard calCard" id="calCard" tabindex="-1"><div class="calHead"><h3>' +
     esc(t('calendarTitle')) +
     '</h3>' +
-    '<div class="calNav"><button id="calPrev" aria-label="Previous month">&#8249;</button><b>' +
+    '<div class="calNav"><button id="calPrev" aria-label="' +
+    tx('Previous month') +
+    '">&#8249;</button><b>' +
     esc(monthLabel) +
-    '</b><button id="calNext" aria-label="Next month">&#8250;</button></div>' +
-    '<div class="calStreak"><span>streak <b>' +
+    '</b><button id="calNext" aria-label="' +
+    tx('Next month') +
+    '">&#8250;</button></div>' +
+    '<div class="calStreak"><span>' +
+    tx('streak') +
+    ' <b>' +
     streaks.current +
-    'd</b></span><span>best <b>' +
+    'd</b></span><span>' +
+    tx('best') +
+    ' <b>' +
     streaks.longest +
     'd</b></span></div></div>' +
     '<div class="calDow">' +
-    DOW.map(d => '<span>' + d + '</span>').join('') +
+    weekdays()
+      .map(d => '<span>' + d + '</span>')
+      .join('') +
     '</div><div class="calGrid">' +
     cells
       .map(c => {
@@ -326,11 +352,11 @@ function calendarCard(byDate: Map<string, Day>, streaks: ReturnType<typeof compu
         const isFuturePlanned = s.kind === 'future-planned'
         const ariaDesc = s.isFuture
           ? isFuturePlanned
-            ? ': ' + s.planned + ' planned (upcoming)'
-            : ': upcoming, nothing planned'
+            ? ': ' + tx('{n} planned', { n: s.planned })
+            : ': ' + tx('nothing planned')
           : h.done
-            ? ': ' + h.done + ' done, ' + hmin(h.minutes)
-            : ': no activity'
+            ? ': ' + tx('{n} done', { n: h.done }) + ', ' + hmin(h.minutes)
+            : ': ' + tx('no record')
         return (
           '<button class="calday lvl-' +
           h.level +
@@ -368,7 +394,7 @@ const openDayBtn = (date: string, empty: boolean) =>
     : '<button type="button" class="snapOpen" id="snapOpen" data-date="' +
       esc(date) +
       '">' +
-      (date === DATE ? 'back to today' : empty ? 'plan this day' : 'open this day') +
+      (date === DATE ? t('backToToday') : tx(empty ? 'plan this day' : 'open this day')) +
       ' ›</button>'
 
 /** Read-only snapshot of one selected day (past record or upcoming plan; never mutates saved data). */
@@ -377,7 +403,14 @@ function snapshotCard(date: string, d?: Day) {
   const h = s.heat
   const isTomorrow = date === shiftDate(DATE, 1)
   const label =
-    dlabel(date) + (date === DATE ? ' · today' : isTomorrow ? ' · tomorrow' : s.isFuture ? ' · upcoming' : '')
+    dlabel(date) +
+    (date === DATE
+      ? ' · ' + tx('today')
+      : isTomorrow
+        ? ' · ' + t('tomorrow')
+        : s.isFuture
+          ? ' · ' + tx('upcoming')
+          : '')
   const visibleItems = (d?.items || []).filter(i => !i.draft && (!s.isFuture || i.status !== 'dropped'))
   const hasRecord =
     !!d &&
@@ -390,11 +423,11 @@ function snapshotCard(date: string, d?: Day) {
       '" id="snapCard"><div class="snapH"><h3>' +
       esc(label) +
       '</h3><span>' +
-      (s.isFuture ? 'upcoming' : 'nothing saved') +
+      tx(s.isFuture ? 'upcoming' : 'nothing saved') +
       '</span></div><p class="hint">' +
       (s.isFuture || date === DATE
-        ? 'Nothing planned for this day yet.'
-        : 'Nothing was recorded on this day.') +
+        ? tx('Nothing planned for this day yet.')
+        : tx('Nothing was recorded on this day.')) +
       '</p>' +
       openDayBtn(date, true) +
       '</section>'
@@ -403,17 +436,19 @@ function snapshotCard(date: string, d?: Day) {
 
   const meta = s.isFuture
     ? [
-        s.planned + ' planned',
+        tx('{n} planned', { n: s.planned }),
         s.plannedMinutes ? hmin(s.plannedMinutes) : '',
-        d!.bed ? 'bed ' + hm(d!.bed) : '',
+        d!.bed ? tx('bed {t}', { t: hm(d!.bed) }) : '',
       ]
         .filter(Boolean)
         .join(' · ')
     : [
-        d!.wokeAt ? 'woke ' + hm(d!.wokeAt) : '',
-        d!.startedAt ? 'started ' + hm(d!.startedAt) : '',
-        d!.plannedEnd ? 'planned end ' + hm(d!.plannedEnd) : '',
-        h.done ? h.done + '/' + h.total + ' done · ' + hmin(h.minutes) : h.total + ' planned',
+        d!.wokeAt ? tx('woke {t}', { t: hm(d!.wokeAt) }) : '',
+        d!.startedAt ? t('startedAt', { t: hm(d!.startedAt) }) : '',
+        d!.plannedEnd ? tx('planned end {t}', { t: hm(d!.plannedEnd) }) : '',
+        h.done
+          ? t('doneCount', { n: h.done, m: h.total }) + ' · ' + hmin(h.minutes)
+          : tx('{n} planned', { n: h.total }),
       ]
         .filter(Boolean)
         .join(' · ')
@@ -447,10 +482,8 @@ function snapshotCard(date: string, d?: Day) {
     .join('')
   const cof =
     !s.isFuture && d!.coffee && d!.coffee.length
-      ? '<p class="snapMeta">Coffee log: ' +
-        d!.coffee.length +
-        ' cup' +
-        (d!.coffee.length > 1 ? 's' : '') +
+      ? '<p class="snapMeta">' +
+        tx('coffee: {n}', { n: d!.coffee.length }) +
         ' · ' +
         eur(d!.coffee.reduce((a, c) => a + (c.p || 0), 0)) +
         '</p>'
@@ -462,7 +495,7 @@ function snapshotCard(date: string, d?: Day) {
     (s.isFuture ? ' future' : '') +
     '" id="snapCard"><div class="snapH"><h3>' +
     esc(label) +
-    (s.isFuture ? ' <em class="snapBadge">planned</em>' : '') +
+    (s.isFuture ? ' <em class="snapBadge">' + tx('planned') + '</em>' : '') +
     '</h3><span>' +
     esc(meta) +
     '</span></div>' +
@@ -539,15 +572,14 @@ function perDay(ds: DayStat[]) {
       esc(
         dlabel(d.date) +
           '|' +
-          (d.minutes ? hmin(d.minutes) : 'nothing') +
+          (d.minutes ? hmin(d.minutes) : tx('nothing')) +
           '|' +
-          d.done +
-          ' done' +
-          (d.dropped ? ', ' + d.dropped + ' skipped' : ''),
+          tx('{n} done', { n: d.done }) +
+          (d.dropped ? ', ' + tx('{n} skipped', { n: d.dropped }) : ''),
       ) +
       '"/>'
   })
-  return svg(W, H + 22, g, 'Time spent per day')
+  return svg(W, H + 22, g, tx('time per day'))
 }
 
 /** Finished minus planned, per finished day: accent up for late, muted down for early, zero line in ink. */
@@ -609,14 +641,14 @@ function lateChart(ds: DayStat[]) {
         dlabel(d.date) +
           '|' +
           (d.late > 0
-            ? d.late + ' min later than planned'
+            ? tx('{n} min later than planned', { n: d.late })
             : d.late < 0
-              ? -d.late + ' min earlier than planned'
-              : 'right on plan'),
+              ? tx('{n} min earlier than planned', { n: -d.late })
+              : tx('right on plan')),
       ) +
       '"/>'
   })
-  return svg(W, H + 4, g, 'Finished compared with the plan, per day')
+  return svg(W, H + 4, g, tx('finish vs plan'))
 }
 
 /** Horizontal bars, longest first; the label and value sit outside the bar so they never clip. */
@@ -634,13 +666,10 @@ function bars(gs: Group[], kind: string) {
               '|' +
               hmin(g.minutes) +
               '|' +
-              g.done +
-              ' done' +
-              (g.reps ? ' · ' + g.reps + ' reps' : '') +
+              tx('{n} done', { n: g.done }) +
+              (g.reps ? ' · ' + tx('{n} sets', { n: g.reps }) : '') +
               ' · ' +
-              g.days +
-              ' day' +
-              (g.days > 1 ? 's' : ''),
+              tx(g.days === 1 ? '{n} day' : '{n} days', { n: g.days }),
           ) +
           '" tabindex="0"><span class="hl">' +
           esc(g.label) +
@@ -653,11 +682,7 @@ function bars(gs: Group[], kind: string) {
       .join('') +
     '</ol>' +
     (gs.length > top.length
-      ? '<p class="hint">+ ' +
-        (gs.length - top.length) +
-        ' more ' +
-        (kind === 'mod' ? 'modules' : 'details') +
-        ' in the table below</p>'
+      ? '<p class="hint">+ ' + tx('{n} more in the table below', { n: gs.length - top.length }) + '</p>'
       : '')
   )
 }
@@ -688,9 +713,21 @@ function niceStep(max: number) {
 function table(st: Stats) {
   const rows = st.log.filter(e => e.status === 'done' || (e.repsDone || 0) > 0)
   return (
-    '<details class="stbl"><summary>Show as a table (' +
-    rows.length +
-    ' cards)</summary><div class="tw"><table><thead><tr><th>date</th><th>card</th><th>details</th><th>status</th><th>planned</th><th>took</th></tr></thead><tbody>' +
+    '<details class="stbl"><summary>' +
+    tx('Show as a table ({n})', { n: rows.length }) +
+    '</summary><div class="tw"><table><thead><tr><th>' +
+    tx('date') +
+    '</th><th>' +
+    tx('task') +
+    '</th><th>' +
+    tx('details') +
+    '</th><th>' +
+    tx('status') +
+    '</th><th>' +
+    tx('planned') +
+    '</th><th>' +
+    tx('took') +
+    '</th></tr></thead><tbody>' +
     rows
       .map(
         e =>

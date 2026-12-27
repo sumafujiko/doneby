@@ -81,8 +81,8 @@ test('summarizeCompletedDay compares finish time vs bedtime across early, on-tim
   assert.equal(early.deltaMin, -60)
   assert.equal(early.status, 'early')
   assert.equal(early.badge, 'BEFORE BED')
-  assert.equal(early.statusLabel, '1h before bedtime')
-  assert.equal(early.shortDelta, '1h early')
+  assert.equal(early.span + '|' + early.statusLabel, '1h|{t} before bedtime')
+  assert.equal(early.shortDelta, '{t} early')
 
   // Boundary checks around ±ON_TIME_TOLERANCE_MIN (5m)
   const justEarly = summarizeCompletedDay({
@@ -112,8 +112,8 @@ test('summarizeCompletedDay compares finish time vs bedtime across early, on-tim
   assert.equal(late.status, 'late')
   assert.equal(late.deltaMin, 15)
   assert.equal(late.badge, 'PAST BEDTIME')
-  assert.equal(late.statusLabel, '15m past bedtime')
-  assert.equal(late.shortDelta, '15m past')
+  assert.equal(late.span + '|' + late.statusLabel, '15m|{t} past bedtime')
+  assert.equal(late.shortDelta, '{t} past')
 })
 
 test('summarizeCompletedDay falls back to plannedEndMs, then none when no target is set', () => {
@@ -123,13 +123,13 @@ test('summarizeCompletedDay falls back to plannedEndMs, then none when no target
   assert.equal(earlyPlan.targetKind, 'planned')
   assert.equal(earlyPlan.status, 'early')
   assert.equal(earlyPlan.badge, 'FINISHED EARLY')
-  assert.equal(earlyPlan.statusLabel, '20m ahead of target')
+  assert.equal(earlyPlan.span + '|' + earlyPlan.statusLabel, '20m|{t} ahead of plan')
 
   const latePlan = summarizeCompletedDay({ items, plannedEndMs: BASE - 25 * MIN })
   assert.equal(latePlan.targetKind, 'planned')
   assert.equal(latePlan.status, 'late')
-  assert.equal(latePlan.badge, 'PAST TARGET')
-  assert.equal(latePlan.statusLabel, '25m past target')
+  assert.equal(latePlan.badge, 'LATER THAN PLANNED')
+  assert.equal(latePlan.span + '|' + latePlan.statusLabel, '25m|{t} past plan')
 
   const noTarget = summarizeCompletedDay({ items: [mk({ id: 'a', m: 30, status: 'done' })], nowMs: BASE })
   assert.equal(noTarget.targetKind, 'none')

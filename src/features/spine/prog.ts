@@ -19,7 +19,7 @@ import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { repsDoneOf } from '../../core/reps'
 import { ADD_EARLIER, openAdd } from '../sheets/add'
-import { t } from '../settings/lang'
+import { t, tx } from '../settings/lang'
 import { spineOffsetAt, spineSVG } from '../../core/branch'
 import { treeStyleId } from '../../core/themes'
 import { nowDividerIndex } from '../../core/timeline'
@@ -215,7 +215,7 @@ export function repTick() {
     )
     .forEach(s => {
       s.style.setProperty('--p', p.toFixed(1) + '%')
-      s.dataset.tip = 'rep ' + (k + 1) + ' of ' + (c.reps || 0) + ' · ' + Math.round(p) + '%'
+      s.dataset.tip = tx('set {n} of {m}', { n: k + 1, m: c.reps || 0 }) + ' · ' + Math.round(p) + '%'
     })
 }
 
@@ -264,7 +264,7 @@ export function keepNowRoot(
     nr = document.createElement('div')
     nr.id = 'nowRoot'
     nr.className = 'nowRoot'
-    nr.setAttribute('aria-label', 'Current time on the tree')
+    nr.setAttribute('aria-label', tx('Current time'))
     nr.innerHTML =
       '<div class="nrBar"><span class="nrPill"><i class="gem" aria-hidden="true"><b></b></i><span id="nrLbl">' +
       esc(t('nowRoot')) +

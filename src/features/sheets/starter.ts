@@ -16,6 +16,7 @@ import { $, esc } from '../../core/util'
 import { render } from '../render'
 import { addChoices, addTemplate, openAdd } from './add'
 import { box, closeSheet, openSheet, shake } from './sheet'
+import { tx } from '../settings/lang'
 
 const MAX = 12
 const CUSTOM_MIN = 30
@@ -54,14 +55,32 @@ export function openStarter() {
 
 function countStep() {
   box.innerHTML =
-    '<div class="stHead"><span class="stTag">// quick day builder</span><h4>How many tasks today?</h4>' +
-    '<p class="hint">Build a quick multi-task plan, or pick one activity at a time.</p></div>' +
-    '<div class="stN"><button id="stM" aria-label="One fewer">−</button><b id="stV" aria-live="polite">' +
+    '<div class="stHead"><span class="stTag">' +
+    tx('// quick day builder') +
+    '</span><h4>' +
+    tx('How many tasks today?') +
+    '</h4>' +
+    '<p class="hint">' +
+    tx('Build a quick multi-task plan, or pick one activity at a time.') +
+    '</p></div>' +
+    '<div class="stN"><button id="stM" aria-label="' +
+    tx('One fewer') +
+    '">−</button><b id="stV" aria-live="polite">' +
     n +
-    '</b><button id="stP" aria-label="One more">+</button></div>' +
+    '</b><button id="stP" aria-label="' +
+    tx('One more') +
+    '">+</button></div>' +
     '<div class="chips stQ">' +
     [1, 2, 3, 4, 5].map(v => '<button data-v="' + v + '">' + v + '</button>').join('') +
-    '</div><div class="opts"><button class="p" id="stGo">Next ›</button><button id="stOne">Pick one activity instead<small>sizes, reps, custom &amp; saved groups</small></button><button id="stX">Cancel</button></div>'
+    '</div><div class="opts"><button class="p" id="stGo">' +
+    tx('Next ›') +
+    '</button><button id="stOne">' +
+    tx('Pick one activity instead') +
+    '<small>' +
+    tx('sizes, sets, custom & saved groups') +
+    '</small></button><button id="stX">' +
+    tx('Cancel') +
+    '</button></div>'
   const paint = () => {
     $('stV').textContent = String(n)
     box
@@ -91,10 +110,16 @@ function tasksStep() {
   const atOf = (p: Pick) => (p.at ? atDate(p.at, viewDate()) : undefined)
 
   box.innerHTML =
-    '<div class="stHead"><span class="stTag">// loadout</span><h4>What are they?</h4>' +
-    '<p class="hint">Pick a tile or type your own. ' +
-    (askFirst ? 'Set when the first one starts; ' : '') +
-    'the rest follow on (change one to pin it).</p></div><div class="stL">' +
+    '<div class="stHead"><span class="stTag">' +
+    tx('// loadout') +
+    '</span><h4>' +
+    tx('What are they?') +
+    '</h4>' +
+    '<p class="hint">' +
+    tx('Pick a tile or type your own.') +
+    ' ' +
+    tx(askFirst ? 'Set when the first one starts; the rest follow on.' : 'They follow one after the other.') +
+    '</p></div><div class="stL">' +
     picks
       .map(
         (_, i) =>
@@ -104,19 +129,25 @@ function tasksStep() {
           String(i + 1).padStart(2, '0') +
           '</span>' +
           (i === 0 && askFirst
-            ? '<label class="stAt first">starts<input class="stTime" ' +
+            ? '<label class="stAt first">' +
+              tx('starts') +
+              '<input class="stTime" ' +
               clockAttrs() +
               ' value="' +
               hm(first) +
-              '" aria-label="When the first task starts (24h)"></label>'
-            : '<label class="stAt"><span class="stSug">about</span><input class="stTime" ' +
+              '" aria-label="' +
+              tx('When the first task starts (24h)') +
+              '"></label>'
+            : '<label class="stAt"><span class="stSug">' +
+              tx('about') +
+              '</span><input class="stTime" ' +
               clockAttrs() +
-              ' aria-label="Task ' +
-              (i + 1) +
-              ' start (suggested; change it to pin)"></label>') +
-          '</div><div class="stTiles" role="group" aria-label="Task ' +
-          (i + 1) +
-          ' activity">' +
+              ' aria-label="' +
+              tx('Task {n}: start time', { n: i + 1 }) +
+              '"></label>') +
+          '</div><div class="stTiles" role="group" aria-label="' +
+          tx('Task {n}', { n: i + 1 }) +
+          '">' +
           tiles
             .map(
               (c, k) =>
@@ -131,12 +162,18 @@ function tasksStep() {
                 'm</small></button>',
             )
             .join('') +
-          '</div><input class="stName" placeholder="or type your own task" aria-label="Task ' +
-          (i + 1) +
-          ' name"></div>',
+          '</div><input class="stName" placeholder="' +
+          tx('or type your own task') +
+          '" aria-label="' +
+          tx('Task {n}: name', { n: i + 1 }) +
+          '"></div>',
       )
       .join('') +
-    '</div><div class="opts"><button class="p" id="stGo">Build my tree</button><button id="stBk">‹ Back</button></div>'
+    '</div><div class="opts"><button class="p" id="stGo">' +
+    tx('Build my tree') +
+    '</button><button id="stBk">' +
+    tx('‹ Back') +
+    '</button></div>'
 
   const rows = [...box.querySelectorAll<HTMLElement>('.stT')]
   /** show each task's start: the first as set, the rest as live suggestions (unless pinned by hand) */
@@ -217,14 +254,28 @@ export function askFirstStart() {
   if (hasFirstStart()) return
   const def = defaultFirstStart()
   box.innerHTML =
-    '<div class="stHead"><span class="stTag">// start</span><h4>When does your first activity start?</h4>' +
-    '<p class="hint">Asked once for this day. The rest follow on from each activity’s length and breaks.</p></div>' +
-    '<label class="stAt first big">starts<input class="stTime" id="fsT" ' +
+    '<div class="stHead"><span class="stTag">' +
+    tx('// start') +
+    '</span><h4>' +
+    tx('When does your first activity start?') +
+    '</h4>' +
+    '<p class="hint">' +
+    tx('Asked once for this day. The rest follow on from each activity’s length and breaks.') +
+    '</p></div>' +
+    '<label class="stAt first big">' +
+    tx('starts') +
+    '<input class="stTime" id="fsT" ' +
     clockAttrs() +
     ' value="' +
     hm(def) +
-    '" aria-label="First activity start (24h)"></label>' +
-    '<div class="opts"><button class="p" id="fsGo">Set start</button><button id="fsX">Later</button></div>'
+    '" aria-label="' +
+    tx('First activity start (24h)') +
+    '"></label>' +
+    '<div class="opts"><button class="p" id="fsGo">' +
+    tx('Set start') +
+    '</button><button id="fsX">' +
+    tx('Later') +
+    '</button></div>'
   openSheet()
   $('fsGo').onclick = () => {
     const v = ($('fsT') as HTMLInputElement).value

@@ -145,15 +145,21 @@
   .more[aria-expanded='true']::after {
     border-color: color-mix(in srgb, var(--acc) 70%, transparent);
   }
+  /* an icon with its name under it */
   .more {
+    align-content: center;
+    gap: 4px;
     min-height: 40px;
-    width: 44px;
-    padding: 0;
-    font:
-      700 16px 'Space Mono',
-      monospace;
+    min-width: 44px;
+    padding: 0 8px;
     color: var(--mut);
-    letter-spacing: 1px;
+  }
+  .hdName {
+    font:
+      500 10px/1 'Space Grotesk',
+      sans-serif;
+    letter-spacing: 0;
+    white-space: nowrap;
   }
   .hero {
     position: relative;
@@ -567,8 +573,8 @@
   }
   @media (max-width: 520px) {
     .more {
-      width: 36px;
-      min-height: 36px;
+      min-width: 36px;
+      padding: 0 4px;
     }
     .xpHud {
       min-height: 36px;
@@ -579,13 +585,9 @@
     .xpHudNum {
       display: none;
     }
-    .top.stuck .xpHud {
-      min-width: 58px;
-      padding: 4px 6px;
-    }
-    .top.stuck .more {
-      width: 34px;
-      min-height: 34px;
+    /* scrolled, the finish time joins the logo and takes the level's place */
+    .top.stuck:has(#miniT:not([hidden])) .xpHud {
+      display: none;
     }
   }
 

@@ -4,6 +4,7 @@ import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { $ } from '../../core/util'
 import { render } from '../render'
+import { tx } from '../settings/lang'
 
 /* notes: raw text is the source; a tidy version is made automatically */
 export let listening = false,
@@ -78,7 +79,7 @@ export async function connectDictation() {
     S.dict.onState(({ state }: { state: string }) => {
       listening = state === 'listening'
       $('mic').setAttribute('aria-pressed', String(listening))
-      $('mic').textContent = listening ? 'Stop' : 'Speak'
+      $('mic').textContent = listening ? tx('Stop') : tx('Speak')
       if (listening) {
         base = $('wrapNote').value
         if (base && !/\s$/.test(base)) base += ' '

@@ -15,12 +15,13 @@ import { openModule, openModules } from '../modules/modules'
 import { openPlans } from '../plans/plans'
 import { closePopover, openPopover, visibleAnchor } from './popover'
 import { bindPressGroup, bindSheetTabs, chipRow, closeSheet, sheet, stepper } from './sheet'
+import { t as label, tx } from '../settings/lang'
 
 const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'anchor' }
 const SIZE_HINT: Record<Size, string> = {
-  minor: 'small · a quick thing, no reps',
+  minor: 'small · a quick thing, no sets',
   mid: 'medium · the usual',
-  major: 'big · one of the main things today, can have reps',
+  major: 'big · one of the main things today, can have sets',
   xl: 'anchor · the one thing the day is about',
 }
 /** A pixel chevron: open the details. */
@@ -111,7 +112,7 @@ export function addTemplate(t: CardTpl, afterId?: string) {
 const needsReps = (t: CardTpl) => t.k === 'read' // Reading is reps by nature
 const lenAtSize = (t: CardTpl, w: Size) => {
   const r = sizeAllowsReps(w) ? t.reps : undefined
-  return (r ? r + '×' : '') + t.m + ' min'
+  return (r ? r + '×' : '') + tx('{n} min', { n: t.m })
 }
 
 /** A template at the chosen size: small drops the reps (it is one task). */
@@ -137,8 +138,8 @@ function addTileHTML(x: CardTpl, i: number, w: Size) {
     lenAtSize(x, w) +
     '</span></button><button class="tx" data-i="' +
     i +
-    '" aria-expanded="false" aria-label="Details for ' +
-    esc(x.t) +
+    '" aria-expanded="false" aria-label="' +
+    tx('Details for {name}', { name: esc(x.t) }) +
     '">' +
     CHEV +
     '</button></div>'
@@ -147,42 +148,87 @@ function addTileHTML(x: CardTpl, i: number, w: Size) {
 
 function addSheetHTML(activeTab: 'general' | 'create', w: Size, gen: CardTpl[], yours: CardTpl[]) {
   return (
-    '<div class="addtabs" role="tablist" aria-label="Add activity">' +
+    '<div class="addtabs" role="tablist" aria-label="' +
+    tx('Add activity') +
+    '">' +
     '<button role="tab" id="atGen" data-tab="general" aria-selected="' +
     (activeTab === 'general') +
     '" aria-controls="apGen" tabindex="' +
     (activeTab === 'general' ? 0 : -1) +
-    '">General</button>' +
+    '">' +
+    tx('General') +
+    '</button>' +
     '<button role="tab" id="atOwn" data-tab="create" aria-selected="' +
     (activeTab === 'create') +
     '" aria-controls="apOwn" tabindex="' +
     (activeTab === 'create' ? 0 : -1) +
-    '">Create your own</button>' +
+    '">' +
+    tx('Create your own') +
+    '</button>' +
     '</div>' +
-    '<div class="lab">1 · size</div>' +
-    chipRow('aW', ['minor', 'mid', 'major', 'xl'], w, v => SIZE_LAB[v as Size]) +
+    '<div class="lab">' +
+    tx('1 · size') +
+    '</div>' +
+    chipRow('aW', ['minor', 'mid', 'major', 'xl'], w, v => tx(SIZE_LAB[v as Size])) +
     '<p class="hint" id="aWh">' +
-    SIZE_HINT.mid +
+    tx(SIZE_HINT.mid) +
     '</p>' +
     '<div class="addpanel" role="tabpanel" id="apGen" aria-labelledby="atGen"' +
     (activeTab === 'general' ? '' : ' hidden') +
-    '><div class="lab">2 · general</div>' +
+    '><div class="lab">' +
+    tx('2 · general') +
+    '</div>' +
     (gen.length
       ? '<div class="tiles">' + gen.map((x, i) => addTileHTML(x, i, w)).join('') + '</div>'
-      : '<p class="hint">Every built-in activity is already on today’s plan.</p>') +
-    '<div class="opts"><button class="p" id="cCustom">+ Create custom activity<small>name, icon, length and reps · saved to your activities</small></button><button id="cGrp">&#9707; Drop a tree group or saved plan<small>e.g. Morning routine, Focus block, or your saved plans</small></button><button id="cImp">Paste a plan from an AI<small>a .doneby.json file or its text</small></button></div></div>' +
+      : '<p class="hint">' + tx('Every built-in activity is already on today’s plan.') + '</p>') +
+    '<div class="opts"><button class="p" id="cCustom">' +
+    tx('+ Create custom activity') +
+    '<small>' +
+    tx('name, icon, length and sets · saved to your activities') +
+    '</small></button><button id="cGrp">' +
+    '◫ ' +
+    tx('Drop a group or saved plan') +
+    '<small>' +
+    tx('e.g. Morning routine, Focus block, or your saved plans') +
+    '</small></button><button id="cImp">' +
+    tx('Paste a plan from an AI') +
+    '<small>' +
+    tx('a .doneby.json file or its text') +
+    '</small></button></div></div>' +
     '<div class="addpanel" role="tabpanel" id="apOwn" aria-labelledby="atOwn"' +
     (activeTab === 'create' ? '' : ' hidden') +
-    '><div class="opts"><button class="p" id="cNewMod">+ New module<small>set icon, length, reps, details to track &amp; quick links</small></button></div>' +
-    '<div class="lab">your modules &amp; cards</div>' +
+    '><div class="opts"><button class="p" id="cNewMod">' +
+    tx('+ New activity') +
+    '<small>' +
+    tx('set icon, length, sets, details to track & quick links') +
+    '</small></button></div>' +
+    '<div class="lab">' +
+    tx('your activities') +
+    '</div>' +
     (yours.length
       ? '<div class="tiles">' + yours.map((x, i) => addTileHTML(x, gen.length + i, w)).join('') + '</div>'
-      : '<p class="hint">Modules you create or cards you add below appear here.</p>') +
-    '<div class="lab">quick one-off activity</div><div class="fld"><input id="cT" placeholder="Name" aria-label="Activity name"><input id="cM" type="number" inputmode="numeric" value="30" min="1" step="5" aria-label="Minutes"><span aria-hidden="true">min</span></div>' +
-    '<div class="opts"><button class="p" id="cA">Add to ' +
-    dayWord() +
-    '</button><button id="cAllMods">Edit all modules<small>built-in and yours, export or import</small></button></div></div>' +
-    '<div class="opts"><button id="cx">Cancel</button></div>'
+      : '<p class="hint">' + tx('Activities you create or tasks you add below appear here.') + '</p>') +
+    '<div class="lab">' +
+    tx('quick one-off activity') +
+    '</div><div class="fld"><input id="cT" placeholder="' +
+    tx('Name') +
+    '" aria-label="' +
+    tx('Activity name') +
+    '"><input id="cM" type="number" inputmode="numeric" value="30" min="1" step="5" aria-label="' +
+    tx('Minutes') +
+    '"><span aria-hidden="true">' +
+    tx('min') +
+    '</span></div>' +
+    '<div class="opts"><button class="p" id="cA">' +
+    tx('Add to {day}', { day: tx(dayWord()) }) +
+    '</button><button id="cAllMods">' +
+    tx('Edit all activities') +
+    '<small>' +
+    tx('built-in and yours, export or import') +
+    '</small></button></div></div>' +
+    '<div class="opts"><button id="cx">' +
+    tx('Cancel') +
+    '</button></div>'
   )
 }
 
@@ -193,34 +239,43 @@ function renderTileDetails(root: HTMLElement, t: CardTpl, i: number, w: Size, ad
   const el = q('.tile[data-i="' + i + '"]', root)
   if (!el || el.classList.contains('off')) return
   const cfg = sizedTemplate(t, w)
-  const len = stepper(cfg.reps ? 'each rep' : 'length', cfg.m, MINS, 1, 'min', v => (cfg.m = v))
-  const rst = stepper('rest between reps', cfg.rest ?? restDef(), RESTS, 0, 'min', v => (cfg.rest = v))
-  const brk = stepper('break before it', cfg.gb ?? gap(), GAPS, 0, 'min', v => (cfg.gb = v))
+  const len = stepper(tx(cfg.reps ? 'each set' : 'length'), cfg.m, MINS, 1, tx('min'), v => (cfg.m = v))
+  const rst = stepper(
+    label('restBetweenLab'),
+    cfg.rest ?? restDef(),
+    RESTS,
+    0,
+    tx('min'),
+    v => (cfg.rest = v),
+  )
+  const brk = stepper(tx('break before it'), cfg.gb ?? gap(), GAPS, 0, tx('min'), v => (cfg.gb = v))
   const det = document.createElement('div')
   det.className = 'tdet'
   det.innerHTML =
     '<div class="tdh"><b>' +
     esc(t.t) +
     '</b><span>' +
-    SIZE_LAB[w] +
+    tx(SIZE_LAB[w]) +
     '</span></div>' +
     (t.d ? '<p class="hint">' + esc(t.d) + '</p>' : '') +
     '<div id="tdL">' +
     len.h +
     '</div>' +
     (sizeAllowsReps(w)
-      ? '<div class="lab">sets / reps · 0 = off</div>' +
+      ? '<div class="lab">' +
+        tx('sets · 0 = off') +
+        '</div>' +
         chipRow('tdR', needsReps(t) ? [1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6], cfg.reps || 0) +
         '<div id="tdS"' +
         (cfg.reps ? '' : ' hidden') +
         '>' +
         rst.h +
         '</div>'
-      : '<p class="hint">small: one task, no reps</p>') +
+      : '<p class="hint">' + tx('small: one task, no sets') + '</p>') +
     '<div id="tdB">' +
     brk.h +
-    '</div><button class="p" id="tdA">Add ' +
-    esc(t.t) +
+    '</div><button class="p" id="tdA">' +
+    tx('Add {name}', { name: esc(t.t) }) +
     '</button>'
   el.after(det)
   q('.tx', el).setAttribute('aria-expanded', 'true')
@@ -300,12 +355,12 @@ export function openAdd(
   let w: Size = 'mid'
   let open: number | null = null
   const label = addAt
-    ? 'Add at ' + hm(addAt)
+    ? tx('Add at {t}', { t: hm(addAt) })
     : earlier
-      ? 'Add earlier'
+      ? tx('Add earlier')
       : afterIt
-        ? 'Add after ' + title(afterIt)
-        : 'Add to ' + dayWord()
+        ? tx('Add after {name}', { name: title(afterIt) })
+        : tx('Add to {day}', { day: tx(dayWord()) })
 
   if (!sheet.hidden) closeSheet()
 
@@ -343,13 +398,13 @@ export function openAdd(
 
   /** Tiles follow the chosen size: reps only where the size has them; Reading needs medium or big. */
   const paint = () => {
-    q('#aWh', root).textContent = SIZE_HINT[w]
+    q('#aWh', root).textContent = tx(SIZE_HINT[w])
     root.querySelectorAll<HTMLElement>('.tile').forEach(el => {
       const t = pool[+el.dataset.i!],
         off = !sizeAllowsReps(w) && needsReps(t)
       el.classList.toggle('off', off)
       q<HTMLButtonElement>('.ta', el).disabled = off
-      q('.tl', el).textContent = off ? 'needs reps: medium or big' : lenAtSize(t, w)
+      q('.tl', el).textContent = off ? tx('has sets: needs medium or big') : lenAtSize(t, w)
     })
     if (open != null) openDetails(open)
   }

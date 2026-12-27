@@ -22,6 +22,7 @@ import { downloadText, openImport } from '../io/io'
 import { modulesFile } from '../../core/exchange'
 import { advance } from '../spine/actions'
 import { box, chipRow, closeSheet, openSheet, stepper } from '../sheets/sheet'
+import { tx } from '../settings/lang'
 
 const SIZES: SizeName[] = ['small', 'medium', 'big', 'anchor']
 const RARITY_OPTS = ['auto', ...RARITY_IDS]
@@ -32,7 +33,7 @@ export const pips = (s?: SizeName) =>
   '<i class="pips r-' +
   (s || 'medium') +
   '" aria-label="' +
-  (s || 'medium') +
+  tx(s || 'medium') +
   '">' +
   '<b></b>'.repeat(s === 'anchor' ? 4 : 3) +
   '</i>'
@@ -43,7 +44,11 @@ const isBuiltin = (id: string) => builtinModules().some(m => m.id === id)
 export function openModules() {
   const mods = allModules().sort((a, b) => a.name.localeCompare(b.name))
   box.innerHTML =
-    '<h4>Modules</h4><p class="hint">Everything you can add to a day. Change a built-in one and your version is used from then on.</p>' +
+    '<h4>' +
+    tx('Activities') +
+    '</h4><p class="hint">' +
+    tx('Everything you can add to a day. Change a built-in one and your version is used from then on.') +
+    '</p>' +
     '<div class="mlist">' +
     mods
       .map(
@@ -59,28 +64,41 @@ export function openModules() {
           '</small></span>' +
           pips(m.size) +
           '<em>' +
-          (userModule(m.id) ? (isBuiltin(m.id) ? 'changed' : 'yours') : 'built-in') +
+          (userModule(m.id) ? (isBuiltin(m.id) ? tx('changed') : tx('yours')) : tx('built-in')) +
           '</em></button>',
       )
       .join('') +
     '</div>' +
-    '<div class="opts"><button class="p" id="mNew">+ New module</button>' +
-    '<button id="mOut">Export modules (.doneby.json)<small>yours and the built-in ones, with their fields</small></button>' +
-    '<button id="mIn">Import modules<small>from a .doneby.json file, e.g. one an AI wrote</small></button>' +
-    '<button id="cx">Close</button></div>'
+    '<div class="opts"><button class="p" id="mNew">' +
+    tx('+ New activity') +
+    '</button>' +
+    '<button id="mOut">' +
+    tx('Export activities (.doneby.json)') +
+    '<small>' +
+    tx('yours and the built-in ones, with their fields') +
+    '</small></button>' +
+    '<button id="mIn">' +
+    tx('Import activities') +
+    '<small>' +
+    tx('from a .doneby.json file, e.g. one an AI wrote') +
+    '</small></button>' +
+    '<button id="cx">' +
+    tx('Close') +
+    '</button></div>'
   openSheet()
   box.querySelectorAll<HTMLElement>('.mrow').forEach(b => (b.onclick = () => openModule(b.dataset.id!)))
   $('mNew').onclick = () => openModule()
   $('mOut').onclick = async () => {
     if (await downloadText('doneby modules ' + DATE + '.doneby.json', JSON.stringify(modulesFile(), null, 2)))
-      $('mOut').innerHTML = 'Exported ' + PX_CHECK
+      $('mOut').innerHTML = tx('Exported') + ' ' + PX_CHECK
   }
   $('mIn').onclick = () => openImport()
   $('cx').onclick = closeSheet
 }
 
 const meta = (m: Module) =>
-  (m.reps ? m.reps + ' × ' + m.minutes + ' min' : m.minutes + ' min') +
+  (m.reps ? m.reps + ' × ' : '') +
+  tx('{n} min', { n: m.minutes }) +
   (m.fields && m.fields.length ? ' · ' + m.fields.map(f => f.label).join(', ') : '')
 
 export interface ModuleEditorOpts {
@@ -101,7 +119,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
   m.fields = m.fields || []
   m.links = m.links || []
   const st = stepper(
-    m.reps ? 'each rep' : 'length',
+    tx(m.reps ? 'each set' : 'length'),
     m.minutes,
     [15, 25, 30, 45, 60],
     1,
@@ -110,40 +128,92 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
   )
   box.innerHTML =
     '<h4>' +
-    (isNew ? 'New module' : 'Edit module') +
+    (isNew ? tx('New activity') : tx('Edit activity')) +
     '</h4>' +
     '<div class="fld mfld"><input id="mdI" maxlength="4" value="' +
     esc(m.icon || '') +
-    '" placeholder="🙂" aria-label="Icon"><input id="mdN" value="' +
+    '" placeholder="🙂" aria-label="' +
+    tx('Icon') +
+    '"><input id="mdN" value="' +
     esc(m.name) +
-    '" placeholder="Name" aria-label="Name"></div>' +
-    '<p>size</p>' +
+    '" placeholder="' +
+    tx('Name') +
+    '" aria-label="' +
+    tx('Name') +
+    '"></div>' +
+    '<p>' +
+    tx('size') +
+    '</p>' +
     chipRow('mdS', SIZES, m.size || 'medium') +
-    '<p>rarity tier · auto follows leaf size</p>' +
+    '<p>' +
+    tx('rarity tier · auto follows task size') +
+    '</p>' +
     chipRow('mdT', RARITY_OPTS, m.rarity || 'auto') +
     '<div id="mdSt">' +
     st.h +
     '</div>' +
-    '<p>sets / reps · 0 = off</p>' +
+    '<p>' +
+    tx('sets · 0 = off') +
+    '</p>' +
     chipRow('mdR', [0, 1, 2, 3, 4, 5, 6, 8, 10, 12], m.reps || 0) +
-    '<p>note on the card</p><div class="fld one"><input id="mdD" value="' +
+    '<p>' +
+    tx('note on the task') +
+    '</p><div class="fld one"><input id="mdD" value="' +
     esc(m.description || '') +
-    '" placeholder="e.g. One deck, then stop." aria-label="Note on the card"></div>' +
-    '<p>smaller version · offered when you skip</p><div class="fld"><input id="mdSn" value="' +
+    '" placeholder="' +
+    tx('e.g. One deck, then stop.') +
+    '" aria-label="' +
+    tx('Note on the task') +
+    '"></div>' +
+    '<p>' +
+    tx('smaller version · offered when you skip') +
+    '</p><div class="fld"><input id="mdSn" value="' +
     esc(m.smaller?.name || '') +
-    '" placeholder="e.g. Quick read" aria-label="Smaller version name"><input id="mdSm" type="number" inputmode="numeric" min="1" value="' +
+    '" placeholder="' +
+    tx('e.g. Quick read') +
+    '" aria-label="' +
+    tx('Smaller version name') +
+    '"><input id="mdSm" type="number" inputmode="numeric" min="1" value="' +
     (m.smaller?.minutes || '') +
-    '" placeholder="min" aria-label="Smaller version minutes"></div>' +
-    '<p>details to track</p><div id="mdF" class="mdf"></div><button class="addf" id="mdFa">+ add a detail</button>' +
-    '<p>links on the card</p><div id="mdL" class="mdf"></div><button class="addf" id="mdLa">+ add a link</button>' +
+    '" placeholder="' +
+    tx('min') +
+    '" aria-label="' +
+    tx('Smaller version minutes') +
+    '"></div>' +
+    '<p>' +
+    tx('details to track') +
+    '</p><div id="mdF" class="mdf"></div><button class="addf" id="mdFa">' +
+    tx('+ add a detail') +
+    '</button>' +
+    '<p>' +
+    tx('links on the task') +
+    '</p><div id="mdL" class="mdf"></div><button class="addf" id="mdLa">' +
+    tx('+ add a link') +
+    '</button>' +
     '<div id="mdE" class="iOut" aria-live="polite"></div>' +
-    '<div class="opts"><button class="p" id="mdSave">Save</button>' +
-    '<button id="mdAdd">Save and add to today</button>' +
+    '<div class="opts"><button class="p" id="mdSave">' +
+    tx('Save') +
+    '</button>' +
+    '<button id="mdAdd">' +
+    tx('Save and add to today') +
+    '</button>' +
     (over
-      ? '<button id="mdDel">Reset to built-in<small>your changes to this module are removed</small></button>'
+      ? '<button id="mdDel">' +
+        tx('Reset to built-in') +
+        '<small>' +
+        tx('your changes to this activity are removed') +
+        '</small></button>'
       : '') +
-    (mine ? '<button id="mdDel">Delete module<small>cards already made from it stay</small></button>' : '') +
-    '<button id="mdBack">Back</button></div>'
+    (mine
+      ? '<button id="mdDel">' +
+        tx('Delete activity') +
+        '<small>' +
+        tx('tasks already made from it stay') +
+        '</small></button>'
+      : '') +
+    '<button id="mdBack">' +
+    tx('Back') +
+    '</button></div>'
   openSheet()
   st.bind($('mdSt'))
   chips('mdS', v => (m.size = v as SizeName))
@@ -153,7 +223,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
   })
   chips('mdR', v => {
     m.reps = +v || undefined
-    q('p', $('mdSt')).textContent = m.reps ? 'each rep' : 'length'
+    q('p', $('mdSt')).textContent = tx(m.reps ? 'each set' : 'length')
   })
   const drawFields = () => {
     $('mdF').innerHTML = m.fields!.map((f, i) => fieldRow(f, i)).join('')
@@ -255,7 +325,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     del.onclick = () => {
       if (!armed) {
         armed = true
-        del.innerHTML = 'Tap again to ' + (over ? 'reset' : 'delete')
+        del.innerHTML = tx(over ? 'Tap again to reset' : 'Tap again to delete')
         del.classList.add('p')
         return
       }
@@ -272,7 +342,9 @@ const keyOf = (label: string) =>
   label
     .toLowerCase()
     .replace(/[^a-z0-9]+(.)?/g, (_: string, c?: string) => (c ? c.toUpperCase() : ''))
-    .replace(/^[^a-z]+/, '') || 'detail'
+    .replace(/^[^a-z]+/, '') ||
+  label.trim() ||
+  'detail'
 
 const uniqueId = (s: string) => {
   let id = s || 'module',
@@ -298,26 +370,54 @@ const fieldRow = (f: Field, i: number) =>
   i +
   '"><input data-k="label" value="' +
   esc(f.label) +
-  '" placeholder="Label, e.g. Book" aria-label="Detail label"><select data-k="type" aria-label="Detail type">' +
-  TYPES.map(t => '<option' + (t === f.type ? ' selected' : '') + '>' + t + '</option>').join('') +
+  '" placeholder="' +
+  tx('Label, e.g. Book') +
+  '" aria-label="' +
+  tx('Detail label') +
+  '"><select data-k="type" aria-label="' +
+  tx('Detail type') +
+  '">' +
+  TYPES.map(
+    t => '<option' + (t === f.type ? ' selected' : '') + ' value="' + t + '">' + tx(t) + '</option>',
+  ).join('') +
   '</select>' +
   (f.type === 'number'
-    ? '<input data-k="unit" value="' + esc(f.unit || '') + '" placeholder="unit" aria-label="Unit">'
+    ? '<input data-k="unit" value="' +
+      esc(f.unit || '') +
+      '" placeholder="' +
+      tx('unit') +
+      '" aria-label="' +
+      tx('Unit') +
+      '">'
     : f.type === 'choice'
       ? '<input data-k="options" value="' +
         esc((f.options || []).join(', ')) +
-        '" placeholder="a, b, c" aria-label="Choices, comma separated">'
+        '" placeholder="a, b, c" aria-label="' +
+        tx('Choices, comma separated') +
+        '">'
       : '<span></span>') +
-  '<button class="mx" aria-label="Remove detail">×</button></div>'
+  '<button class="mx" aria-label="' +
+  tx('Remove detail') +
+  '">×</button></div>'
 
 const linkRow = (l: { name: string; url: string }, i: number) =>
   '<div class="mfr" data-i="' +
   i +
   '"><input data-k="name" value="' +
   esc(l.name) +
-  '" placeholder="Name" aria-label="Link name"><input data-k="url" value="' +
+  '" placeholder="' +
+  tx('Name') +
+  '" aria-label="' +
+  tx('Link name') +
+  '"><input data-k="url" value="' +
   esc(l.url) +
-  '" placeholder="https://…" aria-label="Link address" class="wide"><button class="mx" aria-label="Remove link">×</button></div>'
+  '" placeholder="' +
+  tx('https://…') +
+  '" aria-label="' +
+  tx('Link address') +
+  '" class="wide"><button class="mx" aria-label="' +
+  tx('Remove link') +
+  '">×</button></div>'
 
 function bindRows(
   id: string,

@@ -38,6 +38,7 @@ import {
   userModule,
 } from '../../core/modules'
 import { openModule } from '../modules/modules'
+import { t, tx } from '../settings/lang'
 
 export const sheet = $('sheet'),
   box = $('box')
@@ -71,7 +72,14 @@ export const chipRow = (
   '">' +
   vals
     .map(
-      v => '<button data-v="' + v + '" aria-pressed="' + (v === on) + '">' + (lab ? lab(v) : v) + '</button>',
+      v =>
+        '<button data-v="' +
+        v +
+        '" aria-pressed="' +
+        (v === on) +
+        '">' +
+        (lab ? lab(v) : tx(String(v))) +
+        '</button>',
     )
     .join('') +
   '</div>'
@@ -87,11 +95,11 @@ export const swatchRow = (id: string, active = S.set.theme) =>
       '" aria-pressed="' +
       (t[0] === active) +
       '" aria-label="' +
-      t[0] +
+      tx(t[0]) +
       '" style="--c:' +
       t[1] +
       '"><i></i>' +
-      t[0] +
+      tx(t[0]) +
       '</button>',
   ).join('') +
   '</div>'
@@ -161,18 +169,31 @@ export function stepper(
   const h =
     '<p>' +
     lbl +
-    '</p><div class="step"><button data-d="-5" aria-label="5 less">−5</button><label><input type="number" inputmode="numeric" min="' +
+    '</p><div class="step"><button data-d="-5" aria-label="' +
+    tx('5 less') +
+    '">−5</button><label><input type="number" inputmode="numeric" min="' +
     min +
     '" step="1" value="' +
     v +
     '" aria-label="' +
     lbl +
-    ' in minutes"><span>' +
+    '"><span>' +
     unit +
-    '</span></label><button data-d="5" aria-label="5 more">+5</button></div>' +
+    '</span></label><button data-d="5" aria-label="' +
+    tx('5 more') +
+    '">+5</button></div>' +
     '<div class="chips pre">' +
     presets
-      .map(p => '<button data-v="' + p + '" aria-pressed="' + (p === v) + '">' + p + ' min</button>')
+      .map(
+        p =>
+          '<button data-v="' +
+          p +
+          '" aria-pressed="' +
+          (p === v) +
+          '">' +
+          tx('{n} min', { n: p }) +
+          '</button>',
+      )
       .join('') +
     '</div>'
   const bind = (root: ParentNode) => {
@@ -241,48 +262,89 @@ function showSheetNote(sel: string, why: string) {
 function durHTML(it: Item, stH: string, rsH: string) {
   const isR = isRep(it)
   return (
-    '<h4 class="hdDone">Edit<button type="button" class="p" id="cxTop">Done</button></h4><div class="fld" style="grid-template-columns:64px minmax(0,1fr)"><input id="eI" maxlength="4" value="' +
+    '<h4 class="hdDone">' +
+    tx('Edit') +
+    '<button type="button" class="p" id="cxTop">' +
+    tx('Done') +
+    '</button></h4><div class="fld" style="grid-template-columns:64px minmax(0,1fr)"><input id="eI" maxlength="4" value="' +
     esc(it.ic || '') +
-    '" aria-label="Icon (emoji)" style="text-align:center;font-size:22px"><input id="eN" value="' +
+    '" aria-label="' +
+    tx('Icon (emoji)') +
+    '" style="text-align:center;font-size:22px"><input id="eN" value="' +
     esc(title(it)) +
-    '" aria-label="Name"></div>' +
-    '<div class="lab">starts at <small>· leave empty to follow the task before it</small></div>' +
+    '" aria-label="' +
+    tx('Name') +
+    '"></div>' +
+    '<div class="lab">' +
+    tx('starts at') +
+    ' <small>' +
+    tx('· leave empty to follow the task before it') +
+    '</small></div>' +
     '<input class="tin pinT" id="eAt" ' +
     clockAttrs() +
     ' value="' +
     (typeof it.at === 'number' ? hm(it.at) : '') +
-    '" aria-label="Pinned start time">' +
-    '<div class="lab">size</div>' +
+    '" aria-label="' +
+    tx('Pinned start time') +
+    '">' +
+    '<div class="lab">' +
+    tx('size') +
+    '</div>' +
     chipRow(
       'eW',
       ['small', 'medium', 'big', 'anchor'],
       it.w === 'minor' ? 'small' : it.w === 'mid' ? 'medium' : it.w === 'xl' ? 'anchor' : 'big',
     ) +
-    '<div class="lab">colour by size <small>· for all tasks at once: Theme</small></div>' +
+    '<div class="lab">' +
+    tx('colour by size') +
+    ' <small>' +
+    tx('· for all tasks at once: Theme') +
+    '</small></div>' +
     chipRow('eS', ['plain', 'rarity'], it.skin === 'rarity' ? 'rarity' : 'plain') +
     '<div id="stp">' +
     stH +
     '</div>' +
-    '<div class="lab">sets / reps · 0 = off' +
-    (it.status === 'done' ? ' · untick it to change' : repsDoneOf(it) ? ' · ticked reps stay' : '') +
+    '<div class="lab">' +
+    tx('sets · 0 = off') +
+    (it.status === 'done'
+      ? ' · ' + tx('undo it first to change')
+      : repsDoneOf(it)
+        ? ' · ' + tx('finished sets stay')
+        : '') +
     '</div>' +
     chipRow('dr', [0, 1, 2, 3, 4, 5, 6], it.reps || 0) +
     '<div id="rst"' +
     (isR ? '' : ' hidden') +
     '>' +
     rsH +
-    '<p class="hint">no rest after the last rep · default ' +
-    restDef() +
-    ' min (Settings)</p></div>' +
-    '<div class="lab">checklist <small>· alternative to reps</small></div>' +
+    '<p class="hint">' +
+    tx('no rest after the last set · usually {n} min (Settings)', { n: restDef() }) +
+    '</p></div>' +
+    '<div class="lab">' +
+    tx('checklist') +
+    ' <small>' +
+    tx('· alternative to sets') +
+    '</small></div>' +
     '<div class="chkEd" id="chkEd">' +
     checksEditorHTML(it) +
     '</div>' +
-    '<div class="lab">details</div><div class="flds" id="flds">' +
+    '<div class="lab">' +
+    tx('details') +
+    '</div><div class="flds" id="flds">' +
     fieldsHTML(it) +
     '</div>' +
-    '<div class="opts"><button class="p" id="cx">Done</button><button id="eEditMod">Edit module<small>links, details to track, default length &amp; size</small></button><button id="eMod">Save as a module<small>save this leaf’s size &amp; length as the template</small></button><button id="eDel">Remove from ' +
-    dayWord() +
+    '<div class="opts"><button class="p" id="cx">' +
+    tx('Done') +
+    '</button><button id="eEditMod">' +
+    tx('Edit activity') +
+    '<small>' +
+    tx('links, details to track, default length & size') +
+    '</small></button><button id="eMod">' +
+    tx('Save as an activity') +
+    '<small>' +
+    tx('save this task’s size & length as the template') +
+    '</small></button><button id="eDel">' +
+    tx('Remove from {day}', { day: tx(dayWord()) }) +
     '</button></div>'
   )
 }
@@ -304,7 +366,12 @@ function saveItemAsModule(it: Item) {
   ])
   saveSet()
   $('eMod').innerHTML =
-    'Saved as a module ' + PX_CHECK + '<small>it is in Add → Create your own, and in exports</small>'
+    tx('Saved to your activities') +
+    ' ' +
+    PX_CHECK +
+    '<small>' +
+    tx('it is in Add → Create your own, and in exports') +
+    '</small>'
 }
 
 function bindDurControls(it: Item, sv: () => void) {
@@ -325,7 +392,7 @@ function bindDurControls(it: Item, sv: () => void) {
   })
   bindPressGroup('#eW button', b => {
     const w = SIZE_FROM_LABEL[b.dataset.v!],
-      why = resizeBlock(it, w)
+      why = tx(resizeBlock(it, w))
     if (why) {
       showSheetNote('#eW', why)
       return false
@@ -342,10 +409,10 @@ function bindDurControls(it: Item, sv: () => void) {
           return showSheetNote(
             '#dr',
             it.status === 'done'
-              ? 'finished: untick it to change its reps'
+              ? tx('finished: undo it first to change its sets')
               : !sizeAllowsReps(it.w)
-                ? 'small cards have no reps: make it medium or big'
-                : 'ticked reps stay',
+                ? tx('small tasks have no sets: make it medium or bigger')
+                : tx('finished sets stay'),
           )
         if (r === 'completed') finishRead(it)
         $('rst').hidden = !isRep(it)
@@ -359,7 +426,7 @@ function bindDurControls(it: Item, sv: () => void) {
       }),
   )
   bindChecksEditor(it)
-  armClick($('eDel'), 'Tap again to remove', () => {
+  armClick($('eDel'), tx('Tap again to remove'), () => {
     const d = D()
     d.items.splice(d.items.indexOf(it), 1)
     if (tOf(it)) stopTimer()
@@ -393,11 +460,11 @@ function bindDurControls(it: Item, sv: () => void) {
 
 export function openDur(it: Item) {
   const isR = isRep(it)
-  const st = stepper(isR ? 'each rep' : 'length', it.m, MINS, 1, 'min', (v: number) => {
+  const st = stepper(tx(isR ? 'each set' : 'length'), it.m, MINS, 1, tx('min'), (v: number) => {
     it.m = v
   })
   // rest between this card's reps (none after the last); the default is in Settings
-  const rs = stepper('rest between reps', rest(it), RESTS, 0, 'min', (v: number) => {
+  const rs = stepper(t('restBetweenLab'), rest(it), RESTS, 0, tx('min'), (v: number) => {
     if (v === restDef()) delete it.rest
     else it.rest = v
   })
@@ -415,7 +482,7 @@ export function openDur(it: Item) {
 }
 // checklist editor (alternative to reps) in the edit sheet
 function checksEditorHTML(it: Item) {
-  if (isRep(it)) return '<p class="hint">turn reps off (0) to use a checklist instead</p>'
+  if (isRep(it)) return '<p class="hint">' + tx('turn sets off (0) to use a checklist instead') + '</p>'
   const list = it.checks || []
   return (
     (list.length
@@ -429,14 +496,20 @@ function checksEditorHTML(it: Item) {
               esc(ch.t) +
               '</span><button type="button" class="chkDel" data-ci="' +
               idx +
-              '" aria-label="Remove ' +
-              esc(ch.t) +
+              '" aria-label="' +
+              tx('Remove {name}', { name: esc(ch.t) }) +
               '">✕</button></div>',
           )
           .join('') +
         '</div>'
       : '') +
-    '<div class="chkAdd"><input id="chkIn" type="text" placeholder="add a step…" aria-label="New checklist step"><button type="button" id="chkAddBtn" aria-label="Add step">+</button></div>'
+    '<div class="chkAdd"><input id="chkIn" type="text" placeholder="' +
+    tx('add a step…') +
+    '" aria-label="' +
+    tx('New checklist step') +
+    '"><button type="button" id="chkAddBtn" aria-label="' +
+    tx('Add step') +
+    '">+</button></div>'
   )
 }
 function bindChecksEditor(it: Item) {
@@ -501,7 +574,7 @@ function fieldsHTML(it: Item) {
               ' value="' +
               esc(val) +
               '" placeholder="' +
-              (f.type === 'tags' ? 'comma, separated' : '') +
+              (f.type === 'tags' ? tx('comma, separated') : '') +
               '">'
         return (
           '<label><span>' +
@@ -512,7 +585,10 @@ function fieldsHTML(it: Item) {
           '</label>'
         )
       })
-      .join('') + '<button class="addf" id="addF">+ add a detail</button>'
+      .join('') +
+    '<button class="addf" id="addF">' +
+    tx('+ add a detail') +
+    '</button>'
   )
 }
 function bindFields(it: Item) {
@@ -543,7 +619,15 @@ function bindFields(it: Item) {
   $('addF').onclick = () => {
     const l = document.createElement('label')
     l.innerHTML =
-      '<input placeholder="name, e.g. Book" aria-label="Detail name"><input placeholder="value" aria-label="Detail value">'
+      '<input placeholder="' +
+      tx('name, e.g. Book') +
+      '" aria-label="' +
+      tx('Detail name') +
+      '"><input placeholder="' +
+      tx('value') +
+      '" aria-label="' +
+      tx('Detail value') +
+      '">'
     $('addF').before(l)
     const [a, b] = l.querySelectorAll<HTMLInputElement>('input')
     a.focus()
@@ -555,7 +639,7 @@ function bindFields(it: Item) {
         n
           .toLowerCase()
           .replace(/[^a-z0-9]+(.)?/g, (_: string, c?: string) => (c ? c.toUpperCase() : ''))
-          .replace(/^[^a-z]+/, '') || 'note'
+          .replace(/^[^a-z]+/, '') || n
       it.values = Object.assign({}, it.values, { [k]: v })
       save()
       render()
@@ -573,15 +657,19 @@ export function openGap(it: Item) {
     save()
     S.pendingRender = true
   }
-  const st = stepper('before ' + esc(title(it)), mins, GAPS, 0, 'min', (v: number) => {
+  const st = stepper(tx('before {name}', { name: esc(title(it)) }), mins, GAPS, 0, tx('min'), (v: number) => {
     mins = v
     apply()
   })
   box.innerHTML =
-    '<h4>Break &amp; recovery</h4><div id="stp">' +
+    '<h4>' +
+    tx('Break & recovery') +
+    '</h4><div id="stp">' +
     st.h +
     '</div>' +
-    '<div class="lab">recovery type</div><div class="bkgrid" id="bkGrid">' +
+    '<div class="lab">' +
+    tx('recovery type') +
+    '</div><div class="bkgrid" id="bkGrid">' +
     BREAK_KINDS.map(
       b =>
         '<button class="bkbtn" data-k="' +
@@ -591,13 +679,19 @@ export function openGap(it: Item) {
         '">' +
         b.icon +
         '<span>' +
-        esc(b.name) +
+        esc(tx(b.name)) +
         '</span></button>',
     ).join('') +
     '</div>' +
-    '<div class="opts"><button class="p" id="cx">Done</button>' +
+    '<div class="opts"><button class="p" id="cx">' +
+    tx('Done') +
+    '</button>' +
     (mins > 0
-      ? '<button id="bkSnip">Snip break (0 min)<small>removes this break from the spine</small></button>'
+      ? '<button id="bkSnip">' +
+        tx('Snip break (0 min)') +
+        '<small>' +
+        tx('removes this break from the spine') +
+        '</small></button>'
       : '') +
     '</div>'
   openSheet()
@@ -629,24 +723,30 @@ export function openLeaf(it: Item) {
     (it.ic ? '<span aria-hidden="true">' + esc(it.ic) + '</span> ' : '') +
     esc(info(it).t) +
     '</h4><p class="hint">' +
-    (done ? 'done' + (at ? ' at ' + hm(at) : '') : past ? 'not done' : at ? hm(at) : '') +
+    (done ? (at ? tx('done at {t}', { t: hm(at) }) : tx('done')) : past ? tx('not done') : at ? hm(at) : '') +
     ' · ' +
     reps +
-    it.m +
-    ' min' +
+    tx('{n} min', { n: it.m }) +
     (past
-      ? '<br>This day is over. To correct it, open ≡\u00a0list.'
+      ? '<br>' + tx('This day is over: fix what happened in the list')
       : done && !canUndo
-        ? '<br>Only the task you finished last can be undone.'
+        ? '<br>' + tx('Only the task you finished last can be undone.')
         : '') +
     '</p><div class="opts">' +
-    (canUndo ? '<button class="p" id="lfU">Not done after all</button>' : '') +
+    (canUndo ? '<button class="p" id="lfU">' + tx('Not done after all') + '</button>' : '') +
     (!done && !past
       ? '<button class="p" id="lfD">' +
-        (isR ? 'Rep ' + (repsDoneOf(it) + 1) + ' of ' + it.reps + ' done' : 'Mark as done') +
-        '<small>or swipe the task sideways</small></button><button id="lfE">Change this task</button>'
+        (isR ? tx('Set {n} of {m} done', { n: repsDoneOf(it) + 1, m: it.reps! }) : tx('Mark as done')) +
+        '<small>' +
+        tx('or swipe the task sideways') +
+        '</small></button><button id="lfE">' +
+        tx('Change this task') +
+        '</button>'
       : '') +
-    '<button id="cx">Close</button></div>'
+    (past ? '<button class="p" id="lfL">' + tx('Open the plan as a list') + '</button>' : '') +
+    '<button id="cx">' +
+    tx('Close') +
+    '</button></div>'
   openSheet()
   const act = (sel: string, fn: () => void) => {
     const b = document.getElementById(sel)
@@ -657,6 +757,7 @@ export function openLeaf(it: Item) {
       }
   }
   act('lfU', () => undo(it))
+  act('lfL', () => $('plist').hidden && $('lvB').click())
   act('lfD', () => (isR ? repDone(it) : markDone(it)))
   const e = document.getElementById('lfE')
   if (e) e.onclick = () => openDur(it)
@@ -677,20 +778,30 @@ export function openSkip() {
   let reason = ''
   box.innerHTML =
     '<h4>' +
-    (isR && c.repsDone ? 'Stop ' + esc(info(c).t) + ' here?' : 'Skip ' + esc(info(c).t) + '?') +
+    tx(isR && c.repsDone ? 'Stop {name} here?' : 'Skip {name}?', { name: esc(info(c).t) }) +
     '</h4>' +
     '<div class="chips" id="rs">' +
-    REASONS.map(r => '<button data-r="' + esc(r) + '" aria-pressed="false">' + esc(r) + '</button>').join(
+    REASONS.map(r => '<button data-r="' + esc(r) + '" aria-pressed="false">' + esc(tx(r)) + '</button>').join(
       '',
     ) +
     '</div><div class="opts">' +
     (isR && c.repsDone
-      ? '<button class="p" id="fin2">Finish at ' + c.repsDone + '/' + c.reps + '</button>'
+      ? '<button class="p" id="fin2">' + tx('Finish at {n}/{m}', { n: c.repsDone, m: c.reps! }) + '</button>'
       : '') +
     (s && !(isR && c.repsDone)
-      ? '<button class="p" id="sm">Smaller: ' + esc(s[0]) + '<small>' + s[1] + ' min</small></button>'
+      ? '<button class="p" id="sm">' +
+        tx('Smaller: {name}', { name: esc(s[0]) }) +
+        '<small>' +
+        tx('{n} min', { n: s[1] }) +
+        '</small></button>'
       : '') +
-    '<button id="lt">Later today</button><button id="dr">Drop for today</button><button id="cx">Cancel</button></div>'
+    '<button id="lt">' +
+    tx('Later today') +
+    '</button><button id="dr">' +
+    tx('Drop for today') +
+    '</button><button id="cx">' +
+    tx('Cancel') +
+    '</button></div>'
   openSheet()
   box.querySelectorAll<HTMLElement>('#rs button').forEach(
     b =>
@@ -762,9 +873,19 @@ export function openSkip() {
 /** Confirm sheet for returning today's clock to "not started" while keeping all tasks and completed reps. */
 export function openRestartClock() {
   box.innerHTML =
-    '<h2>Restart clock?</h2>' +
-    '<p>Any running timer or rest stops and today returns to not started. Your next Play sets a new start time and updates finish time, plan time, and the timeline. Your tasks and completed reps stay.</p>' +
-    '<div class="acts"><button type="button" class="p" id="rcOk">Restart clock</button><button type="button" id="rcNo">Cancel</button></div>'
+    '<h2>' +
+    tx('Restart clock?') +
+    '</h2>' +
+    '<p>' +
+    tx(
+      'The timer stops and today goes back to not started. Your tasks and finished sets stay. Press play mode to start again.',
+    ) +
+    '</p>' +
+    '<div class="acts"><button type="button" class="p" id="rcOk">' +
+    tx('Restart clock') +
+    '</button><button type="button" id="rcNo">' +
+    tx('Cancel') +
+    '</button></div>'
   openSheet()
   $('rcOk').onclick = () => {
     restartClock()
