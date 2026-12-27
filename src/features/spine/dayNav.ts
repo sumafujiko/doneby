@@ -209,7 +209,7 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
   if (bedHas) {
     if (kind === 'past') {
       if (finishMs !== null) {
-        const overMin = Math.round((finishMs - bedMs!) / 60000)
+        const overMin = Math.floor(finishMs / 60000) - Math.floor(bedMs! / 60000)
         if (overMin > 0) {
           bedOver = true
           bedSubText = hmin(overMin) + ' over'
@@ -221,7 +221,7 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
       }
     } else if (kind === 'future') {
       if (finishMs !== null) {
-        const overMin = Math.round((finishMs - bedMs!) / 60000)
+        const overMin = Math.floor(finishMs / 60000) - Math.floor(bedMs! / 60000)
         bedOver = overMin > 0
         bedSubText =
           overMin > 0
@@ -236,7 +236,7 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
       }
     } else {
       if (finishMs !== null) {
-        const overMin = Math.round((finishMs - bedMs!) / 60000)
+        const overMin = Math.floor(finishMs / 60000) - Math.floor(bedMs! / 60000)
         bedOver = overMin > 0
         bedSubText =
           overMin > 0

@@ -24,7 +24,7 @@ import {
   type SavedPlan,
   type TreeGroup,
 } from '../../core/plans'
-import { D, gap, hasPlan, isViewingToday, mkFrom, restDef, title, viewDate } from '../../core/plan'
+import { D, dayWord, gap, hasPlan, isViewingToday, mkFrom, restDef, title, viewDate } from '../../core/plan'
 import { askFirstStart } from '../sheets/starter'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, save, saveSet } from '../../core/store'
@@ -160,7 +160,9 @@ function groupCardHTML(g: TreeGroup, gMin: number, rMin: number) {
     '">' +
     preview +
     '</p><div class="pca">' +
-    (isEmpty ? '' : '<button class="p gdrop" data-gid="' + esc(g.id) + '">+ Drop into today</button>') +
+    (isEmpty
+      ? ''
+      : '<button class="p gdrop" data-gid="' + esc(g.id) + '">+ Drop into ' + dayWord() + '</button>') +
     (g.builtin
       ? ''
       : '<button class="' +
@@ -256,7 +258,9 @@ function groupEditorHTML(g: TreeGroup, gMin: number, rMin: number) {
     '<button type="button" class="p" id="geAddBtn">+ Add</button>' +
     '</div>' +
     '<div class="opts">' +
-    (g.items.length ? '<button type="button" class="p" id="geDrop">+ Drop into today</button>' : '') +
+    (g.items.length
+      ? '<button type="button" class="p" id="geDrop">+ Drop into ' + dayWord() + '</button>'
+      : '') +
     '<button type="button" id="geDone">Done editing</button></div>'
   )
 }

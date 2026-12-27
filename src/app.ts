@@ -123,12 +123,20 @@ setInterval(() => {
   progBar()
   repTick()
   renderPlist()
+  minuteTurn()
 }, 1000)
-setInterval(() => {
-  if (!S.dragging && !document.activeElement?.closest?.('#list')) renderList()
+/** The clock minute the tree was last drawn for. */
+let treeMin = Math.floor(Date.now() / 60000)
+/** Redraws the tree as the clock's minute turns, so leaves, "now" and done/ always agree. Waits while you type in it. */
+function minuteTurn() {
+  const min = Math.floor(Date.now() / 60000)
+  if (min === treeMin || S.dragging) return
+  if (document.activeElement?.closest?.('#list :is(input, textarea, select, [contenteditable])')) return
+  treeMin = min
+  renderList()
   // the day/night sky and the sun/moon at NOW follow real time, not only edits
   refreshSky()
-}, 60000)
+}
 const spot = (e: PointerEvent) => {
   const it = (e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('.it')
   if (!it) return

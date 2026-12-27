@@ -146,8 +146,7 @@ export function renderPlist() {
           '</li>'
         )
       })
-      .join('') ||
-    '<li><span></span><span></span><span class="plt" style="color:var(--mut)">Nothing on the plan.</span></li>'
+      .join('') || '<li class="plNone">Nothing on the plan yet.</li>'
   const endTxt = ($('capEt').textContent || '').trim()
   const hasEnd = /^\d{2}:\d{2}$/.test(endTxt)
   const ft =

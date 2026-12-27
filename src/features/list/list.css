@@ -108,6 +108,10 @@
     border-left: 3px solid transparent;
     font-variant-numeric: tabular-nums;
   }
+  #plo li.plNone {
+    display: block;
+    color: var(--mut);
+  }
   #plo .pltm,
   #plo input.plTi {
     text-align: left;
