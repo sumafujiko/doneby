@@ -311,7 +311,7 @@ export function renderHead() {
   const finLbl = $('finLbl')
   const finrow = document.getElementById('finrow')
   f.hidden = !hasFin && !showPlaceholder
-  f.classList.toggle('empty', showPlaceholder)
+  f.classList.toggle('finEmpty', showPlaceholder)
   finLbl.hidden = !hasFin && !showPlaceholder
   if (finrow) finrow.hidden = !hasFin && !showPlaceholder && !chip
   if (!hasFin) {

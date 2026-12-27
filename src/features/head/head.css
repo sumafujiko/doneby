@@ -228,7 +228,7 @@
     letter-spacing: -2px;
     margin: 8px 0 6px;
   }
-  .fin.empty {
+  .fin.finEmpty {
     color: var(--mut);
     opacity: 0.72;
   }
