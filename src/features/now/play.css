@@ -267,6 +267,13 @@
     padding: 0;
     translate: -50% -50%;
   }
+  /* phone: the spine is at the left edge, so the pill starts there instead of being centred on it */
+  @media (max-width: 719px) {
+    .nowRoot.inBand {
+      left: calc(var(--sx, 24px) - 8px);
+      translate: 0 -50%;
+    }
+  }
   .nowRoot .nrBar {
     display: inline-flex;
     align-items: center;
