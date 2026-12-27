@@ -250,6 +250,17 @@
     padding-left: calc(50% - 9px);
     overflow: visible;
   }
+  /* touch: the bedtime node has no height of its own, so its time carries a finger-sized tap area across the label */
+  @media (pointer: coarse) {
+    body.scaled .capB small {
+      position: relative;
+    }
+    body.scaled .capB small::after {
+      content: '';
+      position: absolute;
+      inset: -14px -100px -14px -90px;
+    }
+  }
   /* the roots hang over the night below bedtime instead of adding a gap to the ruler;
      reserve clearance above + Add something so bedtime labels and root tips never touch its border */
   body.scaled .capB > .capRoots {
