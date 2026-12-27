@@ -88,10 +88,7 @@
 
   /* Full-width monochrome dot-matrix overscroll drawers */
   .dayNavBanner {
-    background:
-      repeating-conic-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 0 25%, transparent 0 50%) 0 0 /
-        4px 4px,
-      color-mix(in srgb, var(--bg) 96%, var(--sf));
+    background: var(--sf);
     transition:
       transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1),
       border-color 0.16s steps(2, end),
@@ -111,10 +108,7 @@
     transition: none;
   }
   .dayNavBanner.armed {
-    background:
-      repeating-conic-gradient(color-mix(in srgb, var(--acc) 14%, transparent) 0 25%, transparent 0 50%) 0 0 /
-        4px 4px,
-      color-mix(in srgb, var(--acc) 12%, var(--bg));
+    background: color-mix(in srgb, var(--acc) 12%, var(--bg));
     border-color: var(--acc);
   }
   .dayNavBanner .dnBtn {
@@ -175,6 +169,9 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .dayNavBanner .dnHint:empty {
+    display: none;
+  }
   .dayNavBanner .dnHint {
     margin-left: auto;
     padding: 3px 7px;
@@ -195,18 +192,10 @@
   /* Full-width pixel progress track across the entire viewport edge */
   .dayNavBanner .dnTrack {
     height: 5px;
-    background: repeating-linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--line) 70%, transparent) 0 4px,
-      transparent 4px 8px
-    );
+    background: var(--line);
   }
   .dayNavBanner .dnFill {
-    background: repeating-linear-gradient(
-      90deg,
-      var(--acc) 0 6px,
-      color-mix(in srgb, var(--acc) 72%, var(--ink)) 6px 8px
-    );
+    background: var(--acc);
     transition: transform 0.24s cubic-bezier(0.2, 0.85, 0.25, 1);
   }
   .dayNavBanner.pulling .dnFill,

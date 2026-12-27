@@ -78,10 +78,9 @@ export const prevDayOf = (date = viewDate()) =>
 /**
  * Move the spine to another day: any day back to the first saved one, today, or a day to come (scrolling stops at
  * tomorrow; the calendar opens any).
- * Going down lands at the top of the next day; going up lands at the bottom of the day before,
- * so the scroll feels continuous. Past days are view-only on the tree.
+ * Lands at the top of the day; a pull upwards lands at the bottom of the day before, so the scroll feels continuous. Past days are view-only on the tree.
  */
-export function navigateDay(targetDate: string, dir?: 'down' | 'up'): void {
+export function navigateDay(targetDate: string, dir?: 'down' | 'up', pulled = false): void {
   // the plan creator has no date: no scrolling on into other days
   if (S.drafting) return
   const tmr = tomorrowDate(),
@@ -98,9 +97,8 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up'): void {
   syncDayNav()
   if (targetDate === LIVE_DATE) questSignal('today')
   else if (targetDate === tmr) questSignal('tomorrow')
-  // going up lands at the bottom of the earlier day, going down at its top;
-  // today going up opens its earlier hours instead of snapping back to NOW
-  if (direction === 'up')
+  // today pulled in from below opens its earlier hours instead of snapping back to NOW
+  if (pulled && direction === 'up')
     requestAnimationFrame(() => {
       if (isViewingToday()) openPastOnArrival()
       jumpTo(document.documentElement.scrollHeight)

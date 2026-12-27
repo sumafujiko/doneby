@@ -4,9 +4,7 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    background: color-mix(in srgb, var(--bg) 94%, transparent);
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
+    background: var(--bg);
     border-bottom: 1px solid var(--line);
   }
   .top .wrap {
@@ -606,7 +604,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 28px;
+    min-height: 36px;
     margin: 0;
     padding: 0 10px;
     border: 1px solid var(--line);
@@ -623,6 +621,26 @@
       border-color 0.18s,
       color 0.18s,
       background 0.18s;
+  }
+  .planDayBar .dayStep {
+    min-width: 36px;
+    min-height: 36px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 16px/1 'Space Mono',
+      monospace;
+  }
+  .planDayBar .dayStep:hover:not(:disabled) {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .planDayBar .dayStep:disabled {
+    opacity: 0.35;
+  }
+  .planDayBar .dayStep[hidden] {
+    display: none;
   }
   .planDayBar .date::before {
     content: '';
@@ -664,7 +682,7 @@
   .planDayBar .dayBackBtn {
     display: inline-flex;
     align-items: center;
-    min-height: 28px;
+    min-height: 36px;
     padding: 0 10px;
     border: 1px solid var(--acc);
     border-radius: 0;

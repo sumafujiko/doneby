@@ -13,7 +13,7 @@ export type DayNavDir = 'up' | 'down'
 
 export interface DayNavOptions {
   /** Navigate to a target YYYY-MM-DD date in direction 'up' (prev day) or 'down' (next day). */
-  navigateDay: (targetDate: string, dir: DayNavDir) => void
+  navigateDay: (targetDate: string, dir: DayNavDir, pulled?: boolean) => void
   /** Return the previous navigable date (YYYY-MM-DD) or null if at oldest saved day. */
   prevDay: () => string | null
   /** Return the next navigable date (YYYY-MM-DD) or null if at tomorrow. */
@@ -89,6 +89,20 @@ const WHEEL_GAIN = 0.62
 const TOUCH_GAIN = 0.92
 const WHEEL_SPRING_MS = 340
 const COMMIT_COOLDOWN_MS = 520
+/** A pause this long between wheel events ends one push of the wheel or trackpad (its glide included). */
+const WHEEL_PUSH_GAP_MS = 200
+
+/**
+ * May this wheel event pull towards another day? Only when the push it belongs to began at the edge of the page, so
+ * gliding into the edge never changes the day; and once a push has changed the day it is spent.
+ */
+export function wheelPush(
+  prev: { at: number; edge: DayNavDir | null },
+  now: number,
+  edge: DayNavDir | null,
+): { at: number; edge: DayNavDir | null } {
+  return now - prev.at > WHEEL_PUSH_GAP_MS ? { at: now, edge } : { at: now, edge: prev.edge }
+}
 
 /**
  * Non-linear rubber-band progress curve in [0, 1].
@@ -285,6 +299,7 @@ let activeSource: 'wheel' | 'touch' | null = null
 let rawPull = 0
 let springTimer = 0
 let cooldownUntil = 0
+let push: { at: number; edge: DayNavDir | null } = { at: 0, edge: null }
 
 function bannerEl(dir: DayNavDir): HTMLElement | null {
   if (typeof document === 'undefined') return null
@@ -375,10 +390,14 @@ export function syncDayNav(): void {
       )
     }
     if (activeDir !== dir) {
-      el.querySelector('.dnHint')!.textContent = dir === 'up' ? 'Alt+↑' : 'Alt+↓'
+      el.querySelector('.dnHint')!.textContent = restHint(dir)
     }
   }
 }
+
+/** At rest: the keys, where there is a keyboard. */
+const restHint = (dir: DayNavDir) =>
+  matchMedia('(pointer: coarse)').matches ? '' : dir === 'up' ? 'Alt+↑' : 'Alt+↓'
 
 function paintBanner(
   dir: DayNavDir,
@@ -398,7 +417,7 @@ function paintBanner(
   const hint = el.querySelector<HTMLElement>('.dnHint')
   if (hint) {
     if (!pulling) {
-      hint.textContent = dir === 'up' ? 'Alt+↑' : 'Alt+↓'
+      hint.textContent = restHint(dir)
     } else if (m.armed) {
       hint.textContent = source === 'touch' ? 'release to open' : 'keep scrolling'
     } else {
@@ -422,11 +441,12 @@ export function resetDayNavPull(immediate = false): void {
   paintBanner('down', 0, null, immediate || S.RM)
 }
 
-function commitNav(target: string, dir: DayNavDir) {
+function commitNav(target: string, dir: DayNavDir, pulled = false) {
   if (!navOpts) return
   cooldownUntil = Date.now() + COMMIT_COOLDOWN_MS
+  push.edge = null
   resetDayNavPull(true)
-  navOpts.navigateDay(target, dir)
+  navOpts.navigateDay(target, dir, pulled)
   syncDayNav()
 }
 
@@ -508,7 +528,8 @@ export function bindDayNav(opts: DayNavOptions): () => void {
     }
 
     const dir: DayNavDir | null = e.deltaY < 0 && atTop() ? 'up' : e.deltaY > 0 && atBottom() ? 'down' : null
-    if (!dir) return
+    push = wheelPush(push, Date.now(), dir)
+    if (!dir || push.edge !== dir) return
     const target = canPull(dir)
     if (!target) return
 
@@ -523,7 +544,7 @@ export function bindDayNav(opts: DayNavOptions): () => void {
     const m = weightedPullMetrics(rawPull)
     paintBanner(dir, rawPull, 'wheel')
     if (m.ready) {
-      commitNav(target, dir)
+      commitNav(target, dir, true)
       return
     }
     scheduleWheelSpringBack()
@@ -534,6 +555,8 @@ export function bindDayNav(opts: DayNavOptions): () => void {
   let touchLastY = 0
   let touchAxis: 'v' | 'h' | null = null
   let touchActive = false
+  // the edge the finger went down on: a pull has to start there, a scroll that runs into the edge is only a scroll
+  let touchEdges = { up: false, down: false }
 
   const onTouchStart = (e: TouchEvent) => {
     if (e.touches.length !== 1) {
@@ -547,6 +570,7 @@ export function bindDayNav(opts: DayNavOptions): () => void {
     }
     touchActive = true
     touchAxis = null
+    touchEdges = { up: atTop(), down: atBottom() }
     touchStartX = e.touches[0].clientX
     touchStartY = e.touches[0].clientY
     touchLastY = touchStartY
@@ -571,8 +595,8 @@ export function bindDayNav(opts: DayNavOptions): () => void {
     // Continue or start pull at top/bottom boundary
     let dir: DayNavDir | null = activeSource === 'touch' ? activeDir : null
     if (!dir) {
-      if (step < 0 && atTop()) dir = 'up'
-      else if (step > 0 && atBottom()) dir = 'down'
+      if (step < 0 && touchEdges.up && atTop()) dir = 'up'
+      else if (step > 0 && touchEdges.down && atBottom()) dir = 'down'
     }
     if (!dir) return
     const target = canPull(dir)
@@ -602,7 +626,7 @@ export function bindDayNav(opts: DayNavOptions): () => void {
     const m = weightedPullMetrics(rawPull)
     const target = e.type === 'touchend' ? canPull(dir) : null
     if (target && m.armed) {
-      commitNav(target, dir)
+      commitNav(target, dir, true)
     } else {
       resetDayNavPull(false)
     }

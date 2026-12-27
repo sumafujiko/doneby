@@ -95,7 +95,7 @@ export function wallAt(): void {
 
 /** Bind full-width weighted day navigation, and note when the person scrolls (so the page is never re-anchored). */
 export function bindWall(opts: {
-  navigateDay: (targetDate: string, dir: 'up' | 'down') => void
+  navigateDay: (targetDate: string, dir: 'up' | 'down', pulled?: boolean) => void
   prevDay: () => string | null
   nextDay: () => string | null
 }): void {

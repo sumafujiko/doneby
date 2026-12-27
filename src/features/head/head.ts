@@ -26,7 +26,7 @@ import { closePopover, togglePopover } from '../sheets/popover'
 import { openRestartClock } from '../sheets/sheet'
 import { renderCaps } from '../spine/caps'
 import { exitDraft, todayHasPlan } from '../spine/draft'
-import { goToToday } from '../spine/scale'
+import { goToToday, navigateDay, prevDayOf } from '../spine/scale'
 import { currentXP } from '../xp/xp'
 
 const HAS_TIME = /^\d{2}:\d{2}$/
@@ -172,6 +172,19 @@ function renderDatePill() {
     : past
       ? 'Viewing a past day (view only; fix it in the list) · click to open the calendar'
       : 'Viewing ' + (isTomorrow ? 'tomorrow' : short) + ' · click to open calendar & day history'
+  // a day back or on; past tomorrow too, once there
+  const prev = S.drafting ? null : prevDayOf(),
+    next = S.drafting ? null : shiftDate(vd, 1)
+  for (const [id, to, word] of [
+    ['dayPrev', prev, 'Day before: '],
+    ['dayNext', next, 'Next day: '],
+  ] as const) {
+    const b = $(id) as HTMLButtonElement
+    b.hidden = S.drafting
+    b.disabled = !to
+    b.setAttribute('aria-label', to ? word + shortDate(to) : 'No earlier day saved')
+    b.onclick = () => to && navigateDay(to)
+  }
   let back = document.getElementById('dayBackBtn') as HTMLButtonElement | null
   if (!back) {
     back = document.createElement('button')

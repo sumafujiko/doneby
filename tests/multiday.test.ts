@@ -378,6 +378,8 @@ test('neighbourDays: the spine runs from the oldest saved day to tomorrow', asyn
   assert.deepEqual(neighbourDays('2026-12-01', live, '2026-12-01').prev, null)
   // nothing saved yet: no going back, even from today
   assert.deepEqual(neighbourDays(live, live, null).prev, null)
+  // but a day to come always leads back to today
+  assert.deepEqual(neighbourDays('2026-12-15', live, null).prev, live)
   // a past day goes on down, day by day, to today
   assert.deepEqual(neighbourDays('2026-12-13', live, '2026-12-01').next, live)
 })
@@ -417,6 +419,20 @@ test('weightedPullProgress & weightedPullMetrics apply non-linear tactile resist
   assert.equal(ready.ready, true)
   assert.equal(ready.progress, 1)
   assert.equal(ready.reveal, 1)
+})
+
+test('wheelPush: only a push that starts at the edge may change the day, and its glide stays part of it', async () => {
+  const { wheelPush } =
+    (await import('../src/features/spine/dayNav.ts')) as typeof import('../src/features/spine/dayNav')
+  // scrolling up through the page and gliding into the top: still the same push, no pull
+  let p = wheelPush({ at: 0, edge: null }, 1000, null)
+  p = wheelPush(p, 1050, null)
+  p = wheelPush(p, 1100, 'up')
+  assert.equal(p.edge, null)
+  // after a pause, a new push that starts at the top may
+  p = wheelPush(p, 1500, 'up')
+  assert.equal(p.edge, 'up')
+  assert.equal(wheelPush(p, 1550, 'up').edge, 'up')
 })
 
 test('shouldShowNowMarker restricts #nowRoot strictly to Today (never past or future days)', async () => {
