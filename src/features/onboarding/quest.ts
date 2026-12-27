@@ -83,6 +83,7 @@ let editedLeaf = false
 let viewedFinish = false
 let emptyAddInterceptBound = false
 let lastSpotKey = ''
+let lastSpotEl: HTMLElement | null = null
 
 function fmtClock(ms: number): string {
   const sec = Math.max(0, Math.ceil(ms / 1000))
@@ -325,11 +326,13 @@ function syncSpotlight(forceScroll = false) {
     const wantTop = hitsBottom && (!hitsTop || tr.top > vh - tr.bottom)
     dockEl.classList.toggle('q-top', wantTop)
   }
-  if (key === lastSpotKey && !forceScroll) {
+  // a re-render can replace the target (same id, new element): point the spotlight at the new one
+  if (key === lastSpotKey && el === lastSpotEl && !forceScroll) {
     placeDockAwayFromTarget()
     return
   }
   lastSpotKey = key
+  lastSpotEl = el
   showSpotlight(el, {
     pad: 8,
     label,

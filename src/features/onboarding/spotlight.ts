@@ -39,14 +39,15 @@ function ensureDom() {
   rootEl.className = 'ob-spot'
   rootEl.setAttribute('aria-hidden', 'true')
 
+  // no side names as classes: `.top` is the sticky header's, and its blur covered the whole page
   topPane = document.createElement('div')
-  topPane.className = 'ob-scrim top'
+  topPane.className = 'ob-scrim'
   rightPane = document.createElement('div')
-  rightPane.className = 'ob-scrim right'
+  rightPane.className = 'ob-scrim'
   bottomPane = document.createElement('div')
-  bottomPane.className = 'ob-scrim bottom'
+  bottomPane.className = 'ob-scrim'
   leftPane = document.createElement('div')
-  leftPane.className = 'ob-scrim left'
+  leftPane.className = 'ob-scrim'
 
   ringEl = document.createElement('div')
   ringEl.className = 'ob-ring'
