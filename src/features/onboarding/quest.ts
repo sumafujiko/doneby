@@ -76,6 +76,7 @@ export type QuestSignal =
 
 let dockEl: HTMLElement | null = null
 let dialogue: MascotDialogueHandle | null = null
+let bannerCleanup: (() => void) | null = null
 let pollTimer = 0
 let activeStep = 0 // 0 = inactive; 3..9 = live spine journey steps
 let simTimer: SimTimer | null = null
@@ -351,6 +352,11 @@ function levelPop(stepNum: number, line: string) {
 }
 
 function clearDock() {
+  if (bannerCleanup) {
+    const fn = bannerCleanup
+    bannerCleanup = null
+    fn()
+  }
   dialogue?.dispose()
   dialogue = null
   if (dockEl) {
@@ -391,10 +397,30 @@ function showBanner(opts: {
   const close = () => {
     if (dockEl === b) clearDock()
   }
-  b.querySelector<HTMLButtonElement>('#qClose')!.onclick = close
-  if (opts.autoHideMs) {
-    setTimeout(close, opts.autoHideMs)
+  const onOutside = (e: PointerEvent) => {
+    const target = e.target as Node | null
+    if (target && b.contains(target)) return
+    close()
   }
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') close()
+  }
+  let hideTimer = 0
+  const armTimer = window.setTimeout(() => {
+    if (dockEl !== b) return
+    document.addEventListener('pointerdown', onOutside, true)
+    document.addEventListener('keydown', onKey, true)
+  }, 0)
+  if (opts.autoHideMs) {
+    hideTimer = window.setTimeout(close, opts.autoHideMs)
+  }
+  bannerCleanup = () => {
+    clearTimeout(armTimer)
+    if (hideTimer) clearTimeout(hideTimer)
+    document.removeEventListener('pointerdown', onOutside, true)
+    document.removeEventListener('keydown', onKey, true)
+  }
+  b.querySelector<HTMLButtonElement>('#qClose')!.onclick = close
 }
 
 function stopRunner() {
@@ -504,7 +530,7 @@ export function skipOnboardingJourney() {
     mood: 'shrug',
     text: outcome.replayHint || REPLAY_HINT,
     actionLabel: 'Got it',
-    autoHideMs: 6500,
+    autoHideMs: 4000,
   })
 }
 
