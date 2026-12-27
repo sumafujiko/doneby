@@ -734,6 +734,52 @@
   .tpop-body .chips {
     justify-content: flex-start;
   }
+  /* Settings: four sections; their names stay in view while one scrolls */
+  .addtabs.tabs4 {
+    grid-template-columns: repeat(4, auto);
+  }
+  .addtabs.tabs4 [role='tab'] {
+    padding: 0 4px;
+    font-size: 11px;
+  }
+  .tpop-settings .addtabs {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .setTimes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .setTime {
+    display: grid;
+    gap: 6px;
+    font:
+      12px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .tpop-settings .tin {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 16px;
+    letter-spacing: 0;
+    text-align: left;
+  }
+  .setDev {
+    margin-top: 16px;
+    color: var(--mut);
+  }
+  .setDev summary {
+    min-height: 40px;
+    font:
+      12px/40px 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
   .tpop-settings #as {
     gap: 6px;
   }
