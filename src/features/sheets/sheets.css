@@ -697,6 +697,10 @@
       monospace;
     color: var(--mut);
   }
+  /* a description under a row of buttons (the size hint in Add) sits below them, not tucked up under them */
+  .tpop-body .chips + p {
+    margin-top: 8px;
+  }
   .tpop-body .lab {
     margin: 12px 0 6px;
   }
