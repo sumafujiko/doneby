@@ -27,7 +27,7 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
     if (!isPlay() || it.status === 'done' || r.dataset.turning) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     if (!e.isPrimary && e.pointerType !== 'mouse') return
-    if ((e.target as HTMLElement).closest('button, a, input, select')) return
+    if ((e.target as HTMLElement).closest('button:not(.hd), a, input, select')) return
 
     const x0 = e.clientX,
       y0 = e.clientY,

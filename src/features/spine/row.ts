@@ -527,11 +527,13 @@ export function rowHTML(
         '">' +
         (it.tag ? esc(it.tag) + (it.tagUrl ? ' ↗' : '') : '+ tag') +
         '</button>'
-      : '<span class="tt">' +
+      : '<button class="tt hd" aria-label="Open ' +
+        esc(title(it)) +
+        '">' +
         (ic ? '<span class="icw">' + ic + '</span>' : '') +
         '<span class="tn">' +
         esc(info(it).t) +
-        '</span></span>' +
+        '</span></button>' +
         (it.tag
           ? it.tagUrl
             ? '<a class="ttag on" href="' +

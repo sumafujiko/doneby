@@ -2,7 +2,7 @@
 // insert +, draft leaf controls, and drag/swipe gestures.
 import type { Item } from '../../core/types'
 import { isBreakSnipped } from '../../core/breaks'
-import { D, gap, isPlay, isRep, lastDone, project, tOf } from '../../core/plan'
+import { D, gap, isPlay, isRep, isViewingPast, lastDone, project, tOf } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { q } from '../../core/util'
@@ -12,7 +12,7 @@ import { MAX_REPS, addRep, removeRep, setReps, type RepResult } from '../../core
 import { toggleCheck } from '../../core/checklist'
 import { questSignal } from '../onboarding/quest'
 import { render } from '../render'
-import { openDur, openGap } from '../sheets/sheet'
+import { openDur, openGap, openLeaf } from '../sheets/sheet'
 import { bindPlaySwipe } from '../now/swipeDone'
 import { applyRep, markDone, nope, refuse, repDone, setRep, stopRest, stopTimer, undo } from './actions'
 import { closeShell, openShell, removeDraft, toggleBubble } from './create'
@@ -110,10 +110,14 @@ function runSnip(
 /** The leaves under the last two presses, and whether the last press was a mouse. */
 let pressed: string | undefined,
   pressedBefore: string | undefined,
-  byMouse = true
+  byMouse = true,
+  pressAt = { x: 0, y: 0, t: 0 }
+const pressWasTap = (e: MouseEvent) =>
+  Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) < 10 && (byMouse || Date.now() - pressAt.t < 320)
 document.addEventListener(
   'pointerdown',
   e => {
+    pressAt = { x: e.clientX, y: e.clientY, t: Date.now() }
     pressedBefore = pressed
     pressed = asElement(e.target)?.closest<HTMLElement>('.row')?.dataset.id
     byMouse = e.pointerType === 'mouse'
@@ -404,19 +408,17 @@ function bindRow(r: HTMLElement) {
       }
       undo(it)
     }
-  // the icon and title: the leaf's settings
-  const hd = q('button.hd', r)
-  if (hd)
-    hd.onclick = () => {
-      questSignal('edit')
-      openDur(it)
-    }
-  // 24h on a phone: a leaf is one thin line, so a tap anywhere on it (not just the name) opens its settings
-  const leaf = q('.it', r)
+  // a tap anywhere on a leaf opens it: its settings while planning, else what can be done with it. The name is the
+  // button (for keyboards); a press that moved or was held is a swipe or a drag, not a tap
+  const hd = q('button.hd', r),
+    leaf = q('.it', r)
   if (leaf)
     leaf.onclick = e => {
-      if (!hd || isWide() || S.dragging || !document.body.classList.contains('zoomDay')) return
-      if (!asElement(e.target)?.closest('button')) hd.click()
+      if (!hd || S.dragging || (e.detail && !pressWasTap(e))) return
+      if (asElement(e.target)?.closest('button:not(.hd), a, input, select, [role="button"], .lfEd')) return
+      if (isPlay() || isViewingPast() || it.status === 'done') return openLeaf(it)
+      questSignal('edit')
+      openDur(it)
     }
   bindRepControls(r, it)
   bindChecklistControls(r, it)

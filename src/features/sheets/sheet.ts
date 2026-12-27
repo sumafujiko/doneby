@@ -9,7 +9,10 @@ import {
   gap,
   info,
   isRep,
+  isViewingPast,
   isViewingToday,
+  lastDone,
+  project,
   rest,
   restDef,
   tOf,
@@ -21,7 +24,7 @@ import { save, saveSet } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { advance, finishRead, restartClock, stopTimer } from '../spine/actions'
+import { advance, finishRead, markDone, repDone, restartClock, stopTimer, undo } from '../spine/actions'
 import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { addCheck, removeCheck } from '../../core/checklist'
 import { render } from '../render'
@@ -244,7 +247,9 @@ function durHTML(it: Item, stH: string, rsH: string) {
     esc(title(it)) +
     '" aria-label="Name"></div>' +
     '<div class="lab">starts at <small>· pinned to the clock · empty = follows the one before</small></div>' +
-    '<input class="tin pinT" id="eAt" ' + clockAttrs() + ' value="' +
+    '<input class="tin pinT" id="eAt" ' +
+    clockAttrs() +
+    ' value="' +
     (typeof it.at === 'number' ? hm(it.at) : '') +
     '" aria-label="Pinned start time">' +
     '<div class="lab">size</div>' +
@@ -608,6 +613,52 @@ export function openGap(it: Item) {
       S.pendingRender = true
       closeSheet()
     }
+  $('cx').onclick = closeSheet
+}
+/** A tapped leaf in Play (or a finished one, or on a day that is over): what it is, and what can be done with it. */
+export function openLeaf(it: Item) {
+  const past = isViewingPast(),
+    done = it.status === 'done',
+    isR = isRep(it),
+    canUndo = done && !past && lastDone()?.id === it.id,
+    at = done ? it.doneAt : project().map[it.id],
+    reps = isR ? it.reps + ' × ' : ''
+  box.innerHTML =
+    '<h4>' +
+    (it.ic ? '<span aria-hidden="true">' + esc(it.ic) + '</span> ' : '') +
+    esc(info(it).t) +
+    '</h4><p class="hint">' +
+    (done ? 'done' + (at ? ' at ' + hm(at) : '') : at ? hm(at) : '') +
+    ' · ' +
+    reps +
+    it.m +
+    ' min' +
+    (past
+      ? '<br>This day is over. To correct it, open ≡\u00a0list.'
+      : done && !canUndo
+        ? '<br>Only the task you finished last can be undone.'
+        : '') +
+    '</p><div class="opts">' +
+    (canUndo ? '<button class="p" id="lfU">Not done after all</button>' : '') +
+    (!done && !past
+      ? '<button class="p" id="lfD">' +
+        (isR ? 'Rep ' + (repsDoneOf(it) + 1) + ' of ' + it.reps + ' done' : 'Mark as done') +
+        '<small>or swipe the task sideways</small></button><button id="lfE">Change this task</button>'
+      : '') +
+    '<button id="cx">Close</button></div>'
+  openSheet()
+  const act = (sel: string, fn: () => void) => {
+    const b = document.getElementById(sel)
+    if (b)
+      b.onclick = () => {
+        closeSheet()
+        fn()
+      }
+  }
+  act('lfU', () => undo(it))
+  act('lfD', () => (isR ? repDone(it) : markDone(it)))
+  const e = document.getElementById('lfE')
+  if (e) e.onclick = () => openDur(it)
   $('cx').onclick = closeSheet
 }
 export function openSkip() {
