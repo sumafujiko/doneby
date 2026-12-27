@@ -9,7 +9,7 @@ import { hm } from '../../core/time'
 import { render } from '../render'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { nope, resetToTodo, stopTimer } from './actions'
-import { rowEl, suppressNextClick, trackPointerDrag, vibrate } from './dom'
+import { rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
 import { dust, showUndoToast } from './rowfx'
 import { chimeBond } from '../../fx/sound'
 import { timeAt } from './scale'
@@ -404,7 +404,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   }
 
   const up = (ev?: PointerEvent) => {
-    if (ev && onCancel(ev)) cancelled = true
+    if (ev && (wasCancelled(ev) || onCancel(ev))) cancelled = true
     if (clock && (cancelled || !moved)) clock.innerHTML = clock0
     suppressNextClick()
     detachPointer()
@@ -420,8 +420,9 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       unfoldSubs(kids)
       list.classList.remove('dragging')
       document.body.classList.remove('dragging-now')
-      ghost.remove()
+      // the leaf takes its room back before the slot goes: a shorter page would jump
       r.removeAttribute('style')
+      ghost.remove()
       lifted.style.scale = ''
       r.classList.remove('drag', 'L', 'R', 'gu', 'gd')
       r.classList.add(side0)
@@ -439,9 +440,11 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       from = card.getBoundingClientRect()
     document.body.classList.remove('dragging-now')
     list.insertBefore(r, ghost)
+    // the leaf takes its room back before the slot goes: a shorter page would jump
+    r.removeAttribute('style')
+    r.classList.remove('drag')
     ghost.remove()
     applyDropPin(list, r, it, ev, moved)
-    r.removeAttribute('style')
     unfoldSubs(kids)
     r.classList.remove('drag')
     list.classList.remove('dragging')
@@ -470,10 +473,10 @@ function bondDrop(
     d = D(),
     before = d.items.map(i => ({ id: i.id, group: i.group, groupId: i.groupId, at: i.at })),
     it = d.items.find(i => i.id === r.dataset.id)
-  ghost.remove()
   r.removeAttribute('style')
-  unfoldSubs(kids)
   r.classList.remove('drag', 'L', 'R')
+  ghost.remove()
+  unfoldSubs(kids)
   r.classList.add(side0)
   list.classList.remove('dragging')
   document.body.classList.remove('dragging-now')

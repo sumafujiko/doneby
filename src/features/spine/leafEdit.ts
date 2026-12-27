@@ -209,7 +209,6 @@ export function bindLeafEdits(r: HTMLElement, it: Item, start: number | undefine
   const on = (sel: string, fn: (el: HTMLElement) => void) => {
     const el = r.querySelector<HTMLElement>(sel)
     if (!el) return
-    el.onpointerdown = e => e.stopPropagation()
     el.onclick = e => {
       e.stopPropagation()
       fn(el)

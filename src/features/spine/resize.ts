@@ -11,7 +11,7 @@ import { defaultRarityForSize, rarityDef } from '../../core/themes'
 import { q } from '../../core/util'
 import { render } from '../render'
 import { refuse } from './actions'
-import { isWide, rowEl, trackPointerDrag, vibrate } from './dom'
+import { isWide, rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
 import { tx } from '../settings/lang'
 
 const ORDER = SIZES
@@ -189,11 +189,18 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
   }
 
   let detach = () => {}
-  const up = () => {
+  const up = (ev?: Event) => {
     detach()
+    document.removeEventListener('keydown', escK, true)
     hud.remove()
     r.classList.remove('sizing')
     if (!moved) return
+    if (!ev || wasCancelled(ev)) {
+      // Esc, or the phone took the finger away: back to the size it had
+      card.style.translate = ''
+      S.rowCache.delete(it.id)
+      return render()
+    }
     const ty = parseFloat((card.style.translate || '0 0').split(' ')[1]) || 0
     card.style.translate = ''
     S.rowCache.delete(it.id)
@@ -213,5 +220,13 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
     else if (target !== w0) confirm(it.id, target)
   }
 
+  const escK = (ev: KeyboardEvent) => {
+    if (ev.key !== 'Escape') return
+    ev.preventDefault()
+    ev.stopImmediatePropagation()
+    suppressNextClick(true)
+    up()
+  }
+  document.addEventListener('keydown', escK, true)
   detach = trackPointerDrag(mv, up)
 }

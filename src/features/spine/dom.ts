@@ -40,9 +40,13 @@ export function suppressNextClick(waitForPointerUp = false) {
   else release()
 }
 
+/** The phone took the finger away (a call, a system swipe), rather than the user letting go. */
+export const wasCancelled = (ev?: Event) => ev?.type === 'pointercancel'
+
 /**
  * Attach document-level pointermove / pointerup / pointercancel listeners for a drag/resize/swipe gesture
- * and return a cleanup function that detaches all three.
+ * and return a cleanup function that detaches all three. `onEnd` checks `wasCancelled`: then
+ * nothing may change.
  */
 export function trackPointerDrag(
   onMove: (ev: PointerEvent) => void,
