@@ -12,19 +12,52 @@ import { PX_CHECK } from '../../fx/icons'
 import { gust } from '../spine/swipe'
 import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
 
-const spineX = () => {
-  const lr = $('list').getBoundingClientRect()
-  return lr.left + lr.width / 2
+export type SwipeLeaf = {
+  /** The tree the leaf hangs in: its middle is the spine the leaf turns over. */
+  list: () => HTMLElement
+  /** Whether the leaf can be swiped right now. */
+  can: () => boolean
+  /** Whether this swipe finishes the whole task (false: only one of its sets). */
+  completes: () => boolean
+  /** Side a finished leaf lands on. */
+  target: (from: Side) => Side
+  setSide: (side: Side) => void
+  /** Called on release, before the animation; the function it returns runs when the leaf has landed. */
+  commit: () => () => void
+}
+
+/** Swipe-to-complete on an open leaf of today's tree in Play mode. */
+export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onComplete: () => void) {
+  bindSwipe(el, r, {
+    list: () => $('list'),
+    can: () => isPlay() && it.status !== 'done',
+    completes: () => !isRep(it) || repsDoneOf(it) + 1 >= (it.reps || 0),
+    target: from => completedFlipSide(from, autoSideId(S.set.autoSide)),
+    setSide: side => {
+      it.side = side
+    },
+    commit: () => {
+      const snap = snapshotForUndo(it)
+      return () => {
+        onComplete()
+        showPlayDoneUndo(it, snap)
+      }
+    },
+  })
 }
 
 /**
- * Attach a Play-mode swipe-to-complete gesture on an open tree leaf card (`.row > .it`).
+ * The swipe itself, shared by the real tree and the example on the landing page so both feel the same.
  * Sweeps a live emerald-green pixel-stepped gradient & 3D lean across the leaf; releasing past threshold
- * flips the card over the spine (when completing the card on wide screens) and calls `onComplete()`.
+ * flips the card over the spine (when completing the card on wide screens) and commits.
  */
-export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onComplete: () => void) {
+export function bindSwipe(el: HTMLElement, r: HTMLElement, leaf: SwipeLeaf) {
+  const spineX = () => {
+    const lr = leaf.list().getBoundingClientRect()
+    return lr.left + lr.width / 2
+  }
   el.onpointerdown = (e: PointerEvent) => {
-    if (!isPlay() || it.status === 'done' || r.dataset.turning) return
+    if (!leaf.can() || r.dataset.turning) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     if (!e.isPrimary && e.pointerType !== 'mouse') return
     if ((e.target as HTMLElement).closest('button:not(.hd), a, input, select')) return
@@ -35,8 +68,8 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
       lang = langId(S.set.lang),
       wide = matchMedia('(min-width:720px)').matches,
       curSide: Side = r.classList.contains('L') ? 'L' : 'R',
-      targetSide: Side = completedFlipSide(curSide, autoSideId(S.set.autoSide)),
-      completesCard = !isRep(it) || repsDoneOf(it) + 1 >= (it.reps || 0),
+      targetSide: Side = leaf.target(curSide),
+      completesCard = leaf.completes(),
       turnDir = targetSide === 'R' ? 1 : -1
     const threshold = Math.min(92, Math.max(52, el.offsetWidth * 0.28))
     const doneText = completesCard ? tr(lang, 'swipeDone') : tr(lang, 'swipeSetDone')
@@ -182,13 +215,9 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
       const commit = active && ready
       if (!commit) return cleanup(true)
       detachListeners()
-      const snap = snapshotForUndo(it)
-      const finish = () => {
-        onComplete()
-        showPlayDoneUndo(it, snap)
-      }
+      const finish = leaf.commit()
       if (S.RM) {
-        if (completesCard) it.side = targetSide
+        if (completesCard) leaf.setSide(targetSide)
         clearStyles()
         finish()
         return
@@ -199,7 +228,7 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
       // Wide screens: physically 3D-flip the card over the spine onto its completed side
       if (completesCard && wide && targetSide !== curSide) {
         r.dataset.turning = '1'
-        gust(r, turnDir, 6, 1.2)
+        gust(r, turnDir, 6, 1.2, leaf.list())
         const a0 = turnDir * lean
         el.style.rotate = ''
         el.style.translate = ''
@@ -218,10 +247,10 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
         half1.onfinish = () => {
           r.classList.remove('L', 'R')
           r.classList.add(targetSide)
-          it.side = targetSide
+          leaf.setSide(targetSide)
           el.classList.add('swpConfirm')
           el.style.transformOrigin = spineX() - el.getBoundingClientRect().left + 'px 50%'
-          gust(r, turnDir, 5, 1.0)
+          gust(r, turnDir, 5, 1.0, leaf.list())
           const half2 = el.animate(
             [
               { transform: 'rotateY(' + -90 * turnDir + 'deg)', filter: 'brightness(1.3)' },
@@ -239,7 +268,7 @@ export function bindPlaySwipe(el: HTMLElement, r: HTMLElement, it: Item, onCompl
       }
 
       // Narrow screens or intermediate set on a multi-rep card: crisp green confirmation flash
-      if (completesCard) it.side = targetSide
+      if (completesCard) leaf.setSide(targetSide)
       el.classList.add('swpConfirm')
       setTimeout(() => {
         clearStyles()

@@ -469,16 +469,14 @@
     min-height: var(--lh, 52px);
     padding: 7px 8px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 24px;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 6px;
     border: 1px solid var(--leaf-md-edge);
     border-radius: 0;
     background-color: var(--leaf-bg);
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--leaf-tint) 0);
-    background-size: 6px 6px;
     color: var(--ink);
-    cursor: pointer;
+    cursor: grab;
     user-select: none;
     touch-action: pan-y;
     overflow: hidden;
@@ -685,12 +683,61 @@
     color: var(--confirm);
   }
 
-  /* Swipe-to-complete cue hidden until actively swiping */
-  #landing .ld-list .row > .it > .swpCue {
+  /* the dotted leaf; while it is swiped the green of the app's own swipe (play.css) shows instead */
+  #landing .ld-list .row > .it:not(.swpDone) {
+    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--leaf-tint) 0);
+    background-size: 6px 6px;
+  }
+  #landing .ld-list .row.done > .it {
+    grid-template-columns: minmax(0, 1fr) auto 24px;
+    cursor: pointer;
+  }
+  /* open leaves have no tick box, as in the app: they are swiped */
+  #landing .ld-list .row:not(.done) > .it > .tick {
     display: none;
   }
-  #landing .ld-list .row > .it.swpDone > .swpCue {
-    display: inline-flex;
+  /* a tap on an open leaf leans it a little and says how */
+  .ld-how {
+    display: none;
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    translate: 0 -50%;
+    z-index: 6;
+    padding: 5px 9px;
+    border: 1px solid var(--confirm);
+    background: var(--bg);
+    color: var(--confirm);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    pointer-events: none;
+  }
+  @media (min-width: 720px) {
+    .row.L > .it > .ld-how {
+      right: auto;
+      left: 8px;
+    }
+  }
+  /* the leaf slides 20px on a phone: keep its label inside the frame */
+  @media (max-width: 719px) {
+    #landing .ld-list .row > .it.swpDone:not(.swpLeft) > .swpCue {
+      right: 28px;
+    }
+  }
+  .ld-nudge > .ld-how {
+    display: block;
+  }
+  .ld-nudge {
+    animation: ldNudge 0.5s steps(6, end) 2;
+  }
+  html.calm .ld-nudge {
+    animation: none;
+  }
+  @keyframes ldNudge {
+    50% {
+      translate: 12px 0;
+    }
   }
 
   /* Inline completion banner inside the demo once every leaf is ticked */

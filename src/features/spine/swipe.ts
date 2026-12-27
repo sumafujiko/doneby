@@ -20,11 +20,10 @@ const COMMIT = 40
  * blocks on a 3px grid, brighter at the front, that jump along in steps the way the leaf moves and fade. n streaks;
  * force scales their length and travel.
  */
-export function gust(r: HTMLElement, dir: number, n: number, force = 1) {
+export function gust(r: HTMLElement, dir: number, n: number, force = 1, list: HTMLElement = $('list')) {
   if (S.RM) return
   const P = 3,
     snap = (v: number) => Math.round(v / P) * P,
-    list = $('list'),
     lr = list.getBoundingClientRect(),
     cr = q('.it', r).getBoundingClientRect()
   for (let k = 0; k < n; k++) {

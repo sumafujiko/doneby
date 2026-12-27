@@ -19,9 +19,11 @@ import {
 } from '../../core/landingDemo'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
+import { completedFlipSide } from '../../core/timeline'
 import { esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { flipTo, type AnimEl } from '../../fx/text'
+import { bindSwipe } from '../now/swipeDone'
 import { openOnboarding } from './onboarding'
 
 /** The done/by wordmark using the Doto dot-matrix font and accented `/` (matching the app header's .brand). */
@@ -43,9 +45,6 @@ const PX_PLAY =
 
 /** Leaf height in the live demo: proportional to its duration, keeping all 4 tasks crisp above the fold. */
 const leafPx = (task: DemoTask) => Math.round(Math.max(46, Math.min(82, 40 + taskTotalMin(task) * 0.18)))
-const SWIPE_DONE_RATIO = 0.32
-const SWIPE_DONE_PX = 52
-const SWIPE_MOVE_PX = 7
 
 function sparks(host: HTMLElement, x: number, y: number) {
   if (S.RM) return
@@ -111,7 +110,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     '</div>' +
     '<div class="ld-stage">' +
     '<div class="cap capS on" aria-hidden="true"><i></i><b>wake up</b><small id="ldStart"></small></div>' +
-    '<div class="ld-list" id="ldTree" role="list" aria-label="Live Play mode example: click or swipe any leaf to complete"></div>' +
+    '<div class="ld-list" id="ldTree" role="list" aria-label="Live Play mode example: swipe any leaf to finish it"></div>' +
     '<div class="ld-allDone" id="ldAllDone" hidden role="status">' +
     '<span class="ld-adChk" aria-hidden="true">' +
     PX_CHECK +
@@ -119,9 +118,9 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     '<span class="ld-adTxt">All tasks finished</span>' +
     '<button type="button" class="ld-adBtn" id="ldDoneReset">Replay</button>' +
     '</div>' +
-    '<div class="cap capE" aria-hidden="true"><i></i><b>finish</b><small id="ldEnd"></small></div>' +
+    '<div class="cap capE" aria-hidden="true"><i></i><b>done/</b><small id="ldEnd"></small></div>' +
     '</div>' +
-    '<p class="ld-hint" aria-hidden="true"><span>■ click or swipe leaf</span><span>✓ live done by</span><span>↺ reset anytime</span></p>' +
+    '<p class="ld-hint" aria-hidden="true"><span>swipe a leaf → it’s done</span><span>↺ start again</span></p>' +
     '</div></div>'
 
   document.body.appendChild(el)
@@ -216,8 +215,27 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
           '<span class="tick" aria-hidden="true">' +
           PX_CHECK +
           '</span>' +
-          '<span class="swpCue" aria-hidden="true">DONE</span>' +
+          '<span class="ld-how" aria-hidden="true">swipe →</span>' +
           '</div>'
+        const own = row,
+          leafEl = row.querySelector<HTMLElement>('.it')!,
+          find = () => demo.tasks.find(t => t.id === task.id)
+        bindSwipe(leafEl, own, {
+          list: () => treeEl,
+          can: () => !find()?.done,
+          completes: () => true,
+          target: from => completedFlipSide(from),
+          setSide: side => {
+            demo = { ...demo, tasks: demo.tasks.map(t => (t.id === task.id ? { ...t, side } : t)) }
+          },
+          commit: () => {
+            swipedAt = Date.now()
+            return () => {
+              swipedAt = Date.now()
+              flipDone(task.id, leafEl)
+            }
+          },
+        })
       }
       row.className = [
         'row',
@@ -237,7 +255,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
           ', ' +
           tp.durLabel +
           (task.done ? ', done' : isCur ? ', active now' : ', starts ' + tp.startLabel) +
-          '. Click, swipe, or press Space to toggle done.',
+          (task.done ? '. Tap or press Space to take it back.' : '. Swipe or press Space to finish it.'),
       )
       card.setAttribute('aria-pressed', String(task.done))
 
@@ -249,7 +267,6 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
           ? 'now'
           : tp.startLabel
       row.querySelector<HTMLElement>('.tm .ln')!.textContent = tp.durLabel
-      row.querySelector<HTMLElement>('.swpCue')!.textContent = task.done ? 'UNDO' : 'DONE'
       orderedRows.push(row)
     })
 
@@ -285,104 +302,27 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     }
   }
 
-  // ---- pointer tracking for subtle border highlight + Play-mode click or swipe-to-complete ----
-  type SwipeGest = {
-    id: string
-    card: HTMLElement
-    x0: number
-    y0: number
-    swiping: boolean
-    ready: boolean
-    pointerId: number
-  }
-  let g: SwipeGest | null = null
-
+  // ---- soft highlight that follows the pointer ----
   treeEl.addEventListener('pointermove', e => {
     const card = (e.target as HTMLElement).closest<HTMLElement>('.it')
-    if (card && !g) {
-      const r = card.getBoundingClientRect()
-      card.style.setProperty('--mx', Math.round(e.clientX - r.left) + 'px')
-      card.style.setProperty('--my', Math.round(e.clientY - r.top) + 'px')
-    }
-    if (!g) return
-    const dx = e.clientX - g.x0
-    const dy = e.clientY - g.y0
-    if (!g.swiping) {
-      if (Math.abs(dx) < SWIPE_MOVE_PX && Math.abs(dy) < SWIPE_MOVE_PX) return
-      if (Math.abs(dy) > Math.abs(dx)) {
-        g = null
-        return
-      }
-      g.swiping = true
-      g.card.classList.add('swpDone')
-      try {
-        g.card.setPointerCapture(g.pointerId)
-      } catch {
-        /* ignore */
-      }
-    }
-    const w = Math.max(120, g.card.offsetWidth || 160)
-    const dist = Math.abs(dx)
-    const pct = Math.min(100, (dist / Math.max(SWIPE_DONE_PX, w * SWIPE_DONE_RATIO)) * 100)
-    const clampedX = Math.max(-72, Math.min(72, Math.round(dx * 0.55)))
-    g.ready = dist >= SWIPE_DONE_PX || dist / w >= SWIPE_DONE_RATIO
-    g.card.classList.toggle('swpLeft', dx < 0)
-    g.card.classList.toggle('swpReady', g.ready)
-    g.card.style.setProperty('--swx', clampedX + 'px')
-    g.card.style.setProperty('--swp', pct.toFixed(1) + '%')
-  })
-
-  treeEl.addEventListener('pointerdown', e => {
-    if (e.button > 0) return
-    const card = (e.target as HTMLElement).closest<HTMLElement>('.it')
     if (!card) return
-    const row = card.closest<HTMLElement>('.row')
-    if (!row?.dataset.id) return
-    g = {
-      id: row.dataset.id,
-      card,
-      x0: e.clientX,
-      y0: e.clientY,
-      swiping: false,
-      ready: false,
-      pointerId: e.pointerId,
-    }
+    const r = card.getBoundingClientRect()
+    card.style.setProperty('--mx', Math.round(e.clientX - r.left) + 'px')
+    card.style.setProperty('--my', Math.round(e.clientY - r.top) + 'px')
   })
 
-  const clearSwipeVisuals = (card: HTMLElement) => {
-    card.classList.remove('swpDone', 'swpLeft', 'swpReady', 'swpConfirm')
-    card.style.removeProperty('--swx')
-    card.style.removeProperty('--swp')
-  }
-
-  const endPointer = (cancelled: boolean) => {
-    if (!g) return
-    const { id, card, swiping, ready } = g
-    g = null
-    if (cancelled) {
-      clearSwipeVisuals(card)
-      return
-    }
-    if (swiping) {
-      if (ready) {
-        if (!S.RM) {
-          card.classList.add('swpConfirm')
-          setTimeout(() => clearSwipeVisuals(card), 260)
-        } else {
-          clearSwipeVisuals(card)
-        }
-        flipDone(id, card)
-      } else {
-        clearSwipeVisuals(card)
-      }
-      return
-    }
-    // Clean click / tap toggles done directly in Play mode
-    flipDone(id, card)
-  }
-
-  treeEl.addEventListener('pointerup', () => endPointer(false))
-  treeEl.addEventListener('pointercancel', () => endPointer(true))
+  // A tap never finishes a leaf, as in the app: it shows how to swipe. A tap on a finished one takes it back.
+  let swipedAt = 0
+  treeEl.addEventListener('click', e => {
+    const card = (e.target as HTMLElement).closest<HTMLElement>('.it'),
+      row = card?.closest<HTMLElement>('.row')
+    if (!card || !row || row.dataset.turning || Date.now() - swipedAt < 500) return
+    if (row.classList.contains('done')) return flipDone(row.dataset.id!, card)
+    card.classList.remove('ld-nudge')
+    void card.offsetWidth
+    card.classList.add('ld-nudge')
+    setTimeout(() => card.classList.remove('ld-nudge'), 1300)
+  })
 
   // Keyboard support: Space/Enter toggles done, ↑/↓ navigates leaves, +/− adjusts unticked length
   treeEl.addEventListener('keydown', e => {
