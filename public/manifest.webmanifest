@@ -2,6 +2,7 @@
   "name": "doneby",
   "short_name": "doneby",
   "description": "A daily planner built around one question: what time will I be done?",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
