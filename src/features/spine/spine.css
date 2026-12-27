@@ -3662,6 +3662,32 @@
     body.zoomDay #list > .row > .subs {
       width: calc(var(--cw) * 100%);
     }
+    /* Day, the shortest leaves: a slightly smaller time leaves room for the name; a long one takes two tight lines */
+    body.zoomHour #list > .row.slim > .it > .nm .tt {
+      padding-block: 0;
+      padding-right: 0;
+    }
+    body.zoomHour #list > .row.slim > .it > .nm .tn {
+      white-space: normal;
+      line-height: 1.05;
+      max-height: 2.1em;
+    }
+    body.zoomHour #list > .row.slim > .it > .tm {
+      padding-inline: 2px;
+    }
+    body.zoomHour #list > .row.slim:is(.minor, .big, .xl, [data-id]) > .it > .tm b {
+      font-size: 14px;
+    }
+    /* Day, 40–55px leaves: a two-line name fits whole instead of losing its second line */
+    body.zoomHour #list > .row.short > .it > .nm .tt {
+      padding-block: 0;
+    }
+    body.zoomHour #list > .row.short > .it > .nm .tn {
+      line-height: 1.15;
+    }
+    body.zoomHour #list > .row.short > .it > .nm .dd {
+      display: none;
+    }
   }
 
   /* ===== wide layout (two-sided spine) ===== */
