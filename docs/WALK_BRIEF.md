@@ -8,8 +8,8 @@ The owner wants to use doneby every day, like any normal app, mostly on a phone.
 Do not add new features.
 
 ## How to run
-- Start from `daily-driver`. Work on your own branch: `claude/<topic>` or `antigravity/<topic>`.
-- Never commit to `main` or `daily-driver`. Never force-push or delete branches.
+- Start from `main`. Work on your own branch: `claude/<topic>` or `antigravity/<topic>`.
+- Never commit to `main`. Never force-push or delete branches.
 - Do not stop to ask questions. Take the easiest-to-undo option and note it in your report.
 - Leave anything that deletes data, changes storage keys or file format, costs money or adds a dependency.
   Note it under "needs your decision".

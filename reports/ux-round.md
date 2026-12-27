@@ -25,6 +25,10 @@ Someone new can now plan, change and play a day without getting lost. Every seri
 - An undated plan's button still says "export day"; the finished page shows its time twice.
 - **Not tested:** a real phone, Safari. Touch was only simulated in Chrome.
 
+- **From Antigravity's audit** (`ux-audit-antigravity.md`, made on the build before this round): most serious points were
+  already fixed here; leaf times standing still, the cut-off empty list and the preview bar over the header were fixed
+  after it. Still open: long first-time setup, header icons without names, very long Settings, two bare `+` on leaves with sets.
+
 <details><summary>Features from main: all work after the merge</summary>
 
 - **Plan without a date:** opens on an empty day, never touches today, survives a reload, "apply to today" (keep or restart times, replace or add), "make a new plan", choosing a plan in Play.

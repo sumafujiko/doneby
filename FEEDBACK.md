@@ -71,7 +71,7 @@ A plain-English tracker of everything **done** and **open** on `daily-driver` (b
 - **`24:00` major tick** sits over the bottom of the root stem in `24h` scale (kept visible on `--bg` pill).
 - **Thin ~20px tap strip** to open Edit on 25m leaves in `24h` Edit scale; small Edit-mode micro-controls (`18–24px`) on `390px` to avoid crowding slim cards.
 - **Quest Step 3 background blur** when jumping straight to `quest: 3` via seeded state (verify through full fresh-start flow).
-- **Remaining `SWARM_HANDOFF.md` housekeeping**: 4 unused CSS split copies (`spine/interact.css`, `spine/scale.css`, `spine/reps.css`, `sheets/starter.css`), 5 pre-existing Prettier warnings on untouched files, multi-day `.daySeam` fog cutout check, and Japanese/German (`JA`/`DE`) translation pass.
+- **Remaining housekeeping**: 5 pre-existing Prettier warnings on untouched files, multi-day `.daySeam` fog cutout check, and Japanese/German (`JA`/`DE`) translation pass.
 - **Minor copy/polish**: `DEF.brk` description overrides custom text on `Breakfast`; `ONBOARDING SKIPPED` stays open until dismissed; empty hero shows bare `"if you start now"`; `"tap wake up in your plan"` stays after `wokeAt` is set; duplicate `plan start`/`woke` labels on `#capS`; `#miniT` brief clip during unfold transition; `+20 XP` briefly overlapping `Start timer`; `#capB` `height: 0` outer container.
 
 ### Manual / real-device checks

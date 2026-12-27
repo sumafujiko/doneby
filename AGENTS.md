@@ -2,26 +2,17 @@
 
 These instructions are for any AI agent (Claude, Codex, Cursor and so on) working on **doneby**. Read this file first, then the parts of `docs/SPEC.md` your task touches.
 
-## Active Swarm Handoff (round2-refinement)
+## Branches
 
-**If you are working on the `round2-refinement` branch, do this before anything else:**
+`main` is the only long-lived branch and always holds the working app. Start new work from it on a short-lived branch,
+and delete that branch once it is merged.
 
-1. Read `SWARM_HANDOFF.md` in the repo root.
-2. Run `git log -n 3`. `5f68c09` is the unverified swarm WIP; `df03a9d` adds the handoff notes.
-3. Finish the incomplete CSS split before you build. `spine/interact.css`, `spine/scale.css`, `spine/reps.css` and
-   `sheets/starter.css` are copies of rules still in `spine/spine.css`, and none of them is imported in
-   `src/styles/index.css`. Add the imports, then delete the moved rules from `spine.css`.
-4. Work through the rest of the checklist in `SWARM_HANDOFF.md`: build and type-check, run the tests and pixel-diffs,
-   then do the English → Japanese/German pass in `src/core/i18n.ts` (`JA` and `DE`).
+## Deferred Roadmap
 
-Remove this section once `round2-refinement` is verified and merged.
-
-## Deferred Roadmap (`feat/real-daily-flow` follow-ups)
-
-`feat/real-daily-flow` (branched off `main`) does data entry and export first: Edit mode as a dateless plan creator
+Data entry and export came first (done): Edit mode as a dateless plan creator
 applied to today, inline wake-up/bedtime/start/length entry, correct finish and buffer maths (bedtimes past midnight
 included), per-activity tags, and an Export Day JSON button.
-**Leave these until that entry and export pass has been checked against a real day:**
+**Leave these until that pass has been checked against a real day:**
 
 - Play Mode UX polish (no redesign until real-day data is in).
 - Live progress projections during a run (projected finish and buffer as tasks run over or under).
