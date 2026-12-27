@@ -278,17 +278,10 @@
     }
   }
   /* the roots hang over the night below bedtime instead of adding a gap to the ruler;
-     reserve clearance above + Add something so bedtime labels and root tips never touch its border */
+     (.planSec keeps room under them) */
   body.scaled .capB > .capRoots {
     top: 8px;
     bottom: auto;
-  }
-  body.scaled #capB + .add,
-  body.scaled #dayNight[hidden] + .add {
-    margin-top: 68px;
-  }
-  body.scaled #dayNight:not([hidden]) + .add {
-    margin-top: 40px;
   }
   body.scaled .capB > i {
     margin: 0 0 0 4px;
@@ -368,13 +361,6 @@
     body.scaled .capB > b,
     body.scaled .capB:not(.has) > small {
       margin-left: 60px;
-    }
-    body.scaled #capB + .add,
-    body.scaled #dayNight[hidden] + .add {
-      margin-top: 56px;
-    }
-    body.scaled #dayNight:not([hidden]) + .add {
-      margin-top: 32px;
     }
   }
 

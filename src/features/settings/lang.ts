@@ -50,7 +50,7 @@ export function applyLang() {
   const rst = $('rstT')
   if (rst) rst.innerHTML = '&#8634; ' + t('resetToday')
   const add = $('addBtn')
-  if (add) add.textContent = t('addSomething')
+  if (add) add.textContent = t('addShort')
 
   const capSb = q('#capS b')
   if (capSb) capSb.textContent = t('wakeUp')

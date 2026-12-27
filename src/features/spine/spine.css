@@ -523,21 +523,6 @@
       box-shadow: 0 12px 26px -16px rgba(0, 0, 0, 0.4);
     }
   }
-  .add {
-    width: 100%;
-    margin-top: 18px;
-    min-height: 52px;
-    background: none;
-    border: 1px dashed var(--line);
-    color: var(--mut);
-    font:
-      13px 'Space Mono',
-      monospace;
-  }
-  .add:hover {
-    border-color: var(--ink);
-    color: var(--ink);
-  }
   @keyframes nudge {
     30% {
       translate: 0 -4px;
@@ -1173,7 +1158,6 @@
   #list > .row.drag {
     z-index: 5;
   }
-  .planSec > .add,
   .planSec > .capB,
   .planSec > .preWake {
     position: relative;
@@ -1446,7 +1430,8 @@
     gap: 8px;
     margin: 0 0 14px;
   }
-  body.play .planActs {
+  body.play .planActs,
+  body.noPlan .planActs {
     display: none;
   }
   /* the past, once pulled open: greyed, with a banner */
@@ -1645,6 +1630,7 @@
   /* ===== sticky plan header, day progress bar, wake / finish / bedtime caps ===== */
   .planSec {
     position: relative;
+    padding-bottom: 72px;
   }
   .planSec > .sh {
     position: sticky;
@@ -2334,6 +2320,23 @@
   .tagPick .tpX {
     border-top: 1px solid var(--line);
     color: var(--mut);
+  }
+  /* always in reach, in every mode: the header stays in view (not on a day that is over) */
+  .hdAdd {
+    flex: none;
+    min-height: 28px;
+    padding: 0 10px;
+    background: var(--acc);
+    border: 1px solid var(--acc);
+    color: var(--on);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    white-space: nowrap;
+  }
+  .hdAdd:hover,
+  .hdAdd:focus-visible {
+    background: color-mix(in srgb, var(--acc) 80%, var(--ink));
   }
   .zoomSw {
     display: inline-flex;
@@ -4145,18 +4148,18 @@
       letter-spacing: 0.1px;
     }
     .planSec > .sh > small {
-      order: 10;
       font-size: 10px;
       line-height: 1.2;
-      flex-basis: 100%;
+      margin-left: auto;
     }
     .planSec > .sh > small:empty {
       display: none;
     }
-    body.play .planSec > .sh > small {
-      order: 0;
-      flex-basis: auto;
+    .planSec > .sh > .hdAdd {
       margin-left: auto;
+    }
+    .planSec > .sh > small:not(:empty) + .hdAdd {
+      margin-left: 0;
     }
   }
 

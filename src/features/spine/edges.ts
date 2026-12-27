@@ -99,10 +99,8 @@ export function renderEdge(
   }
   el.onclick = e => {
     const r = el!.getBoundingClientRect()
-    if (before) {
-      setAddAt(at(e.clientY - r.top))
-      openAdd(ADD_EARLIER)
-    } else openAdd()
+    setAddAt(at(e.clientY - r.top))
+    openAdd(before ? ADD_EARLIER : undefined)
   }
   el.onkeydown = e => {
     if (e.key === 'Enter' || e.key === ' ') {

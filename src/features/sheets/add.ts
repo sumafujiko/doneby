@@ -2,11 +2,11 @@
 import type { Module } from '../../core/format'
 import type { CardTpl, Size } from '../../core/types'
 import { DEF, EXTRAS, GAPS, GENERAL, MINS, RESTS } from '../../core/content'
-import { D, dur, gap, isViewingToday, mkFrom, restDef, title, viewDate } from '../../core/plan'
+import { D, dayWord, dur, gap, isViewingToday, mkFrom, restDef, title, viewDate } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
-import { atDate } from '../../core/time'
+import { atDate, hm } from '../../core/time'
 import { esc, q } from '../../core/util'
 import { moduleTemplate, userModule, userModules } from '../../core/modules'
 import { advance } from '../spine/actions'
@@ -65,9 +65,9 @@ export function addChoices() {
 /** Special sentinel for adding an earlier (before-now) activity at the top of the 24h Edit timeline. */
 export const ADD_EARLIER = '__earlier__'
 
-/** A start time picked on the day's empty hours (spine/scale.ts): the next earlier task starts exactly there. */
-let addAt: number | undefined
-export const setAddAt = (t?: number) => (addAt = t)
+/** A start time picked on the day's empty hours (spine/edges.ts), for the picker opened right after: the task starts there. */
+let addAt: number | undefined, pickedAt: number | undefined
+export const setAddAt = (t?: number) => (pickedAt = t)
 
 /** Add a leaf from a template, right after afterId (or at the end; ADD_EARLIER prepends and shifts planStart back). */
 export function addTemplate(t: CardTpl, afterId?: string) {
@@ -99,6 +99,8 @@ export function addTemplate(t: CardTpl, afterId?: string) {
     const at = afterId ? d.items.findIndex(i => i.id === afterId) : -1
     if (at >= 0) d.items.splice(at + 1, 0, it)
     else d.items.push(it)
+    if (addAt && !afterId) it.at = addAt
+    addAt = undefined
   }
   S.justDone.add('')
   advance()
@@ -178,7 +180,7 @@ function addSheetHTML(activeTab: 'general' | 'create', w: Size, gen: CardTpl[], 
       : '<p class="hint">Modules you create or cards you add below appear here.</p>') +
     '<div class="lab">quick one-off activity</div><div class="fld"><input id="cT" placeholder="Name" aria-label="Activity name"><input id="cM" type="number" inputmode="numeric" value="30" min="1" step="5" aria-label="Minutes"><span aria-hidden="true">min</span></div>' +
     '<div class="opts"><button class="p" id="cA">Add to ' +
-    (S.drafting ? 'plan' : isViewingToday() ? 'today' : 'tomorrow') +
+    dayWord() +
     '</button><button id="cAllMods">Edit all modules<small>built-in and yours, export or import</small></button></div></div>' +
     '<div class="opts"><button id="cx">Cancel</button></div>'
   )
@@ -288,6 +290,8 @@ export function openAdd(
       : visibleAnchor(anchorOrTab)
 
   const earlier = afterId === ADD_EARLIER
+  addAt = pickedAt
+  pickedAt = undefined
   const afterIt = afterId && !earlier ? D().items.find(i => i.id === afterId) : undefined
   const { gen, mods, lib } = addChoices()
   const yours = mods.concat(lib)
@@ -295,11 +299,13 @@ export function openAdd(
   // size comes first and applies to whatever is added: small = one task (no reps), medium, big (reps)
   let w: Size = 'mid'
   let open: number | null = null
-  const label = earlier
-    ? 'Add earlier (before now)'
-    : afterIt
-      ? 'Add after ' + title(afterIt)
-      : 'Add to ' + (S.drafting ? 'plan' : isViewingToday() ? 'today' : 'tomorrow')
+  const label = addAt
+    ? 'Add at ' + hm(addAt)
+    : earlier
+      ? 'Add earlier'
+      : afterIt
+        ? 'Add after ' + title(afterIt)
+        : 'Add to ' + dayWord()
 
   if (!sheet.hidden) closeSheet()
 
@@ -313,9 +319,16 @@ export function openAdd(
   })
 
   const add = (t: CardTpl) => {
-    addTemplate(t, afterId)
+    const it = addTemplate(t, afterId)
     S.pendingRender = true
     closePopover()
+    // show where it went: the end of the plan can be a long way down
+    setTimeout(() => {
+      const card = document.querySelector('#list > .row[data-id="' + CSS.escape(it.id) + '"] > .it')
+      const r = card?.getBoundingClientRect()
+      if (card && r && (r.top < 150 || r.bottom > innerHeight - 20))
+        card.scrollIntoView({ block: 'center', behavior: S.RM ? 'auto' : 'smooth' })
+    }, 280)
   }
   const openDetails = (i: number) => {
     open = i

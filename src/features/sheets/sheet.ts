@@ -6,11 +6,11 @@ import { DEF, GAPS, MINS, REASONS, RESTS, THEMES } from '../../core/content'
 import {
   D,
   cur,
+  dayWord,
   gap,
   info,
   isRep,
   isViewingPast,
-  isViewingToday,
   lastDone,
   project,
   rest,
@@ -282,7 +282,7 @@ function durHTML(it: Item, stH: string, rsH: string) {
     fieldsHTML(it) +
     '</div>' +
     '<div class="opts"><button class="p" id="cx">Done</button><button id="eEditMod">Edit module<small>links, details to track, default length &amp; size</small></button><button id="eMod">Save as a module<small>save this leaf’s size &amp; length as the template</small></button><button id="eDel">Remove from ' +
-    (S.drafting ? 'plan' : isViewingToday() ? 'today' : 'tomorrow') +
+    dayWord() +
     '</button></div>'
   )
 }

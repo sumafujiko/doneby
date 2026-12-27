@@ -36,7 +36,9 @@ function renderBanner(play: boolean) {
   $('ebS').textContent = past
     ? 'This day is over. To correct it, open ≡\u00a0list.'
     : S.drafting
-      ? 'Today does not change until you use this plan.'
+      ? todayHasPlan()
+        ? 'Today does not change until you use this plan.'
+        : 'Today is still empty. Build a plan here, then use it today.'
       : isViewingToday()
         ? td
           ? 'Changes count straight away.'
@@ -57,6 +59,8 @@ export function renderMode() {
       : 'Make a plan without a date, to use on any day (today stays as it is)',
   )
   renderBanner(play)
+  // nothing to reset, export or use yet
+  document.body.classList.toggle('noPlan', !hasPlan() && !(isViewingToday() && !!D().startedAt))
   // the plan's own actions, under the banner
   $('newT').textContent = S.drafting ? '+ start a blank plan' : '+ plan without a date'
   $('newT').setAttribute(

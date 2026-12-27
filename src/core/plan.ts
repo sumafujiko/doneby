@@ -55,6 +55,9 @@ export const tomorrowDate = () => shiftDate(LIVE_DATE, 1)
 /** True when the spine is showing today's live day (LIVE_DATE). */
 export const isViewingToday = () => viewDate() === LIVE_DATE
 /** True when the spine is showing tomorrow. */
+/** The day on screen in a sentence: "add to …", "remove from …". */
+export const dayWord = () =>
+  S.drafting ? 'this plan' : isViewingToday() ? 'today' : isViewingTomorrow() ? 'tomorrow' : 'this day'
 export const isViewingTomorrow = () => viewDate() === tomorrowDate()
 /** True when the spine is showing a day before today (view-only on the tree; fixes go through the list). */
 export const isViewingPast = () => viewDate() < LIVE_DATE
