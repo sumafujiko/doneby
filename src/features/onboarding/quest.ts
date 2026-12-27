@@ -373,6 +373,8 @@ function showBanner(opts: {
   mood: MascotMood
   text: string
   actionLabel?: string
+  /** What the button does besides closing the note. */
+  onAction?: () => void
   autoHideMs?: number
 }) {
   clearDock()
@@ -423,7 +425,10 @@ function showBanner(opts: {
     document.removeEventListener('pointerdown', onOutside, true)
     document.removeEventListener('keydown', onKey, true)
   }
-  b.querySelector<HTMLButtonElement>('#qClose')!.onclick = close
+  b.querySelector<HTMLButtonElement>('#qClose')!.onclick = () => {
+    close()
+    opts.onAction?.()
+  }
 }
 
 function stopRunner() {
@@ -461,7 +466,8 @@ function completeOnboardingJourney() {
   S.set.quest = outcome.nextQuest
   saveSet()
 
-  today.mode = 'play'
+  // with nothing left to do, Play would open on "Done for today": stay in Edit, where the next task is added
+  today.mode = outcome.nextTask ? 'play' : 'edit'
   if (outcome.nextTask) {
     today.startedAt = today.startedAt || now
     today.plannedEnd = today.plannedEnd || project().end
@@ -489,14 +495,15 @@ function completeOnboardingJourney() {
     ? outcome.autoStartTimer
       ? `Setup complete! "${outcome.nextTask.t}" is running now in Play Mode.`
       : `Setup complete! "${outcome.nextTask.t}" is queued and ready in Play Mode.`
-    : 'Setup complete! Add your next activity whenever you are ready to play.'
+    : 'Setup complete! Now add your first real task. When your plan is ready, press Play mode.'
 
   showBanner({
     tag: 'ONBOARDING COMPLETE · 9/9',
     mood: 'cheer',
     text: nextMsg,
-    actionLabel: 'Let’s go',
-    autoHideMs: 5200,
+    actionLabel: outcome.nextTask ? 'Let’s go' : '+ Add a task',
+    onAction: outcome.nextTask ? undefined : () => openShell(),
+    autoHideMs: outcome.nextTask ? 5200 : 12000,
   })
 }
 
@@ -663,7 +670,7 @@ function stepMeta(stepId: JourneyStepId): {
     case 'to-tomorrow':
       return {
         mood: 'talk',
-        line: 'Now scroll down past tonight’s bedtime — or tap the Tomorrow seam — to peek into tomorrow on the same spine.',
+        line: 'Tomorrow is one step below today. Press the button, or go to the bottom of today and pull down.',
         actions: [['↓ Go to tomorrow', () => goToTomorrow()]],
       }
     case 'add-tomorrow':

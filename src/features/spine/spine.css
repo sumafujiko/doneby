@@ -3712,6 +3712,12 @@
     visibility: hidden;
     width: 0;
   }
+  /* phone: a finished or new leaf also holds a tick or its buttons, so a short name needs a little more width */
+  @media (max-width: 719px) {
+    #list > .row.minor:is(.done, .draft) {
+      --cw: 0.82;
+    }
+  }
   body:is(.zoomHour, .zoomDay) #list > .row > .it > .nm .tn {
     overflow-wrap: normal;
     hyphens: none;

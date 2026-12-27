@@ -22,8 +22,18 @@ let openBub: { draftId: string; el: HTMLElement } | null = null
 
 /** Create and save a real unfinished draft leaf after `afterId` (or at the top of an empty day). */
 export function openShell(afterId = '') {
+  const left = openBub?.draftId
   closeBubble(false, false)
   if (isPlay()) return
+  // an empty leaf still waiting for a choice gives way to the new one, so asking twice never leaves two
+  if (left && left !== afterId) {
+    const all = D().items,
+      ix = all.findIndex(i => i.id === left && untouched(i))
+    if (ix >= 0) {
+      all.splice(ix, 1)
+      S.rowCache.delete(left)
+    }
+  }
   const d = D(),
     mode = autoSideId(S.set.autoSide),
     vis = d.items.filter(i => i.status !== 'dropped')
@@ -117,13 +127,17 @@ export function keepShell() {
   place(row, openBub.el)
 }
 
+/** A new leaf that was neither filled in nor shaped by hand. */
+const untouched = (i: Item) =>
+  !!i.draft && i.w === 'minor' && !i.grid && typeof i.at !== 'number' && i.gb == null
+
 /** Close the bubble without a choice: the unfinished leaf goes too, unless it was shaped by hand. */
 function dismissBubble() {
   if (!openBub) return
   const id = openBub.draftId,
     it = D().items.find(i => i.id === id)
   closeBubble(true, false)
-  if (it?.draft && it.w === 'minor' && !it.grid && typeof it.at !== 'number' && it.gb == null) removeDraft(id)
+  if (it && untouched(it)) removeDraft(id)
 }
 
 /** Toggle the activity-picker bubble for a draft leaf. */

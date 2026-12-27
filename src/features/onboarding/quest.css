@@ -265,4 +265,9 @@
       }
     }
   }
+
+  /* the activity picker needs the room: the guide steps aside until something is picked */
+  body:has(#list .bub) #quest {
+    visibility: hidden;
+  }
 }
