@@ -4,6 +4,15 @@
 
 doneby is a one-page daily planner built around that question. You line up what you want to do today, and it tells you when you'll finish. Then you work through it one card at a time.
 
+**Try it live:** https://sumafujiko.github.io/doneby/
+
+### Install on your phone
+
+- **iPhone (Safari):** open the link above, tap **Share**, then **Add to Home Screen**.
+- **Android (Chrome):** open the link above, tap the menu (**⋮**), then **Install app** (or **Add to Home screen**).
+
+It runs offline once opened, and your data stays on your device (`localStorage`).
+
 ## What it does
 
 - **Projected finish time:** shows live, and updates as you tick, skip or reorder.
