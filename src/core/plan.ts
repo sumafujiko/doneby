@@ -214,7 +214,9 @@ export const title = (it: Item) => it.t || (DEF[it.k] && DEF[it.k].t) || (it.dra
 export const info = (it: Item) => {
   if (it.extra || !DEF[it.k]) return { t: title(it), d: it.d || '' }
   if (it.shrunk) return { t: it.t, d: 'Smaller version of: ' + DEF[it.k].t }
-  const d = (S.set.desc && S.set.desc[it.k]) || DEF[it.k].d
+  // a description of the card's own (from an edited module or an imported plan) wins over the built-in one
+  const own = it.d && it.d !== DEF[it.k].d ? it.d : ''
+  const d = own || (S.set.desc && S.set.desc[it.k]) || DEF[it.k].d
   return { t: title(it), d }
 }
 /** Open real tasks still to do (skips unfinished draft placeholders). */
