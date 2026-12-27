@@ -323,7 +323,7 @@
     position: relative;
     display: grid;
   }
-  .tile > .ta {
+  .tiles .tile > .ta {
     padding-right: 40px;
   }
   .tiles .tile > .tx {

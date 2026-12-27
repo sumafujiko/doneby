@@ -21,7 +21,7 @@ Someone new can now plan, change and play a day without getting lost. Every seri
 
 - New texts are English only; Japanese and German still need them.
 - "Keystone", "steady" and "routine" on leaves aren't explained.
-- Long names still wrap on phones.
+- Long names still wrap on phones. "activity" is greyed out on an empty plan without saying why.
 - An undated plan's button still says "export day"; the finished page shows its time twice.
 - **Not tested:** a real phone, Safari. Touch was only simulated in Chrome.
 
