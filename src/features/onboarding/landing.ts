@@ -32,6 +32,15 @@ const WORDMARK = (cls: string) =>
   '<span class="sl" aria-hidden="true">/</span>' +
   '<span aria-hidden="true">by</span></span>'
 
+/** Square-pixel play arrow for the live demo's Play mode badge (avoids a stop-like solid square). */
+const PX_PLAY =
+  '<svg class="ld-playIco" viewBox="0 0 4 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
+  '<rect x="0" y="0" width="1" height="7"/>' +
+  '<rect x="1" y="1" width="1" height="5"/>' +
+  '<rect x="2" y="2" width="1" height="3"/>' +
+  '<rect x="3" y="3" width="1" height="1"/>' +
+  '</svg>'
+
 /** Leaf height in the live demo: proportional to its duration, keeping all 4 tasks crisp above the fold. */
 const leafPx = (task: DemoTask) => Math.round(Math.max(46, Math.min(82, 40 + taskTotalMin(task) * 0.18)))
 const SWIPE_DONE_RATIO = 0.32
@@ -95,7 +104,9 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     WORDMARK('ld-brand') +
     '<b class="ld-t dot" id="ldFin" aria-live="polite"></b>' +
     '<span class="ld-chip" id="ldChip" hidden></span>' +
-    '<span class="ld-mode" aria-hidden="true"><i></i>play</span>' +
+    '<span class="ld-mode" aria-hidden="true">' +
+    PX_PLAY +
+    'play</span>' +
     '<button type="button" class="ld-reset" id="ldReset" aria-label="Reset the example" title="Reset">↺</button>' +
     '</div>' +
     '<div class="ld-stage">' +
