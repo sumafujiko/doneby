@@ -90,15 +90,10 @@
     color: var(--mut);
   }
   .kit {
-    display: none;
+    display: flex;
     gap: 8px;
     flex-wrap: wrap;
     margin-top: 14px;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .kit {
-      display: flex;
-    }
   }
   .kit a {
     display: inline-flex;
@@ -119,6 +114,20 @@
   .kit a:hover {
     background: var(--acc);
     color: var(--on);
+  }
+  /* phones: the reading links share one row, so Done and Skip aren't pushed down */
+  @media (max-width: 520px) {
+    .kit {
+      gap: 6px;
+    }
+    .kit a {
+      flex: 1 1 auto;
+      justify-content: center;
+      min-height: 36px;
+      padding: 0 6px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
   }
   .ringbox {
     position: relative;
