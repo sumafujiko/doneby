@@ -47,6 +47,10 @@
     height: 100%;
     width: auto;
   }
+  /* the free hours after the finish: the tree is still there, just quieter */
+  .spineTrack.tail {
+    opacity: 0.75;
+  }
   .spineTrack .sp-edge {
     fill: var(--trunk-edge);
   }

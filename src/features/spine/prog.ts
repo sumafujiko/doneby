@@ -139,6 +139,28 @@ export function progBar() {
     sp.dataset.key = spKey
     sp.innerHTML = spineSVG(h, style, amp, trunkW)
   }
+  // the same trunk goes on, dimmer, from the finish through the free hours down to the roots at bedtime
+  const bed = q<HTMLElement>('.capB > i', sec)?.getBoundingClientRect(),
+    tailH = bed?.width ? bed.top + bed.height / 2 - (b.top + b.height / 2) : 0
+  let tail = document.getElementById('spineTail')
+  if (tailH < 24) tail?.remove()
+  else {
+    if (!tail) {
+      tail = document.createElement('div')
+      tail.id = 'spineTail'
+      tail.className = 'spineTrack tail'
+      tail.setAttribute('aria-hidden', 'true')
+      sec.insertBefore(tail, pg)
+    }
+    tail.style.setProperty('--pt', top + h + 'px')
+    tail.style.setProperty('--ph', tailH + 'px')
+    tail.style.setProperty('--px', b.left + b.width / 2 - sr.left + 'px')
+    const tailKey = style + ':' + Math.round(tailH / 4) + ':' + amp + ':' + trunkW
+    if (tail.dataset.key !== tailKey) {
+      tail.dataset.key = tailKey
+      tail.innerHTML = spineSVG(tailH, style, amp, trunkW)
+    }
+  }
   // Align each row's node and branch cleanly onto the curved/piped spine centerline
   const spineTop = sr.top + top
   sec.querySelectorAll<HTMLElement>('#list > .row').forEach(r => {
