@@ -372,6 +372,10 @@ export function dayFree(): FreeTime & { wakeMs: number; bedMs: number } {
       const brk = k === 0 || typeof it.at === 'number' ? 0 : (it.gb ?? gap()) * 60000
       busy.push({ t0: s - brk, t1: e })
     })
-  const from = isViewingToday() ? Math.max(bounds.wakeMs, now) : bounds.wakeMs
+  // free time starts when the day does. Without a usual wake-up time that is the start shown on the tree, not a guess
+  // hours before it
+  const up =
+      wokeOf(d) || S.set.wakeTime ? bounds.wakeMs : Math.max(bounds.wakeMs, d.planStart ?? dayAnchor(d, now)),
+    from = isViewingToday() ? Math.max(bounds.wakeMs, now) : up
   return { ...freeWindows(busy, from, bounds.bedMs, free), wakeMs: bounds.wakeMs, bedMs: bounds.bedMs }
 }

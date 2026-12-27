@@ -2198,8 +2198,10 @@
     color: var(--acc);
   }
   /* left-hand leaves have their icon on the right: the tag sits under it there */
-  .row.L .nm .ttag {
-    margin-left: auto;
+  @media (min-width: 720px) {
+    .row.L .nm .ttag {
+      margin-left: auto;
+    }
   }
   /* a leaf only as tall as one line (24h, short leaves in Day) has no room for the chip under its name */
   body.zoomDay .nm .ttag,
