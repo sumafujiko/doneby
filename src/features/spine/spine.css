@@ -1416,10 +1416,37 @@
     font:
       700 12px/1.2 'Space Mono',
       monospace;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: baseline;
+  }
+  .editBanner b {
     letter-spacing: 1px;
     text-transform: uppercase;
   }
+  .editBanner span {
+    color: var(--ink);
+    font-weight: 400;
+  }
   .editBanner[hidden] {
+    display: none;
+  }
+  /* a day that is over: same line, without the edit colour */
+  .editBanner.past {
+    border-color: var(--line);
+    background: var(--sf);
+    box-shadow: none;
+    color: var(--ink);
+  }
+  /* the plan's actions sit under the banner, not in the sticky header */
+  .planActs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+  }
+  body.play .planActs {
     display: none;
   }
   /* the past, once pulled open: greyed, with a banner */
@@ -2061,10 +2088,8 @@
   .modeSw button[data-m='play'][aria-pressed='true'] i {
     animation: railp 1.8s ease-in-out infinite;
   }
-  /* reset today: far right of the plan bar, in the theme colour */
   .rstT {
-    margin-left: auto;
-    min-height: 28px;
+    min-height: 36px;
     padding: 0 10px;
     background: color-mix(in srgb, var(--acc) 8%, transparent);
     border: 1px solid color-mix(in srgb, var(--acc) 55%, var(--line));
@@ -2083,18 +2108,10 @@
     border-color: var(--acc);
     color: var(--on);
   }
-  /* export day: sits after reset today, edit mode only */
-  .expT {
-    margin-left: 6px;
-  }
-  body.play .expT {
-    display: none;
-  }
   /* plan creator: apply instead of reset today; "+ plan without a date" opens it from today */
   .aplT,
   .newT {
     display: none;
-    margin-left: 6px;
   }
   body.drafting .aplT,
   body.drafting .newT,
@@ -2103,12 +2120,12 @@
     align-items: center;
   }
   body.drafting .aplT {
-    margin-left: auto;
     background: var(--acc);
     border-color: var(--acc);
     color: var(--on);
   }
-  body.drafting .rstT:not(.aplT, .newT, .expT) {
+  /* reset is about today only */
+  body:is(.futureDay, .pastDay) #rstT {
     display: none;
   }
   /* inline wake-up / bedtime time entry on the cap node: a square, game-menu style field */
@@ -2317,9 +2334,6 @@
   .tagPick .tpX {
     border-top: 1px solid var(--line);
     color: var(--mut);
-  }
-  body.play .rstT {
-    display: none;
   }
   .zoomSw {
     display: inline-flex;
@@ -4085,10 +4099,6 @@
       padding: 0 8px;
       letter-spacing: 0.3px;
     }
-    .rstT {
-      margin-left: auto;
-      padding: 0 6px;
-    }
     .row:not(.done) > .it:has(> button.h) {
       grid-template-columns: 10px minmax(0, 1fr) auto 30px;
     }
@@ -4133,11 +4143,6 @@
       padding: 0 6px;
       font-size: 10px;
       letter-spacing: 0.1px;
-    }
-    .planSec > .sh .rstT {
-      min-height: 28px;
-      padding: 0 6px;
-      font-size: 10px;
     }
     .planSec > .sh > small {
       order: 10;
@@ -4393,32 +4398,6 @@
   .nowc.readyPlay .rpSubBtn:focus-visible {
     border-color: var(--acc);
     color: var(--ink);
-  }
-  .nowc.futureBanner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px 16px;
-    padding: 14px 16px;
-    border-style: dashed;
-    border-color: color-mix(in srgb, var(--acc) 55%, var(--line));
-    border-radius: 0;
-  }
-  .nowc.futureBanner::after {
-    display: none;
-  }
-  .nowc.futureBanner .fbMain {
-    flex: 1 1 200px;
-    min-width: 0;
-  }
-  .nowc.futureBanner .fbActs button {
-    min-height: 40px;
-    padding: 0 14px;
-    border-radius: 0;
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
   }
   html.calm .daySeamBtn,
   html.calm .daySeam .dsFill {

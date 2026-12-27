@@ -1,6 +1,6 @@
 ﻿// Edit mode (arrange the plan) and play mode (live the day), switched beside the plan title.
 // Play mode can be entered on Today even with 0 tasks (shows the Empty Plan State inside #now).
-import { D, hasPlan, isPlay, isViewingPast, isViewingToday, viewDate } from '../../core/plan'
+import { D, hasPlan, isPlay, isViewingPast, isViewingToday, tomorrowDate, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { parseLocalDate } from '../../core/time'
@@ -11,6 +11,38 @@ import { nope } from './actions'
 import { questSignal } from '../onboarding/quest'
 import { requestNotificationPermissionOnce } from '../now/alerts'
 import { enterDraft, exitDraft, openPlayPick, todayHasPlan } from './draft'
+
+/** One line that says which day this is and what changing it does. Play has none: it is always today. */
+function renderBanner(play: boolean) {
+  const past = isViewingPast(),
+    td = D().items.filter(i => i.status === 'todo' && !i.draft).length
+  $('editBanner').hidden = play
+  $('editBanner').classList.toggle('past', past)
+  if (play) return
+  const vd = viewDate(),
+    date = parseLocalDate(vd).toLocaleDateString('en-IE', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    })
+  $('ebT').textContent = past
+    ? 'Past day · ' + date
+    : 'Edit mode · ' +
+      (S.drafting
+        ? 'plan without a date'
+        : isViewingToday()
+          ? 'today'
+          : (vd === tomorrowDate() ? 'tomorrow, ' : '') + date)
+  $('ebS').textContent = past
+    ? 'This day is over. To correct it, open ≡\u00a0list.'
+    : S.drafting
+      ? 'Today does not change until you use this plan.'
+      : isViewingToday()
+        ? td
+          ? 'Changes count straight away.'
+          : ''
+        : 'You are planning ahead. Today does not change.'
+}
 
 export function renderMode() {
   const play = isPlay(),
@@ -24,30 +56,30 @@ export function renderMode() {
       ? 'Start a blank plan (clears the one here, asks first)'
       : 'Make a plan without a date, to use on any day (today stays as it is)',
   )
-  // edit mode banner under the plan header: which day (or the undated plan) is being edited
-  const eb = document.getElementById('editBanner')
-  if (eb) {
-    eb.hidden = play
-    if (!play)
-      eb.textContent =
-        'EDIT MODE · ' +
-        (S.drafting
-          ? 'Undated Plan'
-          : (onToday ? 'Today (' : '') +
-            parseLocalDate(viewDate()).toLocaleDateString('en-IE', {
-              ...(onToday ? {} : { weekday: 'short' }),
-              day: 'numeric',
-              month: 'short',
-            }) +
-            (onToday ? ')' : ''))
-  }
+  renderBanner(play)
+  // the plan's own actions, under the banner
+  $('newT').textContent = S.drafting ? '+ start a blank plan' : '+ plan without a date'
+  $('newT').setAttribute(
+    'aria-label',
+    S.drafting
+      ? 'Start a blank plan (clears the one here, asks first)'
+      : 'Make a plan without a date, to use on any day (today stays as it is)',
+  )
+  $('expT').textContent = '↓ export ' + (S.drafting ? 'plan' : 'day')
+  $('expT').setAttribute(
+    'aria-label',
+    'Export this ' + (S.drafting ? 'plan' : 'day’s plan') + ' as a file or text',
+  )
   document.body.classList.toggle('futureDay', !onToday && !isViewingPast())
   // a past day: view-only on the tree (no drag, add, resize or snip); fixes go through the list
   document.body.classList.toggle('pastDay', isViewingPast())
   if (play && !S.preview) questSignal('play')
   $('modeSw')
     .querySelectorAll<HTMLElement>('button')
-    .forEach(b => b.setAttribute('aria-pressed', String((b.dataset.m === 'play') === play)))
+    .forEach(b =>
+      b.setAttribute('aria-pressed', String(!isViewingPast() && (b.dataset.m === 'play') === play)),
+    )
+  q('#modeSw [data-m="edit"]').setAttribute('aria-disabled', String(isViewingPast()))
   const pb = q('#modeSw [data-m="play"]')
   pb.setAttribute('aria-disabled', String(!S.drafting && !onToday))
   pb.title = S.drafting

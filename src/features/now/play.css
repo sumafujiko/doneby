@@ -22,8 +22,7 @@
       0 0 22px -8px color-mix(in srgb, var(--acc) 55%, transparent);
   }
   @media (min-width: 820px) {
-    body.play
-      .nowc:not(.mini):not(.resting):not(.playEmpty):not(.playDone):not(.readyPlay):not(.futureBanner) {
+    body.play .nowc:not(.mini):not(.resting):not(.playEmpty):not(.playDone):not(.readyPlay) {
       min-height: min(440px, 56vh);
       align-content: center;
     }

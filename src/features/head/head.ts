@@ -151,26 +151,19 @@ export function renderXpHud() {
   }
 }
 
+const shortDate = (date: string) =>
+  parseLocalDate(date).toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
+
 /** Keep the plan-bar date pill and `"↑ Back to today"` cue synced with `S.viewDate`. */
 function renderDatePill() {
   const dateEl = document.getElementById('date')
   if (!dateEl) return
   const onToday = isViewingToday(),
     vd = viewDate(),
-    short = parseLocalDate(vd).toLocaleDateString('en-IE', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-    }),
+    short = shortDate(vd),
     past = isViewingPast(),
     isTomorrow = vd === shiftDate(LIVE_DATE, 1),
-    lbl = S.drafting
-      ? 'Plan · no date'
-      : onToday
-        ? short
-        : past
-          ? 'Past · ' + short
-          : (isTomorrow ? 'Tomorrow · ' : 'Upcoming · ') + short
+    lbl = S.drafting ? 'open a day' : short
   if (dateEl.textContent !== lbl) dateEl.textContent = lbl
   dateEl.classList.toggle('future', !onToday && !past)
   dateEl.classList.toggle('past', past)
@@ -232,7 +225,9 @@ export function renderHead() {
         ? t('planStartAt', { t: hm(d.planStart) })
         : t('tapWhenReady')
   q('.capS').classList.toggle('on', !!d.startedAt)
-  $('planN').textContent = td.length ? td.length + ' · ' + hmin(leftM) : ''
+  $('planN').textContent = td.length
+    ? td.length + (td.length === 1 ? ' task' : ' tasks') + ' · ' + hmin(leftM)
+    : ''
   let fin = '',
     chip = ''
   if (isViewingPast()) {
@@ -244,19 +239,20 @@ export function renderHead() {
     $('finSub').textContent = all.length ? nd + ' of ' + all.length + ' done' : 'no record for this day'
   } else if (S.drafting) {
     // the plan creator: no date, just the plan's own clock
-    $('finLbl').textContent = 'plan · ' + t('doneBy')
+    $('finLbl').textContent = t('doneBy')
     fin = td.length ? hm(p.end) : '--:--'
     $('finSub').textContent = d.planStart
-      ? 'wake-up ' + hm(d.planStart)
-      : 'starts 09:00 · tap wake up to set it'
+      ? 'wake up ' + hm(d.planStart)
+      : 'starts 09:00 · tap wake up to change it'
   } else if (!onToday) {
-    $('finLbl').textContent = 'tomorrow · ' + t('doneBy')
+    $('finLbl').textContent =
+      (viewDate() === shiftDate(LIVE_DATE, 1) ? 'tomorrow' : shortDate(viewDate())) + ' · ' + t('doneBy')
     fin = td.length ? hm(p.end) : ''
     $('finSub').textContent = d.planStart
       ? t('planStartAt', { t: hm(d.planStart) })
       : td.length
-        ? 'starting 09:00 · planning tomorrow'
-        : 'empty plan for tomorrow'
+        ? 'starting 09:00'
+        : 'nothing planned yet'
   } else if (!d.startedAt) {
     $('finLbl').textContent = t('doneBy')
     fin = td.length ? hm(p.end) : ''

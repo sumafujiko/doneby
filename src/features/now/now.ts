@@ -77,20 +77,7 @@ const restPct = (r: RestState, rem: number) =>
 
 function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   const vd = viewDate()
-  if (!isViewingToday()) {
-    const td = todo()
-    // the plan creator sits on tomorrow's date internally: keep its card apart from tomorrow's
-    return (
-      (S.drafting ? 'draft|' : 'future|') +
-      vd +
-      '|' +
-      td.length +
-      '|' +
-      (td.length ? hm(project().end) : '') +
-      '|' +
-      curLang()
-    )
-  }
+  if (!isViewingToday()) return 'other-day'
   const play = isPlay()
   if (play) {
     const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
@@ -607,41 +594,9 @@ export function renderNow() {
   if (el.dataset.key === key && !key.startsWith('pre|')) return
   el.dataset.key = key
   fitScan(el)
+  // another day, or the plan creator: nothing runs there, and the banner under the plan header says where you are
   if (!onToday) {
-    const td = todo(),
-      p = project(),
-      dateLbl = parseLocalDate(viewDate()).toLocaleDateString('en-IE', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-      })
-    if (S.drafting) {
-      el.innerHTML =
-        '<div class="card nowc futureBanner" role="region" aria-label="Making a plan">' +
-        '<span class="crn"></span>' +
-        '<div class="fbMain"><div class="kind">&gt; NEW PLAN · NO DATE</div><p class="det">' +
-        (td.length
-          ? td.length + ' planned · finishes ' + hm(p.end) + ' · nothing changes today until you apply it.'
-          : 'Build a day here: wake-up, tasks, bedtime. Nothing changes today until you apply it.') +
-        '</p></div>' +
-        '<div class="fbActs"><button type="button" class="p" id="aplNow">&#10003; Apply to today</button></div>' +
-        '</div>'
-      $('aplNow').onclick = () => openApply()
-      return
-    }
-    el.innerHTML =
-      '<div class="card nowc futureBanner" role="region" aria-label="Planning tomorrow">' +
-      '<span class="crn"></span>' +
-      '<div class="fbMain"><div class="kind">&gt; TOMORROW · ' +
-      esc(dateLbl) +
-      '</div><p class="det">' +
-      (td.length
-        ? td.length + ' planned · finishes ' + hm(p.end) + ' · today’s live timer stays untouched.'
-        : 'Plan tomorrow here — today’s live timer stays untouched.') +
-      '</p></div>' +
-      '<div class="fbActs"><button type="button" class="p" id="backTodayBtn">↑ Back to today</button></div>' +
-      '</div>'
-    $('backTodayBtn').onclick = goToToday
+    el.innerHTML = ''
     return
   }
   if (isPlay()) {

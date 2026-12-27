@@ -8,7 +8,6 @@
   }
   .planSec > .sh > small,
   .planSec > .sh .modeSw,
-  .planSec > .sh .rstT,
   .planSec > .sh .pvBtn {
     flex: none;
     white-space: nowrap;
