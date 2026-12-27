@@ -56,47 +56,44 @@
       0 0 0 2px color-mix(in srgb, var(--energy) 22%, transparent),
       3px 3px 0 color-mix(in srgb, var(--energy) 24%, transparent);
   }
+  /* they say what they do: "+ set", "− set" */
   .rctl .radd,
   .rctl .rrem {
     position: relative;
-    width: 20px;
-    height: 18px;
     min-height: 0;
-    padding: 0;
+    height: 22px;
+    padding: 0 8px;
     border-radius: 0;
-    display: grid;
-    place-items: center;
     border: 1px solid color-mix(in srgb, var(--leaf-lg-edge) 75%, var(--line));
-    border-top-width: 0;
     background: var(--leaf-bg);
-    color: var(--mut);
+    color: var(--ink);
     font:
-      700 12px/1 'Space Mono',
+      700 11px/1 'Space Mono',
       monospace;
-    opacity: 0.78;
+    white-space: nowrap;
     cursor: pointer;
     transition:
-      width 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-      height 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.16s ease,
       border-color 0.16s ease,
       color 0.16s ease,
       background-color 0.16s ease;
   }
-  .rctl .rrem {
+  .rctl .rrem + .radd {
     border-left-width: 0;
   }
-  .row.repEdit > .lfoot > .rctl .radd,
-  .row.repEdit > .lfoot > .rctl .rrem,
-  .rctl.active .radd,
-  .rctl.active .rrem {
-    width: 26px;
-    height: 24px;
-    border-top-width: 1px;
-    border-left-width: 1px;
-    font-size: 14px;
-    opacity: 1;
-    color: var(--ink);
+  /* the next-task button keeps to the other end when set buttons share the row */
+  .lfoot:has(.rctl) .ins {
+    left: 14px;
+    translate: 0 0;
+  }
+  .row.L > .lfoot:has(.rctl) .ins {
+    left: auto;
+    right: 14px;
+  }
+  @media (max-width: 719px) {
+    .row.L > .lfoot:has(.rctl) .ins {
+      left: 14px;
+      right: auto;
+    }
   }
   .rctl .radd:hover,
   .rctl .radd:focus-visible,
