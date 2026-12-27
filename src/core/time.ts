@@ -46,6 +46,20 @@ export const atDate = (v: string, dateStr: string) => {
   return new Date(+mDate[1], +mDate[2] - 1, +mDate[3], h || 0, m || 0, 0, 0).getTime()
 }
 
+/** A typed clock time as HH:MM: "745", "7:45", "0745", "7.45pm", "19h30", "7"; null when it is not a time. */
+export const parseClock = (raw: string): string | null => {
+  const m = /^(\d{1,2})(?:[:.h\s]?(\d{2})|[:.h](\d))?\s*([ap])?\.?(?:m\.?)?$/i.exec(raw.trim())
+  if (!m) return null
+  let h = +m[1]
+  const min = +(m[2] ?? m[3] ?? 0)
+  if (m[4]) {
+    if (h < 1 || h > 12) return null
+    h = (h % 12) + (m[4].toLowerCase() === 'p' ? 12 : 0)
+  }
+  if (h === 24 && !min) h = 0
+  return h < 24 && min < 60 ? pad(h) + ':' + pad(min) : null
+}
+
 /** Parse a local YYYY-MM-DD string into a Date at local midnight (never UTC). */
 export const parseLocalDate = (dateStr: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr)

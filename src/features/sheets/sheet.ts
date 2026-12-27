@@ -1,4 +1,5 @@
 // The bottom sheet and the sheets for editing a card, the break before it, and skipping.
+import { clockAttrs } from '../clock'
 import type { Item, Size } from '../../core/types'
 import { BREAK_KINDS, setBreakNode, snipBreak, type BreakKind } from '../../core/breaks'
 import { DEF, GAPS, MINS, REASONS, RESTS, THEMES } from '../../core/content'
@@ -243,7 +244,7 @@ function durHTML(it: Item, stH: string, rsH: string) {
     esc(title(it)) +
     '" aria-label="Name"></div>' +
     '<div class="lab">starts at <small>· pinned to the clock · empty = follows the one before</small></div>' +
-    '<input class="tin pinT" id="eAt" type="time" value="' +
+    '<input class="tin pinT" id="eAt" ' + clockAttrs() + ' value="' +
     (typeof it.at === 'number' ? hm(it.at) : '') +
     '" aria-label="Pinned start time">' +
     '<div class="lab">size</div>' +

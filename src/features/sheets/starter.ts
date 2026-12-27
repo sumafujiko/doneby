@@ -4,6 +4,7 @@
 //    as the day's plan start, Day.planStart); the others show a suggested start that follows from the lengths and
 //    breaks before them (07:30 + 30 min + break → about 08:05). A suggestion can be changed, which pins that one task.
 // Build my tree adds them all in order.
+import { clockAttrs } from '../clock'
 import type { CardTpl } from '../../core/types'
 import { CATS } from '../../core/content'
 import { D, gap, hasPlan, isViewingToday, viewDate } from '../../core/plan'
@@ -103,10 +104,14 @@ function tasksStep() {
           String(i + 1).padStart(2, '0') +
           '</span>' +
           (i === 0 && askFirst
-            ? '<label class="stAt first">starts<input class="stTime" type="time" value="' +
+            ? '<label class="stAt first">starts<input class="stTime" ' +
+              clockAttrs() +
+              ' value="' +
               hm(first) +
               '" aria-label="When the first task starts (24h)"></label>'
-            : '<label class="stAt"><span class="stSug">about</span><input class="stTime" type="time" aria-label="Task ' +
+            : '<label class="stAt"><span class="stSug">about</span><input class="stTime" ' +
+              clockAttrs() +
+              ' aria-label="Task ' +
               (i + 1) +
               ' start (suggested; change it to pin)"></label>') +
           '</div><div class="stTiles" role="group" aria-label="Task ' +
@@ -214,7 +219,9 @@ export function askFirstStart() {
   box.innerHTML =
     '<div class="stHead"><span class="stTag">// start</span><h4>When does your first activity start?</h4>' +
     '<p class="hint">Asked once for this day. The rest follow on from each activity’s length and breaks.</p></div>' +
-    '<label class="stAt first big">starts<input class="stTime" id="fsT" type="time" value="' +
+    '<label class="stAt first big">starts<input class="stTime" id="fsT" ' +
+    clockAttrs() +
+    ' value="' +
     hm(def) +
     '" aria-label="First activity start (24h)"></label>' +
     '<div class="opts"><button class="p" id="fsGo">Set start</button><button id="fsX">Later</button></div>'

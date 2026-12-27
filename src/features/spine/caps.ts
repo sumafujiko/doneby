@@ -1,4 +1,5 @@
 // The wake-up node (with the 7-day average) and the awake/by bedtime node.
+import { clockAttrs, clockInput, clockValue, touchClock } from '../clock'
 import { finishBaseSVG } from '../../core/branch'
 import {
   D,
@@ -58,7 +59,9 @@ export function openWake() {
     '</h4>' +
     '<p class="hint">' +
     (onToday ? 'I woke up at' : isPast ? 'Woke up at' : 'Expected wake-up') +
-    ' <span style="opacity:.7">(optional)</span></p><input class="tin" id="wk" type="time" value="' +
+    ' <span style="opacity:.7">(optional)</span></p><input class="tin" id="wk" ' +
+    clockAttrs() +
+    ' value="' +
     (d.wokeAt ? hm(d.wokeAt) : '') +
     '" aria-label="Wake time">' +
     '<p class="hint">' +
@@ -70,7 +73,9 @@ export function openWake() {
     (!st
       ? '<p class="hint">Plan start on 24h clock <span style="opacity:.7">' +
         (onToday ? '(empty = start at now · set earlier to plan past hours)' : '(empty = starts at 09:00)') +
-        '</span></p><input class="tin" id="ps" type="time" value="' +
+        '</span></p><input class="tin" id="ps" ' +
+        clockAttrs() +
+        ' value="' +
         (d.planStart ? hm(d.planStart) : '') +
         '" aria-label="Plan start time">'
       : '') +
@@ -152,19 +157,7 @@ function setBed(v: string) {
 }
 
 // ---- Inline same-scale time entry on the wake-up and bedtime nodes (Edit mode) ----
-const TIMES_ID = 'capTimes'
-function ensureTimes() {
-  if (document.getElementById(TIMES_ID)) return
-  const dl = document.createElement('datalist')
-  dl.id = TIMES_ID
-  for (let i = 0; i < 96; i++) {
-    const o = document.createElement('option')
-    o.value = pad(Math.floor(i / 4)) + ':' + pad((i % 4) * 15)
-    dl.appendChild(o)
-  }
-  document.body.appendChild(dl)
-}
-/** Put a small time input inside a cap node: type 11:30 or pick from the 15-minute list; Enter/blur saves, Esc cancels. */
+/** Put a small time input inside a cap node: type 1130 or 11:30 (touch: the clock picker); Enter/blur saves, Esc cancels. */
 function inlineTime(
   cap: HTMLElement,
   value: string,
@@ -173,22 +166,21 @@ function inlineTime(
   next?: () => void,
 ) {
   if (cap.querySelector('.capIn')) return (cap.querySelector('.capIn') as HTMLInputElement).focus()
-  ensureTimes()
   const inp = document.createElement('input')
-  inp.type = 'time'
+  clockInput(inp)
   inp.className = 'capIn'
   inp.value = value
-  inp.setAttribute('list', TIMES_ID)
   inp.setAttribute('aria-label', label)
   let done = false
   const close = (keep: boolean, go: boolean) => {
     if (done) return
     done = true
-    const changed = inp.value !== value
+    const v = clockValue(inp),
+      changed = v !== null && v !== value
     wrap.remove()
     cap.classList.remove('editing')
     if (keep && changed) {
-      commit(inp.value)
+      commit(v)
       save()
       S.rowCache.clear()
       render()
@@ -201,6 +193,7 @@ function inlineTime(
     e.stopPropagation()
     if (e.key === 'Enter') {
       e.preventDefault()
+      if (clockValue(inp) === null) return void (hint.textContent = 'a time like 7:45')
       close(true, true)
     } else if (e.key === 'Escape') close(false, false)
   })
@@ -209,15 +202,18 @@ function inlineTime(
   wrap.className = 'capEd'
   const hint = document.createElement('span')
   hint.className = 'capHint'
-  hint.textContent = 'type or pick · enter to save'
+  const touch = touchClock()
+  hint.textContent = touch ? 'pick a time' : 'type a time · enter saves'
   wrap.append(inp, hint)
   for (const ev of ['click', 'pointerdown', 'pointerup'] as const)
     wrap.addEventListener(ev, e => e.stopPropagation())
   cap.classList.add('editing')
   cap.querySelector('b')!.after(wrap)
   inp.focus()
+  if (!touch) inp.select()
+  // the clock dial is for fingers: with a keyboard it would open over the field
   try {
-    inp.showPicker?.()
+    if (touch) inp.showPicker?.()
   } catch (e) {
     /* not allowed here: typing still works */
   }
@@ -254,7 +250,9 @@ export function openBed() {
     '<h4>Bedtime</h4><p class="hint">When do you expect to go to bed ' +
     (onToday ? 'tonight?' : isPast ? 'that night?' : 'tomorrow night?') +
     (S.set.bedtime ? ' Usually ' + S.set.bedtime + ' (Settings).' : '') +
-    '</p><input class="tin" id="bd" type="time" value="' +
+    '</p><input class="tin" id="bd" ' +
+    clockAttrs() +
+    ' value="' +
     (bedOf(d) ? hm(bedOf(d)) : '') +
     '" aria-label="Bedtime">' +
     '<div class="opts"><button class="p" id="bdS">Save</button>' +

@@ -1,4 +1,5 @@
 // The plan as a list: the right-hand panel, with tick, move, remove and edit.
+import { clockAttrs } from '../clock'
 import { questSignal } from '../onboarding/quest'
 import { sizeName, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
@@ -105,7 +106,9 @@ export function renderPlist() {
           // edit mode: the start time and the name are edited right in the row (the time also by mouse wheel)
           (dn || play || (cu && d.startedAt)
             ? '<span class="pltm">' + (cu && d.startedAt ? 'now' : t) + '</span>'
-            : '<input class="pltm plTi" type="time" value="' +
+            : '<input class="pltm plTi" ' +
+              clockAttrs() +
+              ' value="' +
               t +
               '" aria-label="Start time of ' +
               esc(title(it)) +

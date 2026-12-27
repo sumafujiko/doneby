@@ -1,4 +1,5 @@
 // The settings thinking-box popover, Reset Today confirmation, and the Markdown export of the day.
+import { clockAttrs } from '../clock'
 import type { CardTpl, Day, Item, Settings } from '../../core/types'
 import { DEF, GAPS, RESTS, STARTER } from '../../core/content'
 import { LANGS, type Lang } from '../../core/i18n'
@@ -132,10 +133,14 @@ function settingsPrefsHTML() {
     '">Show leaves after dark as night<i></i></button><button type="button" id="wW" aria-pressed="' +
     (S.set.wake !== false) +
     '">Track my wake-up time<i></i></button></div>' +
-    '<label class="lab" for="sWake">usual wake-up</label><input class="tin" id="sWake" type="time" value="' +
+    '<label class="lab" for="sWake">usual wake-up</label><input class="tin" id="sWake" ' +
+    clockAttrs() +
+    ' value="' +
     (S.set.wakeTime || '') +
     '" aria-label="Usual wake-up time (24h)">' +
-    '<label class="lab" for="sBed">usual bedtime</label><input class="tin" id="sBed" type="time" value="' +
+    '<label class="lab" for="sBed">usual bedtime</label><input class="tin" id="sBed" ' +
+    clockAttrs() +
+    ' value="' +
     (S.set.bedtime || '') +
     '" aria-label="Usual bedtime (24h)">' +
     '<div class="lab">developer</div><div class="tg"><button type="button" id="wD" aria-pressed="' +

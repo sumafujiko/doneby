@@ -1,6 +1,7 @@
 // Power-user editing in the list sidebar (edit mode): a quick-add line ("gym 45m 9:00 big" + Enter) and an inline
 // editor for the selected leaf (name, pinned start, length, size, reps, remove), instead of pop-up sheets. Every
 // change saves and redraws the tree straight away.
+import { clockAttrs } from '../clock'
 import { findModule, moduleIdOf } from '../../core/modules'
 import { groupByDrop } from '../../core/groups'
 import { openModule } from '../modules/modules'
@@ -115,9 +116,13 @@ function drawDone(e: HTMLElement, it: Item) {
     '<label class="ple-l">name<input id="pleN" value="' +
     esc(title(it)) +
     '"></label>' +
-    '<div class="ple-2"><label class="ple-l">started<input id="pleS" type="time" value="' +
+    '<div class="ple-2"><label class="ple-l">started<input id="pleS" ' +
+    clockAttrs() +
+    ' value="' +
     (st != null ? hm(st) : '') +
-    '"></label><label class="ple-l">finished<input id="pleE" type="time" value="' +
+    '"></label><label class="ple-l">finished<input id="pleE" ' +
+    clockAttrs() +
+    ' value="' +
     (it.doneAt ? hm(it.doneAt) : '') +
     '"></label></div>' +
     '<div class="ple-l">length<span class="ple-m"><input id="pleM" type="number" min="1" max="1440" value="' +
@@ -187,7 +192,9 @@ function draw() {
     '<label class="ple-l">name<input id="pleN" value="' +
     esc(title(it)) +
     '"></label>' +
-    '<label class="ple-l">starts at <small>scroll to change · pinned · empty = follows</small><input id="pleAt" type="time" value="' +
+    '<label class="ple-l">starts at <small>scroll to change · pinned · empty = follows</small><input id="pleAt" ' +
+    clockAttrs() +
+    ' value="' +
     (typeof it.at === 'number' ? hm(it.at) : '') +
     '"></label>' +
     '<div class="ple-l">length <small>scroll to change</small><span class="ple-m"><input id="pleM" type="number" min="1" max="1440" value="' +

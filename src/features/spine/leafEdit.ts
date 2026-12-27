@@ -1,6 +1,7 @@
 // Edit mode, right on a leaf: click its start time or its length to type a new one (or scroll to step it),
 // and the tag chip under its icon to pick a saved tag for that activity or save a new one.
 import type { Item } from '../../core/types'
+import { clockInput, clockValue } from '../clock'
 import { D, dayAnchor, title, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
@@ -34,7 +35,8 @@ function inlineField(label: HTMLElement, o: FieldOpts) {
   const wrap = document.createElement('span')
   wrap.className = 'lfEd'
   const inp = document.createElement('input')
-  inp.type = o.type
+  if (o.type === 'time') clockInput(inp)
+  else inp.type = o.type
   inp.className = 'lfIn lfIn-' + o.type
   inp.value = o.value
   inp.setAttribute('aria-label', o.label)
@@ -45,9 +47,11 @@ function inlineField(label: HTMLElement, o: FieldOpts) {
   }
   wrap.appendChild(inp)
   let closed = false
-  const done = (v: string | null) => {
+  const done = (raw: string | null) => {
     if (closed) return
     closed = true
+    // a time that can't be read leaves the old one
+    const v = raw !== null && o.type === 'time' ? clockValue(inp) : raw
     wrap.remove()
     label.hidden = false
     if (v !== null && (o.always || v !== o.value)) {
@@ -75,7 +79,7 @@ function inlineField(label: HTMLElement, o: FieldOpts) {
         const dir = e.deltaY < 0 ? 1 : -1
         if (o.type === 'number') inp.value = String(Math.max(1, Math.min(720, (+inp.value || 0) + dir * st)))
         else if (o.type === 'time') {
-          const [h, m] = (inp.value || '00:00').split(':').map(Number)
+          const [h, m] = (clockValue(inp) || '00:00').split(':').map(Number)
           const t = (((h * 60 + m + dir * st) % 1440) + 1440) % 1440
           inp.value = pad(Math.floor(t / 60)) + ':' + pad(t % 60)
         }
@@ -92,7 +96,7 @@ function inlineField(label: HTMLElement, o: FieldOpts) {
   label.hidden = true
   label.after(wrap)
   inp.focus()
-  if (o.type !== 'time') inp.select()
+  if (inp.type !== 'time') inp.select()
 }
 
 function editTime(label: HTMLElement, it: Item, start: number | undefined) {
