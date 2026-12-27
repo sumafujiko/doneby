@@ -524,14 +524,11 @@
     .nowc.mini {
       flex-wrap: wrap;
     }
+    /* the arrow goes up beside the title, so the countdown and its buttons share one line in every language */
     .nowc.mini .mt {
-      flex-basis: calc(100% - 120px);
-    }
-    /* resting: the arrow goes up beside the title, so the countdown and its two buttons share one line */
-    .nowc.mini.resting .mt {
       flex-basis: 40%;
     }
-    .nowc.mini.resting :is(.clock, #rGo, #rPlus) {
+    .nowc.mini > :is(.clock, #tbtn, #done, #rGo, #rPlus) {
       order: 1;
     }
   }

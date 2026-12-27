@@ -87,7 +87,8 @@ This is the source of truth for how doneby should behave and look. It was writte
 - The card can't be dragged above the wake-up node or below the awake/by node, and the page only auto-scrolls until those nodes are in view.
 - Other cards keep their elements when one is moved: rows are updated in place (`features/spine/morph.ts`), so nothing else "refreshes".
 - Rep blocks and the +/− buttons fold away during the drag and open again on drop.
-- To cancel, drop on the "drop here to cancel" zone at the bottom or press Esc.
+- While it is dragged, the time on the leaf is the time it would get if you let go there (`startIf` in `core/plan.ts`).
+- To cancel, drop on the "drop here to put it back" box in the bottom-left corner or press Esc.
 
 **Day progress bar:** a 12px bar behind the spine, from the wake node to the finish node. It fills down to the current card and creeps through it as its minutes pass (reps count per rep), with a glowing line at the tip. Colour goes from a pale tint of the theme accent at wake-up to full accent at finish. Before the day starts it's a faint empty track.
 

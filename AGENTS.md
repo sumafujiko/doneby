@@ -28,8 +28,17 @@ included), per-activity tags, and an Export Day JSON button.
 - Full post-run stress-test analytics (planned vs actual per task, comparing exported day JSON).
 - Tags: optional metadata links per saved tag (for example a Goodreads URL for a book on Reading). Tags are plain
   labels for now (`Item.tag`, saved per activity in `Settings.tags`).
-- Known bug (later pass): scrolling up on the `day` view shifts `now` out of sync with its time on the scale.
-  Also check Play mode on an empty day (no tasks): what `now` and the NOW card show there.
+
+## UX rules from the foolproof round (keep these)
+
+Found and decided in `reports/ux-audit.md` and `reports/ux-round.md`:
+
+- One line says where you are (`#editBanner`): Edit or Play, and which day. Never say it in a second place.
+- Edit mode edits the day you are looking at, today included. A plan without a date is its own button.
+- `+ add` is in the sticky plan header in every state that can change. There is no button at the bottom.
+- Nothing opens, folds, changes scale or changes day by itself. One deliberate pull at the edge is one day.
+- The scale stays as picked. A leaf keeps its shape in every scale (about four times as wide as tall).
+- What a label or a dragged leaf says is what happens. The example on the first page uses the app's own swipe.
 
 ## What this is
 

@@ -4205,7 +4205,13 @@
       font-size: 10px;
       letter-spacing: 0.1px;
     }
-    .planSec > .sh > small {
+    .planSec > .sh > small#planN {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: right;
       font-size: 10px;
       line-height: 1.2;
       margin-left: auto;
