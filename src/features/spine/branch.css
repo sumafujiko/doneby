@@ -52,6 +52,18 @@
     fill: currentColor;
     filter: drop-shadow(0 -1px 0 color-mix(in srgb, var(--stem-hi) 55%, transparent));
   }
+  /* one drawing for wide screens, one for phones: never both (the other one showed as a stray stub below) */
+  #list .row > .it > .lnk svg.bm {
+    display: none;
+  }
+  @media (max-width: 719px) {
+    #list .row > .it > .lnk svg.bd {
+      display: none;
+    }
+    #list .row > .it > .lnk svg.bm {
+      display: block;
+    }
+  }
   /* subtle hover perk: the pixel branch flexes and highlights when you point at its leaf */
   #list .row.R:not(.drag):hover > .it > .lnk {
     --bskew: -4deg;

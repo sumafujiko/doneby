@@ -2957,6 +2957,11 @@
       translate: 0 -3px;
     }
   }
+  /* the spine runs behind these words on wide screens */
+  .empty .first .dot,
+  .empty .fromDay {
+    background: var(--bg);
+  }
   .empty .first .dot {
     font:
       700 clamp(18px, 4vw, 24px) / 1.1 'Space Mono',

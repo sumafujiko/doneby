@@ -81,6 +81,12 @@
     border-radius: 0;
   }
 
+  /* a leaf shows its own start: the same time again beside the spine only collided with the break labels */
+  #hours .tk-dyn:not(.tk-src-marker) b,
+  .dayEdge .hrs .tk-dyn:not(.tk-src-marker) b {
+    display: none;
+  }
+
   /* Active marker off-interval timestamps (NOW, finish, bedtime, wake) get a crisp accent notch */
   #hours .tk-dyn.tk-src-marker,
   .dayEdge .hrs .tk-dyn.tk-src-marker {

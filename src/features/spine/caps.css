@@ -326,7 +326,7 @@
   body.scaled .capB > b,
   body.scaled .capB > small,
   body.scaled .capB > em {
-    translate: 0 12px;
+    translate: 0 calc(12px + var(--under, 0px));
   }
   body.scaled .capB:not(.has) > b {
     display: none;

@@ -142,6 +142,10 @@ export function progBar() {
   // the same trunk goes on, dimmer, from the finish through the free hours down to the roots at bedtime
   const bed = q<HTMLElement>('.capB > i', sec)?.getBoundingClientRect(),
     tailH = bed?.width ? bed.top + bed.height / 2 - (b.top + b.height / 2) : 0
+  // finishing right before (or after) bedtime: the bedtime words go under "done/" instead of over it
+  const capB = document.getElementById('capB'),
+    under = bed?.width && tailH < 30 ? Math.round(30 - Math.max(0, tailH)) + 'px' : ''
+  if (capB && capB.style.getPropertyValue('--under') !== under) capB.style.setProperty('--under', under)
   let tail = document.getElementById('spineTail')
   if (tailH < 24) tail?.remove()
   else {
