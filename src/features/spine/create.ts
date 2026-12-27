@@ -1,8 +1,7 @@
 // A new leaf, made in the tree (edit mode). Pressing + under a leaf creates and saves a real unfinished
 // draft leaf (Item with draft: true) right in the day's items and opens a speech bubble of activity choices
-// anchored to it. Clicking outside or pressing Esc closes ONLY the bubble — the draft leaf stays saved on
-// the tree (with drag, resize, and 3D spine swipe) until an activity is chosen or it is explicitly removed
-// via ✕ or scissors snip.
+// anchored to it. Closing the bubble without a choice (outside, Esc, ✕) takes the leaf away again, so no nameless leaf
+// is left taking up time. A leaf that was resized, or is being dragged, stays until it is filled in or removed.
 import type { CardTpl, Item, Side } from '../../core/types'
 import { CATS, EXTRAS } from '../../core/content'
 import { SETUP_MINUTES, SETUP_TITLE } from '../../core/onboarding'
@@ -118,9 +117,18 @@ export function keepShell() {
   place(row, openBub.el)
 }
 
+/** Close the bubble without a choice: the unfinished leaf goes too, unless it was shaped by hand. */
+function dismissBubble() {
+  if (!openBub) return
+  const id = openBub.draftId,
+    it = D().items.find(i => i.id === id)
+  closeBubble(true, false)
+  if (it?.draft && it.w === 'minor' && !it.grid && typeof it.at !== 'number' && it.gb == null) removeDraft(id)
+}
+
 /** Toggle the activity-picker bubble for a draft leaf. */
 export function toggleBubble(draftId: string) {
-  if (openBub?.draftId === draftId) closeBubble(true, true)
+  if (openBub?.draftId === draftId) dismissBubble()
   else openBubble(draftId)
 }
 
@@ -128,7 +136,7 @@ function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape' || !openBub) return
   e.preventDefault()
   e.stopImmediatePropagation()
-  closeBubble(true, true)
+  dismissBubble()
 }
 
 function onOutside(e: PointerEvent) {
@@ -136,9 +144,20 @@ function onOutside(e: PointerEvent) {
   const target = asElement(e.target)
   if (target && openBub.el.contains(target)) return
   // Let the same draft leaf's own + button toggle the bubble without double-firing.
-  const samePlus = target?.closest('.pplus')
-  if (samePlus && samePlus.closest('.row')?.getAttribute('data-id') === openBub.draftId) return
-  closeBubble(true, false)
+  const same = target?.closest('.row')?.getAttribute('data-id') === openBub.draftId
+  if (same && target?.closest('.pplus')) return
+  // its own grip, corners and ✕ are ways to use the leaf, not to leave it
+  if (same) return closeBubble(true, false)
+  // after this press has done its own work (the tree moves up when the leaf goes)
+  const id = openBub.draftId
+  addEventListener(
+    'pointerup',
+    () =>
+      setTimeout(() => {
+        if (openBub?.draftId === id) dismissBubble()
+      }, 30),
+    { once: true },
+  )
 }
 
 // ---- the bubble ----
@@ -302,7 +321,7 @@ export function openBubble(draftId: string) {
       pick(tabs[(tabs.indexOf(t) + 1) % tabs.length])
     }
   })
-  q('.bx', bub).onclick = () => closeBubble(true, true)
+  q('.bx', bub).onclick = dismissBubble
   const setupBtn = bub.querySelector<HTMLButtonElement>('[data-setup="1"]')
   if (setupBtn) {
     setupBtn.onclick = () => {
@@ -313,9 +332,20 @@ export function openBubble(draftId: string) {
   bub
     .querySelectorAll<HTMLElement>('.bt:not([data-setup="1"])')
     .forEach(b => (b.onclick = () => replaceDraftWithTemplate(draftId, pool[+b.dataset.i!])))
+  // the full picker adds its own leaf: this one makes room for it, in the same place
   q('.bmore', bub).onclick = () => {
     closeBubble(false, false)
-    openAdd(draftId)
+    const d = D(),
+      ix = d.items.findIndex(i => i.id === draftId),
+      before = d.items
+        .slice(0, Math.max(0, ix))
+        .reverse()
+        .find(i => i.status !== 'dropped')
+    if (ix >= 0) d.items.splice(ix, 1)
+    S.rowCache.delete(draftId)
+    save()
+    render()
+    openAdd(before?.id)
   }
   if (!S.RM) {
     pop()
