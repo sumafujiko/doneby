@@ -527,6 +527,13 @@
     .nowc.mini .mt {
       flex-basis: calc(100% - 120px);
     }
+    /* resting: the arrow goes up beside the title, so the countdown and its two buttons share one line */
+    .nowc.mini.resting .mt {
+      flex-basis: 40%;
+    }
+    .nowc.mini.resting :is(.clock, #rGo, #rPlus) {
+      order: 1;
+    }
   }
   /* interactive square-pixel checklist inside the full NOW card */
   .nchks {

@@ -265,7 +265,7 @@ function renderPlayCompleted(el: HTMLElement, d: Day) {
     '</div>' +
     '</div>' +
     '<div class="pdActs">' +
-    '<button type="button" class="p" id="pdAdd">+ Add spontaneous task</button>' +
+    '<button type="button" class="p" id="pdAdd">+ Add another task</button>' +
     '<button type="button" class="pdSubBtn" id="pdEdit">' +
     esc(t('editPlan')) +
     '</button>' +
@@ -273,6 +273,14 @@ function renderPlayCompleted(el: HTMLElement, d: Day) {
     '</div>'
   $('pdAdd').onclick = () => openAdd(undefined)
   $('pdEdit').onclick = () => setMode('edit')
+}
+
+/** One more minute of rest. */
+function longerRest() {
+  if (!S.rest) return
+  S.rest.minutes += 1
+  rearmRestAfterAdjust()
+  renderNow()
 }
 
 /** Play mode rest countdown (between reps or between cards): counts down to 0, then waits for Go. */
@@ -285,7 +293,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     rd = repsDoneOf(c)
   const bDef = r.kind === 'break' ? breakDef(r.breakKind) : null
   const nextLbl = r.kind === 'rep' ? 'SET ' + Math.min(rd + 1, rn) + '/' + rn + ' NEXT' : 'NEXT UP'
-  const goLbl = r.kind === 'rep' ? '▶ Go · start set ' + Math.min(rd + 1, rn) : '▶ Go · start ' + esc(i.t)
+  const goLbl = r.kind === 'rep' ? '▶ Start set ' + Math.min(rd + 1, rn) : '▶ Start ' + esc(i.t)
   const restTitle = r.kind === 'rep' ? 'REST' : (bDef?.name || 'BREAK').toUpperCase()
   // the rest is one compact line too, like the NOW line: kind, what's next, countdown, Go and Skip
   if (!full()) {
@@ -299,16 +307,18 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
       (r.kind === 'rep' ? '' : (c.ic ? esc(c.ic) + ' ' : '') + esc(i.t)) +
       '</b><span class="clock" id="rclock">' +
       fmt(rRem) +
-      '</span><button class="w" id="rGo" aria-label="' +
+      '</span><button class="p" id="rGo" aria-label="' +
       goLbl.replace('▶ ', '') +
-      '">▶ Go</button>' +
-      (over ? '' : '<button class="w" id="rSkip">skip</button>') +
-      '<button class="nowT" id="nowT" aria-label="Open the full card">+</button>' +
+      '">▶ ' +
+      (r.kind === 'rep' ? 'Start set ' + Math.min(rd + 1, rn) : 'Start') +
+      '</button>' +
+      (over ? '' : '<button class="w" id="rPlus" aria-label="Add 1 minute of rest">+1 min</button>') +
+      '<button class="nowT" id="nowT" aria-expanded="false" aria-label="Show the full card">▾</button>' +
       '<i class="mbar"><i id="rbar" style="width:' +
       pct.toFixed(1) +
       '%"></i></i></div>'
     $('rGo').onclick = () => dismissRest(true)
-    if ($('rSkip')) $('rSkip').onclick = () => dismissRest(false)
+    if ($('rPlus')) $('rPlus').onclick = longerRest
     $('nowT').onclick = toggleNow
     return
   }
@@ -327,7 +337,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     esc(i.t) +
     '</h2><p class="det">' +
     (over
-      ? 'Rest finished — tap Go when you’re ready.'
+      ? 'Rest finished — start when you’re ready.'
       : r.kind === 'rep'
         ? r.minutes + ' min rest between sets'
         : (bDef && r.breakKind && r.breakKind !== 'break' ? bDef.prompt + ' · ' : '') +
@@ -343,17 +353,12 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     '<div class="acts"><button class="p w" id="rGo">' +
     goLbl +
     '</button>' +
-    (over ? '' : '<button class="w" id="rSkip">Skip rest</button>') +
+    (over ? '' : '<button class="w" id="rSkip">End rest, start later</button>') +
     '</div>' +
     '<div class="playFoot"><button id="pEdit">edit plan</button><button id="pAdd">+ Add next</button></div></div>'
   $('rGo').onclick = () => dismissRest(true)
   if ($('rSkip')) $('rSkip').onclick = () => dismissRest(false)
-  $('rPlus').onclick = () => {
-    if (!S.rest) return
-    S.rest.minutes += 1
-    rearmRestAfterAdjust()
-    renderNow()
-  }
+  $('rPlus').onclick = longerRest
   $('pEdit').onclick = () => setMode('edit')
   $('pAdd').onclick = () => openAdd(spontaneousAfterId(D().items, c.id))
 }

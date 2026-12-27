@@ -60,7 +60,7 @@
   }
 
   /* ===== Rest countdown stage (rep rests & card breaks) ===== */
-  .nowc.resting {
+  .nowc.resting:not(.mini) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
@@ -78,7 +78,7 @@
     gap: 12px;
     padding: 12px 0 4px;
   }
-  .nowc.resting .clock {
+  .nowc.resting:not(.mini) .clock {
     font-size: clamp(46px, 12vw, 66px);
     padding: 8px 18px 6px;
     border-color: color-mix(in srgb, var(--acc) 55%, var(--line));

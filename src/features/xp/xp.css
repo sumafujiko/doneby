@@ -21,6 +21,10 @@
     box-shadow: 4px 4px 0 color-mix(in srgb, var(--acc) 35%, transparent);
     animation: xpFloat 1.5s steps(12, end) forwards;
   }
+  /* never over the Undo message */
+  body:has(.snipToast) .xpPop {
+    bottom: 96px;
+  }
   .xpPop.lvl {
     border-color: var(--ink);
     background: var(--acc);
