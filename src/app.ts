@@ -1,19 +1,10 @@
 // doneby start-up: load saved data, wire up buttons and timers, first render.
 // The code itself lives in src/core (no DOM), src/ui and src/fx.
 import type { Day } from './core/types'
-import { D, LIVE_DATE, cur, elapsed, hasPlan, isPlay, isViewingToday, liveDay, tid } from './core/plan'
+import { D, LIVE_DATE, cur, elapsed, isPlay, isViewingToday, liveDay, tid } from './core/plan'
 import { spontaneousAfterId } from './core/play'
 import { S } from './core/state'
-import {
-  lastSaved,
-  loadAll,
-  loadDraft,
-  mergeRemoteSettings,
-  onSaveStatus,
-  save,
-  saveSet,
-  writeDay,
-} from './core/store'
+import { lastSaved, loadAll, mergeRemoteSettings, onSaveStatus, save, saveSet, writeDay } from './core/store'
 import { parseLocalDate } from './core/time'
 import { $ } from './core/util'
 import { unlockAudio } from './fx/sound'
@@ -46,11 +37,6 @@ import { bindMode } from './features/spine/mode'
 import { shortDay, tx } from './features/settings/lang'
 
 loadAll()
-// once onboarded, an empty today opens in the plan creator (Edit mode) rather than editing today live
-if (S.set.onboarded && !hasPlan()) {
-  loadDraft()
-  S.drafting = true
-}
 setAlertRenderHook(renderNow)
 initAlerts()
 onSaveStatus(t => {

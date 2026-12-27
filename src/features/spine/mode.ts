@@ -9,7 +9,7 @@ import { $, q } from '../../core/util'
 import { render } from '../render'
 import { showNote } from './rowfx'
 import { requestNotificationPermissionOnce } from '../now/alerts'
-import { enterDraft, exitDraft, openPlayPick, todayHasPlan } from './draft'
+import { exitDraft, openPlayPick, todayHasPlan } from './draft'
 import { shortDay, t, tx } from '../settings/lang'
 
 /** One line that says which day this is and what changing it does. Play has none: it is always today. */
@@ -93,10 +93,8 @@ export function renderMode() {
 }
 export function setMode(m: 'edit' | 'play') {
   if (m === 'edit' && isViewingPast()) return showNote(tx('This day is over: fix what happened in the list'))
-  // Edit mode changes the day on screen. Once onboarded, a today with nothing on it opens the plan creator instead:
-  // a draft without a date, put on today on request (also reached from "+ plan without a date")
+  // Edit mode changes the day on screen, an empty today too. A plan without a date has its own button
   if (S.set.onboarded) {
-    if (m === 'edit' && !S.drafting && !hasPlan()) return enterDraft()
     if (m === 'play' && S.drafting) {
       // Play runs a plan on today: pick today's own, the plan being edited, or a saved plan
       if (todayHasPlan() || hasPlan() || (S.set.plans || []).some(p => p.items.length)) return openPlayPick()

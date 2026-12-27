@@ -1,6 +1,6 @@
-// The plan creator: a dateless draft plan (kept between visits) that is put on today on request. It opens when today is
-// empty, or from "+ plan without a date" in Edit mode. It never touches a real day until "apply to today"; Edit mode on
-// a day that has tasks changes that day itself.
+// The plan creator: a dateless draft plan (kept between visits) that is put on today on request. It opens
+// from "+ plan without a date" in Edit mode. It never touches a real day until "apply to today"; Edit mode on
+// a day changes that day itself.
 import type { Day } from '../../core/types'
 import { applyDraft, rebaseDay } from '../../core/draft'
 import { D, LIVE_DATE, fromTpl, hasPlan, liveDay } from '../../core/plan'

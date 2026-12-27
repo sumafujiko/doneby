@@ -1435,7 +1435,9 @@
     margin: 0 0 14px;
   }
   body.play .planActs,
-  body.noPlan .planActs {
+  /* an empty day: only "+ plan without a date"; an empty plan without a date has nothing to offer at all */
+  body.noPlan .planActs > :not(#newT),
+  body.noPlan.drafting .planActs {
     display: none;
   }
   /* the past, once pulled open: greyed, with a banner */
@@ -2541,6 +2543,11 @@
     }
     #list .row:is(.minor, .big, .xl, [data-id]) > .it .nm {
       font-size: 14px;
+    }
+    /* a small leaf has room for about nine letters next to its time */
+    #list .row.minor[data-id] > .it .nm {
+      font-size: 13px;
+      letter-spacing: -0.01em;
     }
     #list .row > .it .nm .tt {
       min-width: 0;

@@ -25,7 +25,7 @@ import { shortDay, t, tx } from '../settings/lang'
 import { closePopover, togglePopover } from '../sheets/popover'
 import { openRestartClock } from '../sheets/sheet'
 import { renderCaps } from '../spine/caps'
-import { exitDraft, todayHasPlan } from '../spine/draft'
+import { exitDraft } from '../spine/draft'
 import { goToToday, navigateDay, prevDayOf } from '../spine/scale'
 import { currentXP } from '../xp/xp'
 
@@ -203,8 +203,7 @@ function renderDatePill() {
   const backLbl = '↑ ' + t('backToToday')
   if (back.textContent !== backLbl) back.textContent = backLbl
   back.onclick = () => (S.drafting ? exitDraft() : goToToday())
-  // the plan creator opens by itself on an empty today: then there is no today to go back to
-  back.hidden = S.drafting ? !todayHasPlan() : onToday
+  back.hidden = !S.drafting && onToday
 }
 
 export function renderHead() {
