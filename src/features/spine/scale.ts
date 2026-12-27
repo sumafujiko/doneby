@@ -76,7 +76,8 @@ export const prevDayOf = (date = viewDate()) =>
   S.drafting ? null : neighbourDays(date, LIVE_DATE, firstDayDate()).prev
 
 /**
- * Move the spine to another day: any saved day back to the first one, today, or tomorrow.
+ * Move the spine to another day: any day back to the first saved one, today, or a day to come (scrolling stops at
+ * tomorrow; the calendar opens any).
  * Going down lands at the top of the next day; going up lands at the bottom of the day before,
  * so the scroll feels continuous. Past days are view-only on the tree.
  */
@@ -85,7 +86,7 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up'): void {
   if (S.drafting) return
   const tmr = tomorrowDate(),
     first = firstDayDate()
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate) || targetDate > tmr) return
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) return
   if (targetDate < LIVE_DATE && (!first || targetDate < first)) return
   if (targetDate === viewDate() || S.preview) return
   const direction = dir ?? (targetDate > viewDate() ? 'down' : 'up')

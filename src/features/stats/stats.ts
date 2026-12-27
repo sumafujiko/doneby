@@ -361,6 +361,16 @@ function calendarCard(byDate: Map<string, Day>, streaks: ReturnType<typeof compu
   )
 }
 
+/** Open the chosen day on the tree: today, any day to come, or a day that is over with something on it (view only). */
+const openDayBtn = (date: string, empty: boolean) =>
+  empty && date < DATE
+    ? ''
+    : '<button type="button" class="snapOpen" id="snapOpen" data-date="' +
+      esc(date) +
+      '">' +
+      (date === DATE ? 'back to today' : empty ? 'plan this day' : 'open this day') +
+      ' ›</button>'
+
 /** Read-only snapshot of one selected day (past record or upcoming plan; never mutates saved data). */
 function snapshotCard(date: string, d?: Day) {
   const s = classifyCalendarDay(date, DATE, d)
@@ -380,10 +390,14 @@ function snapshotCard(date: string, d?: Day) {
       '" id="snapCard"><div class="snapH"><h3>' +
       esc(label) +
       '</h3><span>' +
-      (s.isFuture ? 'upcoming' : 'no record saved') +
+      (s.isFuture ? 'upcoming' : 'nothing saved') +
       '</span></div><p class="hint">' +
-      (s.isFuture ? 'Nothing planned for this date yet.' : 'Nothing was recorded on this date.') +
-      '</p></section>'
+      (s.isFuture || date === DATE
+        ? 'Nothing planned for this day yet.'
+        : 'Nothing was recorded on this day.') +
+      '</p>' +
+      openDayBtn(date, true) +
+      '</section>'
     )
   }
 
@@ -455,14 +469,7 @@ function snapshotCard(date: string, d?: Day) {
     (rows ? '<ul class="snapList">' + rows + '</ul>' : '') +
     cof +
     note +
-    // any saved day up to tomorrow opens on the spine (past days are view-only there; fix them in the list)
-    (date <= shiftDate(DATE, 1)
-      ? '<button type="button" class="snapOpen" id="snapOpen" data-date="' +
-        esc(date) +
-        '">' +
-        (date === DATE ? 'back to today on the tree' : 'open this day on the tree') +
-        ' ›</button>'
-      : '') +
+    openDayBtn(date, false) +
     '</section>'
   )
 }
