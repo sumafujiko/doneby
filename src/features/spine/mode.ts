@@ -17,6 +17,13 @@ export function renderMode() {
     onToday = isViewingToday()
   document.body.classList.toggle('play', play)
   document.body.classList.toggle('drafting', S.drafting)
+  $('newT').textContent = S.drafting ? '+ start a blank plan' : '+ plan without a date'
+  $('newT').setAttribute(
+    'aria-label',
+    S.drafting
+      ? 'Start a blank plan (clears the one here, asks first)'
+      : 'Make a plan without a date, to use on any day (today stays as it is)',
+  )
   // edit mode banner under the plan header: which day (or the undated plan) is being edited
   const eb = document.getElementById('editBanner')
   if (eb) {
@@ -56,9 +63,10 @@ export function renderMode() {
       : ''
 }
 export function setMode(m: 'edit' | 'play') {
-  // once onboarded, Edit mode is the plan creator: a draft plan, applied to today on request
+  // Edit mode changes the day on screen. Once onboarded, a today with nothing on it opens the plan creator instead:
+  // a draft without a date, put on today on request (also reached from "+ plan without a date")
   if (S.set.onboarded) {
-    if (m === 'edit' && !S.drafting) return enterDraft()
+    if (m === 'edit' && !S.drafting && !hasPlan()) return enterDraft()
     if (m === 'play' && S.drafting) {
       // Play runs a plan on today: pick today's own, the plan being edited, or a saved plan
       if (todayHasPlan() || hasPlan() || (S.set.plans || []).some(p => p.items.length)) return openPlayPick()
@@ -69,7 +77,7 @@ export function setMode(m: 'edit' | 'play') {
       render()
       return
     }
-    if (m === 'edit') return
+    if (S.drafting) return
   }
   const d = D()
   if (m === 'play' && !isViewingToday()) {

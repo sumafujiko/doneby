@@ -2090,14 +2090,15 @@
   body.play .expT {
     display: none;
   }
-  /* plan creator (Edit mode): apply / new plan instead of reset today */
+  /* plan creator: apply instead of reset today; "+ plan without a date" opens it from today */
   .aplT,
   .newT {
     display: none;
     margin-left: 6px;
   }
   body.drafting .aplT,
-  body.drafting .newT {
+  body.drafting .newT,
+  body:not(.play, .futureDay, .pastDay) .newT {
     display: inline-flex;
     align-items: center;
   }

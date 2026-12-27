@@ -206,8 +206,6 @@ export const hasPlan = () => D().items.some(i => i.status !== 'dropped' && !i.dr
 /** Play mode: active on today when there is a plan and the user hasn't switched to Edit mode. */
 export const isPlay = () => {
   if (S.drafting) return false
-  // once onboarded, Edit mode is the separate plan creator, so today with a plan is always played
-  if (S.set.onboarded && isViewingToday() && hasPlan()) return true
   return (
     resolveMode(D(), { viewDate: viewDate(), liveDate: LIVE_DATE, onboarded: S.set.onboarded }) === 'play'
   )
