@@ -52,7 +52,16 @@ import {
 } from './scaleState'
 import { placeNowRoot } from './prog'
 import { refreshSky, renderSkyWash } from './sky'
-import { bindWall, headH, jumpTo, markPast, openPastOnArrival, resetWallForDayNav, wallAt } from './wall'
+import {
+  bindWall,
+  headH,
+  jumpTo,
+  markPast,
+  openPastOnArrival,
+  resetWallForDayNav,
+  syncPastMore,
+  wallAt,
+} from './wall'
 import { bindZoomControls, paintZoomSw, setZoomLevel, slide, zoomFeel } from './zoom'
 
 export { EDGE_PPM, LENS_PPM, LEVELS, PPM, level, refreshSky, scaled, timeAt, type Level }
@@ -207,6 +216,7 @@ export function applyScale(): void {
     document.querySelectorAll('.dayEdge, #skyWash, #freeBands').forEach(e => e.remove())
     scaleState.page = []
     if (!S.preview) markPast(rows)
+    syncPastMore(list, rows)
     requestAnimationFrame(wallAt)
     return
   }
@@ -219,6 +229,7 @@ export function applyScale(): void {
     planned = rows.filter(r => p.map[r.dataset.id!] !== undefined),
     now = Date.now(),
     fold = markPast(rows)
+  syncPastMore(list, rows)
   const timed = planned.filter(r => !r.classList.contains('pastFold')),
     span = (i: number): [number, number] => {
       const it = byId.get(timed[i].dataset.id!)!,
@@ -407,7 +418,7 @@ export function applyScale(): void {
     } else if (dbEl.nextElementSibling !== list) list.before(dbEl)
   }
   // NOW at its true time on the spine: inside the empty stretch before the first task or after the finish (at its
-  // exact height there), else between the leaves. When the past is folded away (play), it leads the spine.
+  // exact height there), else between the leaves (folded past leaves are hidden, so it follows wake up).
   const nr = document.getElementById('nowRoot'),
     db = document.getElementById('dayBefore'),
     da = document.getElementById('dayAfter')
@@ -430,12 +441,8 @@ export function applyScale(): void {
       nr.style.top = yAt(segs) + 'px'
     } else {
       nr.style.removeProperty('top')
-      if (fold && db) {
-        if (nr.nextElementSibling !== db) db.before(nr)
-      } else {
-        if (nr.parentElement !== list) list.prepend(nr)
-        placeNowRoot(list, rows)
-      }
+      if (nr.parentElement !== list) list.prepend(nr)
+      placeNowRoot(list, rows)
     }
   }
   // where the spine is, so the ruler sits on it

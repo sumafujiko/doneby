@@ -1,8 +1,9 @@
 // Initial NOW scroll anchoring, sticky header measurement (headH), past-row folding/washing,
-// passive Play-mode earlier-hours unfolding, and day-nav scroll hookup.
+// the "earlier today" button that unfolds them in Play, and day-nav scroll hookup.
 import { D, cur, dur, isPlay, isViewingToday, project, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { render } from '../render'
+import { t } from '../settings/lang'
 import { bindDayNav } from './dayNav'
 import { scaleState, yIn } from './scaleState'
 
@@ -44,7 +45,6 @@ export function resetWallForDayNav(): void {
 export function openPastOnArrival(): void {
   open = true
   userScrolled = true
-  if (isPlay()) document.body.classList.add('inPast')
 }
 
 export function jumpTo(top: number): void {
@@ -63,14 +63,15 @@ export function nowY(): number | null {
   return yIn(scaleState.page, Date.now())
 }
 
-/** Anchor Today with NOW cleanly below the sticky top bar + plan header; anchor other days at the top. */
+/** Open Today in Play at the top of the page (done by, the NOW card, then the tree); in Edit with NOW just below the
+ * sticky header; other days at the top. */
 export function wallAt(): void {
-  const key = viewDate() + (isPlay() ? 'p' : 'e')
+  const play = isPlay(),
+    key = viewDate() + (play ? 'p' : 'e')
   document.body.classList.remove('pastView')
   if (!isViewingToday()) {
     wall = null
     open = false
-    document.body.classList.remove('inPast')
     if (placed !== key) {
       placed = key
       placedAt = Date.now()
@@ -80,22 +81,19 @@ export function wallAt(): void {
     return
   }
   const y = nowY()
-  wall = y !== null ? Math.max(0, Math.round(y - headH() - 8)) : null
-  // once per day and mode: open with NOW anchored at the top
-  // re-anchor while initial layout settles, unless the user has already scrolled or opened earlier hours
+  wall = y === null ? null : play ? 0 : Math.max(0, Math.round(y - headH() - 8))
+  // once per day and mode, and again while the first layout settles, unless the person has already scrolled
   if (wall !== null && (placed !== key || (!userScrolled && !open && Date.now() - placedAt < 1500))) {
     if (placed !== key) {
       placedAt = Date.now()
       userScrolled = false
     }
     placed = key
-    open = false
-    document.body.classList.remove('inPast')
     jumpTo(wall)
   }
 }
 
-/** Bind full-width weighted day navigation and passive scroll listener for Play-mode earlier-hours folding. */
+/** Bind full-width weighted day navigation, and note when the person scrolls (so the page is never re-anchored). */
 export function bindWall(opts: {
   navigateDay: (targetDate: string, dir: 'up' | 'down') => void
   prevDay: () => string | null
@@ -111,45 +109,44 @@ export function bindWall(opts: {
     'scroll',
     () => {
       if (Date.now() - lastProgScroll > 120) userScrolled = true
-      if (!isViewingToday()) return
-      if (userScrolled && !open && wall !== null && scrollY < wall - 16) {
-        open = true
-        if (isPlay()) document.body.classList.add('inPast')
-      }
-      const ny = nowY()
-      if (open && ny !== null && scrollY > ny + 300) {
-        setOpen(false)
-        document.body.classList.remove('inPast')
-      }
     },
     { passive: true },
   )
 }
 
-/** Unfold or fold the past, keeping now where it is on screen. */
+/** Show or hide what is already over (Play). The button that was pressed stays where it is on screen. */
 export function setOpen(v: boolean): void {
   if (open === v) return
-  if (!isPlay()) {
-    open = v
-    if (v) {
-      lastProgScroll = Date.now()
-      scrollBy({ top: -120, behavior: S.RM ? 'auto' : 'smooth' })
-    }
+  const at = () => document.getElementById('pastMore')?.getBoundingClientRect().top ?? null
+  const before = at()
+  open = v
+  userScrolled = true
+  render()
+  const after = at()
+  if (before !== null && after !== null) jumpTo(scrollY + after - before)
+}
+
+/**
+ * Play folds finished and passed leaves away. This button between wake up and NOW says so and brings them back:
+ * they only ever appear when asked for, never from scrolling.
+ */
+export function syncPastMore(list: HTMLElement, rows: HTMLElement[]): void {
+  let b = document.getElementById('pastMore') as HTMLButtonElement | null
+  const n = isViewingToday() && isPlay() ? rows.filter(r => r.dataset.gone).length : 0
+  if (!n) {
+    b?.remove()
     return
   }
-  const before = nowY()
-  open = v
-  // the NOW marker goes back between the leaves (render), or up to the top
-  render()
-  const after = nowY()
-  if (before !== null && after !== null) {
-    lastProgScroll = Date.now()
-    scrollBy({ top: after - before, behavior: 'instant' as ScrollBehavior })
+  if (!b) {
+    b = document.createElement('button')
+    b.id = 'pastMore'
+    b.type = 'button'
+    b.className = 'pastMore'
+    b.onclick = () => setOpen(!open)
   }
-  if (v) {
-    lastProgScroll = Date.now()
-    scrollBy({ top: -120, behavior: S.RM ? 'auto' : 'smooth' })
-  }
+  b.setAttribute('aria-expanded', String(open))
+  b.textContent = open ? t('hideEarlier') : t('showEarlier').replace('{n}', String(n))
+  if (b.nextElementSibling !== list) list.before(b)
 }
 
 /** The height of what stays stuck at the top of the screen once scrolled (header, plan bar). */
@@ -173,12 +170,13 @@ export function headH(): number {
 }
 
 /**
- * The past: leaves done, or over before now (not the running one). In play mode they are folded away until pulled
- * open (focus is on what's ahead); in edit mode they stay, under a gradient wash. Returns whether it is folded.
+ * The past: leaves done, or over before now (not the running one). In play mode they are folded away until asked
+ * for (focus is on what's ahead); in edit mode they stay, under a gradient wash. Returns whether it is folded.
  */
 export function markPast(rows: HTMLElement[]): boolean {
   if (!isViewingToday()) {
     rows.forEach(r => {
+      delete r.dataset.gone
       r.classList.remove('pastFold', 'pastWash')
     })
     return false
@@ -200,6 +198,8 @@ export function markPast(rows: HTMLElement[]): boolean {
             ? p.map[planned[i + 1].dataset.id!]
             : p.map[it!.id] + dur(it!) * 6e4
     const gone = !!it && it.id !== curId && (it.status === 'done' || (i >= 0 && end <= now))
+    if (gone) r.dataset.gone = '1'
+    else delete r.dataset.gone
     r.classList.toggle('pastFold', fold && gone)
     r.classList.toggle('pastWash', !play && gone)
   })

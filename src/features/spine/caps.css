@@ -442,6 +442,27 @@
   body.play .preWake {
     display: none;
   }
+  /* Play: what is already over is folded away behind this button, between wake up and NOW */
+  .pastMore {
+    position: relative;
+    z-index: 2;
+    display: block;
+    min-height: 40px;
+    margin: 0 auto 10px;
+    padding: 0 14px;
+    border: 1px dashed var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .pastMore:hover,
+  .pastMore:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
   /* Keep compact cap spacing in Day (wake->bed) and 24h scales so seams stay cleanly framed */
   body.zoomDay .capS,
   body.zoomHour .capS {
@@ -469,6 +490,9 @@
       height: 36px;
       transform: translateX(-50%);
       opacity: 0.92;
+    }
+    .pastMore {
+      margin: 0 0 12px 2px;
     }
     .preWake {
       align-items: flex-start;
