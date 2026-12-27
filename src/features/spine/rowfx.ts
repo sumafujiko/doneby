@@ -102,6 +102,19 @@ export function showSnipUndo(it: Item) {
   )
 }
 
+/** A short note at the bottom of the screen: why a tap or a swipe did nothing here. */
+export function showNote(msg: string) {
+  document.getElementById('snipToast')?.remove()
+  clearTimeout(snipToastTimer)
+  const toast = document.createElement('div')
+  toast.id = 'snipToast'
+  toast.className = 'snipToast'
+  toast.setAttribute('role', 'status')
+  toast.textContent = msg
+  document.body.appendChild(toast)
+  snipToastTimer = window.setTimeout(() => toast.remove(), 3500)
+}
+
 /** A 5-second toast with an Undo button (the same look as the snip toast): `undo` puts things back. */
 export function showUndoToast(msg: string, undo: () => void, btnId?: string) {
   document.getElementById('snipToast')?.remove()

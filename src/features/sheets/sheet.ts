@@ -728,7 +728,7 @@ export function openLeaf(it: Item) {
     reps +
     tx('{n} min', { n: it.m }) +
     (past
-      ? '<br>' + tx('This day is over. To correct it, open ≡ list.')
+      ? '<br>' + tx('This day is over: fix what happened in the list')
       : done && !canUndo
         ? '<br>' + tx('Only the task you finished last can be undone.')
         : '') +
@@ -743,6 +743,7 @@ export function openLeaf(it: Item) {
         tx('Change this task') +
         '</button>'
       : '') +
+    (past ? '<button class="p" id="lfL">' + tx('Open the plan as a list') + '</button>' : '') +
     '<button id="cx">' +
     tx('Close') +
     '</button></div>'
@@ -756,6 +757,7 @@ export function openLeaf(it: Item) {
       }
   }
   act('lfU', () => undo(it))
+  act('lfL', () => $('plist').hidden && $('lvB').click())
   act('lfD', () => (isR ? repDone(it) : markDone(it)))
   const e = document.getElementById('lfE')
   if (e) e.onclick = () => openDur(it)

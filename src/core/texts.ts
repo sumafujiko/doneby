@@ -1490,6 +1490,14 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   '90 days': ['90日', '90 Tage'],
   Note: ['メモ', 'Notiz'],
   view: ['表示', 'Ansicht'],
+  'Add a task first: this view shows tasks by their size': [
+    '先にタスクを追加してください。この表示はタスクの大きさで並べます',
+    'Füge erst eine Aufgabe hinzu: Diese Ansicht zeigt Aufgaben nach ihrer Größe',
+  ],
+  'Swiping finishes a task in play mode. Here, tap a task to change it, hold it to move it.': [
+    'スワイプで完了にできるのは実行モードです。ここではタップで変更、長押しで移動します。',
+    'Wischen erledigt eine Aufgabe im Play-Modus. Hier: tippen zum Ändern, halten zum Verschieben.',
+  ],
   nothing: ['なし', 'nichts'],
   list: ['一覧', 'Liste'],
 }

@@ -1,5 +1,7 @@
 // Timeline scale controls (#zoomSw / #freeSw), Ctrl/Cmd+wheel & 2-finger pinch zoom gestures,
 // and zoom transition animations (slide, zoomFeel, pulse).
+import { tx } from '../settings/lang'
+import { showNote } from './rowfx'
 import { D, freeShown } from '../../core/plan'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
@@ -30,7 +32,7 @@ export function paintZoomSw(): void {
   document.querySelectorAll<HTMLButtonElement>('#zoomSw button').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.z === curLv))
     // Activity spaces the day's activities: with none it has nothing to show
-    if (b.dataset.z === 'fit') b.disabled = !has
+    if (b.dataset.z === 'fit') b.setAttribute('aria-disabled', String(!has))
   })
   document.getElementById('freeSw')?.setAttribute('aria-pressed', String(freeShown()))
 }
@@ -64,7 +66,10 @@ export function bindZoomControls(onApply: () => void): void {
   }
 
   document.querySelectorAll<HTMLButtonElement>('#zoomSw button').forEach(b => {
-    b.onclick = () => setZoomLevel(b.dataset.z as Level, onApply)
+    b.onclick = () =>
+      b.getAttribute('aria-disabled') === 'true'
+        ? showNote(tx('Add a task first: this view shows tasks by their size'))
+        : setZoomLevel(b.dataset.z as Level, onApply)
   })
   const fSw = document.getElementById('freeSw')
   if (fSw)

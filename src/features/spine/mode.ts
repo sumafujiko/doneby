@@ -7,7 +7,7 @@ import { parseLocalDate } from '../../core/time'
 import { start } from './tree'
 import { $, q } from '../../core/util'
 import { render } from '../render'
-import { nope } from './actions'
+import { showNote } from './rowfx'
 import { requestNotificationPermissionOnce } from '../now/alerts'
 import { enterDraft, exitDraft, openPlayPick, todayHasPlan } from './draft'
 import { shortDay, t, tx } from '../settings/lang'
@@ -92,6 +92,7 @@ export function renderMode() {
       : ''
 }
 export function setMode(m: 'edit' | 'play') {
+  if (m === 'edit' && isViewingPast()) return showNote(tx('This day is over: fix what happened in the list'))
   // Edit mode changes the day on screen. Once onboarded, a today with nothing on it opens the plan creator instead:
   // a draft without a date, put on today on request (also reached from "+ plan without a date")
   if (S.set.onboarded) {
@@ -110,7 +111,7 @@ export function setMode(m: 'edit' | 'play') {
   }
   const d = D()
   if (m === 'play' && !isViewingToday()) {
-    nope($('modeSw'))
+    showNote(q('#modeSw [data-m="play"]').title)
     return
   }
   if ((m === 'play') === isPlay()) return

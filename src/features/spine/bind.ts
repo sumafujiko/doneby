@@ -19,7 +19,7 @@ import { closeShell, openShell, removeDraft, toggleBubble } from './create'
 import { asElement, isWide, rowEl, vibrate } from './dom'
 import { commit, startDrag } from './drag'
 import { sizeKey, startResize } from './resize'
-import { showSnipUndo, snipSparks } from './rowfx'
+import { showNote, showSnipUndo, snipSparks } from './rowfx'
 import { bindLeafEdits } from './leafEdit'
 import { startSwipe, turnTo } from './swipe'
 import { tx } from '../settings/lang'
@@ -283,7 +283,14 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
           tmr = 0
           card.classList.remove('press')
         }
-        if (!swOk && d > 8) return off()
+        if (!swOk && d > 8 && (isWide() || it.status === 'done' || adx < ady * 1.4)) return off()
+        // phones have one column: the sideways swipe is Play mode's "done", so say so
+        if (!swOk && adx > 48) {
+          off()
+          return showNote(
+            tx('Swiping finishes a task in play mode. Here, tap a task to change it, hold it to move it.'),
+          )
+        }
         if (swOk && ((ady > 16 && ady > adx) || toward < -16)) off()
       }
     }

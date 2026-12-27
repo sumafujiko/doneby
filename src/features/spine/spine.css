@@ -1640,6 +1640,10 @@
     position: relative;
     padding-bottom: 72px;
   }
+  /* a sideways move on a leaf is the app's (swipe, or turning it over), never the page's */
+  #list > .row > .it {
+    touch-action: pan-y;
+  }
   .planSec > .sh {
     position: sticky;
     top: var(--toph, 58px);
@@ -2362,7 +2366,7 @@
     background: var(--acc);
     color: #fff;
   }
-  .zoomSw button:disabled {
+  .zoomSw button[aria-disabled='true'] {
     opacity: 0.78;
     color: var(--mut);
     border-color: var(--line);
