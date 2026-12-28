@@ -1793,6 +1793,10 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Minus 1': ['1減らす', 'Minus 1'],
   'Plus 1': ['1増やす', 'Plus 1'],
   'Plus 5': ['5増やす', 'Plus 5'],
+  'Give the activity a name first.': [
+    '先に活動の名前を入れてください。',
+    'Gib der Aktivität zuerst einen Namen.',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

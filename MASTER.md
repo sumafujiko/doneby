@@ -19,8 +19,8 @@ problem 2, **A5** Antigravity's item 5.
 - Claude also made small fixes outside its files: items 3, 6 and 21 (`settings.ts`, `app.ts`, `spine/draft.ts`), and the
   export and import labels in `settings.ts` (33, 34).
 
-**Status, 28 December 2026:** every Claude item (1–12, 15–18, 21–25, 33, 34, 38, 39) is built and tested on
-`claude/work`.
+**Status, 28 December 2026:** both halves are merged on `claude/work`. All 40 items pass, on phone (390px) and PC (1280px)
+size. Item 20 was settled the other way: past days are read-only, and the page says so. Nothing is on `main` yet.
 
 ## Bugs and problems, ranked
 
@@ -52,7 +52,7 @@ problem 2, **A5** Antigravity's item 5.
 | 17 | Unknown activities and fields, odd dates, bad links and small tasks with sets pass in silence | Claude | C15, A11 |
 | 18 | The AI prompt interviews you, and leaves out the date, the time and today's plan | Claude | CD4 |
 | 19 | Import and the AI prompt are hidden: nothing on the welcome page, first hints or empty day | Antigravity | CD3, A10 |
-| 20 | A missed task on a past day can't be marked done | Antigravity | C14 |
+| 20 | A missed task on a past day can't be marked done, and nothing says why (owner's decision: history is read-only) | Antigravity | C14 |
 | 21 | A saved plan's name runs as HTML in the *Play a plan* window | Claude | A16 |
 | 22 | Pasting during the welcome page or first setup opens the import where it can't be used | Claude | C20, A8 |
 
@@ -84,13 +84,15 @@ problem 2, **A5** Antigravity's item 5.
 | 39 | Schema, guide and app disagree on limits and fields | Claude | C28, A11 |
 | 40 | Two tests fail on a Japanese computer | Antigravity | A19 |
 
-## What Antigravity can build on
-
-All of this comes from Claude and is on `claude/work`.
+## How the halves connect
 
 - **Core list:** `CORE_IDS` in `src/core/content.ts`. Other built-ins stay available; saved days need them.
+- **How types look:** `src/features/taskMeta.ts` (labels, marks, the counter bar).
 - **Task type:** `typeOf(item)` in `src/core/taskType.ts` gives `tick`, `timer`, `sets` or `counter`.
-- **Counter:** `item.goal`, `item.unit` and `item.count`. Change it only with `addCount(item, n)`.
+- **Counter:** `item.goal`, `item.unit` and `item.count`. Change it only with `addCount(item, n)`: `completed` means the
+  caller finishes the task, `reopened` that it went back under the goal.
+- **Saved plans and groups:** `CardTpl.atHm` keeps a fixed time ("25:30" is after midnight); `mkFrom(tpl, used, date)` puts
+  it on a day.
 - **First day (14):** `fromTpl(STARTER)` in `src/core/content.ts` is breakfast. Wake and finish are always drawn.
 - **Import (19):** `openImport()` opens the paste window; `copyPlanningPrompt(button)` copies the prompt. Both are in
   `src/features/io/io.ts`.
@@ -116,13 +118,4 @@ All of this comes from Claude and is on `claude/work`.
 
 ## Requests
 
-Claude to Antigravity:
-
-- **Counters and types (13):** wherever sets are reset or copied, do the same for `count`, and copy `type`, `goal` and
-  `unit`: `sheets/sheet.ts` (put back to do), `spine/actions.ts`, `core/plans.ts` (`itemToTemplate`) and
-  `settings/settings.ts` (`saveTodayAsDefault`).
-- **Finishing a task:** when a counter reaches its goal, `addCount` answers `completed`. Finish the task the normal way
-  then. `reopened` means it went back under the goal.
-- ***Save today as my usual day*** saves the day on screen, which may not be today.
-- **First day (14):** also update section 3 of `docs/SPEC.md`, which still says a new day is empty.
-- **The guide covers the bottom of the screen on phones:** the *Undo* message after an import sits on top of it.
+None open. Antigravity's notes and Claude's requests were worked in when the branches were merged.

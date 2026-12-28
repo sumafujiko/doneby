@@ -18,6 +18,11 @@
   body:has(.bub, .tpop, #sheet:not([hidden]), #plist:not([hidden]), #stats:not([hidden])) #quest {
     display: none;
   }
+  /* messages (Undo) move to the top while the guide has the bottom */
+  body:has(#quest) .snipToast {
+    top: calc(72px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+  }
   #quest .ob-dlg {
     padding: 0;
     border: 0;

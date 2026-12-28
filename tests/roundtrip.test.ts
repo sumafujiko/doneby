@@ -13,6 +13,8 @@ const { atDate, hm } = await load<typeof import('../src/core/time')>('../src/cor
 const { shiftDate } = await load<typeof import('../src/core/history')>('../src/core/history.ts')
 const X = await load<typeof import('../src/core/exchange')>('../src/core/exchange.ts')
 const P = await load<typeof import('../src/core/plan')>('../src/core/plan.ts')
+const Plans = await load<typeof import('../src/core/plans')>('../src/core/plans.ts')
+const Mods = await load<typeof import('../src/core/modules')>('../src/core/modules.ts')
 const { S } = await load<typeof import('../src/core/state')>('../src/core/state.ts')
 const St = await load<typeof import('../src/core/store')>('../src/core/store.ts')
 
@@ -512,6 +514,31 @@ test('the preview warns about a time that can’t be kept and about bedtime', ()
     [X.LATE, X.PAST_BED],
   )
   assert.equal(p.day.mode, 'edit')
+})
+
+test('a saved plan keeps fixed times, also after midnight, tags and task types', () => {
+  const { day } = update(plainDay(), {
+    items: [
+      { name: 'Dentist', start: '14:00', tag: 'Clinic' },
+      { module: 'anki' },
+      { name: 'Late', start: '25:15' },
+    ],
+  })
+  const saved = Plans.snapshotPlanFromDay('P', day, []),
+    y = shiftDate(T, 5),
+    again = P.fromTpl(saved.items, y)
+  assert.deepEqual([again[0].at, again[0].tag], [at('14:00', y), 'Clinic'])
+  assert.deepEqual([again[1].type, again[1].goal, again[1].unit], ['counter', 50, 'cards'])
+  assert.equal(again[2].at, at('01:15', shiftDate(y, 1)))
+})
+test('names in any language make ids of their own', () => {
+  assert.deepEqual(['Frühstück', 'イカ', 'イガ', '本を読む', '🏋️'].map(Mods.slug), [
+    'fruhstuck',
+    'イカ',
+    'イガ',
+    '本を読む',
+    'activity',
+  ])
 })
 
 // ---- activities ----

@@ -19,7 +19,7 @@ export const slug = (t: string) =>
   t
     .toLowerCase()
     .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '') // é and ü become e and u; other marks (ガ) belong to their letter
+    .replace(/[\u0300-\u036f\ufe00-\ufe0f]/g, '') // é and ü become e and u; other marks (ガ) belong to their letter
     .normalize('NFC')
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '') || 'activity'

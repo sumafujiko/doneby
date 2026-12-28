@@ -75,7 +75,7 @@ const meta = (m: Module) => {
   const parts: string[] = [TYPE_META[tp].mark + ' ' + tx(TYPE_META[tp].label)]
   if (tp === 'sets' && m.reps) parts.push(m.reps + ' × ' + tx('{n} min', { n: m.minutes }))
   else if (tp === 'counter' && m.goal)
-    parts.push(m.goal + (m.unit ? ' ' + m.unit : '') + ' · ' + tx('{n} min', { n: m.minutes }))
+    parts.push(m.goal + (m.unit ? ' ' + tx(m.unit) : '') + ' · ' + tx('{n} min', { n: m.minutes }))
   else parts.push(tx('{n} min', { n: m.minutes }))
   if (m.fields && m.fields.length) parts.push(m.fields.map(f => f.label).join(', '))
   return parts.join(' · ')
@@ -268,7 +268,7 @@ function previewHTML(m: Module): string {
     tp === 'sets' && m.reps
       ? m.reps + '×' + m.minutes + 'm'
       : tp === 'counter' && m.goal
-        ? '0/' + m.goal + (m.unit ? ' ' + m.unit : '') + ' · ' + m.minutes + 'm'
+        ? '0/' + m.goal + (m.unit ? ' ' + tx(m.unit) : '') + ' · ' + m.minutes + 'm'
         : m.minutes + 'm'
   const prog =
     tp === 'sets' && m.reps
@@ -749,6 +749,12 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
       el.dispatchEvent(new Event('change'))
     })
     m.name = ($('mdN') as HTMLInputElement).value.trim()
+    if (!m.name) {
+      $('mdE').innerHTML =
+        '<ul class="iErrs"><li>' + esc(tx('Give the activity a name first.')) + '</li></ul>'
+      $('mdN').focus()
+      return null
+    }
     m.icon = ($('mdI') as HTMLInputElement).value.trim() || undefined
     m.description = ($('mdD') as HTMLInputElement).value.trim() || undefined
     const sn = ($('mdSn') as HTMLInputElement).value.trim(),

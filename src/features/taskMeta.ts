@@ -5,6 +5,7 @@ import type { Item } from '../core/types'
 import { CORE_IDS } from '../core/content'
 import { findModule } from '../core/modules'
 import { countOf } from '../core/taskType'
+import { tx } from './settings/lang'
 
 export const CORE_ID_SET = new Set<string>(CORE_IDS)
 
@@ -69,5 +70,10 @@ export function moduleType(m: Module): TaskType {
 export function counterOf(it: Item): { count: number; goal: number; unit: string; pct: number } {
   const goal = it.goal || 1,
     count = countOf(it)
-  return { count, goal, unit: (it.unit || '').trim(), pct: Math.min(100, Math.round((count / goal) * 100)) }
+  return {
+    count,
+    goal,
+    unit: it.unit ? tx(it.unit.trim()) : '',
+    pct: Math.min(100, Math.round((count / goal) * 100)),
+  }
 }

@@ -116,7 +116,7 @@ export function addTemplate(t: CardTpl, afterId?: string) {
 const needsReps = (t: CardTpl) => t.k === 'read' // Reading is reps by nature
 const lenAtSize = (t: CardTpl, w: Size) => {
   const v = t
-  if (v.type === 'counter' && v.goal) return v.goal + (v.unit ? ' ' + v.unit : '') + ' · ' + t.m + 'm'
+  if (v.type === 'counter' && v.goal) return v.goal + (v.unit ? ' ' + tx(v.unit) : '') + ' · ' + t.m + 'm'
   const r = sizeAllowsReps(w) ? t.reps : undefined
   return (r ? r + '×' : '') + tx('{n} min', { n: t.m })
 }
