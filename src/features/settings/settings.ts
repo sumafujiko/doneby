@@ -4,10 +4,10 @@ import type { CardTpl, Day, Item, Settings } from '../../core/types'
 import { DEF, GAPS, RESTS, STARTER } from '../../core/content'
 import { LANGS, type Lang } from '../../core/i18n'
 import { moduleIdOf, valueText } from '../../core/modules'
-import { D, DATE, fromTpl, gap, isRep, project, restDef, title } from '../../core/plan'
+import { D, DATE, fromTpl, gap, isRep, liveDay, project, restDef, title, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { CITIES } from '../../core/sun'
-import { save, saveSet } from '../../core/store'
+import { save, saveSet, switchViewDate } from '../../core/store'
 import { eur, hm } from '../../core/time'
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import { $, esc } from '../../core/util'
@@ -31,11 +31,12 @@ import { applyTheme } from './theme'
 const byId = <T extends HTMLElement = HTMLElement>(root: ParentNode, id: string) =>
   root.querySelector<T>('#' + id)
 
-/** Replace today's live day while preserving coffee, notes, and brief. */
+/** Replace today's live day while preserving coffee, notes, and brief. Another day on screen makes way for today. */
 function replaceToday(items?: Item[]) {
+  if (S.drafting || viewDate() !== DATE) switchViewDate(DATE)
   const d = D(),
     keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
-  S.day = Object.assign({ date: DATE }, keep) as Day
+  S.day = Object.assign({ date: DATE, v3: 1, v4: 1 }, keep) as Day
   if (items) S.day.items = items
   stopTimer()
   stopRest()
@@ -191,8 +192,12 @@ function plansHTML(d: Day) {
     act('mMods', tx('My activities'), tx('length, sets, size, details to track, links')) +
     act('mSave', tx('Save today as my usual day'), tx('one tap away on an empty day')) +
     lab(tx('plan with an AI')) +
-    act('mAsk', tx('Copy a planning prompt'), tx('paste it into an AI, then bring its answer back here')) +
-    act('mImp', tx('Import a plan'), tx('paste or open a .doneby.json file, or drop one on the page')) +
+    act(
+      'mAsk',
+      tx('Copy a planning prompt'),
+      tx('with your activities and the plan so far: paste it into any AI'),
+    ) +
+    act('mImp', tx('Import a plan'), tx('an AI’s answer, an exported day or a backup')) +
     lab(tx('today')) +
     (d.startedAt ? act('mBack', tx('Back to planning'), tx('stops the clock, keeps what is done')) : '') +
     act('mReset', tx('Reset today'), tx('starts again empty · coffee and notes stay')) +
@@ -203,9 +208,13 @@ function plansHTML(d: Day) {
 function dataHTML() {
   return (
     '<div class="opts">' +
-    act('mExp', tx('Export everything'), tx('every day, your activities and settings, as one file')) +
-    act('mDay', tx('Export today'), tx('plan and log, as one file')) +
-    act('mAI', tx('Copy today for an AI')) +
+    act(
+      'mExp',
+      tx('Export everything'),
+      tx('a backup of every day, your activities and settings: import it to get all of it back'),
+    ) +
+    act('mDay', tx('Export today'), tx('only today, as one file you can import again')) +
+    act('mAI', tx('Copy today for an AI'), tx('to talk about how it went')) +
     act('mMd', tx('Copy today as text')) +
     ((S.set.widgets || {}).coffee === true ? act('mCsv', tx('Copy the coffee log')) : '') +
     lab(tx('help')) +
@@ -551,11 +560,10 @@ export function openSettings(anchor?: HTMLElement | Event | null) {
 }
 
 const vt = (i: Item) => (valueText(i) ? ' [' + valueText(i) + ']' : '')
-export function md() {
-  const d = D(),
-    it = d.items,
+export function md(d: Day = liveDay()) {
+  const it = d.items,
     L = [
-      '# ' + DATE + ' doneby',
+      '# ' + d.date + ' doneby',
       '',
       d.startedAt ? 'Started ' + hm(d.startedAt) + ' · Planned finish ' + hm(d.plannedEnd) : ' · Not started',
       '',

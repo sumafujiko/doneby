@@ -143,7 +143,7 @@ test('format checkFile and doneby.schema.json stay in parity for anchor, checks,
       items: [{ name: 'Bad group', minutes: 15, group: 123, groupId: true }],
     },
   })
-  assert.equal(bad.ok, false)
-  assert.ok(bad.errors.some(e => e.includes('.group must be text')))
-  assert.ok(bad.errors.some(e => e.includes('.groupId must be text')))
+  // the task stays; what can't be used is left out
+  assert.equal(bad.ok, true)
+  assert.equal(bad.file!.plan!.items[0].groupId, undefined)
 })

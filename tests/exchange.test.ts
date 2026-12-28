@@ -1,8 +1,8 @@
 // Per-leaf rarity in the doneby file: it is allowed, checked, and old files without it still load.
-// (The export/import round trip in core/exchange.ts needs the app's module graph; it is checked in the browser.)
+// (The export/import round trip is in roundtrip.test.ts.)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkFile } from '../src/core/format.ts'
+import { checkFile, noteText } from '../src/core/format.ts'
 
 const file = (items: unknown[]) => ({ doneby: 1, plan: { items } })
 
@@ -11,10 +11,11 @@ test('format: a plan item may carry a rarity', () => {
   assert.equal(r.ok, true, r.errors.join('; '))
 })
 
-test('format: an unknown rarity is refused with a plain message', () => {
+test('format: an unknown rarity is left out and named, the task stays', () => {
   const r = checkFile(file([{ name: 'Gym', rarity: 'legendary' }]))
-  assert.equal(r.ok, false)
-  assert.ok(/rarity must be one of/.test(r.errors.join(' ')))
+  assert.equal(r.ok, true)
+  assert.deepEqual(r.file!.plan!.items, [{ name: 'Gym' }])
+  assert.match(noteText(r.notes[0]), /Gym: rarity “legendary”/)
 })
 
 test('format: old files without rarity are unchanged', () => {

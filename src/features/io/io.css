@@ -28,69 +28,188 @@
       700 12px 'Space Mono',
       monospace;
   }
-  .lnk2 {
-    min-height: 0;
-    padding: 0;
-    background: none;
-    border: 0;
-    color: var(--acc);
-    font: inherit;
-    text-decoration: underline;
+  .iBox {
+    text-align: left;
+  }
+  .iBox .iHint {
+    margin: 0 0 8px;
+  }
+  .iHow,
+  .iFix {
+    margin: 0 0 10px;
+    font:
+      12px/1.5 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .iHow summary,
+  .iFix summary {
+    padding: 8px 0;
+    color: var(--ink);
     cursor: pointer;
+  }
+  .iHow ol,
+  .iFix ul {
+    margin: 0 0 8px;
+    padding-left: 20px;
+  }
+  .iHow button {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  /* once it can be read, the text makes room for the preview */
+  .itx.ok {
+    min-height: 0;
+    height: 44px;
+    color: var(--mut);
   }
   .iOut {
     margin: 4px 0 8px;
   }
-  .iErr {
+  .iBox .iErr {
     color: var(--acc);
     font:
-      700 12px 'Space Mono',
+      700 12px/1.5 'Space Mono',
       monospace;
     margin: 6px 0;
   }
-  .iErrs {
-    margin: 0 0 6px;
+  .iErrs,
+  .iWarn {
+    margin: 0 0 8px;
     padding-left: 18px;
     font:
       12px/1.5 'Space Mono',
       monospace;
     color: var(--ink);
   }
+  .iWarn:not(.iPlain) li::marker {
+    content: '! ';
+    color: var(--acc);
+    font-weight: 700;
+  }
+  .iBox .iNote {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    border-left: 2px solid var(--acc);
+    background: var(--sf2);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .iDays {
+    justify-content: flex-start;
+    margin-bottom: 8px;
+  }
   .iList {
     list-style: none;
-    margin: 0;
+    margin: 0 0 8px;
     padding: 0;
     border-top: 1px solid var(--line);
-    max-height: 38vh;
-    overflow: auto;
   }
   .iList li {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 8px;
     padding: 7px 2px;
     border-bottom: 1px solid var(--line);
     font-size: 14px;
   }
+  .iList span {
+    overflow-wrap: anywhere;
+  }
   .iList i {
-    font-style: normal;
+    display: block;
+    font:
+      normal 12px/1.45 'Space Mono',
+      monospace;
     color: var(--mut);
   }
   .iList b {
     font:
-      700 12px 'Space Mono',
+      700 12px/20px 'Space Mono',
       monospace;
     color: var(--mut);
+    text-align: right;
     white-space: nowrap;
   }
-  .iSum {
+  .iList .iAt {
+    text-align: left;
+    font-weight: 400;
+  }
+  .iList .iAt.pin {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .iList small {
+    display: block;
     font:
-      12px 'Space Mono',
+      700 11px/1.4 'Space Mono',
       monospace;
+  }
+  .iList .i-new small,
+  .iList .i-changed small {
+    color: var(--ink);
+  }
+  .iList .i-removed span,
+  .iList .i-kept span {
     color: var(--mut);
+  }
+  .iList .i-removed span {
+    text-decoration: line-through;
+  }
+  .iList .iGuess::before,
+  .iBox .iSum.iGuess::before {
+    content: '? ';
+    color: var(--acc);
+    font-weight: 700;
+  }
+  .iBox .iSum {
+    margin: 6px 0;
+    line-height: 1.5;
   }
   .iSum b {
     color: var(--ink);
+  }
+  .iOpt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font:
+      12px/1.4 'Space Mono',
+      monospace;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .iOpt input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--acc);
+  }
+  /* the buttons stay in reach however long the plan is */
+  .iActs {
+    position: sticky;
+    bottom: -20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 -20px -20px;
+    padding: 10px 20px 20px;
+    background: var(--sf);
+    border-top: 1px solid var(--line);
+  }
+  .iActs button {
+    flex: 1 1 130px;
+    min-height: 48px;
+    padding: 4px 10px;
+  }
+  .iActs small {
+    display: block;
+    font:
+      11px 'Space Mono',
+      monospace;
+    opacity: 0.75;
   }
   html.dropping body {
     outline: 3px dashed var(--acc);

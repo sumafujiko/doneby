@@ -7,7 +7,7 @@ import { D, LIVE_DATE, fromTpl, hasPlan, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
 import { clearDraft, loadDraft, save } from '../../core/store'
 import { hm } from '../../core/time'
-import { $, uid } from '../../core/util'
+import { $, esc, uid } from '../../core/util'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { render } from '../render'
 import { tx } from '../settings/lang'
@@ -129,8 +129,8 @@ export function openPlayPick() {
   plans.forEach((p, i) => {
     btns.push([
       'ppS' + i,
-      (p.icon ? p.icon + ' ' : '') +
-        p.name +
+      (p.icon ? esc(p.icon) + ' ' : '') +
+        esc(p.name) +
         '<small>' +
         tx('saved plan') +
         ' · ' +

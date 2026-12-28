@@ -4,7 +4,7 @@ import type { CardDef, CardTpl, Cafe } from './types'
 
 export const DEF: Record<string, CardDef> = {
   walk: {
-    t: 'Morning walk',
+    t: 'Walk',
     m: 30,
     w: 'mid',
     ic: '🚶',
@@ -19,7 +19,7 @@ export const DEF: Record<string, CardDef> = {
     d: 'With a full glass of water.',
     s: ['Just a glass of water and something quick', 5],
   },
-  shower: { t: 'Shower', m: 10, w: 'minor', ic: '🚿', d: '', s: ['2-minute rinse', 3] },
+  shower: { t: 'Shower', type: 'tick', m: 10, w: 'minor', ic: '🚿', d: '', s: ['2-minute rinse', 3] },
   med: {
     t: 'Meditation',
     m: 15,
@@ -60,15 +60,48 @@ export const EXTRAS: CardTpl[] = [
     d: 'This is planned. Enjoy it without guilt.',
   },
   { id: 'fun-reading', t: 'Fun reading', m: 30, w: 'major', ic: '📚', d: 'Whatever you feel like reading.' },
+  // these keep their id as the card key (k), so they stay themselves when renamed; the ones above are older
+  { id: 'meal', k: 'meal', t: 'Meal or cooking', m: 30, w: 'minor', ic: '🍽️', d: '' },
+  {
+    id: 'anki',
+    k: 'anki',
+    t: 'Anki',
+    type: 'counter',
+    goal: 50,
+    unit: 'cards',
+    m: 20,
+    w: 'mid',
+    ic: '🃏',
+    d: '',
+  },
+  { id: 'language-output', k: 'language-output', t: 'Language output', m: 25, w: 'mid', ic: '🗣️', d: '' },
+  { id: 'project-work', k: 'project-work', t: 'Project work', m: 45, reps: 2, w: 'major', ic: '💻', d: '' },
+  { id: 'job-search', k: 'job-search', t: 'Job search', m: 45, w: 'mid', ic: '💼', d: '' },
+  { id: 'exercise', k: 'exercise', t: 'Exercise', m: 15, reps: 3, w: 'major', ic: '💪', d: '' },
+]
+/** The activities every user starts with, in the order to show them. "Your own" comes after these. */
+export const CORE_IDS: string[] = [
+  'walk',
+  'shower',
+  'meal',
+  'med',
+  'read',
+  'fun-reading',
+  'anki',
+  'language-output',
+  'project-work',
+  'job-search',
+  'exercise',
 ]
 /**
  * Groups for the new-leaf picker's General tab, by built-in key or id. Display only: never saved, and your own
  * modules are grouped as yours. A built-in not listed here shows under "Other".
  */
 export const CATS: [string, string[]][] = [
-  ['Body', ['walk', 'run', 'gym', 'shower']],
-  ['Mind', ['med', 'read', 'fun-reading']],
-  ['Food', ['brk', 'lunch', 'dinner', 'coffee', 'cooking']],
+  ['Body', ['walk', 'exercise', 'run', 'gym', 'shower']],
+  ['Mind', ['med', 'read', 'fun-reading', 'anki', 'language-output']],
+  ['Work', ['project-work', 'job-search']],
+  ['Food', ['meal', 'brk', 'lunch', 'dinner', 'coffee', 'cooking']],
   ['Free time', ['games']],
 ]
 export const REASONS: string[] = ['Tired', 'No time', 'Not feeling it', 'Something came up']

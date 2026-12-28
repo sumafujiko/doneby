@@ -63,6 +63,7 @@ The one format for moving data in and out of doneby: AI plans, exported days, ac
 | `bed` | Bedtime. |
 | `gap` | Minutes of break between tasks, 0 to 120. Default 5. |
 | `guessed` | Names of fields in `plan` the AI guessed, e.g. `["bed"]`. |
+| `app` | Written by exports: the day's notes, coffee and exact times. Leave it as it is. |
 
 **Times** are 24-hour `HH:MM`. After midnight, add 24: `25:30` is 01:30 the next morning. A `bed` such as `00:30` is
 understood as after midnight by itself.
@@ -171,7 +172,8 @@ Rules:
 - Tasks are matched by `id`, then by activity and name.
 - Finished and skipped tasks, ticked sets, ticked steps and counts always stay, even if the file leaves them out.
 - A field the file leaves out keeps its value. `null` clears it: `"start": null` unfixes the time.
-- *Undo* puts everything back.
+- A file for another day brings the plan, not the ticks.
+- *Undo* puts everything back. It shows for 15 seconds after an import.
 
 ```json
 {
@@ -209,7 +211,8 @@ Rules:
 }
 ```
 
-Days that aren't on the device are added. Where both have something different, the user chooses which to keep.
+Days that aren't on the device are added. Where both have something different, the user chooses which to keep. Saved
+plans and activities on the device are never removed. A backup has no *Undo*, so replacing days takes a second tap.
 
 ## What import repairs
 
@@ -223,7 +226,7 @@ The app fixes these and lists what it did. Anything else it can't use is skipped
 
 ## The handover prompt
 
-Settings → plans → *Copy a planning prompt* adds the date, your activities and today's plan to this. The text below
+Settings → *Copy a planning prompt* adds the date, your activities and today's plan to this. The text below
 also works alone, with any AI.
 
 <!-- prompt:start -->

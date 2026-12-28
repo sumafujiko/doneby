@@ -1,0 +1,18 @@
+{
+  "doneby": 2,
+  "note": "Example: an AI's answer. A fixed time, a counter, steps, and what was guessed.",
+  "plan": {
+    "start": "08:30",
+    "bed": "23:30",
+    "gap": 5,
+    "guessed": ["bed"],
+    "items": [
+      { "module": "brk" },
+      { "module": "project-work", "reps": 2, "minutes": 45, "values": { "project": "Example project" } },
+      { "name": "Dentist", "icon": "🦷", "start": "14:00", "minutes": 45, "guessed": ["minutes"] },
+      { "module": "anki", "goal": 60, "minutes": 20 },
+      { "name": "Laundry", "type": "tick", "minutes": 5, "checks": ["wash", "hang"] },
+      { "module": "meal", "values": { "dish": "Pasta" }, "guessed": ["minutes"] }
+    ]
+  }
+}

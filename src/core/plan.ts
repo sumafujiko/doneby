@@ -28,9 +28,10 @@ import {
 
 /**
  * Today's live date: the day this page was opened on, or yesterday's while a plan started then is still under way
- * (nights and late evenings run past midnight; see core/dayroll.ts). The app keeps working on it until reload.
+ * (nights and late evenings run past midnight; see core/dayroll.ts). The app keeps working on it until reload; app.ts
+ * reloads an idle page once this day is over, so a tab left open overnight wakes up on the new day.
  */
-export const LIVE_DATE = (() => {
+export const openingDate = (): string => {
   const d = new Date()
   d.setDate(d.getDate() - 1)
   const y = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
@@ -40,7 +41,8 @@ export const LIVE_DATE = (() => {
     /* unreadable: open today */
   }
   return today()
-})()
+}
+export const LIVE_DATE = openingDate()
 
 /** Backwards-compatible alias for today's live date. */
 export const DATE = LIVE_DATE
@@ -89,6 +91,11 @@ export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
   if (t.rest != null) it.rest = t.rest
   if (t.group) it.group = t.group
   if (t.rar) it.rar = t.rar
+  if (t.type && t.type !== 'timer') it.type = t.type
+  if (t.goal) {
+    it.goal = t.goal
+    if (t.unit) it.unit = t.unit
+  }
   if (t.checks && t.checks.length && !it.reps && k !== 'read') {
     const ch = t.checks
       .map(s => s.trim())

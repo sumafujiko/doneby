@@ -1,10 +1,19 @@
 // doneby start-up: load saved data, wire up buttons and timers, first render.
 // The code itself lives in src/core (no DOM), src/ui and src/fx.
 import type { Day } from './core/types'
-import { D, LIVE_DATE, cur, elapsed, isPlay, isViewingToday, liveDay, tid } from './core/plan'
+import { D, LIVE_DATE, cur, elapsed, isPlay, isViewingToday, liveDay, openingDate, tid } from './core/plan'
 import { spontaneousAfterId } from './core/play'
 import { S } from './core/state'
-import { lastSaved, loadAll, mergeRemoteSettings, onSaveStatus, save, saveSet, writeDay } from './core/store'
+import {
+  lastSaved,
+  loadAll,
+  loadDay,
+  mergeRemoteSettings,
+  onSaveStatus,
+  save,
+  saveSet,
+  writeDay,
+} from './core/store'
 import { parseLocalDate } from './core/time'
 import { $ } from './core/util'
 import { unlockAudio } from './fx/sound'
@@ -113,6 +122,17 @@ setInterval(() => {
   renderPlist()
   minuteTurn()
 }, 1000)
+/** A tab left open overnight moves on to the new day, unless something is open, being typed or not saved. */
+function newDay() {
+  if (openingDate() === LIVE_DATE || S.db || S.dragging || S.preview || S.onboardingReplay) return
+  if (!sheet.hidden || isPopoverOpen() || document.getElementById('landing')) return
+  if (document.activeElement?.closest?.('input, textarea, select, [contenteditable]')) return
+  if (!loadDay(LIVE_DATE) && liveDay().items.length) return // storage is blocked: a reload would lose the day
+  location.reload()
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) newDay()
+})
 /** The clock minute the tree was last drawn for. */
 let treeMin = Math.floor(Date.now() / 60000)
 /** Redraws the tree as the clock's minute turns, so leaves, "now" and done/ always agree. Waits while you type in it. */
@@ -121,6 +141,7 @@ function minuteTurn() {
   if (min === treeMin || S.dragging) return
   if (document.activeElement?.closest?.('#list :is(input, textarea, select, [contenteditable])')) return
   treeMin = min
+  newDay()
   renderList()
   // the day/night sky and the sun/moon at NOW follow real time, not only edits
   refreshSky()
