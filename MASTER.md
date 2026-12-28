@@ -20,7 +20,7 @@ problem 2, **A5** Antigravity's item 5.
   export and import labels in `settings.ts` (33, 34).
 
 **Status, 28 December 2026:** both halves are merged on `claude/work`. All 40 items pass, on phone (390px) and PC (1280px)
-size. Item 20 was settled the other way: past days are read-only, and the page says so. Nothing is on `main` yet.
+size. Item 20 was settled the other way: past days are read-only, and the page says so. Shipped to `main`.
 
 ## Bugs and problems, ranked
 
