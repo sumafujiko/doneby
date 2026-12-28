@@ -56,6 +56,8 @@ const chips = <T extends string | number>(id: string, vals: readonly T[], on: T,
 export function openListEditor(id: string) {
   sel = id
   draw()
+  // on a touch screen the keyboard would cover the editor: there the name waits for a tap
+  if (matchMedia('(pointer: coarse)').matches) return
   q<HTMLInputElement>('#pleN')?.focus()
   q<HTMLInputElement>('#pleN')?.select()
 }
