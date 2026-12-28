@@ -93,6 +93,8 @@ understood as after midnight by itself.
 | `status`, `setsDone`, `count` | What was done: `todo`, `done` or `dropped`; sets finished; the counter. |
 | `app` | The app's own bookkeeping (exact times, shape). Leave it as it is. |
 
+A task without `module` whose `name` is exactly an activity's name becomes that activity.
+
 If `minutes` is given without `reps`, it is one block, even for an activity that normally has sets. If both are left
 out, the activity's own length and sets are used.
 

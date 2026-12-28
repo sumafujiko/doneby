@@ -16,7 +16,11 @@ problem 2, **A5** Antigravity's item 5.
 
 - One owner per item. If you need a change in the other's file, write it under *Requests* below; don't edit the file.
 - `src/core/texts.ts` is shared: each adds translations in its own marked section at the end.
-- Claude also makes three small fixes outside its files: items 3, 6 and 21.
+- Claude also made small fixes outside its files: items 3, 6 and 21 (`settings.ts`, `app.ts`, `spine/draft.ts`), and the
+  export and import labels in `settings.ts` (33, 34).
+
+**Status, 28 December 2026:** every Claude item (1–12, 15–18, 21–25, 33, 34, 38, 39) is built and tested on
+`claude/work`.
 
 ## Bugs and problems, ranked
 
@@ -82,7 +86,7 @@ problem 2, **A5** Antigravity's item 5.
 
 ## What Antigravity can build on
 
-All of this comes from Claude and will be on `claude/work`.
+All of this comes from Claude and is on `claude/work`.
 
 - **Core list:** `CORE_IDS` in `src/core/content.ts`. Other built-ins stay available; saved days need them.
 - **Task type:** `typeOf(item)` in `src/core/taskType.ts` gives `tick`, `timer`, `sets` or `counter`.
@@ -112,4 +116,13 @@ All of this comes from Claude and will be on `claude/work`.
 
 ## Requests
 
-None yet.
+Claude to Antigravity:
+
+- **Counters and types (13):** wherever sets are reset or copied, do the same for `count`, and copy `type`, `goal` and
+  `unit`: `sheets/sheet.ts` (put back to do), `spine/actions.ts`, `core/plans.ts` (`itemToTemplate`) and
+  `settings/settings.ts` (`saveTodayAsDefault`).
+- **Finishing a task:** when a counter reaches its goal, `addCount` answers `completed`. Finish the task the normal way
+  then. `reopened` means it went back under the goal.
+- ***Save today as my usual day*** saves the day on screen, which may not be today.
+- **First day (14):** also update section 3 of `docs/SPEC.md`, which still says a new day is empty.
+- **The guide covers the bottom of the screen on phones:** the *Undo* message after an import sits on top of it.

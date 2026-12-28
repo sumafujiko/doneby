@@ -52,7 +52,7 @@ export interface Item {
   stoppedEarly?: boolean // a rep card ended before all its reps
   droppedAt?: number
   extra?: boolean
-  /** module field values, e.g. { book: 'To Kill a Mockingbird' } (doneby format) */
+  /** module field values, e.g. { book: 'Example Book' } (doneby format) */
   values?: Record<string, Value>
   /** optional tree group label (Phase 7), e.g. 'Morning routine' */
   group?: string

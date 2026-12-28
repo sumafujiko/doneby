@@ -24,8 +24,8 @@ It runs offline once opened, and your data stays on your device (`localStorage`)
 - **Coffee log** (optional): home coffee is free, and you add your own cafés and prices.
 - **Themes and appearance:** 8 colour themes, light/dark/system, and smooth or reduced motion.
 - **Details on cards:** modules have fields, such as the book you're reading, shown on the card and kept in the log.
-- **Plan with an AI:** copy a planning prompt, talk your day through with Claude or another AI, and paste its answer back. doneby builds the spine from it. The file format is open: see [docs/FOR-AGENTS.md](docs/FOR-AGENTS.md), [the schema](schema/doneby.schema.json) and [examples](examples).
-- **Export:** today or everything as a `.doneby.json` file (plan, log and modules), or as Markdown or CSV.
+- **Plan with an AI:** copy a planning prompt, describe your day to any AI, and paste its answer back. doneby shows what it would change and what the AI guessed before you use it. The file format is open: see [SCHEMA.md](SCHEMA.md), [docs/FOR-AGENTS.md](docs/FOR-AGENTS.md), [the schema](schema/doneby.schema.json) and [examples](examples).
+- **Export and backup:** a day or everything as a `.doneby.json` file you can import again, or as Markdown or CSV.
 - **Installable:** add it to your phone's home screen; it works offline.
 
 ## Run it

@@ -58,7 +58,7 @@ content/     moddable data, all JSON
    - `src/app.js` (now `src/app.ts`) is only start-up: load, wire up buttons and timers, first render.
    - How it's checked: a fingerprint of every element's computed style, before and after, at 390px and 1280px in light and dark (must match exactly), plus a click-through of the main features and the production build.
 3. **Done: the doneby file format** (replaces "JSON packs"). Code: `core/format.ts` (types, validator, loose parsing of AI replies), `core/modules.ts` (built-in + user modules, fields, values), `core/exchange.ts` (plan ↔ today, log, export files), `core/prompt.ts` (the planning prompt), `features/io/io.ts` (import sheet, drop/paste, downloads). `npm run check:examples` validates `examples/`. The original plan:
-   - `schema/doneby.schema.json`, versioned `"doneby": 1`, with parts `modules` / `plan` / `log`.
+   - `schema/doneby.schema.json`, versioned `"doneby": 2` (version 1 still imports); described in `SCHEMA.md`.
    - Built-in cards become the default module pack; same three layers (default → optional → user).
    - Import, export, `docs/FOR-AGENTS.md` and `examples/*.doneby.json`.
    - Existing fields and card keys stay; items gain `values` for module fields.

@@ -1646,7 +1646,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Update the plan': ['予定を更新', 'Plan aktualisieren'],
   'Use this plan': ['この予定を使う', 'Diesen Plan nutzen'],
   'what is done stays done': ['完了したものは残ります', 'Erledigtes bleibt erledigt'],
-  'Add after what is there': ['今の予定の後に追加', 'Hinten anfügen'],
+  'Add to the end': ['最後に追加', 'Hinten anfügen'],
   'done by {t}': ['{t} に完了', 'fertig um {t}'],
   'New activities: {names}': ['新しい活動：{names}', 'Neue Aktivitäten: {names}'],
   'Also change these activities of yours: {names}': [

@@ -238,6 +238,13 @@ test('importing a day over itself changes nothing', () => {
   )
 })
 
+test('the preview of an exported day is exactly that day, with nothing made up', () => {
+  const d = fullDay()
+  delete byName(d, 'Reading').startAt
+  const p = X.previewImport(through(X.dayFile(d)), { target: T, mode: 'update' })
+  assert.deepEqual(p.day, d)
+})
+
 test('an empty day with notes comes back too', () => {
   const d = { ...plainDay(), wrap: { raw: 'only a note' }, v3: 1, v4: 1 } as Day
   assert.deepEqual(update(plainDay(), through(X.dayFile(d)).plan!).day, d)
@@ -305,6 +312,17 @@ test('core activities have the kinds the format promises', () => {
     ['timer', 'tick', 'counter', 'sets', 'sets'],
   )
   assert.deepEqual([day.items[2].goal, day.items[2].unit], [50, 'cards'])
+})
+
+test('a task with just the name of an activity is that activity', () => {
+  const { day } = update(plainDay(), { items: [{ name: 'Shower' }, { name: 'reading', minutes: 50 }] })
+  assert.deepEqual(
+    day.items.map(i => [i.k, i.t, i.m, i.type, i.reps]),
+    [
+      ['shower', 'Shower', 10, 'tick', undefined],
+      ['read', 'reading', 50, undefined, 0],
+    ],
+  )
 })
 
 // ---- importing again ----
@@ -423,6 +441,13 @@ test('a day imported onto another day brings the plan, not the ticks', () => {
 })
 
 // ---- the right day, and undo ----
+test('a task marked done on a past day was finished on that day', () => {
+  const y = shiftDate(T, -1),
+    f = through({ doneby: 2, plan: { date: y, items: [{ name: 'A', status: 'done' }] } })
+  const { day } = X.previewImport(f, { target: y, mode: 'update' })
+  assert.equal(day.items[0].doneAt, at('23:59', y))
+})
+
 test('an import changes the day it names and undo puts it back', () => {
   const tomorrow = shiftDate(T, 1)
   P.D().items.push(...update(plainDay(), { items: [{ name: 'Mine' }] }).day.items)

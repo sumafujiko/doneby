@@ -100,7 +100,8 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
     startNow: o.startNow,
   })
   if (o.target !== 'draft' && !day.startedAt && !plan.app) day.mode = 'edit' // look at the plan before it is locked
-  if (day.startedAt && date === LIVE_DATE) {
+  // the next task starts now, unless this is an exported day: that comes back exactly as it was
+  if (day.startedAt && date === LIVE_DATE && !plan.app) {
     const first = day.items.find(i => i.status === 'todo' && !i.draft)
     if (first && !first.startAt) first.startAt = now
   }

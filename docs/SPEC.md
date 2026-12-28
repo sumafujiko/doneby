@@ -37,7 +37,7 @@ This is the source of truth for how doneby should behave and look. It was writte
 - The finish node shows the projected end time.
 - Below finish sits an optional, faded **`awake/by`** bedtime node (dashed diamond). Tap it to set tonight's bedtime (saved per day as `bed`; times before wake-up count as after midnight). It shows the bedtime and the free time left after you're done, or `over` in the accent colour.
 - Everything else comes from the **Add** sheet, which has two groups:
-  - **general:** Breakfast, Shower, Meditation, Morning walk, Reading (3×25 reps), Lunch, Coffee, Dinner, Cooking & shopping, Run, Gym, Free time, Fun reading.
+  - **general:** the core activities that ship with the app (walk, shower, meal or cooking, meditation, reading, fun reading, Anki, language output, project work, job search, exercise; `CORE_IDS` in `src/core/content.ts`) and the older built-ins (breakfast, lunch, coffee, dinner, cooking & shopping, run, gym, free time).
   - **yours:** anything the user types under "or your own". It is saved in `set.lib` for next time.
 
 ## 4. Layout and design language
@@ -128,7 +128,7 @@ The field-by-field shapes live in `src/core/types.ts` (Day, Item, Settings, Time
 - `wokeAt` (woke up) and `startedAt` (started the day) are separate, so a late start isn't a late wake-up.
 - Reps change only through `src/core/reps.ts`. Old days that break the rep rules are repaired on load (`src/core/migrate.ts`).
 
-Settings also has: **Reset today** (also `↺ reset today` in the plan header in edit mode; asks first; today starts empty again; coffee, notes, past days, the log, modules and saved plans stay), **Save today as my day**, **Try the fresh start**, and **Export** (JSON, Markdown, coffee CSV).
+Settings also has: **Reset today** (also `↺ reset today` in the plan header in edit mode; asks first; today starts empty again; coffee, notes, past days, the log, modules and saved plans stay), **Save today as my day**, **Try the fresh start**, and **Import and export**: a day or everything as a file that can be imported again (format: `SCHEMA.md`), Markdown, and coffee CSV. An import shows what changes first, keeps what is done, and can be undone.
 
 ## 6. Roadmap (agreed order)
 

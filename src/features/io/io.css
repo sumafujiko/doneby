@@ -58,7 +58,11 @@
     padding: 0 14px;
   }
   /* once it can be read, the text makes room for the preview */
-  .itx.ok {
+  .ok > .iHint,
+  .ok > .iHow {
+    display: none;
+  }
+  .ok > .itx {
     min-height: 0;
     height: 44px;
     color: var(--mut);

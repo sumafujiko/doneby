@@ -135,7 +135,7 @@ export function fieldsFor(it: Item): Field[] {
   return f
 }
 
-/** A card's values as short text: "To Kill a Mockingbird · 5 km". */
+/** A card's values as short text: "Example Book · 5 km". */
 export function valueText(it: Item): string {
   const v = it.values || {},
     f = fieldsFor(it)

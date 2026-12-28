@@ -7,8 +7,17 @@ import type { Check, Module, Plan, PlanItem, TaskType, Value } from './format'
 import { isItemId, isWebLink } from './format'
 import { reconcileGroups } from './groups'
 import { shiftDate } from './history'
-import { findModule, isBuiltinExtra, moduleIdOf, moduleTemplate, sizeName, sizeOf, slug } from './modules'
-import { mkFrom, title } from './plan'
+import {
+  allModules,
+  findModule,
+  isBuiltinExtra,
+  moduleIdOf,
+  moduleTemplate,
+  sizeName,
+  sizeOf,
+  slug,
+} from './modules'
+import { LIVE_DATE, mkFrom, title } from './plan'
 import { isRepCard, normalizeReps } from './reps'
 import { typeOf } from './taskType'
 import { isRarityId } from './themes'
@@ -134,13 +143,11 @@ const moduleOf = (id: string | undefined, src: Source) => {
 }
 const byName = (name: string, src: Source) => {
   const s = slug(name)
-  return (
-    src.mods?.find(m => slug(m.name) === s) ||
-    Object.keys(DEF)
-      .map(findModule)
-      .find(m => m && slug(m.name) === s)
-  )
+  return (src.mods || []).concat(allModules()).find(m => slug(m.name) === s)
 }
+/** The activity a task is: the one it names, or else one with exactly its name ("Shower"). */
+const modFor = (pi: PlanItem, src: Source) =>
+  pi.module ? moduleOf(pi.module, src) : pi.name ? byName(pi.name, src) : undefined
 
 /** The card key: built-in and own activities keep theirs, one-off tasks are 'c'. */
 function keyFor(m: Module | undefined, name: string) {
@@ -192,7 +199,8 @@ function settleType(it: Item, type: TaskType | undefined, mod?: Module) {
 }
 
 function setProgress(it: Item, pi: PlanItem, src: Source) {
-  const now = src.now ?? Date.now()
+  // on a day that is over it wasn't finished now, but by the end of it
+  const now = src.date < LIVE_DATE ? atDate('23:59', src.date) : (src.now ?? Date.now())
   if (pi.setsDone != null && isRepCard(it)) it.repsDone = Math.min(it.reps || 0, pi.setsDone)
   if (pi.count != null && it.goal) it.count = pi.count
   if (pi.status === 'done' || pi.status === 'dropped') it.status = pi.status
@@ -209,7 +217,7 @@ function setProgress(it: Item, pi: PlanItem, src: Source) {
 
 /** A new task from the format. */
 export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item {
-  const mod = moduleOf(pi.module, src)
+  const mod = modFor(pi, src)
   const name = pi.name || mod?.name || (pi.module ? pi.module.replace(/[-_]/g, ' ') : 'Activity')
   const own = pi.minutes == null || src.version === 1 // a length without sets means one block (since version 2)
   const reps = pi.reps ?? (own && pi.reps !== null ? mod?.reps : undefined) ?? 0
@@ -407,7 +415,7 @@ const nameKey = (s: string) => s.trim().toLowerCase()
 function match(day: Day, plan: Plan, src: Source): (Item | undefined)[] {
   const free = new Set(day.items.filter(i => !i.draft)),
     out: (Item | undefined)[] = plan.items.map(() => undefined)
-  const mod = (p: PlanItem) => moduleOf(p.module, src)
+  const mod = (p: PlanItem) => modFor(p, src)
   const nameOf = (p: PlanItem) => nameKey(p.name || mod(p)?.name || p.module || '')
   const kindIs = (p: PlanItem, it: Item) =>
     (mod(p)?.id ?? (p.module ? slug(p.module) : slug(p.name || ''))) === moduleIdOf(it)

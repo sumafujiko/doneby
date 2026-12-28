@@ -186,7 +186,8 @@ function whenFree(text: string) {
   showNote(tx('Your plan is kept. It opens after this.'))
   if (!first) return
   const timer = setInterval(() => {
-    if (busy() || waiting === null) return
+    // also wait for a sheet that is still closing: it would take the new one with it
+    if (busy() || !sheet.hidden || waiting === null) return
     clearInterval(timer)
     const t = waiting
     waiting = null
@@ -257,7 +258,7 @@ function check(text: string) {
   notes = []
   Object.assign(pick, { target: null, startNow: false, mods: false, days: false, settings: false })
   $('iClr').hidden = !text
-  $('iT').classList.toggle('ok', false)
+  $('iT').parentElement!.classList.toggle('ok', false)
   $('iOut').innerHTML = ''
   actions([])
   if (!text.trim()) return
@@ -285,7 +286,7 @@ function check(text: string) {
     notes.push({ kind: 'warn', text: tx('There were several plans in the text: this is the last one.') })
   if (read.repaired) notes.push({ kind: 'fix', text: tx('Small mistakes in the file were repaired.') })
   notes.push(...r.notes)
-  $('iT').classList.toggle('ok', true)
+  $('iT').parentElement!.classList.toggle('ok', true)
   if (Array.isArray(file.days)) {
     backup = readBackup(file)
     // a device nobody has used yet takes everything as it is
@@ -467,17 +468,6 @@ function draw() {
       '</div>'
     if (f.plan.date && f.plan.date < LIVE_DATE && target !== f.plan.date)
       h += lead(tx('The file says {day}.', { day: esc(shortDay(parseLocalDate(f.plan.date))) }))
-    // kept first, then in the order the day will run, then what goes
-    const at = (c: Change) =>
-      c.kind === 'removed' ? Infinity : c.item.status !== 'todo' ? 0 : (p.starts[c.item.id] ?? 1)
-    h +=
-      '<ol class="iList">' +
-      p.changes
-        .slice()
-        .sort((a, b) => at(a) - at(b) || 0)
-        .map(c => row(c, c.kind === 'removed' ? undefined : p.starts[c.item.id]))
-        .join('') +
-      '</ol>'
     const open = Object.keys(p.starts).length,
       n = (k: Change['kind']) => p.changes.filter(c => c.kind === k).length
     h += lead(
@@ -498,6 +488,17 @@ function draw() {
     if (planned && (pick.startNow || (p.day.planStart || 0) < Date.now() - 5 * 60000))
       h += option('iNow', pick.startNow, tx('Start now instead of {t}', { t: esc(f.plan.start!) }))
     if (p.warnings.length) h += '<ul class="iWarn">' + p.warnings.map(noteLine).join('') + '</ul>'
+    // kept first, then in the order the day will run, then what goes
+    const at = (c: Change) =>
+      c.kind === 'removed' ? Infinity : c.item.status !== 'todo' ? 0 : (p.starts[c.item.id] ?? 1)
+    h +=
+      '<ol class="iList">' +
+      p.changes
+        .slice()
+        .sort((a, b) => at(a) - at(b) || 0)
+        .map(c => row(c, c.kind === 'removed' ? undefined : p.starts[c.item.id]))
+        .join('') +
+      '</ol>'
     const go = (mode: 'update' | 'append') => () => finish(target, mode)
     buttons.push({
       id: 'iRep',
@@ -510,7 +511,7 @@ function draw() {
       const a = previewImport(f, { target, mode: 'append', startNow: pick.startNow })
       buttons.push({
         id: 'iApp',
-        label: tx('Add after what is there'),
+        label: tx('Add to the end'),
         small: tx('done by {t}', { t: hm(a.end) }),
         go: go('append'),
       })
