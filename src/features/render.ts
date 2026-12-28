@@ -7,7 +7,7 @@ import { renderCoffee } from './coffee/coffee'
 import { renderHead } from './head/head'
 import { listening } from './notes/notes'
 import { renderNow } from './now/now'
-import { renderPlist } from './list/list'
+import { renderPlist, syncEditView } from './list/list'
 import { syncHints } from './onboarding/quest'
 import { sheet } from './sheets/sheet'
 import { progBar, renderList } from './spine/tree'
@@ -35,6 +35,7 @@ export function render() {
     save()
   }
   renderMode()
+  syncEditView()
   renderHead()
   renderNow()
   renderList()

@@ -26,6 +26,7 @@ import { save, saveSet } from '../../core/store'
 import { atDate, hm, hmin } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
+import { countOf, typeOf } from '../../core/taskType'
 import { effectiveBreakMinutes, setBreakNode, snipBreak } from '../../core/breaks'
 import { markDone, stopTimer, undo } from '../spine/actions'
 import { render } from '../render'
@@ -38,8 +39,18 @@ import { tx } from '../settings/lang'
 
 // ---- Build B: plan as a list (read + tick) ----
 export const wideL = () => matchMedia('(min-width:1200px)').matches
+/** Edit mode on a phone or a small window: the list stands in the tree's place (body.listView). */
+export const inlineList = () => document.body.classList.contains('listView')
 let plHTML = ''
-const plv = (it: Item) => (valueText(it) ? '<i class="plv"> · ' + esc(valueText(it)) + '</i>' : '')
+/** a counter's progress and the task's details, in short: "0/20 cards · Example Book" */
+const extras = (it: Item) =>
+  [
+    typeOf(it) === 'counter' ? countOf(it) + '/' + it.goal + (it.unit ? ' ' + tx(it.unit) : '') : '',
+    valueText(it),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+const plv = (it: Item) => (extras(it) ? '<i class="plv"> · ' + esc(extras(it)) + '</i>' : '')
 let plDragging = false
 export function renderPlist() {
   const pl = $('plist')
@@ -160,7 +171,12 @@ export function renderPlist() {
           ic +
           (dn || lockedView || lbl === 'icon'
             ? '<span class="plt">' + (lbl === 'icon' ? '' : esc(title(it)) + plv(it)) + '</span>'
-            : '<input class="plt plN" value="' + esc(title(it)) + '" aria-label="' + tx('Name') + '">') +
+            : '<input class="plt plN" value="' +
+              esc(title(it)) +
+              '" aria-label="' +
+              tx('Name') +
+              '">' +
+              (extras(it) ? '<i class="plx">' + esc(extras(it)) + '</i>' : '')) +
           '</span>' +
           '<span class="pll"><span class="plm">' +
           ln +
@@ -380,10 +396,12 @@ function plMove(it: Item, dir: number) {
 function plDrag(e: PointerEvent, li: HTMLElement) {
   e.preventDefault()
   const ol = $('plo'),
+    wrap = $('plW'),
     rb = li.getBoundingClientRect(),
     grab = e.clientY - rb.top,
     home = li.nextElementSibling
   plDragging = true
+  wrap.classList.add('dragging')
   const slot = document.createElement('li')
   slot.className = 'plslot'
   slot.style.height = rb.height + 'px'
@@ -425,9 +443,13 @@ function plDrag(e: PointerEvent, li: HTMLElement) {
             })
         })
     }
-    const or = ol.getBoundingClientRect()
-    if (ev.clientY < or.top + 30) ol.scrollTop -= 8
-    else if (ev.clientY > or.bottom - 30) ol.scrollTop += 8
+    const or = wrap.getBoundingClientRect()
+    if (inlineList()) {
+      // the page scrolls here, under the sticky header
+      if (ev.clientY < 190) scrollBy(0, -8)
+      else if (ev.clientY > innerHeight - 40) scrollBy(0, 8)
+    } else if (ev.clientY < or.top + 30) wrap.scrollTop -= 8
+    else if (ev.clientY > or.bottom - 30) wrap.scrollTop += 8
   }
   const key = (ev: KeyboardEvent) => {
     if (ev.key !== 'Escape') return
@@ -449,6 +471,7 @@ function plDrag(e: PointerEvent, li: HTMLElement) {
     else ol.insertBefore(li, slot)
     slot.remove()
     plDragging = false
+    wrap.classList.remove('dragging')
     if (!cancelled && moved)
       commit([...ol.querySelectorAll<HTMLElement>('li[data-id]')].map(x => x.dataset.id!))
     q('.plg', li)?.focus({ preventScroll: true })
@@ -494,10 +517,63 @@ function plRemove(it: Item) {
     }
   }
 }
+/**
+ * Edit mode starts as the list, the easy way to change a plan: in the tree's place on small screens, beside the tree
+ * on wide ones. The button by "plan" switches to the tree and back; the choice is remembered (Settings.editView, or
+ * Settings.listOpen for the wide panel).
+ */
+export function syncEditView() {
+  const pl = $('plist'),
+    edit = !isPlay() && !S.preview,
+    any = D().items.some(i => i.status !== 'dropped' && !i.draft),
+    want = edit && any && !wideL() && S.set.editView !== 'tree',
+    was = inlineList()
+  if (want !== was) {
+    if (want) {
+      // a panel left open slides under no more: it is the page now
+      document.documentElement.classList.remove('lvOn')
+      pl.classList.remove('out')
+      $('pscrim').hidden = true
+      plHTML = ''
+    }
+    document.body.classList.toggle('listView', want)
+    // inside the plan's own section, so its header (with + add) stays on screen above the list
+    if (want) document.querySelector('.planSec')!.append(pl)
+    else $('pscrim').after(pl)
+    pl.hidden = !want
+  }
+  if (
+    edit &&
+    any &&
+    wideL() &&
+    pl.hidden &&
+    S.set.listOpen === undefined &&
+    !document.getElementById('quest')
+  )
+    openPlist()
+  const b = $('lvB'),
+    lbl = tx(want ? 'tree' : 'list')
+  const i = b.querySelector('.lvI')
+  if (i) i.textContent = (want ? '⋔ ' : '≡ ') + lbl
+  b.title = tx(want ? 'Show the plan as a tree' : 'Open the plan as a list')
+  if (want) b.setAttribute('aria-expanded', 'true')
+  else if (was) b.setAttribute('aria-expanded', 'false')
+}
+/** The button by "plan": list or tree in Edit mode on small screens, else the list panel in and out. */
+export function toggleList() {
+  if (!isPlay() && !wideL() && D().items.some(i => i.status !== 'dropped' && !i.draft)) {
+    S.set.editView = inlineList() ? 'tree' : 'list'
+    saveSet()
+    S.rowCache.clear()
+    return render()
+  }
+  if ($('plist').hidden) openPlist()
+  else closePlist()
+}
 export function openPlist() {
   const pl = $('plist'),
     sc = $('pscrim')
-  if (!pl.hidden && !pl.classList.contains('out')) return
+  if (inlineList() || (!pl.hidden && !pl.classList.contains('out'))) return
   plHTML = ''
   pl.hidden = false
   sc.hidden = wideL()
@@ -536,7 +612,9 @@ export function bindPlistSwipe() {
     e => {
       const el = e.target instanceof Element ? e.target : null
       axis =
-        wideL() || e.touches.length !== 1 || el?.closest('input:focus, select, .plg, .chips') ? 'off' : ''
+        wideL() || inlineList() || e.touches.length !== 1 || el?.closest('input:focus, select, .plg, .chips')
+          ? 'off'
+          : ''
       x0 = e.touches[0].clientX
       y0 = e.touches[0].clientY
       dx = 0
@@ -563,7 +641,7 @@ export function bindPlistSwipe() {
 export function closePlist() {
   const pl = $('plist'),
     sc = $('pscrim')
-  if (pl.hidden) return
+  if (pl.hidden || inlineList()) return
   document.documentElement.classList.remove('lvOn')
   $('lvB').setAttribute('aria-expanded', 'false')
   if (wideL()) {

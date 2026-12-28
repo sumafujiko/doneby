@@ -27,6 +27,8 @@ import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../
 import { addCheck, removeCheck } from '../../core/checklist'
 import { render } from '../render'
 import { bindTiming, soloText, timingHTML } from '../timing'
+import { bindFields, fieldsHTML } from '../fields'
+import { bindParts, counterHTML, partsHTML, shows } from '../parts'
 import { pomoForLabel, pomodoroFor } from '../pomodoro/pomodoro'
 import {
   fieldsFor,
@@ -302,21 +304,29 @@ function durHTML(it: Item, stH: string, rsH: string) {
     stH +
     '</div>' +
     '<div class="lab">' +
-    tx('sets · 0 = off') +
+    tx('add or remove') +
+    '</div>' +
+    partsHTML(it) +
+    (shows(it, 'counter') ? '<div class="lab">' + tx('count up to') + '</div>' + counterHTML(it) : '') +
+    '<div' +
+    (isR ? '' : ' hidden') +
+    '><div class="lab">' +
+    tx('sets') +
     (it.status === 'done'
       ? ' · ' + tx('undo it first to change')
       : repsDoneOf(it)
         ? ' · ' + tx('finished sets stay')
         : '') +
     '</div>' +
-    chipRow('dr', [0, 1, 2, 3, 4, 5, 6], it.reps || 0) +
-    '<div id="rst"' +
-    (isR ? '' : ' hidden') +
-    '>' +
+    chipRow('dr', [1, 2, 3, 4, 5, 6], it.reps || 0) +
+    '<div id="rst">' +
     rsH +
     '<p class="hint">' +
     tx('no rest after the last set · usually {n} min (Settings)', { n: restDef() }) +
-    '</p></div>' +
+    '</p></div></div>' +
+    (shows(it, 'details')
+      ? '<div class="lab">' + tx('details') + '</div><div class="flds">' + fieldsHTML(it) + '</div>'
+      : '') +
     '<div class="lab">' +
     tx('checklist') +
     ' <small>' +
@@ -324,11 +334,6 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '</small></div>' +
     '<div class="chkEd" id="chkEd">' +
     checksEditorHTML(it) +
-    '</div>' +
-    '<div class="lab">' +
-    tx('details') +
-    '</div><div class="flds" id="flds">' +
-    fieldsHTML(it) +
     '</div>' +
     '<div class="opts"><button class="p" id="cx">' +
     tx('Done') +
@@ -408,7 +413,6 @@ function bindDurControls(it: Item, sv: () => void) {
                 : tx('finished sets stay'),
           )
         if (r === 'completed') finishRead(it)
-        $('rst').hidden = !isRep(it)
         $('chkEd').innerHTML = checksEditorHTML(it)
         bindChecksEditor(it)
         box
@@ -427,7 +431,19 @@ function bindDurControls(it: Item, sv: () => void) {
     S.pendingRender = true
     closeSheet()
   })
-  bindFields(it)
+  if (q('.flds', box)) bindFields(box, it)
+  bindParts(
+    box,
+    it,
+    p => {
+      const y = box.scrollTop
+      sv()
+      openDur(it)
+      box.scrollTop = y
+      if (p === 'details') q<HTMLButtonElement>('.addf', box)?.click()
+    },
+    text => showSheetNote('.parts', text),
+  )
   $('eEditMod').onclick = () => {
     sv()
     const id = moduleIdOf(it),
@@ -494,7 +510,7 @@ export function openDur(it: Item) {
 }
 // checklist editor (alternative to reps) in the edit sheet
 function checksEditorHTML(it: Item) {
-  if (isRep(it)) return '<p class="hint">' + tx('turn sets off (0) to use a checklist instead') + '</p>'
+  if (isRep(it)) return '<p class="hint">' + tx('remove the sets to use a checklist instead') + '</p>'
   const list = it.checks || []
   return (
     (list.length
@@ -559,107 +575,6 @@ function bindChecksEditor(it: Item) {
         commitStep()
       }
     }
-}
-// module fields (e.g. Book) as inputs; empty clears the value
-function fieldsHTML(it: Item) {
-  const v = it.values || {}
-  return (
-    fieldsFor(it)
-      .map(f => {
-        const x = v[f.key],
-          val = Array.isArray(x) ? x.join(', ') : (x ?? '')
-        const inp =
-          f.type === 'choice'
-            ? '<select data-f="' +
-              esc(f.key) +
-              '"><option value=""></option>' +
-              (f.options || [])
-                .map(o => '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>')
-                .join('') +
-              '</select>'
-            : '<input data-f="' +
-              esc(f.key) +
-              '" data-t="' +
-              f.type +
-              '"' +
-              (f.type === 'number' ? ' type="number" inputmode="decimal"' : '') +
-              ' value="' +
-              esc(val) +
-              '" placeholder="' +
-              (f.type === 'tags' ? tx('comma, separated') : '') +
-              '">'
-        return (
-          '<label><span>' +
-          esc(f.label) +
-          (f.unit ? ' (' + esc(f.unit) + ')' : '') +
-          '</span>' +
-          inp +
-          '</label>'
-        )
-      })
-      .join('') +
-    '<button class="addf" id="addF">' +
-    tx('+ add a detail') +
-    '</button>'
-  )
-}
-function bindFields(it: Item) {
-  box.querySelectorAll<HTMLInputElement>('#flds [data-f]').forEach(
-    el =>
-      (el.onchange = () => {
-        const k = el.dataset.f!,
-          t = el.dataset.t,
-          raw = el.value.trim()
-        it.values = Object.assign({}, it.values)
-        const vals = it.values!
-        if (!raw) delete vals[k]
-        else
-          vals[k] =
-            t === 'number' && !isNaN(+raw)
-              ? +raw
-              : t === 'tags'
-                ? raw
-                    .split(',')
-                    .map(s => s.trim())
-                    .filter(Boolean)
-                : raw
-        if (!Object.keys(vals).length) delete it.values
-        save()
-        render()
-      }),
-  )
-  $('addF').onclick = () => {
-    const l = document.createElement('label')
-    l.innerHTML =
-      '<input placeholder="' +
-      tx('name, e.g. Book') +
-      '" aria-label="' +
-      tx('Detail name') +
-      '"><input placeholder="' +
-      tx('value') +
-      '" aria-label="' +
-      tx('Detail value') +
-      '">'
-    $('addF').before(l)
-    const [a, b] = l.querySelectorAll<HTMLInputElement>('input')
-    a.focus()
-    const commitF = () => {
-      const n = a.value.trim(),
-        v = b.value.trim()
-      if (!n || !v) return
-      const k =
-        n
-          .toLowerCase()
-          .replace(/[^a-z0-9]+(.)?/g, (_: string, c?: string) => (c ? c.toUpperCase() : ''))
-          .replace(/^[^a-z]+/, '') || n
-      it.values = Object.assign({}, it.values, { [k]: v })
-      save()
-      render()
-      $('flds').innerHTML = fieldsHTML(it)
-      bindFields(it)
-    }
-    b.onchange = commitF
-  }
 }
 export function openGap(it: Item) {
   let mins = it.gb ?? gap()

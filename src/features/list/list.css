@@ -94,9 +94,33 @@
   #plo {
     list-style: none;
     margin: 0;
+    padding: 0;
+    display: contents;
+  }
+  /* the rows and what goes with them scroll together; the open editor stands right under its row (it comes last in
+     the document, so the rows after the chosen one move below it) */
+  .plW {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 0;
     padding: 6px 0;
     overflow: auto;
-    flex: 0 1 auto;
+  }
+  .plW > * {
+    flex: none;
+  }
+  .plW > .plQ {
+    order: 3;
+  }
+  .plW > .ple {
+    order: 1;
+  }
+  .plW:not(.dragging) #plo li.sel ~ li {
+    order: 2;
+  }
+  .plW.dragging > .ple {
+    display: none;
   }
   /* every row on one grid, so ticks, times, names, lengths and actions line up column by column */
   #plo li {
@@ -141,8 +165,21 @@
     font-size: 16px;
   }
   #plo .pln > .plt {
-    flex: 1;
+    flex: 1 1 60px;
     min-width: 0;
+  }
+  /* what the task counts and its details, on their own line under its name */
+  #plo .pln:has(> .plx) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  #plo .plx {
+    flex: 1 0 100%;
+    min-width: 0;
+    padding-left: 34px;
+    color: var(--mut);
+    font-size: 11px;
+    font-style: normal;
   }
   #plo .pll {
     white-space: nowrap;
@@ -645,6 +682,71 @@
   .timing:not(.fixed) input {
     display: none;
   }
+  /* add or remove a part of the task: one tap each */
+  .parts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .parts button {
+    min-height: 40px;
+    padding: 0 6px;
+    border: 1px dashed var(--mut);
+    background: none;
+    color: var(--ink);
+    font:
+      700 12px 'Space Mono',
+      monospace;
+  }
+  .parts button[aria-pressed='true'] {
+    border: 1px solid var(--acc);
+    background: color-mix(in srgb, var(--acc) 12%, transparent);
+  }
+  .parts button i {
+    color: var(--acc);
+    font-style: normal;
+  }
+  .cntF {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 6px;
+  }
+  .cntF input {
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      500 15px 'Space Grotesk',
+      sans-serif;
+  }
+  .ple-more {
+    display: grid;
+    gap: 6px;
+  }
+  .ple-more summary {
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--mut);
+    font:
+      700 11px 'Space Mono',
+      monospace;
+  }
+  .ple-more summary::before {
+    content: '+ ';
+    white-space: pre;
+    color: var(--acc);
+  }
+  .ple-more[open] summary::before {
+    content: '− ';
+  }
+  .ple-more > * + * {
+    margin-top: 6px;
+  }
   .ple-note:empty,
   #eSolo:empty {
     display: none;
@@ -755,7 +857,6 @@
   }
   .ple-why {
     margin: 0;
-    min-height: 1em;
     color: var(--acc);
     font-size: 12px;
   }
@@ -903,6 +1004,46 @@
     }
     html.lvOn .cancelz {
       right: var(--plw);
+    }
+  }
+  /* Edit mode on small screens: the list is the page, in the tree's place (list.ts syncEditView) */
+  body.listView .plist {
+    position: static;
+    width: auto;
+    max-width: 760px;
+    margin: 0 auto 28px;
+    border: 1px solid var(--line);
+    box-shadow: none;
+    transition: none;
+  }
+  body.listView .plW {
+    overflow: visible;
+  }
+  body.listView #plX,
+  body.listView .pscrim {
+    display: none;
+  }
+  body.listView .plh {
+    padding: 6px 12px;
+  }
+  body.listView .planSec > :is(#list, #prog, #capE, #capB, .dayEdge, #freeBands, #skyWash, .wallFade),
+  body.listView .planSec > .sh :is(#zoomSw, #freeSw) {
+    display: none;
+  }
+  /* under it, how much there is to do beside + add */
+  @media (max-width: 480px) {
+    body.listView .planSec > .sh > small#planN {
+      flex: 1 0 50%;
+      text-align: left;
+    }
+  }
+  body.listView .preWake::after {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    body.listView #plo li[data-id] .pla button {
+      width: 36px;
+      height: 36px;
     }
   }
   html.calm .plist,

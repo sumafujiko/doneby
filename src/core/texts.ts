@@ -1884,6 +1884,23 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Woke up at {t}: recorded': ['起床 {t} を記録しました', 'Aufgewacht um {t}: gespeichert'],
   'When you woke up': ['起床時刻', 'Wann du aufgewacht bist'],
   'tap to record the time': ['タップして時刻を記録', 'tippen, um die Zeit festzuhalten'],
+  // Parts of a task
+  counter: ['カウンター', 'Zähler'],
+  'add or remove': ['追加・削除', 'hinzufügen oder entfernen'],
+  'count up to': ['目標数', 'zählen bis'],
+  'Parts of this task': ['このタスクの要素', 'Teile dieser Aufgabe'],
+  '{part} removed': ['{part} を外しました', '{part} entfernt'],
+  'finished: undo it first to change it': [
+    '完了済み：変えるには先に取り消してください',
+    'erledigt: erst rückgängig machen, dann ändern',
+  ],
+  'remove the sets to use a checklist instead': [
+    'チェックリストを使うにはセットを外してください',
+    'Sätze entfernen, um eine Checkliste zu nutzen',
+  ],
+  // List or tree
+  tree: ['ツリー', 'Baum'],
+  'Show the plan as a tree': ['予定をツリーで表示', 'Plan als Baum zeigen'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

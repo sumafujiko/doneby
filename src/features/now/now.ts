@@ -17,6 +17,7 @@ import {
   tid,
   todo,
   viewDate,
+  finish,
 } from '../../core/plan'
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
 import { S } from '../../core/state'
@@ -794,7 +795,7 @@ export function renderNow() {
         '<p class="det">' +
         tx(td.length === 1 ? '{n} task' : '{n} tasks', { n: td.length }) +
         ' · ' +
-        tx('done by {t} if you start now', { t: hm(p.end) }) +
+        tx('done by {t} if you start now', { t: hm(finish(p).tasks) }) +
         '</p></div>' +
         '<div class="rpActs">' +
         '<button type="button" class="p" id="startDayBtn">▶ ' +

@@ -176,6 +176,8 @@ export interface Settings {
   day?: CardTpl[]
   desc?: Record<string, string>
   listOpen?: boolean
+  /** Edit mode on small screens: the list (default) or the tree */
+  editView?: 'list' | 'tree'
   /** how leaves are labelled in the list panel: icon + name (default), name only, or icon only */
   listLabel?: 'both' | 'name' | 'icon'
   /** list panel columns the user hid: start time, length, size pips */

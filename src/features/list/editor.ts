@@ -19,6 +19,8 @@ import { RARITIES, rarityDef } from '../../core/themes'
 import { RARITY_XP } from '../../core/xp'
 import { $, esc, q } from '../../core/util'
 import { render } from '../render'
+import { bindFields, fieldsHTML } from '../fields'
+import { PART_LIST, bindParts, counterHTML, partsHTML, shows } from '../parts'
 import { bindTiming, soloText, syncTiming, timingHTML } from '../timing'
 import { tx } from '../settings/lang'
 import { leafRarity } from '../themes/rarity'
@@ -37,6 +39,8 @@ const SIZES: [Size, string][] = [
 
 /** the leaf being edited in the sidebar */
 let sel: string | null = null
+/** the rarer choices (size, rarity, grouping) stay open once opened */
+let moreOpen = false
 
 const find = () => (sel ? D().items.find(i => i.id === sel && i.status !== 'dropped') : undefined)
 
@@ -72,7 +76,13 @@ export function syncListEditor() {
     .querySelectorAll('#plo li')
     .forEach(l => l.classList.toggle('sel', (l as HTMLElement).dataset.id === sel))
   const e = document.getElementById('ple')
-  if (!e || e.hidden || e.dataset.id !== it.id || e.dataset.done !== String(it.status === 'done'))
+  if (
+    !e ||
+    e.hidden ||
+    e.dataset.id !== it.id ||
+    e.dataset.done !== String(it.status === 'done') ||
+    (it.status !== 'done' && e.dataset.parts !== partsKey(it))
+  )
     return draw()
   if (it.status === 'done') return
   // refresh the values the user isn't typing in
@@ -93,8 +103,9 @@ export function syncListEditor() {
   press('pleR', it.reps || 0)
   press('pleRar', it.rar || '')
   q('#pleRarWhat', e).textContent = rarSays(it)
-  q('#pleR', e).classList.toggle('off', !sizeAllowsReps(it.w))
 }
+
+const partsKey = (it: Item) => PART_LIST.filter(p => shows(it, p)).join()
 
 /** what the leaf's rarity means and earns, in one line */
 const rarSays = (it: Item) => {
@@ -217,6 +228,7 @@ function draw() {
   e.hidden = false
   e.dataset.id = it.id
   e.dataset.done = String(it.status === 'done')
+  e.dataset.parts = partsKey(it)
   document
     .querySelectorAll('#plo li')
     .forEach(l => l.classList.toggle('sel', (l as HTMLElement).dataset.id === sel))
@@ -251,6 +263,31 @@ function draw() {
     '</span></div>' +
     chips('pleL', LENS, it.m, (v: number) => (v < 60 ? v + 'm' : v / 60 + 'h')) +
     '<div class="ple-l">' +
+    tx('add or remove') +
+    '</div>' +
+    partsHTML(it) +
+    '<p class="ple-why" id="pleWhy" role="status"></p>' +
+    (shows(it, 'sets')
+      ? '<div class="ple-l">' +
+        tx('sets') +
+        '</div>' +
+        chips('pleR', [1, 2, 3, 4, 5, 6], it.reps || 0, (v: number) => String(v))
+      : '') +
+    (shows(it, 'counter') ? '<div class="ple-l">' + tx('count up to') + '</div>' + counterHTML(it) : '') +
+    (shows(it, 'details')
+      ? '<div class="ple-l">' + tx('details') + '</div><div class="flds">' + fieldsHTML(it) + '</div>'
+      : '') +
+    '<div class="ple-b"><button id="plePomo">▶ ' +
+    pomoForLabel() +
+    '</button><button id="pleDel">' +
+    tx('remove') +
+    '</button></div>' +
+    '<details class="ple-more"' +
+    (moreOpen ? ' open' : '') +
+    '><summary>' +
+    tx('more') +
+    '</summary>' +
+    '<div class="ple-l">' +
     tx('size') +
     ' <small>' +
     tx('scroll to change') +
@@ -261,17 +298,7 @@ function draw() {
       it.w,
       (v: Size) => tx(SIZES.find(s => s[0] === v)![1]),
     ) +
-    '<div class="ple-l">' +
-    tx('sets') +
-    ' <small>' +
-    tx('0 = off') +
-    '</small></div>' +
-    chips('pleR', [0, 1, 2, 3, 4, 5, 6], it.reps || 0, (v: number) => String(v)) +
     rarChips(it) +
-    '<p class="ple-why" id="pleWhy" role="status"></p>' +
-    '<div class="ple-b"><button id="plePomo">▶ ' +
-    pomoForLabel() +
-    '</button></div>' +
     '<div class="ple-b"><button id="pleGp" aria-label="' +
     tx('Group with the task before') +
     '">' +
@@ -285,9 +312,7 @@ function draw() {
     tx('+ add activity') +
     '</button><button id="pleMore">' +
     tx('more options') +
-    '</button><button id="pleDel">' +
-    tx('remove') +
-    '</button></div>'
+    '</button></div></details>'
   const why = (t: string, row: string) => {
     $('pleWhy').textContent = t
     shake(q('#' + row, e))
@@ -298,6 +323,21 @@ function draw() {
     render()
   }
   $('pleX').onclick = closeListEditor
+  bindParts(
+    e,
+    it,
+    p => {
+      draw()
+      if (p === 'details') q<HTMLButtonElement>('.addf', e)?.click()
+    },
+    text => {
+      $('pleWhy').textContent = text
+      shake(q('.parts', e))
+    },
+  )
+  if (q('.flds', e)) bindFields(e, it)
+  const more = q<HTMLDetailsElement>('.ple-more', e)
+  more.ontoggle = () => (moreOpen = more.open)
   $('pleN').onchange = () => {
     it.t = ($('pleN') as HTMLInputElement).value.trim() || title(it)
     done()

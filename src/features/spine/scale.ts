@@ -187,7 +187,11 @@ export function applyScale(): void {
   if (!list || S.dragging) return
   syncDayNav()
   // nothing planned yet: no ruler, sky wash, or empty hours — just the way to add the first task
-  const on = !S.preview && !!list.querySelector(':scope > .row[data-id]')
+  // (nor while the list stands in the tree's place: there is nothing to measure)
+  const on =
+    !S.preview &&
+    !document.body.classList.contains('listView') &&
+    !!list.querySelector(':scope > .row[data-id]')
   paintZoomSw()
   const lv = level()
   const fit = lv === 'fit'

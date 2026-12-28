@@ -184,7 +184,7 @@ export function progBar() {
   syncPreWake()
 }
 
-/** Pre-wake "earlier today" bar above Wake Up in Edit mode on Today, synced to real time. */
+/** The "+ add earlier" bar under Wake up, in Edit mode on today. */
 function syncPreWake() {
   const pw = document.getElementById('preWake')
   if (!pw) return

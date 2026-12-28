@@ -26,7 +26,7 @@ import { fmt, renderNow, setTicks, tickRest } from './features/now/now'
 import { checkAlertsAndTitle, initAlerts, setAlertRenderHook } from './features/now/alerts'
 import { initPomodoro } from './features/pomodoro/pomodoro'
 import { bindBackGesture } from './features/backGesture'
-import { bindPlistSwipe, closePlist, openPlist, renderPlist, wideL } from './features/list/list'
+import { bindPlistSwipe, closePlist, openPlist, renderPlist, toggleList, wideL } from './features/list/list'
 import { render } from './features/render'
 import { isPopoverOpen } from './features/sheets/popover'
 import { closeSheet, sheet } from './features/sheets/sheet'
@@ -60,7 +60,7 @@ const dateEl = $('date')
 dateEl.textContent = shortDay(dt)
 dateEl.title = tx('Open calendar & day history')
 dateEl.onclick = () => openStats('calendar')
-$('lvB').onclick = () => ($('plist').hidden ? openPlist() : closePlist())
+$('lvB').onclick = toggleList
 $('plX').onclick = closePlist
 bindPlistSwipe()
 bindBackGesture()
@@ -71,6 +71,10 @@ document.addEventListener('keydown', e => {
 setTimeout(() => {
   if (S.set.listOpen && wideL()) openPlist()
 }, 0)
+// a window made wider or narrower across the line between the two
+matchMedia('(min-width:1200px)').addEventListener('change', () => {
+  if (S.set.onboarded) render()
+})
 {
   const on = (el: HTMLElement, fn: () => void) => {
     el.onclick = fn
