@@ -19,6 +19,7 @@ import { RARITIES, rarityDef } from '../../core/themes'
 import { RARITY_XP } from '../../core/xp'
 import { $, esc, q } from '../../core/util'
 import { render } from '../render'
+import { bindTiming, soloText, syncTiming, timingHTML } from '../timing'
 import { tx } from '../settings/lang'
 import { leafRarity } from '../themes/rarity'
 import { addChoices, addTemplate, openAdd } from '../sheets/add'
@@ -80,7 +81,8 @@ export function syncListEditor() {
     if (el && document.activeElement !== el) el.value = v
   }
   set('pleN', title(it))
-  set('pleAt', typeof it.at === 'number' ? hm(it.at) : '')
+  syncTiming(it, 'pleAt')
+  q('#pleSolo', e).textContent = soloText(it)
   set('pleM', String(it.m))
   const press = (id: string, v: string | number) =>
     e
@@ -230,15 +232,12 @@ function draw() {
     '<input id="pleN" value="' +
     esc(title(it)) +
     '"></label>' +
-    '<label class="ple-l">' +
-    tx('starts at') +
-    ' <small>' +
-    tx('scroll to change · pinned · empty = follows') +
-    '</small><input id="pleAt" ' +
-    clockAttrs() +
-    ' value="' +
-    (typeof it.at === 'number' ? hm(it.at) : '') +
-    '"></label>' +
+    '<div class="ple-l">' +
+    tx('starts') +
+    timingHTML(it, 'pleAt') +
+    '</div><p class="ple-note" id="pleSolo">' +
+    esc(soloText(it)) +
+    '</p>' +
     '<div class="ple-l">' +
     tx('length') +
     ' <small>' +
@@ -303,12 +302,7 @@ function draw() {
     it.t = ($('pleN') as HTMLInputElement).value.trim() || title(it)
     done()
   }
-  $('pleAt').onchange = () => {
-    const v = ($('pleAt') as HTMLInputElement).value
-    if (v) it.at = atDate(v, viewDate())
-    else delete it.at
-    done()
-  }
+  bindTiming(it, 'pleAt')
   $('pleM').onchange = () => {
     const v = Math.round(+($('pleM') as HTMLInputElement).value)
     if (v >= 1 && v <= 1440) it.m = v

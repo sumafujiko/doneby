@@ -1863,6 +1863,20 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Fixed times stay where they are.': ['固定の時刻はそのままです。', 'Feste Zeiten bleiben, wo sie sind.'],
   'Let it move': ['固定を外す', 'Fixierung lösen'],
   'Change the time': ['時刻を変える', 'Zeit ändern'],
+  // Fixed times, free time, just this one
+  'just this one': ['これだけ', 'nur diese'],
+  'tasks done by': ['タスク完了予定', 'Aufgaben fertig um'],
+  'all tasks done by {t}': ['すべてのタスクは {t} に完了', 'alle Aufgaben fertig um {t}'],
+  'everything done by {t}': ['全部は {t} に完了', 'alles fertig um {t}'],
+  'then {list}': ['その後 {list}', 'danach {list}'],
+  'just this one: done by {t}': ['これだけなら {t} に完了', 'nur diese: fertig um {t}'],
+  'just this one: done by {t} if you start now': [
+    'これだけなら、今始めて {t} に完了',
+    'nur diese: fertig um {t}, wenn du jetzt startest',
+  ],
+  'follows on': ['続けて', 'der Reihe nach'],
+  'fixed time': ['時刻を固定', 'feste Zeit'],
+  'Fixed start time': ['固定の開始時刻', 'Feste Startzeit'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

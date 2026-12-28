@@ -155,12 +155,24 @@ export function renderFreeBands(list: HTMLElement, windows: TimeSpan[]): void {
   const sr = sec.getBoundingClientRect()
   const hr = host.getBoundingClientRect()
   const top = sr.top + scrollY
+  // in Activity a leaf is drawn taller than its time: its free stretch starts under it, not across it
+  const leaves = document.body.classList.contains('zoomFit')
+    ? [...list.querySelectorAll<HTMLElement>(':scope > .row[data-id]')].map(r => ({
+        y0: r.getBoundingClientRect().top + scrollY,
+        y1:
+          Math.max(
+            ...[...r.querySelectorAll(':scope > :is(.it, .subs)')].map(e => e.getBoundingClientRect().bottom),
+          ) + scrollY,
+      }))
+    : []
   host.style.setProperty('--fb-x', Math.max(12, Math.round(sr.left - hr.left + 8)) + 'px')
   host.innerHTML = windows
     .map(w => {
-      const y0 = yIn(page, w.t0),
-        y1 = yIn(page, w.t1)
+      let y0 = yIn(page, w.t0)
+      const y1 = yIn(page, w.t1)
       if (y0 === null || y1 === null || y1 - y0 < 6) return ''
+      for (const l of leaves) if (l.y0 <= y0 && l.y1 > y0) y0 = l.y1 + 4
+      y0 = Math.min(y0, y1 - 22)
       return (
         '<i class="freeBand" style="top:' +
         Math.round(y0 - top) +

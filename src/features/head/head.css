@@ -283,6 +283,19 @@
     border-color: var(--acc);
     color: var(--acc);
   }
+  .subBtn[aria-pressed='true'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+  .finThen {
+    flex-basis: 100%;
+    margin-top: 4px;
+    color: var(--ink);
+  }
+  .finThen[hidden] {
+    display: none;
+  }
   .subBtn[hidden] {
     display: none;
   }
@@ -588,6 +601,15 @@
     /* scrolled, the finish time joins the logo and takes the level's place */
     .top.stuck:has(#miniT:not([hidden])) .xpHud {
       display: none;
+    }
+    /* and the buttons keep only their icons (their names stay for screen readers), so the time is never cut off */
+    .top.stuck:has(#miniT:not([hidden])) .tr .more:not(.on) {
+      min-width: 40px;
+    }
+    .top.stuck:has(#miniT:not([hidden])) .tr .more:not(.on) .hdName {
+      width: 1px;
+      height: 0;
+      overflow: hidden;
     }
   }
 

@@ -1,0 +1,89 @@
+// How a task gets its start time, in one place for every editor: it follows the task before it, or it has a fixed
+// time. And "just this one": when this task alone would be finished.
+import { D, isViewingToday, project, soloEnd, viewDate } from '../core/plan'
+import { S } from '../core/state'
+import { save } from '../core/store'
+import { atDate, hm } from '../core/time'
+import type { Item } from '../core/types'
+import { esc } from '../core/util'
+import { clockAttrs } from './clock'
+import { render } from './render'
+import { tx } from './settings/lang'
+
+export const isFixed = (it: Item) => typeof it.at === 'number' && isFinite(it.at)
+
+/** The two choices and, for a fixed time, the time itself. `id` is the time field's id. */
+export const timingHTML = (it: Item, id: string) =>
+  '<div class="timing' +
+  (isFixed(it) ? ' fixed' : '') +
+  '" data-for="' +
+  id +
+  '"><button type="button" data-v="flow" aria-pressed="' +
+  !isFixed(it) +
+  '">' +
+  esc(tx('follows on')) +
+  '</button><button type="button" data-v="fixed" aria-pressed="' +
+  isFixed(it) +
+  '">' +
+  esc(tx('fixed time')) +
+  '</button><input id="' +
+  id +
+  '" ' +
+  clockAttrs() +
+  ' value="' +
+  (isFixed(it) ? hm(it.at) : '') +
+  '" aria-label="' +
+  esc(tx('Fixed start time')) +
+  '"></div>'
+
+/** Bring the control in step with the task (the field being typed in is left alone). */
+export function syncTiming(it: Item, id: string) {
+  const inp = document.getElementById(id) as HTMLInputElement | null,
+    box = inp?.closest<HTMLElement>('.timing')
+  if (!inp || !box) return
+  box.classList.toggle('fixed', isFixed(it))
+  box
+    .querySelectorAll('button')
+    .forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'fixed') === isFixed(it))))
+  if (document.activeElement !== inp) inp.value = isFixed(it) ? hm(it.at) : ''
+}
+
+export function bindTiming(it: Item, id: string, changed: () => void = () => {}) {
+  const inp = document.getElementById(id) as HTMLInputElement,
+    box = inp.closest<HTMLElement>('.timing')!
+  const done = () => {
+    save()
+    render()
+    syncTiming(it, id)
+    changed()
+  }
+  inp.onchange = () => {
+    if (inp.value) it.at = atDate(inp.value, viewDate())
+    else delete it.at
+    done()
+  }
+  box.querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      if (b.dataset.v === 'flow') delete it.at
+      else if (!isFixed(it)) {
+        // fixed where it is now, to the next five minutes; the field is ready to change it
+        const t = project().map[it.id] ?? Date.now()
+        it.at = Math.ceil(t / 3e5) * 3e5
+      }
+      done()
+      if (b.dataset.v === 'fixed') {
+        inp.focus()
+        inp.select()
+      }
+    }
+  })
+}
+
+/** "just this one: done by 15:33 if you start now"; nothing on other days. */
+export function soloText(it: Item) {
+  if (!isViewingToday() || S.drafting || it.status !== 'todo') return ''
+  const running = !!D().startedAt && S.timer?.id.split('#')[0] === it.id && !!S.timer.run
+  return tx(running ? 'just this one: done by {t}' : 'just this one: done by {t} if you start now', {
+    t: hm(soloEnd(it)),
+  })
+}

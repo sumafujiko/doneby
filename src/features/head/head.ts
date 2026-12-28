@@ -5,17 +5,21 @@ import {
   bedOf,
   cur,
   dur,
+  finish,
   isPlay,
   isViewingPast,
   isViewingToday,
   project,
   rest,
+  soloEnd,
+  title,
   todo,
   viewDate,
 } from '../../core/plan'
 import { totalMinutes } from '../../core/reps'
 import { shiftDate } from '../../core/history'
 import { computeSections, type SectionGoal } from '../../core/sections'
+import type { Item } from '../../core/types'
 import { S } from '../../core/state'
 import { hm, hmin, parseLocalDate } from '../../core/time'
 import { $, esc, q } from '../../core/util'
@@ -207,6 +211,16 @@ function renderDatePill() {
   back.hidden = !S.drafting && onToday
 }
 
+/** The fixed items after the tasks: "then Dinner 20:00" (two at most, then how many more). */
+export const thenText = (later: Item[]) =>
+  tx('then {list}', {
+    list:
+      later
+        .slice(0, 2)
+        .map(i => title(i) + ' ' + hm(i.at))
+        .join(', ') + (later.length > 2 ? ' +' + (later.length - 2) : ''),
+  })
+
 export function renderHead() {
   bindBrandMenu()
   renderDatePill()
@@ -215,7 +229,9 @@ export function renderHead() {
     p = project(),
     c = cur(),
     td = todo(),
-    onToday = isViewingToday()
+    onToday = isViewingToday(),
+    ends = finish(p),
+    doneBy = tx(ends.later.length ? 'tasks done by' : 'done by')
   const brief = d.brief && d.brief.note
   $('brief').hidden = !brief
   $('brief').textContent = brief || ''
@@ -264,23 +280,23 @@ export function renderHead() {
       : tx('no record for this day')
   } else if (S.drafting) {
     // the plan creator: no date, just the plan's own clock
-    $('finLbl').textContent = t('doneBy')
-    fin = td.length ? hm(p.end) : '--:--'
+    $('finLbl').textContent = doneBy
+    fin = td.length ? hm(ends.tasks) : '--:--'
     $('finSub').textContent = d.planStart
       ? tx('wake up {t}', { t: hm(d.planStart) })
       : tx('starts 09:00 · tap wake up to change it')
   } else if (!onToday) {
     $('finLbl').textContent =
-      (viewDate() === shiftDate(LIVE_DATE, 1) ? tx('tomorrow') : shortDate(viewDate())) + ' · ' + t('doneBy')
-    fin = td.length ? hm(p.end) : ''
+      (viewDate() === shiftDate(LIVE_DATE, 1) ? tx('tomorrow') : shortDate(viewDate())) + ' · ' + doneBy
+    fin = td.length ? hm(ends.tasks) : ''
     $('finSub').textContent = d.planStart
       ? t('planStartAt', { t: hm(d.planStart) })
       : td.length
         ? tx('starting 09:00')
         : tx('nothing planned yet')
   } else if (!d.startedAt) {
-    $('finLbl').textContent = t('doneBy')
-    fin = td.length ? hm(p.end) : ''
+    $('finLbl').textContent = doneBy
+    fin = td.length ? hm(ends.tasks) : ''
     $('finSub').textContent = d.planStart
       ? t('planStartAt', { t: hm(d.planStart) })
       : td.length
@@ -296,8 +312,8 @@ export function renderHead() {
         ? ' · ' + t('planAt', { t: hm(d.plannedEnd) })
         : '')
   } else {
-    $('finLbl').textContent = t('doneBy')
-    fin = hm(p.end)
+    $('finLbl').textContent = doneBy
+    fin = hm(ends.tasks)
     if (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)) {
       const diff = Math.round((p.end - d.plannedEnd) / 60000)
       if (diff >= 3) chip = '+' + tx('{n} min', { n: diff })
@@ -322,13 +338,37 @@ export function renderHead() {
     rcBtn.hidden = !(onToday && !!d.startedAt)
     if (!rcBtn.onclick) rcBtn.onclick = openRestartClock
   }
+  // the next task on its own, on request
+  const one = onToday && !S.drafting ? (c ?? td.find(i => typeof i.at !== 'number') ?? td[0]) : undefined,
+    solo = $('solo'),
+    showOne = !!one && td.length > 1
+  if (!showOne) S.solo = false
+  solo.hidden = !showOne
+  solo.setAttribute('aria-pressed', String(S.solo))
+  if (!solo.onclick)
+    solo.onclick = () => {
+      S.solo = !S.solo
+      renderHead()
+    }
+  // fixed items after the tasks, apart from them: "then Dinner 20:00"
+  let then = td.length && !isViewingPast() && ends.later.length ? thenText(ends.later) : ''
+  if (S.solo && one) {
+    then = tx(ends.later.length ? 'all tasks done by {t}' : 'everything done by {t}', { t: hm(ends.tasks) })
+    if (ends.later.length) then += ' · ' + thenText(ends.later)
+    $('finLbl').textContent = title(one) + ' · ' + tx('done by')
+    fin = hm(soloEnd(one))
+    chip = ''
+  }
+  $('finThen').textContent = then
+  $('finThen').hidden = !then
   const hasFin = HAS_TIME.test(fin)
   $('chip').hidden = !chip
   if (chip && $('chip').textContent !== chip) $('chip').textContent = chip
   {
     const ce = q('.capE small')
     if (ce) {
-      ce.textContent = hasFin ? fin : ''
+      // the finish node is the end of everything, fixed items too
+      ce.textContent = !hasFin ? '' : td.length && !isViewingPast() ? hm(p.end) : fin
       ce.hidden = !hasFin
     }
   }

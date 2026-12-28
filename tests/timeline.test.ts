@@ -482,3 +482,19 @@ test('live: a fixed time that has passed stays put and the rest flows from now',
   assert.deepEqual(pinIssue(now, now + 30 * M, now), { kind: 'clash', at: now, until: now + 30 * M })
   assert.equal(pinIssue(now - 180 * M, now - 180 * M, null), null)
 })
+
+test('splitFinish: the tasks are done apart from the fixed items after them', async () => {
+  const { splitFinish } = await import('../src/core/timeline.ts')
+  const o = (id: string, start: number, end: number, fixed = false) => ({ id, start, end, fixed })
+  assert.deepEqual(splitFinish([o('a', 0, 50), o('b', 55, 75), o('dinner', 300, 360, true)]), {
+    tasks: 75,
+    later: ['dinner'],
+  })
+  // something still flows after dinner: the tasks end there
+  assert.deepEqual(splitFinish([o('a', 0, 50), o('dinner', 300, 360, true), o('b', 365, 380)]), {
+    tasks: 380,
+    later: [],
+  })
+  assert.deepEqual(splitFinish([o('dinner', 300, 360, true)]), { tasks: 360, later: [] })
+  assert.deepEqual(splitFinish([]), { tasks: null, later: [] })
+})

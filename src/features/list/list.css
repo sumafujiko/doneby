@@ -148,6 +148,23 @@
     white-space: nowrap;
   }
   /* the break before a leaf: a quiet dashed row, as on the spine */
+  /* a fixed time carries the pin square, as on the tree; free time stands where a break would */
+  #plo li.fx:nth-child(n) .pltm {
+    background-image: linear-gradient(var(--acc), var(--acc));
+    background-repeat: no-repeat;
+    background-size: 5px 5px;
+    background-position: 0 50%;
+    padding-left: 10px;
+  }
+  #plo li.plfree {
+    min-height: 32px;
+    color: light-dark(#0d6b46, var(--ok, #35c98a));
+    background: color-mix(in srgb, #1fb77a 10%, transparent);
+    font-size: 11px;
+  }
+  #plo li.plfree > span:last-child {
+    grid-column: 2 / -1;
+  }
   #plo li.plbrk {
     padding-top: 0;
     padding-bottom: 0;
@@ -585,6 +602,52 @@
   }
   .ple-c.off {
     opacity: 0.4;
+  }
+  /* follows on / fixed time (timing.ts), here and in the edit sheet */
+  .timing {
+    display: grid;
+    grid-template-columns: 1fr 1fr 0;
+    transition: grid-template-columns 0.2s;
+  }
+  .timing.fixed {
+    grid-template-columns: 1fr 1fr 124px;
+  }
+  .timing button {
+    min-height: 40px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      700 12px 'Space Mono',
+      monospace;
+  }
+  .timing button + button {
+    border-left: 0;
+  }
+  .timing button[aria-pressed='true'] {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .timing input {
+    min-width: 0;
+    min-height: 40px;
+    width: 100%;
+    padding: 0 8px;
+    border: 1px solid var(--acc);
+    background: none;
+    color: var(--ink);
+    font:
+      700 16px 'Space Mono',
+      monospace;
+  }
+  .timing:not(.fixed) input {
+    display: none;
+  }
+  .ple-note:empty,
+  #eSolo:empty {
+    display: none;
   }
   .ple-note {
     margin: 0;

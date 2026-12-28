@@ -21,6 +21,7 @@ import {
   isFreeTimeTitle,
   pinIssue,
   resolveBedtimeMs,
+  splitFinish,
   timelineAnchor,
   type FreeTime,
   type PinIssue,
@@ -306,6 +307,24 @@ export function project() {
       t = end
     })
   return { map: out, end: live ? Math.max(t, anchor) : t }
+}
+
+/** When a task ends if the plan is followed (the one being timed: when its time is up). */
+export const endOf = (it: Item, p = project()) => {
+  const e = p.map[it.id] + dur(it) * 60000
+  return cur()?.id === it.id && S.timer?.id === tid(it) ? Math.max(Date.now(), e) : e
+}
+/** When this task alone would be finished, started now (or already under way). */
+export const soloEnd = (it: Item) =>
+  cur()?.id === it.id && S.timer?.id === tid(it) ? endOf(it) : Date.now() + dur(it) * 60000
+
+/** When the tasks are done, and the fixed items that come after that (see splitFinish). */
+export function finish(p = project()): { tasks: number; later: Item[] } {
+  const open = D().items.filter(i => i.status === 'todo' && !i.draft && p.map[i.id] !== undefined)
+  const f = splitFinish(
+    open.map(i => ({ id: i.id, start: p.map[i.id], end: endOf(i, p), fixed: typeof i.at === 'number' })),
+  )
+  return { tasks: f.tasks ?? p.end, later: open.filter(i => f.later.includes(i.id)) }
 }
 
 /** The fixed times of the viewed day that can't be kept: over already, or something else is still going then. */

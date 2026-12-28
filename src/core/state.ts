@@ -38,6 +38,8 @@ export const S = {
   /** active rest countdown in Play mode (between reps or between cards) */
   rest: null as RestState | null,
   /** the Pomodoro timer; its own clock, not tied to a day (features/pomodoro) */
+  /** the big time at the top shows when the next task alone is done, not all of them */
+  solo: false,
   pomo: null as Pomo | null,
   /** reduced motion (the app's own setting, not the OS one) */
   RM: false,

@@ -144,6 +144,26 @@ export function flowStart(
   return live ? Math.max(t, anchor) : t
 }
 
+/**
+ * When the tasks are done, apart from the fixed items that come after them (dinner at 20:00 shouldn't make the
+ * tasks look unfinished until 21:00). `open` is the plan in order; with nothing to tell apart, `later` is empty.
+ */
+export function splitFinish(open: { id: string; start: number; end: number; fixed: boolean }[]): {
+  tasks: number | null
+  later: string[]
+} {
+  const last = open.reduce((k, o, i) => (o.fixed ? k : i), -1)
+  if (last < 0) return { tasks: open.length ? open[open.length - 1].end : null, later: [] }
+  const tasks = open[last].end
+  return {
+    tasks,
+    later: open
+      .slice(last + 1)
+      .filter(o => o.end > tasks)
+      .map(o => o.id),
+  }
+}
+
 /** What is wrong with a fixed time: it is over, or something else is still going then (until `until`). */
 export type PinIssue = { kind: 'passed'; at: number } | { kind: 'clash'; at: number; until: number }
 /** `start`: when the plan gets to it. `now`: null on days other than today. A minute either way is fine. */

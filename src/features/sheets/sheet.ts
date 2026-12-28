@@ -1,5 +1,4 @@
 // The bottom sheet and the sheets for editing a card, the break before it, and skipping.
-import { clockAttrs } from '../clock'
 import type { Item, Size } from '../../core/types'
 import { BREAK_KINDS, setBreakNode, snipBreak, type BreakKind } from '../../core/breaks'
 import { DEF, GAPS, MINS, REASONS, RESTS, THEMES } from '../../core/content'
@@ -17,17 +16,17 @@ import {
   restDef,
   tOf,
   title,
-  viewDate,
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
-import { atDate, hm } from '../../core/time'
+import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { advance, finishRead, markDone, repDone, restartClock, stopTimer, undo } from '../spine/actions'
 import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { addCheck, removeCheck } from '../../core/checklist'
 import { render } from '../render'
+import { bindTiming, soloText, timingHTML } from '../timing'
 import { pomoForLabel, pomodoroFor } from '../pomodoro/pomodoro'
 import {
   fieldsFor,
@@ -279,17 +278,12 @@ function durHTML(it: Item, stH: string, rsH: string) {
     tx('Name') +
     '"></div>' +
     '<div class="lab">' +
-    tx('starts at') +
-    ' <small>' +
-    tx('· leave empty to follow the task before it') +
-    '</small></div>' +
-    '<input class="tin pinT" id="eAt" ' +
-    clockAttrs() +
-    ' value="' +
-    (typeof it.at === 'number' ? hm(it.at) : '') +
-    '" aria-label="' +
-    tx('Pinned start time') +
-    '">' +
+    tx('starts') +
+    '</div>' +
+    timingHTML(it, 'eAt') +
+    '<p class="hint" id="eSolo">' +
+    esc(soloText(it)) +
+    '</p>' +
     '<div class="lab">' +
     tx('size') +
     '</div>' +
@@ -382,13 +376,7 @@ function saveItemAsModule(it: Item) {
 function bindDurControls(it: Item, sv: () => void) {
   $('eN').onchange = sv
   $('eI').onchange = sv
-  $('eAt').onchange = () => {
-    const v = ($('eAt') as HTMLInputElement).value
-    if (v) it.at = atDate(v, viewDate())
-    else delete it.at
-    save()
-    render()
-  }
+  bindTiming(it, 'eAt')
   bindPressGroup('#eS button', b => {
     if (b.dataset.v === 'rarity') it.skin = 'rarity'
     else delete it.skin
@@ -756,6 +744,7 @@ export function openLeaf(it: Item) {
       : done && !canUndo
         ? '<br>' + tx('Only the task you finished last can be undone.')
         : '') +
+    (soloText(it) ? '<br>' + esc(soloText(it)) : '') +
     '</p><div class="opts">' +
     (canUndo ? '<button class="p" id="lfU">' + tx('Not done after all') + '</button>' : '') +
     (!done && !past

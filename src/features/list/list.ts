@@ -12,6 +12,8 @@ import {
   isRep,
   isViewingPast,
   isViewingToday,
+  dayFree,
+  finish,
   lastDone,
   pinIssues,
   project,
@@ -21,7 +23,7 @@ import {
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
-import { atDate, hm } from '../../core/time'
+import { atDate, hm, hmin } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { effectiveBreakMinutes, setBreakNode, snipBreak } from '../../core/breaks'
@@ -30,6 +32,7 @@ import { render } from '../render'
 import { dial, openListEditor, syncListEditor } from './editor'
 import { breakText } from '../spine/row'
 import { GRIP, commit } from '../spine/tree'
+import { thenText } from '../head/head'
 import { issueText } from '../spine/fromNow'
 import { tx } from '../settings/lang'
 
@@ -52,7 +55,9 @@ export function renderPlist() {
     vis = d.items.filter(i => i.status !== 'dropped'),
     lbl = S.set.listLabel || 'both',
     dayGap = gap(),
-    warn = pinIssues(p)
+    warn = pinIssues(p),
+    free = pastDay ? [] : dayFree().windows,
+    fin = finish(p)
   const plQWrap = document.querySelector<HTMLElement>('.plQ')
   if (plQWrap) plQWrap.hidden = pastDay
   paintLabelBtn(lbl)
@@ -75,8 +80,19 @@ export function renderPlist() {
             : it.m + 'm'
         // the break before an open leaf, as its own quiet row (as on the spine)
         const prevOpen = ix > 0 && vis[ix - 1].status !== 'done'
-        const brk =
-          !dn && prevOpen && effectiveBreakMinutes(it, dayGap) > 0
+        // free time before this one: said in place of the break
+        const fr = dn ? undefined : free.find(w => Math.abs(w.t1 - p.map[it.id]) < 60_000)
+        const brk = fr
+          ? '<li class="plfree"><span></span><span>' +
+            esc(tx('free')) +
+            ' <b>' +
+            hmin(Math.round((fr.t1 - fr.t0) / 60_000)) +
+            '</b> · ' +
+            hm(fr.t0) +
+            '–' +
+            hm(fr.t1) +
+            '</span></li>'
+          : !dn && prevOpen && effectiveBreakMinutes(it, dayGap) > 0
             ? '<li class="plbrk" data-bid="' +
               esc(it.id) +
               '" aria-label="' +
@@ -110,6 +126,7 @@ export function renderPlist() {
           (dn ? 'dn' : '') +
           (cu ? ' cur' : '') +
           (it.w === 'minor' ? ' mn' : '') +
+          (!dn && typeof it.at === 'number' ? ' fx' : '') +
           '">' +
           // ticking is a play action (the NOW card); history is read-only
           (!pastDay && (dn || S.set.dev)
@@ -177,7 +194,17 @@ export function renderPlist() {
   const ft =
     (d.wokeAt ? '<span>' + tx('woke') + ' <b>' + hm(d.wokeAt) + '</b></span>' : '') +
     (d.startedAt ? '<span>' + tx('start') + ' <b>' + hm(d.startedAt) + '</b></span>' : '') +
-    (hasEnd ? '<span>' + tx('done by') + ' <b>' + esc(endTxt) + '</b></span>' : '') +
+    (hasEnd && fin.later.length
+      ? '<span>' +
+        tx('tasks done by') +
+        ' <b>' +
+        hm(fin.tasks) +
+        '</b></span><span>' +
+        esc(thenText(fin.later)) +
+        '</span>'
+      : hasEnd
+        ? '<span>' + tx('done by') + ' <b>' + esc(endTxt) + '</b></span>'
+        : '') +
     (bedOf(d) ? '<span>' + tx('bed') + ' <b>' + hm(bedOf(d)) + '</b></span>' : '')
   const plf = $('plf')
   plf.hidden = !ft
