@@ -1,0 +1,130 @@
+/* The Pomodoro button in the top bar and its panel. */
+@layer look {
+  #pomoBtn .hdName {
+    font-variant-numeric: tabular-nums;
+  }
+  #pomoBtn.on {
+    color: var(--on);
+    background: var(--acc);
+    border-color: var(--acc);
+  }
+  #pomoBtn.on.rest {
+    color: var(--bg);
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  #pomoBtn.on .hdName {
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .pmTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .pmDots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .pmDots i {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--line);
+  }
+  .pmDots i.at {
+    border-color: var(--acc);
+  }
+  .pmDots i.ok {
+    border-color: var(--acc);
+    background: var(--acc);
+  }
+  .pmClk {
+    margin: 10px 0 8px;
+    text-align: center;
+    font:
+      900 64px/1 Doto,
+      'Space Mono',
+      monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -2px;
+  }
+  .pmActs {
+    display: flex;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .pmActs button {
+    flex: 1 1 auto;
+    min-height: 46px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .pmFor {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    font:
+      12px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .tpop-pomo .tin {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 8px;
+    font-size: 16px;
+    letter-spacing: 0;
+    text-align: left;
+  }
+  .tpop-pomo select.tin {
+    font:
+      400 15px 'Space Grotesk',
+      sans-serif;
+  }
+  .pmLens {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pmLens label {
+    display: grid;
+    align-content: start;
+    gap: 5px;
+    font:
+      11px/1.25 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .tpop-pomo .pmLens .tin {
+    text-align: center;
+    -moz-appearance: textfield;
+  }
+  .pmLens .tin::-webkit-inner-spin-button {
+    display: none;
+  }
+  .tpop-pomo .pmNote {
+    margin: 12px 0 0;
+  }
+  .npomo {
+    justify-self: start;
+    min-height: 40px;
+    margin-top: 12px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  /* five things in a phone's top bar: the logo keeps its room */
+  @media (max-width: 520px) {
+    .tr .more {
+      padding: 0 3px;
+    }
+    .tr .xpHud {
+      min-width: 46px;
+      padding: 4px 6px;
+    }
+  }
+}

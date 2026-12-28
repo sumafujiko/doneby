@@ -3,8 +3,9 @@
 //  - the browser (localStorage), today's default
 //  - the Windows app (files in Documents\doneby\), later, via setBackend()
 //  - the Claude artifact, which also mirrors to its synced db (see save() and the db listener in app.ts)
-// Keys never change: dp-YYYY-MM-DD (a day), dp-settings, dp-timer, dp-rest, dp-xp-unlock, dp-draft.
+// Keys never change: dp-YYYY-MM-DD (a day), dp-settings, dp-timer, dp-rest, dp-xp-unlock, dp-draft, dp-pomo.
 import type { RestState } from './play'
+import { readPomo } from './pomodoro'
 import type { Day, Settings, Timer } from './types'
 import { S } from './state'
 import { D, LIVE_DATE, draftDate, setViewedDay, viewDate } from './plan'
@@ -32,6 +33,8 @@ const SETTINGS = 'dp-settings',
   TIMER = 'dp-timer',
   REST = 'dp-rest',
   DRAFT = 'dp-draft'
+/** The Pomodoro timer. Not in backups: a countdown from another time is no use later (its lengths are in settings). */
+export const POMO = 'dp-pomo'
 
 /** Load the saved draft plan into S.draft, its times moved onto draftDate(). */
 export function loadDraft() {
@@ -123,6 +126,15 @@ export const writeRest = () => {
 export const clearRest = () => {
   if (S.preview || S.onboardingReplay) return
   removeKey(REST)
+}
+
+export const loadPomo = () => {
+  S.pomo = readPomo(readJSON(POMO))
+}
+export const writePomo = () => {
+  if (S.onboardingReplay) return
+  if (S.pomo) writeJSON(POMO, S.pomo)
+  else removeKey(POMO)
 }
 
 /** Merge settings that came from the synced db, upgrading old ones that had no café list. Returns true if they needed saving back. */

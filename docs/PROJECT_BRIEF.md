@@ -92,7 +92,7 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 ## Data model and storage
 
 - All saves and loads go through `core/store.ts`, a key/value backend interface. In the browser it uses `localStorage`.
-- Keys never change: `dp-YYYY-MM-DD` (one day), `dp-settings`, `dp-timer` (plus additive `dp-rest` for an active play-mode rest countdown).
+- Keys never change: `dp-YYYY-MM-DD` (one day), `dp-settings`, `dp-timer` (plus additive `dp-rest` for an active play-mode rest countdown, and `dp-pomo` for the Pomodoro timer).
 - **Day:** `items[]`, `coffee[]`, `gap` (default break), `startedAt`, `planStart` (optional 24h Edit-mode start), `plannedEnd`, `wokeAt`, `bed`, plus `wrap` and `brief` notes.
 - **Item** (one card):
   - `id`, `k` (library key, or `c` for custom), `t` (title), `m` (minutes, per rep), `w` (size `minor`/`mid`/`major`), `side` (`L`/`R`)
@@ -110,6 +110,7 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 | Top bar, finish-time clock | `features/head` |
 | Spine: rows, drag, reps, progress bar | `features/spine` (`tree.ts`, `actions.ts`, `swipe.ts` flip, `resize.ts`, `branch.ts`, `create.ts` new leaf + bubble, `caps.ts` + `sprites.ts` wake/finish nodes, `tree-look.css` pixel trunk/leaves, `morph.ts` in-place row updates) |
 | NOW card, timer & play rest countdown | `features/now`, `core/play.ts` |
+| Pomodoro timer | `features/pomodoro`, `core/pomodoro.ts` |
 | List panel (tick, drag to reorder) | `features/list` |
 | Add / edit / skip / break sheets | `features/sheets` |
 | Break & recovery nodes | `core/breaks.ts`, `features/spine/breaks.css` |

@@ -23,6 +23,7 @@ import { tx } from '../settings/lang'
 import { leafRarity } from '../themes/rarity'
 import { addChoices, addTemplate, openAdd } from '../sheets/add'
 import { openDur, shake } from '../sheets/sheet'
+import { pomoForLabel, pomodoroFor } from '../pomodoro/pomodoro'
 import { finishRead, stopTimer } from '../spine/actions'
 
 const LENS = [5, 10, 15, 30, 45, 60, 90, 120, 240, 480]
@@ -269,6 +270,9 @@ function draw() {
     chips('pleR', [0, 1, 2, 3, 4, 5, 6], it.reps || 0, (v: number) => String(v)) +
     rarChips(it) +
     '<p class="ple-why" id="pleWhy" role="status"></p>' +
+    '<div class="ple-b"><button id="plePomo">▶ ' +
+    pomoForLabel() +
+    '</button></div>' +
     '<div class="ple-b"><button id="pleGp" aria-label="' +
     tx('Group with the task before') +
     '">' +
@@ -362,6 +366,7 @@ function draw() {
     const n = near(1)
     if (n && groupByDrop(D().items, n.id, it.id).ok) done()
   }
+  $('plePomo').onclick = () => pomodoroFor(it)
   $('pleMore').onclick = () => openDur(it)
   // a module: this leaf's template, with details to track (book, sets, links), its default length and size
   $('pleMod').onclick = () => {

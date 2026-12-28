@@ -24,6 +24,7 @@ import { bindBrandMenu, renderHead } from './features/head/head'
 import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
 import { fmt, renderNow, setTicks, tickRest } from './features/now/now'
 import { checkAlertsAndTitle, initAlerts, setAlertRenderHook } from './features/now/alerts'
+import { initPomodoro } from './features/pomodoro/pomodoro'
 import { bindBackGesture } from './features/backGesture'
 import { bindPlistSwipe, closePlist, openPlist, renderPlist, wideL } from './features/list/list'
 import { render } from './features/render'
@@ -47,6 +48,7 @@ import { shortDay, tx } from './features/settings/lang'
 
 loadAll()
 setAlertRenderHook(renderNow)
+initPomodoro()
 initAlerts()
 onSaveStatus(t => {
   $('saveState').textContent = t.startsWith('saved ') ? tx('saved {t}', { t: t.slice(6) }) : tx(t)

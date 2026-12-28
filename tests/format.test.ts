@@ -142,8 +142,10 @@ test('every note is translated', () => {
     [],
   )
 })
+/** As it is in git, also where Windows checks it out with its own line ends. */
+const schemaMd = () => readFileSync('SCHEMA.md', 'utf8').replace(/\r\n/g, '\n')
 test('every example in SCHEMA.md and the prompt imports without a single note', () => {
-  const md = readFileSync('SCHEMA.md', 'utf8')
+  const md = schemaMd()
   const blocks = [...md.matchAll(/```json\n([\s\S]*?)```/g)].map(m => m[1])
   assert.ok(blocks.length >= 5)
   for (const b of blocks.concat(/\{"doneby": 2[\s\S]*?\n\]\}\}/.exec(PLAN_RULES)![0])) {
@@ -152,7 +154,7 @@ test('every example in SCHEMA.md and the prompt imports without a single note', 
   }
 })
 test('SCHEMA.md prints the prompt the app copies', () => {
-  assert.ok(readFileSync('SCHEMA.md', 'utf8').includes(PLAN_RULES))
+  assert.ok(schemaMd().includes(PLAN_RULES))
 })
 test('the JSON schema and SCHEMA.md know the same fields as the app', () => {
   const s = JSON.parse(readFileSync('schema/doneby.schema.json', 'utf8')),

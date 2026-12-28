@@ -12,9 +12,10 @@ import { S } from '../../core/state'
 import { writeRest, writeTimer } from '../../core/store'
 import { pad } from '../../core/time'
 import { beep, ding, warnChime } from '../../fx/sound'
+import { pomoSchedule, pomoTitle, tickPomodoro } from '../pomodoro/pomodoro'
 import { tx } from '../settings/lang'
 
-const fmtClock = (ms: number) => {
+export const fmtClock = (ms: number) => {
   const neg = ms < 0,
     s = Math.ceil(Math.abs(ms) / 1000)
   return (neg ? '+' : '') + pad(Math.floor(s / 60)) + ':' + pad(s % 60)
@@ -47,7 +48,7 @@ export function requestNotificationPermissionOnce() {
   }
 }
 
-function sendNotification(title: string, body: string, tag: string) {
+export function sendNotification(title: string, body: string, tag: string) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
   try {
     const n = new Notification(title, { body, tag })
@@ -60,17 +61,25 @@ function sendNotification(title: string, body: string, tag: string) {
       }
     }
   } catch {
-    /* notifications blocked */
+    // phones only allow notifications through the service worker
+    navigator.serviceWorker
+      ?.getRegistration()
+      .then(r => r?.showNotification(title, { body, tag }))
+      .catch(() => {})
   }
 }
 
+// Browsers slow a hidden tab's own timers down to once a minute, but not a worker's: `tick` keeps the countdown in the
+// tab title going every second.
 const WORKER_SRC = `
-let ids = [];
+let ids = [], beat = 0;
 self.onmessage = function(e) {
   const d = e.data;
   if (!d || d.type !== 'schedule') return;
   for (const id of ids) clearTimeout(id);
   ids = [];
+  clearInterval(beat);
+  beat = d.tick ? setInterval(() => self.postMessage('tick'), 1000) : 0;
   for (const delay of (d.delays || [])) {
     ids.push(setTimeout(() => self.postMessage('wake'), Math.max(0, delay)));
   }
@@ -82,7 +91,9 @@ function getWorker(): Worker | null {
   try {
     const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }))
     worker = new Worker(url)
-    worker.onmessage = () => checkAlertsAndTitle()
+    worker.onmessage = e => {
+      if (e.data !== 'tick' || document.hidden) checkAlertsAndTitle()
+    }
     worker.onerror = () => {
       workerBroken = true
       worker = null
@@ -103,8 +114,10 @@ function activeLiveTask() {
 export function syncTabTitle() {
   if (typeof document === 'undefined') return
   const lc = activeLiveTask()
+  const pomo = pomoTitle()
   let next = BASE_TAB_TITLE
-  if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc) && S.timer.run != null) {
+  if (pomo) next = formatTabTitle({ kind: 'timer', ...pomo, fmt: fmtClock })
+  else if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc) && S.timer.run != null) {
     next = formatTabTitle({
       kind: 'timer',
       remMs: lc.m * 60000 - elapsed(),
@@ -183,14 +196,18 @@ export function syncAlertSchedule() {
       '|' +
       !!S.rest.rang
   }
+  const pomo = pomoSchedule()
+  delays.push(...pomo.delays)
+  sig += '|' + pomo.sig
   if (sig === lastSig) return
   lastSig = sig
   const w = getWorker()
-  if (w) w.postMessage({ type: 'schedule', delays })
+  if (w) w.postMessage({ type: 'schedule', delays, tick: delays.length > 0 })
 }
 
 /** Check whether any 1-minute warning, rep end, or rest end alert is due; fire once each, reschedule, sync title. */
 export function checkAlertsAndTitle() {
+  tickPomodoro()
   const lc = activeLiveTask()
   if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc)) {
     const running = S.timer.run != null

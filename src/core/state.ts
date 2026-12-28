@@ -1,6 +1,7 @@
 // The app's shared, changing state. Every module reads and writes it through S,
 // so there is one source of truth for the day, the settings and the timer.
 import type { RestState } from './play'
+import type { Pomo } from './pomodoro'
 import type { Day, Settings, Timer } from './types'
 import type { ClaudeDb, ClaudeDictation, ClaudeDownloads, ClaudeSample } from './claudeRuntime'
 import { CAFES } from './content'
@@ -36,6 +37,8 @@ export const S = {
   timer: null as Timer | null,
   /** active rest countdown in Play mode (between reps or between cards) */
   rest: null as RestState | null,
+  /** the Pomodoro timer; its own clock, not tied to a day (features/pomodoro) */
+  pomo: null as Pomo | null,
   /** reduced motion (the app's own setting, not the OS one) */
   RM: false,
   dragging: false,

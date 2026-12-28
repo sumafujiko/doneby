@@ -3,6 +3,7 @@ import type { BreakKind } from './breaks'
 import type { Lang } from './i18n'
 import type { Module, TaskType, Value } from './format'
 import type { SavedPlan, TreeGroup } from './plans'
+import type { PomoLens } from './pomodoro'
 import type { TreeStyleId, TreeThemeId } from './themes'
 import type { AutoSide } from './timeline'
 
@@ -229,6 +230,8 @@ export interface Settings {
   finishSprite?: string
   /** one-time migration flag for adding Goodreads to saved Reading module links */
   goodreadsV?: number
+  /** Pomodoro lengths in minutes, and rounds before the long break; 25/5/15 after 4 if unset */
+  pomo?: Partial<PomoLens>
 }
 
 export interface Timer {

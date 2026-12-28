@@ -28,6 +28,7 @@ import { advance, finishRead, markDone, repDone, restartClock, stopTimer, undo }
 import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { addCheck, removeCheck } from '../../core/checklist'
 import { render } from '../render'
+import { pomoForLabel, pomodoroFor } from '../pomodoro/pomodoro'
 import {
   fieldsFor,
   moduleIdOf,
@@ -337,7 +338,9 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '</div>' +
     '<div class="opts"><button class="p" id="cx">' +
     tx('Done') +
-    '</button><button id="eEditMod">' +
+    '</button>' +
+    (it.status === 'todo' ? '<button id="ePomo">▶ ' + pomoForLabel() + '</button>' : '') +
+    '<button id="eEditMod">' +
     tx('Edit activity') +
     '<small>' +
     tx('links, details to track, default length & size') +
@@ -466,6 +469,12 @@ function bindDurControls(it: Item, sv: () => void) {
     sv()
     saveItemAsModule(it)
   }
+  if ($('ePomo'))
+    $('ePomo').onclick = () => {
+      sv()
+      closeSheet()
+      pomodoroFor(it)
+    }
   $('cxTop').onclick = () => $('cx').click()
   $('cx').onclick = () => {
     sv()
@@ -756,6 +765,8 @@ export function openLeaf(it: Item) {
         tx('or swipe the task sideways') +
         '</small></button><button id="lfE">' +
         tx('Change this task') +
+        '</button><button id="lfP">▶ ' +
+        pomoForLabel() +
         '</button>'
       : '') +
     '<button id="cx">' +
@@ -771,6 +782,7 @@ export function openLeaf(it: Item) {
       }
   }
   act('lfU', () => undo(it))
+  act('lfP', () => pomodoroFor(it))
   act('lfL', () => $('plist').hidden && $('lvB').click())
   act('lfD', () => (isR ? repDone(it) : markDone(it)))
   const e = document.getElementById('lfE')

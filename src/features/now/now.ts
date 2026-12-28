@@ -47,6 +47,7 @@ import {
   requestNotificationPermissionOnce,
   syncTabTitle,
 } from './alerts'
+import { pomoForLabel, pomodoroFor } from '../pomodoro/pomodoro'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
@@ -653,7 +654,9 @@ function renderFullNow(
     '</p>' +
     (isR ? repBarHTML(c) : isCnt ? nowCounterHTML(c) : hasC ? nowChecksHTML(c) : '') +
     kit(c) +
-    '</div><div class="nr">' +
+    '<button type="button" class="npomo" id="nPomo">▶ ' +
+    pomoForLabel() +
+    '</button></div><div class="nr">' +
     '<div class="ringbox" id="rb"><svg viewBox="0 0 220 220" id="ticks">' +
     DIAL_TICKS_SVG +
     '<path class="hv" id="hv" d="M104 -2 L116 -2 L110 9 Z"/></svg><div class="tip" id="tip"></div>' +
@@ -716,6 +719,7 @@ function renderFullNow(
   if ($('nowT')) $('nowT').onclick = toggleNow
   if ($('pEdit')) $('pEdit').onclick = () => setMode('edit')
   if ($('pAdd')) $('pAdd').onclick = () => openAdd(spontaneousAfterId(D().items, c.id))
+  $('nPomo').onclick = () => pomodoroFor(c)
   bindRing(c)
   setTicks(rem)
   $('skip').onclick = openSkip

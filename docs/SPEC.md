@@ -107,6 +107,12 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 
 **Timer:** a HUD dial with a 60-minute face. Clicking the dial sets the length but **does not start** the timer; a separate button starts it.
 
+**Pomodoro:** the button in the top bar opens it, on any day, with or without a plan. 25 minutes of focus, 5 of break, and a long break of 15 after 4 rounds; all four numbers are editable (`Settings.pomo`).
+- It can be started for a task from the task's edit sheet, the list's editor, the full NOW card, or a tapped task in play mode. The task is only a label: the Pomodoro never ticks a task or moves the plan.
+- A break starts by itself the moment the focus round ends. After a break it waits for a tap.
+- One minute before the end of a round or break there is a chime and a notification, and at the end an alarm and a notification.
+- The countdown shows in the tab title and in the top bar. It is counted from timestamps, and a worker keeps it ticking in a background tab. A round that ended while doneby was closed is caught up quietly.
+
 **Footer:** `© 2026 sumafujiko · github ↗`
 
 **Motion:**
@@ -126,7 +132,7 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 The field-by-field shapes live in `src/core/types.ts` (Day, Item, Settings, Timer) and the file format in `src/core/format.ts` and `schema/doneby.schema.json`. The rules that matter:
 
 - **In the Claude artifact:** the `db` capability, with documents `days/YYYY-MM-DD` and `settings/main`. **Outside Claude:** `localStorage`. Everything goes through `src/core/store.ts`.
-- Keys never change: `dp-YYYY-MM-DD` (a day), `dp-settings`, `dp-timer`. Field names and card keys (`brk`, `shower`, `read`…) never change either; new data is added beside the old.
+- Keys never change: `dp-YYYY-MM-DD` (a day), `dp-settings`, `dp-timer`, `dp-pomo` (the Pomodoro timer, not in backups). Field names and card keys (`brk`, `shower`, `read`…) never change either; new data is added beside the old.
 - `wokeAt` (woke up) and `startedAt` (started the day) are separate, so a late start isn't a late wake-up.
 - Reps change only through `src/core/reps.ts`. Old days that break the rep rules are repaired on load (`src/core/migrate.ts`).
 
