@@ -141,7 +141,7 @@ test('toggleCheck is a no-op on dropped cards and rep cards', () => {
   assert.equal(toggleCheck(rep, 0), 'none')
 })
 
-test('format checkFile accepts valid checks on PlanItem and rejects non-string lists', () => {
+test('format checkFile accepts valid checks on PlanItem and leaves out what is not a list', () => {
   const ok = checkFile({
     doneby: 1,
     plan: { items: [{ name: 'Prep', minutes: 15, checks: ['Step 1', 'Step 2'] }] },
@@ -150,7 +150,9 @@ test('format checkFile accepts valid checks on PlanItem and rejects non-string l
 
   const bad = checkFile({
     doneby: 1,
-    plan: { items: [{ name: 'Prep', minutes: 15, checks: [123] }] },
+    plan: { items: [{ name: 'Prep', minutes: 15, checks: 123 }] },
   })
-  assert.equal(bad.ok, false)
+  assert.equal(bad.ok, true)
+  assert.equal(bad.notes.length, 1)
+  assert.equal(bad.file!.plan!.items[0].checks, undefined)
 })

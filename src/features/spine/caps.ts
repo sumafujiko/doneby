@@ -246,6 +246,7 @@ function inlineTime(
 }
 /** Wake-up node tap: inline plan-start entry in Edit mode before the day starts, else the wake-up sheet. */
 export function wakeTap() {
+  if (isViewingPast()) return
   const d = D()
   if (isPlay() || d.startedAt) return openWake()
   inlineTime(
@@ -263,6 +264,7 @@ export function wakeTap() {
 }
 /** Bedtime node tap: inline entry in Edit mode, else the bedtime sheet. */
 export function bedTap() {
+  if (isViewingPast()) return
   if (isPlay()) return openBed()
   const bed = bedOf(D())
   inlineTime($('capB'), bed ? hm(bed) : '', tx('Bedtime'), setBed)

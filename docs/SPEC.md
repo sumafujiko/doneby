@@ -30,14 +30,16 @@ This is the source of truth for how doneby should behave and look. It was writte
 
 ## 3. Default plan for a new user
 
-`wake up` (a fixed node at the top of the spine) → *(empty)* → `finish` (a fixed node at the bottom). A new day, and a reset one, starts with no activities: the plan shows one big dot-matrix call to action, **WHAT'S YOUR FIRST TASK?**, which opens Add; the first leaf boops out of the spine and the tree takes over. If a day is saved (Settings → save today as my day), a quiet `or start from your saved day` loads it. Nothing is added by itself (no Breakfast).
+`wake up` (a fixed node at the top of the spine) → **Breakfast** → `finish` (a fixed node at the bottom). Only the very first day starts this way (`STARTER` in `src/core/content.ts`), also when setup is skipped. Every later new day, and a reset one, starts with no activities: the plan shows one call to action that opens Add, plus **Paste a plan from an AI** and **Copy a planning prompt**. If a day is saved (Settings → save today as my day), a quiet `or start from your saved day` loads it.
+
+Past days are read-only: nothing on them can be ticked, moved or edited. The one exception is importing a file for that day (for example a day you exported), which shows its changes first and can be undone.
 
 - The wake node is the start button (there is no separate *Start day* button). Before the day starts it gently pulses and says "tap when you're ready". Tapping it opens *Ready to begin?* with **Start now** and an optional **I woke up at __**. Wake time (`wokeAt`) and start time (`startedAt`) are separate, so a late start doesn't count as a late wake-up. After starting, tapping it again lets you fix the wake time.
 - Under the wake node: `woke HH:MM · avg HH:MM`. The average is over the **last 7 days before today** that have a wake time, read from the days saved on this device.
 - The finish node shows the projected end time.
 - Below finish sits an optional, faded **`awake/by`** bedtime node (dashed diamond). Tap it to set tonight's bedtime (saved per day as `bed`; times before wake-up count as after midnight). It shows the bedtime and the free time left after you're done, or `over` in the accent colour.
 - Everything else comes from the **Add** sheet, which has two groups:
-  - **general:** Breakfast, Shower, Meditation, Morning walk, Reading (3×25 reps), Lunch, Coffee, Dinner, Cooking & shopping, Run, Gym, Free time, Fun reading.
+  - **general:** the core activities that ship with the app (walk, shower, meal or cooking, meditation, reading, fun reading, Anki, language output, project work, job search, exercise; `CORE_IDS` in `src/core/content.ts`) and the older built-ins (breakfast, lunch, coffee, dinner, cooking & shopping, run, gym, free time).
   - **yours:** anything the user types under "or your own". It is saved in `set.lib` for next time.
 
 ## 4. Layout and design language
@@ -128,7 +130,7 @@ The field-by-field shapes live in `src/core/types.ts` (Day, Item, Settings, Time
 - `wokeAt` (woke up) and `startedAt` (started the day) are separate, so a late start isn't a late wake-up.
 - Reps change only through `src/core/reps.ts`. Old days that break the rep rules are repaired on load (`src/core/migrate.ts`).
 
-Settings also has: **Reset today** (also `↺ reset today` in the plan header in edit mode; asks first; today starts empty again; coffee, notes, past days, the log, modules and saved plans stay), **Save today as my day**, **Try the fresh start**, and **Export** (JSON, Markdown, coffee CSV).
+Settings also has: **Reset today** (also `↺ reset today` in the plan header in edit mode; asks first; today starts empty again; coffee, notes, past days, the log, modules and saved plans stay), **Save today as my day**, **Try the fresh start**, and **Import and export**: a day or everything as a file that can be imported again (format: `SCHEMA.md`), Markdown, and coffee CSV. An import shows what changes first, keeps what is done, and can be undone.
 
 ## 6. Roadmap (agreed order)
 

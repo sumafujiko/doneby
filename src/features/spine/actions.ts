@@ -29,6 +29,7 @@ export function resetToTodo(it: Item) {
     it.repsDone = 0
     it.repLog = []
   }
+  if (it.goal) it.count = 0
 }
 
 /** Snapshot XP before completing `it` (handles `toggleCheck` setting `status = 'done'` right before `markDone`). */

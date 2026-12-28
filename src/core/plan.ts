@@ -5,7 +5,7 @@ import { DEF } from './content'
 import { S } from './state'
 import { langId } from './i18n'
 import { txt } from './texts'
-import { atDate, pad, today } from './time'
+import { atDate, pad, today, timeOn } from './time'
 import { dayKey, readJSON } from './backend'
 import { shiftDate } from './history'
 import { carryOver, type RollDay } from './dayroll'
@@ -28,9 +28,10 @@ import {
 
 /**
  * Today's live date: the day this page was opened on, or yesterday's while a plan started then is still under way
- * (nights and late evenings run past midnight; see core/dayroll.ts). The app keeps working on it until reload.
+ * (nights and late evenings run past midnight; see core/dayroll.ts). The app keeps working on it until reload; app.ts
+ * reloads an idle page once this day is over, so a tab left open overnight wakes up on the new day.
  */
-export const LIVE_DATE = (() => {
+export const openingDate = (): string => {
   const d = new Date()
   d.setDate(d.getDate() - 1)
   const y = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
@@ -40,7 +41,8 @@ export const LIVE_DATE = (() => {
     /* unreadable: open today */
   }
   return today()
-})()
+}
+export const LIVE_DATE = openingDate()
 
 /** Backwards-compatible alias for today's live date. */
 export const DATE = LIVE_DATE
@@ -65,7 +67,8 @@ export const isViewingTomorrow = () => viewDate() === tomorrowDate()
 export const isViewingPast = () => viewDate() < LIVE_DATE
 
 /** A day item from a template. `used` keeps ids unique within the day. */
-export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
+/** A task from a template. Its fixed time needs a `date` to land on. */
+export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
   const k = t.k || 'c'
   const it: Item = {
     id: t.k && !used.has(t.k) ? t.k : uid(),
@@ -89,6 +92,14 @@ export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
   if (t.rest != null) it.rest = t.rest
   if (t.group) it.group = t.group
   if (t.rar) it.rar = t.rar
+  if (t.tag) it.tag = t.tag
+  if (t.tagUrl) it.tagUrl = t.tagUrl
+  if (t.atHm && date) it.at = timeOn(t.atHm, date)
+  if (t.type && t.type !== 'timer') it.type = t.type
+  if (t.goal) {
+    it.goal = t.goal
+    if (t.unit) it.unit = t.unit
+  }
   if (t.checks && t.checks.length && !it.reps && k !== 'read') {
     const ch = t.checks
       .map(s => s.trim())
@@ -99,9 +110,9 @@ export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
   used.add(it.id)
   return it
 }
-export const fromTpl = (tpl: CardTpl[]) => {
+export const fromTpl = (tpl: CardTpl[], date?: string) => {
   const used = new Set<string>()
-  return tpl.map(t => mkFrom(t, used))
+  return tpl.map(t => mkFrom(t, used, date))
 }
 
 /** The day's bedtime: its own, or the usual one from Settings (supporting past-midnight bedtimes like 01:00/02:00). */

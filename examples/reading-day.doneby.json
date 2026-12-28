@@ -1,5 +1,5 @@
 {
-  "doneby": 1,
+  "doneby": 2,
   "kind": "plan",
   "note": "Example: a reading day. Built-in modules plus one new module (flashcards) defined in this file.",
   "modules": [
@@ -19,7 +19,7 @@
     "items": [
       { "module": "brk" },
       { "module": "walk" },
-      { "module": "read", "reps": 3, "minutes": 25, "values": { "book": "To Kill a Mockingbird" } },
+      { "module": "read", "reps": 3, "minutes": 25, "values": { "book": "Example Book" } },
       { "module": "lunch" },
       { "module": "flashcards", "values": { "deck": "Spanish verbs" } },
       { "module": "shower" },

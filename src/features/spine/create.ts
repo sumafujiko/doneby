@@ -231,7 +231,7 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl) {
 
 /** Build the General + Personal tab panels for the draft activity-picker bubble and collect indexed choices. */
 function buildBubbleHTML(pool: CardTpl[]): string {
-  const { gen, mods, lib } = addChoices()
+  const { core, moreBuiltins, mods, lib } = addChoices()
   const tile = (t: CardTpl) => {
     pool.push(t)
     return (
@@ -254,15 +254,7 @@ function buildBubbleHTML(pool: CardTpl[]): string {
         ts.map(tile).join('') +
         '</div></div>'
       : ''
-  const cats = CATS.map(c => c[0]).concat('Other')
-  const general = cats
-    .map(c =>
-      group(
-        c,
-        gen.filter(t => catOf(t) === c),
-      ),
-    )
-    .join('')
+  const general = group('Core activities', core) + group('More built-in', moreBuiltins)
   const personal =
     group('Your activities', mods) + group('Your tasks', lib) ||
     '<p class="bnone">' +

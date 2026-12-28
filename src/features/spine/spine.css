@@ -1326,8 +1326,8 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: calc(50% - 50vw);
-    right: calc(50% - 50vw);
+    left: 0;
+    right: 0;
     z-index: 3;
     pointer-events: none;
   }
@@ -1380,9 +1380,9 @@
     color: var(--confirm);
     background: color-mix(in srgb, var(--confirm) 10%, transparent);
   }
-  /* Activity view runs wake up -> finish only: no free stretch, no bedtime */
+  /* Activity view still shows bedtime cleanly below done/ so users always see how the day fits */
   body.zoomFit #capB {
-    display: none;
+    margin-top: 34px;
   }
   /* the root artwork at bedtime melts into the page's bottom gradient */
   .capB > .capRoots {
@@ -2610,7 +2610,8 @@
     font-size: 13px;
   }
   .row.minor .tm .ln {
-    display: none;
+    font-size: 10px;
+    line-height: 1.1;
   }
   .row.minor > .it > .tm,
   .row.minor > .it > button.h,
@@ -4491,5 +4492,89 @@
     .nowc.readyPlay .rpActs .p {
       flex: 1 1 auto;
     }
+  }
+
+  /* distinct task-type accents & counter progress on spine leaves */
+  .row[data-type='tick']:not(.done) > .it {
+    border-left: 3px solid color-mix(in srgb, var(--confirm) 75%, var(--line));
+  }
+  .row[data-type='counter']:not(.done) > .it {
+    border-left: 3px solid color-mix(in srgb, #e5a120 80%, var(--line));
+  }
+  .subs.cnt {
+    display: grid;
+    gap: 5px;
+    margin-top: 4px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .cntHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cntVal {
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .cntActs {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .cntBtn {
+    min-height: 26px;
+    min-width: 32px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .cntBtn.p {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .cntBtn:disabled {
+    opacity: 0.35;
+  }
+  .cntTrack {
+    height: 6px;
+    background: var(--sf2);
+    border: 1px solid var(--line);
+  }
+  .cntTrack i {
+    display: block;
+    height: 100%;
+    background: #e5a120;
+    transition: width 0.2s steps(4, end);
+  }
+  .row.done .cntTrack i {
+    background: var(--confirm);
+  }
+
+  /* empty-day AI import & prompt buttons */
+  .emptyAi {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 4px 0;
+  }
+  .empty .loadP.pAi {
+    border-style: solid;
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .empty .loadP.pAi:hover,
+  .empty .loadP.pAi:focus-visible {
+    background: var(--acc);
+    color: var(--on);
   }
 }

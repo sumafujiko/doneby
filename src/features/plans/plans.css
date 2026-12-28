@@ -328,7 +328,7 @@
   }
   .geAddRow {
     display: grid;
-    grid-template-columns: 38px minmax(0, 1fr) 54px 72px auto;
+    grid-template-columns: 38px minmax(0, 1fr) 54px minmax(88px, auto) auto;
     gap: 5px;
     margin: 4px 0 10px;
   }

@@ -1,20 +1,43 @@
-// Import and export in the doneby format: the import sheet (paste, open, drop), downloads, and copy-for-AI.
-import type { DonebyFile } from '../../core/format'
-import type { Day, Status } from '../../core/types'
-import { checkFile, parseLoose } from '../../core/format'
-import { allFile, dayFile, importFile, modulesFile, planTemplates, previewEnd } from '../../core/exchange'
+// Import and export in the doneby format: the import sheet (paste, open, drop) with its preview, downloads, and the
+// texts for an AI. What an import does is worked out in core/exchange.ts; this file shows it.
+import type { Change } from '../../core/apply'
+import type { DonebyFile, Module, Note } from '../../core/format'
+import type { Day, Item, Status } from '../../core/types'
+import { checkFile } from '../../core/format'
+import {
+  allDays,
+  allFile,
+  applyImport,
+  compareWithDevice,
+  dayFile,
+  fileActivities,
+  likelyTarget,
+  planForAI,
+  planningModules,
+  previewImport,
+  readBackup,
+  restoreBackup,
+  targetDay,
+  type Backup,
+  type Target,
+} from '../../core/exchange'
+import { isBlankDay } from '../../core/backup'
 import { planningPrompt, GUIDE_URL } from '../../core/prompt'
-import { valueText } from '../../core/modules'
-import { D, DATE, bedOf, dayAnchor, dur, gap, isRep, mkFrom, title } from '../../core/plan'
-import { dayPlanExport } from '../../core/dayPlan'
+import { readText } from '../../core/repair'
+import { sizeName, valueText } from '../../core/modules'
+import { D, DATE, LIVE_DATE, isRep, liveDay, title, tomorrowDate, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
-import { listDays, save, saveSet } from '../../core/store'
-import { hm } from '../../core/time'
+import { typeOf } from '../../core/taskType'
+import { listDays } from '../../core/store'
+import { hm, parseLocalDate } from '../../core/time'
 import { $, esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
+import { render } from '../render'
 import { md } from '../settings/settings'
-import { box, closeSheet, openSheet } from '../sheets/sheet'
-import { tx } from '../settings/lang'
+import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
+import { showNote } from '../spine/rowfx'
+import { navigateDay } from '../spine/scale'
+import { shortDay, tx } from '../settings/lang'
 
 /** Save a text file: the Claude artifact's downloads, else a normal browser download. */
 export async function downloadText(name: string, text: string, type = 'application/json') {
@@ -50,46 +73,62 @@ const copy = async (text: string, btn: HTMLElement | null, label = tx('Copied') 
 }
 
 // ---- export ----
-export const exportToday = () =>
-  downloadText('doneby ' + DATE + '.doneby.json', JSON.stringify(dayFile(), null, 2))
+const dayName = (d: Day) =>
+  S.drafting && d === S.draft ? 'doneby plan.doneby.json' : 'doneby ' + d.date + '.doneby.json'
+const fileText = (d: Day) => JSON.stringify(dayFile(d), null, 2)
+
+export const exportToday = () => {
+  const d = liveDay()
+  return downloadText('doneby ' + d.date + '.doneby.json', JSON.stringify(dayFile(d), null, 2))
+}
 export async function exportAll() {
-  let days = listDays()
-  const d = D()
+  let days = allDays()
   if (S.db) {
     try {
       const q = await S.db.collection('days').get()
-      const remote: Day[] = q.docs.map((x: any) => x.data())
-      const by = new Map(days.map(x => [x.date, x]))
-      remote.forEach(x => {
-        if (x && x.date) by.set(x.date, x)
+      const by = new Map<string, Day>()
+      q.docs.forEach((x: any) => {
+        const d = x.data() as Day
+        if (d && d.date) by.set(d.date, d)
       })
-      days = [...by.values()]
+      for (const d of days) if (!by.has(d.date) || S.days.has(d.date)) by.set(d.date, d)
+      days = [...by.values()].sort((a, b) => (a.date < b.date ? -1 : 1))
     } catch (e) {}
   }
-  days = days
-    .filter(x => x.date !== DATE)
-    .concat([JSON.parse(JSON.stringify(d))])
-    .sort((a, b) => (a.date < b.date ? -1 : 1))
   return downloadText('doneby export ' + DATE + '.doneby.json', JSON.stringify(allFile(days), null, 2))
 }
 /** Today for an AI: the readable summary plus the file. */
-export const copyTodayForAI = (btn: HTMLElement) =>
-  copy(
-    md() +
+export const copyTodayForAI = (btn: HTMLElement) => {
+  const d = liveDay()
+  return copy(
+    md(d) +
       '\n\nThe same day as a doneby file (format: ' +
       GUIDE_URL +
       '):\n```json\n' +
-      JSON.stringify(dayFile(), null, 1) +
+      JSON.stringify(dayFile(d), null, 1) +
       '\n```\n',
     btn,
   )
-/** A prompt to plan a day with an AI, with my modules and the last week. */
+}
+
+/** The day the prompt plans: the one on screen, or today when that is a past day. */
+const promptTarget = (): Target => (S.drafting ? 'draft' : viewDate() > LIVE_DATE ? viewDate() : LIVE_DATE)
+function promptText() {
+  const target = promptTarget(),
+    date = target === 'draft' ? '' : target
+  return planningPrompt({
+    day: date && parseLocalDate(date).toLocaleDateString('en-GB', { weekday: 'long' }) + ' ' + date,
+    now: date === LIVE_DATE ? hm(Date.now()) : '',
+    wake: S.set.wakeTime,
+    bed: S.set.bedtime,
+    modules: planningModules(),
+    plan: planForAI(target),
+    recent: recentDays(7),
+  })
+}
+/** The prompt that turns a loose description of a day into a plan, with my activities, plan and last week. */
 export const copyPlanningPrompt = (btn: HTMLElement) =>
-  copy(
-    planningPrompt(modulesFile(), recentDays(7)),
-    btn,
-    tx('Copied') + ' ' + PX_CHECK + ' ' + tx('now paste it into your AI'),
-  )
+  copy(promptText(), btn, tx('Copied') + ' ' + PX_CHECK + ' ' + tx('now paste it into your AI'))
 
 function recentDays(n: number) {
   return listDays()
@@ -98,7 +137,7 @@ function recentDays(n: number) {
     .map(d => {
       const part = (s: Status) =>
         d.items
-          .filter(i => i.status === s)
+          .filter(i => i.status === s && !i.draft)
           .map(
             i =>
               title(i) +
@@ -110,6 +149,7 @@ function recentDays(n: number) {
       const dn = part('done'),
         dr = part('dropped'),
         nr = part('todo')
+      if (!dn && !dr && !nr) return ''
       return (
         '- ' +
         d.date +
@@ -120,167 +160,526 @@ function recentDays(n: number) {
         (nr ? '; not reached ' + nr : '')
       )
     })
+    .filter(Boolean)
     .join('\n')
 }
 
-// ---- import ----
-let parsed: DonebyFile | null = null
+// ---- import: the sheet ----
+/** What is in the box. Kept when the sheet closes by accident, until it is imported. */
+let typed = ''
+/** The choices made in the preview. */
+const pick = { target: null as Target | null, startNow: false, mods: false, days: false, settings: false }
+let file: DonebyFile | null = null
+let backup: Backup | null = null
+let notes: Note[] = []
+
+/** The welcome page, the first setup or a preview is in the way: importing would happen out of sight. */
+const busy = () =>
+  !!document.getElementById('landing') ||
+  (!sheet.hidden && box.classList.contains('obBox')) ||
+  S.onboardingReplay ||
+  S.preview
+let waiting: string | null = null
+function whenFree(text: string) {
+  const first = waiting === null
+  waiting = text
+  showNote(tx('Your plan is kept. It opens after this.'))
+  if (!first) return
+  const timer = setInterval(() => {
+    // also wait for a sheet that is still closing: it would take the new one with it
+    if (busy() || !sheet.hidden || waiting === null) return
+    clearInterval(timer)
+    const t = waiting
+    waiting = null
+    openImport(t)
+  }, 400)
+}
+
 export function openImport(text?: string) {
-  parsed = null
+  if (text && busy()) return whenFree(text)
+  if (text) typed = text
+  box.classList.remove('obBox')
   box.innerHTML =
-    '<h4>' +
+    '<div class="iBox"><h4>' +
     tx('Import a plan') +
-    '</h4><p class="hint">' +
-    tx('Paste a doneby file from an AI, or open one.') +
-    ' <button class="lnk2" id="iHow">' +
+    '</h4><p class="iHint">' +
+    tx('Paste an AI’s answer, or open a doneby file.') +
+    '</p><details class="iHow"><summary>' +
     tx('How to ask an AI') +
-    '</button></p>' +
-    '<textarea class="itx" id="iT" rows="7" spellcheck="false" placeholder=\'{"doneby": 1, "plan": {"items": [...]}}\' aria-label="' +
-    tx('doneby file') +
-    '"></textarea>' +
-    '<div class="iRow"><button id="iOpen">' +
+    '</summary><ol><li>' +
+    tx('Copy the prompt and paste it into any AI.') +
+    '</li><li>' +
+    tx('Describe your day in your own words.') +
+    '</li><li>' +
+    tx('Copy its answer and paste it here.') +
+    '</li></ol><button id="iHow">' +
+    tx('Copy the prompt') +
+    '</button></details><textarea class="itx" id="iT" rows="5" spellcheck="false" placeholder="' +
+    tx('Paste here') +
+    '" aria-label="' +
+    tx('An AI’s answer or a doneby file') +
+    '"></textarea><div class="iRow"><button id="iOpen">' +
     tx('Open a file…') +
-    '</button><input type="file" id="iF" accept=".json,application/json" hidden></div>' +
-    '<div id="iOut" class="iOut" aria-live="polite"></div>' +
-    '<div class="opts"><button class="p" id="iRep" disabled>' +
-    tx('Replace today') +
-    '<small>' +
-    tx('coffee and notes stay') +
-    '</small></button><button id="iApp" disabled>' +
-    tx('Add to the end of today') +
-    '</button><button id="cx">' +
-    tx('Cancel') +
-    '</button></div>'
+    '</button><button id="iClr" hidden>' +
+    tx('Clear') +
+    '</button><input type="file" id="iF" accept=".json,.txt,.md,application/json,text/plain" hidden></div>' +
+    '<div id="iOut" class="iOut" aria-live="polite"></div><div class="iActs" id="iActs"></div></div>'
   openSheet()
   const ta = $('iT')
   let tm = 0
   ta.oninput = () => {
+    typed = ta.value
     clearTimeout(tm)
-    tm = setTimeout(() => check(ta.value), 250)
+    tm = window.setTimeout(() => check(typed), 250)
+  }
+  const set = (t: string) => {
+    ta.value = typed = t
+    check(t)
   }
   $('iOpen').onclick = () => $('iF').click()
   $('iF').onchange = async () => {
     const f = $('iF').files![0]
-    if (f) {
-      ta.value = await f.text()
-      check(ta.value)
-    }
+    if (f) set(await f.text())
+  }
+  $('iClr').onclick = () => {
+    set('')
+    ta.focus()
   }
   $('iHow').onclick = () => copyPlanningPrompt($('iHow'))
-  let armed = false
-  $('iRep').onclick = () => {
-    const d = D()
-    if (!armed && (d.startedAt || d.items.some(i => i.status !== 'todo'))) {
-      armed = true
-      $('iRep').innerHTML =
-        tx('Tap again') + '<small>' + tx('today’s ticks and timer are replaced') + '</small>'
-      return
-    }
-    apply('replace')
-  }
-  $('iApp').onclick = () => apply('append')
-  $('cx').onclick = closeSheet
-  if (text) {
-    ta.value = text
-    check(text)
-  } else ta.focus()
+  set(typed)
+  if (!typed) ta.focus()
 }
+
+const lead = (s: string) => '<p class="iSum">' + s + '</p>'
+const noteLine = (n: Note) => '<li>' + esc(tx(n.text, n.vars)) + '</li>'
+
 function check(text: string) {
-  const out = $('iOut'),
-    rep = $('iRep'),
-    app = $('iApp')
-  parsed = null
-  rep.disabled = app.disabled = true
-  if (!text.trim()) {
-    out.innerHTML = ''
-    return
-  }
-  let x
-  try {
-    x = parseLoose(text)
-  } catch (e) {
-    out.innerHTML =
-      '<p class="iErr">' +
-      tx('This is not a readable file: {why}', { why: esc((e as Error).message) }) +
-      '</p>'
-    return
-  }
-  const r = checkFile(x)
+  file = backup = null
+  notes = []
+  Object.assign(pick, { target: null, startNow: false, mods: false, days: false, settings: false })
+  $('iClr').hidden = !text
+  $('iT').parentElement!.classList.toggle('ok', false)
+  $('iOut').innerHTML = ''
+  actions([])
+  if (!text.trim()) return
+  const read = readText(text),
+    r = checkFile(read.value)
   if (!r.ok) {
-    out.innerHTML =
+    $('iOut').innerHTML =
       '<p class="iErr">' +
-      tx('This file needs fixing:') +
+      tx('This can’t be imported yet.') +
       '</p><ul class="iErrs">' +
-      r.errors
-        .slice(0, 12)
-        .map(e => '<li>' + esc(e) + '</li>')
-        .join('') +
-      '</ul><p class="hint">' +
-      tx('Tip: paste these lines back to the AI that wrote it.') +
-      '</p>'
+      r.problems.slice(0, 12).map(noteLine).join('') +
+      '</ul>' +
+      (r.problems.length && read.value !== undefined
+        ? lead(tx('Tell the AI what is missing and paste its new answer.'))
+        : lead(tx('A plan starts with { and ends with }. Copy the AI’s whole answer.')))
     return
   }
-  parsed = r.file!
-  const f = parsed,
-    mods = f.modules || []
-  let h = ''
+  file = r.file!
+  if (read.cut)
+    notes.push({
+      kind: 'warn',
+      text: tx('The answer was cut off: check the last tasks, some may be missing.'),
+    })
+  if (read.several)
+    notes.push({ kind: 'warn', text: tx('There were several plans in the text: this is the last one.') })
+  if (read.repaired) notes.push({ kind: 'fix', text: tx('Small mistakes in the file were repaired.') })
+  notes.push(...r.notes)
+  $('iT').parentElement!.classList.toggle('ok', true)
+  if (Array.isArray(file.days)) {
+    backup = readBackup(file)
+    // a device nobody has used yet takes everything as it is
+    pick.settings = !allDays().some(d => !isBlankDay(d))
+    return drawBackup()
+  }
+  if (file.plan) pick.target = likelyTarget(file)
+  draw()
+}
+
+type Act = { id: string; label: string; small?: string; main?: boolean; off?: boolean; go: () => void }
+function actions(list: Act[]) {
+  $('iActs').innerHTML =
+    list
+      .map(
+        a =>
+          '<button id="' +
+          a.id +
+          '"' +
+          (a.main ? ' class="p"' : '') +
+          (a.off ? ' disabled' : '') +
+          '>' +
+          a.label +
+          (a.small ? '<small>' + a.small + '</small>' : '') +
+          '</button>',
+      )
+      .join('') +
+    '<button id="cx">' +
+    tx('Cancel') +
+    '</button>'
+  for (const a of list) $(a.id).onclick = a.go
+  $('cx').onclick = closeSheet
+}
+
+// ---- import: a plan ----
+const dayLabel = (t: Target) =>
+  t === 'draft'
+    ? tx('plan without a date')
+    : t === LIVE_DATE
+      ? tx('today')
+      : t === tomorrowDate()
+        ? tx('tomorrow')
+        : shortDay(parseLocalDate(t))
+
+const sizeWord = (it: Item) => tx(sizeName(it.w))
+const lenText = (it: Item) =>
+  (isRep(it) ? it.reps + '×' + it.m + 'm' : it.m + 'm') +
+  (typeOf(it) === 'counter' ? ' · ' + it.goal + (it.unit ? ' ' + tx(it.unit) : '') : '')
+
+/** The names of a guessed or changed field, in the app's language. */
+const FIELD_NAMES: Record<string, () => string> = {
+  minutes: () => tx('length'),
+  start: () => tx('start time'),
+  reps: () => tx('sets'),
+  bed: () => tx('bedtime'),
+  gap: () => tx('breaks'),
+  breakbefore: () => tx('breaks'),
+  rest: () => tx('rest'),
+  size: () => tx('size'),
+  goal: () => tx('goal'),
+  name: () => tx('name'),
+  module: () => tx('activity'),
+  wake: () => tx('wake up'),
+  values: () => tx('details'),
+  checks: () => tx('steps'),
+}
+const guessText = (g: string[]) => {
+  const names = [
+    ...new Set(g.map(k => FIELD_NAMES[k.trim().toLowerCase()]?.() ?? k.replace(/^values\./, ''))),
+  ]
+  return tx('guess') + (names.some(Boolean) ? ': ' + names.filter(Boolean).join(', ') : '')
+}
+
+/** What is different about a changed task: "14:00 → 15:00, 45m → 60m". */
+function differences(was: Item, it: Item): string[] {
+  const out: string[] = [],
+    from = (a: string, b: string) => a !== b && out.push(a + ' → ' + b)
+  from(title(was), title(it))
+  if ((was.at || 0) !== (it.at || 0))
+    from(was.at ? hm(was.at) : tx('no fixed time'), it.at ? hm(it.at) : tx('no fixed time'))
+  from(lenText(was), lenText(it))
+  from(sizeWord(was), sizeWord(it))
+  const word = (on: boolean, s: string) => on && out.push(s)
+  const diff = (k: keyof Item) => JSON.stringify(was[k]) !== JSON.stringify(it[k])
+  word(diff('gb') || diff('gbt'), tx('breaks'))
+  word(diff('rest'), tx('rest'))
+  word(diff('values') || diff('tag') || diff('tagUrl'), tx('details'))
+  word(diff('checks'), tx('steps'))
+  word(diff('d'), tx('note'))
+  word(diff('group'), tx('group'))
+  if (it.status === 'done' || diff('repsDone') || diff('count')) out.push(tx('ticks'))
+  return out
+}
+
+function row(c: Change, start?: number) {
+  const it = c.item,
+    diffs = c.was ? differences(c.was, it) : [],
+    tag =
+      c.kind === 'new'
+        ? tx('new')
+        : c.kind === 'changed' && diffs.length
+          ? tx('changed')
+          : c.kind === 'removed'
+            ? tx('removed')
+            : c.kind === 'kept'
+              ? it.status === 'done'
+                ? tx('done')
+                : it.status === 'dropped'
+                  ? tx('skipped')
+                  : tx('kept')
+              : ''
+  const more = [
+    valueText(it),
+    it.checks?.length ? it.checks.map(k => (k.ok ? '✓ ' : '') + k.t).join(', ') : '',
+    it.tag || '',
+    diffs.join(', '),
+  ].filter(Boolean)
+  return (
+    '<li class="i-' +
+    c.kind +
+    '"><b class="iAt' +
+    (it.at ? ' pin' : '') +
+    '">' +
+    (start ? hm(start) : c.kind === 'removed' ? '–' : it.status === 'done' ? '✓' : '') +
+    '</b><span>' +
+    (it.ic ? esc(it.ic) + ' ' : '') +
+    esc(title(it)) +
+    (more.length ? '<i>' + esc(more.join(' · ')) + '</i>' : '') +
+    (c.guessed?.length ? '<i class="iGuess">' + esc(guessText(c.guessed)) + '</i>' : '') +
+    '</span><b>' +
+    esc(lenText(it)) +
+    (tag ? '<small>' + tag + '</small>' : '') +
+    '</b></li>'
+  )
+}
+
+/** On/off line in the preview. */
+const option = (id: string, on: boolean, label: string) =>
+  '<label class="iOpt"><input type="checkbox" id="' +
+  id +
+  '"' +
+  (on ? ' checked' : '') +
+  '><span>' +
+  label +
+  '</span></label>'
+
+function draw() {
+  const f = file!,
+    acts = fileActivities(f)
+  let h = f.note ? '<p class="iNote">' + esc(f.note) + '</p>' : ''
+  const buttons: Act[] = []
   if (f.plan) {
-    const used = new Set<string>(),
-      items = planTemplates(f.plan, mods).map(t => mkFrom(t, used)),
-      g = f.plan.gap ?? gap()
+    const target = pick.target!,
+      p = previewImport(f, { target, mode: 'update', startNow: pick.startNow }),
+      here = targetDay(target).items.some(i => !i.draft && i.status !== 'dropped')
+    const targets = [
+      ...new Set(
+        [S.drafting ? 'draft' : viewDate(), LIVE_DATE, tomorrowDate(), f.plan.date || LIVE_DATE].filter(
+          t => t === 'draft' || t >= LIVE_DATE || t === target || t === f.plan!.date,
+        ),
+      ),
+    ].sort()
     h +=
-      '<ol class="iList">' +
-      items
+      '<div class="chips iDays" role="group" aria-label="' +
+      tx('Which day') +
+      '">' +
+      targets
         .map(
-          it =>
-            '<li><span>' +
-            (it.ic ? esc(it.ic) + ' ' : '') +
-            esc(it.t) +
-            (valueText(it) ? '<i> · ' + esc(valueText(it)) + '</i>' : '') +
-            '</span><b>' +
-            (isRep(it) ? it.reps + '×' + it.m + 'm' : it.m + 'm') +
-            '</b></li>',
+          t =>
+            '<button data-v="' +
+            t +
+            '" aria-pressed="' +
+            (t === target) +
+            '">' +
+            esc(dayLabel(t)) +
+            '</button>',
         )
         .join('') +
-      '</ol>' +
-      '<p class="iSum">' +
-      tx('{n} tasks · done by about {t} if you start now', {
-        n: items.length,
-        t: '<b>' + hm(previewEnd(items, g)) + '</b>',
-      }) +
-      (f.plan.bed ? ' · ' + tx('bed {t}', { t: esc(f.plan.bed) }) : '') +
-      (f.plan.date && f.plan.date !== DATE
-        ? ' · ' + tx('written for {day}, goes into today', { day: esc(f.plan.date) })
-        : '') +
-      '</p>'
-    rep.disabled = app.disabled = false
-  }
-  if (mods.length)
+      '</div>'
+    if (f.plan.date && f.plan.date < LIVE_DATE && target !== f.plan.date)
+      h += lead(tx('The file says {day}.', { day: esc(shortDay(parseLocalDate(f.plan.date))) }))
+    const open = Object.keys(p.starts).length,
+      n = (k: Change['kind']) => p.changes.filter(c => c.kind === k).length
+    h += lead(
+      open
+        ? tx(open === 1 ? '1 task to do · done by {t}' : '{n} tasks to do · done by {t}', {
+            n: open,
+            t: '<b>' + hm(p.end) + '</b>',
+          })
+        : tx('Nothing left to do on this day'),
+    )
+    if (here && n('removed'))
+      h += lead(
+        tx(n('removed') === 1 ? '1 task will be removed' : '{n} tasks will be removed', { n: n('removed') }),
+      )
+    if (f.plan.guessed?.length) h += '<p class="iSum iGuess">' + esc(guessText(f.plan.guessed)) + '</p>'
+    // a start that has already gone by
+    const planned = f.plan.start && target === LIVE_DATE && !p.day.startedAt
+    if (planned && (pick.startNow || (p.day.planStart || 0) < Date.now() - 5 * 60000))
+      h += option('iNow', pick.startNow, tx('Start now instead of {t}', { t: esc(f.plan.start!) }))
+    if (p.warnings.length) h += '<ul class="iWarn">' + p.warnings.map(noteLine).join('') + '</ul>'
+    // kept first, then in the order the day will run, then what goes
+    const at = (c: Change) =>
+      c.kind === 'removed' ? Infinity : c.item.status !== 'todo' ? 0 : (p.starts[c.item.id] ?? 1)
     h +=
-      '<p class="iSum">' +
-      tx(f.plan ? 'Also saves {n} activities' : 'Saves {n} activities', { n: mods.length }) +
-      ': ' +
-      mods.map(m => esc(m.name)).join(', ') +
-      '</p>'
-  if (!f.plan && mods.length) {
-    app.disabled = false
-    app.textContent = tx('Save the activities')
+      '<ol class="iList">' +
+      p.changes
+        .slice()
+        .sort((a, b) => at(a) - at(b) || 0)
+        .map(c => row(c, c.kind === 'removed' ? undefined : p.starts[c.item.id]))
+        .join('') +
+      '</ol>'
+    const go = (mode: 'update' | 'append') => () => finish(target, mode)
+    buttons.push({
+      id: 'iRep',
+      main: true,
+      label: here ? tx('Update the plan') : tx('Use this plan'),
+      small: here ? tx('what is done stays done') : undefined,
+      go: go('update'),
+    })
+    if (here) {
+      const a = previewImport(f, { target, mode: 'append', startNow: pick.startNow })
+      buttons.push({
+        id: 'iApp',
+        label: tx('Add to the end'),
+        small: tx('done by {t}', { t: hm(a.end) }),
+        go: go('append'),
+      })
+    }
   }
-  if (!f.plan && !mods.length)
-    h += '<p class="iErr">' + tx('There is no plan in this file to put into today.') + '</p>'
-  out.innerHTML = h
+  if (acts.fresh.length)
+    h += lead(tx('New activities: {names}', { names: esc(acts.fresh.map(m => m.name).join(', ')) }))
+  if (acts.differ.length)
+    h += option(
+      'iMods',
+      pick.mods,
+      tx('Also change these activities of yours: {names}', {
+        names: esc(acts.differ.map(m => m.name).join(', ')),
+      }),
+    )
+  if (!f.plan) {
+    const none = !acts.fresh.length && !(acts.differ.length && pick.mods)
+    if (!acts.fresh.length && !acts.differ.length) h += lead(tx('You already have these activities.'))
+    buttons.push({
+      id: 'iRep',
+      main: true,
+      off: none,
+      label: tx('Save the activities'),
+      go: () => finish(null),
+    })
+  }
+  h += noteList()
+  $('iOut').innerHTML = h
+  actions(buttons)
+  $('iOut')
+    .querySelectorAll<HTMLElement>('.iDays button')
+    .forEach(b => {
+      b.onclick = () => {
+        pick.target = b.dataset.v!
+        draw()
+        $('iOut').querySelector<HTMLElement>('.iDays [aria-pressed="true"]')?.focus()
+      }
+    })
+  bindOption('iNow', on => (pick.startNow = on), draw)
+  bindOption('iMods', on => (pick.mods = on), draw)
 }
-function apply(mode: 'replace' | 'append') {
-  if (!parsed) return
-  importFile(parsed, mode)
-  if (parsed.modules && parsed.modules.length) saveSet()
-  if (parsed.plan) {
-    if (mode === 'replace') $('list').innerHTML = ''
-    save()
-  }
-  S.pendingRender = true
+function bindOption(id: string, set: (on: boolean) => void, redraw: () => void) {
+  const el = document.getElementById(id) as HTMLInputElement | null
+  if (el)
+    el.onchange = () => {
+      set(el.checked)
+      redraw()
+      document.getElementById(id)?.focus()
+    }
+}
+/** What was repaired or left out: open when something is missing, folded when it was only tidied. */
+function noteList() {
+  if (!notes.length) return ''
+  const lost = notes.some(n => n.kind !== 'fix')
+  return (
+    '<details class="iFix"' +
+    (lost ? ' open' : '') +
+    '><summary>' +
+    tx(notes.length === 1 ? '1 note about the file' : '{n} notes about the file', { n: notes.length }) +
+    '</summary><ul>' +
+    notes.slice(0, 40).map(noteLine).join('') +
+    '</ul></details>'
+  )
+}
+
+function finish(target: Target | null, mode: 'update' | 'append' = 'update') {
+  const f = file!,
+    acts = fileActivities(f),
+    mods: Module[] = acts.fresh.concat(pick.mods ? acts.differ : [])
+  // worked out again: the clock has moved since the preview was drawn
+  const p = target ? previewImport(f, { target, mode, startNow: pick.startNow }) : null
+  const undo = applyImport(target ?? LIVE_DATE, p, mods, navigateDay)
+  typed = ''
+  redraw()
   closeSheet()
+  undoToast(p ? tx('Plan imported') : tx('Activities saved'), () => {
+    undo()
+    redraw()
+  })
 }
+function redraw() {
+  $('list').innerHTML = ''
+  S.rowCache.clear()
+  render()
+}
+/** Like the short Undo note after a swipe, but it stays long enough to look the plan over. */
+function undoToast(msg: string, undo: () => void) {
+  document.getElementById('snipToast')?.remove()
+  const el = document.createElement('div')
+  el.id = 'snipToast'
+  el.className = 'snipToast'
+  el.setAttribute('role', 'status')
+  el.innerHTML = '<span>' + esc(msg) + '</span><button type="button" id="iUndo">' + tx('Undo') + '</button>'
+  document.body.appendChild(el)
+  const timer = setTimeout(() => el.remove(), 15000)
+  el.querySelector('button')!.onclick = () => {
+    clearTimeout(timer)
+    el.remove()
+    undo()
+  }
+}
+
+// ---- import: a backup ----
+function drawBackup() {
+  const b = backup!,
+    d = compareWithDevice(b),
+    all = b.days.length
+  let h =
+    lead('<b>' + tx(all === 1 ? 'A backup with 1 day' : 'A backup with {n} days', { n: all }) + '</b>') +
+    '<ul class="iWarn iPlain">' +
+    [
+      d.added.length && tx('New here: {n}', { n: d.added.length }),
+      d.same && tx('The same here: {n}', { n: d.same }),
+      d.differ.length &&
+        tx('Different here: {n}', { n: d.differ.length }) +
+          ' (' +
+          esc(
+            d.differ
+              .slice(0, 5)
+              .map(x => shortDay(parseLocalDate(x.date)))
+              .join(', '),
+          ) +
+          (d.differ.length > 5 ? '…' : '') +
+          ')',
+    ]
+      .filter(Boolean)
+      .map(s => '<li>' + s + '</li>')
+      .join('') +
+    '</ul>'
+  if (d.differ.length) h += option('iDays', pick.days, tx('Use the backup for days that are different here'))
+  if (d.settingsDiffer) h += option('iSet', pick.settings, tx('Use the settings from the backup'))
+  h += lead(tx('Your saved plans and activities stay. Missing ones are added.')) + noteList()
+  $('iOut').innerHTML = h
+  bindOption('iDays', on => (pick.days = on), drawBackup)
+  bindOption('iSet', on => (pick.settings = on), drawBackup)
+  let armed = false
+  const go = () => {
+    // replacing days can't be undone, so it takes a second tap
+    if (pick.days && d.differ.length && !armed) {
+      armed = true
+      $('iRep').innerHTML =
+        tx('Tap again') +
+        '<small>' +
+        tx(d.differ.length === 1 ? '1 day here is replaced' : '{n} days here are replaced', {
+          n: d.differ.length,
+        }) +
+        '</small>'
+      return
+    }
+    const failed = restoreBackup(b, { replaceDays: pick.days, theirSettings: pick.settings })
+    if (failed.length) {
+      $('iOut').innerHTML =
+        '<p class="iErr">' +
+        tx('This device is out of space: {n} parts of the backup could not be saved. Keep the file.', {
+          n: failed.length,
+        }) +
+        '</p>'
+      return actions([{ id: 'iRep', main: true, label: tx('OK'), go: () => location.reload() }])
+    }
+    typed = ''
+    location.reload()
+  }
+  actions([{ id: 'iRep', main: true, label: tx('Bring it back'), go }])
+}
+
+/** Does pasted text look like a plan? */
+const looksLikePlan = (s: string) =>
+  /[{[]/.test(s) && /["“”'„]?\b(doneby|plan|items|tasks|modules)["“”']?\s*:/.test(s)
 
 /** Drop a file anywhere, or paste a doneby file outside a text box, to import it. */
 export function initImportDrop() {
@@ -299,69 +698,41 @@ export function initImportDrop() {
     const f = e.dataTransfer?.files?.[0]
     if (!f) return
     e.preventDefault()
-    if (!/json$/i.test(f.name) && f.type !== 'application/json') return
+    if (!/\.(json|txt|md)$/i.test(f.name) && !/json|^text\//i.test(f.type))
+      return showNote(tx('doneby can only open .json and text files'))
     openImport(await f.text())
   })
   document.addEventListener('paste', e => {
     const t = e.target as HTMLElement | null
     if (t && t.closest && t.closest('input,textarea,[contenteditable]')) return
     const text = e.clipboardData?.getData('text') || ''
-    if (/"doneby"\s*:/.test(text)) {
+    if (looksLikePlan(text)) {
       e.preventDefault()
       openImport(text)
     }
   })
 }
 
-/** The viewed day's plan as self-describing JSON (wake-up, ordered tasks, finish, bedtime, buffer). */
-export function dayPlanJSON() {
-  const d = D()
-  const plan = dayPlanExport({
-    date: S.drafting ? null : d.date || DATE,
-    items: d.items,
-    anchor: d.startedAt || dayAnchor(d),
-    gap: gap(),
-    bed: bedOf(d),
-    title,
-    minutes: it => (it.status === 'todo' ? dur(it) : it.m),
-  })
-  return JSON.stringify(plan, null, 2)
-}
-
-/** Edit mode's Export Day: download the plan as .json or copy it. */
+/** Edit mode's Export Day: the day on screen, as a file or on the clipboard. */
 export function openExportDay() {
   const d = D()
   box.innerHTML =
     '<h4>' +
     (S.drafting ? tx('Export plan') : tx('Export day')) +
     '</h4><p class="hint">' +
-    tx('As a file: wake-up, tasks in order, finish and bedtime.') +
-    '</p>' +
-    '<div class="opts"><button class="p" id="xdDl">' +
-    tx('Download .json') +
-    '</button>' +
-    '<button id="xdCp">' +
-    tx('Copy JSON') +
+    (S.drafting ? '' : esc(shortDay(parseLocalDate(d.date))) + '. ') +
+    tx('Everything on it. Import the file to get it back, here or on another device.') +
+    '</p><div class="opts"><button class="p" id="xdDl">' +
+    tx('Download the file') +
+    '</button><button id="xdCp">' +
+    tx('Copy it instead') +
     '</button><button id="cx">' +
     tx('Cancel') +
     '</button></div>'
   openSheet()
   $('xdDl').onclick = async () => {
-    if (
-      await downloadText(
-        S.drafting ? 'doneby plan.json' : 'doneby day ' + (d.date || DATE) + '.json',
-        dayPlanJSON(),
-      )
-    )
-      closeSheet()
+    if (await downloadText(dayName(d), fileText(d))) closeSheet()
   }
-  $('xdCp').onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(dayPlanJSON())
-      $('xdCp').textContent = tx('Copied')
-    } catch (e) {
-      $('xdCp').textContent = tx('Copy failed')
-    }
-  }
+  $('xdCp').onclick = () => copy(fileText(d), $('xdCp'))
   $('cx').onclick = closeSheet
 }

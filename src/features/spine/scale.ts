@@ -298,7 +298,7 @@ export function applyScale(): void {
   // Collect off-interval clock anchors for dynamic timestamps (markers > tasks > breaks).
   // Omit finish (`last`) and bedtime (`bed`) since #capE and #capB already show their diamond + exact timestamp there.
   const tickAnchors: TickAnchor[] = []
-  if (onToday) tickAnchors.push({ t: now, source: 'marker' })
+  if (onToday && !document.getElementById('nowRoot')) tickAnchors.push({ t: now, source: 'marker' })
   if (typeof d.wokeAt === 'number' && isFinite(d.wokeAt)) tickAnchors.push({ t: d.wokeAt, source: 'marker' })
   const dayGap = d.gap ?? 5
   timed.forEach((r, i) => {

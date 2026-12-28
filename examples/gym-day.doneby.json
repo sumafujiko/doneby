@@ -1,5 +1,5 @@
 {
-  "doneby": 1,
+  "doneby": 2,
   "kind": "plan",
   "note": "Example: a training day. Sets as reps, a run with a distance, and a card with no module (just a name).",
   "plan": {
@@ -8,7 +8,7 @@
       { "module": "brk", "minutes": 20 },
       { "module": "gym", "reps": 4, "minutes": 12, "values": { "focus": "Legs" }, "size": "big" },
       { "module": "lunch", "breakBefore": 15 },
-      { "name": "Stretching", "icon": "🤸", "minutes": 15, "size": "small" },
+      { "name": "Stretching", "icon": "🤸", "type": "tick", "minutes": 15, "size": "small" },
       { "module": "run", "minutes": 40, "values": { "distance": 6 } },
       { "module": "dinner" }
     ]

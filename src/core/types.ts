@@ -1,7 +1,7 @@
 // Data shapes stored in localStorage / the Claude db. Field names never change (see docs/SPEC.md §5).
 import type { BreakKind } from './breaks'
 import type { Lang } from './i18n'
-import type { Module, Value } from './format'
+import type { Module, TaskType, Value } from './format'
 import type { SavedPlan, TreeGroup } from './plans'
 import type { TreeStyleId, TreeThemeId } from './themes'
 import type { AutoSide } from './timeline'
@@ -52,7 +52,7 @@ export interface Item {
   stoppedEarly?: boolean // a rep card ended before all its reps
   droppedAt?: number
   extra?: boolean
-  /** module field values, e.g. { book: 'To Kill a Mockingbird' } (doneby format) */
+  /** module field values, e.g. { book: 'Example Book' } (doneby format) */
   values?: Record<string, Value>
   /** optional tree group label (Phase 7), e.g. 'Morning routine' */
   group?: string
@@ -64,6 +64,12 @@ export interface Item {
   draft?: boolean
   /** optional rarity for this leaf only (routine / steady / keystone / anchor); unset follows its size */
   rar?: string
+  /** tick or counter (core/taskType.ts typeOf); sets come from `reps`, and unset is a timer */
+  type?: TaskType
+  /** a counter's goal, what it counts, and how far it is: 50 cards, 12 done */
+  goal?: number
+  unit?: string
+  count?: number
 }
 
 export interface Cup {
@@ -101,6 +107,7 @@ export interface CardDef {
   d: string
   s?: [string, number]
   reps?: number
+  type?: TaskType
 }
 
 /** A card template (in the "yours" library, or the user's default day). */
@@ -123,6 +130,14 @@ export interface CardTpl {
   checks?: string[]
   /** optional rarity override (see Item.rar) */
   rar?: string
+  /** see Item.type */
+  type?: TaskType
+  goal?: number
+  unit?: string
+  tag?: string
+  tagUrl?: string
+  /** a fixed start time on whatever day it is used: "HH:MM", counting on past 24 after midnight ("25:30") */
+  atHm?: string
 }
 
 export interface Cafe {

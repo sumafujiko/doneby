@@ -1,0 +1,614 @@
+// Between a plan in the doneby format and a day as the app saves it. No storage and no DOM.
+//  - itemToPlan / dayToPlan write a day in the format. Whatever the plain fields can't say goes into `app`, found by
+//    building the task back and comparing, so a field added to the app later is carried along by itself.
+//  - applyPlan puts a plan on a day: new tasks are added, known ones updated, and what was done always stays.
+import { DEF } from './content'
+import type { Check, Module, Plan, PlanItem, TaskType, Value } from './format'
+import { isItemId, isWebLink } from './format'
+import { reconcileGroups } from './groups'
+import { shiftDate } from './history'
+import {
+  allModules,
+  findModule,
+  isBuiltinExtra,
+  moduleIdOf,
+  moduleTemplate,
+  sizeName,
+  sizeOf,
+  slug,
+} from './modules'
+import { LIVE_DATE, mkFrom, title } from './plan'
+import { isRepCard, normalizeReps } from './reps'
+import { typeOf } from './taskType'
+import { isRarityId } from './themes'
+import { atDate, clockOn, timeOn } from './time'
+import type { CardTpl, CheckItem, Day, Item } from './types'
+import { uid } from './util'
+
+type Obj = Record<string, unknown>
+const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T
+const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x)
+/** The same data, whatever the order of the fields. */
+export const same = (a: unknown, b: unknown): boolean => {
+  if (a === b) return true
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => same(x, b[i]))
+  if (!isObj(a) || !isObj(b)) return false
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  return [...keys].every(k => same(a[k], b[k]))
+}
+
+// ---- keeping data from outside in shape ----
+const NUMBERS = ['m', 'at', 'reps', 'repsDone', 'doneAt', 'gb', 'rest', 'droppedAt', 'goal', 'count']
+const TEXTS = ['k', 't', 'ic', 'd', 'tag', 'group', 'groupId', 'reason', 'rar', 'unit', 'type']
+/** A saved task from a file, without anything that has the wrong shape. Unknown fields are kept as they are. */
+export function cleanItem(raw: unknown): Item | null {
+  if (!isObj(raw)) return null
+  const it = copy(raw)
+  for (const k of NUMBERS) if (k in it && !(typeof it[k] === 'number' && isFinite(it[k]))) delete it[k]
+  for (const k of TEXTS) if (k in it && typeof it[k] !== 'string') delete it[k]
+  if (!isItemId(it.id)) it.id = uid()
+  if (typeof it.k !== 'string' || !isItemId(it.k)) it.k = 'c'
+  if (typeof it.t !== 'string') it.t = ''
+  if (typeof it.m !== 'number' || it.m <= 0) it.m = 30
+  if (!['minor', 'mid', 'major', 'xl'].includes(it.w as string)) it.w = 'mid'
+  if (!['todo', 'done', 'dropped'].includes(it.status as string)) it.status = 'todo'
+  if ('side' in it && it.side !== 'L' && it.side !== 'R') delete it.side
+  if ('gbt' in it && !['break', 'stretch', 'water', 'air', 'eyes'].includes(it.gbt as string)) delete it.gbt
+  if ('tagUrl' in it && !isWebLink(it.tagUrl)) delete it.tagUrl
+  if ('startAt' in it && it.startAt !== null && typeof it.startAt !== 'number') delete it.startAt
+  if ('repLog' in it && !(Array.isArray(it.repLog) && it.repLog.every(x => typeof x === 'number')))
+    delete it.repLog
+  if ('grid' in it && !(Array.isArray(it.grid) && it.grid.length === 2 && it.grid.every(x => Number(x) > 0)))
+    delete it.grid
+  if ('values' in it && !isObj(it.values)) delete it.values
+  if ('orig' in it && !isObj(it.orig)) delete it.orig
+  if ('checks' in it) {
+    if (!Array.isArray(it.checks)) delete it.checks
+    else it.checks = it.checks.filter(c => isObj(c) && typeof c.t === 'string')
+  }
+  return it as unknown as Item
+}
+/** A saved day from a file, or null when it isn't one. */
+export function cleanDay(raw: unknown): Day | null {
+  if (!isObj(raw) || typeof raw.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.date)) return null
+  const d = copy(raw)
+  d.items = (Array.isArray(raw.items) ? raw.items : []).map(cleanItem).filter(Boolean)
+  d.coffee = (Array.isArray(raw.coffee) ? raw.coffee : []).filter(c => isObj(c) && typeof c.t === 'number')
+  for (const k of ['gap', 'startedAt', 'plannedEnd', 'wokeAt', 'planStart', 'bed'])
+    if (k in d && typeof d[k] !== 'number') delete d[k]
+  return d as unknown as Day
+}
+
+// ---- a task from the format ----
+/** What happened to a task, as opposed to what was planned. */
+const HAPPENED = [
+  'status',
+  'repsDone',
+  'repLog',
+  'count',
+  'doneAt',
+  'early',
+  'startAt',
+  'shrunk',
+  'orig',
+  'pushed',
+  'reason',
+  'stoppedEarly',
+  'droppedAt',
+]
+
+export interface Source {
+  /** the day the plan goes on */
+  date: string
+  /** activities defined in the file */
+  mods?: Module[]
+  /** the format version the file was written in */
+  version?: number
+  /** the file is about this very day, so what it says was done was done */
+  happened?: boolean
+  now?: number
+}
+
+const moduleOf = (id: string | undefined, src: Source) => {
+  if (!id) return undefined
+  const find = (x: string) => src.mods?.find(m => m.id === x) || findModule(x)
+  return (
+    find(id) ||
+    find(
+      id
+        .trim()
+        .toLowerCase()
+        .replace(/[\s_]+/g, '-'),
+    ) ||
+    byName(id, src)
+  )
+}
+const byName = (name: string, src: Source) => {
+  const s = slug(name)
+  return (src.mods || []).concat(allModules()).find(m => slug(m.name) === s)
+}
+/** The activity a task is: the one it names, or else one with exactly its name ("Shower"). */
+const modFor = (pi: PlanItem, src: Source) =>
+  pi.module ? moduleOf(pi.module, src) : pi.name ? byName(pi.name, src) : undefined
+
+/** The card key: built-in and own activities keep theirs, one-off tasks are 'c'. */
+function keyFor(m: Module | undefined, name: string) {
+  if (!m) return 'c'
+  // older built-in extras (Lunch, Gym…) are found by their name; renamed, they need their id to stay what they are
+  if (isBuiltinExtra(m.id) && !moduleTemplate(m).k)
+    return moduleIdOf({ k: 'c', t: name } as Item) === m.id ? 'c' : m.id
+  return m.id
+}
+
+/** Is this module id one the app doesn't know (and not just the id a one-off task gets from its name)? */
+export const unknownModule = (pi: PlanItem, src: Source) =>
+  !!pi.module && !moduleOf(pi.module, src) && !pi.app && slug(pi.name || pi.module) !== slug(pi.module)
+
+const checkItems = (list: Check[], happened: boolean): CheckItem[] =>
+  list.map(c => (c.done && happened ? { t: c.text, ok: true } : { t: c.text }))
+
+/** Sets, goal and kind, once everything else is known. */
+function settleType(it: Item, type: TaskType | undefined, mod?: Module) {
+  if (type === 'sets' && !it.reps) it.reps = mod?.reps || 1
+  if (type && type !== 'sets' && isRepCard(it)) {
+    it.reps = it.k === 'read' ? 0 : undefined
+    delete it.repsDone
+  }
+  if (type === 'counter') it.goal ??= mod?.goal
+  if (type && type !== 'counter') {
+    delete it.goal
+    delete it.unit
+    delete it.count
+  }
+  if (type) it.type = type
+  // the kind is only written down where it can't be seen from the rest
+  const is = typeOf(it)
+  if (is === 'sets' || is === 'timer') delete it.type
+  else it.type = is
+  if (is !== 'counter') {
+    delete it.goal
+    delete it.unit
+    delete it.count
+  }
+  if (is === 'sets') {
+    it.repsDone ??= 0
+    if (it.w === 'minor') it.w = 'mid'
+    delete it.checks
+  } else if (!it.reps && it.k !== 'read') {
+    delete it.reps
+    delete it.repsDone
+  }
+}
+
+function setProgress(it: Item, pi: PlanItem, src: Source) {
+  // on a day that is over it wasn't finished now, but by the end of it
+  const now = src.date < LIVE_DATE ? atDate('23:59', src.date) : (src.now ?? Date.now())
+  if (pi.setsDone != null && isRepCard(it)) it.repsDone = Math.min(it.reps || 0, pi.setsDone)
+  if (pi.count != null && it.goal) it.count = pi.count
+  if (pi.status === 'done' || pi.status === 'dropped') it.status = pi.status
+  if (it.status === 'done') {
+    if (isRepCard(it)) it.repsDone = it.reps
+    if (!pi.app) {
+      // finished, but the file doesn't say when: like a task ticked before its turn
+      it.doneAt = now
+      it.early = true
+    }
+  }
+  if (it.status === 'dropped' && !pi.app) it.droppedAt = now
+}
+
+/** A new task from the format. */
+export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item {
+  const mod = modFor(pi, src)
+  const name = pi.name || mod?.name || (pi.module ? pi.module.replace(/[-_]/g, ' ') : 'Activity')
+  const own = pi.minutes == null || src.version === 1 // a length without sets means one block (since version 2)
+  const reps = pi.reps ?? (own && pi.reps !== null ? mod?.reps : undefined) ?? 0
+  const k = keyFor(mod, name)
+  const tpl: CardTpl = {
+    k: k === 'c' ? undefined : k,
+    t: name,
+    m: pi.minutes ?? mod?.minutes ?? 30,
+    w: sizeOf(pi.size ?? mod?.size) || 'mid',
+    ic: (pi.icon === undefined ? mod?.icon : pi.icon) ?? '',
+    d: (pi.description === undefined ? mod?.description : pi.description) ?? '',
+    extra: !DEF[k],
+  }
+  if (reps > 0 || k === 'read') tpl.reps = reps
+  if (pi.side) tpl.side = pi.side === 'left' ? 'L' : 'R'
+  if (pi.breakBefore != null) tpl.gb = pi.breakBefore
+  if (pi.breakKind) tpl.gbt = pi.breakKind
+  if (pi.rest != null) tpl.rest = pi.rest
+  if (pi.group) tpl.group = pi.group
+  if (pi.rarity) tpl.rar = pi.rarity
+  const it = mkFrom(tpl, used)
+  if (pi.id && !used.has(pi.id)) {
+    used.delete(it.id)
+    it.id = pi.id
+    used.add(it.id)
+  }
+  if (pi.groupId && pi.group) it.groupId = pi.groupId
+  if (pi.values) {
+    const v = Object.entries(pi.values).filter((e): e is [string, Value] => e[1] !== null)
+    if (v.length) it.values = copy(Object.fromEntries(v))
+  }
+  if (pi.checks?.length) it.checks = checkItems(pi.checks, !!src.happened)
+  if (pi.tag) it.tag = pi.tag
+  if (pi.link) it.tagUrl = pi.link
+  if (pi.start) it.at = timeOn(pi.start, src.date)
+  const goal = pi.goal === null ? undefined : (pi.goal ?? (pi.type ? undefined : mod?.goal))
+  if (goal) it.goal = goal
+  const unit = pi.unit === undefined ? mod?.unit : pi.unit
+  if (unit) it.unit = unit
+  // sets given for an activity that normally has none (or the other way round) decide what kind it is
+  settleType(
+    it,
+    pi.type ??
+      (pi.reps
+        ? 'sets'
+        : pi.goal
+          ? 'counter'
+          : reps
+            ? undefined
+            : mod?.type === 'sets'
+              ? 'timer'
+              : mod?.type),
+    mod,
+  )
+  if (src.happened) setProgress(it, pi, src)
+  return pi.app ? overlay(it, pi, src) : it
+}
+
+/** Put the app's own fields back over a task built from the plain ones. */
+function overlay(it: Item, pi: PlanItem, src: Source): Item {
+  const { unset, ...app } = pi.app as { unset?: unknown } & Obj
+  const out = it as unknown as Obj
+  for (const [k, v] of Object.entries(app)) {
+    if (k === 'id' || k === '__proto__' || (!src.happened && HAPPENED.includes(k))) continue
+    // an exact time only counts while the plain one still says the same
+    if (
+      k === 'at' &&
+      !(src.happened && typeof v === 'number' && pi.start && clockOn(v, src.date) === pi.start)
+    )
+      if (!(src.happened && !pi.start && typeof v === 'number')) continue
+    out[k] = v
+  }
+  if (Array.isArray(unset))
+    for (const k of unset) if (typeof k === 'string' && (src.happened || !HAPPENED.includes(k))) delete out[k]
+  // on another day a shortened task is planned at its full length again
+  if (!src.happened && app.shrunk && isObj(app.orig)) Object.assign(out, app.orig)
+  const kept = cleanItem(out)!
+  kept.id = it.id
+  // someone edited the status in the file: the old times no longer say anything
+  if (kept.status === 'todo') {
+    delete kept.doneAt
+    delete kept.early
+    delete kept.droppedAt
+  }
+  return kept
+}
+
+// ---- a task to the format ----
+/** `full`: everything, so it can be put back exactly. Otherwise what an AI needs to change the plan. */
+export function itemToPlan(it: Item, date: string, full: boolean): PlanItem {
+  const mod = findModule(moduleIdOf(it)),
+    type = typeOf(it),
+    p: PlanItem = { id: it.id, module: moduleIdOf(it), name: title(it) }
+  if (it.ic) p.icon = it.ic
+  else if (mod?.icon) p.icon = null
+  if (it.status !== 'todo') p.status = it.status
+  const at = typeof it.at === 'number' ? clockOn(it.at, date) : null
+  if (at) p.start = at
+  p.minutes = it.m
+  if (type === 'sets') {
+    p.reps = it.reps
+    if (it.repsDone) p.setsDone = it.repsDone
+  } else if (type !== 'timer' || (mod?.type && mod.type !== 'timer')) p.type = type
+  if (type === 'counter') {
+    p.goal = it.goal
+    if (it.unit) p.unit = it.unit
+    else if (mod?.unit) p.unit = null
+    if (it.count) p.count = it.count
+  }
+  if (it.rest != null) p.rest = it.rest
+  p.size = sizeName(it.w)
+  if (it.gb != null) p.breakBefore = it.gb
+  if (it.gbt) p.breakKind = it.gbt
+  if ((it.d || '') !== (mod?.description || '')) p.description = it.d || null
+  if (it.values && Object.keys(it.values).length) p.values = copy(it.values)
+  if (it.checks?.length) p.checks = it.checks.map(c => (c.ok ? { text: c.t, done: true } : { text: c.t }))
+  if (it.tag) p.tag = it.tag
+  if (isWebLink(it.tagUrl)) p.link = it.tagUrl
+  if (it.group?.trim()) {
+    p.group = it.group.trim()
+    if (it.groupId?.trim()) p.groupId = it.groupId.trim()
+  }
+  if (!full) return p
+  if (it.side) p.side = it.side === 'L' ? 'left' : 'right'
+  if (isRarityId(it.rar)) p.rarity = it.rar
+  // build it back from the plain fields and carry along whatever came out differently
+  const back = itemFromPlan(copy(p), { date, happened: true, now: 0 }, new Set()) as unknown as Obj,
+    own = copy(it) as unknown as Obj,
+    app: Obj = {},
+    unset: string[] = []
+  for (const k of new Set([...Object.keys(own), ...Object.keys(back)])) {
+    if (same(own[k], back[k])) continue
+    if (own[k] === undefined) unset.push(k)
+    else app[k] = own[k]
+  }
+  if (unset.length) app.unset = unset
+  // with nothing to carry, a finished task still says so: without `app` its time would be made up
+  if (Object.keys(app).length || it.status !== 'todo') p.app = app
+  return p
+}
+
+/** A day in the format. `full` as for itemToPlan; then coffee, notes and the like come along too. */
+export function dayToPlan(d: Day, full: boolean): Plan {
+  const date = d.date,
+    p: Plan = { date, items: [] }
+  const clock = (t: number | undefined) => (t ? clockOn(t, date) : null)
+  const start = clock(d.planStart),
+    wake = clock(d.wokeAt),
+    bed = clock(d.bed)
+  if (start) p.start = start
+  if (wake) p.wake = wake
+  if (bed) p.bed = bed
+  if (d.gap != null) p.gap = d.gap
+  p.items = d.items
+    .filter(i => !i.draft && (full || i.status !== 'dropped'))
+    .map(i => itemToPlan(i, date, full))
+  if (!full) return p
+  const back = applyPlan({ date, items: [], coffee: [], brief: {} }, copy(p), {
+      date,
+      happened: true,
+      now: 0,
+      mode: 'update',
+    }).day as unknown as Obj,
+    own = copy(d) as unknown as Obj,
+    app: Obj = {}
+  for (const k of new Set([...Object.keys(own), ...Object.keys(back)]))
+    if (k !== 'items' && k !== 'date' && !same(own[k], back[k])) app[k] = own[k] ?? null
+  p.app = app
+  return p
+}
+
+// ---- a plan onto a day ----
+export interface Change {
+  kind: 'new' | 'changed' | 'same' | 'kept' | 'removed'
+  item: Item
+  was?: Item
+  /** what the AI said it guessed about this task */
+  guessed?: string[]
+}
+export interface ApplyOpts extends Source {
+  /** update: the day becomes the plan. append: the plan's tasks go after what is there. */
+  mode: 'update' | 'append'
+  /** the task whose timer is running stays, and stays first */
+  running?: string
+  /** forget the plan's start time: begin now */
+  startNow?: boolean
+}
+
+const hasProgress = (it: Item) =>
+  it.status !== 'todo' || (it.repsDone || 0) > 0 || (it.count || 0) > 0 || !!it.checks?.some(c => c.ok)
+
+const nameKey = (s: string) => s.trim().toLowerCase()
+
+/** Which task on the day each task in the plan is about. */
+function match(day: Day, plan: Plan, src: Source): (Item | undefined)[] {
+  const free = new Set(day.items.filter(i => !i.draft)),
+    out: (Item | undefined)[] = plan.items.map(() => undefined)
+  const mod = (p: PlanItem) => modFor(p, src)
+  const nameOf = (p: PlanItem) => nameKey(p.name || mod(p)?.name || p.module || '')
+  const kindIs = (p: PlanItem, it: Item) =>
+    (mod(p)?.id ?? (p.module ? slug(p.module) : slug(p.name || ''))) === moduleIdOf(it)
+  const nameIs = (p: PlanItem, it: Item) => nameOf(p) === nameKey(title(it))
+  /** An id the AI gave to something else must not swallow a task that is done or under way. */
+  const other = (p: PlanItem, it: Item) =>
+    (p.name || p.module) &&
+    !nameIs(p, it) &&
+    !kindIs(p, it) &&
+    (it.status !== 'todo' || (!!p.module && hasProgress(it)))
+  const take = (test: (p: PlanItem, it: Item) => boolean) =>
+    plan.items.forEach((p, i) => {
+      if (out[i]) return
+      for (const it of free)
+        if (test(p, it)) {
+          out[i] = it
+          free.delete(it)
+          return
+        }
+    })
+  take((p, it) => p.id === it.id && !other(p, it))
+  take((p, it) => kindIs(p, it) && nameIs(p, it))
+  take((p, it) => !p.module && nameIs(p, it))
+  take((p, it) => !p.name && !!p.module && kindIs(p, it))
+  return out
+}
+
+/** `was` with the fields the plan gives; anything it leaves out, and anything already done, stays. */
+function updateItem(was: Item, pi: PlanItem, src: Source): Item {
+  if (was.status !== 'todo') return was
+  const it = copy(was),
+    mod = moduleOf(pi.module, src),
+    has = (k: keyof PlanItem) => pi[k] !== undefined
+  const set = <K extends keyof Item>(k: K, v: Item[K] | null | undefined) => {
+    if (v === null || v === undefined || v === '') delete it[k]
+    else it[k] = v as Item[K]
+  }
+  const newKind = !!mod && mod.id !== moduleIdOf(was)
+  if (newKind) {
+    it.k = keyFor(mod, pi.name || mod.name)
+    if (!DEF[it.k]) it.extra = true
+    else delete it.extra
+    if (!has('icon')) it.ic = mod.icon || ''
+    if (!has('name')) it.t = mod.name
+  }
+  if (pi.name && pi.name !== title(was)) it.t = pi.name
+  if (has('icon')) it.ic = pi.icon || ''
+  if (has('description')) it.d = pi.description || ''
+  if (pi.minutes) it.m = pi.minutes
+  if (it.shrunk && (it.m !== was.m || it.t !== was.t)) {
+    delete it.shrunk
+    delete it.orig
+  }
+  if (pi.size && pi.size !== sizeName(was.w)) {
+    it.w = sizeOf(pi.size)!
+    delete it.grid
+  }
+  if (has('start') && !(was.at && pi.start && clockOn(was.at, src.date) === pi.start))
+    set('at', pi.start ? timeOn(pi.start, src.date) : null)
+  if (has('breakBefore')) set('gb', pi.breakBefore)
+  if (has('breakKind')) set('gbt', pi.breakKind)
+  if (has('rest')) set('rest', pi.rest)
+  if (has('tag')) set('tag', pi.tag)
+  if (has('link')) set('tagUrl', pi.link)
+  if (has('rarity')) set('rar', pi.rarity)
+  if (has('side')) it.side = pi.side === 'left' ? 'L' : 'R'
+  if (has('group')) {
+    set('group', pi.group)
+    set('groupId', pi.group ? pi.groupId : null)
+  }
+  if (pi.values === null) delete it.values
+  else if (pi.values) {
+    const v = { ...it.values }
+    for (const [k, x] of Object.entries(pi.values))
+      if (x === null) delete v[k]
+      else v[k] = x
+    set('values', Object.keys(v).length ? v : null)
+  }
+  if (has('checks')) {
+    const list = checkItems(pi.checks || [], !!src.happened),
+      find = (c: CheckItem, l: CheckItem[]) => l.find(x => nameKey(x.t) === nameKey(c.t))
+    for (const c of list) if (find(c, was.checks || [])?.ok) c.ok = true
+    // a step that was ticked stays, even if the plan forgot it
+    const kept = (was.checks || []).filter(c => c.ok && !find(c, list))
+    set('checks', kept.length || list.length ? kept.concat(list) : null)
+  }
+  if (has('reps')) {
+    const done = was.repsDone || 0
+    // sets already done stay, and one is always left to do
+    if (pi.reps) it.reps = Math.max(pi.reps, done ? done + 1 : 1)
+    else if (!done) it.reps = 0
+  }
+  if (has('goal')) set('goal', pi.goal)
+  if (has('unit')) set('unit', pi.unit)
+  const type = has('reps') || (was.repsDone || 0) > 0 ? undefined : pi.type
+  settleType(it, type ?? (it.goal && !isRepCard(it) ? 'counter' : undefined), mod)
+  if (src.happened) {
+    const more: PlanItem = { ...pi }
+    if (more.setsDone != null) more.setsDone = Math.max(more.setsDone, it.repsDone || 0)
+    if (more.count != null) more.count = Math.max(more.count, it.count || 0)
+    const further =
+      (pi.status && pi.status !== 'todo') ||
+      (more.setsDone || 0) > (it.repsDone || 0) ||
+      (more.count || 0) > (it.count || 0)
+    if (further) {
+      setProgress(it, more, src)
+      for (const k of HAPPENED)
+        if (pi.app && k in pi.app && k !== 'orig' && k !== 'shrunk') (it as unknown as Obj)[k] = pi.app[k]
+      const c = cleanItem(it)!
+      if (normalizeReps(c) === 'completed') c.repsDone = (c.reps || 1) - 1
+      return c
+    }
+  }
+  return it
+}
+
+export function applyPlan(day: Day, plan: Plan, o: ApplyOpts): { day: Day; changes: Change[] } {
+  const next: Day = { ...copy(day), date: o.date },
+    changes: Change[] = [],
+    used = new Set(next.items.map(i => i.id))
+  // these two mark old saves that still need upgrading (core/migrate.ts), which would change lengths and sizes
+  next.v3 ??= 1
+  next.v4 ??= 1
+
+  if (o.mode === 'append') {
+    const gap = next.gap ?? 5
+    for (const pi of plan.items) {
+      const it = itemFromPlan({ ...pi, id: undefined }, o, used)
+      if (it.gb == null && plan.gap != null && plan.gap !== gap) it.gb = plan.gap
+      next.items.push(it)
+      changes.push({ kind: 'new', item: it, guessed: pi.guessed })
+    }
+    reconcileGroups(next.items)
+    return { day: next, changes }
+  }
+
+  const found = match(next, plan, o),
+    known = new Set(found.filter(Boolean)),
+    result: Item[] = []
+  // what is on the day but not in the plan: anything done stays where it was, the rest goes
+  for (const it of next.items) {
+    if (known.has(it)) {
+      if (it.status !== 'todo') {
+        result.push(it)
+        changes.push({ kind: 'kept', item: it })
+      }
+    } else if (it.draft) continue
+    else if (hasProgress(it) || it.id === o.running) {
+      result.push(it)
+      changes.push({ kind: 'kept', item: it })
+    } else changes.push({ kind: 'removed', item: it })
+  }
+  plan.items.forEach((pi, i) => {
+    const was = found[i]
+    if (was && was.status !== 'todo') return
+    const it = was ? updateItem(was, pi, o) : itemFromPlan(pi, o, used)
+    result.push(it)
+    changes.push(
+      !was
+        ? { kind: 'new', item: it, guessed: pi.guessed }
+        : same(was, it)
+          ? { kind: 'same', item: it }
+          : { kind: 'changed', item: it, was, guessed: pi.guessed },
+    )
+  })
+  // the running task stays the first one to do
+  const run = result.findIndex(i => i.id === o.running && i.status === 'todo'),
+    first = result.findIndex(i => i.status === 'todo')
+  if (run > first) result.splice(first, 0, ...result.splice(run, 1))
+  next.items = result
+
+  if (plan.gap === null) delete next.gap
+  else if (plan.gap != null) next.gap = plan.gap
+  const keepTime = (t: number | undefined, clock: string) => !!t && clockOn(t, o.date) === clock
+  if (plan.wake === null) delete next.wokeAt
+  else if (plan.wake && o.happened && !keepTime(next.wokeAt, plan.wake))
+    next.wokeAt = timeOn(plan.wake, o.date)
+  if (!next.startedAt) {
+    if (plan.start === null || o.startNow) delete next.planStart
+    else if (plan.start && !keepTime(next.planStart, plan.start)) next.planStart = timeOn(plan.start, o.date)
+  }
+  if (plan.bed === null) delete next.bed
+  else if (plan.bed && !keepTime(next.bed, plan.bed)) {
+    // a bedtime before the day begins means after midnight
+    const from = next.wokeAt || next.planStart || next.startedAt || atDate('09:00', o.date)
+    let bed = timeOn(plan.bed, o.date)
+    if (bed < from - 36e5 && +plan.bed.split(':')[0] < 24) bed = timeOn(plan.bed, shiftDate(o.date, 1))
+    next.bed = bed
+  }
+  if (plan.app && o.happened) restoreDay(next, plan.app, !day.items.length, o)
+  reconcileGroups(next.items)
+  return { day: next, changes }
+}
+
+/** The rest of an exported day: coffee, notes, when it started. What is already on the day wins. */
+function restoreDay(next: Day, app: Obj, blank: boolean, o: ApplyOpts) {
+  const d = next as unknown as Obj,
+    clean = cleanDay({ coffee: [], ...app, date: o.date, items: [] }) as unknown as Obj
+  for (const k of Object.keys(app)) {
+    if (k === 'items' || k === 'date' || k === '__proto__') continue
+    if (k === 'coffee') {
+      const has = new Set(next.coffee.map(c => c.t))
+      next.coffee = next.coffee.concat((clean.coffee as Day['coffee']).filter(c => !has.has(c.t)))
+    } else if (app[k] === null) {
+      if (blank) delete d[k]
+    } else if (clean[k] === undefined) continue
+    else if (k === 'planStart' || k === 'bed' || k === 'wokeAt') {
+      // the exact time, as long as the plain field wasn't changed
+      const t = d[k]
+      if (t === undefined || clockOn(t as number, o.date) === clockOn(clean[k] as number, o.date))
+        d[k] = clean[k]
+    } else if (d[k] === undefined || (blank && (k === 'v3' || k === 'v4' || k === 'brief'))) d[k] = clean[k]
+  }
+}

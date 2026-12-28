@@ -1,192 +1,308 @@
-// Converting between doneby files and the app's own data: import a plan into today, export today or everything.
-import type { DonebyFile, LogEntry, Module, Plan, PlanItem } from './format'
-import { FORMAT } from './format'
-import type { CardTpl, Day, Item } from './types'
-import { DEF } from './content'
-import { reconcileGroups } from './groups'
-import { isRarityId } from './themes'
-import { S } from './state'
-import { D, isRep, isViewingToday, mkFrom, rest, title, viewDate } from './plan'
-import { totalMinutes } from './reps'
-import { atDate, hm } from './time'
-import { clearTimer } from './store'
+// Moving days in and out of the app in the doneby format: which day an import goes to, what it would change, putting
+// it there (and taking it back), and the files the app exports. The conversions are in apply.ts and backup.ts.
+import { applyPlan, dayToPlan, unknownModule, type Change } from './apply'
+import { dayKey, readJSON, readKey, removeKey, writeJSON, writeKey } from './backend'
 import {
-  findModule,
-  isBuiltinExtra,
-  moduleIdOf,
-  saveUserModules,
-  sizeName,
-  sizeOf,
-  userModules,
-  builtinModules,
-} from './modules'
+  EXTRA_KEYS,
+  compareBackup,
+  isBlankDay,
+  mergeSettings,
+  readBackup,
+  type Backup,
+  type BackupDiff,
+} from './backup'
+import { dayPlanExport } from './dayPlan'
+import { FORMAT, NOTES, type DonebyFile, type LogEntry, type Module, type Note, type Plan } from './format'
+import { builtinModules, findModule, moduleIdOf, saveUserModules, userModules } from './modules'
+import { LIVE_DATE, bedOf, cur, dayAnchor, draftDate, isRep, liveDay, rest, title, viewDate } from './plan'
+import { isRepCard, minutesLeft, totalMinutes } from './reps'
+import { S } from './state'
+import { listDays, loadDay, save, saveSet, switchViewDate, writeDay, writeSettings } from './store'
+import { chronoOrder, flowStarts } from './timeline'
+import type { Day, Item } from './types'
 
-export type ImportedPlanTpl = CardTpl & { groupId?: string }
+const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T
 
-/** Card templates from a plan. Modules come from the file first, then the user's, then built-in. */
-export function planTemplates(plan: Plan, fileMods: Module[] = []): ImportedPlanTpl[] {
-  return plan.items.map((pi: PlanItem) => {
-    const mod = fileMods.find(m => m.id === pi.module) || findModule(pi.module)
-    // built-in library cards keep their key; built-in extras stay custom cards ('c'); user modules use their id
-    const k =
-      pi.module && DEF[pi.module]
-        ? pi.module
-        : mod && !isBuiltinExtra(mod.id) && !DEF[mod.id]
-          ? mod.id
-          : undefined
-    const reps = pi.reps ?? mod?.reps
-    const t: ImportedPlanTpl = {
-      k,
-      t: pi.name || mod?.name || (pi.module ? pi.module.replace(/-/g, ' ') : 'Activity'),
-      m: pi.minutes ?? mod?.minutes ?? 30,
-      w: sizeOf(pi.size ?? mod?.size) || (k && DEF[k] ? DEF[k].w : 'mid'),
-      ic: pi.icon ?? mod?.icon ?? '',
-      d: pi.description ?? mod?.description ?? '',
-    }
-    if (reps && reps > 0) t.reps = reps
-    if (pi.side) t.side = pi.side === 'left' ? 'L' : 'R'
-    if (pi.values) t.values = pi.values
-    if (pi.breakBefore != null) t.gb = pi.breakBefore
-    if (pi.rest != null) t.rest = pi.rest
-    if (pi.checks && pi.checks.length) t.checks = pi.checks.slice()
-    if (pi.group && pi.group.trim()) t.group = pi.group.trim()
-    if (pi.groupId && pi.groupId.trim()) t.groupId = pi.groupId.trim()
-    if (pi.rarity) t.rar = pi.rarity
-    if (!k) t.extra = true
-    return t
-  })
+// ---- which day ----
+/** A day to import into: its date, or the plan without a date. */
+export type Target = string | 'draft'
+
+const dateOf = (t: Target) => (t === 'draft' ? draftDate() : t)
+
+/** The day as it is now, without switching to it. */
+export function targetDay(t: Target): Day {
+  const date = dateOf(t)
+  const d = t === 'draft' ? S.draft : t === LIVE_DATE ? liveDay() : S.days.get(t) || loadDay(t)
+  return { ...(d ? copy(d) : { items: [], coffee: [], brief: {} }), date } as Day
 }
 
-/** Rough finish time if the plan started now (for the import preview). */
-export function previewEnd(items: Item[], gapMin: number) {
-  let t = Date.now()
-  items.forEach((it, i) => {
-    if (i) t += (it.gb ?? gapMin) * 60000
-    t += totalMinutes(it, rest(it)) * 60000
-  })
-  return t
+/** The day an import most likely is for: the one the file names, else the one being planned, else today. */
+export function likelyTarget(f: DonebyFile): Target {
+  const date = f.plan?.date
+  if (date && (date >= LIVE_DATE || f.kind === 'day')) return date
+  if (S.drafting) return 'draft'
+  return viewDate() > LIVE_DATE ? viewDate() : LIVE_DATE
 }
 
-/** Put a checked file's plan into the viewed day. `replace` keeps coffee and notes; `append` adds to the end. */
-export function importFile(f: DonebyFile, mode: 'replace' | 'append') {
-  if (f.modules && f.modules.length) saveUserModules(f.modules)
-  if (!f.plan) return 0
-  const tpl = planTemplates(f.plan, f.modules)
-  const vd = viewDate()
-  const instantiate = (t: ImportedPlanTpl, used: Set<string>): Item => {
-    const it = mkFrom(t, used)
-    if (t.groupId) it.groupId = t.groupId
-    return it
+// ---- what an import would do ----
+export interface Preview {
+  day: Day
+  changes: Change[]
+  /** start time of each task still to do, and when the day ends */
+  starts: Record<string, number>
+  end: number
+  /** what to look out for */
+  warnings: Note[]
+}
+
+/** When the tasks of a day start and end, as the tree would show it. */
+export function outlook(day: Day, date: string, now = Date.now()) {
+  const live = date === LIVE_DATE,
+    running = live && day.startedAt ? cur() : null
+  const open = day.items
+    .filter(i => i.status === 'todo' && !i.draft)
+    .map(i => {
+      const inRep = live && !!S.timer && S.timer.id === i.id + '#' + (isRepCard(i) ? i.repsDone || 0 : 0)
+      return { id: i.id, min: minutesLeft(i, rest(i), inRep), gb: i.gb, at: i.at }
+    })
+  const anchor = dayAnchor({ ...day, date }, now),
+    gap = day.gap ?? 5,
+    order = chronoOrder(open, anchor, gap, !!running)
+  const { map, end } = flowStarts(
+    order.map(id => open.find(o => o.id === id)!),
+    anchor,
+    gap,
+  )
+  return { starts: map, end, order }
+}
+
+export interface PreviewOpts {
+  target: Target
+  mode: 'update' | 'append'
+  startNow?: boolean
+}
+
+export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): Preview {
+  const plan = f.plan!,
+    date = dateOf(o.target),
+    running = date === LIVE_DATE && S.timer ? S.timer.id.split('#')[0] : undefined
+  const src = {
+    date,
+    mods: f.modules,
+    version: f.doneby,
+    happened: (!plan.date || plan.date === date) && date <= LIVE_DATE && o.target !== 'draft',
+    now,
   }
-  if (mode === 'replace') {
-    const d = D(),
-      keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
-    S.day = Object.assign({ date: vd }, keep) as Day
-    if (f.plan.gap != null) S.day.gap = f.plan.gap
-    const used = new Set<string>()
-    S.day.items = tpl.map(t => instantiate(t, used))
-    reconcileGroups(S.day.items)
-    S.days.set(vd, S.day)
-    if (isViewingToday()) {
-      S.timer = null
-      clearTimer()
+  const { day, changes } = applyPlan(targetDay(o.target), plan, {
+    ...src,
+    mode: o.mode,
+    running,
+    startNow: o.startNow,
+  })
+  if (o.target !== 'draft' && !day.startedAt && !plan.app) day.mode = 'edit' // look at the plan before it is locked
+  // the next task starts now, unless this is an exported day: that comes back exactly as it was
+  if (day.startedAt && date === LIVE_DATE && !plan.app) {
+    const first = day.items.find(i => i.status === 'todo' && !i.draft)
+    if (first && !first.startAt) first.startAt = now
+  }
+  const { starts, end } = outlook(day, date, now)
+
+  const warnings: Note[] = []
+  for (const pi of plan.items)
+    if (
+      unknownModule(pi, src) &&
+      changes.some(c => c.kind === 'new' && title(c.item) === (pi.name || pi.module!.replace(/[-_]/g, ' ')))
+    )
+      warnings.push({
+        kind: 'warn',
+        text: NOTES.unknown,
+        vars: { task: pi.name || pi.module!, from: pi.module! },
+      })
+  for (const it of day.items)
+    if (it.at && starts[it.id] - it.at >= 60000 && changes.some(c => c.item.id === it.id))
+      warnings.push({
+        kind: 'warn',
+        text: LATE,
+        vars: { task: title(it), t: hhmm(it.at), to: hhmm(starts[it.id]) },
+      })
+  const bed = bedOf(day)
+  if (bed && end > bed + 60000 && Object.keys(starts).length)
+    warnings.push({
+      kind: 'warn',
+      text: PAST_BED,
+      vars: { t: hhmm(end), n: Math.round((end - bed) / 60000), bed: hhmm(bed) },
+    })
+  return { day, changes, starts, end, warnings }
+}
+export const LATE = '{task} can’t start at {t}: the task before it ends then, so it starts at {to}'
+export const PAST_BED = 'This ends at {t}, {n} minutes after your bedtime ({bed})'
+const hhmm = (t: number) => {
+  const d = new Date(t)
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
+}
+
+// ---- activities in a file ----
+const PLAIN: (keyof Module)[] = ['size', 'minutes', 'reps', 'icon']
+/** Files from before version 2 listed built-in activities like any other. */
+const isBuiltin = (m: Module) => {
+  const b = builtinModules().find(x => x.id === m.id)
+  return !!b && (m.builtin || (PLAIN.every(k => (m[k] || undefined) === (b[k] || undefined)) && !m.rarity))
+}
+/** The activities a file brings: new ones, and ones that are different here. */
+export function fileActivities(f: DonebyFile) {
+  const fresh: Module[] = [],
+    differ: Module[] = []
+  for (const m of f.modules || []) {
+    if (isBuiltin(m)) continue
+    const mine = findModule(m.id)
+    if (!mine) fresh.push(m)
+    else if (JSON.stringify(sorted(mine)) !== JSON.stringify(sorted(m))) differ.push(m)
+  }
+  return { fresh, differ }
+}
+const sorted = (m: Module) => Object.fromEntries(Object.entries(copy(m)).sort(([a], [b]) => (a < b ? -1 : 1)))
+
+// ---- doing it ----
+/** Put the previewed day in place and show it. Returns a function that puts everything back. */
+export function applyImport(
+  target: Target,
+  p: Preview | null,
+  mods: Module[],
+  go: (date: string) => void = switchViewDate,
+): () => void {
+  const oldMods = copy(userModules()),
+    was = p && {
+      day: targetDay(target),
+      raw: target === 'draft' ? null : readKey(dayKey(target)),
+      view: S.viewDate,
+      drafting: S.drafting,
+      timer: S.timer,
+      rest: S.rest,
     }
+  if (mods.length) {
+    saveUserModules(mods)
+    saveSet()
+  }
+  if (p) put(target, p.day, go)
+  return () => {
+    if (mods.length) {
+      S.set.mods = oldMods
+      saveSet()
+    }
+    if (!was) return
+    put(target, was.day, go)
+    // a day that wasn't saved before isn't afterwards either
+    if (target !== 'draft' && was.raw === null) {
+      removeKey(dayKey(target))
+      S.days.delete(target)
+      if (S.day?.date === target) S.day = null
+    }
+    S.timer = was.timer
+    S.rest = was.rest
+    if (was.drafting) S.drafting = true
+    else if (S.drafting || viewDate() !== was.view) show(was.view, go)
     S.rowCache.clear()
+  }
+}
+/** Put a real day on screen. `go` moves the tree there; it may refuse (a day before the first saved one). */
+function show(date: string, go: (date: string) => void) {
+  S.drafting = false
+  if (viewDate() !== date) go(date)
+  if (viewDate() !== date || S.day?.date !== date) switchViewDate(date)
+}
+function put(target: Target, day: Day, go: (date: string) => void) {
+  if (target === 'draft') {
+    S.drafting = true
+    S.draft = copy(day)
   } else {
-    const d = D(),
-      used = new Set(d.items.map(i => i.id))
-    tpl.forEach(t => d.items.push(instantiate(t, used)))
-    reconcileGroups(d.items)
+    show(target, go)
+    S.day = copy(day)
+    S.days.set(target, S.day)
   }
-  const d = D()
-  if (f.plan.bed) {
-    let t = atDate(f.plan.bed, vd)
-    const ref = d.wokeAt || d.startedAt || (isViewingToday() ? Date.now() : atDate('09:00', vd))
-    if (t < ref - 36e5) t += 864e5
-    d.bed = t
-  }
-  return tpl.length
+  S.rowCache.clear()
+  save()
 }
 
-/** Today (or any day) as a plan that can be imported again. */
-export function dayToPlan(d: Day): Plan {
-  const p: Plan = {
-    date: d.date,
-    items: d.items.filter(i => i.status !== 'dropped' && !i.draft).map(itemToPlan),
-  }
-  if (d.gap != null) p.gap = d.gap
-  if (d.bed) p.bed = hm(d.bed)
-  return p
-}
-function itemToPlan(it: Item): PlanItem {
-  const o = it.shrunk && it.orig ? (Object.assign({}, it, it.orig) as Item) : it
-  const p: PlanItem = {
-    module: moduleIdOf(it),
-    name: title(o),
-    icon: o.ic || undefined,
-    size: sizeName(o.w),
-    minutes: o.m,
-  }
-  if (isRep(o)) p.reps = o.reps
-  if (it.side) p.side = it.side === 'L' ? 'left' : 'right'
-  if (it.gb != null) p.breakBefore = it.gb
-  if (it.rest != null) p.rest = it.rest
-  if (it.values && Object.keys(it.values).length) p.values = it.values
-  if (it.checks && it.checks.length) p.checks = it.checks.map(c => c.t)
-  if (it.group && it.group.trim()) p.group = it.group.trim()
-  if (it.groupId && it.groupId.trim()) p.groupId = it.groupId.trim()
-  if (isRarityId(it.rar)) p.rarity = it.rar
-  if (!p.icon) delete p.icon
-  return p
-}
-
+// ---- exports ----
 /** What happened on a day, one entry per card. */
 export function dayToLog(d: Day): LogEntry[] {
   const iso = (t?: number | null) => (t ? new Date(t).toISOString() : undefined)
-  return d.items.map(it => {
-    const rep = isRep(it)
-    const e: LogEntry = {
-      date: d.date,
-      module: moduleIdOf(it),
-      name: title(it),
-      status: it.status === 'done' ? 'done' : it.status === 'dropped' ? 'dropped' : 'not reached',
-      plannedMinutes: rep ? (it.reps || 0) * it.m : it.m,
-    }
-    if (rep) {
-      e.reps = it.reps
-      e.repsDone = it.repsDone || 0
-    }
-    if (it.status === 'done' && it.startAt && it.doneAt && !it.early)
-      e.actualMinutes = Math.round((it.doneAt - it.startAt) / 60000)
-    if (it.startAt) e.start = iso(it.startAt)
-    if (it.doneAt) e.end = iso(it.doneAt)
-    if (it.values && Object.keys(it.values).length) e.values = it.values
-    if (it.shrunk) e.smaller = true
-    if (it.reason) e.reason = it.reason
-    return e
-  })
+  return d.items
+    .filter(i => !i.draft)
+    .map(it => {
+      const rep = isRep(it)
+      const e: LogEntry = {
+        date: d.date,
+        module: moduleIdOf(it),
+        name: title(it),
+        status: it.status === 'done' ? 'done' : it.status === 'dropped' ? 'dropped' : 'not reached',
+        plannedMinutes: rep ? (it.reps || 0) * it.m : it.m,
+      }
+      if (rep) {
+        e.reps = it.reps
+        e.repsDone = it.repsDone || 0
+      }
+      if (it.status === 'done' && it.startAt && it.doneAt && !it.early)
+        e.actualMinutes = Math.round((it.doneAt - it.startAt) / 60000)
+      if (it.startAt) e.start = iso(it.startAt)
+      if (it.doneAt) e.end = iso(it.doneAt)
+      if (it.values && Object.keys(it.values).length) e.values = it.values
+      if (it.shrunk) e.smaller = true
+      if (it.reason) e.reason = it.reason
+      return e
+    })
 }
 
-/** The modules a day uses (full definitions, so an AI reading the file knows what each card is). */
-function modulesUsed(d: Day): Module[] {
-  const ids = [...new Set(d.items.map(moduleIdOf))]
-  return ids.map(id => findModule(id)).filter((m): m is Module => !!m)
-}
+/** An activity as a file has it: marked if it ships with the app, so it is never saved as the user's own. */
+const asFile = (m: Module): Module => (userModules().some(u => u.id === m.id) ? m : { ...m, builtin: true })
 
-/** Today as one file: its modules, its plan and its log. */
-export function dayFile(d: Day = D()): DonebyFile {
+/** The activities a day uses, so whoever reads the file knows what each task is. */
+const modulesUsed = (d: Day): Module[] =>
+  [...new Set(d.items.map(moduleIdOf))].flatMap(id => findModule(id) ?? []).map(asFile)
+
+/** One day as a file: everything on it, so importing it brings back exactly this day. */
+export function dayFile(d: Day): DonebyFile {
+  const draft = S.drafting && d === S.draft
+  const plan = dayToPlan(d, true)
+  // the plan without a date sits on a made-up one
+  if (draft) delete plan.date
   return {
     doneby: FORMAT,
-    kind: 'day',
+    kind: draft ? 'plan' : 'day',
     created: new Date().toISOString(),
     modules: modulesUsed(d),
-    plan: dayToPlan(d),
-    log: dayToLog(d),
+    plan,
+    ...(draft
+      ? {}
+      : {
+          log: dayToLog(d),
+          summary: dayPlanExport({
+            date: d.date,
+            items: d.items,
+            anchor: d.startedAt || dayAnchor(d),
+            gap: d.gap ?? 5,
+            bed: bedOf(d),
+            title,
+            minutes: it => totalMinutes(it, rest(it)),
+          }).dayWindow,
+        }),
   }
+}
+
+/** The days on this device, with today and any other day as they are in memory. */
+export function allDays(): Day[] {
+  const by = new Map(listDays().map(d => [d.date, d]))
+  for (const [date, d] of S.days) if (!isBlankDay(d) || by.has(date)) by.set(date, copy({ ...d, date }))
+  return [...by.values()].sort((a, b) => (a.date < b.date ? -1 : 1))
 }
 
 /** Everything: settings, user modules, every day as saved, and the log of every day. */
 export function allFile(days: Day[]): DonebyFile {
+  const extra: Record<string, unknown> = {}
+  for (const k of EXTRA_KEYS) {
+    const v = readJSON<unknown>(k)
+    if (v != null) extra[k] = v
+  }
   return {
     doneby: FORMAT,
     kind: 'all',
@@ -195,16 +311,65 @@ export function allFile(days: Day[]): DonebyFile {
     settings: S.set,
     modules: userModules(),
     days,
+    extra,
     log: days.flatMap(dayToLog),
   }
 }
 
-/** The built-in and user modules, for an AI to plan with. */
+/** The built-in and user modules as a file. */
 export const modulesFile = (): DonebyFile => ({
   doneby: FORMAT,
   kind: 'modules',
   created: new Date().toISOString(),
-  modules: builtinModules()
-    .filter(m => !userModules().some(u => u.id === m.id))
-    .concat(userModules()),
+  modules: planningModules().map(asFile),
 })
+/** The activities an AI can plan with: the user's version of a built-in one replaces it. */
+export const planningModules = (): Module[] =>
+  builtinModules()
+    .filter(m => !userModules().some(u => u.id === m.id))
+    .concat(userModules())
+
+/** What is on the day now, short enough for a prompt. Null when there is nothing. */
+export function planForAI(t: Target): Plan | null {
+  const plan = dayToPlan(targetDay(t), false)
+  if (t === 'draft') delete plan.date
+  return plan.items.length ? plan : null
+}
+
+// ---- backups ----
+export { readBackup, type Backup, type BackupDiff }
+export const compareWithDevice = (b: Backup) => compareBackup(b, allDays(), S.set)
+
+/**
+ * Bring a backup back. `replaceDays`: use the backup for days that are different here; `theirSettings`: likewise for
+ * settings. Returns the dates that could not be saved (a full disk); the page must be loaded again afterwards.
+ */
+export function restoreBackup(b: Backup, o: { replaceDays: boolean; theirSettings: boolean }): string[] {
+  const diff = compareWithDevice(b),
+    failed: string[] = []
+  for (const d of diff.added.concat(o.replaceDays ? diff.differ : [])) {
+    writeDay(d.date, d)
+    if (readKey(dayKey(d.date)) !== JSON.stringify(d)) failed.push(d.date)
+    else
+      S.db
+        ?.doc('days/' + d.date)
+        .set(copy(d))
+        .catch(() => {})
+  }
+  if (b.settings) {
+    S.set = mergeSettings(S.set, b.settings, o.theirSettings)
+    writeSettings(S.set)
+    if (JSON.stringify(readJSON(SETTINGS)) !== JSON.stringify(S.set)) failed.push(SETTINGS)
+    else saveSet()
+  }
+  for (const [k, v] of Object.entries(b.extra)) {
+    // a timer or rest only means something on the day it ran, and never replaces one from here
+    if (readKey(k) !== null && !(o.replaceDays && k === 'dp-draft')) continue
+    if (k === 'dp-xp-unlock') writeKey(k, String(v))
+    else writeJSON(k, v)
+  }
+  return failed
+}
+const SETTINGS = 'dp-settings'
+
+export const isOpen = (i: Item) => i.status === 'todo' && !i.draft

@@ -606,4 +606,64 @@
     text-decoration: line-through;
     opacity: 0.85;
   }
+
+  /* interactive counter progress hero inside the full NOW card */
+  .ncnt {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+  }
+  .ncntTop {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .ncntTop b {
+    font:
+      900 22px/1 'Doto',
+      'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .ncntTop span {
+    font:
+      600 12px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .ncntTop em {
+    margin-left: auto;
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    font-style: normal;
+    color: #c88600;
+  }
+  .ncntBtns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .ncntBtns button {
+    min-height: 36px;
+    min-width: 48px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .ncntBtns button.p {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .nowc[data-type='tick'] .nr {
+    opacity: 0.72;
+  }
 }

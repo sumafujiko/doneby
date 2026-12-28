@@ -31,7 +31,7 @@ function renderBanner(play: boolean) {
           ? tx('today')
           : (vd === tomorrowDate() ? t('tomorrow') + ', ' : '') + date)
   $('ebS').textContent = past
-    ? tx('This day is over. To correct it, open ≡ list.')
+    ? tx('This day is over. History is read-only.')
     : S.drafting
       ? todayHasPlan()
         ? tx('Today does not change until you use this plan.')
@@ -87,12 +87,12 @@ export function renderMode() {
         : ''
     : !onToday
       ? isViewingPast()
-        ? tx('This day is over: fix what happened in the list')
+        ? tx('This day is over. History is read-only.')
         : tx('Play mode is for today: go back to today to play')
       : ''
 }
 export function setMode(m: 'edit' | 'play') {
-  if (m === 'edit' && isViewingPast()) return showNote(tx('This day is over: fix what happened in the list'))
+  if (m === 'edit' && isViewingPast()) return showNote(tx('This day is over. History is read-only.'))
   // Edit mode changes the day on screen, an empty today too. A plan without a date has its own button
   if (S.set.onboarded) {
     if (m === 'play' && S.drafting) {

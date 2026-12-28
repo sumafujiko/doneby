@@ -1,6 +1,7 @@
 // Saved reusable plans and tree groups (Phase 7).
-// Pure, zero-DOM and zero runtime imports so node --test can run it directly.
+// Pure and zero-DOM, and imports only what plain Node can load, so node --test can run it directly.
 import type { CardTpl, Day, Item, Side } from './types'
+import { clockOn, hm } from './time.ts'
 
 export interface SavedPlan {
   id: string
@@ -92,23 +93,32 @@ export function uniqueEntryId(name: string, existing: { id: string }[]): string 
   return id
 }
 
-/** Copy a live Item into a clean reusable CardTpl (drops run state like status/doneAt/repsDone). */
-export function itemToTemplate(it: Item, groupOverride?: string): CardTpl {
+/** Copy a live Item into a clean reusable CardTpl (drops run state like status/doneAt/repsDone, preserves fixed times & tags). */
+export function itemToTemplate(it: Item, groupOverride?: string, date?: string): CardTpl {
   const t: CardTpl = {
     k: it.k,
-    t: it.t,
+    t: it.shrunk && it.orig && it.orig.t ? it.orig.t : it.t,
     m: it.shrunk && it.orig && it.orig.m ? it.orig.m : it.m,
     w: it.w,
     ic: it.ic || '',
     side: it.side,
   }
   if (it.d) t.d = it.d
-  if (it.reps && it.reps > 0) t.reps = it.reps
+  const reps = it.shrunk && it.orig && it.orig.reps ? it.orig.reps : it.reps
+  if (reps && reps > 0) t.reps = reps
   if (it.rest != null) t.rest = it.rest
   if (it.gb != null) t.gb = it.gb
   if (it.gbt) t.gbt = it.gbt
   if (it.extra) t.extra = true
+  if (it.rar) t.rar = it.rar
+  if (it.tag) t.tag = it.tag
+  if (it.tagUrl) t.tagUrl = it.tagUrl
+  if (typeof it.at === 'number' && isFinite(it.at)) t.atHm = (date && clockOn(it.at, date)) || hm(it.at)
+  if (it.checks && it.checks.length) t.checks = it.checks.map(c => c.t)
   if (it.values && Object.keys(it.values).length) t.values = JSON.parse(JSON.stringify(it.values))
+  if (it.type) t.type = it.type
+  if (it.goal && it.goal > 0) t.goal = it.goal
+  if (it.unit) t.unit = it.unit
   const grp = groupOverride !== undefined ? groupOverride : it.group
   if (grp) t.group = grp
   return t
@@ -123,7 +133,7 @@ export function snapshotPlanFromDay(
   now = Date.now(),
 ): SavedPlan {
   const cleanName = name.trim() || 'Saved plan'
-  const items = day.items.filter(i => i.status !== 'dropped').map(i => itemToTemplate(i))
+  const items = day.items.filter(i => i.status !== 'dropped').map(i => itemToTemplate(i, undefined, day.date))
   const match = existing.find(p => p.name.toLowerCase() === cleanName.toLowerCase())
   return {
     id: match ? match.id : uniqueEntryId(cleanName, existing),
@@ -142,6 +152,7 @@ export function snapshotGroupFromItems(
   existing: TreeGroup[],
   icon?: string,
   now = Date.now(),
+  date?: string,
 ): TreeGroup {
   const cleanName = name.trim() || 'Routine'
   const match = existing.find(g => !g.builtin && g.name.toLowerCase() === cleanName.toLowerCase())
@@ -149,7 +160,7 @@ export function snapshotGroupFromItems(
     id: match ? match.id : uniqueEntryId(cleanName, existing.concat(STARTER_GROUPS)),
     name: cleanName,
     icon: icon?.trim() || undefined,
-    items: items.filter(i => i.status !== 'dropped' && !i.draft).map(i => itemToTemplate(i, cleanName)),
+    items: items.filter(i => i.status !== 'dropped' && !i.draft).map(i => itemToTemplate(i, cleanName, date)),
     createdAt: now,
   }
 }

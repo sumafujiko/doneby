@@ -796,4 +796,31 @@
     font-size: 11px;
     white-space: nowrap;
   }
+  .tile .ton {
+    margin-left: 4px;
+    padding: 0 4px;
+    border: 1px solid var(--line);
+    font:
+      700 9px/1.2 'Space Mono',
+      monospace;
+    font-style: normal;
+    color: var(--mut);
+    text-transform: uppercase;
+  }
+  .addMore {
+    margin: 8px 0 4px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .addMore > summary {
+    padding: 8px 10px;
+    cursor: pointer;
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .addMore .tiles {
+    padding: 0 8px 8px;
+  }
 }

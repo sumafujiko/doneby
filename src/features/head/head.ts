@@ -2,6 +2,7 @@
 import {
   D,
   LIVE_DATE,
+  bedOf,
   cur,
   dur,
   isPlay,
@@ -307,6 +308,14 @@ export function renderHead() {
       (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)
         ? ' · ' + t('planAt', { t: hm(d.plannedEnd) })
         : '')
+  }
+  if (!isViewingPast() && td.length > 0) {
+    const bed = bedOf(d)
+    if (bed && p.end > bed + 60_000) {
+      const overMin = Math.round((p.end - bed) / 60000)
+      chip = '+' + tx('{t} past bed', { t: hmin(overMin) })
+      $('chip').classList.add('bad')
+    }
   }
   const rcBtn = document.getElementById('restartClk')
   if (rcBtn) {

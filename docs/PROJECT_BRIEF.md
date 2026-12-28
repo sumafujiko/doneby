@@ -99,9 +99,9 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
   - reps: `reps`, `repsDone`, `repLog[]`
   - progress: `status` (`todo`/`done`/`dropped`), `doneAt`, `startAt`
   - skips: `shrunk`/`orig`, `pushed`, `reason`
-  - other: `gb` (break before the card), `rest` (minutes between its reps, overrides the default), `values{}` (module fields such as a book title)
+  - other: `gb` (break before the card), `rest` (minutes between its reps, overrides the default), `values{}` (module fields such as a book title), `type` (`tick`/`timer`/`sets`/`counter`, see `core/taskType.ts`), `goal`/`unit`/`count` (counters)
 - **Settings:** appearance, widgets, `lib[]` (your cards), `day[]` (default day), `mods[]` (your modules), `rest` (default rest between reps, 5 if unset), `nowOpen` (full NOW card), `dev` (developer ticks), `lang` (`en`/`ja`/`de`), `autoSide` (`alt`/`done-left`/`done-right`).
-- **The doneby file format** (`"doneby": 1`) has three parts: `modules`, `plan` and `log`. It is the only format used to move data in or out of the app.
+- **The doneby file format** (`"doneby": 2`, see `SCHEMA.md`) holds a plan or day, activities, or a whole backup. It is the only format used to move data in or out of the app. Version 1 files still import.
 
 ## Main features and where they live
 
@@ -118,7 +118,7 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 | Settings, themes & languages | `features/settings`, `features/themes`, `core/themes.ts`, `core/i18n.ts` |
 | Module editor | `features/modules`, `core/modules.ts` |
 | Stats, calendar & history | `features/stats`, `core/stats.ts`, `core/history.ts` |
-| Import, export, AI planning prompt | `features/io`, `core/exchange.ts`, `core/prompt.ts`, `core/format.ts` |
+| Import, export, AI planning prompt | `features/io`, `core/format.ts` (checks), `core/repair.ts` (finds and mends JSON), `core/apply.ts` (plan ↔ day), `core/exchange.ts`, `core/backup.ts`, `core/prompt.ts` |
 | Coffee module & legacy log | `core/coffee.ts`, `features/coffee` |
 | Rep rules, rest maths, rep rows | `core/reps.ts` |
 | Leaf sizes, branch shapes | `core/size.ts`, `core/branch.ts` |

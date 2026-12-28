@@ -1,5 +1,5 @@
 // Redraw everything after a change, and start the timer for the current card.
-import { D, LIVE_DATE, cur, isViewingToday, keepChrono, tid } from '../core/plan'
+import { D, LIVE_DATE, cur, isViewingPast, isViewingToday, keepChrono, tid } from '../core/plan'
 import { S } from '../core/state'
 import { save, writeTimer } from '../core/store'
 import { $ } from '../core/util'
@@ -41,10 +41,16 @@ export function render() {
   applyScale()
   requestAnimationFrame(progBar)
   renderPlist()
-  const w = $('wrapNote')
+  const past = isViewingPast()
+  const w = $('wrapNote') as HTMLTextAreaElement
+  w.readOnly = past
   if (document.activeElement !== w && !listening) w.value = D().wrap?.raw || D().wrap?.note || ''
   const t = D().wrap?.tidy
-  $('tidy').hidden = !t
-  if (document.activeElement !== $('tidy')) $('tidy').value = t || ''
+  const tidyEl = $('tidy') as HTMLTextAreaElement
+  tidyEl.hidden = !t
+  tidyEl.readOnly = past
+  if (document.activeElement !== tidyEl) tidyEl.value = t || ''
+  ;($('cHome') as HTMLButtonElement).disabled = past
+  ;($('cCafe') as HTMLButtonElement).disabled = past
   syncHints()
 }

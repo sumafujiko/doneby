@@ -19,7 +19,9 @@ export const slug = (t: string) =>
   t
     .toLowerCase()
     .normalize('NFKD')
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/[\u0300-\u036f\ufe00-\ufe0f]/g, '') // é and ü become e and u; other marks (ガ) belong to their letter
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '') || 'activity'
 
 // fields (settings/tags) of the built-in modules
@@ -30,6 +32,15 @@ export const FIELDS: Record<string, Field[]> = {
   gym: [{ key: 'focus', label: 'Focus', type: 'text' }],
   run: [{ key: 'distance', label: 'Distance', type: 'number', unit: 'km' }],
   coffee: COFFEE_FIELDS,
+  meal: [{ key: 'dish', label: 'Dish', type: 'text' }],
+  anki: [{ key: 'deck', label: 'Deck', type: 'text' }],
+  'language-output': [
+    { key: 'language', label: 'Language', type: 'text' },
+    { key: 'topic', label: 'Topic', type: 'text' },
+  ],
+  'project-work': [{ key: 'project', label: 'Project', type: 'text' }],
+  'job-search': [{ key: 'applications', label: 'Applications', type: 'number' }],
+  exercise: [{ key: 'focus', label: 'Focus', type: 'text' }],
 }
 
 let builtins: Module[] | null = null
@@ -44,6 +55,7 @@ export function builtinModules(): Module[] {
       icon: d.ic,
       size: sizeName(d.w),
       minutes: d.m,
+      type: d.type,
       reps: d.reps,
       description: d.d || undefined,
       smaller: d.s ? { name: d.s[0], minutes: d.s[1] } : undefined,
@@ -58,6 +70,10 @@ export function builtinModules(): Module[] {
       icon: x.ic,
       size: sizeName(x.w),
       minutes: x.m,
+      type: x.type,
+      reps: x.reps,
+      goal: x.goal,
+      unit: x.unit,
       description: x.d || undefined,
       fields: FIELDS[x.id || slug(x.t)],
     }),
@@ -83,12 +99,15 @@ export const userModule = (id?: string) => (id ? userModules().find(m => m.id ==
 
 /** The card template a module makes: built-in card keys stay, other modules use their id as the key. */
 export const moduleTemplate = (m: Module): CardTpl => ({
-  k: DEF[m.id] ? m.id : isBuiltinExtra(m.id) ? undefined : m.id,
+  k: isBuiltinExtra(m.id) ? EXTRAS.find(x => x.id === m.id)!.k : m.id,
   t: m.name,
   m: m.minutes,
   w: sizeOf(m.size) || 'mid',
   ic: m.icon || '',
   reps: m.reps,
+  type: m.type,
+  goal: m.goal,
+  unit: m.unit,
   d: m.description || '',
   extra: !DEF[m.id],
 })
@@ -99,14 +118,14 @@ export function removeUserModule(id: string) {
 }
 
 /** The built-in extra with this name, in any of the app's languages (tasks keep the name they were added with). */
-const EXTRA_NAMES = EXTRAS.map(x => ({ id: x.id, names: [x.t, ...(TEXTS[x.t] || [])] }))
+const EXTRA_NAMES = EXTRAS.filter(x => !x.k).map(x => ({ id: x.id, names: [x.t, ...(TEXTS[x.t] || [])] }))
 const extraId = (name: string) => EXTRA_NAMES.find(x => x.names.includes(name))?.id
 
 /** Which module a card belongs to. */
 export function moduleIdOf(it: Item): string {
   if (DEF[it.k]) return it.k
   if (it.k && it.k !== 'c') return it.k
-  return extraId(it.t) || slug(title(it))
+  return extraId(it.t) || userModules().find(m => m.name === title(it))?.id || slug(title(it))
 }
 
 /** The fields to show for a card: its module's, plus any values it has that no field describes. */
@@ -118,7 +137,7 @@ export function fieldsFor(it: Item): Field[] {
   return f
 }
 
-/** A card's values as short text: "To Kill a Mockingbird · 5 km". */
+/** A card's values as short text: "Example Book · 5 km". */
 export function valueText(it: Item): string {
   const v = it.values || {},
     f = fieldsFor(it)
