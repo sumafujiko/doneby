@@ -134,6 +134,10 @@ export interface CardTpl {
   type?: TaskType
   goal?: number
   unit?: string
+  tag?: string
+  tagUrl?: string
+  /** a fixed start time on whatever day it is used: "HH:MM", counting on past 24 after midnight ("25:30") */
+  atHm?: string
 }
 
 export interface Cafe {

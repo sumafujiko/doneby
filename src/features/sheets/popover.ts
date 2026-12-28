@@ -35,6 +35,7 @@ interface ActivePopover {
 }
 
 const MARGIN = 12
+const SHADOW_PAD = 6
 const TAIL_GAP = 12
 
 let active: ActivePopover | null = null
@@ -125,9 +126,9 @@ function topClearance(anchor: HTMLElement | null, vw: number, vh: number) {
 export function repositionPopover() {
   if (!active) return
   const { el, anchor, opts } = active
-  const vw = window.innerWidth
-  const vh = window.innerHeight
-  const w = Math.max(200, Math.min(opts.width ?? 320, vw - MARGIN * 2))
+  const vw = document.documentElement.clientWidth || window.innerWidth
+  const vh = document.documentElement.clientHeight || window.innerHeight
+  const w = Math.max(200, Math.min(opts.width ?? 320, vw - MARGIN * 2 - SHADOW_PAD))
   el.style.width = Math.round(w) + 'px'
 
   const { safeTop, clearTop } = topClearance(anchor, vw, vh)
@@ -150,7 +151,7 @@ export function repositionPopover() {
 
   const ar = anchor.getBoundingClientRect()
   const anchorCx = ar.left + ar.width / 2
-  const x = Math.max(MARGIN, Math.min(vw - MARGIN - w, anchorCx - w / 2))
+  const x = Math.max(MARGIN, Math.min(vw - MARGIN - SHADOW_PAD - w, anchorCx - w / 2))
 
   const headH = el.querySelector<HTMLElement>('.tpop-head')?.offsetHeight ?? 40
   const naturalH = Math.min(maxCap, headH + active.body.scrollHeight + 4)

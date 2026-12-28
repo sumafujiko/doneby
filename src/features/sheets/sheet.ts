@@ -38,6 +38,8 @@ import {
   userModule,
 } from '../../core/modules'
 import { openModule } from '../modules/modules'
+import { isModuleId } from '../../core/format'
+import { typeOf } from '../../core/taskType'
 import { t, tx } from '../settings/lang'
 
 export const sheet = $('sheet'),
@@ -355,7 +357,7 @@ function saveItemAsModule(it: Item) {
     f = fieldsFor(it)
   saveUserModules([
     Object.assign({}, old || {}, {
-      id: /^[a-z0-9][a-z0-9-]*$/.test(id) ? id : slug(title(it)),
+      id: isModuleId(id) ? id : slug(title(it)),
       name: title(it),
       icon: it.ic || undefined,
       size: sizeName(it.w),
@@ -440,6 +442,19 @@ function bindDurControls(it: Item, sv: () => void) {
     const id = moduleIdOf(it),
       has = !!findModule(id)
     openModule(has ? id : undefined, {
+      prefill: has
+        ? undefined
+        : {
+            name: title(it),
+            icon: it.ic || undefined,
+            minutes: it.m,
+            size: sizeName(it.w),
+            reps: isRep(it) ? it.reps : undefined,
+            description: it.d || undefined,
+            type: typeOf(it),
+            goal: it.goal,
+            unit: it.unit,
+          },
       onBack: () => openDur(it),
       onSaved: () => {
         S.pendingRender = true
@@ -728,7 +743,7 @@ export function openLeaf(it: Item) {
     reps +
     tx('{n} min', { n: it.m }) +
     (past
-      ? '<br>' + tx('This day is over: fix what happened in the list')
+      ? '<br>' + tx('This day is over. History is read-only.')
       : done && !canUndo
         ? '<br>' + tx('Only the task you finished last can be undone.')
         : '') +
@@ -743,7 +758,6 @@ export function openLeaf(it: Item) {
         tx('Change this task') +
         '</button>'
       : '') +
-    (past ? '<button class="p" id="lfL">' + tx('Open the plan as a list') + '</button>' : '') +
     '<button id="cx">' +
     tx('Close') +
     '</button></div>'

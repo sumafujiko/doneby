@@ -9,6 +9,7 @@ import { save, saveSet } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { esc, q } from '../../core/util'
 import { moduleTemplate, userModule, userModules } from '../../core/modules'
+import { CORE_ID_SET, TYPE_META, coreModules } from '../taskMeta'
 import { advance } from '../spine/actions'
 import { openImport } from '../io/io'
 import { openModule, openModules } from '../modules/modules'
@@ -39,28 +40,31 @@ const asTpl = (x: string | CardTpl): CardTpl | null =>
     : x
 const keyOf = (t: CardTpl) => (t.k && DEF[t.k] ? t.k : 't:' + t.t)
 
+const modToTpl = (m: Module): CardTpl => moduleTemplate(m)
+
 /**
- * What can be added: the built-ins (general), your own modules, and the cards you typed in before (lib). Anything
- * already on today's plan is left out, and nothing appears twice.
+ * What can be added: Core activities first, then other built-ins, then your own modules and quick tasks.
+ * Activities already on today's plan stay available (marked in `onDay`) so you can add an activity twice.
  */
 export function addChoices() {
-  const have = new Set(
+  const onDay = new Set(
     D()
       .items.filter(i => i.status !== 'dropped' && !i.draft)
       .map(i => (i.k !== 'c' && DEF[i.k] ? i.k : 't:' + title(i))),
   )
-  const fresh = (t: CardTpl | null): t is CardTpl => !!t && !have.has(keyOf(t))
-  const gen = GENERAL.map(asTpl)
-    .concat(EXTRAS.map(x => (userModule(x.id!) ? moduleTemplate(userModule(x.id!)!) : x)))
-    .filter(fresh)
-  const seen = new Set(gen.map(keyOf))
-  const once = (t: CardTpl) => !seen.has(keyOf(t)) && !!seen.add(keyOf(t))
-  const mods = userModules()
-    .map(moduleTemplate as (m: Module) => CardTpl)
-    .filter(fresh)
+  const core = coreModules().map(modToTpl)
+  const seen = new Set(core.map(keyOf))
+  const once = (t: CardTpl | null): t is CardTpl => !!t && !seen.has(keyOf(t)) && !!seen.add(keyOf(t))
+  const moreBuiltins = GENERAL.map(asTpl)
+    .concat(EXTRAS.map(x => (userModule(x.id!) ? modToTpl(userModule(x.id!)!) : x)))
     .filter(once)
-  const lib = (S.set.lib || []).map(asTpl).filter(fresh).filter(once)
-  return { gen, mods, lib }
+  const gen = core.concat(moreBuiltins)
+  const mods = userModules()
+    .filter(m => !CORE_ID_SET.has(m.id))
+    .map(modToTpl)
+    .filter(once)
+  const lib = (S.set.lib || []).map(asTpl).filter(once)
+  return { core, moreBuiltins, gen, mods, lib, onDay }
 }
 
 /** Special sentinel for adding an earlier (before-now) activity at the top of the 24h Edit timeline. */
@@ -111,6 +115,8 @@ export function addTemplate(t: CardTpl, afterId?: string) {
 
 const needsReps = (t: CardTpl) => t.k === 'read' // Reading is reps by nature
 const lenAtSize = (t: CardTpl, w: Size) => {
+  const v = t
+  if (v.type === 'counter' && v.goal) return v.goal + (v.unit ? ' ' + v.unit : '') + ' · ' + t.m + 'm'
   const r = sizeAllowsReps(w) ? t.reps : undefined
   return (r ? r + '×' : '') + tx('{n} min', { n: t.m })
 }
@@ -121,20 +127,29 @@ function sizedTemplate(t: CardTpl, w: Size): CardTpl {
   if (!sizeAllowsReps(w) || !o.reps) {
     delete o.reps
     delete o.rest
+    if (o.type === 'sets') o.type = 'timer'
   }
   return o
 }
 
-function addTileHTML(x: CardTpl, i: number, w: Size) {
+function addTileHTML(x: CardTpl, i: number, w: Size, onDay?: Set<string>) {
+  const v = x
+  const tp = v.type || (v.goal ? 'counter' : v.reps ? 'sets' : 'timer')
+  const mark = TYPE_META[tp]?.mark || ''
+  const already = onDay?.has(keyOf(x))
   return (
     '<div class="tile" data-i="' +
     i +
+    '" data-type="' +
+    tp +
     '"><button class="ta" data-i="' +
     i +
     '"><b>' +
     (x.ic ? esc(x.ic) + ' ' : '') +
     esc(x.t) +
+    (already ? ' <em class="ton">' + tx('on day') + '</em>' : '') +
     '</b><span class="tl">' +
+    (mark ? mark + ' ' : '') +
     lenAtSize(x, w) +
     '</span></button><button class="tx" data-i="' +
     i +
@@ -146,7 +161,15 @@ function addTileHTML(x: CardTpl, i: number, w: Size) {
   )
 }
 
-function addSheetHTML(activeTab: 'general' | 'create', w: Size, gen: CardTpl[], yours: CardTpl[]) {
+function addSheetHTML(
+  activeTab: 'general' | 'create',
+  w: Size,
+  core: CardTpl[],
+  moreBuiltins: CardTpl[],
+  yours: CardTpl[],
+  onDay: Set<string>,
+) {
+  const genCount = core.length + moreBuiltins.length
   return (
     '<div class="addtabs" role="tablist" aria-label="' +
     tx('Add activity') +
@@ -176,11 +199,20 @@ function addSheetHTML(activeTab: 'general' | 'create', w: Size, gen: CardTpl[], 
     '<div class="addpanel" role="tabpanel" id="apGen" aria-labelledby="atGen"' +
     (activeTab === 'general' ? '' : ' hidden') +
     '><div class="lab">' +
-    tx('2 · general') +
+    tx('2 · core activities') +
     '</div>' +
-    (gen.length
-      ? '<div class="tiles">' + gen.map((x, i) => addTileHTML(x, i, w)).join('') + '</div>'
-      : '<p class="hint">' + tx('Every built-in activity is already on today’s plan.') + '</p>') +
+    '<div class="tiles">' +
+    core.map((x, i) => addTileHTML(x, i, w, onDay)).join('') +
+    '</div>' +
+    (moreBuiltins.length
+      ? '<details class="addMore"><summary>' +
+        tx('More built-in') +
+        ' (' +
+        moreBuiltins.length +
+        ')</summary><div class="tiles">' +
+        moreBuiltins.map((x, i) => addTileHTML(x, core.length + i, w, onDay)).join('') +
+        '</div></details>'
+      : '') +
     '<div class="opts"><button class="p" id="cCustom">' +
     tx('+ Create custom activity') +
     '<small>' +
@@ -206,7 +238,9 @@ function addSheetHTML(activeTab: 'general' | 'create', w: Size, gen: CardTpl[], 
     tx('your activities') +
     '</div>' +
     (yours.length
-      ? '<div class="tiles">' + yours.map((x, i) => addTileHTML(x, gen.length + i, w)).join('') + '</div>'
+      ? '<div class="tiles">' +
+        yours.map((x, i) => addTileHTML(x, genCount + i, w, onDay)).join('') +
+        '</div>'
       : '<p class="hint">' + tx('Activities you create or tasks you add below appear here.') + '</p>') +
     '<div class="lab">' +
     tx('quick one-off activity') +
@@ -348,7 +382,7 @@ export function openAdd(
   addAt = pickedAt
   pickedAt = undefined
   const afterIt = afterId && !earlier ? D().items.find(i => i.id === afterId) : undefined
-  const { gen, mods, lib } = addChoices()
+  const { core, moreBuiltins, gen, mods, lib, onDay } = addChoices()
   const yours = mods.concat(lib)
   const pool = gen.concat(yours)
   // size comes first and applies to whatever is added: small = one task (no reps), medium, big (reps)
@@ -370,7 +404,7 @@ export function openAdd(
     width: 420,
     maxHeight: 560,
     className: 'addPop',
-    html: addSheetHTML(initialTab, w, gen, yours),
+    html: addSheetHTML(initialTab, w, core, moreBuiltins, yours, onDay),
   })
 
   const add = (t: CardTpl) => {

@@ -1,10 +1,11 @@
 // The settings thinking-box popover, Reset Today confirmation, and the Markdown export of the day.
 import { clockAttrs } from '../clock'
-import type { CardTpl, Day, Item, Settings } from '../../core/types'
-import { DEF, GAPS, RESTS, STARTER } from '../../core/content'
+import type { Day, Item, Settings } from '../../core/types'
+import { GAPS, RESTS, STARTER } from '../../core/content'
 import { LANGS, type Lang } from '../../core/i18n'
 import { moduleIdOf, valueText } from '../../core/modules'
 import { D, DATE, fromTpl, gap, isRep, liveDay, project, restDef, title, viewDate } from '../../core/plan'
+import { itemToTemplate } from '../../core/plans'
 import { S } from '../../core/state'
 import { CITIES } from '../../core/sun'
 import { save, saveSet, switchViewDate } from '../../core/store'
@@ -426,22 +427,10 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
 }
 
 function saveTodayAsDefault(btn: HTMLElement) {
-  S.set.day = D()
-    .items.filter(i => i.status !== 'dropped' && !i.draft)
-    .map(i => {
-      const tpl: CardTpl = {
-        k: DEF[i.k] ? i.k : undefined,
-        t: title(i),
-        m: i.shrunk && i.orig ? i.orig.m! : i.m,
-        w: i.w,
-        ic: i.ic,
-        side: i.side,
-      }
-      if (isRep(i)) tpl.reps = i.reps || 3
-      if (i.rest != null) tpl.rest = i.rest
-      if (i.values) tpl.values = i.values
-      return tpl
-    })
+  const d = liveDay()
+  S.set.day = d.items
+    .filter(i => i.status !== 'dropped' && !i.draft)
+    .map(i => itemToTemplate({ ...i, t: title(i) }, undefined, d.date))
   saveSet()
   btn.innerHTML = esc(tx('Saved as my usual day')) + ' ' + PX_CHECK
 }

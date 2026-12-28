@@ -170,6 +170,10 @@
   }
 
   /* Restrict wake breathing pulse strictly to Today; past & future days render statically */
+  body.pastDay .capS,
+  body.pastDay .capB {
+    cursor: default;
+  }
   body.pastDay .capS:not(.on) i,
   body.futureDay .capS:not(.on) i,
   .capS:not(.liveDay):not(.on) i {

@@ -142,7 +142,7 @@ export function openPlayPick() {
       openApply({
         date: LIVE_DATE,
         brief: {},
-        items: fromTpl(p.items),
+        items: fromTpl(p.items, LIVE_DATE),
         ...(p.gap != null ? { gap: p.gap } : {}),
       } as Day)
   })

@@ -46,6 +46,26 @@ export const atDate = (v: string, dateStr: string) => {
   return new Date(+mDate[1], +mDate[2] - 1, +mDate[3], h || 0, m || 0, 0, 0).getTime()
 }
 
+const nextDay = (dateStr: string) => {
+  const [y, m, d] = dateStr.split('-').map(Number),
+    n = new Date(y, m - 1, d + 1)
+  return n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate())
+}
+/** A timestamp as a clock time of the day `dateStr`: "25:30" is 01:30 the next morning. Null outside those two days. */
+export const clockOn = (t: number, dateStr: string): string | null => {
+  for (const [k, day] of [dateStr, nextDay(dateStr)].entries())
+    if (t >= atDate('00:00', day) && t < atDate('00:00', nextDay(day))) {
+      const [h, m] = hm(t).split(':')
+      return pad(+h + 24 * k) + ':' + m
+    }
+  return null
+}
+/** The timestamp of "HH:MM" on the day `dateStr`; "25:30" is 01:30 the next morning. */
+export const timeOn = (clock: string, dateStr: string) => {
+  const [h, m] = clock.split(':')
+  return +h < 24 ? atDate(clock, dateStr) : atDate(pad(+h - 24) + ':' + m, nextDay(dateStr))
+}
+
 /** A typed clock time as HH:MM: "745", "7:45", "0745", "7.45pm", "19h30", "7"; null when it is not a time. */
 export const parseClock = (raw: string): string | null => {
   const m = /^(\d{1,2})(?:[:.h\s]?(\d{2})|[:.h](\d))?\s*([ap])?\.?(?:m\.?)?$/i.exec(raw.trim())

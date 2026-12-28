@@ -21,7 +21,7 @@ import { LIVE_DATE, mkFrom, title } from './plan'
 import { isRepCard, normalizeReps } from './reps'
 import { typeOf } from './taskType'
 import { isRarityId } from './themes'
-import { atDate, hm } from './time'
+import { atDate, clockOn, timeOn } from './time'
 import type { CardTpl, CheckItem, Day, Item } from './types'
 import { uid } from './util'
 
@@ -35,24 +35,6 @@ export const same = (a: unknown, b: unknown): boolean => {
   if (!isObj(a) || !isObj(b)) return false
   const keys = new Set([...Object.keys(a), ...Object.keys(b)])
   return [...keys].every(k => same(a[k], b[k]))
-}
-
-// ---- clock times ----
-/** A time on `date` as HH:MM, counting on past 24 after midnight; null when it lies outside the day. */
-export function clockOn(t: number, date: string): string | null {
-  for (const [k, day] of [date, shiftDate(date, 1)].entries())
-    if (t >= atDate('00:00', day) && t < atDate('00:00', shiftDate(day, 1))) {
-      const [h, m] = hm(t).split(':')
-      return String(+h + 24 * k).padStart(2, '0') + ':' + m
-    }
-  return null
-}
-/** "25:30" on `date`: 01:30 the next morning. */
-export function timeOn(clock: string, date: string) {
-  const [h, m] = clock.split(':')
-  return +h < 24
-    ? atDate(clock, date)
-    : atDate(String(+h - 24).padStart(2, '0') + ':' + m, shiftDate(date, 1))
 }
 
 // ---- keeping data from outside in shape ----

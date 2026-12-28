@@ -19,7 +19,9 @@ export const slug = (t: string) =>
   t
     .toLowerCase()
     .normalize('NFKD')
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/[\u0300-\u036f]/g, '') // é and ü become e and u; other marks (ガ) belong to their letter
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '') || 'activity'
 
 // fields (settings/tags) of the built-in modules
@@ -123,7 +125,7 @@ const extraId = (name: string) => EXTRA_NAMES.find(x => x.names.includes(name))?
 export function moduleIdOf(it: Item): string {
   if (DEF[it.k]) return it.k
   if (it.k && it.k !== 'c') return it.k
-  return extraId(it.t) || slug(title(it))
+  return extraId(it.t) || userModules().find(m => m.name === title(it))?.id || slug(title(it))
 }
 
 /** The fields to show for a card: its module's, plus any values it has that no field describes. */

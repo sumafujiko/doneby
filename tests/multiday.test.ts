@@ -527,6 +527,7 @@ test('shouldShowNowMarker restricts #nowRoot strictly to Today (never past or fu
 })
 
 test('resolveDayCapState isolates bedtime/finish per day, scopes sleep/wake animations to Today, and never outputs --:--', async () => {
+  S.set.lang = 'en'
   const { resolveDayCapState } =
     (await import('../src/features/spine/dayNav.ts')) as typeof import('../src/features/spine/dayNav')
   const live = '2026-12-15'
@@ -738,6 +739,7 @@ test('formatDayBannerMeta summarizes past, today, and future days cleanly', asyn
     (await import('../src/features/spine/dayNav.ts')) as typeof import('../src/features/spine/dayNav')
   const mem = makeMemoryBackend()
   resetState(mem)
+  S.set.lang = 'en'
   const tmr = tomorrowDate()
   const yestDt = parseLocalDate(LIVE_DATE)
   yestDt.setDate(yestDt.getDate() - 1)

@@ -5,7 +5,7 @@ import { DEF } from './content'
 import { S } from './state'
 import { langId } from './i18n'
 import { txt } from './texts'
-import { atDate, pad, today } from './time'
+import { atDate, pad, today, timeOn } from './time'
 import { dayKey, readJSON } from './backend'
 import { shiftDate } from './history'
 import { carryOver, type RollDay } from './dayroll'
@@ -67,7 +67,8 @@ export const isViewingTomorrow = () => viewDate() === tomorrowDate()
 export const isViewingPast = () => viewDate() < LIVE_DATE
 
 /** A day item from a template. `used` keeps ids unique within the day. */
-export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
+/** A task from a template. Its fixed time needs a `date` to land on. */
+export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
   const k = t.k || 'c'
   const it: Item = {
     id: t.k && !used.has(t.k) ? t.k : uid(),
@@ -91,6 +92,9 @@ export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
   if (t.rest != null) it.rest = t.rest
   if (t.group) it.group = t.group
   if (t.rar) it.rar = t.rar
+  if (t.tag) it.tag = t.tag
+  if (t.tagUrl) it.tagUrl = t.tagUrl
+  if (t.atHm && date) it.at = timeOn(t.atHm, date)
   if (t.type && t.type !== 'timer') it.type = t.type
   if (t.goal) {
     it.goal = t.goal
@@ -106,9 +110,9 @@ export const mkFrom = (t: CardTpl, used: Set<string>): Item => {
   used.add(it.id)
   return it
 }
-export const fromTpl = (tpl: CardTpl[]) => {
+export const fromTpl = (tpl: CardTpl[], date?: string) => {
   const used = new Set<string>()
-  return tpl.map(t => mkFrom(t, used))
+  return tpl.map(t => mkFrom(t, used, date))
 }
 
 /** The day's bedtime: its own, or the usual one from Settings (supporting past-midnight bedtimes like 01:00/02:00). */

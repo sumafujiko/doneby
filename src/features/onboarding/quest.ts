@@ -17,6 +17,7 @@ import { esc } from '../../core/util'
 import { render } from '../render'
 import { tx } from '../settings/lang'
 import { openAdd } from '../sheets/add'
+import { openImport } from '../io/io'
 import { goToToday } from '../spine/scale'
 import { mountMascotDialogue, type MascotDialogueHandle } from './mascot'
 import { exitOnboardingReplay, isOnboardingReplay } from './replay'
@@ -86,7 +87,13 @@ export function syncHints(): void {
     '<div class="q-mascot"></div><div class="q-b"><button type="button" class="q-go">' +
     esc(first ? tx('+ Add a task') : tx('Got it')) +
     '</button>' +
-    (first ? '<button type="button" class="q-end">' + esc(tx('no hints, thanks')) + '</button>' : '') +
+    (first
+      ? '<button type="button" class="q-imp">' +
+        esc(tx('Paste AI plan')) +
+        '</button><button type="button" class="q-end">' +
+        esc(tx('no hints, thanks')) +
+        '</button>'
+      : '') +
     '</div>'
   dialogue = mountMascotDialogue(dock.querySelector<HTMLElement>('.q-mascot')!, {
     badge: isOnboardingReplay() ? tx('replay · nothing is saved') : undefined,
@@ -95,6 +102,8 @@ export function syncHints(): void {
     placement: 'corner',
   })
   dock.querySelector<HTMLButtonElement>('.q-go')!.onclick = () => (first ? openAdd() : endHints())
+  const imp = dock.querySelector<HTMLButtonElement>('.q-imp')
+  if (imp) imp.onclick = () => openImport()
   const end = dock.querySelector<HTMLButtonElement>('.q-end')
   if (end) end.onclick = endHints
 }

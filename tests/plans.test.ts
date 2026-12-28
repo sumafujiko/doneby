@@ -37,6 +37,7 @@ test('built-in starter groups are valid and calculate total duration accurately'
 })
 
 test('itemToTemplate strips live run state and restores original length if shrunk', () => {
+  const pinnedMs = new Date(2026, 11, 13, 14, 30, 0).getTime()
   const it = mkItem({
     status: 'done',
     doneAt: 12345,
@@ -46,11 +47,23 @@ test('itemToTemplate strips live run state and restores original length if shrun
     m: 10,
     orig: { m: 25 },
     values: { book: 'Dune' },
+    tag: 'Chapter 4',
+    tagUrl: 'https://example.com/dune',
+    at: pinnedMs,
+    rar: 'anchor',
   })
-  const tpl = itemToTemplate(it)
+  const tpl = itemToTemplate(it) as ReturnType<typeof itemToTemplate> & {
+    tag?: string
+    tagUrl?: string
+    atHm?: string
+  }
   assert.equal(tpl.m, 25)
   assert.equal(tpl.reps, 3)
   assert.deepEqual(tpl.values, { book: 'Dune' })
+  assert.equal(tpl.tag, 'Chapter 4')
+  assert.equal(tpl.tagUrl, 'https://example.com/dune')
+  assert.equal(tpl.atHm, '14:30')
+  assert.equal(tpl.rar, 'anchor')
   assert.equal('status' in tpl, false)
   assert.equal('repsDone' in tpl, false)
 })
