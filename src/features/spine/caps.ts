@@ -25,6 +25,7 @@ import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import { resolveDayCapState } from './dayNav'
 import { getSpriteArt } from './sprites'
+import { showUndoToast } from './rowfx'
 import { start } from './tree'
 import { openAdd } from '../sheets/add'
 import { render } from '../render'
@@ -190,6 +191,8 @@ function inlineTime(
   label: string,
   commit: (v: string) => void,
   next?: () => void,
+  /** `value` is a suggestion (the time now), not saved yet: Enter or Save takes it as it is, leaving doesn't */
+  suggested?: { more: () => void },
 ) {
   if (cap.querySelector('.capIn')) return (cap.querySelector('.capIn') as HTMLInputElement).focus()
   const inp = document.createElement('input')
@@ -202,7 +205,7 @@ function inlineTime(
     if (done) return
     done = true
     const v = clockValue(inp),
-      changed = v !== null && v !== value
+      changed = v !== null && (v !== value || (go && !!suggested))
     wrap.remove()
     cap.classList.remove('editing')
     if (keep && changed) {
@@ -223,14 +226,48 @@ function inlineTime(
       close(true, true)
     } else if (e.key === 'Escape') close(false, false)
   })
-  inp.addEventListener('blur', () => close(true, false))
+  if (!suggested) inp.addEventListener('blur', () => close(true, false))
   const wrap = document.createElement('span')
   wrap.className = 'capEd'
   const hint = document.createElement('span')
   hint.className = 'capHint'
   const touch = touchClock()
-  hint.textContent = tx(touch ? 'pick a time' : 'type a time · enter saves')
+  hint.textContent = tx(
+    suggested
+      ? touch
+        ? 'tap the time to change it'
+        : 'type to change it · Enter saves'
+      : touch
+        ? 'pick a time'
+        : 'type a time · enter saves',
+  )
   wrap.append(inp, hint)
+  if (suggested) {
+    const row = document.createElement('span')
+    row.className = 'capAct'
+    const btn = (label: string, fn: () => void) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.textContent = label
+      // the field keeps the focus until the tap lands, or leaving it would close this first
+      b.addEventListener('pointerdown', e => e.preventDefault())
+      b.addEventListener('keydown', e => e.stopPropagation())
+      b.onclick = fn
+      row.append(b)
+    }
+    btn(tx('Save'), () =>
+      clockValue(inp) ? close(true, true) : void (hint.textContent = tx('a time like 7:45')),
+    )
+    btn(tx('more'), () => {
+      close(false, false)
+      suggested.more()
+    })
+    inp.after(row)
+    // moving on to the buttons with the keyboard isn't leaving
+    wrap.addEventListener('focusout', e => {
+      if (!wrap.contains(e.relatedTarget as Node | null)) close(true, false)
+    })
+  }
   for (const ev of ['click', 'pointerdown', 'pointerup'] as const)
     wrap.addEventListener(ev, e => e.stopPropagation())
   cap.classList.add('editing')
@@ -239,25 +276,48 @@ function inlineTime(
   if (!touch) inp.select()
   // the clock dial is for fingers: with a keyboard it would open over the field
   try {
-    if (touch) inp.showPicker?.()
+    if (touch && !suggested) inp.showPicker?.()
   } catch (e) {
     /* not allowed here: typing still works */
   }
 }
-/** Wake-up node tap: inline plan-start entry in Edit mode before the day starts, else the wake-up sheet. */
+/** Record when you woke up today. A time later than now is last night's: nobody wakes up in the future. */
+function recordWake(v: string) {
+  const d = D(),
+    was = d.wokeAt
+  let at = atDate(v, viewDate())
+  if (at > Date.now() + 60_000) at -= 864e5
+  d.wokeAt = at
+  showUndoToast(tx('Woke up at {t}: recorded', { t: hm(at) }), () => {
+    if (was) d.wokeAt = was
+    else delete d.wokeAt
+    save()
+    render()
+  })
+}
+/**
+ * Wake-up node tap. Today: the time now (or the one recorded) is filled in; Enter or Save records it. It changes no
+ * task: "start from now" does that. A day to come, or a plan without a date: when the plan starts.
+ */
 export function wakeTap() {
   if (isViewingPast()) return
   const d = D()
-  if (isPlay() || d.startedAt) return openWake()
+  if (isViewingToday() && !S.drafting)
+    return inlineTime(
+      $('capS'),
+      hm(d.wokeAt ?? Date.now()),
+      tx('When you woke up'),
+      v => v && recordWake(v),
+      undefined,
+      { more: openWake },
+    )
   inlineTime(
     $('capS'),
     d.planStart ? hm(d.planStart) : '',
     tx('Wake-up and plan start time'),
     v => {
       if (!v) return void delete d.planStart
-      const t = atDate(v, viewDate())
-      d.planStart = t
-      if (isViewingToday() && t <= Date.now()) d.wokeAt = t
+      d.planStart = atDate(v, viewDate())
     },
     () => (!hasPlan() ? openAdd() : !bedOf(D()) ? bedTap() : undefined),
   )
@@ -402,11 +462,11 @@ export function renderCaps(endT: number) {
   })
   syncCapSprites()
   // the wake-up header is for the morning: once the day has started and it is past noon, only the fade up
-  // the spine is left (before starting it stays, since it is where you start the day)
+  // the spine is left (not before the time is recorded: this is where you do that)
   const capS = $('capS')
   capS.classList.toggle(
     'gone',
-    S.set.wake === false || (onToday && !!d.startedAt && new Date().getHours() >= MORNING_ENDS),
+    S.set.wake === false || (onToday && !!d.startedAt && !!d.wokeAt && new Date().getHours() >= MORNING_ENDS),
   )
   capS.classList.toggle('liveDay', cap.isToday)
   if (cap.wakeSubText && !S.drafting) {
@@ -417,7 +477,9 @@ export function renderCaps(endT: number) {
   $('capAvg').textContent = onToday
     ? d.wokeAt
       ? tx('woke {t}', { t: hm(d.wokeAt) })
-      : ''
+      : S.drafting
+        ? ''
+        : tx('tap to record the time')
     : isPast
       ? d.wokeAt && d.startedAt
         ? tx('woke {t}', { t: hm(d.wokeAt) })

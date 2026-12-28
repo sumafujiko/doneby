@@ -33,7 +33,7 @@ import { openAdd } from '../sheets/add'
 import { openStarter } from '../sheets/starter'
 import { openSkip } from '../sheets/sheet'
 import { curLang, t, tx } from '../settings/lang'
-import { openWake } from '../spine/caps'
+import { wakeTap } from '../spine/caps'
 import { setMode } from '../spine/mode'
 import { repSegs, start } from '../spine/tree'
 import { moduleIdOf, sizeName, userModule, valueText } from '../../core/modules'
@@ -815,13 +815,11 @@ export function renderNow() {
         render()
       }
       const wb = document.getElementById('startWakeBtn')
-      if (wb) wb.onclick = openWake
+      if (wb) wb.onclick = wakeTap
       $('pEdit').onclick = () => setMode('edit')
       return
     }
-    el.innerHTML = td.length
-      ? '<p class="hint pre">' + esc(t(S.set.wake === false ? 'tapPlayHint' : 'tapWakeHint')) + '</p>'
-      : ''
+    el.innerHTML = td.length ? '<p class="hint pre">' + esc(t('tapPlayHint')) + '</p>' : ''
     return
   }
   if (!c) {

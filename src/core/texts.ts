@@ -1877,6 +1877,13 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'follows on': ['続けて', 'der Reihe nach'],
   'fixed time': ['時刻を固定', 'feste Zeit'],
   'Fixed start time': ['固定の開始時刻', 'Feste Startzeit'],
+  // Wake up
+  'tap the time to change it': ['時刻をタップして変更', 'zum Ändern auf die Zeit tippen'],
+  'type to change it · Enter saves': ['入力して変更・Enterで保存', 'tippen zum Ändern · Enter speichert'],
+  more: ['その他', 'mehr'],
+  'Woke up at {t}: recorded': ['起床 {t} を記録しました', 'Aufgewacht um {t}: gespeichert'],
+  'When you woke up': ['起床時刻', 'Wann du aufgewacht bist'],
+  'tap to record the time': ['タップして時刻を記録', 'tippen, um die Zeit festzuhalten'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

@@ -2234,6 +2234,25 @@
     text-transform: uppercase;
     color: var(--mut);
   }
+  .capAct {
+    display: flex;
+    gap: 6px;
+  }
+  .capAct button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .capAct button:first-child {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
   /* the wake node's time while planning reads like the timeline's clock labels */
   body.drafting .capS small {
     font:

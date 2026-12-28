@@ -259,9 +259,7 @@ export function renderHead() {
       ? t('startedAt', { t: hm(d.startedAt) })
       : d.planStart
         ? t('planStartAt', { t: hm(d.planStart) })
-        : td.length || !d.items.length
-          ? t('tapWhenReady')
-          : ''
+        : ''
   q('.capS').classList.toggle('on', !!d.startedAt)
   $('planN').textContent =
     td.length && !isViewingPast()
