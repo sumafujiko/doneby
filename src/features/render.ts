@@ -19,6 +19,8 @@ export function autoTimer() {
   const d = D(),
     c = cur()
   if (!d.startedAt || !c || (S.timer && S.timer.id === tid(c))) return
+  // a fixed time that is still to come, or went by, isn't being done now: its timer waits for a tap
+  if (typeof c.at === 'number' && Math.abs(Date.now() - c.at) > 5 * 60_000) return
   S.timer = { date: LIVE_DATE, id: tid(c), acc: 0, run: Date.now(), rang: false }
   writeTimer()
 }

@@ -2,7 +2,7 @@
 // Row markup lives in row.ts, visual effects in rowfx.ts, spine progress in prog.ts, drag in drag.ts, events in bind.ts.
 import type { Item } from '../../core/types'
 import { detachItemFromGroup, groupPositions, reconcileGroups, ungroupRun } from '../../core/groups'
-import { D, cur, dur, fromTpl, hasPlan, isPlay, isViewingPast, project } from '../../core/plan'
+import { D, cur, dur, fromTpl, hasPlan, isPlay, isViewingPast, pinIssues, project } from '../../core/plan'
 import { computeSections } from '../../core/sections'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
@@ -98,7 +98,8 @@ export function renderList() {
     c = cur(),
     play = isPlay(),
     vis = d.items.filter(i => i.status !== 'dropped' && (!play || !i.draft)),
-    gPos = groupPositions(d.items)
+    gPos = groupPositions(d.items),
+    warn = pinIssues(p)
   if (!vis.length) return renderEmpty(list)
   const em = q('.empty', list)
   if (em) em.remove()
@@ -113,7 +114,7 @@ export function renderList() {
     unboundRows: HTMLElement[] = []
   vis.forEach((it, i) => {
     const pos = gPos.get(it.id),
-      h = rowHTML(it, p, c, i, pos),
+      h = rowHTML(it, p, c, i, pos, warn[it.id]),
       old = existing.get(it.id)
     existing.delete(it.id)
     if (old && S.rowCache.get(it.id) === h && !S.justDone.has(it.id)) {
@@ -305,7 +306,7 @@ export function start() {
   d.mode = 'play'
   d.plannedEnd = project().end
   const c = cur()
-  if (c) c.startAt = now
+  if (c && !(c.at && Math.abs(now - c.at) > 5 * 60_000)) c.startAt = now
   save()
   render()
   scrollTo({ top: 0, behavior: 'smooth' })

@@ -1,6 +1,15 @@
 ﻿// Edit mode (arrange the plan) and play mode (live the day), switched beside the plan title.
 // Play mode can be entered on Today even with 0 tasks (shows the Empty Plan State inside #now).
-import { D, hasPlan, isPlay, isViewingPast, isViewingToday, tomorrowDate, viewDate } from '../../core/plan'
+import {
+  D,
+  hasPlan,
+  isPlay,
+  isViewingPast,
+  isViewingToday,
+  todo,
+  tomorrowDate,
+  viewDate,
+} from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { parseLocalDate } from '../../core/time'
@@ -56,6 +65,7 @@ export function renderMode() {
       : tx('Make a plan without a date, to use on any day (today stays as it is)'),
   )
   renderBanner(play)
+  $('fromNow').hidden = !onToday || S.drafting || play || !todo().length
   // nothing to reset, export or use yet
   document.body.classList.toggle('noPlan', !hasPlan() && !(isViewingToday() && !!D().startedAt))
   // the plan's own actions, under the banner

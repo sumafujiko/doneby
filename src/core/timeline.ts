@@ -112,22 +112,44 @@ export const pinnedStart = (at: number, prevEnd: number | null) =>
 /**
  * Start times along the plan. Unpinned leaves flow one after another (a break between each); a pinned leaf
  * (`at`) starts at its own clock time, but never underneath the one before it, and the ones after it flow on from
- * its end. Returns each start and the finish.
+ * its end. With `live` the anchor is the present moment: what flows never starts before it, so a fixed time that has
+ * passed doesn't pull the rest of the plan into the past with it. Returns each start and the finish.
  */
 export function flowStarts(
   items: { id: string; min: number; gb?: number; at?: number }[],
   anchor: number,
   gapMin: number,
+  live = false,
 ): { map: Record<string, number>; end: number } {
   const map: Record<string, number> = {}
   let t = anchor
   items.forEach((it, i) => {
-    const flow = i === 0 ? anchor : t + (it.gb ?? gapMin) * 60000,
-      start = typeof it.at === 'number' && isFinite(it.at) ? pinnedStart(it.at, i === 0 ? null : t) : flow
+    const start = flowStart(it, i === 0 ? null : t, anchor, gapMin, live)
     map[it.id] = start
     t = start + it.min * 60000
   })
-  return { map, end: t }
+  return { map, end: live ? Math.max(t, anchor) : t }
+}
+/** When one leaf starts, given when the one above it ends (null: it is the first). See flowStarts. */
+export function flowStart(
+  it: { gb?: number; at?: number },
+  prevEnd: number | null,
+  anchor: number,
+  gapMin: number,
+  live = false,
+): number {
+  if (typeof it.at === 'number' && isFinite(it.at)) return pinnedStart(it.at, prevEnd)
+  if (prevEnd === null) return anchor
+  const t = prevEnd + (it.gb ?? gapMin) * 60000
+  return live ? Math.max(t, anchor) : t
+}
+
+/** What is wrong with a fixed time: it is over, or something else is still going then (until `until`). */
+export type PinIssue = { kind: 'passed'; at: number } | { kind: 'clash'; at: number; until: number }
+/** `start`: when the plan gets to it. `now`: null on days other than today. A minute either way is fine. */
+export function pinIssue(at: number, start: number, now: number | null): PinIssue | null {
+  if (now !== null && at < now - 60_000) return { kind: 'passed', at }
+  return start - at >= 60_000 ? { kind: 'clash', at, until: start } : null
 }
 
 /**
@@ -173,11 +195,12 @@ export function chronoOrder(
   anchor: number,
   gapMin: number,
   lockFirst = false,
+  live = false,
 ): string[] {
   const arr = [...items],
     pin = (i: { at?: number }) => typeof i.at === 'number' && isFinite(i.at)
   for (let pass = 0; pass < arr.length * arr.length; pass++) {
-    const { map } = flowStarts(arr, anchor, gapMin)
+    const { map } = flowStarts(arr, anchor, gapMin, live)
     let moved = false
     for (let i = lockFirst ? 2 : 1; i < arr.length; i++) {
       const it = arr[i],
@@ -518,25 +541,6 @@ export function afterRange(
     toBed: { t0: start, t1: bedEnd },
     night: { t0: bedEnd, t1: Math.max(bedEnd, end) },
   }
-}
-
-/**
- * Pins the plan can't hold, settled to the time they are really shown at: a leaf pinned earlier than the end of the
- * leaf above it starts when that one ends (flowStarts), so its saved `at` moves there too. Returns id → new `at`
- * for each pin that changed (empty when every pin already holds), so the saved time is always the time on screen.
- */
-export function settlePins(
-  items: { id: string; min: number; gb?: number; at?: number }[],
-  anchor: number,
-  gapMin: number,
-): Record<string, number> {
-  const { map } = flowStarts(items, anchor, gapMin)
-  const out: Record<string, number> = {}
-  for (const it of items) {
-    if (typeof it.at !== 'number' || !isFinite(it.at)) continue
-    if (map[it.id] - it.at >= 60_000) out[it.id] = Math.ceil(map[it.id] / 6e4) * 6e4
-  }
-  return out
 }
 
 export type ScaleLevel = 'fit' | 'hour' | 'day'

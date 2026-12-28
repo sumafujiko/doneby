@@ -16,13 +16,14 @@ import {
   chronoOrder,
   clampPin,
   dayWakeBedBounds,
+  flowStart,
   freeWindows,
   isFreeTimeTitle,
-  pinnedStart,
+  pinIssue,
   resolveBedtimeMs,
-  settlePins,
   timelineAnchor,
   type FreeTime,
+  type PinIssue,
   type TimeSpan,
 } from './timeline'
 
@@ -274,6 +275,10 @@ export const dayAnchor = (d: Day, now = Date.now()) => {
   return timelineAnchor(d, now, LIVE_DATE, def)
 }
 
+/** Is the plan told from the present moment (today, once started or with no planned start)? See flowStarts `live`. */
+export const flowsFromNow = (d: Day) =>
+  (d.date || viewDate()) === LIVE_DATE && (!!d.startedAt || !d.planStart)
+
 /** Start time (ms) of every card still to do, and when the day will finish. */
 export function project() {
   const d = D(),
@@ -282,6 +287,7 @@ export function project() {
     c = cur(),
     play = isPlay(),
     onToday = isViewingToday(),
+    live = flowsFromNow(d),
     out: Record<string, number> = {}
   let t = anchor
   // In Edit mode, unfinished draft leaves reserve their placeholder slot in the timeline; in Play mode, skip them.
@@ -289,12 +295,7 @@ export function project() {
     .filter(i => i.status === 'todo' && (!play || !i.draft))
     .forEach((it, i) => {
       // a pinned leaf keeps its clock time (until it is the one running)
-      const pinned = typeof it.at === 'number' && isFinite(it.at)
-      let start = pinned
-          ? pinnedStart(it.at!, i === 0 ? null : t)
-          : i === 0
-            ? anchor
-            : t + (it.gb ?? gap()) * 60000,
+      let start = flowStart(it, i === 0 ? null : t, anchor, gap(), live),
         end = start + dur(it) * 60000
       if (onToday && c && it.id === c.id && S.timer && S.timer.id === tid(c)) {
         const el = elapsed()
@@ -304,7 +305,24 @@ export function project() {
       out[it.id] = start
       t = end
     })
-  return { map: out, end: t }
+  return { map: out, end: live ? Math.max(t, anchor) : t }
+}
+
+/** The fixed times of the viewed day that can't be kept: over already, or something else is still going then. */
+export function pinIssues(p = project()): Record<string, PinIssue & { by?: Item }> {
+  const out: Record<string, PinIssue & { by?: Item }> = {}
+  if (isViewingPast()) return out
+  const c = cur(),
+    now = isViewingToday() ? Date.now() : null
+  let prev: Item | undefined
+  for (const it of D().items) {
+    if (p.map[it.id] === undefined || it.status !== 'todo') continue
+    const under = !!c && c.id === it.id && inRep(it) // being done right now
+    const w = typeof it.at === 'number' && !under ? pinIssue(it.at, p.map[it.id], now) : null
+    if (w) out[it.id] = { ...w, ...(prev ? { by: prev } : {}) }
+    prev = it
+  }
+  return out
 }
 
 /**
@@ -327,7 +345,8 @@ export function startIf(order: string[], id: string, at?: number): number | unde
 
 /**
  * Keep the viewed day's leaves in time order (core/timeline.ts chronoOrder): a pinned leaf moves up past anything still
- * going at its time. The running leaf stays first. Returns true if the order changed (the caller saves).
+ * going at its time. The running leaf stays first. Its fixed time itself never changes: when the plan can't hold it,
+ * pinIssues says so. Returns true if the order changed (the caller saves).
  */
 export function keepChrono(): boolean {
   const d = D(),
@@ -340,23 +359,13 @@ export function keepChrono(): boolean {
     dayAnchor(d, Date.now()),
     gap(),
     isViewingToday() && !!d.startedAt,
+    flowsFromNow(d),
   )
-  const same = ids.every((id, k) => id === td[k].id)
-  if (!same) {
-    const byId = new Map(td.map(i => [i.id, i]))
-    let k = 0
-    d.items = d.items.map(i => (isOpen(i) ? byId.get(ids[k++])! : i))
-  }
-  // a pin the plan can't hold (inside the leaf above it) is saved at the time it is really shown
-  const running = isViewingToday() && d.startedAt ? cur()?.id : undefined
-  const open = d.items.filter(isOpen)
-  const moved = settlePins(
-    open.map(i => ({ id: i.id, min: dur(i), gb: i.gb, at: i.id === running ? undefined : i.at })),
-    dayAnchor(d, Date.now()),
-    gap(),
-  )
-  for (const i of open) if (moved[i.id] !== undefined) i.at = moved[i.id]
-  return !same || Object.keys(moved).length > 0
+  if (ids.every((id, k) => id === td[k].id)) return false
+  const byId = new Map(td.map(i => [i.id, i]))
+  let k = 0
+  d.items = d.items.map(i => (isOpen(i) ? byId.get(ids[k++])! : i))
+  return true
 }
 
 /**

@@ -3,6 +3,7 @@
 import type { Item } from '../../core/types'
 import { isBreakSnipped } from '../../core/breaks'
 import { D, gap, isPlay, isRep, isViewingPast, lastDone, project, title, tOf } from '../../core/plan'
+import { bindPinWarning } from './fromNow'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { q } from '../../core/util'
@@ -458,6 +459,7 @@ function bindRow(r: HTMLElement) {
     }
   })
   bindLeafSnip(r, it)
+  bindPinWarning(r, it)
   if (!isPlay() && it.status !== 'done') bindLeafEdits(r, it, project().map[it.id])
   const rt = q('.rtag', r)
   if (rt)

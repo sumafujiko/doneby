@@ -442,3 +442,43 @@ test('dayWindowBounds enforces strict 00:00-24:00 bounds on past/future views an
   assert.equal(dsClamped.wakeStart, day0 + 7 * H)
   assert.equal(dsClamped.bedEnd, day1)
 })
+
+test('live: a fixed time that has passed stays put and the rest flows from now', async () => {
+  const { flowStarts, pinIssue } = await import('../src/core/timeline.ts')
+  const M = 6e4,
+    now = 100 * M * 60
+  const items = [
+    { id: 'call', min: 30, at: now - 180 * M },
+    { id: 'a', min: 20 },
+    { id: 'b', min: 10 },
+    { id: 'dinner', min: 60, at: now + 120 * M },
+  ]
+  const r = flowStarts(items, now, 5, true)
+  assert.deepEqual(r.map, {
+    call: now - 180 * M,
+    a: now,
+    b: now + 25 * M,
+    dinner: now + 120 * M,
+  })
+  // one still going holds the next until it ends
+  assert.equal(
+    flowStarts(
+      [
+        { id: 'x', min: 60, at: now - 20 * M },
+        { id: 'a', min: 5 },
+      ],
+      now,
+      5,
+      true,
+    ).map.a,
+    now + 45 * M,
+  )
+  // nothing but a passed one: the day doesn't end in the past
+  assert.equal(flowStarts(items.slice(0, 1), now, 5, true).end, now)
+  // planned from a set time (another day, or today before starting), nothing changes
+  assert.equal(flowStarts(items, now, 5).map.a, now - 145 * M)
+  assert.deepEqual(pinIssue(now - 180 * M, r.map.call, now), { kind: 'passed', at: now - 180 * M })
+  assert.equal(pinIssue(now + 120 * M, r.map.dinner, now), null)
+  assert.deepEqual(pinIssue(now, now + 30 * M, now), { kind: 'clash', at: now, until: now + 30 * M })
+  assert.equal(pinIssue(now - 180 * M, now - 180 * M, null), null)
+})

@@ -44,6 +44,7 @@ import { initImportDrop, openExportDay } from './features/io/io'
 import { openApply, openNewPlan } from './features/spine/draft'
 import { progBar, renderList, repTick } from './features/spine/tree'
 import { bindMode } from './features/spine/mode'
+import { startFromNow } from './features/spine/fromNow'
 import { shortDay, tx } from './features/settings/lang'
 
 loadAll()
@@ -89,6 +90,7 @@ setTimeout(() => {
   on($('capE'), () => playCapSprite('finish'))
   bindMode()
   on($('rstT'), openReset)
+  on($('fromNow'), startFromNow)
   on($('expT'), openExportDay)
   on($('aplT'), () => openApply())
   on($('newT'), openNewPlan)

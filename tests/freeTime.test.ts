@@ -80,19 +80,6 @@ test('afterRange puts bedtime exactly at its time, the rest of the view after it
   assert.equal(none.toBed.t1, at(18))
 })
 
-test('settlePins moves an impossible pin to where the leaf really starts, and leaves good pins alone', async () => {
-  const { settlePins } = await import('../src/core/timeline.ts')
-  const items = [
-    { id: 'a', min: 120, at: at(9) }, // 9–11
-    { id: 'b', min: 30, at: at(10) }, // pinned inside a: really starts 11:00 (+ no break for pinned)
-    { id: 'c', min: 30, at: at(15) }, // fine
-  ]
-  const out = settlePins(items, at(8), 5)
-  assert.deepEqual(Object.keys(out), ['b'])
-  assert.equal(out.b, at(11))
-  assert.deepEqual(settlePins([{ id: 'x', min: 30 }], at(8), 5), {})
-})
-
 test('effectiveLevel: Activity only with activities, other scales untouched', () => {
   assert.equal(effectiveLevel('fit', true, 'hour'), 'fit')
   assert.equal(effectiveLevel('fit', false, 'hour'), 'hour')

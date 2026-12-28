@@ -10,6 +10,7 @@ import {
   isRep,
   isViewingPast,
   lastDone,
+  pinIssues,
   project,
   rest,
   title,
@@ -40,6 +41,7 @@ import { branchHTML } from './branch'
 import { isRepEditing } from './bind'
 import { typeOf } from '../../core/taskType'
 import { TYPE_META, counterOf } from '../taskMeta'
+import { pinWarningHTML } from './fromNow'
 
 const TICK = PX_CHECK
 
@@ -485,6 +487,7 @@ export function rowHTML(
   c: Item | null | undefined,
   ix: number,
   gpos?: GroupPos,
+  warn?: ReturnType<typeof pinIssues>[string],
 ) {
   const draft = !!it.draft,
     done = !draft && it.status === 'done',
@@ -508,7 +511,7 @@ export function rowHTML(
       ? tx('not done')
       : isC
         ? t('nowRoot')
-        : hm(p.map[it.id])
+        : hm(it.at ?? p.map[it.id]) // a fixed time shows as it is; `warn` says when it can't be kept
   const tier = rarityOf(it.w, findModule(moduleIdOf(it))?.rarity, it.rar)
 
   if (draft) return draftRowHTML(it, side, tier, past, play, time, p.map[it.id])
@@ -577,6 +580,7 @@ export function rowHTML(
     (isC ? ' cur' : '') +
     (past ? ' past' : '') +
     (typeof it.at === 'number' && !done ? ' pinned' : '') +
+    (warn && !done ? ' pinBad' : '') +
     (it.k === 'qx' && !done ? ' quake' : '') +
     (atNight(done ? it.doneAt : p.map[it.id]) ? ' night' : '') +
     (minor ? ' minor' : '') +
@@ -690,6 +694,7 @@ export function rowHTML(
         '</span>'
       : '') +
     (vals ? '<small class="tv">' + esc(vals) + '</small>' : '') +
+    pinWarningHTML(done ? undefined : warn, ed) +
     (done || minor
       ? ''
       : '<i class="dd" style="width:' +

@@ -1841,6 +1841,28 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '長さ（分）と、長い休憩までの回数',
     'Minuten, und Runden bis zur langen Pause',
   ],
+  // Start from now, fixed times
+  'start from now': ['今から始める', 'ab jetzt starten'],
+  'Start from now: unfinished tasks run on from this moment': [
+    '今から始める：終わっていないタスクを今の時刻から並べ直します',
+    'Ab jetzt starten: Offene Aufgaben laufen ab diesem Moment',
+  ],
+  '{t} has passed': ['{t} を過ぎました', '{t} ist vorbei'],
+  'clashes: {name} runs until {t}': [
+    '重なり：{name} が {t} まで続きます',
+    'Überschneidung: {name} läuft bis {t}',
+  ],
+  'clashes: starts at {t}': ['重なり：{t} 開始になります', 'Überschneidung: beginnt erst um {t}'],
+  '1 task now runs from {t}': ['1件のタスクが {t} から始まります', '1 Aufgabe läuft jetzt ab {t}'],
+  '{n} tasks now run from {t}': ['{n}件のタスクが {t} から始まります', '{n} Aufgaben laufen jetzt ab {t}'],
+  'Every task left has a fixed time, so nothing moved': [
+    '残りはすべて時刻固定なので、何も動いていません',
+    'Alle offenen Aufgaben haben eine feste Zeit, also hat sich nichts verschoben',
+  ],
+  'fixed times': ['固定の時刻', 'feste Zeiten'],
+  'Fixed times stay where they are.': ['固定の時刻はそのままです。', 'Feste Zeiten bleiben, wo sie sind.'],
+  'Let it move': ['固定を外す', 'Fixierung lösen'],
+  'Change the time': ['時刻を変える', 'Zeit ändern'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

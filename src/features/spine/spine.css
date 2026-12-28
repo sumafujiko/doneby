@@ -1048,6 +1048,69 @@
     background: var(--acc);
   }
 
+  /* a fixed time that can't be kept: said on the leaf, in the list and after "start from now" (fromNow.ts) */
+  .pinW {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 4px 0 2px;
+    padding: 5px 8px;
+    border: 1px solid var(--now-hot);
+    background: color-mix(in srgb, var(--now-hot) 16%, var(--sf));
+    color: var(--ink);
+    font:
+      700 11px/1.3 'Space Mono',
+      monospace;
+    text-align: left;
+  }
+  .pinW::before {
+    content: '! ';
+    color: light-dark(#a05c00, var(--now-hot));
+  }
+  button.pinW {
+    min-height: 32px;
+  }
+  /* where a leaf is one line tall, its time says it */
+  body.zoomDay .nm > .pinW,
+  body.zoomHour .row.slim .nm > .pinW {
+    display: none;
+  }
+  .row.pinBad > .it > .tm b::before {
+    content: '!';
+    width: auto;
+    height: auto;
+    padding: 0 4px;
+    background: var(--now-hot);
+    color: #000;
+    vertical-align: baseline;
+  }
+  @media (min-width: 720px) {
+    .row.L .nm > .pinW {
+      margin-left: auto;
+    }
+  }
+  .plist li > .pinW {
+    grid-column: 2 / -1;
+    margin: 0 0 6px;
+  }
+  .fxRow {
+    display: grid;
+    gap: 4px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  .fxActs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .fxActs button,
+  .fxUndo {
+    min-height: 42px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
   /* ===== the spine to scale (spine/scale.ts) ===== */
   body.scaled:not(.zoomFit) #preWake {
     display: none;

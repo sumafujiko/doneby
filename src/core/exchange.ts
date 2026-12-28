@@ -14,7 +14,19 @@ import {
 import { dayPlanExport } from './dayPlan'
 import { FORMAT, NOTES, type DonebyFile, type LogEntry, type Module, type Note, type Plan } from './format'
 import { builtinModules, findModule, moduleIdOf, saveUserModules, userModules } from './modules'
-import { LIVE_DATE, bedOf, cur, dayAnchor, draftDate, isRep, liveDay, rest, title, viewDate } from './plan'
+import {
+  LIVE_DATE,
+  bedOf,
+  cur,
+  dayAnchor,
+  draftDate,
+  flowsFromNow,
+  isRep,
+  liveDay,
+  rest,
+  title,
+  viewDate,
+} from './plan'
 import { isRepCard, minutesLeft, totalMinutes } from './reps'
 import { S } from './state'
 import { listDays, loadDay, save, saveSet, switchViewDate, writeDay, writeSettings } from './store'
@@ -67,11 +79,13 @@ export function outlook(day: Day, date: string, now = Date.now()) {
     })
   const anchor = dayAnchor({ ...day, date }, now),
     gap = day.gap ?? 5,
-    order = chronoOrder(open, anchor, gap, !!running)
+    fromNow = flowsFromNow({ ...day, date }),
+    order = chronoOrder(open, anchor, gap, !!running, fromNow)
   const { map, end } = flowStarts(
     order.map(id => open.find(o => o.id === id)!),
     anchor,
     gap,
+    fromNow,
   )
   return { starts: map, end, order }
 }

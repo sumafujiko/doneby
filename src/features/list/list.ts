@@ -13,6 +13,7 @@ import {
   isViewingPast,
   isViewingToday,
   lastDone,
+  pinIssues,
   project,
   tOf,
   title,
@@ -29,6 +30,7 @@ import { render } from '../render'
 import { dial, openListEditor, syncListEditor } from './editor'
 import { breakText } from '../spine/row'
 import { GRIP, commit } from '../spine/tree'
+import { issueText } from '../spine/fromNow'
 import { tx } from '../settings/lang'
 
 // ---- Build B: plan as a list (read + tick) ----
@@ -49,7 +51,8 @@ export function renderPlist() {
     c = cur(),
     vis = d.items.filter(i => i.status !== 'dropped'),
     lbl = S.set.listLabel || 'both',
-    dayGap = gap()
+    dayGap = gap(),
+    warn = pinIssues(p)
   const plQWrap = document.querySelector<HTMLElement>('.plQ')
   if (plQWrap) plQWrap.hidden = pastDay
   paintLabelBtn(lbl)
@@ -65,7 +68,7 @@ export function renderPlist() {
             : cu && !d.startedAt
               ? ''
               : p.map[it.id]
-                ? hm(p.map[it.id])
+                ? hm(it.at ?? p.map[it.id])
                 : '',
           ln = isRep(it)
             ? (!dn && it.repsDone ? it.repsDone + '/' + it.reps : it.reps) + '×' + it.m + 'm'
@@ -147,6 +150,7 @@ export function renderPlist() {
           '</span>' +
           pips(sizeName(it.w)) +
           '</span>' +
+          (warn[it.id] ? '<span class="pinW">' + esc(issueText(warn[it.id])) + '</span>' : '') +
           (pastDay
             ? '<span class="pla"></span>'
             : dn // a finished leaf on today: fix it after the fact

@@ -200,8 +200,10 @@ export function markPast(rows: HTMLElement[]): boolean {
     const gone = !!it && it.id !== curId && (it.status === 'done' || (i >= 0 && end <= now))
     if (gone) r.dataset.gone = '1'
     else delete r.dataset.gone
-    r.classList.toggle('pastFold', fold && gone)
-    r.classList.toggle('pastWash', !play && gone)
+    // a fixed time that went by isn't finished: it stays in view, at full strength
+    const missed = gone && it!.status !== 'done' && typeof it!.at === 'number'
+    r.classList.toggle('pastFold', fold && gone && !missed)
+    r.classList.toggle('pastWash', !play && gone && !missed)
   })
   return fold
 }
