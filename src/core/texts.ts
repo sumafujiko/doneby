@@ -1585,10 +1585,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '自分の言葉で一日を説明します。',
     'Beschreibe deinen Tag in eigenen Worten.',
   ],
-  'Copy its answer and paste it here.': [
-    '回答をコピーして、ここに貼り付けます。',
-    'Kopiere die Antwort und füge sie hier ein.',
-  ],
   'Copy the prompt': ['プロンプトをコピー', 'Prompt kopieren'],
   'Paste here': ['ここに貼り付け', 'Hier einfügen'],
   'An AI’s answer or a doneby file': [
@@ -1901,6 +1897,24 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   // List or tree
   tree: ['ツリー', 'Baum'],
   'Show the plan as a tree': ['予定をツリーで表示', 'Plan als Baum zeigen'],
+  // Handover: what is already done
+  'when it was done': ['終わった時刻', 'wann es fertig war'],
+  'It asks what is unclear and shows you a list. Say “yes” when the list is right.': [
+    'AIが不明な点を質問し、予定の一覧を見せます。正しければ「はい」と答えます。',
+    'Sie fragt nach, was unklar ist, und zeigt dir eine Liste. Sag „ja“, wenn sie stimmt.',
+  ],
+  'Copy its last answer and paste it here.': [
+    '最後の回答をコピーして、ここに貼り付けます。',
+    'Kopiere ihre letzte Antwort und füge sie hier ein.',
+  ],
+  'If the AI only showed you a list, answer “yes” first: then it writes the plan.': [
+    'AIが一覧だけを見せた場合は、まず「はい」と答えてください。そのあと計画が作られます。',
+    'Wenn die KI dir nur eine Liste gezeigt hat, antworte zuerst „ja“: Dann schreibt sie den Plan.',
+  ],
+  '{task}: {t} is still to come, so it counts as done now': [
+    '{task}：{t}はまだ来ていないため、今終わったことになります',
+    '{task}: {t} kommt erst noch, deshalb gilt es als jetzt erledigt',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

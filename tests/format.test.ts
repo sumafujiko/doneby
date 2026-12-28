@@ -72,6 +72,33 @@ test('other names and ways to write things are understood', () => {
     { name: 'D' },
   ])
 })
+test('a finished task and its time are read however they are written', () => {
+  const r = checkFile([
+    { name: 'A', status: 'done', doneAt: '8:20' },
+    { name: 'B', done: '09:10' },
+    { name: 'C', status: 'finished', start: '10:00', end: '10:45' },
+    { name: 'D', completed: true, finished_at: '11:30' },
+    { name: 'E', status: 'todo', doneAt: '12:00' },
+    { name: 'F', status: 'done', start: '08:00' },
+  ])
+  assert.deepEqual(r.file!.plan!.items, [
+    { name: 'A', status: 'done', doneAt: '08:20' },
+    { name: 'B', status: 'done', doneAt: '09:10' },
+    { name: 'C', start: '10:00', minutes: 45, status: 'done', doneAt: '10:45' },
+    { name: 'D', status: 'done', doneAt: '11:30' },
+    { name: 'E', status: 'todo' },
+    { name: 'F', start: '08:00', status: 'done' },
+  ])
+})
+test('the prompt agrees on the plan before it asks for JSON', () => {
+  for (const w of [
+    "Here's what I think your plan is",
+    'already done and roughly when',
+    'yes / change / more detail',
+    'Only after I say yes',
+  ])
+    assert.ok(PLAN_RULES.includes(w), w)
+})
 test('what can’t be used is left out and named; the rest stays', () => {
   const r = checkFile({
     doneby: 2,

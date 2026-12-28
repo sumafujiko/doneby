@@ -2,7 +2,7 @@
 
 > A one-page day planner. You line up activities on a spine; doneby tells you when you'll be done by, runs a timer for the current card, and logs what happened. AI agents can plan a day with the user and hand back a JSON plan file that doneby turns into the spine.
 
-To plan a day for a user, turn what they tell you into one JSON code block in the doneby format, version 2. Don't interview them: make a sensible plan and list every field you guessed in "guessed". Use "start" only for things with a fixed time.
+To plan a day for a user, first agree on it in plain words: ask what is unclear, say "Here's what I think your plan is", list it, ask what is already done and roughly when, and offer yes / change / more detail. Only after a yes, write one JSON code block in the doneby format, version 2. List every field you guessed in "guessed", and mark finished tasks with "status": "done" and "doneAt": "08:20". Use "start" only for things with a fixed time.
 
 {"doneby": 2, "note": "I guessed how long the dentist takes.", "plan": {"bed": "23:00", "gap": 5, "items": [{"module": "brk"}, {"module": "read", "reps": 3, "minutes": 25, "values": {"book": "Example Book"}}, {"name": "Dentist", "icon": "🦷", "start": "14:00", "minutes": 45, "guessed": ["minutes"]}]}}
 

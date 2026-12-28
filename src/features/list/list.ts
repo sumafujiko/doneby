@@ -542,14 +542,7 @@ export function syncEditView() {
     else $('pscrim').after(pl)
     pl.hidden = !want
   }
-  if (
-    edit &&
-    any &&
-    wideL() &&
-    pl.hidden &&
-    S.set.listOpen === undefined &&
-    !document.getElementById('quest')
-  )
+  if (edit && any && wideL() && pl.hidden && S.set.listOpen !== false && !document.getElementById('quest'))
     openPlist()
   const b = $('lvB'),
     lbl = tx(want ? 'tree' : 'list')

@@ -351,6 +351,10 @@
         "status": {
           "enum": ["todo", "done", "dropped"]
         },
+        "doneAt": {
+          "type": "string",
+          "description": "Roughly when a done task was finished, HH:MM. On a done task, start is when it began."
+        },
         "setsDone": {
           "type": "integer",
           "minimum": 0

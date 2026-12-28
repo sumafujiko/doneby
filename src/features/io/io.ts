@@ -211,7 +211,9 @@ export function openImport(text?: string) {
     '</li><li>' +
     tx('Describe your day in your own words.') +
     '</li><li>' +
-    tx('Copy its answer and paste it here.') +
+    tx('It asks what is unclear and shows you a list. Say “yes” when the list is right.') +
+    '</li><li>' +
+    tx('Copy its last answer and paste it here.') +
     '</li></ol><button id="iHow">' +
     tx('Copy the prompt') +
     '</button></details><textarea class="itx" id="iT" rows="5" spellcheck="false" placeholder="' +
@@ -273,7 +275,8 @@ function check(text: string) {
       '</ul>' +
       (r.problems.length && read.value !== undefined
         ? lead(tx('Tell the AI what is missing and paste its new answer.'))
-        : lead(tx('A plan starts with { and ends with }. Copy the AI’s whole answer.')))
+        : lead(tx('A plan starts with { and ends with }. Copy the AI’s whole answer.')) +
+          lead(tx('If the AI only showed you a list, answer “yes” first: then it writes the plan.')))
     return
   }
   file = r.file!
@@ -340,6 +343,7 @@ const lenText = (it: Item) =>
 const FIELD_NAMES: Record<string, () => string> = {
   minutes: () => tx('length'),
   start: () => tx('start time'),
+  doneat: () => tx('when it was done'),
   reps: () => tx('sets'),
   bed: () => tx('bedtime'),
   gap: () => tx('breaks'),
@@ -384,11 +388,12 @@ function differences(was: Item, it: Item): string[] {
 function row(c: Change, start?: number) {
   const it = c.item,
     diffs = c.was ? differences(c.was, it) : [],
+    done = it.status === 'done',
     tag =
       c.kind === 'new'
-        ? tx('new')
+        ? tx(done ? 'done' : 'new')
         : c.kind === 'changed' && diffs.length
-          ? tx('changed')
+          ? tx(done ? 'done' : 'changed')
           : c.kind === 'removed'
             ? tx('removed')
             : c.kind === 'kept'
@@ -410,7 +415,15 @@ function row(c: Change, start?: number) {
     '"><b class="iAt' +
     (it.at ? ' pin' : '') +
     '">' +
-    (start ? hm(start) : c.kind === 'removed' ? '–' : it.status === 'done' ? '✓' : '') +
+    (start
+      ? hm(start)
+      : c.kind === 'removed'
+        ? '–'
+        : done
+          ? it.doneAt && !it.early
+            ? hm(it.doneAt)
+            : '✓'
+          : '') +
     '</b><span>' +
     (it.ic ? esc(it.ic) + ' ' : '') +
     esc(title(it)) +
@@ -490,7 +503,11 @@ function draw() {
     if (p.warnings.length) h += '<ul class="iWarn">' + p.warnings.map(noteLine).join('') + '</ul>'
     // kept first, then in the order the day will run, then what goes
     const at = (c: Change) =>
-      c.kind === 'removed' ? Infinity : c.item.status !== 'todo' ? 0 : (p.starts[c.item.id] ?? 1)
+      c.kind === 'removed'
+        ? Infinity
+        : c.item.status !== 'todo'
+          ? (c.item.doneAt || 0) / 1e6
+          : (p.starts[c.item.id] ?? 1)
     h +=
       '<ol class="iList">' +
       p.changes

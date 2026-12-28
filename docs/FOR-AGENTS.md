@@ -19,12 +19,15 @@ You can help in three ways:
 The user usually starts from the app's own prompt (Settings → *Copy a planning prompt*), which has the rules, their
 activities, the date and time, and the plan so far. Without it, follow the prompt printed in SCHEMA.md. In short:
 
-- Don't interview the user. Make a sensible plan from what they said, and ask only if you can't plan without the answer.
+- Ask about what is unclear, a few short questions at most. Guess the small things.
+- **Agree before you write the file.** Say "Here's what I think your plan is", list it, ask what is already done and
+  roughly when, and offer: yes / change / more detail. Write JSON only after a yes.
+- Tasks that are done get `"status": "done"` and, if known, `"doneAt": "08:20"`.
 - **Never hide a guess.** List guessed fields in `guessed`, and say the important ones in `note`.
 - Use `start` only for things that must happen at that time. doneby works out the rest.
 - When changing a plan, keep each task's `id`: ticks are matched by it.
 - Don't add wake-up or finish; doneby draws them.
-- Answer with **one JSON code block**.
+- After the yes, answer with **one JSON code block**.
 
 ## Getting it into doneby
 

@@ -450,6 +450,58 @@ test('a task marked done on a past day was finished on that day', () => {
   assert.equal(day.items[0].doneAt, at('23:59', y))
 })
 
+test('tasks that are already done come in with their times, before the rest', () => {
+  const { day } = update(plainDay(), {
+    items: [
+      { name: 'Later', minutes: 20 },
+      { name: 'Walk', status: 'done', start: '09:00', doneAt: '09:40', minutes: 30 },
+      { module: 'brk', status: 'done', doneAt: '08:20' },
+      { name: 'Call', status: 'done', start: '10:00', minutes: 15 },
+      { name: 'Soon', status: 'done', doneAt: '15:00' },
+      { name: 'Sometime', status: 'done' },
+    ],
+  })
+  assert.deepEqual(
+    day.items.map(i => [i.t, i.status, hm(i.doneAt), i.at]),
+    [
+      ['Breakfast', 'done', '08:20', undefined],
+      ['Walk', 'done', '09:40', undefined],
+      ['Call', 'done', '10:15', undefined],
+      ['Soon', 'done', '12:00', undefined],
+      ['Sometime', 'done', '12:00', undefined],
+      ['Later', 'todo', hm(undefined), undefined],
+    ],
+  )
+  assert.equal(byName(day, 'Walk').startAt, at('09:00'))
+  assert.equal(byName(day, 'Breakfast').early, undefined, 'its time is known')
+  assert.equal(byName(day, 'Sometime').early, true, 'its time is not')
+})
+test('a task on the day can be reported done; a finished one keeps its own time', () => {
+  const { day } = update(plainDay(), ai),
+    id = byName(day, 'Breakfast').id
+  const r = update(day, {
+    items: [
+      { id, status: 'done', doneAt: '08:20' },
+      { module: 'read', setsDone: 1 },
+    ],
+  }).day
+  assert.deepEqual([byName(r, 'Breakfast').status, byName(r, 'Breakfast').doneAt], ['done', at('08:20')])
+  assert.equal(byName(r, 'Reading').repsDone, 1)
+  const again = update(r, { items: [{ id, status: 'done', doneAt: '09:00' }] }).day
+  assert.equal(byName(again, 'Breakfast').doneAt, at('08:20'))
+  assert.equal(dayToPlan(r, false).items[0].doneAt, '08:20', 'the AI is told when')
+})
+test('a changed end time in an exported day counts, the rest comes back exactly', () => {
+  const plan = through(X.dayFile(fullDay())).plan!,
+    done = plan.items.find(i => i.doneAt)!,
+    name = done.name!
+  assert.equal(done.doneAt, '08:17')
+  done.doneAt = '08:30'
+  const { day } = update(plainDay(), plan)
+  assert.equal(byName(day, name).doneAt, at('08:30'))
+  assert.equal(byName(day, name).startAt, at('08:00') + 1234)
+})
+
 test('an import changes the day it names and undo puts it back', () => {
   const tomorrow = shiftDate(T, 1)
   P.D().items.push(...update(plainDay(), { items: [{ name: 'Mine' }] }).day.items)

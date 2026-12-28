@@ -80,6 +80,8 @@ export interface PlanItem {
   /** names of the fields the AI guessed: shown in the preview, never saved */
   guessed?: string[]
   status?: 'todo' | 'done' | 'dropped'
+  /** HH:MM, roughly when a done task was finished. `start` on a done task is then when it began. */
+  doneAt?: string
   setsDone?: number
   count?: number
   /** the app's own fields, exactly as saved, where the ones above can't say it (core/apply.ts) */
@@ -289,6 +291,7 @@ export const ITEM_KEYS = [
   'rarity',
   'guessed',
   'status',
+  'doneAt',
   'setsDone',
   'count',
   'app',
@@ -332,6 +335,11 @@ const ITEM_ALIAS: Record<string, string> = {
   done: 'status',
   completed: 'status',
   repsdone: 'setsDone',
+  donetime: 'doneAt',
+  finishedat: 'doneAt',
+  finished: 'doneAt',
+  completedat: 'doneAt',
+  endedat: 'doneAt',
   moduleid: 'module',
 }
 export const MODULE_KEYS = [
@@ -492,7 +500,7 @@ function checkItem(raw: unknown, n: number, notes: Note[]): PlanItem | null {
   r.clock('start', true)
   r.num('minutes', 1, 600)
   const from = cleanClock(src.start),
-    to = cleanClock(src.end)
+    to = cleanClock(src.end ?? (src.reps ? undefined : src.doneAt))
   if (out.minutes === undefined && from && to) {
     const mins = (s: string) => +s.split(':')[0] * 60 + +s.split(':')[1]
     const len = (mins(to) - mins(from) + 1440) % 1440
@@ -537,8 +545,16 @@ function checkItem(raw: unknown, n: number, notes: Note[]): PlanItem | null {
     if (/^(done|true|yes|completed?|finished)$/.test(s)) out.status = 'done'
     else if (/^(dropped|skipped|cancell?ed)$/.test(s)) out.status = 'dropped'
     else if (/^(todo|false|no|open|pending|planned|not (reached|done|started))$/.test(s)) out.status = 'todo'
-    else r.drop('status')
+    else if (!cleanClock(src.status)) r.drop('status')
   }
+  // "done": "08:20" says both; so does an end time on a task that is done
+  const when = src.doneAt ?? (typeof src.status === 'string' && cleanClock(src.status) ? src.status : null)
+  if (when != null && when !== true) {
+    src.doneAt = when
+    r.clock('doneAt')
+  } else if (out.status === 'done' && to) out.doneAt = to
+  if (out.doneAt && (when === src.status || out.status === undefined)) out.status = 'done'
+  if (out.status !== 'done') delete out.doneAt
   r.num('setsDone', 0, 20)
   r.num('count', 0, 1e9)
   if (isObj(src.app)) out.app = src.app
@@ -726,7 +742,7 @@ function nextMorning(p: Plan, items: PlanItem[], notes: Note[]) {
   const mins = (s: string) => +s.split(':')[0] * 60 + +s.split(':')[1]
   let last = p.start ? mins(p.start) : 0
   for (const it of items) {
-    if (!it.start || it.app || it.id) continue
+    if (!it.start || it.app || it.id || it.status === 'done') continue
     let m = mins(it.start)
     if (last - m >= 12 * 60 && m < 12 * 60) {
       m += 1440

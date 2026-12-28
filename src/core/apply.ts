@@ -18,7 +18,7 @@ import {
   slug,
 } from './modules'
 import { LIVE_DATE, mkFrom, title } from './plan'
-import { isRepCard, normalizeReps } from './reps'
+import { isRepCard, normalizeReps, totalMinutes } from './reps'
 import { typeOf } from './taskType'
 import { isRarityId } from './themes'
 import { atDate, clockOn, timeOn } from './time'
@@ -180,6 +180,9 @@ function settleType(it: Item, type: TaskType | undefined, mod?: Module) {
   }
 }
 
+/** On a finished task `start` says when it began, not a time to keep to. (Exports carry both in `app`.) */
+const began = (pi: PlanItem, src: Source) => !!src.happened && pi.status === 'done' && !pi.app
+
 function setProgress(it: Item, pi: PlanItem, src: Source) {
   // on a day that is over it wasn't finished now, but by the end of it
   const now = src.date < LIVE_DATE ? atDate('23:59', src.date) : (src.now ?? Date.now())
@@ -188,7 +191,16 @@ function setProgress(it: Item, pi: PlanItem, src: Source) {
   if (pi.status === 'done' || pi.status === 'dropped') it.status = pi.status
   if (it.status === 'done') {
     if (isRepCard(it)) it.repsDone = it.reps
-    if (!pi.app) {
+    const began = !pi.app && pi.start ? timeOn(pi.start, src.date) : undefined
+    let end = pi.doneAt ? timeOn(pi.doneAt, src.date) : began && began + totalMinutes(it, it.rest ?? 5) * 6e4
+    if (end) {
+      // finished after midnight, or (roughly) a little ahead of the clock
+      if (began && end < began) end += 864e5
+      if (now) end = Math.min(end, now)
+      it.doneAt = end
+      if (began) it.startAt = Math.min(began, end)
+      delete it.early
+    } else if (!pi.app) {
       // finished, but the file doesn't say when: like a task ticked before its turn
       it.doneAt = now
       it.early = true
@@ -234,7 +246,7 @@ export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item
   if (pi.checks?.length) it.checks = checkItems(pi.checks, !!src.happened)
   if (pi.tag) it.tag = pi.tag
   if (pi.link) it.tagUrl = pi.link
-  if (pi.start) it.at = timeOn(pi.start, src.date)
+  if (pi.start && !began(pi, src)) it.at = timeOn(pi.start, src.date)
   const goal = pi.goal === null ? undefined : (pi.goal ?? (pi.type ? undefined : mod?.goal))
   if (goal) it.goal = goal
   const unit = pi.unit === undefined ? mod?.unit : pi.unit
@@ -270,6 +282,9 @@ function overlay(it: Item, pi: PlanItem, src: Source): Item {
       !(src.happened && typeof v === 'number' && pi.start && clockOn(v, src.date) === pi.start)
     )
       if (!(src.happened && !pi.start && typeof v === 'number')) continue
+    // the exact time, unless someone changed the plain one
+    if (k === 'doneAt' && pi.doneAt && !(typeof v === 'number' && clockOn(v, src.date) === pi.doneAt))
+      continue
     out[k] = v
   }
   if (Array.isArray(unset))
@@ -296,6 +311,8 @@ export function itemToPlan(it: Item, date: string, full: boolean): PlanItem {
   if (it.ic) p.icon = it.ic
   else if (mod?.icon) p.icon = null
   if (it.status !== 'todo') p.status = it.status
+  const done = it.status === 'done' && it.doneAt && !it.early ? clockOn(it.doneAt, date) : null
+  if (done) p.doneAt = done
   const at = typeof it.at === 'number' ? clockOn(it.at, date) : null
   if (at) p.start = at
   p.minutes = it.m
@@ -455,7 +472,7 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
     it.w = sizeOf(pi.size)!
     delete it.grid
   }
-  if (has('start') && !(was.at && pi.start && clockOn(was.at, src.date) === pi.start))
+  if (has('start') && !began(pi, src) && !(was.at && pi.start && clockOn(was.at, src.date) === pi.start))
     set('at', pi.start ? timeOn(pi.start, src.date) : null)
   if (has('breakBefore')) set('gb', pi.breakBefore)
   if (has('breakKind')) set('gbt', pi.breakKind)
@@ -505,13 +522,22 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
     if (further) {
       setProgress(it, more, src)
       for (const k of HAPPENED)
-        if (pi.app && k in pi.app && k !== 'orig' && k !== 'shrunk') (it as unknown as Obj)[k] = pi.app[k]
+        if (pi.app && k in pi.app && k !== 'orig' && k !== 'shrunk' && !(k === 'doneAt' && pi.doneAt))
+          (it as unknown as Obj)[k] = pi.app[k]
       const c = cleanItem(it)!
       if (normalizeReps(c) === 'completed') c.repsDone = (c.reps || 1) - 1
       return c
     }
   }
   return it
+}
+
+/** Tasks the file says are already done go before the rest, in the order they were done. */
+function doneFirst(day: Day, plan: Plan, src: Source) {
+  if (!plan.items.some(pi => began(pi, src))) return
+  const done = day.items.filter(i => i.status === 'done')
+  done.sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0))
+  day.items = done.concat(day.items.filter(i => i.status !== 'done'))
 }
 
 export function applyPlan(day: Day, plan: Plan, o: ApplyOpts): { day: Day; changes: Change[] } {
@@ -530,6 +556,7 @@ export function applyPlan(day: Day, plan: Plan, o: ApplyOpts): { day: Day; chang
       next.items.push(it)
       changes.push({ kind: 'new', item: it, guessed: pi.guessed })
     }
+    doneFirst(next, plan, o)
     reconcileGroups(next.items)
     return { day: next, changes }
   }
@@ -568,6 +595,7 @@ export function applyPlan(day: Day, plan: Plan, o: ApplyOpts): { day: Day; chang
     first = result.findIndex(i => i.status === 'todo')
   if (run > first) result.splice(first, 0, ...result.splice(run, 1))
   next.items = result
+  doneFirst(next, plan, o)
 
   if (plan.gap === null) delete next.gap
   else if (plan.gap != null) next.gap = plan.gap

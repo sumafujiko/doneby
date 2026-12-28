@@ -29,8 +29,18 @@ import {
 } from './plan'
 import { isRepCard, minutesLeft, totalMinutes } from './reps'
 import { S } from './state'
-import { listDays, loadDay, save, saveSet, switchViewDate, writeDay, writeSettings } from './store'
+import {
+  listDays,
+  loadDay,
+  save,
+  saveSet,
+  switchViewDate,
+  writeDay,
+  writeSettings,
+  writeTimer,
+} from './store'
 import { chronoOrder, flowStarts } from './timeline'
+import { timeOn } from './time'
 import type { Day, Item } from './types'
 
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T
@@ -122,6 +132,10 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
   const { starts, end } = outlook(day, date, now)
 
   const warnings: Note[] = []
+  if (src.happened && date === LIVE_DATE)
+    for (const pi of plan.items)
+      if (pi.status === 'done' && !pi.app && pi.doneAt && timeOn(pi.doneAt, date) > now + 60000)
+        warnings.push({ kind: 'warn', text: NOT_YET, vars: { task: pi.name || pi.module!, t: pi.doneAt } })
   for (const pi of plan.items)
     if (
       unknownModule(pi, src) &&
@@ -149,6 +163,7 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
   return { day, changes, starts, end, warnings }
 }
 export const LATE = '{task} can’t start at {t}: the task before it ends then, so it starts at {to}'
+export const NOT_YET = '{task}: {t} is still to come, so it counts as done now'
 export const PAST_BED = 'This ends at {t}, {n} minutes after your bedtime ({bed})'
 const hhmm = (t: number) => {
   const d = new Date(t)
@@ -197,7 +212,15 @@ export function applyImport(
     saveUserModules(mods)
     saveSet()
   }
-  if (p) put(target, p.day, go)
+  if (p) {
+    put(target, p.day, go)
+    // the file says the task under way is finished: its timer has nothing left to time
+    const on = target === LIVE_DATE && S.timer?.id.split('#')[0]
+    if (on && p.day.items.some(i => i.id === on && i.status !== 'todo')) {
+      S.timer = null
+      writeTimer()
+    }
+  }
   return () => {
     if (mods.length) {
       S.set.mods = oldMods
@@ -212,6 +235,7 @@ export function applyImport(
       if (S.day?.date === target) S.day = null
     }
     S.timer = was.timer
+    writeTimer()
     S.rest = was.rest
     if (was.drafting) S.drafting = true
     else if (S.drafting || viewDate() !== was.view) show(was.view, go)
