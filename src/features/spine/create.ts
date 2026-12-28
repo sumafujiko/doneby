@@ -13,6 +13,7 @@ import { $, esc, q, uid } from '../../core/util'
 import { pop } from '../../fx/sound'
 import { render } from '../render'
 import { addChoices, openAdd } from '../sheets/add'
+import { applyTemplateExtras, type CardTplV2 } from '../taskMeta'
 import { advance } from './actions'
 import { asElement, isWide, rowEl } from './dom'
 import { tx } from '../settings/lang'
@@ -202,7 +203,7 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl) {
   const resized = draft.w !== 'minor' || !!draft.grid
   const sized = ownSize(resized ? Object.assign({}, tpl, { w: draft.w }) : tpl)
   const used = new Set(d.items.filter(i => i.id !== draftId).map(i => i.id))
-  const next = mkFrom(sized, used)
+  const next = applyTemplateExtras(mkFrom(sized, used), sized as CardTplV2)
   next.id = draft.id
   if (draft.side) next.side = draft.side
   if (resized && draft.grid) next.grid = draft.grid
@@ -231,7 +232,7 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl) {
 
 /** Build the General + Personal tab panels for the draft activity-picker bubble and collect indexed choices. */
 function buildBubbleHTML(pool: CardTpl[]): string {
-  const { gen, mods, lib } = addChoices()
+  const { core, moreBuiltins, mods, lib } = addChoices()
   const tile = (t: CardTpl) => {
     pool.push(t)
     return (
@@ -254,15 +255,7 @@ function buildBubbleHTML(pool: CardTpl[]): string {
         ts.map(tile).join('') +
         '</div></div>'
       : ''
-  const cats = CATS.map(c => c[0]).concat('Other')
-  const general = cats
-    .map(c =>
-      group(
-        c,
-        gen.filter(t => catOf(t) === c),
-      ),
-    )
-    .join('')
+  const general = group('Core activities', core) + group('More built-in', moreBuiltins)
   const personal =
     group('Your activities', mods) + group('Your tasks', lib) ||
     '<p class="bnone">' +

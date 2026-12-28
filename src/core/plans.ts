@@ -92,9 +92,22 @@ export function uniqueEntryId(name: string, existing: { id: string }[]): string 
   return id
 }
 
-/** Copy a live Item into a clean reusable CardTpl (drops run state like status/doneAt/repsDone). */
+const pad2 = (n: number) => (n < 10 ? '0' + n : String(n))
+const clockHm = (ms: number) => {
+  const d = new Date(ms)
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes())
+}
+
+/** Copy a live Item into a clean reusable CardTpl (drops run state like status/doneAt/repsDone, preserves fixed times & tags). */
 export function itemToTemplate(it: Item, groupOverride?: string): CardTpl {
-  const t: CardTpl = {
+  const t: CardTpl & {
+    tag?: string
+    tagUrl?: string
+    atHm?: string
+    type?: string
+    goal?: number
+    unit?: string
+  } = {
     k: it.k,
     t: it.t,
     m: it.shrunk && it.orig && it.orig.m ? it.orig.m : it.m,
@@ -108,7 +121,16 @@ export function itemToTemplate(it: Item, groupOverride?: string): CardTpl {
   if (it.gb != null) t.gb = it.gb
   if (it.gbt) t.gbt = it.gbt
   if (it.extra) t.extra = true
+  if (it.rar) t.rar = it.rar
+  if (it.tag) t.tag = it.tag
+  if (it.tagUrl) t.tagUrl = it.tagUrl
+  if (typeof it.at === 'number' && isFinite(it.at)) t.atHm = clockHm(it.at)
+  if (it.checks && it.checks.length) t.checks = it.checks.map(c => c.t)
   if (it.values && Object.keys(it.values).length) t.values = JSON.parse(JSON.stringify(it.values))
+  const v2 = it as Item & { type?: string; goal?: number; unit?: string }
+  if (v2.type) t.type = v2.type
+  if (typeof v2.goal === 'number' && v2.goal > 0) t.goal = v2.goal
+  if (v2.unit) t.unit = v2.unit
   const grp = groupOverride !== undefined ? groupOverride : it.group
   if (grp) t.group = grp
   return t

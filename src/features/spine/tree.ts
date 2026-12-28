@@ -9,6 +9,7 @@ import { save } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { openPlans } from '../plans/plans'
+import { copyPlanningPrompt, openImport } from '../io/io'
 import { render } from '../render'
 import { requestNotificationPermissionOnce } from '../now/alerts'
 import { t, tx } from '../settings/lang'
@@ -50,6 +51,14 @@ function renderEmpty(list: HTMLElement) {
     (Array.isArray(S.set.day) && S.set.day.length
       ? '<button class="fromDay" id="emptyDay">' + tx('or start from your saved day') + '</button>'
       : '') +
+    '<div class="emptyAi">' +
+    '<button type="button" class="loadP pAi" id="emptyImp">' +
+    esc(tx('Paste a plan from an AI')) +
+    '</button>' +
+    '<button type="button" class="loadP" id="emptyPrompt">' +
+    esc(tx('Copy a planning prompt')) +
+    '</button>' +
+    '</div>' +
     '<button class="loadP" id="emptyPlans">&#9707; ' +
     esc(t('loadPlanOrGroup')) +
     '</button>' +
@@ -58,6 +67,8 @@ function renderEmpty(list: HTMLElement) {
   // the first gist of the day: how many tasks, what they are and when (sheets/starter.ts)
   // + makes the first leaf right on the spine and opens its editor (no starter prompt in between)
   $('emptyAdd').onclick = () => openShell()
+  $('emptyImp').onclick = () => openImport()
+  $('emptyPrompt').onclick = () => copyPlanningPrompt($('emptyPrompt'))
   $('emptyPlans').onclick = () => openPlans(S.set.plans?.length ? 'plans' : 'groups')
   const ed0 = document.getElementById('emptyDay')
   if (ed0)

@@ -10,6 +10,7 @@ import {
   gap,
   isPlay,
   isRep,
+  isViewingPast,
   isViewingToday,
   lastDone,
   project,
@@ -41,12 +42,16 @@ export function renderPlist() {
   // never redraw under the user's typing (a name or time being edited in a row)
   if ((document.activeElement as HTMLElement | null)?.matches?.('#plo input:not(.plTi)')) return
   const play = isPlay(),
+    pastDay = isViewingPast(),
+    lockedView = play || pastDay,
     d = D(),
     p = project(),
     c = cur(),
     vis = d.items.filter(i => i.status !== 'dropped'),
     lbl = S.set.listLabel || 'both',
     dayGap = gap()
+  const plQWrap = document.querySelector<HTMLElement>('.plQ')
+  if (plQWrap) plQWrap.hidden = pastDay
   paintLabelBtn(lbl)
   const h =
     vis
@@ -79,7 +84,7 @@ export function renderPlist() {
               esc(breakText(it, dayGap)) +
               '</span>' +
               // edit mode: hover (or focus) the break to type or scroll its minutes, or remove it
-              (play
+              (lockedView
                 ? ''
                 : '<span class="plbEd"><input class="plbIn" type="number" min="0" max="240" step="5" inputmode="numeric" value="' +
                   effectiveBreakMinutes(it, dayGap) +
@@ -103,16 +108,20 @@ export function renderPlist() {
           (cu ? ' cur' : '') +
           (it.w === 'minor' ? ' mn' : '') +
           '">' +
-          // ticking is a play action (the NOW card); the list only unticks, unless developer ticks are on
-          (dn || S.set.dev
+          // ticking is a play action (the NOW card); history is read-only
+          (!pastDay && (dn || S.set.dev)
             ? '<button class="plk" aria-label="' +
               tx(dn ? 'Undo {name}' : 'Mark {name} done', { name: esc(title(it)) }) +
               '">' +
               PX_CHECK +
               '</button>'
-            : '<span class="plk off" aria-hidden="true"></span>') +
-          // edit mode: the start time and the name are edited right in the row (the time also by mouse wheel)
-          (dn || play || (cu && d.startedAt)
+            : '<span class="plk' +
+              (dn ? ' ro' : ' off') +
+              '" aria-hidden="true">' +
+              (dn ? PX_CHECK : '') +
+              '</span>') +
+          // edit mode: the start time and the name are edited right in the row (read-only on past days)
+          (dn || lockedView || (cu && d.startedAt)
             ? '<span class="pltm">' + (cu && d.startedAt ? 'now' : t) + '</span>'
             : '<input class="pltm plTi" ' +
               clockAttrs() +
@@ -129,7 +138,7 @@ export function renderPlist() {
           esc(title(it)) +
           '">' +
           ic +
-          (dn || play || lbl === 'icon'
+          (dn || lockedView || lbl === 'icon'
             ? '<span class="plt">' + (lbl === 'icon' ? '' : esc(title(it)) + plv(it)) + '</span>'
             : '<input class="plt plN" value="' + esc(title(it)) + '" aria-label="' + tx('Name') + '">') +
           '</span>' +
@@ -138,21 +147,23 @@ export function renderPlist() {
           '</span>' +
           pips(sizeName(it.w)) +
           '</span>' +
-          (dn // a finished leaf (also in play: fixing the past doesn't change the plan ahead): fix it after the fact (name, times, length, size, rarity)
-            ? '<span class="pla fix"><button class="pld" aria-label="' +
-              tx('Correct {name} (it is done)', { name: esc(title(it)) }) +
-              '">✎</button></span>'
-            : dn || play // play mode: the plan is locked
-              ? '<span class="pla"></span>'
-              : '<span class="pla"><button class="pld" aria-label="' +
-                tx('Details for {name}', { name: esc(title(it)) }) +
-                '">⋯</button><button class="plg" aria-label="' +
-                tx('Reorder {name} (drag, or use the arrow keys)', { name: esc(title(it)) }) +
-                '">' +
-                GRIP +
-                '</button><button class="plr" aria-label="' +
-                tx('Remove {name}', { name: esc(title(it)) }) +
-                '">&#215;</button></span>') +
+          (pastDay
+            ? '<span class="pla"></span>'
+            : dn // a finished leaf on today: fix it after the fact
+              ? '<span class="pla fix"><button class="pld" aria-label="' +
+                tx('Correct {name} (it is done)', { name: esc(title(it)) }) +
+                '">✎</button></span>'
+              : play // play mode: the plan is locked
+                ? '<span class="pla"></span>'
+                : '<span class="pla"><button class="pld" aria-label="' +
+                  tx('Details for {name}', { name: esc(title(it)) }) +
+                  '">⋯</button><button class="plg" aria-label="' +
+                  tx('Reorder {name} (drag, or use the arrow keys)', { name: esc(title(it)) }) +
+                  '">' +
+                  GRIP +
+                  '</button><button class="plr" aria-label="' +
+                  tx('Remove {name}', { name: esc(title(it)) }) +
+                  '">&#215;</button></span>') +
           '</li>'
         )
       })
@@ -236,6 +247,7 @@ export function renderPlist() {
           }
           undo(it)
         }
+      if (pastDay) return
       if (it.status === 'done') {
         q('.pld', li).onclick = () => openListEditor(it.id)
         return

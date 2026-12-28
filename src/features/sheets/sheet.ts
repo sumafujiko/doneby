@@ -38,6 +38,7 @@ import {
   userModule,
 } from '../../core/modules'
 import { openModule } from '../modules/modules'
+import { itemType, type ItemV2 } from '../taskMeta'
 import { t, tx } from '../settings/lang'
 
 export const sheet = $('sheet'),
@@ -438,8 +439,22 @@ function bindDurControls(it: Item, sv: () => void) {
   $('eEditMod').onclick = () => {
     sv()
     const id = moduleIdOf(it),
-      has = !!findModule(id)
+      has = !!findModule(id),
+      v2 = it as ItemV2
     openModule(has ? id : undefined, {
+      prefill: has
+        ? undefined
+        : {
+            name: title(it),
+            icon: it.ic || undefined,
+            minutes: it.m,
+            size: sizeName(it.w),
+            reps: isRep(it) ? it.reps : undefined,
+            description: it.d || undefined,
+            type: itemType(it),
+            goal: v2.goal,
+            unit: v2.unit,
+          },
       onBack: () => openDur(it),
       onSaved: () => {
         S.pendingRender = true
@@ -728,7 +743,7 @@ export function openLeaf(it: Item) {
     reps +
     tx('{n} min', { n: it.m }) +
     (past
-      ? '<br>' + tx('This day is over: fix what happened in the list')
+      ? '<br>' + tx('This day is over. History is read-only.')
       : done && !canUndo
         ? '<br>' + tx('Only the task you finished last can be undone.')
         : '') +
@@ -743,7 +758,6 @@ export function openLeaf(it: Item) {
         tx('Change this task') +
         '</button>'
       : '') +
-    (past ? '<button class="p" id="lfL">' + tx('Open the plan as a list') + '</button>' : '') +
     '<button id="cx">' +
     tx('Close') +
     '</button></div>'

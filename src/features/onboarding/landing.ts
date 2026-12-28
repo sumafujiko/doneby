@@ -25,6 +25,7 @@ import { PX_CHECK } from '../../fx/icons'
 import { flipTo, type AnimEl } from '../../fx/text'
 import { bindSwipe } from '../now/swipeDone'
 import { openOnboarding } from './onboarding'
+import { openImport } from '../io/io'
 import { t, tx } from '../settings/lang'
 
 /** The done/by wordmark using the Doto dot-matrix font and accented `/` (matching the app header's .brand). */
@@ -110,6 +111,9 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     '<button type="button" class="ld-go" id="ldGo">' +
     tx(revisit ? 'Back to my day' : 'Get started') +
     ' <span aria-hidden="true">→</span></button>' +
+    '<button type="button" class="ld-sec" id="ldImp">' +
+    tx('Paste an AI plan') +
+    '</button>' +
     (revisit
       ? '<button type="button" class="ld-sec" id="ldReplay">' + tx('Replay the first setup') + '</button>'
       : '') +
@@ -166,6 +170,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
   document.body.classList.add('landing')
 
   const go = el.querySelector<HTMLButtonElement>('#ldGo')!
+  const impBtn = el.querySelector<HTMLButtonElement>('#ldImp')
   const replay = el.querySelector<HTMLButtonElement>('#ldReplay')
   const finEl = el.querySelector<AnimEl>('#ldFin')!
   const chipEl = el.querySelector<HTMLElement>('#ldChip')!
@@ -426,6 +431,17 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
       saveSet()
     }
     dismiss(onStart)
+  }
+  if (impBtn) {
+    impBtn.onclick = () => {
+      if (!revisit) {
+        S.set.landed = true
+        S.set.onboarded = true
+        S.set.quest = 'done'
+        saveSet()
+      }
+      dismiss(() => openImport())
+    }
   }
   if (replay) replay.onclick = () => dismiss(() => openOnboarding({ replay: true }))
 }

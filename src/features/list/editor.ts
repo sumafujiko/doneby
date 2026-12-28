@@ -7,7 +7,9 @@ import { groupByDrop } from '../../core/groups'
 import { openModule } from '../modules/modules'
 import type { CardTpl, Item, Size } from '../../core/types'
 import { CATS, EXTRAS } from '../../core/content'
-import { D, isPlay, isRep, project, title, viewDate } from '../../core/plan'
+import { D, isPlay, isRep, isViewingPast, project, title, viewDate } from '../../core/plan'
+import { sizeName } from '../../core/modules'
+import { itemType, type ItemV2 } from '../taskMeta'
 import { parseQuick } from '../../core/quick'
 import { resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { save } from '../../core/store'
@@ -63,7 +65,7 @@ export function closeListEditor() {
 export function syncListEditor() {
   bindQuick()
   const it = find()
-  if (!it || (isPlay() && it.status !== 'done')) return closeListEditor()
+  if (!it || isViewingPast() || (isPlay() && it.status !== 'done')) return closeListEditor()
   document
     .querySelectorAll('#plo li')
     .forEach(l => l.classList.toggle('sel', (l as HTMLElement).dataset.id === sel))
@@ -208,7 +210,7 @@ function draw() {
   const it = find(),
     e = document.getElementById('ple')
   if (!e) return
-  if (!it || (isPlay() && it.status !== 'done')) return closeListEditor()
+  if (!it || isViewingPast() || (isPlay() && it.status !== 'done')) return closeListEditor()
   e.hidden = false
   e.dataset.id = it.id
   e.dataset.done = String(it.status === 'done')
@@ -363,8 +365,25 @@ function draw() {
   $('pleMore').onclick = () => openDur(it)
   // a module: this leaf's template, with details to track (book, sets, links), its default length and size
   $('pleMod').onclick = () => {
-    const id = moduleIdOf(it)
-    openModule(findModule(id) ? id : undefined, { onSaved: () => render() })
+    const id = moduleIdOf(it),
+      has = !!findModule(id),
+      v2 = it as ItemV2
+    openModule(has ? id : undefined, {
+      prefill: has
+        ? undefined
+        : {
+            name: title(it),
+            icon: it.ic || undefined,
+            minutes: it.m,
+            size: sizeName(it.w),
+            reps: isRep(it) ? it.reps : undefined,
+            description: it.d || undefined,
+            type: itemType(it),
+            goal: v2.goal,
+            unit: v2.unit,
+          },
+      onSaved: () => render(),
+    })
   }
   // the mouse wheel steps the time (15 min), the length and the size, like a dial
   dial($('pleAt'), up => {

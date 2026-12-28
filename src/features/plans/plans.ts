@@ -28,7 +28,9 @@ import { D, dayWord, gap, hasPlan, isViewingToday, mkFrom, restDef, title, viewD
 import { askFirstStart } from '../sheets/starter'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, save, saveSet } from '../../core/store'
-import { hmin } from '../../core/time'
+import { atDate, hmin } from '../../core/time'
+import { userModules, moduleTemplate } from '../../core/modules'
+import { applyTemplateExtras, coreModules, type CardTplV2 } from '../taskMeta'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { advance, stopRest, stopTimer } from '../spine/actions'
@@ -49,6 +51,8 @@ function libraryTemplates(): CardTpl[] {
     seen.add(key)
     out.push(t)
   }
+  for (const m of coreModules()) push(moduleTemplate(m))
+  for (const u of userModules()) push(moduleTemplate(u))
   for (const [k, def] of Object.entries(DEF)) {
     push({ k, t: def.t, m: def.m, w: def.w, ic: def.ic, reps: def.reps })
   }
@@ -65,9 +69,10 @@ function insertTemplates(tpls: ExpandedGroupTpl[], afterId?: string) {
   if (!tpls.length) return
   if (needsFirstStart()) askStartSoon()
   const d = D(),
+    vd = viewDate(),
     used = new Set(d.items.map(i => i.id)),
     made = tpls.map(t => {
-      const it = mkFrom(t, used)
+      const it = applyTemplateExtras(mkFrom(t, used), t as CardTplV2, hmStr => atDate(hmStr, vd))
       if (t.groupId) it.groupId = t.groupId
       return it
     }),
@@ -89,7 +94,9 @@ function replaceTodayWith(plan: SavedPlan) {
   S.day = Object.assign({ date: vd }, keep) as Day
   if (plan.gap != null) S.day.gap = plan.gap
   const used = new Set<string>()
-  S.day.items = plan.items.map(t => mkFrom(t, used))
+  S.day.items = plan.items.map(t =>
+    applyTemplateExtras(mkFrom(t, used), t as CardTplV2, hmStr => atDate(hmStr, vd)),
+  )
   reconcileGroups(S.day.items)
   S.days.set(vd, S.day)
   if (isViewingToday()) {
@@ -231,7 +238,6 @@ function groupEditorHTML(g: TreeGroup, gMin: number, rMin: number) {
       '</p>'
 
   const chips = lib
-    .slice(0, 14)
     .map(
       (t, i) =>
         '<button type="button" class="geChip" data-lib="' +

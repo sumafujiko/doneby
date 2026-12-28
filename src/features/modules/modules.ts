@@ -1,6 +1,6 @@
-// The module editor: every activity you can add (built-in and yours), and one module's details.
-// Editing a built-in saves your own copy with the same id, which overrides it; "Reset" brings the built-in back.
-// Cards already on today's spine keep what they were made with; edits apply to new cards, Add and imports.
+// The module editor: every activity you can add (core, yours, built-in), and one activity's details.
+// New blocks start with "What is it?" icons (custom last), sensible defaults, live preview, and extras under "More".
+// Modules can be edited, duplicated, and deleted/reset with two-tap confirmation.
 import { checkFile } from '../../core/format'
 import type { Field, FieldType, Module, RarityName, SizeName } from '../../core/format'
 import { RARITY_IDS } from '../../core/themes'
@@ -10,12 +10,14 @@ import {
   moduleTemplate,
   removeUserModule,
   saveUserModules,
+  sizeName,
   slug,
   userModule,
+  userModules,
 } from '../../core/modules'
-import { D, DATE, mkFrom } from '../../core/plan'
+import { DATE, LIVE_DATE, isViewingToday, liveDay, mkFrom } from '../../core/plan'
 import { S } from '../../core/state'
-import { save, saveSet } from '../../core/store'
+import { save, saveSet, writeDay } from '../../core/store'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { downloadText, openImport } from '../io/io'
@@ -23,10 +25,22 @@ import { modulesFile } from '../../core/exchange'
 import { advance } from '../spine/actions'
 import { box, chipRow, closeSheet, openSheet, stepper } from '../sheets/sheet'
 import { tx } from '../settings/lang'
+import {
+  CORE_ID_SET,
+  CORE_PRESETS,
+  TYPE_META,
+  applyTemplateExtras,
+  coreModules,
+  moduleType,
+  type CardTplV2,
+  type ModuleV2,
+  type TaskType,
+} from '../taskMeta'
 
 const SIZES: SizeName[] = ['small', 'medium', 'big', 'anchor']
 const RARITY_OPTS = ['auto', ...RARITY_IDS]
 const TYPES: FieldType[] = ['text', 'number', 'choice', 'tags']
+const TASK_TYPES: TaskType[] = ['tick', 'timer', 'sets', 'counter']
 
 /** Rarity pips: one, two, three or four square pixels for small, medium, big, anchor. */
 export const pips = (s?: SizeName) =>
@@ -40,34 +54,104 @@ export const pips = (s?: SizeName) =>
 
 const isBuiltin = (id: string) => builtinModules().some(m => m.id === id)
 
-/** The list of modules. */
+/** Convert legacy quick one-off cards in Settings.lib (not yet in Settings.mods) into editable module views. */
+function libAsModules(): { mod: ModuleV2; libIdx: number }[] {
+  const existingNames = new Set(allModules().map(m => m.name.toLowerCase()))
+  const out: { mod: ModuleV2; libIdx: number }[] = []
+  ;(S.set.lib || []).forEach((t, idx) => {
+    if (!t || typeof t === 'string' || !t.t) return
+    if (existingNames.has(t.t.toLowerCase())) return
+    existingNames.add(t.t.toLowerCase())
+    out.push({
+      libIdx: idx,
+      mod: {
+        id: 'lib:' + idx,
+        name: t.t,
+        icon: t.ic || '',
+        size: sizeName(t.w || 'mid'),
+        minutes: t.m || 30,
+        reps: t.reps,
+        description: t.d || undefined,
+        type: t.reps ? 'sets' : 'timer',
+      },
+    })
+  })
+  return out
+}
+
+const meta = (m: ModuleV2) => {
+  const tp = moduleType(m)
+  const parts: string[] = [TYPE_META[tp].mark + ' ' + tx(TYPE_META[tp].label)]
+  if (tp === 'sets' && m.reps) parts.push(m.reps + ' × ' + tx('{n} min', { n: m.minutes }))
+  else if (tp === 'counter' && m.goal)
+    parts.push(m.goal + (m.unit ? ' ' + m.unit : '') + ' · ' + tx('{n} min', { n: m.minutes }))
+  else parts.push(tx('{n} min', { n: m.minutes }))
+  if (m.fields && m.fields.length) parts.push(m.fields.map(f => f.label).join(', '))
+  return parts.join(' · ')
+}
+
+function moduleRowHTML(m: ModuleV2, tagLabel: string, libIdx?: number) {
+  const dataAttr = libIdx != null ? ' data-lib="' + libIdx + '"' : ' data-id="' + esc(m.id) + '"'
+  return (
+    '<div class="mrowWrap">' +
+    '<button type="button" class="mrow"' +
+    dataAttr +
+    '><span class="mi">' +
+    esc(m.icon || '·') +
+    '</span><span class="mn"><b>' +
+    esc(m.name) +
+    '</b><small>' +
+    esc(meta(m)) +
+    '</small></span>' +
+    pips(m.size) +
+    '<em>' +
+    esc(tagLabel) +
+    '</em></button>' +
+    '<button type="button" class="mdup"' +
+    dataAttr +
+    ' aria-label="' +
+    esc(tx('Duplicate {name}', { name: m.name })) +
+    '" title="' +
+    esc(tx('Duplicate')) +
+    '">⧉</button>' +
+    '</div>'
+  )
+}
+
+/** The list of modules: Core activities first, then Your activities (mods + legacy lib), then More built-in. */
 export function openModules() {
-  const mods = allModules().sort((a, b) => a.name.localeCompare(b.name))
+  const core = coreModules()
+  const yours = (userModules() as ModuleV2[])
+    .filter(m => !CORE_ID_SET.has(m.id) && !isBuiltin(m.id))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const libEntries = libAsModules()
+  const otherBuiltins = (allModules() as ModuleV2[])
+    .filter(m => !CORE_ID_SET.has(m.id) && isBuiltin(m.id))
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+  const section = (label: string, rows: string) =>
+    rows ? '<div class="mlab">' + esc(label) + '</div><div class="mlist">' + rows + '</div>' : ''
+
   box.innerHTML =
     '<h4>' +
     tx('Activities') +
     '</h4><p class="hint">' +
-    tx('Everything you can add to a day. Change a built-in one and your version is used from then on.') +
+    tx('Edit, duplicate, or create activities. Core activities come first.') +
     '</p>' +
-    '<div class="mlist">' +
-    mods
-      .map(
-        m =>
-          '<button class="mrow" data-id="' +
-          esc(m.id) +
-          '"><span class="mi">' +
-          esc(m.icon || '·') +
-          '</span><span class="mn"><b>' +
-          esc(m.name) +
-          '</b><small>' +
-          esc(meta(m)) +
-          '</small></span>' +
-          pips(m.size) +
-          '<em>' +
-          (userModule(m.id) ? (isBuiltin(m.id) ? tx('changed') : tx('yours')) : tx('built-in')) +
-          '</em></button>',
-      )
-      .join('') +
+    '<div class="mlistWrap">' +
+    section(
+      tx('Core activities'),
+      core.map(m => moduleRowHTML(m, userModule(m.id) ? tx('changed') : tx('core'))).join(''),
+    ) +
+    section(
+      tx('Your activities'),
+      yours.map(m => moduleRowHTML(m, tx('yours'))).join('') +
+        libEntries.map(e => moduleRowHTML(e.mod, tx('quick'), e.libIdx)).join(''),
+    ) +
+    section(
+      tx('More built-in'),
+      otherBuiltins.map(m => moduleRowHTML(m, userModule(m.id) ? tx('changed') : tx('built-in'))).join(''),
+    ) +
     '</div>' +
     '<div class="opts"><button class="p" id="mNew">' +
     tx('+ New activity') +
@@ -86,7 +170,42 @@ export function openModules() {
     tx('Close') +
     '</button></div>'
   openSheet()
-  box.querySelectorAll<HTMLElement>('.mrow').forEach(b => (b.onclick = () => openModule(b.dataset.id!)))
+
+  const openLibEntry = (libIdx: number, duplicate = false) => {
+    const t = (S.set.lib || [])[libIdx]
+    if (!t || typeof t === 'string') return
+    openModule(undefined, {
+      libIdx: duplicate ? undefined : libIdx,
+      prefill: {
+        name: duplicate ? tx('Copy of {name}', { name: t.t }) : t.t,
+        icon: t.ic || undefined,
+        size: sizeName(t.w || 'mid'),
+        minutes: t.m || 30,
+        reps: t.reps,
+        description: t.d || undefined,
+        type: t.reps ? 'sets' : 'timer',
+      },
+    })
+  }
+
+  const findAny = (id: string): ModuleV2 | undefined =>
+    (allModules() as ModuleV2[]).find(m => m.id === id) || core.find(m => m.id === id)
+
+  box.querySelectorAll<HTMLElement>('.mrow').forEach(b => {
+    b.onclick = () => {
+      if (b.dataset.lib != null) return openLibEntry(+b.dataset.lib, false)
+      openModule(b.dataset.id!)
+    }
+  })
+  box.querySelectorAll<HTMLElement>('.mdup').forEach(b => {
+    b.onclick = e => {
+      e.stopPropagation()
+      if (b.dataset.lib != null) return openLibEntry(+b.dataset.lib, true)
+      const src = findAny(b.dataset.id!)
+      if (!src) return
+      openModule(undefined, { prefill: duplicateOf(src) })
+    }
+  })
   $('mNew').onclick = () => openModule()
   $('mOut').onclick = async () => {
     if (await downloadText('doneby modules ' + DATE + '.doneby.json', JSON.stringify(modulesFile(), null, 2)))
@@ -96,41 +215,229 @@ export function openModules() {
   $('cx').onclick = closeSheet
 }
 
-const meta = (m: Module) =>
-  (m.reps ? m.reps + ' × ' : '') +
-  tx('{n} min', { n: m.minutes }) +
-  (m.fields && m.fields.length ? ' · ' + m.fields.map(f => f.label).join(', ') : '')
+function duplicateOf(src: ModuleV2): Partial<ModuleV2> {
+  const copy: ModuleV2 = JSON.parse(JSON.stringify(src))
+  delete (copy as Partial<ModuleV2>).id
+  copy.name = tx('Copy of {name}', { name: src.name })
+  return copy
+}
 
 export interface ModuleEditorOpts {
   onBack?: () => void
   onSaved?: (m: Module) => void
   afterId?: string
+  /** Pre-fill values when creating a new module from a one-off card or duplicate. */
+  prefill?: Partial<ModuleV2>
+  /** When editing a legacy Settings.lib entry, remove/migrate it on save or delete. */
+  libIdx?: number
 }
 
-/** One module's details. With no id, a new module. */
+/** Normalize a link URL: prepend https:// if the user left off the scheme. */
+function normalizeUrl(raw: string): string {
+  const s = raw.trim()
+  if (!s || s === 'https://' || s === 'http://') return ''
+  if (/^https?:\/\/.+/i.test(s)) return s
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(s)) return 'https://' + s
+  return ''
+}
+
+/** Generate a clean ASCII-safe key for a detail label, deduplicated within the module. */
+const keyOf = (label: string, used: Set<string>): string => {
+  const base =
+    label
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[^\x00-\x7f]/g, '')
+      .replace(/[^a-z0-9]+(.)?/g, (_: string, c?: string) => (c ? c.toUpperCase() : ''))
+      .replace(/^[^a-z]+/, '') || 'detail'
+  let k = base,
+    n = 2
+  while (used.has(k)) k = base + n++
+  used.add(k)
+  return k
+}
+
+/** Safe ASCII-compatible slug fallback so checkFile passes before and after schema v2 merge. */
+function asciiSlug(name: string): string {
+  const s = slug(name)
+  if (/^[a-z0-9][a-z0-9-]*$/.test(s)) return s
+  const stripped = name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return stripped || 'activity'
+}
+
+const uniqueId = (s: string) => {
+  const base = s || 'activity'
+  let id = base,
+    n = 2
+  const taken = new Set(
+    allModules()
+      .map(m => m.id)
+      .concat(CORE_PRESETS.map(p => p.id)),
+  )
+  while (taken.has(id)) id = base + '-' + n++
+  return id
+}
+
+/** Live card preview HTML matching spine card look. */
+function previewHTML(m: ModuleV2): string {
+  const tp = moduleType(m)
+  const metaT = TYPE_META[tp]
+  const name = m.name.trim() || tx('Activity name')
+  const icon = m.icon?.trim() || '•'
+  const lenText =
+    tp === 'sets' && m.reps
+      ? m.reps + '×' + m.minutes + 'm'
+      : tp === 'counter' && m.goal
+        ? '0/' + m.goal + (m.unit ? ' ' + m.unit : '') + ' · ' + m.minutes + 'm'
+        : m.minutes + 'm'
+  const prog =
+    tp === 'sets' && m.reps
+      ? '<div class="mdPrevBar">' + '<i></i>'.repeat(Math.min(6, m.reps)) + '</div>'
+      : tp === 'counter' && m.goal
+        ? '<div class="mdPrevCnt"><span>0 / ' +
+          m.goal +
+          (m.unit ? ' ' + esc(m.unit) : '') +
+          '</span><i></i></div>'
+        : ''
+  return (
+    '<div class="mdPrevCard" data-type="' +
+    tp +
+    '" data-size="' +
+    (m.size || 'medium') +
+    '">' +
+    '<div class="mdPrevTop">' +
+    '<span class="mdPrevIc" aria-hidden="true">' +
+    esc(icon) +
+    '</span>' +
+    '<span class="mdPrevNm">' +
+    esc(name) +
+    '</span>' +
+    '<span class="mdPrevLen">' +
+    esc(lenText) +
+    '</span>' +
+    '</div>' +
+    '<div class="mdPrevMeta">' +
+    '<span class="tbadge tb-' +
+    tp +
+    '">' +
+    metaT.mark +
+    ' ' +
+    esc(tx(metaT.label)) +
+    '</span>' +
+    pips(m.size) +
+    (m.description ? '<span class="mdPrevDesc">' + esc(m.description) + '</span>' : '') +
+    '</div>' +
+    prog +
+    '</div>'
+  )
+}
+
+/** One module's details. With no id, creates a new block starting with "What is it?" icons (custom last). */
 export function openModule(id?: string, opts?: ModuleEditorOpts) {
-  const base = id ? allModules().find(m => m.id === id) : undefined
-  const m: Module = base
+  const core = coreModules()
+  const base = id
+    ? (allModules() as ModuleV2[]).find(m => m.id === id) || core.find(m => m.id === id)
+    : undefined
+  const pf = opts?.prefill
+  const m: ModuleV2 = base
     ? JSON.parse(JSON.stringify(base))
-    : { id: '', name: '', icon: '', size: 'medium', minutes: 30, fields: [] }
+    : {
+        id: '',
+        name: pf?.name || '',
+        icon: pf?.icon || '',
+        size: pf?.size || 'medium',
+        minutes: pf?.minutes || 30,
+        reps: pf?.reps,
+        description: pf?.description,
+        smaller: pf?.smaller ? { ...pf.smaller } : undefined,
+        fields: pf?.fields ? JSON.parse(JSON.stringify(pf.fields)) : [],
+        links: pf?.links ? JSON.parse(JSON.stringify(pf.links)) : [],
+        type: pf?.type || (pf?.reps ? 'sets' : pf?.goal ? 'counter' : 'timer'),
+        goal: pf?.goal,
+        unit: pf?.unit,
+        rarity: pf?.rarity,
+      }
   const isNew = !base,
-    over = !!(id && userModule(id) && isBuiltin(id)),
-    mine = !!(id && userModule(id) && !isBuiltin(id))
+    over = !!(id && userModule(id) && (isBuiltin(id) || CORE_ID_SET.has(id))),
+    mine = !!(id && userModule(id) && !isBuiltin(id) && !CORE_ID_SET.has(id)),
+    isLib = opts?.libIdx != null
   m.fields = m.fields || []
   m.links = m.links || []
+  m.type = moduleType(m)
+
+  // Enforce small cannot have sets on initial load
+  if (m.size === 'small' && m.type === 'sets') {
+    m.size = 'medium'
+  }
+
+  let pickedPreset = isNew && !pf ? 'custom' : ''
+
+  const paintLive = () => {
+    const prev = document.getElementById('mdPrev')
+    if (prev) prev.innerHTML = previewHTML(m)
+  }
+
   const st = stepper(
-    tx(m.reps ? 'each set' : 'length'),
+    tx(m.type === 'sets' ? 'each set' : 'length'),
     m.minutes,
-    [15, 25, 30, 45, 60],
+    [10, 15, 25, 30, 45, 60],
     1,
     'min',
-    v => (m.minutes = v),
+    v => {
+      m.minutes = v
+      paintLive()
+    },
   )
+
+  const whatIsItHTML =
+    isNew && !pf
+      ? '<div class="mdSecLab">' +
+        esc(tx('What is it?')) +
+        '</div>' +
+        '<div class="mdWhat" id="mdWhat" role="group" aria-label="' +
+        esc(tx('What is it?')) +
+        '">' +
+        CORE_PRESETS.map(
+          p =>
+            '<button type="button" class="mdWBtn" data-p="' +
+            esc(p.id) +
+            '" aria-pressed="false"><span aria-hidden="true">' +
+            esc(p.icon) +
+            '</span><b>' +
+            esc(tx(p.name)) +
+            '</b></button>',
+        ).join('') +
+        '<button type="button" class="mdWBtn mdWCustom" data-p="custom" aria-pressed="true"><span aria-hidden="true">✦</span><b>' +
+        esc(tx('Custom')) +
+        '</b></button>' +
+        '</div>'
+      : ''
+
+  const hasMoreContent =
+    !!m.description ||
+    !!m.smaller ||
+    !!m.rarity ||
+    (m.fields && m.fields.length > 0) ||
+    (m.links && m.links.length > 0)
+
   box.innerHTML =
     '<h4>' +
     (isNew ? tx('New activity') : tx('Edit activity')) +
     '</h4>' +
-    '<div class="fld mfld"><input id="mdI" maxlength="4" value="' +
+    whatIsItHTML +
+    '<div class="mdPrevWrap"><div class="mdSecLab">' +
+    esc(tx('Preview')) +
+    '</div><div id="mdPrev">' +
+    previewHTML(m) +
+    '</div></div>' +
+    '<div class="mdSecLab">' +
+    esc(tx('Name & icon')) +
+    '</div>' +
+    '<div class="fld mfld"><input id="mdI" maxlength="16" value="' +
     esc(m.icon || '') +
     '" placeholder="🙂" aria-label="' +
     tx('Icon') +
@@ -141,33 +448,77 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     '" aria-label="' +
     tx('Name') +
     '"></div>' +
-    '<p>' +
-    tx('size') +
+    '<div class="mdSecLab">' +
+    esc(tx('How you track it')) +
+    '</div>' +
+    chipRow(
+      'mdType',
+      TASK_TYPES,
+      m.type,
+      v => TYPE_META[v as TaskType].mark + ' ' + tx(TYPE_META[v as TaskType].label),
+    ) +
+    '<p class="hint mdTypeHint" id="mdTypeHint">' +
+    esc(tx(TYPE_META[m.type].hint)) +
     '</p>' +
-    chipRow('mdS', SIZES, m.size || 'medium') +
-    '<p>' +
-    tx('rarity tier · auto follows task size') +
-    '</p>' +
-    chipRow('mdT', RARITY_OPTS, m.rarity || 'auto') +
     '<div id="mdSt">' +
     st.h +
     '</div>' +
-    '<p>' +
-    tx('sets · 0 = off') +
+    '<div id="mdSetsRow"' +
+    (m.type === 'sets' ? '' : ' hidden') +
+    '>' +
+    '<div class="mdSecLab">' +
+    esc(tx('sets')) +
+    '</div>' +
+    chipRow('mdR', [2, 3, 4, 5, 6, 8, 10, 12], m.reps || 3) +
+    '</div>' +
+    '<div id="mdCntRow"' +
+    (m.type === 'counter' ? '' : ' hidden') +
+    '>' +
+    '<div class="mdSecLab">' +
+    esc(tx('goal & unit')) +
+    '</div>' +
+    '<div class="fld"><input id="mdGoal" type="number" inputmode="numeric" min="1" max="10000" value="' +
+    (m.goal || 50) +
+    '" placeholder="50" aria-label="' +
+    tx('Counter goal') +
+    '"><input id="mdUnit" value="' +
+    esc(m.unit || 'cards') +
+    '" placeholder="' +
+    tx('cards, pages, reps…') +
+    '" aria-label="' +
+    tx('Counter unit') +
+    '"></div>' +
+    '</div>' +
+    '<details class="mdMore" id="mdMore"' +
+    (hasMoreContent ? ' open' : '') +
+    '><summary>' +
+    esc(tx('More')) +
+    ' <small>' +
+    esc(tx('size, rarity, note, smaller version, details & links')) +
+    '</small></summary><div class="mdMoreBody">' +
+    '<div class="mdSecLab">' +
+    esc(tx('size')) +
+    '</div>' +
+    chipRow('mdS', SIZES, m.size || 'medium') +
+    '<p class="hint mdSmallWarn" id="mdSmallWarn" hidden>' +
+    esc(tx('Small tasks have no sets; switched size to medium.')) +
     '</p>' +
-    chipRow('mdR', [0, 1, 2, 3, 4, 5, 6, 8, 10, 12], m.reps || 0) +
-    '<p>' +
-    tx('note on the task') +
-    '</p><div class="fld one"><input id="mdD" value="' +
+    '<div class="mdSecLab">' +
+    esc(tx('rarity tier · auto follows task size')) +
+    '</div>' +
+    chipRow('mdT', RARITY_OPTS, m.rarity || 'auto') +
+    '<div class="mdSecLab">' +
+    esc(tx('note on the task')) +
+    '</div><div class="fld one"><input id="mdD" value="' +
     esc(m.description || '') +
     '" placeholder="' +
     tx('e.g. One deck, then stop.') +
     '" aria-label="' +
     tx('Note on the task') +
     '"></div>' +
-    '<p>' +
-    tx('smaller version · offered when you skip') +
-    '</p><div class="fld"><input id="mdSn" value="' +
+    '<div class="mdSecLab">' +
+    esc(tx('smaller version · offered when you skip')) +
+    '</div><div class="fld"><input id="mdSn" value="' +
     esc(m.smaller?.name || '') +
     '" placeholder="' +
     tx('e.g. Quick read') +
@@ -180,51 +531,199 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     '" aria-label="' +
     tx('Smaller version minutes') +
     '"></div>' +
-    '<p>' +
-    tx('details to track') +
-    '</p><div id="mdF" class="mdf"></div><button class="addf" id="mdFa">' +
+    '<div class="mdSecLab">' +
+    esc(tx('details to track')) +
+    '</div><div id="mdF" class="mdf"></div><button type="button" class="addf" id="mdFa">' +
     tx('+ add a detail') +
     '</button>' +
-    '<p>' +
-    tx('links on the task') +
-    '</p><div id="mdL" class="mdf"></div><button class="addf" id="mdLa">' +
+    '<div class="mdSecLab">' +
+    esc(tx('links on the task')) +
+    '</div><div id="mdL" class="mdf"></div><button type="button" class="addf" id="mdLa">' +
     tx('+ add a link') +
     '</button>' +
+    '</div></details>' +
     '<div id="mdE" class="iOut" aria-live="polite"></div>' +
-    '<div class="opts"><button class="p" id="mdSave">' +
+    '<div class="opts"><button type="button" class="p" id="mdSave">' +
     tx('Save') +
     '</button>' +
-    '<button id="mdAdd">' +
+    '<button type="button" id="mdAdd">' +
     tx('Save and add to today') +
     '</button>' +
+    (!isNew
+      ? '<button type="button" id="mdDup">' +
+        tx('Duplicate activity') +
+        '<small>' +
+        tx('make an editable copy') +
+        '</small></button>'
+      : '') +
     (over
-      ? '<button id="mdDel">' +
+      ? '<button type="button" id="mdDel">' +
         tx('Reset to built-in') +
         '<small>' +
         tx('your changes to this activity are removed') +
         '</small></button>'
       : '') +
-    (mine
-      ? '<button id="mdDel">' +
+    (mine || isLib
+      ? '<button type="button" id="mdDel">' +
         tx('Delete activity') +
         '<small>' +
         tx('tasks already made from it stay') +
         '</small></button>'
       : '') +
-    '<button id="mdBack">' +
+    '<button type="button" id="mdBack">' +
     tx('Back') +
     '</button></div>'
+
   openSheet()
   st.bind($('mdSt'))
-  chips('mdS', v => (m.size = v as SizeName))
+
+  const syncSizeChips = () => {
+    box.querySelectorAll<HTMLElement>('#mdS button').forEach(b => {
+      const isSmall = b.dataset.v === 'small'
+      b.setAttribute('aria-pressed', String(b.dataset.v === (m.size || 'medium')))
+      b.toggleAttribute('disabled', isSmall && m.type === 'sets')
+    })
+  }
+
+  const syncTypeUI = (tp: TaskType, applyDefaults = false) => {
+    m.type = tp
+    const metaT = TYPE_META[tp]
+    $('mdTypeHint').textContent = tx(metaT.hint)
+    $('mdSetsRow').hidden = tp !== 'sets'
+    $('mdCntRow').hidden = tp !== 'counter'
+    q('p', $('mdSt')).textContent = tx(tp === 'sets' ? 'each set' : 'length')
+    if (tp === 'sets') {
+      if (!m.reps || m.reps < 1) m.reps = metaT.defReps || 3
+      delete m.goal
+      delete m.unit
+      if (m.size === 'small') {
+        m.size = 'medium'
+        $('mdSmallWarn').hidden = false
+      }
+      box
+        .querySelectorAll<HTMLElement>('#mdR button')
+        .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v! === m.reps)))
+    } else if (tp === 'counter') {
+      delete m.reps
+      if (!m.goal) m.goal = metaT.defGoal || 50
+      if (!m.unit) m.unit = metaT.defUnit || 'cards'
+      ;($('mdGoal') as HTMLInputElement).value = String(m.goal)
+      ;($('mdUnit') as HTMLInputElement).value = m.unit
+      $('mdSmallWarn').hidden = true
+    } else {
+      delete m.reps
+      delete m.goal
+      delete m.unit
+      $('mdSmallWarn').hidden = true
+    }
+    if (applyDefaults) {
+      m.minutes = metaT.defMin
+      m.size = metaT.defSize
+      const stInp = q<HTMLInputElement>('input', $('mdSt'))
+      if (stInp) stInp.value = String(m.minutes)
+      $('mdSt')
+        .querySelectorAll<HTMLElement>('.pre button')
+        .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v! === m.minutes)))
+    }
+    syncSizeChips()
+    paintLive()
+  }
+
+  syncSizeChips()
+
+  // Live preview wiring for inputs
+  $('mdN').oninput = () => {
+    m.name = ($('mdN') as HTMLInputElement).value
+    paintLive()
+  }
+  $('mdI').oninput = () => {
+    m.icon = ($('mdI') as HTMLInputElement).value
+    paintLive()
+  }
+  $('mdD').oninput = () => {
+    m.description = ($('mdD') as HTMLInputElement).value.trim() || undefined
+    paintLive()
+  }
+  $('mdGoal').oninput = () => {
+    const v = parseInt(($('mdGoal') as HTMLInputElement).value)
+    if (v > 0) m.goal = v
+    paintLive()
+  }
+  $('mdUnit').oninput = () => {
+    m.unit = ($('mdUnit') as HTMLInputElement).value.trim() || undefined
+    paintLive()
+  }
+
+  // "What is it?" starter presets (new blocks only, custom last)
+  const whatEl = document.getElementById('mdWhat')
+  if (whatEl) {
+    whatEl.querySelectorAll<HTMLButtonElement>('.mdWBtn').forEach(btn => {
+      btn.onclick = () => {
+        const pid = btn.dataset.p!
+        pickedPreset = pid
+        whatEl
+          .querySelectorAll<HTMLElement>('.mdWBtn')
+          .forEach(x => x.setAttribute('aria-pressed', String(x === btn)))
+        if (pid === 'custom') {
+          m.name = ''
+          m.icon = ''
+          ;($('mdN') as HTMLInputElement).value = ''
+          ;($('mdI') as HTMLInputElement).value = ''
+          syncTypeUI('timer', true)
+          box
+            .querySelectorAll<HTMLElement>('#mdType button')
+            .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === 'timer')))
+          $('mdN').focus()
+          return
+        }
+        const p = CORE_PRESETS.find(x => x.id === pid)
+        if (!p) return
+        m.name = tx(p.name)
+        m.icon = p.icon
+        m.minutes = p.minutes
+        m.size = p.size
+        m.reps = p.reps
+        m.goal = p.goal
+        m.unit = p.unit
+        m.fields = p.fields ? JSON.parse(JSON.stringify(p.fields)) : []
+        ;($('mdN') as HTMLInputElement).value = m.name
+        ;($('mdI') as HTMLInputElement).value = m.icon
+        const stInp = q<HTMLInputElement>('input', $('mdSt'))
+        if (stInp) stInp.value = String(m.minutes)
+        $('mdSt')
+          .querySelectorAll<HTMLElement>('.pre button')
+          .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v! === m.minutes)))
+        box
+          .querySelectorAll<HTMLElement>('#mdType button')
+          .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === p.type)))
+        syncTypeUI(p.type, false)
+        drawFields()
+      }
+    })
+  }
+
+  chips('mdType', v => syncTypeUI(v as TaskType, isNew && pickedPreset === 'custom'))
+  chips('mdS', v => {
+    const next = v as SizeName
+    if (next === 'small' && m.type === 'sets') {
+      $('mdSmallWarn').hidden = false
+      syncSizeChips()
+      return
+    }
+    $('mdSmallWarn').hidden = true
+    m.size = next
+    paintLive()
+  })
   chips('mdT', v => {
     if (v === 'auto') delete m.rarity
     else m.rarity = v as RarityName
+    paintLive()
   })
   chips('mdR', v => {
-    m.reps = +v || undefined
-    q('p', $('mdSt')).textContent = tx(m.reps ? 'each set' : 'length')
+    m.reps = +v || 2
+    paintLive()
   })
+
   const drawFields = () => {
     $('mdF').innerHTML = m.fields!.map((f, i) => fieldRow(f, i)).join('')
     bindRows(
@@ -242,7 +741,6 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
           f.type = v as FieldType
           drawFields()
         } else f[k] = String(v) || undefined
-        if (k === 'label' && !f.key) f.key = keyOf(String(v))
       },
     )
   }
@@ -268,19 +766,56 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     m.links!.push({ name: '', url: 'https://' })
     drawLinks()
   }
-  const collect = (): Module | null => {
-    m.name = $('mdN').value.trim()
-    m.icon = $('mdI').value.trim() || undefined
-    m.description = $('mdD').value.trim() || undefined
-    const sn = $('mdSn').value.trim(),
-      sm = parseInt($('mdSm').value)
+
+  const collect = (): ModuleV2 | null => {
+    // Sync any currently focused row inputs before validating
+    box.querySelectorAll<HTMLInputElement | HTMLSelectElement>('#mdF [data-k], #mdL [data-k]').forEach(el => {
+      el.dispatchEvent(new Event('change'))
+    })
+    m.name = ($('mdN') as HTMLInputElement).value.trim()
+    m.icon = ($('mdI') as HTMLInputElement).value.trim() || undefined
+    m.description = ($('mdD') as HTMLInputElement).value.trim() || undefined
+    const sn = ($('mdSn') as HTMLInputElement).value.trim(),
+      sm = parseInt(($('mdSm') as HTMLInputElement).value)
     m.smaller = sn && sm > 0 ? { name: sn, minutes: sm } : undefined
-    if (!m.id) m.id = uniqueId(slug(m.name || 'module'))
-    m.fields = m.fields!.filter(f => f.label.trim()).map(f => ({ ...f, key: f.key || keyOf(f.label) }))
-    m.links = m.links!.filter(l => l.name.trim() && /^https?:\/\/./i.test(l.url))
-    const out: Module = JSON.parse(JSON.stringify(m))
-    if (!out.fields!.length) delete out.fields
-    if (!out.links!.length) delete out.links
+
+    if (m.type === 'sets') {
+      if (!m.reps || m.reps < 1) m.reps = 3
+      if (m.size === 'small') m.size = 'medium'
+      delete m.goal
+      delete m.unit
+    } else if (m.type === 'counter') {
+      delete m.reps
+      const g = parseInt(($('mdGoal') as HTMLInputElement).value)
+      m.goal = g > 0 ? g : 50
+      m.unit = ($('mdUnit') as HTMLInputElement).value.trim() || 'cards'
+    } else {
+      delete m.reps
+      delete m.goal
+      delete m.unit
+    }
+
+    // Always recompute id for new modules so failed validation never leaves a stale bad id
+    const modId = isNew ? uniqueId(asciiSlug(m.name || 'activity')) : m.id
+    const usedKeys = new Set<string>()
+    const cleanedFields = m
+      .fields!.filter(f => f.label.trim())
+      .map(f => {
+        const cleanKey =
+          f.key && /^[a-z][a-zA-Z0-9_]*$/.test(f.key) && !usedKeys.has(f.key)
+            ? (usedKeys.add(f.key), f.key)
+            : keyOf(f.label, usedKeys)
+        return { ...f, label: f.label.trim(), key: cleanKey }
+      })
+    const cleanedLinks = m
+      .links!.map(l => ({ name: l.name.trim(), url: normalizeUrl(l.url) }))
+      .filter(l => l.name && l.url)
+
+    const out: ModuleV2 = JSON.parse(JSON.stringify({ ...m, id: modId }))
+    out.fields = cleanedFields
+    out.links = cleanedLinks
+    if (!out.fields.length) delete out.fields
+    if (!out.links.length) delete out.links
     const r = checkFile({ doneby: 1, kind: 'modules', modules: [out] })
     if (!r.ok) {
       $('mdE').innerHTML =
@@ -289,12 +824,18 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
         '</ul>'
       return null
     }
+    $('mdE').innerHTML = ''
     return out
   }
-  const store = (out: Module) => {
+
+  const store = (out: ModuleV2) => {
     saveUserModules([out])
+    if (isLib && S.set.lib) {
+      S.set.lib = S.set.lib.filter((_, idx) => idx !== opts!.libIdx)
+    }
     saveSet()
   }
+
   $('mdSave').onclick = () => {
     const out = collect()
     if (!out) return
@@ -304,23 +845,45 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     else if (opts?.onBack) opts.onBack()
     else openModules()
   }
+
+  // Always adds to TODAY (liveDay), even if the user opened Activities while viewing another day
   $('mdAdd').onclick = () => {
     const out = collect()
     if (!out) return
     store(out)
-    const d = D(),
-      it = mkFrom(moduleTemplate(out), new Set(d.items.map(i => i.id))),
-      at = opts?.afterId ? d.items.findIndex(i => i.id === opts.afterId) : -1
-    if (at >= 0) d.items.splice(at + 1, 0, it)
-    else d.items.push(it)
-    S.justDone.add('')
-    advance()
-    save()
+    const todayDay = liveDay()
+    const tpl: CardTplV2 = {
+      ...moduleTemplate(out),
+      type: out.type,
+      goal: out.goal,
+      unit: out.unit,
+    }
+    const it = applyTemplateExtras(mkFrom(tpl, new Set(todayDay.items.map(i => i.id))), tpl)
+    const at = isViewingToday() && opts?.afterId ? todayDay.items.findIndex(i => i.id === opts.afterId) : -1
+    if (at >= 0) todayDay.items.splice(at + 1, 0, it)
+    else todayDay.items.push(it)
+    S.days.set(LIVE_DATE, todayDay)
+    if (isViewingToday()) {
+      S.justDone.add('')
+      advance()
+      save()
+    } else {
+      writeDay(LIVE_DATE, JSON.parse(JSON.stringify(todayDay)))
+    }
     S.pendingRender = true
     closeSheet()
   }
+
+  const dupBtn = document.getElementById('mdDup')
+  if (dupBtn) {
+    dupBtn.onclick = () => {
+      const copy = duplicateOf(m)
+      openModule(undefined, { onBack: opts?.onBack, prefill: copy })
+    }
+  }
+
   let armed = false
-  const del = $('mdDel')
+  const del = document.getElementById('mdDel')
   if (del)
     del.onclick = () => {
       if (!armed) {
@@ -329,7 +892,11 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
         del.classList.add('p')
         return
       }
-      removeUserModule(id!)
+      if (isLib && S.set.lib) {
+        S.set.lib = S.set.lib.filter((_, idx) => idx !== opts!.libIdx)
+      } else {
+        removeUserModule(id!)
+      }
       saveSet()
       S.pendingRender = true
       if (opts?.onBack) opts.onBack()
@@ -338,25 +905,11 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
   $('mdBack').onclick = () => (opts?.onBack ? opts.onBack() : openModules())
 }
 
-const keyOf = (label: string) =>
-  label
-    .toLowerCase()
-    .replace(/[^a-z0-9]+(.)?/g, (_: string, c?: string) => (c ? c.toUpperCase() : ''))
-    .replace(/^[^a-z]+/, '') ||
-  label.trim() ||
-  'detail'
-
-const uniqueId = (s: string) => {
-  let id = s || 'module',
-    n = 2
-  while (allModules().some(m => m.id === id)) id = s + '-' + n++
-  return id
-}
-
 function chips(id: string, on: (v: string) => void) {
   box.querySelectorAll<HTMLElement>('#' + id + ' button').forEach(
     b =>
       (b.onclick = () => {
+        if ((b as HTMLButtonElement).disabled) return
         on(b.dataset.v!)
         box
           .querySelectorAll<HTMLElement>('#' + id + ' button')
@@ -396,7 +949,7 @@ const fieldRow = (f: Field, i: number) =>
         tx('Choices, comma separated') +
         '">'
       : '<span></span>') +
-  '<button class="mx" aria-label="' +
+  '<button type="button" class="mx" aria-label="' +
   tx('Remove detail') +
   '">×</button></div>'
 
@@ -415,7 +968,7 @@ const linkRow = (l: { name: string; url: string }, i: number) =>
   tx('https://…') +
   '" aria-label="' +
   tx('Link address') +
-  '" class="wide"><button class="mx" aria-label="' +
+  '" class="wide"><button type="button" class="mx" aria-label="' +
   tx('Remove link') +
   '">×</button></div>'
 

@@ -40,6 +40,7 @@ import { goToToday } from '../spine/scale'
 import { repSegs, start } from '../spine/tree'
 import { moduleIdOf, sizeName, userModule, valueText } from '../../core/modules'
 import { pips } from '../modules/modules'
+import { TYPE_META, bumpCounter, counterOf, itemType } from '../taskMeta'
 import { DIAL_TICKS_SVG, bindRing, setTicks } from './dial'
 import {
   rearmRestAfterAdjust,
@@ -136,6 +137,10 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     c.id +
     '|' +
     (c.repsDone || 0) +
+    '|' +
+    itemType(c) +
+    ':' +
+    (itemType(c) === 'counter' ? counterOf(c).count + '/' + counterOf(c).goal : '') +
     '|' +
     (c.checks || []).map(x => (x.ok ? '1' : '0') + x.t).join(',') +
     '|' +
@@ -419,28 +424,46 @@ function renderMiniNow(
 ) {
   const i = info(c),
     isR = isRep(c),
-    hasC = hasChecks(c)
+    hasC = hasChecks(c),
+    tp = itemType(c),
+    isCnt = tp === 'counter',
+    isTick = tp === 'tick',
+    cnt = isCnt ? counterOf(c) : null
   el.innerHTML =
     '<div class="card nowc mini' +
     (running ? ' running' : '') +
+    '" data-type="' +
+    tp +
     '"><span class="crn"></span><span class="kind">&gt; ' +
     t('nowRoot').toUpperCase() +
     (isR
       ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps
-      : hasC
-        ? ' · ' + checksDone(c) + '/' + c.checks!.length
-        : '') +
+      : isCnt && cnt
+        ? ' · ' + cnt.count + '/' + cnt.goal + (cnt.unit ? ' ' + esc(cnt.unit) : '')
+        : hasC
+          ? ' · ' + checksDone(c) + '/' + c.checks!.length
+          : '') +
     '</span><b class="mt">' +
     (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
     esc(i.t) +
-    '</b><span class="clock" id="clock">' +
-    fmt(rem) +
-    '</span><button class="w" id="tbtn" aria-label="' +
-    tx(running ? 'Pause the timer' : own ? 'Resume the timer' : 'Start the timer') +
-    '">' +
-    (running ? '❚❚' : '▶') +
-    '</button><button class="p" id="done">' +
-    doneLbl +
+    '</b>' +
+    (isCnt && cnt
+      ? '<button class="w" id="nowCnt1" aria-label="' +
+        tx('Plus 1') +
+        '">+1</button><button class="w" id="nowCnt5" aria-label="' +
+        tx('Plus 5') +
+        '">+5</button>'
+      : isTick
+        ? '<span class="clock" id="clock">' + TYPE_META.tick.mark + '</span>'
+        : '<span class="clock" id="clock">' +
+          fmt(rem) +
+          '</span><button class="w" id="tbtn" aria-label="' +
+          tx(running ? 'Pause the timer' : own ? 'Resume the timer' : 'Start the timer') +
+          '">' +
+          (running ? '❚❚' : '▶') +
+          '</button>') +
+    '<button class="p" id="done">' +
+    (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
     '</button><button class="nowT" id="nowT" aria-expanded="false" aria-label="' +
     tx('Show the full card') +
     '">▾</button></div>'
@@ -452,7 +475,18 @@ function renderMiniNow(
   }
   $('done').onclick = finish
   if (isPlay()) bindNowSwipe(q('.nowc', el), c, finish)
-  $('tbtn').onclick = toggleTimer
+  const tb = document.getElementById('tbtn')
+  if (tb) tb.onclick = toggleTimer
+  const stepCnt = (delta: number) => {
+    const res = bumpCounter(c, delta)
+    if (res === 'completed') return finish()
+    save()
+    render()
+  }
+  const c1 = document.getElementById('nowCnt1')
+  const c5 = document.getElementById('nowCnt5')
+  if (c1) c1.onclick = () => stepCnt(1)
+  if (c5) c5.onclick = () => stepCnt(5)
   $('nowT').onclick = toggleNow
 }
 
@@ -516,7 +550,41 @@ function nowChecksHTML(c: Item) {
   )
 }
 
-/** Full NOW card: activity details, rep progress, scrubbable 60-tick dial, and Play controls. */
+/** Interactive counter progress hero & step controls inside the full NOW card. */
+function nowCounterHTML(c: Item) {
+  const { count, goal, unit, pct } = counterOf(c)
+  return (
+    '<div class="ncnt" role="group" aria-label="' +
+    esc(tx('Counter progress')) +
+    '">' +
+    '<div class="ncntTop"><b class="dot">' +
+    count +
+    ' / ' +
+    goal +
+    '</b>' +
+    (unit ? '<span>' + esc(unit) + '</span>' : '') +
+    '<em>' +
+    pct +
+    '%</em></div>' +
+    '<div class="cntTrack" role="progressbar" aria-valuenow="' +
+    count +
+    '" aria-valuemin="0" aria-valuemax="' +
+    goal +
+    '"><i style="width:' +
+    pct +
+    '%"></i></div>' +
+    '<div class="ncntBtns">' +
+    '<button type="button" data-cd="-1"' +
+    (count <= 0 ? ' disabled' : '') +
+    '>−1</button>' +
+    '<button type="button" class="p" data-cd="1">+1</button>' +
+    '<button type="button" data-cd="5">+5</button>' +
+    '<button type="button" data-cd="10">+10</button>' +
+    '</div></div>'
+  )
+}
+
+/** Full NOW card: activity details, rep/counter progress, scrubbable 60-tick dial, and Play controls. */
 function renderFullNow(
   el: HTMLElement,
   c: Item,
@@ -528,12 +596,17 @@ function renderFullNow(
   const i = info(c),
     isR = isRep(c),
     hasC = hasChecks(c),
+    tp = itemType(c),
+    isCnt = tp === 'counter',
+    isTick = tp === 'tick',
     play = isPlay(),
     rn = c.reps || 0,
     rd = repsDoneOf(c)
   el.innerHTML =
     '<div class="card nowc' +
     (running ? ' running' : '') +
+    '" data-type="' +
+    tp +
     '"><span class="crn"></span>' +
     (play
       ? ''
@@ -544,10 +617,18 @@ function renderFullNow(
     t('nowRoot').toUpperCase() +
     (isR
       ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps
-      : hasC
-        ? ' · ' + checksDone(c) + '/' + c.checks!.length
-        : '') +
+      : isCnt
+        ? ' · ' + counterOf(c).count + '/' + counterOf(c).goal
+        : hasC
+          ? ' · ' + checksDone(c) + '/' + c.checks!.length
+          : '') +
+    ' <span class="tbadge tb-' +
+    tp +
+    '">' +
+    TYPE_META[tp].mark +
     ' ' +
+    esc(tx(TYPE_META[tp].label)) +
+    '</span> ' +
     pips(sizeName(c.w)) +
     (c.extra ? ' <span class="pill">' + tx('bonus') + '</span>' : '') +
     (c.shrunk ? ' <span class="pill">' + tx('small') + '</span>' : '') +
@@ -571,7 +652,7 @@ function renderFullNow(
     '<p class="det">' +
     esc(i.d) +
     '</p>' +
-    (isR ? repBarHTML(c) : hasC ? nowChecksHTML(c) : '') +
+    (isR ? repBarHTML(c) : isCnt ? nowCounterHTML(c) : hasC ? nowChecksHTML(c) : '') +
     kit(c) +
     '</div><div class="nr">' +
     '<div class="ringbox" id="rb"><svg viewBox="0 0 220 220" id="ticks">' +
@@ -589,7 +670,7 @@ function renderFullNow(
     '</div><div class="acts"><button class="w" id="tbtn">' +
     (running ? '❚❚ ' + t('pauseTimer') : own ? '▶ ' + t('resumeTimer') : '▶ ' + t('startTimer')) +
     '</button><button class="p" id="done">' +
-    doneLbl +
+    (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
     '</button><button id="skip">' +
     (isR && c.repsDone ? t('stopHere') : t('skipBtn')) +
     '</button></div>' +
@@ -609,6 +690,14 @@ function renderFullNow(
   }
   $('done').onclick = finish
   if (isPlay()) bindNowSwipe(q('.nowc', el), c, finish)
+  el.querySelectorAll<HTMLButtonElement>('.ncntBtns button').forEach(b => {
+    b.onclick = () => {
+      const res = bumpCounter(c, Number(b.dataset.cd || 0))
+      if (res === 'completed') return finish()
+      save()
+      render()
+    }
+  })
   el.querySelectorAll<HTMLElement>('.nchk').forEach(b => {
     b.onclick = () => {
       const prevChecks = c.checks ? c.checks.map(x => ({ ...x })) : undefined

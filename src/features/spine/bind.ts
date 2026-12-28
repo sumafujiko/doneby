@@ -22,6 +22,7 @@ import { sizeKey, startResize } from './resize'
 import { showNote, showSnipUndo, snipSparks } from './rowfx'
 import { bindLeafEdits } from './leafEdit'
 import { startSwipe, turnTo } from './swipe'
+import { bumpCounter } from '../taskMeta'
 import { tx } from '../settings/lang'
 
 /** Duration (ms) the padded rep-editing box stays open after hover, focus, or each +/− click. */
@@ -311,11 +312,29 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
   }
 }
 
-/** Wire checklist step toggles tucked under a leaf (works in both Play and Edit modes). */
+/** Wire counter +1/+5/-1 step buttons tucked under a counter leaf. */
+function bindCounterControls(r: HTMLElement, it: Item) {
+  r.querySelectorAll<HTMLButtonElement>('.subs.cnt button.cntBtn').forEach(b => {
+    b.onclick = e => {
+      e.stopPropagation()
+      if (isViewingPast() || it.status === 'done') return
+      const res = bumpCounter(it, Number(b.dataset.cd || 0))
+      if (res === 'completed' && isPlay()) {
+        markDone(it)
+        return
+      }
+      save()
+      render()
+    }
+  })
+}
+
+/** Wire checklist step toggles tucked under a leaf (read-only on past days). */
 function bindChecklistControls(r: HTMLElement, it: Item) {
   r.querySelectorAll<HTMLElement>('.subs.chks button.chk').forEach(b => {
     b.onclick = e => {
       e.stopPropagation()
+      if (isViewingPast()) return
       const res = toggleCheck(it, +b.dataset.ci!)
       if (res === 'none') return
       if (res === 'completed') {
@@ -426,6 +445,7 @@ function bindRow(r: HTMLElement) {
       openDur(it)
     }
   bindRepControls(r, it)
+  bindCounterControls(r, it)
   bindChecklistControls(r, it)
   // size: drag the leaf's outer corners, or arrow keys on it (blocked, with the reason, while reps are in the way)
   r.querySelectorAll<HTMLElement>('.rsz').forEach(rz => {

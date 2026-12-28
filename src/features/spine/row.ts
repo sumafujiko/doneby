@@ -38,6 +38,7 @@ import { t, tx } from '../settings/lang'
 import { sizeText } from './resize'
 import { branchHTML } from './branch'
 import { isRepEditing } from './bind'
+import { TYPE_META, counterOf, itemType } from '../taskMeta'
 
 const TICK = PX_CHECK
 
@@ -233,6 +234,46 @@ function repSubsHTML(
     '">' +
     cells +
     '</div></div>'
+  )
+}
+
+/** Compact square-pixel counter progress bar + step controls tucked under a counter leaf. */
+function counterSubsHTML(it: Item, done: boolean, pastDay: boolean) {
+  const { count, goal, unit, pct } = counterOf(it)
+  const label = count + '/' + goal + (unit ? ' ' + unit : '')
+  const controls =
+    pastDay || done
+      ? ''
+      : '<span class="cntActs">' +
+        '<button type="button" class="cntBtn" data-cd="-1" aria-label="' +
+        esc(tx('Minus 1')) +
+        '"' +
+        (count <= 0 ? ' disabled' : '') +
+        '>−1</button>' +
+        '<button type="button" class="cntBtn p" data-cd="1" aria-label="' +
+        esc(tx('Plus 1')) +
+        '">+1</button>' +
+        '<button type="button" class="cntBtn" data-cd="5" aria-label="' +
+        esc(tx('Plus 5')) +
+        '">+5</button>' +
+        '</span>'
+  return (
+    '<div class="subs cnt" role="group" aria-label="' +
+    esc(tx('Counter progress') + ': ' + label) +
+    '">' +
+    '<div class="cntHead"><span class="cntVal">' +
+    esc(label) +
+    '</span>' +
+    controls +
+    '</div>' +
+    '<div class="cntTrack" role="progressbar" aria-valuenow="' +
+    count +
+    '" aria-valuemin="0" aria-valuemax="' +
+    goal +
+    '"><i style="width:' +
+    (done ? 100 : pct) +
+    '%"></i></div>' +
+    '</div>'
   )
 }
 
@@ -483,9 +524,40 @@ export function rowHTML(
       (remRest > 0 ? ' <i class="rsum">(' + tx('+ rests · {n}m', { n: remRest }) + ')</i>' : '')
     : it.m + 'm'
   const hasC = hasChecks(it)
-  const showRepCtl = ed && !hasC && (it.w === 'major' || it.w === 'xl' || (isR && !minor))
+  const taskTp = itemType(it)
+  const isCnt = !draft && taskTp === 'counter'
+  const showRepCtl = ed && !hasC && !isCnt && (it.w === 'major' || it.w === 'xl' || (isR && !minor))
   const repEd = showRepCtl && isRepEditing(it.id)
-  const subs = isR ? repSubsHTML(it, p.map[it.id], isC, done, dev, play) : hasC ? checkSubsHTML(it, done) : ''
+  const subs = isR
+    ? repSubsHTML(it, p.map[it.id], isC, done, dev, play)
+    : isCnt
+      ? counterSubsHTML(it, done, pastDay)
+      : hasC
+        ? checkSubsHTML(it, done)
+        : ''
+  const vals = valueText(it)
+  const typeMeta = TYPE_META[taskTp]
+  const typeTag =
+    taskTp === 'counter'
+      ? '<span class="tbadge tb-counter">' +
+        typeMeta.mark +
+        ' ' +
+        counterOf(it).count +
+        '/' +
+        counterOf(it).goal +
+        (counterOf(it).unit ? ' ' + esc(counterOf(it).unit) : '') +
+        '</span>'
+      : taskTp === 'sets'
+        ? '<span class="tbadge tb-sets">' +
+          typeMeta.mark +
+          ' ' +
+          repsDoneOf(it) +
+          '/' +
+          (it.reps || 0) +
+          '</span>'
+        : taskTp === 'tick'
+          ? '<span class="tbadge tb-tick">' + typeMeta.mark + ' ' + esc(tx('tick')) + '</span>'
+          : ''
   const ic = it.ic ? '<span class="ic" aria-hidden="true">' + esc(it.ic) + '</span>' : ''
   // the time's hover note: its length, and its reps and the rest between them
   const tmTip = isR
@@ -512,6 +584,8 @@ export function rowHTML(
     (repEd ? ' repEdit' : '') +
     '" data-id="' +
     esc(it.id) +
+    '" data-type="' +
+    taskTp +
     '" data-tier="' +
     tier +
     '"' +
@@ -558,16 +632,18 @@ export function rowHTML(
         '</span><span class="tn">' +
         esc(info(it).t) +
         '</span></button>' +
-        // the tag under the icon: + tag when unset, its label when set (edit mode opens the picker)
-        '<button type="button" class="ttag' +
-        (it.tag ? ' on' : '') +
-        '" aria-label="' +
-        (it.tag
-          ? tx('Tag: {tag} (change)', { tag: esc(it.tag) })
-          : tx('Add a tag to {name}', { name: esc(title(it)) })) +
-        '">' +
-        (it.tag ? esc(it.tag) + (it.tagUrl ? ' ↗' : '') : tx('+ tag')) +
-        '</button>'
+        // the tag under the icon: hide empty "+ tag" when AI detail values are already shown
+        (it.tag || !vals
+          ? '<button type="button" class="ttag' +
+            (it.tag ? ' on' : '') +
+            '" aria-label="' +
+            (it.tag
+              ? tx('Tag: {tag} (change)', { tag: esc(it.tag) })
+              : tx('Add a tag to {name}', { name: esc(title(it)) })) +
+            '">' +
+            (it.tag ? esc(it.tag) + (it.tagUrl ? ' ↗' : '') : tx('+ tag')) +
+            '</button>'
+          : '')
       : '<button class="tt hd" aria-label="' +
         tx('Open {name}', { name: esc(title(it)) }) +
         '">' +
@@ -589,6 +665,7 @@ export function rowHTML(
     '">' +
     esc(tx(rarityDef(tier).name)) +
     '</button>' +
+    typeTag +
     (it.group
       ? !play && gpos
         ? '<span class="gtagw"><span class="gtag">' +
@@ -611,7 +688,7 @@ export function rowHTML(
         it.checks!.length +
         '</span>'
       : '') +
-    (valueText(it) ? '<small class="tv">' + esc(valueText(it)) + '</small>' : '') +
+    (vals ? '<small class="tv">' + esc(vals) + '</small>' : '') +
     (done || minor
       ? ''
       : '<i class="dd" style="width:' +
