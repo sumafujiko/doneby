@@ -613,7 +613,9 @@ function openSettingsForce(anchor?: HTMLElement | Event | null) {
   mountSettings(openPopover(target, settingsPopoverOpts(d)), d, target)
 }
 
-export function openSettings(anchor?: HTMLElement | Event | null) {
+/** Open Settings, on the section last looked at unless `tab` names one. */
+export function openSettings(anchor?: HTMLElement | Event | null, tab?: SetTab) {
+  if (tab) lastTab = tab
   const d = D()
   const target = resolveAnchor(anchor, 'menuBtn')
   const pop = togglePopover(target, settingsPopoverOpts(d))

@@ -1,0 +1,53 @@
+/* The account button and its menu. The photo is square, like everything else. */
+@layer look {
+  #acctFace {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+  }
+  #acctFace:has(img) {
+    width: 24px;
+    height: 24px;
+    margin: -4px 0;
+  }
+  #acctFace img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .more:hover #acctFace svg {
+    transform: none;
+  }
+  .acctMenu .bmIco svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+  }
+  .acWho {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    padding: 4px 10px 8px;
+  }
+  .acWho b {
+    font:
+      700 14px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .acWho small {
+    font:
+      400 11px/1.3 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .acMsg {
+    margin: 4px 0 0;
+    padding: 8px 10px;
+    border: 1px solid var(--acc);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+}

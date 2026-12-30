@@ -16,6 +16,8 @@ export const firebaseConfig = {
 export interface SyncUser {
   uid: string
   label: string
+  /** the address of their Google photo, if they have one */
+  photo?: string
 }
 
 interface FirebaseHandle {
@@ -27,7 +29,7 @@ interface FirebaseHandle {
 
 let handlePromise: Promise<FirebaseHandle> | null = null
 
-async function loadFirebase(): Promise<FirebaseHandle> {
+export async function loadFirebase(): Promise<FirebaseHandle> {
   if (handlePromise) return handlePromise
   handlePromise = (async () => {
     const [appMod, authMod, fsMod] = await Promise.all([
@@ -48,6 +50,7 @@ function toUser(u: import('firebase/auth').User | null): SyncUser | null {
   return {
     uid: u.uid,
     label: u.displayName || 'Google account',
+    photo: u.photoURL || undefined,
   }
 }
 

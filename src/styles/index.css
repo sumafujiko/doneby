@@ -5,6 +5,7 @@
 @import './tokens.css';
 @import './base.css';
 @import '../features/head/head.css';
+@import '../features/account/account.css';
 @import '../features/now/now.css';
 @import '../features/now/play.css';
 @import '../features/pomodoro/pomodoro.css';

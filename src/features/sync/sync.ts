@@ -25,6 +25,7 @@ import { applyTheme } from '../settings/theme'
 import {
   describeFirebaseError,
   getFirestoreCloud,
+  loadFirebase,
   signInWithGooglePopup,
   signOutFirebase,
   watchFirebaseAuth,
@@ -440,6 +441,24 @@ export function initSync(): void {
   }
 }
 
+// ---- for the account menu ----
+/** Who is signed in, and how syncing stands. */
+export const syncInfo = () => ({
+  user: ui.user,
+  phase: ui.phase,
+  message: ui.message,
+  status: ui.user ? statusSummary() : '',
+})
+/** Hear about every change of it. */
+export function onSyncChange(fn: () => void) {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
+}
+/** Fetch Google's sign-in code ahead of the tap that needs it. */
+export const warmSignIn = () => void loadFirebase().catch(() => {})
+
 // ---- Settings → Sync UI section ----
 function statusSummary(): string {
   if (ui.phase === 'signing-in') return l('Signing in…')
@@ -448,7 +467,7 @@ function statusSummary(): string {
   if (ui.phase === 'error') return l('Sync issue')
   if (ui.user) {
     const when = ui.lastSyncAt ? ' · ' + hm(ui.lastSyncAt) : ''
-    return l('Synced') + when + ' (' + ui.user.label + ')'
+    return l('Synced') + when
   }
   return l('Signed out · saved on this device only')
 }

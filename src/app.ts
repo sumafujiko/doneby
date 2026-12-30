@@ -46,7 +46,8 @@ import { isPopoverOpen } from './features/sheets/popover'
 import { closeSheet, sheet } from './features/sheets/sheet'
 import { applyTheme } from './features/settings/theme'
 import { openAdd } from './features/sheets/add'
-import { openReset, openSettings } from './features/settings/settings'
+import { bindAccount } from './features/account/account'
+import { openReset } from './features/settings/settings'
 import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onboarding'
 import { resumeQuest } from './features/onboarding/quest'
 import { bindPreview } from './features/now/preview'
@@ -216,8 +217,6 @@ $('addBtn').onclick = () => {
   openAdd(isPlay() ? spontaneousAfterId(D().items, cur()?.id) : undefined, $('addBtn'))
 }
 
-$('menuBtn').onclick = () => openSettings()
-
 $('cHome').onclick = () => logCup({ t: Date.now(), w: 'Home', dr: tx('Home coffee'), p: 0 }, $('cHome'))
 $('cCafe').onclick = () => openCafePick()
 $('wrapNote').addEventListener('change', saveNote)
@@ -262,7 +261,7 @@ startDots()
 initImportDrop()
 $('xpHud').onclick = () => openStats('xp')
 $('collectionBtn').onclick = () => openCollection($('collectionBtn'))
-$('statsBtn').onclick = () => openStats()
+bindAccount()
 
 bindBrandMenu()
 bindPreview()
