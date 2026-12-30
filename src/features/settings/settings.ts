@@ -16,8 +16,8 @@ import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import type { Day, Item, Settings, SoundPack } from '../../core/types'
 import { $, esc, q } from '../../core/util'
 import { effectiveLook } from '../../core/looks'
-import { effectiveRankTitle } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
+import { tileArt, type TileArt } from '../../fx/tileArt'
 import { slideIn } from '../../fx/slide'
 import { SOUND_PACKS, activeSoundPack, playTaskDoneSound } from '../../fx/sound'
 import { clockAttrs } from '../clock'
@@ -33,12 +33,14 @@ import { drawTree, render } from '../render'
 import { setScreen } from '../screens/screens'
 import { openSetup } from '../setup/setup'
 import { closePopover, openPopover, resolveAnchor } from '../sheets/popover'
-import { armClick, bindPressGroup, chipRow, swatchRow } from '../sheets/sheet'
+import { armClick, bindPressGroup, swatchRow } from '../sheets/sheet'
+import { buttonSays, letterArt, minutesArt, pickTiles, tile, toggleTile } from '../sheets/tile'
 import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'
 import { bindSyncSection, onSyncChange, syncInfo, syncSectionHTML, warmSignIn } from '../sync/sync'
 import { backRow, bindBackRow, isBlack } from '../themes/backdrop'
 import { rarityLegend } from '../themes/rarity'
+import { paintLooks, plateHTML } from '../themes/plate'
 import { openCollection } from '../themes/themes'
 import { currentXP, isUnlockAll, setUnlockAll } from '../xp/xp'
 import { curLang, t, tx } from './lang'
@@ -135,45 +137,31 @@ export function openReset(anchor?: HTMLElement | Event | null) {
 
 const lab = (text: string, more = '') =>
   '<div class="lab">' + esc(text) + (more ? ' <small>· ' + esc(more) + '</small>' : '') + '</div>'
-const toggle = (id: string, on: boolean, text: string) =>
-  '<button type="button" id="' + id + '" aria-pressed="' + on + '">' + esc(text) + '<i></i></button>'
-const act = (id: string, text: string, what = '') =>
-  '<button type="button" id="' +
-  id +
+/** One question and its answer; `wide` takes the whole row. */
+const grp = (name: string, more: string, body: string, wide = false) =>
+  '<section class="setGrp' +
+  (wide ? ' wide' : '') +
   '">' +
-  esc(text) +
-  (what ? '<small>' + esc(what) + '</small>' : '') +
-  '</button>'
+  (name ? lab(name, more) : '') +
+  body +
+  '</section>'
+const stack = (...tiles: string[]) => '<div class="setStack">' + tiles.join('') + '</div>'
 
 function accountHTML() {
-  const { user } = syncInfo()
-  const xp = currentXP()
-  const rTitle = effectiveRankTitle(S.set.rankTitle, xp.level, isUnlockAll())
-  const avId = effectiveAvatarId(S.set.avatar, xp.level, isUnlockAll())
-  const avArt = avId
-    ? '<span class="setAv avFill">' + avatarSVG(avId) + '</span>'
-    : user?.photo
-      ? '<span class="setAv avFill"><img src="' +
-        esc(user.photo) +
-        '" alt="" referrerpolicy="no-referrer"/></span>'
-      : '<span class="setAv">' + esc((user?.label || 'D').slice(0, 1).toUpperCase()) + '</span>'
   return (
-    '<div class="setProf">' +
-    avArt +
-    '<div class="setProfInfo"><b>' +
-    esc(user ? user.label : tx('Not signed in')) +
-    '</b><small>LV ' +
-    xp.level +
-    ' · ' +
-    esc(tx(rTitle)) +
-    ' · ' +
-    xp.xp +
-    ' XP</small></div>' +
-    '<button type="button" class="setProfBtn" id="mCol">' +
-    esc(tx('Profile & avatar')) +
-    '</button></div>' +
-    lab(sl('Sync')) +
-    syncSectionHTML()
+    grp(
+      '',
+      '',
+      plateHTML() +
+        stack(
+          tile(
+            'mCol',
+            'account',
+            tx('Profile & avatar'),
+            tx('your icon, your title and what your level opens'),
+          ),
+        ),
+    ) + grp('', '', syncSectionHTML())
   )
 }
 
@@ -185,160 +173,241 @@ const WAVES: Record<SoundPack, number[]> = {
   mute: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
 }
 const soundRow = () =>
-  '<div class="setSnd" id="snd">' +
-  SOUND_PACKS.map(
-    ([id, name]) =>
-      '<button type="button" data-v="' +
-      id +
-      '" aria-pressed="' +
-      (id === activeSoundPack()) +
-      '"><span class="sndWave" aria-hidden="true">' +
-      WAVES[id].map(h => '<i style="height:' + h * 10 + '%"></i>').join('') +
-      '</span>' +
-      esc(tx(name)) +
-      '</button>',
-  ).join('') +
-  '</div>'
-/** A way into another place: what is chosen there now, its name, and an arrow. */
-const door = (id: string, name: string, art: string) =>
-  '<button type="button" id="' +
-  id +
-  '"><span class="doorArt" aria-hidden="true">' +
-  art +
-  '</span><b>' +
-  esc(name) +
-  '</b><span class="doorGo" aria-hidden="true">›</span></button>'
+  pickTiles(
+    'snd',
+    SOUND_PACKS.map(([id, name]) => [
+      id,
+      tx(name),
+      {
+        html:
+          '<span class="sndWave">' +
+          WAVES[id].map(h => '<i style="height:' + h * 10 + '%"></i>').join('') +
+          '</span>',
+      },
+    ]),
+    activeSoundPack(),
+  )
+const LETTER: Record<Lang, string> = { en: 'A', ja: 'あ', de: 'Ä' }
 
 function lookHTML() {
   const xp = currentXP(),
     avId = effectiveAvatarId(S.set.avatar, xp.level, isUnlockAll()) || AVATARS[0].id,
     look = effectiveLook(S.set.look, xp.level, isUnlockAll())
   return (
-    lab(t('languageLab')) +
-    chipRow(
-      'ln',
-      LANGS.map(l => l.id),
-      curLang(),
-      v => LANGS.find(l => l.id === v)?.label || String(v),
+    grp(
+      '',
+      '',
+      tile(
+        'mThemes',
+        { html: avatarSVG(look.avatar) },
+        tx('Themes'),
+        tx(look.name) + ' · ' + tx('background, header and icon in one'),
+        'big',
+      ),
     ) +
-    lab(t('colourLab')) +
-    swatchRow('sw') +
-    lab(tx('background of Play')) +
-    backRow('bk') +
-    lab(t('appearanceLab')) +
-    chipRow('sc', ['system', 'light', 'dark'], S.set.scheme || 'system', v => tx(String(v))) +
-    lab(t('animationsLab')) +
-    chipRow('mo', ['smooth', 'reduced'], S.set.motion || 'smooth', v => tx(String(v))) +
-    lab(tx('Sound')) +
-    soundRow() +
-    lab(t('cardSidesLab')) +
-    chipRow(
-      'as',
-      AUTO_SIDES.map(a => a.id),
-      autoSideId(S.set.autoSide),
-      v => tx(AUTO_SIDES.find(a => a.id === v)?.label || String(v)),
+    grp(
+      '',
+      '',
+      tile(
+        'mColl',
+        { html: avatarSVG(avId) },
+        tx('Collection'),
+        tx('your icon, your title and what your level opens'),
+        'big',
+      ),
     ) +
-    lab(tx('What the colours mean')) +
-    rarityLegend() +
-    '<div class="setDoors">' +
-    door('mThemes', tx('Themes'), avatarSVG(look.avatar)) +
-    door('mColl', tx('Collection'), avatarSVG(avId)) +
-    '</div>'
+    grp(t('colourLab'), tx('buttons and highlights'), swatchRow('sw')) +
+    grp(tx('background of Play'), tx('only while you play'), backRow('bk')) +
+    grp(
+      t('appearanceLab'),
+      '',
+      pickTiles(
+        'sc',
+        [
+          ['system', tx('system'), 'system'],
+          ['light', tx('light'), 'light'],
+          ['dark', tx('dark'), 'dark'],
+        ],
+        S.set.scheme || 'system',
+      ),
+    ) +
+    grp(
+      t('animationsLab'),
+      '',
+      pickTiles(
+        'mo',
+        [
+          ['smooth', tx('smooth'), 'smooth'],
+          ['reduced', tx('reduced'), 'still'],
+        ],
+        S.set.motion || 'smooth',
+      ),
+    ) +
+    grp(tx('Sound'), tx('when a task is done'), soundRow()) +
+    grp(
+      t('cardSidesLab'),
+      '',
+      pickTiles(
+        'as',
+        AUTO_SIDES.map(a => [
+          a.id,
+          tx(a.label),
+          /left/i.test(a.id) ? 'left' : /right/i.test(a.id) ? 'right' : 'both',
+        ]),
+        autoSideId(S.set.autoSide),
+      ),
+    ) +
+    grp(
+      t('languageLab'),
+      '',
+      pickTiles(
+        'ln',
+        LANGS.map(l => [l.id, l.label, letterArt(LETTER[l.id])]),
+        curLang(),
+      ),
+    ) +
+    grp(tx('What the colours mean'), '', rarityLegend())
   )
 }
 
 function dayHTML() {
   const w = S.set.widgets || {}
-  const time = (id: string, text: string, v?: string) =>
-    '<label class="setTime">' +
+  const time = (id: string, art: TileArt, text: string, v?: string) =>
+    '<label class="tile setTime"><span class="tlArt" aria-hidden="true">' +
+    tileArt(art) +
+    '</span><b>' +
     esc(text) +
-    '<input class="tin" id="' +
+    '</b><input class="tin" id="' +
     id +
     '" ' +
     clockAttrs() +
     ' value="' +
     (v || '') +
     '"></label>'
+  const mins = (id: string, all: readonly number[], on: number) =>
+    pickTiles(
+      id,
+      all.map(n => [n, tx('{n} min', { n }), minutesArt(n)]),
+      on,
+    )
   return (
-    '<div class="setTimes">' +
-    time('sWake', tx('usual wake-up'), S.set.wakeTime) +
-    time('sBed', tx('usual bedtime'), S.set.bedtime) +
-    '</div>' +
-    lab(t('allBreaksLab')) +
-    chipRow('gG', GAPS, gap(), g => tx('{n} min', { n: g })) +
-    lab(t('restBetweenLab'), tx('a task can set its own')) +
-    chipRow('gR', RESTS, restDef(), g => tx('{n} min', { n: g })) +
-    lab(tx('nearest city'), tx('for sunrise and sunset')) +
-    '<select class="tin" id="sCity" aria-label="' +
-    esc(tx('nearest city')) +
-    '"><option value="">' +
-    esc(tx('No city (day and night off)')) +
-    '</option>' +
-    CITIES.map(
-      c =>
-        '<option value="' +
-        c.id +
-        '"' +
-        (c.id === S.set.city ? ' selected' : '') +
-        '>' +
-        esc(c.name) +
-        '</option>',
-    ).join('') +
-    '</select>' +
-    lab(tx('notification')) +
-    '<div class="tg">' +
-    toggle('wNt', notifyOn(), tx('Done by, now and next as a notification')) +
-    '</div><p class="hint">' +
-    esc(notifyLimit()) +
-    '</p>' +
-    lab(tx('show')) +
-    '<div class="tg">' +
-    toggle('wW', S.set.wake !== false, tx('Track my wake-up time')) +
-    toggle('wN', S.set.sky !== false, tx('Darken tasks after sunset')) +
-    toggle('wL', w.links !== false, tx('Reading links')) +
-    toggle('wC', w.coffee === true, tx('Coffee counter')) +
-    '</div>'
+    grp(
+      tx('your usual day'),
+      '',
+      '<div class="setTimes">' +
+        time('sWake', 'wake', tx('usual wake-up'), S.set.wakeTime) +
+        time('sBed', 'dark', tx('usual bedtime'), S.set.bedtime) +
+        '</div>',
+    ) +
+    grp(
+      tx('nearest city'),
+      tx('for sunrise and sunset'),
+      '<label class="tile setCity"><span class="tlArt" aria-hidden="true">' +
+        tileArt('city') +
+        '</span><select class="tin" id="sCity" aria-label="' +
+        esc(tx('nearest city')) +
+        '"><option value="">' +
+        esc(tx('No city (day and night off)')) +
+        '</option>' +
+        CITIES.map(
+          c =>
+            '<option value="' +
+            c.id +
+            '"' +
+            (c.id === S.set.city ? ' selected' : '') +
+            '>' +
+            esc(c.name) +
+            '</option>',
+        ).join('') +
+        '</select></label>',
+    ) +
+    grp(t('allBreaksLab'), tx('between tasks'), mins('gG', GAPS, gap())) +
+    grp(t('restBetweenLab'), tx('a task can set its own'), mins('gR', RESTS, restDef())) +
+    grp(
+      tx('switch on or off'),
+      '',
+      '<div class="setTwo">' +
+        toggleTile('wNt', 'bell', notifyOn(), tx('Done by, now and next as a notification'), notifyLimit()) +
+        toggleTile('wW', 'wake', S.set.wake !== false, tx('Track my wake-up time')) +
+        toggleTile('wN', 'dusk', S.set.sky !== false, tx('Darken tasks after sunset')) +
+        toggleTile('wL', 'link', w.links !== false, tx('Reading links')) +
+        toggleTile('wC', 'coffee', w.coffee === true, tx('Coffee counter')) +
+        '</div>',
+      true,
+    )
   )
 }
 
 function plansHTML(d: Day) {
   return (
-    '<div class="opts">' +
-    act('mPlans', tx('Saved plans and groups'), tx('days and bundles of tasks to use again')) +
-    act('mMods', tx('My activities'), tx('length, sets, size, details to track, links')) +
-    act('mSave', tx('Save today as my usual day'), tx('one tap away on an empty day')) +
-    lab(tx('plan with an AI')) +
-    act('mSetup', sl('Set up your AI'), sl('one-time guide for ChatGPT, Claude, Gemini or Other')) +
-    act(
-      'mAsk',
-      tx('Copy the instructions'),
-      tx('with your activities and the plan so far: paste it into any AI'),
+    grp(
+      tx('plan with an AI'),
+      '',
+      stack(
+        tile(
+          'mSetup',
+          'robot',
+          sl('Set up your AI'),
+          sl('one-time guide for ChatGPT, Claude, Gemini or Other'),
+        ),
+        tile(
+          'mAsk',
+          'copy',
+          tx('Copy the instructions'),
+          tx('with your activities and the plan so far: paste it into any AI'),
+        ),
+        tile('mImp', 'bring', tx('Import a plan'), tx('an AI’s answer, an exported day or a backup')),
+      ),
     ) +
-    act('mImp', tx('Import a plan'), tx('an AI’s answer, an exported day or a backup')) +
-    lab(tx('today')) +
-    (d.startedAt ? act('mBack', tx('Back to planning'), tx('stops the clock, keeps what is done')) : '') +
-    act('mReset', tx('Reset today'), tx('starts again empty · coffee and notes stay')) +
-    '</div>'
+    grp(
+      tx('use again'),
+      '',
+      stack(
+        tile('mPlans', 'saved', tx('Saved plans and groups'), tx('days and bundles of tasks to use again')),
+        tile('mMods', 'acts', tx('My activities'), tx('length, sets, size, details to track, links')),
+        tile('mSave', 'usual', tx('Save today as my usual day'), tx('one tap away on an empty day')),
+      ),
+    ) +
+    grp(
+      tx('today'),
+      '',
+      '<div class="setTwo">' +
+        (d.startedAt
+          ? tile('mBack', 'back', tx('Back to planning'), tx('stops the clock, keeps what is done'))
+          : '') +
+        tile('mReset', 'reset', tx('Reset today'), tx('starts again empty · coffee and notes stay')) +
+        '</div>',
+      true,
+    )
   )
 }
 
 function dataSectionHTML() {
   return (
-    '<div id="setDataHost"></div>' +
-    '<div class="opts setExtraActs">' +
-    act('mAI', tx('Copy today for an AI'), tx('to talk about how it went')) +
-    act('mMd', tx('Copy today as text')) +
-    ((S.set.widgets || {}).coffee === true ? act('mCsv', tx('Copy the coffee log')) : '') +
-    lab(tx('help')) +
-    act('mTour', tx('Replay the first setup'), tx('just to look: nothing is saved')) +
-    '</div><details class="setDev"><summary>' +
-    esc(tx('For testing')) +
-    '</summary><div class="tg">' +
-    toggle('wD', !!S.set.dev, tx('Tick tasks from the plan')) +
-    toggle('wU', isUnlockAll(), tx('Unlock all themes and characters')) +
-    '</div><div class="opts">' +
-    act('mStarter', tx('Load the example day'), tx('replaces today')) +
-    '</div></details>'
+    '<div id="setDataHost" class="wide"></div>' +
+    grp(
+      tx('copy today'),
+      '',
+      stack(
+        tile('mAI', 'robot', tx('Copy today for an AI'), tx('to talk about how it went')),
+        tile('mMd', 'text', tx('Copy today as text'), tx('to paste into a note or a message')),
+        (S.set.widgets || {}).coffee === true ? tile('mCsv', 'coffee', tx('Copy the coffee log')) : '',
+      ),
+    ) +
+    grp(
+      tx('help'),
+      '',
+      stack(tile('mTour', 'play', tx('Replay the first setup'), tx('just to look: nothing is saved'))) +
+        '<details class="setDev"><summary>' +
+        esc(tx('For testing')) +
+        '</summary>' +
+        stack(
+          toggleTile('wD', 'tick', !!S.set.dev, tx('Tick tasks from the plan')),
+          toggleTile('wU', 'key', isUnlockAll(), tx('Unlock all themes and characters')),
+          tile('mStarter', 'sample', tx('Load the example day'), tx('replaces today')),
+        ) +
+        '</details>',
+    )
   )
 }
 
@@ -355,11 +424,15 @@ function sectionHint(sec: SetSection): string {
     const { user, status } = syncInfo()
     return user ? user.label + (status ? ' · ' + status : '') : tx('Not signed in')
   }
-  if (sec === 'look') return LANGS.find(l => l.id === curLang())?.label || curLang()
+  if (sec === 'look') return tx('themes, colours, sound, language')
   if (sec === 'day') return (S.set.wakeTime || '07:00') + ' → ' + (S.set.bedtime || '23:00')
-  if (sec === 'plans') return tx('My activities')
-  return tx('My data')
+  if (sec === 'plans') return tx('your AI, saved plans, activities')
+  return tx('save a copy, tidy up, delete')
 }
+
+/** A way into a section: the same in the rail of a wide screen and in the list of a phone. */
+const secTile = (id: SetSection, label: string, attrs: string) =>
+  tile('', id, tx(label), sectionHint(id), 'setSec', ' data-sec="' + id + '"' + attrs)
 
 function animatePane(pane: HTMLElement | null, dir: -1 | 0 | 1) {
   slideIn(pane, dir)
@@ -368,6 +441,7 @@ function animatePane(pane: HTMLElement | null, dir: -1 | 0 | 1) {
 function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
   if (sec === 'account') {
     if (!syncInfo().user) warmSignIn()
+    requestAnimationFrame(() => paintLooks(root))
     bindSyncSection(root)
     const col = byId(root, 'mCol')
     if (col) col.onclick = () => openCollection(col, 'profile')
@@ -539,7 +613,7 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
           .filter(i => i.status !== 'dropped' && !i.draft)
           .map(i => itemToTemplate({ ...i, t: title(i) }, undefined, ld.date))
         saveSet()
-        mSave.innerHTML = esc(tx('Saved as my usual day')) + ' ' + PX_CHECK
+        buttonSays(mSave, esc(tx('Saved as my usual day')) + ' ' + PX_CHECK)
       }
     const mAsk = byId(root, 'mAsk')
     if (mAsk) mAsk.onclick = () => copyPlanningPrompt(mAsk)
@@ -565,7 +639,7 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
       mMd.onclick = async () => {
         try {
           await navigator.clipboard.writeText(md())
-          mMd.textContent = tx('Copied')
+          buttonSays(mMd, esc(tx('Copied')) + ' ' + PX_CHECK)
         } catch {}
       }
     const mCsv = byId(root, 'mCsv')
@@ -580,7 +654,7 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
         }
         try {
           await navigator.clipboard.writeText(csv)
-          mCsv.textContent = tx('Copied')
+          buttonSays(mCsv, esc(tx('Copied')) + ' ' + PX_CHECK)
         } catch {}
       }
     const mTour = byId(root, 'mTour')
@@ -625,19 +699,11 @@ function draw() {
       '<header class="setHead"><h2><span class="acc">//</span> ' +
       esc(tx('Settings')) +
       '</h2></header>' +
+      plateHTML() +
       '<nav class="setMenuList" aria-label="' +
       esc(tx('Settings')) +
       '">' +
-      SECTIONS.map(
-        ([id, label]) =>
-          '<button type="button" class="setMenuItem" data-sec="' +
-          id +
-          '"><span><b>' +
-          esc(tx(label)) +
-          '</b><small>' +
-          esc(sectionHint(id)) +
-          '</small></span><i aria-hidden="true">›</i></button>',
-      ).join('') +
+      SECTIONS.map(([id, label]) => secTile(id, label, '')).join('') +
       '</nav></div>'
 
     el.querySelectorAll<HTMLButtonElement>('[data-sec]').forEach(btn => {
@@ -650,6 +716,7 @@ function draw() {
         window.scrollTo({ top: 0, behavior: 'auto' })
       }
     })
+    requestAnimationFrame(() => el && paintLooks(el))
     animatePane(el.querySelector<HTMLElement>('.setPhoneMenu'), dir)
     return
   }
@@ -668,7 +735,9 @@ function draw() {
       esc(tx(curLabel)) +
       '</h2>' +
       '</header>' +
-      '<div class="setPane" id="setPane">' +
+      '<div class="setPane sec-' +
+      curSec +
+      '" id="setPane">' +
       sectionBodyHTML(curSec, d) +
       '</div></div>'
 
@@ -694,22 +763,17 @@ function draw() {
     esc(tx('Settings')) +
     '</h2>' +
     '<div class="setNavList" role="tablist" aria-orientation="vertical">' +
-    SECTIONS.map(
-      ([id, label]) =>
-        '<button type="button" role="tab" data-sec="' +
-        id +
-        '" aria-selected="' +
-        (id === curSec) +
-        '">' +
-        esc(tx(label)) +
-        '</button>',
+    SECTIONS.map(([id, label]) =>
+      secTile(id, label, ' role="tab" aria-controls="setPane" aria-selected="' + (id === curSec) + '"'),
     ).join('') +
     '</div></aside>' +
     '<div class="setStage">' +
     '<header class="setStageHead"><h3>' +
     esc(tx(curLabel)) +
     '</h3></header>' +
-    '<div class="setPane" id="setPane">' +
+    '<div class="setPane sec-' +
+    curSec +
+    '" id="setPane">' +
     sectionBodyHTML(curSec, d) +
     '</div></div></div>'
 

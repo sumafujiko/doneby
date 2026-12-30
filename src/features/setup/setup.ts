@@ -3,6 +3,7 @@
 import { writeKey } from '../../core/backend'
 import { esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
+import { tileArt } from '../../fx/tileArt'
 import { curLang, tx } from '../settings/lang'
 import { closePopover } from '../sheets/popover'
 import { SKILL_INSTRUCTIONS, SKILL_VERSION, SKILL_ZIP_URL } from './skillMeta'
@@ -173,6 +174,7 @@ export function openSetup(initial?: AiChoice) {
   focusable?.focus()
 }
 
+const ART = '<span class="tlArt" aria-hidden="true">' + tileArt('robot') + '</span>'
 function chooserHTML(): string {
   return (
     '<div class="suBox">' +
@@ -185,10 +187,18 @@ function chooserHTML(): string {
     esc(lt('Pick the AI you use. One short step per screen, then you only say "plan my day".')) +
     '</p>' +
     '<div class="suGrid">' +
-    '<button type="button" class="suBig" data-ai="chatgpt"><b>ChatGPT</b><small>Projects · Custom instructions</small></button>' +
-    '<button type="button" class="suBig" data-ai="claude"><b>Claude</b><small>Upload doneby-planner.zip</small></button>' +
-    '<button type="button" class="suBig" data-ai="gemini"><b>Gemini</b><small>Create a Skill / Gem</small></button>' +
-    '<button type="button" class="suBig" data-ai="other"><b>Other</b><small>' +
+    '<button type="button" class="suBig" data-ai="chatgpt">' +
+    ART +
+    '<b>ChatGPT</b><small>Projects · Custom instructions</small></button>' +
+    '<button type="button" class="suBig" data-ai="claude">' +
+    ART +
+    '<b>Claude</b><small>Upload doneby-planner.zip</small></button>' +
+    '<button type="button" class="suBig" data-ai="gemini">' +
+    ART +
+    '<b>Gemini</b><small>Create a Skill / Gem</small></button>' +
+    '<button type="button" class="suBig" data-ai="other">' +
+    ART +
+    '<b>Other</b><small>' +
     esc(lt('Just copy the instructions each time')) +
     '</small></button>' +
     '</div>' +

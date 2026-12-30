@@ -4,8 +4,8 @@
     margin-top: 14px;
     outline: 0;
   }
-  .mydata .chips {
-    margin: 0 0 12px;
+  .mydata .picks {
+    margin: 0 0 14px;
   }
   .mydata h3 {
     margin-bottom: 10px;
@@ -47,7 +47,8 @@
     margin-bottom: 12px;
   }
   .mdOut {
-    margin: 0;
+    display: grid;
+    gap: 6px;
   }
   .mdList,
   .mdTasks {

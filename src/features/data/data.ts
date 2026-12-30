@@ -27,6 +27,7 @@ import { render } from '../render'
 import { curLang, tx } from '../settings/lang'
 import { openSettings } from '../settings/settings'
 import { closePopover } from '../sheets/popover'
+import { buttonSays, pickTiles, tile } from '../sheets/tile'
 import { dataChanged, forgetAccount, hadAccount, inAccount } from '../sync/sync'
 import { localeTag } from '../../core/i18n'
 import { SETUP_DONE_KEY, SETUP_OFFERED_KEY, SKILL_SEEN_KEY } from '../setup/setup'
@@ -122,26 +123,6 @@ function load() {
   draw()
 }
 
-const chips = (name: string, on: string, list: [string, string][], label: string) =>
-  '<div class="chips" role="group" aria-label="' +
-  esc(label) +
-  '">' +
-  list
-    .map(
-      ([v, text]) =>
-        '<button type="button" data-' +
-        name +
-        '="' +
-        v +
-        '" aria-pressed="' +
-        (v === on) +
-        '">' +
-        esc(text) +
-        '</button>',
-    )
-    .join('') +
-  '</div>'
-
 // ---- save a copy ----
 const part = (): Part =>
   ui.what === 'dates'
@@ -167,15 +148,16 @@ function exportCard() {
     '<section class="scard" id="mdSave" tabindex="-1"><h3>' +
     esc(tx('save a copy')) +
     '</h3>' +
-    chips(
-      'what',
-      ui.what,
+    pickTiles<What>(
+      '',
       [
-        ['all', tx('Everything')],
-        ['dates', tx('Dates')],
-        ['activity', tx('One activity')],
-        ['coffee', tx('Coffee')],
+        ['all', tx('Everything'), 'all'],
+        ['dates', tx('Dates'), 'dates'],
+        ['activity', tx('One activity'), 'one'],
+        ['coffee', tx('Coffee'), 'coffee'],
       ],
+      ui.what,
+      'what',
       tx('What to save'),
     ) +
     (ui.what === 'dates'
@@ -211,19 +193,24 @@ function exportCard() {
         esc(join(nDays(n.days), n.tasks && nTasks(n.tasks), n.cups && nCups(n.cups))) +
         '</p>'
       : emptyHTML('box', tx('Nothing saved yet'), true)) +
-    '<div class="opts mdOut"><button type="button" class="p" data-act="file"' +
-    (any || ui.what === 'all' ? '' : ' disabled') +
-    '>' +
-    esc(tx('Backup file')) +
-    '<small>' +
-    esc(tx('doneby can bring it back')) +
-    '</small></button><button type="button" data-act="csv"' +
-    (any ? '' : ' disabled') +
-    '>' +
-    esc(tx('Table for Excel (CSV)')) +
-    '<small>' +
-    esc(tx(ui.what === 'coffee' ? 'one line per coffee' : 'one line per task')) +
-    '</small></button></div></section>'
+    '<div class="mdOut">' +
+    tile(
+      '',
+      'file',
+      tx('Backup file'),
+      tx('doneby can bring it back'),
+      'p',
+      ' data-act="file"' + (any || ui.what === 'all' ? '' : ' disabled'),
+    ) +
+    tile(
+      '',
+      'table',
+      tx('Table for Excel (CSV)'),
+      tx(ui.what === 'coffee' ? 'one line per coffee' : 'one line per task'),
+      '',
+      ' data-act="csv"' + (any ? '' : ' disabled'),
+    ) +
+    '</div></section>'
   )
 }
 async function saveCopy(kind: 'file' | 'csv', btn: HTMLElement | null) {
@@ -252,7 +239,7 @@ async function saveCopy(kind: 'file' | 'csv', btn: HTMLElement | null) {
       'text/csv;charset=utf-8',
     )
   }
-  if (ok && btn) btn.innerHTML = esc(tx('Saved')) + ' ' + PX_CHECK
+  if (ok && btn) buttonSays(btn, esc(tx('Saved')) + ' ' + PX_CHECK)
 }
 
 // ---- look, tidy, delete ----
@@ -587,15 +574,16 @@ function draw() {
     '<section class="scard" id="mdLook"><h3>' +
     esc(tx('look, tidy and delete')) +
     '</h3>' +
-    chips(
-      'tab',
-      ui.tab,
+    pickTiles<Tab>(
+      '',
       [
-        ['days', tx('Days')],
-        ['activities', tx('Activities')],
-        ['tags', tx('Tags')],
-        ['all', tx('Everything')],
+        ['days', tx('Days'), 'dates'],
+        ['activities', tx('Activities'), 'acts'],
+        ['tags', tx('Tags'), 'tag'],
+        ['all', tx('Everything'), 'bin'],
       ],
+      ui.tab,
+      'tab',
       tx('What to look at'),
     ) +
     (none && ui.tab !== 'all'

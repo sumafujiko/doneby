@@ -1,10 +1,13 @@
 // Planning with an AI, one thing at a time: say what you want to do, send it to the AI, paste its plan. The same for
-// changing a day that has a plan: then the day as it is goes along. One main button on each screen. What was typed is kept until a plan is in, also when the phone reloads doneby in the background.
+// changing a day that has a plan: then the day as it is goes along. One main button on each screen. What was typed is
+// kept until a plan is in, also when the phone reloads doneby in the background.
 import { $, esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
+import { tileArt } from '../../fx/tileArt'
 import { tx } from '../settings/lang'
 import { openSetup } from '../setup/setup'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
+import { tile } from '../sheets/tile'
 import { LIVE_DATE, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { changeText, pastePlan, promptText, readClip } from './io'
@@ -115,19 +118,23 @@ const ask = () =>
   ) +
   '">' +
   esc(talk.text) +
-  '</textarea><div class="opts"><button type="button" class="p" id="tkSend">' +
-  esc(canShare() ? tx('Send it to my AI') : tx('Copy it for my AI')) +
-  '<small>' +
-  esc(
+  '</textarea><div class="opts">' +
+  tile(
+    'tkSend',
+    'send',
+    canShare() ? tx('Send it to my AI') : tx('Copy it for my AI'),
     changing()
       ? tx('doneby adds your day as it is now, with what is finished')
       : tx('doneby adds what the AI needs to know'),
+    'p',
   ) +
-  '</small></button><button type="button" id="tkPaste">' +
-  esc(tx('Paste my plan')) +
-  '<small>' +
-  esc(changing() ? tx('when your AI has answered') : tx('when your AI has given you one')) +
-  '</small></button><button type="button" id="cx">' +
+  tile(
+    'tkPaste',
+    'bring',
+    tx('Paste my plan'),
+    changing() ? tx('when your AI has answered') : tx('when your AI has given you one'),
+  ) +
+  '<button type="button" id="cx">' +
   esc(tx('Cancel')) +
   '</button></div>'
 
@@ -146,7 +153,13 @@ const sent = () =>
   '<div class="stAi">' +
   AIS.map(
     ([name, url]) =>
-      '<a href="' + url + '" target="_blank" rel="noopener">' + esc(tx('Open {name}', { name })) + '</a>',
+      '<a href="' +
+      url +
+      '" target="_blank" rel="noopener"><span class="tlArt" aria-hidden="true">' +
+      tileArt('robot') +
+      '</span><b>' +
+      esc(tx('Open {name}', { name })) +
+      '</b></a>',
   ).join('') +
   '</div><p class="tkNext">' +
   esc(
@@ -154,9 +167,9 @@ const sent = () =>
       ? tx('Your AI answers with what changes. Tap Copy on it, then come back here.')
       : tx('Your AI answers with a plan. Tap Copy on it, then come back here.'),
   ) +
-  '</p><div class="opts"><button type="button" class="p" id="tkPaste">' +
-  esc(tx('Paste my plan')) +
-  '</button><button type="button" id="tkBack">' +
+  '</p><div class="opts">' +
+  tile('tkPaste', 'bring', tx('Paste my plan'), '', 'p') +
+  '<button type="button" id="tkBack">' +
   esc(tx('Change what I wrote')) +
   '</button><button type="button" id="cx">' +
   esc(tx('Close')) +

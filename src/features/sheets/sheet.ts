@@ -51,6 +51,7 @@ import { openModule } from '../modules/modules'
 import { isModuleId } from '../../core/format'
 import { typeOf } from '../../core/taskType'
 import { t, tx } from '../settings/lang'
+import { buttonSays } from './tile'
 import { RARITY_IDS, rarityDef, type RarityId } from '../../core/themes'
 import { leafRarity, setPrio } from '../themes/rarity'
 
@@ -177,7 +178,7 @@ export function armClick(btn: HTMLElement, confirmText: string, onConfirm: () =>
   btn.onclick = () => {
     if (!armed) {
       armed = true
-      btn.textContent = confirmText
+      buttonSays(btn, esc(confirmText))
       if (addPrimary) btn.classList.add('p')
       return
     }

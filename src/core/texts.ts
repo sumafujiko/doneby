@@ -2147,6 +2147,33 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Compact focus': ['コンパクト表示', 'Kompaktansicht'],
   On: ['オン', 'Ein'],
   Off: ['オフ', 'Aus'],
+  // Settings: what each tile says
+  'your icon, your title and what your level opens': [
+    'アイコン・称号・レベルで開くもの',
+    'dein Symbol, dein Titel und was dein Level öffnet',
+  ],
+  'background, header and icon in one': [
+    '背景・ヘッダー・アイコンのセット',
+    'Hintergrund, Kopfzeile und Symbol in einem',
+  ],
+  'buttons and highlights': ['ボタンと強調の色', 'Tasten und Hervorhebungen'],
+  'only while you play': ['実行画面だけ', 'nur beim Spielen'],
+  'when a task is done': ['タスクを終えたとき', 'wenn eine Aufgabe fertig ist'],
+  'your usual day': ['いつもの1日', 'dein üblicher Tag'],
+  'between tasks': ['タスクの間', 'zwischen Aufgaben'],
+  'switch on or off': ['オン・オフを切り替える', 'ein- oder ausschalten'],
+  'use again': ['くり返し使う', 'wiederverwenden'],
+  'copy today': ['今日をコピー', 'heute kopieren'],
+  'to paste into a note or a message': [
+    'メモやメッセージに貼り付け用',
+    'zum Einfügen in eine Notiz oder Nachricht',
+  ],
+  'themes, colours, sound, language': ['テーマ・色・音・言語', 'Designs, Farben, Ton, Sprache'],
+  'your AI, saved plans, activities': [
+    'AI・保存したプラン・活動',
+    'deine KI, gespeicherte Pläne, Aktivitäten',
+  ],
+  'save a copy, tidy up, delete': ['コピーを保存・整理・削除', 'Kopie sichern, aufräumen, löschen'],
   // Collection: the six themes
   'done/by': ['done/by', 'done/by'],
   'High Ground': ['稜線', 'Höhenlinien'],

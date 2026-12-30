@@ -104,11 +104,14 @@
     gap: 8px;
     min-height: 116px;
     padding: 16px;
-    border: 2px solid var(--acc);
+    border: 1px solid var(--line);
     background: var(--sf);
     color: var(--ink);
     text-align: left;
     cursor: pointer;
+  }
+  .way .tlArt {
+    justify-self: start;
   }
   .way b {
     font:
@@ -121,9 +124,8 @@
       sans-serif;
     color: var(--mut);
   }
-  .way:hover,
-  .way:focus-visible {
-    background: color-mix(in srgb, var(--acc) 14%, var(--sf));
+  .way:is(:hover, :focus-visible) {
+    border-color: var(--ink);
   }
   @media (max-width: 560px) {
     .ways {
@@ -140,22 +142,25 @@
   }
   .stAi a {
     display: grid;
-    place-items: center;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
     flex: 1 1 96px;
-    min-height: 44px;
-    padding: 0 8px;
-    border: 1px solid var(--acc);
+    min-height: 78px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    background: var(--sf);
     color: var(--ink);
-    font:
-      700 13px/1.2 'Space Grotesk',
-      sans-serif;
     text-align: center;
     text-decoration: none;
   }
-  .stAi a:hover,
-  .stAi a:focus-visible {
-    background: var(--acc);
-    color: var(--on);
+  .stAi b {
+    font:
+      700 13px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .stAi a:is(:hover, :focus-visible) {
+    border-color: var(--ink);
   }
   .iBox {
     text-align: left;

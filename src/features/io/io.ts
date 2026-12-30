@@ -41,6 +41,7 @@ import { PX_CHECK } from '../../fx/icons'
 import { render } from '../render'
 import { md } from '../settings/settings'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
+import { buttonSays } from '../sheets/tile'
 import { forgetTalk, openTalk } from './talk'
 import { rarityDef } from '../../core/themes'
 import { leafRarity } from '../themes/rarity'
@@ -74,10 +75,10 @@ export async function downloadText(name: string, text: string, type = 'applicati
 const copy = async (text: string, btn: HTMLElement | null, label = tx('Copied') + ' ' + PX_CHECK) => {
   try {
     await navigator.clipboard.writeText(text)
-    if (btn) btn.innerHTML = label
+    if (btn) buttonSays(btn, label)
     return true
   } catch (e) {
-    if (btn) btn.innerHTML = tx('Copy failed')
+    if (btn) buttonSays(btn, tx('Copy failed'))
     return false
   }
 }

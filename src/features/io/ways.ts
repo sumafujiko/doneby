@@ -1,14 +1,17 @@
 // The two ways to make a plan, side by side and the same size: do it yourself, or tell an AI. Shown on the first visit,
 // on every empty day and in Play when nothing is planned, always with the same words.
 import { esc } from '../../core/util'
+import { tileArt, type TileArt } from '../../fx/tileArt'
 import { tx } from '../settings/lang'
 import { pastePlan, readClip } from './io'
 import { openTalk } from './talk'
 
-const way = (id: string, name: string, small: string) =>
+const way = (id: string, art: TileArt, name: string, small: string) =>
   '<button type="button" class="way" id="' +
   id +
-  '"><b>' +
+  '"><span class="tlArt" aria-hidden="true">' +
+  tileArt(art) +
+  '</span><b>' +
   esc(name) +
   '</b><small>' +
   esc(small) +
@@ -17,8 +20,13 @@ const way = (id: string, name: string, small: string) =>
 /** `self` is the id of the first button: what opens next to it is anchored there. */
 export const waysHtml = (self = 'emptyAdd') =>
   '<div class="ways">' +
-  way(self, tx('Plan it myself'), tx('Add what you want to do, one thing at a time.')) +
-  way('wayAi', tx('Plan with AI'), tx('Tell ChatGPT, Claude or Gemini about your day. It makes the plan.')) +
+  way(self, 'pencil', tx('Plan it myself'), tx('Add what you want to do, one thing at a time.')) +
+  way(
+    'wayAi',
+    'spark',
+    tx('Plan with AI'),
+    tx('Tell ChatGPT, Claude or Gemini about your day. It makes the plan.'),
+  ) +
   '</div>'
 
 /** For someone who comes back from their AI with a plan. */

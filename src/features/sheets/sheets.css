@@ -108,30 +108,68 @@
     gap: 8px;
     margin-top: 14px;
   }
+  /* a button is a framed box; one that says more under its name reads from the left and points on */
   .opts button {
     min-height: 50px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .opts button:is(:hover, :focus-visible) {
+    border-color: var(--ink);
+  }
+  .opts button.p {
+    border-color: var(--acc);
+    background: var(--acc);
+  }
+  .opts button.p:is(:hover, :focus-visible) {
+    border-color: var(--ink);
+  }
+  .opts button:has(> small) {
+    position: relative;
+    padding: 10px 40px 10px 16px;
+    text-align: left;
+  }
+  .opts button:has(> small)::after {
+    content: '›';
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    translate: 0 -50%;
+    font:
+      700 20px/1 'Space Mono',
+      monospace;
+    color: var(--acc-ink);
+  }
+  .opts button.p:has(> small)::after {
+    color: inherit;
   }
   .opts small {
     display: block;
+    margin-top: 2px;
     font:
-      11px 'Space Mono',
-      monospace;
-    opacity: 0.7;
+      400 12.5px/1.4 'Space Grotesk',
+      sans-serif;
+    opacity: 0.75;
   }
   .chips {
     display: flex;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: wrap;
-    justify-content: center;
   }
   .chips button {
-    min-height: 40px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    background: var(--sf);
     font:
       700 13px 'Space Mono',
       monospace;
-    padding: 0 12px;
+  }
+  .chips button:is(:hover, :focus-visible) {
+    border-color: var(--ink);
   }
   .chips button[aria-pressed='true'] {
+    border-color: var(--ink);
     background: var(--ink);
     color: var(--bg);
     animation: sel 0.45s var(--spring);
@@ -257,44 +295,6 @@
       monospace;
     white-space: nowrap;
     pointer-events: none;
-  }
-  .tg {
-    display: grid;
-    gap: 8px;
-  }
-  .tg button {
-    text-align: left;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    min-height: 50px;
-  }
-  .tg i {
-    flex: none;
-    position: relative;
-    width: 42px;
-    height: 24px;
-    border-radius: 0;
-    background: var(--line);
-    transition: background 0.25s;
-  }
-  .tg i::after {
-    content: '';
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 18px;
-    height: 18px;
-    border-radius: 0;
-    background: var(--ink);
-    transition: transform 0.4s var(--spring);
-  }
-  .tg button[aria-pressed='true'] i {
-    background: var(--acc);
-  }
-  .tg button[aria-pressed='true'] i::after {
-    transform: translateX(18px);
-    background: var(--on);
   }
   .tiles {
     display: grid;
@@ -816,33 +816,6 @@
   .tpop-body .lab:first-child {
     margin-top: 2px;
   }
-  .tpop-body .chips {
-    justify-content: flex-start;
-  }
-  .setTimes {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .setTime {
-    display: grid;
-    gap: 6px;
-    font:
-      12px 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-  .setDev {
-    margin-top: 16px;
-    color: var(--mut);
-  }
-  .setDev summary {
-    min-height: 40px;
-    font:
-      12px/40px 'Space Mono',
-      monospace;
-    cursor: pointer;
-  }
   .tile .ton {
     margin-left: 4px;
     padding: 0 4px;
@@ -992,14 +965,6 @@
     .opts button {
       min-height: 52px;
       padding: 10px 16px;
-    }
-    .tg button {
-      min-height: 54px;
-      padding: 10px 14px;
-    }
-    .setDev summary {
-      min-height: 48px;
-      line-height: 48px;
     }
 
     /* Activity picker: single-column mobile rows with big 44px favourite & details buttons (zero tiny icons) */

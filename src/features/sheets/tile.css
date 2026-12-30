@@ -1,0 +1,179 @@
+/* Tiles (tile.ts) and the plain buttons that share their look: a framed box you can see is a button; chosen is filled. */
+@layer look {
+  .tile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .tile:is(:hover, :focus-visible) {
+    border-color: var(--ink);
+  }
+  .tile:active,
+  .picks button:active {
+    background: var(--sf2);
+  }
+  .tile:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .tlArt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+  }
+  .tlArt svg {
+    display: block;
+    width: 28px;
+    height: 28px;
+  }
+  .tlArt .hot {
+    fill: var(--acc);
+  }
+  .tlTx {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .tlTx b {
+    font:
+      700 15px/1.25 'Space Grotesk',
+      sans-serif;
+    overflow-wrap: anywhere;
+  }
+  .tlTx small {
+    font:
+      400 12.5px/1.4 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+  }
+  .tlGo {
+    font:
+      700 20px/1 'Space Mono',
+      monospace;
+    color: var(--acc-ink);
+  }
+  .tile.p {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+  .tile.p:is(:hover, :focus-visible) {
+    border-color: var(--ink);
+  }
+  .tile.p :is(small, .tlGo) {
+    color: inherit;
+  }
+  .tile.p .hot {
+    fill: currentColor;
+  }
+  .tile.p svg {
+    fill: currentColor;
+  }
+  /* a switch: the word and the knob say the same */
+  .tlOn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .tlOn::before {
+    content: attr(data-off);
+  }
+  .tlOn i {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    border: 1px solid var(--mut);
+    background: var(--sf2);
+    transition: background-color 0.15s steps(3);
+  }
+  .tlOn i::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    background: var(--mut);
+    transition: translate 0.15s steps(4);
+  }
+  .tlSw[aria-pressed='true'] .tlOn {
+    color: var(--ink);
+  }
+  .tlSw[aria-pressed='true'] .tlOn::before {
+    content: attr(data-on);
+  }
+  .tlSw[aria-pressed='true'] .tlOn i {
+    border-color: var(--acc);
+    background: var(--acc);
+  }
+  .tlSw[aria-pressed='true'] .tlOn i::after {
+    background: var(--on);
+    translate: 20px 0;
+  }
+  /* pick one */
+  .picks {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: 6px;
+  }
+  .picks button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 9px;
+    min-height: 78px;
+    padding: 8px 4px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .picks button b {
+    max-width: 100%;
+    font:
+      700 12.5px/1.2 'Space Grotesk',
+      sans-serif;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .picks button:is(:hover, :focus-visible) {
+    border-color: var(--ink);
+  }
+  .picks button[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .picks button[aria-pressed='true'] .hot {
+    fill: currentColor;
+  }
+  .tlMin {
+    width: 46px;
+    height: 10px;
+    border: 1px solid currentColor;
+    background: linear-gradient(currentColor 0 0) 0 0 / calc(var(--m) / 15 * 100%) 100% no-repeat;
+  }
+  .tlLetter {
+    font:
+      900 26px/1 Doto,
+      'DotGothic16',
+      'Space Mono',
+      monospace;
+    font-style: normal;
+  }
+}
