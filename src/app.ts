@@ -14,6 +14,8 @@ import {
   saveSet,
   writeDay,
 } from './core/store'
+import { onEventError } from './core/events'
+import { showNote } from './features/spine/rowfx'
 import { parseLocalDate } from './core/time'
 import { $ } from './core/util'
 import { unlockAudio } from './fx/sound'
@@ -48,6 +50,7 @@ import { startFromNow } from './features/spine/fromNow'
 import { shortDay, tx } from './features/settings/lang'
 
 loadAll()
+onEventError(() => showNote(tx('Your history can’t be saved on this device. Keep a backup.')))
 setAlertRenderHook(renderNow)
 initPomodoro()
 initAlerts()

@@ -1,7 +1,7 @@
 // Data shapes stored in localStorage / the Claude db. Field names never change (see docs/SPEC.md §5).
 import type { BreakKind } from './breaks'
 import type { Lang } from './i18n'
-import type { Module, TaskType, Value } from './format'
+import type { Module, TaskType, TimeKind, Value } from './format'
 import type { SavedPlan, TreeGroup } from './plans'
 import type { PomoLens } from './pomodoro'
 import type { TreeStyleId, TreeThemeId } from './themes'
@@ -71,6 +71,12 @@ export interface Item {
   goal?: number
   unit?: string
   count?: number
+  /** how its time works (core/kind.ts): clock, open or fill; unset is the way tasks always worked */
+  kind?: TimeKind
+  /** the named part of the day it belongs to (Day.blocks) */
+  block?: string
+  /** id of the task this one was done inside of (brushing teeth in the shower) */
+  parent?: string
 }
 
 export interface Cup {
@@ -97,6 +103,17 @@ export interface Day {
   mode?: 'edit' | 'play'
   v3?: number
   v4?: number
+  /** the parts of the day with their own done-by; unset: the day is one part, as before */
+  blocks?: Block[]
+}
+
+/** A named part of a day: Work until 17:00, Must-dos, Free time. Items point at it with `block`. */
+export interface Block {
+  name: string
+  /** must: decides the big number. free: never late, never moves it. work: its own small line */
+  role: 'must' | 'free' | 'work'
+  /** the time it should be done by, "HH:MM" (past 24 after midnight) */
+  by?: string
 }
 
 /** A built-in card in the library. `s` is the smaller version: [title, minutes]. */
@@ -109,6 +126,7 @@ export interface CardDef {
   s?: [string, number]
   reps?: number
   type?: TaskType
+  kind?: TimeKind
 }
 
 /** A card template (in the "yours" library, or the user's default day). */
@@ -137,6 +155,9 @@ export interface CardTpl {
   unit?: string
   tag?: string
   tagUrl?: string
+  /** see Item.kind and Item.block */
+  kind?: TimeKind
+  block?: string
   /** a fixed start time on whatever day it is used: "HH:MM", counting on past 24 after midnight ("25:30") */
   atHm?: string
 }

@@ -28,6 +28,8 @@ import {
   viewDate,
 } from './plan'
 import { isRepCard, minutesLeft, totalMinutes } from './reps'
+import { eventsNow, mergeEvents } from './events'
+import { withSource } from './record'
 import { S } from './state'
 import {
   listDays,
@@ -258,7 +260,7 @@ function put(target: Target, day: Day, go: (date: string) => void) {
     S.days.set(target, S.day)
   }
   S.rowCache.clear()
-  save()
+  withSource('import', save)
 }
 
 // ---- exports ----
@@ -349,6 +351,7 @@ export function allFile(days: Day[]): DonebyFile {
     settings: S.set,
     modules: userModules(),
     days,
+    events: eventsNow(),
     extra,
     log: days.flatMap(dayToLog),
   }
@@ -385,6 +388,7 @@ export const compareWithDevice = (b: Backup) => compareBackup(b, allDays(), S.se
 export function restoreBackup(b: Backup, o: { replaceDays: boolean; theirSettings: boolean }): string[] {
   const diff = compareWithDevice(b),
     failed: string[] = []
+  mergeEvents(b.events) // the history is only ever added to
   for (const d of diff.added.concat(o.replaceDays ? diff.differ : [])) {
     writeDay(d.date, d)
     if (readKey(dayKey(d.date)) !== JSON.stringify(d)) failed.push(d.date)

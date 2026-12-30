@@ -12,6 +12,8 @@ export interface Backup {
   days: Day[]
   settings: Partial<Settings> | null
   extra: Record<string, unknown>
+  /** the history record (events.ts), joined by id */
+  events: unknown[]
 }
 export interface BackupDiff {
   /** days only in the backup */
@@ -43,7 +45,12 @@ export function readBackup(f: DonebyFile): Backup {
   } else if (f.modules) settings = { mods: f.modules.filter(m => !m.builtin) }
   const extra: Obj = {}
   if (isObj(f.extra)) for (const k of EXTRA_KEYS) if (f.extra[k] != null) extra[k] = f.extra[k]
-  return { days: [...days.values()].sort((a, b) => (a.date < b.date ? -1 : 1)), settings, extra }
+  return {
+    days: [...days.values()].sort((a, b) => (a.date < b.date ? -1 : 1)),
+    settings,
+    extra,
+    events: Array.isArray(f.events) ? f.events : [],
+  }
 }
 const cleanMods = (mods: unknown): Module[] => checkFile({ doneby: 2, modules: mods }).file?.modules || []
 

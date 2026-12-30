@@ -26,6 +26,7 @@ import { planningPrompt, GUIDE_URL } from '../../core/prompt'
 import { readText } from '../../core/repair'
 import { sizeName, valueText } from '../../core/modules'
 import { D, DATE, LIVE_DATE, isRep, liveDay, title, tomorrowDate, viewDate } from '../../core/plan'
+import { eventsSaved } from '../../core/events'
 import { S } from '../../core/state'
 import { typeOf } from '../../core/taskType'
 import { listDays } from '../../core/store'
@@ -665,7 +666,7 @@ function drawBackup() {
   bindOption('iDays', on => (pick.days = on), drawBackup)
   bindOption('iSet', on => (pick.settings = on), drawBackup)
   let armed = false
-  const go = () => {
+  const go = async () => {
     // replacing days can't be undone, so it takes a second tap
     if (pick.days && d.differ.length && !armed) {
       armed = true
@@ -679,6 +680,7 @@ function drawBackup() {
       return
     }
     const failed = restoreBackup(b, { replaceDays: pick.days, theirSettings: pick.settings })
+    if (!(await eventsSaved())) failed.push('events')
     if (failed.length) {
       $('iOut').innerHTML =
         '<p class="iErr">' +

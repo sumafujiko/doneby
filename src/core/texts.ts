@@ -1915,6 +1915,11 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '{task}：{t}はまだ来ていないため、今終わったことになります',
     '{task}: {t} kommt erst noch, deshalb gilt es als jetzt erledigt',
   ],
+  // Real time (history, plan card, blocks, learning)
+  'Your history can’t be saved on this device. Keep a backup.': [
+    'この端末に履歴を保存できません。バックアップを取っておいてください。',
+    'Dein Verlauf kann auf diesem Gerät nicht gespeichert werden. Behalte ein Backup.',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

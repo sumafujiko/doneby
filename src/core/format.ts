@@ -9,6 +9,8 @@ export const FORMAT = 2
 export type SizeName = 'small' | 'medium' | 'big' | 'anchor'
 export type RarityName = 'routine' | 'steady' | 'keystone' | 'anchor'
 export type TaskType = 'tick' | 'timer' | 'sets' | 'counter'
+/** How a task's time works: a fixed length, no known length, or whatever is left until the next thing. */
+export type TimeKind = 'clock' | 'open' | 'fill'
 export type BreakName = 'break' | 'stretch' | 'water' | 'air' | 'eyes'
 export type FieldType = 'text' | 'number' | 'choice' | 'tags'
 export type Value = string | number | string[]

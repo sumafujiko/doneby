@@ -15,6 +15,7 @@ import { ensureGoodreadsLink } from './modules'
 import { hm } from './time'
 import { dayKey, readJSON, removeKey, storedKeys, writeJSON } from './backend'
 import { langId } from './i18n'
+import { recordDay, recordTimer, timerLoaded } from './record'
 
 export {
   browserBackend,
@@ -84,6 +85,7 @@ export function loadAll() {
   }
   const t = readJSON<Timer>(TIMER)
   S.timer = t && t.date === LIVE_DATE ? t : null
+  timerLoaded(S.timer)
   const r = readJSON<RestState>(REST)
   S.rest = r && r.date === LIVE_DATE ? r : null
   const o = readJSON<Settings>(SETTINGS)
@@ -113,10 +115,12 @@ export function switchViewDate(date: string): Day {
 export const writeTimer = () => {
   if (S.preview || S.onboardingReplay) return
   if (S.timer && S.timer.date === LIVE_DATE) writeJSON(TIMER, S.timer)
+  recordTimer(S.timer, S.days.get(LIVE_DATE))
 }
 export const clearTimer = () => {
   if (S.preview || S.onboardingReplay) return
   removeKey(TIMER)
+  recordTimer(null, S.days.get(LIVE_DATE))
 }
 export const writeRest = () => {
   if (S.preview || S.onboardingReplay) return
@@ -181,6 +185,7 @@ export function save() {
   const snap = JSON.parse(JSON.stringify(day)) as Day
   snap.date = date
   if (date === LIVE_DATE) lastSaved = JSON.stringify(snap)
+  recordDay(loadDay(date), snap)
   writeDay(date, snap)
   if (!S.db) {
     status('local')
