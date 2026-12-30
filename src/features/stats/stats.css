@@ -6,7 +6,7 @@
   .stats {
     position: fixed;
     inset: 0;
-    z-index: 30;
+    z-index: 95;
     overflow: auto;
     background: var(--bg);
     color: var(--ink);
@@ -179,7 +179,7 @@
   }
   .sttip {
     position: fixed;
-    z-index: 31;
+    z-index: 96;
     display: grid;
     gap: 2px;
     padding: 8px 10px;

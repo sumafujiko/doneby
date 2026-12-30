@@ -332,6 +332,7 @@
     display: grid;
   }
   .tiles .tile > .ta {
+    min-height: 70px;
     padding-right: 40px;
   }
   .tiles .tile > .tfav {
