@@ -12,6 +12,8 @@ export interface LookDef {
   avatar: string
   /** its background by day and by night: --bg in looks.css, here so the accent can be made readable on it */
   bg: readonly [string, string]
+  /** its top bar, day and night: --hd in looks.css */
+  head: string
 }
 
 export const LOOKS: readonly LookDef[] = [
@@ -22,6 +24,7 @@ export const LOOKS: readonly LookDef[] = [
     unlockLevel: 1,
     avatar: 'lk-doneby',
     bg: ['#efefef', '#000000'],
+    head: '#2a2a2a',
   },
   {
     id: 'contour',
@@ -30,6 +33,7 @@ export const LOOKS: readonly LookDef[] = [
     unlockLevel: 3,
     avatar: 'lk-contour',
     bg: ['#eceee3', '#0b100b'],
+    head: '#25401f',
   },
   {
     id: 'stitch',
@@ -38,6 +42,7 @@ export const LOOKS: readonly LookDef[] = [
     unlockLevel: 7,
     avatar: 'lk-stitch',
     bg: ['#f3eee3', '#0d1330'],
+    head: '#2b3b82',
   },
   {
     id: 'draft',
@@ -46,6 +51,7 @@ export const LOOKS: readonly LookDef[] = [
     unlockLevel: 12,
     avatar: 'lk-draft',
     bg: ['#e9f0f7', '#071a33'],
+    head: '#0e447f',
   },
   {
     id: 'rain',
@@ -54,6 +60,7 @@ export const LOOKS: readonly LookDef[] = [
     unlockLevel: 20,
     avatar: 'lk-rain',
     bg: ['#e7e6ee', '#0f0c1c'],
+    head: '#372b70',
   },
   {
     id: 'dawn',
@@ -62,6 +69,7 @@ export const LOOKS: readonly LookDef[] = [
     unlockLevel: 30,
     avatar: 'lk-dawn',
     bg: ['#fbf0e4', '#1a0c12'],
+    head: '#5e2239',
   },
 ]
 

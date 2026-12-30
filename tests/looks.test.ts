@@ -69,3 +69,19 @@ test('every tile picture is 12 by 12 squares', () => {
     for (const r of rows) assert.match(r, /^[#+.]{12}$/, id)
   }
 })
+
+test('the top bar of every theme stands apart from its background, and can be read', () => {
+  for (const l of LOOKS) {
+    const hd = css.match(new RegExp("data-look='" + l.id + "'\\] \\{[^}]*--hd: (#\\w{6});"))![1]
+    assert.equal(hd, l.head, l.id + ' --hd')
+    for (const bg of l.bg) assert.ok(contrast(hd, bg) >= 1.45, l.id + ' on ' + bg)
+    // quiet words up there are 74% ink
+    const part = (c: string, i: number) => parseInt(c.slice(i, i + 2), 16),
+      ink = token(l.id, '--ink')[1],
+      mix = [1, 3, 5].map(i => Math.round(part(ink, i) * 0.74 + part(hd, i) * 0.26))
+    assert.ok(contrast('#' + mix.map(v => v.toString(16).padStart(2, '0')).join(''), hd) >= 4.5, l.id)
+    for (const [name, acc] of THEMES)
+      if (acc[0] === '#') assert.ok(contrast(accentInk(acc, hd, 5), hd) >= 5, l.id + ' ' + name)
+  }
+  assert.equal(new Set(LOOKS.map(l => l.head)).size, LOOKS.length)
+})

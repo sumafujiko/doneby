@@ -29,6 +29,7 @@ export function applyTheme() {
   root.dataset.look = look.id
   // the accent as text: a little lighter or darker where the plain one is hard to read on this background
   r.setProperty('--acc-ink', 'light-dark(' + look.bg.map(b => accentInk(t[1], b, 5.4)).join(',') + ')')
+  r.setProperty('--acc-head', accentInk(t[1], look.head, 5))
   paintBackdrop()
   // true black is a dark look, whatever the time or the system says
   const scheme = isBlack() ? 'dark' : S.set.scheme
