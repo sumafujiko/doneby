@@ -767,3 +767,9 @@ test('formatDayBannerMeta summarizes past, today, and future days cleanly', asyn
   } as Day)
   assert.equal(formatDayBannerMeta(tmr), '1 planned')
 })
+
+test('Edit mode disables edge scroll/swipe day navigation by default', async () => {
+  const { EDIT_EDGE_DAY_NAV_DEFAULT } =
+    (await import('../src/features/spine/dayNav.ts')) as typeof import('../src/features/spine/dayNav')
+  assert.equal(EDIT_EDGE_DAY_NAV_DEFAULT, false)
+})
