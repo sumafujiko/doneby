@@ -1,4 +1,5 @@
 // The bottom sheet and the sheets for editing a card, the break before it, and skipping.
+import { dropNote } from '../../fx/place'
 import { isInside } from '../../core/inside'
 import { bindInside, insideHTML } from '../spine/insideRows'
 import { partName } from '../partOfDay'
@@ -78,6 +79,7 @@ export function closeSheet() {
 export function openSheet() {
   sheet.classList.remove('out')
   sheet.hidden = false
+  dropNote()
 }
 export const chipRow = (
   id: string,
@@ -124,7 +126,7 @@ export const swatchRow = (id: string, active = S.set.theme) => {
         '" style="--c:' +
         t[1] +
         '"><i></i>' +
-        (unlocked ? '' : '<span class="swLv">' + req + '</span>') +
+        (unlocked ? '' : '<span class="swLv">LV ' + req + '</span>') +
         '</button>'
       )
     }).join('') +

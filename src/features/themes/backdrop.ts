@@ -118,7 +118,7 @@ export const backRow = (id: string) => {
           : // the dots of the page itself, so it can't be taken for the black one
             'conic-gradient(at 2px 2px, transparent 75%, var(--mut) 0) 0 0 / 8px 8px') +
         '"></i>' +
-        (unlocked ? '' : '<span class="swLv">' + req + '</span>') +
+        (unlocked ? '' : '<span class="swLv">LV ' + req + '</span>') +
         '</button>'
       )
     }).join('') +

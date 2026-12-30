@@ -82,3 +82,9 @@ export function keepClear(el: HTMLElement) {
     seen.disconnect()
   }, 300)
 }
+
+/** A sheet opens: a note about the last tap goes (it would lie over the sheet). One with an Undo in it stays. */
+export function dropNote() {
+  const note = document.getElementById('snipToast')
+  if (note && !note.querySelector('.undo')) note.remove()
+}

@@ -869,7 +869,6 @@
   .rsum {
     position: relative;
     font-style: normal;
-    opacity: 0.7;
     white-space: nowrap;
   }
   /* hover notes: what a rest or a rep segment is */
@@ -1425,7 +1424,7 @@
     border: 2px solid var(--acc);
     background: color-mix(in srgb, var(--acc) 14%, transparent);
     box-shadow: 3px 3px 0 color-mix(in srgb, var(--acc) 35%, transparent);
-    color: var(--acc-ink);
+    color: color-mix(in srgb, var(--acc-ink) 70%, var(--ink));
     font:
       700 12px/1.2 'Space Mono',
       monospace;
@@ -3290,11 +3289,10 @@
   #list > .row.pastFold {
     display: none;
   }
+  /* quieter than what is still to come, and still easy to read on every theme */
   #list > .row.pastWash > .it {
-    opacity: 0.55;
+    opacity: 0.86;
     filter: grayscale(0.6);
-    -webkit-mask: linear-gradient(transparent, #000 60%);
-    mask: linear-gradient(rgb(0 0 0 / 0.35), #000 70%);
   }
   #list > .row.pastWash::before {
     content: '';

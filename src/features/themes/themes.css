@@ -337,14 +337,15 @@
   }
   .swLv {
     position: absolute;
-    right: 4px;
-    bottom: 4px;
-    padding: 2px 3px;
+    right: 0;
+    bottom: 0;
+    padding: 3px 3px 2px;
     background: var(--bg);
     font:
       700 10px/1 'Space Mono',
       monospace;
     color: var(--ink);
+    white-space: nowrap;
   }
 
   /* ===== Profile icons ===== */
@@ -619,9 +620,9 @@
   }
   .rli > b {
     font:
-      700 11px/1.1 'Space Mono',
+      700 12px/1.1 'Space Mono',
       monospace;
-    color: var(--tier);
+    color: var(--ink);
   }
   .rli-xp {
     font:

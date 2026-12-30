@@ -198,7 +198,7 @@
   .capB:hover,
   .capB:focus-visible,
   .capB.has {
-    opacity: 0.92;
+    opacity: 1;
   }
   .capB > .zz {
     display: none;
@@ -448,9 +448,7 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
-    padding: 4px 10px;
-    border: 1px dashed var(--line);
-    background: color-mix(in srgb, var(--sf) 75%, transparent);
+    padding: 0;
     font:
       700 10px/1 'Space Mono',
       monospace;
@@ -462,13 +460,13 @@
     font-weight: 700;
   }
   .preWakeBar button {
-    min-height: 30px;
-    padding: 0 8px;
+    min-height: 36px;
+    padding: 0 12px;
     border: 1px solid var(--line);
-    background: var(--bg);
+    background: var(--sf);
     color: var(--ink);
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     text-transform: lowercase;
     cursor: pointer;

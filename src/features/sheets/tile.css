@@ -56,6 +56,7 @@
       400 12.5px/1.4 'Space Grotesk',
       sans-serif;
     color: var(--mut);
+    text-wrap: pretty;
   }
   .tlGo {
     font:

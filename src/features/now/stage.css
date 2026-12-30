@@ -1,5 +1,16 @@
 /* Play, first view: when you are done, what is now, what is next. Big and centred, like the done-by time. */
 @layer look {
+  body.play {
+    /* how wide the middle is, and the things you press in it */
+    --stage: 560px;
+    --press: 100%;
+  }
+  @media (min-width: 720px) {
+    body.play {
+      --stage: min(920px, 82vw);
+      --press: 480px;
+    }
+  }
   body.play .hero {
     padding: 14px 0 8px;
   }
@@ -25,7 +36,7 @@
     margin: 0;
   }
   body.play .hero :is(.bar, .barl) {
-    width: min(560px, 100%);
+    width: min(var(--stage), 100%);
   }
   body.play .hero .bar {
     margin-top: 12px;
@@ -36,7 +47,7 @@
 
   /* now: airy, unboxed Pomodoro center stage with room and character */
   body.play #now {
-    max-width: 560px;
+    max-width: var(--stage);
     margin-inline: auto;
   }
   body.play .nowc.focusStage {
@@ -44,7 +55,7 @@
     flex-direction: column;
     align-items: center;
     gap: 18px;
-    padding: 20px 8px 18px;
+    padding: 20px 0 18px;
     text-align: center;
     border: 0;
     background: transparent;
@@ -74,7 +85,7 @@
     margin: 0;
     color: var(--ink);
     font:
-      700 clamp(26px, 7.5vw, 38px)/1.12 'Space Grotesk',
+      700 clamp(28px, 7.5vw, 48px)/1.12 'Space Grotesk',
       sans-serif;
     letter-spacing: -0.5px;
   }
@@ -90,17 +101,18 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: min(300px, 100%);
+    min-width: min(var(--press), 100%);
     min-height: 88px;
     padding: 4px 12px;
     border: 0;
     background: transparent;
     color: var(--ink);
     font:
-      900 clamp(62px, 18vw, 96px)/1 Doto,
+      900 clamp(74px, 22vw, 124px)/1 Doto,
       'Space Mono',
       monospace;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.02em;
+    text-indent: 0.07em;
     cursor: pointer;
     transition:
       color 0.14s,
@@ -118,7 +130,7 @@
       monospace;
   }
   body.play .ftrack {
-    width: min(320px, 100%);
+    width: min(var(--press), 100%);
     height: 4px;
     background: var(--line);
     overflow: hidden;
@@ -148,7 +160,7 @@
   body.play .nowc.focusStage .focusMain,
   body.play .nowc.focusStage > :is(#done, #rGo, #startDayBtn) {
     order: 0;
-    width: min(320px, 100%);
+    width: min(var(--press), 100%);
     min-height: 58px;
     padding: 0 22px;
     font:
@@ -158,21 +170,20 @@
   body.play .nowc.focusStage .focusMoreBtn,
   body.play .nowc.focusStage .focusAiBtn {
     min-width: 0;
-    min-height: 40px;
-    padding: 0 12px;
-    background: none;
-    border: 0;
-    color: var(--mut);
+    min-height: 44px;
+    padding: 0 16px;
+    background: var(--sf);
+    border: 1px solid var(--line);
+    color: var(--ink);
     font:
-      700 12px/1 'Space Mono',
-      monospace;
-    letter-spacing: 0.4px;
+      700 13px/1 'Space Grotesk',
+      sans-serif;
   }
   body.play .nowc.focusStage .focusMoreBtn:hover,
   body.play .nowc.focusStage .focusMoreBtn:focus-visible,
   body.play .nowc.focusStage .focusAiBtn:hover,
   body.play .nowc.focusStage .focusAiBtn:focus-visible {
-    color: var(--acc-ink);
+    border-color: var(--ink);
   }
   body.play .nowc.playDone {
     border: 0;
@@ -316,17 +327,21 @@
     min-height: 48px;
     padding: 8px 10px;
     border: 1px solid var(--line);
-    background: var(--sf2);
+    background: var(--sf);
     color: var(--ink);
     font:
-      700 12px/1.2 'Space Mono',
-      monospace;
+      700 13px/1.2 'Space Grotesk',
+      sans-serif;
     text-align: center;
   }
   .fmGrid button:hover,
   .fmGrid button:focus-visible {
-    border-color: var(--acc);
-    color: var(--acc-ink);
+    border-color: var(--ink);
+  }
+  .fmGrid button[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
   }
   .fmGrid button[aria-pressed='true'] {
     border-color: var(--acc);
@@ -352,6 +367,11 @@
   }
 
   /* next */
+  /* a long name wraps, and never makes the page wider than the screen */
+  .dirNext {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
   .dirNext {
     margin: 14px 0 4px;
     text-align: center;

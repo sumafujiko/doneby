@@ -5,6 +5,7 @@
 import { tx } from '../settings/lang'
 import { S } from '../../core/state'
 import { esc } from '../../core/util'
+import { dropNote } from '../../fx/place'
 import { render } from '../render'
 
 export interface PopoverOpts {
@@ -272,6 +273,7 @@ export function openPopover(anchor: HTMLElement | null, opts: PopoverOpts): HTML
     exitingScrim = null
   }
   if (active) closePopover(false)
+  dropNote()
 
   const id = opts.id || 'pop-' + ++seq
   const scrim = document.createElement('div')

@@ -472,10 +472,9 @@
   #list .row.done > .it .nm,
   #list .row.done > .it .tm {
     color: var(--ink);
-    opacity: 0.82;
   }
   #list .row.done > .it .tm b {
-    color: var(--confirm);
+    color: color-mix(in srgb, var(--confirm) 45%, var(--ink));
   }
   #list .row.done > .it .icw {
     border-color: color-mix(in srgb, var(--confirm) 55%, var(--line));

@@ -104,12 +104,6 @@
     > .row.slim[data-id] > .it > .tm b {
       font-size: 13px;
     }
-    /* finished: quiet, without the fading mask of the big leaves */
-    > .row.pastWash > .it {
-      -webkit-mask: none;
-      mask: none;
-      opacity: 0.6;
-    }
   }
   /* the hint to tap: every gap can be tapped, it doesn't need to say so all the time */
   .phone .dayEdge .tapAdd {

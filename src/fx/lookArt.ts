@@ -338,7 +338,7 @@ function rainBanner(s: Scene, clear: (x: number) => number) {
   streaks({ ...s, t: 0 }, Math.round(W / 9), 2, H, 0.8, clear)
   ctx.fillStyle = ink.p3
   ctx.globalAlpha = 1
-  roofs(s, H, 3, H * 0.86, 5, 0.95, x => (clear(x) > 0.5 ? 1 : clear(x) > 0 ? 0.6 : 0))
+  roofs(s, H, 3, H * 0.86, 5, 0.95, x => (clear(x) > 0.5 ? 1 : 0))
 }
 
 /* ----- First Light: a low sun cut into slats; it stands where the day is ----- */

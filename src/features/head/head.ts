@@ -445,7 +445,10 @@ export function renderHead() {
     else
       mt.innerHTML = miniVal
         .split('')
-        .map((ch, i) => '<span style="--i:' + i + '">' + esc(ch) + '</span>')
+        .map(
+          (ch, i) =>
+            '<span' + (i > 4 ? ' class="plusD"' : '') + ' style="--i:' + i + '">' + esc(ch) + '</span>',
+        )
         .join('')
   }
   renderSectionGoals(computeSections(d.items, p.map, dur))
@@ -538,7 +541,8 @@ function runSoftCycle(els: HTMLElement[]) {
     } else {
       const val = hm(soft.at + k * soft.off * 60000)
       els.forEach(el => {
-        el.dataset.g = val
+        // the top bar says the day too ("00:25 +1d")
+        el.dataset.g = val + (el.dataset.v || '').slice(5)
       })
     }
   }
