@@ -187,6 +187,9 @@
     pointer-events: none;
     max-width: 240px;
   }
+  .sttip[hidden] {
+    display: none;
+  }
   .sttip small {
     opacity: 0.75;
   }

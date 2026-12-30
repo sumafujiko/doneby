@@ -8,7 +8,7 @@ All six items are on `main` and live. After each one: 430 unit tests at the end 
 2. **Free time** (`98dadb3`): free time, gaming and rest are a slim, faded band, still to scale. The **空き時間 / free** button highlights them.
 3. **Play Focus** (`2dc81f4`): swipe or scroll down for a view-only tree of today; swipe up to return. Same resistance as left and right.
 4. **Inventory** (`3d4ebf1`): opens on this week, Monday to Sunday. One square is one task, filled when done; a finished day turns solid. On desktop the picked day stands beside it. The controls stay on the same pixel in every view (measured).
-5. **Empty places** (`424cddf`): one small icon and a few words everywhere. Stats says it once instead of once per card.
+5. **Empty places** (`424cddf`): one small icon and a few words everywhere. Stats says it once instead of once per card. A stray black square on the Stats screen (an empty tooltip) is gone too.
 6. **Looks** (`4ee2a95`): colours are plain tiles; the name shows on hover, keyboard focus or a long press. Each sound is drawn as a wave. Themes and Collection are two separate buttons.
 
 ## Not done
