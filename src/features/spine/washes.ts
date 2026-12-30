@@ -1,4 +1,4 @@
-// What lies over the tree on phones without being a leaf: free time over its hours, and the done filter from NOW up to
+// What lies over the tree without being a leaf: free time over its hours, and on phones the done filter from NOW up to
 // the top of the tree.
 import { isPlay } from '../../core/plan'
 import type { TimeSpan } from '../../core/timeline'

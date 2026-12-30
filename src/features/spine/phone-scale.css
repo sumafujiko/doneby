@@ -1,5 +1,5 @@
 /* Phones (html.phone, set by spine/dom.ts). Day and 24h are a calendar: clean blocks with a name and a time, nothing
-   else; a tap opens the rest. Free time is a soft grey wash over its hours, not a leaf, and the done filter is one wash
+   else; a tap opens the rest. Free time is a faint band (free.css), and the done filter is one wash
    from the top of the tree down to NOW. In the "phone" layer: it takes things away from the leaves of the PC tree. */
 @layer phone {
   /* ----- clean blocks ----- */
@@ -121,63 +121,6 @@
     pointer-events: none;
   }
 
-  /* ----- free time: a wash, not a leaf ----- */
-  .phone #list > .freeRow {
-    z-index: 1;
-    min-height: 56px;
-    margin: 0;
-  }
-  .phone #list > .freeRow.over {
-    position: absolute;
-    left: 0;
-    right: 0;
-    min-height: 0;
-  }
-  .phone #list > .freeRow[hidden] {
-    display: none;
-  }
-  .phone .freeW {
-    position: absolute;
-    inset: 0 calc(50% - 50vw);
-    display: flex;
-    align-items: center;
-    /* on the left: the finish and its time hang on the right of the spine */
-    justify-content: flex-start;
-    gap: 2px;
-    width: auto;
-    min-height: 0;
-    padding: 0 16px;
-    border: 0;
-    background: repeating-conic-gradient(
-        color-mix(in srgb, var(--mut) 20%, transparent) 0 25%,
-        color-mix(in srgb, var(--mut) 7%, transparent) 0 50%
-      )
-      0 0 / 4px 4px;
-    color: var(--mut);
-    font:
-      700 11px/1.2 'Space Mono',
-      monospace;
-    text-align: left;
-    touch-action: manipulation;
-  }
-  .phone .freeW :is(span, b) {
-    padding: 2px 3px;
-    background: var(--bg);
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  /* two-sided: name and time end before the hour labels on the spine; a long name is cut, never the time */
-  .phone.duo .freeW {
-    padding-right: calc(50% + 18px);
-  }
-  .phone.duo .freeW span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .phone .freeW b {
-    flex: none;
-  }
   /* bedtime: what is free until then goes on a line of its own, so the line fits the screen in every language */
   .phone.duo body.scaled .capB > b {
     flex: none;
@@ -187,18 +130,6 @@
     left: calc(50% + 14px);
     top: calc(50% + 9px);
     margin: 0;
-  }
-  /* the gaps nobody planned: only their length, in grey. The wash is for free time that is in the plan */
-  .phone #freeBands .freeBand {
-    border: 0;
-  }
-  .phone #freeBands .freeBand::before {
-    content: none;
-  }
-  .phone #freeBands .freeBand span {
-    border: 0;
-    color: var(--mut);
-    font-weight: 400;
   }
   .phone .dayEdge .finCut {
     display: none;
@@ -351,9 +282,6 @@
   }
   .phone.solo body:is(.zoomHour, .zoomDay) #list > .row.slim > .it {
     align-items: center;
-  }
-  .phone.solo .freeW {
-    justify-content: flex-end;
   }
   .phone.solo body.zoomFit #list > .row > .it > .nm > button.ttag:not(.on) {
     display: none;

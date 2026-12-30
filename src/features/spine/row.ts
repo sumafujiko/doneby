@@ -8,6 +8,7 @@ import {
   inRep,
   info,
   isPlay,
+  isLeisure,
   isRep,
   isViewingPast,
   lastDone,
@@ -43,7 +44,6 @@ import { t, tx } from '../settings/lang'
 import { sizeText } from './resize'
 import { branchHTML } from './branch'
 import { isRepEditing } from './bind'
-import { isPhone } from './dom'
 import { typeOf } from '../../core/taskType'
 import { TYPE_META, counterOf } from '../taskMeta'
 import { pinWarningHTML } from './fromNow'
@@ -486,7 +486,7 @@ function draftRowHTML(
   )
 }
 
-/** Free time on a phone: no leaf, just a soft wash over its hours (spine/phone-scale.css). A tap says what it was. */
+/** Free time: no leaf, just a faint band over its hours (spine/free.css). A tap says what it was. */
 function freeRowHTML(it: Item, start: number | undefined) {
   const when = start === undefined ? '' : hm(start) + '–' + hm(start + dur(it) * 60_000)
   return (
@@ -495,6 +495,7 @@ function freeRowHTML(it: Item, start: number | undefined) {
     '"><button type="button" class="freeW" aria-label="' +
     esc(title(it) + ' ' + when + ': ' + tx('say what you did')) +
     '"><span>' +
+    (it.ic ? '<i class="ic" aria-hidden="true">' + esc(it.ic) + '</i> ' : '') +
     esc(title(it)) +
     '</span><b>' +
     when +
@@ -535,7 +536,7 @@ export function rowHTML(
         : hm(it.at ?? p.map[it.id]) // a fixed time shows as it is; `warn` says when it can't be kept
   const tier = tierOf(it, findModule(moduleIdOf(it))?.rarity)
 
-  if (isPhone() && !done && isFreeTime(it)) return freeRowHTML(it, p.map[it.id])
+  if (!done && isFreeTime(it)) return freeRowHTML(it, p.map[it.id])
   if (draft) return draftRowHTML(it, side, tier, past, play, time, p.map[it.id])
 
   const nR = it.reps || 0,
@@ -607,6 +608,7 @@ export function rowHTML(
     (it.k === 'qx' && !done ? ' quake' : '') +
     (atNight(done ? it.doneAt : p.map[it.id]) ? ' night' : '') +
     (minor ? ' minor' : '') +
+    (isLeisure(it) ? ' leis' : '') +
     (locked ? ' locked' : '') +
     (repEd ? ' repEdit' : '') +
     '" data-id="' +

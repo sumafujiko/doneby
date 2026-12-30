@@ -266,8 +266,8 @@ export function applyScale(): void {
             .map(i => [i.id, { t0: p.map[i.id], t1: p.map[i.id] + dur(i) * 6e4 }]),
         ),
     isFree = (r: HTMLElement) => r.classList.contains('freeRow'),
-    // free time on phones lies over the tree. Only in Activity, between two tasks, does it need room of its own
-    over = rows.filter((r, i) => isFree(r) && (clean || !rows.slice(i + 1).some(x => !isFree(x)))),
+    // free time lies over the tree. Only between two leaves of a height of their own does it need room itself
+    over = rows.filter((r, i) => isFree(r) && (clean || day || !rows.slice(i + 1).some(x => !isFree(x)))),
     planned = rows.filter(r => place[r.dataset.id!] && !over.includes(r)),
     now = Date.now(),
     fold = markPast(rows)
@@ -357,9 +357,9 @@ export function applyScale(): void {
     hourP = ds ? (clean ? Math.max(DAY_SCALE_MAX_PPM, ds.ppm) : ds.ppm) : 0,
     rowP = fit ? ov!.ppm : hr ? hourP : dayP,
     beforeP = fit ? ov!.beforePpm : hr ? hourP : dayP,
-    // Activity runs wake up -> done only: no free stretch, no bedtime. On phones there is room for free time under it
+    // Activity runs wake up -> done only: no free stretch, no bedtime. Free time after it gets some room
     tailEnd = fit ? Math.max(0, ...over.map(r => place[r.dataset.id!]?.t1 ?? 0)) : 0,
-    afterP = fit ? (tailEnd > last ? (56 * over.length) / ((tailEnd - last) / 6e4) : 0) : hr ? hourP : dayP
+    afterP = fit ? (tailEnd > last ? (40 * over.length) / ((tailEnd - last) / 6e4) : 0) : hr ? hourP : dayP
 
   // Collect off-interval clock anchors for dynamic timestamps (markers > tasks > breaks).
   // Omit finish (`last`) and bedtime (`bed`) since #capE and #capB already show their diamond + exact timestamp there.
@@ -419,7 +419,10 @@ export function applyScale(): void {
       r.classList.toggle('slim', own < 40)
       r.classList.toggle('short', own >= 40 && own < 56)
     } else {
-      r.style.removeProperty('--dh')
+      // Activity: a band of free time is as long as its time too, and never less than a line to read
+      if (isFree(r) || r.classList.contains('leis'))
+        r.style.setProperty('--dh', Math.max(34, Math.round(dur(byId.get(r.dataset.id!)!) * rowP)) + 'px')
+      else r.style.removeProperty('--dh')
       r.classList.remove('slim', 'short')
     }
   })
@@ -593,6 +596,11 @@ export function applyScale(): void {
   }
   const measure = () => {
     syncTightBreaks()
+    // a band of free time begins where its task does, under its break
+    rows.forEach(r => {
+      const it = r.classList.contains('leis') && r.querySelector<HTMLElement>(':scope > .it')
+      if (it) r.style.setProperty('--lt', it.offsetTop + 'px')
+    })
     const segs: Seg[] = timed.map((r, i) => {
       const [t0, t1] = span(i)
       return { t0, t1, y0: r.offsetTop, y1: r.offsetTop + r.offsetHeight }
@@ -623,7 +631,14 @@ export function applyScale(): void {
       list,
       over.map(r => [r, place[r.dataset.id!]]),
     )
-    renderFreeBands(list, phone ? openWindows(free.windows, rows.filter(isFree), place) : free.windows)
+    renderFreeBands(
+      list,
+      openWindows(
+        free.windows,
+        rows.filter(r => isFree(r) || r.classList.contains('leis')),
+        place,
+      ),
+    )
     renderDoneWash(list, rows)
     renderSkyWash(list)
     wallAt()

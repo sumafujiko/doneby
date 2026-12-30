@@ -38,6 +38,7 @@ export function paintZoomSw(): void {
     if (b.dataset.z === 'fit') b.setAttribute('aria-disabled', String(!has))
   })
   document.getElementById('freeSw')?.setAttribute('aria-pressed', String(freeShown()))
+  document.documentElement.classList.toggle('freeOn', freeShown())
 }
 
 /** Switch timeline scale: the tree is there at once in its new shape. */

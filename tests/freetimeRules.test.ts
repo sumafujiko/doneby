@@ -4,6 +4,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { freeLeft, isFreeTime, orderFree, placeFree, suggestLog } from '../src/core/freetime.ts'
 import { donePlaces } from '../src/core/timeline.ts'
+import type { Item } from '../src/core/types.ts'
+
+const { isLeisure } = (await import('../src/core/plan.ts')) as typeof import('../src/core/plan')
 
 const M = 60_000,
   at = (h: number, m = 0) => new Date(2026, 4, 4, h, m).getTime()
@@ -118,4 +121,16 @@ test('finished tasks lie at their real times and never on top of each other', ()
   spans.slice(1).forEach((s, i) => assert.ok(s.t0 >= spans[i].t1, 'overlap'))
   assert.equal(spans.at(-1)!.t1, at(9, 5))
   assert.ok(spans.every(s => s.t1 - s.t0 >= M))
+})
+
+test('what one does in free time is drawn as free time, unless its colour says it matters', () => {
+  const it = (x: Partial<Item>) =>
+    ({ id: 'x', k: 'c', t: 'X', m: 60, w: 'mid', ic: '', status: 'todo', ...x }) as Item
+  assert.ok(isLeisure(it({ t: 'Free time' }), []))
+  assert.ok(isLeisure(it({ k: 'games', t: 'Gaming' }), []))
+  assert.ok(isLeisure(it({ kind: 'fill', prio: 'routine' }), []))
+  assert.ok(isLeisure(it({ block: 'Evening' }), [{ name: 'Evening', role: 'free' }]))
+  assert.ok(!isLeisure(it({ k: 'games', prio: 'anchor' }), []))
+  assert.ok(!isLeisure(it({ t: 'Cleaning', prio: 'routine' }), []))
+  assert.ok(!isLeisure(it({ k: 'games', reps: 3 }), []))
 })

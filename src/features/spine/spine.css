@@ -1351,7 +1351,7 @@
     opacity: 0.55;
     background-image: repeating-linear-gradient(180deg, var(--line) 0 2px, transparent 2px 8px);
   }
-  /* the optional free-time filter: a full-width light hatched band over each real free stretch */
+  /* the free-time highlight: a full-width light hatched band over each real free stretch */
   #freeBands {
     position: absolute;
     top: 0;
@@ -3922,12 +3922,6 @@
   body.zoomDay #list > .row[data-id] {
     margin: 0;
     padding: 0;
-  }
-  body.zoomDay #list > .freeRow.over {
-    position: absolute;
-    left: 0;
-    right: 0;
-    min-height: 0;
   }
   body.zoomDay #list > .row > .brk,
   body.zoomDay #list > .row > .lfoot,

@@ -145,7 +145,7 @@ export function renderFinishCut(last: number, bed: number): string {
 }
 
 /**
- * The optional free-time filter (the `free` switch beside the scale buttons, core/plan.ts freeShown): a light band over each
+ * The free-time highlight (the `free` switch beside the scale buttons, core/plan.ts freeShown): a light band over each
  * real free stretch of the day (core/timeline.ts freeWindows), at the same heights as the hour ruler.
  */
 export function renderFreeBands(list: HTMLElement, windows: TimeSpan[]): void {

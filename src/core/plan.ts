@@ -1,7 +1,7 @@
 // The day's plan: building today from the template, card lengths, and when each card will start.
 // No DOM here, so it can be tested and reused (play mode, list view, a future app).
 import type { CardTpl, Day, Item } from './types'
-import { DEF } from './content'
+import { CATS, DEF, FREE_TIME_CATS } from './content'
 import { S } from './state'
 import { langId } from './i18n'
 import { txt } from './texts'
@@ -12,6 +12,7 @@ import {
   fillLen,
   isOptional,
   mustOf,
+  roleOf,
   roundsOf,
   type FillEnd,
   type FillOpts,
@@ -164,8 +165,20 @@ export const bedOf = (d: Day): number | undefined => {
 /** When the day begins for framing it. In the plan creator the wake-up node sets the plan's start, so that is it. */
 export const wokeOf = (d: Day) => d.wokeAt || (S.drafting ? d.planStart : undefined)
 
-/** Is free time shown on the tree (the `free` switch)? On until switched off; either older setting is respected. */
-export const freeShown = () => S.set.freeView ?? S.set.freeOff !== true
+/** Is free time lit up on the tree (the `free` switch)? Off until switched on: it stays in the background. */
+export const freeShown = () => S.set.freeView === true
+/**
+ * Free time of any kind: "Free time" itself, and what one does in it (gaming, a film, whatever fills a gap or sits in
+ * a free part of the day). The tree draws it as a faint band. Given a colour that says it matters, it is a task.
+ */
+export const isLeisure = (it: Item, blocks = D().blocks) =>
+  !it.draft &&
+  !isRep(it) &&
+  (it.prio ?? 'routine') === 'routine' &&
+  (isFreeTime(it) ||
+    it.kind === 'fill' ||
+    roleOf(blocks, it.block) === 'free' ||
+    CATS.some(([cat, ids]) => FREE_TIME_CATS.has(cat) && ids.includes(moduleIdOf(it))))
 
 const emptyDay = (date: string): Day => ({ date, items: [], coffee: [], brief: {} })
 

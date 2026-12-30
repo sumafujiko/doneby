@@ -130,7 +130,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '表示の単位：活動、1日、24時間',
     'Ansicht: Aktivität, Tag oder 24 Stunden',
   ],
-  'Show free time on the tree': ['空き時間をツリーに表示', 'Freie Zeit im Baum zeigen'],
+  'Highlight free time': ['空き時間を目立たせる', 'Freie Zeit hervorheben'],
   'Add a task to this day': ['この日にタスクを追加', 'Aufgabe zu diesem Tag hinzufügen'],
   'Open calendar & day history': ['カレンダーと履歴を開く', 'Kalender und Verlauf öffnen'],
   'Use this plan today': ['このプランを今日使う', 'Diesen Plan heute verwenden'],

@@ -1,0 +1,227 @@
+/* Free time on the tree (the "Free time" of a plan, and gaming, a film, whatever fills a gap): a faint band as long as
+   its time, with one line of text. Never a leaf, so it stays behind the tasks. The `free` switch (html.freeOn) lights
+   every free stretch up. A layer of its own because it takes things away from the leaves, on every screen. */
+@layer free {
+  :root {
+    --free: var(--mut);
+    --freeA: 18%;
+    --freeB: 7%;
+    /* half its width */
+    --freeW: 34px;
+  }
+  .phone {
+    --freeW: 13px;
+  }
+  .freeOn {
+    --free: var(--confirm);
+    --freeA: 26%;
+    --freeB: 12%;
+  }
+  #list > .freeRow {
+    z-index: 1;
+    min-height: 34px;
+    margin: 0;
+    padding: 0;
+  }
+  #list > .freeRow.over {
+    position: absolute;
+    left: 0;
+    right: 0;
+    min-height: 0;
+  }
+  #list > .freeRow[hidden] {
+    display: none;
+  }
+  /* the band: a slim strip on the trunk, or the whole width while it is lit up */
+  .freeW::before,
+  #list > .row.leis::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--sx, 50%) - var(--freeW));
+    width: calc(2 * var(--freeW));
+    background: repeating-conic-gradient(
+        color-mix(in srgb, var(--free) var(--freeA), transparent) 0 25%,
+        color-mix(in srgb, var(--free) var(--freeB), transparent) 0 50%
+      )
+      0 0 / 4px 4px;
+    pointer-events: none;
+  }
+  .freeOn .freeW::before,
+  .freeOn #list > .row.leis::before {
+    left: 0;
+    width: 100%;
+    outline: 1px dashed color-mix(in srgb, var(--confirm) 68%, transparent);
+    outline-offset: -1px;
+  }
+  .phone.freeOn .freeW::before,
+  .phone.freeOn #list > .row.leis::before {
+    left: calc(50% - 50vw);
+    width: 100vw;
+  }
+  .freeW {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    /* beside the band, on the left: the finish and its time hang on the right of the spine */
+    justify-content: flex-end;
+    gap: 6px;
+    width: auto;
+    min-height: 0;
+    padding: 0 calc(100% - var(--sx, 50%) + var(--freeW) + 6px) 0 0;
+    border: 0;
+    overflow: visible;
+    background: none;
+    color: var(--mut);
+    font:
+      400 11px/1.2 'Space Mono',
+      monospace;
+    text-align: right;
+    touch-action: manipulation;
+  }
+  #list > .freeRow:not(.over) > .freeW {
+    bottom: auto;
+    height: var(--dh, 100%);
+  }
+  .freeW :is(span, b) {
+    position: relative;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .freeW .ic {
+    font-size: 11px;
+    font-style: normal;
+    filter: grayscale(1);
+  }
+  /* a long name is cut, never the time */
+  .freeW span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .phone .freeW .ic {
+    display: none;
+  }
+  .freeW b {
+    flex: none;
+  }
+  /* one-sided: at the far end, clear of the finish and its time */
+  .solo .freeW {
+    padding: 0 12px 0 calc(var(--sx, 50%) + var(--freeW) + 6px);
+  }
+  .freeOn .freeW,
+  .freeOn #list > .row.leis > .it :is(.nm, .tt, .tm b) {
+    color: var(--ink);
+  }
+
+  .phone #freeBands {
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+  }
+
+  /* ----- what one does in it: gaming, a film. Still moved, opened and finished like a task ----- */
+  #list > .row.leis {
+    min-height: 34px;
+  }
+  #list > .row.leis::before {
+    top: var(--lt, 0);
+    bottom: auto;
+    height: var(--dh, 34px);
+  }
+  #list > .row.leis > :is(.subs, .lfoot, .grail),
+  #list > .row.leis > .it > :is(.lnk, .lsnip, .rsz, .tick, .crn, .rail, .swz, .fade),
+  #list > .row.leis > .it > .nm > :not(.tt, .lfEd),
+  #list > .row.leis > .it > .tm .ln,
+  #list > .row.leis > .it > .h .vwz {
+    display: none;
+  }
+  #list > .row.leis > .it,
+  #list > .row.leis > .it:hover {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    height: var(--dh, 34px);
+    min-height: 0;
+    max-height: none;
+    /* the leaf starts a little off the trunk: its text clears the band */
+    padding: 0 18px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    filter: none;
+    transform: none;
+    animation: none;
+  }
+  #list > .row.leis > .it::before,
+  #list > .row.leis > .it::after {
+    content: none;
+  }
+  #list > .row.leis.L > .it {
+    flex-direction: row-reverse;
+  }
+  #list > .row.leis > .it > :is(.nm, .tm) {
+    position: static;
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    color: var(--mut);
+    font:
+      400 11px/1.2 'Space Mono',
+      monospace;
+  }
+  #list > .row.leis > .it > .nm .tt {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    color: var(--mut);
+    font: inherit;
+  }
+  #list > .row.leis > .it > .nm .tn {
+    overflow: hidden;
+    font: inherit;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .phone #list > .row.leis > .it {
+    padding: 0 4px;
+  }
+  #list > .row.leis > .it > .nm :is(.icw, .ic) {
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 11px;
+    filter: grayscale(1);
+  }
+  #list > .row.leis > .it > .nm .icw svg {
+    display: none;
+  }
+  #list > .row.leis > .it > .tm b {
+    margin: 0;
+    color: var(--mut);
+    font:
+      400 11px/1.2 'Space Mono',
+      monospace;
+  }
+  #list > .row.leis.cur > .it > .tm b {
+    color: var(--acc);
+    font-weight: 700;
+  }
+}
