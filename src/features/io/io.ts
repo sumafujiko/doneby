@@ -31,7 +31,7 @@ import { GUIDE_URL, OWN_WORDS, STARTS, changePrompt, planningPrompt } from '../.
 import { readText } from '../../core/repair'
 import { sizeName, valueText, fieldsFor } from '../../core/modules'
 import { D, DATE, LIVE_DATE, isRep, liveDay, title, tomorrowDate, viewDate } from '../../core/plan'
-import { eventsSaved } from '../../core/events'
+import { eventsReady, eventsSaved } from '../../core/events'
 import { S } from '../../core/state'
 import { typeOf } from '../../core/taskType'
 import { listDays } from '../../core/store'
@@ -92,6 +92,7 @@ export const exportToday = () => {
   return downloadText('doneby ' + d.date + '.doneby.json', JSON.stringify(dayFile(d), null, 2))
 }
 export async function exportAll() {
+  await eventsReady
   let days = allDays()
   if (S.db) {
     try {

@@ -791,6 +791,7 @@ function bindExports(ctx: StatsCtx) {
   const out = el!.querySelector<HTMLElement>('#stOut')
   if (out)
     out.onclick = async () => {
+      await eventsReady
       const ds = ctx.dates.map(d => ctx.map.get(d)).filter((d): d is Day => !!d)
       if (
         await downloadText(
