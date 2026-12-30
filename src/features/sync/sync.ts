@@ -520,17 +520,20 @@ export function initSync(): void {
   onErased(elsewhere => {
     if (elsewhere) setTimeout(() => refreshAppFromStorage(true), 50)
   })
-  // 2b. Keep multiple open tabs in the same browser in sync so a stale tab never overwrites a newer tab's edits
-  let storageReloadTimer = 0
+  // 2b. Keep multiple open tabs in the same browser in sync so a stale tab never overwrites a newer tab's edits.
+  // Use a microtask (never throttled to 1s in background tabs like setTimeout) so returning to another tab is already fresh.
+  let storageReloadQueued = false
   const reloadFromOtherTab = () => {
-    clearTimeout(storageReloadTimer)
-    storageReloadTimer = window.setTimeout(() => {
+    if (storageReloadQueued) return
+    storageReloadQueued = true
+    queueMicrotask(() => {
+      storageReloadQueued = false
       if (S.dragging) {
-        reloadFromOtherTab()
+        window.setTimeout(reloadFromOtherTab, 100)
         return
       }
       withoutStorageNotify(() => refreshAppFromStorage(true))
-    }, 40)
+    })
   }
   window.addEventListener('storage', e => {
     if (shouldReloadOnStorageEvent(e.key)) reloadFromOtherTab()
