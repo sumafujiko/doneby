@@ -40,9 +40,10 @@
 - Touch in Chrome at 390 × 844: tap, hold and move, scroll, interrupted move, swipe to done, add in a gap, checklist and undo, free time log and undo. The mix covered Japanese and English, light and dark, but not every action in every combination.
 - The logged time is in the stats data, and gone again after Undo. That check found a bug (Undo left the minutes in the stats), now fixed.
 - PC at 1280 px, on a day without free time: the same picture as before in Activity, Day and 24h, edit and play.
+- Second look, also in German: the free time wash sits on its real hours in Day and 24h, and logging then Undo puts the day and the stats back as they were. Fixed on the way: the free time hours ran into the "18:00" on the spine, and the bedtime line overlapped itself and ran off the screen in German. Both fit now at 360 and 390 px.
 
 ## Not checked
 
+- In German I only looked at the tree and the free time sheet, not the other sheets.
 - No real phone, and no Safari. Holding, scrolling and the keyboard over the sheet need a try on yours.
-- German texts are written but I didn't look at them on screen.
 - Very short tasks (under about 12 minutes) are drawn a little taller than their time in Day and 24h, so the name fits. Several in a row can touch.
