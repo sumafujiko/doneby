@@ -24,6 +24,7 @@ import {
   lastDone,
   pinIssues,
   project,
+  restDef,
   tOf,
   title,
 } from '../../core/plan'
@@ -39,6 +40,7 @@ import { repsDoneOf } from '../../core/reps'
 import { countOf, typeOf } from '../../core/taskType'
 import { effectiveBreakMinutes } from '../../core/breaks'
 import { bindNowSwipe, swipeHintSeen } from '../now/swipeDone'
+import { summarizeCompletedDay } from '../now/playStates'
 import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
 import { openGap, openLeaf } from '../sheets/sheet'
 import { markDone, repDone, stopTimer, undo } from '../spine/actions'
@@ -51,11 +53,12 @@ import { breakText } from '../spine/row'
 import { commit } from '../spine/tree'
 import { thenText } from '../head/head'
 import { issueText } from '../spine/fromNow'
-import { tx } from '../settings/lang'
+import { t, tx } from '../settings/lang'
 import { emptyHTML } from '../../fx/empty'
 
 let plHTML = '',
-  dragging = false
+  dragging = false,
+  playDoneOpen = false
 /** Which row in Edit List currently has an inline touch tray open ('len' or 'time'). */
 let inlineTray: { id: string; kind: 'len' | 'time' } | null = null
 const QUICK_LENS = [10, 15, 25, 30, 45, 60]
@@ -96,6 +99,7 @@ export function renderPlist() {
   if (document.activeElement?.matches('#plo input')) return
   const pastDay = isViewingPast(),
     today = isViewingToday() && !S.drafting,
+    playList = isPlay() && today,
     editTouch = !isPlay() && !pastDay,
     d = D(),
     p = project(),
@@ -116,16 +120,19 @@ export function renderPlist() {
   const addLbl = tx('+ Add')
   if (qAdd && qAdd.textContent !== addLbl) qAdd.textContent = addLbl
   paintLabelBtn(lbl)
-  const row = (it: Item, ix: number) => {
+  const row = (it: Item, ix: number, seq: readonly Item[] = vis, isNext = false) => {
     const dn = it.status === 'done',
       isNow = today && !!d.startedAt && c?.id === it.id,
       isFree = !dn && isFreeTime(it),
-      canSwipe = isPlay() && today && !dn && !isFree,
+      canSwipe = playList && !dn && !isFree,
       name = title(it),
       at = dn ? it.doneAt : (it.at ?? p.map[it.id]),
       soft = !dn && !it.at && it.around ? '~' : '',
-      prev = vis[ix - 1],
-      b = it.block && it.block !== prev?.block ? d.blocks?.find(x => x.name === it.block) : undefined
+      prev = seq[ix - 1],
+      b =
+        !playList && it.block && it.block !== prev?.block
+          ? d.blocks?.find(x => x.name === it.block)
+          : undefined
     const part = b
       ? '<li class="lsPart" data-b="' +
         esc(b.name) +
@@ -147,9 +154,9 @@ export function renderPlist() {
               '"></label>') +
         '</li>'
       : ''
-    // free time before this one, or its break, as a quiet line of its own
-    const fr = dn ? undefined : free.find(w => Math.abs(w.t1 - p.map[it.id]) < 60_000),
-      brk = !dn && ix > 0 && prev.status !== 'done' && effectiveBreakMinutes(it, dayGap) > 0
+    // free time before this one, or its break, as a quiet line of its own (omitted in Play's tick-off list)
+    const fr = playList || dn ? undefined : free.find(w => Math.abs(w.t1 - p.map[it.id]) < 60_000),
+      brk = !playList && !dn && ix > 0 && prev.status !== 'done' && effectiveBreakMinutes(it, dayGap) > 0
     const between = fr
       ? '<li class="lsGap free">' +
         esc(tx('free time')) +
@@ -171,7 +178,7 @@ export function renderPlist() {
           esc(breakText(it, dayGap)) +
           '</button></li>'
         : ''
-    const box = isRep(it) && !dn ? repsDoneOf(it) + '/' + it.reps : dn ? PX_CHECK : ''
+    const box = isRep(it) && !dn ? '<span>' + repsDoneOf(it) + '/' + it.reps + '</span>' : dn ? PX_CHECK : ''
     if (editTouch && !dn && !isFree) {
       const trayOpen = inlineTray && inlineTray.id === it.id ? inlineTray.kind : null
       const fixedClock = typeof it.at === 'number' ? hm(it.at) : ''
@@ -266,6 +273,7 @@ export function renderPlist() {
       '" class="ls' +
       (dn ? ' dn' : '') +
       (isNow ? ' cur' : '') +
+      (isNext ? ' lsNext' : '') +
       (canSwipe ? ' lsSwipe' : '') +
       (!dn && typeof it.at === 'number' ? ' fx' : '') +
       '">' +
@@ -280,7 +288,9 @@ export function renderPlist() {
         : '<span class="lsK" aria-hidden="true">' + box + '</span>') +
       '<button type="button" class="lsB">' +
       (lbl === 'name' ? '' : '<span class="lsI" aria-hidden="true">' + esc(it.ic || '•') + '</span>') +
-      '<span class="lsN"><b' +
+      '<span class="lsN">' +
+      (isNext ? '<span class="lsNextTag">' + esc(isNow ? tx('now') : tx('next')) + '</span>' : '') +
+      '<b' +
       (lbl === 'icon' ? ' class="sr"' : '') +
       '>' +
       esc(name) +
@@ -291,20 +301,96 @@ export function renderPlist() {
       '</small>' +
       (warn[it.id] ? '<em>' + esc(issueText(warn[it.id])) + '</em>' : '') +
       '</span><time>' +
-      (isNow ? esc(tx('now')) : dn && it.doneAbout ? esc(partName(it.doneAbout)) : at ? soft + hm(at) : '') +
+      (isNow && !isNext
+        ? esc(tx('now'))
+        : dn && it.doneAbout
+          ? esc(partName(it.doneAbout))
+          : at
+            ? soft + hm(at)
+            : '') +
       '</time></button>' +
       insideHTML(it) +
       '</li>'
     )
   }
-  const showSwipeHint =
-    isPlay() && today && !swipeHintSeen() && vis.some(i => i.status !== 'done' && !isFreeTime(i))
-  const hintRow = showSwipeHint
-    ? '<li class="lsHint swipeHint" aria-hidden="true">← ' + esc(tx('Swipe task to finish')) + ' →</li>'
-    : ''
-  const h =
-    hintRow +
-    (vis.map(row).join('') || '<li class="lsNone">' + emptyHTML('tree', tx('Nothing planned')) + '</li>')
+  let h = ''
+  if (playList) {
+    const openItems = vis.filter(i => i.status !== 'done'),
+      doneItems = vis.filter(i => i.status === 'done'),
+      openReal = openItems.filter(i => !isFreeTime(i)),
+      allDone = doneItems.length > 0 && openReal.length === 0
+    if (!doneItems.length) playDoneOpen = false
+    const nextIt = !allDone ? (c && c.status !== 'done' && !isFreeTime(c) ? c : openReal[0]) : undefined
+    const playOpen = nextIt ? [nextIt, ...openItems.filter(i => i.id !== nextIt.id)] : openItems
+    const showSwipeHint = !allDone && !swipeHintSeen() && openReal.length > 0
+    const hintRow = showSwipeHint
+      ? '<li class="lsHint swipeHint" aria-hidden="true">← ' + esc(tx('Swipe task to finish')) + ' →</li>'
+      : ''
+    const finishedCard = allDone
+      ? (() => {
+          const sum = summarizeCompletedDay({
+            items: d.items,
+            defaultRestMin: restDef(),
+            bedMs: bedOf(d),
+            plannedEndMs: d.plannedEnd,
+          })
+          const countLine = tx(
+            sum.doneCount === 1 ? 'Your planned task is finished' : 'All {n} planned tasks finished',
+            { n: sum.doneCount },
+          )
+          const deltaLine =
+            sum.deltaMin != null && sum.statusLabel ? ' · ' + tx(sum.statusLabel, { t: sum.span }) : ''
+          return (
+            '<li class="lsAllDone" role="status">' +
+            '<div class="lsDoneBadge"><span class="lsDoneIc" aria-hidden="true">' +
+            PX_CHECK +
+            '</span>' +
+            esc(tx(sum.badge)) +
+            '</div>' +
+            '<h3 class="lsDoneH">' +
+            esc(t('doneForToday')) +
+            '</h3>' +
+            '<div class="lsDoneTime">' +
+            esc(hm(sum.finishMs)) +
+            '</div>' +
+            '<p class="lsDoneSub">' +
+            esc(countLine) +
+            ' · ' +
+            esc(sum.durationLabel) +
+            esc(deltaLine) +
+            '</p>' +
+            '</li>'
+          )
+        })()
+      : ''
+    const openHTML = allDone
+      ? ''
+      : playOpen.map((it, ix) => row(it, ix, playOpen, it.id === nextIt?.id)).join('')
+    const doneFold = doneItems.length
+      ? '<li class="lsDoneFold' +
+        (playDoneOpen ? ' open' : '') +
+        '"><button type="button" class="lsDoneToggle" id="plDoneFold" aria-expanded="' +
+        playDoneOpen +
+        '"><span class="lsDoneChk" aria-hidden="true">' +
+        PX_CHECK +
+        '</span><b>' +
+        esc(tx('Done')) +
+        '</b><span class="lsDoneCnt">' +
+        doneItems.length +
+        '</span><span class="lsDoneChev" aria-hidden="true">' +
+        (playDoneOpen ? '▾' : '▸') +
+        '</span></button></li>' +
+        (playDoneOpen ? doneItems.map((it, ix) => row(it, ix, doneItems, false)).join('') : '')
+      : ''
+    h =
+      hintRow +
+      (finishedCard + openHTML + doneFold ||
+        '<li class="lsNone">' + emptyHTML('tree', tx('Nothing planned')) + '</li>')
+  } else {
+    h =
+      vis.map((it, ix) => row(it, ix, vis, false)).join('') ||
+      '<li class="lsNone">' + emptyHTML('tree', tx('Nothing planned')) + '</li>'
+  }
   const endTxt = ($('capEt').textContent || '').trim()
   const hasEnd = /^\d{2}:\d{2}(?:\s*\(\+\d+d\))?$/.test(endTxt)
   const ft =
@@ -333,11 +419,21 @@ export function renderPlist() {
   if (h + ft === plHTML) return syncListEditor()
   plHTML = h + ft
   const focus = document.activeElement?.closest<HTMLElement>('#plo li[data-id]')?.dataset.id,
+    focusFold = document.activeElement?.id === 'plDoneFold',
     cls = document.activeElement?.classList[0]
   $('plo').innerHTML = h
   plf.innerHTML = ft
-  if (focus) q('#plo li[data-id="' + CSS.escape(focus) + '"] .' + cls)?.focus({ preventScroll: true })
+  if (focusFold) document.getElementById('plDoneFold')?.focus({ preventScroll: true })
+  else if (focus) q('#plo li[data-id="' + CSS.escape(focus) + '"] .' + cls)?.focus({ preventScroll: true })
   syncListEditor()
+  const foldBtn = document.getElementById('plDoneFold')
+  if (foldBtn) {
+    foldBtn.onclick = () => {
+      playDoneOpen = !playDoneOpen
+      plHTML = ''
+      renderPlist()
+    }
+  }
   $('plo')
     .querySelectorAll<HTMLElement>('.lsPart')
     .forEach(li => {
