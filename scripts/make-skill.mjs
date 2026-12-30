@@ -1,39 +1,15 @@
 // Build-time generator for the "doneby planner" AI skill ZIP and copy-paste instructions.
 // Reads PLAN_RULES directly from src/core/prompt.ts so the skill never drifts from the app.
-// Pure ESM JavaScript (no TS imports) so it runs identically on Node 22 (GitHub Actions) and Node 26.
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync } from 'node:zlib'
+import { PLAN_RULES } from '../src/core/prompt.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const promptPath = resolve(root, 'src/core/prompt.ts')
 const skillDir = resolve(root, 'public/skill')
 const setupMetaPath = resolve(root, 'src/features/setup/skillMeta.ts')
-
-function readPlanRules() {
-  const src = readFileSync(promptPath, 'utf8')
-  const startMarker = 'export const PLAN_RULES = `'
-  const start = src.indexOf(startMarker)
-  if (start < 0) throw new Error('Could not find PLAN_RULES in src/core/prompt.ts')
-  let i = start + startMarker.length
-  let out = ''
-  while (i < src.length) {
-    const ch = src[i]
-    if (ch === '\\' && i + 1 < src.length) {
-      out += src[i + 1]
-      i += 2
-      continue
-    }
-    if (ch === '`') break
-    out += ch
-    i++
-  }
-  return out.replace(/\r\n/g, '\n')
-}
-
-const PLAN_RULES = readPlanRules()
 
 export function skillVersionOf(rules) {
   const hash = createHash('sha256').update(rules, 'utf8').digest('hex').slice(0, 6)
@@ -43,18 +19,19 @@ export function skillVersionOf(rules) {
 export function buildSkillMarkdown(rules, version) {
   return `---
 name: doneby-planner
-description: Turn a messy or loose description of a day into a doneby daily plan JSON file after agreeing on the plan in plain words. Use whenever the user says "plan my day", "plan today", "plan tomorrow", "help me plan my day", "make a doneby plan", "update my plan", or asks what time they will be done today.
+description: Turn a messy or loose description of a day into a doneby daily plan after agreeing on the plan in plain words. Use whenever the user says "plan my day", "plan today", "plan tomorrow", "help me plan my day", "make a doneby plan", "update my plan", or asks what time they will be done today.
 version: ${version}
 ---
 
 # doneby planner (v${version})
 
-When the user says **"plan my day"** (or describes what they want to do today or tomorrow), follow the rules below to agree on the plan in plain words first and then output one clean doneby JSON code block.
+When the user says **"plan my day"** (or describes what they want to do today or tomorrow), follow the rules below to agree on the plan in plain words first and then output the doneby plan card.
 
 ${rules}
 
 Skill version rule:
-- Include \`"skillVersion": "${version}"\` at the top level of the JSON object (right next to \`"doneby": 2\`), so doneby knows which version of these instructions created the plan card.
+- On a plain-text plan card, add one short line at the bottom: \`skill: ${version}\`.
+- If replying with JSON instead, include \`"skillVersion": "${version}"\` at the top level (right next to \`"doneby": 2\`).
 `
 }
 
@@ -63,7 +40,8 @@ export function buildCopyPasteText(rules, version) {
 
 ${rules}
 
-- Include "skillVersion": "${version}" at the top level of the JSON object (next to "doneby": 2).
+- On a plain-text plan card, add one short line at the bottom: skill: ${version}
+- If replying with JSON, include "skillVersion": "${version}" at the top level (next to "doneby": 2).
 `
 }
 

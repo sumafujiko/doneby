@@ -7,13 +7,18 @@ export interface SkillVersionStatus {
   outdated: boolean
 }
 
-/** Extract `skillVersion` from pasted JSON/AI reply text and compare against the current built skill version. */
+/** Extract `skillVersion` (JSON) or `skill: <version>` (plain-text plan card) and compare against current. */
 export function inspectSkillVersion(rawText: string, current = SKILL_VERSION): SkillVersionStatus {
   if (!rawText) return { found: null, current, outdated: false }
   let found: string | null = null
-  const m = rawText.match(/["“”]skillVersion["“”]\s*:\s*["“”]([^"“”\r\n]+)["“”]/)
-  if (m && m[1]) {
-    found = m[1].trim()
+  const jsonMatch = rawText.match(/["“”]skillVersion["“”]\s*:\s*["“”]([^"“”\r\n]+)["“”]/)
+  const textMatch = rawText.match(
+    /(?:^|\n)\s*(?:skill|skillVersion|doneby\s+planner)\s*[:v]\s*v?([0-9]+\.[a-z0-9._-]+)/i,
+  )
+  if (jsonMatch && jsonMatch[1]) {
+    found = jsonMatch[1].trim()
+  } else if (textMatch && textMatch[1]) {
+    found = textMatch[1].trim()
   } else {
     try {
       const parsed = JSON.parse(rawText) as { skillVersion?: unknown }

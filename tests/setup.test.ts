@@ -86,6 +86,10 @@ test('inspectSkillVersion detects matching, outdated, and missing skillVersion o
   assert.equal(old.found, '2.000000')
   assert.equal(old.outdated, true)
 
+  const plainCard = inspectSkillVersion('doneby plan\n- Read 25m\nskill: 2.000000', cur)
+  assert.equal(plainCard.found, '2.000000')
+  assert.equal(plainCard.outdated, true)
+
   const none = inspectSkillVersion('{"doneby": 2, "plan": {"items": []}}', cur)
   assert.equal(none.found, null)
   assert.equal(none.outdated, false)
