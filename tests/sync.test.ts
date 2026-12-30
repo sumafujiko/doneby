@@ -407,6 +407,42 @@ test('Erase everything and start over wipes Device A and cloud, keeps lang/theme
   assert.equal((await devA.listEvents()).length, 0)
 })
 
+test('joining device with old local data pauses on erased cloud when onJoinErased=ask and clears cleanly when clear', async () => {
+  const cloud = new FakeCloud()
+  const devA = new FakeDevice('dev-a', 10_000)
+  const devB = new FakeDevice('dev-b', 10_000)
+  const { DELETED_KEY } = (await import('../src/core/deleted.ts')) as typeof import('../src/core/deleted')
+
+  // Device A is signed into u-erase with existing data, then erases everything at t=20_000
+  devA.setJSON('dp-2026-12-28', day('2026-12-28', [task('old1', 'Stale task')]))
+  await syncOnce('u-erase', devA, cloud)
+  devA.clock = 20_000
+  devA.setJSON(DELETED_KEY, { all: 20_000 })
+  devA.backend.remove('dp-2026-12-28')
+  devA.setJSON('dp-settings', { lang: 'en', theme: 'Red', since: 20_001 } as unknown as Settings)
+  await syncOnce('u-erase', devA, cloud)
+
+  // Device B (never linked / forgotten account) still holds old local days & events and joins with ask
+  devB.setJSON('dp-2026-12-28', day('2026-12-28', [task('old1', 'Stale task')]))
+  devB.mergeEvents([ev('old-ev', '2026-12-28', 9_000)])
+  devB.clock = 30_000
+
+  const asked = await syncOnce('u-erase', devB, cloud, { onJoinErased: 'ask' })
+  assert.equal(asked.ok, false)
+  assert.equal(asked.code, 'join-after-erase')
+  // Cloud must remain untouched (erased tombstone stays null, nothing resurrected!)
+  const snapAfterAsk = await cloud.pullAll('u-erase')
+  assert.equal(snapAfterAsk.days['2026-12-28']?.json, null)
+
+  // User chooses "Clear this device": old local days & events are wiped and never uploaded to cloud
+  const cleared = await syncOnce('u-erase', devB, cloud, { onJoinErased: 'clear' })
+  assert.equal(cleared.ok, true)
+  assert.equal(devB.getJSON<Day>('dp-2026-12-28'), null)
+  assert.equal((await devB.listEvents()).length, 0)
+  const snapAfterClear = await cloud.pullAll('u-erase')
+  assert.equal(snapAfterClear.days['2026-12-28']?.json, null)
+})
+
 test('cross-tab storage event filter reloads synced keys and ignores local-only keys', () => {
   assert.equal(shouldReloadOnStorageEvent(null), true)
   assert.equal(shouldReloadOnStorageEvent('dp-2026-12-30'), true)

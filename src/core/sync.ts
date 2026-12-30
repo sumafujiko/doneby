@@ -85,7 +85,12 @@ export interface SyncResult {
   eventsAdded: number
   backedUp: boolean
   error?: string
-  code?: 'version-too-new' | 'cloud-error'
+  code?: 'version-too-new' | 'cloud-error' | 'join-after-erase'
+}
+
+export interface SyncOptions {
+  /** What to do when a device with local data joins an account whose cloud was erased (`marks.all`). Default: `'keep'`. */
+  onJoinErased?: 'keep' | 'clear' | 'ask'
 }
 
 const LIVE_STATE_KEYS = [
@@ -195,7 +200,12 @@ function checkVersion(snap: CloudSnapshot): number | null {
 const dated = (d: Day | null, date: string): Day | null => (d && !d.date ? { ...d, date } : d)
 
 /** Run one full sync pass between `device` and `cloud` for user `uid`. */
-export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud): Promise<SyncResult> {
+export async function syncOnce(
+  uid: string,
+  device: SyncDevice,
+  cloud: SyncCloud,
+  opts: SyncOptions = {},
+): Promise<SyncResult> {
   const now = device.now ? device.now() : Date.now()
   const b = device.backend
   const meta = readSyncMeta(b)
@@ -274,6 +284,20 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
   const hereMarks = joining ? null : parseJSON<Marks>(b.get(DELETED_KEY)),
     cloudMarks = parseJSON<Marks>(remote.state.deleted?.json)
   const marks = mergeMarks(hereMarks, cloudMarks)
+  const joinPolicy = opts.onJoinErased ?? 'keep'
+  if (joining && !fresh && marks.all && joinPolicy === 'ask') {
+    return {
+      ok: false,
+      pulled: 0,
+      pushed: 0,
+      changedLocal: false,
+      eventsAdded: 0,
+      backedUp,
+      code: 'join-after-erase',
+      error:
+        'This account was erased on another device. Choose whether to clear or keep data on this device.',
+    }
+  }
   if (!deepEqual(marks, mergeMarks(cloudMarks))) {
     await cloud.putState(uid, 'deleted', {
       v: SYNC_VERSION,
@@ -283,7 +307,7 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
     })
     pushed++
   }
-  if (joining && !fresh && Object.keys(marks).length) {
+  if (joining && !fresh && Object.keys(marks).length && !(marks.all && joinPolicy === 'clear')) {
     // this device was never part of the account: what is on it was not deleted by anyone
     const days = listLocalDayDates(b).flatMap(d => parseJSON<Day>(b.get('dp-' + d)) || [])
     const mine = keepAnyway(
