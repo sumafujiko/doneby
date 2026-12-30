@@ -20,6 +20,7 @@ This is the source of truth for how doneby should behave and look. It was writte
   - **When:** starts with **Start now** on the wake node and ends when the last card is done. *Back to planning* (Settings) returns to edit mode.
   - **Soft lock:** reorder, resize and editing upcoming lengths are hidden. A small **edit plan** button unlocks them for a moment. Still available: Done, Skip (smaller / later / drop), extending the current timer, and adding a spontaneous card.
   - **Layout:** the NOW card grows to fill most of the first screen. The tree stays below as the timeline, with its progress bar.
+  - **Changing the plan while playing** (`features/now/adjust.ts`): under the NOW card, the task going on and the next one each have more time, *Later* (one place), *Skip today* and *Optional*. **I'm behind** (`core/behind.ts`) suggests what could go: grey first (after the must-dos), then blue, purple only if that isn't enough, never gold or an appointment. It shows the new done-by time and changes nothing until accepted. Each change has an Undo.
   - **Gym-style reps** (cards with reps, like Reading 3×25):
     - The NOW card shows **SET 2/3** in the big Doto font, with the rep blocks underneath lighting up as you go.
     - **Set done** starts a **rest countdown** (the break length). When it ends, you tap **Go** to start the next set; it doesn't start by itself.

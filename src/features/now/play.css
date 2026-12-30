@@ -59,6 +59,124 @@
     color: var(--acc);
   }
 
+  /* ===== under the NOW card: change the task going on and the next one ===== */
+  .padj {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .paRow {
+    display: flex;
+    align-items: center;
+    gap: 6px 12px;
+  }
+  .paN {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .paN i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    background: var(--tier);
+  }
+  .paN small {
+    color: var(--mut);
+    font:
+      400 11px 'Space Mono',
+      monospace;
+  }
+  .paB {
+    display: flex;
+    flex: none;
+    gap: 6px;
+  }
+  .paB button,
+  #behind {
+    min-height: 36px;
+    padding: 0 10px;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font:
+      700 11px/1.1 'Space Mono',
+      monospace;
+  }
+  #behind {
+    justify-self: end;
+    border-color: color-mix(in srgb, var(--acc) 60%, var(--line));
+    color: var(--acc);
+  }
+  .paB button:is(:hover, :focus-visible),
+  #behind:is(:hover, :focus-visible) {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  @media (max-width: 719px) {
+    .paRow {
+      display: grid;
+    }
+    .paB {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .paB button,
+    #behind {
+      min-height: 40px;
+      padding: 0 4px;
+    }
+    #behind {
+      justify-self: stretch;
+    }
+  }
+  /* the "I'm behind" sheet */
+  .bhList {
+    display: grid;
+    gap: 6px;
+    margin: 10px 0;
+  }
+  .bhRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 6px 12px;
+    text-align: left;
+    background: none;
+    border: 1px solid var(--line);
+    box-shadow: inset 4px 0 0 var(--tier);
+    color: var(--ink);
+  }
+  .bhRow small {
+    display: block;
+    color: var(--mut);
+  }
+  .bhBox {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--mut);
+  }
+  .bhRow[aria-pressed='true'] {
+    border-color: var(--acc);
+  }
+  .bhRow[aria-pressed='true'] .bhBox {
+    border-color: var(--acc);
+    background: var(--acc);
+    box-shadow: inset 0 0 0 2px var(--sf);
+  }
+  .bhNew b {
+    font:
+      900 28px/1 Doto,
+      'Space Mono',
+      monospace;
+  }
+
   /* ===== Rest countdown stage (rep rests & card breaks) ===== */
   .nowc.resting:not(.mini) {
     display: grid;

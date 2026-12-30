@@ -440,6 +440,20 @@ export function finish(p = project()): { tasks: number; later: Item[]; end: numb
   }
 }
 
+/** When the tasks would be done, and when the last one of all ends, if the day's tasks were these. Changes nothing. */
+export function finishIf(items?: Item[]): { tasks: number; last: number } {
+  const d = D(),
+    was = d.items
+  try {
+    if (items) d.items = items
+    const p = project()
+    return { tasks: finish(p).tasks, last: p.end }
+  } finally {
+    d.items = was
+    project()
+  }
+}
+
 /** The fixed times of the viewed day that can't be kept: over already, or something else is still going then. */
 export function pinIssues(p = project()): Record<string, PinIssue & { by?: Item }> {
   const out: Record<string, PinIssue & { by?: Item }> = {}

@@ -456,7 +456,7 @@ export interface ApplyOpts extends Source {
   startNow?: boolean
 }
 
-const hasProgress = (it: Item) =>
+export const hasProgress = (it: Item) =>
   it.status !== 'todo' || (it.repsDone || 0) > 0 || (it.count || 0) > 0 || !!it.checks?.some(c => c.ok)
 
 const nameKey = (s: string) => s.trim().toLowerCase()

@@ -54,6 +54,7 @@ import {
   requestNotificationPermissionOnce,
   syncTabTitle,
 } from './alerts'
+import { adjustHTML, adjustKey, bindAdjust } from './adjust'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
@@ -163,7 +164,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     (S.timer && S.timer.id === tid(c) ? (S.timer.run ? 'r' : 'p') : '-') +
     '|' +
     (resting ? 'rest:' + S.rest!.kind + ':' + S.rest!.minutes + ':' + (S.rest!.rang ? 1 : 0) : 'act') +
-    (play ? '|play' : '|edit') +
+    (play ? '|play|' + adjustKey() : '|edit') +
     '|' +
     curLang() +
     (full() ? '|open' : '|mini')
@@ -851,13 +852,22 @@ export function renderNow() {
       state === 'empty' ? '' : '<div class="card end"><h2>' + esc(t('doneForToday')) + '</h2></div>'
     return
   }
-  if (resting && S.rest) return renderRestCard(el, c, S.rest)
+  if (resting && S.rest) {
+    renderRestCard(el, c, S.rest)
+    return addAdjust(el)
+  }
   const own = !!(S.timer && S.timer.id === tid(c)),
     running = own && !!S.timer!.run,
     rem = shownMs(c),
     doneLbl = isRep(c) && repsDoneOf(c) + 1 < (c.reps || 0) ? t('setDoneBtn') : t('doneBtn')
   if (!full()) renderMiniNow(el, c, rem, own, running, doneLbl)
   else renderFullNow(el, c, rem, own, running, doneLbl)
+  if (isPlay()) addAdjust(el)
+}
+/** Under the card: changing the task going on and the next one, and "I'm behind". */
+function addAdjust(el: HTMLElement) {
+  el.insertAdjacentHTML('beforeend', adjustHTML())
+  bindAdjust(el)
 }
 /** The NOW card is one compact line in both modes; the ▾ opens the full card (remembered in settings). */
 const full = () => !!S.set.nowOpen
