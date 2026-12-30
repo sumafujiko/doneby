@@ -37,6 +37,7 @@ import { logCup, openCafePick, renderCoffee } from './features/coffee/coffee'
 import { bindBrandMenu, renderHead } from './features/head/head'
 import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
 import { fmt, renderNow, setTicks, tickRest } from './features/now/now'
+import { paintNext } from './features/now/adjust'
 import { checkAlertsAndTitle, initAlerts, setAlertRenderHook } from './features/now/alerts'
 import { initPomodoro } from './features/pomodoro/pomodoro'
 import { bindBackGesture } from './features/backGesture'
@@ -129,6 +130,7 @@ setInterval(() => {
   progBar()
   repTick()
   renderPlist()
+  paintNext()
   minuteTurn()
 }, 1000)
 /** A tab left open overnight moves on to the new day, unless something is open, being typed or not saved. */

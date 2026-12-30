@@ -57,7 +57,7 @@ import {
   requestNotificationPermissionOnce,
   syncTabTitle,
 } from './alerts'
-import { adjustHTML, adjustKey, bindAdjust } from './adjust'
+import { adjustHTML, adjustKey, bindAdjust, moreTime, paintNext } from './adjust'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from './undoDone'
@@ -490,9 +490,25 @@ function renderMiniNow(
           '</button>') +
     '<button class="p" id="done">' +
     (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
-    '</button><button class="nowT" id="nowT" aria-expanded="false" aria-label="' +
+    '</button>' +
+    (isPlay()
+      ? (hasC ? nowChecksHTML(c) : '') +
+        '<button type="button" id="more10">' +
+        tx('+{n} min', { n: isR ? 5 : 10 }) +
+        '</button><button type="button" id="skip">' +
+        (isR && c.repsDone ? t('stopHere') : t('skipBtn')) +
+        '</button>'
+      : '') +
+    '<button class="nowT" id="nowT" aria-expanded="false" aria-label="' +
     tx('Show the full card') +
-    '">▾</button></div>'
+    '">' +
+    (isPlay() ? tx('more') : '▾') +
+    '</button></div>'
+  if (isPlay()) {
+    $('more10').onclick = () => moreTime(c)
+    $('skip').onclick = openSkip
+    el.querySelectorAll<HTMLElement>('.nchk').forEach(b => (b.onclick = () => tickStep(c, +b.dataset.ci!)))
+  }
   const finish = () => {
     const snap = snapshotForUndo(c)
     if (isR) repDone(c)
@@ -636,11 +652,9 @@ function renderFullNow(
     '" data-type="' +
     tp +
     '"><span class="crn"></span>' +
-    (play
-      ? ''
-      : '<button class="nowT" id="nowT" aria-expanded="true" aria-label="' +
-        tx('Fold to one line') +
-        '">▴</button>') +
+    '<button class="nowT" id="nowT" aria-expanded="true" aria-label="' +
+    tx('Fold to one line') +
+    '">▴</button>' +
     '<div class="nl"><div class="kind">&gt; ' +
     t('nowRoot').toUpperCase() +
     (isR
@@ -767,7 +781,7 @@ export function renderNow() {
   if (onToday && S.rest && (!c || S.rest.itemId !== c.id || !d.startedAt)) stopRest()
   const resting = !!(onToday && isPlay() && S.rest && c && S.rest.itemId === c.id)
   const key = nowRenderKey(d, c, resting)
-  if (el.dataset.key === key && !key.startsWith('pre|')) return
+  if (el.dataset.key === key && !key.startsWith('pre|')) return paintNext()
   el.dataset.key = key
   fitScan(el)
   // another day, or the plan creator: nothing runs there, and the banner under the plan header says where you are
@@ -865,6 +879,7 @@ export function renderNow() {
 function addAdjust(el: HTMLElement) {
   el.insertAdjacentHTML('beforeend', adjustHTML())
   bindAdjust(el)
+  paintNext()
 }
 /** The NOW card is one compact line in both modes; the ▾ opens the full card (remembered in settings). */
 const full = () => !!S.set.nowOpen

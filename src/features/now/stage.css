@@ -1,0 +1,173 @@
+/* Play, first view: when you are done, what is now, what is next. Big and centred, like the done-by time. */
+@layer look {
+  body.play .hero {
+    padding: 22px 0 14px;
+  }
+  body.play .hero .wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 2px;
+  }
+  body.play .hero .lbl {
+    display: block;
+    font-size: 13px;
+  }
+  body.play .hero .lbl[hidden] {
+    display: none;
+  }
+  body.play .hero :is(.finrow, .subrow, .secGoals) {
+    justify-content: center;
+    align-items: center;
+  }
+  body.play .hero .chip {
+    margin: 0;
+  }
+  body.play .hero :is(.bar, .barl) {
+    width: min(560px, 100%);
+  }
+  body.play .hero .bar {
+    margin-top: 12px;
+  }
+  body.play #capS {
+    display: none;
+  }
+
+  /* now */
+  body.play #now {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  body.play .nowc.mini {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    padding: 22px 16px 16px;
+    text-align: center;
+  }
+  body.play .nowc.mini > .kind {
+    flex: 1 0 100%;
+    justify-content: center;
+    font-size: 13px;
+  }
+  body.play .nowc.mini > .mt {
+    flex: 1 0 100%;
+    max-width: 100%;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    font:
+      700 clamp(30px, 8.5vw, 44px)/1.1 'Space Grotesk',
+      sans-serif;
+    letter-spacing: -0.5px;
+  }
+  body.play .nowc.mini > .clock {
+    flex: 0 1 auto;
+    padding: 4px 12px;
+    font-size: clamp(38px, 11vw, 52px);
+    order: 0;
+  }
+  body.play .nowc.mini > button {
+    min-width: 52px;
+    min-height: 52px;
+    font-size: 14px;
+    order: 0;
+  }
+  body.play .nowc.mini > :is(.clock, #tbtn, #done, #rGo, #rPlus) {
+    order: 0;
+  }
+  body.play .nowc.mini > :is(#done, #rGo) {
+    flex: 1 0 100%;
+    min-height: 60px;
+    font-size: 18px;
+  }
+  body.play .nowc.mini > :is(#more10, #skip, .nowT) {
+    flex: 1 1 0;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font:
+      700 13px/1.1 'Space Mono',
+      monospace;
+  }
+  body.play .nowc.mini > .nowT {
+    position: static;
+    margin: 0;
+  }
+  body.play .nowc.mini > .nchks {
+    flex: 1 0 100%;
+    margin: 0;
+    text-align: left;
+  }
+
+  /* next */
+  .dirNext {
+    margin: 14px 0 4px;
+    text-align: center;
+  }
+  .dirNext small {
+    display: block;
+    color: var(--mut);
+    font:
+      400 13px/1.3 'Space Mono',
+      monospace;
+  }
+  .dirNext b {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font:
+      700 22px/1.3 'Space Grotesk',
+      sans-serif;
+  }
+  .padj .paActs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+  .padj .paActs button {
+    min-height: 44px;
+    padding: 0 14px;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font:
+      700 12px/1.1 'Space Mono',
+      monospace;
+  }
+  .padj .paActs #behind {
+    border-color: color-mix(in srgb, var(--acc) 60%, var(--line));
+    color: var(--acc);
+  }
+  .padj .paActs button[aria-expanded='true'] {
+    border-color: var(--ink);
+  }
+  .padj .paRow[hidden] {
+    display: none;
+  }
+
+  /* before the day has started */
+  body.play .nowc.readyPlay {
+    text-align: center;
+  }
+  body.play .nowc.readyPlay .kind {
+    justify-content: center;
+  }
+  body.play .nowc.readyPlay h2 {
+    font-size: clamp(30px, 8.5vw, 44px);
+  }
+  body.play .nowc.readyPlay .rpActs {
+    justify-content: center;
+  }
+  body.play .nowc.readyPlay .kit {
+    justify-content: center;
+  }
+}

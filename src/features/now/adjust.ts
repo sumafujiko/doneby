@@ -3,7 +3,21 @@
 import { suggest, withSteps, type Step } from '../../core/behind'
 import { reconcileGroups } from '../../core/groups'
 import { isOptional } from '../../core/kind'
-import { D, bedOf, cur, finishIf, gap, inRep, isRep, liveDay, tOf, tid, title, todo } from '../../core/plan'
+import {
+  D,
+  bedOf,
+  cur,
+  finishIf,
+  gap,
+  inRep,
+  isRep,
+  liveDay,
+  project,
+  tOf,
+  tid,
+  title,
+  todo,
+} from '../../core/plan'
 import type { RestState } from '../../core/play'
 import { S } from '../../core/state'
 import { save, writeRest, writeTimer } from '../../core/store'
@@ -27,6 +41,18 @@ export const adjustKey = () =>
     .map(i => [i.id, title(i), i.ic, leafRarity(i), i.kind].join(':'))
     .join('|')
 
+/** The buttons for the task going on and the next one are shown. */
+let open = false
+/** When the next task starts moves with the clock, without drawing the card again. */
+export function paintNext() {
+  const el = document.getElementById('nextT'),
+    n = adjustable()[1],
+    at = n && project().map[n.id]
+  if (el) el.textContent = at ? '· ' + hm(at) : ''
+}
+/** "+10 min" for one task, with its undo. */
+export const moreTime = (it: Item) => ACTIONS.more(it)
+
 const row = (it: Item, now: boolean) => {
   const opt = isOptional(it, D().blocks),
     b = (a: string, text: string, label: string) =>
@@ -38,7 +64,9 @@ const row = (it: Item, now: boolean) => {
       esc(text) +
       '</button>'
   return (
-    '<div class="paRow" data-id="' +
+    '<div class="paRow"' +
+    (open ? '' : ' hidden') +
+    ' data-id="' +
     esc(it.id) +
     '" style="--tier:' +
     rarityDef(leafRarity(it)).color +
@@ -59,13 +87,25 @@ export const adjustHTML = () => {
   const l = adjustable()
   if (!l.length) return ''
   return (
+    (l[1]
+      ? '<p class="dirNext"><small>' +
+        esc(tx('next')) +
+        ' <span id="nextT"></span></small><b>' +
+        (l[1].ic ? esc(l[1].ic) + ' ' : '') +
+        esc(title(l[1])) +
+        '</b></p>'
+      : '') +
     '<div class="padj" role="group" aria-label="' +
     esc(tx('Change the plan')) +
     '">' +
     l.map((it, k) => row(it, !k)).join('') +
-    '<button type="button" id="behind">' +
+    '<div class="paActs"><button type="button" id="paOpen" aria-expanded="' +
+    open +
+    '">' +
+    esc(tx('Change the plan')) +
+    '</button><button type="button" id="behind">' +
     esc(tx('I’m behind')) +
-    '</button></div>'
+    '</button></div></div>'
   )
 }
 
@@ -78,6 +118,13 @@ export function bindAdjust(el: HTMLElement) {
   })
   const h = document.getElementById('behind')
   if (h) h.onclick = openBehind
+  const o = document.getElementById('paOpen')
+  if (o)
+    o.onclick = () => {
+      open = !open
+      o.setAttribute('aria-expanded', String(open))
+      el.querySelectorAll<HTMLElement>('.paRow').forEach(r => (r.hidden = !open))
+    }
 }
 
 // ---- one change, with its undo ----

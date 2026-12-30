@@ -10,6 +10,7 @@
 @import '../features/screens/screens.css';
 @import '../features/now/now.css';
 @import '../features/now/play.css';
+@import '../features/now/stage.css';
 @import '../features/pomodoro/pomodoro.css';
 @import '../features/spine/spine.css';
 @import '../features/spine/ticks.css';
