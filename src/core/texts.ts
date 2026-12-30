@@ -2637,6 +2637,12 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Optional start time': ['開始時刻（任意）', 'Optionale Startzeit'],
   'Length for {name}': ['{name} の長さ', 'Dauer für {name}'],
   'Start time for {name}': ['{name} の開始時刻', 'Startzeit für {name}'],
+  // Clean up: readable log button & one-time keyboard/controller hint
+  'View all records ({n})': ['すべての記録を一覧で見る（{n}件）', 'Alle Einträge ansehen ({n})'],
+  'Tip: press Q / E or use a controller to switch tabs': [
+    'ヒント：Q / E キーやコントローラーでタブを切り替えられます',
+    'Tipp: Mit Q / E oder Controller zwischen Tabs wechseln',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

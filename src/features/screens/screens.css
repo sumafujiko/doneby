@@ -115,7 +115,7 @@
     transition: translate 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
     pointer-events: none;
   }
-  /* the keys that do the same, where there is a keyboard */
+  /* Q/E and L1/R1 hints show only while a keyboard or controller is in use, plus once for new desktop users */
   .scrKey {
     display: none;
     flex: none;
@@ -128,8 +128,9 @@
       monospace;
     text-align: center;
   }
-  @media (hover: hover) and (pointer: fine) and (min-width: 900px) {
-    .scrKey {
+  @media (min-width: 900px) {
+    html.kb .scrKey,
+    html.kbHint .scrKey {
       display: block;
     }
   }

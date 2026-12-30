@@ -195,14 +195,37 @@
     font-size: 13px;
   }
   .stbl summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
     cursor: pointer;
     font:
-      700 12px 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
-    color: var(--mut);
-    padding: 8px 0;
+    list-style: none;
+  }
+  .stbl summary::-webkit-details-marker {
+    display: none;
+  }
+  .stbl summary::before {
+    content: '▸';
+    color: var(--acc);
+  }
+  .stbl[open] summary::before {
+    content: '▾';
+  }
+  .stbl summary:hover,
+  .stbl summary:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
   }
   .stbl .tw {
+    margin-top: 8px;
     overflow: auto;
     max-height: 50vh;
     border: 1px solid var(--line);

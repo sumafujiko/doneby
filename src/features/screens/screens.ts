@@ -2,6 +2,7 @@
 // Edit has sub-tabs Tree and List; Play has sub-tabs Focus and List.
 // A swipe on a phone, the tabs, Q and E, or a controller's shoulder buttons go one to the side.
 import { paintNotify } from '../now/notify'
+import { readKey, writeKey } from '../../core/backend'
 import { LIVE_DATE, hasPlan, isPlay, isViewingToday, viewDate } from '../../core/plan'
 import { S, isListTab, type EditTab, type PlayTab, type Screen } from '../../core/state'
 import { $ } from '../../core/util'
@@ -17,6 +18,52 @@ import { isOverlayOpen } from '../spine/dayNav'
 import { asElement } from '../spine/dom'
 import { exitDraft, openPlayPick, todayHasPlan } from '../spine/draft'
 import { goToToday } from '../spine/scale'
+import { showNote } from '../spine/rowfx'
+
+const KB_HINT_KEY = 'dp-kb-hint-seen'
+let kbTimer = 0
+function bindInputHints() {
+  const root = document.documentElement
+  const showKb = () => {
+    root.classList.add('kb')
+    clearTimeout(kbTimer)
+    kbTimer = window.setTimeout(() => root.classList.remove('kb'), 4500)
+  }
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (
+      e.key === 'Tab' ||
+      e.key === 'ArrowLeft' ||
+      e.key === 'ArrowRight' ||
+      e.key === 'q' ||
+      e.key === 'Q' ||
+      e.key === 'e' ||
+      e.key === 'E'
+    ) {
+      showKb()
+    }
+  })
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      root.classList.remove('kb', 'kbHint')
+      clearTimeout(kbTimer)
+    },
+    { passive: true },
+  )
+  // Show Q/E hint once for new desktop users, then stay quiet unless keyboard or controller is active.
+  if (
+    typeof matchMedia === 'function' &&
+    matchMedia('(hover: hover) and (pointer: fine) and (min-width: 900px)').matches &&
+    readKey(KB_HINT_KEY) !== '1' &&
+    S.set.onboarded
+  ) {
+    writeKey(KB_HINT_KEY, '1')
+    root.classList.add('kbHint')
+    showNote(tx('Tip: press Q / E or use a controller to switch tabs'))
+    setTimeout(() => root.classList.remove('kbHint'), 5500)
+  }
+}
 
 export const SCREENS: readonly Screen[] = ['edit', 'play', 'inventory', 'stats', 'settings']
 export interface ViewStop {
@@ -367,6 +414,7 @@ export function initScreens() {
     stepScreen(k === 'q' ? -1 : 1)
   })
   bindSwipe()
+  bindInputHints()
 }
 /** A day other than today is being opened: Play is today only, and Inventory/Stats have no plan day of their own. */
 export function screenForDay(date: string) {

@@ -1230,8 +1230,8 @@ function niceStep(max: number) {
 function table(st: Stats) {
   const rows = st.log.filter(e => e.status === 'done' || (e.repsDone || 0) > 0)
   return (
-    '<details class="stbl"><summary>' +
-    tx('Show as a table ({n})', { n: rows.length }) +
+    '<details class="stbl"><summary class="stblBtn">' +
+    esc(tx('View all records ({n})', { n: rows.length })) +
     '</summary><div class="tw"><table><thead><tr><th>' +
     tx('date') +
     '</th><th>' +
