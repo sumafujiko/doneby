@@ -8,7 +8,17 @@ import { findModule, moduleIdOf } from '../../core/modules'
 import { groupByDrop } from '../../core/groups'
 import { openModule } from '../modules/modules'
 import type { Item, Size } from '../../core/types'
-import { D, isRep, isViewingPast, isViewingToday, lastDone, project, title, viewDate } from '../../core/plan'
+import {
+  D,
+  clockAtForDay,
+  isRep,
+  isViewingPast,
+  isViewingToday,
+  lastDone,
+  project,
+  title,
+  viewDate,
+} from '../../core/plan'
 import { sizeName } from '../../core/modules'
 import { typeOf } from '../../core/taskType'
 import { parseQuick } from '../../core/quick'
@@ -544,7 +554,8 @@ function bindQuick() {
   const submit = () => {
     const raw = inp.value.trim()
     if (!raw) return shake(inp)
-    const p = parseQuick(raw)
+    const hasExplicitTime = !!timeInp?.value
+    const p = parseQuick(raw, true, !hasExplicitTime)
     const name = p?.t || raw
     const mins = p?.m || quickLen
     const w: Size = p?.w || (p?.reps ? 'mid' : mins >= 45 ? 'major' : mins >= 25 ? 'mid' : 'minor')
@@ -558,7 +569,7 @@ function bindQuick() {
     } as never)
     it.extra = true
     const fixedTime = timeInp?.value || p?.at
-    if (fixedTime) it.at = atDate(fixedTime, viewDate())
+    if (fixedTime) it.at = clockAtForDay(fixedTime, it.id)
     S.rowCache.clear()
     save()
     render()

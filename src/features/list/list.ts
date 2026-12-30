@@ -11,6 +11,7 @@ import {
   D,
   LIVE_DATE,
   bedOf,
+  clockAtForDay,
   cur,
   dayFree,
   finish,
@@ -29,7 +30,7 @@ import {
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { lenText } from '../timing'
-import { hm, hmin, parseClock, atDate, clockOn } from '../../core/time'
+import { hm, hmin, parseClock } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { checksDone, hasChecks } from '../../core/checklist'
@@ -170,7 +171,7 @@ export function renderPlist() {
     const box = isRep(it) && !dn ? repsDoneOf(it) + '/' + it.reps : dn ? PX_CHECK : ''
     if (editTouch && !dn && !isFree) {
       const trayOpen = inlineTray && inlineTray.id === it.id ? inlineTray.kind : null
-      const fixedClock = typeof it.at === 'number' ? clockOn(it.at, d.date) || hm(it.at) : ''
+      const fixedClock = typeof it.at === 'number' ? hm(it.at) : ''
       const trayHTML =
         trayOpen === 'len'
           ? '<div class="lsTray" data-tray="' +
@@ -407,7 +408,7 @@ export function renderPlist() {
           timeInp.onchange = () => {
             const clk = parseClock(timeInp.value)
             delete it.around
-            if (clk) it.at = atDate(clk, D().date)
+            if (clk) it.at = clockAtForDay(clk, it.id)
             else delete it.at
             inlineTray = null
             applyChange()

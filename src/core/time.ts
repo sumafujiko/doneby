@@ -66,6 +66,40 @@ export const timeOn = (clock: string, dateStr: string) => {
   return +h < 24 ? atDate(clock, dateStr) : atDate(pad(+h - 24) + ':' + m, nextDay(dateStr))
 }
 
+/**
+ * Resolve a typed "HH:MM" clock time on `dateStr`.
+ * Early post-midnight times (00:00–04:59) roll to tonight's next-day midnight when the day's
+ * bedtime runs past midnight, evening tasks (>= 18:00) are already on the day, or `now` is
+ * already in the afternoon/evening of `dateStr`.
+ */
+export function resolveClockForDay(
+  clock: string,
+  dateStr: string,
+  ctx: { now?: number; bedMs?: number; wakeMs?: number; latestItemMs?: number } = {},
+): number {
+  const [hStr, mStr] = clock.split(':')
+  const h = Number(hStr)
+  if (!Number.isFinite(h)) return atDate(clock, dateStr)
+  if (h >= 24) return timeOn(clock, dateStr)
+  const dayStart = atDate('00:00', dateStr)
+  const base = atDate(pad(h) + ':' + (mStr || '00'), dateStr)
+  if (h >= 5) return base
+  if (ctx.now != null && ctx.now >= dayStart && ctx.now < dayStart + 5 * 36e5 && base >= ctx.now - 60_000) {
+    return base
+  }
+  const nextMorning = base + 86_400_000
+  const pastMidnightBed =
+    ctx.bedMs != null && ctx.bedMs >= dayStart + 86_400_000 && nextMorning <= ctx.bedMs + 2 * 36e5
+  const hasEveningTask = ctx.latestItemMs != null && ctx.latestItemMs >= dayStart + 18 * 36e5
+  const isAfternoonOrEveningToday =
+    ctx.now != null &&
+    ctx.now >= dayStart + 12 * 36e5 &&
+    ctx.now < dayStart + 86_400_000 &&
+    (!ctx.wakeMs || base < ctx.wakeMs)
+  if (pastMidnightBed || hasEveningTask || isAfternoonOrEveningToday) return nextMorning
+  return base
+}
+
 /** A typed clock time as HH:MM: "745", "7:45", "0745", "7.45pm", "19h30", "7"; null when it is not a time. */
 export const parseClock = (raw: string): string | null => {
   const m = /^(\d{1,2})(?:[:.h\s]?(\d{2})|[:.h](\d))?\s*([ap])?\.?(?:m\.?)?$/i.exec(raw.trim())

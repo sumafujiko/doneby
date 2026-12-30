@@ -22,7 +22,7 @@ import {
 import { pomoLens } from './pomodoro'
 import { usualOf } from './learn'
 import { builtinKind, findModule, moduleIdOf } from './modules'
-import { atDate, pad, today, timeOn } from './time'
+import { atDate, pad, resolveClockForDay, today, timeOn } from './time'
 import { dayKey, readJSON } from './backend'
 import { shiftDate } from './history'
 import { restRemaining } from './play'
@@ -165,6 +165,24 @@ export const bedOf = (d: Day): number | undefined => {
 
 /** When the day begins for framing it. In the plan creator the wake-up node sets the plan's start, so that is it. */
 export const wokeOf = (d: Day) => d.wokeAt || (S.drafting ? d.planStart : undefined)
+
+/** Turn a typed "HH:MM" clock time into a timestamp on the viewed day, rolling 00:00–04:59 to tonight when appropriate. */
+export function clockAtForDay(clock: string, excludeId?: string): number {
+  const d = D(),
+    date = viewDate()
+  let latestItemMs: number | undefined
+  for (const it of d.items) {
+    if (it.id === excludeId || it.status === 'dropped' || it.draft) continue
+    const t = it.at ?? it.doneAt
+    if (typeof t === 'number' && isFinite(t) && (latestItemMs == null || t > latestItemMs)) latestItemMs = t
+  }
+  return resolveClockForDay(clock, date, {
+    now: isViewingToday() && !S.drafting ? Date.now() : undefined,
+    bedMs: bedOf(d),
+    wakeMs: wokeOf(d),
+    latestItemMs,
+  })
+}
 
 /** Is free time lit up on the tree (the `free` switch)? Off until switched on: it stays in the background. */
 export const freeShown = () => S.set.freeView === true
