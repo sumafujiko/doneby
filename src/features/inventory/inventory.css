@@ -1,4 +1,4 @@
-/* Inventory screen: calendar heat map of recorded history. Square pixels, no rounded corners. */
+/* Inventory screen: calendar heat map, day drilldown, raw records & export. Square pixels, no rounded corners. */
 @layer look {
   .inv {
     max-width: 760px;
@@ -26,10 +26,10 @@
   .invNav {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
   .invNav b {
-    min-width: 130px;
+    min-width: 126px;
     text-align: center;
     font:
       700 13px/1 'Space Mono',
@@ -38,13 +38,53 @@
   .invNav button {
     min-width: 40px;
     min-height: 40px;
-    padding: 0;
+    padding: 0 8px;
     border: 1px solid var(--line);
     background: var(--sf);
     color: var(--ink);
     font:
-      700 18px/1 'Space Mono',
+      700 16px/1 'Space Mono',
       monospace;
+  }
+  .invNav .invTodayBtn {
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+  .invSummary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .invLegend {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .invLegend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .invLegend i.lv1 {
+    background: color-mix(in srgb, var(--acc) 20%, var(--sf));
+  }
+  .invLegend i.lv2 {
+    background: color-mix(in srgb, var(--acc) 40%, var(--sf));
+  }
+  .invLegend i.lv3 {
+    background: color-mix(in srgb, var(--acc) 65%, var(--sf));
+  }
+  .invLegend i.lv4 {
+    background: var(--acc);
+    border-color: var(--acc);
   }
   .invGrid {
     display: grid;
@@ -60,13 +100,17 @@
     color: var(--mut);
   }
   .invCell {
-    min-height: 46px;
+    position: relative;
+    min-height: 48px;
     padding: 4px;
     border: 1px solid var(--line);
     background: var(--sf);
     color: var(--ink);
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
     font:
       700 12px/1 'Space Mono',
       monospace;
@@ -78,7 +122,7 @@
     background: color-mix(in srgb, var(--acc) 36%, var(--sf));
   }
   .invCell.lv3 {
-    background: color-mix(in srgb, var(--acc) 58%, var(--sf));
+    background: color-mix(in srgb, var(--acc) 60%, var(--sf));
     color: var(--on);
   }
   .invCell.lv4 {
@@ -87,17 +131,244 @@
     color: var(--on);
   }
   .invCell.out {
-    opacity: 0.35;
+    opacity: 0.32;
   }
   .invCell.today {
+    box-shadow: inset 0 -3px 0 var(--ink);
+  }
+  .invCell.sel {
     outline: 2px solid var(--ink);
     outline-offset: -2px;
   }
-  .invHint {
+  .invDot {
+    font:
+      700 9px/1 'Space Mono',
+      monospace;
+    font-style: normal;
+    opacity: 0.85;
+  }
+
+  /* Selected day detail card */
+  .invDetail {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .invDetHead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .invDetHead h3 {
     margin: 0;
+    font:
+      700 18px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .invDetHead h3 small {
+    font:
+      400 12px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    margin-left: 4px;
+  }
+  .invMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .invMeta span {
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .invEditBtn {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--acc);
+    background: none;
+    color: var(--acc);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .invTasks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .invTasks.other {
+    opacity: 0.72;
+  }
+  .invTask {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .invTkM {
+    display: grid;
+    place-items: center;
+    color: var(--acc);
+  }
+  .invTkM svg {
+    width: 12px;
+    height: 12px;
+  }
+  .invTkN {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .invTkN b {
+    font:
+      700 14px/1.2 'Space Grotesk',
+      sans-serif;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .invTkN small,
+  .invTkT small {
+    font:
+      400 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .invTkT {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .invSubLab {
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: uppercase;
+  }
+  .invNote {
+    margin: 0;
+    padding: 8px 10px;
+    border-left: 3px solid var(--acc);
+    background: var(--bg);
+    font:
+      400 13px/1.4 'Space Grotesk',
+      sans-serif;
+    white-space: pre-wrap;
+  }
+  .invEmpty {
+    margin: 0;
+    padding: 10px 0;
     color: var(--mut);
     font:
-      12px/1.4 'Space Mono',
+      400 12px/1.4 'Space Mono',
       monospace;
+  }
+  .invRaw {
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .invRaw > summary {
+    padding: 10px 12px;
+    cursor: pointer;
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .invEvList {
+    display: grid;
+    max-height: 220px;
+    overflow-y: auto;
+    border-top: 1px solid var(--line);
+    padding: 4px 10px;
+  }
+  .invEvRow {
+    display: grid;
+    grid-template-columns: 64px 72px minmax(0, 1fr);
+    gap: 6px;
+    padding: 4px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+    font:
+      400 11px/1.3 'Space Mono',
+      monospace;
+  }
+  .invEvRow time {
+    color: var(--mut);
+  }
+  .invEvRow b {
+    color: var(--acc);
+  }
+  .invEvRow span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .invJson {
+    border-top: 1px solid var(--line);
+  }
+  .invJson > summary {
+    padding: 8px 12px;
+    cursor: pointer;
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .invJson pre {
+    margin: 0;
+    padding: 10px 12px;
+    max-height: 220px;
+    overflow: auto;
+    border-top: 1px solid var(--line);
+    font:
+      400 11px/1.35 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .invActs,
+  .invFoot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .invActs button,
+  .invFoot button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .invFoot button {
+    background: var(--sf);
+  }
+  .invActs button:hover,
+  .invFoot button:hover {
+    border-color: var(--acc);
+    color: var(--acc);
   }
 }

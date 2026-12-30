@@ -2479,6 +2479,23 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Ascendant: ['昇華者', 'Aufsteiger'],
   Unbroken: ['途切れぬ者', 'Ungebrochen'],
   'Doneby Master': ['donebyマスター', 'Doneby-Meister'],
+  // Inventory drilldown
+  'plan {t}': ['予定 {t}', 'Plan {t}'],
+  'No raw events recorded for this day.': [
+    'この日の生イベント記録はありません。',
+    'Keine Rohereignisse für diesen Tag.',
+  ],
+  '{n} records': ['記録 {n}件', '{n} Einträge'],
+  'Planned / skipped': ['予定・スキップ', 'Geplant / übersprungen'],
+  'Nothing recorded on this day.': ['この日の記録はまだありません。', 'An diesem Tag nichts aufgezeichnet.'],
+  'Raw records': ['生レコード', 'Rohdaten'],
+  'Raw JSON': ['JSONデータ', 'Roh-JSON'],
+  'Export day (.json)': ['この日を書き出す (.json)', 'Tag exportieren (.json)'],
+  'Export CSV': ['CSV書き出し', 'CSV exportieren'],
+  'Copy text': ['テキストをコピー', 'Text kopieren'],
+  '{n} active days': ['活動日 {n}日', '{n} aktive Tage'],
+  less: ['少', 'weniger'],
+  Today: ['今日', 'Heute'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */
