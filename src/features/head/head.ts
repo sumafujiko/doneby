@@ -659,7 +659,7 @@ function runSoftCycle(els: HTMLElement[]) {
 }
 function softTime(f: HTMLElement, mt: HTMLElement, at: number, off: number) {
   const els = [f, mt]
-  const changed = soft.at !== at || soft.off !== off
+  const changed = (soft.at ? hm(soft.at) : '') !== (at ? hm(at) : '') || soft.off !== off
   soft = { at, off }
   els.forEach(el => el.classList.toggle('fuzzy', !!at))
   if (at) {

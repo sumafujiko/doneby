@@ -1021,12 +1021,13 @@
       font-size: 13px;
     }
     .addtabs.tabs4 {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: auto auto auto minmax(0, 1fr);
     }
     .addtabs.tabs4 [role='tab'] {
       min-height: 46px;
-      padding: 0 4px;
-      font-size: 12px;
+      padding: 0 8px;
+      font-size: 11px;
+      white-space: nowrap;
     }
     .chips {
       gap: 8px;

@@ -802,32 +802,42 @@
     #preWake {
       display: none;
     }
-    .planDayBar {
-      gap: 6px;
+    #planDayBar.planDayBar {
+      gap: 4px;
       margin: 0 0 10px;
+      flex-wrap: nowrap;
     }
-    .planDayBar .dayStep {
-      min-width: 40px;
+    #planDayBar .dayStep {
+      min-width: 32px;
       min-height: 40px;
-      font-size: 18px;
+      padding: 0;
+      font-size: 17px;
+      flex: none;
     }
-    .planDayBar .date,
-    .planDayBar .dayBackBtn {
+    #planDayBar .date,
+    #planDayBar .dayBackBtn {
       min-height: 40px;
-      font-size: 12px;
-    }
-    .planDayBar .sideSw button {
-      min-height: 40px;
-      padding: 0 10px;
+      padding: 0 7px;
       font-size: 11px;
+      gap: 4px;
     }
-    .planMoreBtn {
+    #planDayBar .sideSw {
+      margin-left: auto;
+      flex: none;
+    }
+    #planDayBar .sideSw button {
+      min-height: 40px;
+      padding: 0 7px;
+      font-size: 10.5px;
+    }
+    #planDayBar .planMoreBtn {
       display: inline-grid;
       place-items: center;
-      min-width: 44px;
+      min-width: 38px;
       min-height: 40px;
-      padding: 0 10px;
-      margin-left: auto;
+      padding: 0 5px;
+      margin-left: 0;
+      flex: none;
       border: 1px solid var(--line);
       border-radius: 0;
       background: var(--sf);
@@ -836,6 +846,12 @@
         700 18px/1 'Space Mono',
         monospace;
       letter-spacing: 1px;
+    }
+    #planDayBar .planMoreBtn:only-of-type {
+      margin-left: auto;
+    }
+    body.listView #planDayBar .planMoreBtn {
+      margin-left: auto;
     }
     .planMoreBtn[hidden] {
       display: none;
