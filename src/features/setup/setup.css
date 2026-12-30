@@ -261,6 +261,10 @@
     cursor: pointer;
   }
 
+  /* a question at the bottom waits while a sheet or a menu is open: it would lie on its buttons */
+  body:has(.tpop, #sheet:not([hidden])) :is(#endBar, .suOffer) {
+    display: none;
+  }
   /* One-time offer banner shown once after the paste Undo toast clears (never stacked) */
   .suOffer {
     position: fixed;

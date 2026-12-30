@@ -21,13 +21,15 @@ in English and Japanese, with made-up tasks. The new screens were also looked at
     in Edit. It hands over what was typed or spoken, plus the day as a card with ticks and times.
 
 Fixed on the way: a finished one-off task named like a built-in activity ("Breakfast") came back twice when a whole card
-was pasted.
+was pasted. And the *Set up your AI* offer and the question bar could lie on a button; now they wait or move aside.
 
 ## Not done or not checked
 
 - **No real AI has answered the new instructions yet.** The reading side is tested with cards I wrote. Worth one try with
   a real ramble in ChatGPT, Claude or Gemini. If you installed the doneby skill in an AI, install it again.
 - Not tried on a real phone: sharing to an AI app and notifications. Sharing was tested with a stand-in.
+- On a phone, the question for a soft time ("Around 19:00: Dinner") covers part of the big done-by number until you
+  answer. The same time stays readable in the header.
 - The signed-in "Begin your day" card was not looked at.
 - doneby has no search over tasks beyond the activity picker and History. Tasks inside another show up there like others.
 

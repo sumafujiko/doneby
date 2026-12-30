@@ -1,5 +1,6 @@
 // "What next?": the choices when a task, a set, a round or a break ends. The NOW card shows them on Play, a bar at the
 // bottom on the other screens (and for the Pomodoro timer), and the notification has the same ones (notify.ts).
+import { keepClear } from '../../fx/place'
 import { setDoneAt, softDue } from '../../core/inside'
 import { hm } from '../../core/time'
 import { choicesAt, longer, type Choice, type Moment } from '../../core/ending'
@@ -187,6 +188,7 @@ export function syncEndBar(): void {
   if (!key || key === closed) return el?.remove()
   const sig = key + html
   if (el?.dataset.key === sig) return
+  const fresh = !el
   if (!el) {
     el = document.createElement('div')
     el.id = 'endBar'
@@ -215,4 +217,6 @@ export function syncEndBar(): void {
       (b, i) => (b.onclick = () => answerSoft(soft, !i)),
     )
   else bindChoices(el)
+  // where it covers nothing that can be tapped
+  if (fresh) keepClear(el)
 }

@@ -60,6 +60,8 @@ export function keepClear(el: HTMLElement) {
   const place = () => {
     // not under a finger or the pointer that is about to press Undo
     if (el.matches(':hover, :focus-within')) return
+    // hidden for a moment, under an open sheet
+    if (!el.offsetWidth) return
     const w = el.offsetWidth,
       h = el.offsetHeight,
       s = clearSpot(w, h, { w: document.documentElement.clientWidth, h: innerHeight }, takenBy(el))
