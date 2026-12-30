@@ -210,6 +210,17 @@
     pointer-events: none;
   }
 
+  #scrGhost.v {
+    inset: var(--toph, 100px) 0 auto;
+    height: var(--gap);
+    padding: 0;
+    font-size: 40px;
+    overflow: hidden;
+  }
+  #scrGhost.v.low {
+    inset: auto 0 0;
+  }
+
   /* ----- what belongs where ----- */
   body[data-scr='stats'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   body[data-scr='inventory'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),

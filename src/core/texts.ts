@@ -2624,6 +2624,12 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Plans & AI': ['プランとAI', 'Pläne & KI'],
   'Profile & avatar': ['プロフィールとアイコン', 'Profil & Avatar'],
   'Not signed in': ['未サインイン', 'Nicht angemeldet'],
+  'Back to Focus': ['集中に戻る', 'Zurück zum Fokus'],
+  'See today as a tree': ['今日のツリーを見る', 'Heute als Baum ansehen'],
+  'Only to look at. Change it in Edit.': [
+    'ここは見るだけ。変更は「編集」で。',
+    'Nur zum Ansehen. Ändern unter Bearbeiten.',
+  ],
   'Back to Settings': ['設定に戻る', 'Zurück zu Optionen'],
   // Play completion sound packs
   Sound: ['サウンド', 'Ton'],

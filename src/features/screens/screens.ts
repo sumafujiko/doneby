@@ -8,6 +8,7 @@ import { S, isListTab, type EditTab, type PlayTab, type Screen } from '../../cor
 import { $ } from '../../core/util'
 import { slideIn } from '../../fx/slide'
 import { syncBack } from '../backGesture'
+import { isTreeOpen, paintTree, setTree, treeSwipeTo } from '../now/todayTree'
 import { hideInventory, showInventory } from '../inventory/inventory'
 import { depth, goUp, upName } from '../levels'
 import { render } from '../render'
@@ -15,7 +16,7 @@ import { tx } from '../settings/lang'
 import { closePopover } from '../sheets/popover'
 import { hideStats, showStats } from '../stats/stats'
 import { hideSettings, showSettings } from '../settings/settings'
-import { isOverlayOpen } from '../spine/dayNav'
+import { isOverlayOpen, wheelPush } from '../spine/dayNav'
 import { asElement } from '../spine/dom'
 import { exitDraft, openPlayPick, todayHasPlan } from '../spine/draft'
 import { goToToday } from '../spine/scale'
@@ -218,6 +219,7 @@ export function paintScreen() {
     inkEl.dataset.half = hasSplit && sub === 'list' ? '1' : '0'
   }
   paintSubTabs(scr)
+  paintTree()
   if (scr === 'inventory' && !S.preview) showInventory()
   else hideInventory()
   if (scr === 'stats' && !S.preview) showStats()
@@ -289,7 +291,7 @@ export function stepScreen(dir: -1 | 1) {
 }
 
 /** The neighbour's name, waiting at the side while the finger pulls. */
-function ghost(name: string | null, dx = 0) {
+function ghost(name: string | null, dx = 0, dy = 0) {
   let g = document.getElementById('scrGhost')
   if (name === null) return g?.remove()
   if (!g) {
@@ -299,7 +301,11 @@ function ghost(name: string | null, dx = 0) {
     document.body.append(g)
   }
   g.textContent = name
-  g.style.transform = `translateX(${dx + (dx < 0 ? innerWidth : -innerWidth)}px)`
+  // up and down it stands in the strip that opens at the edge
+  g.classList.toggle('v', !!dy)
+  g.style.setProperty('--gap', Math.abs(dy) + 'px')
+  g.classList.toggle('low', dy < 0)
+  g.style.transform = dy ? '' : `translateX(${dx + (dx < 0 ? innerWidth : -innerWidth)}px)`
 }
 
 /** Things that use a sideways finger themselves. */
@@ -321,19 +327,97 @@ function ownsSwipe(target: EventTarget | null) {
 /** Android's own back gesture starts this close to the edge of the screen. */
 const EDGE = 24
 
+/** Pulled far enough to go there: the same sideways, down into today's tree and back up. */
+const FAR = 0.28
+const farEnough = (px: number, ms: number) => {
+  const d = Math.abs(px)
+  return d > Math.min(innerWidth, 480) * FAR || (d / Math.max(1, ms) > 0.45 && d > 36)
+}
+const pullTo = (dx: number, dy = 0) =>
+  slab().forEach(
+    el => (el.style.transform = dx || dy ? `translate(${Math.round(dx)}px, ${Math.round(dy)}px)` : ''),
+  )
+const springBack = () => {
+  slab().forEach(e => {
+    const was = e.style.transform
+    e.style.transform = ''
+    if (!S.RM && was)
+      e.animate([{ transform: was }, { transform: 'none' }], { duration: 120, easing: 'ease-out' })
+  })
+  ghost(null)
+}
+
+const atTop = () => scrollY <= 2
+const atBottom = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2
+/** Play Focus and today's tree: which way a pull may start here. Up and down both go there, whichever feels right. */
+const canPullV = (dy: number) => (dy > 0 ? atTop() : atBottom()) && !!treeSwipeTo()
+function goV(dy: number) {
+  pullTo(0)
+  ghost(null)
+  setTree(!isTreeOpen(), dy < 0 ? 1 : -1)
+}
+
+/** Things that use an upright finger themselves. */
+const OWN_V = '.ringbox, .sheet, .tpop, .pop, input, textarea, select, .h, .rsz'
+/** The same with the wheel or a trackpad: the page gives while it is pushed, and goes once it is far enough. */
+function bindWheel() {
+  let sum = 0,
+    back = 0,
+    push: Parameters<typeof wheelPush>[0] = { at: 0, edge: null },
+    rest = 0
+  addEventListener(
+    'wheel',
+    e => {
+      if (e.ctrlKey || e.metaKey || !treeSwipeTo() || isOverlayOpen()) return
+      if (Math.abs(e.deltaY) < 1 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      const now = Date.now(),
+        dy = -e.deltaY,
+        edge = canPullV(dy) ? (dy > 0 ? 'up' : 'down') : null
+      push = wheelPush(push, now, edge)
+      if (now < rest) return void (rest = Math.max(rest, now + 160)) // the glide of the push that got here
+      // down into the tree, up out of it
+      if (!edge || push.edge !== edge || dy > 0 !== isTreeOpen()) return
+      if (Math.sign(sum) !== Math.sign(dy)) sum = 0
+      sum += Math.sign(dy) * Math.min(46, Math.abs(dy))
+      clearTimeout(back)
+      if (Math.abs(sum) > Math.min(innerWidth, 480) * FAR) {
+        rest = now + 400
+        sum = 0
+        return goV(dy)
+      }
+      if (!S.RM) pullTo(0, sum * 0.5)
+      back = window.setTimeout(() => {
+        sum = 0
+        springBack()
+        pullTo(0)
+      }, 220)
+    },
+    { passive: true },
+  )
+}
+
 function bindSwipe() {
   let x0 = 0,
     y0 = 0,
     t0 = 0,
     dx = 0,
-    axis: '' | 'h' | 'off' = 'off'
+    dy = 0,
+    side = false,
+    up = false,
+    upright = false,
+    axis: '' | 'h' | 'v' | 'off' = 'off'
   const end = (commit: boolean) => {
+    if (axis === 'v') {
+      axis = 'off'
+      if (commit && farEnough(dy, performance.now() - t0)) return goV(dy)
+      springBack()
+      return pullTo(0)
+    }
     if (axis !== 'h') return
     axis = 'off'
     const dir = dx < 0 ? 1 : -1,
       to = VIEWS[viewAt() + dir],
-      fast = Math.abs(dx) / Math.max(1, performance.now() - t0) > 0.45,
-      far = Math.abs(dx) > innerWidth * 0.28 || (fast && Math.abs(dx) > 36)
+      far = farEnough(dx, performance.now() - t0)
     if (commit && far && (depth() ? dir < 0 : to)) {
       if (!depth()) return setView(to)
       slab().forEach(e => (e.style.transform = ''))
@@ -341,34 +425,22 @@ function bindSwipe() {
       goUp()
       return syncBack()
     }
-    slab().forEach(e => {
-      const was = e.style.transform
-      e.style.transform = ''
-      if (!S.RM && was)
-        e.animate([{ transform: was }, { transform: 'none' }], { duration: 120, easing: 'ease-out' })
-    })
-    ghost(null)
+    springBack()
     ink(at())
   }
   document.addEventListener(
     'touchstart',
     e => {
-      if (axis === 'h') end(false)
+      if (axis === 'h' || axis === 'v') end(false)
       const t = e.touches[0]
-      axis =
-        e.touches.length !== 1 ||
-        S.dragging ||
-        S.preview ||
-        t.clientX < EDGE ||
-        t.clientX > innerWidth - EDGE ||
-        isOverlayOpen() ||
-        ownsSwipe(e.target)
-          ? 'off'
-          : ''
+      const free = e.touches.length === 1 && !S.dragging && !S.preview && !isOverlayOpen()
+      side = free && t.clientX >= EDGE && t.clientX <= innerWidth - EDGE && !ownsSwipe(e.target)
+      upright = free && !!treeSwipeTo() && !asElement(e.target)?.closest(OWN_V)
+      axis = side || upright ? '' : 'off'
       x0 = t.clientX
       y0 = t.clientY
       t0 = performance.now()
-      dx = 0
+      dx = dy = 0
     },
     { passive: true },
   )
@@ -379,13 +451,28 @@ function bindSwipe() {
       if (e.touches.length !== 1 || S.dragging) return end(false)
       const t = e.touches[0]
       dx = t.clientX - x0
+      dy = t.clientY - y0
       if (!axis) {
-        const dy = Math.abs(t.clientY - y0)
-        if (Math.max(Math.abs(dx), dy) < 10) return
-        if (Math.abs(dx) < dy * 1.4) return void (axis = 'off')
-        axis = 'h'
+        const ax = Math.abs(dx),
+          ay = Math.abs(dy)
+        if (upright && ay >= 4 && ay > ax * 1.4 && canPullV(dy)) {
+          // taken at once, before the phone starts its own scroll or reload
+          if (e.cancelable) e.preventDefault()
+          if (ay < 10) return
+          axis = 'v'
+        } else if (Math.max(ax, ay) < 10) return
+        else if (!side || ax < ay * 1.4) return void (axis = 'off')
+        else axis = 'h'
+        up = dy > 0
       }
       if (e.cancelable) e.preventDefault()
+      if (axis === 'v') {
+        // back past where it began: nothing is pulled
+        if (dy > 0 !== up) dy = 0
+        if (S.RM) return
+        pullTo(0, dy)
+        return ghost(dy ? treeSwipeTo() : null, 0, dy)
+      }
       // inside a section there is only the way back up, not the tab beside it
       const deep = depth() > 0,
         to = deep ? undefined : VIEWS[viewAt() + (dx < 0 ? 1 : -1)],
@@ -425,6 +512,7 @@ export function initScreens() {
     stepScreen(k === 'q' ? -1 : 1)
   })
   bindSwipe()
+  bindWheel()
   bindInputHints()
 }
 /** A day other than today is being opened: Play is today only, and Inventory/Stats have no plan day of their own. */
