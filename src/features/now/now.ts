@@ -52,6 +52,7 @@ import { addCount, typeOf } from '../../core/taskType'
 import { TYPE_META, counterOf } from '../taskMeta'
 import { DIAL_TICKS_SVG, bindRing, setTicks } from './dial'
 import { rearmRestAfterAdjust, rearmTimerForDuration, syncTabTitle } from './alerts'
+import { bindChoices, choicesHTML, momentNow, syncEndBar } from './ending'
 import { adjustHTML, adjustKey, bindAdjust, moreTime, paintNext } from './adjust'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe } from './swipeDone'
@@ -161,7 +162,8 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     '|' +
     (S.timer && S.timer.id === tid(c) ? (S.timer.run ? 'r' : 'p') : '-') +
     '|' +
-    (resting ? 'rest:' + S.rest!.kind + ':' + S.rest!.minutes + ':' + (S.rest!.rang ? 1 : 0) : 'act') +
+    (resting ? 'rest:' + S.rest!.kind + ':' + S.rest!.minutes + ':' : 'act:') +
+    momentNow() +
     (play ? '|play|' + adjustKey() : '|edit') +
     '|' +
     curLang() +
@@ -326,6 +328,9 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
   const i = info(c),
     rRem = restRemaining(r),
     over = isRestOver(r),
+    // nothing runs: the person chooses what comes next
+    ask = !!r.waiting || over,
+    acts = choicesHTML(over ? 'over' : 'choose', c),
     pct = restPct(r, rRem),
     rn = c.reps || rounds(c).n,
     rd = c.reps ? repsDoneOf(c) : roundsDone(c)
@@ -346,7 +351,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
       '<div class="card nowc mini resting' +
       (over ? ' over' : '') +
       '"><span class="crn"></span><span class="kind">&gt; ' +
-      (over ? tx('READY') : restTitle) +
+      (r.waiting ? tx('What next?') : over ? tx('READY') : restTitle) +
       '</span><b class="mt">' +
       (r.kind === 'rep'
         ? tx(c.reps ? 'set {n}/{m}' : 'round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn })
@@ -354,16 +359,17 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
       (r.kind === 'rep' ? '' : (c.ic ? esc(c.ic) + ' ' : '') + esc(i.t)) +
       '</b><span class="clock" id="rclock">' +
       fmt(rRem) +
-      '</span><button class="p" id="rGo" aria-label="' +
-      goLbl.replace('▶ ', '') +
-      '">▶ ' +
-      (r.kind === 'rep'
-        ? tx(c.reps ? 'Start set {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
-        : tx('Start')) +
-      '</button>' +
-      (over
-        ? ''
-        : '<button class="w" id="rPlus" aria-label="' +
+      '</span>' +
+      (ask
+        ? acts
+        : '<button class="p" id="rGo" aria-label="' +
+          goLbl.replace('▶ ', '') +
+          '">▶ ' +
+          (r.kind === 'rep'
+            ? tx(c.reps ? 'Start set {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
+            : tx('Start')) +
+          '</button>' +
+          '<button class="w" id="rPlus" aria-label="' +
           tx('Add 1 minute of rest') +
           '">+' +
           tx('{n} min', { n: 1 }) +
@@ -374,7 +380,8 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
       '<i class="mbar"><i id="rbar" style="width:' +
       pct.toFixed(1) +
       '%"></i></i></div>'
-    $('rGo').onclick = () => dismissRest(true)
+    bindChoices(el)
+    if ($('rGo')) $('rGo').onclick = () => dismissRest(true)
     if ($('rPlus')) $('rPlus').onclick = longerRest
     $('nowT').onclick = toggleNow
     return
@@ -388,17 +395,19 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     ' · ' +
     nextLbl +
     '</div><div class="setHero dot">' +
-    (over
-      ? tx('READY')
-      : r.kind === 'rep'
-        ? restTitle + ' · ' + Math.min(rd + 1, rn) + '/' + rn
-        : restTitle) +
+    (r.waiting
+      ? tx('What next?')
+      : over
+        ? tx('READY')
+        : r.kind === 'rep'
+          ? restTitle + ' · ' + Math.min(rd + 1, rn) + '/' + rn
+          : restTitle) +
     '</div><h2>' +
     (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
     esc(i.t) +
     '</h2><p class="det">' +
     (over
-      ? tx('Rest is over. Start when you’re ready.')
+      ? tx('Break is over')
       : r.kind === 'rep'
         ? tx(c.reps ? '{n} min rest between sets' : '{n} min break between rounds', { n: r.minutes })
         : (bDef && r.breakKind && r.breakKind !== 'break' ? tx(bDef.prompt) + ' · ' : '') +
@@ -409,24 +418,28 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     '</div><div class="rtrack"><i id="rbar" style="width:' +
     pct.toFixed(1) +
     '%"></i></div>' +
-    '<div class="adj"><button id="rPlus" aria-label="' +
-    tx('Add 1 minute of rest') +
-    '">+' +
-    tx('{n} min', { n: 1 }) +
-    '</button></div></div>' +
-    '<div class="acts"><button class="p w" id="rGo">' +
-    goLbl +
-    '</button>' +
-    (over ? '' : '<button class="w" id="rSkip">' + tx('End rest, start later') + '</button>') +
+    (ask
+      ? '</div><div class="acts">' + acts
+      : '<div class="adj"><button id="rPlus" aria-label="' +
+        tx('Add 1 minute of rest') +
+        '">+' +
+        tx('{n} min', { n: 1 }) +
+        '</button></div></div>' +
+        '<div class="acts"><button class="p w" id="rGo">' +
+        goLbl +
+        '</button><button class="w" id="rSkip">' +
+        tx('End rest, start later') +
+        '</button>') +
     '</div>' +
     '<div class="playFoot"><button id="pEdit">' +
     tx('edit plan') +
     '</button><button id="pAdd">' +
     tx('+ Add next') +
     '</button></div></div>'
-  $('rGo').onclick = () => dismissRest(true)
+  bindChoices(el)
+  if ($('rGo')) $('rGo').onclick = () => dismissRest(true)
   if ($('rSkip')) $('rSkip').onclick = () => dismissRest(false)
-  $('rPlus').onclick = longerRest
+  if ($('rPlus')) $('rPlus').onclick = longerRest
   $('pEdit').onclick = () => setMode('edit')
   $('pAdd').onclick = () => openAdd(spontaneousAfterId(D().items, c.id))
 }
@@ -776,6 +789,7 @@ export function renderNow() {
   if (onToday && S.rest && (!c || S.rest.itemId !== c.id || !d.startedAt)) stopRest()
   const resting = !!(onToday && isPlay() && S.rest && c && S.rest.itemId === c.id)
   const key = nowRenderKey(d, c, resting)
+  syncEndBar()
   if (el.dataset.key === key && !key.startsWith('pre|')) return paintNext()
   el.dataset.key = key
   fitScan(el)
@@ -867,6 +881,21 @@ export function renderNow() {
     doneLbl = isRep(c) && repsDoneOf(c) + 1 < (c.reps || 0) ? t('setDoneBtn') : t('doneBtn')
   if (!full()) renderMiniNow(el, c, rem, own, running, doneLbl)
   else renderFullNow(el, c, rem, own, running, doneLbl)
+  if (isPlay() && momentNow() === 'up') {
+    // its time is over: the choices take the place of the usual buttons
+    const card = q('.nowc', el)
+    card.classList.add('ended')
+    const html =
+        '<div class="acts endActs" role="group" aria-label="' +
+        esc(tx('What next?')) +
+        '">' +
+        choicesHTML('up', c) +
+        '</div>',
+      usual = card.querySelector('.acts')
+    if (usual) usual.insertAdjacentHTML('beforebegin', html)
+    else card.insertAdjacentHTML('beforeend', html)
+    bindChoices(card)
+  }
   if (isPlay()) addAdjust(el)
 }
 /** Under the card: changing the task going on and the next one, and "I'm behind". */

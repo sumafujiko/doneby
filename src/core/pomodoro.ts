@@ -35,6 +35,8 @@ export interface Pomo {
   warned?: boolean
   /** what it is for, if anything */
   task?: { id: string; name: string }
+  /** the phase that has just ended, while this one waits for a choice */
+  ended?: { phase: PomoPhase; round: number }
 }
 export type PomoEvent = 'warn' | 'focusEnd' | 'breakEnd'
 
@@ -73,6 +75,9 @@ export function readPomo(raw: unknown): Pomo | null {
     left: Math.max(0, Math.min(p.total, p.left)),
     ...(p.warned ? { warned: true } : {}),
     ...(task ? { task } : {}),
+    ...(p.ended && ['focus', 'short', 'long'].includes(p.ended.phase) && isNum(p.ended.round)
+      ? { ended: { phase: p.ended.phase, round: p.ended.round } }
+      : {}),
   }
 }
 
@@ -81,7 +86,19 @@ export const pomoLeft = (p: Pomo, now: number) => (p.endAt == null ? p.left : Ma
 /** Stopped in the middle, not just waiting to begin. */
 export const pomoPaused = (p: Pomo) => p.endAt == null && p.left < p.total
 
-export const startPomo = (p: Pomo, now: number): Pomo => (p.endAt == null ? { ...p, endAt: now + p.left } : p)
+export function startPomo(p: Pomo, now: number): Pomo {
+  if (p.endAt != null) return p
+  const { ended: _, ...rest } = p
+  return { ...rest, endAt: now + p.left }
+}
+/** Some minutes more of the phase that has just ended, from now. It counts as one round when it is over. */
+export const extendPomo = (p: Pomo, min: number, now: number): Pomo =>
+  p.ended
+    ? startPomo(
+        { ...p.ended, total: min * MIN, left: min * MIN, endAt: null, ...(p.task ? { task: p.task } : {}) },
+        now,
+      )
+    : p
 export const pausePomo = (p: Pomo, now: number): Pomo =>
   p.endAt == null ? p : { ...p, endAt: null, left: Math.max(1, p.endAt - now) }
 
@@ -99,9 +116,8 @@ export function skipPomo(p: Pomo, lens: PomoLens, now: number): Pomo {
 }
 
 /**
- * Bring the timer up to now. A break starts by itself the moment its focus round ended (also when nobody was
- * looking); after a break it waits, so focus always starts with a tap. Events come back in the order they happened; `at` is when
- * the last one was due.
+ * Bring the timer up to now. When a phase is over the next one waits to be started: nothing goes on by itself. `at` is
+ * when the last event was due.
  */
 export function tickPomo(
   p: Pomo,
@@ -111,12 +127,10 @@ export function tickPomo(
   const events: PomoEvent[] = []
   let at = now
   let cur = p
-  while (cur.endAt != null && cur.endAt <= now) {
-    const was = cur
-    const n = next(was, lens, true)
-    events.push(was.phase === 'focus' ? 'focusEnd' : 'breakEnd')
-    at = was.endAt!
-    cur = was.phase === 'focus' ? startPomo(n, at) : n
+  if (cur.endAt != null && cur.endAt <= now) {
+    events.push(cur.phase === 'focus' ? 'focusEnd' : 'breakEnd')
+    at = cur.endAt
+    cur = { ...next(cur, lens, true), ended: { phase: cur.phase, round: cur.round } }
   }
   if (cur.endAt != null && !cur.warned && cur.total > MIN && cur.endAt - now <= MIN) {
     at = cur.endAt - MIN

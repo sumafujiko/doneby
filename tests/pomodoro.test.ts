@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   POMO_DEFAULT,
+  extendPomo,
   newPomo,
   pausePomo,
   pomoDelays,
@@ -21,37 +22,40 @@ const L = POMO_DEFAULT
 const M = 60_000
 const T = 1_800_000_000_000
 
-test('25/5, and a long break of 15 after 4 rounds', () => {
+test('25/5, and a long break of 15 after 4 rounds; each phase waits to be started', () => {
   let now = T,
     p = startPomo(newPomo(L), now)
   const seen: string[] = []
   for (let i = 0; i < 5; i++) {
-    now = p.endAt!
-    let r = tickPomo(p, L, now)
-    seen.push(r.events.join() + ' ' + r.pomo.phase + ' ' + r.pomo.total / M)
-    now = r.pomo.endAt!
-    r = tickPomo(r.pomo, L, now)
-    seen.push(r.events.join() + ' ' + r.pomo.phase + ' ' + pomoRunning(r.pomo))
-    p = startPomo(r.pomo, now)
+    for (let k = 0; k < 2; k++) {
+      now = p.endAt!
+      const r = tickPomo(p, L, now)
+      assert.equal(pomoRunning(r.pomo), false)
+      assert.equal(pomoPaused(r.pomo), false)
+      seen.push(r.events.join() + ' ' + r.pomo.phase + ' ' + r.pomo.total / M)
+      p = startPomo(r.pomo, now)
+      assert.equal(p.ended, undefined)
+    }
   }
-  assert.deepEqual(seen.slice(0, 2), ['focusEnd short 5', 'breakEnd focus false'])
+  assert.deepEqual(seen.slice(0, 2), ['focusEnd short 5', 'breakEnd focus 25'])
   assert.equal(seen[6], 'focusEnd long 15')
   assert.equal(seen[8], 'focusEnd short 5') // the count starts again after the long break
 })
-test('the break starts when the focus round ended, not when the tab woke up', () => {
-  const p = startPomo(newPomo(L), T)
-  const r = tickPomo(p, L, T + 27 * M)
-  assert.deepEqual(r.events, ['focusEnd'])
-  assert.equal(pomoLeft(r.pomo, T + 27 * M), 3 * M)
-})
-test('a tab asleep through round and break wakes up waiting for the next focus', () => {
+test('a round that ended long ago: its break has not begun by itself', () => {
   const r = tickPomo(startPomo(newPomo(L), T), L, T + 8 * 60 * M)
-  assert.deepEqual(r.events, ['focusEnd', 'breakEnd'])
-  assert.equal(r.pomo.phase, 'focus')
-  assert.equal(r.pomo.round, 1)
-  assert.equal(pomoRunning(r.pomo), false)
-  assert.equal(pomoPaused(r.pomo), false)
-  assert.equal(r.at, T + 30 * M)
+  assert.deepEqual(r.events, ['focusEnd'])
+  assert.deepEqual([r.pomo.phase, r.pomo.round, r.pomo.endAt], ['short', 1, null])
+  assert.deepEqual(r.pomo.ended, { phase: 'focus', round: 0 })
+  assert.equal(r.at, T + 25 * M)
+  assert.deepEqual(tickPomo(r.pomo, L, T + 9 * 60 * M).events, [])
+  assert.deepEqual(readPomo(JSON.parse(JSON.stringify(r.pomo))), r.pomo)
+})
+test('+10 min goes on with the round that ended, which still counts once', () => {
+  const r = tickPomo(startPomo(newPomo(L), T), L, T + 25 * M),
+    more = extendPomo(r.pomo, 10, T + 26 * M)
+  assert.deepEqual([more.phase, more.round, more.endAt], ['focus', 0, T + 36 * M])
+  const end = tickPomo(more, L, T + 36 * M).pomo
+  assert.deepEqual([end.phase, end.round], ['short', 1])
 })
 test('one warning, a minute before the end; none for a one-minute phase', () => {
   let p = startPomo(newPomo(L), T)

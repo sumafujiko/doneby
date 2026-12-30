@@ -69,9 +69,25 @@ async function staleWhileRevalidate(req, e) {
 // doneby sends what it says; a tap is written down first (IndexedDB), then an open doneby is told. If none takes it
 // within a moment, the notification is brought up to date here, and doneby applies the tap when it is next opened.
 const NOTE = 'doneby-now'
+// how many buttons this system shows; the choices come in the order of importance, and a tap on the text opens the rest
+const MAX = (self.Notification && Notification.maxActions) || 2
 
 self.addEventListener('message', e => {
-  if (e.data && e.data.type === 'doneby-note') e.waitUntil(showNote(e.data.state, e.data.alert))
+  const d = e.data
+  if (d && d.type === 'doneby-note') e.waitUntil(showNote(d.state, d.alert))
+  // the Pomodoro timer's question, on a notification of its own
+  if (d && d.type === 'doneby-pomo')
+    e.waitUntil(
+      self.registration.showNotification(d.title, {
+        tag: 'doneby-pomo',
+        body: d.body,
+        icon: './icons/icon-192.png',
+        renotify: true,
+        requireInteraction: true,
+        actions: d.acts.slice(0, MAX),
+        data: { pomo: true },
+      }),
+    )
 })
 
 const clock = t => {
@@ -83,17 +99,27 @@ function showNote(state, alert) {
   const now = state && state.tasks[0],
     w = state && state.w,
     lines = []
+  // a break that ended while doneby was closed
+  if (state && state.m === 'rest' && state.rest <= Date.now()) state = { ...state, m: 'over' }
   if (now) {
-    const resting = state.rest > Date.now()
+    const resting = state.m === 'rest',
+      ahead = resting || ((state.m === 'choose' || state.m === 'over') && !state.acts[state.m].includes('done'))
     if (resting) lines.push(w.rest.replace('{t}', clock(state.rest)))
-    lines.push((resting ? w.next : w.now) + ': ' + now.t)
+    if (state.m !== 'run' && !resting && !alert) lines.push(w.what)
+    lines.push((ahead ? w.next : w.now) + ': ' + now.t)
     const after = state.tasks[1]
-    if (after && !resting) lines.push(w.next + ': ' + after.t + (state.guess ? '' : ' ' + clock(after.at)))
+    if (after && !ahead) lines.push(w.next + ': ' + after.t + (state.guess ? '' : ' ' + clock(after.at)))
   }
   const by = state && w.by.replace('{t}', (state.guess ? '~' : '') + clock(state.fin))
   if (alert) lines.unshift(...[alert.body, by].filter(Boolean))
-  const done = now && { action: 'done', title: w.done },
-    more = now && { action: 'more', title: w.more.replace('{n}', now.n) }
+  const label = a =>
+    a === 'done'
+      ? now.dl
+      : a === 'more'
+        ? w.more.replace('{n}', state.m === 'rest' || state.m === 'over' ? 10 : now.n)
+        : a === 'break'
+          ? w.brk
+          : w.go
   return self.registration.showNotification(alert ? alert.title : by, {
     tag: NOTE,
     body: lines.join('\n'),
@@ -101,7 +127,7 @@ function showNote(state, alert) {
     silent: !alert,
     renotify: !!alert,
     requireInteraction: !!state,
-    actions: now ? (state.rest > Date.now() ? [{ action: 'go', title: w.go }, more] : [done, more]) : [],
+    actions: now ? state.acts[state.m].slice(0, MAX).map(a => ({ action: a, title: label(a) })) : [],
     data: state,
   })
 }
@@ -128,6 +154,12 @@ async function onTaps(mode, run) {
 }
 
 async function tapped(state, action) {
+  if (state.pomo) {
+    await onTaps('readwrite', s => s.add({ a: action, id: '', date: '', at: Date.now() }))
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    for (const c of all) c.postMessage({ type: 'doneby-tap' })
+    return
+  }
   const now = state.tasks[0],
     at = Date.now()
   const key = await onTaps('readwrite', s => s.add({ a: action, id: now.id, date: state.date, at }))
@@ -138,21 +170,42 @@ async function tapped(state, action) {
     // taken: the open doneby has already updated the notification
     if (!(await onTaps('readonly', s => s.count(key)))) return
   }
-  const next = { ...state, guess: true, rest: 0, tasks: state.tasks.map(t => ({ ...t })) }
-  if (action === 'more') next.fin += now.n * now.left * 60000
+  const next = { ...state, guess: true, w: { ...state.w }, tasks: state.tasks.map(t => ({ ...t })) },
+    t = next.tasks[0],
+    resting = state.m === 'rest' || state.m === 'over'
+  if (action === 'more') {
+    if (resting) next.rest = Math.max(state.rest, at) + 600000
+    else next.fin += now.n * now.left * 60000
+    next.m = resting ? 'rest' : 'run'
+  }
+  if (action === 'break') {
+    next.rest = at + t.brk * 60000
+    next.m = 'rest'
+  }
+  if (action === 'go') next.m = 'run'
   if (action === 'done') {
-    const t = next.tasks[0]
+    // done is done; whether a break or the next one comes now is up to the person
+    next.m = 'choose'
+    next.acts = { ...state.acts, choose: ['break', 'go'], over: ['go', 'more'] }
     if (t.left > 1) {
       t.left--
       t.t = t.name + ' ' + (t.of - t.left + 1) + '/' + t.of
-    } else next.tasks.shift()
+      t.brk = t.srest || t.brk
+      next.w.go = next.w.goSet
+    } else {
+      next.tasks.shift()
+      next.w.go = next.w.goNext
+    }
   }
-  if (next.tasks.length) return showNote(next)
+  if (next.m !== 'rest') next.rest = 0
+  // one that only came to ask is gone once time runs again
+  if (next.tasks.length && !(next.once && (next.m === 'run' || next.m === 'rest'))) return showNote(next)
   for (const n of await self.registration.getNotifications({ tag: NOTE })) n.close()
 }
 
 self.addEventListener('notificationclick', e => {
   const state = e.notification.data
+  if (e.action && state && state.pomo) e.notification.close()
   if (e.action && state) return e.waitUntil(tapped(state, e.action))
   // a tap on the text opens doneby; the quiet one stays
   if (e.notification.tag !== NOTE || !state) e.notification.close()

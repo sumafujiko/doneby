@@ -129,7 +129,7 @@ export const clearTimer = () => {
 }
 export const writeRest = () => {
   if (S.preview || S.onboardingReplay) return
-  if (S.rest) onlyOne('task')
+  if (S.rest && !S.rest.waiting) onlyOne('task')
   if (S.rest && S.rest.date === LIVE_DATE) writeJSON(REST, S.rest)
   else if (!S.rest) removeKey(REST)
 }

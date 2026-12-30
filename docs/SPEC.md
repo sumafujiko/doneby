@@ -18,7 +18,8 @@ This is the source of truth for how doneby should behave and look. It was writte
   - The NOW card is one compact line while planning; ▾ opens the full card.
 - **Four screens (built):** Edit, Play, List, Stats, side by side, with Play as home (`features/screens`, `S.screen`, kept in memory only). Swipe between them, click the tabs, or press Q and E. A swipe that starts on a task, a slider or a drag handle acts on that; the outer 24px of the screen belong to Android's back gesture, and back from another screen goes to Play. Play is today only; the day navigation is in Edit. The top bar holds the logo with the done-by time, Collection, Stats and the account, and is always on top.
 - **Play's first view:** the done-by time, what is now and what is next, big and centred. Changing the plan is one button; finished tasks are folded behind *show n earlier*.
-- **Notification (opt-in, per device):** one quiet notification with done by, now and next, and *Done* and *+10 min* on it (`features/now/notify.ts`, `public/sw.js`). It is updated in place. A tap is written down first (`doneby-taps` in IndexedDB), so it also counts when doneby is closed; it is applied at the next open, at the time of the tap. No server: alerts can't arrive once the phone has put doneby to sleep, and the app says so.
+- **When something ends, you choose:** a task's time, a finished task or set, a focus round, a break. The NOW card, a bar at the bottom on the other screens, and the notification offer the same choices, only those that make sense right then (`src/core/ending.ts`): *Task complete*, *+10 min*, *Start break*, *Start next task*. Nothing moves on by itself, and the question is still there after a reload. Phones show about two notification buttons; tapping its text opens doneby for the rest.
+- **Notification (opt-in, per device):** one quiet notification with done by, now and next, and the choices of the moment on it (`features/now/notify.ts`, `public/sw.js`). It is updated in place. A tap is written down first (`doneby-taps` in IndexedDB), so it also counts when doneby is closed; it is applied at the next open, at the time of the tap. No server: alerts can't arrive once the phone has put doneby to sleep, and the app says so.
 - **Colour:** the mark in the logo steps through the accents. Play has backgrounds (`Settings.playBg`), one that follows the time of day, and *true black*, which makes the whole app black.
 - **Controller:** `features/pad`. L1/R1 screens, D-pad or left stick focus, A select, B back, Y +10 min, Start settings, right stick scroll. Hints show only while it is being used.
 - **Play mode** (designed Dec 2026; the lock and the switch are built, the items below are not all built): the live day.
@@ -28,7 +29,7 @@ This is the source of truth for how doneby should behave and look. It was writte
   - **Changing the plan while playing** (`features/now/adjust.ts`): under the NOW card, the task going on and the next one each have more time, *Later* (one place), *Skip today* and *Optional*. **I'm behind** (`core/behind.ts`) suggests what could go: grey first (after the must-dos), then blue, purple only if that isn't enough, never gold or an appointment. It shows the new done-by time and changes nothing until accepted. Each change has an Undo.
   - **Gym-style reps** (cards with reps, like Reading 3×25):
     - The NOW card shows **SET 2/3** in the big Doto font, with the rep blocks underneath lighting up as you go.
-    - **Set done** starts a **rest countdown** (the break length). When it ends, you tap **Go** to start the next set; it doesn't start by itself.
+    - **Set done** asks what next: *Start break* (a rest countdown) or the next set. Neither starts by itself, and when the rest is over you choose again.
   - **Still open:**
     - Where a spontaneous card goes (right after the current one?).
     - How long *edit plan* stays unlocked.
@@ -132,7 +133,7 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 **Timer:** a HUD dial with a 60-minute face. Clicking the dial sets the length but **does not start** the timer; a separate button starts it.
 
 **Pomodoro:** the button on Play opens it, with or without a plan. 25 minutes of focus, 5 of break, and a long break of 15 after 4 rounds; all four numbers are editable (`Settings.pomo`).
-- It is a timer without a plan. Tasks have their own rounds: a `clock` task longer than one focus round pauses itself for the breaks set here, and those breaks count in the finish time. A task with sets uses its sets as rounds. `open` and `fill` tasks have none.
+- It is a timer without a plan. Tasks have their own rounds: a `clock` task longer than one focus round stops after each round and offers the break set here, and those breaks count in the finish time. A task with sets uses its sets as rounds. `open` and `fill` tasks have none.
 - Only one timer runs: starting one pauses the other.
 
 **Kinds of time** (`Item.kind`, `core/kind.ts`): `clock` has a fixed length. `open` counts up, is never late, and learns its length from the last five trusted times (`core/learn.ts`). `fill` takes the time up to the next fixed task, the end of its part of the day, or bed. A task without a kind works as before.
@@ -140,7 +141,7 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 **Parts of the day** (`Day.blocks`): each can have its own done-by. Tasks in free time start out grey, so they never move the big number. While open tasks remain the digits are outlined and show a ± range.
 
 **Real time** (`core/events.ts`, `docs/DATA.md`): every play, pause and finish is written down. A task's time is what was played, never the gap since the last task. A `clock` task that ran well over (5 minutes and 1.4 times) asks once what happened; with no answer its time is unsure and stays out of averages.
-- A break starts by itself the moment the focus round ends. After a break it waits for a tap.
+- Nothing starts by itself: after a focus round you choose *Start break* or *+10 min*, after a break the next round or *+10 min*.
 - One minute before the end of a round or break there is a chime and a notification, and at the end an alarm and a notification.
 - The countdown shows in the tab title and in the top bar. It is counted from timestamps, and a worker keeps it ticking in a background tab. A round that ended while doneby was closed is caught up quietly.
 

@@ -14,6 +14,8 @@ export interface RestState {
   /** Optional recovery type for card breaks (stretch, water, air, eyes). */
   breakKind?: BreakKind
   startedAt: number
+  /** Not running: the person is being asked whether to start this break or go on (core/ending.ts). */
+  waiting?: boolean
   /** True once the 1-minute warning alert has fired. */
   warned?: boolean
   /** True once the countdown reached 0 and played its chime. */
@@ -44,6 +46,7 @@ export interface RunSnapshotItem {
 
 /** Milliseconds remaining in a rest countdown (<= 0 once time is up). */
 export function restRemaining(r: RestState, now = Date.now()): number {
+  if (r.waiting) return r.minutes * 60000
   return r.minutes * 60000 - Math.max(0, now - r.startedAt)
 }
 
@@ -117,6 +120,9 @@ export function spontaneousAfterId(items: Item[], currentId?: string): string | 
   const hit = items.find(i => i.id === currentId && i.status === 'todo')
   return hit ? hit.id : undefined
 }
+
+/** The same break, asked about first instead of started. */
+export const asked = (r: RestState | null): RestState | null => r && { ...r, waiting: true }
 
 /** Reset today's start/plan clock back to "not started", keeping all tasks, done items, and completed reps. */
 export function resetDayClock(d: Pick<Day, 'startedAt' | 'plannedEnd' | 'planStart' | 'items'>): void {

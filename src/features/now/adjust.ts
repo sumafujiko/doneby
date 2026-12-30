@@ -7,6 +7,7 @@ import {
   D,
   bedOf,
   cur,
+  elapsed,
   finishIf,
   gap,
   inRep,
@@ -191,6 +192,8 @@ const ACTIONS = {
         ' · ' +
         tx('done by {t}', { t: hm(finishIf().tasks) }),
       () => {
+        // its time is over already: the minutes count from now
+        if (S.timer && S.timer.id === tid(it)) it.m = Math.max(it.m, Math.ceil(elapsed() / 60_000))
         it.m += n
         if (tOf(it) && inRep(it)) rearmTimerForDuration(it.m)
       },

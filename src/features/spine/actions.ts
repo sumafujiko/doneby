@@ -1,7 +1,7 @@
 // Doing things to cards: done, reps, undo, the timer.
 import type { Item } from '../../core/types'
-import { D, DATE, cur, gap, isPlay, isRep, liveDay, rest, tOf, tid } from '../../core/plan'
-import { makeBreakRest, makeRepRest, resetDayClock, type RestState } from '../../core/play'
+import { D, DATE, cur, gap, isPlay, isRep, isViewingToday, liveDay, rest, tOf, tid } from '../../core/plan'
+import { asked, makeBreakRest, makeRepRest, resetDayClock, type RestState } from '../../core/play'
 import { nextRep, tapRep, type RepResult } from '../../core/reps'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, save, writeRest, writeTimer } from '../../core/store'
@@ -93,6 +93,13 @@ export function dismissRest(startNextTimer = false) {
   syncTabTitle()
   render()
 }
+/** A task of the running day is finished: ask whether to take the break or start the next one. Nothing starts by itself. */
+function askNext() {
+  const c = cur()
+  if (c && (isPlay() || (isViewingToday() && D().startedAt)))
+    startRest(asked(makeBreakRest(DATE, c, gap()) ?? makeBreakRest(DATE, { ...c, gb: 5 }, 5)))
+  else stopRest()
+}
 export function markDone(it: Item) {
   const before = xpBeforeComplete(it)
   S.justDone.add(it.id)
@@ -107,7 +114,7 @@ export function markDone(it: Item) {
     it.startAt = null
   }
   if (wasCur || tOf(it)) stopTimer()
-  if (wasCur && isPlay()) startRest(makeBreakRest(DATE, cur(), gap()))
+  if (wasCur) askNext()
   else stopRest()
   save()
   render()
@@ -144,10 +151,9 @@ export function repDone(it: Item) {
   if (r === 'none' || r === 'locked') return
   if (r === 'completed') {
     finishRead(it)
-    if (isPlay()) startRest(makeBreakRest(DATE, cur(), gap()))
-    else stopRest()
-  } else if (isPlay()) {
-    startRest(makeRepRest(DATE, it, rest(it)))
+    askNext()
+  } else if (isPlay() || (isViewingToday() && D().startedAt)) {
+    startRest(asked(makeRepRest(DATE, it, rest(it))))
   } else {
     stopRest()
   }

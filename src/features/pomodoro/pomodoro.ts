@@ -3,6 +3,7 @@
 // the tab title in features/now/alerts.ts.
 import {
   POMO_LIMITS,
+  extendPomo,
   newPomo,
   pausePomo,
   pomoDelays,
@@ -23,7 +24,8 @@ import { S } from '../../core/state'
 import { POMO, loadPomo, saveSet, writePomo } from '../../core/store'
 import { $, esc, q } from '../../core/util'
 import { beep, unlockAudio, warnChime } from '../../fx/sound'
-import { checkAlertsAndTitle, fmtClock, sendNotification } from '../now/alerts'
+import { checkAlertsAndTitle, fmtClock, plainNote, sendNotification } from '../now/alerts'
+import { pomoNote } from '../now/notify'
 import { tx } from '../settings/lang'
 import { isPopoverOpen, popoverBox, togglePopover } from '../sheets/popover'
 
@@ -56,19 +58,38 @@ function announce(e: PomoEvent, p: Pomo) {
   if (e === 'warn') {
     warnChime()
     if (p.phase === 'focus')
-      sendNotification(tx('1 min of focus left'), name || tx('Then a break, by itself'), tag + '-w')
+      sendNotification(tx('1 min of focus left'), name || tx('Then you choose what’s next'), tag + '-w')
     else sendNotification(tx('1 min of break left'), name || tx('Focus is up next'), tag + '-w')
-  } else if (e === 'focusEnd') {
-    beep(2)
-    sendNotification(
-      tx(p.phase === 'long' ? 'Long break: {n} min' : 'Break: {n} min', { n: p.total / 60_000 }),
-      tx('Focus round done. The break is already running.'),
-      tag,
-    )
   } else {
-    beep(3)
-    sendNotification(tx('Break is over'), tx('Tap Start when you’re ready to focus'), tag)
+    beep(e === 'focusEnd' ? 2 : 3)
+    const ask = pomoAsk()!
+    void pomoNote(ask).then(ok => ok || plainNote(ask.title, tx('What next?'), tag))
   }
+}
+
+/** What to choose from once a phase is over, else null. */
+export function pomoAsk() {
+  const p = S.pomo
+  if (!p?.ended || pomoRunning(p)) return null
+  return {
+    key: 'pomo|' + p.ended.phase + p.round + p.total,
+    title: p.ended.phase === 'focus' ? tx('Focus round done') : tx('Break is over'),
+    acts: [
+      {
+        a: 'go',
+        label: p.phase === 'focus' ? tx('Start focus') : tx('Start break'),
+        run: () => pomoTap('go'),
+      },
+      { a: 'more', label: tx('+{n} min', { n: 10 }), run: () => pomoTap('more') },
+    ],
+  }
+}
+/** One of those was chosen, here or on the notification (`at`: when). */
+export function pomoTap(a: string, at = Date.now()) {
+  const p = S.pomo
+  if (!p?.ended) return
+  unlockAudio()
+  set(a === 'more' ? extendPomo(p, 10, at) : startPomo(p, at))
 }
 
 /** Once a second, and from the background wake-ups: move on when a phase is over, warn, repaint. */
@@ -156,6 +177,9 @@ function paintPanel() {
       ? '❚❚ ' + esc(tx('Pause'))
       : '▶ ' + esc(paused ? tx('Resume') : focus ? tx('Start focus') : tx('Start break'))) +
     '</button>' +
+    (S.pomo?.ended
+      ? '<button type="button" id="pmMore">' + esc(tx('+{n} min', { n: 10 })) + '</button>'
+      : '') +
     (S.pomo
       ? '<button type="button" id="pmSkip">' +
         esc(tx(focus ? 'To the break' : 'Skip the break')) +
@@ -187,6 +211,7 @@ function paintPanel() {
         '</p>'
       : '')
   $('pmGo').onclick = () => (run ? set(pausePomo(p, Date.now())) : go(p))
+  if (S.pomo?.ended) $('pmMore').onclick = () => pomoTap('more')
   if (S.pomo) {
     $('pmSkip').onclick = () => set(skipPomo(p, lens(), Date.now()))
     $('pmStop').onclick = () => set(null)

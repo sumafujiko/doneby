@@ -1,8 +1,9 @@
-// The one notification: when you are done, what is now and what is next, with "Done" and "+10 min" on it. Opt-in, per
-// device. The service worker (public/sw.js) shows the taps: it writes each one down first, then tells an open doneby.
+// The one notification: when you are done, what is now and what is next, with the choices that make sense right now
+// (core/ending.ts). Opt-in, per device; when a task or a break ends the choices come without it too. The service worker (public/sw.js) shows the taps: it writes each one down first, then tells an open doneby.
 // If none answers, it updates the notification by itself, and what was written down is applied here at the next open,
 // at the time of the tap.
 import { takeTapped } from '../../core/noteQueue'
+import { CHOICES, type Choice, type Moment } from '../../core/ending'
 import {
   cur,
   finishIf,
@@ -12,21 +13,21 @@ import {
   liveDay,
   LIVE_DATE,
   project,
+  rest,
   title,
   todo,
 } from '../../core/plan'
-import { isRestOver } from '../../core/play'
 import { repsDoneOf } from '../../core/reps'
 import { S } from '../../core/state'
-import { loadDay, writeDay, writeRest, writeTimer } from '../../core/store'
+import { loadDay, writeDay } from '../../core/store'
 import { hm } from '../../core/time'
 import type { Item } from '../../core/types'
-import { render } from '../render'
+import { pomoTap, type pomoAsk } from '../pomodoro/pomodoro'
 import { tx } from '../settings/lang'
-import { dismissRest, markDone, repDone, stopRest } from '../spine/actions'
+import { stopRest } from '../spine/actions'
 import { showNote } from '../spine/rowfx'
-import { moreTime } from './adjust'
-import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
+import { goToToday } from '../spine/scale'
+import { breakMin, choiceLabel, choicesNow, choose, momentNow } from './ending'
 
 const KEY = 'dp-notify',
   TAG = 'doneby-now'
@@ -34,7 +35,7 @@ const KEY = 'dp-notify',
 const AHEAD = 8
 
 interface Tap {
-  a: 'done' | 'more' | 'go'
+  a: Choice | 'p-go' | 'p-more'
   id: string
   date: string
   at: number
@@ -91,16 +92,19 @@ async function close() {
 
 /** What it says now, or null when there is nothing to say. */
 function content() {
-  const c = cur()
-  if (!liveDay().startedAt || !c) return null
+  const c = cur(),
+    m = momentNow()
+  if (!m || !c) return null
   const p = project(),
-    resting = !!S.rest && S.rest.date === LIVE_DATE && S.rest.itemId === c.id && !isRestOver(S.rest),
     name = (it: Item) =>
       title(it) + (isRep(it) ? ' ' + Math.min(it.reps!, repsDoneOf(it) + 1) + '/' + it.reps : '')
   return {
     date: LIVE_DATE,
     fin: finishIf().tasks,
-    rest: resting ? S.rest!.startedAt + S.rest!.minutes * 60_000 : 0,
+    m,
+    rest: m === 'rest' ? S.rest!.startedAt + S.rest!.minutes * 60_000 : 0,
+    /** what can be chosen: now, and at the moments a tap may lead to while doneby is closed */
+    acts: { ...CHOICES, [m]: choicesNow(m, c) } as Record<Moment, Choice[]>,
     tasks: todo()
       .slice(0, AHEAD)
       .map(it => ({
@@ -110,6 +114,9 @@ function content() {
         n: isRep(it) ? 5 : 10,
         left: isRep(it) ? it.reps! - repsDoneOf(it) : 1,
         name: title(it),
+        dl: choiceLabel('done', it),
+        brk: it === c && S.rest?.waiting ? S.rest.minutes : breakMin(it),
+        srest: isRep(it) ? rest(it) : 0,
         of: isRep(it) ? it.reps! : 0,
       })),
     // the words, so that the service worker speaks the same language
@@ -118,8 +125,11 @@ function content() {
       now: tx('now'),
       next: tx('next'),
       rest: tx('Break until {t}'),
-      done: tx('Done'),
-      go: tx('Start'),
+      go: choiceLabel('go', c),
+      goNext: tx('Start next task'),
+      goSet: tx('Start next set'),
+      brk: tx('Start break'),
+      what: tx('What next?'),
       more: tx('+{n} min'),
     },
   }
@@ -141,6 +151,7 @@ export function syncNote(alert?: { title: string; body: string }) {
   }
   const minute = (t: number) => Math.floor(t / 60_000),
     next = [
+      c.m,
       minute(c.fin),
       minute(c.rest),
       ...c.tasks.slice(0, 2).map(t => t.t + t.n),
@@ -155,6 +166,27 @@ export function syncNote(alert?: { title: string; body: string }) {
 /** A timer or a round is over: the same notification says so, once, with a sound. */
 export const alertNote = (title: string, body: string) => syncNote({ title, body })
 
+/** Something ended and the lasting notification is off: ask on one of its own, with the same choices. False: it can't. */
+export async function askNote(title: string, body: string): Promise<boolean> {
+  const r = await reg(),
+    state = isViewingToday() ? content() : null
+  if (!r?.active || !state) return false
+  r.active.postMessage({ type: 'doneby-note', state: { ...state, once: true }, alert: { title, body } })
+  return true
+}
+/** The Pomodoro timer's own question. False: this browser can't show buttons. */
+export async function pomoNote(ask: NonNullable<ReturnType<typeof pomoAsk>>): Promise<boolean> {
+  const r = await reg()
+  if (!r?.active || typeof Notification === 'undefined' || Notification.permission !== 'granted') return false
+  r.active.postMessage({
+    type: 'doneby-pomo',
+    title: ask.title,
+    body: tx('What next?'),
+    acts: ask.acts.map(x => ({ action: 'p-' + x.a, title: x.label })),
+  })
+  return true
+}
+
 async function show(state: ReturnType<typeof content>, alert?: { title: string; body: string }) {
   const r = await reg()
   // the service worker builds it, so that it looks the same with doneby open or closed
@@ -166,22 +198,34 @@ let busy = false
 export async function takeTaps() {
   if (busy) return
   busy = true
+  let n = 0
   try {
-    for (const x of (await takeTapped()) as Tap[]) apply({ ...x, at: Math.min(x.at, Date.now()) })
+    for (const x of (await takeTapped()) as Tap[]) {
+      apply({ ...x, at: Math.min(x.at, Date.now()) })
+      n++
+    }
   } finally {
     busy = false
   }
   sig = ''
-  syncNote()
+  if (notifyOn() || !n) return syncNote()
+  // only asked because something ended: it stays while there is something to choose, and is gone once time runs again
+  const m = momentNow(),
+    state = m && m !== 'run' && m !== 'rest' ? content() : null
+  if (state) (await reg())?.active?.postMessage({ type: 'doneby-note', state: { ...state, once: true } })
+  else await close()
 }
 
 function apply(x: Tap) {
+  if (x.a === 'p-go' || x.a === 'p-more') return pomoTap(x.a.slice(2), x.at)
   const today = x.date === LIVE_DATE
+  // it was about today, and what comes next shows there
+  if (today && !isViewingToday()) goToToday()
   // doneby shows another day: change only what was tapped, in its own day
   if (!today || !isViewingToday()) {
     const d = today ? liveDay() : loadDay(x.date),
       it = d?.items.find(i => i.id === x.id)
-    if (!d || !it || it.status !== 'todo' || x.a === 'go') return
+    if (!d || !it || it.status !== 'todo' || x.a === 'go' || x.a === 'break') return
     if (x.a === 'more') it.m += isRep(it) ? 5 : 10
     else {
       if (isRep(it)) it.repsDone = repsDoneOf(it) + 1
@@ -194,33 +238,10 @@ function apply(x: Tap) {
     }
     return writeDay(x.date, d)
   }
-  const it = liveDay().items.find(i => i.id === x.id)
-  if (!it || it.status !== 'todo') return
-  if (x.a === 'more') return moreTime(it)
-  if (x.a === 'go') {
-    if (cur()?.id !== it.id) return
-    dismissRest(true)
-    if (S.timer?.run) {
-      S.timer.run = x.at
-      writeTimer()
-    }
-    return render()
-  }
-  const snap = snapshotForUndo(it)
-  if (isRep(it)) repDone(it)
-  else markDone(it)
-  // tapped a while ago: everything counts from then
-  const done = (it.status as string) === 'done'
-  if (done) it.doneAt = x.at
-  if (S.rest) {
-    S.rest.startedAt = x.at
-    if (isRestOver(S.rest)) stopRest()
-    else writeRest()
-  }
-  writeDay(LIVE_DATE, liveDay())
-  S.rowCache.clear()
-  render()
-  if (done) showPlayDoneUndo(it, snap, true)
+  // only for the task it was about: another one may be going on by now
+  if (cur()?.id !== x.id) return
+  choose(x.a, x.at)
+  if (x.a === 'done' && S.rest?.waiting) S.rest.startedAt = x.at
 }
 
 export function initNotify() {

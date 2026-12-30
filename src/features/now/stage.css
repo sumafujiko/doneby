@@ -170,4 +170,84 @@
   body.play .nowc.readyPlay .kit {
     justify-content: center;
   }
+
+  /* its time is over: the choices take the place of Done and +10 */
+  .nowc.ended > #done,
+  .nowc.ended > #more10,
+  .nowc.ended > .acts:not(.endActs) > #done {
+    display: none;
+  }
+  .nowc .endActs {
+    grid-column: 1 / -1;
+    flex-basis: 100%;
+    width: 100%;
+    margin-top: 10px;
+  }
+  .nowc .endActs button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  /* the big card: the choices sit right under the dial, and Pause and Skip under them */
+  .nowc.ended:not(.mini) > .endActs {
+    grid-area: a;
+  }
+  .nowc.ended:not(.mini) > .acts:not(.endActs) {
+    grid-area: auto / 1 / auto / -1;
+    margin-top: 0;
+  }
+  /* the same question on the other screens */
+  #endBar {
+    position: fixed;
+    z-index: 88;
+    left: 50%;
+    bottom: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 4px 8px;
+    width: min(460px, calc(100vw - 24px));
+    padding: 8px 8px 10px 14px;
+    translate: -50% 0;
+    border: 1px solid var(--acc);
+    background: var(--sf);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+    font:
+      700 13px/1.3 'Space Mono',
+      monospace;
+  }
+  #endBar b {
+    overflow-wrap: anywhere;
+  }
+  #endBar .x {
+    min-height: 44px;
+    background: none;
+    color: var(--mut);
+    font-size: 18px;
+  }
+  #endBar .ebActs {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-right: 6px;
+  }
+  #endBar .ebActs button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+  }
+  #endBar .ebActs .p {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+  body.asking .snipToast {
+    bottom: 140px;
+  }
+  body.asking .fab {
+    visibility: hidden;
+  }
 }

@@ -13,7 +13,6 @@ import {
   fillOf,
   info,
   isOpenTask,
-  isPlay,
   isViewingToday,
   liveDay,
   rounds,
@@ -24,7 +23,7 @@ import {
 import { countsUp } from '../../core/kind'
 import { usualOf } from '../../core/learn'
 import { moduleIdOf } from '../../core/modules'
-import { isRestOver, makeRoundRest, restRemaining } from '../../core/play'
+import { asked, isRestOver, makeRoundRest, restRemaining } from '../../core/play'
 import { S } from '../../core/state'
 import { writeRest, writeTimer } from '../../core/store'
 import { hmin, pad } from '../../core/time'
@@ -33,7 +32,8 @@ import { beep, ding, warnChime } from '../../fx/sound'
 import { pomoSchedule, pomoTitle, tickPomodoro } from '../pomodoro/pomodoro'
 import { tx } from '../settings/lang'
 import { showNote } from '../spine/rowfx'
-import { alertNote, notifyOn, syncNote } from './notify'
+import { alertNote, askNote, notifyOn, syncNote } from './notify'
+import { syncEndBar } from './ending'
 
 export const fmtClock = (ms: number) => {
   const neg = ms < 0,
@@ -54,6 +54,15 @@ export function setAlertRenderHook(fn: () => void) {
 export function sendNotification(title: string, body: string, tag: string) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
   if (notifyOn()) return alertNote(title, body)
+  plainNote(title, body, tag)
+}
+/** Something ended: the same, with the choices on it whether or not the lasting notification is on. */
+function sendChoice(title: string, body: string, tag: string) {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+  if (notifyOn()) return alertNote(title, body)
+  void askNote(title, body).then(ok => ok || plainNote(title, body, tag))
+}
+export function plainNote(title: string, body: string, tag: string) {
   try {
     const n = new Notification(title, { body, tag })
     n.onclick = () => {
@@ -129,8 +138,8 @@ export function syncTabTitle() {
       fmt: fmtClock,
     })
   } else if (
-    isPlay() &&
     S.rest &&
+    !S.rest.waiting &&
     S.rest.date === LIVE_DATE &&
     lc &&
     S.rest.itemId === lc.id &&
@@ -152,7 +161,7 @@ const nudgeAt = (it: Item) => {
   return u ? u.usual * 2 : 60
 }
 /** When the running task's sound comes, ms on its timer, or null for none (free time until bed). */
-function goalMs(it: Item): number | null {
+export function goalMs(it: Item): number | null {
   if (it.kind === 'open' && countsUp(it)) return nudgeAt(it) * 60000
   if (it.kind === 'fill' && countsUp(it)) {
     const f = fillOf(it)
@@ -160,7 +169,7 @@ function goalMs(it: Item): number | null {
   }
   return it.m * 60000
 }
-/** A focus round is over: its break starts by itself. */
+/** A focus round is over: its clock stops, and the person chooses the break or the next round. */
 function roundTurn(it: Item) {
   const r = rounds(it),
     done = roundsDone(it)
@@ -170,12 +179,12 @@ function roundTurn(it: Item) {
   S.timer.rounds = Math.min(r.n - 1, Math.floor(S.timer.acc / (r.focus * 60000)))
   writeTimer()
   const min = r.breakAfter(S.timer.rounds)
-  S.rest = makeRoundRest(LIVE_DATE, it, min)
+  S.rest = asked(makeRoundRest(LIVE_DATE, it, min))
   writeRest()
   beep(2)
-  sendNotification(
-    tx('Break: {n} min', { n: min }),
-    tx('Round {n} of {m} done. The break is already running.', { n: S.timer.rounds, m: r.n }),
+  sendChoice(
+    tx('Round {n} of {m} done', { n: S.timer.rounds, m: r.n }),
+    tx('What next?') + ' ' + info(it).t,
     'doneby-round-' + S.timer.id + S.timer.rounds,
   )
   if (isViewingToday()) onRestEndRender?.()
@@ -215,7 +224,7 @@ export function syncAlertSchedule() {
       !!S.timer.warned +
       '|' +
       !!S.timer.rang
-  } else if (isPlay() && S.rest && S.rest.date === LIVE_DATE && lc && S.rest.itemId === lc.id) {
+  } else if (S.rest && !S.rest.waiting && S.rest.date === LIVE_DATE && lc && S.rest.itemId === lc.id) {
     const totalMs = S.rest.minutes * 60000
     const remMs = restRemaining(S.rest)
     const targets = computeAlertTargets({
@@ -285,15 +294,12 @@ export function checkAlertsAndTitle() {
         sendNotification(ask, tx('Tap Done when you finish. Nothing is late.'), 'doneby-nudge-' + S.timer.id)
       } else if (step.fireEnd) {
         beep(3)
-        sendNotification(
-          tx('Nice, take a break'),
-          tx('{name} finished', { name: tName }),
-          'doneby-end-' + S.timer.id,
-        )
+        sendChoice(tx('Time’s up: {name}', { name: tName }), tx('What next?'), 'doneby-end-' + S.timer.id)
+        if (isViewingToday()) onRestEndRender?.()
       }
     }
   }
-  if (isPlay() && S.rest && S.rest.date === LIVE_DATE && lc && S.rest.itemId === lc.id) {
+  if (S.rest && !S.rest.waiting && S.rest.date === LIVE_DATE && lc && S.rest.itemId === lc.id) {
     const totalMs = S.rest.minutes * 60000
     const remMs = restRemaining(S.rest)
     const step = evaluateAlertStep({
@@ -318,11 +324,7 @@ export function checkAlertsAndTitle() {
       }
       if (step.fireEnd) {
         ding(false)
-        sendNotification(
-          tx('Back to it'),
-          tx('{name} is ready', { name: tName }),
-          'doneby-rest-end-' + S.rest.itemId,
-        )
+        sendChoice(tx('Break is over'), tx('What next?') + ' ' + tName, 'doneby-rest-end-' + S.rest.itemId)
         if (isViewingToday() && onRestEndRender) onRestEndRender()
       }
     }
@@ -330,6 +332,7 @@ export function checkAlertsAndTitle() {
   syncAlertSchedule()
   syncTabTitle()
   syncNote()
+  syncEndBar()
 }
 
 /** Re-arm active timer flags after changing task duration (±5 min or dial scrub). */
