@@ -82,7 +82,7 @@ export interface Preview {
   end: number
   /** when the must-dos are done (the same, on a day without free time) */
   done: number
-  /** minutes the filling tasks get */
+  /** minutes the filling tasks get; none for one with an open end */
   fills: Record<string, number>
   /** what to look out for */
   warnings: Note[]
@@ -111,7 +111,8 @@ export function outlook(day: Day, date: string, now = Date.now()) {
       fromNow,
     )
   const list = order.map(id => open.find(o => o.id === id)!)
-  const lens: Record<string, number> = {}
+  const lens: Record<string, number> = {},
+    fills: Record<string, number> = {}
   let { map, end } = flowStarts(list, anchor, gap, fromNow)
   if (list.some(o => o.kind === 'fill')) {
     // one after the other: how long a filling task gets depends on when it starts
@@ -120,7 +121,11 @@ export function outlook(day: Day, date: string, now = Date.now()) {
     map = {}
     list.forEach((o, i) => {
       const s = flowStart(o, prev, anchor, gap, fromNow)
-      if (o.kind === 'fill') lens[o.id] = fillLen(list, i, s, opts).min
+      if (o.kind === 'fill') {
+        const f = fillLen(list, i, s, opts)
+        lens[o.id] = f.min
+        if (f.end !== 'open') fills[o.id] = f.min
+      }
       map[o.id] = s
       prev = s + (lens[o.id] ?? o.min) * 60000
     })
@@ -132,7 +137,7 @@ export function outlook(day: Day, date: string, now = Date.now()) {
   const done = counts.length
     ? Math.max(...counts.map(i => map[i.id] + open.find(o => o.id === i.id)!.min * 60000))
     : end
-  return { starts: map, end, order, done, fills: lens }
+  return { starts: map, end, order, done, fills }
 }
 
 export interface PreviewOpts {

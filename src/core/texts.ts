@@ -2035,6 +2035,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '説明をコピーして、AIに今日のことを話し、できたプランを貼り付けます。スキップもできます。',
     'Kopiere die Anleitung, erzähl einer KI von deinem Tag und füge den Plan ein. Du kannst das überspringen.',
   ],
+  'open end': ['終わりは自由', 'offenes Ende'],
+  'tasks were done at': ['タスクの終了', 'Aufgaben waren fertig um'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

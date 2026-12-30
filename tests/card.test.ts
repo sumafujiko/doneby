@@ -185,3 +185,21 @@ test('a written card reads back the same', () => {
   const again = read(C.writeCard(p)).plan
   assert.deepEqual(JSON.parse(JSON.stringify(again)), JSON.parse(JSON.stringify(p)))
 })
+
+test('a table, a month in words, a question mark, and after midnight', () => {
+  const t = read(
+    '**doneby plan — Wednesday, 30 December 2026**\n| Task | Length |\n|---|---|\n| Shower | open |\n| Dentist | at 14:00, 45 min |',
+  ).plan
+  assert.equal(t.date, '2026-12-30')
+  assert.deepEqual(
+    t.items.map(i => [i.name, i.kind, i.start, i.minutes, i.guessed]),
+    [
+      ['Shower', 'open', undefined, undefined, undefined],
+      ['Dentist', 'clock', '14:00', 45, undefined],
+    ],
+  )
+  assert.equal(read('doneby plan · Dec 31, 2026\n- A · 5 min').plan.date, '2026-12-31')
+  const p = read('doneby plan\nUp 14:00 · Bed 03:00\n- Film · at 00:30 · 2 h\n- Tidy desk · 20 min?').plan
+  assert.equal(p.items[0].start, '24:30')
+  assert.deepEqual([p.items[1].minutes, p.items[1].guessed], [20, ['minutes']])
+})

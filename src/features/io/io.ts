@@ -373,9 +373,11 @@ const dayLabel = (t: Target) =>
 const sizeWord = (it: Item) => tx(sizeName(it.w))
 const lenText = (it: Item, fill?: number) =>
   it.kind === 'fill'
-    ? fill
-      ? hmin(fill)
-      : tx('fills the gap')
+    ? fill === undefined
+      ? tx('fills the gap')
+      : fill
+        ? hmin(fill)
+        : tx('no room left')
     : (it.kind === 'open' ? '~' : '') + plainLen(it)
 const plainLen = (it: Item) =>
   (isRep(it) ? it.reps + '×' + it.m + 'm' : it.m + 'm') +

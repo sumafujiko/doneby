@@ -245,7 +245,7 @@ function piece(raw: string, done: boolean): Piece | null {
   if (isWebLink(s)) return { set: { link: s } }
   // details: book: Example Book
   m = /^([^:：]{1,30})\s*[:：]\s*(\S.*)$/.exec(s)
-  if (m && !/^https?$/i.test(m[1])) {
+  if (m && !/^https?$|\d$/i.test(m[1])) {
     const k = m[1].trim().toLowerCase(),
       v = m[2].trim().replace(/^["“„«「『'](.*)["”“»」』']$/, '$1')
     if (/^(?:steps?|checklist|schritte?|手順|ステップ)$/.test(k))
@@ -379,8 +379,12 @@ function task(line: string, status?: PlanItem['status'], known?: CardOpts['known
     .slice(0, 200)
 
   for (const raw of rest) {
-    const guess = guessIn(raw),
-      s = raw.replace(GUESS, ' ').trim()
+    const asked = /\d.*\?$/.test(raw),
+      guess = asked || guessIn(raw),
+      s = raw
+        .replace(GUESS, ' ')
+        .replace(asked ? /\?$/ : /$^/, '')
+        .trim()
     if (!s) {
       if (guess) guessed.push('')
       continue
@@ -482,6 +486,7 @@ const shift = (day: string, n: number) => {
     String(t.getDate()).padStart(2, '0')
   )
 }
+const MONTHS = 'jan|feb|mar mär|apr|may mai|jun|jul|aug|sep|oct okt|nov|dec dez'.split('|')
 function dateIn(s: string, today?: string): string | undefined {
   const iso = /\d{4}[-/.]\d{1,2}[-/.]\d{1,2}/.exec(s) || null
   if (iso) return cleanDate(iso[0]) ?? undefined
@@ -489,6 +494,14 @@ function dateIn(s: string, today?: string): string | undefined {
   if (jp) return cleanDate(jp[1] + '-' + jp[2] + '-' + jp[3]) ?? undefined
   const de = /\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/.exec(s)
   if (de) return cleanDate(de[3] + '-' + de[2] + '-' + de[1]) ?? undefined
+  const named =
+    /\b(\d{1,2})(?:\.|st|nd|rd|th)?\s+(?:of\s+)?(\p{L}{3})\p{L}*\.?,?\s+(\d{4})\b/iu.exec(s) ||
+    /\b(\p{L}{3})\p{L}*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/iu.exec(s)
+  if (named) {
+    const [d, name] = /\d/.test(named[1]) ? [named[1], named[2]] : [named[2], named[1]],
+      month = MONTHS.findIndex(x => x.includes(name.toLowerCase())) + 1
+    if (month) return cleanDate(named[3] + '-' + month + '-' + d) ?? undefined
+  }
   if (!today) return undefined
   if (/\btomorrow\b|\bmorgen\b|明日/i.test(s)) return shift(today, 1)
   if (/\btoday\b|\bheute\b|今日|本日/i.test(s)) return today
@@ -512,7 +525,11 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
   const { lines: raw, several, boxed } = cardLines(text)
   const lines = raw
     .map(l => clean(l.replace(/\t/g, '    ')))
-    .filter(l => l.trim() && !/^\s*(?:[-=_*·]\s*){3,}$/.test(l) && !/^\s*```/.test(l))
+    .filter(
+      l => l.trim() && !/^\s*(?:[-=_*·]\s*){3,}$/.test(l) && !/^\s*```/.test(l) && !/^[\s|:-]+$/.test(l),
+    )
+    // a table: its rows are tasks, its first row only names the columns
+    .filter((l, i, all) => !(/^\s*\|/.test(l) && !/^\s*\|/.test(all[i - 1] || '')))
     .map(l => ({ pad: /^\s*/.exec(l)![0].length, s: l.trim() }))
   const plan: Plan = { items: [] },
     blocks: PlanBlock[] = [],
@@ -650,7 +667,7 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
         plan.items.push(flag(s))
         continue
       }
-      if (!parts.slice(1).some(p => piece(p.replace(GUESS, ' '), false))) {
+      if (!parts.slice(1).some(p => p.split(/[,;、，]/).some(x => piece(x.replace(GUESS, ' '), false)))) {
         if (boxed || headed) plan.items.push(flag(s))
         continue
       }
@@ -698,8 +715,11 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
       if (new RegExp('(?:^|[^\\d:])' + h + '(?::\\d{2})?\\s*a\\.?m', 'i').test(written)) return t
       return h + 12 + ':' + t.split(':')[1]
     }
-    for (const b of blocks) if (b.by) b.by = later(b.by)
-    for (const it of plan.items) if (it.start && it.status !== 'done') it.start = later(it.start)
+    // 00:30 comes after the evening, not before the morning
+    const night = (t: string) =>
+      mins(t) < Math.min(300, from || 300) ? +t.split(':')[0] + 24 + ':' + t.split(':')[1] : t
+    for (const b of blocks) if (b.by) b.by = night(later(b.by))
+    for (const it of plan.items) if (it.start && it.status !== 'done') it.start = night(later(it.start))
     if (plan.bed && !plan.bed.startsWith('0') && mins(plan.bed) < 12 * 60 && mins(plan.bed) >= 7 * 60)
       plan.bed = later(plan.bed)
   }

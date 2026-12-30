@@ -41,8 +41,8 @@ export interface Flow {
   kind?: TimeKind
   block?: string
 }
-/** What ends a filling task: a fixed task, a done-by, bedtime, or nothing (it keeps its own length). */
-export type FillEnd = 'fixed' | 'by' | 'bed' | 'own'
+/** What ends a filling task: a fixed task, a done-by, bedtime, or a loose task (it keeps its own length); 'open': nothing comes after. */
+export type FillEnd = 'fixed' | 'by' | 'bed' | 'own' | 'open'
 export interface FillOpts {
   gap: number
   bed?: number
@@ -86,7 +86,7 @@ export function fillLen(open: Flow[], i: number, start: number, o: FillOpts): { 
     }
   }
   if (limit === Infinity) {
-    if (after || !o.bed) return { min: open[i].min, end: 'own' }
+    if (after || !o.bed) return { min: open[i].min, end: after ? 'own' : 'open' }
     limit = o.bed
     end = 'bed'
   }

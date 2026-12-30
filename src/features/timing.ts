@@ -101,6 +101,7 @@ export function lenText(it: Item): string {
   if (it.kind !== 'fill') return it.m + 'm'
   const f = fillOf(it)
   if (!f) return tx('fills the gap')
+  if (f.end === 'open') return tx('open end')
   if (f.end === 'bed') return f.min > 0 ? tx('until bed') : tx('no room left')
   return f.min > 0 ? hmin(f.min) : tx('no room left')
 }

@@ -239,7 +239,9 @@ export function renderHead() {
     parts = blocksOf(d),
     split = parts.some(b => b.role === 'must') && parts.some(b => b.role !== 'must'),
     doneBy = ends.over
-      ? tx('must-dos were done at')
+      ? split
+        ? tx('must-dos were done at')
+        : tx('tasks were done at')
       : split
         ? tx('must-dos done by')
         : tx(ends.later.length ? 'tasks done by' : 'done by'),
@@ -451,6 +453,7 @@ function blockLines(d: Day, p: ReturnType<typeof project>, parts: Block[]): stri
       )
       if (!open.length) return b.role === 'must' && musts < 2 ? '' : b.name + ' ✓'
       if (b.role === 'free') {
+        if (open.some(i => fillOf(i)?.end === 'open')) return b.name + ' ' + tx('open end')
         const bed = open.some(i => fillOf(i)?.end === 'bed'),
           m = open.reduce((s, i) => s + dur(i), 0)
         return b.name + ' ' + (bed && m > 0 ? tx('until bed') : m > 0 ? hmin(m) : tx('no room left'))
