@@ -56,6 +56,7 @@ export function closeSheet() {
     sheet.classList.remove('out')
     // a pasted plan's tree: nothing may take its leaves for the real ones
     box.querySelector('.ptree')?.remove()
+    box.classList.remove('iWide')
     if (S.pendingRender) {
       S.pendingRender = false
       S.scanNext = true
