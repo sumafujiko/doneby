@@ -45,3 +45,10 @@ Code-only audit of sync, "Erase everything and start over", plan import over an 
 - **What gets wrongly brought back**: Because `writeBase(b, nextBase)` only runs once at the very end (`sync.ts:592`), the aborted sync leaves `localStorage` updated with the merged/deleted days while `dp-sync-base` still holds the older pre-sync snapshot. On the next sync, `mergeDay3Way` compares the updated local day against the stale old base, so changes pulled from the cloud look like new local edits and can resurrect tasks deleted on the other device (`syncMerge.ts:212-215`).
 - **Where**: `src/core/sync.ts:361-397, 591-596`, `src/core/syncMerge.ts:209-225`
 - **Fix**: Update `dp-sync-base` incrementally for each key as soon as both its local write and cloud write succeed (or stage all local writes until all cloud pushes succeed).
+
+## 7. Clock skew between phone and PC lets older edits win conflicts and lets old items survive "Erase everything"
+- **Confidence**: Sure
+- **What would have to happen**: One device's system clock is ahead of the other's by even a minute or two (common across Windows PCs and phones), and both devices edit the same field offline, OR the slower-clock device runs **Erase everything and start over** shortly after the faster-clock device saved an item/event.
+- **What you'd lose / wrongly bring back**: Conflict tie-breaking (`pickWinner`, `syncMerge.ts:80-84`) compares raw client `Date.now()` (`localAt` vs `remoteDoc.updatedAt`), so the device with the fast clock always overwrites the slower device even when its edit was older. Worse, `erase()` sets `marks.all = Math.max(Date.now(), ...)` (`erase.ts:64`), so any task or event stamped with a faster device's `since`/`at > marks.all` survives `cleaner()` (`deleted.ts:89, 106-107`) and syncs back into the cloud.
+- **Where**: `src/core/sync.ts:199, 253-259, 373`, `src/core/syncMerge.ts:80-84`, `src/core/erase.ts:64`, `src/core/deleted.ts:89, 106-107`
+- **Fix**: Stamp `updatedAt` and deletion marks using Firestore server time (or a monotonic max-seen clock that advances past any remote `updatedAt` / `at` timestamp).
