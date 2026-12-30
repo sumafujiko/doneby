@@ -58,6 +58,20 @@
       display: block;
     }
   }
+  .playTools {
+    display: flex;
+    justify-content: center;
+    margin: 14px 0;
+  }
+  .playTools .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+  }
+  .playTools .hdName {
+    font-size: 13px;
+  }
   .scrNav {
     display: flex;
     align-items: center;

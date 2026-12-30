@@ -46,11 +46,10 @@ const HAS_TIME = /^\d{2}:\d{2}$/
 let lastFin = ''
 let brandBound = false
 let planMoreBound = false
-let heroScrollBound = false
 let lastXpKey = ''
 let lastXpTotal = -1
 
-/** Make the done/by logo (header and mobile hero) clickable to open an anchored thinking-box menu. */
+/** Make the done/by logo clickable to open an anchored thinking-box menu. */
 export function bindBrandMenu() {
   if (brandBound) return
   const el = document.getElementById('brand')
@@ -124,14 +123,6 @@ export function bindBrandMenu() {
       openMenu(el)
     }
   })
-
-  const heroBrand = document.getElementById('heroBrand')
-  if (heroBrand) {
-    heroBrand.setAttribute('aria-haspopup', 'dialog')
-    heroBrand.setAttribute('aria-expanded', 'false')
-    heroBrand.setAttribute('aria-label', tx('done/by menu'))
-    heroBrand.addEventListener('click', () => openMenu(heroBrand))
-  }
 }
 
 /** Clean leading symbol characters ("↓ ", "▶ ", "+ ", "↺ ") from a button label for menu rows. */
@@ -236,42 +227,7 @@ function bindPlanMoreMenu() {
   }
 }
 
-/**
- * Phones (< 720px): drive a single smooth scroll progress `--sp` (0 at top -> 1 compact header)
- * so logo, done-by time, level badge and header icons all animate together with zero sudden cuts.
- */
-export function bindHeroScroll() {
-  if (heroScrollBound || typeof window === 'undefined') return
-  heroScrollBound = true
-  const root = document.documentElement
-  const top = document.querySelector<HTMLElement>('.top')
-  const hero = document.getElementById('hero')
-  if (!top || !hero) return
-
-  let raf = 0
-  const sync = () => {
-    raf = 0
-    if (window.innerWidth >= 720) {
-      root.style.removeProperty('--sp')
-      top.classList.remove('morphing')
-      return
-    }
-    const span = Math.max(90, hero.offsetHeight - 16)
-    let p = Math.max(0, Math.min(1, window.scrollY / span))
-    if (S.RM) p = p >= 0.5 ? 1 : 0
-    root.style.setProperty('--sp', p.toFixed(4))
-    top.classList.toggle('morphing', p > 0.01 && p < 0.99)
-    top.classList.toggle('stuck', p >= 0.65)
-  }
-  const onScroll = () => {
-    if (!raf) raf = requestAnimationFrame(sync)
-  }
-  window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('resize', onScroll, { passive: true })
-  sync()
-}
-
-/** Keep the persistent top-right Level & XP bar synced with live XP progression. */
+/** The Stats button in the top bar carries the level: a thin bar that fills up, the numbers in its label. */
 export function renderXpHud() {
   const hud = document.getElementById('xpHud')
   if (!hud) return
@@ -284,14 +240,11 @@ export function renderXpHud() {
   const inLevel = xp.xp - xp.curLevelXp
   const span = xp.nextLevelXp - xp.curLevelXp
   const toNext = Math.max(0, xp.nextLevelXp - xp.xp)
-  const lvEl = document.getElementById('xpHudLv')
-  const numEl = document.getElementById('xpHudNum')
   const fillEl = document.getElementById('xpHudFill')
-  if (lvEl) lvEl.textContent = 'LV ' + xp.level
-  if (numEl) numEl.textContent = inLevel + '/' + span
   if (fillEl) fillEl.style.width = xp.pct + '%'
   hud.title =
-    'LV ' +
+    tx('Stats') +
+    ' · LV ' +
     xp.level +
     ' · ' +
     tx(xp.title) +
@@ -301,7 +254,9 @@ export function renderXpHud() {
     tx('{n} XP to level {m}', { n: toNext, m: xp.level + 1 })
   hud.setAttribute(
     'aria-label',
-    tx('Level {n}', { n: xp.level }) +
+    tx('Stats') +
+      ': ' +
+      tx('Level {n}', { n: xp.level }) +
       ' ' +
       tx(xp.title) +
       ', ' +
@@ -379,7 +334,6 @@ export const thenText = (later: Item[]) =>
 export function renderHead() {
   bindBrandMenu()
   bindPlanMoreMenu()
-  bindHeroScroll()
   renderDatePill()
   renderXpHud()
   const d = D(),

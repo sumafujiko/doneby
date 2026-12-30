@@ -100,14 +100,4 @@
   .tpop-pomo .pmNote {
     margin: 12px 0 0;
   }
-  /* five things in a phone's top bar: the logo keeps its room */
-  @media (max-width: 520px) {
-    .tr .more {
-      padding: 0 3px;
-    }
-    .tr .xpHud {
-      min-width: 46px;
-      padding: 4px 6px;
-    }
-  }
 }

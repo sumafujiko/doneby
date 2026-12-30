@@ -119,9 +119,6 @@
     max-width: 5em;
     margin-left: 12px;
   }
-  .heroBrand {
-    display: none;
-  }
   @media (max-width: 520px) {
     .brand {
       font-size: 22px;
@@ -166,7 +163,6 @@
   .more[aria-expanded='true']::after {
     border-color: color-mix(in srgb, var(--acc) 70%, transparent);
   }
-  /* an icon with its name under it */
   .more {
     align-content: center;
     gap: 4px;
@@ -550,70 +546,20 @@
     color: var(--mut);
   }
 
-  /* Persistent top-right XP progress bar & level readout */
-  .xpHud {
-    display: grid;
-    align-content: center;
-    gap: 5px;
-    min-height: 40px;
-    min-width: 122px;
-    padding: 5px 10px;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    background: var(--sf);
-    color: var(--ink);
-    text-align: left;
-    cursor: pointer;
-    transition:
-      border-color 0.18s,
-      background 0.18s,
-      box-shadow 0.18s;
-  }
-  .xpHud:hover,
-  .xpHud:focus-visible {
-    border-color: var(--acc);
-    background: color-mix(in srgb, var(--acc) 7%, var(--sf));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 35%, transparent);
-    outline: none;
-  }
-  .xpHudTop {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .xpHudLv {
-    color: var(--acc);
-    letter-spacing: 0.5px;
-  }
-  .xpHudNum {
-    color: var(--mut);
-    font-weight: 400;
-    font-size: 10px;
-  }
+  /* Stats: how far to the next level, as a thin line under the icon */
   .xpHudTrack {
-    display: block;
-    width: 100%;
-    height: 6px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    overflow: hidden;
+    position: absolute;
+    left: 7px;
+    right: 7px;
+    bottom: 5px;
+    height: 2px;
+    background: var(--line);
   }
   .xpHudTrack i {
     display: block;
     height: 100%;
     width: 0;
-    background-color: var(--acc);
-    background-image: repeating-linear-gradient(
-      90deg,
-      var(--acc) 0 4px,
-      color-mix(in srgb, var(--acc) 60%, var(--bg)) 4px 5px
-    );
+    background: var(--acc);
     transition: width 0.45s var(--soft);
   }
   .xpHud.bump {
@@ -640,124 +586,23 @@
     z-index: 20;
   }
 
-  /* ===== Phone-first (< 720px): huge done/by hero + unified scroll morph into compact header ===== */
+  /* ===== Phones (< 720px): the logo and its time on the left, three buttons on the right, the tabs under them ===== */
   @media (max-width: 719px) {
-    .top {
-      z-index: 35;
-    }
     .top .wrap {
-      min-height: calc(56px - var(--sp, 0) * 6px);
-      padding-block: calc(7px - var(--sp, 0) * 2px);
-      gap: 6px;
       padding-inline: 12px;
     }
-    /* Logo + compact time glide in smoothly together as the hero scrolls up */
     .brand {
-      font-size: 18px;
-      letter-spacing: -0.4px;
-      margin-right: auto;
-      padding: 4px calc(var(--sp, 0) * 5px);
-      margin-left: calc(var(--sp, 0) * -4px);
-      max-width: calc(var(--sp, 0) * 195px);
-      overflow: hidden;
-      opacity: var(--sp, 0);
-      transform: translateY(calc((1 - var(--sp, 0)) * 10px)) scale(calc(0.92 + var(--sp, 0) * 0.08));
-      transform-origin: 0% 50%;
-      will-change: transform, opacity;
+      font-size: 24px;
     }
     .brand b {
-      max-width: 5em;
-      margin-left: 6px;
-      overflow: visible;
       transition: none;
     }
-    .brand b span {
-      transform: none;
-      transition: none;
-    }
-    .tr {
-      gap: calc(6px - var(--sp, 0) * 2px);
-    }
-    /* Level badge stays visible and smoothly compacts instead of snapping out */
-    .xpHud {
-      min-height: calc(42px - var(--sp, 0) * 6px);
-      min-width: calc(66px - var(--sp, 0) * 22px);
-      padding: calc(4px - var(--sp, 0) * 1px) calc(8px - var(--sp, 0) * 3px);
-      gap: calc(4px - var(--sp, 0) * 1px);
-    }
-    .xpHudNum {
-      display: none;
-    }
-    .xpHudLv {
-      font-size: calc(11px - var(--sp, 0) * 1px);
-    }
-    .xpHudTrack {
-      height: calc(6px - var(--sp, 0) * 2px);
-    }
-    /* Header icons smoothly fold their captions into the compact bar */
-    .more {
-      min-width: calc(44px - var(--sp, 0) * 6px);
-      min-height: calc(42px - var(--sp, 0) * 6px);
-      padding: calc(3px - var(--sp, 0) * 2px) calc(6px - var(--sp, 0) * 2px);
-      gap: calc(3px - var(--sp, 0) * 3px);
-    }
-    .top:not(.stuck):not(.morphing) .brand {
-      pointer-events: none;
-    }
-    .hdName {
-      max-width: calc((1 - var(--sp, 0)) * 78px);
-      max-height: calc((1 - var(--sp, 0)) * 13px);
-      opacity: clamp(0, calc(1 - var(--sp, 0) * 1.45), 1);
-      overflow: hidden;
-      font-size: 9.5px;
-    }
-    .tr .more.on .hdName {
-      max-width: 56px;
-      max-height: 14px;
-      opacity: 1;
-    }
-
-    /* Big done/by hero: iconic logo wording + huge time in both Edit and Play modes, zero extra clutter */
-    .hero,
-    body:not(.play) .hero {
-      padding: 20px 0 18px;
-    }
-    .hero .wrap,
-    body:not(.play) .hero .wrap {
+    .hero .wrap {
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
       gap: 4px;
-      opacity: clamp(0, calc(1 - var(--sp, 0) * 1.15), 1);
-      transform: translateY(calc(var(--sp, 0) * -16px)) scale(calc(1 - var(--sp, 0) * 0.08));
-      transform-origin: 50% 0%;
-      will-change: transform, opacity;
-    }
-    .heroBrand {
-      display: inline-flex;
-      align-items: baseline;
-      justify-content: center;
-      min-height: 44px;
-      padding: 2px 10px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--ink);
-      font:
-        900 clamp(30px, 9.5vw, 42px)/1 Doto,
-        'Space Mono',
-        monospace;
-      letter-spacing: -0.6px;
-      white-space: nowrap;
-    }
-    .heroBrand .sl {
-      color: var(--acc);
-      margin: 0 2px;
-    }
-    .heroBrand:hover,
-    .heroBrand:focus-visible {
-      border-color: color-mix(in srgb, var(--acc) 55%, var(--line));
-      background: color-mix(in srgb, var(--acc) 8%, var(--sf));
     }
     .hero .finrow {
       justify-content: center;

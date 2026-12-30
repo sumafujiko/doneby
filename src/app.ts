@@ -32,7 +32,6 @@ import { showNote } from './features/spine/rowfx'
 import { parseLocalDate } from './core/time'
 import { $ } from './core/util'
 import { unlockAudio } from './fx/sound'
-import { flapIn } from './fx/text'
 import { bedTap, playCapSprite, syncCapSprites, wakeTap } from './features/spine/caps'
 import { logCup, openCafePick, renderCoffee } from './features/coffee/coffee'
 import { bindBrandMenu, renderHead } from './features/head/head'
@@ -225,18 +224,6 @@ applyTheme()
     new ResizeObserver(st).observe(tb)
   } catch (_) {}
 }
-new IntersectionObserver(
-  ([e]) => {
-    if (window.innerWidth < 720) return
-    const top = $('brand').closest('.top')!,
-      was = top.classList.contains('stuck'),
-      mt = $('miniT')
-    top.classList.toggle('stuck', !e.isIntersecting)
-    if (!was && !e.isIntersecting && !mt.hidden) flapIn(mt)
-    else if (was && e.isIntersecting) flapIn.stop(mt)
-  },
-  { rootMargin: '-60px 0px 0px 0px' },
-).observe($('hero'))
 new IntersectionObserver(([e]) => $('fab').classList.toggle('hide', e.isIntersecting)).observe($('notesSec'))
 $('fab').onclick = () => {
   $('notesSec').scrollIntoView({ behavior: S.RM ? 'auto' : 'smooth', block: 'center' })
@@ -246,7 +233,7 @@ $('fab').onclick = () => {
 /* hero dot field: dots swell and turn red near the pointer */
 startDots()
 initImportDrop()
-$('xpHud').onclick = () => openStats('xp')
+$('xpHud').onclick = () => openStats()
 $('collectionBtn').onclick = () => openCollection($('collectionBtn'))
 bindAccount()
 

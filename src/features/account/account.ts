@@ -1,11 +1,10 @@
 // The account button at the top right: the person's Google photo when signed in, a person icon when not. Its menu leads
-// to everything that is about them: stats, settings, their data, and signing in or out.
+// to everything that is about them: settings, their data, and signing in or out.
 import { $, esc } from '../../core/util'
 import { closePopover, popoverBox, isPopoverOpen, togglePopover } from '../sheets/popover'
 import { openData } from '../data/data'
 import { openSettings } from '../settings/settings'
 import { tx } from '../settings/lang'
-import { openStats } from '../stats/stats'
 import { onSyncChange, signInSync, signOutSync, syncInfo, warmSignIn } from '../sync/sync'
 
 const px = (cells: [x: number, y: number, w: number, h: number][]) =>
@@ -17,11 +16,6 @@ const ICON = {
     [5, 2, 6, 6],
     [2, 10, 12, 4],
     [4, 9, 8, 1],
-  ]),
-  stats: px([
-    [2, 9, 3, 5],
-    [6, 5, 3, 9],
-    [11, 2, 3, 12],
   ]),
   settings: px([
     [2, 3, 12, 2],
@@ -86,7 +80,6 @@ function menuHTML() {
   return (
     '<div class="bmList">' +
     (user ? '<p class="acWho"><b>' + esc(user.label) + '</b><small>' + esc(status) + '</small></p>' : '') +
-    item('stats', ICON.stats, tx('Stats'), tx('your time, streaks and calendar')) +
     item('settings', ICON.settings, tx('Settings'), tx('look, day, plans and activities')) +
     item('export', ICON.export, tx('Export'), tx('save a copy of your data')) +
     item('data', ICON.data, tx('My data'), tx('see it, fix tags, delete things')) +
@@ -104,7 +97,6 @@ function menuHTML() {
 }
 
 const ACTS: Record<string, () => void> = {
-  stats: () => openStats(),
   settings: () => openSettings($('menuBtn')),
   export: () => openData('export'),
   data: () => openData(),
