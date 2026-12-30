@@ -33,7 +33,7 @@ import { drawTree, render } from '../render'
 import { setScreen } from '../screens/screens'
 import { openSetup } from '../setup/setup'
 import { closePopover, openPopover, resolveAnchor } from '../sheets/popover'
-import { armClick, bindPressGroup, swatchRow } from '../sheets/sheet'
+import { armClick, bindPressGroup, box, closeSheet, swatchRow } from '../sheets/sheet'
 import { buttonSays, letterArt, minutesArt, pickTiles, tile, toggleTile } from '../sheets/tile'
 import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'
@@ -733,6 +733,7 @@ function draw() {
 
     el.querySelectorAll<HTMLButtonElement>('[data-sec]').forEach(btn => {
       btn.onclick = () => {
+        if (!box.classList.contains('obBox')) closeSheet()
         const sec = btn.dataset.sec as SetSection
         activeSection = sec
         phoneSection = sec
@@ -807,6 +808,7 @@ function draw() {
     btn.onclick = () => {
       const next = btn.dataset.sec as SetSection
       if (next === activeSection) return
+      if (!box.classList.contains('obBox')) closeSheet()
       slideDir = order.indexOf(next) > order.indexOf(activeSection) ? 1 : -1
       activeSection = next
       draw()
@@ -875,6 +877,7 @@ export function openSettings(
   dataFocus: 'export' | 'look' = 'look',
 ) {
   closePopover(false)
+  if (!box.classList.contains('obBox')) closeSheet()
   if (section) {
     activeSection = section
     phoneSection = section
