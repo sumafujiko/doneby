@@ -1,6 +1,5 @@
-// Power-user editing in the list sidebar (edit mode): a quick-add line ("gym 45m 9:00 big" + Enter) and an inline
-// editor for the selected leaf (name, pinned start, length, size, reps, remove), instead of pop-up sheets. Every
-// change saves and redraws the tree straight away.
+// The List screen's quick-add line ("gym 45m 9:00 big" + Enter) and the sheet behind a row: done, move, break, remove,
+// then name, start, length, priority, sets and the rest. Every change is saved straight away.
 import { KINDS, guessRole } from '../../core/kind'
 import { setKind } from '../../core/plan'
 import type { TimeKind } from '../../core/format'
@@ -8,13 +7,12 @@ import { clockAttrs } from '../clock'
 import { findModule, moduleIdOf } from '../../core/modules'
 import { groupByDrop } from '../../core/groups'
 import { openModule } from '../modules/modules'
-import type { CardTpl, Item, Size } from '../../core/types'
-import { CATS, EXTRAS } from '../../core/content'
-import { D, isPlay, isRep, isViewingPast, project, title, viewDate } from '../../core/plan'
+import type { Item, Size } from '../../core/types'
+import { D, isRep, isViewingPast, isViewingToday, lastDone, project, title, viewDate } from '../../core/plan'
 import { sizeName } from '../../core/modules'
 import { typeOf } from '../../core/taskType'
 import { parseQuick } from '../../core/quick'
-import { resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
+import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { save } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { applyRetro, retroStart } from '../../core/retro'
@@ -27,9 +25,12 @@ import { PART_LIST, bindParts, counterHTML, partsHTML, shows } from '../parts'
 import { bindTiming, soloText, syncTiming, timingHTML } from '../timing'
 import { tx } from '../settings/lang'
 import { leafRarity, prioSays } from '../themes/rarity'
-import { addChoices, addTemplate, openAdd } from '../sheets/add'
-import { openDur, shake } from '../sheets/sheet'
-import { finishRead, stopTimer } from '../spine/actions'
+import { addTemplate, openAdd } from '../sheets/add'
+import { box, closeSheet, openDur, openGap, openSheet, shake, sheet } from '../sheets/sheet'
+import { finishRead, markDone, repDone, undo } from '../spine/actions'
+import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
+import { S } from '../../core/state'
+import { moveRow, openRows, removeRow } from './list'
 
 const LENS = [5, 10, 15, 30, 45, 60, 90, 120, 240, 480]
 const SIZES: [Size, string][] = [
@@ -39,7 +40,7 @@ const SIZES: [Size, string][] = [
   ['xl', 'extra big'],
 ]
 
-/** the leaf being edited in the sidebar */
+/** the task in the sheet */
 let sel: string | null = null
 /** the rarer choices (size, grouping) stay open once opened */
 let moreOpen = false
@@ -55,34 +56,89 @@ const chips = <T extends string | number>(id: string, vals: readonly T[], on: T,
     .join('') +
   '</div>'
 
+/** Everything about one task, in a sheet: what to do with it first, then what can be changed. */
 export function openListEditor(id: string) {
   sel = id
+  const it = find()
+  if (!it) return
+  const done = it.status === 'done',
+    today = isViewingToday() && !S.drafting,
+    b = (a: string, t: string, cls = '') =>
+      '<button type="button" data-a="' + a + '" class="' + cls + '">' + esc(t) + '</button>'
+  box.innerHTML =
+    '<div class="lsSheet"><h4>' +
+    (it.ic ? '<span aria-hidden="true">' + esc(it.ic) + '</span> ' : '') +
+    esc(title(it)) +
+    '</h4><div class="lsActs">' +
+    (done
+      ? lastDone()?.id === it.id
+        ? b('undo', tx('Not done after all'), 'p')
+        : ''
+      : (today
+          ? b(
+              'done',
+              isRep(it)
+                ? tx('Set {n} of {m} done', { n: repsDoneOf(it) + 1, m: it.reps! })
+                : tx('Mark as done'),
+              'p',
+            )
+          : '') +
+        b('up', tx('Move up')) +
+        b('down', tx('Move down')) +
+        b('gap', tx('Break before it')) +
+        b('del', tx('Remove'))) +
+    '</div><div class="ple" id="ple"></div><div class="opts"><button type="button" id="cx">' +
+    tx('Close') +
+    '</button></div></div>'
+  openSheet()
   draw()
-  // on a touch screen the keyboard would cover the editor: there the name waits for a tap
-  if (matchMedia('(pointer: coarse)').matches) return
-  q<HTMLInputElement>('#pleN')?.focus()
-  q<HTMLInputElement>('#pleN')?.select()
+  box.scrollTop = 0
+  $('cx').onclick = closeSheet
+  const act: Record<string, () => void> = {
+    undo: () => undo(it),
+    done: () => {
+      const snap = snapshotForUndo(it)
+      if (isRep(it)) repDone(it)
+      else markDone(it)
+      showPlayDoneUndo(it, snap, true)
+    },
+    gap: () => openGap(it),
+    del: () => removeRow(it),
+  }
+  const mark = () => {
+    const o = openRows()
+    box.querySelectorAll<HTMLButtonElement>('[data-a=up], [data-a=down]').forEach(x => {
+      x.disabled = x.dataset.a === 'up' ? o[0] === it : o.at(-1) === it
+    })
+  }
+  mark()
+  box.querySelectorAll<HTMLButtonElement>('.lsActs button').forEach(x => {
+    x.onclick = () => {
+      const a = x.dataset.a!
+      if (a === 'up' || a === 'down') {
+        moveRow(it, a === 'up' ? -1 : 1)
+        return mark()
+      }
+      if (a === 'gap') return act.gap()
+      closeSheet()
+      act[a]()
+    }
+  })
+  q<HTMLButtonElement>('.lsActs button:not(:disabled)', box)?.focus({ preventScroll: true })
 }
 
 export function closeListEditor() {
   sel = null
-  const e = document.getElementById('ple')
-  if (e) e.hidden = true
-  document.querySelectorAll('#plo li.sel').forEach(l => l.classList.remove('sel'))
+  if (document.getElementById('ple') && !sheet.hidden) closeSheet()
 }
 
-/** Keep the editor and quick add in step with the plan (after every list render). */
+/** Keep the open sheet and quick add in step with the plan (after every render, and after a change in the sheet). */
 export function syncListEditor() {
   bindQuick()
-  const it = find()
-  if (!it || isViewingPast()) return closeListEditor()
-  document
-    .querySelectorAll('#plo li')
-    .forEach(l => l.classList.toggle('sel', (l as HTMLElement).dataset.id === sel))
-  const e = document.getElementById('ple')
+  const it = find(),
+    e = document.getElementById('ple')
+  if (!it || !e || sheet.hidden) return void (sel = null)
   if (
-    !e ||
-    e.hidden ||
     e.dataset.id !== it.id ||
     e.dataset.done !== String(it.status === 'done') ||
     (it.status !== 'done' && e.dataset.parts !== partsKey(it))
@@ -139,11 +195,6 @@ const bindRar = (e: HTMLElement, it: Item, done: () => void) =>
 function drawDone(e: HTMLElement, it: Item) {
   const st = retroStart(it)
   e.innerHTML =
-    '<div class="ple-h"><b>' +
-    tx('fix (done)') +
-    '</b><button id="pleX" aria-label="' +
-    tx('Close the editor') +
-    '">×</button></div>' +
     '<p class="ple-note">' +
     tx('Correct what really happened. The tree, the finish time and your stats follow.') +
     '</p>' +
@@ -191,7 +242,6 @@ function drawDone(e: HTMLElement, it: Item) {
     draw()
   }
   const day = viewDate()
-  $('pleX').onclick = closeListEditor
   $('pleN').onchange = () => {
     it.t = ($('pleN') as HTMLInputElement).value.trim() || title(it)
     done()
@@ -246,16 +296,8 @@ function draw() {
   e.dataset.id = it.id
   e.dataset.done = String(it.status === 'done')
   e.dataset.parts = partsKey(it)
-  document
-    .querySelectorAll('#plo li')
-    .forEach(l => l.classList.toggle('sel', (l as HTMLElement).dataset.id === sel))
   if (it.status === 'done') return drawDone(e, it)
   e.innerHTML =
-    '<div class="ple-h"><b>' +
-    tx('edit') +
-    '</b><button id="pleX" aria-label="' +
-    tx('Close the editor') +
-    '">×</button></div>' +
     '<label class="ple-l">' +
     tx('name') +
     '<input id="pleN" value="' +
@@ -296,9 +338,6 @@ function draw() {
     (shows(it, 'details')
       ? '<div class="ple-l">' + tx('details') + '</div><div class="flds">' + fieldsHTML(it) + '</div>'
       : '') +
-    '<div class="ple-b"><button id="pleDel">' +
-    tx('remove') +
-    '</button></div>' +
     '<details class="ple-more"' +
     (moreOpen ? ' open' : '') +
     '><summary>' +
@@ -342,7 +381,6 @@ function draw() {
     save()
     render()
   }
-  $('pleX').onclick = closeListEditor
   bindParts(
     e,
     it,
@@ -488,25 +526,10 @@ function draw() {
     delete it.grid
     done()
   })
-  let armed = false
-  $('pleDel').onclick = () => {
-    if (!armed) {
-      armed = true
-      $('pleDel').textContent = tx('tap again to remove')
-      $('pleDel').classList.add('arm')
-      return
-    }
-    const d = D()
-    d.items.splice(d.items.indexOf(it), 1)
-    if (isRep(it)) stopTimer()
-    closeListEditor()
-    save()
-    render()
-  }
   syncListEditor()
 }
 
-/** The quick-add line: Enter adds the leaf at the end of the plan and selects it. */
+/** The quick-add line: Enter adds the task at the end of the plan. */
 function bindQuick() {
   const inp = document.getElementById('plQ') as HTMLInputElement | null
   if (!inp || inp.dataset.bound) return
@@ -530,12 +553,11 @@ function bindQuick() {
     save()
     render()
     inp.value = ''
-    sel = it.id
-    draw()
     inp.focus()
+    q('#plo li[data-id="' + CSS.escape(it.id) + '"]')?.scrollIntoView({ block: 'center' })
   }
   const more = document.getElementById('plMore')
-  if (more) more.onclick = () => openPicker()
+  if (more) more.onclick = () => openAdd(undefined, more)
 }
 
 /** Wheel over an element: up or down steps its value (the page doesn't scroll while over it). */
@@ -555,79 +577,5 @@ export function dial(el: HTMLElement, step: (up: boolean) => void) {
       el.classList.add('tick')
     },
     { passive: false },
-  )
-}
-
-/** The activity picker in the sidebar: built-ins by group and your own; one click adds it and opens its editor. */
-function openPicker() {
-  const e = document.getElementById('ple')
-  if (!e) return
-  sel = null
-  document.querySelectorAll('#plo li.sel').forEach(l => l.classList.remove('sel'))
-  const { gen, mods, lib } = addChoices(),
-    pool: CardTpl[] = []
-  const tile = (t: CardTpl) => {
-    pool.push(t)
-    return (
-      '<button class="ple-t" data-i="' +
-      (pool.length - 1) +
-      '"><span aria-hidden="true">' +
-      esc(t.ic || '•') +
-      '</span><b>' +
-      esc(t.t) +
-      '</b><small>' +
-      t.m +
-      'm</small></button>'
-    )
-  }
-  const catOf = (t: CardTpl) => {
-    const key = t.k || t.id || EXTRAS.find(x => x.t === t.t)?.id || ''
-    return CATS.find(c => c[1].includes(key))?.[0] || 'Other'
-  }
-  const group = (name: string, ts: CardTpl[]) =>
-    ts.length
-      ? '<div class="ple-g"><h5>' +
-        esc(tx(name)) +
-        '</h5><div class="ple-ts">' +
-        ts.map(tile).join('') +
-        '</div></div>'
-      : ''
-  e.hidden = false
-  e.dataset.id = ''
-  e.innerHTML =
-    '<div class="ple-h"><b>' +
-    tx('add') +
-    '</b><button id="pleX" aria-label="' +
-    tx('Close') +
-    '">×</button></div>' +
-    CATS.map(c => c[0])
-      .concat('Other')
-      .map(c =>
-        group(
-          c,
-          gen.filter(t => catOf(t) === c),
-        ),
-      )
-      .join('') +
-    group('Yours', mods.concat(lib)) +
-    '<button class="ple-full" id="pleFull">' +
-    tx('your own name, details, paste a plan…') +
-    '</button>'
-  $('pleX').onclick = closeListEditor
-  $('pleFull').onclick = () => openAdd()
-  e.querySelectorAll<HTMLButtonElement>('.ple-t').forEach(
-    b =>
-      (b.onclick = () => {
-        const t = Object.assign({}, pool[+b.dataset.i!], { w: pool[+b.dataset.i!].w || 'mid' })
-        if (!sizeAllowsReps(t.w!)) {
-          delete t.reps
-          delete t.rest
-        }
-        const it = addTemplate(t)
-        save()
-        render()
-        sel = it.id
-        draw()
-      }),
   )
 }

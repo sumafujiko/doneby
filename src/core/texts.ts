@@ -553,6 +553,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'not confirmed': ['未確認', 'nicht bestätigt'],
   // Changing the plan in play mode
   next: ['次', 'danach'],
+  'Break before it': ['前の休憩', 'Pause davor'],
+  'Moved {name}': ['{name}を移動しました', '{name} verschoben'],
   'Change the plan': ['予定を変える', 'Plan ändern'],
   '+{n} min': ['+{n}分', '+{n} Min.'],
   'More time': ['時間を増やす', 'Mehr Zeit'],

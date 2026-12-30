@@ -1,453 +1,264 @@
 /* The plan as a list: right-hand panel on wide screens, slide-in on phones. */
 @layer look {
-  /* plan as a plain list: beside the tree on a wide screen, slides in on a phone */
-  .lvB {
-    all: unset;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font: inherit;
-  }
-  .lvB:focus-visible {
-    outline: 2px solid var(--acc);
-    outline-offset: 3px;
-  }
-  /* the list toggle: the same box as the other plan-bar controls (.pvBtn) */
-  .lvI {
-    display: inline-flex;
-    align-items: center;
-    min-height: 28px;
-    padding: 0 9px;
-    box-sizing: border-box;
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    text-transform: lowercase;
-    letter-spacing: 0.3px;
-    color: var(--mut);
-    background: var(--sf);
-    border: 1px solid var(--line);
-    transition:
-      color 0.2s,
-      border-color 0.2s;
-  }
-  .lvB:hover .lvI,
-  .lvB[aria-expanded='true'] .lvI {
-    color: var(--acc);
-    border-color: var(--acc);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent);
-  }
   .plist {
-    position: fixed;
-    z-index: 39;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: min(420px, 92vw);
-    display: flex;
-    flex-direction: column;
-    background: var(--sf);
-    border-left: 1px solid var(--line);
-    box-shadow: -20px 0 40px -20px rgba(0, 0, 0, 0.5);
+    max-width: 760px;
+    margin: 0 auto 28px;
     font:
-      12px 'Space Mono',
+      13px 'Space Mono',
       monospace;
-    transition: transform 0.32s var(--soft);
   }
-  .plist.out {
-    transform: translateX(105%);
-  }
-  .plist[hidden],
-  .pscrim[hidden] {
+  .plist[hidden] {
     display: none;
-  }
-  .pscrim {
-    position: fixed;
-    inset: 0;
-    z-index: 38;
-    background: rgba(0, 0, 0, 0.35);
-    transition: opacity 0.32s;
-  }
-  .pscrim.out {
-    opacity: 0;
   }
   .plh {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 16px;
-    border-bottom: 1px solid var(--line);
+    justify-content: flex-end;
+    padding: 4px 0;
   }
-  .plh b {
-    font:
-      700 14px 'Space Mono',
-      monospace;
-  }
-  .plh button {
-    min-height: 36px;
-    min-width: 36px;
-    font-size: 20px;
+  .plh .plLbl {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
     background: none;
     color: var(--mut);
-  }
-  #plo {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: contents;
-  }
-  /* the rows and what goes with them scroll together; the open editor stands right under its row (it comes last in
-     the document, so the rows after the chosen one move below it) */
-  .plW {
-    display: flex;
-    flex-direction: column;
-    flex: 0 1 auto;
-    min-height: 0;
-    padding: 6px 0;
-    overflow: auto;
-  }
-  .plW > * {
-    flex: none;
-  }
-  .plW > .plQ {
-    order: 3;
-  }
-  .plW > .ple {
-    order: 1;
-  }
-  .plW:not(.dragging) #plo li.sel ~ li {
-    order: 2;
-  }
-  .plW.dragging > .ple {
-    display: none;
-  }
-  /* every row on one grid, so ticks, times, names, lengths and actions line up column by column */
-  #plo li {
-    display: grid;
-    grid-template-columns: 26px 56px minmax(0, 1fr) 72px 74px;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 16px;
-    border-left: 3px solid transparent;
-    font-variant-numeric: tabular-nums;
-  }
-  #plo li.plNone {
-    display: block;
-    color: var(--mut);
-  }
-  #plo .pltm,
-  #plo input.plTi {
-    text-align: left;
-    letter-spacing: 0;
-  }
-  /* name cell: the leaf's icon, then its name */
-  #plo .pln {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  #plo .pli {
-    flex: none;
-    width: 22px;
-    height: 22px;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--line);
-    background: var(--sf2, var(--sf));
-    font-size: 13px;
-    line-height: 1;
-  }
-  #plo .pln.icOnly .pli {
-    width: 28px;
-    height: 28px;
-    font-size: 16px;
-  }
-  #plo .pln > .plt {
-    flex: 1 1 60px;
-    min-width: 0;
-  }
-  /* what the task counts and its details, on their own line under its name */
-  #plo .pln:has(> .plx) {
-    flex-wrap: wrap;
-    row-gap: 2px;
-  }
-  #plo .plx {
-    flex: 1 0 100%;
-    min-width: 0;
-    padding-left: 34px;
-    color: var(--mut);
-    font-size: 11px;
-    font-style: normal;
-  }
-  #plo .pll {
-    white-space: nowrap;
-  }
-  /* the break before a leaf: a quiet dashed row, as on the spine */
-  /* a fixed time carries the pin square, as on the tree; free time stands where a break would */
-  #plo li.fx:nth-child(n) .pltm {
-    background-image: linear-gradient(var(--acc), var(--acc));
-    background-repeat: no-repeat;
-    background-size: 5px 5px;
-    background-position: 0 50%;
-    padding-left: 10px;
-  }
-  #plo li.plblk {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px 10px;
-    min-height: 40px;
-    border-left: 4px solid var(--acc);
-    padding: 6px 12px 6px 8px;
     font:
-      700 11px/1.2 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
-    color: var(--mut);
   }
-  #plo li.plblk b {
+  .plh .plLbl[aria-expanded='true'] {
+    border-color: var(--ink);
     color: var(--ink);
-    font-size: 12px;
   }
-  #plo li.plblk label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex: none;
-    white-space: nowrap;
-  }
-  #plo li.plblk .plBy {
-    width: auto;
-    min-width: 112px;
-    min-height: 36px;
-    padding: 4px 8px;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font:
-      700 13px/1 'Space Mono',
-      monospace;
-    font-variant-numeric: tabular-nums;
-  }
-  #plo li.plblk .plBy:focus {
-    border-color: var(--acc);
-    outline: none;
-  }
-  #plo li.plfree {
-    min-height: 32px;
-    color: light-dark(#0d6b46, var(--ok, #35c98a));
-    background: color-mix(in srgb, #1fb77a 10%, transparent);
-    font-size: 11px;
-  }
-  #plo li.plfree > span:last-child {
-    grid-column: 2 / -1;
-  }
-  #plo li.plbrk {
-    padding-top: 0;
-    padding-bottom: 0;
-    min-height: 18px;
-    color: var(--mut);
-    font:
-      700 10px/1 'Space Mono',
-      monospace;
-    letter-spacing: 0.3px;
-  }
-  #plo li.plbrk > span:first-child {
-    grid-column: 2;
-    align-self: stretch;
-    width: 2px;
-    margin-left: 10px;
-    background-image: repeating-linear-gradient(180deg, var(--line) 0 2px, transparent 2px 5px);
-  }
-  #plo li.plbrk .plbt {
-    grid-column: 3 / -1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  #plo li.plbrk .plbt::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background-image: repeating-linear-gradient(90deg, var(--line) 0 3px, transparent 3px 6px);
-  }
-  /* edit mode: hover a break to type, scroll or remove its minutes */
-  #plo li.plbrk > span:first-child,
-  #plo li.plbrk .plbt {
-    grid-row: 1;
-  }
-  #plo li.plbrk .plbEd {
-    grid-column: 3 / -1;
-    grid-row: 1;
-    justify-self: end;
-    display: none;
-    align-items: center;
-    gap: 4px;
-  }
-  #plo li.plbrk:hover .plbEd,
-  #plo li.plbrk:focus-within .plbEd {
-    display: inline-flex;
-  }
-  #plo li.plbrk .plbIn {
-    width: 52px;
-    height: 20px;
-    padding: 0 4px;
-    border: 1px solid var(--acc);
-    border-radius: 0;
-    background: color-mix(in srgb, var(--acc) 10%, var(--bg));
-    color: var(--ink);
-    font: inherit;
-    text-align: right;
-  }
-  #plo li.plbrk .plbX {
-    min-height: 0;
-    padding: 2px 5px;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    background: none;
-    color: var(--mut);
-    font: inherit;
-  }
-  #plo li.plbrk .plbX:hover {
-    border-color: var(--acc);
-    color: var(--acc);
-  }
-  /* the "view" panel: label style and visible columns */
   .plOpt {
     display: grid;
     gap: 6px;
-    padding: 10px 16px;
-    border-bottom: 1px solid var(--line);
+    padding: 6px 0 10px;
   }
   .plOpt[hidden] {
     display: none;
   }
-  .plOpt .chips {
-    flex-wrap: wrap;
-    gap: 4px;
+  #plo {
+    display: grid;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
-  .plOpt .chips button {
-    min-height: 28px;
-    padding: 0 9px;
-    font-size: 11px;
-  }
-  /* hidden columns: the cell stays (so rows keep their grid) but is empty and narrow */
-  #plo.no-time li[data-id] {
-    grid-template-columns: 26px 0 minmax(0, 1fr) 72px 74px;
-  }
-  #plo.no-time .pltm {
-    visibility: hidden;
-  }
-  #plo.no-len .plm {
-    display: none;
-  }
-  #plo.no-size .pll .plp {
-    display: none;
-  }
-  #plo.no-len.no-size li[data-id] {
-    grid-template-columns: 26px 56px minmax(0, 1fr) 0 74px;
-  }
-  #plo.no-time.no-len.no-size li[data-id] {
-    grid-template-columns: 26px 0 minmax(0, 1fr) 0 74px;
-  }
-  .plh .plLbl {
-    margin-left: auto;
-    margin-right: 6px;
-    min-width: 0;
-    min-height: 28px;
-    padding: 0 9px;
-    border: 1px solid var(--line);
+  /* a row: tick it off on the left, everything else behind the rest of it */
+  #plo li.ls {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    min-height: 68px;
     background: var(--sf);
-    color: var(--mut);
+    border: 1px solid var(--line);
+    box-shadow: inset 5px 0 0 var(--tier);
+    font-variant-numeric: tabular-nums;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #plo.no-size li.ls {
+    box-shadow: none;
+  }
+  #plo .lsK {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    padding: 0 0 0 5px;
+    background: none;
+    color: var(--ink);
     font:
       700 11px/1 'Space Mono',
       monospace;
-    text-transform: lowercase;
   }
-  .plh .plLbl:hover,
-  .plh .plLbl:focus-visible {
+  #plo .lsK::before {
+    content: '';
+    grid-area: 1 / 1;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--mut);
+  }
+  #plo span.lsK::before {
+    border: 1px dashed var(--line);
+  }
+  #plo .lsK > svg {
+    grid-area: 1 / 1;
+    width: 18px;
+    height: 18px;
+  }
+  #plo button.lsK:hover::before {
     border-color: var(--acc);
-    color: var(--acc);
   }
-  #plo li.cur {
-    border-left-color: var(--acc);
-    background: color-mix(in srgb, var(--acc) 8%, transparent);
-  }
-  #plo li.dn {
-    color: var(--mut);
-  }
-  #plo li.dn .plt {
-    text-decoration: line-through;
-    text-decoration-color: color-mix(in srgb, var(--mut) 60%, transparent);
-  }
-  #plo li.mn {
-    opacity: 0.75;
-  }
-  #plo .plk {
-    width: 24px;
-    height: 24px;
-    min-height: 0;
-    padding: 0;
-    border: 1px solid var(--line);
-    background: none;
-    color: transparent;
-    font-size: 13px;
-    display: grid;
-    place-items: center;
-  }
-  #plo li.dn .plk {
+  #plo .dn .lsK::before {
     background: var(--acc);
-    border-color: var(--acc);
+    border: 0;
+  }
+  #plo .dn .lsK {
     color: var(--on);
   }
-  #plo button.plk:hover {
-    border-color: var(--acc);
+  #plo .dn .lsK > svg {
+    position: relative;
   }
-  /* an open item: an empty box, not a button (ticking is a play action) */
-  #plo .plk.off {
-    border-style: dashed;
-    opacity: 0.5;
-  }
-  #plo .pltm {
-    color: var(--mut);
-  }
-  #plo li.cur .pltm {
-    color: var(--acc);
-    font-weight: 700;
-  }
-  #plo .plt {
-    font:
-      600 14px system-ui,
-      sans-serif;
-    color: var(--ink);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  button.plt {
-    min-height: 0;
-    padding: 2px 0;
+  #plo .lsB {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 66px;
+    padding: 8px 14px 8px 4px;
     background: none;
-    border: 0;
+    color: var(--ink);
     text-align: left;
-    cursor: pointer;
   }
-  button.plt:hover {
+  #plo .lsB:active {
+    transform: none;
+    background: var(--sf2);
+  }
+  #plo .lsI {
+    flex: none;
+    font-size: 24px;
+    line-height: 1;
+  }
+  #plo .lsN {
+    flex: 1;
+    display: grid;
+    gap: 3px;
+  }
+  #plo .lsN b {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font:
+      700 18px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  #plo .lsN b.sr {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+  }
+  #plo .lsN small {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    color: var(--mut);
+    font:
+      400 12px/1.3 'Space Mono',
+      monospace;
+  }
+  #plo .lsN em {
+    color: var(--acc);
+    font:
+      700 12px/1.3 'Space Mono',
+      monospace;
+  }
+  #plo time {
+    flex: none;
+    font:
+      900 22px/1 Doto,
+      'Space Mono',
+      monospace;
+  }
+  /* a fixed time carries the pin square, as on the tree */
+  #plo li.fx time::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 5px 5px 0;
+    background: var(--acc);
+  }
+  #plo.no-time time,
+  #plo.no-len .lsL {
+    display: none;
+  }
+  #plo li.cur {
+    border-color: var(--acc);
+    background: color-mix(in srgb, var(--acc) 9%, var(--sf));
+  }
+  #plo li.cur time {
     color: var(--acc);
   }
-  #plo li.dn .plt {
+  #plo li.dn {
+    min-height: 56px;
+    opacity: 0.62;
+  }
+  #plo li.dn .lsB {
+    min-height: 54px;
+  }
+  #plo li.dn .lsN b {
+    font-size: 15px;
+    text-decoration: line-through;
+  }
+  /* what lies between two tasks: a break to tap, or free time */
+  #plo .lsGap {
+    padding-left: 64px;
+    color: var(--mut);
+    font:
+      700 12px/1.4 'Space Mono',
+      monospace;
+  }
+  #plo .lsGap button {
+    width: 100%;
+    min-height: 44px;
+    margin: -6px 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+  #plo .lsGap button:disabled {
+    opacity: 1;
+  }
+  #plo .lsGap.free {
+    padding-block: 8px;
+    color: light-dark(#0d6b46, #35c98a);
+  }
+  #plo .lsPart {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 4px;
     color: var(--mut);
   }
-  #plo .pll {
+  #plo .lsPart b {
+    color: var(--ink);
+    font-size: 15px;
+  }
+  #plo .plBy {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 16px/1 'Space Mono',
+      monospace;
+  }
+  #plo .lsNone {
+    padding: 24px 0;
     color: var(--mut);
-    text-align: right;
+    text-align: center;
+  }
+  #plo li.lsLift {
+    position: fixed;
+    z-index: 40;
+    border-color: var(--acc);
+    outline: 1px solid var(--acc);
+    box-shadow:
+      inset 5px 0 0 var(--tier),
+      0 10px 24px var(--shadow-sm);
+  }
+  #plo .lsSlot {
+    border: 2px dashed color-mix(in srgb, var(--acc) 60%, transparent);
   }
   .plf {
-    padding: 12px 16px;
-    border-top: 1px solid var(--line);
+    padding: 14px 0;
     color: var(--mut);
     display: flex;
     flex-wrap: wrap;
@@ -456,157 +267,57 @@
   .plf b {
     color: var(--ink);
   }
-  /* wide screen: sits beside the tree, no scrim */
-  /* list edit actions: up, down, remove */
-  .pla {
-    display: flex;
-    gap: 2px;
-    justify-content: flex-end;
-  }
-  .pla button {
-    min-height: 0;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 1px solid transparent;
-    background: none;
-    color: var(--mut);
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-  }
-  .pla button:hover,
-  .pla button:focus-visible {
-    border-color: var(--acc);
-    color: var(--acc);
-  }
-  /* the grip: drag to reorder, or arrow keys */
-  .pla .plg {
-    cursor: grab;
-    touch-action: none;
-  }
-  .pla .plg svg {
-    width: 14px;
-    height: 14px;
-  }
-  #plo li.pldrag {
-    z-index: 40;
-    background: var(--sf);
-    box-shadow:
-      0 0 0 1px var(--acc),
-      0 10px 24px rgba(0, 0, 0, 0.18);
-    cursor: grabbing;
-  }
-  #plo li.pldrag .pla {
-    opacity: 1;
-  }
-  #plo .plslot {
-    display: block;
-    padding: 0;
-    border: 1px dashed color-mix(in srgb, var(--acc) 60%, transparent);
-    background-image: conic-gradient(
-      at 2px 2px,
-      transparent 75%,
-      color-mix(in srgb, var(--acc) 25%, transparent) 0
-    );
-    background-size: 8px 8px;
-  }
-  @media (hover: hover) {
-    .pla {
-      opacity: 0;
-      transition: opacity 0.15s;
-    }
-    #plo li:hover .pla,
-    #plo li:focus-within .pla {
-      opacity: 1;
-    }
-  }
-  /* inline edits in the row: name and start time are plain fields until focused */
-  #plo input.plN,
-  #plo input.plTi {
-    min-width: 0;
-    width: 100%;
-    padding: 2px 4px;
-    border: 1px solid transparent;
-    background: none;
-    color: inherit;
-    font: inherit;
-  }
-  #plo input.plTi {
-    overflow: hidden;
-    color: var(--mut);
-    font:
-      500 12px 'Space Mono',
-      monospace;
-    cursor: ns-resize;
-  }
-  #plo input.plTi::-webkit-calendar-picker-indicator {
-    display: none;
-  }
-  #plo input.plN:hover,
-  #plo input.plTi:hover {
-    border-color: var(--line);
-  }
-  #plo input.plN:focus,
-  #plo input.plTi:focus {
-    border-color: var(--acc);
-    outline: none;
-    color: var(--ink);
-  }
-  #plo .pld {
-    min-height: 0;
-    padding: 0 6px;
-    border: 0;
-    background: none;
-    color: var(--mut);
-    font-size: 16px;
-  }
-  #plo .pld:hover {
-    color: var(--acc);
-  }
-  /* quick add: one line, Enter adds */
-  /* quick add: lined up with the rows (inset to the name column), the same frame as a row */
   .plQ {
-    flex: none;
     display: flex;
-    gap: 6px;
-    margin: 8px 16px 12px calc(16px + 3px + 26px + 8px);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .plQ[hidden] {
+    display: none;
   }
   .plQ input {
     flex: 1;
-    min-width: 0;
-    min-height: 36px;
-    padding: 0 10px;
+    min-height: 52px;
+    padding: 0 14px;
     border: 1px solid var(--line);
     background: none;
     color: var(--ink);
     font:
-      700 12px 'Space Mono',
+      700 16px 'Space Mono',
       monospace;
   }
   .plQ input:focus {
-    border-style: solid;
     border-color: var(--acc);
     outline: none;
   }
   .plQ button {
-    min-height: 36px;
-    padding: 0 10px;
+    min-height: 52px;
     border: 1px solid var(--line);
     background: none;
-    color: var(--mut);
     font:
-      700 11px 'Space Mono',
+      700 13px 'Space Mono',
       monospace;
   }
-  .plQ button:hover {
-    border-color: var(--acc);
-    color: var(--acc);
+  /* the sheet behind a row */
+  .lsActs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0 16px;
   }
-  /* the selected leaf's editor, inside the sidebar */
-  #plo li.sel {
-    background: color-mix(in srgb, var(--acc) 10%, transparent);
-    box-shadow: inset 3px 0 0 var(--acc);
+  .lsActs button {
+    min-height: 52px;
+  }
+  .lsActs button.p {
+    grid-column: 1 / -1;
+    min-height: 58px;
+    font-size: 17px;
+  }
+  .lsSheet .ple {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    gap: 12px;
   }
   .ple {
     margin: 10px 16px auto;
@@ -614,27 +325,6 @@
     border: 1px solid var(--acc);
     display: grid;
     gap: 6px;
-  }
-  .ple[hidden] {
-    display: none;
-  }
-  .ple-h {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font:
-      700 11px 'Space Mono',
-      monospace;
-    color: var(--acc);
-    text-transform: uppercase;
-  }
-  .ple-h button {
-    min-height: 0;
-    padding: 0 4px;
-    border: 0;
-    background: none;
-    color: var(--mut);
-    font-size: 16px;
   }
   .ple-l {
     display: grid;
@@ -805,32 +495,6 @@
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
-  /* a task's colour (its priority) in its row: a tap gives it the next one */
-  .plp {
-    position: relative;
-    flex: none;
-    display: inline-block;
-    box-sizing: border-box;
-    width: 12px;
-    height: 12px;
-    min-width: 0;
-    min-height: 0;
-    margin-left: 8px;
-    padding: 0;
-    border: 0;
-    background: var(--tier);
-    vertical-align: middle;
-  }
-  button.plp::after {
-    content: '';
-    position: absolute;
-    inset: -14px -10px;
-  }
-  button.plp:is(:hover, :focus-visible) {
-    background: var(--tier);
-    outline: 2px solid color-mix(in srgb, var(--tier) 55%, transparent);
-    outline-offset: 2px;
-  }
   #plo li[data-tier='routine'] {
     --tier: #8a96a3;
   }
@@ -864,11 +528,6 @@
     background: color-mix(in srgb, var(--tier) 18%, transparent);
     color: var(--ink);
   }
-  /* a done row's fix button stays visible (it is the only action) */
-  .pla.fix {
-    opacity: 1;
-  }
-  /* wheel dials: time, length, size */
   .ple .dial {
     cursor: ns-resize;
   }
@@ -885,57 +544,6 @@
     }
   }
   /* the activity picker */
-  .ple-g h5 {
-    margin: 6px 0 4px;
-    font:
-      700 10px 'Space Mono',
-      monospace;
-    color: var(--mut);
-    text-transform: uppercase;
-  }
-  .ple-ts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-  }
-  .ple-t {
-    display: grid;
-    grid-template-columns: 20px 1fr auto;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 0 8px;
-    border: 1px solid var(--line);
-    background: none;
-    color: var(--ink);
-    text-align: left;
-    font:
-      500 12px 'Space Grotesk',
-      sans-serif;
-  }
-  .ple-t b {
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ple-t small {
-    color: var(--mut);
-    font-family: 'Space Mono', monospace;
-  }
-  .ple-t:hover {
-    border-color: var(--acc);
-  }
-  .ple-full {
-    margin-top: 6px;
-    min-height: 30px;
-    border: 1px dashed var(--line);
-    background: none;
-    color: var(--mut);
-    font:
-      700 11px 'Space Mono',
-      monospace;
-  }
   .ple-why {
     margin: 0;
     color: var(--acc);
@@ -960,193 +568,7 @@
     border-color: var(--acc);
     color: var(--acc);
   }
-  /* play locks the plan ahead; fixing a finished leaf (data-done) stays open */
-  body.play .plQ,
-  body.play .ple:not([data-done='true']) {
-    display: none;
-  }
-  .plToast {
-    margin: 0 16px 8px;
-    padding: 8px 12px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--ink);
-    color: var(--bg);
-  }
-  .plToast[hidden] {
-    display: none;
-  }
-  .plToast b {
-    flex: 1;
-    font-weight: 700;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .plToast button {
-    min-height: 28px;
-    padding: 0 10px;
-    background: var(--acc);
-    color: var(--on);
-    font:
-      700 12px 'Space Mono',
-      monospace;
-  }
-  /* phone (< 720px): bottom-sheet list drawer (when not inline), big touch targets, no tiny icons */
   @media (max-width: 719px) {
-    .plist {
-      top: auto;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      width: 100%;
-      max-height: 88dvh;
-      border-left: 0;
-      border-top: 2px solid var(--acc);
-      box-shadow: 0 -16px 40px -12px rgba(0, 0, 0, 0.5);
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-    .plist.out {
-      transform: translateY(105%);
-    }
-    .plh {
-      min-height: 52px;
-      padding: 10px 14px;
-    }
-    .plh button {
-      min-height: 44px;
-      min-width: 44px;
-      font-size: 22px;
-    }
-    .plh .plLbl {
-      min-height: 40px;
-      padding: 0 12px;
-      font-size: 12px;
-    }
-    .plOpt .chips button {
-      min-height: 42px;
-      padding: 0 12px;
-      font-size: 12px;
-    }
-    #plo li[data-id] {
-      grid-template-columns: 36px minmax(0, 1fr) auto;
-      grid-template-rows: auto auto;
-      gap: 6px 10px;
-      padding: 10px 12px;
-    }
-    #plo li[data-id] .plk {
-      grid-column: 1;
-      grid-row: 1;
-      width: 36px;
-      height: 36px;
-    }
-    #plo .pli {
-      width: 28px;
-      height: 28px;
-      font-size: 16px;
-    }
-    #plo .plt {
-      font-size: 15px;
-    }
-    #plo li[data-id] .pln {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    #plo li[data-id] .pla {
-      grid-column: 3;
-      grid-row: 1;
-      gap: 4px;
-    }
-    #plo li[data-id] .pla button {
-      width: 40px;
-      height: 40px;
-      font-size: 18px;
-    }
-    #plo .pla .plg svg {
-      width: 18px;
-      height: 18px;
-    }
-    #plo li[data-id] .pltm {
-      grid-column: 2;
-      grid-row: 2;
-      width: auto;
-      justify-self: start;
-      font-size: 12px;
-    }
-    #plo li[data-id] input.plTi {
-      min-width: 108px;
-      max-width: 130px;
-      min-height: 34px;
-      padding-left: 0;
-    }
-    #plo li[data-id] .pll {
-      grid-column: 3;
-      grid-row: 2;
-      justify-self: end;
-      font-size: 12px;
-    }
-    .plp {
-      width: 16px;
-      height: 16px;
-    }
-    #plo li.plbrk {
-      grid-template-columns: 36px minmax(0, 1fr);
-      gap: 0 10px;
-      padding: 4px 12px;
-      min-height: 28px;
-    }
-    #plo li.plbrk > span:first-child {
-      grid-column: 1;
-      margin-left: 16px;
-    }
-    #plo li.plbrk .plbt {
-      grid-column: 2;
-    }
-    #plo li.plbrk .plbIn {
-      width: 64px;
-      height: 34px;
-      font-size: 14px;
-    }
-    #plo li.plbrk .plbX {
-      min-width: 36px;
-      min-height: 36px;
-    }
-    #plo.no-time li[data-id],
-    #plo.no-len.no-size li[data-id],
-    #plo.no-time.no-len.no-size li[data-id] {
-      grid-template-columns: 36px minmax(0, 1fr) auto;
-    }
-    #plo.no-time li[data-id] .pltm {
-      display: none;
-    }
-    #plo.no-time.no-len.no-size li[data-id] {
-      grid-template-rows: auto;
-    }
-    .plQ {
-      margin: 10px 12px 14px;
-      gap: 8px;
-    }
-    .plQ input {
-      min-height: 46px;
-      font-size: 16px;
-    }
-    .plQ button {
-      min-height: 46px;
-      padding: 0 14px;
-      font-size: 12px;
-    }
-    /* Inline list task editor: generous touch controls */
-    .ple {
-      margin: 10px 12px 12px;
-      padding: 12px;
-      gap: 10px;
-    }
-    .ple-h button {
-      min-width: 44px;
-      min-height: 44px;
-      font-size: 22px;
-    }
     .ple input {
       min-height: 44px;
       font-size: 16px;
@@ -1175,74 +597,8 @@
       min-height: 44px;
       font-size: 12px;
     }
-    .ple-ts {
-      grid-template-columns: 1fr;
-      gap: 6px;
-    }
-    .ple-t {
-      min-height: 48px;
-      padding: 0 12px;
-      font-size: 14px;
-    }
-    .ple-full {
-      min-height: 44px;
-      font-size: 12px;
-    }
   }
-  /* wide screen: a full-height panel on the right, like an artifact pane; the page shrinks beside it, no scrim */
-  @media (min-width: 1200px) {
-    html {
-      --plw: 440px;
-    }
-    .plist {
-      width: var(--plw);
-      box-shadow: none;
-    }
-    .plist.out {
-      transform: translateX(100%);
-    }
-    .pscrim {
-      display: none;
-    }
-    body {
-      transition: padding-right 0.32s var(--soft);
-    }
-    html.lvOn body {
-      padding-right: var(--plw);
-    }
-    html.lvOn .fab {
-      right: calc(var(--plw) + 20px);
-    }
-    html.lvOn .cancelz {
-      right: var(--plw);
-    }
-  }
-  /* Edit mode on small screens: the list is the page, in the tree's place (list.ts syncEditView) */
-  body.listView .plist {
-    position: static;
-    top: auto;
-    right: auto;
-    bottom: auto;
-    left: auto;
-    width: auto;
-    max-width: 760px;
-    max-height: none;
-    margin: 0 auto 28px;
-    padding-bottom: 0;
-    border: 1px solid var(--line);
-    box-shadow: none;
-    transition: none;
-  }
-  body.listView .plW {
-    overflow: visible;
-  }
-  body.listView #plX,
-  body.listView .pscrim {
-    display: none;
-  }
-  body.listView .plh {
-    padding: 6px 12px;
-  }
+  /* the list stands in the tree's place */
   body.listView .planSec > :is(#list, #prog, #capE, #capB, .dayEdge, #freeBands, #skyWash, .wallFade),
   body.listView .planSec > .sh :is(#zoomSw, #freeSw) {
     display: none;
@@ -1256,16 +612,5 @@
   }
   body.listView .preWake::after {
     display: none;
-  }
-  @media (pointer: coarse) {
-    body.listView #plo li[data-id] .pla button {
-      width: 40px;
-      height: 40px;
-    }
-  }
-  html.calm .plist,
-  html.calm .pscrim,
-  html.calm body {
-    transition: none;
   }
 }

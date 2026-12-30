@@ -8,6 +8,7 @@ import { renderHead } from './head/head'
 import { listening } from './notes/notes'
 import { renderNow } from './now/now'
 import { renderPlist } from './list/list'
+import { syncListEditor } from './list/editor'
 import { syncHints } from './onboarding/quest'
 import { sheet } from './sheets/sheet'
 import { progBar, renderList } from './spine/tree'
@@ -27,6 +28,7 @@ export function autoTimer() {
 export function render() {
   if (!sheet.hidden) {
     S.pendingRender = true
+    if (S.screen === 'list') syncListEditor()
     return
   }
   // leaves follow the clock: a pinned leaf never sits after something still going at its time

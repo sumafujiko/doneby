@@ -1,62 +1,86 @@
-// The plan as a list: the right-hand panel, with tick, move, remove and edit.
+// The List screen: the plan as large rows. Each row has one main action (tick it off); a tap on the rest opens
+// everything else in a bottom sheet (editor.ts), and holding a row moves it.
 import { clockAttrs } from '../clock'
 import { valueText } from '../../core/modules'
-import { rarityDef } from '../../core/themes'
-import { leafRarity, tapPrio } from '../themes/rarity'
+import { leafRarity } from '../themes/rarity'
 import type { Item } from '../../core/types'
 import {
   D,
+  LIVE_DATE,
   bedOf,
   cur,
+  dayFree,
+  finish,
   gap,
   isRep,
   isViewingPast,
   isViewingToday,
-  dayFree,
-  finish,
   lastDone,
   pinIssues,
   project,
   tOf,
   title,
-  viewDate,
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { lenText } from '../timing'
-import { atDate, hm, hmin, parseClock } from '../../core/time'
+import { hm, hmin, parseClock } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
+import { checksDone, hasChecks } from '../../core/checklist'
+import { isFreeTime } from '../../core/freetime'
+import { repsDoneOf } from '../../core/reps'
 import { countOf, typeOf } from '../../core/taskType'
-import { effectiveBreakMinutes, setBreakNode, snipBreak } from '../../core/breaks'
-import { markDone, stopTimer, undo } from '../spine/actions'
+import { effectiveBreakMinutes } from '../../core/breaks'
+import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
+import { openGap, openLeaf } from '../sheets/sheet'
+import { markDone, repDone, stopTimer, undo } from '../spine/actions'
+import { suppressNextClick, vibrate } from '../spine/dom'
+import { openFree } from '../spine/freeTime'
+import { showNote, showUndoToast } from '../spine/rowfx'
 import { render } from '../render'
-import { dial, openListEditor, syncListEditor } from './editor'
+import { openListEditor, syncListEditor } from './editor'
 import { breakText } from '../spine/row'
-import { GRIP, commit } from '../spine/tree'
+import { commit } from '../spine/tree'
 import { thenText } from '../head/head'
 import { issueText } from '../spine/fromNow'
 import { tx } from '../settings/lang'
 
-// ---- Build B: plan as a list (read + tick) ----
-let plHTML = ''
-/** a counter's progress and the task's details, in short: "0/20 cards · Example Book" */
+let plHTML = '',
+  dragging = false
+/** a counter's or checklist's progress and the task's details, in short: "0/20 cards · Example Book" */
 const extras = (it: Item) =>
   [
     typeOf(it) === 'counter' ? countOf(it) + '/' + it.goal + (it.unit ? ' ' + tx(it.unit) : '') : '',
+    hasChecks(it) ? checksDone(it) + '/' + it.checks!.length : '',
     valueText(it),
   ]
     .filter(Boolean)
     .join(' · ')
-const plv = (it: Item) => (extras(it) ? '<i class="plv"> · ' + esc(extras(it)) + '</i>' : '')
-let plDragging = false
+
+/** Tick a row: the next set, or the whole task. A finished one opens again (only the last, as everywhere). */
+function tick(it: Item, li: HTMLElement) {
+  if (it.status !== 'done') {
+    const snap = snapshotForUndo(it)
+    if (isRep(it)) repDone(it)
+    else markDone(it)
+    return showPlayDoneUndo(it, snap, true)
+  }
+  if (lastDone()?.id === it.id) return undo(it)
+  showNote(tx('Only the task you finished last can be undone.'))
+  if (!S.RM)
+    li.animate([{ translate: '0' }, { translate: '-6px' }, { translate: '5px' }, { translate: '0' }], {
+      duration: 300,
+    })
+}
+
 export function renderPlist() {
   const pl = $('plist')
-  if (pl.hidden || plDragging) return
-  // never redraw under the user's typing (a name or time being edited in a row)
-  if ((document.activeElement as HTMLElement | null)?.matches?.('#plo input:not(.plTi)')) return
+  if (pl.hidden || dragging) return
+  // never redraw under the user's typing
+  if (document.activeElement?.matches('#plo input')) return
   const pastDay = isViewingPast(),
-    lockedView = pastDay,
+    today = isViewingToday() && !S.drafting,
     d = D(),
     p = project(),
     c = cur(),
@@ -66,174 +90,101 @@ export function renderPlist() {
     warn = pinIssues(p),
     free = pastDay ? [] : dayFree().windows,
     fin = finish(p)
-  const plQWrap = document.querySelector<HTMLElement>('.plQ')
-  if (plQWrap) plQWrap.hidden = pastDay
+  q('.plQ', pl).hidden = pastDay
   paintLabelBtn(lbl)
-  const h =
-    vis
-      .map((it, ix) => {
-        const dn = it.status === 'done',
-          cu = c && c.id === it.id,
-          t = dn
-            ? it.doneAt
-              ? hm(it.doneAt)
+  const row = (it: Item, ix: number) => {
+    const dn = it.status === 'done',
+      isNow = today && !!d.startedAt && c?.id === it.id,
+      isFree = !dn && isFreeTime(it),
+      name = title(it),
+      at = dn ? it.doneAt : (it.at ?? p.map[it.id]),
+      prev = vis[ix - 1],
+      b = it.block && it.block !== prev?.block ? d.blocks?.find(x => x.name === it.block) : undefined
+    const part = b
+      ? '<li class="lsPart" data-b="' +
+        esc(b.name) +
+        '"><b>' +
+        esc(b.name) +
+        '</b>' +
+        (b.role === 'free'
+          ? '<span>' + tx('never late') + '</span>'
+          : pastDay
+            ? b.by
+              ? '<span>' + tx('done by') + ' ' + esc(b.by) + '</span>'
               : ''
-            : cu && !d.startedAt
-              ? ''
-              : p.map[it.id]
-                ? hm(it.at ?? p.map[it.id])
-                : '',
-          ln = lenText(it)
-        const prev = vis[ix - 1]?.block,
-          b = it.block && it.block !== prev ? d.blocks?.find(x => x.name === it.block) : undefined
-        const part = b
-          ? '<li class="plblk" data-b="' +
-            esc(b.name) +
-            '"><b>' +
-            esc(b.name) +
-            '</b>' +
-            (b.role === 'free'
-              ? '<span>' + tx('never late') + '</span>'
-              : lockedView
-                ? b.by
-                  ? '<span>' + tx('done by') + ' ' + esc(b.by) + '</span>'
-                  : ''
-                : '<label>' +
-                  tx('done by') +
-                  ' <input class="plBy" ' +
-                  clockAttrs() +
-                  ' value="' +
-                  esc(b.by || '') +
-                  '"></label>') +
-            '</li>'
-          : ''
-        // the break before an open leaf, as its own quiet row (as on the spine)
-        const prevOpen = ix > 0 && vis[ix - 1].status !== 'done'
-        // free time before this one: said in place of the break
-        const fr = dn ? undefined : free.find(w => Math.abs(w.t1 - p.map[it.id]) < 60_000)
-        const brk = fr
-          ? '<li class="plfree"><span></span><span>' +
-            esc(tx('free time')) +
-            ' <b>' +
-            hmin(Math.round((fr.t1 - fr.t0) / 60_000)) +
-            '</b> · ' +
-            hm(fr.t0) +
-            '–' +
-            hm(fr.t1) +
-            '</span></li>'
-          : !dn && prevOpen && effectiveBreakMinutes(it, dayGap) > 0
-            ? '<li class="plbrk" data-bid="' +
-              esc(it.id) +
-              '" aria-label="' +
-              tx('Break') +
-              ': ' +
-              esc(breakText(it, dayGap)) +
-              '"><span></span><span class="plbt">' +
-              esc(breakText(it, dayGap)) +
-              '</span>' +
-              // edit mode: hover (or focus) the break to type or scroll its minutes, or remove it
-              (lockedView
-                ? ''
-                : '<span class="plbEd"><input class="plbIn" type="number" min="0" max="240" step="5" inputmode="numeric" value="' +
-                  effectiveBreakMinutes(it, dayGap) +
-                  '" aria-label="' +
-                  tx('Break minutes') +
-                  '"><span>' +
-                  tx('min') +
-                  '</span><button type="button" class="plbX" aria-label="' +
-                  tx('Remove this break') +
-                  '">✕</button></span>') +
-              '</li>'
-            : ''
-        const ic =
-          lbl === 'name' ? '' : '<span class="pli" aria-hidden="true">' + esc(it.ic || '•') + '</span>'
-        return (
-          part +
-          brk +
-          '<li data-id="' +
-          it.id +
-          '" data-tier="' +
-          leafRarity(it) +
-          '" class="' +
-          (dn ? 'dn' : '') +
-          (cu ? ' cur' : '') +
-          (it.w === 'minor' ? ' mn' : '') +
-          (!dn && typeof it.at === 'number' ? ' fx' : '') +
-          '">' +
-          // ticking is a play action (the NOW card); history is read-only
-          (!pastDay && (dn || S.set.dev)
-            ? '<button class="plk" aria-label="' +
-              tx(dn ? 'Undo {name}' : 'Mark {name} done', { name: esc(title(it)) }) +
-              '">' +
-              PX_CHECK +
-              '</button>'
-            : '<span class="plk' +
-              (dn ? ' ro' : ' off') +
-              '" aria-hidden="true">' +
-              (dn ? PX_CHECK : '') +
-              '</span>') +
-          // edit mode: the start time and the name are edited right in the row (read-only on past days)
-          (dn || lockedView || (cu && d.startedAt)
-            ? '<span class="pltm">' + (cu && d.startedAt ? 'now' : t) + '</span>'
-            : '<input class="pltm plTi" ' +
+            : '<label>' +
+              tx('done by') +
+              ' <input class="plBy" ' +
               clockAttrs() +
               ' value="' +
-              t +
-              '" aria-label="' +
-              tx('Start time of {name}', { name: esc(title(it)) }) +
-              ' (' +
-              tx('scroll to change') +
-              ')">') +
-          '<span class="pln' +
-          (lbl === 'icon' ? ' icOnly' : '') +
-          '" title="' +
-          esc(title(it)) +
+              esc(b.by || '') +
+              '"></label>') +
+        '</li>'
+      : ''
+    // free time before this one, or its break, as a quiet line of its own
+    const fr = dn ? undefined : free.find(w => Math.abs(w.t1 - p.map[it.id]) < 60_000),
+      brk = !dn && ix > 0 && prev.status !== 'done' && effectiveBreakMinutes(it, dayGap) > 0
+    const between = fr
+      ? '<li class="lsGap free">' +
+        esc(tx('free time')) +
+        ' <b>' +
+        hmin(Math.round((fr.t1 - fr.t0) / 60_000)) +
+        '</b> · ' +
+        hm(fr.t0) +
+        '–' +
+        hm(fr.t1) +
+        '</li>'
+      : brk
+        ? '<li class="lsGap"><button type="button" data-gap="' +
+          esc(it.id) +
+          '"' +
+          (pastDay ? ' disabled' : '') +
+          ' aria-label="' +
+          esc(tx('Break') + ': ' + breakText(it, dayGap)) +
           '">' +
-          ic +
-          (dn || lockedView || lbl === 'icon'
-            ? '<span class="plt">' + (lbl === 'icon' ? '' : esc(title(it)) + plv(it)) + '</span>'
-            : '<input class="plt plN" value="' +
-              esc(title(it)) +
-              '" aria-label="' +
-              tx('Name') +
-              '">' +
-              (extras(it) ? '<i class="plx">' + esc(extras(it)) + '</i>' : '')) +
-          '</span>' +
-          '<span class="pll"><span class="plm">' +
-          ln +
-          '</span>' +
-          (pastDay
-            ? '<i class="plp" title="' + esc(tx(rarityDef(leafRarity(it)).hint)) + '"></i>'
-            : '<button type="button" class="plp" aria-label="' +
-              esc(
-                title(it) +
-                  ' · ' +
-                  tx('{name}: change the colour', { name: tx(rarityDef(leafRarity(it)).hint) }),
-              ) +
-              '" title="' +
-              esc(tx(rarityDef(leafRarity(it)).hint)) +
-              '"></button>') +
-          '</span>' +
-          (warn[it.id] ? '<span class="pinW">' + esc(issueText(warn[it.id])) + '</span>' : '') +
-          (pastDay
-            ? '<span class="pla"></span>'
-            : dn // a finished leaf on today: fix it after the fact
-              ? '<span class="pla fix"><button class="pld" aria-label="' +
-                tx('Correct {name} (it is done)', { name: esc(title(it)) }) +
-                '">✎</button></span>'
-              : '<span class="pla"><button class="pld" aria-label="' +
-                tx('Details for {name}', { name: esc(title(it)) }) +
-                '">⋯</button><button class="plg" aria-label="' +
-                tx('Reorder {name} (drag, or use the arrow keys)', { name: esc(title(it)) }) +
-                '">' +
-                GRIP +
-                '</button><button class="plr" aria-label="' +
-                tx('Remove {name}', { name: esc(title(it)) }) +
-                '">&#215;</button></span>') +
-          '</li>'
-        )
-      })
-      .join('') || '<li class="plNone">' + tx('Nothing on the plan yet.') + '</li>'
+          esc(breakText(it, dayGap)) +
+          '</button></li>'
+        : ''
+    const box = isRep(it) && !dn ? repsDoneOf(it) + '/' + it.reps : dn ? PX_CHECK : ''
+    return (
+      part +
+      between +
+      '<li data-id="' +
+      esc(it.id) +
+      '" data-tier="' +
+      leafRarity(it) +
+      '" class="ls' +
+      (dn ? ' dn' : '') +
+      (isNow ? ' cur' : '') +
+      (!dn && typeof it.at === 'number' ? ' fx' : '') +
+      '">' +
+      (today && !isFree
+        ? '<button type="button" class="lsK" aria-pressed="' +
+          dn +
+          '" aria-label="' +
+          esc(tx(dn ? 'Undo {name}' : 'Mark {name} done', { name })) +
+          '">' +
+          box +
+          '</button>'
+        : '<span class="lsK" aria-hidden="true">' + box + '</span>') +
+      '<button type="button" class="lsB">' +
+      (lbl === 'name' ? '' : '<span class="lsI" aria-hidden="true">' + esc(it.ic || '•') + '</span>') +
+      '<span class="lsN"><b' +
+      (lbl === 'icon' ? ' class="sr"' : '') +
+      '>' +
+      esc(name) +
+      '</b><small><span class="lsL">' +
+      esc(lenText(it)) +
+      '</span>' +
+      (extras(it) ? '<span>' + esc(extras(it)) + '</span>' : '') +
+      '</small>' +
+      (warn[it.id] ? '<em>' + esc(issueText(warn[it.id])) + '</em>' : '') +
+      '</span><time>' +
+      (isNow ? esc(tx('now')) : at ? hm(at) : '') +
+      '</time></button></li>'
+    )
+  }
+  const h = vis.map(row).join('') || '<li class="lsNone">' + tx('Nothing on the plan yet.') + '</li>'
   const endTxt = ($('capEt').textContent || '').trim()
   const hasEnd = /^\d{2}:\d{2}$/.test(endTxt)
   const ft =
@@ -261,50 +212,14 @@ export function renderPlist() {
   plf.style.display = ft ? '' : 'none'
   if (h + ft === plHTML) return syncListEditor()
   plHTML = h + ft
+  const focus = document.activeElement?.closest<HTMLElement>('#plo li[data-id]')?.dataset.id,
+    cls = document.activeElement?.classList[0]
   $('plo').innerHTML = h
   plf.innerHTML = ft
-  queueMicrotask(syncListEditor)
-  // breaks: type a number (Enter / leaving saves), scroll it in 5-minute steps, or ✕ to remove it
+  if (focus) q('#plo li[data-id="' + CSS.escape(focus) + '"] .' + cls)?.focus({ preventScroll: true })
+  syncListEditor()
   $('plo')
-    .querySelectorAll<HTMLElement>('li.plbrk[data-bid]')
-    .forEach(li => {
-      const it = D().items.find(i => i.id === li.dataset.bid)
-      const inp = q<HTMLInputElement>('input.plbIn', li)
-      if (!it || !inp) return
-      const apply = () => {
-        const m = Math.max(0, Math.min(240, Math.round(+inp.value || 0)))
-        if (m === effectiveBreakMinutes(it, gap())) return
-        if (m === 0) snipBreak(it)
-        else setBreakNode(it, m, gap(), it.gbt)
-        save()
-        S.rowCache.clear()
-        inp.blur()
-        render()
-      }
-      inp.onkeydown = e => {
-        if (e.key === 'Enter') apply()
-        if (e.key === 'Escape') inp.blur()
-      }
-      inp.onchange = apply
-      inp.addEventListener(
-        'wheel',
-        e => {
-          e.preventDefault()
-          inp.value = String(Math.max(0, Math.min(240, (+inp.value || 0) + (e.deltaY < 0 ? 5 : -5))))
-          clearTimeout(+(inp.dataset.t || 0))
-          inp.dataset.t = String(setTimeout(apply, 600))
-        },
-        { passive: false },
-      )
-      q<HTMLButtonElement>('button.plbX', li)!.onclick = () => {
-        snipBreak(it)
-        save()
-        S.rowCache.clear()
-        render()
-      }
-    })
-  $('plo')
-    .querySelectorAll<HTMLElement>('li.plblk')
+    .querySelectorAll<HTMLElement>('.lsPart')
     .forEach(li => {
       const b = D().blocks?.find(x => x.name === li.dataset.b),
         inp = li.querySelector<HTMLInputElement>('.plBy')
@@ -318,250 +233,198 @@ export function renderPlist() {
       }
     })
   $('plo')
+    .querySelectorAll<HTMLElement>('[data-gap]')
+    .forEach(b => {
+      const it = D().items.find(i => i.id === b.dataset.gap)
+      if (it) b.onclick = () => openGap(it)
+    })
+  $('plo')
     .querySelectorAll<HTMLElement>('li[data-id]')
     .forEach(li => {
       const it = D().items.find(i => i.id === li.dataset.id)
       if (!it) return
-      const tk = q('button.plk', li)
-      if (tk)
-        tk.onclick = () => {
-          if (it.status !== 'done') return markDone(it)
-          const ld = lastDone()
-          if (ld && ld.id !== it.id) {
-            if (!S.RM)
-              li.animate(
-                [
-                  { transform: 'translateX(0)' },
-                  { transform: 'translateX(-6px)' },
-                  { transform: 'translateX(5px)' },
-                  { transform: 'none' },
-                ],
-                { duration: 300 },
-              )
-            return
-          }
-          undo(it)
-        }
-      if (pastDay) return
-      const pp = q<HTMLButtonElement>('button.plp', li)
-      if (pp) pp.onclick = () => tapPrio(pp, it)
-      if (it.status === 'done') {
-        q('.pld', li).onclick = () => openListEditor(it.id)
-        return
-      }
-      q('.pld', li).onclick = () => openListEditor(it.id)
-      const nm = q<HTMLInputElement>('.plN', li)
-      if (nm)
-        nm.onkeydown = e => {
-          if (e.key === 'Enter') nm.blur()
-          if (e.key === 'Escape') {
-            nm.value = title(it)
-            nm.blur()
-          }
-        }
-      if (nm)
-        nm.onchange = () => {
-          const v = nm.value.trim()
-          if (!v || v === title(it)) return
-          it.t = v
-          save()
-          render()
-        }
-      const ti = li.querySelector<HTMLInputElement>('.plTi')
-      if (ti) {
-        ti.onchange = () => {
-          if (ti.value) it.at = atDate(ti.value, viewDate())
-          else delete it.at
-          save()
-          render()
-        }
-        // the wheel steps it 15 minutes (and pins it there)
-        dial(ti, up => {
-          const fallback = isViewingToday() ? Date.now() : atDate('09:00', viewDate())
-          const base = typeof it.at === 'number' ? it.at : (project().map[it.id] ?? fallback)
-          it.at = Math.round(base / 9e5) * 9e5 + (up ? 9e5 : -9e5)
-          save()
-          render()
-          // the time rolls like a dial: the new value slides in from below (later) or above (earlier) in pixel
-          // steps, and the row flashes where it lands (it may have moved, keeping time order: follow it)
-          requestAnimationFrame(() => {
-            const nt = q<HTMLElement>('#plo li[data-id="' + CSS.escape(it.id) + '"] .plTi')
-            if (!nt) return
-            nt.classList.add('dial')
-            nt.closest('li')?.scrollIntoView({ block: 'nearest' })
-            if (S.RM) return
-            const dy = up ? 10 : -10
-            nt.animate(
-              [
-                { translate: '0 ' + dy + 'px', opacity: 0 },
-                { translate: '0 ' + -dy * 0.2 + 'px', opacity: 1, offset: 0.7 },
-                { translate: '0 0', opacity: 1 },
-              ],
-              { duration: 200, easing: 'steps(5, end)' },
-            )
-            nt.closest('li')?.animate(
-              [
-                { background: 'color-mix(in srgb, var(--acc) 16%, transparent)' },
-                { background: 'transparent' },
-              ],
-              { duration: 420, easing: 'steps(4, end)' },
-            )
-          })
-        })
-      }
-      const g = q('.plg', li)
-      g.onkeydown = e => {
-        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+      const k = li.querySelector<HTMLButtonElement>('button.lsK'),
+        b = q<HTMLButtonElement>('.lsB', li)
+      if (k) k.onclick = () => tick(it, li)
+      b.onclick = () => openRow(it)
+      if (pastDay || it.status === 'done') return
+      b.onkeydown = e => {
+        if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
         e.preventDefault()
-        plMove(it, e.key === 'ArrowUp' ? -1 : 1)
+        moveRow(it, e.key === 'ArrowUp' ? -1 : 1)
       }
-      g.onpointerdown = e => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return
-        plDrag(e, li)
-      }
-      q('.plr', li).onclick = () => plRemove(it)
+      bindHold(li)
     })
 }
-// move a card one place up or down among the cards still to do (finished cards stay on top)
-function plMove(it: Item, dir: number) {
-  const d = D(),
-    open = d.items.filter(i => i.status !== 'done'),
+function openRow(it: Item) {
+  if (isViewingPast()) return openLeaf(it)
+  if (it.status !== 'done' && isFreeTime(it) && D().date === LIVE_DATE) return openFree(it)
+  openListEditor(it.id)
+}
+/** The tasks still to do, in order: what a row can be moved among. */
+export const openRows = () => D().items.filter(i => i.status === 'todo')
+/** Move a task one place up or down among those still to do (finished ones stay on top). */
+export function moveRow(it: Item, dir: number) {
+  const open = openRows(),
     i = open.indexOf(it),
     j = i + dir
   if (i < 0 || j < 0 || j >= open.length) return
   ;[open[i], open[j]] = [open[j], open[i]]
-  commit(
-    d.items
-      .filter(x => x.status === 'done')
-      .concat(open)
-      .map(x => x.id),
-  )
-  requestAnimationFrame(() => {
-    const b = $('plo').querySelector<HTMLElement>('li[data-id="' + CSS.escape(it.id) + '"] .plg')
-    if (b) b.focus()
-  })
+  const rest = D().items.filter(x => x.status !== 'todo')
+  commit(rest.concat(open).map(x => x.id))
 }
-/** Drag a row by its grip to a new place among the cards still to do. Esc cancels. */
-function plDrag(e: PointerEvent, li: HTMLElement) {
-  e.preventDefault()
+
+/** Hold a row (or pull it with the mouse) to move it. A finger that moves first scrolls or changes screen. */
+const HOLD_MS = 380
+function bindHold(li: HTMLElement) {
+  li.oncontextmenu = e => {
+    if (dragging || S.dragging) e.preventDefault()
+  }
+  li.onpointerdown = e => {
+    if (dragging || (e.pointerType === 'mouse' && e.button !== 0)) return
+    const mouse = e.pointerType === 'mouse',
+      far = (ev: PointerEvent) => Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 8
+    const off = () => {
+      clearTimeout(t)
+      document.removeEventListener('pointermove', mv)
+      document.removeEventListener('pointerup', off)
+      document.removeEventListener('pointercancel', off)
+    }
+    const go = () => {
+      off()
+      vibrate(12)
+      drag(e.clientY, li)
+    }
+    const mv = (ev: PointerEvent) => {
+      if (!far(ev)) return
+      if (mouse) go()
+      else off()
+    }
+    const t = mouse ? 0 : setTimeout(go, HOLD_MS)
+    document.addEventListener('pointermove', mv)
+    document.addEventListener('pointerup', off)
+    document.addEventListener('pointercancel', off)
+  }
+}
+/** Drag a row to a new place among the tasks still to do. Esc, a second finger or a call changes nothing. */
+function drag(y0: number, li: HTMLElement) {
+  if (!li.isConnected) return
   const ol = $('plo'),
-    wrap = $('plW'),
     rb = li.getBoundingClientRect(),
-    grab = e.clientY - rb.top,
-    home = li.nextElementSibling
-  plDragging = true
-  wrap.classList.add('dragging')
-  const slot = document.createElement('li')
-  slot.className = 'plslot'
+    grab = y0 - rb.top,
+    home = li.nextElementSibling,
+    slot = document.createElement('li'),
+    was = D().items.map(i => i.id)
+  dragging = S.dragging = true
+  slot.className = 'lsSlot'
   slot.style.height = rb.height + 'px'
   ol.insertBefore(slot, li)
-  li.classList.add('pldrag')
-  Object.assign(li.style, {
-    position: 'fixed',
-    left: rb.left + 'px',
-    width: rb.width + 'px',
-    top: rb.top + 'px',
-  })
-  let moved = false,
-    cancelled = false
+  li.classList.add('lsLift')
+  Object.assign(li.style, { left: rb.left + 'px', width: rb.width + 'px', top: rb.top + 'px' })
+  let y = y0,
+    raf = 0,
+    moved = false
+  const place = () => {
+    li.style.top = y - grab + 'px'
+    const rows = [...ol.querySelectorAll<HTMLElement>('li[data-id]:not(.dn)')].filter(x => x !== li),
+      before = rows.find(x => {
+        const r = x.getBoundingClientRect()
+        return y < r.top + r.height / 2
+      })
+    const next = [...ol.children]
+      .slice([...ol.children].indexOf(slot) + 1)
+      .find(x => rows.includes(x as never))
+    if ((before ?? undefined) === next) return
+    const pos = new Map(rows.map(x => [x, x.getBoundingClientRect().top]))
+    if (before) ol.insertBefore(slot, before)
+    else ol.append(slot)
+    moved = true
+    vibrate(5)
+    if (!S.RM)
+      rows.forEach(x => {
+        const dy = pos.get(x)! - x.getBoundingClientRect().top
+        if (Math.abs(dy) > 1)
+          x.animate([{ translate: '0 ' + dy + 'px' }, { translate: '0 0' }], {
+            duration: 150,
+            easing: 'ease-out',
+          })
+      })
+  }
+  const edge = () => {
+    const by = y < 190 ? -8 : y > innerHeight - 60 ? 8 : 0
+    if (by) {
+      scrollBy(0, by)
+      place()
+    }
+    raf = requestAnimationFrame(edge)
+  }
+  raf = requestAnimationFrame(edge)
   const mv = (ev: PointerEvent) => {
-    li.style.top = ev.clientY - grab + 'px'
-    const rows = [...ol.querySelectorAll<HTMLElement>('li[data-id]:not(.dn)')].filter(x => x !== li)
-    let before: HTMLElement | null = null
-    for (const x of rows) {
-      const r = x.getBoundingClientRect()
-      if (ev.clientY < r.top + r.height / 2) {
-        before = x
-        break
-      }
+      y = ev.clientY
+      place()
+    },
+    block = (ev: Event) => ev.preventDefault(),
+    second = (ev: TouchEvent) => ev.touches.length > 1 && end(false),
+    up = () => end(true),
+    lost = () => end(false),
+    key = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return
+      ev.preventDefault()
+      ev.stopImmediatePropagation()
+      end(false)
     }
-    let next = slot.nextElementSibling
-    if (next === li) next = li.nextElementSibling
-    if (before !== next) {
-      const pos = new Map(rows.map(x => [x, x.getBoundingClientRect().top]))
-      if (before) ol.insertBefore(slot, before)
-      else ol.appendChild(slot)
-      moved = true
-      if (!S.RM)
-        rows.forEach(x => {
-          const d = pos.get(x)! - x.getBoundingClientRect().top
-          if (Math.abs(d) > 1)
-            x.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], {
-              duration: 220,
-              easing: 'cubic-bezier(.2,.8,.2,1)',
-            })
-        })
-    }
-    // the page scrolls, under the sticky header
-    if (ev.clientY < 190) scrollBy(0, -8)
-    else if (ev.clientY > innerHeight - 40) scrollBy(0, 8)
-  }
-  const key = (ev: KeyboardEvent) => {
-    if (ev.key !== 'Escape') return
-    // Esc only cancels the drag; it must not also close the list panel
-    ev.preventDefault()
-    ev.stopImmediatePropagation()
-    cancelled = true
-    up()
-  }
-  const up = (ev?: Event) => {
-    if (ev?.type === 'pointercancel') cancelled = true // the phone took the finger away: change nothing
+  const end = (keep: boolean) => {
+    cancelAnimationFrame(raf)
     document.removeEventListener('pointermove', mv)
     document.removeEventListener('pointerup', up)
-    document.removeEventListener('pointercancel', up)
+    document.removeEventListener('pointercancel', lost)
+    document.removeEventListener('touchmove', block)
+    document.removeEventListener('touchstart', second)
     document.removeEventListener('keydown', key, true)
+    suppressNextClick()
+    li.classList.remove('lsLift')
     li.removeAttribute('style')
-    li.classList.remove('pldrag')
-    if (cancelled) ol.insertBefore(li, home && home.parentNode === ol ? home : null)
-    else ol.insertBefore(li, slot)
+    if (keep && moved) ol.insertBefore(li, slot)
+    else ol.insertBefore(li, home?.parentNode === ol ? home : null)
     slot.remove()
-    plDragging = false
-    wrap.classList.remove('dragging')
-    if (!cancelled && moved)
-      commit([...ol.querySelectorAll<HTMLElement>('li[data-id]')].map(x => x.dataset.id!))
-    q('.plg', li)?.focus({ preventScroll: true })
+    dragging = S.dragging = false
+    if (!keep || !moved) return
+    const ids = [...ol.querySelectorAll<HTMLElement>('li[data-id]')].map(x => x.dataset.id!),
+      it = D().items.find(i => i.id === li.dataset.id)!
+    plHTML = ''
+    commit(ids)
+    showUndoToast(tx('Moved {name}', { name: title(it) }), () => {
+      const order = new Map(was.map((id, i) => [id, i]))
+      D().items.sort((a, b) => (order.get(a.id) ?? 1e3) - (order.get(b.id) ?? 1e3))
+      save()
+      S.rowCache.clear()
+      render()
+    })
   }
   document.addEventListener('pointermove', mv)
   document.addEventListener('pointerup', up)
-  document.addEventListener('pointercancel', up)
+  document.addEventListener('pointercancel', lost)
+  document.addEventListener('touchmove', block, { passive: false })
+  document.addEventListener('touchstart', second, { passive: true })
   document.addEventListener('keydown', key, true)
 }
-// remove a card from today, with a few seconds to undo
-let plUndo: { t: number } | null = null
-function plRemove(it: Item) {
-  const d = D(),
-    at = d.items.indexOf(it)
+/** Take a task off the day, with a few seconds to undo. */
+export function removeRow(it: Item) {
+  const at = D().items.indexOf(it)
   if (at < 0) return
-  d.items.splice(at, 1)
+  D().items.splice(at, 1)
   if (tOf(it)) stopTimer()
   save()
   render()
-  clearTimeout(plUndo?.t)
-  const el = $('plToast')
-  el.innerHTML =
-    tx('Removed {name}', { name: '<b>' + esc(title(it)) + '</b>' }) +
-    ' <button id="plUn">' +
-    tx('Undo') +
-    '</button>'
-  el.hidden = false
-  plUndo = {
-    t: setTimeout(() => {
-      el.hidden = true
-      plUndo = null
-    }, 5000),
-  }
-  $('plUn').onclick = () => {
-    clearTimeout(plUndo!.t)
-    plUndo = null
-    el.hidden = true
+  showUndoToast(tx('Removed {name}', { name: title(it) }), () => {
     const dd = D()
-    if (!dd.items.includes(it)) {
-      dd.items.splice(Math.min(at, dd.items.length), 0, it)
-      save()
-      render()
-    }
-  }
+    if (dd.items.includes(it)) return
+    dd.items.splice(Math.min(at, dd.items.length), 0, it)
+    save()
+    render()
+  })
 }
+
 const LABELS = ['both', 'name', 'icon'] as const
 const LABEL_TXT = { both: 'icon + name', name: 'name', icon: 'icon' }
 const COLS = [
