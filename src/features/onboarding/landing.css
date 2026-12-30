@@ -797,8 +797,10 @@
       font-size: clamp(68px, 21vw, 104px);
     }
     .ld-q {
-      font-size: 19px;
-      max-width: 22ch;
+      font-size: clamp(16px, 4.4vw, 19px);
+      max-width: 100%;
+      text-wrap: balance;
+      word-break: auto-phrase;
     }
     .ld-acts {
       width: 100%;
