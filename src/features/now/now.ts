@@ -43,7 +43,7 @@ import { repsDoneOf } from '../../core/reps'
 import { checksDone, hasChecks, toggleCheck } from '../../core/checklist'
 import { autoTimer, render } from '../render'
 import { openAdd } from '../sheets/add'
-import { box, closeSheet, openSheet, openSkip } from '../sheets/sheet'
+import { box, closeSheet, openRestartClock, openSheet, openSkip } from '../sheets/sheet'
 import { openPomodoro } from '../pomodoro/pomodoro'
 import { curLang, t, tx } from '../settings/lang'
 import { wakeTap } from '../spine/caps'
@@ -181,6 +181,9 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
       '</button></div></div>'
     : ''
 
+  const onToday = isViewingToday(),
+    tdLen = todo().length,
+    canSolo = onToday && !S.drafting && tdLen > 1
   const planBtns =
     '<div class="fmSec"><div class="lab">' +
     esc(tx('Plan')) +
@@ -192,6 +195,18 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     ' · <b>' +
     esc(tx(notOn ? 'On' : 'Off')) +
     '</b></button>' +
+    (canSolo
+      ? '<button type="button" id="fmSolo" aria-pressed="' +
+        S.solo +
+        '">' +
+        esc(tx('just this one')) +
+        ' · <b>' +
+        esc(tx(S.solo ? 'On' : 'Off')) +
+        '</b></button>'
+      : '') +
+    (onToday && started
+      ? '<button type="button" id="fmRestart">' + esc(tx('Restart clock')) + '</button>'
+      : '') +
     (!started && S.set.wake !== false
       ? '<button type="button" id="fmWake">' + esc(tx('Wake-up time')) + '</button>'
       : '') +
@@ -266,6 +281,14 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     }
   const wBtn = document.getElementById('fmWake')
   if (wBtn) wBtn.onclick = runAfter(wakeTap)
+  const soloBtn = document.getElementById('fmSolo')
+  if (soloBtn)
+    soloBtn.onclick = runAfter(() => {
+      S.solo = !S.solo
+      render()
+    })
+  const rstBtn = document.getElementById('fmRestart')
+  if (rstBtn) rstBtn.onclick = runAfter(openRestartClock)
   const aiBtn = document.getElementById('fmAi')
   if (aiBtn) aiBtn.onclick = () => openTalk('change')
   const eBtn = document.getElementById('fmEdit')

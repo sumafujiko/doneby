@@ -1,0 +1,171 @@
+/* Calm defaults for Edit's tree view and Play Focus: one clear focal point per leaf and per screen,
+   with secondary controls quiet until hover/focus or tucked into the ⋯ menu. Every feature stays reachable. */
+@layer look {
+  /* Hide decorative dot noise inside tree leaves */
+  #list .row > .it .nm .dd,
+  #list .row > .it::after {
+    display: none;
+  }
+
+  /* Tier colour already shows in the leaf frame; keep AI-guess badges visible, edit tier in task details */
+  html.rarityOn #list .row:not(.done) .rtag:not(.guess),
+  #list .row.rar:not(.done) .rtag:not(.guess) {
+    display: none;
+  }
+
+  /* Secondary hero controls live inside the ⋯ menu; keep "just this one" visible on hero only while active */
+  .hero .subrow #restartClk,
+  .hero .subrow #solo[aria-pressed='false'] {
+    display: none;
+  }
+
+  /* "+ add earlier" is in Edit's ⋯ menu on both phone and desktop */
+  #preWake {
+    display: none;
+  }
+
+  /* Keep breaks light between leaves */
+  #list .row > .brk::before,
+  #list .row > .brk::after {
+    opacity: 0.42;
+  }
+  #list .row > .brk .bchip {
+    border-color: color-mix(in srgb, var(--line) 75%, transparent);
+  }
+
+  /* Desktop / fine pointer: reveal secondary leaf controls on hover or keyboard focus without shifting layout */
+  @media (hover: hover) and (pointer: fine) {
+    /* Untagged "+ tag" sits quietly below the title until hover/focus */
+    #list .row > .it > .nm {
+      position: relative;
+    }
+    #list .row > .it > .nm > button.ttag:not(.on) {
+      position: absolute;
+      top: calc(100% + 1px);
+      left: 0;
+      margin-top: 0;
+      z-index: 4;
+      background: var(--bg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease;
+    }
+    :where(.duo) #list .row.L > .it > .nm > button.ttag:not(.on) {
+      left: auto;
+      right: 0;
+    }
+    #list .row:hover > .it > .nm > button.ttag:not(.on),
+    #list .row:focus-within > .it > .nm > button.ttag:not(.on),
+    #list .row:has(.lfEd) > .it > .nm > button.ttag:not(.on) {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Leaf footer (+ next task, - set / + set) stays invisible at rest, reveals cleanly on hover/focus/repEdit */
+    #list .row > .lfoot {
+      height: 24px;
+    }
+    #list .row > .lfoot .ins {
+      top: 4px;
+      border-color: var(--line);
+      color: var(--mut);
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+    }
+    #list .row > .lfoot .ins::before {
+      height: 5px;
+    }
+    #list .row > .lfoot .ins:hover,
+    #list .row > .lfoot .ins:focus-visible {
+      border-color: var(--acc);
+      color: var(--acc-ink);
+    }
+    #list .row > .lfoot > .rctl {
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity 0.15s ease,
+        top 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+        gap 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease;
+    }
+    #list .row:hover > .lfoot .ins,
+    #list .row:focus-within > .lfoot .ins,
+    #list .row:hover > .lfoot > .rctl,
+    #list .row:focus-within > .lfoot > .rctl,
+    #list .row.repEdit > .lfoot > .rctl,
+    #list .row > .lfoot > .rctl.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Break scissors only appear when hovering or focusing the break */
+    #list .row > .brk .bsnip {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #list .row > .brk:hover .bsnip,
+    #list .row > .brk:focus-within .bsnip,
+    #list .row > .brk .bsnip:focus-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Drag grip & corner resize dots step back until hover/focus/drag */
+    #list .row:not(.drag) > .it > button.h {
+      opacity: 0.16;
+      transition: opacity 0.14s ease;
+    }
+    #list .row:hover > .it > button.h,
+    #list .row:focus-within > .it > button.h,
+    #list .row.zout > .it > button.h,
+    #list .row.drag > .it > button.h {
+      opacity: 1;
+    }
+    #list .row:not(.sizing) > .it > .rsz {
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+    #list .row:hover > .it > .rsz,
+    #list .row:focus-within > .it > .rsz,
+    #list .row.sizing > .it > .rsz {
+      opacity: 1;
+    }
+
+    /* Swipe-to-finish hint is a touch gesture: hide on mouse/trackpad desktop */
+    body.play .swipeHint {
+      display: none;
+    }
+  }
+
+  /* Calm secondary buttons in Play Focus so timer + primary action hold the eye */
+  body.play .nowc.focusStage .focusMoreBtn,
+  body.play .nowc.focusStage .focusAiBtn {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--line) 75%, transparent);
+    color: var(--mut);
+  }
+  body.play .nowc.focusStage .focusMoreBtn:hover,
+  body.play .nowc.focusStage .focusMoreBtn:focus-visible,
+  body.play .nowc.focusStage .focusAiBtn:hover,
+  body.play .nowc.focusStage .focusAiBtn:focus-visible {
+    background: var(--sf);
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  html.calm #list .row > .it > .nm > button.ttag:not(.on),
+  html.calm #list .row > .lfoot .ins,
+  html.calm #list .row > .lfoot > .rctl,
+  html.calm #list .row > .it > button.h,
+  html.calm #list .row > .it > .rsz {
+    transition: none;
+  }
+}
