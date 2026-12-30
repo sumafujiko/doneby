@@ -5,6 +5,7 @@
    Each feature keeps its CSS next to its code. Rules: square pixels, no round dots, no rounded corners. */
 @layer base, look, phone, free, still;
 @import './tokens.css';
+@import '../features/themes/looks.css';
 @import './base.css';
 @import '../features/head/head.css';
 @import '../features/account/account.css';

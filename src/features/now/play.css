@@ -8,7 +8,7 @@
       900 clamp(26px, 6vw, 38px)/1 Doto,
       'Space Mono',
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
     letter-spacing: 0.04em;
   }
 
@@ -56,7 +56,7 @@
   .playFoot button:hover,
   .playFoot button:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
 
   /* ===== under the NOW card: change the task going on and the next one ===== */
@@ -110,12 +110,12 @@
   #behind {
     justify-self: end;
     border-color: color-mix(in srgb, var(--acc) 60%, var(--line));
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .paB button:is(:hover, :focus-visible),
   #behind:is(:hover, :focus-visible) {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   @media (max-width: 719px) {
     .paRow {
@@ -203,7 +203,7 @@
   }
   .nowc.resting.over .clock {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .rtrack {
     width: min(360px, 100%);
@@ -559,7 +559,7 @@
     color: var(--ink);
   }
   .beginDay .bdWord .sl {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .beginDay .kind {
     color: var(--mut);
@@ -615,7 +615,7 @@
   .focusAiBtn:hover,
   .focusAiBtn:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
 
   .nowc.playDone {
@@ -696,7 +696,7 @@
   .nowc.playDone .pdDelta.late {
     border-color: var(--acc);
     background: color-mix(in srgb, var(--acc) 14%, var(--bg));
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .nowc.playDone .pdDelta.none {
     border-color: var(--line);
@@ -747,7 +747,7 @@
     color: var(--confirm);
   }
   .nowc.playDone.status-late .pdStat:last-child .pdUnit {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .nowc.playDone .pdActs {
     display: flex;

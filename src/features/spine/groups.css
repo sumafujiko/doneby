@@ -217,7 +217,7 @@
   .gsep:hover,
   .gsep:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
     background: var(--sf);
   }
 
@@ -243,7 +243,7 @@
   .secEnd .seUngrp:hover,
   .secEnd .seUngrp:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
     background: var(--bg);
   }
 

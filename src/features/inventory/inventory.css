@@ -150,7 +150,7 @@
   }
   .invDay.today .invDate b,
   .invCell.today > b {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   :is(.invDay, .invCell, .invYCell).sel {
     outline: 2px solid var(--acc);
@@ -262,7 +262,7 @@
       monospace;
   }
   .invYHead:hover {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .invYGrid {
     display: grid;
@@ -449,7 +449,7 @@
     font:
       700 11px/1 'Space Mono',
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
     white-space: nowrap;
   }
   .invFacts {
@@ -585,7 +585,7 @@
   }
   .invQuietLink:hover,
   .invQuietLink:focus-visible {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
 
   /* Read-only day view & raw records sheets */
@@ -620,7 +620,7 @@
   .invBackBtn:hover,
   .invBackBtn:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .invRoHead h4 {
     margin: 0;
@@ -655,7 +655,7 @@
     padding: 0 14px;
     border: 1px solid var(--acc);
     background: none;
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 12px/1 'Space Mono',
       monospace;
@@ -682,7 +682,7 @@
   .invTkM {
     display: grid;
     place-items: center;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .invTkM svg {
     width: 12px;
@@ -756,7 +756,7 @@
     color: var(--mut);
   }
   .invEvRow b {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .invEvRow span {
     overflow: hidden;
@@ -807,6 +807,6 @@
   .invActs button:hover,
   .invFoot button:hover {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
 }

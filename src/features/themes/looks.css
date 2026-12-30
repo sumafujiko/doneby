@@ -1,0 +1,168 @@
+/* The themes (core/looks.ts): colours only. What is drawn with them is in fx/lookArt.ts; the accent stays the person's
+   own and the task colours never change. Every element with data-look carries its theme's colours, so a preview shows
+   the real thing. --p1 to --p3 are the pattern, --hd is the top bar, --bar is what sticks under it while you scroll. */
+@layer base {
+  :root,
+  [data-look='doneby'] {
+    --p1: var(--mut);
+    --p2: var(--ink);
+    --p3: var(--acc);
+    --hd: var(--bg);
+    --bar: var(--bg);
+  }
+  .previewLook[data-look='doneby'] {
+    --bg: light-dark(#efefef, #000);
+    --sf: light-dark(#fff, #0e0e0e);
+    --sf2: light-dark(#e6e6e6, #1a1a1a);
+    --ink: light-dark(#0a0a0a, #f4f4f4);
+    --mut: light-dark(#696969, #8f8f8f);
+    --line: light-dark(#d6d6d6, #262626);
+  }
+
+  /* High Ground: a walking map, lichen on stone */
+  [data-look='contour'] {
+    --bg: light-dark(#eceee3, #0b100b);
+    --sf: light-dark(#f9faf3, #141b13);
+    --sf2: light-dark(#dde1cf, #1e281b);
+    --ink: light-dark(#161c12, #eef2e6);
+    --mut: light-dark(#58624e, #97a488);
+    --line: light-dark(#cbd1bc, #2c3826);
+    --dot: light-dark(#c3cab2, #243020);
+    --p1: light-dark(#8a9d73, #54704a);
+    --p2: light-dark(#b5793c, #b98544);
+    --p3: light-dark(#5d7350, #86a56e);
+    --hd: light-dark(#e2e6d4, #11180f);
+    --bar: light-dark(#e7ead9, #0f150e);
+    --trunk: light-dark(#c9cdb6, #1c2418);
+    --trunk-bark: light-dark(#9da688, #34422c);
+    --trunk-hi: light-dark(#e0e4d0, #2a3624);
+    --trunk-edge: light-dark(#76825f, #55683f);
+    --leaf-bg: var(--sf);
+  }
+
+  /* Running Stitch: undyed cotton by day, indigo by night; the band at the top is always indigo */
+  [data-look='stitch'] {
+    --bg: light-dark(#f3eee3, #0d1330);
+    --sf: light-dark(#fffcf5, #161e44);
+    --sf2: light-dark(#e6dfcf, #202b58);
+    --ink: light-dark(#141a33, #f4efe2);
+    --mut: light-dark(#5d6079, #a5abce);
+    --line: light-dark(#d6cebc, #2f3b70);
+    --dot: light-dark(#cdc5b2, #26315f);
+    --p1: light-dark(#34468f, #e5decb);
+    --p2: light-dark(#c6493a, #ef8a74);
+    --p3: light-dark(#8d97c4, #6f7cc0);
+    --hd: #1b2658;
+    --bar: light-dark(#ece6d8, #131a3e);
+    --trunk: light-dark(#c8cde4, #1a2350);
+    --trunk-bark: light-dark(#8f98c6, #3a478a);
+    --trunk-hi: light-dark(#dfe3f2, #2a3669);
+    --trunk-edge: light-dark(#4d5da3, #7885c9);
+    --leaf-bg: var(--sf);
+  }
+  [data-look='stitch'] .lookHead {
+    color-scheme: dark;
+  }
+
+  /* Blueprint: a drawing board; the title strip is always blueprint blue */
+  [data-look='draft'] {
+    --bg: light-dark(#e9f0f7, #071a33);
+    --sf: light-dark(#f9fcff, #0e2747);
+    --sf2: light-dark(#d6e3ef, #17365c);
+    --ink: light-dark(#08203c, #eaf4ff);
+    --mut: light-dark(#476079, #93b3d5);
+    --line: light-dark(#bbcee0, #234a72);
+    --dot: light-dark(#b3c9de, #1b3f66);
+    --p1: light-dark(#4d86bd, #4d8ed0);
+    --p2: light-dark(#1f62a8, #a9d6ff);
+    --p3: light-dark(#b8661a, #ffb65c);
+    --hd: #0b3a6e;
+    --bar: light-dark(#dfe9f3, #0a2140);
+    --trunk: light-dark(#bcd2e6, #12325a);
+    --trunk-bark: light-dark(#7fa8cd, #2f649c);
+    --trunk-hi: light-dark(#dbe8f3, #1d4573);
+    --trunk-edge: light-dark(#2f6ba5, #5c9ad6);
+    --leaf-bg: var(--sf);
+  }
+  [data-look='draft'] .lookHead {
+    color-scheme: dark;
+    --p1: #6fb0ec;
+  }
+
+  /* Late Rain: wet lilac grey, lit windows; it is always night over the roofs at the top */
+  [data-look='rain'] {
+    --bg: light-dark(#e7e6ee, #0f0c1c);
+    --sf: light-dark(#f8f7fc, #181430);
+    --sf2: light-dark(#d8d6e4, #241f40);
+    --ink: light-dark(#17142a, #efecfb);
+    --mut: light-dark(#5b5774, #a19bc1);
+    --line: light-dark(#c7c4d7, #322b52);
+    --dot: light-dark(#bfbcd1, #2a2447);
+    --p1: light-dark(#807cab, #6f67b5);
+    --p2: light-dark(#d58c1c, #ffc04d);
+    --p3: light-dark(#5c5890, #211b42);
+    --hd: #15102b;
+    --bar: light-dark(#deddea, #130f26);
+    --trunk: light-dark(#cbc9de, #1d1836);
+    --trunk-bark: light-dark(#9a97bd, #423a72);
+    --trunk-hi: light-dark(#e0dfec, #2e2752);
+    --trunk-edge: light-dark(#6b6799, #7a72b8);
+    --leaf-bg: var(--sf);
+  }
+  [data-look='rain'] .lookHead {
+    color-scheme: dark;
+    --p3: #372e66;
+  }
+
+  /* First Light: warm paper, a low sun */
+  [data-look='dawn'] {
+    --bg: light-dark(#fbf0e4, #1a0c12);
+    --sf: light-dark(#fffaf3, #27141c);
+    --sf2: light-dark(#f2ddc8, #381d28);
+    --ink: light-dark(#2a1216, #ffeee2);
+    --mut: light-dark(#79564e, #c79c90);
+    --line: light-dark(#e8cbb2, #4d2934);
+    --dot: light-dark(#e6c7ad, #40212b);
+    --p1: light-dark(#ee9560, #c4513a);
+    --p2: light-dark(#dd5a3a, #ff8a4c);
+    --p3: light-dark(#eebb8d, #5a2030);
+    --hd: light-dark(#fbe3cd, #260f17);
+    --bar: light-dark(#f8e6d3, #210f17);
+    --trunk: light-dark(#ecd0b7, #33191f);
+    --trunk-bark: light-dark(#cf9a78, #6b3238);
+    --trunk-hi: light-dark(#f8e5d3, #4a242b);
+    --trunk-edge: light-dark(#a8623f, #b8624a);
+    --leaf-bg: var(--sf);
+  }
+}
+@layer look {
+  /* the pattern covers the whole window and stays put, from the top bar to the footer */
+  #dots {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh;
+    pointer-events: none;
+  }
+  .top {
+    background: var(--hd);
+    color: var(--ink);
+  }
+  #banner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    width: 100%;
+    pointer-events: none;
+  }
+  .top .more {
+    background: var(--hd);
+  }
+  html[data-back='black'] :is(#dots, #banner) {
+    opacity: 0.6;
+  }
+}

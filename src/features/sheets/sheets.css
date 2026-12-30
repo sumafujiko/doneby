@@ -148,7 +148,7 @@
       700 17px 'Space Mono',
       monospace;
     background: var(--acc2);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .step label {
     display: flex;
@@ -360,10 +360,10 @@
   .tiles .tile > .tfav:hover,
   .tiles .tile > .tfav:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .tiles .tile > .tfav.on {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   /* what do you want to do? */
   .adQ {
@@ -456,7 +456,7 @@
     font:
       12px 'Space Mono',
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .tdet .p {
     margin-top: 8px;
@@ -635,7 +635,7 @@
   .chkDel:hover,
   .chkDel:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .chkAdd {
     display: grid;
@@ -659,7 +659,7 @@
     padding: 0;
     border: 1px solid var(--line);
     background: var(--acc2);
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 18px/1 'Space Mono',
       monospace;
@@ -763,7 +763,7 @@
   }
   .tpop-title::before {
     content: '// ';
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .tpop-x {
     flex: none;
@@ -784,7 +784,7 @@
   .tpop-x:hover,
   .tpop-x:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .tpop-body {
     flex: 1;
@@ -819,19 +819,6 @@
   .tpop-body .chips {
     justify-content: flex-start;
   }
-  /* Settings: four sections; their names stay in view while one scrolls */
-  .addtabs.tabs4 {
-    grid-template-columns: repeat(4, auto);
-  }
-  .addtabs.tabs4 [role='tab'] {
-    padding: 0 4px;
-    font-size: 11px;
-  }
-  .tpop-settings .addtabs {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
   .setTimes {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -845,15 +832,6 @@
       monospace;
     color: var(--mut);
   }
-  .tpop-settings .tin {
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
-    padding: 6px 10px;
-    font-size: 16px;
-    letter-spacing: 0;
-    text-align: left;
-  }
   .setDev {
     margin-top: 16px;
     color: var(--mut);
@@ -864,14 +842,6 @@
       12px/40px 'Space Mono',
       monospace;
     cursor: pointer;
-  }
-  .tpop-settings #as {
-    gap: 6px;
-  }
-  .tpop-settings #as button {
-    padding: 0 8px;
-    font-size: 11px;
-    white-space: nowrap;
   }
   .tile .ton {
     margin-left: 4px;
@@ -1011,15 +981,6 @@
       min-height: 46px;
       font-size: 13px;
     }
-    .addtabs.tabs4 {
-      grid-template-columns: auto auto auto minmax(0, 1fr);
-    }
-    .addtabs.tabs4 [role='tab'] {
-      min-height: 46px;
-      padding: 0 8px;
-      font-size: 11px;
-      white-space: nowrap;
-    }
     .chips {
       gap: 8px;
     }
@@ -1035,15 +996,6 @@
     .tg button {
       min-height: 54px;
       padding: 10px 14px;
-    }
-    .tpop-settings .tin {
-      min-height: 48px;
-      font-size: 16px;
-    }
-    .tpop-settings #as button {
-      min-height: 44px;
-      padding: 0 12px;
-      font-size: 12px;
     }
     .setDev summary {
       min-height: 48px;

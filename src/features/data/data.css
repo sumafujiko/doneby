@@ -98,7 +98,7 @@
     text-align: right;
   }
   .mdRow[aria-expanded='true'] b {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .mdTasks {
     margin: 0 0 10px 10px;
@@ -141,7 +141,7 @@
     font:
       700 12px 'Space Mono',
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .mdAsk {
     display: grid;

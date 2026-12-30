@@ -413,7 +413,7 @@
     text-transform: lowercase;
   }
   .szgrid.no .szl em {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   /* crisp pixel stem/pipe collar where the branch joins the leaf's inner edge */
   #list .row.R > .it {
@@ -630,14 +630,14 @@
       monospace;
   }
   .doneAt .doneMk .sl {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .doneAt .sePill {
     border-color: var(--acc);
     box-shadow: inset 0 2px 0 var(--acc);
   }
   .doneAt .seTm b {
-    color: var(--acc);
+    color: var(--acc-ink);
     font-size: 12px;
   }
   .secEnd.done .sePill {

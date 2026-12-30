@@ -254,7 +254,7 @@
     letter-spacing: 0.5px;
   }
   .sl2 {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .brk b {
     font-family: 'Space Mono', monospace;
@@ -313,7 +313,7 @@
     font:
       700 12px 'Space Mono',
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
     letter-spacing: 0.2px;
   }
   #plo .plv {

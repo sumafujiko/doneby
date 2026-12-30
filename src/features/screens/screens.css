@@ -24,7 +24,7 @@
     color: var(--ink);
   }
   .scrTabs button:hover {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .scrTabs .ink {
     position: absolute;
@@ -64,10 +64,7 @@
   }
 
   /* Sub-tabs under the top bar: Tree/List in Edit, Focus/List in Play */
-  .subBar {
-    border-bottom: 1px solid var(--line);
-    background: color-mix(in srgb, var(--bg) 92%, transparent);
-  }
+  /* no bar of its own: the switch sits on the theme */
   .subBar[hidden] {
     display: none;
   }
@@ -102,7 +99,7 @@
     color: var(--ink);
   }
   .subTabs button:hover {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .subTabs .subInk {
     position: absolute;
@@ -143,7 +140,7 @@
   }
   .playTools .more[aria-pressed='true'] {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .playTools .more svg {
     width: 16px;

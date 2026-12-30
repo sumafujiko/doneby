@@ -43,7 +43,7 @@
       monospace;
   }
   .suHead .acc {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .suCount {
     font-weight: 400;
@@ -129,7 +129,7 @@
       sans-serif;
   }
   .suBody h3.suFinal {
-    color: var(--acc);
+    color: var(--acc-ink);
     font-size: 21px;
   }
   .suBody p {
@@ -254,7 +254,7 @@
     padding: 2px 8px;
     border: 1px solid var(--acc);
     background: none;
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 11px/1 'Space Mono',
       monospace;

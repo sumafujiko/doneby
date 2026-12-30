@@ -150,7 +150,7 @@
       monospace;
   }
   #plo .lsN em {
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 12px/1.3 'Space Mono',
       monospace;
@@ -180,7 +180,7 @@
     background: color-mix(in srgb, var(--acc) 9%, var(--sf));
   }
   #plo li.cur time {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   #plo li.dn {
     min-height: 56px;
@@ -322,7 +322,7 @@
   #plo .lsPill:hover,
   #plo .lsPill[aria-expanded='true'] {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   #plo .lsPill.pinned {
     border-color: color-mix(in srgb, var(--acc) 65%, var(--line));
@@ -422,7 +422,7 @@
   .plQChip:hover,
   .plQRow button:not(.plQAdd):hover {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   /* the sheet behind a row */
   .lsActs {
@@ -562,7 +562,7 @@
     background: color-mix(in srgb, var(--acc) 12%, transparent);
   }
   .parts button i {
-    color: var(--acc);
+    color: var(--acc-ink);
     font-style: normal;
   }
   .cntF {
@@ -598,7 +598,7 @@
   .ple-more summary::before {
     content: '+ ';
     white-space: pre;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .ple-more[open] summary::before {
     content: '− ';
@@ -672,7 +672,7 @@
   /* the activity picker */
   .ple-why {
     margin: 0;
-    color: var(--acc);
+    color: var(--acc-ink);
     font-size: 12px;
   }
   .ple-b {
@@ -692,7 +692,7 @@
   .ple-b button:hover,
   .ple-b button.arm {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   @media (max-width: 719px) {
     .ple input {

@@ -33,10 +33,12 @@
   html[data-back] body.play #backdrop {
     display: block;
   }
-  html[data-back] body.play .top {
-    background: var(--b1);
+  /* what sticks at the top takes the colour of the sky behind it, never the page's own black or white */
+  html[data-back] body.play {
+    --hd: var(--b1);
+    --bar: var(--b1);
   }
-  html[data-back] body.play .hero::after {
+  html[data-back] body.play #dots {
     display: none;
   }
   /* what sits straight on the background gets a plate of its own */
@@ -49,13 +51,18 @@
     --bg: #000;
     --sf: #000;
     --sf2: #121212;
+    --hd: #000;
+    --bar: #000;
   }
   html[data-back='black'] body.play {
     --mut: #9a9a9a;
     --line: #2e2e2e;
   }
-  html[data-back='black'] body.play :is(#backdrop, #dots) {
+  html[data-back='black'] body.play #backdrop {
     display: none;
+  }
+  html[data-back='black'] body.play #dots {
+    display: block;
   }
   html[data-back='black'] body.play .nowc {
     background: #000;

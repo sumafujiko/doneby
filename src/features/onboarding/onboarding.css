@@ -104,7 +104,7 @@
     font:
       700 10px/1 'Space Mono',
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
     text-transform: uppercase;
     letter-spacing: 0.6px;
   }
@@ -130,7 +130,7 @@
   .ob-dlg.typing .ob-line::after {
     content: '▌';
     margin-left: 2px;
-    color: var(--acc);
+    color: var(--acc-ink);
     animation: obCaret 0.5s steps(2, end) infinite;
   }
   @keyframes obCaret {
@@ -238,7 +238,7 @@
     font:
       700 11px/1.2 'Space Mono',
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .ob-clkSun {
     font:
@@ -269,7 +269,7 @@
   }
   .ob-clkH.wake {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .ob-clkH.bed {
     border-color: var(--ink);
@@ -338,7 +338,7 @@
     letter-spacing: 0.3px;
   }
   .ob-clkFld.wake span {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .ob-clkFld input.bad {
     outline: 2px solid var(--acc);
@@ -365,7 +365,7 @@
   }
   .ob-foot button:hover {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
 
   @media (max-width: 520px) {

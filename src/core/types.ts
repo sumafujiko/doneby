@@ -217,6 +217,8 @@ export interface Settings {
   theme: string
   /** the background of Play (features/themes/backdrop.ts); 'black' makes the whole app true black */
   playBg?: string
+  /** the theme: background, header and profile icon in one (core/looks.ts) */
+  look?: string
   /** structural architecture: organic (tree) or mechanical (industrial pipes) */
   treeStyle?: TreeStyleId
   /** tree palette: terminal, oak, sakura, glitch, cedar, signal, nightfall */

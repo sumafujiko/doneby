@@ -85,7 +85,7 @@
   .pca .pdel:hover,
   .pca .gdel:hover {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
 
   /* checklist of today's leaves when building a new tree group */
@@ -135,7 +135,7 @@
   }
   .gpickHint.err {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .gpickHint.warn {
     border-color: var(--line);
@@ -161,7 +161,7 @@
   .geNewFld button:hover,
   .geNewFld button:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .pcardEmpty {
     border-style: dashed;
@@ -184,7 +184,7 @@
   .pca .gedit:hover,
   .pca .gedit:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .pca .gedit.p:hover,
   .pca .gedit.p:focus-visible {
@@ -213,7 +213,7 @@
   .geHead button:hover,
   .geHead button:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .geHead span {
     font:
@@ -290,7 +290,7 @@
   .geActs button:hover:not(:disabled),
   .geActs button:focus-visible:not(:disabled) {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .geActs button:disabled {
     opacity: 0.35;
@@ -324,7 +324,7 @@
   .geChip:hover,
   .geChip:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .geAddRow {
     display: grid;
@@ -405,7 +405,7 @@
   .empty .loadP:hover,
   .empty .loadP:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
 
   /* Popover fit refinements for Plans thinking-box */

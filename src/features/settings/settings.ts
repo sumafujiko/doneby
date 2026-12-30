@@ -15,8 +15,8 @@ import { eur, hm } from '../../core/time'
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import type { Day, Item, Settings, SoundPack } from '../../core/types'
 import { $, esc, q } from '../../core/util'
-import { TREE_THEMES, treeThemeId } from '../../core/themes'
-import { effectiveRankTitle, isThemeUnlocked } from '../../core/xp'
+import { effectiveLook } from '../../core/looks'
+import { effectiveRankTitle } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
 import { slideIn } from '../../fx/slide'
 import { SOUND_PACKS, activeSoundPack, playTaskDoneSound } from '../../fx/sound'
@@ -38,7 +38,8 @@ import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'
 import { bindSyncSection, onSyncChange, syncInfo, syncSectionHTML, warmSignIn } from '../sync/sync'
 import { backRow, bindBackRow, isBlack } from '../themes/backdrop'
-import { openCollection, openThemes } from '../themes/themes'
+import { rarityLegend } from '../themes/rarity'
+import { openCollection } from '../themes/themes'
 import { currentXP, isUnlockAll, setUnlockAll } from '../xp/xp'
 import { curLang, t, tx } from './lang'
 import { applyTheme } from './theme'
@@ -210,10 +211,8 @@ const door = (id: string, name: string, art: string) =>
 
 function lookHTML() {
   const xp = currentXP(),
-    saved = treeThemeId(S.set.treeTheme),
-    themeId = isThemeUnlocked(saved, xp.level, isUnlockAll()) ? saved : 'terminal',
-    theme = TREE_THEMES.find(x => x.id === themeId)!,
-    avId = effectiveAvatarId(S.set.avatar, xp.level, isUnlockAll()) || AVATARS[0].id
+    avId = effectiveAvatarId(S.set.avatar, xp.level, isUnlockAll()) || AVATARS[0].id,
+    look = effectiveLook(S.set.look, xp.level, isUnlockAll())
   return (
     lab(t('languageLab')) +
     chipRow(
@@ -239,8 +238,10 @@ function lookHTML() {
       autoSideId(S.set.autoSide),
       v => tx(AUTO_SIDES.find(a => a.id === v)?.label || String(v)),
     ) +
+    lab(tx('What the colours mean')) +
+    rarityLegend() +
     '<div class="setDoors">' +
-    door('mThemes', tx('Themes'), theme.swatches.map(c => '<i style="background:' + c + '"></i>').join('')) +
+    door('mThemes', tx('Themes'), avatarSVG(look.avatar)) +
     door('mColl', tx('Collection'), avatarSVG(avId)) +
     '</div>'
   )
@@ -369,7 +370,7 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
     if (!syncInfo().user) warmSignIn()
     bindSyncSection(root)
     const col = byId(root, 'mCol')
-    if (col) col.onclick = () => openCollection(col)
+    if (col) col.onclick = () => openCollection(col, 'profile')
     return
   }
 
@@ -436,9 +437,9 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
       root,
     )
     const mt = byId(root, 'mThemes')
-    if (mt) mt.onclick = () => openThemes(undefined, mt, 'arch')
+    if (mt) mt.onclick = () => openCollection(mt, 'looks')
     const mc = byId(root, 'mColl')
-    if (mc) mc.onclick = () => openCollection(mc)
+    if (mc) mc.onclick = () => openCollection(mc, 'profile')
     return
   }
 

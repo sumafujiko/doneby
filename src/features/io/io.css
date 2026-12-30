@@ -197,7 +197,7 @@
     margin: 4px 0 8px;
   }
   .iBox .iErr {
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 12px/1.5 'Space Mono',
       monospace;
@@ -214,7 +214,7 @@
   }
   .iWarn:not(.iPlain) li::marker {
     content: '! ';
-    color: var(--acc);
+    color: var(--acc-ink);
     font-weight: 700;
   }
   .iBox .iNote {
@@ -276,13 +276,13 @@
     color: var(--ink);
   }
   .ptEnd .sl {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .ptEnd > small {
     font:
       700 13px/1 'Space Mono',
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   /* what the AI guessed carries a mark on its outer corner */
   .ptGuess {
@@ -406,7 +406,7 @@
   .iList .iGuess::before,
   .iBox .iSum.iGuess::before {
     content: '? ';
-    color: var(--acc);
+    color: var(--acc-ink);
     font-weight: 700;
   }
   .iBox .iSum {

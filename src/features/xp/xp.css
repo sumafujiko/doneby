@@ -10,7 +10,7 @@
     padding: 6px 12px;
     border: 2px solid var(--acc);
     background: var(--bg);
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 12px/1 'Space Mono',
       monospace;

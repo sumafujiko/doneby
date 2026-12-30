@@ -185,7 +185,7 @@
       box-shadow: 4px 4px 0 color-mix(in srgb, var(--acc) 45%, transparent);
     }
     > .it > .tm b {
-      color: var(--acc);
+      color: var(--acc-ink);
     }
   }
   html.phone.calm #list > .row.lift {

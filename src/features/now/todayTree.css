@@ -134,7 +134,7 @@
     border-width: 2px;
   }
   .ttRow.cur time {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .ttRow.cur > .ttNode {
     background: var(--acc);
@@ -202,10 +202,10 @@
       monospace;
   }
   .ttEnd > b span {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .ttEnd > time {
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 15px/1 'Space Mono',
       monospace;
@@ -221,7 +221,7 @@
     min-height: 44px;
     margin-top: auto;
     padding: 8px 24px;
-    background: var(--bg);
+    background: none;
     border: 0;
     color: var(--mut);
     font:

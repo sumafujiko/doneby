@@ -32,7 +32,7 @@
     }
   }
   .row.draft > .it > .lnk {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .row.draft > .it > .nm {
     display: flex;
@@ -50,7 +50,7 @@
     border-radius: 0;
     background: var(--bg);
     border: 1px solid color-mix(in srgb, var(--acc) 60%, var(--line));
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 12px/1 'Space Mono',
       monospace;
@@ -109,7 +109,7 @@
   }
   .row.draft .px:hover,
   .row.draft .px:focus-visible {
-    color: var(--acc);
+    color: var(--acc-ink);
     border-color: color-mix(in srgb, var(--acc) 55%, var(--line));
     background: var(--bg);
     outline: none;
@@ -259,7 +259,7 @@
   .bubt .bx:hover,
   .bubt .bx:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .bubp {
     flex: 1;
@@ -364,7 +364,7 @@
   .bmore:hover,
   .bmore:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   html.calm .row.draft .pplus,
   html.calm .row.draft .px,

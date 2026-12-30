@@ -218,13 +218,13 @@
       700 13px 'Space Mono',
       monospace;
     background: var(--acc2);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .running .ringbox {
     animation: pulse 2.4s ease-in-out infinite;
   }
   .over .clock {
-    color: var(--acc);
+    color: var(--acc-ink);
     animation: blink 1s steps(2) infinite;
   }
   @keyframes blink {
@@ -357,7 +357,7 @@
     }
   }
   .nowc .kind {
-    color: var(--acc);
+    color: var(--acc-ink);
     font-weight: 700;
   }
   .ringbox .o1 {
@@ -511,7 +511,7 @@
   .nowc .nowT:hover,
   .nowc .nowT:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .nowc:not(.mini) > .nowT {
     position: absolute;

@@ -6,10 +6,12 @@
     --sf: light-dark(#fff, #0e0e0e);
     --sf2: light-dark(#e6e6e6, #1a1a1a);
     --ink: light-dark(#0a0a0a, #f4f4f4);
-    --mut: light-dark(#707070, #8a8a8a);
+    --mut: light-dark(#696969, #8f8f8f);
     --line: light-dark(#d6d6d6, #262626);
     --dot: light-dark(#cfcfcf, #222);
     --acc: #d71921;
+    /* the accent as a text colour: settings/theme.ts makes it readable on the theme's background */
+    --acc-ink: var(--acc);
     --on: #fff;
     --acc2: light-dark(color-mix(in srgb, var(--acc) 13%, #fff), color-mix(in srgb, var(--acc) 22%, #000));
     --ok: light-dark(#0a0a0a, #f4f4f4);

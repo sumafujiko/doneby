@@ -22,7 +22,7 @@
   @keyframes pop {
     25% {
       transform: translateY(-8px) scale(1.18);
-      color: var(--acc);
+      color: var(--acc-ink);
     }
   }
   .cmeta {
@@ -101,7 +101,7 @@
     font:
       900 22px Doto,
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
     pointer-events: none;
     animation: float 0.9s ease-out forwards;
   }

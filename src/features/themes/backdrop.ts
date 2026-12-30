@@ -12,7 +12,7 @@ import { currentXP, isUnlockAll } from '../xp/xp'
 
 /** Top, middle and bottom of each. First 7 are Lv 1 starters; rest unlock across Levels 13-49. */
 export const BACKS: [string, string, [string, string, string] | null][] = [
-  ['plain', 'Plain', null],
+  ['plain', 'From the theme', null],
   ['sky', 'Time of day', ['#2f8cff', '#ff9a5c', '#7a4dff']],
   ['aurora', 'Aurora', ['#00c2a8', '#3ddc6b', '#6a4dff']],
   ['ember', 'Ember', ['#ff3b2f', '#ff8a1f', '#d6189a']],

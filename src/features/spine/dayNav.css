@@ -129,7 +129,7 @@
     height: 22px;
     border: 1px solid var(--line);
     background: var(--sf);
-    color: var(--acc);
+    color: var(--acc-ink);
     font-size: 13px;
     flex: none;
   }
@@ -150,7 +150,7 @@
   }
   .dayNavBanner.armed .dnTag {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .dayNavBanner .dnDate {
     font:

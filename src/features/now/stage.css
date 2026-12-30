@@ -59,7 +59,7 @@
     justify-content: center;
     font-size: 12px;
     letter-spacing: 0.9px;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   body.play .nowc.focusStage > .mt,
   body.play .nowc.readyPlay h2 {
@@ -108,7 +108,7 @@
   }
   body.play .nowc.focusStage .focusClk:hover,
   body.play .nowc.focusStage .focusClk:focus-visible {
-    color: var(--acc);
+    color: var(--acc-ink);
     outline: none;
   }
   body.play .nowc.focusStage .focusMeta {
@@ -172,7 +172,7 @@
   body.play .nowc.focusStage .focusMoreBtn:focus-visible,
   body.play .nowc.focusStage .focusAiBtn:hover,
   body.play .nowc.focusStage .focusAiBtn:focus-visible {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   body.play .nowc.playDone {
     border: 0;
@@ -326,11 +326,11 @@
   .fmGrid button:hover,
   .fmGrid button:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .fmGrid button[aria-pressed='true'] {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .fmGrid button:last-child:nth-child(odd) {
     grid-column: 1 / -1;
@@ -389,7 +389,7 @@
   }
   .padj .paActs #behind {
     border-color: color-mix(in srgb, var(--acc) 60%, var(--line));
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .padj .paActs button[aria-expanded='true'] {
     border-color: var(--ink);

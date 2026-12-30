@@ -33,7 +33,7 @@
       monospace;
   }
   .sth .acc {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .sth .chips {
     margin: 0;
@@ -217,7 +217,7 @@
   }
   .stbl summary::before {
     content: '▸';
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .stbl[open] summary::before {
     content: '▾';
@@ -225,7 +225,7 @@
   .stbl summary:hover,
   .stbl summary:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .stbl .tw {
     margin-top: 8px;
@@ -272,7 +272,7 @@
     padding: 6px 10px;
     border: 2px solid var(--acc);
     background: color-mix(in srgb, var(--acc) 14%, var(--bg));
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 14px/1 'Space Mono',
       monospace;
@@ -354,7 +354,7 @@
   }
   .calNav button:hover {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .calStreak {
     display: inline-flex;
@@ -365,7 +365,7 @@
     color: var(--mut);
   }
   .calStreak b {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .calDow,
   .calGrid {
@@ -441,7 +441,7 @@
     color: var(--ink);
   }
   .calday .calPlan {
-    color: var(--acc);
+    color: var(--acc-ink);
     opacity: 1;
   }
   .calday.sel {
@@ -458,7 +458,7 @@
     padding: 1px 5px;
     border: 1px dashed color-mix(in srgb, var(--acc) 65%, var(--line));
     background: color-mix(in srgb, var(--acc) 10%, var(--bg));
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 9px/1.2 'Space Mono',
       monospace;
@@ -473,7 +473,7 @@
     padding: 0 12px;
     border: 1px solid var(--acc);
     background: none;
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 12px 'Space Mono',
       monospace;
@@ -522,7 +522,7 @@
     color: var(--confirm);
   }
   .snapList li.sn-planned .snm {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .snapList li.sn-dropped {
     opacity: 0.55;
@@ -655,7 +655,7 @@
     font:
       700 11px/1 'Space Mono',
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .rkL {
     font-weight: 600;
@@ -695,7 +695,7 @@
     color: var(--mut);
   }
   .insTbl td.over {
-    color: var(--acc);
+    color: var(--acc-ink);
     font-weight: 700;
   }
   .insTbl td.fast {
@@ -726,7 +726,7 @@
   }
   .stPickBtn[aria-expanded='true'] {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .stPickBar {
     display: flex;
@@ -891,7 +891,7 @@
     font-variant-numeric: tabular-nums;
   }
   .pvaDiff.over {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .pvaDiff.fast {
     color: var(--confirm);
@@ -955,7 +955,7 @@
     font:
       700 18px/1 'Space Mono',
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .stBigVal {
     font:
@@ -1326,7 +1326,7 @@
   .stBackBtn:hover,
   .stBackBtn:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .stDetTitle {
     margin: 14px 0 10px;

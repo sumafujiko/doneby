@@ -64,7 +64,7 @@
   .ld-word .sl,
   .ld-brand .sl {
     font: inherit;
-    color: var(--acc);
+    color: var(--acc-ink);
     margin: 0 1px;
   }
   .ld-q {
@@ -192,7 +192,7 @@
     border: 1px solid currentColor;
   }
   .ld-chip.bad {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .ld-chip.ok {
     color: var(--confirm);
@@ -205,7 +205,7 @@
     padding: 4px 8px;
     border: 1px solid color-mix(in srgb, var(--acc) 70%, var(--line));
     background: color-mix(in srgb, var(--acc) 12%, var(--bg));
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 10px/1 'Space Mono',
       monospace;
@@ -233,7 +233,7 @@
     cursor: pointer;
   }
   .ld-reset:hover:not(:disabled) {
-    color: var(--acc);
+    color: var(--acc-ink);
     border-color: var(--acc);
   }
   .ld-reset:disabled {

@@ -1,8 +1,11 @@
-// The dot field behind the top of the page: a slow continuous wave, with a ripple on tap or swipe.
-// Respects doneby's own reduced-motion setting (S.RM / html.calm) and pauses whenever the page or hero is hidden.
+// The background of the whole app and the banner in the top bar, in the theme that is on (core/looks.ts). The original
+// theme is a slow wave of dots, strongest behind the done-by time and quiet everywhere else, with a ripple on a tap or
+// a swipe. Rain falls; the others stand still, and are only drawn again when something changes.
+// Respects doneby's own reduced-motion setting (S.RM / html.calm) and stops while the page is hidden.
+import type { LookId } from '../core/looks'
 import { S } from '../core/state'
 import { $ } from '../core/util'
-import { RETRO } from '../features/settings/theme'
+import { dotWave, moves, paintBack, paintBanner, pixel, type Ink, type Scene } from './lookArt'
 
 interface Ripple {
   x: number
@@ -16,47 +19,118 @@ const R0 = 1.1
 const REACH = 130
 const RIPPLE_MS = 1050
 const MAX_RIPPLES = 8
+/** Dots away from the big time: there, but never in the way of words. */
+const QUIET = 0.4
+/** Redraw at most this often (ms): a slow wave needs no more, and a phone's battery lasts longer. */
+const FRAME = { doneby: 33, rain: 60 } as Record<LookId, number>
 
 let emitRipple: ((clientX?: number, clientY?: number, strength?: number) => void) | null = null
 
-/** Trigger a wave ripple across the hero dot field (e.g. from a tap or swipe). */
+/** Trigger a wave ripple across the dots (e.g. from a tap or swipe). */
 export function pulseDots(clientX?: number, clientY?: number, strength = 1) {
   emitRipple?.(clientX, clientY, strength)
 }
 
-/* hero dot field: square pixels with a calm continuous wave and tap/swipe ripples */
+/** The theme whose colours count at `el` (previews carry their own). */
+export const lookAt = (el: Element) =>
+  (el.closest<HTMLElement>('[data-look]')?.dataset.look || 'doneby') as LookId
+
+/** Read the pattern colours as they are at `el`, light or dark. */
+export function inkAt(el: HTMLElement): { ink: Ink; dark: boolean } {
+  const probe = document.createElement('i')
+  probe.style.display = 'none'
+  el.appendChild(probe)
+  const res = (v: string) => {
+    probe.style.color = v
+    return getComputedStyle(probe).color
+  }
+  const ink = {
+      p1: res('var(--p1)'),
+      p2: res('var(--p2)'),
+      p3: res('var(--p3)'),
+      bg: res('var(--bg)'),
+      ink: res('var(--ink)'),
+      acc: res('var(--acc)'),
+    },
+    dark = res('light-dark(#fff, #000)').replace(/\s/g, '').startsWith('rgb(0,0,0')
+  probe.remove()
+  return { ink, dark }
+}
+
+/** How far the day is: 0 at 5:00, 1 at 23:00. */
+const dayPart = (d = new Date()) => (d.getHours() + d.getMinutes() / 60 - 5) / 18
+
+/** Make a canvas as sharp as the screen and return its scene. */
+export function sceneOn(cv: HTMLCanvasElement, W: number, H: number, u: number): Scene | null {
+  const ctx = cv.getContext('2d')
+  if (!ctx || W <= 0 || H <= 0) return null
+  const dpr = Math.min(2, devicePixelRatio || 1),
+    w = Math.round(W * dpr),
+    h = Math.round(H * dpr)
+  if (cv.width !== w || cv.height !== h) {
+    cv.width = w
+    cv.height = h
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, W, H)
+  ctx.globalAlpha = 1
+  return { ctx, W, H, u, t: 0, day: dayPart(), ...inkAt(cv.parentElement || document.body) }
+}
+
+/* ----- the banner in the top bar ----- */
+/** Full strength between the things in the bar, nearly gone under them. */
+function clearOf(boxes: [number, number][], low: number) {
+  const soft = 22
+  return (x: number) => {
+    let k = 1
+    for (const [a, b] of boxes) {
+      const d = x < a ? a - x : x > b ? x - b : 0
+      k = Math.min(k, low + (1 - low) * Math.min(1, Math.max(0, (d - 6) / soft)))
+    }
+    return k
+  }
+}
+export function paintTopBanner() {
+  const cv = document.getElementById('banner') as HTMLCanvasElement | null,
+    top = cv?.parentElement
+  if (!cv || !top) return
+  const W = top.clientWidth,
+    phone = innerWidth < 720,
+    r0 = top.getBoundingClientRect(),
+    nav = $('scrNav').getBoundingClientRect(),
+    // on a phone the tabs have a line of their own: the picture stays above it
+    H = phone ? Math.round(nav.top - r0.top) : top.clientHeight,
+    s = sceneOn(cv, W, H, pixel(W))
+  cv.style.height = H + 'px'
+  if (!s) return
+  const box = (el: Element): [number, number] => {
+      const r = el.getBoundingClientRect()
+      return [r.left - r0.left, r.right - r0.left]
+    },
+    words = [box($('brand')), box(document.querySelector('.top .tr')!)]
+  if (!phone) words.push(box($('scrTabs')))
+  paintBanner(lookAt(top), s, clearOf(words, phone ? 0.16 : 0.1))
+}
+
+/* ----- the background ----- */
 export function startDots() {
   const cv = $<HTMLCanvasElement>('dots'),
-    hero = $('hero'),
-    ctx = cv.getContext('2d')!
-  let W = 0,
-    H = 0,
-    dpr = 1,
+    hero = $('hero')
+  let s: Scene | null = null,
+    look: LookId = 'doneby',
     px = -999,
     py = -999,
     act = 0,
     raf = 0,
     inside = false,
-    heroInView = true,
-    phase = 0,
+    phase = 2,
     lastFrame = 0,
     lastTrail = 0,
-    cols = { dot: '', acc: '' }
+    drawnDay = 0
   const ripples: Ripple[] = []
 
-  const probe = document.createElement('i')
-  probe.style.display = 'none'
-  hero.appendChild(probe)
-  const res = (v: string) => {
-    probe.style.color = v
-    return getComputedStyle(probe).color
-  }
-  const css = () => {
-    cols = { dot: res('var(--mut)'), acc: res('var(--acc)') }
-  }
-
   const isCalm = () => S.RM || document.documentElement.classList.contains('calm')
-  const canRun = () => !isCalm() && !document.hidden && heroInView && W > 0 && H > 0
+  const canRun = () => moves(look) && !isCalm() && !document.hidden && !!s && cv.offsetWidth > 0
 
   const stop = () => {
     if (!raf) return
@@ -65,76 +139,63 @@ export function startDots() {
     lastFrame = 0
   }
 
-  const draw = (animated: boolean, now = performance.now()) => {
-    if (W <= 0 || H <= 0) return
+  const drawDots = (animated: boolean, now: number) => {
+    if (!s) return
+    const { ctx, W, H, ink } = s
     ctx.clearRect(0, 0, W, H)
+    for (let i = ripples.length - 1; i >= 0; i--) if (now - ripples[i].born >= RIPPLE_MS) ripples.splice(i, 1)
 
-    // Prune expired ripples
-    for (let i = ripples.length - 1; i >= 0; i--) {
-      if (now - ripples[i].born >= RIPPLE_MS) ripples.splice(i, 1)
-    }
-
-    const maxR = Math.max(W, H) * 0.72 + 80
-    const bandW = 46
-
+    const maxR = Math.max(W, H) * 0.72 + 80,
+      bandW = 46,
+      hr = hero.getBoundingClientRect(),
+      // only behind the big time of Play; the small line of other screens gets no more than the rest
+      big = hr.height > 120
     for (let y = G / 2; y < H; y += G) {
-      const fade = Math.min(1, y / (H * 0.25), (H - y) / (H * 0.3))
-      if (fade <= 0) continue
-
+      const near = big ? Math.max(0, Math.min(1, (y - hr.top) / 40, (hr.bottom - y) / 60)) : 0,
+        level = QUIET + (1 - QUIET) * near
       for (let x = G / 2; x < W; x += G) {
-        let wave = 0
-        let wy = 0
-        if (animated) {
-          const w1 = Math.sin(x * 0.017 - phase * 0.9 + y * 0.011)
-          const w2 = Math.cos(x * 0.011 + phase * 0.52 - y * 0.018)
-          const raw = (w1 * 0.65 + w2 * 0.35 + 1) * 0.5
-          wave = RETRO ? Math.round(raw * 4) / 4 : raw
-          wy = (wave - 0.5) * 3.2
-        }
-
-        // Pointer proximity glow
-        const d = Math.hypot(x - px, y - py)
-        const k = animated ? act * Math.max(0, 1 - d / REACH) : 0
-        const e0 = k * k * (3 - 2 * k)
-        const e = RETRO ? Math.round(e0 * 4) / 4 : e0
-
-        let ox = d && e > 0 ? ((x - px) / d) * e * 4 : 0
-        let oy = wy + (d && e > 0 ? ((y - py) / d) * e * 4 : 0)
-
-        // Ripples from taps and swipes
-        let rip = 0
-        if (animated && ripples.length) {
-          for (let i = 0; i < ripples.length; i++) {
-            const rp = ripples[i]
+        const wave = animated ? dotWave(x, y, phase) : dotWave(x, y, 2)
+        const d = Math.hypot(x - px, y - py),
+          k = animated ? act * Math.max(0, 1 - d / REACH) : 0,
+          e = k * k * (3 - 2 * k)
+        let ox = d && e > 0 ? ((x - px) / d) * e * 4 : 0,
+          oy = (wave - 0.5) * 3.2 + (d && e > 0 ? ((y - py) / d) * e * 4 : 0),
+          rip = 0
+        if (animated)
+          for (const rp of ripples) {
             const prog = (now - rp.born) / RIPPLE_MS
             if (prog <= 0 || prog >= 1) continue
-            const rx = x - rp.x
-            const ry = y - rp.y
-            const dist = Math.hypot(rx, ry)
-            const radius = prog * maxR
-            const diff = Math.abs(dist - radius)
+            const rx = x - rp.x,
+              ry = y - rp.y,
+              dist = Math.hypot(rx, ry),
+              diff = Math.abs(dist - prog * maxR)
             if (diff >= bandW) continue
-            const band = 1 - diff / bandW
-            const strength = band * band * (1 - prog) * rp.strength
+            const band = 1 - diff / bandW,
+              strength = band * band * (1 - prog) * rp.strength
             if (strength > rip) rip = strength
             if (dist > 0.5) {
               ox += (rx / dist) * strength * 4.5
               oy += (ry / dist) * strength * 4.5
             }
           }
-          if (RETRO) rip = Math.round(rip * 4) / 4
-        }
-
-        const energy = Math.min(1, Math.max(e, rip))
-        const r = R0 + (animated ? wave * 0.85 : 0) + energy * 2.4
-        const alpha = energy > 0.05 ? 0.4 + energy * 0.58 : animated ? 0.22 + wave * 0.24 : 0.3
-        ctx.globalAlpha = fade * Math.min(1, alpha)
-        ctx.fillStyle = energy > 0.14 || (animated && wave > 0.88) ? cols.acc : cols.dot
+        const energy = Math.min(1, Math.max(e, rip)),
+          r = R0 + wave * 0.85 + energy * 2.4 * level,
+          alpha = energy > 0.05 ? 0.4 + energy * 0.58 : 0.22 + wave * 0.24
+        ctx.globalAlpha = level * Math.min(1, alpha)
+        ctx.fillStyle = energy > 0.14 || wave > 0.88 ? ink.acc : ink.p1
         const q = Math.max(2, Math.round(r * 2))
         ctx.fillRect(Math.round(x + ox - q / 2), Math.round(y + oy - q / 2), q, q)
       }
     }
     ctx.globalAlpha = 1
+  }
+  const draw = (animated: boolean, now = performance.now()) => {
+    if (!s) return
+    if (look === 'doneby') return drawDots(animated, now)
+    s.ctx.clearRect(0, 0, s.W, s.H)
+    s.t = phase
+    s.day = drawnDay = dayPart()
+    paintBack(look, s)
   }
 
   const loop = (t: number) => {
@@ -143,95 +204,49 @@ export function startDots() {
       lastFrame = 0
       return
     }
-    if (RETRO && lastFrame && t - lastFrame < 80) {
-      raf = requestAnimationFrame(loop)
-      return
-    }
-    const dt = lastFrame ? Math.min(0.05, Math.max(0, (t - lastFrame) / 1000)) : 0.016
-    lastFrame = t
-    phase += dt * 1.15
-    if (inside) {
-      act = Math.min(1, act + dt * 4.5)
-    } else if (act > 0.005) {
-      act = Math.max(0, act - dt * 2.8)
-    } else {
-      act = 0
-    }
-    draw(true, t)
     raf = requestAnimationFrame(loop)
+    if (lastFrame && t - lastFrame < FRAME[look]) return
+    const dt = lastFrame ? Math.min(0.09, Math.max(0, (t - lastFrame) / 1000)) : 0.016
+    lastFrame = t
+    phase += dt * (look === 'doneby' ? 1.15 : 1)
+    act = inside ? Math.min(1, act + dt * 4.5) : act > 0.005 ? Math.max(0, act - dt * 2.8) : 0
+    draw(true, t)
   }
-
   const syncLoop = () => {
     if (canRun()) {
       if (!raf) {
         lastFrame = 0
         raf = requestAnimationFrame(loop)
       }
-    } else {
-      stop()
-      if (W > 0 && H > 0) draw(false)
-    }
+    } else stop()
   }
 
-  const addRipple = (x: number, y: number, strength = 1) => {
-    if (!canRun()) return
-    ripples.push({ x, y, born: performance.now(), strength })
-    if (ripples.length > MAX_RIPPLES) ripples.shift()
+  /** Everything again: another size, theme, light or dark. */
+  const reset = () => {
+    look = lookAt(cv)
+    s = sceneOn(cv, cv.offsetWidth, cv.offsetHeight, pixel(cv.offsetWidth))
+    stop()
+    draw(false)
     syncLoop()
+    paintTopBanner()
   }
 
-  emitRipple = (clientX?: number, clientY?: number, strength = 1) => {
-    if (!canRun()) return
-    const r = hero.getBoundingClientRect()
-    if (r.width <= 0 || r.height <= 0) return
-    const x = typeof clientX === 'number' ? Math.max(0, Math.min(r.width, clientX - r.left)) : r.width * 0.5
-    const y =
-      typeof clientY === 'number'
-        ? clientY >= r.top && clientY <= r.bottom
-          ? clientY - r.top
-          : r.height * 0.8
-        : r.height * 0.5
-    addRipple(x, y, strength)
-  }
-
-  const size = () => {
-    const r = hero.getBoundingClientRect()
-    dpr = Math.min(2, devicePixelRatio || 1)
-    W = r.width
-    H = r.height
-    cv.width = Math.round(W * dpr)
-    cv.height = Math.round(H * dpr)
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    css()
-    if (canRun()) syncLoop()
-    else {
-      stop()
-      draw(false)
-    }
+  emitRipple = (clientX = innerWidth / 2, clientY = innerHeight / 2, strength = 1) => {
+    if (look !== 'doneby' || !canRun()) return
+    ripples.push({ x: clientX, y: clientY, born: performance.now(), strength })
+    if (ripples.length > MAX_RIPPLES) ripples.shift()
   }
 
   hero.addEventListener(
     'pointermove',
     e => {
-      const r = hero.getBoundingClientRect()
-      px = e.clientX - r.left
-      py = e.clientY - r.top
+      px = e.clientX
+      py = e.clientY
       inside = true
       if ((e.buttons > 0 || e.pointerType === 'touch') && performance.now() - lastTrail > 120) {
         lastTrail = performance.now()
-        addRipple(px, py, 0.55)
+        emitRipple?.(px, py, 0.55)
       }
-    },
-    { passive: true },
-  )
-  hero.addEventListener(
-    'pointerdown',
-    e => {
-      const r = hero.getBoundingClientRect()
-      px = e.clientX - r.left
-      py = e.clientY - r.top
-      inside = true
-      addRipple(px, py, 1)
     },
     { passive: true },
   )
@@ -242,7 +257,7 @@ export function startDots() {
     if (e.pointerType !== 'mouse') inside = false
   })
 
-  // Taps and swipes anywhere on the page gently ripple across the hero wave
+  // a tap or a swipe anywhere sends a ripple through the dots
   let swipeX = 0,
     swipeY = 0,
     swiped = false
@@ -252,7 +267,7 @@ export function startDots() {
       swipeX = e.clientX
       swipeY = e.clientY
       swiped = false
-      if (!hero.contains(e.target as Node)) emitRipple?.(e.clientX, e.clientY, 0.65)
+      emitRipple?.(e.clientX, e.clientY, hero.contains(e.target as Node) ? 1 : 0.65)
     },
     { passive: true },
   )
@@ -269,24 +284,17 @@ export function startDots() {
   )
 
   document.addEventListener('visibilitychange', syncLoop)
-  if (typeof IntersectionObserver !== 'undefined') {
-    new IntersectionObserver(entries => {
-      heroInView = !!entries[0]?.isIntersecting
-      syncLoop()
-    }).observe(hero)
-  }
+  // the sun moves with the clock
+  setInterval(() => {
+    if (look === 'dawn' && !document.hidden && Math.abs(dayPart() - drawnDay) > 0.009) draw(false)
+  }, 60_000)
 
-  window.addEventListener('themechange', () => {
-    css()
-    if (!canRun()) draw(false)
-  })
-  new ResizeObserver(size).observe(hero)
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    css()
-    if (!canRun()) draw(false)
-  })
-  new MutationObserver(() => {
-    css()
-    syncLoop()
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] })
+  window.addEventListener('themechange', reset)
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', reset)
+  new ResizeObserver(reset).observe(cv)
+  const bar = new ResizeObserver(paintTopBanner)
+  bar.observe($('banner').parentElement!)
+  bar.observe($('brand'))
+  bar.observe($('scrTabs'))
+  reset()
 }

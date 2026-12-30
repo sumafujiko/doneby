@@ -1,4 +1,4 @@
-/* Phase 5 Theme Editor button (edit mode), live mini-tree preview, theme cards, and rarity legend. */
+/* Collection (themes, profile, characters, levels), the nameplate and the legend of the task colours. */
 @layer look {
   /* allow the plan header bar to wrap cleanly on 390px phones so mode/theme/reset never squish */
   .planSec > .sh {
@@ -30,7 +30,7 @@
     box-shadow: 4px 4px 0 color-mix(in srgb, var(--acc) 40%, transparent);
   }
   #pvBar b {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   #pvBar button {
     min-height: 28px;
@@ -45,314 +45,260 @@
     pointer-events: none;
   }
 
-  /* ===== live mini-tree preview ===== */
-  .tprev {
+  /* ===== Collection: nameplate, themes, profile, characters, levels ===== */
+  .plate {
     position: relative;
-    margin: 2px 0 12px;
-    padding: 8px 10px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    overflow: hidden;
-  }
-  .tp-sky {
-    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 5px 0;
+    gap: 14px;
+    min-height: 84px;
+    padding: 12px 18px 16px 14px;
+    border: 1px solid var(--line);
+    background: var(--hd);
+    color: var(--ink);
+    overflow: hidden;
+  }
+  .plate canvas,
+  .lcTop canvas,
+  .lcBody canvas {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .plFace {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    border: 2px solid var(--ink);
+    background: var(--sf);
     font:
-      700 10px/1 'Space Mono',
+      700 22px/1 'Space Mono',
+      monospace;
+    overflow: hidden;
+  }
+  .plFace :is(svg, img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .plWho {
+    display: grid;
+    gap: 5px;
+    margin-right: auto;
+    min-width: 0;
+  }
+  .plWho b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font:
+      700 18px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .plWho small,
+  .plLv small {
+    font:
+      400 12px/1.2 'Space Mono',
       monospace;
     color: var(--mut);
   }
-  .tp-dawn {
-    background: linear-gradient(90deg, transparent, var(--dawn-night), var(--dawn-day), transparent);
-  }
-  .tp-dusk {
-    padding-bottom: 26px;
-    background: linear-gradient(
-      180deg,
-      transparent 0%,
-      var(--root-fade) 24%,
-      var(--dusk-day) 52%,
-      var(--dusk-night) 84%,
-      transparent 100%
-    );
-  }
-  .tp-roots {
-    position: absolute;
-    left: 50%;
-    top: 12px;
-    width: 112px;
-    height: 36px;
-    transform: translateX(-50%);
-    pointer-events: none;
-    z-index: 1;
-  }
-  .tp-roots .rt-core {
-    fill: var(--trunk);
-  }
-  .tp-roots .rt-bark {
-    fill: var(--trunk-bark);
-  }
-  .tp-roots .rt-edge {
-    fill: var(--trunk-edge);
-  }
-  .tp-roots .rt-vein {
-    fill: var(--energy);
-    opacity: 0.75;
-  }
-  .tp-sky > b,
-  .tp-sky > span:first-child {
-    position: relative;
-    z-index: 2;
-  }
-  .tp-sky > span:first-child {
-    width: 8px;
-    height: 8px;
-    border: 2px solid var(--acc);
-    background: var(--bg);
-    transform: rotate(45deg);
-  }
-  .tp-trunk {
-    position: relative;
+  .plLv {
     display: grid;
-    gap: 8px;
-    padding: 8px 0;
+    justify-items: end;
+    gap: 4px;
+    padding: 6px 8px;
+    background: color-mix(in srgb, var(--hd) 88%, transparent);
   }
-  .tp-trunk::before {
-    display: none;
+  .plLv b {
+    font:
+      700 18px/1 'Space Mono',
+      monospace;
   }
-  .tp-spine {
+  .plBar {
     position: absolute;
-    left: 50%;
-    top: 0;
+    left: 0;
+    right: 0;
     bottom: 0;
-    transform: translateX(-50%);
-    pointer-events: none;
-    z-index: 0;
+    height: 5px;
+    background: color-mix(in srgb, var(--ink) 18%, var(--hd));
   }
-  .tp-spine svg {
+  .plBar i {
     display: block;
     height: 100%;
-    width: auto;
+    background: var(--acc);
   }
-  .tp-spine .sp-edge {
-    fill: var(--trunk-edge);
+  .tpop .colNext {
+    margin: 14px 0 16px;
+    text-align: left;
+    font:
+      400 13px/1.45 'Space Grotesk',
+      sans-serif;
   }
-  .tp-spine .sp-core {
-    fill: var(--trunk);
+  .colNext span {
+    margin-left: 6px;
+    color: var(--mut);
+    white-space: nowrap;
   }
-  .tp-spine .sp-bark {
-    fill: var(--trunk-bark);
+  .tpop .colHint {
+    margin: 12px 0;
+    text-align: left;
   }
-  .tp-spine .sp-hi {
-    fill: var(--trunk-hi);
-  }
-  .tp-spine .sp-energy {
-    clip-path: inset(0 0 38% 0);
-    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--energy) 70%, transparent));
-  }
-  .tp-spine .sp-efill {
-    fill: var(--energy);
-    opacity: 0.9;
-  }
-  .tp-spine .sp-espk {
-    fill: color-mix(in srgb, #fff 65%, var(--energy));
-  }
-  .tprev[data-style='mechanical'] .tp-node {
-    transform: none;
-  }
-  .tprev[data-style='mechanical'] .tp-stem {
-    height: 3px;
-    border-top: 1px solid var(--stem-hi);
-  }
-  .tp-row {
-    position: relative;
+  .lookGrid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
-    align-items: center;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
   }
-  .tp-node {
-    grid-column: 2;
-    justify-self: center;
+  .lookCard {
+    display: grid;
+    grid-template-rows: 44px 132px auto;
+    min-height: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    text-align: left;
+  }
+  .lookCard:hover {
+    border-color: var(--mut);
+  }
+  .lookCard[aria-pressed='true'] {
+    outline: 3px solid var(--acc);
+    outline-offset: 1px;
+  }
+  .lcTop,
+  .lcBody {
     position: relative;
-    width: 10px;
-    height: 10px;
-    border: 2px solid var(--trunk-edge);
-    background: var(--trunk);
-    transform: rotate(45deg);
-    z-index: 2;
+    isolation: isolate;
+    display: block;
+    overflow: hidden;
   }
-  .tp-node::after {
-    content: '';
-    position: absolute;
-    inset: 2px;
-    background: var(--node-gem);
-  }
-  .tp-node.cur {
-    border-color: var(--energy);
-    background: color-mix(in srgb, var(--energy) 28%, var(--bg));
-  }
-  .tp-node.cur::after {
-    background: var(--energy);
-  }
-  .tp-leaf {
-    position: relative;
+  .lcTop {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    padding: 5px 8px;
-    background-color: var(--leaf-bg);
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--leaf-tint) 0);
-    background-size: 6px 6px;
-    border: 1px solid var(--leaf-md-edge);
-    font:
-      600 11px/1.2 'Space Grotesk',
-      sans-serif;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--line);
+    background: var(--hd);
     color: var(--ink);
   }
-  .tp-row.L .tp-leaf {
-    grid-column: 1;
-    justify-self: end;
-    border-right-width: 2px;
-    border-right-color: var(--stem);
+  .lcIcon {
+    width: 28px;
+    height: 28px;
   }
-  .tp-row.R .tp-leaf {
-    grid-column: 3;
-    justify-self: start;
-    border-left-width: 2px;
-    border-left-color: var(--stem);
+  .lcIcon svg {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
-  .tp-leaf.sm {
-    width: 66%;
-    border-color: var(--leaf-sm-edge);
-  }
-  .tp-leaf.md {
-    width: 82%;
-    border-color: var(--leaf-md-edge);
-  }
-  .tp-leaf.lg {
-    width: 96%;
-    border-color: var(--leaf-lg-edge);
-    padding: 7px 9px;
-  }
-  .tp-leaf i,
-  .tp-leaf em {
+  .lcTime {
+    padding: 2px 6px;
+    background: var(--hd);
     font:
-      400 10px/1 'Space Mono',
+      900 18px/1 Doto,
+      'Space Mono',
       monospace;
+  }
+  .lcTime em {
     font-style: normal;
-    color: var(--mut);
+    color: var(--acc-ink);
   }
-  .tp-leaf em {
-    display: none;
-    padding: 1px 4px;
-    border: 1px solid color-mix(in srgb, var(--tier) 60%, transparent);
-    color: var(--tier);
-    font-size: 9px;
-    text-transform: uppercase;
+  .lcTree {
+    position: absolute;
+    inset: 12px 10px;
+    display: grid;
+    align-content: space-evenly;
   }
-  .tp-stem {
+  .lcTree::before {
+    content: '';
+    position: absolute;
+    left: calc(50% - 1px);
+    top: -12px;
+    bottom: -12px;
+    width: 2px;
+    background: var(--trunk-edge);
+  }
+  .lcRow {
+    position: relative;
+    justify-self: start;
+    width: calc(50% - 8px);
+    border: 1px solid color-mix(in srgb, var(--tier) 80%, var(--line));
+    border-top-width: 3px;
+    background: var(--sf);
+    font-style: normal;
+  }
+  .lcRow.R {
+    justify-self: end;
+  }
+  .lcRow::after {
+    content: '';
     position: absolute;
     top: 50%;
-    width: 12px;
+    left: 100%;
+    width: 8px;
     height: 2px;
-    margin-top: -1px;
-    background: var(--stem);
+    background: var(--tier);
   }
-  .tp-row.L .tp-stem {
-    right: -13px;
+  .lcRow.R::after {
+    left: auto;
+    right: 100%;
   }
-  .tp-row.R .tp-stem {
-    left: -13px;
+  .lcRow b {
+    display: block;
+    padding: 5px 7px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font:
+      700 12px/1.2 'Space Grotesk',
+      sans-serif;
   }
-  .tp-crn {
-    position: absolute;
-    inset: -1px;
-    pointer-events: none;
-    --k: var(--leaf-md-crn);
-    background:
-      linear-gradient(var(--k) 0 0) 0 0 / 6px 2px,
-      linear-gradient(var(--k) 0 0) 0 0 / 2px 6px,
-      linear-gradient(var(--k) 0 0) 100% 0 / 6px 2px,
-      linear-gradient(var(--k) 0 0) 100% 0 / 2px 6px,
-      linear-gradient(var(--k) 0 0) 0 100% / 6px 2px,
-      linear-gradient(var(--k) 0 0) 0 100% / 2px 6px,
-      linear-gradient(var(--k) 0 0) 100% 100% / 6px 2px,
-      linear-gradient(var(--k) 0 0) 100% 100% / 2px 6px;
-    background-repeat: no-repeat;
-  }
-  .tp-leaf.sm .tp-crn {
-    --k: var(--leaf-sm-crn);
-  }
-  .tp-leaf.lg .tp-crn {
-    --k: var(--leaf-lg-crn);
-  }
-
-  /* preview with rarity toggled on */
-  .tprev.rarOn .tp-leaf {
-    border-color: color-mix(in srgb, var(--tier) 65%, var(--line));
-    background-image: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--tier) 16%, transparent),
-      transparent 65%
-    );
-    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--tier) 80%, transparent);
-  }
-  .tprev.rarOn .tp-leaf[data-tier='anchor'] {
-    box-shadow: inset 0 3px 0 var(--tier);
-  }
-  .tprev.rarOn .tp-leaf .tp-crn {
-    --k: var(--tier);
-  }
-  .tprev.rarOn .tp-leaf .tp-stem {
-    background: color-mix(in srgb, var(--tier) 75%, var(--stem));
-  }
-  .tprev.rarOn .tp-leaf em {
-    display: inline-block;
-  }
-
-  /* ===== tree architecture & colour skin cards ===== */
-  .ttgrid {
+  .lcName {
+    position: relative;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    margin: 4px 0 12px;
-  }
-  #tsGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  @media (max-width: 520px) {
-    #tsGrid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  .ttcard {
-    display: grid;
-    gap: 6px;
-    min-height: 62px;
-    padding: 8px 10px;
-    text-align: left;
-    background: var(--sf2);
-    border: 1px solid var(--line);
-    color: var(--ink);
-  }
-  .ttcard[aria-pressed='true'] {
-    border-color: var(--acc);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    gap: 4px 8px;
+    padding: 10px 11px 12px;
+    border-top: 1px solid var(--line);
     background: var(--sf);
-    box-shadow: inset 0 2px 0 var(--acc);
   }
-  .ttsw {
-    display: flex;
-    gap: 2px;
+  .lcName b {
+    font:
+      700 15px/1.2 'Space Grotesk',
+      sans-serif;
   }
-  .ttsw i {
-    flex: 1;
-    height: 6px;
-    border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  .lcName small {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font:
+      400 12px/1.35 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+  }
+  .lcOn {
+    padding: 3px 6px;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    font-style: normal;
+  }
+  .lookCard.locked :is(.lcTop, .lcBody) {
+    opacity: 0.55;
+  }
+  .pxLock {
+    width: 7px;
+    height: 8px;
+    margin-right: 5px;
+    fill: currentColor;
   }
   .ttn {
     display: grid;
@@ -369,12 +315,6 @@
       sans-serif;
     color: var(--mut);
   }
-  .tth {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
   .ttlock {
     flex: none;
     padding: 1px 5px;
@@ -389,82 +329,8 @@
   }
   .ttlock.open {
     border-color: color-mix(in srgb, var(--acc) 55%, var(--line));
-    color: var(--acc);
+    color: var(--acc-ink);
   }
-  .ttcard.locked {
-    opacity: 1;
-    cursor: not-allowed;
-    border-style: dashed;
-    background: var(--bg);
-  }
-  .ttcard.locked .ttsw {
-    opacity: 0.55;
-    filter: grayscale(0.45);
-  }
-  .ttcard.locked .ttn b {
-    color: color-mix(in srgb, var(--ink) 72%, var(--mut));
-  }
-  .ttcard.locked .ttn small {
-    color: var(--mut);
-  }
-  .ttcard.locked .ttlock {
-    color: var(--ink);
-    border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
-  }
-  .ttcard.locked:hover {
-    border-color: var(--line);
-  }
-
-  /* ===== compact Level & XP bar in Colour Skins ===== */
-  .txp {
-    display: grid;
-    gap: 6px;
-    margin: 4px 0 8px;
-    padding: 8px 10px;
-    border: 1px solid var(--line);
-    background: var(--sf2);
-  }
-  .txp-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 4px 10px;
-    font:
-      700 11px/1.2 'Space Mono',
-      monospace;
-  }
-  .txp-lv {
-    color: var(--acc);
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-  }
-  .txp-num {
-    font-weight: 400;
-    color: var(--mut);
-    font-variant-numeric: tabular-nums;
-  }
-  .txp-bar {
-    height: 6px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    overflow: hidden;
-  }
-  .txp-bar i {
-    display: block;
-    height: 100%;
-    background: var(--acc);
-  }
-  .txp-next {
-    font:
-      400 11px/1.3 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-  .txp-next b {
-    color: var(--ink);
-  }
-
   /* Locked swatch/background badges */
   .sw button.locked i {
     opacity: 0.35;
@@ -564,7 +430,7 @@
   .titleBtn[aria-pressed='true'] {
     border-color: var(--acc);
     background: color-mix(in srgb, var(--acc) 14%, var(--sf));
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .titleBtn.locked {
     opacity: 0.55;
@@ -572,25 +438,12 @@
     cursor: not-allowed;
   }
 
-  /* ===== Levels 1-50 unlocks roadmap ===== */
-  .roadDetails {
-    margin: 8px 0 12px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-  }
-  .roadDetails summary {
-    padding: 10px 12px;
-    cursor: pointer;
-    font:
-      700 12px/1.2 'Space Mono',
-      monospace;
-    color: var(--ink);
-  }
+  /* ===== Levels: what opens when ===== */
   .roadList {
     display: grid;
-    max-height: 260px;
-    overflow-y: auto;
-    border-top: 1px solid var(--line);
+    margin-top: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
   }
   .roadRow {
     display: grid;
@@ -611,7 +464,7 @@
     background: color-mix(in srgb, var(--acc) 8%, transparent);
   }
   .roadRow.mile .roadLv {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .roadLv {
     font-weight: 700;
@@ -619,17 +472,17 @@
   .roadMark {
     text-align: right;
     font-weight: 700;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
 
-  /* ===== 3-tab Wardrobe hub header & tabs ===== */
-  .addtabs.tabs3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .addtabs.colTabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .addtabs.tabs3 [role='tab'] {
-    min-height: 36px;
-    padding: 0 6px;
-    font-size: 11px;
+  .addtabs.colTabs [role='tab'] {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 2px;
+    font-size: 13px;
   }
 
   /* ===== Collection sprite cards (live 22x16 pixel SVG previews) ===== */
@@ -735,15 +588,6 @@
     gap: 3px;
     min-width: 0;
   }
-  .sprTheme {
-    font:
-      700 9px/1.1 'Space Mono',
-      monospace;
-    color: var(--mut);
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-  }
-
   /* ===== rarity legend ===== */
   .rleg {
     display: grid;
@@ -797,7 +641,6 @@
     color: var(--mut);
   }
   @media (max-width: 440px) {
-    .ttgrid,
     .sprGrid,
     .rleg {
       grid-template-columns: minmax(0, 1fr);

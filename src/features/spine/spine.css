@@ -339,7 +339,7 @@
     font:
       11px 'Space Mono',
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .tm {
     font:
@@ -380,7 +380,7 @@
     color: var(--ink);
   }
   .row.cur .tm b {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .tick {
     width: 48px;
@@ -1004,7 +1004,7 @@
     pointer-events: none;
   }
   .cancelz.hot {
-    color: var(--acc);
+    color: var(--acc-ink);
     border-color: var(--acc);
     background: color-mix(in srgb, var(--acc) 18%, var(--bg));
   }
@@ -1315,7 +1315,7 @@
     margin-top: 4px;
     padding: 2px 8px;
     background: var(--bg);
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 11px 'Space Mono',
       monospace;
@@ -1425,7 +1425,7 @@
     border: 2px solid var(--acc);
     background: color-mix(in srgb, var(--acc) 14%, transparent);
     box-shadow: 3px 3px 0 color-mix(in srgb, var(--acc) 35%, transparent);
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 12px/1.2 'Space Mono',
       monospace;
@@ -1499,7 +1499,7 @@
     translate: -50% -50%;
     display: grid;
     justify-items: center;
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 12px/1 'Space Mono',
       monospace;
@@ -1595,7 +1595,7 @@
     padding: 3px 7px;
     border: 1px dashed var(--acc);
     background: var(--bg);
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 10px/1 'Space Mono',
       monospace;
@@ -1685,8 +1685,8 @@
     left: calc(50% - 50vw);
     right: calc(50% - 50vw);
     z-index: -1;
-    background: var(--bg);
-    border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+    background: var(--bar);
+    border-block: 1px solid var(--line);
     pointer-events: none;
   }
   .planSec > .sh h3 {
@@ -1774,7 +1774,7 @@
   }
   .capS:hover b,
   .capB:hover b {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .capS:focus-visible,
   .capB:focus-visible {
@@ -1810,11 +1810,11 @@
     height: 10px;
   }
   .capB.over em {
-    color: var(--acc);
+    color: var(--acc-ink);
     opacity: 1;
   }
   .capE small {
-    color: var(--acc);
+    color: var(--acc-ink);
     font-weight: 700;
   }
   .tin {
@@ -1873,7 +1873,7 @@
     text-decoration: none;
   }
   .foot a:hover {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .hint {
     font:
@@ -2078,7 +2078,7 @@
     padding: 0 10px;
     background: color-mix(in srgb, var(--acc) 8%, transparent);
     border: 1px solid color-mix(in srgb, var(--acc) 55%, var(--line));
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 11px/1 'Space Mono',
       monospace;
@@ -2182,7 +2182,7 @@
     font:
       700 13px/1 'Space Mono',
       monospace;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   /* tag chip under the leaf's icon: + tag when unset (edit mode only), its label when set */
   .nm .ttag {
@@ -2215,7 +2215,7 @@
   .nm button.ttag:hover,
   .nm button.ttag:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   @media (pointer: coarse) {
     .nm button.ttag {
@@ -2250,7 +2250,7 @@
   .tm .lnD:focus-visible {
     outline: 1px dashed var(--acc);
     outline-offset: 2px;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   #list > .row:has(.lfEd) {
     z-index: 25;
@@ -2343,7 +2343,7 @@
   }
   .tagPick button i {
     font-style: normal;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   a.ttag {
     text-decoration: none;
@@ -2351,7 +2351,7 @@
   .tagPick button:hover,
   .tagPick button:focus-visible {
     background: color-mix(in srgb, var(--acc) 18%, transparent);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .tagPick .tpX {
     border-top: 1px solid var(--line);
@@ -2375,7 +2375,7 @@
       monospace;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .tagPick .tpBook {
     flex: none;
@@ -2430,7 +2430,7 @@
     padding-left: 10px;
     pointer-events: none;
     opacity: 0;
-    color: var(--acc);
+    color: var(--acc-ink);
     background-image: conic-gradient(
       at 2px 2px,
       transparent 75%,
@@ -2453,7 +2453,7 @@
   }
   .row.zout > .it > button.h,
   .row.drag > .it > button.h {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   /* the grip sits on the outer edge (edit mode, not finished); reclaim unused inner/outer gutter room */
   .row:not(.done) > .it:has(> button.h) {
@@ -2677,7 +2677,7 @@
     justify-content: space-between;
     padding: 3px 0;
     pointer-events: none;
-    color: var(--acc);
+    color: var(--acc-ink);
     opacity: 0;
     transition: opacity 0.18s;
   }
@@ -2784,7 +2784,7 @@
     padding: 0 8px;
     background: var(--bg);
     border: 1px solid color-mix(in srgb, var(--acc) 45%, var(--line));
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 11px/1 'Space Mono',
       monospace;
@@ -2872,7 +2872,7 @@
     padding: 1px;
     box-sizing: content-box;
     background: var(--bg);
-    color: var(--acc);
+    color: var(--acc-ink);
     opacity: 0;
     scale: 0.6;
     transition:
@@ -3246,7 +3246,7 @@
       monospace;
     letter-spacing: 1.6px;
     text-transform: uppercase;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .stHead h4 {
     margin: 0;
@@ -4104,7 +4104,7 @@
       0 0 14px -4px color-mix(in srgb, var(--acc) 55%, transparent);
   }
   .daySeam .dsArrow {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .daySeam .dsMain {
     color: var(--ink);
@@ -4136,7 +4136,7 @@
     border: 1px solid var(--acc);
     border-radius: 0;
     background: color-mix(in srgb, var(--acc) 12%, var(--sf));
-    color: var(--acc);
+    color: var(--acc-ink);
     font:
       700 11px/1 'Space Mono',
       monospace;

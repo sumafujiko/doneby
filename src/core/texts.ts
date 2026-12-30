@@ -2227,6 +2227,43 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Compact focus': ['コンパクト表示', 'Kompaktansicht'],
   On: ['オン', 'Ein'],
   Off: ['オフ', 'Aus'],
+  // Collection: the six themes
+  'done/by': ['done/by', 'done/by'],
+  'High Ground': ['稜線', 'Höhenlinien'],
+  'Running Stitch': ['刺し子', 'Vorstich'],
+  Blueprint: ['青写真', 'Blaupause'],
+  'Late Rain': ['夜の雨', 'Später Regen'],
+  'First Light': ['夜明け', 'Erstes Licht'],
+  'The original: a slow wave of dots': [
+    'はじまりのテーマ。ドットがゆっくり波打つ',
+    'Das Original: eine langsame Welle aus Punkten',
+  ],
+  'A walking map: contour lines and a ridge': [
+    '等高線と山の稜線の地図',
+    'Eine Wanderkarte: Höhenlinien und ein Grat',
+  ],
+  'Indigo cloth, mended by hand': ['手で繕った藍染めの布', 'Indigostoff, von Hand geflickt'],
+  'A drawing board: grid, arcs and measures': [
+    '方眼と円弧と寸法の製図板',
+    'Ein Zeichenbrett: Raster, Bögen und Maße',
+  ],
+  'Rain over a city with its lights on': [
+    '明かりの灯る街に降る雨',
+    'Regen über einer Stadt mit Licht in den Fenstern',
+  ],
+  'A low sun that climbs with your day': [
+    '1日とともに昇る低い太陽',
+    'Eine tiefe Sonne, die mit deinem Tag steigt',
+  ],
+  'A theme changes the background, the header and your profile icon together.': [
+    'テーマを選ぶと、背景・ヘッダー・プロフィールアイコンがまとめて変わります。',
+    'Ein Design ändert Hintergrund, Kopfzeile und Profilsymbol zusammen.',
+  ],
+  'In use': ['使用中', 'Aktiv'],
+  Profile: ['プロフィール', 'Profil'],
+  Characters: ['キャラクター', 'Figuren'],
+  Levels: ['レベル', 'Level'],
+  'From the theme': ['テーマに合わせる', 'Vom Design'],
   // Levels 1-50, 20 avatars, unlockable accents, Play backgrounds & titles
   Unlocked: ['解放', 'Freigeschaltet'],
   'MAX LEVEL': ['最高レベル', 'MAX-LEVEL'],

@@ -243,7 +243,7 @@ $('fab').onclick = () => {
 startDots()
 initImportDrop()
 $('xpHud').onclick = () => openStats()
-$('collectionBtn').onclick = () => openCollection($('collectionBtn'))
+$('collectionBtn').onclick = () => openCollection($('collectionBtn'), 'looks')
 bindAccount()
 
 bindBrandMenu()

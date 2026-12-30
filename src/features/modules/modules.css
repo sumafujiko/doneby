@@ -49,7 +49,7 @@
   }
   .tbadge.tb-sets {
     border-color: color-mix(in srgb, var(--acc) 60%, var(--line));
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .tbadge.tb-counter {
     border-color: color-mix(in srgb, #e5a120 70%, var(--line));
@@ -95,7 +95,7 @@
   .mfav.on,
   .mfav:hover,
   .mfav:focus-visible {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .mrow {
     display: grid;
@@ -119,7 +119,7 @@
   }
   .mdup:hover,
   .mdup:focus-visible {
-    color: var(--acc);
+    color: var(--acc-ink);
     outline: 1px solid var(--acc);
     outline-offset: -1px;
   }
@@ -308,7 +308,7 @@
   }
   .mdSmallWarn {
     margin: 6px 0 0;
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   #mdSt p {
     margin: 14px 0 6px;
@@ -338,7 +338,7 @@
   }
   .mdMore > summary::before {
     content: '▸';
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .mdMore[open] > summary::before {
     content: '▾';

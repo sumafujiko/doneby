@@ -91,7 +91,135 @@ export const AVATARS: readonly AvatarDef[] = [
       r(10, 7, 1, 1, '#0b1021'),
   },
 
-  // ---- Progression unlocks (16 more -> 20 total) ----
+  // ---- One for each theme (core/looks.ts) ----
+  {
+    id: 'lk-doneby',
+    name: 'done/by',
+    unlockLevel: 1,
+    bg: '#0a0a0a',
+    // a slash on a board of dots
+    art: Array.from({ length: 25 }, (_, i) => {
+      const x = i % 5,
+        y = Math.floor(i / 5)
+      return r(1 + x * 3, 1 + y * 3, 2, 2, x + y === 4 ? '#ff2b34' : x + y === 5 ? '#f4f4f4' : '#3a3a3a')
+    }).join(''),
+  },
+  {
+    id: 'lk-contour',
+    name: 'High Ground',
+    unlockLevel: 3,
+    bg: '#dfe4cf',
+    art:
+      r(1, 13, 14, 3, '#5d7350') +
+      r(2, 11, 12, 2, '#5d7350') +
+      r(3, 9, 9, 2, '#5d7350') +
+      r(4, 7, 7, 2, '#5d7350') +
+      r(5, 5, 5, 2, '#5d7350') +
+      r(6, 3, 3, 2, '#fbfcf5') +
+      r(5, 5, 2, 1, '#fbfcf5') +
+      r(8, 5, 1, 2, '#fbfcf5') +
+      r(9, 7, 2, 2, '#46593c') +
+      r(10, 9, 2, 2, '#46593c') +
+      r(11, 11, 3, 2, '#46593c') +
+      r(12, 13, 3, 3, '#46593c') +
+      r(7, 1, 1, 2, '#161c12') +
+      r(8, 1, 3, 1, '#d2691e') +
+      r(8, 2, 2, 1, '#d2691e'),
+  },
+  {
+    id: 'lk-stitch',
+    name: 'Running Stitch',
+    unlockLevel: 7,
+    bg: '#1b2658',
+    // a persimmon flower in white thread
+    art:
+      r(6, 1, 4, 1, '#f1e9d6') +
+      r(6, 14, 4, 1, '#f1e9d6') +
+      r(1, 6, 1, 4, '#f1e9d6') +
+      r(14, 6, 1, 4, '#f1e9d6') +
+      r(4, 3, 1, 3, '#f1e9d6') +
+      r(11, 3, 1, 3, '#f1e9d6') +
+      r(4, 10, 1, 3, '#f1e9d6') +
+      r(11, 10, 1, 3, '#f1e9d6') +
+      r(3, 4, 3, 1, '#f1e9d6') +
+      r(10, 4, 3, 1, '#f1e9d6') +
+      r(3, 11, 3, 1, '#f1e9d6') +
+      r(10, 11, 3, 1, '#f1e9d6') +
+      r(7, 4, 2, 1, '#ef8a74') +
+      r(7, 11, 2, 1, '#ef8a74') +
+      r(4, 7, 1, 2, '#ef8a74') +
+      r(11, 7, 1, 2, '#ef8a74') +
+      r(7, 7, 2, 2, '#f1e9d6'),
+  },
+  {
+    id: 'lk-draft',
+    name: 'Blueprint',
+    unlockLevel: 12,
+    bg: '#0b3a6e',
+    // a pair of compasses drawing an arc
+    art:
+      r(0, 4, 16, 1, '#17508c') +
+      r(0, 9, 16, 1, '#17508c') +
+      r(4, 0, 1, 16, '#17508c') +
+      r(10, 0, 1, 16, '#17508c') +
+      r(7, 1, 2, 3, '#ffb65c') +
+      r(6, 4, 1, 3, '#eaf4ff') +
+      r(9, 4, 1, 3, '#eaf4ff') +
+      r(5, 7, 1, 3, '#eaf4ff') +
+      r(10, 7, 1, 3, '#eaf4ff') +
+      r(4, 10, 1, 3, '#eaf4ff') +
+      r(11, 10, 1, 3, '#eaf4ff') +
+      r(6, 8, 4, 1, '#eaf4ff') +
+      r(12, 13, 2, 1, '#ffb65c') +
+      r(9, 14, 4, 1, '#ffb65c') +
+      r(5, 14, 2, 1, '#6fb0ec') +
+      r(3, 13, 1, 1, '#6fb0ec'),
+  },
+  {
+    id: 'lk-rain',
+    name: 'Late Rain',
+    unlockLevel: 20,
+    bg: '#15102b',
+    // an umbrella with the light on it
+    art:
+      r(2, 1, 1, 2, '#6f67b5') +
+      r(13, 2, 1, 2, '#6f67b5') +
+      r(5, 0, 1, 2, '#6f67b5') +
+      r(1, 11, 1, 2, '#6f67b5') +
+      r(14, 11, 1, 2, '#6f67b5') +
+      r(11, 13, 1, 2, '#6f67b5') +
+      r(7, 2, 2, 1, '#ffc04d') +
+      r(5, 3, 6, 1, '#ffc04d') +
+      r(3, 4, 10, 2, '#ffc04d') +
+      r(2, 6, 12, 2, '#ffc04d') +
+      r(2, 8, 2, 1, '#ffc04d') +
+      r(6, 8, 4, 1, '#ffc04d') +
+      r(12, 8, 2, 1, '#ffc04d') +
+      r(5, 4, 1, 4, '#d08a1e') +
+      r(10, 4, 1, 4, '#d08a1e') +
+      r(7, 9, 1, 5, '#efecfb') +
+      r(5, 13, 1, 1, '#efecfb') +
+      r(5, 14, 3, 1, '#efecfb'),
+  },
+  {
+    id: 'lk-dawn',
+    name: 'First Light',
+    unlockLevel: 30,
+    bg: '#3a1420',
+    // half a sun behind its slats
+    art:
+      r(6, 2, 4, 1, '#ffb37a') +
+      r(4, 3, 8, 1, '#ffb37a') +
+      r(3, 4, 10, 2, '#ff9a5c') +
+      r(2, 6, 12, 1, '#ff8a4c') +
+      r(2, 8, 12, 1, '#f36f43') +
+      r(2, 10, 12, 1, '#dd5a3a') +
+      r(0, 12, 16, 1, '#8a2f3a') +
+      r(0, 13, 16, 3, '#1a0c12') +
+      r(4, 14, 8, 1, '#8a2f3a'),
+  },
+
+  // ---- Progression unlocks ----
   {
     id: 'bonsai',
     name: 'Tiny Bonsai',

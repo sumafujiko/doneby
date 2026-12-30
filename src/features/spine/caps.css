@@ -47,7 +47,7 @@
   }
   .capE > b.doneMk .sl {
     margin: 0 1px;
-    color: var(--acc);
+    color: var(--acc-ink);
     /* the landing/onboarding terminal caret (obCaret, stepped), at a slower beat */
     animation: obCaret 1.2s steps(2, end) infinite;
   }
@@ -170,7 +170,7 @@
     display: none;
   }
   .capE:hover b {
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   .capE:focus-visible {
     outline: 2px solid var(--acc);
@@ -479,7 +479,7 @@
   .preWakeBar button:hover,
   .preWakeBar button:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   body.play .preWake {
     display: none;
@@ -503,7 +503,7 @@
   .pastMore:hover,
   .pastMore:focus-visible {
     border-color: var(--acc);
-    color: var(--acc);
+    color: var(--acc-ink);
   }
   /* Keep compact cap spacing in Day (wake->bed) so seams stay cleanly framed */
   body.zoomHour .capS {

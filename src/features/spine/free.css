@@ -221,7 +221,7 @@
       monospace;
   }
   #list > .row.leis.cur > .it > .tm b {
-    color: var(--acc);
+    color: var(--acc-ink);
     font-weight: 700;
   }
 }

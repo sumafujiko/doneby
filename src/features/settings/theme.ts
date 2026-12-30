@@ -1,5 +1,6 @@
 // Accent theme, light/dark, baked-in rarity, progression-gated style/skin, and motion setting.
 import { THEMES } from '../../core/content'
+import { accentInk, effectiveLook } from '../../core/looks'
 import { S } from '../../core/state'
 import { treeStyleId, treeThemeId } from '../../core/themes'
 import { $ } from '../../core/util'
@@ -25,6 +26,10 @@ export function applyTheme() {
     r = root.style
   r.setProperty('--acc', t[1])
   r.setProperty('--on', t[2])
+  const look = effectiveLook(S.set.look, xp.level, unlockAll)
+  root.dataset.look = look.id
+  // the accent as text: a little lighter or darker where the plain one is hard to read on this background
+  r.setProperty('--acc-ink', 'light-dark(' + look.bg.map(b => accentInk(t[1], b)).join(',') + ')')
   paintBackdrop()
   // true black is a dark look, whatever the time or the system says
   const scheme = isBlack() ? 'dark' : S.set.scheme
@@ -35,6 +40,11 @@ export function applyTheme() {
     delete root.dataset.theme
     r.colorScheme = ''
   }
+  // the phone's own status bar takes the colour of the top bar
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(m => {
+    m.content = getComputedStyle(document.querySelector('.top')!).backgroundColor
+    m.removeAttribute('media')
+  })
   const savedStyle = treeStyleId(S.set.treeStyle)
   const savedTheme = treeThemeId(S.set.treeTheme)
   root.dataset.style = isStyleUnlocked(savedStyle, xp.level, unlockAll) ? savedStyle : 'default'
