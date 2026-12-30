@@ -53,6 +53,20 @@ export function shiftDate(date: string, deltaDays: number): string {
   return fmtDate(t.getFullYear(), t.getMonth() + 1, t.getDate())
 }
 
+/** The seven days of the week `date` is in, Monday to Sunday. */
+export function weekDates(date: string): string[] {
+  const [y, m, d] = date.split('-').map(Number),
+    monday = shiftDate(date, -((new Date(y, m - 1, d).getDay() + 6) % 7))
+  return Array.from({ length: 7 }, (_, i) => shiftDate(monday, i))
+}
+
+/** The same day `n` months on, or the last one of that month where it has no such day. */
+export function shiftMonth(date: string, n: number): string {
+  const [y, m, d] = date.split('-').map(Number),
+    last = new Date(y, m + n, 0)
+  return fmtDate(last.getFullYear(), last.getMonth() + 1, Math.min(d, last.getDate()))
+}
+
 /** Build a Monday-first calendar grid (35 or 42 cells) for `year` and 1-based `month`. */
 export function monthGrid(year: number, month: number): CalCell[] {
   const first = new Date(year, month - 1, 1)

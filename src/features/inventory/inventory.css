@@ -1,195 +1,261 @@
-/* Inventory screen (記録): Month & Year calendar heat map, mini tree preview, read-only day view & quiet raw/export link. */
+/* Inventory screen (記録): week, month & year, the picked day, read-only day view & quiet raw/export link. */
 @layer look {
+  /* Its own look: ink on paper, one square per task. The accent is only for today and the picked day. */
   .inv {
-    max-width: 760px;
+    --sq: 9px;
+    width: 100%;
     margin: 12px auto 32px;
-    display: grid;
-    gap: 14px;
   }
   .inv[hidden] {
     display: none;
   }
+  .inv.sub {
+    max-width: 760px;
+  }
+  /* the week, month and year are of different heights: the page never gets a scrollbar that shifts the controls */
+  html:has(body[data-scr='inventory']) {
+    scrollbar-gutter: stable;
+  }
   .invHead {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px 10px;
+    gap: 10px;
+    height: 44px;
+    margin-bottom: 14px;
   }
   .invHead h2 {
-    margin: 0 auto 0 0;
+    margin: 0 14px 0 0;
     font:
       700 15px/1 'Space Mono',
       monospace;
     text-transform: lowercase;
   }
-  .invModeSw {
-    display: inline-grid;
-    grid-template-columns: 1fr 1fr;
-    border: 1px solid var(--line);
-    background: var(--sf);
-  }
-  .invModeSw button {
-    min-height: 36px;
-    padding: 0 12px;
+  .invHead button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
     background: none;
     color: var(--mut);
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    text-transform: uppercase;
-  }
-  .invModeSw button[aria-pressed='true'] {
-    background: var(--acc);
-    color: var(--on);
-  }
-  .invNav {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .invNav b {
-    min-width: 112px;
-    text-align: center;
     font:
       700 13px/1 'Space Mono',
       monospace;
   }
+  .invModeSw {
+    display: grid;
+    grid-template-columns: repeat(3, 68px);
+  }
+  .invModeSw button {
+    border-bottom: 3px solid var(--line);
+  }
+  .invModeSw button[aria-pressed='true'] {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .invNav {
+    grid-column: 4;
+    display: grid;
+    grid-template-columns: 44px 200px 44px;
+    align-items: center;
+  }
   .invNav button {
-    min-width: 38px;
-    min-height: 38px;
-    padding: 0 8px;
+    color: var(--ink);
+    font-size: 20px;
+  }
+  .invNav b {
+    overflow: hidden;
+    text-align: center;
+    font:
+      700 14px/1 'Space Mono',
+      monospace;
+    white-space: nowrap;
+  }
+  .invHead .invTodayBtn {
+    width: 64px;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 12px;
+  }
+  /* always in its place, faint while there is nowhere to go */
+  .invHead .invTodayBtn:disabled {
+    opacity: 0.35;
+  }
+  .invBody {
+    display: grid;
+    gap: 20px;
+  }
+  .invMain {
+    min-width: 0;
+  }
+  .invSum {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .invSum b {
+    font:
+      900 34px/1 Doto,
+      'Space Mono',
+      monospace;
+  }
+  .invSum b i {
+    font-style: normal;
+    color: var(--mut);
+  }
+  .invSum b:last-child {
+    margin-left: auto;
+    font-size: 24px;
+  }
+  .invSum span {
+    color: var(--mut);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+
+  /* one square, one task */
+  .invSq {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    color: inherit;
+  }
+  .invSq i {
+    width: var(--sq);
+    height: var(--sq);
+    border: 1px solid currentColor;
+    opacity: 0.45;
+  }
+  .invSq i.on {
+    background: currentColor;
+    opacity: 1;
+  }
+
+  .invDay,
+  .invCell,
+  .invYCell {
+    position: relative;
     border: 1px solid var(--line);
     background: var(--sf);
     color: var(--ink);
-    font:
-      700 16px/1 'Space Mono',
-      monospace;
   }
-  .invNav .invTodayBtn {
-    font-size: 11px;
-    text-transform: uppercase;
+  /* everything done: solid */
+  .invDay.full,
+  .invCell.full {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
   }
-  .invSummary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    font:
-      700 11px/1.2 'Space Mono',
-      monospace;
+  .invDay.today .invDate b,
+  .invCell.today > b {
+    color: var(--acc);
+  }
+  :is(.invDay, .invCell, .invYCell).sel {
+    outline: 2px solid var(--acc);
+    outline-offset: 1px;
+    z-index: 1;
+  }
+  :is(.invDay, .invCell):is(.none, .future):not(.today) {
+    background: none;
     color: var(--mut);
   }
-  .invLegend {
-    display: inline-flex;
+
+  /* ----- week: phone, a line per day ----- */
+  .invWeek {
+    --sq: 14px;
+    display: grid;
+    gap: 6px;
+  }
+  .invDay {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 4px;
+    gap: 10px;
+    min-height: 58px;
+    padding: 6px 14px;
+    text-align: left;
   }
-  .invLegend i {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border: 1px solid var(--line);
-    background: var(--sf);
+  .invDate {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
   }
-  .invLegend i.lv1,
-  .invCell.lv1,
-  .invYCell.lv1 {
-    background: color-mix(in srgb, var(--acc) 20%, var(--sf));
+  .invDate small,
+  .invNum small {
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    opacity: 0.7;
   }
-  .invLegend i.lv2,
-  .invCell.lv2,
-  .invYCell.lv2 {
-    background: color-mix(in srgb, var(--acc) 40%, var(--sf));
+  .invDate b {
+    font:
+      900 26px/1 Doto,
+      'Space Mono',
+      monospace;
   }
-  .invLegend i.lv3,
-  .invCell.lv3,
-  .invYCell.lv3 {
-    background: color-mix(in srgb, var(--acc) 65%, var(--sf));
-    color: var(--on);
+  .invNum {
+    display: grid;
+    justify-items: end;
+    gap: 5px;
   }
-  .invLegend i.lv4,
-  .invCell.lv4,
-  .invYCell.lv4 {
-    background: var(--acc);
-    border-color: var(--acc);
-    color: var(--on);
+  .invNum b {
+    font:
+      700 15px/1 'Space Mono',
+      monospace;
+  }
+  .invNum b i {
+    font-style: normal;
+    opacity: 0.6;
   }
 
-  /* Month calendar grid */
+  /* ----- month ----- */
   .invGrid {
+    --sq: 6px;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 4px;
   }
   .invWd {
-    text-align: center;
     padding: 4px 0;
+    color: var(--mut);
+    text-align: center;
     font:
       700 11px/1 'Space Mono',
       monospace;
-    color: var(--mut);
   }
   .invCell {
-    position: relative;
-    min-height: 46px;
-    padding: 4px;
-    border: 1px solid var(--line);
-    background: var(--sf);
-    color: var(--ink);
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
+    align-items: flex-start;
+    justify-content: space-between;
+    min-height: 52px;
+    padding: 6px 5px;
+  }
+  .invCell > b {
     font:
-      700 12px/1 'Space Mono',
+      700 13px/1 'Space Mono',
       monospace;
+  }
+  .invCell .invSq {
+    gap: 2px;
   }
   .invCell.out {
-    opacity: 0.32;
-  }
-  .invCell.today {
-    box-shadow: inset 0 -3px 0 var(--ink);
-  }
-  .invCell.sel,
-  .invYCell.sel {
-    outline: 2px solid var(--ink);
-    outline-offset: -1px;
-  }
-  .invDot {
-    font:
-      700 9px/1 'Space Mono',
-      monospace;
-    font-style: normal;
-    opacity: 0.85;
+    opacity: 0.3;
   }
 
-  /* Year view: 12 mini-month cards */
+  /* ----- year ----- */
   .invYear {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  @media (max-width: 560px) {
-    .invYear {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  .invYCard {
-    display: grid;
-    gap: 6px;
-    padding: 8px;
-    border: 1px solid var(--line);
-    background: var(--sf);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
   }
   .invYHead {
-    min-height: 28px;
-    padding: 0 2px;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
     background: none;
     color: var(--ink);
-    text-align: left;
     font:
       700 12px/1 'Space Mono',
       monospace;
@@ -202,19 +268,145 @@
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 3px;
   }
-  .invYPad {
-    display: block;
-    aspect-ratio: 1;
-  }
   .invYCell {
     aspect-ratio: 1;
     min-height: 0;
     padding: 0;
-    border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
-    background: var(--bg);
+  }
+  .invYCell.lv1 {
+    background: color-mix(in srgb, var(--ink) 22%, var(--sf));
+  }
+  .invYCell.lv2 {
+    background: color-mix(in srgb, var(--ink) 42%, var(--sf));
+  }
+  .invYCell.lv3 {
+    background: color-mix(in srgb, var(--ink) 66%, var(--sf));
+  }
+  .invYCell.lv4,
+  .invYCell.full {
+    background: var(--ink);
+    border-color: var(--ink);
   }
   .invYCell.today {
-    border-color: var(--ink);
+    border: 2px solid var(--acc);
+  }
+  .invYCell.future {
+    background: none;
+  }
+
+  .invSide {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  @media (max-width: 899px) {
+    /* two fixed lines: what it is and how much, then where */
+    .invHead {
+      grid-template-columns: minmax(0, 1fr) 106px 64px;
+      gap: 6px 10px;
+      height: 94px;
+    }
+    .invModeSw {
+      grid-column: 2 / 4;
+      grid-template-columns: repeat(3, 60px);
+    }
+    .invNav {
+      grid-column: 1 / 3;
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      margin-left: -14px;
+    }
+    .invNav b {
+      font-size: 13px;
+    }
+    /* the week opens a day straight away, the year a month: only the month shows the picked day below */
+    .inv:not([data-mode='month']) .invPreview {
+      display: none;
+    }
+    .inv:not([data-mode='month']) .sel {
+      outline: 0;
+    }
+    /* the whole year on one screen; its days are too small for a finger, so the month is the button */
+    .invYear {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px 14px;
+    }
+    .invYCard {
+      cursor: pointer;
+    }
+    .invYGrid {
+      gap: 2px;
+      pointer-events: none;
+    }
+  }
+  @media (min-width: 900px) {
+    .invBody {
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 32px;
+    }
+    .invSide {
+      position: sticky;
+      top: calc(var(--toph, 60px) + 16px);
+    }
+    .invSum {
+      margin-bottom: 16px;
+    }
+    /* a column per day, its squares stacked from the bottom */
+    .invWeek {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .invDay {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto;
+      gap: 16px;
+      min-height: 420px;
+      padding: 14px 12px;
+    }
+    .invDate {
+      flex-direction: column;
+      gap: 8px;
+    }
+    .invDate b {
+      font-size: 40px;
+    }
+    .invDay .invSq {
+      flex-flow: column-reverse nowrap;
+      align-self: end;
+      gap: 4px;
+    }
+    .invDay .invSq i {
+      width: 100%;
+      height: 14px;
+    }
+    .invNum {
+      justify-items: start;
+      min-height: 34px;
+      align-content: start;
+    }
+    .invNum b {
+      font-size: 18px;
+    }
+    .invGrid {
+      --sq: 10px;
+      gap: 6px;
+    }
+    .invCell {
+      min-height: 84px;
+      padding: 10px;
+    }
+    .invCell > b {
+      font-size: 15px;
+    }
+    .invCell .invSq {
+      gap: 3px;
+    }
+    .invYear {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px 22px;
+    }
   }
 
   /* Tappable day preview card with mini tree & quick facts */
@@ -307,8 +499,8 @@
     z-index: 1;
   }
   .invNode.dn {
-    border-color: var(--acc);
-    background: var(--acc);
+    border-color: var(--ink);
+    background: var(--ink);
   }
   .invLeaf {
     display: inline-flex;
@@ -331,8 +523,9 @@
     justify-self: start;
   }
   .invLeaf.dn {
-    border-color: color-mix(in srgb, var(--acc) 60%, var(--line));
-    background: color-mix(in srgb, var(--acc) 12%, var(--bg));
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
   }
   .invLeaf.open {
     border-style: dashed;
@@ -346,7 +539,6 @@
   .invChk {
     display: inline-grid;
     place-items: center;
-    color: var(--acc);
     flex: none;
   }
   .invChk svg {

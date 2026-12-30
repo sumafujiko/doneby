@@ -1,10 +1,18 @@
-// Inventory screen (記録): look back quickly at days with Month & Year heat maps,
-// a mini tree preview (done & not done) with 2-3 quick facts, tap to open a clear read-only view,
-// and raw records & export tucked behind one quiet link.
+// Inventory screen (記録): the days as things kept. One square is one task, filled once it is done; a day with all of
+// them is solid. It opens on this week, Monday to Sunday; month and year are beside it. A day opens as a clear
+// read-only view, with the raw records & export behind one quiet link. On a wide screen the picked day stands beside.
 import { historyCsv } from '../../core/csv'
 import { eventsNow, eventsReady, sessionsFrom, type DayEvent } from '../../core/events'
 import { dayFile } from '../../core/exchange'
-import { classifyCalendarDay, fmtDate, monthGrid, shiftDate } from '../../core/history'
+import {
+  classifyCalendarDay,
+  dayHeat,
+  fmtDate,
+  monthGrid,
+  shiftDate,
+  shiftMonth,
+  weekDates,
+} from '../../core/history'
 import { localeTag } from '../../core/i18n'
 import { DATE, isRep, liveDay, title } from '../../core/plan'
 import { S } from '../../core/state'
@@ -24,9 +32,14 @@ import { md } from '../settings/settings'
 import { navigateDay } from '../spine/scale'
 
 let el: HTMLElement | null = null
-let calYear = +DATE.slice(0, 4)
-let calMonth = +DATE.slice(5, 7)
-let viewMode: 'month' | 'year' = 'month'
+type Mode = 'week' | 'month' | 'year'
+const MODES: readonly [Mode, string, string, string][] = [
+  ['week', 'Week', 'Previous week', 'Next week'],
+  ['month', 'Month', 'Previous month', 'Next month'],
+  ['year', 'Year', 'Previous year', 'Next year'],
+]
+let viewMode: Mode = 'week'
+/** the day picked; the week, month or year on show is the one it is in */
 let selectedDate = DATE
 let loadedEvents = false
 let subView: 'cal' | 'day' | 'raw' = 'cal'
@@ -98,18 +111,22 @@ export function showInventory() {
 export function hideInventory() {
   if (el) el.hidden = true
   subView = 'cal'
+  // it always opens on this week
+  viewMode = 'week'
+  selectedDate = DATE
 }
 
 function quickFacts(day: Day | undefined, evs: DayEvent[]): string[] {
   const items = (day?.items || []).filter(i => !i.draft && !i.parent)
   const doneItems = items.filter(i => i.status === 'done')
+  const tally = dayHeat(day)
   const sessions = sessionsFrom(evs)
   const rt = day ? realTime(day) : { total: 0, byItem: new Map<string, number>() }
   const totalMin =
     evs.length > 0 ? Math.round(sessions.reduce((a, s) => a + (s.parent ? 0 : s.minutes), 0)) : rt.total
   const lastDoneAt = Math.max(0, ...doneItems.map(i => i.doneAt || 0))
   const facts: string[] = []
-  if (items.length) facts.push(tx('{n}/{m} done', { n: doneItems.length, m: items.length }))
+  if (tally.total) facts.push(tx('{n}/{m} done', { n: tally.done, m: tally.total }))
   if (totalMin > 0) facts.push(hmin(totalMin))
   if (lastDoneAt > 0) facts.push(tx('done at {t}', { t: hm(lastDoneAt) }))
   else if (day?.coffee?.length) facts.push('☕ ' + day.coffee.length)
@@ -389,283 +406,331 @@ function renderRawAndExport(date: string, day: Day | undefined, evs: DayEvent[])
   }
 }
 
-/** 12 mini-month heat map grid for Year view. */
-function yearGridHTML(
-  year: number,
-  map: Map<string, Day>,
-  evsByDate: Map<string, DayEvent[]>,
-  locale: string,
-): { html: string; active: number; minutes: number } {
-  let active = 0
-  let minutes = 0
-  const months = Array.from({ length: 12 }, (_, idx) => {
-    const m = idx + 1
-    const mLabel = new Date(year, idx, 1).toLocaleDateString(locale, { month: 'short' })
-    const firstDow = (new Date(year, idx, 1).getDay() + 6) % 7
-    const daysInMonth = new Date(year, m, 0).getDate()
-    let dots = ''
-    for (let p = 0; p < firstDow; p++) dots += '<i class="invYPad"></i>'
-    for (let d = 1; d <= daysInMonth; d++) {
-      const ds = fmtDate(year, m, d)
-      const day = map.get(ds)
-      const realMin = ds <= DATE ? recordedMinutesForDay(ds, day, evsByDate) : undefined
-      const cls = classifyCalendarDay(ds, DATE, day, realMin)
-      if (!cls.isFuture && (cls.heat.done > 0 || cls.heat.minutes > 0)) {
-        active++
-        minutes += cls.heat.minutes
-      }
-      dots +=
-        '<button type="button" class="invYCell lv' +
-        cls.heat.level +
-        (ds === DATE ? ' today' : '') +
-        (ds === selectedDate ? ' sel' : '') +
-        '" data-d="' +
-        ds +
-        '" aria-label="' +
-        esc(ds) +
-        '"></button>'
-    }
-    return (
-      '<div class="invYCard">' +
-      '<button type="button" class="invYHead" data-ym="' +
-      m +
-      '">' +
-      esc(mLabel) +
-      '</button>' +
-      '<div class="invYGrid">' +
-      dots +
-      '</div></div>'
+interface DayBox {
+  date: string
+  done: number
+  total: number
+  minutes: number
+  level: number
+  future: boolean
+}
+type Box = (date: string) => DayBox
+
+/** One square per task: the done ones filled. */
+function squares(b: DayBox, max: number) {
+  const n = Math.min(max, b.total),
+    done = b.total > max ? Math.round((b.done / b.total) * max) : b.done
+  return (
+    '<span class="invSq" aria-hidden="true">' +
+    Array.from({ length: n }, (_, i) => '<i' + (i < done ? ' class="on"' : '') + '></i>').join('') +
+    '</span>'
+  )
+}
+const boxClass = (b: DayBox) =>
+  (b.total > 0 && b.done >= b.total ? ' full' : '') +
+  (b.date === DATE ? ' today' : '') +
+  (b.date === selectedDate ? ' sel' : '') +
+  (b.future ? ' future' : '') +
+  (b.total ? '' : ' none')
+const boxLabel = (b: DayBox) =>
+  esc(
+    [
+      shortDay(parseLocalDate(b.date)),
+      b.total ? tx('{n}/{m} done', { n: b.done, m: b.total }) : '',
+      b.minutes ? hmin(b.minutes) : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  )
+const weekday = (date: string, locale: string) =>
+  parseLocalDate(date).toLocaleDateString(locale, { weekday: 'short' })
+
+function weekHTML(dates: string[], box: Box, locale: string) {
+  return (
+    '<div class="invWeek">' +
+    dates
+      .map(date => {
+        const b = box(date)
+        return (
+          '<button type="button" class="invDay' +
+          boxClass(b) +
+          '" data-d="' +
+          date +
+          '" aria-label="' +
+          boxLabel(b) +
+          '"><span class="invDate"><small>' +
+          esc(weekday(date, locale)) +
+          '</small><b>' +
+          +date.slice(8) +
+          '</b></span>' +
+          squares(b, 12) +
+          '<span class="invNum">' +
+          (b.total ? '<b>' + b.done + '<i>/' + b.total + '</i></b>' : '<b>–</b>') +
+          '<small>' +
+          (b.minutes ? esc(hmin(b.minutes)) : '') +
+          '</small></span></button>'
+        )
+      })
+      .join('') +
+    '</div>'
+  )
+}
+
+function monthHTML(year: number, month: number, box: Box, locale: string) {
+  return (
+    '<div class="invGrid">' +
+    weekDates(DATE)
+      .map(d => '<span class="invWd" aria-hidden="true">' + esc(weekday(d, locale)) + '</span>')
+      .join('') +
+    monthGrid(year, month)
+      .map(cell => {
+        const b = box(cell.date)
+        return (
+          '<button type="button" class="invCell' +
+          (cell.inMonth ? '' : ' out') +
+          boxClass(b) +
+          '" data-d="' +
+          cell.date +
+          '" aria-label="' +
+          boxLabel(b) +
+          '"><b>' +
+          cell.day +
+          '</b>' +
+          squares(b, 8) +
+          '</button>'
+        )
+      })
+      .join('') +
+    '</div>'
+  )
+}
+
+function yearHTML(year: number, box: Box, locale: string) {
+  return (
+    '<div class="invYear">' +
+    Array.from({ length: 12 }, (_, i) => {
+      const pads = (new Date(year, i, 1).getDay() + 6) % 7,
+        days = new Date(year, i + 1, 0).getDate()
+      return (
+        '<div class="invYCard"><button type="button" class="invYHead" data-ym="' +
+        fmtDate(year, i + 1, 1) +
+        '">' +
+        esc(new Date(year, i, 1).toLocaleDateString(locale, { month: 'short' })) +
+        '</button><div class="invYGrid">' +
+        '<i></i>'.repeat(pads) +
+        Array.from({ length: days }, (_, d) => {
+          const b = box(fmtDate(year, i + 1, d + 1))
+          return (
+            '<button type="button" class="invYCell lv' +
+            b.level +
+            boxClass(b) +
+            '" data-d="' +
+            b.date +
+            '" aria-label="' +
+            boxLabel(b) +
+            '"></button>'
+          )
+        }).join('') +
+        '</div></div>'
+      )
+    }).join('') +
+    '</div>'
+  )
+}
+
+/** The days on show, and what the place between the arrows says. */
+function period(locale: string): { dates: string[]; label: string } {
+  const y = +selectedDate.slice(0, 4),
+    m = +selectedDate.slice(5, 7)
+  if (viewMode === 'week') {
+    const dates = weekDates(selectedDate),
+      d = (date: string) =>
+        parseLocalDate(date).toLocaleDateString(locale, { month: 'short', day: 'numeric' })
+    return { dates, label: d(dates[0]) + ' – ' + d(dates[6]) }
+  }
+  const from = viewMode === 'year' ? 1 : m,
+    to = viewMode === 'year' ? 12 : m,
+    dates: string[] = []
+  for (let k = from; k <= to; k++)
+    for (let d = 1; d <= new Date(y, k, 0).getDate(); d++) dates.push(fmtDate(y, k, d))
+  return {
+    dates,
+    label:
+      viewMode === 'year'
+        ? String(y)
+        : new Date(y, m - 1, 1).toLocaleDateString(locale, { year: 'numeric', month: 'short' }),
+  }
+}
+
+/** The controls are built once and only change their words, so nothing about them can move. */
+function shell(root: HTMLElement) {
+  if (root.querySelector('.invBody')) return
+  root.innerHTML =
+    '<div class="invHead"><h2><span class="sl2">//</span> ' +
+    esc(tx('Inventory')) +
+    '</h2><div class="invModeSw" role="group" aria-label="' +
+    esc(tx('Calendar range')) +
+    '">' +
+    MODES.map(
+      ([id, name]) => '<button type="button" data-im="' + id + '">' + esc(tx(name)) + '</button>',
+    ).join('') +
+    '</div><div class="invNav"><button type="button" id="invPrev">‹</button><b id="invLabel" aria-live="polite"></b>' +
+    '<button type="button" id="invNext">›</button></div><button type="button" class="invTodayBtn" id="invToday">' +
+    esc(tx('Today')) +
+    '</button></div><div class="invBody"></div>'
+  const go = (to: string, dir: -1 | 1) => {
+    // the day of the week or month is kept, but today is where one wants to be when it is there
+    selectedDate = to
+    if (period('en').dates.includes(DATE)) selectedDate = DATE
+    slideTarget = 'cal'
+    slideDir = dir
+    renderInventory()
+  }
+  const step = (n: -1 | 1) =>
+    go(
+      viewMode === 'week'
+        ? shiftDate(selectedDate, 7 * n)
+        : shiftMonth(selectedDate, viewMode === 'year' ? 12 * n : n),
+      n,
     )
-  }).join('')
-  return { html: '<div class="invYear">' + months + '</div>', active, minutes }
+  q('#invPrev', root).onclick = () => step(-1)
+  q('#invNext', root).onclick = () => step(1)
+  q('#invToday', root).onclick = () => go(DATE, DATE > selectedDate ? 1 : -1)
+  root.querySelectorAll<HTMLButtonElement>('[data-im]').forEach(b => {
+    b.onclick = () => {
+      const ix = (m: string) => MODES.findIndex(x => x[0] === m),
+        to = b.dataset.im as Mode
+      if (to === viewMode) return
+      slideTarget = 'cal'
+      slideDir = ix(to) > ix(viewMode) ? 1 : -1
+      viewMode = to
+      renderInventory()
+    }
+  })
 }
 
 export function renderInventory() {
   if (!el || el.hidden) return
-  const map = allSavedDays()
-  const allEvs = eventsNow()
-  const evsByDate = new Map<string, DayEvent[]>()
-  for (const e of allEvs) {
+  const map = allSavedDays(),
+    evsByDate = new Map<string, DayEvent[]>()
+  for (const e of eventsNow()) {
     const list = evsByDate.get(e.date)
     if (list) list.push(e)
     else evsByDate.set(e.date, [e])
   }
-
-  const locale = localeTag(curLang())
-  let periodActive = 0
-  let periodMinutes = 0
-  let calendarHTML = ''
-  let navLabel = ''
-  const isNowPeriod =
-    viewMode === 'year'
-      ? calYear === +DATE.slice(0, 4)
-      : calYear === +DATE.slice(0, 4) && calMonth === +DATE.slice(5, 7)
-
-  if (viewMode === 'year') {
-    navLabel = String(calYear)
-    const yr = yearGridHTML(calYear, map, evsByDate, locale)
-    periodActive = yr.active
-    periodMinutes = yr.minutes
-    calendarHTML = yr.html
-  } else {
-    const grid = monthGrid(calYear, calMonth)
-    navLabel = new Date(calYear, calMonth - 1, 1).toLocaleDateString(locale, {
-      year: 'numeric',
-      month: 'long',
-    })
-    const weekdays = Array.from({ length: 7 }, (_, i) =>
-      new Date(2026, 0, 5 + i).toLocaleDateString(locale, { weekday: 'short' }),
-    )
-    const cellsHtml = grid
-      .map(cell => {
-        const day = map.get(cell.date)
-        const realMin = cell.date <= DATE ? recordedMinutesForDay(cell.date, day, evsByDate) : undefined
-        const cls = classifyCalendarDay(cell.date, DATE, day, realMin)
-        const lv = cls.heat.level
-        if (cell.inMonth && !cls.isFuture && (cls.heat.done > 0 || cls.heat.minutes > 0)) {
-          periodActive++
-          periodMinutes += cls.heat.minutes
-        }
-        const isSel = cell.date === selectedDate
-        return (
-          '<button type="button" class="invCell lv' +
-          lv +
-          (cell.inMonth ? '' : ' out') +
-          (cell.date === DATE ? ' today' : '') +
-          (isSel ? ' sel' : '') +
-          '" data-d="' +
-          cell.date +
-          '" aria-pressed="' +
-          isSel +
-          '" aria-label="' +
-          esc(cell.date + (cls.heat.minutes ? ' · ' + hmin(cls.heat.minutes) : '')) +
-          '"><span>' +
-          cell.day +
-          '</span>' +
-          (cell.inMonth && cls.heat.done > 0 ? '<i class="invDot">' + cls.heat.done + '</i>' : '') +
-          '</button>'
-        )
-      })
-      .join('')
-    calendarHTML =
-      '<div class="invGrid" role="grid" aria-label="' +
-      esc(tx('Calendar & history')) +
-      '">' +
-      weekdays.map(w => '<span class="invWd">' + esc(w) + '</span>').join('') +
-      cellsHtml +
-      '</div>'
-  }
-
-  const selDay = map.get(selectedDate)
-  const selEvs = evsByDate.get(selectedDate) || []
-  const tgt = slideTarget
-  const dir = slideDir
+  const selDay = map.get(selectedDate),
+    selEvs = evsByDate.get(selectedDate) || [],
+    tgt = slideTarget,
+    dir = slideDir
   slideTarget = null
   slideDir = 0
-
-  if (subView === 'day') {
-    renderDayReadOnly(selectedDate, selDay, selEvs)
-    slideIn(el.querySelector<HTMLElement>('.invSubPane'), dir)
-    return
-  }
-  if (subView === 'raw') {
-    renderRawAndExport(selectedDate, selDay, selEvs)
+  el.classList.toggle('sub', subView !== 'cal')
+  if (subView !== 'cal') {
+    if (subView === 'day') renderDayReadOnly(selectedDate, selDay, selEvs)
+    else renderRawAndExport(selectedDate, selDay, selEvs)
     slideIn(el.querySelector<HTMLElement>('.invSubPane'), dir)
     return
   }
 
-  el.innerHTML =
-    '<div class="invHead">' +
-    '<h2><span class="sl2">//</span> ' +
-    esc(tx('Inventory')) +
-    '</h2>' +
-    '<div class="invModeSw" role="group" aria-label="' +
-    esc(tx('Calendar range')) +
-    '">' +
-    '<button type="button" data-im="month" aria-pressed="' +
-    (viewMode === 'month') +
-    '">' +
-    esc(tx('Month')) +
-    '</button><button type="button" data-im="year" aria-pressed="' +
-    (viewMode === 'year') +
-    '">' +
-    esc(tx('Year')) +
-    '</button></div>' +
-    '<div class="invNav">' +
-    (!isNowPeriod
-      ? '<button type="button" class="invTodayBtn" id="invToday">' + esc(tx('Today')) + '</button>'
-      : '') +
-    '<button type="button" id="invPrev" aria-label="' +
-    esc(tx(viewMode === 'year' ? 'Previous year' : 'Previous month')) +
-    '">‹</button>' +
-    '<b>' +
-    esc(navLabel) +
-    '</b>' +
-    '<button type="button" id="invNext" aria-label="' +
-    esc(tx(viewMode === 'year' ? 'Next year' : 'Next month')) +
-    '">›</button>' +
-    '</div>' +
-    '</div>' +
-    '<div class="invSummary">' +
-    '<span>' +
-    esc(tx('{n} active days', { n: periodActive })) +
-    (periodMinutes > 0 ? ' · ' + esc(hmin(periodMinutes)) : '') +
-    '</span>' +
-    '<span class="invLegend" aria-hidden="true">' +
-    esc(tx('less')) +
-    ' <i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i> ' +
-    esc(tx('high')) +
-    '</span>' +
-    '</div>' +
-    calendarHTML +
+  const lang = curLang(),
+    locale = localeTag(lang)
+  if (el.dataset.lang !== lang) el.innerHTML = ''
+  el.dataset.lang = lang
+  shell(el)
+  const box: Box = date => {
+    const day = map.get(date),
+      c = classifyCalendarDay(
+        date,
+        DATE,
+        day,
+        date <= DATE ? recordedMinutesForDay(date, day, evsByDate) : undefined,
+      )
+    return {
+      date,
+      done: c.heat.done,
+      total: c.planned,
+      minutes: c.heat.minutes,
+      level: c.heat.level,
+      future: c.isFuture,
+    }
+  }
+  const { dates, label } = period(locale),
+    boxes = dates.map(box),
+    sum = (f: (b: DayBox) => number) => boxes.reduce((a, b) => a + f(b), 0),
+    // what is still to come isn't missing
+    done = sum(b => b.done),
+    total = sum(b => (b.future ? 0 : b.total)),
+    minutes = sum(b => b.minutes),
+    [, , prev, next] = MODES.find(m => m[0] === viewMode)!
+  el.dataset.mode = viewMode
+  q('#invLabel', el).textContent = label
+  q('#invPrev', el).setAttribute('aria-label', tx(prev))
+  q('#invNext', el).setAttribute('aria-label', tx(next))
+  q<HTMLButtonElement>('#invToday', el).disabled = dates.includes(DATE) && selectedDate === DATE
+  el.querySelectorAll<HTMLElement>('[data-im]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.im === viewMode)),
+  )
+  const body = q('.invBody', el)
+  body.innerHTML =
+    '<div class="invMain"><div class="invSum"><b>' +
+    done +
+    '<i>/' +
+    total +
+    '</i></b><span>' +
+    esc(tx('Done')) +
+    '</span><b>' +
+    esc(hmin(minutes)) +
+    '</b></div>' +
+    (viewMode === 'week'
+      ? weekHTML(dates, box, locale)
+      : viewMode === 'month'
+        ? monthHTML(+selectedDate.slice(0, 4), +selectedDate.slice(5, 7), box, locale)
+        : yearHTML(+selectedDate.slice(0, 4), box, locale)) +
+    '</div><div class="invSide">' +
     dayPreviewHTML(selectedDate, selDay, selEvs) +
-    '<div class="invQuietRow">' +
     '<button type="button" class="invQuietLink" id="invRawLink">' +
     esc(tx('Raw records & export')) +
-    '</button>' +
-    '</div>'
+    '</button></div>'
 
-  el.querySelectorAll<HTMLButtonElement>('[data-im]').forEach(b => {
-    b.onclick = () => {
-      const nextMode = b.dataset.im === 'year' ? 'year' : 'month'
-      if (nextMode === viewMode) return
-      slideTarget = 'cal'
-      slideDir = nextMode === 'year' ? 1 : -1
-      viewMode = nextMode
-      renderInventory()
-    }
-  })
-  const todayBtn = el.querySelector<HTMLButtonElement>('#invToday')
-  if (todayBtn)
-    todayBtn.onclick = () => {
-      slideTarget = 'cal'
-      slideDir = DATE > selectedDate ? 1 : -1
-      calYear = +DATE.slice(0, 4)
-      calMonth = +DATE.slice(5, 7)
-      selectedDate = DATE
-      renderInventory()
-    }
-  el.querySelector<HTMLButtonElement>('#invPrev')!.onclick = () => {
-    slideTarget = 'cal'
-    slideDir = -1
-    if (viewMode === 'year') {
-      calYear--
-    } else {
-      const prev = shiftDate(`${calYear}-${String(calMonth).padStart(2, '0')}-01`, -1)
-      calYear = +prev.slice(0, 4)
-      calMonth = +prev.slice(5, 7)
-    }
-    renderInventory()
-  }
-  el.querySelector<HTMLButtonElement>('#invNext')!.onclick = () => {
-    slideTarget = 'cal'
+  const open = (to: 'day' | 'raw') => {
+    if (to === 'raw') rawReturn = 'cal'
+    subView = to
+    slideTarget = 'all'
     slideDir = 1
-    if (viewMode === 'year') {
-      calYear++
-    } else {
-      const next = shiftDate(`${calYear}-${String(calMonth).padStart(2, '0')}-28`, 5)
-      calYear = +next.slice(0, 4)
-      calMonth = +next.slice(5, 7)
-    }
     renderInventory()
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }
-  el.querySelectorAll<HTMLButtonElement>('[data-ym]').forEach(b => {
-    b.onclick = () => {
-      calMonth = Number(b.dataset.ym || 1)
+  body.querySelectorAll<HTMLElement>('.invYCard').forEach(card => {
+    card.onclick = e => {
+      if ((e.target as HTMLElement).closest('[data-d]')) return
+      const to = q('[data-ym]', card).dataset.ym!
+      selectedDate = to.slice(0, 7) === DATE.slice(0, 7) ? DATE : to
       viewMode = 'month'
       slideTarget = 'cal'
       slideDir = -1
       renderInventory()
     }
   })
-  el.querySelectorAll<HTMLButtonElement>('.invCell, .invYCell').forEach(b => {
+  body.querySelectorAll<HTMLButtonElement>('[data-d]').forEach(b => {
     b.onclick = () => {
-      const d = b.dataset.d
-      if (!d || d === selectedDate) return
+      const d = b.dataset.d!,
+        same = d === selectedDate
+      // on a phone the week has no room for a preview: a day opens straight away
+      if (viewMode === 'week' && !q('.invSide .invPreview', body).checkVisibility()) {
+        selectedDate = d
+        return open('day')
+      }
+      if (same) return open('day')
       slideTarget = 'preview'
       slideDir = d > selectedDate ? 1 : -1
       selectedDate = d
-      calYear = +d.slice(0, 4)
-      calMonth = +d.slice(5, 7)
       renderInventory()
+      el!.querySelector<HTMLElement>('[data-d="' + d + '"]')?.focus({ preventScroll: true })
     }
   })
-  el.querySelector<HTMLButtonElement>('#invPreview')!.onclick = () => {
-    subView = 'day'
-    slideTarget = 'all'
-    slideDir = 1
-    renderInventory()
-    window.scrollTo({ top: 0, behavior: 'auto' })
-  }
-  el.querySelector<HTMLButtonElement>('#invRawLink')!.onclick = () => {
-    rawReturn = 'cal'
-    subView = 'raw'
-    slideTarget = 'all'
-    slideDir = 1
-    renderInventory()
-    window.scrollTo({ top: 0, behavior: 'auto' })
-  }
+  q('#invPreview', body).onclick = () => open('day')
+  q('#invRawLink', body).onclick = () => open('raw')
   if (tgt === 'all') slideIn(el, dir)
-  else if (tgt === 'cal') slideIn(el.querySelector<HTMLElement>('.invGrid, .invYear'), dir)
-  else if (tgt === 'preview') slideIn(el.querySelector<HTMLElement>('#invPreview'), dir, 22, 130)
+  else if (tgt === 'cal') slideIn(body.querySelector<HTMLElement>('.invWeek, .invGrid, .invYear'), dir)
+  else if (tgt === 'preview') slideIn(q('#invPreview', body), dir, 22, 130)
 }

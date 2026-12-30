@@ -9,6 +9,8 @@ import {
   dayHeat,
   monthGrid,
   shiftDate,
+  shiftMonth,
+  weekDates,
 } from '../src/core/history.ts'
 
 const mkItem = (p: Partial<Item> = {}): Item => ({
@@ -141,4 +143,18 @@ test('future planned days classify as upcoming plans and never inflate heat, str
   )
   assert.equal(totals.length, 1)
   assert.equal(totals[0].total, 5)
+})
+
+test('a week is Monday to Sunday, over the end of a year too', () => {
+  const w = weekDates('2026-12-30')
+  assert.deepEqual([w[0], w[6], w.length], ['2026-12-28', '2027-01-03', 7])
+  assert.deepEqual(weekDates('2026-12-28'), w)
+  assert.deepEqual(weekDates('2027-01-03'), w)
+})
+
+test('a month on: the same day, or the last one there is', () => {
+  assert.equal(shiftMonth('2026-12-30', 1), '2027-01-30')
+  assert.equal(shiftMonth('2027-01-30', 1), '2027-02-28')
+  assert.equal(shiftMonth('2027-01-15', -1), '2026-12-15')
+  assert.equal(shiftMonth('2028-02-29', 12), '2029-02-28')
 })
