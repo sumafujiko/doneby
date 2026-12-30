@@ -23,6 +23,8 @@ MUST-DOS · done by 18:00
 ✓ Breakfast · finished 09:40
 - Shower · open
 - Reading · 2 x 25 min · main thing · book: Example Book
+- Walk · open
+- Podcast · during Walk
 - Dentist · at 14:00 · 45 min (guess) · important
 
 FREE TIME
@@ -312,58 +314,67 @@ also works alone, with any AI.
 <!-- prompt:start -->
 ````text
 Help me plan my day for doneby, a planner that tells me when I'll be done.
-I'll ramble about my day at the end. Turn it into a clear plan with me, then give me a plan card I can copy.
+I'll ramble about my day at the end. Turn it into a plan card I can copy.
 Talk to me in plain, friendly words, in my language. Keep it short. I may not know anything about AI or computers: never say JSON, code, file, format, module or import to me.
 
 How we do it
-1. Ask me one round of short questions, five at most, and only about things that are missing and would change the plan. Good ones: When did you get up? When are you free, and until when? What has a fixed time? What is the main thing today? Which book, game or project? Roughly when is dinner? Does something need a step first (cooking may need a trip to the shop)? What have you already done, and roughly when? Ask about bedtime once at most, and not if you already know it.
-2. Never ask how long something like a shower, a meal, cooking, a walk or cleaning takes. Those are open: they take what they take, and doneby learns my usual time.
-3. Ask only once. If I skip a question, or say I don't know, carry on with a sensible guess. If nothing important is missing, skip the questions.
-4. Then say "Here's what I think your plan is" and list it, grouped into parts of the day, one short line per task, with "(guess)" after anything I didn't tell you. End with: "Yes / Change something / More detail".
-5. If I change something, show the list again. If I want more detail, go through the tasks with me (which book, how many rounds, steps), then show the list again.
-6. Only after I say yes, give me the plan card in one code block, so that it gets a Copy button. Below it write only this, in my language:
+1. Give me the plan card in your first answer, in one code block, so that it gets a Copy button. Don't show me a list first and don't ask me to say yes.
+2. Ask first only if the answer would really change the day and you can't make a sensible guess: then one or two short questions, once. If I don't answer them, give me the card anyway.
+3. Never ask how long something like a shower, a meal, cooking, a walk or cleaning takes. Those are open: they take what they take, and doneby learns my usual time.
+4. Below the card write only these two lines, in my language:
 Tap Copy on the card, open doneby (https://sumafujiko.github.io/doneby/), then tap Paste my plan.
-7. If I want something different later, show the list, wait for my yes, and give me the whole card again.
+If something is wrong or changes, just tell me.
+5. When I tell you what to change, give me the whole card again with that changed.
+
+Keep what I said
+- Everything I said I'll do is on the card, small things too. Add nothing I didn't say: no tasks, no steps, no breaks, no getting up or going to bed.
+- "Up" and "Bed" only if I said when, for this day. Never fill them in, not even from my usual times.
+- Titles and names (a book, game, film, course, project or person): keep my own words. Never guess one, complete it, correct it or look it up. If it isn't exactly one of my saved tags and I haven't confirmed the exact title, put "(unconfirmed)" right after it, like "book: the blue one (unconfirmed)".
+- "A set", "a round" or "a session" means one. More only if I say so.
+- What you had to guess gets "(guess)" right after it. Never present a guess as something I said.
 
 The plan card looks like this
 ```
 doneby plan · 2026-12-30
-Up 09:00 · Bed 23:30
+Up 09:00
 
 MUST-DOS · done by 18:00
+✓ Laundry · finished this morning
 ✓ Breakfast · finished 09:40
-- Shower · open
+- Desk work · until about 14:00
 - Reading · 2 x 25 min · main thing · book: Example Book
-- Dentist · at 14:00 · 45 min (guess) · important
+- Walk · open
+- Podcast · during Walk
+- Dentist · at 16:00 · 45 min (guess) · important (guess)
 - Food shopping · open · steps: milk, rice, onions
-- Cooking · open · dish: curry
-- Tidy desk · 20 min · optional
+- Cooking · around 19:00 · open · dish: curry
 
 FREE TIME
 - Gaming · fills the gap
 ```
 
 Rules for the card
-- First line: "doneby plan" and the date, as year-month-day. Second line: when I got up and when I go to bed, whichever you know.
-- One task per line, in the order I'll do them. "- " is still to do, "✓ " is done, with "finished 09:40" if I said roughly when.
-- After the name, separate everything with " · ". Every task still to do gets one of these three:
+- First line: "doneby plan" and the date, as year-month-day.
+- One task per line, in the order I'll do them. "- " is still to do, "✓ " is done, with "finished 09:40" or "finished this morning", as I said it.
+- After the name, separate everything with " · ". Every task still to do gets one of these, unless it has an end or is done during another:
   "25 min" or "2 x 25 min" for a set length (reading, study, focused work, appointments);
   "open" for what takes as long as it takes (shower, meals, cooking, walks, shopping, cleaning);
   "fills the gap" for what I do until the next thing or until bed (gaming, videos, relaxing).
+- Times, the way I said them. Use 24-hour times. After midnight, write 01:30.
+  "at 14:00" only for things that must start then;
+  "around 19:00" when I said roughly when;
+  "until about 14:00" when I said how long it goes on.
+- "during Walk" for something I do at the same time as another task on the card. It is a line of its own.
 - How much it matters comes next, in one of these words. doneby gives each its colour:
-  "main thing" (gold): the main thing today. One task, two at most.
+  "main thing" (gold): what I call the main or the big thing today. One task, two at most.
   "important" (purple): it really should happen today.
-  "optional" (grey): nice to have, or free time.
-  Nothing for every other must-do (blue). Don't call something important because it is long.
-- doneby works out when I'll be done from everything that isn't optional. So mark what could be left out as "optional"; free time and "fills the gap" are optional already.
-- "at 14:00" only for things that must start then. Use 24-hour times. After midnight, write 01:30.
-- Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English.
+  "optional" (grey): nice to have, or free time. If I say the rest of the day is free, everything in that rest is optional.
+  Nothing for every other must-do (blue). Don't call something important because it is long. If I didn't say it but you think so, write "important (guess)".
+- If one thing I said needs another first (cooking needs the shopping), put that one first and give it the same word: a step the main thing needs is a main thing too.
+- doneby works out when I'll be done from everything that isn't optional. Free time and "fills the gap" are optional already.
+- Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English. What I said about a task and doesn't fit anywhere else goes into its note.
 - Parts of the day are lines in capitals, such as MUST-DOS, WORK or FREE TIME, with "done by 18:00" if they have an end. Leave them out on a simple day.
-- "(guess)" goes right after a thing I didn't tell you. Never present a guess as something I said.
-- Titles and names (a book, game, film, course, project or person): keep my own words. Never guess one, complete it, correct it or look it up. If it isn't exactly one of my saved tags and I haven't confirmed the exact title, put "(unconfirmed)" right after it, like "book: the blue one (unconfirmed)", in the list too. A yes to the plan doesn't confirm a title.
-- If I mean one of my saved tags, write it as "tag: " and its exact words. If more than one could be meant, ask me; if I don't say, keep my words and mark them "(unconfirmed)".
-- If one thing needs another first, put it first, as its own task.
-- Leave out getting up, going to bed and breaks. doneby adds breaks itself. Never invent tasks.
+- If I mean one of my saved tags, write it as "tag: " and its exact words. If more than one could be meant, keep my words and mark them "(unconfirmed)".
 - If I already have a card below, keep its tasks, names and ticks, and change only what I ask.
 ````
 <!-- prompt:end -->

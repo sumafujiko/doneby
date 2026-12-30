@@ -19,13 +19,13 @@ export function skillVersionOf(rules) {
 export function buildSkillMarkdown(rules, version) {
   return `---
 name: doneby-planner
-description: Turn a messy or loose description of a day into a doneby daily plan after agreeing on the plan in plain words. Use whenever the user says "plan my day", "plan today", "plan tomorrow", "help me plan my day", "make a doneby plan", "update my plan", or asks what time they will be done today.
+description: Turn a messy or loose description of a day into a doneby daily plan card, in the first answer. Use whenever the user says "plan my day", "plan today", "plan tomorrow", "help me plan my day", "make a doneby plan", "update my plan", or asks what time they will be done today.
 version: ${version}
 ---
 
 # doneby planner (v${version})
 
-When the user says **"plan my day"** (or describes what they want to do today or tomorrow), follow the rules below to agree on the plan in plain words first and then output the doneby plan card.
+When the user says **"plan my day"** (or describes what they want to do today or tomorrow), follow the rules below and give them the doneby plan card in your first answer.
 
 ${rules}
 

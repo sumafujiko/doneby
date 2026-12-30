@@ -381,7 +381,9 @@ const lenText = (it: Item, fill?: number) =>
       : fill
         ? hmin(fill)
         : tx('no room left')
-    : (it.kind === 'open' ? '~' : '') + plainLen(it)
+    : it.until && fill
+      ? '~' + hmin(fill)
+      : (it.kind === 'open' ? '~' : '') + plainLen(it)
 const plainLen = (it: Item) =>
   (isRep(it) ? it.reps + '×' + it.m + 'm' : it.m + 'm') +
   (typeOf(it) === 'counter' ? ' · ' + it.goal + (it.unit ? ' ' + tx(it.unit) : '') : '')

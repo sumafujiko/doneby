@@ -92,13 +92,17 @@ test('a finished task and its time are read however they are written', () => {
     { name: 'F', start: '08:00', status: 'done' },
   ])
 })
-test('the prompt agrees on the plan before the card, and never talks about computers', () => {
+test('the prompt gives the card in the first answer, keeps what was said, and never talks about computers', () => {
   for (const w of [
-    "Here's what I think your plan is",
-    'already done, and roughly when',
-    'Yes / Change something / More detail',
-    'Only after I say yes',
-    'five at most',
+    'in your first answer',
+    'only if the answer would really change the day',
+    'Add nothing I didn',
+    'means one',
+    'Never fill them in',
+    'the main or the big thing',
+    'If I say the rest of the day is free',
+    'give it the same word',
+    'just tell me',
     'https://sumafujiko.github.io/doneby/',
   ])
     assert.ok(PLAN_RULES.includes(w), w)
@@ -182,7 +186,7 @@ test('every example in SCHEMA.md and the prompt imports without a single note', 
   assert.ok(blocks.length >= 5)
   const card = readCard(/```\n([\s\S]*?)```/.exec(PLAN_RULES)![1])!
   assert.ok(!card.plan.items.some(i => i.guessed?.includes(UNREAD)))
-  assert.equal(card.plan.items.length, 8)
+  assert.equal(card.plan.items.length, 10)
   for (const b of blocks.concat(JSON.stringify({ doneby: 2, plan: card.plan }))) {
     const r = checkFile(JSON.parse(b))
     assert.deepEqual([r.errors, r.notes.map(noteText)], [[], []], b)
@@ -222,7 +226,7 @@ test('the prompt carries the day, the activities and the plan so far', () => {
     '- Anki · ',
     'details: book',
     '- Shower: 25 min',
-    'ask before you plan them: Gym',
+    'make them optional unless I say otherwise: Gym',
   ])
     assert.ok(p.includes(w), w)
   assert.ok(p.trimEnd().endsWith('My day, in my own words:'))

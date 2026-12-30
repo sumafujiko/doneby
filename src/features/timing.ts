@@ -111,6 +111,8 @@ export function lenText(it: Item): string {
   const real = it.kind && it.status === 'done' ? daySessions(viewDate()).filter(r => r.itemId === it.id) : []
   if (real.length) return Math.max(1, Math.round(real.reduce((s, r) => s + r.minutes, 0))) + 'm'
   if (it.status !== 'todo') return it.m + 'm'
+  // "until about 14:00": what is left until then
+  if (it.until && it.kind !== 'fill' && fillOf(it)) return '~' + hmin(fillOf(it)!.min)
   if (it.kind === 'open') return '~' + it.m + 'm'
   if (it.kind !== 'fill') return it.m + 'm'
   const f = fillOf(it)
