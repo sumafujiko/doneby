@@ -2308,6 +2308,18 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'オフラインのため検索できません。Enterで入力のまま保存します。',
     'Buchsuche offline — mit Enter wie getippt speichern.',
   ],
+  'free time': ['空き時間', 'Freie Zeit'],
+  'Set up your AI once so next time you just say “plan my day”.': [
+    'AIを一度だけ設定すると、次からは「plan my day」と言うだけで予定を作れます。',
+    'Richte deine KI einmal ein — beim nächsten Mal sagst du nur noch „plan my day“.',
+  ],
+  'Set up your AI': ['AIを設定する', 'KI einrichten'],
+  'Not now': ['あとで', 'Nicht jetzt'],
+  'Update your AI helper': ['AIヘルパーを更新', 'KI-Helfer aktualisieren'],
+  'AI helper v{from} → v{to}': ['AIヘルパー v{from} → v{to}', 'KI-Helfer v{from} → v{to}'],
+  'Copy phrase': ['フレーズをコピー', 'Spruch kopieren'],
+  'More plan actions': ['その他の予定メニュー', 'Weitere Plan-Aktionen'],
+  'More actions': ['その他', 'Mehr'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

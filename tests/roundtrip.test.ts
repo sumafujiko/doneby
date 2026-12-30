@@ -311,9 +311,9 @@ test('core activities have the kinds the format promises', () => {
   })
   assert.deepEqual(
     day.items.map(i => i.type ?? (i.reps ? 'sets' : 'timer')),
-    ['timer', 'tick', 'counter', 'sets', 'sets'],
+    ['timer', 'tick', 'timer', 'sets', 'sets'],
   )
-  assert.deepEqual([day.items[2].goal, day.items[2].unit], [50, 'cards'])
+  assert.deepEqual([day.items[2].goal, day.items[2].unit], [undefined, undefined])
 })
 
 test('a task with just the name of an activity is that activity', () => {
@@ -572,7 +572,7 @@ test('a saved plan keeps fixed times, also after midnight, tags and task types',
   const { day } = update(plainDay(), {
     items: [
       { name: 'Dentist', start: '14:00', tag: 'Clinic' },
-      { module: 'anki' },
+      { module: 'anki', type: 'counter', goal: 50, unit: 'cards' },
       { name: 'Late', start: '25:15' },
     ],
   })

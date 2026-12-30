@@ -118,7 +118,7 @@ export function renderPlist() {
         const fr = dn ? undefined : free.find(w => Math.abs(w.t1 - p.map[it.id]) < 60_000)
         const brk = fr
           ? '<li class="plfree"><span></span><span>' +
-            esc(tx('free')) +
+            esc(tx('free time')) +
             ' <b>' +
             hmin(Math.round((fr.t1 - fr.t0) / 60_000)) +
             '</b> · ' +

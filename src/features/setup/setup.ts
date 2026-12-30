@@ -3,7 +3,7 @@
 import { writeKey } from '../../core/backend'
 import { esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { curLang } from '../settings/lang'
+import { curLang, tx } from '../settings/lang'
 import { closePopover } from '../sheets/popover'
 import { SKILL_INSTRUCTIONS, SKILL_VERSION, SKILL_ZIP_URL } from './skillMeta'
 
@@ -262,7 +262,9 @@ function stepHTML(ai: AiChoice, idx: number): string {
     '</p>' +
     actionBlock +
     (s.final
-      ? '<div class="suPhrase"><code>plan my day</code><button type="button" id="suCopyPhrase">Copy phrase</button></div>'
+      ? '<div class="suPhrase"><code>plan my day</code><button type="button" id="suCopyPhrase">' +
+        esc(tx('Copy phrase')) +
+        '</button></div>'
       : '') +
     (s.note ? '<p class="suNote">' + esc(s.note) + '</p>' : '') +
     '</div>' +

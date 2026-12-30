@@ -261,12 +261,12 @@
     cursor: pointer;
   }
 
-  /* One-time offer banner shown once after the first paste/import (clears the Undo toast below) */
+  /* One-time offer banner shown once after the paste Undo toast clears (never stacked) */
   .suOffer {
     position: fixed;
     left: 12px;
     right: 12px;
-    bottom: 88px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 45;
     max-width: 520px;
     margin: 0 auto;
@@ -274,8 +274,8 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px 12px;
-    padding: 10px 12px;
+    gap: 10px 12px;
+    padding: 12px 14px;
     border: 2px solid var(--acc);
     background: var(--sf);
     color: var(--ink);
@@ -284,16 +284,16 @@
   }
   .suOfferBtns {
     display: inline-flex;
-    gap: 6px;
+    gap: 8px;
   }
   .suOffer button {
-    min-height: 32px;
-    padding: 4px 10px;
+    min-height: 40px;
+    padding: 6px 12px;
     border: 1px solid var(--line);
     background: var(--bg);
     color: var(--ink);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
   }
   .suOffer button.p {

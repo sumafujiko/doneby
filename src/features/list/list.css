@@ -197,10 +197,11 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    min-height: 34px;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    min-height: 40px;
     border-left: 4px solid var(--acc);
-    padding-left: 8px;
+    padding: 6px 12px 6px 8px;
     font:
       700 11px/1.2 'Space Mono',
       monospace;
@@ -210,8 +211,30 @@
     color: var(--ink);
     font-size: 12px;
   }
+  #plo li.plblk label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    white-space: nowrap;
+  }
   #plo li.plblk .plBy {
-    width: 62px;
+    width: auto;
+    min-width: 112px;
+    min-height: 36px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  #plo li.plblk .plBy:focus {
+    border-color: var(--acc);
+    outline: none;
   }
   #plo li.plfree {
     min-height: 32px;
@@ -1003,7 +1026,8 @@
       font-size: 11px;
     }
     #plo li[data-id] input.plTi {
-      max-width: 72px;
+      min-width: 98px;
+      max-width: 124px;
       padding-left: 0;
     }
     #plo li[data-id] .pll {

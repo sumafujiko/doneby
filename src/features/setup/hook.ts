@@ -3,6 +3,7 @@
 // 2. Offers openSetup() once after the user's first pasted plan import.
 import { readKey, writeKey } from '../../core/backend'
 import { esc } from '../../core/util'
+import { tx } from '../settings/lang'
 import { SETUP_DONE_KEY, SETUP_OFFERED_KEY, openSetup } from './setup'
 import { inspectSkillVersion } from './version'
 
@@ -10,6 +11,7 @@ export { inspectSkillVersion, type SkillVersionStatus } from './version'
 
 let hooked = false
 let sawPasteImport = false
+let waitingToastGone = false
 
 function decoratePlanCard() {
   const out = document.getElementById('iOut')
@@ -24,11 +26,11 @@ function decoratePlanCard() {
   bar.className = 'suCardMeta' + (info.outdated ? ' stale' : '')
   if (info.outdated) {
     bar.innerHTML =
-      '<span>AI helper v' +
-      esc(info.found!) +
-      ' → v' +
-      esc(info.current) +
-      '</span><button type="button" id="suUpd">Update your AI helper</button>'
+      '<span>' +
+      esc(tx('AI helper v{from} → v{to}', { from: info.found!, to: info.current })) +
+      '</span><button type="button" id="suUpd">' +
+      esc(tx('Update your AI helper')) +
+      '</button>'
   } else if (info.found) {
     bar.innerHTML = '<span>doneby planner v' + esc(info.found) + '</span>'
   } else {
@@ -36,7 +38,9 @@ function decoratePlanCard() {
       '<span>doneby planner v' +
       esc(info.current) +
       '</span>' +
-      (readKey(SETUP_DONE_KEY) !== '1' ? '<button type="button" id="suUpd">Set up your AI</button>' : '')
+      (readKey(SETUP_DONE_KEY) !== '1'
+        ? '<button type="button" id="suUpd">' + esc(tx('Set up your AI')) + '</button>'
+        : '')
   }
   out.appendChild(bar)
   const btn = bar.querySelector<HTMLButtonElement>('#suUpd')
@@ -45,6 +49,8 @@ function decoratePlanCard() {
 
 function maybeOfferSetupOnce() {
   if (readKey(SETUP_OFFERED_KEY) === '1' || readKey(SETUP_DONE_KEY) === '1') return
+  // Never stack on top of an active toast banner; show one at a time.
+  if (document.getElementById('snipToast')) return
   writeKey(SETUP_OFFERED_KEY, '1')
   document.getElementById('suOffer')?.remove()
 
@@ -53,9 +59,14 @@ function maybeOfferSetupOnce() {
   el.className = 'suOffer'
   el.setAttribute('role', 'status')
   el.innerHTML =
-    '<span>Set up your AI once so next time you just say "plan my day".</span>' +
-    '<div class="suOfferBtns"><button type="button" class="p" id="suOfferGo">Set up your AI</button>' +
-    '<button type="button" id="suOfferNo">Not now</button></div>'
+    '<span>' +
+    esc(tx('Set up your AI once so next time you just say “plan my day”.')) +
+    '</span>' +
+    '<div class="suOfferBtns"><button type="button" class="p" id="suOfferGo">' +
+    esc(tx('Set up your AI')) +
+    '</button><button type="button" id="suOfferNo">' +
+    esc(tx('Not now')) +
+    '</button></div>'
   document.body.appendChild(el)
 
   el.querySelector<HTMLButtonElement>('#suOfferGo')!.onclick = () => {
@@ -78,6 +89,7 @@ export function initSetupHooks(): void {
       const btn = (e.target as HTMLElement | null)?.closest?.('#iRep, #iApp')
       if (btn && document.getElementById('iT')) {
         sawPasteImport = true
+        waitingToastGone = false
       }
     },
     true,
@@ -85,9 +97,17 @@ export function initSetupHooks(): void {
 
   const observer = new MutationObserver(() => {
     decoratePlanCard()
-    if (sawPasteImport && document.getElementById('snipToast')) {
+    const toast = document.getElementById('snipToast')
+    if (sawPasteImport && toast) {
       sawPasteImport = false
+      waitingToastGone = true
+    } else if (waitingToastGone && !toast) {
+      waitingToastGone = false
       maybeOfferSetupOnce()
+    }
+    // If another toast appears while the setup offer is open, dismiss the offer so two banners never stack.
+    if (toast && document.getElementById('suOffer')) {
+      document.getElementById('suOffer')?.remove()
     }
   })
 
