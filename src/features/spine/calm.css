@@ -233,10 +233,6 @@
     background: var(--ink);
     color: var(--bg);
   }
-  body.play .zoomSw,
-  body[data-sub='list'] .zoomSw {
-    display: none;
-  }
   @media (max-width: 600px) {
     .planSec > .sh > .zoomSw {
       order: 4;
@@ -249,5 +245,9 @@
       padding: 0 6px;
       font-size: 11px;
     }
+  }
+  body.play .planSec > .sh > .zoomSw,
+  body.listView .planSec > .sh > .zoomSw {
+    display: none;
   }
 }

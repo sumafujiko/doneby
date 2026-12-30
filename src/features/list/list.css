@@ -82,8 +82,11 @@
   #plo span.lsK::before {
     border: 1px dashed var(--line);
   }
-  #plo .lsK > svg {
+  #plo .lsK > svg,
+  #plo .lsK > span {
     grid-area: 1 / 1;
+  }
+  #plo .lsK > svg {
     width: 18px;
     height: 18px;
   }
@@ -185,9 +188,149 @@
   #plo li.cur time {
     color: var(--acc-ink);
   }
+  /* Play List: next task first and unmistakable */
+  #plo li.lsNext {
+    min-height: 78px;
+    border: 2px solid var(--acc);
+    background: color-mix(in srgb, var(--acc) 10%, var(--sf));
+    box-shadow: inset 6px 0 0 var(--acc);
+  }
+  #plo li.lsNext .lsK::before {
+    border-color: var(--acc);
+    border-width: 2px;
+  }
+  #plo li.lsNext .lsN b {
+    font-size: 20px;
+  }
+  #plo li.lsNext time {
+    color: var(--acc-ink);
+  }
+  #plo .lsNextTag {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    padding: 2px 6px;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 10px/1.2 'Space Mono',
+      monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  /* Play List: folded Done row */
+  #plo li.lsDoneFold {
+    margin-top: 6px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+  }
+  #plo .lsDoneToggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 14px;
+    background: none;
+    border: 0;
+    color: var(--mut);
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+    text-align: left;
+    cursor: pointer;
+  }
+  #plo .lsDoneToggle:hover {
+    color: var(--ink);
+  }
+  #plo .lsDoneChk {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    background: var(--acc);
+    color: var(--on);
+  }
+  #plo .lsDoneChk > svg {
+    width: 12px;
+    height: 12px;
+  }
+  #plo .lsDoneToggle b {
+    color: var(--ink);
+    font:
+      700 14px/1 'Space Grotesk',
+      sans-serif;
+  }
+  #plo .lsDoneCnt {
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font-size: 11px;
+  }
+  #plo .lsDoneChev {
+    margin-left: auto;
+    font-size: 14px;
+    color: var(--mut);
+  }
+  /* Play List: all-done finished state */
+  #plo li.lsAllDone {
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    text-align: center;
+    padding: 28px 18px 24px;
+    border: 2px solid var(--acc);
+    background: color-mix(in srgb, var(--acc) 7%, var(--sf));
+  }
+  #plo .lsDoneBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  #plo .lsDoneIc {
+    display: inline-grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+  }
+  #plo .lsDoneIc > svg {
+    width: 12px;
+    height: 12px;
+  }
+  #plo .lsDoneH {
+    margin: 4px 0 0;
+    color: var(--ink);
+    font:
+      700 22px/1.15 'Space Grotesk',
+      sans-serif;
+  }
+  #plo .lsDoneTime {
+    color: var(--acc-ink);
+    font:
+      900 44px/1 Doto,
+      'Space Mono',
+      monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  #plo .lsDoneSub {
+    margin: 2px 0 0;
+    color: var(--mut);
+    font:
+      400 13px/1.4 'Space Mono',
+      monospace;
+  }
   #plo li.dn {
-    min-height: 56px;
-    opacity: 0.95;
+    min-height: 52px;
+    opacity: 0.85;
   }
   #plo li.dn .lsB {
     min-height: 54px;
