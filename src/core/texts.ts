@@ -1586,6 +1586,14 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '{task}：{t} は翌朝と読み取りました',
     '{task}: {t} wurde als der nächste Morgen gelesen',
   ],
+  '{task}: invalid time “{raw}” was ignored': [
+    '{task}：無効な時刻「{raw}」は無視しました',
+    '{task}: ungültige Zeit „{raw}“ wurde ignoriert',
+  ],
+  '{task}: zero length “{raw}” was ignored': [
+    '{task}：長さ0「{raw}」は無視しました',
+    '{task}: Länge 0 („{raw}“) wurde ignoriert',
+  ],
   'This is an older export: only its tasks, times and tags can be brought back': [
     '古い形式のファイルです。戻せるのはタスク、時間、タグだけです',
     'Das ist ein älterer Export: Nur Aufgaben, Zeiten und Tags lassen sich zurückholen',

@@ -199,6 +199,8 @@ export const NOTES = {
   checksSets: '{task}: a task with sets can’t have steps too, so the steps were left out',
   noGoal: '{task}: a counter needs a goal, so it is a normal task now',
   nextDay: '{task}: {t} was read as the next morning',
+  badTime: '{task}: invalid time “{raw}” was ignored',
+  zeroLen: '{task}: zero length “{raw}” was ignored',
   oldExport: 'This is an older export: only its tasks, times and tags can be brought back',
 } as const
 
