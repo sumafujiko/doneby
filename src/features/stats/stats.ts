@@ -1,5 +1,5 @@
-// The stats dashboard: configurable graphs & trends (time per activity, done-by accuracy, streaks,
-// planned vs actual, daily time), with "Not enough data yet" instead of empty charts.
+// The stats dashboard: inviting summary cards (one thing at a time — tap any card for its detail),
+// including a 0 to 24 hour activity heat map and small graphs per activity.
 import { coffeeCsv, historyCsv } from '../../core/csv'
 import { eventsNow, eventsReady, listEvents } from '../../core/events'
 import { allFile } from '../../core/exchange'
@@ -9,11 +9,15 @@ import { localeTag } from '../../core/i18n'
 import { DATE, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
 import {
+  activitySeries,
   computeStats,
+  hourlyHeatmap,
   plannedVsActual,
   rangeDates,
+  type ActivitySpark,
   type DayStat,
   type Group,
+  type HourlyHeatmap,
   type PlanVsActualRow,
   type Stats,
 } from '../../core/stats'
@@ -29,14 +33,14 @@ import { curLang, t, tx } from '../settings/lang'
 import { isUnlockAll, moduleRarityFor } from '../xp/xp'
 
 export type StatsFocus = 'xp' | 'calendar'
-export type StatsCardId = 'activity' | 'accuracy' | 'streaks' | 'planVsActual' | 'trends'
+export type StatsCardId = 'clock' | 'activity' | 'streaks' | 'accuracy' | 'planVsActual'
 
 const CARD_DEFS: readonly [StatsCardId, string][] = [
-  ['activity', 'Time per activity'],
-  ['accuracy', 'Done-by accuracy'],
+  ['clock', 'When you do things'],
+  ['activity', 'Activities'],
   ['streaks', 'Streaks'],
+  ['accuracy', 'Done-by accuracy'],
   ['planVsActual', 'Planned vs actual'],
-  ['trends', 'Daily time'],
 ]
 const DEFAULT_CARDS: readonly StatsCardId[] = CARD_DEFS.map(c => c[0])
 
@@ -48,6 +52,7 @@ const RANGES: [string, number][] = [
 ]
 let range = 30
 let pickerOpen = false
+let activeDetail: StatsCardId | null = null
 let el: HTMLElement | null = null
 
 const days = (): Map<string, Day> => {
@@ -62,7 +67,8 @@ const days = (): Map<string, Day> => {
 function visibleCards(): Set<StatsCardId> {
   const saved = S.set.statsCards
   if (!Array.isArray(saved)) return new Set(DEFAULT_CARDS)
-  const valid = saved.filter((id): id is StatsCardId => DEFAULT_CARDS.includes(id as StatsCardId))
+  const mapped = saved.map(id => (id === 'trends' ? 'clock' : id))
+  const valid = mapped.filter((id): id is StatsCardId => DEFAULT_CARDS.includes(id as StatsCardId))
   return new Set(valid)
 }
 
@@ -70,6 +76,7 @@ function visibleCards(): Set<StatsCardId> {
 export function openStats(focus?: StatsFocus) {
   if (focus === 'calendar') return setScreen('inventory')
   S.focusStats = focus
+  activeDetail = null
   if (S.screen === 'stats') return focusCard()
   setScreen('stats')
 }
@@ -104,18 +111,41 @@ export function showStats() {
 }
 export function hideStats() {
   if (el) el.hidden = true
+  activeDetail = null
 }
 
 const notEnough = () => '<p class="stNeed">' + esc(tx('Not enough data yet')) + '</p>'
+const pad2 = (n: number) => String(n).padStart(2, '0')
+const fmtHour = (h: number) => pad2(h) + ':00'
 
-function draw() {
+interface StatsCtx {
+  map: Map<string, Day>
+  dates: string[]
+  allEvs: ReturnType<typeof eventsNow>
+  st: Stats
+  used: DayStat[]
+  timedDays: number
+  lates: DayStat[]
+  avgLate: number | null
+  streaks: ReturnType<typeof computeStreaks>
+  xp: ReturnType<typeof levelFromXP>
+  numTotals: ReturnType<typeof computeNumericTotals>
+  ins: InsightsReport
+  timedModules: Group[]
+  timedDetails: Group[]
+  pva: PlanVsActualRow[]
+  heatmap: HourlyHeatmap
+  sparks: ActivitySpark[]
+  hasAnyCoffee: boolean
+}
+
+function buildCtx(): StatsCtx {
   const map = days(),
     dates = rangeDates(DATE, range, [...map.keys()]),
     allEvs = eventsNow(),
     st = computeStats(dates, map, S.set.tags)
   const used = st.days.filter(d => d.minutes > 0 || d.done > 0)
   const timedDays = st.days.filter(d => d.minutes > 0).length
-  const total = st.done + st.dropped + st.notReached
   const lates = st.days.filter(d => d.late !== undefined)
   const avgLate = lates.length ? Math.round(lates.reduce((a, d) => a + d.late!, 0) / lates.length) : null
   const streaks = computeStreaks(map, DATE)
@@ -131,77 +161,83 @@ function draw() {
   const timedModules = st.modules.filter(g => g.minutes > 0)
   const timedDetails = st.details.filter(g => g.minutes > 0)
   const pva = plannedVsActual(st.log)
-  const shown = visibleCards()
+  const heatmap = hourlyHeatmap(dates, map, allEvs)
+  const sparks = activitySeries(dates, map)
   const hasAnyCoffee = [...map.values()].some(
     d => (d.coffee && d.coffee.length > 0) || d.items?.some(i => i.k === 'coffee' && i.values?.cups),
   )
-
-  const chartSections: string[] = []
-
-  if (shown.has('activity')) {
-    const body = timedModules.length
-      ? bars(timedModules) +
-        (timedDetails.length
-          ? '<div class="stSub">' +
-            esc(tx('by detail · the book, the project…')) +
-            '</div>' +
-            bars(timedDetails)
-          : '')
-      : notEnough()
-    chartSections.push(card(tx('Time per activity'), body))
+  return {
+    map,
+    dates,
+    allEvs,
+    st,
+    used,
+    timedDays,
+    lates,
+    avgLate,
+    streaks,
+    xp,
+    numTotals,
+    ins,
+    timedModules,
+    timedDetails,
+    pva,
+    heatmap,
+    sparks,
+    hasAnyCoffee,
   }
+}
 
-  if (shown.has('accuracy')) {
-    const onTime = lates.filter(d => Math.abs(d.late!) <= 10).length
-    const early = lates.filter(d => d.late! < -10).length
-    const over = lates.filter(d => d.late! > 10).length
-    const body =
-      lates.length >= 2
-        ? '<div class="stAccSum">' +
-          '<span>' +
-          esc(tx('On time')) +
-          ': <b>' +
-          onTime +
-          '</b></span><span>' +
-          esc(tx('Early')) +
-          ': <b>' +
-          early +
-          '</b></span><span>' +
-          esc(tx('Late')) +
-          ': <b>' +
-          over +
-          '</b></span>' +
-          '</div>' +
-          lateChart(st.days)
-        : notEnough()
-    chartSections.push(card(tx('Done-by accuracy'), body))
+function draw() {
+  const ctx = buildCtx()
+  if (activeDetail) {
+    drawDetail(ctx, activeDetail)
+    return
   }
+  drawOverview(ctx)
+}
 
-  if (shown.has('streaks')) {
-    const body = streaks.activeDays > 0 ? streaksBody(map, streaks) : notEnough()
-    chartSections.push(card(tx('Streaks'), body))
-  }
+function rangeChipsHtml() {
+  return (
+    '<div class="chips" id="stR">' +
+    RANGES.map(
+      ([l, n]) => '<button data-n="' + n + '" aria-pressed="' + (n === range) + '">' + tx(l) + '</button>',
+    ).join('') +
+    '</div>'
+  )
+}
 
-  if (shown.has('planVsActual')) {
-    const body = pva.length ? planVsActualChart(pva) : notEnough()
-    chartSections.push(card(tx('Planned vs actual'), body))
-  }
+function bindRangeChips() {
+  el!.querySelectorAll<HTMLElement>('#stR button').forEach(
+    b =>
+      (b.onclick = () => {
+        range = +b.dataset.n!
+        draw()
+        q<HTMLElement>('#stR button[aria-pressed=true]', el!)?.focus()
+      }),
+  )
+}
 
-  if (shown.has('trends')) {
-    const body =
-      timedDays > 0 ? perDay(st.days) + (ins.patterns.length ? insightsSection(ins) : '') : notEnough()
-    chartSections.push(card(tx('Daily time'), body))
-  }
+// =========================================================================
+// OVERVIEW: inviting big cards — tap any card for its single detail view
+// =========================================================================
+
+function drawOverview(ctx: StatsCtx) {
+  const shown = visibleCards()
+  const cards: string[] = []
+  if (shown.has('clock')) cards.push(clockOverviewCard(ctx.heatmap))
+  if (shown.has('activity')) cards.push(activityOverviewCard(ctx.sparks))
+  if (shown.has('streaks')) cards.push(streaksOverviewCard(ctx.map, ctx.streaks, ctx.st))
+  if (shown.has('accuracy')) cards.push(accuracyOverviewCard(ctx.lates, ctx.avgLate, ctx.st.days))
+  if (shown.has('planVsActual')) cards.push(pvaOverviewCard(ctx.pva))
+
+  const hasExtras = ctx.used.length || ctx.hasAnyCoffee || ctx.allEvs.length || ctx.numTotals.length
 
   el!.innerHTML =
     '<div class="stw"><header class="sth"><h2><span class="acc">//</span> ' +
     esc(t('statsTitle')) +
     '</h2>' +
-    '<div class="chips" id="stR">' +
-    RANGES.map(
-      ([l, n]) => '<button data-n="' + n + '" aria-pressed="' + (n === range) + '">' + tx(l) + '</button>',
-    ).join('') +
-    '</div>' +
+    rangeChipsHtml() +
     '<button type="button" class="stPickBtn" id="stPickBtn" aria-expanded="' +
     pickerOpen +
     '" aria-controls="stPickBar">' +
@@ -222,100 +258,20 @@ function draw() {
         '</button>',
     ).join('') +
     '</div>' +
-    xpCard(xp) +
-    '<div class="tiles4">' +
-    tile(
-      tx('time spent'),
-      st.minutes > 0 ? hmin(st.minutes) : '–',
-      (timedDays > 0
-        ? tx(timedDays === 1 ? 'on {n} day' : 'on {n} days', { n: timedDays })
-        : tx('no timed sessions yet')) +
-        (st.untimed
-          ? ' · ' + tx(st.untimed === 1 ? '{n} task not timed' : '{n} tasks not timed', { n: st.untimed })
-          : ''),
-    ) +
-    tile(
-      tx('tasks done'),
-      String(st.done),
-      total
-        ? tx('{p}% of {n} planned', { p: Math.round((st.done / total) * 100), n: total })
-        : tx('Not enough data yet'),
-    ) +
-    tile(
-      tx('streak'),
-      tx(streaks.current === 1 ? '{n} day' : '{n} days', { n: streaks.current }),
-      tx('best {n}d · {m} days with something done', { n: streaks.longest, m: streaks.activeDays }),
-    ) +
-    tile(
-      tx('finish vs plan'),
-      avgLate === null
-        ? '–'
-        : (avgLate > 0 ? '+' : avgLate < 0 ? '−' : '±') + tx('{n} min', { n: Math.abs(avgLate) }),
-      avgLate === null
-        ? tx('Not enough data yet')
-        : tx(lates.length === 1 ? 'over {n} finished day' : 'on average, over {n} finished days', {
-            n: lates.length,
-          }),
-    ) +
-    '</div>' +
-    (chartSections.length
-      ? chartSections.join('')
+    xpCard(ctx.xp) +
+    (cards.length
+      ? '<div class="stCardGrid" aria-label="' +
+        esc(tx('Tap any card for details')) +
+        '">' +
+        cards.join('') +
+        '</div>'
       : '<p class="hint stEmpty">' +
         esc(tx('No charts selected. Tap Choose charts above to turn them on.')) +
         '</p>') +
-    (numTotals.length
-      ? card(
-          tx('totals of your details'),
-          '<div class="dtot">' +
-            numTotals
-              .map(
-                t =>
-                  '<div class="dti"><span>' +
-                  esc(t.label) +
-                  '</span><b>' +
-                  t.total +
-                  '</b><small>' +
-                  t.entries +
-                  ' ' +
-                  (t.entries === 1 ? 'entry' : 'entries') +
-                  '</small></div>',
-              )
-              .join('') +
-            '</div>',
-        )
-      : '') +
-    (used.length ? table(st) : '') +
-    (used.length || hasAnyCoffee || allEvs.length
-      ? '<div class="opts stExports">' +
-        '<button type="button" id="stCsv">' +
-        esc(sl('Export history (CSV)')) +
-        '<small>' +
-        esc(sl('Excel-ready, UTF-8 with Japanese support')) +
-        '</small></button>' +
-        '<button type="button" id="stCofCsv">' +
-        esc(sl('Export coffee (CSV)')) +
-        '<small>' +
-        esc(sl('all logged cups, cafés and spend')) +
-        '</small></button>' +
-        (used.length
-          ? '<button type="button" id="stOut">' +
-            tx('Export these days (.doneby.json)') +
-            '<small>' +
-            tx('plan, log and activities, for an AI or a backup') +
-            '</small></button>'
-          : '') +
-        '</div>'
-      : '') +
+    (hasExtras ? quietExtrasSection(ctx) : '') +
     '</div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
 
-  el!.querySelectorAll<HTMLElement>('#stR button').forEach(
-    b =>
-      (b.onclick = () => {
-        range = +b.dataset.n!
-        draw()
-        q<HTMLElement>('#stR button[aria-pressed=true]', el!)?.focus()
-      }),
-  )
+  bindRangeChips()
   const pickBtn = el!.querySelector<HTMLButtonElement>('#stPickBtn')!
   pickBtn.onclick = () => {
     pickerOpen = !pickerOpen
@@ -334,14 +290,500 @@ function draw() {
       draw()
     }
   })
+  el!.querySelectorAll<HTMLButtonElement>('[data-open-detail]').forEach(btn => {
+    btn.onclick = () => {
+      activeDetail = btn.dataset.openDetail as StatsCardId
+      draw()
+      window.scrollTo({ top: 0, behavior: S.RM ? 'auto' : 'smooth' })
+    }
+  })
+  bindExports(ctx)
+  bindTips()
+}
 
+function bigCard(id: StatsCardId, kicker: string, headline: string, sub: string, visual: string): string {
+  return (
+    '<button type="button" class="stBigCard" data-open-detail="' +
+    id +
+    '">' +
+    '<div class="stCardTop"><span class="stKick">' +
+    esc(kicker) +
+    '</span><span class="stChev" aria-hidden="true">›</span></div>' +
+    '<div class="stBigVal">' +
+    esc(headline) +
+    '</div>' +
+    '<div class="stBigSub">' +
+    esc(sub) +
+    '</div>' +
+    '<div class="stCardViz">' +
+    visual +
+    '</div>' +
+    '</button>'
+  )
+}
+
+function clockOverviewCard(hm: HourlyHeatmap): string {
+  const has = hm.totalMinutes > 0 && hm.peakWindow !== null
+  const headline = has
+    ? fmtHour(hm.peakWindow!.start) + '–' + fmtHour(hm.peakWindow!.end)
+    : tx('Not enough data yet')
+  const sub = has
+    ? tx('Most active around {a}–{b}', {
+        a: fmtHour(hm.peakWindow!.start),
+        b: fmtHour(hm.peakWindow!.end),
+      })
+    : tx('No recorded time yet')
+  const strip =
+    '<div class="hmMini" aria-hidden="true">' +
+    hm.hours.map(b => '<span class="hmCell lvl-' + b.level + '"></span>').join('') +
+    '</div><div class="hmAxis" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>'
+  return bigCard('clock', tx('When you do things'), headline, sub, strip)
+}
+
+function activityOverviewCard(sparks: ActivitySpark[]): string {
+  if (!sparks.length) {
+    return bigCard('activity', tx('Activities'), tx('Not enough data yet'), tx('No recorded time yet'), '')
+  }
+  const top = sparks[0]
+  const headline = top.minutes > 0 ? top.label + ' · ' + hmin(top.minutes) : top.label
+  const sub =
+    sparks.length === 1 ? tx('1 activity tracked') : tx('Top of {n} activities', { n: sparks.length })
+  const preview =
+    '<div class="stMiniSparks" aria-hidden="true">' +
+    sparks
+      .slice(0, 3)
+      .map(
+        s =>
+          '<div class="stMiniSparkRow"><span class="stMiniName">' +
+          esc(s.label) +
+          '</span>' +
+          sparkBarsHtml(s, 14) +
+          '<span class="stMiniVal">' +
+          esc(s.minutes > 0 ? hmin(s.minutes) : tx('{n} done', { n: s.done })) +
+          '</span></div>',
+      )
+      .join('') +
+    '</div>'
+  return bigCard('activity', tx('Activities'), headline, sub, preview)
+}
+
+function streaksOverviewCard(
+  byDate: Map<string, Day>,
+  streaks: ReturnType<typeof computeStreaks>,
+  st: Stats,
+): string {
+  if (streaks.activeDays === 0) {
+    return bigCard('streaks', tx('Streaks'), tx('Not enough data yet'), tx('No activity'), '')
+  }
+  const headline = tx(streaks.current === 1 ? '{n} day' : '{n} days', { n: streaks.current })
+  const sub =
+    tx('Best {n}d · {m} active days', { n: streaks.longest, m: streaks.activeDays }) +
+    (st.minutes > 0 ? ' · ' + hmin(st.minutes) : '')
+  const last14 = Array.from({ length: 14 }, (_, i) => shiftDate(DATE, i - 13))
+  const strip =
+    '<div class="stStkMini" aria-hidden="true">' +
+    last14
+      .map(dt => {
+        const on = isActiveDay(byDate.get(dt))
+        return '<span class="stStkDot' + (on ? ' on' : '') + (dt === DATE ? ' today' : '') + '"></span>'
+      })
+      .join('') +
+    '</div>'
+  return bigCard('streaks', tx('Streaks'), headline, sub, strip)
+}
+
+function accuracyOverviewCard(lates: DayStat[], avgLate: number | null, daysArr: DayStat[]): string {
+  if (lates.length < 2 || avgLate === null) {
+    return bigCard(
+      'accuracy',
+      tx('Done-by accuracy'),
+      tx('Not enough data yet'),
+      tx('finish a day to see this'),
+      '',
+    )
+  }
+  const onTime = lates.filter(d => Math.abs(d.late!) <= 10).length
+  const headline =
+    Math.abs(avgLate) <= 5
+      ? tx('Right on plan')
+      : avgLate < 0
+        ? tx('Usually {n}m early', { n: Math.abs(avgLate) })
+        : tx('Usually {n}m late', { n: avgLate })
+  const sub = tx('{n} of {m} days on plan', { n: onTime, m: lates.length })
+  const recent = daysArr.filter(d => d.late !== undefined).slice(-12)
+  const maxAbs = Math.max(15, ...recent.map(d => Math.abs(d.late!)))
+  const preview =
+    '<div class="stAccMini" aria-hidden="true">' +
+    recent
+      .map(d => {
+        const pct = Math.max(12, Math.round((Math.abs(d.late!) / maxAbs) * 50))
+        const cls = d.late! > 0 ? 'late' : 'early'
+        return '<span class="stAccCol"><i class="' + cls + '" style="height:' + pct + '%"></i></span>'
+      })
+      .join('') +
+    '</div>'
+  return bigCard('accuracy', tx('Done-by accuracy'), headline, sub, preview)
+}
+
+function pvaOverviewCard(rows: PlanVsActualRow[]): string {
+  if (!rows.length) {
+    return bigCard(
+      'planVsActual',
+      tx('Planned vs actual'),
+      tx('Not enough data yet'),
+      tx('No recorded time yet'),
+      '',
+    )
+  }
+  const biggest = [...rows].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0]
+  const diffStr = (biggest.diff > 0 ? '+' : biggest.diff < 0 ? '−' : '±') + Math.abs(biggest.diff) + 'm'
+  const headline = biggest.label + ' ' + diffStr
+  const sub =
+    Math.abs(biggest.diff) <= 5 ? tx('On track with your estimates') : tx('Runs {d} vs plan', { d: diffStr })
+  const top = rows.slice(0, 2)
+  const max = Math.max(1, ...top.flatMap(r => [r.planned, r.actual]))
+  const preview =
+    '<div class="stPvaMini" aria-hidden="true">' +
+    top
+      .map(r => {
+        const pW = Math.max(6, Math.round((r.planned / max) * 100))
+        const aW = Math.max(6, Math.round((r.actual / max) * 100))
+        return (
+          '<div class="stPvaMiniRow"><span>' +
+          esc(r.label) +
+          '</span><span class="pvaBars"><span class="pvaTrack"><i class="pvaPl" style="width:' +
+          pW +
+          '%"></i></span><span class="pvaTrack"><i class="pvaAc" style="width:' +
+          aW +
+          '%"></i></span></span></div>'
+        )
+      })
+      .join('') +
+    '</div>'
+  return bigCard('planVsActual', tx('Planned vs actual'), headline, sub, preview)
+}
+
+function quietExtrasSection(ctx: StatsCtx): string {
+  const parts: string[] = []
+  if (ctx.numTotals.length) {
+    parts.push(
+      '<div class="stSub">' +
+        esc(tx('totals of your details')) +
+        '</div><div class="dtot">' +
+        ctx.numTotals
+          .map(
+            nt =>
+              '<div class="dti"><span>' +
+              esc(nt.label) +
+              '</span><b>' +
+              nt.total +
+              '</b><small>' +
+              nt.entries +
+              ' ' +
+              (nt.entries === 1 ? 'entry' : 'entries') +
+              '</small></div>',
+          )
+          .join('') +
+        '</div>',
+    )
+  }
+  if (ctx.used.length) parts.push(table(ctx.st))
+  if (ctx.used.length || ctx.hasAnyCoffee || ctx.allEvs.length) {
+    parts.push(
+      '<div class="opts stExports">' +
+        '<button type="button" id="stCsv">' +
+        esc(sl('Export history (CSV)')) +
+        '<small>' +
+        esc(sl('Excel-ready, UTF-8 with Japanese support')) +
+        '</small></button>' +
+        '<button type="button" id="stCofCsv">' +
+        esc(sl('Export coffee (CSV)')) +
+        '<small>' +
+        esc(sl('all logged cups, cafés and spend')) +
+        '</small></button>' +
+        (ctx.used.length
+          ? '<button type="button" id="stOut">' +
+            tx('Export these days (.doneby.json)') +
+            '<small>' +
+            tx('plan, log and activities, for an AI or a backup') +
+            '</small></button>'
+          : '') +
+        '</div>',
+    )
+  }
+  return (
+    '<details class="stMore"><summary>' +
+    esc(tx('Details and export')) +
+    '</summary><div class="stMoreBody">' +
+    parts.join('') +
+    '</div></details>'
+  )
+}
+
+// =========================================================================
+// DETAIL VIEW: one thing at a time — focused chart & breakdown
+// =========================================================================
+
+function drawDetail(ctx: StatsCtx, id: StatsCardId) {
+  const titleKey = CARD_DEFS.find(c => c[0] === id)?.[1] || 'Stats'
+  let body = ''
+  if (id === 'clock') body = clockDetail(ctx.heatmap)
+  else if (id === 'activity') body = activityDetail(ctx.sparks, ctx.timedDetails)
+  else if (id === 'streaks') body = streaksDetail(ctx)
+  else if (id === 'accuracy') body = accuracyDetail(ctx.lates, ctx.st.days)
+  else if (id === 'planVsActual') body = pvaDetail(ctx.pva)
+
+  el!.innerHTML =
+    '<div class="stw"><header class="sth stDetHead">' +
+    '<button type="button" class="stBackBtn" id="stBackBtn">‹ ' +
+    esc(tx('Back to Stats')) +
+    '</button>' +
+    rangeChipsHtml() +
+    '</header>' +
+    '<div class="stDetTitle"><h3>' +
+    esc(tx(titleKey)) +
+    '</h3></div>' +
+    body +
+    '</div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
+
+  const back = el!.querySelector<HTMLButtonElement>('#stBackBtn')
+  if (back)
+    back.onclick = () => {
+      activeDetail = null
+      draw()
+    }
+  bindRangeChips()
+  bindTips()
+}
+
+function clockDetail(hm: HourlyHeatmap): string {
+  if (hm.totalMinutes <= 0) return card(tx('0 to 24 hour heat map'), notEnough())
+  const partLabel: Record<HourlyHeatmap['parts'][number]['key'], string> = {
+    morning: tx('Morning'),
+    afternoon: tx('Afternoon'),
+    evening: tx('Evening'),
+    night: tx('Night'),
+  }
+  const partRange: Record<HourlyHeatmap['parts'][number]['key'], string> = {
+    morning: '06–12',
+    afternoon: '12–18',
+    evening: '18–24',
+    night: '00–06',
+  }
+  const grid =
+    '<div class="hmGrid" role="list" aria-label="' +
+    esc(tx('0 to 24 hour heat map')) +
+    '">' +
+    hm.hours
+      .map(b => {
+        const tip =
+          b.minutes > 0
+            ? tx('{h}:00 · {t}', { h: pad2(b.hour), t: hmin(b.minutes) })
+            : tx('{h}:00 · quiet', { h: pad2(b.hour) })
+        const peak = hm.peakHour === b.hour ? ' peak' : ''
+        return (
+          '<div class="hmTile lvl-' +
+          b.level +
+          peak +
+          '" role="listitem" tabindex="0" data-tip="' +
+          esc(fmtHour(b.hour) + '|' + (b.minutes > 0 ? hmin(b.minutes) : tx('nothing'))) +
+          '" aria-label="' +
+          esc(tip) +
+          '"><b>' +
+          pad2(b.hour) +
+          '</b><i>' +
+          (b.minutes > 0 ? hmin(b.minutes) : '·') +
+          '</i></div>'
+        )
+      })
+      .join('') +
+    '</div>'
+  const legend =
+    '<div class="hmLeg"><span>' +
+    esc(tx('less')) +
+    '</span><i class="lvl-0"></i><i class="lvl-1"></i><i class="lvl-2"></i><i class="lvl-3"></i><i class="lvl-4"></i><span>' +
+    esc(tx('high')) +
+    '</span></div>'
+  const peakBanner = hm.peakWindow
+    ? '<div class="stHeroLine"><b>' +
+      fmtHour(hm.peakWindow.start) +
+      '–' +
+      fmtHour(hm.peakWindow.end) +
+      '</b><span>' +
+      esc(tx('Your peak hours')) +
+      ' · ' +
+      hmin(hm.peakWindow.minutes) +
+      '</span></div>'
+    : ''
+  const blocks =
+    '<div class="hmParts">' +
+    hm.parts
+      .map(
+        p =>
+          '<div class="hmPart"><span>' +
+          esc(partLabel[p.key]) +
+          ' <small>' +
+          partRange[p.key] +
+          '</small></span><b>' +
+          p.pct +
+          '%</b><em>' +
+          (p.minutes > 0 ? hmin(p.minutes) : '–') +
+          '</em></div>',
+      )
+      .join('') +
+    '</div>'
+  return card(tx('0 to 24 hour heat map'), peakBanner + grid + legend + blocks)
+}
+
+function sparkBarsHtml(s: ActivitySpark, maxSlots: number): string {
+  const pts = bucketPoints(s.points, maxSlots)
+  const maxV = Math.max(1, ...pts.map(p => (p.minutes > 0 ? p.minutes : p.done)))
+  return (
+    '<span class="spBars">' +
+    pts
+      .map(p => {
+        const val = p.minutes > 0 ? p.minutes : p.done
+        const h = val > 0 ? Math.max(18, Math.round((val / maxV) * 100)) : 8
+        const cls = val > 0 ? 'spBar on' : 'spBar'
+        return '<i class="' + cls + '" style="height:' + h + '%"></i>'
+      })
+      .join('') +
+    '</span>'
+  )
+}
+
+function bucketPoints(
+  points: ActivitySpark['points'],
+  maxSlots: number,
+): { label: string; minutes: number; done: number }[] {
+  if (!points.length) return []
+  if (points.length <= maxSlots) {
+    return points.map(p => ({ label: short(p.date), minutes: p.minutes, done: p.done }))
+  }
+  const size = Math.ceil(points.length / maxSlots)
+  const out: { label: string; minutes: number; done: number }[] = []
+  for (let i = 0; i < points.length; i += size) {
+    const slice = points.slice(i, i + size)
+    const label =
+      slice.length > 1
+        ? short(slice[0].date) + '–' + short(slice[slice.length - 1].date)
+        : short(slice[0].date)
+    out.push({
+      label,
+      minutes: slice.reduce((a, x) => a + x.minutes, 0),
+      done: slice.reduce((a, x) => a + x.done, 0),
+    })
+  }
+  return out
+}
+
+function activityDetail(sparks: ActivitySpark[], timedDetails: Group[]): string {
+  if (!sparks.length) return card(tx('Small graphs per activity'), notEnough())
+  const grid =
+    '<div class="spGrid">' +
+    sparks
+      .slice(0, 16)
+      .map(s => {
+        const pts = bucketPoints(s.points, 20)
+        const maxV = Math.max(1, ...pts.map(p => (p.minutes > 0 ? p.minutes : p.done)))
+        const cols = pts
+          .map(p => {
+            const val = p.minutes > 0 ? p.minutes : p.done
+            const h = val > 0 ? Math.max(14, Math.round((val / maxV) * 100)) : 6
+            const tip =
+              s.label +
+              ' · ' +
+              p.label +
+              '|' +
+              (p.minutes > 0 ? hmin(p.minutes) : p.done > 0 ? tx('{n} done', { n: p.done }) : tx('nothing'))
+            return (
+              '<span class="spCol" tabindex="0" data-tip="' +
+              esc(tip) +
+              '"><i class="' +
+              (val > 0 ? 'on' : '') +
+              '" style="height:' +
+              h +
+              '%"></i></span>'
+            )
+          })
+          .join('')
+        const meta =
+          (s.minutes > 0 ? hmin(s.minutes) + ' · ' : '') +
+          tx('{n} done', { n: s.done }) +
+          ' · ' +
+          tx(s.days === 1 ? '{n} day' : '{n} days', { n: s.days })
+        return (
+          '<article class="spCard">' +
+          '<div class="spHead"><b>' +
+          esc(s.label) +
+          '</b><span>' +
+          esc(meta) +
+          '</span></div>' +
+          '<div class="spChart" aria-label="' +
+          esc(s.label) +
+          '">' +
+          cols +
+          '</div>' +
+          '</article>'
+        )
+      })
+      .join('') +
+    '</div>'
+  const detailsBlock = timedDetails.length
+    ? card(tx('by detail · the book, the project…'), bars(timedDetails))
+    : ''
+  return card(tx('Small graphs per activity'), grid) + detailsBlock
+}
+
+function streaksDetail(ctx: StatsCtx): string {
+  const streakPart = ctx.streaks.activeDays > 0 ? streaksBody(ctx.map, ctx.streaks) : notEnough()
+  const dailyPart =
+    ctx.timedDays > 0
+      ? card(
+          tx('Daily time'),
+          perDay(ctx.st.days) + (ctx.ins.patterns.length ? insightsSection(ctx.ins) : ''),
+        )
+      : ''
+  return card(tx('Streaks'), streakPart) + dailyPart
+}
+
+function accuracyDetail(lates: DayStat[], daysArr: DayStat[]): string {
+  if (lates.length < 2) return card(tx('Done-by accuracy'), notEnough())
+  const onTime = lates.filter(d => Math.abs(d.late!) <= 10).length
+  const early = lates.filter(d => d.late! < -10).length
+  const over = lates.filter(d => d.late! > 10).length
+  const body =
+    '<div class="stAccSum">' +
+    '<span>' +
+    esc(tx('On time')) +
+    ': <b>' +
+    onTime +
+    '</b></span><span>' +
+    esc(tx('Early')) +
+    ': <b>' +
+    early +
+    '</b></span><span>' +
+    esc(tx('Late')) +
+    ': <b>' +
+    over +
+    '</b></span></div>' +
+    lateChart(daysArr)
+  return card(tx('Done-by accuracy'), body)
+}
+
+function pvaDetail(rows: PlanVsActualRow[]): string {
+  if (!rows.length) return card(tx('Planned vs actual'), notEnough())
+  return card(tx('Planned vs actual'), planVsActualChart(rows))
+}
+
+function bindExports(ctx: StatsCtx) {
   const out = el!.querySelector<HTMLElement>('#stOut')
   if (out)
     out.onclick = async () => {
-      const ds = dates.map(d => map.get(d)).filter((d): d is Day => !!d)
+      const ds = ctx.dates.map(d => ctx.map.get(d)).filter((d): d is Day => !!d)
       if (
         await downloadText(
-          'doneby ' + (dates[0] || DATE) + ' to ' + DATE + '.doneby.json',
+          'doneby ' + (ctx.dates[0] || DATE) + ' to ' + DATE + '.doneby.json',
           JSON.stringify(allFile(ds), null, 2),
         )
       )
@@ -350,8 +792,8 @@ function draw() {
   const csvBtn = el!.querySelector<HTMLElement>('#stCsv')
   if (csvBtn)
     csvBtn.onclick = async () => {
-      const ds = dates.map(d => map.get(d)).filter((d): d is Day => !!d)
-      const evs = await listEvents(dates[0], dates[dates.length - 1])
+      const ds = ctx.dates.map(d => ctx.map.get(d)).filter((d): d is Day => !!d)
+      const evs = await listEvents(ctx.dates[0], ctx.dates[ctx.dates.length - 1])
       if (
         await downloadText('doneby-history-' + DATE + '.csv', historyCsv(ds, evs), 'text/csv;charset=utf-8')
       )
@@ -360,12 +802,11 @@ function draw() {
   const cofBtn = el!.querySelector<HTMLElement>('#stCofCsv')
   if (cofBtn)
     cofBtn.onclick = async () => {
-      const ds = dates.map(d => map.get(d)).filter((d): d is Day => !!d)
-      const evs = await listEvents(dates[0], dates[dates.length - 1])
+      const ds = ctx.dates.map(d => ctx.map.get(d)).filter((d): d is Day => !!d)
+      const evs = await listEvents(ctx.dates[0], ctx.dates[ctx.dates.length - 1])
       if (await downloadText('doneby-coffee-' + DATE + '.csv', coffeeCsv(ds, evs), 'text/csv;charset=utf-8'))
         cofBtn.innerHTML = tx('Exported') + ' ' + PX_CHECK
     }
-  bindTips()
 }
 
 // Local trilingual strings for CSV exports & insights
@@ -520,8 +961,6 @@ function planVsActualChart(rows: PlanVsActualRow[]): string {
   )
 }
 
-const tile = (lab: string, v: string, sub: string) =>
-  '<div class="stile"><span>' + lab + '</span><b>' + esc(v) + '</b><small>' + esc(sub) + '</small></div>'
 const card = (titleText: string, body: string) =>
   '<section class="scard"><h3>' + esc(titleText) + '</h3>' + body + '</section>'
 const dlabel = (date: string) => {
@@ -834,12 +1273,12 @@ function bindTips() {
     const r = tip.getBoundingClientRect()
     tip.style.left = Math.min(innerWidth - r.width - 8, Math.max(8, x - r.width / 2)) + 'px'
     tip.style.top = Math.max(8, y - r.height - 12) + 'px'
-    el!.querySelectorAll('.on').forEach(n => n.classList.remove('on'))
-    t.classList.add('on')
+    el!.querySelectorAll('.on-tip').forEach(n => n.classList.remove('on-tip'))
+    t.classList.add('on-tip')
   }
   const hide = () => {
     tip.hidden = true
-    el!.querySelectorAll('.on').forEach(n => n.classList.remove('on'))
+    el!.querySelectorAll('.on-tip').forEach(n => n.classList.remove('on-tip'))
   }
   el!.querySelectorAll<HTMLElement>('[data-tip]').forEach(t => {
     t.onpointermove = e => show(t, e.clientX, e.clientY)

@@ -123,6 +123,208 @@ export interface PlanVsActualRow {
   diff: number
 }
 
+export interface HourBucket {
+  hour: number
+  minutes: number
+  count: number
+  level: 0 | 1 | 2 | 3 | 4
+}
+
+export interface DayPartTotal {
+  key: 'night' | 'morning' | 'afternoon' | 'evening'
+  minutes: number
+  pct: number
+}
+
+export interface HourlyHeatmap {
+  hours: HourBucket[]
+  totalMinutes: number
+  peakHour: number | null
+  peakWindow: { start: number; end: number; minutes: number } | null
+  parts: DayPartTotal[]
+}
+
+export interface ActivitySpark {
+  key: string
+  label: string
+  minutes: number
+  done: number
+  days: number
+  /** One point per date in the requested range, oldest first. */
+  points: { date: string; minutes: number; done: number }[]
+}
+
+/** Spread a [startMs, endMs] span across the 24 local hours of the day (0..23). */
+function addSpanToHours(mins: number[], counts: number[], startMs: number, endMs: number) {
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return
+  // Cap runaway sessions at 12 hours so a forgotten timer doesn't paint all 24h flat.
+  const clampedEnd = Math.min(endMs, startMs + 12 * 3600000)
+  const seen = new Set<number>()
+  let cur = startMs
+  while (cur < clampedEnd) {
+    const d = new Date(cur)
+    const h = d.getHours()
+    const nextHour = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h + 1, 0, 0, 0).getTime()
+    const segEnd = Math.min(clampedEnd, nextHour)
+    const segMin = (segEnd - cur) / 60000
+    if (segMin > 0) {
+      mins[h] += segMin
+      seen.add(h)
+    }
+    cur = segEnd
+  }
+  for (const h of seen) counts[h]++
+}
+
+/** 0 to 24 hour heat map of when recorded activity happens across the selected dates. */
+export function hourlyHeatmap(
+  dates: string[],
+  byDate: Map<string, Day>,
+  explicitEvents?: DayEvent[],
+): HourlyHeatmap {
+  const mins = Array<number>(24).fill(0)
+  const counts = Array<number>(24).fill(0)
+  const dateSet = new Set(dates)
+  const evs = (explicitEvents ?? eventsNow()).filter(e => dateSet.has(e.date))
+  const eventDates = new Set(evs.map(e => e.date))
+
+  for (const s of sessionsFrom(evs)) {
+    if (s.parent || !dateSet.has(s.date)) continue
+    addSpanToHours(mins, counts, s.start, s.end)
+  }
+
+  // Fallback for pre-record days (zero events on that date) using saved startAt/doneAt timestamps.
+  for (const date of dates) {
+    if (eventDates.has(date)) continue
+    const day = byDate.get(date)
+    if (!day || !usedDay(day)) continue
+    for (const item of day.items) {
+      if (item.draft || item.parent || isFreeTime(item)) continue
+      if (item.status !== 'done') continue
+      const end = item.doneAt
+      const start = item.startAt ?? (end ? end - Math.max(1, item.m) * 60000 : undefined)
+      if (start && end && end > start) addSpanToHours(mins, counts, start, end)
+    }
+  }
+
+  const rounded = mins.map(m => Math.round(m))
+  const maxMin = Math.max(0, ...rounded)
+  const totalMinutes = rounded.reduce((a, b) => a + b, 0)
+  const hours: HourBucket[] = rounded.map((m, hour) => {
+    let level: 0 | 1 | 2 | 3 | 4 = 0
+    if (m > 0 && maxMin > 0) {
+      const r = m / maxMin
+      level = r >= 0.75 ? 4 : r >= 0.45 ? 3 : r >= 0.2 ? 2 : 1
+    }
+    return { hour, minutes: m, count: counts[hour], level }
+  })
+
+  let peakHour: number | null = null
+  if (maxMin > 0) {
+    for (const b of hours) {
+      if (peakHour === null || b.minutes > hours[peakHour].minutes) peakHour = b.hour
+    }
+  }
+
+  let peakWindow: { start: number; end: number; minutes: number } | null = null
+  if (totalMinutes > 0) {
+    let bestStart = 0
+    let bestSum = -1
+    for (let h = 0; h < 24; h++) {
+      const sum = rounded[h] + rounded[(h + 1) % 24] + rounded[(h + 2) % 24]
+      if (sum > bestSum) {
+        bestSum = sum
+        bestStart = h
+      }
+    }
+    if (bestSum > 0) peakWindow = { start: bestStart, end: (bestStart + 3) % 24, minutes: bestSum }
+  }
+
+  const sumRange = (a: number, b: number) => {
+    let s = 0
+    for (let h = a; h < b; h++) s += rounded[h]
+    return s
+  }
+  const rawParts: [DayPartTotal['key'], number][] = [
+    ['morning', sumRange(6, 12)],
+    ['afternoon', sumRange(12, 18)],
+    ['evening', sumRange(18, 24)],
+    ['night', sumRange(0, 6)],
+  ]
+  const parts: DayPartTotal[] = rawParts.map(([key, minutes]) => ({
+    key,
+    minutes,
+    pct: totalMinutes > 0 ? Math.round((minutes / totalMinutes) * 100) : 0,
+  }))
+
+  return { hours, totalMinutes, peakHour, peakWindow, parts }
+}
+
+/** Per-activity daily series across `dates`, for drawing small graphs per activity. */
+export function activitySeries(
+  dates: string[],
+  byDate: Map<string, Day>,
+  explicitEvents?: DayEvent[],
+): ActivitySpark[] {
+  let realByDateItem: Map<string, number> | undefined
+  if (explicitEvents) {
+    realByDateItem = new Map<string, number>()
+    for (const s of sessionsFrom(explicitEvents)) {
+      const k = s.date + '|' + s.itemId
+      realByDateItem.set(k, (realByDateItem.get(k) || 0) + s.minutes)
+    }
+  }
+  const idxOf = new Map(dates.map((d, i) => [d, i]))
+  const map = new Map<
+    string,
+    {
+      key: string
+      label: string
+      minutes: number
+      done: number
+      daySet: Set<string>
+      points: { date: string; minutes: number; done: number }[]
+    }
+  >()
+
+  const get = (key: string, label: string) => {
+    let row = map.get(key)
+    if (!row) {
+      row = {
+        key,
+        label,
+        minutes: 0,
+        done: 0,
+        daySet: new Set<string>(),
+        points: dates.map(date => ({ date, minutes: 0, done: 0 })),
+      }
+      map.set(key, row)
+    }
+    return row
+  }
+
+  for (const date of dates) {
+    const day = byDate.get(date)
+    if (!day || !usedDay(day)) continue
+    const di = idxOf.get(date)!
+    for (const { e, inside } of dayLog(day, realByDateItem, explicitEvents)) {
+      const s = inside ? 0 : spent(e)
+      if (!s && e.status !== 'done') continue
+      const row = get(e.module, e.name)
+      row.minutes += s
+      if (e.status === 'done') row.done++
+      row.daySet.add(date)
+      row.points[di].minutes += s
+      if (e.status === 'done') row.points[di].done++
+    }
+  }
+
+  return [...map.values()]
+    .map(({ daySet, ...rest }) => ({ ...rest, days: daySet.size }))
+    .filter(r => r.minutes > 0 || r.done > 0)
+    .sort((a, b) => b.minutes - a.minutes || b.done - a.done)
+}
+
 /** Compare planned vs actual measured minutes per activity (only entries with measured actualMinutes). */
 export function plannedVsActual(log: LogEntry[]): PlanVsActualRow[] {
   const by = new Map<string, PlanVsActualRow>()

@@ -6,7 +6,7 @@ import type { DayEvent } from '../src/core/events.ts'
 import type { Day, Item } from '../src/core/types.ts'
 
 const { addEvent } = (await import('../src/core/events.ts')) as typeof import('../src/core/events')
-const { computeStats, plannedVsActual, realTime } =
+const { computeStats, plannedVsActual, realTime, hourlyHeatmap, activitySeries } =
   (await import('../src/core/stats.ts')) as typeof import('../src/core/stats')
 const { computeInsights } = (await import('../src/core/insights.ts')) as typeof import('../src/core/insights')
 const { dayHeat, classifyCalendarDay } =
@@ -184,4 +184,167 @@ test('plannedVsActual compares measured actual minutes against planned minutes p
   assert.equal(rows[0].diff, 5)
   assert.equal(rows[1].key, 'walk')
   assert.equal(rows[1].diff, -5)
+})
+
+test('hourlyHeatmap buckets sessions across 0..23 hours and finds the peak window', () => {
+  const d1 = '2026-05-11'
+  const d2 = '2026-05-12'
+  const at1 = (h: number, m = 0) => new Date(2026, 4, 11, h, m).getTime()
+  const at2 = (h: number, m = 0) => new Date(2026, 4, 12, h, m).getTime()
+  const evs: DayEvent[] = [
+    {
+      id: 'h1',
+      v: 1,
+      at: at1(9, 30),
+      tz: 0,
+      date: d1,
+      device: 'pc',
+      type: 'started',
+      itemId: 'a',
+      activity: 'read',
+      name: 'Reading',
+    },
+    {
+      id: 'h2',
+      v: 1,
+      at: at1(10, 30),
+      tz: 0,
+      date: d1,
+      device: 'pc',
+      type: 'finished',
+      itemId: 'a',
+      activity: 'read',
+      name: 'Reading',
+    },
+    {
+      id: 'h3',
+      v: 1,
+      at: at2(10, 0),
+      tz: 0,
+      date: d2,
+      device: 'pc',
+      type: 'started',
+      itemId: 'b',
+      activity: 'code',
+      name: 'Coding',
+    },
+    {
+      id: 'h4',
+      v: 1,
+      at: at2(10, 45),
+      tz: 0,
+      date: d2,
+      device: 'pc',
+      type: 'finished',
+      itemId: 'b',
+      activity: 'code',
+      name: 'Coding',
+    },
+  ]
+  const day1: Day = { date: d1, startedAt: at1(9, 30), coffee: [], items: [task('a', 60)] }
+  const day2: Day = { date: d2, startedAt: at2(10, 0), coffee: [], items: [task('b', 45)] }
+  const hm = hourlyHeatmap(
+    [d1, d2],
+    new Map([
+      [d1, day1],
+      [d2, day2],
+    ]),
+    evs,
+  )
+  assert.equal(hm.hours.length, 24)
+  assert.equal(hm.hours[9].minutes, 30)
+  assert.equal(hm.hours[10].minutes, 75)
+  assert.equal(hm.peakHour, 10)
+  assert.equal(hm.hours[10].level, 4)
+  assert.equal(hm.totalMinutes, 105)
+  assert.equal(hm.parts.find(p => p.key === 'morning')?.pct, 100)
+})
+
+test('activitySeries produces per-day points for each active activity', () => {
+  const d1 = '2026-05-11'
+  const d2 = '2026-05-12'
+  const at1 = (h: number, m = 0) => new Date(2026, 4, 11, h, m).getTime()
+  const at2 = (h: number, m = 0) => new Date(2026, 4, 12, h, m).getTime()
+  const evs: DayEvent[] = [
+    {
+      id: 's1',
+      v: 1,
+      at: at1(9, 0),
+      tz: 0,
+      date: d1,
+      device: 'pc',
+      type: 'started',
+      itemId: 'r1',
+      activity: 'read',
+      name: 'Reading',
+    },
+    {
+      id: 's2',
+      v: 1,
+      at: at1(9, 40),
+      tz: 0,
+      date: d1,
+      device: 'pc',
+      type: 'finished',
+      itemId: 'r1',
+      activity: 'read',
+      name: 'Reading',
+    },
+    {
+      id: 's3',
+      v: 1,
+      at: at2(18, 0),
+      tz: 0,
+      date: d2,
+      device: 'pc',
+      type: 'started',
+      itemId: 'w1',
+      activity: 'walk',
+      name: 'Walk',
+    },
+    {
+      id: 's4',
+      v: 1,
+      at: at2(18, 25),
+      tz: 0,
+      date: d2,
+      device: 'pc',
+      type: 'finished',
+      itemId: 'w1',
+      activity: 'walk',
+      name: 'Walk',
+    },
+  ]
+  const day1: Day = {
+    date: d1,
+    startedAt: at1(9, 0),
+    coffee: [],
+    items: [task('r1', 30, { k: 'read', t: 'Reading' })],
+  }
+  const day2: Day = {
+    date: d2,
+    startedAt: at2(18, 0),
+    coffee: [],
+    items: [task('w1', 25, { k: 'walk', t: 'Walk' })],
+  }
+  const series = activitySeries(
+    [d1, d2],
+    new Map([
+      [d1, day1],
+      [d2, day2],
+    ]),
+    evs,
+  )
+  assert.equal(series.length, 2)
+  assert.equal(series[0].key, 'read')
+  assert.equal(series[0].minutes, 40)
+  assert.deepEqual(
+    series[0].points.map(p => p.minutes),
+    [40, 0],
+  )
+  assert.equal(series[1].key, 'walk')
+  assert.deepEqual(
+    series[1].points.map(p => p.minutes),
+    [0, 25],
+  )
 })
