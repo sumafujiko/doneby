@@ -1,7 +1,8 @@
-// The "Add something" sheet.
+// The Add sheet: "What do you want to do?" and one box. Typing asks how long; below are things to pick instead. Size and
+// the rest are details nobody has to touch.
 import type { Module } from '../../core/format'
 import type { CardTpl, Size } from '../../core/types'
-import { CATS, DEF, EXTRAS, GAPS, GENERAL, MINS, RESTS } from '../../core/content'
+import { DEF, EXTRAS, GAPS, GENERAL, MINS, RESTS } from '../../core/content'
 import {
   deriveRecent,
   filterActivities,
@@ -16,15 +17,15 @@ import { S } from '../../core/state'
 import { listDays, save, saveSet } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { esc, q } from '../../core/util'
+import { parseQuick } from '../../core/quick'
 import { moduleTemplate, userModule, userModules } from '../../core/modules'
 import { CORE_ID_SET, TYPE_META, coreModules } from '../taskMeta'
 import { pastePlan, readClip } from '../io/io'
 import { openModule, openModules } from '../modules/modules'
 import { openPlans } from '../plans/plans'
 import { closePopover, openPopover, visibleAnchor } from './popover'
-import { bindPressGroup, bindSheetTabs, chipRow, closeSheet, sheet, stepper } from './sheet'
+import { bindPressGroup, chipRow, closeSheet, sheet, stepper } from './sheet'
 import { t as label, tx } from '../settings/lang'
-import { emptyHTML } from '../../fx/empty'
 
 const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'extra big' }
 const SIZE_HINT: Record<Size, string> = {
@@ -148,18 +149,16 @@ function sizedTemplate(t: CardTpl, w: Size): CardTpl {
   return o
 }
 
-function addTileHTML(x: CardTpl, i: number, w: Size, onDay?: Set<string>, favSet?: Set<string>) {
-  const v = x
-  const tp = v.type || (v.goal ? 'counter' : v.reps ? 'sets' : 'timer')
+const ownW = (t: CardTpl): Size => t.w || 'mid'
+
+function addTileHTML(x: CardTpl, i: number, onDay?: Set<string>, favSet?: Set<string>) {
+  const tp = x.type || (x.goal ? 'counter' : x.reps ? 'sets' : 'timer')
   const mark = TYPE_META[tp]?.mark || ''
   const id = templateId(x)
   const already = onDay?.has(keyOf(x)) || onDay?.has(id)
   const isFav = !!favSet?.has(id)
-  const off = !sizeAllowsReps(w) && needsReps(x)
   return (
-    '<div class="tile' +
-    (off ? ' off' : '') +
-    '" data-i="' +
+    '<div class="tile" data-i="' +
     i +
     '" data-aid="' +
     esc(id) +
@@ -167,14 +166,13 @@ function addTileHTML(x: CardTpl, i: number, w: Size, onDay?: Set<string>, favSet
     tp +
     '"><button type="button" class="ta" data-i="' +
     i +
-    '"' +
-    (off ? ' disabled' : '') +
-    '><b>' +
+    '"><b>' +
     (x.ic ? esc(x.ic) + ' ' : '') +
     esc(x.t) +
     (already ? ' <em class="ton">' + tx('on day') + '</em>' : '') +
     '</b><span class="tl">' +
-    (off ? tx('has sets: needs medium or big') : (mark ? mark + ' ' : '') + lenAtSize(x, w)) +
+    (mark ? mark + ' ' : '') +
+    lenAtSize(x, ownW(x)) +
     '</span></button>' +
     '<button type="button" class="tfav' +
     (isFav ? ' on' : '') +
@@ -197,182 +195,124 @@ function addTileHTML(x: CardTpl, i: number, w: Size, onDay?: Set<string>, favSet
   )
 }
 
+/** Things to pick: while typing what matches, else favourites, recent, yours, and the rest by kind. */
 function buildLibraryListHTML(
   pool: CardTpl[],
   gen: CardTpl[],
-  w: Size,
+  yours: CardTpl[],
   onDay: Set<string>,
   query: string,
-  groupFilter: string,
 ): string {
   const indexById = new Map<string, number>()
   pool.forEach((t, idx) => indexById.set(templateId(t), idx))
   const favIds = S.set.favs || []
   const favSet = new Set(favIds)
-  const tile = (t: CardTpl) => addTileHTML(t, indexById.get(templateId(t))!, w, onDay, favSet)
+  const tiles = (l: CardTpl[]) =>
+    '<div class="tiles">' +
+    l.map(t => addTileHTML(t, indexById.get(templateId(t))!, onDay, favSet)).join('') +
+    '</div>'
+  const byId = (ids: string[]) =>
+    ids.map(id => pool.find(t => templateId(t) === id)).filter((x): x is CardTpl => !!x)
+  const section = (name: string, l: CardTpl[]) =>
+    l.length ? '<div class="lab libSec">' + name + '</div>' + tiles(l) : ''
 
-  const qText = query.trim()
-  if (qText) {
-    const hits = filterActivities(
-      pool,
-      templateId,
-      t => t.t,
-      qText,
-      undefined,
-      t => t.d,
-    )
-    if (!hits.length) {
-      return emptyHTML('find', tx('No match'))
-    }
-    return '<div class="tiles">' + hits.map(tile).join('') + '</div>'
+  if (query) {
+    const hits = matching(pool, query)
+    return section(esc(tx('or one of these')), hits)
   }
-
-  let html = ''
-  if (groupFilter === 'all') {
-    const favItems = favIds.map(id => pool.find(t => templateId(t) === id)).filter((x): x is CardTpl => !!x)
-    if (favItems.length) {
-      html +=
-        '<div class="lab libSec">★ ' +
-        esc(tx('Favourites')) +
-        '</div><div class="tiles">' +
-        favItems.map(tile).join('') +
-        '</div>'
-    }
-    const recentIds = deriveRecent(S.set.recent, listDays(), 6)
-    const recentItems = recentIds
-      .map(id => pool.find(t => templateId(t) === id))
-      .filter((x): x is CardTpl => !!x)
-    if (recentItems.length) {
-      html +=
-        '<div class="lab libSec">' +
-        esc(tx('Recent')) +
-        '</div><div class="tiles">' +
-        recentItems.map(tile).join('') +
-        '</div>'
-    }
-    const grouped = groupActivities(gen, templateId)
-    for (const g of grouped) {
-      html +=
-        '<div class="lab libSec">' +
-        esc(tx(g.group)) +
-        '</div><div class="tiles">' +
-        g.items.map(tile).join('') +
-        '</div>'
-    }
-  } else {
-    const filtered = filterActivities(gen, templateId, t => t.t, '', groupFilter)
-    html += '<div class="tiles">' + filtered.map(tile).join('') + '</div>'
-  }
-  return html
+  return (
+    section('★ ' + esc(tx('Favourites')), byId(favIds)) +
+    section(esc(tx('Recent')), byId(deriveRecent(S.set.recent, listDays(), 6))) +
+    section(esc(tx('your activities')), yours) +
+    groupActivities(gen, templateId)
+      .map(g => section(esc(tx(g.group)), g.items))
+      .join('')
+  )
 }
 
-function addSheetHTML(
-  activeTab: 'general' | 'create',
-  w: Size,
-  pool: CardTpl[],
-  gen: CardTpl[],
-  yours: CardTpl[],
-  onDay: Set<string>,
-) {
-  const favSet = new Set(S.set.favs || [])
-  const indexById = new Map<string, number>()
-  pool.forEach((t, idx) => indexById.set(templateId(t), idx))
+const matching = (pool: CardTpl[], query: string) =>
+  filterActivities(
+    pool,
+    templateId,
+    t => t.t,
+    query,
+    undefined,
+    t => t.d,
+  )
+
+/** How long: the usual lengths, or as long as it takes (0). */
+const LENGTHS = [10, 15, 30, 45, 60, 90, 0]
+const SIZES: Size[] = ['minor', 'mid', 'major', 'xl']
+
+/**
+ * What was typed as a template: "Dentist 15:00" and "Call the bank 10 min" work too. The name of something you already
+ * have is that activity, with its own length unless one was picked (`m`, 0 = as long as it takes).
+ */
+export function typedTask(
+  text: string,
+  o: { m?: number; w?: Size } = {},
+): { tpl: CardTpl; at?: string } | null {
+  const p = parseQuick(text, false)
+  if (!p) return null
+  const { gen, mods, lib } = addChoices(),
+    known = gen.concat(mods, lib).find(t => t.t.trim().toLowerCase() === p.t.toLowerCase()),
+    m = o.m ?? p.m,
+    tpl: CardTpl = known
+      ? sizedTemplate(known, o.w || ownW(known))
+      : { t: p.t, m: 30, w: o.w || 'mid', ic: '' }
+  if (m === 0) tpl.kind = 'open'
+  else if (m) {
+    tpl.m = m
+    tpl.kind = 'clock'
+  }
+  if (p.reps && sizeAllowsReps(tpl.w!)) tpl.reps = p.reps
+  if (!known) {
+    // next time it is there to pick
+    S.set.lib = (S.set.lib || [])
+      .filter(x => typeof x === 'string' || x.t.toLowerCase() !== tpl.t.toLowerCase())
+      .concat([{ ...tpl }])
+    saveSet()
+    tpl.extra = true
+  }
+  return { tpl, at: p.at }
+}
+
+function addSheetHTML(pool: CardTpl[], gen: CardTpl[], yours: CardTpl[], onDay: Set<string>) {
+  const opt = (id: string, name: string, small: string) =>
+    '<button type="button" id="' + id + '">' + name + '<small>' + small + '</small></button>'
   return (
-    '<div class="addtabs" role="tablist" aria-label="' +
-    tx('Add activity') +
-    '">' +
-    '<button role="tab" id="atGen" data-tab="general" aria-selected="' +
-    (activeTab === 'general') +
-    '" aria-controls="apGen" tabindex="' +
-    (activeTab === 'general' ? 0 : -1) +
-    '">' +
-    tx('General') +
-    '</button>' +
-    '<button role="tab" id="atOwn" data-tab="create" aria-selected="' +
-    (activeTab === 'create') +
-    '" aria-controls="apOwn" tabindex="' +
-    (activeTab === 'create' ? 0 : -1) +
-    '">' +
-    tx('Create your own') +
-    '</button>' +
+    '<form class="adQ" id="adQ" novalidate><label for="cT">' +
+    esc(tx('What do you want to do?')) +
+    '</label><input id="cT" type="text" autocomplete="off" enterkeyhint="done" placeholder="' +
+    esc(tx('e.g. Water the plants')) +
+    '"><div id="adHow" hidden><div class="lab">' +
+    esc(tx('How long?')) +
     '</div>' +
-    '<div class="lab">' +
-    tx('1 · size') +
+    chipRow('cLen', LENGTHS, 30, v => (v ? tx('{n} min', { n: v }) : tx('as long as it takes'))) +
+    '<details class="addMore"><summary>' +
+    esc(tx('More details')) +
+    '</summary><div class="adDet"><label class="fld">' +
+    esc(tx('Minutes')) +
+    ' <input id="cM" type="number" inputmode="numeric" min="1" step="5" value="30"></label><div class="lab">' +
+    esc(tx('size')) +
     '</div>' +
-    chipRow('aW', ['minor', 'mid', 'major', 'xl'], w, v => tx(SIZE_LAB[v as Size])) +
+    chipRow('aW', SIZES, 'mid', v => tx(SIZE_LAB[v as Size])) +
     '<p class="hint" id="aWh">' +
-    tx(SIZE_HINT.mid) +
-    '</p>' +
-    '<div class="addpanel" role="tabpanel" id="apGen" aria-labelledby="atGen"' +
-    (activeTab === 'general' ? '' : ' hidden') +
-    '>' +
-    '<div class="libSearch"><input type="search" id="aSearch" placeholder="' +
-    esc(tx('Search activities…')) +
-    '" aria-label="' +
-    esc(tx('Search activities')) +
-    '" autocomplete="off"></div>' +
-    '<div class="libCats" id="aCats" role="group" aria-label="' +
-    esc(tx('Activity groups')) +
-    '">' +
-    '<button type="button" data-g="all" aria-pressed="true">' +
-    esc(tx('All')) +
-    '</button>' +
-    CATS.map(
-      ([g]) =>
-        '<button type="button" data-g="' + esc(g) + '" aria-pressed="false">' + esc(tx(g)) + '</button>',
-    ).join('') +
-    '</div>' +
-    '<div id="aLibList">' +
-    buildLibraryListHTML(pool, gen, w, onDay, '', 'all') +
-    '</div>' +
-    '<div class="opts"><button class="p" id="cCustom">' +
-    tx('+ Create custom activity') +
-    '<small>' +
-    tx('name, icon, length and sets · saved to your activities') +
-    '</small></button><button id="cGrp">' +
-    '◫ ' +
-    tx('Drop a group or saved plan') +
-    '<small>' +
-    tx('e.g. Morning routine, Focus block, or your saved plans') +
-    '</small></button><button id="cImp">' +
-    tx('Paste a plan from an AI') +
-    '<small>' +
-    tx('a .doneby.json file or its text') +
-    '</small></button></div></div>' +
-    '<div class="addpanel" role="tabpanel" id="apOwn" aria-labelledby="atOwn"' +
-    (activeTab === 'create' ? '' : ' hidden') +
-    '><div class="opts"><button class="p" id="cNewMod">' +
-    tx('+ New activity') +
-    '<small>' +
-    tx('set icon, length, sets, details to track & quick links') +
-    '</small></button></div>' +
-    '<div class="lab">' +
-    tx('your activities') +
-    '</div>' +
-    (yours.length
-      ? '<div class="tiles">' +
-        yours.map(x => addTileHTML(x, indexById.get(templateId(x))!, w, onDay, favSet)).join('') +
-        '</div>'
-      : '<p class="hint">' + tx('Activities you create or tasks you add below appear here.') + '</p>') +
-    '<div class="lab">' +
-    tx('quick one-off activity') +
-    '</div><div class="fld"><input id="cT" placeholder="' +
-    tx('Name') +
-    '" aria-label="' +
-    tx('Activity name') +
-    '"><input id="cM" type="number" inputmode="numeric" value="30" min="1" step="5" aria-label="' +
-    tx('Minutes') +
-    '"><span aria-hidden="true">' +
-    tx('min') +
-    '</span></div>' +
-    '<div class="opts"><button class="p" id="cA">' +
-    tx('Add to {day}', { day: tx(dayWord()) }) +
-    '</button><button id="cAllMods">' +
-    tx('Edit all activities') +
-    '<small>' +
-    tx('built-in and yours, export or import') +
-    '</small></button></div></div>' +
-    '<div class="opts"><button id="cx">' +
+    esc(tx(SIZE_HINT.mid)) +
+    '</p></div></details><button type="submit" class="p" id="cA">' +
+    esc(tx('Add to {day}', { day: tx(dayWord()) })) +
+    '</button></div></form><div id="aLibList">' +
+    buildLibraryListHTML(pool, gen, yours, onDay, '') +
+    '</div><div class="opts">' +
+    opt(
+      'cGrp',
+      '◫ ' + tx('Drop a group or saved plan'),
+      tx('e.g. Morning routine, Focus block, or your saved plans'),
+    ) +
+    opt('cNewMod', tx('+ New activity'), tx('set icon, length, sets, details to track & quick links')) +
+    opt('cAllMods', tx('Edit all activities'), tx('built-in and yours, export or import')) +
+    opt('cImp', tx('Paste my plan'), tx('when your AI has given you one')) +
+    '<button type="button" id="cx">' +
     tx('Cancel') +
     '</button></div>'
   )
@@ -391,7 +331,7 @@ function renderTileDetails(
   root.querySelector('.tdet')?.remove()
   root.querySelectorAll('.tx').forEach(x => x.setAttribute('aria-expanded', 'false'))
   const el = anchorTile || q('.tile[data-i="' + i + '"]', root)
-  if (!el || el.classList.contains('off')) return
+  if (!el) return
   const cfg = sizedTemplate(t, w)
   const modId = templateId(t)
   const len = stepper(tx(cfg.reps ? 'each set' : 'length'), cfg.m, MINS, 1, tx('min'), v => (cfg.m = v))
@@ -409,9 +349,7 @@ function renderTileDetails(
   det.innerHTML =
     '<div class="tdh"><b>' +
     esc(t.t) +
-    '</b><span>' +
-    tx(SIZE_LAB[w]) +
-    '</span></div>' +
+    '</b></div>' +
     (t.d ? '<p class="hint">' + esc(t.d) + '</p>' : '') +
     '<div id="tdL">' +
     len.h +
@@ -429,7 +367,13 @@ function renderTileDetails(
       : '<p class="hint">' + tx('small: one task, no sets') + '</p>') +
     '<div id="tdB">' +
     brk.h +
-    '</div><div class="tdBtns"><button type="button" class="p" id="tdA">' +
+    '</div><div class="lab">' +
+    tx('size') +
+    '</div>' +
+    chipRow('tdW', needsReps(t) ? SIZES.slice(1) : SIZES, w, v => tx(SIZE_LAB[v as Size])) +
+    '<p class="hint">' +
+    tx(SIZE_HINT[w]) +
+    '</p><div class="tdBtns"><button type="button" class="p" id="tdA">' +
     tx('Add {name}', { name: esc(t.t) }) +
     '</button>' +
     (!modId.startsWith('t:')
@@ -450,31 +394,18 @@ function renderTileDetails(
     },
     det,
   )
+  bindPressGroup(
+    '#tdW button',
+    b => {
+      renderTileDetails(root, { ...t, m: cfg.m }, i, b.dataset.v as Size, add, onEdit, el)
+      root.querySelector<HTMLElement>('#tdW [aria-pressed="true"]')?.focus({ preventScroll: true })
+    },
+    det,
+  )
   q('#tdA', det).onclick = () => add(cfg)
   const edBtn = det.querySelector<HTMLButtonElement>('#tdEdit')
   if (edBtn) edBtn.onclick = () => onEdit(modId)
   det.scrollIntoView({ block: 'nearest', behavior: S.RM ? 'auto' : 'smooth' })
-}
-
-function bindQuickOneOff(root: HTMLElement, getW: () => Size, add: (tpl: CardTpl) => void) {
-  q('#cA', root).onclick = () => {
-    const t = q<HTMLInputElement>('#cT', root).value.trim()
-    if (!t) {
-      q('#cT', root).focus()
-      return
-    }
-    const o: CardTpl = {
-      t,
-      m: Math.max(1, parseInt(q<HTMLInputElement>('#cM', root).value) || 30),
-      w: getW(),
-      ic: '',
-    }
-    S.set.lib = (S.set.lib || [])
-      .filter(x => typeof x === 'string' || x.t.toLowerCase() !== t.toLowerCase())
-      .concat([o])
-    saveSet()
-    add(Object.assign({ extra: true }, o))
-  }
 }
 
 function defaultAddAnchor(afterId?: string): HTMLElement | null {
@@ -492,19 +423,9 @@ function defaultAddAnchor(afterId?: string): HTMLElement | null {
   return visibleAnchor(document.getElementById('addBtn'))
 }
 
-/** The Add thinking-box: two tabs — General, and Create your own. With `afterId`, the new leaf goes right after that one. */
-export function openAdd(
-  afterId?: string,
-  anchorOrTab?: HTMLElement | 'general' | 'create' | null,
-  tabArg: 'general' | 'create' = 'general',
-) {
-  const initialTab: 'general' | 'create' =
-    anchorOrTab === 'general' || anchorOrTab === 'create' ? anchorOrTab : tabArg
-  const anchor =
-    anchorOrTab === undefined || anchorOrTab === 'general' || anchorOrTab === 'create'
-      ? defaultAddAnchor(afterId)
-      : visibleAnchor(anchorOrTab)
-
+/** The Add box. With `afterId`, the new leaf goes right after that one. */
+export function openAdd(afterId?: string, at?: HTMLElement | null) {
+  const anchor = at === undefined ? defaultAddAnchor(afterId) : visibleAnchor(at)
   const earlier = afterId === ADD_EARLIER
   addAt = pickedAt
   pickedAt = undefined
@@ -512,12 +433,8 @@ export function openAdd(
   const { gen, mods, lib, onDay } = addChoices()
   const yours = mods.concat(lib)
   const pool = gen.concat(yours)
-  // size comes first and applies to whatever is added: small = one task (no reps), medium, big (reps)
-  let w: Size = 'mid'
   let open: number | null = null
   let openTileEl: HTMLElement | null = null
-  let searchQuery = ''
-  let groupFilter = 'all'
   const label = addAt
     ? tx('Add at {t}', { t: hm(addAt) })
     : earlier
@@ -534,11 +451,15 @@ export function openAdd(
     width: 420,
     maxHeight: 580,
     className: 'addPop',
-    html: addSheetHTML(initialTab, w, pool, gen, yours, onDay),
+    html: addSheetHTML(pool, gen, yours, onDay),
   })
 
-  const add = (t: CardTpl) => {
+  const add = (t: CardTpl, clock?: string) => {
     const it = addTemplate(t, afterId)
+    if (clock) {
+      it.at = atDate(clock, viewDate())
+      save()
+    }
     S.pendingRender = true
     closePopover()
     // show where it went: the end of the plan can be a long way down
@@ -549,117 +470,98 @@ export function openAdd(
         card.scrollIntoView({ block: 'center', behavior: S.RM ? 'auto' : 'smooth' })
     }, 280)
   }
+  const back = () => openAdd(afterId, anchor)
   const editActivity = (modId: string) => {
     closePopover(false)
-    openModule(modId, { afterId, onBack: () => openAdd(afterId, anchor, 'general') })
+    openModule(modId, { afterId, onBack: back })
   }
-  const openDetails = (i: number, tileEl?: HTMLElement | null) => {
-    open = i
-    openTileEl = tileEl || null
-    renderTileDetails(root, pool[i], i, w, add, editActivity, openTileEl)
-  }
-
-  const bindTiles = (scope: HTMLElement) => {
-    scope
-      .querySelectorAll<HTMLElement>('.tiles .ta')
-      .forEach(b => (b.onclick = () => add(sizedTemplate(pool[+b.dataset.i!], w))))
-    scope.querySelectorAll<HTMLElement>('.tiles .tx').forEach(
-      b =>
-        (b.onclick = () => {
-          const i = +b.dataset.i!
-          const tileEl = b.closest<HTMLElement>('.tile')
-          if (open === i && openTileEl === tileEl) {
-            root.querySelector('.tdet')?.remove()
-            b.setAttribute('aria-expanded', 'false')
-            open = null
-            openTileEl = null
-            return
-          }
-          openDetails(i, tileEl)
-        }),
-    )
-    scope.querySelectorAll<HTMLButtonElement>('.tiles .tfav').forEach(b => {
-      b.onclick = e => {
-        e.stopPropagation()
-        const id = b.dataset.aid!
-        S.set.favs = toggleFavourite(S.set.favs, id)
-        saveSet()
-        redrawLibrary()
-        // Sync star buttons on the "Create your own" tab too
-        const favSet = new Set(S.set.favs)
-        root.querySelectorAll<HTMLButtonElement>('#apOwn .tfav').forEach(btn => {
-          const on = favSet.has(btn.dataset.aid!)
-          btn.classList.toggle('on', on)
-          btn.setAttribute('aria-pressed', String(on))
-          btn.textContent = on ? '★' : '☆'
-        })
-      }
-    })
-  }
-
-  const redrawLibrary = () => {
-    const boxEl = q('#aLibList', root)
-    open = null
-    openTileEl = null
-    boxEl.innerHTML = buildLibraryListHTML(pool, gen, w, onDay, searchQuery, groupFilter)
-    bindTiles(boxEl)
-  }
-
-  bindSheetTabs<'general' | 'create'>(() => {
+  const closeDetails = () => {
     root.querySelector('.tdet')?.remove()
     root.querySelectorAll('.tx').forEach(x => x.setAttribute('aria-expanded', 'false'))
     open = null
     openTileEl = null
-  }, root)
+  }
 
-  /** Tiles follow the chosen size: reps only where the size has them; Reading needs medium or big. */
-  const paint = () => {
-    q('#aWh', root).textContent = tx(SIZE_HINT[w])
-    root.querySelectorAll<HTMLElement>('.tile').forEach(el => {
-      const t = pool[+el.dataset.i!],
-        off = !sizeAllowsReps(w) && needsReps(t)
-      el.classList.toggle('off', off)
-      q<HTMLButtonElement>('.ta', el).disabled = off
-      q('.tl', el).textContent = off ? tx('has sets: needs medium or big') : lenAtSize(t, w)
-    })
-    if (open != null && openTileEl?.isConnected) openDetails(open, openTileEl)
+  // ---- your own words ----
+  const inp = q<HTMLInputElement>('#cT', root),
+    how = q('#adHow', root),
+    mins = q<HTMLInputElement>('#cM', root)
+  let m: number | undefined, w: Size | undefined
+  const typed = () => inp.value.trim()
+  const list = q('#aLibList', root)
+  const redraw = () => {
+    closeDetails()
+    how.hidden = !typed()
+    list.innerHTML = buildLibraryListHTML(pool, gen, yours, onDay, typed())
+    bindTiles()
+  }
+  inp.oninput = redraw
+  const paintLen = () =>
+    root
+      .querySelectorAll<HTMLElement>('#cLen button')
+      .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v! === (m ?? 30))))
+  root.querySelectorAll<HTMLElement>('#cLen button').forEach(
+    b =>
+      (b.onclick = () => {
+        m = +b.dataset.v!
+        if (m) mins.value = String(m)
+        paintLen()
+      }),
+  )
+  mins.oninput = () => {
+    m = Math.max(1, parseInt(mins.value) || 30)
+    paintLen()
   }
   bindPressGroup(
     '#aW button',
     b => {
       w = b.dataset.v as Size
-      paint()
+      q('#aWh', root).textContent = tx(SIZE_HINT[w])
     },
     root,
   )
-
-  const searchInp = q<HTMLInputElement>('#aSearch', root)
-  searchInp.oninput = () => {
-    searchQuery = searchInp.value
-    redrawLibrary()
+  q<HTMLFormElement>('#adQ', root).onsubmit = e => {
+    e.preventDefault()
+    const r = typedTask(typed(), { m, w })
+    if (r) add(r.tpl, r.at)
+    else inp.focus()
   }
-  bindPressGroup(
-    '#aCats button',
-    b => {
-      groupFilter = b.dataset.g || 'all'
-      if (searchQuery) {
-        searchQuery = ''
-        searchInp.value = ''
-      }
-      redrawLibrary()
-    },
-    root,
-  )
 
-  bindTiles(root)
-  bindQuickOneOff(root, () => w, add)
+  // ---- or pick one ----
+  const bindTiles = () => {
+    list.querySelectorAll<HTMLElement>('.ta').forEach(
+      b =>
+        (b.onclick = () => {
+          const t = pool[+b.dataset.i!]
+          add(sizedTemplate(t, ownW(t)))
+        }),
+    )
+    list.querySelectorAll<HTMLElement>('.tile > .tx').forEach(
+      b =>
+        (b.onclick = () => {
+          const i = +b.dataset.i!
+          const tileEl = b.closest<HTMLElement>('.tile')
+          const same = open === i && openTileEl === tileEl
+          closeDetails()
+          if (same) return
+          open = i
+          openTileEl = tileEl
+          renderTileDetails(root, pool[i], i, ownW(pool[i]), add, editActivity, tileEl)
+        }),
+    )
+    list.querySelectorAll<HTMLButtonElement>('.tfav').forEach(b => {
+      b.onclick = e => {
+        e.stopPropagation()
+        S.set.favs = toggleFavourite(S.set.favs, b.dataset.aid!)
+        saveSet()
+        redraw()
+      }
+    })
+  }
+  bindTiles()
   q('#cNewMod', root).onclick = () => {
     closePopover(false)
-    openModule(undefined, { afterId, onBack: () => openAdd(afterId, anchor, 'create') })
-  }
-  q('#cCustom', root).onclick = () => {
-    closePopover(false)
-    openModule(undefined, { afterId, onBack: () => openAdd(afterId, anchor, 'general') })
+    openModule(undefined, { afterId, onBack: back })
   }
   q('#cAllMods', root).onclick = () => {
     closePopover(false)
@@ -672,4 +574,6 @@ export function openAdd(
     pastePlan(clip)
   }
   q('#cx', root).onclick = () => closePopover()
+  // on a phone the keyboard would cover the things to pick
+  if (!matchMedia('(pointer: coarse)').matches) inp.focus({ preventScroll: true })
 }

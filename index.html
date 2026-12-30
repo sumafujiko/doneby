@@ -133,13 +133,6 @@
       <section class="sec planSec">
         <div class="sh">
           <h3><span class="sl2">//</span> <span id="planH">plan</span></h3>
-          <span class="zoomSw" id="zoomSw" role="group" aria-label="Scale: activity, day, or 24 hours"
-            ><button class="pvBtn scaleBtn" data-z="fit">activity</button
-            ><button class="pvBtn scaleBtn" data-z="hour">day</button
-            ><button class="pvBtn scaleBtn" data-z="day">24h</button></span
-          ><button class="pvBtn freeSw" id="freeSw" aria-pressed="false" aria-label="Highlight free time">
-            free
-          </button>
           <small id="planN"></small>
           <button class="hdAdd" id="addBtn" aria-label="Add a task to this day">+ add</button>
         </div>
@@ -148,17 +141,13 @@
           <button type="button" class="date" id="date" title="Open calendar &amp; day history"></button>
           <button type="button" class="dayStep" id="dayNext">&#8250;</button>
           <button type="button" class="dayBackBtn" id="dayBackBtn" hidden>&#8593; Back to today</button>
-          <span class="zoomSw sideSw" id="sideSw" role="group" aria-label="How the tree looks on a phone"
-            ><button type="button" class="pvBtn" data-v="tree">tree</button
-            ><button type="button" class="pvBtn" data-v="compact">compact</button></span
-          >
           <button
             type="button"
             class="planMoreBtn"
             id="planMoreBtn"
             aria-haspopup="dialog"
             aria-expanded="false"
-            aria-label="More plan actions"
+            aria-label="More"
           >
             &#8943;
           </button>
@@ -215,7 +204,7 @@
           <div class="plW" id="plW">
             <ol id="plo"></ol>
             <div class="plQ">
-              <input id="plQ" placeholder="Task name" aria-label="Task name" />
+              <input id="plQ" placeholder="What do you want to do?" aria-label="What do you want to do?" />
               <div class="plQRow">
                 <button type="button" class="plQChip" id="plQLen" aria-label="Task length">30m</button>
                 <input type="time" class="plQTime" id="plQTime" aria-label="Optional start time" />

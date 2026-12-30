@@ -23,10 +23,16 @@ const SIZE_WORDS: Record<string, Size> = {
   a: 'xl',
 }
 
-export function parseQuick(text: string): Quick | null {
+/** `sizes` off: "big" and "small" stay part of the name ("Big shop"). */
+export function parseQuick(text: string, sizes = true): Quick | null {
   const out: Quick = { t: '' }
   const name: string[] = []
-  for (const raw of text.trim().split(/\s+/)) {
+  // "10 min" and "2 hours" are one word here
+  const words = text
+    .trim()
+    .replace(/(^|\s)(\d+)\s+(?:m|mins?|minutes?)(?=\s|$)/gi, '$1$2m')
+    .replace(/(^|\s)(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)(?=\s|$)/gi, '$1$2h')
+  for (const raw of words.split(/\s+/)) {
     const w = raw.toLowerCase()
     let m: RegExpMatchArray | null
     if ((m = w.match(/^@?(\d{1,2})[:.](\d{2})$/)) && +m[1] < 24 && +m[2] < 60)
@@ -39,8 +45,8 @@ export function parseQuick(text: string): Quick | null {
       out.m = Math.round(+m[1] * 60 + (m[2] ? +m[2] : 0))
     else if ((m = w.match(/^(\d+)(?:m|min|mins)$/))) out.m = +m[1]
     else if ((m = w.match(/^(\d+)x$/))) out.reps = +m[1]
-    else if (w.startsWith('#') && SIZE_WORDS[w.slice(1)]) out.w = SIZE_WORDS[w.slice(1)]
-    else if (['small', 'medium', 'big', 'anchor'].includes(w)) out.w = SIZE_WORDS[w]
+    else if (sizes && w.startsWith('#') && SIZE_WORDS[w.slice(1)]) out.w = SIZE_WORDS[w.slice(1)]
+    else if (sizes && ['small', 'medium', 'big', 'anchor'].includes(w)) out.w = SIZE_WORDS[w]
     else name.push(raw)
   }
   out.t = name.join(' ')

@@ -55,7 +55,29 @@ export function setZoomLevel(l: Level, onApply: () => void): void {
   if (!scaleState.anchor && wasAtNow && w !== null) jumpTo(w)
 }
 
-/** Bind `#zoomSw`, `#freeSw`, resize/ResizeObserver, Ctrl/Cmd+wheel, and mobile 2-finger pinch zoom. */
+let apply: () => void = () => {}
+/** The scale and free time switches, once the ⋯ menu has drawn them (head/planMenu.ts). */
+export function bindZoomSw(): void {
+  document.querySelectorAll<HTMLButtonElement>('#zoomSw button').forEach(b => {
+    b.onclick = () =>
+      b.getAttribute('aria-disabled') === 'true'
+        ? showNote(tx('Add a task first: this view shows tasks by their size'))
+        : setZoomLevel(b.dataset.z as Level, apply)
+  })
+  const fSw = document.getElementById('freeSw')
+  if (fSw)
+    fSw.onclick = () => {
+      const on = !freeShown()
+      S.set.freeView = on
+      S.set.freeOff = !on
+      saveSet()
+      paintZoomSw()
+      apply()
+    }
+  paintZoomSw()
+}
+
+/** Bind resize/ResizeObserver, Ctrl/Cmd+wheel, and mobile 2-finger pinch zoom. */
 export function bindZoomControls(onApply: () => void): void {
   const stepZoom = (deltaDir: 1 | -1, cx: number, cy: number) => {
     if (Date.now() - stepAt < ZOOM_DEBOUNCE_MS) return
@@ -68,22 +90,7 @@ export function bindZoomControls(onApply: () => void): void {
     setZoomLevel(LEVELS[i], onApply)
   }
 
-  document.querySelectorAll<HTMLButtonElement>('#zoomSw button').forEach(b => {
-    b.onclick = () =>
-      b.getAttribute('aria-disabled') === 'true'
-        ? showNote(tx('Add a task first: this view shows tasks by their size'))
-        : setZoomLevel(b.dataset.z as Level, onApply)
-  })
-  const fSw = document.getElementById('freeSw')
-  if (fSw)
-    fSw.onclick = () => {
-      const on = !freeShown()
-      S.set.freeView = on
-      S.set.freeOff = !on
-      saveSet()
-      paintZoomSw()
-      onApply()
-    }
+  apply = onApply
   paintZoomSw()
   bindSides(() => {
     invalidateHeadCache()

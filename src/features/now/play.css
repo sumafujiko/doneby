@@ -572,6 +572,26 @@
       sans-serif;
     letter-spacing: -0.3px;
   }
+  /* Edit, before the day has begun: the way on to Play */
+  .goPlay {
+    display: block;
+    min-height: 44px;
+    margin: 0 auto 8px;
+    padding: 0 20px;
+    border: 1px solid var(--acc);
+    background: none;
+    color: var(--ink);
+    font:
+      700 14px/1 'Space Grotesk',
+      sans-serif;
+    cursor: pointer;
+  }
+  .goPlay:hover,
+  .goPlay:focus-visible {
+    background: var(--acc);
+    color: var(--on);
+  }
+
   /* Magic Edit button & calm single-sheet flow */
   .focusSubRow {
     display: flex;

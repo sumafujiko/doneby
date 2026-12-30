@@ -16,3 +16,10 @@ test('just a name is fine; nothing but numbers is not a task', () => {
   assert.equal(parseQuick('45m 9:00'), null)
   assert.equal(parseQuick('   '), null)
 })
+
+test('lengths with a space, and sizes left in the name when asked', () => {
+  assert.deepEqual(parseQuick('ring the bank 10 min', false), { t: 'Ring the bank', m: 10 })
+  assert.deepEqual(parseQuick('Paint 2 hours', false), { t: 'Paint', m: 120 })
+  assert.deepEqual(parseQuick('Big shop', false), { t: 'Big shop' })
+  assert.deepEqual(parseQuick('Dentist 15:00', false), { t: 'Dentist', at: '15:00' })
+})

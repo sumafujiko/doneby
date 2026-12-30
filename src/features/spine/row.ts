@@ -655,10 +655,10 @@ export function rowHTML(
         tx('Edit {name}', { name: esc(title(it)) }) +
         ' (' +
         esc(tmTip) +
-        ')"><span class="icw">' +
-        (ic || '<span class="ic"></span>') +
-        COG +
-        '</span><span class="tn">' +
+        ')">' +
+        // only with an icon: an empty frame looks like a box to tick
+        (ic ? '<span class="icw">' + ic + COG + '</span>' : '') +
+        '<span class="tn">' +
         esc(info(it).t) +
         '</span></button>' +
         // the tag under the icon: hide empty "+ tag" when AI detail values are already shown

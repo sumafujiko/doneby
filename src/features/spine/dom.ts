@@ -30,11 +30,16 @@ export function syncSides() {
       b.setAttribute('aria-pressed', String(((b as HTMLElement).dataset.v === 'tree') === isWide())),
     )
 }
+let onSides: () => void = () => {}
 export function bindSides(onChange: () => void) {
+  onSides = onChange
   bigScreen().addEventListener('change', () => {
     syncSides()
     onChange()
   })
+}
+/** The two-sided / one-sided switch, once the ⋯ menu has drawn it (head/planMenu.ts). */
+export function bindSideSw() {
   document.querySelectorAll<HTMLElement>('#sideSw button').forEach(b => {
     b.onclick = () => {
       const v = b.dataset.v as 'tree' | 'compact'
@@ -42,9 +47,10 @@ export function bindSides(onChange: () => void) {
       S.set.phoneTree = v
       saveSet()
       syncSides()
-      onChange()
+      onSides()
     }
   })
+  syncSides()
 }
 
 /** Look up a rendered top-level spine row by item id. */

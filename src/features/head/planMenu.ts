@@ -1,0 +1,134 @@
+// The ⋯ menu beside the date in Edit: how the tree looks, and everything else that can be done with the plan. The
+// screen itself only keeps the Tree | List switch, the date and + add.
+import { D, hasPlan, isPlay, isViewingPast, isViewingToday, todo } from '../../core/plan'
+import { S, isListTab } from '../../core/state'
+import { $, esc } from '../../core/util'
+import { t, tx } from '../settings/lang'
+import { openReset } from '../settings/settings'
+import { ADD_EARLIER, openAdd } from '../sheets/add'
+import { closePopover, togglePopover } from '../sheets/popover'
+import { bindSideSw, isPhone } from '../spine/dom'
+import { bindZoomSw } from '../spine/zoom'
+
+let planMoreBound = false
+
+/** Clean leading symbol characters ("↓ ", "▶ ", "+ ", "↺ ") from a button label for menu rows. */
+const stripMark = (s: string) => s.replace(/^[^\p{L}\p{N}]+/u, '').trim()
+
+export function bindPlanMoreMenu() {
+  const btn = document.getElementById('planMoreBtn') as HTMLButtonElement | null
+  if (!btn) return
+  const play = isPlay()
+  const has = hasPlan() || (isViewingToday() && !!D().startedAt)
+  btn.hidden = play || (S.drafting && !has)
+  if (planMoreBound) return
+  planMoreBound = true
+
+  btn.onclick = () => {
+    const onToday = isViewingToday()
+    const past = isViewingPast()
+    const td = todo()
+    const hasNow = hasPlan() || (onToday && !!D().startedAt)
+    const actions: { id: string; ico: string; label: string; run: () => void }[] = []
+
+    if (onToday && !S.drafting && !isPlay() && td.length > 0) {
+      actions.push({
+        id: 'fromNow',
+        ico: '↓',
+        label: stripMark($('fromNow').textContent || tx('start from now')),
+        run: () => $('fromNow').click(),
+      })
+    }
+    if (!isPlay() && !past && hasNow) {
+      actions.push({
+        id: 'pvBtn',
+        ico: '▶',
+        label: stripMark($('pvBtn').textContent || tx('preview')),
+        run: () => $('pvBtn').click(),
+      })
+    }
+    if (!isPlay() && onToday && !S.drafting) {
+      actions.push({
+        id: 'preWakeAdd',
+        ico: '+',
+        label: stripMark($('preWakeAdd').textContent || t('addEarlier')),
+        run: () => openAdd(ADD_EARLIER, btn),
+      })
+    }
+    if (!(S.drafting && !hasNow)) {
+      actions.push({
+        id: 'newT',
+        ico: '+',
+        label: stripMark($('newT').textContent || tx('plan without a date')),
+        run: () => $('newT').click(),
+      })
+    }
+    if (hasNow) {
+      actions.push({
+        id: 'expT',
+        ico: '↓',
+        label: stripMark($('expT').textContent || tx('export day')),
+        run: () => $('expT').click(),
+      })
+    }
+    if (!past && !S.drafting && hasNow) {
+      actions.push({
+        id: 'rstT',
+        ico: '↺',
+        label: stripMark($('rstT').textContent || t('resetToday')),
+        run: () => openReset(btn),
+      })
+    }
+    const body = togglePopover(btn, {
+      id: 'plan-more-menu',
+      label: tx('More'),
+      width: 300,
+      className: 'brandMenu planMoreMenu',
+    })
+    if (!body) return
+    const press = (v: string, attr: string, label: string) =>
+      '<button type="button" ' + attr + '="' + v + '" aria-pressed="false">' + esc(label) + '</button>'
+    body.innerHTML =
+      (isListTab()
+        ? ''
+        : '<div class="lab">' +
+          esc(tx('How the tree looks')) +
+          '</div><div class="chips" id="zoomSw" role="group">' +
+          press('fit', 'data-z', tx('Task by task')) +
+          press('hour', 'data-z', tx('Hour by hour')) +
+          press('day', 'data-z', tx('Whole day')) +
+          '</div>' +
+          (isPhone()
+            ? '<div class="chips" id="sideSw" role="group">' +
+              press('tree', 'data-v', tx('Two sides')) +
+              press('compact', 'data-v', tx('One side')) +
+              '</div>'
+            : '') +
+          '<div class="chips"><button type="button" id="freeSw" aria-pressed="false">' +
+          esc(tx('Show free time')) +
+          '</button></div>') +
+      '<div class="bmList">' +
+      actions
+        .map(
+          a =>
+            '<button type="button" class="bmItem" data-act="' +
+            esc(a.id) +
+            '"><span class="bmIco" aria-hidden="true">' +
+            esc(a.ico) +
+            '</span><span class="bmTxt"><b>' +
+            esc(a.label) +
+            '</b></span></button>',
+        )
+        .join('') +
+      '</div>'
+    bindZoomSw()
+    bindSideSw()
+    body.querySelectorAll<HTMLButtonElement>('.bmItem').forEach(itemBtn => {
+      itemBtn.onclick = () => {
+        const hit = actions.find(a => a.id === itemBtn.dataset.act)
+        closePopover(false)
+        hit?.run()
+      }
+    })
+  }
+}

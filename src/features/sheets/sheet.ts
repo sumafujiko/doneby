@@ -87,7 +87,7 @@ export const chipRow = (
   vals
     .map(
       v =>
-        '<button data-v="' +
+        '<button type="button" data-v="' +
         v +
         '" aria-pressed="' +
         (v === on) +

@@ -61,18 +61,6 @@ export function applyLang() {
   applyStatic()
 
   $('planH').textContent = t('planTitle')
-  const zFit = q('#zoomSw [data-z="fit"]')
-  if (zFit) zFit.textContent = t('scaleActivity')
-  const zHour = q('#zoomSw [data-z="hour"]')
-  if (zHour) zHour.textContent = t('scaleDay')
-  const zDay = q('#zoomSw [data-z="day"]')
-  if (zDay) zDay.textContent = t('scale24h')
-  document
-    .querySelectorAll<HTMLElement>('#sideSw button')
-    .forEach(b => (b.textContent = tx(b.dataset.v === 'tree' ? 'tree' : 'compact')))
-  const fSw = document.getElementById('freeSw')
-  if (fSw) fSw.textContent = t('freeTime')
-
   const backTop = document.getElementById('backTodayTop')
   if (backTop) backTop.textContent = '↑ ' + t('backToToday')
 

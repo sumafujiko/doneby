@@ -725,8 +725,7 @@
     }
   }
   /* the list stands in the tree's place */
-  body.listView .planSec > :is(#list, #prog, #capE, #capB, .dayEdge, #freeBands, #skyWash, .wallFade),
-  body.listView .planSec > .sh :is(#zoomSw, #freeSw) {
+  body.listView .planSec > :is(#list, #prog, #capE, #capB, .dayEdge, #freeBands, #skyWash, .wallFade) {
     display: none;
   }
   /* under it, how much there is to do beside + add */

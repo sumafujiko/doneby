@@ -1166,7 +1166,10 @@ export function renderNow() {
       $('focusMore').onclick = () => openFocusMenu(first)
       return
     }
-    el.innerHTML = td.length ? '<p class="hint pre">' + esc(t('tapPlayHint')) + '</p>' : ''
+    el.innerHTML = td.length
+      ? '<button type="button" class="goPlay" id="goPlay">' + esc(tx('Start my day')) + ' →</button>'
+      : ''
+    if (td.length) $('goPlay').onclick = () => setMode('play')
     return
   }
   if (!c) {

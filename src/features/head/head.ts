@@ -1,4 +1,5 @@
 // The big "done by" time at the top and the top bar.
+import { bindPlanMoreMenu } from './planMenu'
 import { bindUnsure } from './unsure'
 import { blocksOf } from '../../core/kind'
 import type { Block, Day } from '../../core/types'
@@ -34,8 +35,6 @@ import { flapIn, flipTo, scan, setText, type AnimEl } from '../../fx/text'
 import { openLanding } from '../onboarding/landing'
 import { openOnboarding } from '../onboarding/onboarding'
 import { shortDay, t, tx } from '../settings/lang'
-import { openReset } from '../settings/settings'
-import { ADD_EARLIER, openAdd } from '../sheets/add'
 import { closePopover, togglePopover } from '../sheets/popover'
 import { openRestartClock } from '../sheets/sheet'
 import { renderCaps } from '../spine/caps'
@@ -46,7 +45,6 @@ import { currentXP } from '../xp/xp'
 const HAS_TIME = /^\d{2}:\d{2}$/
 let lastFin = ''
 let brandBound = false
-let planMoreBound = false
 let lastXpKey = ''
 let lastXpTotal = -1
 
@@ -119,108 +117,6 @@ export function bindBrandMenu() {
 
   el.onclick = () => openMenu(el)
   $('brandC').onclick = () => openMenu(el)
-}
-
-/** Clean leading symbol characters ("↓ ", "▶ ", "+ ", "↺ ") from a button label for menu rows. */
-const stripMark = (s: string) => s.replace(/^[^\p{L}\p{N}]+/u, '').trim()
-
-/** Phone-only ⋯ menu collecting secondary plan actions without removing any of them. */
-function bindPlanMoreMenu() {
-  const btn = document.getElementById('planMoreBtn') as HTMLButtonElement | null
-  if (!btn) return
-  const play = isPlay()
-  const has = hasPlan() || (isViewingToday() && !!D().startedAt)
-  btn.hidden = play || (S.drafting && !has)
-  if (planMoreBound) return
-  planMoreBound = true
-
-  btn.onclick = () => {
-    const onToday = isViewingToday()
-    const past = isViewingPast()
-    const td = todo()
-    const hasNow = hasPlan() || (onToday && !!D().startedAt)
-    const actions: { id: string; ico: string; label: string; run: () => void }[] = []
-
-    if (onToday && !S.drafting && !isPlay() && td.length > 0) {
-      actions.push({
-        id: 'fromNow',
-        ico: '↓',
-        label: stripMark($('fromNow').textContent || tx('start from now')),
-        run: () => $('fromNow').click(),
-      })
-    }
-    if (!isPlay() && !past && hasNow) {
-      actions.push({
-        id: 'pvBtn',
-        ico: '▶',
-        label: stripMark($('pvBtn').textContent || tx('preview')),
-        run: () => $('pvBtn').click(),
-      })
-    }
-    if (!isPlay() && onToday && !S.drafting) {
-      actions.push({
-        id: 'preWakeAdd',
-        ico: '+',
-        label: stripMark($('preWakeAdd').textContent || t('addEarlier')),
-        run: () => openAdd(ADD_EARLIER, btn),
-      })
-    }
-    if (!(S.drafting && !hasNow)) {
-      actions.push({
-        id: 'newT',
-        ico: '+',
-        label: stripMark($('newT').textContent || tx('plan without a date')),
-        run: () => $('newT').click(),
-      })
-    }
-    if (hasNow) {
-      actions.push({
-        id: 'expT',
-        ico: '↓',
-        label: stripMark($('expT').textContent || tx('export day')),
-        run: () => $('expT').click(),
-      })
-    }
-    if (!past && !S.drafting && hasNow) {
-      actions.push({
-        id: 'rstT',
-        ico: '↺',
-        label: stripMark($('rstT').textContent || t('resetToday')),
-        run: () => openReset(btn),
-      })
-    }
-    if (!actions.length) return
-
-    const body = togglePopover(btn, {
-      id: 'plan-more-menu',
-      label: tx('More actions'),
-      width: 300,
-      className: 'brandMenu planMoreMenu',
-    })
-    if (!body) return
-    body.innerHTML =
-      '<div class="bmList">' +
-      actions
-        .map(
-          a =>
-            '<button type="button" class="bmItem" data-act="' +
-            esc(a.id) +
-            '"><span class="bmIco" aria-hidden="true">' +
-            esc(a.ico) +
-            '</span><span class="bmTxt"><b>' +
-            esc(a.label) +
-            '</b></span></button>',
-        )
-        .join('') +
-      '</div>'
-    body.querySelectorAll<HTMLButtonElement>('.bmItem').forEach(itemBtn => {
-      itemBtn.onclick = () => {
-        const hit = actions.find(a => a.id === itemBtn.dataset.act)
-        closePopover(false)
-        hit?.run()
-      }
-    })
-  }
 }
 
 /** The Stats button in the top bar carries the level: a thin bar that fills up, the numbers in its label. */

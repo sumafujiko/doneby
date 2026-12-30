@@ -119,12 +119,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Open the plan as a list': ['予定を一覧で開く', 'Plan als Liste öffnen'],
   Mode: ['モード', 'Modus'],
   compact: ['コンパクト', 'Kompakt'],
-  'How the tree looks on a phone': ['スマホでのツリーの見た目', 'So sieht der Baum am Handy aus'],
-  'Scale: activity, day, or 24 hours': [
-    '表示の単位：活動、1日、24時間',
-    'Ansicht: Aktivität, Tag oder 24 Stunden',
-  ],
-  'Highlight free time': ['空き時間を目立たせる', 'Freie Zeit hervorheben'],
   'Add a task to this day': ['この日にタスクを追加', 'Aufgabe zu diesem Tag hinzufügen'],
   'Open calendar & day history': ['カレンダーと履歴を開く', 'Kalender und Verlauf öffnen'],
   'Use this plan today': ['このプランを今日使う', 'Diesen Plan heute verwenden'],
@@ -496,7 +490,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'How doneby works': ['doneby の使い方', 'So funktioniert doneby'],
   'add tasks': ['タスクを追加', 'Aufgaben hinzufügen'],
   'see when you’re done': ['終わる時刻を見る', 'Endzeit sehen'],
-  'press play': ['実行する', 'Play drücken'],
   'Back to my day': ['自分の1日に戻る', 'Zurück zu meinem Tag'],
   'Get started': ['はじめる', 'Los geht’s'],
   'Replay the first setup': ['最初の設定をもう一度見る', 'Erste Einrichtung nochmal ansehen'],
@@ -1027,10 +1020,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Add earlier': ['前に追加', 'Früher hinzufügen'],
   'Add after {name}': ['{name} の後に追加', 'Nach {name} hinzufügen'],
   'Activity name': ['アクティビティ名', 'Name der Aktivität'],
-  'Add activity': ['アクティビティを追加', 'Aktivität hinzufügen'],
   General: ['一般', 'Allgemein'],
   'Create your own': ['自分で作る', 'Eigene'],
-  '1 · size': ['1・サイズ', '1 · Größe'],
   '2 · general': ['2・一般', '2 · Allgemein'],
   'small · a quick thing, no sets': [
     '小・すぐ終わること、セットなし',
@@ -1046,15 +1037,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '用意されたアクティビティはすべて今日の予定に入っています。',
     'Alle mitgelieferten Aktivitäten stehen schon im Plan.',
   ],
-  'Everything general is on today’s plan already.': [
-    '一般のものはすべて今日の予定に入っています。',
-    'Alles Allgemeine steht schon im Plan.',
-  ],
-  '+ Create custom activity': ['+ 自分のアクティビティを作る', '+ Eigene Aktivität anlegen'],
-  'name, icon, length and sets · saved to your activities': [
-    '名前、アイコン、長さ、セット・自分のアクティビティに保存',
-    'Name, Symbol, Dauer und Sätze · bei deinen Aktivitäten gespeichert',
-  ],
   'Drop a group or saved plan': [
     'グループや保存したプランを入れる',
     'Gruppe oder gespeicherten Plan einfügen',
@@ -1062,11 +1044,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'e.g. Morning routine, Focus block, or your saved plans': [
     '例：朝のルーティン、集中ブロック、保存したプラン',
     'z. B. Morgenroutine, Fokusblock oder deine Pläne',
-  ],
-  'Paste a plan from an AI': ['AIが作ったプランを貼り付ける', 'Plan einer KI einfügen'],
-  'a .doneby.json file or its text': [
-    '.doneby.json ファイルまたはその内容',
-    'eine .doneby.json-Datei oder ihr Text',
   ],
   'set icon, length, sets, details to track & quick links': [
     'アイコン、長さ、セット、記録する項目、リンクを設定',
@@ -1076,25 +1053,15 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Your activities': ['自分のアクティビティ', 'Deine Aktivitäten'],
   'Your tasks': ['自分のタスク', 'Deine Aufgaben'],
   Yours: ['自分用', 'Deine'],
-  'Activities you create or tasks you add below appear here.': [
-    '作ったアクティビティや下で追加したタスクがここに出ます。',
-    'Hier erscheinen Aktivitäten, die du anlegst oder unten hinzufügst.',
-  ],
-  'quick one-off activity': ['今回だけのタスク', 'einmalige Aufgabe'],
   'Edit all activities': ['すべてのアクティビティを編集', 'Alle Aktivitäten bearbeiten'],
   'built-in and yours, export or import': [
     '標準と自分用、書き出しと読み込み',
     'mitgelieferte und eigene, Export oder Import',
   ],
   'small: one task, no sets': ['小：1つのタスク、セットなし', 'klein: eine Aufgabe, keine Sätze'],
-  'has sets: needs medium or big': ['セットあり：中か大が必要', 'hat Sätze: braucht mittel oder groß'],
   'more…': ['その他…', 'mehr …'],
   Personal: ['自分用', 'Eigene'],
   'Close the choices': ['選択を閉じる', 'Auswahl schließen'],
-  'your own name, details, paste a plan': [
-    '自分で名前をつける、詳細、プランの貼り付け',
-    'eigener Name, Details, Plan einfügen',
-  ],
   'your own name, details, paste a plan…': [
     '自分で名前をつける、詳細、プランの貼り付け…',
     'eigener Name, Details, Plan einfügen …',
@@ -2199,7 +2166,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Recent: ['最近使った項目', 'Zuletzt'],
   'Search activities…': ['アクティビティを検索…', 'Aktivitäten suchen…'],
   'Search activities': ['アクティビティを検索', 'Aktivitäten suchen'],
-  'Activity groups': ['アクティビティのグループ', 'Aktivitätsgruppen'],
   'Add {name} to favourites': ['{name}をお気に入りに追加', '{name} zu Favoriten hinzufügen'],
   'Remove {name} from favourites': ['{name}をお気に入りから外す', '{name} aus Favoriten entfernen'],
   'Edit, favourite, duplicate, or create activities.': [
@@ -2230,7 +2196,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Update your AI helper': ['AIヘルパーを更新', 'KI-Helfer aktualisieren'],
   'AI helper v{from} → v{to}': ['AIヘルパー v{from} → v{to}', 'KI-Helfer v{from} → v{to}'],
   'Copy phrase': ['フレーズをコピー', 'Spruch kopieren'],
-  'More plan actions': ['その他の予定メニュー', 'Weitere Plan-Aktionen'],
   'More actions': ['その他', 'Mehr'],
   // Free time (spine/freeTime.ts)
   'What did you do?': ['何をしましたか？', 'Was hast du gemacht?'],
@@ -2376,7 +2341,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'No tags yet': ['まだタグなし', 'Noch keine Tags'],
   'No activities yet': ['まだアクティビティなし', 'Noch keine Aktivitäten'],
   'No saved plans yet': ['保存したプランなし', 'Noch keine Pläne'],
-  'Nothing of your own yet': ['自分のものはまだなし', 'Noch nichts Eigenes'],
   'No match': ['見つかりません', 'Nichts gefunden'],
   'No changes found': ['変更なし', 'Keine Änderungen'],
   'On time': ['予定どおり', 'Pünktlich'],
@@ -2456,7 +2420,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Prompt copied': ['プロンプトをコピーしました', 'Prompt kopiert'],
   'Paste reply': ['返信を貼り付ける', 'Antwort einfügen'],
   'Share to AI': ['AIアプリへ共有', 'An KI teilen'],
-  'Copy again': ['もう一度コピー', 'Nochmal kopieren'],
   // Magic Edit in Play
   'Magic edit': ['マジック編集', 'Magic Edit'],
   'How has your day changed?': ['今日の予定はどう変わりましたか？', 'Wie hat sich dein Tag geändert?'],
@@ -2502,7 +2465,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Marimba: ['マリンバ', 'Marimba'],
   Mute: ['ミュート', 'Stumm'],
   // Touch-first Edit List controls
-  'Task name': ['タスク名', 'Aufgabenname'],
   'Task length': ['タスクの長さ', 'Dauer der Aufgabe'],
   'Optional start time': ['開始時刻（任意）', 'Optionale Startzeit'],
   'Length for {name}': ['{name} の長さ', 'Dauer für {name}'],
@@ -2588,6 +2550,22 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'よく使うなら、AIを一度だけ設定',
     'Machst du das öfter? KI einmal einrichten',
   ],
+  // Round planning: Edit and adding a task
+  'Start my day': ['1日を始める', 'Meinen Tag starten'],
+  'e.g. Water the plants': ['例：植物に水をやる', 'z. B. Pflanzen gießen'],
+  'How long?': ['どのくらい？', 'Wie lange?'],
+  'as long as it takes': ['終わるまで', 'so lange es dauert'],
+  'More details': ['くわしく設定', 'Mehr Details'],
+  'or one of these': ['またはこの中から', 'oder eins davon'],
+  'Add “{name}”': ['「{name}」を追加', '„{name}“ hinzufügen'],
+  'length, size, saved plans': ['長さ、サイズ、保存したプラン', 'Dauer, Größe, gespeicherte Pläne'],
+  'How the tree looks': ['ツリーの見え方', 'So sieht der Baum aus'],
+  'Task by task': ['タスクごと', 'Aufgabe für Aufgabe'],
+  'Hour by hour': ['1時間ごと', 'Stunde für Stunde'],
+  'Whole day': ['1日全体', 'Ganzer Tag'],
+  'Two sides': ['左右に', 'Zwei Seiten'],
+  'One side': ['片側に', 'Eine Seite'],
+  'Show free time': ['空き時間を表示', 'Freie Zeit zeigen'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

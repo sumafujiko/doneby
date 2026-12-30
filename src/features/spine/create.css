@@ -225,27 +225,23 @@
     gap: 4px;
     margin-bottom: 8px;
   }
-  .bubt [role='tab'] {
-    min-height: 28px;
-    padding: 0 10px;
-    border-radius: 0;
-    background: none;
-    border: 1px solid var(--line);
-    color: var(--mut);
+  .bubt label {
+    align-self: center;
     font:
-      700 12px 'Space Mono',
-      monospace;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    transition:
-      background-color 0.14s ease,
-      border-color 0.14s ease,
-      color 0.14s ease;
+      700 15px/1.2 'Space Grotesk',
+      sans-serif;
   }
-  .bubt [role='tab'][aria-selected='true'] {
-    background: var(--acc);
-    border-color: var(--acc);
-    color: var(--on);
+  #bubF {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .bown {
+    width: 100%;
+    min-height: 40px;
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
   }
   .bubt .bx {
     margin-left: auto;
@@ -372,7 +368,6 @@
   }
   html.calm .row.draft .pplus,
   html.calm .row.draft .px,
-  html.calm .bubt [role='tab'],
   html.calm .bubt .bx,
   html.calm .bt,
   html.calm .bmore {

@@ -6,36 +6,9 @@
     align-items: center;
     row-gap: 8px;
   }
-  .planSec > .sh > small,
-  .planSec > .sh .pvBtn {
+  .planSec > .sh > small {
     flex: none;
     white-space: nowrap;
-  }
-  /* edit-mode trigger beside reset today */
-  .pvBtn {
-    min-height: 28px;
-    padding: 0 9px;
-    border: 1px solid var(--line);
-    background: var(--sf);
-    color: var(--mut);
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    text-transform: lowercase;
-    letter-spacing: 0.3px;
-  }
-  .pvBtn:hover,
-  .pvBtn:focus-visible {
-    border-color: var(--acc);
-    color: var(--acc);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent);
-  }
-  body:is(.play, .pastDay) #pvBtn {
-    display: none;
-  }
-  .pvBtn {
-    color: var(--acc);
-    border-color: color-mix(in srgb, var(--acc) 45%, var(--line));
   }
   /* while a preview plays: a banner, and the plan can't be touched */
   #pvBar {

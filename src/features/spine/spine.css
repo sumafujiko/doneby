@@ -1405,11 +1405,6 @@
       right: 12px;
     }
   }
-  .pvBtn.freeSw[aria-pressed='true'] {
-    border-color: var(--confirm);
-    color: var(--confirm);
-    background: color-mix(in srgb, var(--confirm) 10%, transparent);
-  }
   /* Activity view still shows bedtime cleanly below done/ so users always see how the day fits */
   body.zoomFit #capB {
     margin-top: 34px;
@@ -1457,17 +1452,15 @@
     box-shadow: none;
     color: var(--ink);
   }
-  /* the plan's actions sit under the banner, not in the sticky header */
+  /* under the banner: only "use this plan today", for a plan without a date. The rest is in the ⋯ menu */
   .planActs {
+    display: none;
+  }
+  body.drafting:not(.noPlan) .planActs {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
     margin: 0 0 14px;
   }
-  body.play .planActs,
-  /* an empty day: only "+ plan without a date"; an empty plan without a date has nothing to offer at all */
-  body.noPlan .planActs > :not(#newT),
-  body.noPlan.drafting .planActs {
+  .planActs > :not(#aplT) {
     display: none;
   }
   /* the past, once pulled open: greyed, with a banner */
@@ -1839,19 +1832,6 @@
       'Space Mono',
       monospace;
     text-align: center;
-  }
-  .nowc .hint.pre,
-  #now .hint.pre {
-    margin: 0;
-    padding: 14px 0;
-    text-align: center;
-    font:
-      12px 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-  #now .hint.pre b {
-    color: var(--acc);
   }
   .box .hint {
     margin: 0 0 8px;
@@ -2429,37 +2409,10 @@
   .hdAdd:focus-visible {
     background: color-mix(in srgb, var(--acc) 80%, var(--ink));
   }
-  .zoomSw {
-    display: inline-flex;
-  }
-  /* phones only: the two-sided tree, or every leaf on one side */
-  .sideSw {
-    display: none;
-    margin-left: auto;
-  }
-  @media (max-width: 719px) {
-    body:not(.listView) .sideSw {
-      display: inline-flex;
-    }
-    .sideSw .pvBtn {
-      min-height: 36px;
-      padding: 0 8px;
-      font-size: 10px;
-    }
-  }
-  .zoomSw .pvBtn + .pvBtn {
-    margin-left: -1px;
-  }
-  .zoomSw .pvBtn[aria-pressed='true'] {
-    border-color: var(--acc);
-    background: var(--acc);
-    color: #fff;
-  }
-  .zoomSw button[aria-disabled='true'] {
-    opacity: 0.78;
+  /* "Task by task" with no tasks yet */
+  #zoomSw button[aria-disabled='true'] {
+    border: 1px dashed var(--line);
     color: var(--mut);
-    border-color: var(--line);
-    border-style: dashed;
     background: var(--sf);
     cursor: default;
   }
@@ -3991,12 +3944,6 @@
     }
     .planSec > .sh h3 {
       font-size: 16px;
-    }
-    .planSec > .sh .pvBtn {
-      min-height: 36px;
-      padding: 0 6px;
-      font-size: 10px;
-      letter-spacing: 0.1px;
     }
     .planSec > .sh > small#planN {
       flex: 1 1 0;

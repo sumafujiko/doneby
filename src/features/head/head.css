@@ -613,9 +613,32 @@
       box-shadow: none;
     }
   }
-  /* Phone-only ⋯ plan actions button (hidden on PC >= 720px) */
+  /* the ⋯ menu beside the date */
   .planMoreBtn {
+    display: inline-grid;
+    place-items: center;
+    min-width: 40px;
+    min-height: 36px;
+    margin-left: auto;
+    padding: 0 5px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 18px/1 'Space Mono',
+      monospace;
+    letter-spacing: 1px;
+  }
+  .planMoreBtn[hidden] {
     display: none;
+  }
+  .planMoreBtn:hover,
+  .planMoreBtn[aria-expanded='true'] {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .planMoreMenu .chips {
+    margin: 0 0 8px;
   }
 
   /* Previous/next day overscroll banner always sits strictly below the sticky header */
@@ -675,13 +698,6 @@
       display: none;
     }
 
-    /* Less clutter on phones: secondary plan actions & "+ add earlier" move into one ⋯ menu */
-    .planActs > :not(#aplT) {
-      display: none;
-    }
-    body:not(.drafting) .planActs {
-      display: none;
-    }
     #preWake {
       display: none;
     }
@@ -704,45 +720,10 @@
       font-size: 11px;
       gap: 4px;
     }
-    #planDayBar .sideSw {
-      margin-left: auto;
-      flex: none;
-    }
-    #planDayBar .sideSw button {
-      min-height: 40px;
-      padding: 0 7px;
-      font-size: 10.5px;
-    }
     #planDayBar .planMoreBtn {
-      display: inline-grid;
-      place-items: center;
-      min-width: 38px;
+      min-width: 44px;
       min-height: 40px;
-      padding: 0 5px;
-      margin-left: 0;
       flex: none;
-      border: 1px solid var(--line);
-      border-radius: 0;
-      background: var(--sf);
-      color: var(--ink);
-      font:
-        700 18px/1 'Space Mono',
-        monospace;
-      letter-spacing: 1px;
-    }
-    #planDayBar .planMoreBtn:only-of-type {
-      margin-left: auto;
-    }
-    body.listView #planDayBar .planMoreBtn {
-      margin-left: auto;
-    }
-    .planMoreBtn[hidden] {
-      display: none;
-    }
-    .planMoreBtn:hover,
-    .planMoreBtn[aria-expanded='true'] {
-      border-color: var(--acc);
-      color: var(--acc);
     }
   }
 

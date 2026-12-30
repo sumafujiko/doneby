@@ -25,9 +25,6 @@ test('all three locales (en, ja, de) define identical translation keys with non-
 
 test('milestone keys exist across en/ja/de with expected English tagline', () => {
   const milestoneKeys: MsgKey[] = [
-    'scaleActivity',
-    'scaleDay',
-    'scale24h',
     'tomorrow',
     'backToToday',
     'planTomorrow',

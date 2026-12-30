@@ -105,7 +105,7 @@ export function renderPlist() {
   if (inlineTray && !vis.some(i => i.id === inlineTray!.id && i.status !== 'done')) inlineTray = null
   q('.plQ', pl).hidden = pastDay
   const qInp = document.getElementById('plQ') as HTMLInputElement | null
-  if (qInp) qInp.placeholder = tx('Task name')
+  if (qInp) qInp.placeholder = tx('What do you want to do?')
   const qAdd = document.getElementById('plQAdd')
   if (qAdd) qAdd.textContent = tx('+ Add')
   paintLabelBtn(lbl)
