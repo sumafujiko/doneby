@@ -84,6 +84,28 @@ test('the time suggested is what has gone by, or the last half hour before it st
   assert.deepEqual(suggestLog(f, at(15)), { t0: at(14, 30), min: 30 })
 })
 
+test('taking a log back takes its minutes out of the record', async () => {
+  const { sessionsFrom } = (await import('../src/core/events.ts')) as typeof import('../src/core/events')
+  const ev = (type: string, n: number, data: object) =>
+    ({
+      id: String(n),
+      v: 1,
+      at: at(20) + n,
+      tz: 0,
+      date: '2026-05-04',
+      device: 'd',
+      type,
+      itemId: 'g',
+      data,
+    }) as never
+  const log = [ev('finished', 1, {}), ev('corrected', 2, { start: at(18), end: at(19), trust: 'sure' })]
+  assert.deepEqual(
+    sessionsFrom(log).map(r => [r.minutes, r.trust]),
+    [[60, 'sure']],
+  )
+  assert.equal(sessionsFrom([...log, ev('reopened', 3, {}), ev('corrected', 4, { minutes: 0 })]).length, 0)
+})
+
 test('finished tasks lie at their real times and never on top of each other', () => {
   const p = donePlaces([
     { id: 'a', doneAt: at(9), startAt: at(8, 30), min: 10 },

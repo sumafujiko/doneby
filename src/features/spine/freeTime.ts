@@ -66,6 +66,8 @@ function log(free: Item, tpl: CardTpl, t0: number, min: number) {
       // reopened first: its time leaves the stats, then the entry goes
       it.status = 'todo'
       save()
+      // nothing is deleted from the record; a correction to no minutes takes the time back
+      addEvent({ type: 'corrected', date: viewDate(), itemId: it.id, data: { minutes: 0 } })
       now.items = now.items.filter(i => i.id !== it.id)
       const before = was.find(i => i.id === free.id)!,
         still = now.items.find(i => i.id === free.id)

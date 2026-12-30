@@ -243,6 +243,9 @@
   .phone #list > .row:not(.lift) > :is(.it, .subs, .node, .brk, .lfoot),
   .phone #list > .row > .subs .set,
   .phone #list > .slot > .stub,
+  .phone .prog i,
+  .phone .prog i::after,
+  .phone .sp-energy,
   .phone .it > .lnk {
     transition-duration: 0.16s;
     transition-delay: 0s;

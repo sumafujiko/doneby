@@ -5,7 +5,7 @@ import { save } from '../../core/store'
 import { esc, q } from '../../core/util'
 import { flipTo } from '../../fx/text'
 import { render } from '../render'
-import { isWide } from './dom'
+import { isPhone, isWide } from './dom'
 import { ease, quick } from './motion'
 import { tx } from '../settings/lang'
 
@@ -236,6 +236,8 @@ export function animateRowSwaps(
 
 /** Split-flap animation for changed start times (HH:MM) after a structural change. */
 export function animateFlipTimes(swapped: SwappedRow[]) {
+  // phones: the new times are simply there; digits turning one after another are longer than the move itself
+  if (isPhone()) return
   swapped.forEach(({ nr, txt }) => {
     if (!txt) return
     const e = q('.tm b', nr)
