@@ -7,7 +7,6 @@
     row-gap: 8px;
   }
   .planSec > .sh > small,
-  .planSec > .sh .modeSw,
   .planSec > .sh .pvBtn {
     flex: none;
     white-space: nowrap;

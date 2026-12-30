@@ -16,7 +16,11 @@ This is the source of truth for how doneby should behave and look. It was writte
   - **Ticked reps are locked:** + / − and the edit sheet never change a ticked rep. On a finished card they shake it (untick it first); on a card part-way through, − stops at one rep left to do.
   - **Checklists:** ticking the last step finishes the task, while planning too, with an Undo that opens only that step again (`tickStep` in `features/now/undoDone.ts`).
   - The NOW card is one compact line while planning; ▾ opens the full card.
-- **Switching (built):** a two-part `EDIT MODE` / `PLAY MODE` switch sits beside the `// plan` title; `≡ list` stays a separate button. Play needs a started day (switching before opens the wake-up sheet). Play hides reordering, resizing, rep +/−, break and length edits in the tree and list, and shows the full NOW card.
+- **Four screens (built):** Edit, Play, List, Stats, side by side, with Play as home (`features/screens`, `S.screen`, kept in memory only). Swipe between them, click the tabs, or press Q and E. A swipe that starts on a task, a slider or a drag handle acts on that; the outer 24px of the screen belong to Android's back gesture, and back from another screen goes to Play. Play is today only; the day navigation is in Edit. The top bar holds the logo with the done-by time, Collection, Stats and the account, and is always on top.
+- **Play's first view:** the done-by time, what is now and what is next, big and centred. Changing the plan is one button; finished tasks are folded behind *show n earlier*.
+- **Notification (opt-in, per device):** one quiet notification with done by, now and next, and *Done* and *+10 min* on it (`features/now/notify.ts`, `public/sw.js`). It is updated in place. A tap is written down first (`doneby-taps` in IndexedDB), so it also counts when doneby is closed; it is applied at the next open, at the time of the tap. No server: alerts can't arrive once the phone has put doneby to sleep, and the app says so.
+- **Colour:** the mark in the logo steps through the accents. Play has backgrounds (`Settings.playBg`), one that follows the time of day, and *true black*, which makes the whole app black.
+- **Controller:** `features/pad`. L1/R1 screens, D-pad or left stick focus, A select, B back, Y +10 min, Start settings, right stick scroll. Hints show only while it is being used.
 - **Play mode** (designed Dec 2026; the lock and the switch are built, the items below are not all built): the live day.
   - **When:** starts with **Start now** on the wake node and ends when the last card is done. *Back to planning* (Settings) returns to edit mode.
   - **Soft lock:** reorder, resize and editing upcoming lengths are hidden. A small **edit plan** button unlocks them for a moment. Still available: Done, Skip (smaller / later / drop), extending the current timer, and adding a spontaneous card.
@@ -44,7 +48,7 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 - **The paste preview is the real tree** (`features/io/treePreview.ts`): the pasted plan drawn with the same leaves, trunk, theme, size and scale as on the plan, before anything is saved. *As a list* shows it as lines, and that is where it is trimmed. A "?" marks what the AI guessed or could not confirm.
 - **Titles are never guessed.** The copied instructions carry my saved tags (labels only, no links) as confirmed titles. Any other title stays in my own words with "(unconfirmed)" after it, and the preview says *not confirmed*. The mark is shown before importing and not saved.
 - **Three steps** (`features/io/steps.ts`) on the empty day, in the first setup and in the import sheet: Copy the instructions, Tell your AI about your day, Paste my plan. Pasting reads the clipboard in one tap; if the browser refuses, a box says how to paste. In the preview each task can be moved, made shorter or longer, change its kind or be left out with one tap. An imported task with `status: "done"` and `doneAt` (or `start` and a length) lands before the rest with its real time.
-- **Edit mode opens as the list**, the easy way to change a plan. Under 1200px it stands in the tree's place (`body.listView`, `syncEditView()` in `features/list/list.ts`); from 1200px it opens beside the tree. The button by *plan* switches to the tree and back, and the choice is kept (`editView`, `listOpen`). An empty day still shows its first-task call to action. The editor opens right under the row it belongs to.
+- **Edit shows the tree; the list is a screen of its own**, on phones and on a PC.
 - **Parts of a task** (`core/parts.ts`, `features/parts.ts`): **sets**, **counter** and **details** are one row of buttons in the list's editor and in the edit sheet; one tap adds, one removes, with Undo. A task counts one way, so sets and a counter replace each other. Ticked sets stay. Sets on a small task make it medium.
 - `+ add earlier` sits under Wake up.
 - Every editor of a task shows this as two buttons, **follows on** and **fixed time** (`features/timing.ts`), with the time beside the second. Free time between tasks is a green band on the tree and a `free 2h 28m · 17:32–20:00` line in the list. On phones it is only a small grey label.
@@ -114,9 +118,9 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 
 **Headers:**
 - The sticky top bar shows `done/by` plus the finish time once you scroll. The time **flaps into existence** like a departure board: each digit clacks through a couple of random digits and lands, left to right, with **no fade** (`flapIn()`). After that, changes flip only the digits that changed.
-- The `// plan` label sticks under the top bar until the plan ends. It is also a button (with a `≡` icon) that opens the **list view**.
+- The `// plan` label sticks under the top bar until the plan ends.
 
-**List view:** a compact list of the plan: tick box, time (done time, `now`, or projected start), title, length. You can **tick** items (same rule: only the latest finished one can be unticked; others shake) and reorder them by dragging the grip, or with ↑ ↓ on a focused grip. Footer: woke, start, done by, bed. On screens 1200px and wider it sits beside the tree (the main column narrows to fit) and stays open across reloads (`set.listOpen`); on narrower screens it slides in from the right over a scrim. Close with ×, Esc, or the scrim.
+**List:** large rows. The box on the left ticks a task (or its next set); a tap on the rest opens a sheet with move, break, remove and everything that can be changed; holding a row (or pulling it with the mouse) moves it. Only the task finished last can be opened again. *View* hides times, lengths or colours.
 
 **Number effects:**
 - The big finish time "scrambles" (terminal decode) when it changes. The scramble is longer the bigger the change.
@@ -125,7 +129,7 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 
 **Timer:** a HUD dial with a 60-minute face. Clicking the dial sets the length but **does not start** the timer; a separate button starts it.
 
-**Pomodoro:** the button in the top bar opens it, on any day, with or without a plan. 25 minutes of focus, 5 of break, and a long break of 15 after 4 rounds; all four numbers are editable (`Settings.pomo`).
+**Pomodoro:** the button on Play opens it, with or without a plan. 25 minutes of focus, 5 of break, and a long break of 15 after 4 rounds; all four numbers are editable (`Settings.pomo`).
 - It is a timer without a plan. Tasks have their own rounds: a `clock` task longer than one focus round pauses itself for the breaks set here, and those breaks count in the finish time. A task with sets uses its sets as rounds. `open` and `fill` tasks have none.
 - Only one timer runs: starting one pauses the other.
 

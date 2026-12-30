@@ -2110,45 +2110,6 @@
     margin-right: auto;
     border: 1px solid var(--line);
   }
-  .modeSw button {
-    min-height: 30px;
-    padding: 0 12px;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    background: none;
-    color: var(--mut);
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-  }
-  .modeSw button + button {
-    border-left: 1px solid var(--line);
-  }
-  .modeSw button i {
-    width: 6px;
-    height: 6px;
-    border: 1px solid currentColor;
-  }
-  .modeSw button:hover {
-    color: var(--ink);
-  }
-  .modeSw button[aria-pressed='true'] {
-    background: var(--ink);
-    color: var(--bg);
-  }
-  .modeSw button[aria-pressed='true'] i {
-    background: currentColor;
-  }
-  .modeSw button[data-m='play'][aria-pressed='true'] {
-    background: var(--acc);
-    color: var(--on);
-  }
-  .modeSw button[data-m='play'][aria-pressed='true'] i {
-    animation: railp 1.8s ease-in-out infinite;
-  }
   .rstT {
     min-height: 36px;
     padding: 0 10px;
@@ -4291,10 +4252,6 @@
   }
 
   @media (max-width: 719px) {
-    .modeSw button {
-      padding: 0 8px;
-      letter-spacing: 0.3px;
-    }
   }
 
   /* compact two-row sticky plan header on narrow phones (<= 480px) while keeping all controls & >=36px targets */
@@ -4306,20 +4263,6 @@
     }
     .planSec > .sh h3 {
       font-size: 16px;
-    }
-    .planSec > .sh .lvB {
-      padding-right: 4px;
-    }
-    .planSec > .sh .modeSw {
-      margin-right: 0;
-      margin-left: auto;
-    }
-    .planSec > .sh .modeSw button {
-      min-height: 36px;
-      padding: 0 7px;
-      gap: 5px;
-      font-size: 10px;
-      letter-spacing: 0.2px;
     }
     .planSec > .sh .pvBtn {
       min-height: 36px;
