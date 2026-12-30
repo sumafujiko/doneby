@@ -26,3 +26,28 @@ Tested fresh profile with made-up data on phone (`390×844` touch) and desktop (
    - **Did**: Typed `"   "` (spaces only) in Edit List's `Task name` box and tapped `+ Add`.
    - **Happened**: Nothing happened — no hint message, no validation outline, and focus did not return to the text box.
    - **Should happen**: Focus the `Task name` field and show a one-line prompt (`Type a task name first`).
+
+6. **Browser / Android Back button exits the app after backing out of a Settings section** — *Severity: annoying · Phone (390px)*
+   - **Did**: Navigated `Edit → Play → Settings → Look`, then pressed Back twice.
+   - **Happened**: First Back returned from `Look` to the `Settings` list, but the second Back left the app completely (`about:blank`) instead of returning to `Play`.
+   - **Should happen**: Stepping back from a top-level tab should return to the previous tab (or Play) before exiting the app.
+
+7. **Entering a task length over 1440 min (24h) silently snaps back to the old length** — *Severity: annoying · Phone / Desktop*
+   - **Did**: Opened a 15-minute task in Edit List's editor and typed `1600` into the minutes field (`#pleM`, `max="1440"`).
+   - **Happened**: The input silently reverted to `15` with no message explaining the 24-hour limit.
+   - **Should happen**: Clamp to `1440` (or show a clear inline limit hint `Max 24h (1440 min)`).
+
+8. **30 tasks pushing finish time into tomorrow show `done by 13:11` with no "tomorrow / +1d" label** — *Severity: annoying · Phone / Desktop*
+   - **Did**: Added 30 × 30m tasks in the evening (19:26) so total duration reached 15h 15m and rolled past midnight into the next afternoon.
+   - **Happened**: Both the top bar (`done/by 13:11`) and the Play Focus hero (`13:11` outlined, `done by 12:03 if you start now`) displayed an afternoon time with zero `+1d` or `tomorrow` indicator.
+   - **Should happen**: Show `tomorrow` or `+1d` whenever the projected finish crosses midnight.
+
+9. **Pasting messy AI text silently drops invalid-time lines and turns `-5:00` into `05:00`** — *Severity: broken · Phone / Desktop*
+   - **Did**: Pasted `25:00 Weird hour 30m`, `12:75 Bad mins 20m`, `-5:00 Negative 15m`, `00:00 Midnight 0m`, and `Just a line without time or length` into **Paste my plan**.
+   - **Happened**: The `25:00` and `12:75` lines vanished with zero warning (`3 tasks to do`), `-5:00` was accepted as `05:00` (`! 05:00`), and `0m` stayed inside the title (`Midnight 0m`). ![Odd times paste](bug-hunt/02-odd-times-paste.png)
+   - **Should happen**: Flag skipped/invalid lines explicitly in the preview and reject negative clock times like `-5:00`.
+
+10. **Pasting doneby's own compact JSON shape (`{"doneby":1,"items":[{"t":"..."}]}`) rejects every task as "has no name"** — *Severity: annoying · Phone / Desktop*
+    - **Did**: Pasted `{"doneby":1,"items":[{"t":"Morning tea","m":15},{"t":"Walk dog","m":30}]}` into **Paste my plan**.
+    - **Happened**: Import failed with `Task 1 has no name, so it was left out` / `Task 2 has no name` because the importer expects `"name"` or `"title"` rather than internal `"t"`, without saying which field name it wants.
+    - **Should happen**: Accept `"t"` as an alias for `"name"` (or show a clearer message when JSON keys don't match).
