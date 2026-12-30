@@ -27,7 +27,7 @@ import {
   type SyncCloud,
   type SyncDevice,
 } from '../../core/sync'
-import { classifyKey } from '../../core/syncMerge'
+import { classifyKey, shouldReloadOnStorageEvent } from '../../core/syncMerge'
 import { hm } from '../../core/time'
 import { esc } from '../../core/util'
 import { renderCoffee } from '../coffee/coffee'
@@ -229,8 +229,8 @@ function showStorageErrorBanner(msg: string) {
   if (close) close.onclick = () => bar?.remove()
 }
 
-// ---- Refresh live UI after remote pull ----
-function refreshAppFromStorage() {
+// ---- Refresh live UI after remote pull or another tab's write ----
+function refreshAppFromStorage(fromOtherTab = false) {
   const prevView = viewDate()
   const wasDrafting = S.drafting
   loadAll()
@@ -242,7 +242,7 @@ function refreshAppFromStorage() {
   } else if (prevView && prevView !== LIVE_DATE) {
     setViewedDay(prevView, loadDay(prevView))
   }
-  if (inAccount() && hasPastHistory() && !S.set.onboarded) {
+  if (!fromOtherTab && inAccount() && hasPastHistory() && !S.set.onboarded) {
     S.set.landed = true
     S.set.quest = 'done'
     S.set.onboarded = true
@@ -492,7 +492,22 @@ export function initSync(): void {
   onStorageChange(key => scheduleChangeSync(key))
   onEvent(() => scheduleChangeSync())
   onErased(elsewhere => {
-    if (elsewhere) setTimeout(refreshAppFromStorage, 50)
+    if (elsewhere) setTimeout(() => refreshAppFromStorage(true), 50)
+  })
+  // 2b. Keep multiple open tabs in the same browser in sync so a stale tab never overwrites a newer tab's edits
+  let storageReloadTimer = 0
+  const reloadFromOtherTab = () => {
+    clearTimeout(storageReloadTimer)
+    storageReloadTimer = window.setTimeout(() => {
+      if (S.dragging) {
+        reloadFromOtherTab()
+        return
+      }
+      withoutStorageNotify(() => refreshAppFromStorage(true))
+    }, 40)
+  }
+  window.addEventListener('storage', e => {
+    if (shouldReloadOnStorageEvent(e.key)) reloadFromOtherTab()
   })
 
   // 3. Sync on returning to the app and on reconnect

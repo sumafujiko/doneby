@@ -12,7 +12,7 @@ import { FakeCloud, FakeDevice } from './fakes.ts'
 
 const { onStorageError, setBackend, writeKey } =
   (await import('../src/core/backend.ts')) as typeof import('../src/core/backend')
-const { SYNC_VERSION, classifyKey } =
+const { SYNC_VERSION, classifyKey, shouldReloadOnStorageEvent } =
   (await import('../src/core/syncMerge.ts')) as typeof import('../src/core/syncMerge')
 const { syncOnce, touchLocalKey } = (await import('../src/core/sync.ts')) as typeof import('../src/core/sync')
 
@@ -405,4 +405,18 @@ test('Erase everything and start over wipes Device A and cloud, keeps lang/theme
   assert.equal(devA.getJSON<Day>('dp-2026-12-28'), null)
   assert.equal(devA.getJSON<Day>('dp-2026-12-29'), null)
   assert.equal((await devA.listEvents()).length, 0)
+})
+
+test('cross-tab storage event filter reloads synced keys and ignores local-only keys', () => {
+  assert.equal(shouldReloadOnStorageEvent(null), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-2026-12-30'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-settings'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-draft'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-timer'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-rest'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-pomo'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-deleted'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-sync-meta'), false)
+  assert.equal(shouldReloadOnStorageEvent('dp-sync-base'), false)
+  assert.equal(shouldReloadOnStorageEvent('dp-device'), false)
 })
