@@ -532,7 +532,6 @@ export function commit(ids: string[]) {
   d.items = inList.concat(d.items.filter(i => !inList.includes(i)))
   reconcileGroups(d.items)
   const c = cur()
-  if (c && !c.startAt) c.startAt = Date.now()
   if (S.timer && c && S.timer.id !== tid(c)) stopTimer()
   save()
   render()

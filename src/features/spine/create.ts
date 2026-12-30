@@ -13,7 +13,6 @@ import { $, esc, q, uid } from '../../core/util'
 import { pop } from '../../fx/sound'
 import { render } from '../render'
 import { addChoices, openAdd } from '../sheets/add'
-import { advance } from './actions'
 import { asElement, isWide, rowEl } from './dom'
 import { tx } from '../settings/lang'
 
@@ -212,7 +211,6 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl) {
   delete next.draft
   d.items[idx] = next
   closeBubble(false, false)
-  advance()
   save()
   render()
   if (!S.RM) {

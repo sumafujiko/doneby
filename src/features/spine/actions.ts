@@ -92,10 +92,6 @@ export function dismissRest(startNextTimer = false) {
   syncTabTitle()
   render()
 }
-export function advance() {
-  const n = cur()
-  if (n && !n.startAt) n.startAt = Date.now()
-}
 export function markDone(it: Item) {
   const before = xpBeforeComplete(it)
   S.justDone.add(it.id)
@@ -108,9 +104,8 @@ export function markDone(it: Item) {
   if (!D().startedAt || !wasCur) {
     it.early = true
     it.startAt = null
-  } else if (!it.startAt) it.startAt = it.doneAt
+  }
   if (wasCur || tOf(it)) stopTimer()
-  advance()
   if (wasCur && isPlay()) startRest(makeBreakRest(DATE, cur(), gap()))
   else stopRest()
   save()
@@ -140,8 +135,6 @@ export function finishRead(it: Item) {
   if (!D().startedAt || !wasCur) {
     it.early = !wasCur
   }
-  if (!it.startAt && !it.early) it.startAt = it.doneAt
-  advance()
   announceXP(it, before)
 }
 export function repDone(it: Item) {

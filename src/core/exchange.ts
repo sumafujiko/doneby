@@ -20,6 +20,7 @@ import {
   cur,
   dayAnchor,
   draftDate,
+  fillOpts,
   flowsFromNow,
   isRep,
   liveDay,
@@ -41,7 +42,9 @@ import {
   writeSettings,
   writeTimer,
 } from './store'
-import { chronoOrder, flowStarts } from './timeline'
+import { chronoOrder, flowStart, flowStarts } from './timeline'
+import { fillLen, mustOf } from './kind'
+import { daySessions } from './learn'
 import { timeOn } from './time'
 import type { Day, Item } from './types'
 
@@ -75,6 +78,10 @@ export interface Preview {
   /** start time of each task still to do, and when the day ends */
   starts: Record<string, number>
   end: number
+  /** when the must-dos are done (the same, on a day without free time) */
+  done: number
+  /** minutes the filling tasks get */
+  fills: Record<string, number>
   /** what to look out for */
   warnings: Note[]
 }
@@ -87,19 +94,38 @@ export function outlook(day: Day, date: string, now = Date.now()) {
     .filter(i => i.status === 'todo' && !i.draft)
     .map(i => {
       const inRep = live && !!S.timer && S.timer.id === i.id + '#' + (isRepCard(i) ? i.repsDone || 0 : 0)
-      return { id: i.id, min: minutesLeft(i, rest(i), inRep), gb: i.gb, at: i.at }
+      const min = i.kind === 'fill' ? i.m : minutesLeft(i, rest(i), inRep)
+      return { id: i.id, min, gb: i.gb, at: i.at, kind: i.kind, block: i.block }
     })
   const anchor = dayAnchor({ ...day, date }, now),
     gap = day.gap ?? 5,
     fromNow = flowsFromNow({ ...day, date }),
-    order = chronoOrder(open, anchor, gap, !!running, fromNow)
-  const { map, end } = flowStarts(
-    order.map(id => open.find(o => o.id === id)!),
-    anchor,
-    gap,
-    fromNow,
-  )
-  return { starts: map, end, order }
+    order = chronoOrder(
+      open.map(o => (o.kind === 'fill' ? { ...o, min: 0 } : o)),
+      anchor, gap, !!running, fromNow)
+  const list = order.map(id => open.find(o => o.id === id)!)
+  const lens: Record<string, number> = {}
+  let { map, end } = flowStarts(list, anchor, gap, fromNow)
+  if (list.some(o => o.kind === 'fill')) {
+    // one after the other: how long a filling task gets depends on when it starts
+    const opts = fillOpts({ ...day, date })
+    let prev: number | null = null
+    map = {}
+    list.forEach((o, i) => {
+      const s = flowStart(o, prev, anchor, gap, fromNow)
+      if (o.kind === 'fill') lens[o.id] = fillLen(list, i, s, opts).min
+      map[o.id] = s
+      prev = s + (lens[o.id] ?? o.min) * 60000
+    })
+    end = prev ?? end
+  }
+  // the must-dos decide when the day is done; free time doesn't
+  const items = day.items.filter(i => map[i.id] !== undefined)
+  const counts = items.some(i => i.kind === 'fill') || day.blocks ? mustOf(items, day.blocks) : []
+  const done = counts.length
+    ? Math.max(...counts.map(i => map[i.id] + open.find(o => o.id === i.id)!.min * 60000))
+    : end
+  return { starts: map, end, order, done, fills: lens }
 }
 
 export interface PreviewOpts {
@@ -126,12 +152,7 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
     startNow: o.startNow,
   })
   if (o.target !== 'draft' && !day.startedAt && !plan.app) day.mode = 'edit' // look at the plan before it is locked
-  // the next task starts now, unless this is an exported day: that comes back exactly as it was
-  if (day.startedAt && date === LIVE_DATE && !plan.app) {
-    const first = day.items.find(i => i.status === 'todo' && !i.draft)
-    if (first && !first.startAt) first.startAt = now
-  }
-  const { starts, end } = outlook(day, date, now)
+  const { starts, end, done, fills } = outlook(day, date, now)
 
   const warnings: Note[] = []
   if (src.happened && date === LIVE_DATE)
@@ -156,13 +177,13 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
         vars: { task: title(it), t: hhmm(it.at), to: hhmm(starts[it.id]) },
       })
   const bed = bedOf(day)
-  if (bed && end > bed + 60000 && Object.keys(starts).length)
+  if (bed && done > bed + 60000 && Object.keys(starts).length)
     warnings.push({
       kind: 'warn',
       text: PAST_BED,
-      vars: { t: hhmm(end), n: Math.round((end - bed) / 60000), bed: hhmm(bed) },
+      vars: { t: hhmm(done), n: Math.round((done - bed) / 60000), bed: hhmm(bed) },
     })
-  return { day, changes, starts, end, warnings }
+  return { day, changes, starts, end, done, fills, warnings }
 }
 export const LATE = '{task} can’t start at {t}: the task before it ends then, so it starts at {to}'
 export const NOT_YET = '{task}: {t} is still to come, so it counts as done now'
@@ -267,6 +288,12 @@ function put(target: Target, day: Day, go: (date: string) => void) {
 /** What happened on a day, one entry per card. */
 export function dayToLog(d: Day): LogEntry[] {
   const iso = (t?: number | null) => (t ? new Date(t).toISOString() : undefined)
+  const rows = daySessions(d.date),
+    seen = new Set(
+      eventsNow(d.date, d.date)
+        .filter(e => e.type === 'finished' || e.type === 'started')
+        .map(e => e.itemId),
+    )
   return d.items
     .filter(i => !i.draft)
     .map(it => {
@@ -282,10 +309,31 @@ export function dayToLog(d: Day): LogEntry[] {
         e.reps = it.reps
         e.repsDone = it.repsDone || 0
       }
-      if (it.status === 'done' && it.startAt && it.doneAt && !it.early)
-        e.actualMinutes = Math.round((it.doneAt - it.startAt) / 60000)
-      if (it.startAt) e.start = iso(it.startAt)
-      if (it.doneAt) e.end = iso(it.doneAt)
+      const mine = rows.filter(r => r.itemId === it.id)
+      if (mine.length) {
+        // the real time, from the history record: pauses and the time between tasks are not in it
+        e.actualMinutes = Math.round(mine.reduce((s, r) => s + r.minutes, 0))
+        e.trust = mine.some(r => r.trust === 'unsure')
+          ? 'unsure'
+          : mine.some(r => r.trust === 'outlier')
+            ? 'outlier'
+            : 'sure'
+        e.start = iso(mine[0].start)
+        e.end = iso(it.status === 'done' && it.doneAt ? it.doneAt : mine.at(-1)!.end)
+      } else if (seen.has(it.id)) {
+        // ticked off without play: how long it took isn't known
+        if (it.doneAt) e.end = iso(it.doneAt)
+      } else {
+        // a day from before the record: what was saved then, never used for averages
+        if (it.status === 'done' && it.startAt && it.doneAt && !it.early) {
+          e.actualMinutes = Math.round((it.doneAt - it.startAt) / 60000)
+          e.trust = 'unsure'
+        }
+        if (it.startAt) e.start = iso(it.startAt)
+        if (it.doneAt) e.end = iso(it.doneAt)
+      }
+      if (it.kind) e.kind = it.kind
+      if (it.block) e.block = it.block
       if (it.values && Object.keys(it.values).length) e.values = it.values
       if (it.shrunk) e.smaller = true
       if (it.reason) e.reason = it.reason

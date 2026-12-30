@@ -23,7 +23,6 @@ import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { downloadText, openImport } from '../io/io'
 import { modulesFile } from '../../core/exchange'
-import { advance } from '../spine/actions'
 import { box, chipRow, closeSheet, openSheet, stepper } from '../sheets/sheet'
 import { tx } from '../settings/lang'
 import { CORE_ID_SET, TYPE_META, coreModules, moduleType } from '../taskMeta'
@@ -840,7 +839,6 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     S.days.set(LIVE_DATE, todayDay)
     if (isViewingToday()) {
       S.justDone.add('')
-      advance()
       save()
     } else {
       writeDay(LIVE_DATE, JSON.parse(JSON.stringify(todayDay)))

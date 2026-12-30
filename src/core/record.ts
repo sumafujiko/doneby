@@ -1,6 +1,6 @@
 // Writes the history record (events.ts) from what the app saves: every save of a day is compared with the day as it was
 // saved before, and every change of the timer with the timer before. So no button can forget to write its event.
-import { addEvent, type EventData, type NewEvent } from './events'
+import { addEvent, eventsNow, type EventData, type NewEvent } from './events'
 import { moduleIdOf } from './modules'
 import { isRepCard, totalMinutes } from './reps'
 import { S } from './state'
@@ -96,6 +96,12 @@ export function dayEvents(was: Day | null, now: Day): NewEvent[] {
         out.push(about(date, 'skipped', it, it.reason ? { reason: it.reason } : {}))
       else out.push(about(date, 'reopened', it))
     }
+    // the times of a finished task were put right by hand, or a plan says when it was
+    const told = it.status === 'done' && !it.early && it.startAt && it.doneAt && it.doneAt > it.startAt
+    if (told && s0 === 'done' && (old!.startAt !== it.startAt || old!.doneAt !== it.doneAt))
+      out.push(about(date, 'corrected', it, { start: it.startAt!, end: it.doneAt, trust: 'sure' }))
+    else if (told && s0 !== 'done' && source === 'import')
+      out.push(about(date, 'corrected', it, { start: it.startAt!, end: it.doneAt, trust: 'unsure' }))
   }
   for (const it of before.values()) out.push(about(date, 'changed', it, { removed: true }))
   const cups = now.coffee || [],
@@ -112,7 +118,16 @@ export function dayEvents(was: Day | null, now: Day): NewEvent[] {
 }
 
 export function recordDay(was: Day | null, now: Day) {
-  for (const e of dayEvents(was, now)) addEvent(e)
+  const list = dayEvents(was, now)
+  if (!list.length) return
+  // a time from a plan never replaces one that was really measured
+  const timed = new Set(
+    eventsNow(now.date, now.date)
+      .filter(e => e.type === 'started')
+      .map(e => e.itemId),
+  )
+  for (const e of list)
+    if (!(e.type === 'corrected' && e.data?.source === 'import' && timed.has(e.itemId))) addEvent(e)
 }
 
 // ---- the timer ----
@@ -127,7 +142,13 @@ const itemOf = (t: Timer, day: Day | undefined) => day?.items.find(i => i.id ===
 export function recordTimer(now: Timer | null, day: Day | undefined) {
   const was = last
   last = now && { ...now }
-  const same = !!was && !!now && was.id === now.id && was.date === now.date
+  // the same stretch goes on, unless its clock was set back to nothing
+  const same =
+    !!was &&
+    !!now &&
+    was.id === now.id &&
+    was.date === now.date &&
+    !(was.run && now.run && was.run !== now.run && !now.acc)
   if (was?.run && !(same && now!.run)) {
     const it = itemOf(was, day)
     addEvent({ type: 'paused', date: was.date, itemId: was.id.split('#')[0], ...(it ? { name: it.t } : {}) })
@@ -135,6 +156,7 @@ export function recordTimer(now: Timer | null, day: Day | undefined) {
   if (!now?.run || (same && was!.run)) return
   const it = itemOf(now, day)
   if (!it) return
+  if (!it.startAt) it.startAt = now.run
   const set = isRepCard(it) ? Number(now.id.split('#')[1]) || 0 : undefined
   if (same) return void addEvent(about(now.date, 'resumed', it, set === undefined ? {} : { set }))
   addEvent({

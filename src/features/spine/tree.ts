@@ -305,8 +305,6 @@ export function start() {
   d.startedAt = now
   d.mode = 'play'
   d.plannedEnd = project().end
-  const c = cur()
-  if (c && !(c.at && Math.abs(now - c.at) > 5 * 60_000)) c.startAt = now
   save()
   render()
   scrollTo({ top: 0, behavior: 'smooth' })

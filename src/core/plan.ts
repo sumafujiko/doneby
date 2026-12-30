@@ -5,13 +5,16 @@ import { DEF } from './content'
 import { S } from './state'
 import { langId } from './i18n'
 import { txt } from './texts'
+import { OPEN_MINUTES, fillLen, mustOf, roleOf, type FillEnd, type FillOpts, type Flow } from './kind'
+import { usualOf } from './learn'
+import { builtinKind, moduleIdOf } from './modules'
 import { atDate, pad, today, timeOn } from './time'
 import { dayKey, readJSON } from './backend'
 import { shiftDate } from './history'
 import { carryOver, type RollDay } from './dayroll'
 import { uid } from './util'
 import { migrate } from './migrate'
-import { isRepCard, minutesLeft, restOf } from './reps'
+import { isRepCard, minutesLeft, repsDoneOf, restOf } from './reps'
 import {
   chronoOrder,
   clampPin,
@@ -109,8 +112,16 @@ export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
       .map(s => ({ t: s }))
     if (ch.length) it.checks = ch
   }
+  if (t.block) it.block = t.block
+  setKind(it, t.kind ?? builtinKind(moduleIdOf(it)))
+  if (it.kind === 'open') it.m = usualOf(moduleIdOf(it))?.usual ?? (t.m || OPEN_MINUTES)
   used.add(it.id)
   return it
+}
+/** Give a task a kind of time. Open and filling tasks have no sets, so a task with sets keeps to the clock. */
+export function setKind(it: Item, kind: Item['kind'] | null) {
+  if (!kind) delete it.kind
+  else it.kind = isRepCard(it) ? 'clock' : kind
 }
 export const fromTpl = (tpl: CardTpl[], date?: string) => {
   const used = new Set<string>()
@@ -246,7 +257,31 @@ export const rest = (it: Item) => restOf(it, restDef())
 /** Has the card's current rep begun (its timer exists on today)? Then the rest before it is over. */
 export const inRep = (it: Item) => isViewingToday() && !!S.timer && S.timer.id === tid(it)
 /** Minutes this card still needs, including the rests between its reps (none after the last). */
-export const dur = (it: Item) => minutesLeft(it, rest(it), inRep(it))
+export const dur = (it: Item) =>
+  it.kind === 'fill' && it.status === 'todo' && fills.has(it.id)
+    ? fills.get(it.id)!.min
+    : minutesLeft(it, rest(it), inRep(it))
+/** How much room each filling task has right now, as project() last worked it out. */
+const fills = new Map<string, { min: number; end: FillEnd }>()
+/** What a filling task has: its minutes, and what ends it. */
+export const fillOf = (it: Item) => fills.get(it.id)
+const flowOf = (i: Item): Flow => ({
+  id: i.id,
+  min: i.kind === 'fill' ? i.m : dur(i),
+  gb: i.gb,
+  at: i.at,
+  kind: i.kind,
+  block: i.block,
+})
+/** What decides the length of a day's filling tasks. */
+export const fillOpts = (d: Day): FillOpts => ({
+  gap: d.gap ?? 5,
+  bed: bedOf(d),
+  blocks: d.blocks,
+  time: by => timeOn(by, d.date || viewDate()),
+})
+/** Minutes a task holds its place with when tasks are put in time order: a filling one gives way. */
+const holds = (it: Item) => (it.kind === 'fill' ? 0 : dur(it))
 export const title = (it: Item) =>
   it.t || (DEF[it.k] && DEF[it.k].t) || txt(langId(S.set.lang), it.draft ? 'New task' : 'Activity')
 /** Title and description to show for a card. */
@@ -292,13 +327,20 @@ export function project() {
     out: Record<string, number> = {}
   let t = anchor
   // In Edit mode, unfinished draft leaves reserve their placeholder slot in the timeline; in Play mode, skip them.
-  d.items
-    .filter(i => i.status === 'todo' && (!play || !i.draft))
-    .forEach((it, i) => {
+  const open = d.items.filter(i => i.status === 'todo' && (!play || !i.draft)),
+    flow = open.some(i => i.kind === 'fill') ? open.map(flowOf) : [],
+    fo = fillOpts(d)
+  fills.clear()
+  open.forEach((it, i) => {
+      const timed = onToday && !!c && it.id === c.id && !!S.timer && S.timer.id === tid(c)
+      if (it.kind === 'fill') {
+        const at = timed ? now - elapsed() : flowStart(it, i === 0 ? null : t, anchor, gap(), live)
+        fills.set(it.id, fillLen(flow, i, at, fo))
+      }
       // a pinned leaf keeps its clock time (until it is the one running)
       let start = flowStart(it, i === 0 ? null : t, anchor, gap(), live),
         end = start + dur(it) * 60000
-      if (onToday && c && it.id === c.id && S.timer && S.timer.id === tid(c)) {
+      if (timed) {
         const el = elapsed()
         start = now - el
         end = now + Math.max(0, dur(it) * 60000 - el)
@@ -318,13 +360,31 @@ export const endOf = (it: Item, p = project()) => {
 export const soloEnd = (it: Item) =>
   cur()?.id === it.id && S.timer?.id === tid(it) ? endOf(it) : Date.now() + dur(it) * 60000
 
-/** When the tasks are done, and the fixed items that come after that (see splitFinish). */
-export function finish(p = project()): { tasks: number; later: Item[] } {
-  const open = D().items.filter(i => i.status === 'todo' && !i.draft && p.map[i.id] !== undefined)
+/**
+ * When the must-dos are done, and the fixed items that come after that (see splitFinish). Free time and filling tasks
+ * never count. `end`: when everything that isn't free time is over. `over`: the must-dos are done already.
+ */
+export function finish(p = project()): { tasks: number; later: Item[]; end: number; over: boolean } {
+  const d = D(),
+    all = d.items.filter(i => i.status === 'todo' && !i.draft && p.map[i.id] !== undefined),
+    real = all.filter(i => i.kind !== 'fill' && roleOf(d.blocks, i.block) !== 'free'),
+    end = real.length === all.length ? p.end : Math.max(0, ...real.map(i => endOf(i, p)))
+  let open = mustOf(all, d.blocks)
+  if (!open.length && all.length) {
+    // only free time is left: the number stays at the last thing done
+    const last = Math.max(0, ...d.items.filter(i => i.status === 'done').map(i => i.doneAt || 0))
+    if (last) return { tasks: last, later: [], end: last, over: true }
+    open = all
+  }
   const f = splitFinish(
     open.map(i => ({ id: i.id, start: p.map[i.id], end: endOf(i, p), fixed: typeof i.at === 'number' })),
   )
-  return { tasks: f.tasks ?? p.end, later: open.filter(i => f.later.includes(i.id)) }
+  return {
+    tasks: f.tasks ?? p.end,
+    later: open.filter(i => f.later.includes(i.id)),
+    end: end || p.end,
+    over: false,
+  }
 }
 
 /** The fixed times of the viewed day that can't be kept: over already, or something else is still going then. */
@@ -374,7 +434,7 @@ export function keepChrono(): boolean {
     td = d.items.filter(isOpen)
   if (td.length < 2) return false
   const ids = chronoOrder(
-    td.map(i => ({ id: i.id, min: dur(i), gb: i.gb, at: i.at })),
+    td.map(i => ({ id: i.id, min: holds(i), gb: i.gb, at: i.at })),
     dayAnchor(d, Date.now()),
     gap(),
     isViewingToday() && !!d.startedAt,
@@ -399,7 +459,7 @@ export function validPin(id: string, at: number, order: string[]): number {
   const before = (k < 0 ? [] : order.slice(0, k))
     .map(x => byId.get(x))
     .filter((i): i is Item => !!i && i.status === 'todo' && (!play || !i.draft))
-    .map(i => ({ id: i.id, min: dur(i), gb: i.gb, at: i.at }))
+    .map(i => ({ id: i.id, min: holds(i), gb: i.gb, at: i.at }))
   const t = clampPin(before, at, dayAnchor(d, Date.now()), gap())
   return t === at ? at : Math.ceil(t / 6e4) * 6e4
 }
@@ -428,7 +488,7 @@ export function dayFree(): FreeTime & { wakeMs: number; bedMs: number } {
     .forEach((it, k) => {
       const s = p.map[it.id],
         e = s + dur(it) * 60000
-      if (isFreeTimeTitle(it.t)) return free.push({ t0: s, t1: e })
+      if (isFreeTimeTitle(it.t) || it.kind === 'fill') return free.push({ t0: s, t1: e })
       const brk = k === 0 || typeof it.at === 'number' ? 0 : (it.gb ?? gap()) * 60000
       busy.push({ t0: s - brk, t1: e })
     })

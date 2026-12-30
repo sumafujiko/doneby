@@ -22,7 +22,7 @@ import { save, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { advance, finishRead, markDone, repDone, restartClock, stopTimer, undo } from '../spine/actions'
+import { finishRead, markDone, repDone, restartClock, stopTimer, undo } from '../spine/actions'
 import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { addCheck, removeCheck } from '../../core/checklist'
 import { render } from '../render'
@@ -751,7 +751,6 @@ export function openSkip() {
       c.doneAt = Date.now()
       c.reason = reason || c.reason
       stopTimer()
-      advance()
       save()
       S.pendingRender = true
       closeSheet()
@@ -781,7 +780,6 @@ export function openSkip() {
     c.reason = reason || c.reason
     c.startAt = null
     stopTimer()
-    advance()
     save()
     S.pendingRender = true
     closeSheet()
@@ -791,7 +789,6 @@ export function openSkip() {
     c.droppedAt = Date.now()
     c.reason = reason || c.reason
     stopTimer()
-    advance()
     save()
     S.pendingRender = true
     closeSheet()

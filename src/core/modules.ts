@@ -56,6 +56,7 @@ export function builtinModules(): Module[] {
       size: sizeName(d.w),
       minutes: d.m,
       type: d.type,
+      kind: d.kind,
       reps: d.reps,
       description: d.d || undefined,
       smaller: d.s ? { name: d.s[0], minutes: d.s[1] } : undefined,
@@ -71,6 +72,7 @@ export function builtinModules(): Module[] {
       size: sizeName(x.w),
       minutes: x.m,
       type: x.type,
+      kind: x.kind,
       reps: x.reps,
       goal: x.goal,
       unit: x.unit,
@@ -106,11 +108,15 @@ export const moduleTemplate = (m: Module): CardTpl => ({
   ic: m.icon || '',
   reps: m.reps,
   type: m.type,
+  kind: m.kind ?? builtinKind(m.id),
   goal: m.goal,
   unit: m.unit,
   d: m.description || '',
   extra: !DEF[m.id],
 })
+
+/** The kind of time a built-in activity has. */
+export const builtinKind = (id: string) => builtinModules().find(m => m.id === id)?.kind
 
 /** Remove a user module (a built-in it overrode comes back). */
 export function removeUserModule(id: string) {
