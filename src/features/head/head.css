@@ -629,6 +629,11 @@
       box-shadow: none;
     }
   }
+  /* Phone-only ⋯ plan actions button (hidden on PC >= 720px) */
+  .planMoreBtn {
+    display: none;
+  }
+
   /* Previous/next day overscroll banner always sits strictly below the sticky header */
   .dayNavBanner.top {
     top: var(--toph, 58px);
@@ -785,6 +790,60 @@
     .hero .secGoals,
     .hero .chip {
       display: none;
+    }
+
+    /* Less clutter on phones: secondary plan actions & "+ add earlier" move into one ⋯ menu */
+    .planActs > :not(#aplT) {
+      display: none;
+    }
+    body:not(.drafting) .planActs {
+      display: none;
+    }
+    #preWake {
+      display: none;
+    }
+    .planDayBar {
+      gap: 6px;
+      margin: 0 0 10px;
+    }
+    .planDayBar .dayStep {
+      min-width: 40px;
+      min-height: 40px;
+      font-size: 18px;
+    }
+    .planDayBar .date,
+    .planDayBar .dayBackBtn {
+      min-height: 40px;
+      font-size: 12px;
+    }
+    .planDayBar .sideSw button {
+      min-height: 40px;
+      padding: 0 10px;
+      font-size: 11px;
+    }
+    .planMoreBtn {
+      display: inline-grid;
+      place-items: center;
+      min-width: 44px;
+      min-height: 40px;
+      padding: 0 10px;
+      margin-left: auto;
+      border: 1px solid var(--line);
+      border-radius: 0;
+      background: var(--sf);
+      color: var(--ink);
+      font:
+        700 18px/1 'Space Mono',
+        monospace;
+      letter-spacing: 1px;
+    }
+    .planMoreBtn[hidden] {
+      display: none;
+    }
+    .planMoreBtn:hover,
+    .planMoreBtn[aria-expanded='true'] {
+      border-color: var(--acc);
+      color: var(--acc);
     }
   }
 
