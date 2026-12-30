@@ -33,7 +33,8 @@ import { downloadText } from '../io/io'
 import { addInside } from '../levels'
 import { setScreen } from '../screens/screens'
 import { curLang, t, tx } from '../settings/lang'
-import { buttonSays, tile, toggleTile } from '../sheets/tile'
+import { buttonSays, tile, tileInfo, toggleTile } from '../sheets/tile'
+import { infoIcon } from '../infoTip'
 import { paintLooks, plateHTML } from '../themes/plate'
 import { moduleRarityFor } from '../xp/xp'
 import { emptyHTML } from '../../fx/empty'
@@ -357,7 +358,7 @@ function clockOverviewCard(hm: HourlyHeatmap): string {
   const a = fmtHour(hm.peakWindow.start),
     b = fmtHour(hm.peakWindow.end)
   const headline = a + '–' + b
-  const sub = tx('Most active around {a}–{b}', { a, b })
+  const sub = hmin(hm.totalMinutes)
   const strip =
     '<div class="hmMini" aria-hidden="true">' +
     hm.hours.map(b => '<span class="hmCell lvl-' + b.level + '"></span>').join('') +
@@ -506,10 +507,15 @@ function quietExtrasSection(ctx: StatsCtx): string {
   if (ctx.used.length || ctx.hasAnyCoffee || ctx.allEvs.length) {
     parts.push(
       '<div class="stExports">' +
-        tile('stCsv', 'table', sl('Export history (CSV)'), sl('Excel-ready, UTF-8 with Japanese support')) +
-        tile('stCofCsv', 'coffee', sl('Export coffee (CSV)'), sl('all logged cups, cafés and spend')) +
+        tileInfo(
+          'stCsv',
+          'table',
+          sl('Export history (CSV)'),
+          sl('Excel-ready, UTF-8 with Japanese support'),
+        ) +
+        tileInfo('stCofCsv', 'coffee', sl('Export coffee (CSV)'), sl('all logged cups, cafés and spend')) +
         (ctx.used.length
-          ? tile(
+          ? tileInfo(
               'stOut',
               'file',
               tx('Export these days (.doneby.json)'),
@@ -760,7 +766,7 @@ function activityDetail(sparks: ActivitySpark[], timedDetails: Group[]): string 
       .join('') +
     '</div>'
   const detailsBlock = timedDetails.length
-    ? card(tx('by detail · the book, the project…'), bars(timedDetails))
+    ? card(tx('By detail'), bars(timedDetails), tx('by detail · the book, the project…'))
     : ''
   return card(tx('Small graphs per activity'), grid) + detailsBlock
 }
@@ -895,7 +901,7 @@ function insightsSection(ins: InsightsReport): string {
     rankBox(sl('Most skipped'), ins.rankings.mostSkipped),
   ].filter(Boolean)
   const ranks = rankCards.length ? '<div class="rkGrid">' + rankCards.join('') + '</div>' : ''
-  const note = ins.reliabilityNote ? '<p class="insNote">' + esc(ins.reliabilityNote) + '</p>' : ''
+  const note = ins.reliabilityNote ? infoIcon(ins.reliabilityNote) : ''
   return '<div class="stInsWrap">' + pats + ranks + note + '</div>'
 }
 
@@ -992,8 +998,8 @@ function planVsActualChart(rows: PlanVsActualRow[]): string {
   )
 }
 
-const card = (titleText: string, body: string) =>
-  '<section class="scard"><h3>' + esc(titleText) + '</h3>' + body + '</section>'
+const card = (titleText: string, body: string, tip = '') =>
+  '<section class="scard"><h3>' + esc(titleText) + infoIcon(tip) + '</h3>' + body + '</section>'
 const dlabel = (date: string) => {
   const [y, m, d] = date.split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString(localeTag(curLang()), {

@@ -77,25 +77,19 @@ export function bindBrandMenu() {
       '<span class="bmIco" aria-hidden="true">/</span>' +
       '<span class="bmTxt"><b>' +
       tx('Welcome page') +
-      '</b><small>' +
-      tx('what doneby is, in one page') +
-      '</small></span>' +
+      '</b></span>' +
       '</button>' +
       '<button type="button" class="bmItem" data-act="intro">' +
       '<span class="bmIco" aria-hidden="true">☀</span>' +
       '<span class="bmTxt"><b>' +
       tx('Replay the first setup') +
-      '</b><small>' +
-      tx('just to look: nothing is saved') +
-      '</small></span>' +
+      '</b></span>' +
       '</button>' +
       '<button type="button" class="bmItem" data-act="now">' +
       '<span class="bmIco" aria-hidden="true">▸</span>' +
       '<span class="bmTxt"><b>' +
       tx('Jump to NOW') +
-      '</b><small>' +
-      tx('back to the current time') +
-      '</small></span>' +
+      '</b></span>' +
       '</button>' +
       '</div>'
 

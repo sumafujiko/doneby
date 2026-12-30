@@ -37,6 +37,7 @@ import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../
 import { addCheck, removeCheck } from '../../core/checklist'
 import { render } from '../render'
 import { bindTiming, soloText, timingHTML } from '../timing'
+import { infoIcon } from '../infoTip'
 import { bindFields, fieldsHTML } from '../fields'
 import { bindParts, counterHTML, partsHTML, shows } from '../parts'
 import {
@@ -347,21 +348,18 @@ function durHTML(it: Item, stH: string, rsH: string) {
       : repsDoneOf(it)
         ? ' · ' + tx('finished sets stay')
         : '') +
+    infoIcon(tx('no rest after the last set · usually {n} min (Settings)', { n: restDef() })) +
     '</div>' +
     chipRow('dr', [1, 2, 3, 4, 5, 6], it.reps || 0) +
     '<div id="rst">' +
     rsH +
-    '<p class="hint">' +
-    tx('no rest after the last set · usually {n} min (Settings)', { n: restDef() }) +
-    '</p></div></div>' +
+    '</div></div>' +
     (shows(it, 'details')
       ? '<div class="lab">' + tx('details') + '</div><div class="flds">' + fieldsHTML(it) + '</div>'
       : '') +
     '<div class="lab">' +
     tx('checklist') +
-    ' <small>' +
-    tx('· alternative to sets') +
-    '</small></div>' +
+    '</div>' +
     '<div class="chkEd" id="chkEd">' +
     checksEditorHTML(it) +
     '</div>' +
@@ -370,13 +368,11 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '</button>' +
     '<button id="eEditMod">' +
     tx('Edit activity') +
-    '<small>' +
-    tx('links, details to track, default length & size') +
-    '</small></button><button id="eMod">' +
+    infoIcon(tx('links, details to track, default length & size')) +
+    '</button><button id="eMod">' +
     tx('Save as an activity') +
-    '<small>' +
-    tx('save this task’s size & length as the template') +
-    '</small></button><button id="eDel">' +
+    infoIcon(tx('save this task’s size & length as the template')) +
+    '</button><button id="eDel">' +
     tx('Remove from {day}', { day: tx(dayWord()) }) +
     '</button></div>'
   )

@@ -36,6 +36,7 @@ import { renderCoffee } from '../coffee/coffee'
 import { downloadText } from '../io/io'
 import { render } from '../render'
 import { curLang } from '../settings/lang'
+import { infoIcon } from '../infoTip'
 import { applyTheme } from '../settings/theme'
 import {
   describeFirebaseError,
@@ -646,7 +647,11 @@ export function syncSectionHTML(): string {
     dotCls +
     '" aria-hidden="true"></span><span class="syncStat">' +
     esc(statusSummary()) +
-    '</span></div>' +
+    '</span>' +
+    (!ui.user
+      ? infoIcon(l('Keep your phone and PC in sync with Google. Your data stays private and works offline.'))
+      : '') +
+    '</div>' +
     (ui.storageError ? '<p class="syncMsg err">' + esc(ui.storageError) + '</p>' : '') +
     (ui.message
       ? '<p class="syncMsg ' + (ui.phase === 'offline' ? 'warn' : 'err') + '">' + esc(ui.message) + '</p>'
@@ -659,16 +664,12 @@ export function syncSectionHTML(): string {
         '</button></div>'
       : '') +
     (!ui.user
-      ? '<p class="syncSub">' +
-        esc(l('Keep your phone and PC in sync with Google. Your data stays private and works offline.')) +
-        '</p><div class="opts"><button type="button" class="p" id="syIn"' +
+      ? '<div class="opts"><button type="button" class="p" id="syIn"' +
         (ui.phase === 'signing-in' ? ' disabled' : '') +
         '>' +
         esc(l('Sign in with Google')) +
         '</button></div>'
-      : '<p class="syncSub">' +
-        esc(l('Private to your account')) +
-        '</p><div class="syncRow"><button type="button" class="p" id="syNow"' +
+      : '<div class="syncRow"><button type="button" class="p" id="syNow"' +
         (ui.phase === 'syncing' ? ' disabled' : '') +
         '>' +
         esc(l('Sync now')) +

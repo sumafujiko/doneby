@@ -2613,6 +2613,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'AIが変更点を答えます。「コピー」をタップして、ここに戻ってください。',
     'Deine KI antwortet mit den Änderungen. Tippe dort auf Kopieren und komm dann hierher zurück.',
   ],
+  'More info': ['くわしく見る', 'Mehr Infos'],
+  'By detail': ['詳細ごと', 'Nach Detail'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

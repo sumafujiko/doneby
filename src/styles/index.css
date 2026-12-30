@@ -43,6 +43,7 @@
 @import '../features/notes/notes.css';
 @import '../features/sheets/sheets.css';
 @import '../features/sheets/tile.css';
+@import '../features/infoTip.css';
 @import '../features/modules/modules.css';
 @import '../features/list/list.css';
 @import '../fx/empty.css';

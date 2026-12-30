@@ -43,6 +43,7 @@ import { initPad } from './features/pad/pad'
 import { initNotify } from './features/now/notify'
 import { initPomodoro } from './features/pomodoro/pomodoro'
 import { bindBackGesture } from './features/backGesture'
+import { initInfoTips } from './features/infoTip'
 import { renderPlist } from './features/list/list'
 import { drawTree, render } from './features/render'
 import { isPopoverOpen } from './features/sheets/popover'
@@ -73,6 +74,7 @@ onEventError(() => showNote(tx('Your history can’t be saved on this device. Ke
 setAlertRenderHook(renderNow)
 initPomodoro()
 initAlerts()
+initInfoTips()
 onSaveStatus(t => {
   $('saveState').textContent = t.startsWith('saved ') ? tx('saved {t}', { t: t.slice(6) }) : tx(t)
 })

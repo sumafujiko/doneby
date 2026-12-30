@@ -2,6 +2,7 @@
 // something, a switch says On or Off. The same everywhere; how they look is in tile.css.
 import { esc } from '../../core/util'
 import { tileArt, type TileArt } from '../../fx/tileArt'
+import { infoIcon } from '../infoTip'
 import { tx } from '../settings/lang'
 
 const face = (art: string, name: string, what = '') =>
@@ -31,6 +32,26 @@ export const tile = (
   face(typeof art === 'string' ? tileArt(art) : art.html, name, what) +
   '<span class="tlGo" aria-hidden="true">›</span></button>'
 
+/** Tile with its explanation tucked behind a small ⓘ icon (hover & tap) instead of visible prose. */
+export const tileInfo = (
+  id: string,
+  art: TileArt | { html: string },
+  name: string,
+  tip: string,
+  cls = '',
+  attrs = '',
+) =>
+  '<button type="button" class="tlBtn ' +
+  (tip ? 'hasInfo ' : '') +
+  cls +
+  '"' +
+  (id ? ' id="' + id + '"' : '') +
+  attrs +
+  '>' +
+  face(typeof art === 'string' ? tileArt(art) : art.html, name) +
+  infoIcon(tip) +
+  '<span class="tlGo" aria-hidden="true">›</span></button>'
+
 /** On or off. The handler only flips aria-pressed; the words follow. */
 export const toggleTile = (id: string, art: TileArt, on: boolean, name: string, what = '') =>
   '<button type="button" class="tlBtn tlSw" id="' +
@@ -39,6 +60,23 @@ export const toggleTile = (id: string, art: TileArt, on: boolean, name: string, 
   on +
   '">' +
   face(tileArt(art), name, what) +
+  '<span class="tlOn" aria-hidden="true" data-on="' +
+  esc(tx('On')) +
+  '" data-off="' +
+  esc(tx('Off')) +
+  '"><i></i></span></button>'
+
+/** Toggle tile with its explanation hidden behind ⓘ. */
+export const toggleTileInfo = (id: string, art: TileArt, on: boolean, name: string, tip: string) =>
+  '<button type="button" class="tlBtn tlSw' +
+  (tip ? ' hasInfo' : '') +
+  '" id="' +
+  id +
+  '" aria-pressed="' +
+  on +
+  '">' +
+  face(tileArt(art), name) +
+  infoIcon(tip) +
   '<span class="tlOn" aria-hidden="true" data-on="' +
   esc(tx('On')) +
   '" data-off="' +

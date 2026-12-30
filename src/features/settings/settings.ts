@@ -34,7 +34,17 @@ import { setScreen } from '../screens/screens'
 import { openSetup } from '../setup/setup'
 import { closePopover, openPopover, resolveAnchor } from '../sheets/popover'
 import { armClick, bindPressGroup, box, closeSheet, swatchRow } from '../sheets/sheet'
-import { buttonSays, letterArt, minutesArt, pickTiles, tile, toggleTile } from '../sheets/tile'
+import {
+  buttonSays,
+  letterArt,
+  minutesArt,
+  pickTiles,
+  tile,
+  tileInfo,
+  toggleTile,
+  toggleTileInfo,
+} from '../sheets/tile'
+import { infoIcon } from '../infoTip'
 import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'
 import { showNote } from '../spine/rowfx'
@@ -136,8 +146,7 @@ export function openReset(anchor?: HTMLElement | Event | null) {
   }
 }
 
-const lab = (text: string, more = '') =>
-  '<div class="lab">' + esc(text) + (more ? ' <small>· ' + esc(more) + '</small>' : '') + '</div>'
+const lab = (text: string, tip = '') => '<div class="lab">' + esc(text) + infoIcon(tip) + '</div>'
 /** One question and its answer; `wide` takes the whole row. */
 const grp = (name: string, more: string, body: string, wide = false) =>
   '<section class="setGrp' +
@@ -155,7 +164,7 @@ function accountHTML() {
       '',
       plateHTML() +
         stack(
-          tile(
+          tileInfo(
             'mCol',
             'account',
             tx('Profile & avatar'),
@@ -195,21 +204,11 @@ function lookHTML() {
     avId = effectiveAvatarId(S.set.avatar, xp.level, isUnlockAll()) || AVATARS[0].id,
     look = effectiveLook(S.set.look, xp.level, isUnlockAll())
   return (
+    grp('', '', tile('mThemes', { html: avatarSVG(look.avatar) }, tx('Themes'), tx(look.name), 'big')) +
     grp(
       '',
       '',
-      tile(
-        'mThemes',
-        { html: avatarSVG(look.avatar) },
-        tx('Themes'),
-        tx(look.name) + ' · ' + tx('background and header in one'),
-        'big',
-      ),
-    ) +
-    grp(
-      '',
-      '',
-      tile(
+      tileInfo(
         'mColl',
         { html: avatarSVG(avId) },
         tx('Collection'),
@@ -217,7 +216,7 @@ function lookHTML() {
         'big',
       ),
     ) +
-    grp(t('colourLab'), tx('buttons and highlights'), swatchRow('sw')) +
+    grp(t('colourLab'), '', swatchRow('sw')) +
     grp(tx('background of Play'), tx('only while you play'), backRow('bk')) +
     grp(
       t('appearanceLab'),
@@ -244,7 +243,7 @@ function lookHTML() {
         S.set.motion || 'smooth',
       ),
     ) +
-    grp(tx('Sound'), tx('when a task is done'), soundRow()) +
+    grp(tx('Sound'), '', soundRow()) +
     grp(
       t('cardSidesLab'),
       '',
@@ -322,13 +321,19 @@ function dayHTML() {
         ).join('') +
         '</select></label>',
     ) +
-    grp(t('allBreaksLab'), tx('between tasks'), mins('gG', GAPS, gap())) +
+    grp(t('allBreaksLab'), '', mins('gG', GAPS, gap())) +
     grp(t('restBetweenLab'), tx('a task can set its own'), mins('gR', RESTS, restDef())) +
     grp(
       tx('switch on or off'),
       '',
       '<div class="setTwo">' +
-        toggleTile('wNt', 'bell', notifyOn(), tx('Done by, now and next as a notification'), notifyLimit()) +
+        toggleTileInfo(
+          'wNt',
+          'bell',
+          notifyOn(),
+          tx('Done by, now and next as a notification'),
+          notifyLimit(),
+        ) +
         toggleTile('wW', 'wake', S.set.wake !== false, tx('Track my wake-up time')) +
         toggleTile('wN', 'dusk', S.set.sky !== false, tx('Darken tasks after sunset')) +
         toggleTile('wL', 'link', w.links !== false, tx('Reading links')) +
@@ -345,28 +350,33 @@ function plansHTML(d: Day) {
       tx('plan with an AI'),
       '',
       stack(
-        tile(
+        tileInfo(
           'mSetup',
           'robot',
           sl('Set up your AI'),
           sl('one-time guide for ChatGPT, Claude, Gemini or Other'),
         ),
-        tile(
+        tileInfo(
           'mAsk',
           'copy',
           tx('Copy the instructions'),
           tx('with your activities and the plan so far: paste it into any AI'),
         ),
-        tile('mImp', 'bring', tx('Import a plan'), tx('an AI’s answer, an exported day or a backup')),
+        tileInfo('mImp', 'bring', tx('Import a plan'), tx('an AI’s answer, an exported day or a backup')),
       ),
     ) +
     grp(
       tx('use again'),
       '',
       stack(
-        tile('mPlans', 'saved', tx('Saved plans and groups'), tx('days and bundles of tasks to use again')),
-        tile('mMods', 'acts', tx('My activities'), tx('length, sets, size, details to track, links')),
-        tile('mSave', 'usual', tx('Save today as my usual day'), tx('one tap away on an empty day')),
+        tileInfo(
+          'mPlans',
+          'saved',
+          tx('Saved plans and groups'),
+          tx('days and bundles of tasks to use again'),
+        ),
+        tileInfo('mMods', 'acts', tx('My activities'), tx('length, sets, size, details to track, links')),
+        tileInfo('mSave', 'usual', tx('Save today as my usual day'), tx('one tap away on an empty day')),
       ),
     ) +
     grp(
@@ -374,7 +384,7 @@ function plansHTML(d: Day) {
       '',
       '<div class="setTwo">' +
         (d.startedAt
-          ? tile('mBack', 'back', tx('Back to planning'), tx('stops the clock, keeps what is done'))
+          ? tileInfo('mBack', 'back', tx('Back to planning'), tx('stops the clock, keeps what is done'))
           : '') +
         tile('mReset', 'reset', tx('Reset today'), tx('starts again empty · coffee and notes stay')) +
         '</div>',
@@ -390,15 +400,15 @@ function dataSectionHTML() {
       tx('copy today'),
       '',
       stack(
-        tile('mAI', 'robot', tx('Copy today for an AI'), tx('to talk about how it went')),
-        tile('mMd', 'text', tx('Copy today as text'), tx('to paste into a note or a message')),
+        tileInfo('mAI', 'robot', tx('Copy today for an AI'), tx('to talk about how it went')),
+        tileInfo('mMd', 'text', tx('Copy today as text'), tx('to paste into a note or a message')),
         (S.set.widgets || {}).coffee === true ? tile('mCsv', 'coffee', tx('Copy the coffee log')) : '',
       ),
     ) +
     grp(
       tx('help'),
       '',
-      stack(tile('mTour', 'play', tx('Replay the first setup'), tx('just to look: nothing is saved'))) +
+      stack(tileInfo('mTour', 'play', tx('Replay the first setup'), tx('just to look: nothing is saved'))) +
         '<details class="setDev"><summary>' +
         esc(tx('For testing')) +
         '</summary>' +
@@ -425,10 +435,8 @@ function sectionHint(sec: SetSection): string {
     const { user, status } = syncInfo()
     return user ? user.label + (status ? ' · ' + status : '') : tx('Not signed in')
   }
-  if (sec === 'look') return tx('themes, colours, sound, language')
   if (sec === 'day') return (S.set.wakeTime || '07:00') + ' → ' + (S.set.bedtime || '23:00')
-  if (sec === 'plans') return tx('your AI, saved plans, activities')
-  return tx('save a copy, tidy up, delete')
+  return ''
 }
 
 /** A way into a section: the same in the rail of a wide screen and in the list of a phone. */

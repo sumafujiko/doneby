@@ -1,0 +1,99 @@
+/* Compact square-pixel ⓘ info icon and floating tooltip (hover + focus + tap). */
+@layer look {
+  .infoI {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-left: 6px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    text-transform: none;
+    letter-spacing: 0;
+    vertical-align: middle;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      border-color 0.14s ease,
+      color 0.14s ease,
+      background-color 0.14s ease;
+  }
+  .infoI:hover,
+  .infoI:focus-visible,
+  .infoI[aria-expanded='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+    outline: none;
+  }
+  /* Generous finger-friendly tap area on touch devices without enlarging the visible square */
+  @media (pointer: coarse) {
+    .infoI::after {
+      content: '';
+      position: absolute;
+      inset: -12px;
+    }
+  }
+  /* Inside accent-filled primary tiles */
+  .tlBtn.p .infoI {
+    margin-left: 0;
+    border-color: color-mix(in srgb, currentColor 55%, transparent);
+    background: transparent;
+    color: currentColor;
+  }
+  .tlBtn.p .infoI:hover,
+  .tlBtn.p .infoI:focus-visible,
+  .tlBtn.p .infoI[aria-expanded='true'] {
+    border-color: currentColor;
+    background: currentColor;
+    color: var(--acc);
+  }
+  .tlBtn.hasInfo {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 10px 12px;
+  }
+  .tlBtn.hasInfo > .infoI {
+    margin-left: 0;
+  }
+
+  /* Inside sheet action buttons */
+  .opts button:has(.infoI) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .opts button > .infoI {
+    margin-left: 2px;
+  }
+
+  /* Floating tooltip bubble */
+  .infoTipPop {
+    position: fixed;
+    z-index: 165;
+    max-width: min(290px, calc(100vw - 16px));
+    padding: 8px 10px;
+    border: 1px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      400 12.5px/1.45 'Space Grotesk',
+      sans-serif;
+    text-align: left;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    pointer-events: auto;
+  }
+  .infoTipPop[hidden] {
+    display: none;
+  }
+
+  html.calm .infoI {
+    transition: none;
+  }
+}

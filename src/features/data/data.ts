@@ -27,7 +27,7 @@ import { render } from '../render'
 import { curLang, tx } from '../settings/lang'
 import { openSettings } from '../settings/settings'
 import { closePopover } from '../sheets/popover'
-import { buttonSays, pickTiles, tile } from '../sheets/tile'
+import { buttonSays, pickTiles, tileInfo } from '../sheets/tile'
 import { dataChanged, forgetAccount, hadAccount, inAccount } from '../sync/sync'
 import { localeTag } from '../../core/i18n'
 import { SETUP_DONE_KEY, SETUP_OFFERED_KEY, SKILL_SEEN_KEY } from '../setup/setup'
@@ -194,7 +194,7 @@ function exportCard() {
         '</p>'
       : emptyHTML('box', tx('Nothing saved yet'), true)) +
     '<div class="mdOut">' +
-    tile(
+    tileInfo(
       '',
       'file',
       tx('Backup file'),
@@ -202,7 +202,7 @@ function exportCard() {
       'p',
       ' data-act="file"' + (any || ui.what === 'all' ? '' : ' disabled'),
     ) +
-    tile(
+    tileInfo(
       '',
       'table',
       tx('Table for Excel (CSV)'),
