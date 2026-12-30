@@ -1,8 +1,13 @@
-// The phone's back gesture (or back button) closes what is open on top (a sheet, a popover), or goes home to Play
-// from another screen, instead of leaving the app. Only where the browser offers CloseWatcher (Chrome on Android); elsewhere nothing changes.
+// Going back: closes what is open on top (a sheet, a popover), else goes up one level inside the screen (levels.ts),
+// else, on a phone, home to Play instead of leaving the app. Two ways the browser tells us:
+//  - CloseWatcher (Chrome on Android): the back button or gesture, for sheets and screens.
+//  - The browser's history, everywhere: one entry per level, so Back, a mouse's back button and the iPhone's swipe from
+//    the edge go up a level. Escape does the same.
 import { S } from '../core/state'
+import { depth, goUp } from './levels'
 import { setScreen } from './screens/screens'
 import { isOverlayOpen } from './spine/dayNav'
+import { asElement } from './spine/dom'
 
 type Watcher = EventTarget & { destroy(): void }
 
@@ -10,12 +15,52 @@ let onScreen = () => {}
 /** The screen changed: back may mean something else now. */
 export const syncBack = () => onScreen()
 
-export function bindBackGesture() {
+/** Back inside something open: its own Back button if it has one, else it closes (everything that opens does on Escape). */
+function backInOverlay() {
+  const b = [...document.querySelectorAll<HTMLElement>('#mdBack, #geBack, #suBack')].find(e =>
+    e.checkVisibility(),
+  )
+  if (b) return b.click()
+  ;(document.activeElement || document.body).dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+  )
+}
+
+/** Keeps as many history entries as there are levels; going back in the history goes up as many. */
+function bindHistory() {
+  const n = () => Number(history.state?.up) || 0
+  let have = n(),
+    /** our own history.go() is on its way: its popstate means nothing */
+    going = false
+  const sync = () => {
+    if (going) return
+    const want = depth()
+    for (; have < want; have++) history.pushState({ up: have + 1 }, '')
+    if (have === want) return
+    going = true
+    history.go(want - have)
+    have = want
+  }
+  addEventListener('popstate', () => {
+    have = n()
+    if (going) going = false
+    else if (depth() > have) {
+      if (isOverlayOpen()) backInOverlay()
+      else while (depth() > have && goUp());
+    }
+    sync()
+  })
+  // the app decides where the page is after going up
+  history.scrollRestoration = 'manual'
+  return sync
+}
+
+function bindWatcher() {
   const CW = (window as { CloseWatcher?: new () => Watcher }).CloseWatcher
-  if (!CW || !matchMedia('(pointer: coarse)').matches) return
+  if (!CW || !matchMedia('(pointer: coarse)').matches) return () => {}
   let watcher: Watcher | null = null
   const sync = () => {
-    const open = isOverlayOpen() || (S.screen !== 'play' && !!S.set.onboarded)
+    const open = isOverlayOpen() || depth() > 0 || (S.screen !== 'play' && !!S.set.onboarded)
     if (!open) {
       watcher?.destroy()
       watcher = null
@@ -23,16 +68,41 @@ export function bindBackGesture() {
       watcher = new CW()
       watcher.addEventListener('close', () => {
         watcher = null
-        if (!isOverlayOpen()) return setScreen('play')
-        // everything that opens already closes on Escape
-        ;(document.activeElement || document.body).dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
-        )
+        if (isOverlayOpen()) backInOverlay()
+        else if (!goUp()) return setScreen('play')
+        syncBack()
         setTimeout(sync, 400)
       })
     }
   }
-  onScreen = sync
-  // whatever opens or closes one of them is a tap (closing takes up to 320 ms)
-  document.addEventListener('click', () => setTimeout(sync, 400), true)
+  return sync
+}
+
+export function bindBackGesture() {
+  const hist = bindHistory(),
+    watch = bindWatcher()
+  onScreen = () => {
+    hist()
+    watch()
+  }
+  // whatever opens, closes or goes a level down is a tap (closing takes up to 320 ms)
+  document.addEventListener(
+    'click',
+    () => {
+      setTimeout(hist)
+      setTimeout(watch, 400)
+    },
+    true,
+  )
+  addEventListener('resize', () => setTimeout(hist, 300))
+  // Escape: up one level, unless it was for something open or for the field being typed in
+  document.addEventListener(
+    'keydown',
+    e => {
+      if (e.key !== 'Escape' || !e.isTrusted || !depth() || isOverlayOpen()) return
+      if (asElement(e.target)?.closest('input, textarea, select, [contenteditable]')) return
+      setTimeout(() => goUp() && syncBack())
+    },
+    true,
+  )
 }

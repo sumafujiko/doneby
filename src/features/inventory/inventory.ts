@@ -18,6 +18,7 @@ import { PX_CHECK } from '../../fx/icons'
 import { slideIn } from '../../fx/slide'
 import { openData } from '../data/data'
 import { downloadText, exportAll } from '../io/io'
+import { addInside } from '../levels'
 import { curLang, shortDay, tx } from '../settings/lang'
 import { md } from '../settings/settings'
 import { navigateDay } from '../spine/scale'
@@ -32,6 +33,20 @@ let subView: 'cal' | 'day' | 'raw' = 'cal'
 let rawReturn: 'cal' | 'day' = 'cal'
 let slideTarget: 'all' | 'cal' | 'preview' | null = null
 let slideDir: -1 | 0 | 1 = 0
+
+/** From a day's records to the day, from the day to the calendar. */
+function up() {
+  subView = subView === 'raw' ? rawReturn : 'cal'
+  slideTarget = 'all'
+  slideDir = -1
+  renderInventory()
+}
+addInside('inventory', {
+  depth: () => (subView === 'cal' ? 0 : subView === 'raw' && rawReturn === 'day' ? 2 : 1),
+  up,
+  name: () =>
+    subView === 'raw' && rawReturn === 'day' ? shortDay(parseLocalDate(selectedDate)) : tx('Inventory'),
+})
 
 function allSavedDays(): Map<string, Day> {
   const m = new Map(listDays().map(d => [d.date, d] as [string, Day]))
@@ -265,12 +280,7 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) 
     '</button>' +
     '</div></div>'
 
-  q('#invRoClose', el).onclick = () => {
-    subView = 'cal'
-    slideTarget = 'all'
-    slideDir = -1
-    renderInventory()
-  }
+  q('#invRoClose', el).onclick = up
   q('#invRoEdit', el).onclick = () => {
     subView = 'cal'
     navigateDay(date)
@@ -352,12 +362,7 @@ function renderRawAndExport(date: string, day: Day | undefined, evs: DayEvent[])
     '</button>' +
     '</div></div>'
 
-  q('#invRawClose', el).onclick = () => {
-    subView = rawReturn
-    slideTarget = 'all'
-    slideDir = -1
-    renderInventory()
-  }
+  q('#invRawClose', el).onclick = up
   q('#invExpJson', el).onclick = () => {
     void downloadText('doneby ' + date + '.doneby.json', rawJson)
   }

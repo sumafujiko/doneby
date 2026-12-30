@@ -29,6 +29,7 @@ import { MAX_LEVEL, effectiveRankTitle, levelFromXP, totalXP } from '../../core/
 import { PX_CHECK } from '../../fx/icons'
 import { slideIn } from '../../fx/slide'
 import { downloadText } from '../io/io'
+import { addInside } from '../levels'
 import { setScreen } from '../screens/screens'
 import { curLang, t, tx } from '../settings/lang'
 import { isUnlockAll, moduleRarityFor } from '../xp/xp'
@@ -553,18 +554,21 @@ function drawDetail(ctx: StatsCtx, id: StatsCardId) {
     '</div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
 
   const back = el!.querySelector<HTMLButtonElement>('#stBackBtn')
-  if (back)
-    back.onclick = () => {
-      activeDetail = null
-      detailDir = -1
-      draw()
-    }
+  if (back) back.onclick = up
   bindRangeChips()
   bindTips()
   const d = detailDir
   detailDir = 0
   slideIn(el!.querySelector<HTMLElement>('.stw'), d)
 }
+
+/** From one chart back to the overview. */
+function up() {
+  activeDetail = null
+  detailDir = -1
+  draw()
+}
+addInside('stats', { depth: () => (activeDetail ? 1 : 0), up, name: () => tx('Stats') })
 
 function clockDetail(hm: HourlyHeatmap): string {
   if (hm.totalMinutes <= 0) return card(tx('0 to 24 hour heat map'), notEnough())

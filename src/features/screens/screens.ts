@@ -9,6 +9,7 @@ import { $ } from '../../core/util'
 import { slideIn } from '../../fx/slide'
 import { syncBack } from '../backGesture'
 import { hideInventory, showInventory } from '../inventory/inventory'
+import { depth, goUp, upName } from '../levels'
 import { render } from '../render'
 import { tx } from '../settings/lang'
 import { closePopover } from '../sheets/popover'
@@ -303,10 +304,13 @@ function ghost(name: string | null, dx = 0) {
 
 /** Things that use a sideways finger themselves. */
 const OWN =
-  '.it, .nowc, .lsSwipe, .ringbox, .sheet, .tpop, .pop, .bub, .dayNavBanner, .undoToast, input, textarea, select, [data-noswipe], .h, .rsz'
+  '.it, .nowc, .lsSwipe, .ringbox, .sheet, .tpop, .pop, .bub, .dayNavBanner, .undoToast, [data-noswipe], .h, .rsz'
 function ownsSwipe(target: EventTarget | null) {
   const el = asElement(target)
   if (!el || el.closest(OWN)) return true
+  // a field keeps its finger, except on the way back out of a section, where fields fill most of the page
+  const field = el.closest('input, textarea, select')
+  if (field && (!depth() || field === document.activeElement)) return true
   for (let e: Element | null = el; e && e !== document.body; e = e.parentElement) {
     if (e.scrollWidth <= e.clientWidth + 2) continue
     const o = getComputedStyle(e).overflowX
@@ -328,10 +332,14 @@ function bindSwipe() {
     axis = 'off'
     const dir = dx < 0 ? 1 : -1,
       to = VIEWS[viewAt() + dir],
-      fast = Math.abs(dx) / Math.max(1, performance.now() - t0) > 0.45
-    if (commit && to && (Math.abs(dx) > innerWidth * 0.28 || (fast && Math.abs(dx) > 36))) {
-      setView(to)
-      return
+      fast = Math.abs(dx) / Math.max(1, performance.now() - t0) > 0.45,
+      far = Math.abs(dx) > innerWidth * 0.28 || (fast && Math.abs(dx) > 36)
+    if (commit && far && (depth() ? dir < 0 : to)) {
+      if (!depth()) return setView(to)
+      slab().forEach(e => (e.style.transform = ''))
+      ghost(null)
+      goUp()
+      return syncBack()
     }
     slab().forEach(e => {
       const was = e.style.transform
@@ -378,11 +386,14 @@ function bindSwipe() {
         axis = 'h'
       }
       if (e.cancelable) e.preventDefault()
-      const to = VIEWS[viewAt() + (dx < 0 ? 1 : -1)]
-      if (!to) dx *= 0.2 // nothing there: it gives a little and comes back
+      // inside a section there is only the way back up, not the tab beside it
+      const deep = depth() > 0,
+        to = deep ? undefined : VIEWS[viewAt() + (dx < 0 ? 1 : -1)],
+        back = deep && dx > 0
+      if (!to && !back) dx *= 0.2 // nothing there: it gives a little and comes back
       if (S.RM) return
       slab().forEach(el => (el.style.transform = `translateX(${Math.round(dx)}px)`))
-      ghost(to ? viewLabel(to) : null, dx)
+      ghost(back ? upName() : to ? viewLabel(to) : null, dx)
       ink(at() - (to && to.scr !== S.screen ? dx / innerWidth : 0))
     },
     { passive: false },

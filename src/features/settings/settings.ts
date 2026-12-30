@@ -23,6 +23,7 @@ import { clockAttrs } from '../clock'
 import { coffeeCSV } from '../coffee/coffee'
 import { mountData, unmountData } from '../data/data'
 import { copyPlanningPrompt, copyTodayForAI, openImport } from '../io/io'
+import { addInside } from '../levels'
 import { openModules } from '../modules/modules'
 import { notifyLimit, notifyOn, toggleNotify } from '../now/notify'
 import { openOnboarding } from '../onboarding/onboarding'
@@ -637,9 +638,7 @@ function draw() {
     const back = byId(el, 'setBackBtn')
     if (back)
       back.onclick = () => {
-        phoneSection = null
-        slideDir = -1
-        draw()
+        up()
         window.scrollTo({ top: 0, behavior: 'auto' })
       }
     const pane = byId(el, 'setPane')!
@@ -691,6 +690,18 @@ function draw() {
   bindSectionContent(pane, curSec, d)
   animatePane(pane, dir)
 }
+
+/** Phone: from a section back to the list of sections. */
+function up() {
+  phoneSection = null
+  slideDir = -1
+  draw()
+}
+addInside('settings', {
+  depth: () => (isPhone() && phoneSection ? 1 : 0),
+  up,
+  name: () => tx('Settings'),
+})
 
 /** Mount & show the Settings screen (called by features/screens when Settings tab is active). */
 export function showSettings() {

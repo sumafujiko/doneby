@@ -4,7 +4,9 @@
 import { cur, D } from '../../core/plan'
 import { S, isListTab } from '../../core/state'
 import { $, esc } from '../../core/util'
+import { goUp } from '../levels'
 import { moreTime } from '../now/adjust'
+import { syncBack } from '../backGesture'
 import { setScreen, stepScreen } from '../screens/screens'
 import { openSettings } from '../settings/settings'
 import { tx } from '../settings/lang'
@@ -222,6 +224,7 @@ function press(b: number) {
       return void (active() ?? document.body).dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
       )
+    if (goUp()) return syncBack()
     if (S.screen !== 'play') {
       last = null
       active()?.blur()

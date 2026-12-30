@@ -451,7 +451,11 @@ function commitNav(target: string, dir: DayNavDir, pulled = false) {
 function isModalOrOverlayOpen(): boolean {
   const sheet = document.getElementById('sheet')
   if (sheet && !sheet.hidden) return true
-  if (document.querySelector('.pop:not([hidden]), .tpop, .bub, .ld-root, .ob-root, #landing:not([hidden])'))
+  if (
+    document.querySelector(
+      '.pop:not([hidden]), .tpop, .bub, .ld-root, .ob-root, #landing:not([hidden]), #aiSetup:not([hidden])',
+    )
+  )
     return true
   return false
 }
