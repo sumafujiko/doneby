@@ -9,8 +9,10 @@ import type { DonebyFile } from './format'
 import { newSettings } from './state'
 import { asEntry, entryId } from './tags'
 import type { Day, Settings, Timer } from './types'
+import { isAccentUnlocked } from './xp'
 
 const LIVE = ['dp-timer', 'dp-rest', 'dp-pomo']
+const LOCAL_RESET = ['dp-xp-unlock', 'dp-swipe-hint-seen']
 
 /** What a deletion took away, for undo. Only kept in memory. */
 export interface Erased {
@@ -88,10 +90,17 @@ export async function erase(keys: string[]): Promise<Erased> {
     const left = clean.settings(set)
     if (left !== set) {
       out.settings = set
-      // the language and the look stay, so that the page can still be read
-      const { lang, theme, scheme } = set
-      writeJSON('dp-settings', left || { ...newSettings(), lang, theme, scheme, since: at + 1 })
+      // Keep language, light/dark scheme, motion and Lv-1 starter accent; reset all XP unlocks & plans.
+      const { lang, scheme, motion, onboarded } = set
+      const theme = isAccentUnlocked(set.theme, 1, false) ? set.theme : 'Red'
+      writeJSON(
+        'dp-settings',
+        left || { ...newSettings(), lang, theme, scheme, motion, onboarded, since: at + 1 },
+      )
     }
+  }
+  if (keys.includes('all')) {
+    for (const k of LOCAL_RESET) removeKey(k)
   }
   const draft = readJSON<Day>('dp-draft')
   if (draft && Array.isArray(draft.items)) {

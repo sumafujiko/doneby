@@ -21,6 +21,9 @@ import {
   readSyncMeta,
   syncOnce,
   touchLocalKey,
+  type CloudDoc,
+  type CloudSnapshot,
+  type SyncCloud,
   type SyncDevice,
 } from '../../core/sync'
 import { classifyKey } from '../../core/syncMerge'
@@ -257,6 +260,36 @@ function makeDevice(): SyncDevice {
   }
 }
 
+/** Localhost-only fake cloud adapter for automated two-browser-profile testing (never active on production hosts). */
+function testCloudConfig(): { url: string; uid: string } | null {
+  if (typeof location === 'undefined') return null
+  if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return null
+  const p = new URLSearchParams(location.search)
+  const url = p.get('testCloud')
+  if (!url || !/^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(url)) return null
+  return { url: url.replace(/\/$/, ''), uid: p.get('testUid') || 'test-user' }
+}
+
+function makeHttpTestCloud(baseUrl: string): SyncCloud {
+  const send = async (path: string, body?: unknown) => {
+    const r = await fetch(baseUrl + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    if (!r.ok) throw new Error('testCloud ' + r.status)
+    return r.json()
+  }
+  return {
+    pullAll: (uid: string) => send('/pull?uid=' + encodeURIComponent(uid)) as Promise<CloudSnapshot>,
+    putState: (uid: string, name: string, doc: CloudDoc) =>
+      send('/putState', { uid, name, doc }).then(() => {}),
+    putDay: (uid: string, date: string, doc: CloudDoc) => send('/putDay', { uid, date, doc }).then(() => {}),
+    putEvents: (uid: string, date: string, doc: CloudDoc) =>
+      send('/putEvents', { uid, date, doc }).then(() => {}),
+  }
+}
+
 /** Run a sync cycle right now if signed in. Coalesces concurrent calls cleanly. */
 export async function syncNow(force = false): Promise<boolean> {
   if (!ui.user) return false
@@ -280,7 +313,8 @@ export async function syncNow(force = false): Promise<boolean> {
 
   inFlight = (async () => {
     try {
-      const cloud = await getFirestoreCloud()
+      const tc = testCloudConfig()
+      const cloud = tc ? makeHttpTestCloud(tc.url) : await getFirestoreCloud()
       let res!: Awaited<ReturnType<typeof syncOnce>>
       const marks = JSON.stringify(readMarks())
       await (async () => {
@@ -471,6 +505,14 @@ export function initSync(): void {
   const meta = readSyncMeta(browserBackend)
   ui.lastSyncAt = meta.lastSyncAt || null
   ui.hasPreBackup = !!meta.backedUpAt
+  const tc = testCloudConfig()
+  if (tc) {
+    ui.user = { uid: tc.uid, label: 'Test User' }
+    withoutStorageNotify(() => writeKey(ENABLED_KEY, '1'))
+    emit()
+    void syncNow(true)
+    return
+  }
   if (readKey(ENABLED_KEY) === '1') {
     void attachAuthWatcher()
   }
@@ -482,11 +524,11 @@ export const inAccount = () => !!ui.user || readKey(ENABLED_KEY) === '1'
 /** Signed out for now: this device still follows its last account at the next sign-in. */
 export const hadAccount = () => !!readSyncMeta(browserBackend).uid
 /** Something was deleted or put back: show it, and take it to the cloud. */
-export function dataChanged() {
+export function dataChanged(): Promise<boolean> {
   refreshAppFromStorage()
   void cleanPreBackup().catch(() => {})
   dirty = true
-  void syncNow(true)
+  return syncNow(true)
 }
 /** Everything here is deleted while signed out: the account isn't touched, and is met again as a new device. */
 export function forgetAccount() {

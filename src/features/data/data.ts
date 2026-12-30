@@ -49,6 +49,10 @@ const ui = {
   /** what is being asked: the keys to delete, or a tag being renamed or merged */
   ask: '',
   edit: '',
+  /** typed confirmation text for "Erase everything and start over" */
+  confirmWord: '',
+  /** status banner shown after a full start-fresh erase */
+  freshDone: '',
   undo: null as { text: string; back: Erased; all: boolean } | null,
 }
 let rows: DayRow[] = [],
@@ -88,8 +92,9 @@ export function openData(at: 'export' | 'look' = 'look') {
     })
     el.addEventListener('click', onClick)
     el.addEventListener('change', onChange)
+    el.addEventListener('input', onInput)
   }
-  Object.assign(ui, { shown: PAGE, open: '', ask: '', edit: '', undo: null })
+  Object.assign(ui, { shown: PAGE, open: '', ask: '', edit: '', confirmWord: '', freshDone: '', undo: null })
   if (!ui.from) {
     ui.from = LIVE_DATE.slice(0, 8) + '01'
     ui.to = LIVE_DATE
@@ -317,12 +322,16 @@ function question(key: string): { name: string; text: string; big?: boolean } {
       big: true,
     }
   return {
-    name: tx('Everything'),
-    text: tx('Delete everything: {what}, and all your activities, tags, plans and settings?', {
-      what: join(nDays(rows.length), nTasks(rows.reduce((a, d) => a + d.tasks.length, 0))),
-    }),
+    name: tx('Erase everything and start over'),
+    text: tx('Erase all history, plans, XP and unlocks? Your Google sign-in, language and theme stay.'),
     big: true,
   }
+}
+/** Confirmation word required before erasing everything (accepts local word or ERASE). */
+const confirmTarget = () => tx('ERASE')
+const confirmMatches = (val: string) => {
+  const v = val.trim().toLowerCase()
+  return v === confirmTarget().toLowerCase() || v === 'erase'
 }
 /** Where it is deleted. */
 const where = (key: string) =>
@@ -336,6 +345,33 @@ const where = (key: string) =>
 function askBox(key: string) {
   if (ui.ask !== key) return ''
   const q = question(key)
+  if (key === 'all') {
+    const word = confirmTarget()
+    const ready = confirmMatches(ui.confirmWord)
+    return (
+      '<div class="mdAsk" role="alertdialog" aria-label="' +
+      esc(tx('Erase everything and start over')) +
+      '" tabindex="-1"><p>' +
+      esc(q.text) +
+      '</p><p class="mdWhere">' +
+      esc(where(key)) +
+      '</p><div class="mdBtns"><button type="button" data-act="backup">' +
+      esc(tx('Download a backup first')) +
+      '</button></div><label class="mdConf">' +
+      esc(tx('Type {word} to confirm', { word })) +
+      '<input class="tin" id="mdConfirmWord" autocomplete="off" spellcheck="false" placeholder="' +
+      esc(word) +
+      '" value="' +
+      esc(ui.confirmWord) +
+      '"></label><div class="mdBtns"><button type="button" class="mdDel" id="mdEraseAllGo" data-do="all"' +
+      (ready ? '' : ' disabled') +
+      '>' +
+      esc(tx('Erase everything and start over')) +
+      '</button><button type="button" data-no>' +
+      esc(tx('Cancel')) +
+      '</button></div></div>'
+    )
+  }
   return (
     '<div class="mdAsk" role="alertdialog" aria-label="' +
     esc(tx('Delete')) +
@@ -346,14 +382,10 @@ function askBox(key: string) {
     '</p><div class="mdBtns"><button type="button" class="mdDel" data-do="' +
     esc(key) +
     '">' +
-    esc(tx(key === 'all' ? 'Delete everything' : 'Delete')) +
+    esc(tx('Delete')) +
     '</button><button type="button" data-no>' +
     esc(tx('Keep it')) +
-    '</button>' +
-    (key === 'all'
-      ? '<button type="button" data-act="backup">' + esc(tx('Save a backup first')) + '</button>'
-      : '') +
-    '</div></div>'
+    '</button></div></div>'
   )
 }
 const delBtn = (key: string, label: string) =>
@@ -546,13 +578,18 @@ function tagHTML(t: TagRow, list: TagRow[]) {
 }
 const allHTML = () =>
   '<p class="mdSum">' +
-  esc(tx('Your days, their history, coffees, activities, tags, plans and settings.')) +
+  esc(
+    tx(
+      'History, plans, XP and unlocks — on this device and in the cloud. Your Google sign-in, language and theme stay.',
+    ),
+  ) +
   '</p>' +
+  (ui.freshDone ? '<p class="mdFreshDone" role="status">' + esc(ui.freshDone) + '</p>' : '') +
   (ui.ask === 'all'
     ? askBox('all')
     : '<button type="button" class="mdX mdWide" data-ask="all">' +
-      esc(tx('Delete everything')) +
-      '…</button>')
+      esc(tx('Erase everything and start over')) +
+      '</button>')
 
 function draw() {
   if (!el) return
@@ -622,12 +659,25 @@ async function doDelete(key: string) {
       // a tag goes with every tag that was merged into it
       saved = key.startsWith('tag:') ? tagIndex(S.set.tags).get(key.slice(4)) : undefined
     const keys = saved ? allIds(saved.key, saved.e).map(id => 'tag:' + id) : [key]
+    if (key === 'all' && !confirmMatches(ui.confirmWord)) return
     const signedOut = key === 'all' && !inAccount()
     const back = await erase(keys)
     if (signedOut) forgetAccount()
-    dataChanged()
-    ui.undo = { text: tx('Deleted: {name}', { name }), back, all: key === 'all' }
+    const synced = await dataChanged()
     ui.ask = ''
+    ui.confirmWord = ''
+    if (key === 'all') {
+      ui.undo = null
+      ui.freshDone = inAccount()
+        ? synced
+          ? tx('Erased on this device and in the cloud. Your Google sign-in, language and theme stayed.')
+          : tx('Erased on this device. Cloud and other devices will clear once you are back online.')
+        : tx('Erased on this device. Your language and theme stayed.')
+      load()
+      el!.querySelector<HTMLElement>('.mdFreshDone')?.focus({ preventScroll: true })
+      return
+    }
+    ui.undo = { text: tx('Deleted: {name}', { name }), back, all: false }
     load()
     el!.querySelector<HTMLElement>('.mdUndo')?.focus({ preventScroll: true })
   } finally {
@@ -668,7 +718,9 @@ function onClick(e: Event) {
   if (d.ask) {
     ui.ask = ui.ask === d.ask ? '' : d.ask
     ui.edit = ''
-    return drawTo('.mdAsk')
+    ui.confirmWord = ''
+    ui.freshDone = ''
+    return drawTo(ui.ask === 'all' ? '#mdConfirmWord' : '.mdAsk')
   }
   if (d.edit) {
     ui.edit = ui.edit === d.edit ? '' : d.edit
@@ -700,6 +752,13 @@ function onClick(e: Event) {
     for (const k of [SETUP_DONE_KEY, SETUP_OFFERED_KEY, SKILL_SEEN_KEY]) removeKey(k)
     location.reload()
   }
+}
+function onInput(e: Event) {
+  const t = e.target as HTMLInputElement
+  if (t.id !== 'mdConfirmWord') return
+  ui.confirmWord = t.value
+  const go = el?.querySelector<HTMLButtonElement>('#mdEraseAllGo')
+  if (go) go.disabled = !confirmMatches(ui.confirmWord)
 }
 function onChange(e: Event) {
   const t = e.target as HTMLInputElement

@@ -161,6 +161,22 @@
     font-size: 12.5px;
     color: var(--mut);
   }
+  .mdConf {
+    display: grid;
+    gap: 4px;
+    font:
+      700 11px 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .mdFreshDone {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--acc);
+    background: var(--bg);
+    font-size: 13px;
+    line-height: 1.45;
+  }
   .mdBtns {
     display: flex;
     flex-wrap: wrap;

@@ -327,3 +327,82 @@ test('describeFirebaseError explains popup-blocked, disallowed accounts, and off
   assert.equal(off.offline, true)
   assert.ok(off.message.toLowerCase().includes('offline'))
 })
+
+test('Erase everything and start over wipes Device A and cloud, keeps lang/theme, and clears Device B without syncing old data back', async () => {
+  const { DELETED_KEY } = (await import('../src/core/deleted.ts')) as typeof import('../src/core/deleted')
+  const { levelFromXP, totalXP } = (await import('../src/core/xp.ts')) as typeof import('../src/core/xp')
+  const cloud = new FakeCloud()
+  const devA = new FakeDevice('dev-a', 10_000)
+  const devB = new FakeDevice('dev-b', 20_000)
+
+  // Device A has history, events, XP, unlocks, avatar, plans, and JA dark Blue theme
+  devA.setJSON('dp-2026-12-28', day('2026-12-28', [task('d1', 'Read', { status: 'done', w: 'xl' })]))
+  devA.setJSON('dp-2026-12-29', day('2026-12-29', [task('d2', 'Walk', { status: 'done', w: 'major' })]))
+  devA.setJSON('dp-settings', {
+    reps: 4,
+    cafes: [{ n: 'Home', p: 0 }],
+    lastCafe: 'Home',
+    lang: 'ja',
+    theme: 'Blue',
+    scheme: 'dark',
+    avatar: 'fox',
+    treeTheme: 'oak',
+    widgets: { coffee: true, links: true },
+    lib: [],
+    plans: [{ id: 'p1', name: 'Weekday', items: [] }],
+  } as unknown as Settings)
+  devA.backend.set('dp-xp-unlock', '1')
+  devA.mergeEvents([ev('e1', '2026-12-28', 10_000), ev('e2', '2026-12-29', 15_000)])
+
+  // Both devices sync and share the full history
+  await syncOnce('fake-u', devA, cloud)
+  await syncOnce('fake-u', devB, cloud)
+  assert.equal(devB.getJSON<Day>('dp-2026-12-28')?.items.length, 1)
+  assert.equal((await devB.listEvents()).length, 2)
+  devB.backend.set('dp-xp-unlock', '1')
+
+  // Device A runs "Erase everything and start over" at t=30_000: leaves marks.all, keeps lang/theme/scheme
+  const eraseAt = 30_000
+  devA.setJSON(DELETED_KEY, { all: eraseAt })
+  devA.backend.remove('dp-2026-12-28')
+  devA.backend.remove('dp-2026-12-29')
+  devA.backend.remove('dp-xp-unlock')
+  devA.rewriteEvents(['e1', 'e2'], [])
+  devA.setJSON('dp-settings', {
+    reps: 3,
+    cafes: [{ n: 'Home', p: 0 }],
+    lastCafe: 'Home',
+    lang: 'ja',
+    theme: 'Blue',
+    scheme: 'dark',
+    widgets: { coffee: false, links: true },
+    lib: [],
+    since: eraseAt + 1,
+  } as unknown as Settings)
+
+  devA.clock = 35_000
+  await syncOnce('fake-u', devA, cloud)
+
+  // Device B (still holding all old days, events, avatar, plans, dp-xp-unlock) reconnects and syncs
+  devB.clock = 40_000
+  const rB = await syncOnce('fake-u', devB, cloud)
+  assert.equal(rB.ok, true)
+  assert.equal(devB.getJSON<Day>('dp-2026-12-28'), null, 'Device B must clear old day 1')
+  assert.equal(devB.getJSON<Day>('dp-2026-12-29'), null, 'Device B must clear old day 2')
+  assert.equal((await devB.listEvents()).length, 0, 'Device B must clear old events')
+  assert.equal(devB.backend.get('dp-xp-unlock'), null, 'Device B must clear unlock-all flag')
+  const setB = devB.getJSON<Settings>('dp-settings')!
+  assert.equal(setB.lang, 'ja')
+  assert.equal(setB.theme, 'Blue')
+  assert.equal(setB.scheme, 'dark')
+  assert.equal(setB.avatar, undefined, 'Device B must clear equipped avatar')
+  assert.equal(setB.plans, undefined, 'Device B must clear saved plans')
+  assert.equal(levelFromXP(totalXP([])).level, 1)
+
+  // Device A syncs again: nothing old ever comes back from cloud or Device B
+  devA.clock = 45_000
+  await syncOnce('fake-u', devA, cloud)
+  assert.equal(devA.getJSON<Day>('dp-2026-12-28'), null)
+  assert.equal(devA.getJSON<Day>('dp-2026-12-29'), null)
+  assert.equal((await devA.listEvents()).length, 0)
+})

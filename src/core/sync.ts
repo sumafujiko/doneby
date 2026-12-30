@@ -306,6 +306,11 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
   // read again: something may have been deleted while the cloud was answering
   const newest = mergeMarks(marks, joining ? null : parseJSON<Marks>(b.get(DELETED_KEY)))
   if (Object.keys(newest).length || b.get(DELETED_KEY)) b.set(DELETED_KEY, JSON.stringify(newest))
+  if (marks.all && marks.all > (hereMarks?.all || 0)) {
+    // Another device ran "Erase everything and start over": clear local unlock/hint toggles too.
+    b.remove('dp-xp-unlock')
+    b.remove('dp-swipe-hint-seen')
+  }
   const cloudDay = (date: string): Day | null => parseJSON<Day>(remote.days[date]?.json)
   const cloudEvents = (date: string): DayEvent[] => parseJSON<DayEvent[]>(remote.events[date]?.json) || []
   const clean = cleaner(marks, {

@@ -2520,6 +2520,32 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'No activity': ['記録なし', 'Keine Aktivität'],
   actual: ['実績', 'echt'],
   'actual {t}': ['実績 {t}', 'echt {t}'],
+  // Start Fresh (My data)
+  'Erase everything and start over': ['すべて消去して最初からやり直す', 'Alles löschen und neu starten'],
+  'Erase all history, plans, XP and unlocks? Your Google sign-in, language and theme stay.': [
+    '履歴、予定、XP、解放アイテムをすべて消去しますか？Googleサインイン、言語、テーマは残ります。',
+    'Alle Verläufe, Pläne, XP und Freischaltungen löschen? Google-Anmeldung, Sprache und Design bleiben.',
+  ],
+  ERASE: ['消去', 'LÖSCHEN'],
+  'Download a backup first': ['まずバックアップを保存', 'Zuerst ein Backup laden'],
+  'Type {word} to confirm': ['確認のため「{word}」と入力', 'Zur Bestätigung {word} eingeben'],
+  'History, plans, XP and unlocks — on this device and in the cloud. Your Google sign-in, language and theme stay.':
+    [
+      '履歴、予定、XP、解放アイテムをこの端末とクラウドから消去します。Googleサインイン、言語、テーマは残ります。',
+      'Verlauf, Pläne, XP und Freischaltungen — auf diesem Gerät und in der Cloud. Google-Anmeldung, Sprache und Design bleiben.',
+    ],
+  'Erased on this device and in the cloud. Your Google sign-in, language and theme stayed.': [
+    'この端末とクラウドから消去しました。Googleサインイン、言語、テーマは残っています。',
+    'Auf diesem Gerät und in der Cloud gelöscht. Google-Anmeldung, Sprache und Design blieben erhalten.',
+  ],
+  'Erased on this device. Cloud and other devices will clear once you are back online.': [
+    'この端末から消去しました。オンラインに戻るとクラウドと他の端末も消去されます。',
+    'Auf diesem Gerät gelöscht. Cloud und andere Geräte werden geleert, sobald du wieder online bist.',
+  ],
+  'Erased on this device. Your language and theme stayed.': [
+    'この端末から消去しました。言語とテーマは残っています。',
+    'Auf diesem Gerät gelöscht. Sprache und Design blieben erhalten.',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */
