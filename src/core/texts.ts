@@ -590,6 +590,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'background of Play': ['実行画面の背景', 'Hintergrund von Play'],
   'Next colour': ['次の色', 'Nächste Farbe'],
   colour: ['色', 'Farbe'],
+  Select: ['決定', 'Wählen'],
+  'Nothing is going on now.': ['今進行中のタスクはありません。', 'Gerade läuft nichts.'],
   'Break before it': ['前の休憩', 'Pause davor'],
   'Moved {name}': ['{name}を移動しました', '{name} verschoben'],
   'Change the plan': ['予定を変える', 'Plan ändern'],

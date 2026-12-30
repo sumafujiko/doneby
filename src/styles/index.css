@@ -12,6 +12,7 @@
 @import '../features/now/play.css';
 @import '../features/now/stage.css';
 @import '../features/themes/backdrop.css';
+@import '../features/pad/pad.css';
 @import '../features/pomodoro/pomodoro.css';
 @import '../features/spine/spine.css';
 @import '../features/spine/ticks.css';

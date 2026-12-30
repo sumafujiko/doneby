@@ -1,0 +1,56 @@
+/* Only while a controller is in use (html.pad): a frame around the focus nobody can miss, and small button hints. */
+@layer look {
+  html.pad :focus {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 9px var(--acc);
+  }
+  html.pad body {
+    padding-bottom: 56px;
+  }
+  html.pad .fab {
+    display: none;
+  }
+  html.pad .scrKey {
+    display: block;
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  #padHints {
+    position: fixed;
+    z-index: 90;
+    inset: auto 0 0;
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    font:
+      700 13px/24px 'Space Mono',
+      monospace;
+    pointer-events: none;
+  }
+  #padHints span {
+    display: inline-flex;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  #padHints kbd {
+    min-width: 24px;
+    background: var(--ink);
+    color: var(--bg);
+    font: inherit;
+    text-align: center;
+  }
+  @media (max-width: 480px) {
+    #padHints {
+      gap: 10px;
+      font-size: 12px;
+    }
+  }
+  html.pad .snipToast {
+    bottom: 64px;
+  }
+}
