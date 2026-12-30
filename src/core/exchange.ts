@@ -20,6 +20,7 @@ import {
   bedOf,
   cur,
   dayAnchor,
+  doneByOf,
   draftDate,
   dur,
   fillOpts,
@@ -157,12 +158,16 @@ export function outlook(day: Day, date: string, now = Date.now()) {
       fills[id] = f.min
     }
   }
-  // the must-dos decide when the day is done; free time doesn't
-  const items = day.items.filter(i => map[i.id] !== undefined && !isFreeTime(i))
-  const counts = day.blocks || items.some(i => i.kind === 'fill' || i.prio) ? mustOf(items, day.blocks) : []
-  const done = counts.length
-    ? Math.max(...counts.map(i => map[i.id] + open.find(o => o.id === i.id)!.min * 60000))
-    : end
+  // the must-dos decide when the day is done; free time doesn't. The same calculation as the big number
+  const items = order.map(id => day.items.find(i => i.id === id)!),
+    minOf = (i: Item) => lens[i.id] ?? open.find(o => o.id === i.id)!.min
+  const { tasks: done } = doneByOf(
+    mustOf(items, day.blocks),
+    items,
+    day.blocks,
+    i => ({ start: map[i.id], end: map[i.id] + minOf(i) * 60000 }),
+    end,
+  )
   return { starts: map, end, order, done, fills }
 }
 

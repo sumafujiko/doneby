@@ -4,7 +4,6 @@
 import { backRow, bindBackRow, isBlack } from './backdrop'
 import { AVATARS, avatarSVG, effectiveAvatarId, isAvatarUnlocked } from '../../core/avatars'
 import { finishBaseSVG, spineSVG } from '../../core/branch'
-import { project } from '../../core/plan'
 import {
   effectiveSpriteId,
   isSpriteUnlocked,
@@ -469,7 +468,7 @@ function bindWardrobe(pop: HTMLElement, onBack?: () => void) {
       syncPreview(pop)
       S.rowCache.clear()
       S.pendingRender = true
-      renderCaps(project().end)
+      renderCaps()
       drawTree()
     },
     pop,

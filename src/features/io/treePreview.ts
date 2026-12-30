@@ -4,7 +4,7 @@ import { spineOffsetAt, spineSVG } from '../../core/branch'
 import type { Change } from '../../core/apply'
 import type { Preview, Target } from '../../core/exchange'
 import { groupPositions } from '../../core/groups'
-import { D, LIVE_DATE, cur, dur, pinIssues, project } from '../../core/plan'
+import { D, LIVE_DATE, cur, dur, finish, pinIssues, project } from '../../core/plan'
 import { leafSpanPx } from '../../core/size'
 import { S } from '../../core/state'
 import { treeStyleId } from '../../core/themes'
@@ -79,7 +79,7 @@ export function treeHTML(p: Preview, target: Target): string {
       '<div class="ptree" inert><div id="list">' +
       box.innerHTML +
       '</div><div class="ptEnd"><i></i><b>done<span class="sl">/</span></b><small>' +
-      esc(hm(p.end)) +
+      esc(hm(finish(pr).tasks)) +
       '</small></div></div>'
     )
   })

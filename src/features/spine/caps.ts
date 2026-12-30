@@ -7,10 +7,13 @@ import {
   bedOf,
   cur,
   dayFree,
+  finish,
   hasPlan,
   isPlay,
   isViewingPast,
   isViewingToday,
+  project,
+  todo,
   viewDate,
 } from '../../core/plan'
 import { effectiveSpriteId, type SpriteSlot } from '../../core/sprites'
@@ -18,7 +21,7 @@ import { S } from '../../core/state'
 import { loadDay, save } from '../../core/store'
 import { treeStyleId } from '../../core/themes'
 import { atDate, hm, minOfDay, mm2hm, pad } from '../../core/time'
-import { $ } from '../../core/util'
+import { $, esc, q } from '../../core/util'
 import { isStyleUnlocked } from '../../core/xp'
 import { mountSprite, playSprite } from '../../fx/sprite'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
@@ -448,9 +451,15 @@ function glideDone() {
     }),
   )
 }
-export function renderCaps(endT: number) {
+export function renderCaps(p = project()) {
   glideDone()
   const d = D(),
+    // when the whole plan is over, and the day's done-by, when there is one; optional tasks may come after it
+    endT =
+      d.startedAt && !cur()
+        ? Math.max(d.startedAt, ...d.items.filter(i => i.doneAt).map(i => i.doneAt!))
+        : p.end,
+    doneBy = todo().length && !isViewingPast() ? finish(p).tasks : undefined,
     av = wakeAvg(),
     onToday = isViewingToday(),
     isPast = isViewingPast(),
@@ -497,7 +506,13 @@ export function renderCaps(endT: number) {
   const capE = document.getElementById('capE')
   if (capE) capE.classList.toggle('liveDay', cap.isToday)
   const capEt = document.getElementById('capEt')
-  if (capEt) capEt.textContent = cap.finishText
+  // what is left after the done-by is optional: the end of the tree is then where the plan ends, not "done"
+  const past = doneBy !== undefined && endT - doneBy >= 60_000
+  if (capEt) capEt.textContent = doneBy !== undefined && !past ? hm(doneBy) : cap.finishText
+  if (capE && capE.classList.contains('planEnd') !== past) {
+    capE.classList.toggle('planEnd', past)
+    q('b', capE).innerHTML = past ? esc(tx('plan ends')) : 'done<span class="sl">/</span>'
+  }
 
   // the tree's roots grow under the bedtime node: the day's ground, below the finish and the free stretch
   const b = $('capB')

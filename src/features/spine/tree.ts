@@ -7,8 +7,10 @@ import {
   D,
   cur,
   dur,
+  endOf,
   fromTpl,
   hasTasks,
+  isOpenTask,
   isPlay,
   isViewingPast,
   pinIssues,
@@ -174,6 +176,7 @@ export function renderList() {
   })
   keepNowRoot(list, vis, p, nodes, c)
   keepSectionEnds(list, d.items, p, nodes)
+  keepDoneMark(list, p, nodes)
   keepShell()
   if (!isStill())
     rowFx = () => {
@@ -229,6 +232,28 @@ function bindGroupActions(list: HTMLElement) {
   })
 }
 
+/** Optional tasks after the done-by: the day's "done/" stands after the last task that counts, not at the very end. */
+function keepDoneMark(list: HTMLElement, p: ReturnType<typeof project>, nodes: HTMLElement[]) {
+  const old = q('.doneAt', list),
+    f = finish(p),
+    counts = isViewingPast() || f.over || p.end - f.tasks < 60_000 ? [] : D().items.filter(isOpenTask),
+    last = counts.filter(i => p.map[i.id] !== undefined && Math.abs(endOf(i, p) - f.tasks) < 1000).at(-1),
+    row = last && nodes.find(n => n.dataset.id === last.id)
+  if (!row) return old?.remove()
+  const el = old ?? document.createElement('div')
+  el.className = 'secEnd doneAt'
+  const html =
+    '<div class="sePill"><b class="doneMk">done<span class="sl">/</span></b><span class="seTm"><b>' +
+    hm(f.tasks) +
+    '</b></span></div>'
+  if (el.dataset.html !== html) {
+    el.dataset.html = html
+    el.innerHTML = html
+  }
+  const after = row.nextElementSibling?.matches('.secEnd[data-sec-end]') ? row.nextElementSibling : row
+  if (after.nextElementSibling !== el) after.after(el)
+}
+
 /** Insert/update compact square-pixel section finish milestones directly after each section's lastId row. */
 function keepSectionEnds(
   list: HTMLElement,
@@ -238,7 +263,10 @@ function keepSectionEnds(
 ) {
   const secs = computeSections(items, p.map, dur)
   const existing = new Map(
-    [...list.querySelectorAll<HTMLElement>(':scope > .secEnd')].map(el => [el.dataset.secEnd || '', el]),
+    [...list.querySelectorAll<HTMLElement>(':scope > .secEnd[data-sec-end]')].map(el => [
+      el.dataset.secEnd || '',
+      el,
+    ]),
   )
   if (!secs.length) {
     existing.forEach(el => el.remove())

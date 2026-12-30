@@ -1,6 +1,7 @@
 // The NOW card: current activity, timer ring, Done / Skip.
 import type { Day, Item } from '../../core/types'
 import { breakDef } from '../../core/breaks'
+import { doneBySpan } from '../head/head'
 import { KIT } from '../../core/content'
 import {
   D,
@@ -314,7 +315,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
       '|' +
       (first ? first.id + ':' + i0(first) + ':' + first.m : '') +
       '|' +
-      (td.length ? hm(project().end) : '') +
+      (td.length ? hm(finish().tasks) : '') +
       '|' +
       (S.set.wake === false ? 'nw' : 'w') +
       '|' +
@@ -1150,7 +1151,7 @@ export function renderNow() {
         '</div><div class="focusMeta">' +
         tx(td.length === 1 ? '{n} task' : '{n} tasks', { n: td.length }) +
         ' · ' +
-        tx('done by {t} if you start now', { t: hm(finish(p).tasks) }) +
+        tx('done by {t} if you start now', { t: doneBySpan(finish(p).tasks) }) +
         '</div></div></div>' +
         '<div class="rpActs">' +
         '<button type="button" class="p focusMain" id="startDayBtn">▶ ' +

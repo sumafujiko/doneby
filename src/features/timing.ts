@@ -80,11 +80,11 @@ export function bindTiming(it: Item, id: string, changed: () => void = () => {})
   })
 }
 
-/** "just this one: done by 15:33 if you start now"; nothing on other days. */
+/** "just this one: ends 15:33 if you start now"; nothing on other days. "Done by" only ever means the whole day. */
 export function soloText(it: Item) {
   if (!isViewingToday() || S.drafting || it.status !== 'todo') return ''
   const running = !!D().startedAt && S.timer?.id.split('#')[0] === it.id && !!S.timer.run
-  return tx(running ? 'just this one: done by {t}' : 'just this one: done by {t} if you start now', {
+  return tx(running ? 'just this one: ends {t}' : 'just this one: ends {t} if you start now', {
     t: hm(soloEnd(it)),
   })
 }

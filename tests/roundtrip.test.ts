@@ -670,3 +670,29 @@ test('a full device is reported, not ignored', () => {
     keys: () => [...disk.keys()],
   })
 })
+
+test('the import preview and the page give the same done-by, whatever comes after the must-dos', () => {
+  const plans: Plan['items'][] = [
+    [
+      { name: 'Water plants', minutes: 30 },
+      { name: 'Fold towels', minutes: 45 },
+    ],
+    [
+      { name: 'Water plants', minutes: 30 },
+      { name: 'Sort photos', minutes: 40, priority: 'routine' },
+      { name: 'Card games', kind: 'fill' },
+    ],
+    [
+      { name: 'Water plants', minutes: 30 },
+      { name: 'Film night', start: '21:00', minutes: 90, priority: 'routine' },
+    ],
+  ]
+  for (const items of plans) {
+    fresh()
+    const tomorrow = shiftDate(T, 1),
+      f = through({ doneby: 2, plan: { date: tomorrow, bed: '23:30', items } }),
+      p = X.previewImport(f, { target: tomorrow, mode: 'update' })
+    X.applyImport(tomorrow, p, [])
+    assert.equal(hm(P.finish().tasks), hm(p.done), items.map(i => i.name).join())
+  }
+})

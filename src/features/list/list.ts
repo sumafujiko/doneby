@@ -12,6 +12,7 @@ import {
   dayFree,
   finish,
   gap,
+  isOpenTask,
   isPlay,
   isRep,
   isViewingPast,
@@ -311,7 +312,7 @@ export function renderPlist() {
           tx('done by') +
           ' <b>' +
           // the same number as the big one, which free time and filling tasks never move
-          esc(d.blocks?.length || d.items.some(i => i.kind === 'fill' || i.prio) ? hm(fin.tasks) : endTxt) +
+          esc(!pastDay && vis.some(isOpenTask) ? hm(fin.tasks) : endTxt) +
           '</b></span>'
         : '') +
     (bedOf(d) ? '<span>' + tx('bed') + ' <b>' + hm(bedOf(d)) + '</b></span>' : '')

@@ -645,11 +645,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '今日は何をしたいですか？1つ追加してみましょう。',
     'Was willst du heute schaffen? Füge eine Sache hinzu.',
   ],
-  'You’ll be done by {t}. That time is always at the top, and moves with every change. Press play mode to begin.':
-    [
-      '{t} に終わります。この時刻はいつも一番上にあり、変更するたびに動きます。「実行モード」を押して始めましょう。',
-      'Du bist um {t} fertig. Die Zeit steht immer oben und passt sich jeder Änderung an. Drück Play-Modus, um zu starten.',
-    ],
   '+ Add a task': ['+ タスクを追加', '+ Aufgabe hinzufügen'],
   'Got it': ['わかりました', 'Alles klar'],
   'no hints, thanks': ['ヒントはいりません', 'keine Tipps, danke'],
@@ -2055,11 +2050,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'all tasks done by {t}': ['すべてのタスクは {t} に完了', 'alle Aufgaben fertig um {t}'],
   'everything done by {t}': ['全部は {t} に完了', 'alles fertig um {t}'],
   'then {list}': ['その後 {list}', 'danach {list}'],
-  'just this one: done by {t}': ['これだけなら {t} に完了', 'nur diese: fertig um {t}'],
-  'just this one: done by {t} if you start now': [
-    'これだけなら、今始めて {t} に完了',
-    'nur diese: fertig um {t}, wenn du jetzt startest',
-  ],
   'follows on': ['続けて', 'der Reihe nach'],
   'fixed time': ['時刻を固定', 'feste Zeit'],
   'Fixed start time': ['固定の開始時刻', 'Feste Startzeit'],
@@ -2608,6 +2598,18 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   // Launch screen & landing page slogan
   'See when your day ends.': ['今日の終わりが、ひと目でわかる。', 'Sieh, wann dein Tag endet.'],
+  // Round planning: one done-by, the first visit
+  'The time at the top is when you’ll be done. It moves with every change. Press Play when you’re ready.': [
+    '一番上の時刻が、今日の終わる時刻です。予定を変えると動きます。準備ができたら「実行」を押してください。',
+    'Die Zeit oben sagt, wann du fertig bist. Sie ändert sich mit jeder Änderung. Drück Play, wenn du so weit bist.',
+  ],
+  'just this one: ends {t}': ['これだけなら {t} に終了', 'nur diese: endet {t}'],
+  'just this one: ends {t} if you start now': [
+    'これだけなら、今始めて {t} に終了',
+    'nur diese: endet {t}, wenn du jetzt startest',
+  ],
+  ends: ['終了', 'endet'],
+  'plan ends': ['予定の終わり', 'Plan endet'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

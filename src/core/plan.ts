@@ -448,33 +448,40 @@ export function finish(p = project()): { tasks: number; later: Item[]; end: numb
     if (last) return { tasks: last, later: [], end: last, over: true }
     open = all
   }
-  // colours mean priority: the last task that isn't grey decides. An optional one at a fixed time later is only named
-  if (open.some(i => i.prio)) {
-    const tasks = Math.max(...open.map(i => endOf(i, p)), 0) || p.end
-    return {
-      tasks,
-      later: all.filter(i => !open.includes(i) && typeof i.at === 'number' && p.map[i.id] >= tasks),
-      end: end || p.end,
-      over: false,
-    }
-  }
-  // with named blocks every must-do counts, a late fixed one too: that is what "must-dos done by" says
-  if (d.blocks?.length)
-    return {
-      tasks: Math.max(...open.map(i => endOf(i, p)), 0) || p.end,
-      later: [],
-      end: end || p.end,
-      over: false,
-    }
-  const f = splitFinish(
-    open.map(i => ({ id: i.id, start: p.map[i.id], end: endOf(i, p), fixed: typeof i.at === 'number' })),
-  )
   return {
-    tasks: f.tasks ?? p.end,
-    later: open.filter(i => f.later.includes(i.id)),
+    ...doneByOf(open, all, d.blocks, i => ({ start: p.map[i.id], end: endOf(i, p) }), p.end),
     end: end || p.end,
     over: false,
   }
+}
+
+/**
+ * The one done-by calculation. Every "done by" in the app comes from here: the big number, the Play card, the end of
+ * the tree, the list, the notification and the import preview. `open`: the tasks that decide it, in plan order;
+ * `all`: every task still to do. `later`: the fixed ones that come after it.
+ */
+export function doneByOf(
+  open: Item[],
+  all: Item[],
+  blocks: Day['blocks'],
+  span: (i: Item) => TaskSpan,
+  planEnd: number,
+): { tasks: number; later: Item[] } {
+  const last = Math.max(0, ...open.map(i => span(i).end)) || planEnd
+  // colours mean priority: the last task that isn't grey decides. An optional one at a fixed time later is only named
+  if (open.some(i => i.prio))
+    return {
+      tasks: last,
+      later: all.filter(i => !open.includes(i) && typeof i.at === 'number' && span(i).start >= last),
+    }
+  // with named blocks every must-do counts, a late fixed one too: that is what "must-dos done by" says
+  if (blocks?.length) return { tasks: last, later: [] }
+  const f = splitFinish(open.map(i => ({ id: i.id, ...span(i), fixed: typeof i.at === 'number' })))
+  return { tasks: f.tasks ?? planEnd, later: open.filter(i => f.later.includes(i.id)) }
+}
+interface TaskSpan {
+  start: number
+  end: number
 }
 
 /** When the tasks would be done, and when the last one of all ends, if the day's tasks were these. Changes nothing. */

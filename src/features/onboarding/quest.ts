@@ -9,10 +9,9 @@ import {
   normalizeQuestStep,
   type JourneyStepId,
 } from '../../core/onboarding'
-import { isPlay, isViewingToday, liveDay, project } from '../../core/plan'
+import { isPlay, isViewingToday, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
-import { hm } from '../../core/time'
 import { esc } from '../../core/util'
 import { render } from '../render'
 import { tx } from '../settings/lang'
@@ -31,8 +30,7 @@ const lineFor = (hint: JourneyStepId) =>
   hint === 'first-task'
     ? tx('What do you want to get done today? Add one thing.')
     : tx(
-        'You’ll be done by {t}. That time is always at the top, and moves with every change. Press play mode to begin.',
-        { t: hm(project().end) },
+        'The time at the top is when you’ll be done. It moves with every change. Press Play when you’re ready.',
       )
 
 function closeDock() {

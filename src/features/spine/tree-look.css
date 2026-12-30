@@ -622,6 +622,24 @@
     font-weight: 700;
     white-space: nowrap;
   }
+  /* the day's done-by, where optional tasks still come after it */
+  .doneAt .doneMk {
+    font:
+      900 15px/1 Doto,
+      'Space Mono',
+      monospace;
+  }
+  .doneAt .doneMk .sl {
+    color: var(--acc);
+  }
+  .doneAt .sePill {
+    border-color: var(--acc);
+    box-shadow: inset 0 2px 0 var(--acc);
+  }
+  .doneAt .seTm b {
+    color: var(--acc);
+    font-size: 12px;
+  }
   .secEnd.done .sePill {
     border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
     background: color-mix(in srgb, var(--confirm) 10%, var(--bg));

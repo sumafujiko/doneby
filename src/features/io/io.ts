@@ -693,7 +693,7 @@ function draw() {
       buttons.push({
         id: 'iApp',
         label: tx('Add to the end'),
-        small: tx('done by {t}', { t: hm(a.end) }),
+        small: tx('done by {t}', { t: hm(a.done) }),
         go: go('append'),
       })
     }

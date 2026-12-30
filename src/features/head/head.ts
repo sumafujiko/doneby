@@ -471,7 +471,7 @@ export function renderHead() {
   if (S.solo && one) {
     then = tx(ends.later.length ? 'all tasks done by {t}' : 'everything done by {t}', { t: hm(ends.tasks) })
     if (ends.later.length) then += ' · ' + thenText(ends.later)
-    $('finLbl').textContent = title(one) + ' · ' + tx('done by')
+    $('finLbl').textContent = title(one) + ' · ' + tx('ends')
     fin = hm(soloEnd(one))
     chip = ''
   }
@@ -486,14 +486,11 @@ export function renderHead() {
   {
     const ce = q('.capE small')
     if (ce) {
-      // the finish node is the end of everything, fixed items too
-      ce.textContent = !hasFin ? '' : td.length && !isViewingPast() ? hm(p.end) : fin
+      ce.textContent = !hasFin ? '' : td.length && !isViewingPast() ? hm(ends.tasks) : fin
       ce.hidden = !hasFin
     }
   }
-  renderCaps(
-    d.startedAt && !c ? Math.max(d.startedAt, ...d.items.filter(i => i.doneAt).map(i => i.doneAt!)) : p.end,
-  )
+  renderCaps(p)
   const mt = $('miniT')
   mt.hidden = !hasFin
   if (!hasFin) {
@@ -514,6 +511,7 @@ export function renderHead() {
   }
   renderSectionGoals(computeSections(d.items, p.map, dur))
   const showPlaceholder = !hasFin && !isViewingPast()
+  if (onToday && td.length) paintDoneBy(ends.tasks)
   const f = $('fin')
   const finLbl = $('finLbl')
   const finrow = document.getElementById('finrow')
@@ -543,6 +541,15 @@ export function renderHead() {
     }
     lastFin = fin
   }
+}
+
+/** A done-by time anywhere else on the page. It is painted with the big one, every second, so the two never differ. */
+export const doneBySpan = (ms: number) => '<span data-doneby>' + hm(ms) + '</span>'
+function paintDoneBy(ms: number) {
+  const at = hm(ms)
+  document.querySelectorAll<HTMLElement>('[data-doneby]').forEach(e => {
+    if (e.textContent !== at) e.textContent = at
+  })
 }
 
 /** The other parts of the day in one small line: "Work until 17:00 · Free time 1h 20m". */
