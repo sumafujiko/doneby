@@ -304,7 +304,7 @@ export function renderInventory() {
     '<span class="invLegend" aria-hidden="true">' +
     esc(tx('less')) +
     ' <i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i> ' +
-    esc(tx('more')) +
+    esc(tx('high')) +
     '</span>' +
     '</div>' +
     '<div class="invGrid" role="grid" aria-label="' +

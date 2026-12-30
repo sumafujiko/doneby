@@ -1403,7 +1403,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   '5 minutes of breathing': ['5分の呼吸', '5 Minuten atmen'],
   'One 10-minute set': ['10分を1セット', 'Ein Satz von 10 Minuten'],
   Book: ['本', 'Buch'],
-  Focus: ['重点', 'Schwerpunkt'],
+  Focus: ['集中', 'Fokus'],
   Distance: ['距離', 'Strecke'],
   Cups: ['杯数', 'Tassen'],
   Where: ['場所', 'Wo'],
@@ -2495,6 +2495,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Copy text': ['テキストをコピー', 'Text kopieren'],
   '{n} active days': ['活動日 {n}日', '{n} aktive Tage'],
   less: ['少', 'weniger'],
+  high: ['多', 'mehr'],
   Today: ['今日', 'Heute'],
   // Configurable Stats charts
   'Time per activity': ['アクティビティ別の時間', 'Zeit pro Aktivität'],

@@ -134,7 +134,9 @@
       700 14px/1 'Space Mono',
       monospace;
   }
-  body.play .nowc.focusStage .focusMain {
+  body.play .nowc.focusStage .focusMain,
+  body.play .nowc.focusStage > :is(#done, #rGo, #startDayBtn) {
+    order: 0;
     width: 100%;
     min-height: 58px;
     padding: 0 20px;
