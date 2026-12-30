@@ -5,6 +5,7 @@ import { FORMAT, checkFile } from '../../core/format'
 import type { CardTpl } from '../../core/types'
 import type { Field, FieldType, Module, RarityName, SizeName, TaskType } from '../../core/format'
 import { RARITY_IDS } from '../../core/themes'
+import { filterActivities, groupActivities, toggleFavourite } from '../../core/library'
 import {
   allModules,
   builtinModules,
@@ -80,8 +81,9 @@ const meta = (m: Module) => {
   return parts.join(' · ')
 }
 
-function moduleRowHTML(m: Module, tagLabel: string, libIdx?: number) {
+function moduleRowHTML(m: Module, tagLabel: string, libIdx?: number, favSet?: Set<string>) {
   const dataAttr = libIdx != null ? ' data-lib="' + libIdx + '"' : ' data-id="' + esc(m.id) + '"'
+  const isFav = libIdx == null && !!favSet?.has(m.id)
   return (
     '<div class="mrowWrap">' +
     '<button type="button" class="mrow"' +
@@ -97,6 +99,19 @@ function moduleRowHTML(m: Module, tagLabel: string, libIdx?: number) {
     '<em>' +
     esc(tagLabel) +
     '</em></button>' +
+    (libIdx == null
+      ? '<button type="button" class="mfav' +
+        (isFav ? ' on' : '') +
+        '" data-fid="' +
+        esc(m.id) +
+        '" aria-pressed="' +
+        isFav +
+        '" aria-label="' +
+        esc(tx(isFav ? 'Remove {name} from favourites' : 'Add {name} to favourites', { name: m.name })) +
+        '">' +
+        (isFav ? '★' : '☆') +
+        '</button>'
+      : '') +
     '<button type="button" class="mdup"' +
     dataAttr +
     ' aria-label="' +
@@ -108,40 +123,75 @@ function moduleRowHTML(m: Module, tagLabel: string, libIdx?: number) {
   )
 }
 
-/** The list of modules: Core activities first, then Your activities (mods + legacy lib), then More built-in. */
+/** The list of modules: search, favourites, your activities, and all built-ins by group — every one editable. */
 export function openModules() {
-  const core = coreModules()
+  const all = allModules()
   const yours = userModules()
-    .filter(m => !CORE_ID_SET.has(m.id) && !isBuiltin(m.id))
+    .filter(m => !isBuiltin(m.id))
     .sort((a, b) => a.name.localeCompare(b.name))
   const libEntries = libAsModules()
-  const otherBuiltins = allModules()
-    .filter(m => !CORE_ID_SET.has(m.id) && isBuiltin(m.id))
-    .sort((a, b) => a.name.localeCompare(b.name))
+  const builtinsList = all.filter(m => isBuiltin(m.id))
 
   const section = (label: string, rows: string) =>
     rows ? '<div class="mlab">' + esc(label) + '</div><div class="mlist">' + rows + '</div>' : ''
+
+  const tagFor = (m: Module) =>
+    !isBuiltin(m.id) ? tx('yours') : userModule(m.id) ? tx('changed') : tx('built-in')
+
+  const renderListHTML = (query: string) => {
+    const favIds = S.set.favs || []
+    const favSet = new Set(favIds)
+    const qText = query.trim()
+    if (qText) {
+      const hits = filterActivities(
+        all,
+        m => m.id,
+        m => m.name,
+        qText,
+        undefined,
+        m => m.description,
+      )
+      const libHits = libEntries.filter(e => e.mod.name.toLowerCase().includes(qText.toLowerCase()))
+      const rows =
+        hits.map(m => moduleRowHTML(m, tagFor(m), undefined, favSet)).join('') +
+        libHits.map(e => moduleRowHTML(e.mod, tx('quick'), e.libIdx, favSet)).join('')
+      return rows
+        ? '<div class="mlist">' + rows + '</div>'
+        : '<p class="hint">' + esc(tx('No activities match "{q}".', { q: qText })) + '</p>'
+    }
+    const favMods = favIds.map(id => all.find(m => m.id === id)).filter((x): x is Module => !!x)
+    const grouped = groupActivities(builtinsList, m => m.id)
+    return (
+      section(
+        '★ ' + tx('Favourites'),
+        favMods.map(m => moduleRowHTML(m, tagFor(m), undefined, favSet)).join(''),
+      ) +
+      section(
+        tx('Your activities'),
+        yours.map(m => moduleRowHTML(m, tx('yours'), undefined, favSet)).join('') +
+          libEntries.map(e => moduleRowHTML(e.mod, tx('quick'), e.libIdx, favSet)).join(''),
+      ) +
+      grouped
+        .map(g =>
+          section(tx(g.group), g.items.map(m => moduleRowHTML(m, tagFor(m), undefined, favSet)).join('')),
+        )
+        .join('')
+    )
+  }
 
   box.innerHTML =
     '<h4>' +
     tx('Activities') +
     '</h4><p class="hint">' +
-    tx('Edit, duplicate, or create activities. Core activities come first.') +
+    tx('Edit, favourite, duplicate, or create activities.') +
     '</p>' +
-    '<div class="mlistWrap">' +
-    section(
-      tx('Core activities'),
-      core.map(m => moduleRowHTML(m, userModule(m.id) ? tx('changed') : tx('core'))).join(''),
-    ) +
-    section(
-      tx('Your activities'),
-      yours.map(m => moduleRowHTML(m, tx('yours'))).join('') +
-        libEntries.map(e => moduleRowHTML(e.mod, tx('quick'), e.libIdx)).join(''),
-    ) +
-    section(
-      tx('More built-in'),
-      otherBuiltins.map(m => moduleRowHTML(m, userModule(m.id) ? tx('changed') : tx('built-in'))).join(''),
-    ) +
+    '<div class="libSearch"><input type="search" id="mSearch" placeholder="' +
+    esc(tx('Search activities…')) +
+    '" aria-label="' +
+    esc(tx('Search activities')) +
+    '" autocomplete="off"></div>' +
+    '<div class="mlistWrap" id="mListWrap">' +
+    renderListHTML('') +
     '</div>' +
     '<div class="opts"><button class="p" id="mNew">' +
     tx('+ New activity') +
@@ -178,24 +228,42 @@ export function openModules() {
     })
   }
 
-  const findAny = (id: string): Module | undefined =>
-    allModules().find(m => m.id === id) || core.find(m => m.id === id)
+  const findAny = (id: string): Module | undefined => all.find(m => m.id === id)
+  const searchEl = $('mSearch') as HTMLInputElement
 
-  box.querySelectorAll<HTMLElement>('.mrow').forEach(b => {
-    b.onclick = () => {
-      if (b.dataset.lib != null) return openLibEntry(+b.dataset.lib, false)
-      openModule(b.dataset.id!)
-    }
-  })
-  box.querySelectorAll<HTMLElement>('.mdup').forEach(b => {
-    b.onclick = e => {
-      e.stopPropagation()
-      if (b.dataset.lib != null) return openLibEntry(+b.dataset.lib, true)
-      const src = findAny(b.dataset.id!)
-      if (!src) return
-      openModule(undefined, { prefill: duplicateOf(src) })
-    }
-  })
+  const bindRowsInList = () => {
+    const wrap = $('mListWrap')
+    wrap.querySelectorAll<HTMLElement>('.mrow').forEach(b => {
+      b.onclick = () => {
+        if (b.dataset.lib != null) return openLibEntry(+b.dataset.lib, false)
+        openModule(b.dataset.id!)
+      }
+    })
+    wrap.querySelectorAll<HTMLButtonElement>('.mfav').forEach(b => {
+      b.onclick = e => {
+        e.stopPropagation()
+        S.set.favs = toggleFavourite(S.set.favs, b.dataset.fid!)
+        saveSet()
+        wrap.innerHTML = renderListHTML(searchEl.value)
+        bindRowsInList()
+      }
+    })
+    wrap.querySelectorAll<HTMLElement>('.mdup').forEach(b => {
+      b.onclick = e => {
+        e.stopPropagation()
+        if (b.dataset.lib != null) return openLibEntry(+b.dataset.lib, true)
+        const src = findAny(b.dataset.id!)
+        if (!src) return
+        openModule(undefined, { prefill: duplicateOf(src) })
+      }
+    })
+  }
+
+  searchEl.oninput = () => {
+    $('mListWrap').innerHTML = renderListHTML(searchEl.value)
+    bindRowsInList()
+  }
+  bindRowsInList()
   $('mNew').onclick = () => openModule()
   $('mOut').onclick = async () => {
     if (await downloadText('doneby modules ' + DATE + '.doneby.json', JSON.stringify(modulesFile(), null, 2)))

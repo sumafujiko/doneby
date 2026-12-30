@@ -135,6 +135,7 @@ export interface CardDef {
   reps?: number
   type?: TaskType
   kind?: TimeKind
+  rar?: string
 }
 
 /** A card template (in the "yours" library, or the user's default day). */
@@ -269,6 +270,10 @@ export interface Settings {
   pomo?: Partial<PomoLens>
   /** started afresh after everything was deleted, UTC ms (core/deleted.ts) */
   since?: number
+  /** starred activity ids shown first in the library picker */
+  favs?: string[]
+  /** recently added activity ids (newest first) */
+  recent?: string[]
 }
 
 export interface Timer {

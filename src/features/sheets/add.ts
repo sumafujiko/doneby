@@ -1,11 +1,19 @@
 // The "Add something" sheet.
 import type { Module } from '../../core/format'
 import type { CardTpl, Size } from '../../core/types'
-import { DEF, EXTRAS, GAPS, GENERAL, MINS, RESTS } from '../../core/content'
+import { CATS, DEF, EXTRAS, GAPS, GENERAL, MINS, RESTS } from '../../core/content'
+import {
+  deriveRecent,
+  filterActivities,
+  groupActivities,
+  recordRecent,
+  templateId,
+  toggleFavourite,
+} from '../../core/library'
 import { D, dayWord, dur, gap, isViewingToday, mkFrom, restDef, title, viewDate } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { S } from '../../core/state'
-import { save, saveSet } from '../../core/store'
+import { listDays, save, saveSet } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { esc, q } from '../../core/util'
 import { moduleTemplate, userModule, userModules } from '../../core/modules'
@@ -37,7 +45,7 @@ const asTpl = (x: string | CardTpl): CardTpl | null =>
         ? { k: x, t: DEF[x].t, m: DEF[x].m, w: DEF[x].w, ic: DEF[x].ic, reps: DEF[x].reps, d: DEF[x].d }
         : null
     : x
-const keyOf = (t: CardTpl) => (t.k && DEF[t.k] ? t.k : 't:' + t.t)
+const keyOf = (t: CardTpl) => (t.k && DEF[t.k] ? t.k : t.id || t.k || 't:' + t.t)
 
 const modToTpl = (m: Module): CardTpl => moduleTemplate(m)
 
@@ -49,7 +57,7 @@ export function addChoices() {
   const onDay = new Set(
     D()
       .items.filter(i => i.status !== 'dropped' && !i.draft)
-      .map(i => (i.k !== 'c' && DEF[i.k] ? i.k : 't:' + title(i))),
+      .map(i => (i.k && i.k !== 'c' ? i.k : 't:' + title(i))),
   )
   const core = coreModules().map(modToTpl)
   const seen = new Set(core.map(keyOf))
@@ -72,6 +80,14 @@ export const ADD_EARLIER = '__earlier__'
 /** A start time picked on the day's empty hours (spine/edges.ts), for the picker opened right after: the task starts there. */
 let addAt: number | undefined, pickedAt: number | undefined
 export const setAddAt = (t?: number) => (pickedAt = t)
+
+/** Remember an activity as recently added (persisted & synced in Settings.recent). */
+export function rememberRecentActivity(t: CardTpl) {
+  const id = templateId(t)
+  if (!id) return
+  S.set.recent = recordRecent(S.set.recent, id)
+  saveSet()
+}
 
 /** Add a leaf from a template, right after afterId (or at the end; ADD_EARLIER prepends and shifts planStart back). */
 export function addTemplate(t: CardTpl, afterId?: string) {
@@ -107,6 +123,7 @@ export function addTemplate(t: CardTpl, afterId?: string) {
     addAt = undefined
   }
   S.justDone.add('')
+  rememberRecentActivity(t)
   save()
   return it
 }
@@ -130,26 +147,46 @@ function sizedTemplate(t: CardTpl, w: Size): CardTpl {
   return o
 }
 
-function addTileHTML(x: CardTpl, i: number, w: Size, onDay?: Set<string>) {
+function addTileHTML(x: CardTpl, i: number, w: Size, onDay?: Set<string>, favSet?: Set<string>) {
   const v = x
   const tp = v.type || (v.goal ? 'counter' : v.reps ? 'sets' : 'timer')
   const mark = TYPE_META[tp]?.mark || ''
-  const already = onDay?.has(keyOf(x))
+  const id = templateId(x)
+  const already = onDay?.has(keyOf(x)) || onDay?.has(id)
+  const isFav = !!favSet?.has(id)
+  const off = !sizeAllowsReps(w) && needsReps(x)
   return (
-    '<div class="tile" data-i="' +
+    '<div class="tile' +
+    (off ? ' off' : '') +
+    '" data-i="' +
     i +
+    '" data-aid="' +
+    esc(id) +
     '" data-type="' +
     tp +
-    '"><button class="ta" data-i="' +
+    '"><button type="button" class="ta" data-i="' +
     i +
-    '"><b>' +
+    '"' +
+    (off ? ' disabled' : '') +
+    '><b>' +
     (x.ic ? esc(x.ic) + ' ' : '') +
     esc(x.t) +
     (already ? ' <em class="ton">' + tx('on day') + '</em>' : '') +
     '</b><span class="tl">' +
-    (mark ? mark + ' ' : '') +
-    lenAtSize(x, w) +
-    '</span></button><button class="tx" data-i="' +
+    (off ? tx('has sets: needs medium or big') : (mark ? mark + ' ' : '') + lenAtSize(x, w)) +
+    '</span></button>' +
+    '<button type="button" class="tfav' +
+    (isFav ? ' on' : '') +
+    '" data-aid="' +
+    esc(id) +
+    '" aria-pressed="' +
+    isFav +
+    '" aria-label="' +
+    esc(tx(isFav ? 'Remove {name} from favourites' : 'Add {name} to favourites', { name: x.t })) +
+    '">' +
+    (isFav ? '★' : '☆') +
+    '</button>' +
+    '<button type="button" class="tx" data-i="' +
     i +
     '" aria-expanded="false" aria-label="' +
     tx('Details for {name}', { name: esc(x.t) }) +
@@ -159,15 +196,86 @@ function addTileHTML(x: CardTpl, i: number, w: Size, onDay?: Set<string>) {
   )
 }
 
+function buildLibraryListHTML(
+  pool: CardTpl[],
+  gen: CardTpl[],
+  w: Size,
+  onDay: Set<string>,
+  query: string,
+  groupFilter: string,
+): string {
+  const indexById = new Map<string, number>()
+  pool.forEach((t, idx) => indexById.set(templateId(t), idx))
+  const favIds = S.set.favs || []
+  const favSet = new Set(favIds)
+  const tile = (t: CardTpl) => addTileHTML(t, indexById.get(templateId(t))!, w, onDay, favSet)
+
+  const qText = query.trim()
+  if (qText) {
+    const hits = filterActivities(
+      pool,
+      templateId,
+      t => t.t,
+      qText,
+      undefined,
+      t => t.d,
+    )
+    if (!hits.length) {
+      return '<p class="hint libEmpty">' + esc(tx('No activities match "{q}".', { q: qText })) + '</p>'
+    }
+    return '<div class="tiles">' + hits.map(tile).join('') + '</div>'
+  }
+
+  let html = ''
+  if (groupFilter === 'all') {
+    const favItems = favIds.map(id => pool.find(t => templateId(t) === id)).filter((x): x is CardTpl => !!x)
+    if (favItems.length) {
+      html +=
+        '<div class="lab libSec">★ ' +
+        esc(tx('Favourites')) +
+        '</div><div class="tiles">' +
+        favItems.map(tile).join('') +
+        '</div>'
+    }
+    const recentIds = deriveRecent(S.set.recent, listDays(), 6)
+    const recentItems = recentIds
+      .map(id => pool.find(t => templateId(t) === id))
+      .filter((x): x is CardTpl => !!x)
+    if (recentItems.length) {
+      html +=
+        '<div class="lab libSec">' +
+        esc(tx('Recent')) +
+        '</div><div class="tiles">' +
+        recentItems.map(tile).join('') +
+        '</div>'
+    }
+    const grouped = groupActivities(gen, templateId)
+    for (const g of grouped) {
+      html +=
+        '<div class="lab libSec">' +
+        esc(tx(g.group)) +
+        '</div><div class="tiles">' +
+        g.items.map(tile).join('') +
+        '</div>'
+    }
+  } else {
+    const filtered = filterActivities(gen, templateId, t => t.t, '', groupFilter)
+    html += '<div class="tiles">' + filtered.map(tile).join('') + '</div>'
+  }
+  return html
+}
+
 function addSheetHTML(
   activeTab: 'general' | 'create',
   w: Size,
-  core: CardTpl[],
-  moreBuiltins: CardTpl[],
+  pool: CardTpl[],
+  gen: CardTpl[],
   yours: CardTpl[],
   onDay: Set<string>,
 ) {
-  const genCount = core.length + moreBuiltins.length
+  const favSet = new Set(S.set.favs || [])
+  const indexById = new Map<string, number>()
+  pool.forEach((t, idx) => indexById.set(templateId(t), idx))
   return (
     '<div class="addtabs" role="tablist" aria-label="' +
     tx('Add activity') +
@@ -196,21 +304,26 @@ function addSheetHTML(
     '</p>' +
     '<div class="addpanel" role="tabpanel" id="apGen" aria-labelledby="atGen"' +
     (activeTab === 'general' ? '' : ' hidden') +
-    '><div class="lab">' +
-    tx('2 · core activities') +
+    '>' +
+    '<div class="libSearch"><input type="search" id="aSearch" placeholder="' +
+    esc(tx('Search activities…')) +
+    '" aria-label="' +
+    esc(tx('Search activities')) +
+    '" autocomplete="off"></div>' +
+    '<div class="libCats" id="aCats" role="group" aria-label="' +
+    esc(tx('Activity groups')) +
+    '">' +
+    '<button type="button" data-g="all" aria-pressed="true">' +
+    esc(tx('All')) +
+    '</button>' +
+    CATS.map(
+      ([g]) =>
+        '<button type="button" data-g="' + esc(g) + '" aria-pressed="false">' + esc(tx(g)) + '</button>',
+    ).join('') +
     '</div>' +
-    '<div class="tiles">' +
-    core.map((x, i) => addTileHTML(x, i, w, onDay)).join('') +
+    '<div id="aLibList">' +
+    buildLibraryListHTML(pool, gen, w, onDay, '', 'all') +
     '</div>' +
-    (moreBuiltins.length
-      ? '<details class="addMore"><summary>' +
-        tx('More built-in') +
-        ' (' +
-        moreBuiltins.length +
-        ')</summary><div class="tiles">' +
-        moreBuiltins.map((x, i) => addTileHTML(x, core.length + i, w, onDay)).join('') +
-        '</div></details>'
-      : '') +
     '<div class="opts"><button class="p" id="cCustom">' +
     tx('+ Create custom activity') +
     '<small>' +
@@ -237,7 +350,7 @@ function addSheetHTML(
     '</div>' +
     (yours.length
       ? '<div class="tiles">' +
-        yours.map((x, i) => addTileHTML(x, genCount + i, w, onDay)).join('') +
+        yours.map(x => addTileHTML(x, indexById.get(templateId(x))!, w, onDay, favSet)).join('') +
         '</div>'
       : '<p class="hint">' + tx('Activities you create or tasks you add below appear here.') + '</p>') +
     '<div class="lab">' +
@@ -264,13 +377,22 @@ function addSheetHTML(
   )
 }
 
-/** Expand inline tile details (length, reps, rest, break before) under the chosen tile. */
-function renderTileDetails(root: HTMLElement, t: CardTpl, i: number, w: Size, add: (tpl: CardTpl) => void) {
+/** Expand inline tile details (length, reps, rest, break before, and edit activity) under the chosen tile. */
+function renderTileDetails(
+  root: HTMLElement,
+  t: CardTpl,
+  i: number,
+  w: Size,
+  add: (tpl: CardTpl) => void,
+  onEdit: (id: string) => void,
+  anchorTile?: HTMLElement | null,
+) {
   root.querySelector('.tdet')?.remove()
   root.querySelectorAll('.tx').forEach(x => x.setAttribute('aria-expanded', 'false'))
-  const el = q('.tile[data-i="' + i + '"]', root)
+  const el = anchorTile || q('.tile[data-i="' + i + '"]', root)
   if (!el || el.classList.contains('off')) return
   const cfg = sizedTemplate(t, w)
+  const modId = templateId(t)
   const len = stepper(tx(cfg.reps ? 'each set' : 'length'), cfg.m, MINS, 1, tx('min'), v => (cfg.m = v))
   const rst = stepper(
     label('restBetweenLab'),
@@ -306,9 +428,13 @@ function renderTileDetails(root: HTMLElement, t: CardTpl, i: number, w: Size, ad
       : '<p class="hint">' + tx('small: one task, no sets') + '</p>') +
     '<div id="tdB">' +
     brk.h +
-    '</div><button class="p" id="tdA">' +
+    '</div><div class="tdBtns"><button type="button" class="p" id="tdA">' +
     tx('Add {name}', { name: esc(t.t) }) +
-    '</button>'
+    '</button>' +
+    (!modId.startsWith('t:')
+      ? '<button type="button" id="tdEdit">' + tx('Edit activity') + '</button>'
+      : '') +
+    '</div>'
   el.after(det)
   q('.tx', el).setAttribute('aria-expanded', 'true')
   len.bind(q('#tdL', det))
@@ -324,6 +450,8 @@ function renderTileDetails(root: HTMLElement, t: CardTpl, i: number, w: Size, ad
     det,
   )
   q('#tdA', det).onclick = () => add(cfg)
+  const edBtn = det.querySelector<HTMLButtonElement>('#tdEdit')
+  if (edBtn) edBtn.onclick = () => onEdit(modId)
   det.scrollIntoView({ block: 'nearest', behavior: S.RM ? 'auto' : 'smooth' })
 }
 
@@ -380,12 +508,15 @@ export function openAdd(
   addAt = pickedAt
   pickedAt = undefined
   const afterIt = afterId && !earlier ? D().items.find(i => i.id === afterId) : undefined
-  const { core, moreBuiltins, gen, mods, lib, onDay } = addChoices()
+  const { gen, mods, lib, onDay } = addChoices()
   const yours = mods.concat(lib)
   const pool = gen.concat(yours)
   // size comes first and applies to whatever is added: small = one task (no reps), medium, big (reps)
   let w: Size = 'mid'
   let open: number | null = null
+  let openTileEl: HTMLElement | null = null
+  let searchQuery = ''
+  let groupFilter = 'all'
   const label = addAt
     ? tx('Add at {t}', { t: hm(addAt) })
     : earlier
@@ -400,9 +531,9 @@ export function openAdd(
     id: 'add-popover',
     label,
     width: 420,
-    maxHeight: 560,
+    maxHeight: 580,
     className: 'addPop',
-    html: addSheetHTML(initialTab, w, core, moreBuiltins, yours, onDay),
+    html: addSheetHTML(initialTab, w, pool, gen, yours, onDay),
   })
 
   const add = (t: CardTpl) => {
@@ -417,15 +548,67 @@ export function openAdd(
         card.scrollIntoView({ block: 'center', behavior: S.RM ? 'auto' : 'smooth' })
     }, 280)
   }
-  const openDetails = (i: number) => {
+  const editActivity = (modId: string) => {
+    closePopover(false)
+    openModule(modId, { afterId, onBack: () => openAdd(afterId, anchor, 'general') })
+  }
+  const openDetails = (i: number, tileEl?: HTMLElement | null) => {
     open = i
-    renderTileDetails(root, pool[i], i, w, add)
+    openTileEl = tileEl || null
+    renderTileDetails(root, pool[i], i, w, add, editActivity, openTileEl)
+  }
+
+  const bindTiles = (scope: HTMLElement) => {
+    scope
+      .querySelectorAll<HTMLElement>('.tiles .ta')
+      .forEach(b => (b.onclick = () => add(sizedTemplate(pool[+b.dataset.i!], w))))
+    scope.querySelectorAll<HTMLElement>('.tiles .tx').forEach(
+      b =>
+        (b.onclick = () => {
+          const i = +b.dataset.i!
+          const tileEl = b.closest<HTMLElement>('.tile')
+          if (open === i && openTileEl === tileEl) {
+            root.querySelector('.tdet')?.remove()
+            b.setAttribute('aria-expanded', 'false')
+            open = null
+            openTileEl = null
+            return
+          }
+          openDetails(i, tileEl)
+        }),
+    )
+    scope.querySelectorAll<HTMLButtonElement>('.tiles .tfav').forEach(b => {
+      b.onclick = e => {
+        e.stopPropagation()
+        const id = b.dataset.aid!
+        S.set.favs = toggleFavourite(S.set.favs, id)
+        saveSet()
+        redrawLibrary()
+        // Sync star buttons on the "Create your own" tab too
+        const favSet = new Set(S.set.favs)
+        root.querySelectorAll<HTMLButtonElement>('#apOwn .tfav').forEach(btn => {
+          const on = favSet.has(btn.dataset.aid!)
+          btn.classList.toggle('on', on)
+          btn.setAttribute('aria-pressed', String(on))
+          btn.textContent = on ? '★' : '☆'
+        })
+      }
+    })
+  }
+
+  const redrawLibrary = () => {
+    const boxEl = q('#aLibList', root)
+    open = null
+    openTileEl = null
+    boxEl.innerHTML = buildLibraryListHTML(pool, gen, w, onDay, searchQuery, groupFilter)
+    bindTiles(boxEl)
   }
 
   bindSheetTabs<'general' | 'create'>(() => {
     root.querySelector('.tdet')?.remove()
     root.querySelectorAll('.tx').forEach(x => x.setAttribute('aria-expanded', 'false'))
     open = null
+    openTileEl = null
   }, root)
 
   /** Tiles follow the chosen size: reps only where the size has them; Reading needs medium or big. */
@@ -438,7 +621,7 @@ export function openAdd(
       q<HTMLButtonElement>('.ta', el).disabled = off
       q('.tl', el).textContent = off ? tx('has sets: needs medium or big') : lenAtSize(t, w)
     })
-    if (open != null) openDetails(open)
+    if (open != null && openTileEl?.isConnected) openDetails(open, openTileEl)
   }
   bindPressGroup(
     '#aW button',
@@ -448,22 +631,26 @@ export function openAdd(
     },
     root,
   )
-  root
-    .querySelectorAll<HTMLElement>('.tiles .ta')
-    .forEach(b => (b.onclick = () => add(sizedTemplate(pool[+b.dataset.i!], w))))
-  root.querySelectorAll<HTMLElement>('.tiles .tx').forEach(
-    b =>
-      (b.onclick = () => {
-        const i = +b.dataset.i!
-        if (open === i) {
-          root.querySelector('.tdet')?.remove()
-          b.setAttribute('aria-expanded', 'false')
-          open = null
-          return
-        }
-        openDetails(i)
-      }),
+
+  const searchInp = q<HTMLInputElement>('#aSearch', root)
+  searchInp.oninput = () => {
+    searchQuery = searchInp.value
+    redrawLibrary()
+  }
+  bindPressGroup(
+    '#aCats button',
+    b => {
+      groupFilter = b.dataset.g || 'all'
+      if (searchQuery) {
+        searchQuery = ''
+        searchInp.value = ''
+      }
+      redrawLibrary()
+    },
+    root,
   )
+
+  bindTiles(root)
   bindQuickOneOff(root, () => w, add)
   q('#cNewMod', root).onclick = () => {
     closePopover(false)

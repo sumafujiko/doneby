@@ -1,7 +1,7 @@
 // Modules: the leaves on the spine, in the doneby format.
 // Layers: built-in (content.ts) → user (settings.mods, from imports or "save as module"). A user module with the
 // same id as a built-in one overrides its definition (name, fields…); the card key `k` of built-ins never changes.
-import type { Field, Module, SizeName, Value } from './format'
+import type { Field, Module, RarityName, SizeName, Value } from './format'
 import type { CardTpl, Item, Size } from './types'
 import { COFFEE_FIELDS } from './coffee'
 import { DEF, EXTRAS, KIT } from './content'
@@ -57,6 +57,7 @@ export function builtinModules(): Module[] {
       minutes: d.m,
       type: d.type,
       kind: d.kind,
+      rarity: (d.rar as RarityName | undefined) || 'steady',
       reps: d.reps,
       description: d.d || undefined,
       smaller: d.s ? { name: d.s[0], minutes: d.s[1] } : undefined,
@@ -73,6 +74,7 @@ export function builtinModules(): Module[] {
       minutes: x.m,
       type: x.type,
       kind: x.kind,
+      rarity: (x.rar as RarityName | undefined) || (x.kind === 'fill' ? 'routine' : 'steady'),
       reps: x.reps,
       goal: x.goal,
       unit: x.unit,
@@ -124,7 +126,13 @@ export function removeUserModule(id: string) {
 }
 
 /** The built-in extra with this name, in any of the app's languages (tasks keep the name they were added with). */
-const EXTRA_NAMES = EXTRAS.filter(x => !x.k).map(x => ({ id: x.id, names: [x.t, ...(TEXTS[x.t] || [])] }))
+const LEGACY_EXTRA_NAMES: Record<string, string[]> = {
+  games: ['Free time: games', '自由時間：ゲーム', 'Freizeit: Spielen'],
+}
+const EXTRA_NAMES = EXTRAS.filter(x => !x.k || LEGACY_EXTRA_NAMES[x.id || '']).map(x => ({
+  id: x.id,
+  names: [x.t, ...(TEXTS[x.t] || []), ...(LEGACY_EXTRA_NAMES[x.id || ''] || [])],
+}))
 const extraId = (name: string) => EXTRA_NAMES.find(x => x.names.includes(name))?.id
 
 /** Which module a card belongs to. */

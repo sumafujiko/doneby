@@ -79,9 +79,23 @@
   }
   .mrowWrap {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 40px;
+    grid-template-columns: minmax(0, 1fr) auto 40px;
     gap: 4px;
     align-items: stretch;
+  }
+  .mfav {
+    width: 36px;
+    min-height: 52px;
+    padding: 0;
+    background: var(--sf2);
+    color: var(--mut);
+    font-size: 16px;
+    line-height: 1;
+  }
+  .mfav.on,
+  .mfav:hover,
+  .mfav:focus-visible {
+    color: var(--acc);
   }
   .mrow {
     display: grid;

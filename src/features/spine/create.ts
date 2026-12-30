@@ -3,16 +3,16 @@
 // anchored to it. Closing the bubble without a choice (outside, Esc, ✕) takes the leaf away again, so no nameless leaf
 // is left taking up time. A leaf that was resized, or is being dragged, stays until it is filled in or removed.
 import type { CardTpl, Item, Side } from '../../core/types'
-import { CATS, EXTRAS } from '../../core/content'
+import { deriveRecent, filterActivities, groupActivities, templateId } from '../../core/library'
 import { D, isPlay, mkFrom } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { S } from '../../core/state'
-import { save } from '../../core/store'
+import { listDays, save } from '../../core/store'
 import { autoSideId, sideForItem } from '../../core/timeline'
 import { $, esc, q, uid } from '../../core/util'
 import { pop } from '../../fx/sound'
 import { render } from '../render'
-import { addChoices, openAdd } from '../sheets/add'
+import { addChoices, openAdd, rememberRecentActivity } from '../sheets/add'
 import { asElement, isWide, rowEl } from './dom'
 import { tx } from '../settings/lang'
 
@@ -174,12 +174,6 @@ function onOutside(e: PointerEvent) {
 
 // ---- the bubble ----
 
-/** The built-in's group in the General tab. */
-const catOf = (t: CardTpl) => {
-  const key = t.k || t.id || EXTRAS.find(x => x.t === t.t)?.id || ''
-  return CATS.find(c => c[1].includes(key))?.[0] || 'Other'
-}
-
 /** A template at its own size: small has no reps. */
 const ownSize = (t: CardTpl): CardTpl => {
   const o: CardTpl = Object.assign({}, t, { w: t.w || 'mid' })
@@ -211,6 +205,7 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl) {
   delete next.draft
   d.items[idx] = next
   closeBubble(false, false)
+  rememberRecentActivity(tpl)
   save()
   render()
   if (!S.RM) {
@@ -227,9 +222,63 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl) {
   }
 }
 
+/** Render the General tab contents (favourites, recent, and grouped library, or live search results). */
+function buildBubbleGeneral(pool: CardTpl[], gen: CardTpl[], query: string): string {
+  const tile = (t: CardTpl) => {
+    pool.push(t)
+    return (
+      '<button class="bt" data-i="' +
+      (pool.length - 1) +
+      '"><span class="bi" aria-hidden="true">' +
+      esc(t.ic || '•') +
+      '</span><b>' +
+      esc(t.t) +
+      '</b><small>' +
+      lenOf(t) +
+      '</small></button>'
+    )
+  }
+  const group = (name: string, ts: CardTpl[], prefix = '') =>
+    ts.length
+      ? '<div class="bcat"><h5>' +
+        prefix +
+        esc(tx(name)) +
+        '</h5><div class="btl">' +
+        ts.map(tile).join('') +
+        '</div></div>'
+      : ''
+
+  const qText = query.trim()
+  if (qText) {
+    const hits = filterActivities(
+      gen,
+      templateId,
+      t => t.t,
+      qText,
+      undefined,
+      t => t.d,
+    )
+    return hits.length
+      ? '<div class="btl">' + hits.map(tile).join('') + '</div>'
+      : '<p class="bnone">' + esc(tx('No activities match "{q}".', { q: qText })) + '</p>'
+  }
+
+  let out = ''
+  const favIds = S.set.favs || []
+  const favItems = favIds.map(id => gen.find(t => templateId(t) === id)).filter((x): x is CardTpl => !!x)
+  if (favItems.length) out += group('Favourites', favItems, '★ ')
+  const recentIds = deriveRecent(S.set.recent, listDays(), 4)
+  const recentItems = recentIds
+    .map(id => gen.find(t => templateId(t) === id))
+    .filter((x): x is CardTpl => !!x)
+  if (recentItems.length) out += group('Recent', recentItems)
+  for (const g of groupActivities(gen, templateId)) out += group(g.group, g.items)
+  return out || '<p class="bnone">' + tx('Everything general is on today’s plan already.') + '</p>'
+}
+
 /** Build the General + Personal tab panels for the draft activity-picker bubble and collect indexed choices. */
-function buildBubbleHTML(pool: CardTpl[]): string {
-  const { core, moreBuiltins, mods, lib } = addChoices()
+function buildBubbleHTML(pool: CardTpl[]): { html: string; gen: CardTpl[] } {
+  const { gen, mods, lib } = addChoices()
   const tile = (t: CardTpl) => {
     pool.push(t)
     return (
@@ -252,7 +301,7 @@ function buildBubbleHTML(pool: CardTpl[]): string {
         ts.map(tile).join('') +
         '</div></div>'
       : ''
-  const general = group('Core activities', core) + group('More built-in', moreBuiltins)
+  const general = buildBubbleGeneral(pool, gen, '')
   const personal =
     group('Your activities', mods) + group('Your tasks', lib) ||
     '<p class="bnone">' +
@@ -260,26 +309,35 @@ function buildBubbleHTML(pool: CardTpl[]): string {
       ' <b>' +
       tx('more…') +
       '</b></p>'
-  return (
-    '<div class="bubt" role="tablist"><button role="tab" id="bubG" aria-selected="true" aria-controls="bubPG">' +
-    tx('General') +
-    '</button>' +
-    '<button role="tab" id="bubP" aria-selected="false" aria-controls="bubPP" tabindex="-1">' +
-    tx('Personal') +
-    '</button>' +
-    '<button class="bx" aria-label="' +
-    tx('Close the choices') +
-    '">✕</button></div>' +
-    '<div class="bubp" role="tabpanel" id="bubPG" aria-labelledby="bubG">' +
-    (general || '<p class="bnone">' + tx('Everything general is on today’s plan already.') + '</p>') +
-    '</div><div class="bubp" role="tabpanel" id="bubPP" aria-labelledby="bubP" hidden>' +
-    personal +
-    '</div><button class="bmore">' +
-    tx('more…') +
-    '<small>' +
-    tx('your own name, details, paste a plan') +
-    '</small></button>'
-  )
+  return {
+    gen,
+    html:
+      '<div class="bubt" role="tablist"><button role="tab" id="bubG" aria-selected="true" aria-controls="bubPG">' +
+      tx('General') +
+      '</button>' +
+      '<button role="tab" id="bubP" aria-selected="false" aria-controls="bubPP" tabindex="-1">' +
+      tx('Personal') +
+      '</button>' +
+      '<button class="bx" aria-label="' +
+      tx('Close the choices') +
+      '">✕</button></div>' +
+      '<div class="bubp" role="tabpanel" id="bubPG" aria-labelledby="bubG">' +
+      '<div class="bubSearch"><input type="search" id="bubQ" placeholder="' +
+      esc(tx('Search activities…')) +
+      '" aria-label="' +
+      esc(tx('Search activities')) +
+      '" autocomplete="off"></div>' +
+      '<div id="bubGList">' +
+      general +
+      '</div>' +
+      '</div><div class="bubp" role="tabpanel" id="bubPP" aria-labelledby="bubP" hidden>' +
+      personal +
+      '</div><button class="bmore">' +
+      tx('more…') +
+      '<small>' +
+      tx('your own name, details, paste a plan') +
+      '</small></button>',
+  }
 }
 
 export function openBubble(draftId: string) {
@@ -293,7 +351,8 @@ export function openBubble(draftId: string) {
   bub.className = 'bub'
   bub.setAttribute('role', 'dialog')
   bub.setAttribute('aria-label', tx('Choose the new task'))
-  bub.innerHTML = buildBubbleHTML(pool)
+  const built = buildBubbleHTML(pool)
+  bub.innerHTML = built.html
 
   row.appendChild(bub)
   row.classList.add('bubOpen')
@@ -304,6 +363,20 @@ export function openBubble(draftId: string) {
 
   document.addEventListener('keydown', onKey, true)
   document.addEventListener('pointerdown', onOutside, true)
+
+  const bindPick = (scope: HTMLElement) => {
+    scope
+      .querySelectorAll<HTMLElement>('.bt')
+      .forEach(b => (b.onclick = () => replaceDraftWithTemplate(draftId, pool[+b.dataset.i!])))
+  }
+  const bubQ = bub.querySelector<HTMLInputElement>('#bubQ')
+  if (bubQ) {
+    bubQ.oninput = () => {
+      const list = q('#bubGList', bub)
+      list.innerHTML = buildBubbleGeneral(pool, built.gen, bubQ.value)
+      bindPick(list)
+    }
+  }
 
   const tabs = [...bub.querySelectorAll<HTMLElement>('[role="tab"]')]
   const pick = (t: HTMLElement) => {
@@ -326,9 +399,7 @@ export function openBubble(draftId: string) {
     }
   })
   q('.bx', bub).onclick = dismissBubble
-  bub
-    .querySelectorAll<HTMLElement>('.bt')
-    .forEach(b => (b.onclick = () => replaceDraftWithTemplate(draftId, pool[+b.dataset.i!])))
+  bindPick(bub)
   // the full picker adds its own leaf: this one makes room for it, in the same place
   q('.bmore', bub).onclick = () => {
     closeBubble(false, false)

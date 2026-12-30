@@ -442,6 +442,15 @@ export function mergeSettings3Way(
           mergeEntry,
           meta,
         ),
+      favs: (b, l, r) =>
+        mergeKeyedList3Way(
+          Array.isArray(b) ? b : undefined,
+          Array.isArray(l) ? l : undefined,
+          Array.isArray(r) ? r : undefined,
+          (x: string) => x,
+          mergeEntry,
+          meta,
+        ),
       tags: mergeTags,
     },
   ) as unknown as Settings

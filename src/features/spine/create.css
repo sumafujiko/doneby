@@ -270,6 +270,25 @@
     min-height: 0;
     overflow: auto;
   }
+  .bubSearch {
+    margin-bottom: 8px;
+  }
+  .bubSearch input {
+    width: 100%;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      13px 'Space Grotesk',
+      sans-serif;
+  }
+  .bubSearch input:focus {
+    outline: none;
+    border-color: var(--acc);
+  }
   .bcat + .bcat {
     margin-top: 8px;
   }

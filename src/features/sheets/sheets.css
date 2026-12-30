@@ -334,6 +334,90 @@
   .tiles .tile > .ta {
     padding-right: 40px;
   }
+  .tiles .tile > .tfav {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 1px solid transparent;
+    color: var(--mut);
+    font-size: 14px;
+    line-height: 1;
+  }
+  .tiles .tile > .tfav:hover,
+  .tiles .tile > .tfav:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .tiles .tile > .tfav.on {
+    color: var(--acc);
+  }
+  .libSearch {
+    margin: 8px 0 6px;
+  }
+  .libSearch input {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      14px 'Space Grotesk',
+      sans-serif;
+  }
+  .libSearch input:focus {
+    outline: none;
+    border-color: var(--acc);
+  }
+  .libCats {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0 8px;
+    margin-bottom: 4px;
+    scrollbar-width: thin;
+  }
+  .libCats button {
+    flex: none;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--sf2);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    white-space: nowrap;
+  }
+  .libCats button[aria-pressed='true'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+  .libSec {
+    margin-top: 12px;
+  }
+  .libEmpty {
+    padding: 12px 0;
+  }
+  .tdBtns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .tdBtns button {
+    min-height: 44px;
+  }
   .tiles .tile > .tx {
     position: absolute;
     top: 6px;

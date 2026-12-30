@@ -41,7 +41,7 @@ export function readBackup(f: DonebyFile): Backup {
     settings = JSON.parse(JSON.stringify(f.settings)) as Partial<Settings>
     const mods = settings.mods ?? f.modules
     if (mods) settings.mods = cleanMods(mods)
-    for (const k of ['cafes', 'lib', 'plans', 'groups'] as const)
+    for (const k of ['cafes', 'lib', 'plans', 'groups', 'favs', 'recent'] as const)
       if (k in settings && !Array.isArray(settings[k])) delete settings[k]
     for (const k of ['widgets', 'tags', 'desc'] as const)
       if (k in settings && !isObj(settings[k])) delete settings[k]
@@ -119,11 +119,13 @@ export function mergeSettings(mine: Settings, backup: Partial<Settings>, theirs:
   out.groups = union(a.groups, b.groups, id)
   out.lib = union(a.lib, b.lib, x => x.id || x.t) || []
   out.cafes = union(a.cafes, b.cafes, x => x.n) || []
+  out.favs = union(a.favs, b.favs, x => x)
+  out.recent = union(a.recent, b.recent, x => x)?.slice(0, 8)
   if (a.tags || b.tags) {
     out.tags = { ...b.tags, ...a.tags }
     for (const k of Object.keys(out.tags))
       out.tags[k] = union(a.tags?.[k], b.tags?.[k], x => (typeof x === 'string' ? x : x.t).toLowerCase())!
   }
-  for (const k of ['mods', 'plans', 'groups'] as const) if (!out[k]) delete out[k]
+  for (const k of ['mods', 'plans', 'groups', 'favs', 'recent'] as const) if (!out[k]) delete out[k]
   return JSON.parse(JSON.stringify(out)) as Settings
 }
