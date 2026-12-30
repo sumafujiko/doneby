@@ -322,7 +322,8 @@ const OWN =
   '.it, .nowc, .lsSwipe, .ringbox, .sheet, .tpop, .pop, .bub, .dayNavBanner, .undoToast, [data-noswipe], .h, .rsz'
 function ownsSwipe(target: EventTarget | null) {
   const el = asElement(target)
-  if (!el || el.closest(OWN)) return true
+  if (!el) return true
+  if (el.closest(OWN) && !(isTreeOpen() && el.closest('.planSec'))) return true
   // a field keeps its finger, except on the way back out of a section, where fields fill most of the page
   const field = el.closest('input, textarea, select')
   if (field && (!depth() || field === document.activeElement)) return true
