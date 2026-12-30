@@ -13,12 +13,17 @@ export const isWide = () =>
 /** The two-sided tree on a phone: leaves show an icon, a name and a time, the rest is in the details. */
 export const isPhoneTree = () => !bigScreen().matches && isWide()
 
-/** Tell the CSS which tree it is: .duo (two-sided) or .solo (one-sided), and .phoneTree for small leaves. */
+/** A phone: under 720px wide, whichever tree is picked (not the welcome page's little example). */
+export const isPhone = () => !bigScreen().matches && !document.body.classList.contains('landing')
+
+/** Tell the CSS which tree it is: .duo (two-sided) or .solo (one-sided), and .phoneTree for small leaves; .phone on
+ *  any phone. */
 export function syncSides() {
   const c = document.documentElement.classList
   c.toggle('duo', isWide())
   c.toggle('solo', !isWide())
   c.toggle('phoneTree', isPhoneTree())
+  c.toggle('phone', isPhone())
   document
     .querySelectorAll('#sideSw button')
     .forEach(b =>

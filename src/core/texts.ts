@@ -2320,6 +2320,19 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Copy phrase': ['フレーズをコピー', 'Spruch kopieren'],
   'More plan actions': ['その他の予定メニュー', 'Weitere Plan-Aktionen'],
   'More actions': ['その他', 'Mehr'],
+  // Free time (spine/freeTime.ts)
+  'What did you do?': ['何をしましたか？', 'Was hast du gemacht?'],
+  'say what you did': ['何をしたか記録', 'sagen, was du gemacht hast'],
+  'started at': ['開始', 'angefangen um'],
+  'how long': ['どのくらい', 'wie lange'],
+  'Log it': ['記録する', 'Eintragen'],
+  'counts in your stats': ['統計に入ります', 'zählt in deiner Statistik'],
+  'Logged: {name}, {n} min': ['記録しました：{name}・{n}分', 'Eingetragen: {name}, {n} Min.'],
+  'never moves “done by”': ['「完了予定」は動きません', 'verschiebt „fertig um“ nie'],
+  'When it is': ['時間', 'Wann'],
+  'Make it a task': ['タスクにする', 'Zur Aufgabe machen'],
+  'give it a name of its own': ['名前を付けます', 'mit eigenem Namen'],
+  'Take it off the day': ['この日から外す', 'Vom Tag nehmen'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

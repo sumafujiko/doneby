@@ -15,10 +15,12 @@ import {
   project,
   rest,
   title,
+  dur,
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { tagOf } from '../../core/tags'
 import { cityById, isNight } from '../../core/sun'
+import { isFreeTime } from '../../core/freetime'
 import { GRID_H, GRID_W, gridForSize, leafGrid } from '../../core/size'
 import { hm } from '../../core/time'
 import { esc } from '../../core/util'
@@ -41,6 +43,7 @@ import { t, tx } from '../settings/lang'
 import { sizeText } from './resize'
 import { branchHTML } from './branch'
 import { isRepEditing } from './bind'
+import { isPhone } from './dom'
 import { typeOf } from '../../core/taskType'
 import { TYPE_META, counterOf } from '../taskMeta'
 import { pinWarningHTML } from './fromNow'
@@ -483,6 +486,22 @@ function draftRowHTML(
   )
 }
 
+/** Free time on a phone: no leaf, just a soft wash over its hours (spine/phone-scale.css). A tap says what it was. */
+function freeRowHTML(it: Item, start: number | undefined) {
+  const when = start === undefined ? '' : hm(start) + '–' + hm(start + dur(it) * 60_000)
+  return (
+    '<div class="row freeRow" data-id="' +
+    esc(it.id) +
+    '"><button type="button" class="freeW" aria-label="' +
+    esc(title(it) + ' ' + when + ': ' + tx('say what you did')) +
+    '"><span>' +
+    esc(title(it)) +
+    '</span><b>' +
+    when +
+    '</b></button></div>'
+  )
+}
+
 export function rowHTML(
   it: Item,
   p: ReturnType<typeof project>,
@@ -516,6 +535,7 @@ export function rowHTML(
         : hm(it.at ?? p.map[it.id]) // a fixed time shows as it is; `warn` says when it can't be kept
   const tier = tierOf(it, findModule(moduleIdOf(it))?.rarity)
 
+  if (isPhone() && !done && isFreeTime(it)) return freeRowHTML(it, p.map[it.id])
   if (draft) return draftRowHTML(it, side, tier, past, play, time, p.map[it.id])
 
   const nR = it.reps || 0,

@@ -8,7 +8,7 @@ import {
   cur,
   dur,
   fromTpl,
-  hasPlan,
+  hasTasks,
   isPlay,
   isViewingPast,
   pinIssues,
@@ -30,6 +30,7 @@ import { keepShell, openShell } from './create'
 import { rowEl } from './dom'
 import { morph } from './morph'
 import { keepNowRoot, progBar, repTick } from './prog'
+import { byClock, cleanScale, placesOf } from './places'
 import { GRIP, repSegs, rowHTML } from './row'
 import { animateFlipTimes, animateRowSwaps, snipSparks, type SwappedRow } from './rowfx'
 import { commit, startDrag } from './drag'
@@ -106,6 +107,9 @@ export function renderList() {
     vis = d.items.filter(i => i.status !== 'dropped' && (!play || !i.draft)),
     gPos = groupPositions(d.items),
     warn = pinIssues(p)
+  // the side of a leaf comes from its place in the plan, whatever order it is drawn in
+  const place = new Map(vis.map((it, i) => [it.id, i]))
+  if (cleanScale()) vis.splice(0, vis.length, ...byClock(vis, placesOf(vis, p)))
   if (!vis.length) return renderEmpty(list)
   const em = q('.empty', list)
   if (em) em.remove()
@@ -118,9 +122,9 @@ export function renderList() {
     swapped: SwappedRow[] = [],
     joinedRows: HTMLElement[] = [],
     unboundRows: HTMLElement[] = []
-  vis.forEach((it, i) => {
+  vis.forEach(it => {
     const pos = gPos.get(it.id),
-      h = rowHTML(it, p, c, i, pos, warn[it.id]),
+      h = rowHTML(it, p, c, place.get(it.id)!, pos, warn[it.id]),
       old = existing.get(it.id)
     existing.delete(it.id)
     if (old && S.rowCache.get(it.id) === h && !S.justDone.has(it.id)) {
@@ -304,7 +308,7 @@ function keepSectionEnds(
 }
 
 export function start() {
-  if (!hasPlan()) return openAdd() // nothing to play yet
+  if (!hasTasks()) return openAdd() // nothing to play yet
   requestNotificationPermissionOnce()
   const d = D(),
     now = Date.now()

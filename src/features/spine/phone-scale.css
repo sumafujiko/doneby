@@ -1,0 +1,194 @@
+/* Phones (html.phone, set by spine/dom.ts). Day and 24h are a calendar: clean blocks with a name and a time, nothing
+   else; a tap opens the rest. Free time is a soft grey wash over its hours, not a leaf, and the done filter is one wash
+   from the top of the tree down to NOW. In the "phone" layer: it takes things away from the leaves of the PC tree. */
+@layer phone {
+  /* ----- clean blocks ----- */
+  .phone body:is(.zoomHour, .zoomDay) #list {
+    > .row > :is(.brk, .subs, .lfoot, .grail),
+    > .secEnd,
+    > .row > .it > :is(.lsnip, .rsz, .tick, .crn, .rail, .swz, .fade),
+    > .row > .it > .nm > :not(.tt, .pplus, .px, .lfEd),
+    > .row > .it > .nm .icw,
+    > .row > .it > .tm .ln {
+      display: none;
+    }
+    > .row > .it {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      height: var(--dh, 20px);
+      min-height: 0;
+      max-height: none;
+      padding: 0 8px;
+      background-image: none;
+      transition: none;
+      clip-path: none;
+    }
+    > .row.L > .it {
+      align-items: flex-end;
+    }
+    > .row.R > .it {
+      align-items: flex-start;
+    }
+    > .row > .it > .h {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      min-height: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    > .row > .it > :is(.nm, .tm) {
+      width: auto;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 0;
+      max-height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    > .row > .it > .nm {
+      font-size: 13px;
+      line-height: 1.15;
+    }
+    > .row > .it > .nm .tt {
+      display: block;
+      width: auto;
+      min-height: 0;
+      padding: 0;
+    }
+    > .row > .it > .nm .tn {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      white-space: normal;
+    }
+    > .row > .it > .tm b,
+    > .row[data-id] > .it > .tm b {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1;
+    }
+    /* under 40px: one line, the time on the outer side */
+    > .row.slim > .it {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    > .row.L.slim > .it {
+      flex-direction: row-reverse;
+    }
+    > .row.slim > .it > .nm {
+      flex: 0 1 auto;
+      font-size: 12px;
+    }
+    > .row.slim > .it > .nm .tn {
+      display: block;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    > .row.slim > .it > .tm {
+      flex: none;
+    }
+    > .row.slim[data-id] > .it > .tm b {
+      font-size: 13px;
+    }
+    /* finished: quiet, without the fading mask of the big leaves */
+    > .row.pastWash > .it {
+      -webkit-mask: none;
+      mask: none;
+      opacity: 0.6;
+    }
+  }
+  /* the hint to tap: every gap can be tapped, it doesn't need to say so all the time */
+  .phone .dayEdge .tapAdd {
+    display: none;
+  }
+  .phone .nowRoot.inBand {
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  /* ----- free time: a wash, not a leaf ----- */
+  .phone #list > .freeRow {
+    z-index: 1;
+    min-height: 56px;
+    margin: 0;
+  }
+  .phone #list > .freeRow.over {
+    position: absolute;
+    left: 0;
+    right: 0;
+    min-height: 0;
+  }
+  .phone #list > .freeRow[hidden] {
+    display: none;
+  }
+  .phone .freeW {
+    position: absolute;
+    inset: 0 calc(50% - 50vw);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: auto;
+    min-height: 0;
+    padding: 0 16px;
+    border: 0;
+    background: repeating-conic-gradient(
+        color-mix(in srgb, var(--mut) 20%, transparent) 0 25%,
+        color-mix(in srgb, var(--mut) 7%, transparent) 0 50%
+      )
+      0 0 / 4px 4px;
+    color: var(--mut);
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+    text-align: left;
+    touch-action: manipulation;
+  }
+  .phone .freeW :is(span, b) {
+    padding: 2px 5px;
+    background: var(--bg);
+    font-weight: 700;
+  }
+  /* the gaps nobody planned: only their length, in grey. The wash is for free time that is in the plan */
+  .phone #freeBands .freeBand {
+    border: 0;
+  }
+  .phone #freeBands .freeBand::before {
+    content: none;
+  }
+  .phone #freeBands .freeBand span {
+    border: 0;
+    color: var(--mut);
+    font-weight: 400;
+  }
+  .phone .dayEdge .finCut {
+    display: none;
+  }
+
+  /* ----- the done filter ----- */
+  .phone #doneWash {
+    position: absolute;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+    z-index: 3;
+    pointer-events: none;
+    background: repeating-conic-gradient(
+        color-mix(in srgb, var(--mut) 16%, transparent) 0 25%,
+        transparent 0 50%
+      )
+      0 0 / 4px 4px;
+  }
+  .phone #list > .row.pastWash:not(.ownWash)::before {
+    content: none;
+  }
+}

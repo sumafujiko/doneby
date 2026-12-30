@@ -2,6 +2,7 @@
 // insert +, draft leaf controls, and drag/swipe gestures.
 import type { Item } from '../../core/types'
 import { isBreakSnipped } from '../../core/breaks'
+import { isFreeTime } from '../../core/freetime'
 import { D, gap, isPlay, isRep, isViewingPast, lastDone, project, title, tOf } from '../../core/plan'
 import { bindPinWarning } from './fromNow'
 import { S } from '../../core/state'
@@ -22,6 +23,7 @@ import { commit, startDrag } from './drag'
 import { sizeKey, startResize } from './resize'
 import { showNote, showSnipUndo, snipSparks } from './rowfx'
 import { bindLeafEdits } from './leafEdit'
+import { openFree } from './freeTime'
 import { startSwipe, turnTo } from './swipe'
 import { addCount } from '../../core/taskType'
 import { tx } from '../settings/lang'
@@ -410,6 +412,11 @@ function bindRepControls(r: HTMLElement, it: Item) {
 function bindRow(r: HTMLElement) {
   const it = D().items.find(i => i.id === r.dataset.id)
   if (!it) return
+  const fw = q('.freeW', r)
+  if (fw) {
+    fw.onclick = () => openFree(it)
+    return
+  }
   if (it.draft) {
     const pp = q('.pplus', r)
     if (pp)
@@ -443,6 +450,7 @@ function bindRow(r: HTMLElement) {
     leaf.onclick = e => {
       if (!hd || S.dragging || (e.detail && !pressWasTap(e))) return
       if (asElement(e.target)?.closest('button:not(.hd), a, input, select, [role="button"], .lfEd')) return
+      if (it.status === 'todo' && isFreeTime(it) && !isViewingPast()) return openFree(it)
       if (isPlay() || isViewingPast() || it.status === 'done') return openLeaf(it)
       openDur(it)
     }
@@ -500,7 +508,7 @@ function bindRow(r: HTMLElement) {
       cardEl.oncontextmenu = null
       r.classList.remove('zin', 'zout')
     }
-    if (isPlay() && it.status !== 'done' && !it.draft && cardEl) {
+    if (isPlay() && it.status !== 'done' && !it.draft && !isFreeTime(it) && cardEl) {
       bindPlaySwipe(cardEl, r, it, () => (isRep(it) ? repDone(it) : markDone(it)))
     } else if (cardEl) {
       cardEl.onpointerdown = null
