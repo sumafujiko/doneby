@@ -1,13 +1,14 @@
 // Safe 5-second Undo toast after completing a task in Play mode (reuses the existing snipToast UI).
 import type { CheckItem, Item, Side } from '../../core/types'
 import { isPlay, isRep, title } from '../../core/plan'
+import { toggleCheck } from '../../core/checklist'
 import { usualOf } from '../../core/learn'
 import { moduleIdOf } from '../../core/modules'
 import { askOverrun, overrunOf } from './overrun'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { render } from '../render'
-import { stopRest, stopTimer } from '../spine/actions'
+import { markDone, stopRest, stopTimer } from '../spine/actions'
 import { showUndoToast } from '../spine/rowfx'
 import { tx } from '../settings/lang'
 
@@ -39,9 +40,33 @@ export function snapshotForUndo(it: Item, checksOverride?: CheckItem[]): DoneSna
   }
 }
 
-/** Show a 5-second Undo toast when a card finishes in Play mode. */
-export function showPlayDoneUndo(it: Item, snap: DoneSnapshot) {
-  if (!isPlay() || it.status !== 'done') return
+/**
+ * Tick (or untick) one step of a task's checklist. The last one finishes the task, with an Undo that opens that step
+ * again. The one way to do it, from the tree, the NOW card or the task's sheet, in play and while planning.
+ */
+export function tickStep(it: Item, idx: number) {
+  const before = it.checks?.map(x => ({ ...x })),
+    res = toggleCheck(it, idx)
+  if (res === 'none') return res
+  if (res === 'completed') {
+    it.status = 'todo'
+    const snap = snapshotForUndo(it, before)
+    markDone(it)
+    showPlayDoneUndo(it, snap, true)
+    return res
+  }
+  if (res === 'reopened') {
+    if (S.timer) stopTimer()
+    stopRest()
+  }
+  save()
+  render()
+  return res
+}
+
+/** Show a 5-second Undo toast when a card finishes in Play mode (`always`: while planning too). */
+export function showPlayDoneUndo(it: Item, snap: DoneSnapshot, always = false) {
+  if (!(always || isPlay()) || it.status !== 'done') return
   const raw = title(it)
   const label = raw.length > 26 ? raw.slice(0, 25).trimEnd() + '…' : raw
   const undo = () => {

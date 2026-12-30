@@ -10,6 +10,7 @@ import { S } from '../../core/state'
 import { autoSideId, completedFlipSide } from '../../core/timeline'
 import { $ } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
+import { ease, quick } from '../spine/motion'
 import { gust } from '../spine/swipe'
 import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
 
@@ -138,7 +139,7 @@ export function bindSwipe(el: HTMLElement, r: HTMLElement, leaf: SwipeLeaf) {
             { rotate: a0 || '0deg', translate: t0 || '0 0' },
             { rotate: '0deg', translate: '0 0' },
           ],
-          { duration: 280, easing: 'cubic-bezier(.34,1.5,.64,1)' },
+          { duration: quick(280), easing: ease('cubic-bezier(.34,1.5,.64,1)') },
         ).onfinish = () => {
           el.style.transformOrigin = ''
           r.style.perspective = ''
@@ -164,7 +165,7 @@ export function bindSwipe(el: HTMLElement, r: HTMLElement, leaf: SwipeLeaf) {
               opacity: 0,
             },
           ],
-          { duration: 260, easing: 'steps(4, end)', fill: 'forwards' },
+          { duration: quick(260), easing: ease('steps(4, end)'), fill: 'forwards' },
         ).onfinish = () => sp.remove()
       })
     }
@@ -256,8 +257,8 @@ export function bindSwipe(el: HTMLElement, r: HTMLElement, leaf: SwipeLeaf) {
             { transform: 'rotateY(' + 90 * turnDir + 'deg)', filter: 'brightness(0.7)' },
           ],
           {
-            duration: Math.max(120, Math.round(200 * (1 - Math.abs(a0) / 90))),
-            easing: 'cubic-bezier(.45,0,.8,.45)',
+            duration: quick(Math.max(120, Math.round(200 * (1 - Math.abs(a0) / 90))), 90),
+            easing: ease('cubic-bezier(.45,0,.8,.45)'),
           },
         )
         half1.onfinish = () => {
@@ -273,7 +274,7 @@ export function bindSwipe(el: HTMLElement, r: HTMLElement, leaf: SwipeLeaf) {
               { transform: 'rotateY(' + 6 * turnDir + 'deg)', filter: 'brightness(1.05)', offset: 0.72 },
               { transform: 'rotateY(0deg)', filter: 'brightness(1)' },
             ],
-            { duration: 300, easing: 'cubic-bezier(.2,.75,.3,1)' },
+            { duration: quick(300, 110), easing: ease('cubic-bezier(.2,.75,.3,1)') },
           )
           half2.onfinish = () => {
             clearStyles()
@@ -289,7 +290,7 @@ export function bindSwipe(el: HTMLElement, r: HTMLElement, leaf: SwipeLeaf) {
       setTimeout(() => {
         clearStyles()
         finish()
-      }, 260)
+      }, quick(260))
     }
 
     const onCancel = () => cleanup(true)

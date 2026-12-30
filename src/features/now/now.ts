@@ -60,7 +60,7 @@ import {
 import { adjustHTML, adjustKey, bindAdjust } from './adjust'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe } from './swipeDone'
-import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
+import { showPlayDoneUndo, snapshotForUndo, tickStep } from './undoDone'
 
 export { setTicks }
 
@@ -732,18 +732,7 @@ function renderFullNow(
   })
   el.querySelectorAll<HTMLElement>('.nchk').forEach(b => {
     b.onclick = () => {
-      const prevChecks = c.checks ? c.checks.map(x => ({ ...x })) : undefined
-      const r = toggleCheck(c, +b.dataset.ci!)
-      if (r === 'none') return
-      if (r === 'completed') {
-        c.status = 'todo'
-        const snap = snapshotForUndo(c, prevChecks)
-        markDone(c)
-        showPlayDoneUndo(c, snap)
-        return
-      }
-      save()
-      render()
+      tickStep(c, +b.dataset.ci!)
     }
   })
   if ($('nowT')) $('nowT').onclick = toggleNow

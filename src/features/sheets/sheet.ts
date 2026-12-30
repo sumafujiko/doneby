@@ -19,7 +19,8 @@ import {
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { openExtras } from '../now/overrun'
-import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
+import { showPlayDoneUndo, snapshotForUndo, tickStep } from '../now/undoDone'
+import { isPhone } from '../spine/dom'
 import { save, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
@@ -513,11 +514,15 @@ function checksEditorHTML(it: Item) {
         list
           .map(
             (ch, idx) =>
-              '<div class="chkRow"><span class="chkTxt' +
+              '<div class="chkRow"><button type="button" class="chkTxt' +
               (ch.ok ? ' ok' : '') +
-              '">' +
+              '" data-ci="' +
+              idx +
+              '" aria-pressed="' +
+              !!ch.ok +
+              '"><i aria-hidden="true"></i><span>' +
               esc(ch.t) +
-              '</span><button type="button" class="chkDel" data-ci="' +
+              '</span></button><button type="button" class="chkDel" data-ci="' +
               idx +
               '" aria-label="' +
               tx('Remove {name}', { name: esc(ch.t) }) +
@@ -535,6 +540,19 @@ function checksEditorHTML(it: Item) {
     '">+</button></div>'
   )
 }
+/** Tick the steps of a checklist in a sheet. The last one finishes the task, so the sheet closes. */
+function bindSteps(root: HTMLElement, it: Item, redraw: () => void) {
+  // on a PC they are ticked in the tree; on phones Day and 24h show no steps, so they can be ticked here
+  if (!isPhone()) return
+  root.querySelectorAll<HTMLElement>('.chkTxt').forEach(b => {
+    b.onclick = () => {
+      if (it.status !== 'todo') return
+      if (tickStep(it, +b.dataset.ci!) === 'completed') return closeSheet()
+      S.pendingRender = true
+      redraw()
+    }
+  })
+}
 function bindChecksEditor(it: Item) {
   const ed = $('chkEd')
   if (!ed || isRep(it)) return
@@ -543,6 +561,7 @@ function bindChecksEditor(it: Item) {
     bindChecksEditor(it)
     if (focusInput) $('chkIn')?.focus()
   }
+  bindSteps(ed, it, refresh)
   ed.querySelectorAll<HTMLElement>('.chkDel').forEach(b => {
     b.onclick = () => {
       if (!removeCheck(it, +b.dataset.ci!)) return
@@ -655,7 +674,28 @@ export function openLeaf(it: Item) {
         ? '<br>' + tx('Only the task you finished last can be undone.')
         : '') +
     (soloText(it) ? '<br>' + esc(soloText(it)) : '') +
-    '</p><div class="opts">' +
+    '</p>' +
+    (isPhone() && !isR && it.checks?.length
+      ? '<div class="chkEd leafSteps">' +
+        it.checks
+          .map(
+            (c, i) =>
+              '<div class="chkRow"><button type="button" class="chkTxt' +
+              (c.ok ? ' ok' : '') +
+              '" data-ci="' +
+              i +
+              '" aria-pressed="' +
+              !!c.ok +
+              '"' +
+              (done || past ? ' disabled' : '') +
+              '><i aria-hidden="true"></i><span>' +
+              esc(c.t) +
+              '</span></button></div>',
+          )
+          .join('') +
+        '</div>'
+      : '') +
+    '<div class="opts">' +
     (canUndo ? '<button class="p" id="lfU">' + tx('Not done after all') + '</button>' : '') +
     (!done && !past
       ? '<button class="p" id="lfD">' +
@@ -681,6 +721,7 @@ export function openLeaf(it: Item) {
         fn()
       }
   }
+  if (!done && !past) bindSteps(box, it, () => openLeaf(it))
   act('lfU', () => undo(it))
   act('lfL', () => $('plist').hidden && $('lvB').click())
   act('lfD', () => {
