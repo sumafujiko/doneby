@@ -56,6 +56,29 @@ can't read stays as a note on the task, marked *please check*. A task with no le
 for the same day keeps the ticks: tasks are matched by activity and name. JSON stays the format for backups, exports
 and exact plans.
 
+### The change card: a small change to a day that has a plan
+
+Only what is new, different or gone is on it. Everything else stays, and what is finished always does.
+
+````text
+doneby change · 2026-12-30
+New: Pharmacy · 15 min · after Walk
+Changed: Dentist · at 17:00
+Removed: Laundry
+✓ Walk · finished 14:10
+````
+
+| On the card | In the file |
+|---|---|
+| `doneby change` | `"change": true` in the plan |
+| `New:`, `Changed:`, `Removed:` | `change` on the task: `new`, `changed`, `removed` |
+| `after Walk`, `before Cooking`, `first`, `last` | `after`, `before`: a task's name, or `*` for all of them |
+| `no fixed time`, `on its own` | `start` and `around`, or `during`, as `null` |
+
+After a changed task comes only what is different. Steps are added to the ones it has. A line without a word changes the
+task of that name, or is a new one. Without a place, a new task goes by its time, else after the last task that isn't
+optional. Something removed that was begun stays in the day as skipped. For a big change, use a whole plan card.
+
 ## Smallest useful file
 
 ```json
@@ -107,6 +130,7 @@ and exact plans.
 | `wake` | When the user really got up. |
 | `bed` | Bedtime. |
 | `gap` | Minutes of break between tasks, 0 to 120. Default 5. |
+| `change` | `true`: a small change. `items` holds only what is new, changed or removed (see *The change card*). |
 | `blocks` | Parts of the day: `[{ "name": "Must-dos", "role": "must", "by": "18:00" }]`. `role` is `must`, `work` or `free`. Tasks in a `free` part are optional unless they say otherwise. |
 | `guessed` | Names of fields in `plan` the AI guessed, e.g. `["bed"]`. |
 | `app` | Written by exports: the day's notes, coffee and exact times. Leave it as it is. |
@@ -127,6 +151,7 @@ understood as after midnight by itself.
 | `start` | A fixed start time. Only for things that must happen then. |
 | `around` | A soft start time, `"19:00"`: not before it, and never late. |
 | `until` | A soft end, `"14:00"`: the task takes the time until then. |
+| `change`, `after`, `before` | Only in a plan with `change: true`: what happens to the task, and where it goes. |
 | `during` | Name of the task it is done during (a podcast during a walk). It is ticked and counted on its own and takes no extra time. |
 | `reps`, `rest` | Number of sets, 1 to 20, and minutes of rest between them. `reps: 0` means no sets. |
 | `goal`, `unit` | For a counter: `60`, `"cards"`. |
@@ -324,7 +349,7 @@ How we do it
 4. Below the card write only these two lines, in my language:
 Tap Copy on the card, open doneby (https://sumafujiko.github.io/doneby/), then tap Paste my plan.
 If something is wrong or changes, just tell me.
-5. When I tell you what to change, give me the whole card again with that changed.
+5. When I tell you what to change, answer with a card right away too: a short change card for a small change, a whole plan card for a big one.
 
 Keep what I said
 - Everything I said I'll do is on the card, small things too. Add nothing I didn't say: no tasks, no steps, no breaks, no getting up or going to bed.
@@ -375,6 +400,20 @@ Rules for the card
 - Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English. What I said about a task and doesn't fit anywhere else goes into its note.
 - Parts of the day are lines in capitals, such as MUST-DOS, WORK or FREE TIME, with "done by 18:00" if they have an end. Leave them out on a simple day.
 - If I mean one of my saved tags, write it as "tag: " and its exact words. If more than one could be meant, keep my words and mark them "(unconfirmed)".
-- If I already have a card below, keep its tasks, names and ticks, and change only what I ask.
+
+When I change something
+- A small change: a change card, with one line for each thing that is new, changed or removed, and nothing else. Everything you don't mention stays as it is. It looks like this:
+```
+doneby change · 2026-12-30
+New: Pharmacy · 15 min · after Walk
+Changed: Dentist · at 17:00
+Removed: Laundry
+```
+- Start each line with "New:", "Changed:" or "Removed:". Call the task exactly what my card calls it.
+- After a changed task, write only what is different, in the same words as on a plan card. "no fixed time" takes its time away.
+- Say where a task goes with "after Walk", "before Cooking", "first" or "last", if it matters.
+- What I've finished meanwhile is "✓ Walk · finished 14:10".
+- A big change, when most of the day is different: a whole new plan card. Keep my names, and what is finished with its ticks and times.
+- Never remove or change something I've finished.
 ````
 <!-- prompt:end -->

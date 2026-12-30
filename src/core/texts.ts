@@ -1999,10 +1999,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '最後の回答をコピーして、ここに貼り付けます。',
     'Kopiere ihre letzte Antwort und füge sie hier ein.',
   ],
-  'If the AI only showed you a list, answer “yes” first: then it writes the plan.': [
-    'AIが一覧だけを見せた場合は、まず「はい」と答えてください。そのあと計画が作られます。',
-    'Wenn die KI dir nur eine Liste gezeigt hat, antworte zuerst „ja“: Dann schreibt sie den Plan.',
-  ],
   '{task}: {t} is still to come, so it counts as done now': [
     '{task}：{t}はまだ来ていないため、今終わったことになります',
     '{task}: {t} kommt erst noch, deshalb gilt es als jetzt erledigt',
@@ -2087,10 +2083,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'This isn’t a plan yet. In your AI, tap Copy on the plan card, then paste it here.': [
     'まだプランではないようです。AIのプランカードの「コピー」をタップして、ここに貼り付けてください。',
     'Das ist noch kein Plan. Tippe bei deiner KI auf der Plankarte auf Kopieren und füge sie hier ein.',
-  ],
-  'No card yet? Tell your AI: “Yes, give me the plan card.”': [
-    'カードがまだなら、AIに「はい、プランカードをください」と伝えてください。',
-    'Noch keine Karte? Sag deiner KI: „Ja, gib mir die Plankarte.“',
   ],
   'please check': ['確認してください', 'bitte prüfen'],
   Earlier: ['前へ', 'Früher'],
@@ -2602,6 +2594,32 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'until when': ['いつまで', 'bis wann'],
   'during what': ['何の間に', 'während was'],
   'how important': ['どのくらい大事か', 'wie wichtig'],
+  // a small change to the plan (reports/round-planning.md)
+  'No card yet? Tell your AI: “Give me the plan card.”': [
+    'カードがまだなら、AIに「プランカードをください」と伝えてください。',
+    'Noch keine Karte? Sag deiner KI: „Gib mir die Plankarte.“',
+  ],
+  'Everything else stays as it is.': ['ほかはすべてそのままです。', 'Alles andere bleibt, wie es ist.'],
+  'This changes nothing on this day.': ['この日は何も変わりません。', 'Das ändert an diesem Tag nichts.'],
+  'Make this change': ['この変更をする', 'So ändern'],
+  'Plan changed': ['プランを変更しました', 'Plan geändert'],
+  'other place in the day': ['順番の変更', 'andere Stelle am Tag'],
+  '{task} is finished, so it stays as it is': [
+    '{task}は終わっているので、そのまま残ります',
+    '{task} ist erledigt und bleibt, wie es ist',
+  ],
+  '{task} isn’t on this day, so there is nothing to remove': [
+    '{task}はこの日にないので、消すものはありません',
+    '{task} steht nicht an diesem Tag, also gibt es nichts zu entfernen',
+  ],
+  '{task} wasn’t on this day yet, so it is new': [
+    '{task}はこの日になかったので、新しく入ります',
+    '{task} stand noch nicht an diesem Tag und kommt neu dazu',
+  ],
+  '{task}: {name} isn’t on this day, so check where it goes': [
+    '{task}：{name}がこの日にないので、場所を確認してください',
+    '{task}: {name} steht nicht an diesem Tag, bitte prüfe die Stelle',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

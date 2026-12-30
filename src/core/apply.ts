@@ -2,10 +2,12 @@
 //  - itemToPlan / dayToPlan write a day in the format. Whatever the plain fields can't say goes into `app`, found by
 //    building the task back and comparing, so a field added to the app later is carried along by itself.
 //  - applyPlan puts a plan on a day: new tasks are added, known ones updated, and what was done always stays.
+import { changeDay } from './applyChange'
+import { UNREAD, activityFor, settleNew } from './card'
 import { DEF } from './content'
 import { OPEN_MINUTES, cleanBlocks, roleOf } from './kind'
 import { usualOf } from './learn'
-import type { Check, Module, Plan, PlanItem, TaskType, Value } from './format'
+import type { Check, Module, Note, Plan, PlanItem, TaskType, Value } from './format'
 import { isItemId, isWebLink } from './format'
 import { reconcileGroups } from './groups'
 import { shiftDate } from './history'
@@ -685,7 +687,31 @@ function doneFirst(day: Day, plan: Plan, src: Source) {
   day.items = done.concat(day.items.filter(i => i.status !== 'done'))
 }
 
-export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): { day: Day; changes: Change[] } {
+/** One task as a change card describes it: only what it says is different. */
+function updateChanged(was: Item, pi: PlanItem, src: Source): Item {
+  const p: PlanItem = { ...pi }
+  // the name only says which task is meant
+  delete p.name
+  delete p.module
+  // a length makes it a task of that length, "until about 15:00" one that goes on until then
+  if (p.kind === undefined && (p.minutes || p.reps)) p.kind = 'clock'
+  else if (p.kind === undefined && p.until) p.kind = 'open'
+  if (p.kind && p.kind !== 'open' && was.until && p.until === undefined) p.until = null
+  // steps are added to the ones it has, and words the app couldn't read to its note
+  if (p.checks) {
+    const has = (was.checks || []).map(c => ({ text: c.t, ...(c.ok ? { done: true } : {}) })),
+      old = new Set(has.map(c => nameKey(c.text)))
+    p.checks = has.concat(p.checks.filter(c => !old.has(nameKey(c.text))))
+  }
+  if (p.description && was.d && p.guessed?.includes(UNREAD)) p.description = was.d + ' · ' + p.description
+  return updateItem(was, p, src)
+}
+
+export function applyPlan(
+  day: Day,
+  plan: Plan,
+  opts: ApplyOpts,
+): { day: Day; changes: Change[]; notes?: Note[] } {
   const recheck = (c: Change) => {
     const was = day.items.find(i => i.id === c.item.id)
     if (was && was.parent !== c.item.parent) Object.assign(c, { kind: 'changed', was })
@@ -699,7 +725,7 @@ export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): { day: Day; ch
   next.v4 ??= 1
 
   const mine: (Item | undefined)[] = []
-  if (o.mode === 'append') {
+  if (o.mode === 'append' && !plan.change) {
     const gap = next.gap ?? 5
     for (const pi of plan.items) {
       const it = itemFromPlan({ ...pi, id: undefined }, o, used)
@@ -714,51 +740,102 @@ export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): { day: Day; ch
     return { day: next, changes }
   }
 
-  const found = match(next, plan, o),
-    known = new Set(found.filter(Boolean)),
-    result: Item[] = []
-  // what is on the day but not in the plan: anything done stays where it was, the rest goes
-  for (const it of next.items) {
-    if (known.has(it)) {
-      if (it.status !== 'todo') {
-        result.push(it)
-        changes.push({ kind: 'kept', item: it })
-      }
-    } else if (it.draft) continue
-    else if (hasProgress(it) || it.id === o.running) {
-      result.push(it)
-      changes.push({ kind: 'kept', item: it })
-    } else changes.push({ kind: 'removed', item: it })
-  }
-  plan.items.forEach((pi, i) => {
-    const was = found[i]
-    mine[i] = was
-    if (was && was.status !== 'todo') return
-    const it = was ? updateItem(was, pi, o) : itemFromPlan(pi, o, used)
-    mine[i] = it
-    result.push(it)
-    changes.push(
-      !was
-        ? { kind: 'new', item: it, guessed: pi.guessed, from: i }
-        : same(was, it)
-          ? { kind: 'same', item: it, from: i }
-          : { kind: 'changed', item: it, was, guessed: pi.guessed, from: i },
+  let notes: Note[] | undefined
+  if (plan.change) {
+    // a part of the day the card names is the one that is there
+    const parts = cleanBlocks(
+      [...(next.blocks || []), ...(plan.blocks || [])].filter(
+        (b, i, all) => all.findIndex(x => nameKey(x.name) === nameKey(b.name)) === i,
+      ),
     )
-  })
+    for (const b of plan.blocks || []) {
+      const it = parts?.find(x => nameKey(x.name) === nameKey(b.name))
+      if (it && b.by) it.by = b.by
+    }
+    const inPart = (pi: PlanItem): PlanItem =>
+      pi.block
+        ? { ...pi, block: parts?.find(x => nameKey(x.name) === nameKey(pi.block!))?.name ?? pi.block }
+        : pi
+    const src = { ...o, blocks: parts }
+    const r = changeDay(
+      next,
+      { ...plan, items: plan.items.map(inPart) },
+      {
+        make: pi =>
+          itemFromPlan(
+            settleNew({ ...pi }, n => !!byName(n, o)),
+            src,
+            used,
+          ),
+        update: (was, pi) => updateChanged(was, pi, src),
+        begun: hasProgress,
+        alike: (name, it) => (byName(name, o)?.id ?? activityFor(name)) === moduleIdOf(it),
+        running: o.running,
+        now: o.now ?? Date.now(),
+      },
+    )
+    changes.push(...r.changes)
+    notes = r.notes
+    r.mine.forEach((it, i) => (mine[i] = it))
+    if (plan.blocks && parts) next.blocks = parts
+  } else fullPlan()
   // the running task stays the first one to do
-  const run = result.findIndex(i => i.id === o.running && i.status === 'todo'),
-    first = result.findIndex(i => i.status === 'todo')
-  if (run > first) result.splice(first, 0, ...result.splice(run, 1))
-  next.items = result
+  const run = next.items.findIndex(i => i.id === o.running && i.status === 'todo'),
+    first = next.items.findIndex(i => i.status === 'todo')
+  if (run > first) next.items.splice(first, 0, ...next.items.splice(run, 1))
   putInside(next, plan, mine, changes)
   // only now is it known whether the outer task is another one than before
   for (const c of changes) if (c.kind === 'same' && c.from !== undefined) recheck(c)
+  // a change that changes nothing
+  if (plan.change)
+    for (const c of changes) {
+      const was = day.items.findIndex(i => i.id === c.item.id),
+        prev = (d: Day) =>
+          d.items.filter(i => day.items.some(x => x.id === i.id) && next.items.some(x => x.id === i.id)),
+        moved = prev(day).findIndex(i => i.id === c.item.id) !== prev(next).findIndex(i => i.id === c.item.id)
+      if (c.kind === 'changed' && was >= 0 && same(day.items[was], c.item) && !moved) c.kind = 'same'
+    }
   doneFirst(next, plan, o)
+
+  function fullPlan() {
+    const found = match(next, plan, o),
+      known = new Set(found.filter(Boolean)),
+      result: Item[] = []
+    // what is on the day but not in the plan: anything done stays where it was, the rest goes
+    for (const it of next.items) {
+      if (known.has(it)) {
+        if (it.status !== 'todo') {
+          result.push(it)
+          changes.push({ kind: 'kept', item: it })
+        }
+      } else if (it.draft) continue
+      else if (hasProgress(it) || it.id === o.running) {
+        result.push(it)
+        changes.push({ kind: 'kept', item: it })
+      } else changes.push({ kind: 'removed', item: it })
+    }
+    plan.items.forEach((pi, i) => {
+      const was = found[i]
+      mine[i] = was
+      if (was && was.status !== 'todo') return
+      const it = was ? updateItem(was, pi, o) : itemFromPlan(pi, o, used)
+      mine[i] = it
+      result.push(it)
+      changes.push(
+        !was
+          ? { kind: 'new', item: it, guessed: pi.guessed, from: i }
+          : same(was, it)
+            ? { kind: 'same', item: it, from: i }
+            : { kind: 'changed', item: it, was, guessed: pi.guessed, from: i },
+      )
+    })
+    next.items = result
+  }
 
   if (plan.gap === null) delete next.gap
   else if (plan.gap != null) next.gap = plan.gap
   if (plan.blocks === null) delete next.blocks
-  else if (plan.blocks) next.blocks = cleanBlocks(plan.blocks)
+  else if (plan.blocks && !plan.change) next.blocks = cleanBlocks(plan.blocks)
   const keepTime = (t: number | undefined, clock: string) => !!t && clockOn(t, o.date) === clock
   if (plan.wake === null) delete next.wokeAt
   else if (plan.wake && o.happened && !keepTime(next.wokeAt, plan.wake))
@@ -777,7 +854,7 @@ export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): { day: Day; ch
   }
   if (plan.app && o.happened) restoreDay(next, plan.app, !day.items.length, o)
   reconcileGroups(next.items)
-  return { day: next, changes }
+  return { day: next, changes, notes }
 }
 
 /** The rest of an exported day: coffee, notes, when it started. What is already on the day wins. */

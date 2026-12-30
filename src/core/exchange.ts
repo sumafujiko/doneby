@@ -201,7 +201,7 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
     happened: (!plan.date || plan.date === date) && date <= LIVE_DATE && o.target !== 'draft',
     now,
   }
-  const { day, changes } = applyPlan(targetDay(o.target), plan, {
+  const { day, changes, notes } = applyPlan(targetDay(o.target), plan, {
     ...src,
     mode: o.mode,
     running,
@@ -210,7 +210,7 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
   if (o.target !== 'draft' && !day.startedAt && !plan.app) day.mode = 'edit' // look at the plan before it is locked
   const { starts, end, done, fills } = outlook(day, date, now)
 
-  const warnings: Note[] = []
+  const warnings: Note[] = notes || []
   if (src.happened && date === LIVE_DATE)
     for (const pi of plan.items)
       if (pi.status === 'done' && !pi.app && pi.doneAt && timeOn(pi.doneAt, date) > now + 60000)

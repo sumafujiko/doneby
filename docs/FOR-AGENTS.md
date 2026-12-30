@@ -36,7 +36,9 @@ printed in SCHEMA.md. In short:
 - **Never guess or complete a title.** Keep the user's words and write `(unconfirmed)` after them, unless they are exactly
   one of the saved tags in the copied instructions or the user confirmed the exact title.
 - Use `at 14:00` only for things that must start then. doneby works out the rest.
-- When changing a plan, keep the names: ticks are matched by activity and name.
+- **A small change is a short card:** `doneby change`, then only `New:`, `Changed:` and `Removed:` lines. Everything it
+  doesn't mention stays, and what is finished is never lost. For a big change, give a whole plan card. Either way, keep
+  the names: tasks are matched by name.
 - Leave out waking up, bedtime and breaks as tasks.
 
 If you write files for the user (a script, a coding agent), JSON works too and is exact: `kind`, `blocks`, `guessed`

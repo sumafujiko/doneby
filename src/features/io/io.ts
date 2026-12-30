@@ -26,7 +26,7 @@ import { isBlankDay } from '../../core/backup'
 import type { Preview } from '../../core/exchange'
 import { UNREAD, UNSURE, looksLikeCard, readCard } from '../../core/card'
 import { learned } from '../../core/learn'
-import { planningPrompt, GUIDE_URL } from '../../core/prompt'
+import { GUIDE_URL, OWN_WORDS, STARTS, planningPrompt } from '../../core/prompt'
 import { readText } from '../../core/repair'
 import { sizeName, valueText, fieldsFor } from '../../core/modules'
 import { D, DATE, LIVE_DATE, isRep, liveDay, title, tomorrowDate, viewDate } from '../../core/plan'
@@ -265,7 +265,6 @@ export function openImport(text?: string, why?: 'refused' | 'empty') {
 }
 
 /** How the copied instructions begin: pasted back here by mistake. */
-const INSTRUCTIONS = 'Help me plan my day for doneby'
 const lead = (s: string) => '<p class="iSum">' + s + '</p>'
 const noteLine = (n: Note) => '<li>' + esc(tx(n.text, n.vars)) + '</li>'
 
@@ -280,8 +279,8 @@ function check(text: string) {
   actions([])
   if (!text.trim()) return
   // a whole chat was copied: what comes after the instructions is the answer
-  const own = text.lastIndexOf('My day, in my own words:'),
-    mine = text.includes(INSTRUCTIONS)
+  const own = Math.max(...OWN_WORDS.map(w => text.lastIndexOf(w))),
+    mine = STARTS.some(s => text.includes(s))
   if (mine) text = own < 0 ? '' : text.slice(own)
   const read = readText(text)
   let r = checkFile(read.value)
@@ -298,7 +297,7 @@ function check(text: string) {
         : '<p class="iErr">' +
           tx('This isn’t a plan yet. In your AI, tap Copy on the plan card, then paste it here.') +
           '</p>' +
-          lead(tx('No card yet? Tell your AI: “Yes, give me the plan card.”'))
+          lead(tx('No card yet? Tell your AI: “Give me the plan card.”'))
       return
     }
     r = checkFile({ doneby: 2, plan: card.plan, ...(card.note ? { note: card.note } : {}) })
@@ -314,8 +313,7 @@ function check(text: string) {
       '</ul>' +
       (r.problems.length && read.value !== undefined
         ? lead(tx('Tell the AI what is missing and paste its new answer.'))
-        : lead(tx('A plan starts with { and ends with }. Copy the AI’s whole answer.')) +
-          lead(tx('If the AI only showed you a list, answer “yes” first: then it writes the plan.')))
+        : lead(tx('A plan starts with { and ends with }. Copy the AI’s whole answer.')))
     return
   }
   file = r.file!
@@ -440,7 +438,7 @@ const guessText = (all: string[], it?: Item) => {
 }
 
 /** What is different about a changed task: "14:00 → 15:00, 45m → 60m". */
-function differences(was: Item, it: Item): string[] {
+function differences(was: Item, it: Item, moved = false): string[] {
   const out: string[] = [],
     from = (a: string, b: string) => a !== b && out.push(a + ' → ' + b)
   from(title(was), title(it))
@@ -460,6 +458,7 @@ function differences(was: Item, it: Item): string[] {
   word(diff('d'), tx('note'))
   word(diff('group'), tx('group'))
   if (it.status === 'done' || diff('repsDone') || diff('count')) out.push(tx('ticks'))
+  if (moved && !out.length && !diff('parent')) out.push(tx('other place in the day'))
   return out
 }
 
@@ -471,7 +470,8 @@ const kindWord = (it: Item) => {
 /** What one tap can change on a task of the pasted plan. */
 function tools(c: Change) {
   const it = c.item
-  if (c.from === undefined || it.status !== 'todo') return ''
+  const gone = c.kind === 'removed'
+  if (c.from === undefined || (it.status !== 'todo' && !gone)) return ''
   const b = (a: string, label: string, face: string) =>
     '<button type="button" data-a="' +
     a +
@@ -482,9 +482,11 @@ function tools(c: Change) {
     '">' +
     face +
     '</button>'
+  // a change card takes it off the day: one tap leaves it on
+  if (gone) return '<div class="iTools">' + b('drop', tx('Keep it'), esc(tx('Keep it'))) + '</div>'
   return (
     '<div class="iTools">' +
-    (it.at ? '' : b('up', tx('Earlier'), '↑') + b('down', tx('Later'), '↓')) +
+    (it.at || file?.plan?.change ? '' : b('up', tx('Earlier'), '↑') + b('down', tx('Later'), '↓')) +
     (it.kind === 'fill' ? '' : b('less', tx('Shorter'), '−') + b('more', tx('Longer'), '+')) +
     (isRep(it) ? '' : b('kind', tx('length'), esc(kindWord(it)))) +
     b('drop', tx('Leave it out'), '✕') +
@@ -496,6 +498,21 @@ let shown: number[] = []
 let changes: Change[] = []
 /** How the preview shows the plan: the real tree, or the list where it can be trimmed. */
 let view: 'tree' | 'list' = 'tree'
+/** A small change is shown as its lines first; the tree is one tap away. */
+let changeView: 'tree' | 'list' = 'list'
+const viewNow = () => (file?.plan?.change ? changeView : view)
+/** What a change card says about the day itself: "bedtime 23:00". */
+const dayLines = (f: DonebyFile) => {
+  const p = f.plan!,
+    say = (name: string, v: string) =>
+      '<li class="i-changed"><b class="iAt"></b><span>' + esc(name) + '</span><b>' + esc(v) + '</b></li>'
+  return (
+    (p.wake ? say(tx('wake up'), p.wake) : '') +
+    (p.start ? say(tx('start time'), p.start) : '') +
+    (p.bed ? say(tx('bedtime'), p.bed) : '') +
+    (p.gap != null ? say(tx('breaks'), hmin(p.gap)) : '')
+  )
+}
 function trim(act: string, i: number, it: Item) {
   const items = file!.plan!.items,
     pi = items[i],
@@ -524,7 +541,7 @@ let preview: Preview | null = null
 
 function row(c: Change, start?: number, fill?: number) {
   const it = c.item,
-    diffs = c.was ? differences(c.was, it) : [],
+    diffs = c.was ? differences(c.was, it, c.kind === 'changed') : [],
     done = it.status === 'done',
     tag =
       c.kind === 'new'
@@ -598,6 +615,9 @@ function draw() {
   if (f.plan) {
     const target = pick.target!,
       p = previewImport(f, { target, mode: 'update', startNow: pick.startNow }),
+      small = !!f.plan.change,
+      touched = p.changes.filter(c => c.kind === 'new' || c.kind === 'changed' || c.kind === 'removed'),
+      idle = small && !touched.length && !dayLines(f),
       here = targetDay(target).items.some(i => !i.draft && i.status !== 'dropped')
     const targets = [
       ...new Set(
@@ -635,7 +655,8 @@ function draw() {
           })
         : tx('Nothing left to do on this day'),
     )
-    if (here && n('removed'))
+    if (small) h += lead(tx(idle ? 'This changes nothing on this day.' : 'Everything else stays as it is.'))
+    else if (here && n('removed'))
       h += lead(
         tx(n('removed') === 1 ? '1 task will be removed' : '{n} tasks will be removed', { n: n('removed') }),
       )
@@ -657,7 +678,7 @@ function draw() {
           : (p.starts[c.item.id] ?? 1)
     }
     preview = p
-    const sorted = p.changes.slice().sort((a, b) => at(a) - at(b) || 0)
+    const sorted = (small ? touched : p.changes).slice().sort((a, b) => at(a) - at(b) || 0)
     changes = sorted
     shown = sorted.filter(c => c.item.status === 'todo' && c.from !== undefined).map(c => c.from!)
     let part: string | undefined
@@ -680,14 +701,14 @@ function draw() {
             '<button data-view="' +
             v +
             '" aria-pressed="' +
-            (v === view) +
+            (v === viewNow()) +
             '">' +
             tx(v === 'tree' ? 'as a tree' : 'as a list') +
             '</button>',
         )
         .join('') +
       '</div>'
-    if (view === 'tree')
+    if (viewNow() === 'tree')
       h +=
         lead(
           tx('To change a task, use the list.') +
@@ -696,6 +717,7 @@ function draw() {
     else
       h +=
         '<ol class="iList">' +
+        (small ? dayLines(f) : '') +
         sorted
           .map(
             c => head(c) + row(c, c.kind === 'removed' ? undefined : p.starts[c.item.id], p.fills[c.item.id]),
@@ -706,11 +728,12 @@ function draw() {
     buttons.push({
       id: 'iRep',
       main: true,
-      label: here ? tx('Update the plan') : tx('Use this plan'),
+      off: idle,
+      label: small ? tx('Make this change') : here ? tx('Update the plan') : tx('Use this plan'),
       small: here ? tx('what is done stays done') : undefined,
       go: go('update'),
     })
-    if (here) {
+    if (here && !small) {
       const a = previewImport(f, { target, mode: 'append', startNow: pick.startNow })
       buttons.push({
         id: 'iApp',
@@ -743,14 +766,15 @@ function draw() {
   }
   h += noteList()
   $('iOut').innerHTML = h
-  box.classList.toggle('iWide', !!f.plan && view === 'tree')
+  box.classList.toggle('iWide', !!f.plan && viewNow() === 'tree')
   growTree($('iOut'))
   actions(buttons)
   $('iOut')
     .querySelectorAll<HTMLElement>('.iView button')
     .forEach(b => {
       b.onclick = () => {
-        view = b.dataset.view as typeof view
+        if (f.plan?.change) changeView = b.dataset.view as typeof view
+        else view = b.dataset.view as typeof view
         draw()
         $('iOut').querySelector<HTMLElement>('.iView [aria-pressed="true"]')?.focus()
       }
@@ -815,7 +839,7 @@ function finish(target: Target | null, mode: 'update' | 'append' = 'update') {
   forgetTalk()
   redraw()
   closeSheet()
-  undoToast(p ? tx('Plan imported') : tx('Activities saved'), () => {
+  undoToast(p ? tx(f.plan!.change ? 'Plan changed' : 'Plan imported') : tx('Activities saved'), () => {
     undo()
     redraw()
   })

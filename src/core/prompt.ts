@@ -1,5 +1,7 @@
-// The text doneby hands to an AI: it turns a ramble about a day into a plan card (core/card.ts) in the first answer. It works alone, without anything about the user. Pure: the caller passes what it knows. PLAN_RULES is also printed in SCHEMA.md so it can be copied from there (tests/prompt.test.ts keeps
-// the two the same).
+// The text doneby hands to an AI: it turns a ramble about a day into a plan card (core/card.ts) in the first answer, or
+// what is different into a short change card (core/changeCard.ts). It works alone, without anything about the user. Pure:
+// the caller passes what it knows. PLAN_RULES is also printed in SCHEMA.md so it can be copied from there
+// (tests/format.test.ts keeps the two the same).
 import type { Module, Plan } from './format'
 import { plain, writeCard } from './card.ts'
 
@@ -7,27 +9,18 @@ export const GUIDE_URL = 'https://github.com/sumafujiko/doneby/blob/main/SCHEMA.
 
 export const APP_URL = 'https://sumafujiko.github.io/doneby/'
 
-export const PLAN_RULES = `Help me plan my day for doneby, a planner that tells me when I'll be done.
-I'll ramble about my day at the end. Turn it into a plan card I can copy.
-Talk to me in plain, friendly words, in my language. Keep it short. I may not know anything about AI or computers: never say JSON, code, file, format, module or import to me.
+const PLAIN =
+  'Talk to me in plain, friendly words, in my language. Keep it short. I may not know anything about AI or computers: never say JSON, code, file, format, module or import to me.'
 
-How we do it
-1. Give me the plan card in your first answer, in one code block, so that it gets a Copy button. Don't show me a list first and don't ask me to say yes.
-2. Ask first only if the answer would really change the day and you can't make a sensible guess: then one or two short questions, once. If I don't answer them, give me the card anyway.
-3. Never ask how long something like a shower, a meal, cooking, a walk or cleaning takes. Those are open: they take what they take, and doneby learns my usual time.
-4. Below the card write only these two lines, in my language:
-Tap Copy on the card, open doneby (${APP_URL}), then tap Paste my plan.
-If something is wrong or changes, just tell me.
-5. When I tell you what to change, give me the whole card again with that changed.
-
-Keep what I said
+/** Keeping to what the person said: the same for a new plan and for a change. */
+const KEEP = `Keep what I said
 - Everything I said I'll do is on the card, small things too. Add nothing I didn't say: no tasks, no steps, no breaks, no getting up or going to bed.
 - "Up" and "Bed" only if I said when, for this day. Never fill them in, not even from my usual times.
 - Titles and names (a book, game, film, course, project or person): keep my own words. Never guess one, complete it, correct it or look it up. If it isn't exactly one of my saved tags and I haven't confirmed the exact title, put "(unconfirmed)" right after it, like "book: the blue one (unconfirmed)".
 - "A set", "a round" or "a session" means one. More only if I say so.
-- What you had to guess gets "(guess)" right after it. Never present a guess as something I said.
+- What you had to guess gets "(guess)" right after it. Never present a guess as something I said.`
 
-The plan card looks like this
+const CARD = `The plan card looks like this
 \`\`\`
 doneby plan · 2026-12-30
 Up 09:00
@@ -68,8 +61,60 @@ Rules for the card
 - doneby works out when I'll be done from everything that isn't optional. Free time and "fills the gap" are optional already.
 - Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English. What I said about a task and doesn't fit anywhere else goes into its note.
 - Parts of the day are lines in capitals, such as MUST-DOS, WORK or FREE TIME, with "done by 18:00" if they have an end. Leave them out on a simple day.
-- If I mean one of my saved tags, write it as "tag: " and its exact words. If more than one could be meant, keep my words and mark them "(unconfirmed)".
-- If I already have a card below, keep its tasks, names and ticks, and change only what I ask.`
+- If I mean one of my saved tags, write it as "tag: " and its exact words. If more than one could be meant, keep my words and mark them "(unconfirmed)".`
+
+/** The short card for a small change (core/changeCard.ts). */
+const CHANGE = `When I change something
+- A small change: a change card, with one line for each thing that is new, changed or removed, and nothing else. Everything you don't mention stays as it is. It looks like this:
+\`\`\`
+doneby change · 2026-12-30
+New: Pharmacy · 15 min · after Walk
+Changed: Dentist · at 17:00
+Removed: Laundry
+\`\`\`
+- Start each line with "New:", "Changed:" or "Removed:". Call the task exactly what my card calls it.
+- After a changed task, write only what is different, in the same words as on a plan card. "no fixed time" takes its time away.
+- Say where a task goes with "after Walk", "before Cooking", "first" or "last", if it matters.
+- What I've finished meanwhile is "✓ Walk · finished 14:10".
+- A big change, when most of the day is different: a whole new plan card. Keep my names, and what is finished with its ticks and times.
+- Never remove or change something I've finished.`
+
+export const PLAN_RULES = `Help me plan my day for doneby, a planner that tells me when I'll be done.
+I'll ramble about my day at the end. Turn it into a plan card I can copy.
+${PLAIN}
+
+How we do it
+1. Give me the plan card in your first answer, in one code block, so that it gets a Copy button. Don't show me a list first and don't ask me to say yes.
+2. Ask first only if the answer would really change the day and you can't make a sensible guess: then one or two short questions, once. If I don't answer them, give me the card anyway.
+3. Never ask how long something like a shower, a meal, cooking, a walk or cleaning takes. Those are open: they take what they take, and doneby learns my usual time.
+4. Below the card write only these two lines, in my language:
+Tap Copy on the card, open doneby (${APP_URL}), then tap Paste my plan.
+If something is wrong or changes, just tell me.
+5. When I tell you what to change, answer with a card right away too: a short change card for a small change, a whole plan card for a big one.
+
+${KEEP}
+
+${CARD}
+
+${CHANGE}`
+
+/** For a day that has a plan already. */
+export const CHANGE_RULES = `Help me change my day in doneby, a planner that tells me when I'll be done.
+My day as it is now is on the card further down. What I want to change comes after it, at the very end.
+${PLAIN}
+
+How we do it
+1. Answer with a card right away, in one code block, so that it gets a Copy button: a short change card for a small change, a whole plan card for a big one. Don't show me a list first and don't ask me to say yes.
+2. Ask first only if the answer would really change the day and you can't make a sensible guess: then one short question.
+3. Below the card write only these two lines, in my language:
+Tap Copy on the card, open doneby (${APP_URL}), then tap Paste my plan.
+If something is wrong or changes again, just tell me.
+
+${CHANGE}
+
+${KEEP}
+
+${CARD}`
 
 export interface PromptInfo {
   /** e.g. "Monday 2026-12-28" */
@@ -102,6 +147,36 @@ const line = (m: Module) =>
     .filter(Boolean)
     .join(' · ')
 
+const tagLines = (tags: PromptInfo['tags']) =>
+  tags?.length
+    ? '\n\nMy saved tags. These titles are confirmed: use their exact words, and only when I clearly mean them.\n' +
+      tags.map(t => '- ' + t.name + ': ' + t.tags.map(x => '"' + plain(x) + '"').join(', ')).join('\n')
+    : ''
+
+/** Where the person's own words start, at the end of each prompt. What is pasted back up to here is no answer. */
+export const OWN_WORDS = ['My day, in my own words:', 'What changes, in my own words:'] as const
+/** How each prompt begins. */
+export const STARTS = ['Help me plan my day for doneby', 'Help me change my day in doneby'] as const
+
+/** The prompt for changing a day that has a plan: the card as it is now, with ticks and times. */
+export function changePrompt(p: PromptInfo & { plan: Plan; done?: string }) {
+  const about = [
+    p.day && 'The card is for ' + p.day + '.',
+    p.now && 'It is ' + p.now + ' now.',
+    p.done && 'As it is, doneby says I will be done by ' + p.done + '.',
+  ].filter(Boolean)
+  return (
+    CHANGE_RULES +
+    tagLines(p.tags) +
+    (about.length ? '\n\n' + about.join(' ') : '') +
+    '\n\nMy card now\n```\n' +
+    writeCard(p.plan, id => p.modules.find(m => m.id === id)?.name) +
+    '\n```\n\n' +
+    OWN_WORDS[1] +
+    '\n'
+  )
+}
+
 /** The whole prompt. It ends where the user starts typing. */
 export function planningPrompt(p: PromptInfo) {
   const about = [
@@ -122,10 +197,7 @@ export function planningPrompt(p: PromptInfo) {
       ? '\n\nHow long they really take me, on average. Use this to see what fits; still write "open" for open ones.\n' +
         p.usual.map(u => '- ' + u.name + ': ' + u.minutes + ' min').join('\n')
       : '') +
-    (p.tags?.length
-      ? '\n\nMy saved tags. These titles are confirmed: use their exact words, and only when I clearly mean them.\n' +
-        p.tags.map(t => '- ' + t.name + ': ' + t.tags.map(x => '"' + plain(x) + '"').join(', ')).join('\n')
-      : '') +
+    tagLines(p.tags) +
     (p.skipped?.length
       ? '\n\nI skipped these lately, so make them optional unless I say otherwise: ' +
         p.skipped.join(', ') +
@@ -134,6 +206,8 @@ export function planningPrompt(p: PromptInfo) {
     (p.plan && p.plan.items.length
       ? '\n\nThe card I have now\n```\n' + writeCard(p.plan, names) + '\n```'
       : '') +
-    '\n\nMy day, in my own words:\n'
+    '\n\n' +
+    OWN_WORDS[0] +
+    '\n'
   )
 }

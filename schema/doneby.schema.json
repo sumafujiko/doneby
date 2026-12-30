@@ -392,6 +392,18 @@
           "type": ["string", "null"],
           "description": "Written by exports: id of the task this one is done during."
         },
+        "change": {
+          "enum": ["new", "changed", "removed"],
+          "description": "Only in a plan with change: true. What happens to this task."
+        },
+        "after": {
+          "type": "string",
+          "description": "Only in a plan with change: true. Name of the task it goes after; * for all of them."
+        },
+        "before": {
+          "type": "string",
+          "description": "Only in a plan with change: true. Name of the task it goes before; * for all of them."
+        },
         "during": {
           "type": ["string", "null"],
           "description": "Name of the task this one is done during. It is counted on its own and takes no extra time."
@@ -429,6 +441,10 @@
             }
           ],
           "description": "When the first task starts."
+        },
+        "change": {
+          "type": "boolean",
+          "description": "A small change to the day: items holds only what is new, changed or removed. Everything else stays."
         },
         "wake": {
           "$ref": "#/$defs/clearClock"

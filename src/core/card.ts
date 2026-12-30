@@ -21,6 +21,7 @@ import {
   type PlanBlock,
   type PlanItem,
 } from './format.ts'
+import { CHANGE_HEAD, changeHeading, changePiece, changeWord } from './changeCard.ts'
 import { guessRole } from './kind.ts'
 import type { DayPart } from './types.ts'
 
@@ -396,7 +397,20 @@ const merge = (it: PlanItem, p: Partial<PlanItem>) => {
   if (checks) it.checks = [...(it.checks || []), ...checks]
 }
 
-function task(line: string, status?: PlanItem['status'], known?: CardOpts['known']): PlanItem {
+/** Nothing said what it is or how long it takes: what a new task gets. */
+export function settleNew(it: PlanItem, known?: CardOpts['known']): PlanItem {
+  const name = it.name || '',
+    mod = it.module || known?.(name) ? undefined : activityFor(name)
+  if (mod) it.module = mod
+  // nothing said how long: a task the app doesn't know takes what it takes
+  else if (!it.kind && it.status !== 'done' && !it.goal && !known?.(name))
+    it.kind = it.minutes || it.reps ? 'clock' : 'open'
+  if (it.kind === 'fill' && !mod && !it.minutes) it.minutes = 30
+  return it
+}
+
+/** `bare`: a line of a change card, which says only what is different. */
+function task(line: string, status?: PlanItem['status'], known?: CardOpts['known'], bare = false): PlanItem {
   const it: PlanItem = {},
     guessed: string[] = [],
     odd: string[] = []
@@ -528,12 +542,7 @@ function task(line: string, status?: PlanItem['status'], known?: CardOpts['known
     it.description = [it.description, ...odd].filter(Boolean).join(' · ')
     guessed.push(UNREAD)
   }
-  const mod = known?.(it.name) ? undefined : activityFor(it.name)
-  if (mod) it.module = mod
-  // nothing said how long: a task the app doesn't know takes what it takes
-  else if (!it.kind && it.status !== 'done' && !it.goal && !known?.(it.name))
-    it.kind = it.minutes || it.reps ? 'clock' : 'open'
-  if (it.kind === 'fill' && !mod && !it.minutes) it.minutes = 30
+  if (!bare) settleNew(it, known)
   if (guessed.length) it.guessed = [...new Set(guessed)]
   return it
 }
@@ -649,12 +658,14 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     block: PlanBlock | null = null,
     headed = false,
     known = 0,
+    section: PlanItem['change'],
     last: { pad: number; it: PlanItem } | null = null
   const marked = (s: string) => DONE.test(s) || TODO.test(s) || GONE.test(s) || BULLET.test(s)
 
   for (const [i, { pad, s: line }] of lines.entries()) {
     if (HEAD.test(line) && line.length < 80 && !headed) {
       headed = true
+      if (CHANGE_HEAD.test(line)) plan.change = true
       const d = dateIn(line, o.today)
       if (d) plan.date = d
       // "doneby plan · 2026-12-30 · Up 09:00" on one line
@@ -663,7 +674,22 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     }
     let s = line,
       status: PlanItem['status'] | undefined,
-      bullet = false
+      bullet = false,
+      op: PlanItem['change']
+    if (plan.change) {
+      const alone = changeHeading(s)
+      if (alone) {
+        section = alone
+        last = null
+        continue
+      }
+      const said = changeWord(s) || changeWord(s.replace(BULLET, ''))
+      if (said) {
+        op = said.op
+        s = said.rest
+        last = null
+      }
+    }
     for (let k = 0; k < 3; k++) {
       if (DONE.test(s)) {
         s = s.replace(DONE, '')
@@ -744,13 +770,14 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     const shout =
       /\p{Lu}/u.test(title) && title === title.toUpperCase() && title.replace(/\P{L}/gu, '').length > 2
     const above = !!next && (marked(next.s) || next.pad > pad)
-    const heading = status
-      ? false
-      : bullet
-        ? word && !!next && next.pad > pad
-        : (/^#/.test(s) || /[:：]$/.test(s) || shout || word || !!by) &&
-          (above || shout || word) &&
-          title.length < 60
+    const heading =
+      status || op
+        ? false
+        : bullet
+          ? word && !!next && next.pad > pad
+          : (/^#/.test(s) || /[:：]$/.test(s) || shout || word || !!by) &&
+            (above || shout || word) &&
+            title.length < 60
     if (heading && !(headed && !plan.items.length && !blocks.length && /^#/.test(s) && !above)) {
       const nm = shout ? title.charAt(0) + title.slice(1).toLowerCase() : title.trim()
       block = blocks.find(b => b.name === nm) || null
@@ -771,7 +798,7 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
         ]
       continue
     }
-    if (!bullet && !status) {
+    if (!bullet && !status && !op) {
       // words around the card, or a task that lost its bullet
       const talk = /[.!?。！？]["”)]?$/.test(s) || s.split(/\s+/).length > 9 || s.length > 90
       if (parts.length < 2 && (talk || (!plan.items.length && !headed))) {
@@ -788,6 +815,15 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
         continue
       }
     }
+    if (plan.change) {
+      const it = changed(s, op ?? section, status)
+      if (!it.name) continue
+      if (block) it.block = block.name
+      plan.items.push(it)
+      known++
+      last = { pad, it }
+      continue
+    }
     const it = task(s, status, o.known)
     if (!it.name) continue
     if (parts.length > 1 || status || it.minutes || it.start) known++
@@ -797,7 +833,7 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     plan.items.push(it)
     last = { pad, it }
   }
-  if (!plan.items.length) return null
+  if (!plan.items.length && !(plan.change && known)) return null
   // "Podcast during Walk" without the dot, when there is a Walk
   for (const it of plan.items) {
     const m = !it.during && /^(.+?)\s+(?:during|while|während|beim)\s+(?:the |my )?(.+)$/i.exec(it.name || '')
@@ -817,6 +853,24 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     several,
   }
 
+  /** One line of a change card. Only what it says is set: the rest of the task stays as it is on the day. */
+  function changed(s: string, op: PlanItem['change'], status?: PlanItem['status']): PlanItem {
+    if (status === 'dropped') op = 'removed'
+    if (op === 'removed') return { name: task(split(s)[0] || '', undefined, o.known, true).name, change: op }
+    const more: Partial<PlanItem> = {},
+      [name = '', ...rest] = split(s),
+      kept = rest.filter(p => {
+        const set =
+          piece(p, status === 'done') && !/any ?time|no (?:fixed|set) time/i.test(p) ? null : changePiece(p)
+        if (set) Object.assign(more, set)
+        return !set
+      })
+    return {
+      ...task([name, ...kept].join(' · '), status, o.known, true),
+      ...more,
+      ...(op ? { change: op } : {}),
+    }
+  }
   function flag(s: string): PlanItem {
     const it = task(s, undefined, o.known)
     it.guessed = [...new Set([...(it.guessed || []), UNREAD])]
@@ -858,7 +912,10 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
 
 /** Does this text hold a card? */
 export const looksLikeCard = (text: string) =>
-  text.split(/\r?\n/).some(l => HEAD.test(clean(l)) && /plan|プラン|予定|計画/i.test(l)) && !!readCard(text)
+  text
+    .split(/\r?\n/)
+    .some(l => HEAD.test(clean(l)) && (CHANGE_HEAD.test(clean(l)) || /plan|プラン|予定|計画/i.test(l))) &&
+  !!readCard(text)
 
 // ---- writing one ----
 const MATTERS = { anchor: 'main thing', keystone: 'important', steady: 'must-do', routine: 'optional' }

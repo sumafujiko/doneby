@@ -71,6 +71,11 @@ export interface PlanItem {
   block?: string | null
   /** id of the task it was done inside of */
   parent?: string | null
+  /** on a "doneby change" plan: what happens to this task. Without it, a task that is there changes, another is new */
+  change?: 'new' | 'changed' | 'removed'
+  /** on a "doneby change" plan: the name of the task it goes after or before; `*` is all of them */
+  after?: string
+  before?: string
   /** the name of the task it is done during, where there is no id to give */
   during?: string | null
   minutes?: number
@@ -117,6 +122,8 @@ export interface PlanBlock {
 }
 
 export interface Plan {
+  /** a small change: `items` has only what is new, different or gone, and everything else stays */
+  change?: boolean
   date?: string // YYYY-MM-DD
   start?: string | null
   wake?: string | null
@@ -306,7 +313,18 @@ export function cleanMinutes(x: unknown): number | null {
 }
 
 // ---- names of fields, and the other names AIs give them ----
-export const PLAN_KEYS = ['date', 'start', 'wake', 'gap', 'bed', 'guessed', 'blocks', 'items', 'app']
+export const PLAN_KEYS = [
+  'change',
+  'date',
+  'start',
+  'wake',
+  'gap',
+  'bed',
+  'guessed',
+  'blocks',
+  'items',
+  'app',
+]
 const PLAN_ALIAS: Record<string, string> = {
   tasks: 'items',
   activities: 'items',
@@ -338,6 +356,9 @@ export const ITEM_KEYS = [
   'kind',
   'block',
   'parent',
+  'change',
+  'after',
+  'before',
   'during',
   'minutes',
   'start',
@@ -565,6 +586,9 @@ function checkItem(raw: unknown, n: number, notes: Note[]): PlanItem | null {
   r.pick('kind', TIME_KINDS, true, KIND_WORDS)
   r.text('block', 100, true)
   if (src.parent === null || isItemId(src.parent)) out.parent = src.parent
+  r.pick('change', ['new', 'changed', 'removed'])
+  r.text('after', 200)
+  r.text('before', 200)
   r.text('during', 200, true)
   r.clock('around', true)
   r.clock('until', true)
@@ -815,9 +839,12 @@ export function checkFile(input: unknown): Checked {
     if (isObj(src.app)) p.app = src.app
     const raw = Array.isArray(src.items) ? src.items : []
     const items = raw.flatMap((it, i) => checkItem(it, i + 1, notes) ?? [])
-    nextMorning(p as unknown as Plan, items, notes)
+    if (src.change === true) p.change = true
+    // the tasks of a change are not in the order of the day
+    else nextMorning(p as unknown as Plan, items, notes)
     p.items = items
-    if (items.length) file.plan = p as unknown as Plan
+    if (items.length || (p.change && Object.keys(p).some(k => !['change', 'items', 'date'].includes(k))))
+      file.plan = p as unknown as Plan
     // an exported day may have no tasks, but still notes or coffee
     else if (p.app && !raw.length) file.plan = p as unknown as Plan
   }
