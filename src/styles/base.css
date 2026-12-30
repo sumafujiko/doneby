@@ -36,13 +36,13 @@
     font-weight: 500;
     -webkit-tap-highlight-color: transparent;
     transition:
-      transform 0.45s var(--spring),
-      background 0.2s,
-      color 0.2s;
+      transform 0.18s var(--spring),
+      background 0.12s,
+      color 0.12s;
   }
   button:active {
-    transform: scale(0.94);
-    transition-duration: 0.08s;
+    transform: scale(0.95);
+    transition-duration: 0.06s;
   }
   button:focus-visible,
   textarea:focus-visible,
@@ -74,7 +74,7 @@
     opacity: 0.16;
     transform: translate(-50%, -50%) scale(0);
     pointer-events: none;
-    animation: rip 0.55s ease-out forwards;
+    animation: rip 0.28s ease-out forwards;
   }
   @keyframes rip {
     to {

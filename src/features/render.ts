@@ -1,6 +1,6 @@
 // Redraw everything after a change, and start the timer for the current card.
 import { D, LIVE_DATE, cur, isViewingPast, isViewingToday, keepChrono, tid } from '../core/plan'
-import { S } from '../core/state'
+import { S, isListTab } from '../core/state'
 import { save, writeTimer } from '../core/store'
 import { $ } from '../core/util'
 import { renderCoffee } from './coffee/coffee'
@@ -36,7 +36,7 @@ export function drawTree() {
 export function render() {
   if (!sheet.hidden) {
     S.pendingRender = true
-    if (S.screen === 'list') syncListEditor()
+    if (isListTab()) syncListEditor()
     return
   }
   // leaves follow the clock: a pinned leaf never sits after something still going at its time

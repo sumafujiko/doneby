@@ -34,11 +34,65 @@
     height: 3px;
     background: var(--acc);
     translate: calc(var(--tab, 1) * 100%) 0;
-    transition: translate 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: translate 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
     pointer-events: none;
   }
-  html.calm .scrTabs .ink {
+  html.calm .scrTabs .ink,
+  html.calm .subTabs .subInk {
     transition: none;
+  }
+
+  /* Sub-tabs under the top bar: Tree/List in Edit, Focus/List in Play */
+  .subBar {
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+  }
+  .subBar[hidden] {
+    display: none;
+  }
+  .subBar .wrap {
+    display: flex;
+    justify-content: center;
+    padding-block: 6px;
+  }
+  .subTabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(92px, 1fr));
+    width: min(260px, 100%);
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .subTabs button {
+    position: relative;
+    z-index: 1;
+    min-height: 36px;
+    padding: 0 12px;
+    background: none;
+    color: var(--mut);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    white-space: nowrap;
+  }
+  .subTabs button[aria-selected='true'] {
+    color: var(--ink);
+  }
+  .subTabs button:hover {
+    color: var(--acc);
+  }
+  .subTabs .subInk {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 50%;
+    height: 2px;
+    background: var(--acc);
+    translate: calc(var(--sub, 0) * 100%) 0;
+    transition: translate 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+    pointer-events: none;
   }
   /* the keys that do the same, where there is a keyboard */
   .scrKey {
@@ -131,17 +185,22 @@
 
   /* ----- what belongs where ----- */
   body[data-scr='stats'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
-  body[data-scr='list'] :is(#now, .playTools, .planDayBar, .planActs, #capS, #preWake),
+  body[data-scr='inventory'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
+  body[data-scr='edit'][data-sub='list'] :is(#now, .playTools, #capS, #preWake),
+  body[data-scr='play'][data-sub='focus'] :is(.planSec),
+  body[data-scr='play'][data-sub='list'] :is(#now, .playTools, .planDayBar, .planActs, #capS, #preWake),
   body[data-scr='edit']:not(.previewing) .playTools,
   body.play .planDayBar {
     display: none;
   }
-  /* the time is in the top bar */
+  /* the time is in the top bar except in Play Focus */
   @media (max-width: 719px) {
-    body[data-scr]:not(.play) .hero {
+    body[data-scr]:not([data-scr='play']) .hero,
+    body[data-scr='play'][data-sub='list'] .hero {
       display: none;
     }
-    body[data-scr]:not(.play) .planSec {
+    body[data-scr]:not([data-scr='play']) .planSec,
+    body[data-scr='play'][data-sub='list'] .planSec {
       margin-top: 0;
     }
   }

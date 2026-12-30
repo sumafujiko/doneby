@@ -2,7 +2,7 @@
 // D-pad or left stick moves a clearly visible focus, A selects, B goes back, Y gives the task 10 more minutes, Start
 // opens Settings, the right stick scrolls. Hints show only while the controller is the thing being used.
 import { cur, D } from '../../core/plan'
-import { S } from '../../core/state'
+import { S, isListTab } from '../../core/state'
 import { $, esc } from '../../core/util'
 import { moreTime } from '../now/adjust'
 import { setScreen, stepScreen } from '../screens/screens'
@@ -99,7 +99,11 @@ function first(root: HTMLElement) {
   if (root !== document.body)
     return l.find(e => e.classList.contains('p')) ?? l.find(e => !e.closest('.tpop-head')) ?? l[0]
   const main =
-    S.screen === 'play' ? '#done, #rGo, #now button' : S.screen === 'list' ? '#plo li:not(.dn) button' : ''
+    S.screen === 'play' && !isListTab()
+      ? '#done, #rGo, #now button'
+      : isListTab()
+        ? '#plo li:not(.dn) button'
+        : ''
   // it may still be fading in, which `places` leaves out
   const m = main
     .split(', ')

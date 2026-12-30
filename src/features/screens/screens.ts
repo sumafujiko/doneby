@@ -1,10 +1,12 @@
-// The four screens side by side: Edit, Play, List, Stats. Play is home. A swipe on a phone, the tabs, Q and E, or a
-// controller's shoulder buttons go one to the side. Everything that shows or hides with a screen follows S.screen.
+// The four screens side by side: Edit, Play, Inventory, Stats. Play is home.
+// Edit has sub-tabs Tree and List; Play has sub-tabs Focus and List.
+// A swipe on a phone, the tabs, Q and E, or a controller's shoulder buttons go one to the side.
 import { paintNotify } from '../now/notify'
 import { LIVE_DATE, hasPlan, isPlay, isViewingToday, viewDate } from '../../core/plan'
-import { S, type Screen } from '../../core/state'
+import { S, isListTab, type EditTab, type PlayTab, type Screen } from '../../core/state'
 import { $ } from '../../core/util'
 import { syncBack } from '../backGesture'
+import { hideInventory, showInventory } from '../inventory/inventory'
 import { render } from '../render'
 import { tx } from '../settings/lang'
 import { closePopover } from '../sheets/popover'
@@ -14,22 +16,108 @@ import { asElement } from '../spine/dom'
 import { exitDraft, openPlayPick, todayHasPlan } from '../spine/draft'
 import { goToToday } from '../spine/scale'
 
-export const SCREENS: readonly Screen[] = ['edit', 'play', 'list', 'stats']
-const NAMES: Record<Screen, string> = { edit: 'Edit', play: 'Play', list: 'List', stats: 'Stats' }
+export const SCREENS: readonly Screen[] = ['edit', 'play', 'inventory', 'stats']
+const NAMES: Record<Screen, string> = {
+  edit: 'Edit',
+  play: 'Play',
+  inventory: 'Inventory',
+  stats: 'Stats',
+}
 const slab = () => [$('hero'), document.querySelector<HTMLElement>('main')!]
 const at = () => Math.max(0, SCREENS.indexOf(S.screen || 'play'))
 /** How far the list was scrolled, to come back to the same place. */
 let listY = 0
 
+function paintSubTabs(scr: Screen) {
+  const bar = document.getElementById('subBar')
+  const tabs = document.getElementById('subTabs')
+  if (!bar || !tabs) return
+  if ((scr !== 'edit' && scr !== 'play') || S.preview) {
+    bar.hidden = true
+    return
+  }
+  bar.hidden = false
+  const defs: [string, string][] =
+    scr === 'edit'
+      ? [
+          ['tree', tx('Tree')],
+          ['list', tx('List')],
+        ]
+      : [
+          ['focus', tx('Focus')],
+          ['list', tx('List')],
+        ]
+  const activeSub = scr === 'edit' ? S.editTab : S.playTab
+  const key = scr + ':' + defs.map(d => d.join('=')).join('|')
+  if (tabs.dataset.key !== key) {
+    tabs.dataset.key = key
+    tabs.innerHTML =
+      defs
+        .map(([id, label]) => '<button type="button" role="tab" data-sub="' + id + '">' + label + '</button>')
+        .join('') + '<i class="subInk" aria-hidden="true"></i>'
+    tabs.querySelectorAll<HTMLButtonElement>('[data-sub]').forEach(btn => {
+      btn.onclick = () => {
+        if (scr === 'edit') setEditTab(btn.dataset.sub as EditTab)
+        else setPlayTab(btn.dataset.sub as PlayTab)
+      }
+    })
+  }
+  let activeIdx = 0
+  tabs.querySelectorAll<HTMLButtonElement>('[data-sub]').forEach((btn, i) => {
+    const on = btn.dataset.sub === activeSub
+    if (on) activeIdx = i
+    btn.setAttribute('aria-selected', String(on))
+    btn.tabIndex = on ? 0 : -1
+  })
+  tabs.style.setProperty('--sub', String(activeIdx))
+}
+
+/** Switch sub-tab inside Edit (Tree or List). */
+export function setEditTab(tab: EditTab) {
+  if (S.screen === 'edit' && S.editTab === tab) return
+  if (isListTab()) listY = scrollY
+  closePopover(false)
+  S.screen = 'edit'
+  S.editTab = tab
+  S.rowCache.clear()
+  render()
+  if (tab === 'list') scrollTo(0, listY)
+  syncBack()
+}
+
+/** Switch sub-tab inside Play (Focus or List). */
+export function setPlayTab(tab: PlayTab) {
+  if (S.screen === 'play' && S.playTab === tab) return
+  if (isListTab()) listY = scrollY
+  closePopover(false)
+  if (S.drafting) exitDraft()
+  if (!isViewingToday()) goToToday()
+  S.screen = 'play'
+  S.playTab = tab
+  S.rowCache.clear()
+  render()
+  scrollTo(0, tab === 'list' ? listY : 0)
+  syncBack()
+}
+
+/** Open the List sub-tab of the current mode (Edit → List if in Edit, else Play → List). */
+export function openListSubTab() {
+  if (S.screen === 'edit') setEditTab('list')
+  else setPlayTab('list')
+}
+
 /** Show what belongs to the screen (called on every render). */
 export function paintScreen() {
   paintNotify()
   const scr = S.screen || 'play',
+    sub = scr === 'edit' ? S.editTab : scr === 'play' ? S.playTab : '',
+    listOn = !S.preview && isListTab(),
     b = document.body
   if (b.dataset.scr !== scr) b.dataset.scr = scr
+  if (b.dataset.sub !== sub) b.dataset.sub = sub
   b.classList.toggle('play', S.preview || (isPlay() && scr === 'play'))
-  b.classList.toggle('listView', scr === 'list' && !S.preview)
-  $('plist').hidden = scr !== 'list' || S.preview
+  b.classList.toggle('listView', listOn)
+  $('plist').hidden = !listOn
   document.querySelectorAll<HTMLElement>('#scrTabs [data-s]').forEach(t => {
     const on = t.dataset.s === scr
     t.setAttribute('aria-selected', String(on))
@@ -37,15 +125,18 @@ export function paintScreen() {
     const name = tx(NAMES[t.dataset.s as Screen])
     if (t.textContent !== name) t.textContent = name
   })
-  $('scrTabs').setAttribute('aria-label', tx('Edit, Play, List, Stats'))
+  $('scrTabs').setAttribute('aria-label', tx('Edit, Play, Inventory, Stats'))
   ink(at())
+  paintSubTabs(scr)
+  if (scr === 'inventory' && !S.preview) showInventory()
+  else hideInventory()
   if (scr === 'stats' && !S.preview) showStats()
   else hideStats()
 }
 const ink = (n: number) => $('scrTabs').style.setProperty('--tab', String(n))
 
 function swap(to: Screen) {
-  if (S.screen === 'list') listY = scrollY
+  if (isListTab()) listY = scrollY
   closePopover(false)
   S.screen = to
   S.rowCache.clear()
@@ -54,8 +145,8 @@ function swap(to: Screen) {
     if (!isViewingToday()) goToToday()
   }
   render()
-  if (to === 'play' || to === 'stats') scrollTo(0, 0)
-  if (to === 'list') scrollTo(0, listY)
+  if (to === 'play' || to === 'stats' || to === 'inventory') scrollTo(0, 0)
+  if (isListTab()) scrollTo(0, listY)
   syncBack()
 }
 
@@ -129,7 +220,7 @@ function bindSwipe() {
       const was = e.style.transform
       e.style.transform = ''
       if (!S.RM && was)
-        e.animate([{ transform: was }, { transform: 'none' }], { duration: 160, easing: 'ease-out' })
+        e.animate([{ transform: was }, { transform: 'none' }], { duration: 120, easing: 'ease-out' })
     })
     ghost(null)
     ink(at())
@@ -186,6 +277,8 @@ function bindSwipe() {
 export function initScreens() {
   // Play is home; someone still being shown around starts in Edit, with the first task
   S.screen = S.set.onboarded ? 'play' : 'edit'
+  S.editTab = 'tree'
+  S.playTab = 'focus'
   document.querySelectorAll<HTMLElement>('#scrTabs [data-s]').forEach(t => {
     t.onclick = () => setScreen(t.dataset.s as Screen)
   })
@@ -205,7 +298,7 @@ export function initScreens() {
   })
   bindSwipe()
 }
-/** A day other than today is being opened: Play is today only, and Stats has no day of its own. */
+/** A day other than today is being opened: Play is today only, and Inventory/Stats have no plan day of their own. */
 export function screenForDay(date: string) {
-  if (date !== LIVE_DATE && date !== viewDate() && S.screen !== 'list') S.screen = 'edit'
+  if (date !== LIVE_DATE && date !== viewDate()) S.screen = 'edit'
 }

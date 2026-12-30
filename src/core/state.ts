@@ -20,11 +20,17 @@ export const newSettings = (): Settings => ({
 })
 
 /** Which of the four screens is up (features/screens). */
-export type Screen = 'edit' | 'play' | 'list' | 'stats'
+export type Screen = 'edit' | 'play' | 'inventory' | 'stats'
+export type EditTab = 'tree' | 'list'
+export type PlayTab = 'focus' | 'list'
 
 export const S = {
   /** the screen on show; null until the app has started (and in tests: the day's own mode decides then) */
   screen: null as Screen | null,
+  /** active sub-tab inside Edit (Tree or List) */
+  editTab: 'tree' as EditTab,
+  /** active sub-tab inside Play (Focus or List) */
+  playTab: 'focus' as PlayTab,
   /** what the Stats screen should scroll to once it is there */
   focusStats: undefined as 'xp' | 'calendar' | undefined,
   /** the currently viewed day (see D() for the always-ready version and liveDay() for today) */
@@ -70,3 +76,7 @@ export const S = {
   dict: null as ClaudeDictation | null,
   sample: null as ClaudeSample | null,
 }
+
+/** True whenever the active screen is displaying its List sub-tab (Edit → List or Play → List). */
+export const isListTab = () =>
+  (S.screen === 'edit' && S.editTab === 'list') || (S.screen === 'play' && S.playTab === 'list')

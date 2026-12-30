@@ -1,0 +1,103 @@
+/* Inventory screen: calendar heat map of recorded history. Square pixels, no rounded corners. */
+@layer look {
+  .inv {
+    max-width: 760px;
+    margin: 12px auto 32px;
+    display: grid;
+    gap: 14px;
+  }
+  .inv[hidden] {
+    display: none;
+  }
+  .invHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .invHead h2 {
+    margin: 0;
+    font:
+      700 15px/1 'Space Mono',
+      monospace;
+    text-transform: lowercase;
+  }
+  .invNav {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .invNav b {
+    min-width: 130px;
+    text-align: center;
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+  }
+  .invNav button {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 18px/1 'Space Mono',
+      monospace;
+  }
+  .invGrid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .invWd {
+    text-align: center;
+    padding: 4px 0;
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .invCell {
+    min-height: 46px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .invCell.lv1 {
+    background: color-mix(in srgb, var(--acc) 18%, var(--sf));
+  }
+  .invCell.lv2 {
+    background: color-mix(in srgb, var(--acc) 36%, var(--sf));
+  }
+  .invCell.lv3 {
+    background: color-mix(in srgb, var(--acc) 58%, var(--sf));
+    color: var(--on);
+  }
+  .invCell.lv4 {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .invCell.out {
+    opacity: 0.35;
+  }
+  .invCell.today {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+  .invHint {
+    margin: 0;
+    color: var(--mut);
+    font:
+      12px/1.4 'Space Mono',
+      monospace;
+  }
+}

@@ -52,8 +52,9 @@ const days = (): Map<string, Day> => {
   return m
 }
 
-/** Open the Stats screen, at the level card or the calendar if asked. */
+/** Open the Stats screen (or Inventory if calendar was asked). */
 export function openStats(focus?: StatsFocus) {
+  if (focus === 'calendar') return setScreen('inventory')
   S.focusStats = focus
   if (S.screen === 'stats') return focusCard()
   setScreen('stats')

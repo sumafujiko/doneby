@@ -21,7 +21,7 @@ import {
 } from '../../core/plan'
 import { neighbourDays, shiftDate } from '../../core/history'
 import { leafSpanPx } from '../../core/size'
-import { S } from '../../core/state'
+import { S, isListTab } from '../../core/state'
 import { firstDayDate, switchViewDate } from '../../core/store'
 import type { TickAnchor } from '../../core/ticks'
 import { atDate, hm } from '../../core/time'
@@ -214,7 +214,8 @@ export function applyScale(): void {
   // (nor while the list stands in the tree's place: there is nothing to measure)
   const on =
     !S.preview &&
-    S.screen !== 'list' &&
+    !isListTab() &&
+    S.screen !== 'inventory' &&
     S.screen !== 'stats' &&
     !!list.querySelector(':scope > .row[data-id]')
   paintZoomSw()

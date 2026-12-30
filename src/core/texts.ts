@@ -2382,6 +2382,17 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'Schon erledigt: Die Zeit bleibt, wie sie war.',
   ],
   'Take it off the day': ['この日から外す', 'Vom Tag nehmen'],
+  // Main tabs & sub-tabs (Edit/Play/Inventory/Stats, Tree/Focus/List)
+  Inventory: ['記録', 'Archiv'],
+  Tree: ['ツリー', 'Baum'],
+  'Edit, Play, Inventory, Stats': ['編集・実行・記録・統計', 'Bearbeiten, Play, Archiv, Statistik'],
+  'View mode': ['表示切替', 'Ansicht'],
+  'Calendar & history': ['カレンダーと履歴', 'Kalender & Verlauf'],
+  'Open in Edit': ['編集で開く', 'Zum Bearbeiten öffnen'],
+  'Recorded history appears here as you complete days.': [
+    '完了した日の記録がここにカレンダーで表示されます。',
+    'Erledigte Tage erscheinen hier im Kalender.',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */
