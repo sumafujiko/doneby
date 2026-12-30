@@ -13,7 +13,8 @@ import { deviceId, listEvents, mergeEvents, onErased, onEvent, rewriteEvents } f
 import { LIVE_DATE, setViewedDay, viewDate } from '../../core/plan'
 import { timerLoaded } from '../../core/record'
 import { S } from '../../core/state'
-import { loadAll, loadDay, loadDraft, loadPomo } from '../../core/store'
+import { loadAll, loadDay, loadDraft, loadPomo, saveSet } from '../../core/store'
+import { hasPastHistory, todayIsEmpty } from '../now/beginDay'
 import {
   SYNC_BASE_KEY,
   SYNC_META_KEY,
@@ -240,6 +241,17 @@ function refreshAppFromStorage() {
     S.drafting = true
   } else if (prevView && prevView !== LIVE_DATE) {
     setViewedDay(prevView, loadDay(prevView))
+  }
+  if (inAccount() && hasPastHistory() && !S.set.onboarded) {
+    S.set.landed = true
+    S.set.quest = 'done'
+    S.set.onboarded = true
+    saveSet()
+    document.getElementById('landing')?.remove()
+    if (todayIsEmpty()) {
+      S.screen = 'play'
+      S.playTab = 'focus'
+    }
   }
   applyTheme()
   S.rowCache.clear()

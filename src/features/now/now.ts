@@ -66,6 +66,7 @@ import {
   type AdjustAction,
 } from './adjust'
 import { notifyOn, toggleNotify } from './notify'
+import { beginDayStateKey, renderBeginDay, shouldShowBeginDay } from './beginDay'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe, swipeHintSeen } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from './undoDone'
@@ -267,7 +268,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   const play = isPlay()
   if (play) {
     const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
-    if (playState === 'empty') return 'play-empty|' + vd + '|' + curLang()
+    if (playState === 'empty') return 'play-empty|' + vd + '|' + beginDayStateKey() + '|' + curLang()
     if (playState === 'completed') {
       const sum = summarizeCompletedDay({
         items: d.items,
@@ -354,6 +355,10 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
 
 /** Play mode Empty Plan State: zero tasks scheduled for today, with direct paths to add tasks or return to Edit mode. */
 function renderPlayEmpty(el: HTMLElement) {
+  if (shouldShowBeginDay()) {
+    renderBeginDay(el, () => renderNow())
+    return
+  }
   el.innerHTML =
     '<div class="card nowc playEmpty" role="region" aria-label="' +
     tx('Empty plan in Play mode') +

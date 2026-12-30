@@ -5,6 +5,8 @@ import { STARTER } from '../../core/content'
 import { D, fromTpl, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
+import { hasPastHistory } from '../now/beginDay'
+import { inAccount } from '../sync/sync'
 import { cityById, guessCity } from '../../core/sun'
 import { $, esc } from '../../core/util'
 import { pastePlan, readClip } from '../io/io'
@@ -168,7 +170,8 @@ export function markOldUsersSeen() {
     !!d.startedAt ||
     d.items.some(i => i.status !== 'dropped') ||
     (S.set.plans && S.set.plans.length > 0) ||
-    (S.set.day && S.set.day.length > 0)
+    (S.set.day && S.set.day.length > 0) ||
+    (inAccount() && hasPastHistory())
   // hints that were interrupted by a reload carry on instead
   if (!hasAnything || S.set.onboarded || (typeof S.set.quest === 'number' && S.set.quest >= 3)) return
   S.set.landed = true

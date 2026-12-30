@@ -2581,6 +2581,14 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'No recorded time yet': ['まだ記録時間がありません', 'Noch keine erfasste Zeit'],
   '{h}:00 · {t}': ['{h}:00・{t}', '{h}:00 · {t}'],
   '{h}:00 · quiet': ['{h}:00・記録なし', '{h}:00 · ruhig'],
+  // Starting a day ("Begin your day")
+  'Begin your day': ['1日を始める', 'Starte deinen Tag'],
+  'Plan with AI': ['AIと計画する', 'Mit KI planen'],
+  'Edit it myself': ['自分で編集する', 'Selbst bearbeiten'],
+  'Prompt copied': ['プロンプトをコピーしました', 'Prompt kopiert'],
+  'Paste reply': ['返信を貼り付ける', 'Antwort einfügen'],
+  'Share to AI': ['AIアプリへ共有', 'An KI teilen'],
+  'Copy again': ['もう一度コピー', 'Nochmal kopieren'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

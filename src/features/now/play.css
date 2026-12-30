@@ -569,6 +569,69 @@
     color: var(--acc);
   }
 
+  /* Returning signed-in user: clean "Begin your day" centerpiece */
+  .nowc.playEmpty.beginDay {
+    gap: 22px;
+    padding: 32px 22px 28px;
+    text-align: center;
+    border-style: solid;
+    border-color: var(--line);
+    background-image: none;
+  }
+  .beginDay .bdHead {
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+  }
+  .beginDay h2 {
+    margin: 0;
+    font:
+      700 clamp(26px, 7vw, 34px)/1.1 'Space Grotesk',
+      sans-serif;
+    letter-spacing: -0.4px;
+  }
+  .beginDay .bdChoices {
+    display: grid;
+    gap: 10px;
+    max-width: 340px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .beginDay .bdMain {
+    width: 100%;
+    min-height: 52px;
+    padding: 0 18px;
+    border-radius: 0;
+    font:
+      700 14px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.2px;
+  }
+  .beginDay .bdSubRow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 14px;
+    margin-top: 4px;
+  }
+  .beginDay .bdQuiet {
+    min-height: 36px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .beginDay .bdQuiet:hover,
+  .beginDay .bdQuiet:focus-visible {
+    color: var(--ink);
+  }
+
   .nowc.playDone {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
