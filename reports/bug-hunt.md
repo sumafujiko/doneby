@@ -51,3 +51,28 @@ Tested fresh profile with made-up data on phone (`390×844` touch) and desktop (
     - **Did**: Pasted `{"doneby":1,"items":[{"t":"Morning tea","m":15},{"t":"Walk dog","m":30}]}` into **Paste my plan**.
     - **Happened**: Import failed with `Task 1 has no name, so it was left out` / `Task 2 has no name` because the importer expects `"name"` or `"title"` rather than internal `"t"`, without saying which field name it wants.
     - **Should happen**: Accept `"t"` as an alias for `"name"` (or show a clearer message when JSON keys don't match).
+
+11. **Notification switch in Play `⋯ more` silently stays Off when permission isn't granted** — *Severity: annoying · Phone / Desktop*
+    - **Did**: Opened Play Focus `⋯ more` and tapped `Notification · Off` when browser notification permission was `default`/blocked.
+    - **Happened**: The button stayed `Notification · Off` (`aria-pressed="false"`) with zero toast or message explaining why notifications didn't turn on.
+    - **Should happen**: Show a one-line message explaining that notifications are blocked or need browser permission.
+
+12. **Top-right Collection icon button (`#collectionBtn`) has no `aria-label` or visible label** — *Severity: annoying · Phone / Desktop*
+    - **Did**: Inspected the top header bar on phone and desktop (`#collectionBtn` diamond icon next to XP bars and avatar).
+    - **Happened**: Unlike `#xpHud` and `#menuBtn`, `#collectionBtn` has `aria-label="null"` and no tooltip, leaving screen readers and sighted users guessing what the diamond icon opens.
+    - **Should happen**: Add a localized `aria-label` and `title` (`Collection` / `コレクション`).
+
+13. **Sticky `// plan` header overflows internally on both 390px and 1280px, and card `Steady`/`定番` badges truncate on desktop** — *Severity: cosmetic · Phone (390px) & Desktop (1280px)*
+    - **Did**: Viewed Edit Tree, Edit List, and Play List in English and Japanese at `390px` and `1280px`.
+    - **Happened**: `.planSec .sh` had `scrollWidth > clientWidth` (`374/358px` on phone, `1212/1144px` on desktop) clipping the task summary, and on desktop Edit Tree the `Steady` (`51/43px`) and `定番` (`35/27px`) badges clipped inside cards.
+    - **Should happen**: Allow `.sh` and badge labels enough breathing room (or responsive hiding) so text never clips.
+
+14. **Inventory Week view highlights 100%-done days in solid inverted contrast, looking more "selected" than the actual selected day** — *Severity: annoying · Phone (390px) & Desktop (1280px)*
+    - **Did**: Opened Inventory (Week view) with `Mon 28` 2/2 done and `Wed 30` (today) selected (`1/3 done`).
+    - **Happened**: `Mon 28` rendered as a huge solid-white column in dark mode (solid-black in light mode), overpowering the thin red outline on the actually selected `Wed 30` shown in the right-hand preview. ![Inventory week highlight](bug-hunt/03-inventory-week-highlight.png)
+    - **Should happen**: Reserve full high-contrast fill for the selected day and use a subtler completion fill or badge for 100%-done days.
+
+15. **Locked colour and background swatches in Settings → Look show bare numbers (`11`, `13`, `19`) with no lock/LV cue, and True Black is invisible in dark mode** — *Severity: cosmetic · Phone (390px) & Desktop*
+    - **Did**: Opened Settings → Look in English (light) and Japanese (dark).
+    - **Happened**: Locked tiles show only a bare corner number (`11`, `14`, `13`, `19`) with no lock icon or `LV`, and in dark mode the True Black background swatch blends completely into the black background as an empty rectangle.
+    - **Should happen**: Prefix locked numbers with `LV` or a small lock pixel icon, and give True Black a subtle inner border/label so it reads clearly in dark mode.
