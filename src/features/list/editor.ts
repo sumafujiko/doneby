@@ -38,6 +38,7 @@ import { leafRarity, prioSays } from '../themes/rarity'
 import { addTemplate, openAdd } from '../sheets/add'
 import { box, closeSheet, openDur, openGap, openSheet, shake, sheet } from '../sheets/sheet'
 import { finishRead, markDone, repDone, undo } from '../spine/actions'
+import { showNote } from '../spine/rowfx'
 import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
 import { S } from '../../core/state'
 import { moveRow, openRows, removeRow } from './list'
@@ -558,7 +559,12 @@ function bindQuick() {
 
   const submit = () => {
     const raw = inp.value.trim()
-    if (!raw) return shake(inp)
+    if (!raw) {
+      inp.focus()
+      shake(inp)
+      showNote(tx('Type a task name first'))
+      return
+    }
     const hasExplicitTime = !!timeInp?.value
     const p = parseQuick(raw, true, !hasExplicitTime)
     const name = p?.t || raw
