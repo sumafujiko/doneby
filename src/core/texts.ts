@@ -2645,6 +2645,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Steady Pace': ['安定した歩み', 'Stetiger Takt'],
   'Red Lantern': ['赤いランタン', 'Rote Laterne'],
   'Moon Crest': ['月の紋章', 'Mondwappen'],
+  Scale: ['表示スケール', 'Maßstab'],
+  '24h': ['24時間', '24h'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

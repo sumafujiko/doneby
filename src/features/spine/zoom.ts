@@ -91,7 +91,7 @@ export function bindZoomControls(onApply: () => void): void {
   }
 
   apply = onApply
-  paintZoomSw()
+  bindZoomSw()
   bindSides(() => {
     invalidateHeadCache()
     S.rowCache.clear()

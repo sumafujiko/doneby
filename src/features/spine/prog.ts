@@ -53,6 +53,14 @@ function ensureListObserver() {
   listRO.observe(list)
 }
 
+/** Only update a DOM property/attribute/text when its value actually changed (zero idle redraws). */
+const setTxt = (el: Element | null, v: string) => {
+  if (el && el.textContent !== v) el.textContent = v
+}
+const setVar = (el: HTMLElement, name: string, v: string) => {
+  if (el.style.getPropertyValue(name) !== v) el.style.setProperty(name, v)
+}
+
 /** Fill the spine progress bar to the current card, creeping through it as its minutes pass. */
 export function progBar() {
   ensureListObserver()
@@ -103,13 +111,17 @@ export function progBar() {
       }
     }
   }
-  const st = pg.style
-  const cx = a.left + a.width / 2 - sr.left
-  st.setProperty('--pt', top + 'px')
-  st.setProperty('--ph', h + 'px')
-  st.setProperty('--px', cx + 'px')
-  st.setProperty('--pf', y + 'px')
-  pg.classList.toggle('on', onToday && y > 2)
+  const cx = Math.round(a.left + a.width / 2 - sr.left)
+  const ptStr = Math.round(top) + 'px',
+    phStr = Math.round(h) + 'px',
+    pxStr = cx + 'px',
+    pfStr = Math.round(y) + 'px',
+    isOn = onToday && y > 2
+  setVar(pg, '--pt', ptStr)
+  setVar(pg, '--ph', phStr)
+  setVar(pg, '--px', pxStr)
+  setVar(pg, '--pf', pfStr)
+  if (pg.classList.contains('on') !== isOn) pg.classList.toggle('on', isOn)
 
   // the spine, with the energy filling it up to now
   let sp = document.getElementById('spineTrack')
@@ -120,12 +132,12 @@ export function progBar() {
     sp.setAttribute('aria-hidden', 'true')
     sec.insertBefore(sp, pg)
   }
-  sec.classList.add('hasSpine')
-  sp.style.setProperty('--pt', top + 'px')
-  sp.style.setProperty('--ph', h + 'px')
-  sp.style.setProperty('--px', cx + 'px')
-  sp.style.setProperty('--pf', y + 'px')
-  sp.classList.toggle('on', onToday && y > 2)
+  if (!sec.classList.contains('hasSpine')) sec.classList.add('hasSpine')
+  setVar(sp, '--pt', ptStr)
+  setVar(sp, '--ph', phStr)
+  setVar(sp, '--px', pxStr)
+  setVar(sp, '--pf', pfStr)
+  if (sp.classList.contains('on') !== isOn) sp.classList.toggle('on', isOn)
   const spKey = String(Math.round(h / 4))
   if (sp.dataset.key !== spKey) {
     sp.dataset.key = spKey
@@ -148,9 +160,9 @@ export function progBar() {
       tail.setAttribute('aria-hidden', 'true')
       sec.insertBefore(tail, pg)
     }
-    tail.style.setProperty('--pt', top + h + 'px')
-    tail.style.setProperty('--ph', tailH + 'px')
-    tail.style.setProperty('--px', b.left + b.width / 2 - sr.left + 'px')
+    setVar(tail, '--pt', Math.round(top + h) + 'px')
+    setVar(tail, '--ph', Math.round(tailH) + 'px')
+    setVar(tail, '--px', Math.round(b.left + b.width / 2 - sr.left) + 'px')
     const tailKey = String(Math.round(tailH / 4))
     if (tail.dataset.key !== tailKey) {
       tail.dataset.key = tailKey
@@ -159,10 +171,8 @@ export function progBar() {
   }
 
   if (onToday) {
-    const nt = document.getElementById('nrTime')
-    if (nt) nt.textContent = hm(Date.now())
-    const nl = document.getElementById('nrLbl')
-    if (nl) nl.textContent = t('nowRoot')
+    setTxt(document.getElementById('nrTime'), hm(Date.now()))
+    setTxt(document.getElementById('nrLbl'), t('nowRoot'))
   }
   syncPreWake()
 }
@@ -171,16 +181,16 @@ export function progBar() {
 function syncPreWake() {
   const pw = document.getElementById('preWake')
   if (!pw) return
-  const play = isPlay()
-  pw.hidden = play || !isViewingToday()
+  const hide = isPlay() || !isViewingToday()
+  if (pw.hidden !== hide) pw.hidden = hide
   const infoEl = document.getElementById('preWakeInfo')
   const addBtn = document.getElementById('preWakeAdd') as HTMLButtonElement | null
   if (addBtn) {
-    addBtn.textContent = t('addEarlier')
+    setTxt(addBtn, t('addEarlier'))
     if (!addBtn.onclick) addBtn.onclick = () => openAdd(ADD_EARLIER)
   }
   // no explanation here any more: scrolling above NOW simply shows the earlier hours, then the night before
-  if (infoEl) infoEl.textContent = ''
+  setTxt(infoEl, '')
 }
 
 /** The current rep's own progress line fills as its timer runs (each rep block has one). */
@@ -188,17 +198,19 @@ export function repTick() {
   const c = cur()
   if (!c || !isRep(c)) return
   const p = inRep(c) ? Math.min(100, (elapsed() / (c.m * 60000 || 1)) * 100) : 0,
-    k = repsDoneOf(c)
+    pStr = p.toFixed(1) + '%',
+    k = repsDoneOf(c),
+    tip = tx('set {n} of {m}', { n: k + 1, m: c.reps || 0 }) + ' · ' + Math.round(p) + '%'
   const b = q('.row[data-id="' + CSS.escape(c.id) + '"] .sgrid > .set.now')
-  if (b) b.style.setProperty('--p', p.toFixed(1) + '%')
+  if (b) setVar(b, '--p', pStr)
   // segmented bars (10+ reps on the leaf, and the NOW card): the current segment fills, and its hover says how far
   document
     .querySelectorAll<HTMLElement>(
       '.row[data-id="' + CSS.escape(c.id) + '"] .sgs > i.now, #now .rprog > i.now',
     )
     .forEach(s => {
-      s.style.setProperty('--p', p.toFixed(1) + '%')
-      s.dataset.tip = tx('set {n} of {m}', { n: k + 1, m: c.reps || 0 }) + ' · ' + Math.round(p) + '%'
+      setVar(s, '--p', pStr)
+      if (s.dataset.tip !== tip) s.dataset.tip = tip
     })
 }
 

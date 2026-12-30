@@ -1122,13 +1122,12 @@
      (.capRoots: 1), so they visually sit inside evening/night atmosphere, while leaf cards, reps,
      hours, NOW root, and cap labels sit crisp and legible above at z-index 4+. */
   #skyWash {
-    /* quiet on purpose: the sky is background; bare stretches of the spine stay recessed in fog,
-       and localized cutouts around active cards/markers are layered in spine/fog.css + spine/fog.ts */
+    /* Barely-there sky tint so the tree stays crisp and never reads as heavy dark shading around leaves */
     --sky-day: transparent;
-    --sky-dawn: light-dark(rgb(240 162 70 / 0.09), rgb(235 148 56 / 0.11));
-    --sky-dusk: light-dark(rgb(232 126 56 / 0.11), rgb(224 116 48 / 0.13));
-    --sky-twilight: light-dark(rgb(118 88 168 / 0.09), rgb(122 94 196 / 0.12));
-    --sky-night: light-dark(rgb(42 56 108 / 0.1), rgb(48 70 148 / 0.16));
+    --sky-dawn: light-dark(rgb(240 162 70 / 0.025), rgb(235 148 56 / 0.04));
+    --sky-dusk: light-dark(rgb(232 126 56 / 0.03), rgb(224 116 48 / 0.045));
+    --sky-twilight: light-dark(rgb(118 88 168 / 0.025), rgb(122 94 196 / 0.045));
+    --sky-night: light-dark(rgb(42 56 108 / 0.028), rgb(48 70 148 / 0.055));
     position: absolute;
     left: calc(50% - 50vw);
     right: calc(50% - 50vw);
@@ -3303,7 +3302,7 @@
     right: calc(50% - 50vw);
     pointer-events: none;
     background: repeating-conic-gradient(
-        color-mix(in srgb, var(--mut) 16%, transparent) 0 25%,
+        color-mix(in srgb, var(--mut) 5%, transparent) 0 25%,
         transparent 0 50%
       )
       0 0 / 4px 4px;

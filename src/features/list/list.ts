@@ -107,11 +107,14 @@ export function renderPlist() {
     free = pastDay ? [] : dayFree().windows,
     fin = finish(p)
   if (inlineTray && !vis.some(i => i.id === inlineTray!.id && i.status !== 'done')) inlineTray = null
-  q('.plQ', pl).hidden = pastDay
+  const plQ = q('.plQ', pl)
+  if (plQ.hidden !== pastDay) plQ.hidden = pastDay
   const qInp = document.getElementById('plQ') as HTMLInputElement | null
-  if (qInp) qInp.placeholder = tx('What do you want to do?')
+  const ph = tx('What do you want to do?')
+  if (qInp && qInp.placeholder !== ph) qInp.placeholder = ph
   const qAdd = document.getElementById('plQAdd')
-  if (qAdd) qAdd.textContent = tx('+ Add')
+  const addLbl = tx('+ Add')
+  if (qAdd && qAdd.textContent !== addLbl) qAdd.textContent = addLbl
   paintLabelBtn(lbl)
   const row = (it: Item, ix: number) => {
     const dn = it.status === 'done',

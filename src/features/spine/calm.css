@@ -1,6 +1,31 @@
 /* Calm defaults for Edit's tree view and Play Focus: one clear focal point per leaf and per screen,
    with secondary controls quiet until hover/focus or tucked into the ⋯ menu. Every feature stays reachable. */
 @layer look {
+  /* Remove heavy dark/blurred outer shadows around tree leaves while keeping crisp borders and tier stripes */
+  #list .row:not(.drag) > .it {
+    box-shadow: none;
+  }
+  html.rarityOn #list .row:not(.done):not(.drag) > .it,
+  #list .row.rar:not(.done):not(.drag) > .it {
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--tier) 88%, transparent);
+  }
+  html.rarityOn #list .row[data-tier='anchor']:not(.done):not(.drag) > .it,
+  #list .row.rar[data-tier='anchor']:not(.done):not(.drag) > .it {
+    box-shadow:
+      inset 0 3px 0 var(--tier),
+      inset 0 -1px 0 color-mix(in srgb, var(--tier) 55%, transparent);
+  }
+  #list .row.cur:not(.done):not(.drag) > .it {
+    box-shadow: 0 0 0 1px var(--energy);
+    animation: none;
+  }
+  #list .row:not(.done):not(.drag) > .it:hover,
+  #list .row:not(.done):not(.drag) > .it:focus-within,
+  html.rarityOn #list .row:not(.done):not(.drag) > .it:hover,
+  html.rarityOn #list .row:not(.done):not(.drag) > .it:focus-within {
+    box-shadow: inset 0 2px 0 var(--hi-col, var(--energy, var(--acc)));
+  }
+
   /* Hide decorative dot noise inside tree leaves */
   #list .row > .it .nm .dd,
   #list .row > .it::after {
@@ -167,5 +192,62 @@
   html.calm #list .row > .it > button.h,
   html.calm #list .row > .it > .rsz {
     transition: none;
+  }
+
+  /* Always-visible Activity / Day / 24h scale switch in Edit's sticky plan header */
+  .planSec > .sh {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .zoomSw {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    flex: none;
+  }
+  .zoomSw button {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: transparent;
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .zoomSw button:last-child {
+    border-right: 0;
+  }
+  .zoomSw button:hover,
+  .zoomSw button:focus-visible {
+    color: var(--ink);
+    background: var(--sf2);
+    outline: none;
+  }
+  .zoomSw button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  body.play .zoomSw,
+  body[data-sub='list'] .zoomSw {
+    display: none;
+  }
+  @media (max-width: 600px) {
+    .planSec > .sh > .zoomSw {
+      order: 4;
+      flex: 1 0 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .planSec > .sh > .zoomSw button {
+      min-height: 36px;
+      padding: 0 6px;
+      font-size: 11px;
+    }
   }
 }
