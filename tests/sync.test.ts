@@ -553,6 +553,33 @@ test('mid-sync network drop persists incremental base so already-synced deletion
   assert.equal(pc.getJSON<Day>('dp-2026-12-29')!.items[0].t, 'Day 2 edited')
 })
 
+test('clock skew: monotonic clockFloor prevents a fast-clock device from beating a later edit on a slow-clock device', async () => {
+  const cloud = new FakeCloud()
+  // Fast phone is 10 minutes ahead of slow PC
+  const fastPhone = new FakeDevice('phone-fast', 700_000)
+  const slowPc = new FakeDevice('pc-slow', 100_000)
+
+  fastPhone.setJSON('dp-2026-12-30', day('2026-12-30', [task('a', 'Initial', { m: 20 })]))
+  await syncOnce('u-skew', fastPhone, cloud)
+  await syncOnce('u-skew', slowPc, cloud)
+
+  // Both devices now edit task 'a' length: slowPc edits AFTER syncing with fastPhone (wall clock still 105_000!)
+  slowPc.clock = 105_000
+  slowPc.setJSON('dp-2026-12-30', day('2026-12-30', [task('a', 'Initial', { m: 45 })]))
+  touchLocalKey(slowPc.backend, 'dp-2026-12-30', 105_000)
+
+  const { readSyncMeta } = (await import('../src/core/sync.ts')) as typeof import('../src/core/sync')
+  assert.ok(
+    (readSyncMeta(slowPc.backend).localAt?.['dp-2026-12-30'] || 0) > 700_000,
+    'localAt must advance monotonically past the fast phone timestamp',
+  )
+
+  await syncOnce('u-skew', slowPc, cloud)
+  fastPhone.clock = 701_000
+  await syncOnce('u-skew', fastPhone, cloud)
+  assert.equal(fastPhone.getJSON<Day>('dp-2026-12-30')!.items[0].m, 45)
+})
+
 test('cross-tab storage event filter reloads synced keys and ignores local-only keys', () => {
   assert.equal(shouldReloadOnStorageEvent(null), true)
   assert.equal(shouldReloadOnStorageEvent('dp-2026-12-30'), true)

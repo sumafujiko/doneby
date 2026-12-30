@@ -75,6 +75,8 @@ export interface SyncMeta {
   backedUpAt?: number
   /** Per-key local modification timestamps (ms) so conflict resolution knows which side edited later. */
   localAt?: Record<string, number>
+  /** Monotonic high-water clock (ms) seen from any device so clock skew never makes newer edits or erases lose. */
+  clockFloor?: number
 }
 
 export interface SyncResult {
@@ -127,8 +129,10 @@ export function writeSyncMeta(b: Backend, meta: SyncMeta) {
 /** Record when a local dp-* key changed so three-way conflict tie-breaking uses real edit timestamps. */
 export function touchLocalKey(b: Backend, key: string, at = Date.now()) {
   const meta = readSyncMeta(b)
+  const mono = Math.max(at, (meta.clockFloor || 0) + 1)
   meta.localAt = meta.localAt || {}
-  meta.localAt[key] = at
+  meta.localAt[key] = mono
+  meta.clockFloor = mono
   writeSyncMeta(b, meta)
 }
 
@@ -256,6 +260,21 @@ export async function syncOnce(
     }
   }
 
+  // Advance monotonic clock past any timestamp seen in cloud so a slower device clock never loses newer edits or erases.
+  const allRemoteDocs: (CloudDoc | null | undefined)[] = [
+    remote.meta,
+    ...Object.values(remote.state),
+    ...Object.values(remote.days),
+    ...Object.values(remote.events),
+  ]
+  const maxRemoteTs = Math.max(
+    meta.clockFloor || 0,
+    ...allRemoteDocs.map(d =>
+      d && typeof d.updatedAt === 'number' && isFinite(d.updatedAt) ? d.updatedAt : 0,
+    ),
+  )
+  const syncClock = Math.max(now, maxRemoteTs + 1)
+
   let pulled = 0
   let pushed = 0
   let changedLocal = false
@@ -322,7 +341,7 @@ export async function syncOnce(
   if (!deepEqual(marks, mergeMarks(cloudMarks))) {
     await cloud.putState(uid, 'deleted', {
       v: SYNC_VERSION,
-      updatedAt: now,
+      updatedAt: syncClock,
       updatedBy: device.deviceId,
       json: JSON.stringify(marks),
     })
@@ -410,7 +429,7 @@ export async function syncOnce(
         await cloud.putDay(uid, date, {
           v: SYNC_VERSION,
           date,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json: mergedJson,
         })
@@ -437,7 +456,7 @@ export async function syncOnce(
         await cloud.putDay(uid, date, {
           v: SYNC_VERSION,
           date,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json: null,
         })
@@ -474,7 +493,7 @@ export async function syncOnce(
       if (!remoteDoc || !deepEqual(remoteSet, mergedSet)) {
         await cloud.putState(uid, 'settings', {
           v: SYNC_VERSION,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json,
         })
@@ -494,7 +513,7 @@ export async function syncOnce(
       // everything was deleted, and nothing new was set anywhere yet
       await cloud.putState(uid, 'settings', {
         v: SYNC_VERSION,
-        updatedAt: now,
+        updatedAt: syncClock,
         updatedBy: device.deviceId,
         json: null,
       })
@@ -525,7 +544,7 @@ export async function syncOnce(
       if (!remoteDoc || !deepEqual(remoteDraft, mergedDraft)) {
         await cloud.putState(uid, 'draft', {
           v: SYNC_VERSION,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json,
         })
@@ -545,7 +564,7 @@ export async function syncOnce(
       if (remoteDoc && remoteDoc.json !== null) {
         await cloud.putState(uid, 'draft', {
           v: SYNC_VERSION,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json: null,
         })
@@ -579,7 +598,7 @@ export async function syncOnce(
       if (!remoteDoc || !deepEqual(remoteVal, mergedVal)) {
         await cloud.putState(uid, state, {
           v: SYNC_VERSION,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json,
         })
@@ -599,7 +618,7 @@ export async function syncOnce(
       if (remoteDoc && remoteDoc.json !== null) {
         await cloud.putState(uid, state, {
           v: SYNC_VERSION,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json: null,
         })
@@ -641,7 +660,7 @@ export async function syncOnce(
       await cloud.putEvents(uid, date, {
         v: SYNC_VERSION,
         date,
-        updatedAt: now,
+        updatedAt: syncClock,
         updatedBy: device.deviceId,
         json: JSON.stringify(merged),
       })
@@ -662,7 +681,7 @@ export async function syncOnce(
   if (!remote.meta || pushed > 0) {
     await cloud.putState(uid, 'meta', {
       v: SYNC_VERSION,
-      updatedAt: now,
+      updatedAt: syncClock,
       updatedBy: device.deviceId,
       json: JSON.stringify({ schemaVersion: SYNC_VERSION }),
     })
@@ -673,10 +692,11 @@ export async function syncOnce(
   const latestMeta = readSyncMeta(b)
   const keptLocalAt: Record<string, number> = {}
   for (const [k, t] of Object.entries(latestMeta.localAt || {})) {
-    if (t > now || midSyncDirty.has(k)) keptLocalAt[k] = t
+    if (t > Math.max(now, meta.clockFloor || 0) || midSyncDirty.has(k)) keptLocalAt[k] = t
   }
   meta.uid = uid
-  meta.lastSyncAt = now
+  meta.lastSyncAt = syncClock
+  meta.clockFloor = Math.max(latestMeta.clockFloor || 0, syncClock)
   meta.localAt = keptLocalAt
   writeSyncMeta(b, meta)
 

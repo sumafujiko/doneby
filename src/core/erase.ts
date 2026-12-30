@@ -4,6 +4,7 @@
 import { joinDay } from './backup'
 import { dayKey, readJSON, removeKey, storedKeys, writeJSON } from './backend'
 import { DELETED_KEY, cleaner, keepAnyway, mergeMarks, type Marks } from './deleted'
+import { SYNC_META_KEY, type SyncMeta } from './sync'
 import { eventsNow, eventsReady, mergeEvents, rewriteEvents, type DayEvent } from './events'
 import type { DonebyFile } from './format'
 import { newSettings } from './state'
@@ -60,8 +61,16 @@ export async function erase(keys: string[]): Promise<Erased> {
   const days = savedDays(),
     events = eventsNow(),
     old = readMarks(),
-    // later than everything it should cover, also where another device's clock runs ahead
-    at = Math.max(Date.now(), ...Object.values(old).map(t => t + 1)),
+    syncFloor = readJSON<SyncMeta>(SYNC_META_KEY)?.clockFloor || 0,
+    dataMax = Math.max(
+      0,
+      syncFloor,
+      ...Object.values(old),
+      ...events.map(e => Math.max(e.at || 0, Number(e.data?.since) || 0)),
+      ...days.flatMap(d => [d.since || 0, ...d.items.map(i => i.since || 0)]),
+    ),
+    // strictly later than everything local or synced from a faster-clock device
+    at = Math.max(Date.now(), dataMax + 1),
     marks = mergeMarks(old, Object.fromEntries(keys.map(k => [k, at]))),
     clean = cleaner(marks, { days, events }),
     out: Erased = { days: [], events: [], live: {} }
