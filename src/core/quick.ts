@@ -23,8 +23,8 @@ const SIZE_WORDS: Record<string, Size> = {
   a: 'xl',
 }
 
-/** `sizes` off: "big" and "small" stay part of the name ("Big shop"). */
-export function parseQuick(text: string, sizes = true): Quick | null {
+/** `sizes` off: "big" and "small" stay part of the name ("Big shop"). `parseTime` off: leave clock text in the name. */
+export function parseQuick(text: string, sizes = true, parseTime = true): Quick | null {
   const out: Quick = { t: '' }
   const name: string[] = []
   // "10 min" and "2 hours" are one word here
@@ -35,9 +35,9 @@ export function parseQuick(text: string, sizes = true): Quick | null {
   for (const raw of words.split(/\s+/)) {
     const w = raw.toLowerCase()
     let m: RegExpMatchArray | null
-    if ((m = w.match(/^@?(\d{1,2})[:.](\d{2})$/)) && +m[1] < 24 && +m[2] < 60)
+    if (parseTime && (m = w.match(/^@?(\d{1,2})[:.](\d{2})$/)) && +m[1] < 24 && +m[2] < 60)
       out.at = m[1].padStart(2, '0') + ':' + m[2]
-    else if ((m = w.match(/^@?(\d{1,2})(am|pm)$/))) {
+    else if (parseTime && (m = w.match(/^@?(\d{1,2})(am|pm)$/))) {
       let h = +m[1] % 12
       if (m[2] === 'pm') h += 12
       out.at = String(h).padStart(2, '0') + ':00'

@@ -1,10 +1,10 @@
 // How a task gets its start time, in one place for every editor: it follows the task before it, or it has a fixed
 // time. And "just this one": when this task alone would be finished.
-import { D, fillOf, isRep, isViewingToday, project, soloEnd, viewDate } from '../core/plan'
+import { D, clockAtForDay, fillOf, isRep, isViewingToday, project, soloEnd, viewDate } from '../core/plan'
 import { daySessions } from '../core/learn'
 import { S } from '../core/state'
 import { save } from '../core/store'
-import { hmin, atDate, hm } from '../core/time'
+import { hmin, hm } from '../core/time'
 import type { Item } from '../core/types'
 import { esc } from '../core/util'
 import { clockAttrs } from './clock'
@@ -70,7 +70,7 @@ export function bindTiming(it: Item, id: string, changed: () => void = () => {})
     changed()
   }
   inp.onchange = () => {
-    if (inp.value) it.at = atDate(inp.value, viewDate())
+    if (inp.value) it.at = clockAtForDay(inp.value, it.id)
     else delete it.at
     delete it.around
     done()

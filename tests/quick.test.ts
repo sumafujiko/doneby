@@ -23,3 +23,8 @@ test('lengths with a space, and sizes left in the name when asked', () => {
   assert.deepEqual(parseQuick('Big shop', false), { t: 'Big shop' })
   assert.deepEqual(parseQuick('Dentist 15:00', false), { t: 'Dentist', at: '15:00' })
 })
+
+test('clock text stays in the name when parseTime is false', () => {
+  assert.deepEqual(parseQuick('Late night 23:55', true, false), { t: 'Late night 23:55' })
+  assert.deepEqual(parseQuick('Midnight 00:00 20m', true, false), { t: 'Midnight 00:00', m: 20 })
+})
