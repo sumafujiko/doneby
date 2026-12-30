@@ -123,6 +123,11 @@
   .iBox .iHint {
     margin: 0 0 8px;
   }
+  .iBox .iHint.why {
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+  }
   .iHow,
   .iFix {
     margin: 0 0 10px;
@@ -211,15 +216,14 @@
   }
   /* trimming the plan: everything takes one tap */
   .iTools {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    gap: 5px;
   }
   .iTools button {
-    min-width: 40px;
+    flex: 0 0 40px;
     min-height: 40px;
-    padding: 0 8px;
+    padding: 0 4px;
     background: var(--sf2);
     color: var(--ink);
     font:
@@ -227,8 +231,9 @@
       monospace;
   }
   .iTools [data-a='kind'] {
-    flex: 1 1 auto;
-    font-size: 12px;
+    flex: 1 1 0;
+    font-size: 11px;
+    line-height: 1.2;
   }
   .iTools [data-a='drop'] {
     margin-left: auto;

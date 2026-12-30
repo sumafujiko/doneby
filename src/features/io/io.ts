@@ -210,7 +210,9 @@ export function openImport(text?: string, why?: 'refused' | 'empty') {
   box.innerHTML =
     '<div class="iBox"><h4>' +
     tx('Paste my plan') +
-    '</h4><p class="iHint">' +
+    '</h4><p class="iHint' +
+    (why ? ' why' : '') +
+    '">' +
     (why === 'refused'
       ? matchMedia('(pointer: coarse)').matches
         ? tx('Your browser won’t let doneby paste by itself. Hold your finger in the box and choose Paste.')
@@ -502,6 +504,7 @@ function row(c: Change, start?: number, fill?: number) {
               : ''
   const more = [
     valueText(it),
+    c.guessed?.includes(UNREAD) ? it.d || '' : '',
     it.checks?.length ? it.checks.map(k => (k.ok ? '✓ ' : '') + k.t).join(', ') : '',
     it.tag || '',
     diffs.join(', '),

@@ -586,6 +586,8 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     // a part of the day: MUST-DOS · done by 18:00
     const next = lines[i + 1],
       bare = s
+        .replace(GUESS, ' ')
+        .trim()
         .replace(/^#+\s*/, '')
         .replace(/^[【[「](.+)[】\]」]/, '$1')
         .replace(/[:：]$/, ''),

@@ -408,6 +408,14 @@ export function finish(p = project()): { tasks: number; later: Item[]; end: numb
     if (last) return { tasks: last, later: [], end: last, over: true }
     open = all
   }
+  // with named blocks every must-do counts, a late fixed one too: that is what "must-dos done by" says
+  if (d.blocks?.length)
+    return {
+      tasks: Math.max(...open.map(i => endOf(i, p)), 0) || p.end,
+      later: [],
+      end: end || p.end,
+      over: false,
+    }
   const f = splitFinish(
     open.map(i => ({ id: i.id, start: p.map[i.id], end: endOf(i, p), fixed: typeof i.at === 'number' })),
   )
@@ -532,18 +540,27 @@ export function dayFree(): FreeTime & { wakeMs: number; bedMs: number } {
   return { ...freeWindows(busy, from, bounds.bedMs, free), wakeMs: bounds.wakeMs, bedMs: bounds.bedMs }
 }
 
-/** How far off the finish time may be, minutes: from how much the open tasks still to come vary. 0: nothing is open. */
+/**
+ * How far off the finish time may be, minutes: from how much the open tasks still to come vary. 0: nothing is open, or
+ * a fixed task comes later and there is time enough before it.
+ */
 export function fuzz(p = project()): number {
   const d = D()
-  const open = mustOf(
+  const list = mustOf(
     d.items.filter(i => i.status === 'todo' && !i.draft && p.map[i.id] !== undefined),
     d.blocks,
-  ).filter(i => i.kind === 'open')
-  if (!open.length) return 0
-  const sum = open.reduce((s, i) => {
-    const u = usualOf(moduleIdOf(i)),
-      off = u && u.times.length > 2 ? Math.max(1, u.spread) : (u?.usual ?? i.m) * 0.4
-    return s + off * off
-  }, 0)
-  return Math.max(1, Math.round(Math.sqrt(sum)))
+  ).sort((a, b) => p.map[a.id] - p.map[b.id])
+  let sum = 0,
+    before = 0
+  for (const i of list) {
+    if (typeof i.at === 'number' && before)
+      sum = Math.max(0, Math.sqrt(sum) - Math.max(0, (p.map[i.id] - before) / 60000)) ** 2
+    if (i.kind === 'open') {
+      const u = usualOf(moduleIdOf(i)),
+        off = u && u.times.length > 2 ? Math.max(1, u.spread) : (u?.usual ?? i.m) * 0.4
+      sum += off * off
+    }
+    before = Math.max(before, endOf(i, p))
+  }
+  return sum ? Math.max(1, Math.round(Math.sqrt(sum))) : 0
 }
