@@ -51,7 +51,7 @@ test('picking a theme leaves the profile icon alone', () => {
   const src = readFileSync('src/features/themes/themes.ts', 'utf8')
   const pick = src.slice(src.indexOf('function pickLook'), src.indexOf('function redraw('))
   assert.match(pick, /S\.set\.look = /)
-  assert.doesNotMatch(pick, /avatar/)
+  assert.ok(!pick.includes('avatar'))
 })
 
 test('text, quiet text and every accent can be read on every theme by day and by night', () => {
