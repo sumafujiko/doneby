@@ -200,7 +200,7 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     '</button>' +
     '<button type="button" id="fmEdit">' +
     esc(t('editPlan')) +
-    '</button></div></div>'
+    '</button></div><p class="hint" id="fmNotifyNote" role="status" hidden></p></div>'
 
   box.innerHTML =
     '<div class="focusSheet">' +
@@ -252,11 +252,16 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
   const nBtn = document.getElementById('fmNotify')
   if (nBtn)
     nBtn.onclick = () => {
-      void toggleNotify().then(() => {
+      void toggleNotify().then(msg => {
         const on = notifyOn()
         nBtn.setAttribute('aria-pressed', String(on))
         const b = nBtn.querySelector('b')
         if (b) b.textContent = tx(on ? 'On' : 'Off')
+        const note = document.getElementById('fmNotifyNote')
+        if (note) {
+          note.textContent = msg || ''
+          note.hidden = !msg
+        }
       })
     }
   const wBtn = document.getElementById('fmWake')
