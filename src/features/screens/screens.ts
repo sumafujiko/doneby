@@ -17,6 +17,19 @@ import { exitDraft, openPlayPick, todayHasPlan } from '../spine/draft'
 import { goToToday } from '../spine/scale'
 
 export const SCREENS: readonly Screen[] = ['edit', 'play', 'inventory', 'stats']
+export interface ViewStop {
+  scr: Screen
+  sub?: EditTab | PlayTab
+}
+/** Ordered 6-view sequence stepped through by Q/E, L1/R1, and swipe. */
+export const VIEWS: readonly ViewStop[] = [
+  { scr: 'edit', sub: 'tree' },
+  { scr: 'edit', sub: 'list' },
+  { scr: 'play', sub: 'focus' },
+  { scr: 'play', sub: 'list' },
+  { scr: 'inventory' },
+  { scr: 'stats' },
+]
 const NAMES: Record<Screen, string> = {
   edit: 'Edit',
   play: 'Play',
@@ -25,6 +38,18 @@ const NAMES: Record<Screen, string> = {
 }
 const slab = () => [$('hero'), document.querySelector<HTMLElement>('main')!]
 const at = () => Math.max(0, SCREENS.indexOf(S.screen || 'play'))
+const viewAt = () => {
+  const scr = S.screen || 'play'
+  if (scr === 'edit') return S.editTab === 'list' ? 1 : 0
+  if (scr === 'play') return S.playTab === 'list' ? 3 : 2
+  return scr === 'inventory' ? 4 : 5
+}
+const viewLabel = (v: ViewStop) => {
+  const base = tx(NAMES[v.scr])
+  if (!v.sub) return base
+  const subName = v.sub === 'tree' ? tx('Tree') : v.sub === 'focus' ? tx('Focus') : tx('List')
+  return base + ' · ' + subName
+}
 /** How far the list was scrolled, to come back to the same place. */
 let listY = 0
 
@@ -127,6 +152,12 @@ export function paintScreen() {
   })
   $('scrTabs').setAttribute('aria-label', tx('Edit, Play, Inventory, Stats'))
   ink(at())
+  const inkEl = document.getElementById('scrInk')
+  if (inkEl) {
+    const hasSplit = scr === 'edit' || scr === 'play'
+    inkEl.classList.toggle('split', hasSplit)
+    inkEl.dataset.half = hasSplit && sub === 'list' ? '1' : '0'
+  }
   paintSubTabs(scr)
   if (scr === 'inventory' && !S.preview) showInventory()
   else hideInventory()
@@ -164,10 +195,20 @@ export function setScreen(to: Screen, from = 0) {
   ghost(null)
   swap(to)
 }
-/** One screen to the left (-1) or right (1). */
+/** Jump directly to one of the 6 ordered views (Edit Tree/List, Play Focus/List, Inventory, Stats). */
+export function setView(v: ViewStop) {
+  if (S.preview) return
+  if (v.scr === 'play' && S.drafting && !todayHasPlan() && hasPlan()) return openPlayPick()
+  slab().forEach(e => (e.style.transform = ''))
+  ghost(null)
+  if (v.scr === 'edit' && v.sub) return setEditTab(v.sub as EditTab)
+  if (v.scr === 'play' && v.sub) return setPlayTab(v.sub as PlayTab)
+  setScreen(v.scr)
+}
+/** Step one view to the left (-1) or right (1) across Edit Tree, Edit List, Play Focus, Play List, Inventory, Stats. */
 export function stepScreen(dir: -1 | 1) {
-  const to = SCREENS[at() + dir]
-  if (to) setScreen(to)
+  const to = VIEWS[viewAt() + dir]
+  if (to) setView(to)
 }
 
 /** The neighbour's name, waiting at the side while the finger pulls. */
@@ -210,11 +251,11 @@ function bindSwipe() {
     if (axis !== 'h') return
     axis = 'off'
     const dir = dx < 0 ? 1 : -1,
-      to = SCREENS[at() + dir],
+      to = VIEWS[viewAt() + dir],
       fast = Math.abs(dx) / Math.max(1, performance.now() - t0) > 0.45
     if (commit && to && (Math.abs(dx) > innerWidth * 0.28 || (fast && Math.abs(dx) > 36))) {
-      setScreen(to, dx)
-      if (S.screen === to) return
+      setView(to)
+      return
     }
     slab().forEach(e => {
       const was = e.style.transform
@@ -261,12 +302,12 @@ function bindSwipe() {
         axis = 'h'
       }
       if (e.cancelable) e.preventDefault()
-      const to = SCREENS[at() + (dx < 0 ? 1 : -1)]
+      const to = VIEWS[viewAt() + (dx < 0 ? 1 : -1)]
       if (!to) dx *= 0.2 // nothing there: it gives a little and comes back
       if (S.RM) return
       slab().forEach(el => (el.style.transform = `translateX(${Math.round(dx)}px)`))
-      ghost(to ? tx(NAMES[to]) : null, dx)
-      ink(at() - (to ? dx / innerWidth : 0))
+      ghost(to ? viewLabel(to) : null, dx)
+      ink(at() - (to && to.scr !== S.screen ? dx / innerWidth : 0))
     },
     { passive: false },
   )
