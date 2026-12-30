@@ -6,7 +6,7 @@ import type { CheckItem, Cup, Day, Item, Settings } from './types'
 export const SYNC_VERSION = 1
 
 /** Explicit sync policy for every dp-* localStorage key in doneby. */
-export type KeySyncMode = 'day' | 'settings' | 'draft' | 'live' | 'local-only'
+export type KeySyncMode = 'day' | 'settings' | 'draft' | 'live' | 'deleted' | 'local-only'
 
 export const DP_KEY_POLICY: Record<string, { mode: KeySyncMode; why: string }> = {
   'dp-YYYY-MM-DD': { mode: 'day', why: 'Whole day stored as JSON; three-way merge per task.' },
@@ -18,6 +18,10 @@ export const DP_KEY_POLICY: Record<string, { mode: KeySyncMode; why: string }> =
   'dp-timer': { mode: 'live', why: 'Active/paused task timer; carries across devices in real time.' },
   'dp-rest': { mode: 'live', why: 'Active Play-mode rest countdown; carries across devices.' },
   'dp-pomo': { mode: 'live', why: 'Active Pomodoro countdown; carries across devices.' },
+  'dp-deleted': {
+    mode: 'deleted',
+    why: 'What the person deleted, and when; cleans every copy (deleted.ts).',
+  },
   'dp-xp-unlock': { mode: 'local-only', why: 'Local developer testing toggle; never synced.' },
   'dp-device': {
     mode: 'local-only',
@@ -30,6 +34,7 @@ export function classifyKey(key: string): KeySyncMode {
   if (/^dp-\d{4}-\d{2}-\d{2}$/.test(key)) return 'day'
   if (key === 'dp-settings') return 'settings'
   if (key === 'dp-draft') return 'draft'
+  if (key === 'dp-deleted') return 'deleted'
   if (key === 'dp-timer' || key === 'dp-rest' || key === 'dp-pomo') return 'live'
   return 'local-only'
 }

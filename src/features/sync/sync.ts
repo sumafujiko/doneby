@@ -8,12 +8,21 @@ import {
   withoutStorageNotify,
   writeKey,
 } from '../../core/backend'
-import { deviceId, listEvents, mergeEvents, onEvent } from '../../core/events'
+import { cleanSavedCopy, readMarks } from '../../core/erase'
+import { deviceId, listEvents, mergeEvents, onErased, onEvent, rewriteEvents } from '../../core/events'
 import { LIVE_DATE, setViewedDay, viewDate } from '../../core/plan'
 import { timerLoaded } from '../../core/record'
 import { S } from '../../core/state'
 import { loadAll, loadDay, loadDraft, loadPomo } from '../../core/store'
-import { SYNC_PREBACKUP_KEY, readSyncMeta, syncOnce, touchLocalKey, type SyncDevice } from '../../core/sync'
+import {
+  SYNC_BASE_KEY,
+  SYNC_META_KEY,
+  SYNC_PREBACKUP_KEY,
+  readSyncMeta,
+  syncOnce,
+  touchLocalKey,
+  type SyncDevice,
+} from '../../core/sync'
 import { classifyKey } from '../../core/syncMerge'
 import { hm } from '../../core/time'
 import { esc } from '../../core/util'
@@ -179,6 +188,25 @@ async function readPreBackup(): Promise<string | null> {
   return readKey(SYNC_PREBACKUP_KEY)
 }
 
+/** The copy made before the first sync loses what was deleted since; without days and history it goes. */
+async function cleanPreBackup() {
+  const json = await readPreBackup()
+  if (!json) return
+  const marks = readMarks()
+  if (!marks.all) return savePreBackup(cleanSavedCopy(json, marks))
+  withoutStorageNotify(() => browserBackend.remove(SYNC_PREBACKUP_KEY))
+  if (typeof indexedDB !== 'undefined') {
+    const db = await openBackupDb()
+    await new Promise<void>((ok, no) => {
+      const tx = db.transaction(BACKUP_STORE, 'readwrite')
+      tx.objectStore(BACKUP_STORE).delete(BACKUP_ID)
+      tx.oncomplete = () => ok()
+      tx.onerror = tx.onabort = () => no(tx.error)
+    })
+  }
+  ui.hasPreBackup = false
+}
+
 // ---- Visible save-failure banner ----
 function showStorageErrorBanner(msg: string) {
   ui.storageError = msg
@@ -224,6 +252,7 @@ function makeDevice(): SyncDevice {
     backend: browserBackend,
     listEvents: () => listEvents(),
     mergeEvents: evs => mergeEvents(evs),
+    rewriteEvents: (gone, changed) => rewriteEvents(gone, changed),
     savePreSyncBackup: json => savePreBackup(json),
   }
 }
@@ -253,6 +282,7 @@ export async function syncNow(force = false): Promise<boolean> {
     try {
       const cloud = await getFirestoreCloud()
       let res!: Awaited<ReturnType<typeof syncOnce>>
+      const marks = JSON.stringify(readMarks())
       await (async () => {
         // Suppress storage-change notifications while sync applies remote data to localStorage
         res = await withoutStorageNotifyAsync(() => syncOnce(ui.user!.uid, makeDevice(), cloud))
@@ -265,6 +295,7 @@ export async function syncNow(force = false): Promise<boolean> {
         return false
       }
       if (res.backedUp) ui.hasPreBackup = true
+      if (JSON.stringify(readMarks()) !== marks) await cleanPreBackup().catch(() => {})
       if (res.changedLocal) refreshAppFromStorage()
       const meta = readSyncMeta(browserBackend)
       ui.lastSyncAt = meta.lastSyncAt || Date.now()
@@ -322,7 +353,8 @@ async function withoutStorageNotifyAsync<T>(fn: () => Promise<T>): Promise<T> {
 let isApplyingSync = false
 
 function scheduleChangeSync(key?: string) {
-  if (isApplyingSync) return
+  // a sync adds events itself; a key only changes through the app, also while a sync is on its way
+  if (isApplyingSync && !key) return
   if (key && classifyKey(key) === 'local-only') return
   if (key) {
     isApplyingSync = true
@@ -413,6 +445,9 @@ export function initSync(): void {
   // 2. Watch local changes (days, settings, draft, timer, rest, pomo, events)
   onStorageChange(key => scheduleChangeSync(key))
   onEvent(() => scheduleChangeSync())
+  onErased(elsewhere => {
+    if (elsewhere) setTimeout(refreshAppFromStorage, 50)
+  })
 
   // 3. Sync on returning to the app and on reconnect
   document.addEventListener('visibilitychange', () => {
@@ -439,6 +474,27 @@ export function initSync(): void {
   if (readKey(ENABLED_KEY) === '1') {
     void attachAuthWatcher()
   }
+}
+
+// ---- for My data ----
+/** Is this device part of an account? Then the cloud follows what happens here, now or when it is online again. */
+export const inAccount = () => !!ui.user || readKey(ENABLED_KEY) === '1'
+/** Signed out for now: this device still follows its last account at the next sign-in. */
+export const hadAccount = () => !!readSyncMeta(browserBackend).uid
+/** Something was deleted or put back: show it, and take it to the cloud. */
+export function dataChanged() {
+  refreshAppFromStorage()
+  void cleanPreBackup().catch(() => {})
+  dirty = true
+  void syncNow(true)
+}
+/** Everything here is deleted while signed out: the account isn't touched, and is met again as a new device. */
+export function forgetAccount() {
+  withoutStorageNotify(() => {
+    browserBackend.remove(SYNC_BASE_KEY)
+    browserBackend.remove(SYNC_META_KEY)
+  })
+  ui.lastSyncAt = null
 }
 
 // ---- for the account menu ----

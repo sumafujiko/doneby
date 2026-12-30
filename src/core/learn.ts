@@ -1,5 +1,5 @@
 // How long things really take, worked out from the history record each time it changes. Nothing here is saved.
-import { eventsNow, eventsReady, onEvent, sessionsFrom, type Session } from './events'
+import { eventsNow, eventsReady, onErased, onEvent, sessionsFrom, type Session } from './events'
 
 export interface Learned {
   /** the last trusted times, oldest first (five at most), minutes */
@@ -16,6 +16,7 @@ const forget = () => {
   rows = byDay = known = null
 }
 onEvent(forget)
+onErased(forget)
 void eventsReady.then(forget)
 
 const sessions = () => (rows ||= sessionsFrom(eventsNow()))

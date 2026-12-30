@@ -7,7 +7,7 @@
 import type { RestState } from './play'
 import { pausePomo, pomoRunning, readPomo } from './pomodoro'
 import type { Day, Settings, Timer } from './types'
-import { S } from './state'
+import { S, newSettings } from './state'
 import { D, LIVE_DATE, draftDate, setViewedDay, viewDate } from './plan'
 import { rebaseDay } from './draft'
 import { CAFES } from './content'
@@ -16,6 +16,7 @@ import { isRepCard } from './reps'
 import { hm } from './time'
 import { dayKey, readJSON, removeKey, storedKeys, writeJSON } from './backend'
 import { langId } from './i18n'
+import { DELETED_KEY, stampNew, type Marks } from './deleted'
 import { recordDay, recordTimer, timerLoaded } from './record'
 
 export {
@@ -66,7 +67,8 @@ export const listDays = () =>
 export const firstDayDate = (): string | null => dayKeys()[0]?.slice(3) ?? null
 export const writeDay = (date: string, day: Day) => {
   if (S.onboardingReplay) return
-  writeJSON(dayKey(date), day)
+  const marks = readJSON<Marks>(DELETED_KEY)
+  writeJSON(dayKey(date), marks ? stampNew(marks, loadDay(date), day, Date.now()) : day)
 }
 export const writeSettings = (set: Settings) => {
   if (S.onboardingReplay) return
@@ -91,7 +93,8 @@ export function loadAll() {
   S.rest = r && r.date === LIVE_DATE ? r : null
   const o = readJSON<Settings>(SETTINGS)
   if (o) {
-    if (o.cafesV) S.set = Object.assign(S.set, o)
+    // what was taken out of the settings elsewhere is gone here too
+    if (o.cafesV) S.set = Object.assign(newSettings(), o)
     else S.set.reps = o.reps || 3
   } else S.set.lang = langId((navigator.language || '').slice(0, 2)) // first visit: the browser's language
   if (!S.set.goodreadsV) {
@@ -196,6 +199,8 @@ export const onSaveStatus = (fn: (t: string) => void) => {
 export function save() {
   if (S.preview || S.onboardingReplay) return
   if (S.drafting) {
+    const all = readJSON<Marks>(DELETED_KEY)?.all
+    if (S.draft && all && !((S.draft.since || 0) > all)) S.draft.since = Math.max(Date.now(), all + 1)
     if (S.draft) writeJSON(DRAFT, S.draft)
     status('plan saved')
     return

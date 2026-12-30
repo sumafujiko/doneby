@@ -2,6 +2,7 @@
 // Talks to any SyncCloud (Firestore in production, FakeCloud in tests) and any SyncDevice (localStorage + IDB events).
 // All cloud documents live privately under users/{uid}/ and carry a schema version `v`.
 import type { Backend } from './backend'
+import { DELETED_KEY, cleaner, keepAnyway, mergeMarks, type Marks } from './deleted'
 import type { DayEvent } from './events'
 import {
   SYNC_VERSION,
@@ -51,6 +52,8 @@ export interface SyncDevice {
   listEvents(): Promise<DayEvent[]>
   mergeEvents(events: DayEvent[]): Promise<number> | number
   savePreSyncBackup(snapshotJson: string): Promise<void> | void
+  /** take deleted events out, and put changed ones in their place (events.ts rewriteEvents) */
+  rewriteEvents?(gone: string[], changed: DayEvent[]): Promise<void> | void
   now?: () => number
 }
 
@@ -188,6 +191,9 @@ function checkVersion(snap: CloudSnapshot): number | null {
   return null
 }
 
+/** Every saved day knows its date; an older copy may lack it. */
+const dated = (d: Day | null, date: string): Day | null => (d && !d.date ? { ...d, date } : d)
+
 /** Run one full sync pass between `device` and `cloud` for user `uid`. */
 export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud): Promise<SyncResult> {
   const now = device.now ? device.now() : Date.now()
@@ -195,7 +201,7 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
   const meta = readSyncMeta(b)
   // If switching Google accounts on the same browser, reset the old account's base so we don't delete data
   const base = meta.uid && meta.uid !== uid ? null : readBase(b)
-  const localEvents = await device.listEvents()
+  let localEvents = await device.listEvents()
   const fresh = isFreshDevice(b, localEvents, base)
 
   // 1. Make a local backup before the very first sync on this device
@@ -263,6 +269,66 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
     eventsCount: {},
   }
 
+  // 3b. What was deleted, here or on another device. The marks go out first: if the rest fails, they still hold.
+  const joining = meta.uid !== uid
+  const hereMarks = joining ? null : parseJSON<Marks>(b.get(DELETED_KEY)),
+    cloudMarks = parseJSON<Marks>(remote.state.deleted?.json)
+  const marks = mergeMarks(hereMarks, cloudMarks)
+  if (!deepEqual(marks, mergeMarks(cloudMarks))) {
+    await cloud.putState(uid, 'deleted', {
+      v: SYNC_VERSION,
+      updatedAt: now,
+      updatedBy: device.deviceId,
+      json: JSON.stringify(marks),
+    })
+    pushed++
+  }
+  if (joining && !fresh && Object.keys(marks).length) {
+    // this device was never part of the account: what is on it was not deleted by anyone
+    const days = listLocalDayDates(b).flatMap(d => parseJSON<Day>(b.get('dp-' + d)) || [])
+    const mine = keepAnyway(
+      marks,
+      {
+        days,
+        events: localEvents,
+        settings: parseJSON<Settings>(b.get('dp-settings')),
+        draft: parseJSON<Day>(b.get('dp-draft')),
+      },
+      now,
+    )
+    for (const [i, d] of mine.days.entries()) b.set('dp-' + (days[i].date || d.date), JSON.stringify(d))
+    if (mine.settings) b.set('dp-settings', JSON.stringify(mine.settings))
+    if (mine.draft) b.set('dp-draft', JSON.stringify(mine.draft))
+    await device.rewriteEvents?.([], mine.events)
+    localEvents = mine.events
+    changedLocal = true
+  }
+  // read again: something may have been deleted while the cloud was answering
+  const newest = mergeMarks(marks, joining ? null : parseJSON<Marks>(b.get(DELETED_KEY)))
+  if (Object.keys(newest).length || b.get(DELETED_KEY)) b.set(DELETED_KEY, JSON.stringify(newest))
+  const cloudDay = (date: string): Day | null => parseJSON<Day>(remote.days[date]?.json)
+  const cloudEvents = (date: string): DayEvent[] => parseJSON<DayEvent[]>(remote.events[date]?.json) || []
+  const clean = cleaner(marks, {
+    days: [
+      ...listLocalDayDates(b).map(d => dated(parseJSON<Day>(b.get('dp-' + d)), d)),
+      ...Object.keys(remote.days).map(d => dated(cloudDay(d), d)),
+    ],
+    events: localEvents.concat(Object.keys(remote.events).flatMap(cloudEvents)),
+  })
+  if (!clean.idle) {
+    const kept = clean.events(localEvents),
+      ids = new Set(kept.map(e => e.id)),
+      was = new Set(localEvents)
+    const gone = localEvents.filter(e => !ids.has(e.id)).map(e => e.id),
+      changed = kept.filter(e => !was.has(e))
+    if (gone.length || changed.length) {
+      await device.rewriteEvents?.(gone, changed)
+      pulled += gone.length + changed.length
+      changedLocal = true
+      localEvents = kept
+    }
+  }
+
   // 4. Sync days (one cloud document per day, stored as JSON, three-way merge per task)
   const allDates = new Set<string>([
     ...listLocalDayDates(b),
@@ -272,15 +338,20 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
 
   for (const date of [...allDates].sort()) {
     const storageKey = 'dp-' + date
-    const localDay = parseJSON<Day>(b.get(storageKey))
+    const localDay = dated(parseJSON<Day>(b.get(storageKey)), date)
     const remoteDoc = remote.days[date]
-    const remoteDay = remoteDoc ? parseJSON<Day>(remoteDoc.json) : null
-    const baseDay = base?.days[date] ?? null
+    const remoteDay = dated(cloudDay(date), date)
+    const baseDay = clean.day(base?.days[date] ?? null)
 
     // Skip completely empty/non-existent days on both sides
     if (!localDay && !remoteDay) continue
 
-    const merged = mergeDay3Way(baseDay, localDay, remoteDay, mkMeta(storageKey, remoteDoc))
+    const merged = mergeDay3Way(
+      baseDay,
+      clean.day(localDay),
+      clean.day(remoteDay),
+      mkMeta(storageKey, remoteDoc),
+    )
 
     if (merged) {
       nextBase.days[date] = merged
@@ -326,9 +397,9 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
     const remoteDoc = remote.state.settings
     const remoteSet = remoteDoc ? parseJSON<Settings>(remoteDoc.json) : null
     const mergedSet = mergeSettings3Way(
-      base?.settings ?? null,
-      localSet,
-      remoteSet,
+      clean.settings(base?.settings ?? null),
+      clean.settings(localSet),
+      clean.settings(remoteSet),
       mkMeta('dp-settings', remoteDoc),
       fresh,
     )
@@ -349,6 +420,17 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
         })
         pushed++
       }
+    } else if (localSet || remoteSet) {
+      // everything was deleted, and nothing new was set anywhere yet
+      if (localSet) b.remove('dp-settings')
+      changedLocal ||= !!localSet
+      await cloud.putState(uid, 'settings', {
+        v: SYNC_VERSION,
+        updatedAt: now,
+        updatedBy: device.deviceId,
+        json: null,
+      })
+      pushed++
     }
   }
 
@@ -358,9 +440,9 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
     const remoteDoc = remote.state.draft
     const remoteDraft = remoteDoc ? parseJSON<Day>(remoteDoc.json) : null
     const mergedDraft = mergeDay3Way(
-      base?.draft ?? null,
-      localDraft,
-      remoteDraft,
+      clean.draft(base?.draft ?? null),
+      clean.draft(localDraft),
+      clean.draft(remoteDraft),
       mkMeta('dp-draft', remoteDoc),
     )
     nextBase.draft = mergedDraft
@@ -404,7 +486,13 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
     const remoteDoc = remote.state[state]
     const remoteVal = remoteDoc ? parseJSON<unknown>(remoteDoc.json) : null
     const baseVal = base ? base[state] : null
-    const mergedVal = mergeLive3Way(baseVal, localVal, remoteVal, mkMeta(storage, remoteDoc), fresh)
+    const mergedVal = mergeLive3Way(
+      clean.live(baseVal),
+      clean.live(localVal, localTs(storage)),
+      clean.live(remoteVal, remoteDoc?.updatedAt),
+      mkMeta(storage, remoteDoc),
+      fresh,
+    )
     nextBase[state] = mergedVal
     if (mergedVal !== null) {
       const json = JSON.stringify(mergedVal)
@@ -453,7 +541,8 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
   for (const date of [...eventDates].sort()) {
     const loc = localByDate.get(date) || []
     const remoteDoc = remote.events[date]
-    const rem = remoteDoc ? parseJSON<DayEvent[]>(remoteDoc.json) || [] : []
+    const all = cloudEvents(date),
+      rem = clean.events(all)
     const merged = mergeEventLists(loc, rem)
     nextBase.eventsCount[date] = merged.length
 
@@ -461,7 +550,8 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
     for (const e of merged) if (!locIds.has(e.id)) newForLocal.push(e)
 
     const remIds = new Set(rem.map(e => e.id))
-    const needsPush = merged.length > 0 && (!remoteDoc || merged.some(e => !remIds.has(e.id)))
+    const needsPush =
+      rem !== all || (merged.length > 0 && (!remoteDoc || merged.some(e => !remIds.has(e.id))))
     if (needsPush) {
       await cloud.putEvents(uid, date, {
         v: SYNC_VERSION,

@@ -7,9 +7,9 @@
     height: 16px;
   }
   #acctFace:has(img) {
-    width: 24px;
-    height: 24px;
-    margin: -4px 0;
+    width: 20px;
+    height: 20px;
+    margin: -2px 0;
   }
   #acctFace img {
     display: block;

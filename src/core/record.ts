@@ -26,6 +26,7 @@ export function facts(it: Item): EventData {
   if (it.block) d.block = it.block
   if (it.parent) d.parent = it.parent
   if (it.tag) d.tag = it.tag
+  if (it.tag && it.tagId) d.tagId = it.tagId
   if (it.values && Object.keys(it.values).length) d.details = it.values
   return d
 }

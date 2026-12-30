@@ -31,7 +31,10 @@ import {
   viewDate,
 } from './plan'
 import { isRepCard, minutesLeft, totalMinutes } from './reps'
-import { eventsNow, mergeEvents } from './events'
+import { cleaner, keepAnyway } from './deleted'
+import { readMarks } from './erase'
+import { eventsNow, mergeEvents, type DayEvent } from './events'
+import { pickPart, type Part } from './pick'
 import { withSource } from './record'
 import { S } from './state'
 import {
@@ -417,6 +420,23 @@ export function allFile(days: Day[]): DonebyFile {
   }
 }
 
+/** A part of the data as a file that can be brought back: some dates, one activity, or the coffee. */
+export function partFile(p: Part): DonebyFile {
+  const { days, events } = pickPart(allDays(), eventsNow(), p),
+    used = new Set(days.flatMap(d => d.items.map(moduleIdOf)))
+  return {
+    doneby: FORMAT,
+    kind: 'all',
+    app: 'doneby',
+    created: new Date().toISOString(),
+    ...(p.activity || p.coffee ? { part: true } : {}),
+    modules: userModules().filter(m => used.has(m.id)),
+    days,
+    events,
+    log: days.flatMap(dayToLog),
+  }
+}
+
 /** The built-in and user modules as a file. */
 export const modulesFile = (): DonebyFile => ({
   doneby: FORMAT,
@@ -448,8 +468,21 @@ export const compareWithDevice = (b: Backup) => compareBackup(b, allDays(), S.se
 export function restoreBackup(b: Backup, o: { replaceDays: boolean; theirSettings: boolean }): string[] {
   const diff = compareWithDevice(b),
     failed: string[] = []
-  mergeEvents(b.events) // the history is only ever added to
-  for (const d of diff.added.concat(o.replaceDays ? diff.differ : [])) {
+  // the person wants these days back, also where they were deleted before; other deletions still hold
+  const marks = readMarks(),
+    at = Date.now(),
+    list = b.events as DayEvent[],
+    chosen = diff.added.concat(o.replaceDays ? diff.differ : []),
+    dates = new Set(chosen.map(d => d.date))
+  let back = chosen
+  if (Object.keys(marks).length) {
+    const wanted = keepAnyway(marks, { days: chosen, events: list.filter(e => dates.has(e?.date)) }, at)
+    back = wanted.days
+    mergeEvents(wanted.events)
+    const rest = list.filter(e => !dates.has(e?.date))
+    mergeEvents(cleaner(marks, { days: allDays(), events: eventsNow().concat(rest) }).events(rest))
+  } else mergeEvents(list) // the history is only ever added to
+  for (const d of back) {
     writeDay(d.date, d)
     if (readKey(dayKey(d.date)) !== JSON.stringify(d)) failed.push(d.date)
     else

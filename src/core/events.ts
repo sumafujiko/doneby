@@ -1,6 +1,6 @@
 // The history record: a permanent, append-only list of what happened (docs/DATA.md). Kept in IndexedDB, because
-// localStorage is too small for years of it and hides a full disk. Events are never edited or deleted: a fix is a new
-// `corrected` event, and every total is worked out from the list (sessionsFrom), never stored as the only copy.
+// localStorage is too small for years of it and hides a full disk. The app never edits or deletes an event: a fix is a new
+// `corrected` event (only the person can delete, in My data: rewriteEvents), and every total is worked out from the list (sessionsFrom), never stored as the only copy.
 // Only type imports, so `node --test` can run this file as it is.
 import type { Value } from './format'
 
@@ -47,6 +47,10 @@ export interface EventData {
   block?: string
   parent?: string
   tag?: string
+  /** the tag's lasting id (core/tags.ts) */
+  tagId?: string
+  /** put back after a deletion, UTC ms (core/deleted.ts) */
+  since?: number
   details?: Record<string, Value>
   trust?: Trust
   /** corrected: the real minutes, or the real start and end (UTC ms) */
@@ -75,6 +79,7 @@ export interface Session {
   name?: string
   details?: Record<string, Value>
   tag?: string
+  tagId?: string
   kind?: string
   block?: string
   parent?: string
@@ -134,8 +139,8 @@ export const eventsReady: Promise<boolean> = (async () => {
 })()
 
 let writing: Promise<boolean> = Promise.resolve(true)
-function store(list: DayEvent[]) {
-  if (!db || !list.length) return
+function store(list: DayEvent[], gone: string[] = []) {
+  if (!db || !(list.length + gone.length)) return
   writing = Promise.all([
     writing,
     (async () => {
@@ -143,6 +148,7 @@ function store(list: DayEvent[]) {
         const d = await db
         await new Promise<void>((ok, no) => {
           const t = d.transaction(STORE, 'readwrite')
+          for (const id of gone) t.objectStore(STORE).delete(id)
           for (const e of list) t.objectStore(STORE).put(e)
           t.oncomplete = () => ok()
           t.onerror = t.onabort = () => no(t.error)
@@ -160,7 +166,12 @@ export const eventsSaved = () => writing
 
 // other tabs of the app keep their list up to date
 const tabs = hasDb && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('doneby-events') : null
-if (tabs) tabs.onmessage = m => take(m.data as DayEvent[])
+if (tabs)
+  tabs.onmessage = m => {
+    if (Array.isArray(m.data)) return void take(m.data as DayEvent[])
+    const { gone, changed } = m.data as { gone: string[]; changed: DayEvent[] }
+    swap(gone, changed, true)
+  }
 
 const order = (a: DayEvent, b: DayEvent) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 function take(list: DayEvent[]) {
@@ -170,6 +181,29 @@ function take(list: DayEvent[]) {
   if (once.size) sorted = null
   for (const e of once.values()) for (const fn of listeners) fn(e)
   return [...once.values()]
+}
+const erased = new Set<(elsewhere: boolean) => void>()
+/** Hear when the person deleted something here, or in another tab (`elsewhere`). */
+export function onErased(fn: (elsewhere: boolean) => void) {
+  erased.add(fn)
+  return () => {
+    erased.delete(fn)
+  }
+}
+function swap(gone: string[], changed: DayEvent[], elsewhere = false) {
+  for (const id of gone) all.delete(id)
+  for (const e of changed) all.set(e.id, e)
+  sorted = null
+  for (const fn of erased) fn(elsewhere)
+}
+/**
+ * What the person deleted: takes events out for good, or replaces them by the same event without the deleted part.
+ * Only for My data and for another device's deletions (core/erase.ts). Nothing else may change what happened.
+ */
+export function rewriteEvents(gone: string[], changed: DayEvent[] = []) {
+  swap(gone, changed)
+  tabs?.postMessage({ gone, changed })
+  store(changed, gone)
 }
 const isEvent = (e: unknown): e is DayEvent => {
   const x = e as DayEvent
@@ -290,7 +324,7 @@ export function sessionsFrom(events: DayEvent[], now?: number): Session[] {
     const info = t.info
     if (e.activity) info.activity = e.activity
     if (e.name) info.name = e.name
-    for (const k of ['kind', 'block', 'parent', 'tag'] as const)
+    for (const k of ['kind', 'block', 'parent', 'tag', 'tagId'] as const)
       if (k in d) info[k] = (d[k] as string) || undefined
     if ('details' in d) info.details = d.details
     const mine = (open as { task: Task } | null)?.task === t

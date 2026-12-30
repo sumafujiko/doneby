@@ -4,6 +4,7 @@
 import { type DayEvent, type Session, sessionsFrom } from './events'
 import { dayToLog } from './exchange'
 import { moduleIdOf } from './modules'
+import type { Picked } from './pick'
 import { hm } from './time'
 import type { Day } from './types'
 
@@ -54,9 +55,10 @@ function earliestEventDate(events: DayEvent[]): string | null {
 /**
  * Export full task/session history as an Excel-safe CSV.
  * Uses real measured stretches from `events` (src/core/events.ts) when present.
+ * `only`: just these tasks (core/pick.ts); pass all events anyway, they decide what can be trusted.
  * Days from before event history (or untimed legacy rows) are explicitly tagged `unreliable`.
  */
-export function historyCsv(days: Day[], events: DayEvent[], now?: number): string {
+export function historyCsv(days: Day[], events: DayEvent[], now?: number, only?: Picked['has']): string {
   const headers = [
     'date',
     'start_time',
@@ -99,7 +101,7 @@ export function historyCsv(days: Day[], events: DayEvent[], now?: number): strin
     const emittedItems = new Set<string>()
 
     // 1. Emit event-backed sessions for this date in chronological order
-    const daySessions = sessions.filter(s => s.date === date)
+    const daySessions = sessions.filter(s => s.date === date && (!only || only(date, s.itemId)))
     for (const s of daySessions) {
       emittedItems.add(s.itemId)
       const it = itemById.get(s.itemId)
@@ -134,6 +136,7 @@ export function historyCsv(days: Day[], events: DayEvent[], now?: number): strin
         const e = log[idx]
         const rawItem = d.items.filter(i => !i.draft)[idx]
         if (rawItem && emittedItems.has(rawItem.id)) continue
+        if (only && !(rawItem && only(date, rawItem.id))) continue
         if (e.status === 'not reached' && !e.repsDone) continue
 
         const startStr = rawItem?.startAt && !rawItem.early ? hm(rawItem.startAt) : ''

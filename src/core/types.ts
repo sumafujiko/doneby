@@ -40,6 +40,8 @@ export interface Item {
   tag?: string
   /** the tag's optional link (http/https) */
   tagUrl?: string
+  /** the tag's lasting id (core/tags.ts); its name may have changed since */
+  tagId?: string
   doneAt?: number
   early?: boolean
   startAt?: number | null
@@ -77,6 +79,8 @@ export interface Item {
   block?: string
   /** id of the task this one was done inside of (brushing teeth in the shower) */
   parent?: string
+  /** added again after something here was deleted, UTC ms (core/deleted.ts) */
+  since?: number
 }
 
 export interface Cup {
@@ -84,6 +88,8 @@ export interface Cup {
   w: string
   dr?: string
   p: number
+  /** see Item.since */
+  since?: number
 }
 
 export interface Day {
@@ -105,6 +111,8 @@ export interface Day {
   v4?: number
   /** the parts of the day with their own done-by; unset: the day is one part, as before */
   blocks?: Block[]
+  /** see Item.since */
+  since?: number
 }
 
 /** A named part of a day: Work until 17:00, Must-dos, Free time. Items point at it with `block`. */
@@ -171,6 +179,10 @@ export interface Cafe {
 export interface TagEntry {
   t: string
   u?: string
+  /** its lasting id; unset: the one its name gives (core/tags.ts tagIdFor) */
+  id?: string
+  /** ids of tags that were merged into this one */
+  ids?: string[]
 }
 
 export interface Settings {
@@ -255,6 +267,8 @@ export interface Settings {
   goodreadsV?: number
   /** Pomodoro lengths in minutes, and rounds before the long break; 25/5/15 after 4 if unset */
   pomo?: Partial<PomoLens>
+  /** started afresh after everything was deleted, UTC ms (core/deleted.ts) */
+  since?: number
 }
 
 export interface Timer {

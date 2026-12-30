@@ -1,6 +1,7 @@
 // A full backup (kind "all"): what it holds, how it differs from this device, and putting the two together.
 // Nothing on the device is ever thrown away: saved plans, groups and activities only here stay in either case.
 import { cleanDay, same } from './apply'
+import { cupKey } from './deleted'
 import type { DonebyFile, Module } from './format'
 import { checkFile } from './format'
 import type { Day, Settings } from './types'
@@ -14,6 +15,8 @@ export interface Backup {
   extra: Record<string, unknown>
   /** the history record (events.ts), joined by id */
   events: unknown[]
+  /** only some tasks of its days (one activity, the coffee): they join the day that is here */
+  part?: boolean
 }
 export interface BackupDiff {
   /** days only in the backup */
@@ -50,6 +53,7 @@ export function readBackup(f: DonebyFile): Backup {
     settings,
     extra,
     events: Array.isArray(f.events) ? f.events : [],
+    ...(f.part === true ? { part: true } : {}),
   }
 }
 const cleanMods = (mods: unknown): Module[] => checkFile({ doneby: 2, modules: mods }).file?.modules || []
@@ -58,19 +62,44 @@ const cleanMods = (mods: unknown): Module[] => checkFile({ doneby: 2, modules: m
 export const isBlankDay = (d: Day | undefined | null) =>
   !d || (!d.items.some(i => !i.draft) && !d.coffee?.length && !d.wrap && !d.startedAt && !d.wokeAt)
 
+/** A day without the marks of an earlier deletion: they don't make it a different day. */
+const bare = (d: Day): Day => {
+  const off = <T extends { since?: number }>({ since: _s, ...x }: T) => x as unknown as T
+  return off({ ...d, items: d.items.map(off), coffee: (d.coffee || []).map(off) })
+}
+
 export function compareBackup(b: Backup, days: Day[], set: Settings): BackupDiff {
   const here = new Map(days.map(d => [d.date, d])),
     out: BackupDiff = { added: [], differ: [], same: 0, settingsDiffer: false }
   for (const d of b.days) {
     const h = here.get(d.date)
     if (isBlankDay(h)) out.added.push(d)
-    else if (same(d, cleanDay(h))) out.same++
+    else if (b.part) {
+      const ids = new Set(h!.items.map(i => i.id)),
+        cups = new Set((h!.coffee || []).map(cupKey))
+      if (d.items.every(i => ids.has(i.id)) && d.coffee.every(c => cups.has(cupKey(c)))) out.same++
+      else out.added.push(joinDay(h!, d))
+    } else if (same(bare(d), bare(cleanDay(h)!))) out.same++
     else out.differ.push(d)
   }
   out.settingsDiffer = !!b.settings && !same(mergeSettings(set, b.settings, true), set)
   return out
 }
 
+/** `now` plus what only `was` has, at the place it had there. */
+export function joinDay(now: Day, was: Day): Day {
+  const items = now.items.slice(),
+    cups = (now.coffee || []).slice(),
+    had = new Set(cups.map(cupKey))
+  was.items.forEach((it, i) => {
+    const at = items.findIndex(x => x.id === it.id)
+    if (at < 0) items.splice(Math.min(i, items.length), 0, it)
+    else if (it.tag && !items[at].tag)
+      items[at] = { ...items[at], tag: it.tag, tagUrl: it.tagUrl, tagId: it.tagId }
+  })
+  for (const c of was.coffee || []) if (!had.has(cupKey(c))) cups.push(c)
+  return { ...was, ...now, items, coffee: cups.sort((a, b) => a.t - b.t) }
+}
 /** Two lists as one: `first` wins where both have the same entry. */
 function union<T>(first: T[] | undefined, second: T[] | undefined, key: (x: T) => string): T[] | undefined {
   if (!first && !second) return undefined
@@ -83,6 +112,7 @@ export function mergeSettings(mine: Settings, backup: Partial<Settings>, theirs:
   const a = theirs ? backup : mine,
     b = theirs ? mine : backup
   const out = Object.assign({}, b, a) as Settings
+  if (mine.since) out.since = mine.since
   const id = (x: { id: string }) => x.id
   out.mods = union(a.mods, b.mods, id)
   out.plans = union(a.plans, b.plans, id)

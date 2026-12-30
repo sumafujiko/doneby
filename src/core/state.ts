@@ -6,6 +6,19 @@ import type { Day, Settings, Timer } from './types'
 import type { ClaudeDb, ClaudeDictation, ClaudeDownloads, ClaudeSample } from './claudeRuntime'
 import { CAFES } from './content'
 
+/** The settings of a new person. */
+export const newSettings = (): Settings => ({
+  reps: 3,
+  cafes: CAFES.slice(),
+  cafesV: 1,
+  lastCafe: 'Home',
+  theme: 'Red',
+  scheme: 'system',
+  widgets: { coffee: false, links: false },
+  lib: [],
+  libV: 1,
+})
+
 export const S = {
   /** the currently viewed day (see D() for the always-ready version and liveDay() for today) */
   day: null as Day | null,
@@ -21,17 +34,7 @@ export const S = {
   preview: false,
   /** non-mutating onboarding replay sandbox: suppresses all storage writes while active */
   onboardingReplay: false,
-  set: {
-    reps: 3,
-    cafes: CAFES.slice(),
-    cafesV: 1,
-    lastCafe: 'Home',
-    theme: 'Red',
-    scheme: 'system',
-    widgets: { coffee: false, links: false },
-    lib: [],
-    libV: 1,
-  } as Settings,
+  set: newSettings(),
   /** settings have arrived from the synced db (Claude artifact only) */
   setLoaded: false,
   timer: null as Timer | null,
