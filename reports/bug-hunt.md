@@ -76,3 +76,58 @@ Tested fresh profile with made-up data on phone (`390×844` touch) and desktop (
     - **Did**: Opened Settings → Look in English (light) and Japanese (dark).
     - **Happened**: Locked tiles show only a bare corner number (`11`, `14`, `13`, `19`) with no lock icon or `LV`, and in dark mode the True Black background swatch blends completely into the black background as an empty rectangle.
     - **Should happen**: Prefix locked numbers with `LV` or a small lock pixel icon, and give True Black a subtle inner border/label so it reads clearly in dark mode.
+
+16. **Pasting a clean 2-line or 3-line plain-text schedule is rejected as "This isn't a plan yet"** — *Severity: annoying · Phone / Desktop*
+    - **Did**: Pasted `10:00 Morning tea 15m` / `11:00 Garden 40m` and a 3-line schedule (`09:00 Morning tea 15m`, `10:00 Water plants 20m`, `11:00 Call friend 15m`) into **Paste my plan**.
+    - **Happened**: Both were rejected with `This isn’t a plan yet. In your AI, tap Copy on the plan card, then paste it here.` (even though a 5-line messy list parsed earlier).
+    - **Should happen**: Accept plain `HH:MM Task Xm` schedules even when there are only 2 or 3 tasks.
+
+17. **Invalid wake-up or bedtime input in Settings → Day silently clears the field** — *Severity: annoying · Phone / Desktop*
+    - **Did**: Typed `99:99` into `usual wake-up` (`#sWake`) and `not-a-time` into `usual bedtime` (`#sBed`).
+    - **Happened**: Both values silently cleared to blank with zero hint or error message.
+    - **Should happen**: Keep the previous valid time and show a short format hint (e.g. `Use 24h time like 07:30`).
+
+18. **Inventory Week view opens future dates as history with empty JSON/CSV export actions** — *Severity: annoying · Phone (390px)*
+    - **Did**: Tapped tomorrow (`Thu 31`) in Inventory's Week view, then tapped `Raw records & export`.
+    - **Happened**: Opened a `Thu, 31 Dec · Nothing recorded` history screen and a raw-records screen offering `Export day (.json)` and `Export CSV` on `{ "date": "2026-12-31", "events": [] }`.
+    - **Should happen**: Disable future dates in History/Inventory (or route them directly to Edit instead of showing empty history exports).
+
+19. **An open Paste bottom sheet stays pinned over the screen if navigation changes underneath** — *Severity: annoying · Phone (390px)*
+    - **Did**: Opened **Paste my plan** from Settings → Plans & AI and navigated to Settings → Look.
+    - **Happened**: The Paste sheet remained open and overlaid on top of Settings → Look (blurred behind it).
+    - **Should happen**: Dismiss any open sheet automatically whenever the active screen or Settings section changes.
+
+20. **Locked-swatch toast (`Opens at level 11`) stays stuck across opening Themes and Collection sheets** — *Severity: cosmetic · Phone (390px)*
+    - **Did**: Tapped a locked swatch in Settings → Look, then opened **Themes** and **Collection**.
+    - **Happened**: `Opens at level 11` remained visible over the bottom of both sheets, covering the `app accent colour` swatches in Themes and the `Deep Whale` icon in Collection.
+    - **Should happen**: Clear active toast notes when opening or switching modal sheets.
+
+---
+
+## Grouped by Severity
+
+### Broken (3)
+- **#1** Offline reload kills the app (no Service Worker / offline shell cache).
+- **#2** Midnight (`00:00`) task after `23:55` jumps to the start of the day as "passed" and strips times from names.
+- **#9** Pasting messy AI text silently drops invalid-time lines (`25:00`, `12:75`) and turns `-5:00` into `05:00`.
+
+### Annoying (13)
+- **#4** Task editor sheet on phone has no visible Close/Save button at the top.
+- **#5** Tapping `+ Add` with empty/whitespace task name fails silently.
+- **#6** Browser/Android Back exits the app after backing out of a Settings sub-section.
+- **#7** Typing a task length >1440 min silently snaps back to the old length.
+- **#8** 30 tasks pushing finish into tomorrow show `done by 13:11` with no `tomorrow` / `+1d` cue.
+- **#10** Pasting doneby's own compact JSON (`"t"` key) rejects every task as "has no name".
+- **#11** Notification switch silently stays Off when browser permission isn't granted.
+- **#12** Top-right Collection button (`#collectionBtn`) has no `aria-label` or tooltip.
+- **#14** Inventory Week view highlights 100%-done days in solid inverted fill, overpowering the selected day.
+- **#16** Pasting a clean 2-line or 3-line plain schedule is rejected as "This isn't a plan yet".
+- **#17** Invalid wake-up/bedtime in Settings → Day silently clears the field.
+- **#18** Inventory Week view opens future dates as history with empty JSON/CSV export actions.
+- **#19** Open Paste sheet stays pinned over the screen if navigation changes underneath.
+
+### Cosmetic (4)
+- **#3** Unspaced long task name hard-clips mid-letter into the length pill, and `view` clips behind sticky header.
+- **#13** Sticky `// plan` header overflows internally on 390px and 1280px; desktop `Steady`/`定番` badges truncate.
+- **#15** Locked swatches show bare corner numbers (`11`, `13`, `19`) with no lock/LV cue, and True Black disappears in dark mode.
+- **#20** Locked-swatch toast (`Opens at level 11`) lingers across opening Themes and Collection sheets.
