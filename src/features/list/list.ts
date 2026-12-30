@@ -47,6 +47,7 @@ import { commit } from '../spine/tree'
 import { thenText } from '../head/head'
 import { issueText } from '../spine/fromNow'
 import { tx } from '../settings/lang'
+import { emptyHTML } from '../../fx/empty'
 
 let plHTML = '',
   dragging = false
@@ -290,7 +291,8 @@ export function renderPlist() {
     ? '<li class="lsHint swipeHint" aria-hidden="true">← ' + esc(tx('Swipe task to finish')) + ' →</li>'
     : ''
   const h =
-    hintRow + (vis.map(row).join('') || '<li class="lsNone">' + tx('Nothing on the plan yet.') + '</li>')
+    hintRow +
+    (vis.map(row).join('') || '<li class="lsNone">' + emptyHTML('tree', tx('Nothing planned')) + '</li>')
   const endTxt = ($('capEt').textContent || '').trim()
   const hasEnd = /^\d{2}:\d{2}$/.test(endTxt)
   const ft =

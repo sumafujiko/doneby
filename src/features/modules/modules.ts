@@ -27,6 +27,7 @@ import { modulesFile } from '../../core/exchange'
 import { box, chipRow, closeSheet, openSheet, stepper } from '../sheets/sheet'
 import { tx } from '../settings/lang'
 import { CORE_ID_SET, TYPE_META, coreModules, moduleType } from '../taskMeta'
+import { emptyHTML } from '../../fx/empty'
 
 const SIZES: SizeName[] = ['small', 'medium', 'big', 'anchor']
 const RARITY_OPTS = ['auto', ...RARITY_IDS]
@@ -155,9 +156,7 @@ export function openModules() {
       const rows =
         hits.map(m => moduleRowHTML(m, tagFor(m), undefined, favSet)).join('') +
         libHits.map(e => moduleRowHTML(e.mod, tx('quick'), e.libIdx, favSet)).join('')
-      return rows
-        ? '<div class="mlist">' + rows + '</div>'
-        : '<p class="hint">' + esc(tx('No activities match "{q}".', { q: qText })) + '</p>'
+      return rows ? '<div class="mlist">' + rows + '</div>' : emptyHTML('find', tx('No match'))
     }
     const favMods = favIds.map(id => all.find(m => m.id === id)).filter((x): x is Module => !!x)
     const grouped = groupActivities(builtinsList, m => m.id)

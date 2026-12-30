@@ -240,11 +240,6 @@
       700 16px/1 'Space Mono',
       monospace;
   }
-  #plo .lsNone {
-    padding: 24px 0;
-    color: var(--mut);
-    text-align: center;
-  }
   #plo .lsHint {
     padding: 4px 0 2px;
   }

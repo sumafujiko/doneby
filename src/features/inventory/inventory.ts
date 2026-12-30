@@ -30,6 +30,7 @@ import { addInside } from '../levels'
 import { curLang, shortDay, tx } from '../settings/lang'
 import { md } from '../settings/settings'
 import { navigateDay } from '../spine/scale'
+import { emptyHTML } from '../../fx/empty'
 
 let el: HTMLElement | null = null
 type Mode = 'week' | 'month' | 'year'
@@ -137,7 +138,7 @@ function quickFacts(day: Day | undefined, evs: DayEvent[]): string[] {
 function miniTreeHTML(day: Day | undefined): string {
   const items = (day?.items || []).filter(i => !i.draft && !i.parent)
   if (!items.length) {
-    return '<p class="invEmpty">' + esc(tx('Nothing recorded on this day.')) + '</p>'
+    return emptyHTML('day', tx('Nothing recorded'))
   }
   const shown = items.slice(0, 6)
   const extra = items.length - shown.length
@@ -284,9 +285,7 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) 
         openItems.map(rowHTML).join('') +
         '</ul>'
       : '') +
-    (!doneItems.length && !openItems.length
-      ? '<p class="invEmpty">' + esc(tx('Nothing recorded on this day.')) + '</p>'
-      : '') +
+    (!doneItems.length && !openItems.length ? emptyHTML('day', tx('Nothing recorded')) : '') +
     (noteText ? '<p class="invNote">' + esc(noteText) + '</p>' : '') +
     '<div class="invRoFoot">' +
     '<button type="button" class="invEditBtn" id="invRoEdit">' +
@@ -334,7 +333,7 @@ function renderRawAndExport(date: string, day: Day | undefined, evs: DayEvent[])
           )
         })
         .join('')
-    : '<p class="invEmpty">' + esc(tx('No raw events recorded for this day.')) + '</p>'
+    : emptyHTML('day', tx('Nothing recorded'))
   const rawJson = day ? JSON.stringify(dayFile(day), null, 2) : JSON.stringify({ date, events: evs }, null, 2)
 
   el.innerHTML =
@@ -672,15 +671,19 @@ export function renderInventory() {
   )
   const body = q('.invBody', el)
   body.innerHTML =
-    '<div class="invMain"><div class="invSum"><b>' +
-    done +
-    '<i>/' +
-    total +
-    '</i></b><span>' +
-    esc(tx('Done')) +
-    '</span><b>' +
-    esc(hmin(minutes)) +
-    '</b></div>' +
+    '<div class="invMain"><div class="invSum">' +
+    (done || total || minutes
+      ? '<b>' +
+        done +
+        '<i>/' +
+        total +
+        '</i></b><span>' +
+        esc(tx('Done')) +
+        '</span><b>' +
+        esc(hmin(minutes)) +
+        '</b>'
+      : emptyHTML('day', tx('Nothing recorded'), true)) +
+    '</div>' +
     (viewMode === 'week'
       ? weekHTML(dates, box, locale)
       : viewMode === 'month'

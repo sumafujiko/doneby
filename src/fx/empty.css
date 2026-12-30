@@ -1,0 +1,30 @@
+/* "Nothing here yet" (fx/empty.ts): a small icon and a few words, quiet, in the middle of its place. */
+@layer look {
+  .nothing {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 24px 12px;
+    color: var(--mut);
+    text-align: center;
+    font:
+      700 13px/1.3 'Space Mono',
+      monospace;
+  }
+  .nothing .pxEmpty {
+    width: 33px;
+    height: 33px;
+  }
+  .nothing.line {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    padding: 4px 0;
+    text-align: left;
+  }
+  .nothing.line .pxEmpty {
+    width: 22px;
+    height: 22px;
+  }
+}

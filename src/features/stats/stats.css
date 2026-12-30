@@ -251,10 +251,6 @@
       monospace;
     color: var(--mut);
   }
-  .stEmpty {
-    margin: 40px 0;
-    text-align: center;
-  }
 
   /* ===== Level & XP card ===== */
   .xpCard {
@@ -752,17 +748,6 @@
     border-color: var(--acc);
     background: color-mix(in srgb, var(--acc) 14%, var(--sf));
     color: var(--ink);
-  }
-  .stNeed {
-    margin: 0;
-    padding: 18px 12px;
-    border: 1px dashed var(--line);
-    background: var(--bg);
-    text-align: center;
-    color: var(--mut);
-    font:
-      400 12px/1.4 'Space Mono',
-      monospace;
   }
   .stSub {
     margin: 14px 0 8px;

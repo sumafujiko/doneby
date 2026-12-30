@@ -37,6 +37,7 @@ import { stopRest, stopTimer } from '../spine/actions'
 import { closePopover, togglePopover, visibleAnchor } from '../sheets/popover'
 import { armClick, bindSheetTabs, closeSheet, sheet } from '../sheets/sheet'
 import { tx } from '../settings/lang'
+import { emptyHTML } from '../../fx/empty'
 
 const savedPlans = (): SavedPlan[] => S.set.plans || []
 const savedGroups = (): TreeGroup[] => S.set.groups || []
@@ -230,9 +231,7 @@ function groupEditorHTML(g: TreeGroup, gMin: number, rMin: number) {
         )
         .join('') +
       '</div>'
-    : '<p class="hint">' +
-      tx('No activities yet. Pick from the library or add a custom activity below.') +
-      '</p>'
+    : emptyHTML('tree', tx('No activities yet'), true)
 
   const chips = lib
     .map(
@@ -342,15 +341,13 @@ function plansTabHTML(vis: Item[], plans: SavedPlan[], gMin: number, rMin: numbe
         '<div class="opts"><button class="p" id="plSave">' +
         tx('Save today ({n})', { n: vis.length }) +
         '</button></div>'
-      : '<p class="hint">' +
-        tx('Add activities to today first, then save today as a reusable plan.') +
-        '</p>') +
+      : emptyHTML('tree', tx('Nothing planned today'), true)) +
     '<div class="lab">' +
     tx('your saved plans') +
     '</div>' +
     (plans.length
       ? '<div class="plistC">' + plans.map(p => planCardHTML(p, gMin, rMin)).join('') + '</div>'
-      : '<p class="hint">' + tx('No saved plans yet. Save today above to reuse it any morning.') + '</p>') +
+      : emptyHTML('box', tx('No saved plans yet'), true)) +
     '</div>'
   )
 }

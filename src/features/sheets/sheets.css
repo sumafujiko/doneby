@@ -408,9 +408,6 @@
   .libSec {
     margin-top: 12px;
   }
-  .libEmpty {
-    padding: 12px 0;
-  }
   .tdBtns {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

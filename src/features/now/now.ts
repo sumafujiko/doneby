@@ -71,6 +71,7 @@ import { openMagicEdit } from './magicEdit'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe, swipeHintSeen } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from './undoDone'
+import { emptyHTML } from '../../fx/empty'
 
 export { setTicks }
 
@@ -371,19 +372,7 @@ function renderPlayEmpty(el: HTMLElement) {
     '">' +
     '<span class="crn"></span>' +
     '<div class="peHead">' +
-    '<div class="kind">' +
-    '&gt; ' +
-    tx('EMPTY PLAN') +
-    '</div>' +
-    '<div class="peHero dot" aria-hidden="true">' +
-    tx('0 TASKS') +
-    '</div>' +
-    '<h2>' +
-    tx('Nothing scheduled for today') +
-    '</h2>' +
-    '<p class="det">' +
-    tx('Add your first task to start the clock, or switch to Edit mode to shape the day.') +
-    '</p>' +
+    emptyHTML('tree', tx('Nothing planned today')) +
     '</div>' +
     '<div class="peActs">' +
     '<button type="button" class="p" id="peAdd">' +

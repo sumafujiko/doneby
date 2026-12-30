@@ -31,6 +31,7 @@ import { dataChanged, forgetAccount, hadAccount, inAccount } from '../sync/sync'
 import { localeTag } from '../../core/i18n'
 import { SETUP_DONE_KEY, SETUP_OFFERED_KEY, SKILL_SEEN_KEY } from '../setup/setup'
 import { removeKey } from '../../core/backend'
+import { emptyHTML } from '../../fx/empty'
 
 type What = 'all' | 'dates' | 'activity' | 'coffee'
 type Tab = 'days' | 'activities' | 'tags' | 'all'
@@ -205,13 +206,12 @@ function exportCard() {
             .join('') +
           '</select>'
         : '') +
-    '<p class="mdSum">' +
-    esc(
-      any
-        ? join(nDays(n.days), n.tasks && nTasks(n.tasks), n.cups && nCups(n.cups))
-        : tx('Nothing saved here yet.'),
-    ) +
-    '</p><div class="opts mdOut"><button type="button" class="p" data-act="file"' +
+    (any
+      ? '<p class="mdSum">' +
+        esc(join(nDays(n.days), n.tasks && nTasks(n.tasks), n.cups && nCups(n.cups))) +
+        '</p>'
+      : emptyHTML('box', tx('Nothing saved yet'), true)) +
+    '<div class="opts mdOut"><button type="button" class="p" data-act="file"' +
     (any || ui.what === 'all' ? '' : ' disabled') +
     '>' +
     esc(tx('Backup file')) +
@@ -503,12 +503,7 @@ const keyName = (key: string) =>
     ? acts.find(a => a.name.toLowerCase() === key.slice(2))?.name || key.slice(2)
     : findModule(key)?.name || key
 function tagsHTML() {
-  if (!tags.length)
-    return (
-      '<p class="mdSum">' +
-      esc(tx('No tags yet. Tap “+ tag” on a task, for example for the book you read.')) +
-      '</p>'
-    )
+  if (!tags.length) return emptyHTML('tag', tx('No tags yet'))
   return [...new Set(tags.map(t => t.key))]
     .map(key => {
       const list = tags.filter(t => t.key === key)
@@ -604,7 +599,7 @@ function draw() {
       tx('What to look at'),
     ) +
     (none && ui.tab !== 'all'
-      ? '<p class="mdSum">' + esc(tx('Nothing saved here yet.')) + '</p>'
+      ? emptyHTML('box', tx('Nothing saved yet'))
       : ui.tab === 'days'
         ? daysHTML()
         : ui.tab === 'activities'

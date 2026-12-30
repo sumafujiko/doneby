@@ -33,6 +33,7 @@ import { addInside } from '../levels'
 import { setScreen } from '../screens/screens'
 import { curLang, t, tx } from '../settings/lang'
 import { isUnlockAll, moduleRarityFor } from '../xp/xp'
+import { emptyHTML } from '../../fx/empty'
 
 export type StatsFocus = 'xp' | 'calendar'
 export type StatsCardId = 'clock' | 'activity' | 'streaks' | 'accuracy' | 'planVsActual'
@@ -117,7 +118,7 @@ export function hideStats() {
   activeDetail = null
 }
 
-const notEnough = () => '<p class="stNeed">' + esc(tx('Not enough data yet')) + '</p>'
+const notEnough = () => emptyHTML('chart', tx('No data yet'))
 const pad2 = (n: number) => String(n).padStart(2, '0')
 const fmtHour = (h: number) => pad2(h) + ':00'
 
@@ -262,15 +263,16 @@ function drawOverview(ctx: StatsCtx) {
     ).join('') +
     '</div>' +
     xpCard(ctx.xp) +
-    (cards.length
-      ? '<div class="stCardGrid" aria-label="' +
-        esc(tx('Tap any card for details')) +
-        '">' +
-        cards.join('') +
-        '</div>'
-      : '<p class="hint stEmpty">' +
-        esc(tx('No charts selected. Tap Choose charts above to turn them on.')) +
-        '</p>') +
+    (cards.length && cards.every(c => c.includes('stNone'))
+      ? // nothing at all yet: said once, not once per card
+        emptyHTML('chart', tx('No data yet'))
+      : cards.length
+        ? '<div class="stCardGrid" aria-label="' +
+          esc(tx('Tap any card for details')) +
+          '">' +
+          cards.join('') +
+          '</div>'
+        : emptyHTML('chart', tx('No charts chosen'))) +
     (hasExtras ? quietExtrasSection(ctx) : '') +
     '</div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
 
@@ -329,17 +331,22 @@ function bigCard(id: StatsCardId, kicker: string, headline: string, sub: string,
   )
 }
 
+/** A card with nothing to show yet has nothing behind it either: no button. */
+const emptyCard = (id: StatsCardId, kicker: string) =>
+  '<div class="stBigCard stNone" data-card-none="' +
+  id +
+  '"><div class="stCardTop"><span class="stKick">' +
+  esc(kicker) +
+  '</span></div>' +
+  emptyHTML('chart', tx('No data yet'), true) +
+  '</div>'
+
 function clockOverviewCard(hm: HourlyHeatmap): string {
-  const has = hm.totalMinutes > 0 && hm.peakWindow !== null
-  const headline = has
-    ? fmtHour(hm.peakWindow!.start) + '–' + fmtHour(hm.peakWindow!.end)
-    : tx('Not enough data yet')
-  const sub = has
-    ? tx('Most active around {a}–{b}', {
-        a: fmtHour(hm.peakWindow!.start),
-        b: fmtHour(hm.peakWindow!.end),
-      })
-    : tx('No recorded time yet')
+  if (hm.totalMinutes <= 0 || hm.peakWindow === null) return emptyCard('clock', tx('When you do things'))
+  const a = fmtHour(hm.peakWindow.start),
+    b = fmtHour(hm.peakWindow.end)
+  const headline = a + '–' + b
+  const sub = tx('Most active around {a}–{b}', { a, b })
   const strip =
     '<div class="hmMini" aria-hidden="true">' +
     hm.hours.map(b => '<span class="hmCell lvl-' + b.level + '"></span>').join('') +
@@ -349,7 +356,7 @@ function clockOverviewCard(hm: HourlyHeatmap): string {
 
 function activityOverviewCard(sparks: ActivitySpark[]): string {
   if (!sparks.length) {
-    return bigCard('activity', tx('Activities'), tx('Not enough data yet'), tx('No recorded time yet'), '')
+    return emptyCard('activity', tx('Activities'))
   }
   const top = sparks[0]
   const headline = top.minutes > 0 ? top.label + ' · ' + hmin(top.minutes) : top.label
@@ -380,7 +387,7 @@ function streaksOverviewCard(
   st: Stats,
 ): string {
   if (streaks.activeDays === 0) {
-    return bigCard('streaks', tx('Streaks'), tx('Not enough data yet'), tx('No activity'), '')
+    return emptyCard('streaks', tx('Streaks'))
   }
   const headline = tx(streaks.current === 1 ? '{n} day' : '{n} days', { n: streaks.current })
   const sub =
@@ -401,13 +408,7 @@ function streaksOverviewCard(
 
 function accuracyOverviewCard(lates: DayStat[], avgLate: number | null, daysArr: DayStat[]): string {
   if (lates.length < 2 || avgLate === null) {
-    return bigCard(
-      'accuracy',
-      tx('Done-by accuracy'),
-      tx('Not enough data yet'),
-      tx('finish a day to see this'),
-      '',
-    )
+    return emptyCard('accuracy', tx('Done-by accuracy'))
   }
   const onTime = lates.filter(d => Math.abs(d.late!) <= 10).length
   const headline =
@@ -434,13 +435,7 @@ function accuracyOverviewCard(lates: DayStat[], avgLate: number | null, daysArr:
 
 function pvaOverviewCard(rows: PlanVsActualRow[]): string {
   if (!rows.length) {
-    return bigCard(
-      'planVsActual',
-      tx('Planned vs actual'),
-      tx('Not enough data yet'),
-      tx('No recorded time yet'),
-      '',
-    )
+    return emptyCard('planVsActual', tx('Planned vs actual'))
   }
   const biggest = [...rows].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0]
   const diffStr = (biggest.diff > 0 ? '+' : biggest.diff < 0 ? '−' : '±') + Math.abs(biggest.diff) + 'm'

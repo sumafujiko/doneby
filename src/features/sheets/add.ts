@@ -24,6 +24,7 @@ import { openPlans } from '../plans/plans'
 import { closePopover, openPopover, visibleAnchor } from './popover'
 import { bindPressGroup, bindSheetTabs, chipRow, closeSheet, sheet, stepper } from './sheet'
 import { t as label, tx } from '../settings/lang'
+import { emptyHTML } from '../../fx/empty'
 
 const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'extra big' }
 const SIZE_HINT: Record<Size, string> = {
@@ -221,7 +222,7 @@ function buildLibraryListHTML(
       t => t.d,
     )
     if (!hits.length) {
-      return '<p class="hint libEmpty">' + esc(tx('No activities match "{q}".', { q: qText })) + '</p>'
+      return emptyHTML('find', tx('No match'))
     }
     return '<div class="tiles">' + hits.map(tile).join('') + '</div>'
   }

@@ -35,6 +35,7 @@ import { GRIP, repSegs, rowHTML } from './row'
 import { isStill } from './still'
 import { animateFlipTimes, animateRowSwaps, snipSparks, type SwappedRow } from './rowfx'
 import { commit, startDrag } from './drag'
+import { emptyHTML } from '../../fx/empty'
 
 export { GRIP, repSegs, rowHTML, progBar, repTick, bindRows, commit, startDrag }
 
@@ -43,12 +44,7 @@ function renderEmpty(list: HTMLElement) {
   const d = D()
   // a day that is over with nothing on it: a quiet note, nothing to add (past days are view-only)
   if (isViewingPast()) {
-    list.innerHTML =
-      '<div class="empty pastEmpty"><p class="dot">' +
-      tx('nothing recorded') +
-      '</p><p class="hint">' +
-      tx('This day has no saved activities.') +
-      '</p></div>'
+    list.innerHTML = '<div class="empty pastEmpty">' + emptyHTML('day', tx('Nothing recorded')) + '</div>'
     return
   }
   // nothing planned yet: one ghost leaf on the trunk to tap. Its shape and entrance follow the chosen scale (Day: an

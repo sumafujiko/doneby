@@ -527,15 +527,6 @@
     display: grid;
     gap: 6px;
   }
-  .nowc.playEmpty .peHero {
-    font:
-      900 clamp(30px, 8vw, 44px)/1 Doto,
-      'Space Mono',
-      monospace;
-    color: var(--mut);
-    letter-spacing: 0.04em;
-    margin-top: 2px;
-  }
   .nowc.playEmpty h2 {
     margin: 2px 0 0;
     font-size: 24px;
@@ -795,16 +786,6 @@
     font:
       400 12px/1.4 'Space Mono',
       monospace;
-  }
-  .meEmpty {
-    margin: 0;
-    padding: 10px;
-    border: 1px dashed var(--line);
-    color: var(--mut);
-    font:
-      400 12px/1.4 'Space Mono',
-      monospace;
-    text-align: center;
   }
   .meDiff {
     list-style: none;

@@ -4305,15 +4305,6 @@
   .empty.pastEmpty {
     min-height: 200px;
   }
-  .empty.pastEmpty .dot {
-    margin: 0;
-    color: var(--mut);
-    font:
-      700 18px/1 'Space Mono',
-      monospace;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-  }
   .date.past {
     color: var(--mut);
     border-style: dashed;

@@ -41,6 +41,7 @@
 @import '../features/sheets/sheets.css';
 @import '../features/modules/modules.css';
 @import '../features/list/list.css';
+@import '../fx/empty.css';
 @import '../features/inventory/inventory.css';
 @import '../features/stats/stats.css';
 @import '../features/settings/settings.css';

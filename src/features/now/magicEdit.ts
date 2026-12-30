@@ -11,6 +11,7 @@ import { render } from '../render'
 import { tx } from '../settings/lang'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { showUndoToast } from '../spine/rowfx'
+import { emptyHTML } from '../../fx/empty'
 
 const canShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
@@ -35,7 +36,7 @@ async function shareText(text: string): Promise<boolean> {
 
 function renderDiffHtml(diff: MagicDiff): string {
   if (!diff.hasChanges) {
-    return '<p class="meEmpty">' + esc(tx('No changes found in this reply.')) + '</p>'
+    return emptyHTML('find', tx('No changes found'))
   }
   const rows: string[] = []
   const pushRow = (cls: string, badge: string, name: string, detail?: string) => {

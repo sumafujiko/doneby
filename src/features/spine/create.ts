@@ -15,6 +15,7 @@ import { render } from '../render'
 import { addChoices, openAdd, rememberRecentActivity } from '../sheets/add'
 import { asElement, isPhone, isWide, rowEl } from './dom'
 import { tx } from '../settings/lang'
+import { emptyHTML } from '../../fx/empty'
 
 let openBub: { draftId: string; el: HTMLElement } | null = null
 
@@ -262,7 +263,7 @@ function buildBubbleGeneral(pool: CardTpl[], gen: CardTpl[], query: string): str
     )
     return hits.length
       ? '<div class="btl">' + hits.map(tile).join('') + '</div>'
-      : '<p class="bnone">' + esc(tx('No activities match "{q}".', { q: qText })) + '</p>'
+      : emptyHTML('find', tx('No match'), true)
   }
 
   let out = ''
@@ -306,11 +307,7 @@ function buildBubbleHTML(pool: CardTpl[]): { html: string; gen: CardTpl[] } {
   const general = buildBubbleGeneral(pool, gen, '')
   const personal =
     group('Your activities', mods) + group('Your tasks', lib) ||
-    '<p class="bnone">' +
-      tx('Nothing of your own yet. Make an activity in Settings, or name your own under') +
-      ' <b>' +
-      tx('more…') +
-      '</b></p>'
+    emptyHTML('box', tx('Nothing of your own yet'), true)
   return {
     gen,
     html:

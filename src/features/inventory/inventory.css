@@ -91,6 +91,7 @@
     display: flex;
     align-items: baseline;
     gap: 8px;
+    height: 34px;
     margin-bottom: 12px;
   }
   .invSum b {
@@ -732,14 +733,6 @@
       400 13px/1.4 'Space Grotesk',
       sans-serif;
     white-space: pre-wrap;
-  }
-  .invEmpty {
-    margin: 0;
-    padding: 8px 0;
-    color: var(--mut);
-    font:
-      400 12px/1.4 'Space Mono',
-      monospace;
   }
   .invEvList {
     display: grid;
