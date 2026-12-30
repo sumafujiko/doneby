@@ -20,7 +20,16 @@ export function fieldsHTML(it: Item) {
               esc(f.key) +
               '"><option value=""></option>' +
               (f.options || [])
-                .map(o => '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>')
+                .map(
+                  o =>
+                    '<option value="' +
+                    esc(o) +
+                    '"' +
+                    (o === val ? ' selected' : '') +
+                    '>' +
+                    esc(tx(o)) +
+                    '</option>',
+                )
                 .join('') +
               '</select>'
             : '<input data-f="' +

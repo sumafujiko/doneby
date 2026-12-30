@@ -467,7 +467,7 @@ export function allFile(days: Day[]): DonebyFile {
 /** A part of the data as a file that can be brought back: some dates, one activity, or the coffee. */
 export function partFile(p: Part): DonebyFile {
   const { days, events } = pickPart(allDays(), eventsNow(), p),
-    used = new Set(days.flatMap(d => d.items.map(moduleIdOf)))
+    used = new Set(days.flatMap(d => [...d.items.map(moduleIdOf), ...(d.taps || []).map(x => x.id)]))
   return {
     doneby: FORMAT,
     kind: 'all',

@@ -3,7 +3,7 @@
 // and neutralises spreadsheet formula injection (=, +, -, @, tab, CR) on all string cells.
 import { type DayEvent, type Session, sessionsFrom } from './events'
 import { dayToLog } from './exchange'
-import { moduleIdOf } from './modules'
+import { counterOf, countedOn, moduleIdOf } from './modules'
 import type { Picked } from './pick'
 import { S } from './state'
 import { tagInHistory, tagOf } from './tags'
@@ -234,6 +234,25 @@ export function collectCoffeeRows(days: Day[], events: DayEvent[] = []): CoffeeR
       }
     }
   }
+
+  // Coffees mentioned in other tasks, in tonight's notes, or in a coffee task without a number (core/counters.ts)
+  const coffee = counterOf('coffee')
+  for (const day of coffee ? sortedDays : [])
+    for (const h of countedOn(day, coffee!).hits) {
+      const it = h.itemId && day.items.find(i => i.id === h.itemId)
+      if (h.from === 'tap' || (h.from === 'own' && it && Number(it.values?.cups))) continue
+      const spend = Number(h.values.spend) || 0
+      for (let i = 0; i < h.n; i++)
+        rows.push({
+          date: day.date,
+          time: h.t && !(it && it.doneAbout) ? hm(h.t) : '',
+          cafe: String(h.values.where || ''),
+          drink: String(h.values.drink || 'Coffee'),
+          cups: 1,
+          priceEur: Number((spend / h.n).toFixed(2)),
+          source: h.from === 'own' ? 'coffee-module' : 'mention',
+        })
+    }
 
   // Include coffee events for any day not present in `days`
   const removedTimes = new Set<string>()

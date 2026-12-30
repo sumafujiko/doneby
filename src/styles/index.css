@@ -40,6 +40,7 @@
 @import '../features/onboarding/landing.css';
 @import '../features/onboarding/quest.css';
 @import '../features/coffee/coffee.css';
+@import '../features/counters/counters.css';
 @import '../features/notes/notes.css';
 @import '../features/sheets/sheets.css';
 @import '../features/sheets/tile.css';

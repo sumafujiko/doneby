@@ -14,6 +14,7 @@ import {
   weekDates,
 } from '../../core/history'
 import { localeTag } from '../../core/i18n'
+import { countedOn, counters } from '../../core/modules'
 import { DATE, isRep, liveDay, title, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { realTime } from '../../core/stats'
@@ -130,6 +131,15 @@ export function hideInventory() {
   selectedDate = DATE
 }
 
+/** What counts itself that day: "☕ 2". */
+const countedFacts = (day: Day | undefined): string[] =>
+  day
+    ? counters().flatMap(m => {
+        const n = countedOn(day, m).n
+        return n ? [(m.icon || m.name) + ' ' + n] : []
+      })
+    : []
+
 function quickFacts(day: Day | undefined, evs: DayEvent[]): string[] {
   const items = (day?.items || []).filter(i => !i.draft)
   const doneItems = items.filter(i => i.status === 'done')
@@ -143,8 +153,7 @@ function quickFacts(day: Day | undefined, evs: DayEvent[]): string[] {
   if (tally.total) facts.push(tx('{n}/{m} done', { n: tally.done, m: tally.total }))
   if (totalMin > 0) facts.push(hmin(totalMin))
   if (lastDoneAt > 0) facts.push(tx('done at {t}', { t: hm(lastDoneAt) }))
-  else if (day?.coffee?.length) facts.push('☕ ' + day.coffee.length)
-  return facts.slice(0, 3)
+  return facts.concat(countedFacts(day)).slice(0, 5)
 }
 
 /** Small visual tree preview for the tapped day: solid leaves for done, muted dashed leaves for not done. */
@@ -234,7 +243,7 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) 
   const openItems = items.filter(i => i.status !== 'done')
   const facts = quickFacts(day, evs)
   const noteText = day?.wrap?.tidy || day?.wrap?.raw || day?.wrap?.note || ''
-  const cups = day?.coffee?.length || 0
+  const counted = countedFacts(day)
 
   const rowHTML = (it: Item) => {
     const s = sessByItem.get(it.id)
@@ -285,7 +294,7 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) 
     '</h4><small>' +
     esc(date) +
     (day?.wokeAt ? ' · ' + esc(tx('woke {t}', { t: hm(day.wokeAt) })) : '') +
-    (cups > 0 ? ' · ☕ ' + cups : '') +
+    esc(counted.map(c => ' · ' + c).join('')) +
     '</small></div></div>' +
     (facts.length
       ? '<div class="invFacts">' + facts.map(f => '<span>' + esc(f) + '</span>').join('') + '</div>'

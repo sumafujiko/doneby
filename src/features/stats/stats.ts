@@ -6,6 +6,8 @@ import { allFile } from '../../core/exchange'
 import { computeNumericTotals, computeStreaks, isActiveDay, shiftDate } from '../../core/history'
 import { computeInsights, type InsightsReport, type RankingItem } from '../../core/insights'
 import { localeTag } from '../../core/i18n'
+import { detailFields } from '../../core/counters'
+import { coffeesOn, countedOn, counters, moduleIdOf } from '../../core/modules'
 import { DATE, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
 import {
@@ -171,16 +173,36 @@ function buildCtx(): StatsCtx {
     ),
   )
   const rangeDays = dates.map(dt => map.get(dt)).filter((d): d is Day => !!d)
-  const numTotals = computeNumericTotals(rangeDays, DATE)
+  const cs = counters()
+  const numTotals = computeNumericTotals(rangeDays, DATE, {
+    of: it => cs.some(m => m.id === moduleIdOf(it)),
+    on: d =>
+      cs.flatMap(m => {
+        const c = countedOn(d, m)
+        return [
+          { id: m.id + '|n', label: m.name, n: c.n },
+          ...detailFields(m).flatMap(f => {
+            const v = c.values[f.key]
+            return typeof v === 'number'
+              ? [
+                  {
+                    id: m.id + '|' + f.key,
+                    label: m.name + ' · ' + f.label + (f.unit ? ' (' + f.unit + ')' : ''),
+                    n: v,
+                  },
+                ]
+              : []
+          }),
+        ]
+      }),
+  })
   const ins = computeInsights(dates, map, allEvs)
   const timedModules = st.modules.filter(g => g.minutes > 0)
   const timedDetails = st.details.filter(g => g.minutes > 0)
   const pva = plannedVsActual(st.log)
   const heatmap = hourlyHeatmap(dates, map, allEvs)
   const sparks = activitySeries(dates, map)
-  const hasAnyCoffee = [...map.values()].some(
-    d => (d.coffee && d.coffee.length > 0) || d.items?.some(i => i.k === 'coffee' && i.values?.cups),
-  )
+  const hasAnyCoffee = [...map.values()].some(d => coffeesOn(d) > 0)
   return {
     map,
     dates,

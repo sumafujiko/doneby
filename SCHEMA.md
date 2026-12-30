@@ -221,6 +221,8 @@ Every type has `minutes`, so the finish time always adds up.
 | `smaller` | The short version offered when skipping. |
 | `links` | Web links shown on the task. |
 | `fields` | Details to track. `type` is `text`, `number` (with `unit`), `choice` (with `options`) or `tags`. |
+| `words` | It counts itself: wherever one of these words stands in a task's name, note, tag or steps, it is counted ("Walk with a coffee at Testbar 3.50€" is one coffee, with where and how much). `[]` turns that off. |
+| `button` | `true` keeps its + button on the day. |
 | `builtin` | Written by exports for activities that ship with the app. Never imported. |
 
 An import never changes one of the user's own activities unless they say so in the preview.

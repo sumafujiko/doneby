@@ -2,9 +2,10 @@
 // Layers: built-in (content.ts) → user (settings.mods, from imports or "save as module"). A user module with the
 // same id as a built-in one overrides its definition (name, fields…); the card key `k` of built-ins never changes.
 import type { Field, Module, RarityName, SizeName, Value } from './format'
-import type { CardTpl, Item, Size } from './types'
-import { COFFEE_FIELDS } from './coffee'
+import type { CardTpl, Day, Item, Size } from './types'
+import { COFFEE_FIELDS, COFFEE_WORDS } from './coffee'
 import { DEF, EXTRAS, KIT } from './content'
+import { countDay, tally } from './counters'
 import { S } from './state'
 import { TEXTS } from './texts'
 import { title } from './plan'
@@ -80,6 +81,7 @@ export function builtinModules(): Module[] {
       unit: x.unit,
       description: x.d || undefined,
       fields: FIELDS[x.id || slug(x.t)],
+      words: x.id === 'coffee' ? COFFEE_WORDS : undefined,
     }),
   )
   return (builtins = fromDef.concat(fromExtras))
@@ -100,6 +102,27 @@ export const findModule = (id?: string) =>
 export const isBuiltinExtra = (id: string) => EXTRAS.some(x => x.id === id)
 /** A user module's own entry (an override of a built-in, or a new one). */
 export const userModule = (id?: string) => (id ? userModules().find(m => m.id === id) : undefined)
+
+/**
+ * The activities that count themselves wherever they are mentioned (core/counters.ts). A coffee activity changed before
+ * it had words, or details, keeps its changes and gets the built-in ones.
+ */
+export function counters(): Module[] {
+  return allModules().flatMap(m => {
+    const own = userModule(m.id) && builtinModules().find(b => b.id === m.id),
+      words = m.words ?? own?.words
+    return words?.length ? [{ ...m, words, fields: m.fields ?? own?.fields }] : []
+  })
+}
+export const counterOf = (id: string) => counters().find(m => m.id === id)
+const WHO = { id: moduleIdOf, name: (it: Item) => title(it) }
+/** What an activity was counted as on a day. */
+export const countedOn = (d: Day, m: Module) => tally(countDay(d, m, WHO), m)
+/** How many coffees a day had, wherever they are written down. */
+export function coffeesOn(d: Day | undefined | null): number {
+  const m = d && counterOf('coffee')
+  return m ? countedOn(d, m).n : d?.coffee?.length || 0
+}
 
 /** The card template a module makes: built-in card keys stay, other modules use their id as the key. */
 export const moduleTemplate = (m: Module): CardTpl => ({

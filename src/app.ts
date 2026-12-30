@@ -33,7 +33,7 @@ import { parseLocalDate } from './core/time'
 import { $ } from './core/util'
 import { unlockAudio } from './fx/sound'
 import { bedTap, playCapSprite, syncCapSprites, wakeTap } from './features/spine/caps'
-import { logCup, openCafePick, renderCoffee } from './features/coffee/coffee'
+import { renderCounters } from './features/counters/counters'
 import { bindBrandMenu, renderHead } from './features/head/head'
 import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
 import { fmt, renderNow, setTicks, tickNow, tickRest } from './features/now/now'
@@ -213,8 +213,6 @@ $('addBtn').onclick = () => {
   openAdd(isPlay() ? spontaneousAfterId(D().items, cur()?.id) : undefined, $('addBtn'))
 }
 
-$('cHome').onclick = () => logCup({ t: Date.now(), w: 'Home', dr: tx('Home coffee'), p: 0 }, $('cHome'))
-$('cCafe').onclick = () => openCafePick()
 $('wrapNote').addEventListener('change', saveNote)
 $('tidy').addEventListener('change', () => {
   const d = D()
@@ -287,7 +285,7 @@ connectDictation()
         const first = !S.setLoaded
         S.setLoaded = true
         if (first && !s.exists) saveSet()
-        renderCoffee(false)
+        renderCounters()
       },
       () => {},
     )
@@ -298,7 +296,12 @@ connectDictation()
           const r = JSON.parse(JSON.stringify(s.data()))
           if (JSON.stringify(r) === lastSaved || JSON.stringify(r) === JSON.stringify(curLive)) return
           const touched = (x: Day | null) =>
-            x && (x.startedAt || x.items?.some(i => i.status !== 'todo') || x.coffee?.length || x.wrap)
+            x &&
+            (x.startedAt ||
+              x.items?.some(i => i.status !== 'todo') ||
+              x.coffee?.length ||
+              x.taps?.length ||
+              x.wrap)
           let nextLive = curLive
           if (!touched(curLive) || touched(r)) nextLive = r
           else {
@@ -312,7 +315,10 @@ connectDictation()
         } else if (
           !s.metadata.fromCache &&
           curLive &&
-          (curLive.startedAt || curLive.items?.some(i => i.status !== 'todo') || curLive.coffee?.length)
+          (curLive.startedAt ||
+            curLive.items?.some(i => i.status !== 'todo') ||
+            curLive.coffee?.length ||
+            curLive.taps?.length)
         ) {
           if (isViewingToday()) save()
         }

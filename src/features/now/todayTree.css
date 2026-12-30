@@ -114,6 +114,17 @@
     body.playDeskTree #now .nowc .clock {
       box-shadow: none;
     }
+    /* the panel is as narrow as a phone: the opened card stacks like there */
+    body.playDeskTree #now .nowc:not(.focusStage, .mini) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'nl' 'nr' 'a';
+      min-height: 0;
+      padding-inline: 0;
+    }
+    body.playDeskTree #now .nowc .ringbox {
+      width: min(268px, 100%);
+      margin-inline: auto;
+    }
     body.playDeskTree #now .nowc.focusStage {
       gap: 14px;
       padding: 18px 0 16px;
@@ -127,6 +138,11 @@
       min-height: 76px;
       padding: 4px 0;
       font-size: clamp(70px, 6vw, 92px);
+    }
+    /* "12 / 50" is longer than a time */
+    body.playDeskTree #now .nowc.focusStage div.focusClk:not(.focusTick) {
+      font-size: clamp(44px, 4vw, 60px);
+      white-space: nowrap;
     }
     body.playDeskTree[data-scr='play'][data-sub='focus'] .planSec {
       grid-column: 2;

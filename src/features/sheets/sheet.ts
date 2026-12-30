@@ -1,4 +1,5 @@
 // The bottom sheet and the sheets for editing a card, the break before it, and skipping.
+import { bindCounted, countedHTML } from '../counters/counters'
 import { dropNote } from '../../fx/place'
 import { isInside } from '../../core/inside'
 import { bindInside, insideHTML } from '../spine/insideRows'
@@ -309,6 +310,7 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '" aria-label="' +
     tx('Name') +
     '"></div>' +
+    countedHTML(it) +
     (inner(it)
       ? ''
       : '<div class="lab">' +
@@ -514,6 +516,7 @@ export function openDur(it: Item) {
   })
   box.innerHTML = durHTML(it, st.h, rs.h)
   openSheet()
+  bindCounted(box, it, () => openDur(it))
   st.bind($('stp'))
   rs.bind($('rst'))
   const sv = () => {
@@ -726,6 +729,7 @@ export function openLeaf(it: Item) {
         '</div>'
       : '') +
     insideHTML(it) +
+    countedHTML(it) +
     '<div class="opts">' +
     (canUndo ? '<button class="p" id="lfU">' + tx('Not done after all') + '</button>' : '') +
     (!done && !past
@@ -754,6 +758,7 @@ export function openLeaf(it: Item) {
   }
   if (!done && !past) bindSteps(box, it, () => openLeaf(it))
   bindInside(box, () => openLeaf(it))
+  bindCounted(box, it, () => openLeaf(it))
   act('lfU', () => undo(it))
   act('lfL', () => openListSubTab())
   act('lfD', () => {

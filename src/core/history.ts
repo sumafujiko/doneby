@@ -1,7 +1,7 @@
 // Calendar heatmap, streaks, historical day summaries, and universal numeric detail totals (Phase 9).
 // Pure, zero-DOM and zero runtime imports so node --test can run it directly.
 import { isFreeTime } from './freetime.ts'
-import type { Day } from './types'
+import type { Day, Item } from './types'
 
 export interface CalCell {
   date: string // YYYY-MM-DD
@@ -190,8 +190,15 @@ export function computeStreaks(byDate: Map<string, Day>, today: string): StreakI
   return { current, longest, activeDays: active.length }
 }
 
-/** Sum numeric module details across saved days (skipping future dates when `today` is supplied). */
-export function computeNumericTotals(days: Day[], today?: string): DetailTotal[] {
+/**
+ * Sum numeric module details across saved days (skipping future dates when `today` is supplied). `counted` adds what
+ * was counted elsewhere on a day (core/counters.ts); a detail named here is then left to it.
+ */
+export function computeNumericTotals(
+  days: Day[],
+  today?: string,
+  counted?: { of(it: Item): boolean; on(d: Day): { id: string; label: string; n: number }[] },
+): DetailTotal[] {
   const acc = new Map<string, DetailTotal>()
   const add = (key: string, label: string, val: number) => {
     if (!isFinite(val) || val === 0) return
@@ -206,13 +213,14 @@ export function computeNumericTotals(days: Day[], today?: string): DetailTotal[]
     for (const it of d.items || []) {
       if (it.status === 'dropped' || it.draft) continue
       if (it.k === 'coffee' || (it.k === 'c' && it.t.trim().toLowerCase() === 'coffee')) hasCoffeeLeaf = true
-      if (!it.values) continue
+      if (!it.values || counted?.of(it)) continue
       const modName = it.t || it.k
       for (const [k, v] of Object.entries(it.values)) {
         if (typeof v === 'number' && isFinite(v)) add(modName.toLowerCase() + '|' + k, modName + ' · ' + k, v)
       }
     }
-    if (!hasCoffeeLeaf && d.coffee && d.coffee.length) {
+    if (counted) for (const c of counted.on(d)) add(c.id, c.label, c.n)
+    else if (!hasCoffeeLeaf && d.coffee && d.coffee.length) {
       add('coffee|cups', 'Coffee · cups', d.coffee.length)
       const spend = d.coffee.reduce((s, c) => s + (c.p || 0), 0)
       if (spend > 0) add('coffee|spend', 'Coffee · spend', spend)

@@ -106,6 +106,13 @@ export function cleanItem(raw: unknown): Item | null {
     delete it.grid
   if ('values' in it && !isObj(it.values)) delete it.values
   if ('orig' in it && !isObj(it.orig)) delete it.orig
+  if ('counted' in it) {
+    const ok = Object.entries(isObj(it.counted) ? it.counted : {}).filter(
+      ([, v]) => isObj(v) && typeof v.n === 'number' && (v.values === undefined || isObj(v.values)),
+    )
+    if (ok.length) it.counted = Object.fromEntries(ok)
+    else delete it.counted
+  }
   if ('checks' in it) {
     if (!Array.isArray(it.checks)) delete it.checks
     else it.checks = it.checks.filter(c => isObj(c) && typeof c.t === 'string')
@@ -123,6 +130,13 @@ export function cleanDay(raw: unknown): Day | null {
     else delete d.blocks
   }
   d.coffee = (Array.isArray(raw.coffee) ? raw.coffee : []).filter(c => isObj(c) && typeof c.t === 'number')
+  if ('taps' in d) {
+    const taps = (Array.isArray(d.taps) ? d.taps : []).filter(
+      x => isObj(x) && typeof x.t === 'number' && typeof x.id === 'string',
+    )
+    if (taps.length) d.taps = taps
+    else delete d.taps
+  }
   for (const k of ['gap', 'startedAt', 'plannedEnd', 'wokeAt', 'planStart', 'bed'])
     if (k in d && typeof d[k] !== 'number') delete d[k]
   return d as unknown as Day
@@ -872,6 +886,10 @@ function restoreDay(next: Day, app: Obj, blank: boolean, o: ApplyOpts) {
     if (k === 'coffee') {
       const has = new Set(next.coffee.map(c => c.t))
       next.coffee = next.coffee.concat((clean.coffee as Day['coffee']).filter(c => !has.has(c.t)))
+    } else if (k === 'taps') {
+      const has = new Set((next.taps || []).map(x => x.t + '|' + x.id)),
+        more = ((clean.taps as Day['taps']) || []).filter(x => !has.has(x.t + '|' + x.id))
+      if (more.length) next.taps = (next.taps || []).concat(more)
     } else if (app[k] === null) {
       if (blank) delete d[k]
     } else if (clean[k] === undefined) continue

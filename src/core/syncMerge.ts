@@ -2,7 +2,7 @@
 // Every merge preserves unknown fields so newer versions of doneby never lose data on an older device.
 import type { DayEvent } from './events'
 import { asEntry, entryId } from './tags'
-import type { CheckItem, Cup, Day, Item, Settings, TagEntry } from './types'
+import type { CheckItem, Cup, Day, Item, Settings, TagEntry, Tap } from './types'
 
 export const SYNC_VERSION = 1
 
@@ -72,7 +72,7 @@ export function isBlankDay(d: Day | null | undefined): boolean {
   const hasCoffee = Array.isArray(d.coffee) && d.coffee.length > 0
   const hasWrap = !!(d.wrap && (d.wrap.raw || d.wrap.tidy || d.wrap.note))
   const hasBrief = !!(d.brief && d.brief.note)
-  return !hasItems && !hasCoffee && !hasWrap && !hasBrief && !d.startedAt && !d.wokeAt
+  return !hasItems && !hasCoffee && !d.taps?.length && !hasWrap && !hasBrief && !d.startedAt && !d.wokeAt
 }
 
 export interface MergeMeta {
@@ -282,6 +282,7 @@ export function mergeKeyedList3Way<T>(
   return resultKeys.map(k => kept.get(k)!)
 }
 
+const tapKey = (x: Tap) => `${x.t}|${x.id}`
 const cupKey = (c: Cup) => `${c.t}|${c.w}|${c.dr || ''}|${c.p || 0}`
 
 /**
@@ -345,6 +346,17 @@ export function mergeDay3Way(
           (_bCup, lCup, rCup) => pickWinner(lCup, rCup, meta),
           meta,
         ),
+      taps: (bv, lv, rv) => {
+        const all = mergeKeyedList3Way<Tap>(
+          Array.isArray(bv) ? (bv as Tap[]) : undefined,
+          Array.isArray(lv) ? (lv as Tap[]) : [],
+          Array.isArray(rv) ? (rv as Tap[]) : [],
+          tapKey,
+          (_b, l, r) => pickWinner(l, r, meta),
+          meta,
+        )
+        return all.length ? all : undefined
+      },
     },
   ) as unknown as Day
 

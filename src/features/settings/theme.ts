@@ -50,8 +50,6 @@ export function applyTheme() {
   // Rarity frames & tiers are baked into doneby (no longer gated on a toggle)
   root.classList.add('rarityOn')
   syncSides()
-  const w = S.set.widgets || {}
-  $('cofSec').hidden = w.coffee !== true && !(S.day && S.day.coffee && S.day.coffee.length > 0)
   applyLang()
   paintAccountFace()
   window.dispatchEvent(new Event('themechange'))

@@ -7,8 +7,31 @@ import type { Cup, Day, Item } from './types'
 export const COFFEE_FIELDS: Field[] = [
   { key: 'cups', label: 'Cups', type: 'number', unit: 'cups' },
   { key: 'where', label: 'Where', type: 'text' },
+  {
+    key: 'drink',
+    label: 'Drink',
+    type: 'choice',
+    options: ['Cappuccino', 'Flat white', 'Latte', 'Americano', 'Espresso', 'Mocha'],
+  },
   { key: 'spend', label: 'Spent', type: 'number', unit: '€' },
 ]
+
+/** What counts as a coffee when it is mentioned (core/counters.ts). */
+export const COFFEE_WORDS = [
+  ...['coffee', 'kaffee', 'コーヒー', '珈琲'],
+  ...['cappuccino', 'flat white', 'latte', 'americano', 'espresso', 'mocha', 'macchiato', 'cortado'],
+]
+const DRINK_WORDS: [RegExp, string][] = [
+  [/(?:カフェ)?ラテ|カフェオレ|milchkaffee/gi, 'Latte'],
+  [/カプチーノ/g, 'Cappuccino'],
+  [/エスプレッソ/g, 'Espresso'],
+  [/アメリカーノ/g, 'Americano'],
+  [/フラットホワイト/g, 'Flat white'],
+  [/カフェモカ/g, 'Mocha'],
+]
+/** The drinks in a text under the names the app keeps them by. */
+export const drinkNames = (s: string) =>
+  DRINK_WORDS.reduce((t, [word, name]) => t.replace(word, ' ' + name + ' '), s)
 
 /** True when a card belongs to the Coffee module (built-in id 'coffee' or custom titled 'Coffee' in one of the app's languages). */
 export const isCoffeeItem = (it: Item) =>

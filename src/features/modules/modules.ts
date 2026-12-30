@@ -9,6 +9,7 @@ import { filterActivities, groupActivities, toggleFavourite } from '../../core/l
 import {
   allModules,
   builtinModules,
+  counterOf,
   moduleTemplate,
   removeUserModule,
   saveUserModules,
@@ -24,6 +25,7 @@ import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { downloadText, openImport } from '../io/io'
 import { modulesFile } from '../../core/exchange'
+import { openCounter, openCounters } from '../counters/counters'
 import { box, chipRow, closeSheet, openSheet, stepper } from '../sheets/sheet'
 import { tx } from '../settings/lang'
 import { CORE_ID_SET, TYPE_META, coreModules, moduleType } from '../taskMeta'
@@ -194,7 +196,11 @@ export function openModules() {
     '</div>' +
     '<div class="opts"><button class="p" id="mNew">' +
     tx('+ New activity') +
-    '</button>' +
+    '</button><button id="mCnt">' +
+    tx('Things I count') +
+    '<small>' +
+    tx('coffee, water and your own, wherever you mention them') +
+    '</small></button>' +
     '<button id="mOut">' +
     tx('Export activities (.doneby.json)') +
     '<small>' +
@@ -268,6 +274,7 @@ export function openModules() {
     if (await downloadText('doneby modules ' + DATE + '.doneby.json', JSON.stringify(modulesFile(), null, 2)))
       $('mOut').innerHTML = tx('Exported') + ' ' + PX_CHECK
   }
+  $('mCnt').onclick = () => openCounters(openModules)
   $('mIn').onclick = () => openImport()
   $('cx').onclick = closeSheet
 }
@@ -583,6 +590,17 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     '</div><div id="mdL" class="mdf"></div><button type="button" class="addf" id="mdLa">' +
     tx('+ add a link') +
     '</button>' +
+    (isNew
+      ? ''
+      : '<div class="mdSecLab">' +
+        esc(tx('counts by itself')) +
+        '</div><button type="button" class="addf" id="mdCt">' +
+        esc(
+          counterOf(m.id)
+            ? tx('when I mention {words}', { words: counterOf(m.id)!.words!.slice(0, 3).join(', ') })
+            : tx('+ count it when I mention it'),
+        ) +
+        '</button>') +
     '</div></details>' +
     '<div id="mdE" class="iOut" aria-live="polite"></div>' +
     '<div class="opts"><button type="button" class="p" id="mdSave">' +
@@ -799,6 +817,8 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
   }
   drawFields()
   drawLinks()
+  const ct = document.getElementById('mdCt')
+  if (ct) ct.onclick = () => openCounter(m.id, () => openModule(m.id, opts))
   $('mdFa').onclick = () => {
     m.fields!.push({ key: '', label: '', type: 'text' })
     drawFields()

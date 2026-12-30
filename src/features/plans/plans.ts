@@ -90,7 +90,7 @@ function replaceTodayWith(plan: SavedPlan) {
   askStartSoon()
   const d = D(),
     vd = viewDate(),
-    keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
+    keep = { coffee: d.coffee, ...(d.taps ? { taps: d.taps } : {}), wrap: d.wrap, brief: d.brief }
   S.day = Object.assign({ date: vd }, keep) as Day
   if (plan.gap != null) S.day.gap = plan.gap
   const used = new Set<string>()

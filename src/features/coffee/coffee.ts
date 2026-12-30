@@ -1,99 +1,39 @@
-// The legacy coffee log widget (Coffee is now a module with cups/where/spend details; Day.coffee stays readable).
+// Logging a coffee by hand: at home or at one of the cafés, which have their prices. What is counted, and where it shows,
+// is features/counters.
 import type { Cafe, Cup, Day } from '../../core/types'
 import { DRINKS } from '../../core/content'
 import { syncCoffeeLeaf } from '../../core/coffee'
-import { moduleIdOf } from '../../core/modules'
+import { coffeeCsv } from '../../core/csv'
+import { eventsNow } from '../../core/events'
 import { D, DATE } from '../../core/plan'
 import { S } from '../../core/state'
 import { listDays, save, saveSet } from '../../core/store'
-import { eur, hm } from '../../core/time'
+import { eur } from '../../core/time'
 import { $, esc } from '../../core/util'
-import { countUp, flipTo } from '../../fx/text'
+import { renderCounters } from '../counters/counters'
 import { render } from '../render'
 import { bindPressGroup, box, closeSheet, openSheet } from '../sheets/sheet'
 import { tx } from '../settings/lang'
 
-/* coffee */
-export function renderCoffee(pop?: boolean) {
-  const d = D(),
-    n = d.coffee.length,
-    spent = d.coffee.reduce((a, c) => a + (c.p || 0), 0)
-  // Coffee is a module now; keep the legacy widget visible only when enabled in Settings or when today has legacy cups.
-  $('cofSec').hidden = (S.set.widgets || {}).coffee !== true && n === 0
-  const b = $('cofN')
-  if (b.textContent !== String(n)) {
-    if (pop && b.textContent.length === String(n).length) flipTo(b, String(n))
-    else b.textContent = String(n)
-  }
-  if (!$('cofE')) $('cofMeta').innerHTML = '<b id="cofE"></b>' + tx('today')
-  const ce = $('cofE')
-  if (ce.dataset.v !== String(spent)) {
-    if (pop && ce.textContent) countUp(ce, spent)
-    else {
-      ce.textContent = eur(spent)
-      ce.dataset.v = String(spent)
-    }
-  }
-  const lc = S.set.cafes.find(c => c.n === S.set.lastCafe && c.n !== 'Home')
-  $('cCafe').innerHTML =
-    tx('Café') + '<small>' + (lc ? esc(lc.n) + ' · ' + eur(lc.p) : tx('pick a café')) + '</small>'
-  const sig = JSON.stringify(d.coffee)
-  if ($('cups').dataset.sig === sig) return
-  $('cups').dataset.sig = sig
-  $('cups').innerHTML = d.coffee
-    .map(
-      (c, i) =>
-        '<div class="cup"><span>' +
-        hm(c.t) +
-        '</span><span class="w">' +
-        esc(c.w) +
-        (c.dr && c.dr !== 'Cappuccino' && c.w !== 'Home' ? ' · ' + esc(c.dr) : '') +
-        '</span><span>' +
-        (c.p ? eur(c.p) : 'free') +
-        '</span><button data-i="' +
-        i +
-        '" aria-label="' +
-        tx('Remove this cup') +
-        '">✕</button></div>',
-    )
-    .join('')
-  $('cups')
-    .querySelectorAll<HTMLElement>('button')
-    .forEach(
-      x =>
-        (x.onclick = () => {
-          const row = x.closest('.cup'),
-            go = () => {
-              D().coffee.splice(+x.dataset.i!, 1)
-              const synced = syncCoffeeLeaf(D(), true)
-              save()
-              if (synced) render()
-              else renderCoffee(true)
-            }
-          if (S.RM) go()
-          else
-            row!.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(30px)' }], {
-              duration: 200,
-            }).onfinish = go
-        }),
-    )
+/** Take a cup off the log again. */
+export function dropCup(at: number) {
+  D().coffee.splice(at, 1)
+  const synced = syncCoffeeLeaf(D(), true)
+  save()
+  if (synced) render()
 }
-export function logCup(c: Cup, btn?: HTMLElement) {
+export function logCup(c: Cup) {
   D().coffee.push(c)
   const synced = syncCoffeeLeaf(D(), true)
   save()
   if (synced) render()
-  renderCoffee(true)
+  renderCounters(true)
+  const btn = document.querySelector<HTMLElement>('.cnt[data-id=coffee] .cntP')
   if (!S.RM && btn) {
     const f = document.createElement('span')
     f.className = 'plus1'
     f.textContent = '+1'
-    const card = btn.closest('.card')!,
-      r = btn.getBoundingClientRect(),
-      cr = card.getBoundingClientRect()
-    f.style.left = r.left - cr.left + r.width / 2 + 'px'
-    f.style.top = r.top - cr.top + 'px'
-    card.appendChild(f)
+    btn.append(f)
     setTimeout(() => f.remove(), 950)
   }
   try {
@@ -106,8 +46,14 @@ export function openCafePick() {
     drink = 'Cappuccino'
   box.innerHTML =
     '<h4>' +
-    tx('Café coffee') +
-    '</h4><div class="cl" id="cl">' +
+    tx('Coffee') +
+    '</h4><button type="button" class="cofHome" id="cHome">' +
+    tx('Home coffee') +
+    '<small>' +
+    tx('free') +
+    '</small></button><div class="lab">' +
+    tx('or at a café') +
+    '</div><div class="cl" id="cl">' +
     cafes
       .map(
         c =>
@@ -154,19 +100,24 @@ export function openCafePick() {
   bindPressGroup('#dk button', b => {
     drink = b.dataset.v!
   })
-  $('newC').onclick = openNewCafe
+  $('cHome').onclick = () => {
+    closeSheet()
+    logCup({ t: Date.now(), w: 'Home', dr: tx('Home coffee'), p: 0 })
+  }
+  $('newC').onclick = () => openNewCafe()
   $('logC').onclick = () => {
     if (!sel) return
     const p = Math.max(0, parseFloat($('pr').value) || 0)
     S.set.lastCafe = sel.n
     saveSet()
     closeSheet()
-    logCup({ t: Date.now(), w: sel.n, dr: drink, p }, $('cCafe'))
+    logCup({ t: Date.now(), w: sel.n, dr: drink, p })
   }
   $('cx').onclick = closeSheet
   openSheet()
 }
-function openNewCafe() {
+/** Add a café, or take one off the list. */
+export function openNewCafe(back: () => void = openCafePick) {
   box.innerHTML =
     '<h4>' +
     tx('New café') +
@@ -206,19 +157,17 @@ function openNewCafe() {
     else S.set.cafes.push({ n, p })
     S.set.lastCafe = ex ? ex.n : n
     saveSet()
-    renderCoffee(false)
-    openCafePick()
+    back()
   }
   box.querySelectorAll<HTMLElement>('#kR button').forEach(
     b =>
       (b.onclick = () => {
         S.set.cafes = S.set.cafes.filter(c => c.n !== b.dataset.n)
         saveSet()
-        renderCoffee(false)
-        openNewCafe()
+        openNewCafe(back)
       }),
   )
-  $('cx').onclick = openCafePick
+  $('cx').onclick = back
 }
 export async function coffeeCSV() {
   const byDate = new Map<string, Day>(listDays().map(x => [x.date, x]))
@@ -232,32 +181,5 @@ export async function coffeeCSV() {
       })
     } catch (e) {}
   }
-  const rows = [['date', 'time', 'cafe', 'drink', 'price_eur']]
-  ;[...byDate.values()]
-    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
-    .forEach(x => {
-      const day = x.date === DATE ? D() : x
-      if (day.coffee && day.coffee.length) {
-        day.coffee.forEach(c =>
-          rows.push([day.date, hm(c.t), c.w, c.dr || 'Cappuccino', (c.p || 0).toFixed(2)]),
-        )
-        return
-      }
-      // days tracked through the Coffee module (no legacy Day.coffee entries)
-      day.items?.forEach(it => {
-        if (it.status === 'dropped' || moduleIdOf(it) !== 'coffee') return
-        const cups = Number(it.values?.cups || 0)
-        if (!cups) return
-        const where = String(it.values?.where || 'Coffee module')
-        const spend = Number(it.values?.spend || 0)
-        const each = cups > 0 && spend > 0 ? spend / cups : 0
-        const t = it.doneAt ? hm(it.doneAt) : ''
-        for (let i = 0; i < cups; i++) rows.push([day.date, t, where, 'Coffee', each.toFixed(2)])
-      })
-    })
-  return rows
-    .map(r =>
-      r.map(v => (/[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v)).join(','),
-    )
-    .join('\n')
+  return coffeeCsv([...byDate.values()], eventsNow()).replace(/^\uFEFF/, '')
 }

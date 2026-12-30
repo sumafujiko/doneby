@@ -34,8 +34,9 @@ export function pickPart(allDays: Day[], allEvents: DayEvent[], p: Part): Picked
         date: d.date,
         items: d.items.filter(i => !i.draft && has(d.date, i.id)),
         coffee: p.coffee ? d.coffee || [] : [],
+        ...(!p.coffee && d.taps?.some(x => x.id === one) ? { taps: d.taps.filter(x => x.id === one) } : {}),
       }))
-      .filter(d => d.items.length || d.coffee.length),
+      .filter(d => d.items.length || d.coffee.length || d.taps?.length),
     events: events.filter(e =>
       e.itemId ? has(e.date, e.itemId) : p.coffee && (e.type === 'coffee' || e.data?.of === 'coffee'),
     ),

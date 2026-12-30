@@ -1,7 +1,7 @@
 // A full backup (kind "all"): what it holds, how it differs from this device, and putting the two together.
 // Nothing on the device is ever thrown away: saved plans, groups and activities only here stay in either case.
 import { cleanDay, same } from './apply'
-import { cupKey } from './deleted'
+import { cupKey, tapKey } from './deleted'
 import type { DonebyFile, Module } from './format'
 import { checkFile } from './format'
 import type { Day, Settings } from './types'
@@ -60,12 +60,23 @@ const cleanMods = (mods: unknown): Module[] => checkFile({ doneby: 2, modules: m
 
 /** A day nobody has put anything on. */
 export const isBlankDay = (d: Day | undefined | null) =>
-  !d || (!d.items.some(i => !i.draft) && !d.coffee?.length && !d.wrap && !d.startedAt && !d.wokeAt)
+  !d ||
+  (!d.items.some(i => !i.draft) &&
+    !d.coffee?.length &&
+    !d.taps?.length &&
+    !d.wrap &&
+    !d.startedAt &&
+    !d.wokeAt)
 
 /** A day without the marks of an earlier deletion: they don't make it a different day. */
 const bare = (d: Day): Day => {
   const off = <T extends { since?: number }>({ since: _s, ...x }: T) => x as unknown as T
-  return off({ ...d, items: d.items.map(off), coffee: (d.coffee || []).map(off) })
+  return off({
+    ...d,
+    items: d.items.map(off),
+    coffee: (d.coffee || []).map(off),
+    ...(d.taps ? { taps: d.taps.map(off) } : {}),
+  })
 }
 
 export function compareBackup(b: Backup, days: Day[], set: Settings): BackupDiff {
@@ -76,8 +87,14 @@ export function compareBackup(b: Backup, days: Day[], set: Settings): BackupDiff
     if (isBlankDay(h)) out.added.push(d)
     else if (b.part) {
       const ids = new Set(h!.items.map(i => i.id)),
-        cups = new Set((h!.coffee || []).map(cupKey))
-      if (d.items.every(i => ids.has(i.id)) && d.coffee.every(c => cups.has(cupKey(c)))) out.same++
+        cups = new Set((h!.coffee || []).map(cupKey)),
+        taps = new Set((h!.taps || []).map(tapKey))
+      if (
+        d.items.every(i => ids.has(i.id)) &&
+        d.coffee.every(c => cups.has(cupKey(c))) &&
+        (d.taps || []).every(x => taps.has(tapKey(x)))
+      )
+        out.same++
       else out.added.push(joinDay(h!, d))
     } else if (same(bare(d), bare(cleanDay(h)!))) out.same++
     else out.differ.push(d)
@@ -98,7 +115,8 @@ export function joinDay(now: Day, was: Day): Day {
       items[at] = { ...items[at], tag: it.tag, tagUrl: it.tagUrl, tagId: it.tagId }
   })
   for (const c of was.coffee || []) if (!had.has(cupKey(c))) cups.push(c)
-  return { ...was, ...now, items, coffee: cups.sort((a, b) => a.t - b.t) }
+  const taps = union(now.taps, was.taps, tapKey)?.sort((a, b) => a.t - b.t)
+  return { ...was, ...now, items, coffee: cups.sort((a, b) => a.t - b.t), ...(taps ? { taps } : {}) }
 }
 /** Two lists as one: `first` wins where both have the same entry. */
 function union<T>(first: T[] | undefined, second: T[] | undefined, key: (x: T) => string): T[] | undefined {

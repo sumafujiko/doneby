@@ -4,10 +4,10 @@ import assert from 'node:assert/strict'
 import type { Day } from '../src/core/types.ts'
 import { COFFEE_FIELDS, coffeeValuesFromCups, isCoffeeItem, syncCoffeeLeaf } from '../src/core/coffee.ts'
 
-test('coffee module fields include cups count, where, and spend', () => {
+test('coffee module fields include cups count, where, drink and spend', () => {
   assert.deepEqual(
     COFFEE_FIELDS.map(f => f.key),
-    ['cups', 'where', 'spend'],
+    ['cups', 'where', 'drink', 'spend'],
   )
   assert.equal(COFFEE_FIELDS[0].type, 'number')
   assert.equal(COFFEE_FIELDS[0].unit, 'cups')

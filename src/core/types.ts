@@ -95,6 +95,8 @@ export interface Item {
   doneAbout?: DayPart
   /** its importance was guessed by an AI; a tap settles it */
   prioGuess?: boolean
+  /** what it counts as, put right by hand: activity id → how many, with details (core/counters.ts) */
+  counted?: Record<string, { n: number; values?: Record<string, Value> }>
   /** added again after something here was deleted, UTC ms (core/deleted.ts) */
   since?: number
 }
@@ -108,10 +110,21 @@ export interface Cup {
   since?: number
 }
 
+/** One tap on the + of something that is counted (core/counters.ts); coffees are cups. `id` is its activity. */
+export interface Tap {
+  t: number
+  id: string
+  n?: number
+  values?: Record<string, Value>
+  /** see Item.since */
+  since?: number
+}
+
 export interface Day {
   date: string
   items: Item[]
   coffee: Cup[]
+  taps?: Tap[]
   wrap?: { raw?: string; tidy?: string; note?: string }
   brief?: { note?: string }
   gap?: number

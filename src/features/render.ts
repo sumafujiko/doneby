@@ -3,7 +3,7 @@ import { D, LIVE_DATE, cur, isViewingPast, isViewingToday, keepChrono, tid } fro
 import { S, isListTab } from '../core/state'
 import { save, writeTimer } from '../core/store'
 import { $ } from '../core/util'
-import { renderCoffee } from './coffee/coffee'
+import { renderCounters } from './counters/counters'
 import { renderHead } from './head/head'
 import { listening } from './notes/notes'
 import { renderNow } from './now/now'
@@ -50,7 +50,7 @@ function drawAll() {
   renderMode()
   renderHead()
   renderNow()
-  renderCoffee(false)
+  renderCounters()
   drawTree()
   S.scanNext = false
   renderPlist()
@@ -63,7 +63,5 @@ function drawAll() {
   tidyEl.hidden = !t
   tidyEl.readOnly = past
   if (document.activeElement !== tidyEl) tidyEl.value = t || ''
-  ;($('cHome') as HTMLButtonElement).disabled = past
-  ;($('cCafe') as HTMLButtonElement).disabled = past
   syncHints()
 }

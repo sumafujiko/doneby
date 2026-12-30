@@ -5,7 +5,7 @@
 import { AVATARS, avatarSVG, effectiveAvatarId } from '../../core/avatars'
 import { GAPS, RESTS, STARTER } from '../../core/content'
 import { LANGS, type Lang } from '../../core/i18n'
-import { moduleIdOf, valueText } from '../../core/modules'
+import { countedOn, counters, moduleIdOf, valueText } from '../../core/modules'
 import { D, DATE, fromTpl, gap, isRep, liveDay, restDef, title, viewDate } from '../../core/plan'
 import { itemToTemplate } from '../../core/plans'
 import { S } from '../../core/state'
@@ -21,7 +21,7 @@ import { tileArt, type TileArt } from '../../fx/tileArt'
 import { slideIn } from '../../fx/slide'
 import { SOUND_PACKS, activeSoundPack, playTaskDoneSound } from '../../fx/sound'
 import { clockAttrs } from '../clock'
-import { coffeeCSV } from '../coffee/coffee'
+import { detailText, openCounters } from '../counters/counters'
 import { mountData, unmountData } from '../data/data'
 import { copyPlanningPrompt, copyTodayForAI, openImport } from '../io/io'
 import { addInside } from '../levels'
@@ -99,7 +99,7 @@ const isPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width
 function replaceToday(items?: Item[]) {
   if (S.drafting || viewDate() !== DATE) switchViewDate(DATE)
   const d = D(),
-    keep = { coffee: d.coffee, wrap: d.wrap, brief: d.brief }
+    keep = { coffee: d.coffee, ...(d.taps ? { taps: d.taps } : {}), wrap: d.wrap, brief: d.brief }
   S.day = Object.assign({ date: DATE, v3: 1, v4: 1 }, keep) as Day
   if (items) S.day.items = items
   stopTimer()
@@ -279,7 +279,6 @@ function lookHTML() {
 }
 
 function dayHTML() {
-  const w = S.set.widgets || {}
   const time = (id: string, art: TileArt, text: string, v?: string) =>
     '<label class="tlBtn setTime"><span class="tlArt" aria-hidden="true">' +
     tileArt(art) +
@@ -344,8 +343,6 @@ function dayHTML() {
         ) +
         toggleTile('wW', 'wake', S.set.wake !== false, tx('Track my wake-up time')) +
         toggleTile('wN', 'dusk', S.set.sky !== false, tx('Darken tasks after sunset')) +
-        toggleTile('wL', 'link', w.links !== false, tx('Reading links')) +
-        toggleTile('wC', 'coffee', w.coffee === true, tx('Coffee counter')) +
         '</div>',
       true,
     )
@@ -384,6 +381,12 @@ function plansHTML(d: Day) {
           tx('days and bundles of tasks to use again'),
         ),
         tileInfo('mMods', 'acts', tx('My activities'), tx('length, sets, size, details to track, links')),
+        tileInfo(
+          'mCount',
+          'coffee',
+          tx('Things I count'),
+          tx('coffee, water and your own, wherever you mention them'),
+        ),
         tileInfo('mSave', 'usual', tx('Save today as my usual day'), tx('one tap away on an empty day')),
       ),
     ) +
@@ -410,7 +413,6 @@ function dataSectionHTML() {
       stack(
         tileInfo('mAI', 'robot', tx('Copy today for an AI'), tx('to talk about how it went')),
         tileInfo('mMd', 'text', tx('Copy today as text'), tx('to paste into a note or a message')),
-        (S.set.widgets || {}).coffee === true ? tile('mCsv', 'coffee', tx('Copy the coffee log')) : '',
       ),
     ) +
     grp(
@@ -536,21 +538,8 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
 
   if (sec === 'day') {
     const get = <T extends HTMLElement = HTMLElement>(id: string) => byId<T>(root, id)!
-    const tg = (id: string, k: 'coffee' | 'links') => {
-      const btn = get(id)
-      btn.onclick = () => {
-        S.set.widgets = Object.assign({ coffee: false, links: true }, S.set.widgets)
-        S.set.widgets[k] = !S.set.widgets[k]
-        btn.setAttribute('aria-pressed', String(S.set.widgets[k]))
-        applyTheme()
-        saveSet()
-        $('now').dataset.key = ''
-      }
-    }
-    tg('wC', 'coffee')
     get('wNt').dataset.notify = ''
     get('wNt').onclick = () => void toggleNotify()
-    tg('wL', 'links')
     bindPressGroup(
       '#gG button',
       b => {
@@ -664,6 +653,8 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
     if (mImp) mImp.onclick = () => openImport()
     const mMods = byId(root, 'mMods')
     if (mMods) mMods.onclick = () => openModules()
+    const mCount = byId(root, 'mCount')
+    if (mCount) mCount.onclick = () => openCounters()
     const mPlans = byId(root, 'mPlans')
     if (mPlans) mPlans.onclick = () => openPlans()
     return
@@ -681,21 +672,6 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
         try {
           await navigator.clipboard.writeText(md())
           buttonSays(mMd, esc(tx('Copied')) + ' ' + PX_CHECK)
-        } catch {}
-      }
-    const mCsv = byId(root, 'mCsv')
-    if (mCsv)
-      mCsv.onclick = async () => {
-        const csv = await coffeeCSV()
-        if (S.dl) {
-          try {
-            await S.dl.save({ filename: 'coffee log.csv', data: csv })
-            return
-          } catch {}
-        }
-        try {
-          await navigator.clipboard.writeText(csv)
-          buttonSays(mCsv, esc(tx('Copied')) + ' ' + PX_CHECK)
         } catch {}
       }
     const mTour = byId(root, 'mTour')
@@ -972,21 +948,10 @@ export function md(d: Day = liveDay()) {
     )
     L.push('')
   }
-  if (d.coffee.length) {
-    const s = d.coffee.reduce((a, c) => a + (c.p || 0), 0)
-    L.push(
-      '## Coffee',
-      '',
-      d.coffee.length +
-        ' cups' +
-        (s ? ' · ' + eur(s) : '') +
-        ': ' +
-        d.coffee.map(c => hm(c.t) + ' ' + c.w + (c.dr && c.w !== 'Home' ? ' (' + c.dr + ')' : '')).join(', '),
-      '',
-    )
-  } else {
-    const cl = it.find(i => i.status !== 'dropped' && moduleIdOf(i) === 'coffee' && i.values?.cups)
-    if (cl) L.push('## Coffee', '', valueText(cl), '')
+  for (const m of counters()) {
+    const c = countedOn(d, m)
+    if (c.n)
+      L.push('## ' + m.name, '', [String(c.n), detailText(m, c.values)].filter(Boolean).join(' · '), '')
   }
   if (d.wrap && (d.wrap.tidy || d.wrap.raw)) L.push('## Note', '', (d.wrap.tidy || d.wrap.raw)!, '')
   return L.join('\n')

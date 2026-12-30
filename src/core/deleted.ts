@@ -6,7 +6,7 @@
 import type { DayEvent } from './events'
 import { moduleIdOf } from './modules'
 import { entryId, eventTagIds, itemTagId } from './tags'
-import type { Cup, Day, Item, Settings, TagEntry } from './types'
+import type { Cup, Day, Item, Settings, TagEntry, Tap } from './types'
 
 /**
  * What is deleted → when (UTC ms). The keys: `all`, `day:2026-05-01`, `item:2026-05-01|<task id>`,
@@ -95,6 +95,10 @@ export function cleaner(marks: Marks, known: Data): Cleaner {
     const t = max(marks.all, marks['day:' + date], marks.coffee)
     return !t || (c.since || 0) > t || c.t > t
   }
+  const tapStays = (date: string, x: Tap) => {
+    const t = max(marks.all, marks['day:' + date], marks['act:' + x.id])
+    return !t || (x.since || 0) > t || x.t > t
+  }
   const eventStays = (e: DayEvent) => {
     const t = e.itemId
       ? taskMark(e.date, e.itemId)
@@ -126,19 +130,21 @@ export function cleaner(marks: Marks, known: Data): Cleaner {
         untag,
       ),
       cups = only(d.coffee || [], c => cupStays(d.date, c)),
+      taps = d.taps && only(d.taps, x => tapStays(d.date, x)),
       t = max(marks.all, marks['day:' + d.date])
     if (t && !((d.since || 0) > t))
       // the day itself is gone; what was put on it afterwards is kept
-      return items.length || cups.length
+      return items.length || cups.length || taps?.length
         ? {
             date: d.date,
             items,
             coffee: cups,
+            ...(taps?.length ? { taps } : {}),
             since: t + 1,
             ...((d.startedAt || 0) > t ? { startedAt: d.startedAt } : {}),
           }
         : null
-    if (items === old && cups === (d.coffee || cups)) return d
+    if (items === old && cups === (d.coffee || cups) && taps === d.taps) return d
     const has = new Set(items.map(i => i.id)),
       had = new Set(old.map(i => i.id))
     return {
@@ -148,6 +154,7 @@ export function cleaner(marks: Marks, known: Data): Cleaner {
         it.parent && had.has(it.parent) && !has.has(it.parent) ? { ...it, parent: undefined } : it,
       ),
       coffee: cups,
+      ...(taps ? { taps } : {}),
     }
   }
   const tags = (s: Settings): Settings => {
@@ -195,6 +202,7 @@ export function cleaner(marks: Marks, known: Data): Cleaner {
 export function stampNew(marks: Marks, was: Day | null, now: Day, at: number): Day {
   if (!Object.keys(marks).length) return now
   const cups = new Map((was?.coffee || []).map(c => [cupKey(c), c])),
+    taps = new Map((was?.taps || []).map(x => [tapKey(x), x])),
     items = new Map((was?.items || []).map(i => [i.id, i])),
     dayMark = max(marks.all, marks['day:' + now.date])
   const stamp = <T extends { since?: number }>(x: T, old: T | undefined | null, mark: number): T => {
@@ -215,12 +223,17 @@ export function stampNew(marks: Marks, was: Day | null, now: Day, at: number): D
       ...(now.coffee
         ? { coffee: now.coffee.map(c => stamp(c, cups.get(cupKey(c)), max(dayMark, marks.coffee))) }
         : {}),
+      ...(now.taps
+        ? { taps: now.taps.map(x => stamp(x, taps.get(tapKey(x)), max(dayMark, marks['act:' + x.id]))) }
+        : {}),
     },
     was,
     dayMark,
   )
 }
 export const cupKey = (c: Cup) => `${c.t}|${c.w}|${c.dr || ''}|${c.p || 0}`
+
+export const tapKey = (x: Tap) => `${x.t}|${x.id}`
 
 export interface Pieces {
   days: Day[]
@@ -258,7 +271,12 @@ export function keepAnyway(marks: Marks, p: Pieces, at: number): Pieces {
       ]),
     )
   const day = (d: Day): Day =>
-    since({ ...d, items: d.items.map(item), ...(d.coffee ? { coffee: d.coffee.map(since) } : {}) })
+    since({
+      ...d,
+      items: d.items.map(item),
+      ...(d.coffee ? { coffee: d.coffee.map(since) } : {}),
+      ...(d.taps ? { taps: d.taps.map(since) } : {}),
+    })
   return {
     days: p.days.map(day),
     events: p.events.map(event),

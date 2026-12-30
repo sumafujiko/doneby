@@ -32,7 +32,7 @@ import { DELETED_KEY } from '../../core/deleted'
 import { classifyKey, shouldReloadOnStorageEvent } from '../../core/syncMerge'
 import { hm } from '../../core/time'
 import { esc } from '../../core/util'
-import { renderCoffee } from '../coffee/coffee'
+import { renderCounters } from '../counters/counters'
 import { downloadText } from '../io/io'
 import { render } from '../render'
 import { curLang } from '../settings/lang'
@@ -270,7 +270,7 @@ function refreshAppFromStorage(fromOtherTab = false) {
   const listEl = document.getElementById('list')
   if (listEl) listEl.innerHTML = ''
   render()
-  renderCoffee(false)
+  renderCounters()
 }
 
 function makeDevice(): SyncDevice {

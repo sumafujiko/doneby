@@ -45,6 +45,10 @@ export interface Module {
   smaller?: { name: string; minutes: number } // offered when skipping
   links?: { name: string; url: string }[]
   fields?: Field[]
+  /** it is counted wherever one of these is mentioned (core/counters.ts); an empty list turns that off */
+  words?: string[]
+  /** keep its + button on the day */
+  button?: boolean
   /** written by exports for activities that ship with the app: read, but never saved */
   builtin?: boolean
 }
@@ -459,6 +463,8 @@ export const MODULE_KEYS = [
   'smaller',
   'links',
   'fields',
+  'words',
+  'button',
   'builtin',
 ]
 const MODULE_ALIAS: Record<string, string> = {
@@ -753,6 +759,12 @@ function checkModule(raw: unknown, n: number, notes: Note[]): Module | null {
     if (ok.length < src.fields.length) r.drop('fields')
     if (ok.length) out.fields = ok
   }
+  if (Array.isArray(src.words)) {
+    const ok = [...new Set(src.words.flatMap(w => text(w, 60) ?? []))].slice(0, 60)
+    if (ok.length || !src.words.length) out.words = ok
+    else r.drop('words')
+  } else if (src.words != null) r.drop('words')
+  if (typeof src.button === 'boolean') out.button = src.button
   if (src.builtin === true) out.builtin = true
   if (unused.length)
     notes.push({

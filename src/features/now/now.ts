@@ -1292,19 +1292,15 @@ function toggleNow() {
   renderNow()
   $('nowT')?.focus()
 }
-/** Quick links on the card: from the user's module if they changed it, else the built-in ones. */
-const linksOf = (c: Item): { links?: [string, string][]; custom: boolean } => {
-  const um = userModule(moduleIdOf(c))
-  if (um)
-    return {
-      links: um.links?.filter(l => /^https?:\/\//i.test(l.url)).map(l => [l.name, l.url]),
-      custom: true,
-    }
-  return { links: KIT[c.k] || (moduleIdOf(c) === 'read' ? KIT.read : undefined), custom: false }
+/** The links of the task's activity: as the user changed them, else the ones it ships with. */
+const linksOf = (c: Item): [string, string][] => {
+  const id = moduleIdOf(c),
+    um = userModule(id)
+  if (um) return (um.links || []).filter(l => /^https?:\/\//i.test(l.url)).map(l => [l.name, l.url])
+  return KIT[c.k] || KIT[id] || []
 }
 const kitEntries = (c: Item): { t: string; u?: string; isTag?: boolean }[] => {
-  const { links: ml, custom } = linksOf(c)
-  const own = custom || (S.set.widgets || {}).links !== false ? ml || [] : []
+  const own = linksOf(c)
   const curTag = tagOf(S.set.tags, c)
   const modId = moduleIdOf(c)
   const key = tagKey(c, title(c))

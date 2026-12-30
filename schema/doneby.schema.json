@@ -194,6 +194,17 @@
             "$ref": "#/$defs/field"
           }
         },
+        "words": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "It is counted wherever one of these words is mentioned: in a task's name, note, tag or steps. An empty list turns that off."
+        },
+        "button": {
+          "type": "boolean",
+          "description": "Keep its + button on the day."
+        },
         "type": {
           "$ref": "#/$defs/taskType"
         },

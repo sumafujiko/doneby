@@ -1,0 +1,270 @@
+/* Things that count themselves: rows on the day, in a task's sheet, and the sheet that says what counts. */
+@layer base {
+  .cntRows,
+  .cntList,
+  .cntIns {
+    display: grid;
+    gap: 6px;
+  }
+  .cnt {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .cntRow,
+  .cntIn {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 8px 14px;
+    background: none;
+    text-align: left;
+  }
+  .cntIn {
+    width: 100%;
+    min-height: 52px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .cntIns {
+    margin: 10px 0;
+  }
+  .cntIc {
+    font-size: 22px;
+    text-align: center;
+  }
+  h4 .cntIc {
+    font-size: inherit;
+  }
+  .cntT {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .cntT b {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+  .cntT small {
+    font:
+      13px/1.35 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+    overflow-wrap: anywhere;
+  }
+  .cntIn i {
+    font:
+      700 20px/1 'Space Mono',
+      monospace;
+    color: var(--acc-ink);
+  }
+  .cntN {
+    font:
+      900 40px/1 Doto,
+      'Space Mono',
+      monospace;
+  }
+  .cntP {
+    position: relative;
+    width: 64px;
+    min-height: 64px;
+    padding: 0;
+    border-left: 1px solid var(--line);
+    background: var(--acc2);
+    color: var(--acc-ink);
+    font:
+      700 26px/1 'Space Mono',
+      monospace;
+  }
+  .cntP:is(:hover, :focus-visible) {
+    background: var(--acc);
+    color: var(--on);
+  }
+  /* one day's count */
+  .cntBig {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .cntBig b {
+    font:
+      900 72px/0.9 Doto,
+      'Space Mono',
+      monospace;
+  }
+  .cntBig span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .cntHits {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .cntHit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    background: var(--sf2);
+  }
+  .cntH {
+    display: grid;
+    gap: 2px;
+    min-height: 48px;
+    padding: 6px 12px;
+    background: none;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .cntH:disabled {
+    opacity: 1;
+    color: var(--ink);
+  }
+  .cntH small {
+    font:
+      13px/1.35 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+  }
+  .cntH small:empty {
+    display: none;
+  }
+  .cntX {
+    width: 48px;
+    padding: 0;
+    background: none;
+    color: var(--mut);
+  }
+  .cntStep {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) 72px;
+    align-items: center;
+    margin-bottom: 14px;
+    background: var(--sf2);
+  }
+  .cntStep button {
+    min-height: 72px;
+    background: var(--acc2);
+    color: var(--acc-ink);
+    font:
+      700 28px/1 'Space Mono',
+      monospace;
+  }
+  .cntStep output {
+    text-align: center;
+    font:
+      900 48px/1 Doto,
+      'Space Mono',
+      monospace;
+  }
+  /* what counts */
+  .cntReady {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 6px;
+  }
+  .cntReady button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 6px 12px;
+    border: 1px dashed var(--mut);
+    background: none;
+    text-align: left;
+  }
+  .cntReady span {
+    font-size: 20px;
+  }
+  .cntIcons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .cntIcons button {
+    min-height: 44px;
+    padding: 0;
+    background: var(--sf2);
+    font-size: 20px;
+  }
+  .cntWords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .cntWords span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding-left: 12px;
+    background: var(--sf2);
+    overflow-wrap: anywhere;
+  }
+  .cntWords button {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    background: none;
+    color: var(--mut);
+  }
+  #cnF {
+    margin-bottom: 6px;
+  }
+  #cnF small {
+    opacity: 0.75;
+  }
+  .cntTry input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      16px 'Space Grotesk',
+      sans-serif;
+  }
+  .cntTry #cnO {
+    margin: 0 0 12px;
+    padding: 12px;
+    background: var(--acc2);
+    color: var(--ink);
+    font:
+      700 15px/1.4 'Space Mono',
+      monospace;
+    overflow-wrap: anywhere;
+  }
+  .cntTry #cnO.no {
+    background: var(--sf2);
+    color: var(--mut);
+  }
+  .cntKeep {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    margin-bottom: 12px;
+    background: none;
+    text-align: left;
+  }
+  .cntKeep i {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--ink);
+  }
+  .cntKeep[aria-pressed='false'] i > * {
+    visibility: hidden;
+  }
+  .cntKeep[aria-pressed='true'] i {
+    background: var(--ink);
+    color: var(--bg);
+  }
+}

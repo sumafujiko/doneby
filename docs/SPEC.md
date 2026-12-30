@@ -171,9 +171,14 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 
 **Accent colours** (done/by only): Red, Mono, Blue, Violet, Green, Amber, Pink, Cyan, each in light, dark or system.
 
-**Widgets** (Settings toggles):
-- **Coffee** counter: home coffee is free and cafés are user-defined with prices. It shows a count plus a € total that counts up.
-- **Reading links:** quick links on the Reading card. Off by default.
+**Things that count themselves** (`core/counters.ts`, `features/counters`):
+
+- An activity with `words` (coffee ships with them) is counted wherever one of its words is mentioned: a task's name, note, tag, details or steps, or tonight's notes. "Walk with 2 coffees at Testbar 7€" is two coffees, with where and how much. "No coffee", "coffee beans" or "matcha latte" are not. English, Japanese and German.
+- A mention is read from the text each time and never saved, so changing the text changes the count. Only a correction made by hand is saved (`Item.counted`). A task counts once it is done, a step once it is ticked.
+- Nothing counts twice: a cup logged during a task that mentions one is that one, a coffee task filled in from the log is the log, and tonight's notes only add what nothing else said (what they say about tomorrow is left out).
+- *counted today* on Play and Edit has a row for each one with something today or with its + kept on the day. The + logs one: a coffee asks where (`Day.coffee`, home is free, cafés have their prices), anything else counts at once (`Day.taps`). A tap on the row shows where each came from.
+- **Things I count** (Settings → Plans, and My activities): add a ready one (water, tea, sweets…) with one tap, or make your own: a name, the words, what else to remember, and a line to try it on.
+- The older switches `Settings.widgets` are no longer shown. `widgets.coffee` still keeps the coffee + on the day until coffee's own setting is changed. Reading's links are the links of the Reading activity, always on its card, and changed there.
 
 **Notes for tonight** (a voice note tidied into bullets) is hidden for now and will come back later.
 
