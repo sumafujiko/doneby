@@ -14,6 +14,7 @@ import {
   isPlay,
   isViewingToday,
   project,
+  title,
   tomorrowDate,
   viewDate,
   wokeOf,
@@ -29,17 +30,20 @@ import {
   afterRange,
   computeDayScaleLayout,
   computeOverviewLayout,
+  dayPpm,
   dayWakeBedBounds,
   dayWindowBounds,
+  withinDay,
 } from '../../core/timeline'
 import { esc } from '../../core/util'
 import { render } from '../render'
 import { t, tx } from '../settings/lang'
+import { sheet } from '../sheets/sheet'
 import { resetDayNavPull, shouldShowNowMarker, syncDayNav } from './dayNav'
 import { quick } from './motion'
 import { isPhone } from './dom'
 import { renderEdge, renderFinishCut, renderFreeBands, renderTicks } from './edges'
-import { cleanScale, placesOf } from './places'
+import { cleanScale, clockScale, placesOf } from './places'
 import { layFree, openWindows, renderDoneWash } from './washes'
 import {
   EDGE_PPM,
@@ -112,9 +116,9 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up', pulled = fa
 export const goToTomorrow = () => navigateDay(tomorrowDate(), 'down')
 export const goToToday = () => navigateDay(LIVE_DATE, LIVE_DATE > viewDate() ? 'down' : 'up')
 
-/** On phones the leaves of Day and 24h stand in the order of the clock, so another scale is another list. */
+/** Leaves stand in the order of the clock in some scales, so another scale is another list. */
 const applyLevel = () =>
-  isPhone()
+  sheet.hidden
     ? render()
     : inOneGo(() => {
         applyScale()
@@ -184,6 +188,23 @@ function bedtime(after: number, overview = false): number | null {
   return overview ? null : after + 2 * HOUR
 }
 
+/** One line under the 24h view: which tasks come after midnight, and which have no time on this day. */
+function syncOffDay(later: string[], none: string[]): void {
+  let el = document.getElementById('offDay')
+  if (!later.length && !none.length) return el?.remove()
+  if (!el) {
+    el = document.createElement('p')
+    el.id = 'offDay'
+    document.querySelector('.planSec')!.append(el)
+  }
+  el.textContent = [
+    later.length ? tx('After 24:00: {names}', { names: later.join(', ') }) : '',
+    none.length ? tx('No time on this day: {names}', { names: none.join(', ') }) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 /** Lay the rows out for the active timeline scale (Activity, Day wake->bed, or 24h), after every render. */
 export function applyScale(): void {
   const list = document.getElementById('list')
@@ -210,9 +231,11 @@ export function applyScale(): void {
   let hrs = document.getElementById('hours')
   if (!on) {
     rows.forEach(r => {
-      r.style.minHeight = ''
+      r.style.minHeight = r.style.height = ''
       r.style.removeProperty('--dh')
+      r.classList.remove('offDay')
     })
+    syncOffDay([], [])
     hrs?.remove()
     document.querySelectorAll('.dayEdge, #skyWash, #freeBands, #doneWash').forEach(e => e.remove())
     scaleState.page = []
@@ -227,9 +250,15 @@ export function applyScale(): void {
     byId = new Map(d.items.map(i => [i.id, i])),
     phone = isPhone(),
     clean = cleanScale(),
-    // when everything is: on phones, to scale, the finished tasks too
-    place = clean
-      ? placesOf(d.items, p)
+    dayDate = d.date || viewDate(),
+    dayStart = atDate('00:00', dayDate),
+    dayEnd = atDate('00:00', shiftDate(dayDate, 1)),
+    // when everything is: on the clock the finished tasks too, and in 24h only what is on this day
+    allPlaces = clockScale() ? placesOf(d.items, p) : null,
+    place = allPlaces
+      ? day
+        ? withinDay(allPlaces, dayStart, dayEnd)
+        : allPlaces
       : Object.fromEntries(
           d.items
             .filter(i => p.map[i.id] !== undefined)
@@ -242,6 +271,15 @@ export function applyScale(): void {
     now = Date.now(),
     fold = markPast(rows)
   syncPastMore(list, rows)
+  // 24h: what has no time on this day is named under it instead of standing at a wrong time
+  const off = day ? rows.filter(r => !place[r.dataset.id!]) : []
+  rows.forEach(r => r.classList.toggle('offDay', off.includes(r)))
+  const offNames = (later: boolean) =>
+    off
+      .map(r => byId.get(r.dataset.id!)!)
+      .filter(i => i && allPlaces && later === allPlaces[i.id]?.t0 >= dayEnd)
+      .map(i => title(i))
+  syncOffDay(offNames(true), offNames(false))
   const timed = planned.filter(r => !r.classList.contains('pastFold')),
     span = (i: number): [number, number] => {
       const own = place[timed[i].dataset.id!],
@@ -249,15 +287,12 @@ export function applyScale(): void {
         t1 =
           i + 1 < timed.length
             ? place[timed[i + 1].dataset.id!].t0
-            : clean
+            : allPlaces
               ? Math.max(...timed.map(r => place[r.dataset.id!].t1))
               : own.t1
       // folded, the running task is drawn from now: the spine starts at now
       return [fold && i === 0 ? Math.max(s0, Math.min(now, t1 - 6e4)) : s0, t1]
     }
-  const dayDate = d.date || viewDate()
-  const dayStart = atDate('00:00', dayDate)
-  const dayEnd = atDate('00:00', shiftDate(dayDate, 1))
   const fallbackAnchor = onToday ? now : dayAnchor(d, now)
   const first = timed.length ? span(0)[0] : fallbackAnchor,
     last = timed.length ? span(timed.length - 1)[1] : first
@@ -311,9 +346,12 @@ export function applyScale(): void {
     folded: fold,
     refNow,
   })
-  // Activity (`fit`): planned span; Day (`hour`): wake->bed awake span; 24h (`day`): bounded 00:00-24:00 (or past-midnight bed on today)
-  const daySpanMin = Math.max(1440, (win.viewEnd - dayStart) / 60_000),
-    dayP = Math.max(clean ? 0.8 : 0.6, (innerHeight - headH() - 90) / daySpanMin),
+  // Activity (`fit`): planned span; Day (`hour`): wake->bed awake span; 24h (`day`): exactly 00:00-24:00
+  const dayP = dayPpm(
+      timed.map(r => place[r.dataset.id!].t0),
+      Math.max(clean ? 0.8 : 0.6, (innerHeight - headH() - 90) / ((dayEnd - dayStart) / 6e4)),
+      BLOCK_MIN,
+    ),
     // a quarter of an hour is a block one can read and tap
     hourP = ds ? (clean ? Math.max(DAY_SCALE_MAX_PPM, ds.ppm) : ds.ppm) : 0,
     rowP = fit ? ov!.ppm : hr ? hourP : dayP,
@@ -353,21 +391,30 @@ export function applyScale(): void {
   // In Activity (`fit`) and Day (`hour`), minHeight preserves every leaf's readable card height (never crushing it).
   timed.forEach((r, i) => {
     const [t0, t1] = span(i),
+      y = (t: number) => Math.round(((t - first) / 6e4) * rowP),
       px = ((t1 - t0) / 6e4) * rowP
-    r.style.minHeight = px > 0 ? Math.round(px) + 'px' : ''
+    // 24h: exactly its time, whatever is in it, so that nothing after it is pushed off its own time
+    r.style.height = day ? y(t1) - y(t0) + 'px' : ''
+    r.style.minHeight = px > 0 && !day ? Math.round(px) + 'px' : ''
     // Day and 24h: the leaf is as tall as its OWN length (a 7h leaf is 7x a 1h leaf), not the time until the next
     // leaf: the rest of the row is the free gap. Activity keeps size heights.
     if (day || hr) {
       const it = byId.get(r.dataset.id!)!,
         // free time may start inside a task: on phones it lies under it, so the block keeps its own length
-        e = clean ? Math.max(t0 + 6e4, place[it.id].t1) : Math.min(t1, t0 + dur(it) * 6e4),
+        e = clean || day ? Math.max(t0 + 6e4, place[it.id].t1) : Math.min(t1, t0 + dur(it) * 6e4),
+        full = ((e - t0) / 6e4) * rowP,
         // its reps hang under it and are part of the same time, so they come off the leaf's own height
-        subs = clean ? null : r.querySelector<HTMLElement>(':scope > .subs'),
-        own = ((e - t0) / 6e4) * rowP - (subs ? subs.offsetHeight + 4 : 0)
-      r.style.setProperty(
-        '--dh',
-        (clean ? Math.max(BLOCK_MIN, Math.round(own) - 2) : leafSpanPx(own, day ? 'day' : 'hour')) + 'px',
-      )
+        subs = clean ? null : r.querySelector<HTMLElement>(':scope > .subs')
+      r.classList.remove('noSubs')
+      const subsH = subs ? subs.offsetHeight + 4 : 0,
+        // 24h: no room for them in its time
+        noSubs = day && subsH > 0 && full - subsH < BLOCK_MIN,
+        own = full - (noSubs ? 0 : subsH)
+      r.classList.toggle('noSubs', noSubs)
+      // never into the next one: a line to read, or less where the next one starts sooner
+      const room = day && i + 1 < timed.length ? Math.max(4, Math.floor(px) - 1) : Infinity,
+        h = clean ? Math.max(BLOCK_MIN, Math.round(own) - 2) : leafSpanPx(own, day ? 'day' : 'hour')
+      r.style.setProperty('--dh', Math.min(h, room) + 'px')
       r.classList.toggle('slim', own < 40)
       r.classList.toggle('short', own >= 40 && own < 56)
     } else {
@@ -386,9 +433,10 @@ export function applyScale(): void {
   // the rest of the view (24h: to midnight) runs on under the bedtime node as night
   // day/24h: wake up stays on its own time; the stretch from wake to the first task sits between them, so moving
   // or pinning the first task (list or tree) never drags wake up along
-  const wokeUp = clean ? (wokeOf(d) ?? bounds.wakeMs) : undefined,
+  const wokeUp = clean || day ? (wokeOf(d) ?? bounds.wakeMs) : undefined,
     wk = fit ? null : (wokeUp ?? (typeof d.planStart === 'number' ? d.planStart : null)),
-    split = wk !== null && !(clean && fold) && wk > win.viewStart - (clean ? 1 : 0) && wk < win.beforeEnd,
+    split =
+      wk !== null && !(clean && fold) && wk > win.viewStart - (clean || day ? 1 : 0) && wk < win.beforeEnd,
     ar = fit
       ? { toBed: { t0: last, t1: Math.max(last, tailEnd) }, night: { t0: last, t1: last } }
       : afterRange(win.afterStart, bed, win.viewEnd, win.boundEnd),
@@ -455,6 +503,18 @@ export function applyScale(): void {
       if (dbEl.nextElementSibling !== capS) capS.before(dbEl)
     } else if (dbEl.nextElementSibling !== list) list.before(dbEl)
   }
+  // 24h: the wake-up, finish and bedtime nodes stand at their own times too, wherever the first and last task are
+  const capAt = (id: string, t: number | null, flow: number) =>
+    document
+      .getElementById(id)
+      ?.style.setProperty(
+        '--cy',
+        (day && t !== null
+          ? Math.round(((Math.max(dayStart, Math.min(dayEnd, t)) - flow) / 6e4) * dayP)
+          : 0) + 'px',
+      )
+  capAt('capS', wokeOf(d) ?? bounds.wakeMs, split ? wk! : win.beforeEnd)
+  capAt('capB', bedOf(d) ?? bounds.bedMs, ar.toBed.t1)
   // NOW at its true time on the spine: inside the empty stretch before the first task or after the finish (at its
   // exact height there), else between the leaves (folded past leaves are hidden, so it follows wake up).
   const nr = document.getElementById('nowRoot'),
@@ -481,7 +541,7 @@ export function applyScale(): void {
       nr.style.removeProperty('top')
       if (nr.parentElement !== list) list.prepend(nr)
       // clean blocks: NOW lies across them at its own height (set in measure)
-      if (clean) nr.classList.add('inBand')
+      if (clean || day) nr.classList.add('inBand')
       else placeNowRoot(list, rows)
     }
   }
@@ -539,7 +599,8 @@ export function applyScale(): void {
     hrs!.innerHTML = renderTicks(segs, first, last, {
       ...baseTickOpts,
       excludeStart: false,
-      excludeEnd: hasPlanSegs,
+      // a plan up to midnight or over it: the day still ends with its 24:00
+      excludeEnd: hasPlanSegs && !(day && last >= dayEnd),
       hasBefore: hasBeforeEdge,
       hasAfter: hasAfterEdge || hasNightEdge,
     })
@@ -555,7 +616,7 @@ export function applyScale(): void {
       ...at(document.getElementById('dayAfter'), after),
       ...at(document.getElementById('dayNight'), night),
     ]
-    const inList = clean && nr?.parentElement === list ? yAt(segs) : null
+    const inList = (clean || day) && nr?.parentElement === list ? yAt(segs) : null
     if (inList !== null) nr!.style.top = inList + 'px'
     layFree(
       list,

@@ -5,7 +5,7 @@ import { S } from '../../core/state'
 import { render } from '../render'
 import { t } from '../settings/lang'
 import { bindDayNav } from './dayNav'
-import { scaleState, yIn } from './scaleState'
+import { level, scaleState, yIn } from './scaleState'
 
 let wall: number | null = null,
   open = false,
@@ -133,7 +133,7 @@ export function setOpen(v: boolean): void {
  */
 export function syncPastMore(list: HTMLElement, rows: HTMLElement[]): void {
   let b = document.getElementById('pastMore') as HTMLButtonElement | null
-  const n = isPlay() && S.screen !== 'list' ? rows.filter(r => r.dataset.gone).length : 0
+  const n = isPlay() && S.screen !== 'list' && level() !== 'day' ? rows.filter(r => r.dataset.gone).length : 0
   if (!n) {
     b?.remove()
     return
@@ -188,7 +188,8 @@ export function markPast(rows: HTMLElement[]): boolean {
     now = Date.now(),
     curId = cur()?.id,
     play = isPlay(),
-    fold = play && !open
+    // 24h shows the whole day, always
+    fold = play && !open && level() !== 'day'
   rows.forEach(r => {
     const it = byId.get(r.dataset.id!),
       i = planned.indexOf(r),

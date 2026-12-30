@@ -368,6 +368,50 @@
     }
   }
 
+  /* 24h: the wake-up node takes no height either, and each node stands at its own time (--cy from spine/scale.ts) */
+  body.zoomDay .planSec > .capS {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 8px;
+    height: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0 0 0 calc(50% - 7px);
+    overflow: visible;
+  }
+  body.zoomDay .planSec > .capS > i {
+    flex: none;
+    margin: 0;
+  }
+  body.zoomDay .planSec > .capS > :is(b, small, em) {
+    white-space: nowrap;
+    line-height: 1;
+    padding: 2px 4px;
+    translate: 0 -12px;
+  }
+  body.zoomDay .planSec > .capS > :is(em, .spr) {
+    display: none;
+  }
+  body.zoomDay .planSec > :is(.capS, .capB) {
+    top: var(--cy, 0px);
+  }
+  :where(.solo) body.zoomDay .planSec > .capS {
+    padding-left: 8px;
+  }
+  /* what is not on this day, named under it */
+  #offDay {
+    margin: 64px 0 0;
+    color: var(--mut);
+    font:
+      12px/1.5 'Space Mono',
+      monospace;
+    text-align: center;
+  }
+  body.listView #offDay {
+    display: none;
+  }
+
   /* "+ add earlier" under Wake up, before the first leaf (Edit mode, Activity scale) */
   .preWake {
     position: relative;
@@ -453,8 +497,7 @@
     border-color: var(--acc);
     color: var(--acc);
   }
-  /* Keep compact cap spacing in Day (wake->bed) and 24h scales so seams stay cleanly framed */
-  body.zoomDay .capS,
+  /* Keep compact cap spacing in Day (wake->bed) so seams stay cleanly framed */
   body.zoomHour .capS {
     padding: 12px 0 16px;
     margin-bottom: 8px;

@@ -1151,7 +1151,7 @@
       --sx: 31px;
     }
   }
-  /* NOW on the sky: a crisp pixel horizon ray across the viewport, and the sun (or moon) beside the tree */
+  /* NOW on the sky: a crisp pixel horizon ray across the viewport */
   #skyWash > .skyNow {
     position: absolute;
     left: 0;
@@ -1166,40 +1166,7 @@
     );
     transition: top 1.2s steps(6, end);
   }
-  #skyWash > .skyOrb {
-    position: absolute;
-    right: var(--orb-r, 24px);
-    width: 44px;
-    height: 32px;
-    margin-top: -16px;
-    opacity: 0.9;
-    transition: top 1.2s steps(6, end);
-    animation: orbBob 6s steps(3, end) infinite;
-  }
-  #skyWash > .skyOrb .spr {
-    position: static;
-  }
-  #skyWash > .skyOrb .sun {
-    position: absolute;
-    left: 14px;
-    top: 8px;
-    width: 16px;
-    height: 16px;
-    background: light-dark(#f2b230, #ffd36a);
-    box-shadow:
-      -4px 0 0 -0px light-dark(rgb(242 178 48 / 0.35), rgb(255 211 106 / 0.3)),
-      4px 0 0 0 light-dark(rgb(242 178 48 / 0.35), rgb(255 211 106 / 0.3)),
-      0 -4px 0 0 light-dark(rgb(242 178 48 / 0.35), rgb(255 211 106 / 0.3)),
-      0 4px 0 0 light-dark(rgb(242 178 48 / 0.35), rgb(255 211 106 / 0.3));
-  }
-  @keyframes orbBob {
-    50% {
-      translate: 0 -4px;
-    }
-  }
-  html.calm #skyWash > .skyOrb,
   html.calm #skyWash > .skyNow {
-    animation: none;
     transition: none;
   }
   /* 4px square pixel dither applied directly to the sky gradient (zero effect where daylight is transparent) */
@@ -3930,7 +3897,22 @@
     transition: none;
   }
 
-  /* ===== 24 hours: the whole day on one screen, leaves compact and narrower ===== */
+  /* ===== 24 hours: exactly this day, leaves compact and narrower. Everything stands at its time, so nothing in the
+     flow of the list may add height of its own ===== */
+  body.zoomDay #list > :is(.secEnd, .offDay),
+  body.zoomDay #list > .row.noSubs > .subs {
+    display: none;
+  }
+  body.zoomDay #list > .row[data-id] {
+    margin: 0;
+    padding: 0;
+  }
+  body.zoomDay #list > .freeRow.over {
+    position: absolute;
+    left: 0;
+    right: 0;
+    min-height: 0;
+  }
   body.zoomDay #list > .row > .brk,
   body.zoomDay #list > .row > .lfoot,
   body.zoomDay #list > .row > .it > .rsz {
@@ -3938,7 +3920,7 @@
   }
   body.zoomDay #list > .row > .it {
     min-height: 0;
-    height: max(20px, var(--dh, 20px));
+    height: var(--dh, 20px);
     width: var(--lw);
     max-width: 100%;
     grid-template-rows: 100%;

@@ -30,7 +30,7 @@ import { rowEl } from './dom'
 import { morph } from './morph'
 import { keepNowRoot, progBar, repTick } from './prog'
 import { quick } from './motion'
-import { byClock, cleanScale, placesOf } from './places'
+import { byClock, clockScale, placesOf } from './places'
 import { GRIP, repSegs, rowHTML } from './row'
 import { isStill } from './still'
 import { animateFlipTimes, animateRowSwaps, snipSparks, type SwappedRow } from './rowfx'
@@ -119,7 +119,7 @@ export function renderList() {
     warn = pinIssues(p)
   // the side of a leaf comes from its place in the plan, whatever order it is drawn in
   const place = new Map(vis.map((it, i) => [it.id, i]))
-  if (cleanScale()) vis.splice(0, vis.length, ...byClock(vis, placesOf(vis, p)))
+  if (clockScale()) vis.splice(0, vis.length, ...byClock(vis, placesOf(vis, p)))
   if (!vis.length) return renderEmpty(list)
   const em = q('.empty', list)
   if (em) em.remove()

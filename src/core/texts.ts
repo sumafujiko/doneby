@@ -143,6 +143,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Reset today (asks first)': ['今日をリセット（確認あり）', 'Heute zurücksetzen (fragt vorher)'],
   'Earlier today before wake up': ['起床前の時間', 'Heute vor dem Aufwachen'],
   'earlier today · before wake up': ['今日の起床前', 'heute · vor dem Aufwachen'],
+  'After 24:00: {names}': ['24:00以降：{names}', 'Nach 24:00: {names}'],
+  'No time on this day: {names}': ['この日の時刻なし：{names}', 'Ohne Uhrzeit an diesem Tag: {names}'],
   '+ add earlier': ['+ 前に追加', '+ früher hinzufügen'],
   'Wake up: start your day or set your wake time': [
     '起床：1日を始める、または起床時刻を設定',

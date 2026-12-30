@@ -10,6 +10,9 @@ import { level } from './scaleState'
 /** Is the tree drawn as clean blocks, to scale (phones, Day and 24h)? */
 export const cleanScale = () => isPhone() && level() !== 'fit'
 
+/** Does everything stand at its real time, finished tasks too (24h everywhere, Day on phones)? */
+export const clockScale = () => cleanScale() || level() === 'day'
+
 /** When each finished task was, for the clean blocks. */
 export const donePlacesOf = (items: Item[]): Record<string, TimeSpan> =>
   donePlaces(

@@ -597,9 +597,10 @@ export interface DayWindowBounds {
 
 /**
  * Compute bounded timeline boundaries for a viewed day:
+ * - 24h (`day`) is always exactly 00:00–24:00 of the viewed day.
  * - Past & future days (`!isToday`) stay strictly inside `[dayStartMs, dayEndMs]` (00:00–24:00) with no negative spans
  *   and no drift into adjacent days.
- * - Today (`isToday`) preserves past-midnight bedtimes (e.g. 01:00 / 02:00 next morning) and late finishes cleanly.
+ * - Today (`isToday`) on the other scales preserves past-midnight bedtimes (e.g. 01:00 / 02:00 next morning) and late finishes cleanly.
  */
 export function dayWindowBounds(opts: {
   dayStartMs: number
@@ -620,7 +621,8 @@ export function dayWindowBounds(opts: {
   const dayEnd = opts.dayEndMs ?? dayStart + 24 * 36e5
   const clamp = (t: number) => Math.max(dayStart, Math.min(dayEnd, t))
 
-  if (!opts.isToday) {
+  // 24h is always exactly that day, today too
+  if (!opts.isToday || opts.level === 'day') {
     const first = clamp(opts.firstStart)
     const last = Math.max(first, clamp(opts.lastEnd))
     const viewStart =
@@ -652,21 +654,39 @@ export function dayWindowBounds(opts: {
       ? (opts.overviewBefore ?? first)
       : opts.folded && opts.refNow != null
         ? Math.min(opts.refNow, first)
-        : opts.level === 'day'
-          ? Math.min(dayStart, first)
-          : (opts.dayScaleBefore ?? Math.min(dayStart, first))
+        : (opts.dayScaleBefore ?? Math.min(dayStart, first))
   const viewEnd =
     opts.level === 'fit'
       ? Math.max(last, opts.overviewAfter ?? last, bed ?? last)
-      : opts.level === 'day'
-        ? Math.max(dayEnd, bed ?? last, last)
-        : Math.max(last, opts.dayScaleAfter ?? dayEnd, bed ?? last)
+      : Math.max(last, opts.dayScaleAfter ?? dayEnd, bed ?? last)
   return {
     viewStart,
     viewEnd,
     beforeEnd: first,
     afterStart: last,
   }
+}
+
+/** The part of each stretch inside the day; what lies wholly outside it is left out. */
+export function withinDay(
+  at: Record<string, TimeSpan>,
+  dayStart: number,
+  dayEnd: number,
+): Record<string, TimeSpan> {
+  return Object.fromEntries(
+    Object.entries(at)
+      .filter(([, s]) => s.t0 < dayEnd && s.t1 > dayStart)
+      .map(([id, s]) => [id, { t0: Math.max(s.t0, dayStart), t1: Math.min(s.t1, dayEnd) }]),
+  )
+}
+
+/** Pixels per minute of the 24h view: at least `base`, more when tasks start close together, so that each is a line one
+ *  can read (`linePx`) without being drawn longer than it is; never more than 2, or the day gets too long to scroll. */
+export function dayPpm(starts: number[], base: number, linePx: number): number {
+  const s = [...starts].sort((a, b) => a - b)
+  let gap = Infinity
+  for (let i = 1; i < s.length; i++) if (s[i] - s[i - 1] >= 60_000) gap = Math.min(gap, s[i] - s[i - 1])
+  return Math.max(base, Math.min(2, (linePx * 60_000) / gap))
 }
 
 /**

@@ -1,16 +1,12 @@
 // Continuous real-hour daylight -> golden sunset/twilight -> night wash (`#skyWash`),
-// localized fog mask (`fog.ts`), and Today-only sun/moon orb riding at NOW.
+// localized fog mask (`fog.ts`), and on today a faint line of light at NOW.
 import { D, bedOf, isViewingToday, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
-import { effectiveSpriteId } from '../../core/sprites'
-import { cityById, skyGradientStops, syntheticSkyStops, type SkyPhase } from '../../core/sun'
+import { cityById, skyGradientStops, syntheticSkyStops } from '../../core/sun'
 import { atDate } from '../../core/time'
 import { dayWakeBedBounds } from '../../core/timeline'
-import { mountSprite } from '../../fx/sprite'
-import { currentXP, isUnlockAll } from '../xp/xp'
 import { clearSkyFogMask, updateSkyFogMask } from './fog'
 import { scaleState, yIn } from './scaleState'
-import { getSpriteArt } from './sprites'
 
 /**
  * Paint the continuous real-hour daylight -> golden sunset/twilight -> night wash (`#skyWash`)
@@ -83,19 +79,12 @@ export function renderSkyWash(list: HTMLElement): void {
     const nr = node.getBoundingClientRect()
     wash.style.setProperty('--sx', Math.round(nr.left + nr.width / 2 - wr.left) + 'px')
   }
-  const orbR = Math.max(16, Math.round(wr.right - sr.right + 16))
-  wash.style.setProperty('--orb-r', orbR + 'px')
   wash.style.setProperty('--st', top + 'px')
   wash.style.setProperty('--sh', h + 'px')
   wash.style.setProperty('--sky-grad', 'linear-gradient(180deg,' + parts.join(',') + ')')
-  // the sky is alive strictly on Today: a light band and the sun/moon ride at NOW; past & future days stay static
-  const now = Date.now()
-  const onToday = isViewingToday()
-  const yNow = onToday ? yIn(page, now) : null
-  const phase = (
-    city ? skyGradientStops(now, now, city) : syntheticSkyStops(now, now, bounds.wakeMin, bounds.bedMin)
-  )[0].phase
-  paintOrb(wash, yNow === null ? null : yNow - secTopPage - top, h, phase)
+  // a faint line of light at NOW, strictly on Today
+  const yNow = isViewingToday() ? yIn(page, Date.now()) : null
+  paintNowLine(wash, yNow === null ? null : yNow - secTopPage - top, h)
   updateSkyFogMask(wash, sec)
 }
 
@@ -106,12 +95,10 @@ export function refreshSky(): void {
   renderSkyWash(list)
 }
 
-/** The sun / moon on the sky at NOW (strictly Today only), and a faint band of light across the tree there. */
-function paintOrb(wash: HTMLElement, y: number | null, h: number, phase: SkyPhase): void {
-  let orb = wash.querySelector<HTMLElement>(':scope > .skyOrb'),
-    band = wash.querySelector<HTMLElement>(':scope > .skyNow')
-  if (!isViewingToday() || y === null || y < 0 || y > h) {
-    orb?.remove()
+/** A faint band of light across the tree at NOW (strictly Today only). */
+function paintNowLine(wash: HTMLElement, y: number | null, h: number): void {
+  let band = wash.querySelector<HTMLElement>(':scope > .skyNow')
+  if (y === null || y < 0 || y > h) {
     band?.remove()
     return
   }
@@ -120,25 +107,5 @@ function paintOrb(wash: HTMLElement, y: number | null, h: number, phase: SkyPhas
     band.className = 'skyNow'
     wash.appendChild(band)
   }
-  if (!orb) {
-    orb = document.createElement('span')
-    orb.className = 'skyOrb'
-    wash.appendChild(orb)
-  }
-  const top = Math.round(y / 4) * 4 // whole pixel steps
-  band.style.top = top + 'px'
-  orb.style.top = top + 'px'
-  const moon = phase === 'night' || phase === 'dusk'
-  if (orb.dataset.phase !== phase) {
-    orb.dataset.phase = phase
-    orb.classList.toggle('moon', moon)
-    orb.innerHTML = ''
-    if (moon) {
-      const id = effectiveSpriteId('finish', S.set.finishSprite, currentXP().level, isUnlockAll())
-      const spr = document.createElement('span')
-      spr.className = 'spr'
-      orb.appendChild(spr)
-      mountSprite(spr, getSpriteArt(id, 'finish'))
-    } else orb.innerHTML = '<i class="sun" aria-hidden="true"></i>'
-  }
+  band.style.top = Math.round(y / 4) * 4 + 'px' // whole pixel steps
 }

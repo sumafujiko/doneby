@@ -11,7 +11,9 @@ import {
   computeDayScaleLayout,
   computeOverviewLayout,
   dayWakeBedBounds,
+  dayPpm,
   dayWindowBounds,
+  withinDay,
   flowStarts,
   chronoOrder,
   clampPin,
@@ -381,7 +383,7 @@ test('resolveBedtimeMs handles past-midnight bedtimes (01:00, 02:00) without jum
   assert.equal(b.bedMin, 120)
 })
 
-test('dayWindowBounds enforces strict 00:00-24:00 bounds on past/future views and supports past-midnight bedtimes on today', () => {
+test('dayWindowBounds enforces strict 00:00-24:00 bounds on past/future views and in 24h, and past-midnight bedtimes in Day on today', () => {
   const day0 = new Date(2026, 11, 15, 0, 0, 0, 0).getTime()
   const H = 36e5
   const day1 = day0 + 24 * H
@@ -415,7 +417,24 @@ test('dayWindowBounds enforces strict 00:00-24:00 bounds on past/future views an
   assert.equal(past.afterStart, day1)
   assert.equal(past.viewEnd, day1)
 
-  // Active today plan with 02:00 past-midnight bedtime extends cleanly to 26:00 without clamping
+  // Today in 24h, with a plan and a bedtime past midnight: still exactly 00:00-24:00
+  const today = dayWindowBounds({
+    dayStartMs: day0,
+    dayEndMs: day1,
+    firstStart: day0 + 10 * H,
+    lastEnd: day0 + 25 * H,
+    bedMs: day0 + 26 * H,
+    isToday: true,
+    level: 'day',
+    folded: true,
+    refNow: day0 + 15 * H,
+  })
+  assert.deepEqual(
+    [today.viewStart, today.afterStart, today.viewEnd, today.boundEnd],
+    [day0, day1, day1, day1],
+  )
+
+  // The Day scale today with a 02:00 past-midnight bedtime extends cleanly to 26:00 without clamping
   const active = dayWindowBounds({
     dayStartMs: day0,
     dayEndMs: day1,
@@ -423,7 +442,7 @@ test('dayWindowBounds enforces strict 00:00-24:00 bounds on past/future views an
     lastEnd: day0 + 23 * H,
     bedMs: day0 + 26 * H,
     isToday: true,
-    level: 'day',
+    level: 'hour',
   })
   assert.equal(active.viewStart, day0)
   assert.equal(active.viewEnd, day0 + 26 * H)
@@ -497,4 +516,24 @@ test('splitFinish: the tasks are done apart from the fixed items after them', as
   })
   assert.deepEqual(splitFinish([o('dinner', 300, 360, true)]), { tasks: 360, later: [] })
   assert.deepEqual(splitFinish([]), { tasks: null, later: [] })
+})
+
+test('24h: only the part of a task on this day is drawn, and close starts get room without being drawn longer', () => {
+  const H = 36e5
+  const at = {
+    before: { t0: -2 * H, t1: -H },
+    into: { t0: -H, t1: H },
+    noon: { t0: 12 * H, t1: 13 * H },
+    over: { t0: 23 * H, t1: 26 * H },
+    after: { t0: 24 * H, t1: 25 * H },
+  }
+  assert.deepEqual(withinDay(at, 0, 24 * H), {
+    into: { t0: 0, t1: H },
+    noon: { t0: 12 * H, t1: 13 * H },
+    over: { t0: 23 * H, t1: 24 * H },
+  })
+  assert.equal(dayPpm([0, H], 0.8, 20), 0.8)
+  assert.equal(dayPpm([0, H / 4], 0.8, 20), 20 / 15)
+  assert.equal(dayPpm([0, H / 60], 0.8, 20), 2)
+  assert.equal(dayPpm([], 0.8, 20), 0.8)
 })
