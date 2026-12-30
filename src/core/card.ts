@@ -1,0 +1,780 @@
+// The plan card: a day as a plain to-do list that people can read and any AI can write, turned into a plan.
+//
+//   doneby plan · 2026-12-30
+//   Up 09:00 · Bed 23:30
+//   MUST-DOS · done by 18:00
+//   ✓ Breakfast · finished 09:40
+//   - Shower · open
+//   - Reading · 2 x 25 min · book: Example Book
+//   FREE TIME
+//   - Gaming · fills the gap
+//
+// The reader forgives: other bullets, dashes and quotes, bold, 2pm, words around the card, Japanese and German. A line
+// it can't make sense of still becomes a task, marked "check this" in the preview; a card is never turned away.
+// Pure, no app imports beyond the format, so plain Node can run it. How to write one: docs/FOR-AGENTS.md.
+import {
+  cleanClock,
+  cleanDate,
+  isWebLink,
+  type Check,
+  type Plan,
+  type PlanBlock,
+  type PlanItem,
+} from './format.ts'
+import { guessRole } from './kind.ts'
+
+/** In `guessed`: the card had words here the app could not read. */
+export const UNREAD = 'unread'
+
+export interface CardOpts {
+  /** today, YYYY-MM-DD: what "today" and "tomorrow" mean */
+  today?: string
+  /** is this the name of one of the user's activities? Then its own length and kind count. */
+  known?: (name: string) => boolean
+}
+export interface Card {
+  plan: Plan
+  note?: string
+  /** more than one card was in the text: the last one was used */
+  several: boolean
+}
+
+// ---- small readers ----
+const APPROX =
+  /^(?:~|≈|about|around|roughly|approx(?:\.|imately)?|circa|ca\.?|etwa|ungefähr|rund|gegen|約|およそ|だいたい)\s*/i
+const NUM: Record<string, number> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  eine: 1,
+  zwei: 2,
+  drei: 3,
+  vier: 4,
+}
+
+/** Minutes from "45 min", "1h 30", "1.5 hours", "2 Std", "1時間半"; null when it isn't a length. */
+export function cardMinutes(raw: string): number | null {
+  const s = raw
+    .trim()
+    .toLowerCase()
+    .replace(APPROX, '')
+    .replace(/\s*(?:くらい|ぐらい|程度|ほど|long|lang)$/, '')
+    .replace(/(\d),(\d)/g, '$1.$2')
+  if (/^(?:half an hour|(?:eine )?halbe stunde|半時間)$/.test(s)) return 30
+  if (/^(?:an?|one|eine) (?:hour|stunde)$/.test(s)) return 60
+  let m =
+    /^(\d+(?:\.\d+)?)\s*(?:h|hrs?|hours?|std\.?|stunden?|時間)\s*(半)?(?:\s*(?:and|und)?\s*(\d{1,2})\s*(?:m|mins?\.?|minutes?|minuten?|分)?)?$/.exec(
+      s,
+    )
+  if (m) return Math.round(+m[1] * 60 + (m[2] ? 30 : 0) + +(m[3] || 0))
+  m = /^(\d+(?:\.\d+)?)\s*-?\s*(?:m|mins?\.?|minutes?|minuten?|分間?)$/.exec(s)
+  return m ? Math.round(+m[1]) : null
+}
+
+/** A clock time from "14:00", "2pm", "14 Uhr 30", "午後2時半", "noon"; null when it isn't one. */
+export function cardClock(raw: string): string | null {
+  let s = raw
+    .trim()
+    .toLowerCase()
+    .replace(APPROX, '')
+    .replace(/\s*(?:頃|ごろ|くらい|ぐらい|から|まで|に|o['’]?clock|sharp|ish)$/, '')
+    .trim()
+  const jp = /^(午前|午後|朝|昼|夕方|夜|深夜)?\s*(\d{1,2})(?:時(?:(\d{1,2})分?|(半))?|:(\d{2}))$/.exec(s)
+  if (jp && (jp[1] || s.includes('時'))) {
+    let h = +jp[2]
+    if (/午後|夕方|夜/.test(jp[1] || '') && h < 12) h += 12
+    s = h + ':' + (jp[4] ? '30' : (jp[3] || jp[5] || '00').padStart(2, '0'))
+  }
+  s = s.replace(
+    /^(\d{1,2})(?:[:.](\d{2}))?\s*uhr(?:\s*(\d{2}))?$/,
+    (_, h, a, b) => h + ':' + (a || b || '00'),
+  )
+  if (/^(?:mittags?|midday|正午)$/.test(s)) return '12:00'
+  if (/^(?:mitternacht|深夜0時)$/.test(s)) return '24:00'
+  // a bare number is only a time next to a word that says so; the callers see to that
+  return /^\d{1,2}(?:[:.h]\d{2})?\s*(?:[ap]\.?m?\.?)?$|^noon$|^midnight$/.test(s) ? cleanClock(s) : null
+}
+/** Written out as a time, not just a number. */
+const surelyClock = (s: string) => (/^\s*\d+\s*$/.test(s) ? null : cardClock(s))
+
+// ---- one piece of a line ----
+interface Piece {
+  set: Partial<PlanItem>
+  /** which field it was, so "(guess)" can name it */
+  field?: string
+}
+const KEYS: Record<string, string> = {
+  buch: 'book',
+  本: 'book',
+  書籍: 'book',
+  本の名前: 'book',
+  projekt: 'project',
+  プロジェクト: 'project',
+  gericht: 'dish',
+  料理: 'dish',
+  メニュー: 'dish',
+  thema: 'topic',
+  テーマ: 'topic',
+  sprache: 'language',
+  言語: 'language',
+  spiel: 'game',
+  ゲーム: 'game',
+  strecke: 'distance',
+  距離: 'distance',
+}
+const UNITS =
+  /^(?:cards?|pages?|words?|km|miles?|problems?|exercises?|lines?|e-?mails?|push-?ups?|questions?|chapters?|items?|laps?|steps|karten?|seiten?|wörter|aufgaben|kapitel|fragen|枚|ページ|頁|単語|語|問|章|通|回|km)$/i
+const OPEN =
+  /^(?:open(?:[- ]ended)?|(?:no|unknown|any) (?:fixed |set )?(?:time|length|end)|(?:takes )?(?:however|as) long(?: as)?(?: it (?:takes|needs))?|takes what it takes|offen(?:es ende)?|ohne (?:feste )?(?:zeit|dauer|länge)|so lange (?:es|wie es) dauert|dauer (?:offen|unklar)|未定|時間未定|長さ未定|時間不明|オープン|かかるだけ|終わるまで)$/i
+const FILL =
+  /^(?:(?:just )?fill(?:s|ing)?(?: in)?(?: up)?(?: the)?(?: (?:gaps?|rest|time|space))?|(?:the )?rest of the (?:day|evening|time)|whatever(?:['’]s| is) left|until (?:bed(?:time)?|the next (?:thing|task))|füllt (?:die |den )?(?:lücke|rest)|lückenfüller|bis (?:zum schlafen|zur bettzeit)|(?:空き時間|隙間|すき間|すきま)(?:を埋める|に)?|余った時間|残り(?:の時間)?|寝るまで)$/i
+const SIZE: Record<string, PlanItem['size']> = {
+  big: 'big',
+  important: 'big',
+  large: 'big',
+  groß: 'big',
+  wichtig: 'big',
+  大: 'big',
+  重要: 'big',
+  medium: 'medium',
+  mittel: 'medium',
+  中: 'medium',
+  small: 'small',
+  klein: 'small',
+  小: 'small',
+}
+const X = '(?:x|×|\\*|mal|sets? of|rounds? of|sätze? (?:à|zu|von)|runden? (?:à|zu|von))'
+
+function piece(raw: string, done: boolean): Piece | null {
+  const s = raw.trim().replace(/[.。]$/, ''),
+    low = s.toLowerCase()
+  if (!s) return { set: {} }
+  if (OPEN.test(s)) return { set: { kind: 'open' }, field: 'kind' }
+  if (FILL.test(s)) return { set: { kind: 'fill' }, field: 'kind' }
+  if (SIZE[low]) return { set: { size: SIZE[low] }, field: 'size' }
+  if (/^(?:fixed(?: length| time)?|feste? (?:länge|zeit)|固定)$/i.test(s))
+    return { set: { kind: 'clock' }, field: 'kind' }
+  let m: RegExpExecArray | null
+  // done, and when
+  m =
+    /^(?:already )?(?:finished|done|completed|ended|over|fertig|erledigt|beendet|終了|完了|終わった|済み?)\s*(?:at|by|um|gegen|:|：)?\s*(.*)$/i.exec(
+      s,
+    )
+  if (m) {
+    if (!m[1]) return { set: { status: 'done' }, field: 'status' }
+    const t = cardClock(m[1])
+    if (t) return { set: { status: 'done', doneAt: t }, field: 'doneAt' }
+  }
+  m = /^(.+?)\s*(?:に)?(?:終了|完了|終わった)$/.exec(s)
+  if (m && cardClock(m[1])) return { set: { status: 'done', doneAt: cardClock(m[1])! }, field: 'doneAt' }
+  if (/^(?:skipped|dropped|cancell?ed|not today|übersprungen|ausgefallen|スキップ|中止)$/i.test(s))
+    return { set: { status: 'dropped' } }
+  // sets: 2 x 25 min, 2 sets of 25, 25 min x 2, 25分×2, 3 sets
+  m = new RegExp('^(\\d{1,2}|one|two|three|four|five|zwei|drei|vier)\\s*' + X + '\\s*(.+)$', 'i').exec(s)
+  if (m) {
+    const each = cardMinutes(m[2]) ?? (/^\d+$/.test(m[2]) ? +m[2] : null)
+    if (each) return { set: { reps: +m[1] || NUM[m[1].toLowerCase()], minutes: each }, field: 'minutes' }
+  }
+  m = /^(.+?)\s*(?:x|×|\*|を|の)\s*(\d{1,2})\s*(?:sets?|rounds?|times|mal|セット|回|本)?$/i.exec(s)
+  if (m && cardMinutes(m[1])) return { set: { reps: +m[2], minutes: cardMinutes(m[1])! }, field: 'minutes' }
+  m = /^(\d{1,2})\s*(?:sets?|rounds?|sätze?|runden?|セット|ラウンド)(?:\s*(?:done|fertig|完了))?$/i.exec(s)
+  if (m) return { set: /done|fertig|完了/i.test(s) ? { setsDone: +m[1] } : { reps: +m[1] }, field: 'reps' }
+  // how far: 1 of 2 done, 12/50 cards
+  m = /^(\d+)\s*(?:\/|of|von)\s*(\d+)\s*(.*)$/i.exec(s)
+  if (m) {
+    const unit = m[3].replace(/\s*(?:done|fertig|完了)$/i, '')
+    if (UNITS.test(unit)) return { set: { type: 'counter', count: +m[1], goal: +m[2], unit }, field: 'goal' }
+    if (/^(?:(?:sets?|rounds?|sätzen?|runden?|セット)?\s*(?:done|fertig|完了)?)$/i.test(m[3]) && +m[2] <= 20)
+      return { set: { reps: +m[2], setsDone: +m[1] }, field: 'reps' }
+  }
+  m = /^(\d+)\s*(\S+)$/.exec(s)
+  if (m && UNITS.test(m[2])) return { set: { type: 'counter', goal: +m[1], unit: m[2] }, field: 'goal' }
+  // breaks: rest 5 min (between sets), break 10 min before
+  m =
+    /^(?:rest|breaks?|pausen?|休憩)\s*(?:of|von|:|：)?\s*(.+?)\s*(before(?:hand)?|first|davor|vorher|between sets|dazwischen)?$/i.exec(
+      s,
+    ) ||
+    /^(.+?)\s*(?:rest|breaks?|pausen?|休憩)\s*(before(?:hand)?|first|davor|vorher|between sets|dazwischen)?$/i.exec(
+      s,
+    )
+  if (m && cardMinutes(m[1]) !== null)
+    return /before|first|davor|vorher/i.test(m[2] || '')
+      ? { set: { breakBefore: cardMinutes(m[1])! }, field: 'breakBefore' }
+      : { set: { rest: cardMinutes(m[1])! }, field: 'rest' }
+  // clock times: at 14:00, 14:00-15:00, from 2 to 3pm
+  const range = /^(?:from |von |ab )?(.+?)\s*(?:-|–|—|~|to|until|till|bis|から)\s*(.+)$/i.exec(s)
+  if (range) {
+    let a = cardClock(range[1]),
+      b = surelyClock(range[2])
+    if (a && b) {
+      // "2 to 3pm": both are in the afternoon
+      if (
+        /p\.?m/i.test(range[2]) &&
+        !/[ap]\.?m/i.test(range[1]) &&
+        +a.split(':')[0] < 12 &&
+        +a.split(':')[0] + 12 <= +b.split(':')[0]
+      )
+        a = +a.split(':')[0] + 12 + ':' + a.split(':')[1]
+      const mins = (t: string) => +t.split(':')[0] * 60 + +t.split(':')[1],
+        len = (mins(b) - mins(a) + 1440) % 1440
+      return done
+        ? { set: { start: a, doneAt: b }, field: 'doneAt' }
+        : { set: { start: a, ...(len > 0 && len <= 600 ? { minutes: len } : {}) }, field: 'start' }
+    }
+  }
+  m =
+    /^(?:(?:fixed |starts? |starting |begins? )?(?:at|from|@)|start(?:s|ing)?|begins?|um|ab|beginnt? um|開始)\s*:?\s*(.+)$/i.exec(
+      s,
+    )
+  const at = m ? cardClock(m[1]) : surelyClock(s)
+  if (at)
+    return done && !m ? { set: { doneAt: at }, field: 'doneAt' } : { set: { start: at }, field: 'start' }
+  const min = cardMinutes(s)
+  if (min !== null && min >= 1) return { set: { minutes: min }, field: 'minutes' }
+  // "usually 25 min", "max 45 min", "length: 45 min"
+  m =
+    /^(?:usually|normally|max\.?|up to|for|length|duration|time|start|dauer|länge|zeit|normalerweise|meist|für|普段|いつも|所要時間|時間)\s*(?::|：)?\s*(.+)$/i.exec(
+      s,
+    )
+  if (m && m[1] !== s) {
+    const p = piece(m[1], done)
+    if (p?.field === 'minutes' || p?.field === 'start') return p
+  }
+  if (isWebLink(s)) return { set: { link: s } }
+  // details: book: Example Book
+  m = /^([^:：]{1,30})\s*[:：]\s*(\S.*)$/.exec(s)
+  if (m && !/^https?$|\d$/i.test(m[1])) {
+    const k = m[1].trim().toLowerCase(),
+      v = m[2].trim().replace(/^["“„«「『'](.*)["”“»」』']$/, '$1')
+    if (/^(?:steps?|checklist|schritte?|手順|ステップ)$/.test(k))
+      return {
+        set: {
+          checks: v
+            .split(/\s*[,;、，]\s*/)
+            .filter(Boolean)
+            .map((text): Check => ({ text })),
+        },
+      }
+    if (/^(?:notes?|notiz|hinweis|メモ|備考)$/.test(k)) return { set: { description: v } }
+    if (/^(?:tag|label)$/.test(k)) return { set: { tag: v } }
+    if (/^(?:link|url)$/.test(k) && isWebLink(v)) return { set: { link: v } }
+    if (/^(?:icon|emoji)$/.test(k)) return { set: { icon: v } }
+    return { set: { values: { [(KEYS[k] || k).replace(/["<>]/g, '')]: v } } }
+  }
+  return null
+}
+
+// ---- lines ----
+const GUESS =
+  /\s*[([（]?\s*(?:\bmy guess\b|\bguess(?:ed)?\b|\bestimated?\b|\best\.|\bgeschätzt\b|\bschätzung\b|\bvermutet\b|推測|推定|仮)\s*[)\]）]?\s*/gi
+const DONE = /^(?:✓|✔️?|☑️?|✅|\[x\]|\(x\)|√|済)\s*/iu,
+  TODO = /^(?:☐|□|◻️?|⬜️?|○|◯|\[\s?\]|\(\s\))\s*/u,
+  GONE = /^(?:✗|✘|❌|✖️?|\[-\])\s*/u,
+  BULLET = /^(?:[-–—−*•●▪▫◦‣▸►・･·➤→>]|\d{1,2}[.)](?=\s))\s*/u
+const EMOJI =
+  /^(\p{Extended_Pictographic}(?:\ufe0f|\u200d\p{Extended_Pictographic}|[\u{1f3fb}-\u{1f3ff}])*)\s*/u
+
+const clean = (s: string) =>
+  s
+    .replace(/½/g, '.5')
+    .normalize('NFKC')
+    .replace(/[\u200b\u2060\ufeff]/g, '')
+    .replace(/\u00a0/g, ' ')
+    .replace(/\*\*|__|`/g, '')
+    .replace(/[ \t]+$/, '')
+/** The pieces of a line. A comma only splits where what follows is something the card can say. */
+const split = (s: string) =>
+  s
+    .split(/\s*[·•|‧∙⋅]\s*|\s+・\s+|\s*・\s*(?=[\d~約]|open|offen)|\s+[–—-]{1,2}\s+/u)
+    .map(x => x.trim())
+    .filter(Boolean)
+
+/** The activities that ship with the app, by the words people use. */
+const ACTIVITIES: [string, RegExp][] = [
+  ['brk', /^(?:breakfast|frühstück(?:en)?|朝食|朝ご(?:はん|飯))$/i],
+  ['shower', /^(?:(?:take a |have a )?shower|duschen?|シャワー)$/i],
+  ['med', /^(?:meditat(?:ion|e)|meditieren|瞑想)$/i],
+  ['walk', /^(?:(?:go for a |take a )?walk|spaziergang|spazieren(?: gehen)?|散歩|ウォーキング)$/i],
+  ['read', /^(?:read(?:ing)?|lesen|読書)$/i],
+  ['lunch', /^(?:lunch|mittagessen|昼食|昼ご(?:はん|飯)|ランチ)$/i],
+  ['dinner', /^(?:dinner|supper|abendessen|夕食|夕飯|晩ご(?:はん|飯)|夜ご(?:はん|飯))$/i],
+  ['cooking', /^(?:cook(?:ing)?(?: dinner| lunch)?|kochen|料理|自炊)$/i],
+  ['run', /^(?:run(?:ning)?|go for a run|laufen|joggen|ランニング|ジョギング)$/i],
+  ['gym', /^(?:gym|(?:go to the )gym|fitness(?:studio)?|ジム|筋トレ)$/i],
+  ['games', /^(?:gam(?:ing|es?)|video ?games|play(?:ing)? (?:video ?)?games|zocken|spielen|ゲーム)$/i],
+  ['coffee', /^(?:coffee|kaffee|コーヒー)$/i],
+]
+export const activityFor = (name: string) => ACTIVITIES.find(([, re]) => re.test(name.trim()))?.[0]
+
+const merge = (it: PlanItem, p: Partial<PlanItem>) => {
+  const { values, checks, ...rest } = p
+  Object.assign(it, rest)
+  if (values) it.values = { ...it.values, ...values }
+  if (checks) it.checks = [...(it.checks || []), ...checks]
+}
+
+function task(line: string, status?: PlanItem['status'], known?: CardOpts['known']): PlanItem {
+  const it: PlanItem = {},
+    guessed: string[] = [],
+    odd: string[] = []
+  if (status && status !== 'todo') it.status = status
+  const done = status === 'done'
+  const icon = EMOJI.exec(line)
+  if (icon) {
+    it.icon = icon[1]
+    line = line.slice(icon[0].length)
+  }
+  let parts = split(line)
+  // "14:00 Dentist", "14:00-15:00 · Dentist": the time came first
+  const lead =
+    /^((?:\d{1,2}[:.]\d{2}|\d{1,2}\s?[ap]m|\d{1,2}時(?:\d{1,2}分|半)?)(?:\s*[-–—]\s*(?:\d{1,2}[:.]\d{2}|\d{1,2}\s?[ap]m))?)\s*:?\s+(.+)$/i.exec(
+      parts[0] || '',
+    )
+  if (lead) parts = [lead[2], ...parts.slice(1), lead[1]]
+  else if (parts.length > 1 && piece(parts[0], done)?.field === 'start')
+    parts = [parts[1], ...parts.slice(2), parts[0]]
+
+  let name = parts[0] || ''
+  const rest = parts.slice(1)
+  const guessIn = (s: string) => {
+    GUESS.lastIndex = 0
+    return GUESS.test(s)
+  }
+  // what follows the name without a dot: "Reading (25 min)", "Reading, 25 min", "Dentist at 14:00", "Reading 2x25 min"
+  if (guessIn(name)) {
+    name = name.replace(GUESS, ' ').trim()
+    guessed.push('')
+  }
+  for (let k = 0; k < 4; k++) {
+    const p = /^(.+?)\s*\(([^()]+)\)$/.exec(name)
+    if (p && piece(p[2], done)) {
+      name = p[1]
+      rest.unshift(p[2])
+      continue
+    }
+    const c = /^(.+?)\s*[,;、，:]\s*([^,;、，:]+(?::\d{2})?(?:\s*[ap]m)?)$/i.exec(name)
+    if (c && piece(c[2], done)?.field && !/^\d+$/.test(c[1])) {
+      name = c[1]
+      rest.unshift(c[2])
+      continue
+    }
+    const words = name.split(' ')
+    let hit = false
+    for (let n = Math.min(5, words.length - 1); n > 0 && !hit; n--) {
+      const tail = words.slice(-n).join(' ').replace(/^for /i, ''),
+        q = /\d/.test(tail) ? piece(tail, done) : null
+      if (q && ['start', 'minutes', 'doneAt', 'reps'].includes(q.field || '')) {
+        name = words.slice(0, -n).join(' ')
+        rest.unshift(tail)
+        hit = true
+      }
+    }
+    if (!hit) break
+  }
+  it.name = name
+    .replace(/^["“„«「『](.*)["”“»」』]$/, '$1')
+    .replace(/[\s:,;-]+$/, '')
+    .slice(0, 200)
+
+  for (const raw of rest) {
+    const asked = /\d.*\?$/.test(raw),
+      guess = asked || guessIn(raw),
+      s = raw
+        .replace(GUESS, ' ')
+        .replace(asked ? /\?$/ : /$^/, '')
+        .trim()
+    if (!s) {
+      if (guess) guessed.push('')
+      continue
+    }
+    const read = (x: string): boolean => {
+      const p = piece(x, done)
+      if (!p) return false
+      merge(it, p.set)
+      if (guess && p.field) guessed.push(p.field)
+      return true
+    }
+    if (read(s)) continue
+    // "45 min (max)", "open (usually 25 min)", "25 min, book: Example"
+    const paren = /^(.+?)\s*\(([^()]+)\)$/.exec(s)
+    if (paren && piece(paren[1], done)) {
+      read(paren[1])
+      if (!read(paren[2])) odd.push(paren[2])
+      continue
+    }
+    const list = s.split(/\s*[,;、，]\s*/)
+    if (list.length > 1 && piece(list[0], done)) {
+      for (const x of list) if (!read(x)) odd.push(x)
+      continue
+    }
+    odd.push(s)
+  }
+  if (it.doneAt && it.status === undefined) it.status = 'done'
+  if (it.reps && it.kind) delete it.kind
+  if (odd.length) {
+    // kept as a note, so nothing the person said is lost
+    it.description = [it.description, ...odd].filter(Boolean).join(' · ')
+    guessed.push(UNREAD)
+  }
+  const mod = known?.(it.name) ? undefined : activityFor(it.name)
+  if (mod) it.module = mod
+  // nothing said how long: a task the app doesn't know takes what it takes
+  else if (!it.kind && it.status !== 'done' && !it.goal && !known?.(it.name))
+    it.kind = it.minutes || it.reps ? 'clock' : 'open'
+  if (it.kind === 'fill' && !mod && !it.minutes) it.minutes = 30
+  if (guessed.length) it.guessed = [...new Set(guessed)]
+  return it
+}
+
+const BLOCK_WORD =
+  /^(?:must[- ]?dos?|to[- ]?dos?|have to|priorit(?:y|ies)|work|office|job|school|class(?:es)?|uni|free ?time|free|fun|leisure|chill|morning|afternoon|evening|night|errands|chores|muss(?:[- ]?do)?|pflicht(?:en)?|aufgaben|arbeit|schule|freizeit|freie zeit|vormittag|nachmittag|abend|やること|必須|必ずやること|仕事|学校|自由時間|空き時間|午前|午後|夜|朝)(?:\s*block)?$/i
+const byOf = (s: string) => {
+  const m =
+    /^(?:(?:all )?(?:done|finished|ready|over)\s+(?:by|before|at)|by|until|till|before|ends?(?: at)?|(?:fertig |erledigt )?(?:bis|vor)|goal:?|ziel:?)\s*:?\s*(.+)$/i.exec(
+      s,
+    ) || /^(.+?)\s*(?:まで(?:に)?(?:終わらせる|完了)?|迄)$/.exec(s)
+  const t = m && cardClock(m[1])
+  if (t) return t
+  const r = /^(.+?)\s*(?:-|–|—|to|bis|から)\s*(.+)$/.exec(s)
+  return r && cardClock(r[1]) ? surelyClock(r[2]) : null
+}
+
+interface Meta {
+  wake?: string
+  bed?: string
+  start?: string
+  gap?: number
+  guess?: boolean
+  key?: string
+}
+function meta(raw: string): Meta | null {
+  GUESS.lastIndex = 0
+  const guess = GUESS.test(raw),
+    s = raw.replace(GUESS, ' ').trim()
+  const one = (re: RegExp) => {
+    const m = re.exec(s)
+    return m ? cardClock(m[1]) : null
+  }
+  const wake = one(
+    /^(?:(?:i )?(?:got |get |getting )?up|wake(?:[- ]?up)?|woke(?: up)?|awake|auf(?:gestanden|stehen)?|wach|起床|起きた)\s*(?:since|at|um|seit|:)?\s*(.+)$/i,
+  )
+  if (wake) return { wake, guess, key: 'wake' }
+  const bed = one(
+    /^(?:(?:in |go to |to )?bed(?:[- ]?time)?|sleep|(?:ins )?bett(?:zeit)?|schlafen(?: gehen)?|就寝|寝る(?:時間)?)\s*(?:at|by|um|gegen|:)?\s*(.+)$/i,
+  )
+  if (bed) return { bed, guess, key: 'bed' }
+  const start = one(/^(?:starts?|starting|begin|los|beginn|開始)\s*(?:at|um|ab|:)?\s*(.+)$/i)
+  if (start) return { start, guess, key: 'start' }
+  const m = /^(?:breaks?|gaps?|pausen?|休憩)\s*(?:between tasks|dazwischen)?\s*(?:of|von|:)?\s*(.+)$/i.exec(
+      s,
+    ),
+    gap = m && (/^(?:none|no|keine|なし|0)$/i.test(m[1]) ? 0 : cardMinutes(m[1]))
+  return gap === null || gap === undefined ? null : { gap, guess, key: 'gap' }
+}
+
+const HEAD = /^\W*done\s*\/?\s*by[\s-]*(?:plan|day|tagesplan|プラン|の?予定|計画)?\b/i
+const shift = (day: string, n: number) => {
+  const [y, m, d] = day.split('-').map(Number),
+    t = new Date(y, m - 1, d + n)
+  return (
+    t.getFullYear() +
+    '-' +
+    String(t.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(t.getDate()).padStart(2, '0')
+  )
+}
+const MONTHS = 'jan|feb|mar mär|apr|may mai|jun|jul|aug|sep|oct okt|nov|dec dez'.split('|')
+function dateIn(s: string, today?: string): string | undefined {
+  const iso = /\d{4}[-/.]\d{1,2}[-/.]\d{1,2}/.exec(s) || null
+  if (iso) return cleanDate(iso[0]) ?? undefined
+  const jp = /(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日/.exec(s)
+  if (jp) return cleanDate(jp[1] + '-' + jp[2] + '-' + jp[3]) ?? undefined
+  const de = /\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/.exec(s)
+  if (de) return cleanDate(de[3] + '-' + de[2] + '-' + de[1]) ?? undefined
+  const named =
+    /\b(\d{1,2})(?:\.|st|nd|rd|th)?\s+(?:of\s+)?(\p{L}{3})\p{L}*\.?,?\s+(\d{4})\b/iu.exec(s) ||
+    /\b(\p{L}{3})\p{L}*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/iu.exec(s)
+  if (named) {
+    const [d, name] = /\d/.test(named[1]) ? [named[1], named[2]] : [named[2], named[1]],
+      month = MONTHS.findIndex(x => x.includes(name.toLowerCase())) + 1
+    if (month) return cleanDate(named[3] + '-' + month + '-' + d) ?? undefined
+  }
+  if (!today) return undefined
+  if (/\btomorrow\b|\bmorgen\b|明日/i.test(s)) return shift(today, 1)
+  if (/\btoday\b|\bheute\b|今日|本日/i.test(s)) return today
+  return undefined
+}
+
+/** The part of an AI's answer the card is in, without the words around it. */
+function cardLines(text: string): { lines: string[]; several: boolean; boxed: boolean } {
+  const boxes = [...text.matchAll(/(?:```|~~~)[^\n]*\n([\s\S]*?)(?:```|~~~|$)/g)].map(m => m[1])
+  const cards = boxes.filter(b =>
+    b.split('\n').some(l => HEAD.test(clean(l)) || BULLET.test(clean(l).trim())),
+  )
+  if (cards.length) return { lines: cards.at(-1)!.split('\n'), several: cards.length > 1, boxed: true }
+  const lines = text.split(/\r?\n/)
+  const heads = lines.flatMap((l, i) => (HEAD.test(clean(l)) && clean(l).length < 80 ? [i] : []))
+  return { lines: lines.slice(heads.at(-1) ?? 0), several: heads.length > 1, boxed: false }
+}
+
+/** Read a card, or null when the text doesn't look like one. */
+export function readCard(text: string, o: CardOpts = {}): Card | null {
+  const { lines: raw, several, boxed } = cardLines(text)
+  const lines = raw
+    .map(l => clean(l.replace(/\t/g, '    ')))
+    .filter(
+      l => l.trim() && !/^\s*(?:[-=_*·]\s*){3,}$/.test(l) && !/^\s*```/.test(l) && !/^[\s|:-]+$/.test(l),
+    )
+    // a table: its rows are tasks, its first row only names the columns
+    .filter((l, i, all) => !(/^\s*\|/.test(l) && !/^\s*\|/.test(all[i - 1] || '')))
+    .map(l => ({ pad: /^\s*/.exec(l)![0].length, s: l.trim() }))
+  const plan: Plan = { items: [] },
+    blocks: PlanBlock[] = [],
+    guessed: string[] = []
+  let note: string | undefined,
+    block: PlanBlock | null = null,
+    headed = false,
+    known = 0,
+    last: { pad: number; it: PlanItem } | null = null
+  const marked = (s: string) => DONE.test(s) || TODO.test(s) || GONE.test(s) || BULLET.test(s)
+
+  for (const [i, { pad, s: line }] of lines.entries()) {
+    if (HEAD.test(line) && line.length < 80 && !headed) {
+      headed = true
+      const d = dateIn(line, o.today)
+      if (d) plan.date = d
+      // "doneby plan · 2026-12-30 · Up 09:00" on one line
+      for (const p of split(line).slice(1)) addMeta(meta(p))
+      continue
+    }
+    let s = line,
+      status: PlanItem['status'] | undefined,
+      bullet = false
+    for (let k = 0; k < 3; k++) {
+      if (DONE.test(s)) {
+        s = s.replace(DONE, '')
+        status = 'done'
+      } else if (GONE.test(s)) {
+        s = s.replace(GONE, '')
+        status = 'dropped'
+      } else if (TODO.test(s)) {
+        s = s.replace(TODO, '')
+        status = 'todo'
+      } else if (BULLET.test(s)) {
+        s = s.replace(BULLET, '')
+        bullet = true
+      } else break
+    }
+    const struck = /^~~(.+)~~/.exec(s)
+    if (struck) {
+      s = s.replace(/~~/g, '')
+      status ??= 'done'
+    }
+    s = s.replace(/^\*(.+)\*$/, '$1').trim()
+    if (!s) continue
+
+    const parts = split(s)
+    // up, bed, breaks
+    const metas = parts.map(meta)
+    if (!status && metas.every(Boolean)) {
+      metas.forEach(addMeta)
+      known++
+      continue
+    }
+    if (
+      !status &&
+      !plan.items.length &&
+      !plan.date &&
+      s.length < 40 &&
+      /\d{4}|heute|morgen|today|tomorrow|今日|明日/i.test(s) &&
+      dateIn(s, o.today)
+    ) {
+      plan.date = dateIn(s, o.today)
+      continue
+    }
+    const said = /^(?:note|hinweis|notiz|メモ|備考)\s*[:：]\s*(.+)$/i.exec(s)
+    if (said && !bullet) {
+      note = said[1]
+      continue
+    }
+    // a part of the day: MUST-DOS · done by 18:00
+    const next = lines[i + 1],
+      bare = s
+        .replace(GUESS, ' ')
+        .trim()
+        .replace(/^#+\s*/, '')
+        .replace(/^[【[「](.+)[】\]」]/, '$1')
+        .replace(/[:：]$/, ''),
+      hp = split(bare.replace(EMOJI, '')).flatMap(x => {
+        const m = /^(.+?)\s*[(,]\s*([^()]+?)\)?$/.exec(x)
+        return m && byOf(m[2]) ? [m[1], m[2]] : [x]
+      })
+    let by = hp.slice(1).map(byOf).find(Boolean) || undefined
+    let title = hp[0] || ''
+    if (!by) {
+      const m =
+        /^(.+?)[\s:]+((?:(?:all )?done by|by|until|till|bis|fertig bis)\s+\S+(?:\s*(?:[ap]m|uhr))?)$/i.exec(
+          title,
+        )
+      if (m && byOf(m[2])) {
+        title = m[1]
+        by = byOf(m[2])!
+      }
+    }
+    const word = BLOCK_WORD.test(title.trim())
+    const shout =
+      /\p{Lu}/u.test(title) && title === title.toUpperCase() && title.replace(/\P{L}/gu, '').length > 2
+    const above = !!next && (marked(next.s) || next.pad > pad)
+    const heading = status
+      ? false
+      : bullet
+        ? word && !!next && next.pad > pad
+        : (/^#/.test(s) || /[:：]$/.test(s) || shout || word || !!by) &&
+          (above || shout || word) &&
+          title.length < 60
+    if (heading && !(headed && !plan.items.length && !blocks.length && /^#/.test(s) && !above)) {
+      const nm = shout ? title.charAt(0) + title.slice(1).toLowerCase() : title.trim()
+      block = blocks.find(b => b.name === nm) || null
+      if (!block) blocks.push((block = { name: nm, role: guessRole(nm) }))
+      if (by) block.by = by
+      known++
+      last = null
+      continue
+    }
+    // steps of the task above, further in
+    if (last && pad >= last.pad + 2 && (bullet || status || TODO.test(line))) {
+      const p = !status && split(s).length === 1 ? piece(s, last.it.status === 'done') : null
+      if (p?.field || p?.set.values || p?.set.description) merge(last.it, p.set)
+      else
+        last.it.checks = [
+          ...(last.it.checks || []),
+          { text: s, ...(status === 'done' ? { done: true } : {}) },
+        ]
+      continue
+    }
+    if (!bullet && !status) {
+      // words around the card, or a task that lost its bullet
+      const talk = /[.!?。！？]["”)]?$/.test(s) || s.split(/\s+/).length > 9 || s.length > 90
+      if (parts.length < 2 && (talk || (!plan.items.length && !headed))) {
+        if (boxed && talk && plan.items.length) plan.items.push(flag(s))
+        continue
+      }
+      if (parts.length < 2) {
+        if (!boxed && !plan.items.length) continue
+        plan.items.push(flag(s))
+        continue
+      }
+      if (!parts.slice(1).some(p => p.split(/[,;、，]/).some(x => piece(x.replace(GUESS, ' '), false)))) {
+        if (boxed || headed) plan.items.push(flag(s))
+        continue
+      }
+    }
+    const it = task(s, status, o.known)
+    if (!it.name) continue
+    if (parts.length > 1 || status || it.minutes || it.start) known++
+    if (block) it.block = block.name
+    plan.items.push(it)
+    last = { pad, it }
+  }
+  if (!plan.items.length) return null
+  // a shopping list is not a plan: something has to look like one
+  if (!headed && !known) return null
+  const used = blocks.filter(b => plan.items.some(i => i.block === b.name))
+  if (used.length) plan.blocks = used
+  afternoon()
+  if (guessed.length) plan.guessed = guessed
+  return { plan, ...(note ? { note } : {}), several }
+
+  function flag(s: string): PlanItem {
+    const it = task(s, undefined, o.known)
+    it.guessed = [...new Set([...(it.guessed || []), UNREAD])]
+    if (block) it.block = block.name
+    return it
+  }
+  function addMeta(m: Meta | null) {
+    if (!m) return
+    if (m.wake) plan.wake = m.wake
+    if (m.bed) plan.bed = m.bed
+    if (m.start) plan.start = m.start
+    if (m.gap !== undefined) plan.gap = m.gap
+    if (m.guess && m.key) guessed.push(m.key)
+  }
+  /** "by 6:00" when I got up at 9:00 is the evening, unless it was written as 06:00. */
+  function afternoon() {
+    const mins = (t: string) => +t.split(':')[0] * 60 + +t.split(':')[1],
+      from = plan.wake ? mins(plan.wake) : 0
+    const written = raw.join('\n')
+    const later = (t: string) => {
+      const h = +t.split(':')[0]
+      if (h < 1 || h > 11 || mins(t) >= from) return t
+      const has = (x: string) => new RegExp('(?:^|[^\\d])' + x + '(?!\\d)').test(written)
+      if (has(t) && t.startsWith('0')) return t
+      if (new RegExp('(?:^|[^\\d:])' + h + '(?::\\d{2})?\\s*a\\.?m', 'i').test(written)) return t
+      return h + 12 + ':' + t.split(':')[1]
+    }
+    // 00:30 comes after the evening, not before the morning
+    const night = (t: string) =>
+      mins(t) < Math.min(300, from || 300) ? +t.split(':')[0] + 24 + ':' + t.split(':')[1] : t
+    for (const b of blocks) if (b.by) b.by = night(later(b.by))
+    for (const it of plan.items) if (it.start && it.status !== 'done') it.start = night(later(it.start))
+    if (plan.bed && !plan.bed.startsWith('0') && mins(plan.bed) < 12 * 60 && mins(plan.bed) >= 7 * 60)
+      plan.bed = later(plan.bed)
+  }
+}
+
+/** Does this text hold a card? */
+export const looksLikeCard = (text: string) =>
+  text.split(/\r?\n/).some(l => HEAD.test(clean(l)) && /plan|プラン|予定|計画/i.test(l)) && !!readCard(text)
+
+// ---- writing one ----
+const span = (m: number) => (m >= 60 && m % 60 === 0 ? m / 60 + ' h' : m + ' min')
+/** One detail can't hold the dot that separates them. */
+const plain = (s: string) =>
+  s
+    .replace(/\s*[·•|]\s*/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/** A plan as a card: what the app hands to an AI, and what an AI hands back. */
+export function writeCard(p: Plan, names: (module: string) => string | undefined = () => undefined): string {
+  const out = ['doneby plan' + (p.date ? ' · ' + p.date : '')]
+  const top = [
+    p.wake && 'Up ' + p.wake,
+    p.start && 'Start ' + p.start,
+    p.bed && 'Bed ' + p.bed,
+    p.gap != null && p.gap !== 5 && 'Breaks ' + p.gap + ' min',
+  ].filter(Boolean)
+  if (top.length) out.push(top.join(' · '))
+  let block: string | null | undefined
+  for (const it of p.items) {
+    if (it.block && it.block !== block) {
+      const b = p.blocks?.find(x => x.name === it.block)
+      out.push('', it.block.toUpperCase() + (b?.by ? ' · done by ' + b.by : ''))
+    }
+    block = it.block
+    const done = it.status === 'done',
+      bits = [plain(it.name || names(it.module || '') || it.module || 'Task')]
+    if (done) bits.push(it.doneAt ? 'finished ' + it.doneAt : 'done')
+    if (it.status === 'dropped') bits.push('skipped')
+    if (it.start && !done) bits.push('at ' + it.start)
+    if (it.kind === 'fill') bits.push('fills the gap')
+    else if (it.kind === 'open') bits.push('open')
+    if (it.reps) {
+      bits.push(it.reps + ' x ' + (it.minutes || 25) + ' min')
+      if (it.setsDone && !done) bits.push(it.setsDone + ' of ' + it.reps + ' done')
+    } else if (it.minutes && it.kind !== 'fill') bits.push(span(it.minutes))
+    if (it.goal) bits.push((it.count ? it.count + '/' : '') + it.goal + ' ' + (it.unit || 'items'))
+    if (it.rest != null) bits.push('rest ' + it.rest + ' min')
+    if (it.breakBefore != null) bits.push('break ' + it.breakBefore + ' min before')
+    for (const [k, v] of Object.entries(it.values || {}))
+      if (v != null) bits.push(k + ': ' + plain(Array.isArray(v) ? v.join(', ') : String(v)))
+    if (it.tag) bits.push('tag: ' + plain(it.tag))
+    if (it.description) bits.push('note: ' + plain(it.description))
+    out.push((done ? '✓ ' : it.status === 'dropped' ? '✗ ' : '- ') + bits.join(' · '))
+    for (const c of it.checks || []) out.push('    ' + (c.done ? '✓ ' : '- ') + plain(c.text))
+  }
+  return out.join('\n')
+}

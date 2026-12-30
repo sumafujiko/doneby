@@ -1,7 +1,6 @@
 // The Pomodoro timer: the button in the top bar (it shows the countdown while one runs) and its panel. Works with no
-// plan and no started day; any task can start one. The rules are in core/pomodoro.ts, the background-safe wake-ups and
+// plan and no started day; tasks have their own rounds in play mode, and only one clock runs at a time. The rules are in core/pomodoro.ts, the background-safe wake-ups and
 // the tab title in features/now/alerts.ts.
-import { isRep, liveDay, title } from '../../core/plan'
 import {
   POMO_LIMITS,
   newPomo,
@@ -20,10 +19,8 @@ import {
   type PomoEvent,
   type PomoLens,
 } from '../../core/pomodoro'
-import { repsDoneOf } from '../../core/reps'
 import { S } from '../../core/state'
 import { POMO, loadPomo, saveSet, writePomo } from '../../core/store'
-import type { Item } from '../../core/types'
 import { $, esc, q } from '../../core/util'
 import { beep, unlockAudio, warnChime } from '../../fx/sound'
 import {
@@ -107,21 +104,6 @@ function go(p: Pomo) {
   set(startPomo(p, Date.now()))
 }
 
-/**
- * Start one for this task and show it. A focus round already running carries on, now for this task; a break ends, as
- * asking for a task means getting back to it.
- */
-export function pomodoroFor(it: Item) {
-  const task = { id: it.id, name: title(it) },
-    p = S.pomo
-  if (!p) go(newPomo(lens(), task))
-  else if (p.phase === 'focus') go({ ...p, task })
-  else go({ ...skipPomo(p, lens(), Date.now()), task })
-  if (!isPopoverOpen(PANEL)) openPomodoro()
-}
-/** The button that does that, for sheets and editors: put it in, then bind it by its id. */
-export const pomoForLabel = () => tx('Pomodoro for this task')
-
 // ---- the button in the top bar ----
 function paintClock() {
   const p = S.pomo,
@@ -149,11 +131,6 @@ const LENS_LABEL: [keyof PomoLens, string][] = [
   ['long', 'long break'],
   ['every', 'rounds'],
 ]
-const openItems = () =>
-  liveDay().items.filter(
-    i => i.status === 'todo' && !i.draft && !(isRep(i) && repsDoneOf(i) >= (i.reps || 0)),
-  )
-
 function paintPanel() {
   const body = isPopoverOpen(PANEL) ? popoverBox() : null
   if (!body) return
@@ -162,9 +139,7 @@ function paintPanel() {
     l = lens(),
     run = pomoRunning(p),
     paused = pomoPaused(p),
-    focus = p.phase === 'focus',
-    tasks = openItems().map(i => ({ id: i.id, name: title(i) }))
-  if (p.task && !tasks.some(t => t.id === p.task!.id)) tasks.unshift(p.task)
+    focus = p.phase === 'focus'
   const now = Date.now()
   const had = body.contains(document.activeElement) ? document.activeElement!.id : ''
   body.innerHTML =
@@ -194,24 +169,7 @@ function paintPanel() {
         esc(tx('Stop')) +
         '</button>'
       : '') +
-    '</div><label class="pmFor"><span>' +
-    esc(tx('for')) +
-    '</span><select class="tin" id="pmTask"><option value="">' +
-    esc(tx('nothing in particular')) +
-    '</option>' +
-    tasks
-      .map(
-        t =>
-          '<option value="' +
-          esc(t.id) +
-          '"' +
-          (t.id === p.task?.id ? ' selected' : '') +
-          '>' +
-          esc(t.name) +
-          '</option>',
-      )
-      .join('') +
-    '</select></label><div class="lab">' +
+    '</div><div class="lab">' +
     esc(tx('minutes, and rounds before the long break')) +
     '</div><div class="pmLens">' +
     LENS_LABEL.map(
@@ -238,11 +196,6 @@ function paintPanel() {
   if (S.pomo) {
     $('pmSkip').onclick = () => set(skipPomo(p, lens(), Date.now()))
     $('pmStop').onclick = () => set(null)
-  }
-  $('pmTask').onchange = () => {
-    const task = tasks.find(t => t.id === $('pmTask').value)
-    const { task: _was, ...rest } = S.pomo || newPomo(lens())
-    set(task ? { ...rest, task } : rest)
   }
   for (const [k] of LENS_LABEL) {
     const inp = $('pmL-' + k) as HTMLInputElement

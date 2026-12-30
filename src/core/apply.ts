@@ -3,6 +3,8 @@
 //    building the task back and comparing, so a field added to the app later is carried along by itself.
 //  - applyPlan puts a plan on a day: new tasks are added, known ones updated, and what was done always stays.
 import { DEF } from './content'
+import { OPEN_MINUTES, cleanBlocks } from './kind'
+import { usualOf } from './learn'
 import type { Check, Module, Plan, PlanItem, TaskType, Value } from './format'
 import { isItemId, isWebLink } from './format'
 import { reconcileGroups } from './groups'
@@ -17,7 +19,7 @@ import {
   sizeOf,
   slug,
 } from './modules'
-import { LIVE_DATE, mkFrom, title } from './plan'
+import { LIVE_DATE, mkFrom, setKind, title } from './plan'
 import { isRepCard, normalizeReps, totalMinutes } from './reps'
 import { typeOf } from './taskType'
 import { isRarityId } from './themes'
@@ -39,7 +41,21 @@ export const same = (a: unknown, b: unknown): boolean => {
 
 // ---- keeping data from outside in shape ----
 const NUMBERS = ['m', 'at', 'reps', 'repsDone', 'doneAt', 'gb', 'rest', 'droppedAt', 'goal', 'count']
-const TEXTS = ['k', 't', 'ic', 'd', 'tag', 'group', 'groupId', 'reason', 'rar', 'unit', 'type']
+const TEXTS = [
+  'k',
+  't',
+  'ic',
+  'd',
+  'tag',
+  'group',
+  'groupId',
+  'reason',
+  'rar',
+  'unit',
+  'type',
+  'block',
+  'parent',
+]
 /** A saved task from a file, without anything that has the wrong shape. Unknown fields are kept as they are. */
 export function cleanItem(raw: unknown): Item | null {
   if (!isObj(raw)) return null
@@ -52,6 +68,7 @@ export function cleanItem(raw: unknown): Item | null {
   if (typeof it.m !== 'number' || it.m <= 0) it.m = 30
   if (!['minor', 'mid', 'major', 'xl'].includes(it.w as string)) it.w = 'mid'
   if (!['todo', 'done', 'dropped'].includes(it.status as string)) it.status = 'todo'
+  if ('kind' in it && !['clock', 'open', 'fill'].includes(it.kind as string)) delete it.kind
   if ('side' in it && it.side !== 'L' && it.side !== 'R') delete it.side
   if ('gbt' in it && !['break', 'stretch', 'water', 'air', 'eyes'].includes(it.gbt as string)) delete it.gbt
   if ('tagUrl' in it && !isWebLink(it.tagUrl)) delete it.tagUrl
@@ -73,6 +90,11 @@ export function cleanDay(raw: unknown): Day | null {
   if (!isObj(raw) || typeof raw.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.date)) return null
   const d = copy(raw)
   d.items = (Array.isArray(raw.items) ? raw.items : []).map(cleanItem).filter(Boolean)
+  if ('blocks' in d) {
+    const b = cleanBlocks(d.blocks)
+    if (b) d.blocks = b
+    else delete d.blocks
+  }
   d.coffee = (Array.isArray(raw.coffee) ? raw.coffee : []).filter(c => isObj(c) && typeof c.t === 'number')
   for (const k of ['gap', 'startedAt', 'plannedEnd', 'wokeAt', 'planStart', 'bed'])
     if (k in d && typeof d[k] !== 'number') delete d[k]
@@ -266,6 +288,14 @@ export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item
               : mod?.type),
     mod,
   )
+  if (pi.block) it.block = pi.block
+  if (pi.parent) it.parent = pi.parent
+  // a kind only this plan gives, or the activity's own
+  setKind(it, pi.kind === undefined ? (mod?.kind ?? it.kind) : pi.kind)
+  // nobody said how long an open task takes: what it usually takes
+  if (it.kind === 'open' && pi.minutes == null)
+    it.m = usualOf(moduleIdOf(it))?.usual ?? mod?.minutes ?? OPEN_MINUTES
+  else if (pi.minutes != null) it.m = pi.minutes
   if (src.happened) setProgress(it, pi, src)
   return pi.app ? overlay(it, pi, src) : it
 }
@@ -326,6 +356,9 @@ export function itemToPlan(it: Item, date: string, full: boolean): PlanItem {
     else if (mod?.unit) p.unit = null
     if (it.count) p.count = it.count
   }
+  if (it.kind) p.kind = it.kind
+  if (it.block) p.block = it.block
+  if (it.parent) p.parent = it.parent
   if (it.rest != null) p.rest = it.rest
   p.size = sizeName(it.w)
   if (it.gb != null) p.breakBefore = it.gb
@@ -370,6 +403,7 @@ export function dayToPlan(d: Day, full: boolean): Plan {
   if (wake) p.wake = wake
   if (bed) p.bed = bed
   if (d.gap != null) p.gap = d.gap
+  if (d.blocks?.length) p.blocks = copy(d.blocks)
   p.items = d.items
     .filter(i => !i.draft && (full || i.status !== 'dropped'))
     .map(i => itemToPlan(i, date, full))
@@ -395,6 +429,8 @@ export interface Change {
   was?: Item
   /** what the AI said it guessed about this task */
   guessed?: string[]
+  /** which task of the plan it is, from 0 */
+  from?: number
 }
 export interface ApplyOpts extends Source {
   /** update: the day becomes the plan. append: the plan's tasks go after what is there. */
@@ -511,6 +547,9 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
   if (has('unit')) set('unit', pi.unit)
   const type = has('reps') || (was.repsDone || 0) > 0 ? undefined : pi.type
   settleType(it, type ?? (it.goal && !isRepCard(it) ? 'counter' : undefined), mod)
+  if (has('block')) set('block', pi.block)
+  if (has('parent')) set('parent', pi.parent)
+  if (has('kind')) setKind(it, pi.kind)
   if (src.happened) {
     const more: PlanItem = { ...pi }
     if (more.setsDone != null) more.setsDone = Math.max(more.setsDone, it.repsDone || 0)
@@ -554,7 +593,7 @@ export function applyPlan(day: Day, plan: Plan, o: ApplyOpts): { day: Day; chang
       const it = itemFromPlan({ ...pi, id: undefined }, o, used)
       if (it.gb == null && plan.gap != null && plan.gap !== gap) it.gb = plan.gap
       next.items.push(it)
-      changes.push({ kind: 'new', item: it, guessed: pi.guessed })
+      changes.push({ kind: 'new', item: it, guessed: pi.guessed, from: plan.items.indexOf(pi) })
     }
     doneFirst(next, plan, o)
     reconcileGroups(next.items)
@@ -584,10 +623,10 @@ export function applyPlan(day: Day, plan: Plan, o: ApplyOpts): { day: Day; chang
     result.push(it)
     changes.push(
       !was
-        ? { kind: 'new', item: it, guessed: pi.guessed }
+        ? { kind: 'new', item: it, guessed: pi.guessed, from: i }
         : same(was, it)
-          ? { kind: 'same', item: it }
-          : { kind: 'changed', item: it, was, guessed: pi.guessed },
+          ? { kind: 'same', item: it, from: i }
+          : { kind: 'changed', item: it, was, guessed: pi.guessed, from: i },
     )
   })
   // the running task stays the first one to do
@@ -599,6 +638,8 @@ export function applyPlan(day: Day, plan: Plan, o: ApplyOpts): { day: Day; chang
 
   if (plan.gap === null) delete next.gap
   else if (plan.gap != null) next.gap = plan.gap
+  if (plan.blocks === null) delete next.blocks
+  else if (plan.blocks) next.blocks = cleanBlocks(plan.blocks)
   const keepTime = (t: number | undefined, clock: string) => !!t && clockOn(t, o.date) === clock
   if (plan.wake === null) delete next.wokeAt
   else if (plan.wake && o.happened && !keepTime(next.wokeAt, plan.wake))

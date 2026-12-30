@@ -1,9 +1,10 @@
 // How a task gets its start time, in one place for every editor: it follows the task before it, or it has a fixed
 // time. And "just this one": when this task alone would be finished.
-import { D, isViewingToday, project, soloEnd, viewDate } from '../core/plan'
+import { D, fillOf, isRep, isViewingToday, project, soloEnd, viewDate } from '../core/plan'
+import { daySessions } from '../core/learn'
 import { S } from '../core/state'
 import { save } from '../core/store'
-import { atDate, hm } from '../core/time'
+import { hmin, atDate, hm } from '../core/time'
 import type { Item } from '../core/types'
 import { esc } from '../core/util'
 import { clockAttrs } from './clock'
@@ -86,4 +87,21 @@ export function soloText(it: Item) {
   return tx(running ? 'just this one: done by {t}' : 'just this one: done by {t} if you start now', {
     t: hm(soloEnd(it)),
   })
+}
+
+/** A task's length in short: "25m", "3×25m", "~15m" for an open one, and what a filling one has room for. */
+export function lenText(it: Item): string {
+  if (it.parent) return ''
+  if (isRep(it))
+    return (it.status !== 'done' && it.repsDone ? it.repsDone + '/' + it.reps : it.reps) + '×' + it.m + 'm'
+  const real = it.kind && it.status === 'done' ? daySessions(viewDate()).filter(r => r.itemId === it.id) : []
+  if (real.length) return Math.max(1, Math.round(real.reduce((s, r) => s + r.minutes, 0))) + 'm'
+  if (it.status !== 'todo') return it.m + 'm'
+  if (it.kind === 'open') return '~' + it.m + 'm'
+  if (it.kind !== 'fill') return it.m + 'm'
+  const f = fillOf(it)
+  if (!f) return tx('fills the gap')
+  if (f.end === 'open') return tx('open end')
+  if (f.end === 'bed') return f.min > 0 ? tx('until bed') : tx('no room left')
+  return f.min > 0 ? hmin(f.min) : tx('no room left')
 }

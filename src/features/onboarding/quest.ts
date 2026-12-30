@@ -17,7 +17,7 @@ import { esc } from '../../core/util'
 import { render } from '../render'
 import { tx } from '../settings/lang'
 import { openAdd } from '../sheets/add'
-import { openImport } from '../io/io'
+import { pastePlan } from '../io/io'
 import { goToToday } from '../spine/scale'
 import { mountMascotDialogue, type MascotDialogueHandle } from './mascot'
 import { exitOnboardingReplay, isOnboardingReplay } from './replay'
@@ -103,7 +103,7 @@ export function syncHints(): void {
   })
   dock.querySelector<HTMLButtonElement>('.q-go')!.onclick = () => (first ? openAdd() : endHints())
   const imp = dock.querySelector<HTMLButtonElement>('.q-imp')
-  if (imp) imp.onclick = () => openImport()
+  if (imp) imp.onclick = () => pastePlan()
   const end = dock.querySelector<HTMLButtonElement>('.q-end')
   if (end) end.onclick = endHints
 }

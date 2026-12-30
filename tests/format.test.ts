@@ -9,6 +9,7 @@ import { TEXTS } from '../src/core/texts.ts'
 import type { Item } from '../src/core/types.ts'
 import { addCount, typeOf } from '../src/core/taskType.ts'
 
+const { UNREAD, readCard } = (await import('../src/core/card.ts')) as typeof import('../src/core/card')
 const { PLAN_RULES, planningPrompt } =
   (await import('../src/core/prompt.ts')) as typeof import('../src/core/prompt')
 const M = (await import('../src/core/modules.ts')) as typeof import('../src/core/modules')
@@ -90,14 +91,17 @@ test('a finished task and its time are read however they are written', () => {
     { name: 'F', start: '08:00', status: 'done' },
   ])
 })
-test('the prompt agrees on the plan before it asks for JSON', () => {
+test('the prompt agrees on the plan before the card, and never talks about computers', () => {
   for (const w of [
     "Here's what I think your plan is",
-    'already done and roughly when',
-    'yes / change / more detail',
+    'already done, and roughly when',
+    'Yes / Change something / More detail',
     'Only after I say yes',
+    'five at most',
+    'https://sumafujiko.github.io/doneby/',
   ])
     assert.ok(PLAN_RULES.includes(w), w)
+  assert.equal(PLAN_RULES.match(/JSON/g)!.length, 1, 'only where it says never to say it')
 })
 test('what can’t be used is left out and named; the rest stays', () => {
   const r = checkFile({
@@ -175,7 +179,10 @@ test('every example in SCHEMA.md and the prompt imports without a single note', 
   const md = schemaMd()
   const blocks = [...md.matchAll(/```json\n([\s\S]*?)```/g)].map(m => m[1])
   assert.ok(blocks.length >= 5)
-  for (const b of blocks.concat(/\{"doneby": 2[\s\S]*?\n\]\}\}/.exec(PLAN_RULES)![0])) {
+  const card = readCard(/```\n([\s\S]*?)```/.exec(PLAN_RULES)![1])!
+  assert.ok(!card.plan.items.some(i => i.guessed?.includes(UNREAD)))
+  assert.equal(card.plan.items.length, 7)
+  for (const b of blocks.concat(JSON.stringify({ doneby: 2, plan: card.plan }))) {
     const r = checkFile(JSON.parse(b))
     assert.deepEqual([r.errors, r.notes.map(noteText)], [[], []], b)
   }
@@ -202,15 +209,19 @@ test('the prompt carries the day, the activities and the plan so far', () => {
     bed: '23:00',
     modules: M.builtinModules(),
     plan: { items: [{ id: 'a1', name: 'Dentist', start: '14:00' }] },
+    usual: [{ name: 'Shower', minutes: 25 }],
+    skipped: ['Gym'],
   })
   for (const w of [
     'Monday 2026-12-28',
     '10:15',
     '23:00',
-    '"id":"a1"',
-    'guessed',
-    'anki: Anki',
+    '- Dentist · at 14:00',
+    '(guess)',
+    '- Anki · ',
     'details: book',
+    '- Shower: 25 min',
+    'ask before you plan them: Gym',
   ])
     assert.ok(p.includes(w), w)
   assert.ok(p.trimEnd().endsWith('My day, in my own words:'))

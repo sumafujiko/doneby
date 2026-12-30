@@ -119,7 +119,8 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 | Settings, themes & languages | `features/settings`, `features/themes`, `core/themes.ts`, `core/i18n.ts` |
 | Module editor | `features/modules`, `core/modules.ts` |
 | Stats, calendar & history | `features/stats`, `core/stats.ts`, `core/history.ts` |
-| Import, export, AI planning prompt | `features/io`, `core/format.ts` (checks), `core/repair.ts` (finds and mends JSON), `core/apply.ts` (plan ↔ day), `core/exchange.ts`, `core/backup.ts`, `core/prompt.ts` |
+| Import, export, AI planning prompt | `features/io`, `core/format.ts` (checks), `core/repair.ts` (finds and mends JSON), `core/apply.ts` (plan ↔ day), `core/exchange.ts`, `core/backup.ts`, `core/prompt.ts`, `core/card.ts` (plan cards) |
+| Real time, kinds of time, learning | `core/events.ts`, `core/record.ts`, `core/kind.ts`, `core/learn.ts`, `features/now/overrun.ts` |
 | Coffee module & legacy log | `core/coffee.ts`, `features/coffee` |
 | Rep rules, rest maths, rep rows | `core/reps.ts` |
 | Leaf sizes, branch shapes | `core/size.ts`, `core/branch.ts` |

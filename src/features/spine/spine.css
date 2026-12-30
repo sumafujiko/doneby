@@ -4643,20 +4643,10 @@
 
   /* empty-day AI import & prompt buttons */
   .emptyAi {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-    margin: 4px 0;
+    width: min(100%, 420px);
+    margin: 4px auto 0;
   }
-  .empty .loadP.pAi {
-    border-style: solid;
-    border-color: var(--acc);
-    color: var(--acc);
-  }
-  .empty .loadP.pAi:hover,
-  .empty .loadP.pAi:focus-visible {
-    background: var(--acc);
-    color: var(--on);
+  .empty .orSelf {
+    margin: 10px 0 0;
   }
 }

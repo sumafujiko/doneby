@@ -2,14 +2,25 @@
 // Row markup lives in row.ts, visual effects in rowfx.ts, spine progress in prog.ts, drag in drag.ts, events in bind.ts.
 import type { Item } from '../../core/types'
 import { detachItemFromGroup, groupPositions, reconcileGroups, ungroupRun } from '../../core/groups'
-import { D, cur, dur, fromTpl, hasPlan, isPlay, isViewingPast, pinIssues, project } from '../../core/plan'
+import {
+  finish,
+  D,
+  cur,
+  dur,
+  fromTpl,
+  hasPlan,
+  isPlay,
+  isViewingPast,
+  pinIssues,
+  project,
+} from '../../core/plan'
 import { computeSections } from '../../core/sections'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { openPlans } from '../plans/plans'
-import { copyPlanningPrompt, openImport } from '../io/io'
+import { bindSteps, stepsHtml } from '../io/steps'
 import { render } from '../render'
 import { requestNotificationPermissionOnce } from '../now/alerts'
 import { t, tx } from '../settings/lang'
@@ -45,20 +56,16 @@ function renderEmpty(list: HTMLElement) {
     '<div class="empty" data-z="' +
     z +
     '">' +
-    '<button class="first" id="emptyAdd"><i class="ghost" aria-hidden="true"><b>+</b></i><span class="dot">' +
+    '<div class="emptyAi">' +
+    stepsHtml() +
+    '</div><p class="hint orSelf">' +
+    esc(tx('or add tasks yourself')) +
+    '</p><button class="first" id="emptyAdd"><i class="ghost" aria-hidden="true"><b>+</b></i><span class="dot">' +
     esc(t('firstTaskQ')) +
     '</span></button>' +
     (Array.isArray(S.set.day) && S.set.day.length
       ? '<button class="fromDay" id="emptyDay">' + tx('or start from your saved day') + '</button>'
       : '') +
-    '<div class="emptyAi">' +
-    '<button type="button" class="loadP pAi" id="emptyImp">' +
-    esc(tx('Paste a plan from an AI')) +
-    '</button>' +
-    '<button type="button" class="loadP" id="emptyPrompt">' +
-    esc(tx('Copy a planning prompt')) +
-    '</button>' +
-    '</div>' +
     '<button class="loadP" id="emptyPlans">&#9707; ' +
     esc(t('loadPlanOrGroup')) +
     '</button>' +
@@ -67,8 +74,7 @@ function renderEmpty(list: HTMLElement) {
   // the first gist of the day: how many tasks, what they are and when (sheets/starter.ts)
   // + makes the first leaf right on the spine and opens its editor (no starter prompt in between)
   $('emptyAdd').onclick = () => openShell()
-  $('emptyImp').onclick = () => openImport()
-  $('emptyPrompt').onclick = () => copyPlanningPrompt($('emptyPrompt'))
+  bindSteps(q('.emptyAi', list))
   $('emptyPlans').onclick = () => openPlans(S.set.plans?.length ? 'plans' : 'groups')
   const ed0 = document.getElementById('emptyDay')
   if (ed0)
@@ -304,9 +310,7 @@ export function start() {
     now = Date.now()
   d.startedAt = now
   d.mode = 'play'
-  d.plannedEnd = project().end
-  const c = cur()
-  if (c && !(c.at && Math.abs(now - c.at) > 5 * 60_000)) c.startAt = now
+  d.plannedEnd = finish().end
   save()
   render()
   scrollTo({ top: 0, behavior: 'smooth' })

@@ -10,8 +10,7 @@ import { atDate, hm } from '../../core/time'
 import { esc, q } from '../../core/util'
 import { moduleTemplate, userModule, userModules } from '../../core/modules'
 import { CORE_ID_SET, TYPE_META, coreModules } from '../taskMeta'
-import { advance } from '../spine/actions'
-import { openImport } from '../io/io'
+import { pastePlan, readClip } from '../io/io'
 import { openModule, openModules } from '../modules/modules'
 import { openPlans } from '../plans/plans'
 import { closePopover, openPopover, visibleAnchor } from './popover'
@@ -108,7 +107,6 @@ export function addTemplate(t: CardTpl, afterId?: string) {
     addAt = undefined
   }
   S.justDone.add('')
-  advance()
   save()
   return it
 }
@@ -481,8 +479,9 @@ export function openAdd(
   }
   q('#cGrp', root).onclick = () => openPlans('groups', anchor, afterId)
   q('#cImp', root).onclick = () => {
+    const clip = readClip()
     closePopover(false)
-    openImport()
+    pastePlan(clip)
   }
   q('#cx', root).onclick = () => closePopover()
 }

@@ -85,16 +85,14 @@ export function dismissRest(startNextTimer = false) {
   if (startNextTimer && c) {
     unlockAudio()
     requestNotificationPermissionOnce()
-    S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), warned: false, rang: false }
+    // after the break between two rounds the same task goes on
+    if (S.timer?.id === tid(c)) S.timer.run ||= Date.now()
+    else S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), warned: false, rang: false }
     writeTimer()
   }
   syncAlertSchedule()
   syncTabTitle()
   render()
-}
-export function advance() {
-  const n = cur()
-  if (n && !n.startAt) n.startAt = Date.now()
 }
 export function markDone(it: Item) {
   const before = xpBeforeComplete(it)
@@ -108,9 +106,8 @@ export function markDone(it: Item) {
   if (!D().startedAt || !wasCur) {
     it.early = true
     it.startAt = null
-  } else if (!it.startAt) it.startAt = it.doneAt
+  }
   if (wasCur || tOf(it)) stopTimer()
-  advance()
   if (wasCur && isPlay()) startRest(makeBreakRest(DATE, cur(), gap()))
   else stopRest()
   save()
@@ -140,8 +137,6 @@ export function finishRead(it: Item) {
   if (!D().startedAt || !wasCur) {
     it.early = !wasCur
   }
-  if (!it.startAt && !it.early) it.startAt = it.doneAt
-  advance()
   announceXP(it, before)
 }
 export function repDone(it: Item) {
@@ -200,6 +195,7 @@ export function toggleTimer() {
   if (!c) return
   unlockAudio()
   requestNotificationPermissionOnce()
+  if (S.rest?.itemId === c.id) stopRest()
   if (!S.timer || S.timer.id !== tid(c))
     S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), warned: false, rang: false }
   else if (S.timer.run) {

@@ -23,7 +23,8 @@ import {
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
-import { atDate, hm, hmin } from '../../core/time'
+import { lenText } from '../timing'
+import { atDate, hm, hmin, parseClock } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { countOf, typeOf } from '../../core/taskType'
@@ -86,9 +87,30 @@ export function renderPlist() {
               : p.map[it.id]
                 ? hm(it.at ?? p.map[it.id])
                 : '',
-          ln = isRep(it)
-            ? (!dn && it.repsDone ? it.repsDone + '/' + it.reps : it.reps) + '×' + it.m + 'm'
-            : it.m + 'm'
+          ln = lenText(it)
+        const prev = vis[ix - 1]?.block,
+          b = it.block && it.block !== prev ? d.blocks?.find(x => x.name === it.block) : undefined
+        const part = b
+          ? '<li class="plblk" data-b="' +
+            esc(b.name) +
+            '"><b>' +
+            esc(b.name) +
+            '</b>' +
+            (b.role === 'free'
+              ? '<span>' + tx('never late') + '</span>'
+              : lockedView
+                ? b.by
+                  ? '<span>' + tx('done by') + ' ' + esc(b.by) + '</span>'
+                  : ''
+                : '<label>' +
+                  tx('done by') +
+                  ' <input class="plBy" ' +
+                  clockAttrs() +
+                  ' value="' +
+                  esc(b.by || '') +
+                  '"></label>') +
+            '</li>'
+          : ''
         // the break before an open leaf, as its own quiet row (as on the spine)
         const prevOpen = ix > 0 && vis[ix - 1].status !== 'done'
         // free time before this one: said in place of the break
@@ -130,6 +152,7 @@ export function renderPlist() {
         const ic =
           lbl === 'name' ? '' : '<span class="pli" aria-hidden="true">' + esc(it.ic || '•') + '</span>'
         return (
+          part +
           brk +
           '<li data-id="' +
           it.id +
@@ -219,7 +242,12 @@ export function renderPlist() {
         esc(thenText(fin.later)) +
         '</span>'
       : hasEnd
-        ? '<span>' + tx('done by') + ' <b>' + esc(endTxt) + '</b></span>'
+        ? '<span>' +
+          tx('done by') +
+          ' <b>' +
+          // the same number as the big one, which free time and filling tasks never move
+          esc(d.blocks?.length || d.items.some(i => i.kind === 'fill') ? hm(fin.tasks) : endTxt) +
+          '</b></span>'
         : '') +
     (bedOf(d) ? '<span>' + tx('bed') + ' <b>' + hm(bedOf(d)) + '</b></span>' : '')
   const plf = $('plf')
@@ -266,6 +294,20 @@ export function renderPlist() {
         snipBreak(it)
         save()
         S.rowCache.clear()
+        render()
+      }
+    })
+  $('plo')
+    .querySelectorAll<HTMLElement>('li.plblk')
+    .forEach(li => {
+      const b = D().blocks?.find(x => x.name === li.dataset.b),
+        inp = li.querySelector<HTMLInputElement>('.plBy')
+      if (!b || !inp) return
+      inp.onchange = () => {
+        const v = parseClock(inp.value)
+        if (v) b.by = v
+        else delete b.by
+        save()
         render()
       }
     })

@@ -33,7 +33,7 @@ import { userModules, moduleTemplate } from '../../core/modules'
 import { coreModules } from '../taskMeta'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { advance, stopRest, stopTimer } from '../spine/actions'
+import { stopRest, stopTimer } from '../spine/actions'
 import { closePopover, togglePopover, visibleAnchor } from '../sheets/popover'
 import { armClick, bindSheetTabs, closeSheet, sheet } from '../sheets/sheet'
 import { tx } from '../settings/lang'
@@ -81,7 +81,6 @@ function insertTemplates(tpls: ExpandedGroupTpl[], afterId?: string) {
   else d.items.push(...made)
   reconcileGroups(d.items)
   S.justDone.add('')
-  advance()
   save()
 }
 

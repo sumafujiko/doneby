@@ -1,4 +1,6 @@
 // The big "done by" time at the top and the top bar.
+import { blocksOf } from '../../core/kind'
+import type { Block, Day } from '../../core/types'
 import {
   D,
   LIVE_DATE,
@@ -12,6 +14,9 @@ import {
   project,
   rest,
   soloEnd,
+  endOf,
+  fillOf,
+  fuzz,
   title,
   todo,
   viewDate,
@@ -21,7 +26,7 @@ import { shiftDate } from '../../core/history'
 import { computeSections, type SectionGoal } from '../../core/sections'
 import type { Item } from '../../core/types'
 import { S } from '../../core/state'
-import { hm, hmin, parseLocalDate } from '../../core/time'
+import { hm, hmin, parseLocalDate, timeOn } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { flapIn, flipTo, scan, setText, type AnimEl } from '../../fx/text'
 import { openLanding } from '../onboarding/landing'
@@ -231,7 +236,16 @@ export function renderHead() {
     td = todo(),
     onToday = isViewingToday(),
     ends = finish(p),
-    doneBy = tx(ends.later.length ? 'tasks done by' : 'done by')
+    parts = blocksOf(d),
+    split = parts.some(b => b.role === 'must') && parts.some(b => b.role !== 'must'),
+    doneBy = ends.over
+      ? split
+        ? tx('must-dos were done at')
+        : tx('tasks were done at')
+      : split
+        ? tx('must-dos done by')
+        : tx(ends.later.length ? 'tasks done by' : 'done by'),
+    off = !isViewingPast() && !ends.over ? fuzz(p) : 0
   const brief = d.brief && d.brief.note
   $('brief').hidden = !brief
   $('brief').textContent = brief || ''
@@ -241,7 +255,7 @@ export function renderHead() {
         a + (i.status === 'done' ? totalMinutes(i, rest(i)) : Math.max(0, totalMinutes(i, rest(i)) - dur(i))),
       0,
     ),
-    leftM = td.reduce((a, i) => a + dur(i), 0)
+    leftM = td.reduce((a, i) => a + (i.kind === 'fill' ? 0 : dur(i)), 0)
   const itemPct = doneM + leftM ? (doneM / (doneM + leftM)) * 100 : 0
   const timePct =
     isPlay() && d.startedAt && c && p.end > d.startedAt
@@ -313,7 +327,7 @@ export function renderHead() {
     $('finLbl').textContent = doneBy
     fin = hm(ends.tasks)
     if (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)) {
-      const diff = Math.round((p.end - d.plannedEnd) / 60000)
+      const diff = Math.round((ends.end - d.plannedEnd) / 60000)
       if (diff >= 3) chip = '+' + tx('{n} min', { n: diff })
       $('chip').classList.toggle('bad', diff > 0)
     }
@@ -325,8 +339,8 @@ export function renderHead() {
   }
   if (!isViewingPast() && td.length > 0) {
     const bed = bedOf(d)
-    if (bed && p.end > bed + 60_000) {
-      const overMin = Math.round((p.end - bed) / 60000)
+    if (bed && ends.end > bed + 60_000) {
+      const overMin = Math.round((ends.end - bed) / 60000)
       chip = '+' + tx('{t} past bed', { t: hmin(overMin) })
       $('chip').classList.add('bad')
     }
@@ -350,6 +364,8 @@ export function renderHead() {
     }
   // fixed items after the tasks, apart from them: "then Dinner 20:00"
   let then = td.length && !isViewingPast() && ends.later.length ? thenText(ends.later) : ''
+  const lines = td.length && !isViewingPast() ? blockLines(d, p, parts) : ''
+  if (lines) then = then ? then + ' · ' + lines : lines
   if (S.solo && one) {
     then = tx(ends.later.length ? 'all tasks done by {t}' : 'everything done by {t}', { t: hm(ends.tasks) })
     if (ends.later.length) then += ' · ' + thenText(ends.later)
@@ -358,6 +374,9 @@ export function renderHead() {
     chip = ''
   }
   $('finThen').textContent = then
+  const fuzzy = off > 0 && td.length > 0 && !S.solo
+  if (fuzzy) $('finSub').textContent += ' · ± ' + tx('{n} min', { n: off })
+  softTime($('fin'), fuzzy ? ends.tasks : 0, off)
   $('finThen').hidden = !then
   const hasFin = HAS_TIME.test(fin)
   $('chip').hidden = !chip
@@ -422,6 +441,57 @@ export function renderHead() {
     }
     lastFin = fin
   }
+}
+
+/** The other parts of the day in one small line: "Work until 17:00 · Free time 1h 20m". */
+function blockLines(d: Day, p: ReturnType<typeof project>, parts: Block[]): string {
+  const musts = parts.filter(b => b.role === 'must').length
+  return parts
+    .map(b => {
+      const open = d.items.filter(
+        i => i.block === b.name && i.status === 'todo' && !i.draft && p.map[i.id] !== undefined,
+      )
+      if (!open.length) return b.role === 'must' && musts < 2 ? '' : b.name + ' ✓'
+      if (b.role === 'free') {
+        if (open.some(i => fillOf(i)?.end === 'open')) return b.name + ' ' + tx('open end')
+        const bed = open.some(i => fillOf(i)?.end === 'bed'),
+          m = open.reduce((s, i) => s + dur(i), 0)
+        return b.name + ' ' + (bed && m > 0 ? tx('until bed') : m > 0 ? hmin(m) : tx('no room left'))
+      }
+      const end = Math.max(...open.map(i => endOf(i, p)))
+      if (!b.by) return b.role === 'must' && musts < 2 ? '' : b.name + ' ' + tx('until {t}', { t: hm(end) })
+      const late = Math.round((end - timeOn(b.by, d.date || viewDate())) / 60000)
+      if (late < 1) return b.name + ' ' + tx('until {t}', { t: hm(timeOn(b.by, d.date || viewDate())) })
+      return b.name + ' ' + tx('until {t}', { t: hm(end) }) + ' (+' + tx('{n} min', { n: late }) + ')'
+    })
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** While open tasks remain the big number is outlined, and now and then it flickers to an earlier or later time. */
+let soft = { at: 0, off: 0 },
+  softTimer = 0
+function softTime(f: HTMLElement, at: number, off: number) {
+  soft = { at, off }
+  f.classList.toggle('fuzzy', !!at)
+  if (at) f.setAttribute('aria-label', tx('{t}, give or take {n} min', { t: hm(at), n: off }))
+  else {
+    f.removeAttribute('aria-label')
+    delete f.dataset.g
+  }
+  if (softTimer) return
+  softTimer = window.setInterval(() => {
+    if (!soft.at || S.RM || document.hidden || S.dragging) return
+    const show = (k: number, ms: number) =>
+      setTimeout(() => {
+        if (!soft.at || !k) delete f.dataset.g
+        else f.dataset.g = hm(soft.at + k * soft.off * 60000)
+      }, ms)
+    show(1, 0)
+    show(0, 110)
+    show(-1, 190)
+    show(0, 330)
+  }, 9000)
 }
 
 /** Lazy horizontal strip of section done-by pills right below .barl inside .hero .wrap. */

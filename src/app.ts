@@ -1,7 +1,19 @@
 // doneby start-up: load saved data, wire up buttons and timers, first render.
 // The code itself lives in src/core (no DOM), src/ui and src/fx.
 import type { Day } from './core/types'
-import { D, LIVE_DATE, cur, elapsed, isPlay, isViewingToday, liveDay, openingDate, tid } from './core/plan'
+import {
+  D,
+  LIVE_DATE,
+  cur,
+  elapsed,
+  isPlay,
+  isViewingToday,
+  liveDay,
+  openingDate,
+  shownMs,
+  tid,
+} from './core/plan'
+import { countsUp } from './core/kind'
 import { spontaneousAfterId } from './core/play'
 import { S } from './core/state'
 import {
@@ -116,10 +128,10 @@ setInterval(() => {
   const ld = liveDay()
   const lc = ld.startedAt ? ld.items.find(i => i.status === 'todo' && !i.draft) || null : null
   if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc)) {
-    const rem = lc.m * 60000 - elapsed()
+    const rem = countsUp(lc) ? lc.m * 60000 : lc.m * 60000 - elapsed()
     if (isViewingToday()) {
       const ck = $('clock')
-      if (ck) ck.textContent = fmt(rem)
+      if (ck) ck.textContent = fmt(shownMs(lc))
       setTicks(rem)
       const card = ck && ck.closest('.card')
       if (card) card.classList.toggle('over', rem <= 0)

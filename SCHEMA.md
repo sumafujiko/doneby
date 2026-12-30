@@ -11,13 +11,51 @@ The one format for moving data in and out of doneby: AI plans, exported days, ac
 | 2 | Start times, task types, ticks, tags, guesses, restorable backups. `minutes` without `reps` means one block |
 | 1 | First version |
 
+## The plan card: what an AI gives a person
+
+People never need to see JSON. An AI hands over a **plan card**, plain text in one code block, and doneby reads it:
+
+````text
+doneby plan · 2026-12-30
+Up 09:00 · Bed 23:30
+
+MUST-DOS · done by 18:00
+✓ Breakfast · finished 09:40
+- Shower · open
+- Reading · 2 x 25 min · book: Example Book
+- Dentist · at 14:00 · 45 min (guess)
+
+FREE TIME
+- Gaming · fills the gap
+````
+
+| On the card | In the file |
+|---|---|
+| `Up 09:00`, `Bed 23:30`, `Start 10:00`, `Breaks 5 min` | `wake`, `bed`, `start`, `gap` |
+| a line in capitals, `· done by 18:00` | a block in `blocks`, with `by` |
+| `- `, `✓ `, `✗ ` | to do, `done`, `dropped` |
+| `finished 09:40` | `doneAt` |
+| `25 min`, `1 h 30`, `2 x 25 min` | `minutes`, with `reps` |
+| `open`, `fills the gap` | `kind` |
+| `at 14:00`, `14:00-15:30` | `start`, `minutes` |
+| `0/50 cards` | `count`, `goal`, `unit` |
+| `rest 5 min`, `break 10 min before` | `rest`, `breakBefore` |
+| `book: Example Book` | `values` |
+| `steps: a, b`, `note: …`, `tag: …` | `checks`, `description`, `tag` |
+| `(guess)` | `guessed` |
+
+The reader forgives other bullets, dashes and quotes, bold, `2pm`, words around the card, Japanese and German. What it
+can't read stays as a note on the task, marked *please check*. A task with no length is `open`. Pasting a changed card
+for the same day keeps the ticks: tasks are matched by activity and name. JSON stays the format for backups, exports
+and exact plans.
+
 ## Smallest useful file
 
 ```json
 { "doneby": 2, "plan": { "items": [{ "name": "Laundry", "minutes": 20 }] } }
 ```
 
-## A normal plan from an AI
+## A plan as JSON
 
 ```json
 {
@@ -62,6 +100,7 @@ The one format for moving data in and out of doneby: AI plans, exported days, ac
 | `wake` | When the user really got up. |
 | `bed` | Bedtime. |
 | `gap` | Minutes of break between tasks, 0 to 120. Default 5. |
+| `blocks` | Parts of the day: `[{ "name": "Must-dos", "role": "must", "by": "18:00" }]`. `role` is `must`, `work` or `free`. The big done-by counts the must-dos; free time is never late. |
 | `guessed` | Names of fields in `plan` the AI guessed, e.g. `["bed"]`. |
 | `app` | Written by exports: the day's notes, coffee and exact times. Leave it as it is. |
 
@@ -76,6 +115,8 @@ understood as after midnight by itself.
 | `name` | The task's name. Needed if there is no `module`. |
 | `minutes` | Length, 1 to 600. With `reps`, the length of **one** set. |
 | `type` | `timer` (default), `tick`, `sets` or `counter`. |
+| `kind` | `clock`: a fixed length. `open`: takes what it takes (a shower, a meal), never late. `fill`: takes the time up to the next fixed task, or until bed. Left out: as the activity says. |
+| `block` | Name of the part of the day it is in, from `plan.blocks`. |
 | `start` | A fixed start time. Only for things that must happen then. |
 | `reps`, `rest` | Number of sets, 1 to 20, and minutes of rest between them. `reps: 0` means no sets. |
 | `goal`, `unit` | For a counter: `60`, `"cards"`. |
@@ -92,6 +133,7 @@ understood as after midnight by itself.
 | `id` | Written by exports. **Keep it** when changing an exported plan: it is how ticks are matched. |
 | `status`, `setsDone`, `count` | What was done: `todo`, `done` or `dropped`; sets finished; the counter. |
 | `doneAt` | On a done task: roughly when it was finished, `"08:20"`. `start` is then when it began. |
+| `parent` | Written by exports: `id` of the task it was done during (brushing teeth during a shower). |
 | `app` | The app's own bookkeeping (exact times, shape). Leave it as it is. |
 
 A task without `module` whose `name` is exactly an activity's name becomes that activity.
@@ -252,57 +294,58 @@ The app fixes these and lists what it did. Anything else it can't use is skipped
 
 ## The handover prompt
 
-Settings → *Copy a planning prompt* adds the date, your activities and today's plan to this. The text below
+*Copy the instructions* (on an empty day, or in Settings) adds the date, your activities, how long they really take
+and today's plan to this. The text below
 also works alone, with any AI.
 
 <!-- prompt:start -->
-```text
-Help me plan my day for doneby, a planner that works out when I'll be done.
-I describe my day loosely at the end. First we agree on the plan in plain words. The file comes last.
+````text
+Help me plan my day for doneby, a planner that tells me when I'll be done.
+I'll ramble about my day at the end. Turn it into a clear plan with me, then give me a plan card I can copy.
+Talk to me in plain, friendly words, in my language. Keep it short. I may not know anything about AI or computers: never say JSON, code, file, format, module or import to me.
 
 How we do it
-1. If something important is unclear, ask me, at most three short questions at a time. Fill small gaps with sensible guesses.
-2. Say "Here's what I think your plan is" and list it in order, one line per task: name, length, a fixed time if it has one, and "(guess)" where I didn't tell you. No JSON yet.
-3. Below the list, ask what I've already done and roughly when, unless I told you or the plan is for another day. End with: "yes / change / more detail?"
-4. If I say change, change it and show the list again. If I say more detail, go through the tasks with me (sets, steps, which book, breaks), then show the list again.
-5. Only after I say yes, reply with ONE JSON code block and nothing else. Plain JSON: straight quotes, no comments. If I want something different later, show the list and wait for my yes again.
+1. Ask me one round of short questions, five at most, and only about things that are missing and would change the plan. Good ones: When did you get up? When are you free, and until when? What has a fixed time? Which book, game or project? Roughly when is dinner? Does something need a step first (cooking may need a trip to the shop)? What have you already done, and roughly when? When do you want the must-dos done by? Ask about bedtime once at most, and not if you already know it.
+2. Never ask how long something like a shower, a meal, cooking, a walk or cleaning takes. Those are open: they take what they take, and doneby learns my usual time.
+3. Ask only once. If I skip a question, or say I don't know, carry on with a sensible guess. If nothing important is missing, skip the questions.
+4. Then say "Here's what I think your plan is" and list it, grouped into parts of the day, one short line per task, with "(guess)" after anything I didn't tell you. End with: "Yes / Change something / More detail".
+5. If I change something, show the list again. If I want more detail, go through the tasks with me (which book, how many rounds, steps), then show the list again.
+6. Only after I say yes, give me the plan card in one code block, so that it gets a Copy button. Below it write only this, in my language:
+Tap Copy on the card, open doneby (https://sumafujiko.github.io/doneby/), then tap Paste my plan.
+7. If I want something different later, show the list, wait for my yes, and give me the whole card again.
 
-The JSON looks like this
-{"doneby": 2, "note": "I guessed how long the dentist takes.", "plan": {"date": "2026-12-28", "wake": "07:30", "bed": "23:00", "gap": 5, "items": [
-  {"module": "brk", "status": "done", "doneAt": "08:20"},
-  {"module": "read", "reps": 2, "minutes": 25, "values": {"book": "Example Book"}},
-  {"name": "Dentist", "icon": "🦷", "start": "14:00", "minutes": 45, "guessed": ["minutes"]}
-]}}
+The plan card looks like this
+```
+doneby plan · 2026-12-30
+Up 09:00 · Bed 23:30
 
-Rules for the JSON
-- items are in the order I'll do them. Each has "module" (an id from the list below, if one fits) or a "name" with an "icon".
-- minutes: whole minutes, 1 to 600, for every task. With "reps" it is the length of ONE set, and "rest" is the minutes between sets.
-- Already done: "status": "done" and "doneAt", roughly when I finished ("08:20"). If I don't know when, leave "doneAt" out. Partly done: "setsDone" for sets, "count" for a counter.
-- start on a task: only if it must begin at that time (24-hour "14:00"). Otherwise leave it out; doneby works out the times. On a done task it is when I began.
-- In "plan": "wake" is when I got up today, if I said so. "start" is when the first task still to do begins; leave it out to begin now. "bed" is bedtime.
-- guessed: on each task, list the fields I didn't tell you, such as ["minutes"]. For start, bed or gap of the whole day, put "guessed" inside "plan". Never present a guess as something I said.
-- type: "timer" (default), "tick" (just do it), "sets" (with "reps") or "counter" (with "goal" and "unit").
-- size: "small", "medium" or "big", for how much it matters. Tasks with sets can't be small.
-- values: details such as the book. checks: a list of steps, not together with "reps".
-- After midnight, add 24 to the hour: "25:30" is 01:30.
-- Don't add waking up, going to bed or breaks as tasks. Use wake, bed, gap or "breakBefore" (minutes).
-- If I already have a plan below, return the whole plan with my changes. Keep every "id", keep finished tasks as they are, and use null to clear a field.
-- note: one short line telling me what you guessed or couldn't fit.
+MUST-DOS · done by 18:00
+✓ Breakfast · finished 09:40
+- Shower · open
+- Reading · 2 x 25 min · book: Example Book
+- Dentist · at 14:00 · 45 min (guess)
+- Food shopping · open · steps: milk, rice, onions
+- Cooking · open · dish: curry
 
-My activities (id: name)
-- brk: Breakfast, 15 min
-- walk: Walk, 30 min
-- shower: Shower, 10 min, tick
-- meal: Meal or cooking, 30 min, details: dish
-- med: Meditation, 15 min
-- read: Reading, 3 sets of 25 min, details: book
-- fun-reading: Fun reading, 30 min, details: book
-- anki: Anki, 20 min, counter, goal 50 cards, details: deck
-- language-output: Language output, 25 min, details: language, topic
-- project-work: Project work, 2 sets of 45 min, details: project
-- job-search: Job search, 45 min, details: applications
-- exercise: Exercise, 3 sets of 15 min, details: focus
+FREE TIME
+- Gaming · fills the gap
+```
+
+Rules for the card
+- First line: "doneby plan" and the date, as year-month-day. Second line: when I got up and when I go to bed, whichever you know.
+- One task per line, in the order I'll do them. "- " is still to do, "✓ " is done, with "finished 09:40" if I said roughly when.
+- After the name, separate everything with " · ". Every task still to do gets one of these three:
+  "25 min" or "2 x 25 min" for a set length (reading, study, focused work, appointments);
+  "open" for what takes as long as it takes (shower, meals, cooking, walks, shopping, cleaning);
+  "fills the gap" for what I do until the next thing or until bed (gaming, videos, relaxing).
+- "at 14:00" only for things that must start then. Use 24-hour times. After midnight, write 01:30.
+- Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English.
+- Parts of the day are lines in capitals, such as MUST-DOS, WORK or FREE TIME, with "done by 18:00" if they have an end. Leave them out on a simple day. Free time is never late.
+- "(guess)" goes right after a thing I didn't tell you. Never present a guess as something I said.
+- If one thing needs another first, put it first, as its own task.
+- Leave out getting up, going to bed and breaks. doneby adds breaks itself. Never invent tasks.
+- If I already have a card below, keep its tasks, names and ticks, and change only what I ask.
 
 My day, in my own words:
-```
+````
 <!-- prompt:end -->

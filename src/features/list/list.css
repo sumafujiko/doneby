@@ -193,6 +193,26 @@
     background-position: 0 50%;
     padding-left: 10px;
   }
+  #plo li.plblk {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 34px;
+    border-left: 4px solid var(--acc);
+    padding-left: 8px;
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  #plo li.plblk b {
+    color: var(--ink);
+    font-size: 12px;
+  }
+  #plo li.plblk .plBy {
+    width: 62px;
+  }
   #plo li.plfree {
     min-height: 32px;
     color: light-dark(#0d6b46, var(--ok, #35c98a));

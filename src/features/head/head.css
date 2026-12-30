@@ -232,6 +232,30 @@
     letter-spacing: -2px;
     margin: 8px 0 6px;
   }
+  .fin {
+    position: relative;
+  }
+  /* open tasks still to come: the time is a good guess, so its dots are only outlined */
+  .fin.fuzzy {
+    color: color-mix(in srgb, var(--ink) 14%, transparent);
+    -webkit-text-stroke: 1.2px var(--ink);
+  }
+  body:not(.play) .hero .fin.fuzzy {
+    color: color-mix(in srgb, var(--ink) 72%, transparent);
+    -webkit-text-stroke: 0;
+  }
+  .fin.fuzzy[data-g] {
+    color: transparent;
+    -webkit-text-stroke-color: transparent;
+  }
+  .fin.fuzzy[data-g]::after {
+    content: attr(data-g);
+    position: absolute;
+    left: 3px;
+    top: 0;
+    color: color-mix(in srgb, var(--ink) 30%, transparent);
+    -webkit-text-stroke: 1.2px var(--acc);
+  }
   .fin.finEmpty {
     color: var(--mut);
     opacity: 0.72;

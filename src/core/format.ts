@@ -2,6 +2,7 @@
 // checkFile() takes whatever was parsed (core/repair.ts), fixes what it safely can, leaves out what it can't use and
 // says so, one note each. Kept free of app imports so scripts can run it with plain Node.
 // schema/doneby.schema.json describes the same thing for other tools; keep the three in step.
+import { cleanBlocks } from './kind.ts'
 import { parseClock } from './time.ts'
 
 export const FORMAT = 2
@@ -33,6 +34,8 @@ export interface Module {
   /** optional rarity override; unset follows leaf size (routine / steady / keystone) */
   rarity?: RarityName
   type?: TaskType
+  /** how its time works: clock (fixed), open (unknown) or fill (what is left) */
+  kind?: TimeKind
   minutes: number // per rep for rep modules
   reps?: number
   goal?: number
@@ -61,6 +64,12 @@ export interface PlanItem {
   icon?: string | null
   size?: SizeName
   type?: TaskType
+  /** how its time works: clock (fixed), open (unknown) or fill (what is left) */
+  kind?: TimeKind | null
+  /** the part of the day it is in: a name from the plan's `blocks` */
+  block?: string | null
+  /** id of the task it was done inside of */
+  parent?: string | null
   minutes?: number
   start?: string | null // HH:MM, 24+ after midnight
   reps?: number | null
@@ -90,6 +99,12 @@ export interface PlanItem {
   app?: Record<string, unknown>
 }
 
+export interface PlanBlock {
+  name: string
+  role?: 'must' | 'free' | 'work'
+  by?: string // HH:MM
+}
+
 export interface Plan {
   date?: string // YYYY-MM-DD
   start?: string | null
@@ -97,6 +112,8 @@ export interface Plan {
   gap?: number | null // default break between cards, minutes
   bed?: string | null
   guessed?: string[]
+  /** named parts of the day, each with its own done-by */
+  blocks?: PlanBlock[] | null
   items: PlanItem[]
   app?: Record<string, unknown>
 }
@@ -109,6 +126,10 @@ export interface LogEntry {
   status: 'done' | 'dropped' | 'not reached'
   plannedMinutes: number
   actualMinutes?: number
+  /** can the real time be believed: sure, unsure or outlier (docs/DATA.md) */
+  trust?: 'sure' | 'unsure' | 'outlier'
+  kind?: TimeKind
+  block?: string
   reps?: number
   repsDone?: number
   start?: string // ISO time
@@ -171,6 +192,15 @@ const SIZES = ['small', 'medium', 'big', 'anchor'],
   TASK_TYPES = ['tick', 'timer', 'sets', 'counter'],
   BREAKS = ['break', 'stretch', 'water', 'air', 'eyes'],
   TYPES = ['text', 'number', 'choice', 'tags'],
+  TIME_KINDS = ['clock', 'open', 'fill'],
+  KIND_WORDS: Record<string, string> = {
+    fixed: 'clock',
+    timed: 'clock',
+    unknown: 'open',
+    flexible: 'open',
+    fills: 'fill',
+    gap: 'fill',
+  },
   /** other words an AI may use for a size */
   SIZE_WORDS: Record<string, string> = {
     low: 'small',
@@ -245,12 +275,11 @@ export function cleanMinutes(x: unknown): number | null {
 }
 
 // ---- names of fields, and the other names AIs give them ----
-export const PLAN_KEYS = ['date', 'start', 'wake', 'gap', 'bed', 'guessed', 'items', 'app']
+export const PLAN_KEYS = ['date', 'start', 'wake', 'gap', 'bed', 'guessed', 'blocks', 'items', 'app']
 const PLAN_ALIAS: Record<string, string> = {
   tasks: 'items',
   activities: 'items',
   schedule: 'items',
-  blocks: 'items',
   day: 'date',
   starttime: 'start',
   planstart: 'start',
@@ -274,6 +303,9 @@ export const ITEM_KEYS = [
   'icon',
   'size',
   'type',
+  'kind',
+  'block',
+  'parent',
   'minutes',
   'start',
   'reps',
@@ -351,6 +383,7 @@ export const MODULE_KEYS = [
   'size',
   'rarity',
   'type',
+  'kind',
   'minutes',
   'reps',
   'goal',
@@ -493,6 +526,9 @@ function checkItem(raw: unknown, n: number, notes: Note[]): PlanItem | null {
   if (src.type !== undefined && TASK_TYPES.includes(String(src.type).toLowerCase()))
     r.pick('type', TASK_TYPES)
   else if (src.type != null) r.drop('type')
+  r.pick('kind', TIME_KINDS, true, KIND_WORDS)
+  r.text('block', 100, true)
+  if (src.parent === null || isItemId(src.parent)) out.parent = src.parent
   // "09:30 - 10:15" gives a start and an end
   const range = typeof src.start === 'string' ? /^(.+?)\s*(?:-|–|—|to|until)\s*(.+)$/i.exec(src.start) : null
   if (range && cleanClock(range[1]) && cleanClock(range[2])) {
@@ -604,6 +640,7 @@ function checkModule(raw: unknown, n: number, notes: Note[]): Module | null {
   r.pick('size', SIZES, false, SIZE_WORDS)
   r.pick('rarity', RARITY_NAMES)
   r.pick('type', TASK_TYPES)
+  r.pick('kind', TIME_KINDS, false, KIND_WORDS)
   r.num('minutes', 1, 600)
   out.minutes ??= 30
   r.num('reps', 0, 20)
@@ -679,6 +716,10 @@ function shape(x: unknown): Obj | null {
   if (Array.isArray(x.plan)) return { ...x, plan: { items: x.plan } }
   if (x.plan !== undefined) return x
   const { out } = named(x, PLAN_KEYS, PLAN_ALIAS)
+  if (!out.items && Array.isArray(out.blocks) && !Array.isArray(x.modules)) {
+    out.items = out.blocks
+    delete out.blocks
+  }
   return Array.isArray(out.items) ? { ...x, plan: out } : x
 }
 
@@ -723,6 +764,11 @@ export function checkFile(input: unknown): Checked {
     r.clock('bed', true)
     r.num('gap', 0, 120, true)
     r.guessed()
+    if (src.blocks === null) p.blocks = null
+    // older files (and some AIs) call the tasks themselves blocks
+    else if (src.items === undefined && Array.isArray(src.blocks)) src.items = src.blocks
+    else if (src.blocks !== undefined) p.blocks = cleanBlocks(src.blocks)
+    if (!p.blocks && p.blocks !== null) delete p.blocks
     if (isObj(src.app)) p.app = src.app
     const raw = Array.isArray(src.items) ? src.items : []
     const items = raw.flatMap((it, i) => checkItem(it, i + 1, notes) ?? [])

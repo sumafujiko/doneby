@@ -307,7 +307,9 @@ export function sessionsFrom(events: DayEvent[], now?: number): Session[] {
         trust: 'sure',
       }
       if (e.type === 'started') {
-        if (typeof d.planned === 'number') row.planned = d.planned
+        // started over: its plan counts once
+        const again = t.rows.some(r => r.planned !== undefined && r.set === d.set)
+        if (typeof d.planned === 'number' && !again) row.planned = d.planned
         if (typeof d.brk === 'number') row.brk = d.brk
       }
       if (typeof d.set === 'number') row.set = d.set

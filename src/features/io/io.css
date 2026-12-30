@@ -28,11 +28,105 @@
       700 12px 'Space Mono',
       monospace;
   }
+  /* planning with an AI: three big steps */
+  .steps3 {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+  }
+  .steps3 li {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+    padding: 12px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .steps3 li > b {
+    font:
+      700 22px/44px 'Space Mono',
+      monospace;
+    color: var(--acc);
+    text-align: center;
+  }
+  .steps3 li > div {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .steps3 strong {
+    font:
+      700 16px/1.3 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+    padding-top: 11px;
+  }
+  .steps3 small {
+    font:
+      400 13px/1.4 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+  }
+  .steps3 .stBtn {
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 14px;
+    border: 0;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 16px/1.2 'Space Grotesk',
+      sans-serif;
+    cursor: pointer;
+  }
+  .stAfter:empty {
+    display: none;
+  }
+  .steps3 .stOk {
+    margin: 4px 0 8px;
+    font:
+      700 14px/1.4 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+  }
+  .stAi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .stAi a {
+    display: grid;
+    place-items: center;
+    flex: 1 1 96px;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 1px solid var(--acc);
+    color: var(--ink);
+    font:
+      700 13px/1.2 'Space Grotesk',
+      sans-serif;
+    text-align: center;
+    text-decoration: none;
+  }
+  .stAi a:hover,
+  .stAi a:focus-visible {
+    background: var(--acc);
+    color: var(--on);
+  }
   .iBox {
     text-align: left;
   }
   .iBox .iHint {
     margin: 0 0 8px;
+  }
+  .iBox .iHint.why {
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
   }
   .iHow,
   .iFix {
@@ -48,14 +142,9 @@
     color: var(--ink);
     cursor: pointer;
   }
-  .iHow ol,
   .iFix ul {
     margin: 0 0 8px;
     padding-left: 20px;
-  }
-  .iHow button {
-    min-height: 44px;
-    padding: 0 14px;
   }
   /* once it can be read, the text makes room for the preview */
   .ok > .iHint,
@@ -116,6 +205,38 @@
     padding: 7px 2px;
     border-bottom: 1px solid var(--line);
     font-size: 14px;
+  }
+  .iList .iPart {
+    display: block;
+    padding: 14px 2px 5px;
+    font:
+      700 12px/1.4 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  /* trimming the plan: everything takes one tap */
+  .iTools {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 5px;
+  }
+  .iTools button {
+    flex: 0 0 40px;
+    min-height: 40px;
+    padding: 0 4px;
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+  }
+  .iTools [data-a='kind'] {
+    flex: 1 1 0;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .iTools [data-a='drop'] {
+    margin-left: auto;
   }
   .iList span {
     overflow-wrap: anywhere;
