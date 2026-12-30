@@ -1,5 +1,7 @@
 // Play Focus: today's whole tree on one screen, only to look at. A swipe or scroll down from Focus brings it in (the
 // gesture is in features/screens, with the one that goes sideways), and back again the same way.
+import type { Item } from '../../core/types'
+import { insideOf, topLevel } from '../../core/inside'
 import { fitTree } from '../../core/fitTree'
 import { D, cur, finish, isLeisure, project, title } from '../../core/plan'
 import { S } from '../../core/state'
@@ -21,7 +23,9 @@ let open = false,
   peek: HTMLButtonElement | null = null
 
 const inFocus = () => S.screen === 'play' && S.playTab === 'focus' && !S.preview && !S.drafting
-const shown = () => D().items.filter(i => i.status !== 'dropped' && !i.draft && !i.parent)
+const shown = () => topLevel(D().items).filter(i => i.status !== 'dropped' && !i.draft)
+/** "Walk + Podcast": what is done during it goes into the same leaf. */
+const withInside = (it: Item) => [it, ...insideOf(it, D().items)].map(title).join(' + ')
 export const isTreeOpen = () => open
 /** Where a swipe up or down goes from here (its name), or '': there is nothing that way. */
 export const treeSwipeTo = () => (!inFocus() || !shown().length ? '' : tx(open ? 'Focus' : 'Today'))
@@ -114,9 +118,9 @@ function draw() {
         px(h) +
         '"><i class="ttNode" aria-hidden="true"></i><span class="ttLeaf"><b>' +
         (done ? '<i class="ttOk">' + PX_CHECK + '</i>' : it.ic ? esc(it.ic) + ' ' : '') +
-        esc(title(it)) +
+        esc(withInside(it)) +
         '</b><time>' +
-        (isC ? esc(t('nowRoot')) : hm(at[it.id].t0)) +
+        (isC ? esc(t('nowRoot')) : (!done && !it.at && it.around ? '~' : '') + hm(at[it.id].t0)) +
         '</time></span></li>'
       )
     })

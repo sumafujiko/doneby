@@ -1,5 +1,7 @@
 // Event binding for spine rows: ticks, rep controls (with 4s grace box), resize handles, scissor snips,
 // insert +, draft leaf controls, and drag/swipe gestures.
+import { bindInside } from './insideRows'
+import { topLevel } from '../../core/inside'
 import type { Item } from '../../core/types'
 import { isBreakSnipped } from '../../core/breaks'
 import { isFreeTime } from '../../core/freetime'
@@ -189,8 +191,8 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
     }
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
     e.preventDefault()
-    const ids = D()
-        .items.filter(i => i.status === 'todo')
+    const ids = topLevel(D().items)
+        .filter(i => i.status === 'todo')
         .map(i => i.id),
       ix = ids.indexOf(it.id),
       j = ix + (e.key === 'ArrowUp' ? -1 : 1)
@@ -356,6 +358,7 @@ function bindCounterControls(r: HTMLElement, it: Item) {
 
 /** Wire checklist step toggles tucked under a leaf (read-only on past days). */
 function bindChecklistControls(r: HTMLElement, it: Item) {
+  bindInside(r)
   r.querySelectorAll<HTMLElement>('.subs.chks button.chk').forEach(b => {
     b.onclick = e => {
       e.stopPropagation()
@@ -494,7 +497,7 @@ function bindRow(r: HTMLElement) {
   if (gb && gb.parentElement?.classList.contains('snipped')) gb.parentElement.hidden = true
   else if (gb) gb.onclick = () => openGap(it)
   if (!isPlay() && it.status !== 'done' && !it.draft) {
-    const open = D().items.filter(i => i.status !== 'done' && i.status !== 'dropped' && !i.draft),
+    const open = topLevel(D().items).filter(i => i.status !== 'done' && i.status !== 'dropped' && !i.draft),
       next = open[open.indexOf(it) + 1]
     if (next && isBreakSnipped(next, gap())) {
       const add = document.createElement('div')

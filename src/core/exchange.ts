@@ -1,5 +1,6 @@
 // Moving days in and out of the app in the doneby format: which day an import goes to, what it would change, putting
 // it there (and taking it back), and the files the app exports. The conversions are in apply.ts and backup.ts.
+import { topLevel } from './inside'
 import { applyPlan, dayToPlan, unknownModule, type Change } from './apply'
 import { dayKey, readJSON, readKey, removeKey, writeJSON, writeKey } from './backend'
 import {
@@ -99,14 +100,23 @@ export interface Preview {
 export function outlook(day: Day, date: string, now = Date.now()) {
   const live = date === LIVE_DATE,
     running = live && day.startedAt ? cur() : null
-  const todo = day.items.filter(i => i.status === 'todo' && !i.draft)
+  const todo = topLevel(day.items).filter(i => i.status === 'todo' && !i.draft)
   const open = todo
     .filter(i => !isFreeTime(i))
     .map(i => {
       const inRep = live && !!S.timer && S.timer.id === i.id + '#' + (isRepCard(i) ? i.repsDone || 0 : 0)
       const min =
         i.kind === 'fill' ? i.m : live ? dur(i) : minutesLeft(i, rest(i), inRep) + breaksLeft(rounds(i), 0)
-      return { id: i.id, min, gb: i.gb, at: i.at, kind: i.kind, block: i.block }
+      return {
+        id: i.id,
+        min,
+        gb: i.gb,
+        at: i.at,
+        around: i.around,
+        until: i.until,
+        kind: i.kind,
+        block: i.block,
+      }
     })
   const anchor = dayAnchor({ ...day, date }, now),
     gap = day.gap ?? 5,
@@ -122,7 +132,7 @@ export function outlook(day: Day, date: string, now = Date.now()) {
   const lens: Record<string, number> = {},
     fills: Record<string, number> = {}
   let { map, end } = flowStarts(list, anchor, gap, fromNow)
-  if (list.some(o => o.kind === 'fill')) {
+  if (list.some(o => o.kind === 'fill' || o.until)) {
     // one after the other: how long a filling task gets depends on when it starts
     const opts = fillOpts({ ...day, date })
     let prev: number | null = null
@@ -134,6 +144,9 @@ export function outlook(day: Day, date: string, now = Date.now()) {
         lens[o.id] = f.min
         if (f.end !== 'open') fills[o.id] = f.min
       }
+      // "until about 14:00": what is left until then (as in plan.ts project)
+      const room = o.until ? Math.floor((o.until - s) / 60000) : 0
+      if (room > 0) fills[o.id] = lens[o.id] = Math.min(lens[o.id] ?? room, room)
       map[o.id] = s
       prev = s + (lens[o.id] ?? o.min) * 60000
     })

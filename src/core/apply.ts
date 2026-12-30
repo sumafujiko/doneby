@@ -40,7 +40,20 @@ export const same = (a: unknown, b: unknown): boolean => {
 }
 
 // ---- keeping data from outside in shape ----
-const NUMBERS = ['m', 'at', 'reps', 'repsDone', 'doneAt', 'gb', 'rest', 'droppedAt', 'goal', 'count']
+const NUMBERS = [
+  'm',
+  'at',
+  'around',
+  'until',
+  'reps',
+  'repsDone',
+  'doneAt',
+  'gb',
+  'rest',
+  'droppedAt',
+  'goal',
+  'count',
+]
 const TEXTS = [
   'k',
   't',
@@ -56,7 +69,16 @@ const TEXTS = [
   'type',
   'block',
   'parent',
+  'doneAbout',
 ]
+/** About when, for a task finished "this morning": only for its place on the day, never as a measured time. */
+const ROUGHLY: Record<string, string> = {
+  morning: '10:00',
+  midday: '12:30',
+  afternoon: '15:30',
+  evening: '19:30',
+  night: '22:30',
+}
 /** A saved task from a file, without anything that has the wrong shape. Unknown fields are kept as they are. */
 export function cleanItem(raw: unknown): Item | null {
   if (!isObj(raw)) return null
@@ -71,6 +93,8 @@ export function cleanItem(raw: unknown): Item | null {
   if (!['todo', 'done', 'dropped'].includes(it.status as string)) it.status = 'todo'
   if ('kind' in it && !['clock', 'open', 'fill'].includes(it.kind as string)) delete it.kind
   if ('side' in it && it.side !== 'L' && it.side !== 'R') delete it.side
+  if ('doneAbout' in it && !((it.doneAbout as string) in ROUGHLY)) delete it.doneAbout
+  for (const k of ['nudged', 'prioGuess']) if (k in it && it[k] !== true) delete it[k]
   if ('gbt' in it && !['break', 'stretch', 'water', 'air', 'eyes'].includes(it.gbt as string)) delete it.gbt
   if ('tagUrl' in it && !isWebLink(it.tagUrl)) delete it.tagUrl
   if ('startAt' in it && it.startAt !== null && typeof it.startAt !== 'number') delete it.startAt
@@ -118,6 +142,7 @@ const HAPPENED = [
   'reason',
   'stoppedEarly',
   'droppedAt',
+  'doneAbout',
 ]
 
 export interface Source {
@@ -225,6 +250,11 @@ function setProgress(it: Item, pi: PlanItem, src: Source) {
       it.doneAt = end
       if (began) it.startAt = Math.min(began, end)
       delete it.early
+    } else if (pi.doneAbout) {
+      const at = timeOn(ROUGHLY[pi.doneAbout], src.date)
+      it.doneAt = now ? Math.min(at, now) : at
+      it.doneAbout = pi.doneAbout
+      it.early = true
     } else if (!pi.app) {
       // finished, but the file doesn't say when: like a task ticked before its turn
       it.doneAt = now
@@ -283,6 +313,9 @@ export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item
   if (pi.tag) it.tag = pi.tag
   if (pi.link) it.tagUrl = pi.link
   if (pi.start && !began(pi, src)) it.at = timeOn(pi.start, src.date)
+  if (pi.around && !it.at) it.around = timeOn(pi.around, src.date)
+  if (pi.until) it.until = timeOn(pi.until, src.date)
+  if (pi.guessed?.includes('priority')) it.prioGuess = true
   const goal = pi.goal === null ? undefined : (pi.goal ?? (pi.type ? undefined : mod?.goal))
   if (goal) it.goal = goal
   const unit = pi.unit === undefined ? mod?.unit : pi.unit
@@ -357,8 +390,14 @@ export function itemToPlan(it: Item, date: string, full: boolean): PlanItem {
   if (it.status !== 'todo') p.status = it.status
   const done = it.status === 'done' && it.doneAt && !it.early ? clockOn(it.doneAt, date) : null
   if (done) p.doneAt = done
+  else if (it.status === 'done' && it.doneAbout) p.doneAbout = it.doneAbout
   const at = typeof it.at === 'number' ? clockOn(it.at, date) : null
   if (at) p.start = at
+  const around = !at && typeof it.around === 'number' && clockOn(it.around, date)
+  if (around) p.around = around
+  const until = typeof it.until === 'number' && clockOn(it.until, date)
+  if (until) p.until = until
+  if (it.prioGuess) p.guessed = ['priority']
   p.minutes = it.m
   if (type === 'sets') {
     p.reps = it.reps
@@ -525,6 +564,16 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
   }
   if (has('start') && !began(pi, src) && !(was.at && pi.start && clockOn(was.at, src.date) === pi.start))
     set('at', pi.start ? timeOn(pi.start, src.date) : null)
+  const soft = (k: 'around' | 'until') => {
+    if (has(k) && !(was[k] && pi[k] && clockOn(was[k]!, src.date) === pi[k]))
+      set(k, pi[k] ? timeOn(pi[k]!, src.date) : null)
+  }
+  soft('around')
+  soft('until')
+  // a fixed time and a soft one can't both be true: the one given now counts
+  if (pi.around) delete it.at
+  else if (pi.start) delete it.around
+  if (it.around !== was.around) delete it.nudged
   if (has('breakBefore')) set('gb', pi.breakBefore)
   if (has('breakKind')) set('gbt', pi.breakKind)
   if (has('rest')) set('rest', pi.rest)
@@ -533,8 +582,12 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
     delete it.tagId
   }
   if (has('link')) set('tagUrl', pi.link)
-  if (pi.priority) it.prio = pi.priority
-  else if (pi.rarity && !pi.app) it.prio = pi.rarity
+  if (pi.priority) {
+    it.prio = pi.priority
+    if (pi.guessed?.includes('priority')) it.prioGuess = true
+    else delete it.prioGuess
+  }
+  if (!pi.priority && pi.rarity && !pi.app) it.prio = pi.rarity
   if (has('side')) it.side = pi.side === 'left' ? 'L' : 'R'
   if (has('group')) {
     set('group', pi.group)
@@ -590,6 +643,40 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
   return it
 }
 
+/**
+ * "during Walk": the names and ids a plan gives become the id of the task on the day. `mine`: what each task of the plan
+ * became. A task that isn't there is kept in the words of the note, and marked for a look.
+ */
+function putInside(next: Day, plan: Plan, mine: (Item | undefined)[], changes: Change[]) {
+  const byPlanId = new Map(plan.items.flatMap((p, i) => (p.id && mine[i] ? [[p.id, mine[i]!] as const] : [])))
+  plan.items.forEach((pi, i) => {
+    const it = mine[i]
+    if (!it) return
+    if (!pi.during) {
+      const moved = pi.parent && byPlanId.get(pi.parent)
+      if (moved) it.parent = moved.id
+      return
+    }
+    const key = nameKey(pi.during),
+      others = [...mine.filter((x): x is Item => !!x), ...next.items].filter(
+        x => x !== it && x.status !== 'dropped' && !x.draft,
+      ),
+      by = (test: (n: string) => boolean) => others.find(x => test(nameKey(title(x))))
+    let host =
+      by(n => n === key) ||
+      by(n => n.replace(/^(?:the|my|a) /, '') === key.replace(/^(?:the|my|a) /, '')) ||
+      by(n => n.includes(key) || key.includes(n))
+    // one level: inside the outermost task
+    if (host?.parent) host = others.find(x => x.id === host!.parent) || host
+    if (host && host.parent !== it.id) it.parent = host.id
+    else {
+      it.d = [it.d, 'during ' + pi.during].filter(Boolean).join(' · ')
+      const c = changes.find(x => x.item === it)
+      if (c) c.guessed = [...(c.guessed || []), 'during']
+    }
+  })
+}
+
 /** Tasks the file says are already done go before the rest, in the order they were done. */
 function doneFirst(day: Day, plan: Plan, src: Source) {
   if (!plan.items.some(pi => began(pi, src))) return
@@ -599,6 +686,10 @@ function doneFirst(day: Day, plan: Plan, src: Source) {
 }
 
 export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): { day: Day; changes: Change[] } {
+  const recheck = (c: Change) => {
+    const was = day.items.find(i => i.id === c.item.id)
+    if (was && was.parent !== c.item.parent) Object.assign(c, { kind: 'changed', was })
+  }
   const o = { ...opts, blocks: plan.blocks ?? opts.blocks ?? day.blocks }
   const next: Day = { ...copy(day), date: o.date },
     changes: Change[] = [],
@@ -607,14 +698,17 @@ export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): { day: Day; ch
   next.v3 ??= 1
   next.v4 ??= 1
 
+  const mine: (Item | undefined)[] = []
   if (o.mode === 'append') {
     const gap = next.gap ?? 5
     for (const pi of plan.items) {
       const it = itemFromPlan({ ...pi, id: undefined }, o, used)
       if (it.gb == null && plan.gap != null && plan.gap !== gap) it.gb = plan.gap
       next.items.push(it)
+      mine.push(it)
       changes.push({ kind: 'new', item: it, guessed: pi.guessed, from: plan.items.indexOf(pi) })
     }
+    putInside(next, plan, mine, changes)
     doneFirst(next, plan, o)
     reconcileGroups(next.items)
     return { day: next, changes }
@@ -638,8 +732,10 @@ export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): { day: Day; ch
   }
   plan.items.forEach((pi, i) => {
     const was = found[i]
+    mine[i] = was
     if (was && was.status !== 'todo') return
     const it = was ? updateItem(was, pi, o) : itemFromPlan(pi, o, used)
+    mine[i] = it
     result.push(it)
     changes.push(
       !was
@@ -654,6 +750,9 @@ export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): { day: Day; ch
     first = result.findIndex(i => i.status === 'todo')
   if (run > first) result.splice(first, 0, ...result.splice(run, 1))
   next.items = result
+  putInside(next, plan, mine, changes)
+  // only now is it known whether the outer task is another one than before
+  for (const c of changes) if (c.kind === 'same' && c.from !== undefined) recheck(c)
   doneFirst(next, plan, o)
 
   if (plan.gap === null) delete next.gap

@@ -2573,6 +2573,35 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   // Round planning: what comes next
   'Start next': ['次を始める', 'Nächste starten'],
   '{n} min break': ['{n}分休憩', '{n} Min. Pause'],
+  // Tasks inside a task, soft times
+  'During {name}': ['{name}の間に', 'Während: {name}'],
+  'during {name}': ['{name}の間', 'während: {name}'],
+  'It counts as a task of its own and takes no extra time.': [
+    '1つのタスクとして数えますが、時間は足しません。',
+    'Zählt als eigene Aufgabe und braucht keine Extrazeit.',
+  ],
+  'Do it at its own time': ['別の時間にする', 'Zu einer eigenen Zeit machen'],
+  '{name} has its own time now': ['{name}は別の時間になりました', '{name} hat jetzt eine eigene Zeit'],
+  'Around {t}: {name}': ['{t}ごろ：{name}', 'Gegen {t}: {name}'],
+  'around {t}': ['{t}ごろ', 'gegen {t}'],
+  'Start it now or later. It is never late.': [
+    '今でもあとでも大丈夫。遅れにはなりません。',
+    'Jetzt oder später. Zu spät ist es nie.',
+  ],
+  'Settled: {name}': ['決まり：{name}', 'Festgelegt: {name}'],
+  '{name}, guessed by the AI: tap if that is right': [
+    '{name}（AIの推測）：合っていればタップ',
+    '{name}, von der KI geschätzt: antippen, wenn es stimmt',
+  ],
+  morning: ['朝', 'Vormittag'],
+  midday: ['昼', 'Mittag'],
+  afternoon: ['午後', 'Nachmittag'],
+  evening: ['夕方', 'Abend'],
+  night: ['夜', 'Nacht'],
+  // What a pasted plan changes
+  'until when': ['いつまで', 'bis wann'],
+  'during what': ['何の間に', 'während was'],
+  'how important': ['どのくらい大事か', 'wie wichtig'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

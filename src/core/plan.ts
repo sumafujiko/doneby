@@ -1,5 +1,6 @@
 // The day's plan: building today from the template, card lengths, and when each card will start.
 // No DOM here, so it can be tested and reused (play mode, list view, a future app).
+import { isInside, topLevel } from './inside'
 import type { CardTpl, Day, Item } from './types'
 import { CATS, DEF, FREE_TIME_CATS } from './content'
 import { S } from './state'
@@ -277,7 +278,7 @@ export const isPlay = () => {
 /** Play-first ready state: Play mode on today before `startedAt` has been stamped. */
 export const isPlayReady = () => isPlay() && !D().startedAt
 export const lastDone = () => {
-  const dn = D().items.filter(i => i.status === 'done')
+  const dn = topLevel(D().items).filter(i => i.status === 'done')
   return dn[dn.length - 1]
 }
 /** Break between cards, minutes. */
@@ -293,7 +294,7 @@ export const rest = (it: Item) => restOf(it, restDef())
 export const inRep = (it: Item) => isViewingToday() && !!S.timer && S.timer.id === tid(it)
 /** Minutes this card still needs, including the rests between its reps (none after the last). */
 export const dur = (it: Item) =>
-  (it.kind === 'fill' || isFreeTime(it)) && it.status === 'todo' && fills.has(it.id)
+  (it.kind === 'fill' || it.until || isFreeTime(it)) && it.status === 'todo' && fills.has(it.id)
     ? fills.get(it.id)!.min
     : minutesLeft(it, rest(it), inRep(it)) + roundBreaks(it)
 
@@ -324,6 +325,7 @@ const flowOf = (i: Item): Flow => ({
   min: i.kind === 'fill' ? i.m : dur(i),
   gb: i.gb,
   at: i.at,
+  around: i.around,
   kind: i.kind,
   block: i.block,
 })
@@ -347,8 +349,9 @@ export const info = (it: Item) => {
   const d = own || (S.set.desc && S.set.desc[it.k]) || DEF[it.k].d
   return { t: title(it), d }
 }
-/** A real task still to do: not an unfinished draft, and not free time (core/freetime.ts). */
-export const isOpenTask = (i: Item) => i.status === 'todo' && !i.draft && !isFreeTime(i)
+/** A real task still to do: not an unfinished draft, not free time (core/freetime.ts), and not inside another one. */
+export const isOpenTask = (i: Item, _n?: number, all = D().items) =>
+  i.status === 'todo' && !i.draft && !isFreeTime(i) && !isInside(i, all)
 /** Open real tasks still to do. */
 export const todo = () => D().items.filter(isOpenTask)
 /** The card being done now (only on today once the day has started; never an unfinished draft). */
@@ -390,7 +393,7 @@ export function project() {
     out: Record<string, number> = {}
   let t = anchor
   // In Edit mode, unfinished draft leaves reserve their placeholder slot in the timeline; in Play mode, skip them.
-  const all = d.items.filter(i => i.status === 'todo' && (!play || !i.draft)),
+  const all = topLevel(d.items).filter(i => i.status === 'todo' && (!play || !i.draft)),
     // free time takes no room: the tasks flow as if it weren't there
     open = all.filter(i => !isFreeTime(i)),
     flow = open.some(i => i.kind === 'fill') ? open.map(flowOf) : [],
@@ -401,6 +404,14 @@ export function project() {
     if (it.kind === 'fill') {
       const at = timed ? now - elapsed() : flowStart(it, i === 0 ? null : t, anchor, gap(), live)
       fills.set(it.id, fillLen(flow, i, at, fo))
+    }
+    if (it.until) {
+      // "until about 14:00": the time from its start until then, or its usual length once that is over
+      const at = timed ? now - elapsed() : flowStart(it, i === 0 ? null : t, anchor, gap(), live),
+        room = Math.floor((it.until - at) / 60000),
+        own = fills.get(it.id)
+      if (room > 0) fills.set(it.id, { min: own ? Math.min(own.min, room) : room, end: 'by' })
+      else if (own && it.kind !== 'fill') fills.delete(it.id)
     }
     // a pinned leaf keeps its clock time (until it is the one running)
     let start = flowStart(it, i === 0 ? null : t, anchor, gap(), live),
@@ -541,11 +552,14 @@ export function startIf(order: string[], id: string, at?: number): number | unde
 export function keepChrono(): boolean {
   const d = D(),
     play = isPlay(),
-    isOpen = (i: Item) => i.status === 'todo' && (!play || !i.draft),
+    inner = new Set(d.items.filter(i => isInside(i, d.items))),
+    isOpen = (i: Item) => i.status === 'todo' && (!play || !i.draft) && !inner.has(i),
     td = d.items.filter(isOpen)
   if (td.length < 2) return false
   let ids = chronoOrder(
-    td.filter(i => !isFreeTime(i)).map(i => ({ id: i.id, min: holds(i), gb: i.gb, at: i.at })),
+    td
+      .filter(i => !isFreeTime(i))
+      .map(i => ({ id: i.id, min: holds(i), gb: i.gb, at: i.at, around: i.around })),
     dayAnchor(d, Date.now()),
     gap(),
     isViewingToday() && !!d.startedAt,

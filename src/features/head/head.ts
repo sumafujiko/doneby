@@ -1,4 +1,6 @@
 // The big "done by" time at the top and the top bar.
+import { isFreeTime } from '../../core/freetime'
+import { topLevel } from '../../core/inside'
 import { bindPlanMoreMenu } from './planMenu'
 import { bindUnsure } from './unsure'
 import { blocksOf } from '../../core/kind'
@@ -252,7 +254,7 @@ export function renderHead() {
   const brief = d.brief && d.brief.note
   $('brief').hidden = !brief
   $('brief').textContent = brief || ''
-  const all = d.items.filter(i => i.status !== 'dropped' && !i.draft)
+  const all = topLevel(d.items).filter(i => i.status !== 'dropped' && !i.draft)
   const doneM = all.reduce(
       (a, i) =>
         a + (i.status === 'done' ? totalMinutes(i, rest(i)) : Math.max(0, totalMinutes(i, rest(i)) - dur(i))),
@@ -265,8 +267,10 @@ export function renderHead() {
       ? Math.max(0, Math.min(100, ((Date.now() - d.startedAt) / (p.end - d.startedAt)) * 100))
       : 0
   $('barI').style.width = Math.round(Math.max(itemPct, timePct)) + '%'
-  const nd = d.items.filter(i => i.status === 'done').length
-  $('barA').textContent = t('doneCount', { n: nd, m: nd + td.length })
+  // what is done during another task counts as one of its own
+  const nd = d.items.filter(i => i.status === 'done').length,
+    open = d.items.filter(i => i.status === 'todo' && !i.draft && !isFreeTime(i)).length
+  $('barA').textContent = t('doneCount', { n: nd, m: nd + open })
   $('barB').textContent = td.length ? t('leftTime', { t: hmin(leftM) }) : ''
   q('.capS small').textContent = S.drafting
     ? d.planStart

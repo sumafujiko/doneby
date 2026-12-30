@@ -1,4 +1,6 @@
 // The NOW card: current activity, timer ring, Done / Skip.
+import { insideOf } from '../../core/inside'
+import { bindInside, insideHTML } from '../spine/insideRows'
 import type { Day, Item } from '../../core/types'
 import { breakDef } from '../../core/breaks'
 import { doneBySpan } from '../head/head'
@@ -338,6 +340,10 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     (typeOf(c) === 'counter' ? counterOf(c).count + '/' + counterOf(c).goal : '') +
     '|' +
     (c.checks || []).map(x => (x.ok ? '1' : '0') + x.t).join(',') +
+    '|' +
+    insideOf(c, d.items)
+      .map(x => x.status + x.id + title(x))
+      .join(',') +
     '|' +
     c.m +
     '|' +
@@ -756,6 +762,7 @@ function renderMiniNow(
       '</b>' +
       centerBlock +
       (hasC ? nowChecksHTML(c) : '') +
+      insideHTML(c) +
       '<button type="button" class="p focusMain" id="done">' +
       (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
       '</button>' +
@@ -777,6 +784,7 @@ function renderMiniNow(
     if (clk && clk.tagName === 'BUTTON') clk.onclick = toggleTimer
     $('focusMagic').onclick = openMagicEdit
     $('focusMore').onclick = () => openFocusMenu(c)
+    bindInside(el)
     el.querySelectorAll<HTMLElement>('.nchk').forEach(b => (b.onclick = () => tickStep(c, +b.dataset.ci!)))
     const stepCnt = (delta: number) => {
       const res = addCount(c, delta)
@@ -1014,6 +1022,7 @@ function renderFullNow(
     esc(i.d) +
     '</p>' +
     (isR ? repBarHTML(c) : isCnt ? nowCounterHTML(c) : hasC ? nowChecksHTML(c) : '') +
+    insideHTML(c) +
     kit(c) +
     '</div><div class="nr">' +
     '<div class="ringbox" id="rb"><svg viewBox="0 0 220 220" id="ticks">' +
@@ -1052,6 +1061,7 @@ function renderFullNow(
   }
   $('done').onclick = finish
   bindKit(el, c)
+  bindInside(el)
   if (isPlay()) bindNowSwipe(q('.nowc', el), c, finish)
   el.querySelectorAll<HTMLButtonElement>('.ncntBtns button').forEach(b => {
     b.onclick = () => {

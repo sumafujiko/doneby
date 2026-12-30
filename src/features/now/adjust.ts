@@ -177,7 +177,10 @@ const ACTIONS = {
         tx(to === 'routine' ? '{name} is optional now' : '{name} is a must-do now', { name: title(it) }) +
         ' · ' +
         tx('done by {t}', { t: hm(finishIf().tasks) }),
-      () => (it.prio = to),
+      () => {
+        it.prio = to
+        delete it.prioGuess
+      },
     )
   },
 }

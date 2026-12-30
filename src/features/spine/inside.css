@@ -1,0 +1,95 @@
+/* What is done during a task sits inside it: small rows tucked under the task, in the tree, the list, Play and sheets. */
+@layer look {
+  .kids {
+    display: grid;
+    gap: 2px;
+    margin-top: 3px;
+  }
+  .kid {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    min-height: 32px;
+    margin-left: 14px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--tier, var(--acc));
+    background: var(--sf);
+    color: var(--ink);
+  }
+  .kid .kidK {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    border: 0;
+    background: none;
+  }
+  .kid .cbox {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--mut);
+    background: var(--bg);
+    color: var(--confirm);
+  }
+  .kid .cbox svg {
+    width: 10px;
+    height: 7px;
+  }
+  .kid .kidN {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 8px;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    font:
+      13px/1.25 'Space Grotesk',
+      sans-serif;
+  }
+  .kid .kidK + .kidN {
+    padding-left: 0;
+  }
+  .kid button:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--acc) 10%, transparent);
+  }
+  .kid.ok .kidN {
+    color: var(--confirm);
+    text-decoration: line-through;
+  }
+  #list > .row > .subs > .kids > .kid {
+    margin: 0;
+  }
+  #plo li > .kids {
+    grid-column: 1 / -1;
+    margin: 0 8px 8px 48px;
+  }
+  .nowc .kids {
+    width: 100%;
+    margin: 8px 0;
+  }
+  .nowc .kid,
+  #sheet .kid {
+    min-height: 44px;
+    margin-left: 0;
+  }
+  /* a guessed importance asks for a tap until it is settled */
+  #list > .row > .it > .nm > .rtag.guess {
+    display: inline-block;
+    border-style: dashed;
+  }
+}
+/* in the day to scale a small leaf has no room for the mark: there it is in the task's sheet */
+@layer phone {
+  .phoneTree body.zoomFit #list > .row > .it > .nm > .rtag.guess {
+    display: inline-block;
+    margin: 2px 0 0;
+  }
+  body.zoomDay #list > .row > .it > .nm > .rtag.guess,
+  body.zoomHour #list > .row:is(.slim, .short) > .it > .nm > .rtag.guess {
+    display: none;
+  }
+}

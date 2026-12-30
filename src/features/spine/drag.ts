@@ -1,4 +1,5 @@
 // Vertical drag-to-reorder on the spine: uproot pop, ghost slot, dust trail, cancel zone, drop graft, and commit.
+import { topLevel } from '../../core/inside'
 import type { Item } from '../../core/types'
 import { groupByDrop, reconcileGroups } from '../../core/groups'
 import { D, cur, isViewingPast, tOf, tid, startIf, title, validPin } from '../../core/plan'
@@ -232,7 +233,8 @@ function applyDropPin(
     return
   }
   // in the overview a pinned leaf that is moved takes the time of the place it is dropped into (unpinned)
-  if (typeof it.at === 'number') delete it.at
+  delete it.at
+  delete it.around
 }
 
 /**
@@ -475,7 +477,7 @@ function bondDrop(
 ) {
   const list = $('list'),
     d = D(),
-    before = d.items.map(i => ({ id: i.id, group: i.group, groupId: i.groupId, at: i.at })),
+    before = d.items.map(i => ({ id: i.id, group: i.group, groupId: i.groupId, at: i.at, around: i.around })),
     it = d.items.find(i => i.id === r.dataset.id)
   r.removeAttribute('style')
   r.classList.remove('drag', 'L', 'R')
@@ -493,6 +495,7 @@ function bondDrop(
   }
   // a moved leaf flows into its new place (a pin would fight the group's order)
   delete it.at
+  delete it.around
   chimeBond()
   save()
   render()
@@ -520,6 +523,7 @@ function bondDrop(
       if (b.groupId) x.groupId = b.groupId
       else delete x.groupId
       if (typeof b.at === 'number') x.at = b.at
+      if (b.around) x.around = b.around
     }
     chimeBond(true)
     save()
@@ -534,7 +538,7 @@ export function commit(ids: string[]) {
     byId = new Map(d.items.map(i => [i.id, i])),
     inList = uniqueIds.map(id => byId.get(id)).filter((i): i is Item => !!i)
   d.items = inList.concat(d.items.filter(i => !inList.includes(i)))
-  reconcileGroups(d.items)
+  reconcileGroups(topLevel(d.items))
   const c = cur()
   if (S.timer && c && S.timer.id !== tid(c)) stopTimer()
   save()

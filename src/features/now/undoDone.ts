@@ -1,6 +1,7 @@
 // Safe 5-second Undo toast after completing a task in Play mode (reuses the existing snipToast UI).
+import { doneWith, tickKid } from '../../core/inside'
 import type { CheckItem, Item, Side } from '../../core/types'
-import { isPlay, isRep, title } from '../../core/plan'
+import { D, isPlay, isRep, title } from '../../core/plan'
 import { toggleCheck } from '../../core/checklist'
 import { usualOf } from '../../core/learn'
 import { moduleIdOf } from '../../core/modules'
@@ -69,7 +70,9 @@ export function showPlayDoneUndo(it: Item, snap: DoneSnapshot, always = false) {
   if (!(always || isPlay()) || it.status !== 'done') return
   const raw = title(it)
   const label = raw.length > 26 ? raw.slice(0, 25).trimEnd() + '…' : raw
+  const along = doneWith(it, D().items)
   const undo = () => {
+    for (const k of along) tickKid(k, false, 0)
     it.status = snap.status === 'done' ? 'todo' : snap.status
     delete it.doneAt
     delete it.early
@@ -93,7 +96,7 @@ export function showPlayDoneUndo(it: Item, snap: DoneSnapshot, always = false) {
   showUndoToast(
     u && u !== snap.usual
       ? tx('Done. {name} now usually {n}m', { name: label, n: u })
-      : tx('Done: {name}', { name: label }),
+      : tx('Done: {name}', { name: [label, ...along.map(title)].join(' + ') }),
     undo,
     'doneUndo',
   )

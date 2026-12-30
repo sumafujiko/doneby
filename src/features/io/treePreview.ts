@@ -1,5 +1,6 @@
 // A pasted plan as the real tree, before anything is saved: the same leaves (spine/row.ts), branches, trunk, theme, sizes
 // and scale as the plan has once it is used. Only to look at: trimming is done in the list.
+import { topLevel } from '../../core/inside'
 import { spineOffsetAt, spineSVG } from '../../core/branch'
 import type { Change } from '../../core/apply'
 import type { Preview, Target } from '../../core/exchange'
@@ -34,7 +35,8 @@ function withDay<T>(day: Day, target: Target, fn: () => T): T {
 }
 
 /** What a finger or mouse would change: the picture has none of it. */
-const CONTROLS = '.lsnip, .bsnip, .rsz, .lfoot, .swz, .cog, .gsep, .tick, .vwz, button.ttag:not(.on)'
+const CONTROLS =
+  '.kidK:not(span), .lsnip, .bsnip, .rsz, .lfoot, .swz, .cog, .gsep, .tick, .vwz, button.ttag:not(.on)'
 
 /** The tree itself. Its list has the plan tree's own id so that every rule for it counts here too; the page's own list
  *  comes first in the document, so nothing that looks it up finds this one. */
@@ -47,9 +49,9 @@ export function treeHTML(p: Preview, target: Target): string {
     const pr = project(),
       c = target === LIVE_DATE ? cur() : null,
       items = D().items,
-      groups = groupPositions(items),
+      groups = groupPositions(topLevel(items)),
       warn = pinIssues(pr),
-      vis = items.filter(i => i.status !== 'dropped' && !i.draft),
+      vis = topLevel(items).filter(i => i.status !== 'dropped' && !i.draft),
       box = document.createElement('div')
     box.innerHTML = vis.map((it, i) => rowHTML(it, pr, c, i, groups.get(it.id), warn[it.id])).join('')
     box.querySelectorAll(CONTROLS).forEach(e => e.remove())

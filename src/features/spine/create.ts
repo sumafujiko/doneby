@@ -2,6 +2,7 @@
 // draft leaf (Item with draft: true) right in the day's items and opens a speech bubble of activity choices
 // anchored to it. Closing the bubble without a choice (outside, Esc, ✕) takes the leaf away again, so no nameless leaf
 // is left taking up time. A leaf that was resized, or is being dragged, stays until it is filled in or removed.
+import { topLevel } from '../../core/inside'
 import type { CardTpl, Item, Side } from '../../core/types'
 import { deriveRecent, filterActivities, groupActivities, templateId } from '../../core/library'
 import { D, isPlay, mkFrom, viewDate } from '../../core/plan'
@@ -37,7 +38,7 @@ export function openShell(afterId = '') {
   }
   const d = D(),
     mode = autoSideId(S.set.autoSide),
-    vis = d.items.filter(i => i.status !== 'dropped')
+    vis = topLevel(d.items).filter(i => i.status !== 'dropped')
   // Pin alternating sides before inserting so leaves below don't jump sides.
   if (mode === 'alt') {
     vis.forEach((i, ix) => {

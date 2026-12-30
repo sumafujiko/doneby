@@ -87,7 +87,7 @@ export function monthGrid(year: number, month: number): CalCell[] {
 /**
  * Compute heat level (0..4) and summary counts for one saved day without mutating it. `real` is the measured time of
  * the day (stats.ts realTime); without it the minutes are the planned ones of what was done.
- * Tasks with a `parent` are left out of totals so nested extras never double-count.
+ * A task done during another one (`parent`) counts as a task of its own; its minutes are the outer one's already.
  */
 export function dayHeat(d?: Day, real?: number): DayHeat {
   if (!d) return { done: 0, total: 0, minutes: 0, level: 0 }
@@ -95,10 +95,11 @@ export function dayHeat(d?: Day, real?: number): DayHeat {
     total = 0,
     plannedDoneMin = 0
   for (const it of d.items || []) {
-    if (it.status === 'dropped' || it.draft || it.parent || (it.status === 'todo' && isFreeTime(it))) continue
+    if (it.status === 'dropped' || it.draft || (it.status === 'todo' && isFreeTime(it))) continue
     total++
+    if (it.status === 'done') done++
+    if (it.parent) continue
     if (it.status === 'done') {
-      done++
       const reps = it.reps && it.reps > 0 ? it.reps : 1
       plannedDoneMin += it.m * reps
     } else if (it.reps && it.repsDone) {

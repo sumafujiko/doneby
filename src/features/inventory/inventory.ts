@@ -118,7 +118,7 @@ export function hideInventory() {
 }
 
 function quickFacts(day: Day | undefined, evs: DayEvent[]): string[] {
-  const items = (day?.items || []).filter(i => !i.draft && !i.parent)
+  const items = (day?.items || []).filter(i => !i.draft)
   const doneItems = items.filter(i => i.status === 'done')
   const tally = dayHeat(day)
   const sessions = sessionsFrom(evs)
@@ -136,7 +136,7 @@ function quickFacts(day: Day | undefined, evs: DayEvent[]): string[] {
 
 /** Small visual tree preview for the tapped day: solid leaves for done, muted dashed leaves for not done. */
 function miniTreeHTML(day: Day | undefined): string {
-  const items = (day?.items || []).filter(i => !i.draft && !i.parent)
+  const items = (day?.items || []).filter(i => !i.draft)
   if (!items.length) {
     return emptyHTML('day', tx('Nothing recorded'))
   }
@@ -216,7 +216,7 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) 
     }
   }
   const rt = day ? realTime(day) : { total: 0, byItem: new Map<string, number>() }
-  const items = (day?.items || []).filter(i => !i.draft && !i.parent)
+  const items = (day?.items || []).filter(i => !i.draft)
   const doneItems = items.filter(i => i.status === 'done')
   const openItems = items.filter(i => i.status !== 'done')
   const facts = quickFacts(day, evs)
@@ -228,9 +228,19 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) 
     const realMin = s ? Math.round(s.minutes) : rt.byItem.get(it.id)
     const plannedMin = it.m * (isRep(it) ? it.reps || 1 : 1)
     const tag = tagOf(S.set.tags, it)?.t
-    const when = s ? hm(s.start) + '–' + hm(s.end) : it.doneAt ? hm(it.doneAt) : ''
-    const dur =
-      realMin !== undefined && realMin > 0
+    const host = it.parent && day?.items.find(i => i.id === it.parent),
+      when = host
+        ? ''
+        : s
+          ? hm(s.start) + '–' + hm(s.end)
+          : it.doneAbout
+            ? tx(it.doneAbout)
+            : it.doneAt
+              ? hm(it.doneAt)
+              : ''
+    const dur = host
+      ? tx('during {name}', { name: title(host) })
+      : realMin !== undefined && realMin > 0
         ? hmin(realMin)
         : it.status === 'done'
           ? tx('not timed')

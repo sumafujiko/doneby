@@ -1,5 +1,6 @@
 // The plan tree: keyed reconciliation on the spine (renderList + rowCache + morph), empty day view, and starting play.
 // Row markup lives in row.ts, visual effects in rowfx.ts, spine progress in prog.ts, drag in drag.ts, events in bind.ts.
+import { topLevel } from '../../core/inside'
 import type { Item } from '../../core/types'
 import { detachItemFromGroup, groupPositions, reconcileGroups, ungroupRun } from '../../core/groups'
 import {
@@ -94,13 +95,13 @@ export function renderList() {
   if (S.dragging) return
   const list = $('list'),
     d = D()
-  const rec = reconcileGroups(d.items)
+  const rec = reconcileGroups(topLevel(d.items))
   if (rec.changed) save()
   const p = project(),
     c = cur(),
     play = isPlay(),
-    vis = d.items.filter(i => i.status !== 'dropped' && (!play || !i.draft)),
-    gPos = groupPositions(d.items),
+    vis = topLevel(d.items).filter(i => i.status !== 'dropped' && (!play || !i.draft)),
+    gPos = groupPositions(topLevel(d.items)),
     warn = pinIssues(p)
   // the side of a leaf comes from its place in the plan, whatever order it is drawn in
   const place = new Map(vis.map((it, i) => [it.id, i]))

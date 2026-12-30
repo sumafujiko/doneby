@@ -1,5 +1,7 @@
 // "What next?": the choices when a task, a set, a round or a break ends. The NOW card shows them on Play, a bar at the
 // bottom on the other screens (and for the Pomodoro timer), and the notification has the same ones (notify.ts).
+import { setDoneAt, softDue } from '../../core/inside'
+import { hm } from '../../core/time'
 import { choicesAt, longer, type Choice, type Moment } from '../../core/ending'
 import {
   LIVE_DATE,
@@ -17,13 +19,13 @@ import {
 import { isRestOver } from '../../core/play'
 import { repsDoneOf } from '../../core/reps'
 import { S } from '../../core/state'
-import { writeTimer } from '../../core/store'
+import { save, writeTimer } from '../../core/store'
 import type { Item } from '../../core/types'
 import { esc } from '../../core/util'
 import { pomoAsk } from '../pomodoro/pomodoro'
 import { render } from '../render'
 import { tx } from '../settings/lang'
-import { dismissRest, markDone, repDone, startRest } from '../spine/actions'
+import { dismissRest, markDone, repDone, startRest, stopTimer } from '../spine/actions'
 import { moreTime } from './adjust'
 import { goalMs, rearmRestAfterAdjust } from './alerts'
 import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
@@ -69,7 +71,7 @@ export function choose(a: Choice, at = Date.now()): void {
     const snap = snapshotForUndo(c)
     if (isRep(c)) repDone(c)
     else markDone(c)
-    if ((c.status as string) === 'done' && at < Date.now() - 1000) c.doneAt = at
+    if ((c.status as string) === 'done' && at < Date.now() - 1000) setDoneAt(c, D().items, at)
     return showPlayDoneUndo(c, snap, true)
   }
   if (a === 'more') {
@@ -121,6 +123,30 @@ export const bindChoices = (el: HTMLElement) =>
     .querySelectorAll<HTMLElement>('[data-ch]')
     .forEach(b => (b.onclick = () => choose(b.dataset.ch as Choice)))
 
+// ---- a soft time has come ----
+/** "around 19:00", and it is: asked once, on today only. */
+export const softNow = () =>
+  isViewingToday() && !S.drafting && D().startedAt
+    ? softDue(D().items, Date.now(), S.timer?.run ? cur()?.id : undefined)
+    : undefined
+
+/** Start it right now, before everything else, or leave it where it is. It is never late, and never asked about again. */
+function answerSoft(it: Item, start: boolean) {
+  it.nudged = true
+  if (start) {
+    const d = D(),
+      c = cur()
+    if (c && c.id !== it.id) {
+      stopTimer()
+      d.items.splice(d.items.indexOf(it), 1)
+      d.items.splice(d.items.indexOf(c), 0, it)
+    }
+    dismissRest(true)
+  }
+  save()
+  render()
+}
+
 // ---- the bar, wherever the NOW card doesn't ask ----
 let closed = ''
 /** Show, change or take away the bar. Called every second and after each change. */
@@ -129,6 +155,7 @@ export function syncEndBar(): void {
   const c = cur(),
     m = momentNow(),
     pomo = pomoAsk(),
+    soft = softNow(),
     hidden = S.preview || S.onboardingReplay || !!document.getElementById('landing')
   let key = '',
     text = '',
@@ -139,6 +166,15 @@ export function syncEndBar(): void {
     html = pomo.acts
       .map((x, i) => '<button type="button"' + (i ? '' : ' class="p"') + '>' + esc(x.label) + '</button>')
       .join('')
+  } else if (!hidden && soft) {
+    key = 'soft|' + soft.id
+    text = tx('Around {t}: {name}', { t: hm(soft.around!), name: title(soft) })
+    html =
+      '<button type="button" class="p">' +
+      esc(tx('Start')) +
+      '</button><button type="button">' +
+      esc(tx('Later')) +
+      '</button>'
   } else if (!hidden && c && m && S.screen !== 'play' && (m === 'up' || (restOf(c) && m !== 'rest'))) {
     key = [m, tid(c), S.rest?.startedAt, c.m].join('|')
     text =
@@ -168,10 +204,15 @@ export function syncEndBar(): void {
     html +
     '</div>'
   el.querySelector<HTMLElement>('.x')!.onclick = () => {
+    if (soft && !pomo) return answerSoft(soft, false)
     closed = key
     syncEndBar()
   }
   if (pomo)
     el.querySelectorAll<HTMLElement>('.ebActs button').forEach((b, i) => (b.onclick = pomo.acts[i].run))
+  else if (soft)
+    el.querySelectorAll<HTMLElement>('.ebActs button').forEach(
+      (b, i) => (b.onclick = () => answerSoft(soft, !i)),
+    )
   else bindChoices(el)
 }

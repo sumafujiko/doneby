@@ -390,7 +390,23 @@
         },
         "parent": {
           "type": ["string", "null"],
-          "description": "Written by exports: id of the task this small one was done during."
+          "description": "Written by exports: id of the task this one is done during."
+        },
+        "during": {
+          "type": ["string", "null"],
+          "description": "Name of the task this one is done during. It is counted on its own and takes no extra time."
+        },
+        "around": {
+          "anyOf": [{ "$ref": "#/$defs/clock" }, { "type": "null" }],
+          "description": "A soft start time: not before it, never late."
+        },
+        "until": {
+          "anyOf": [{ "$ref": "#/$defs/clock" }, { "type": "null" }],
+          "description": "A soft end time: the task takes the time until then."
+        },
+        "doneAbout": {
+          "enum": ["morning", "midday", "afternoon", "evening", "night"],
+          "description": "On a done task whose time isn't known: the part of the day it was finished in."
         }
       },
       "description": "A field left out keeps its value when the plan changes a day that has tasks; null clears it."

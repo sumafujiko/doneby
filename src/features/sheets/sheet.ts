@@ -1,4 +1,7 @@
 // The bottom sheet and the sheets for editing a card, the break before it, and skipping.
+import { isInside } from '../../core/inside'
+import { bindInside, insideHTML } from '../spine/insideRows'
+import { partName } from '../partOfDay'
 import { openListSubTab } from '../screens/screens'
 import type { Item, Size } from '../../core/types'
 import { BREAK_KINDS, setBreakNode, snipBreak, type BreakKind } from '../../core/breaks'
@@ -283,6 +286,9 @@ function showSheetNote(sel: string, why: string) {
   n.textContent = why
 }
 
+/** Done during another task: it has no time of its own. */
+const inner = (it: Item) => isInside(it, D().items)
+
 function durHTML(it: Item, stH: string, rsH: string) {
   const isR = isRep(it)
   return (
@@ -299,13 +305,15 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '" aria-label="' +
     tx('Name') +
     '"></div>' +
-    '<div class="lab">' +
-    tx('starts') +
-    '</div>' +
-    timingHTML(it, 'eAt') +
-    '<p class="hint" id="eSolo">' +
-    esc(soloText(it)) +
-    '</p>' +
+    (inner(it)
+      ? ''
+      : '<div class="lab">' +
+        tx('starts') +
+        '</div>' +
+        timingHTML(it, 'eAt') +
+        '<p class="hint" id="eSolo">' +
+        esc(soloText(it)) +
+        '</p>') +
     '<div class="lab">' +
     tx('size') +
     '</div>' +
@@ -399,7 +407,7 @@ function saveItemAsModule(it: Item) {
 function bindDurControls(it: Item, sv: () => void) {
   $('eN').onchange = sv
   $('eI').onchange = sv
-  bindTiming(it, 'eAt')
+  if (!inner(it)) bindTiming(it, 'eAt')
   bindPressGroup('#eS button', b => {
     setPrio(it, b.dataset.v as RarityId)
   })
@@ -677,7 +685,17 @@ export function openLeaf(it: Item) {
     (it.ic ? '<span aria-hidden="true">' + esc(it.ic) + '</span> ' : '') +
     esc(info(it).t) +
     '</h4><p class="hint">' +
-    (done ? (at ? tx('done at {t}', { t: hm(at) }) : tx('done')) : past ? tx('not done') : at ? hm(at) : '') +
+    (done
+      ? it.doneAbout
+        ? tx('done') + ' · ' + partName(it.doneAbout)
+        : at
+          ? tx('done at {t}', { t: hm(at) })
+          : tx('done')
+      : past
+        ? tx('not done')
+        : at
+          ? hm(at)
+          : '') +
     ' · ' +
     reps +
     tx('{n} min', { n: it.m }) +
@@ -708,6 +726,7 @@ export function openLeaf(it: Item) {
           .join('') +
         '</div>'
       : '') +
+    insideHTML(it) +
     '<div class="opts">' +
     (canUndo ? '<button class="p" id="lfU">' + tx('Not done after all') + '</button>' : '') +
     (!done && !past
@@ -735,6 +754,7 @@ export function openLeaf(it: Item) {
       }
   }
   if (!done && !past) bindSteps(box, it, () => openLeaf(it))
+  bindInside(box, () => openLeaf(it))
   act('lfU', () => undo(it))
   act('lfL', () => openListSubTab())
   act('lfD', () => {

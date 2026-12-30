@@ -1,4 +1,5 @@
 // Doing things to cards: done, reps, undo, the timer.
+import { doneWith, finishInside, tickKid } from '../../core/inside'
 import type { Item } from '../../core/types'
 import { D, DATE, cur, gap, isPlay, isRep, isViewingToday, liveDay, rest, tOf, tid } from '../../core/plan'
 import { isFreeTime } from '../../core/freetime'
@@ -114,6 +115,7 @@ export function markDone(it: Item) {
   const wasCur = cur()?.id === it.id
   it.status = 'done'
   it.doneAt = Date.now()
+  finishInside(it, D().items, it.doneAt)
   applyDoneSide(it)
   if (isRep(it)) it.repsDone = it.reps
   if (!D().startedAt || !wasCur) {
@@ -147,6 +149,7 @@ export function finishRead(it: Item) {
   it.repsDone = it.reps
   it.status = 'done'
   it.doneAt = Date.now()
+  finishInside(it, D().items, it.doneAt)
   applyDoneSide(it)
   if (!D().startedAt || !wasCur) {
     it.early = !wasCur
@@ -199,6 +202,7 @@ export function refuse(r: HTMLElement, why: string) {
   setTimeout(() => t.remove(), 2600)
 }
 export function undo(it: Item) {
+  for (const k of doneWith(it, D().items)) tickKid(k, false, 0)
   resetToTodo(it)
   if (S.timer) stopTimer()
   stopRest()

@@ -1,4 +1,5 @@
 // Phones, Day and 24h: only clean blocks at their real times. Where finished tasks sit there, and in what order.
+import { topLevel } from '../../core/inside'
 import { isFreeTime } from '../../core/freetime'
 import { dur, isViewingPast, project, rest } from '../../core/plan'
 import { totalMinutes } from '../../core/reps'
@@ -16,8 +17,8 @@ export const clockScale = () => cleanScale() || level() === 'day'
 /** When each finished task was, for the clean blocks. */
 export const donePlacesOf = (items: Item[]): Record<string, TimeSpan> =>
   donePlaces(
-    items
-      .filter(i => i.status === 'done' && !i.draft && !i.parent)
+    topLevel(items)
+      .filter(i => i.status === 'done' && !i.draft)
       .map(i => ({ id: i.id, doneAt: i.doneAt, startAt: i.startAt, min: totalMinutes(i, rest(i)) })),
   )
 

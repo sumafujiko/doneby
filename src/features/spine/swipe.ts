@@ -3,6 +3,7 @@
 // (a 3D half-turn hinged on the spine line), so the point held stays mirrored at the spine, and lands on the
 // other side. A small move first only leans the leaf (and lights the other half); letting go before that, or
 // moving mostly up or down, springs it back. Up/down (time order) is the vertical drag in tree.ts.
+import { topLevel } from '../../core/inside'
 import type { Item } from '../../core/types'
 import { D, isPlay } from '../../core/plan'
 import { S } from '../../core/state'
@@ -113,7 +114,7 @@ const spineX = () => {
 function commitSide(it: Item, to: 'L' | 'R') {
   const prevAuto = autoSideId(S.set.autoSide)
   if (prevAuto !== 'alt') {
-    const vis = D().items.filter(i => i.status !== 'dropped')
+    const vis = topLevel(D().items).filter(i => i.status !== 'dropped')
     vis.forEach((v, ix) => {
       if (v.id !== it.id) v.side = sideForItem(v, ix, prevAuto)
     })

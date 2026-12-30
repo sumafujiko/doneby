@@ -4,6 +4,7 @@
 // schema/doneby.schema.json describes the same thing for other tools; keep the three in step.
 import { cleanBlocks } from './kind.ts'
 import { parseClock } from './time.ts'
+import type { DayPart } from './types.ts'
 
 export const FORMAT = 2
 
@@ -70,8 +71,14 @@ export interface PlanItem {
   block?: string | null
   /** id of the task it was done inside of */
   parent?: string | null
+  /** the name of the task it is done during, where there is no id to give */
+  during?: string | null
   minutes?: number
   start?: string | null // HH:MM, 24+ after midnight
+  /** a soft start, "around 19:00": HH:MM. Never late */
+  around?: string | null
+  /** a soft end, "until about 14:00": HH:MM */
+  until?: string | null
   reps?: number | null
   rest?: number | null // minutes of rest between this card's reps (none after the last); overrides the default
   goal?: number | null
@@ -95,6 +102,8 @@ export interface PlanItem {
   status?: 'todo' | 'done' | 'dropped'
   /** HH:MM, roughly when a done task was finished. `start` on a done task is then when it began. */
   doneAt?: string
+  /** done, but only the part of the day is known ("finished this morning") */
+  doneAbout?: DayPart
   setsDone?: number
   count?: number
   /** the app's own fields, exactly as saved, where the ones above can't say it (core/apply.ts) */
@@ -195,6 +204,7 @@ const SIZES = ['small', 'medium', 'big', 'anchor'],
   BREAKS = ['break', 'stretch', 'water', 'air', 'eyes'],
   TYPES = ['text', 'number', 'choice', 'tags'],
   TIME_KINDS = ['clock', 'open', 'fill'],
+  DAY_PARTS: DayPart[] = ['morning', 'midday', 'afternoon', 'evening', 'night'],
   KIND_WORDS: Record<string, string> = {
     fixed: 'clock',
     timed: 'clock',
@@ -328,8 +338,11 @@ export const ITEM_KEYS = [
   'kind',
   'block',
   'parent',
+  'during',
   'minutes',
   'start',
+  'around',
+  'until',
   'reps',
   'rest',
   'goal',
@@ -348,6 +361,7 @@ export const ITEM_KEYS = [
   'guessed',
   'status',
   'doneAt',
+  'doneAbout',
   'setsDone',
   'count',
   'app',
@@ -551,6 +565,9 @@ function checkItem(raw: unknown, n: number, notes: Note[]): PlanItem | null {
   r.pick('kind', TIME_KINDS, true, KIND_WORDS)
   r.text('block', 100, true)
   if (src.parent === null || isItemId(src.parent)) out.parent = src.parent
+  r.text('during', 200, true)
+  r.clock('around', true)
+  r.clock('until', true)
   // "09:30 - 10:15" gives a start and an end
   const range = typeof src.start === 'string' ? /^(.+?)\s*(?:-|–|—|to|until)\s*(.+)$/i.exec(src.start) : null
   if (range && cleanClock(range[1]) && cleanClock(range[2])) {
@@ -615,6 +632,9 @@ function checkItem(raw: unknown, n: number, notes: Note[]): PlanItem | null {
     r.clock('doneAt')
   } else if (out.status === 'done' && to) out.doneAt = to
   if (out.doneAt && (when === src.status || out.status === undefined)) out.status = 'done'
+  r.pick('doneAbout', DAY_PARTS)
+  if (out.doneAbout && out.status === undefined) out.status = 'done'
+  if (out.status !== 'done' || out.doneAt) delete out.doneAbout
   if (out.status !== 'done') delete out.doneAt
   r.num('setsDone', 0, 20)
   r.num('count', 0, 1e9)

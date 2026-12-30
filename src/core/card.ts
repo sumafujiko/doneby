@@ -22,6 +22,7 @@ import {
   type PlanItem,
 } from './format.ts'
 import { guessRole } from './kind.ts'
+import type { DayPart } from './types.ts'
 
 /** In `guessed`: the card had words here the app could not read. */
 export const UNREAD = 'unread'
@@ -159,6 +160,41 @@ const PRIORITY: [NonNullable<PlanItem['priority']>, RegExp][] = [
     /^(?:optional|free time|if (?:there(?:['’]s| is)|i have) time(?: left)?|nice to have|low(?: priority)?|freiwillig|freizeit|wenn zeit (?:ist|bleibt)|任意|自由時間|余裕があれば|時間があれば)$/i,
   ],
 ]
+/** Said loosely: "around 19:00", "19:00ish", "19時ごろ". */
+const LOOSE = (s: string) =>
+  APPROX.test(s.trim()) || /(?:頃|ごろ|くらい|ぐらい|ish)(?:から|まで|に)?$/i.test(s.trim())
+/** "during Walk", "while cooking", "散歩中", "beim Kochen": what the task goes on alongside. */
+const DURING =
+  /^(?:(?:done )?(?:during|while(?: (?:on|doing|i(?:['’]m)?(?: am)?))?|alongside|at the same time as|as part of|währenddessen bei|während|beim|neben)\s+(?:the |my |der |des |dem |den )?)(.+)$/i
+const DURING_JP = /^(.+?)(?:の(?:間|あいだ|最中|途中)(?:に)?|(?:し)?ながら|と同時に|中に?)$/
+/** The part of the day a thing was finished in. */
+const PARTS: [DayPart, RegExp][] = [
+  [
+    'morning',
+    /^(?:(?:early |late(?:r)? |earlier )?(?:this |in the |the |on the )?morning|before (?:noon|lunch)|(?:heute |am |früh am )?(?:morgens?|früh|vormittags?)|(?:今日の?)?(?:今朝|朝|午前(?:中)?))$/i,
+  ],
+  [
+    'midday',
+    /^(?:(?:around |about |at )?(?:lunch(?:time| time)?|midday|noon)|(?:heute |am |gegen )?mittags?|(?:今日の?)?(?:お?昼(?:頃|ごろ)?))$/i,
+  ],
+  [
+    'afternoon',
+    /^(?:(?:early |late(?:r)? |earlier )?(?:this |in the |the )?afternoon|(?:heute |am )?nachmittags?|(?:今日の?)?(?:午後|夕方))$/i,
+  ],
+  [
+    'evening',
+    /^(?:(?:early |late(?:r)? |earlier )?(?:this |in the |the )?evening|(?:heute |am )?abends?|(?:今日の?)?(?:今晩|夜|晩))$/i,
+  ],
+  [
+    'night',
+    /^(?:(?:late |earlier )?(?:tonight|at night|in the night)|(?:heute |in der )?nachts?|(?:今日の?)?(?:深夜|今夜))$/i,
+  ],
+]
+const partOf = (s: string) => PARTS.find(([, re]) => re.test(s.trim()))?.[0]
+/** Done, and no more is known than that. */
+const SOMETIME =
+  /^(?:earlier(?: (?:today|on))?|before(?: now)?|already|today|just now|a while ago|vorhin|schon|bereits|heute|さっき|先ほど|すでに|もう)$/i
+
 const X = '(?:x|×|\\*|mal|sets? of|rounds? of|sätze? (?:à|zu|von)|runden? (?:à|zu|von))'
 
 function piece(raw: string, done: boolean): Piece | null {
@@ -182,9 +218,25 @@ function piece(raw: string, done: boolean): Piece | null {
     if (!m[1]) return { set: { status: 'done' }, field: 'status' }
     const t = cardClock(m[1])
     if (t) return { set: { status: 'done', doneAt: t }, field: 'doneAt' }
+    if (SOMETIME.test(m[1])) return { set: { status: 'done' }, field: 'status' }
+    const part = partOf(m[1])
+    if (part) return { set: { status: 'done', doneAbout: part }, field: 'doneAt' }
   }
   m = /^(.+?)\s*(?:に)?(?:終了|完了|終わった)$/.exec(s)
   if (m && cardClock(m[1])) return { set: { status: 'done', doneAt: cardClock(m[1])! }, field: 'doneAt' }
+  if (m && partOf(m[1].replace(/に$/, '')))
+    return { set: { status: 'done', doneAbout: partOf(m[1].replace(/に$/, '')) }, field: 'doneAt' }
+  if (done && partOf(s)) return { set: { doneAbout: partOf(s) }, field: 'doneAt' }
+  m = DURING.exec(s) || DURING_JP.exec(s)
+  if (m)
+    return { set: { during: m[1].trim().replace(/^["“„«「『'](.*)["”“»」』']$/, '$1') }, field: 'during' }
+  // until about 14:00
+  m =
+    /^(?:(?:goes |lasts |runs )?(?:until|till|til|up to|bis)|(?:ends?|finish(?:es)?|over)(?: at| by)?)\s+(.+)$/i.exec(
+      s,
+    ) || /^(.+?)まで$/.exec(s)
+  if (m && !done && surelyClock(m[1].replace(/^(?:zu |gegen )/, '')))
+    return { set: { until: surelyClock(m[1].replace(/^(?:zu |gegen )/, ''))! }, field: 'until' }
   if (/^(?:skipped|dropped|cancell?ed|not today|übersprungen|ausgefallen|スキップ|中止)$/i.test(s))
     return { set: { status: 'dropped' } }
   // sets: 2 x 25 min, 2 sets of 25, 25 min x 2, 25分×2, 3 sets
@@ -237,16 +289,25 @@ function piece(raw: string, done: boolean): Piece | null {
         len = (mins(b) - mins(a) + 1440) % 1440
       return done
         ? { set: { start: a, doneAt: b }, field: 'doneAt' }
-        : { set: { start: a, ...(len > 0 && len <= 600 ? { minutes: len } : {}) }, field: 'start' }
+        : {
+            set: {
+              [LOOSE(range[1]) ? 'around' : 'start']: a,
+              ...(len > 0 && len <= 600 ? { minutes: len } : {}),
+            },
+            field: LOOSE(range[1]) ? 'around' : 'start',
+          }
     }
   }
   m =
-    /^(?:(?:fixed |starts? |starting |begins? )?(?:at|from|@)|start(?:s|ing)?|begins?|um|ab|beginnt? um|開始)\s*:?\s*(.+)$/i.exec(
+    /^(?:(?:fixed |starts? |starting |begins? )?(?:at|from|@)|start(?:s|ing)?|begins?|um(?=\s)|ab(?=\s)|beginnt? um|開始)\s*:?\s*(.+)$/i.exec(
       s,
     )
   const at = m ? cardClock(m[1]) : surelyClock(s)
-  if (at)
-    return done && !m ? { set: { doneAt: at }, field: 'doneAt' } : { set: { start: at }, field: 'start' }
+  if (at) {
+    if (done && !m) return { set: { doneAt: at }, field: 'doneAt' }
+    const soft = !done && LOOSE(m ? m[1] : s)
+    return soft ? { set: { around: at }, field: 'around' } : { set: { start: at }, field: 'start' }
+  }
   const min = cardMinutes(s)
   if (min !== null && min >= 1) return { set: { minutes: min }, field: 'minutes' }
   // "usually 25 min", "max 45 min", "length: 45 min"
@@ -393,7 +454,7 @@ function task(line: string, status?: PlanItem['status'], known?: CardOpts['known
     for (let n = Math.min(5, words.length - 1); n > 0 && !hit; n--) {
       const tail = words.slice(-n).join(' ').replace(/^for /i, ''),
         q = /\d/.test(tail) ? piece(tail, done) : null
-      if (q && ['start', 'minutes', 'doneAt', 'reps'].includes(q.field || '')) {
+      if (q && ['start', 'around', 'until', 'minutes', 'doneAt', 'reps'].includes(q.field || '')) {
         name = words.slice(0, -n).join(' ')
         rest.unshift(tail)
         hit = true
@@ -444,7 +505,23 @@ function task(line: string, status?: PlanItem['status'], known?: CardOpts['known
     }
     odd.push(s)
   }
-  if (it.doneAt && it.status === undefined) it.status = 'done'
+  if ((it.doneAt || it.doneAbout) && it.status === undefined) it.status = 'done'
+  if (it.doneAt) delete it.doneAbout
+  if (it.until) {
+    // with a start or a length the end is known already
+    const mins = (t: string) => +t.split(':')[0] * 60 + +t.split(':')[1],
+      from = it.start || it.around
+    if (from && !it.minutes)
+      it.minutes = Math.min(600, (mins(it.until) - mins(from) + 1440) % 1440) || undefined
+    if (it.kind === 'open') delete it.minutes
+    else if (it.minutes && !it.reps && it.kind !== 'fill') {
+      if (!from) {
+        const at = (mins(it.until) - it.minutes + 1440) % 1440
+        it.around = String(Math.floor(at / 60)).padStart(2, '0') + ':' + String(at % 60).padStart(2, '0')
+      }
+      delete it.until
+    }
+  }
   if (it.reps && it.kind) delete it.kind
   if (odd.length) {
     // kept as a note, so nothing the person said is lost
@@ -721,6 +798,12 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     last = { pad, it }
   }
   if (!plan.items.length) return null
+  // "Podcast during Walk" without the dot, when there is a Walk
+  for (const it of plan.items) {
+    const m = !it.during && /^(.+?)\s+(?:during|while|während|beim)\s+(?:the |my )?(.+)$/i.exec(it.name || '')
+    if (m && plan.items.some(o => o !== it && o.name?.toLowerCase() === m[2].toLowerCase()))
+      Object.assign(it, { name: m[1], during: m[2] })
+  }
   // a shopping list is not a plan: something has to look like one
   if (!headed && !known) return null
   const used = blocks.filter(b => plan.items.some(i => i.block === b.name))
@@ -765,7 +848,9 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     const night = (t: string) =>
       mins(t) < Math.min(300, from || 300) ? +t.split(':')[0] + 24 + ':' + t.split(':')[1] : t
     for (const b of blocks) if (b.by) b.by = night(later(b.by))
-    for (const it of plan.items) if (it.start && it.status !== 'done') it.start = night(later(it.start))
+    for (const it of plan.items)
+      if (it.status !== 'done')
+        for (const k of ['start', 'around', 'until'] as const) if (it[k]) it[k] = night(later(it[k]!))
     if (plan.bed && !plan.bed.startsWith('0') && mins(plan.bed) < 12 * 60 && mins(plan.bed) >= 7 * 60)
       plan.bed = later(plan.bed)
   }
@@ -777,6 +862,13 @@ export const looksLikeCard = (text: string) =>
 
 // ---- writing one ----
 const MATTERS = { anchor: 'main thing', keystone: 'important', steady: 'must-do', routine: 'optional' }
+const FINISHED: Record<DayPart, string> = {
+  morning: 'finished this morning',
+  midday: 'finished at midday',
+  afternoon: 'finished this afternoon',
+  evening: 'finished this evening',
+  night: 'finished at night',
+}
 const span = (m: number) => (m >= 60 && m % 60 === 0 ? m / 60 + ' h' : m + ' min')
 /** One detail can't hold the dot that separates them. */
 export const plain = (s: string) =>
@@ -795,6 +887,7 @@ export function writeCard(p: Plan, names: (module: string) => string | undefined
     p.gap != null && p.gap !== 5 && 'Breaks ' + p.gap + ' min',
   ].filter(Boolean)
   if (top.length) out.push(top.join(' · '))
+  const nameOf = (it?: PlanItem) => it && (it.name || names(it.module || '') || it.module || 'Task')
   let block: string | null | undefined
   for (const it of p.items) {
     if (it.block && it.block !== block) {
@@ -803,12 +896,16 @@ export function writeCard(p: Plan, names: (module: string) => string | undefined
     }
     block = it.block
     const done = it.status === 'done',
-      bits = [plain(it.name || names(it.module || '') || it.module || 'Task')]
-    if (done) bits.push(it.doneAt ? 'finished ' + it.doneAt : 'done')
+      bits = [plain(nameOf(it)!)]
+    if (done) bits.push(it.doneAt ? 'finished ' + it.doneAt : it.doneAbout ? FINISHED[it.doneAbout] : 'done')
     if (it.status === 'dropped') bits.push('skipped')
+    const host = it.during || (it.parent && nameOf(p.items.find(x => x.id === it.parent)))
+    if (host) bits.push('during ' + plain(host))
     if (it.start && !done) bits.push('at ' + it.start)
+    if (it.around && !it.start && !done) bits.push('around ' + it.around)
     if (it.kind === 'fill') bits.push('fills the gap')
     else if (it.kind === 'open') bits.push('open')
+    if (it.until && !done) bits.push('until about ' + it.until)
     if (it.reps) {
       bits.push(it.reps + ' x ' + (it.minutes || 25) + ' min')
       if (it.setsDone && !done) bits.push(it.setsDone + ' of ' + it.reps + ' done')
@@ -816,7 +913,9 @@ export function writeCard(p: Plan, names: (module: string) => string | undefined
     if (it.goal) bits.push((it.count ? it.count + '/' : '') + it.goal + ' ' + (it.unit || 'items'))
     // the colour, where the line doesn't say it already
     const free = it.kind === 'fill' || p.blocks?.find(b => b.name === it.block)?.role === 'free'
-    if (it.priority && it.priority !== (free ? 'routine' : 'steady')) bits.push(MATTERS[it.priority])
+    const unsure = it.guessed?.includes('priority')
+    if (it.priority && (unsure || it.priority !== (free ? 'routine' : 'steady')))
+      bits.push(MATTERS[it.priority] + (unsure ? ' (guess)' : ''))
     if (it.rest != null) bits.push('rest ' + it.rest + ' min')
     if (it.breakBefore != null) bits.push('break ' + it.breakBefore + ' min before')
     for (const [k, v] of Object.entries(it.values || {}))

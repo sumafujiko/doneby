@@ -34,16 +34,19 @@ FREE TIME
 | `Up 09:00`, `Bed 23:30`, `Start 10:00`, `Breaks 5 min` | `wake`, `bed`, `start`, `gap` |
 | a line in capitals, `· done by 18:00` | a block in `blocks`, with `by` |
 | `- `, `✓ `, `✗ ` | to do, `done`, `dropped` |
-| `finished 09:40` | `doneAt` |
+| `finished 09:40`, `finished this morning` | `doneAt`, `doneAbout` |
 | `25 min`, `1 h 30`, `2 x 25 min` | `minutes`, with `reps` |
 | `open`, `fills the gap` | `kind` |
-| `at 14:00`, `14:00-15:30` | `start`, `minutes` |
+| `at 14:00`, `14:00-15:30` | `start`, `minutes`: a fixed time |
+| `around 19:00` | `around`: a soft time, never late |
+| `until about 14:00` | `until`: it takes the time until then |
+| `during Walk` | `during`: it goes on inside that task and takes no time of its own |
 | `0/50 cards` | `count`, `goal`, `unit` |
 | `rest 5 min`, `break 10 min before` | `rest`, `breakBefore` |
 | `book: Example Book` | `values` |
 | `steps: a, b`, `note: …`, `tag: …` | `checks`, `description`, `tag` |
 | `main thing`, `important`, `optional` | `priority`: `anchor`, `keystone`, `routine`. Nothing said: `steady`, a must-do |
-| `(guess)` | `guessed` |
+| `(guess)` | `guessed`. A guessed importance keeps a `?` until it is tapped |
 | `(unconfirmed)` after a title | `guessed`, as `unconfirmed:book`: my own words, not a checked title |
 
 The reader forgives other bullets, dashes and quotes, bold, `2pm`, words around the card, Japanese and German. What it
@@ -120,6 +123,9 @@ understood as after midnight by itself.
 | `kind` | `clock`: a fixed length. `open`: takes what it takes (a shower, a meal), never late. `fill`: takes the time up to the next fixed task, or until bed. Left out: as the activity says. |
 | `block` | Name of the part of the day it is in, from `plan.blocks`. |
 | `start` | A fixed start time. Only for things that must happen then. |
+| `around` | A soft start time, `"19:00"`: not before it, and never late. |
+| `until` | A soft end, `"14:00"`: the task takes the time until then. |
+| `during` | Name of the task it is done during (a podcast during a walk). It is ticked and counted on its own and takes no extra time. |
 | `reps`, `rest` | Number of sets, 1 to 20, and minutes of rest between them. `reps: 0` means no sets. |
 | `goal`, `unit` | For a counter: `60`, `"cards"`. |
 | `size` | `small`, `medium`, `big` or `anchor` (the biggest): how big it is drawn. Small tasks have no sets. |
@@ -137,7 +143,8 @@ understood as after midnight by itself.
 | `id` | Written by exports. **Keep it** when changing an exported plan: it is how ticks are matched. |
 | `status`, `setsDone`, `count` | What was done: `todo`, `done` or `dropped`; sets finished; the counter. |
 | `doneAt` | On a done task: roughly when it was finished, `"08:20"`. `start` is then when it began. |
-| `parent` | Written by exports: `id` of the task it was done during (brushing teeth during a shower). |
+| `doneAbout` | On a done task when only the part of the day is known: `morning`, `midday`, `afternoon`, `evening` or `night`. |
+| `parent` | Written by exports: `id` of the task it is done during. |
 | `app` | The app's own bookkeeping (exact times, shape). Leave it as it is. |
 
 A task without `module` whose `name` is exactly an activity's name becomes that activity.

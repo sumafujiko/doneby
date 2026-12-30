@@ -116,7 +116,7 @@ export const pinnedStart = (at: number, prevEnd: number | null) =>
  * passed doesn't pull the rest of the plan into the past with it. Returns each start and the finish.
  */
 export function flowStarts(
-  items: { id: string; min: number; gb?: number; at?: number }[],
+  items: { id: string; min: number; gb?: number; at?: number; around?: number }[],
   anchor: number,
   gapMin: number,
   live = false,
@@ -132,15 +132,17 @@ export function flowStarts(
 }
 /** When one leaf starts, given when the one above it ends (null: it is the first). See flowStarts. */
 export function flowStart(
-  it: { gb?: number; at?: number },
+  it: { gb?: number; at?: number; around?: number },
   prevEnd: number | null,
   anchor: number,
   gapMin: number,
   live = false,
 ): number {
   if (typeof it.at === 'number' && isFinite(it.at)) return pinnedStart(it.at, prevEnd)
-  if (prevEnd === null) return anchor
-  const t = prevEnd + (it.gb ?? gapMin) * 60000
+  // a soft time waits for its hour; once that is over it is simply next
+  const soft = it.around ?? -Infinity
+  if (prevEnd === null) return Math.max(anchor, soft)
+  const t = Math.max(prevEnd + (it.gb ?? gapMin) * 60000, soft)
   return live ? Math.max(t, anchor) : t
 }
 
@@ -193,7 +195,7 @@ export function clampPin(
  * Returns the ids in their new order.
  */
 export function chronoOrder(
-  items: { id: string; min: number; gb?: number; at?: number }[],
+  items: { id: string; min: number; gb?: number; at?: number; around?: number }[],
   anchor: number,
   gapMin: number,
   lockFirst = false,

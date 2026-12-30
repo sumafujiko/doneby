@@ -23,6 +23,7 @@ import {
   type Target,
 } from '../../core/exchange'
 import { isBlankDay } from '../../core/backup'
+import type { Preview } from '../../core/exchange'
 import { UNREAD, UNSURE, looksLikeCard, readCard } from '../../core/card'
 import { learned } from '../../core/learn'
 import { planningPrompt, GUIDE_URL } from '../../core/prompt'
@@ -40,6 +41,8 @@ import { render } from '../render'
 import { md } from '../settings/settings'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { forgetTalk, openTalk } from './talk'
+import { rarityDef } from '../../core/themes'
+import { leafRarity } from '../themes/rarity'
 import { growTree, treeHTML } from './treePreview'
 import { showNote, showUndoToast } from '../spine/rowfx'
 import { navigateDay } from '../spine/scale'
@@ -402,6 +405,11 @@ const FIELD_NAMES: Record<string, () => string> = {
   checks: () => tx('steps'),
   kind: () => tx('length'),
   tag: () => tx('tag'),
+  around: () => tx('start time'),
+  until: () => tx('until when'),
+  during: () => tx('during what'),
+  priority: () => tx('how important'),
+  block: () => tx('part of the day'),
 }
 const guessText = (all: string[], it?: Item) => {
   const fields = it ? fieldsFor(it) : [],
@@ -434,8 +442,11 @@ function differences(was: Item, it: Item): string[] {
   const out: string[] = [],
     from = (a: string, b: string) => a !== b && out.push(a + ' → ' + b)
   from(title(was), title(it))
-  if ((was.at || 0) !== (it.at || 0))
-    from(was.at ? hm(was.at) : tx('no fixed time'), it.at ? hm(it.at) : tx('no fixed time'))
+  const when = (i: Item) => (i.at ? hm(i.at) : i.around ? '~' + hm(i.around) : tx('no fixed time'))
+  from(when(was), when(it))
+  if ((was.until || 0) !== (it.until || 0) && it.until) out.push(tx('until {t}', { t: '~' + hm(it.until) }))
+  from(tx(rarityDef(leafRarity(was)).hint), tx(rarityDef(leafRarity(it)).hint))
+  if (was.block !== it.block) from(was.block ? tx(was.block) : '–', it.block ? tx(it.block) : '–')
   from(lenText(was), lenText(it))
   from(sizeWord(was), sizeWord(it))
   const word = (on: boolean, s: string) => on && out.push(s)
@@ -506,6 +517,9 @@ function trim(act: string, i: number, it: Item) {
   return i
 }
 
+/** The day as it would be, for the lines of the list. */
+let preview: Preview | null = null
+
 function row(c: Change, start?: number, fill?: number) {
   const it = c.item,
     diffs = c.was ? differences(c.was, it) : [],
@@ -524,7 +538,9 @@ function row(c: Change, start?: number, fill?: number) {
                   ? tx('skipped')
                   : tx('kept')
               : ''
+  const host = it.parent && preview?.day.items.find(i => i.id === it.parent)
   const more = [
+    host ? tx('during {name}', { name: title(host) }) : '',
     valueText(it),
     c.guessed?.includes(UNREAD) ? it.d || '' : '',
     it.checks?.length ? it.checks.map(k => (k.ok ? '✓ ' : '') + k.t).join(', ') : '',
@@ -538,13 +554,15 @@ function row(c: Change, start?: number, fill?: number) {
     (it.at ? ' pin' : '') +
     '">' +
     (start
-      ? hm(start)
+      ? (it.around && !it.at ? '~' : '') + hm(start)
       : c.kind === 'removed'
         ? '–'
         : done
           ? it.doneAt && !it.early
             ? hm(it.doneAt)
-            : '✓'
+            : it.doneAbout
+              ? esc(tx(it.doneAbout))
+              : '✓'
           : '') +
     '</b><span>' +
     (it.ic ? esc(it.ic) + ' ' : '') +
@@ -626,12 +644,17 @@ function draw() {
       h += option('iNow', pick.startNow, tx('Start now instead of {t}', { t: esc(f.plan.start!) }))
     if (p.warnings.length) h += '<ul class="iWarn">' + p.warnings.map(noteLine).join('') + '</ul>'
     // kept first, then in the order the day will run, then what goes
-    const at = (c: Change) =>
-      c.kind === 'removed'
+    const at = (c: Change): number => {
+      // what is done during a task comes right under it
+      const host = c.kind !== 'removed' && c.item.parent && p.changes.find(x => x.item.id === c.item.parent)
+      if (host && !host.item.parent) return at(host) + 1e-4
+      return c.kind === 'removed'
         ? Infinity
         : c.item.status !== 'todo'
           ? (c.item.doneAt || 0) / 1e6
           : (p.starts[c.item.id] ?? 1)
+    }
+    preview = p
     const sorted = p.changes.slice().sort((a, b) => at(a) - at(b) || 0)
     changes = sorted
     shown = sorted.filter(c => c.item.status === 'todo' && c.from !== undefined).map(c => c.from!)

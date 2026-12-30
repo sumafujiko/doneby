@@ -1,5 +1,6 @@
 // The "Export Day" plan: a self-describing JSON snapshot of the day as planned (wake-up, tasks, finish, bedtime).
 // Pure: the caller passes the anchor, gap, bedtime and a duration function, so this has no app state of its own.
+import { topLevel } from './inside.ts'
 import type { Item } from './types'
 import { pinnedStart } from './timeline'
 import { pad } from './time'
@@ -26,7 +27,7 @@ export interface DayPlanInput {
 }
 
 export function dayPlanExport(p: DayPlanInput) {
-  const items = p.items.filter(i => i.status !== 'dropped' && !i.draft)
+  const items = topLevel(p.items).filter(i => i.status !== 'dropped' && !i.draft)
   let t = p.anchor,
     total = 0
   const tasks = items.map((it, i) => {

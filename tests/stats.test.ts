@@ -61,7 +61,7 @@ test('a day from before the record keeps the times it showed before and never be
   assert.equal(realTime(day).byItem.get('older'), 30)
 })
 
-test('computeStats with explicit events, computeInsights, and dayHeat exclude parent-linked extras', () => {
+test('computeStats with explicit events, computeInsights, and dayHeat count a task done during another, but not its time', () => {
   const date = '2026-05-10'
   const M = 60000
   const base = Date.UTC(2026, 4, 10, 9, 0)
@@ -133,19 +133,17 @@ test('computeStats with explicit events, computeInsights, and dayHeat exclude pa
   assert.equal(st.modules.find(m => m.label === 'Tea')?.minutes, 0)
 
   const ins = computeInsights([date], new Map([[date, day]]), events)
-  assert.equal(
-    ins.activities.find(a => a.label === 'Tea'),
-    undefined,
-  )
-  assert.equal(ins.activities.length, 1)
+  const tea = ins.activities.find(a => a.label === 'Tea')
+  assert.deepEqual([tea?.doneCount, tea?.avgReal], [1, null])
+  assert.equal(ins.activities.length, 2)
 
   const heat = dayHeat(day, 40)
-  assert.equal(heat.done, 1)
-  assert.equal(heat.total, 1)
+  assert.equal(heat.done, 2)
+  assert.equal(heat.total, 2)
   assert.equal(heat.minutes, 40)
 
   const cal = classifyCalendarDay(date, date, day, 40)
-  assert.equal(cal.planned, 1)
+  assert.equal(cal.planned, 2)
   assert.equal(cal.plannedMinutes, 30)
 })
 

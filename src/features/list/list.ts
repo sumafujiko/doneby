@@ -1,5 +1,8 @@
 // The List screen: the plan as large rows. Each row has one main action (tick it off); a tap on the rest opens
 // everything else in a bottom sheet (editor.ts), and holding a row moves it.
+import { bindInside, insideHTML } from '../spine/insideRows'
+import { partName } from '../partOfDay'
+import { topLevel } from '../../core/inside'
 import { clockAttrs } from '../clock'
 import { valueText } from '../../core/modules'
 import { leafRarity } from '../themes/rarity'
@@ -96,7 +99,7 @@ export function renderPlist() {
     d = D(),
     p = project(),
     c = cur(),
-    vis = d.items.filter(i => i.status !== 'dropped'),
+    vis = topLevel(d.items).filter(i => i.status !== 'dropped'),
     lbl = S.set.listLabel || 'both',
     dayGap = gap(),
     warn = pinIssues(p),
@@ -116,6 +119,7 @@ export function renderPlist() {
       canSwipe = isPlay() && today && !dn && !isFree,
       name = title(it),
       at = dn ? it.doneAt : (it.at ?? p.map[it.id]),
+      soft = !dn && !it.at && it.around ? '~' : '',
       prev = vis[ix - 1],
       b = it.block && it.block !== prev?.block ? d.blocks?.find(x => x.name === it.block) : undefined
     const part = b
@@ -240,10 +244,11 @@ export function renderPlist() {
         '" aria-label="' +
         esc(tx('Start time for {name}', { name })) +
         '"><time>' +
-        (at ? hm(at) : '––:––') +
+        (at ? soft + hm(at) : '––:––') +
         '</time></button>' +
         '</div>' +
         trayHTML +
+        insideHTML(it) +
         '</li>'
       )
     }
@@ -282,8 +287,10 @@ export function renderPlist() {
       '</small>' +
       (warn[it.id] ? '<em>' + esc(issueText(warn[it.id])) + '</em>' : '') +
       '</span><time>' +
-      (isNow ? esc(tx('now')) : at ? hm(at) : '') +
-      '</time></button></li>'
+      (isNow ? esc(tx('now')) : dn && it.doneAbout ? esc(partName(it.doneAbout)) : at ? soft + hm(at) : '') +
+      '</time></button>' +
+      insideHTML(it) +
+      '</li>'
     )
   }
   const showSwipeHint =
@@ -341,6 +348,7 @@ export function renderPlist() {
         render()
       }
     })
+  bindInside($('plo'))
   $('plo')
     .querySelectorAll<HTMLElement>('[data-gap]')
     .forEach(b => {
@@ -398,6 +406,7 @@ export function renderPlist() {
         if (timeInp) {
           timeInp.onchange = () => {
             const clk = parseClock(timeInp.value)
+            delete it.around
             if (clk) it.at = atDate(clk, D().date)
             else delete it.at
             inlineTray = null
@@ -427,7 +436,7 @@ function openRow(it: Item) {
   openListEditor(it.id)
 }
 /** The tasks still to do, in order: what a row can be moved among. */
-export const openRows = () => D().items.filter(i => i.status === 'todo')
+export const openRows = () => topLevel(D().items).filter(i => i.status === 'todo')
 /** Move a task one place up or down among those still to do (finished ones stay on top). */
 export function moveRow(it: Item, dir: number) {
   const open = openRows(),

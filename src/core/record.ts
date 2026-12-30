@@ -49,6 +49,8 @@ const WATCH = [
   'kind',
   'block',
   'parent',
+  'around',
+  'until',
   'type',
   'goal',
   'count',

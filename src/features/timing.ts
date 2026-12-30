@@ -13,21 +13,30 @@ import { tx } from './settings/lang'
 
 export const isFixed = (it: Item) => typeof it.at === 'number' && isFinite(it.at)
 
-/** The two choices and, for a fixed time, the time itself. `id` is the time field's id. */
+/** "around 19:00", as a card said it. */
+const soft = (it: Item) => !!it.around && !isFixed(it)
+
+/** The two choices (and a soft time that is there) and, for a fixed time, the time itself. `id` is the time field's id. */
 export const timingHTML = (it: Item, id: string) =>
   '<div class="timing' +
   (isFixed(it) ? ' fixed' : '') +
   '" data-for="' +
   id +
   '"><button type="button" data-v="flow" aria-pressed="' +
-  !isFixed(it) +
+  (!isFixed(it) && !soft(it)) +
   '">' +
   esc(tx('follows on')) +
   '</button><button type="button" data-v="fixed" aria-pressed="' +
   isFixed(it) +
   '">' +
   esc(tx('fixed time')) +
-  '</button><input id="' +
+  '</button>' +
+  (soft(it)
+    ? '<button type="button" data-v="soft" aria-pressed="true">' +
+      esc(tx('around {t}', { t: hm(it.around) })) +
+      '</button>'
+    : '') +
+  '<input id="' +
   id +
   '" ' +
   clockAttrs() +
@@ -43,9 +52,11 @@ export function syncTiming(it: Item, id: string) {
     box = inp?.closest<HTMLElement>('.timing')
   if (!inp || !box) return
   box.classList.toggle('fixed', isFixed(it))
-  box
-    .querySelectorAll('button')
-    .forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'fixed') === isFixed(it))))
+  box.querySelectorAll('button').forEach(b => {
+    const on = isFixed(it) ? 'fixed' : soft(it) ? 'soft' : 'flow'
+    if (b.dataset.v === 'soft' && !soft(it)) return b.remove()
+    b.setAttribute('aria-pressed', String(b.dataset.v === on))
+  })
   if (document.activeElement !== inp) inp.value = isFixed(it) ? hm(it.at) : ''
 }
 
@@ -61,14 +72,17 @@ export function bindTiming(it: Item, id: string, changed: () => void = () => {})
   inp.onchange = () => {
     if (inp.value) it.at = atDate(inp.value, viewDate())
     else delete it.at
+    delete it.around
     done()
   }
   box.querySelectorAll('button').forEach(b => {
     b.onclick = () => {
+      if (b.dataset.v === 'soft') return
+      const t = project().map[it.id] ?? Date.now()
+      delete it.around
       if (b.dataset.v === 'flow') delete it.at
       else if (!isFixed(it)) {
         // fixed where it is now, to the next five minutes; the field is ready to change it
-        const t = project().map[it.id] ?? Date.now()
         it.at = Math.ceil(t / 3e5) * 3e5
       }
       done()

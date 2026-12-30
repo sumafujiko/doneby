@@ -38,6 +38,7 @@ export interface Flow {
   min: number
   gb?: number
   at?: number
+  around?: number
   kind?: TimeKind
   block?: string
 }
@@ -63,8 +64,9 @@ export function fillLen(open: Flow[], i: number, start: number, o: FillOpts): { 
   for (let j = i; j < open.length; j++) {
     const x = open[j]
     if (j > i) {
-      if (typeof x.at === 'number') {
-        const t = x.at - need * MIN
+      const at = x.at ?? x.around
+      if (typeof at === 'number') {
+        const t = at - need * MIN
         if (t < limit) {
           limit = t
           end = 'fixed'

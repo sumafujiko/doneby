@@ -26,14 +26,14 @@ import { moduleIdOf } from '../../core/modules'
 import { asked, isRestOver, makeRoundRest, restRemaining } from '../../core/play'
 import { S } from '../../core/state'
 import { writeRest, writeTimer } from '../../core/store'
-import { hmin, pad } from '../../core/time'
+import { hm, hmin, pad } from '../../core/time'
 import type { Item } from '../../core/types'
 import { beep, ding, warnChime } from '../../fx/sound'
 import { pomoSchedule, pomoTitle, tickPomodoro } from '../pomodoro/pomodoro'
 import { tx } from '../settings/lang'
 import { showNote } from '../spine/rowfx'
 import { alertNote, askNote, notifyOn, syncNote } from './notify'
-import { syncEndBar } from './ending'
+import { softNow, syncEndBar } from './ending'
 
 export const fmtClock = (ms: number) => {
   const neg = ms < 0,
@@ -190,6 +190,15 @@ function roundTurn(it: Item) {
   if (isViewingToday()) onRestEndRender?.()
 }
 
+let toldSoft = ''
+/** The soft times ("around 19:00") nobody was asked about yet. */
+const softTimes = () => {
+  const d = liveDay()
+  return d.startedAt
+    ? d.items.filter(i => i.around && !i.at && !i.nudged && i.status === 'todo').map(i => i.around!)
+    : []
+}
+
 /** Re-compute exact alert delays and send them to the background Web Worker when changed. */
 export function syncAlertSchedule() {
   const lc = activeLiveTask()
@@ -247,6 +256,12 @@ export function syncAlertSchedule() {
       !!S.rest.warned +
       '|' +
       !!S.rest.rang
+  }
+  // a soft time today: the one question comes on time in a hidden tab too
+  const next = Math.min(...softTimes().filter(t => t > Date.now()))
+  if (isFinite(next)) {
+    delays.push(next - Date.now())
+    sig += '|s' + next
   }
   const pomo = pomoSchedule()
   delays.push(...pomo.delays)
@@ -327,6 +342,19 @@ export function checkAlertsAndTitle() {
         sendChoice(tx('Break is over'), tx('What next?') + ' ' + tName, 'doneby-rest-end-' + S.rest.itemId)
         if (isViewingToday() && onRestEndRender) onRestEndRender()
       }
+    }
+  }
+  const soft = softNow()
+  if (soft && soft.id !== toldSoft) {
+    toldSoft = soft.id
+    // opened long after: the bar asks, without a sound
+    if (Date.now() - soft.around! < 120_000) {
+      ding(false)
+      sendNotification(
+        tx('Around {t}: {name}', { t: hm(soft.around!), name: info(soft).t }),
+        tx('Start it now or later. It is never late.'),
+        'doneby-soft-' + soft.id,
+      )
     }
   }
   syncAlertSchedule()

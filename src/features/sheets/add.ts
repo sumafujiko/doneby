@@ -1,5 +1,6 @@
 // The Add sheet: "What do you want to do?" and one box. Typing asks how long; below are things to pick instead. Size and
 // the rest are details nobody has to touch.
+import { topLevel } from '../../core/inside'
 import type { Module } from '../../core/format'
 import type { CardTpl, Size } from '../../core/types'
 import { DEF, EXTRAS, GAPS, GENERAL, MINS, RESTS } from '../../core/content'
@@ -98,7 +99,7 @@ export function addTemplate(t: CardTpl, afterId?: string) {
   // alternating sides come from each leaf's place in the list: pin them first, so adding one doesn't swap the
   // leaves below it over to the other side
   if (!S.set.autoSide || S.set.autoSide === 'alt')
-    d.items
+    topLevel(d.items)
       .filter(i => i.status !== 'dropped')
       .forEach((i, ix) => {
         if (!i.side) i.side = ix % 2 ? 'R' : 'L'

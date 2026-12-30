@@ -19,6 +19,9 @@ export interface CheckItem {
 }
 
 /** One card in a day. */
+/** "finished this morning" */
+export type DayPart = 'morning' | 'midday' | 'afternoon' | 'evening' | 'night'
+
 export interface Item {
   id: string
   k: string // library key, or 'c' for a custom item
@@ -81,8 +84,18 @@ export interface Item {
   kind?: TimeKind
   /** the named part of the day it belongs to (Day.blocks) */
   block?: string
-  /** id of the task this one was done inside of (brushing teeth in the shower) */
+  /** id of the task this one is done during (a podcast during a walk; core/inside.ts) */
   parent?: string
+  /** a soft start time (ms), "around 19:00": never earlier, never late; it moves on with the plan */
+  around?: number
+  /** a soft end (ms), "until about 14:00": it takes the time until then */
+  until?: number
+  /** the soft time has come and was offered once */
+  nudged?: boolean
+  /** done, and only roughly known when: a part of the day */
+  doneAbout?: DayPart
+  /** its importance was guessed by an AI; a tap settles it */
+  prioGuess?: boolean
   /** added again after something here was deleted, UTC ms (core/deleted.ts) */
   since?: number
 }

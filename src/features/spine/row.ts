@@ -1,4 +1,7 @@
 // Row HTML rendering for leaves on the spine, pixel icon SVGs, and segmented rep progress bars.
+import { insideHTML } from './insideRows'
+import { partName } from '../partOfDay'
+import { topLevel } from '../../core/inside'
 import type { Item } from '../../core/types'
 import type { GroupPos } from '../../core/groups'
 import { lenText } from '../timing'
@@ -108,7 +111,7 @@ const restTip = (rs: number, k: number) =>
 
 /** The last real activity on the plan (it always gets a + underneath). */
 const lastVisId = () => {
-  const v = D().items.filter(i => i.status !== 'dropped' && !i.draft)
+  const v = topLevel(D().items).filter(i => i.status !== 'dropped' && !i.draft)
   return v.length ? v[v.length - 1].id : ''
 }
 
@@ -526,14 +529,16 @@ export function rowHTML(
     // the plan can be changed here (edit mode, not finished, not a day that is over: past days are view-only)
     ed = !done && !play && !pastDay
   const time = done
-    ? it.early && !pastDay
-      ? tx('earlier')
-      : hm(it.doneAt)
+    ? it.doneAbout
+      ? partName(it.doneAbout)
+      : it.early && !pastDay
+        ? tx('earlier')
+        : hm(it.doneAt)
     : pastDay
       ? tx('not done')
       : isC
         ? t('nowRoot')
-        : hm(it.at ?? p.map[it.id]) // a fixed time shows as it is; `warn` says when it can't be kept
+        : (it.around && !it.at ? '~' : '') + hm(it.at ?? p.map[it.id]) // a fixed time shows as it is; `warn` says when it can't be kept
   const tier = tierOf(it, findModule(moduleIdOf(it))?.rarity)
 
   if (!done && isFreeTime(it)) return freeRowHTML(it, p.map[it.id])
@@ -550,18 +555,26 @@ export function rowHTML(
       'm' +
       (remRest > 0 ? ' <i class="rsum">(' + tx('+ rests · {n}m', { n: remRest }) + ')</i>' : '')
     : esc(lenText(it))
+  const guess = !!it.prioGuess && !done && !pastDay
   const hasC = hasChecks(it)
   const taskTp = typeOf(it)
   const isCnt = !draft && taskTp === 'counter'
   const showRepCtl = ed && !hasC && !isCnt && (it.w === 'major' || it.w === 'xl' || (isR && !minor))
   const repEd = showRepCtl && isRepEditing(it.id)
-  const subs = isR
+  const own = isR
     ? repSubsHTML(it, p.map[it.id], isC, done, dev, play)
     : isCnt
       ? counterSubsHTML(it, done, pastDay)
       : hasC
         ? checkSubsHTML(it, done)
         : ''
+  // what is done during it is tucked under it too, after its own sets or steps
+  const kids = insideHTML(it),
+    subs = !kids
+      ? own
+      : own
+        ? own.replace(/<\/div>$/, kids + '</div>')
+        : '<div class="subs">' + kids + '</div>'
   const vals = valueText(it)
   const tag = tagOf(S.set.tags, it)
   const typeMeta = TYPE_META[taskTp]
@@ -689,12 +702,18 @@ export function rowHTML(
               ' ↗</a>'
             : '<span class="ttag on">' + esc(tag.t) + '</span>'
           : '')) +
-    '<button type="button" class="rtag" aria-label="' +
-    esc(tx('{name}: change the colour', { name: tx(rarityDef(tier).hint) })) +
+    '<button type="button" class="rtag' +
+    (guess ? ' guess' : '') +
+    '" aria-label="' +
+    esc(
+      guess
+        ? tx('{name}, guessed by the AI: tap if that is right', { name: tx(rarityDef(tier).hint) })
+        : tx('{name}: change the colour', { name: tx(rarityDef(tier).hint) }),
+    ) +
     '" title="' +
     esc(tx(rarityDef(tier).hint)) +
     '">' +
-    esc(tx(rarityDef(tier).name)) +
+    esc(guess ? tx(rarityDef(tier).hint) + '?' : tx(rarityDef(tier).name)) +
     '</button>' +
     typeTag +
     (firstOfBlock(it) ? '<span class="gtag btag">' + esc(it.block!) + '</span>' : '') +
@@ -778,6 +797,6 @@ export function rowHTML(
 /** The first task of a part of the day carries its name. */
 function firstOfBlock(it: Item) {
   if (!it.block) return false
-  const vis = D().items.filter(i => i.status !== 'dropped')
+  const vis = topLevel(D().items).filter(i => i.status !== 'dropped')
   return vis[vis.indexOf(it) - 1]?.block !== it.block
 }

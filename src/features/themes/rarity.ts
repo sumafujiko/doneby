@@ -57,12 +57,22 @@ export function tapPrio(anchor: HTMLElement, it: Item) {
         '</p>' +
         rarityLegend(leafRarity(it)),
     })
+  if (it.prioGuess) {
+    // the first tap says the guess is right; only the next one changes it
+    setPrio(it, leafRarity(it))
+    return showNote(
+      tx('Settled: {name}', { name: tx(rarityDef(leafRarity(it)).hint) }) +
+        ' · ' +
+        tx('tap again for the next colour'),
+    )
+  }
   setPrio(it, nextPrio(leafRarity(it)))
   showNote(prioSays(leafRarity(it)) + ' · ' + tx('tap again for the next colour'))
 }
 
 export function setPrio(it: Item, id: RarityId) {
   it.prio = id
+  delete it.prioGuess
   save()
   render()
 }
