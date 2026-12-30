@@ -56,28 +56,48 @@ export const notifyOn = () => {
 /** Said wherever it can be switched on: a web app can promise no more than this. */
 export const notifyLimit = () => tx('Alerts may not arrive if the phone has put doneby to sleep.')
 
-const reg = async () => (await navigator.serviceWorker?.getRegistration()) ?? null
+const reg = async () => {
+  try {
+    return (await navigator.serviceWorker?.getRegistration()) ?? null
+  } catch {
+    return null
+  }
+}
 
-/** Switch it on or off, from a tap. Says why when it can't work. */
-export async function toggleNotify(): Promise<void> {
+/** Switch it on or off, from a tap. Says why when it can't work, and returns that note if shown. */
+export async function toggleNotify(): Promise<string | null> {
   if (notifyOn()) {
     localStorage.setItem(KEY, '0')
     sig = ''
     await close()
     paintNotify()
-    return
+    return null
   }
-  if (typeof Notification === 'undefined' || !(await reg())?.showNotification)
-    return showNote(tx('This browser can’t show it. Install doneby from Chrome’s menu first.'))
-  const p =
-    Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission
-  if (p !== 'granted')
-    return showNote(tx('Notifications are blocked. Allow them for doneby in the browser’s site settings.'))
+  if (typeof Notification === 'undefined' || !(await reg())?.showNotification) {
+    const msg = tx('This browser can’t show it. Install doneby from Chrome’s menu first.')
+    showNote(msg)
+    return msg
+  }
+  let p: NotificationPermission = Notification.permission
+  if (p === 'default') {
+    try {
+      p = await Notification.requestPermission()
+    } catch {
+      p = 'denied'
+    }
+  }
+  if (p !== 'granted') {
+    const msg = tx('Notifications are blocked. Allow them for doneby in the browser’s site settings.')
+    showNote(msg)
+    return msg
+  }
   localStorage.setItem(KEY, '1')
   sig = hushed = ''
   syncNote()
   paintNotify()
-  showNote((liveDay().startedAt ? '' : tx('It appears once you start the day.') + ' ') + notifyLimit())
+  const msg = (liveDay().startedAt ? '' : tx('It appears once you start the day.') + ' ') + notifyLimit()
+  showNote(msg)
+  return msg
 }
 /** Every switch for it shows the same state. */
 export function paintNotify() {
