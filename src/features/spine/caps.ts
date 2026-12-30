@@ -16,16 +16,12 @@ import {
   todo,
   viewDate,
 } from '../../core/plan'
-import { effectiveSpriteId, type SpriteSlot } from '../../core/sprites'
 import { S } from '../../core/state'
 import { loadDay, save } from '../../core/store'
 import { atDate, hm, minOfDay, mm2hm, pad } from '../../core/time'
 import { $, esc, q } from '../../core/util'
-import { mountSprite, playSprite } from '../../fx/sprite'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
-import { currentXP, isUnlockAll } from '../xp/xp'
 import { resolveDayCapState } from './dayNav'
-import { getSpriteArt } from './sprites'
 import { showUndoToast } from './rowfx'
 import { isStill } from './still'
 import { start } from './tree'
@@ -378,41 +374,19 @@ export function openBed() {
     }
   $('cx').onclick = closeSheet
 }
-/** Mount or update `#sprS` and `#sprE` to the user's equipped (and unlocked) wake & finish sprites. */
+/** Retired: the old wake/finish cap sprites are cleared so characters only appear in Play Focus and once in History. */
 export function syncCapSprites(): void {
-  const xp = currentXP()
-  const unlockAll = isUnlockAll()
-  const wakeId = effectiveSpriteId('wake', S.set.wakeSprite, xp.level, unlockAll)
-  const finishId = effectiveSpriteId('finish', S.set.finishSprite, xp.level, unlockAll)
-
-  const sprS = document.getElementById('sprS')
-  if (sprS && sprS.dataset.sprite !== wakeId) {
-    sprS.dataset.sprite = wakeId
-    mountSprite(sprS, getSpriteArt(wakeId, 'wake'))
-  }
-
-  const sprE = document.getElementById('sprE')
-  if (sprE && sprE.dataset.sprite !== finishId) {
-    sprE.dataset.sprite = finishId
-    mountSprite(sprE, getSpriteArt(finishId, 'finish'))
+  for (const id of ['sprS', 'sprE']) {
+    const el = document.getElementById(id)
+    if (el) {
+      el.innerHTML = ''
+      delete el.dataset.sprite
+    }
   }
 }
 
-/** Play the animation of whichever sprite is currently equipped (and unlocked) for `slot`. */
-export function playCapSprite(slot: SpriteSlot): void {
-  const xp = currentXP()
-  const unlockAll = isUnlockAll()
-  const saved = slot === 'wake' ? S.set.wakeSprite : S.set.finishSprite
-  const id = effectiveSpriteId(slot, saved, xp.level, unlockAll)
-  const el = document.getElementById(slot === 'wake' ? 'sprS' : 'sprE')
-  if (!el) return
-  const art = getSpriteArt(id, slot)
-  if (el.dataset.sprite !== id) {
-    el.dataset.sprite = id
-    mountSprite(el, art)
-  }
-  playSprite(el, art)
-}
+/** Retired no-op kept for caller compatibility. */
+export function playCapSprite(_slot: 'wake' | 'finish'): void {}
 
 /** Hour (24h) after which the wake-up header hides once the day has started. */
 export const MORNING_ENDS = 12

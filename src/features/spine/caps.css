@@ -162,8 +162,8 @@
   .spr .ps {
     fill: var(--sp-s);
   }
-  /* the finish character leaves its floating spot beside the node (it moves into the sky gradient later) */
-  .capE > .spr {
+  /* Retired: old wake/finish cap sprites no longer appear on the tree */
+  .cap > .spr {
     display: none;
   }
   .capE:hover b {

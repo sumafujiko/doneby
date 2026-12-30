@@ -285,10 +285,12 @@ export interface Settings {
   quest?: number | 'done'
   /** play mode shows the spine to scale (edit mode always does); off: the compact overview */
   playScale?: boolean
-  /** equipped wake-up pixel sprite id (defaults to 'rooster') */
+  /** equipped wake-up pixel sprite id (retired; kept for saved-settings compatibility) */
   wakeSprite?: string
-  /** equipped finish pixel sprite id (defaults to 'moon') */
+  /** equipped finish pixel sprite id (retired; kept for saved-settings compatibility) */
   finishSprite?: string
+  /** equipped original companion id ('koma' | 'tomo' | 'pip') */
+  companion?: string
   /** equipped custom pixel profile icon id (unset = Google photo or default person icon) */
   avatar?: string
   /** equipped unlocked rank title (unset = current level's default rank title) */

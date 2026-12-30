@@ -9,7 +9,7 @@ import { COFFEE_FIELDS } from '../src/core/coffee.ts'
 import { STARTER_GROUPS } from '../src/core/plans.ts'
 import { AVATARS } from '../src/core/avatars.ts'
 import { LOOKS } from '../src/core/looks.ts'
-import { SPRITES } from '../src/core/sprites.ts'
+import { COMPANIONS } from '../src/core/companions.ts'
 import { LEVEL_UNLOCKS, RANK_TITLES } from '../src/core/xp.ts'
 import { BREAK_KINDS } from '../src/core/breaks.ts'
 
@@ -71,7 +71,7 @@ test('the built-in names are translated', () => {
     ...COFFEE_FIELDS.map(f => f.label),
     ...BREAK_KINDS.flatMap(b => [b.name, b.prompt]),
     ...RARITIES.flatMap(t => [t.name, t.hint]),
-    ...[...LOOKS, ...SPRITES].flatMap(t => [t.name, t.blurb]),
+    ...[...LOOKS, ...COMPANIONS].flatMap(t => [t.name, t.blurb]),
     ...[...AVATARS, ...RANK_TITLES].map(t => t.name),
     ...LEVEL_UNLOCKS.flatMap(u => u.items),
   ]

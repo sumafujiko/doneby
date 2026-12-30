@@ -32,6 +32,18 @@ import { md } from '../settings/settings'
 import { setScreen } from '../screens/screens'
 import { navigateDay } from '../spine/scale'
 import { emptyHTML } from '../../fx/empty'
+import { companionSVG, effectiveCompanionId } from '../../core/companions'
+import { currentXP, isUnlockAll } from '../xp/xp'
+
+/** Quietly paint the equipped companion once in History's header (never covers anything or shifts layout). */
+export function paintInventoryCompanion() {
+  const slot = el?.querySelector<HTMLElement>('#invComp')
+  if (!slot) return
+  const id = effectiveCompanionId(S.set.companion, currentXP().level, isUnlockAll())
+  if (slot.dataset.comp === id) return
+  slot.dataset.comp = id
+  slot.innerHTML = companionSVG(id, 'idle')
+}
 
 let el: HTMLElement | null = null
 type Mode = 'week' | 'month' | 'year'
@@ -580,7 +592,7 @@ function shell(root: HTMLElement) {
   root.innerHTML =
     '<div class="invHead"><h2><span class="sl2">//</span> ' +
     esc(tx('History')) +
-    '</h2><div class="invModeSw" role="group" aria-label="' +
+    '<span class="invComp" id="invComp" aria-hidden="true"></span></h2><div class="invModeSw" role="group" aria-label="' +
     esc(tx('Calendar range')) +
     '">' +
     MODES.map(
@@ -676,6 +688,7 @@ export function renderInventory() {
     minutes = sum(b => b.minutes),
     [, , prev, next] = MODES.find(m => m[0] === viewMode)!
   el.dataset.mode = viewMode
+  paintInventoryCompanion()
   q('#invLabel', el).textContent = label
   q('#invPrev', el).setAttribute('aria-label', tx(prev))
   const nextBtn = q<HTMLButtonElement>('#invNext', el)

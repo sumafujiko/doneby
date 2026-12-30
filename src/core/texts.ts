@@ -2615,6 +2615,30 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   'More info': ['くわしく見る', 'Mehr Infos'],
   'By detail': ['詳細ごと', 'Nach Detail'],
+  // three original companions & replacement level unlocks
+  Koma: ['コマ', 'Koma'],
+  'Quiet pixel cat sitting beside your timer': [
+    'タイマーのそばに静かに座るピクセルの猫',
+    'Ruhige Pixel-Katze neben deinem Timer',
+  ],
+  Tomo: ['トモ', 'Tomo'],
+  'Small square lantern-bot keeping steady time': [
+    '静かに時を刻む四角いランタンロボ',
+    'Kleiner eckiger Laternen-Bot im ruhigen Takt',
+  ],
+  Pip: ['ピップ', 'Pip'],
+  'Perky pixel sparrow perched on the edge of the day': [
+    '一日の端にちょこんと止まるピクセルのスズメ',
+    'Munterer Pixel-Spatz am Rand deines Tages',
+  ],
+  'Companion · appears in Play and once in History': [
+    '相棒・プレイ中と履歴に一度だけ登場します',
+    'Begleiter · erscheint im Spiel und einmal im Verlauf',
+  ],
+  'Early Bird': ['早起きの人', 'Frühaufsteher'],
+  'Steady Pace': ['安定した歩み', 'Stetiger Takt'],
+  'Red Lantern': ['赤いランタン', 'Rote Laterne'],
+  'Moon Crest': ['月の紋章', 'Mondwappen'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

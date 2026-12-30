@@ -3,25 +3,24 @@
 import { AVATARS, avatarSVG, effectiveAvatarId, isAvatarUnlocked } from '../../core/avatars'
 import { LOOKS, effectiveLook, isLookUnlocked, lookById, type LookDef } from '../../core/looks'
 import {
-  effectiveSpriteId,
-  isSpriteUnlocked,
-  spritesForSlot,
-  type SpriteDef,
-  type SpriteSlot,
-} from '../../core/sprites'
+  COMPANIONS,
+  companionSVG,
+  effectiveCompanionId,
+  isCompanionUnlocked,
+  type CompanionDef,
+} from '../../core/companions'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { esc } from '../../core/util'
 import { LEVEL_UNLOCKS, RANK_TITLES, isRankTitleUnlocked, nextUnlockAfter } from '../../core/xp'
-import { mountSprite, playSprite } from '../../fx/sprite'
 import { paintAccountFace } from '../account/account'
+import { paintInventoryCompanion } from '../inventory/inventory'
+import { renderNow } from '../now/now'
 import { tx } from '../settings/lang'
 import { applyTheme } from '../settings/theme'
 import { repositionPopover, resolveAnchor, togglePopover } from '../sheets/popover'
 import { bindPressGroup, bindSheetTabs } from '../sheets/sheet'
-import { playCapSprite, syncCapSprites } from '../spine/caps'
 import { showNote } from '../spine/rowfx'
-import { getSpriteArt } from '../spine/sprites'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import { plateHTML, paintLooks } from './plate'
 
@@ -75,32 +74,28 @@ function lookCardHTML(l: LookDef, active: string, level: number, unlockAll: bool
   )
 }
 
-function spriteCardHTML(s: SpriteDef, activeId: string, level: number, unlockAll: boolean) {
-  const unlocked = isSpriteUnlocked(s.id, level, unlockAll)
-  const req = s.unlockLevel > 1 ? s.unlockLevel : 0
-  const badge = req ? '<span class="ttlock' + (unlocked ? ' open' : '') + '">LV ' + req + '</span>' : ''
+function companionCardHTML(c: CompanionDef, activeId: string, level: number, unlockAll: boolean) {
+  const unlocked = isCompanionUnlocked(c.id, level, unlockAll)
   return (
-    '<button type="button" class="sprCard' +
+    '<button type="button" class="compCard' +
     (unlocked ? '' : ' locked') +
-    '" data-slot="' +
-    s.slot +
-    '" data-sprite="' +
-    esc(s.id) +
+    '" data-comp="' +
+    esc(c.id) +
+    '" data-lv="' +
+    c.unlockLevel +
     '" aria-pressed="' +
-    (s.id === activeId) +
+    (c.id === activeId) +
     '"' +
-    (unlocked ? '' : ' disabled aria-disabled="true"') +
-    '><span class="sprTop"><span class="sprPrev" data-prev-sprite="' +
-    esc(s.id) +
-    '" data-prev-slot="' +
-    s.slot +
-    '" aria-hidden="true"></span><span class="sprMeta">' +
-    badge +
-    '</span></span><span class="ttn"><b>' +
-    esc(tx(s.name)) +
+    (unlocked ? '' : ' aria-disabled="true"') +
+    '><span class="compPrev" aria-hidden="true">' +
+    companionSVG(c.id, c.id === activeId ? 'focus' : 'idle') +
+    '</span><span class="compMeta"><b>' +
+    esc(tx(c.name)) +
     '</b><small>' +
-    esc(tx(s.blurb)) +
-    '</small></span></button>'
+    esc(tx(c.blurb)) +
+    '</small>' +
+    lockTag(c.unlockLevel, unlocked) +
+    '</span></button>'
   )
 }
 
@@ -180,19 +175,12 @@ function profileHTML(level: number, unlockAll: boolean) {
 }
 
 function charsHTML(level: number, unlockAll: boolean) {
-  const grid = (slot: SpriteSlot, id: string, saved?: string) =>
-    '<div class="sprGrid" id="' +
-    id +
-    '">' +
-    spritesForSlot(slot)
-      .map(s => spriteCardHTML(s, effectiveSpriteId(slot, saved, level, unlockAll), level, unlockAll))
-      .join('') +
-    '</div>'
+  const active = effectiveCompanionId(S.set.companion, level, unlockAll)
   return (
-    lab('wake sprites · top of your spine') +
-    grid('wake', 'sprWakeGrid', S.set.wakeSprite) +
-    lab('finish sprites · bottom of your spine') +
-    grid('finish', 'sprFinishGrid', S.set.finishSprite)
+    lab('Companion · appears in Play and once in History') +
+    '<div class="compGrid" id="compGrid">' +
+    COMPANIONS.map(c => companionCardHTML(c, active, level, unlockAll)).join('') +
+    '</div>'
   )
 }
 
@@ -273,14 +261,6 @@ function collectionHTML(tab: CollectionTab) {
   )
 }
 
-function mountSpritePreviews(pop: HTMLElement) {
-  pop.querySelectorAll<HTMLElement>('.sprPrev[data-prev-sprite]').forEach(el => {
-    const id = el.dataset.prevSprite!
-    const slot = (el.dataset.prevSlot === 'finish' ? 'finish' : 'wake') as SpriteSlot
-    mountSprite(el, getSpriteArt(id, slot))
-  })
-}
-
 /** What is closed says when it opens. */
 const closed = (b: HTMLElement, req?: number) => {
   if (!b.classList.contains('locked')) return false
@@ -297,7 +277,6 @@ function bindCollection(pop: HTMLElement) {
       repositionPopover()
     })
   }, pop)
-  mountSpritePreviews(pop)
   requestAnimationFrame(() => paintLooks(pop))
 
   bindPressGroup(
@@ -312,25 +291,19 @@ function bindCollection(pop: HTMLElement) {
     pop,
   )
 
-  const bindSpriteSlot = (sel: string, slot: SpriteSlot) => {
-    bindPressGroup(
-      sel,
-      b => {
-        if (closed(b)) return false
-        const id = b.dataset.sprite!
-        if (slot === 'wake') S.set.wakeSprite = id
-        else S.set.finishSprite = id
-        saveSet()
-        syncCapSprites()
-        playCapSprite(slot)
-        const prev = b.querySelector<HTMLElement>('.sprPrev')
-        if (prev) playSprite(prev, getSpriteArt(id, slot))
-      },
-      pop,
-    )
-  }
-  bindSpriteSlot('#sprWakeGrid button', 'wake')
-  bindSpriteSlot('#sprFinishGrid button', 'finish')
+  bindPressGroup(
+    '#compGrid button',
+    b => {
+      if (closed(b)) return false
+      S.set.companion = b.dataset.comp!
+      saveSet()
+      renderNow()
+      paintInventoryCompanion()
+      redraw(pop)
+      return false
+    },
+    pop,
+  )
 
   bindPressGroup(
     '#avGrid button',

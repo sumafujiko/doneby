@@ -91,7 +91,9 @@ export interface RankTitleDef {
 /** Equippable original rank titles earned across Levels 1-50. */
 export const RANK_TITLES: readonly RankTitleDef[] = [
   { id: 'starter', name: 'Day Starter', unlockLevel: 1 },
+  { id: 'early-bird', name: 'Early Bird', unlockLevel: 2 },
   { id: 'clockmaker', name: 'Clockmaker', unlockLevel: 5 },
+  { id: 'steady-pace', name: 'Steady Pace', unlockLevel: 8 },
   { id: 'vanguard', name: 'Vanguard', unlockLevel: 10 },
   { id: 'pathfinder', name: 'Pathfinder', unlockLevel: 15 },
   { id: 'dawnbreaker', name: 'Dawnbreaker', unlockLevel: 16 },
@@ -112,7 +114,7 @@ export const RANK_TITLES: readonly RankTitleDef[] = [
   { id: 'doneby-master', name: 'Doneby Master', unlockLevel: 50 },
 ]
 
-export type UnlockKind = 'starter' | 'theme' | 'sprite' | 'avatar' | 'colour' | 'background' | 'title'
+export type UnlockKind = 'starter' | 'theme' | 'companion' | 'avatar' | 'colour' | 'background' | 'title'
 
 export interface LevelUnlock {
   level: number
@@ -125,15 +127,15 @@ export interface LevelUnlock {
 /** One entry for every level from 1 to 50; every multiple of 5 is a bigger milestone. */
 export const LEVEL_UNLOCKS: readonly LevelUnlock[] = [
   { level: 1, milestone: false, kind: 'starter', items: ['Starter kit & 4 profile icons'] },
-  { level: 2, milestone: false, kind: 'sprite', items: ['Signal Beacon', 'Orbital Satellite'] },
-  { level: 3, milestone: false, kind: 'theme', items: ['High Ground', 'Morning Songbird'] },
-  { level: 4, milestone: false, kind: 'sprite', items: ['Meadow Fireflies', 'Tiny Bonsai'] },
-  { level: 5, milestone: true, kind: 'sprite', items: ['Sakura Gust', 'Steam Gauge', 'Clockmaker'] },
-  { level: 6, milestone: false, kind: 'sprite', items: ['Exhaust Turbine', 'Steam Cup'] },
+  { level: 2, milestone: false, kind: 'title', items: ['Early Bird'] },
+  { level: 3, milestone: false, kind: 'theme', items: ['High Ground', 'Tomo'] },
+  { level: 4, milestone: false, kind: 'avatar', items: ['Tiny Bonsai'] },
+  { level: 5, milestone: true, kind: 'title', items: ['Clockmaker', 'Red Lantern'] },
+  { level: 6, milestone: false, kind: 'companion', items: ['Pip', 'Steam Cup'] },
   { level: 7, milestone: false, kind: 'theme', items: ['Running Stitch'] },
-  { level: 8, milestone: false, kind: 'sprite', items: ['Abyssal Jellyfish'] },
+  { level: 8, milestone: false, kind: 'title', items: ['Steady Pace'] },
   { level: 9, milestone: false, kind: 'avatar', items: ['Spark Bolt'] },
-  { level: 10, milestone: true, kind: 'sprite', items: ['Ember Core', 'Vanguard'] },
+  { level: 10, milestone: true, kind: 'title', items: ['Vanguard', 'Moon Crest'] },
   { level: 11, milestone: false, kind: 'colour', items: ['Coral'] },
   { level: 12, milestone: false, kind: 'theme', items: ['Blueprint', 'Glass Prism'] },
   { level: 13, milestone: false, kind: 'background', items: ['Twilight'] },

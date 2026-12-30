@@ -75,6 +75,22 @@ import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe, swipeHintSeen } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from './undoDone'
 import { emptyHTML } from '../../fx/empty'
+import { companionSVG, effectiveCompanionId, type CompanionMood } from '../../core/companions'
+import { currentXP, isUnlockAll } from '../xp/xp'
+
+const activeCompanion = () => effectiveCompanionId(S.set.companion, currentXP().level, isUnlockAll())
+const companionSlotHTML = (mood: CompanionMood) => {
+  const id = activeCompanion()
+  return (
+    '<div class="compSlot" data-comp="' +
+    id +
+    '" data-mood="' +
+    mood +
+    '" aria-hidden="true">' +
+    companionSVG(id, mood) +
+    '</div>'
+  )
+}
 
 export { setTicks }
 
@@ -328,6 +344,8 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
         '|' +
         (sum.targetMs ?? '') +
         '|' +
+        activeCompanion() +
+        '|' +
         curLang()
       )
     }
@@ -348,6 +366,8 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
       (td.length ? hm(finish().tasks) : '') +
       '|' +
       (S.set.wake === false ? 'nw' : 'w') +
+      '|' +
+      activeCompanion() +
       '|' +
       curLang()
     )
@@ -390,6 +410,8 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     (play ? '|play|' + adjustKey() : '|edit') +
     '|' +
     curLang() +
+    '|' +
+    activeCompanion() +
     (swipeHintSeen() ? '|sh1' : '|sh0') +
     (full() ? '|open' : '|mini')
   )
@@ -445,6 +467,7 @@ function renderPlayCompleted(el: HTMLElement, d: Day) {
     tx('All tasks completed') +
     '">' +
     '<span class="crn"></span>' +
+    companionSlotHTML('done') +
     '<div class="pdTop">' +
     '<div class="kind"><span class="pdChk" aria-hidden="true">' +
     PX_CHECK +
@@ -557,7 +580,9 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
       el.innerHTML =
         '<div class="card nowc mini resting focusStage' +
         (over ? ' over' : '') +
-        '"><span class="crn"></span><span class="kind">&gt; ' +
+        '"><span class="crn"></span>' +
+        companionSlotHTML('rest') +
+        '<span class="kind">&gt; ' +
         (r.waiting ? tx('What next?') : over ? tx('READY') : restTitle) +
         '</span><b class="mt">' +
         (r.kind === 'rep'
@@ -773,7 +798,9 @@ function renderMiniNow(
       (over ? ' over' : '') +
       '" data-type="' +
       tp +
-      '"><span class="crn"></span><span class="kind">&gt; ' +
+      '"><span class="crn"></span>' +
+      companionSlotHTML(running ? 'focus' : 'idle') +
+      '<span class="kind">&gt; ' +
       t('nowRoot').toUpperCase() +
       (isR
         ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps
@@ -1171,6 +1198,7 @@ export function renderNow() {
         tx('Ready to start your day') +
         '">' +
         '<span class="crn"></span>' +
+        companionSlotHTML('idle') +
         '<div class="rpMain"><div class="kind">' +
         '&gt; ' +
         tx('NOW · READY') +

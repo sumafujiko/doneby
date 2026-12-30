@@ -466,6 +466,36 @@ export const AVATARS: readonly AvatarDef[] = [
       r(4, 8, 1, 1, '#38bdf8') +
       r(11, 8, 1, 1, '#38bdf8'),
   },
+  {
+    id: 'lantern',
+    name: 'Red Lantern',
+    unlockLevel: 5,
+    bg: '#1c0f12',
+    art:
+      r(7, 1, 2, 2, '#f59e0b') +
+      r(5, 3, 6, 1, '#fbbf24') +
+      r(4, 4, 8, 7, '#e63946') +
+      r(5, 5, 6, 5, '#ff6b6b') +
+      r(7, 5, 2, 5, '#ffd166') +
+      r(5, 11, 6, 1, '#fbbf24') +
+      r(7, 12, 2, 2, '#f59e0b') +
+      r(6, 14, 4, 1, '#e63946'),
+  },
+  {
+    id: 'crest',
+    name: 'Moon Crest',
+    unlockLevel: 10,
+    bg: '#0f172a',
+    art:
+      r(6, 2, 5, 2, '#fde047') +
+      r(4, 4, 4, 2, '#fde047') +
+      r(3, 6, 3, 4, '#facc15') +
+      r(4, 10, 4, 2, '#facc15') +
+      r(6, 12, 5, 2, '#eab308') +
+      r(11, 5, 2, 1, '#38bdf8') +
+      r(12, 4, 1, 3, '#38bdf8') +
+      r(10, 9, 1, 1, '#e2e8f0'),
+  },
 ]
 
 export function avatarById(id?: string): AvatarDef | undefined {

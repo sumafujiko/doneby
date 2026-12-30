@@ -1,0 +1,147 @@
+/* Three original square-pixel companions (Koma, Tomo, Pip):
+   Appear ONLY in Play Focus (right side on desktop, small on phone) and quietly once in History.
+   Never cover content or shift layout. */
+@layer look {
+  .compSvg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .compSvg .ck {
+    fill: var(--ink);
+  }
+  .compSvg .cb {
+    fill: var(--bg);
+  }
+  .compSvg .ca {
+    fill: var(--acc);
+  }
+  .compSvg .cm {
+    fill: var(--mut);
+  }
+
+  /* Play Focus placement: quiet corner anchor, zero layout shift, never covers title or controls */
+  body.play .nowc.focusStage,
+  body.play .nowc.playDone {
+    position: relative;
+  }
+  body.play .nowc.focusStage > .mt,
+  body.play .nowc.readyPlay h2 {
+    padding-inline: 36px;
+  }
+  .compSlot {
+    position: absolute;
+    top: 8px;
+    right: 4px;
+    width: 28px;
+    height: 28px;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.92;
+  }
+  .compSlot[data-mood='focus'] .compSvg {
+    animation: compStep 1.6s steps(2, end) infinite;
+  }
+  .compSlot[data-mood='done'] .compSvg {
+    animation: compHop 1.2s steps(2, end) infinite;
+  }
+  @keyframes compStep {
+    50% {
+      transform: translateY(-2px);
+    }
+  }
+  @keyframes compHop {
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+  html.calm .compSlot .compSvg {
+    animation: none;
+  }
+
+  /* Desktop Play Focus: companion stands calmly to the right of the Focus stage */
+  @media (min-width: 900px) {
+    body.play .nowc.focusStage > .mt,
+    body.play .nowc.readyPlay h2 {
+      padding-inline: 58px;
+    }
+    .compSlot {
+      top: 12px;
+      right: 6px;
+      width: 48px;
+      height: 48px;
+    }
+  }
+
+  /* History: appears quietly once beside the History title */
+  .invComp {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-left: 8px;
+    vertical-align: -3px;
+    opacity: 0.78;
+    pointer-events: none;
+  }
+
+  /* Collection -> Characters tab (3 original companions) */
+  .compGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .compCard {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    min-height: 76px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+  }
+  .compCard:hover:not(.locked),
+  .compCard:focus-visible:not(.locked) {
+    border-color: var(--ink);
+    outline: none;
+  }
+  .compCard[aria-pressed='true'] {
+    border-color: var(--acc);
+    box-shadow: inset 0 2px 0 var(--acc);
+  }
+  .compCard.locked {
+    opacity: 0.56;
+    cursor: default;
+  }
+  .compPrev {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    padding: 4px;
+  }
+  .compMeta {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .compMeta b {
+    font:
+      700 14px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .compMeta small {
+    font:
+      400 11.5px/1.35 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+  }
+}

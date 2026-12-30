@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { LOOKS } from '../src/core/looks.ts'
-import { SPRITES } from '../src/core/sprites.ts'
+import { COMPANIONS } from '../src/core/companions.ts'
 import { AVATARS, avatarSVG, effectiveAvatarId, isAvatarUnlocked } from '../src/core/avatars.ts'
 import { THEMES } from '../src/core/content.ts'
 import {
@@ -318,7 +318,7 @@ test('every level opens something that exists, and nothing opens twice', () => {
   const things = new Map<string, number>()
   const add = (name: string, level: number) => level > 1 && things.set(name, level)
   LOOKS.forEach(l => add(l.name, l.unlockLevel))
-  SPRITES.forEach(s => add(s.name, s.unlockLevel))
+  COMPANIONS.forEach(c => add(c.name, c.unlockLevel))
   RANK_TITLES.forEach(t => add(t.name, t.unlockLevel))
   AVATARS.filter(a => !a.id.startsWith('lk-')).forEach(a => add(a.name, a.unlockLevel))
   Object.entries(ACCENT_UNLOCK_LEVEL).forEach(([n, lv]) => add(n, lv))
