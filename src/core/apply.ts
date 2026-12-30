@@ -429,6 +429,8 @@ export interface Change {
   was?: Item
   /** what the AI said it guessed about this task */
   guessed?: string[]
+  /** which task of the plan it is, from 0 */
+  from?: number
 }
 export interface ApplyOpts extends Source {
   /** update: the day becomes the plan. append: the plan's tasks go after what is there. */
@@ -591,7 +593,7 @@ export function applyPlan(day: Day, plan: Plan, o: ApplyOpts): { day: Day; chang
       const it = itemFromPlan({ ...pi, id: undefined }, o, used)
       if (it.gb == null && plan.gap != null && plan.gap !== gap) it.gb = plan.gap
       next.items.push(it)
-      changes.push({ kind: 'new', item: it, guessed: pi.guessed })
+      changes.push({ kind: 'new', item: it, guessed: pi.guessed, from: plan.items.indexOf(pi) })
     }
     doneFirst(next, plan, o)
     reconcileGroups(next.items)
@@ -621,10 +623,10 @@ export function applyPlan(day: Day, plan: Plan, o: ApplyOpts): { day: Day; chang
     result.push(it)
     changes.push(
       !was
-        ? { kind: 'new', item: it, guessed: pi.guessed }
+        ? { kind: 'new', item: it, guessed: pi.guessed, from: i }
         : same(was, it)
-          ? { kind: 'same', item: it }
-          : { kind: 'changed', item: it, was, guessed: pi.guessed },
+          ? { kind: 'same', item: it, from: i }
+          : { kind: 'changed', item: it, was, guessed: pi.guessed, from: i },
     )
   })
   // the running task stays the first one to do

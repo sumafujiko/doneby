@@ -417,7 +417,8 @@ function task(line: string, status?: PlanItem['status'], known?: CardOpts['known
   const mod = known?.(it.name) ? undefined : activityFor(it.name)
   if (mod) it.module = mod
   // nothing said how long: a task the app doesn't know takes what it takes
-  else if (!it.kind && it.status !== 'done' && !it.goal && !known?.(it.name)) it.kind = it.minutes || it.reps ? 'clock' : 'open'
+  else if (!it.kind && it.status !== 'done' && !it.goal && !known?.(it.name))
+    it.kind = it.minutes || it.reps ? 'clock' : 'open'
   if (it.kind === 'fill' && !mod && !it.minutes) it.minutes = 30
   if (guessed.length) it.guessed = [...new Set(guessed)]
   return it

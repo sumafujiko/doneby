@@ -31,7 +31,14 @@ test('the card from the instructions reads completely', () => {
   assert.deepEqual(p.items, [
     { status: 'done', name: 'Breakfast', doneAt: '09:40', module: 'brk', block: 'Must-dos' },
     { name: 'Shower', kind: 'open', module: 'shower', block: 'Must-dos' },
-    { name: 'Reading', reps: 2, minutes: 25, values: { book: 'Example Book' }, module: 'read', block: 'Must-dos' },
+    {
+      name: 'Reading',
+      reps: 2,
+      minutes: 25,
+      values: { book: 'Example Book' },
+      module: 'read',
+      block: 'Must-dos',
+    },
     { name: 'Dentist', start: '14:00', minutes: 45, kind: 'clock', guessed: ['minutes'], block: 'Must-dos' },
     { name: 'Gaming', kind: 'fill', module: 'games', block: 'Free time' },
   ])
@@ -68,7 +75,9 @@ Now tap Copy on the card, open doneby and tap Paste my plan. Enjoy your day!`).p
       ['Reading', undefined, undefined, undefined, 2, 25, undefined],
       ['Dentist', undefined, 'clock', '14:00', undefined, 45, undefined],
       ['Laundry', undefined, 'open', undefined, undefined, undefined, undefined],
-      ['Gaming', undefined, 'fill', undefined, undefined, 30, undefined].map((x, i) => (i === 5 ? undefined : x)),
+      ['Gaming', undefined, 'fill', undefined, undefined, 30, undefined].map((x, i) =>
+        i === 5 ? undefined : x,
+      ),
     ],
   )
   assert.equal(p.items[2].values!.book, 'Example Book')
@@ -86,10 +95,13 @@ test('Japanese and German cards', () => {
 自由時間
 ・ゲーム ・ 空き時間`).plan
   assert.deepEqual([ja.date, ja.wake, ja.bed], ['2026-12-30', '09:00', '23:30'])
-  assert.deepEqual(ja.blocks!.map(b => [b.name, b.role, b.by]), [
-    ['やること', 'must', '18:00'],
-    ['自由時間', 'free', undefined],
-  ])
+  assert.deepEqual(
+    ja.blocks!.map(b => [b.name, b.role, b.by]),
+    [
+      ['やること', 'must', '18:00'],
+      ['自由時間', 'free', undefined],
+    ],
+  )
   assert.deepEqual(
     ja.items.map(i => [i.name, i.module, i.kind, i.start, i.reps, i.minutes]),
     [
@@ -161,7 +173,9 @@ test('ordinary text is not a card; the last of several is used', () => {
 })
 
 test('6:00 after getting up at 9:00 is the evening', () => {
-  const p = read('doneby plan\nUp 9:00\nMust-dos · done by 6:00\n- Dentist · at 2:30 · 30 min\n- Taxes · 30 min').plan
+  const p = read(
+    'doneby plan\nUp 9:00\nMust-dos · done by 6:00\n- Dentist · at 2:30 · 30 min\n- Taxes · 30 min',
+  ).plan
   assert.deepEqual([p.blocks![0].by, p.items[0].start], ['18:00', '14:30'])
 })
 

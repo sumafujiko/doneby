@@ -1,16 +1,28 @@
 # doneby
 
-> A one-page day planner. You line up activities on a spine; doneby tells you when you'll be done by, runs a timer for the current card, and logs what happened. AI agents can plan a day with the user and hand back a JSON plan file that doneby turns into the spine.
+> A one-page day planner. You line up activities on a spine; doneby tells you when you'll be done by, runs a timer for the current card, and logs what happened. AI agents can plan a day with the user and hand back a plan card, plain text that doneby turns into the spine.
 
-To plan a day for a user, first agree on it in plain words: ask what is unclear, say "Here's what I think your plan is", list it, ask what is already done and roughly when, and offer yes / change / more detail. Only after a yes, write one JSON code block in the doneby format, version 2. List every field you guessed in "guessed", and mark finished tasks with "status": "done" and "doneAt": "08:20". Use "start" only for things with a fixed time.
+To plan a day for a user, talk in plain words and never mention JSON or files. Ask one round of at most five short questions, only about what is missing. Never ask how long a shower, a meal or a walk takes: those are "open". Then say "Here's what I think your plan is", list it by part of the day with guesses marked, and offer Yes / Change something / More detail. Only after a yes, write the plan card in one code block:
 
-{"doneby": 2, "note": "I guessed how long the dentist takes.", "plan": {"bed": "23:00", "gap": 5, "items": [{"module": "brk"}, {"module": "read", "reps": 3, "minutes": 25, "values": {"book": "Example Book"}}, {"name": "Dentist", "icon": "🦷", "start": "14:00", "minutes": 45, "guessed": ["minutes"]}]}}
+```
+doneby plan · 2026-12-30
+Up 09:00 · Bed 23:30
 
-The user pastes your answer into doneby (Settings → Import a plan, or anywhere on the page), checks the preview and imports it. What is already done stays done.
+MUST-DOS · done by 18:00
+✓ Breakfast · finished 09:40
+- Shower · open
+- Reading · 2 x 25 min · book: Example Book
+- Dentist · at 14:00 · 45 min (guess)
+
+FREE TIME
+- Gaming · fills the gap
+```
+
+Below it, only this: tap Copy on the card, open doneby (https://sumafujiko.github.io/doneby/), then tap Paste my plan. What is already done stays done. JSON still imports and is the format for exports and backups.
 
 ## Docs
 
-- [File format, version 2](https://github.com/sumafujiko/doneby/blob/main/SCHEMA.md): every field, the core activities, the prompt and examples
+- [Plan card and file format, version 2](https://github.com/sumafujiko/doneby/blob/main/SCHEMA.md): the card, every field, the core activities, the prompt and examples
 - [Guide for agents](https://github.com/sumafujiko/doneby/blob/main/docs/FOR-AGENTS.md): planning, changing a plan, reading exports
 - [JSON Schema](https://github.com/sumafujiko/doneby/blob/main/schema/doneby.schema.json)
 - [Example: reading day](https://github.com/sumafujiko/doneby/blob/main/examples/reading-day.doneby.json)

@@ -7,7 +7,8 @@ import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { cityById, guessCity } from '../../core/sun'
 import { $, esc } from '../../core/util'
-import { copyPlanningPrompt, openImport } from '../io/io'
+import { pastePlan, readClip } from '../io/io'
+import { bindSteps, stepsHtml } from '../io/steps'
 import { render } from '../render'
 import { tx } from '../settings/lang'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
@@ -44,45 +45,16 @@ export function openOnboarding(opts?: { replay?: boolean }) {
     city = cityById(S.set.city ?? (guessCity(tz)?.id || ''))
   let wake = S.set.wakeTime || '07:00',
     bed = S.set.bedtime || '23:00',
-    left = false
+    left = false,
+    clip: ReturnType<typeof readClip> | undefined
 
   box.classList.add('obBox')
   box.innerHTML =
     '<div class="ob-stage"><aside class="ob-guide" id="obMascotHost"></aside><div class="ob">' +
     '<div class="ob-body"><h4>' +
-    esc(tx('Plan your day in 5 quick steps')) +
+    esc(tx('Plan with an AI in 3 steps')) +
     '</h4>' +
-    '<ol class="ob-steps">' +
-    '<li><b>01</b><div><strong>' +
-    esc(tx('Copy prompt')) +
-    '</strong><small>' +
-    esc(tx('Hand your activities and rules to any AI.')) +
-    '</small><button type="button" class="ob-act" id="obCopy">' +
-    esc(tx('Copy a planning prompt')) +
-    '</button></div></li>' +
-    '<li><b>02</b><div><strong>' +
-    esc(tx('Talk to any AI')) +
-    '</strong><small>' +
-    esc(tx('Describe your day loosely in ChatGPT, Claude, Gemini, or any AI.')) +
-    '</small></div></li>' +
-    '<li><b>03</b><div><strong>' +
-    esc(tx('Paste the JSON')) +
-    '</strong><small>' +
-    esc(tx('Bring the AI’s reply back here.')) +
-    '</small><button type="button" class="ob-act" id="obPaste">' +
-    esc(tx('Paste a plan from an AI')) +
-    '</button></div></li>' +
-    '<li><b>04</b><div><strong>' +
-    esc(tx('Check & edit')) +
-    '</strong><small>' +
-    esc(tx('Preview your finish time, then tweak tasks or times on the tree.')) +
-    '</small></div></li>' +
-    '<li><b>05</b><div><strong>' +
-    esc(tx('Start')) +
-    '</strong><small>' +
-    esc(tx('Switch to play mode when you’re ready to go.')) +
-    '</small></div></li>' +
-    '</ol>' +
+    stepsHtml() +
     '<details class="ob-clkDet"><summary>' +
     esc(tx('Wake & bedtime')) +
     ' <span id="obClkSum">' +
@@ -105,7 +77,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
     badge: replay ? tx('replay · nothing is saved') : undefined,
     mood: 'cheer',
     text: tx(
-      'Copy the prompt, tell any AI your day, paste its JSON, check it, and start. You can skip anytime.',
+      'Copy the instructions, tell any AI about your day, and paste the plan it gives you. You can skip this.',
     ),
     placement: 'side',
   })
@@ -142,7 +114,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
         exitOnboardingReplay()
       }
       closeSheet()
-      setTimeout(() => openImport(), S.RM ? 0 : 210)
+      setTimeout(() => pastePlan(clip), S.RM ? 0 : 210)
       return
     }
     if (mode === 'start') {
@@ -166,8 +138,10 @@ export function openOnboarding(opts?: { replay?: boolean }) {
   })
   openSheet()
   watch.observe(sheet, { attributes: true, attributeFilter: ['hidden', 'class'] })
-  $<HTMLButtonElement>('obCopy').onclick = () => copyPlanningPrompt($<HTMLElement>('obCopy'))
-  $<HTMLButtonElement>('obPaste').onclick = () => leave('paste')
+  bindSteps(box, () => {
+    clip = readClip()
+    leave('paste')
+  })
   $<HTMLButtonElement>('obNext').onclick = () => leave('start')
   $<HTMLButtonElement>('obSkip').onclick = () => leave('skip')
 }

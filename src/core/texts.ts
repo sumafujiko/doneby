@@ -2031,6 +2031,10 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   open: ['長さ未定', 'offen'],
   'must-dos done by {t}': ['やることは{t}に終了', 'Pflicht fertig um {t}'],
   'Plan with an AI in 3 steps': ['AIと3ステップで計画', 'Mit einer KI planen, in 3 Schritten'],
+  'Copy the instructions, tell any AI about your day, and paste the plan it gives you. You can skip this.': [
+    '説明をコピーして、AIに今日のことを話し、できたプランを貼り付けます。スキップもできます。',
+    'Kopiere die Anleitung, erzähl einer KI von deinem Tag und füge den Plan ein. Du kannst das überspringen.',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

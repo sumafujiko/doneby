@@ -25,7 +25,7 @@ import { PX_CHECK } from '../../fx/icons'
 import { flipTo, type AnimEl } from '../../fx/text'
 import { bindSwipe } from '../now/swipeDone'
 import { openOnboarding } from './onboarding'
-import { openImport } from '../io/io'
+import { pastePlan, readClip } from '../io/io'
 import { t, tx } from '../settings/lang'
 
 /** The done/by wordmark using the Doto dot-matrix font and accented `/` (matching the app header's .brand). */
@@ -440,7 +440,8 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
         S.set.quest = 'done'
         saveSet()
       }
-      dismiss(() => openImport())
+      const clip = readClip()
+      dismiss(() => pastePlan(clip))
     }
   }
   if (replay) replay.onclick = () => dismiss(() => openOnboarding({ replay: true }))
