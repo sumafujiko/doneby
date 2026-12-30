@@ -357,8 +357,8 @@ export function syncDayNav(): void {
   if (typeof document === 'undefined' || !navOpts) return
   removeLegacyOverscroll()
   const dirs: [DayNavDir, string | null][] = [
-    ['up', S.preview ? null : navOpts.prevDay()],
-    ['down', S.preview ? null : navOpts.nextDay()],
+    ['up', S.preview || S.screen !== 'edit' ? null : navOpts.prevDay()],
+    ['down', S.preview || S.screen !== 'edit' ? null : navOpts.nextDay()],
   ]
   for (const [dir, date] of dirs) {
     const el = ensureBanner(dir)
@@ -451,18 +451,12 @@ function commitNav(target: string, dir: DayNavDir, pulled = false) {
 function isModalOrOverlayOpen(): boolean {
   const sheet = document.getElementById('sheet')
   if (sheet && !sheet.hidden) return true
-  if (
-    document.querySelector(
-      '.pop:not([hidden]), .tpop, .bub, .stats:not([hidden]), .ld-root, .ob-root, #landing:not([hidden])',
-    )
-  )
+  if (document.querySelector('.pop:not([hidden]), .tpop, .bub, .ld-root, .ob-root, #landing:not([hidden])'))
     return true
   return false
 }
 
-/** The same, or the list drawer on a phone. */
-export const isOverlayOpen = () =>
-  isModalOrOverlayOpen() || !(document.getElementById('pscrim')?.hidden ?? true)
+export const isOverlayOpen = isModalOrOverlayOpen
 
 function isEditableTarget(target: EventTarget | null): boolean {
   const el = asElement(target)
@@ -501,7 +495,15 @@ function scheduleWheelSpringBack() {
 }
 
 function canPull(dir: DayNavDir): string | null {
-  if (!navOpts || S.dragging || S.preview || navOpts.isBlocked?.() || isModalOrOverlayOpen()) return null
+  if (
+    !navOpts ||
+    S.screen !== 'edit' ||
+    S.dragging ||
+    S.preview ||
+    navOpts.isBlocked?.() ||
+    isModalOrOverlayOpen()
+  )
+    return null
   if (Date.now() < cooldownUntil) return null
   return dir === 'up' ? navOpts.prevDay() : navOpts.nextDay()
 }

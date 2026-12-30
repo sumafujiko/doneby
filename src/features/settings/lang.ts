@@ -60,20 +60,7 @@ export function applyLang() {
   localiseBuiltins()
   applyStatic()
 
-  const lv = $('lvB')
-  if (lv) {
-    lv.innerHTML =
-      '<span class="sl2">//</span> ' +
-      t('planTitle') +
-      ' <span class="lvI" aria-hidden="true">&#8801; ' +
-      t('listBtn') +
-      '</span>'
-  }
-  const edB = q('#modeSw [data-m="edit"]')
-  if (edB) edB.innerHTML = '<i aria-hidden="true"></i>' + t('editMode')
-  const plB = q('#modeSw [data-m="play"]')
-  if (plB) plB.innerHTML = '<i aria-hidden="true"></i>' + t('playMode')
-
+  $('planH').textContent = t('planTitle')
   const zFit = q('#zoomSw [data-z="fit"]')
   if (zFit) zFit.textContent = t('scaleActivity')
   const zHour = q('#zoomSw [data-z="hour"]')

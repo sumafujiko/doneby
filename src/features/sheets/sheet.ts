@@ -1,4 +1,5 @@
 // The bottom sheet and the sheets for editing a card, the break before it, and skipping.
+import { setScreen } from '../screens/screens'
 import type { Item, Size } from '../../core/types'
 import { BREAK_KINDS, setBreakNode, snipBreak, type BreakKind } from '../../core/breaks'
 import { DEF, GAPS, MINS, REASONS, RESTS, THEMES } from '../../core/content'
@@ -723,7 +724,7 @@ export function openLeaf(it: Item) {
   }
   if (!done && !past) bindSteps(box, it, () => openLeaf(it))
   act('lfU', () => undo(it))
-  act('lfL', () => $('plist').hidden && $('lvB').click())
+  act('lfL', () => setScreen('list'))
   act('lfD', () => {
     const snap = snapshotForUndo(it)
     if (isR) repDone(it)

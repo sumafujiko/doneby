@@ -41,7 +41,7 @@ import { fmt, renderNow, setTicks, tickRest } from './features/now/now'
 import { checkAlertsAndTitle, initAlerts, setAlertRenderHook } from './features/now/alerts'
 import { initPomodoro } from './features/pomodoro/pomodoro'
 import { bindBackGesture } from './features/backGesture'
-import { bindPlistSwipe, closePlist, openPlist, renderPlist, toggleList, wideL } from './features/list/list'
+import { renderPlist } from './features/list/list'
 import { render } from './features/render'
 import { isPopoverOpen } from './features/sheets/popover'
 import { closeSheet, sheet } from './features/sheets/sheet'
@@ -59,7 +59,7 @@ import { openCollection } from './features/themes/themes'
 import { initImportDrop, openExportDay } from './features/io/io'
 import { openApply, openNewPlan } from './features/spine/draft'
 import { progBar, renderList, repTick } from './features/spine/tree'
-import { bindMode } from './features/spine/mode'
+import { initScreens } from './features/screens/screens'
 import { startFromNow } from './features/spine/fromNow'
 import { shortDay, tx } from './features/settings/lang'
 
@@ -77,21 +77,7 @@ const dateEl = $('date')
 dateEl.textContent = shortDay(dt)
 dateEl.title = tx('Open calendar & day history')
 dateEl.onclick = () => openStats('calendar')
-$('lvB').onclick = toggleList
-$('plX').onclick = closePlist
-bindPlistSwipe()
 bindBackGesture()
-$('pscrim').onclick = closePlist
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && sheet.hidden && !isPopoverOpen()) closePlist()
-})
-setTimeout(() => {
-  if (S.set.listOpen && wideL()) openPlist()
-}, 0)
-// a window made wider or narrower across the line between the two
-matchMedia('(min-width:1200px)').addEventListener('change', () => {
-  if (S.set.onboarded) render()
-})
 {
   const on = (el: HTMLElement, fn: () => void) => {
     el.onclick = fn
@@ -109,7 +95,6 @@ matchMedia('(min-width:1200px)').addEventListener('change', () => {
     wakeTap()
   })
   on($('capE'), () => playCapSprite('finish'))
-  bindMode()
   on($('rstT'), openReset)
   on($('fromNow'), startFromNow)
   on($('expT'), openExportDay)
@@ -269,6 +254,7 @@ bindBrandMenu()
 bindPreview()
 bindScaleBtn()
 markOldUsersSeen()
+initScreens()
 render()
 maybeOpenOnboarding()
 resumeQuest()

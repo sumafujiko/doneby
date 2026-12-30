@@ -2,6 +2,7 @@
 // day navigation.
 // Focused sub-modules: scaleState.ts (state & geometry), sky.ts (sky wash & orb), edges.ts (ticks, day edges,
 // finish cut & free bands), zoom.ts (scale switch, wheel/pinch & transitions), wall.ts (NOW anchoring & scroll).
+import { screenForDay } from '../screens/screens'
 import {
   D,
   LIVE_DATE,
@@ -94,6 +95,7 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up', pulled = fa
   if (targetDate < LIVE_DATE && (!first || targetDate < first)) return
   if (targetDate === viewDate() || S.preview) return
   const direction = dir ?? (targetDate > viewDate() ? 'down' : 'up')
+  screenForDay(targetDate)
   switchViewDate(targetDate)
   S.rowCache.clear()
   resetWallForDayNav()
@@ -200,7 +202,8 @@ export function applyScale(): void {
   // (nor while the list stands in the tree's place: there is nothing to measure)
   const on =
     !S.preview &&
-    !document.body.classList.contains('listView') &&
+    S.screen !== 'list' &&
+    S.screen !== 'stats' &&
     !!list.querySelector(':scope > .row[data-id]')
   paintZoomSw()
   const lv = level()

@@ -112,8 +112,7 @@ export function syncHints(): void {
 export function startHints(): void {
   running = true
   if (!isViewingToday()) goToToday()
-  const d = liveDay()
-  if (d.mode !== 'edit') d.mode = 'edit'
+  S.screen = 'edit'
   render()
 }
 

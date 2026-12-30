@@ -25,8 +25,8 @@ import { $, esc, q } from '../../core/util'
 import { levelFromXP, totalXP } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
 import { downloadText } from '../io/io'
-import { closePopover } from '../sheets/popover'
 import { navigateDay } from '../spine/scale'
+import { setScreen } from '../screens/screens'
 import { moduleRarityFor } from '../xp/xp'
 
 export type StatsFocus = 'xp' | 'calendar'
@@ -39,7 +39,6 @@ const RANGES: [string, number][] = [
 ]
 let range = 30,
   el: HTMLElement | null = null,
-  last: HTMLElement | null = null,
   calYear = +DATE.slice(0, 4),
   calMonth = +DATE.slice(5, 7),
   pickedDate: string | null = DATE
@@ -53,24 +52,32 @@ const days = (): Map<string, Day> => {
   return m
 }
 
+/** Open the Stats screen, at the level card or the calendar if asked. */
 export function openStats(focus?: StatsFocus) {
-  closePopover(false)
-  last = document.activeElement as HTMLElement | null
+  S.focusStats = focus
+  if (S.screen === 'stats') return focusCard()
+  setScreen('stats')
+}
+function focusCard() {
+  const c = S.focusStats && el?.querySelector<HTMLElement>(S.focusStats === 'xp' ? '#xpCard' : '#calCard')
+  S.focusStats = undefined
+  if (!c) return
+  c.scrollIntoView({ block: 'start' })
+  c.focus({ preventScroll: true })
+}
+/** Put the stats on the page (features/screens calls this while Stats is the screen). */
+export function showStats() {
+  if (el && !el.hidden) return
   if (!el) {
     el = document.createElement('section')
     el.id = 'stats'
     el.className = 'stats'
-    el.setAttribute('role', 'dialog')
-    el.setAttribute('aria-modal', 'true')
     el.setAttribute('aria-label', t('statsTitle'))
-    document.body.appendChild(el)
+    q('main').prepend(el)
     let rt = 0
     addEventListener('resize', () => {
       clearTimeout(rt)
       rt = setTimeout(() => el && !el.hidden && draw(), 150)
-    })
-    el.addEventListener('keydown', e => {
-      if (e.key === 'Escape') closeStats()
     })
   }
   el.hidden = false
@@ -78,31 +85,10 @@ export function openStats(focus?: StatsFocus) {
   void eventsReady.then(() => {
     if (el && !el.hidden) draw()
   })
-  document.documentElement.classList.add('statsOn')
-  if (focus === 'xp') {
-    el.scrollTop = 0
-    const xpEl = el.querySelector<HTMLElement>('#xpCard')
-    if (xpEl) xpEl.focus({ preventScroll: true })
-    else q('#stX', el).focus()
-  } else if (focus === 'calendar') {
-    const calEl = el.querySelector<HTMLElement>('#calCard')
-    if (calEl) {
-      const headH = el.querySelector<HTMLElement>('.sth')?.offsetHeight ?? 0
-      const top =
-        calEl.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - headH - 12
-      el.scrollTo({ top: Math.max(0, top), behavior: S.RM ? 'auto' : 'smooth' })
-      calEl.focus({ preventScroll: true })
-    } else q('#stX', el).focus()
-  } else {
-    el.scrollTop = 0
-    q('#stX', el).focus()
-  }
+  if (S.focusStats) requestAnimationFrame(focusCard)
 }
-export function closeStats() {
-  if (!el) return
-  el.hidden = true
-  document.documentElement.classList.remove('statsOn')
-  last?.focus()
+export function hideStats() {
+  if (el) el.hidden = true
 }
 
 function draw() {
@@ -138,9 +124,7 @@ function draw() {
     RANGES.map(
       ([l, n]) => '<button data-n="' + n + '" aria-pressed="' + (n === range) + '">' + tx(l) + '</button>',
     ).join('') +
-    '</div><button id="stX" class="stx" aria-label="' +
-    tx('Close stats') +
-    '">×</button></header>' +
+    '</div></header>' +
     xpCard(xp) +
     calendarCard(map, streaks) +
     (pickedDate ? snapshotCard(pickedDate, map.get(pickedDate)) : '') +
@@ -234,7 +218,6 @@ function draw() {
         '</div>'
       : '') +
     '</div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
-  q('#stX', el!).onclick = closeStats
   q('#calPrev', el!).onclick = () => {
     calMonth--
     if (calMonth < 1) {
@@ -273,7 +256,6 @@ function draw() {
   if (so)
     so.onclick = () => {
       const dt = so.dataset.date!
-      closeStats()
       navigateDay(dt, dt < DATE ? 'up' : 'down')
     }
   const out = el!.querySelector<HTMLElement>('#stOut')

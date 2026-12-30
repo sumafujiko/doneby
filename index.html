@@ -30,6 +30,17 @@
         <div class="brand" id="brand">
           <span>done</span><span class="sl">/</span><span>by</span><b id="miniT" hidden></b>
         </div>
+        <nav class="scrNav" id="scrNav">
+          <span class="scrKey" id="scrL" aria-hidden="true">Q</span>
+          <div class="scrTabs" id="scrTabs" role="tablist" aria-label="Edit, Play, List, Stats">
+            <button type="button" role="tab" data-s="edit">Edit</button
+            ><button type="button" role="tab" data-s="play">Play</button
+            ><button type="button" role="tab" data-s="list">List</button
+            ><button type="button" role="tab" data-s="stats">Stats</button
+            ><i class="ink" aria-hidden="true"></i>
+          </div>
+          <span class="scrKey" id="scrR" aria-hidden="true">E</span>
+        </nav>
         <div class="tr">
           <button type="button" class="xpHud" id="xpHud" aria-label="Level and XP progression">
             <span class="xpHudTop">
@@ -100,22 +111,7 @@
 
       <section class="sec planSec">
         <div class="sh">
-          <h3>
-            <button
-              class="lvB"
-              id="lvB"
-              aria-expanded="false"
-              aria-controls="plist"
-              title="Open the plan as a list"
-            >
-              <span class="sl2">//</span> plan
-              <span class="lvI" aria-hidden="true">&#8801; list</span>
-            </button>
-          </h3>
-          <div class="modeSw" id="modeSw" role="group" aria-label="Mode">
-            <button data-m="edit" aria-pressed="true"><i aria-hidden="true"></i>edit mode</button
-            ><button data-m="play" aria-pressed="false"><i aria-hidden="true"></i>play mode</button>
-          </div>
+          <h3><span class="sl2">//</span> <span id="planH">plan</span></h3>
           <span class="zoomSw" id="zoomSw" role="group" aria-label="Scale: activity, day, or 24 hours"
             ><button class="pvBtn scaleBtn" data-z="fit">activity</button
             ><button class="pvBtn scaleBtn" data-z="hour">day</button
@@ -198,28 +194,26 @@
           <i></i><b>bedtime</b><small id="capBt"></small><em id="capBf"></em
           ><span class="zz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>
         </div>
-      </section>
-      <div class="pscrim" id="pscrim" hidden></div>
-      <aside class="plist" id="plist" hidden aria-label="Plan as a list">
-        <div class="plh">
-          <b><span class="sl2">//</span> list</b><button id="plX" aria-label="Close the list">&#215;</button>
-        </div>
-        <div class="plW" id="plW">
-          <ol id="plo"></ol>
-          <div class="plQ">
-            <input
-              id="plQ"
-              placeholder="+ add: gym 45m 9:00 big"
-              aria-label="Quick add: name, then optional length, start time, size"
-            />
-            <button id="plMore" aria-label="Pick an activity to add">+ pick</button>
+        <aside class="plist" id="plist" hidden aria-label="Plan as a list">
+          <div class="plh">
+            <b><span class="sl2">//</span> list</b>
           </div>
-          <div class="ple" id="ple" hidden></div>
-        </div>
-        <div class="plToast" id="plToast" role="status" hidden></div>
-        <div class="plf" id="plf"></div>
-      </aside>
-
+          <div class="plW" id="plW">
+            <ol id="plo"></ol>
+            <div class="plQ">
+              <input
+                id="plQ"
+                placeholder="+ add: gym 45m 9:00 big"
+                aria-label="Quick add: name, then optional length, start time, size"
+              />
+              <button id="plMore" aria-label="Pick an activity to add">+ pick</button>
+            </div>
+            <div class="ple" id="ple" hidden></div>
+          </div>
+          <div class="plToast" id="plToast" role="status" hidden></div>
+          <div class="plf" id="plf"></div>
+        </aside>
+      </section>
       <section class="sec" id="cofSec">
         <div class="sh">
           <h3><span class="sl2">//</span> coffee</h3>

@@ -1,16 +1,7 @@
 /* Stats dashboard: full-screen view, square marks in the theme accent, hairline grids. */
 @layer look {
-  html.statsOn {
-    overflow: hidden;
-  }
   .stats {
-    position: fixed;
-    inset: 0;
-    z-index: 95;
-    overflow: auto;
-    background: var(--bg);
     color: var(--ink);
-    animation: up 0.35s var(--soft) both;
   }
   .stats[hidden] {
     display: none;
@@ -25,8 +16,8 @@
   }
   .sth {
     position: sticky;
-    top: 0;
-    z-index: 2;
+    top: var(--toph, 58px);
+    z-index: 6;
     display: flex;
     align-items: center;
     gap: 12px;

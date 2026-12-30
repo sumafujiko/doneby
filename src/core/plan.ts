@@ -252,9 +252,11 @@ export function resolveMode(
 export const hasPlan = () => D().items.some(i => i.status !== 'dropped' && !i.draft)
 /** Is there anything to play: a plan of only free time has nothing. */
 export const hasTasks = () => D().items.some(i => i.status !== 'dropped' && !i.draft && !isFreeTime(i))
-/** Play mode: active on today when there is a plan and the user hasn't switched to Edit mode. */
+/** Is today being lived rather than planned: today, on any screen but Edit. */
 export const isPlay = () => {
   if (S.drafting) return false
+  if (S.preview) return true
+  if (S.screen) return viewDate() === LIVE_DATE && S.screen !== 'edit'
   return (
     resolveMode(D(), { viewDate: viewDate(), liveDate: LIVE_DATE, onboarded: S.set.onboarded }) === 'play'
   )

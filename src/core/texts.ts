@@ -241,6 +241,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Remove: ['削除', 'Entfernen'],
   remove: ['削除', 'entfernen'],
   Edit: ['編集', 'Bearbeiten'],
+  Play: ['実行', 'Play'],
+  List: ['一覧', 'Liste'],
+  'Edit, Play, List, Stats': ['編集・実行・一覧・統計', 'Bearbeiten, Play, Liste, Statistik'],
   edit: ['編集', 'bearbeiten'],
   Later: ['あとで', 'Später'],
   'Sure?': ['本当に？', 'Sicher?'],
@@ -1405,7 +1408,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Café name': ['カフェの名前', 'Name des Cafés'],
   'Cappuccino price in euro': ['カプチーノの値段（ユーロ）', 'Preis eines Cappuccinos in Euro'],
   // Stats
-  'Close stats': ['統計を閉じる', 'Statistik schließen'],
   all: ['すべて', 'alles'],
   'time spent': ['使った時間', 'verbrachte Zeit'],
   'on {n} day': ['{n}日分', 'an {n} Tag'],

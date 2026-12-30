@@ -30,7 +30,6 @@ export function startPreview() {
   const d = D(),
     total = d.items.filter(i => i.status === 'todo').length
   d.startedAt = Date.now()
-  d.mode = 'play'
   S.rowCache.clear()
   render()
   scrollTo({ top: 0, behavior: S.RM ? 'auto' : 'smooth' })

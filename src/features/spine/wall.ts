@@ -66,6 +66,7 @@ export function nowY(): number | null {
 /** Open Today in Play at the top of the page (done by, the NOW card, then the tree); in Edit with NOW just below the
  * sticky header; other days at the top. */
 export function wallAt(): void {
+  if (S.screen === 'list' || S.screen === 'stats') return
   const play = isPlay(),
     key = viewDate() + (play ? 'p' : 'e')
   document.body.classList.remove('pastView')
@@ -132,7 +133,7 @@ export function setOpen(v: boolean): void {
  */
 export function syncPastMore(list: HTMLElement, rows: HTMLElement[]): void {
   let b = document.getElementById('pastMore') as HTMLButtonElement | null
-  const n = isViewingToday() && isPlay() ? rows.filter(r => r.dataset.gone).length : 0
+  const n = isPlay() && S.screen !== 'list' ? rows.filter(r => r.dataset.gone).length : 0
   if (!n) {
     b?.remove()
     return

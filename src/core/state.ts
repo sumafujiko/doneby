@@ -19,7 +19,14 @@ export const newSettings = (): Settings => ({
   libV: 1,
 })
 
+/** Which of the four screens is up (features/screens). */
+export type Screen = 'edit' | 'play' | 'list' | 'stats'
+
 export const S = {
+  /** the screen on show; null until the app has started (and in tests: the day's own mode decides then) */
+  screen: null as Screen | null,
+  /** what the Stats screen should scroll to once it is there */
+  focusStats: undefined as 'xp' | 'calendar' | undefined,
   /** the currently viewed day (see D() for the always-ready version and liveDay() for today) */
   day: null as Day | null,
   /** calendar date (YYYY-MM-DD) currently displayed on the spine; initialized to LIVE_DATE */

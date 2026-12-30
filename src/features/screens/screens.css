@@ -1,0 +1,114 @@
+/* The tab strip in the top bar, and what each screen (body[data-scr]) shows. */
+@layer look {
+  .scrTabs {
+    --n: 4;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(76px, 1fr));
+    flex: 0 1 460px;
+    margin: 0 auto;
+  }
+  .scrTabs button {
+    min-height: 44px;
+    padding: 0 6px;
+    background: none;
+    color: var(--mut);
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  .scrTabs button[aria-selected='true'] {
+    color: var(--ink);
+  }
+  .scrTabs button:hover {
+    color: var(--acc);
+  }
+  .scrTabs .ink {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: calc(100% / var(--n));
+    height: 3px;
+    background: var(--acc);
+    translate: calc(var(--tab, 1) * 100%) 0;
+    transition: translate 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    pointer-events: none;
+  }
+  html.calm .scrTabs .ink {
+    transition: none;
+  }
+  /* the keys that do the same, where there is a keyboard */
+  .scrKey {
+    display: none;
+    flex: none;
+    min-width: 24px;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    text-align: center;
+  }
+  @media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+    .scrKey {
+      display: block;
+    }
+  }
+  .scrNav {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    gap: 6px;
+  }
+  @media (max-width: 719px) {
+    .top .wrap {
+      flex-wrap: wrap;
+      row-gap: 0;
+      padding-block: 6px 0;
+    }
+    .scrNav {
+      order: 3;
+      flex: 1 0 100%;
+    }
+    .scrTabs {
+      flex: 1;
+      grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    }
+  }
+  #scrGhost {
+    position: fixed;
+    z-index: 20;
+    inset: var(--toph, 100px) 0 0;
+    display: grid;
+    place-items: center;
+    padding-bottom: 20vh;
+    color: color-mix(in srgb, var(--ink) 34%, transparent);
+    font:
+      900 64px/1 Doto,
+      'Space Mono',
+      monospace;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+
+  /* ----- what belongs where ----- */
+  body[data-scr='stats'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
+  body[data-scr='list'] :is(#now, .playTools, .planDayBar, .planActs, #capS, #preWake),
+  body[data-scr='edit']:not(.previewing) .playTools,
+  body.play .planDayBar {
+    display: none;
+  }
+  /* the time is in the top bar */
+  @media (max-width: 719px) {
+    body[data-scr]:not(.play) .hero {
+      display: none;
+    }
+    body[data-scr]:not(.play) .planSec {
+      margin-top: 0;
+    }
+  }
+}

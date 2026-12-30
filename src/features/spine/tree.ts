@@ -314,7 +314,7 @@ export function start() {
   const d = D(),
     now = Date.now()
   d.startedAt = now
-  d.mode = 'play'
+  S.screen = 'play'
   d.plannedEnd = finish().end
   save()
   render()

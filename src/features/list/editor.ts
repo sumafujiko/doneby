@@ -75,7 +75,7 @@ export function closeListEditor() {
 export function syncListEditor() {
   bindQuick()
   const it = find()
-  if (!it || isViewingPast() || (isPlay() && it.status !== 'done')) return closeListEditor()
+  if (!it || isViewingPast()) return closeListEditor()
   document
     .querySelectorAll('#plo li')
     .forEach(l => l.classList.toggle('sel', (l as HTMLElement).dataset.id === sel))
@@ -241,7 +241,7 @@ function draw() {
   const it = find(),
     e = document.getElementById('ple')
   if (!e) return
-  if (!it || isViewingPast() || (isPlay() && it.status !== 'done')) return closeListEditor()
+  if (!it || isViewingPast()) return closeListEditor()
   e.hidden = false
   e.dataset.id = it.id
   e.dataset.done = String(it.status === 'done')
