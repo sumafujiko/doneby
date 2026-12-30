@@ -31,7 +31,7 @@ import { shiftDate } from '../../core/history'
 import { computeSections, type SectionGoal } from '../../core/sections'
 import type { Item } from '../../core/types'
 import { S } from '../../core/state'
-import { hm, hmin, parseLocalDate, timeOn } from '../../core/time'
+import { dayOffset, hm, hmDay, hmin, parseLocalDate, timeOn } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { flapIn, flipTo, scan, setText, type AnimEl } from '../../fx/text'
 import { openLanding } from '../onboarding/landing'
@@ -287,6 +287,7 @@ export function renderHead() {
       ? tx(td.length === 1 ? '{n} task' : '{n} tasks', { n: td.length }) + ' · ' + hmin(leftM)
       : ''
   let fin = '',
+    finMs: number | undefined,
     chip = ''
   if (isViewingPast()) {
     // a day that is over: when it really finished (the last tick), and how much got done
@@ -294,6 +295,7 @@ export function renderHead() {
     const last = dn.reduce((a, i) => Math.max(a, i.doneAt!), 0)
     $('finLbl').textContent = t('finished')
     fin = last ? hm(last) : ''
+    finMs = last || undefined
     $('finSub').textContent = all.length
       ? t('doneCount', { n: nd, m: all.length })
       : tx('no record for this day')
@@ -301,6 +303,7 @@ export function renderHead() {
     // the plan creator: no date, just the plan's own clock
     $('finLbl').textContent = doneBy
     fin = td.length ? hm(ends.tasks) : '--:--'
+    finMs = td.length ? ends.tasks : undefined
     $('finSub').textContent = d.planStart
       ? tx('wake up {t}', { t: hm(d.planStart) })
       : tx('starts 09:00 · tap wake up to change it')
@@ -308,6 +311,7 @@ export function renderHead() {
     $('finLbl').textContent =
       (viewDate() === shiftDate(LIVE_DATE, 1) ? tx('tomorrow') : shortDate(viewDate())) + ' · ' + doneBy
     fin = td.length ? hm(ends.tasks) : ''
+    finMs = td.length ? ends.tasks : undefined
     $('finSub').textContent = d.planStart
       ? t('planStartAt', { t: hm(d.planStart) })
       : td.length
@@ -316,6 +320,7 @@ export function renderHead() {
   } else if (!d.startedAt) {
     $('finLbl').textContent = doneBy
     fin = td.length ? hm(ends.tasks) : ''
+    finMs = td.length ? ends.tasks : undefined
     $('finSub').textContent = d.planStart
       ? t('planStartAt', { t: hm(d.planStart) })
       : td.length
@@ -325,6 +330,7 @@ export function renderHead() {
     const last = Math.max(d.startedAt, ...d.items.filter(i => i.doneAt).map(i => i.doneAt!))
     $('finLbl').textContent = t('finished')
     fin = hm(last)
+    finMs = last
     $('finSub').textContent =
       t('startedAt', { t: hm(d.startedAt) }) +
       (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)
@@ -333,6 +339,7 @@ export function renderHead() {
   } else {
     $('finLbl').textContent = doneBy
     fin = hm(ends.tasks)
+    finMs = ends.tasks
     if (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)) {
       const diff = Math.round((ends.end - d.plannedEnd) / 60000)
       if (diff >= 3) chip = '+' + tx('{n} min', { n: diff })
@@ -374,11 +381,25 @@ export function renderHead() {
   const lines = td.length && !isViewingPast() ? blockLines(d, p, parts) : ''
   if (lines) then = then ? then + ' · ' + lines : lines
   if (S.solo && one) {
-    then = tx(ends.later.length ? 'all tasks done by {t}' : 'everything done by {t}', { t: hm(ends.tasks) })
+    const se = soloEnd(one)
+    then = tx(ends.later.length ? 'all tasks done by {t}' : 'everything done by {t}', {
+      t: hmDay(ends.tasks, d.date || viewDate()),
+    })
     if (ends.later.length) then += ' · ' + thenText(ends.later)
     $('finLbl').textContent = title(one) + ' · ' + tx('ends')
-    fin = hm(soloEnd(one))
+    fin = hm(se)
+    finMs = se
     chip = ''
+  }
+  const baseDate = d.date || viewDate()
+  const finDays = finMs != null ? dayOffset(finMs, baseDate) : 0
+  if (finDays > 0) {
+    const dayCue = finDays === 1 && onToday && !S.drafting ? tx('tomorrow') : '+' + finDays + 'd'
+    $('finLbl').textContent += ' · ' + dayCue
+    if (!chip) {
+      chip = '+' + finDays + 'd'
+      $('chip').classList.remove('bad')
+    }
   }
   $('finThen').textContent = then
   const fuzzy = off > 0 && td.length > 0 && !S.solo
@@ -391,12 +412,19 @@ export function renderHead() {
   {
     const ce = q('.capE small')
     if (ce) {
-      ce.textContent = !hasFin ? '' : td.length && !isViewingPast() ? hm(ends.tasks) : fin
+      ce.textContent = !hasFin
+        ? ''
+        : td.length && !isViewingPast()
+          ? hmDay(ends.tasks, baseDate)
+          : finDays > 0
+            ? fin + ' (+' + finDays + 'd)'
+            : fin
       ce.hidden = !hasFin
     }
   }
   renderCaps(p)
   const mt = $('miniT')
+  const miniVal = hasFin && finDays > 0 ? fin + ' +' + finDays + 'd' : fin
   mt.hidden = !hasFin
   if (!hasFin) {
     if (mt.dataset.v || mt.textContent) {
@@ -404,12 +432,18 @@ export function renderHead() {
       flapIn.stop(mt)
       mt.textContent = ''
     }
-  } else if (mt.dataset.v !== fin) {
-    mt.dataset.v = fin
+  } else if (mt.dataset.v !== miniVal) {
+    const prevMini = mt.dataset.v || ''
+    mt.dataset.v = miniVal
     flapIn.stop(mt)
-    if (mt.textContent && $('brand').closest('.top')!.classList.contains('stuck')) flipTo(mt, fin)
+    if (
+      mt.textContent &&
+      prevMini.length === miniVal.length &&
+      $('brand').closest('.top')!.classList.contains('stuck')
+    )
+      flipTo(mt, miniVal)
     else
-      mt.innerHTML = fin
+      mt.innerHTML = miniVal
         .split('')
         .map((ch, i) => '<span style="--i:' + i + '">' + esc(ch) + '</span>')
         .join('')
@@ -449,9 +483,9 @@ export function renderHead() {
 }
 
 /** A done-by time anywhere else on the page. It is painted with the big one, every second, so the two never differ. */
-export const doneBySpan = (ms: number) => '<span data-doneby>' + hm(ms) + '</span>'
+export const doneBySpan = (ms: number) => '<span data-doneby>' + hmDay(ms, viewDate()) + '</span>'
 function paintDoneBy(ms: number) {
-  const at = hm(ms)
+  const at = hmDay(ms, viewDate())
   document.querySelectorAll<HTMLElement>('[data-doneby]').forEach(e => {
     if (e.textContent !== at) e.textContent = at
   })

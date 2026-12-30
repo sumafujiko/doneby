@@ -1,7 +1,7 @@
 // Typed clock times. Run: node --test tests/time.test.ts
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { atDate, parseClock, resolveClockForDay } from '../src/core/time.ts'
+import { atDate, dayOffset, hmDay, parseClock, resolveClockForDay } from '../src/core/time.ts'
 
 test('parseClock reads the ways people type a time', () => {
   for (const [typed, want] of [
@@ -47,4 +47,14 @@ test('resolveClockForDay places 00:00 on tonight when added in evening or after 
   )
   // Morning on a blank future day with normal bedtime stays on that morning
   assert.equal(resolveClockForDay('00:00', d, { bedMs: atDate('23:00', d) }), sameMidnight)
+})
+
+test('dayOffset and hmDay flag finish times that cross midnight', () => {
+  const d = '2026-12-30'
+  assert.equal(dayOffset(atDate('23:30', d), d), 0)
+  assert.equal(hmDay(atDate('23:30', d), d), '23:30')
+  assert.equal(dayOffset(atDate('00:25', '2026-12-31'), d), 1)
+  assert.equal(hmDay(atDate('00:25', '2026-12-31'), d), '00:25 (+1d)')
+  assert.equal(dayOffset(atDate('13:11', '2026-12-31'), d), 1)
+  assert.equal(hmDay(atDate('13:11', '2026-12-31'), d), '13:11 (+1d)')
 })
