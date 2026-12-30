@@ -386,6 +386,11 @@
       monospace;
     cursor: pointer;
   }
+  .snipToast button.more {
+    border-color: var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+  }
 }
 
 /* "+ break" under its leaf (bind.ts): its own row below the card, adding the break between it and the next leaf */

@@ -1817,7 +1817,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   // ---- Antigravity ----
   'Plan your day in 5 quick steps': ['5つのステップで1日を計画', 'Deinen Tag in 5 Schritten planen'],
-  'Copy prompt': ['プロンプトをコピー', 'Prompt kopieren'],
   'Hand your activities and rules to any AI.': [
     'アクティビティとルールを好きなAIに渡します。',
     'Gib deine Aktivitäten und Regeln an eine KI weiter.',
@@ -2332,7 +2331,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'No activities yet': ['まだアクティビティなし', 'Noch keine Aktivitäten'],
   'No saved plans yet': ['保存したプランなし', 'Noch keine Pläne'],
   'No match': ['見つかりません', 'Nichts gefunden'],
-  'No changes found': ['変更なし', 'Keine Änderungen'],
   'On time': ['予定どおり', 'Pünktlich'],
   Early: ['早め', 'Früher'],
   Late: ['遅れ', 'Später'],
@@ -2407,31 +2405,11 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   // Starting a day ("Begin your day")
   'Begin your day': ['1日を始める', 'Starte deinen Tag'],
   'Plan with AI': ['AIと計画する', 'Mit KI planen'],
-  'Prompt copied': ['プロンプトをコピーしました', 'Prompt kopiert'],
-  'Paste reply': ['返信を貼り付ける', 'Antwort einfügen'],
-  'Share to AI': ['AIアプリへ共有', 'An KI teilen'],
-  // Magic Edit in Play
-  'Magic edit': ['マジック編集', 'Magic Edit'],
-  'How has your day changed?': ['今日の予定はどう変わりましたか？', 'Wie hat sich dein Tag geändert?'],
-  'e.g. Move meeting to 15:00, skip Walk, make Reading 40 min': [
-    '例：会議を15:00に移動、散歩はスキップ、読書を40分に',
-    'z. B. Termin auf 15:00, Spaziergang auslassen, Lesen 40 Min.',
-  ],
-  'I have the reply': ['返信を貼り付ける', 'Ich habe die Antwort'],
-  'Paste the AI’s reply here': ['AIの返信をここに貼り付け', 'Antwort der KI hier einfügen'],
   Added: ['追加', 'Neu'],
   Moved: ['移動', 'Verschoben'],
   Removed: ['削除', 'Entfernt'],
   Length: ['長さ', 'Dauer'],
-  Updated: ['変更', 'Geändert'],
   Reordered: ['順番変更', 'Neu geordnet'],
-  'Finished tasks and history stay untouched.': [
-    '完了済みのタスクと履歴はそのまま残ります。',
-    'Erledigte Aufgaben und der Verlauf bleiben unberührt.',
-  ],
-  'Apply changes': ['変更を反映', 'Änderungen anwenden'],
-  'Plan updated': ['予定を更新しました', 'Plan aktualisiert'],
-  'Type what changed first.': ['まず変更内容を入力してください。', 'Schreib zuerst, was sich geändert hat.'],
   // Settings 5th tab
   'Edit, Play, History, Stats, Settings': [
     '編集、実行、記録、統計、設定',
@@ -2619,6 +2597,24 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   '{task}: {name} isn’t on this day, so check where it goes': [
     '{task}：{name}がこの日にないので、場所を確認してください',
     '{task}: {name} steht nicht an diesem Tag, bitte prüfe die Stelle',
+  ],
+  // changing a day with an AI
+  'Update my day': ['今日の予定を更新', 'Meinen Tag anpassen'],
+  'Change with AI': ['AIで変更する', 'Mit KI ändern'],
+  'What do you want to change?': ['何を変えたいですか？', 'Was möchtest du ändern?'],
+  'Type or speak. For example: the dentist is at 5 now, no laundry today, and I still need to go to the shop.':
+    [
+      '入力でも音声でも大丈夫です。例：歯医者が5時になった、今日は洗濯をしない、あと買い物にも行きたい。',
+      'Tippe oder sprich. Zum Beispiel: Zahnarzt ist jetzt um 5, heute keine Wäsche, und ich muss noch einkaufen.',
+    ],
+  'doneby adds your day as it is now, with what is finished': [
+    '今の予定と、終わったことをdonebyが付け加えます',
+    'doneby fügt deinen Tag hinzu, wie er jetzt ist, mit allem Erledigten',
+  ],
+  'when your AI has answered': ['AIが答えたら', 'wenn deine KI geantwortet hat'],
+  'Your AI answers with what changes. Tap Copy on it, then come back here.': [
+    'AIが変更点を答えます。「コピー」をタップして、ここに戻ってください。',
+    'Deine KI antwortet mit den Änderungen. Tippe dort auf Kopieren und komm dann hierher zurück.',
   ],
 }
 

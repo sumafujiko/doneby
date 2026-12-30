@@ -125,7 +125,14 @@ export function showNote(msg: string) {
 }
 
 /** A toast with an Undo button for 5 seconds, or `ms` (the same look as the snip toast): `undo` puts things back. */
-export function showUndoToast(msg: string, undo: () => void, btnId?: string, ms = 5000) {
+/** `more`: one other thing to do next, quieter than Undo. */
+export function showUndoToast(
+  msg: string,
+  undo: () => void,
+  btnId?: string,
+  ms = 5000,
+  more?: { id: string; label: string; go: () => void },
+) {
   document.getElementById('snipToast')?.remove()
   clearTimeout(snipToastTimer)
   const toast = document.createElement('div')
@@ -135,14 +142,24 @@ export function showUndoToast(msg: string, undo: () => void, btnId?: string, ms 
   toast.innerHTML =
     '<span>' +
     esc(msg) +
-    '</span><button type="button"' +
+    '</span>' +
+    (more
+      ? '<button type="button" class="more" id="' + esc(more.id) + '">' + esc(more.label) + '</button>'
+      : '') +
+    '<button type="button" class="undo"' +
     (btnId ? ' id="' + esc(btnId) + '"' : '') +
     '>' +
     tx('Undo') +
     '</button>'
   document.body.appendChild(toast)
   keepClear(toast)
-  toast.querySelector('button')!.onclick = () => {
+  if (more)
+    toast.querySelector<HTMLElement>('.more')!.onclick = () => {
+      clearTimeout(snipToastTimer)
+      toast.remove()
+      more.go()
+    }
+  toast.querySelector<HTMLElement>('.undo')!.onclick = () => {
     clearTimeout(snipToastTimer)
     toast.remove()
     undo()

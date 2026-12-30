@@ -9,6 +9,7 @@ const C = await load<typeof import('../src/core/card')>('../src/core/card.ts')
 const F = await load<typeof import('../src/core/format')>('../src/core/format.ts')
 const A = await load<typeof import('../src/core/apply')>('../src/core/apply.ts')
 const P = await load<typeof import('../src/core/plan')>('../src/core/plan.ts')
+const R = await load<typeof import('../src/core/prompt')>('../src/core/prompt.ts')
 const { atDate, hm } = await load<typeof import('../src/core/time')>('../src/core/time.ts')
 
 const D = P.LIVE_DATE
@@ -219,4 +220,44 @@ test('a change card is seen as one, an ordinary card is not, and nothing said tw
   assert.equal(C.readCard('doneby plan\n- Walk · open')!.plan.change, undefined)
   assert.deepEqual(put('Changed: Dentist · at 16:00').of('changed'), [])
   assert.equal(C.readCard('doneby change'), null)
+})
+test('“Update my day” hands over the card with ticks and times, the short card’s rules, and ends with my words', () => {
+  const p = R.changePrompt({
+    day: 'Wednesday ' + D,
+    now: '12:00',
+    done: '18:20',
+    doing: 'Reading',
+    modules: [],
+    plan: A.dayToPlan(day(), false),
+  })
+  for (const w of [
+    'Help me change my day in doneby',
+    'doneby change',
+    "Everything you don't mention stays as it is",
+    'most of the day is different: a whole new plan card',
+    "Never remove or change something I've finished",
+    'It is 12:00 now.',
+    'I am doing this right now: Reading.',
+    '✓ Breakfast · finished 09:40',
+    '1 of 2 done',
+    '- Dentist · at 16:00 · 45 min',
+    '    ✓ milk',
+  ])
+    assert.ok(p.includes(w), w)
+  assert.ok(p.endsWith(R.OWN_WORDS[1] + '\n'))
+  assert.ok(p.startsWith(R.STARTS[1]))
+  assert.equal(p.match(/JSON/g)!.length, 1)
+  // the card in it says nothing new: pasted back, the day stays as it is
+  const card = C.readCard(p.slice(p.indexOf('My card now')), { today: D })!,
+    back = A.applyPlan(day(), F.checkFile({ doneby: 2, plan: card.plan }).file!.plan!, {
+      date: D,
+      mode: 'update',
+      happened: true,
+    })
+  assert.deepEqual(
+    back.changes.filter(c => c.kind !== 'same' && c.kind !== 'kept').map(c => [c.kind, P.title(c.item)]),
+    [],
+  )
+  // both ways to answer are in the first instructions too
+  assert.ok(R.PLAN_RULES.includes('doneby change · '))
 })

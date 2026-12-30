@@ -531,6 +531,8 @@ function match(day: Day, plan: Plan, src: Source): (Item | undefined)[] {
   take((p, it) => kindIs(p, it) && nameIs(p, it))
   take((p, it) => !p.module && nameIs(p, it))
   take((p, it) => !p.name && !!p.module && kindIs(p, it))
+  // a one-off task called like an activity: a card can't tell them apart, and the name is the same
+  take(nameIs)
   return out
 }
 
@@ -544,7 +546,10 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
     if (v === null || v === undefined || v === '') delete it[k]
     else it[k] = v as Item[K]
   }
-  const newKind = !!mod && mod.id !== moduleIdOf(was)
+  const newKind =
+    !!mod &&
+    mod.id !== moduleIdOf(was) &&
+    !(was.k === 'c' && pi.name && nameKey(pi.name) === nameKey(title(was)))
   if (newKind) {
     it.k = keyFor(mod, pi.name || mod.name)
     if (!DEF[it.k]) it.extra = true
@@ -623,7 +628,8 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
   settleType(it, type ?? (it.goal && !isRepCard(it) ? 'counter' : undefined), mod)
   if (has('block')) set('block', pi.block)
   if (has('parent')) set('parent', pi.parent)
-  if (has('kind')) setKind(it, pi.kind)
+  // no kind is a set length already
+  if (has('kind') && !(pi.kind === 'clock' && !was.kind)) setKind(it, pi.kind)
   if (src.happened) {
     const more: PlanItem = { ...pi }
     if (more.setsDone != null) more.setsDone = Math.max(more.setsDone, it.repsDone || 0)

@@ -1,11 +1,13 @@
-// Planning with an AI, one thing at a time: say what you want to do, send it to the AI, paste its plan. One main button
-// on each screen. What was typed is kept until a plan is in, also when the phone reloads doneby in the background.
+// Planning with an AI, one thing at a time: say what you want to do, send it to the AI, paste its plan. The same for
+// changing a day that has a plan: then the day as it is goes along. One main button on each screen. What was typed is kept until a plan is in, also when the phone reloads doneby in the background.
 import { $, esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { tx } from '../settings/lang'
 import { openSetup } from '../setup/setup'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
-import { pastePlan, promptText, readClip } from './io'
+import { LIVE_DATE, viewDate } from '../../core/plan'
+import { S } from '../../core/state'
+import { changeText, pastePlan, promptText, readClip } from './io'
 
 const AIS = [
   ['ChatGPT', 'https://chatgpt.com/'],
@@ -13,7 +15,9 @@ const AIS = [
   ['Gemini', 'https://gemini.google.com/app'],
 ] as const
 
+type Mode = 'plan' | 'change'
 interface Talk {
+  mode: Mode
   text: string
   /** the text for the AI is on its way: copied, or copying was refused */
   sent: '' | 'yes' | 'failed'
@@ -22,9 +26,13 @@ const KEY = 'doneby.talk'
 const load = (): Talk => {
   try {
     const t = JSON.parse(sessionStorage.getItem(KEY) || '{}')
-    return { text: String(t.text || ''), sent: t.sent === 'yes' || t.sent === 'failed' ? t.sent : '' }
+    return {
+      mode: t.mode === 'change' ? 'change' : 'plan',
+      text: String(t.text || ''),
+      sent: t.sent === 'yes' || t.sent === 'failed' ? t.sent : '',
+    }
   } catch {
-    return { text: '', sent: '' }
+    return { mode: 'plan', text: '', sent: '' }
   }
 }
 let talk = load()
@@ -35,15 +43,24 @@ const keep = () => {
 }
 /** A plan is in: the next one starts from an empty box. */
 export function forgetTalk() {
-  talk = { text: '', sent: '' }
+  talk = { mode: 'plan', text: '', sent: '' }
   keep()
 }
 
 const touch = () => matchMedia('(pointer: coarse)').matches
 const canShare = () => touch() && typeof navigator.share === 'function'
-const forAI = () => promptText() + talk.text.trim() + '\n'
+const changing = () => talk.mode === 'change'
+const forAI = () => (changing() ? changeText() : promptText()) + talk.text.trim() + '\n'
+const heading = () =>
+  !changing()
+    ? tx('Plan with AI')
+    : !S.drafting && viewDate() === LIVE_DATE
+      ? tx('Update my day')
+      : tx('Change with AI')
 
-export function openTalk() {
+export function openTalk(mode: Mode = 'plan') {
+  // words for a new plan are not words for a change
+  if (talk.mode !== mode) talk = { mode, text: '', sent: '' }
   box.classList.remove('obBox', 'iWide')
   draw()
   openSheet()
@@ -51,8 +68,7 @@ export function openTalk() {
 }
 
 function draw() {
-  box.innerHTML =
-    '<div class="tk"><h4>' + esc(tx('Plan with AI')) + '</h4>' + (talk.sent ? sent() : ask()) + '</div>'
+  box.innerHTML = '<div class="tk"><h4>' + esc(heading()) + '</h4>' + (talk.sent ? sent() : ask()) + '</div>'
   $('tkPaste').onclick = () => void pastePlan(readClip())
   $('cx').onclick = closeSheet
   if (talk.sent) {
@@ -88,19 +104,29 @@ function draw() {
 
 const ask = () =>
   '<label class="tkQ" for="tkT">' +
-  esc(tx('What do you want to do?')) +
+  esc(changing() ? tx('What do you want to change?') : tx('What do you want to do?')) +
   '</label><textarea class="tkT" id="tkT" rows="5" placeholder="' +
-  esc(tx('Type or speak, in any order. For example: tidy the kitchen, dentist at 3, then a film.')) +
+  esc(
+    changing()
+      ? tx(
+          'Type or speak. For example: the dentist is at 5 now, no laundry today, and I still need to go to the shop.',
+        )
+      : tx('Type or speak, in any order. For example: tidy the kitchen, dentist at 3, then a film.'),
+  ) +
   '">' +
   esc(talk.text) +
   '</textarea><div class="opts"><button type="button" class="p" id="tkSend">' +
   esc(canShare() ? tx('Send it to my AI') : tx('Copy it for my AI')) +
   '<small>' +
-  esc(tx('doneby adds what the AI needs to know')) +
+  esc(
+    changing()
+      ? tx('doneby adds your day as it is now, with what is finished')
+      : tx('doneby adds what the AI needs to know'),
+  ) +
   '</small></button><button type="button" id="tkPaste">' +
   esc(tx('Paste my plan')) +
   '<small>' +
-  esc(tx('when your AI has given you one')) +
+  esc(changing() ? tx('when your AI has answered') : tx('when your AI has given you one')) +
   '</small></button><button type="button" id="cx">' +
   esc(tx('Cancel')) +
   '</button></div>'
@@ -123,7 +149,11 @@ const sent = () =>
       '<a href="' + url + '" target="_blank" rel="noopener">' + esc(tx('Open {name}', { name })) + '</a>',
   ).join('') +
   '</div><p class="tkNext">' +
-  esc(tx('Your AI answers with a plan. Tap Copy on it, then come back here.')) +
+  esc(
+    changing()
+      ? tx('Your AI answers with what changes. Tap Copy on it, then come back here.')
+      : tx('Your AI answers with a plan. Tap Copy on it, then come back here.'),
+  ) +
   '</p><div class="opts"><button type="button" class="p" id="tkPaste">' +
   esc(tx('Paste my plan')) +
   '</button><button type="button" id="tkBack">' +

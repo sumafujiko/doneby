@@ -159,10 +159,11 @@ export const OWN_WORDS = ['My day, in my own words:', 'What changes, in my own w
 export const STARTS = ['Help me plan my day for doneby', 'Help me change my day in doneby'] as const
 
 /** The prompt for changing a day that has a plan: the card as it is now, with ticks and times. */
-export function changePrompt(p: PromptInfo & { plan: Plan; done?: string }) {
+export function changePrompt(p: PromptInfo & { plan: Plan; doing?: string; done?: string }) {
   const about = [
     p.day && 'The card is for ' + p.day + '.',
     p.now && 'It is ' + p.now + ' now.',
+    p.doing && 'I am doing this right now: ' + plain(p.doing) + '.',
     p.done && 'As it is, doneby says I will be done by ' + p.done + '.',
   ].filter(Boolean)
   return (

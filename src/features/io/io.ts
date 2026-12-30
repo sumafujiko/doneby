@@ -12,6 +12,7 @@ import {
   dayFile,
   fileActivities,
   likelyTarget,
+  outlook,
   planForAI,
   tagsForAI,
   planningModules,
@@ -26,7 +27,7 @@ import { isBlankDay } from '../../core/backup'
 import type { Preview } from '../../core/exchange'
 import { UNREAD, UNSURE, looksLikeCard, readCard } from '../../core/card'
 import { learned } from '../../core/learn'
-import { GUIDE_URL, OWN_WORDS, STARTS, planningPrompt } from '../../core/prompt'
+import { GUIDE_URL, OWN_WORDS, STARTS, changePrompt, planningPrompt } from '../../core/prompt'
 import { readText } from '../../core/repair'
 import { sizeName, valueText, fieldsFor } from '../../core/modules'
 import { D, DATE, LIVE_DATE, isRep, liveDay, title, tomorrowDate, viewDate } from '../../core/plan'
@@ -137,6 +138,28 @@ export function promptText() {
     skipped: skippedLately(),
   })
 }
+/** Is there something on this day an AI could change? */
+export const canChange = () => targetDay(promptTarget()).items.some(i => !i.draft && i.status === 'todo')
+/** The day as it is now, as a card with its ticks and times, and how to change it. Ends where the person's words go. */
+export function changeText() {
+  const target = promptTarget(),
+    date = target === 'draft' ? '' : target,
+    plan = planForAI(target)
+  if (!plan) return promptText()
+  const day = targetDay(target),
+    o = outlook(day, day.date),
+    today = date === LIVE_DATE,
+    doing = today && S.timer && day.items.find(i => i.id === S.timer!.id.split('#')[0])
+  return changePrompt({
+    day: date && parseLocalDate(date).toLocaleDateString('en-GB', { weekday: 'long' }) + ' ' + date,
+    now: today ? hm(Date.now()) : '',
+    doing: doing ? title(doing) : '',
+    done: Object.keys(o.starts).length ? hm(o.done) : '',
+    modules: planningModules(),
+    tags: tagsForAI(),
+    plan,
+  })
+}
 /** The prompt that turns a loose description of a day into a plan, with my activities, plan and last week. */
 export const copyPlanningPrompt = (btn: HTMLElement) =>
   copy(promptText(), btn, tx('Copied') + ' ' + PX_CHECK + ' ' + tx('now paste it into your AI'))
@@ -235,7 +258,7 @@ export function openImport(text?: string, why?: 'refused' | 'empty') {
     '</button><button id="iClr" hidden>' +
     tx('Clear') +
     '</button><button id="iTalk">' +
-    tx('Plan with AI') +
+    tx(canChange() ? 'Change with AI' : 'Plan with AI') +
     '</button><input type="file" id="iF" accept=".json,.txt,.md,application/json,text/plain" hidden></div>' +
     '<div id="iOut" class="iOut" aria-live="polite"></div><div class="iActs" id="iActs"></div></div>'
   openSheet()
@@ -259,7 +282,7 @@ export function openImport(text?: string, why?: 'refused' | 'empty') {
     set('')
     ta.focus()
   }
-  $('iTalk').onclick = openTalk
+  $('iTalk').onclick = () => openTalk(canChange() ? 'change' : 'plan')
   set(typed)
   if (!typed) ta.focus()
 }
@@ -541,7 +564,7 @@ let preview: Preview | null = null
 
 function row(c: Change, start?: number, fill?: number) {
   const it = c.item,
-    diffs = c.was ? differences(c.was, it, c.kind === 'changed') : [],
+    diffs = c.was ? differences(c.was, it, c.kind === 'changed' && !!file?.plan?.change) : [],
     done = it.status === 'done',
     tag =
       c.kind === 'new'
@@ -839,10 +862,19 @@ function finish(target: Target | null, mode: 'update' | 'append' = 'update') {
   forgetTalk()
   redraw()
   closeSheet()
-  undoToast(p ? tx(f.plan!.change ? 'Plan changed' : 'Plan imported') : tx('Activities saved'), () => {
-    undo()
-    redraw()
-  })
+  showUndoToast(
+    p ? tx(f.plan!.change ? 'Plan changed' : 'Plan imported') : tx('Activities saved'),
+    () => {
+      undo()
+      redraw()
+    },
+    'iUndo',
+    15000,
+    // not right yet? The next step is to say so
+    p && canChange()
+      ? { id: 'iChange', label: tx('Change with AI'), go: () => openTalk('change') }
+      : undefined,
+  )
 }
 function redraw() {
   $('list').innerHTML = ''
@@ -850,8 +882,6 @@ function redraw() {
   render()
 }
 /** Like the short Undo note after a swipe, but it stays long enough to look the plan over. */
-const undoToast = (msg: string, undo: () => void) => showUndoToast(msg, undo, 'iUndo', 15000)
-
 // ---- import: a backup ----
 function drawBackup() {
   const b = backup!,

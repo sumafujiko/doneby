@@ -3,6 +3,8 @@
 import { D, hasPlan, isPlay, isViewingPast, isViewingToday, todo } from '../../core/plan'
 import { S, isListTab } from '../../core/state'
 import { $, esc } from '../../core/util'
+import { canChange } from '../io/io'
+import { openTalk } from '../io/talk'
 import { t, tx } from '../settings/lang'
 import { openReset } from '../settings/settings'
 import { ADD_EARLIER, openAdd } from '../sheets/add'
@@ -38,6 +40,9 @@ export function bindPlanMoreMenu() {
         label: stripMark($('fromNow').textContent || tx('start from now')),
         run: () => $('fromNow').click(),
       })
+    }
+    if (!isPlay() && !past && canChange()) {
+      actions.push({ id: 'aiT', ico: '✦', label: tx('Change with AI'), run: () => openTalk('change') })
     }
     if (!isPlay() && !past && hasNow) {
       actions.push({

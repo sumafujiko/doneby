@@ -70,7 +70,7 @@ import {
 import { notifyOn, toggleNotify } from './notify'
 import { planMyself, renderBeginDay, shouldShowBeginDay } from './beginDay'
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
-import { openMagicEdit } from './magicEdit'
+import { openTalk } from '../io/talk'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe, swipeHintSeen } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from './undoDone'
@@ -195,8 +195,8 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     (!started && S.set.wake !== false
       ? '<button type="button" id="fmWake">' + esc(tx('Wake-up time')) + '</button>'
       : '') +
-    '<button type="button" id="fmMagic">✦ ' +
-    esc(tx('Magic edit')) +
+    '<button type="button" id="fmAi">✦ ' +
+    esc(tx('Update my day')) +
     '</button>' +
     '<button type="button" id="fmEdit">' +
     esc(t('editPlan')) +
@@ -261,8 +261,8 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     }
   const wBtn = document.getElementById('fmWake')
   if (wBtn) wBtn.onclick = runAfter(wakeTap)
-  const mgBtn = document.getElementById('fmMagic')
-  if (mgBtn) mgBtn.onclick = () => openMagicEdit()
+  const aiBtn = document.getElementById('fmAi')
+  if (aiBtn) aiBtn.onclick = () => openTalk('change')
   const eBtn = document.getElementById('fmEdit')
   if (eBtn) eBtn.onclick = runAfter(() => setMode('edit'))
   if (next) {
@@ -555,8 +555,8 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
               : tx('Start {name}', { name: esc(i.t) })) +
             '</button>') +
         '<div class="focusSubRow">' +
-        '<button type="button" class="focusMagicBtn" id="focusMagic" aria-haspopup="dialog">✦ ' +
-        esc(tx('Magic edit')) +
+        '<button type="button" class="focusAiBtn" id="focusAi" aria-haspopup="dialog">✦ ' +
+        esc(tx('Update my day')) +
         '</button>' +
         '<button type="button" class="focusMoreBtn" id="focusMore" aria-haspopup="dialog">⋯ ' +
         esc(tx('more')) +
@@ -564,7 +564,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
         '</div></div>'
       bindChoices(el)
       if ($('rGo')) $('rGo').onclick = () => dismissRest(true)
-      $('focusMagic').onclick = openMagicEdit
+      $('focusAi').onclick = () => openTalk('change')
       $('focusMore').onclick = () => openFocusMenu(c, { resting: true })
       return
     }
@@ -767,8 +767,8 @@ function renderMiniNow(
       (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
       '</button>' +
       '<div class="focusSubRow">' +
-      '<button type="button" class="focusMagicBtn" id="focusMagic" aria-haspopup="dialog">✦ ' +
-      esc(tx('Magic edit')) +
+      '<button type="button" class="focusAiBtn" id="focusAi" aria-haspopup="dialog">✦ ' +
+      esc(tx('Update my day')) +
       '</button>' +
       '<button type="button" class="focusMoreBtn" id="focusMore" aria-haspopup="dialog">⋯ ' +
       esc(tx('more')) +
@@ -782,7 +782,7 @@ function renderMiniNow(
     $('done').onclick = finish
     const clk = document.getElementById('clock')
     if (clk && clk.tagName === 'BUTTON') clk.onclick = toggleTimer
-    $('focusMagic').onclick = openMagicEdit
+    $('focusAi').onclick = () => openTalk('change')
     $('focusMore').onclick = () => openFocusMenu(c)
     bindInside(el)
     el.querySelectorAll<HTMLElement>('.nchk').forEach(b => (b.onclick = () => tickStep(c, +b.dataset.ci!)))
@@ -1163,8 +1163,8 @@ export function renderNow() {
         tx('Start {name}', { name: esc(fi.t) }) +
         '</button>' +
         '<div class="focusSubRow">' +
-        '<button type="button" class="focusMagicBtn" id="focusMagic" aria-haspopup="dialog">✦ ' +
-        esc(tx('Magic edit')) +
+        '<button type="button" class="focusAiBtn" id="focusAi" aria-haspopup="dialog">✦ ' +
+        esc(tx('Update my day')) +
         '</button>' +
         '<button type="button" class="focusMoreBtn" id="focusMore" aria-haspopup="dialog">⋯ ' +
         esc(tx('more')) +
@@ -1178,7 +1178,7 @@ export function renderNow() {
         autoTimer()
         render()
       }
-      $('focusMagic').onclick = openMagicEdit
+      $('focusAi').onclick = () => openTalk('change')
       $('focusMore').onclick = () => openFocusMenu(first)
       return
     }

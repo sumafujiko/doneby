@@ -156,7 +156,7 @@
       monospace;
   }
   body.play .nowc.focusStage .focusMoreBtn,
-  body.play .nowc.focusStage .focusMagicBtn {
+  body.play .nowc.focusStage .focusAiBtn {
     min-width: 0;
     min-height: 40px;
     padding: 0 12px;
@@ -170,8 +170,8 @@
   }
   body.play .nowc.focusStage .focusMoreBtn:hover,
   body.play .nowc.focusStage .focusMoreBtn:focus-visible,
-  body.play .nowc.focusStage .focusMagicBtn:hover,
-  body.play .nowc.focusStage .focusMagicBtn:focus-visible {
+  body.play .nowc.focusStage .focusAiBtn:hover,
+  body.play .nowc.focusStage .focusAiBtn:focus-visible {
     color: var(--acc);
   }
   body.play .nowc.playDone {
