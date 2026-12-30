@@ -18,8 +18,7 @@ import { shortDay, t, tx } from '../settings/lang'
 
 /** One line that says which day this is and what changing it does. Play has none: it is always today. */
 function renderBanner(play: boolean) {
-  const past = isViewingPast(),
-    td = D().items.filter(i => i.status === 'todo' && !i.draft).length
+  const past = isViewingPast()
   $('editBanner').hidden = play
   $('editBanner').classList.toggle('past', past)
   if (play) return
@@ -41,9 +40,7 @@ function renderBanner(play: boolean) {
         ? tx('Today does not change until you use this plan.')
         : tx('Today is still empty. Build a plan here, then use it today.')
       : isViewingToday()
-        ? td
-          ? tx('Changes count straight away.')
-          : ''
+        ? ''
         : tx('You are planning ahead. Today does not change.')
 }
 

@@ -7,6 +7,8 @@ import { canChange } from '../io/io'
 import { openTalk } from '../io/talk'
 import { t, tx } from '../settings/lang'
 import { openReset } from '../settings/settings'
+import { openRestartClock } from '../sheets/sheet'
+import { renderHead } from './head'
 import { ADD_EARLIER, openAdd } from '../sheets/add'
 import { closePopover, togglePopover } from '../sheets/popover'
 import { bindSideSw, isPhone } from '../spine/dom'
@@ -39,6 +41,25 @@ export function bindPlanMoreMenu() {
         ico: '↓',
         label: stripMark($('fromNow').textContent || tx('start from now')),
         run: () => $('fromNow').click(),
+      })
+    }
+    if (onToday && !S.drafting && td.length > 1) {
+      actions.push({
+        id: 'solo',
+        ico: S.solo ? '✓' : '1',
+        label: tx('just this one') + (S.solo ? ' · ' + tx('On') : ''),
+        run: () => {
+          S.solo = !S.solo
+          renderHead()
+        },
+      })
+    }
+    if (onToday && !!D().startedAt) {
+      actions.push({
+        id: 'restartClk',
+        ico: '↺',
+        label: tx('Restart clock'),
+        run: () => openRestartClock(),
       })
     }
     if (!isPlay() && !past && canChange()) {
