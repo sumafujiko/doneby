@@ -76,10 +76,14 @@ export function openListEditor(id: string) {
     b = (a: string, t: string, cls = '') =>
       '<button type="button" data-a="' + a + '" class="' + cls + '">' + esc(t) + '</button>'
   box.innerHTML =
-    '<div class="lsSheet"><h4>' +
+    '<div class="lsSheet"><h4 class="hdDone"><span>' +
     (it.ic ? '<span aria-hidden="true">' + esc(it.ic) + '</span> ' : '') +
     esc(title(it)) +
-    '</h4><div class="lsActs">' +
+    '</span><button type="button" id="cxTop" aria-label="' +
+    esc(tx('Close')) +
+    '">' +
+    esc(tx('Done')) +
+    '</button></h4><div class="lsActs">' +
     (done
       ? lastDone()?.id === it.id
         ? b('undo', tx('Not done after all'), 'p')
@@ -104,6 +108,7 @@ export function openListEditor(id: string) {
   draw()
   box.scrollTop = 0
   $('cx').onclick = closeSheet
+  $('cxTop').onclick = closeSheet
   const act: Record<string, () => void> = {
     undo: () => undo(it),
     done: () => {
