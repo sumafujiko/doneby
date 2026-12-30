@@ -4,6 +4,7 @@
 // A task done inside another one (`parent`) is already part of that one's time: it is left out of every total.
 import type { LogEntry } from './format'
 import type { Day } from './types'
+import { type DayEvent, sessionsFrom } from './events'
 import { dayToLog } from './exchange'
 
 export interface DayStat {
@@ -41,10 +42,19 @@ export interface Stats {
 export const spent = (e: LogEntry): number => e.actualMinutes ?? 0
 
 /** The log of a day with, for each task, whether it was done inside another one. */
-const dayLog = (d: Day) => {
+const dayLog = (d: Day, realByDateItem?: Map<string, number>) => {
   const items = d.items.filter(i => !i.draft)
-  return dayToLog(d).map((e, i) => ({ e, item: items[i], inside: !!items[i]?.parent }))
+  return dayToLog(d).map((e, i) => {
+    const item = items[i]
+    if (realByDateItem && item) {
+      const measured = realByDateItem.get(d.date + '|' + item.id)
+      const actualMinutes = measured !== undefined ? Math.round(measured) : undefined
+      return { e: { ...e, actualMinutes }, item, inside: !!item.parent }
+    }
+    return { e, item, inside: !!item?.parent }
+  })
 }
+
 /** The real minutes of a day, and of each of its tasks that was timed. */
 export function realTime(d: Day): { total: number; byItem: Map<string, number> } {
   const byItem = new Map<string, number>()
@@ -59,7 +69,7 @@ export function realTime(d: Day): { total: number; byItem: Map<string, number> }
 
 /** Days that were used at all (started, or something ticked). */
 export const usedDay = (d: Day) =>
-  !!(d.startedAt || d.items.some(i => i.status !== 'todo' || (i.repsDone || 0) > 0))
+  !!(d.startedAt || d.items.some(i => !i.draft && (i.status !== 'todo' || (i.repsDone || 0) > 0)))
 
 /** Last `n` calendar days ending at `today` (YYYY-MM-DD), oldest first; n = 0 means all saved days. */
 export function rangeDates(today: string, n: number, saved: string[]): string[] {
@@ -79,7 +89,7 @@ export function rangeDates(today: string, n: number, saved: string[]): string[] 
   return out
 }
 
-export function computeStats(dates: string[], byDate: Map<string, Day>): Stats {
+export function computeStats(dates: string[], byDate: Map<string, Day>, events?: DayEvent[]): Stats {
   const days: DayStat[] = [],
     log: LogEntry[] = []
   const mod = new Map<string, Group & { dates: Set<string> }>(),
@@ -92,11 +102,21 @@ export function computeStats(dates: string[], byDate: Map<string, Day>): Stats {
     if (s || e.status === 'done') g.dates.add(e.date)
     map.set(key, g)
   }
+
+  let realByDateItem: Map<string, number> | undefined
+  if (events) {
+    realByDateItem = new Map<string, number>()
+    for (const s of sessionsFrom(events)) {
+      const k = s.date + '|' + s.itemId
+      realByDateItem.set(k, (realByDateItem.get(k) || 0) + s.minutes)
+    }
+  }
+
   for (const date of dates) {
     const d = byDate.get(date)
     const st: DayStat = { date, minutes: 0, done: 0, dropped: 0, notReached: 0, untimed: 0 }
     if (d && usedDay(d)) {
-      for (const { e, inside } of dayLog(d)) {
+      for (const { e, inside } of dayLog(d, realByDateItem)) {
         log.push(e)
         const s = inside ? 0 : spent(e)
         st.minutes += s

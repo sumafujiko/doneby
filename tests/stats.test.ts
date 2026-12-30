@@ -2,11 +2,15 @@
 import './load.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import type { DayEvent } from '../src/core/events.ts'
 import type { Day, Item } from '../src/core/types.ts'
 
 const { addEvent } = (await import('../src/core/events.ts')) as typeof import('../src/core/events')
 const { computeStats, realTime } =
   (await import('../src/core/stats.ts')) as typeof import('../src/core/stats')
+const { computeInsights } = (await import('../src/core/insights.ts')) as typeof import('../src/core/insights')
+const { dayHeat, classifyCalendarDay } =
+  (await import('../src/core/history.ts')) as typeof import('../src/core/history')
 
 const DATE = '2026-05-04'
 const at = (h: number, m = 0) => new Date(2026, 4, 4, h, m).getTime()
@@ -53,4 +57,92 @@ test('a day from before the record keeps the times that were saved then', () => 
   const s = computeStats([d], new Map([[d, day]]))
   assert.equal(s.minutes, 42)
   assert.equal(s.untimed, 1)
+})
+
+test('computeStats with explicit events, computeInsights, and dayHeat exclude parent-linked extras', () => {
+  const date = '2026-05-10'
+  const M = 60000
+  const base = Date.UTC(2026, 4, 10, 9, 0)
+  const day: Day = {
+    date,
+    startedAt: base,
+    coffee: [],
+    items: [
+      task('rd', 30, { k: 'read', t: 'Reading', doneAt: base + 40 * M }),
+      task('tea', 1, { k: 'c', t: 'Tea', parent: 'rd', doneAt: base + 15 * M }),
+    ],
+  }
+  const events: DayEvent[] = [
+    {
+      id: 'e10',
+      v: 1,
+      at: base,
+      tz: 0,
+      date,
+      device: 'pc',
+      type: 'started',
+      itemId: 'rd',
+      activity: 'read',
+      name: 'Reading',
+      data: { planned: 30 },
+    },
+    {
+      id: 'e11',
+      v: 1,
+      at: base + 40 * M,
+      tz: 0,
+      date,
+      device: 'pc',
+      type: 'finished',
+      itemId: 'rd',
+      activity: 'read',
+      name: 'Reading',
+    },
+    {
+      id: 'e12',
+      v: 1,
+      at: base + 41 * M,
+      tz: 0,
+      date,
+      device: 'pc',
+      type: 'started',
+      itemId: 'tea',
+      activity: 'c',
+      name: 'Tea',
+      data: { planned: 1, parent: 'rd' },
+    },
+    {
+      id: 'e13',
+      v: 1,
+      at: base + 46 * M,
+      tz: 0,
+      date,
+      device: 'pc',
+      type: 'finished',
+      itemId: 'tea',
+      activity: 'c',
+      name: 'Tea',
+      data: { parent: 'rd' },
+    },
+  ]
+
+  const st = computeStats([date], new Map([[date, day]]), events)
+  assert.equal(st.minutes, 40)
+  assert.equal(st.modules.find(m => m.label === 'Tea')?.minutes, 0)
+
+  const ins = computeInsights([date], new Map([[date, day]]), events)
+  assert.equal(
+    ins.activities.find(a => a.label === 'Tea'),
+    undefined,
+  )
+  assert.equal(ins.activities.length, 1)
+
+  const heat = dayHeat(day, 40)
+  assert.equal(heat.done, 1)
+  assert.equal(heat.total, 1)
+  assert.equal(heat.minutes, 40)
+
+  const cal = classifyCalendarDay(date, date, day, 40)
+  assert.equal(cal.planned, 1)
+  assert.equal(cal.plannedMinutes, 30)
 })

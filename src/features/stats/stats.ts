@@ -108,8 +108,10 @@ export function closeStats() {
 function draw() {
   const map = days(),
     dates = rangeDates(DATE, range, [...map.keys()]),
+    allEvs = eventsNow(),
     st = computeStats(dates, map)
   const used = st.days.filter(d => d.minutes > 0 || d.done > 0)
+  const timedDays = st.days.filter(d => d.minutes > 0).length
   const total = st.done + st.dropped + st.notReached
   const lates = st.days.filter(d => d.late !== undefined)
   const avgLate = lates.length ? Math.round(lates.reduce((a, d) => a + d.late!, 0) / lates.length) : null
@@ -122,8 +124,9 @@ function draw() {
   )
   const rangeDays = dates.map(dt => map.get(dt)).filter((d): d is Day => !!d)
   const numTotals = computeNumericTotals(rangeDays, DATE)
-  const allEvs = eventsNow()
   const ins = computeInsights(dates, map, allEvs)
+  const timedModules = st.modules.filter(g => g.minutes > 0)
+  const timedDetails = st.details.filter(g => g.minutes > 0)
   const hasAnyCoffee = [...map.values()].some(
     d => (d.coffee && d.coffee.length > 0) || d.items?.some(i => i.k === 'coffee' && i.values?.cups),
   )
@@ -145,8 +148,10 @@ function draw() {
       ? '<div class="tiles4">' +
         tile(
           tx('time spent'),
-          hmin(st.minutes),
-          tx(used.length === 1 ? 'on {n} day' : 'on {n} days', { n: used.length }) +
+          st.minutes > 0 ? hmin(st.minutes) : '–',
+          (timedDays > 0
+            ? tx(timedDays === 1 ? 'on {n} day' : 'on {n} days', { n: timedDays })
+            : tx('no timed sessions yet')) +
             (st.untimed
               ? ' · ' + tx(st.untimed === 1 ? '{n} task not timed' : '{n} tasks not timed', { n: st.untimed })
               : ''),
@@ -175,7 +180,7 @@ function draw() {
         '</div>' +
         insightsSection(ins) +
         card(tx('time per day'), perDay(st.days)) +
-        card(tx('time by activity'), bars(st.modules, 'mod')) +
+        (timedModules.length ? card(tx('time by activity'), bars(timedModules, 'mod')) : '') +
         (numTotals.length
           ? card(
               tx('totals of your details'),
@@ -197,7 +202,9 @@ function draw() {
                 '</div>',
             )
           : '') +
-        (st.details.length ? card(tx('by detail · the book, the project…'), bars(st.details, 'det')) : '') +
+        (timedDetails.length
+          ? card(tx('by detail · the book, the project…'), bars(timedDetails, 'det'))
+          : '') +
         (lates.length
           ? card(tx('finished vs planned · minutes late (up) or early (down)'), lateChart(st.days))
           : '') +
@@ -643,11 +650,20 @@ function snapshotCard(date: string, d?: Day) {
   const rows = visibleItems
     .map(it => {
       const cls = s.isFuture ? 'sn-planned' : 'sn-' + it.status
-      const mark = s.isFuture ? '□' : it.status === 'done' ? PX_CHECK : it.status === 'dropped' ? '×' : '·'
+      const mark = s.isFuture
+        ? '□'
+        : it.parent
+          ? '↳'
+          : it.status === 'done'
+            ? PX_CHECK
+            : it.status === 'dropped'
+              ? '×'
+              : '·'
       // what is over shows its real time; a planned length only stands for what is still planned
       const took = real?.byItem.get(it.id)
-      const len =
-        !s.isFuture && it.status === 'done'
+      const len = it.parent
+        ? ''
+        : !s.isFuture && it.status === 'done'
           ? took === undefined
             ? tx('not timed')
             : hmin(took)
@@ -660,6 +676,7 @@ function snapshotCard(date: string, d?: Day) {
       return (
         '<li class="' +
         cls +
+        (it.parent ? ' sn-extra' : '') +
         '"><span class="snm">' +
         mark +
         '</span><span class="snt">' +
@@ -669,7 +686,7 @@ function snapshotCard(date: string, d?: Day) {
         (!s.isFuture && it.reason ? ' <em>(' + esc(it.reason) + ')</em>' : '') +
         '</span><span class="snl">' +
         len +
-        (!s.isFuture && it.doneAt ? ' · ' + hm(it.doneAt) : '') +
+        (!s.isFuture && !it.parent && it.doneAt ? ' · ' + hm(it.doneAt) : '') +
         '</span></li>'
       )
     })

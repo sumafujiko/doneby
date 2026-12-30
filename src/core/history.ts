@@ -72,24 +72,25 @@ export function monthGrid(year: number, month: number): CalCell[] {
 /**
  * Compute heat level (0..4) and summary counts for one saved day without mutating it. `real` is the measured time of
  * the day (stats.ts realTime); without it the minutes are the planned ones of what was done.
+ * Tasks with a `parent` are left out of totals so nested extras never double-count.
  */
 export function dayHeat(d?: Day, real?: number): DayHeat {
   if (!d) return { done: 0, total: 0, minutes: 0, level: 0 }
   let done = 0,
     total = 0,
-    minutes = 0
+    plannedDoneMin = 0
   for (const it of d.items || []) {
-    if (it.status === 'dropped' || it.draft) continue
+    if (it.status === 'dropped' || it.draft || it.parent) continue
     total++
     if (it.status === 'done') {
       done++
       const reps = it.reps && it.reps > 0 ? it.reps : 1
-      minutes += it.m * reps
+      plannedDoneMin += it.m * reps
     } else if (it.reps && it.repsDone) {
-      minutes += it.m * it.repsDone
+      plannedDoneMin += it.m * it.repsDone
     }
   }
-  if (real !== undefined) minutes = real
+  const minutes = real !== undefined ? Math.round(real) : plannedDoneMin
   if (done === 0 && minutes === 0) return { done: 0, total, minutes: 0, level: 0 }
   const ratio = total > 0 ? done / total : 0
   const level: 1 | 2 | 3 | 4 =
@@ -111,7 +112,7 @@ export function classifyCalendarDay(date: string, today: string, d?: Day, real?:
   const raw = dayHeat(d, real)
   let plannedMinutes = 0
   for (const it of d?.items || []) {
-    if (it.status === 'dropped' || it.draft) continue
+    if (it.status === 'dropped' || it.draft || it.parent) continue
     const reps = it.reps && it.reps > 0 ? it.reps : 1
     plannedMinutes += it.m * reps
   }

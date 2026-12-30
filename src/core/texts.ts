@@ -2058,6 +2058,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '次回からは「plan my day」と言うだけ',
     'damit du nächstes Mal nur „plan my day“ sagst',
   ],
+  'no timed sessions yet': ['計測された記録はまだありません', 'noch keine gemessenen Zeiten'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

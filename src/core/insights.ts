@@ -145,9 +145,10 @@ export function computeInsights(
     if (e.itemId && typeof e.tz === 'number') tzByItem.set(e.date + '|' + e.itemId, e.tz)
   }
 
-  // Collapse stretches into per-task runs
+  // Collapse stretches into per-task runs (leave tasks with a parent out of totals)
   const runsMap = new Map<string, TaskRun>()
   for (const s of windowSessions) {
+    if (s.parent) continue
     const runKey = s.date + '|' + s.itemId
     const actKey = s.activity || (s.name || s.itemId).toLowerCase()
     const label = s.name || s.activity || s.itemId
@@ -242,7 +243,7 @@ export function computeInsights(
     { date: string; key: string; label: string; outcome: 'done' | 'skipped' }
   >()
   for (const e of windowEvents.slice().sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))) {
-    if (!e.itemId) continue
+    if (!e.itemId || e.data?.parent) continue
     const k = e.date + '|' + e.itemId
     const actKey = e.activity || (e.name || e.itemId).toLowerCase()
     const label = e.name || e.activity || e.itemId
@@ -426,7 +427,7 @@ export function computeInsights(
   // 4. Sidetracked / unplanned gap time (needs >= 3 days with >= 2 reliable sessions each, avg >= 20 min)
   const sessionsByDate = new Map<string, Session[]>()
   for (const s of windowSessions) {
-    if (s.trust !== 'sure' || s.status === 'running') continue
+    if (s.parent || s.trust !== 'sure' || s.status === 'running') continue
     const arr = sessionsByDate.get(s.date) || []
     arr.push(s)
     sessionsByDate.set(s.date, arr)
