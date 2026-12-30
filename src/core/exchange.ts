@@ -11,6 +11,7 @@ import {
   type Backup,
   type BackupDiff,
 } from './backup'
+import { KIT } from './content'
 import { dayPlanExport } from './dayPlan'
 import { FORMAT, NOTES, type DonebyFile, type LogEntry, type Module, type Note, type Plan } from './format'
 import { builtinModules, findModule, moduleIdOf, saveUserModules, userModules } from './modules'
@@ -50,6 +51,7 @@ import {
 import { chronoOrder, flowStart, flowStarts } from './timeline'
 import { breaksLeft, fillLen, mustOf } from './kind'
 import { daySessions } from './learn'
+import { asEntry } from './tags'
 import { timeOn } from './time'
 import type { Day, Item } from './types'
 
@@ -449,6 +451,16 @@ export const planningModules = (): Module[] =>
   builtinModules()
     .filter(m => !userModules().some(u => u.id === m.id))
     .concat(userModules())
+
+/** My saved tags for the prompt: per activity, labels only (no links), without the links that ship with the app. */
+export const tagsForAI = (saved = S.set.tags): { name: string; tags: string[] }[] =>
+  Object.entries(saved || {}).flatMap(([key, list]) => {
+    const own = key.startsWith('t:') ? '' : key,
+      name = own ? planningModules().find(m => m.id === own)?.name || own : key.slice(2),
+      shipped = new Set((KIT[own] || []).map(([t]) => t)),
+      tags = list.map(x => asEntry(x).t.trim()).filter(t => t && !shipped.has(t))
+    return name && tags.length ? [{ name, tags }] : []
+  })
 
 /** What is on the day now, short enough for a prompt. Null when there is nothing. */
 export function planForAI(t: Target): Plan | null {

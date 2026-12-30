@@ -25,6 +25,8 @@ import { guessRole } from './kind.ts'
 
 /** In `guessed`: the card had words here the app could not read. */
 export const UNREAD = 'unread'
+/** In `guessed`, alone or as "unconfirmed:book": a title in the person's own words that the AI could not be sure of. */
+export const UNSURE = 'unconfirmed'
 
 export interface CardOpts {
   /** today, YYYY-MM-DD: what "today" and "tomorrow" mean */
@@ -272,10 +274,11 @@ function piece(raw: string, done: boolean): Piece | null {
         },
       }
     if (/^(?:notes?|notiz|hinweis|メモ|備考)$/.test(k)) return { set: { description: v } }
-    if (/^(?:tag|label)$/.test(k)) return { set: { tag: v } }
+    if (/^(?:tag|label)$/.test(k)) return { set: { tag: v }, field: 'tag' }
     if (/^(?:link|url)$/.test(k) && isWebLink(v)) return { set: { link: v } }
     if (/^(?:icon|emoji)$/.test(k)) return { set: { icon: v } }
-    return { set: { values: { [(KEYS[k] || k).replace(/["<>]/g, '')]: v } } }
+    const key = (KEYS[k] || k).replace(/["<>]/g, '')
+    return { set: { values: { [key]: v } }, field: key }
   }
   return null
 }
@@ -283,6 +286,9 @@ function piece(raw: string, done: boolean): Piece | null {
 // ---- lines ----
 const GUESS =
   /\s*[([（]?\s*(?:\bmy guess\b|\bguess(?:ed)?\b|\bestimated?\b|\best\.|\bgeschätzt\b|\bschätzung\b|\bvermutet\b|推測|推定|仮)\s*[)\]）]?\s*/gi
+/** "(unconfirmed)" after a title. Always in brackets, so a task may be called "Call about the unconfirmed order". */
+const UNSURE_MARK =
+  /\s*[([（]\s*(?:unconfirmed|not confirmed|to be confirmed|unbestätigt|nicht bestätigt|未確認|要確認)\s*[)\]）]\s*/gi
 const DONE = /^(?:✓|✔️?|☑️?|✅|\[x\]|\(x\)|√|済)\s*/iu,
   TODO = /^(?:☐|□|◻️?|⬜️?|○|◯|\[\s?\]|\(\s\))\s*/u,
   GONE = /^(?:✗|✘|❌|✖️?|\[-\])\s*/u,
@@ -356,7 +362,15 @@ function task(line: string, status?: PlanItem['status'], known?: CardOpts['known
     GUESS.lastIndex = 0
     return GUESS.test(s)
   }
+  const unsureIn = (s: string) => {
+    UNSURE_MARK.lastIndex = 0
+    return UNSURE_MARK.test(s)
+  }
   // what follows the name without a dot: "Reading (25 min)", "Reading, 25 min", "Dentist at 14:00", "Reading 2x25 min"
+  if (unsureIn(name)) {
+    name = name.replace(UNSURE_MARK, ' ').trim()
+    guessed.push(UNSURE)
+  }
   if (guessIn(name)) {
     name = name.replace(GUESS, ' ').trim()
     guessed.push('')
@@ -395,12 +409,15 @@ function task(line: string, status?: PlanItem['status'], known?: CardOpts['known
   for (const raw of rest) {
     const asked = /\d.*\?$/.test(raw),
       guess = asked || guessIn(raw),
+      unsure = unsureIn(raw),
       s = raw
+        .replace(UNSURE_MARK, ' ')
         .replace(GUESS, ' ')
         .replace(asked ? /\?$/ : /$^/, '')
         .trim()
     if (!s) {
       if (guess) guessed.push('')
+      if (unsure) guessed.push(UNSURE)
       continue
     }
     const read = (x: string): boolean => {
@@ -408,6 +425,8 @@ function task(line: string, status?: PlanItem['status'], known?: CardOpts['known
       if (!p) return false
       merge(it, p.set)
       if (guess && p.field) guessed.push(p.field)
+      const about = p.set.values ? Object.keys(p.set.values)[0] : p.set.tag ? 'tag' : ''
+      if (unsure) guessed.push(about ? UNSURE + ':' + about : UNSURE)
       return true
     }
     if (read(s)) continue
@@ -760,7 +779,7 @@ export const looksLikeCard = (text: string) =>
 const MATTERS = { anchor: 'main thing', keystone: 'important', steady: 'must-do', routine: 'optional' }
 const span = (m: number) => (m >= 60 && m % 60 === 0 ? m / 60 + ' h' : m + ' min')
 /** One detail can't hold the dot that separates them. */
-const plain = (s: string) =>
+export const plain = (s: string) =>
   s
     .replace(/\s*[·•|]\s*/g, ', ')
     .replace(/\s+/g, ' ')

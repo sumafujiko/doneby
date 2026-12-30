@@ -19,7 +19,7 @@ FREE TIME
 - Gaming · fills the gap
 ```
 
-Say what matters: "main thing", "important" or "optional", nothing for an ordinary must-do. The done-by time counts everything that isn't optional.
+Say what matters: "main thing", "important" or "optional", nothing for an ordinary must-do. The done-by time counts everything that isn't optional. Never guess or complete a title: keep the user's words and write "(unconfirmed)" after them.
 
 Below it, only this: tap Copy on the card, open doneby (https://sumafujiko.github.io/doneby/), then tap Paste my plan. What is already done stays done. JSON still imports and is the format for exports and backups.
 

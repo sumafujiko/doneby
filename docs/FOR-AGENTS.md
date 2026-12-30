@@ -30,6 +30,8 @@ printed in SCHEMA.md. In short:
 - **Say what matters.** `main thing`, `important` or `optional` after the length; nothing for an ordinary must-do.
   doneby's done-by time is when the last task that isn't optional ends. Free time is optional already.
 - **Never hide a guess.** Write `(guess)` after it.
+- **Never guess or complete a title.** Keep the user's words and write `(unconfirmed)` after them, unless they are exactly
+  one of the saved tags in the copied instructions or the user confirmed the exact title.
 - Use `at 14:00` only for things that must start then. doneby works out the rest.
 - When changing a plan, keep the names: ticks are matched by activity and name.
 - Leave out waking up, bedtime and breaks as tasks.

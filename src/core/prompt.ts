@@ -2,7 +2,7 @@
 // plan in plain words. It works alone, without anything about the user. Pure: the caller passes what it knows. PLAN_RULES is also printed in SCHEMA.md so it can be copied from there (tests/prompt.test.ts keeps
 // the two the same).
 import type { Module, Plan } from './format'
-import { writeCard } from './card.ts'
+import { plain, writeCard } from './card.ts'
 
 export const GUIDE_URL = 'https://github.com/sumafujiko/doneby/blob/main/SCHEMA.md'
 
@@ -57,6 +57,8 @@ Rules for the card
 - Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English.
 - Parts of the day are lines in capitals, such as MUST-DOS, WORK or FREE TIME, with "done by 18:00" if they have an end. Leave them out on a simple day.
 - "(guess)" goes right after a thing I didn't tell you. Never present a guess as something I said.
+- Titles and names (a book, game, film, course, project or person): keep my own words. Never guess one, complete it, correct it or look it up. If it isn't exactly one of my saved tags and I haven't confirmed the exact title, put "(unconfirmed)" right after it, like "book: the blue one (unconfirmed)", in the list too. A yes to the plan doesn't confirm a title.
+- If I mean one of my saved tags, write it as "tag: " and its exact words. If more than one could be meant, ask me; if I don't say, keep my words and mark them "(unconfirmed)".
 - If one thing needs another first, put it first, as its own task.
 - Leave out getting up, going to bed and breaks. doneby adds breaks itself. Never invent tasks.
 - If I already have a card below, keep its tasks, names and ticks, and change only what I ask.`
@@ -73,6 +75,8 @@ export interface PromptInfo {
   plan?: Plan | null
   /** how long things really take me: activity name and minutes */
   usual?: { name: string; minutes: number }[]
+  /** the tags I saved, per activity, newest first */
+  tags?: { name: string; tags: string[] }[]
   /** what I skipped lately, most often first */
   skipped?: string[]
 }
@@ -107,6 +111,10 @@ export function planningPrompt(p: PromptInfo) {
     (p.usual?.length
       ? '\n\nHow long they really take me, on average. Use this to see what fits; still write "open" for open ones.\n' +
         p.usual.map(u => '- ' + u.name + ': ' + u.minutes + ' min').join('\n')
+      : '') +
+    (p.tags?.length
+      ? '\n\nMy saved tags. These titles are confirmed: use their exact words, and only when I clearly mean them.\n' +
+        p.tags.map(t => '- ' + t.name + ': ' + t.tags.map(x => '"' + plain(x) + '"').join(', ')).join('\n')
       : '') +
     (p.skipped?.length
       ? '\n\nI skipped these lately, so ask before you plan them: ' + p.skipped.join(', ') + '.'

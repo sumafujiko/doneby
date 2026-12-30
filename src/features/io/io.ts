@@ -13,6 +13,7 @@ import {
   fileActivities,
   likelyTarget,
   planForAI,
+  tagsForAI,
   planningModules,
   previewImport,
   readBackup,
@@ -22,11 +23,11 @@ import {
   type Target,
 } from '../../core/exchange'
 import { isBlankDay } from '../../core/backup'
-import { UNREAD, looksLikeCard, readCard } from '../../core/card'
+import { UNREAD, UNSURE, looksLikeCard, readCard } from '../../core/card'
 import { learned } from '../../core/learn'
 import { planningPrompt, GUIDE_URL } from '../../core/prompt'
 import { readText } from '../../core/repair'
-import { sizeName, valueText } from '../../core/modules'
+import { sizeName, valueText, fieldsFor } from '../../core/modules'
 import { D, DATE, LIVE_DATE, isRep, liveDay, title, tomorrowDate, viewDate } from '../../core/plan'
 import { eventsSaved } from '../../core/events'
 import { S } from '../../core/state'
@@ -129,6 +130,7 @@ export function promptText() {
     modules: planningModules(),
     plan: planForAI(target),
     usual: usualTimes(),
+    tags: tagsForAI(),
     skipped: skippedLately(),
   })
 }
@@ -402,14 +404,32 @@ const FIELD_NAMES: Record<string, () => string> = {
   values: () => tx('details'),
   checks: () => tx('steps'),
   kind: () => tx('length'),
+  tag: () => tx('tag'),
 }
-const guessText = (all: string[]) => {
-  const g = all.filter(k => k !== UNREAD)
-  if (!g.length) return tx('please check')
-  const names = [
-    ...new Set(g.map(k => FIELD_NAMES[k.trim().toLowerCase()]?.() ?? k.replace(/^values\./, ''))),
-  ]
-  return tx('guess') + (names.some(Boolean) ? ': ' + names.filter(Boolean).join(', ') : '')
+const guessText = (all: string[], it?: Item) => {
+  const fields = it ? fieldsFor(it) : [],
+    nameOf = (k: string) => {
+      const key = k.replace(/^values\./, ''),
+        label = fields.find(f => f.key === key)?.label || key
+      return FIELD_NAMES[k.trim().toLowerCase()]?.() ?? tx(label)
+    },
+    say = (word: string, keys: string[]) => {
+      const names = [...new Set(keys.filter(Boolean).map(nameOf))]
+      return keys.length ? word + (names.length ? ': ' + names.join(', ') : '') : ''
+    },
+    unsure = all.filter(k => k.startsWith(UNSURE)),
+    g = all.filter(k => k !== UNREAD && !unsure.includes(k))
+  return (
+    [
+      say(tx('guess'), g),
+      say(
+        tx('not confirmed'),
+        unsure.map(k => k.slice(UNSURE.length + 1)),
+      ),
+    ]
+      .filter(Boolean)
+      .join(' · ') || tx('please check')
+  )
 }
 
 /** What is different about a changed task: "14:00 → 15:00, 45m → 60m". */
@@ -533,7 +553,7 @@ function row(c: Change, start?: number, fill?: number) {
     (it.ic ? esc(it.ic) + ' ' : '') +
     esc(title(it)) +
     (more.length ? '<i>' + esc(more.join(' · ')) + '</i>' : '') +
-    (c.guessed?.length ? '<i class="iGuess">' + esc(guessText(c.guessed)) + '</i>' : '') +
+    (c.guessed?.length ? '<i class="iGuess">' + esc(guessText(c.guessed, it)) + '</i>' : '') +
     '</span><b>' +
     esc(lenText(it, fill)) +
     (tag ? '<small>' + tag + '</small>' : '') +
@@ -649,7 +669,7 @@ function draw() {
       h +=
         lead(
           tx('To change a task, use the list.') +
-            (guesses ? ' <span class="iGuess">' + tx('is what your AI guessed.') + '</span>' : ''),
+            (guesses ? ' <span class="iGuess">' + tx('is guessed or not confirmed.') + '</span>' : ''),
         ) + treeHTML(p, target)
     else
       h +=

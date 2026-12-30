@@ -449,7 +449,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'as a tree': ['ツリーで', 'als Baum'],
   'as a list': ['リストで', 'als Liste'],
   'To change a task, use the list.': ['タスクを変えるにはリストで。', 'Zum Ändern in die Liste wechseln.'],
-  'is what your AI guessed.': ['はAIの推測です。', 'hat deine KI geraten.'],
+  'is guessed or not confirmed.': ['は推測か、未確認です。', 'ist geraten oder nicht bestätigt.'],
+  tag: ['タグ', 'Tag'],
+  'not confirmed': ['未確認', 'nicht bestätigt'],
   // Changing the plan in play mode
   next: ['次', 'danach'],
   'Change the plan': ['予定を変える', 'Plan ändern'],

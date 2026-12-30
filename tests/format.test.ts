@@ -13,6 +13,7 @@ const { UNREAD, readCard } = (await import('../src/core/card.ts')) as typeof imp
 const { PLAN_RULES, planningPrompt } =
   (await import('../src/core/prompt.ts')) as typeof import('../src/core/prompt')
 const M = (await import('../src/core/modules.ts')) as typeof import('../src/core/modules')
+const X = (await import('../src/core/exchange.ts')) as typeof import('../src/core/exchange')
 const { CORE_IDS, CATS, EXTRAS } =
   (await import('../src/core/content.ts')) as typeof import('../src/core/content')
 
@@ -225,6 +226,23 @@ test('the prompt carries the day, the activities and the plan so far', () => {
   ])
     assert.ok(p.includes(w), w)
   assert.ok(p.trimEnd().endsWith('My day, in my own words:'))
+})
+test('the prompt carries my saved tags as confirmed titles, without links or the ones that ship with the app', () => {
+  const tags = X.tagsForAI({
+    read: [{ t: 'Example Book', u: 'https://example.com/private' }, 'Second · Book', { t: 'Goodreads' }],
+    't:guitar': ['Scales'],
+    gym: [],
+  })
+  assert.deepEqual(tags, [
+    { name: 'Reading', tags: ['Example Book', 'Second · Book'] },
+    { name: 'guitar', tags: ['Scales'] },
+  ])
+  const p = planningPrompt({ modules: [], tags })
+  assert.ok(p.includes('- Reading: "Example Book", "Second, Book"\n- guitar: "Scales"'))
+  assert.ok(!p.includes('example.com/private'))
+  assert.ok(!planningPrompt({ modules: [], tags: [] }).includes('These titles are confirmed'))
+  for (const w of ['Never guess one, complete it', '(unconfirmed)', 'my saved tags'])
+    assert.ok(PLAN_RULES.includes(w), w)
 })
 test('the core activities exist, have a group and match SCHEMA.md', () => {
   const md = readFileSync('SCHEMA.md', 'utf8')

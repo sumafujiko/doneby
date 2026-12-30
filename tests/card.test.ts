@@ -212,3 +212,14 @@ test('a skill version footer line is read as metadata and never becomes a phanto
     ['Reading'],
   )
 })
+
+test('an unconfirmed title keeps my words and says which one it is', () => {
+  const p = read(
+    'doneby plan\n- Reading · 25 min · book: the blue one (unconfirmed)\n- Study · 25 min (guess) · tag: that course (未確認)\n- Watch the film (unconfirmed) · open\n- Call about the unconfirmed order · 10 min\n- Cooking · open · dish: curry (guess)',
+  ).plan.items
+  assert.deepEqual([p[0].values, p[0].guessed], [{ book: 'the blue one' }, ['unconfirmed:book']])
+  assert.deepEqual([p[1].tag, p[1].guessed], ['that course', ['minutes', 'unconfirmed:tag']])
+  assert.deepEqual([p[2].name, p[2].guessed], ['Watch the film', ['unconfirmed']])
+  assert.deepEqual([p[3].name, p[3].guessed], ['Call about the unconfirmed order', undefined])
+  assert.deepEqual([p[4].values, p[4].guessed], [{ dish: 'curry' }, ['dish']])
+})

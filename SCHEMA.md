@@ -44,6 +44,7 @@ FREE TIME
 | `steps: a, b`, `note: …`, `tag: …` | `checks`, `description`, `tag` |
 | `main thing`, `important`, `optional` | `priority`: `anchor`, `keystone`, `routine`. Nothing said: `steady`, a must-do |
 | `(guess)` | `guessed` |
+| `(unconfirmed)` after a title | `guessed`, as `unconfirmed:book`: my own words, not a checked title |
 
 The reader forgives other bullets, dashes and quotes, bold, `2pm`, words around the card, Japanese and German. What it
 can't read stays as a note on the task, marked *please check*. A task with no length is `open`. Pasting a changed card
@@ -352,6 +353,8 @@ Rules for the card
 - Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English.
 - Parts of the day are lines in capitals, such as MUST-DOS, WORK or FREE TIME, with "done by 18:00" if they have an end. Leave them out on a simple day.
 - "(guess)" goes right after a thing I didn't tell you. Never present a guess as something I said.
+- Titles and names (a book, game, film, course, project or person): keep my own words. Never guess one, complete it, correct it or look it up. If it isn't exactly one of my saved tags and I haven't confirmed the exact title, put "(unconfirmed)" right after it, like "book: the blue one (unconfirmed)", in the list too. A yes to the plan doesn't confirm a title.
+- If I mean one of my saved tags, write it as "tag: " and its exact words. If more than one could be meant, ask me; if I don't say, keep my words and mark them "(unconfirmed)".
 - If one thing needs another first, put it first, as its own task.
 - Leave out getting up, going to bed and breaks. doneby adds breaks itself. Never invent tasks.
 - If I already have a card below, keep its tasks, names and ticks, and change only what I ask.
