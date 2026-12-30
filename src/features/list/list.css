@@ -245,6 +245,14 @@
     color: var(--mut);
     text-align: center;
   }
+  #plo .lsHint {
+    padding: 4px 0 2px;
+  }
+  #plo li.lsSwipe {
+    position: relative;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
   #plo li.lsLift {
     position: fixed;
     z-index: 40;

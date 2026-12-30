@@ -1,7 +1,7 @@
 /* Play, first view: when you are done, what is now, what is next. Big and centred, like the done-by time. */
 @layer look {
   body.play .hero {
-    padding: 22px 0 14px;
+    padding: 14px 0 8px;
   }
   body.play .hero .wrap {
     display: flex;
@@ -34,77 +34,216 @@
     display: none;
   }
 
-  /* now */
+  /* now: Pomodoro center stage */
   body.play #now {
-    max-width: 640px;
+    max-width: 560px;
     margin-inline: auto;
   }
-  body.play .nowc.mini {
+  body.play .nowc.focusStage {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
-    padding: 22px 16px 16px;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 22px 18px 18px;
     text-align: center;
   }
-  body.play .nowc.mini > .kind {
-    flex: 1 0 100%;
+  body.play .nowc.focusStage > .kind {
     justify-content: center;
-    font-size: 13px;
+    font-size: 12px;
+    letter-spacing: 0.6px;
   }
-  body.play .nowc.mini > .mt {
-    flex: 1 0 100%;
+  body.play .nowc.focusStage > .mt,
+  body.play .nowc.readyPlay h2 {
     max-width: 100%;
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     white-space: normal;
     overflow-wrap: anywhere;
+    margin: 0;
     color: var(--ink);
     font:
-      700 clamp(30px, 8.5vw, 44px)/1.1 'Space Grotesk',
+      700 clamp(26px, 7.5vw, 38px)/1.12 'Space Grotesk',
       sans-serif;
     letter-spacing: -0.5px;
   }
-  body.play .nowc.mini > .clock {
-    flex: 0 1 auto;
-    padding: 4px 12px;
-    font-size: clamp(38px, 11vw, 52px);
-    order: 0;
+  body.play .focusClkWrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 2px 0;
   }
-  body.play .nowc.mini > button {
-    min-width: 52px;
-    min-height: 52px;
-    font-size: 14px;
-    order: 0;
-  }
-  body.play .nowc.mini > :is(.clock, #tbtn, #done, #rGo, #rPlus) {
-    order: 0;
-  }
-  body.play .nowc.mini > :is(#done, #rGo) {
-    flex: 1 0 100%;
-    min-height: 60px;
-    font-size: 18px;
-  }
-  body.play .nowc.mini > :is(#more10, #skip, .nowT) {
-    flex: 1 1 0;
-    background: none;
-    border: 1px solid var(--line);
+  body.play .nowc.focusStage .focusClk {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: min(300px, 100%);
+    min-height: 84px;
+    padding: 10px 20px 8px;
     color: var(--ink);
     font:
-      700 13px/1.1 'Space Mono',
+      900 clamp(54px, 15.5vw, 84px)/1 Doto,
+      'Space Mono',
+      monospace;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition:
+      border-color 0.14s,
+      color 0.14s;
+  }
+  body.play .nowc.focusStage .focusClk:hover,
+  body.play .nowc.focusStage .focusClk:focus-visible {
+    border-color: var(--acc);
+    outline: none;
+  }
+  body.play .nowc.focusStage .focusMeta {
+    color: var(--mut);
+    font:
+      400 12px/1.3 'Space Mono',
       monospace;
   }
-  body.play .nowc.mini > .nowT {
-    position: static;
-    margin: 0;
+  body.play .ftrack {
+    width: min(320px, 100%);
+    height: 4px;
+    background: var(--line);
+    overflow: hidden;
   }
-  body.play .nowc.mini > .nchks {
-    flex: 1 0 100%;
+  body.play .ftrack i {
+    display: block;
+    height: 100%;
+    background: var(--acc);
+    transition: width 0.4s linear;
+  }
+  body.play .focusCntRow {
+    display: flex;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  body.play .focusCntRow button {
+    min-width: 64px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      700 14px/1 'Space Mono',
+      monospace;
+  }
+  body.play .nowc.focusStage .focusMain {
+    width: 100%;
+    min-height: 58px;
+    padding: 0 20px;
+    font:
+      700 17px/1.1 'Space Mono',
+      monospace;
+  }
+  body.play .nowc.focusStage .focusMoreBtn {
+    min-width: 120px;
+    min-height: 42px;
+    padding: 0 18px;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--mut);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  body.play .nowc.focusStage .focusMoreBtn:hover,
+  body.play .nowc.focusStage .focusMoreBtn:focus-visible {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  body.play .nowc.focusStage > .nchks {
+    width: 100%;
     margin: 0;
     text-align: left;
+  }
+  .swipeHint {
+    color: var(--mut);
+    font:
+      400 11px/1.3 'Space Mono',
+      monospace;
+    letter-spacing: 0.4px;
+    text-align: center;
+    opacity: 0.85;
+  }
+  /* Focus More bottom sheet */
+  .focusSheet {
+    display: grid;
+    gap: 14px;
+  }
+  .fmHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .fmHead h4 {
+    margin: 0;
+    font:
+      700 18px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .fmHead .x {
+    min-width: 44px;
+    min-height: 44px;
+    background: none;
+    color: var(--mut);
+    font-size: 20px;
+  }
+  .fmSec {
+    display: grid;
+    gap: 6px;
+  }
+  .fmGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .fmGrid button {
+    min-height: 48px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+    text-align: center;
+  }
+  .fmGrid button:hover,
+  .fmGrid button:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .fmGrid button[aria-pressed='true'] {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .fmGrid button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  body.play .nowc.readyPlay .rpMain {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+  body.play .nowc.readyPlay .rpActs {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 2px;
   }
 
   /* next */

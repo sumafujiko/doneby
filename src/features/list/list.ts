@@ -12,6 +12,7 @@ import {
   dayFree,
   finish,
   gap,
+  isPlay,
   isRep,
   isViewingPast,
   isViewingToday,
@@ -32,6 +33,7 @@ import { isFreeTime } from '../../core/freetime'
 import { repsDoneOf } from '../../core/reps'
 import { countOf, typeOf } from '../../core/taskType'
 import { effectiveBreakMinutes } from '../../core/breaks'
+import { bindNowSwipe, swipeHintSeen } from '../now/swipeDone'
 import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
 import { openGap, openLeaf } from '../sheets/sheet'
 import { markDone, repDone, stopTimer, undo } from '../spine/actions'
@@ -96,6 +98,7 @@ export function renderPlist() {
     const dn = it.status === 'done',
       isNow = today && !!d.startedAt && c?.id === it.id,
       isFree = !dn && isFreeTime(it),
+      canSwipe = isPlay() && today && !dn && !isFree,
       name = title(it),
       at = dn ? it.doneAt : (it.at ?? p.map[it.id]),
       prev = vis[ix - 1],
@@ -156,6 +159,7 @@ export function renderPlist() {
       '" class="ls' +
       (dn ? ' dn' : '') +
       (isNow ? ' cur' : '') +
+      (canSwipe ? ' lsSwipe' : '') +
       (!dn && typeof it.at === 'number' ? ' fx' : '') +
       '">' +
       (today && !isFree
@@ -184,7 +188,13 @@ export function renderPlist() {
       '</time></button></li>'
     )
   }
-  const h = vis.map(row).join('') || '<li class="lsNone">' + tx('Nothing on the plan yet.') + '</li>'
+  const showSwipeHint =
+    isPlay() && today && !swipeHintSeen() && vis.some(i => i.status !== 'done' && !isFreeTime(i))
+  const hintRow = showSwipeHint
+    ? '<li class="lsHint swipeHint" aria-hidden="true">← ' + esc(tx('Swipe task to finish')) + ' →</li>'
+    : ''
+  const h =
+    hintRow + (vis.map(row).join('') || '<li class="lsNone">' + tx('Nothing on the plan yet.') + '</li>')
   const endTxt = ($('capEt').textContent || '').trim()
   const hasEnd = /^\d{2}:\d{2}$/.test(endTxt)
   const ft =
@@ -248,6 +258,10 @@ export function renderPlist() {
       if (k) k.onclick = () => tick(it, li)
       b.onclick = () => openRow(it)
       if (pastDay || it.status === 'done') return
+      if (isPlay() && today && !isFreeTime(it)) {
+        bindNowSwipe(li, it, () => tick(it, li))
+        return
+      }
       b.onkeydown = e => {
         if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
         e.preventDefault()

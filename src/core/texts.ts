@@ -2393,6 +2393,18 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '完了した日の記録がここにカレンダーで表示されます。',
     'Erledigte Tage erscheinen hier im Kalender.',
   ],
+  // Play Focus
+  'Swipe task to finish': ['タスクをスワイプで完了', 'Aufgabe zum Abschließen wischen'],
+  'Tap timer to pause': ['タイマーをタップで一時停止', 'Tippen zum Pausieren'],
+  'Tap timer to start': ['タイマーをタップで開始', 'Tippen zum Starten'],
+  'Tap timer to resume': ['タイマーをタップで再開', 'Tippen zum Fortsetzen'],
+  Overtime: ['時間超過', 'Überzeit'],
+  Task: ['タスク', 'Aufgabe'],
+  Plan: ['予定', 'Plan'],
+  'Full timer dial': ['ダイヤルタイマー', 'Vollansicht-Timer'],
+  'Compact focus': ['コンパクト表示', 'Kompaktansicht'],
+  On: ['オン', 'Ein'],
+  Off: ['オフ', 'Aus'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

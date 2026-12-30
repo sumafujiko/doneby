@@ -1,18 +1,29 @@
 // Play-mode tree leaf 3D physical green swipe-to-complete across the spine.
 // On the two-sided tree, swiping leans and physically flips the card over the spine like a 3D page turn
 // with emerald confirmation green gradient & pixel sparks; on phones, slides with a crisp green flash.
-import { isWide } from '../spine/dom'
+import { isWide, suppressNextClick } from '../spine/dom'
 import type { Item, Side } from '../../core/types'
 import { langId, tr } from '../../core/i18n'
 import { isPlay, isRep } from '../../core/plan'
 import { repsDoneOf } from '../../core/reps'
 import { S } from '../../core/state'
+import { readKey, writeKey } from '../../core/store'
 import { autoSideId, completedFlipSide } from '../../core/timeline'
 import { $ } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { ease, quick } from '../spine/motion'
 import { gust } from '../spine/swipe'
 import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
+
+const SWIPE_HINT_KEY = 'dp-swipe-hint-seen'
+/** Whether the user has completed at least one swipe on a task (hides the first-time hint). */
+export const swipeHintSeen = (): boolean => readKey(SWIPE_HINT_KEY) === '1'
+/** Mark the swipe hint as seen and remove any visible hint badges immediately. */
+export function markSwipeHintSeen(): void {
+  if (swipeHintSeen()) return
+  writeKey(SWIPE_HINT_KEY, '1')
+  document.querySelectorAll('.swipeHint').forEach(el => el.remove())
+}
 
 export type SwipeLeaf = {
   /** The tree the leaf hangs in: its middle is the spine the leaf turns over. */
@@ -77,7 +88,8 @@ export function bindSwipe(el: HTMLElement, r: HTMLElement, leaf: SwipeLeaf) {
     if (!leaf.can() || r.dataset.turning) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     if (!e.isPrimary && e.pointerType !== 'mouse') return
-    if ((e.target as HTMLElement).closest('button:not(.hd), a, input, select')) return
+    if ((e.target as HTMLElement).closest('button:not(.hd):not(.lsB):not(.focusClk), a, input, select'))
+      return
 
     const x0 = e.clientX,
       y0 = e.clientY,
@@ -229,9 +241,12 @@ export function bindSwipe(el: HTMLElement, r: HTMLElement, leaf: SwipeLeaf) {
 
     const onUp = (ev: PointerEvent) => {
       if (ev.pointerId !== pid) return
+      const wasActive = active
       const commit = active && ready
+      if (wasActive) suppressNextClick()
       if (!commit) return cleanup(true)
       detachListeners()
+      markSwipeHintSeen()
       const finish = leaf.commit()
       if (S.RM) {
         if (completesCard) leaf.setSide(targetSide)

@@ -24,7 +24,7 @@ import {
   finish,
 } from '../../core/plan'
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
-import { countsUp } from '../../core/kind'
+import { countsUp, isOptional } from '../../core/kind'
 import { gapsOf } from '../../core/events'
 import { daySessions } from '../../core/learn'
 import { S } from '../../core/state'
@@ -41,7 +41,8 @@ import { checksDone, hasChecks, toggleCheck } from '../../core/checklist'
 import { autoTimer, render } from '../render'
 import { openAdd } from '../sheets/add'
 import { openStarter } from '../sheets/starter'
-import { openSkip } from '../sheets/sheet'
+import { box, closeSheet, openSheet, openSkip } from '../sheets/sheet'
+import { openPomodoro } from '../pomodoro/pomodoro'
 import { curLang, t, tx } from '../settings/lang'
 import { wakeTap } from '../spine/caps'
 import { setMode } from '../spine/mode'
@@ -53,9 +54,20 @@ import { TYPE_META, counterOf } from '../taskMeta'
 import { DIAL_TICKS_SVG, bindRing, setTicks } from './dial'
 import { rearmRestAfterAdjust, rearmTimerForDuration, syncTabTitle } from './alerts'
 import { bindChoices, choicesHTML, momentNow, syncEndBar } from './ending'
-import { adjustHTML, adjustKey, bindAdjust, moreTime, paintNext } from './adjust'
+import {
+  adjustHTML,
+  adjustKey,
+  adjustable,
+  bindAdjust,
+  moreTime,
+  openBehind,
+  paintNext,
+  runAdjust,
+  type AdjustAction,
+} from './adjust'
+import { notifyOn, toggleNotify } from './notify'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
-import { bindNowSwipe } from './swipeDone'
+import { bindNowSwipe, swipeHintSeen } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from './undoDone'
 
 export { setTicks }
@@ -80,6 +92,174 @@ function fitScan(el: HTMLElement) {
 const i0 = (c: Item) => info(c).t + '|' + valueText(c) + '|' + (tagOf(S.set.tags, c)?.t || '')
 const restPct = (r: RestState, rem: number) =>
   Math.max(0, Math.min(100, (1 - Math.max(0, rem) / (r.minutes * 60000 || 1)) * 100))
+const focusPct = (c: Item, own: boolean) =>
+  own ? Math.max(0, Math.min(100, (elapsed() / (c.m * 60000 || 1)) * 100)) : 0
+
+/** One-tap bottom sheet holding all secondary Play Focus actions so the main stage stays calm. */
+function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
+  const d = D(),
+    started = !!d.startedAt,
+    resting = !!opts?.resting && !!S.rest,
+    isR = !!(c && isRep(c)),
+    tp = c ? typeOf(c) : 'timer',
+    isTimed = !!c && tp !== 'counter' && !(tp === 'tick' && !countsUp(c)),
+    own = !!(c && S.timer && S.timer.id === tid(c)),
+    running = own && !!S.timer!.run,
+    next = started ? adjustable()[1] : undefined,
+    optNow = !!(c && isOptional(c, d.blocks)),
+    optNext = !!(next && isOptional(next, d.blocks)),
+    notOn = notifyOn()
+
+  const head = c ? (c.ic ? esc(c.ic) + ' ' : '') + esc(info(c).t) : esc(tx('More actions'))
+
+  const timerBtns = resting
+    ? '<button type="button" id="fmRestPlus">+' +
+      esc(tx('{n} min', { n: 1 })) +
+      ' · ' +
+      esc(tx('Rest')) +
+      '</button><button type="button" id="fmRestSkip">' +
+      esc(tx('End rest, start later')) +
+      '</button><button type="button" id="fmDial">' +
+      esc(tx(full() ? 'Compact focus' : 'Full timer dial')) +
+      '</button><button type="button" id="fmPomo">' +
+      esc(tx('Pomodoro')) +
+      '</button>'
+    : started && c
+      ? (isTimed
+          ? '<button type="button" id="fmTimer">' +
+            (running ? '❚❚ ' + esc(t('pauseTimer')) : '▶ ' + esc(own ? t('resumeTimer') : t('startTimer'))) +
+            '</button><button type="button" id="fmMore">' +
+            esc(tx('+{n} min', { n: isR ? 5 : 10 })) +
+            '</button>'
+          : '') +
+        '<button type="button" id="fmDial">' +
+        esc(tx(full() ? 'Compact focus' : 'Full timer dial')) +
+        '</button><button type="button" id="fmPomo">' +
+        esc(tx('Pomodoro')) +
+        '</button>'
+      : '<button type="button" id="fmPomo">' + esc(tx('Pomodoro')) + '</button>'
+
+  const taskBtns =
+    started && c
+      ? '<div class="fmSec"><div class="lab">' +
+        esc(tx('Task')) +
+        '</div><div class="fmGrid">' +
+        '<button type="button" id="fmSkip">' +
+        esc(isR && c.repsDone ? t('stopHere') : t('skipBtn')) +
+        '</button><button type="button" id="fmLater">' +
+        esc(tx('Later')) +
+        '</button><button type="button" id="fmOpt">' +
+        esc(optNow ? tx('Must-do') : tx('Optional')) +
+        '</button><button type="button" id="fmBehind">' +
+        esc(tx('I’m behind')) +
+        '</button><button type="button" id="fmAdd">' +
+        esc(t('addNext')) +
+        '</button></div></div>'
+      : ''
+
+  const nextSec = next
+    ? '<div class="fmSec"><div class="lab">' +
+      esc(tx('next')) +
+      ' · ' +
+      (next.ic ? esc(next.ic) + ' ' : '') +
+      esc(title(next)) +
+      '</div><div class="fmGrid">' +
+      '<button type="button" data-na="more">' +
+      esc(tx('+{n} min', { n: isRep(next) ? 5 : 10 })) +
+      '</button><button type="button" data-na="later">' +
+      esc(tx('Later')) +
+      '</button><button type="button" data-na="skip">' +
+      esc(tx('Skip today')) +
+      '</button><button type="button" data-na="opt">' +
+      esc(optNext ? tx('Must-do') : tx('Optional')) +
+      '</button></div></div>'
+    : ''
+
+  const planBtns =
+    '<div class="fmSec"><div class="lab">' +
+    esc(tx('Plan')) +
+    '</div><div class="fmGrid">' +
+    '<button type="button" id="fmNotify" aria-pressed="' +
+    notOn +
+    '">' +
+    esc(tx('Notification')) +
+    ' · <b>' +
+    esc(tx(notOn ? 'On' : 'Off')) +
+    '</b></button>' +
+    (!started && S.set.wake !== false
+      ? '<button type="button" id="fmWake">' + esc(tx('Wake-up time')) + '</button>'
+      : '') +
+    '<button type="button" id="fmEdit">' +
+    esc(t('editPlan')) +
+    '</button></div></div>'
+
+  box.innerHTML =
+    '<div class="focusSheet">' +
+    '<div class="fmHead"><h4>' +
+    head +
+    '</h4><button type="button" class="x" id="fmClose" aria-label="' +
+    esc(tx('Close')) +
+    '">×</button></div>' +
+    (c ? kit(c) : '') +
+    '<div class="fmSec"><div class="lab">' +
+    esc(tx('Timer')) +
+    '</div><div class="fmGrid">' +
+    timerBtns +
+    '</div></div>' +
+    taskBtns +
+    nextSec +
+    planBtns +
+    '</div>'
+
+  openSheet()
+  if (c) bindKit(box, c)
+  $('fmClose').onclick = closeSheet
+  const runAfter = (fn: () => void) => () => {
+    closeSheet()
+    fn()
+  }
+  const restPlus = document.getElementById('fmRestPlus')
+  if (restPlus) restPlus.onclick = runAfter(longerRest)
+  const restSkip = document.getElementById('fmRestSkip')
+  if (restSkip) restSkip.onclick = runAfter(() => dismissRest(false))
+  const tBtn = document.getElementById('fmTimer')
+  if (tBtn) tBtn.onclick = runAfter(toggleTimer)
+  const mBtn = document.getElementById('fmMore')
+  if (mBtn && c) mBtn.onclick = runAfter(() => moreTime(c))
+  const dBtn = document.getElementById('fmDial')
+  if (dBtn) dBtn.onclick = runAfter(toggleNow)
+  const pBtn = document.getElementById('fmPomo')
+  if (pBtn) pBtn.onclick = runAfter(openPomodoro)
+  const sBtn = document.getElementById('fmSkip')
+  if (sBtn) sBtn.onclick = runAfter(openSkip)
+  const lBtn = document.getElementById('fmLater')
+  if (lBtn && c) lBtn.onclick = runAfter(() => runAdjust('later', c))
+  const oBtn = document.getElementById('fmOpt')
+  if (oBtn && c) oBtn.onclick = runAfter(() => runAdjust('opt', c))
+  const bBtn = document.getElementById('fmBehind')
+  if (bBtn) bBtn.onclick = openBehind
+  const aBtn = document.getElementById('fmAdd')
+  if (aBtn && c) aBtn.onclick = runAfter(() => openAdd(spontaneousAfterId(D().items, c.id)))
+  const nBtn = document.getElementById('fmNotify')
+  if (nBtn)
+    nBtn.onclick = () => {
+      void toggleNotify().then(() => {
+        const on = notifyOn()
+        nBtn.setAttribute('aria-pressed', String(on))
+        const b = nBtn.querySelector('b')
+        if (b) b.textContent = tx(on ? 'On' : 'Off')
+      })
+    }
+  const wBtn = document.getElementById('fmWake')
+  if (wBtn) wBtn.onclick = runAfter(wakeTap)
+  const eBtn = document.getElementById('fmEdit')
+  if (eBtn) eBtn.onclick = runAfter(() => setMode('edit'))
+  if (next) {
+    box.querySelectorAll<HTMLButtonElement>('[data-na]').forEach(btn => {
+      btn.onclick = runAfter(() => runAdjust(btn.dataset.na as AdjustAction, next))
+    })
+  }
+}
 
 function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   const vd = viewDate()
@@ -167,6 +347,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     (play ? '|play|' + adjustKey() : '|edit') +
     '|' +
     curLang() +
+    (swipeHintSeen() ? '|sh1' : '|sh0') +
     (full() ? '|open' : '|mini')
   )
 }
@@ -347,6 +528,40 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
   const restTitle = tx(r.kind === 'rep' ? 'Rest' : bDef?.name || 'Break').toUpperCase()
   // the rest is one compact line too, like the NOW line: kind, what's next, countdown, Go and Skip
   if (!full()) {
+    const play = isPlay()
+    if (play) {
+      el.innerHTML =
+        '<div class="card nowc mini resting focusStage' +
+        (over ? ' over' : '') +
+        '"><span class="crn"></span><span class="kind">&gt; ' +
+        (r.waiting ? tx('What next?') : over ? tx('READY') : restTitle) +
+        '</span><b class="mt">' +
+        (r.kind === 'rep'
+          ? tx(c.reps ? 'set {n}/{m}' : 'round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn })
+          : tx('next:') + ' ') +
+        (r.kind === 'rep' ? '' : (c.ic ? esc(c.ic) + ' ' : '') + esc(i.t)) +
+        '</b><div class="focusClkWrap"><span class="clock focusClk" id="rclock">' +
+        fmt(rRem) +
+        '</span><div class="ftrack"><i id="rbar" style="width:' +
+        pct.toFixed(1) +
+        '%"></i></div></div>' +
+        (ask
+          ? '<div class="acts endActs">' + acts + '</div>'
+          : '<button class="p focusMain" id="rGo" aria-label="' +
+            goLbl.replace('▶ ', '') +
+            '">▶ ' +
+            (r.kind === 'rep'
+              ? tx(c.reps ? 'Start set {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
+              : tx('Start {name}', { name: esc(i.t) })) +
+            '</button>') +
+        '<button type="button" class="focusMoreBtn" id="focusMore" aria-haspopup="dialog">⋯ ' +
+        esc(tx('more')) +
+        '</button></div>'
+      bindChoices(el)
+      if ($('rGo')) $('rGo').onclick = () => dismissRest(true)
+      $('focusMore').onclick = () => openFocusMenu(c, { resting: true })
+      return
+    }
     el.innerHTML =
       '<div class="card nowc mini resting' +
       (over ? ' over' : '') +
@@ -460,7 +675,115 @@ function renderMiniNow(
     isCnt = tp === 'counter',
     isTick = tp === 'tick' && !countsUp(c),
     rn = rounds(c).n,
-    cnt = isCnt ? counterOf(c) : null
+    cnt = isCnt ? counterOf(c) : null,
+    play = isPlay()
+  const finish = () => {
+    const snap = snapshotForUndo(c)
+    if (isR) repDone(c)
+    else markDone(c)
+    showPlayDoneUndo(c, snap)
+  }
+
+  if (play) {
+    const over = own && !countsUp(c) && rem <= 0
+    const pct = isCnt && cnt ? cnt.pct : focusPct(c, own)
+    const timerMeta = over
+      ? tx('Overtime')
+      : running
+        ? tx('Tap timer to pause')
+        : own
+          ? tx('Tap timer to resume')
+          : tx('Tap timer to start')
+    const centerBlock =
+      isCnt && cnt
+        ? '<div class="focusClkWrap">' +
+          '<div class="clock focusClk" id="clock">' +
+          cnt.count +
+          ' / ' +
+          cnt.goal +
+          '</div>' +
+          (cnt.unit ? '<div class="focusMeta">' + esc(cnt.unit) + '</div>' : '') +
+          '<div class="ftrack"><i id="fbar" style="width:' +
+          pct.toFixed(1) +
+          '%"></i></div>' +
+          '<div class="focusCntRow"><button type="button" id="nowCnt1" aria-label="' +
+          tx('Plus 1') +
+          '">+1</button><button type="button" id="nowCnt5" aria-label="' +
+          tx('Plus 5') +
+          '">+5</button></div>' +
+          '</div>'
+        : isTick
+          ? '<div class="focusClkWrap"><div class="clock focusClk focusTick" id="clock">' +
+            TYPE_META.tick.mark +
+            '</div></div>'
+          : '<div class="focusClkWrap">' +
+            '<button type="button" class="clock focusClk" id="clock" aria-label="' +
+            esc(tx(running ? 'Pause the timer' : own ? 'Resume the timer' : 'Start the timer')) +
+            '">' +
+            fmt(rem) +
+            '</button>' +
+            '<div class="focusMeta">' +
+            (running ? '▶ ' : own ? '❚❚ ' : '') +
+            esc(timerMeta) +
+            '</div>' +
+            '<div class="ftrack"><i id="fbar" style="width:' +
+            pct.toFixed(1) +
+            '%"></i></div>' +
+            '</div>'
+
+    el.innerHTML =
+      '<div class="card nowc mini focusStage' +
+      (running ? ' running' : '') +
+      (over ? ' over' : '') +
+      '" data-type="' +
+      tp +
+      '"><span class="crn"></span><span class="kind">&gt; ' +
+      t('nowRoot').toUpperCase() +
+      (isR
+        ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps
+        : rn > 1
+          ? ' · ' + (roundsDone(c) + 1) + '/' + rn
+          : isCnt && cnt
+            ? ' · ' + cnt.count + '/' + cnt.goal + (cnt.unit ? ' ' + esc(cnt.unit) : '')
+            : hasC
+              ? ' · ' + checksDone(c) + '/' + c.checks!.length
+              : '') +
+      '</span><b class="mt">' +
+      (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
+      esc(i.t) +
+      '</b>' +
+      centerBlock +
+      (hasC ? nowChecksHTML(c) : '') +
+      '<button type="button" class="p focusMain" id="done">' +
+      (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
+      '</button>' +
+      '<button type="button" class="focusMoreBtn" id="focusMore" aria-haspopup="dialog">⋯ ' +
+      esc(tx('more')) +
+      '</button>' +
+      (swipeHintSeen()
+        ? ''
+        : '<div class="swipeHint" aria-hidden="true">← ' + esc(tx('Swipe task to finish')) + ' →</div>') +
+      '</div>'
+
+    $('done').onclick = finish
+    const clk = document.getElementById('clock')
+    if (clk && clk.tagName === 'BUTTON') clk.onclick = toggleTimer
+    $('focusMore').onclick = () => openFocusMenu(c)
+    el.querySelectorAll<HTMLElement>('.nchk').forEach(b => (b.onclick = () => tickStep(c, +b.dataset.ci!)))
+    const stepCnt = (delta: number) => {
+      const res = addCount(c, delta)
+      if (res === 'completed') return finish()
+      save()
+      render()
+    }
+    const c1 = document.getElementById('nowCnt1')
+    const c5 = document.getElementById('nowCnt5')
+    if (c1) c1.onclick = () => stepCnt(1)
+    if (c5) c5.onclick = () => stepCnt(5)
+    bindNowSwipe(q('.nowc', el), c, finish)
+    return
+  }
+
   el.innerHTML =
     '<div class="card nowc mini' +
     (running ? ' running' : '') +
@@ -499,33 +822,11 @@ function renderMiniNow(
     '<button class="p" id="done">' +
     (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
     '</button>' +
-    (isPlay()
-      ? (hasC ? nowChecksHTML(c) : '') +
-        '<button type="button" id="more10">' +
-        tx('+{n} min', { n: isR ? 5 : 10 }) +
-        '</button><button type="button" id="skip">' +
-        (isR && c.repsDone ? t('stopHere') : t('skipBtn')) +
-        '</button>'
-      : '') +
     '<button class="nowT" id="nowT" aria-expanded="false" aria-label="' +
     tx('Show the full card') +
-    '">' +
-    (isPlay() ? tx('more') : '▾') +
-    '</button></div>'
-  if (isPlay()) {
-    $('more10').onclick = () => moreTime(c)
-    $('skip').onclick = openSkip
-    el.querySelectorAll<HTMLElement>('.nchk').forEach(b => (b.onclick = () => tickStep(c, +b.dataset.ci!)))
-  }
-  const finish = () => {
-    const snap = snapshotForUndo(c)
-    if (isR) repDone(c)
-    else markDone(c)
-    showPlayDoneUndo(c, snap)
-  }
+    '">▾</button></div>'
   $('done').onclick = finish
   bindKit(el, c)
-  if (isPlay()) bindNowSwipe(q('.nowc', el), c, finish)
   const tb = document.getElementById('tbtn')
   if (tb) tb.onclick = toggleTimer
   const stepCnt = (delta: number) => {
@@ -820,7 +1121,7 @@ export function renderNow() {
       const fi = info(first),
         p = project()
       el.innerHTML =
-        '<div class="card nowc readyPlay" role="region" aria-label="' +
+        '<div class="card nowc readyPlay focusStage" role="region" aria-label="' +
         tx('Ready to start your day') +
         '">' +
         '<span class="crn"></span>' +
@@ -832,23 +1133,21 @@ export function renderNow() {
         (first.ic ? '<span class="ic">' + esc(first.ic) + '</span> ' : '') +
         esc(fi.t) +
         '</h2>' +
-        '<p class="det">' +
+        '<div class="focusClkWrap"><div class="clock focusClk">' +
+        fmt(first.m * 60000) +
+        '</div><div class="focusMeta">' +
         tx(td.length === 1 ? '{n} task' : '{n} tasks', { n: td.length }) +
         ' · ' +
         tx('done by {t} if you start now', { t: hm(finish(p).tasks) }) +
-        '</p></div>' +
+        '</div></div></div>' +
         '<div class="rpActs">' +
-        '<button type="button" class="p" id="startDayBtn">▶ ' +
+        '<button type="button" class="p focusMain" id="startDayBtn">▶ ' +
         tx('Start {name}', { name: esc(fi.t) }) +
         '</button>' +
-        (S.set.wake === false
-          ? ''
-          : '<button type="button" class="rpSubBtn" id="startWakeBtn">' + tx('Wake-up time') + '</button>') +
-        '<button type="button" class="rpSubBtn" id="pEdit">' +
-        esc(t('editPlan')) +
+        '<button type="button" class="focusMoreBtn" id="focusMore" aria-haspopup="dialog">⋯ ' +
+        esc(tx('more')) +
         '</button>' +
         '</div>' +
-        kit(first) +
         '</div>'
       $('startDayBtn').onclick = () => {
         unlockAudio()
@@ -856,10 +1155,7 @@ export function renderNow() {
         autoTimer()
         render()
       }
-      bindKit(el, first)
-      const wb = document.getElementById('startWakeBtn')
-      if (wb) wb.onclick = wakeTap
-      $('pEdit').onclick = () => setMode('edit')
+      $('focusMore').onclick = () => openFocusMenu(first)
       return
     }
     el.innerHTML = td.length ? '<p class="hint pre">' + esc(t('tapPlayHint')) + '</p>' : ''
@@ -990,6 +1286,18 @@ function bindKit(el: HTMLElement, c: Item) {
     }
   })
 }
+/** Live 1-second update for the Play Focus progress bar. */
+export function tickNow() {
+  if (!isViewingToday() || !isPlay() || S.rest) return
+  const c = cur()
+  if (!c) return
+  const bar = document.getElementById('fbar')
+  if (!bar) return
+  const own = !!(S.timer && S.timer.id === tid(c))
+  if (typeOf(c) === 'counter') return
+  bar.style.width = focusPct(c, own).toFixed(1) + '%'
+}
+
 /** Live 1-second update for an active Play-mode rest countdown. Plays one soft chime at 00:00, never auto-starts. */
 export function tickRest() {
   if (!isViewingToday() || !isPlay() || !S.rest) return

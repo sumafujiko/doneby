@@ -186,7 +186,7 @@ function ghost(name: string | null, dx = 0) {
 
 /** Things that use a sideways finger themselves. */
 const OWN =
-  '.it, .nowc, .ringbox, .sheet, .tpop, .pop, .bub, .dayNavBanner, .undoToast, input, textarea, select, [data-noswipe], .h, .rsz'
+  '.it, .nowc, .lsSwipe, .ringbox, .sheet, .tpop, .pop, .bub, .dayNavBanner, .undoToast, input, textarea, select, [data-noswipe], .h, .rsz'
 function ownsSwipe(target: EventTarget | null) {
   const el = asElement(target)
   if (!el || el.closest(OWN)) return true

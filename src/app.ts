@@ -36,7 +36,7 @@ import { bedTap, playCapSprite, syncCapSprites, wakeTap } from './features/spine
 import { logCup, openCafePick, renderCoffee } from './features/coffee/coffee'
 import { bindBrandMenu, renderHead } from './features/head/head'
 import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/notes/notes'
-import { fmt, renderNow, setTicks, tickRest } from './features/now/now'
+import { fmt, renderNow, setTicks, tickNow, tickRest } from './features/now/now'
 import { paintNext } from './features/now/adjust'
 import { checkAlertsAndTitle, initAlerts, setAlertRenderHook } from './features/now/alerts'
 import { initPad } from './features/pad/pad'
@@ -128,6 +128,7 @@ setInterval(() => {
       if (card) card.classList.toggle('over', rem <= 0)
     }
   }
+  tickNow()
   tickRest()
   checkAlertsAndTitle()
   renderHead()

@@ -9,7 +9,6 @@ import {
   cur,
   elapsed,
   finishIf,
-  gap,
   inRep,
   isRep,
   liveDay,
@@ -42,8 +41,6 @@ export const adjustKey = () =>
     .map(i => [i.id, title(i), i.ic, leafRarity(i), i.kind].join(':'))
     .join('|')
 
-/** The buttons for the task going on and the next one are shown. */
-let open = false
 /** When the next task starts moves with the clock, without drawing the card again. */
 export function paintNext() {
   const el = document.getElementById('nextT'),
@@ -54,78 +51,25 @@ export function paintNext() {
 /** "+10 min" for one task, with its undo. */
 export const moreTime = (it: Item) => ACTIONS.more(it)
 
-const row = (it: Item, now: boolean) => {
-  const opt = isOptional(it, D().blocks),
-    b = (a: string, text: string, label: string) =>
-      '<button type="button" data-a="' +
-      a +
-      '" aria-label="' +
-      esc(label + ': ' + title(it)) +
-      '">' +
-      esc(text) +
-      '</button>'
-  return (
-    '<div class="paRow"' +
-    (open ? '' : ' hidden') +
-    ' data-id="' +
-    esc(it.id) +
-    '" style="--tier:' +
-    rarityDef(leafRarity(it)).color +
-    '"><span class="paN"><i></i><small>' +
-    esc(tx(now ? 'now' : 'next')) +
-    '</small> <b>' +
-    esc(title(it)) +
-    '</b></span><span class="paB">' +
-    b('more', tx('+{n} min', { n: isRep(it) ? 5 : 10 }), tx('More time')) +
-    b('later', tx('Later'), tx('Move later')) +
-    b('skip', tx('Skip today'), tx('Skip today')) +
-    b('opt', opt ? tx('Must-do') : tx('Optional'), opt ? tx('Make it a must-do') : tx('Make it optional')) +
-    '</span></div>'
-  )
-}
+/** Run a plan-adjust action (more / later / skip / opt) on an open task, with undo. */
+export type AdjustAction = keyof typeof ACTIONS
+export const runAdjust = (action: AdjustAction, it: Item) => ACTIONS[action](it)
 
 export const adjustHTML = () => {
   const l = adjustable()
-  if (!l.length) return ''
+  if (!l[1]) return ''
   return (
-    (l[1]
-      ? '<p class="dirNext"><small>' +
-        esc(tx('next')) +
-        ' <span id="nextT"></span></small><b>' +
-        (l[1].ic ? esc(l[1].ic) + ' ' : '') +
-        esc(title(l[1])) +
-        '</b></p>'
-      : '') +
-    '<div class="padj" role="group" aria-label="' +
-    esc(tx('Change the plan')) +
-    '">' +
-    l.map((it, k) => row(it, !k)).join('') +
-    '<div class="paActs"><button type="button" id="paOpen" aria-expanded="' +
-    open +
-    '">' +
-    esc(tx('Change the plan')) +
-    '</button><button type="button" id="behind">' +
-    esc(tx('I’m behind')) +
-    '</button></div></div>'
+    '<p class="dirNext"><small>' +
+    esc(tx('next')) +
+    ' <span id="nextT"></span></small><b>' +
+    (l[1].ic ? esc(l[1].ic) + ' ' : '') +
+    esc(title(l[1])) +
+    '</b></p>'
   )
 }
 
-export function bindAdjust(el: HTMLElement) {
-  el.querySelectorAll<HTMLButtonElement>('.paRow button').forEach(b => {
-    b.onclick = () => {
-      const it = D().items.find(i => i.id === b.closest<HTMLElement>('.paRow')!.dataset.id)
-      if (it && it.status === 'todo') ACTIONS[b.dataset.a as keyof typeof ACTIONS](it)
-    }
-  })
-  const h = document.getElementById('behind')
-  if (h) h.onclick = openBehind
-  const o = document.getElementById('paOpen')
-  if (o)
-    o.onclick = () => {
-      open = !open
-      o.setAttribute('aria-expanded', String(open))
-      el.querySelectorAll<HTMLElement>('.paRow').forEach(r => (r.hidden = !open))
-    }
+export function bindAdjust(_el: HTMLElement) {
+  // Plan adjustment controls now live inside the one-tap Focus More sheet.
 }
 
 // ---- one change, with its undo ----

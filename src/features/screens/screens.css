@@ -187,7 +187,7 @@
   body[data-scr='stats'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   body[data-scr='inventory'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   body[data-scr='edit'][data-sub='list'] :is(#now, .playTools, #capS, #preWake),
-  body[data-scr='play'][data-sub='focus'] :is(.planSec),
+  body[data-scr='play'][data-sub='focus'] :is(.planSec, .playTools),
   body[data-scr='play'][data-sub='list'] :is(#now, .playTools, .planDayBar, .planActs, #capS, #preWake),
   body[data-scr='edit']:not(.previewing) .playTools,
   body.play .planDayBar {
