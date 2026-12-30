@@ -5,6 +5,7 @@ import { paintNotify } from '../now/notify'
 import { LIVE_DATE, hasPlan, isPlay, isViewingToday, viewDate } from '../../core/plan'
 import { S, isListTab, type EditTab, type PlayTab, type Screen } from '../../core/state'
 import { $ } from '../../core/util'
+import { slideIn } from '../../fx/slide'
 import { syncBack } from '../backGesture'
 import { hideInventory, showInventory } from '../inventory/inventory'
 import { render } from '../render'
@@ -105,6 +106,7 @@ function paintSubTabs(scr: Screen) {
 /** Switch sub-tab inside Edit (Tree or List). */
 export function setEditTab(tab: EditTab) {
   if (S.screen === 'edit' && S.editTab === tab) return
+  const dir: -1 | 1 = S.screen === 'edit' ? (tab === 'list' ? 1 : -1) : -1
   if (isListTab()) listY = scrollY
   closePopover(false)
   S.screen = 'edit'
@@ -112,21 +114,25 @@ export function setEditTab(tab: EditTab) {
   S.rowCache.clear()
   render()
   if (tab === 'list') scrollTo(0, listY)
+  slideIn(tab === 'list' ? $('plist') : document.querySelector<HTMLElement>('.planSec'), dir)
   syncBack()
 }
 
 /** Switch sub-tab inside Play (Focus or List). */
 export function setPlayTab(tab: PlayTab) {
   if (S.screen === 'play' && S.playTab === tab) return
+  const prevIdx = viewAt()
   if (isListTab()) listY = scrollY
   closePopover(false)
   if (S.drafting) exitDraft()
   if (!isViewingToday()) goToToday()
   S.screen = 'play'
   S.playTab = tab
+  const dir: -1 | 1 = viewAt() >= prevIdx ? 1 : -1
   S.rowCache.clear()
   render()
   scrollTo(0, tab === 'list' ? listY : 0)
+  slideIn(tab === 'list' ? $('plist') : $('now'), dir)
   syncBack()
 }
 
@@ -174,9 +180,12 @@ export function paintScreen() {
 const ink = (n: number) => $('scrTabs').style.setProperty('--tab', String(n))
 
 function swap(to: Screen) {
+  const prevIdx = at()
   if (isListTab()) listY = scrollY
   closePopover(false)
   S.screen = to
+  const nextIdx = at()
+  const dir: -1 | 0 | 1 = nextIdx > prevIdx ? 1 : nextIdx < prevIdx ? -1 : 0
   S.rowCache.clear()
   if (to === 'play') {
     if (S.drafting) exitDraft()
@@ -185,6 +194,19 @@ function swap(to: Screen) {
   render()
   if (to === 'play' || to === 'stats' || to === 'inventory' || to === 'settings') scrollTo(0, 0)
   if (isListTab()) scrollTo(0, listY)
+  const target =
+    to === 'inventory'
+      ? document.getElementById('inventory')
+      : to === 'stats'
+        ? document.getElementById('stats')
+        : to === 'settings'
+          ? document.getElementById('settingsScreen')
+          : isListTab()
+            ? $('plist')
+            : to === 'play'
+              ? $('now')
+              : document.querySelector<HTMLElement>('.planSec')
+  slideIn(target, dir)
   syncBack()
 }
 

@@ -406,6 +406,29 @@
     justify-content: space-between;
     gap: 10px;
   }
+  .invRoInline {
+    justify-content: flex-start;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .invBackBtn {
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+    flex: none;
+  }
+  .invBackBtn:hover,
+  .invBackBtn:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
   .invRoHead h4 {
     margin: 0;
     font:

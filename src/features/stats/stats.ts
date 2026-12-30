@@ -27,6 +27,7 @@ import type { Day } from '../../core/types'
 import { $, esc, q } from '../../core/util'
 import { MAX_LEVEL, effectiveRankTitle, levelFromXP, totalXP } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
+import { slideIn } from '../../fx/slide'
 import { downloadText } from '../io/io'
 import { setScreen } from '../screens/screens'
 import { curLang, t, tx } from '../settings/lang'
@@ -53,6 +54,7 @@ const RANGES: [string, number][] = [
 let range = 30
 let pickerOpen = false
 let activeDetail: StatsCardId | null = null
+let detailDir: -1 | 0 | 1 = 0
 let el: HTMLElement | null = null
 
 const days = (): Map<string, Day> => {
@@ -293,12 +295,16 @@ function drawOverview(ctx: StatsCtx) {
   el!.querySelectorAll<HTMLButtonElement>('[data-open-detail]').forEach(btn => {
     btn.onclick = () => {
       activeDetail = btn.dataset.openDetail as StatsCardId
+      detailDir = 1
       draw()
       window.scrollTo({ top: 0, behavior: S.RM ? 'auto' : 'smooth' })
     }
   })
   bindExports(ctx)
   bindTips()
+  const d = detailDir
+  detailDir = 0
+  slideIn(el!.querySelector<HTMLElement>('.stw'), d)
 }
 
 function bigCard(id: StatsCardId, kicker: string, headline: string, sub: string, visual: string): string {
@@ -550,10 +556,14 @@ function drawDetail(ctx: StatsCtx, id: StatsCardId) {
   if (back)
     back.onclick = () => {
       activeDetail = null
+      detailDir = -1
       draw()
     }
   bindRangeChips()
   bindTips()
+  const d = detailDir
+  detailDir = 0
+  slideIn(el!.querySelector<HTMLElement>('.stw'), d)
 }
 
 function clockDetail(hm: HourlyHeatmap): string {

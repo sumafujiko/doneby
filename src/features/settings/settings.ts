@@ -17,6 +17,7 @@ import type { Day, Item, Settings } from '../../core/types'
 import { $, esc, q } from '../../core/util'
 import { effectiveRankTitle } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
+import { slideIn } from '../../fx/slide'
 import { clockAttrs } from '../clock'
 import { coffeeCSV } from '../coffee/coffee'
 import { mountData, unmountData } from '../data/data'
@@ -317,14 +318,7 @@ function sectionHint(sec: SetSection): string {
 }
 
 function animatePane(pane: HTMLElement | null, dir: -1 | 0 | 1) {
-  if (!pane || !dir || S.RM) return
-  pane.animate(
-    [
-      { transform: `translateX(${dir > 0 ? 28 : -28}px)`, opacity: 0.45 },
-      { transform: 'translateX(0)', opacity: 1 },
-    ],
-    { duration: 150, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
-  )
+  slideIn(pane, dir)
 }
 
 function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {

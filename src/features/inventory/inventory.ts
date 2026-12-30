@@ -15,11 +15,11 @@ import { hm, hmin, pad, parseLocalDate } from '../../core/time'
 import type { Day, Item } from '../../core/types'
 import { esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
+import { slideIn } from '../../fx/slide'
 import { openData } from '../data/data'
 import { downloadText, exportAll } from '../io/io'
 import { curLang, shortDay, tx } from '../settings/lang'
 import { md } from '../settings/settings'
-import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { navigateDay } from '../spine/scale'
 
 let el: HTMLElement | null = null
@@ -28,6 +28,10 @@ let calMonth = +DATE.slice(5, 7)
 let viewMode: 'month' | 'year' = 'month'
 let selectedDate = DATE
 let loadedEvents = false
+let subView: 'cal' | 'day' | 'raw' = 'cal'
+let rawReturn: 'cal' | 'day' = 'cal'
+let slideTarget: 'all' | 'cal' | 'preview' | null = null
+let slideDir: -1 | 0 | 1 = 0
 
 function allSavedDays(): Map<string, Day> {
   const m = new Map(listDays().map(d => [d.date, d] as [string, Day]))
@@ -78,6 +82,7 @@ export function showInventory() {
 
 export function hideInventory() {
   if (el) el.hidden = true
+  subView = 'cal'
 }
 
 function quickFacts(day: Day | undefined, evs: DayEvent[]): string[] {
@@ -161,8 +166,9 @@ function dayPreviewHTML(date: string, day: Day | undefined, evs: DayEvent[]): st
   )
 }
 
-/** Clear read-only view of one day, opened when tapping its preview card. */
-function openDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) {
+/** Render the clear inline read-only view of one day inside #inventory (slides in from right). */
+function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) {
+  if (!el) return
   const dt = parseLocalDate(date)
   const sessions = sessionsFrom(evs)
   const sessByItem = new Map<string, { minutes: number; start: number; end: number }>()
@@ -214,17 +220,17 @@ function openDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) {
     )
   }
 
-  box.innerHTML =
-    '<div class="invRoSheet">' +
-    '<div class="invRoHead"><div><h4>' +
+  el.innerHTML =
+    '<div class="invRoSheet invSubPane">' +
+    '<div class="invRoHead invRoInline"><button type="button" class="invBackBtn" id="invRoClose">‹ ' +
+    esc(tx('Back')) +
+    '</button><div><h4>' +
     esc(shortDay(dt)) +
     '</h4><small>' +
     esc(date) +
     (day?.wokeAt ? ' · ' + esc(tx('woke {t}', { t: hm(day.wokeAt) })) : '') +
     (cups > 0 ? ' · ☕ ' + cups : '') +
-    '</small></div><button type="button" class="x" id="invRoClose" aria-label="' +
-    esc(tx('Close')) +
-    '">×</button></div>' +
+    '</small></div></div>' +
     (facts.length
       ? '<div class="invFacts">' + facts.map(f => '<span>' + esc(f) + '</span>').join('') + '</div>'
       : '') +
@@ -259,17 +265,28 @@ function openDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) {
     '</button>' +
     '</div></div>'
 
-  openSheet()
-  q('#invRoClose', box).onclick = closeSheet
-  q('#invRoEdit', box).onclick = () => {
-    closeSheet()
+  q('#invRoClose', el).onclick = () => {
+    subView = 'cal'
+    slideTarget = 'all'
+    slideDir = -1
+    renderInventory()
+  }
+  q('#invRoEdit', el).onclick = () => {
+    subView = 'cal'
     navigateDay(date)
   }
-  q('#invRoRaw', box).onclick = () => openRawAndExport(date, day, evs)
+  q('#invRoRaw', el).onclick = () => {
+    rawReturn = 'day'
+    subView = 'raw'
+    slideTarget = 'all'
+    slideDir = 1
+    renderInventory()
+  }
 }
 
-/** Single quiet sheet holding raw event records, JSON, and export buttons. */
-function openRawAndExport(date: string, day: Day | undefined, evs: DayEvent[]) {
+/** Inline raw event records, JSON, and export sub-view inside #inventory. */
+function renderRawAndExport(date: string, day: Day | undefined, evs: DayEvent[]) {
+  if (!el) return
   const dt = parseLocalDate(date)
   const eventRows = evs.length
     ? evs
@@ -293,15 +310,15 @@ function openRawAndExport(date: string, day: Day | undefined, evs: DayEvent[]) {
     : '<p class="invEmpty">' + esc(tx('No raw events recorded for this day.')) + '</p>'
   const rawJson = day ? JSON.stringify(dayFile(day), null, 2) : JSON.stringify({ date, events: evs }, null, 2)
 
-  box.innerHTML =
-    '<div class="invRoSheet">' +
-    '<div class="invRoHead"><div><h4>' +
+  el.innerHTML =
+    '<div class="invRoSheet invSubPane">' +
+    '<div class="invRoHead invRoInline"><button type="button" class="invBackBtn" id="invRawClose">‹ ' +
+    esc(tx('Back')) +
+    '</button><div><h4>' +
     esc(tx('Raw records & export')) +
     '</h4><small>' +
     esc(shortDay(dt) + ' · ' + date) +
-    '</small></div><button type="button" class="x" id="invRawClose" aria-label="' +
-    esc(tx('Close')) +
-    '">×</button></div>' +
+    '</small></div></div>' +
     '<div class="invActs">' +
     '<button type="button" id="invExpJson">' +
     esc(tx('Export day (.json)')) +
@@ -335,16 +352,20 @@ function openRawAndExport(date: string, day: Day | undefined, evs: DayEvent[]) {
     '</button>' +
     '</div></div>'
 
-  openSheet()
-  q('#invRawClose', box).onclick = closeSheet
-  q('#invExpJson', box).onclick = () => {
+  q('#invRawClose', el).onclick = () => {
+    subView = rawReturn
+    slideTarget = 'all'
+    slideDir = -1
+    renderInventory()
+  }
+  q('#invExpJson', el).onclick = () => {
     void downloadText('doneby ' + date + '.doneby.json', rawJson)
   }
-  q('#invExpCsv', box).onclick = () => {
+  q('#invExpCsv', el).onclick = () => {
     const days = day ? [day] : []
     void downloadText('doneby-' + date + '.csv', historyCsv(days, evs), 'text/csv;charset=utf-8')
   }
-  const copyBtn = q<HTMLButtonElement>('#invCopy', box)
+  const copyBtn = q<HTMLButtonElement>('#invCopy', el)
   copyBtn.onclick = async () => {
     const text = day
       ? md(day)
@@ -356,9 +377,9 @@ function openRawAndExport(date: string, day: Day | undefined, evs: DayEvent[]) {
       copyBtn.textContent = tx('Copy failed')
     }
   }
-  q('#invExpAll', box).onclick = () => void exportAll()
-  q('#invMyData', box).onclick = () => {
-    closeSheet()
+  q('#invExpAll', el).onclick = () => void exportAll()
+  q('#invMyData', el).onclick = () => {
+    subView = 'cal'
     openData()
   }
 }
@@ -492,6 +513,21 @@ export function renderInventory() {
 
   const selDay = map.get(selectedDate)
   const selEvs = evsByDate.get(selectedDate) || []
+  const tgt = slideTarget
+  const dir = slideDir
+  slideTarget = null
+  slideDir = 0
+
+  if (subView === 'day') {
+    renderDayReadOnly(selectedDate, selDay, selEvs)
+    slideIn(el.querySelector<HTMLElement>('.invSubPane'), dir)
+    return
+  }
+  if (subView === 'raw') {
+    renderRawAndExport(selectedDate, selDay, selEvs)
+    slideIn(el.querySelector<HTMLElement>('.invSubPane'), dir)
+    return
+  }
 
   el.innerHTML =
     '<div class="invHead">' +
@@ -546,19 +582,27 @@ export function renderInventory() {
 
   el.querySelectorAll<HTMLButtonElement>('[data-im]').forEach(b => {
     b.onclick = () => {
-      viewMode = b.dataset.im === 'year' ? 'year' : 'month'
+      const nextMode = b.dataset.im === 'year' ? 'year' : 'month'
+      if (nextMode === viewMode) return
+      slideTarget = 'cal'
+      slideDir = nextMode === 'year' ? 1 : -1
+      viewMode = nextMode
       renderInventory()
     }
   })
   const todayBtn = el.querySelector<HTMLButtonElement>('#invToday')
   if (todayBtn)
     todayBtn.onclick = () => {
+      slideTarget = 'cal'
+      slideDir = DATE > selectedDate ? 1 : -1
       calYear = +DATE.slice(0, 4)
       calMonth = +DATE.slice(5, 7)
       selectedDate = DATE
       renderInventory()
     }
   el.querySelector<HTMLButtonElement>('#invPrev')!.onclick = () => {
+    slideTarget = 'cal'
+    slideDir = -1
     if (viewMode === 'year') {
       calYear--
     } else {
@@ -569,6 +613,8 @@ export function renderInventory() {
     renderInventory()
   }
   el.querySelector<HTMLButtonElement>('#invNext')!.onclick = () => {
+    slideTarget = 'cal'
+    slideDir = 1
     if (viewMode === 'year') {
       calYear++
     } else {
@@ -582,13 +628,17 @@ export function renderInventory() {
     b.onclick = () => {
       calMonth = Number(b.dataset.ym || 1)
       viewMode = 'month'
+      slideTarget = 'cal'
+      slideDir = -1
       renderInventory()
     }
   })
   el.querySelectorAll<HTMLButtonElement>('.invCell, .invYCell').forEach(b => {
     b.onclick = () => {
       const d = b.dataset.d
-      if (!d) return
+      if (!d || d === selectedDate) return
+      slideTarget = 'preview'
+      slideDir = d > selectedDate ? 1 : -1
       selectedDate = d
       calYear = +d.slice(0, 4)
       calMonth = +d.slice(5, 7)
@@ -596,9 +646,21 @@ export function renderInventory() {
     }
   })
   el.querySelector<HTMLButtonElement>('#invPreview')!.onclick = () => {
-    openDayReadOnly(selectedDate, selDay, selEvs)
+    subView = 'day'
+    slideTarget = 'all'
+    slideDir = 1
+    renderInventory()
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }
   el.querySelector<HTMLButtonElement>('#invRawLink')!.onclick = () => {
-    openRawAndExport(selectedDate, selDay, selEvs)
+    rawReturn = 'cal'
+    subView = 'raw'
+    slideTarget = 'all'
+    slideDir = 1
+    renderInventory()
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }
+  if (tgt === 'all') slideIn(el, dir)
+  else if (tgt === 'cal') slideIn(el.querySelector<HTMLElement>('.invGrid, .invYear'), dir)
+  else if (tgt === 'preview') slideIn(el.querySelector<HTMLElement>('#invPreview'), dir, 22, 130)
 }
