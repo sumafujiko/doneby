@@ -419,4 +419,53 @@
   #plo .pips {
     margin-left: 6px;
   }
+
+  /* Phone-first touch targets for activity management & module editor (< 720px) */
+  @media (max-width: 719px) {
+    .mrowWrap {
+      grid-template-columns: minmax(0, 1fr) 44px 44px;
+    }
+    .mrow {
+      min-height: 58px;
+      padding: 8px 10px;
+      grid-template-columns: 30px minmax(0, 1fr) auto;
+    }
+    .mrow em {
+      display: none;
+    }
+    .mrow .mi {
+      font-size: 20px;
+    }
+    .mfav,
+    .mdup {
+      width: 44px;
+      min-height: 58px;
+      font-size: 18px;
+    }
+    .mfr,
+    .mfr:has(.wide) {
+      grid-template-columns: minmax(0, 1fr) 44px;
+    }
+    .mfr input,
+    .mfr select {
+      min-height: 44px;
+      font-size: 16px;
+    }
+    .mfr .mx {
+      width: 44px;
+      min-height: 44px;
+      font-size: 18px;
+    }
+    .mdMore > summary {
+      min-height: 48px;
+      padding: 12px;
+    }
+    .mdf + .addf,
+    #mdFa,
+    #mdLa {
+      min-height: 44px;
+      padding: 0 14px;
+      font-size: 12px;
+    }
+  }
 }

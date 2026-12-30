@@ -643,15 +643,16 @@ export function openPlist() {
     saveSet()
   } else $('plX').focus()
 }
-/** Phones: a sideways swipe to the right puts the list away, the way it came in. */
+/** Phones: swipe down on the bottom-sheet list header (or sideways on tablets) to put the list away. */
 export function bindPlistSwipe() {
   const pl = $('plist')
   let x0 = 0,
     y0 = 0,
-    dx = 0,
-    axis: '' | 'h' | 'off' = 'off'
+    delta = 0,
+    axis: '' | 'h' | 'v' | 'off' = 'off'
+  const isPhoneSheet = () => matchMedia('(max-width: 719px)').matches
   const settle = (close: boolean) => {
-    if (axis === 'h') {
+    if (axis === 'h' || axis === 'v') {
       pl.style.transition = pl.style.transform = ''
       if (close) closePlist()
     }
@@ -661,13 +662,21 @@ export function bindPlistSwipe() {
     'touchstart',
     e => {
       const el = e.target instanceof Element ? e.target : null
-      axis =
-        wideL() || inlineList() || e.touches.length !== 1 || el?.closest('input:focus, select, .plg, .chips')
-          ? 'off'
-          : ''
+      if (
+        wideL() ||
+        inlineList() ||
+        e.touches.length !== 1 ||
+        el?.closest('input:focus, select, .plg, .chips')
+      ) {
+        axis = 'off'
+      } else if (isPhoneSheet()) {
+        axis = el?.closest('.plh') ? '' : 'off'
+      } else {
+        axis = ''
+      }
       x0 = e.touches[0].clientX
       y0 = e.touches[0].clientY
-      dx = 0
+      delta = 0
     },
     { passive: true },
   )
@@ -675,17 +684,27 @@ export function bindPlistSwipe() {
     'touchmove',
     e => {
       if (axis === 'off' || plDragging) return
-      dx = Math.max(0, e.touches[0].clientX - x0)
-      const dy = Math.abs(e.touches[0].clientY - y0)
-      if (!axis && Math.max(dx, dy) > 10) axis = dx > dy * 1.4 ? 'h' : 'off'
-      if (axis !== 'h') return
-      e.preventDefault()
-      pl.style.transition = 'none'
-      pl.style.transform = 'translateX(' + Math.round(dx) + 'px)'
+      const dx = Math.max(0, e.touches[0].clientX - x0)
+      const dy = Math.max(0, e.touches[0].clientY - y0)
+      if (!axis && Math.max(dx, dy) > 10) {
+        if (isPhoneSheet()) axis = dy > dx * 1.2 ? 'v' : 'off'
+        else axis = dx > dy * 1.4 ? 'h' : 'off'
+      }
+      if (axis === 'v') {
+        delta = dy
+        e.preventDefault()
+        pl.style.transition = 'none'
+        pl.style.transform = 'translateY(' + Math.round(dy) + 'px)'
+      } else if (axis === 'h') {
+        delta = dx
+        e.preventDefault()
+        pl.style.transition = 'none'
+        pl.style.transform = 'translateX(' + Math.round(dx) + 'px)'
+      }
     },
     { passive: false },
   )
-  pl.addEventListener('touchend', () => settle(dx > 80))
+  pl.addEventListener('touchend', () => settle(delta > 80))
   pl.addEventListener('touchcancel', () => settle(false))
 }
 export function closePlist() {

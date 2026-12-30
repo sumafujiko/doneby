@@ -1,8 +1,9 @@
 /* Bottom sheets: edit, add, skip, settings, chips and steppers. */
 @layer base {
-  /* an open sheet or list drawer holds the page still behind it */
+  /* an open sheet, mobile bottom-sheet popover, or list drawer holds the page still behind it */
   html:has(#sheet:not([hidden])),
-  html:has(#pscrim:not([hidden])) {
+  html:has(#pscrim:not([hidden])),
+  html:has(.tpop.tpop-mobile) {
     overflow: hidden;
     scrollbar-gutter: stable;
   }
@@ -907,5 +908,254 @@
   }
   .addMore .tiles {
     padding: 0 8px 8px;
+  }
+
+  /* Grab handle only visible on mobile bottom-sheet popovers */
+  .tpop-grab {
+    display: none;
+  }
+  .tpop-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 43;
+    background: rgba(0, 0, 0, 0.52);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+  .tpop-scrim[hidden] {
+    display: none;
+  }
+
+  /* ===== Mobile bottom sheets, big tap targets, no tiny icons (< 720px) ===== */
+  @keyframes bsIn {
+    from {
+      transform: translateY(36px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @keyframes bsOut {
+    to {
+      transform: translateY(32px);
+      opacity: 0;
+    }
+  }
+  @media (max-width: 719px) {
+    /* Centered modal sheets (.sheet) become full-width bottom sheets on phones */
+    .sheet {
+      align-items: flex-end;
+      padding: 0;
+    }
+    .box {
+      width: 100%;
+      max-width: 100%;
+      max-height: 90dvh;
+      border-left: 0;
+      border-right: 0;
+      border-bottom: 0;
+      border-top: 2px solid var(--acc);
+      padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -16px 40px -12px rgba(0, 0, 0, 0.5);
+      animation: bsIn 0.24s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+    }
+    .sheet.out .box {
+      animation: bsOut 0.18s ease-in both;
+    }
+    .box h4.hdDone {
+      top: -18px;
+      margin: -18px -16px 14px;
+      padding: 12px 16px;
+    }
+    .box .hdDone button {
+      min-height: 44px;
+      padding: 0 20px;
+    }
+
+    /* Thinking-box popovers (.tpop: Add picker, Settings, Account, More) become bottom sheets */
+    .tpop.tpop-mobile {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      top: auto;
+      width: 100%;
+      max-width: 100%;
+      max-height: 88dvh;
+      border-left: 0;
+      border-right: 0;
+      border-bottom: 0;
+      border-top: 2px solid var(--acc);
+      box-shadow: 0 -16px 40px -12px rgba(0, 0, 0, 0.5);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .tpop.tpop-mobile .tpop-grab {
+      display: block;
+      width: 36px;
+      height: 4px;
+      margin: 8px auto 0;
+      background: var(--line);
+      flex: none;
+    }
+    .tpop.tpop-mobile .tpop-head {
+      min-height: 52px;
+      padding: 6px 12px 8px 16px;
+    }
+    .tpop.tpop-mobile .tpop-title {
+      font-size: 13px;
+    }
+    .tpop.tpop-mobile .tpop-x {
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+      font-size: 16px;
+    }
+    .tpop.tpop-mobile .tpop-body {
+      padding: 14px 16px 20px;
+    }
+
+    /* Big tap targets across chips, tabs, toggles, options, fields, and checklists */
+    .addtabs [role='tab'] {
+      min-height: 46px;
+      font-size: 13px;
+    }
+    .addtabs.tabs4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .addtabs.tabs4 [role='tab'] {
+      min-height: 46px;
+      padding: 0 4px;
+      font-size: 12px;
+    }
+    .chips {
+      gap: 8px;
+    }
+    .chips button {
+      min-height: 44px;
+      padding: 0 14px;
+      font-size: 13px;
+    }
+    .opts button {
+      min-height: 52px;
+      padding: 10px 16px;
+    }
+    .tg button {
+      min-height: 54px;
+      padding: 10px 14px;
+    }
+    .sw button {
+      min-height: 64px;
+    }
+    .tpop-settings .tin {
+      min-height: 48px;
+      font-size: 16px;
+    }
+    .tpop-settings #as button {
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 12px;
+    }
+    .setDev summary {
+      min-height: 48px;
+      line-height: 48px;
+    }
+
+    /* Activity picker: single-column mobile rows with big 44px favourite & details buttons (zero tiny icons) */
+    .libSearch input {
+      min-height: 46px;
+      font-size: 16px;
+    }
+    .libCats button {
+      min-height: 40px;
+      padding: 0 14px;
+      font-size: 12px;
+    }
+    .tiles {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .tile {
+      grid-template-columns: minmax(0, 1fr) 44px 44px;
+      align-items: stretch;
+      border: 1px solid var(--line);
+      background: var(--sf2);
+    }
+    .tiles .tile > .ta {
+      min-height: 58px;
+      padding: 10px 12px;
+      gap: 3px;
+      background: transparent;
+    }
+    .tiles .tile > .tfav,
+    .tiles .tile > .tx {
+      position: static;
+      width: 44px;
+      height: auto;
+      min-height: 58px;
+      border: 0;
+      border-left: 1px solid var(--line);
+      background: transparent;
+    }
+    .tiles .tile > .tfav {
+      font-size: 18px;
+    }
+    .tile > .tx svg {
+      width: 14px;
+      height: 9px;
+    }
+    .tdet .tdBtns button,
+    .tdet .p {
+      min-height: 48px;
+    }
+    .tdet #tdR button {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    /* Task details: roomy fields, checklists, and parts buttons */
+    .flds label {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    .flds input,
+    .flds select {
+      min-height: 46px;
+      font-size: 16px;
+    }
+    .flds .addf {
+      min-height: 44px;
+      padding: 0 14px;
+      font-size: 12px;
+    }
+    .chkRow {
+      grid-template-columns: minmax(0, 1fr) 44px;
+      padding: 6px 6px 6px 12px;
+    }
+    .chkDel {
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+      font-size: 15px;
+    }
+    .chkAdd {
+      grid-template-columns: minmax(0, 1fr) 48px;
+    }
+    .chkAdd input,
+    .chkAdd button {
+      min-height: 46px;
+      font-size: 16px;
+    }
+    .bmItem {
+      min-height: 52px;
+      padding: 10px 12px;
+      gap: 10px;
+    }
+    .bmIco {
+      font-size: 16px;
+    }
+    .bmTxt b {
+      font-size: 14px;
+    }
   }
 }

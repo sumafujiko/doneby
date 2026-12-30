@@ -28,18 +28,22 @@ interface ActivePopover {
   id: string
   el: HTMLElement
   body: HTMLElement
+  scrim: HTMLElement | null
   anchor: HTMLElement | null
   opts: PopoverOpts
   ro: ResizeObserver | null
   up: boolean
+  mobile: boolean
 }
 
 const MARGIN = 12
 const SHADOW_PAD = 6
 const TAIL_GAP = 12
+const MOBILE_MAX = 719
 
 let active: ActivePopover | null = null
 let exiting: HTMLElement | null = null
+let exitingScrim: HTMLElement | null = null
 let seq = 0
 let rafId = 0
 
@@ -128,6 +132,24 @@ export function repositionPopover() {
   const { el, anchor, opts } = active
   const vw = document.documentElement.clientWidth || window.innerWidth
   const vh = document.documentElement.clientHeight || window.innerHeight
+  const mobile = vw <= MOBILE_MAX
+  active.mobile = mobile
+  el.classList.toggle('tpop-mobile', mobile)
+  if (active.scrim) active.scrim.hidden = !mobile
+
+  if (mobile) {
+    active.up = false
+    el.classList.remove('up')
+    el.classList.add('no-tail')
+    el.style.left = ''
+    el.style.top = ''
+    el.style.bottom = ''
+    el.style.width = ''
+    el.style.maxHeight = ''
+    el.style.transformOrigin = '50% 100%'
+    return
+  }
+
   const w = Math.max(200, Math.min(opts.width ?? 320, vw - MARGIN * 2 - SHADOW_PAD))
   el.style.width = Math.round(w) + 'px'
 
@@ -193,7 +215,9 @@ export function closePopover(anim = true) {
 
   const finish = () => {
     if (exiting === cur.el) exiting = null
+    if (exitingScrim === cur.scrim) exitingScrim = null
     cur.el.remove()
+    cur.scrim?.remove()
     flushPendingRender()
   }
 
@@ -203,35 +227,58 @@ export function closePopover(anim = true) {
   }
 
   if (exiting && exiting !== cur.el) exiting.remove()
+  if (exitingScrim && exitingScrim !== cur.scrim) exitingScrim.remove()
   exiting = cur.el
+  exitingScrim = cur.scrim
   cur.el.style.pointerEvents = 'none'
-  const dy = cur.up ? '4px' : '-4px'
-  const a = cur.el.animate(
-    [
-      { transform: 'scale(1) translateY(0)', opacity: 1 },
-      { transform: 'scale(0.92) translateY(' + dy + ')', opacity: 0 },
-    ],
-    { duration: 130, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
-  )
+  if (cur.scrim) {
+    cur.scrim.style.pointerEvents = 'none'
+    cur.scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' })
+  }
+  const frames = cur.mobile
+    ? [
+        { transform: 'translateY(0)', opacity: 1 },
+        { transform: 'translateY(32px)', opacity: 0 },
+      ]
+    : [
+        { transform: 'scale(1) translateY(0)', opacity: 1 },
+        { transform: 'scale(0.92) translateY(' + (cur.up ? '4px' : '-4px') + ')', opacity: 0 },
+      ]
+  const a = cur.el.animate(frames, {
+    duration: cur.mobile ? 180 : 130,
+    easing: 'cubic-bezier(0.4, 0, 1, 1)',
+    fill: 'forwards',
+  })
   a.onfinish = finish
   a.oncancel = () => {
     if (exiting === cur.el) exiting = null
+    if (exitingScrim === cur.scrim) exitingScrim = null
     cur.el.remove()
+    cur.scrim?.remove()
   }
 }
 
 /**
  * Open (or replace) an anchored pixel thinking-box popover and return its `.tpop-body` container.
- * Callers populate HTML and bind events directly on the returned element.
+ * On phones (< 720px), renders as a full-width bottom sheet with backdrop scrim and drag-to-close header.
  */
 export function openPopover(anchor: HTMLElement | null, opts: PopoverOpts): HTMLElement {
   if (exiting) {
     exiting.remove()
     exiting = null
   }
+  if (exitingScrim) {
+    exitingScrim.remove()
+    exitingScrim = null
+  }
   if (active) closePopover(false)
 
   const id = opts.id || 'pop-' + ++seq
+  const scrim = document.createElement('div')
+  scrim.className = 'tpop-scrim'
+  scrim.hidden = true
+  scrim.onclick = () => closePopover(true)
+
   const el = document.createElement('div')
   el.className = 'tpop'
   if (opts.className) {
@@ -247,6 +294,7 @@ export function openPopover(anchor: HTMLElement | null, opts: PopoverOpts): HTML
 
   el.innerHTML =
     '<div class="tpop-tail" aria-hidden="true"></div>' +
+    '<div class="tpop-grab" aria-hidden="true"></div>' +
     '<div class="tpop-head">' +
     '<span class="tpop-title">' +
     esc(opts.label) +
@@ -268,6 +316,41 @@ export function openPopover(anchor: HTMLElement | null, opts: PopoverOpts): HTML
     if (back?.isConnected) back.focus({ preventScroll: true })
   }
 
+  // Mobile bottom-sheet swipe down on the grab bar / header closes smoothly
+  const head = el.querySelector<HTMLElement>('.tpop-head')!
+  const grab = el.querySelector<HTMLElement>('.tpop-grab')!
+  let sy = 0
+  let dy = 0
+  let swiping = false
+  const onTouchStart = (e: TouchEvent) => {
+    if (!active?.mobile || e.touches.length !== 1) return
+    if ((e.target as Element | null)?.closest('button')) return
+    sy = e.touches[0].clientY
+    dy = 0
+    swiping = true
+  }
+  const onTouchMove = (e: TouchEvent) => {
+    if (!swiping) return
+    dy = Math.max(0, e.touches[0].clientY - sy)
+    if (dy > 4) {
+      e.preventDefault()
+      el.style.transform = 'translateY(' + Math.round(dy) + 'px)'
+    }
+  }
+  const onTouchEnd = () => {
+    if (!swiping) return
+    swiping = false
+    el.style.transform = ''
+    if (dy > 72) closePopover(true)
+  }
+  for (const h of [grab, head]) {
+    h.addEventListener('touchstart', onTouchStart, { passive: true })
+    h.addEventListener('touchmove', onTouchMove, { passive: false })
+    h.addEventListener('touchend', onTouchEnd)
+    h.addEventListener('touchcancel', onTouchEnd)
+  }
+
+  document.body.appendChild(scrim)
   document.body.appendChild(el)
 
   let ro: ResizeObserver | null = null
@@ -276,21 +359,32 @@ export function openPopover(anchor: HTMLElement | null, opts: PopoverOpts): HTML
     ro.observe(body)
   }
 
-  active = { id, el, body, anchor, opts, ro, up: false }
+  active = { id, el, body, scrim, anchor, opts, ro, up: false, mobile: false }
   if (anchor?.isConnected) anchor.setAttribute('aria-expanded', 'true')
 
   repositionPopover()
   attachListeners()
 
   if (!S.RM) {
-    const dy = active.up ? '6px' : '-6px'
-    el.animate(
-      [
-        { transform: 'scale(0.88) translateY(' + dy + ')', opacity: 0 },
-        { transform: 'scale(1) translateY(0)', opacity: 1 },
-      ],
-      { duration: 220, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
-    )
+    if (active.mobile) {
+      scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 })
+      el.animate(
+        [
+          { transform: 'translateY(36px)', opacity: 0 },
+          { transform: 'translateY(0)', opacity: 1 },
+        ],
+        { duration: 240, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)' },
+      )
+    } else {
+      const d = active.up ? '6px' : '-6px'
+      el.animate(
+        [
+          { transform: 'scale(0.88) translateY(' + d + ')', opacity: 0 },
+          { transform: 'scale(1) translateY(0)', opacity: 1 },
+        ],
+        { duration: 220, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
+      )
+    }
   }
 
   el.focus({ preventScroll: true })

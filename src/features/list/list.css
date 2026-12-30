@@ -993,17 +993,61 @@
       700 12px 'Space Mono',
       monospace;
   }
-  /* phone: stack time and length/pips onto a second compact line so task names stay fully readable */
-  @media (max-width: 520px) {
+  /* phone (< 720px): bottom-sheet list drawer (when not inline), big touch targets, no tiny icons */
+  @media (max-width: 719px) {
+    .plist {
+      top: auto;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-height: 88dvh;
+      border-left: 0;
+      border-top: 2px solid var(--acc);
+      box-shadow: 0 -16px 40px -12px rgba(0, 0, 0, 0.5);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .plist.out {
+      transform: translateY(105%);
+    }
+    .plh {
+      min-height: 52px;
+      padding: 10px 14px;
+    }
+    .plh button {
+      min-height: 44px;
+      min-width: 44px;
+      font-size: 22px;
+    }
+    .plh .plLbl {
+      min-height: 40px;
+      padding: 0 12px;
+      font-size: 12px;
+    }
+    .plOpt .chips button {
+      min-height: 42px;
+      padding: 0 12px;
+      font-size: 12px;
+    }
     #plo li[data-id] {
-      grid-template-columns: 26px minmax(0, 1fr) auto;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
       grid-template-rows: auto auto;
-      gap: 4px 8px;
-      padding: 8px 12px;
+      gap: 6px 10px;
+      padding: 10px 12px;
     }
     #plo li[data-id] .plk {
       grid-column: 1;
       grid-row: 1;
+      width: 36px;
+      height: 36px;
+    }
+    #plo .pli {
+      width: 28px;
+      height: 28px;
+      font-size: 16px;
+    }
+    #plo .plt {
+      font-size: 15px;
     }
     #plo li[data-id] .pln {
       grid-column: 2;
@@ -1012,52 +1056,137 @@
     #plo li[data-id] .pla {
       grid-column: 3;
       grid-row: 1;
-      gap: 2px;
+      gap: 4px;
     }
     #plo li[data-id] .pla button {
-      width: 28px;
-      height: 28px;
+      width: 40px;
+      height: 40px;
+      font-size: 18px;
+    }
+    #plo .pla .plg svg {
+      width: 18px;
+      height: 18px;
     }
     #plo li[data-id] .pltm {
       grid-column: 2;
       grid-row: 2;
       width: auto;
       justify-self: start;
-      font-size: 11px;
+      font-size: 12px;
     }
     #plo li[data-id] input.plTi {
-      min-width: 98px;
-      max-width: 124px;
+      min-width: 108px;
+      max-width: 130px;
+      min-height: 34px;
       padding-left: 0;
     }
     #plo li[data-id] .pll {
       grid-column: 3;
       grid-row: 2;
       justify-self: end;
-      font-size: 11px;
+      font-size: 12px;
+    }
+    .plp {
+      width: 16px;
+      height: 16px;
     }
     #plo li.plbrk {
-      grid-template-columns: 26px minmax(0, 1fr);
-      gap: 0 8px;
-      padding: 0 12px;
+      grid-template-columns: 36px minmax(0, 1fr);
+      gap: 0 10px;
+      padding: 4px 12px;
+      min-height: 28px;
     }
     #plo li.plbrk > span:first-child {
       grid-column: 1;
-      margin-left: 11px;
+      margin-left: 16px;
     }
     #plo li.plbrk .plbt {
       grid-column: 2;
     }
+    #plo li.plbrk .plbIn {
+      width: 64px;
+      height: 34px;
+      font-size: 14px;
+    }
+    #plo li.plbrk .plbX {
+      min-width: 36px;
+      min-height: 36px;
+    }
     #plo.no-time li[data-id],
     #plo.no-len.no-size li[data-id],
     #plo.no-time.no-len.no-size li[data-id] {
-      grid-template-columns: 26px minmax(0, 1fr) auto;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
     }
     #plo.no-time li[data-id] .pltm {
       display: none;
     }
     #plo.no-time.no-len.no-size li[data-id] {
       grid-template-rows: auto;
+    }
+    .plQ {
+      margin: 10px 12px 14px;
+      gap: 8px;
+    }
+    .plQ input {
+      min-height: 46px;
+      font-size: 16px;
+    }
+    .plQ button {
+      min-height: 46px;
+      padding: 0 14px;
+      font-size: 12px;
+    }
+    /* Inline list task editor: generous touch controls */
+    .ple {
+      margin: 10px 12px 12px;
+      padding: 12px;
+      gap: 10px;
+    }
+    .ple-h button {
+      min-width: 44px;
+      min-height: 44px;
+      font-size: 22px;
+    }
+    .ple input {
+      min-height: 44px;
+      font-size: 16px;
+    }
+    .ple-c button {
+      min-height: 40px;
+      padding: 0 12px;
+      font-size: 12px;
+    }
+    .parts button {
+      min-height: 44px;
+      font-size: 12px;
+    }
+    .timing button,
+    .timing input {
+      min-height: 44px;
+    }
+    .timing.fixed {
+      grid-template-columns: 1fr 1fr;
+      row-gap: 6px;
+    }
+    .timing.fixed input {
+      grid-column: 1 / -1;
+    }
+    .ple-b button {
+      min-height: 44px;
+      font-size: 12px;
+    }
+    .ple-ts {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .ple-t {
+      min-height: 48px;
+      padding: 0 12px;
+      font-size: 14px;
+    }
+    .ple-full {
+      min-height: 44px;
+      font-size: 12px;
     }
   }
   /* wide screen: a full-height panel on the right, like an artifact pane; the page shrinks beside it, no scrim */
@@ -1091,9 +1220,15 @@
   /* Edit mode on small screens: the list is the page, in the tree's place (list.ts syncEditView) */
   body.listView .plist {
     position: static;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
     width: auto;
     max-width: 760px;
+    max-height: none;
     margin: 0 auto 28px;
+    padding-bottom: 0;
     border: 1px solid var(--line);
     box-shadow: none;
     transition: none;
@@ -1124,8 +1259,8 @@
   }
   @media (pointer: coarse) {
     body.listView #plo li[data-id] .pla button {
-      width: 36px;
-      height: 36px;
+      width: 40px;
+      height: 40px;
     }
   }
   html.calm .plist,
