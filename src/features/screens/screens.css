@@ -59,6 +59,7 @@
     }
   }
   .playTools {
+    flex-wrap: wrap;
     display: flex;
     justify-content: center;
     gap: 8px;
@@ -78,6 +79,15 @@
     align-items: center;
     gap: 8px;
     padding: 0 14px;
+  }
+  @media (max-width: 480px) {
+    .playTools {
+      gap: 6px;
+    }
+    .playTools .more {
+      gap: 6px;
+      padding: 0 8px;
+    }
   }
   .playTools .hdName {
     font-size: 13px;

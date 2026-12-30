@@ -6,6 +6,7 @@ import { $ } from '../../core/util'
 import { isStyleUnlocked, isThemeUnlocked } from '../../core/xp'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import { applyLang } from './lang'
+import { isBlack, paintBackdrop } from '../themes/backdrop'
 import { syncSides } from '../spine/dom'
 
 export let RETRO = false
@@ -20,9 +21,12 @@ export function applyTheme() {
     r = root.style
   r.setProperty('--acc', t[1])
   r.setProperty('--on', t[2])
-  if (S.set.scheme === 'light' || S.set.scheme === 'dark') {
-    root.dataset.theme = S.set.scheme
-    r.colorScheme = S.set.scheme
+  paintBackdrop()
+  // true black is a dark look, whatever the time or the system says
+  const scheme = isBlack() ? 'dark' : S.set.scheme
+  if (scheme === 'light' || scheme === 'dark') {
+    root.dataset.theme = scheme
+    r.colorScheme = scheme
   } else {
     delete root.dataset.theme
     r.colorScheme = ''

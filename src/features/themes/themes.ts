@@ -1,6 +1,7 @@
 // 3-tab Wardrobe Hub inside the anchored pixel thinking-box:
 // Architecture (structural style, accent colour, appearance, card sides, baked-in rarity XP legend),
 // Skins (colour palettes with XP level gates), and Collection (unlockable wake & finish pixel sprites).
+import { isBlack } from './backdrop'
 import { finishBaseSVG, spineSVG } from '../../core/branch'
 import { project } from '../../core/plan'
 import {
@@ -408,6 +409,7 @@ function bindWardrobe(pop: HTMLElement, onBack?: () => void) {
     '#tSc button',
     b => {
       S.set.scheme = b.dataset.v as Settings['scheme']
+      if (isBlack() && S.set.scheme !== 'dark') delete S.set.playBg
       applyTheme()
       saveSet()
     },

@@ -1,4 +1,5 @@
 // The settings thinking-box popover, Reset Today confirmation, and the Markdown export of the day.
+import { backRow, bindBackRow, isBlack } from '../themes/backdrop'
 import { notifyLimit, notifyOn, toggleNotify } from '../now/notify'
 import { clockAttrs } from '../clock'
 import type { Day, Item, Settings } from '../../core/types'
@@ -157,6 +158,8 @@ function lookHTML() {
     ) +
     lab(t('colourLab')) +
     swatchRow('sw') +
+    lab(tx('background of Play')) +
+    backRow('bk') +
     lab(t('appearanceLab')) +
     chipRow('sc', ['system', 'light', 'dark'], S.set.scheme || 'system', v => tx(String(v))) +
     lab(t('animationsLab')) +
@@ -346,6 +349,7 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     },
     pop,
   )
+  bindBackRow('bk', pop)
   bindPressGroup(
     '#mo button',
     b => {
@@ -371,6 +375,7 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     '#sc button',
     b => {
       S.set.scheme = b.dataset.v as Settings['scheme']
+      if (isBlack() && S.set.scheme !== 'dark') delete S.set.playBg
       applyTheme()
       saveSet()
     },

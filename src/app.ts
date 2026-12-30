@@ -56,6 +56,7 @@ import { bindPreview } from './features/now/preview'
 import { bindScaleBtn, refreshSky } from './features/spine/scale'
 import { startDots } from './fx/dots'
 import { openStats } from './features/stats/stats'
+import { initColours, paintBackdrop } from './features/themes/backdrop'
 import { openCollection } from './features/themes/themes'
 import { initImportDrop, openExportDay } from './features/io/io'
 import { openApply, openNewPlan } from './features/spine/draft'
@@ -132,6 +133,7 @@ setInterval(() => {
   repTick()
   renderPlist()
   paintNext()
+  paintBackdrop()
   minuteTurn()
 }, 1000)
 /** A tab left open overnight moves on to the new day, unless something is open, being typed or not saved. */
@@ -241,6 +243,7 @@ $('collectionBtn').onclick = () => openCollection($('collectionBtn'))
 bindAccount()
 
 bindBrandMenu()
+initColours()
 bindPreview()
 bindScaleBtn()
 markOldUsersSeen()
