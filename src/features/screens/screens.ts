@@ -85,7 +85,7 @@ export const VIEWS: readonly ViewStop[] = [
 const NAMES: Record<Screen, string> = {
   edit: 'Edit',
   play: 'Play',
-  inventory: 'Inventory',
+  inventory: 'History',
   stats: 'Stats',
   settings: 'Settings',
 }
@@ -210,7 +210,7 @@ export function paintScreen() {
     const name = tx(NAMES[t.dataset.s as Screen])
     if (t.textContent !== name) t.textContent = name
   })
-  $('scrTabs').setAttribute('aria-label', tx('Edit, Play, Inventory, Stats, Settings'))
+  $('scrTabs').setAttribute('aria-label', tx('Edit, Play, History, Stats, Settings'))
   ink(at())
   const inkEl = document.getElementById('scrInk')
   if (inkEl) {

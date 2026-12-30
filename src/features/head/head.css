@@ -770,11 +770,11 @@
       700 16px/1 'Space Mono',
       monospace;
   }
-  .planDayBar .dayStep:hover:not(:disabled) {
+  .planDayBar .dayStep:hover:not([aria-disabled='true']) {
     border-color: var(--acc);
     color: var(--acc);
   }
-  .planDayBar .dayStep:disabled {
+  .planDayBar .dayStep[aria-disabled='true'] {
     opacity: 0.35;
   }
   .planDayBar .dayStep[hidden] {

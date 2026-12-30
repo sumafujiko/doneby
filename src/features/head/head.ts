@@ -39,6 +39,7 @@ import { closePopover, togglePopover } from '../sheets/popover'
 import { openRestartClock } from '../sheets/sheet'
 import { renderCaps } from '../spine/caps'
 import { exitDraft } from '../spine/draft'
+import { showNote } from '../spine/rowfx'
 import { goToToday, navigateDay, prevDayOf } from '../spine/scale'
 import { currentXP } from '../xp/xp'
 
@@ -195,9 +196,13 @@ function renderDatePill() {
   ] as const) {
     const b = $(id) as HTMLButtonElement
     b.hidden = S.drafting
-    b.disabled = !to
+    // it stays tappable, so it can say why it goes nowhere
+    b.setAttribute('aria-disabled', String(!to))
     b.setAttribute('aria-label', to ? tx(word, { day: shortDate(to) }) : tx('No earlier day saved'))
-    b.onclick = () => to && navigateDay(to)
+    b.onclick = () =>
+      to
+        ? navigateDay(to)
+        : showNote(tx('This is your first day here. There is no earlier day to go back to.'))
   }
   let back = document.getElementById('dayBackBtn') as HTMLButtonElement | null
   if (!back) {

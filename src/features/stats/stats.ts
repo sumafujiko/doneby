@@ -391,8 +391,10 @@ function streaksOverviewCard(
   }
   const headline = tx(streaks.current === 1 ? '{n} day' : '{n} days', { n: streaks.current })
   const sub =
-    tx('Best {n}d · {m} active days', { n: streaks.longest, m: streaks.activeDays }) +
-    (st.minutes > 0 ? ' · ' + hmin(st.minutes) : '')
+    tx(streaks.activeDays === 1 ? 'Best {n}d · 1 active day' : 'Best {n}d · {m} active days', {
+      n: streaks.longest,
+      m: streaks.activeDays,
+    }) + (st.minutes > 0 ? ' · ' + hmin(st.minutes) : '')
   const last14 = Array.from({ length: 14 }, (_, i) => shiftDate(DATE, i - 13))
   const strip =
     '<div class="stStkMini" aria-hidden="true">' +

@@ -59,7 +59,7 @@ addInside('inventory', {
   depth: () => (subView === 'cal' ? 0 : subView === 'raw' && rawReturn === 'day' ? 2 : 1),
   up,
   name: () =>
-    subView === 'raw' && rawReturn === 'day' ? shortDay(parseLocalDate(selectedDate)) : tx('Inventory'),
+    subView === 'raw' && rawReturn === 'day' ? shortDay(parseLocalDate(selectedDate)) : tx('History'),
 })
 
 function allSavedDays(): Map<string, Day> {
@@ -96,7 +96,7 @@ export function showInventory() {
     el = document.createElement('section')
     el.id = 'inventory'
     el.className = 'inv'
-    el.setAttribute('aria-label', tx('Inventory'))
+    el.setAttribute('aria-label', tx('History'))
     q('main').prepend(el)
   }
   el.hidden = false
@@ -566,7 +566,7 @@ function shell(root: HTMLElement) {
   if (root.querySelector('.invBody')) return
   root.innerHTML =
     '<div class="invHead"><h2><span class="sl2">//</span> ' +
-    esc(tx('Inventory')) +
+    esc(tx('History')) +
     '</h2><div class="invModeSw" role="group" aria-label="' +
     esc(tx('Calendar range')) +
     '">' +

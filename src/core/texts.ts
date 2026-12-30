@@ -2216,9 +2216,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   'Take it off the day': ['この日から外す', 'Vom Tag nehmen'],
   // Main tabs & sub-tabs (Edit/Play/Inventory/Stats, Tree/Focus/List)
-  Inventory: ['記録', 'Archiv'],
+  History: ['記録', 'Verlauf'],
   Tree: ['ツリー', 'Baum'],
-  'Edit, Play, Inventory, Stats': ['編集・実行・記録・統計', 'Bearbeiten, Play, Archiv, Statistik'],
   'View mode': ['表示切替', 'Ansicht'],
   'Calendar & history': ['カレンダーと履歴', 'Kalender & Verlauf'],
   'Open in Edit': ['編集で開く', 'Zum Bearbeiten öffnen'],
@@ -2443,7 +2442,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Plan updated': ['予定を更新しました', 'Plan aktualisiert'],
   'Type what changed first.': ['まず変更内容を入力してください。', 'Schreib zuerst, was sich geändert hat.'],
   // Settings 5th tab
-  'Edit, Play, Inventory, Stats, Settings': [
+  'Edit, Play, History, Stats, Settings': [
     '編集、実行、記録、統計、設定',
     'Bearbeiten, Play, Verlauf, Statistik, Optionen',
   ],
@@ -2566,6 +2565,12 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Two sides': ['左右に', 'Zwei Seiten'],
   'One side': ['片側に', 'Eine Seite'],
   'Show free time': ['空き時間を表示', 'Freie Zeit zeigen'],
+  // Round planning: History and the day arrows
+  'This is your first day here. There is no earlier day to go back to.': [
+    'ここでの最初の日です。これより前の日はありません。',
+    'Das ist dein erster Tag hier. Einen früheren gibt es nicht.',
+  ],
+  'Best {n}d · 1 active day': ['最長{n}日・活動日1日', 'Rekord {n} T. · 1 aktiver Tag'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */
