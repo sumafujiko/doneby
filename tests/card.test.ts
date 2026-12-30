@@ -203,3 +203,12 @@ test('a table, a month in words, a question mark, and after midnight', () => {
   assert.equal(p.items[0].start, '24:30')
   assert.deepEqual([p.items[1].minutes, p.items[1].guessed], [20, ['minutes']])
 })
+
+test('a skill version footer line is read as metadata and never becomes a phantom task', () => {
+  const c = read('doneby plan · 2026-12-30\n- Reading · 25 min\nskill: 2.1717a8')
+  assert.equal(c.skillVersion, '2.1717a8')
+  assert.deepEqual(
+    c.plan.items.map(i => i.name),
+    ['Reading'],
+  )
+})

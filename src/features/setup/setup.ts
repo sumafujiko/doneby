@@ -41,7 +41,7 @@ const STEPS: Record<AiChoice, StepDef[]> = {
     },
     {
       title: 'Now say: plan my day',
-      body: 'Start a new chat inside your doneby project and say "plan my day" followed by a messy description of your day. When it shows the final JSON, copy and paste it into doneby.',
+      body: 'Start a new chat inside your doneby project and say "plan my day" followed by your day in your own words. When ChatGPT gives you the plan card, tap Copy on the card and paste it into doneby.',
       final: true,
     },
   ],
@@ -64,7 +64,7 @@ const STEPS: Record<AiChoice, StepDef[]> = {
     },
     {
       title: 'Now say: plan my day',
-      body: 'Open a new chat in Claude and say "plan my day" followed by your day in your own words. When Claude replies with the final JSON, copy and paste it into doneby.',
+      body: 'Open a new chat in Claude and say "plan my day" followed by your day in your own words. When Claude gives you the plan card, tap Copy on the card and paste it into doneby.',
       final: true,
     },
   ],
@@ -86,7 +86,7 @@ const STEPS: Record<AiChoice, StepDef[]> = {
     },
     {
       title: 'Now say: plan my day',
-      body: 'Open a new chat in Gemini (or open your doneby planner skill) and say "plan my day" with your day in your own words. Copy the final JSON and paste it into doneby.',
+      body: 'Open a new chat in Gemini (or open your doneby planner skill) and say "plan my day" with your day in your own words. Tap Copy on the plan card and paste it into doneby.',
       final: true,
     },
   ],
@@ -98,7 +98,7 @@ const STEPS: Record<AiChoice, StepDef[]> = {
     },
     {
       title: 'Now say: plan my day',
-      body: 'Paste the instructions into your AI, then say "plan my day" and describe your day loosely. Copy its final JSON answer and paste it into doneby.',
+      body: 'Paste the instructions into your AI, then say "plan my day" and describe your day in your own words. Tap Copy on the plan card and paste it into doneby.',
       final: true,
     },
   ],

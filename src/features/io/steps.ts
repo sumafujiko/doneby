@@ -3,6 +3,7 @@
 import { esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { tx } from '../settings/lang'
+import { openSetup } from '../setup/setup'
 import { copyInstructions, pastePlan, promptText } from './io'
 
 const AIS = [
@@ -53,9 +54,18 @@ export const stepsHtml = (paste = true) =>
     : '<strong>' + esc(tx('Paste my plan')) + '</strong>') +
   '<small>' +
   esc(tx('Tap Copy on the card, then come back here.')) +
-  '</small></div></li></ol>'
+  '</small></div></li></ol>' +
+  '<div class="stSetupRow"><button type="button" class="stSetupBtn" data-st="setup">' +
+  esc(tx('Set up your AI once')) +
+  ' →</button><small>' +
+  esc(tx('so next time you just say “plan my day”')) +
+  '</small></div>'
 
-export function bindSteps(root: HTMLElement, paste: () => void = () => void pastePlan()) {
+export function bindSteps(
+  root: HTMLElement,
+  paste: () => void = () => void pastePlan(),
+  onSetup?: () => void,
+) {
   root.querySelector<HTMLElement>('[data-st="copy"]')!.onclick = async () => {
     copied = (await copyInstructions()) ? 'yes' : 'failed'
     const after = root.querySelector<HTMLElement>('.stAfter')
@@ -63,4 +73,10 @@ export function bindSteps(root: HTMLElement, paste: () => void = () => void past
   }
   const p = root.querySelector<HTMLElement>('[data-st="paste"]')
   if (p) p.onclick = paste
+  const su = root.querySelector<HTMLElement>('[data-st="setup"]')
+  if (su)
+    su.onclick = () => {
+      if (onSetup) onSetup()
+      else openSetup()
+    }
 }

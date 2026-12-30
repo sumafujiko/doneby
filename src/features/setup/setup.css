@@ -261,12 +261,12 @@
     cursor: pointer;
   }
 
-  /* One-time offer banner shown once after the first paste/import */
+  /* One-time offer banner shown once after the first paste/import (clears the Undo toast below) */
   .suOffer {
     position: fixed;
     left: 12px;
     right: 12px;
-    bottom: 64px;
+    bottom: 88px;
     z-index: 45;
     max-width: 520px;
     margin: 0 auto;

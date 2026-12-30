@@ -2037,6 +2037,11 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   'open end': ['終わりは自由', 'offenes Ende'],
   'tasks were done at': ['タスクの終了', 'Aufgaben waren fertig um'],
+  'Set up your AI once': ['AIを一度だけ設定する', 'KI einmal einrichten'],
+  'so next time you just say “plan my day”': [
+    '次回からは「plan my day」と言うだけ',
+    'damit du nächstes Mal nur „plan my day“ sagst',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

@@ -124,3 +124,23 @@ test('coffeeCsv exports legacy cups and coffee module entries without double cou
   assert.ok(lines[2].includes("'=SUM(1,2)") && lines[2].includes("'+Espresso"))
   assert.ok(lines[3].includes('2026-05-04') && lines[3].includes('Home,Coffee,1,0.75,coffee-module'))
 })
+
+test('coffeeCsv keeps both legacy home cups and separate coffee-module café entries on the same day', () => {
+  const mixedDay: Day = {
+    date: '2026-05-05',
+    coffee: [{ t: T0, w: 'Home', dr: 'Home coffee', p: 0 }],
+    items: [
+      item('c2', 'Coffee', {
+        k: 'coffee',
+        values: { cups: 2, where: '東京珈琲', spend: 9 },
+        doneAt: T0 + 60 * M,
+      }),
+    ],
+  }
+  const csv = coffeeCsv([mixedDay])
+  const lines = csv.slice(1).trim().split('\r\n')
+  assert.equal(lines.length, 4) // header + 1 home cup + 2 café cups
+  assert.ok(lines[1].includes('Home,Home coffee,1,0.00,coffee-log'))
+  assert.ok(lines[2].includes('東京珈琲,Coffee,1,4.50,coffee-module'))
+  assert.ok(lines[3].includes('東京珈琲,Coffee,1,4.50,coffee-module'))
+})

@@ -35,6 +35,8 @@ export interface CardOpts {
 export interface Card {
   plan: Plan
   note?: string
+  /** skill version footer line (e.g. `skill: 2.1717a8`), if present */
+  skillVersion?: string
   /** more than one card was in the text: the last one was used */
   several: boolean
 }
@@ -535,6 +537,7 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     blocks: PlanBlock[] = [],
     guessed: string[] = []
   let note: string | undefined,
+    skillVersion: string | undefined,
     block: PlanBlock | null = null,
     headed = false,
     known = 0,
@@ -598,6 +601,11 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     const said = /^(?:note|hinweis|notiz|メモ|備考)\s*[:：]\s*(.+)$/i.exec(s)
     if (said && !bullet) {
       note = said[1]
+      continue
+    }
+    const sk = /^(?:skill|skillversion|doneby\s+planner)\s*[:：v]\s*v?([0-9]+\.[a-z0-9._-]+)$/i.exec(s)
+    if (sk && !bullet) {
+      skillVersion = sk[1]
       continue
     }
     // a part of the day: MUST-DOS · done by 18:00
@@ -686,7 +694,12 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
   if (used.length) plan.blocks = used
   afternoon()
   if (guessed.length) plan.guessed = guessed
-  return { plan, ...(note ? { note } : {}), several }
+  return {
+    plan,
+    ...(note ? { note } : {}),
+    ...(skillVersion ? { skillVersion } : {}),
+    several,
+  }
 
   function flag(s: string): PlanItem {
     const it = task(s, undefined, o.known)

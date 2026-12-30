@@ -187,28 +187,33 @@ export function collectCoffeeRows(days: Day[], events: DayEvent[] = []): CoffeeR
 
   for (const day of sortedDays) {
     datesFromDays.add(day.date)
-    if (day.coffee && day.coffee.length) {
-      for (const c of day.coffee) {
-        rows.push({
-          date: day.date,
-          time: c.t ? hm(c.t) : '',
-          cafe: c.w || 'Home',
-          drink: c.dr || (c.w === 'Home' ? 'Home coffee' : 'Cappuccino'),
-          cups: 1,
-          priceEur: Number((c.p || 0).toFixed(2)),
-          source: 'coffee-log',
-        })
-      }
-      continue
+    const legacyCups = day.coffee || []
+    const legacySpend = legacyCups.reduce((a, c) => a + (c.p || 0), 0)
+    for (const c of legacyCups) {
+      rows.push({
+        date: day.date,
+        time: c.t ? hm(c.t) : '',
+        cafe: c.w || 'Home',
+        drink: c.dr || (c.w === 'Home' ? 'Home coffee' : 'Cappuccino'),
+        cups: 1,
+        priceEur: Number((c.p || 0).toFixed(2)),
+        source: 'coffee-log',
+      })
     }
 
-    // Coffee tracked via the Coffee module when legacy Day.coffee is empty
+    // Coffee tracked via the Coffee module: skip only when it is an exact synced mirror of Day.coffee
     for (const it of day.items || []) {
       if (it.draft || it.status === 'dropped' || moduleIdOf(it) !== 'coffee') continue
       const cups = Number(it.values?.cups || 0)
       if (!cups || cups <= 0) continue
       const where = String(it.values?.where || 'Coffee module')
       const spend = Number(it.values?.spend || 0)
+      const isSyncedMirror =
+        legacyCups.length > 0 &&
+        cups === legacyCups.length &&
+        Math.abs(spend - legacySpend) < 0.01 &&
+        legacyCups.some(c => where.includes(c.w))
+      if (isSyncedMirror) continue
       const each = spend > 0 ? spend / cups : 0
       const time = it.doneAt ? hm(it.doneAt) : ''
       for (let i = 0; i < cups; i++) {

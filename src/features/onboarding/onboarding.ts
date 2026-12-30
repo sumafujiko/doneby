@@ -11,6 +11,7 @@ import { pastePlan, readClip } from '../io/io'
 import { bindSteps, stepsHtml } from '../io/steps'
 import { render } from '../render'
 import { tx } from '../settings/lang'
+import { openSetup } from '../setup/setup'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { mountWakeBedClock } from './clock'
 import { openLanding } from './landing'
@@ -124,8 +125,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
       closeSheet()
       return startHints()
     }
-    // skip
-    seedStarterIfEmpty(replay)
+    // skip: leave the day empty so the user sees the empty-day guide without an unwanted starter task
     saveSet()
     closeSheet()
     if (replay) return void exitOnboardingReplay()
@@ -138,10 +138,17 @@ export function openOnboarding(opts?: { replay?: boolean }) {
   })
   openSheet()
   watch.observe(sheet, { attributes: true, attributeFilter: ['hidden', 'class'] })
-  bindSteps(box, () => {
-    clip = readClip()
-    leave('paste')
-  })
+  bindSteps(
+    box,
+    () => {
+      clip = readClip()
+      leave('paste')
+    },
+    () => {
+      leave('skip')
+      setTimeout(() => openSetup(), S.RM ? 0 : 210)
+    },
+  )
   $<HTMLButtonElement>('obNext').onclick = () => leave('start')
   $<HTMLButtonElement>('obSkip').onclick = () => leave('skip')
 }
