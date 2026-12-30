@@ -558,7 +558,13 @@ function yearHTML(year: number, box: Box, locale: string) {
         '</div></div>'
       )
     }).join('') +
-    '</div>'
+    '</div><p class="invLeg">' +
+    esc(tx('less done')) +
+    [0, 1, 2, 3, 4].map(n => '<i class="invYCell lv' + n + '"></i>').join('') +
+    esc(tx('more done')) +
+    '<i class="invYCell today"></i>' +
+    esc(tx('Today')) +
+    '</p>'
   )
 }
 

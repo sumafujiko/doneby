@@ -163,9 +163,12 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 - Settings has **smooth** (default) and **reduced**.
 - A "retro stepped" motion mode was tried and **rejected** ("looks terrible"). Overall animation speed is still to be tuned at the end.
 
-**Looks** (`core/looks.ts`): six themes, each a moving background and a still header band of its own colour. The profile icon is picked separately and never changes with a theme.
+**Looks** (`core/looks.ts`, `themes/looks.css`): six themes, each a moving background and a still header band of its own colour. The profile icon is picked separately and never changes with a theme.
+- **done/by** takes the accent colour the person picks. The other five have a palette and an accent of their own (`--acc`, `--on`): heather on moss green, blue-green on indigo, lime on blueprint blue, neon rose on violet, first blue on a rose sky. The accent chosen for done/by is kept.
+- **Heat steps** (`--h1` to `--h4`): how much was done, in History and Stats. Each step is at least 1.65:1 from the one before. Today is always the accent, the picked day always a frame of ink with a gap. Not done is hollow, done is filled, a day without a plan is only a faint box.
+- Task colours are the same in every theme. `tests/looks.test.ts` measures all of this; a new theme has to pass it.
 
-**Accent colours:** Red, Mono, Blue, Violet, Green, Amber, Pink, Cyan, each in light, dark or system.
+**Accent colours** (done/by only): Red, Mono, Blue, Violet, Green, Amber, Pink, Cyan, each in light, dark or system.
 
 **Widgets** (Settings toggles):
 - **Coffee** counter: home coffee is free and cafés are user-defined with prices. It shows a count plus a € total that counts up.

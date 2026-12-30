@@ -1,6 +1,7 @@
 // Colour, one tap away: the mark in the logo steps through unlocked accents, and Play has a background of its own.
 import { cityById, sunTimes } from '../../core/sun'
 import { THEMES } from '../../core/content'
+import { effectiveLook } from '../../core/looks'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { $, esc } from '../../core/util'
@@ -8,6 +9,7 @@ import { backUnlockLevel, isAccentUnlocked, isBackUnlocked } from '../../core/xp
 import { tx } from '../settings/lang'
 import { applyTheme } from '../settings/theme'
 import { bindPressGroup } from '../sheets/sheet'
+import { showNote } from '../spine/rowfx'
 import { currentXP, isUnlockAll } from '../xp/xp'
 
 /** Top, middle and bottom of each. First 7 are Lv 1 starters; rest unlock across Levels 13-49. */
@@ -140,6 +142,9 @@ export function bindBackRow(id: string, root: ParentNode) {
 
 /** The next unlocked accent, with a short sweep in the new colour. */
 function nextAccent() {
+  const look = effectiveLook(S.set.look, currentXP().level, isUnlockAll())
+  if (look.id !== 'doneby')
+    return showNote(tx('{theme} has its own colours. With done/by you choose one.', { theme: tx(look.name) }))
   const xp = currentXP()
   const unlockAll = isUnlockAll()
   const pool = THEMES.filter(t => isAccentUnlocked(t[0], xp.level, unlockAll))

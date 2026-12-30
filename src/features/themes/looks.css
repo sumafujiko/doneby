@@ -1,7 +1,9 @@
-/* The themes (core/looks.ts): colours only. What is drawn with them is in fx/lookArt.ts; the accent stays the person's
-   own and the task colours never change. Every element with data-look carries its theme's colours, so a preview shows
-   the real thing. --p1 to --p3 are the pattern, --hd is the top bar, --bar is what sticks under it while you scroll.
-   The top bar is a band of strong colour, the same by day and by night, so it always stands apart from the page. */
+/* The themes (core/looks.ts): colours only. What is drawn with them is in fx/lookArt.ts. done/by takes the person's own
+   accent (--own-*, set by settings/theme.ts); every other theme has its own fixed one. The task colours never change.
+   --h1 to --h4 are how much was done, in History and Stats, in steps that can be told apart (tests/looks.test.ts).
+   Every element with data-look carries its theme's colours, so a preview shows the real thing. --p1 to --p3 are the
+   pattern, --hd is the top bar, --bar is what sticks under it while you scroll. The top bar is a band of strong colour,
+   the same by day and by night, so it always stands apart from the page. */
 @layer base {
   :root,
   [data-look='doneby'] {
@@ -10,6 +12,14 @@
     --p3: var(--acc);
     --hd: #2a2a2a;
     --bar: var(--bg);
+    --acc: var(--own-acc, #d71921);
+    --on: var(--own-on, #fff);
+    --acc-ink: var(--own-ink, var(--acc));
+    --acc-head: var(--own-head, var(--acc));
+    --h1: light-dark(#bebebe, #3e3e3e);
+    --h2: light-dark(#8b8b8b, #636363);
+    --h3: light-dark(#505050, #a1a1a1);
+    --h4: light-dark(#0a0a0a, #f4f4f4);
   }
   .previewLook[data-look='doneby'] {
     --bg: light-dark(#efefef, #000);
@@ -27,41 +37,60 @@
     --acc-ink: var(--acc-head, var(--acc));
   }
 
-  /* High Ground: a walking map, lichen on stone */
+  /* High Ground: a walking map in moss green, heather in flower */
   [data-look='contour'] {
-    --bg: light-dark(#eceee3, #0b100b);
-    --sf: light-dark(#f9faf3, #141b13);
-    --sf2: light-dark(#dde1cf, #1e281b);
-    --ink: light-dark(#161c12, #eef2e6);
-    --mut: light-dark(#58624e, #97a488);
-    --line: light-dark(#cbd1bc, #2c3826);
-    --dot: light-dark(#c3cab2, #243020);
-    --p1: light-dark(#8a9d73, #54704a);
-    --p2: light-dark(#b5793c, #b98544);
-    --p3: light-dark(#5d7350, #86a56e);
-    --hd: #25401f;
-    --bar: light-dark(#e7ead9, #0f150e);
+    --bg: light-dark(#dfe8cd, #0a140c);
+    --sf: light-dark(#f8fbf0, #13210f);
+    --sf2: light-dark(#ccd9b4, #1f3118);
+    --ink: light-dark(#122009, #eef6e2);
+    --mut: light-dark(#4a5c39, #9db388);
+    --line: light-dark(#b6c79a, #33492a);
+    --dot: light-dark(#b0c491, #263a1e);
+    --acc: light-dark(#86248f, #f3a2f5);
+    --on: light-dark(#ffffff, #0a140c);
+    --acc-ink: var(--acc);
+    --acc-head: #f3a2f5;
+    --h1: light-dark(#a8c698, #334c25);
+    --h2: light-dark(#7a966b, #567147);
+    --h3: light-dark(#435c34, #8fac80);
+    --h4: light-dark(#122009, #eef6e2);
+    --p1: light-dark(#7d9a5e, #4f7544);
+    --p2: light-dark(#a04aa8, #b06ab8);
+    --p3: light-dark(#4f7a45, #7fae66);
+    --hd: #1f4a24;
+    --bar: light-dark(#d6e2c0, #0e1b0f);
     --trunk: light-dark(#c9cdb6, #1c2418);
     --trunk-bark: light-dark(#9da688, #34422c);
     --trunk-hi: light-dark(#e0e4d0, #2a3624);
     --trunk-edge: light-dark(#76825f, #55683f);
     --leaf-bg: var(--sf);
   }
+  [data-look='contour'] .lookHead {
+    --p2: #e08be6;
+  }
 
-  /* Running Stitch: undyed cotton by day, indigo by night */
+  /* Running Stitch: undyed cotton by day, indigo by night, blue-green thread */
   [data-look='stitch'] {
-    --bg: light-dark(#f3eee3, #0d1330);
-    --sf: light-dark(#fffcf5, #161e44);
-    --sf2: light-dark(#e6dfcf, #202b58);
-    --ink: light-dark(#141a33, #f4efe2);
-    --mut: light-dark(#5d6079, #a5abce);
-    --line: light-dark(#d6cebc, #2f3b70);
-    --dot: light-dark(#cdc5b2, #26315f);
+    --bg: light-dark(#efe7d3, #0d1236);
+    --sf: light-dark(#fffcf3, #171e4c);
+    --sf2: light-dark(#e6dcc4, #232d66);
+    --ink: light-dark(#12183a, #f8f1de);
+    --mut: light-dark(#565a78, #aab1d8);
+    --line: light-dark(#cfc3a5, #36428a);
+    --dot: light-dark(#c9bc9c, #2a3573);
+    --acc: light-dark(#006b55, #55e6c8);
+    --on: light-dark(#ffffff, #0d1236);
+    --acc-ink: var(--acc);
+    --acc-head: #55e6c8;
+    --h1: light-dark(#b4baf6, #414377);
+    --h2: light-dark(#858ac3, #63669d);
+    --h3: light-dark(#4e5185, #9ba0da);
+    --h4: light-dark(#12183a, #f8f1de);
     --p1: light-dark(#34468f, #e5decb);
-    --p2: light-dark(#c6493a, #ef8a74);
+    --p2: light-dark(#00806d, #55e6c8);
     --p3: light-dark(#8d97c4, #6f7cc0);
-    --hd: #2b3b82;
-    --bar: light-dark(#ece6d8, #131a3e);
+    --hd: #2a3a8c;
+    --bar: light-dark(#e6dcc4, #131a48);
     --trunk: light-dark(#c8cde4, #1a2350);
     --trunk-bark: light-dark(#8f98c6, #3a478a);
     --trunk-hi: light-dark(#dfe3f2, #2a3669);
@@ -69,20 +98,28 @@
     --leaf-bg: var(--sf);
   }
 
-  /* Blueprint: a drawing board */
+  /* Blueprint: a drawing board, chalk white on blue, a lime pencil */
   [data-look='draft'] {
-    --bg: light-dark(#e9f0f7, #071a33);
-    --sf: light-dark(#f9fcff, #0e2747);
-    --sf2: light-dark(#d6e3ef, #17365c);
-    --ink: light-dark(#08203c, #eaf4ff);
-    --mut: light-dark(#476079, #93b3d5);
-    --line: light-dark(#bbcee0, #234a72);
-    --dot: light-dark(#b3c9de, #1b3f66);
-    --p1: light-dark(#4d86bd, #4d8ed0);
-    --p2: light-dark(#1f62a8, #a9d6ff);
-    --p3: light-dark(#b8661a, #ffb65c);
-    --hd: #0e447f;
-    --bar: light-dark(#dfe9f3, #0a2140);
+    --bg: light-dark(#d5e6f6, #051b38);
+    --sf: light-dark(#f7fbff, #0c294e);
+    --sf2: light-dark(#bdd6ec, #163a66);
+    --ink: light-dark(#062140, #ecf6ff);
+    --mut: light-dark(#3d5a78, #9cbde0);
+    --line: light-dark(#a3c3e0, #26527f);
+    --dot: light-dark(#a0c2e0, #1d466f);
+    --acc: light-dark(#465e00, #c9f24f);
+    --on: light-dark(#ffffff, #051b38);
+    --acc-ink: var(--acc);
+    --acc-head: #c9f24f;
+    --h1: light-dark(#9ec3e2, #2f506c);
+    --h2: light-dark(#7094b2, #51738f);
+    --h3: light-dark(#3a5c77, #88accc);
+    --h4: light-dark(#062140, #ecf6ff);
+    --p1: light-dark(#4a80b4, #5b93c9);
+    --p2: light-dark(#24598f, #b5dbff);
+    --p3: light-dark(#5b7a00, #c9f24f);
+    --hd: #0b4a8f;
+    --bar: light-dark(#c8ddf1, #082448);
     --trunk: light-dark(#bcd2e6, #12325a);
     --trunk-bark: light-dark(#7fa8cd, #2f649c);
     --trunk-hi: light-dark(#dbe8f3, #1d4573);
@@ -93,20 +130,28 @@
     --p1: #6fb0ec;
   }
 
-  /* Late Rain: wet lilac grey, lit windows */
+  /* Late Rain: wet violet, neon signs in rose */
   [data-look='rain'] {
-    --bg: light-dark(#e7e6ee, #0f0c1c);
-    --sf: light-dark(#f8f7fc, #181430);
-    --sf2: light-dark(#d8d6e4, #241f40);
-    --ink: light-dark(#17142a, #efecfb);
-    --mut: light-dark(#5b5774, #a19bc1);
-    --line: light-dark(#c7c4d7, #322b52);
-    --dot: light-dark(#bfbcd1, #2a2447);
-    --p1: light-dark(#807cab, #6f67b5);
-    --p2: light-dark(#d58c1c, #ffc04d);
-    --p3: light-dark(#5c5890, #211b42);
-    --hd: #372b70;
-    --bar: light-dark(#deddea, #130f26);
+    --bg: light-dark(#ded9ee, #0f0a20);
+    --sf: light-dark(#faf8ff, #1a1336);
+    --sf2: light-dark(#d0cae6, #281f4c);
+    --ink: light-dark(#1a1233, #f2edff);
+    --mut: light-dark(#574f78, #aaa1cf);
+    --line: light-dark(#b9b0d6, #3a2e66);
+    --dot: light-dark(#b6add4, #2f2556);
+    --acc: light-dark(#a81c45, #ff93a8);
+    --on: light-dark(#ffffff, #0f0a20);
+    --acc-ink: var(--acc);
+    --acc-head: #ff93a8;
+    --h1: light-dark(#c4b4e5, #4a3b65);
+    --h2: light-dark(#9484b3, #6e5f8a);
+    --h3: light-dark(#5b4c77, #a899c8);
+    --h4: light-dark(#1a1233, #f2edff);
+    --p1: light-dark(#7d78a8, #77709f);
+    --p2: light-dark(#c2406a, #ff93a8);
+    --p3: light-dark(#5c5890, #241a48);
+    --hd: #3d2a7c;
+    --bar: light-dark(#d1cae8, #150e2c);
     --trunk: light-dark(#cbc9de, #1d1836);
     --trunk-bark: light-dark(#9a97bd, #423a72);
     --trunk-hi: light-dark(#e0dfec, #2e2752);
@@ -114,24 +159,32 @@
     --leaf-bg: var(--sf);
   }
   [data-look='rain'] .lookHead {
-    --p1: #a39be0;
+    --p1: #b3a9e6;
     --p3: #17112f;
   }
 
-  /* First Light: warm paper, a low sun */
+  /* First Light: a rose sky over plum hills, and the first blue */
   [data-look='dawn'] {
-    --bg: light-dark(#fbf0e4, #1a0c12);
-    --sf: light-dark(#fffaf3, #27141c);
-    --sf2: light-dark(#f2ddc8, #381d28);
-    --ink: light-dark(#2a1216, #ffeee2);
-    --mut: light-dark(#79564e, #c79c90);
-    --line: light-dark(#e8cbb2, #4d2934);
-    --dot: light-dark(#e6c7ad, #40212b);
-    --p1: light-dark(#ee9560, #c4513a);
-    --p2: light-dark(#dd5a3a, #ff8a4c);
-    --p3: light-dark(#eebb8d, #5a2030);
-    --hd: #5e2239;
-    --bar: light-dark(#f8e6d3, #210f17);
+    --bg: light-dark(#fadfd9, #1d0a18);
+    --sf: light-dark(#fff8f4, #2b1226);
+    --sf2: light-dark(#efc6bf, #401c38);
+    --ink: light-dark(#300f1f, #ffeeee);
+    --mut: light-dark(#7a4656, #d3a2b2);
+    --line: light-dark(#dfaea8, #5a3350);
+    --dot: light-dark(#dfaaa3, #4b2743);
+    --acc: light-dark(#0a587e, #8fdcff);
+    --on: light-dark(#ffffff, #1d0a18);
+    --acc-ink: var(--acc);
+    --acc-head: #8fdcff;
+    --h1: light-dark(#e8adb9, #663541);
+    --h2: light-dark(#b67e8a, #8d5964);
+    --h3: light-dark(#794652, #cc939f);
+    --h4: light-dark(#300f1f, #ffeeee);
+    --p1: light-dark(#e8806f, #c2526b);
+    --p2: light-dark(#cf4d74, #ff8f9c);
+    --p3: light-dark(#e8a3a6, #5e2350);
+    --hd: #6d1f48;
+    --bar: light-dark(#f3d0c9, #241020);
     --trunk: light-dark(#ecd0b7, #33191f);
     --trunk-bark: light-dark(#cf9a78, #6b3238);
     --trunk-hi: light-dark(#f8e5d3, #4a242b);

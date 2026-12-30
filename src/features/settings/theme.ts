@@ -1,6 +1,6 @@
 // Puts the settings of the look on the page: theme, accent, light or dark, motion.
 import { THEMES } from '../../core/content'
-import { accentInk, effectiveLook } from '../../core/looks'
+import { LOOKS, accentInk, effectiveLook } from '../../core/looks'
 import { S } from '../../core/state'
 import { $ } from '../../core/util'
 import { isAccentUnlocked } from '../../core/xp'
@@ -23,13 +23,15 @@ export function applyTheme() {
   const t = picked && isAccentUnlocked(picked[0], xp.level, unlockAll) ? picked : THEMES[0],
     root = document.documentElement,
     r = root.style
-  r.setProperty('--acc', t[1])
-  r.setProperty('--on', t[2])
+  // the person's own accent colours done/by; the other themes bring theirs (themes/looks.css)
+  r.setProperty('--own-acc', t[1])
+  r.setProperty('--own-on', t[2])
   const look = effectiveLook(S.set.look, xp.level, unlockAll)
   root.dataset.look = look.id
   // the accent as text: a little lighter or darker where the plain one is hard to read on this background
-  r.setProperty('--acc-ink', 'light-dark(' + look.bg.map(b => accentInk(t[1], b, 5.4)).join(',') + ')')
-  r.setProperty('--acc-head', accentInk(t[1], look.head, 5))
+  const own = LOOKS[0]
+  r.setProperty('--own-ink', 'light-dark(' + own.bg.map(b => accentInk(t[1], b, 5.4)).join(',') + ')')
+  r.setProperty('--own-head', accentInk(t[1], own.head, 5))
   paintBackdrop()
   // true black is a dark look, whatever the time or the system says
   const scheme = isBlack() ? 'dark' : S.set.scheme

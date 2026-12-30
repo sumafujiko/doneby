@@ -216,7 +216,15 @@ function lookHTML() {
         'big',
       ),
     ) +
-    grp(t('colourLab'), '', swatchRow('sw')) +
+    grp(
+      t('colourLab'),
+      '',
+      look.id === 'doneby'
+        ? swatchRow('sw')
+        : '<p class="hint">' +
+            esc(tx('{theme} has its own colours. With done/by you choose one.', { theme: tx(look.name) })) +
+            '</p>',
+    ) +
     grp(tx('background of Play'), tx('only while you play'), backRow('bk')) +
     grp(
       t('appearanceLab'),

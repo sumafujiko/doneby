@@ -572,6 +572,12 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Bloom: ['花', 'Blüte'],
   'True black': ['真っ黒', 'Echtes Schwarz'],
   'background of Play': ['実行画面の背景', 'Hintergrund von Play'],
+  '{theme} has its own colours. With done/by you choose one.': [
+    '「{theme}」には専用の配色があります。色を選べるのは done/by だけです。',
+    '{theme} hat eigene Farben. Mit done/by wählst du eine.',
+  ],
+  'less done': ['少ない', 'weniger'],
+  'more done': ['多い', 'mehr'],
   'Next colour': ['次の色', 'Nächste Farbe'],
   colour: ['色', 'Farbe'],
   Select: ['決定', 'Wählen'],

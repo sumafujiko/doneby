@@ -1,4 +1,5 @@
-// The themes: each is a set of a background and a header banner, opened by level. A profile icon in its
+// The themes: each is a palette, a background and a header banner, opened by level. done/by takes the accent the person
+// picks; the others have their own. A profile icon in its
 // style opens at the same level, but is picked on its own.
 // Pure and without the DOM (node --test runs it). The pictures are drawn in fx/lookArt.ts, the colours are in
 // features/themes/looks.css, and the icons are in core/avatars.ts.
@@ -33,8 +34,8 @@ export const LOOKS: readonly LookDef[] = [
     blurb: 'A walking map: contour lines and a ridge',
     unlockLevel: 3,
     avatar: 'lk-contour',
-    bg: ['#eceee3', '#0b100b'],
-    head: '#25401f',
+    bg: ['#dfe8cd', '#0a140c'],
+    head: '#1f4a24',
   },
   {
     id: 'stitch',
@@ -42,8 +43,8 @@ export const LOOKS: readonly LookDef[] = [
     blurb: 'Indigo cloth, mended by hand',
     unlockLevel: 7,
     avatar: 'lk-stitch',
-    bg: ['#f3eee3', '#0d1330'],
-    head: '#2b3b82',
+    bg: ['#efe7d3', '#0d1236'],
+    head: '#2a3a8c',
   },
   {
     id: 'draft',
@@ -51,8 +52,8 @@ export const LOOKS: readonly LookDef[] = [
     blurb: 'A drawing board: grid, arcs and measures',
     unlockLevel: 12,
     avatar: 'lk-draft',
-    bg: ['#e9f0f7', '#071a33'],
-    head: '#0e447f',
+    bg: ['#d5e6f6', '#051b38'],
+    head: '#0b4a8f',
   },
   {
     id: 'rain',
@@ -60,8 +61,8 @@ export const LOOKS: readonly LookDef[] = [
     blurb: 'Rain over a city with its lights on',
     unlockLevel: 20,
     avatar: 'lk-rain',
-    bg: ['#e7e6ee', '#0f0c1c'],
-    head: '#372b70',
+    bg: ['#ded9ee', '#0f0a20'],
+    head: '#3d2a7c',
   },
   {
     id: 'dawn',
@@ -69,8 +70,8 @@ export const LOOKS: readonly LookDef[] = [
     blurb: 'A low sun that climbs with your day',
     unlockLevel: 30,
     avatar: 'lk-dawn',
-    bg: ['#fbf0e4', '#1a0c12'],
-    head: '#5e2239',
+    bg: ['#fadfd9', '#1d0a18'],
+    head: '#6d1f48',
   },
 ]
 

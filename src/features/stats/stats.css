@@ -687,27 +687,27 @@
   .hmCell.lvl-1,
   .hmTile.lvl-1,
   .hmLeg .lvl-1 {
-    background: color-mix(in srgb, var(--acc) 22%, var(--bg));
+    background: var(--h1);
     color: var(--ink);
   }
   .hmCell.lvl-2,
   .hmTile.lvl-2,
   .hmLeg .lvl-2 {
-    background: color-mix(in srgb, var(--acc) 45%, var(--bg));
+    background: var(--h2);
     color: var(--ink);
   }
   .hmCell.lvl-3,
   .hmTile.lvl-3,
   .hmLeg .lvl-3 {
-    background: color-mix(in srgb, var(--acc) 72%, var(--bg));
-    color: var(--on);
+    background: var(--h3);
+    color: var(--sf);
   }
   .hmCell.lvl-4,
   .hmTile.lvl-4,
   .hmLeg .lvl-4 {
-    background: var(--acc);
-    border-color: var(--acc);
-    color: var(--on);
+    background: var(--h4);
+    border-color: var(--h4);
+    color: var(--sf);
   }
   .hmLeg .lvl-0 {
     background: var(--bg);
@@ -740,11 +740,10 @@
     font-style: normal;
     font-weight: 400;
     font-size: 10px;
-    opacity: 0.85;
   }
   .hmTile.peak {
-    outline: 2px solid var(--ink);
-    outline-offset: -2px;
+    outline: 2px solid var(--acc);
+    outline-offset: 1px;
   }
   .hmLeg {
     display: flex;
