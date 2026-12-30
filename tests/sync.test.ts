@@ -580,6 +580,42 @@ test('clock skew: monotonic clockFloor prevents a fast-clock device from beating
   assert.equal(fastPhone.getJSON<Day>('dp-2026-12-30')!.items[0].m, 45)
 })
 
+test('restoreBackup after erase stamps draft and settings so the next sync keeps them without false failures', async () => {
+  const cloud = new FakeCloud()
+  const dev = new FakeDevice('dev-restore', 10_000)
+  setBackend(dev.backend)
+  const { DELETED_KEY } = (await import('../src/core/deleted.ts')) as typeof import('../src/core/deleted')
+  const { restoreBackup } = (await import('../src/core/exchange.ts')) as typeof import('../src/core/exchange')
+
+  // Simulate post-erase state: marks.all is in localStorage and cloud
+  const eraseAt = Date.now()
+  dev.setJSON(DELETED_KEY, { all: eraseAt })
+  await syncOnce('u-rest', dev, cloud)
+
+  const backup = {
+    days: [day('2026-12-28', [task('r1', 'Restored task')])],
+    settings: {
+      theme: 'Blue',
+      plans: [{ id: 'p1', name: 'My routine', items: [] }],
+    } as unknown as Partial<Settings>,
+    extra: {
+      'dp-draft': day('2026-12-30', [task('dr1', 'Restored draft')]),
+    },
+    events: [],
+  }
+
+  const failed = restoreBackup(backup, { replaceDays: true, theirSettings: true })
+  assert.deepEqual(failed, [], 'restoreBackup must not report false out-of-space errors when marks exist')
+
+  // Next sync must keep the restored day, draft, and settings!
+  dev.clock = eraseAt + 5000
+  const r = await syncOnce('u-rest', dev, cloud)
+  assert.equal(r.ok, true)
+  assert.equal(dev.getJSON<Day>('dp-2026-12-28')?.items[0].t, 'Restored task')
+  assert.equal(dev.getJSON<Day>('dp-draft')?.items[0].t, 'Restored draft')
+  assert.equal(dev.getJSON<Settings>('dp-settings')?.plans?.[0].name, 'My routine')
+})
+
 test('cross-tab storage event filter reloads synced keys and ignores local-only keys', () => {
   assert.equal(shouldReloadOnStorageEvent(null), true)
   assert.equal(shouldReloadOnStorageEvent('dp-2026-12-30'), true)
