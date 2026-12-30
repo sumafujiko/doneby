@@ -2,7 +2,7 @@
 
 Checked at 390x844 and 1440px, light and dark, in English and Japanese (German for cut-off text), in all six themes.
 
-![The six themes on a phone](round-themes/themes.png)
+![The six themes on a phone](round-themes/themes.jpg)
 
 ## Done
 
