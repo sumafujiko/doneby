@@ -95,11 +95,13 @@
     flex-wrap: wrap;
     margin-top: 14px;
   }
-  .kit a {
+  .kit a,
+  .kit .qkTag {
     display: inline-flex;
     align-items: center;
     min-height: 34px;
     padding: 0 12px;
+    border: 1px solid var(--line);
     border-radius: 0;
     background: var(--sf2);
     color: var(--ink);
@@ -109,10 +111,13 @@
       monospace;
     transition:
       background 0.2s,
+      border-color 0.2s,
       color 0.2s;
   }
-  .kit a:hover {
+  .kit a:hover,
+  .kit .qkTag:hover {
     background: var(--acc);
+    border-color: var(--acc);
     color: var(--on);
   }
   /* phones: the reading links share one row, so Done and Skip aren't pushed down */
@@ -120,7 +125,8 @@
     .kit {
       gap: 6px;
     }
-    .kit a {
+    .kit a,
+    .kit .qkTag {
       flex: 1 1 auto;
       justify-content: center;
       min-height: 36px;

@@ -18,6 +18,7 @@ import {
   project,
   restDef,
   tid,
+  title,
   todo,
   viewDate,
   finish,
@@ -27,7 +28,8 @@ import { countsUp } from '../../core/kind'
 import { gapsOf } from '../../core/events'
 import { daySessions } from '../../core/learn'
 import { S } from '../../core/state'
-import { tagOf } from '../../core/tags'
+import { quickTagsFor, tagKey, tagOf } from '../../core/tags'
+import { putTag } from '../../core/useTags'
 import { save, saveSet } from '../../core/store'
 import { hm, hmin, pad } from '../../core/time'
 import { $, esc, q } from '../../core/util'
@@ -79,7 +81,7 @@ function fitScan(el: HTMLElement) {
   })
   scanRO.observe(el)
 }
-const i0 = (c: Item) => info(c).t + '|' + valueText(c)
+const i0 = (c: Item) => info(c).t + '|' + valueText(c) + '|' + (tagOf(S.set.tags, c)?.t || '')
 const restPct = (r: RestState, rem: number) =>
   Math.max(0, Math.min(100, (1 - Math.max(0, rem) / (r.minutes * 60000 || 1)) * 100))
 
@@ -498,6 +500,7 @@ function renderMiniNow(
     showPlayDoneUndo(c, snap)
   }
   $('done').onclick = finish
+  bindKit(el, c)
   if (isPlay()) bindNowSwipe(q('.nowc', el), c, finish)
   const tb = document.getElementById('tbtn')
   if (tb) tb.onclick = toggleTimer
@@ -717,6 +720,7 @@ function renderFullNow(
     showPlayDoneUndo(c, snap)
   }
   $('done').onclick = finish
+  bindKit(el, c)
   if (isPlay()) bindNowSwipe(q('.nowc', el), c, finish)
   el.querySelectorAll<HTMLButtonElement>('.ncntBtns button').forEach(b => {
     b.onclick = () => {
@@ -831,7 +835,9 @@ export function renderNow() {
         '<button type="button" class="rpSubBtn" id="pEdit">' +
         esc(t('editPlan')) +
         '</button>' +
-        '</div></div>'
+        '</div>' +
+        kit(first) +
+        '</div>'
       $('startDayBtn').onclick = () => {
         unlockAudio()
         requestNotificationPermissionOnce()
@@ -839,6 +845,7 @@ export function renderNow() {
         autoTimer()
         render()
       }
+      bindKit(el, first)
       const wb = document.getElementById('startWakeBtn')
       if (wb) wb.onclick = wakeTap
       $('pEdit').onclick = () => setMode('edit')
@@ -889,20 +896,73 @@ const linksOf = (c: Item): { links?: [string, string][]; custom: boolean } => {
     }
   return { links: KIT[c.k] || (moduleIdOf(c) === 'read' ? KIT.read : undefined), custom: false }
 }
-const kit = (c: Item) => {
-  // the card's own tag link first, then its module's links (or Reading's built-in ones, if switched on in Settings)
+const kitEntries = (c: Item): { t: string; u?: string; isTag?: boolean }[] => {
   const { links: ml, custom } = linksOf(c)
   const own = custom || (S.set.widgets || {}).links !== false ? ml || [] : []
-  const t = tagOf(S.set.tags, c)
-  const tag: [string, string][] = t?.u ? [[t.t, t.u]] : []
-  const L = [...tag, ...own.filter(([, u]) => u !== t?.u)]
-  return L.length && !c.shrunk
-    ? '<div class="kit">' +
-        L.map(
-          ([n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(n) + ' ↗</a>',
-        ).join('') +
-        '</div>'
-    : ''
+  const curTag = tagOf(S.set.tags, c)
+  const modId = moduleIdOf(c)
+  const key = tagKey(c, title(c))
+  const qTags = quickTagsFor(S.set.tags && S.set.tags[key], key.startsWith('t:') ? modId : key)
+  const out: { t: string; u?: string; isTag?: boolean }[] = []
+  const seen = new Set<string>()
+  const push = (t: string, u?: string, isTag = false) => {
+    const sig = t.trim().toLowerCase()
+    if (!sig || seen.has(sig)) return
+    seen.add(sig)
+    out.push({ t, u, isTag })
+  }
+  if (curTag?.u) push(curTag.t, curTag.u, true)
+  for (const [n, u] of own) push(n, u, true)
+  for (const q of qTags) {
+    if (out.length >= 4) break
+    push(q.t, q.u, true)
+  }
+  return out.slice(0, 4)
+}
+const kit = (c: Item) => {
+  if (c.shrunk) return ''
+  const L = kitEntries(c)
+  if (!L.length) return ''
+  return (
+    '<div class="kit">' +
+    L.map((x, i) =>
+      x.u
+        ? '<a href="' +
+          esc(x.u) +
+          '" target="_blank" rel="noopener" data-ki="' +
+          i +
+          '">' +
+          esc(x.t) +
+          ' ↗</a>'
+        : '<button type="button" class="qkTag" data-ki="' + i + '">' + esc(x.t) + '</button>',
+    ).join('') +
+    '</div>'
+  )
+}
+/** One-tap quick tag/link: opens any link, attaches the tag, and starts the task immediately. */
+function bindKit(el: HTMLElement, c: Item) {
+  const L = kitEntries(c)
+  if (!L.length) return
+  el.querySelectorAll<HTMLElement>('.kit [data-ki]').forEach(node => {
+    node.onclick = () => {
+      const entry = L[+node.dataset.ki!]
+      if (!entry) return
+      unlockAudio()
+      requestNotificationPermissionOnce()
+      if (!D().startedAt) start()
+      const curTag = tagOf(S.set.tags, c)
+      if (!curTag || curTag.t.toLowerCase() !== entry.t.toLowerCase()) {
+        putTag(c, { t: entry.t, u: entry.u })
+        save()
+      }
+      const isRunning = !!(S.timer && S.timer.id === tid(c) && S.timer.run)
+      if (!isRunning) {
+        if (S.timer && S.timer.id === tid(c)) toggleTimer()
+        else autoTimer()
+      }
+      render()
+    }
+  })
 }
 /** Live 1-second update for an active Play-mode rest countdown. Plays one soft chime at 00:00, never auto-starts. */
 export function tickRest() {

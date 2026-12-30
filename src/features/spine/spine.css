@@ -2422,6 +2422,38 @@
     border-top: 1px solid var(--line);
     color: var(--mut);
   }
+  .tagPick .tpBooks {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--line);
+    max-height: 200px;
+    overflow: auto;
+  }
+  .tagPick .tpBooks[hidden] {
+    display: none;
+  }
+  .tagPick .tpSec {
+    padding: 4px 8px 2px;
+    font:
+      700 9px/1.2 'Space Mono',
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--acc);
+  }
+  .tagPick .tpBook {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .tagPick .tpBook b {
+    font-weight: 700;
+  }
+  .tagPick .tpBook small {
+    font-weight: 400;
+    font-size: 10px;
+    color: var(--mut);
+  }
   /* always in reach, in every mode: the header stays in view (not on a day that is over) */
   .hdAdd {
     flex: none;

@@ -4,7 +4,7 @@
 // Pure: no storage, no DOM.
 import type { DayEvent } from './events'
 import type { Item, TagEntry } from './types'
-import { KIT } from './content'
+import { KIT, SUGGESTED_TAGS } from './content'
 
 /** Saved tags are kept per activity: its built-in kind, or its own title for custom ones. */
 export const tagKey = (it: Item, title: string) =>
@@ -15,10 +15,25 @@ const MAX_SAVED = 300
 /** Older saves kept plain strings: read both. */
 export const asEntry = (x: string | TagEntry): TagEntry => (typeof x === 'string' ? { t: x } : x)
 
-/** An activity's saved tags; before any are saved, its built-in links (Reading: reader, lo-fi). */
+/** Suggested quick tags and links shipped with an activity. */
+export function suggestedTags(k: string | undefined): TagEntry[] {
+  if (!k) return []
+  if (SUGGESTED_TAGS[k]) return SUGGESTED_TAGS[k].map(x => (x.u ? { t: x.t, u: x.u } : { t: x.t }))
+  return (KIT[k] || []).map(([t, u]) => ({ t, u }))
+}
+
+/** An activity's saved tags; before any are saved, its suggested quick tags & links (e.g. Reading: reader, lo-fi). */
 export function savedTags(saved: (string | TagEntry)[] | undefined, k: string | undefined): TagEntry[] {
   if (saved) return saved.map(asEntry)
-  return (k && KIT[k] ? KIT[k] : []).map(([t, u]) => ({ t, u }))
+  return suggestedTags(k)
+}
+
+/** Saved tags first, followed by any suggested quick tags/links not already saved (case-insensitive dedup). */
+export function quickTagsFor(saved: (string | TagEntry)[] | undefined, k: string | undefined): TagEntry[] {
+  const mine = saved ? saved.map(asEntry) : []
+  const seen = new Set(mine.map(x => x.t.trim().toLowerCase()))
+  const extra = suggestedTags(k).filter(x => !seen.has(x.t.trim().toLowerCase()))
+  return mine.concat(extra)
 }
 
 /** Only http(s) links are kept. */

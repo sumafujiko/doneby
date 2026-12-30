@@ -2294,6 +2294,20 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'アクティビティの編集・お気に入り・複製・作成ができます。',
     'Aktivitäten bearbeiten, favorisieren, duplizieren oder neu erstellen.',
   ],
+  'Books · pick once': ['本 · 1回選ぶだけ', 'Bücher · einmal wählen'],
+  'Searching books…': ['本を検索中…', 'Suche Bücher…'],
+  'Search a book title or type a tag…': [
+    '本のタイトルを検索、またはタグを入力…',
+    'Buchtitel suchen oder Tag tippen…',
+  ],
+  'No books found — press Enter to save as typed.': [
+    '本が見つかりません。Enterで入力のまま保存します。',
+    'Kein Buch gefunden — mit Enter wie getippt speichern.',
+  ],
+  'Book search offline — press Enter to save as typed.': [
+    'オフラインのため検索できません。Enterで入力のまま保存します。',
+    'Buchsuche offline — mit Enter wie getippt speichern.',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

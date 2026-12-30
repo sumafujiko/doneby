@@ -1,12 +1,14 @@
 // Edit mode, right on a leaf: click its start time or its length to type a new one (or scroll to step it),
 // and the tag chip under its icon to pick a saved tag for that activity or save a new one.
 import type { Item } from '../../core/types'
+import { isBookActivity, searchBooks, type BookHit } from '../../core/books'
 import { clockInput, clockValue } from '../clock'
+import { fieldsFor, moduleIdOf } from '../../core/modules'
 import { D, dayAnchor, title, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
-import { save, saveSet } from '../../core/store'
-import { cleanUrl, tagKey, tagOf } from '../../core/tags'
-import { putTag, tagsFor } from '../../core/useTags'
+import { save } from '../../core/store'
+import { cleanUrl, quickTagsFor, tagKey, tagOf } from '../../core/tags'
+import { putTag } from '../../core/useTags'
 import { atDate, hm, pad } from '../../core/time'
 import { esc } from '../../core/util'
 import { render } from '../render'
@@ -132,16 +134,24 @@ function editLength(label: HTMLElement, it: Item) {
 
 function editTag(chip: HTMLElement, it: Item) {
   const key = tagKey(it, title(it))
-  const saved = tagsFor(key)
+  const modId = moduleIdOf(it)
+  const saved = quickTagsFor(S.set.tags && S.set.tags[key], key.startsWith('t:') ? modId : key)
   const now = tagOf(S.set.tags, it)
+  const hasBookField = fieldsFor(it).some(f => f.key === 'book')
+  const isBook = isBookActivity(modId, title(it), hasBookField)
   let url: HTMLInputElement | null = null
   let picked: string | undefined
+  let pickedBook = false
+  let bookAbort: AbortController | null = null
+  let bookTimer = 0
   inlineField(chip, {
     type: 'text',
     value: now?.t || '',
     label: tx('Tag of {name}', { name: title(it) }),
     always: true,
     commit: v => {
+      bookAbort?.abort()
+      clearTimeout(bookTimer)
       const t = v.trim().slice(0, 60)
       if (!t) {
         delete it.tag
@@ -152,6 +162,9 @@ function editTag(chip: HTMLElement, it: Item) {
       // a picked saved tag brings its own link; else the link field (or the link it already had)
       const u = picked !== undefined ? cleanUrl(picked) : cleanUrl(url?.value)
       putTag(it, { t, u })
+      if (pickedBook && hasBookField) {
+        it.values = { ...(it.values || {}), book: t }
+      }
     },
     below: (inp, done) => {
       const box = document.createElement('span')
@@ -165,6 +178,7 @@ function editTag(chip: HTMLElement, it: Item) {
         '" value="' +
         esc(now?.u || '') +
         '">' +
+        (isBook ? '<span class="tpBooks" id="tpBooks" hidden></span>' : '') +
         (opts.length
           ? opts
               .map(
@@ -197,7 +211,73 @@ function editTag(chip: HTMLElement, it: Item) {
           done(x.t)
         }
       })
-      inp.placeholder = tx('book, place, person…')
+
+      if (isBook) {
+        const booksBox = box.querySelector<HTMLElement>('.tpBooks')!
+        const renderHits = (hits: BookHit[]) => {
+          if (!hits.length) {
+            booksBox.innerHTML =
+              '<span class="tpHint">' + esc(tx('No books found — press Enter to save as typed.')) + '</span>'
+            return
+          }
+          booksBox.innerHTML =
+            '<span class="tpSec">' +
+            esc(tx('Books · pick once')) +
+            '</span>' +
+            hits
+              .map(
+                (h, idx) =>
+                  '<button type="button" class="tpBook" data-bi="' +
+                  idx +
+                  '"><b>' +
+                  esc(h.title) +
+                  '</b>' +
+                  (h.author || h.year
+                    ? '<small>' + esc([h.author, h.year].filter(Boolean).join(' · ')) + '</small>'
+                    : '') +
+                  ' <i>↗</i></button>',
+              )
+              .join('')
+          booksBox.querySelectorAll<HTMLButtonElement>('.tpBook').forEach(b => {
+            b.addEventListener('pointerdown', e => e.preventDefault())
+            b.onclick = () => {
+              const hit = hits[+b.dataset.bi!]
+              if (!hit) return
+              picked = hit.url
+              pickedBook = true
+              done(hit.title)
+            }
+          })
+        }
+        inp.addEventListener('input', () => {
+          clearTimeout(bookTimer)
+          bookAbort?.abort()
+          const q = inp.value.trim()
+          if (q.length < 2) {
+            booksBox.hidden = true
+            booksBox.innerHTML = ''
+            return
+          }
+          booksBox.hidden = false
+          booksBox.innerHTML = '<span class="tpHint">' + esc(tx('Searching books…')) + '</span>'
+          bookTimer = window.setTimeout(async () => {
+            bookAbort = new AbortController()
+            try {
+              const hits = await searchBooks(q, bookAbort.signal)
+              if (box.isConnected) renderHits(hits)
+            } catch (err) {
+              if ((err as { name?: string })?.name === 'AbortError') return
+              if (box.isConnected)
+                booksBox.innerHTML =
+                  '<span class="tpHint">' +
+                  esc(tx('Book search offline — press Enter to save as typed.')) +
+                  '</span>'
+            }
+          }, 320)
+        })
+      }
+
+      inp.placeholder = isBook ? tx('Search a book title or type a tag…') : tx('book, place, person…')
       return box
     },
   })

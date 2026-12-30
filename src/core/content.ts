@@ -734,6 +734,113 @@ export const KIT: Record<string, [string, string][]> = {
   ],
 }
 
+const LOFI_URL = 'https://www.youtube.com/watch?v=jfKfPfyJRdk'
+const AMBIENT_URL = 'https://mynoise.net/'
+const RAIN_URL = 'https://mynoise.net/NoiseMachines/rainNoiseGenerator.php'
+
+/** Suggested quick tags & links per built-in activity (shown for one-tap picking and starting). */
+export const SUGGESTED_TAGS: Record<string, { t: string; u?: string }[]> = {
+  // Hygiene
+  shower: [{ t: 'Quick rinse' }, { t: 'Full shower' }, { t: 'Music' }],
+  teeth: [{ t: 'Morning' }, { t: 'Night' }, { t: 'Floss' }],
+  skincare: [{ t: 'Morning' }, { t: 'Evening' }],
+  bath: [{ t: 'Relaxing' }, { t: 'Rain sounds', u: RAIN_URL }, { t: 'Podcast' }],
+  grooming: [{ t: 'Shave' }, { t: 'Hair' }, { t: 'Nails' }],
+  // Home
+  tidy: [{ t: 'Desk' }, { t: 'Room' }, { t: 'Kitchen' }, { t: 'Lo-fi', u: LOFI_URL }],
+  dishes: [{ t: 'Sink clear' }, { t: 'Dishwasher' }, { t: 'Podcast' }],
+  laundry: [{ t: 'Wash' }, { t: 'Hang up' }, { t: 'Fold' }],
+  clean: [{ t: 'Vacuum' }, { t: 'Bathroom' }, { t: 'Kitchen' }, { t: 'Lo-fi', u: LOFI_URL }],
+  plants: [{ t: 'Indoor' }, { t: 'Balcony' }],
+  trash: [{ t: 'Recycling' }, { t: 'General' }],
+  // Food & cooking
+  brk: [{ t: 'Quick' }, { t: 'Cooked' }, { t: 'Coffee & toast' }],
+  lunch: [{ t: 'Home' }, { t: 'Out' }, { t: 'Leftovers' }],
+  dinner: [{ t: 'Cooked' }, { t: 'Quick' }, { t: 'Out' }],
+  meal: [{ t: 'Quick meal' }, { t: 'New recipe' }, { t: 'Leftovers' }],
+  cooking: [{ t: 'Quick meal' }, { t: 'Batch cook' }, { t: 'Groceries' }],
+  coffee: [{ t: 'Home' }, { t: 'Café' }, { t: 'Iced' }],
+  snack: [{ t: 'Tea' }, { t: 'Fruit' }, { t: 'Light snack' }],
+  'meal-prep': [{ t: 'Batch cook' }, { t: 'Lunches' }, { t: 'Podcast' }],
+  // Movement
+  walk: [{ t: 'Podcast' }, { t: 'Music' }, { t: 'No phone' }],
+  run: [{ t: 'Easy pace' }, { t: 'Intervals' }, { t: 'Music' }],
+  gym: [{ t: 'Upper body' }, { t: 'Lower body' }, { t: 'Full body' }, { t: 'Cardio' }],
+  exercise: [{ t: 'Full body' }, { t: 'Core' }, { t: 'Mobility' }],
+  stretch: [{ t: 'Morning' }, { t: 'Recovery' }, { t: 'Back & hips' }],
+  yoga: [{ t: 'Morning flow' }, { t: 'Recovery' }, { t: 'Gentle' }],
+  cycling: [{ t: 'Outdoor' }, { t: 'Indoor' }, { t: 'Commute' }],
+  swim: [{ t: 'Laps' }, { t: 'Easy swim' }],
+  // Mind
+  med: [{ t: 'Rain sounds', u: RAIN_URL }, { t: 'Breathing' }, { t: 'Quiet' }],
+  journal: [{ t: 'Morning pages' }, { t: 'Evening reflection' }, { t: 'Lo-fi', u: LOFI_URL }],
+  'plan-day': [{ t: 'Morning plan' }, { t: 'Weekly review' }],
+  breathing: [{ t: 'Box breathing' }, { t: 'Rain sounds', u: RAIN_URL }],
+  therapy: [{ t: 'Session' }, { t: 'Notes' }],
+  // Study
+  read: [
+    { t: 'ッツ Reader', u: 'https://reader.ttsu.app' },
+    { t: 'Lo-fi', u: LOFI_URL },
+    { t: 'Goodreads', u: 'https://www.goodreads.com/' },
+  ],
+  anki: [{ t: 'AnkiWeb', u: 'https://ankiweb.net/' }, { t: 'Daily review' }, { t: 'New cards' }],
+  'language-output': [{ t: 'Speaking' }, { t: 'Writing' }, { t: 'Tutor' }],
+  study: [{ t: 'Lo-fi', u: LOFI_URL }, { t: 'Ambient', u: AMBIENT_URL }, { t: 'Notes' }],
+  course: [{ t: 'Lecture' }, { t: 'Exercises' }, { t: 'Notes' }],
+  practice: [{ t: 'Drills' }, { t: 'Review' }, { t: 'Lo-fi', u: LOFI_URL }],
+  notes: [{ t: 'Summary' }, { t: 'Flashcards' }, { t: 'Lo-fi', u: LOFI_URL }],
+  // Work
+  'project-work': [{ t: 'Lo-fi', u: LOFI_URL }, { t: 'Ambient', u: AMBIENT_URL }, { t: 'Deep focus' }],
+  'job-search': [{ t: 'Applications' }, { t: 'CV & portfolio' }, { t: 'Follow-ups' }],
+  'deep-work': [{ t: 'Lo-fi', u: LOFI_URL }, { t: 'Ambient', u: AMBIENT_URL }, { t: 'No notifications' }],
+  email: [{ t: 'Inbox zero' }, { t: 'Replies' }, { t: 'Quick check' }],
+  meeting: [{ t: 'Call' }, { t: 'In person' }, { t: 'Prep notes' }],
+  admin: [{ t: 'Paperwork' }, { t: 'Forms' }, { t: 'Organising' }],
+  finances: [{ t: 'Bills' }, { t: 'Budget' }, { t: 'Receipts' }],
+  // Creative
+  writing: [{ t: 'Lo-fi', u: LOFI_URL }, { t: 'Draft' }, { t: 'Edit' }],
+  drawing: [{ t: 'Sketching' }, { t: 'Study' }, { t: 'Lo-fi', u: LOFI_URL }],
+  'music-practice': [
+    { t: 'Metronome', u: 'https://www.google.com/search?q=metronome' },
+    { t: 'Scales' },
+    { t: 'Songs' },
+  ],
+  photo: [{ t: 'Shoot' }, { t: 'Editing' }, { t: 'Sorting' }],
+  craft: [{ t: 'Project' }, { t: 'Podcast' }],
+  // Social
+  call: [{ t: 'Family' }, { t: 'Friend' }, { t: 'Quick check-in' }],
+  'catch-up': [{ t: 'Coffee' }, { t: 'Walk' }, { t: 'Call' }],
+  family: [{ t: 'Dinner' }, { t: 'Call' }, { t: 'Visit' }],
+  hangout: [{ t: 'Dinner' }, { t: 'Drinks' }, { t: 'Event' }],
+  messages: [{ t: 'Friends' }, { t: 'Family' }, { t: 'Quick replies' }],
+  // Errands
+  groceries: [{ t: 'Weekly shop' }, { t: 'Quick pickup' }, { t: 'Market' }],
+  errands: [{ t: 'In town' }, { t: 'Online' }, { t: 'Quick stop' }],
+  appointment: [{ t: 'Doctor' }, { t: 'Dentist' }, { t: 'Office' }],
+  commute: [{ t: 'Podcast' }, { t: 'Audiobook' }, { t: 'Music' }],
+  post: [{ t: 'Drop off' }, { t: 'Pick up' }],
+  // Rest
+  nap: [{ t: '20m power nap' }, { t: 'Quiet rest' }, { t: 'Rain sounds', u: RAIN_URL }],
+  rest: [{ t: 'Eyes off screen' }, { t: 'Rain sounds', u: RAIN_URL }, { t: 'Quiet' }],
+  'fun-reading': [
+    { t: 'Goodreads', u: 'https://www.goodreads.com/' },
+    { t: 'Open Library', u: 'https://openlibrary.org/' },
+    { t: 'Lo-fi', u: LOFI_URL },
+  ],
+  music: [{ t: 'Lo-fi', u: LOFI_URL }, { t: 'Album' }, { t: 'Playlist' }],
+  podcast: [{ t: 'Podcast' }, { t: 'Audiobook' }, { t: 'News' }],
+  // Screens
+  games: [{ t: 'Steam', u: 'https://store.steampowered.com/' }, { t: 'Single-player' }, { t: 'Co-op' }],
+  tv: [{ t: 'Series' }, { t: 'Film' }, { t: 'Documentary' }],
+  youtube: [
+    { t: 'YouTube', u: 'https://www.youtube.com/' },
+    { t: 'Subscriptions', u: 'https://www.youtube.com/feed/subscriptions' },
+    { t: 'Watch later', u: 'https://www.youtube.com/playlist?list=WL' },
+  ],
+  doomscrolling: [{ t: 'Time-boxed' }, { t: 'Feeds' }, { t: 'Short break' }],
+  browsing: [{ t: 'News' }, { t: 'Articles' }, { t: 'Saved links' }],
+}
+
 /** Add Goodreads to any saved user Reading module override that doesn't already include it. Returns true if changed. */
 export function ensureGoodreadsLink(
   mods?: { id: string; links?: { name: string; url: string }[] }[],
