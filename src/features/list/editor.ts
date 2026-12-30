@@ -529,33 +529,58 @@ function draw() {
   syncListEditor()
 }
 
-/** The quick-add line: Enter adds the task at the end of the plan. */
+const QUICK_LEN_CYCLE = [15, 25, 30, 45, 60, 90]
+let quickLen = 30
+
+/** Touch-first quick-add bar: Name + tappable Length + optional Time + Add & Pick buttons. */
 function bindQuick() {
   const inp = document.getElementById('plQ') as HTMLInputElement | null
   if (!inp || inp.dataset.bound) return
   inp.dataset.bound = '1'
-  inp.onkeydown = e => {
-    if (e.key !== 'Enter') return
-    e.preventDefault()
-    const p = parseQuick(inp.value)
-    if (!p) return shake(inp)
-    const w: Size = p.w || (p.reps ? 'mid' : 'minor')
+  const lenBtn = document.getElementById('plQLen') as HTMLButtonElement | null
+  const timeInp = document.getElementById('plQTime') as HTMLInputElement | null
+  const addBtn = document.getElementById('plQAdd') as HTMLButtonElement | null
+
+  const submit = () => {
+    const raw = inp.value.trim()
+    if (!raw) return shake(inp)
+    const p = parseQuick(raw)
+    const name = p?.t || raw
+    const mins = p?.m || quickLen
+    const w: Size = p?.w || (p?.reps ? 'mid' : mins >= 45 ? 'major' : mins >= 25 ? 'mid' : 'minor')
     const it = addTemplate({
       k: 'c',
-      t: p.t,
-      m: p.m || 30,
+      t: name,
+      m: mins,
       w,
       ic: '',
-      reps: sizeAllowsReps(w) ? p.reps : undefined,
+      reps: sizeAllowsReps(w) ? p?.reps : undefined,
     } as never)
     it.extra = true
-    if (p.at) it.at = atDate(p.at, viewDate())
+    const fixedTime = timeInp?.value || p?.at
+    if (fixedTime) it.at = atDate(fixedTime, viewDate())
+    S.rowCache.clear()
     save()
     render()
     inp.value = ''
-    inp.focus()
+    if (timeInp) timeInp.value = ''
     q('#plo li[data-id="' + CSS.escape(it.id) + '"]')?.scrollIntoView({ block: 'center' })
   }
+
+  inp.onkeydown = e => {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    submit()
+  }
+  if (lenBtn) {
+    lenBtn.textContent = quickLen + 'm'
+    lenBtn.onclick = () => {
+      const idx = QUICK_LEN_CYCLE.indexOf(quickLen)
+      quickLen = QUICK_LEN_CYCLE[(idx + 1) % QUICK_LEN_CYCLE.length]
+      lenBtn.textContent = quickLen + 'm'
+    }
+  }
+  if (addBtn) addBtn.onclick = submit
   const more = document.getElementById('plMore')
   if (more) more.onclick = () => openAdd(undefined, more)
 }

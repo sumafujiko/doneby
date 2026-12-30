@@ -2631,6 +2631,12 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Arcade: ['アーケード', 'Arcade'],
   Marimba: ['マリンバ', 'Marimba'],
   Mute: ['ミュート', 'Stumm'],
+  // Touch-first Edit List controls
+  'Task name': ['タスク名', 'Aufgabenname'],
+  'Task length': ['タスクの長さ', 'Dauer der Aufgabe'],
+  'Optional start time': ['開始時刻（任意）', 'Optionale Startzeit'],
+  'Length for {name}': ['{name} の長さ', 'Dauer für {name}'],
+  'Start time for {name}': ['{name} の開始時刻', 'Startzeit für {name}'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

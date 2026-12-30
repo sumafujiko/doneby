@@ -275,36 +275,159 @@
   .plf b {
     color: var(--ink);
   }
-  .plQ {
+  /* Edit List touch-first row: grip + tappable Name + tappable Length & Time pills */
+  #plo li.lsEdit {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    align-items: center;
+    padding-right: 10px;
+    row-gap: 0;
+  }
+  #plo .lsGrip {
+    display: grid;
+    place-items: center;
+    color: var(--mut);
+    font-size: 13px;
+    letter-spacing: -2px;
+    padding-left: 5px;
+    cursor: grab;
+  }
+  #plo .lsNameTap {
     display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 60px;
+    padding: 8px 6px 8px 2px;
+    background: none;
+    border: 0;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  #plo .lsPills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+  }
+  #plo .lsPill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  #plo .lsPill:hover,
+  #plo .lsPill[aria-expanded='true'] {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  #plo .lsPill.pinned {
+    border-color: color-mix(in srgb, var(--acc) 65%, var(--line));
+  }
+  #plo .lsTimeTap time {
+    font-size: 15px;
+  }
+  #plo .lsTray {
+    grid-column: 1 / -1;
+    padding: 8px 10px 10px 12px;
+    border-top: 1px dashed var(--line);
+    background: var(--bg);
+  }
+  #plo .lsTrayRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  #plo .lsTrayRow button {
+    min-height: 40px;
+    min-width: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  #plo .lsTrayRow button[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+  #plo .lsTrayTime {
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--acc);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 16px/1 'Space Mono',
+      monospace;
+  }
+  .plQ {
+    display: grid;
     gap: 8px;
-    margin: 12px 0;
+    margin: 14px 0;
   }
   .plQ[hidden] {
     display: none;
   }
-  .plQ input {
-    flex: 1;
-    min-height: 52px;
+  .plQ > input {
+    width: 100%;
+    min-height: 48px;
     padding: 0 14px;
     border: 1px solid var(--line);
-    background: none;
+    background: var(--sf);
     color: var(--ink);
     font:
-      700 16px 'Space Mono',
-      monospace;
+      600 16px 'Space Grotesk',
+      sans-serif;
   }
-  .plQ input:focus {
+  .plQ > input:focus {
     border-color: var(--acc);
     outline: none;
   }
-  .plQ button {
-    min-height: 52px;
+  .plQRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .plQChip,
+  .plQTime,
+  .plQRow button {
+    min-height: 46px;
+    padding: 0 12px;
     border: 1px solid var(--line);
-    background: none;
+    background: var(--sf);
+    color: var(--ink);
     font:
-      700 13px 'Space Mono',
+      700 13px/1 'Space Mono',
       monospace;
+  }
+  .plQTime {
+    font-size: 15px;
+  }
+  .plQRow .plQAdd {
+    flex: 1 1 90px;
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+  .plQChip:hover,
+  .plQRow button:not(.plQAdd):hover {
+    border-color: var(--acc);
+    color: var(--acc);
   }
   /* the sheet behind a row */
   .lsActs {

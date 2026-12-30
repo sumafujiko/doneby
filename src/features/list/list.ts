@@ -25,7 +25,7 @@ import {
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { lenText } from '../timing'
-import { hm, hmin, parseClock } from '../../core/time'
+import { hm, hmin, parseClock, atDate, clockOn } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { checksDone, hasChecks } from '../../core/checklist'
@@ -50,6 +50,9 @@ import { tx } from '../settings/lang'
 
 let plHTML = '',
   dragging = false
+/** Which row in Edit List currently has an inline touch tray open ('len' or 'time'). */
+let inlineTray: { id: string; kind: 'len' | 'time' } | null = null
+const QUICK_LENS = [10, 15, 25, 30, 45, 60]
 /** a counter's or checklist's progress and the task's details, in short: "0/20 cards · Example Book" */
 const extras = (it: Item) =>
   [
@@ -78,11 +81,16 @@ function tick(it: Item, li: HTMLElement) {
 
 export function renderPlist() {
   const pl = $('plist')
-  if (pl.hidden || dragging) return
+  if (pl.hidden) {
+    plHTML = ''
+    return
+  }
+  if (dragging) return
   // never redraw under the user's typing
   if (document.activeElement?.matches('#plo input')) return
   const pastDay = isViewingPast(),
     today = isViewingToday() && !S.drafting,
+    editTouch = !isPlay() && !pastDay,
     d = D(),
     p = project(),
     c = cur(),
@@ -92,7 +100,12 @@ export function renderPlist() {
     warn = pinIssues(p),
     free = pastDay ? [] : dayFree().windows,
     fin = finish(p)
+  if (inlineTray && !vis.some(i => i.id === inlineTray!.id && i.status !== 'done')) inlineTray = null
   q('.plQ', pl).hidden = pastDay
+  const qInp = document.getElementById('plQ') as HTMLInputElement | null
+  if (qInp) qInp.placeholder = tx('Task name')
+  const qAdd = document.getElementById('plQAdd')
+  if (qAdd) qAdd.textContent = tx('+ Add')
   paintLabelBtn(lbl)
   const row = (it: Item, ix: number) => {
     const dn = it.status === 'done',
@@ -149,6 +162,89 @@ export function renderPlist() {
           '</button></li>'
         : ''
     const box = isRep(it) && !dn ? repsDoneOf(it) + '/' + it.reps : dn ? PX_CHECK : ''
+    if (editTouch && !dn && !isFree) {
+      const trayOpen = inlineTray && inlineTray.id === it.id ? inlineTray.kind : null
+      const fixedClock = typeof it.at === 'number' ? clockOn(it.at, d.date) || hm(it.at) : ''
+      const trayHTML =
+        trayOpen === 'len'
+          ? '<div class="lsTray" data-tray="' +
+            esc(it.id) +
+            '"><div class="lsTrayRow">' +
+            '<button type="button" data-step="-5">−5</button>' +
+            QUICK_LENS.map(
+              m =>
+                '<button type="button" data-setm="' +
+                m +
+                '" aria-pressed="' +
+                (it.m === m) +
+                '">' +
+                m +
+                'm</button>',
+            ).join('') +
+            '<button type="button" data-step="5">+5</button>' +
+            '</div></div>'
+          : trayOpen === 'time'
+            ? '<div class="lsTray" data-tray="' +
+              esc(it.id) +
+              '"><div class="lsTrayRow">' +
+              '<button type="button" data-tmode="auto" aria-pressed="' +
+              (typeof it.at !== 'number') +
+              '">' +
+              esc(tx('follows on')) +
+              '</button>' +
+              '<input type="time" class="lsTrayTime" value="' +
+              esc(fixedClock || (at ? hm(at) : '09:00')) +
+              '" aria-label="' +
+              esc(tx('Start time for {name}', { name })) +
+              '">' +
+              '</div></div>'
+            : ''
+      return (
+        part +
+        between +
+        '<li data-id="' +
+        esc(it.id) +
+        '" data-tier="' +
+        leafRarity(it) +
+        '" class="ls lsEdit' +
+        (typeof it.at === 'number' ? ' fx' : '') +
+        (trayOpen ? ' trayOn' : '') +
+        '">' +
+        '<span class="lsGrip" aria-hidden="true">⋮⋮</span>' +
+        '<button type="button" class="lsNameTap" aria-label="' +
+        esc(tx('Edit {name}', { name })) +
+        '">' +
+        (lbl === 'name' ? '' : '<span class="lsI" aria-hidden="true">' + esc(it.ic || '•') + '</span>') +
+        '<span class="lsN"><b' +
+        (lbl === 'icon' ? ' class="sr"' : '') +
+        '>' +
+        esc(name) +
+        '</b>' +
+        (extras(it) ? '<small>' + esc(extras(it)) + '</small>' : '') +
+        (warn[it.id] ? '<em>' + esc(issueText(warn[it.id])) + '</em>' : '') +
+        '</span></button>' +
+        '<div class="lsPills">' +
+        '<button type="button" class="lsPill lsLenTap" data-tray-btn="len" aria-expanded="' +
+        (trayOpen === 'len') +
+        '" aria-label="' +
+        esc(tx('Length for {name}', { name })) +
+        '">' +
+        esc(lenText(it)) +
+        '</button>' +
+        '<button type="button" class="lsPill lsTimeTap' +
+        (typeof it.at === 'number' ? ' pinned' : '') +
+        '" data-tray-btn="time" aria-expanded="' +
+        (trayOpen === 'time') +
+        '" aria-label="' +
+        esc(tx('Start time for {name}', { name })) +
+        '"><time>' +
+        (at ? hm(at) : '––:––') +
+        '</time></button>' +
+        '</div>' +
+        trayHTML +
+        '</li>'
+      )
+    }
     return (
       part +
       between +
@@ -254,18 +350,70 @@ export function renderPlist() {
       const it = D().items.find(i => i.id === li.dataset.id)
       if (!it) return
       const k = li.querySelector<HTMLButtonElement>('button.lsK'),
-        b = q<HTMLButtonElement>('.lsB', li)
+        b = li.querySelector<HTMLButtonElement>('.lsB, .lsNameTap')
       if (k) k.onclick = () => tick(it, li)
-      b.onclick = () => openRow(it)
+      if (b) b.onclick = () => openRow(it)
+
+      // Inline touch length & time pills in Edit List (live-synced with Tree at once)
+      li.querySelectorAll<HTMLButtonElement>('[data-tray-btn]').forEach(btn => {
+        btn.onclick = () => {
+          const kind = btn.dataset.trayBtn as 'len' | 'time'
+          inlineTray = inlineTray?.id === it.id && inlineTray.kind === kind ? null : { id: it.id, kind }
+          plHTML = ''
+          renderPlist()
+        }
+      })
+      const tray = li.querySelector<HTMLElement>('.lsTray')
+      if (tray) {
+        const applyChange = () => {
+          S.rowCache.clear()
+          save()
+          render()
+        }
+        tray.querySelectorAll<HTMLButtonElement>('[data-step]').forEach(btn => {
+          btn.onclick = () => {
+            it.m = Math.max(5, Math.min(480, it.m + Number(btn.dataset.step)))
+            applyChange()
+          }
+        })
+        tray.querySelectorAll<HTMLButtonElement>('[data-setm]').forEach(btn => {
+          btn.onclick = () => {
+            it.m = Number(btn.dataset.setm)
+            inlineTray = null
+            applyChange()
+          }
+        })
+        const autoBtn = tray.querySelector<HTMLButtonElement>('[data-tmode="auto"]')
+        if (autoBtn) {
+          autoBtn.onclick = () => {
+            delete it.at
+            inlineTray = null
+            applyChange()
+          }
+        }
+        const timeInp = tray.querySelector<HTMLInputElement>('.lsTrayTime')
+        if (timeInp) {
+          timeInp.onchange = () => {
+            const clk = parseClock(timeInp.value)
+            if (clk) it.at = atDate(clk, D().date)
+            else delete it.at
+            inlineTray = null
+            applyChange()
+          }
+        }
+      }
+
       if (pastDay || it.status === 'done') return
       if (isPlay() && today && !isFreeTime(it)) {
         bindNowSwipe(li, it, () => tick(it, li))
         return
       }
-      b.onkeydown = e => {
-        if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
-        e.preventDefault()
-        moveRow(it, e.key === 'ArrowUp' ? -1 : 1)
+      if (b) {
+        b.onkeydown = e => {
+          if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+          e.preventDefault()
+          moveRow(it, e.key === 'ArrowUp' ? -1 : 1)
+        }
       }
       bindHold(li)
     })
