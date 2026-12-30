@@ -19,10 +19,8 @@ import {
 import { effectiveSpriteId, type SpriteSlot } from '../../core/sprites'
 import { S } from '../../core/state'
 import { loadDay, save } from '../../core/store'
-import { treeStyleId } from '../../core/themes'
 import { atDate, hm, minOfDay, mm2hm, pad } from '../../core/time'
 import { $, esc, q } from '../../core/util'
-import { isStyleUnlocked } from '../../core/xp'
 import { mountSprite, playSprite } from '../../fx/sprite'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { currentXP, isUnlockAll } from '../xp/xp'
@@ -517,24 +515,18 @@ export function renderCaps(p = project()) {
   // the tree's roots grow under the bedtime node: the day's ground, below the finish and the free stretch
   const b = $('capB')
   if (b) {
-    const xp = currentXP()
-    const savedStyle = treeStyleId(S.set.treeStyle)
-    const style = isStyleUnlocked(savedStyle, xp.level, isUnlockAll()) ? savedStyle : 'default'
     let rt = document.getElementById('capRoots')
     if (!rt) {
       rt = document.createElement('span')
       rt.id = 'capRoots'
       rt.className = 'capRoots'
       rt.setAttribute('aria-hidden', 'true')
+      rt.innerHTML = finishBaseSVG()
       b.appendChild(rt)
     }
     // the root artwork sits at bedtime, the end of the day; finish is a slim marker on the spine
     const capB = document.getElementById('capB')
     if (capB && rt.parentElement !== capB) capB.appendChild(rt)
-    if (rt.dataset.style !== style) {
-      rt.dataset.style = style
-      rt.innerHTML = finishBaseSVG(style)
-    }
     b.classList.toggle('liveDay', cap.isToday)
     b.classList.toggle('charged', cap.charged)
     b.classList.toggle('has', cap.bedHas)

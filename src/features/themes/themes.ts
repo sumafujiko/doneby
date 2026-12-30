@@ -12,14 +12,7 @@ import {
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { esc } from '../../core/util'
-import {
-  LEVEL_UNLOCKS,
-  MAX_LEVEL,
-  RANK_TITLES,
-  effectiveRankTitle,
-  isRankTitleUnlocked,
-  nextUnlockAfter,
-} from '../../core/xp'
+import { LEVEL_UNLOCKS, RANK_TITLES, isRankTitleUnlocked, nextUnlockAfter } from '../../core/xp'
 import { mountSprite, playSprite } from '../../fx/sprite'
 import { paintAccountFace } from '../account/account'
 import { tx } from '../settings/lang'

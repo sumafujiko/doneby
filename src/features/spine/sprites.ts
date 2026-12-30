@@ -111,7 +111,7 @@ export const FINISH: Sprite = {
   ],
 }
 
-// ---- 3. beacon (Destiny wake, Lv 2): geometric signal tower pulsing telemetry sunrise beams ----
+// ---- 3. beacon (wake, Lv 2): geometric signal tower pulsing telemetry sunrise beams ----
 const BEACON_TOWER = (lamp: string, tip: string): Layer => ({
   art: [
     '...' + tip + '....',
@@ -164,7 +164,7 @@ export const BEACON: Sprite = {
   ],
 }
 
-// ---- 4. satellite (Destiny finish, Lv 2): twin-panel orbital relay sweeping a calm radar scan ----
+// ---- 4. satellite (finish, Lv 2): twin-panel orbital relay sweeping a calm radar scan ----
 const SAT_BODY = (y: number, led: string): Layer => ({
   art: [
     'kkkk..kkkk..kkkk',
@@ -204,7 +204,7 @@ export const SATELLITE: Sprite = {
   ],
 }
 
-// ---- 5. songbird (Organic wake, Lv 3): woodland bird on a leafy twig singing pixel notes ----
+// ---- 5. songbird (wake, Lv 3): woodland bird on a leafy twig singing pixel notes ----
 const TWIG: Layer = {
   art: ['..aa..........aa..', '.a..a........a..a.', 'mm..mmmmmmmmmm..mm', '....mm......mm....'],
   x: 2,
@@ -264,7 +264,7 @@ export const SONGBIRD: Sprite = {
   ],
 }
 
-// ---- 6. firefly (Organic finish, Lv 4): pair of glowing fireflies drifting above evening grass ----
+// ---- 6. firefly (finish, Lv 4): pair of glowing fireflies drifting above evening grass ----
 const GRASS: Layer = {
   art: ['..k.......m......k..', '.k.m..k..m.k..m.k.m.', 'k.m.k.m.k.m.k.m.k.m.', 'kkkkkkkkkkkkkkkkkkkk'],
   x: 1,
@@ -301,7 +301,7 @@ export const FIREFLY: Sprite = {
   ],
 }
 
-// ---- 7. gauge (Mechanical wake, Lv 5): industrial pipe pressure dial with needle sweep & steam puff ----
+// ---- 7. gauge (wake, Lv 5): industrial pipe pressure dial with needle sweep & steam puff ----
 const PIPE_BASE: Layer = {
   art: ['........kk........', 'mmmmmmmmkkmmmmmmmm', 'kmmkmmmmmmmmmmkmmk'],
   x: 2,
@@ -346,7 +346,7 @@ export const GAUGE: Sprite = {
   ],
 }
 
-// ---- 8. fan (Mechanical finish, Lv 6): boxed industrial exhaust turbine spinning down ----
+// ---- 8. fan (finish, Lv 6): boxed industrial exhaust turbine spinning down ----
 const FAN_BOX: Layer = {
   art: [
     'kkkkkkkkkkkk',
@@ -405,7 +405,7 @@ export const FAN: Sprite = {
   ],
 }
 
-// ---- 9. sakura-gust (Sakura wake, Lv 5): cherry branch releasing a crisp breeze of pink petals ----
+// ---- 9. sakura-gust (wake, Lv 5): cherry branch releasing a crisp breeze of pink petals ----
 const CHERRY_BRANCH: Layer = {
   art: [
     '......aa.pp..',
@@ -447,7 +447,7 @@ export const SAKURA_GUST: Sprite = {
   ],
 }
 
-// ---- 10. jellyfish (Biolum finish, Lv 8): glowing abyssal jellyfish pulsing gently through deep water ----
+// ---- 10. jellyfish (finish, Lv 8): glowing abyssal jellyfish pulsing gently through deep water ----
 const JELLY_WIDE = (y: number, core: string, rim: string): Layer => ({
   art: [
     '..kkkkkk..',
@@ -495,7 +495,7 @@ export const JELLYFISH: Sprite = {
   ],
 }
 
-// ---- 11. ember-core (Obsidian finish, Lv 10): levitating volcanic obsidian relic crackling with molten sparks ----
+// ---- 11. ember-core (finish, Lv 10): levitating volcanic obsidian relic crackling with molten sparks ----
 const PEDESTAL: Layer = {
   art: ['..mmmmmmmm..', '.kmmmmmmmmk.', 'kkkkkkkkkkkk'],
   x: 5,

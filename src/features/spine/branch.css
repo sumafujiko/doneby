@@ -1,11 +1,10 @@
-/* The branch from each node to its leaf (spine/branch.ts): the leaf sits above its node, and a pixel branch climbs
+/* The branch from each node to its leaf (spine/branch.ts): the leaf sits above its node, and a pixel branch runs
    from the node to the leaf's inner edge. --bw: the branch's width (node edge to leaf), --bdy: how far the node
-   sits below the leaf's middle, --sox: horizontal offset of the curved/piped spine at this row. */
+   sits below the leaf's middle. */
 @layer look {
   .row {
     --bw: 18px;
     --bdy: 16px;
-    --sox: 0px;
     --bskew: 0deg;
     --bstretch: 1;
   }
@@ -14,7 +13,7 @@
     --bdy: 10px;
   }
   .row > .node {
-    translate: var(--sox, 0px) var(--bdy);
+    translate: 0 var(--bdy);
     z-index: 2;
   }
   #list .row > .it > .lnk {
@@ -34,14 +33,14 @@
   }
   /* Bridge the curved/piped spine horizontal offset cleanly so branches stay attached with zero gaps */
   #list .row.R > .it > .lnk {
-    width: calc(var(--bw) - var(--sox, 0px));
-    left: calc(-1 * (var(--bw) - var(--sox, 0px)));
+    width: var(--bw);
+    left: calc(-1 * var(--bw));
     right: auto;
     transform-origin: 0 50%;
   }
   #list .row.L > .it > .lnk {
-    width: calc(var(--bw) + var(--sox, 0px));
-    right: calc(-1 * (var(--bw) + var(--sox, 0px)));
+    width: var(--bw);
+    right: calc(-1 * var(--bw));
     left: auto;
     transform-origin: 100% 50%;
   }
@@ -64,18 +63,9 @@
       display: block;
     }
   }
-  /* subtle hover perk: the pixel branch flexes and highlights when you point at its leaf */
-  #list .row.R:not(.drag):hover > .it > .lnk {
-    --bskew: -4deg;
+  /* the branch lights up when you point at its leaf */
+  #list .row:not(.drag):hover > .it > .lnk {
     color: color-mix(in srgb, var(--stem-hi) 60%, var(--energy));
-  }
-  #list .row.L:not(.drag):hover > .it > .lnk {
-    --bskew: 4deg;
-    color: color-mix(in srgb, var(--stem-hi) 60%, var(--energy));
-  }
-  /* Destiny: branches stay straight, even on hover */
-  #list .row:hover > .it > .lnk:has(svg[data-style='default']) {
-    --bskew: 0deg;
   }
   /* Detached uproot look while dragging a leaf vertically: branch pulls cleanly free from the spine */
   #list .row.drag.detached > .it > .lnk {
@@ -126,13 +116,10 @@
       display: block;
     }
     #list .row.L > .it > .lnk {
-      width: calc(var(--bw) - var(--sox, 0px));
-      left: calc(-1 * (var(--bw) - var(--sox, 0px)));
+      width: var(--bw);
+      left: calc(-1 * var(--bw));
       right: auto;
       transform-origin: 0 50%;
-    }
-    #list .row.L:not(.drag):hover > .it > .lnk {
-      --bskew: -4deg;
     }
     #list .row.L > .it > .lnk svg {
       scale: none;

@@ -41,7 +41,7 @@ import {
 } from '../../core/reps'
 import { checksDone, hasChecks } from '../../core/checklist'
 import { findModule, moduleIdOf, valueText } from '../../core/modules'
-import { rarityDef, tierOf, treeStyleId } from '../../core/themes'
+import { rarityDef, tierOf } from '../../core/themes'
 import { autoSideId, isPastInEdit, sideForItem } from '../../core/timeline'
 import { t, tx } from '../settings/lang'
 import { sizeText } from './resize'
@@ -440,7 +440,7 @@ function draftRowHTML(
     '>' +
     breakHTML(it, false, play) +
     '<span class="node"></span><div class="it"><span class="lnk">' +
-    branchHTML(it.w, it.id, treeStyleId(S.set.treeStyle)) +
+    branchHTML(it.w) +
     '</span>' +
     '<button class="lsnip" aria-label="' +
     tx('Snip unfinished task from plan') +
@@ -638,7 +638,7 @@ export function rowHTML(
     breakHTML(it, done, play) +
     (gpos ? '<span class="grail" aria-hidden="true"></span>' : '') +
     '<span class="node"></span><div class="it"><span class="lnk">' +
-    branchHTML(it.w, it.id, treeStyleId(S.set.treeStyle)) +
+    branchHTML(it.w) +
     '</span>' +
     (ed
       ? '<button class="lsnip" aria-label="' +

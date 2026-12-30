@@ -1,18 +1,16 @@
 // A pasted plan as the real tree, before anything is saved: the same leaves (spine/row.ts), branches, trunk, theme, sizes
 // and scale as the plan has once it is used. Only to look at: trimming is done in the list.
 import { topLevel } from '../../core/inside'
-import { spineOffsetAt, spineSVG } from '../../core/branch'
+import { spineSVG } from '../../core/branch'
 import type { Change } from '../../core/apply'
 import type { Preview, Target } from '../../core/exchange'
 import { groupPositions } from '../../core/groups'
 import { D, LIVE_DATE, cur, dur, finish, pinIssues, project } from '../../core/plan'
 import { leafSpanPx } from '../../core/size'
 import { S } from '../../core/state'
-import { treeStyleId } from '../../core/themes'
 import { hm } from '../../core/time'
 import type { Day } from '../../core/types'
 import { esc } from '../../core/util'
-import { isWide } from '../spine/dom'
 import { rowHTML } from '../spine/row'
 import { PPM } from '../spine/scaleState'
 
@@ -94,16 +92,10 @@ export function growTree(root: HTMLElement) {
   const top = tree.getBoundingClientRect().top,
     end = tree.querySelector('.ptEnd > i')!.getBoundingClientRect(),
     h = end.top + end.height / 2 - top,
-    style = treeStyleId(document.documentElement.dataset.style),
-    amp = isWide() ? 6 : 2,
     sp = document.createElement('div')
   sp.className = 'spineTrack'
-  sp.innerHTML = spineSVG(h, style, amp, isWide() ? 8 : 6)
+  sp.innerHTML = spineSVG(h)
   sp.style.setProperty('--ph', h + 'px')
   sp.style.setProperty('--px', end.left + end.width / 2 - tree.getBoundingClientRect().left + 'px')
   tree.prepend(sp)
-  tree.querySelectorAll<HTMLElement>('.row').forEach(r => {
-    const n = r.querySelector(':scope > .node')!.getBoundingClientRect()
-    r.style.setProperty('--sox', spineOffsetAt(n.top + n.height / 2 - top, h, style, amp) + 'px')
-  })
 }

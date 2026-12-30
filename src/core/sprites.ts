@@ -1,4 +1,4 @@
-// Per-theme unlockable wake & finish pixel sprite metadata and unlock rules for doneby.
+// The wake & finish pixel sprite metadata and unlock rules for doneby.
 // Pure, zero-DOM and zero runtime imports so `node --test tests/` can run it directly.
 
 export type SpriteSlot = 'wake' | 'finish'
@@ -7,8 +7,6 @@ export interface SpriteDef {
   id: string
   name: string
   slot: SpriteSlot
-  /** Associated architecture or colour skin id ('terminal', 'default', 'organic', 'mechanical', 'sakura', 'biolum', 'obsidian'). */
-  theme: string
   unlockLevel: number
   animated: boolean
   blurb: string
@@ -20,7 +18,6 @@ export const SPRITES: readonly SpriteDef[] = [
     id: 'rooster',
     name: 'Dawn Rooster',
     slot: 'wake',
-    theme: 'terminal',
     unlockLevel: 1,
     animated: true,
     blurb: 'Classic morning rooster crowing in front of the rising pixel sun',
@@ -29,38 +26,30 @@ export const SPRITES: readonly SpriteDef[] = [
     id: 'moon',
     name: 'Sleepy Moon',
     slot: 'finish',
-    theme: 'terminal',
     unlockLevel: 1,
     animated: true,
     blurb: 'Crescent moon in a nightcap yawning beneath blinking pixel stars',
   },
-
-  // ---- Destiny architecture ----
   {
     id: 'beacon',
     name: 'Signal Beacon',
     slot: 'wake',
-    theme: 'default',
     unlockLevel: 2,
     animated: true,
-    blurb: 'Crisp destiny tower pulsing warm sunrise telemetry beams across the horizon',
+    blurb: 'A tall tower pulsing warm sunrise telemetry beams across the horizon',
   },
   {
     id: 'satellite',
     name: 'Orbital Satellite',
     slot: 'finish',
-    theme: 'default',
     unlockLevel: 2,
     animated: true,
     blurb: 'Twin-panel orbital relay sweeping a calm end-of-day scan across the stars',
   },
-
-  // ---- Organic architecture ----
   {
     id: 'songbird',
     name: 'Morning Songbird',
     slot: 'wake',
-    theme: 'organic',
     unlockLevel: 3,
     animated: true,
     blurb: 'Woodland songbird perched on a leafy twig singing crisp pixel notes',
@@ -69,18 +58,14 @@ export const SPRITES: readonly SpriteDef[] = [
     id: 'firefly',
     name: 'Meadow Fireflies',
     slot: 'finish',
-    theme: 'organic',
     unlockLevel: 4,
     animated: true,
     blurb: 'Pair of warm glowing fireflies drifting gently above evening grass',
   },
-
-  // ---- Mechanical architecture ----
   {
     id: 'gauge',
     name: 'Steam Gauge',
     slot: 'wake',
-    theme: 'mechanical',
     unlockLevel: 5,
     animated: true,
     blurb: 'Brass pipe pressure dial building morning steam with a lively needle sweep',
@@ -89,18 +74,14 @@ export const SPRITES: readonly SpriteDef[] = [
     id: 'fan',
     name: 'Exhaust Turbine',
     slot: 'finish',
-    theme: 'mechanical',
     unlockLevel: 6,
     animated: true,
     blurb: 'Boxed industrial cooling fan spinning down at the end of a shift',
   },
-
-  // ---- Colour skin specials ----
   {
     id: 'sakura-gust',
     name: 'Sakura Gust',
     slot: 'wake',
-    theme: 'sakura',
     unlockLevel: 5,
     animated: true,
     blurb: 'Blossoming cherry branch releasing a fresh morning breeze of pink petals',
@@ -109,7 +90,6 @@ export const SPRITES: readonly SpriteDef[] = [
     id: 'jellyfish',
     name: 'Abyssal Jellyfish',
     slot: 'finish',
-    theme: 'biolum',
     unlockLevel: 8,
     animated: true,
     blurb: 'Bioluminescent deep-sea jellyfish pulsing softly through calm night water',
@@ -118,7 +98,6 @@ export const SPRITES: readonly SpriteDef[] = [
     id: 'ember-core',
     name: 'Ember Core',
     slot: 'finish',
-    theme: 'obsidian',
     unlockLevel: 10,
     animated: true,
     blurb: 'Levitating volcanic obsidian relic crackling with molten sparks',

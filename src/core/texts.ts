@@ -1410,95 +1410,15 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Opens at level {n}': ['レベル{n}で使えます', 'Ab Level {n}'],
   Collection: ['コレクション', 'Sammlung'],
   Themes: ['テーマ', 'Designs'],
-  'Wardrobe sections': ['テーマの種類', 'Bereiche der Designs'],
-  'Tree style': ['木のスタイル', 'Baumstil'],
   Colours: ['配色', 'Farben'],
-  'Live preview of the tree theme': ['テーマのプレビュー', 'Vorschau des Designs'],
   'wake up': ['起床', 'Aufwachen'],
   finish: ['終了', 'Ende'],
-  'architecture · spine, branches, nodes & base': [
-    '木の形・幹、枝、節、根元',
-    'Aufbau · Stamm, Äste, Knoten und Fuß',
-  ],
   'app accent colour': ['アプリのアクセント色', 'Akzentfarbe der App'],
   appearance: ['外観', 'Darstellung'],
-  'card sides · auto-organize done vs open tasks': [
-    'カードの配置・完了と未完了を自動で分ける',
-    'Kartenseiten · Erledigtes und Offenes automatisch trennen',
-  ],
-  'colour skin · applies to any architecture': [
-    '配色・どの木の形にも使えます',
-    'Farbschema · passt zu jedem Baumstil',
-  ],
   'wake sprites · top of your spine': ['起床のキャラクター・幹の上', 'Aufwach-Figuren · oben am Stamm'],
   'finish sprites · bottom of your spine': [
     '終了のキャラクター・幹の下',
     'Abschluss-Figuren · unten am Stamm',
-  ],
-  Destiny: ['デスティニー', 'Destiny'],
-  Organic: ['オーガニック', 'Organisch'],
-  Mechanical: ['メカニカル', 'Mechanisch'],
-  'Set and predictable: straight dashed spine, every line connects, no random curves': [
-    'まっすぐな点線の幹。すべての線がつながり、不規則な曲線はありません',
-    'Klar und berechenbar: gerader, gestrichelter Stamm, jede Linie verbunden, keine zufälligen Kurven',
-  ],
-  'Curved living trunk, varied natural branches & deep spreading pixel roots': [
-    '曲がった生きた幹、さまざまな枝、深く広がるピクセルの根',
-    'Geschwungener Stamm, abwechslungsreiche Äste und tiefe Pixelwurzeln',
-  ],
-  'Industrial pipe spine, 90° elbow branches, hex-bolt valves & manifold base': [
-    '工業用パイプの幹、直角の枝、六角ボルトのバルブと配管の土台',
-    'Rohrleitung als Stamm, 90°-Bögen, Sechskantventile und Verteiler am Fuß',
-  ],
-  Terminal: ['ターミナル', 'Terminal'],
-  Oak: ['オーク', 'Eiche'],
-  Sakura: ['桜', 'Sakura'],
-  Glitch: ['グリッチ', 'Glitch'],
-  Cedar: ['シダー', 'Zeder'],
-  Signal: ['シグナル', 'Signal'],
-  Nightfall: ['夕闇', 'Dämmerung'],
-  Solaris: ['ソラリス', 'Solaris'],
-  Biolum: ['生物発光', 'Biolum'],
-  Obsidian: ['黒曜石', 'Obsidian'],
-  'Crisp stone trunk & clean monochrome frames': [
-    'くっきりした石の幹とモノクロの枠',
-    'Klarer Steinstamm und schlichte Rahmen',
-  ],
-  'Warm oak trunk & branches with lush woodland leaves': [
-    '温かいオークの幹と枝、豊かな森の葉',
-    'Warmer Eichenstamm mit sattgrünen Waldblättern',
-  ],
-  'Dark cherry bark & branches with blossom-pink leaves': [
-    '濃い桜の樹皮と、花のようなピンクの葉',
-    'Dunkle Kirschrinde mit blütenrosa Blättern',
-  ],
-  'Wacky neon-circuit trunk with cyber cyan & magenta leaves': [
-    'ネオン回路の幹と、シアンとマゼンタの葉',
-    'Verrückter Neonstamm mit Blättern in Cyan und Magenta',
-  ],
-  'Redwood timber bark & warm parchment-moss leaves': [
-    '赤い木の樹皮と、温かい苔色の葉',
-    'Rotholzrinde mit warmen Moosblättern',
-  ],
-  'High-contrast carbon trunk & telemetry accents': [
-    'コントラストの強いカーボンの幹と計器風のアクセント',
-    'Kontrastreicher Carbonstamm mit Messgerät-Akzenten',
-  ],
-  'Cool twilight-indigo trunk & moonlit silver-blue leaves': [
-    '涼しい藍色の幹と、月明かりの銀青の葉',
-    'Kühler Indigostamm mit mondsilbernen Blättern',
-  ],
-  'Warm solar-amber trunk & radiant gold-coral leaves': [
-    '温かい琥珀色の幹と、金と珊瑚色に輝く葉',
-    'Warmer Bernsteinstamm mit Blättern in Gold und Koralle',
-  ],
-  'Deep abyssal-teal trunk & glowing bioluminescent cyan-mint leaves': [
-    '深海の青緑の幹と、光るミント色の葉',
-    'Tiefseegrüner Stamm mit leuchtenden Blättern in Cyan und Mint',
-  ],
-  'Matte volcanic-black trunk & molten gold-crimson leaves': [
-    'つや消しの火山黒の幹と、溶けた金と深紅の葉',
-    'Mattschwarzer Vulkanstamm mit Blättern in Gold und Karminrot',
   ],
   'Dawn Rooster': ['夜明けのおんどり', 'Hahn im Morgengrauen'],
   'Sleepy Moon': ['ねむい月', 'Müder Mond'],
@@ -1519,7 +1439,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'ナイトキャップの三日月が、またたく星の下であくび',
     'Mondsichel mit Schlafmütze gähnt unter blinkenden Sternen',
   ],
-  'Crisp destiny tower pulsing warm sunrise telemetry beams across the horizon': [
+  'A tall tower pulsing warm sunrise telemetry beams across the horizon': [
     '日の出の光を地平線へ送る塔',
     'Turm, der warme Lichtstrahlen über den Horizont schickt',
   ],
@@ -2274,7 +2194,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   'Google / default': ['Google / 標準', 'Google / Standard'],
   'rank titles': ['ランク称号', 'Rangtitel'],
-  'Levels 1–50 unlocks': ['レベル1〜50の解放一覧', 'Freischaltungen Level 1–50'],
   'Starter kit & 4 profile icons': ['スターターセットと4種のアイコン', 'Starter-Paket & 4 Profilsymbole'],
   // New unlockable accents
   Coral: ['コーラル', 'Koralle'],

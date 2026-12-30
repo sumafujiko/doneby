@@ -1,9 +1,11 @@
 // Unit tests for Weighted XP Economy, Streaks, Levels 1-50, 20 Avatars & Progression Unlock rules.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { LOOKS } from '../src/core/looks.ts'
+import { SPRITES } from '../src/core/sprites.ts'
 import { AVATARS, avatarSVG, effectiveAvatarId, isAvatarUnlocked } from '../src/core/avatars.ts'
 import { THEMES } from '../src/core/content.ts'
-import { TREE_STYLES, TREE_THEMES } from '../src/core/themes.ts'
 import {
   ACCENT_UNLOCK_LEVEL,
   BACK_UNLOCK_LEVEL,
@@ -18,20 +20,14 @@ import {
   REP_XP,
   STREAK_DAY_CAP,
   STREAK_DAY_XP,
-  STYLE_UNLOCK_LEVEL,
-  THEME_UNLOCK_LEVEL,
   effectiveRankTitle,
   isAccentUnlocked,
   isBackUnlocked,
   isFullDayComplete,
   isRankTitleUnlocked,
-  isStyleUnlocked,
-  isThemeUnlocked,
   levelFromXP,
   nextUnlockAfter,
   streakBonus,
-  styleUnlockLevel,
-  themeUnlockLevel,
   totalXP,
   unlockForLevel,
   xpForDay,
@@ -313,52 +309,26 @@ test('every level 1..50 has an unlock, milestones occur every 5 levels, and star
   assert.ok(avatarSVG('fox').startsWith('<svg '))
 })
 
-test('architecture and colour skin unlock levels match TREE_STYLES / TREE_THEMES and respect unlockAll', () => {
-  assert.deepEqual(STYLE_UNLOCK_LEVEL, {
-    default: 1,
-    organic: 3,
-    mechanical: 5,
-  })
-  for (const s of TREE_STYLES) {
-    assert.equal(s.unlockLevel, styleUnlockLevel(s.id))
-  }
-  assert.equal(isStyleUnlocked('default', 1, false), true)
-  assert.equal(isStyleUnlocked('organic', 2, false), false)
-  assert.equal(isStyleUnlocked('organic', 3, false), true)
-  assert.equal(isStyleUnlocked('organic', 1, true), true)
-  assert.equal(isStyleUnlocked('mechanical', 4, false), false)
-  assert.equal(isStyleUnlocked('mechanical', 5, false), true)
-  assert.equal(isStyleUnlocked('mechanical', 1, true), true)
+// the backgrounds of Play that open by level (features/themes/backdrop.ts)
+const BACKS_NAMES = [
+  ...readFileSync('src/features/themes/backdrop.ts', 'utf8').matchAll(/\['(\w+)', '([^']+)', \[/g),
+].map(m => [m[1], m[2]])
 
-  assert.deepEqual(THEME_UNLOCK_LEVEL, {
-    terminal: 1,
-    oak: 2,
-    cedar: 2,
-    signal: 3,
-    nightfall: 4,
-    sakura: 5,
-    solaris: 6,
-    glitch: 7,
-    biolum: 8,
-    obsidian: 10,
-  })
-  for (const t of TREE_THEMES) {
-    assert.equal(t.unlockLevel, themeUnlockLevel(t.id))
-  }
-  assert.equal(isThemeUnlocked('terminal', 1, false), true)
-  assert.equal(isThemeUnlocked('oak', 1, false), false)
-  assert.equal(isThemeUnlocked('oak', 2, false), true)
-  assert.equal(isThemeUnlocked('cedar', 2, false), true)
-  assert.equal(isThemeUnlocked('signal', 2, false), false)
-  assert.equal(isThemeUnlocked('signal', 3, false), true)
-  assert.equal(isThemeUnlocked('nightfall', 4, false), true)
-  assert.equal(isThemeUnlocked('sakura', 4, false), false)
-  assert.equal(isThemeUnlocked('sakura', 5, false), true)
-  assert.equal(isThemeUnlocked('solaris', 6, false), true)
-  assert.equal(isThemeUnlocked('glitch', 7, false), true)
-  assert.equal(isThemeUnlocked('biolum', 7, false), false)
-  assert.equal(isThemeUnlocked('biolum', 8, false), true)
-  assert.equal(isThemeUnlocked('obsidian', 9, false), false)
-  assert.equal(isThemeUnlocked('obsidian', 10, false), true)
-  assert.equal(isThemeUnlocked('obsidian', 1, true), true)
+test('every level opens something that exists, and nothing opens twice', () => {
+  const things = new Map<string, number>()
+  const add = (name: string, level: number) => level > 1 && things.set(name, level)
+  LOOKS.forEach(l => add(l.name, l.unlockLevel))
+  SPRITES.forEach(s => add(s.name, s.unlockLevel))
+  RANK_TITLES.forEach(t => add(t.name, t.unlockLevel))
+  AVATARS.filter(a => !a.id.startsWith('lk-')).forEach(a => add(a.name, a.unlockLevel))
+  Object.entries(ACCENT_UNLOCK_LEVEL).forEach(([n, lv]) => add(n, lv))
+  BACKS_NAMES.forEach(([id, name]) => add(name, BACK_UNLOCK_LEVEL[id]))
+  const listed = LEVEL_UNLOCKS.slice(1).flatMap(u => u.items.map(n => [n, u.level] as const))
+  assert.equal(new Set(listed.map(l => l[0])).size, listed.length, 'each once')
+  for (const [name, level] of listed) assert.equal(things.get(name), level, name)
+  for (const [name, level] of things)
+    assert.ok(
+      listed.some(l => l[0] === name && l[1] === level),
+      name + ' is listed at ' + level,
+    )
 })

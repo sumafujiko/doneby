@@ -4,7 +4,6 @@ import type { Lang } from './i18n'
 import type { Module, TaskType, TimeKind, Value } from './format'
 import type { SavedPlan, TreeGroup } from './plans'
 import type { PomoLens } from './pomodoro'
-import type { TreeStyleId, TreeThemeId } from './themes'
 import type { AutoSide } from './timeline'
 
 export type Size = 'minor' | 'mid' | 'major' | 'xl'
@@ -219,10 +218,9 @@ export interface Settings {
   playBg?: string
   /** the theme: background, header and profile icon in one (core/looks.ts) */
   look?: string
-  /** structural architecture: organic (tree) or mechanical (industrial pipes) */
-  treeStyle?: TreeStyleId
-  /** tree palette: terminal, oak, sakura, glitch, cedar, signal, nightfall */
-  treeTheme?: TreeThemeId
+  /** the old tree styles and palettes: kept as they were saved, no longer read (there is one tree, `look` colours it) */
+  treeStyle?: string
+  treeTheme?: string
   /** global rarity look on/off for the tree (Phase 5) */
   rarity?: boolean
   scheme: 'system' | 'light' | 'dark'

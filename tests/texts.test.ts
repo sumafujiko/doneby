@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { TEXTS, txt } from '../src/core/texts.ts'
-import { RARITIES, TREE_STYLES, TREE_THEMES } from '../src/core/themes.ts'
+import { RARITIES } from '../src/core/themes.ts'
 import { DEF, EXTRAS, REASONS, STARTER, THEMES } from '../src/core/content.ts'
 import { COFFEE_FIELDS } from '../src/core/coffee.ts'
 import { STARTER_GROUPS } from '../src/core/plans.ts'
@@ -74,7 +74,6 @@ test('the built-in names are translated', () => {
     ...[...LOOKS, ...SPRITES].flatMap(t => [t.name, t.blurb]),
     ...[...AVATARS, ...RANK_TITLES].map(t => t.name),
     ...LEVEL_UNLOCKS.flatMap(u => u.items),
-    ...[...TREE_STYLES, ...TREE_THEMES].flatMap(t => [t.name, t.blurb]),
   ]
   assert.deepEqual(
     [...new Set(names)].filter(n => n && !TEXTS[n]),

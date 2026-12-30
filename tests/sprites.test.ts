@@ -1,4 +1,4 @@
-// Unit tests for Per-Theme Unlockable Sprite Registry & 22x16 ASCII Pixel Art definitions.
+// Unit tests for the Sprite Registry & 22x16 ASCII Pixel Art definitions.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -13,30 +13,30 @@ import { FINISH, SPRITE_ART, WAKE, getSpriteArt } from '../src/features/spine/sp
 
 const VALID_PALETTE = new Set(['.', 'k', 'm', 'a', 'y', 'o', 'p', 'e', 's'])
 
-test('all 11 starter and per-theme unlockable sprites exist with unique ids and valid metadata', () => {
+test('all 11 sprites exist with unique ids and valid metadata', () => {
   assert.equal(SPRITES.length, 11)
   const ids = SPRITES.map(s => s.id)
   assert.equal(new Set(ids).size, 11)
 
   assert.deepEqual(
-    spritesForSlot('wake').map(s => [s.id, s.theme, s.unlockLevel]),
+    spritesForSlot('wake').map(s => [s.id, s.unlockLevel]),
     [
-      ['rooster', 'terminal', 1],
-      ['beacon', 'default', 2],
-      ['songbird', 'organic', 3],
-      ['gauge', 'mechanical', 5],
-      ['sakura-gust', 'sakura', 5],
+      ['rooster', 1],
+      ['beacon', 2],
+      ['songbird', 3],
+      ['gauge', 5],
+      ['sakura-gust', 5],
     ],
   )
   assert.deepEqual(
-    spritesForSlot('finish').map(s => [s.id, s.theme, s.unlockLevel]),
+    spritesForSlot('finish').map(s => [s.id, s.unlockLevel]),
     [
-      ['moon', 'terminal', 1],
-      ['satellite', 'default', 2],
-      ['firefly', 'organic', 4],
-      ['fan', 'mechanical', 6],
-      ['jellyfish', 'biolum', 8],
-      ['ember-core', 'obsidian', 10],
+      ['moon', 1],
+      ['satellite', 2],
+      ['firefly', 4],
+      ['fan', 6],
+      ['jellyfish', 8],
+      ['ember-core', 10],
     ],
   )
 

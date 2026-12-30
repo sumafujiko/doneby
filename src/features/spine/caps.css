@@ -111,9 +111,6 @@
   .capRoots .rt-core {
     fill: var(--trunk);
   }
-  .capRoots .rt-bark {
-    fill: var(--trunk-bark);
-  }
   .capRoots .rt-edge {
     fill: var(--trunk-edge);
   }

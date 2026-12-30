@@ -1,10 +1,9 @@
-// Accent theme, light/dark, baked-in rarity, progression-gated style/skin, and motion setting.
+// Puts the settings of the look on the page: theme, accent, light or dark, motion.
 import { THEMES } from '../../core/content'
 import { accentInk, effectiveLook } from '../../core/looks'
 import { S } from '../../core/state'
-import { treeStyleId, treeThemeId } from '../../core/themes'
 import { $ } from '../../core/util'
-import { isAccentUnlocked, isStyleUnlocked, isThemeUnlocked } from '../../core/xp'
+import { isAccentUnlocked } from '../../core/xp'
 import { paintAccountFace } from '../account/account'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import { applyLang } from './lang'
@@ -45,10 +44,6 @@ export function applyTheme() {
     m.content = getComputedStyle(document.querySelector('.top')!).backgroundColor
     m.removeAttribute('media')
   })
-  const savedStyle = treeStyleId(S.set.treeStyle)
-  const savedTheme = treeThemeId(S.set.treeTheme)
-  root.dataset.style = isStyleUnlocked(savedStyle, xp.level, unlockAll) ? savedStyle : 'default'
-  root.dataset.tree = isThemeUnlocked(savedTheme, xp.level, unlockAll) ? savedTheme : 'terminal'
   // Rarity frames & tiers are baked into doneby (no longer gated on a toggle)
   root.classList.add('rarityOn')
   syncSides()

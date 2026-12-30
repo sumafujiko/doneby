@@ -20,11 +20,9 @@ import { $, esc, q } from '../../core/util'
 import { repsDoneOf } from '../../core/reps'
 import { ADD_EARLIER, openAdd } from '../sheets/add'
 import { t, tx } from '../settings/lang'
-import { spineOffsetAt, spineSVG } from '../../core/branch'
-import { treeStyleId } from '../../core/themes'
+import { spineSVG } from '../../core/branch'
 import { nowDividerIndex } from '../../core/timeline'
 import { shouldShowNowMarker } from './dayNav'
-import { isWide } from './dom'
 
 let listRO: ResizeObserver | null = null
 let observedList: HTMLElement | null = null
@@ -106,20 +104,14 @@ export function progBar() {
     }
   }
   const st = pg.style
-  const style = treeStyleId(S.set.treeStyle)
-  const wide = isWide()
-  const amp = wide ? 6 : 2
-  const trunkW = wide ? 8 : 6
   const cx = a.left + a.width / 2 - sr.left
-  const tipOx = spineOffsetAt(y, h, style, amp)
   st.setProperty('--pt', top + 'px')
   st.setProperty('--ph', h + 'px')
   st.setProperty('--px', cx + 'px')
   st.setProperty('--pf', y + 'px')
-  st.setProperty('--tip-ox', tipOx + 'px')
   pg.classList.toggle('on', onToday && y > 2)
 
-  // Curved organic trunk / jogged mechanical pipe SVG spine + embedded curved energy fill
+  // the spine, with the energy filling it up to now
   let sp = document.getElementById('spineTrack')
   if (!sp) {
     sp = document.createElement('div')
@@ -134,10 +126,10 @@ export function progBar() {
   sp.style.setProperty('--px', cx + 'px')
   sp.style.setProperty('--pf', y + 'px')
   sp.classList.toggle('on', onToday && y > 2)
-  const spKey = style + ':' + Math.round(h / 4) + ':' + amp + ':' + trunkW
+  const spKey = String(Math.round(h / 4))
   if (sp.dataset.key !== spKey) {
     sp.dataset.key = spKey
-    sp.innerHTML = spineSVG(h, style, amp, trunkW)
+    sp.innerHTML = spineSVG(h)
   }
   // the same trunk goes on, dimmer, from the finish through the free hours down to the roots at bedtime
   const bed = q<HTMLElement>('.capB > i', sec)?.getBoundingClientRect(),
@@ -159,21 +151,12 @@ export function progBar() {
     tail.style.setProperty('--pt', top + h + 'px')
     tail.style.setProperty('--ph', tailH + 'px')
     tail.style.setProperty('--px', b.left + b.width / 2 - sr.left + 'px')
-    const tailKey = style + ':' + Math.round(tailH / 4) + ':' + amp + ':' + trunkW
+    const tailKey = String(Math.round(tailH / 4))
     if (tail.dataset.key !== tailKey) {
       tail.dataset.key = tailKey
-      tail.innerHTML = spineSVG(tailH, style, amp, trunkW)
+      tail.innerHTML = spineSVG(tailH)
     }
   }
-  // Align each row's node and branch cleanly onto the curved/piped spine centerline
-  const spineTop = sr.top + top
-  sec.querySelectorAll<HTMLElement>('#list > .row').forEach(r => {
-    const nd = q<HTMLElement>(':scope > .node', r)
-    if (!nd) return
-    const nr = nd.getBoundingClientRect()
-    const ny = nr.top + nr.height / 2 - spineTop
-    r.style.setProperty('--sox', spineOffsetAt(ny, h, style, amp) + 'px')
-  })
 
   if (onToday) {
     const nt = document.getElementById('nrTime')

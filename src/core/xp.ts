@@ -1,7 +1,7 @@
 // XP, Levels & Unlockable Progression rules for doneby.
 // Pure, zero-DOM and zero runtime imports so `node --test tests/` can run it directly.
 import { isFreeTime } from './freetime.ts'
-import type { RarityId, TreeStyleId, TreeThemeId } from './themes'
+import type { RarityId } from './themes'
 import type { Day, Item, Size } from './types'
 
 /** Weighted base XP awarded per completed leaf by rarity tier. */
@@ -40,27 +40,6 @@ export const STREAK_DAY_CAP = 60
 
 /** Maximum progression rank level (about one year of steady daily use). */
 export const MAX_LEVEL = 50
-
-/** Level required to unlock each structural architecture. */
-export const STYLE_UNLOCK_LEVEL: Record<TreeStyleId, number> = {
-  default: 1,
-  organic: 3,
-  mechanical: 5,
-}
-
-/** Level required to unlock each colour skin. */
-export const THEME_UNLOCK_LEVEL: Record<TreeThemeId, number> = {
-  terminal: 1,
-  oak: 2,
-  cedar: 2,
-  signal: 3,
-  nightfall: 4,
-  sakura: 5,
-  solaris: 6,
-  glitch: 7,
-  biolum: 8,
-  obsidian: 10,
-}
 
 /** Level required to unlock each app accent colour (all 8 original accents remain Lv 1). */
 export const ACCENT_UNLOCK_LEVEL: Record<string, number> = {
@@ -133,8 +112,7 @@ export const RANK_TITLES: readonly RankTitleDef[] = [
   { id: 'doneby-master', name: 'Doneby Master', unlockLevel: 50 },
 ]
 
-export type UnlockKind =
-  'starter' | 'theme' | 'style' | 'sprite' | 'avatar' | 'colour' | 'background' | 'title'
+export type UnlockKind = 'starter' | 'theme' | 'sprite' | 'avatar' | 'colour' | 'background' | 'title'
 
 export interface LevelUnlock {
   level: number
@@ -147,25 +125,15 @@ export interface LevelUnlock {
 /** One entry for every level from 1 to 50; every multiple of 5 is a bigger milestone. */
 export const LEVEL_UNLOCKS: readonly LevelUnlock[] = [
   { level: 1, milestone: false, kind: 'starter', items: ['Starter kit & 4 profile icons'] },
-  {
-    level: 2,
-    milestone: false,
-    kind: 'theme',
-    items: ['Oak', 'Cedar', 'Signal Beacon', 'Orbital Satellite'],
-  },
-  {
-    level: 3,
-    milestone: false,
-    kind: 'theme',
-    items: ['High Ground', 'Organic', 'Signal', 'Morning Songbird'],
-  },
-  { level: 4, milestone: false, kind: 'avatar', items: ['Nightfall', 'Meadow Fireflies', 'Tiny Bonsai'] },
-  { level: 5, milestone: true, kind: 'style', items: ['Mechanical', 'Sakura', 'Sakura Gust', 'Clockmaker'] },
-  { level: 6, milestone: false, kind: 'avatar', items: ['Solaris', 'Exhaust Turbine', 'Steam Cup'] },
-  { level: 7, milestone: false, kind: 'theme', items: ['Running Stitch', 'Glitch'] },
-  { level: 8, milestone: false, kind: 'sprite', items: ['Biolum', 'Abyssal Jellyfish'] },
+  { level: 2, milestone: false, kind: 'sprite', items: ['Signal Beacon', 'Orbital Satellite'] },
+  { level: 3, milestone: false, kind: 'theme', items: ['High Ground', 'Morning Songbird'] },
+  { level: 4, milestone: false, kind: 'sprite', items: ['Meadow Fireflies', 'Tiny Bonsai'] },
+  { level: 5, milestone: true, kind: 'sprite', items: ['Sakura Gust', 'Steam Gauge', 'Clockmaker'] },
+  { level: 6, milestone: false, kind: 'sprite', items: ['Exhaust Turbine', 'Steam Cup'] },
+  { level: 7, milestone: false, kind: 'theme', items: ['Running Stitch'] },
+  { level: 8, milestone: false, kind: 'sprite', items: ['Abyssal Jellyfish'] },
   { level: 9, milestone: false, kind: 'avatar', items: ['Spark Bolt'] },
-  { level: 10, milestone: true, kind: 'theme', items: ['Obsidian', 'Ember Core', 'Vanguard'] },
+  { level: 10, milestone: true, kind: 'sprite', items: ['Ember Core', 'Vanguard'] },
   { level: 11, milestone: false, kind: 'colour', items: ['Coral'] },
   { level: 12, milestone: false, kind: 'theme', items: ['Blueprint', 'Glass Prism'] },
   { level: 13, milestone: false, kind: 'background', items: ['Twilight'] },
@@ -391,32 +359,6 @@ export function levelFromXP(rawXp: number): LevelInfo {
     nextLevelXp,
     pct,
   }
-}
-
-/** Level required to unlock a structural architecture (1 for starter 'default'). */
-export function styleUnlockLevel(styleId: TreeStyleId): number {
-  return STYLE_UNLOCK_LEVEL[styleId] ?? 1
-}
-
-/** True when a structural architecture is unlocked at `level` (or when `unlockAll` is enabled). */
-export function isStyleUnlocked(styleId: TreeStyleId, level: number, unlockAll = false): boolean {
-  if (unlockAll) return true
-  const req = styleUnlockLevel(styleId)
-  if (req <= 1) return true
-  return level >= req
-}
-
-/** Level required to unlock a colour skin (1 for starter 'terminal'). */
-export function themeUnlockLevel(themeId: TreeThemeId): number {
-  return THEME_UNLOCK_LEVEL[themeId] ?? 1
-}
-
-/** True when a colour skin is unlocked at `level` (or when `unlockAll` is enabled). */
-export function isThemeUnlocked(themeId: TreeThemeId, level: number, unlockAll = false): boolean {
-  if (unlockAll) return true
-  const req = themeUnlockLevel(themeId)
-  if (req <= 1) return true
-  return level >= req
 }
 
 /** Level required to unlock an app accent colour (1 for all 8 original colours). */
