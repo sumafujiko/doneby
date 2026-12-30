@@ -192,6 +192,85 @@
     justify-content: flex-start;
     margin-bottom: 8px;
   }
+  .iView {
+    justify-content: flex-start;
+    margin: 8px 0;
+  }
+  /* the pasted plan as the real tree: room for both sides */
+  .box.iWide {
+    max-width: 760px;
+  }
+  .ptree {
+    position: relative;
+    isolation: isolate;
+    margin: 10px -20px 12px;
+    padding: 12px 20px 16px;
+    background: var(--bg);
+    border-block: 1px solid var(--line);
+    text-align: left;
+    overflow: hidden;
+  }
+  .ptree > #list::before {
+    display: none;
+  }
+  .ptEnd {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+    padding-left: calc(50% - 7px);
+  }
+  :where(.solo) .ptEnd {
+    padding-left: 8px;
+  }
+  .ptEnd > i {
+    width: 14px;
+    height: 14px;
+    background: repeating-conic-gradient(var(--ink) 0 25%, var(--bg) 0 50%) 0 0 / 6px 6px;
+    border: 1px solid var(--acc);
+    rotate: 45deg;
+  }
+  .ptEnd > b {
+    font:
+      900 20px/1 Doto,
+      'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .ptEnd .sl {
+    color: var(--acc);
+  }
+  .ptEnd > small {
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+    color: var(--acc);
+  }
+  /* what the AI guessed carries a mark on its outer corner */
+  .ptGuess {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    z-index: 6;
+    width: 16px;
+    height: 16px;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 11px/16px 'Space Mono',
+      monospace;
+    text-align: center;
+  }
+  :where(.duo) .L > .it > .ptGuess {
+    right: auto;
+    left: -1px;
+  }
+  @media (max-width: 719px) {
+    .ptree {
+      padding-inline: 12px;
+    }
+  }
   .iList {
     list-style: none;
     margin: 0 0 8px;
@@ -281,6 +360,7 @@
   .iList .i-removed span {
     text-decoration: line-through;
   }
+  .iSum > .iGuess::before,
   .iList .iGuess::before,
   .iBox .iSum.iGuess::before {
     content: '? ';
@@ -315,6 +395,7 @@
   /* the buttons stay in reach however long the plan is */
   .iActs {
     position: sticky;
+    z-index: 1;
     bottom: -20px;
     display: flex;
     flex-wrap: wrap;

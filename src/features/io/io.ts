@@ -39,6 +39,7 @@ import { render } from '../render'
 import { md } from '../settings/settings'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { bindSteps, forgetCopied, stepsHtml } from './steps'
+import { growTree, treeHTML } from './treePreview'
 import { showNote } from '../spine/rowfx'
 import { navigateDay } from '../spine/scale'
 import { shortDay, tx } from '../settings/lang'
@@ -206,7 +207,7 @@ export async function pastePlan(clip = readClip()) {
 export function openImport(text?: string, why?: 'refused' | 'empty') {
   if (text && busy()) return whenFree(text)
   if (text) typed = text
-  box.classList.remove('obBox')
+  box.classList.remove('obBox', 'iWide')
   box.innerHTML =
     '<div class="iBox"><h4>' +
     tx('Paste my plan') +
@@ -463,6 +464,8 @@ function tools(c: Change) {
 /** The tasks still to do, in the order the preview shows them: numbers of the plan's tasks. */
 let shown: number[] = []
 let changes: Change[] = []
+/** How the preview shows the plan: the real tree, or the list where it can be trimmed. */
+let view: 'tree' | 'list' = 'tree'
 function trim(act: string, i: number, it: Item) {
   const items = file!.plan!.items,
     pi = items[i],
@@ -624,14 +627,39 @@ function draw() {
         ? '<li class="iPart">' + esc(tx(part)) + (by ? ' · ' + esc(tx('until {t}', { t: by })) : '') + '</li>'
         : ''
     }
+    const guesses = p.changes.some(c => c.guessed?.length)
     h +=
-      '<ol class="iList">' +
-      sorted
+      '<div class="chips iView" role="group" aria-label="' +
+      tx('Show the plan as') +
+      '">' +
+      (['tree', 'list'] as const)
         .map(
-          c => head(c) + row(c, c.kind === 'removed' ? undefined : p.starts[c.item.id], p.fills[c.item.id]),
+          v =>
+            '<button data-view="' +
+            v +
+            '" aria-pressed="' +
+            (v === view) +
+            '">' +
+            tx(v === 'tree' ? 'as a tree' : 'as a list') +
+            '</button>',
         )
         .join('') +
-      '</ol>'
+      '</div>'
+    if (view === 'tree')
+      h +=
+        lead(
+          tx('To change a task, use the list.') +
+            (guesses ? ' <span class="iGuess">' + tx('is what your AI guessed.') + '</span>' : ''),
+        ) + treeHTML(p, target)
+    else
+      h +=
+        '<ol class="iList">' +
+        sorted
+          .map(
+            c => head(c) + row(c, c.kind === 'removed' ? undefined : p.starts[c.item.id], p.fills[c.item.id]),
+          )
+          .join('') +
+        '</ol>'
     const go = (mode: 'update' | 'append') => () => finish(target, mode)
     buttons.push({
       id: 'iRep',
@@ -673,7 +701,18 @@ function draw() {
   }
   h += noteList()
   $('iOut').innerHTML = h
+  box.classList.toggle('iWide', !!f.plan && view === 'tree')
+  growTree($('iOut'))
   actions(buttons)
+  $('iOut')
+    .querySelectorAll<HTMLElement>('.iView button')
+    .forEach(b => {
+      b.onclick = () => {
+        view = b.dataset.view as typeof view
+        draw()
+        $('iOut').querySelector<HTMLElement>('.iView [aria-pressed="true"]')?.focus()
+      }
+    })
   $('iOut')
     .querySelectorAll<HTMLElement>('.iDays button')
     .forEach(b => {

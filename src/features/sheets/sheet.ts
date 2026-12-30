@@ -54,6 +54,8 @@ export function closeSheet() {
   const fin = () => {
     sheet.hidden = true
     sheet.classList.remove('out')
+    // a pasted plan's tree: nothing may take its leaves for the real ones
+    box.querySelector('.ptree')?.remove()
     if (S.pendingRender) {
       S.pendingRender = false
       S.scanNext = true
