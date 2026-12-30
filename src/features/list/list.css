@@ -321,7 +321,7 @@
   #plo.no-len .plm {
     display: none;
   }
-  #plo.no-size .pll .pips {
+  #plo.no-size .pll .plp {
     display: none;
   }
   #plo.no-len.no-size li[data-id] {
@@ -781,6 +781,44 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
+  }
+  /* a task's colour (its priority) in its row: a tap gives it the next one */
+  .plp {
+    position: relative;
+    flex: none;
+    display: inline-block;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    min-width: 0;
+    min-height: 0;
+    margin-left: 8px;
+    padding: 0;
+    border: 0;
+    background: var(--tier);
+    vertical-align: middle;
+  }
+  button.plp::after {
+    content: '';
+    position: absolute;
+    inset: -14px -10px;
+  }
+  button.plp:is(:hover, :focus-visible) {
+    background: var(--tier);
+    outline: 2px solid color-mix(in srgb, var(--tier) 55%, transparent);
+    outline-offset: 2px;
+  }
+  #plo li[data-tier='routine'] {
+    --tier: #8a96a3;
+  }
+  #plo li[data-tier='steady'] {
+    --tier: #3b8eea;
+  }
+  #plo li[data-tier='keystone'] {
+    --tier: #9f6eff;
+  }
+  #plo li[data-tier='anchor'] {
+    --tier: #e5a120;
   }
   /* rarity chips: each in its tier colour */
   #pleRar button[data-v='routine'] {

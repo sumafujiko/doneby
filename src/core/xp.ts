@@ -104,11 +104,12 @@ function resolveRarity(w?: Size, moduleRarity?: string): RarityId {
  * - +3 XP per completed checklist step (capped at +15 per leaf)
  */
 export function xpForItem(
-  it: Pick<Item, 'status' | 'w'> & Partial<Pick<Item, 'repsDone' | 'checks' | 'draft' | 'rar'>>,
+  it: Pick<Item, 'status' | 'w'> & Partial<Pick<Item, 'repsDone' | 'checks' | 'draft' | 'rar' | 'prio'>>,
   moduleRarity?: string,
 ): number {
   if (it.status !== 'done' || it.draft) return 0
-  const rarity = resolveRarity(it.w, VALID_RARITIES.includes(it.rar as RarityId) ? it.rar : moduleRarity)
+  const own = [it.prio, it.rar].find(r => VALID_RARITIES.includes(r as RarityId)),
+    rarity = resolveRarity(it.w, own ?? moduleRarity)
   const base = RARITY_XP[rarity] ?? RARITY_XP.steady
   const reps = it.repsDone && it.repsDone > 0 ? Math.floor(it.repsDone) : 0
   const checksDone = Array.isArray(it.checks) ? it.checks.filter(c => !!c.ok).length : 0

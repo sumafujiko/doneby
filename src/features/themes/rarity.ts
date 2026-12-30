@@ -1,52 +1,68 @@
-// What the rarity names mean (Routine, Steady, Keystone, Anchor): one short list, shown when the label on a leaf is
-// tapped and in the Theme editor.
+// The colours of tasks: what they mean (main thing, important, must-do, optional), and changing one with a tap.
 import type { Item } from '../../core/types'
 import { findModule, moduleIdOf } from '../../core/modules'
-import { RARITIES, rarityOf, type RarityId } from '../../core/themes'
+import { isViewingPast } from '../../core/plan'
+import { RARITIES, nextPrio, rarityDef, tierOf, type RarityId } from '../../core/themes'
+import { save } from '../../core/store'
 import { esc } from '../../core/util'
 import { RARITY_XP } from '../../core/xp'
+import { render } from '../render'
 import { tx } from '../settings/lang'
 import { togglePopover } from '../sheets/popover'
+import { showNote } from '../spine/rowfx'
 
-/** A leaf's rarity: its own, else its activity's, else what its size gives. */
-export const leafRarity = (it: Item): RarityId => rarityOf(it.w, findModule(moduleIdOf(it))?.rarity, it.rar)
+/** A task's colour. */
+export const leafRarity = (it: Item): RarityId => tierOf(it, findModule(moduleIdOf(it))?.rarity)
 
-/** The four names with their colour, meaning and XP; `now` marks the one a leaf has. */
+/** The four colours with their meaning and XP; `now` marks the one a task has. */
 export const rarityLegend = (now?: RarityId) =>
   '<div class="rleg" role="list">' +
-  RARITIES.map(
-    r =>
-      '<div class="rli' +
-      (r.id === now ? ' on' : '') +
-      '" role="listitem"' +
-      (r.id === now ? ' aria-current="true"' : '') +
-      ' style="--tier:' +
-      r.color +
-      '"><span class="rlp" aria-hidden="true">' +
-      '<b></b>'.repeat(r.pips) +
-      '</span><b>' +
-      esc(tx(r.name)) +
-      '</b><span class="rli-xp">+' +
-      RARITY_XP[r.id] +
-      ' XP</span><small>' +
-      esc(tx(r.hint)) +
-      '</small></div>',
-  ).join('') +
+  [...RARITIES]
+    .reverse()
+    .map(
+      r =>
+        '<div class="rli' +
+        (r.id === now ? ' on' : '') +
+        '" role="listitem"' +
+        (r.id === now ? ' aria-current="true"' : '') +
+        ' style="--tier:' +
+        r.color +
+        '"><span class="rlp" aria-hidden="true">' +
+        '<b></b>'.repeat(r.pips) +
+        '</span><b>' +
+        esc(tx(r.name)) +
+        '</b><span class="rli-xp">+' +
+        RARITY_XP[r.id] +
+        ' XP</span><small>' +
+        esc(tx(r.hint)) +
+        '</small></div>',
+    )
+    .join('') +
   '</div>'
 
-/** Tapping the label on a leaf says what it means. */
-export function openRarityHelp(anchor: HTMLElement, it: Item) {
-  togglePopover(anchor, {
-    id: 'rarity-' + it.id,
-    label: tx('What the colours mean'),
-    width: 340,
-    html:
-      '<p class="hint rlegT">' +
-      esc(tx('Bigger tasks get a rarer colour, and more XP when you finish them. It changes nothing else.')) +
-      '</p>' +
-      rarityLegend(leafRarity(it)) +
-      '<p class="hint rlegT">' +
-      esc(tx('It follows the task’s size. To choose one yourself: list, tap the task, rarity.')) +
-      '</p>',
-  })
+/** What a colour is and does, in a few words: "Keystone: Important". */
+export const prioSays = (id: RarityId) => tx(rarityDef(id).name) + ': ' + tx(rarityDef(id).hint)
+
+/** One tap on a task's colour gives it the next one. On a finished task it only says what the colours mean. */
+export function tapPrio(anchor: HTMLElement, it: Item) {
+  if (isViewingPast()) return showNote(tx('This day is over. Its colours stay as they were.'))
+  if (it.status === 'done')
+    return void togglePopover(anchor, {
+      id: 'rarity-' + it.id,
+      label: tx('What the colours mean'),
+      width: 340,
+      html:
+        '<p class="hint rlegT">' +
+        esc(tx('Your done-by time is when the last task that isn’t grey ends.')) +
+        '</p>' +
+        rarityLegend(leafRarity(it)),
+    })
+  setPrio(it, nextPrio(leafRarity(it)))
+  showNote(prioSays(leafRarity(it)) + ' · ' + tx('tap again for the next colour'))
+}
+
+export function setPrio(it: Item, id: RarityId) {
+  it.prio = id
+  save()
+  render()
 }

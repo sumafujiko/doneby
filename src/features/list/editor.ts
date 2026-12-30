@@ -18,7 +18,7 @@ import { resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { save } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { applyRetro, retroStart } from '../../core/retro'
-import { RARITIES, rarityDef } from '../../core/themes'
+import { RARITIES, rarityDef, type RarityId } from '../../core/themes'
 import { RARITY_XP } from '../../core/xp'
 import { $, esc, q } from '../../core/util'
 import { render } from '../render'
@@ -26,7 +26,7 @@ import { bindFields, fieldsHTML } from '../fields'
 import { PART_LIST, bindParts, counterHTML, partsHTML, shows } from '../parts'
 import { bindTiming, soloText, syncTiming, timingHTML } from '../timing'
 import { tx } from '../settings/lang'
-import { leafRarity } from '../themes/rarity'
+import { leafRarity, prioSays } from '../themes/rarity'
 import { addChoices, addTemplate, openAdd } from '../sheets/add'
 import { openDur, shake } from '../sheets/sheet'
 import { finishRead, stopTimer } from '../spine/actions'
@@ -36,12 +36,12 @@ const SIZES: [Size, string][] = [
   ['minor', 'small'],
   ['mid', 'medium'],
   ['major', 'big'],
-  ['xl', 'anchor'],
+  ['xl', 'extra big'],
 ]
 
 /** the leaf being edited in the sidebar */
 let sel: string | null = null
-/** the rarer choices (size, rarity, grouping) stay open once opened */
+/** the rarer choices (size, grouping) stay open once opened */
 let moreOpen = false
 
 const find = () => (sel ? D().items.find(i => i.id === sel && i.status !== 'dropped') : undefined)
@@ -105,33 +105,32 @@ export function syncListEditor() {
   press('pleL', it.m)
   press('pleW', it.w)
   press('pleR', it.reps || 0)
-  press('pleRar', it.rar || '')
+  press('pleRar', leafRarity(it))
   q('#pleRarWhat', e).textContent = rarSays(it)
 }
 
 const partsKey = (it: Item) => PART_LIST.filter(p => shows(it, p)).join()
 
-/** what the leaf's rarity means and earns, in one line */
-const rarSays = (it: Item) => {
-  const r = rarityDef(leafRarity(it))
-  return tx(r.name) + ': ' + tx(r.hint) + ' · +' + RARITY_XP[r.id] + ' XP'
-}
-/** the rarity chips: "by size" or one of the four, with what the current one means */
+/** what the task's colour means and earns, in one line */
+const rarSays = (it: Item) => prioSays(leafRarity(it)) + ' · +' + RARITY_XP[leafRarity(it)] + ' XP'
+/** the four colours, by what they mean */
 const rarChips = (it: Item) =>
   '<div class="ple-l">' +
-  esc(tx('rarity')) +
+  esc(tx('priority')) +
   ' <small id="pleRarWhat">' +
   esc(rarSays(it)) +
   '</small></div>' +
-  chips('pleRar', [''].concat(RARITIES.map(r => r.id)), it.rar || '', (v: string) =>
-    v ? tx(RARITIES.find(r => r.id === v)!.name) : tx('by size'),
+  chips(
+    'pleRar',
+    RARITIES.map(r => r.id),
+    leafRarity(it),
+    (v: RarityId) => tx(rarityDef(v).hint),
   )
-const bindRar = (e: HTMLElement, it: { rar?: string }, done: () => void) =>
+const bindRar = (e: HTMLElement, it: Item, done: () => void) =>
   e.querySelectorAll<HTMLButtonElement>('#pleRar button').forEach(
     b =>
       (b.onclick = () => {
-        if (b.dataset.v) it.rar = b.dataset.v
-        else delete it.rar
+        it.prio = b.dataset.v
         done()
       }),
   )
@@ -281,6 +280,7 @@ function draw() {
     '</span></div>' +
     chips('pleL', LENS, it.m, (v: number) => (v < 60 ? v + 'm' : v / 60 + 'h')) +
     chips('pleK', KINDS, it.kind || 'clock', (v: TimeKind) => tx(KIND_NAMES[v])) +
+    rarChips(it) +
     '<div class="ple-l">' +
     tx('add or remove') +
     '</div>' +
@@ -315,7 +315,6 @@ function draw() {
       it.w,
       (v: Size) => tx(SIZES.find(s => s[0] === v)![1]),
     ) +
-    rarChips(it) +
     '<div class="ple-l">' +
     tx('part of the day') +
     '</div>' +

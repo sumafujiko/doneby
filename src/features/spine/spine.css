@@ -2935,36 +2935,6 @@
     color: color-mix(in srgb, var(--ink) 80%, var(--acc));
   }
 
-  /* ===== optional look per leaf: rarity colours by size ===== */
-  .row.rar {
-    --tier: #9aa3ad;
-  }
-  .row.rar:not(.minor):not(.big) {
-    --tier: #4d8dff;
-  }
-  .row.rar.big {
-    --tier: #a970ff;
-  }
-  .row.rar > .it {
-    border-color: color-mix(in srgb, var(--tier) 55%, var(--line));
-    background-image: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--tier) 12%, transparent),
-      transparent 55%
-    );
-    box-shadow:
-      inset 0 2px 0 color-mix(in srgb, var(--tier) 70%, transparent),
-      0 0 18px -10px var(--tier);
-  }
-  .row.rar .icw {
-    border-color: var(--tier);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier) 25%, transparent);
-  }
-  .row.rar > .it > .crn {
-    color: var(--tier);
-    border-color: var(--tier);
-  }
-
   /* ===== a sideways swipe: white streaks of air rushing past the leaf ===== */
   .wind {
     position: absolute;

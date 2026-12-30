@@ -27,6 +27,8 @@ printed in SCHEMA.md. In short:
   Yes / Change something / More detail.
 - After the yes, give the **plan card** in one code block, then say only: tap Copy on the card, open
   [doneby](https://sumafujiko.github.io/doneby/), tap *Paste my plan*.
+- **Say what matters.** `main thing`, `important` or `optional` after the length; nothing for an ordinary must-do.
+  doneby's done-by time is when the last task that isn't optional ends. Free time is optional already.
 - **Never hide a guess.** Write `(guess)` after it.
 - Use `at 14:00` only for things that must start then. doneby works out the rest.
 - When changing a plan, keep the names: ticks are matched by activity and name.

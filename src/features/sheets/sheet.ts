@@ -44,6 +44,8 @@ import { openModule } from '../modules/modules'
 import { isModuleId } from '../../core/format'
 import { typeOf } from '../../core/taskType'
 import { t, tx } from '../settings/lang'
+import { RARITY_IDS, rarityDef, type RarityId } from '../../core/themes'
+import { leafRarity, setPrio } from '../themes/rarity'
 
 export const sheet = $('sheet'),
   box = $('box')
@@ -294,13 +296,12 @@ function durHTML(it: Item, stH: string, rsH: string) {
       'eW',
       ['small', 'medium', 'big', 'anchor'],
       it.w === 'minor' ? 'small' : it.w === 'mid' ? 'medium' : it.w === 'xl' ? 'anchor' : 'big',
+      v => tx(v === 'anchor' ? 'extra big' : String(v)),
     ) +
     '<div class="lab">' +
-    tx('colour by size') +
-    ' <small>' +
-    tx('· for all tasks at once: Theme') +
-    '</small></div>' +
-    chipRow('eS', ['plain', 'rarity'], it.skin === 'rarity' ? 'rarity' : 'plain') +
+    tx('priority') +
+    '</div>' +
+    chipRow('eS', RARITY_IDS, leafRarity(it), v => tx(rarityDef(v as RarityId).hint)) +
     '<div id="stp">' +
     stH +
     '</div>' +
@@ -383,10 +384,7 @@ function bindDurControls(it: Item, sv: () => void) {
   $('eI').onchange = sv
   bindTiming(it, 'eAt')
   bindPressGroup('#eS button', b => {
-    if (b.dataset.v === 'rarity') it.skin = 'rarity'
-    else delete it.skin
-    save()
-    render()
+    setPrio(it, b.dataset.v as RarityId)
   })
   bindPressGroup('#eW button', b => {
     const w = SIZE_FROM_LABEL[b.dataset.v!],

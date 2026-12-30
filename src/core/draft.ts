@@ -42,6 +42,7 @@ export function applyDraft(draft: Day, today: Day, o: ApplyOpts): Day {
     .filter(i => i.status !== 'dropped' && !i.draft)
     .map(i => {
       const it = { ...i, status: 'todo' as const }
+      it.prio ??= it.rar ?? (it.kind === 'fill' ? 'routine' : 'steady')
       if (ids.has(it.id)) it.id = o.newId()
       ids.add(it.id)
       if (typeof it.at === 'number') it.at += shift

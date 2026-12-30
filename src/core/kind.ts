@@ -93,10 +93,16 @@ export function fillLen(open: Flow[], i: number, start: number, o: FillOpts): { 
   return { min: Math.max(0, Math.floor((limit - start) / MIN / fills)), end }
 }
 
-/** The part of the day whose end is the big number: must-dos, or everything real when there are none. */
+/** Free or optional: it never moves the big number. The colour decides; a task from before colours meant priority is
+ *  free when it fills a gap or sits in free time. */
+export const isOptional = (it: Pick<Item, 'prio' | 'kind' | 'block'>, blocks?: Block[]) =>
+  it.prio ? it.prio === 'routine' : it.kind === 'fill' || roleOf(blocks, it.block) === 'free'
+
+/** The tasks whose end is the big number: every one that isn't optional. (On a day from before colours meant
+ *  priority: the must-dos, or everything real when there are none.) */
 export function mustOf(items: Item[], blocks?: Block[]): Item[] {
-  const real = items.filter(i => i.kind !== 'fill' && roleOf(blocks, i.block) !== 'free')
-  const must = real.filter(i => roleOf(blocks, i.block) !== 'work')
+  const real = items.filter(i => !isOptional(i, blocks))
+  const must = real.filter(i => i.prio || roleOf(blocks, i.block) !== 'work')
   return must.length ? must : real
 }
 

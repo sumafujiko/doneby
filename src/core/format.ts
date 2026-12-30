@@ -31,7 +31,7 @@ export interface Module {
   name: string
   icon?: string
   size?: SizeName
-  /** optional rarity override; unset follows leaf size (routine / steady / keystone) */
+  /** the priority its new tasks start with; unset is steady (must-do) */
   rarity?: RarityName
   type?: TaskType
   /** how its time works: clock (fixed), open (unknown) or fill (what is left) */
@@ -86,7 +86,9 @@ export interface PlanItem {
   link?: string | null
   group?: string | null
   groupId?: string
-  /** optional rarity for this leaf (routine / steady / keystone / anchor); unset follows its size */
+  /** how much it matters today: anchor (main thing), keystone (important), steady (must-do), routine (optional) */
+  priority?: RarityName
+  /** only a look, from before colours meant priority; read as the priority when there is none */
   rarity?: RarityName | null
   /** names of the fields the AI guessed: shown in the preview, never saved */
   guessed?: string[]
@@ -210,6 +212,25 @@ const SIZES = ['small', 'medium', 'big', 'anchor'],
     large: 'big',
     high: 'big',
     major: 'big',
+  },
+  /** other words for how much a task matters */
+  PRIORITY_WORDS: Record<string, string> = {
+    main: 'anchor',
+    'main thing': 'anchor',
+    highest: 'anchor',
+    top: 'anchor',
+    critical: 'anchor',
+    important: 'keystone',
+    high: 'keystone',
+    big: 'keystone',
+    must: 'steady',
+    'must-do': 'steady',
+    medium: 'steady',
+    normal: 'steady',
+    optional: 'routine',
+    free: 'routine',
+    low: 'routine',
+    small: 'routine',
   }
 
 type Obj = Record<string, unknown>
@@ -302,6 +323,7 @@ export const ITEM_KEYS = [
   'name',
   'icon',
   'size',
+  'priority',
   'type',
   'kind',
   'block',
@@ -350,7 +372,7 @@ const ITEM_ALIAS: Record<string, string> = {
   endtime: 'end',
   sets: 'reps',
   restminutes: 'rest',
-  priority: 'size',
+  importance: 'priority',
   target: 'goal',
   break: 'breakBefore',
   breakminutes: 'breakBefore',
@@ -558,6 +580,7 @@ function checkItem(raw: unknown, n: number, notes: Note[]): PlanItem | null {
   else if (src.link !== undefined) r.drop('link')
   r.text('group', 100, true)
   if (typeof src.groupId === 'string' && src.groupId.trim()) out.groupId = src.groupId.trim().slice(0, 100)
+  r.pick('priority', RARITY_NAMES, false, PRIORITY_WORDS)
   r.pick('rarity', RARITY_NAMES, true)
   if (src.values === null) out.values = null
   else if (src.values !== undefined) {

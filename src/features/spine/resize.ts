@@ -1,13 +1,14 @@
 // Floaty 4×4 pixel-grid resize (edit mode): drag either outer corner to float smoothly under the pointer (±10%
 // fine-tune) while a live 4×4 pixel grid lights up the highlighted squares:
 //   1–4 sq = small (Routine) · 5–8 sq = medium (Steady) · 9–12 sq = big (Keystone) · 13–16 sq = anchor (Anchor).
-// Crossing a grid tier pops the leaf and updates its rarity live; arrow keys step across all 4 sizes.
+// Crossing a grid tier pops the leaf; arrow keys step across all 4 sizes.
 import type { Item, Size } from '../../core/types'
 import { resize, resizeBlock } from '../../core/reps'
 import { GRID_H, GRID_W, SIZES, gridFromPointer, leafGrid } from '../../core/size'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
-import { defaultRarityForSize, rarityDef } from '../../core/themes'
+import { rarityDef } from '../../core/themes'
+import { leafRarity } from '../themes/rarity'
 import { q } from '../../core/util'
 import { render } from '../render'
 import { refuse } from './actions'
@@ -15,7 +16,12 @@ import { isWide, rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancell
 import { tx } from '../settings/lang'
 
 const ORDER = SIZES
-export const SIZE_NAME: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'anchor' }
+export const SIZE_NAME: Record<Size, string> = {
+  minor: 'small',
+  mid: 'medium',
+  major: 'big',
+  xl: 'extra big',
+}
 /** The size's name in the app's language. */
 export const sizeText = (w: Size = 'mid') => tx(SIZE_NAME[w])
 // a tiny square-pixel mark per size: one, two, three, or four steps
@@ -41,7 +47,6 @@ const setCls = (r: HTMLElement, w: Size) => {
   r.classList.toggle('xl', w === 'xl')
   r.classList.toggle('big', w === 'major')
   r.classList.toggle('minor', w === 'minor')
-  r.dataset.tier = defaultRarityForSize(w)
 }
 
 /** Build the 16 square pixel cells of the live 4×4 resize grid overlay. */
@@ -107,7 +112,7 @@ export function sizeKey(e: KeyboardEvent, it: Item, r: HTMLElement) {
 /**
  * Drag a corner: the leaf stays anchored at the spine and floats smoothly under the pointer (±10% fine-tune),
  * showing a live 4×4 pixel grid HUD that maps total squares (1–4 small, 5–8 medium, 9–12 big, 13–16 anchor)
- * to the 4 leaf sizes and rarity tiers. On release, the size and fine-tuning are saved.
+ * to the 4 leaf sizes. On release, the size and fine-tuning are saved.
  */
 export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop = false) {
   if (e.pointerType === 'mouse' && e.button !== 0) return
@@ -131,7 +136,7 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
   hud.className = 'szgrid'
   hud.setAttribute('aria-live', 'polite')
   const paintHud = (cols: number, rows: number, w: Size, blocked: string) => {
-    const tier = rarityDef(defaultRarityForSize(w))
+    const tier = rarityDef(leafRarity(it))
     hud.style.setProperty('--gcol', tier.color)
     hud.classList.toggle('no', !!blocked)
     hud.innerHTML =
@@ -144,7 +149,7 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
       ' · ' +
       cols * rows +
       'sq</b><em>' +
-      (blocked ? '✕ ' + blocked : tx(SIZE_NAME[w]) + ' · ' + tx(tier.name)) +
+      (blocked ? '✕ ' + blocked : tx(SIZE_NAME[w])) +
       '</em></span>'
   }
   paintHud(c0, r0, w0, '')

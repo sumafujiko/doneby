@@ -34,7 +34,7 @@ import {
 } from '../../core/reps'
 import { checksDone, hasChecks } from '../../core/checklist'
 import { findModule, moduleIdOf, valueText } from '../../core/modules'
-import { rarityDef, rarityOf, treeStyleId } from '../../core/themes'
+import { rarityDef, tierOf, treeStyleId } from '../../core/themes'
 import { autoSideId, isPastInEdit, sideForItem } from '../../core/timeline'
 import { t, tx } from '../settings/lang'
 import { sizeText } from './resize'
@@ -513,7 +513,7 @@ export function rowHTML(
       : isC
         ? t('nowRoot')
         : hm(it.at ?? p.map[it.id]) // a fixed time shows as it is; `warn` says when it can't be kept
-  const tier = rarityOf(it.w, findModule(moduleIdOf(it))?.rarity, it.rar)
+  const tier = tierOf(it, findModule(moduleIdOf(it))?.rarity)
 
   if (draft) return draftRowHTML(it, side, tier, past, play, time, p.map[it.id])
 
@@ -586,7 +586,6 @@ export function rowHTML(
     (atNight(done ? it.doneAt : p.map[it.id]) ? ' night' : '') +
     (minor ? ' minor' : '') +
     (locked ? ' locked' : '') +
-    (it.skin === 'rarity' ? ' rar' : '') +
     (repEd ? ' repEdit' : '') +
     '" data-id="' +
     esc(it.id) +
@@ -667,7 +666,9 @@ export function rowHTML(
             : '<span class="ttag on">' + esc(it.tag) + '</span>'
           : '')) +
     '<button type="button" class="rtag" aria-label="' +
-    esc(tx('{name}: what this means', { name: tx(rarityDef(tier).name) })) +
+    esc(tx('{name}: change the colour', { name: tx(rarityDef(tier).hint) })) +
+    '" title="' +
+    esc(tx(rarityDef(tier).hint)) +
     '">' +
     esc(tx(rarityDef(tier).name)) +
     '</button>' +

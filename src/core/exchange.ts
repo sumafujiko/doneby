@@ -136,7 +136,7 @@ export function outlook(day: Day, date: string, now = Date.now()) {
   }
   // the must-dos decide when the day is done; free time doesn't
   const items = day.items.filter(i => map[i.id] !== undefined)
-  const counts = items.some(i => i.kind === 'fill') || day.blocks ? mustOf(items, day.blocks) : []
+  const counts = day.blocks || items.some(i => i.kind === 'fill' || i.prio) ? mustOf(items, day.blocks) : []
   const done = counts.length
     ? Math.max(...counts.map(i => map[i.id] + open.find(o => o.id === i.id)!.min * 60000))
     : end

@@ -110,7 +110,8 @@ export function itemToTemplate(it: Item, groupOverride?: string, date?: string):
   if (it.gb != null) t.gb = it.gb
   if (it.gbt) t.gbt = it.gbt
   if (it.extra) t.extra = true
-  if (it.rar) t.rar = it.rar
+  if (it.prio) t.prio = it.prio
+  else if (it.rar) t.rar = it.rar
   if (it.tag) t.tag = it.tag
   if (it.tagUrl) t.tagUrl = it.tagUrl
   if (typeof it.at === 'number' && isFinite(it.at)) t.atHm = (date && clockOn(it.at, date)) || hm(it.at)

@@ -3,7 +3,7 @@
 //    building the task back and comparing, so a field added to the app later is carried along by itself.
 //  - applyPlan puts a plan on a day: new tasks are added, known ones updated, and what was done always stays.
 import { DEF } from './content'
-import { OPEN_MINUTES, cleanBlocks } from './kind'
+import { OPEN_MINUTES, cleanBlocks, roleOf } from './kind'
 import { usualOf } from './learn'
 import type { Check, Module, Plan, PlanItem, TaskType, Value } from './format'
 import { isItemId, isWebLink } from './format'
@@ -51,6 +51,7 @@ const TEXTS = [
   'groupId',
   'reason',
   'rar',
+  'prio',
   'unit',
   'type',
   'block',
@@ -122,6 +123,8 @@ const HAPPENED = [
 export interface Source {
   /** the day the plan goes on */
   date: string
+  /** the parts of the day, to know which are free time */
+  blocks?: unknown
   /** activities defined in the file */
   mods?: Module[]
   /** the format version the file was written in */
@@ -231,6 +234,11 @@ function setProgress(it: Item, pi: PlanItem, src: Source) {
   if (it.status === 'dropped' && !pi.app) it.droppedAt = now
 }
 
+/** Nothing says how much it matters, but it only fills time or sits in free time. */
+const isFree = (pi: PlanItem, src: Source) =>
+  (pi.kind ?? modFor(pi, src)?.kind) === 'fill' ||
+  roleOf(cleanBlocks(src.blocks), pi.block ?? undefined) === 'free'
+
 /** A new task from the format. */
 export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item {
   const mod = modFor(pi, src)
@@ -253,8 +261,14 @@ export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item
   if (pi.breakKind) tpl.gbt = pi.breakKind
   if (pi.rest != null) tpl.rest = pi.rest
   if (pi.group) tpl.group = pi.group
-  if (pi.rarity) tpl.rar = pi.rarity
+  const prio = pi.priority ?? (pi.app ? undefined : pi.rarity) ?? (isFree(pi, src) ? 'routine' : undefined)
+  if (prio) tpl.prio = prio
   const it = mkFrom(tpl, used)
+  // from a day of before colours meant priority: it stays as it was
+  if (pi.app && !pi.priority) {
+    delete it.prio
+    if (pi.rarity) it.rar = pi.rarity
+  }
   if (pi.id && !used.has(pi.id)) {
     used.delete(it.id)
     it.id = pi.id
@@ -357,6 +371,8 @@ export function itemToPlan(it: Item, date: string, full: boolean): PlanItem {
     if (it.count) p.count = it.count
   }
   if (it.kind) p.kind = it.kind
+  if (isRarityId(it.prio)) p.priority = it.prio
+  else if (full && isRarityId(it.rar)) p.rarity = it.rar
   if (it.block) p.block = it.block
   if (it.parent) p.parent = it.parent
   if (it.rest != null) p.rest = it.rest
@@ -374,7 +390,6 @@ export function itemToPlan(it: Item, date: string, full: boolean): PlanItem {
   }
   if (!full) return p
   if (it.side) p.side = it.side === 'L' ? 'left' : 'right'
-  if (isRarityId(it.rar)) p.rarity = it.rar
   // build it back from the plain fields and carry along whatever came out differently
   const back = itemFromPlan(copy(p), { date, happened: true, now: 0 }, new Set()) as unknown as Obj,
     own = copy(it) as unknown as Obj,
@@ -515,7 +530,8 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
   if (has('rest')) set('rest', pi.rest)
   if (has('tag')) set('tag', pi.tag)
   if (has('link')) set('tagUrl', pi.link)
-  if (has('rarity')) set('rar', pi.rarity)
+  if (pi.priority) it.prio = pi.priority
+  else if (pi.rarity && !pi.app) it.prio = pi.rarity
   if (has('side')) it.side = pi.side === 'left' ? 'L' : 'R'
   if (has('group')) {
     set('group', pi.group)
@@ -579,7 +595,8 @@ function doneFirst(day: Day, plan: Plan, src: Source) {
   day.items = done.concat(day.items.filter(i => i.status !== 'done'))
 }
 
-export function applyPlan(day: Day, plan: Plan, o: ApplyOpts): { day: Day; changes: Change[] } {
+export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): { day: Day; changes: Change[] } {
+  const o = { ...opts, blocks: plan.blocks ?? opts.blocks ?? day.blocks }
   const next: Day = { ...copy(day), date: o.date },
     changes: Change[] = [],
     used = new Set(next.items.map(i => i.id))

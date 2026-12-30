@@ -1,7 +1,8 @@
 // The plan as a list: the right-hand panel, with tick, move, remove and edit.
 import { clockAttrs } from '../clock'
-import { sizeName, valueText } from '../../core/modules'
-import { pips } from '../modules/modules'
+import { valueText } from '../../core/modules'
+import { rarityDef } from '../../core/themes'
+import { leafRarity, tapPrio } from '../themes/rarity'
 import type { Item } from '../../core/types'
 import {
   D,
@@ -156,6 +157,8 @@ export function renderPlist() {
           brk +
           '<li data-id="' +
           it.id +
+          '" data-tier="' +
+          leafRarity(it) +
           '" class="' +
           (dn ? 'dn' : '') +
           (cu ? ' cur' : '') +
@@ -204,7 +207,17 @@ export function renderPlist() {
           '<span class="pll"><span class="plm">' +
           ln +
           '</span>' +
-          pips(sizeName(it.w)) +
+          (pastDay
+            ? '<i class="plp" title="' + esc(tx(rarityDef(leafRarity(it)).hint)) + '"></i>'
+            : '<button type="button" class="plp" aria-label="' +
+              esc(
+                title(it) +
+                  ' · ' +
+                  tx('{name}: change the colour', { name: tx(rarityDef(leafRarity(it)).hint) }),
+              ) +
+              '" title="' +
+              esc(tx(rarityDef(leafRarity(it)).hint)) +
+              '"></button>') +
           '</span>' +
           (warn[it.id] ? '<span class="pinW">' + esc(issueText(warn[it.id])) + '</span>' : '') +
           (pastDay
@@ -246,7 +259,7 @@ export function renderPlist() {
           tx('done by') +
           ' <b>' +
           // the same number as the big one, which free time and filling tasks never move
-          esc(d.blocks?.length || d.items.some(i => i.kind === 'fill') ? hm(fin.tasks) : endTxt) +
+          esc(d.blocks?.length || d.items.some(i => i.kind === 'fill' || i.prio) ? hm(fin.tasks) : endTxt) +
           '</b></span>'
         : '') +
     (bedOf(d) ? '<span>' + tx('bed') + ' <b>' + hm(bedOf(d)) + '</b></span>' : '')
@@ -337,6 +350,8 @@ export function renderPlist() {
           undo(it)
         }
       if (pastDay) return
+      const pp = q<HTMLButtonElement>('button.plp', li)
+      if (pp) pp.onclick = () => tapPrio(pp, it)
       if (it.status === 'done') {
         q('.pld', li).onclick = () => openListEditor(it.id)
         return

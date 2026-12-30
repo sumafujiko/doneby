@@ -10,8 +10,8 @@ import {
   breaksLeft,
   countsUp,
   fillLen,
+  isOptional,
   mustOf,
-  roleOf,
   roundsOf,
   type FillEnd,
   type FillOpts,
@@ -19,12 +19,13 @@ import {
 } from './kind'
 import { pomoLens } from './pomodoro'
 import { usualOf } from './learn'
-import { builtinKind, moduleIdOf } from './modules'
+import { builtinKind, findModule, moduleIdOf } from './modules'
 import { atDate, pad, today, timeOn } from './time'
 import { dayKey, readJSON } from './backend'
 import { shiftDate } from './history'
 import { restRemaining } from './play'
 import { carryOver, type RollDay } from './dayroll'
+import { isRarityId } from './themes'
 import { uid } from './util'
 import { migrate } from './migrate'
 import { isRepCard, minutesLeft, repsDoneOf, restOf } from './reps'
@@ -109,7 +110,6 @@ export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
   if (t.gbt) it.gbt = t.gbt
   if (t.rest != null) it.rest = t.rest
   if (t.group) it.group = t.group
-  if (t.rar) it.rar = t.rar
   if (t.tag) it.tag = t.tag
   if (t.tagUrl) it.tagUrl = t.tagUrl
   if (t.atHm && date) it.at = timeOn(t.atHm, date)
@@ -127,6 +127,10 @@ export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
   }
   if (t.block) it.block = t.block
   setKind(it, t.kind ?? builtinKind(moduleIdOf(it)))
+  // its colour: the template's, else the activity's own, else blue (what only fills a gap is optional)
+  it.prio =
+    [t.prio, t.rar, findModule(moduleIdOf(it))?.rarity].find(isRarityId) ??
+    (it.kind === 'fill' || isFreeTimeTitle(it.t) ? 'routine' : 'steady')
   if (it.kind === 'open') it.m = usualOf(moduleIdOf(it))?.usual ?? (t.m || OPEN_MINUTES)
   used.add(it.id)
   return it
@@ -393,13 +397,12 @@ export const soloEnd = (it: Item) =>
   cur()?.id === it.id && S.timer?.id === tid(it) ? endOf(it) : Date.now() + dur(it) * 60000
 
 /**
- * When the must-dos are done, and the fixed items that come after that (see splitFinish). Free time and filling tasks
- * never count. `end`: when everything that isn't free time is over. `over`: the must-dos are done already.
+ * When the last task that isn't optional is done, and the fixed items that come after that (see splitFinish). `end`: when everything that isn't free time is over. `over`: the must-dos are done already.
  */
 export function finish(p = project()): { tasks: number; later: Item[]; end: number; over: boolean } {
   const d = D(),
     all = d.items.filter(i => i.status === 'todo' && !i.draft && p.map[i.id] !== undefined),
-    real = all.filter(i => i.kind !== 'fill' && roleOf(d.blocks, i.block) !== 'free'),
+    real = all.filter(i => !isOptional(i, d.blocks)),
     end = real.length === all.length ? p.end : Math.max(0, ...real.map(i => endOf(i, p)))
   let open = mustOf(all, d.blocks)
   if (!open.length && all.length) {
@@ -407,6 +410,16 @@ export function finish(p = project()): { tasks: number; later: Item[]; end: numb
     const last = Math.max(0, ...d.items.filter(i => i.status === 'done').map(i => i.doneAt || 0))
     if (last) return { tasks: last, later: [], end: last, over: true }
     open = all
+  }
+  // colours mean priority: the last task that isn't grey decides. An optional one at a fixed time later is only named
+  if (open.some(i => i.prio)) {
+    const tasks = Math.max(...open.map(i => endOf(i, p)), 0) || p.end
+    return {
+      tasks,
+      later: all.filter(i => !open.includes(i) && typeof i.at === 'number' && p.map[i.id] >= tasks),
+      end: end || p.end,
+      over: false,
+    }
   }
   // with named blocks every must-do counts, a late fixed one too: that is what "must-dos done by" says
   if (d.blocks?.length)

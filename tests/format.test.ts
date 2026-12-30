@@ -181,7 +181,7 @@ test('every example in SCHEMA.md and the prompt imports without a single note', 
   assert.ok(blocks.length >= 5)
   const card = readCard(/```\n([\s\S]*?)```/.exec(PLAN_RULES)![1])!
   assert.ok(!card.plan.items.some(i => i.guessed?.includes(UNREAD)))
-  assert.equal(card.plan.items.length, 7)
+  assert.equal(card.plan.items.length, 8)
   for (const b of blocks.concat(JSON.stringify({ doneby: 2, plan: card.plan }))) {
     const r = checkFile(JSON.parse(b))
     assert.deepEqual([r.errors, r.notes.map(noteText)], [[], []], b)

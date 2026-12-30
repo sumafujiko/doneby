@@ -65,8 +65,11 @@ export interface Item {
   checks?: CheckItem[]
   /** unfinished new leaf saved in the plan until the user picks an activity or removes it */
   draft?: boolean
-  /** optional rarity for this leaf only (routine / steady / keystone / anchor); unset follows its size */
+  /** the colour a task was given before colours meant priority; only a look (see prio) */
   rar?: string
+  /** its priority and colour: anchor (main thing today), keystone (important), steady (must-do) or routine (free or
+   *  optional). Unset on tasks from before 30 December 2026: they keep the look and the finish time they had. */
+  prio?: string
   /** tick or counter (core/taskType.ts typeOf); sets come from `reps`, and unset is a timer */
   type?: TaskType
   /** a counter's goal, what it counts, and how far it is: 50 cards, 12 done */
@@ -156,8 +159,9 @@ export interface CardTpl {
   rest?: number
   group?: string
   checks?: string[]
-  /** optional rarity override (see Item.rar) */
+  /** see Item.rar and Item.prio */
   rar?: string
+  prio?: string
   /** see Item.type */
   type?: TaskType
   goal?: number

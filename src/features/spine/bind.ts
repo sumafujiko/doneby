@@ -12,7 +12,7 @@ import { snip as snipSound } from '../../fx/sound'
 import { MAX_REPS, addRep, removeRep, setReps, type RepResult } from '../../core/reps'
 import { toggleCheck } from '../../core/checklist'
 import { render } from '../render'
-import { openRarityHelp } from '../themes/rarity'
+import { tapPrio } from '../themes/rarity'
 import { openDur, openGap, openLeaf } from '../sheets/sheet'
 import { bindPlaySwipe } from '../now/swipeDone'
 import { applyRep, markDone, nope, refuse, repDone, setRep, stopRest, stopTimer, undo } from './actions'
@@ -465,7 +465,7 @@ function bindRow(r: HTMLElement) {
   if (rt)
     rt.onclick = e => {
       e.stopPropagation()
-      openRarityHelp(rt, it)
+      tapPrio(rt, it)
     }
   // + under the leaf: create and save a new unfinished draft leaf right after it
   const ins = q('.ins', r)

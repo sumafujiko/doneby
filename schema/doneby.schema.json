@@ -63,11 +63,15 @@
   "$defs": {
     "size": {
       "enum": ["small", "medium", "big", "anchor"],
-      "description": "How much the task matters. Small tasks have no sets."
+      "description": "How big the task is drawn. Small tasks have no sets."
     },
     "rarity": {
       "enum": ["routine", "steady", "keystone", "anchor"],
-      "description": "Optional visual rarity tier override for a module (defaults to size)."
+      "description": "For an activity: the priority its new tasks start with. For a task: a look from before colours meant priority."
+    },
+    "priority": {
+      "enum": ["routine", "steady", "keystone", "anchor"],
+      "description": "How much it matters today: anchor (gold, the main thing), keystone (purple, important), steady (blue, a must-do) or routine (grey, free or optional). The done-by time counts everything but routine."
     },
     "values": {
       "type": "object",
@@ -336,6 +340,9 @@
         },
         "group": {
           "type": ["string", "null"]
+        },
+        "priority": {
+          "$ref": "#/$defs/priority"
         },
         "groupId": {
           "type": "string"

@@ -5,7 +5,7 @@
 //   MUST-DOS · done by 18:00
 //   ✓ Breakfast · finished 09:40
 //   - Shower · open
-//   - Reading · 2 x 25 min · book: Example Book
+//   - Reading · 2 x 25 min · main thing · book: Example Book
 //   FREE TIME
 //   - Gaming · fills the gap
 //
@@ -134,12 +134,9 @@ const FILL =
   /^(?:(?:just )?fill(?:s|ing)?(?: in)?(?: up)?(?: the)?(?: (?:gaps?|rest|time|space))?|(?:the )?rest of the (?:day|evening|time)|whatever(?:['’]s| is) left|until (?:bed(?:time)?|the next (?:thing|task))|füllt (?:die |den )?(?:lücke|rest)|lückenfüller|bis (?:zum schlafen|zur bettzeit)|(?:空き時間|隙間|すき間|すきま)(?:を埋める|に)?|余った時間|残り(?:の時間)?|寝るまで)$/i
 const SIZE: Record<string, PlanItem['size']> = {
   big: 'big',
-  important: 'big',
   large: 'big',
   groß: 'big',
-  wichtig: 'big',
   大: 'big',
-  重要: 'big',
   medium: 'medium',
   mittel: 'medium',
   中: 'medium',
@@ -147,6 +144,19 @@ const SIZE: Record<string, PlanItem['size']> = {
   klein: 'small',
   小: 'small',
 }
+/** How much it matters: its colour in doneby. */
+const PRIORITY: [NonNullable<PlanItem['priority']>, RegExp][] = [
+  [
+    'anchor',
+    /^(?:(?:the |my )?(?:main|most important|number one|top) (?:thing|task|priority|goal)(?: (?:today|of the day))?|(?:the )?one thing|top priority|hauptsache|das wichtigste(?: heute)?|wichtigste aufgabe|一番大事(?:なこと)?|最重要|メイン)$/i,
+  ],
+  ['keystone', /^(?:(?:very )?important|high(?: priority)?|(?:sehr )?wichtig|重要|大事)$/i],
+  ['steady', /^(?:must(?:[- ]?do)?|has to be done|normal(?: priority)?|pflicht|muss(?: sein)?|必須|必ず)$/i],
+  [
+    'routine',
+    /^(?:optional|free time|if (?:there(?:['’]s| is)|i have) time(?: left)?|nice to have|low(?: priority)?|freiwillig|freizeit|wenn zeit (?:ist|bleibt)|任意|自由時間|余裕があれば|時間があれば)$/i,
+  ],
+]
 const X = '(?:x|×|\\*|mal|sets? of|rounds? of|sätze? (?:à|zu|von)|runden? (?:à|zu|von))'
 
 function piece(raw: string, done: boolean): Piece | null {
@@ -155,6 +165,8 @@ function piece(raw: string, done: boolean): Piece | null {
   if (!s) return { set: {} }
   if (OPEN.test(s)) return { set: { kind: 'open' }, field: 'kind' }
   if (FILL.test(s)) return { set: { kind: 'fill' }, field: 'kind' }
+  const matters = PRIORITY.find(([, re]) => re.test(s))
+  if (matters) return { set: { priority: matters[0] }, field: 'priority' }
   if (SIZE[low]) return { set: { size: SIZE[low] }, field: 'size' }
   if (/^(?:fixed(?: length| time)?|feste? (?:länge|zeit)|固定)$/i.test(s))
     return { set: { kind: 'clock' }, field: 'kind' }
@@ -684,6 +696,8 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     if (!it.name) continue
     if (parts.length > 1 || status || it.minutes || it.start) known++
     if (block) it.block = block.name
+    // what only fills time, or sits in free time, is optional unless the card says otherwise
+    if (it.kind === 'fill' || block?.role === 'free') it.priority ??= 'routine'
     plan.items.push(it)
     last = { pad, it }
   }
@@ -743,6 +757,7 @@ export const looksLikeCard = (text: string) =>
   text.split(/\r?\n/).some(l => HEAD.test(clean(l)) && /plan|プラン|予定|計画/i.test(l)) && !!readCard(text)
 
 // ---- writing one ----
+const MATTERS = { anchor: 'main thing', keystone: 'important', steady: 'must-do', routine: 'optional' }
 const span = (m: number) => (m >= 60 && m % 60 === 0 ? m / 60 + ' h' : m + ' min')
 /** One detail can't hold the dot that separates them. */
 const plain = (s: string) =>
@@ -780,6 +795,9 @@ export function writeCard(p: Plan, names: (module: string) => string | undefined
       if (it.setsDone && !done) bits.push(it.setsDone + ' of ' + it.reps + ' done')
     } else if (it.minutes && it.kind !== 'fill') bits.push(span(it.minutes))
     if (it.goal) bits.push((it.count ? it.count + '/' : '') + it.goal + ' ' + (it.unit || 'items'))
+    // the colour, where the line doesn't say it already
+    const free = it.kind === 'fill' || p.blocks?.find(b => b.name === it.block)?.role === 'free'
+    if (it.priority && it.priority !== (free ? 'routine' : 'steady')) bits.push(MATTERS[it.priority])
     if (it.rest != null) bits.push('rest ' + it.rest + ' min')
     if (it.breakBefore != null) bits.push('break ' + it.breakBefore + ' min before')
     for (const [k, v] of Object.entries(it.values || {}))

@@ -25,7 +25,7 @@ import { closePopover, openPopover, visibleAnchor } from './popover'
 import { bindPressGroup, bindSheetTabs, chipRow, closeSheet, sheet, stepper } from './sheet'
 import { t as label, tx } from '../settings/lang'
 
-const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'anchor' }
+const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'extra big' }
 const SIZE_HINT: Record<Size, string> = {
   minor: 'small · a quick thing, no sets',
   mid: 'medium · the usual',

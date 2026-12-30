@@ -22,8 +22,8 @@ Up 09:00 · Bed 23:30
 MUST-DOS · done by 18:00
 ✓ Breakfast · finished 09:40
 - Shower · open
-- Reading · 2 x 25 min · book: Example Book
-- Dentist · at 14:00 · 45 min (guess)
+- Reading · 2 x 25 min · main thing · book: Example Book
+- Dentist · at 14:00 · 45 min (guess) · important
 
 FREE TIME
 - Gaming · fills the gap
@@ -42,6 +42,7 @@ FREE TIME
 | `rest 5 min`, `break 10 min before` | `rest`, `breakBefore` |
 | `book: Example Book` | `values` |
 | `steps: a, b`, `note: …`, `tag: …` | `checks`, `description`, `tag` |
+| `main thing`, `important`, `optional` | `priority`: `anchor`, `keystone`, `routine`. Nothing said: `steady`, a must-do |
 | `(guess)` | `guessed` |
 
 The reader forgives other bullets, dashes and quotes, bold, `2pm`, words around the card, Japanese and German. What it
@@ -100,7 +101,7 @@ and exact plans.
 | `wake` | When the user really got up. |
 | `bed` | Bedtime. |
 | `gap` | Minutes of break between tasks, 0 to 120. Default 5. |
-| `blocks` | Parts of the day: `[{ "name": "Must-dos", "role": "must", "by": "18:00" }]`. `role` is `must`, `work` or `free`. The big done-by counts the must-dos; free time is never late. |
+| `blocks` | Parts of the day: `[{ "name": "Must-dos", "role": "must", "by": "18:00" }]`. `role` is `must`, `work` or `free`. Tasks in a `free` part are optional unless they say otherwise. |
 | `guessed` | Names of fields in `plan` the AI guessed, e.g. `["bed"]`. |
 | `app` | Written by exports: the day's notes, coffee and exact times. Leave it as it is. |
 
@@ -120,7 +121,7 @@ understood as after midnight by itself.
 | `start` | A fixed start time. Only for things that must happen then. |
 | `reps`, `rest` | Number of sets, 1 to 20, and minutes of rest between them. `reps: 0` means no sets. |
 | `goal`, `unit` | For a counter: `60`, `"cards"`. |
-| `size` | `small`, `medium`, `big` or `anchor`: how much it matters. Small tasks have no sets. |
+| `size` | `small`, `medium`, `big` or `anchor` (the biggest): how big it is drawn. Small tasks have no sets. |
 | `icon` | One emoji. |
 | `breakBefore`, `breakKind` | Minutes of break before it, and `break`, `stretch`, `water`, `air` or `eyes`. |
 | `description` | A short note. |
@@ -128,7 +129,9 @@ understood as after midnight by itself.
 | `checks` | Steps: `["wash", "hang"]`, or `{ "text": "wash", "done": true }`. Not together with `reps`. |
 | `tag`, `link` | A short label and its web address (`https://…`). |
 | `group`, `groupId` | Tasks next to each other with the same group are drawn together. |
-| `side`, `rarity` | `left` or `right`; `routine`, `steady`, `keystone` or `anchor`. Looks only. |
+| `priority` | Its colour, and whether it counts: `anchor` (gold, the main thing today), `keystone` (purple, important), `steady` (blue, a must-do, the default) or `routine` (grey, free or optional). The big done-by is when the last task that isn't `routine` ends. |
+| `side` | `left` or `right`. |
+| `rarity` | A look from before colours meant priority. Read as `priority` when there is none. |
 | `guessed` | Names of fields the AI guessed, e.g. `["minutes"]`. Shown in the preview, not saved. |
 | `id` | Written by exports. **Keep it** when changing an exported plan: it is how ticks are matched. |
 | `status`, `setsDone`, `count` | What was done: `todo`, `done` or `dropped`; sets finished; the counter. |
@@ -305,7 +308,7 @@ I'll ramble about my day at the end. Turn it into a clear plan with me, then giv
 Talk to me in plain, friendly words, in my language. Keep it short. I may not know anything about AI or computers: never say JSON, code, file, format, module or import to me.
 
 How we do it
-1. Ask me one round of short questions, five at most, and only about things that are missing and would change the plan. Good ones: When did you get up? When are you free, and until when? What has a fixed time? Which book, game or project? Roughly when is dinner? Does something need a step first (cooking may need a trip to the shop)? What have you already done, and roughly when? When do you want the must-dos done by? Ask about bedtime once at most, and not if you already know it.
+1. Ask me one round of short questions, five at most, and only about things that are missing and would change the plan. Good ones: When did you get up? When are you free, and until when? What has a fixed time? What is the main thing today? Which book, game or project? Roughly when is dinner? Does something need a step first (cooking may need a trip to the shop)? What have you already done, and roughly when? Ask about bedtime once at most, and not if you already know it.
 2. Never ask how long something like a shower, a meal, cooking, a walk or cleaning takes. Those are open: they take what they take, and doneby learns my usual time.
 3. Ask only once. If I skip a question, or say I don't know, carry on with a sensible guess. If nothing important is missing, skip the questions.
 4. Then say "Here's what I think your plan is" and list it, grouped into parts of the day, one short line per task, with "(guess)" after anything I didn't tell you. End with: "Yes / Change something / More detail".
@@ -322,10 +325,11 @@ Up 09:00 · Bed 23:30
 MUST-DOS · done by 18:00
 ✓ Breakfast · finished 09:40
 - Shower · open
-- Reading · 2 x 25 min · book: Example Book
-- Dentist · at 14:00 · 45 min (guess)
+- Reading · 2 x 25 min · main thing · book: Example Book
+- Dentist · at 14:00 · 45 min (guess) · important
 - Food shopping · open · steps: milk, rice, onions
 - Cooking · open · dish: curry
+- Tidy desk · 20 min · optional
 
 FREE TIME
 - Gaming · fills the gap
@@ -338,14 +342,18 @@ Rules for the card
   "25 min" or "2 x 25 min" for a set length (reading, study, focused work, appointments);
   "open" for what takes as long as it takes (shower, meals, cooking, walks, shopping, cleaning);
   "fills the gap" for what I do until the next thing or until bed (gaming, videos, relaxing).
+- How much it matters comes next, in one of these words. doneby gives each its colour:
+  "main thing" (gold): the main thing today. One task, two at most.
+  "important" (purple): it really should happen today.
+  "optional" (grey): nice to have, or free time.
+  Nothing for every other must-do (blue). Don't call something important because it is long.
+- doneby works out when I'll be done from everything that isn't optional. So mark what could be left out as "optional"; free time and "fills the gap" are optional already.
 - "at 14:00" only for things that must start then. Use 24-hour times. After midnight, write 01:30.
 - Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English.
-- Parts of the day are lines in capitals, such as MUST-DOS, WORK or FREE TIME, with "done by 18:00" if they have an end. Leave them out on a simple day. Free time is never late.
+- Parts of the day are lines in capitals, such as MUST-DOS, WORK or FREE TIME, with "done by 18:00" if they have an end. Leave them out on a simple day.
 - "(guess)" goes right after a thing I didn't tell you. Never present a guess as something I said.
 - If one thing needs another first, put it first, as its own task.
 - Leave out getting up, going to bed and breaks. doneby adds breaks itself. Never invent tasks.
 - If I already have a card below, keep its tasks, names and ticks, and change only what I ask.
-
-My day, in my own words:
 ````
 <!-- prompt:end -->

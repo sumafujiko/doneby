@@ -396,10 +396,18 @@
     position: absolute;
     inset: -10px -8px;
   }
-  html.rarityOn .row:not(.done):not(.minor) .rtag,
-  .row.rar:not(.done):not(.minor) .rtag,
-  html.rarityOn .row[data-tier='anchor']:not(.done) .rtag,
-  .row.rar[data-tier='anchor']:not(.done) .rtag {
+  html.rarityOn .row:not(.done) .rtag {
     display: inline-block;
+  }
+  /* on a small leaf the colour is one square, still a tap away */
+  .row.minor .rtag {
+    flex: none;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    overflow: visible;
+    background: var(--tier);
+    font-size: 0;
   }
 }

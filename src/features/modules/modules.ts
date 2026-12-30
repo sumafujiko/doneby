@@ -537,17 +537,17 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     '><summary>' +
     esc(tx('More')) +
     ' <small>' +
-    esc(tx('size, rarity, note, smaller version, details & links')) +
+    esc(tx('size, colour, note, smaller version, details & links')) +
     '</small></summary><div class="mdMoreBody">' +
     '<div class="mdSecLab">' +
     esc(tx('size')) +
     '</div>' +
-    chipRow('mdS', SIZES, m.size || 'medium') +
+    chipRow('mdS', SIZES, m.size || 'medium', v => tx(v === 'anchor' ? 'extra big' : String(v))) +
     '<p class="hint mdSmallWarn" id="mdSmallWarn" hidden>' +
     esc(tx('Small tasks have no sets; switched size to medium.')) +
     '</p>' +
     '<div class="mdSecLab">' +
-    esc(tx('rarity tier · auto follows task size')) +
+    esc(tx('colour of its new tasks · auto is blue, a must-do')) +
     '</div>' +
     chipRow('mdT', RARITY_OPTS, m.rarity || 'auto') +
     '<div class="mdSecLab">' +
