@@ -26,6 +26,11 @@ function backInOverlay() {
   )
 }
 
+/** 1 when the user is on a non-home screen (so Back returns to Play before leaving the app). */
+const homeDepth = () =>
+  !S.preview && S.screen && S.screen !== 'play' && (S.screen !== 'edit' || !!S.set.onboarded) ? 1 : 0
+const wantDepth = () => homeDepth() + depth()
+
 /** Keeps as many history entries as there are levels; going back in the history goes up as many. */
 function bindHistory() {
   const n = () => Number(history.state?.up) || 0
@@ -34,7 +39,7 @@ function bindHistory() {
     going = false
   const sync = () => {
     if (going) return
-    const want = depth()
+    const want = wantDepth()
     for (; have < want; have++) history.pushState({ up: have + 1 }, '')
     if (have === want) return
     going = true
@@ -44,9 +49,12 @@ function bindHistory() {
   addEventListener('popstate', () => {
     have = n()
     if (going) going = false
-    else if (depth() > have) {
+    else if (wantDepth() > have) {
       if (isOverlayOpen()) backInOverlay()
-      else while (depth() > have && goUp());
+      else {
+        while (wantDepth() > have && depth() > 0 && goUp());
+        if (wantDepth() > have && homeDepth() > 0) setScreen('play')
+      }
     }
     sync()
   })
@@ -60,7 +68,7 @@ function bindWatcher() {
   if (!CW || !matchMedia('(pointer: coarse)').matches) return () => {}
   let watcher: Watcher | null = null
   const sync = () => {
-    const open = isOverlayOpen() || depth() > 0 || (S.screen !== 'play' && !!S.set.onboarded)
+    const open = isOverlayOpen() || wantDepth() > 0
     if (!open) {
       watcher?.destroy()
       watcher = null
