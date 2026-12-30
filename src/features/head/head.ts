@@ -163,6 +163,16 @@ export function renderXpHud() {
   }
 }
 
+const setTxt = (el: Element | null, v: string) => {
+  if (el && el.textContent !== v) el.textContent = v
+}
+const setAttr = (el: Element | null, name: string, v: string) => {
+  if (el && el.getAttribute(name) !== v) el.setAttribute(name, v)
+}
+const setHid = (el: HTMLElement | null, h: boolean) => {
+  if (el && el.hidden !== h) el.hidden = h
+}
+
 const shortDate = (date: string) => shortDay(parseLocalDate(date))
 
 /** Keep the plan-bar date pill and `"↑ Back to today"` cue synced with `S.viewDate`. */
@@ -175,14 +185,16 @@ function renderDatePill() {
     past = isViewingPast(),
     isTomorrow = vd === shiftDate(LIVE_DATE, 1),
     lbl = S.drafting ? tx('open a day') : short
-  if (dateEl.textContent !== lbl) dateEl.textContent = lbl
-  dateEl.classList.toggle('future', !onToday && !past)
-  dateEl.classList.toggle('past', past)
-  dateEl.title = onToday
+  setTxt(dateEl, lbl)
+  if (dateEl.classList.contains('future') !== (!onToday && !past))
+    dateEl.classList.toggle('future', !onToday && !past)
+  if (dateEl.classList.contains('past') !== past) dateEl.classList.toggle('past', past)
+  const dTitle = onToday
     ? tx('Open calendar & day history')
     : past
       ? tx('A past day · opens the calendar')
       : tx('{day} · opens the calendar', { day: isTomorrow ? t('tomorrow') : short })
+  if (dateEl.title !== dTitle) dateEl.title = dTitle
   // Past days belong to History: Edit steps forward to plan upcoming days and back as far as today.
   const prev = S.drafting || vd <= LIVE_DATE ? null : shiftDate(vd, -1),
     next = S.drafting ? null : shiftDate(vd, 1)
@@ -191,10 +203,10 @@ function renderDatePill() {
     ['dayNext', next, 'Next day: {day}'],
   ] as const) {
     const b = $(id) as HTMLButtonElement
-    b.hidden = S.drafting
+    setHid(b, S.drafting)
     // it stays tappable, so it can say why it goes nowhere
-    b.setAttribute('aria-disabled', String(!to))
-    b.setAttribute('aria-label', to ? tx(word, { day: shortDate(to) }) : tx('Past days are in History'))
+    setAttr(b, 'aria-disabled', String(!to))
+    setAttr(b, 'aria-label', to ? tx(word, { day: shortDate(to) }) : tx('Past days are in History'))
     b.onclick = () => (to ? navigateDay(to) : showNote(tx('Past days are in History.')))
   }
   let back = document.getElementById('dayBackBtn') as HTMLButtonElement | null
@@ -205,10 +217,9 @@ function renderDatePill() {
     back.className = 'dayBackBtn'
     dateEl.after(back)
   }
-  const backLbl = '↑ ' + t('backToToday')
-  if (back.textContent !== backLbl) back.textContent = backLbl
+  setTxt(back, '↑ ' + t('backToToday'))
   back.onclick = () => (S.drafting ? exitDraft() : goToToday())
-  back.hidden = !S.drafting && onToday
+  setHid(back, !S.drafting && onToday)
 }
 
 /** The fixed items after the tasks: "then Dinner 20:00" (two at most, then how many more). */
@@ -243,8 +254,8 @@ export function renderHead() {
         : tx(ends.later.length ? 'tasks done by' : 'done by'),
     off = !isViewingPast() && !ends.over ? fuzz(p) : 0
   const brief = d.brief && d.brief.note
-  $('brief').hidden = !brief
-  $('brief').textContent = brief || ''
+  setHid($('brief'), !brief)
+  setTxt($('brief'), brief || '')
   const all = topLevel(d.items).filter(i => i.status !== 'dropped' && !i.draft)
   const doneM = all.reduce(
       (a, i) =>
@@ -257,86 +268,93 @@ export function renderHead() {
     isPlay() && d.startedAt && c && p.end > d.startedAt
       ? Math.max(0, Math.min(100, ((Date.now() - d.startedAt) / (p.end - d.startedAt)) * 100))
       : 0
-  $('barI').style.width = Math.round(Math.max(itemPct, timePct)) + '%'
+  const barW = Math.round(Math.max(itemPct, timePct)) + '%'
+  if ($('barI').style.width !== barW) $('barI').style.width = barW
   // what is done during another task counts as one of its own
   const nd = d.items.filter(i => i.status === 'done').length,
     open = d.items.filter(i => i.status === 'todo' && !i.draft && !isFreeTime(i)).length
-  $('barA').textContent = t('doneCount', { n: nd, m: nd + open })
-  $('barB').textContent = td.length ? t('leftTime', { t: hmin(leftM) }) : ''
-  q('.capS small').textContent = S.drafting
-    ? d.planStart
-      ? hm(d.planStart)
-      : tx('tap to set')
-    : d.startedAt
-      ? t('startedAt', { t: hm(d.startedAt) })
-      : d.planStart
-        ? t('planStartAt', { t: hm(d.planStart) })
-        : ''
-  q('.capS').classList.toggle('on', !!d.startedAt)
-  $('planN').textContent =
+  setTxt($('barA'), t('doneCount', { n: nd, m: nd + open }))
+  setTxt($('barB'), td.length ? t('leftTime', { t: hmin(leftM) }) : '')
+  setTxt(
+    q('.capS small'),
+    S.drafting
+      ? d.planStart
+        ? hm(d.planStart)
+        : tx('tap to set')
+      : d.startedAt
+        ? t('startedAt', { t: hm(d.startedAt) })
+        : d.planStart
+          ? t('planStartAt', { t: hm(d.planStart) })
+          : '',
+  )
+  const capS = q('.capS')
+  if (capS.classList.contains('on') !== !!d.startedAt) capS.classList.toggle('on', !!d.startedAt)
+  setTxt(
+    $('planN'),
     td.length && !isViewingPast()
       ? tx(td.length === 1 ? '{n} task' : '{n} tasks', { n: td.length }) + ' · ' + hmin(leftM)
-      : ''
+      : '',
+  )
   let fin = '',
     finMs: number | undefined,
-    chip = ''
+    chip = '',
+    finLblTxt = '',
+    finSubTxt = ''
   if (isViewingPast()) {
     // a day that is over: when it really finished (the last tick), and how much got done
     const dn = d.items.filter(i => i.status === 'done' && i.doneAt)
     const last = dn.reduce((a, i) => Math.max(a, i.doneAt!), 0)
-    $('finLbl').textContent = t('finished')
+    finLblTxt = t('finished')
     fin = last ? hm(last) : ''
     finMs = last || undefined
-    $('finSub').textContent = all.length
-      ? t('doneCount', { n: nd, m: all.length })
-      : tx('no record for this day')
+    finSubTxt = all.length ? t('doneCount', { n: nd, m: all.length }) : tx('no record for this day')
   } else if (S.drafting) {
     // the plan creator: no date, just the plan's own clock
-    $('finLbl').textContent = doneBy
+    finLblTxt = doneBy
     fin = td.length ? hm(ends.tasks) : '--:--'
     finMs = td.length ? ends.tasks : undefined
-    $('finSub').textContent = d.planStart
+    finSubTxt = d.planStart
       ? tx('wake up {t}', { t: hm(d.planStart) })
       : tx('starts 09:00 · tap wake up to change it')
   } else if (!onToday) {
-    $('finLbl').textContent =
+    finLblTxt =
       (viewDate() === shiftDate(LIVE_DATE, 1) ? tx('tomorrow') : shortDate(viewDate())) + ' · ' + doneBy
     fin = td.length ? hm(ends.tasks) : ''
     finMs = td.length ? ends.tasks : undefined
-    $('finSub').textContent = d.planStart
+    finSubTxt = d.planStart
       ? t('planStartAt', { t: hm(d.planStart) })
       : td.length
         ? tx('starting 09:00')
         : tx('nothing planned yet')
   } else if (!d.startedAt) {
-    $('finLbl').textContent = doneBy
+    finLblTxt = doneBy
     fin = td.length ? hm(ends.tasks) : ''
     finMs = td.length ? ends.tasks : undefined
-    $('finSub').textContent = d.planStart
+    finSubTxt = d.planStart
       ? t('planStartAt', { t: hm(d.planStart) })
       : td.length
         ? t('ifStartNow')
         : t('emptyHeroHint')
   } else if (!c) {
     const last = Math.max(d.startedAt, ...d.items.filter(i => i.doneAt).map(i => i.doneAt!))
-    $('finLbl').textContent = t('finished')
+    finLblTxt = t('finished')
     fin = hm(last)
     finMs = last
-    $('finSub').textContent =
+    finSubTxt =
       t('startedAt', { t: hm(d.startedAt) }) +
       (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)
         ? ' · ' + t('planAt', { t: hm(d.plannedEnd) })
         : '')
   } else {
-    $('finLbl').textContent = doneBy
+    finLblTxt = doneBy
     fin = hm(ends.tasks)
     finMs = ends.tasks
     if (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)) {
       const diff = Math.round((ends.end - d.plannedEnd) / 60000)
       if (diff >= 3) chip = '+' + tx('{n} min', { n: diff })
-      $('chip').classList.toggle('bad', diff > 0)
+      if ($('chip').classList.contains('bad') !== diff > 0) $('chip').classList.toggle('bad', diff > 0)
     }
-    $('finSub').textContent =
+    finSubTxt =
       t('startedAt', { t: hm(d.startedAt) }) +
       (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)
         ? ' · ' + t('planAt', { t: hm(d.plannedEnd) })
@@ -347,12 +365,12 @@ export function renderHead() {
     if (bed && ends.end > bed + 60_000) {
       const overMin = Math.round((ends.end - bed) / 60000)
       chip = '+' + tx('{t} past bed', { t: hmin(overMin) })
-      $('chip').classList.add('bad')
+      if (!$('chip').classList.contains('bad')) $('chip').classList.add('bad')
     }
   }
   const rcBtn = document.getElementById('restartClk')
   if (rcBtn) {
-    rcBtn.hidden = !(onToday && !!d.startedAt)
+    setHid(rcBtn, !(onToday && !!d.startedAt))
     if (!rcBtn.onclick) rcBtn.onclick = openRestartClock
   }
   // the next task on its own, on request
@@ -360,8 +378,8 @@ export function renderHead() {
     solo = $('solo'),
     showOne = !!one && td.length > 1
   if (!showOne) S.solo = false
-  solo.hidden = !showOne
-  solo.setAttribute('aria-pressed', String(S.solo))
+  setHid(solo, !showOne)
+  setAttr(solo, 'aria-pressed', String(S.solo))
   if (!solo.onclick)
     solo.onclick = () => {
       S.solo = !S.solo
@@ -377,7 +395,7 @@ export function renderHead() {
       t: hmDay(ends.tasks, d.date || viewDate()),
     })
     if (ends.later.length) then += ' · ' + thenText(ends.later)
-    $('finLbl').textContent = title(one) + ' · ' + tx('ends')
+    finLblTxt = title(one) + ' · ' + tx('ends')
     fin = hm(se)
     finMs = se
     chip = ''
@@ -386,37 +404,26 @@ export function renderHead() {
   const finDays = finMs != null ? dayOffset(finMs, baseDate) : 0
   if (finDays > 0) {
     const dayCue = finDays === 1 && onToday && !S.drafting ? tx('tomorrow') : '+' + finDays + 'd'
-    $('finLbl').textContent += ' · ' + dayCue
+    finLblTxt += ' · ' + dayCue
     if (!chip) {
       chip = '+' + finDays + 'd'
-      $('chip').classList.remove('bad')
+      if ($('chip').classList.contains('bad')) $('chip').classList.remove('bad')
     }
   }
-  $('finThen').textContent = then
   const fuzzy = off > 0 && td.length > 0 && !S.solo
-  if (fuzzy) $('finSub').textContent += ' · ± ' + tx('{n} min', { n: off })
+  if (fuzzy) finSubTxt += ' · ± ' + tx('{n} min', { n: off })
+  setTxt($('finLbl'), finLblTxt)
+  setTxt($('finSub'), finSubTxt)
+  setTxt($('finThen'), then)
   softTime($('fin'), $('miniT'), fuzzy ? ends.tasks : 0, off)
-  $('finThen').hidden = !then
+  setHid($('finThen'), !then)
   const hasFin = HAS_TIME.test(fin)
-  $('chip').hidden = !chip
-  if (chip && $('chip').textContent !== chip) $('chip').textContent = chip
-  {
-    const ce = q('.capE small')
-    if (ce) {
-      ce.textContent = !hasFin
-        ? ''
-        : td.length && !isViewingPast()
-          ? hmDay(ends.tasks, baseDate)
-          : finDays > 0
-            ? fin + ' (+' + finDays + 'd)'
-            : fin
-      ce.hidden = !hasFin
-    }
-  }
+  setHid($('chip'), !chip)
+  if (chip) setTxt($('chip'), chip)
   renderCaps(p)
   const mt = $('miniT')
   const miniVal = hasFin && finDays > 0 ? fin + ' +' + finDays + 'd' : fin
-  mt.hidden = !hasFin
+  setHid(mt, !hasFin)
   if (!hasFin) {
     if (mt.dataset.v || mt.textContent) {
       mt.dataset.v = ''
@@ -448,10 +455,10 @@ export function renderHead() {
   const f = $('fin')
   const finLbl = $('finLbl')
   const finrow = document.getElementById('finrow')
-  f.hidden = !hasFin && !showPlaceholder
-  f.classList.toggle('finEmpty', showPlaceholder)
-  finLbl.hidden = !hasFin && !showPlaceholder
-  if (finrow) finrow.hidden = !hasFin && !showPlaceholder && !chip
+  setHid(f, !hasFin && !showPlaceholder)
+  if (f.classList.contains('finEmpty') !== showPlaceholder) f.classList.toggle('finEmpty', showPlaceholder)
+  setHid(finLbl, !hasFin && !showPlaceholder)
+  setHid(finrow, !hasFin && !showPlaceholder && !chip)
   if (!hasFin) {
     ;(f as AnimEl)._flips?.forEach(a => a.cancel())
     const nextTxt = showPlaceholder ? '--:--' : ''

@@ -378,7 +378,7 @@ export function openBed() {
 export function syncCapSprites(): void {
   for (const id of ['sprS', 'sprE']) {
     const el = document.getElementById(id)
-    if (el) {
+    if (el && (el.innerHTML || el.dataset.sprite)) {
       el.innerHTML = ''
       delete el.dataset.sprite
     }
@@ -423,8 +423,14 @@ function glideDone() {
     }),
   )
 }
+const setTxt = (el: Element | null, v: string) => {
+  if (el && el.textContent !== v) el.textContent = v
+}
+const setCls = (el: Element | null, cls: string, on: boolean) => {
+  if (el && el.classList.contains(cls) !== on) el.classList.toggle(cls, on)
+}
+
 export function renderCaps(p = project()) {
-  glideDone()
   const d = D(),
     // when the whole plan is over, and the day's done-by, when there is one; optional tasks may come after it
     endT =
@@ -432,7 +438,6 @@ export function renderCaps(p = project()) {
         ? Math.max(d.startedAt, ...d.items.filter(i => i.doneAt).map(i => i.doneAt!))
         : p.end,
     doneBy = todo().length && !isViewingPast() ? finish(p).tasks : undefined,
-    av = wakeAvg(),
     onToday = isViewingToday(),
     isPast = isViewingPast(),
     bed = bedOf(d),
@@ -451,36 +456,47 @@ export function renderCaps(p = project()) {
   // the wake-up header is for the morning: once the day has started and it is past noon, only the fade up
   // the spine is left (not before the time is recorded: this is where you do that)
   const capS = $('capS')
-  capS.classList.toggle(
+  setCls(
+    capS,
     'gone',
     S.set.wake === false || (onToday && !!d.startedAt && !!d.wokeAt && new Date().getHours() >= MORNING_ENDS),
   )
-  capS.classList.toggle('liveDay', cap.isToday)
+  setCls(capS, 'liveDay', cap.isToday)
   if (cap.wakeSubText && !S.drafting) {
-    const capSt = document.getElementById('capSt')
-    if (capSt) capSt.textContent = cap.wakeSubText
+    setTxt(document.getElementById('capSt'), cap.wakeSubText)
   }
   // no 7-day average under the node any more: just when you woke, if logged
-  $('capAvg').textContent = onToday
-    ? d.wokeAt
-      ? tx('woke {t}', { t: hm(d.wokeAt) })
-      : S.drafting
-        ? ''
-        : tx('tap to record the time')
-    : isPast
-      ? d.wokeAt && d.startedAt
+  setTxt(
+    $('capAvg'),
+    onToday
+      ? d.wokeAt
         ? tx('woke {t}', { t: hm(d.wokeAt) })
-        : ''
-      : d.wokeAt && d.planStart
-        ? tx('wake up {t}', { t: hm(d.wokeAt) })
-        : ''
+        : S.drafting
+          ? ''
+          : tx('tap to record the time')
+      : isPast
+        ? d.wokeAt && d.startedAt
+          ? tx('woke {t}', { t: hm(d.wokeAt) })
+          : ''
+        : d.wokeAt && d.planStart
+          ? tx('wake up {t}', { t: hm(d.wokeAt) })
+          : '',
+  )
 
   const capE = document.getElementById('capE')
-  if (capE) capE.classList.toggle('liveDay', cap.isToday)
+  setCls(capE, 'liveDay', cap.isToday)
   const capEt = document.getElementById('capEt')
   // what is left after the done-by is optional: the end of the tree is then where the plan ends, not "done"
   const past = doneBy !== undefined && endT - doneBy >= 60_000
-  if (capEt) capEt.textContent = doneBy !== undefined && !past ? hm(doneBy) : cap.finishText
+  const nextEt = doneBy !== undefined && !past ? hm(doneBy) : cap.finishText
+  const etChanged = capEt && capEt.textContent !== nextEt
+  if (capEt) {
+    if (etChanged) {
+      glideDone()
+      capEt.textContent = nextEt
+    }
+    if (capEt.hidden !== !nextEt) capEt.hidden = !nextEt
+  }
   if (capE && capE.classList.contains('planEnd') !== past) {
     capE.classList.toggle('planEnd', past)
     q('b', capE).innerHTML = past ? esc(tx('plan ends')) : 'done<span class="sl">/</span>'
@@ -501,11 +517,11 @@ export function renderCaps(p = project()) {
     // the root artwork sits at bedtime, the end of the day; finish is a slim marker on the spine
     const capB = document.getElementById('capB')
     if (capB && rt.parentElement !== capB) capB.appendChild(rt)
-    b.classList.toggle('liveDay', cap.isToday)
-    b.classList.toggle('charged', cap.charged)
-    b.classList.toggle('has', cap.bedHas)
-    b.classList.toggle('over', cap.bedOver)
+    setCls(b, 'liveDay', cap.isToday)
+    setCls(b, 'charged', cap.charged)
+    setCls(b, 'has', cap.bedHas)
+    setCls(b, 'over', cap.bedOver)
   }
-  $('capBt').textContent = cap.bedText
-  $('capBf').textContent = cap.bedSubText
+  setTxt($('capBt'), cap.bedText)
+  setTxt($('capBf'), cap.bedSubText)
 }
