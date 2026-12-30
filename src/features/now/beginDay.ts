@@ -134,9 +134,9 @@ export function renderBeginDay(el: HTMLElement, rerender: () => void) {
     '<div class="card nowc playEmpty beginDay" role="region" aria-label="' +
     esc(tx('Begin your day')) +
     '">' +
-    '<span class="crn"></span>' +
     '<div class="bdHead">' +
-    '<div class="kind">&gt; ' +
+    '<div class="bdWord" aria-hidden="true">done<span class="sl">/</span>by</div>' +
+    '<div class="kind">' +
     esc(dateStr) +
     '</div>' +
     '<h2>' +
@@ -147,7 +147,7 @@ export function renderBeginDay(el: HTMLElement, rerender: () => void) {
     '<button type="button" class="p bdMain" id="bdAI">✦ ' +
     esc(tx('Plan with AI')) +
     '</button>' +
-    '<button type="button" class="peSubBtn bdMain" id="bdEdit">' +
+    '<button type="button" class="bdAlt" id="bdEdit">' +
     esc(tx('Edit it myself')) +
     '</button>' +
     '</div>' +

@@ -2643,6 +2643,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'ヒント：Q / E キーやコントローラーでタブを切り替えられます',
     'Tipp: Mit Q / E oder Controller zwischen Tabs wechseln',
   ],
+  // Launch screen & landing page slogan
+  'See when your day ends.': ['今日の終わりが、ひと目でわかる。', 'Sieh, wann dein Tag endet.'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

@@ -87,41 +87,21 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     WORDMARK('ld-word') +
     '</h1>' +
     '<p class="ld-q">' +
-    tx('Know {when}, then {done}.', {
-      when: '<mark class="ld-hi">' + tx('when you’ll be done') + '</mark>',
-      done: '<mark class="ld-hi">' + tx('get it done') + '</mark>',
-    }) +
+    esc(tx('See when your day ends.')) +
     '</p>' +
-    '<p class="ld-b">' +
-    tx('Plan your day as a pixel tree. Every task, set and break adds up to one live finish time.') +
-    '</p>' +
-    '<ul class="ld-pillars" aria-label="' +
-    tx('How doneby works') +
-    '">' +
-    '<li><b>01</b>' +
-    tx('add tasks') +
-    '</li>' +
-    '<li><b>02</b>' +
-    tx('see when you’re done') +
-    '</li>' +
-    '<li><b>03</b>' +
-    tx('press play') +
-    '</li>' +
-    '</ul>' +
     '<div class="ld-acts">' +
     '<button type="button" class="ld-go" id="ldGo">' +
     tx(revisit ? 'Back to my day' : 'Get started') +
     ' <span aria-hidden="true">→</span></button>' +
-    '<button type="button" class="ld-sec" id="ldImp">' +
+    '</div>' +
+    '<div class="ld-quiet">' +
+    '<button type="button" class="ld-link" id="ldImp">' +
     tx('Paste an AI plan') +
     '</button>' +
     (revisit
-      ? '<button type="button" class="ld-sec" id="ldReplay">' + tx('Replay the first setup') + '</button>'
+      ? '<button type="button" class="ld-link" id="ldReplay">' + tx('Replay the first setup') + '</button>'
       : '') +
     '</div>' +
-    '<small class="ld-f">' +
-    tx('Free · works offline · no account needed') +
-    '</small>' +
     '</div>' +
     '<div class="ld-r" aria-label="' +
     tx('Example day') +
