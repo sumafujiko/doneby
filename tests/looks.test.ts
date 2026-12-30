@@ -7,7 +7,7 @@ import { THEMES } from '../src/core/content.ts'
 import { LOOKS, accentInk, contrast, effectiveLook, isLookUnlocked, lookById } from '../src/core/looks.ts'
 import { LEVEL_UNLOCKS } from '../src/core/xp.ts'
 
-const css = readFileSync('src/features/themes/looks.css', 'utf8')
+const css = readFileSync('src/features/themes/looks.css', 'utf8').replace(/\r\n/g, '\n')
 /** [by day, by night] of one token of a theme. */
 const token = (id: string, name: string): [string, string] => {
   const block = css.split("[data-look='" + id + "'] {\n").find(b => b.trimStart().startsWith('--bg'))!
