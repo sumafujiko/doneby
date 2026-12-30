@@ -73,6 +73,18 @@ test('other names and ways to write things are understood', () => {
     { name: 'C', start: '14:00', minutes: 30, status: 'done' },
     { name: 'D' },
   ])
+  const compact = checkFile({
+    doneby: 1,
+    items: [
+      { t: 'Morning tea', m: 15 },
+      { t: 'Walk dog', m: 30, ic: '🐕', w: 'mid' },
+    ],
+  })
+  assert.equal(compact.ok, true)
+  assert.deepEqual(compact.file!.plan!.items, [
+    { name: 'Morning tea', minutes: 15 },
+    { name: 'Walk dog', minutes: 30, icon: '🐕', size: 'medium' },
+  ])
 })
 test('a finished task and its time are read however they are written', () => {
   const r = checkFile([
