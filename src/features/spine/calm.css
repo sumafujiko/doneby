@@ -168,4 +168,61 @@
   html.calm #list .row > .it > .rsz {
     transition: none;
   }
+
+  /* Always-visible Activity / Day / 24h scale switch in Edit's sticky plan header */
+  .planSec > .sh {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .zoomSw {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    flex: none;
+  }
+  .zoomSw button {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: transparent;
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .zoomSw button:last-child {
+    border-right: 0;
+  }
+  .zoomSw button:hover,
+  .zoomSw button:focus-visible {
+    color: var(--ink);
+    background: var(--sf2);
+    outline: none;
+  }
+  .zoomSw button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  body.play .zoomSw,
+  body[data-sub='list'] .zoomSw {
+    display: none;
+  }
+  @media (max-width: 600px) {
+    .planSec > .sh > .zoomSw {
+      order: 4;
+      flex: 1 0 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .planSec > .sh > .zoomSw button {
+      min-height: 36px;
+      padding: 0 6px;
+      font-size: 11px;
+    }
+  }
 }

@@ -119,10 +119,6 @@ export function bindPlanMoreMenu() {
         ? ''
         : '<div class="lab">' +
           esc(tx('How the tree looks')) +
-          '</div><div class="chips" id="zoomSw" role="group">' +
-          press('fit', 'data-z', tx('Task by task')) +
-          press('hour', 'data-z', tx('Hour by hour')) +
-          press('day', 'data-z', tx('Whole day')) +
           '</div>' +
           (isPhone()
             ? '<div class="chips" id="sideSw" role="group">' +
