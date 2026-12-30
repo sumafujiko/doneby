@@ -11,7 +11,7 @@ const M = 60_000
 test('every moment offers a real choice, never just the next task', () => {
   for (const m of Object.keys(CHOICES) as (keyof typeof CHOICES)[]) assert.ok(choicesAt(m).length >= 2, m)
   assert.deepEqual(choicesAt('up'), ['done', 'more', 'break'])
-  assert.deepEqual(choicesAt('choose'), ['break', 'go'])
+  assert.deepEqual(choicesAt('choose'), ['go', 'break'])
   assert.deepEqual(choicesAt('over', { begun: true }), ['go', 'more', 'done'])
   assert.deepEqual(choicesAt('up', { fixed: true }), ['done', 'break'])
 })
@@ -92,7 +92,7 @@ const state = (o: object = {}) => ({
     next: 'next',
     rest: 'until {t}',
     go: 'Resume',
-    goNext: 'Start next task',
+    goNext: 'Start next',
     goSet: 'set',
     more: '+{n} min',
     brk: 'Start break',
@@ -108,9 +108,9 @@ test('the notification asks step by step while doneby is closed', async () => {
     'Task complete',
     '+10 min',
   ])
-  assert.deepEqual(labels(await w.tap('done')), ['Start break', 'Start next task'])
+  assert.deepEqual(labels(await w.tap('done')), ['Start next', 'Start break'])
   const rest = await w.tap('break')
-  assert.deepEqual(labels(rest), ['Start next task', '+10 min'])
+  assert.deepEqual(labels(rest), ['Start next', '+10 min'])
   assert.equal(rest.data.m, 'rest')
   assert.deepEqual(labels(await w.tap('go')), ['Task complete', '+10 min'])
   assert.equal((await w.tap('done')).title, 'closed')
@@ -119,6 +119,6 @@ test('the notification asks step by step while doneby is closed', async () => {
 test('one that only came to ask is gone once something runs again', async () => {
   const w = closedWorker()
   await w.show(state({ once: true }), { title: 'Time is up', body: '?' })
-  assert.deepEqual(labels(await w.tap('done')), ['Start break', 'Start next task'])
+  assert.deepEqual(labels(await w.tap('done')), ['Start next', 'Start break'])
   assert.equal((await w.tap('go')).title, 'closed')
 })

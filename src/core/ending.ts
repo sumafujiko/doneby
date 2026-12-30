@@ -9,7 +9,7 @@ export type Choice = 'done' | 'more' | 'break' | 'go'
 export const CHOICES: Record<Moment, readonly Choice[]> = {
   run: ['done', 'more'],
   up: ['done', 'more', 'break'],
-  choose: ['break', 'go'],
+  choose: ['go', 'break'],
   rest: ['go', 'more'],
   over: ['go', 'more'],
 }

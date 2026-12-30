@@ -530,11 +530,15 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
           ? tx(c.reps ? 'set {n}/{m}' : 'round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn })
           : tx('next:') + ' ') +
         (r.kind === 'rep' ? '' : (c.ic ? esc(c.ic) + ' ' : '') + esc(i.t)) +
-        '</b><div class="focusClkWrap"><span class="clock focusClk" id="rclock">' +
-        fmt(rRem) +
-        '</span><div class="ftrack"><i id="rbar" style="width:' +
-        pct.toFixed(1) +
-        '%"></i></div></div>' +
+        '</b>' +
+        // while it asks, no break is running: nothing to count down
+        (r.waiting
+          ? ''
+          : '<div class="focusClkWrap"><span class="clock focusClk" id="rclock">' +
+            fmt(rRem) +
+            '</span><div class="ftrack"><i id="rbar" style="width:' +
+            pct.toFixed(1) +
+            '%"></i></div></div>') +
         (ask
           ? '<div class="acts endActs">' + acts + '</div>'
           : '<button class="p focusMain" id="rGo" aria-label="' +
@@ -568,9 +572,8 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
         ? tx(c.reps ? 'set {n}/{m}' : 'round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn })
         : tx('next:') + ' ') +
       (r.kind === 'rep' ? '' : (c.ic ? esc(c.ic) + ' ' : '') + esc(i.t)) +
-      '</b><span class="clock" id="rclock">' +
-      fmt(rRem) +
-      '</span>' +
+      '</b>' +
+      (r.waiting ? '' : '<span class="clock" id="rclock">' + fmt(rRem) + '</span>') +
       (ask
         ? acts
         : '<button class="p" id="rGo" aria-label="' +
@@ -624,11 +627,14 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
         : (bDef && r.breakKind && r.breakKind !== 'break' ? tx(bDef.prompt) + ' · ' : '') +
           tx('{n} min break before this task', { n: r.minutes })) +
     '</p></div>' +
-    '<div class="restDial"><div class="clock" id="rclock">' +
-    fmt(rRem) +
-    '</div><div class="rtrack"><i id="rbar" style="width:' +
-    pct.toFixed(1) +
-    '%"></i></div>' +
+    '<div class="restDial">' +
+    (r.waiting
+      ? ''
+      : '<div class="clock" id="rclock">' +
+        fmt(rRem) +
+        '</div><div class="rtrack"><i id="rbar" style="width:' +
+        pct.toFixed(1) +
+        '%"></i></div>') +
     (ask
       ? '</div><div class="acts">' + acts
       : '<div class="adj"><button id="rPlus" aria-label="' +

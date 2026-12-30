@@ -976,15 +976,14 @@
       flex: 1 1 auto;
     }
   }
-  /* Keep the Undo toast inside narrow phone viewports */
+  /* where it goes is worked out when it shows (fx/place.ts) */
   .snipToast {
-    max-width: calc(100vw - 24px);
+    width: max-content;
+    max-width: min(520px, calc(100vw - 24px));
     bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   }
   .snipToast span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .snipToast button {
     flex: none;
@@ -995,9 +994,6 @@
     gap: 8px;
     padding: 12px;
     width: max-content;
-  }
-  .snipToast.overAsk span {
-    white-space: normal;
   }
   .overAsk .oaB {
     display: flex;

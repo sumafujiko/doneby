@@ -1,4 +1,5 @@
 // Live XP & Level tracking, Unlock-All preference, and square-pixel floating XP badge.
+import { keepClear } from '../../fx/place'
 import { findModule, moduleIdOf } from '../../core/modules'
 import { DATE, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
@@ -77,6 +78,7 @@ export function popXP(xp: number, leveledUp?: boolean | number): void {
     el.textContent = '+' + xp + ' XP'
   }
   document.body.appendChild(el)
+  keepClear(el)
   const ttl = isMilestone ? 3000 : isLvl ? 2400 : 1400
   setTimeout(() => el.remove(), ttl)
 }

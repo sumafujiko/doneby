@@ -186,7 +186,7 @@ async function tapped(state, action) {
   if (action === 'done') {
     // done is done; whether a break or the next one comes now is up to the person
     next.m = 'choose'
-    next.acts = { ...state.acts, choose: ['break', 'go'], over: ['go', 'more'] }
+    next.acts = { ...state.acts, choose: ['go', 'break'], over: ['go', 'more'] }
     if (t.left > 1) {
       t.left--
       t.t = t.name + ' ' + (t.of - t.left + 1) + '/' + t.of

@@ -438,6 +438,10 @@
     grid-area: auto / 1 / auto / -1;
     margin-top: 0;
   }
+  /* what stays at the bottom until it is answered leaves room to scroll the page clear of it */
+  body:has(#endBar, #quest, .suOffer) main {
+    padding-bottom: 180px;
+  }
   /* the same question on the other screens */
   #endBar {
     position: fixed;
@@ -487,9 +491,6 @@
     border-color: var(--acc);
     background: var(--acc);
     color: var(--on);
-  }
-  body.asking .snipToast {
-    bottom: 140px;
   }
   body.asking .fab {
     visibility: hidden;

@@ -126,7 +126,7 @@ function content() {
       next: tx('next'),
       rest: tx('Break until {t}'),
       go: choiceLabel('go', c),
-      goNext: tx('Start next task'),
+      goNext: tx('Start next'),
       goSet: tx('Start next set'),
       brk: tx('Start break'),
       what: tx('What next?'),

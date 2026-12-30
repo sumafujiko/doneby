@@ -1,4 +1,5 @@
 // Visual effects and feedback for spine rows: pixel dust, sprout boop, FLIP transitions, snip sparks, and undo toast.
+import { keepClear } from '../../fx/place'
 import type { Item } from '../../core/types'
 import { title } from '../../core/plan'
 import { save } from '../../core/store'
@@ -119,11 +120,12 @@ export function showNote(msg: string) {
   toast.setAttribute('role', 'status')
   toast.textContent = msg
   document.body.appendChild(toast)
+  keepClear(toast)
   snipToastTimer = window.setTimeout(() => toast.remove(), 3500)
 }
 
-/** A 5-second toast with an Undo button (the same look as the snip toast): `undo` puts things back. */
-export function showUndoToast(msg: string, undo: () => void, btnId?: string) {
+/** A toast with an Undo button for 5 seconds, or `ms` (the same look as the snip toast): `undo` puts things back. */
+export function showUndoToast(msg: string, undo: () => void, btnId?: string, ms = 5000) {
   document.getElementById('snipToast')?.remove()
   clearTimeout(snipToastTimer)
   const toast = document.createElement('div')
@@ -139,12 +141,13 @@ export function showUndoToast(msg: string, undo: () => void, btnId?: string) {
     tx('Undo') +
     '</button>'
   document.body.appendChild(toast)
+  keepClear(toast)
   toast.querySelector('button')!.onclick = () => {
     clearTimeout(snipToastTimer)
     toast.remove()
     undo()
   }
-  snipToastTimer = window.setTimeout(() => toast.remove(), 5000)
+  snipToastTimer = window.setTimeout(() => toast.remove(), ms)
 }
 
 /** Animate rows entering, sliding to new vertical positions, resizing, and morphing rep blocks after renderList. */

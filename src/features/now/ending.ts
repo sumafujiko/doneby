@@ -51,13 +51,13 @@ export function choiceLabel(a: Choice, c: Item): string {
   if (a === 'done')
     return isRep(c) && repsDoneOf(c) + 1 < (c.reps || 0) ? tx('Set complete') : tx('Task complete')
   if (a === 'more') return tx('+{n} min', { n: isRep(c) && !restOf(c) ? 5 : 10 })
-  if (a === 'break') return tx('Start break')
+  if (a === 'break') return tx('{n} min break', { n: restOf(c)?.minutes ?? breakMin(c) })
   const r = restOf(c)
   if (r?.kind === 'rep')
     return isRep(c)
       ? tx('Start set {n}', { n: repsDoneOf(c) + 1 })
       : tx('Start round {n}', { n: Math.min(roundsDone(c) + 1, rounds(c).n) })
-  return begun(c) ? tx('Resume') : tx('Start next task')
+  return begun(c) ? tx('Resume') : tx('Start next')
 }
 
 /** Do what was chosen. `at`: when (a tap on the notification can be older). */

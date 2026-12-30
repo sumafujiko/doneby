@@ -1,5 +1,6 @@
 // After a task that ran well past its length: one line asks what happened. It never holds anything up; ignored, the
 // time stays "unsure" and out of the averages. Also the small things done along the way (brushing teeth in the shower).
+import { keepClear } from '../../fx/place'
 import { addEvent, eventsNow } from '../../core/events'
 import { moduleIdOf } from '../../core/modules'
 import { D, title, viewDate } from '../../core/plan'
@@ -56,6 +57,7 @@ export function askOverrun(it: Item, m: { real: number; plan: number }, undo: ()
     button('doneUndo', tx('Undo'), 'oaU') +
     '</div>'
   document.body.appendChild(el)
+  keepClear(el)
   const close = () => {
     clearTimeout(timer)
     el.remove()

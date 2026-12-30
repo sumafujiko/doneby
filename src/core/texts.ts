@@ -795,7 +795,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Time’s up: {name}': ['時間です：{name}', 'Zeit um: {name}'],
   'Task complete': ['タスク完了', 'Aufgabe fertig'],
   'Set complete': ['セット完了', 'Satz fertig'],
-  'Start next task': ['次のタスクを始める', 'Nächste Aufgabe starten'],
   'Start next set': ['次のセットを始める', 'Nächsten Satz starten'],
   'Focus round done': ['集中が終わりました', 'Fokusrunde geschafft'],
   'Then you choose what’s next': ['そのあとどうするか選べます', 'Danach wählst du, was kommt'],
@@ -2571,6 +2570,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'Das ist dein erster Tag hier. Einen früheren gibt es nicht.',
   ],
   'Best {n}d · 1 active day': ['最長{n}日・活動日1日', 'Rekord {n} T. · 1 aktiver Tag'],
+  // Round planning: what comes next
+  'Start next': ['次を始める', 'Nächste starten'],
+  '{n} min break': ['{n}分休憩', '{n} Min. Pause'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

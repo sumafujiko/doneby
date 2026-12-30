@@ -41,7 +41,7 @@ import { md } from '../settings/settings'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { forgetTalk, openTalk } from './talk'
 import { growTree, treeHTML } from './treePreview'
-import { showNote } from '../spine/rowfx'
+import { showNote, showUndoToast } from '../spine/rowfx'
 import { navigateDay } from '../spine/scale'
 import { shortDay, tx } from '../settings/lang'
 
@@ -801,21 +801,7 @@ function redraw() {
   render()
 }
 /** Like the short Undo note after a swipe, but it stays long enough to look the plan over. */
-function undoToast(msg: string, undo: () => void) {
-  document.getElementById('snipToast')?.remove()
-  const el = document.createElement('div')
-  el.id = 'snipToast'
-  el.className = 'snipToast'
-  el.setAttribute('role', 'status')
-  el.innerHTML = '<span>' + esc(msg) + '</span><button type="button" id="iUndo">' + tx('Undo') + '</button>'
-  document.body.appendChild(el)
-  const timer = setTimeout(() => el.remove(), 15000)
-  el.querySelector('button')!.onclick = () => {
-    clearTimeout(timer)
-    el.remove()
-    undo()
-  }
-}
+const undoToast = (msg: string, undo: () => void) => showUndoToast(msg, undo, 'iUndo', 15000)
 
 // ---- import: a backup ----
 function drawBackup() {
