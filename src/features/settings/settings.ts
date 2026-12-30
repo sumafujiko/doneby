@@ -231,7 +231,7 @@ function plansHTML(d: Day) {
     act('mSetup', sl('Set up your AI'), sl('one-time guide for ChatGPT, Claude, Gemini or Other')) +
     act(
       'mAsk',
-      tx('Copy a planning prompt'),
+      tx('Copy the instructions'),
       tx('with your activities and the plan so far: paste it into any AI'),
     ) +
     act('mImp', tx('Import a plan'), tx('an AI’s answer, an exported day or a backup')) +

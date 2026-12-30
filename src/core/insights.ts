@@ -135,7 +135,8 @@ export function computeInsights(
 
   // Filter events to the requested window (using allEvents for outlier baseline in sessionsFrom)
   const allSessions = sessionsFrom(allEvents, now)
-  const windowSessions = allSessions.filter(s => dateSet.has(s.date))
+  // a task done inside another one is already in that one's time
+  const windowSessions = allSessions.filter(s => dateSet.has(s.date) && !s.parent)
   const windowEvents = allEvents.filter(e => dateSet.has(e.date))
 
   // Map date+itemId -> tz offset for accurate local-hour calculation

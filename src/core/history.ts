@@ -69,8 +69,11 @@ export function monthGrid(year: number, month: number): CalCell[] {
   return out
 }
 
-/** Compute heat level (0..4) and summary counts for one saved day without mutating it. */
-export function dayHeat(d?: Day): DayHeat {
+/**
+ * Compute heat level (0..4) and summary counts for one saved day without mutating it. `real` is the measured time of
+ * the day (stats.ts realTime); without it the minutes are the planned ones of what was done.
+ */
+export function dayHeat(d?: Day, real?: number): DayHeat {
   if (!d) return { done: 0, total: 0, minutes: 0, level: 0 }
   let done = 0,
     total = 0,
@@ -86,6 +89,7 @@ export function dayHeat(d?: Day): DayHeat {
       minutes += it.m * it.repsDone
     }
   }
+  if (real !== undefined) minutes = real
   if (done === 0 && minutes === 0) return { done: 0, total, minutes: 0, level: 0 }
   const ratio = total > 0 ? done / total : 0
   const level: 1 | 2 | 3 | 4 =
@@ -103,8 +107,8 @@ export function dayHeat(d?: Day): DayHeat {
  * Classify a calendar cell relative to `today` (YYYY-MM-DD) so future planned days
  * render as upcoming plans rather than missed past days and never report completion heat.
  */
-export function classifyCalendarDay(date: string, today: string, d?: Day): CalendarDaySummary {
-  const raw = dayHeat(d)
+export function classifyCalendarDay(date: string, today: string, d?: Day, real?: number): CalendarDaySummary {
+  const raw = dayHeat(d, real)
   let plannedMinutes = 0
   for (const it of d?.items || []) {
     if (it.status === 'dropped' || it.draft) continue

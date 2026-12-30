@@ -15,7 +15,7 @@ import { computeInsights, type InsightsReport, type RankingItem } from '../../co
 import { valueText } from '../../core/modules'
 import { DATE, isRep, liveDay, title } from '../../core/plan'
 import { S } from '../../core/state'
-import { computeStats, rangeDates, type DayStat, type Group, type Stats } from '../../core/stats'
+import { computeStats, rangeDates, realTime, type DayStat, type Group, type Stats } from '../../core/stats'
 import { listDays } from '../../core/store'
 import { eur, hm, hmin } from '../../core/time'
 import { localeTag } from '../../core/i18n'
@@ -146,7 +146,10 @@ function draw() {
         tile(
           tx('time spent'),
           hmin(st.minutes),
-          tx(used.length === 1 ? 'on {n} day' : 'on {n} days', { n: used.length }),
+          tx(used.length === 1 ? 'on {n} day' : 'on {n} days', { n: used.length }) +
+            (st.untimed
+              ? ' · ' + tx(st.untimed === 1 ? '{n} task not timed' : '{n} tasks not timed', { n: st.untimed })
+              : ''),
         ) +
         tile(
           tx('tasks done'),
@@ -527,7 +530,8 @@ function calendarCard(byDate: Map<string, Day>, streaks: ReturnType<typeof compu
     '</div><div class="calGrid">' +
     cells
       .map(c => {
-        const s = classifyCalendarDay(c.date, DATE, byDate.get(c.date))
+        const day = byDate.get(c.date)
+        const s = classifyCalendarDay(c.date, DATE, day, day && realTime(day).total)
         const h = s.heat
         const isToday = c.date === DATE
         const isPicked = c.date === pickedDate
@@ -537,7 +541,7 @@ function calendarCard(byDate: Map<string, Day>, streaks: ReturnType<typeof compu
             ? ': ' + tx('{n} planned', { n: s.planned })
             : ': ' + tx('nothing planned')
           : h.done
-            ? ': ' + tx('{n} done', { n: h.done }) + ', ' + hmin(h.minutes)
+            ? ': ' + tx('{n} done', { n: h.done }) + (h.minutes ? ', ' + hmin(h.minutes) : '')
             : ': ' + tx('no record')
         return (
           '<button class="calday lvl-' +
@@ -581,7 +585,8 @@ const openDayBtn = (date: string, empty: boolean) =>
 
 /** Read-only snapshot of one selected day (past record or upcoming plan; never mutates saved data). */
 function snapshotCard(date: string, d?: Day) {
-  const s = classifyCalendarDay(date, DATE, d)
+  const real = d ? realTime(d) : null
+  const s = classifyCalendarDay(date, DATE, d, real?.total)
   const h = s.heat
   const isTomorrow = date === shiftDate(DATE, 1)
   const label =
@@ -629,7 +634,7 @@ function snapshotCard(date: string, d?: Day) {
         d!.startedAt ? t('startedAt', { t: hm(d!.startedAt) }) : '',
         d!.plannedEnd ? tx('planned end {t}', { t: hm(d!.plannedEnd) }) : '',
         h.done
-          ? t('doneCount', { n: h.done, m: h.total }) + ' · ' + hmin(h.minutes)
+          ? t('doneCount', { n: h.done, m: h.total }) + (h.minutes ? ' · ' + hmin(h.minutes) : '')
           : tx('{n} planned', { n: h.total }),
       ]
         .filter(Boolean)
@@ -639,11 +644,18 @@ function snapshotCard(date: string, d?: Day) {
     .map(it => {
       const cls = s.isFuture ? 'sn-planned' : 'sn-' + it.status
       const mark = s.isFuture ? '□' : it.status === 'done' ? PX_CHECK : it.status === 'dropped' ? '×' : '·'
-      const len = isRep(it)
-        ? s.isFuture
-          ? it.reps + '×' + it.m + 'm'
-          : (it.repsDone || 0) + '/' + it.reps + '×' + it.m + 'm'
-        : it.m + 'm'
+      // what is over shows its real time; a planned length only stands for what is still planned
+      const took = real?.byItem.get(it.id)
+      const len =
+        !s.isFuture && it.status === 'done'
+          ? took === undefined
+            ? tx('not timed')
+            : hmin(took)
+          : isRep(it)
+            ? s.isFuture
+              ? it.reps + '×' + it.m + 'm'
+              : (it.repsDone || 0) + '/' + it.reps + '×' + it.m + 'm'
+            : it.m + 'm'
       const val = valueText(it)
       return (
         '<li class="' +

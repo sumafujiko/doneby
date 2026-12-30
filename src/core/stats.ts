@@ -1,6 +1,7 @@
 // Stats from the log: no DOM, so the dashboard, exports and a future app can share it.
-// "Time spent" on a card = its measured time when it was timed, else its planned time once done;
-// a rep card that wasn't finished counts the reps that were done.
+// "Time spent" is only ever time that was measured (events.ts sessionsFrom, by way of dayToLog). A task ticked off
+// without play counts as done, but nobody knows how long it took, so its planned length is never shown as real time.
+// A task done inside another one (`parent`) is already part of that one's time: it is left out of every total.
 import type { LogEntry } from './format'
 import type { Day } from './types'
 import { dayToLog } from './exchange'
@@ -11,6 +12,8 @@ export interface DayStat {
   done: number
   dropped: number
   notReached: number
+  /** done, but never timed: not part of `minutes` */
+  untimed: number
   /** finished minus planned finish, minutes (+ = later than planned); undefined if the day had no plan or wasn't finished */
   late?: number
 }
@@ -29,14 +32,29 @@ export interface Stats {
   done: number
   dropped: number
   notReached: number
+  untimed: number
   modules: Group[]
   details: Group[]
 }
 
-export function spent(e: LogEntry): number {
-  if (e.status === 'done') return e.actualMinutes ?? e.plannedMinutes
-  if (e.reps && e.repsDone) return Math.round((e.plannedMinutes / e.reps) * e.repsDone)
-  return 0
+/** The measured minutes of a task; 0 when it was never timed. */
+export const spent = (e: LogEntry): number => e.actualMinutes ?? 0
+
+/** The log of a day with, for each task, whether it was done inside another one. */
+const dayLog = (d: Day) => {
+  const items = d.items.filter(i => !i.draft)
+  return dayToLog(d).map((e, i) => ({ e, item: items[i], inside: !!items[i]?.parent }))
+}
+/** The real minutes of a day, and of each of its tasks that was timed. */
+export function realTime(d: Day): { total: number; byItem: Map<string, number> } {
+  const byItem = new Map<string, number>()
+  let total = 0
+  for (const { e, item, inside } of dayLog(d)) {
+    if (e.actualMinutes === undefined) continue
+    byItem.set(item.id, e.actualMinutes)
+    if (!inside) total += e.actualMinutes
+  }
+  return { total, byItem }
 }
 
 /** Days that were used at all (started, or something ticked). */
@@ -66,34 +84,36 @@ export function computeStats(dates: string[], byDate: Map<string, Day>): Stats {
     log: LogEntry[] = []
   const mod = new Map<string, Group & { dates: Set<string> }>(),
     det = new Map<string, Group & { dates: Set<string> }>()
-  const add = (map: typeof mod, key: string, label: string, e: LogEntry) => {
+  const add = (map: typeof mod, key: string, label: string, e: LogEntry, s: number) => {
     const g = map.get(key) || { key, label, minutes: 0, done: 0, reps: 0, days: 0, dates: new Set<string>() }
-    const s = spent(e)
     g.minutes += s
     if (e.status === 'done') g.done++
     g.reps += e.repsDone || 0
-    if (s) g.dates.add(e.date)
+    if (s || e.status === 'done') g.dates.add(e.date)
     map.set(key, g)
   }
   for (const date of dates) {
     const d = byDate.get(date)
-    const st: DayStat = { date, minutes: 0, done: 0, dropped: 0, notReached: 0 }
+    const st: DayStat = { date, minutes: 0, done: 0, dropped: 0, notReached: 0, untimed: 0 }
     if (d && usedDay(d)) {
-      const L = dayToLog(d)
-      log.push(...L)
-      for (const e of L) {
-        st.minutes += spent(e)
-        if (e.status === 'done') st.done++
-        else if (e.status === 'dropped') st.dropped++
+      for (const { e, inside } of dayLog(d)) {
+        log.push(e)
+        const s = inside ? 0 : spent(e)
+        st.minutes += s
+        if (e.status === 'done') {
+          st.done++
+          if (e.actualMinutes === undefined && !inside) st.untimed++
+        } else if (e.status === 'dropped') st.dropped++
         else st.notReached++
-        if (spent(e) || e.status === 'done') {
-          add(mod, e.module, e.name, e)
+        if (s || e.status === 'done') {
+          add(mod, e.module, e.name, e, s)
           for (const [k, v] of Object.entries(e.values || {}))
             add(
               det,
               e.module + '|' + k + '|' + String(v),
               e.name + ' · ' + (Array.isArray(v) ? v.join(', ') : v),
               e,
+              s,
             )
         }
       }
@@ -107,7 +127,7 @@ export function computeStats(dates: string[], byDate: Map<string, Day>): Stats {
     [...m.values()]
       .map(({ dates, ...g }) => ({ ...g, days: dates.size }))
       .filter(g => g.minutes > 0 || g.done > 0)
-      .sort((a, b) => b.minutes - a.minutes)
+      .sort((a, b) => b.minutes - a.minutes || b.done - a.done)
   return {
     days,
     log,
@@ -115,6 +135,7 @@ export function computeStats(dates: string[], byDate: Map<string, Day>): Stats {
     done: days.reduce((a, d) => a + d.done, 0),
     dropped: days.reduce((a, d) => a + d.dropped, 0),
     notReached: days.reduce((a, d) => a + d.notReached, 0),
+    untimed: days.reduce((a, d) => a + d.untimed, 0),
     modules: fin(mod),
     details: fin(det),
   }

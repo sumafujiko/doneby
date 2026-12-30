@@ -529,7 +529,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'an einem leeren Tag nur ein Tippen entfernt',
   ],
   'plan with an AI': ['AIと計画する', 'mit einer KI planen'],
-  'Copy a planning prompt': ['計画用プロンプトをコピー', 'Planungs-Prompt kopieren'],
+  '{n} task not timed': ['計測なし{n}件', '{n} Aufgabe ohne Zeit'],
+  '{n} tasks not timed': ['計測なし{n}件', '{n} Aufgaben ohne Zeit'],
+  'not timed': ['計測なし', 'ohne Zeit'],
   'paste it into an AI, then bring its answer back here': [
     'AIに貼り付けて、答えをここに持ち帰ります',
     'in eine KI einfügen, dann die Antwort hierher bringen',
