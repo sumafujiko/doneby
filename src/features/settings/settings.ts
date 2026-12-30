@@ -11,7 +11,7 @@ import { itemToTemplate } from '../../core/plans'
 import { S } from '../../core/state'
 import { CITIES } from '../../core/sun'
 import { save, saveSet, switchViewDate } from '../../core/store'
-import { eur, hm } from '../../core/time'
+import { eur, hm, parseClock } from '../../core/time'
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import type { Day, Item, Settings, SoundPack } from '../../core/types'
 import { $, esc, q } from '../../core/util'
@@ -33,10 +33,11 @@ import { drawTree, render } from '../render'
 import { setScreen } from '../screens/screens'
 import { openSetup } from '../setup/setup'
 import { closePopover, openPopover, resolveAnchor } from '../sheets/popover'
-import { armClick, bindPressGroup, swatchRow } from '../sheets/sheet'
+import { armClick, bindPressGroup, box, closeSheet, swatchRow } from '../sheets/sheet'
 import { buttonSays, letterArt, minutesArt, pickTiles, tile, toggleTile } from '../sheets/tile'
 import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'
+import { showNote } from '../spine/rowfx'
 import { bindSyncSection, onSyncChange, syncInfo, syncSectionHTML, warmSignIn } from '../sync/sync'
 import { backRow, bindBackRow, isBlack } from '../themes/backdrop'
 import { rarityLegend } from '../themes/rarity'
@@ -569,14 +570,38 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
     }
     const sWake = get<HTMLInputElement>('sWake')
     sWake.onchange = () => {
-      if (sWake.value) S.set.wakeTime = sWake.value
-      else delete S.set.wakeTime
+      if (sWake.validity?.badInput) {
+        sWake.value = S.set.wakeTime || ''
+        return showNote(tx('Use a 24h time like 07:30'))
+      }
+      const raw = sWake.value.trim()
+      if (!raw) delete S.set.wakeTime
+      else {
+        const parsed = parseClock(raw)
+        if (!parsed) {
+          sWake.value = S.set.wakeTime || ''
+          return showNote(tx('Use a 24h time like 07:30'))
+        }
+        sWake.value = sWake.defaultValue = S.set.wakeTime = parsed
+      }
       saveSet()
     }
     const sBed = get<HTMLInputElement>('sBed')
     sBed.onchange = () => {
-      if (sBed.value) S.set.bedtime = sBed.value
-      else delete S.set.bedtime
+      if (sBed.validity?.badInput) {
+        sBed.value = S.set.bedtime || ''
+        return showNote(tx('Use a 24h time like 07:30'))
+      }
+      const raw = sBed.value.trim()
+      if (!raw) delete S.set.bedtime
+      else {
+        const parsed = parseClock(raw)
+        if (!parsed) {
+          sBed.value = S.set.bedtime || ''
+          return showNote(tx('Use a 24h time like 07:30'))
+        }
+        sBed.value = sBed.defaultValue = S.set.bedtime = parsed
+      }
       saveSet()
     }
     const wW = get('wW')
@@ -708,6 +733,7 @@ function draw() {
 
     el.querySelectorAll<HTMLButtonElement>('[data-sec]').forEach(btn => {
       btn.onclick = () => {
+        if (!box.classList.contains('obBox')) closeSheet()
         const sec = btn.dataset.sec as SetSection
         activeSection = sec
         phoneSection = sec
@@ -782,6 +808,7 @@ function draw() {
     btn.onclick = () => {
       const next = btn.dataset.sec as SetSection
       if (next === activeSection) return
+      if (!box.classList.contains('obBox')) closeSheet()
       slideDir = order.indexOf(next) > order.indexOf(activeSection) ? 1 : -1
       activeSection = next
       draw()
@@ -850,6 +877,7 @@ export function openSettings(
   dataFocus: 'export' | 'look' = 'look',
 ) {
   closePopover(false)
+  if (!box.classList.contains('obBox')) closeSheet()
   if (section) {
     activeSection = section
     phoneSection = section

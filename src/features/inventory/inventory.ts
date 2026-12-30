@@ -14,7 +14,7 @@ import {
   weekDates,
 } from '../../core/history'
 import { localeTag } from '../../core/i18n'
-import { DATE, isRep, liveDay, title } from '../../core/plan'
+import { DATE, isRep, liveDay, title, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { realTime } from '../../core/stats'
 import { listDays } from '../../core/store'
@@ -29,6 +29,7 @@ import { downloadText, exportAll } from '../io/io'
 import { addInside } from '../levels'
 import { curLang, shortDay, tx } from '../settings/lang'
 import { md } from '../settings/settings'
+import { setScreen } from '../screens/screens'
 import { navigateDay } from '../spine/scale'
 import { emptyHTML } from '../../fx/empty'
 
@@ -309,7 +310,8 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) 
   q('#invRoClose', el).onclick = up
   q('#invRoEdit', el).onclick = () => {
     subView = 'cal'
-    navigateDay(date)
+    if (date !== viewDate()) navigateDay(date)
+    if (S.screen !== 'edit') setScreen('edit')
   }
   q('#invRoRaw', el).onclick = () => {
     rawReturn = 'day'
@@ -445,6 +447,7 @@ const boxLabel = (b: DayBox) =>
   esc(
     [
       shortDay(parseLocalDate(b.date)),
+      b.future ? tx('Open in Edit') : '',
       b.total ? tx('{n}/{m} done', { n: b.done, m: b.total }) : '',
       b.minutes ? hmin(b.minutes) : '',
     ]
@@ -588,8 +591,8 @@ function shell(root: HTMLElement) {
     esc(tx('Today')) +
     '</button></div><div class="invBody"></div>'
   const go = (to: string, dir: -1 | 1) => {
-    // the day of the week or month is kept, but today is where one wants to be when it is there
-    selectedDate = to
+    // History stops at today; future dates belong to Edit.
+    selectedDate = to > DATE ? DATE : to
     if (period('en').dates.includes(DATE)) selectedDate = DATE
     slideTarget = 'cal'
     slideDir = dir
@@ -627,6 +630,7 @@ export function renderInventory() {
     if (list) list.push(e)
     else evsByDate.set(e.date, [e])
   }
+  if (selectedDate > DATE) selectedDate = DATE
   const selDay = map.get(selectedDate),
     selEvs = evsByDate.get(selectedDate) || [],
     tgt = slideTarget,
@@ -674,7 +678,9 @@ export function renderInventory() {
   el.dataset.mode = viewMode
   q('#invLabel', el).textContent = label
   q('#invPrev', el).setAttribute('aria-label', tx(prev))
-  q('#invNext', el).setAttribute('aria-label', tx(next))
+  const nextBtn = q<HTMLButtonElement>('#invNext', el)
+  nextBtn.setAttribute('aria-label', tx(next))
+  nextBtn.disabled = dates[dates.length - 1] >= DATE
   q<HTMLButtonElement>('#invToday', el).disabled = dates.includes(DATE) && selectedDate === DATE
   el.querySelectorAll<HTMLElement>('[data-im]').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.im === viewMode)),
@@ -728,6 +734,12 @@ export function renderInventory() {
     b.onclick = () => {
       const d = b.dataset.d!,
         same = d === selectedDate
+      if (d > DATE) {
+        subView = 'cal'
+        if (d !== viewDate()) navigateDay(d)
+        if (S.screen !== 'edit') setScreen('edit')
+        return
+      }
       // on a phone the week has no room for a preview: a day opens straight away
       if (viewMode === 'week' && !q('.invSide .invPreview', body).checkVisibility()) {
         selectedDate = d

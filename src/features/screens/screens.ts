@@ -14,6 +14,7 @@ import { depth, goUp, upName } from '../levels'
 import { render } from '../render'
 import { tx } from '../settings/lang'
 import { closePopover } from '../sheets/popover'
+import { box, closeSheet } from '../sheets/sheet'
 import { hideStats, showStats } from '../stats/stats'
 import { hideSettings, showSettings } from '../settings/settings'
 import { isOverlayOpen, wheelPush } from '../spine/dayNav'
@@ -152,12 +153,18 @@ function paintSubTabs(scr: Screen) {
   tabs.style.setProperty('--sub', String(activeIdx))
 }
 
+/** Dismiss any non-onboarding bottom sheet when navigating between tabs or views. */
+const dismissSheet = () => {
+  if (!box.classList.contains('obBox')) closeSheet()
+}
+
 /** Switch sub-tab inside Edit (Tree or List). */
 export function setEditTab(tab: EditTab) {
   if (S.screen === 'edit' && S.editTab === tab) return
   const dir: -1 | 1 = S.screen === 'edit' ? (tab === 'list' ? 1 : -1) : -1
   if (isListTab()) listY = scrollY
   closePopover(false)
+  dismissSheet()
   S.screen = 'edit'
   S.editTab = tab
   S.rowCache.clear()
@@ -173,6 +180,7 @@ export function setPlayTab(tab: PlayTab) {
   const prevIdx = viewAt()
   if (isListTab()) listY = scrollY
   closePopover(false)
+  dismissSheet()
   if (S.drafting) exitDraft()
   if (!isViewingToday()) goToToday()
   S.screen = 'play'
@@ -233,6 +241,7 @@ function swap(to: Screen) {
   const prevIdx = at()
   if (isListTab()) listY = scrollY
   closePopover(false)
+  dismissSheet()
   S.screen = to
   const nextIdx = at()
   const dir: -1 | 0 | 1 = nextIdx > prevIdx ? 1 : nextIdx < prevIdx ? -1 : 0
@@ -313,7 +322,8 @@ const OWN =
   '.it, .nowc, .lsSwipe, .ringbox, .sheet, .tpop, .pop, .bub, .dayNavBanner, .undoToast, [data-noswipe], .h, .rsz'
 function ownsSwipe(target: EventTarget | null) {
   const el = asElement(target)
-  if (!el || el.closest(OWN)) return true
+  if (!el) return true
+  if (el.closest(OWN) && !(isTreeOpen() && el.closest('.planSec'))) return true
   // a field keeps its finger, except on the way back out of a section, where fields fill most of the page
   const field = el.closest('input, textarea, select')
   if (field && (!depth() || field === document.activeElement)) return true

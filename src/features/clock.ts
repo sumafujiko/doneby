@@ -1,6 +1,8 @@
 // Time fields. Fingers get the system clock picker; with a keyboard a plain field takes "745", "7:45" or "7:45pm", as
 // the browser's own field drops a time typed without AM/PM on 12-hour systems.
 import { parseClock } from '../core/time'
+import { tx } from './settings/lang'
+import { showNote } from './spine/rowfx'
 
 export const touchClock = () => matchMedia('(pointer: coarse)').matches
 
@@ -31,8 +33,14 @@ document.addEventListener(
     const inp = e.target
     if (!(inp instanceof HTMLInputElement) || !inp.dataset.clock) return
     const v = clockValue(inp)
-    inp.value = v ?? inp.defaultValue
-    if (v !== null) inp.defaultValue = v
+    if (v === null) {
+      inp.value = inp.defaultValue
+      e.stopImmediatePropagation()
+      showNote(tx('Use a 24h time like 07:30'))
+      return
+    }
+    inp.value = v
+    inp.defaultValue = v
   },
   true,
 )
