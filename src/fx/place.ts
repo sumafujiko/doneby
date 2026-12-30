@@ -34,14 +34,22 @@ export function clearSpot(w: number, h: number, screen: { w: number; h: number }
 
 function takenBy(el: HTMLElement): Box[] {
   const out: Box[] = []
-  const add = (sel: string, cost: number) =>
+  /** Behind an open sheet or menu: nobody can tap it there, so it is no reason to go elsewhere. */
+  const behind = (o: HTMLElement, r: DOMRect) => {
+    const mid = (a: number, b: number, max: number) => (Math.max(a, 0) + Math.min(b, max)) / 2,
+      top = document.elementFromPoint(mid(r.left, r.right, innerWidth), mid(r.top, r.bottom, innerHeight))
+    return !!top && !o.contains(top) && !top.contains(o) && !el.contains(top)
+  }
+  const add = (sel: string, cost: number, always = false) =>
     document.querySelectorAll<HTMLElement>(sel).forEach(o => {
       if (el.contains(o)) return
       const r = o.getBoundingClientRect()
       if (!r.width || r.bottom < 0 || r.top > innerHeight || !o.checkVisibility()) return
+      if (!always && behind(o, r)) return
       out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, cost })
     })
-  add(TAP + ',' + BARS, 100)
+  add(TAP, 100)
+  add(BARS, 100, true)
   add(SOFT, 1)
   return out
 }

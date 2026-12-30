@@ -354,6 +354,11 @@
   .iTools [data-a='drop'] {
     margin-left: auto;
   }
+  .iTools .keep {
+    flex: none;
+    padding: 0 14px;
+    font-size: 12px;
+  }
   .iList span {
     overflow-wrap: anywhere;
   }

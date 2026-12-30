@@ -495,8 +495,10 @@ function tools(c: Change) {
   const it = c.item
   const gone = c.kind === 'removed'
   if (c.from === undefined || (it.status !== 'todo' && !gone)) return ''
-  const b = (a: string, label: string, face: string) =>
-    '<button type="button" data-a="' +
+  const b = (a: string, label: string, face: string, cls = '') =>
+    '<button type="button"' +
+    (cls && ' class="' + cls + '"') +
+    ' data-a="' +
     a +
     '" data-i="' +
     c.from +
@@ -506,7 +508,7 @@ function tools(c: Change) {
     face +
     '</button>'
   // a change card takes it off the day: one tap leaves it on
-  if (gone) return '<div class="iTools">' + b('drop', tx('Keep it'), esc(tx('Keep it'))) + '</div>'
+  if (gone) return '<div class="iTools">' + b('drop', tx('Keep it'), esc(tx('Keep it')), 'keep') + '</div>'
   return (
     '<div class="iTools">' +
     (it.at || file?.plan?.change ? '' : b('up', tx('Earlier'), '↑') + b('down', tx('Later'), '↓')) +
