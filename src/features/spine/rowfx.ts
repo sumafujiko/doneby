@@ -103,6 +103,12 @@ export function showSnipUndo(it: Item) {
   )
 }
 
+/** Take the note at the bottom away again. */
+export function hideNote() {
+  document.getElementById('snipToast')?.remove()
+  clearTimeout(snipToastTimer)
+}
+
 /** A short note at the bottom of the screen: why a tap or a swipe did nothing here. */
 export function showNote(msg: string) {
   document.getElementById('snipToast')?.remove()

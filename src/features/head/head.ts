@@ -1,4 +1,5 @@
 // The big "done by" time at the top and the top bar.
+import { bindUnsure } from './unsure'
 import { blocksOf } from '../../core/kind'
 import type { Block, Day } from '../../core/types'
 import {
@@ -52,11 +53,11 @@ let lastXpTotal = -1
 /** Make the done/by logo clickable to open an anchored thinking-box menu. */
 export function bindBrandMenu() {
   if (brandBound) return
-  const el = document.getElementById('brand')
+  const el = document.getElementById('brandB')
   if (!el) return
   brandBound = true
-  el.setAttribute('role', 'button')
-  el.tabIndex = 0
+  bindUnsure($('fin'))
+  bindUnsure($('miniT'))
   el.setAttribute('aria-haspopup', 'dialog')
   el.setAttribute('aria-expanded', 'false')
   el.setAttribute('aria-label', tx('done/by menu'))
@@ -116,13 +117,8 @@ export function bindBrandMenu() {
     }
   }
 
-  el.addEventListener('click', () => openMenu(el))
-  el.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      openMenu(el)
-    }
-  })
+  el.onclick = () => openMenu(el)
+  $('brandC').onclick = () => openMenu(el)
 }
 
 /** Clean leading symbol characters ("↓ ", "▶ ", "+ ", "↺ ") from a button label for menu rows. */
@@ -616,6 +612,11 @@ function softTime(f: HTMLElement, mt: HTMLElement, at: number, off: number) {
   const changed = (soft.at ? hm(soft.at) : '') !== (at ? hm(at) : '') || soft.off !== off
   soft = { at, off }
   els.forEach(el => el.classList.toggle('fuzzy', !!at))
+  els.forEach(el => {
+    if (at) el.setAttribute('role', 'button')
+    else el.removeAttribute('role')
+    el.tabIndex = at ? 0 : -1
+  })
   if (at) {
     const aria = tx('{t}, give or take {n} min', { t: hm(at), n: off })
     f.setAttribute('aria-label', aria)

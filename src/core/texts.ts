@@ -576,6 +576,10 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '完了予定・現在・次を通知に表示',
     'Fertig um, jetzt und danach als Benachrichtigung',
   ],
+  'Fog ahead: nobody knows yet how long {list} will take.': [
+    'この先は霧の中。{list}にかかる時間はまだ誰にも分かりません。',
+    'Nebel voraus: Wie lange {list} dauert, weiß noch niemand.',
+  ],
   'Break before it': ['前の休憩', 'Pause davor'],
   'Moved {name}': ['{name}を移動しました', '{name} verschoben'],
   'Change the plan': ['予定を変える', 'Plan ändern'],

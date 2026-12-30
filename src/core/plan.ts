@@ -616,3 +616,10 @@ export function fuzz(p = project()): number {
   }
   return sum ? Math.max(1, Math.round(Math.sqrt(sum))) : 0
 }
+
+/** The tasks that make it uncertain: open ones still to come, whose length nobody can say. */
+export const unsure = (p = project()): Item[] =>
+  mustOf(
+    D().items.filter(i => i.kind === 'open' && isOpenTask(i) && p.map[i.id] !== undefined),
+    D().blocks,
+  )

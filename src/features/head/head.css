@@ -80,9 +80,49 @@
     margin-right: auto;
     white-space: nowrap;
   }
-  .brand .sl {
+  .brand button {
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+  /* a finger's worth of room around small targets */
+  .brand :is(button, #brandC, b.fuzzy)::before {
+    content: '';
+    position: absolute;
+    inset: -14px 0;
+  }
+  #brandC {
+    position: relative;
+    cursor: pointer;
+  }
+  .brand button.sl {
     color: var(--acc);
     margin: 0 1px;
+  }
+  .brand button.sl::before {
+    inset: -14px -12px;
+    z-index: 1;
+  }
+  .fuzzy {
+    cursor: help;
+  }
+  /* what makes the time uncertain, pointed out */
+  .unsure {
+    outline: 2px dashed var(--acc);
+    outline-offset: 3px;
+    animation: unsure 0.5s steps(2) 4;
+  }
+  @keyframes unsure {
+    50% {
+      outline-offset: 7px;
+    }
+  }
+  html.calm .unsure {
+    animation: none;
   }
   .brand b {
     position: relative;
