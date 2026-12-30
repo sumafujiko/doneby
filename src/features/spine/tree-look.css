@@ -23,7 +23,7 @@
   .planSec.hasSpine #list::before {
     opacity: 0;
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     #list::before {
       width: 6px;
       left: 15px;
@@ -424,7 +424,7 @@
     border-right-width: 2px;
     border-right-color: var(--stem);
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     #list .row.L > .it {
       border-right-width: 1px;
       border-right-color: var(--leaf-md-edge);
@@ -559,7 +559,7 @@
   #list .row.minor:not(.done) > .it:has(> span.h) {
     grid-template-columns: 10px minmax(0, 1fr) auto 10px;
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     #list .row:not(.done) > .it:has(> span.h) {
       grid-template-columns: 10px minmax(0, 1fr) auto 10px;
     }
@@ -632,7 +632,7 @@
   .secEnd.done .seCnt {
     color: var(--confirm);
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     .secEnd {
       justify-content: flex-start;
       margin: 8px 0 10px;

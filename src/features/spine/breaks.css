@@ -290,7 +290,7 @@
   .row.L > .it > .lsnip {
     right: -20px;
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     .row.L > .it > .lsnip,
     .row.R > .it > .lsnip {
       left: -16px;

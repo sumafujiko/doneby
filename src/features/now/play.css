@@ -389,7 +389,7 @@
     translate: -50% -50%;
   }
   /* phone: the spine is at the left edge, so the pill starts there instead of being centred on it */
-  @media (max-width: 719px) {
+  :where(.solo) {
     .nowRoot.inBand {
       left: calc(var(--sx, 24px) - 8px);
       translate: 0 -50%;
@@ -489,7 +489,7 @@
   #list .row.past > .it .tm b {
     color: var(--mut);
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     .nowRoot {
       flex-direction: row;
       justify-content: flex-start;

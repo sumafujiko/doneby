@@ -2,6 +2,7 @@
 // production timeline markup (.row, .it, .node, .crn, .tm, .nm, .nowRoot, .capS/.capE, PX_CHECK) and theme tokens.
 // Shown on a first visit until Get started is pressed (Settings.landed), or when revisited from the done/by menu.
 // Interacting with the demo never touches localStorage or live app state.
+import { syncSides } from '../spine/dom'
 import {
   DEMO_STEP_MIN,
   activeDemoTaskId,
@@ -168,6 +169,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
 
   document.body.appendChild(el)
   document.body.classList.add('landing')
+  syncSides()
 
   const go = el.querySelector<HTMLButtonElement>('#ldGo')!
   const impBtn = el.querySelector<HTMLButtonElement>('#ldImp')
@@ -413,6 +415,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
   const dismiss = (after: () => void) => {
     document.removeEventListener('keydown', onKey, true)
     document.body.classList.remove('landing')
+    syncSides()
     el.classList.add('out')
     setTimeout(() => el.remove(), S.RM ? 0 : 380)
     after()

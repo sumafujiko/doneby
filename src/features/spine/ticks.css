@@ -129,7 +129,7 @@
 
   /* Mobile (<= 720px): spine sits in the 30px left gutter right beside cards — keep major labels compact inside
      the 30px spine gutter and suppress redundant dynamic text labels across both #hours and .dayEdge rulers */
-  @media (max-width: 720px) {
+  :where(.solo) {
     #hours .tk-major,
     .dayEdge .hrs .tk-major {
       width: 10px;
@@ -150,7 +150,7 @@
   }
 
   /* Phones, 24h: midnight closes the ruler right where the bedtime roots start, so its label sits beside them */
-  @media (max-width: 720px) {
+  :where(.solo) {
     body.zoomDay #dayNight .tk-major:last-of-type b {
       left: calc(50% + 10px);
       translate: 0 0;

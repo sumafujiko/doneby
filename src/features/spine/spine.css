@@ -1084,7 +1084,7 @@
     color: #000;
     vertical-align: baseline;
   }
-  @media (min-width: 720px) {
+  :where(.duo) {
     .row.L .nm > .pinW {
       margin-left: auto;
     }
@@ -1146,7 +1146,7 @@
     );
     mask-image: linear-gradient(180deg, transparent 0%, #000 8px, #000 calc(100% - 8px), transparent 100%);
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     #skyWash {
       --sx: 31px;
     }
@@ -1365,7 +1365,7 @@
     border-top: 2px dashed var(--confirm);
     pointer-events: none;
   }
-  @media (min-width: 720px) {
+  :where(.duo) {
     #dayAfter .finCut {
       border-top: 0;
     }
@@ -1432,7 +1432,7 @@
       700 10px/1.2 'Space Mono',
       monospace;
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     #freeBands .freeBand span {
       left: auto;
       right: 12px;
@@ -2299,7 +2299,7 @@
     }
   }
   /* left-hand leaves have their icon on the right: the tag sits under it there */
-  @media (min-width: 720px) {
+  :where(.duo) {
     .row.L .nm .ttag {
       margin-left: auto;
     }
@@ -2441,6 +2441,21 @@
   }
   .zoomSw {
     display: inline-flex;
+  }
+  /* phones only: the two-sided tree, or every leaf on one side */
+  .sideSw {
+    display: none;
+    margin-left: auto;
+  }
+  @media (max-width: 719px) {
+    body:not(.listView) .sideSw {
+      display: inline-flex;
+    }
+    .sideSw .pvBtn {
+      min-height: 36px;
+      padding: 0 8px;
+      font-size: 10px;
+    }
   }
   .zoomSw .pvBtn + .pvBtn {
     margin-left: -1px;
@@ -3689,7 +3704,7 @@
   body.zoomHour #list > .row > .lfoot .ins::before {
     height: 2px;
   }
-  @media (min-width: 720px) {
+  :where(.duo) {
     body.zoomHour #list > .row.L > .lfoot .ins {
       left: auto;
       right: 14px;
@@ -3783,7 +3798,7 @@
     width: 0;
   }
   /* phone: a finished or new leaf also holds a tick or its buttons, so a short name needs a little more width */
-  @media (max-width: 719px) {
+  :where(.solo) {
     #list > .row.minor:is(.done, .draft) {
       --cw: 0.82;
     }
@@ -3794,7 +3809,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  @media (min-width: 720px) {
+  :where(.duo) {
     body.zoomHour #list > .row.L.slim > .it > .nm {
       justify-content: flex-end;
     }
@@ -3994,7 +4009,7 @@
     overflow: hidden;
     font-size: 12px;
   }
-  @media (min-width: 720px) {
+  :where(.duo) {
     body.zoomDay #list > .row.L > .it > .nm {
       justify-content: flex-end;
     }
@@ -4069,7 +4084,7 @@
   }
 
   /* ===== phones, to scale: names stay readable ===== */
-  @media (max-width: 719px) {
+  :where(.solo) {
     /* Day: a name takes at most two lines and then ends in …, so it is never sliced off at the leaf's edge */
     body.zoomHour #list > .row > .it > .nm .tn {
       display: -webkit-box;
@@ -4103,7 +4118,7 @@
   }
 
   /* ===== wide layout (two-sided spine) ===== */
-  @media (min-width: 720px) {
+  :where(.duo) {
     .row.L > .it {
       direction: rtl;
       padding-left: 8px;
@@ -4170,7 +4185,7 @@
   }
 
   /* ===== narrow / phone layout (left-aligned spine) ===== */
-  @media (max-width: 719px) {
+  :where(.solo) {
     .row {
       grid-template-columns: 30px minmax(0, 1fr);
       grid-template-areas: 'b b' 'n c' '. s' '. f';
@@ -4214,10 +4229,6 @@
       -webkit-mask-image: linear-gradient(270deg, transparent 45%, #000 92%);
       mask-image: linear-gradient(270deg, transparent 45%, #000 92%);
     }
-    .modeSw button {
-      padding: 0 8px;
-      letter-spacing: 0.3px;
-    }
     .row:not(.done) > .it:has(> button.h) {
       grid-template-columns: 10px minmax(0, 1fr) auto 30px;
     }
@@ -4230,6 +4241,13 @@
     #list .slot.L > .stub::after {
       left: auto;
       right: -4px;
+    }
+  }
+
+  @media (max-width: 719px) {
+    .modeSw button {
+      padding: 0 8px;
+      letter-spacing: 0.3px;
     }
   }
 

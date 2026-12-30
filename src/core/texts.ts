@@ -28,6 +28,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Level and XP': ['レベルとXP', 'Level und XP'],
   'Open the plan as a list': ['予定を一覧で開く', 'Plan als Liste öffnen'],
   Mode: ['モード', 'Modus'],
+  compact: ['コンパクト', 'Kompakt'],
+  'How the tree looks on a phone': ['スマホでのツリーの見た目', 'So sieht der Baum am Handy aus'],
   'Scale: activity, day, or 24 hours': [
     '表示の単位：活動、1日、24時間',
     'Ansicht: Aktivität, Tag oder 24 Stunden',

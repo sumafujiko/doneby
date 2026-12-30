@@ -56,7 +56,7 @@ The owner is GitHub user `sumafujiko`. He is not a professional developer (a beg
 
 See `docs/PROJECT_BRIEF.md` for the folders, where each feature lives, and a glossary. In short: `src/core/` is typed with no DOM (data, plan maths, storage, reps, file format); `src/features/<area>/` holds each page area's `.ts` and `.css`; `docs/SPEC.md` is the full spec; `docs/TREE.md` is the current roadmap.
 
-**CSS:** two cascade layers. `base` is layout and behaviour; `look` is the square, terminal-style design and always wins over `base` whatever the selector, so never use `!important`. Dots are square pixels, never circles; no rounded corners. Run `npm run format` before committing.
+**CSS:** two cascade layers. `base` is layout and behaviour; `look` is the square, terminal-style design and always wins over `base` whatever the selector, so never use `!important`. (A third, `phone`, holds only the small leaves of the two-sided phone tree.) Whether the tree has two sides or one is a class on `<html>` (`.duo` / `.solo`, set by `syncSides()` in `spine/dom.ts`), not a screen width: start such rules with `:where(.duo)` or `:where(.solo)`. Dots are square pixels, never circles; no rounded corners. Run `npm run format` before committing.
 
 **Reps:** change a card's reps only through `src/core/reps.ts` (tests in `tests/reps.test.ts`, run `npm test`). Leaf sizes come from `src/core/size.ts` and branch shapes from `src/core/branch.ts`; the CSS size values must match (`tests/size.test.ts` checks). New third-party fonts or assets go in `docs/ASSETS.md` with their licence first.
 

@@ -339,7 +339,7 @@
     top: -28px;
     left: calc(50% - 34px);
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     body.scaled .capE,
     body.scaled .capB {
       padding-left: 8px;
@@ -460,7 +460,7 @@
     margin-bottom: 8px;
   }
 
-  @media (max-width: 719px) {
+  :where(.solo) {
     .capS {
       padding: 14px 0 20px;
       margin-bottom: 10px;

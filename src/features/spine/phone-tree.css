@@ -1,0 +1,230 @@
+/* The two-sided tree on a phone (html.phoneTree, set by spine/dom.ts): the same spine, branches, sizes and scales as on
+   a PC, with small leaves: an icon, a name of up to two lines and a time. Everything else is one tap away, in the
+   details. Its own layer after "look": it only takes things away from a leaf and packs the rest closer. */
+@layer phone {
+  .phoneTree {
+    /* the tree uses the page's side margins too: every pixel is width for a name */
+    #list {
+      margin-inline: -8px;
+    }
+    /* a size is still a width: the steps between them are only smaller */
+    #list > .row {
+      --pw: calc((0.7 + 0.3 * var(--cw)) * 100%);
+      --lw: var(--pw);
+    }
+    #list > .row > :is(.it, .subs) {
+      width: var(--pw);
+    }
+
+    /* ----- a leaf: name on top, time under it, both on the spine's side ----- */
+    #list > .row > .it {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      align-content: center;
+      gap: 3px;
+      padding: 6px 8px;
+      direction: ltr;
+    }
+    #list > .row > .it > .nm {
+      grid-area: 1 / 1;
+      font-size: 13px;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    #list > .row.big > .it > .nm {
+      font-size: 14px;
+    }
+    #list > .row.xl > .it > .nm {
+      font-size: 15px;
+    }
+    #list > .row > .it > .nm .tt {
+      display: flex;
+      width: 100%;
+      gap: 6px;
+      min-height: 0;
+      padding: 0;
+    }
+    #list > .row > .it > .nm .icw {
+      display: grid;
+      flex: none;
+      width: 22px;
+      height: 22px;
+    }
+    #list > .row > .it > .nm .ic {
+      font-size: 14px;
+    }
+    #list > .row > .it > .nm .tn {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      hyphens: auto;
+      line-height: 1.15;
+    }
+    #list > .row > .it > .tm {
+      grid-area: 2 / 1;
+      flex-direction: row;
+      justify-content: flex-start;
+      align-items: center;
+      max-width: none;
+      min-height: 0;
+      padding: 0;
+      /* a tap on the time opens the details, like anywhere else on the leaf */
+      pointer-events: none;
+    }
+    #list > .row.L > .it > .tm {
+      justify-content: flex-end;
+    }
+    #list > .row > .it > .tm b {
+      margin: 0;
+      font-size: 16px;
+    }
+    #list > .row:is(.big, .xl) > .it > .tm b {
+      font-size: 19px;
+    }
+    /* the rest is in the details */
+    #list > .row > .it > .tm .ln,
+    #list > .row > .it > .nm > :not(.tt, .pplus, .px, .lfEd),
+    #list > .row > .it > .nm .cog,
+    #list > .row > .it > .swz,
+    #list > .row > .it > .crn {
+      display: none;
+    }
+    /* holding a leaf picks it up; the grip stays for keyboards and screen readers */
+    #list > .row > .it > .h {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      min-height: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #list > .row > .it > .tick {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      left: auto;
+      width: 24px;
+      height: 24px;
+      min-height: 0;
+    }
+    #list > .row.L > .it > .tick {
+      right: auto;
+      left: 4px;
+    }
+
+    /* one corner to resize by, at the bottom; one-line leaves have no room for it */
+    #list > .row > .it > .rsz.rt,
+    #list > .row.slim > .it > .rsz {
+      display: none;
+    }
+
+    /* ----- under a leaf ----- */
+    /* the add button is a plain + beside the spine, so it never meets the set buttons or the break */
+    #list > .row > .lfoot .ins {
+      left: 0;
+      right: auto;
+      translate: 0 0;
+      min-width: 28px;
+      font-size: 0;
+      text-align: center;
+    }
+    #list > .row.L > .lfoot .ins {
+      left: auto;
+      right: 0;
+    }
+    #list > .row > .lfoot .ins i {
+      font-size: 13px;
+    }
+    /* in Day the break's chip hangs over the end of the leaf before it: the + moves out from under it (the scissors
+       go: tapping the break can take it away too) */
+    body.zoomHour #list > .row > .brk .bsnip {
+      display: none;
+    }
+    body.zoomHour #list > .row > .lfoot:has(.rctl) .ins {
+      display: none;
+    }
+    body.zoomHour #list > .row.R > .lfoot .ins {
+      left: 40px;
+    }
+    body.zoomHour #list > .row.L > .lfoot .ins {
+      right: 40px;
+    }
+    .subs .cntHead {
+      flex-wrap: wrap;
+    }
+
+    /* ----- to scale: a leaf is as tall as its own time; a short one is a single line ----- */
+    body:is(.zoomHour, .zoomDay) #list > .row > .it {
+      padding-block: 1px;
+      gap: 1px;
+    }
+    body:is(.zoomHour, .zoomDay) #list > .row > .it > :is(.nm, .tm) {
+      overflow: hidden;
+      max-height: 100%;
+    }
+    body:is(.zoomHour, .zoomDay) #list > .row > .it > .tm b {
+      font-size: 15px;
+    }
+    body:is(.zoomHour, .zoomDay) #list > .row.slim > .it {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: minmax(0, 100%);
+      gap: 4px;
+      padding-inline: 6px;
+    }
+    body:is(.zoomHour, .zoomDay) #list > .row.slim > .it > .nm {
+      font-size: 12px;
+    }
+    body:is(.zoomHour, .zoomDay) #list > .row.slim > .it > .nm .icw {
+      display: none;
+    }
+    body:is(.zoomHour, .zoomDay) #list > .row.slim > .it > .nm .tn {
+      line-height: 1.05;
+    }
+    body:is(.zoomHour, .zoomDay) #list > .row.slim > .it > .tm {
+      grid-area: 1 / 2;
+    }
+    body:is(.zoomHour, .zoomDay) #list > .row.slim > .it > .tm b {
+      font-size: 13px;
+    }
+    /* the time on the outer side, like on a PC */
+    body:is(.zoomHour, .zoomDay) #list > .row.L.slim > .it {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    body:is(.zoomHour, .zoomDay) #list > .row.L.slim > .it > .nm {
+      grid-area: 1 / 2;
+    }
+    body:is(.zoomHour, .zoomDay) #list > .row.L.slim > .it > .tm {
+      grid-area: 1 / 1;
+    }
+    body.zoomHour #list > .row.slim > .it > .nm .tn {
+      white-space: normal;
+    }
+    body.zoomDay #list > .row > .it > .nm .tn {
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+    }
+    /* a finished one is a single line: its tick sits in it */
+    body:is(.zoomHour, .zoomDay) #list > .row.done > .it > .tick {
+      bottom: auto;
+      top: calc(50% - 8px);
+      width: 16px;
+      height: 16px;
+    }
+    body:is(.zoomHour, .zoomDay) #list > .row.done.R > .it {
+      padding-right: 24px;
+    }
+    body:is(.zoomHour, .zoomDay) #list > .row.done.L > .it {
+      padding-left: 24px;
+    }
+
+    /* the hours sit on the spine, between the two sides */
+    :is(#hours, .dayEdge .hrs) .tk-major b {
+      left: 50%;
+      translate: -50% 0;
+      padding: 1px 2px;
+      font-size: 9px;
+      letter-spacing: 0;
+    }
+  }
+}

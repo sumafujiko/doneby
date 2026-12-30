@@ -2,6 +2,8 @@
 // and zoom transition animations (slide, zoomFeel, pulse).
 import { tx } from '../settings/lang'
 import { showNote } from './rowfx'
+import { render } from '../render'
+import { bindSides } from './dom'
 import { D, freeShown } from '../../core/plan'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
@@ -82,6 +84,12 @@ export function bindZoomControls(onApply: () => void): void {
       onApply()
     }
   paintZoomSw()
+  bindSides(() => {
+    invalidateHeadCache()
+    S.rowCache.clear()
+    render()
+    onApply()
+  })
 
   // the spine moves between phone and wide layouts: measure the ruler again
   let raf = 0

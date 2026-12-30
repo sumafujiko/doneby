@@ -1,7 +1,8 @@
 /* All of doneby's CSS. Two cascade layers: "base" (layout and behaviour) and "look" (the square, terminal-style
-   design on top). "look" always wins over "base", whatever the selector, so no !important is needed.
+   design on top). "look" always wins over "base", whatever the selector, so no !important is needed. A third,
+   "phone", holds only the small leaves of the two-sided tree on phones (spine/phone-tree.css).
    Each feature keeps its CSS next to its code. Rules: square pixels, no round dots, no rounded corners. */
-@layer base, look;
+@layer base, look, phone;
 @import './tokens.css';
 @import './base.css';
 @import '../features/head/head.css';
@@ -21,6 +22,7 @@
 @import '../features/spine/themes.css';
 @import '../features/spine/breaks.css';
 @import '../features/spine/groups.css';
+@import '../features/spine/phone-tree.css';
 @import '../features/themes/themes.css';
 @import '../features/plans/plans.css';
 @import '../features/onboarding/onboarding.css';

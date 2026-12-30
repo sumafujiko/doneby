@@ -37,7 +37,7 @@
     left: 0;
     right: auto;
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     .row.L > .lfoot > .rctl {
       left: auto;
       right: 0;
@@ -89,7 +89,7 @@
     left: auto;
     right: 14px;
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     .row.L > .lfoot:has(.rctl) .ins {
       left: 14px;
       right: auto;
@@ -200,7 +200,7 @@
     border-right-width: 2px;
     border-right-color: var(--stem);
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     #list .row.L > .subs .sgrid > .set.re,
     #list .row.L > .subs .sqw > .set.rbar {
       border-right-width: 1px;

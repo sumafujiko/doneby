@@ -61,7 +61,7 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 
 **Centre spine ("skill tree"):**
 - Cards alternate left and right of a dotted vertical spine. The user drags a card across the spine to change its side, and the side is saved per item.
-- On a phone (under 720px) it becomes a single column with the spine on the left.
+- On a phone (under 720px) it is the same tree: the spine in the middle, leaves on both sides, every style, theme, size and scale. Leaves are small there (`spine/phone-tree.css`): icon, a name of up to two lines, and the time; a tap opens the rest. **Tree / Compact** (`Settings.phoneTree`, a switch beside the day) puts every leaf on one side instead, with all its details.
 - Each card has a diamond node on the spine. The dot-gradient fade inside a card always grows *from the spine side*, so it is mirrored on left-hand cards.
 
 **Card sizes:**
@@ -96,7 +96,7 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 - **Two interactions, normal cursor (wide screens):**
   - *Side (an action):* the part of a leaf next to the spine (its inner 30%) shows pixel chevrons on hover. Press there and flick towards the other side: a small move only leans the leaf and lights the other half; past 40px the leaf turns over by itself, a 3D half-turn hinged on the spine line (like a page), and lands on the other side with a small overshoot. The point held stays mirrored about the spine. Letting go early, or moving mostly up or down, springs it back. ← → on the grip does the same turn. While it moves sideways, white streaks of air rush past it the way it goes (more with speed; a gust as it turns): pixel streaks of 3px blocks on a 3px grid, brighter at the front, that jump along in steps and fade, the same pixel scale as the vertical drag's dust. Its reps fold up into the leaf like a closed book as the move starts, and open again where it lands (never holding the move up); a vertical drag folds them the same way. Reduced motion swaps instantly. Code: `spine/swipe.ts`.
   - *Time order:* the rest of the leaf, out to the grip on its outer edge, drags it up or down; this never changes sides. On hover pixel chevrons bob above and below the grip. Held, the leaf is picked up (a stretch and settle), the grip turns into a stream of pixels running the way it moves with only that chevron showing, the leaf stretches a little with speed and pixel dust trails behind it; it lands with a squash and a burst of pixels from its spine node.
-  - Phones: every drag is up or down.
+  - Phones: hold a leaf to move it up or down; a sideways flick puts it on the other side (Edit mode) or finishes it (Play mode).
 - The card can't be dragged above the wake-up node or below the awake/by node, and the page only auto-scrolls until those nodes are in view.
 - Other cards keep their elements when one is moved: rows are updated in place (`features/spine/morph.ts`), so nothing else "refreshes".
 - Rep blocks and the +/− buttons fold away during the drag and open again on drop.

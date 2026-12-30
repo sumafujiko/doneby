@@ -17,7 +17,7 @@ import { openDur, openGap, openLeaf } from '../sheets/sheet'
 import { bindPlaySwipe } from '../now/swipeDone'
 import { applyRep, markDone, nope, refuse, repDone, setRep, stopRest, stopTimer, undo } from './actions'
 import { closeShell, openShell, removeDraft, toggleBubble } from './create'
-import { asElement, isWide, rowEl, vibrate } from './dom'
+import { asElement, isPhoneTree, isWide, rowEl, vibrate } from './dom'
 import { commit, startDrag } from './drag'
 import { sizeKey, startResize } from './resize'
 import { showNote, showSnipUndo, snipSparks } from './rowfx'
@@ -210,8 +210,9 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
   const canSwipe = () => isWide() && !r.classList.contains('done')
   // Inner 30% next to the spine starts a sideways flick immediately; clear horizontal cross-spine swipes
   // started from anywhere on the card body (dx toward spine > 28px and |dx| > |dy| * 1.4) also route into startSwipe.
-  const inner = (x: number) => {
-    if (!canSwipe()) return false
+  const inner = (x: number, touch = false) => {
+    // a phone's leaves are small: holding anywhere picks one up, and a sideways swipe starts anywhere too
+    if (!canSwipe() || (touch && isPhoneTree())) return false
     const b = card.getBoundingClientRect(),
       f = r.classList.contains('R') ? (x - b.left) / b.width : (b.right - x) / b.width
     return f <= 0.3
@@ -229,7 +230,7 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
     // buttons keep their click; the header (icon and title) may also start a drag/swipe (a click still opens it)
     if ((bt && !bt.classList.contains('hd')) || (e.pointerType === 'mouse' && e.button !== 0)) return
     if (!e.isPrimary && e.pointerType !== 'mouse') return
-    if (inner(e.clientX)) {
+    if (inner(e.clientX, e.pointerType !== 'mouse')) {
       closeShell(false)
       return startSwipe(e, it, r)
     }

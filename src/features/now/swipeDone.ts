@@ -1,6 +1,7 @@
 // Play-mode tree leaf 3D physical green swipe-to-complete across the spine.
-// On wide screens (≥720px), swiping leans and physically flips the card over the spine like a 3D page turn
+// On the two-sided tree, swiping leans and physically flips the card over the spine like a 3D page turn
 // with emerald confirmation green gradient & pixel sparks; on phones, slides with a crisp green flash.
+import { isWide } from '../spine/dom'
 import type { Item, Side } from '../../core/types'
 import { langId, tr } from '../../core/i18n'
 import { isPlay, isRep } from '../../core/plan'
@@ -81,7 +82,7 @@ export function bindSwipe(el: HTMLElement, r: HTMLElement, leaf: SwipeLeaf) {
       y0 = e.clientY,
       pid = e.pointerId,
       lang = langId(S.set.lang),
-      wide = !leaf.flat && matchMedia('(min-width:720px)').matches,
+      wide = !leaf.flat && isWide(),
       curSide: Side = r.classList.contains('L') ? 'L' : 'R',
       targetSide: Side = leaf.target(curSide),
       completesCard = leaf.completes(),

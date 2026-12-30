@@ -1,8 +1,46 @@
 // Shared DOM, viewport, haptic, and pointer-drag helpers for spine interactions.
 // Keeps repeated pointer listener cleanup, row lookup, and click suppression in one place.
 
-/** True on two-sided desktop/tablet spine layout (>= 720px). */
-export const isWide = () => matchMedia('(min-width:720px)').matches
+import { S } from '../../core/state'
+import { saveSet } from '../../core/store'
+
+/** A screen as wide as a tablet or more. */
+const bigScreen = () => matchMedia('(min-width:720px)')
+/** Leaves on both sides of the spine: always on big screens, and on phones unless Compact is picked (the welcome
+ *  page's little example stays one-sided there). */
+export const isWide = () =>
+  bigScreen().matches || (S.set.phoneTree !== 'compact' && !document.body.classList.contains('landing'))
+/** The two-sided tree on a phone: leaves show an icon, a name and a time, the rest is in the details. */
+export const isPhoneTree = () => !bigScreen().matches && isWide()
+
+/** Tell the CSS which tree it is: .duo (two-sided) or .solo (one-sided), and .phoneTree for small leaves. */
+export function syncSides() {
+  const c = document.documentElement.classList
+  c.toggle('duo', isWide())
+  c.toggle('solo', !isWide())
+  c.toggle('phoneTree', isPhoneTree())
+  document
+    .querySelectorAll('#sideSw button')
+    .forEach(b =>
+      b.setAttribute('aria-pressed', String(((b as HTMLElement).dataset.v === 'tree') === isWide())),
+    )
+}
+export function bindSides(onChange: () => void) {
+  bigScreen().addEventListener('change', () => {
+    syncSides()
+    onChange()
+  })
+  document.querySelectorAll<HTMLElement>('#sideSw button').forEach(b => {
+    b.onclick = () => {
+      const v = b.dataset.v as 'tree' | 'compact'
+      if ((v === 'tree') === isWide()) return
+      S.set.phoneTree = v
+      saveSet()
+      syncSides()
+      onChange()
+    }
+  })
+}
 
 /** Look up a rendered top-level spine row by item id. */
 export const rowEl = (id: string) =>

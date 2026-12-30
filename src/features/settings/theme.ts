@@ -6,6 +6,7 @@ import { $ } from '../../core/util'
 import { isStyleUnlocked, isThemeUnlocked } from '../../core/xp'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import { applyLang } from './lang'
+import { syncSides } from '../spine/dom'
 
 export let RETRO = false
 export function applyTheme() {
@@ -34,6 +35,7 @@ export function applyTheme() {
   root.dataset.tree = isThemeUnlocked(savedTheme, xp.level, unlockAll) ? savedTheme : 'terminal'
   // Rarity frames & tiers are baked into doneby (no longer gated on a toggle)
   root.classList.add('rarityOn')
+  syncSides()
   const w = S.set.widgets || {}
   $('cofSec').hidden = w.coffee !== true && !(S.day && S.day.coffee && S.day.coffee.length > 0)
   applyLang()

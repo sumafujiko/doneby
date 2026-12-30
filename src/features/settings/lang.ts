@@ -80,6 +80,9 @@ export function applyLang() {
   if (zHour) zHour.textContent = t('scaleDay')
   const zDay = q('#zoomSw [data-z="day"]')
   if (zDay) zDay.textContent = t('scale24h')
+  document
+    .querySelectorAll<HTMLElement>('#sideSw button')
+    .forEach(b => (b.textContent = tx(b.dataset.v === 'tree' ? 'tree' : 'compact')))
   const fSw = document.getElementById('freeSw')
   if (fSw) fSw.textContent = t('freeTime')
 

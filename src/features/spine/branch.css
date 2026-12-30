@@ -56,7 +56,7 @@
   #list .row > .it > .lnk svg.bm {
     display: none;
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     #list .row > .it > .lnk svg.bd {
       display: none;
     }
@@ -110,7 +110,7 @@
     transform: none;
     transition: none;
   }
-  @media (max-width: 719px) {
+  :where(.solo) {
     .row {
       --bw: 8px;
       --bdy: 8px;
