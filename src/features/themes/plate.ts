@@ -4,7 +4,7 @@ import { S } from '../../core/state'
 import { esc } from '../../core/util'
 import { MAX_LEVEL, effectiveRankTitle } from '../../core/xp'
 import { lookAt, sceneOn } from '../../fx/dots'
-import { paintBack, paintBanner } from '../../fx/lookArt'
+import { backOf, paintBanner } from '../../fx/lookArt'
 import { tx } from '../settings/lang'
 import { syncInfo } from '../sync/sync'
 import { currentXP, isUnlockAll } from '../xp/xp'
@@ -53,7 +53,7 @@ export function paintLooks(root: ParentNode) {
     // a moving one is shown as if it had been going for a while; the sun stands at mid-morning
     s.t = 3
     s.day = 0.35
-    if (cv.dataset.art === 'back') return paintBack(look, s)
+    if (cv.dataset.art === 'back') return backOf(look, s)()
     const plate = cv.parentElement!.classList.contains('plate'),
       // the picture is quiet under the name, and full from there on
       from = plate ? Math.min(250, W * 0.5) : 34

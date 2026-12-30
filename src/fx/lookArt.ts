@@ -1,6 +1,8 @@
 // What each theme (core/looks.ts) looks like: its background and its header banner, drawn in square pixels on a canvas.
 // All original, all made from a few numbers: nothing is loaded. Each function draws into a box of W × H css px, so the
 // same code draws the whole app, the top bar and the small previews in Collection. `u` is the size of one pixel.
+// Backgrounds move, headers never do. What stands still in a background is drawn once, on a layer of its own, so a
+// frame costs a phone next to nothing.
 import type { LookId } from '../core/looks'
 
 /** The theme's pattern colours (--p1 to --p3 in looks.css), its background, text and the accent. */
@@ -48,13 +50,27 @@ function hills(x: number, y: number) {
 }
 const snap = (v: number, u: number) => Math.round(v / u) * u
 
-/** A ring of pixels. `dash`: draw only this share of it, in dashes. */
-function ring(s: Scene, cx: number, cy: number, r: number, dash = 1) {
+/** What stands still in a background: drawn once, then laid down with every frame. */
+function still(s: Scene, draw: (s: Scene) => void) {
+  const cv = document.createElement('canvas'),
+    ctx = cv.getContext('2d')!
+  cv.width = s.ctx.canvas.width
+  cv.height = s.ctx.canvas.height
+  ctx.setTransform(s.ctx.getTransform())
+  draw({ ...s, ctx })
+  return () => {
+    s.ctx.globalAlpha = 1
+    s.ctx.drawImage(cv, 0, 0, s.W, s.H)
+  }
+}
+
+/** A ring of pixels. `dash`: draw only this share of it, in dashes, `turn` steps further round. */
+function ring(s: Scene, cx: number, cy: number, r: number, dash = 1, turn = 0) {
   const { ctx, u } = s,
     n = Math.ceil((Math.PI * 2 * r) / u)
   let last = ''
   for (let i = 0; i < n; i++) {
-    if (dash < 1 && (i % 16) / 16 >= dash) continue
+    if (dash < 1 && ((((i - turn) % 16) + 16) % 16) / 16 >= dash) continue
     const a = (i / n) * Math.PI * 2,
       x = snap(cx + Math.cos(a) * r, u),
       y = snap(cy + Math.sin(a) * r, u),
@@ -104,33 +120,67 @@ function dotsBanner(s: Scene, clear: (x: number) => number) {
     }
 }
 
-/* ----- High Ground: contour lines ----- */
+/* ----- High Ground: contour lines that creep over the land, as if it rose very slowly ----- */
 function contourBack(s: Scene) {
   const { ctx, W, H, u, ink, dark } = s,
     wide = Math.max(150, Math.min(300, W * 0.2 + 110)) * (u < 2 ? 0.45 : 1),
     nx = Math.ceil(W / u) + 1,
     ny = Math.ceil(H / u) + 1,
-    steps = 11,
-    at = (i: number, j: number) => {
+    // the height of the land under each pixel: worked out once
+    land = new Float32Array(nx * ny),
+    glow = new Float32Array(nx * ny),
+    small = document.createElement('canvas'),
+    sc = small.getContext('2d')!
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
       const x = (i * u) / wide,
         y = (j * u) / wide
-      return Math.floor((hills(x + 3.1, y + 8.7) * 0.78 + hills(x * 2.3 + 40, y * 2.3 + 11) * 0.22) * steps)
+      land[j * nx + i] =
+        (hills(x + 3.1, y + 8.7) * 0.78 + hills(x * 2.3 + 40, y * 2.3 + 11) * 0.22) * CONTOURS
     }
-  let above = Array.from({ length: nx }, (_, i) => at(i, 0))
-  for (let j = 1; j < ny; j++) {
-    const row = Array.from({ length: nx }, (_, i) => at(i, j))
-    for (let i = 0; i < nx - 1; i++) {
-      const v = row[i],
-        o = v !== row[i + 1] ? row[i + 1] : above[i]
-      if (o === v) continue
-      const main = Math.max(o, v) % 4 === 0
-      ctx.globalAlpha = main ? (dark ? 0.4 : 0.42) : dark ? 0.42 : 0.38
-      ctx.fillStyle = main ? ink.p2 : ink.p1
-      ctx.fillRect(i * u, (j - 1) * u, u, u)
-    }
-    above = row
+  // one picture pixel for each square, enlarged when it is laid down
+  small.width = nx - 1
+  small.height = ny - 1
+  const img = sc.createImageData(nx - 1, ny - 1),
+    px = img.data,
+    colour = (c: string) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number),
+    minor = colour(ink.p1),
+    major = colour(ink.p2),
+    aMinor = dark ? 0.42 : 0.38,
+    aMajor = dark ? 0.4 : 0.42
+  let first = true
+  return () => {
+    const up = s.t * 0.07,
+      ease = first ? 1 : 0.35
+    first = false
+    for (let j = 1; j < ny; j++)
+      for (let i = 0; i < nx - 1; i++) {
+        const at = j * nx + i,
+          v = Math.floor(land[at] + up),
+          right = Math.floor(land[at + 1] + up),
+          o = v !== right ? right : Math.floor(land[at - nx] + up),
+          q = ((j - 1) * (nx - 1) + i) * 4
+        let to = 0
+        if (o !== v) {
+          const main = Math.max(o, v) % 4 === 0,
+            c = main ? major : minor
+          to = main ? aMajor : aMinor
+          px[q] = c[0]
+          px[q + 1] = c[1]
+          px[q + 2] = c[2]
+        } else if (!glow[at]) continue
+        // a line fades from one square to the next instead of jumping
+        const g = glow[at] + (to - glow[at]) * ease
+        glow[at] = g < 0.01 ? 0 : g
+        px[q + 3] = glow[at] * 255
+      }
+    sc.putImageData(img, 0, 0)
+    ctx.imageSmoothingEnabled = false
+    ctx.globalAlpha = 1
+    ctx.drawImage(small, 0, 0, (nx - 1) * u, (ny - 1) * u)
   }
 }
+const CONTOURS = 11
 /** Three ridges, one behind the other, with a survey mark on the top. */
 function contourBanner(s: Scene, clear: (x: number) => number) {
   const { ctx, W, H, ink } = s,
@@ -157,11 +207,11 @@ function contourBanner(s: Scene, clear: (x: number) => number) {
 
 /* ----- Running Stitch: one-stitch sashiko. Each thread is up on every other step; where it starts makes the figure ----- */
 const FIGURE = [0, 1, 1, 0, 1, 0, 0, 1, 0, 1]
+const figure = (n: number) => FIGURE[n % FIGURE.length]
 function stitches(s: Scene, cell: number, th: number, alpha: (x: number, y: number) => number, col: string) {
   const { ctx, W, H } = s,
     gap = Math.max(th, Math.round(cell * 0.2))
   ctx.fillStyle = col
-  const bit = (n: number) => FIGURE[((n % FIGURE.length) + FIGURE.length) % FIGURE.length]
   for (let i = 0; i * cell <= W; i++)
     for (let j = 0; j * cell <= H; j++) {
       const x = i * cell,
@@ -169,14 +219,40 @@ function stitches(s: Scene, cell: number, th: number, alpha: (x: number, y: numb
         a = alpha(x, y)
       if (a <= 0) continue
       ctx.globalAlpha = a
-      if ((i + bit(j)) % 2 === 0) ctx.fillRect(x + gap, y, cell - gap * 2 + th, th)
-      if ((j + bit(i)) % 2 === 0) ctx.fillRect(x, y + gap, th, cell - gap * 2 + th)
+      if ((i + figure(j)) % 2 === 0) ctx.fillRect(x + gap, y, cell - gap * 2 + th, th)
+      if ((j + figure(i)) % 2 === 0) ctx.fillRect(x, y + gap, th, cell - gap * 2 + th)
     }
 }
+/** The cloth lies still; a coloured thread sews its way through it, one stitch after the other, and fades behind. */
 function stitchBack(s: Scene) {
-  const { u, dark, ink, W } = s,
-    cell = u < 2 ? 9 : W < 720 ? 20 : W < 2200 ? 27 : 36
-  stitches(s, cell, u, () => (dark ? 0.17 : 0.2), ink.p1)
+  const { ctx, u, dark, ink, W, H } = s,
+    cell = u < 2 ? 9 : W < 720 ? 20 : W < 2200 ? 27 : 36,
+    gap = Math.max(u, Math.round(cell * 0.2)),
+    cloth = still(s, l => stitches(l, cell, u, () => (dark ? 0.17 : 0.2), ink.p1)),
+    threads = W < 720 ? 3 : 5,
+    tail = 18
+  return () => {
+    cloth()
+    for (let n = 0; n < threads; n++) {
+      const across = n % 2 === 0,
+        steps = Math.ceil((across ? W : H) / cell),
+        lines = Math.floor((across ? H : W) / cell),
+        life = steps + tail,
+        gone = s.t * 1.5 + (n / threads) * life + life * 0.35,
+        round = Math.floor(gone / life),
+        head = gone - round * life,
+        line = 1 + Math.floor(hash(n + 1, round + 17) * (lines - 1))
+      ctx.fillStyle = n % 3 === 0 ? ink.p2 : ink.p1
+      for (let i = Math.max(0, Math.floor(head - tail)); i <= head && i < steps; i++) {
+        if ((i + figure(line)) % 2) continue
+        const age = head - i,
+          long = (cell - gap * 2 + u) * Math.min(1, age)
+        ctx.globalAlpha = (dark ? 0.55 : 0.6) * (1 - age / tail)
+        if (across) ctx.fillRect(i * cell + gap, line * cell, long, u)
+        else ctx.fillRect(line * cell, i * cell + gap, u, long)
+      }
+    }
+  }
 }
 function stitchBanner(s: Scene, clear: (x: number) => number) {
   const { ctx, W, H, ink } = s,
@@ -188,11 +264,46 @@ function stitchBanner(s: Scene, clear: (x: number) => number) {
   for (let x = 4; x < W; x += 14) ctx.fillRect(x, H - 5, 8, 2)
 }
 
-/* ----- Blueprint: grid, arcs, measures ----- */
+/* ----- Blueprint: grid, arcs, measures; a pencil goes round the big circle and two guide lines follow it ----- */
 function draftBack(s: Scene) {
   const { ctx, W, H, u, ink, dark } = s,
     g = u < 2 ? 8 : W < 720 ? 18 : W < 2200 ? 24 : 32,
-    line = u < 2 ? 0.5 : 1
+    line = u < 2 ? 0.5 : 1,
+    // one large part, drawn half off the sheet
+    R = snap(Math.min(W * 0.62, H * 0.44), g),
+    cx = snap(W * (W < 720 ? 0.92 : 0.86), g * 5),
+    cy = snap(H * 0.7, g * 5),
+    sheet = still(s, l => draftSheet(l, g, line, R, cx, cy)),
+    round = Math.PI * 2,
+    dots = Math.ceil((round * R) / u),
+    tail = Math.round(dots * 0.3)
+  return () => {
+    sheet()
+    ctx.fillStyle = ink.p1
+    ctx.globalAlpha = dark ? 0.5 : 0.42
+    ring(s, cx, cy, R * 0.72, 0.55, -s.t * 0.8)
+    // it starts at the upper left, the part of the circle every screen shows
+    const turn = 0.62 + s.t / 80,
+      a = turn * round,
+      x = cx + Math.cos(a) * R,
+      y = cy + Math.sin(a) * R
+    ctx.globalAlpha = dark ? 0.4 : 0.34
+    ctx.fillRect(x, 0, line, H)
+    ctx.fillRect(0, y, W, line)
+    ctx.fillStyle = ink.p2
+    const head = Math.floor(turn * dots)
+    for (let i = 0; i < tail; i++) {
+      const b = ((head - i) / dots) * round
+      ctx.globalAlpha = 0.75 * (1 - i / tail)
+      ctx.fillRect(snap(cx + Math.cos(b) * R, u), snap(cy + Math.sin(b) * R, u), u, u)
+    }
+    ctx.globalAlpha = 0.85
+    ctx.fillStyle = ink.p3
+    ctx.fillRect(x - u, y - u, u * 2 + line, u * 2 + line)
+  }
+}
+function draftSheet(s: Scene, g: number, line: number, R: number, cx: number, cy: number) {
+  const { ctx, W, H, u, ink, dark } = s
   for (let i = 0; i * g < Math.max(W, H); i++) {
     const main = i % 5 === 0
     ctx.fillStyle = ink.p1
@@ -208,14 +319,10 @@ function draftBack(s: Scene) {
       ctx.fillRect(x - u * 2, y, u * 4 + line, line)
       ctx.fillRect(x, y - u * 2, line, u * 4 + line)
     }
-  // one large part, drawn half off the sheet, with its centre lines
-  const R = snap(Math.min(W * 0.62, H * 0.44), g),
-    cx = snap(W * (W < 720 ? 0.92 : 0.86), g * 5),
-    cy = snap(H * 0.7, g * 5)
+  // the large part, with its centre lines
   ctx.fillStyle = ink.p1
   ctx.globalAlpha = dark ? 0.5 : 0.42
   ring(s, cx, cy, R)
-  ring(s, cx, cy, R * 0.72, 0.55)
   ring(s, cx, cy, R * 0.3)
   ctx.globalAlpha = 0.32
   for (let d = -R * 1.12; d < R * 1.12; d += u * 12) {
@@ -323,7 +430,15 @@ function streaks(s: Scene, n: number, u: number, H: number, alpha: number, clear
   }
 }
 function rainBack(s: Scene) {
-  const { ctx, W, H, u, ink, dark } = s
+  const { W, H, u, dark } = s,
+    city = still(s, roofsBack)
+  return () => {
+    city()
+    streaks(s, Math.round((W * H) / (u < 2 ? 900 : 9000 * (u / 2))), u, H, dark ? 0.6 : 0.42)
+  }
+}
+function roofsBack(s: Scene) {
+  const { ctx, H, u, ink, dark } = s
   // the far roofs, then the near ones with some windows still lit
   ctx.fillStyle = ink.p3
   ctx.globalAlpha = dark ? 0.55 : 0.1
@@ -331,7 +446,6 @@ function rainBack(s: Scene) {
   ctx.fillStyle = ink.p3
   ctx.globalAlpha = dark ? 0.95 : 0.16
   roofs(s, H, u * 2, H * 0.16, 23, dark ? 0.5 : 0.55)
-  streaks(s, Math.round((W * H) / (u < 2 ? 900 : 9000 * (u / 2))), u, H, dark ? 0.6 : 0.42)
 }
 function rainBanner(s: Scene, clear: (x: number) => number) {
   const { ctx, W, H, ink } = s
@@ -341,39 +455,42 @@ function rainBanner(s: Scene, clear: (x: number) => number) {
   roofs(s, H, 3, H * 0.86, 5, 0.95, x => (clear(x) > 0.5 ? 1 : 0))
 }
 
-/* ----- First Light: a low sun cut into slats; it stands where the day is ----- */
-function sun(s: Scene, cx: number, cy: number, r: number, u: number, col: string, to: number) {
-  const { ctx } = s
-  ctx.fillStyle = col
+/* ----- First Light: a low sun cut into slats that slide down it; it stands where the day is ----- */
+function sun(s: Scene, cx: number, cy: number, r: number, alpha: number) {
+  const { ctx, u, t } = s,
+    band = u * 7
+  ctx.fillStyle = s.ink.p1
   for (let y = -r; y < r; y += u) {
-    const py = snap(cy + y, u)
-    if (py >= to) break
     // the lower, the wider the gaps
     const f = (y + r) / (2 * r),
-      band = u * 7,
-      gap = f < 0.42 ? 0 : u * Math.round(1 + (f - 0.42) * 7)
-    if ((((y + r) % band) + band) % band < gap) continue
+      gap = f < 0.42 ? 0 : u * (1 + (f - 0.42) * 7),
+      p = (((y + r - t * 1.6) % band) + band) % band,
+      // how much of this row a gap takes: rows fade in and out, so the slats glide
+      open = Math.max(0, Math.min(p + u, gap) - p) + Math.max(0, p + u - band)
+    if (gap && open >= u) continue
+    ctx.globalAlpha = alpha * (gap ? 1 - open / u : 1)
     const half = snap(Math.sqrt(Math.max(0, r * r - y * y)), u)
-    ctx.fillRect(snap(cx, u) - half, py, half * 2, u)
+    ctx.fillRect(snap(cx, u) - half, snap(cy + y, u), half * 2, u)
   }
 }
 function dawnBack(s: Scene) {
-  const { ctx, W, H, u, ink, dark, day } = s,
+  const { ctx, W, H, u, ink, dark } = s,
     R = snap(Math.min(W * 0.46, H * 0.36), u),
-    arc = Math.sin(Math.min(1, Math.max(0, day)) * Math.PI),
     land = snap(H * 0.78, u)
-  // the sky: bands that get wider and warmer towards the ground
-  let y = 0
-  for (let i = 0; y < H; i++) {
-    const gap = Math.max(u * 2, u * (22 - i)),
-      f = Math.min(1, y / land)
+  return () => {
+    const arc = Math.sin(Math.min(1, Math.max(0, s.day)) * Math.PI)
+    // the sky: bands that get wider and warmer towards the ground, and a slow light that comes up through them
     ctx.fillStyle = ink.p3
-    ctx.globalAlpha = (dark ? 0.75 : 0.5) * (0.15 + f * 0.85)
-    ctx.fillRect(0, y, W, u * Math.min(3, 1 + Math.floor(i / 8)))
-    y += gap
+    let y = 0
+    for (let i = 0; y < H; i++) {
+      const f = Math.min(1, y / land)
+      ctx.globalAlpha =
+        (dark ? 0.75 : 0.5) * (0.15 + f * 0.85) * (0.78 + 0.32 * Math.sin((y / H) * 7 + s.t * 0.3))
+      ctx.fillRect(0, y, W, u * Math.min(3, 1 + Math.floor(i / 8)))
+      y += Math.max(u * 2, u * (22 - i))
+    }
+    sun(s, W * (W < 720 ? 0.5 : 0.66), land - R * 0.1 - arc * H * 0.28, R, dark ? 0.3 : 0.27)
   }
-  ctx.globalAlpha = dark ? 0.3 : 0.27
-  sun(s, W * (W < 720 ? 0.5 : 0.66), land - R * 0.1 - arc * H * 0.28, R, u, ink.p1, land + R)
 }
 function dawnBanner(s: Scene, clear: (x: number) => number) {
   const { ctx, W, H, ink } = s,
@@ -393,16 +510,26 @@ function dawnBanner(s: Scene, clear: (x: number) => number) {
   }
 }
 
-/** The background of a theme. The box is already empty. */
-export function paintBack(id: LookId, s: Scene) {
-  s.ctx.save()
-  if (id === 'contour') contourBack(s)
-  else if (id === 'stitch') stitchBack(s)
-  else if (id === 'draft') draftBack(s)
-  else if (id === 'rain') rainBack(s)
-  else if (id === 'dawn') dawnBack(s)
-  else dotsBack(s)
-  s.ctx.restore()
+/** The background of a theme, made ready for this box. Call the result to draw it as it is at `s.t` and `s.day`; the
+    box must be empty then. */
+export function backOf(id: LookId, s: Scene): () => void {
+  const draw =
+    id === 'contour'
+      ? contourBack(s)
+      : id === 'stitch'
+        ? stitchBack(s)
+        : id === 'draft'
+          ? draftBack(s)
+          : id === 'rain'
+            ? rainBack(s)
+            : id === 'dawn'
+              ? dawnBack(s)
+              : () => dotsBack(s)
+  return () => {
+    s.ctx.save()
+    draw()
+    s.ctx.restore()
+  }
 }
 /** The header banner of a theme. `clear`: how strong it may be at x (0 to 1), so words on it stay readable. */
 export function paintBanner(id: LookId, s: Scene, clear: (x: number) => number) {
@@ -415,5 +542,3 @@ export function paintBanner(id: LookId, s: Scene, clear: (x: number) => number) 
   else dotsBanner(s, clear)
   s.ctx.restore()
 }
-/** Does this background move? */
-export const moves = (id: LookId) => id === 'doneby' || id === 'rain'

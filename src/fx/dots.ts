@@ -1,11 +1,11 @@
 // The background of the whole app and the banner in the top bar, in the theme that is on (core/looks.ts). The original
 // theme is a slow wave of dots, strongest behind the done-by time and quiet everywhere else, with a ripple on a tap or
-// a swipe. Rain falls; the others stand still, and are only drawn again when something changes.
+// a swipe. The others move in their own way (fx/lookArt.ts). The banner never moves.
 // Respects doneby's own reduced-motion setting (S.RM / html.calm) and stops while the page is hidden.
 import type { LookId } from '../core/looks'
 import { S } from '../core/state'
 import { $ } from '../core/util'
-import { dotWave, moves, paintBack, paintBanner, pixel, type Ink, type Scene } from './lookArt'
+import { backOf, dotWave, paintBanner, pixel, type Ink, type Scene } from './lookArt'
 
 interface Ripple {
   x: number
@@ -21,8 +21,8 @@ const RIPPLE_MS = 1050
 const MAX_RIPPLES = 8
 /** Dots away from the big time: there, but never in the way of words. */
 const QUIET = 0.4
-/** Redraw at most this often (ms): a slow wave needs no more, and a phone's battery lasts longer. */
-const FRAME = { doneby: 33, rain: 60 } as Record<LookId, number>
+/** Redraw at most this often (ms): slow things need no more, and a phone's battery lasts longer. */
+const FRAME: Record<LookId, number> = { doneby: 50, rain: 60, contour: 100, stitch: 66, draft: 66, dawn: 80 }
 
 let emitRipple: ((clientX?: number, clientY?: number, strength?: number) => void) | null = null
 
@@ -118,10 +118,12 @@ export function startDots() {
     hero = $('hero')
   let s: Scene | null = null,
     look: LookId = 'doneby',
+    paint: (() => void) | null = null,
     px = -999,
     py = -999,
     act = 0,
     raf = 0,
+    wait = 0,
     inside = false,
     phase = 2,
     lastFrame = 0,
@@ -130,12 +132,12 @@ export function startDots() {
   const ripples: Ripple[] = []
 
   const isCalm = () => S.RM || document.documentElement.classList.contains('calm')
-  const canRun = () => moves(look) && !isCalm() && !document.hidden && !!s && cv.offsetWidth > 0
+  const canRun = () => !isCalm() && !document.hidden && !!s && cv.offsetWidth > 0
 
   const stop = () => {
-    if (!raf) return
+    clearTimeout(wait)
     cancelAnimationFrame(raf)
-    raf = 0
+    raf = wait = 0
     lastFrame = 0
   }
 
@@ -195,18 +197,24 @@ export function startDots() {
     s.ctx.clearRect(0, 0, s.W, s.H)
     s.t = phase
     s.day = drawnDay = dayPart()
-    paintBack(look, s)
+    paint?.()
   }
 
   const loop = (t: number) => {
     if (!canRun()) {
-      raf = 0
-      lastFrame = 0
+      stop()
       return
     }
-    raf = requestAnimationFrame(loop)
-    if (lastFrame && t - lastFrame < FRAME[look]) return
-    const dt = lastFrame ? Math.min(0.09, Math.max(0, (t - lastFrame) / 1000)) : 0.016
+    // sleep until the next picture is due instead of waking for every frame of the screen
+    raf = 0
+    wait = window.setTimeout(
+      () => {
+        wait = 0
+        raf = requestAnimationFrame(loop)
+      },
+      (ripples.length || act ? 33 : FRAME[look]) - 10,
+    )
+    const dt = lastFrame ? Math.min(0.15, Math.max(0, (t - lastFrame) / 1000)) : 0.016
     lastFrame = t
     phase += dt * (look === 'doneby' ? 1.15 : 1)
     act = inside ? Math.min(1, act + dt * 4.5) : act > 0.005 ? Math.max(0, act - dt * 2.8) : 0
@@ -214,7 +222,7 @@ export function startDots() {
   }
   const syncLoop = () => {
     if (canRun()) {
-      if (!raf) {
+      if (!raf && !wait) {
         lastFrame = 0
         raf = requestAnimationFrame(loop)
       }
@@ -225,6 +233,7 @@ export function startDots() {
   const reset = () => {
     look = lookAt(cv)
     s = sceneOn(cv, cv.offsetWidth, cv.offsetHeight, pixel(cv.offsetWidth))
+    paint = s && look !== 'doneby' ? backOf(look, s) : null
     stop()
     draw(false)
     syncLoop()
@@ -284,7 +293,7 @@ export function startDots() {
   )
 
   document.addEventListener('visibilitychange', syncLoop)
-  // the sun moves with the clock
+  // the sun moves with the clock, also when the animations are reduced
   setInterval(() => {
     if (look === 'dawn' && !document.hidden && Math.abs(dayPart() - drawnDay) > 0.009) draw(false)
   }, 60_000)
