@@ -1,6 +1,6 @@
 // Writes the history record (events.ts) from what the app saves: every save of a day is compared with the day as it was
 // saved before, and every change of the timer with the timer before. So no button can forget to write its event.
-import { addEvent, eventsNow, type EventData, type NewEvent } from './events'
+import { addEvent, eventsNow, sessionsFrom, type EventData, type NewEvent, type Session } from './events'
 import { moduleIdOf } from './modules'
 import { isRepCard, totalMinutes } from './reps'
 import { S } from './state'
@@ -117,6 +117,21 @@ export function dayEvents(was: Day | null, now: Day): NewEvent[] {
   return out
 }
 
+/** Well past its length: did it really take that long? Nobody knows until the person says so. */
+export const RAN_OVER = (real: number, plan: number) => real - plan >= 5 && real > plan * 1.4
+/** The measured and planned minutes of a task, or null when it was never timed. */
+export function measured(date: string, itemId: string) {
+  const rows = sessionsFrom(eventsNow(date, date)).filter(r => r.itemId === itemId)
+  if (!rows.length) return null
+  const sum = (f: (r: Session) => number) => Math.round(rows.reduce((s, r) => s + f(r), 0))
+  return { real: sum(r => r.minutes), plan: sum(r => r.planned || 0) }
+}
+function overran(e: NewEvent) {
+  if (e.data?.kind === 'open' || e.data?.kind === 'fill') return false
+  const m = measured(e.date, e.itemId!)
+  return !!m && m.plan > 0 && RAN_OVER(m.real, m.plan)
+}
+
 export function recordDay(was: Day | null, now: Day) {
   const list = dayEvents(was, now)
   if (!list.length) return
@@ -127,7 +142,8 @@ export function recordDay(was: Day | null, now: Day) {
       .map(e => e.itemId),
   )
   for (const e of list)
-    if (!(e.type === 'corrected' && e.data?.source === 'import' && timed.has(e.itemId))) addEvent(e)
+    if (e.type === 'finished' && overran(e)) addEvent({ ...e, data: { ...e.data, trust: 'unsure' } })
+    else if (!(e.type === 'corrected' && e.data?.source === 'import' && timed.has(e.itemId))) addEvent(e)
 }
 
 // ---- the timer ----

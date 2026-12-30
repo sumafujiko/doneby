@@ -62,6 +62,7 @@ The one format for moving data in and out of doneby: AI plans, exported days, ac
 | `wake` | When the user really got up. |
 | `bed` | Bedtime. |
 | `gap` | Minutes of break between tasks, 0 to 120. Default 5. |
+| `blocks` | Parts of the day: `[{ "name": "Must-dos", "role": "must", "by": "18:00" }]`. `role` is `must`, `work` or `free`. The big done-by counts the must-dos; free time is never late. |
 | `guessed` | Names of fields in `plan` the AI guessed, e.g. `["bed"]`. |
 | `app` | Written by exports: the day's notes, coffee and exact times. Leave it as it is. |
 
@@ -76,6 +77,8 @@ understood as after midnight by itself.
 | `name` | The task's name. Needed if there is no `module`. |
 | `minutes` | Length, 1 to 600. With `reps`, the length of **one** set. |
 | `type` | `timer` (default), `tick`, `sets` or `counter`. |
+| `kind` | `clock`: a fixed length. `open`: takes what it takes (a shower, a meal), never late. `fill`: takes the time up to the next fixed task, or until bed. Left out: as the activity says. |
+| `block` | Name of the part of the day it is in, from `plan.blocks`. |
 | `start` | A fixed start time. Only for things that must happen then. |
 | `reps`, `rest` | Number of sets, 1 to 20, and minutes of rest between them. `reps: 0` means no sets. |
 | `goal`, `unit` | For a counter: `60`, `"cards"`. |
@@ -92,6 +95,7 @@ understood as after midnight by itself.
 | `id` | Written by exports. **Keep it** when changing an exported plan: it is how ticks are matched. |
 | `status`, `setsDone`, `count` | What was done: `todo`, `done` or `dropped`; sets finished; the counter. |
 | `doneAt` | On a done task: roughly when it was finished, `"08:20"`. `start` is then when it began. |
+| `parent` | Written by exports: `id` of the task it was done during (brushing teeth during a shower). |
 | `app` | The app's own bookkeeping (exact times, shape). Leave it as it is. |
 
 A task without `module` whose `name` is exactly an activity's name becomes that activity.

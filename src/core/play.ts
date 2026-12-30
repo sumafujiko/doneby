@@ -72,6 +72,17 @@ export function makeRepRest(date: string, it: Item, restMinutes: number, now = D
   }
 }
 
+/** The break between two focus rounds of the same task. */
+export const makeRoundRest = (date: string, it: Item, minutes: number, now = Date.now()): RestState => ({
+  date,
+  kind: 'rep',
+  itemId: it.id,
+  minutes,
+  startedAt: now,
+  warned: false,
+  rang: false,
+})
+
 /**
  * Decide whether finishing a card should open a card-break countdown before the next card.
  * Returns null when there is no next card or when the break length is 0.

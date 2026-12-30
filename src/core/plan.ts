@@ -5,12 +5,25 @@ import { DEF } from './content'
 import { S } from './state'
 import { langId } from './i18n'
 import { txt } from './texts'
-import { OPEN_MINUTES, fillLen, mustOf, roleOf, type FillEnd, type FillOpts, type Flow } from './kind'
+import {
+  OPEN_MINUTES,
+  breaksLeft,
+  countsUp,
+  fillLen,
+  mustOf,
+  roleOf,
+  roundsOf,
+  type FillEnd,
+  type FillOpts,
+  type Flow,
+} from './kind'
+import { pomoLens } from './pomodoro'
 import { usualOf } from './learn'
 import { builtinKind, moduleIdOf } from './modules'
 import { atDate, pad, today, timeOn } from './time'
 import { dayKey, readJSON } from './backend'
 import { shiftDate } from './history'
+import { restRemaining } from './play'
 import { carryOver, type RollDay } from './dayroll'
 import { uid } from './util'
 import { migrate } from './migrate'
@@ -260,7 +273,26 @@ export const inRep = (it: Item) => isViewingToday() && !!S.timer && S.timer.id =
 export const dur = (it: Item) =>
   it.kind === 'fill' && it.status === 'todo' && fills.has(it.id)
     ? fills.get(it.id)!.min
-    : minutesLeft(it, rest(it), inRep(it))
+    : minutesLeft(it, rest(it), inRep(it)) + roundBreaks(it)
+
+/** The focus rounds of a task (one, unless it is a clock task longer than a round). */
+export const rounds = (it: Item) => roundsOf(it, pomoLens(S.set.pomo))
+/** Focus rounds of the task under way that are over. */
+export const roundsDone = (it: Item) => (inRep(it) && S.timer!.rounds) || 0
+/** Minutes of break between the rounds still to come, with what is left of the one going on. */
+function roundBreaks(it: Item) {
+  const r = rounds(it)
+  if (r.n < 2 || it.status !== 'todo') return 0
+  const on = S.rest?.itemId === it.id && S.rest.kind === 'rep' && isViewingToday()
+  return breaksLeft(r, roundsDone(it)) + (on ? Math.max(0, Math.ceil(restRemaining(S.rest!) / 60000)) : 0)
+}
+/** What the timer of the task under way shows, ms: counting up (open, filling), or down to the end of the round. */
+export function shownMs(it: Item) {
+  const el = S.timer && S.timer.id === tid(it) ? elapsed() : 0
+  if (countsUp(it)) return el
+  const r = rounds(it)
+  return (r.n > 1 ? Math.min(it.m, (roundsDone(it) + 1) * r.focus) : it.m) * 60000 - el
+}
 /** How much room each filling task has right now, as project() last worked it out. */
 const fills = new Map<string, { min: number; end: FillEnd }>()
 /** What a filling task has: its minutes, and what ends it. */
@@ -332,22 +364,22 @@ export function project() {
     fo = fillOpts(d)
   fills.clear()
   open.forEach((it, i) => {
-      const timed = onToday && !!c && it.id === c.id && !!S.timer && S.timer.id === tid(c)
-      if (it.kind === 'fill') {
-        const at = timed ? now - elapsed() : flowStart(it, i === 0 ? null : t, anchor, gap(), live)
-        fills.set(it.id, fillLen(flow, i, at, fo))
-      }
-      // a pinned leaf keeps its clock time (until it is the one running)
-      let start = flowStart(it, i === 0 ? null : t, anchor, gap(), live),
-        end = start + dur(it) * 60000
-      if (timed) {
-        const el = elapsed()
-        start = now - el
-        end = now + Math.max(0, dur(it) * 60000 - el)
-      }
-      out[it.id] = start
-      t = end
-    })
+    const timed = onToday && !!c && it.id === c.id && !!S.timer && S.timer.id === tid(c)
+    if (it.kind === 'fill') {
+      const at = timed ? now - elapsed() : flowStart(it, i === 0 ? null : t, anchor, gap(), live)
+      fills.set(it.id, fillLen(flow, i, at, fo))
+    }
+    // a pinned leaf keeps its clock time (until it is the one running)
+    let start = flowStart(it, i === 0 ? null : t, anchor, gap(), live),
+      end = start + dur(it) * 60000
+    if (timed) {
+      const el = elapsed()
+      start = now - el
+      end = now + Math.max(0, dur(it) * 60000 - el)
+    }
+    out[it.id] = start
+    t = end
+  })
   return { map: out, end: live ? Math.max(t, anchor) : t }
 }
 
@@ -498,4 +530,20 @@ export function dayFree(): FreeTime & { wakeMs: number; bedMs: number } {
       wokeOf(d) || S.set.wakeTime ? bounds.wakeMs : Math.max(bounds.wakeMs, d.planStart ?? dayAnchor(d, now)),
     from = isViewingToday() ? Math.max(bounds.wakeMs, now) : up
   return { ...freeWindows(busy, from, bounds.bedMs, free), wakeMs: bounds.wakeMs, bedMs: bounds.bedMs }
+}
+
+/** How far off the finish time may be, minutes: from how much the open tasks still to come vary. 0: nothing is open. */
+export function fuzz(p = project()): number {
+  const d = D()
+  const open = mustOf(
+    d.items.filter(i => i.status === 'todo' && !i.draft && p.map[i.id] !== undefined),
+    d.blocks,
+  ).filter(i => i.kind === 'open')
+  if (!open.length) return 0
+  const sum = open.reduce((s, i) => {
+    const u = usualOf(moduleIdOf(i)),
+      off = u && u.times.length > 2 ? Math.max(1, u.spread) : (u?.usual ?? i.m) * 0.4
+    return s + off * off
+  }, 0)
+  return Math.max(1, Math.round(Math.sqrt(sum)))
 }

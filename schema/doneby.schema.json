@@ -203,6 +203,11 @@
         "builtin": {
           "const": true,
           "description": "Written by exports for activities that ship with the app. Never imported."
+        },
+        "kind": {
+          "type": ["string", "null"],
+          "enum": ["clock", "open", "fill", null],
+          "description": "clock: fixed length. open: takes what it takes, never late. fill: takes the time up to the next fixed task, or until bed."
         }
       }
     },
@@ -366,6 +371,19 @@
         "app": {
           "type": "object",
           "description": "The app's own bookkeeping. Leave it as it is."
+        },
+        "kind": {
+          "type": ["string", "null"],
+          "enum": ["clock", "open", "fill", null],
+          "description": "clock: fixed length. open: takes what it takes, never late. fill: takes the time up to the next fixed task, or until bed."
+        },
+        "block": {
+          "type": ["string", "null"],
+          "description": "Name of the part of the day it is in, from plan.blocks."
+        },
+        "parent": {
+          "type": ["string", "null"],
+          "description": "Written by exports: id of the task this small one was done during."
         }
       },
       "description": "A field left out keeps its value when the plan changes a day that has tasks; null clears it."
@@ -414,6 +432,26 @@
         "app": {
           "type": "object",
           "description": "Notes, coffee and the app's own bookkeeping of an exported day."
+        },
+        "blocks": {
+          "type": ["array", "null"],
+          "description": "Named parts of the day, each with its own done-by.",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "role": {
+                "enum": ["must", "work", "free"],
+                "description": "free time is never late and never moves the big done-by time"
+              },
+              "by": {
+                "$ref": "#/$defs/clock"
+              }
+            }
+          }
         }
       }
     },

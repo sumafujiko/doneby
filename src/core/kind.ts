@@ -4,13 +4,33 @@
 //   fill:  takes what is left until the next fixed task or done-by. It shrinks when things run late.
 // A task without a kind works as tasks always did. Pure, no DOM.
 import type { TimeKind } from './format'
+import type { PomoLens } from './pomodoro'
+import { isRepCard } from './reps.ts'
 import type { Block, Day, Item } from './types'
 
 export const KINDS: TimeKind[] = ['clock', 'open', 'fill']
 /** Minutes for an open task nobody knows anything about. */
 export const OPEN_MINUTES = 15
 /** The timer counts up, and running long is never "late". */
-export const countsUp = (it: Pick<Item, 'kind'>) => it.kind === 'open' || it.kind === 'fill'
+export const countsUp = (it: Pick<Item, 'kind' | 'reps'>) =>
+  (it.kind === 'open' || it.kind === 'fill') && !it.reps
+
+/** The focus rounds of a clock task: how many, how long, and the break after round k (from 1). */
+export interface Rounds {
+  n: number
+  focus: number
+  breakAfter: (k: number) => number
+}
+export function roundsOf(it: Pick<Item, 'kind' | 'reps' | 'k' | 'm'>, lens: PomoLens): Rounds {
+  const n = it.kind === 'clock' && !isRepCard(it as Item) ? Math.max(1, Math.ceil(it.m / lens.focus)) : 1
+  return { n, focus: lens.focus, breakAfter: k => (k % lens.every ? lens.short : lens.long) }
+}
+/** Minutes of break still to come once `done` rounds are over (the break after the last of them has begun). */
+export function breaksLeft(r: Rounds, done: number) {
+  let m = 0
+  for (let k = done + 1; k < r.n; k++) m += r.breakAfter(k)
+  return m
+}
 
 const MIN = 60000
 export interface Flow {
@@ -96,8 +116,13 @@ export function cleanBlocks(x: unknown): Block[] | undefined {
 }
 export function guessRole(name: string): Block['role'] {
   const s = name.toLowerCase()
-  if (/free|frei|leisure|\bfun\b|\brelax|chill|wind ?down|entspann|自由|空き|余暇|リラックス|趣味/.test(s)) return 'free'
-  if (/^\W*(work|office|job|shift|school|class|uni|arbeit|büro|schule|schicht|仕事|勤務|学校|授業|バイト)/.test(s))
+  if (/free|frei|leisure|\bfun\b|\brelax|chill|wind ?down|entspann|自由|空き|余暇|リラックス|趣味/.test(s))
+    return 'free'
+  if (
+    /^\W*(work|office|job|shift|school|class|uni|arbeit|büro|schule|schicht|仕事|勤務|学校|授業|バイト)/.test(
+      s,
+    )
+  )
     return 'work'
   return 'must'
 }

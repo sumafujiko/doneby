@@ -1,6 +1,9 @@
 // Power-user editing in the list sidebar (edit mode): a quick-add line ("gym 45m 9:00 big" + Enter) and an inline
 // editor for the selected leaf (name, pinned start, length, size, reps, remove), instead of pop-up sheets. Every
 // change saves and redraws the tree straight away.
+import { KINDS, guessRole } from '../../core/kind'
+import { setKind } from '../../core/plan'
+import type { TimeKind } from '../../core/format'
 import { clockAttrs } from '../clock'
 import { findModule, moduleIdOf } from '../../core/modules'
 import { groupByDrop } from '../../core/groups'
@@ -26,7 +29,6 @@ import { tx } from '../settings/lang'
 import { leafRarity } from '../themes/rarity'
 import { addChoices, addTemplate, openAdd } from '../sheets/add'
 import { openDur, shake } from '../sheets/sheet'
-import { pomoForLabel, pomodoroFor } from '../pomodoro/pomodoro'
 import { finishRead, stopTimer } from '../spine/actions'
 
 const LENS = [5, 10, 15, 30, 45, 60, 90, 120, 240, 480]
@@ -222,6 +224,20 @@ function drawDone(e: HTMLElement, it: Item) {
   bindRar(e, it, done)
 }
 
+const KIND_NAMES: Record<TimeKind, string> = {
+  clock: 'fixed length',
+  open: 'takes what it takes',
+  fill: 'fills the gap',
+}
+/** The day's own parts, and the usual three to start from. */
+const partNames = () => [
+  ...new Set([
+    ...(D().blocks || []).map(b => b.name),
+    ...(D().blocks?.length ? [] : [tx('Work'), tx('Must-dos')]),
+    ...(D().blocks?.some(b => b.role === 'free') ? [] : [tx('Free time')]),
+  ]),
+]
+
 function draw() {
   const it = find(),
     e = document.getElementById('ple')
@@ -264,6 +280,7 @@ function draw() {
     tx('min') +
     '</span></div>' +
     chips('pleL', LENS, it.m, (v: number) => (v < 60 ? v + 'm' : v / 60 + 'h')) +
+    chips('pleK', KINDS, it.kind || 'clock', (v: TimeKind) => tx(KIND_NAMES[v])) +
     '<div class="ple-l">' +
     tx('add or remove') +
     '</div>' +
@@ -279,9 +296,7 @@ function draw() {
     (shows(it, 'details')
       ? '<div class="ple-l">' + tx('details') + '</div><div class="flds">' + fieldsHTML(it) + '</div>'
       : '') +
-    '<div class="ple-b"><button id="plePomo">▶ ' +
-    pomoForLabel() +
-    '</button><button id="pleDel">' +
+    '<div class="ple-b"><button id="pleDel">' +
     tx('remove') +
     '</button></div>' +
     '<details class="ple-more"' +
@@ -301,6 +316,10 @@ function draw() {
       (v: Size) => tx(SIZES.find(s => s[0] === v)![1]),
     ) +
     rarChips(it) +
+    '<div class="ple-l">' +
+    tx('part of the day') +
+    '</div>' +
+    chips('pleB', ['', ...partNames()], it.block || '', (v: string) => esc(v || tx('none'))) +
     '<div class="ple-b"><button id="pleGp" aria-label="' +
     tx('Group with the task before') +
     '">' +
@@ -357,6 +376,31 @@ function draw() {
         done()
       }),
   )
+  e.querySelectorAll<HTMLButtonElement>('#pleK button').forEach(
+    b =>
+      (b.onclick = () => {
+        if (b.dataset.v !== 'clock' && isRep(it))
+          return why(tx('a task with sets has a fixed length'), 'pleK')
+        setKind(it, b.dataset.v as TimeKind)
+        done()
+        draw()
+      }),
+  )
+  e.querySelectorAll<HTMLButtonElement>('#pleB button').forEach(
+    b =>
+      (b.onclick = () => {
+        const name = b.dataset.v!
+        if (!name) delete it.block
+        else {
+          it.block = name
+          const d = D()
+          d.blocks ||= []
+          if (!d.blocks.some(x => x.name === name)) d.blocks.push({ name, role: guessRole(name) })
+        }
+        done()
+        draw()
+      }),
+  )
   e.querySelectorAll<HTMLButtonElement>('#pleW button').forEach(
     b =>
       (b.onclick = () => {
@@ -402,7 +446,6 @@ function draw() {
     const n = near(1)
     if (n && groupByDrop(D().items, n.id, it.id).ok) done()
   }
-  $('plePomo').onclick = () => pomodoroFor(it)
   $('pleMore').onclick = () => openDur(it)
   // a module: this leaf's template, with details to track (book, sets, links), its default length and size
   $('pleMod').onclick = () => {

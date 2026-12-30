@@ -18,6 +18,8 @@ import {
   title,
 } from '../../core/plan'
 import { S } from '../../core/state'
+import { openExtras } from '../now/overrun'
+import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
 import { save, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
@@ -29,7 +31,6 @@ import { render } from '../render'
 import { bindTiming, soloText, timingHTML } from '../timing'
 import { bindFields, fieldsHTML } from '../fields'
 import { bindParts, counterHTML, partsHTML, shows } from '../parts'
-import { pomoForLabel, pomodoroFor } from '../pomodoro/pomodoro'
 import {
   fieldsFor,
   moduleIdOf,
@@ -338,7 +339,6 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '<div class="opts"><button class="p" id="cx">' +
     tx('Done') +
     '</button>' +
-    (it.status === 'todo' ? '<button id="ePomo">▶ ' + pomoForLabel() + '</button>' : '') +
     '<button id="eEditMod">' +
     tx('Edit activity') +
     '<small>' +
@@ -473,12 +473,6 @@ function bindDurControls(it: Item, sv: () => void) {
     sv()
     saveItemAsModule(it)
   }
-  if ($('ePomo'))
-    $('ePomo').onclick = () => {
-      sv()
-      closeSheet()
-      pomodoroFor(it)
-    }
   $('cxTop').onclick = () => $('cx').click()
   $('cx').onclick = () => {
     sv()
@@ -669,9 +663,10 @@ export function openLeaf(it: Item) {
         tx('or swipe the task sideways') +
         '</small></button><button id="lfE">' +
         tx('Change this task') +
-        '</button><button id="lfP">▶ ' +
-        pomoForLabel() +
         '</button>'
+      : '') +
+    (!past && !it.parent && (done || at)
+      ? '<button id="lfX">+ ' + tx('Did something else during it') + '</button>'
       : '') +
     '<button id="cx">' +
     tx('Close') +
@@ -686,9 +681,15 @@ export function openLeaf(it: Item) {
       }
   }
   act('lfU', () => undo(it))
-  act('lfP', () => pomodoroFor(it))
   act('lfL', () => $('plist').hidden && $('lvB').click())
-  act('lfD', () => (isR ? repDone(it) : markDone(it)))
+  act('lfD', () => {
+    const snap = snapshotForUndo(it)
+    if (isR) repDone(it)
+    else markDone(it)
+    showPlayDoneUndo(it, snap)
+  })
+  const x = document.getElementById('lfX')
+  if (x) x.onclick = () => openExtras(it)
   const e = document.getElementById('lfE')
   if (e) e.onclick = () => openDur(it)
   $('cx').onclick = closeSheet

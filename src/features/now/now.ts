@@ -8,6 +8,9 @@ import {
   cur,
   elapsed,
   inRep,
+  rounds,
+  roundsDone,
+  shownMs,
   info,
   isPlay,
   isRep,
@@ -20,9 +23,12 @@ import {
   finish,
 } from '../../core/plan'
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
+import { countsUp } from '../../core/kind'
+import { gapsOf } from '../../core/events'
+import { daySessions } from '../../core/learn'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
-import { hm, pad } from '../../core/time'
+import { hm, hmin, pad } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { unlockAudio } from '../../fx/sound'
 import { PX_CHECK } from '../../fx/icons'
@@ -48,7 +54,6 @@ import {
   requestNotificationPermissionOnce,
   syncTabTitle,
 } from './alerts'
-import { pomoForLabel, pomodoroFor } from '../pomodoro/pomodoro'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo } from './undoDone'
@@ -147,6 +152,10 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     '|' +
     c.m +
     '|' +
+    (c.kind || '') +
+    ':' +
+    roundsDone(c) +
+    '|' +
     (c.shrunk ? 1 : 0) +
     '|' +
     i0(c) +
@@ -209,11 +218,14 @@ function renderPlayCompleted(el: HTMLElement, d: Day) {
     plannedEndMs: d.plannedEnd,
   })
   const finishTime = hm(sum.finishMs)
+  const side = gapsOf(daySessions(d.date)).sidetracked
   const taskWord = tx(sum.doneCount === 1 ? 'task' : 'tasks')
   const subline =
     tx(sum.doneCount === 1 ? 'Your planned task is finished' : 'All {n} planned tasks finished', {
       n: sum.doneCount,
-    }) + (sum.droppedCount > 0 ? ' · ' + tx('{n} skipped', { n: sum.droppedCount }) : '')
+    }) +
+    (side >= 5 ? ' · ' + tx('sidetracked {t}', { t: hmin(side) }) : '') +
+    (sum.droppedCount > 0 ? ' · ' + tx('{n} skipped', { n: sum.droppedCount }) : '')
   const targetLabel = tx(
     sum.targetKind === 'bedtime' ? 'bedtime' : sum.targetKind === 'planned' ? 'planned' : 'progress',
   )
@@ -316,15 +328,17 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     rRem = restRemaining(r),
     over = isRestOver(r),
     pct = restPct(r, rRem),
-    rn = c.reps || 0,
-    rd = repsDoneOf(c)
+    rn = c.reps || rounds(c).n,
+    rd = c.reps ? repsDoneOf(c) : roundsDone(c)
   const bDef = r.kind === 'break' ? breakDef(r.breakKind) : null
   const nextLbl =
-    r.kind === 'rep' ? tx('NEXT: SET {n}/{m}', { n: Math.min(rd + 1, rn), m: rn }) : tx('NEXT UP')
+    r.kind === 'rep'
+      ? tx(c.reps ? 'NEXT: SET {n}/{m}' : 'NEXT: ROUND {n}/{m}', { n: Math.min(rd + 1, rn), m: rn })
+      : tx('NEXT UP')
   const goLbl =
     '▶ ' +
     (r.kind === 'rep'
-      ? tx('Start set {n}', { n: Math.min(rd + 1, rn) })
+      ? tx(c.reps ? 'Start set {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
       : tx('Start {name}', { name: esc(i.t) }))
   const restTitle = tx(r.kind === 'rep' ? 'Rest' : bDef?.name || 'Break').toUpperCase()
   // the rest is one compact line too, like the NOW line: kind, what's next, countdown, Go and Skip
@@ -335,14 +349,18 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
       '"><span class="crn"></span><span class="kind">&gt; ' +
       (over ? tx('READY') : restTitle) +
       '</span><b class="mt">' +
-      (r.kind === 'rep' ? tx('set {n}/{m}', { n: Math.min(rd + 1, rn), m: rn }) : tx('next:') + ' ') +
+      (r.kind === 'rep'
+        ? tx(c.reps ? 'set {n}/{m}' : 'round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn })
+        : tx('next:') + ' ') +
       (r.kind === 'rep' ? '' : (c.ic ? esc(c.ic) + ' ' : '') + esc(i.t)) +
       '</b><span class="clock" id="rclock">' +
       fmt(rRem) +
       '</span><button class="p" id="rGo" aria-label="' +
       goLbl.replace('▶ ', '') +
       '">▶ ' +
-      (r.kind === 'rep' ? tx('Start set {n}', { n: Math.min(rd + 1, rn) }) : tx('Start')) +
+      (r.kind === 'rep'
+        ? tx(c.reps ? 'Start set {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
+        : tx('Start')) +
       '</button>' +
       (over
         ? ''
@@ -383,7 +401,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     (over
       ? tx('Rest is over. Start when you’re ready.')
       : r.kind === 'rep'
-        ? tx('{n} min rest between sets', { n: r.minutes })
+        ? tx(c.reps ? '{n} min rest between sets' : '{n} min break between rounds', { n: r.minutes })
         : (bDef && r.breakKind && r.breakKind !== 'break' ? tx(bDef.prompt) + ' · ' : '') +
           tx('{n} min break before this task', { n: r.minutes })) +
     '</p></div>' +
@@ -428,7 +446,8 @@ function renderMiniNow(
     hasC = hasChecks(c),
     tp = typeOf(c),
     isCnt = tp === 'counter',
-    isTick = tp === 'tick',
+    isTick = tp === 'tick' && !countsUp(c),
+    rn = rounds(c).n,
     cnt = isCnt ? counterOf(c) : null
   el.innerHTML =
     '<div class="card nowc mini' +
@@ -439,11 +458,13 @@ function renderMiniNow(
     t('nowRoot').toUpperCase() +
     (isR
       ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps
-      : isCnt && cnt
-        ? ' · ' + cnt.count + '/' + cnt.goal + (cnt.unit ? ' ' + esc(cnt.unit) : '')
-        : hasC
-          ? ' · ' + checksDone(c) + '/' + c.checks!.length
-          : '') +
+      : rn > 1
+        ? ' · ' + (roundsDone(c) + 1) + '/' + rn
+        : isCnt && cnt
+          ? ' · ' + cnt.count + '/' + cnt.goal + (cnt.unit ? ' ' + esc(cnt.unit) : '')
+          : hasC
+            ? ' · ' + checksDone(c) + '/' + c.checks!.length
+            : '') +
     '</span><b class="mt">' +
     (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
     esc(i.t) +
@@ -599,7 +620,8 @@ function renderFullNow(
     hasC = hasChecks(c),
     tp = typeOf(c),
     isCnt = tp === 'counter',
-    isTick = tp === 'tick',
+    isTick = tp === 'tick' && !countsUp(c),
+    rounds_ = rounds(c).n,
     play = isPlay(),
     rn = c.reps || 0,
     rd = repsDoneOf(c)
@@ -618,11 +640,13 @@ function renderFullNow(
     t('nowRoot').toUpperCase() +
     (isR
       ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps
-      : isCnt
-        ? ' · ' + counterOf(c).count + '/' + counterOf(c).goal
-        : hasC
-          ? ' · ' + checksDone(c) + '/' + c.checks!.length
-          : '') +
+      : rounds_ > 1
+        ? ' · ' + tx('round {n} of {m}', { n: roundsDone(c) + 1, m: rounds_ })
+        : isCnt
+          ? ' · ' + counterOf(c).count + '/' + counterOf(c).goal
+          : hasC
+            ? ' · ' + checksDone(c) + '/' + c.checks!.length
+            : '') +
     ' <span class="tbadge tb-' +
     tp +
     '">' +
@@ -655,9 +679,7 @@ function renderFullNow(
     '</p>' +
     (isR ? repBarHTML(c) : isCnt ? nowCounterHTML(c) : hasC ? nowChecksHTML(c) : '') +
     kit(c) +
-    '<button type="button" class="npomo" id="nPomo">▶ ' +
-    pomoForLabel() +
-    '</button></div><div class="nr">' +
+    '</div><div class="nr">' +
     '<div class="ringbox" id="rb"><svg viewBox="0 0 220 220" id="ticks">' +
     DIAL_TICKS_SVG +
     '<path class="hv" id="hv" d="M104 -2 L116 -2 L110 9 Z"/></svg><div class="tip" id="tip"></div>' +
@@ -666,6 +688,7 @@ function renderFullNow(
     '</div><div class="adj"><button id="minus" aria-label="' +
     tx('5 minutes less') +
     '">−5</button>' +
+    (countsUp(c) ? '~' : '') +
     tx('{n} min', { n: c.m }) +
     '<button id="plus" aria-label="' +
     tx('5 minutes more') +
@@ -720,9 +743,8 @@ function renderFullNow(
   if ($('nowT')) $('nowT').onclick = toggleNow
   if ($('pEdit')) $('pEdit').onclick = () => setMode('edit')
   if ($('pAdd')) $('pAdd').onclick = () => openAdd(spontaneousAfterId(D().items, c.id))
-  $('nPomo').onclick = () => pomodoroFor(c)
   bindRing(c)
-  setTicks(rem)
+  setTicks(countsUp(c) ? c.m * 60000 : rem)
   $('skip').onclick = openSkip
   $('tbtn').onclick = toggleTimer
   $('minus').onclick = () => {
@@ -832,7 +854,7 @@ export function renderNow() {
   if (resting && S.rest) return renderRestCard(el, c, S.rest)
   const own = !!(S.timer && S.timer.id === tid(c)),
     running = own && !!S.timer!.run,
-    rem = c.m * 60000 - (own ? elapsed() : 0),
+    rem = shownMs(c),
     doneLbl = isRep(c) && repsDoneOf(c) + 1 < (c.reps || 0) ? t('setDoneBtn') : t('doneBtn')
   if (!full()) renderMiniNow(el, c, rem, own, running, doneLbl)
   else renderFullNow(el, c, rem, own, running, doneLbl)

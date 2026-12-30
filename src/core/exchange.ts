@@ -20,11 +20,13 @@ import {
   cur,
   dayAnchor,
   draftDate,
+  dur,
   fillOpts,
   flowsFromNow,
   isRep,
   liveDay,
   rest,
+  rounds,
   title,
   viewDate,
 } from './plan'
@@ -43,7 +45,7 @@ import {
   writeTimer,
 } from './store'
 import { chronoOrder, flowStart, flowStarts } from './timeline'
-import { fillLen, mustOf } from './kind'
+import { breaksLeft, fillLen, mustOf } from './kind'
 import { daySessions } from './learn'
 import { timeOn } from './time'
 import type { Day, Item } from './types'
@@ -94,7 +96,8 @@ export function outlook(day: Day, date: string, now = Date.now()) {
     .filter(i => i.status === 'todo' && !i.draft)
     .map(i => {
       const inRep = live && !!S.timer && S.timer.id === i.id + '#' + (isRepCard(i) ? i.repsDone || 0 : 0)
-      const min = i.kind === 'fill' ? i.m : minutesLeft(i, rest(i), inRep)
+      const min =
+        i.kind === 'fill' ? i.m : live ? dur(i) : minutesLeft(i, rest(i), inRep) + breaksLeft(rounds(i), 0)
       return { id: i.id, min, gb: i.gb, at: i.at, kind: i.kind, block: i.block }
     })
   const anchor = dayAnchor({ ...day, date }, now),
@@ -102,7 +105,11 @@ export function outlook(day: Day, date: string, now = Date.now()) {
     fromNow = flowsFromNow({ ...day, date }),
     order = chronoOrder(
       open.map(o => (o.kind === 'fill' ? { ...o, min: 0 } : o)),
-      anchor, gap, !!running, fromNow)
+      anchor,
+      gap,
+      !!running,
+      fromNow,
+    )
   const list = order.map(id => open.find(o => o.id === id)!)
   const lens: Record<string, number> = {}
   let { map, end } = flowStarts(list, anchor, gap, fromNow)

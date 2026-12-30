@@ -264,4 +264,6 @@ export interface Timer {
   run: number | null
   rang: boolean
   warned?: boolean
+  /** focus rounds finished, for a clock task longer than one (core/kind.ts roundsOf) */
+  rounds?: number
 }

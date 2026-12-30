@@ -1,6 +1,7 @@
 // Row HTML rendering for leaves on the spine, pixel icon SVGs, and segmented rep progress bars.
 import type { Item } from '../../core/types'
 import type { GroupPos } from '../../core/groups'
+import { lenText } from '../timing'
 import {
   D,
   gap,
@@ -526,7 +527,7 @@ export function rowHTML(
       it.m +
       'm' +
       (remRest > 0 ? ' <i class="rsum">(' + tx('+ rests · {n}m', { n: remRest }) + ')</i>' : '')
-    : it.m + 'm'
+    : esc(lenText(it))
   const hasC = hasChecks(it)
   const taskTp = typeOf(it)
   const isCnt = !draft && taskTp === 'counter'
@@ -671,6 +672,7 @@ export function rowHTML(
     esc(tx(rarityDef(tier).name)) +
     '</button>' +
     typeTag +
+    (firstOfBlock(it) ? '<span class="gtag btag">' + esc(it.block!) + '</span>' : '') +
     (it.group
       ? !play && gpos
         ? '<span class="gtagw"><span class="gtag">' +
@@ -746,4 +748,11 @@ export function rowHTML(
       : '') +
     '</div>'
   )
+}
+
+/** The first task of a part of the day carries its name. */
+function firstOfBlock(it: Item) {
+  if (!it.block) return false
+  const vis = D().items.filter(i => i.status !== 'dropped')
+  return vis[vis.indexOf(it) - 1]?.block !== it.block
 }

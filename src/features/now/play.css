@@ -659,4 +659,38 @@
   .snipToast button {
     flex: none;
   }
+  .snipToast.overAsk {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px;
+    width: max-content;
+  }
+  .snipToast.overAsk span {
+    white-space: normal;
+  }
+  .overAsk .oaB {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .overAsk .oaB button {
+    min-height: 40px;
+    flex: 1 1 auto;
+    background: var(--sf);
+    color: var(--ink);
+  }
+  .overAsk .oaB button.oaU {
+    border-color: var(--line);
+    color: var(--mut);
+  }
+  .exF {
+    display: flex;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .exF input {
+    flex: 1;
+    min-width: 0;
+  }
 }

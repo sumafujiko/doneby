@@ -41,7 +41,21 @@ export const same = (a: unknown, b: unknown): boolean => {
 
 // ---- keeping data from outside in shape ----
 const NUMBERS = ['m', 'at', 'reps', 'repsDone', 'doneAt', 'gb', 'rest', 'droppedAt', 'goal', 'count']
-const TEXTS = ['k', 't', 'ic', 'd', 'tag', 'group', 'groupId', 'reason', 'rar', 'unit', 'type', 'block', 'parent']
+const TEXTS = [
+  'k',
+  't',
+  'ic',
+  'd',
+  'tag',
+  'group',
+  'groupId',
+  'reason',
+  'rar',
+  'unit',
+  'type',
+  'block',
+  'parent',
+]
 /** A saved task from a file, without anything that has the wrong shape. Unknown fields are kept as they are. */
 export function cleanItem(raw: unknown): Item | null {
   if (!isObj(raw)) return null

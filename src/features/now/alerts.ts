@@ -6,14 +6,32 @@ import {
   formatTabTitle,
   rearmAfterAdjust,
 } from '../../core/alerts'
-import { LIVE_DATE, elapsed, info, isPlay, isViewingToday, liveDay, tid } from '../../core/plan'
-import { isRestOver, restRemaining } from '../../core/play'
+import {
+  LIVE_DATE,
+  dur,
+  elapsed,
+  fillOf,
+  info,
+  isPlay,
+  isViewingToday,
+  liveDay,
+  rounds,
+  roundsDone,
+  shownMs,
+  tid,
+} from '../../core/plan'
+import { countsUp } from '../../core/kind'
+import { usualOf } from '../../core/learn'
+import { moduleIdOf } from '../../core/modules'
+import { isRestOver, makeRoundRest, restRemaining } from '../../core/play'
 import { S } from '../../core/state'
 import { writeRest, writeTimer } from '../../core/store'
-import { pad } from '../../core/time'
+import { hmin, pad } from '../../core/time'
+import type { Item } from '../../core/types'
 import { beep, ding, warnChime } from '../../fx/sound'
 import { pomoSchedule, pomoTitle, tickPomodoro } from '../pomodoro/pomodoro'
 import { tx } from '../settings/lang'
+import { showNote } from '../spine/rowfx'
 
 export const fmtClock = (ms: number) => {
   const neg = ms < 0,
@@ -120,7 +138,7 @@ export function syncTabTitle() {
   else if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc) && S.timer.run != null) {
     next = formatTabTitle({
       kind: 'timer',
-      remMs: lc.m * 60000 - elapsed(),
+      remMs: shownMs(lc),
       taskTitle: info(lc).t,
       fmt: fmtClock,
     })
@@ -142,19 +160,58 @@ export function syncTabTitle() {
   if (document.title !== next) document.title = next
 }
 
+/** An open task is asked about once: at twice its usual time, or after an hour when nobody knows it yet. */
+const nudgeAt = (it: Item) => {
+  const u = usualOf(moduleIdOf(it))
+  return u ? u.usual * 2 : 60
+}
+/** When the running task's sound comes, ms on its timer, or null for none (free time until bed). */
+function goalMs(it: Item): number | null {
+  if (it.kind === 'open' && countsUp(it)) return nudgeAt(it) * 60000
+  if (it.kind === 'fill' && countsUp(it)) {
+    const f = fillOf(it)
+    return f && (f.end === 'fixed' || f.end === 'by') ? dur(it) * 60000 : null
+  }
+  return it.m * 60000
+}
+/** A focus round is over: its break starts by itself. */
+function roundTurn(it: Item) {
+  const r = rounds(it),
+    done = roundsDone(it)
+  if (r.n < 2 || done + 1 >= r.n || !S.timer?.run || elapsed() < (done + 1) * r.focus * 60000) return
+  S.timer.acc = elapsed()
+  S.timer.run = null
+  S.timer.rounds = Math.min(r.n - 1, Math.floor(S.timer.acc / (r.focus * 60000)))
+  writeTimer()
+  const min = r.breakAfter(S.timer.rounds)
+  S.rest = makeRoundRest(LIVE_DATE, it, min)
+  writeRest()
+  beep(2)
+  sendNotification(
+    tx('Break: {n} min', { n: min }),
+    tx('Round {n} of {m} done. The break is already running.', { n: S.timer.rounds, m: r.n }),
+    'doneby-round-' + S.timer.id + S.timer.rounds,
+  )
+  if (isViewingToday()) onRestEndRender?.()
+}
+
 /** Re-compute exact alert delays and send them to the background Web Worker when changed. */
 export function syncAlertSchedule() {
   const lc = activeLiveTask()
   const delays: number[] = []
   let sig = 'idle'
   if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc) && S.timer.run != null) {
-    const totalMs = lc.m * 60000
+    const goal = goalMs(lc)
+    const totalMs = goal ?? 0
     const remMs = totalMs - elapsed()
+    const r = rounds(lc)
+    if (r.n > 1 && roundsDone(lc) + 1 < r.n)
+      delays.push(Math.max(0, (roundsDone(lc) + 1) * r.focus * 60000 - elapsed()))
     const targets = computeAlertTargets({
-      running: true,
+      running: goal !== null,
       totalMs,
       remMs,
-      warned: !!S.timer.warned,
+      warned: !!S.timer.warned || countsUp(lc),
       rang: !!S.timer.rang,
     })
     if (targets.warnInMs != null) delays.push(targets.warnInMs)
@@ -209,15 +266,17 @@ export function syncAlertSchedule() {
 export function checkAlertsAndTitle() {
   tickPomodoro()
   const lc = activeLiveTask()
+  if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc)) roundTurn(lc)
   if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc)) {
-    const running = S.timer.run != null
-    const totalMs = lc.m * 60000
+    const goal = goalMs(lc)
+    const running = S.timer.run != null && goal !== null
+    const totalMs = goal ?? 0
     const remMs = totalMs - elapsed()
     const step = evaluateAlertStep({
       running,
       totalMs,
       remMs,
-      warned: !!S.timer.warned,
+      warned: !!S.timer.warned || countsUp(lc),
       rang: !!S.timer.rang,
     })
     if (step.fireWarn || step.fireEnd) {
@@ -233,7 +292,12 @@ export function checkAlertsAndTitle() {
           'doneby-warn-' + S.timer.id,
         )
       }
-      if (step.fireEnd) {
+      if (step.fireEnd && lc.kind === 'open' && countsUp(lc)) {
+        ding(false)
+        const ask = tx('Still on {name}? It has been {t}.', { name: tName, t: hmin(goal! / 60000) })
+        showNote(ask)
+        sendNotification(ask, tx('Tap Done when you finish. Nothing is late.'), 'doneby-nudge-' + S.timer.id)
+      } else if (step.fireEnd) {
         beep(3)
         sendNotification(
           tx('Nice, take a break'),

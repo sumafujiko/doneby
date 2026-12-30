@@ -1,6 +1,6 @@
 // "Start from now": the unfinished tasks run on from this moment. What is done stays done and fixed times stay put;
 // a fixed time that is over, or that something else is still running into, is pointed out, here and on the task.
-import { D, cur, isPlay, isViewingToday, pinIssues, project, tid, title, todo } from '../../core/plan'
+import { finish, D, cur, isPlay, isViewingToday, pinIssues, project, tid, title, todo } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, writeTimer } from '../../core/store'
 import { hm } from '../../core/time'
@@ -40,7 +40,7 @@ export function startFromNow() {
       c.startAt = Date.now()
     }
   }
-  if (d.startedAt) d.plannedEnd = project().end
+  if (d.startedAt) d.plannedEnd = finish().end
   const redraw = () => {
     save()
     S.rowCache.clear()

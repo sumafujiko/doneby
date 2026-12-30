@@ -2,7 +2,18 @@
 // Row markup lives in row.ts, visual effects in rowfx.ts, spine progress in prog.ts, drag in drag.ts, events in bind.ts.
 import type { Item } from '../../core/types'
 import { detachItemFromGroup, groupPositions, reconcileGroups, ungroupRun } from '../../core/groups'
-import { D, cur, dur, fromTpl, hasPlan, isPlay, isViewingPast, pinIssues, project } from '../../core/plan'
+import {
+  finish,
+  D,
+  cur,
+  dur,
+  fromTpl,
+  hasPlan,
+  isPlay,
+  isViewingPast,
+  pinIssues,
+  project,
+} from '../../core/plan'
 import { computeSections } from '../../core/sections'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
@@ -304,7 +315,7 @@ export function start() {
     now = Date.now()
   d.startedAt = now
   d.mode = 'play'
-  d.plannedEnd = project().end
+  d.plannedEnd = finish().end
   save()
   render()
   scrollTo({ top: 0, behavior: 'smooth' })

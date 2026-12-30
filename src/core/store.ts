@@ -5,13 +5,14 @@
 //  - the Claude artifact, which also mirrors to its synced db (see save() and the db listener in app.ts)
 // Keys never change: dp-YYYY-MM-DD (a day), dp-settings, dp-timer, dp-rest, dp-xp-unlock, dp-draft, dp-pomo.
 import type { RestState } from './play'
-import { readPomo } from './pomodoro'
+import { pausePomo, pomoRunning, readPomo } from './pomodoro'
 import type { Day, Settings, Timer } from './types'
 import { S } from './state'
 import { D, LIVE_DATE, draftDate, setViewedDay, viewDate } from './plan'
 import { rebaseDay } from './draft'
 import { CAFES } from './content'
 import { ensureGoodreadsLink } from './modules'
+import { isRepCard } from './reps'
 import { hm } from './time'
 import { dayKey, readJSON, removeKey, storedKeys, writeJSON } from './backend'
 import { langId } from './i18n'
@@ -114,6 +115,7 @@ export function switchViewDate(date: string): Day {
 
 export const writeTimer = () => {
   if (S.preview || S.onboardingReplay) return
+  if (S.timer?.run) onlyOne('task')
   if (S.timer && S.timer.date === LIVE_DATE) writeJSON(TIMER, S.timer)
   recordTimer(S.timer, S.days.get(LIVE_DATE))
 }
@@ -124,6 +126,7 @@ export const clearTimer = () => {
 }
 export const writeRest = () => {
   if (S.preview || S.onboardingReplay) return
+  if (S.rest) onlyOne('task')
   if (S.rest && S.rest.date === LIVE_DATE) writeJSON(REST, S.rest)
   else if (!S.rest) removeKey(REST)
 }
@@ -135,8 +138,28 @@ export const clearRest = () => {
 export const loadPomo = () => {
   S.pomo = readPomo(readJSON(POMO))
 }
+/** Only one clock ever runs: starting a task pauses the Pomodoro timer, and the other way round. */
+function onlyOne(who: 'task' | 'pomo') {
+  if (who === 'task') {
+    if (S.pomo && pomoRunning(S.pomo)) {
+      S.pomo = pausePomo(S.pomo, Date.now())
+      writePomo()
+    }
+    return
+  }
+  if (S.timer?.run) {
+    S.timer.acc += Date.now() - S.timer.run
+    S.timer.run = null
+    writeTimer()
+  }
+  if (S.rest) {
+    S.rest = null
+    writeRest()
+  }
+}
 export const writePomo = () => {
   if (S.onboardingReplay) return
+  if (S.pomo && pomoRunning(S.pomo)) onlyOne('pomo')
   if (S.pomo) writeJSON(POMO, S.pomo)
   else removeKey(POMO)
 }
@@ -182,6 +205,8 @@ export function save() {
   const day = D()
   if (!day.date) day.date = date
   S.days.set(date, day)
+  // a task with sets keeps to the clock
+  for (const i of day.items) if (i.kind && i.kind !== 'clock' && isRepCard(i)) i.kind = 'clock'
   const snap = JSON.parse(JSON.stringify(day)) as Day
   snap.date = date
   if (date === LIVE_DATE) lastSaved = JSON.stringify(snap)
