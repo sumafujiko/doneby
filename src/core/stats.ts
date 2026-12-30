@@ -1,11 +1,14 @@
 // Stats from the log: no DOM, so the dashboard, exports and a future app can share it.
-// "Time spent" is only ever time that was measured (events.ts sessionsFrom, by way of dayToLog). A task ticked off
-// without play counts as done, but nobody knows how long it took, so its planned length is never shown as real time.
+// On recorded days (days with history events), "Time spent" is only ever time that was measured
+// (events.ts sessionsFrom, by way of dayToLog): a task ticked off without play counts as done, not real time.
+// Days saved before real times were recorded (zero events on that date) keep the times they showed before,
+// so older history never turns into "not timed".
 // A task done inside another one (`parent`) is already part of that one's time: it is left out of every total.
 import type { LogEntry } from './format'
-import type { Day } from './types'
-import { type DayEvent, sessionsFrom } from './events'
+import type { Day, Settings } from './types'
+import { type DayEvent, eventsNow, sessionsFrom } from './events'
 import { dayToLog } from './exchange'
+import { tagOf } from './tags'
 
 export interface DayStat {
   date: string
@@ -41,21 +44,41 @@ export interface Stats {
 /** The measured minutes of a task; 0 when it was never timed. */
 export const spent = (e: LogEntry): number => e.actualMinutes ?? 0
 
+/** Pre-record fallback for days saved before event history existed: keeps the time Stats showed before. */
+function legacyMinutes(e: LogEntry): number | undefined {
+  if (e.actualMinutes !== undefined) return e.actualMinutes
+  if (e.status === 'done') return e.plannedMinutes
+  if (e.reps && e.repsDone) return Math.round((e.plannedMinutes / e.reps) * e.repsDone)
+  return undefined
+}
+
+/** True when the day has no event-history records at all (saved before real times were recorded). */
+function isPreRecordDay(date: string, explicitEvents?: DayEvent[]): boolean {
+  const evs = explicitEvents ? explicitEvents.filter(e => e.date === date) : eventsNow(date, date)
+  return evs.length === 0
+}
+
 /** The log of a day with, for each task, whether it was done inside another one. */
-const dayLog = (d: Day, realByDateItem?: Map<string, number>) => {
+const dayLog = (d: Day, realByDateItem?: Map<string, number>, explicitEvents?: DayEvent[]) => {
   const items = d.items.filter(i => !i.draft)
+  const preRecord = isPreRecordDay(d.date, explicitEvents)
   return dayToLog(d).map((e, i) => {
     const item = items[i]
+    let entry = e
     if (realByDateItem && item) {
       const measured = realByDateItem.get(d.date + '|' + item.id)
-      const actualMinutes = measured !== undefined ? Math.round(measured) : undefined
-      return { e: { ...e, actualMinutes }, item, inside: !!item.parent }
+      const actualMinutes =
+        measured !== undefined ? Math.round(measured) : preRecord ? legacyMinutes(e) : undefined
+      entry = { ...e, actualMinutes }
+    } else if (preRecord && e.actualMinutes === undefined) {
+      const m = legacyMinutes(e)
+      if (m !== undefined) entry = { ...e, actualMinutes: m }
     }
-    return { e, item, inside: !!item?.parent }
+    return { e: entry, item, inside: !!item?.parent, preRecord }
   })
 }
 
-/** The real minutes of a day, and of each of its tasks that was timed. */
+/** The real minutes of a day, and of each of its tasks that was timed (or kept from before event recording). */
 export function realTime(d: Day): { total: number; byItem: Map<string, number> } {
   const byItem = new Map<string, number>()
   let total = 0
@@ -89,7 +112,14 @@ export function rangeDates(today: string, n: number, saved: string[]): string[] 
   return out
 }
 
-export function computeStats(dates: string[], byDate: Map<string, Day>, events?: DayEvent[]): Stats {
+export function computeStats(
+  dates: string[],
+  byDate: Map<string, Day>,
+  tagsOrEvents?: Settings['tags'] | DayEvent[],
+  maybeEvents?: DayEvent[],
+): Stats {
+  const tags = Array.isArray(tagsOrEvents) ? undefined : tagsOrEvents
+  const events = Array.isArray(tagsOrEvents) ? tagsOrEvents : maybeEvents
   const days: DayStat[] = [],
     log: LogEntry[] = []
   const mod = new Map<string, Group & { dates: Set<string> }>(),
@@ -116,7 +146,7 @@ export function computeStats(dates: string[], byDate: Map<string, Day>, events?:
     const d = byDate.get(date)
     const st: DayStat = { date, minutes: 0, done: 0, dropped: 0, notReached: 0, untimed: 0 }
     if (d && usedDay(d)) {
-      for (const { e, inside } of dayLog(d, realByDateItem)) {
+      for (const { e, item, inside } of dayLog(d, realByDateItem, events)) {
         log.push(e)
         const s = inside ? 0 : spent(e)
         st.minutes += s
@@ -127,6 +157,8 @@ export function computeStats(dates: string[], byDate: Map<string, Day>, events?:
         else st.notReached++
         if (s || e.status === 'done') {
           add(mod, e.module, e.name, e, s)
+          const tag = item && tagOf(tags, item)
+          if (tag) add(det, e.module + '|#' + tag.id, e.name + ' · ' + tag.t, e, s)
           for (const [k, v] of Object.entries(e.values || {}))
             add(
               det,

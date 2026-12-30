@@ -5,6 +5,8 @@ import { type DayEvent, type Session, sessionsFrom } from './events'
 import { dayToLog } from './exchange'
 import { moduleIdOf } from './modules'
 import type { Picked } from './pick'
+import { S } from './state'
+import { tagInHistory, tagOf } from './tags'
 import { hm } from './time'
 import type { Day } from './types'
 
@@ -116,7 +118,7 @@ export function historyCsv(days: Day[], events: DayEvent[], now?: number, only?:
         s.activity || (it ? moduleIdOf(it) : ''),
         s.name || it?.t || s.itemId,
         detailsText,
-        s.tag || it?.tag || '',
+        tagInHistory(S.set.tags, s)?.t || (it && tagOf(S.set.tags, it)?.t) || '',
         s.status,
         s.planned ?? '',
         s.minutes,
@@ -155,7 +157,7 @@ export function historyCsv(days: Day[], events: DayEvent[], now?: number, only?:
           e.module,
           e.name,
           formatDetails(e.values as Record<string, unknown> | undefined),
-          rawItem?.tag || '',
+          (rawItem && tagOf(S.set.tags, rawItem)?.t) || '',
           e.status,
           e.plannedMinutes,
           e.actualMinutes ?? '',

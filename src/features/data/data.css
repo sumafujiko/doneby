@@ -1,0 +1,200 @@
+/* My data: save a copy, tidy tags, delete. Uses the full-screen page and the cards of stats.css. */
+@layer look {
+  .mydata .scard {
+    margin-top: 14px;
+    outline: 0;
+  }
+  .mydata .chips {
+    margin: 0 0 12px;
+  }
+  .mydata h3 {
+    margin-bottom: 10px;
+  }
+  .mdSum {
+    margin: 0 0 12px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--mut);
+  }
+  .mdDates {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .mdDates label,
+  .mdGo,
+  .mdEdit label {
+    display: grid;
+    gap: 4px;
+    font:
+      11px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .mdGo {
+    max-width: 190px;
+    margin-bottom: 12px;
+  }
+  .mydata .tin {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    /* smaller text would make a phone zoom in */
+    font-size: 16px;
+  }
+  .mdSel {
+    margin-bottom: 12px;
+  }
+  .mdOut {
+    margin: 0;
+  }
+  .mdList,
+  .mdTasks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .mdList > li {
+    border-top: 1px solid var(--line);
+  }
+  .mdList > li:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .mdList > li.on {
+    padding-bottom: 12px;
+  }
+  .mdList + .opts {
+    margin-top: 12px;
+  }
+  .mdRow {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 2px;
+    background: none;
+    border: 0;
+    color: var(--ink);
+    text-align: left;
+  }
+  .mdRow b,
+  .mdLine b {
+    font:
+      700 14px/1.3 'Space Grotesk',
+      sans-serif;
+    overflow-wrap: anywhere;
+  }
+  .mdRow small,
+  .mdLine small {
+    font:
+      11px/1.4 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .mdRow small {
+    text-align: right;
+  }
+  .mdRow[aria-expanded='true'] b {
+    color: var(--acc);
+  }
+  .mdTasks {
+    margin: 0 0 10px 10px;
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .mdLine {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 4px 0;
+  }
+  .mdLine > span {
+    flex: 1;
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .mdX,
+  .mdBtns button,
+  .mdUndo button {
+    min-height: 44px;
+    padding: 0 12px;
+    background: var(--sf2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font:
+      700 12px 'Space Mono',
+      monospace;
+  }
+  .mdX[aria-expanded='true'] {
+    border-color: var(--acc);
+  }
+  .mdWide {
+    width: 100%;
+  }
+  .mdKey {
+    margin: 14px 0 4px;
+    font:
+      700 12px 'Space Mono',
+      monospace;
+    color: var(--acc);
+  }
+  .mdAsk {
+    display: grid;
+    gap: 8px;
+    margin: 4px 0 12px;
+    padding: 12px;
+    background: var(--bg);
+    border: 2px solid var(--acc);
+    outline: 0;
+  }
+  .mdAsk p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mdAsk .mdWhere {
+    font-size: 12.5px;
+    color: var(--mut);
+  }
+  .mdBtns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .mdBtns .mdDel,
+  .mdBtns .p,
+  .mdUndo .p {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .mdUndo {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px max(16px, calc((100% - 840px) / 2)) calc(10px + env(safe-area-inset-bottom));
+    background: var(--sf);
+    border-top: 2px solid var(--acc);
+    font-size: 14px;
+    outline: 0;
+  }
+  .mdUndo span {
+    flex: 1 1 180px;
+    display: grid;
+    gap: 2px;
+    overflow-wrap: anywhere;
+  }
+  .mdUndo small {
+    font-size: 12px;
+    color: var(--mut);
+  }
+}

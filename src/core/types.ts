@@ -168,6 +168,7 @@ export interface CardTpl {
   unit?: string
   tag?: string
   tagUrl?: string
+  tagId?: string
   /** see Item.kind and Item.block */
   kind?: TimeKind
   block?: string

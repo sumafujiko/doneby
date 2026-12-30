@@ -112,6 +112,7 @@ export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
   if (t.group) it.group = t.group
   if (t.tag) it.tag = t.tag
   if (t.tagUrl) it.tagUrl = t.tagUrl
+  if (t.tag && t.tagId) it.tagId = t.tagId
   if (t.atHm && date) it.at = timeOn(t.atHm, date)
   if (t.type && t.type !== 'timer') it.type = t.type
   if (t.goal) {

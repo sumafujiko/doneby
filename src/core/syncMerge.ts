@@ -1,7 +1,8 @@
 // Pure three-way merge logic for cross-device sync (zero DOM, zero Firebase).
 // Every merge preserves unknown fields so newer versions of doneby never lose data on an older device.
 import type { DayEvent } from './events'
-import type { CheckItem, Cup, Day, Item, Settings } from './types'
+import { asEntry, entryId } from './tags'
+import type { CheckItem, Cup, Day, Item, Settings, TagEntry } from './types'
 
 export const SYNC_VERSION = 1
 
@@ -382,11 +383,18 @@ export function mergeSettings3Way(
         Array.isArray(b[k]) ? (b[k] as unknown[]) : undefined,
         Array.isArray(l[k]) ? (l[k] as unknown[]) : undefined,
         Array.isArray(r[k]) ? (r[k] as unknown[]) : undefined,
-        x => (typeof x === 'string' ? x : String((x as { t?: string })?.t || '')).toLowerCase(),
-        mergeEntry,
+        x => entryId(k, x as string | TagEntry),
+        (bt, lt, rt) => {
+          const m = mergeEntry(bt, lt, rt) as string | TagEntry
+          // tags merged into this one on either device stay part of it
+          const ids = [...new Set([lt, rt].flatMap(x => asEntry(x as string | TagEntry).ids || []))]
+          return ids.length ? { ...asEntry(m), ids } : m
+        },
         meta,
-      )
-      if (mergedList.length) out[k] = mergedList
+      ) as (string | TagEntry)[]
+      const merged = new Set(mergedList.flatMap(x => asEntry(x).ids || []))
+      const kept = mergedList.filter(x => !merged.has(entryId(k, x)))
+      if (kept.length || Array.isArray(l[k]) || Array.isArray(r[k])) out[k] = kept
     }
     return Object.keys(out).length ? out : undefined
   }

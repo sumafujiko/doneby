@@ -109,7 +109,7 @@ function draw() {
   const map = days(),
     dates = rangeDates(DATE, range, [...map.keys()]),
     allEvs = eventsNow(),
-    st = computeStats(dates, map)
+    st = computeStats(dates, map, S.set.tags)
   const used = st.days.filter(d => d.minutes > 0 || d.done > 0)
   const timedDays = st.days.filter(d => d.minutes > 0).length
   const total = st.done + st.dropped + st.notReached

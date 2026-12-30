@@ -2,6 +2,7 @@
 // to everything that is about them: stats, settings, their data, and signing in or out.
 import { $, esc } from '../../core/util'
 import { closePopover, popoverBox, isPopoverOpen, togglePopover } from '../sheets/popover'
+import { openData } from '../data/data'
 import { openSettings } from '../settings/settings'
 import { tx } from '../settings/lang'
 import { openStats } from '../stats/stats'
@@ -105,8 +106,8 @@ function menuHTML() {
 const ACTS: Record<string, () => void> = {
   stats: () => openStats(),
   settings: () => openSettings($('menuBtn')),
-  export: () => openSettings($('menuBtn'), 'data'),
-  data: () => openSettings($('menuBtn'), 'data'),
+  export: () => openData('export'),
+  data: () => openData(),
 }
 
 function paintMenu(body: HTMLElement) {

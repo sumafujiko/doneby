@@ -528,7 +528,10 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
   if (has('breakBefore')) set('gb', pi.breakBefore)
   if (has('breakKind')) set('gbt', pi.breakKind)
   if (has('rest')) set('rest', pi.rest)
-  if (has('tag')) set('tag', pi.tag)
+  if (has('tag') && pi.tag !== it.tag) {
+    set('tag', pi.tag)
+    delete it.tagId
+  }
   if (has('link')) set('tagUrl', pi.link)
   if (pi.priority) it.prio = pi.priority
   else if (pi.rarity && !pi.app) it.prio = pi.rarity

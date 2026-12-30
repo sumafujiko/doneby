@@ -5,7 +5,8 @@ import { clockInput, clockValue } from '../clock'
 import { D, dayAnchor, title, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
-import { cleanUrl, rememberTag, savedTags, tagKey } from '../../core/tags'
+import { cleanUrl, tagKey, tagOf } from '../../core/tags'
+import { putTag, tagsFor } from '../../core/useTags'
 import { atDate, hm, pad } from '../../core/time'
 import { esc } from '../../core/util'
 import { render } from '../render'
@@ -131,12 +132,13 @@ function editLength(label: HTMLElement, it: Item) {
 
 function editTag(chip: HTMLElement, it: Item) {
   const key = tagKey(it, title(it))
-  const saved = savedTags(S.set.tags && S.set.tags[key], it.k)
+  const saved = tagsFor(key)
+  const now = tagOf(S.set.tags, it)
   let url: HTMLInputElement | null = null
   let picked: string | undefined
   inlineField(chip, {
     type: 'text',
-    value: it.tag || '',
+    value: now?.t || '',
     label: tx('Tag of {name}', { name: title(it) }),
     always: true,
     commit: v => {
@@ -144,27 +146,24 @@ function editTag(chip: HTMLElement, it: Item) {
       if (!t) {
         delete it.tag
         delete it.tagUrl
+        delete it.tagId
         return
       }
       // a picked saved tag brings its own link; else the link field (or the link it already had)
       const u = picked !== undefined ? cleanUrl(picked) : cleanUrl(url?.value)
-      it.tag = t
-      if (u) it.tagUrl = u
-      else delete it.tagUrl
-      S.set.tags = { ...(S.set.tags || {}), [key]: rememberTag(saved, { t, u }) }
-      saveSet()
+      putTag(it, { t, u })
     },
     below: (inp, done) => {
       const box = document.createElement('span')
       box.className = 'tagPick'
-      const opts = saved.filter(x => x.t !== it.tag).slice(0, 8)
+      const opts = saved.filter(x => x.t !== now?.t).slice(0, 8)
       box.innerHTML =
         '<input class="tpUrl" type="url" placeholder="' +
         tx('link (optional) · https://…') +
         '" aria-label="' +
         tx('Tag link') +
         '" value="' +
-        esc(it.tagUrl || '') +
+        esc(now?.u || '') +
         '">' +
         (opts.length
           ? opts

@@ -17,6 +17,7 @@ import {
   title,
 } from '../../core/plan'
 import { S } from '../../core/state'
+import { tagOf } from '../../core/tags'
 import { cityById, isNight } from '../../core/sun'
 import { GRID_H, GRID_W, gridForSize, leafGrid } from '../../core/size'
 import { hm } from '../../core/time'
@@ -541,6 +542,7 @@ export function rowHTML(
         ? checkSubsHTML(it, done)
         : ''
   const vals = valueText(it)
+  const tag = tagOf(S.set.tags, it)
   const typeMeta = TYPE_META[taskTp]
   const typeTag =
     taskTp === 'counter'
@@ -643,10 +645,10 @@ export function rowHTML(
             (it.tag ? ' on' : '') +
             '" aria-label="' +
             (it.tag
-              ? tx('Tag: {tag} (change)', { tag: esc(it.tag) })
+              ? tx('Tag: {tag} (change)', { tag: esc(tag!.t) })
               : tx('Add a tag to {name}', { name: esc(title(it)) })) +
             '">' +
-            (it.tag ? esc(it.tag) + (it.tagUrl ? ' ↗' : '') : tx('+ tag')) +
+            (tag ? esc(tag.t) + (tag.u ? ' ↗' : '') : tx('+ tag')) +
             '</button>'
           : '')
       : '<button class="tt hd" aria-label="' +
@@ -656,14 +658,14 @@ export function rowHTML(
         '<span class="tn">' +
         esc(info(it).t) +
         '</span></button>' +
-        (it.tag
-          ? it.tagUrl
+        (tag
+          ? tag.u
             ? '<a class="ttag on" href="' +
-              esc(it.tagUrl) +
+              esc(tag.u) +
               '" target="_blank" rel="noopener">' +
-              esc(it.tag) +
+              esc(tag.t) +
               ' ↗</a>'
-            : '<span class="ttag on">' + esc(it.tag) + '</span>'
+            : '<span class="ttag on">' + esc(tag.t) + '</span>'
           : '')) +
     '<button type="button" class="rtag" aria-label="' +
     esc(tx('{name}: change the colour', { name: tx(rarityDef(tier).hint) })) +

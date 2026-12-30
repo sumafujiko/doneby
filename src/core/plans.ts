@@ -114,6 +114,7 @@ export function itemToTemplate(it: Item, groupOverride?: string, date?: string):
   else if (it.rar) t.rar = it.rar
   if (it.tag) t.tag = it.tag
   if (it.tagUrl) t.tagUrl = it.tagUrl
+  if (it.tag && it.tagId) t.tagId = it.tagId
   if (typeof it.at === 'number' && isFinite(it.at)) t.atHm = (date && clockOn(it.at, date)) || hm(it.at)
   if (it.checks && it.checks.length) t.checks = it.checks.map(c => c.t)
   if (it.values && Object.keys(it.values).length) t.values = JSON.parse(JSON.stringify(it.values))

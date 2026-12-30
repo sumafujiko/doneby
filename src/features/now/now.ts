@@ -27,6 +27,7 @@ import { countsUp } from '../../core/kind'
 import { gapsOf } from '../../core/events'
 import { daySessions } from '../../core/learn'
 import { S } from '../../core/state'
+import { tagOf } from '../../core/tags'
 import { save, saveSet } from '../../core/store'
 import { hm, hmin, pad } from '../../core/time'
 import { $, esc, q } from '../../core/util'
@@ -892,8 +893,9 @@ const kit = (c: Item) => {
   // the card's own tag link first, then its module's links (or Reading's built-in ones, if switched on in Settings)
   const { links: ml, custom } = linksOf(c)
   const own = custom || (S.set.widgets || {}).links !== false ? ml || [] : []
-  const tag: [string, string][] = c.tag && c.tagUrl ? [[c.tag, c.tagUrl]] : []
-  const L = [...tag, ...own.filter(([, u]) => u !== c.tagUrl)]
+  const t = tagOf(S.set.tags, c)
+  const tag: [string, string][] = t?.u ? [[t.t, t.u]] : []
+  const L = [...tag, ...own.filter(([, u]) => u !== t?.u)]
   return L.length && !c.shrunk
     ? '<div class="kit">' +
         L.map(

@@ -45,7 +45,7 @@ test('time spent is the measured time, not the planned length', () => {
   assert.equal(realTime(day).byItem.has('tidy'), false)
 })
 
-test('a day from before the record keeps the times that were saved then', () => {
+test('a day from before the record keeps the times it showed before and never becomes not timed', () => {
   const d = '2024-02-03',
     a = new Date(2024, 1, 3, 9).getTime()
   const day: Day = {
@@ -55,8 +55,10 @@ test('a day from before the record keeps the times that were saved then', () => 
     items: [task('old', 30, { startAt: a, doneAt: a + 42 * 60000 }), task('older', 30, { doneAt: a })],
   }
   const s = computeStats([d], new Map([[d, day]]))
-  assert.equal(s.minutes, 42)
-  assert.equal(s.untimed, 1)
+  assert.equal(s.minutes, 72)
+  assert.equal(s.untimed, 0)
+  assert.equal(realTime(day).byItem.get('old'), 42)
+  assert.equal(realTime(day).byItem.get('older'), 30)
 })
 
 test('computeStats with explicit events, computeInsights, and dayHeat exclude parent-linked extras', () => {
