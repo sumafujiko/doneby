@@ -2546,6 +2546,16 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'この端末から消去しました。言語とテーマは残っています。',
     'Auf diesem Gerät gelöscht. Sprache und Design blieben erhalten.',
   ],
+  // Inventory Year view, tree preview & read-only view
+  'Open day view for {day}': ['{day}の記録を開く', 'Tagesansicht für {day} öffnen'],
+  'View day': ['この日を見る', 'Tag ansehen'],
+  'Not done': ['未完了', 'Offen'],
+  'Raw records & export': ['生レコードと書き出し', 'Rohdaten & Export'],
+  'Calendar range': ['表示期間', 'Kalenderansicht'],
+  Month: ['月', 'Monat'],
+  Year: ['年', 'Jahr'],
+  'Previous year': ['前年', 'Vorheriges Jahr'],
+  'Next year': ['翌年', 'Nächstes Jahr'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

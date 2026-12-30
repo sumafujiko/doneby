@@ -1,8 +1,10 @@
-// Inventory screen: calendar heat map of recorded history with day drilldown (tasks & times, raw records, export).
+// Inventory screen (記録): look back quickly at days with Month & Year heat maps,
+// a mini tree preview (done & not done) with 2-3 quick facts, tap to open a clear read-only view,
+// and raw records & export tucked behind one quiet link.
 import { historyCsv } from '../../core/csv'
 import { eventsNow, eventsReady, sessionsFrom, type DayEvent } from '../../core/events'
 import { dayFile } from '../../core/exchange'
-import { classifyCalendarDay, monthGrid, shiftDate } from '../../core/history'
+import { classifyCalendarDay, fmtDate, monthGrid, shiftDate } from '../../core/history'
 import { localeTag } from '../../core/i18n'
 import { DATE, isRep, liveDay, title } from '../../core/plan'
 import { S } from '../../core/state'
@@ -17,11 +19,13 @@ import { openData } from '../data/data'
 import { downloadText, exportAll } from '../io/io'
 import { curLang, shortDay, tx } from '../settings/lang'
 import { md } from '../settings/settings'
+import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { navigateDay } from '../spine/scale'
 
 let el: HTMLElement | null = null
 let calYear = +DATE.slice(0, 4)
 let calMonth = +DATE.slice(5, 7)
+let viewMode: 'month' | 'year' = 'month'
 let selectedDate = DATE
 let loadedEvents = false
 
@@ -76,7 +80,89 @@ export function hideInventory() {
   if (el) el.hidden = true
 }
 
-function renderDayDetail(date: string, day: Day | undefined, evs: DayEvent[]): string {
+function quickFacts(day: Day | undefined, evs: DayEvent[]): string[] {
+  const items = (day?.items || []).filter(i => !i.draft && !i.parent)
+  const doneItems = items.filter(i => i.status === 'done')
+  const sessions = sessionsFrom(evs)
+  const rt = day ? realTime(day) : { total: 0, byItem: new Map<string, number>() }
+  const totalMin =
+    evs.length > 0 ? Math.round(sessions.reduce((a, s) => a + (s.parent ? 0 : s.minutes), 0)) : rt.total
+  const lastDoneAt = Math.max(0, ...doneItems.map(i => i.doneAt || 0))
+  const facts: string[] = []
+  if (items.length) facts.push(tx('{n}/{m} done', { n: doneItems.length, m: items.length }))
+  if (totalMin > 0) facts.push(hmin(totalMin))
+  if (lastDoneAt > 0) facts.push(tx('done at {t}', { t: hm(lastDoneAt) }))
+  else if (day?.coffee?.length) facts.push('☕ ' + day.coffee.length)
+  return facts.slice(0, 3)
+}
+
+/** Small visual tree preview for the tapped day: solid leaves for done, muted dashed leaves for not done. */
+function miniTreeHTML(day: Day | undefined): string {
+  const items = (day?.items || []).filter(i => !i.draft && !i.parent)
+  if (!items.length) {
+    return '<p class="invEmpty">' + esc(tx('Nothing recorded on this day.')) + '</p>'
+  }
+  const shown = items.slice(0, 6)
+  const extra = items.length - shown.length
+  return (
+    '<div class="invMiniTree" aria-hidden="true">' +
+    '<i class="invTrunk"></i>' +
+    shown
+      .map((it, idx) => {
+        const done = it.status === 'done'
+        const side = it.side === 'L' || it.side === 'R' ? it.side : idx % 2 === 0 ? 'L' : 'R'
+        return (
+          '<div class="invTrRow ' +
+          side +
+          '">' +
+          '<span class="invLeaf' +
+          (done ? ' dn' : ' open') +
+          '">' +
+          (done ? '<i class="invChk">' + PX_CHECK + '</i>' : '<i class="invDotSm"></i>') +
+          '<b>' +
+          (it.ic ? esc(it.ic) + ' ' : '') +
+          esc(title(it)) +
+          '</b></span>' +
+          '<span class="invNode' +
+          (done ? ' dn' : '') +
+          '"></span>' +
+          '</div>'
+        )
+      })
+      .join('') +
+    (extra > 0 ? '<div class="invTreeMore">+' + extra + '</div>' : '') +
+    '</div>'
+  )
+}
+
+/** Compact tappable preview card under the calendar: mini tree + 2-3 quick facts. */
+function dayPreviewHTML(date: string, day: Day | undefined, evs: DayEvent[]): string {
+  const dt = parseLocalDate(date)
+  const facts = quickFacts(day, evs)
+  return (
+    '<button type="button" class="invPreview" id="invPreview" aria-label="' +
+    esc(tx('Open day view for {day}', { day: shortDay(dt) })) +
+    '">' +
+    '<div class="invPrevHead">' +
+    '<div><b>' +
+    esc(shortDay(dt)) +
+    '</b> <small>' +
+    esc(date) +
+    '</small></div>' +
+    '<span class="invOpenCue">' +
+    esc(tx('View day')) +
+    ' ›</span>' +
+    '</div>' +
+    (facts.length
+      ? '<div class="invFacts">' + facts.map(f => '<span>' + esc(f) + '</span>').join('') + '</div>'
+      : '') +
+    miniTreeHTML(day) +
+    '</button>'
+  )
+}
+
+/** Clear read-only view of one day, opened when tapping its preview card. */
+function openDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) {
   const dt = parseLocalDate(date)
   const sessions = sessionsFrom(evs)
   const sessByItem = new Map<string, { minutes: number; start: number; end: number }>()
@@ -91,14 +177,14 @@ function renderDayDetail(date: string, day: Day | undefined, evs: DayEvent[]): s
     }
   }
   const rt = day ? realTime(day) : { total: 0, byItem: new Map<string, number>() }
-  const totalMin =
-    evs.length > 0 ? Math.round(sessions.reduce((a, s) => a + (s.parent ? 0 : s.minutes), 0)) : rt.total
+  const items = (day?.items || []).filter(i => !i.draft && !i.parent)
+  const doneItems = items.filter(i => i.status === 'done')
+  const openItems = items.filter(i => i.status !== 'done')
+  const facts = quickFacts(day, evs)
+  const noteText = day?.wrap?.tidy || day?.wrap?.raw || day?.wrap?.note || ''
+  const cups = day?.coffee?.length || 0
 
-  const items = (day?.items || []).filter(i => !i.draft)
-  const doneItems = items.filter(i => i.status === 'done' || (i.repsDone || 0) > 0)
-  const otherItems = items.filter(i => i.status !== 'done' && !(i.repsDone || 0))
-
-  const taskRow = (it: Item) => {
+  const rowHTML = (it: Item) => {
     const s = sessByItem.get(it.id)
     const realMin = s ? Math.round(s.minutes) : rt.byItem.get(it.id)
     const plannedMin = it.m * (isRep(it) ? it.reps || 1 : 1)
@@ -106,16 +192,13 @@ function renderDayDetail(date: string, day: Day | undefined, evs: DayEvent[]): s
     const when = s ? hm(s.start) + '–' + hm(s.end) : it.doneAt ? hm(it.doneAt) : ''
     const dur =
       realMin !== undefined && realMin > 0
-        ? hmin(realMin) +
-          (plannedMin && Math.abs(realMin - plannedMin) >= 2
-            ? ' · ' + tx('plan {t}', { t: hmin(plannedMin) })
-            : '')
+        ? hmin(realMin)
         : it.status === 'done'
           ? tx('not timed')
           : hmin(plannedMin)
     return (
       '<li class="invTask' +
-      (it.status === 'done' ? ' dn' : it.status === 'dropped' ? ' drop' : '') +
+      (it.status === 'done' ? ' dn' : ' drop') +
       '"><span class="invTkM">' +
       (it.status === 'done' ? PX_CHECK : '·') +
       '</span><span class="invTkN"><b>' +
@@ -131,6 +214,63 @@ function renderDayDetail(date: string, day: Day | undefined, evs: DayEvent[]): s
     )
   }
 
+  box.innerHTML =
+    '<div class="invRoSheet">' +
+    '<div class="invRoHead"><div><h4>' +
+    esc(shortDay(dt)) +
+    '</h4><small>' +
+    esc(date) +
+    (day?.wokeAt ? ' · ' + esc(tx('woke {t}', { t: hm(day.wokeAt) })) : '') +
+    (cups > 0 ? ' · ☕ ' + cups : '') +
+    '</small></div><button type="button" class="x" id="invRoClose" aria-label="' +
+    esc(tx('Close')) +
+    '">×</button></div>' +
+    (facts.length
+      ? '<div class="invFacts">' + facts.map(f => '<span>' + esc(f) + '</span>').join('') + '</div>'
+      : '') +
+    (doneItems.length
+      ? '<div class="invSubLab">' +
+        esc(tx('Done')) +
+        ' (' +
+        doneItems.length +
+        ')</div><ul class="invTasks">' +
+        doneItems.map(rowHTML).join('') +
+        '</ul>'
+      : '') +
+    (openItems.length
+      ? '<div class="invSubLab">' +
+        esc(tx('Not done')) +
+        ' (' +
+        openItems.length +
+        ')</div><ul class="invTasks other">' +
+        openItems.map(rowHTML).join('') +
+        '</ul>'
+      : '') +
+    (!doneItems.length && !openItems.length
+      ? '<p class="invEmpty">' + esc(tx('Nothing recorded on this day.')) + '</p>'
+      : '') +
+    (noteText ? '<p class="invNote">' + esc(noteText) + '</p>' : '') +
+    '<div class="invRoFoot">' +
+    '<button type="button" class="invEditBtn" id="invRoEdit">' +
+    esc(tx('Open in Edit')) +
+    '</button>' +
+    '<button type="button" class="invQuietLink" id="invRoRaw">' +
+    esc(tx('Raw records & export')) +
+    '</button>' +
+    '</div></div>'
+
+  openSheet()
+  q('#invRoClose', box).onclick = closeSheet
+  q('#invRoEdit', box).onclick = () => {
+    closeSheet()
+    navigateDay(date)
+  }
+  q('#invRoRaw', box).onclick = () => openRawAndExport(date, day, evs)
+}
+
+/** Single quiet sheet holding raw event records, JSON, and export buttons. */
+function openRawAndExport(date: string, day: Day | undefined, evs: DayEvent[]) {
+  const dt = parseLocalDate(date)
   const eventRows = evs.length
     ? evs
         .map(e => {
@@ -151,57 +291,17 @@ function renderDayDetail(date: string, day: Day | undefined, evs: DayEvent[]): s
         })
         .join('')
     : '<p class="invEmpty">' + esc(tx('No raw events recorded for this day.')) + '</p>'
-
   const rawJson = day ? JSON.stringify(dayFile(day), null, 2) : JSON.stringify({ date, events: evs }, null, 2)
 
-  const cups = day?.coffee?.length || 0
-  const noteText = day?.wrap?.tidy || day?.wrap?.raw || day?.wrap?.note || ''
-  const hasAnything =
-    doneItems.length > 0 || otherItems.length > 0 || evs.length > 0 || cups > 0 || !!noteText
-
-  return (
-    '<div class="invDetail" id="invDetail">' +
-    '<div class="invDetHead">' +
-    '<div><h3>' +
-    esc(shortDay(dt)) +
-    ' <small>' +
-    esc(date) +
-    '</small></h3>' +
-    '<div class="invMeta">' +
-    (doneItems.length ? '<span>' + esc(tx('{n} done', { n: doneItems.length })) + '</span>' : '') +
-    (totalMin > 0 ? '<span>' + esc(hmin(totalMin)) + '</span>' : '') +
-    (cups > 0 ? '<span>☕ ' + cups + '</span>' : '') +
-    (evs.length > 0 ? '<span>' + esc(tx('{n} records', { n: evs.length })) + '</span>' : '') +
-    '</div></div>' +
-    '<button type="button" class="invEditBtn" id="invOpenEdit">' +
-    esc(tx('Open in Edit')) +
-    '</button>' +
-    '</div>' +
-    (hasAnything
-      ? (doneItems.length ? '<ul class="invTasks">' + doneItems.map(taskRow).join('') + '</ul>' : '') +
-        (otherItems.length
-          ? '<div class="invSubLab">' +
-            esc(tx('Planned / skipped')) +
-            '</div><ul class="invTasks other">' +
-            otherItems.map(taskRow).join('') +
-            '</ul>'
-          : '') +
-        (noteText ? '<p class="invNote">' + esc(noteText) + '</p>' : '')
-      : '<p class="invEmpty">' + esc(tx('Nothing recorded on this day.')) + '</p>') +
-    '<details class="invRaw"><summary>' +
-    esc(tx('Raw records')) +
-    ' (' +
-    evs.length +
-    ')</summary>' +
-    '<div class="invEvList">' +
-    eventRows +
-    '</div>' +
-    '<details class="invJson"><summary>' +
-    esc(tx('Raw JSON')) +
-    '</summary><pre>' +
-    esc(rawJson) +
-    '</pre></details>' +
-    '</details>' +
+  box.innerHTML =
+    '<div class="invRoSheet">' +
+    '<div class="invRoHead"><div><h4>' +
+    esc(tx('Raw records & export')) +
+    '</h4><small>' +
+    esc(shortDay(dt) + ' · ' + date) +
+    '</small></div><button type="button" class="x" id="invRawClose" aria-label="' +
+    esc(tx('Close')) +
+    '">×</button></div>' +
     '<div class="invActs">' +
     '<button type="button" id="invExpJson">' +
     esc(tx('Export day (.json)')) +
@@ -213,8 +313,105 @@ function renderDayDetail(date: string, day: Day | undefined, evs: DayEvent[]): s
     esc(tx('Copy text')) +
     '</button>' +
     '</div>' +
-    '</div>'
-  )
+    '<div class="invSubLab">' +
+    esc(tx('Raw records')) +
+    ' (' +
+    evs.length +
+    ')</div>' +
+    '<div class="invEvList">' +
+    eventRows +
+    '</div>' +
+    '<details class="invJson"><summary>' +
+    esc(tx('Raw JSON')) +
+    '</summary><pre>' +
+    esc(rawJson) +
+    '</pre></details>' +
+    '<div class="invFoot">' +
+    '<button type="button" id="invExpAll">' +
+    esc(tx('Export everything')) +
+    '</button>' +
+    '<button type="button" id="invMyData">' +
+    esc(tx('My data')) +
+    '</button>' +
+    '</div></div>'
+
+  openSheet()
+  q('#invRawClose', box).onclick = closeSheet
+  q('#invExpJson', box).onclick = () => {
+    void downloadText('doneby ' + date + '.doneby.json', rawJson)
+  }
+  q('#invExpCsv', box).onclick = () => {
+    const days = day ? [day] : []
+    void downloadText('doneby-' + date + '.csv', historyCsv(days, evs), 'text/csv;charset=utf-8')
+  }
+  const copyBtn = q<HTMLButtonElement>('#invCopy', box)
+  copyBtn.onclick = async () => {
+    const text = day
+      ? md(day)
+      : date + '\n' + evs.map(e => `${fmtHMS(e.at)} ${e.type} ${e.name || ''}`).join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+      copyBtn.innerHTML = esc(tx('Copied')) + ' ' + PX_CHECK
+    } catch {
+      copyBtn.textContent = tx('Copy failed')
+    }
+  }
+  q('#invExpAll', box).onclick = () => void exportAll()
+  q('#invMyData', box).onclick = () => {
+    closeSheet()
+    openData()
+  }
+}
+
+/** 12 mini-month heat map grid for Year view. */
+function yearGridHTML(
+  year: number,
+  map: Map<string, Day>,
+  evsByDate: Map<string, DayEvent[]>,
+  locale: string,
+): { html: string; active: number; minutes: number } {
+  let active = 0
+  let minutes = 0
+  const months = Array.from({ length: 12 }, (_, idx) => {
+    const m = idx + 1
+    const mLabel = new Date(year, idx, 1).toLocaleDateString(locale, { month: 'short' })
+    const firstDow = (new Date(year, idx, 1).getDay() + 6) % 7
+    const daysInMonth = new Date(year, m, 0).getDate()
+    let dots = ''
+    for (let p = 0; p < firstDow; p++) dots += '<i class="invYPad"></i>'
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = fmtDate(year, m, d)
+      const day = map.get(ds)
+      const realMin = ds <= DATE ? recordedMinutesForDay(ds, day, evsByDate) : undefined
+      const cls = classifyCalendarDay(ds, DATE, day, realMin)
+      if (!cls.isFuture && (cls.heat.done > 0 || cls.heat.minutes > 0)) {
+        active++
+        minutes += cls.heat.minutes
+      }
+      dots +=
+        '<button type="button" class="invYCell lv' +
+        cls.heat.level +
+        (ds === DATE ? ' today' : '') +
+        (ds === selectedDate ? ' sel' : '') +
+        '" data-d="' +
+        ds +
+        '" aria-label="' +
+        esc(ds) +
+        '"></button>'
+    }
+    return (
+      '<div class="invYCard">' +
+      '<button type="button" class="invYHead" data-ym="' +
+      m +
+      '">' +
+      esc(mLabel) +
+      '</button>' +
+      '<div class="invYGrid">' +
+      dots +
+      '</div></div>'
+    )
+  }).join('')
+  return { html: '<div class="invYear">' + months + '</div>', active, minutes }
 }
 
 export function renderInventory() {
@@ -228,51 +425,71 @@ export function renderInventory() {
     else evsByDate.set(e.date, [e])
   }
 
-  const grid = monthGrid(calYear, calMonth)
   const locale = localeTag(curLang())
-  const monthLabel = new Date(calYear, calMonth - 1, 1).toLocaleDateString(locale, {
-    year: 'numeric',
-    month: 'long',
-  })
-  const weekdays = Array.from({ length: 7 }, (_, i) =>
-    new Date(2026, 0, 5 + i).toLocaleDateString(locale, { weekday: 'short' }),
-  )
+  let periodActive = 0
+  let periodMinutes = 0
+  let calendarHTML = ''
+  let navLabel = ''
+  const isNowPeriod =
+    viewMode === 'year'
+      ? calYear === +DATE.slice(0, 4)
+      : calYear === +DATE.slice(0, 4) && calMonth === +DATE.slice(5, 7)
 
-  let monthActive = 0
-  let monthMinutes = 0
-  const cellsHtml = grid
-    .map(cell => {
-      const day = map.get(cell.date)
-      const realMin = cell.date <= DATE ? recordedMinutesForDay(cell.date, day, evsByDate) : undefined
-      const cls = classifyCalendarDay(cell.date, DATE, day, realMin)
-      const lv = cls.heat.level
-      if (cell.inMonth && !cls.isFuture && (cls.heat.done > 0 || cls.heat.minutes > 0)) {
-        monthActive++
-        monthMinutes += cls.heat.minutes
-      }
-      const isSel = cell.date === selectedDate
-      return (
-        '<button type="button" class="invCell lv' +
-        lv +
-        (cell.inMonth ? '' : ' out') +
-        (cell.date === DATE ? ' today' : '') +
-        (isSel ? ' sel' : '') +
-        '" data-d="' +
-        cell.date +
-        '" aria-pressed="' +
-        isSel +
-        '" aria-label="' +
-        esc(cell.date + (cls.heat.minutes ? ' · ' + hmin(cls.heat.minutes) : '')) +
-        '"><span>' +
-        cell.day +
-        '</span>' +
-        (cell.inMonth && cls.heat.done > 0 ? '<i class="invDot">' + cls.heat.done + '</i>' : '') +
-        '</button>'
-      )
+  if (viewMode === 'year') {
+    navLabel = String(calYear)
+    const yr = yearGridHTML(calYear, map, evsByDate, locale)
+    periodActive = yr.active
+    periodMinutes = yr.minutes
+    calendarHTML = yr.html
+  } else {
+    const grid = monthGrid(calYear, calMonth)
+    navLabel = new Date(calYear, calMonth - 1, 1).toLocaleDateString(locale, {
+      year: 'numeric',
+      month: 'long',
     })
-    .join('')
+    const weekdays = Array.from({ length: 7 }, (_, i) =>
+      new Date(2026, 0, 5 + i).toLocaleDateString(locale, { weekday: 'short' }),
+    )
+    const cellsHtml = grid
+      .map(cell => {
+        const day = map.get(cell.date)
+        const realMin = cell.date <= DATE ? recordedMinutesForDay(cell.date, day, evsByDate) : undefined
+        const cls = classifyCalendarDay(cell.date, DATE, day, realMin)
+        const lv = cls.heat.level
+        if (cell.inMonth && !cls.isFuture && (cls.heat.done > 0 || cls.heat.minutes > 0)) {
+          periodActive++
+          periodMinutes += cls.heat.minutes
+        }
+        const isSel = cell.date === selectedDate
+        return (
+          '<button type="button" class="invCell lv' +
+          lv +
+          (cell.inMonth ? '' : ' out') +
+          (cell.date === DATE ? ' today' : '') +
+          (isSel ? ' sel' : '') +
+          '" data-d="' +
+          cell.date +
+          '" aria-pressed="' +
+          isSel +
+          '" aria-label="' +
+          esc(cell.date + (cls.heat.minutes ? ' · ' + hmin(cls.heat.minutes) : '')) +
+          '"><span>' +
+          cell.day +
+          '</span>' +
+          (cell.inMonth && cls.heat.done > 0 ? '<i class="invDot">' + cls.heat.done + '</i>' : '') +
+          '</button>'
+        )
+      })
+      .join('')
+    calendarHTML =
+      '<div class="invGrid" role="grid" aria-label="' +
+      esc(tx('Calendar & history')) +
+      '">' +
+      weekdays.map(w => '<span class="invWd">' + esc(w) + '</span>').join('') +
+      cellsHtml +
+      '</div>'
+  }
 
-  const isThisMonth = calYear === +DATE.slice(0, 4) && calMonth === +DATE.slice(5, 7)
   const selDay = map.get(selectedDate)
   const selEvs = evsByDate.get(selectedDate) || []
 
@@ -281,25 +498,37 @@ export function renderInventory() {
     '<h2><span class="sl2">//</span> ' +
     esc(tx('Inventory')) +
     '</h2>' +
+    '<div class="invModeSw" role="group" aria-label="' +
+    esc(tx('Calendar range')) +
+    '">' +
+    '<button type="button" data-im="month" aria-pressed="' +
+    (viewMode === 'month') +
+    '">' +
+    esc(tx('Month')) +
+    '</button><button type="button" data-im="year" aria-pressed="' +
+    (viewMode === 'year') +
+    '">' +
+    esc(tx('Year')) +
+    '</button></div>' +
     '<div class="invNav">' +
-    (!isThisMonth
+    (!isNowPeriod
       ? '<button type="button" class="invTodayBtn" id="invToday">' + esc(tx('Today')) + '</button>'
       : '') +
     '<button type="button" id="invPrev" aria-label="' +
-    esc(tx('Previous month')) +
+    esc(tx(viewMode === 'year' ? 'Previous year' : 'Previous month')) +
     '">‹</button>' +
     '<b>' +
-    esc(monthLabel) +
+    esc(navLabel) +
     '</b>' +
     '<button type="button" id="invNext" aria-label="' +
-    esc(tx('Next month')) +
+    esc(tx(viewMode === 'year' ? 'Next year' : 'Next month')) +
     '">›</button>' +
     '</div>' +
     '</div>' +
     '<div class="invSummary">' +
     '<span>' +
-    esc(tx('{n} active days', { n: monthActive })) +
-    (monthMinutes > 0 ? ' · ' + esc(hmin(monthMinutes)) : '') +
+    esc(tx('{n} active days', { n: periodActive })) +
+    (periodMinutes > 0 ? ' · ' + esc(hmin(periodMinutes)) : '') +
     '</span>' +
     '<span class="invLegend" aria-hidden="true">' +
     esc(tx('less')) +
@@ -307,22 +536,20 @@ export function renderInventory() {
     esc(tx('high')) +
     '</span>' +
     '</div>' +
-    '<div class="invGrid" role="grid" aria-label="' +
-    esc(tx('Calendar & history')) +
-    '">' +
-    weekdays.map(w => '<span class="invWd">' + esc(w) + '</span>').join('') +
-    cellsHtml +
-    '</div>' +
-    renderDayDetail(selectedDate, selDay, selEvs) +
-    '<div class="invFoot">' +
-    '<button type="button" id="invExpAll">' +
-    esc(tx('Export everything')) +
-    '</button>' +
-    '<button type="button" id="invMyData">' +
-    esc(tx('My data')) +
+    calendarHTML +
+    dayPreviewHTML(selectedDate, selDay, selEvs) +
+    '<div class="invQuietRow">' +
+    '<button type="button" class="invQuietLink" id="invRawLink">' +
+    esc(tx('Raw records & export')) +
     '</button>' +
     '</div>'
 
+  el.querySelectorAll<HTMLButtonElement>('[data-im]').forEach(b => {
+    b.onclick = () => {
+      viewMode = b.dataset.im === 'year' ? 'year' : 'month'
+      renderInventory()
+    }
+  })
   const todayBtn = el.querySelector<HTMLButtonElement>('#invToday')
   if (todayBtn)
     todayBtn.onclick = () => {
@@ -332,18 +559,33 @@ export function renderInventory() {
       renderInventory()
     }
   el.querySelector<HTMLButtonElement>('#invPrev')!.onclick = () => {
-    const prev = shiftDate(`${calYear}-${String(calMonth).padStart(2, '0')}-01`, -1)
-    calYear = +prev.slice(0, 4)
-    calMonth = +prev.slice(5, 7)
+    if (viewMode === 'year') {
+      calYear--
+    } else {
+      const prev = shiftDate(`${calYear}-${String(calMonth).padStart(2, '0')}-01`, -1)
+      calYear = +prev.slice(0, 4)
+      calMonth = +prev.slice(5, 7)
+    }
     renderInventory()
   }
   el.querySelector<HTMLButtonElement>('#invNext')!.onclick = () => {
-    const next = shiftDate(`${calYear}-${String(calMonth).padStart(2, '0')}-28`, 5)
-    calYear = +next.slice(0, 4)
-    calMonth = +next.slice(5, 7)
+    if (viewMode === 'year') {
+      calYear++
+    } else {
+      const next = shiftDate(`${calYear}-${String(calMonth).padStart(2, '0')}-28`, 5)
+      calYear = +next.slice(0, 4)
+      calMonth = +next.slice(5, 7)
+    }
     renderInventory()
   }
-  el.querySelectorAll<HTMLButtonElement>('.invCell').forEach(b => {
+  el.querySelectorAll<HTMLButtonElement>('[data-ym]').forEach(b => {
+    b.onclick = () => {
+      calMonth = Number(b.dataset.ym || 1)
+      viewMode = 'month'
+      renderInventory()
+    }
+  })
+  el.querySelectorAll<HTMLButtonElement>('.invCell, .invYCell').forEach(b => {
     b.onclick = () => {
       const d = b.dataset.d
       if (!d) return
@@ -353,30 +595,10 @@ export function renderInventory() {
       renderInventory()
     }
   })
-
-  el.querySelector<HTMLButtonElement>('#invOpenEdit')!.onclick = () => navigateDay(selectedDate)
-  el.querySelector<HTMLButtonElement>('#invExpJson')!.onclick = () => {
-    const payload = selDay
-      ? JSON.stringify(dayFile(selDay), null, 2)
-      : JSON.stringify({ date: selectedDate, events: selEvs }, null, 2)
-    void downloadText('doneby ' + selectedDate + '.doneby.json', payload)
+  el.querySelector<HTMLButtonElement>('#invPreview')!.onclick = () => {
+    openDayReadOnly(selectedDate, selDay, selEvs)
   }
-  el.querySelector<HTMLButtonElement>('#invExpCsv')!.onclick = () => {
-    const days = selDay ? [selDay] : []
-    void downloadText('doneby-' + selectedDate + '.csv', historyCsv(days, selEvs), 'text/csv;charset=utf-8')
+  el.querySelector<HTMLButtonElement>('#invRawLink')!.onclick = () => {
+    openRawAndExport(selectedDate, selDay, selEvs)
   }
-  const copyBtn = el.querySelector<HTMLButtonElement>('#invCopy')!
-  copyBtn.onclick = async () => {
-    const text = selDay
-      ? md(selDay)
-      : selectedDate + '\n' + selEvs.map(e => `${fmtHMS(e.at)} ${e.type} ${e.name || ''}`).join('\n')
-    try {
-      await navigator.clipboard.writeText(text)
-      copyBtn.innerHTML = esc(tx('Copied')) + ' ' + PX_CHECK
-    } catch {
-      copyBtn.textContent = tx('Copy failed')
-    }
-  }
-  el.querySelector<HTMLButtonElement>('#invExpAll')!.onclick = () => void exportAll()
-  el.querySelector<HTMLButtonElement>('#invMyData')!.onclick = () => openData()
 }
