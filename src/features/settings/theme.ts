@@ -3,7 +3,8 @@ import { THEMES } from '../../core/content'
 import { S } from '../../core/state'
 import { treeStyleId, treeThemeId } from '../../core/themes'
 import { $ } from '../../core/util'
-import { isStyleUnlocked, isThemeUnlocked } from '../../core/xp'
+import { isAccentUnlocked, isStyleUnlocked, isThemeUnlocked } from '../../core/xp'
+import { paintAccountFace } from '../account/account'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import { applyLang } from './lang'
 import { isBlack, paintBackdrop } from '../themes/backdrop'
@@ -16,7 +17,10 @@ export function applyTheme() {
   RETRO = false
   document.documentElement.classList.toggle('calm', S.RM)
   document.documentElement.classList.remove('retro')
-  const t = THEMES.find(x => x[0] === S.set.theme) || THEMES[0],
+  const xp = currentXP()
+  const unlockAll = isUnlockAll()
+  const picked = THEMES.find(x => x[0] === S.set.theme)
+  const t = picked && isAccentUnlocked(picked[0], xp.level, unlockAll) ? picked : THEMES[0],
     root = document.documentElement,
     r = root.style
   r.setProperty('--acc', t[1])
@@ -31,8 +35,6 @@ export function applyTheme() {
     delete root.dataset.theme
     r.colorScheme = ''
   }
-  const xp = currentXP()
-  const unlockAll = isUnlockAll()
   const savedStyle = treeStyleId(S.set.treeStyle)
   const savedTheme = treeThemeId(S.set.treeTheme)
   root.dataset.style = isStyleUnlocked(savedStyle, xp.level, unlockAll) ? savedStyle : 'default'
@@ -43,5 +45,6 @@ export function applyTheme() {
   const w = S.set.widgets || {}
   $('cofSec').hidden = w.coffee !== true && !(S.day && S.day.coffee && S.day.coffee.length > 0)
   applyLang()
+  paintAccountFace()
   window.dispatchEvent(new Event('themechange'))
 }

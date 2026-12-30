@@ -1,7 +1,8 @@
 // 3-tab Wardrobe Hub inside the anchored pixel thinking-box:
 // Architecture (structural style, accent colour, appearance, card sides, baked-in rarity XP legend),
 // Skins (colour palettes with XP level gates), and Collection (unlockable wake & finish pixel sprites).
-import { isBlack } from './backdrop'
+import { backRow, bindBackRow, isBlack } from './backdrop'
+import { AVATARS, avatarSVG, effectiveAvatarId, isAvatarUnlocked } from '../../core/avatars'
 import { finishBaseSVG, spineSVG } from '../../core/branch'
 import { project } from '../../core/plan'
 import {
@@ -24,7 +25,17 @@ import {
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import type { Settings } from '../../core/types'
 import { esc } from '../../core/util'
-import { isStyleUnlocked, isThemeUnlocked } from '../../core/xp'
+import {
+  LEVEL_UNLOCKS,
+  MAX_LEVEL,
+  RANK_TITLES,
+  effectiveRankTitle,
+  isRankTitleUnlocked,
+  isStyleUnlocked,
+  isThemeUnlocked,
+  nextUnlockAfter,
+} from '../../core/xp'
+import { paintAccountFace } from '../account/account'
 import { mountSprite, playSprite } from '../../fx/sprite'
 import { drawTree, render } from '../render'
 import { tx } from '../settings/lang'
@@ -152,6 +163,9 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
   const curTree = effectiveTree(xp.level, unlockAll)
   const wakeId = effectiveSpriteId('wake', S.set.wakeSprite, xp.level, unlockAll)
   const finishId = effectiveSpriteId('finish', S.set.finishSprite, xp.level, unlockAll)
+  const avId = effectiveAvatarId(S.set.avatar, xp.level, unlockAll)
+  const curTitle = effectiveRankTitle(S.set.rankTitle, xp.level, unlockAll)
+  const nextU = nextUnlockAfter(xp.level)
   const toNext = Math.max(0, xp.nextLevelXp - xp.xp)
 
   const tabBtn = (id: WardrobeTab, panelId: string, label: string) =>
@@ -177,18 +191,30 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
     ' XP">' +
     '<div class="txp-row"><span class="txp-lv">LV ' +
     xp.level +
+    '/' +
+    MAX_LEVEL +
     ' · ' +
-    esc(tx(xp.title)) +
+    esc(tx(curTitle)) +
     '</span><span class="txp-num">' +
     xp.xp +
     ' XP · ' +
-    tx('{n} XP to level {m}', { n: toNext, m: xp.level + 1 }) +
+    (xp.level >= MAX_LEVEL
+      ? esc(tx('MAX LEVEL'))
+      : tx('{n} XP to level {m}', { n: toNext, m: xp.level + 1 })) +
     '</span></div>' +
     '<div class="txp-bar" role="progressbar" aria-valuenow="' +
     xp.pct +
     '" aria-valuemin="0" aria-valuemax="100"><i style="width:' +
     xp.pct +
     '%"></i></div>' +
+    (nextU
+      ? '<div class="txp-next">' +
+        (nextU.milestone ? '★ ' : '') +
+        tx('Next at LV {n}', { n: nextU.level }) +
+        ': <b>' +
+        esc(nextU.items.map(x => tx(x)).join(' · ')) +
+        '</b></div>'
+      : '') +
     '</div>' +
     '<div class="addtabs tabs3" role="tablist" aria-label="' +
     tx('Wardrobe sections') +
@@ -233,6 +259,10 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
     tx('app accent colour') +
     '</div>' +
     swatchRow('tSw') +
+    '<div class="lab">' +
+    tx('background of Play') +
+    '</div>' +
+    backRow('tBk') +
     '<div class="lab">' +
     tx('appearance') +
     '</div>' +
@@ -285,10 +315,69 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
     }).join('') +
     '</div>' +
     '</div>' +
-    // ---- Tab 3: Collection (Sprites) ----
+    // ---- Tab 3: Collection (Avatars, Titles, Sprites, Levels 1-50) ----
     '<div class="addpanel" id="wdSprites"' +
     (tab === 'sprites' ? '' : ' hidden') +
     '>' +
+    '<div class="lab">' +
+    tx('profile icons · replaces Google photo') +
+    '</div>' +
+    '<div class="avGrid" id="avGrid">' +
+    '<button type="button" class="avCard" data-av="google" aria-pressed="' +
+    !avId +
+    '"><span class="avCircle avDef" aria-hidden="true">' +
+    '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="2" width="6" height="6" fill="currentColor"/><rect x="4" y="9" width="8" height="1" fill="currentColor"/><rect x="2" y="10" width="12" height="4" fill="currentColor"/></svg>' +
+    '</span><span class="avName">' +
+    esc(tx('Google / default')) +
+    '</span></button>' +
+    AVATARS.map(a => {
+      const unlocked = isAvatarUnlocked(a.id, xp.level, unlockAll)
+      const req = a.unlockLevel > 1 ? a.unlockLevel : 0
+      return (
+        '<button type="button" class="avCard' +
+        (unlocked ? '' : ' locked') +
+        '" data-av="' +
+        a.id +
+        '" aria-pressed="' +
+        (avId === a.id) +
+        '"' +
+        (unlocked ? '' : ' disabled aria-disabled="true"') +
+        '><span class="avCircle" aria-hidden="true">' +
+        avatarSVG(a.id) +
+        '</span><span class="avName">' +
+        esc(tx(a.name)) +
+        '</span>' +
+        (req ? '<span class="ttlock' + (unlocked ? ' open' : '') + '">LV ' + req + '</span>' : '') +
+        '</button>'
+      )
+    }).join('') +
+    '</div>' +
+    '<div class="lab">' +
+    tx('rank titles') +
+    '</div>' +
+    '<div class="titleGrid" id="titleGrid">' +
+    RANK_TITLES.map(rt => {
+      const unlocked = isRankTitleUnlocked(rt.id, xp.level, unlockAll)
+      const active = S.set.rankTitle === rt.id || (!S.set.rankTitle && rt.id === 'starter' && xp.level < 5)
+      return (
+        '<button type="button" class="titleBtn' +
+        (unlocked ? '' : ' locked') +
+        '" data-rt="' +
+        rt.id +
+        '" aria-pressed="' +
+        active +
+        '"' +
+        (unlocked ? '' : ' disabled aria-disabled="true"') +
+        '><b>' +
+        esc(tx(rt.name)) +
+        '</b>' +
+        (rt.unlockLevel > 1
+          ? '<span class="ttlock' + (unlocked ? ' open' : '') + '">LV ' + rt.unlockLevel + '</span>'
+          : '') +
+        '</button>'
+      )
+    }).join('') +
+    '</div>' +
     '<div class="lab">' +
     tx('wake sprites · top of your spine') +
     '</div>' +
@@ -305,6 +394,31 @@ function wardrobeHTML(tab: WardrobeTab, hasBack: boolean) {
       .map(s => spriteCardHTML(s, finishId, xp.level, unlockAll))
       .join('') +
     '</div>' +
+    '<details class="roadDetails"><summary>' +
+    esc(tx('Levels 1–50 unlocks')) +
+    ' (' +
+    xp.level +
+    '/' +
+    MAX_LEVEL +
+    ')</summary><div class="roadList">' +
+    LEVEL_UNLOCKS.map(u => {
+      const done = unlockAll || xp.level >= u.level
+      return (
+        '<div class="roadRow' +
+        (done ? ' done' : '') +
+        (u.milestone ? ' mile' : '') +
+        '"><span class="roadLv">' +
+        (u.milestone ? '★ ' : '') +
+        'LV ' +
+        u.level +
+        '</span><span class="roadItems">' +
+        esc(u.items.map(x => tx(x)).join(' · ')) +
+        '</span><span class="roadMark">' +
+        (done ? '✓' : '·') +
+        '</span></div>'
+      )
+    }).join('') +
+    '</div></details>' +
     '</div>' +
     '<div class="opts"><button type="button" class="p" id="tDone">' +
     tx(hasBack ? 'Back' : 'Done') +
@@ -394,14 +508,51 @@ function bindWardrobe(pop: HTMLElement, onBack?: () => void) {
   bindSpriteSlot('#sprFinishGrid button', 'finish')
 
   bindPressGroup(
+    '#avGrid button',
+    b => {
+      if (b.hasAttribute('disabled') || b.classList.contains('locked')) return false
+      const id = b.dataset.av!
+      if (id === 'google') delete S.set.avatar
+      else S.set.avatar = id
+      saveSet()
+      paintAccountFace()
+    },
+    pop,
+  )
+
+  bindPressGroup(
+    '#titleGrid button',
+    b => {
+      if (b.hasAttribute('disabled') || b.classList.contains('locked')) return false
+      S.set.rankTitle = b.dataset.rt!
+      saveSet()
+      const lvEl = pop.querySelector<HTMLElement>('.txp-lv')
+      if (lvEl) {
+        const xp = currentXP()
+        lvEl.textContent =
+          'LV ' +
+          xp.level +
+          '/' +
+          MAX_LEVEL +
+          ' · ' +
+          tx(effectiveRankTitle(S.set.rankTitle, xp.level, isUnlockAll()))
+      }
+    },
+    pop,
+  )
+
+  bindPressGroup(
     '#tSw button',
     b => {
+      if (b.hasAttribute('disabled') || b.classList.contains('locked')) return false
       S.set.theme = b.dataset.t!
       applyTheme()
       saveSet()
     },
     pop,
   )
+
+  bindBackRow('tBk', pop)
 
   bindPressGroup(
     '#tSc button',

@@ -273,6 +273,12 @@ export interface Settings {
   wakeSprite?: string
   /** equipped finish pixel sprite id (defaults to 'moon') */
   finishSprite?: string
+  /** equipped custom pixel profile icon id (unset = Google photo or default person icon) */
+  avatar?: string
+  /** equipped unlocked rank title (unset = current level's default rank title) */
+  rankTitle?: string
+  /** visible chart ids on the Stats screen (unset = all charts shown) */
+  statsCards?: string[]
   /** one-time migration flag for adding Goodreads to saved Reading module links */
   goodreadsV?: number
   /** Pomodoro lengths in minutes, and rounds before the long break; 25/5/15 after 4 if unset */

@@ -1,11 +1,15 @@
 // The account button at the top right: the person's Google photo when signed in, a person icon when not. Its menu leads
 // to everything that is about them: settings, their data, and signing in or out.
+import { avatarSVG, effectiveAvatarId } from '../../core/avatars'
+import { S } from '../../core/state'
+import { effectiveRankTitle } from '../../core/xp'
 import { $, esc } from '../../core/util'
 import { closePopover, popoverBox, isPopoverOpen, togglePopover } from '../sheets/popover'
 import { openData } from '../data/data'
 import { openSettings } from '../settings/settings'
 import { tx } from '../settings/lang'
 import { onSyncChange, signInSync, signOutSync, syncInfo, warmSignIn } from '../sync/sync'
+import { currentXP, isUnlockAll } from '../xp/xp'
 
 const px = (cells: [x: number, y: number, w: number, h: number][]) =>
   '<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">' +
@@ -43,24 +47,36 @@ const ICON = {
 }
 
 let shown = ''
-/** The photo or the icon on the button. */
-function paintButton() {
-  const { user } = syncInfo(),
-    key = user ? user.label + '|' + (user.photo || '') : '-'
+/** The chosen profile icon, Google photo, or default person icon on the button. */
+export function paintAccountFace() {
+  const { user } = syncInfo()
+  const xp = currentXP()
+  const avId = effectiveAvatarId(S.set.avatar, xp.level, isUnlockAll())
+  const key = (avId || '') + '|' + (user ? user.label + '|' + (user.photo || '') : '-')
   if (key === shown) return
   shown = key
   const face = $('acctFace')
-  face.innerHTML = ICON.person
   $('menuBtn').setAttribute(
     'aria-label',
     user ? tx('Your account: {name}', { name: user.label }) : tx('Your account'),
   )
+  if (avId) {
+    face.classList.add('avFill')
+    face.innerHTML = avatarSVG(avId)
+    return
+  }
+  face.classList.remove('avFill')
+  face.innerHTML = ICON.person
   if (!user?.photo) return
   const img = new Image()
   img.alt = ''
   img.referrerPolicy = 'no-referrer'
   // offline, or the photo is gone: the icon stays
-  img.onload = () => shown === key && face.replaceChildren(img)
+  img.onload = () => {
+    if (shown !== key) return
+    face.classList.add('avFill')
+    face.replaceChildren(img)
+  }
   img.src = user.photo
 }
 
@@ -77,9 +93,15 @@ const item = (act: string, icon: string, name: string, what: string) =>
 
 function menuHTML() {
   const { user, phase, message, status } = syncInfo()
+  const xp = currentXP()
+  const rTitle = effectiveRankTitle(S.set.rankTitle, xp.level, isUnlockAll())
   return (
     '<div class="bmList">' +
-    (user ? '<p class="acWho"><b>' + esc(user.label) + '</b><small>' + esc(status) + '</small></p>' : '') +
+    '<p class="acWho"><b>' +
+    (user ? esc(user.label) : 'LV ' + xp.level + ' · ' + esc(tx(rTitle))) +
+    '</b><small>' +
+    (user ? 'LV ' + xp.level + ' · ' + esc(tx(rTitle)) + ' · ' + esc(status) : xp.xp + ' XP') +
+    '</small></p>' +
     item('settings', ICON.settings, tx('Settings'), tx('look, day, plans and activities')) +
     item('export', ICON.export, tx('Export'), tx('save a copy of your data')) +
     item('data', ICON.data, tx('My data'), tx('see it, fix tags, delete things')) +
@@ -131,9 +153,9 @@ export function openAccount() {
 
 export function bindAccount() {
   $('menuBtn').onclick = openAccount
-  paintButton()
+  paintAccountFace()
   onSyncChange(() => {
-    paintButton()
+    paintAccountFace()
     const body = isPopoverOpen('account') ? popoverBox() : null
     if (body) paintMenu(body)
   })

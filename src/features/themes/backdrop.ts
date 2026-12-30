@@ -1,16 +1,17 @@
-// Colour, one tap away: the mark in the logo steps through the accents, and Play has a background of its own.
+// Colour, one tap away: the mark in the logo steps through unlocked accents, and Play has a background of its own.
 import { cityById, sunTimes } from '../../core/sun'
 import { THEMES } from '../../core/content'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { $, esc } from '../../core/util'
+import { backUnlockLevel, isAccentUnlocked, isBackUnlocked } from '../../core/xp'
 import { tx } from '../settings/lang'
 import { applyTheme } from '../settings/theme'
-import { togglePopover } from '../sheets/popover'
-import { bindPressGroup, swatchRow } from '../sheets/sheet'
+import { bindPressGroup } from '../sheets/sheet'
+import { currentXP, isUnlockAll } from '../xp/xp'
 
-/** Top, middle and bottom of each. The page mixes them with white or black, so text reads on all of them. */
-const BACKS: [string, string, [string, string, string] | null][] = [
+/** Top, middle and bottom of each. First 7 are Lv 1 starters; rest unlock across Levels 13-49. */
+export const BACKS: [string, string, [string, string, string] | null][] = [
   ['plain', 'Plain', null],
   ['sky', 'Time of day', ['#2f8cff', '#ff9a5c', '#7a4dff']],
   ['aurora', 'Aurora', ['#00c2a8', '#3ddc6b', '#6a4dff']],
@@ -18,6 +19,14 @@ const BACKS: [string, string, [string, string, string] | null][] = [
   ['ocean', 'Ocean', ['#00c8e8', '#1f7bff', '#3a2fd6']],
   ['bloom', 'Bloom', ['#ff4fa3', '#b45cff', '#ff9d6b']],
   ['black', 'True black', ['#000', '#000', '#000']],
+  ['dusk', 'Twilight', ['#241b52', '#7a3b7c', '#e66e6e']],
+  ['forest', 'Pine Mist', ['#0f2d24', '#1d5c42', '#4fa874']],
+  ['cyber', 'Neon Grid', ['#140c38', '#3e1a78', '#00b4d8']],
+  ['desert', 'Dune Glow', ['#4d2612', '#c26d2d', '#f2be6b']],
+  ['arctic', 'Frostline', ['#0c2238', '#25638a', '#7dd3fc']],
+  ['volcanic', 'Magma Veil', ['#1c0909', '#7f1d1d', '#f97316']],
+  ['nebula', 'Starfield', ['#0c0a24', '#4c1d95', '#ec4899']],
+  ['prism', 'Chromatic', ['#0ea5e9', '#a855f7', '#f43f5e']],
 ]
 /** The sky through the day, by the hour (a day with sunrise at 6 and sunset at 18). */
 const SKY: [number, string, string, string][] = [
@@ -32,7 +41,12 @@ const SKY: [number, string, string, string][] = [
   [24, '#1b1f7a', '#2a1a6e', '#0d2a66'],
 ]
 
-const backOf = () => BACKS.find(b => b[0] === S.set.playBg) ?? BACKS[0]
+function backOf() {
+  const xp = currentXP()
+  const unlockAll = isUnlockAll()
+  const found = BACKS.find(b => b[0] === S.set.playBg)
+  return found && isBackUnlocked(found[0], xp.level, unlockAll) ? found : BACKS[0]
+}
 export const isBlack = () => S.set.playBg === 'black'
 
 /** The clock hour, moved so that the real sunrise and sunset fall at 6 and 18. */
@@ -77,29 +91,42 @@ export function paintBackdrop() {
   c?.forEach((v, i) => root.style.setProperty('--back' + (i + 1), v))
 }
 
-export const backRow = (id: string) =>
-  '<div class="sw backs" id="' +
-  id +
-  '">' +
-  BACKS.map(([k, name, c]) => {
-    const p = k === 'sky' ? skyNow() : c
-    return (
-      '<button type="button" data-b="' +
-      k +
-      '" aria-pressed="' +
-      (k === backOf()[0]) +
-      '"><i style="background:' +
-      (p ? 'linear-gradient(' + p.join(',') + ')' : 'var(--bg)') +
-      '"></i>' +
-      esc(tx(name)) +
-      '</button>'
-    )
-  }).join('') +
-  '</div>'
+export const backRow = (id: string) => {
+  const xp = currentXP()
+  const unlockAll = isUnlockAll()
+  const active = backOf()[0]
+  return (
+    '<div class="sw backs" id="' +
+    id +
+    '">' +
+    BACKS.map(([k, name, c]) => {
+      const p = k === 'sky' ? skyNow() : c
+      const req = backUnlockLevel(k)
+      const unlocked = isBackUnlocked(k, xp.level, unlockAll)
+      const badge = req > 1 ? '<span class="swLv">LV ' + req + '</span>' : ''
+      return (
+        '<button type="button" data-b="' +
+        k +
+        '"' +
+        (unlocked ? '' : ' class="locked" disabled aria-disabled="true"') +
+        ' aria-pressed="' +
+        (k === active) +
+        '"><i style="background:' +
+        (p ? 'linear-gradient(' + p.join(',') + ')' : 'var(--bg)') +
+        '"></i>' +
+        esc(tx(name)) +
+        badge +
+        '</button>'
+      )
+    }).join('') +
+    '</div>'
+  )
+}
 export function bindBackRow(id: string, root: ParentNode) {
   bindPressGroup(
     '#' + id + ' button',
     b => {
+      if (b.hasAttribute('disabled') || b.classList.contains('locked')) return false
       S.set.playBg = b.dataset.b
       applyTheme()
       saveSet()
@@ -108,10 +135,14 @@ export function bindBackRow(id: string, root: ParentNode) {
   )
 }
 
-/** The next accent, with a short sweep in the new colour. */
+/** The next unlocked accent, with a short sweep in the new colour. */
 function nextAccent() {
-  const i = THEMES.findIndex(t => t[0] === S.set.theme)
-  S.set.theme = THEMES[(i + 1) % THEMES.length][0]
+  const xp = currentXP()
+  const unlockAll = isUnlockAll()
+  const pool = THEMES.filter(t => isAccentUnlocked(t[0], xp.level, unlockAll))
+  if (!pool.length) return
+  const i = pool.findIndex(t => t[0] === S.set.theme)
+  S.set.theme = pool[(i + 1) % pool.length][0]
   applyTheme()
   saveSet()
   if (S.RM) return
@@ -122,7 +153,7 @@ function nextAccent() {
       { transform: 'scale(1.7) rotate(-180deg)', offset: 0.6 },
       { transform: 'rotate(-180deg)' },
     ],
-    { duration: 420, easing: 'steps(9)' },
+    { duration: 300, easing: 'steps(8)' },
   )
   document.getElementById('accSweep')?.remove()
   const s = document.createElement('i')
@@ -134,37 +165,11 @@ function nextAccent() {
       { transform: 'scaleX(1)', opacity: 1, offset: 0.7 },
       { transform: 'scaleX(1)', opacity: 0 },
     ],
-    { duration: 520, easing: 'ease-out' },
+    { duration: 360, easing: 'ease-out' },
   ).onfinish = () => s.remove()
-}
-
-function openColours() {
-  const body = togglePopover($('coloursBtn'), { id: 'colours', label: tx('Colours'), width: 340 })
-  if (!body) return
-  body.innerHTML =
-    '<div class="lab">' +
-    esc(tx('colour')) +
-    '</div>' +
-    swatchRow('coSw') +
-    '<div class="lab">' +
-    esc(tx('background of Play')) +
-    '</div>' +
-    backRow('coBk')
-  bindPressGroup(
-    '#coSw button',
-    b => {
-      S.set.theme = b.dataset.t!
-      applyTheme()
-      saveSet()
-    },
-    body,
-  )
-  bindBackRow('coBk', body)
 }
 
 export function initColours() {
   $('mark').setAttribute('aria-label', tx('Next colour'))
   $('mark').onclick = nextAccent
-  $('coloursBtn').onclick = openColours
-  document.querySelector('#coloursBtn .hdName')!.textContent = tx('Colours')
 }

@@ -6,11 +6,16 @@
     width: 16px;
     height: 16px;
   }
+  #acctFace.avFill,
   #acctFace:has(img) {
-    width: 20px;
-    height: 20px;
-    margin: -2px 0;
+    width: 26px;
+    height: 26px;
+    margin: -5px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 1px solid var(--line);
   }
+  #acctFace.avFill svg,
   #acctFace img {
     display: block;
     width: 100%;

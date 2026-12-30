@@ -482,6 +482,172 @@
     height: 100%;
     background: var(--acc);
   }
+  .txp-next {
+    font:
+      400 11px/1.3 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .txp-next b {
+    color: var(--ink);
+  }
+
+  /* Locked swatch/background badges */
+  .sw button.locked {
+    opacity: 0.55;
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+  .swLv {
+    margin-left: 4px;
+    padding: 0 4px;
+    border: 1px solid var(--line);
+    font:
+      700 9px/1.3 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+
+  /* ===== Profile icons (circular pixel avatars) ===== */
+  .avGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 4px 0 14px;
+  }
+  .avCard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 6px 8px;
+    background: var(--sf2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    text-align: center;
+  }
+  .avCard[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: var(--sf);
+    box-shadow: inset 0 2px 0 var(--acc);
+  }
+  .avCard.locked {
+    border-style: dashed;
+    background: var(--bg);
+    cursor: not-allowed;
+  }
+  .avCard.locked .avCircle {
+    opacity: 0.45;
+    filter: grayscale(0.5);
+  }
+  .avCircle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--line);
+    background: var(--bg);
+  }
+  .avCard[aria-pressed='true'] .avCircle {
+    border-color: var(--acc);
+  }
+  .avCircle svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .avCircle.avDef svg {
+    width: 24px;
+    height: 24px;
+  }
+  .avName {
+    font:
+      700 10px/1.2 'Space Mono',
+      monospace;
+  }
+
+  /* ===== Equippable rank titles ===== */
+  .titleGrid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 14px;
+  }
+  .titleBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .titleBtn[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: color-mix(in srgb, var(--acc) 14%, var(--sf));
+    color: var(--acc);
+  }
+  .titleBtn.locked {
+    opacity: 0.55;
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+
+  /* ===== Levels 1-50 unlocks roadmap ===== */
+  .roadDetails {
+    margin: 8px 0 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .roadDetails summary {
+    padding: 10px 12px;
+    cursor: pointer;
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .roadList {
+    display: grid;
+    max-height: 260px;
+    overflow-y: auto;
+    border-top: 1px solid var(--line);
+  }
+  .roadRow {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr) 18px;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+    font:
+      400 11px/1.3 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .roadRow.done {
+    color: var(--ink);
+  }
+  .roadRow.mile {
+    background: color-mix(in srgb, var(--acc) 8%, transparent);
+  }
+  .roadRow.mile .roadLv {
+    color: var(--acc);
+  }
+  .roadLv {
+    font-weight: 700;
+  }
+  .roadMark {
+    text-align: right;
+    font-weight: 700;
+    color: var(--acc);
+  }
 
   /* ===== 3-tab Wardrobe hub header & tabs ===== */
   .addtabs.tabs3 {

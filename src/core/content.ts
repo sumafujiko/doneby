@@ -711,7 +711,7 @@ export const FREE_TIME_CATS = new Set<string>(['Rest', 'Screens'])
 export const REASONS: string[] = ['Tired', 'No time', 'Not feeling it', 'Something came up']
 export const CAFES: Cafe[] = [{ n: 'Home', p: 0 }]
 export const DRINKS: string[] = ['Cappuccino', 'Flat white', 'Latte', 'Americano', 'Espresso', 'Mocha']
-/** [name, accent colour, text-on-accent colour] */
+/** [name, accent colour, text-on-accent colour] — first 8 are Lv 1 starters; rest unlock across Levels 11-47. */
 export const THEMES: [string, string, string][] = [
   ['Red', '#d71921', '#fff'],
   ['Mono', 'var(--ink)', 'var(--bg)'],
@@ -721,6 +721,16 @@ export const THEMES: [string, string, string][] = [
   ['Amber', '#ffb020', '#1b1200'],
   ['Pink', '#ff3d8b', '#fff'],
   ['Cyan', '#00b8d9', '#00161b'],
+  ['Coral', '#ff5a47', '#fff'],
+  ['Lime', '#7ed900', '#0c1a00'],
+  ['Indigo', '#4f46e5', '#fff'],
+  ['Gold', '#d4a017', '#1a1200'],
+  ['Teal', '#0d9488', '#fff'],
+  ['Crimson', '#b91c1c', '#fff'],
+  ['Mint', '#2dd4bf', '#042f2e'],
+  ['Orchid', '#c026d3', '#fff'],
+  ['Cobalt', '#1d4ed8', '#fff'],
+  ['Infrared', '#ff1744', '#fff'],
 ]
 /** Quick links shown on a card (the 'Reading links' widget). */
 export const KIT: Record<string, [string, string][]> = {

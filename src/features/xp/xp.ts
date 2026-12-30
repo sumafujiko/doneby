@@ -4,7 +4,8 @@ import { DATE, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
 import { listDays, readKey, removeKey, writeKey } from '../../core/store'
 import type { Day, Item } from '../../core/types'
-import { levelFromXP, totalXP, xpForItem, type LevelInfo } from '../../core/xp'
+import { levelFromXP, totalXP, unlockForLevel, xpForItem, type LevelInfo } from '../../core/xp'
+import { esc } from '../../core/util'
 import { tx } from '../settings/lang'
 
 const UNLOCK_KEY = 'dp-xp-unlock'
@@ -55,14 +56,27 @@ export function popXP(xp: number, leveledUp?: boolean | number): void {
   if (typeof document === 'undefined' || !document.body) return
   const lvNum = typeof leveledUp === 'number' ? leveledUp : leveledUp ? currentXP().level : 0
   const isLvl = lvNum > 0
+  const unlock = isLvl ? unlockForLevel(lvNum) : undefined
+  const isMilestone = !!unlock?.milestone
   const el = document.createElement('div')
-  el.className = 'xpPop' + (isLvl ? ' lvl' : '') + (S.RM ? ' calm' : '')
+  el.className = 'xpPop' + (isLvl ? ' lvl' : '') + (isMilestone ? ' mile' : '') + (S.RM ? ' calm' : '')
   el.setAttribute('role', 'status')
   el.setAttribute('aria-live', 'polite')
-  el.textContent = isLvl
-    ? tx('LEVEL UP') + ' · LV ' + lvNum + (xp > 0 ? '  +' + xp + ' XP' : '')
-    : '+' + xp + ' XP'
+  if (isLvl) {
+    const itemsTxt = unlock ? unlock.items.map(x => tx(x)).join(' · ') : ''
+    el.innerHTML =
+      '<div class="xpPopTop">' +
+      (isMilestone ? '★ ' : '') +
+      esc(tx('LEVEL UP')) +
+      ' · LV ' +
+      lvNum +
+      (xp > 0 ? '  +' + xp + ' XP' : '') +
+      '</div>' +
+      (itemsTxt ? '<div class="xpPopSub">' + esc(tx('Unlocked')) + ': ' + esc(itemsTxt) + '</div>' : '')
+  } else {
+    el.textContent = '+' + xp + ' XP'
+  }
   document.body.appendChild(el)
-  const ttl = isLvl ? 2300 : 1500
+  const ttl = isMilestone ? 3000 : isLvl ? 2400 : 1400
   setTimeout(() => el.remove(), ttl)
 }

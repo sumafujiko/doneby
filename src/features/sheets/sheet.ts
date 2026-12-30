@@ -3,6 +3,8 @@ import { openListSubTab } from '../screens/screens'
 import type { Item, Size } from '../../core/types'
 import { BREAK_KINDS, setBreakNode, snipBreak, type BreakKind } from '../../core/breaks'
 import { DEF, GAPS, MINS, REASONS, RESTS, THEMES } from '../../core/content'
+import { accentUnlockLevel, isAccentUnlocked } from '../../core/xp'
+import { currentXP, isUnlockAll } from '../xp/xp'
 import {
   D,
   cur,
@@ -96,25 +98,37 @@ export const chipRow = (
     .join('') +
   '</div>'
 /** Render the app accent-colour swatch grid. */
-export const swatchRow = (id: string, active = S.set.theme) =>
-  '<div class="sw" id="' +
-  id +
-  '">' +
-  THEMES.map(
-    t =>
-      '<button data-t="' +
-      t[0] +
-      '" aria-pressed="' +
-      (t[0] === active) +
-      '" aria-label="' +
-      tx(t[0]) +
-      '" style="--c:' +
-      t[1] +
-      '"><i></i>' +
-      tx(t[0]) +
-      '</button>',
-  ).join('') +
-  '</div>'
+export const swatchRow = (id: string, active = S.set.theme) => {
+  const xp = currentXP()
+  const unlockAll = isUnlockAll()
+  return (
+    '<div class="sw" id="' +
+    id +
+    '">' +
+    THEMES.map(t => {
+      const req = accentUnlockLevel(t[0])
+      const unlocked = isAccentUnlocked(t[0], xp.level, unlockAll)
+      const badge = req > 1 ? '<span class="swLv">LV ' + req + '</span>' : ''
+      return (
+        '<button type="button" data-t="' +
+        t[0] +
+        '"' +
+        (unlocked ? '' : ' class="locked" disabled aria-disabled="true"') +
+        ' aria-pressed="' +
+        (t[0] === active) +
+        '" aria-label="' +
+        tx(t[0]) +
+        '" style="--c:' +
+        t[1] +
+        '"><i></i>' +
+        tx(t[0]) +
+        badge +
+        '</button>'
+      )
+    }).join('') +
+    '</div>'
+  )
+}
 /**
  * Bind a mutually-exclusive button group (`aria-pressed="true"` on the active button).
  * Return `false` from `onPick` to cancel the press update (for example, a refused resize).

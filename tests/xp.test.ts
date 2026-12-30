@@ -1,26 +1,39 @@
-// Unit tests for Weighted XP Economy, Streaks, Levels & Progression Unlock rules.
+// Unit tests for Weighted XP Economy, Streaks, Levels 1-50, 20 Avatars & Progression Unlock rules.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { AVATARS, avatarSVG, effectiveAvatarId, isAvatarUnlocked } from '../src/core/avatars.ts'
+import { THEMES } from '../src/core/content.ts'
 import { TREE_STYLES, TREE_THEMES } from '../src/core/themes.ts'
 import {
+  ACCENT_UNLOCK_LEVEL,
+  BACK_UNLOCK_LEVEL,
   BASE_XP,
   CHECK_XP,
   CHECK_XP_CAP,
   FULL_DAY_BONUS,
+  LEVEL_UNLOCKS,
+  MAX_LEVEL,
+  RANK_TITLES,
   RARITY_XP,
   REP_XP,
   STREAK_DAY_CAP,
   STREAK_DAY_XP,
   STYLE_UNLOCK_LEVEL,
   THEME_UNLOCK_LEVEL,
+  effectiveRankTitle,
+  isAccentUnlocked,
+  isBackUnlocked,
   isFullDayComplete,
+  isRankTitleUnlocked,
   isStyleUnlocked,
   isThemeUnlocked,
   levelFromXP,
+  nextUnlockAfter,
   streakBonus,
   styleUnlockLevel,
   themeUnlockLevel,
   totalXP,
+  unlockForLevel,
   xpForDay,
   xpForItem,
   xpForLevel,
@@ -211,47 +224,93 @@ test('streakBonus and totalXP reward consecutive completed days deterministicall
   assert.equal(totalXP(days.values()), 35 + 45 + 10 + 15)
 })
 
-test('level thresholds and levelFromXP scale cleanly upward', () => {
+test('50-level XP curve gives a few levels on day 1 and reaches Level 50 in about a year', () => {
+  assert.equal(MAX_LEVEL, 50)
   assert.equal(xpForLevel(1), 0)
-  assert.equal(xpForLevel(2), 100)
-  assert.equal(xpForLevel(3), 250)
-  assert.equal(xpForLevel(4), 450)
-  assert.equal(xpForLevel(5), 700)
-  assert.equal(xpForLevel(6), 1000)
-  assert.equal(xpForLevel(7), 1350)
+  // Strictly increasing thresholds across 1..50
+  for (let lv = 2; lv <= MAX_LEVEL; lv++) {
+    assert.ok(xpForLevel(lv) > xpForLevel(lv - 1), `Lv ${lv} must exceed Lv ${lv - 1}`)
+  }
+  // A full first day (~200-260 XP) unlocks 2-3 levels early on
+  assert.ok(levelFromXP(220).level >= 3 && levelFromXP(220).level <= 4)
+  // ~1 year of steady full days (~200-240 XP/day => ~71k XP) reaches Level 50
+  const lv50Xp = xpForLevel(50)
+  assert.ok(lv50Xp >= 60_000 && lv50Xp <= 85_000, `Lv 50 XP (${lv50Xp}) should be ~1 year of daily use`)
+  assert.equal(levelFromXP(lv50Xp).level, 50)
+  assert.equal(levelFromXP(lv50Xp).pct, 100)
+  assert.equal(levelFromXP(lv50Xp + 50_000).level, 50)
+
+  // Every threshold Lv 2..10 stays <= the legacy curve so existing users never lose a level
+  const legacy = [0, 0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700]
+  for (let lv = 2; lv <= 10; lv++) {
+    assert.ok(
+      xpForLevel(lv) <= legacy[lv],
+      `Lv ${lv} (${xpForLevel(lv)}) must not exceed legacy ${legacy[lv]}`,
+    )
+  }
 
   const lv1 = levelFromXP(0)
   assert.equal(lv1.level, 1)
   assert.equal(lv1.curLevelXp, 0)
-  assert.equal(lv1.nextLevelXp, 100)
+  assert.equal(lv1.nextLevelXp, xpForLevel(2))
   assert.equal(lv1.pct, 0)
   assert.ok(lv1.title.length > 0)
-
-  const mid1 = levelFromXP(50)
-  assert.equal(mid1.level, 1)
-  assert.equal(mid1.pct, 50)
-
-  const lv2 = levelFromXP(100)
-  assert.equal(lv2.level, 2)
-  assert.equal(lv2.curLevelXp, 100)
-  assert.equal(lv2.nextLevelXp, 250)
-  assert.equal(lv2.pct, 0)
-
-  const lv4 = levelFromXP(550)
-  assert.equal(lv4.level, 4)
-  assert.equal(lv4.curLevelXp, 450)
-  assert.equal(lv4.nextLevelXp, 700)
-  assert.equal(lv4.pct, 40)
 
   // Negative or NaN XP safely clamps to 0 / Lv 1
   assert.equal(levelFromXP(-50).level, 1)
   assert.equal(levelFromXP(-50).xp, 0)
   assert.equal(levelFromXP(Number.NaN).level, 1)
+})
 
-  // High XP scales cleanly past level 10
-  const high = levelFromXP(5000)
-  assert.ok(high.level > 10)
-  assert.ok(high.xp >= high.curLevelXp && high.xp < high.nextLevelXp)
+test('every level 1..50 has an unlock, milestones occur every 5 levels, and starter items are never locked', () => {
+  assert.equal(LEVEL_UNLOCKS.length, 50)
+  for (let lv = 1; lv <= 50; lv++) {
+    const u = unlockForLevel(lv)
+    assert.ok(u, `Missing unlock for Lv ${lv}`)
+    if (!u) continue
+    assert.ok(u.items.length > 0, `Empty items at Lv ${lv}`)
+    assert.equal(u.milestone, lv % 5 === 0, `Milestone flag mismatch at Lv ${lv}`)
+  }
+  assert.equal(nextUnlockAfter(1)?.level, 2)
+  assert.equal(nextUnlockAfter(49)?.level, 50)
+  assert.equal(nextUnlockAfter(50), undefined)
+
+  // All 8 original accents and 7 original Play backgrounds stay unlocked at Level 1
+  for (const name of ['Red', 'Mono', 'Blue', 'Violet', 'Green', 'Amber', 'Pink', 'Cyan']) {
+    assert.equal(ACCENT_UNLOCK_LEVEL[name], 1)
+    assert.equal(isAccentUnlocked(name, 1, false), true)
+  }
+  for (const t of THEMES) {
+    assert.ok(ACCENT_UNLOCK_LEVEL[t[0]] >= 1, `Missing accent unlock for ${t[0]}`)
+  }
+  for (const bg of ['plain', 'sky', 'aurora', 'ember', 'ocean', 'bloom', 'black']) {
+    assert.equal(BACK_UNLOCK_LEVEL[bg], 1)
+    assert.equal(isBackUnlocked(bg, 1, false), true)
+  }
+  assert.equal(isAccentUnlocked('Coral', 10, false), false)
+  assert.equal(isAccentUnlocked('Coral', 11, false), true)
+  assert.equal(isBackUnlocked('cyber', 24, false), false)
+  assert.equal(isBackUnlocked('cyber', 25, false), true)
+
+  // Titles unlock cleanly
+  assert.ok(RANK_TITLES.length >= 15)
+  assert.equal(isRankTitleUnlocked('clockmaker', 4, false), false)
+  assert.equal(isRankTitleUnlocked('clockmaker', 5, false), true)
+  assert.equal(effectiveRankTitle('clockmaker', 5, false), 'Clockmaker')
+  assert.equal(effectiveRankTitle('doneby-master', 5, false), 'Sprout')
+
+  // At least 16 original pixel-art profile icons with crisp SVG markup
+  assert.ok(AVATARS.length >= 16, `Expected >= 16 avatars, got ${AVATARS.length}`)
+  const ids = new Set(AVATARS.map(a => a.id))
+  assert.equal(ids.size, AVATARS.length)
+  assert.equal(isAvatarUnlocked('fox', 1, false), true)
+  assert.equal(isAvatarUnlocked('crown', 49, false), false)
+  assert.equal(isAvatarUnlocked('crown', 50, false), true)
+  assert.equal(isAvatarUnlocked('crown', 1, true), true)
+  assert.equal(effectiveAvatarId('google', 50, false), undefined)
+  assert.equal(effectiveAvatarId('fox', 1, false), 'fox')
+  assert.equal(effectiveAvatarId('crown', 1, false), undefined)
+  assert.ok(avatarSVG('fox').startsWith('<svg '))
 })
 
 test('architecture and colour skin unlock levels match TREE_STYLES / TREE_THEMES and respect unlockAll', () => {
