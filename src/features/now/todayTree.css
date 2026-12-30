@@ -1,4 +1,6 @@
-/* Play Focus: reveals the real Activity-view tree (.planSec) in strictly view-only mode (todayTree.ts). */
+/* Play Focus: reveals the real Activity-view tree (.planSec) in strictly view-only mode (todayTree.ts).
+   - Phone (<900px): swipe/tap down reveals it full-screen (body.treeOpen).
+   - Desktop (>=900px): sits on the right beside Focus at History's width (body.playDeskTree). */
 @layer look {
   body.treeOpen :is(#hero, #now, #cofSec, #notesSec, .fab) {
     display: none;
@@ -7,15 +9,67 @@
     display: block;
     margin-top: 12px;
   }
-  body.treeOpen .planSec :is(.sh, .planDayBar, .editBanner, .planActs, #preWake, #zoomSw, #offDay),
-  body.treeOpen .planSec :is(.brk.snipped, .bdrop, .bdel, .rsz, .h, .rctl, .ins, .snip, .lfEd, .pinWarn) {
+  body:is(.treeOpen, .playDeskTree)
+    .planSec
+    :is(.sh, .planDayBar, .editBanner, .planActs, #preWake, #zoomSw, #offDay),
+  body:is(.treeOpen, .playDeskTree)
+    .planSec
+    :is(
+      .brk.snipped,
+      .bdrop,
+      .bdel,
+      .rsz,
+      button.h,
+      .rctl,
+      .ins,
+      .snip,
+      .lfEd,
+      .pinWarn,
+      .rtag,
+      .dd,
+      .tagBtn,
+      .swz
+    ) {
     display: none;
   }
-  body.treeOpen .planSec :is(.it, .cap, .brk .bchip) {
+  body:is(.treeOpen, .playDeskTree) .planSec :is(.it, .cap, .brk .bchip) {
     cursor: default;
   }
 
-  /* the way down, and back up: always at the bottom */
+  /* Desktop Play Focus (>=900px): same width as History, Focus on the left, today's real tree on the right. */
+  @media (min-width: 900px) {
+    body.playDeskTree .hero :is(.bar, .barl) {
+      width: 100%;
+    }
+    body.playDeskTree main.wrap {
+      display: grid;
+      grid-template-columns: minmax(380px, 0.92fr) minmax(440px, 1.08fr);
+      align-items: start;
+      gap: 24px 36px;
+    }
+    body.playDeskTree #now {
+      grid-column: 1;
+      max-width: 100%;
+      margin-inline: 0;
+      position: sticky;
+      top: calc(var(--toph, 64px) + 14px);
+    }
+    body.playDeskTree[data-scr='play'][data-sub='focus'] .planSec {
+      grid-column: 2;
+      display: block;
+      margin-top: 0;
+      padding-top: 6px;
+      overflow-x: clip;
+    }
+    body.playDeskTree :is(#cofSec, #notesSec, .foot) {
+      grid-column: 1 / -1;
+    }
+    body.playDeskTree #treePeek {
+      display: none;
+    }
+  }
+
+  /* the way down, and back up on phones: always at the bottom */
   #treePeek {
     align-self: center;
     display: flex;

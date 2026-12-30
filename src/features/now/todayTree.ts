@@ -1,5 +1,6 @@
-// Play Focus: today's real Activity-view tree, strictly view-only. A swipe or scroll down from Focus reveals
-// the real `.planSec` tree forced to Activity ('fit') scale without touching Settings.zoom, and back again the same way.
+// Play Focus: today's real Activity-view tree, strictly view-only.
+// - On desktop (>=900px): shown live beside Focus (Focus on the left, today's real tree on the right) at History's width.
+// - On phones (<900px): a swipe or scroll down from Focus reveals it full-screen, and back again the same way.
 import { topLevel } from '../../core/inside'
 import { D } from '../../core/plan'
 import { S } from '../../core/state'
@@ -15,22 +16,28 @@ import { scaleState } from '../spine/scaleState'
 
 let open = false,
   peek: HTMLButtonElement | null = null,
-  guardBound = false
+  guardBound = false,
+  mqBound = false
 
+const desktopWide = () => typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches
 const inFocus = () => S.screen === 'play' && S.playTab === 'focus' && !S.preview && !S.drafting
 const shown = () => topLevel(D().items).filter(i => i.status !== 'dropped' && !i.draft)
+const desktopTreeOn = () => inFocus() && shown().length > 0 && desktopWide()
+const isViewOnly = () => open || desktopTreeOn()
+
 export const isTreeOpen = () => open
 /** Where a swipe up or down goes from here (its name), or '': there is nothing that way. */
-export const treeSwipeTo = () => (!inFocus() || !shown().length ? '' : tx(open ? 'Focus' : 'Today'))
+export const treeSwipeTo = () =>
+  desktopTreeOn() || !inFocus() || !shown().length ? '' : tx(open ? 'Focus' : 'Today')
 
-/** Intercept all editing/ticking/dragging interactions inside `.planSec` while Play Focus's view-only tree is open. */
+/** Intercept all editing/ticking/dragging interactions inside `.planSec` while Play Focus's view-only tree is active. */
 function bindViewOnlyGuard() {
   if (guardBound) return
   const planSec = document.querySelector<HTMLElement>('.planSec')
   if (!planSec) return
   guardBound = true
   const stop = (e: Event) => {
-    if (!open) return
+    if (!isViewOnly()) return
     e.stopPropagation()
   }
   planSec.addEventListener('pointerdown', stop, true)
@@ -38,7 +45,7 @@ function bindViewOnlyGuard() {
   planSec.addEventListener(
     'dragstart',
     e => {
-      if (!open) return
+      if (!isViewOnly()) return
       e.preventDefault()
       e.stopPropagation()
     },
@@ -47,7 +54,7 @@ function bindViewOnlyGuard() {
   planSec.addEventListener(
     'contextmenu',
     e => {
-      if (!open) return
+      if (!isViewOnly()) return
       e.preventDefault()
       e.stopPropagation()
     },
@@ -56,7 +63,8 @@ function bindViewOnlyGuard() {
   planSec.addEventListener(
     'click',
     e => {
-      if (!open) return
+      if (!isViewOnly()) return
+      if ((e.target as Element | null)?.closest('#pastMore')) return
       e.preventDefault()
       e.stopPropagation()
       if ((e.target as Element | null)?.closest('.it, .cap, .brk, .freeW')) {
@@ -68,7 +76,7 @@ function bindViewOnlyGuard() {
   planSec.addEventListener(
     'keydown',
     e => {
-      if (!open) return
+      if (!isViewOnly()) return
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         e.stopPropagation()
@@ -79,11 +87,23 @@ function bindViewOnlyGuard() {
   )
 }
 
-/** `dir`: the side it comes in from: 1 from below, -1 from above. */
+function bindDesktopMedia() {
+  if (mqBound || typeof matchMedia !== 'function') return
+  mqBound = true
+  matchMedia('(min-width: 900px)').addEventListener('change', () => {
+    if (!inFocus()) return
+    paintTree()
+    syncSides()
+    drawTree()
+  })
+}
+
+/** `dir`: the side it comes in from: 1 from below, -1 from above (phone swipe-down tree). */
 export function setTree(on: boolean, dir: -1 | 1) {
+  if (desktopTreeOn()) return
   if (on === open || (on && !treeSwipeTo())) return
   open = on
-  scaleState.viewOnlyFit = on
+  scaleState.viewOnlyFit = isViewOnly()
   paintTree()
   if (on) {
     syncSides()
@@ -96,12 +116,15 @@ export function setTree(on: boolean, dir: -1 | 1) {
 }
 addInside('play', { depth: () => (open ? 1 : 0), up: () => setTree(false, -1), name: () => tx('Focus') })
 
-/** Called on every render: what belongs to Focus is there, and the real Activity tree stays view-only when open. */
+/** Called on every render: keeps Focus and today's real view-only Activity tree in sync on phone and desktop. */
 export function paintTree() {
-  if (!inFocus() || !shown().length) open = false
-  scaleState.viewOnlyFit = open
+  const desk = desktopTreeOn()
+  if (!inFocus() || !shown().length || desk) open = false
+  scaleState.viewOnlyFit = open || desk
   document.body.classList.toggle('treeOpen', open)
+  document.body.classList.toggle('playDeskTree', desk)
   bindViewOnlyGuard()
+  bindDesktopMedia()
   if (!peek) {
     peek = document.createElement('button')
     peek.type = 'button'
