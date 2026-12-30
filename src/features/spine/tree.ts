@@ -22,7 +22,6 @@ import { $, esc, q } from '../../core/util'
 import { openPlans } from '../plans/plans'
 import { bindSteps, stepsHtml } from '../io/steps'
 import { render } from '../render'
-import { requestNotificationPermissionOnce } from '../now/alerts'
 import { t, tx } from '../settings/lang'
 import { openAdd } from '../sheets/add'
 import { bindRows } from './bind'
@@ -310,7 +309,6 @@ function keepSectionEnds(
 
 export function start() {
   if (!hasTasks()) return openAdd() // nothing to play yet
-  requestNotificationPermissionOnce()
   const d = D(),
     now = Date.now()
   d.startedAt = now

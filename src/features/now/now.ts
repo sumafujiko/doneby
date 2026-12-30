@@ -51,12 +51,7 @@ import { pips } from '../modules/modules'
 import { addCount, typeOf } from '../../core/taskType'
 import { TYPE_META, counterOf } from '../taskMeta'
 import { DIAL_TICKS_SVG, bindRing, setTicks } from './dial'
-import {
-  rearmRestAfterAdjust,
-  rearmTimerForDuration,
-  requestNotificationPermissionOnce,
-  syncTabTitle,
-} from './alerts'
+import { rearmRestAfterAdjust, rearmTimerForDuration, syncTabTitle } from './alerts'
 import { adjustHTML, adjustKey, bindAdjust, moreTime, paintNext } from './adjust'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe } from './swipeDone'
@@ -843,7 +838,6 @@ export function renderNow() {
         '</div>'
       $('startDayBtn').onclick = () => {
         unlockAudio()
-        requestNotificationPermissionOnce()
         start()
         autoTimer()
         render()
@@ -952,7 +946,6 @@ function bindKit(el: HTMLElement, c: Item) {
       const entry = L[+node.dataset.ki!]
       if (!entry) return
       unlockAudio()
-      requestNotificationPermissionOnce()
       if (!D().startedAt) start()
       const curTag = tagOf(S.set.tags, c)
       if (!curTag || curTag.t.toLowerCase() !== entry.t.toLowerCase()) {

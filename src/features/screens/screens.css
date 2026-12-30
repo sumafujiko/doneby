@@ -61,7 +61,17 @@
   .playTools {
     display: flex;
     justify-content: center;
+    gap: 8px;
     margin: 14px 0;
+  }
+  .playTools .more[aria-pressed='true'] {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .playTools .more svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
   }
   .playTools .more {
     display: inline-flex;

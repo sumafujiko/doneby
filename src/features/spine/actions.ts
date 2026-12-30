@@ -9,7 +9,7 @@ import { autoSideId, completedFlipSide } from '../../core/timeline'
 import { q } from '../../core/util'
 import { ding, unlockAudio } from '../../fx/sound'
 import { render } from '../render'
-import { requestNotificationPermissionOnce, syncAlertSchedule, syncTabTitle } from '../now/alerts'
+import { syncAlertSchedule, syncTabTitle } from '../now/alerts'
 import { currentXP, popXP, xpForTodayItem } from '../xp/xp'
 import { vibrate } from './dom'
 
@@ -84,7 +84,6 @@ export function dismissRest(startNextTimer = false) {
   const c = cur()
   if (startNextTimer && c) {
     unlockAudio()
-    requestNotificationPermissionOnce()
     // after the break between two rounds the same task goes on
     if (S.timer?.id === tid(c)) S.timer.run ||= Date.now()
     else S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), warned: false, rang: false }
@@ -194,7 +193,6 @@ export function toggleTimer() {
   const c = cur()
   if (!c) return
   unlockAudio()
-  requestNotificationPermissionOnce()
   if (S.rest?.itemId === c.id) stopRest()
   if (!S.timer || S.timer.id !== tid(c))
     S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), warned: false, rang: false }

@@ -23,12 +23,7 @@ import { S } from '../../core/state'
 import { POMO, loadPomo, saveSet, writePomo } from '../../core/store'
 import { $, esc, q } from '../../core/util'
 import { beep, unlockAudio, warnChime } from '../../fx/sound'
-import {
-  checkAlertsAndTitle,
-  fmtClock,
-  requestNotificationPermissionOnce,
-  sendNotification,
-} from '../now/alerts'
+import { checkAlertsAndTitle, fmtClock, sendNotification } from '../now/alerts'
 import { tx } from '../settings/lang'
 import { isPopoverOpen, popoverBox, togglePopover } from '../sheets/popover'
 
@@ -100,7 +95,6 @@ function set(p: Pomo | null) {
 }
 function go(p: Pomo) {
   unlockAudio()
-  requestNotificationPermissionOnce()
   set(startPomo(p, Date.now()))
 }
 

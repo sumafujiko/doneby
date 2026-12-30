@@ -1,5 +1,6 @@
 // The four screens side by side: Edit, Play, List, Stats. Play is home. A swipe on a phone, the tabs, Q and E, or a
 // controller's shoulder buttons go one to the side. Everything that shows or hides with a screen follows S.screen.
+import { paintNotify } from '../now/notify'
 import { LIVE_DATE, hasPlan, isPlay, isViewingToday, viewDate } from '../../core/plan'
 import { S, type Screen } from '../../core/state'
 import { $ } from '../../core/util'
@@ -25,6 +26,7 @@ let moving = false
 
 /** Show what belongs to the screen (called on every render). */
 export function paintScreen() {
+  paintNotify()
   const scr = S.screen || 'play',
     b = document.body
   if (b.dataset.scr !== scr) b.dataset.scr = scr

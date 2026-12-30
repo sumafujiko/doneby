@@ -39,6 +39,7 @@ import { connectDictation, saveNote, tidyTimer, toggleMic } from './features/not
 import { fmt, renderNow, setTicks, tickRest } from './features/now/now'
 import { paintNext } from './features/now/adjust'
 import { checkAlertsAndTitle, initAlerts, setAlertRenderHook } from './features/now/alerts'
+import { initNotify } from './features/now/notify'
 import { initPomodoro } from './features/pomodoro/pomodoro'
 import { bindBackGesture } from './features/backGesture'
 import { renderPlist } from './features/list/list'
@@ -247,6 +248,7 @@ initScreens()
 render()
 maybeOpenOnboarding()
 resumeQuest()
+initNotify()
 
 ;(async () => {
   try {

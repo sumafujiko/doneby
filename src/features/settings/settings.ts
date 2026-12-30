@@ -1,4 +1,5 @@
 // The settings thinking-box popover, Reset Today confirmation, and the Markdown export of the day.
+import { notifyLimit, notifyOn, toggleNotify } from '../now/notify'
 import { clockAttrs } from '../clock'
 import type { Day, Item, Settings } from '../../core/types'
 import { GAPS, RESTS, STARTER } from '../../core/content'
@@ -211,6 +212,12 @@ function dayHTML() {
         '</option>',
     ).join('') +
     '</select>' +
+    lab(tx('notification')) +
+    '<div class="tg">' +
+    toggle('wNt', notifyOn(), tx('Done by, now and next as a notification')) +
+    '</div><p class="hint">' +
+    esc(notifyLimit()) +
+    '</p>' +
     lab(tx('show')) +
     '<div class="tg">' +
     toggle('wW', S.set.wake !== false, tx('Track my wake-up time')) +
@@ -382,6 +389,8 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     }
   }
   tg('wC', 'coffee')
+  get('wNt').dataset.notify = ''
+  get('wNt').onclick = () => void toggleNotify()
   tg('wL', 'links')
   bindPressGroup(
     '#gG button',

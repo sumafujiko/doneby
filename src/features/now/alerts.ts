@@ -33,6 +33,7 @@ import { beep, ding, warnChime } from '../../fx/sound'
 import { pomoSchedule, pomoTitle, tickPomodoro } from '../pomodoro/pomodoro'
 import { tx } from '../settings/lang'
 import { showNote } from '../spine/rowfx'
+import { alertNote, notifyOn, syncNote } from './notify'
 
 export const fmtClock = (ms: number) => {
   const neg = ms < 0,
@@ -40,7 +41,6 @@ export const fmtClock = (ms: number) => {
   return (neg ? '+' : '') + pad(Math.floor(s / 60)) + ':' + pad(s % 60)
 }
 
-let permAsked = false
 let worker: Worker | null = null
 let workerBroken = false
 let lastSig = ''
@@ -51,24 +51,9 @@ export function setAlertRenderHook(fn: () => void) {
   onRestEndRender = fn
 }
 
-/** Ask for browser notification permission once, triggered by the user's first Play press. */
-export function requestNotificationPermissionOnce() {
-  if (permAsked || typeof Notification === 'undefined') return
-  if (Notification.permission !== 'default') {
-    permAsked = true
-    return
-  }
-  permAsked = true
-  try {
-    const p = Notification.requestPermission?.()
-    if (p && typeof p.catch === 'function') p.catch(() => {})
-  } catch {
-    /* notifications unavailable */
-  }
-}
-
 export function sendNotification(title: string, body: string, tag: string) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+  if (notifyOn()) return alertNote(title, body)
   try {
     const n = new Notification(title, { body, tag })
     n.onclick = () => {
@@ -344,6 +329,7 @@ export function checkAlertsAndTitle() {
   }
   syncAlertSchedule()
   syncTabTitle()
+  syncNote()
 }
 
 /** Re-arm active timer flags after changing task duration (±5 min or dial scrub). */

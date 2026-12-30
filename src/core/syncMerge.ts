@@ -24,6 +24,7 @@ export const DP_KEY_POLICY: Record<string, { mode: KeySyncMode; why: string }> =
     why: 'What the person deleted, and when; cleans every copy (deleted.ts).',
   },
   'dp-xp-unlock': { mode: 'local-only', why: 'Local developer testing toggle; never synced.' },
+  'dp-notify': { mode: 'local-only', why: 'The notification is switched on per device.' },
   'dp-device': {
     mode: 'local-only',
     why: 'Random per-browser device identifier; must stay unique per device.',

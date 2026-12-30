@@ -553,6 +553,29 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'not confirmed': ['未確認', 'nicht bestätigt'],
   // Changing the plan in play mode
   next: ['次', 'danach'],
+  'Alerts may not arrive if the phone has put doneby to sleep.': [
+    'スマホがdonebyを休止させると、通知が届かないことがあります。',
+    'Hinweise kommen vielleicht nicht an, wenn das Handy doneby schlafen gelegt hat.',
+  ],
+  'This browser can’t show it. Install doneby from Chrome’s menu first.': [
+    'このブラウザでは表示できません。まずChromeのメニューからdonebyをインストールしてください。',
+    'Dieser Browser kann das nicht zeigen. Installiere doneby zuerst über das Chrome-Menü.',
+  ],
+  'Notifications are blocked. Allow them for doneby in the browser’s site settings.': [
+    '通知がブロックされています。ブラウザのサイト設定でdonebyの通知を許可してください。',
+    'Benachrichtigungen sind blockiert. Erlaube sie für doneby in den Website-Einstellungen des Browsers.',
+  ],
+  'It appears once you start the day.': [
+    '一日を始めると表示されます。',
+    'Sie erscheint, sobald du den Tag startest.',
+  ],
+  'Break until {t}': ['{t}まで休憩', 'Pause bis {t}'],
+  notification: ['通知', 'Benachrichtigung'],
+  Notification: ['通知', 'Benachrichtigung'],
+  'Done by, now and next as a notification': [
+    '完了予定・現在・次を通知に表示',
+    'Fertig um, jetzt und danach als Benachrichtigung',
+  ],
   'Break before it': ['前の休憩', 'Pause davor'],
   'Moved {name}': ['{name}を移動しました', '{name} verschoben'],
   'Change the plan': ['予定を変える', 'Plan ändern'],
