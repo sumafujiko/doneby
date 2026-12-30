@@ -38,3 +38,10 @@ Code-only audit of sync, "Erase everything and start over", plan import over an 
 - **What you'd lose**: `syncOnce` reads `meta` once at the start (`sync.ts:201`) and at the end unconditionally writes `meta.localAt = {}` and `writeBase(b, nextBase)` (`sync.ts:592-596`), wiping any `touchLocalKey` timestamp written during the sync — AND if `syncOnce` already merged a day before your mid-sync edit, `b.set(storageKey, mergedJson)` (`sync.ts:365`) followed by `refreshAppFromStorage()` (`features/sync/sync.ts:345`) overwrites your live in-memory `S.day` with the pre-edit merged copy.
 - **Where**: `src/core/sync.ts:201, 344-368, 591-596`, `src/features/sync/sync.ts:334-345, 401-418`
 - **Fix**: Before writing `b.set(storageKey, mergedJson)`, re-read the key and skip/re-merge if it changed since the loop began, and preserve any `meta.localAt` entries recorded after `now`.
+
+## 6. Dropping offline mid-sync leaves `localStorage` mutated ahead of `dp-sync-base`, risking resurrected deletions
+- **Confidence**: Sure
+- **What would have to happen**: Lose signal halfway through `syncOnce` (for instance, after `b.set(storageKey, mergedJson)` or `b.remove(storageKey)` has run for earlier days, while an `await cloud.putDay(...)` or `putState(...)` fails and throws).
+- **What gets wrongly brought back**: Because `writeBase(b, nextBase)` only runs once at the very end (`sync.ts:592`), the aborted sync leaves `localStorage` updated with the merged/deleted days while `dp-sync-base` still holds the older pre-sync snapshot. On the next sync, `mergeDay3Way` compares the updated local day against the stale old base, so changes pulled from the cloud look like new local edits and can resurrect tasks deleted on the other device (`syncMerge.ts:212-215`).
+- **Where**: `src/core/sync.ts:361-397, 591-596`, `src/core/syncMerge.ts:209-225`
+- **Fix**: Update `dp-sync-base` incrementally for each key as soon as both its local write and cloud write succeed (or stage all local writes until all cloud pushes succeed).
