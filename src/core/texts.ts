@@ -1595,6 +1595,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '{task}: Länge 0 („{raw}“) wurde ignoriert',
   ],
   'Type a task name first': ['先にタスク名を入力してください', 'Gib zuerst einen Aufgabennamen ein'],
+  'Enter at least 1 minute': ['1分以上を入力してください', 'Mindestens 1 Minute eingeben'],
+  'Maximum length is 24h (1440 min)': ['最大24時間（1440分）までです', 'Höchstens 24 Std. (1440 Min.)'],
   'This is an older export: only its tasks, times and tags can be brought back': [
     '古い形式のファイルです。戻せるのはタスク、時間、タグだけです',
     'Das ist ein älterer Export: Nur Aufgaben, Zeiten und Tags lassen sich zurückholen',

@@ -273,8 +273,20 @@ function drawDone(e: HTMLElement, it: Item) {
     done()
   }
   $('pleM').onchange = () => {
-    const v = Math.round(+($('pleM') as HTMLInputElement).value)
-    if (v >= 1 && v <= 1440) applyRetro(it, { m: v })
+    const inp = $('pleM') as HTMLInputElement
+    const raw = Math.round(+inp.value)
+    if (!Number.isFinite(raw) || raw < 1) {
+      inp.value = String(it.m)
+      showNote(tx('Enter at least 1 minute'))
+      return
+    }
+    if (raw > 1440) {
+      applyRetro(it, { m: 1440 })
+      done()
+      showNote(tx('Maximum length is 24h (1440 min)'))
+      return
+    }
+    applyRetro(it, { m: raw })
     done()
   }
   e.querySelectorAll<HTMLButtonElement>('#pleW button').forEach(
@@ -418,8 +430,21 @@ function draw() {
   }
   bindTiming(it, 'pleAt')
   $('pleM').onchange = () => {
-    const v = Math.round(+($('pleM') as HTMLInputElement).value)
-    if (v >= 1 && v <= 1440) it.m = v
+    const inp = $('pleM') as HTMLInputElement
+    const raw = Math.round(+inp.value)
+    if (!Number.isFinite(raw) || raw < 1) {
+      inp.value = String(it.m)
+      showNote(tx('Enter at least 1 minute'))
+      return
+    }
+    if (raw > 1440) {
+      it.m = 1440
+      inp.value = '1440'
+      done()
+      showNote(tx('Maximum length is 24h (1440 min)'))
+      return
+    }
+    it.m = raw
     done()
   }
   e.querySelectorAll<HTMLButtonElement>('#pleL button').forEach(
