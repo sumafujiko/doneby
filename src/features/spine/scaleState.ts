@@ -30,8 +30,6 @@ export interface Seg {
 export const scaleState = {
   /** Every stretch drawn, in page coordinates, so a time can be mapped to a y and back. */
   page: [] as Seg[],
-  /** A zoom transition is under way: 1 in, -1 out, 0 none (leaves slide to their new places). */
-  flip: 0,
   /** Time and viewport Y pinned under the pointer during wheel/pinch zoom. */
   anchor: null as { t: number; cy: number } | null,
   /** True while a 2-finger pinch gesture is active over the spine. */

@@ -30,14 +30,13 @@ import {
 import { openModules } from '../modules/modules'
 import { openOnboarding } from '../onboarding/onboarding'
 import { openPlans } from '../plans/plans'
-import { render } from '../render'
+import { drawTree, render } from '../render'
 import { openSetup } from '../setup/setup'
 import { bindSyncSection, syncSectionHTML } from '../sync/sync'
 import { closePopover, openPopover, repositionPopover, resolveAnchor, togglePopover } from '../sheets/popover'
 import { armClick, bindPressGroup, bindSheetTabs, chipRow, swatchRow } from '../sheets/sheet'
 import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'
-import { progBar, renderList } from '../spine/tree'
 import { openThemes } from '../themes/themes'
 import { isUnlockAll, setUnlockAll } from '../xp/xp'
 import { curLang, t, tx } from './lang'
@@ -366,7 +365,7 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
       saveSet()
       S.rowCache.clear()
       S.pendingRender = true
-      renderList()
+      drawTree()
       render()
     },
     pop,
@@ -474,9 +473,8 @@ function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null)
     syncCapSprites()
     S.rowCache.clear()
     S.pendingRender = true
-    renderList()
     renderCaps(project().end)
-    requestAnimationFrame(progBar)
+    drawTree()
   }
 }
 

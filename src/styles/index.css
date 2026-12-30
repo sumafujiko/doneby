@@ -2,7 +2,7 @@
    design on top). "look" always wins over "base", whatever the selector, so no !important is needed. A third,
    "phone", holds only the small leaves of the two-sided tree on phones (spine/phone-tree.css).
    Each feature keeps its CSS next to its code. Rules: square pixels, no round dots, no rounded corners. */
-@layer base, look, phone;
+@layer base, look, phone, still;
 @import './tokens.css';
 @import './base.css';
 @import '../features/head/head.css';
@@ -42,3 +42,22 @@
 @import '../features/data/data.css';
 @import '../features/xp/xp.css';
 @import '../features/io/io.css';
+
+/* Never seen half drawn (spine/still.ts): blank until the first picture is complete, and nothing glides or grows while
+   another one is laid out. Should the app fail to start, the page still shows after a few seconds. */
+@layer still {
+  html.boot body > :not(#backdrop) {
+    visibility: hidden;
+    animation: bootShow 0s 6s forwards;
+  }
+  @keyframes bootShow {
+    to {
+      visibility: visible;
+    }
+  }
+  html.still *,
+  html.still *::before,
+  html.still *::after {
+    transition: none;
+  }
+}

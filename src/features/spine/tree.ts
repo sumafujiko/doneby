@@ -32,6 +32,7 @@ import { keepNowRoot, progBar, repTick } from './prog'
 import { quick } from './motion'
 import { byClock, cleanScale, placesOf } from './places'
 import { GRIP, repSegs, rowHTML } from './row'
+import { isStill } from './still'
 import { animateFlipTimes, animateRowSwaps, snipSparks, type SwappedRow } from './rowfx'
 import { commit, startDrag } from './drag'
 
@@ -95,7 +96,16 @@ const UNBIND_SPARKS = [
   [14, 10],
 ] as const
 
+let rowFx: (() => void) | null = null
+/** Play the rows' small movements, once the tree is laid out to its scale (their places are final then). */
+export function playRowFx() {
+  const fx = rowFx
+  rowFx = null
+  fx?.()
+}
+
 export function renderList() {
+  rowFx = null
   if (S.dragging) return
   const list = $('list'),
     d = D()
@@ -169,21 +179,22 @@ export function renderList() {
   keepNowRoot(list, vis, p, nodes, c)
   keepSectionEnds(list, d.items, p, nodes)
   keepShell()
-  if (!S.RM) {
-    animateRowSwaps(nodes, tops, hadRows, swapped)
-    joinedRows.forEach(r => {
-      r.classList.add('g-join')
-      setTimeout(() => r.classList.remove('g-join'), quick(520))
-    })
-    unboundRows.forEach(r => {
-      r.classList.add('g-unbind')
-      snipSparks(q('.it', r) || r, UNBIND_SPARKS, 280)
-      setTimeout(() => r.classList.remove('g-unbind'), quick(440))
-    })
-  }
+  if (!isStill())
+    rowFx = () => {
+      animateRowSwaps(nodes, tops, hadRows, swapped)
+      joinedRows.forEach(r => {
+        r.classList.add('g-join')
+        setTimeout(() => r.classList.remove('g-join'), quick(520))
+      })
+      unboundRows.forEach(r => {
+        r.classList.add('g-unbind')
+        snipSparks(q('.it', r) || r, UNBIND_SPARKS, 280)
+        setTimeout(() => r.classList.remove('g-unbind'), quick(440))
+      })
+    }
   S.justDone.forEach(id => {
     const r = rowEl(id)
-    if (r && !S.RM) {
+    if (r && !isStill()) {
       r.classList.add('just')
       setTimeout(() => r.classList.remove('just'), 900)
     }
@@ -192,7 +203,7 @@ export function renderList() {
   bindRows()
   bindGroupActions(list)
   repTick()
-  if (S.scanNext && !S.RM) animateFlipTimes(swapped)
+  if (S.scanNext && !isStill()) animateFlipTimes(swapped)
 }
 
 /** Wire manual separate (single leaf) and ungroup (whole run) buttons on the spine. */

@@ -26,14 +26,13 @@ import type { Settings } from '../../core/types'
 import { esc } from '../../core/util'
 import { isStyleUnlocked, isThemeUnlocked } from '../../core/xp'
 import { mountSprite, playSprite } from '../../fx/sprite'
-import { render } from '../render'
+import { drawTree, render } from '../render'
 import { tx } from '../settings/lang'
 import { applyTheme } from '../settings/theme'
 import { closePopover, openPopover, repositionPopover, resolveAnchor, togglePopover } from '../sheets/popover'
 import { bindPressGroup, bindSheetTabs, chipRow, swatchRow } from '../sheets/sheet'
 import { playCapSprite, renderCaps, syncCapSprites } from '../spine/caps'
 import { getSpriteArt } from '../spine/sprites'
-import { progBar, renderList } from '../spine/tree'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import { rarityLegend } from './rarity'
 
@@ -356,9 +355,8 @@ function bindWardrobe(pop: HTMLElement, onBack?: () => void) {
       syncPreview(pop)
       S.rowCache.clear()
       S.pendingRender = true
-      renderList()
       renderCaps(project().end)
-      requestAnimationFrame(progBar)
+      drawTree()
     },
     pop,
   )
@@ -423,7 +421,7 @@ function bindWardrobe(pop: HTMLElement, onBack?: () => void) {
       saveSet()
       S.rowCache.clear()
       S.pendingRender = true
-      renderList()
+      drawTree()
       render()
     },
     pop,

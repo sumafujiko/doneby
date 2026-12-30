@@ -158,14 +158,6 @@ export function animateRowSwaps(
     const b = tops.get(n.dataset.id)
     if (b === undefined) {
       if (hadRows) boop(n)
-      else
-        n.animate(
-          [
-            { opacity: 0, transform: 'translateX(' + (n.classList.contains('L') ? '-' : '') + '16px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: quick(380), easing: ease('cubic-bezier(.2,.8,.2,1)') },
-        )
       return
     }
     const dy = b - n.getBoundingClientRect().top

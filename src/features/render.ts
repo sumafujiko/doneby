@@ -11,7 +11,8 @@ import { renderPlist } from './list/list'
 import { syncListEditor } from './list/editor'
 import { syncHints } from './onboarding/quest'
 import { sheet } from './sheets/sheet'
-import { progBar, renderList } from './spine/tree'
+import { inOneGo } from './spine/still'
+import { playRowFx, progBar, renderList } from './spine/tree'
 import { renderMode } from './spine/mode'
 import { applyScale } from './spine/scale'
 
@@ -25,6 +26,13 @@ export function autoTimer() {
   S.timer = { date: LIVE_DATE, id: tid(c), acc: 0, run: Date.now(), rang: false }
   writeTimer()
 }
+/** The tree alone, always complete: rows, scale and trunk belong together, so they are never drawn one by one. */
+export function drawTree() {
+  renderList()
+  applyScale()
+  progBar()
+  playRowFx()
+}
 export function render() {
   if (!sheet.hidden) {
     S.pendingRender = true
@@ -36,14 +44,15 @@ export function render() {
     S.rowCache.clear()
     save()
   }
+  inOneGo(drawAll)
+}
+function drawAll() {
   renderMode()
   renderHead()
   renderNow()
-  renderList()
   renderCoffee(false)
+  drawTree()
   S.scanNext = false
-  applyScale()
-  requestAnimationFrame(progBar)
   renderPlist()
   const past = isViewingPast()
   const w = $('wrapNote') as HTMLTextAreaElement

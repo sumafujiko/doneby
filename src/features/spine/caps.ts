@@ -26,6 +26,7 @@ import { currentXP, isUnlockAll } from '../xp/xp'
 import { resolveDayCapState } from './dayNav'
 import { getSpriteArt } from './sprites'
 import { showUndoToast } from './rowfx'
+import { isStill } from './still'
 import { start } from './tree'
 import { openAdd } from '../sheets/add'
 import { render } from '../render'
@@ -418,6 +419,11 @@ let doneY: number | null = null,
   doneT = ''
 /** When done's time changes, glide the marker from where it was to its new place instead of snapping. */
 function glideDone() {
+  // another picture: it is simply there
+  if (isStill()) {
+    doneY = null
+    return
+  }
   const el = document.getElementById('capE')
   const tx = el?.querySelector('small')?.textContent || ''
   requestAnimationFrame(() =>

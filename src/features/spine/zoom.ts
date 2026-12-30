@@ -1,8 +1,8 @@
 // Timeline scale controls (#zoomSw / #freeSw), Ctrl/Cmd+wheel & 2-finger pinch zoom gestures,
-// and zoom transition animations (slide, zoomFeel, pulse).
+// and the arrows where the wheel zooms (pulse). The new scale itself is drawn in one go (still.ts).
 import { tx } from '../settings/lang'
 import { showNote } from './rowfx'
-import { ease, quick } from './motion'
+import { quick } from './motion'
 import { render } from '../render'
 import { bindSides } from './dom'
 import { D, freeShown } from '../../core/plan'
@@ -10,7 +10,7 @@ import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { $ } from '../../core/util'
 import { LEVELS, level, scaleState, tIn, type Level } from './scaleState'
-import { getNowWall, invalidateHeadCache, isNearNowWall, jumpTo, nowY } from './wall'
+import { getNowWall, invalidateHeadCache, isNearNowWall, jumpTo } from './wall'
 
 let stepAt = 0
 let pinchD0 = 0
@@ -40,12 +40,11 @@ export function paintZoomSw(): void {
   document.getElementById('freeSw')?.setAttribute('aria-pressed', String(freeShown()))
 }
 
-/** Switch timeline scale, sliding leaves cleanly to their new positions. */
+/** Switch timeline scale: the tree is there at once in its new shape. */
 export function setZoomLevel(l: Level, onApply: () => void): void {
   const prev = level()
   if (l === prev && l === S.set.zoom) return
   const wasAtNow = isNearNowWall()
-  scaleState.flip = LEVELS.indexOf(l) > LEVELS.indexOf(prev) ? -1 : 1
   S.set.zoom = l
   saveSet()
   paintZoomSw()
@@ -160,55 +159,6 @@ export function bindZoomControls(onApply: () => void): void {
   }
   document.addEventListener('touchend', endPinch, { passive: true })
   document.addEventListener('touchcancel', endPinch, { passive: true })
-}
-
-/**
- * The zoom animation: every leaf slides from where it was to where it is now, so zooming in visibly pushes the leaves
- * north and south away from the pointer (and zooming out pulls them back), with a little squash as they move.
- */
-export function slide(rows: HTMLElement[], was: Map<string, number>): void {
-  if (S.RM) return
-  for (const r of rows) {
-    const a = was.get(r.dataset.id!)
-    if (a === undefined) continue
-    const dy = a - r.getBoundingClientRect().top
-    if (Math.abs(dy) < 2) continue
-    const it = r.querySelector<HTMLElement>(':scope > .it')
-    r.animate([{ translate: '0 ' + Math.round(dy) + 'px' }, { translate: '0 0' }], {
-      duration: quick(320),
-      easing: ease('cubic-bezier(.2,.8,.2,1)'),
-    })
-    it?.animate([{ scale: '1 ' + (dy > 0 ? 0.94 : 1.04) }, { scale: '1 1' }], {
-      duration: quick(320),
-      easing: ease('ease-out'),
-    })
-  }
-  const h = document.getElementById('hours')
-  h?.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: quick(320) })
-}
-
-/**
- * Switching scale reads as a zoom: the whole tree eases in from slightly smaller (zooming in) or larger (zooming
- * out), centred on the pointer (wheel / pinch) or on NOW, while the leaves slide to their new places (slide()).
- */
-export function zoomFeel(dir: number, pointerY: number | null): void {
-  if (S.RM || !dir) return
-  const sec = document.querySelector<HTMLElement>('.planSec')
-  if (!sec) return
-  const r = sec.getBoundingClientRect()
-  const ny = nowY()
-  const y =
-    pointerY !== null ? pointerY - r.top : ny !== null ? ny - scrollY - r.top : innerHeight / 2 - r.top
-  const oy = Math.round(Math.max(0, Math.min(r.height, y)))
-  sec.style.transformOrigin = '50% ' + oy + 'px'
-  const a = sec.animate(
-    [
-      { scale: dir > 0 ? '0.94' : '1.06', opacity: 0.55 },
-      { scale: '1', opacity: 1 },
-    ],
-    { duration: quick(360), easing: ease('cubic-bezier(.2,.8,.2,1)') },
-  )
-  a.onfinish = a.oncancel = () => (sec.style.transformOrigin = '')
 }
 
 /** Where the wheel zooms: pixel arrows burst north and south (zoom in) or close together (zoom out). */

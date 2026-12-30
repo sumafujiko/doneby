@@ -16,13 +16,10 @@ import { goToToday } from '../spine/scale'
 
 export const SCREENS: readonly Screen[] = ['edit', 'play', 'list', 'stats']
 const NAMES: Record<Screen, string> = { edit: 'Edit', play: 'Play', list: 'List', stats: 'Stats' }
-const OUT_MS = 110,
-  IN_MS = 210
 const slab = () => [$('hero'), document.querySelector<HTMLElement>('main')!]
 const at = () => Math.max(0, SCREENS.indexOf(S.screen || 'play'))
 /** How far the list was scrolled, to come back to the same place. */
 let listY = 0
-let moving = false
 
 /** Show what belongs to the screen (called on every render). */
 export function paintScreen() {
@@ -64,51 +61,17 @@ function swap(to: Screen) {
 
 /** Go to a screen. `from`: how far the page is already pulled (px), after a swipe. */
 export function setScreen(to: Screen, from = 0) {
-  if (S.preview || moving) return
+  if (S.preview) return
   if (S.screen === to) {
     if (!from) scrollTo({ top: 0, behavior: S.RM ? 'auto' : 'smooth' })
     return
   }
   // a plan without a date can't be played: pick what to play, unless today has its own
   if (to === 'play' && S.drafting && !todayHasPlan() && hasPlan()) return openPlayPick()
-  const dir = SCREENS.indexOf(to) > at() ? 1 : -1,
-    w = innerWidth,
-    els = slab()
-  const settle = () => {
-    els.forEach(e => (e.style.transform = ''))
-    ghost(null)
-  }
-  if (S.RM) {
-    settle()
-    return swap(to)
-  }
-  moving = true
-  ink(SCREENS.indexOf(to))
-  const out = els.map(e =>
-    e.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${-dir * w}px)` }], {
-      duration: OUT_MS,
-      easing: 'ease-in',
-      fill: 'forwards',
-    }),
-  )
-  setTimeout(() => {
-    try {
-      settle()
-      swap(to)
-    } finally {
-      out.forEach(a => a.cancel())
-      moving = false
-    }
-    els.forEach(e =>
-      e.animate(
-        [{ transform: `translateX(${dir * Math.min(w, 420)}px)`, opacity: 0.3 }, { transform: 'none' }],
-        {
-          duration: IN_MS,
-          easing: 'cubic-bezier(.2,.8,.2,1)',
-        },
-      ),
-    )
-  }, OUT_MS)
+  // wherever a finger had pulled the page to: the next screen is there at once, complete (spine/still.ts fades it in)
+  slab().forEach(e => (e.style.transform = ''))
+  ghost(null)
+  swap(to)
 }
 /** One screen to the left (-1) or right (1). */
 export function stepScreen(dir: -1 | 1) {
@@ -160,7 +123,7 @@ function bindSwipe() {
       fast = Math.abs(dx) / Math.max(1, performance.now() - t0) > 0.45
     if (commit && to && (Math.abs(dx) > innerWidth * 0.28 || (fast && Math.abs(dx) > 36))) {
       setScreen(to, dx)
-      if (moving || S.screen === to) return
+      if (S.screen === to) return
     }
     slab().forEach(e => {
       const was = e.style.transform
@@ -178,7 +141,6 @@ function bindSwipe() {
       const t = e.touches[0]
       axis =
         e.touches.length !== 1 ||
-        moving ||
         S.dragging ||
         S.preview ||
         t.clientX < EDGE ||
@@ -231,10 +193,7 @@ export function initScreens() {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     e.preventDefault()
     stepScreen(e.key === 'ArrowLeft' ? -1 : 1)
-    setTimeout(
-      () => document.querySelector<HTMLElement>('#scrTabs [aria-selected=true]')?.focus(),
-      OUT_MS + 20,
-    )
+    document.querySelector<HTMLElement>('#scrTabs [aria-selected=true]')?.focus()
   })
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return

@@ -44,7 +44,7 @@ import { initNotify } from './features/now/notify'
 import { initPomodoro } from './features/pomodoro/pomodoro'
 import { bindBackGesture } from './features/backGesture'
 import { renderPlist } from './features/list/list'
-import { render } from './features/render'
+import { drawTree, render } from './features/render'
 import { isPopoverOpen } from './features/sheets/popover'
 import { closeSheet, sheet } from './features/sheets/sheet'
 import { applyTheme } from './features/settings/theme'
@@ -61,7 +61,8 @@ import { initColours, paintBackdrop } from './features/themes/backdrop'
 import { openCollection } from './features/themes/themes'
 import { initImportDrop, openExportDay } from './features/io/io'
 import { openApply, openNewPlan } from './features/spine/draft'
-import { progBar, renderList, repTick } from './features/spine/tree'
+import { reveal } from './features/spine/still'
+import { progBar, repTick } from './features/spine/tree'
 import { initScreens } from './features/screens/screens'
 import { startFromNow } from './features/spine/fromNow'
 import { shortDay, tx } from './features/settings/lang'
@@ -157,8 +158,8 @@ function minuteTurn() {
   if (document.activeElement?.closest?.('#list :is(input, textarea, select, [contenteditable])')) return
   treeMin = min
   newDay()
-  renderList()
-  // the day/night sky and the sun/moon at NOW follow real time, not only edits
+  drawTree()
+  // the day/night sky follows real time, not only edits
   refreshSky()
 }
 const spot = (e: PointerEvent) => {
@@ -254,6 +255,7 @@ maybeOpenOnboarding()
 resumeQuest()
 initNotify()
 initPad()
+reveal(render)
 
 ;(async () => {
   try {

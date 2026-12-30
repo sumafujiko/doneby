@@ -36,7 +36,7 @@ import { esc } from '../../core/util'
 import { render } from '../render'
 import { t, tx } from '../settings/lang'
 import { resetDayNavPull, shouldShowNowMarker, syncDayNav } from './dayNav'
-import { ease, quick } from './motion'
+import { quick } from './motion'
 import { isPhone } from './dom'
 import { renderEdge, renderFinishCut, renderFreeBands, renderTicks } from './edges'
 import { cleanScale, placesOf } from './places'
@@ -54,7 +54,8 @@ import {
   type Level,
   type Seg,
 } from './scaleState'
-import { placeNowRoot } from './prog'
+import { placeNowRoot, progBar } from './prog'
+import { inOneGo } from './still'
 import { refreshSky, renderSkyWash } from './sky'
 import {
   bindWall,
@@ -66,7 +67,7 @@ import {
   syncPastMore,
   wallAt,
 } from './wall'
-import { bindZoomControls, paintZoomSw, setZoomLevel, slide, zoomFeel } from './zoom'
+import { bindZoomControls, paintZoomSw, setZoomLevel } from './zoom'
 
 export { EDGE_PPM, LENS_PPM, LEVELS, PPM, level, refreshSky, scaled, timeAt, type Level }
 
@@ -100,37 +101,27 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up', pulled = fa
   S.rowCache.clear()
   resetWallForDayNav()
   resetDayNavPull(true)
+  if (pulled && direction === 'up' && isViewingToday()) openPastOnArrival()
   render()
   syncDayNav()
-  // today pulled in from below opens its earlier hours instead of snapping back to NOW
-  if (pulled && direction === 'up')
-    requestAnimationFrame(() => {
-      if (isViewingToday()) openPastOnArrival()
-      jumpTo(document.documentElement.scrollHeight)
-    })
+  // today pulled in from below shows its earlier hours, from its end
+  if (pulled && direction === 'up') jumpTo(document.documentElement.scrollHeight)
   else if (!isViewingToday()) jumpTo(0)
-  // the new day slides in cleanly from the direction crossed
-  const sec = document.querySelector<HTMLElement>('.planSec')
-  if (sec && !S.RM) {
-    const from = direction === 'down' ? '72px' : '-72px'
-    sec.animate(
-      [
-        { translate: '0 ' + from, opacity: 0, filter: 'brightness(0.55)' },
-        { offset: 0.4, opacity: 0.75, filter: 'brightness(0.8)' },
-        { translate: '0 0', opacity: 1, filter: 'none' },
-      ],
-      { duration: quick(420), easing: ease('cubic-bezier(.2,.8,.2,1)') },
-    )
-  }
 }
 
 export const goToTomorrow = () => navigateDay(tomorrowDate(), 'down')
 export const goToToday = () => navigateDay(LIVE_DATE, LIVE_DATE > viewDate() ? 'down' : 'up')
 
 /** On phones the leaves of Day and 24h stand in the order of the clock, so another scale is another list. */
-const applyLevel = () => (isPhone() ? render() : applyScale())
+const applyLevel = () =>
+  isPhone()
+    ? render()
+    : inOneGo(() => {
+        applyScale()
+        progBar()
+      })
 
-/** Switch timeline scale, with leaves sliding to their new positions. */
+/** Switch timeline scale. */
 export function setLevel(l: Level): void {
   setZoomLevel(l, applyLevel)
 }
@@ -227,11 +218,9 @@ export function applyScale(): void {
     scaleState.page = []
     if (!S.preview) markPast(rows)
     syncPastMore(list, rows)
-    requestAnimationFrame(wallAt)
+    wallAt()
     return
   }
-  // where every leaf is on screen before the change, to slide them to their new places (zoom animation)
-  const was = scaleState.flip ? new Map(rows.map(r => [r.dataset.id!, r.getBoundingClientRect().top])) : null
   const d = D(),
     onToday = isViewingToday(),
     p = project(),
@@ -513,7 +502,7 @@ export function applyScale(): void {
   }
   const pw = document.getElementById('preWake')
   if (pw && !fit) pw.hidden = true
-  // measure once the rows have settled (they glide to their new height)
+  // measured at once, and again when small movements (a task added or moved) are over
   const syncTightBreaks = () => {
     if (!hr || clean) {
       rows.forEach(r => r.classList.remove('tightBrk'))
@@ -583,17 +572,12 @@ export function applyScale(): void {
     }
   }
   measure()
-  if (was) {
-    zoomFeel(scaleState.flip, scaleState.anchor ? scaleState.anchor.cy : null)
-    slide(rows, was)
-  }
-  scaleState.flip = 0
   clearTimeout(settle)
   settle = window.setTimeout(
     () => {
       measure()
       scaleState.anchor = null
     },
-    S.RM ? 0 : quick(380, 220),
+    S.RM ? 0 : quick(520, 220),
   )
 }
