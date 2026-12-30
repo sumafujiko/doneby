@@ -474,7 +474,7 @@
     color: var(--ink);
   }
   #list .row.done > .it .tm b {
-    color: color-mix(in srgb, var(--confirm) 45%, var(--ink));
+    color: color-mix(in srgb, var(--confirm) 25%, var(--ink));
   }
   #list .row.done > .it .icw {
     border-color: color-mix(in srgb, var(--confirm) 55%, var(--line));
