@@ -202,7 +202,7 @@ function lookHTML() {
         'mThemes',
         { html: avatarSVG(look.avatar) },
         tx('Themes'),
-        tx(look.name) + ' · ' + tx('background, header and icon in one'),
+        tx(look.name) + ' · ' + tx('background and header in one'),
         'big',
       ),
     ) +

@@ -47,6 +47,13 @@ test('each theme has its own icon at the same level, and is listed among the unl
   }
 })
 
+test('picking a theme leaves the profile icon alone', () => {
+  const src = readFileSync('src/features/themes/themes.ts', 'utf8')
+  const pick = src.slice(src.indexOf('function pickLook'), src.indexOf('function redraw('))
+  assert.match(pick, /S\.set\.look = /)
+  assert.doesNotMatch(pick, /avatar/)
+})
+
 test('text, quiet text and every accent can be read on every theme by day and by night', () => {
   for (const l of LOOKS)
     for (const k of [0, 1] as const) {

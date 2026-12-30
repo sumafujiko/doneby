@@ -42,9 +42,10 @@ const lockTag = (req: number, open: boolean) =>
 const LOCK =
   '<svg class="pxLock" viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 3V1h1V0h3v1h1v2h1v5H0V3zm1 0h3V1H2z"/></svg>'
 
-/** A theme as it really looks: its top bar with its icon, its background, a few tasks, and its name. */
+/** A theme as it really looks: its top bar with your own icon, its background, a few tasks, and its name. */
 function lookCardHTML(l: LookDef, active: string, level: number, unlockAll: boolean) {
-  const open = isLookUnlocked(l.id, level, unlockAll),
+  const face = effectiveAvatarId(S.set.avatar, level, unlockAll),
+    open = isLookUnlocked(l.id, level, unlockAll),
     leaf = (side: string, tier: string, text: string) =>
       '<i class="lcRow ' + side + '" style="--tier:var(--tier-' + tier + ')"><b>' + esc(text) + '</b></i>'
   return (
@@ -57,7 +58,7 @@ function lookCardHTML(l: LookDef, active: string, level: number, unlockAll: bool
     '"' +
     (open ? '' : ' aria-disabled="true"') +
     '><span class="lcTop lookHead" aria-hidden="true"><canvas data-art="banner"></canvas><span class="lcIcon">' +
-    avatarSVG(l.avatar) +
+    (face ? avatarSVG(face) : '') +
     '</span><span class="lcTime">18<em>:</em>30</span></span>' +
     '<span class="lcBody" aria-hidden="true"><canvas data-art="back"></canvas><span class="lcTree">' +
     leaf('L', 'steady', tx('Walk')) +
@@ -109,7 +110,7 @@ function looksHTML(level: number, unlockAll: boolean) {
   const active = effectiveLook(S.set.look, level, unlockAll).id
   return (
     '<p class="hint colHint">' +
-    esc(tx('A theme changes the background, the header and your profile icon together.')) +
+    esc(tx('A theme changes the background and the header. Your profile icon stays as it is.')) +
     '</p><div class="lookGrid" id="lookGrid">' +
     LOOKS.map(l => lookCardHTML(l, active, level, unlockAll)).join('') +
     '</div>'
@@ -357,10 +358,9 @@ function bindCollection(pop: HTMLElement) {
   )
 }
 
-/** Put a theme on: background, header and icon together. A background of Play picked before gives way to it. */
+/** Put a theme on: background and header. The profile icon is the person's own choice and stays. A background of Play picked before gives way to it. */
 function pickLook(l: LookDef) {
   S.set.look = l.id
-  S.set.avatar = l.avatar
   delete S.set.playBg
   applyTheme()
   saveSet()

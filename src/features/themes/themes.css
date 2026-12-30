@@ -192,6 +192,9 @@
     width: 28px;
     height: 28px;
   }
+  .lcIcon:empty {
+    visibility: hidden;
+  }
   .lcIcon svg {
     display: block;
     width: 100%;

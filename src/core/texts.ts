@@ -2169,10 +2169,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'アイコン・称号・レベルで開くもの',
     'dein Symbol, dein Titel und was dein Level öffnet',
   ],
-  'background, header and icon in one': [
-    '背景・ヘッダー・アイコンのセット',
-    'Hintergrund, Kopfzeile und Symbol in einem',
-  ],
+  'background and header in one': ['背景とヘッダーのセット', 'Hintergrund und Kopfzeile in einem'],
   'buttons and highlights': ['ボタンと強調の色', 'Tasten und Hervorhebungen'],
   'only while you play': ['実行画面だけ', 'nur beim Spielen'],
   'when a task is done': ['タスクを終えたとき', 'wenn eine Aufgabe fertig ist'],
@@ -2219,9 +2216,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '1日とともに昇る低い太陽',
     'Eine tiefe Sonne, die mit deinem Tag steigt',
   ],
-  'A theme changes the background, the header and your profile icon together.': [
-    'テーマを選ぶと、背景・ヘッダー・プロフィールアイコンがまとめて変わります。',
-    'Ein Design ändert Hintergrund, Kopfzeile und Profilsymbol zusammen.',
+  'A theme changes the background and the header. Your profile icon stays as it is.': [
+    'テーマを選ぶと、背景とヘッダーが変わります。プロフィールアイコンはそのままです。',
+    'Ein Design ändert Hintergrund und Kopfzeile. Dein Profilsymbol bleibt, wie es ist.',
   ],
   'In use': ['使用中', 'Aktiv'],
   Profile: ['プロフィール', 'Profil'],

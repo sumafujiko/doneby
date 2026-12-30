@@ -163,7 +163,9 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 - Settings has **smooth** (default) and **reduced**.
 - A "retro stepped" motion mode was tried and **rejected** ("looks terrible"). Overall animation speed is still to be tuned at the end.
 
-**Themes:** Red, Mono, Blue, Violet, Green, Amber, Pink, Cyan, each in light, dark or system.
+**Looks** (`core/looks.ts`): six themes, each a moving background and a still header band of its own colour. The profile icon is picked separately and never changes with a theme.
+
+**Accent colours:** Red, Mono, Blue, Violet, Green, Amber, Pink, Cyan, each in light, dark or system.
 
 **Widgets** (Settings toggles):
 - **Coffee** counter: home coffee is free and cafés are user-defined with prices. It shows a count plus a € total that counts up.

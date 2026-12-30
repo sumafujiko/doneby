@@ -1,4 +1,5 @@
-// The themes: each is a whole set of a background, a header banner and a profile icon, opened by level.
+// The themes: each is a set of a background and a header banner, opened by level. A profile icon in its
+// style opens at the same level, but is picked on its own.
 // Pure and without the DOM (node --test runs it). The pictures are drawn in fx/lookArt.ts, the colours are in
 // features/themes/looks.css, and the icons are in core/avatars.ts.
 export type LookId = 'doneby' | 'contour' | 'stitch' | 'draft' | 'rain' | 'dawn'
@@ -8,7 +9,7 @@ export interface LookDef {
   name: string
   blurb: string
   unlockLevel: number
-  /** the profile icon that belongs to it (core/avatars.ts) */
+  /** the profile icon in its style, which opens with it (core/avatars.ts); picking the theme never sets it */
   avatar: string
   /** its background by day and by night: --bg in looks.css, here so the accent can be made readable on it */
   bg: readonly [string, string]

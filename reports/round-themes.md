@@ -6,7 +6,7 @@ Checked at 390x844 and 1440px, light and dark, in English and Japanese (German f
 
 ## Done
 
-1. **Six themes.** A theme sets the background, the header and the profile icon together. Pick one in Collection → Themes, where each has a preview.
+1. **Six themes.** A theme sets the background and the header (at first also the profile icon; see round-motion.md). Pick one in Collection → Themes, where each has a preview.
 
    | Theme          | Opens at | What it is                                                                   |
    | -------------- | -------- | ---------------------------------------------------------------------------- |
