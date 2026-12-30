@@ -31,3 +31,10 @@ Code-only audit of sync, "Erase everything and start over", plan import over an 
 - **What you'd lose**: Privacy and integrity of all synced days, settings, notes, and event logs in Firestore.
 - **Where**: `src/features/sync/firebase.ts:6-14, 142-180` (and missing `firestore.rules` in repo root)
 - **Fix**: Check Firebase Console and commit a `firestore.rules` file enforcing `match /users/{uid}/{doc=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }` (optionally also checking `request.auth.token.email == '<your-email>'` if this is a personal-only Firebase project).
+
+## 5. Edits made while a cloud sync is in flight can be overwritten locally and lose their conflict timestamps
+- **Confidence**: Sure
+- **What would have to happen**: On a slow mobile network, tap a task, finish it, or change settings during the 1–3 seconds while `syncOnce` is awaiting `cloud.pullAll(uid)` or looping through `await cloud.putDay(...)`.
+- **What you'd lose**: `syncOnce` reads `meta` once at the start (`sync.ts:201`) and at the end unconditionally writes `meta.localAt = {}` and `writeBase(b, nextBase)` (`sync.ts:592-596`), wiping any `touchLocalKey` timestamp written during the sync — AND if `syncOnce` already merged a day before your mid-sync edit, `b.set(storageKey, mergedJson)` (`sync.ts:365`) followed by `refreshAppFromStorage()` (`features/sync/sync.ts:345`) overwrites your live in-memory `S.day` with the pre-edit merged copy.
+- **Where**: `src/core/sync.ts:201, 344-368, 591-596`, `src/features/sync/sync.ts:334-345, 401-418`
+- **Fix**: Before writing `b.set(storageKey, mergedJson)`, re-read the key and skip/re-merge if it changed since the loop began, and preserve any `meta.localAt` entries recorded after `now`.
