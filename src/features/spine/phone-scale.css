@@ -25,6 +25,10 @@
       transition: none;
       clip-path: none;
     }
+    /* no tick in it, so no room for one either */
+    > .row.done:is(.L, .R) > .it {
+      padding: 0 8px;
+    }
     > .row.L > .it {
       align-items: flex-end;
     }
@@ -112,7 +116,8 @@
     display: none;
   }
   .phone .nowRoot.inBand {
-    z-index: 6;
+    /* over the blocks, under the header that stays at the top */
+    z-index: 5;
     pointer-events: none;
   }
 
@@ -136,8 +141,9 @@
     inset: 0 calc(50% - 50vw);
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    /* on the left: the finish and its time hang on the right of the spine */
+    justify-content: flex-start;
+    gap: 4px;
     width: auto;
     min-height: 0;
     padding: 0 16px;
@@ -190,5 +196,140 @@
   }
   .phone #list > .row.pastWash:not(.ownWash)::before {
     content: none;
+  }
+
+  /* ----- Activity: the details stay, the tools go. A tap between two leaves adds one there; size, sets and breaks are
+     in the sheet behind a tap ----- */
+  .phone body.zoomFit #list {
+    > .row > .lfoot,
+    > .row > .it > :is(.rsz, .lsnip),
+    > .row > .brk > .bsnip,
+    > .row > .brk.below,
+    > .row > .brk::before,
+    > .row > .brk::after {
+      display: none;
+    }
+  }
+
+  /* ----- a held block (spine/move.ts) ----- */
+  .phone #list > .row > .it {
+    touch-action: pan-y;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .phone #list > .row > .it > .h {
+    touch-action: pan-y;
+  }
+  .phone #list > .row.lift {
+    z-index: 5;
+    transition: translate 0.09s ease-out;
+    > .it {
+      opacity: 1;
+      outline: 2px solid var(--acc);
+      outline-offset: 1px;
+      box-shadow: 4px 4px 0 color-mix(in srgb, var(--acc) 45%, transparent);
+    }
+    > .it > .tm b {
+      color: var(--acc);
+    }
+  }
+  html.phone.calm #list > .row.lift {
+    transition: none;
+  }
+
+  /* ----- short, even movement (the same time as spine/motion.ts QUICK). Only how long: whether anything moves is up to
+     the motion setting ----- */
+  .phone #list > .row:not(.lift) > :is(.it, .subs, .node, .brk, .lfoot),
+  .phone #list > .row > .subs .set,
+  .phone #list > .slot > .stub,
+  .phone .it > .lnk {
+    transition-duration: 0.16s;
+    transition-delay: 0s;
+    transition-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .phone #list > .slot > .stub {
+    animation-duration: 0.16s, 0.6s;
+    animation-delay: 0s, 0.16s;
+  }
+  .phone #list > .row:is(.connect, .g-join, .g-unbind, .snipping) > :is(.it, .node, .grail),
+  .phone #list > .row.connect > .it > .lnk,
+  .phone #list > .just > .it,
+  .phone #list > .just > .it > .tick,
+  .phone #list > .just > .it > .tick svg,
+  .phone .brk.snipping,
+  .phone .zoomPulse > * {
+    animation-duration: 0.18s;
+    animation-delay: 0s;
+  }
+
+  /* ----- steps in a sheet can be ticked: a box to tick, and room for a thumb ----- */
+  .phone .chkTxt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
+  .phone .chkTxt i {
+    display: block;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--line);
+  }
+  .phone .chkTxt.ok i {
+    border-color: var(--ok);
+    background: var(--ok);
+  }
+  .phone .leafSteps {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+  .phone .leafSteps .chkRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* ----- the free time sheet ----- */
+  .freeSheet :is(#frM, #frLen) {
+    margin-top: 14px;
+  }
+  .freeSheet .frAt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .freeSheet .frAt input {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      700 16px/1 'Space Mono',
+      monospace;
+  }
+
+  /* ----- Compact: every leaf hangs on the right of the spine ----- */
+  .phone.solo body:is(.zoomHour, .zoomDay) #list > .row.L.slim > .it {
+    flex-direction: row;
+  }
+  .phone.solo body:is(.zoomHour, .zoomDay) #list > .row.L > .it {
+    align-items: flex-start;
+  }
+  .phone.solo body:is(.zoomHour, .zoomDay) #list > .row.slim > .it {
+    align-items: center;
+  }
+  .phone.solo .freeW {
+    justify-content: flex-end;
+  }
+  .phone.solo body.zoomFit #list > .row > .it > .nm > button.ttag:not(.on) {
+    display: none;
   }
 }

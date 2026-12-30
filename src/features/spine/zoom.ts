@@ -2,6 +2,7 @@
 // and zoom transition animations (slide, zoomFeel, pulse).
 import { tx } from '../settings/lang'
 import { showNote } from './rowfx'
+import { ease, quick } from './motion'
 import { render } from '../render'
 import { bindSides } from './dom'
 import { D, freeShown } from '../../core/plan'
@@ -174,16 +175,16 @@ export function slide(rows: HTMLElement[], was: Map<string, number>): void {
     if (Math.abs(dy) < 2) continue
     const it = r.querySelector<HTMLElement>(':scope > .it')
     r.animate([{ translate: '0 ' + Math.round(dy) + 'px' }, { translate: '0 0' }], {
-      duration: 320,
-      easing: 'cubic-bezier(.2,.8,.2,1)',
+      duration: quick(320),
+      easing: ease('cubic-bezier(.2,.8,.2,1)'),
     })
     it?.animate([{ scale: '1 ' + (dy > 0 ? 0.94 : 1.04) }, { scale: '1 1' }], {
-      duration: 320,
-      easing: 'ease-out',
+      duration: quick(320),
+      easing: ease('ease-out'),
     })
   }
   const h = document.getElementById('hours')
-  h?.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 320 })
+  h?.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: quick(320) })
 }
 
 /**
@@ -205,7 +206,7 @@ export function zoomFeel(dir: number, pointerY: number | null): void {
       { scale: dir > 0 ? '0.94' : '1.06', opacity: 0.55 },
       { scale: '1', opacity: 1 },
     ],
-    { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    { duration: quick(360), easing: ease('cubic-bezier(.2,.8,.2,1)') },
   )
   a.onfinish = a.oncancel = () => (sec.style.transformOrigin = '')
 }
@@ -221,5 +222,5 @@ export function pulse(x: number, y: number, inward: boolean): void {
   el.style.cssText = 'left:' + Math.round(cx) + 'px;top:' + Math.round(y) + 'px'
   el.innerHTML = '<i class="n">▲</i><b></b><i class="s">▼</i>'
   document.body.appendChild(el)
-  setTimeout(() => el.remove(), 420)
+  setTimeout(() => el.remove(), quick(420))
 }

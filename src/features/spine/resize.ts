@@ -12,6 +12,7 @@ import { leafRarity } from '../themes/rarity'
 import { q } from '../../core/util'
 import { render } from '../render'
 import { refuse } from './actions'
+import { ease, quick } from './motion'
 import { isWide, rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
 import { tx } from '../settings/lang'
 
@@ -79,8 +80,8 @@ function confirm(id: string, w: Size) {
 function pop(el: HTMLElement) {
   if (!S.RM)
     el.animate([{ scale: '1' }, { scale: '1.045' }, { scale: '0.985' }, { scale: '1' }], {
-      duration: 340,
-      easing: 'cubic-bezier(.34,1.56,.64,1)',
+      duration: quick(340),
+      easing: ease('cubic-bezier(.34,1.56,.64,1)'),
     })
 }
 
@@ -211,8 +212,8 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
     S.rowCache.delete(it.id)
     if (ty && !S.RM)
       card.animate([{ translate: '0 ' + ty + 'px' }, { translate: '0 0' }], {
-        duration: 420,
-        easing: 'cubic-bezier(.34,1.45,.64,1)',
+        duration: quick(420),
+        easing: ease('cubic-bezier(.34,1.45,.64,1)'),
       })
     const why = wanted !== target ? tx(resizeBlock(it, wanted)) : ''
     if (resize(it, target) !== 'locked') {

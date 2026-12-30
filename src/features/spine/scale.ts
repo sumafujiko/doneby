@@ -35,6 +35,7 @@ import { esc } from '../../core/util'
 import { render } from '../render'
 import { t, tx } from '../settings/lang'
 import { resetDayNavPull, shouldShowNowMarker, syncDayNav } from './dayNav'
+import { ease, quick } from './motion'
 import { isPhone } from './dom'
 import { renderEdge, renderFinishCut, renderFreeBands, renderTicks } from './edges'
 import { cleanScale, placesOf } from './places'
@@ -116,7 +117,7 @@ export function navigateDay(targetDate: string, dir?: 'down' | 'up', pulled = fa
         { offset: 0.4, opacity: 0.75, filter: 'brightness(0.8)' },
         { translate: '0 0', opacity: 1, filter: 'none' },
       ],
-      { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' },
+      { duration: quick(420), easing: ease('cubic-bezier(.2,.8,.2,1)') },
     )
   }
 }
@@ -590,6 +591,6 @@ export function applyScale(): void {
       measure()
       scaleState.anchor = null
     },
-    S.RM ? 0 : 380,
+    S.RM ? 0 : quick(380, 220),
   )
 }

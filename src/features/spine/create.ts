@@ -13,7 +13,7 @@ import { $, esc, q, uid } from '../../core/util'
 import { pop } from '../../fx/sound'
 import { render } from '../render'
 import { addChoices, openAdd, rememberRecentActivity } from '../sheets/add'
-import { asElement, isWide, rowEl } from './dom'
+import { asElement, isPhone, isWide, rowEl } from './dom'
 import { tx } from '../settings/lang'
 
 let openBub: { draftId: string; el: HTMLElement } | null = null
@@ -23,6 +23,8 @@ export function openShell(afterId = '') {
   const left = openBub?.draftId
   closeBubble(false, false)
   if (isPlay()) return
+  // phones: pick what it is in the sheet first, instead of shaping an empty leaf in the tree
+  if (isPhone()) return openAdd(afterId || undefined)
   // an empty leaf still waiting for a choice gives way to the new one, so asking twice never leaves two
   if (left && left !== afterId) {
     const all = D().items,

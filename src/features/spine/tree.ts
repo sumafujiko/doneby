@@ -30,6 +30,7 @@ import { keepShell, openShell } from './create'
 import { rowEl } from './dom'
 import { morph } from './morph'
 import { keepNowRoot, progBar, repTick } from './prog'
+import { quick } from './motion'
 import { byClock, cleanScale, placesOf } from './places'
 import { GRIP, repSegs, rowHTML } from './row'
 import { animateFlipTimes, animateRowSwaps, snipSparks, type SwappedRow } from './rowfx'
@@ -173,12 +174,12 @@ export function renderList() {
     animateRowSwaps(nodes, tops, hadRows, swapped)
     joinedRows.forEach(r => {
       r.classList.add('g-join')
-      setTimeout(() => r.classList.remove('g-join'), 520)
+      setTimeout(() => r.classList.remove('g-join'), quick(520))
     })
     unboundRows.forEach(r => {
       r.classList.add('g-unbind')
       snipSparks(q('.it', r) || r, UNBIND_SPARKS, 280)
-      setTimeout(() => r.classList.remove('g-unbind'), 440)
+      setTimeout(() => r.classList.remove('g-unbind'), quick(440))
     })
   }
   S.justDone.forEach(id => {

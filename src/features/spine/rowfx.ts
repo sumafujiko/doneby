@@ -6,6 +6,7 @@ import { esc, q } from '../../core/util'
 import { flipTo } from '../../fx/text'
 import { render } from '../render'
 import { isWide } from './dom'
+import { ease, quick } from './motion'
 import { tx } from '../settings/lang'
 
 export interface SwappedRow {
@@ -35,7 +36,7 @@ export function dust(list: HTMLElement, x: number, y: number, dir: number, k = 0
       { translate: '0 0', opacity: 1 },
       { translate: Math.round(dx) + 'px ' + Math.round(dy) + 'px', opacity: 0 },
     ],
-    { duration: dir ? 380 : 460, easing: 'steps(5, end)' },
+    { duration: quick(dir ? 380 : 460), easing: ease('steps(5, end)') },
   ).onfinish = () => d.remove()
 }
 
@@ -49,8 +50,8 @@ export function boop(n: HTMLElement) {
     node = q(':scope > .node', n),
     subs = q(':scope > .subs', n)
   node?.animate([{ scale: '0' }, { scale: '1.8' }, { scale: '0.85' }, { scale: '1' }], {
-    duration: 420,
-    easing: 'steps(6, end)',
+    duration: quick(420),
+    easing: ease('steps(6, end)'),
   })
   if (card) {
     card.style.transformOrigin = (L ? '100%' : '0%') + ' 50%'
@@ -62,10 +63,10 @@ export function boop(n: HTMLElement) {
         { scale: '0.97 1.04', offset: 0.84 },
         { scale: '1 1', opacity: 1 },
       ],
-      { duration: 620, easing: 'cubic-bezier(.3,.9,.4,1)' },
+      { duration: quick(620), easing: ease('cubic-bezier(.3,.9,.4,1)') },
     ).onfinish = () => (card.style.transformOrigin = '')
   }
-  subs?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 700 })
+  subs?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: quick(700) })
 }
 
 /** Tiny square pixel sparks flying out from a scissor snip (leaf or break). */
@@ -157,15 +158,15 @@ export function animateRowSwaps(
             { opacity: 0, transform: 'translateX(' + (n.classList.contains('L') ? '-' : '') + '16px)' },
             { opacity: 1, transform: 'none' },
           ],
-          { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' },
+          { duration: quick(380), easing: ease('cubic-bezier(.2,.8,.2,1)') },
         )
       return
     }
     const dy = b - n.getBoundingClientRect().top
     if (Math.abs(dy) > 1)
       n.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], {
-        duration: 480,
-        easing: 'cubic-bezier(.32,1.2,.6,1)',
+        duration: quick(480),
+        easing: ease('cubic-bezier(.32,1.2,.6,1)'),
       })
   })
   swapped.forEach(({ nr, sets, card }) => {
@@ -178,7 +179,7 @@ export function animateRowSwaps(
           { height: card.h + 'px', minHeight: card.h + 'px', overflow: 'hidden' },
           { height: h + 'px', minHeight: h + 'px', overflow: 'hidden' },
         ],
-        { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        { duration: quick(300), easing: ease('cubic-bezier(.2,.8,.2,1)') },
       )
     }
     const now = [...nr.querySelectorAll<HTMLElement>('.set')]
@@ -206,7 +207,7 @@ export function animateRowSwaps(
               },
               { transform: 'none' },
             ],
-            { duration: 420, easing: 'cubic-bezier(.32,1.2,.6,1)' },
+            { duration: quick(420), easing: ease('cubic-bezier(.32,1.2,.6,1)') },
           )
         }
       } else {
@@ -226,7 +227,7 @@ export function animateRowSwaps(
             },
             { transform: 'none', opacity: 1 },
           ],
-          { duration: 460, easing: 'cubic-bezier(.32,1.2,.6,1)' },
+          { duration: quick(460), easing: ease('cubic-bezier(.32,1.2,.6,1)') },
         )
       }
     })

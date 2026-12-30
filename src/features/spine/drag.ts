@@ -9,6 +9,7 @@ import { hm } from '../../core/time'
 import { render } from '../render'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { nope, resetToTodo, stopTimer } from './actions'
+import { ease, quick } from './motion'
 import { rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
 import { dust, showUndoToast } from './rowfx'
 import { chimeBond } from '../../fx/sound'
@@ -45,7 +46,7 @@ function foldSubs(kids: HTMLElement | null) {
       { height: h + 'px', opacity: 1, transform: 'perspective(500px) rotateX(0deg)' },
       { height: '0px', opacity: 0, marginTop: '0px', transform: 'perspective(500px) rotateX(-85deg)' },
     ],
-    { duration: 220, easing: 'cubic-bezier(.4,0,.2,1)' },
+    { duration: quick(220), easing: ease('cubic-bezier(.4,0,.2,1)') },
   ).onfinish = () => {
     kids.style.display = 'none'
   }
@@ -64,7 +65,7 @@ function unfoldSubs(kids: HTMLElement | null) {
       { height: '0px', opacity: 0, overflow: 'hidden', transform: 'perspective(500px) rotateX(-85deg)' },
       { height: h + 'px', opacity: 1, overflow: 'hidden', transform: 'perspective(500px) rotateX(0deg)' },
     ],
-    { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    { duration: quick(300), easing: ease('cubic-bezier(.2,.8,.2,1)') },
   ).onfinish = () => (kids.style.transformOrigin = '')
 }
 
@@ -79,8 +80,8 @@ function uprootPop(list: HTMLElement, r: HTMLElement, lifted: HTMLElement) {
       dust(list, nb.left + nb.width / 2 - lr.left, nb.top + nb.height / 2 - lr.top, 0, k)
   }
   lifted.animate([{ scale: '1 1' }, { scale: '0.95 1.1' }, { scale: '1.02 0.98' }, { scale: '1 1' }], {
-    duration: 320,
-    easing: 'cubic-bezier(.34,1.56,.64,1)',
+    duration: quick(320),
+    easing: ease('cubic-bezier(.34,1.56,.64,1)'),
   })
 }
 
@@ -121,21 +122,24 @@ function animateDrop(list: HTMLElement, r: HTMLElement, card: HTMLElement, from:
       { transform: 'scale(.99,1.02)', offset: 0.88 },
       { transform: 'none' },
     ],
-    { duration: 520, easing: 'cubic-bezier(.34,1.3,.64,1)' },
+    { duration: quick(520), easing: ease('cubic-bezier(.34,1.3,.64,1)') },
   )
-  setTimeout(() => {
-    joinOn(r)
-    const nd = q(':scope > .node', r)
-    if (!nd || !r.isConnected) return
-    const lr = list.getBoundingClientRect(),
-      nb = nd.getBoundingClientRect()
-    for (let k = 0; k < 8; k++)
-      dust(list, nb.left + nb.width / 2 - lr.left, nb.top + nb.height / 2 - lr.top, 0, k)
-  }, 330)
+  setTimeout(
+    () => {
+      joinOn(r)
+      const nd = q(':scope > .node', r)
+      if (!nd || !r.isConnected) return
+      const lr = list.getBoundingClientRect(),
+        nb = nd.getBoundingClientRect()
+      for (let k = 0; k < 8; k++)
+        dust(list, nb.left + nb.width / 2 - lr.left, nb.top + nb.height / 2 - lr.top, 0, k)
+    },
+    quick(330, 90),
+  )
   r.classList.add('connect')
-  setTimeout(() => r.classList.remove('connect'), 700)
+  setTimeout(() => r.classList.remove('connect'), quick(700, 200))
   vibrate([6, 40, 12])
-  setTimeout(fin, 560)
+  setTimeout(fin, quick(560))
 }
 
 /** Highlight the closest neighboring leaves around the open drop socket so valid re-graft spots glow clearly. */
@@ -394,8 +398,8 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
           const d = pos.get(x)! - x.getBoundingClientRect().top
           if (Math.abs(d) > 1)
             x.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], {
-              duration: 420,
-              easing: 'cubic-bezier(.34,1.4,.64,1)',
+              duration: quick(420),
+              easing: ease('cubic-bezier(.34,1.4,.64,1)'),
             })
         })
     }
@@ -499,8 +503,8 @@ function bondDrop(
         const rEl = rowEl(id)
         const c = rEl ? q<HTMLElement>(':scope > .it', rEl) : null
         c?.animate([{ scale: '1' }, { scale: '1.06' }, { scale: '0.98' }, { scale: '1' }], {
-          duration: 360,
-          easing: 'steps(4, end)',
+          duration: quick(360),
+          easing: ease('steps(4, end)'),
         })
       }),
     )

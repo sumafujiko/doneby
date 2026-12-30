@@ -3,6 +3,7 @@
 // the middle. Copies of the branch drawing do the animation; the real branch is hidden while they play. Pixel
 // steps, like the rest of the tree. Works at any zoom, since it measures the branch where it is.
 import { S } from '../../core/state'
+import { ease, quick } from './motion'
 
 const STEPS = 'steps(5, end)'
 
@@ -54,7 +55,7 @@ export function snapOff(row: HTMLElement) {
           { translate: p.out * 0.25 + 'px -2px', opacity: 1, offset: 0.2 },
           { translate: p.out + 'px ' + fall + 'px', opacity: 0, scale: '0.4 1' },
         ],
-        { duration: 300, easing: STEPS, fill: 'forwards' },
+        { duration: quick(300), easing: ease(STEPS), fill: 'forwards' },
       )
       .finished.then(() => p.el.remove())
   }
@@ -67,7 +68,7 @@ export function joinOn(row: HTMLElement) {
   if (S.RM || !row.isConnected) return
   const h = halves(row)
   if (!h) return
-  h.lnk.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 260 })
+  h.lnk.animate([{ opacity: 0 }, { opacity: 0 }], { duration: quick(260) })
   let n = 2
   for (const p of [h.spine, h.leaf])
     p.el
@@ -77,7 +78,7 @@ export function joinOn(row: HTMLElement) {
           { translate: p.out * 0.2 + 'px 0', opacity: 1, scale: '1 1', offset: 0.7 },
           { translate: '0 0', opacity: 1 },
         ],
-        { duration: 260, easing: STEPS, fill: 'forwards' },
+        { duration: quick(260), easing: ease(STEPS), fill: 'forwards' },
       )
       .finished.then(() => {
         p.el.remove()
@@ -96,6 +97,6 @@ function spark(r: DOMRect) {
       { scale: '0.4', opacity: 1 },
       { scale: '1.6', opacity: 0 },
     ],
-    { duration: 240, easing: 'steps(4, end)', fill: 'forwards' },
+    { duration: quick(240), easing: ease('steps(4, end)'), fill: 'forwards' },
   ).finished.then(() => s.remove())
 }

@@ -1,11 +1,15 @@
 // Spine clock-face tick rendering, interactive empty day edges (#dayBefore/#dayAfter/#dayNight),
 // finish-to-bedtime cut label, and optional free-time overlay bands (#freeBands).
-import { freeShown } from '../../core/plan'
+import { freeShown, isViewingPast, isViewingToday } from '../../core/plan'
+import { S } from '../../core/state'
 import { buildClockTicks, type TickAnchor } from '../../core/ticks'
 import { hm } from '../../core/time'
 import type { TimeSpan } from '../../core/timeline'
 import { $ } from '../../core/util'
 import { ADD_EARLIER, openAdd, setAddAt } from '../sheets/add'
+import { isPhone } from './dom'
+import { addAtTime } from './gaps'
+import { showNote } from './rowfx'
 import { scaleState, tIn, yIn, type Seg } from './scaleState'
 import { t, tx } from '../settings/lang'
 
@@ -103,6 +107,12 @@ export function renderEdge(
   }
   el.onclick = e => {
     const r = el!.getBoundingClientRect()
+    if (isPhone()) {
+      if (isViewingPast()) return showNote(tx('This day is over. History is read-only.'))
+      const t = tIn(segs, e.clientY - r.top) ?? t0
+      // today what is over is over; on another day it moves the start of the plan, like on a PC
+      if (!before || (isViewingToday() && !S.drafting)) return addAtTime(t)
+    }
     setAddAt(at(e.clientY - r.top))
     openAdd(before ? ADD_EARLIER : undefined)
   }

@@ -7,19 +7,23 @@ import { D, gap, isPlay, isRep, isViewingPast, lastDone, project, title, tOf } f
 import { bindPinWarning } from './fromNow'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
-import { q } from '../../core/util'
+import { $, q } from '../../core/util'
 import { snipBreak } from '../../core/breaks'
 import { snip as snipSound } from '../../fx/sound'
 import { MAX_REPS, addRep, removeRep, setReps, type RepResult } from '../../core/reps'
-import { toggleCheck } from '../../core/checklist'
+import { tickStep } from '../now/undoDone'
 import { render } from '../render'
 import { tapPrio } from '../themes/rarity'
 import { openDur, openGap, openLeaf } from '../sheets/sheet'
 import { bindPlaySwipe } from '../now/swipeDone'
 import { applyRep, markDone, nope, refuse, repDone, setRep, stopRest, stopTimer, undo } from './actions'
 import { closeShell, openShell, removeDraft, toggleBubble } from './create'
-import { asElement, isPhoneTree, isWide, rowEl, vibrate } from './dom'
+import { asElement, isPhone, isPhoneTree, isWide, rowEl, vibrate } from './dom'
 import { commit, startDrag } from './drag'
+import { tapGap } from './gaps'
+import { quick } from './motion'
+import { startMove } from './move'
+import { cleanScale } from './places'
 import { sizeKey, startResize } from './resize'
 import { showNote, showSnipUndo, snipSparks } from './rowfx'
 import { bindLeafEdits } from './leafEdit'
@@ -108,9 +112,13 @@ function runSnip(
   if (S.RM) return onCommit()
   snipSound()
   animEl.classList.add('snipping')
-  snipSparks(sparkHost, offsets, duration)
-  setTimeout(onCommit, duration)
+  snipSparks(sparkHost, offsets, quick(duration))
+  setTimeout(onCommit, quick(duration))
 }
+
+/** How long a finger rests on a leaf before it picks it up. On phones a little longer, so resting a finger before
+ *  scrolling moves nothing. */
+const holdMs = () => (isPhone() ? 400 : 320)
 
 /** The leaves under the last two presses, and whether the last press was a mouse. */
 let pressed: string | undefined,
@@ -118,7 +126,8 @@ let pressed: string | undefined,
   byMouse = true,
   pressAt = { x: 0, y: 0, t: 0 }
 const pressWasTap = (e: MouseEvent) =>
-  Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) < 10 && (byMouse || Date.now() - pressAt.t < 320)
+  Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) < 10 &&
+  (byMouse || Date.now() - pressAt.t < holdMs())
 document.addEventListener(
   'pointerdown',
   e => {
@@ -192,6 +201,8 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
     q('.h', rowEl(it.id) || document)?.focus()
   }
   h.onpointerdown = e => {
+    // phones: only holding picks a leaf up (the card's own handler below)
+    if (isPhone() && e.pointerType !== 'mouse') return
     closeShell(false)
     startDrag(e, r)
   }
@@ -208,6 +219,11 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
   }
   card.oncontextmenu = e => {
     if (e.pointerType !== 'mouse') e.preventDefault()
+  }
+  // once a leaf is held, the page must not scroll under it: the browser only listens to a handler that was there when
+  // the finger came down
+  card.ontouchmove = e => {
+    if (S.dragging && e.cancelable) e.preventDefault()
   }
   const canSwipe = () => isWide() && !r.classList.contains('done')
   // Inner 30% next to the spine starts a sideways flick immediately; clear horizontal cross-spine swipes
@@ -230,7 +246,8 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
   card.onpointerdown = e => {
     const bt = asElement(e.target)?.closest('button')
     // buttons keep their click; the header (icon and title) may also start a drag/swipe (a click still opens it)
-    if ((bt && !bt.classList.contains('hd')) || (e.pointerType === 'mouse' && e.button !== 0)) return
+    if ((bt && bt !== h && !bt.classList.contains('hd')) || (e.pointerType === 'mouse' && e.button !== 0))
+      return
     if (!e.isPrimary && e.pointerType !== 'mouse') return
     if (inner(e.clientX, e.pointerType !== 'mouse')) {
       closeShell(false)
@@ -310,8 +327,12 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
         off()
         closeShell(false)
         vibrate(15)
+        if (cleanScale()) {
+          if (it.status === 'done') return showNote(tx('It is done: its time stays where it was.'))
+          return startMove(last, it, r)
+        }
         startDrag({ clientY: last.clientY, clientX: last.clientX, preventDefault() {} }, r)
-      }, 320)
+      }, holdMs())
     }
   }
 }
@@ -339,19 +360,7 @@ function bindChecklistControls(r: HTMLElement, it: Item) {
     b.onclick = e => {
       e.stopPropagation()
       if (isViewingPast()) return
-      const res = toggleCheck(it, +b.dataset.ci!)
-      if (res === 'none') return
-      if (res === 'completed') {
-        it.status = 'todo'
-        markDone(it)
-        return
-      }
-      if (res === 'reopened') {
-        if (S.timer) stopTimer()
-        stopRest()
-      }
-      save()
-      render()
+      tickStep(it, +b.dataset.ci!)
     }
   })
 }
@@ -521,4 +530,5 @@ function bindRow(r: HTMLElement) {
 export function bindRows() {
   if (isPlay() && repGrace.size) clearAllRepGrace()
   document.querySelectorAll<HTMLElement>('.row').forEach(bindRow)
+  $('list').onclick = isPhone() ? tapGap : null
 }

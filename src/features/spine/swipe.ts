@@ -11,6 +11,7 @@ import { autoSideId, sideForItem } from '../../core/timeline'
 import { $, q } from '../../core/util'
 import { render } from '../render'
 import { isWide, suppressNextClick, trackPointerDrag } from './dom'
+import { ease, quick } from './motion'
 
 const COMMIT = 40
 
@@ -64,7 +65,7 @@ export function gust(r: HTMLElement, dir: number, n: number, force = 1, list: HT
         { translate: snap(go * 0.3) + 'px 0', opacity: 1, offset: 0.3 },
         { translate: go + 'px 0', opacity: 0 },
       ],
-      { duration: 360 + Math.random() * 240, easing: 'steps(6, end)' },
+      { duration: quick(360 + Math.random() * 240), easing: ease('steps(6, end)') },
     ).onfinish = () => w.remove()
   }
 }
@@ -81,7 +82,7 @@ export function fold(r: HTMLElement) {
       { transform: 'perspective(500px) rotateX(0deg)', opacity: 1 },
       { transform: 'perspective(500px) rotateX(-85deg) translateY(-6px)', opacity: 0 },
     ],
-    { duration: 220, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' },
+    { duration: quick(220), easing: ease('cubic-bezier(.5,0,.75,.4)'), fill: 'forwards' },
   )
 }
 /** ...and open again when the leaf is put down. */
@@ -98,7 +99,7 @@ export function unfold(r: HTMLElement, delay = 0) {
       { transform: 'perspective(500px) rotateX(8deg)', opacity: 1, offset: 0.7 },
       { transform: 'perspective(500px) rotateX(0deg)', opacity: 1 },
     ],
-    { duration: 320, delay, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' },
+    { duration: quick(320), delay, easing: ease('cubic-bezier(.2,.8,.3,1)'), fill: 'backwards' },
   ).onfinish = () => (subs.style.transformOrigin = '')
 }
 
@@ -190,7 +191,7 @@ export function startSwipe(e: PointerEvent, it: Item, r: HTMLElement, curEv?: Po
           { rotate: a0 || '0deg', translate: t0 || '0 0' },
           { rotate: '0deg', translate: '0 0' },
         ],
-        { duration: 340, easing: 'cubic-bezier(.34,1.5,.64,1)' },
+        { duration: quick(340), easing: ease('cubic-bezier(.34,1.5,.64,1)') },
       ).onfinish = () => {
         card.style.transformOrigin = ''
         r.style.perspective = ''
@@ -256,7 +257,10 @@ export function turnTo(it: Item, r: HTMLElement, to: 'L' | 'R', after?: () => vo
       { transform: 'rotateY(' + a0 + 'deg)', filter: 'brightness(1)' },
       { transform: 'rotateY(' + 90 * sg + 'deg)', filter: 'brightness(0.55)' },
     ],
-    { duration: Math.round(240 * (1 - Math.abs(a0) / 90)), easing: 'cubic-bezier(.45,0,.8,.45)' },
+    {
+      duration: quick(Math.round(240 * (1 - Math.abs(a0) / 90)), 80),
+      easing: ease('cubic-bezier(.45,0,.8,.45)'),
+    },
   )
   a1.onfinish = () => {
     // edge-on: take the other side's mirrored layout, then finish the turn from the far side of the spine
@@ -270,10 +274,10 @@ export function turnTo(it: Item, r: HTMLElement, to: 'L' | 'R', after?: () => vo
         { transform: 'rotateY(' + 6 * sg + 'deg)', filter: 'brightness(1.05)', offset: 0.7 },
         { transform: 'rotateY(0deg)', filter: 'brightness(1)' },
       ],
-      { duration: 380, easing: 'cubic-bezier(.2,.75,.3,1)' },
+      { duration: quick(380, 110), easing: ease('cubic-bezier(.2,.75,.3,1)') },
     )
     gust(r, sg, 5, 1.1)
-    unfold(r, 160)
+    unfold(r, quick(160, 0))
     a2.onfinish = done
   }
 }

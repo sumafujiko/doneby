@@ -2332,6 +2332,11 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'When it is': ['時間', 'Wann'],
   'Make it a task': ['タスクにする', 'Zur Aufgabe machen'],
   'give it a name of its own': ['名前を付けます', 'mit eigenem Namen'],
+  '{name} moved to {t}': ['{name}を{t}に移動しました', '{name} auf {t} verschoben'],
+  'It is done: its time stays where it was.': [
+    '完了したので、時刻は変わりません。',
+    'Schon erledigt: Die Zeit bleibt, wie sie war.',
+  ],
   'Take it off the day': ['この日から外す', 'Vom Tag nehmen'],
 }
 
