@@ -97,7 +97,7 @@ export const chipRow = (
     )
     .join('') +
   '</div>'
-/** Render the app accent-colour swatch grid. */
+/** Render the app accent-colour tiles. Their names show on hover or a long press (swatch.ts). */
 export const swatchRow = (id: string, active = S.set.theme) => {
   const xp = currentXP()
   const unlockAll = isUnlockAll()
@@ -108,12 +108,11 @@ export const swatchRow = (id: string, active = S.set.theme) => {
     THEMES.map(t => {
       const req = accentUnlockLevel(t[0])
       const unlocked = isAccentUnlocked(t[0], xp.level, unlockAll)
-      const badge = req > 1 ? '<span class="swLv">LV ' + req + '</span>' : ''
       return (
         '<button type="button" data-t="' +
         t[0] +
         '"' +
-        (unlocked ? '' : ' class="locked" disabled aria-disabled="true"') +
+        (unlocked ? '' : ' class="locked" data-lv="' + req + '" aria-disabled="true"') +
         ' aria-pressed="' +
         (t[0] === active) +
         '" aria-label="' +
@@ -121,8 +120,7 @@ export const swatchRow = (id: string, active = S.set.theme) => {
         '" style="--c:' +
         t[1] +
         '"><i></i>' +
-        tx(t[0]) +
-        badge +
+        (unlocked ? '' : '<span class="swLv">' + req + '</span>') +
         '</button>'
       )
     }).join('') +

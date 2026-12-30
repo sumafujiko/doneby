@@ -2,7 +2,7 @@
 // Desktop: vertical section rail on the left, content on the right.
 // Phone: vertical list of sections that swishes horizontally into each section.
 // My data lives directly inside the "My data" section (no full-screen overlay underneath).
-import { avatarSVG, effectiveAvatarId } from '../../core/avatars'
+import { AVATARS, avatarSVG, effectiveAvatarId } from '../../core/avatars'
 import { GAPS, RESTS, STARTER } from '../../core/content'
 import { LANGS, type Lang } from '../../core/i18n'
 import { moduleIdOf, valueText } from '../../core/modules'
@@ -15,7 +15,8 @@ import { eur, hm } from '../../core/time'
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import type { Day, Item, Settings, SoundPack } from '../../core/types'
 import { $, esc, q } from '../../core/util'
-import { effectiveRankTitle } from '../../core/xp'
+import { TREE_THEMES, treeThemeId } from '../../core/themes'
+import { effectiveRankTitle, isThemeUnlocked } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
 import { slideIn } from '../../fx/slide'
 import { SOUND_PACKS, activeSoundPack, playTaskDoneSound } from '../../fx/sound'
@@ -175,7 +176,44 @@ function accountHTML() {
   )
 }
 
+/** Each sound drawn as the wave it is, 12 bars, 0 to 10 high. */
+const WAVES: Record<SoundPack, number[]> = {
+  chime: [10, 8, 9, 6, 7, 5, 5, 3, 4, 2, 2, 1],
+  pixel: [4, 4, 4, 7, 7, 7, 10, 10, 10, 4, 4, 4],
+  wood: [10, 6, 3, 1, 9, 5, 2, 1, 7, 4, 2, 1],
+  mute: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+}
+const soundRow = () =>
+  '<div class="setSnd" id="snd">' +
+  SOUND_PACKS.map(
+    ([id, name]) =>
+      '<button type="button" data-v="' +
+      id +
+      '" aria-pressed="' +
+      (id === activeSoundPack()) +
+      '"><span class="sndWave" aria-hidden="true">' +
+      WAVES[id].map(h => '<i style="height:' + h * 10 + '%"></i>').join('') +
+      '</span>' +
+      esc(tx(name)) +
+      '</button>',
+  ).join('') +
+  '</div>'
+/** A way into another place: what is chosen there now, its name, and an arrow. */
+const door = (id: string, name: string, art: string) =>
+  '<button type="button" id="' +
+  id +
+  '"><span class="doorArt" aria-hidden="true">' +
+  art +
+  '</span><b>' +
+  esc(name) +
+  '</b><span class="doorGo" aria-hidden="true">›</span></button>'
+
 function lookHTML() {
+  const xp = currentXP(),
+    saved = treeThemeId(S.set.treeTheme),
+    themeId = isThemeUnlocked(saved, xp.level, isUnlockAll()) ? saved : 'terminal',
+    theme = TREE_THEMES.find(x => x.id === themeId)!,
+    avId = effectiveAvatarId(S.set.avatar, xp.level, isUnlockAll()) || AVATARS[0].id
   return (
     lab(t('languageLab')) +
     chipRow(
@@ -193,12 +231,7 @@ function lookHTML() {
     lab(t('animationsLab')) +
     chipRow('mo', ['smooth', 'reduced'], S.set.motion || 'smooth', v => tx(String(v))) +
     lab(tx('Sound')) +
-    chipRow(
-      'snd',
-      SOUND_PACKS.map(p => p[0]),
-      activeSoundPack(),
-      v => tx(SOUND_PACKS.find(p => p[0] === v)?.[1] || String(v)),
-    ) +
+    soundRow() +
     lab(t('cardSidesLab')) +
     chipRow(
       'as',
@@ -206,8 +239,9 @@ function lookHTML() {
       autoSideId(S.set.autoSide),
       v => tx(AUTO_SIDES.find(a => a.id === v)?.label || String(v)),
     ) +
-    '<div class="opts">' +
-    act('mThemes', tx('Themes and collection'), tx('tree styles, colour skins and little characters')) +
+    '<div class="setDoors">' +
+    door('mThemes', tx('Themes'), theme.swatches.map(c => '<i style="background:' + c + '"></i>').join('')) +
+    door('mColl', tx('Collection'), avatarSVG(avId)) +
     '</div>'
   )
 }
@@ -402,7 +436,9 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
       root,
     )
     const mt = byId(root, 'mThemes')
-    if (mt) mt.onclick = () => openThemes(undefined, mt)
+    if (mt) mt.onclick = () => openThemes(undefined, mt, 'arch')
+    const mc = byId(root, 'mColl')
+    if (mc) mc.onclick = () => openCollection(mc)
     return
   }
 

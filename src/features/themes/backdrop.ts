@@ -103,19 +103,22 @@ export const backRow = (id: string) => {
       const p = k === 'sky' ? skyNow() : c
       const req = backUnlockLevel(k)
       const unlocked = isBackUnlocked(k, xp.level, unlockAll)
-      const badge = req > 1 ? '<span class="swLv">LV ' + req + '</span>' : ''
       return (
         '<button type="button" data-b="' +
         k +
         '"' +
-        (unlocked ? '' : ' class="locked" disabled aria-disabled="true"') +
+        (unlocked ? '' : ' class="locked" data-lv="' + req + '" aria-disabled="true"') +
         ' aria-pressed="' +
         (k === active) +
-        '"><i style="background:' +
-        (p ? 'linear-gradient(' + p.join(',') + ')' : 'var(--bg)') +
-        '"></i>' +
+        '" aria-label="' +
         esc(tx(name)) +
-        badge +
+        '"><i style="background:' +
+        (p
+          ? 'linear-gradient(' + p.join(',') + ')'
+          : // the dots of the page itself, so it can't be taken for the black one
+            'conic-gradient(at 2px 2px, transparent 75%, var(--mut) 0) 0 0 / 8px 8px') +
+        '"></i>' +
+        (unlocked ? '' : '<span class="swLv">' + req + '</span>') +
         '</button>'
       )
     }).join('') +

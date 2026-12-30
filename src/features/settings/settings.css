@@ -252,6 +252,94 @@
     color: var(--acc);
   }
 
+  /* Look: the sounds as waves, and the two ways on (themes, collection) */
+  .setSnd {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .setSnd button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 9px;
+    min-height: 74px;
+    padding: 8px 2px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .setSnd button:hover {
+    border-color: var(--ink);
+  }
+  .setSnd button[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .sndWave {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 26px;
+  }
+  .sndWave i {
+    width: 3px;
+    background: currentColor;
+  }
+  .setDoors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 22px;
+  }
+  .setDoors button {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    text-align: left;
+    font:
+      700 14px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .setDoors button:is(:hover, :focus-visible) {
+    border-color: var(--ink);
+  }
+  .doorArt {
+    display: flex;
+    width: 28px;
+    height: 28px;
+  }
+  .doorArt i {
+    flex: 1;
+  }
+  .doorArt svg {
+    width: 28px;
+    height: 28px;
+  }
+  .doorGo {
+    color: var(--acc);
+    font-size: 20px;
+  }
+  @media (max-width: 719px) {
+    .setDoors button {
+      gap: 9px;
+      padding: 0 10px;
+    }
+    .setDoors b {
+      white-space: nowrap;
+    }
+  }
+
   /* Controls inside Settings panes (reuses sheet control look without cramped boxes) */
   .setPane .lab {
     margin: 14px 0 6px;

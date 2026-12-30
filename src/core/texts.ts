@@ -7,7 +7,6 @@ import type { Lang } from './i18n'
 /** English text → [Japanese, German]. Words in {braces} are filled in and stay as they are. */
 export const TEXTS: Record<string, readonly [string, string]> = {
   // Header, day bar, general words
-  Collection: ['コレクション', 'Sammlung'],
   Stats: ['統計', 'Statistik'],
   Settings: ['設定', 'Optionen'],
   Account: ['アカウント', 'Konto'],
@@ -707,11 +706,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Amber: ['琥珀', 'Bernstein'],
   Pink: ['ピンク', 'Pink'],
   Cyan: ['シアン', 'Cyan'],
-  'Themes and collection': ['テーマとコレクション', 'Designs und Sammlung'],
-  'tree styles, colour skins and little characters': [
-    '木のスタイル、配色、小さなキャラクター',
-    'Baumstile, Farben und kleine Figuren',
-  ],
   'usual wake-up': ['いつもの起床', 'übliches Aufwachen'],
   'usual bedtime': ['いつもの就寝', 'übliche Schlafenszeit'],
   'a task can set its own': ['タスクごとに変えられます', 'jede Aufgabe kann eine eigene haben'],
@@ -1499,6 +1493,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Luminary: ['導きの光', 'Leuchte'],
   Evergreen: ['常緑樹', 'Immergrün'],
   // Themes and collection
+  'Opens at level {n}': ['レベル{n}で使えます', 'Ab Level {n}'],
+  Collection: ['コレクション', 'Sammlung'],
   Themes: ['テーマ', 'Designs'],
   'Wardrobe sections': ['テーマの種類', 'Bereiche der Designs'],
   'Tree style': ['木のスタイル', 'Baumstil'],
