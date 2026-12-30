@@ -499,6 +499,60 @@ test('mid-sync local edit is not overwritten and keeps its localAt timestamp for
   assert.deepEqual(finalIds, ['a', 'b', 'c'])
 })
 
+test('mid-sync network drop persists incremental base so already-synced deletions never resurrect', async () => {
+  const cloud = new FakeCloud()
+  const pc = new FakeDevice('pc-drop', 10_000)
+  const phone = new FakeDevice('phone-drop', 10_000)
+
+  pc.setJSON('dp-2026-12-28', day('2026-12-28', [task('x1', 'Keep'), task('x2', 'Delete me')]))
+  pc.setJSON('dp-2026-12-29', day('2026-12-29', [task('y1', 'Day 2')]))
+  await syncOnce('u-drop', pc, cloud)
+  await syncOnce('u-drop', phone, cloud)
+
+  // Phone deletes task x2 on Dec 28 -> pushes to cloud
+  phone.clock = 20_000
+  phone.setJSON('dp-2026-12-28', day('2026-12-28', [task('x1', 'Keep')]))
+  touchLocalKey(phone.backend, 'dp-2026-12-28', 20_000)
+  await syncOnce('u-drop', phone, cloud)
+
+  // PC edits Dec 29 locally, then starts syncing; network fails while pushing Dec 29 (after Dec 28 already pulled!)
+  pc.clock = 25_000
+  pc.setJSON('dp-2026-12-29', day('2026-12-29', [task('y1', 'Day 2 edited')]))
+  touchLocalKey(pc.backend, 'dp-2026-12-29', 25_000)
+  const flakyCloud = {
+    pullAll: (u: string) => cloud.pullAll(u),
+    putState: (u: string, n: string, d: Parameters<FakeCloud['putState']>[2]) => cloud.putState(u, n, d),
+    putEvents: (u: string, dt: string, d: Parameters<FakeCloud['putEvents']>[2]) => cloud.putEvents(u, dt, d),
+    putDay: async (u: string, dt: string, d: Parameters<FakeCloud['putDay']>[2]) => {
+      if (dt === '2026-12-29') throw new Error('network dropped')
+      await cloud.putDay(u, dt, d)
+    },
+  }
+  let threw = ''
+  try {
+    await syncOnce('u-drop', pc, flakyCloud)
+  } catch (e) {
+    threw = e instanceof Error ? e.message : String(e)
+  }
+  assert.match(threw, /network dropped/)
+
+  // Dec 28 was already updated locally AND its base was committed incrementally
+  assert.deepEqual(
+    pc.getJSON<Day>('dp-2026-12-28')!.items.map(i => i.id),
+    ['x1'],
+  )
+
+  // On reconnect, retry completes cleanly: x2 stays deleted and Day 2 edit pushes!
+  pc.clock = 30_000
+  const ok = await syncOnce('u-drop', pc, cloud)
+  assert.equal(ok.ok, true)
+  assert.deepEqual(
+    pc.getJSON<Day>('dp-2026-12-28')!.items.map(i => i.id),
+    ['x1'],
+  )
+  assert.equal(pc.getJSON<Day>('dp-2026-12-29')!.items[0].t, 'Day 2 edited')
+})
+
 test('cross-tab storage event filter reloads synced keys and ignores local-only keys', () => {
   assert.equal(shouldReloadOnStorageEvent(null), true)
   assert.equal(shouldReloadOnStorageEvent('dp-2026-12-30'), true)

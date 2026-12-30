@@ -286,16 +286,19 @@ export async function syncOnce(
     remoteDev: remoteDoc?.updatedBy ?? '',
   })
 
-  const nextBase: SyncBase = {
-    v: SYNC_VERSION,
-    days: {},
-    settings: null,
-    draft: null,
-    timer: null,
-    rest: null,
-    pomo: null,
-    eventsCount: {},
-  }
+  const nextBase: SyncBase = base
+    ? (JSON.parse(JSON.stringify(base)) as SyncBase)
+    : {
+        v: SYNC_VERSION,
+        days: {},
+        settings: null,
+        draft: null,
+        timer: null,
+        rest: null,
+        pomo: null,
+        eventsCount: {},
+      }
+  const commitBase = () => writeBase(b, nextBase)
 
   // 3b. What was deleted, here or on another device. The marks go out first: if the rest fails, they still hold.
   const joining = meta.uid !== uid
@@ -423,8 +426,10 @@ export async function syncOnce(
       }
       if (midSyncDirty.has(storageKey)) {
         if (baseDay) nextBase.days[date] = baseDay
+        else delete nextBase.days[date]
       } else {
         nextBase.days[date] = merged
+        commitBase()
       }
     } else {
       // Deletion propagated
@@ -443,6 +448,10 @@ export async function syncOnce(
           pulled++
           changedLocal = true
         }
+      }
+      if (!midSyncDirty.has(storageKey)) {
+        delete nextBase.days[date]
+        commitBase()
       }
     }
   }
@@ -480,6 +489,7 @@ export async function syncOnce(
         midSyncDirty.add('dp-settings')
       }
       nextBase.settings = midSyncDirty.has('dp-settings') ? clean.settings(base?.settings ?? null) : mergedSet
+      if (!midSyncDirty.has('dp-settings')) commitBase()
     } else if (localSet || remoteSet) {
       // everything was deleted, and nothing new was set anywhere yet
       await cloud.putState(uid, 'settings', {
@@ -490,6 +500,10 @@ export async function syncOnce(
       })
       pushed++
       if (localSet && safeRemoveLocal('dp-settings', rawLocalSet)) changedLocal = true
+      if (!midSyncDirty.has('dp-settings')) {
+        nextBase.settings = null
+        commitBase()
+      }
     }
   }
 
@@ -526,6 +540,7 @@ export async function syncOnce(
         midSyncDirty.add('dp-draft')
       }
       if (midSyncDirty.has('dp-draft')) nextBase.draft = clean.draft(base?.draft ?? null)
+      else commitBase()
     } else {
       if (remoteDoc && remoteDoc.json !== null) {
         await cloud.putState(uid, 'draft', {
@@ -540,6 +555,7 @@ export async function syncOnce(
         pulled++
         changedLocal = true
       }
+      if (!midSyncDirty.has('dp-draft')) commitBase()
     }
   }
 
@@ -578,6 +594,7 @@ export async function syncOnce(
         midSyncDirty.add(storage)
       }
       if (midSyncDirty.has(storage)) nextBase[state] = clean.live(baseVal)
+      else commitBase()
     } else {
       if (remoteDoc && remoteDoc.json !== null) {
         await cloud.putState(uid, state, {
@@ -592,6 +609,7 @@ export async function syncOnce(
         pulled++
         changedLocal = true
       }
+      if (!midSyncDirty.has(storage)) commitBase()
     }
   }
 
