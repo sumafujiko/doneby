@@ -632,6 +632,206 @@
     color: var(--ink);
   }
 
+  /* Magic Edit button & calm single-sheet flow */
+  .focusSubRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .focusMagicBtn {
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+  }
+  .focusMagicBtn:hover,
+  .focusMagicBtn:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .meSheet {
+    display: grid;
+    gap: 12px;
+  }
+  .meLbl {
+    font:
+      700 13px/1.3 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+  }
+  .meTxt {
+    width: 100%;
+    min-height: 84px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      400 14px/1.45 'Space Grotesk',
+      sans-serif;
+    resize: vertical;
+  }
+  .meTxt.meCode {
+    font:
+      400 12px/1.4 'Space Mono',
+      monospace;
+  }
+  .meTxt:focus {
+    outline: none;
+    border-color: var(--acc);
+  }
+  .meActs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .meActs button {
+    flex: 1 1 140px;
+    min-height: 46px;
+    padding: 0 14px;
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .meSec {
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .meSec:hover,
+  .meSec:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .mePasteBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .mePasteBar .p {
+    min-height: 42px;
+    padding: 0 16px;
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .meLink {
+    justify-self: start;
+    min-height: 36px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .meLink:hover,
+  .meLink:focus-visible {
+    color: var(--ink);
+  }
+  .meStatus {
+    margin: 0;
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+    color: var(--confirm);
+  }
+  .meErr {
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--acc);
+    background: color-mix(in srgb, var(--acc) 10%, var(--bg));
+    color: var(--ink);
+    font:
+      400 12px/1.4 'Space Mono',
+      monospace;
+  }
+  .meEmpty {
+    margin: 0;
+    padding: 10px;
+    border: 1px dashed var(--line);
+    color: var(--mut);
+    font:
+      400 12px/1.4 'Space Mono',
+      monospace;
+    text-align: center;
+  }
+  .meDiff {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+    max-height: 36vh;
+    overflow: auto;
+  }
+  .meRow {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font-size: 13px;
+  }
+  .meBadge {
+    padding: 2px 6px;
+    font:
+      700 10px/1.2 'Space Mono',
+      monospace;
+    text-transform: uppercase;
+    border: 1px solid var(--line);
+  }
+  .meRow.add .meBadge {
+    border-color: var(--confirm);
+    color: var(--confirm);
+  }
+  .meRow.mov .meBadge,
+  .meRow.len .meBadge {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .meRow.rem {
+    opacity: 0.72;
+  }
+  .meRow.rem .meName {
+    text-decoration: line-through;
+  }
+  .meName {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .meDet {
+    font:
+      400 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    white-space: nowrap;
+  }
+  .meSafe {
+    margin: 8px 0 0;
+    font:
+      400 11px/1.3 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+
   .nowc.playDone {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

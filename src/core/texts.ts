@@ -2589,6 +2589,32 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Paste reply': ['返信を貼り付ける', 'Antwort einfügen'],
   'Share to AI': ['AIアプリへ共有', 'An KI teilen'],
   'Copy again': ['もう一度コピー', 'Nochmal kopieren'],
+  // Magic Edit in Play
+  'Magic edit': ['マジック編集', 'Magic Edit'],
+  'How has your day changed?': ['今日の予定はどう変わりましたか？', 'Wie hat sich dein Tag geändert?'],
+  'e.g. Move meeting to 15:00, skip Walk, make Reading 40 min': [
+    '例：会議を15:00に移動、散歩はスキップ、読書を40分に',
+    'z. B. Termin auf 15:00, Spaziergang auslassen, Lesen 40 Min.',
+  ],
+  'I have the reply': ['返信を貼り付ける', 'Ich habe die Antwort'],
+  'Paste the AI’s reply here': ['AIの返信をここに貼り付け', 'Antwort der KI hier einfügen'],
+  'No changes found in this reply.': [
+    'この返信には変更点がありませんでした。',
+    'Keine Änderungen in dieser Antwort gefunden.',
+  ],
+  Added: ['追加', 'Neu'],
+  Moved: ['移動', 'Verschoben'],
+  Removed: ['削除', 'Entfernt'],
+  Length: ['長さ', 'Dauer'],
+  Updated: ['変更', 'Geändert'],
+  Reordered: ['順番変更', 'Neu geordnet'],
+  'Finished tasks and history stay untouched.': [
+    '完了済みのタスクと履歴はそのまま残ります。',
+    'Erledigte Aufgaben und der Verlauf bleiben unberührt.',
+  ],
+  'Apply changes': ['変更を反映', 'Änderungen anwenden'],
+  'Plan updated': ['予定を更新しました', 'Plan aktualisiert'],
+  'Type what changed first.': ['まず変更内容を入力してください。', 'Schreib zuerst, was sich geändert hat.'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

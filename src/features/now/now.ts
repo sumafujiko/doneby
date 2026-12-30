@@ -67,6 +67,7 @@ import {
 } from './adjust'
 import { notifyOn, toggleNotify } from './notify'
 import { beginDayStateKey, renderBeginDay, shouldShowBeginDay } from './beginDay'
+import { openMagicEdit } from './magicEdit'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe, swipeHintSeen } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from './undoDone'
@@ -190,6 +191,9 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     (!started && S.set.wake !== false
       ? '<button type="button" id="fmWake">' + esc(tx('Wake-up time')) + '</button>'
       : '') +
+    '<button type="button" id="fmMagic">✦ ' +
+    esc(tx('Magic edit')) +
+    '</button>' +
     '<button type="button" id="fmEdit">' +
     esc(t('editPlan')) +
     '</button></div></div>'
@@ -253,6 +257,8 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     }
   const wBtn = document.getElementById('fmWake')
   if (wBtn) wBtn.onclick = runAfter(wakeTap)
+  const mgBtn = document.getElementById('fmMagic')
+  if (mgBtn) mgBtn.onclick = () => openMagicEdit()
   const eBtn = document.getElementById('fmEdit')
   if (eBtn) eBtn.onclick = runAfter(() => setMode('edit'))
   if (next) {
@@ -559,11 +565,17 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
               ? tx(c.reps ? 'Start set {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
               : tx('Start {name}', { name: esc(i.t) })) +
             '</button>') +
+        '<div class="focusSubRow">' +
+        '<button type="button" class="focusMagicBtn" id="focusMagic" aria-haspopup="dialog">✦ ' +
+        esc(tx('Magic edit')) +
+        '</button>' +
         '<button type="button" class="focusMoreBtn" id="focusMore" aria-haspopup="dialog">⋯ ' +
         esc(tx('more')) +
-        '</button></div>'
+        '</button>' +
+        '</div></div>'
       bindChoices(el)
       if ($('rGo')) $('rGo').onclick = () => dismissRest(true)
+      $('focusMagic').onclick = openMagicEdit
       $('focusMore').onclick = () => openFocusMenu(c, { resting: true })
       return
     }
@@ -762,9 +774,14 @@ function renderMiniNow(
       '<button type="button" class="p focusMain" id="done">' +
       (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
       '</button>' +
+      '<div class="focusSubRow">' +
+      '<button type="button" class="focusMagicBtn" id="focusMagic" aria-haspopup="dialog">✦ ' +
+      esc(tx('Magic edit')) +
+      '</button>' +
       '<button type="button" class="focusMoreBtn" id="focusMore" aria-haspopup="dialog">⋯ ' +
       esc(tx('more')) +
       '</button>' +
+      '</div>' +
       (swipeHintSeen()
         ? ''
         : '<div class="swipeHint" aria-hidden="true">← ' + esc(tx('Swipe task to finish')) + ' →</div>') +
@@ -773,6 +790,7 @@ function renderMiniNow(
     $('done').onclick = finish
     const clk = document.getElementById('clock')
     if (clk && clk.tagName === 'BUTTON') clk.onclick = toggleTimer
+    $('focusMagic').onclick = openMagicEdit
     $('focusMore').onclick = () => openFocusMenu(c)
     el.querySelectorAll<HTMLElement>('.nchk').forEach(b => (b.onclick = () => tickStep(c, +b.dataset.ci!)))
     const stepCnt = (delta: number) => {
@@ -1149,9 +1167,14 @@ export function renderNow() {
         '<button type="button" class="p focusMain" id="startDayBtn">▶ ' +
         tx('Start {name}', { name: esc(fi.t) }) +
         '</button>' +
+        '<div class="focusSubRow">' +
+        '<button type="button" class="focusMagicBtn" id="focusMagic" aria-haspopup="dialog">✦ ' +
+        esc(tx('Magic edit')) +
+        '</button>' +
         '<button type="button" class="focusMoreBtn" id="focusMore" aria-haspopup="dialog">⋯ ' +
         esc(tx('more')) +
         '</button>' +
+        '</div>' +
         '</div>' +
         '</div>'
       $('startDayBtn').onclick = () => {
@@ -1160,6 +1183,7 @@ export function renderNow() {
         autoTimer()
         render()
       }
+      $('focusMagic').onclick = openMagicEdit
       $('focusMore').onclick = () => openFocusMenu(first)
       return
     }
