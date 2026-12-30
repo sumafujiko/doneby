@@ -40,7 +40,7 @@
   }
   .plist {
     position: fixed;
-    z-index: 7;
+    z-index: 39;
     top: 0;
     right: 0;
     bottom: 0;
@@ -65,7 +65,7 @@
   .pscrim {
     position: fixed;
     inset: 0;
-    z-index: 6;
+    z-index: 38;
     background: rgba(0, 0, 0, 0.35);
     transition: opacity 0.32s;
   }

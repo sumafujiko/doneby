@@ -42,10 +42,11 @@ import { currentXP } from '../xp/xp'
 const HAS_TIME = /^\d{2}:\d{2}$/
 let lastFin = ''
 let brandBound = false
+let heroScrollBound = false
 let lastXpKey = ''
 let lastXpTotal = -1
 
-/** Make the done/by logo clickable to open an anchored thinking-box menu. */
+/** Make the done/by logo (header and mobile hero) clickable to open an anchored thinking-box menu. */
 export function bindBrandMenu() {
   if (brandBound) return
   const el = document.getElementById('brand')
@@ -57,8 +58,8 @@ export function bindBrandMenu() {
   el.setAttribute('aria-expanded', 'false')
   el.setAttribute('aria-label', tx('done/by menu'))
 
-  const openMenu = () => {
-    const body = togglePopover(el, {
+  const openMenu = (anchor: HTMLElement = el) => {
+    const body = togglePopover(anchor, {
       id: 'brand-menu',
       label: 'done/by',
       width: 272,
@@ -112,13 +113,56 @@ export function bindBrandMenu() {
     }
   }
 
-  el.addEventListener('click', openMenu)
+  el.addEventListener('click', () => openMenu(el))
   el.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
-      openMenu()
+      openMenu(el)
     }
   })
+
+  const heroBrand = document.getElementById('heroBrand')
+  if (heroBrand) {
+    heroBrand.setAttribute('aria-haspopup', 'dialog')
+    heroBrand.setAttribute('aria-expanded', 'false')
+    heroBrand.setAttribute('aria-label', tx('done/by menu'))
+    heroBrand.addEventListener('click', () => openMenu(heroBrand))
+  }
+}
+
+/**
+ * Phones (< 720px): drive a single smooth scroll progress `--sp` (0 at top -> 1 compact header)
+ * so logo, done-by time, level badge and header icons all animate together with zero sudden cuts.
+ */
+export function bindHeroScroll() {
+  if (heroScrollBound || typeof window === 'undefined') return
+  heroScrollBound = true
+  const root = document.documentElement
+  const top = document.querySelector<HTMLElement>('.top')
+  const hero = document.getElementById('hero')
+  if (!top || !hero) return
+
+  let raf = 0
+  const sync = () => {
+    raf = 0
+    if (window.innerWidth >= 720) {
+      root.style.removeProperty('--sp')
+      top.classList.remove('morphing')
+      return
+    }
+    const span = Math.max(90, hero.offsetHeight - 16)
+    let p = Math.max(0, Math.min(1, window.scrollY / span))
+    if (S.RM) p = p >= 0.5 ? 1 : 0
+    root.style.setProperty('--sp', p.toFixed(4))
+    top.classList.toggle('morphing', p > 0.01 && p < 0.99)
+    top.classList.toggle('stuck', p >= 0.65)
+  }
+  const onScroll = () => {
+    if (!raf) raf = requestAnimationFrame(sync)
+  }
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll, { passive: true })
+  sync()
 }
 
 /** Keep the persistent top-right Level & XP bar synced with live XP progression. */
@@ -228,6 +272,7 @@ export const thenText = (later: Item[]) =>
 
 export function renderHead() {
   bindBrandMenu()
+  bindHeroScroll()
   renderDatePill()
   renderXpHud()
   const d = D(),
@@ -376,7 +421,7 @@ export function renderHead() {
   $('finThen').textContent = then
   const fuzzy = off > 0 && td.length > 0 && !S.solo
   if (fuzzy) $('finSub').textContent += ' · ± ' + tx('{n} min', { n: off })
-  softTime($('fin'), fuzzy ? ends.tasks : 0, off)
+  softTime($('fin'), $('miniT'), fuzzy ? ends.tasks : 0, off)
   $('finThen').hidden = !then
   const hasFin = HAS_TIME.test(fin)
   $('chip').hidden = !chip
@@ -468,30 +513,62 @@ function blockLines(d: Day, p: ReturnType<typeof project>, parts: Block[]): stri
     .join(' · ')
 }
 
-/** While open tasks remain the big number is outlined, and now and then it flickers to an earlier or later time. */
+/**
+ * While open tasks remain, the done-by time (both hero and compact header) is outlined and periodically
+ * flickers to its ± uncertainty bounds, holding for ~4 seconds before reverting cleanly.
+ */
 let soft = { at: 0, off: 0 },
-  softTimer = 0
-function softTime(f: HTMLElement, at: number, off: number) {
+  softTimer = 0,
+  softInitTimer = 0,
+  softStepTimers: number[] = []
+function clearSoftSteps(els: HTMLElement[]) {
+  softStepTimers.forEach(id => clearTimeout(id))
+  softStepTimers = []
+  els.forEach(el => delete el.dataset.g)
+}
+function runSoftCycle(els: HTMLElement[]) {
+  if (!soft.at || S.RM || document.hidden || S.dragging) return
+  clearSoftSteps(els)
+  const setG = (k: number) => {
+    if (!soft.at || !k) {
+      els.forEach(el => delete el.dataset.g)
+    } else {
+      const val = hm(soft.at + k * soft.off * 60000)
+      els.forEach(el => {
+        el.dataset.g = val
+      })
+    }
+  }
+  const atMs = (k: number, ms: number) => {
+    softStepTimers.push(window.setTimeout(() => setG(k), ms))
+  }
+  // Quick terminal glitch-in, then hold +off for 2s and -off for 2s (~4s total) before reverting.
+  atMs(1, 0)
+  atMs(0, 85)
+  atMs(1, 150)
+  atMs(0, 2150)
+  atMs(-1, 2230)
+  atMs(0, 4230)
+}
+function softTime(f: HTMLElement, mt: HTMLElement, at: number, off: number) {
+  const els = [f, mt]
+  const changed = soft.at !== at || soft.off !== off
   soft = { at, off }
-  f.classList.toggle('fuzzy', !!at)
-  if (at) f.setAttribute('aria-label', tx('{t}, give or take {n} min', { t: hm(at), n: off }))
-  else {
+  els.forEach(el => el.classList.toggle('fuzzy', !!at))
+  if (at) {
+    const aria = tx('{t}, give or take {n} min', { t: hm(at), n: off })
+    f.setAttribute('aria-label', aria)
+    mt.setAttribute('aria-label', aria)
+    if (changed) clearSoftSteps(els)
+  } else {
     f.removeAttribute('aria-label')
-    delete f.dataset.g
+    mt.removeAttribute('aria-label')
+    clearSoftSteps(els)
   }
   if (softTimer) return
-  softTimer = window.setInterval(() => {
-    if (!soft.at || S.RM || document.hidden || S.dragging) return
-    const show = (k: number, ms: number) =>
-      setTimeout(() => {
-        if (!soft.at || !k) delete f.dataset.g
-        else f.dataset.g = hm(soft.at + k * soft.off * 60000)
-      }, ms)
-    show(1, 0)
-    show(0, 110)
-    show(-1, 190)
-    show(0, 330)
-  }, 9000)
+  softInitTimer = window.setTimeout(() => runSoftCycle(els), 3500)
+  softTimer = window.setInterval(() => runSoftCycle(els), 11500)
+  void softInitTimer
 }
 
 /** Lazy horizontal strip of section done-by pills right below .barl inside .hero .wrap. */

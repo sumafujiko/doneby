@@ -241,6 +241,7 @@ applyTheme()
 }
 new IntersectionObserver(
   ([e]) => {
+    if (window.innerWidth < 720) return
     const top = $('brand').closest('.top')!,
       was = top.classList.contains('stuck'),
       mt = $('miniT')
