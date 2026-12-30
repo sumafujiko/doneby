@@ -48,7 +48,11 @@ test('make-skill builds deterministic version, valid ZIP with SKILL.md, and copy
   const txt = readFileSync('public/skill/doneby-planner.txt', 'utf8') as string
   assert.ok(txt.includes('plan my day'))
   assert.ok(txt.includes(PLAN_RULES))
-  assert.ok(txt.includes(`"skillVersion": "${v}"`))
+  assert.ok(txt.includes(`skill: ${v}`))
+
+  // the person never sees JSON, so nothing may ask the AI for it
+  assert.deepEqual(txt.match(/.*json.*/gi), PLAN_RULES.match(/.*json.*/gi))
+  assert.equal(PLAN_RULES.match(/json/gi)!.length, 1)
 
   // Verify ZIP local header signature and decompress the SKILL.md entry
   const zip = readFileSync('public/skill/doneby-planner.zip') as Uint8Array
@@ -64,7 +68,7 @@ test('make-skill builds deterministic version, valid ZIP with SKILL.md, and copy
   assert.ok(content.includes('name: doneby-planner'))
   assert.ok(content.includes('plan my day'))
   assert.ok(content.includes(PLAN_RULES))
-  assert.ok(content.includes(`"skillVersion": "${v}"`))
+  assert.ok(content.includes(`skill: ${v}`))
 
   // Verify buildZip round-trip helper
   const custom = buildZip([{ name: 'a.txt', data: 'hello' }])

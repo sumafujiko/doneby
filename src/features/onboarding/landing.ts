@@ -119,7 +119,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
       : '') +
     '</div>' +
     '<small class="ld-f">' +
-    tx('Free · works offline · your plans stay on this device') +
+    tx('Free · works offline · no account needed') +
     '</small>' +
     '</div>' +
     '<div class="ld-r" aria-label="' +

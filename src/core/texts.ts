@@ -406,9 +406,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Back to my day': ['自分の1日に戻る', 'Zurück zu meinem Tag'],
   'Get started': ['はじめる', 'Los geht’s'],
   'Replay the first setup': ['最初の設定をもう一度見る', 'Erste Einrichtung nochmal ansehen'],
-  'Free · works offline · your plans stay on this device': [
-    '無料・オフラインで使える・予定はこの端末だけに保存',
-    'Kostenlos · funktioniert offline · deine Pläne bleiben auf diesem Gerät',
+  'Free · works offline · no account needed': [
+    '無料・オフラインで使える・アカウント不要',
+    'Kostenlos · funktioniert offline · kein Konto nötig',
   ],
   play: ['実行', 'Play'],
   'Reset the example': ['例をリセット', 'Beispiel zurücksetzen'],

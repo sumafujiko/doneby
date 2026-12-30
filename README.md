@@ -11,7 +11,8 @@ doneby is a one-page daily planner built around that question. You line up what 
 - **iPhone (Safari):** open the link above, tap **Share**, then **Add to Home Screen**.
 - **Android (Chrome):** open the link above, tap the menu (**⋮**), then **Install app** (or **Add to Home screen**).
 
-It runs offline once opened, and your data stays on your device (`localStorage`).
+It runs offline once opened, and your data stays on your device (`localStorage`), unless you sign in with Google to
+have the same days on your phone and PC.
 
 ## What it does
 

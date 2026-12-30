@@ -46,5 +46,4 @@ Rules for the card
 - Leave out getting up, going to bed and breaks. doneby adds breaks itself. Never invent tasks.
 - If I already have a card below, keep its tasks, names and ticks, and change only what I ask.
 
-- On a plain-text plan card, add one short line at the bottom: skill: 2.1717a8
-- If replying with JSON, include "skillVersion": "2.1717a8" at the top level (next to "doneby": 2).
+One more line on every plan card: at the very bottom, inside the code block, write skill: 2.1717a8
