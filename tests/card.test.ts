@@ -223,3 +223,41 @@ test('an unconfirmed title keeps my words and says which one it is', () => {
   assert.deepEqual([p[3].name, p[3].guessed], ['Call about the unconfirmed order', undefined])
   assert.deepEqual([p[4].values, p[4].guessed], [{ dish: 'curry' }, ['dish']])
 })
+
+test('messy unbulleted lines flag invalid times and zero lengths instead of silently dropping or accepting -5:00', () => {
+  const c = read(
+    '25:00 Weird hour 30m\n12:75 Bad mins 20m\n-5:00 Negative 15m\n00:00 Midnight 0m\nJust a line without time or length',
+  )
+  assert.equal(c.plan.items.length, 5)
+  assert.deepEqual(
+    c.plan.items.map(i => [i.name, i.start, i.minutes]),
+    [
+      ['Weird hour', '25:00', 30],
+      ['Bad mins', undefined, 20],
+      ['Negative', undefined, 15],
+      ['Midnight', '24:00', undefined],
+      ['Just a line without time or length', undefined, undefined],
+    ],
+  )
+  assert.ok(c.plan.items[1].guessed?.includes(C.UNREAD))
+  assert.ok(c.plan.items[2].guessed?.includes(C.UNREAD))
+  assert.ok(c.plan.items[3].guessed?.includes(C.UNREAD))
+  assert.ok(c.notes?.some(n => n.vars?.raw === '12:75'))
+  assert.ok(c.notes?.some(n => n.vars?.raw === '-5:00'))
+  assert.ok(c.notes?.some(n => n.vars?.raw === '0m'))
+  assert.ok(c.notes?.some(n => n.vars?.t === '25:00'))
+})
+
+test('clean 2-line and 3-line plain schedules are accepted, while 1-line chat is rejected', () => {
+  const two = read('10:00 Morning tea 15m\n11:00 Garden 40m')
+  assert.deepEqual(
+    two.plan.items.map(i => [i.name, i.start, i.minutes]),
+    [
+      ['Morning tea', '10:00', 15],
+      ['Garden', '11:00', 40],
+    ],
+  )
+  const three = read('09:00 Morning tea 15m\n10:00 Water plants 20m\n11:00 Call friend 15m')
+  assert.equal(three.plan.items.length, 3)
+  assert.equal(C.readCard('Wait 10m'), null)
+})

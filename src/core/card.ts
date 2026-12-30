@@ -13,10 +13,12 @@
 // it can't make sense of still becomes a task, marked "check this" in the preview; a card is never turned away.
 // Pure, no app imports beyond the format, so plain Node can run it. How to write one: docs/FOR-AGENTS.md.
 import {
+  NOTES,
   cleanClock,
   cleanDate,
   isWebLink,
   type Check,
+  type Note,
   type Plan,
   type PlanBlock,
   type PlanItem,
@@ -39,6 +41,8 @@ export interface CardOpts {
 export interface Card {
   plan: Plan
   note?: string
+  /** warnings from reading messy lines (invalid times, zero lengths, etc.) */
+  notes?: Note[]
   /** skill version footer line (e.g. `skill: 2.1717a8`), if present */
   skillVersion?: string
   /** more than one card was in the text: the last one was used */
@@ -354,7 +358,7 @@ const UNSURE_MARK =
 const DONE = /^(?:✓|✔️?|☑️?|✅|\[x\]|\(x\)|√|済)\s*/iu,
   TODO = /^(?:☐|□|◻️?|⬜️?|○|◯|\[\s?\]|\(\s\))\s*/u,
   GONE = /^(?:✗|✘|❌|✖️?|\[-\])\s*/u,
-  BULLET = /^(?:[-–—−*•●▪▫◦‣▸►・･·➤→>]|\d{1,2}[.)](?=\s))\s*/u
+  BULLET = /^(?:[-–—−](?!\d)|[*•●▪▫◦‣▸►・･·➤→>]|\d{1,2}[.)](?=\s))\s*/u
 const EMOJI =
   /^(\p{Extended_Pictographic}(?:\ufe0f|\u200d\p{Extended_Pictographic}|[\u{1f3fb}-\u{1f3ff}])*)\s*/u
 
@@ -410,10 +414,18 @@ export function settleNew(it: PlanItem, known?: CardOpts['known']): PlanItem {
 }
 
 /** `bare`: a line of a change card, which says only what is different. */
-function task(line: string, status?: PlanItem['status'], known?: CardOpts['known'], bare = false): PlanItem {
+function task(
+  line: string,
+  status?: PlanItem['status'],
+  known?: CardOpts['known'],
+  bare = false,
+  cardNotes?: Note[],
+): PlanItem {
   const it: PlanItem = {},
     guessed: string[] = [],
-    odd: string[] = []
+    odd: string[] = [],
+    badTimes: string[] = [],
+    zeroLens: string[] = []
   if (status && status !== 'todo') it.status = status
   const done = status === 'done'
   const icon = EMOJI.exec(line)
@@ -422,6 +434,12 @@ function task(line: string, status?: PlanItem['status'], known?: CardOpts['known
     line = line.slice(icon[0].length)
   }
   let parts = split(line)
+  // Reject negative or impossible leading clock tokens ("-5:00 Negative", "12:75 Bad mins") instead of dropping or misreading them.
+  const rawLead = /^([-–—−]\d{1,2}[:.]\d{2}|\d{1,2}[:.]\d{2})\s*:?\s+(.+)$/.exec(parts[0] || '')
+  if (rawLead && (/^[-–—−]/.test(rawLead[1]) || !cardClock(rawLead[1]))) {
+    badTimes.push(rawLead[1])
+    parts = [rawLead[2], ...parts.slice(1)]
+  }
   // "14:00 Dentist", "14:00-15:00 · Dentist": the time came first
   const lead =
     /^((?:\d{1,2}[:.]\d{2}|\d{1,2}\s?[ap]m|\d{1,2}時(?:\d{1,2}分|半)?)(?:\s*[-–—]\s*(?:\d{1,2}[:.]\d{2}|\d{1,2}\s?[ap]m))?)\s*:?\s+(.+)$/i.exec(
@@ -472,6 +490,14 @@ function task(line: string, status?: PlanItem['status'], known?: CardOpts['known
         name = words.slice(0, -n).join(' ')
         rest.unshift(tail)
         hit = true
+      } else if (n === 1 && cardMinutes(tail) === 0) {
+        name = words.slice(0, -n).join(' ')
+        zeroLens.push(tail)
+        hit = true
+      } else if (n === 1 && /^[-–—−]\d{1,2}[:.]\d{2}$/.test(tail)) {
+        name = words.slice(0, -n).join(' ')
+        badTimes.push(tail)
+        hit = true
       }
     }
     if (!hit) break
@@ -517,6 +543,15 @@ function task(line: string, status?: PlanItem['status'], known?: CardOpts['known
       for (const x of list) if (!read(x)) odd.push(x)
       continue
     }
+    const badClock = /^(?:(?:at|from|@)\s*)?([-–—−]\d{1,2}[:.]\d{2}|\d{1,2}[:.]\d{2})$/i.exec(s)
+    if (badClock) {
+      badTimes.push(badClock[1])
+      continue
+    }
+    if (cardMinutes(s) === 0) {
+      zeroLens.push(s)
+      continue
+    }
     odd.push(s)
   }
   if ((it.doneAt || it.doneAbout) && it.status === undefined) it.status = 'done'
@@ -537,6 +572,17 @@ function task(line: string, status?: PlanItem['status'], known?: CardOpts['known
     }
   }
   if (it.reps && it.kind) delete it.kind
+  if (badTimes.length || zeroLens.length) {
+    guessed.push(UNREAD)
+    const label = it.name || 'Task'
+    for (const raw of badTimes)
+      cardNotes?.push({ kind: 'warn', text: NOTES.badTime, vars: { task: label, raw } })
+    for (const raw of zeroLens)
+      cardNotes?.push({ kind: 'warn', text: NOTES.zeroLen, vars: { task: label, raw } })
+  }
+  if (it.start && +it.start.split(':')[0] >= 24) {
+    cardNotes?.push({ kind: 'fix', text: NOTES.nextDay, vars: { task: it.name || 'Task', t: it.start } })
+  }
   if (odd.length) {
     // kept as a note, so nothing the person said is lost
     it.description = [it.description, ...odd].filter(Boolean).join(' · ')
@@ -652,11 +698,13 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     .map(l => ({ pad: /^\s*/.exec(l)![0].length, s: l.trim() }))
   const plan: Plan = { items: [] },
     blocks: PlanBlock[] = [],
-    guessed: string[] = []
+    guessed: string[] = [],
+    cardNotes: Note[] = []
   let note: string | undefined,
     skillVersion: string | undefined,
     block: PlanBlock | null = null,
     headed = false,
+    structured = false,
     known = 0,
     section: PlanItem['change'],
     last: { pad: number; it: PlanItem } | null = null
@@ -801,20 +849,32 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     if (!bullet && !status && !op) {
       // words around the card, or a task that lost its bullet
       const talk = /[.!?。！？]["”)]?$/.test(s) || s.split(/\s+/).length > 9 || s.length > 90
-      if (parts.length < 2 && (talk || (!plan.items.length && !headed))) {
+      const hasScheduleToken =
+        !talk &&
+        (/^(?:[-–—−]?\d{1,2}[:.]\d{2}|\d{1,2}\s?[ap]m|\d{1,2}時(?:\d{1,2}分|半)?)(?:\s|$)/i.test(s) ||
+          /\b\d+(?:\.\d+)?\s*(?:m|mins?\.?|minutes?|minuten?|h|hrs?|hours?|std\.?|stunden?|分|時間)\b/i.test(
+            s,
+          ))
+      if (parts.length < 2 && !hasScheduleToken && (talk || (!plan.items.length && !headed))) {
         if (boxed && talk && plan.items.length) plan.items.push(flag(s))
         continue
       }
-      if (parts.length < 2) {
+      if (parts.length < 2 && !hasScheduleToken) {
         if (!boxed && !plan.items.length) continue
         plan.items.push(flag(s))
         continue
       }
-      if (!parts.slice(1).some(p => p.split(/[,;、，]/).some(x => piece(x.replace(GUESS, ' '), false)))) {
+      if (
+        parts.length >= 2 &&
+        !parts.slice(1).some(p => p.split(/[,;、，]/).some(x => piece(x.replace(GUESS, ' '), false)))
+      ) {
         if (boxed || headed) plan.items.push(flag(s))
         continue
       }
+    } else {
+      structured = true
     }
+    if (parts.length >= 2) structured = true
     if (plan.change) {
       const it = changed(s, op ?? section, status)
       if (!it.name) continue
@@ -824,7 +884,7 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
       last = { pad, it }
       continue
     }
-    const it = task(s, status, o.known)
+    const it = task(s, status, o.known, false, cardNotes)
     if (!it.name) continue
     if (parts.length > 1 || status || it.minutes || it.start) known++
     if (block) it.block = block.name
@@ -840,8 +900,9 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     if (m && plan.items.some(o => o !== it && o.name?.toLowerCase() === m[2].toLowerCase()))
       Object.assign(it, { name: m[1], during: m[2] })
   }
-  // a shopping list is not a plan: something has to look like one
+  // a shopping list or single unbulleted line is not a plan: something has to look like one
   if (!headed && !known) return null
+  if (!headed && !structured && plan.items.length < 2) return null
   const used = blocks.filter(b => plan.items.some(i => i.block === b.name))
   if (used.length) plan.blocks = used
   afternoon()
@@ -849,6 +910,7 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
   return {
     plan,
     ...(note ? { note } : {}),
+    ...(cardNotes.length ? { notes: cardNotes } : {}),
     ...(skillVersion ? { skillVersion } : {}),
     several,
   }
@@ -872,7 +934,7 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     }
   }
   function flag(s: string): PlanItem {
-    const it = task(s, undefined, o.known)
+    const it = task(s, undefined, o.known, false, cardNotes)
     it.guessed = [...new Set([...(it.guessed || []), UNREAD])]
     if (block) it.block = block.name
     return it

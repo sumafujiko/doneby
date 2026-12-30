@@ -38,6 +38,7 @@ import { leafRarity, prioSays } from '../themes/rarity'
 import { addTemplate, openAdd } from '../sheets/add'
 import { box, closeSheet, openDur, openGap, openSheet, shake, sheet } from '../sheets/sheet'
 import { finishRead, markDone, repDone, undo } from '../spine/actions'
+import { showNote } from '../spine/rowfx'
 import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
 import { S } from '../../core/state'
 import { moveRow, openRows, removeRow } from './list'
@@ -76,10 +77,14 @@ export function openListEditor(id: string) {
     b = (a: string, t: string, cls = '') =>
       '<button type="button" data-a="' + a + '" class="' + cls + '">' + esc(t) + '</button>'
   box.innerHTML =
-    '<div class="lsSheet"><h4>' +
+    '<div class="lsSheet"><h4 class="hdDone"><span>' +
     (it.ic ? '<span aria-hidden="true">' + esc(it.ic) + '</span> ' : '') +
     esc(title(it)) +
-    '</h4><div class="lsActs">' +
+    '</span><button type="button" id="cxTop" aria-label="' +
+    esc(tx('Close')) +
+    '">' +
+    esc(tx('Done')) +
+    '</button></h4><div class="lsActs">' +
     (done
       ? lastDone()?.id === it.id
         ? b('undo', tx('Not done after all'), 'p')
@@ -104,6 +109,7 @@ export function openListEditor(id: string) {
   draw()
   box.scrollTop = 0
   $('cx').onclick = closeSheet
+  $('cxTop').onclick = closeSheet
   const act: Record<string, () => void> = {
     undo: () => undo(it),
     done: () => {
@@ -267,8 +273,20 @@ function drawDone(e: HTMLElement, it: Item) {
     done()
   }
   $('pleM').onchange = () => {
-    const v = Math.round(+($('pleM') as HTMLInputElement).value)
-    if (v >= 1 && v <= 1440) applyRetro(it, { m: v })
+    const inp = $('pleM') as HTMLInputElement
+    const raw = Math.round(+inp.value)
+    if (!Number.isFinite(raw) || raw < 1) {
+      inp.value = String(it.m)
+      showNote(tx('Enter at least 1 minute'))
+      return
+    }
+    if (raw > 1440) {
+      applyRetro(it, { m: 1440 })
+      done()
+      showNote(tx('Maximum length is 24h (1440 min)'))
+      return
+    }
+    applyRetro(it, { m: raw })
     done()
   }
   e.querySelectorAll<HTMLButtonElement>('#pleW button').forEach(
@@ -412,8 +430,21 @@ function draw() {
   }
   bindTiming(it, 'pleAt')
   $('pleM').onchange = () => {
-    const v = Math.round(+($('pleM') as HTMLInputElement).value)
-    if (v >= 1 && v <= 1440) it.m = v
+    const inp = $('pleM') as HTMLInputElement
+    const raw = Math.round(+inp.value)
+    if (!Number.isFinite(raw) || raw < 1) {
+      inp.value = String(it.m)
+      showNote(tx('Enter at least 1 minute'))
+      return
+    }
+    if (raw > 1440) {
+      it.m = 1440
+      inp.value = '1440'
+      done()
+      showNote(tx('Maximum length is 24h (1440 min)'))
+      return
+    }
+    it.m = raw
     done()
   }
   e.querySelectorAll<HTMLButtonElement>('#pleL button').forEach(
@@ -553,7 +584,12 @@ function bindQuick() {
 
   const submit = () => {
     const raw = inp.value.trim()
-    if (!raw) return shake(inp)
+    if (!raw) {
+      inp.focus()
+      shake(inp)
+      showNote(tx('Type a task name first'))
+      return
+    }
     const hasExplicitTime = !!timeInp?.value
     const p = parseQuick(raw, true, !hasExplicitTime)
     const name = p?.t || raw

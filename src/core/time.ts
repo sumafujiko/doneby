@@ -14,6 +14,22 @@ export const hm = (t: number | undefined) => {
   return pad(d.getHours()) + ':' + pad(d.getMinutes())
 }
 
+/** Whole calendar days between `dateStr` (local midnight) and `ms`: 0 = same day, 1 = next day (+1d), etc. */
+export function dayOffset(ms: number | undefined, dateStr: string): number {
+  if (typeof ms !== 'number' || !Number.isFinite(ms)) return 0
+  const d0 = atDate('00:00', dateStr)
+  const d = new Date(ms)
+  const d1 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  return Math.round((d1 - d0) / 86_400_000)
+}
+
+/** Format a timestamp as HH:MM, appending " (+1d)" (or "+2d", etc.) when it crosses past midnight of `dateStr`. */
+export const hmDay = (ms: number | undefined, dateStr: string): string => {
+  const base = hm(ms)
+  const off = dayOffset(ms, dateStr)
+  return off > 0 ? base + ' (+' + off + 'd)' : base
+}
+
 /** Minutes as "1h 05m" / "25m". */
 export const hmin = (m: number) => {
   const h = Math.floor(m / 60),

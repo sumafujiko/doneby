@@ -308,6 +308,7 @@ function check(text: string) {
     mine = STARTS.some(s => text.includes(s))
   if (mine) text = own < 0 ? '' : text.slice(own)
   const read = readText(text)
+  let cardNotes: Note[] = []
   let r = checkFile(read.value)
   if (!r.ok && !looksLikePlan(text)) {
     const known = planningModules().map(m => m.name.trim().toLowerCase()),
@@ -325,6 +326,7 @@ function check(text: string) {
           lead(tx('No card yet? Tell your AI: “Give me the plan card.”'))
       return
     }
+    cardNotes = card.notes || []
     r = checkFile({ doneby: 2, plan: card.plan, ...(card.note ? { note: card.note } : {}) })
     read.cut = read.repaired = false
     read.several = card.several
@@ -350,7 +352,7 @@ function check(text: string) {
   if (read.several)
     notes.push({ kind: 'warn', text: tx('There were several plans in the text: this is the last one.') })
   if (read.repaired) notes.push({ kind: 'fix', text: tx('Small mistakes in the file were repaired.') })
-  notes.push(...r.notes)
+  notes.push(...cardNotes, ...r.notes)
   $('iT').parentElement!.classList.toggle('ok', true)
   if (Array.isArray(file.days)) {
     backup = readBackup(file)

@@ -30,7 +30,7 @@ import {
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { lenText } from '../timing'
-import { hm, hmin, parseClock } from '../../core/time'
+import { hm, hmDay, hmin, parseClock } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { checksDone, hasChecks } from '../../core/checklist'
@@ -303,7 +303,7 @@ export function renderPlist() {
     hintRow +
     (vis.map(row).join('') || '<li class="lsNone">' + emptyHTML('tree', tx('Nothing planned')) + '</li>')
   const endTxt = ($('capEt').textContent || '').trim()
-  const hasEnd = /^\d{2}:\d{2}$/.test(endTxt)
+  const hasEnd = /^\d{2}:\d{2}(?:\s*\(\+\d+d\))?$/.test(endTxt)
   const ft =
     (d.wokeAt ? '<span>' + tx('woke') + ' <b>' + hm(d.wokeAt) + '</b></span>' : '') +
     (d.startedAt ? '<span>' + tx('start') + ' <b>' + hm(d.startedAt) + '</b></span>' : '') +
@@ -311,7 +311,7 @@ export function renderPlist() {
       ? '<span>' +
         tx('tasks done by') +
         ' <b>' +
-        hm(fin.tasks) +
+        hmDay(fin.tasks, d.date) +
         '</b></span><span>' +
         esc(thenText(fin.later)) +
         '</span>'
@@ -320,7 +320,7 @@ export function renderPlist() {
           tx('done by') +
           ' <b>' +
           // the same number as the big one, which free time and filling tasks never move
-          esc(!pastDay && vis.some(isOpenTask) ? hm(fin.tasks) : endTxt) +
+          esc(!pastDay && vis.some(isOpenTask) ? hmDay(fin.tasks, d.date) : endTxt) +
           '</b></span>'
         : '') +
     (bedOf(d) ? '<span>' + tx('bed') + ' <b>' + hm(bedOf(d)) + '</b></span>' : '')
