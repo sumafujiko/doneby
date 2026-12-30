@@ -1,5 +1,5 @@
 // Play Focus: today's real Activity-view tree, strictly view-only.
-// - On desktop (>=900px): shown live beside Focus (Focus on the left, today's real tree on the right) at History's width.
+// - On desktop (>=900px): the main view across the page, with Focus floating on its left as a panel (todayTree.css).
 // - On phones (<900px): a swipe or scroll down from Focus reveals it full-screen, and back again the same way.
 import { topLevel } from '../../core/inside'
 import { D } from '../../core/plan'

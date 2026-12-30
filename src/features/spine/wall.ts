@@ -133,7 +133,8 @@ export function setOpen(v: boolean): void {
  */
 export function syncPastMore(list: HTMLElement, rows: HTMLElement[]): void {
   let b = document.getElementById('pastMore') as HTMLButtonElement | null
-  const n = isPlay() && !isListTab() && level() !== 'day' ? rows.filter(r => r.dataset.gone).length : 0
+  const folded = open || rows.some(r => r.classList.contains('pastFold')),
+    n = isPlay() && !isListTab() && level() !== 'day' && folded ? rows.filter(r => r.dataset.gone).length : 0
   if (!n) {
     b?.remove()
     return
@@ -188,8 +189,9 @@ export function markPast(rows: HTMLElement[]): boolean {
     now = Date.now(),
     curId = cur()?.id,
     play = isPlay(),
-    // 24h shows the whole day, always
-    fold = play && !open && level() !== 'day'
+    // 24h shows the whole day, always, and so does the wide tree of Play once everything is done
+    finished = !curId && document.body.classList.contains('playDeskTree'),
+    fold = play && !open && !finished && level() !== 'day'
   rows.forEach(r => {
     const it = byId.get(r.dataset.id!),
       i = planned.indexOf(r),

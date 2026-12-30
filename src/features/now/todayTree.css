@@ -1,6 +1,6 @@
 /* Play Focus: reveals the real Activity-view tree (.planSec) in strictly view-only mode (todayTree.ts).
    - Phone (<900px): swipe/tap down reveals it full-screen (body.treeOpen).
-   - Desktop (>=900px): sits on the right beside Focus at History's width (body.playDeskTree). */
+   - Desktop (>=900px): the main view, with Focus as a floating panel on its left (body.playDeskTree). */
 @layer look {
   body.treeOpen :is(#hero, #now, #cofSec, #notesSec, .fab) {
     display: none;
@@ -36,27 +36,103 @@
     cursor: default;
   }
 
-  /* Desktop Play Focus (>=900px): same width as History, Focus on the left, today's real tree on the right. */
+  /* Desktop Play Focus (>=900px): today's tree is the page, across the whole width. Focus floats on its left as a
+     panel that stays in view. The panel has a column of its own, so it can never lie on a task. */
   @media (min-width: 900px) {
-    body.playDeskTree .hero :is(.bar, .barl) {
+    body.playDeskTree {
+      --panel: clamp(312px, 27vw, 400px);
+      --panel-gap: clamp(20px, 2.4vw, 40px);
+    }
+    /* a small window uses its whole width too */
+    body.playDeskTree :is(.hero .wrap, main.wrap) {
+      max-width: max(var(--wrap-w), 1200px);
+    }
+    /* done by stands over the panel, the day's bar over the tree: one low line, so the tree starts high up */
+    body.playDeskTree .hero {
+      padding: 10px 0 4px;
+    }
+    body.playDeskTree .hero .wrap {
+      display: grid;
+      grid-template-columns: var(--panel) minmax(0, 1fr);
+      grid-auto-rows: auto;
+      align-items: center;
+      justify-items: center;
+      gap: 0 var(--panel-gap);
+      text-align: center;
+    }
+    body.playDeskTree .hero .wrap > * {
+      grid-column: 1;
+    }
+    body.playDeskTree .hero .fin {
+      font-size: clamp(58px, 5.6vw, 80px);
+    }
+    body.playDeskTree .hero .wrap > :is(.bar, .barl, .secGoals, .brief) {
+      grid-column: 2;
       width: 100%;
+    }
+    body.playDeskTree .hero .wrap > .bar {
+      grid-row: 2;
+      align-self: end;
+      margin: 0 0 8px;
+    }
+    body.playDeskTree .hero .wrap > .barl {
+      grid-row: 3;
+      align-self: start;
+      margin: 0;
     }
     body.playDeskTree main.wrap {
       display: grid;
-      grid-template-columns: minmax(380px, 0.92fr) minmax(440px, 1.08fr);
+      grid-template-columns: var(--panel) minmax(0, 1fr);
       align-items: start;
-      gap: 24px 36px;
+      gap: 24px var(--panel-gap);
     }
     body.playDeskTree #now {
       grid-column: 1;
+      grid-row: 1;
+      box-sizing: border-box;
       max-width: 100%;
-      margin-inline: 0;
+      max-height: calc(100vh - var(--toph, 64px) - 28px);
+      margin: 8px 0 0;
+      padding: 4px 18px 18px;
       position: sticky;
       top: calc(var(--toph, 64px) + 14px);
+      z-index: 4;
+      overflow: hidden auto;
+      scrollbar-width: thin;
+      border: 1px solid var(--line);
+      background: var(--sf);
+      box-shadow:
+        inset 0 3px 0 var(--acc),
+        0 14px 34px -18px var(--shadow-pop);
+    }
+    /* the panel is the card: what is in it has no frame of its own */
+    body.playDeskTree #now .nowc {
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+    body.playDeskTree #now .nowc .clock {
+      box-shadow: none;
+    }
+    body.playDeskTree #now .nowc.focusStage {
+      gap: 14px;
+      padding: 18px 0 16px;
+    }
+    body.playDeskTree #now .nowc.focusStage > .mt,
+    body.playDeskTree #now .nowc.readyPlay h2 {
+      font-size: clamp(24px, 2.2vw, 32px);
+    }
+    body.playDeskTree #now .nowc.focusStage .focusClk {
+      min-width: 0;
+      min-height: 76px;
+      padding: 4px 0;
+      font-size: clamp(70px, 6vw, 92px);
     }
     body.playDeskTree[data-scr='play'][data-sub='focus'] .planSec {
       grid-column: 2;
+      grid-row: 1;
       display: block;
+      min-width: 0;
       margin-top: 0;
       padding-top: 6px;
       overflow-x: clip;
