@@ -1,13 +1,15 @@
 // Doing things to cards: done, reps, undo, the timer.
 import type { Item } from '../../core/types'
 import { D, DATE, cur, gap, isPlay, isRep, isViewingToday, liveDay, rest, tOf, tid } from '../../core/plan'
+import { isFreeTime } from '../../core/freetime'
 import { asked, makeBreakRest, makeRepRest, resetDayClock, type RestState } from '../../core/play'
 import { nextRep, tapRep, type RepResult } from '../../core/reps'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, save, writeRest, writeTimer } from '../../core/store'
 import { autoSideId, completedFlipSide } from '../../core/timeline'
 import { q } from '../../core/util'
-import { ding, unlockAudio } from '../../fx/sound'
+import { celebrateDay, celebrateTask } from '../../fx/celebrate'
+import { unlockAudio } from '../../fx/sound'
 import { render } from '../render'
 import { syncAlertSchedule, syncTabTitle } from '../now/alerts'
 import { currentXP, popXP, xpForTodayItem } from '../xp/xp'
@@ -100,10 +102,15 @@ function askNext() {
     startRest(asked(makeBreakRest(DATE, c, gap()) ?? makeBreakRest(DATE, { ...c, gb: 5 }, 5)))
   else stopRest()
 }
+/** True when no required open task remains on today's day (the whole day is done). */
+function allDayTasksDone(): boolean {
+  const items = D().items.filter(i => !i.draft && !isFreeTime(i))
+  return items.length > 0 && !items.some(i => i.status === 'todo')
+}
+
 export function markDone(it: Item) {
   const before = xpBeforeComplete(it)
   S.justDone.add(it.id)
-  ding()
   const wasCur = cur()?.id === it.id
   it.status = 'done'
   it.doneAt = Date.now()
@@ -118,6 +125,8 @@ export function markDone(it: Item) {
   else stopRest()
   save()
   render()
+  if (allDayTasksDone()) celebrateDay()
+  else celebrateTask()
   announceXP(it, before)
 }
 /** After any rep change from core/reps.ts: finish the card if it's complete, then save and redraw. */
@@ -134,7 +143,6 @@ export function setRep(it: Item, k: number) {
 export function finishRead(it: Item) {
   const before = xpBeforeComplete(it)
   S.justDone.add(it.id)
-  ding()
   const wasCur = cur()?.id === it.id
   it.repsDone = it.reps
   it.status = 'done'
@@ -143,6 +151,8 @@ export function finishRead(it: Item) {
   if (!D().startedAt || !wasCur) {
     it.early = !wasCur
   }
+  if (allDayTasksDone()) celebrateDay()
+  else celebrateTask()
   announceXP(it, before)
 }
 export function repDone(it: Item) {

@@ -7,7 +7,8 @@ import type { PomoLens } from './pomodoro'
 import type { TreeStyleId, TreeThemeId } from './themes'
 import type { AutoSide } from './timeline'
 
-export type Size = 'minor' | 'mid' | 'major' | 'xl' // small, medium, big, anchor (xl)
+export type Size = 'minor' | 'mid' | 'major' | 'xl'
+export type SoundPack = 'chime' | 'pixel' | 'wood' | 'mute' // small, medium, big, anchor (xl)
 export type Side = 'L' | 'R'
 export type Status = 'todo' | 'done' | 'dropped'
 
@@ -211,6 +212,8 @@ export interface Settings {
   rarity?: boolean
   scheme: 'system' | 'light' | 'dark'
   motion?: 'smooth' | 'reduced' | 'full' | 'retro' // full/retro: old values, read as smooth
+  /** completion sound pack: chime (Glass), pixel (Arcade), wood (Marimba), or mute */
+  sound?: SoundPack
   widgets: { coffee?: boolean; links?: boolean }
   lib: CardTpl[]
   libV?: number

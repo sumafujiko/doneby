@@ -34,7 +34,7 @@
     display: none;
   }
 
-  /* now: Pomodoro center stage */
+  /* now: airy, unboxed Pomodoro center stage with room and character */
   body.play #now {
     max-width: 560px;
     margin-inline: auto;
@@ -43,14 +43,23 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
-    padding: 22px 18px 18px;
+    gap: 18px;
+    padding: 20px 8px 18px;
     text-align: center;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  body.play .nowc.focusStage > .crn,
+  body.play .nowc.focusStage::before,
+  body.play .nowc.focusStage::after {
+    display: none;
   }
   body.play .nowc.focusStage > .kind {
     justify-content: center;
     font-size: 12px;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.9px;
+    color: var(--acc);
   }
   body.play .nowc.focusStage > .mt,
   body.play .nowc.readyPlay h2 {
@@ -82,22 +91,24 @@
     align-items: center;
     justify-content: center;
     min-width: min(300px, 100%);
-    min-height: 84px;
-    padding: 10px 20px 8px;
+    min-height: 88px;
+    padding: 4px 12px;
+    border: 0;
+    background: transparent;
     color: var(--ink);
     font:
-      900 clamp(54px, 15.5vw, 84px)/1 Doto,
+      900 clamp(62px, 18vw, 96px)/1 Doto,
       'Space Mono',
       monospace;
     letter-spacing: 0.04em;
     cursor: pointer;
     transition:
-      border-color 0.14s,
-      color 0.14s;
+      color 0.14s,
+      transform 0.12s;
   }
   body.play .nowc.focusStage .focusClk:hover,
   body.play .nowc.focusStage .focusClk:focus-visible {
-    border-color: var(--acc);
+    color: var(--acc);
     outline: none;
   }
   body.play .nowc.focusStage .focusMeta {
@@ -137,30 +148,122 @@
   body.play .nowc.focusStage .focusMain,
   body.play .nowc.focusStage > :is(#done, #rGo, #startDayBtn) {
     order: 0;
-    width: 100%;
+    width: min(320px, 100%);
     min-height: 58px;
-    padding: 0 20px;
+    padding: 0 22px;
     font:
       700 17px/1.1 'Space Mono',
       monospace;
   }
-  body.play .nowc.focusStage .focusMoreBtn {
-    min-width: 120px;
-    min-height: 42px;
-    padding: 0 18px;
+  body.play .nowc.focusStage .focusMoreBtn,
+  body.play .nowc.focusStage .focusMagicBtn {
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 12px;
     background: none;
-    border: 1px solid var(--line);
+    border: 0;
     color: var(--mut);
     font:
       700 12px/1 'Space Mono',
       monospace;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.4px;
   }
   body.play .nowc.focusStage .focusMoreBtn:hover,
-  body.play .nowc.focusStage .focusMoreBtn:focus-visible {
-    border-color: var(--ink);
-    color: var(--ink);
+  body.play .nowc.focusStage .focusMoreBtn:focus-visible,
+  body.play .nowc.focusStage .focusMagicBtn:hover,
+  body.play .nowc.focusStage .focusMagicBtn:focus-visible {
+    color: var(--acc);
+  }
+  body.play .nowc.playDone {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 18px 8px;
+  }
+  body.play .nowc.playDone > .crn {
+    display: none;
+  }
+
+  /* Non-blocking pixel celebration moments (task done & whole day done) */
+  .celLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .celPx {
+    position: absolute;
+    display: block;
+    transform: translate(-50%, -50%);
+    animation: celPop 560ms cubic-bezier(0.16, 0.88, 0.3, 1) var(--del, 0ms) forwards;
+  }
+  .celBig .celPx {
+    animation-duration: 980ms;
+  }
+  .celRing {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--acc);
+    transform: translate(-50%, -50%) scale(0.5);
+    animation: celRingOut 480ms cubic-bezier(0.16, 0.88, 0.3, 1) forwards;
+  }
+  .celStamp {
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.82);
+    padding: 6px 14px;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      900 22px/1 Doto,
+      'Space Mono',
+      monospace;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    animation: celStampPop 1150ms cubic-bezier(0.16, 0.88, 0.3, 1) forwards;
+  }
+  @keyframes celPop {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.1);
+    }
+    70% {
+      opacity: 0.95;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.5);
+    }
+  }
+  @keyframes celRingOut {
+    0% {
+      opacity: 0.95;
+      transform: translate(-50%, -50%) scale(0.6);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(4.2);
+    }
+  }
+  @keyframes celStampPop {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, -30%) scale(0.82);
+    }
+    18% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.04);
+    }
+    72% {
+      opacity: 1;
+      transform: translate(-50%, -56%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -80%) scale(0.96);
+    }
   }
   body.play .nowc.focusStage > .nchks {
     width: 100%;

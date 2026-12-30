@@ -2625,6 +2625,12 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Profile & avatar': ['プロフィールとアイコン', 'Profil & Avatar'],
   'Not signed in': ['未サインイン', 'Nicht angemeldet'],
   'Back to Settings': ['設定に戻る', 'Zurück zu Optionen'],
+  // Play completion sound packs
+  Sound: ['サウンド', 'Ton'],
+  Glass: ['グラス', 'Glas'],
+  Arcade: ['アーケード', 'Arcade'],
+  Marimba: ['マリンバ', 'Marimba'],
+  Mute: ['ミュート', 'Stumm'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

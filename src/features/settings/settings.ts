@@ -13,11 +13,12 @@ import { CITIES } from '../../core/sun'
 import { save, saveSet, switchViewDate } from '../../core/store'
 import { eur, hm } from '../../core/time'
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
-import type { Day, Item, Settings } from '../../core/types'
+import type { Day, Item, Settings, SoundPack } from '../../core/types'
 import { $, esc, q } from '../../core/util'
 import { effectiveRankTitle } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
 import { slideIn } from '../../fx/slide'
+import { SOUND_PACKS, activeSoundPack, playTaskDoneSound } from '../../fx/sound'
 import { clockAttrs } from '../clock'
 import { coffeeCSV } from '../coffee/coffee'
 import { mountData, unmountData } from '../data/data'
@@ -190,6 +191,13 @@ function lookHTML() {
     chipRow('sc', ['system', 'light', 'dark'], S.set.scheme || 'system', v => tx(String(v))) +
     lab(t('animationsLab')) +
     chipRow('mo', ['smooth', 'reduced'], S.set.motion || 'smooth', v => tx(String(v))) +
+    lab(tx('Sound')) +
+    chipRow(
+      'snd',
+      SOUND_PACKS.map(p => p[0]),
+      activeSoundPack(),
+      v => tx(SOUND_PACKS.find(p => p[0] === v)?.[1] || String(v)),
+    ) +
     lab(t('cardSidesLab')) +
     chipRow(
       'as',
@@ -358,6 +366,16 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
         S.set.motion = b.dataset.v as Settings['motion']
         applyTheme()
         saveSet()
+      },
+      root,
+    )
+    bindPressGroup(
+      '#snd button',
+      b => {
+        const pack = b.dataset.v as SoundPack
+        S.set.sound = pack
+        saveSet()
+        playTaskDoneSound(pack)
       },
       root,
     )
