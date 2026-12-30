@@ -80,6 +80,9 @@ export interface DayCapState {
   bedOver: boolean
 }
 
+/** Edit mode stays on the viewed day by default: no edge scroll or swipe into other days (past days belong to History). */
+export const EDIT_EDGE_DAY_NAV_DEFAULT = false
+
 /** Raw overscroll units needed to reach 100% commit threshold (noticeable tactile weight). */
 export const DAY_NAV_THRESHOLD = 260
 /** Progress ratio [0..1] at which the banner enters clear armed state and touch-release commits. */
@@ -356,6 +359,17 @@ function tagForDate(date: string, dir: DayNavDir): string {
 export function syncDayNav(): void {
   if (typeof document === 'undefined' || !navOpts) return
   removeLegacyOverscroll()
+  if (!EDIT_EDGE_DAY_NAV_DEFAULT) {
+    for (const dir of ['up', 'down'] as const) {
+      const el = bannerEl(dir)
+      if (el) {
+        el.hidden = true
+        el.dataset.target = ''
+      }
+    }
+    if (activeDir) resetDayNavPull(true)
+    return
+  }
   const dirs: [DayNavDir, string | null][] = [
     ['up', S.preview || S.screen !== 'edit' ? null : navOpts.prevDay()],
     ['down', S.preview || S.screen !== 'edit' ? null : navOpts.nextDay()],
@@ -499,6 +513,7 @@ function scheduleWheelSpringBack() {
 }
 
 function canPull(dir: DayNavDir): string | null {
+  if (!EDIT_EDGE_DAY_NAV_DEFAULT) return null
   if (
     !navOpts ||
     S.screen !== 'edit' ||

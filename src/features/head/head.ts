@@ -42,7 +42,7 @@ import { openRestartClock } from '../sheets/sheet'
 import { renderCaps } from '../spine/caps'
 import { exitDraft } from '../spine/draft'
 import { showNote } from '../spine/rowfx'
-import { goToToday, navigateDay, prevDayOf } from '../spine/scale'
+import { goToToday, navigateDay } from '../spine/scale'
 import { currentXP } from '../xp/xp'
 
 const HAS_TIME = /^\d{2}:\d{2}$/
@@ -189,8 +189,8 @@ function renderDatePill() {
     : past
       ? tx('A past day · opens the calendar')
       : tx('{day} · opens the calendar', { day: isTomorrow ? t('tomorrow') : short })
-  // a day back or on; past tomorrow too, once there
-  const prev = S.drafting ? null : prevDayOf(),
+  // Past days belong to History: Edit steps forward to plan upcoming days and back as far as today.
+  const prev = S.drafting || vd <= LIVE_DATE ? null : shiftDate(vd, -1),
     next = S.drafting ? null : shiftDate(vd, 1)
   for (const [id, to, word] of [
     ['dayPrev', prev, 'Day before: {day}'],
@@ -200,11 +200,8 @@ function renderDatePill() {
     b.hidden = S.drafting
     // it stays tappable, so it can say why it goes nowhere
     b.setAttribute('aria-disabled', String(!to))
-    b.setAttribute('aria-label', to ? tx(word, { day: shortDate(to) }) : tx('No earlier day saved'))
-    b.onclick = () =>
-      to
-        ? navigateDay(to)
-        : showNote(tx('This is your first day here. There is no earlier day to go back to.'))
+    b.setAttribute('aria-label', to ? tx(word, { day: shortDate(to) }) : tx('Past days are in History'))
+    b.onclick = () => (to ? navigateDay(to) : showNote(tx('Past days are in History.')))
   }
   let back = document.getElementById('dayBackBtn') as HTMLButtonElement | null
   if (!back) {
