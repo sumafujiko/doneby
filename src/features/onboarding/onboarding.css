@@ -499,17 +499,6 @@
   .ob-dlg--corner .ob-line {
     min-height: 0;
   }
-  .ob-next {
-    justify-self: start;
-    width: auto;
-    min-width: 200px;
-    max-width: 100%;
-    padding: 0 22px;
-  }
-  .obBox .opts button.ob-next {
-    min-height: 44px;
-  }
-
   /* city: a search box and a short list that never takes over the panel */
   .obBox .tin {
     width: 100%;
@@ -574,12 +563,9 @@
     .obBox .ob {
       padding: 14px 12px 10px;
     }
-    .ob-next {
-      min-width: 60%;
-    }
   }
 
-  /* Short 5-step AI workflow inside onboarding */
+  /* wake-up and bedtime, folded away */
   .ob-clkDet {
     border: 1px solid var(--line);
     background: var(--bg);

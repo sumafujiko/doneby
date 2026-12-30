@@ -28,70 +28,110 @@
       700 12px 'Space Mono',
       monospace;
   }
-  /* planning with an AI: three big steps */
-  .steps3 {
+  /* planning with an AI: one question, then where to take the answer */
+  .tk {
     display: grid;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    gap: 12px;
     text-align: left;
   }
-  .steps3 li {
-    display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 10px;
-    align-items: start;
-    padding: 12px;
-    border: 1px solid var(--line);
-    background: var(--sf);
+  .tk h4 {
+    margin: 0;
   }
-  .steps3 li > b {
+  .tk .opts {
+    margin: 0;
+  }
+  .tkQ,
+  .tkOk {
+    margin: 0;
     font:
-      700 22px/44px 'Space Mono',
-      monospace;
-    color: var(--acc);
-    text-align: center;
-  }
-  .steps3 li > div {
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-  }
-  .steps3 strong {
-    font:
-      700 16px/1.3 'Space Grotesk',
+      700 16px/1.4 'Space Grotesk',
       sans-serif;
     color: var(--ink);
-    padding-top: 11px;
   }
-  .steps3 small {
+  .tkT {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 128px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
     font:
-      400 13px/1.4 'Space Grotesk',
+      16px/1.5 'Space Grotesk',
+      sans-serif;
+    resize: vertical;
+  }
+  .tkNext {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .tkSetup,
+  .wayPaste {
+    justify-self: center;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font:
+      700 12px/1.3 'Space Mono',
+      monospace;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .tkSetup:hover,
+  .tkSetup:focus-visible,
+  .wayPaste:hover,
+  .wayPaste:focus-visible {
+    color: var(--ink);
+  }
+  /* the two ways to make a plan: the same size, neither one pushed */
+  .ways {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 12px;
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .way {
+    display: grid;
+    align-content: center;
+    gap: 8px;
+    min-height: 116px;
+    padding: 16px;
+    border: 2px solid var(--acc);
+    background: var(--sf);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .way b {
+    font:
+      700 18px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .way small {
+    font:
+      400 13px/1.45 'Space Grotesk',
       sans-serif;
     color: var(--mut);
   }
-  .steps3 .stBtn {
-    width: 100%;
-    min-height: 48px;
-    padding: 8px 14px;
-    border: 0;
-    background: var(--acc);
-    color: var(--on);
-    font:
-      700 16px/1.2 'Space Grotesk',
-      sans-serif;
-    cursor: pointer;
+  .way:hover,
+  .way:focus-visible {
+    background: color-mix(in srgb, var(--acc) 14%, var(--sf));
   }
-  .stAfter:empty {
-    display: none;
-  }
-  .steps3 .stOk {
-    margin: 4px 0 8px;
-    font:
-      700 14px/1.4 'Space Grotesk',
-      sans-serif;
-    color: var(--ink);
+  @media (max-width: 560px) {
+    .ways {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .way {
+      min-height: 92px;
+    }
   }
   .stAi {
     display: flex;
@@ -128,7 +168,6 @@
     font-size: 14px;
     line-height: 1.5;
   }
-  .iHow,
   .iFix {
     margin: 0 0 10px;
     font:
@@ -136,7 +175,6 @@
       monospace;
     color: var(--mut);
   }
-  .iHow summary,
   .iFix summary {
     padding: 8px 0;
     color: var(--ink);
@@ -147,8 +185,7 @@
     padding-left: 20px;
   }
   /* once it can be read, the text makes room for the preview */
-  .ok > .iHint,
-  .ok > .iHow {
+  .ok > .iHint {
     display: none;
   }
   .ok > .itx {
@@ -420,34 +457,5 @@
   html.dropping body {
     outline: 3px dashed var(--acc);
     outline-offset: -10px;
-  }
-  .stSetupRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px dashed var(--line);
-  }
-  .stSetupBtn {
-    min-height: 36px;
-    padding: 6px 12px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--ink);
-    font:
-      700 12px/1.2 'Space Mono',
-      monospace;
-    cursor: pointer;
-  }
-  .stSetupBtn:hover,
-  .stSetupBtn:focus-visible {
-    border-color: var(--acc);
-    color: var(--acc);
-  }
-  .stSetupRow small {
-    font-size: 12px;
-    color: var(--mut);
   }
 }

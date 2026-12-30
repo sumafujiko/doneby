@@ -1,20 +1,19 @@
-// Short, skippable first-visit onboarding: copy prompt, talk to AI, paste, check, start.
-// Also lets the user adjust wake & bedtime (defaults 07:00 -> 23:00), and seeds a fresh empty
-// today with Breakfast (STARTER) so new users immediately see wake -> breakfast -> finish.
-import { STARTER } from '../../core/content'
-import { D, fromTpl, liveDay } from '../../core/plan'
+// The first visit's one question: plan it yourself, or tell an AI. Either way you land on your own empty day; nothing is
+// put on it for you. Wake-up and bedtime are folded away, and only saved when they were set.
+import { D, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { hasPastHistory } from '../now/beginDay'
 import { inAccount } from '../sync/sync'
 import { cityById, guessCity } from '../../core/sun'
 import { $, esc } from '../../core/util'
-import { pastePlan, readClip } from '../io/io'
-import { bindSteps, stepsHtml } from '../io/steps'
+import { openTalk } from '../io/talk'
+import { bindWays, waysHtml } from '../io/ways'
 import { render } from '../render'
 import { tx } from '../settings/lang'
-import { openSetup } from '../setup/setup'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
+import { showNote } from '../spine/rowfx'
+import { openShell } from '../spine/create'
 import { mountWakeBedClock } from './clock'
 import { openLanding } from './landing'
 import { mountMascotDialogue } from './mascot'
@@ -29,17 +28,6 @@ function detectTimeZone(): string {
   }
 }
 
-/** Seed a brand-new empty today with Breakfast so wake -> breakfast -> finish is ready on arrival. */
-function seedStarterIfEmpty(replay: boolean) {
-  if (replay) return
-  const d = liveDay()
-  if (!d.startedAt && !d.items.some(i => i.status !== 'dropped' && !i.draft)) {
-    d.items = fromTpl(STARTER)
-    d.mode = 'edit'
-    save()
-  }
-}
-
 export function openOnboarding(opts?: { replay?: boolean }) {
   const replay = !!opts?.replay
   if (replay) enterOnboardingReplay()
@@ -48,16 +36,16 @@ export function openOnboarding(opts?: { replay?: boolean }) {
     city = cityById(S.set.city ?? (guessCity(tz)?.id || ''))
   let wake = S.set.wakeTime || '07:00',
     bed = S.set.bedtime || '23:00',
-    left = false,
-    clip: ReturnType<typeof readClip> | undefined
+    timesSet = false,
+    left = false
 
   box.classList.add('obBox')
   box.innerHTML =
     '<div class="ob-stage"><aside class="ob-guide" id="obMascotHost"></aside><div class="ob">' +
     '<div class="ob-body"><h4>' +
-    esc(tx('Plan with an AI in 3 steps')) +
+    esc(tx('How do you want to plan your day?')) +
     '</h4>' +
-    stepsHtml() +
+    waysHtml('obSelf') +
     '<details class="ob-clkDet"><summary>' +
     esc(tx('Wake & bedtime')) +
     ' <span id="obClkSum">' +
@@ -69,19 +57,18 @@ export function openOnboarding(opts?: { replay?: boolean }) {
         esc(tx('Sunrise and sunset for {city}, from your time zone.', { city: city.name })) +
         '</p>'
       : '') +
-    '</details>' +
-    '</div><div class="opts"><button type="button" class="p ob-next" id="obNext">' +
-    esc(tx('Start my day')) +
-    ' →</button><div class="ob-foot"><span></span><button type="button" id="obSkip">' +
-    esc(replay ? tx('Close') : tx('Skip')) +
-    '</button></div></div></div></div>'
+    '</details></div>' +
+    (replay
+      ? '<div class="ob-foot"><span></span><button type="button" id="obClose">' +
+        esc(tx('Close')) +
+        '</button></div>'
+      : '') +
+    '</div></div>'
 
   const guide = mountMascotDialogue($<HTMLElement>('obMascotHost'), {
     badge: replay ? tx('replay · nothing is saved') : undefined,
     mood: 'cheer',
-    text: tx(
-      'Copy the instructions, tell any AI about your day, and paste the plan it gives you. You can skip this.',
-    ),
+    text: tx('Both are fine, and you can use the other one any time.'),
     placement: 'side',
   })
   const clock = mountWakeBedClock($<HTMLElement>('obClockHost'), {
@@ -89,6 +76,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
     bedTime: bed,
     city: city ?? null,
     onChange(w, b) {
+      timesSet ||= w !== wake || b !== bed
       wake = w
       bed = b
       const sum = document.getElementById('obClkSum')
@@ -96,63 +84,55 @@ export function openOnboarding(opts?: { replay?: boolean }) {
     },
   })
 
-  /** Runs once, whichever way the screen is left: its buttons, Paste, Escape, or a tap outside. */
-  const leave = (mode: 'start' | 'skip' | 'paste') => {
+  /** Runs once, whichever way the screen is left: a choice, Escape, or a tap outside. */
+  const leave = (how: 'self' | 'ai' | 'close') => {
     if (left) return
     left = true
     watch.disconnect()
     clock.dispose()
     guide.dispose()
     box.classList.remove('obBox')
-    if (tz) S.set.tz = tz
-    if (city) S.set.city = city.id
-    S.set.wakeTime = wake
-    S.set.bedtime = bed
-    if (mode === 'paste') {
-      if (!replay) {
-        S.set.onboarded = true
-        S.set.quest = 'done'
-        saveSet()
-      } else {
-        exitOnboardingReplay()
-      }
-      closeSheet()
-      setTimeout(() => pastePlan(clip), S.RM ? 0 : 210)
+    closeSheet()
+    if (replay) {
+      exitOnboardingReplay()
+      if (how !== 'close') showNote(tx('That was the first setup. Nothing was changed.'))
       return
     }
-    if (mode === 'start') {
-      if (!replay) S.set.quest = 3
-      seedStarterIfEmpty(replay)
-      saveSet()
-      closeSheet()
-      return startHints()
+    if (tz) S.set.tz = tz
+    if (city) S.set.city = city.id
+    if (timesSet) {
+      S.set.wakeTime = wake
+      S.set.bedtime = bed
     }
-    // skip: leave the day empty so the user sees the empty-day guide without an unwanted starter task
+    liveDay().mode = 'edit'
+    S.set.quest = 3
+    save()
     saveSet()
-    closeSheet()
-    if (replay) return void exitOnboardingReplay()
-    endHints()
-    render()
+    // the sheet needs a moment to close before the next one opens in its place
+    const next = (go: () => void) => setTimeout(go, S.RM ? 0 : 260)
+    if (how === 'self') {
+      startHints()
+      next(() => openShell())
+    } else {
+      endHints()
+      S.screen = 'edit'
+      render()
+      if (how === 'ai') next(openTalk)
+    }
   }
 
   const watch = new MutationObserver(() => {
-    if (sheet.hidden || sheet.classList.contains('out')) leave('skip')
+    if (sheet.hidden || sheet.classList.contains('out')) leave('close')
   })
   openSheet()
   watch.observe(sheet, { attributes: true, attributeFilter: ['hidden', 'class'] })
-  bindSteps(
+  bindWays(
     box,
-    () => {
-      clip = readClip()
-      leave('paste')
-    },
-    () => {
-      leave('skip')
-      setTimeout(() => openSetup(), S.RM ? 0 : 210)
-    },
+    () => leave('self'),
+    () => leave('ai'),
   )
-  $<HTMLButtonElement>('obNext').onclick = () => leave('start')
-  $<HTMLButtonElement>('obSkip').onclick = () => leave('skip')
+  const x = document.getElementById('obClose')
+  if (x) x.onclick = () => leave('close')
 }
 
 /** First visit: the landing page, then the setup screen. Hints already on the plan are picked up by resumeQuest(). */

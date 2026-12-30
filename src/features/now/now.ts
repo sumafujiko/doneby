@@ -41,7 +41,6 @@ import { repsDoneOf } from '../../core/reps'
 import { checksDone, hasChecks, toggleCheck } from '../../core/checklist'
 import { autoTimer, render } from '../render'
 import { openAdd } from '../sheets/add'
-import { openStarter } from '../sheets/starter'
 import { box, closeSheet, openSheet, openSkip } from '../sheets/sheet'
 import { openPomodoro } from '../pomodoro/pomodoro'
 import { curLang, t, tx } from '../settings/lang'
@@ -67,7 +66,8 @@ import {
   type AdjustAction,
 } from './adjust'
 import { notifyOn, toggleNotify } from './notify'
-import { beginDayStateKey, renderBeginDay, shouldShowBeginDay } from './beginDay'
+import { planMyself, renderBeginDay, shouldShowBeginDay } from './beginDay'
+import { bindWays, pasteLink, waysHtml } from '../io/ways'
 import { openMagicEdit } from './magicEdit'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe, swipeHintSeen } from './swipeDone'
@@ -276,7 +276,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   const play = isPlay()
   if (play) {
     const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
-    if (playState === 'empty') return 'play-empty|' + vd + '|' + beginDayStateKey() + '|' + curLang()
+    if (playState === 'empty') return 'play-empty|' + vd + '|' + shouldShowBeginDay() + '|' + curLang()
     if (playState === 'completed') {
       const sum = summarizeCompletedDay({
         items: d.items,
@@ -364,7 +364,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
 /** Play mode Empty Plan State: zero tasks scheduled for today, with direct paths to add tasks or return to Edit mode. */
 function renderPlayEmpty(el: HTMLElement) {
   if (shouldShowBeginDay()) {
-    renderBeginDay(el, () => renderNow())
+    renderBeginDay(el)
     return
   }
   el.innerHTML =
@@ -375,21 +375,10 @@ function renderPlayEmpty(el: HTMLElement) {
     '<div class="peHead">' +
     emptyHTML('tree', tx('Nothing planned today')) +
     '</div>' +
-    '<div class="peActs">' +
-    '<button type="button" class="p" id="peAdd">' +
-    tx('+ Add tasks') +
-    '</button>' +
-    '<button type="button" class="peSubBtn" id="pePick">' +
-    tx('+ Pick activity') +
-    '</button>' +
-    '<button type="button" class="peSubBtn" id="peEdit">' +
-    esc(t('editMode')) +
-    '</button>' +
-    '</div>' +
+    waysHtml('peSelf') +
+    pasteLink() +
     '</div>'
-  $('peAdd').onclick = () => openStarter()
-  $('pePick').onclick = () => openAdd()
-  $('peEdit').onclick = () => setMode('edit')
+  bindWays(el, planMyself)
 }
 
 /** Play mode All Tasks Completed State: final finish time vs. bedtime/target, completed totals, and quick actions. */

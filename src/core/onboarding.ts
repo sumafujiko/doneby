@@ -1,5 +1,5 @@
-// The first visit: the landing page, one setup screen (wake-up and bedtime), then two short hints on the real plan:
-// add a first task, and read the finish time. Nothing is made up along the way: no practice task, no pretend timer.
+// The first visit: the landing page, one question (plan it myself, or with an AI), then the real plan:
+// a first task, and one short hint about the finish time. Nothing is made up along the way: no practice task, no pretend timer.
 // Pure, zero-DOM and zero runtime imports so `node --test` runs directly on it.
 import type { Item } from './types'
 

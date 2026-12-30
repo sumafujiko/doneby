@@ -49,15 +49,6 @@
       monospace;
     cursor: pointer;
   }
-  .q-b .q-end {
-    padding: 0 6px;
-    border-color: transparent;
-    background: none;
-    color: var(--mut);
-    font-weight: 400;
-    text-decoration: underline dotted;
-    text-underline-offset: 3px;
-  }
   /* what the hint talks about */
   body[data-hint='finish'] #finrow {
     outline: 2px dashed var(--acc);

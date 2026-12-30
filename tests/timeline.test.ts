@@ -305,26 +305,6 @@ test('fuzz: whatever the pins and order, chronoOrder + flowStarts never overlap'
   }
 })
 
-test('suggestStarts: only the first start is asked; the rest follow from lengths and breaks', async () => {
-  const { suggestStarts } = await import('../src/core/timeline.ts')
-  const H = 36e5,
-    first = 7.5 * H // 07:30
-  // 07:30 for 30 min, no break -> next at 08:00 (the annotation's example)
-  assert.deepEqual(suggestStarts([{ min: 30 }, { min: 60 }], first, 0), [first, 8 * H])
-  // with a 5 min break: 08:05, then 09:10
-  assert.deepEqual(suggestStarts([{ min: 30 }, { min: 60 }, { min: 15 }], first, 5), [
-    first,
-    8 * H + 5 * 6e4,
-    9 * H + 10 * 6e4,
-  ])
-  // a task pinned by hand keeps its time; the next flows from it
-  assert.deepEqual(suggestStarts([{ min: 30 }, { min: 60, at: 10 * H }, { min: 15 }], first, 5), [
-    first,
-    10 * H,
-    11 * H + 5 * 6e4,
-  ])
-})
-
 test('resolveScaleLevel keeps the scale last picked, starting with Activity', () => {
   assert.equal(resolveScaleLevel({ hasItems: true }), 'fit')
   assert.equal(resolveScaleLevel({ saved: 'fit', hasItems: true }), 'fit')

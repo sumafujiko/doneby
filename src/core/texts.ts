@@ -641,13 +641,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'Zieh Sonne und Mond oder tippe die Zeiten ein. Du kannst das jederzeit ändern.',
   ],
   'replay · nothing is saved': ['再表示・何も保存されません', 'Wiederholung · nichts wird gespeichert'],
-  'What do you want to get done today? Add one thing.': [
-    '今日は何をしたいですか？1つ追加してみましょう。',
-    'Was willst du heute schaffen? Füge eine Sache hinzu.',
-  ],
   '+ Add a task': ['+ タスクを追加', '+ Aufgabe hinzufügen'],
   'Got it': ['わかりました', 'Alles klar'],
-  'no hints, thanks': ['ヒントはいりません', 'keine Tipps, danke'],
   '☀ wake': ['☀ 起床', '☀ auf'],
   '☾ bed': ['☾ 就寝', '☾ Bett'],
   'Usual wake-up time, 24-hour HH:MM': [
@@ -787,8 +782,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'replaces today': ['今日が置き換わります', 'ersetzt heute'],
   // Play mode
   'Empty plan in Play mode': ['実行モード：予定が空', 'Leerer Plan im Play-Modus'],
-  '+ Add tasks': ['+ タスクを追加', '+ Aufgaben hinzufügen'],
-  '+ Pick activity': ['+ アクティビティを選ぶ', '+ Aktivität wählen'],
   'Your planned task is finished': ['予定のタスクが完了しました', 'Deine geplante Aufgabe ist erledigt'],
   'All {n} planned tasks finished': ['予定の{n}件すべて完了', 'Alle {n} geplanten Aufgaben erledigt'],
   'All tasks completed': ['すべてのタスクが完了', 'Alle Aufgaben erledigt'],
@@ -1111,49 +1104,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Food: ['食事', 'Essen'],
   'Free time': ['自由時間', 'Freizeit'],
   Other: ['その他', 'Sonstiges'],
-  '// quick day builder': ['// かんたん計画', '// Tag schnell planen'],
-  'How many tasks today?': ['今日はいくつしますか？', 'Wie viele Aufgaben heute?'],
-  'Build a quick multi-task plan, or pick one activity at a time.': [
-    'まとめて計画するか、1つずつ選びます。',
-    'Plane mehrere Aufgaben auf einmal oder wähle eine nach der anderen.',
-  ],
-  'One fewer': ['1つ減らす', 'Eine weniger'],
   'One more': ['1つ増やす', 'Eine mehr'],
-  'Next ›': ['次へ ›', 'Weiter ›'],
-  'Pick one activity instead': ['1つだけ選ぶ', 'Nur eine Aktivität wählen'],
-  'sizes, sets, custom & saved groups': [
-    'サイズ、セット、自分用、保存したグループ',
-    'Größen, Sätze, Eigenes und Gruppen',
-  ],
-  '// loadout': ['// 今日の内容', '// Auswahl'],
-  'What are they?': ['何をしますか？', 'Was steht an?'],
-  'Pick a tile or type your own.': [
-    'タイルを選ぶか、自分で入力してください。',
-    'Wähle eine Kachel oder tippe etwas Eigenes.',
-  ],
-  'Set when the first one starts; the rest follow on.': [
-    '最初の開始時刻を決めると、残りは順に続きます。',
-    'Lege fest, wann die erste startet, der Rest folgt.',
-  ],
-  'They follow one after the other.': ['順番に続きます。', 'Sie folgen aufeinander.'],
-  'When the first task starts (24h)': [
-    '最初のタスクの開始（24時間表記）',
-    'Wann die erste Aufgabe startet (24 Std.)',
-  ],
   about: ['約', 'etwa'],
-  'or type your own task': ['または自分で入力', 'oder eigene Aufgabe eingeben'],
-  'Build my tree': ['予定を作る', 'Plan erstellen'],
   '// start': ['// 開始', '// Start'],
-  'When does your first activity start?': [
-    '最初のタスクは何時に始めますか？',
-    'Wann startet deine erste Aufgabe?',
-  ],
-  'Asked once for this day. The rest follow on from each activity’s length and breaks.': [
-    'この日は一度だけ聞きます。残りは長さと休憩に合わせて続きます。',
-    'Wird für diesen Tag nur einmal gefragt. Der Rest ergibt sich aus Dauer und Pausen.',
-  ],
-  'First activity start (24h)': ['最初のタスクの開始（24時間表記）', 'Start der ersten Aufgabe (24 Std.)'],
-  'Set start': ['開始を決める', 'Start festlegen'],
   // The list
   'fix (done)': ['直す（完了済み）', 'korrigieren (erledigt)'],
   'Close the editor': ['編集を閉じる', 'Editor schließen'],
@@ -1897,8 +1850,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'die Antwort einer KI, ein exportierter Tag oder eine Sicherung',
   ],
   // ---- Antigravity ----
-  'Paste an AI plan': ['AIのプランを貼り付け', 'KI-Plan einfügen'],
-  'Paste AI plan': ['AIプラン貼付', 'KI-Plan einfügen'],
   'Plan your day in 5 quick steps': ['5つのステップで1日を計画', 'Deinen Tag in 5 Schritten planen'],
   'Copy prompt': ['プロンプトをコピー', 'Prompt kopieren'],
   'Hand your activities and rules to any AI.': [
@@ -1922,7 +1873,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'Wechsle in den Play-Modus, sobald du loslegen willst.',
   ],
   'Wake & bedtime': ['起床と就寝', 'Aufstehen & Schlafenszeit'],
-  'Start my day': ['1日を始める', 'Tag starten'],
   'Copy the prompt, tell any AI your day, paste its JSON, check it, and start. You can skip anytime.': [
     'プロンプトをコピーしてAIに伝え、JSONを貼り付けて確認し、開始します。いつでもスキップできます。',
     'Prompt kopieren, KI erzählen, JSON einfügen, prüfen, starten. Du kannst jederzeit überspringen.',
@@ -2079,10 +2029,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Show the plan as a tree': ['予定をツリーで表示', 'Plan als Baum zeigen'],
   // Handover: what is already done
   'when it was done': ['終わった時刻', 'wann es fertig war'],
-  'It asks what is unclear and shows you a list. Say “yes” when the list is right.': [
-    'AIが不明な点を質問し、予定の一覧を見せます。正しければ「はい」と答えます。',
-    'Sie fragt nach, was unklar ist, und zeigt dir eine Liste. Sag „ja“, wenn sie stimmt.',
-  ],
   'Copy its last answer and paste it here.': [
     '最後の回答をコピーして、ここに貼り付けます。',
     'Kopiere ihre letzte Antwort und füge sie hier ein.',
@@ -2151,30 +2097,11 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Shave: ['ひげそり', 'Rasieren'],
   'Wash up': ['洗い物', 'Abwaschen'],
   'Tidy up': ['片づけ', 'Aufräumen'],
-  'Copy the instructions': ['説明をコピー', 'Anleitung kopieren'],
-  'Tell your AI about your day': ['AIに今日のことを話す', 'Erzähl deiner KI von deinem Tag'],
   'Paste my plan': ['プランを貼り付け', 'Meinen Plan einfügen'],
-  'They tell any AI how to plan with you.': [
-    'AIにプランの立て方を伝える文です。',
-    'Sie sagen jeder KI, wie sie mit dir plant.',
-  ],
-  'Copied. Now paste it into your AI': [
-    'コピーしました。AIに貼り付けてください',
-    'Kopiert. Füge es jetzt bei deiner KI ein',
-  ],
-  'Just ramble. It asks a few short questions, then gives you a plan card with a Copy button.': [
-    '思いつくままでOK。短い質問のあと、コピーボタン付きのプランカードが出ます。',
-    'Erzähl einfach drauflos. Sie fragt kurz nach und gibt dir dann eine Plankarte mit Kopieren-Knopf.',
-  ],
-  'Tap Copy on the card, then come back here.': [
-    'カードの「コピー」をタップして、ここに戻ります。',
-    'Tippe auf der Karte auf Kopieren und komm hierher zurück.',
-  ],
   'Copying didn’t work here. Hold your finger on the text, choose Select all, then Copy.': [
     'ここではコピーできませんでした。文を長押しして「すべて選択」、次に「コピー」を選んでください。',
     'Kopieren ging hier nicht. Halte den Finger auf den Text, wähle Alles auswählen und dann Kopieren.',
   ],
-  'or add tasks yourself': ['自分で追加する', 'oder selbst Aufgaben anlegen'],
   'Your browser won’t let doneby paste by itself. Hold your finger in the box and choose Paste.': [
     'ブラウザの設定で自動では貼り付けられません。下の枠を長押しして「ペースト」を選んでください。',
     'Dein Browser lässt doneby nicht selbst einfügen. Halte den Finger ins Feld und wähle Einfügen.',
@@ -2206,18 +2133,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Leave it out': ['外す', 'Weglassen'],
   open: ['長さ未定', 'offen'],
   'must-dos done by {t}': ['やることは{t}に終了', 'Pflicht fertig um {t}'],
-  'Plan with an AI in 3 steps': ['AIと3ステップで計画', 'Mit einer KI planen, in 3 Schritten'],
-  'Copy the instructions, tell any AI about your day, and paste the plan it gives you. You can skip this.': [
-    '説明をコピーして、AIに今日のことを話し、できたプランを貼り付けます。スキップもできます。',
-    'Kopiere die Anleitung, erzähl einer KI von deinem Tag und füge den Plan ein. Du kannst das überspringen.',
-  ],
   'open end': ['終わりは自由', 'offenes Ende'],
   'tasks were done at': ['タスクの終了', 'Aufgaben waren fertig um'],
   'Set up your AI once': ['AIを一度だけ設定する', 'KI einmal einrichten'],
-  'so next time you just say “plan my day”': [
-    '次回からは「plan my day」と言うだけ',
-    'damit du nächstes Mal nur „plan my day“ sagst',
-  ],
   'no timed sessions yet': ['計測された記録はまだありません', 'noch keine gemessenen Zeiten'],
   // Activity library groups, new defaults, search, recent & favourites
   Hygiene: ['身支度・衛生', 'Hygiene'],
@@ -2535,7 +2453,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   // Starting a day ("Begin your day")
   'Begin your day': ['1日を始める', 'Starte deinen Tag'],
   'Plan with AI': ['AIと計画する', 'Mit KI planen'],
-  'Edit it myself': ['自分で編集する', 'Selbst bearbeiten'],
   'Prompt copied': ['プロンプトをコピーしました', 'Prompt kopiert'],
   'Paste reply': ['返信を貼り付ける', 'Antwort einfügen'],
   'Share to AI': ['AIアプリへ共有', 'An KI teilen'],
@@ -2597,7 +2514,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'Tipp: Mit Q / E oder Controller zwischen Tabs wechseln',
   ],
   // Launch screen & landing page slogan
-  'See when your day ends.': ['今日の終わりが、ひと目でわかる。', 'Sieh, wann dein Tag endet.'],
   // Round planning: one done-by, the first visit
   'The time at the top is when you’ll be done. It moves with every change. Press Play when you’re ready.': [
     '一番上の時刻が、今日の終わる時刻です。予定を変えると動きます。準備ができたら「実行」を押してください。',
@@ -2610,6 +2526,68 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   ends: ['終了', 'endet'],
   'plan ends': ['予定の終わり', 'Plan endet'],
+  // When a saved plan starts
+  'When does your first activity start?': [
+    '最初のタスクは何時に始めますか？',
+    'Wann startet deine erste Aufgabe?',
+  ],
+  'Asked once for this day. The rest follow on from each activity’s length and breaks.': [
+    'この日は一度だけ聞きます。残りは長さと休憩に合わせて続きます。',
+    'Wird für diesen Tag nur einmal gefragt. Der Rest ergibt sich aus Dauer und Pausen.',
+  ],
+  'First activity start (24h)': ['最初のタスクの開始（24時間表記）', 'Start der ersten Aufgabe (24 Std.)'],
+  'Set start': ['開始を決める', 'Start festlegen'],
+  'Copy the instructions': ['説明をコピー', 'Anleitung kopieren'],
+  // Round planning: the two ways to plan
+  'Your simple daily planner.': ['毎日の予定をかんたんに。', 'Dein einfacher Tagesplaner.'],
+  'Write down what you want to do today. doneby shows what to do now, and when you’ll be finished.': [
+    '今日やりたいことを書くだけ。今やることと、終わる時刻がわかります。',
+    'Schreib auf, was du heute tun willst. doneby zeigt, was jetzt dran ist und wann du fertig bist.',
+  ],
+  'See an example': ['例を見る', 'Beispiel ansehen'],
+  'How do you want to plan your day?': ['1日の予定をどう立てますか？', 'Wie möchtest du deinen Tag planen?'],
+  'Plan it myself': ['自分で立てる', 'Selbst planen'],
+  'Add what you want to do, one thing at a time.': [
+    'やりたいことを1つずつ追加します。',
+    'Füge eins nach dem anderen hinzu, was du tun willst.',
+  ],
+  'Tell ChatGPT, Claude or Gemini about your day. It makes the plan.': [
+    'ChatGPT、Claude、Geminiに今日のことを話すと、予定を作ってくれます。',
+    'Erzähl ChatGPT, Claude oder Gemini von deinem Tag. Die KI macht den Plan.',
+  ],
+  'Both are fine, and you can use the other one any time.': [
+    'どちらでも大丈夫。あとからいつでも変えられます。',
+    'Beides ist gut, und du kannst jederzeit wechseln.',
+  ],
+  'That was the first setup. Nothing was changed.': [
+    '最初の設定はここまでです。何も変わっていません。',
+    'Das war die erste Einrichtung. Nichts wurde geändert.',
+  ],
+  'What do you want to do?': ['何をしますか？', 'Was möchtest du tun?'],
+  'Type or speak, in any order. For example: tidy the kitchen, dentist at 3, then a film.': [
+    '順番は気にせず、入力か音声でどうぞ。例：台所の片づけ、3時に歯医者、そのあと映画。',
+    'Tippen oder sprechen, in beliebiger Reihenfolge. Zum Beispiel: Küche aufräumen, um 3 zum Zahnarzt, dann ein Film.',
+  ],
+  'Send it to my AI': ['AIに送る', 'An meine KI senden'],
+  'Copy it for my AI': ['AI用にコピー', 'Für meine KI kopieren'],
+  'doneby adds what the AI needs to know': [
+    'AIに必要な説明はdonebyが付けます',
+    'doneby ergänzt, was die KI wissen muss',
+  ],
+  'when your AI has given you one': ['AIからもらったら', 'wenn deine KI dir einen gegeben hat'],
+  'Copied. Now paste it into your AI:': [
+    'コピーしました。AIに貼り付けてください：',
+    'Kopiert. Füg es jetzt in deine KI ein:',
+  ],
+  'Your AI answers with a plan. Tap Copy on it, then come back here.': [
+    'AIが予定を返します。「コピー」を押して、ここに戻ってください。',
+    'Deine KI antwortet mit einem Plan. Tippe dort auf Kopieren und komm hierher zurück.',
+  ],
+  'Change what I wrote': ['書いた内容を直す', 'Meinen Text ändern'],
+  'Do this often? Set up your AI once': [
+    'よく使うなら、AIを一度だけ設定',
+    'Machst du das öfter? KI einmal einrichten',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

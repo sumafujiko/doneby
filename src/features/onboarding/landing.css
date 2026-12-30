@@ -73,8 +73,20 @@
       600 clamp(20px, 2.4vw, 26px) / 1.3 'Space Grotesk',
       sans-serif;
     letter-spacing: -0.2px;
-    color: var(--mut);
+    color: var(--ink);
     max-width: 24ch;
+  }
+  .ld-sub {
+    margin: 0;
+    max-width: 38ch;
+    font:
+      400 16px/1.55 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+  }
+  /* beside the example there is nothing to point at */
+  .ld-more {
+    display: none;
   }
   .ld-acts {
     display: flex;
@@ -797,7 +809,7 @@
       font-size: clamp(68px, 21vw, 104px);
     }
     .ld-q {
-      font-size: clamp(16px, 4.4vw, 19px);
+      font-size: clamp(20px, 5.6vw, 24px);
       max-width: 100%;
       text-wrap: balance;
       word-break: auto-phrase;
@@ -814,6 +826,9 @@
     }
     .ld-quiet {
       justify-content: center;
+    }
+    .ld-more {
+      display: inline-block;
     }
     .ld-bar {
       gap: 8px;

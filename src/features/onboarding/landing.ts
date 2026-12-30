@@ -26,7 +26,6 @@ import { PX_CHECK } from '../../fx/icons'
 import { flipTo, type AnimEl } from '../../fx/text'
 import { bindSwipe } from '../now/swipeDone'
 import { openOnboarding } from './onboarding'
-import { pastePlan, readClip } from '../io/io'
 import { t, tx } from '../settings/lang'
 
 /** The done/by wordmark using the Doto dot-matrix font and accented `/` (matching the app header's .brand). */
@@ -87,7 +86,11 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     WORDMARK('ld-word') +
     '</h1>' +
     '<p class="ld-q">' +
-    esc(tx('See when your day ends.')) +
+    esc(tx('Your simple daily planner.')) +
+    '</p><p class="ld-sub">' +
+    esc(
+      tx('Write down what you want to do today. doneby shows what to do now, and when you’ll be finished.'),
+    ) +
     '</p>' +
     '<div class="ld-acts">' +
     '<button type="button" class="ld-go" id="ldGo">' +
@@ -95,9 +98,9 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     ' <span aria-hidden="true">→</span></button>' +
     '</div>' +
     '<div class="ld-quiet">' +
-    '<button type="button" class="ld-link" id="ldImp">' +
-    tx('Paste an AI plan') +
-    '</button>' +
+    '<button type="button" class="ld-link ld-more" id="ldMore">' +
+    tx('See an example') +
+    ' ↓</button>' +
     (revisit
       ? '<button type="button" class="ld-link" id="ldReplay">' + tx('Replay the first setup') + '</button>'
       : '') +
@@ -152,7 +155,6 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
   syncSides()
 
   const go = el.querySelector<HTMLButtonElement>('#ldGo')!
-  const impBtn = el.querySelector<HTMLButtonElement>('#ldImp')
   const replay = el.querySelector<HTMLButtonElement>('#ldReplay')
   const finEl = el.querySelector<AnimEl>('#ldFin')!
   const chipEl = el.querySelector<HTMLElement>('#ldChip')!
@@ -415,17 +417,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     }
     dismiss(onStart)
   }
-  if (impBtn) {
-    impBtn.onclick = () => {
-      if (!revisit) {
-        S.set.landed = true
-        S.set.onboarded = true
-        S.set.quest = 'done'
-        saveSet()
-      }
-      const clip = readClip()
-      dismiss(() => pastePlan(clip))
-    }
-  }
+  el.querySelector<HTMLButtonElement>('#ldMore')!.onclick = () =>
+    el.querySelector('.ld-r')!.scrollIntoView({ block: 'start', behavior: S.RM ? 'auto' : 'smooth' })
   if (replay) replay.onclick = () => dismiss(() => openOnboarding({ replay: true }))
 }

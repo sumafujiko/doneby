@@ -532,34 +532,6 @@
     font-size: 24px;
     line-height: 1.15;
   }
-  .nowc.playEmpty .peActs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px dashed var(--line);
-  }
-  .nowc.playEmpty .peActs button {
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 0;
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-    letter-spacing: 0.3px;
-  }
-  .nowc.playEmpty .peSubBtn {
-    background: var(--bg);
-    border: 1px solid var(--line);
-    color: var(--ink);
-  }
-  .nowc.playEmpty .peSubBtn:hover,
-  .nowc.playEmpty .peSubBtn:focus-visible {
-    border-color: var(--acc);
-    color: var(--acc);
-  }
-
   /* Returning signed-in user: unboxed launch-screen simplicity for "Begin your day" */
   body:has(.beginDay) #hero {
     display: none;
@@ -600,66 +572,6 @@
       sans-serif;
     letter-spacing: -0.3px;
   }
-  .beginDay .bdChoices {
-    display: grid;
-    gap: 12px;
-    max-width: 300px;
-    width: 100%;
-    margin: 0 auto;
-  }
-  .beginDay .bdMain {
-    width: 100%;
-    min-height: 56px;
-    padding: 0 20px;
-    border-radius: 0;
-    font:
-      700 15px/1 'Space Mono',
-      monospace;
-    letter-spacing: 0.2px;
-  }
-  .beginDay .bdAlt {
-    width: 100%;
-    min-height: 44px;
-    padding: 0 12px;
-    border: 0;
-    background: none;
-    color: var(--mut);
-    font:
-      700 13px/1 'Space Mono',
-      monospace;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    cursor: pointer;
-  }
-  .beginDay .bdAlt:hover,
-  .beginDay .bdAlt:focus-visible {
-    color: var(--ink);
-  }
-  .beginDay .bdSubRow {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px 14px;
-    margin-top: 4px;
-  }
-  .beginDay .bdQuiet {
-    min-height: 36px;
-    padding: 0 8px;
-    border: 0;
-    background: none;
-    color: var(--mut);
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-  .beginDay .bdQuiet:hover,
-  .beginDay .bdQuiet:focus-visible {
-    color: var(--ink);
-  }
-
   /* Magic Edit button & calm single-sheet flow */
   .focusSubRow {
     display: flex;
@@ -1040,7 +952,6 @@
       grid-row: 1 / span 2;
       align-self: center;
     }
-    .nowc.playEmpty .peActs button,
     .nowc.playDone .pdActs button {
       flex: 1 1 auto;
     }

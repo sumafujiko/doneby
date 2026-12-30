@@ -2950,8 +2950,7 @@
     mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px);
   }
 
-  /* ===== an empty day: one ghost leaf on the trunk, "add your first activity". Its shape and entrance follow the
-     scale: Day = an hour-tall leaf that grows down the ruler, 24h = a slim leaf that slides in ===== */
+  /* ===== an empty day: the two ways to make a plan (io/ways.ts) ===== */
   .empty {
     display: grid;
     justify-items: center;
@@ -2962,126 +2961,10 @@
     position: relative;
     z-index: 1;
   }
-  .empty .first {
-    position: relative;
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-    padding: 0;
-    background: none;
-    border: 0;
-    color: var(--ink);
-  }
-  /* the ghost leaf: dashed pixel border, a "+" node, tied to the trunk by a short dashed branch */
-  .empty .ghost {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: min(260px, 70vw);
-    height: 96px;
-    border: 2px dashed color-mix(in srgb, var(--acc) 85%, var(--line));
-    box-shadow: 0 0 14px -6px color-mix(in srgb, var(--acc) 45%, transparent);
-    background:
-      repeating-linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--acc) 9%, transparent) 0 2px,
-        transparent 2px 6px
-      ),
-      color-mix(in srgb, var(--bg) 70%, transparent);
-    font-style: normal;
-    transition:
-      border-color 0.2s steps(2, end),
-      background-color 0.2s steps(2, end),
-      box-shadow 0.2s steps(2, end);
-  }
-  .empty .ghost::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: 100%;
-    width: 2px;
-    height: 36px;
-    background: repeating-linear-gradient(180deg, var(--acc) 0 4px, transparent 4px 8px);
-  }
-  .empty .ghost b {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    background: var(--acc);
-    color: var(--on);
-    font:
-      700 20px/1 'Space Mono',
-      monospace;
-    animation: firstB 1.4s steps(2, end) infinite;
-  }
-  @keyframes firstB {
-    50% {
-      translate: 0 -3px;
-    }
-  }
   /* the spine runs behind these words on wide screens */
-  .empty .first .dot,
+  .empty .wayPaste,
   .empty .fromDay {
     background: var(--bg);
-  }
-  .empty .first .dot {
-    font:
-      700 clamp(18px, 4vw, 24px) / 1.1 'Space Mono',
-      monospace;
-    letter-spacing: 0.5px;
-    text-align: center;
-  }
-  /* Day: an hour-long leaf grows down from the trunk in pixel steps */
-  .empty[data-z='hour'] .ghost {
-    animation: ghostGrow 0.7s steps(8, end) both;
-  }
-  @keyframes ghostGrow {
-    from {
-      clip-path: inset(0 0 100% 0);
-    }
-    to {
-      clip-path: inset(0 0 0 0);
-    }
-  }
-  /* 24h: a slim leaf (half an hour on that ruler) slides out from the trunk */
-  .empty[data-z='day'] .ghost {
-    height: 36px;
-    width: min(200px, 60vw);
-    animation: ghostSlide 0.5s steps(6, end) both;
-  }
-  .empty[data-z='day'] .ghost b {
-    width: 22px;
-    height: 22px;
-    font-size: 16px;
-  }
-  @keyframes ghostSlide {
-    from {
-      clip-path: inset(0 50% 0 50%);
-    }
-    to {
-      clip-path: inset(0 0 0 0);
-    }
-  }
-  html.calm .empty .ghost,
-  html.calm .empty .ghost b {
-    animation: none;
-  }
-  .empty .first:hover .ghost,
-  .empty .first:focus-visible .ghost {
-    border-style: solid;
-    border-color: var(--acc);
-    background-color: color-mix(in srgb, var(--acc) 12%, var(--bg));
-    box-shadow:
-      0 0 0 1px var(--acc),
-      0 0 20px -4px color-mix(in srgb, var(--acc) 60%, transparent);
-  }
-  .empty .first:focus-visible {
-    outline: 2px solid var(--acc);
-    outline-offset: 6px;
-  }
-  .empty .first.nudge {
-    animation: nudge 0.5s steps(6, end);
   }
   .empty .fromDay {
     min-height: 0;
@@ -3398,7 +3281,7 @@
     }
   }
 
-  /* ===== day starter sheet: a game-menu "loadout" (original look: corner brackets, scan glow, equal tiles) ===== */
+  /* ===== when the first activity starts (sheets/starter.ts) ===== */
   .stHead {
     display: grid;
     gap: 4px;
@@ -3415,148 +3298,6 @@
   .stHead h4 {
     margin: 0;
   }
-  .stN {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    margin: 14px 0 8px;
-  }
-  .stN button {
-    width: 48px;
-    height: 48px;
-    font-size: 22px;
-  }
-  .stN b {
-    min-width: 2ch;
-    text-align: center;
-    font:
-      900 56px/1 'Doto',
-      monospace;
-    color: var(--acc);
-  }
-  .stQ {
-    justify-content: center;
-  }
-  .stL {
-    display: grid;
-    gap: 14px;
-    margin: 8px 0;
-  }
-  /* one task: a framed slot with pixel corner brackets */
-  .stT {
-    position: relative;
-    display: grid;
-    gap: 10px;
-    padding: 12px;
-    border: 1px solid var(--line);
-    background:
-      linear-gradient(var(--acc), var(--acc)) 0 0 / 10px 2px no-repeat,
-      linear-gradient(var(--acc), var(--acc)) 0 0 / 2px 10px no-repeat,
-      linear-gradient(var(--acc), var(--acc)) 100% 100% / 10px 2px no-repeat,
-      linear-gradient(var(--acc), var(--acc)) 100% 100% / 2px 10px no-repeat,
-      var(--sf);
-  }
-  .stTop {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .stI {
-    font:
-      900 22px/1 'Doto',
-      monospace;
-    color: var(--acc);
-  }
-  /* preset tiles: all the same size, icon over name over length */
-  .stTiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-    gap: 6px;
-  }
-  .stTile {
-    position: relative;
-    display: grid;
-    grid-template-rows: 26px auto auto;
-    justify-items: center;
-    align-content: center;
-    gap: 2px;
-    min-height: 76px;
-    padding: 6px 4px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--ink);
-    overflow: hidden;
-    transition:
-      border-color 0.15s,
-      background-color 0.15s;
-  }
-  .stTile .stIc {
-    font-size: 20px;
-    line-height: 26px;
-  }
-  .stTile .stNm {
-    max-width: 100%;
-    text-align: center;
-    white-space: normal;
-    overflow-wrap: break-word;
-    font:
-      700 11px/1.2 'Space Mono',
-      monospace;
-  }
-  .stTile small {
-    color: var(--mut);
-    font:
-      400 10px/1 'Space Mono',
-      monospace;
-  }
-  .stTile:hover,
-  .stTile:focus-visible {
-    border-color: var(--acc);
-  }
-  .stTile[aria-pressed='true'] {
-    border-color: var(--acc);
-    background: color-mix(in srgb, var(--acc) 16%, var(--bg));
-    box-shadow: inset 0 0 0 1px var(--acc);
-  }
-  /* the chosen tile: a stepped scan line sweeps down it once */
-  .stTile[aria-pressed='true']::after {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: 4px;
-    background: color-mix(in srgb, var(--acc) 55%, transparent);
-    animation: stScan 0.5s steps(6, end) forwards;
-  }
-  @keyframes stScan {
-    to {
-      translate: 0 72px;
-      opacity: 0;
-    }
-  }
-  html.calm .stTile[aria-pressed='true']::after {
-    animation: none;
-    opacity: 0;
-  }
-  /* your own task: full width, as tall as a tile row is readable */
-  .stName {
-    width: 100%;
-    min-height: 44px;
-    padding: 0 12px;
-    border: 1px dashed var(--line);
-    background: var(--bg);
-    color: var(--ink);
-    font:
-      700 14px 'Space Mono',
-      monospace;
-  }
-  .stName:focus {
-    border-style: solid;
-    border-color: var(--acc);
-    outline: none;
-  }
-  /* start time: big pixel digits, the same frame as the tiles */
   .stAt {
     display: inline-flex;
     align-items: center;
@@ -3578,11 +3319,6 @@
     font:
       900 20px/1 'Doto',
       monospace;
-  }
-  .stAt.first .stTime,
-  .stT.pinned .stTime {
-    border-color: var(--acc);
-    color: var(--acc);
   }
   .stAt.big {
     display: flex;
@@ -4599,14 +4335,5 @@
   }
   .row.done .cntTrack i {
     background: var(--confirm);
-  }
-
-  /* empty-day AI import & prompt buttons */
-  .emptyAi {
-    width: min(100%, 420px);
-    margin: 4px auto 0;
-  }
-  .empty .orSelf {
-    margin: 10px 0 0;
   }
 }

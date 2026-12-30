@@ -187,24 +187,6 @@ export function clampPin(
 }
 
 /**
- * Suggested starts for new tasks: the first at `first`, the rest flowing on from the lengths before them plus the
- * break (07:30 + 30 min + 5 min break -> 08:05); a task the user gave its own time (`at`) keeps it and the ones
- * after flow from it. The first task's own `at` is ignored (it is `first`).
- */
-export function suggestStarts(
-  picks: { min: number; at?: number }[],
-  first: number,
-  gapMin: number,
-): number[] {
-  const r = flowStarts(
-    picks.map((p, i) => ({ id: String(i), min: p.min, at: i === 0 ? undefined : p.at })),
-    first,
-    gapMin,
-  )
-  return picks.map((_, i) => r.map[String(i)])
-}
-
-/**
  * Keep the plan in time order. A leaf pinned to a clock time can't sit after something that is still going at that
  * time (it would start underneath it): it moves up, before that leaf, until it fits. Leaves without a pin keep the
  * order the user gave them; two pinned leaves keep theirs. With lockFirst the first leaf (the running one) stays put.

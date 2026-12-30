@@ -1,5 +1,6 @@
-// The two short hints on the real plan after setup: add a first task, then what the finish time is. They follow the
-// plan by themselves (render() calls syncHints), never dim or block the page, and go away with one tap.
+// The one short hint on the real plan after the first task is in: what the finish time is. It follows the plan by itself
+// (render() calls syncHints), never dims or blocks the page, and goes away with one tap. The empty day needs no hint:
+// it shows the two ways to plan (io/ways.ts).
 import {
   FIRST_HINT_STEP,
   JOURNEY_STEPS,
@@ -7,7 +8,6 @@ import {
   hintFor,
   isJourneyDone,
   normalizeQuestStep,
-  type JourneyStepId,
 } from '../../core/onboarding'
 import { isPlay, isViewingToday, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
@@ -15,23 +15,13 @@ import { save, saveSet } from '../../core/store'
 import { esc } from '../../core/util'
 import { render } from '../render'
 import { tx } from '../settings/lang'
-import { openAdd } from '../sheets/add'
-import { pastePlan } from '../io/io'
 import { goToToday } from '../spine/scale'
 import { mountMascotDialogue, type MascotDialogueHandle } from './mascot'
-import { exitOnboardingReplay, isOnboardingReplay } from './replay'
 
 let running = false
 let dock: HTMLElement | null = null
 let dialogue: MascotDialogueHandle | null = null
 let shown = ''
-
-const lineFor = (hint: JourneyStepId) =>
-  hint === 'first-task'
-    ? tx('What do you want to get done today? Add one thing.')
-    : tx(
-        'The time at the top is when you’ll be done. It moves with every change. Press Play when you’re ready.',
-      )
 
 function closeDock() {
   dialogue?.dispose()
@@ -46,10 +36,6 @@ function closeDock() {
 export function endHints(): void {
   running = false
   closeDock()
-  if (isOnboardingReplay()) {
-    exitOnboardingReplay()
-    return
-  }
   if (isJourneyDone(S.set.quest, S.set.onboarded)) return
   S.set.onboarded = true
   S.set.quest = 'done'
@@ -61,49 +47,35 @@ export function syncHints(): void {
   if (!running) return
   if (!isViewingToday() || S.preview) return closeDock()
   // pressing Play is the end of the first visit, with or without the hint read
-  if (isPlay() && !isOnboardingReplay()) return endHints()
+  if (isPlay()) return endHints()
   const hint = hintFor(liveDay().items),
-    line = lineFor(hint)
-  if (shown === hint + line) return
-  const same = shown.startsWith(hint)
-  shown = hint + line
-  if (same && dialogue) return dialogue.say(line, 'cheer')
-  if (!isOnboardingReplay()) {
-    S.set.quest = JOURNEY_STEPS.indexOf(hint) + 1
+    step = JOURNEY_STEPS.indexOf(hint) + 1
+  if (S.set.quest !== step) {
+    S.set.quest = step
     saveSet()
   }
-  dialogue?.dispose()
-  if (!dock) {
-    dock = document.createElement('aside')
-    dock.id = 'quest'
-    dock.setAttribute('aria-live', 'polite')
-    document.body.appendChild(dock)
-  }
+  if (hint !== 'finish') return closeDock()
+  const line = tx(
+    'The time at the top is when you’ll be done. It moves with every change. Press Play when you’re ready.',
+  )
+  if (shown === line) return
+  shown = line
+  if (dialogue) return dialogue.say(line, 'cheer')
+  dock = document.createElement('aside')
+  dock.id = 'quest'
+  dock.setAttribute('aria-live', 'polite')
+  document.body.appendChild(dock)
   document.body.dataset.hint = hint
-  const first = hint === 'first-task'
   dock.innerHTML =
     '<div class="q-mascot"></div><div class="q-b"><button type="button" class="q-go">' +
-    esc(first ? tx('+ Add a task') : tx('Got it')) +
-    '</button>' +
-    (first
-      ? '<button type="button" class="q-imp">' +
-        esc(tx('Paste AI plan')) +
-        '</button><button type="button" class="q-end">' +
-        esc(tx('no hints, thanks')) +
-        '</button>'
-      : '') +
-    '</div>'
+    esc(tx('Got it')) +
+    '</button></div>'
   dialogue = mountMascotDialogue(dock.querySelector<HTMLElement>('.q-mascot')!, {
-    badge: isOnboardingReplay() ? tx('replay · nothing is saved') : undefined,
-    mood: first ? 'talk' : 'cheer',
+    mood: 'cheer',
     text: line,
     placement: 'corner',
   })
-  dock.querySelector<HTMLButtonElement>('.q-go')!.onclick = () => (first ? openAdd() : endHints())
-  const imp = dock.querySelector<HTMLButtonElement>('.q-imp')
-  if (imp) imp.onclick = () => pastePlan()
-  const end = dock.querySelector<HTMLButtonElement>('.q-end')
-  if (end) end.onclick = endHints
+  dock.querySelector<HTMLButtonElement>('.q-go')!.onclick = endHints
 }
 
 /** Start the hints on today, right after setup. */

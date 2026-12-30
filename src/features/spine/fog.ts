@@ -230,7 +230,7 @@ export function collectFogRects(
   const preWake = sec.querySelector<HTMLElement>('#preWake:not([hidden]) .preWakeBar')
   if (preWake) push(localRect(preWake.getBoundingClientRect(), originX, originY, 4))
 
-  const emptyCta = sec.querySelector<HTMLElement>('#list .empty .first')
+  const emptyCta = sec.querySelector<HTMLElement>('#list .empty .ways')
   if (emptyCta) push(localRect(emptyCta.getBoundingClientRect(), originX, originY, 6))
 
   return { width, height, rects }

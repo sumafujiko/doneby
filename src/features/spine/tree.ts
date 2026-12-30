@@ -22,7 +22,7 @@ import { save } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { openPlans } from '../plans/plans'
-import { bindSteps, stepsHtml } from '../io/steps'
+import { bindWays, pasteLink, waysHtml } from '../io/ways'
 import { render } from '../render'
 import { t, tx } from '../settings/lang'
 import { openAdd } from '../sheets/add'
@@ -49,20 +49,11 @@ function renderEmpty(list: HTMLElement) {
     list.innerHTML = '<div class="empty pastEmpty">' + emptyHTML('day', tx('Nothing recorded')) + '</div>'
     return
   }
-  // nothing planned yet: one ghost leaf on the trunk to tap. Its shape and entrance follow the chosen scale (Day: an
-  // hour-long leaf that grows down the ruler; 24h: a slim leaf that slides in) — Activity needs activities first
-  const z = S.set.zoom === 'day' ? 'day' : 'hour'
+  // nothing planned yet: the two ways to make a plan, and what is already there to use
   list.innerHTML =
-    '<div class="empty" data-z="' +
-    z +
-    '">' +
-    '<div class="emptyAi">' +
-    stepsHtml() +
-    '</div><p class="hint orSelf">' +
-    esc(tx('or add tasks yourself')) +
-    '</p><button class="first" id="emptyAdd"><i class="ghost" aria-hidden="true"><b>+</b></i><span class="dot">' +
-    esc(t('firstTaskQ')) +
-    '</span></button>' +
+    '<div class="empty">' +
+    waysHtml() +
+    pasteLink() +
     (Array.isArray(S.set.day) && S.set.day.length
       ? '<button class="fromDay" id="emptyDay">' + tx('or start from your saved day') + '</button>'
       : '') +
@@ -70,11 +61,7 @@ function renderEmpty(list: HTMLElement) {
     esc(t('loadPlanOrGroup')) +
     '</button>' +
     '</div>'
-  // the first task is made in the tree too: a provisional leaf right under the wake-up node
-  // the first gist of the day: how many tasks, what they are and when (sheets/starter.ts)
-  // + makes the first leaf right on the spine and opens its editor (no starter prompt in between)
-  $('emptyAdd').onclick = () => openShell()
-  bindSteps(q('.emptyAi', list))
+  bindWays(list, () => openShell())
   $('emptyPlans').onclick = () => openPlans(S.set.plans?.length ? 'plans' : 'groups')
   const ed0 = document.getElementById('emptyDay')
   if (ed0)

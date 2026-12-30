@@ -393,7 +393,7 @@
     color: var(--mut);
   }
   .empty .loadP {
-    background: none;
+    background: var(--bg);
     border: 1px dashed var(--line);
     color: var(--mut);
     min-height: 34px;

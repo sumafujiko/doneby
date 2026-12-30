@@ -39,7 +39,7 @@ import { PX_CHECK } from '../../fx/icons'
 import { render } from '../render'
 import { md } from '../settings/settings'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
-import { bindSteps, forgetCopied, stepsHtml } from './steps'
+import { forgetTalk, openTalk } from './talk'
 import { growTree, treeHTML } from './treePreview'
 import { showNote } from '../spine/rowfx'
 import { navigateDay } from '../spine/scale'
@@ -137,8 +137,6 @@ export function promptText() {
 /** The prompt that turns a loose description of a day into a plan, with my activities, plan and last week. */
 export const copyPlanningPrompt = (btn: HTMLElement) =>
   copy(promptText(), btn, tx('Copied') + ' ' + PX_CHECK + ' ' + tx('now paste it into your AI'))
-/** The same, for the three steps, which say themselves what to do next. */
-export const copyInstructions = () => copy(promptText(), null)
 
 /** How long my activities really take, from the times doneby trusts. */
 function usualTimes() {
@@ -225,11 +223,7 @@ export function openImport(text?: string, why?: 'refused' | 'empty') {
             'Nothing is copied yet. Go back to your AI, tap Copy on the plan card, then tap Paste my plan again.',
           )
         : tx('Paste an AI’s answer, or open a doneby file.')) +
-    '</p><details class="iHow"><summary>' +
-    tx('Plan with an AI in 3 steps') +
-    '</summary>' +
-    stepsHtml(false) +
-    '</details><textarea class="itx" id="iT" rows="5" spellcheck="false" placeholder="' +
+    '</p><textarea class="itx" id="iT" rows="5" spellcheck="false" placeholder="' +
     tx('Paste here') +
     '" aria-label="' +
     tx('An AI’s answer or a doneby file') +
@@ -237,6 +231,8 @@ export function openImport(text?: string, why?: 'refused' | 'empty') {
     tx('Open a file…') +
     '</button><button id="iClr" hidden>' +
     tx('Clear') +
+    '</button><button id="iTalk">' +
+    tx('Plan with AI') +
     '</button><input type="file" id="iF" accept=".json,.txt,.md,application/json,text/plain" hidden></div>' +
     '<div id="iOut" class="iOut" aria-live="polite"></div><div class="iActs" id="iActs"></div></div>'
   openSheet()
@@ -260,7 +256,7 @@ export function openImport(text?: string, why?: 'refused' | 'empty') {
     set('')
     ta.focus()
   }
-  bindSteps(box.querySelector<HTMLElement>('.iHow')!)
+  $('iTalk').onclick = openTalk
   set(typed)
   if (!typed) ta.focus()
 }
@@ -275,6 +271,7 @@ function check(text: string) {
   notes = []
   Object.assign(pick, { target: null, startNow: false, mods: false, days: false, settings: false })
   $('iClr').hidden = !text
+  $('iTalk').hidden = !!text
   $('iT').parentElement!.classList.toggle('ok', false)
   $('iOut').innerHTML = ''
   actions([])
@@ -790,7 +787,7 @@ function finish(target: Target | null, mode: 'update' | 'append' = 'update') {
   const p = target ? previewImport(f, { target, mode, startNow: pick.startNow }) : null
   const undo = applyImport(target ?? LIVE_DATE, p, mods, navigateDay)
   typed = ''
-  forgetCopied()
+  forgetTalk()
   redraw()
   closeSheet()
   undoToast(p ? tx('Plan imported') : tx('Activities saved'), () => {
