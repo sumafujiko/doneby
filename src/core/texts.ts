@@ -2615,6 +2615,16 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Apply changes': ['変更を反映', 'Änderungen anwenden'],
   'Plan updated': ['予定を更新しました', 'Plan aktualisiert'],
   'Type what changed first.': ['まず変更内容を入力してください。', 'Schreib zuerst, was sich geändert hat.'],
+  // Settings 5th tab
+  'Edit, Play, Inventory, Stats, Settings': [
+    '編集、実行、記録、統計、設定',
+    'Bearbeiten, Play, Verlauf, Statistik, Optionen',
+  ],
+  'Account & sync': ['アカウントと同期', 'Konto & Sync'],
+  'Plans & AI': ['プランとAI', 'Pläne & KI'],
+  'Profile & avatar': ['プロフィールとアイコン', 'Profil & Avatar'],
+  'Not signed in': ['未サインイン', 'Nicht angemeldet'],
+  'Back to Settings': ['設定に戻る', 'Zurück zu Optionen'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

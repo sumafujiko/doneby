@@ -19,8 +19,8 @@ export const newSettings = (): Settings => ({
   libV: 1,
 })
 
-/** Which of the four screens is up (features/screens). */
-export type Screen = 'edit' | 'play' | 'inventory' | 'stats'
+/** Which of the five screens is up (features/screens). */
+export type Screen = 'edit' | 'play' | 'inventory' | 'stats' | 'settings'
 export type EditTab = 'tree' | 'list'
 export type PlayTab = 'focus' | 'list'
 

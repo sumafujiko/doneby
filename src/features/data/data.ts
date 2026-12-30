@@ -25,6 +25,7 @@ import { PX_CHECK } from '../../fx/icons'
 import { downloadText, exportAll } from '../io/io'
 import { render } from '../render'
 import { curLang, tx } from '../settings/lang'
+import { openSettings } from '../settings/settings'
 import { closePopover } from '../sheets/popover'
 import { dataChanged, forgetAccount, hadAccount, inAccount } from '../sync/sync'
 import { localeTag } from '../../core/i18n'
@@ -35,8 +36,7 @@ type What = 'all' | 'dates' | 'activity' | 'coffee'
 type Tab = 'days' | 'activities' | 'tags' | 'all'
 const PAGE = 14
 
-let el: HTMLElement | null = null,
-  last: HTMLElement | null = null
+let el: HTMLElement | null = null
 const ui = {
   what: 'all' as What,
   from: '',
@@ -71,24 +71,24 @@ const nDays = (n: number) => tx(n === 1 ? '1 day' : '{n} days', { n })
 const nCups = (n: number) => tx(n === 1 ? '1 coffee' : '{n} coffees', { n })
 const join = (...p: (string | false | 0 | undefined)[]) => p.filter(Boolean).join(' · ')
 
+/** Open My data inside the Settings tab (nothing ever opens underneath the current screen). */
 export function openData(at: 'export' | 'look' = 'look') {
   closePopover(false)
-  last = document.activeElement as HTMLElement | null
-  if (!el) {
-    el = document.createElement('section')
-    el.id = 'mydata'
-    el.className = 'stats mydata'
-    el.setAttribute('role', 'dialog')
-    el.setAttribute('aria-modal', 'true')
-    document.body.appendChild(el)
+  openSettings(undefined, 'data', at)
+}
+
+/** Mount My data inline inside the Settings -> My data section. */
+export function mountData(host: HTMLElement, at: 'export' | 'look' = 'look') {
+  el = host
+  el.classList.add('mydata', 'mydataInline')
+  if (!el.dataset.bound) {
+    el.dataset.bound = '1'
     el.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return
-      // one step back: a question first, then the page
       if (ui.ask || ui.edit) {
         ui.ask = ui.edit = ''
         draw()
-        el!.querySelector<HTMLElement>('#mdX')!.focus()
-      } else close()
+      }
     })
     el.addEventListener('click', onClick)
     el.addEventListener('change', onChange)
@@ -99,23 +99,16 @@ export function openData(at: 'export' | 'look' = 'look') {
     ui.from = LIVE_DATE.slice(0, 8) + '01'
     ui.to = LIVE_DATE
   }
-  el.setAttribute('aria-label', tx('My data'))
-  el.hidden = false
-  document.documentElement.classList.add('statsOn')
   load()
-  void eventsReady.then(() => el && !el.hidden && load())
-  el.scrollTop = 0
-  el.querySelector<HTMLElement>('#mdX')!.focus()
-  if (at === 'look') return
-  el.querySelector<HTMLElement>('#mdSave')!.focus({ preventScroll: true })
+  void eventsReady.then(() => el === host && host.isConnected && load())
+  if (at === 'export') {
+    el.querySelector<HTMLElement>('#mdSave')?.scrollIntoView({ block: 'start' })
+  }
 }
-function close() {
-  if (!el) return
-  el.hidden = true
+
+export function unmountData() {
   ui.undo = null
-  document.documentElement.classList.remove('statsOn')
-  render()
-  last?.focus()
+  el = null
 }
 
 /** Read everything again and draw it. */
@@ -593,14 +586,8 @@ const allHTML = () =>
 
 function draw() {
   if (!el) return
-  const top = el.scrollTop,
-    none = !rows.length && !tags.length
+  const none = !rows.length && !tags.length
   el.innerHTML =
-    '<div class="stw"><header class="sth"><h2><span class="acc">//</span> ' +
-    esc(tx('My data')) +
-    '</h2><button type="button" id="mdX" class="stx" aria-label="' +
-    esc(tx('Close')) +
-    '">×</button></header>' +
     exportCard() +
     '<section class="scard" id="mdLook"><h3>' +
     esc(tx('look, tidy and delete')) +
@@ -625,7 +612,7 @@ function draw() {
           : ui.tab === 'tags'
             ? tagsHTML()
             : allHTML()) +
-    '</section></div>' +
+    '</section>' +
     (ui.undo
       ? '<div class="mdUndo" role="status" tabindex="-1"><span>' +
         esc(ui.undo.text) +
@@ -639,7 +626,6 @@ function draw() {
           : '') +
         '</div>'
       : '')
-  el.scrollTop = top
   el.querySelector<HTMLFormElement>('.mdEdit')?.addEventListener('submit', saveTag)
 }
 /** Draw, then go on where the finger or the keyboard was. */
@@ -701,7 +687,6 @@ function onClick(e: Event) {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button')
   if (!b) return
   const d = b.dataset
-  if (b.id === 'mdX') return close()
   if (d.what) {
     ui.what = d.what as What
     return drawTo('[data-what="' + d.what + '"]')

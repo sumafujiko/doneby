@@ -1,11 +1,11 @@
 /* The tab strip in the top bar, and what each screen (body[data-scr]) shows. */
 @layer look {
   .scrTabs {
-    --n: 4;
+    --n: 5;
     position: relative;
     display: grid;
-    grid-template-columns: repeat(var(--n), minmax(76px, 1fr));
-    flex: 0 1 460px;
+    grid-template-columns: repeat(var(--n), minmax(74px, 1fr));
+    flex: 0 1 540px;
     margin: 0 auto;
   }
   .scrTabs button {
@@ -187,6 +187,11 @@
       flex: 1;
       grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     }
+    .scrTabs button {
+      padding: 0 2px;
+      font-size: 11px;
+      letter-spacing: 0.3px;
+    }
   }
   #scrGhost {
     position: fixed;
@@ -207,6 +212,7 @@
   /* ----- what belongs where ----- */
   body[data-scr='stats'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   body[data-scr='inventory'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
+  body[data-scr='settings'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   body[data-scr='edit'][data-sub='list'] :is(#now, .playTools, #capS, #preWake),
   body[data-scr='play'][data-sub='focus'] :is(.planSec, .playTools),
   body[data-scr='play'][data-sub='list'] :is(#now, .playTools, .planDayBar, .planActs, #capS, #preWake),

@@ -1,12 +1,9 @@
-// The settings thinking-box popover, Reset Today confirmation, and the Markdown export of the day.
-import { backRow, bindBackRow, isBlack } from '../themes/backdrop'
-import { notifyLimit, notifyOn, toggleNotify } from '../now/notify'
-import { clockAttrs } from '../clock'
-import type { Day, Item, Settings } from '../../core/types'
+// Settings as a fifth tab (game-menu layout):
+// Desktop: vertical section rail on the left, content on the right.
+// Phone: vertical list of sections that swishes horizontally into each section.
+// My data lives directly inside the "My data" section (no full-screen overlay underneath).
+import { avatarSVG, effectiveAvatarId } from '../../core/avatars'
 import { GAPS, RESTS, STARTER } from '../../core/content'
-import { coffeeCsv, historyCsv } from '../../core/csv'
-import { listEvents } from '../../core/events'
-import { allDays } from '../../core/exchange'
 import { LANGS, type Lang } from '../../core/i18n'
 import { moduleIdOf, valueText } from '../../core/modules'
 import { D, DATE, fromTpl, gap, isRep, liveDay, project, restDef, title, viewDate } from '../../core/plan'
@@ -16,36 +13,42 @@ import { CITIES } from '../../core/sun'
 import { save, saveSet, switchViewDate } from '../../core/store'
 import { eur, hm } from '../../core/time'
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
-import { $, esc } from '../../core/util'
+import type { Day, Item, Settings } from '../../core/types'
+import { $, esc, q } from '../../core/util'
+import { effectiveRankTitle } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
+import { clockAttrs } from '../clock'
 import { coffeeCSV } from '../coffee/coffee'
-import {
-  copyPlanningPrompt,
-  copyTodayForAI,
-  downloadText,
-  exportAll,
-  exportToday,
-  openImport,
-} from '../io/io'
+import { mountData, unmountData } from '../data/data'
+import { copyPlanningPrompt, copyTodayForAI, openImport } from '../io/io'
 import { openModules } from '../modules/modules'
+import { notifyLimit, notifyOn, toggleNotify } from '../now/notify'
 import { openOnboarding } from '../onboarding/onboarding'
 import { openPlans } from '../plans/plans'
 import { drawTree, render } from '../render'
+import { setScreen } from '../screens/screens'
 import { openSetup } from '../setup/setup'
-import { bindSyncSection, syncSectionHTML } from '../sync/sync'
-import { closePopover, openPopover, repositionPopover, resolveAnchor, togglePopover } from '../sheets/popover'
-import { armClick, bindPressGroup, bindSheetTabs, chipRow, swatchRow } from '../sheets/sheet'
+import { closePopover, openPopover, resolveAnchor } from '../sheets/popover'
+import { armClick, bindPressGroup, chipRow, swatchRow } from '../sheets/sheet'
 import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'
-import { openThemes } from '../themes/themes'
-import { isUnlockAll, setUnlockAll } from '../xp/xp'
+import { bindSyncSection, onSyncChange, syncInfo, syncSectionHTML, warmSignIn } from '../sync/sync'
+import { backRow, bindBackRow, isBlack } from '../themes/backdrop'
+import { openCollection, openThemes } from '../themes/themes'
+import { currentXP, isUnlockAll, setUnlockAll } from '../xp/xp'
 import { curLang, t, tx } from './lang'
 import { applyTheme } from './theme'
 
-const byId = <T extends HTMLElement = HTMLElement>(root: ParentNode, id: string) =>
-  root.querySelector<T>('#' + id)
+export type SetSection = 'account' | 'look' | 'day' | 'plans' | 'data'
 
-// Local trilingual strings for Sync, CSV exports, and AI setup (keeps core/texts.ts untouched until job 4)
+const SECTIONS: readonly [SetSection, string][] = [
+  ['account', 'Account & sync'],
+  ['look', 'Look'],
+  ['day', 'Day'],
+  ['plans', 'Plans & AI'],
+  ['data', 'My data'],
+]
+
 const SET_L: Record<string, [string, string]> = {
   'Set up your AI': ['AIを一度だけ設定する', 'Deine KI einrichten'],
   'one-time guide for ChatGPT, Claude, Gemini or Other': [
@@ -53,13 +56,6 @@ const SET_L: Record<string, [string, string]> = {
     'Einmalige Anleitung für ChatGPT, Claude, Gemini oder andere',
   ],
   Sync: ['同期', 'Sync'],
-  'Export history (CSV)': ['履歴をCSVで書き出す', 'Verlauf exportieren (CSV)'],
-  'Excel-ready, UTF-8 with Japanese support': [
-    'Excel対応・日本語も文字化けしないUTF-8',
-    'Excel-fertig, UTF-8 inkl. Japanisch',
-  ],
-  'Export coffee (CSV)': ['コーヒー記録をCSVで書き出す', 'Kaffee-Log exportieren (CSV)'],
-  'all logged cups, cafés and spend': ['記録した杯数・カフェ・金額すべて', 'alle Tassen, Cafés und Ausgaben'],
 }
 function sl(en: string): string {
   const lang = curLang()
@@ -68,7 +64,20 @@ function sl(en: string): string {
   return en
 }
 
-/** Replace today's live day while preserving coffee, notes, and brief. Another day on screen makes way for today. */
+let el: HTMLElement | null = null
+let activeSection: SetSection = 'look'
+/** On phones (<720px), null shows the vertical menu list; a section ID shows that section's detail pane. */
+let phoneSection: SetSection | null = null
+let pendingDataFocus: 'export' | 'look' = 'look'
+let slideDir: -1 | 0 | 1 = 0
+let syncBound = false
+
+const byId = <T extends HTMLElement = HTMLElement>(root: ParentNode, id: string) =>
+  root.querySelector<T>('#' + id)
+
+const isPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 719px)').matches
+
+/** Replace today's live day while preserving coffee, notes, and brief. */
 function replaceToday(items?: Item[]) {
   if (S.drafting || viewDate() !== DATE) switchViewDate(DATE)
   const d = D(),
@@ -83,12 +92,9 @@ function replaceToday(items?: Item[]) {
   save()
   S.pendingRender = true
   closePopover(false)
+  render()
 }
 
-/**
- * Put today back to its start: an empty plan (the saved day can be loaded from there),
- * not started, nothing ticked. Coffee and notes stay; past days, the log, modules and saved plans are untouched.
- */
 function resetToday() {
   replaceToday()
 }
@@ -122,22 +128,10 @@ export function openReset(anchor?: HTMLElement | Event | null) {
   }
 }
 
-type SetTab = 'look' | 'day' | 'plans' | 'data'
-const TABS: [SetTab, string][] = [
-  ['look', 'Look'],
-  ['day', 'Day'],
-  ['plans', 'Plans'],
-  ['data', 'Data & help'],
-]
-/** The section last looked at: Settings opens on it again. */
-let lastTab: SetTab = 'look'
-
 const lab = (text: string, more = '') =>
   '<div class="lab">' + esc(text) + (more ? ' <small>· ' + esc(more) + '</small>' : '') + '</div>'
-/** An on/off row. */
 const toggle = (id: string, on: boolean, text: string) =>
   '<button type="button" id="' + id + '" aria-pressed="' + on + '">' + esc(text) + '<i></i></button>'
-/** A button that does something, with a line under it saying what. */
 const act = (id: string, text: string, what = '') =>
   '<button type="button" id="' +
   id +
@@ -145,6 +139,38 @@ const act = (id: string, text: string, what = '') =>
   esc(text) +
   (what ? '<small>' + esc(what) + '</small>' : '') +
   '</button>'
+
+function accountHTML() {
+  const { user } = syncInfo()
+  const xp = currentXP()
+  const rTitle = effectiveRankTitle(S.set.rankTitle, xp.level, isUnlockAll())
+  const avId = effectiveAvatarId(S.set.avatar, xp.level, isUnlockAll())
+  const avArt = avId
+    ? '<span class="setAv avFill">' + avatarSVG(avId) + '</span>'
+    : user?.photo
+      ? '<span class="setAv avFill"><img src="' +
+        esc(user.photo) +
+        '" alt="" referrerpolicy="no-referrer"/></span>'
+      : '<span class="setAv">' + esc((user?.label || 'D').slice(0, 1).toUpperCase()) + '</span>'
+  return (
+    '<div class="setProf">' +
+    avArt +
+    '<div class="setProfInfo"><b>' +
+    esc(user ? user.label : tx('Not signed in')) +
+    '</b><small>LV ' +
+    xp.level +
+    ' · ' +
+    esc(tx(rTitle)) +
+    ' · ' +
+    xp.xp +
+    ' XP</small></div>' +
+    '<button type="button" class="setProfBtn" id="mCol">' +
+    esc(tx('Profile & avatar')) +
+    '</button></div>' +
+    lab(sl('Sync')) +
+    syncSectionHTML()
+  )
+}
 
 function lookHTML() {
   return (
@@ -251,19 +277,10 @@ function plansHTML(d: Day) {
   )
 }
 
-function dataHTML() {
+function dataSectionHTML() {
   return (
-    lab(sl('Sync')) +
-    syncSectionHTML() +
-    '<div class="opts">' +
-    act(
-      'mExp',
-      tx('Export everything'),
-      tx('a backup of every day, your activities and settings: import it to get all of it back'),
-    ) +
-    act('mDay', tx('Export today'), tx('only today, as one file you can import again')) +
-    act('mHistCsv', sl('Export history (CSV)'), sl('Excel-ready, UTF-8 with Japanese support')) +
-    act('mCofCsv', sl('Export coffee (CSV)'), sl('all logged cups, cafés and spend')) +
+    '<div id="setDataHost"></div>' +
+    '<div class="opts setExtraActs">' +
     act('mAI', tx('Copy today for an AI'), tx('to talk about how it went')) +
     act('mMd', tx('Copy today as text')) +
     ((S.set.widgets || {}).coffee === true ? act('mCsv', tx('Copy the coffee log')) : '') +
@@ -280,359 +297,451 @@ function dataHTML() {
   )
 }
 
-/** Settings in four short sections, one on screen at a time. */
-function settingsHTML(d: Day) {
-  const panel: Record<SetTab, string> = {
-    look: lookHTML(),
-    day: dayHTML(),
-    plans: plansHTML(d),
-    data: dataHTML(),
+function sectionBodyHTML(sec: SetSection, d: Day): string {
+  if (sec === 'account') return accountHTML()
+  if (sec === 'look') return lookHTML()
+  if (sec === 'day') return dayHTML()
+  if (sec === 'plans') return plansHTML(d)
+  return dataSectionHTML()
+}
+
+function sectionHint(sec: SetSection): string {
+  if (sec === 'account') {
+    const { user, status } = syncInfo()
+    return user ? user.label + (status ? ' · ' + status : '') : tx('Not signed in')
   }
-  return (
-    '<div class="addtabs tabs4" role="tablist" aria-label="' +
-    esc(t('settingsTitle')) +
-    '">' +
-    TABS.map(
-      ([id, name]) =>
-        '<button type="button" role="tab" id="st-' +
-        id +
-        '" data-tab="' +
-        id +
-        '" aria-controls="sp-' +
-        id +
-        '" aria-selected="' +
-        (id === lastTab) +
-        '" tabindex="' +
-        (id === lastTab ? 0 : -1) +
-        '">' +
-        esc(tx(name)) +
-        '</button>',
-    ).join('') +
-    '</div>' +
-    TABS.map(
-      ([id]) =>
-        '<div class="addpanel" role="tabpanel" id="sp-' +
-        id +
-        '" aria-labelledby="st-' +
-        id +
-        '"' +
-        (id === lastTab ? '' : ' hidden') +
-        '>' +
-        panel[id] +
-        '</div>',
-    ).join('')
+  if (sec === 'look') return LANGS.find(l => l.id === curLang())?.label || curLang()
+  if (sec === 'day') return (S.set.wakeTime || '07:00') + ' → ' + (S.set.bedtime || '23:00')
+  if (sec === 'plans') return tx('My activities')
+  return tx('My data')
+}
+
+function animatePane(pane: HTMLElement | null, dir: -1 | 0 | 1) {
+  if (!pane || !dir || S.RM) return
+  pane.animate(
+    [
+      { transform: `translateX(${dir > 0 ? 28 : -28}px)`, opacity: 0.45 },
+      { transform: 'translateX(0)', opacity: 1 },
+    ],
+    { duration: 150, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
   )
 }
 
-function bindSettingsPrefs(pop: HTMLElement, d: Day, anchor: HTMLElement | null) {
-  const get = <T extends HTMLElement = HTMLElement>(id: string) => byId<T>(pop, id)!
+function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
+  if (sec === 'account') {
+    if (!syncInfo().user) warmSignIn()
+    bindSyncSection(root)
+    const col = byId(root, 'mCol')
+    if (col) col.onclick = () => openCollection(col)
+    return
+  }
 
-  pop.querySelectorAll<HTMLElement>('#ln button').forEach(
-    b =>
-      (b.onclick = () => {
-        S.set.lang = b.dataset.v as Lang
+  if (sec === 'look') {
+    root.querySelectorAll<HTMLElement>('#ln button').forEach(
+      b =>
+        (b.onclick = () => {
+          S.set.lang = b.dataset.v as Lang
+          applyTheme()
+          saveSet()
+          S.rowCache.clear()
+          render()
+          draw()
+        }),
+    )
+    bindPressGroup(
+      '#sw button',
+      b => {
+        S.set.theme = b.dataset.t!
         applyTheme()
         saveSet()
-        S.pendingRender = true
+      },
+      root,
+    )
+    bindBackRow('bk', root)
+    bindPressGroup(
+      '#mo button',
+      b => {
+        S.set.motion = b.dataset.v as Settings['motion']
+        applyTheme()
+        saveSet()
+      },
+      root,
+    )
+    bindPressGroup(
+      '#as button',
+      b => {
+        S.set.autoSide = autoSideId(b.dataset.v) as AutoSide
+        saveSet()
         S.rowCache.clear()
+        drawTree()
         render()
-        openSettingsForce(anchor)
-      }),
-  )
-  bindPressGroup(
-    '#sw button',
-    b => {
-      S.set.theme = b.dataset.t!
-      applyTheme()
-      saveSet()
-    },
-    pop,
-  )
-  bindBackRow('bk', pop)
-  bindPressGroup(
-    '#mo button',
-    b => {
-      S.set.motion = b.dataset.v as Settings['motion']
-      applyTheme()
-      saveSet()
-    },
-    pop,
-  )
-  bindPressGroup(
-    '#as button',
-    b => {
-      S.set.autoSide = autoSideId(b.dataset.v) as AutoSide
-      saveSet()
-      S.rowCache.clear()
-      S.pendingRender = true
-      drawTree()
-      render()
-    },
-    pop,
-  )
-  bindPressGroup(
-    '#sc button',
-    b => {
-      S.set.scheme = b.dataset.v as Settings['scheme']
-      if (isBlack() && S.set.scheme !== 'dark') delete S.set.playBg
-      applyTheme()
-      saveSet()
-    },
-    pop,
-  )
-  const tg = (id: string, k: 'coffee' | 'links') => {
-    const btn = get(id)
-    btn.onclick = () => {
-      S.set.widgets = Object.assign({ coffee: false, links: true }, S.set.widgets)
-      S.set.widgets[k] = !S.set.widgets[k]
-      btn.setAttribute('aria-pressed', String(S.set.widgets[k]))
-      applyTheme()
-      saveSet()
-      S.pendingRender = true
-      $('now').dataset.key = ''
-    }
+      },
+      root,
+    )
+    bindPressGroup(
+      '#sc button',
+      b => {
+        S.set.scheme = b.dataset.v as Settings['scheme']
+        if (isBlack() && S.set.scheme !== 'dark') delete S.set.playBg
+        applyTheme()
+        saveSet()
+      },
+      root,
+    )
+    const mt = byId(root, 'mThemes')
+    if (mt) mt.onclick = () => openThemes(undefined, mt)
+    return
   }
-  tg('wC', 'coffee')
-  get('wNt').dataset.notify = ''
-  get('wNt').onclick = () => void toggleNotify()
-  tg('wL', 'links')
-  bindPressGroup(
-    '#gG button',
-    b => {
-      d.gap = +b.dataset.v!
-      d.items.forEach(i => delete i.gb)
-      save()
-      S.pendingRender = true
-      render()
-    },
-    pop,
-  )
-  bindPressGroup(
-    '#gR button',
-    b => {
-      S.set.rest = +b.dataset.v!
-      saveSet()
-      S.rowCache.clear()
-      S.pendingRender = true
-    },
-    pop,
-  )
-  get<HTMLSelectElement>('sCity').onchange = e => {
-    const v = (e.target as HTMLSelectElement).value
-    if (v) S.set.city = v
-    else delete S.set.city
-    saveSet()
-    S.rowCache.clear()
-    S.pendingRender = true
-  }
-  const wN = get('wN')
-  wN.onclick = () => {
-    S.set.sky = S.set.sky === false
-    wN.setAttribute('aria-pressed', String(S.set.sky))
-    saveSet()
-    S.rowCache.clear()
-    S.pendingRender = true
-  }
-  const sWake = get<HTMLInputElement>('sWake')
-  sWake.onchange = () => {
-    const v = sWake.value
-    if (v) S.set.wakeTime = v
-    else delete S.set.wakeTime
-    saveSet()
-    S.pendingRender = true
-  }
-  const sBed = get<HTMLInputElement>('sBed')
-  sBed.onchange = () => {
-    const v = sBed.value
-    if (v) S.set.bedtime = v
-    else delete S.set.bedtime
-    saveSet()
-    S.pendingRender = true
-  }
-  const wW = get('wW')
-  wW.onclick = () => {
-    S.set.wake = S.set.wake === false
-    wW.setAttribute('aria-pressed', String(S.set.wake))
-    saveSet()
-    S.pendingRender = true
-  }
-  const wD = get('wD')
-  wD.onclick = () => {
-    S.set.dev = !S.set.dev
-    wD.setAttribute('aria-pressed', String(S.set.dev))
-    saveSet()
-    S.rowCache.clear()
-    S.pendingRender = true
-  }
-  const wU = get('wU')
-  wU.onclick = () => {
-    const next = !isUnlockAll()
-    setUnlockAll(next)
-    wU.setAttribute('aria-pressed', String(next))
-    applyTheme()
-    syncCapSprites()
-    S.rowCache.clear()
-    S.pendingRender = true
-    renderCaps(project().end)
-    drawTree()
-  }
-}
 
-function saveTodayAsDefault(btn: HTMLElement) {
-  const d = liveDay()
-  S.set.day = d.items
-    .filter(i => i.status !== 'dropped' && !i.draft)
-    .map(i => itemToTemplate({ ...i, t: title(i) }, undefined, d.date))
-  saveSet()
-  btn.innerHTML = esc(tx('Saved as my usual day')) + ' ' + PX_CHECK
-}
-
-function loadFreshStarter() {
-  replaceToday(fromTpl(STARTER))
-}
-
-function bindSettingsActions(pop: HTMLElement, d: Day, anchor: HTMLElement | null) {
-  const get = <T extends HTMLElement = HTMLElement>(id: string) => byId<T>(pop, id)
-
-  const bk = get('mBack')
-  if (bk)
-    bk.onclick = () => {
-      delete d.startedAt
-      delete d.plannedEnd
-      delete d.mode
-      d.items.forEach(i => {
-        if (i.status === 'todo') i.startAt = null
-      })
-      stopTimer()
-      save()
-      S.pendingRender = true
-      closePopover(true)
-    }
-  armClick(get('mReset')!, tx('Tap again to reset today'), resetToday)
-  const mSave = get('mSave')!
-  mSave.onclick = () => saveTodayAsDefault(mSave)
-  armClick(get('mStarter')!, tx('Tap again: this replaces today'), loadFreshStarter)
-  const mExp = get('mExp')!
-  mExp.onclick = async () => {
-    if (await exportAll()) mExp.innerHTML = esc(tx('Exported')) + ' ' + PX_CHECK
-  }
-  const mDay = get('mDay')!
-  mDay.onclick = async () => {
-    if (await exportToday()) mDay.innerHTML = esc(tx('Exported')) + ' ' + PX_CHECK
-  }
-  const mAI = get('mAI')!
-  mAI.onclick = () => copyTodayForAI(mAI)
-  const mAsk = get('mAsk')!
-  mAsk.onclick = () => copyPlanningPrompt(mAsk)
-  const mSetup = get('mSetup')
-  if (mSetup)
-    mSetup.onclick = () => {
-      closePopover(false)
-      openSetup()
-    }
-  const mHistCsv = get('mHistCsv')
-  if (mHistCsv)
-    mHistCsv.onclick = async () => {
-      const evs = await listEvents()
-      if (
-        await downloadText(
-          'doneby-history-' + DATE + '.csv',
-          historyCsv(allDays(), evs),
-          'text/csv;charset=utf-8',
-        )
-      )
-        mHistCsv.innerHTML = esc(tx('Exported')) + ' ' + PX_CHECK
-    }
-  const mCofCsv = get('mCofCsv')
-  if (mCofCsv)
-    mCofCsv.onclick = async () => {
-      const evs = await listEvents()
-      if (
-        await downloadText(
-          'doneby-coffee-' + DATE + '.csv',
-          coffeeCsv(allDays(), evs),
-          'text/csv;charset=utf-8',
-        )
-      )
-        mCofCsv.innerHTML = esc(tx('Exported')) + ' ' + PX_CHECK
-    }
-  bindSyncSection(pop)
-  get('mImp')!.onclick = () => {
-    closePopover(false)
-    openImport()
-  }
-  get('mMods')!.onclick = () => {
-    closePopover(false)
-    openModules()
-  }
-  get('mPlans')!.onclick = () => {
-    closePopover(false)
-    openPlans()
-  }
-  get('mTour')!.onclick = () => {
-    closePopover(false)
-    openOnboarding({ replay: true })
-  }
-  get('mThemes')!.onclick = () => openThemes(() => openSettingsForce(anchor), anchor)
-  const mMd = get('mMd')!
-  mMd.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(md())
-      mMd.textContent = tx('Copied')
-    } catch (e) {}
-  }
-  const mCsv = get('mCsv')
-  if (mCsv)
-    mCsv.onclick = async () => {
-      const csv = await coffeeCSV()
-      if (S.dl) {
-        try {
-          await S.dl.save({ filename: 'coffee log.csv', data: csv })
-          return
-        } catch (e) {}
+  if (sec === 'day') {
+    const get = <T extends HTMLElement = HTMLElement>(id: string) => byId<T>(root, id)!
+    const tg = (id: string, k: 'coffee' | 'links') => {
+      const btn = get(id)
+      btn.onclick = () => {
+        S.set.widgets = Object.assign({ coffee: false, links: true }, S.set.widgets)
+        S.set.widgets[k] = !S.set.widgets[k]
+        btn.setAttribute('aria-pressed', String(S.set.widgets[k]))
+        applyTheme()
+        saveSet()
+        $('now').dataset.key = ''
       }
-      try {
-        await navigator.clipboard.writeText(csv)
-        mCsv.textContent = tx('Copied')
-      } catch (e) {}
     }
-}
+    tg('wC', 'coffee')
+    get('wNt').dataset.notify = ''
+    get('wNt').onclick = () => void toggleNotify()
+    tg('wL', 'links')
+    bindPressGroup(
+      '#gG button',
+      b => {
+        d.gap = +b.dataset.v!
+        d.items.forEach(i => delete i.gb)
+        save()
+        render()
+      },
+      root,
+    )
+    bindPressGroup(
+      '#gR button',
+      b => {
+        S.set.rest = +b.dataset.v!
+        saveSet()
+        S.rowCache.clear()
+      },
+      root,
+    )
+    get<HTMLSelectElement>('sCity').onchange = e => {
+      const v = (e.target as HTMLSelectElement).value
+      if (v) S.set.city = v
+      else delete S.set.city
+      saveSet()
+      S.rowCache.clear()
+    }
+    const wN = get('wN')
+    wN.onclick = () => {
+      S.set.sky = S.set.sky === false
+      wN.setAttribute('aria-pressed', String(S.set.sky))
+      saveSet()
+      S.rowCache.clear()
+    }
+    const sWake = get<HTMLInputElement>('sWake')
+    sWake.onchange = () => {
+      if (sWake.value) S.set.wakeTime = sWake.value
+      else delete S.set.wakeTime
+      saveSet()
+    }
+    const sBed = get<HTMLInputElement>('sBed')
+    sBed.onchange = () => {
+      if (sBed.value) S.set.bedtime = sBed.value
+      else delete S.set.bedtime
+      saveSet()
+    }
+    const wW = get('wW')
+    wW.onclick = () => {
+      S.set.wake = S.set.wake === false
+      wW.setAttribute('aria-pressed', String(S.set.wake))
+      saveSet()
+    }
+    return
+  }
 
-function settingsPopoverOpts(d: Day) {
-  return {
-    id: 'settings',
-    label: t('settingsTitle'),
-    width: 380,
-    maxHeight: 620,
-    className: 'tpop-settings',
-    html: settingsHTML(d),
+  if (sec === 'plans') {
+    const bk = byId(root, 'mBack')
+    if (bk)
+      bk.onclick = () => {
+        delete d.startedAt
+        delete d.plannedEnd
+        delete d.mode
+        d.items.forEach(i => {
+          if (i.status === 'todo') i.startAt = null
+        })
+        stopTimer()
+        save()
+        render()
+        draw()
+      }
+    const mReset = byId(root, 'mReset')
+    if (mReset) armClick(mReset, tx('Tap again to reset today'), resetToday)
+    const mSave = byId(root, 'mSave')
+    if (mSave)
+      mSave.onclick = () => {
+        const ld = liveDay()
+        S.set.day = ld.items
+          .filter(i => i.status !== 'dropped' && !i.draft)
+          .map(i => itemToTemplate({ ...i, t: title(i) }, undefined, ld.date))
+        saveSet()
+        mSave.innerHTML = esc(tx('Saved as my usual day')) + ' ' + PX_CHECK
+      }
+    const mAsk = byId(root, 'mAsk')
+    if (mAsk) mAsk.onclick = () => copyPlanningPrompt(mAsk)
+    const mSetup = byId(root, 'mSetup')
+    if (mSetup) mSetup.onclick = () => openSetup()
+    const mImp = byId(root, 'mImp')
+    if (mImp) mImp.onclick = () => openImport()
+    const mMods = byId(root, 'mMods')
+    if (mMods) mMods.onclick = () => openModules()
+    const mPlans = byId(root, 'mPlans')
+    if (mPlans) mPlans.onclick = () => openPlans()
+    return
+  }
+
+  if (sec === 'data') {
+    const host = byId(root, 'setDataHost')
+    if (host) mountData(host, pendingDataFocus)
+    pendingDataFocus = 'look'
+    const mAI = byId(root, 'mAI')
+    if (mAI) mAI.onclick = () => copyTodayForAI(mAI)
+    const mMd = byId(root, 'mMd')
+    if (mMd)
+      mMd.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(md())
+          mMd.textContent = tx('Copied')
+        } catch {}
+      }
+    const mCsv = byId(root, 'mCsv')
+    if (mCsv)
+      mCsv.onclick = async () => {
+        const csv = await coffeeCSV()
+        if (S.dl) {
+          try {
+            await S.dl.save({ filename: 'coffee log.csv', data: csv })
+            return
+          } catch {}
+        }
+        try {
+          await navigator.clipboard.writeText(csv)
+          mCsv.textContent = tx('Copied')
+        } catch {}
+      }
+    const mTour = byId(root, 'mTour')
+    if (mTour) mTour.onclick = () => openOnboarding({ replay: true })
+    const wD = byId(root, 'wD')
+    if (wD)
+      wD.onclick = () => {
+        S.set.dev = !S.set.dev
+        wD.setAttribute('aria-pressed', String(S.set.dev))
+        saveSet()
+        S.rowCache.clear()
+      }
+    const wU = byId(root, 'wU')
+    if (wU)
+      wU.onclick = () => {
+        const next = !isUnlockAll()
+        setUnlockAll(next)
+        wU.setAttribute('aria-pressed', String(next))
+        applyTheme()
+        syncCapSprites()
+        S.rowCache.clear()
+        renderCaps(project().end)
+        drawTree()
+      }
+    const mStarter = byId(root, 'mStarter')
+    if (mStarter)
+      armClick(mStarter, tx('Tap again: this replaces today'), () => replaceToday(fromTpl(STARTER)))
   }
 }
 
-function mountSettings(pop: HTMLElement, d: Day, anchor: HTMLElement | null) {
-  bindSettingsPrefs(pop, d, anchor)
-  bindSettingsActions(pop, d, anchor)
-  bindSheetTabs<SetTab>(tab => {
-    lastTab = tab
-    pop.scrollTop = 0
-  }, pop)
-  repositionPopover()
+function draw() {
+  if (!el || el.hidden) return
+  unmountData()
+  const d = D()
+  const phone = isPhone()
+  const dir = slideDir
+  slideDir = 0
+
+  if (phone && phoneSection === null) {
+    el.innerHTML =
+      '<div class="setWrap setPhoneMenu">' +
+      '<header class="setHead"><h2><span class="acc">//</span> ' +
+      esc(tx('Settings')) +
+      '</h2></header>' +
+      '<nav class="setMenuList" aria-label="' +
+      esc(tx('Settings')) +
+      '">' +
+      SECTIONS.map(
+        ([id, label]) =>
+          '<button type="button" class="setMenuItem" data-sec="' +
+          id +
+          '"><span><b>' +
+          esc(tx(label)) +
+          '</b><small>' +
+          esc(sectionHint(id)) +
+          '</small></span><i aria-hidden="true">›</i></button>',
+      ).join('') +
+      '</nav></div>'
+
+    el.querySelectorAll<HTMLButtonElement>('[data-sec]').forEach(btn => {
+      btn.onclick = () => {
+        const sec = btn.dataset.sec as SetSection
+        activeSection = sec
+        phoneSection = sec
+        slideDir = 1
+        draw()
+        window.scrollTo({ top: 0, behavior: 'auto' })
+      }
+    })
+    animatePane(el.querySelector<HTMLElement>('.setPhoneMenu'), dir)
+    return
+  }
+
+  const curSec = phone ? phoneSection! : activeSection
+  const curLabel = SECTIONS.find(s => s[0] === curSec)?.[1] || 'Settings'
+
+  if (phone) {
+    el.innerHTML =
+      '<div class="setWrap setPhoneDetail">' +
+      '<header class="setDetHead">' +
+      '<button type="button" class="setBackBtn" id="setBackBtn">‹ ' +
+      esc(tx('Back to Settings')) +
+      '</button>' +
+      '<h2>' +
+      esc(tx(curLabel)) +
+      '</h2>' +
+      '</header>' +
+      '<div class="setPane" id="setPane">' +
+      sectionBodyHTML(curSec, d) +
+      '</div></div>'
+
+    const back = byId(el, 'setBackBtn')
+    if (back)
+      back.onclick = () => {
+        phoneSection = null
+        slideDir = -1
+        draw()
+        window.scrollTo({ top: 0, behavior: 'auto' })
+      }
+    const pane = byId(el, 'setPane')!
+    bindSectionContent(pane, curSec, d)
+    animatePane(el.querySelector<HTMLElement>('.setPhoneDetail'), dir)
+    return
+  }
+
+  // Desktop: game settings menu — vertical rail on the left, content on the right.
+  el.innerHTML =
+    '<div class="setWrap setDesk">' +
+    '<aside class="setRail" aria-label="' +
+    esc(tx('Settings')) +
+    '">' +
+    '<h2><span class="acc">//</span> ' +
+    esc(tx('Settings')) +
+    '</h2>' +
+    '<div class="setNavList" role="tablist" aria-orientation="vertical">' +
+    SECTIONS.map(
+      ([id, label]) =>
+        '<button type="button" role="tab" data-sec="' +
+        id +
+        '" aria-selected="' +
+        (id === curSec) +
+        '">' +
+        esc(tx(label)) +
+        '</button>',
+    ).join('') +
+    '</div></aside>' +
+    '<div class="setStage">' +
+    '<header class="setStageHead"><h3>' +
+    esc(tx(curLabel)) +
+    '</h3></header>' +
+    '<div class="setPane" id="setPane">' +
+    sectionBodyHTML(curSec, d) +
+    '</div></div></div>'
+
+  const order = SECTIONS.map(s => s[0])
+  el.querySelectorAll<HTMLButtonElement>('[data-sec]').forEach(btn => {
+    btn.onclick = () => {
+      const next = btn.dataset.sec as SetSection
+      if (next === activeSection) return
+      slideDir = order.indexOf(next) > order.indexOf(activeSection) ? 1 : -1
+      activeSection = next
+      draw()
+    }
+  })
+  const pane = byId(el, 'setPane')!
+  bindSectionContent(pane, curSec, d)
+  animatePane(pane, dir)
 }
 
-function openSettingsForce(anchor?: HTMLElement | Event | null) {
-  const d = D()
-  const target = resolveAnchor(anchor, 'menuBtn')
-  mountSettings(openPopover(target, settingsPopoverOpts(d)), d, target)
+/** Mount & show the Settings screen (called by features/screens when Settings tab is active). */
+export function showSettings() {
+  if (!el) {
+    el = document.createElement('section')
+    el.id = 'settingsScreen'
+    el.className = 'setScr'
+    el.setAttribute('aria-label', t('settingsTitle'))
+    q('main').prepend(el)
+    let rt = 0
+    addEventListener('resize', () => {
+      clearTimeout(rt)
+      rt = setTimeout(() => el && !el.hidden && draw(), 140)
+    })
+  }
+  if (!syncBound) {
+    syncBound = true
+    onSyncChange(() => {
+      if (
+        el &&
+        !el.hidden &&
+        (isPhone() ? phoneSection === 'account' || phoneSection === null : activeSection === 'account')
+      ) {
+        draw()
+      }
+    })
+  }
+  const wasHidden = el.hidden
+  el.hidden = false
+  if (wasHidden || !el.innerHTML) draw()
 }
 
-/** Open Settings, on the section last looked at unless `tab` names one. */
-export function openSettings(anchor?: HTMLElement | Event | null, tab?: SetTab) {
-  if (tab) lastTab = tab
-  const d = D()
-  const target = resolveAnchor(anchor, 'menuBtn')
-  const pop = togglePopover(target, settingsPopoverOpts(d))
-  if (!pop) return
-  mountSettings(pop, d, target)
+export function hideSettings() {
+  if (el && !el.hidden) {
+    el.hidden = true
+    unmountData()
+  }
+  phoneSection = null
+}
+
+/** Jump straight to the Settings tab, optionally focusing a specific section (e.g. avatar tap -> 'account'). */
+export function openSettings(
+  _anchor?: HTMLElement | Event | null,
+  section?: SetSection,
+  dataFocus: 'export' | 'look' = 'look',
+) {
+  closePopover(false)
+  if (section) {
+    activeSection = section
+    phoneSection = section
+    slideDir = 1
+  } else {
+    phoneSection = null
+    slideDir = 0
+  }
+  pendingDataFocus = dataFocus
+  if (S.screen === 'settings') {
+    draw()
+    window.scrollTo({ top: 0, behavior: S.RM ? 'auto' : 'smooth' })
+    return
+  }
+  setScreen('settings')
+  if (el && !el.hidden) draw()
 }
 
 const vt = (i: Item) => (valueText(i) ? ' [' + valueText(i) + ']' : '')

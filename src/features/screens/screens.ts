@@ -11,17 +11,18 @@ import { render } from '../render'
 import { tx } from '../settings/lang'
 import { closePopover } from '../sheets/popover'
 import { hideStats, showStats } from '../stats/stats'
+import { hideSettings, showSettings } from '../settings/settings'
 import { isOverlayOpen } from '../spine/dayNav'
 import { asElement } from '../spine/dom'
 import { exitDraft, openPlayPick, todayHasPlan } from '../spine/draft'
 import { goToToday } from '../spine/scale'
 
-export const SCREENS: readonly Screen[] = ['edit', 'play', 'inventory', 'stats']
+export const SCREENS: readonly Screen[] = ['edit', 'play', 'inventory', 'stats', 'settings']
 export interface ViewStop {
   scr: Screen
   sub?: EditTab | PlayTab
 }
-/** Ordered 6-view sequence stepped through by Q/E, L1/R1, and swipe. */
+/** Ordered 7-view sequence stepped through by Q/E, L1/R1, and swipe. */
 export const VIEWS: readonly ViewStop[] = [
   { scr: 'edit', sub: 'tree' },
   { scr: 'edit', sub: 'list' },
@@ -29,12 +30,14 @@ export const VIEWS: readonly ViewStop[] = [
   { scr: 'play', sub: 'list' },
   { scr: 'inventory' },
   { scr: 'stats' },
+  { scr: 'settings' },
 ]
 const NAMES: Record<Screen, string> = {
   edit: 'Edit',
   play: 'Play',
   inventory: 'Inventory',
   stats: 'Stats',
+  settings: 'Settings',
 }
 const slab = () => [$('hero'), document.querySelector<HTMLElement>('main')!]
 const at = () => Math.max(0, SCREENS.indexOf(S.screen || 'play'))
@@ -42,7 +45,9 @@ const viewAt = () => {
   const scr = S.screen || 'play'
   if (scr === 'edit') return S.editTab === 'list' ? 1 : 0
   if (scr === 'play') return S.playTab === 'list' ? 3 : 2
-  return scr === 'inventory' ? 4 : 5
+  if (scr === 'inventory') return 4
+  if (scr === 'stats') return 5
+  return 6
 }
 const viewLabel = (v: ViewStop) => {
   const base = tx(NAMES[v.scr])
@@ -150,7 +155,7 @@ export function paintScreen() {
     const name = tx(NAMES[t.dataset.s as Screen])
     if (t.textContent !== name) t.textContent = name
   })
-  $('scrTabs').setAttribute('aria-label', tx('Edit, Play, Inventory, Stats'))
+  $('scrTabs').setAttribute('aria-label', tx('Edit, Play, Inventory, Stats, Settings'))
   ink(at())
   const inkEl = document.getElementById('scrInk')
   if (inkEl) {
@@ -163,6 +168,8 @@ export function paintScreen() {
   else hideInventory()
   if (scr === 'stats' && !S.preview) showStats()
   else hideStats()
+  if (scr === 'settings' && !S.preview) showSettings()
+  else hideSettings()
 }
 const ink = (n: number) => $('scrTabs').style.setProperty('--tab', String(n))
 
@@ -176,7 +183,7 @@ function swap(to: Screen) {
     if (!isViewingToday()) goToToday()
   }
   render()
-  if (to === 'play' || to === 'stats' || to === 'inventory') scrollTo(0, 0)
+  if (to === 'play' || to === 'stats' || to === 'inventory' || to === 'settings') scrollTo(0, 0)
   if (isListTab()) scrollTo(0, listY)
   syncBack()
 }

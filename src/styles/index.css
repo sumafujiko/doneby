@@ -40,6 +40,7 @@
 @import '../features/list/list.css';
 @import '../features/inventory/inventory.css';
 @import '../features/stats/stats.css';
+@import '../features/settings/settings.css';
 @import '../features/data/data.css';
 @import '../features/xp/xp.css';
 @import '../features/io/io.css';

@@ -1,0 +1,296 @@
+/* Settings 5th tab: game-menu two-column layout on desktop, clean vertical swish list on phones. */
+@layer look {
+  .setScr {
+    color: var(--ink);
+  }
+  .setScr[hidden] {
+    display: none;
+  }
+  .setWrap {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 18px 0 48px;
+  }
+
+  /* Desktop: vertical section rail on the left, active section on the right */
+  .setDesk {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .setRail {
+    position: sticky;
+    top: calc(var(--toph, 58px) + 14px);
+    display: grid;
+    gap: 12px;
+  }
+  .setRail h2,
+  .setHead h2 {
+    margin: 0;
+    font:
+      700 14px 'Space Mono',
+      monospace;
+  }
+  .setRail .acc,
+  .setHead .acc {
+    color: var(--acc);
+  }
+  .setNavList {
+    display: grid;
+    gap: 2px;
+    border-left: 1px solid var(--line);
+  }
+  .setNavList button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    background: none;
+    border: 0;
+    color: var(--mut);
+    font:
+      700 13px/1.2 'Space Mono',
+      monospace;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      color 0.12s,
+      background-color 0.12s;
+  }
+  .setNavList button:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+  .setNavList button[aria-selected='true'] {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--acc) 9%, transparent);
+  }
+  .setNavList button[aria-selected='true']::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--acc);
+  }
+  .setStage {
+    min-width: 0;
+    display: grid;
+    gap: 14px;
+  }
+  .setStageHead {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .setStageHead h3 {
+    margin: 0;
+    font:
+      700 20px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .setPane {
+    display: grid;
+    gap: 8px;
+  }
+
+  /* Phone: vertical section list -> swish into detail with back bar */
+  .setHead {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 8px;
+  }
+  .setMenuList {
+    display: grid;
+  }
+  .setMenuItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 12px 4px;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .setMenuItem:hover,
+  .setMenuItem:focus-visible {
+    color: var(--acc);
+  }
+  .setMenuItem > span {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .setMenuItem b {
+    font:
+      700 16px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .setMenuItem small {
+    font:
+      400 11px/1.25 'Space Mono',
+      monospace;
+    color: var(--mut);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .setMenuItem i {
+    flex: none;
+    font-style: normal;
+    font:
+      700 20px/1 'Space Mono',
+      monospace;
+    color: var(--acc);
+  }
+  .setDetHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .setDetHead h2 {
+    margin: 0;
+    font:
+      700 19px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .setBackBtn {
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .setBackBtn:hover,
+  .setBackBtn:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+
+  /* Account profile header inside Settings -> Account & sync */
+  .setProf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 14px;
+    padding: 14px 0 16px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 6px;
+  }
+  .setAv {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 18px/1 'Space Mono',
+      monospace;
+    overflow: hidden;
+  }
+  .setAv.avFill {
+    border-radius: 50%;
+  }
+  .setAv svg,
+  .setAv img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+  .setProfInfo {
+    flex: 1 1 140px;
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+  }
+  .setProfInfo b {
+    font:
+      700 16px/1.2 'Space Grotesk',
+      sans-serif;
+    overflow-wrap: anywhere;
+  }
+  .setProfInfo small {
+    font:
+      400 11px/1.25 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .setProfBtn {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .setProfBtn:hover,
+  .setProfBtn:focus-visible {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+
+  /* Controls inside Settings panes (reuses sheet control look without cramped boxes) */
+  .setPane .lab {
+    margin: 14px 0 6px;
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .setPane .lab:first-child {
+    margin-top: 4px;
+  }
+  .setPane .lab small {
+    font-weight: 400;
+    text-transform: none;
+  }
+  .setPane .setTimes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .setPane .setTime {
+    display: grid;
+    gap: 5px;
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .setPane .tin {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .setExtraActs {
+    margin-top: 14px;
+  }
+  .mydataInline .scard:first-child {
+    margin-top: 0;
+  }
+}
