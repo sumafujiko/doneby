@@ -1,6 +1,31 @@
 /* Calm defaults for Edit's tree view and Play Focus: one clear focal point per leaf and per screen,
    with secondary controls quiet until hover/focus or tucked into the ⋯ menu. Every feature stays reachable. */
 @layer look {
+  /* Remove heavy dark/blurred outer shadows around tree leaves while keeping crisp borders and tier stripes */
+  #list .row:not(.drag) > .it {
+    box-shadow: none;
+  }
+  html.rarityOn #list .row:not(.done):not(.drag) > .it,
+  #list .row.rar:not(.done):not(.drag) > .it {
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--tier) 88%, transparent);
+  }
+  html.rarityOn #list .row[data-tier='anchor']:not(.done):not(.drag) > .it,
+  #list .row.rar[data-tier='anchor']:not(.done):not(.drag) > .it {
+    box-shadow:
+      inset 0 3px 0 var(--tier),
+      inset 0 -1px 0 color-mix(in srgb, var(--tier) 55%, transparent);
+  }
+  #list .row.cur:not(.done):not(.drag) > .it {
+    box-shadow: 0 0 0 1px var(--energy);
+    animation: none;
+  }
+  #list .row:not(.done):not(.drag) > .it:hover,
+  #list .row:not(.done):not(.drag) > .it:focus-within,
+  html.rarityOn #list .row:not(.done):not(.drag) > .it:hover,
+  html.rarityOn #list .row:not(.done):not(.drag) > .it:focus-within {
+    box-shadow: inset 0 2px 0 var(--hi-col, var(--energy, var(--acc)));
+  }
+
   /* Hide decorative dot noise inside tree leaves */
   #list .row > .it .nm .dd,
   #list .row > .it::after {
