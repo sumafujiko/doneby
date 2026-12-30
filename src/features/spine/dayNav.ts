@@ -3,7 +3,8 @@
 // reveals them progressively with tactile non-linear friction on boundary overscroll (wheel + touch),
 // smoothly springs back on early release, and preserves keyboard/a11y navigation.
 import type { Day } from '../../core/types'
-import { LIVE_DATE, liveDay, title, tomorrowDate } from '../../core/plan'
+import { isFreeTime } from '../../core/freetime'
+import { LIVE_DATE, isOpenTask, liveDay, title, tomorrowDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { loadDay } from '../../core/store'
 import { hm, hmin, parseLocalDate } from '../../core/time'
@@ -154,7 +155,7 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
     viewDate < liveDate ? 'past' : viewDate > liveDate ? 'future' : 'today'
   const isToday = kind === 'today'
   const items = (day.items || []).filter(i => i.status !== 'dropped' && !i.draft)
-  const openItems = items.filter(i => i.status === 'todo')
+  const openItems = items.filter(i => i.status === 'todo' && !isFreeTime(i))
   const doneItems = items.filter(i => i.status === 'done')
   const doneAts = doneItems
     .map(i => i.doneAt)
@@ -280,7 +281,7 @@ export function formatDayBannerMeta(date: string): string {
   const items = d ? d.items.filter(i => i.status !== 'dropped' && !i.draft) : []
   if (date === LIVE_DATE) {
     const ld = liveDay()
-    const liveTask = ld.startedAt ? ld.items.find(i => i.status === 'todo' && !i.draft) : null
+    const liveTask = ld.startedAt ? ld.items.find(isOpenTask) : null
     return liveTask ? t('nowRoot') + ' · ' + title(liveTask) : tx('today')
   }
   if (date > LIVE_DATE) return items.length ? tx('{n} planned', { n: items.length }) : tx('nothing planned')

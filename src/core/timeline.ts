@@ -461,8 +461,9 @@ export function computeDayScaleLayout(opts: {
   }
 }
 
-/** A leaf called "Free time" (any capitalisation) is free time on the timeline, not a commitment. */
-export const isFreeTimeTitle = (t: string | undefined) => /^\s*free\s*time\s*$/i.test(t || '')
+/** A leaf called "Free time" (any capitalisation, in any of the app's languages) is free time, not a commitment. */
+export const isFreeTimeTitle = (t: string | undefined) =>
+  /^\s*(free\s*time|freizeit|自由時間)\s*$/i.test(t || '')
 
 export interface TimeSpan {
   t0: number
@@ -666,4 +667,26 @@ export function dayWindowBounds(opts: {
     beforeEnd: first,
     afterStart: last,
   }
+}
+
+/**
+ * Where finished tasks sit on a true time scale. A task ends when it was ticked and starts when its timer did, else its
+ * planned length before that. Two ticked together stand one after the other instead of on top of each other.
+ * Tasks without a finish time are left out.
+ */
+export function donePlaces(
+  done: { id: string; doneAt?: number | null; startAt?: number | null; min: number }[],
+): Record<string, TimeSpan> {
+  const out: Record<string, TimeSpan> = {}
+  let next = Infinity
+  for (const it of done
+    .filter(i => typeof i.doneAt === 'number' && isFinite(i.doneAt))
+    .sort((a, b) => b.doneAt! - a.doneAt!)) {
+    const t1 = Math.min(it.doneAt!, next),
+      timed = typeof it.startAt === 'number' && it.startAt < t1 && t1 - it.startAt < 12 * 36e5,
+      t0 = timed ? it.startAt! : t1 - Math.max(1, it.min) * 60_000
+    out[it.id] = { t0, t1 }
+    next = t0
+  }
+  return out
 }

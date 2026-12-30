@@ -32,6 +32,7 @@ import {
   viewDate,
 } from './plan'
 import { isRepCard, minutesLeft, totalMinutes } from './reps'
+import { isFreeTime, placeFree } from './freetime'
 import { cleaner, keepAnyway } from './deleted'
 import { readMarks } from './erase'
 import { eventsNow, mergeEvents, type DayEvent } from './events'
@@ -97,8 +98,9 @@ export interface Preview {
 export function outlook(day: Day, date: string, now = Date.now()) {
   const live = date === LIVE_DATE,
     running = live && day.startedAt ? cur() : null
-  const open = day.items
-    .filter(i => i.status === 'todo' && !i.draft)
+  const todo = day.items.filter(i => i.status === 'todo' && !i.draft)
+  const open = todo
+    .filter(i => !isFreeTime(i))
     .map(i => {
       const inRep = live && !!S.timer && S.timer.id === i.id + '#' + (isRepCard(i) ? i.repsDone || 0 : 0)
       const min =
@@ -136,8 +138,27 @@ export function outlook(day: Day, date: string, now = Date.now()) {
     })
     end = prev ?? end
   }
+  if (open.length < todo.length) {
+    // free time lies over what the tasks leave open
+    const at = placeFree(
+      todo.map(i => ({
+        id: i.id,
+        min: open.find(o => o.id === i.id)?.min ?? i.m,
+        at: i.at,
+        free: isFreeTime(i),
+        fill: i.kind === 'fill',
+      })),
+      map,
+      anchor,
+      bedOf({ ...day, date }),
+    )
+    for (const [id, f] of Object.entries(at)) {
+      map[id] = f.start
+      fills[id] = f.min
+    }
+  }
   // the must-dos decide when the day is done; free time doesn't
-  const items = day.items.filter(i => map[i.id] !== undefined)
+  const items = day.items.filter(i => map[i.id] !== undefined && !isFreeTime(i))
   const counts = day.blocks || items.some(i => i.kind === 'fill' || i.prio) ? mustOf(items, day.blocks) : []
   const done = counts.length
     ? Math.max(...counts.map(i => map[i.id] + open.find(o => o.id === i.id)!.min * 60000))
@@ -311,51 +332,54 @@ export function dayToLog(d: Day): LogEntry[] {
         .filter(e => e.type === 'finished' || e.type === 'started')
         .map(e => e.itemId),
     )
-  return d.items
-    .filter(i => !i.draft)
-    .map(it => {
-      const rep = isRep(it)
-      const e: LogEntry = {
-        date: d.date,
-        module: moduleIdOf(it),
-        name: title(it),
-        status: it.status === 'done' ? 'done' : it.status === 'dropped' ? 'dropped' : 'not reached',
-        plannedMinutes: rep ? (it.reps || 0) * it.m : it.m,
-      }
-      if (rep) {
-        e.reps = it.reps
-        e.repsDone = it.repsDone || 0
-      }
-      const mine = rows.filter(r => r.itemId === it.id)
-      if (mine.length) {
-        // the real time, from the history record: pauses and the time between tasks are not in it
-        e.actualMinutes = Math.round(mine.reduce((s, r) => s + r.minutes, 0))
-        e.trust = mine.some(r => r.trust === 'unsure')
-          ? 'unsure'
-          : mine.some(r => r.trust === 'outlier')
-            ? 'outlier'
-            : 'sure'
-        e.start = iso(mine[0].start)
-        e.end = iso(it.status === 'done' && it.doneAt ? it.doneAt : mine.at(-1)!.end)
-      } else if (seen.has(it.id)) {
-        // ticked off without play: how long it took isn't known
-        if (it.doneAt) e.end = iso(it.doneAt)
-      } else {
-        // a day from before the record: what was saved then, never used for averages
-        if (it.status === 'done' && it.startAt && it.doneAt && !it.early) {
-          e.actualMinutes = Math.round((it.doneAt - it.startAt) / 60000)
-          e.trust = 'unsure'
+  return (
+    d.items
+      // free time that was left is not a task that was missed
+      .filter(i => !i.draft && !(i.status === 'todo' && isFreeTime(i)))
+      .map(it => {
+        const rep = isRep(it)
+        const e: LogEntry = {
+          date: d.date,
+          module: moduleIdOf(it),
+          name: title(it),
+          status: it.status === 'done' ? 'done' : it.status === 'dropped' ? 'dropped' : 'not reached',
+          plannedMinutes: rep ? (it.reps || 0) * it.m : it.m,
         }
-        if (it.startAt) e.start = iso(it.startAt)
-        if (it.doneAt) e.end = iso(it.doneAt)
-      }
-      if (it.kind) e.kind = it.kind
-      if (it.block) e.block = it.block
-      if (it.values && Object.keys(it.values).length) e.values = it.values
-      if (it.shrunk) e.smaller = true
-      if (it.reason) e.reason = it.reason
-      return e
-    })
+        if (rep) {
+          e.reps = it.reps
+          e.repsDone = it.repsDone || 0
+        }
+        const mine = rows.filter(r => r.itemId === it.id)
+        if (mine.length) {
+          // the real time, from the history record: pauses and the time between tasks are not in it
+          e.actualMinutes = Math.round(mine.reduce((s, r) => s + r.minutes, 0))
+          e.trust = mine.some(r => r.trust === 'unsure')
+            ? 'unsure'
+            : mine.some(r => r.trust === 'outlier')
+              ? 'outlier'
+              : 'sure'
+          e.start = iso(mine[0].start)
+          e.end = iso(it.status === 'done' && it.doneAt ? it.doneAt : mine.at(-1)!.end)
+        } else if (seen.has(it.id)) {
+          // ticked off without play: how long it took isn't known
+          if (it.doneAt) e.end = iso(it.doneAt)
+        } else {
+          // a day from before the record: what was saved then, never used for averages
+          if (it.status === 'done' && it.startAt && it.doneAt && !it.early) {
+            e.actualMinutes = Math.round((it.doneAt - it.startAt) / 60000)
+            e.trust = 'unsure'
+          }
+          if (it.startAt) e.start = iso(it.startAt)
+          if (it.doneAt) e.end = iso(it.doneAt)
+        }
+        if (it.kind) e.kind = it.kind
+        if (it.block) e.block = it.block
+        if (it.values && Object.keys(it.values).length) e.values = it.values
+        if (it.shrunk) e.smaller = true
+        if (it.reason) e.reason = it.reason
+        return e
+      })
+  )
 }
 
 /** An activity as a file has it: marked if it ships with the app, so it is never saved as the user's own. */

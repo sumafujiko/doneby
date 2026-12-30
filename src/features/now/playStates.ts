@@ -1,5 +1,6 @@
 // Pure zero-DOM helpers for PLAY MODE edge states (Empty Plan & All Tasks Completed).
 // Zero runtime imports so `node --test` can run this file directly without browser globals.
+import { isFreeTime } from '../../core/freetime.ts'
 import type { Item } from '../../core/types'
 
 export type PlayEdgeKind = 'empty' | 'ready' | 'active' | 'resting' | 'completed'
@@ -78,7 +79,9 @@ export function itemCompletedMinutes(item: Item, defaultRestMin = 5): number {
  * - `'active'` when a started task is currently in progress.
  */
 export function classifyPlayState(input: PlayStateInput): PlayEdgeKind {
-  const real = input.items.filter(i => i.status !== 'dropped' && !i.draft)
+  const real = input.items.filter(
+    i => i.status !== 'dropped' && !i.draft && (i.status === 'done' || !isFreeTime(i)),
+  )
   if (!real.length) return 'empty'
   const open = real.filter(i => i.status === 'todo')
   const done = real.filter(i => i.status === 'done')

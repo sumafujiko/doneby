@@ -12,6 +12,7 @@ import {
   elapsed,
   fillOf,
   info,
+  isOpenTask,
   isPlay,
   isViewingToday,
   liveDay,
@@ -125,7 +126,7 @@ function getWorker(): Worker | null {
 
 function activeLiveTask() {
   const ld = liveDay()
-  return ld.startedAt ? ld.items.find(i => i.status === 'todo' && !i.draft) || null : null
+  return ld.startedAt ? ld.items.find(isOpenTask) || null : null
 }
 
 /** Update `document.title` to `"MM:SS · Task · doneby"` while a rep or rest timer runs, or restore `doneby`. */

@@ -3,6 +3,7 @@
 import {
   D,
   hasPlan,
+  hasTasks,
   isPlay,
   isViewingPast,
   isViewingToday,
@@ -125,7 +126,7 @@ export function setMode(m: 'edit' | 'play') {
   if ((m === 'play') === isPlay()) return
   if (m === 'play') requestNotificationPermissionOnce()
   // Empty day in Play mode: enter cleanly without stamping startedAt so #now renders the Empty Plan State.
-  if (m === 'play' && !hasPlan()) {
+  if (m === 'play' && !hasTasks()) {
     d.mode = 'play'
     save()
     render()

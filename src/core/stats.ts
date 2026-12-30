@@ -8,6 +8,7 @@ import type { LogEntry } from './format'
 import type { Day, Settings } from './types'
 import { type DayEvent, eventsNow, sessionsFrom } from './events'
 import { dayToLog } from './exchange'
+import { isFreeTime } from './freetime'
 import { tagOf } from './tags'
 
 export interface DayStat {
@@ -170,7 +171,7 @@ export function computeStats(
         }
       }
       const last = Math.max(0, ...d.items.filter(i => i.status === 'done' && i.doneAt).map(i => i.doneAt!))
-      if (d.plannedEnd && last && !d.items.some(i => i.status === 'todo'))
+      if (d.plannedEnd && last && !d.items.some(i => i.status === 'todo' && !isFreeTime(i)))
         st.late = Math.round((last - d.plannedEnd) / 60000)
     }
     days.push(st)

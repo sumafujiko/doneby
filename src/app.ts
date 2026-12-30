@@ -12,6 +12,7 @@ import {
   openingDate,
   shownMs,
   tid,
+  isOpenTask,
 } from './core/plan'
 import { countsUp } from './core/kind'
 import { spontaneousAfterId } from './core/play'
@@ -127,7 +128,7 @@ window.addEventListener('resize', () => {
 })
 setInterval(() => {
   const ld = liveDay()
-  const lc = ld.startedAt ? ld.items.find(i => i.status === 'todo' && !i.draft) || null : null
+  const lc = ld.startedAt ? ld.items.find(isOpenTask) || null : null
   if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc)) {
     const rem = countsUp(lc) ? lc.m * 60000 : lc.m * 60000 - elapsed()
     if (isViewingToday()) {

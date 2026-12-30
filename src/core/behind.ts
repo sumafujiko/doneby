@@ -2,6 +2,7 @@
 // ones, purple only when nothing else is left, gold never. It only suggests: the caller applies what the person accepts.
 // Pure: the caller says when a list of tasks would be done.
 import { hasProgress } from './apply'
+import { isFreeTime } from './freetime'
 import { isOptional } from './kind'
 import type { Block, Item } from './types'
 
@@ -27,7 +28,7 @@ export interface BehindOpts {
   busy?: string
 }
 
-const open = (i: Item) => i.status === 'todo' && !i.draft
+const open = (i: Item) => i.status === 'todo' && !i.draft && !isFreeTime(i)
 
 /** Put a task right after the last one that has to be done. */
 export function toLater(items: Item[], id: string, blocks?: Block[]): Item[] {

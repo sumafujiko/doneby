@@ -1,5 +1,6 @@
 // Calendar heatmap, streaks, historical day summaries, and universal numeric detail totals (Phase 9).
 // Pure, zero-DOM and zero runtime imports so node --test can run it directly.
+import { isFreeTime } from './freetime.ts'
 import type { Day } from './types'
 
 export interface CalCell {
@@ -80,7 +81,7 @@ export function dayHeat(d?: Day, real?: number): DayHeat {
     total = 0,
     plannedDoneMin = 0
   for (const it of d.items || []) {
-    if (it.status === 'dropped' || it.draft || it.parent) continue
+    if (it.status === 'dropped' || it.draft || it.parent || (it.status === 'todo' && isFreeTime(it))) continue
     total++
     if (it.status === 'done') {
       done++

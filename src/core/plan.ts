@@ -29,13 +29,13 @@ import { isRarityId } from './themes'
 import { uid } from './util'
 import { migrate } from './migrate'
 import { isRepCard, minutesLeft, repsDoneOf, restOf } from './reps'
+import { isFreeTime, orderFree, placeFree, type PlanEntry } from './freetime'
 import {
   chronoOrder,
   clampPin,
   dayWakeBedBounds,
   flowStart,
   freeWindows,
-  isFreeTimeTitle,
   pinIssue,
   resolveBedtimeMs,
   splitFinish,
@@ -131,7 +131,7 @@ export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
   // its colour: the template's, else the activity's own, else blue (what only fills a gap is optional)
   it.prio =
     [t.prio, t.rar, findModule(moduleIdOf(it))?.rarity].find(isRarityId) ??
-    (it.kind === 'fill' || isFreeTimeTitle(it.t) ? 'routine' : 'steady')
+    (it.kind === 'fill' || isFreeTime(it) ? 'routine' : 'steady')
   if (it.kind === 'open') it.m = usualOf(moduleIdOf(it))?.usual ?? (t.m || OPEN_MINUTES)
   used.add(it.id)
   return it
@@ -250,6 +250,8 @@ export function resolveMode(
 
 /** Is there a plan to play: at least one non-draft activity on the viewed day. */
 export const hasPlan = () => D().items.some(i => i.status !== 'dropped' && !i.draft)
+/** Is there anything to play: a plan of only free time has nothing. */
+export const hasTasks = () => D().items.some(i => i.status !== 'dropped' && !i.draft && !isFreeTime(i))
 /** Play mode: active on today when there is a plan and the user hasn't switched to Edit mode. */
 export const isPlay = () => {
   if (S.drafting) return false
@@ -276,7 +278,7 @@ export const rest = (it: Item) => restOf(it, restDef())
 export const inRep = (it: Item) => isViewingToday() && !!S.timer && S.timer.id === tid(it)
 /** Minutes this card still needs, including the rests between its reps (none after the last). */
 export const dur = (it: Item) =>
-  it.kind === 'fill' && it.status === 'todo' && fills.has(it.id)
+  (it.kind === 'fill' || isFreeTime(it)) && it.status === 'todo' && fills.has(it.id)
     ? fills.get(it.id)!.min
     : minutesLeft(it, rest(it), inRep(it)) + roundBreaks(it)
 
@@ -330,8 +332,10 @@ export const info = (it: Item) => {
   const d = own || (S.set.desc && S.set.desc[it.k]) || DEF[it.k].d
   return { t: title(it), d }
 }
-/** Open real tasks still to do (skips unfinished draft placeholders). */
-export const todo = () => D().items.filter(i => i.status === 'todo' && !i.draft)
+/** A real task still to do: not an unfinished draft, and not free time (core/freetime.ts). */
+export const isOpenTask = (i: Item) => i.status === 'todo' && !i.draft && !isFreeTime(i)
+/** Open real tasks still to do. */
+export const todo = () => D().items.filter(isOpenTask)
 /** The card being done now (only on today once the day has started; never an unfinished draft). */
 export const cur = () => (isViewingToday() && D().startedAt ? todo()[0] : null)
 
@@ -352,7 +356,14 @@ export const dayAnchor = (d: Day, now = Date.now()) => {
 export const flowsFromNow = (d: Day) =>
   (d.date || viewDate()) === LIVE_DATE && (!!d.startedAt || !d.planStart)
 
-/** Start time (ms) of every card still to do, and when the day will finish. */
+const entryOf = (i: Item): PlanEntry => ({
+  id: i.id,
+  min: isFreeTime(i) ? i.m : holds(i),
+  at: i.at,
+  free: isFreeTime(i),
+  fill: i.kind === 'fill',
+})
+/** Start time (ms) of every card still to do, and when the tasks will be finished (free time doesn't count). */
 export function project() {
   const d = D(),
     now = Date.now(),
@@ -364,7 +375,9 @@ export function project() {
     out: Record<string, number> = {}
   let t = anchor
   // In Edit mode, unfinished draft leaves reserve their placeholder slot in the timeline; in Play mode, skip them.
-  const open = d.items.filter(i => i.status === 'todo' && (!play || !i.draft)),
+  const all = d.items.filter(i => i.status === 'todo' && (!play || !i.draft)),
+    // free time takes no room: the tasks flow as if it weren't there
+    open = all.filter(i => !isFreeTime(i)),
     flow = open.some(i => i.kind === 'fill') ? open.map(flowOf) : [],
     fo = fillOpts(d)
   fills.clear()
@@ -385,6 +398,13 @@ export function project() {
     out[it.id] = start
     t = end
   })
+  if (open.length < all.length) {
+    const free = placeFree(all.map(entryOf), out, anchor, fo.bed)
+    for (const [id, f] of Object.entries(free)) {
+      out[id] = f.start
+      fills.set(id, { min: f.min, end: 'own' })
+    }
+  }
   return { map: out, end: live ? Math.max(t, anchor) : t }
 }
 
@@ -402,11 +422,12 @@ export const soloEnd = (it: Item) =>
  */
 export function finish(p = project()): { tasks: number; later: Item[]; end: number; over: boolean } {
   const d = D(),
-    all = d.items.filter(i => i.status === 'todo' && !i.draft && p.map[i.id] !== undefined),
+    all = d.items.filter(i => isOpenTask(i) && p.map[i.id] !== undefined),
+    free = d.items.some(i => i.status === 'todo' && isFreeTime(i)),
     real = all.filter(i => !isOptional(i, d.blocks)),
     end = real.length === all.length ? p.end : Math.max(0, ...real.map(i => endOf(i, p)))
   let open = mustOf(all, d.blocks)
-  if (!open.length && all.length) {
+  if (!open.length && (all.length || free)) {
     // only free time is left: the number stays at the last thing done
     const last = Math.max(0, ...d.items.filter(i => i.status === 'done').map(i => i.doneAt || 0))
     if (last) return { tasks: last, later: [], end: last, over: true }
@@ -463,7 +484,7 @@ export function pinIssues(p = project()): Record<string, PinIssue & { by?: Item 
     now = isViewingToday() ? Date.now() : null
   let prev: Item | undefined
   for (const it of D().items) {
-    if (p.map[it.id] === undefined || it.status !== 'todo') continue
+    if (p.map[it.id] === undefined || it.status !== 'todo' || isFreeTime(it)) continue
     const under = !!c && c.id === it.id && inRep(it) // being done right now
     const w = typeof it.at === 'number' && !under ? pinIssue(it.at, p.map[it.id], now) : null
     if (w) out[it.id] = { ...w, ...(prev ? { by: prev } : {}) }
@@ -501,13 +522,14 @@ export function keepChrono(): boolean {
     isOpen = (i: Item) => i.status === 'todo' && (!play || !i.draft),
     td = d.items.filter(isOpen)
   if (td.length < 2) return false
-  const ids = chronoOrder(
-    td.map(i => ({ id: i.id, min: holds(i), gb: i.gb, at: i.at })),
+  let ids = chronoOrder(
+    td.filter(i => !isFreeTime(i)).map(i => ({ id: i.id, min: holds(i), gb: i.gb, at: i.at })),
     dayAnchor(d, Date.now()),
     gap(),
     isViewingToday() && !!d.startedAt,
     flowsFromNow(d),
   )
+  if (ids.length < td.length) ids = orderFree(td.map(entryOf), ids, project().map)
   if (ids.every((id, k) => id === td[k].id)) return false
   const byId = new Map(td.map(i => [i.id, i]))
   let k = 0
@@ -526,7 +548,7 @@ export function validPin(id: string, at: number, order: string[]): number {
     k = order.indexOf(id)
   const before = (k < 0 ? [] : order.slice(0, k))
     .map(x => byId.get(x))
-    .filter((i): i is Item => !!i && i.status === 'todo' && (!play || !i.draft))
+    .filter((i): i is Item => !!i && i.status === 'todo' && (!play || !i.draft) && !isFreeTime(i))
     .map(i => ({ id: i.id, min: holds(i), gb: i.gb, at: i.at }))
   const t = clampPin(before, at, dayAnchor(d, Date.now()), gap())
   return t === at ? at : Math.ceil(t / 6e4) * 6e4
@@ -553,11 +575,11 @@ export function dayFree(): FreeTime & { wakeMs: number; bedMs: number } {
     free: TimeSpan[] = []
   d.items
     .filter(i => i.status === 'todo' && (!play || !i.draft) && p.map[i.id] !== undefined)
-    .forEach((it, k) => {
+    .forEach(it => {
       const s = p.map[it.id],
         e = s + dur(it) * 60000
-      if (isFreeTimeTitle(it.t) || it.kind === 'fill') return free.push({ t0: s, t1: e })
-      const brk = k === 0 || typeof it.at === 'number' ? 0 : (it.gb ?? gap()) * 60000
+      if (isFreeTime(it) || it.kind === 'fill') return free.push({ t0: s, t1: e })
+      const brk = !busy.length || typeof it.at === 'number' ? 0 : (it.gb ?? gap()) * 60000
       busy.push({ t0: s - brk, t1: e })
     })
   // free time starts when the day does. Without a usual wake-up time that is the start shown on the tree, not a guess
@@ -575,7 +597,7 @@ export function dayFree(): FreeTime & { wakeMs: number; bedMs: number } {
 export function fuzz(p = project()): number {
   const d = D()
   const list = mustOf(
-    d.items.filter(i => i.status === 'todo' && !i.draft && p.map[i.id] !== undefined),
+    d.items.filter(i => isOpenTask(i) && p.map[i.id] !== undefined),
     d.blocks,
   ).sort((a, b) => p.map[a.id] - p.map[b.id])
   let sum = 0,

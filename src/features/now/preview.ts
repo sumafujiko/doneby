@@ -1,7 +1,7 @@
 // Preview my day: plays the plan through like a script (play mode starts, each leaf in turn becomes NOW, then
 // completes and flips over the spine), then puts everything back exactly as it was. S.preview stops save()
 // writing anything while it runs, so closing the page mid-preview loses nothing.
-import { cur, D, dur, hasPlan, project } from '../../core/plan'
+import { cur, D, dur, hasTasks, project } from '../../core/plan'
 import { S } from '../../core/state'
 import type { Day } from '../../core/types'
 import { $ } from '../../core/util'
@@ -17,7 +17,7 @@ let timer = 0,
 
 export function startPreview() {
   if (S.preview) return
-  if (!hasPlan()) return nope($('pvBtn'))
+  if (!hasTasks()) return nope($('pvBtn'))
   snap = JSON.stringify(D())
   // each task's planned finish, worked out before the preview starts the clock
   const plan = project().map,

@@ -1,5 +1,6 @@
 // XP, Levels & Unlockable Progression rules for doneby.
 // Pure, zero-DOM and zero runtime imports so `node --test tests/` can run it directly.
+import { isFreeTime } from './freetime.ts'
 import type { RarityId, TreeStyleId, TreeThemeId } from './themes'
 import type { Day, Item, Size } from './types'
 
@@ -120,7 +121,9 @@ export function xpForItem(
 /** True when a day has at least one active (non-dropped, non-draft) leaf and all active leaves are done. */
 export function isFullDayComplete(day?: Pick<Day, 'items'> | null): boolean {
   if (!day || !Array.isArray(day.items)) return false
-  const active = day.items.filter(it => it.status !== 'dropped' && !it.draft)
+  const active = day.items.filter(
+    it => it.status !== 'dropped' && !it.draft && (it.status === 'done' || !isFreeTime(it)),
+  )
   return active.length > 0 && active.every(it => it.status === 'done')
 }
 
