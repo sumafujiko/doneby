@@ -1,0 +1,304 @@
+/* "Set this up once" AI setup guide + plan-card skill version notice + one-time offer banner.
+   Square pixels, no rounded corners, light & dark via design tokens. */
+@layer look {
+  html.setupOn {
+    overflow: hidden;
+  }
+  .aiSetup {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.55);
+    overflow: auto;
+  }
+  .aiSetup[hidden] {
+    display: none;
+  }
+  .suBox {
+    width: 100%;
+    max-width: 480px;
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+    background: var(--sf);
+    color: var(--ink);
+    border: 2px solid var(--line);
+    box-shadow: 0 12px 32px var(--shadow-lg);
+  }
+  .suHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .suHead h2 {
+    margin: 0;
+    font:
+      700 14px/1.2 'Space Mono',
+      monospace;
+  }
+  .suHead .acc {
+    color: var(--acc);
+  }
+  .suCount {
+    font-weight: 400;
+    color: var(--mut);
+    margin-left: 6px;
+  }
+  .suX {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    font-size: 20px;
+  }
+  .suLead {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--mut);
+  }
+  .suGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 420px) {
+    .suGrid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .suBig {
+    display: grid;
+    gap: 4px;
+    align-content: center;
+    text-align: left;
+    min-height: 76px;
+    padding: 14px 16px;
+    border: 2px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .suBig:hover,
+  .suBig:focus-visible {
+    border-color: var(--acc);
+  }
+  .suBig b {
+    font:
+      700 17px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .suBig small {
+    font:
+      400 11px/1.3 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .suDots {
+    display: grid;
+    grid-auto-flow: column;
+    gap: 6px;
+  }
+  .suDots i {
+    display: block;
+    height: 4px;
+    background: var(--line);
+  }
+  .suDots i.on {
+    background: var(--acc);
+  }
+  .suBody {
+    display: grid;
+    gap: 10px;
+    min-height: 150px;
+    align-content: start;
+  }
+  .suBody h3 {
+    margin: 0;
+    font:
+      700 18px/1.25 'Space Grotesk',
+      sans-serif;
+  }
+  .suBody h3.suFinal {
+    color: var(--acc);
+    font-size: 21px;
+  }
+  .suBody p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .suNote {
+    padding: 8px 10px;
+    border-left: 2px solid var(--line);
+    background: var(--bg);
+    font-size: 12px;
+    color: var(--mut);
+  }
+  .suActs {
+    display: grid;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .suActs button,
+  .suBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    text-decoration: none;
+    font:
+      700 13px/1.2 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .suActs button.p,
+  .suBtn.p {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .suPhrase {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--acc);
+    background: var(--bg);
+  }
+  .suPhrase code {
+    font:
+      700 15px/1.2 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .suPhrase button {
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .suNav {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .suNav button {
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .suNav button.p {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .suFoot {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .suVer {
+    font:
+      400 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+
+  /* Quiet skill version line on the pasted plan card preview */
+  .suCardMeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    margin-top: 10px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font:
+      400 11px/1.3 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .suCardMeta.stale {
+    border-color: var(--acc);
+    color: var(--ink);
+  }
+  .suCardMeta button {
+    min-height: 26px;
+    padding: 2px 8px;
+    border: 1px solid var(--acc);
+    background: none;
+    color: var(--acc);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+
+  /* One-time offer banner shown once after the first paste/import */
+  .suOffer {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 64px;
+    z-index: 45;
+    max-width: 520px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 10px 12px;
+    border: 2px solid var(--acc);
+    background: var(--sf);
+    color: var(--ink);
+    box-shadow: 0 8px 24px var(--shadow-md);
+    font-size: 13px;
+  }
+  .suOfferBtns {
+    display: inline-flex;
+    gap: 6px;
+  }
+  .suOffer button {
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .suOffer button.p {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+}

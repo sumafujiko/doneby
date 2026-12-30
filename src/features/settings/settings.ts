@@ -2,6 +2,9 @@
 import { clockAttrs } from '../clock'
 import type { Day, Item, Settings } from '../../core/types'
 import { GAPS, RESTS, STARTER } from '../../core/content'
+import { coffeeCsv, historyCsv } from '../../core/csv'
+import { listEvents } from '../../core/events'
+import { allDays } from '../../core/exchange'
 import { LANGS, type Lang } from '../../core/i18n'
 import { moduleIdOf, valueText } from '../../core/modules'
 import { D, DATE, fromTpl, gap, isRep, liveDay, project, restDef, title, viewDate } from '../../core/plan'
@@ -14,11 +17,20 @@ import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import { $, esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { coffeeCSV } from '../coffee/coffee'
-import { copyPlanningPrompt, copyTodayForAI, exportAll, exportToday, openImport } from '../io/io'
+import {
+  copyPlanningPrompt,
+  copyTodayForAI,
+  downloadText,
+  exportAll,
+  exportToday,
+  openImport,
+} from '../io/io'
 import { openModules } from '../modules/modules'
 import { openOnboarding } from '../onboarding/onboarding'
 import { openPlans } from '../plans/plans'
 import { render } from '../render'
+import { openSetup } from '../setup/setup'
+import { bindSyncSection, syncSectionHTML } from '../sync/sync'
 import { closePopover, openPopover, repositionPopover, resolveAnchor, togglePopover } from '../sheets/popover'
 import { armClick, bindPressGroup, bindSheetTabs, chipRow, swatchRow } from '../sheets/sheet'
 import { stopRest, stopTimer } from '../spine/actions'
@@ -31,6 +43,29 @@ import { applyTheme } from './theme'
 
 const byId = <T extends HTMLElement = HTMLElement>(root: ParentNode, id: string) =>
   root.querySelector<T>('#' + id)
+
+// Local trilingual strings for Sync, CSV exports, and AI setup (keeps core/texts.ts untouched until job 4)
+const SET_L: Record<string, [string, string]> = {
+  'Set up your AI': ['AIを一度だけ設定する', 'Deine KI einrichten'],
+  'one-time guide for ChatGPT, Claude, Gemini or Other': [
+    'ChatGPT・Claude・Gemini向けの初期設定ガイド',
+    'Einmalige Anleitung für ChatGPT, Claude, Gemini oder andere',
+  ],
+  Sync: ['同期', 'Sync'],
+  'Export history (CSV)': ['履歴をCSVで書き出す', 'Verlauf exportieren (CSV)'],
+  'Excel-ready, UTF-8 with Japanese support': [
+    'Excel対応・日本語も文字化けしないUTF-8',
+    'Excel-fertig, UTF-8 inkl. Japanisch',
+  ],
+  'Export coffee (CSV)': ['コーヒー記録をCSVで書き出す', 'Kaffee-Log exportieren (CSV)'],
+  'all logged cups, cafés and spend': ['記録した杯数・カフェ・金額すべて', 'alle Tassen, Cafés und Ausgaben'],
+}
+function sl(en: string): string {
+  const lang = curLang()
+  if (lang === 'ja') return SET_L[en]?.[0] || en
+  if (lang === 'de') return SET_L[en]?.[1] || en
+  return en
+}
 
 /** Replace today's live day while preserving coffee, notes, and brief. Another day on screen makes way for today. */
 function replaceToday(items?: Item[]) {
@@ -193,6 +228,7 @@ function plansHTML(d: Day) {
     act('mMods', tx('My activities'), tx('length, sets, size, details to track, links')) +
     act('mSave', tx('Save today as my usual day'), tx('one tap away on an empty day')) +
     lab(tx('plan with an AI')) +
+    act('mSetup', sl('Set up your AI'), sl('one-time guide for ChatGPT, Claude, Gemini or Other')) +
     act(
       'mAsk',
       tx('Copy a planning prompt'),
@@ -208,6 +244,8 @@ function plansHTML(d: Day) {
 
 function dataHTML() {
   return (
+    lab(sl('Sync')) +
+    syncSectionHTML() +
     '<div class="opts">' +
     act(
       'mExp',
@@ -215,6 +253,8 @@ function dataHTML() {
       tx('a backup of every day, your activities and settings: import it to get all of it back'),
     ) +
     act('mDay', tx('Export today'), tx('only today, as one file you can import again')) +
+    act('mHistCsv', sl('Export history (CSV)'), sl('Excel-ready, UTF-8 with Japanese support')) +
+    act('mCofCsv', sl('Export coffee (CSV)'), sl('all logged cups, cafés and spend')) +
     act('mAI', tx('Copy today for an AI'), tx('to talk about how it went')) +
     act('mMd', tx('Copy today as text')) +
     ((S.set.widgets || {}).coffee === true ? act('mCsv', tx('Copy the coffee log')) : '') +
@@ -472,6 +512,39 @@ function bindSettingsActions(pop: HTMLElement, d: Day, anchor: HTMLElement | nul
   mAI.onclick = () => copyTodayForAI(mAI)
   const mAsk = get('mAsk')!
   mAsk.onclick = () => copyPlanningPrompt(mAsk)
+  const mSetup = get('mSetup')
+  if (mSetup)
+    mSetup.onclick = () => {
+      closePopover(false)
+      openSetup()
+    }
+  const mHistCsv = get('mHistCsv')
+  if (mHistCsv)
+    mHistCsv.onclick = async () => {
+      const evs = await listEvents()
+      if (
+        await downloadText(
+          'doneby-history-' + DATE + '.csv',
+          historyCsv(allDays(), evs),
+          'text/csv;charset=utf-8',
+        )
+      )
+        mHistCsv.innerHTML = esc(tx('Exported')) + ' ' + PX_CHECK
+    }
+  const mCofCsv = get('mCofCsv')
+  if (mCofCsv)
+    mCofCsv.onclick = async () => {
+      const evs = await listEvents()
+      if (
+        await downloadText(
+          'doneby-coffee-' + DATE + '.csv',
+          coffeeCsv(allDays(), evs),
+          'text/csv;charset=utf-8',
+        )
+      )
+        mCofCsv.innerHTML = esc(tx('Exported')) + ' ' + PX_CHECK
+    }
+  bindSyncSection(pop)
   get('mImp')!.onclick = () => {
     closePopover(false)
     openImport()

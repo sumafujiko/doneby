@@ -24,15 +24,15 @@ export const browserBackend: Backend = {
   set: (k, v) => {
     try {
       localStorage.setItem(k, v)
-    } catch {
-      /* storage full or blocked */
+    } catch (err) {
+      notifyError(k, err)
     }
   },
   remove: k => {
     try {
       localStorage.removeItem(k)
-    } catch {
-      /* blocked */
+    } catch (err) {
+      notifyError(k, err)
     }
   },
   keys: () => {
@@ -45,6 +45,63 @@ export const browserBackend: Backend = {
 }
 
 let backend: Backend = browserBackend
+const errorListeners = new Set<(key: string, err: unknown) => void>()
+const changeListeners = new Set<(key: string, value: string | null) => void>()
+let suppressNotify = 0
+let lastError: { key: string; message: string; at: number } | null = null
+
+function notifyError(key: string, err: unknown) {
+  // Ignore Node test environment where global localStorage is absent
+  if (typeof localStorage === 'undefined' && backend === browserBackend) return
+  lastError = { key, message: err instanceof Error ? err.message : String(err), at: Date.now() }
+  for (const fn of errorListeners) {
+    try {
+      fn(key, err)
+    } catch {
+      /* listener error */
+    }
+  }
+}
+
+function notifyChange(key: string, value: string | null) {
+  if (suppressNotify > 0) return
+  for (const fn of changeListeners) {
+    try {
+      fn(key, value)
+    } catch {
+      /* listener error */
+    }
+  }
+}
+
+/** Hear about storage write/remove failures so the UI can warn the user. */
+export function onStorageError(fn: (key: string, err: unknown) => void): () => void {
+  errorListeners.add(fn)
+  return () => {
+    errorListeners.delete(fn)
+  }
+}
+
+/** The most recent storage failure on this device, if any. */
+export const lastStorageError = () => lastError
+
+/** Hear about every write or removal through writeKey/removeKey (used by cloud sync). */
+export function onStorageChange(fn: (key: string, value: string | null) => void): () => void {
+  changeListeners.add(fn)
+  return () => {
+    changeListeners.delete(fn)
+  }
+}
+
+/** Run `fn` while suppressing storage change notifications (e.g. when applying pulled cloud changes). */
+export function withoutStorageNotify<T>(fn: () => T): T {
+  suppressNotify++
+  try {
+    return fn()
+  } finally {
+    suppressNotify--
+  }
+}
 
 /**
  * Use another backend (e.g. files on disk in a desktop app). Call it before core/plan.ts loads: that module reads
@@ -66,22 +123,28 @@ export function readKey(key: string): string | null {
   }
 }
 
-/** Save a raw string under `key`. A failing backend is ignored, as with localStorage. */
+/** Save a raw string under `key`. Failures notify listeners registered via onStorageError(). */
 export function writeKey(key: string, v: string): void {
+  let ok = false
   try {
     backend.set(key, v)
-  } catch {
-    /* storage full or blocked */
+    ok = true
+  } catch (err) {
+    notifyError(key, err)
   }
+  if (ok) notifyChange(key, v)
 }
 
 /** Remove whatever is saved under `key`. */
 export function removeKey(key: string): void {
+  let ok = false
   try {
     backend.remove(key)
-  } catch {
-    /* blocked */
+    ok = true
+  } catch (err) {
+    notifyError(key, err)
   }
+  if (ok) notifyChange(key, null)
 }
 
 /** Every key saved on this device. */

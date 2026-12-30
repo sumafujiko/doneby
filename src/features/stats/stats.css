@@ -571,4 +571,124 @@
       monospace;
     color: var(--mut);
   }
+
+  /* ===== Insights, rankings & CSV exports ===== */
+  .insPats {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .insPats li {
+    padding: 8px 10px;
+    border-left: 2px solid var(--acc);
+    background: var(--bg);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .insEmpty {
+    margin: 0;
+  }
+  .insNote {
+    margin: 10px 0 0;
+    padding: 6px 8px;
+    border: 1px dashed var(--line);
+    font:
+      400 11px/1.4 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .rkGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .rkBox {
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .rkBox h4 {
+    margin: 0 0 8px;
+    font:
+      700 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: uppercase;
+  }
+  .rkBox ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .rkBox li {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 2px 6px;
+    align-items: baseline;
+    font-size: 13px;
+  }
+  .rkN {
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    color: var(--acc);
+  }
+  .rkL {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rkBox li small {
+    grid-column: 2;
+    font:
+      400 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .insTbl {
+    overflow: auto;
+    border: 1px solid var(--line);
+  }
+  .insTbl table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .insTbl th,
+  .insTbl td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .insTbl th {
+    background: var(--bg);
+    font:
+      11px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .insTbl td.over {
+    color: var(--acc);
+    font-weight: 700;
+  }
+  .insTbl td.fast {
+    color: var(--confirm);
+    font-weight: 700;
+  }
+  .insUnrel {
+    font:
+      400 10px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .stExports {
+    margin-top: 14px;
+  }
 }

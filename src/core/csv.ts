@@ -1,0 +1,270 @@
+// Excel-safe CSV export for doneby history and coffee logs (zero DOM).
+// Always writes a UTF-8 BOM (\uFEFF) and CRLF (\r\n) so Excel opens Japanese, German, and emoji text cleanly,
+// and neutralises spreadsheet formula injection (=, +, -, @, tab, CR) on all string cells.
+import { type DayEvent, type Session, sessionsFrom } from './events'
+import { dayToLog } from './exchange'
+import { moduleIdOf } from './modules'
+import { hm } from './time'
+import type { Day } from './types'
+
+export type CsvCell = string | number | boolean | null | undefined
+
+const UTF8_BOM = '\uFEFF'
+const FORMULA_PREFIX = /^[\s\t\r]*[=+\-@]|^[\t\r]/
+
+/** Escape one CSV cell for Excel: guard string values against formula injection, then quote per RFC 4180. */
+export function csvCell(value: CsvCell): string {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : ''
+  if (typeof value === 'boolean') return value ? 'true' : 'false'
+
+  let text = String(value)
+  // Neutralise Excel / Sheets / Calc formula injection on all user-supplied text strings
+  if (FORMULA_PREFIX.test(text)) {
+    text = "'" + text
+  }
+  if (/[",\r\n\t]/.test(text) || /^\s|\s$/.test(text)) {
+    return '"' + text.replace(/"/g, '""') + '"'
+  }
+  return text
+}
+
+/** Build a complete Excel-friendly UTF-8 CSV document with BOM and CRLF line endings. */
+export function buildCsv(headers: string[], rows: CsvCell[][]): string {
+  const lines = [headers.map(csvCell).join(','), ...rows.map(r => r.map(csvCell).join(','))]
+  return UTF8_BOM + lines.join('\r\n') + '\r\n'
+}
+
+function formatDetails(details: Record<string, unknown> | undefined): string {
+  if (!details) return ''
+  return Object.entries(details)
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => k + ': ' + (Array.isArray(v) ? v.join(', ') : String(v)))
+    .join(' · ')
+}
+
+function earliestEventDate(events: DayEvent[]): string | null {
+  let first: string | null = null
+  for (const e of events) {
+    if (e.date && (!first || e.date < first)) first = e.date
+  }
+  return first
+}
+
+/**
+ * Export full task/session history as an Excel-safe CSV.
+ * Uses real measured stretches from `events` (src/core/events.ts) when present.
+ * Days from before event history (or untimed legacy rows) are explicitly tagged `unreliable`.
+ */
+export function historyCsv(days: Day[], events: DayEvent[], now?: number): string {
+  const headers = [
+    'date',
+    'start_time',
+    'end_time',
+    'activity_id',
+    'task',
+    'details',
+    'tag',
+    'status',
+    'planned_min',
+    'real_min',
+    'set',
+    'sets_total',
+    'trust',
+    'source',
+    'note',
+  ]
+
+  const sessions = sessionsFrom(events, now)
+  const firstEvDate = earliestEventDate(events)
+
+  // Group event sessions by date|itemId so we know which items have real measured stretches
+  const sessionsByDayItem = new Map<string, Session[]>()
+  for (const s of sessions) {
+    const key = s.date + '|' + s.itemId
+    const arr = sessionsByDayItem.get(key) || []
+    arr.push(s)
+    sessionsByDayItem.set(key, arr)
+  }
+
+  // Index days by date for enriching sets_total, notes, and untimed/legacy items
+  const dayByDate = new Map(days.map(d => [d.date, d]))
+  const allDates = new Set<string>([...dayByDate.keys(), ...sessions.map(s => s.date)])
+
+  const rows: CsvCell[][] = []
+
+  for (const date of [...allDates].sort()) {
+    const d = dayByDate.get(date)
+    const itemById = new Map((d?.items || []).map(it => [it.id, it]))
+    const emittedItems = new Set<string>()
+
+    // 1. Emit event-backed sessions for this date in chronological order
+    const daySessions = sessions.filter(s => s.date === date)
+    for (const s of daySessions) {
+      emittedItems.add(s.itemId)
+      const it = itemById.get(s.itemId)
+      const detailsText = formatDetails(s.details || (it?.values as Record<string, unknown> | undefined))
+      const setsTotal = it?.reps && it.reps > 1 ? it.reps : ''
+      const setNum = s.set !== undefined ? s.set + 1 : ''
+      const note = it?.reason || ''
+      rows.push([
+        s.date,
+        hm(s.start),
+        hm(s.end),
+        s.activity || (it ? moduleIdOf(it) : ''),
+        s.name || it?.t || s.itemId,
+        detailsText,
+        s.tag || it?.tag || '',
+        s.status,
+        s.planned ?? '',
+        s.minutes,
+        setNum,
+        setsTotal,
+        s.trust,
+        'events',
+        note,
+      ])
+    }
+
+    // 2. Emit day items that had no timed event sessions (e.g. ticked without Play, skipped, or pre-event legacy days)
+    if (d) {
+      const isPreEvents = !firstEvDate || date < firstEvDate
+      const log = dayToLog(d)
+      for (let idx = 0; idx < log.length; idx++) {
+        const e = log[idx]
+        const rawItem = d.items.filter(i => !i.draft)[idx]
+        if (rawItem && emittedItems.has(rawItem.id)) continue
+        if (e.status === 'not reached' && !e.repsDone) continue
+
+        const startStr = rawItem?.startAt && !rawItem.early ? hm(rawItem.startAt) : ''
+        const endStr = rawItem?.doneAt && !rawItem.early ? hm(rawItem.doneAt) : ''
+        const source = isPreEvents ? 'pre-events' : 'untimed'
+        const trust = 'unreliable'
+        const noteParts: string[] = []
+        if (e.reason) noteParts.push(e.reason)
+        if (isPreEvents) noteParts.push('before event history')
+        else if (e.status === 'done') noteParts.push('ticked without timer')
+
+        rows.push([
+          e.date,
+          startStr,
+          endStr,
+          e.module,
+          e.name,
+          formatDetails(e.values as Record<string, unknown> | undefined),
+          rawItem?.tag || '',
+          e.status,
+          e.plannedMinutes,
+          e.actualMinutes ?? '',
+          e.repsDone ?? '',
+          e.reps ?? '',
+          trust,
+          source,
+          noteParts.join(' · '),
+        ])
+      }
+    }
+  }
+
+  return buildCsv(headers, rows)
+}
+
+export interface CoffeeRow {
+  date: string
+  time: string
+  cafe: string
+  drink: string
+  cups: number
+  priceEur: number
+  source: string
+}
+
+/** Collect coffee records from legacy Day.coffee, Coffee module items, and coffee history events without double-counting. */
+export function collectCoffeeRows(days: Day[], events: DayEvent[] = []): CoffeeRow[] {
+  const rows: CoffeeRow[] = []
+  const datesFromDays = new Set<string>()
+  const sortedDays = [...days].sort((a, b) => a.date.localeCompare(b.date))
+
+  for (const day of sortedDays) {
+    datesFromDays.add(day.date)
+    if (day.coffee && day.coffee.length) {
+      for (const c of day.coffee) {
+        rows.push({
+          date: day.date,
+          time: c.t ? hm(c.t) : '',
+          cafe: c.w || 'Home',
+          drink: c.dr || (c.w === 'Home' ? 'Home coffee' : 'Cappuccino'),
+          cups: 1,
+          priceEur: Number((c.p || 0).toFixed(2)),
+          source: 'coffee-log',
+        })
+      }
+      continue
+    }
+
+    // Coffee tracked via the Coffee module when legacy Day.coffee is empty
+    for (const it of day.items || []) {
+      if (it.draft || it.status === 'dropped' || moduleIdOf(it) !== 'coffee') continue
+      const cups = Number(it.values?.cups || 0)
+      if (!cups || cups <= 0) continue
+      const where = String(it.values?.where || 'Coffee module')
+      const spend = Number(it.values?.spend || 0)
+      const each = spend > 0 ? spend / cups : 0
+      const time = it.doneAt ? hm(it.doneAt) : ''
+      for (let i = 0; i < cups; i++) {
+        rows.push({
+          date: day.date,
+          time,
+          cafe: where,
+          drink: 'Coffee',
+          cups: 1,
+          priceEur: Number(each.toFixed(2)),
+          source: 'coffee-module',
+        })
+      }
+    }
+  }
+
+  // Include coffee events for any day not present in `days`
+  const removedTimes = new Set<string>()
+  for (const e of events) {
+    if (e.type === 'corrected' && e.data?.of === 'coffee' && e.data.removed) {
+      const rem = e.data.removed as { t?: number; w?: string }
+      removedTimes.add(`${e.date}|${rem.t || ''}|${rem.w || ''}`)
+    }
+  }
+  for (const e of events) {
+    if (e.type !== 'coffee' || datesFromDays.has(e.date)) continue
+    const t = typeof e.data?.time === 'number' ? e.data.time : e.at
+    const w = String(e.data?.where || 'Home')
+    if (removedTimes.has(`${e.date}|${t}|${w}`)) continue
+    const p = Number(e.data?.price || 0)
+    rows.push({
+      date: e.date,
+      time: t ? hm(t) : '',
+      cafe: w,
+      drink: e.name || (w === 'Home' ? 'Home coffee' : 'Cappuccino'),
+      cups: 1,
+      priceEur: Number(p.toFixed(2)),
+      source: 'events',
+    })
+  }
+
+  return rows.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
+}
+
+/** Export coffee history as an Excel-safe UTF-8 CSV. */
+export function coffeeCsv(days: Day[], events: DayEvent[] = []): string {
+  const headers = ['date', 'time', 'cafe', 'drink', 'cups', 'price_eur', 'source']
+  const data = collectCoffeeRows(days, events)
+  const rows: CsvCell[][] = data.map(r => [
+    r.date,
+    r.time,
+    r.cafe,
+    r.drink,
+    r.cups,
+    r.priceEur.toFixed(2),
+    r.source,
+  ])
+  return buildCsv(headers, rows)
+}

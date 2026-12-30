@@ -1,6 +1,8 @@
 // The stats dashboard: a full-screen view over the page, built from the log (core/stats.ts).
 // One hue (the theme accent) for magnitude, square marks, hairline grids, a tooltip on every mark,
 // and a table of the same numbers for anyone who can't use the charts.
+import { coffeeCsv, historyCsv } from '../../core/csv'
+import { eventsNow, eventsReady, listEvents } from '../../core/events'
 import { allFile } from '../../core/exchange'
 import {
   classifyCalendarDay,
@@ -9,6 +11,7 @@ import {
   monthGrid,
   shiftDate,
 } from '../../core/history'
+import { computeInsights, type InsightsReport, type RankingItem } from '../../core/insights'
 import { valueText } from '../../core/modules'
 import { DATE, isRep, liveDay, title } from '../../core/plan'
 import { S } from '../../core/state'
@@ -72,6 +75,9 @@ export function openStats(focus?: StatsFocus) {
   }
   el.hidden = false
   draw()
+  void eventsReady.then(() => {
+    if (el && !el.hidden) draw()
+  })
   document.documentElement.classList.add('statsOn')
   if (focus === 'xp') {
     el.scrollTop = 0
@@ -116,6 +122,11 @@ function draw() {
   )
   const rangeDays = dates.map(dt => map.get(dt)).filter((d): d is Day => !!d)
   const numTotals = computeNumericTotals(rangeDays, DATE)
+  const allEvs = eventsNow()
+  const ins = computeInsights(dates, map, allEvs)
+  const hasAnyCoffee = [...map.values()].some(
+    d => (d.coffee && d.coffee.length > 0) || d.items?.some(i => i.k === 'coffee' && i.values?.cups),
+  )
   el!.innerHTML =
     '<div class="stw"><header class="sth"><h2><span class="acc">//</span> ' +
     esc(t('statsTitle')) +
@@ -130,7 +141,7 @@ function draw() {
     xpCard(xp) +
     calendarCard(map, streaks) +
     (pickedDate ? snapshotCard(pickedDate, map.get(pickedDate)) : '') +
-    (used.length
+    (used.length || ins.activities.length
       ? '<div class="tiles4">' +
         tile(
           tx('time spent'),
@@ -159,6 +170,7 @@ function draw() {
               }),
         ) +
         '</div>' +
+        insightsSection(ins) +
         card(tx('time per day'), perDay(st.days)) +
         card(tx('time by activity'), bars(st.modules, 'mod')) +
         (numTotals.length
@@ -186,15 +198,31 @@ function draw() {
         (lates.length
           ? card(tx('finished vs planned · minutes late (up) or early (down)'), lateChart(st.days))
           : '') +
-        table(st) +
-        '<div class="opts"><button id="stOut">' +
-        tx('Export these days (.doneby.json)') +
-        '<small>' +
-        tx('plan, log and activities, for an AI or a backup') +
-        '</small></button></div>'
+        table(st)
       : '<p class="hint stEmpty">' +
         tx('Nothing logged in this range yet. Tick off a few tasks and come back.') +
         '</p>') +
+    (used.length || hasAnyCoffee || allEvs.length
+      ? '<div class="opts stExports">' +
+        '<button type="button" id="stCsv">' +
+        esc(sl('Export history (CSV)')) +
+        '<small>' +
+        esc(sl('Excel-ready, UTF-8 with Japanese support')) +
+        '</small></button>' +
+        '<button type="button" id="stCofCsv">' +
+        esc(sl('Export coffee (CSV)')) +
+        '<small>' +
+        esc(sl('all logged cups, cafés and spend')) +
+        '</small></button>' +
+        (used.length
+          ? '<button type="button" id="stOut">' +
+            tx('Export these days (.doneby.json)') +
+            '<small>' +
+            tx('plan, log and activities, for an AI or a backup') +
+            '</small></button>'
+          : '') +
+        '</div>'
+      : '') +
     '</div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
   q('#stX', el!).onclick = closeStats
   q('#calPrev', el!).onclick = () => {
@@ -250,7 +278,161 @@ function draw() {
       )
         out.innerHTML = tx('Exported') + ' ' + PX_CHECK
     }
+  const csvBtn = el!.querySelector<HTMLElement>('#stCsv')
+  if (csvBtn)
+    csvBtn.onclick = async () => {
+      const ds = dates.map(d => map.get(d)).filter((d): d is Day => !!d)
+      const evs = await listEvents(dates[0], dates[dates.length - 1])
+      if (
+        await downloadText('doneby-history-' + DATE + '.csv', historyCsv(ds, evs), 'text/csv;charset=utf-8')
+      )
+        csvBtn.innerHTML = tx('Exported') + ' ' + PX_CHECK
+    }
+  const cofBtn = el!.querySelector<HTMLElement>('#stCofCsv')
+  if (cofBtn)
+    cofBtn.onclick = async () => {
+      const ds = dates.map(d => map.get(d)).filter((d): d is Day => !!d)
+      const evs = await listEvents(dates[0], dates[dates.length - 1])
+      if (await downloadText('doneby-coffee-' + DATE + '.csv', coffeeCsv(ds, evs), 'text/csv;charset=utf-8'))
+        cofBtn.innerHTML = tx('Exported') + ' ' + PX_CHECK
+    }
   bindTips()
+}
+
+// Local trilingual strings for new Stats insights & CSV exports (keeps core/texts.ts untouched until job 4)
+const SL_MAP: Record<string, [string, string]> = {
+  'Export history (CSV)': ['履歴をCSVで書き出す', 'Verlauf exportieren (CSV)'],
+  'Excel-ready, UTF-8 with Japanese support': [
+    'Excel対応・日本語も文字化けしないUTF-8',
+    'Excel-fertig, UTF-8 inkl. Japanisch',
+  ],
+  'Export coffee (CSV)': ['コーヒー記録をCSVで書き出す', 'Kaffee-Log exportieren (CSV)'],
+  'all logged cups, cafés and spend': ['記録した杯数・カフェ・金額すべて', 'alle Tassen, Cafés und Ausgaben'],
+  patterns: ['傾向と気づき', 'Muster'],
+  rankings: ['ランキング', 'Ranglisten'],
+  'activity insights': ['アクティビティ別の実績', 'Einblicke pro Aktivität'],
+  'Most time': ['時間が多い順', 'Meiste Zeit'],
+  'Most consistent': ['継続日数が多い順', 'Am beständigsten'],
+  'Runs over plan': ['予定より長くなりがち', 'Dauert oft länger'],
+  'Most skipped': ['スキップが多い順', 'Am häufigsten übersprungen'],
+  'Not enough timed history yet — press Play on tasks across 3+ days to see patterns.': [
+    '計測データがまだ十分ではありません。3日以上タイマーで記録すると傾向が表示されます。',
+    'Noch nicht genug gemessene Daten — nutze Play an mindestens 3 Tagen für Muster.',
+  ],
+  activity: ['アクティビティ', 'Aktivität'],
+  timed: ['計測回数', 'Gemessen'],
+  'avg real': ['平均実測', 'Ø echt'],
+  'avg plan': ['平均予定', 'Ø Plan'],
+  diff: ['差', 'Diff.'],
+  'done / skip': ['完了 / 飛ばし', 'Erledigt / Skip'],
+}
+
+function sl(en: string): string {
+  const lang = curLang()
+  if (lang === 'ja') return SL_MAP[en]?.[0] || en
+  if (lang === 'de') return SL_MAP[en]?.[1] || en
+  return en
+}
+
+function rankBox(titleText: string, list: RankingItem[]): string {
+  if (!list.length) return ''
+  return (
+    '<div class="rkBox"><h4>' +
+    esc(titleText) +
+    '</h4><ol>' +
+    list
+      .map(
+        (r, idx) =>
+          '<li><span class="rkN">' +
+          (idx + 1) +
+          '</span><span class="rkL">' +
+          esc(r.label) +
+          '</span><small>' +
+          esc(r.detail) +
+          '</small></li>',
+      )
+      .join('') +
+    '</ol></div>'
+  )
+}
+
+function insightsSection(ins: InsightsReport): string {
+  let out = ''
+
+  // 1. Plain-language pattern lines + reliability caveat
+  const patBody =
+    (ins.patterns.length
+      ? '<ul class="insPats">' + ins.patterns.map(p => '<li>' + esc(p.text) + '</li>').join('') + '</ul>'
+      : '<p class="hint insEmpty">' +
+        esc(sl('Not enough timed history yet — press Play on tasks across 3+ days to see patterns.')) +
+        '</p>') + (ins.reliabilityNote ? '<p class="insNote">' + esc(ins.reliabilityNote) + '</p>' : '')
+  out += card(sl('patterns'), patBody)
+
+  // 2. Rankings (only when at least one ranking has trustworthy entries)
+  const rankCards = [
+    rankBox(sl('Most time'), ins.rankings.mostTime),
+    rankBox(sl('Most consistent'), ins.rankings.mostConsistent),
+    rankBox(sl('Runs over plan'), ins.rankings.runsOver),
+    rankBox(sl('Most skipped'), ins.rankings.mostSkipped),
+  ].filter(Boolean)
+  if (rankCards.length) {
+    out += card(sl('rankings'), '<div class="rkGrid">' + rankCards.join('') + '</div>')
+  }
+
+  // 3. Per-activity insights table
+  if (ins.activities.length) {
+    const rows = ins.activities
+      .slice(0, 15)
+      .map(a => {
+        const diffStr =
+          a.avgDiff === null
+            ? '–'
+            : (a.avgDiff > 0 ? '+' : a.avgDiff < 0 ? '−' : '±') + Math.round(Math.abs(a.avgDiff)) + 'm'
+        const diffCls =
+          a.avgDiff !== null && a.avgDiff >= 5 ? 'over' : a.avgDiff !== null && a.avgDiff <= -5 ? 'fast' : ''
+        return (
+          '<tr><td>' +
+          esc(a.label) +
+          (a.unreliableRuns ? ' <small class="insUnrel">(' + a.unreliableRuns + '?)</small>' : '') +
+          '</td><td>' +
+          a.reliableRuns +
+          '</td><td>' +
+          (a.avgReal !== null ? Math.round(a.avgReal) + 'm' : '–') +
+          '</td><td>' +
+          (a.avgPlanned !== null ? Math.round(a.avgPlanned) + 'm' : '–') +
+          '</td><td class="' +
+          diffCls +
+          '">' +
+          diffStr +
+          '</td><td>' +
+          a.doneCount +
+          ' / ' +
+          a.skippedCount +
+          '</td></tr>'
+        )
+      })
+      .join('')
+    out += card(
+      sl('activity insights'),
+      '<div class="tw insTbl"><table><thead><tr><th>' +
+        esc(sl('activity')) +
+        '</th><th>' +
+        esc(sl('timed')) +
+        '</th><th>' +
+        esc(sl('avg real')) +
+        '</th><th>' +
+        esc(sl('avg plan')) +
+        '</th><th>' +
+        esc(sl('diff')) +
+        '</th><th>' +
+        esc(sl('done / skip')) +
+        '</th></tr></thead><tbody>' +
+        rows +
+        '</tbody></table></div>',
+    )
+  }
+
+  return out
 }
 
 const tile = (lab: string, v: string, sub: string) =>

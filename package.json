@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "make:skill": "node scripts/make-skill.mjs",
+    "build": "node scripts/make-skill.mjs && tsc --noEmit --typeRoots ./src/features/sync/types,./node_modules && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit --typeRoots ./src/features/sync/types,./node_modules",
     "test": "node --test \"tests/*.test.ts\"",
     "check:examples": "node scripts/check-examples.mjs",
     "format": "prettier --write src scripts tests index.html schema examples",
@@ -17,5 +18,8 @@
     "prettier": "^3.10.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1"
   }
 }
