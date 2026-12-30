@@ -12,7 +12,7 @@ import { FakeCloud, FakeDevice } from './fakes.ts'
 
 const { onStorageError, setBackend, writeKey } =
   (await import('../src/core/backend.ts')) as typeof import('../src/core/backend')
-const { SYNC_VERSION, classifyKey } =
+const { SYNC_VERSION, classifyKey, shouldReloadOnStorageEvent } =
   (await import('../src/core/syncMerge.ts')) as typeof import('../src/core/syncMerge')
 const { syncOnce, touchLocalKey } = (await import('../src/core/sync.ts')) as typeof import('../src/core/sync')
 
@@ -405,4 +405,227 @@ test('Erase everything and start over wipes Device A and cloud, keeps lang/theme
   assert.equal(devA.getJSON<Day>('dp-2026-12-28'), null)
   assert.equal(devA.getJSON<Day>('dp-2026-12-29'), null)
   assert.equal((await devA.listEvents()).length, 0)
+})
+
+test('joining device with old local data pauses on erased cloud when onJoinErased=ask and clears cleanly when clear', async () => {
+  const cloud = new FakeCloud()
+  const devA = new FakeDevice('dev-a', 10_000)
+  const devB = new FakeDevice('dev-b', 10_000)
+  const { DELETED_KEY } = (await import('../src/core/deleted.ts')) as typeof import('../src/core/deleted')
+
+  // Device A is signed into u-erase with existing data, then erases everything at t=20_000
+  devA.setJSON('dp-2026-12-28', day('2026-12-28', [task('old1', 'Stale task')]))
+  await syncOnce('u-erase', devA, cloud)
+  devA.clock = 20_000
+  devA.setJSON(DELETED_KEY, { all: 20_000 })
+  devA.backend.remove('dp-2026-12-28')
+  devA.setJSON('dp-settings', { lang: 'en', theme: 'Red', since: 20_001 } as unknown as Settings)
+  await syncOnce('u-erase', devA, cloud)
+
+  // Device B (never linked / forgotten account) still holds old local days & events and joins with ask
+  devB.setJSON('dp-2026-12-28', day('2026-12-28', [task('old1', 'Stale task')]))
+  devB.mergeEvents([ev('old-ev', '2026-12-28', 9_000)])
+  devB.clock = 30_000
+
+  const asked = await syncOnce('u-erase', devB, cloud, { onJoinErased: 'ask' })
+  assert.equal(asked.ok, false)
+  assert.equal(asked.code, 'join-after-erase')
+  // Cloud must remain untouched (erased tombstone stays null, nothing resurrected!)
+  const snapAfterAsk = await cloud.pullAll('u-erase')
+  assert.equal(snapAfterAsk.days['2026-12-28']?.json, null)
+
+  // User chooses "Clear this device": old local days & events are wiped and never uploaded to cloud
+  const cleared = await syncOnce('u-erase', devB, cloud, { onJoinErased: 'clear' })
+  assert.equal(cleared.ok, true)
+  assert.equal(devB.getJSON<Day>('dp-2026-12-28'), null)
+  assert.equal((await devB.listEvents()).length, 0)
+  const snapAfterClear = await cloud.pullAll('u-erase')
+  assert.equal(snapAfterClear.days['2026-12-28']?.json, null)
+})
+
+test('mid-sync local edit is not overwritten and keeps its localAt timestamp for the next sync', async () => {
+  const cloud = new FakeCloud()
+  const pc = new FakeDevice('pc-mid', 10_000)
+  const phone = new FakeDevice('phone-mid', 10_000)
+
+  pc.setJSON('dp-2026-12-30', day('2026-12-30', [task('a', 'Read')]))
+  await syncOnce('u-mid', pc, cloud)
+  await syncOnce('u-mid', phone, cloud)
+
+  // Phone edits task 'a' and adds 'b' -> cloud now has both
+  phone.clock = 20_000
+  phone.setJSON('dp-2026-12-30', day('2026-12-30', [task('a', 'Read'), task('b', 'Walk')]))
+  touchLocalKey(phone.backend, 'dp-2026-12-30', 20_000)
+  await syncOnce('u-mid', phone, cloud)
+
+  // PC starts syncing at t=25_000; while putDay is in flight, user adds task 'c' locally at t=25_500
+  pc.clock = 25_000
+  pc.setJSON('dp-2026-12-30', day('2026-12-30', [task('a', 'Read', { m: 40 })]))
+  touchLocalKey(pc.backend, 'dp-2026-12-30', 25_000)
+  let injected = false
+  const wrappedCloud = {
+    pullAll: (u: string) => cloud.pullAll(u),
+    putState: (u: string, n: string, d: Parameters<FakeCloud['putState']>[2]) => cloud.putState(u, n, d),
+    putEvents: (u: string, dt: string, d: Parameters<FakeCloud['putEvents']>[2]) => cloud.putEvents(u, dt, d),
+    putDay: async (u: string, dt: string, d: Parameters<FakeCloud['putDay']>[2]) => {
+      await cloud.putDay(u, dt, d)
+      if (!injected && dt === '2026-12-30') {
+        injected = true
+        pc.setJSON(
+          'dp-2026-12-30',
+          day('2026-12-30', [task('a', 'Read', { m: 40 }), task('c', 'Mid-sync task')]),
+        )
+        touchLocalKey(pc.backend, 'dp-2026-12-30', 25_500)
+      }
+    },
+  }
+
+  await syncOnce('u-mid', pc, wrappedCloud)
+  const afterFirst = pc.getJSON<Day>('dp-2026-12-30')!
+  assert.ok(
+    afterFirst.items.some(i => i.id === 'c'),
+    'Mid-sync task c must survive the in-flight sync without being overwritten',
+  )
+  const { readSyncMeta } = (await import('../src/core/sync.ts')) as typeof import('../src/core/sync')
+  assert.equal(readSyncMeta(pc.backend).localAt?.['dp-2026-12-30'], 25_500)
+
+  // Follow-up sync merges task b (from cloud) and task c (mid-sync edit) cleanly!
+  pc.clock = 26_000
+  await syncOnce('u-mid', pc, cloud)
+  const finalIds = pc
+    .getJSON<Day>('dp-2026-12-30')!
+    .items.map(i => i.id)
+    .sort()
+  assert.deepEqual(finalIds, ['a', 'b', 'c'])
+})
+
+test('mid-sync network drop persists incremental base so already-synced deletions never resurrect', async () => {
+  const cloud = new FakeCloud()
+  const pc = new FakeDevice('pc-drop', 10_000)
+  const phone = new FakeDevice('phone-drop', 10_000)
+
+  pc.setJSON('dp-2026-12-28', day('2026-12-28', [task('x1', 'Keep'), task('x2', 'Delete me')]))
+  pc.setJSON('dp-2026-12-29', day('2026-12-29', [task('y1', 'Day 2')]))
+  await syncOnce('u-drop', pc, cloud)
+  await syncOnce('u-drop', phone, cloud)
+
+  // Phone deletes task x2 on Dec 28 -> pushes to cloud
+  phone.clock = 20_000
+  phone.setJSON('dp-2026-12-28', day('2026-12-28', [task('x1', 'Keep')]))
+  touchLocalKey(phone.backend, 'dp-2026-12-28', 20_000)
+  await syncOnce('u-drop', phone, cloud)
+
+  // PC edits Dec 29 locally, then starts syncing; network fails while pushing Dec 29 (after Dec 28 already pulled!)
+  pc.clock = 25_000
+  pc.setJSON('dp-2026-12-29', day('2026-12-29', [task('y1', 'Day 2 edited')]))
+  touchLocalKey(pc.backend, 'dp-2026-12-29', 25_000)
+  const flakyCloud = {
+    pullAll: (u: string) => cloud.pullAll(u),
+    putState: (u: string, n: string, d: Parameters<FakeCloud['putState']>[2]) => cloud.putState(u, n, d),
+    putEvents: (u: string, dt: string, d: Parameters<FakeCloud['putEvents']>[2]) => cloud.putEvents(u, dt, d),
+    putDay: async (u: string, dt: string, d: Parameters<FakeCloud['putDay']>[2]) => {
+      if (dt === '2026-12-29') throw new Error('network dropped')
+      await cloud.putDay(u, dt, d)
+    },
+  }
+  let threw = ''
+  try {
+    await syncOnce('u-drop', pc, flakyCloud)
+  } catch (e) {
+    threw = e instanceof Error ? e.message : String(e)
+  }
+  assert.match(threw, /network dropped/)
+
+  // Dec 28 was already updated locally AND its base was committed incrementally
+  assert.deepEqual(
+    pc.getJSON<Day>('dp-2026-12-28')!.items.map(i => i.id),
+    ['x1'],
+  )
+
+  // On reconnect, retry completes cleanly: x2 stays deleted and Day 2 edit pushes!
+  pc.clock = 30_000
+  const ok = await syncOnce('u-drop', pc, cloud)
+  assert.equal(ok.ok, true)
+  assert.deepEqual(
+    pc.getJSON<Day>('dp-2026-12-28')!.items.map(i => i.id),
+    ['x1'],
+  )
+  assert.equal(pc.getJSON<Day>('dp-2026-12-29')!.items[0].t, 'Day 2 edited')
+})
+
+test('clock skew: monotonic clockFloor prevents a fast-clock device from beating a later edit on a slow-clock device', async () => {
+  const cloud = new FakeCloud()
+  // Fast phone is 10 minutes ahead of slow PC
+  const fastPhone = new FakeDevice('phone-fast', 700_000)
+  const slowPc = new FakeDevice('pc-slow', 100_000)
+
+  fastPhone.setJSON('dp-2026-12-30', day('2026-12-30', [task('a', 'Initial', { m: 20 })]))
+  await syncOnce('u-skew', fastPhone, cloud)
+  await syncOnce('u-skew', slowPc, cloud)
+
+  // Both devices now edit task 'a' length: slowPc edits AFTER syncing with fastPhone (wall clock still 105_000!)
+  slowPc.clock = 105_000
+  slowPc.setJSON('dp-2026-12-30', day('2026-12-30', [task('a', 'Initial', { m: 45 })]))
+  touchLocalKey(slowPc.backend, 'dp-2026-12-30', 105_000)
+
+  const { readSyncMeta } = (await import('../src/core/sync.ts')) as typeof import('../src/core/sync')
+  assert.ok(
+    (readSyncMeta(slowPc.backend).localAt?.['dp-2026-12-30'] || 0) > 700_000,
+    'localAt must advance monotonically past the fast phone timestamp',
+  )
+
+  await syncOnce('u-skew', slowPc, cloud)
+  fastPhone.clock = 701_000
+  await syncOnce('u-skew', fastPhone, cloud)
+  assert.equal(fastPhone.getJSON<Day>('dp-2026-12-30')!.items[0].m, 45)
+})
+
+test('restoreBackup after erase stamps draft and settings so the next sync keeps them without false failures', async () => {
+  const cloud = new FakeCloud()
+  const dev = new FakeDevice('dev-restore', 10_000)
+  setBackend(dev.backend)
+  const { DELETED_KEY } = (await import('../src/core/deleted.ts')) as typeof import('../src/core/deleted')
+  const { restoreBackup } = (await import('../src/core/exchange.ts')) as typeof import('../src/core/exchange')
+
+  // Simulate post-erase state: marks.all is in localStorage and cloud
+  const eraseAt = Date.now()
+  dev.setJSON(DELETED_KEY, { all: eraseAt })
+  await syncOnce('u-rest', dev, cloud)
+
+  const backup = {
+    days: [day('2026-12-28', [task('r1', 'Restored task')])],
+    settings: {
+      theme: 'Blue',
+      plans: [{ id: 'p1', name: 'My routine', items: [] }],
+    } as unknown as Partial<Settings>,
+    extra: {
+      'dp-draft': day('2026-12-30', [task('dr1', 'Restored draft')]),
+    },
+    events: [],
+  }
+
+  const failed = restoreBackup(backup, { replaceDays: true, theirSettings: true })
+  assert.deepEqual(failed, [], 'restoreBackup must not report false out-of-space errors when marks exist')
+
+  // Next sync must keep the restored day, draft, and settings!
+  dev.clock = eraseAt + 5000
+  const r = await syncOnce('u-rest', dev, cloud)
+  assert.equal(r.ok, true)
+  assert.equal(dev.getJSON<Day>('dp-2026-12-28')?.items[0].t, 'Restored task')
+  assert.equal(dev.getJSON<Day>('dp-draft')?.items[0].t, 'Restored draft')
+  assert.equal(dev.getJSON<Settings>('dp-settings')?.plans?.[0].name, 'My routine')
+})
+
+test('cross-tab storage event filter reloads synced keys and ignores local-only keys', () => {
+  assert.equal(shouldReloadOnStorageEvent(null), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-2026-12-30'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-settings'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-draft'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-timer'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-rest'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-pomo'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-deleted'), true)
+  assert.equal(shouldReloadOnStorageEvent('dp-sync-meta'), false)
+  assert.equal(shouldReloadOnStorageEvent('dp-sync-base'), false)
+  assert.equal(shouldReloadOnStorageEvent('dp-device'), false)
 })

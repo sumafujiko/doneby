@@ -26,8 +26,10 @@ import {
   type CloudSnapshot,
   type SyncCloud,
   type SyncDevice,
+  type SyncOptions,
 } from '../../core/sync'
-import { classifyKey } from '../../core/syncMerge'
+import { DELETED_KEY } from '../../core/deleted'
+import { classifyKey, shouldReloadOnStorageEvent } from '../../core/syncMerge'
 import { hm } from '../../core/time'
 import { esc } from '../../core/util'
 import { renderCoffee } from '../coffee/coffee'
@@ -59,6 +61,7 @@ interface SyncUIState {
   message: string
   storageError: string | null
   hasPreBackup: boolean
+  joinChoiceNeeded: boolean
 }
 
 const ui: SyncUIState = {
@@ -68,6 +71,7 @@ const ui: SyncUIState = {
   message: '',
   storageError: null,
   hasPreBackup: false,
+  joinChoiceNeeded: false,
 }
 
 const listeners = new Set<() => void>()
@@ -105,6 +109,13 @@ const L_MAP: Record<string, [string, string]> = {
   ],
   Dismiss: ['閉じる', 'Schließen'],
   'Private to your account': ['あなたのアカウント専用', 'Privat für dein Konto'],
+  'This account was erased on another device. Keep the data on this device, or clear it to match the cloud?':
+    [
+      '別の端末でこのアカウントのデータがすべて消去されました。この端末のデータを残しますか？クラウドに合わせて消去しますか？',
+      'Dieses Konto wurde auf einem anderen Gerät gelöscht. Daten auf diesem Gerät behalten oder passend zur Cloud löschen?',
+    ],
+  'Clear this device': ['この端末を消去', 'Dieses Gerät löschen'],
+  'Keep this device’s data': ['この端末のデータを残す', 'Daten behalten'],
 }
 
 function l(en: string): string {
@@ -229,8 +240,8 @@ function showStorageErrorBanner(msg: string) {
   if (close) close.onclick = () => bar?.remove()
 }
 
-// ---- Refresh live UI after remote pull ----
-function refreshAppFromStorage() {
+// ---- Refresh live UI after remote pull or another tab's write ----
+function refreshAppFromStorage(fromOtherTab = false) {
   const prevView = viewDate()
   const wasDrafting = S.drafting
   loadAll()
@@ -242,7 +253,7 @@ function refreshAppFromStorage() {
   } else if (prevView && prevView !== LIVE_DATE) {
     setViewedDay(prevView, loadDay(prevView))
   }
-  if (inAccount() && hasPastHistory() && !S.set.onboarded) {
+  if (!fromOtherTab && inAccount() && hasPastHistory() && !S.set.onboarded) {
     S.set.landed = true
     S.set.quest = 'done'
     S.set.onboarded = true
@@ -303,7 +314,10 @@ function makeHttpTestCloud(baseUrl: string): SyncCloud {
 }
 
 /** Run a sync cycle right now if signed in. Coalesces concurrent calls cleanly. */
-export async function syncNow(force = false): Promise<boolean> {
+export async function syncNow(
+  force = false,
+  joinPolicy: SyncOptions['onJoinErased'] = 'ask',
+): Promise<boolean> {
   if (!ui.user) return false
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     ui.phase = 'offline'
@@ -321,6 +335,7 @@ export async function syncNow(force = false): Promise<boolean> {
   dirty = false
   ui.phase = 'syncing'
   ui.message = ''
+  ui.joinChoiceNeeded = false
   emit()
 
   inFlight = (async () => {
@@ -331,10 +346,21 @@ export async function syncNow(force = false): Promise<boolean> {
       const marks = JSON.stringify(readMarks())
       await (async () => {
         // Suppress storage-change notifications while sync applies remote data to localStorage
-        res = await withoutStorageNotifyAsync(() => syncOnce(ui.user!.uid, makeDevice(), cloud))
+        res = await withoutStorageNotifyAsync(() =>
+          syncOnce(ui.user!.uid, makeDevice(), cloud, { onJoinErased: joinPolicy }),
+        )
       })()
 
       if (!res.ok) {
+        if (res.code === 'join-after-erase') {
+          ui.phase = 'error'
+          ui.joinChoiceNeeded = true
+          ui.message = l(
+            'This account was erased on another device. Keep the data on this device, or clear it to match the cloud?',
+          )
+          emit()
+          return false
+        }
         ui.phase = 'error'
         ui.message = res.error || l('Sync issue')
         emit()
@@ -492,7 +518,22 @@ export function initSync(): void {
   onStorageChange(key => scheduleChangeSync(key))
   onEvent(() => scheduleChangeSync())
   onErased(elsewhere => {
-    if (elsewhere) setTimeout(refreshAppFromStorage, 50)
+    if (elsewhere) setTimeout(() => refreshAppFromStorage(true), 50)
+  })
+  // 2b. Keep multiple open tabs in the same browser in sync so a stale tab never overwrites a newer tab's edits
+  let storageReloadTimer = 0
+  const reloadFromOtherTab = () => {
+    clearTimeout(storageReloadTimer)
+    storageReloadTimer = window.setTimeout(() => {
+      if (S.dragging) {
+        reloadFromOtherTab()
+        return
+      }
+      withoutStorageNotify(() => refreshAppFromStorage(true))
+    }, 40)
+  }
+  window.addEventListener('storage', e => {
+    if (shouldReloadOnStorageEvent(e.key)) reloadFromOtherTab()
   })
 
   // 3. Sync on returning to the app and on reconnect
@@ -547,8 +588,10 @@ export function forgetAccount() {
   withoutStorageNotify(() => {
     browserBackend.remove(SYNC_BASE_KEY)
     browserBackend.remove(SYNC_META_KEY)
+    browserBackend.remove(DELETED_KEY)
   })
   ui.lastSyncAt = null
+  ui.joinChoiceNeeded = false
 }
 
 // ---- for the account menu ----
@@ -605,6 +648,13 @@ export function syncSectionHTML(): string {
     (ui.message
       ? '<p class="syncMsg ' + (ui.phase === 'offline' ? 'warn' : 'err') + '">' + esc(ui.message) + '</p>'
       : '') +
+    (ui.joinChoiceNeeded
+      ? '<div class="syncRow"><button type="button" class="p" id="syJoinClear">' +
+        esc(l('Clear this device')) +
+        '</button><button type="button" id="syJoinKeep">' +
+        esc(l('Keep this device’s data')) +
+        '</button></div>'
+      : '') +
     (!ui.user
       ? '<p class="syncSub">' +
         esc(l('Keep your phone and PC in sync with Google. Your data stays private and works offline.')) +
@@ -639,6 +689,10 @@ export function bindSyncSection(pop: HTMLElement): () => void {
     if (nowBtn) nowBtn.onclick = () => void syncNow(true)
     const outBtn = box.querySelector<HTMLButtonElement>('#syOut')
     if (outBtn) outBtn.onclick = () => void signOutSync()
+    const jcBtn = box.querySelector<HTMLButtonElement>('#syJoinClear')
+    if (jcBtn) jcBtn.onclick = () => void syncNow(true, 'clear')
+    const jkBtn = box.querySelector<HTMLButtonElement>('#syJoinKeep')
+    if (jkBtn) jkBtn.onclick = () => void syncNow(true, 'keep')
     const bakBtn = box.querySelector<HTMLButtonElement>('#syBak')
     if (bakBtn)
       bakBtn.onclick = async () => {

@@ -11,7 +11,11 @@ initSetupHooks()
 // Offline support for the installed app (built site only). Skipped in dev
 // and inside the Claude artifact, which has its own runtime.
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !('claude' in window)) {
-  addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {})
-  })
+  // Register as soon as the DOM is ready — never wait for external fonts in window.load
+  // (and never miss load if the module ran after it).
+  const registerSw = () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {})
+  }
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', registerSw, { once: true })
+  else registerSw()
 }

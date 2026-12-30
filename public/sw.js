@@ -9,7 +9,23 @@ const SHELL = ['./', './manifest.webmanifest']
 const CACHE = 'doneby-' + VERSION
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()))
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then(async c => {
+        // Always fetch a fresh shell HTML so it matches this build's hashed assets.
+        const html = await fetch(new Request('./', { cache: 'reload' }))
+        if (html.ok) await c.put('./', html)
+        const rest = SHELL.filter(u => u !== './')
+        await Promise.allSettled(
+          rest.map(async u => {
+            const res = await fetch(u)
+            if (res.ok) await c.put(u, res)
+          }),
+        )
+      })
+      .then(() => self.skipWaiting()),
+  )
 })
 
 self.addEventListener('activate', e => {
@@ -36,33 +52,41 @@ async function networkFirst(req) {
   const cache = await caches.open(CACHE)
   try {
     const res = await fetch(req)
-    if (res.ok) cache.put('./', res.clone())
-    return res
+    if (res.ok) {
+      await cache.put('./', res.clone())
+      return res
+    }
+    const cached = (await cache.match('./')) || (await caches.match('./'))
+    return cached || res
   } catch {
-    return (await cache.match('./')) || Response.error()
+    return (await cache.match('./')) || (await caches.match('./')) || Response.error()
   }
 }
 
 async function cacheFirst(req) {
   const hit = await caches.match(req)
   if (hit) return hit
-  const res = await fetch(req)
-  if (res.ok || res.type === 'opaque') (await caches.open(CACHE)).put(req, res.clone())
-  return res
+  try {
+    const res = await fetch(req)
+    if (res.ok || res.type === 'opaque') await (await caches.open(CACHE)).put(req, res.clone())
+    return res
+  } catch {
+    return Response.error()
+  }
 }
 
 async function staleWhileRevalidate(req, e) {
   const cache = await caches.open(CACHE)
   const hit = await cache.match(req)
-  const fresh = fetch(req).then(res => {
-    if (res.ok || res.type === 'opaque') cache.put(req, res.clone())
+  const fresh = fetch(req).then(async res => {
+    if (res.ok || res.type === 'opaque') await cache.put(req, res.clone())
     return res
   })
   if (hit) {
     e.waitUntil(fresh.catch(() => {}))
     return hit
   }
-  return fresh
+  return fresh.catch(() => Response.error())
 }
 
 // ---- the one notification: done by, now, next ----

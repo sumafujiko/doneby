@@ -41,6 +41,12 @@ export function classifyKey(key: string): KeySyncMode {
   return 'local-only'
 }
 
+/** True when a cross-tab `storage` event for `key` means this tab should reload its live in-memory state. */
+export function shouldReloadOnStorageEvent(key: string | null): boolean {
+  if (key === null) return true
+  return classifyKey(key) !== 'local-only'
+}
+
 type Obj = Record<string, unknown>
 
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)

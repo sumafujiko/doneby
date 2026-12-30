@@ -75,6 +75,8 @@ export interface SyncMeta {
   backedUpAt?: number
   /** Per-key local modification timestamps (ms) so conflict resolution knows which side edited later. */
   localAt?: Record<string, number>
+  /** Monotonic high-water clock (ms) seen from any device so clock skew never makes newer edits or erases lose. */
+  clockFloor?: number
 }
 
 export interface SyncResult {
@@ -85,7 +87,12 @@ export interface SyncResult {
   eventsAdded: number
   backedUp: boolean
   error?: string
-  code?: 'version-too-new' | 'cloud-error'
+  code?: 'version-too-new' | 'cloud-error' | 'join-after-erase'
+}
+
+export interface SyncOptions {
+  /** What to do when a device with local data joins an account whose cloud was erased (`marks.all`). Default: `'keep'`. */
+  onJoinErased?: 'keep' | 'clear' | 'ask'
 }
 
 const LIVE_STATE_KEYS = [
@@ -122,8 +129,10 @@ export function writeSyncMeta(b: Backend, meta: SyncMeta) {
 /** Record when a local dp-* key changed so three-way conflict tie-breaking uses real edit timestamps. */
 export function touchLocalKey(b: Backend, key: string, at = Date.now()) {
   const meta = readSyncMeta(b)
+  const mono = Math.max(at, (meta.clockFloor || 0) + 1)
   meta.localAt = meta.localAt || {}
-  meta.localAt[key] = at
+  meta.localAt[key] = mono
+  meta.clockFloor = mono
   writeSyncMeta(b, meta)
 }
 
@@ -195,7 +204,12 @@ function checkVersion(snap: CloudSnapshot): number | null {
 const dated = (d: Day | null, date: string): Day | null => (d && !d.date ? { ...d, date } : d)
 
 /** Run one full sync pass between `device` and `cloud` for user `uid`. */
-export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud): Promise<SyncResult> {
+export async function syncOnce(
+  uid: string,
+  device: SyncDevice,
+  cloud: SyncCloud,
+  opts: SyncOptions = {},
+): Promise<SyncResult> {
   const now = device.now ? device.now() : Date.now()
   const b = device.backend
   const meta = readSyncMeta(b)
@@ -246,11 +260,44 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
     }
   }
 
+  // Advance monotonic clock past any timestamp seen in cloud so a slower device clock never loses newer edits or erases.
+  const allRemoteDocs: (CloudDoc | null | undefined)[] = [
+    remote.meta,
+    ...Object.values(remote.state),
+    ...Object.values(remote.days),
+    ...Object.values(remote.events),
+  ]
+  const maxRemoteTs = Math.max(
+    meta.clockFloor || 0,
+    ...allRemoteDocs.map(d =>
+      d && typeof d.updatedAt === 'number' && isFinite(d.updatedAt) ? d.updatedAt : 0,
+    ),
+  )
+  const syncClock = Math.max(now, maxRemoteTs + 1)
+
   let pulled = 0
   let pushed = 0
   let changedLocal = false
 
-  const localTs = (key: string) => meta.localAt?.[key] ?? meta.lastSyncAt ?? (fresh ? 0 : now)
+  const localTs = (key: string) =>
+    readSyncMeta(b).localAt?.[key] ?? meta.localAt?.[key] ?? meta.lastSyncAt ?? (fresh ? 0 : now)
+  const midSyncDirty = new Set<string>()
+  const safeSetLocal = (key: string, beforeRaw: string | null, nextJson: string): boolean => {
+    if (b.get(key) !== beforeRaw) {
+      midSyncDirty.add(key)
+      return false
+    }
+    b.set(key, nextJson)
+    return true
+  }
+  const safeRemoveLocal = (key: string, beforeRaw: string | null): boolean => {
+    if (b.get(key) !== beforeRaw) {
+      midSyncDirty.add(key)
+      return false
+    }
+    b.remove(key)
+    return true
+  }
   const mkMeta = (key: string, remoteDoc: CloudDoc | undefined): MergeMeta => ({
     localAt: localTs(key),
     remoteAt: remoteDoc?.updatedAt ?? 0,
@@ -258,32 +305,49 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
     remoteDev: remoteDoc?.updatedBy ?? '',
   })
 
-  const nextBase: SyncBase = {
-    v: SYNC_VERSION,
-    days: {},
-    settings: null,
-    draft: null,
-    timer: null,
-    rest: null,
-    pomo: null,
-    eventsCount: {},
-  }
+  const nextBase: SyncBase = base
+    ? (JSON.parse(JSON.stringify(base)) as SyncBase)
+    : {
+        v: SYNC_VERSION,
+        days: {},
+        settings: null,
+        draft: null,
+        timer: null,
+        rest: null,
+        pomo: null,
+        eventsCount: {},
+      }
+  const commitBase = () => writeBase(b, nextBase)
 
   // 3b. What was deleted, here or on another device. The marks go out first: if the rest fails, they still hold.
   const joining = meta.uid !== uid
   const hereMarks = joining ? null : parseJSON<Marks>(b.get(DELETED_KEY)),
     cloudMarks = parseJSON<Marks>(remote.state.deleted?.json)
   const marks = mergeMarks(hereMarks, cloudMarks)
+  const joinPolicy = opts.onJoinErased ?? 'keep'
+  if (joining && !fresh && marks.all && joinPolicy === 'ask') {
+    return {
+      ok: false,
+      pulled: 0,
+      pushed: 0,
+      changedLocal: false,
+      eventsAdded: 0,
+      backedUp,
+      code: 'join-after-erase',
+      error:
+        'This account was erased on another device. Choose whether to clear or keep data on this device.',
+    }
+  }
   if (!deepEqual(marks, mergeMarks(cloudMarks))) {
     await cloud.putState(uid, 'deleted', {
       v: SYNC_VERSION,
-      updatedAt: now,
+      updatedAt: syncClock,
       updatedBy: device.deviceId,
       json: JSON.stringify(marks),
     })
     pushed++
   }
-  if (joining && !fresh && Object.keys(marks).length) {
+  if (joining && !fresh && Object.keys(marks).length && !(marks.all && joinPolicy === 'clear')) {
     // this device was never part of the account: what is on it was not deleted by anyone
     const days = listLocalDayDates(b).flatMap(d => parseJSON<Day>(b.get('dp-' + d)) || [])
     const mine = keepAnyway(
@@ -343,7 +407,8 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
 
   for (const date of [...allDates].sort()) {
     const storageKey = 'dp-' + date
-    const localDay = dated(parseJSON<Day>(b.get(storageKey)), date)
+    const rawLocal = b.get(storageKey)
+    const localDay = dated(parseJSON<Day>(rawLocal), date)
     const remoteDoc = remote.days[date]
     const remoteDay = dated(cloudDay(date), date)
     const baseDay = clean.day(base?.days[date] ?? null)
@@ -359,46 +424,61 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
     )
 
     if (merged) {
-      nextBase.days[date] = merged
       const mergedJson = JSON.stringify(merged)
-      if (!deepEqual(localDay, merged)) {
-        b.set(storageKey, mergedJson)
-        pulled++
-        changedLocal = true
-      }
       if (!remoteDoc || !deepEqual(remoteDay, merged)) {
         await cloud.putDay(uid, date, {
           v: SYNC_VERSION,
           date,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json: mergedJson,
         })
         pushed++
       }
+      if (!deepEqual(localDay, merged)) {
+        if (safeSetLocal(storageKey, rawLocal, mergedJson)) {
+          pulled++
+          changedLocal = true
+        }
+      } else if (b.get(storageKey) !== rawLocal) {
+        midSyncDirty.add(storageKey)
+      }
+      if (midSyncDirty.has(storageKey)) {
+        if (baseDay) nextBase.days[date] = baseDay
+        else delete nextBase.days[date]
+      } else {
+        nextBase.days[date] = merged
+        commitBase()
+      }
     } else {
       // Deletion propagated
-      if (localDay) {
-        b.remove(storageKey)
-        pulled++
-        changedLocal = true
-      }
       if (remoteDoc && remoteDoc.json !== null) {
         await cloud.putDay(uid, date, {
           v: SYNC_VERSION,
           date,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json: null,
         })
         pushed++
+      }
+      if (localDay) {
+        if (safeRemoveLocal(storageKey, rawLocal)) {
+          pulled++
+          changedLocal = true
+        }
+      }
+      if (!midSyncDirty.has(storageKey)) {
+        delete nextBase.days[date]
+        commitBase()
       }
     }
   }
 
   // 5. Sync settings (includes activities/mods, lib, saved plans, groups, cafés, tags)
   {
-    const localSet = parseJSON<Settings>(b.get('dp-settings'))
+    const rawLocalSet = b.get('dp-settings')
+    const localSet = parseJSON<Settings>(rawLocalSet)
     const remoteDoc = remote.state.settings
     const remoteSet = remoteDoc ? parseJSON<Settings>(remoteDoc.json) : null
     const mergedSet = mergeSettings3Way(
@@ -409,39 +489,47 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
       fresh,
     )
     if (mergedSet) {
-      nextBase.settings = mergedSet
       const json = JSON.stringify(mergedSet)
-      if (!deepEqual(localSet, mergedSet)) {
-        b.set('dp-settings', json)
-        pulled++
-        changedLocal = true
-      }
       if (!remoteDoc || !deepEqual(remoteSet, mergedSet)) {
         await cloud.putState(uid, 'settings', {
           v: SYNC_VERSION,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json,
         })
         pushed++
       }
+      if (!deepEqual(localSet, mergedSet)) {
+        if (safeSetLocal('dp-settings', rawLocalSet, json)) {
+          pulled++
+          changedLocal = true
+        }
+      } else if (b.get('dp-settings') !== rawLocalSet) {
+        midSyncDirty.add('dp-settings')
+      }
+      nextBase.settings = midSyncDirty.has('dp-settings') ? clean.settings(base?.settings ?? null) : mergedSet
+      if (!midSyncDirty.has('dp-settings')) commitBase()
     } else if (localSet || remoteSet) {
       // everything was deleted, and nothing new was set anywhere yet
-      if (localSet) b.remove('dp-settings')
-      changedLocal ||= !!localSet
       await cloud.putState(uid, 'settings', {
         v: SYNC_VERSION,
-        updatedAt: now,
+        updatedAt: syncClock,
         updatedBy: device.deviceId,
         json: null,
       })
       pushed++
+      if (localSet && safeRemoveLocal('dp-settings', rawLocalSet)) changedLocal = true
+      if (!midSyncDirty.has('dp-settings')) {
+        nextBase.settings = null
+        commitBase()
+      }
     }
   }
 
   // 6. Sync draft plan (dp-draft)
   {
-    const localDraft = parseJSON<Day>(b.get('dp-draft'))
+    const rawLocalDraft = b.get('dp-draft')
+    const localDraft = parseJSON<Day>(rawLocalDraft)
     const remoteDoc = remote.state.draft
     const remoteDraft = remoteDoc ? parseJSON<Day>(remoteDoc.json) : null
     const mergedDraft = mergeDay3Way(
@@ -453,41 +541,47 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
     nextBase.draft = mergedDraft
     if (mergedDraft) {
       const json = JSON.stringify(mergedDraft)
-      if (!deepEqual(localDraft, mergedDraft)) {
-        b.set('dp-draft', json)
-        pulled++
-        changedLocal = true
-      }
       if (!remoteDoc || !deepEqual(remoteDraft, mergedDraft)) {
         await cloud.putState(uid, 'draft', {
           v: SYNC_VERSION,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json,
         })
         pushed++
       }
-    } else {
-      if (localDraft) {
-        b.remove('dp-draft')
-        pulled++
-        changedLocal = true
+      if (!deepEqual(localDraft, mergedDraft)) {
+        if (safeSetLocal('dp-draft', rawLocalDraft, json)) {
+          pulled++
+          changedLocal = true
+        }
+      } else if (b.get('dp-draft') !== rawLocalDraft) {
+        midSyncDirty.add('dp-draft')
       }
+      if (midSyncDirty.has('dp-draft')) nextBase.draft = clean.draft(base?.draft ?? null)
+      else commitBase()
+    } else {
       if (remoteDoc && remoteDoc.json !== null) {
         await cloud.putState(uid, 'draft', {
           v: SYNC_VERSION,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json: null,
         })
         pushed++
       }
+      if (localDraft && safeRemoveLocal('dp-draft', rawLocalDraft)) {
+        pulled++
+        changedLocal = true
+      }
+      if (!midSyncDirty.has('dp-draft')) commitBase()
     }
   }
 
   // 7. Sync live states (dp-timer, dp-rest, dp-pomo)
   for (const { storage, state } of LIVE_STATE_KEYS) {
-    const localVal = parseJSON<unknown>(b.get(storage))
+    const rawLocalVal = b.get(storage)
+    const localVal = parseJSON<unknown>(rawLocalVal)
     const remoteDoc = remote.state[state]
     const remoteVal = remoteDoc ? parseJSON<unknown>(remoteDoc.json) : null
     const baseVal = base ? base[state] : null
@@ -501,35 +595,40 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
     nextBase[state] = mergedVal
     if (mergedVal !== null) {
       const json = JSON.stringify(mergedVal)
-      if (!deepEqual(localVal, mergedVal)) {
-        b.set(storage, json)
-        pulled++
-        changedLocal = true
-      }
       if (!remoteDoc || !deepEqual(remoteVal, mergedVal)) {
         await cloud.putState(uid, state, {
           v: SYNC_VERSION,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json,
         })
         pushed++
       }
-    } else {
-      if (localVal !== null) {
-        b.remove(storage)
-        pulled++
-        changedLocal = true
+      if (!deepEqual(localVal, mergedVal)) {
+        if (safeSetLocal(storage, rawLocalVal, json)) {
+          pulled++
+          changedLocal = true
+        }
+      } else if (b.get(storage) !== rawLocalVal) {
+        midSyncDirty.add(storage)
       }
+      if (midSyncDirty.has(storage)) nextBase[state] = clean.live(baseVal)
+      else commitBase()
+    } else {
       if (remoteDoc && remoteDoc.json !== null) {
         await cloud.putState(uid, state, {
           v: SYNC_VERSION,
-          updatedAt: now,
+          updatedAt: syncClock,
           updatedBy: device.deviceId,
           json: null,
         })
         pushed++
       }
+      if (localVal !== null && safeRemoveLocal(storage, rawLocalVal)) {
+        pulled++
+        changedLocal = true
+      }
+      if (!midSyncDirty.has(storage)) commitBase()
     }
   }
 
@@ -561,7 +660,7 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
       await cloud.putEvents(uid, date, {
         v: SYNC_VERSION,
         date,
-        updatedAt: now,
+        updatedAt: syncClock,
         updatedBy: device.deviceId,
         json: JSON.stringify(merged),
       })
@@ -582,17 +681,23 @@ export async function syncOnce(uid: string, device: SyncDevice, cloud: SyncCloud
   if (!remote.meta || pushed > 0) {
     await cloud.putState(uid, 'meta', {
       v: SYNC_VERSION,
-      updatedAt: now,
+      updatedAt: syncClock,
       updatedBy: device.deviceId,
       json: JSON.stringify({ schemaVersion: SYNC_VERSION }),
     })
   }
 
-  // 10. Save updated local base and sync metadata
+  // 10. Save updated local base and sync metadata, preserving any edits made mid-sync
   writeBase(b, nextBase)
+  const latestMeta = readSyncMeta(b)
+  const keptLocalAt: Record<string, number> = {}
+  for (const [k, t] of Object.entries(latestMeta.localAt || {})) {
+    if (t > Math.max(now, meta.clockFloor || 0) || midSyncDirty.has(k)) keptLocalAt[k] = t
+  }
   meta.uid = uid
-  meta.lastSyncAt = now
-  meta.localAt = {}
+  meta.lastSyncAt = syncClock
+  meta.clockFloor = Math.max(latestMeta.clockFloor || 0, syncClock)
+  meta.localAt = keptLocalAt
   writeSyncMeta(b, meta)
 
   return {

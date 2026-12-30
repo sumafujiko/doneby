@@ -65,10 +65,12 @@ export const listDays = () =>
     .filter((d): d is Day => !!d && Array.isArray(d.items))
 /** The oldest day saved on this device (YYYY-MM-DD), or null: how far back the spine can scroll. */
 export const firstDayDate = (): string | null => dayKeys()[0]?.slice(3) ?? null
-export const writeDay = (date: string, day: Day) => {
-  if (S.onboardingReplay) return
+export const writeDay = (date: string, day: Day): Day => {
+  if (S.onboardingReplay) return day
   const marks = readJSON<Marks>(DELETED_KEY)
-  writeJSON(dayKey(date), marks ? stampNew(marks, loadDay(date), day, Date.now()) : day)
+  const stamped = marks ? stampNew(marks, loadDay(date), day, Date.now()) : day
+  writeJSON(dayKey(date), stamped)
+  return stamped
 }
 export const writeSettings = (set: Settings) => {
   if (S.onboardingReplay) return

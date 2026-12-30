@@ -529,24 +529,38 @@ export function restoreBackup(b: Backup, o: { replaceDays: boolean; theirSetting
     chosen = diff.added.concat(o.replaceDays ? diff.differ : []),
     dates = new Set(chosen.map(d => d.date))
   let back = chosen
-  if (Object.keys(marks).length) {
-    const wanted = keepAnyway(marks, { days: chosen, events: list.filter(e => dates.has(e?.date)) }, at)
+  const hasMarks = Object.keys(marks).length > 0
+  let restoredDraft = b.extra['dp-draft'] as Day | undefined
+  let mergedSet = b.settings ? mergeSettings(S.set, b.settings, o.theirSettings) : null
+  if (hasMarks) {
+    const wanted = keepAnyway(
+      marks,
+      {
+        days: chosen,
+        events: list.filter(e => dates.has(e?.date)),
+        settings: mergedSet,
+        draft: restoredDraft && Array.isArray(restoredDraft.items) ? restoredDraft : null,
+      },
+      at,
+    )
     back = wanted.days
+    if (wanted.settings) mergedSet = wanted.settings
+    if (wanted.draft) restoredDraft = wanted.draft
     mergeEvents(wanted.events)
     const rest = list.filter(e => !dates.has(e?.date))
     mergeEvents(cleaner(marks, { days: allDays(), events: eventsNow().concat(rest) }).events(rest))
   } else mergeEvents(list) // the history is only ever added to
   for (const d of back) {
-    writeDay(d.date, d)
-    if (readKey(dayKey(d.date)) !== JSON.stringify(d)) failed.push(d.date)
+    const saved = writeDay(d.date, d)
+    if (readKey(dayKey(d.date)) !== JSON.stringify(saved)) failed.push(d.date)
     else
       S.db
         ?.doc('days/' + d.date)
-        .set(copy(d))
+        .set(copy(saved))
         .catch(() => {})
   }
-  if (b.settings) {
-    S.set = mergeSettings(S.set, b.settings, o.theirSettings)
+  if (mergedSet) {
+    S.set = mergedSet
     writeSettings(S.set)
     if (JSON.stringify(readJSON(SETTINGS)) !== JSON.stringify(S.set)) failed.push(SETTINGS)
     else saveSet()
@@ -555,6 +569,7 @@ export function restoreBackup(b: Backup, o: { replaceDays: boolean; theirSetting
     // a timer or rest only means something on the day it ran, and never replaces one from here
     if (readKey(k) !== null && !(o.replaceDays && k === 'dp-draft')) continue
     if (k === 'dp-xp-unlock') writeKey(k, String(v))
+    else if (k === 'dp-draft' && restoredDraft) writeJSON(k, restoredDraft)
     else writeJSON(k, v)
   }
   return failed
