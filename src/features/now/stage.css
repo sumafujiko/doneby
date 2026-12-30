@@ -47,6 +47,7 @@
 
   /* now: airy, unboxed Pomodoro center stage with room and character */
   body.play #now {
+    width: 100%;
     max-width: var(--stage);
     margin-inline: auto;
   }

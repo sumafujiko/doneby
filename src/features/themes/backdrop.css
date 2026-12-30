@@ -64,7 +64,7 @@
   html[data-back='black'] body.play #dots {
     display: block;
   }
-  html[data-back='black'] body.play .nowc {
+  html[data-back='black'] body.play .nowc:not(.focusStage, .playDone) {
     background: #000;
   }
 

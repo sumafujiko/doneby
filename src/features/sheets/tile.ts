@@ -22,7 +22,7 @@ export const tile = (
   cls = '',
   attrs = '',
 ) =>
-  '<button type="button" class="tile ' +
+  '<button type="button" class="tlBtn ' +
   cls +
   '"' +
   (id ? ' id="' + id + '"' : '') +
@@ -33,7 +33,7 @@ export const tile = (
 
 /** On or off. The handler only flips aria-pressed; the words follow. */
 export const toggleTile = (id: string, art: TileArt, on: boolean, name: string, what = '') =>
-  '<button type="button" class="tile tlSw" id="' +
+  '<button type="button" class="tlBtn tlSw" id="' +
   id +
   '" aria-pressed="' +
   on +

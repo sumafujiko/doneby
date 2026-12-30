@@ -1,6 +1,6 @@
 /* Tiles (tile.ts) and the plain buttons that share their look: a framed box you can see is a button; chosen is filled. */
 @layer look {
-  .tile {
+  .tlBtn {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
@@ -14,14 +14,14 @@
     text-align: left;
     cursor: pointer;
   }
-  .tile:is(:hover, :focus-visible) {
+  .tlBtn:is(:hover, :focus-visible) {
     border-color: var(--ink);
   }
-  .tile:active,
+  .tlBtn:active,
   .picks button:active {
     background: var(--sf2);
   }
-  .tile:disabled {
+  .tlBtn:disabled {
     opacity: 0.45;
     cursor: default;
   }
@@ -64,21 +64,21 @@
       monospace;
     color: var(--acc-ink);
   }
-  .tile.p {
+  .tlBtn.p {
     border-color: var(--acc);
     background: var(--acc);
     color: var(--on);
   }
-  .tile.p:is(:hover, :focus-visible) {
+  .tlBtn.p:is(:hover, :focus-visible) {
     border-color: var(--ink);
   }
-  .tile.p :is(small, .tlGo) {
+  .tlBtn.p :is(small, .tlGo) {
     color: inherit;
   }
-  .tile.p .hot {
+  .tlBtn.p .hot {
     fill: currentColor;
   }
-  .tile.p svg {
+  .tlBtn.p svg {
     fill: currentColor;
   }
   /* a switch: the word and the knob say the same */

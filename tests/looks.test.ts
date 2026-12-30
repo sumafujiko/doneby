@@ -6,6 +6,7 @@ import { AVATARS } from '../src/core/avatars.ts'
 import { THEMES } from '../src/core/content.ts'
 import { LOOKS, accentInk, contrast, effectiveLook, isLookUnlocked, lookById } from '../src/core/looks.ts'
 import { LEVEL_UNLOCKS } from '../src/core/xp.ts'
+import { TILE_ART } from '../src/fx/tileArt.ts'
 
 const css = readFileSync('src/features/themes/looks.css', 'utf8').replace(/\r\n/g, '\n')
 /** [by day, by night] of one token of a theme. */
@@ -59,4 +60,12 @@ test('text, quiet text and every accent can be read on every theme by day and by
         if (acc[0] === '#') assert.ok(contrast(accentInk(acc, bg), bg) >= 4.5, l.id + ' ' + name)
     }
   assert.equal(accentInk('var(--ink)', '#000000'), 'var(--ink)')
+})
+
+test('every tile picture is 12 by 12 squares', () => {
+  for (const [id, art] of Object.entries(TILE_ART)) {
+    const rows = art.split('|')
+    assert.equal(rows.length, 12, id)
+    for (const r of rows) assert.match(r, /^[#+.]{12}$/, id)
+  }
 })

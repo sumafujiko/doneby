@@ -118,11 +118,11 @@
   .setPane .plate {
     margin: 0;
   }
-  .tile.big {
+  .tlBtn.big {
     min-height: 76px;
   }
-  .tile.big .tlArt,
-  .tile.big svg:not(.pxchk) {
+  .tlBtn.big .tlArt,
+  .tlBtn.big svg:not(.pxchk) {
     width: 44px;
     height: 44px;
   }

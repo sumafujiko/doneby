@@ -57,6 +57,19 @@
   }
 
   /* the list of modules */
+  .libSearch input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    appearance: none;
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      400 16px/1.2 'Space Grotesk',
+      sans-serif;
+  }
   .mlistWrap {
     max-height: 52vh;
     overflow: auto;
@@ -87,7 +100,8 @@
     width: 36px;
     min-height: 52px;
     padding: 0;
-    background: var(--sf2);
+    border: 1px solid var(--line);
+    background: var(--sf);
     color: var(--mut);
     font-size: 16px;
     line-height: 1;
@@ -105,13 +119,18 @@
     min-height: 52px;
     padding: 6px 10px;
     text-align: left;
-    background: var(--sf2);
+    border: 1px solid var(--line);
+    background: var(--sf);
     color: var(--ink);
+  }
+  .mrow:is(:hover, :focus-visible) {
+    border-color: var(--ink);
   }
   .mdup {
     min-height: 52px;
     padding: 0;
-    background: var(--sf2);
+    border: 1px solid var(--line);
+    background: var(--sf);
     color: var(--mut);
     font:
       700 15px/1 'Space Mono',
@@ -393,7 +412,8 @@
   .mfr .mx {
     min-height: 40px;
     padding: 0;
-    background: var(--sf2);
+    border: 1px solid var(--line);
+    background: var(--sf);
     color: var(--mut);
     font-size: 18px;
   }

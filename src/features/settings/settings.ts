@@ -274,7 +274,7 @@ function lookHTML() {
 function dayHTML() {
   const w = S.set.widgets || {}
   const time = (id: string, art: TileArt, text: string, v?: string) =>
-    '<label class="tile setTime"><span class="tlArt" aria-hidden="true">' +
+    '<label class="tlBtn setTime"><span class="tlArt" aria-hidden="true">' +
     tileArt(art) +
     '</span><b>' +
     esc(text) +
@@ -303,7 +303,7 @@ function dayHTML() {
     grp(
       tx('nearest city'),
       tx('for sunrise and sunset'),
-      '<label class="tile setCity"><span class="tlArt" aria-hidden="true">' +
+      '<label class="tlBtn setCity"><span class="tlArt" aria-hidden="true">' +
         tileArt('city') +
         '</span><select class="tin" id="sCity" aria-label="' +
         esc(tx('nearest city')) +

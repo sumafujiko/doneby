@@ -978,7 +978,7 @@
       grid-template-columns: minmax(0, 1fr) 44px 44px;
       align-items: stretch;
       border: 1px solid var(--line);
-      background: var(--sf2);
+      background: var(--sf);
     }
     .tiles .tile > .ta {
       min-height: 58px;

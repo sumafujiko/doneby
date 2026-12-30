@@ -235,31 +235,29 @@
   .bkbtn {
     display: flex;
     align-items: center;
-    gap: 7px;
-    min-height: 40px;
+    gap: 9px;
+    min-height: 48px;
     padding: 0 10px;
     border: 1px solid var(--line);
-    background: var(--sf2);
+    background: var(--sf);
     color: var(--ink);
     font:
-      700 11px/1.2 'Space Mono',
-      monospace;
+      700 13px/1.2 'Space Grotesk',
+      sans-serif;
     text-align: left;
   }
+  .bkbtn:is(:hover, :focus-visible) {
+    border-color: var(--ink);
+  }
   .bkbtn svg {
-    width: 11px;
-    height: 11px;
+    width: 14px;
+    height: 14px;
     flex: none;
-    color: var(--mut);
   }
   .bkbtn[aria-pressed='true'] {
-    border-color: var(--acc);
-    background: var(--sf);
-    color: var(--acc-ink);
-    box-shadow: inset 0 2px 0 var(--acc);
-  }
-  .bkbtn[aria-pressed='true'] svg {
-    color: var(--acc-ink);
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
   }
 
   /* ===== Branch-snip pixel scissors on open leaves in Edit mode + safe Undo toast ===== */
