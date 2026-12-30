@@ -260,7 +260,25 @@ export async function syncOnce(
   let pushed = 0
   let changedLocal = false
 
-  const localTs = (key: string) => meta.localAt?.[key] ?? meta.lastSyncAt ?? (fresh ? 0 : now)
+  const localTs = (key: string) =>
+    readSyncMeta(b).localAt?.[key] ?? meta.localAt?.[key] ?? meta.lastSyncAt ?? (fresh ? 0 : now)
+  const midSyncDirty = new Set<string>()
+  const safeSetLocal = (key: string, beforeRaw: string | null, nextJson: string): boolean => {
+    if (b.get(key) !== beforeRaw) {
+      midSyncDirty.add(key)
+      return false
+    }
+    b.set(key, nextJson)
+    return true
+  }
+  const safeRemoveLocal = (key: string, beforeRaw: string | null): boolean => {
+    if (b.get(key) !== beforeRaw) {
+      midSyncDirty.add(key)
+      return false
+    }
+    b.remove(key)
+    return true
+  }
   const mkMeta = (key: string, remoteDoc: CloudDoc | undefined): MergeMeta => ({
     localAt: localTs(key),
     remoteAt: remoteDoc?.updatedAt ?? 0,
@@ -367,7 +385,8 @@ export async function syncOnce(
 
   for (const date of [...allDates].sort()) {
     const storageKey = 'dp-' + date
-    const localDay = dated(parseJSON<Day>(b.get(storageKey)), date)
+    const rawLocal = b.get(storageKey)
+    const localDay = dated(parseJSON<Day>(rawLocal), date)
     const remoteDoc = remote.days[date]
     const remoteDay = dated(cloudDay(date), date)
     const baseDay = clean.day(base?.days[date] ?? null)
@@ -383,13 +402,7 @@ export async function syncOnce(
     )
 
     if (merged) {
-      nextBase.days[date] = merged
       const mergedJson = JSON.stringify(merged)
-      if (!deepEqual(localDay, merged)) {
-        b.set(storageKey, mergedJson)
-        pulled++
-        changedLocal = true
-      }
       if (!remoteDoc || !deepEqual(remoteDay, merged)) {
         await cloud.putDay(uid, date, {
           v: SYNC_VERSION,
@@ -400,13 +413,21 @@ export async function syncOnce(
         })
         pushed++
       }
+      if (!deepEqual(localDay, merged)) {
+        if (safeSetLocal(storageKey, rawLocal, mergedJson)) {
+          pulled++
+          changedLocal = true
+        }
+      } else if (b.get(storageKey) !== rawLocal) {
+        midSyncDirty.add(storageKey)
+      }
+      if (midSyncDirty.has(storageKey)) {
+        if (baseDay) nextBase.days[date] = baseDay
+      } else {
+        nextBase.days[date] = merged
+      }
     } else {
       // Deletion propagated
-      if (localDay) {
-        b.remove(storageKey)
-        pulled++
-        changedLocal = true
-      }
       if (remoteDoc && remoteDoc.json !== null) {
         await cloud.putDay(uid, date, {
           v: SYNC_VERSION,
@@ -417,12 +438,19 @@ export async function syncOnce(
         })
         pushed++
       }
+      if (localDay) {
+        if (safeRemoveLocal(storageKey, rawLocal)) {
+          pulled++
+          changedLocal = true
+        }
+      }
     }
   }
 
   // 5. Sync settings (includes activities/mods, lib, saved plans, groups, cafés, tags)
   {
-    const localSet = parseJSON<Settings>(b.get('dp-settings'))
+    const rawLocalSet = b.get('dp-settings')
+    const localSet = parseJSON<Settings>(rawLocalSet)
     const remoteDoc = remote.state.settings
     const remoteSet = remoteDoc ? parseJSON<Settings>(remoteDoc.json) : null
     const mergedSet = mergeSettings3Way(
@@ -433,13 +461,7 @@ export async function syncOnce(
       fresh,
     )
     if (mergedSet) {
-      nextBase.settings = mergedSet
       const json = JSON.stringify(mergedSet)
-      if (!deepEqual(localSet, mergedSet)) {
-        b.set('dp-settings', json)
-        pulled++
-        changedLocal = true
-      }
       if (!remoteDoc || !deepEqual(remoteSet, mergedSet)) {
         await cloud.putState(uid, 'settings', {
           v: SYNC_VERSION,
@@ -449,10 +471,17 @@ export async function syncOnce(
         })
         pushed++
       }
+      if (!deepEqual(localSet, mergedSet)) {
+        if (safeSetLocal('dp-settings', rawLocalSet, json)) {
+          pulled++
+          changedLocal = true
+        }
+      } else if (b.get('dp-settings') !== rawLocalSet) {
+        midSyncDirty.add('dp-settings')
+      }
+      nextBase.settings = midSyncDirty.has('dp-settings') ? clean.settings(base?.settings ?? null) : mergedSet
     } else if (localSet || remoteSet) {
       // everything was deleted, and nothing new was set anywhere yet
-      if (localSet) b.remove('dp-settings')
-      changedLocal ||= !!localSet
       await cloud.putState(uid, 'settings', {
         v: SYNC_VERSION,
         updatedAt: now,
@@ -460,12 +489,14 @@ export async function syncOnce(
         json: null,
       })
       pushed++
+      if (localSet && safeRemoveLocal('dp-settings', rawLocalSet)) changedLocal = true
     }
   }
 
   // 6. Sync draft plan (dp-draft)
   {
-    const localDraft = parseJSON<Day>(b.get('dp-draft'))
+    const rawLocalDraft = b.get('dp-draft')
+    const localDraft = parseJSON<Day>(rawLocalDraft)
     const remoteDoc = remote.state.draft
     const remoteDraft = remoteDoc ? parseJSON<Day>(remoteDoc.json) : null
     const mergedDraft = mergeDay3Way(
@@ -477,11 +508,6 @@ export async function syncOnce(
     nextBase.draft = mergedDraft
     if (mergedDraft) {
       const json = JSON.stringify(mergedDraft)
-      if (!deepEqual(localDraft, mergedDraft)) {
-        b.set('dp-draft', json)
-        pulled++
-        changedLocal = true
-      }
       if (!remoteDoc || !deepEqual(remoteDraft, mergedDraft)) {
         await cloud.putState(uid, 'draft', {
           v: SYNC_VERSION,
@@ -491,12 +517,16 @@ export async function syncOnce(
         })
         pushed++
       }
-    } else {
-      if (localDraft) {
-        b.remove('dp-draft')
-        pulled++
-        changedLocal = true
+      if (!deepEqual(localDraft, mergedDraft)) {
+        if (safeSetLocal('dp-draft', rawLocalDraft, json)) {
+          pulled++
+          changedLocal = true
+        }
+      } else if (b.get('dp-draft') !== rawLocalDraft) {
+        midSyncDirty.add('dp-draft')
       }
+      if (midSyncDirty.has('dp-draft')) nextBase.draft = clean.draft(base?.draft ?? null)
+    } else {
       if (remoteDoc && remoteDoc.json !== null) {
         await cloud.putState(uid, 'draft', {
           v: SYNC_VERSION,
@@ -506,12 +536,17 @@ export async function syncOnce(
         })
         pushed++
       }
+      if (localDraft && safeRemoveLocal('dp-draft', rawLocalDraft)) {
+        pulled++
+        changedLocal = true
+      }
     }
   }
 
   // 7. Sync live states (dp-timer, dp-rest, dp-pomo)
   for (const { storage, state } of LIVE_STATE_KEYS) {
-    const localVal = parseJSON<unknown>(b.get(storage))
+    const rawLocalVal = b.get(storage)
+    const localVal = parseJSON<unknown>(rawLocalVal)
     const remoteDoc = remote.state[state]
     const remoteVal = remoteDoc ? parseJSON<unknown>(remoteDoc.json) : null
     const baseVal = base ? base[state] : null
@@ -525,11 +560,6 @@ export async function syncOnce(
     nextBase[state] = mergedVal
     if (mergedVal !== null) {
       const json = JSON.stringify(mergedVal)
-      if (!deepEqual(localVal, mergedVal)) {
-        b.set(storage, json)
-        pulled++
-        changedLocal = true
-      }
       if (!remoteDoc || !deepEqual(remoteVal, mergedVal)) {
         await cloud.putState(uid, state, {
           v: SYNC_VERSION,
@@ -539,12 +569,16 @@ export async function syncOnce(
         })
         pushed++
       }
-    } else {
-      if (localVal !== null) {
-        b.remove(storage)
-        pulled++
-        changedLocal = true
+      if (!deepEqual(localVal, mergedVal)) {
+        if (safeSetLocal(storage, rawLocalVal, json)) {
+          pulled++
+          changedLocal = true
+        }
+      } else if (b.get(storage) !== rawLocalVal) {
+        midSyncDirty.add(storage)
       }
+      if (midSyncDirty.has(storage)) nextBase[state] = clean.live(baseVal)
+    } else {
       if (remoteDoc && remoteDoc.json !== null) {
         await cloud.putState(uid, state, {
           v: SYNC_VERSION,
@@ -553,6 +587,10 @@ export async function syncOnce(
           json: null,
         })
         pushed++
+      }
+      if (localVal !== null && safeRemoveLocal(storage, rawLocalVal)) {
+        pulled++
+        changedLocal = true
       }
     }
   }
@@ -612,11 +650,16 @@ export async function syncOnce(
     })
   }
 
-  // 10. Save updated local base and sync metadata
+  // 10. Save updated local base and sync metadata, preserving any edits made mid-sync
   writeBase(b, nextBase)
+  const latestMeta = readSyncMeta(b)
+  const keptLocalAt: Record<string, number> = {}
+  for (const [k, t] of Object.entries(latestMeta.localAt || {})) {
+    if (t > now || midSyncDirty.has(k)) keptLocalAt[k] = t
+  }
   meta.uid = uid
   meta.lastSyncAt = now
-  meta.localAt = {}
+  meta.localAt = keptLocalAt
   writeSyncMeta(b, meta)
 
   return {

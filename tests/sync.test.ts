@@ -443,6 +443,62 @@ test('joining device with old local data pauses on erased cloud when onJoinErase
   assert.equal(snapAfterClear.days['2026-12-28']?.json, null)
 })
 
+test('mid-sync local edit is not overwritten and keeps its localAt timestamp for the next sync', async () => {
+  const cloud = new FakeCloud()
+  const pc = new FakeDevice('pc-mid', 10_000)
+  const phone = new FakeDevice('phone-mid', 10_000)
+
+  pc.setJSON('dp-2026-12-30', day('2026-12-30', [task('a', 'Read')]))
+  await syncOnce('u-mid', pc, cloud)
+  await syncOnce('u-mid', phone, cloud)
+
+  // Phone edits task 'a' and adds 'b' -> cloud now has both
+  phone.clock = 20_000
+  phone.setJSON('dp-2026-12-30', day('2026-12-30', [task('a', 'Read'), task('b', 'Walk')]))
+  touchLocalKey(phone.backend, 'dp-2026-12-30', 20_000)
+  await syncOnce('u-mid', phone, cloud)
+
+  // PC starts syncing at t=25_000; while putDay is in flight, user adds task 'c' locally at t=25_500
+  pc.clock = 25_000
+  pc.setJSON('dp-2026-12-30', day('2026-12-30', [task('a', 'Read', { m: 40 })]))
+  touchLocalKey(pc.backend, 'dp-2026-12-30', 25_000)
+  let injected = false
+  const wrappedCloud = {
+    pullAll: (u: string) => cloud.pullAll(u),
+    putState: (u: string, n: string, d: Parameters<FakeCloud['putState']>[2]) => cloud.putState(u, n, d),
+    putEvents: (u: string, dt: string, d: Parameters<FakeCloud['putEvents']>[2]) => cloud.putEvents(u, dt, d),
+    putDay: async (u: string, dt: string, d: Parameters<FakeCloud['putDay']>[2]) => {
+      await cloud.putDay(u, dt, d)
+      if (!injected && dt === '2026-12-30') {
+        injected = true
+        pc.setJSON(
+          'dp-2026-12-30',
+          day('2026-12-30', [task('a', 'Read', { m: 40 }), task('c', 'Mid-sync task')]),
+        )
+        touchLocalKey(pc.backend, 'dp-2026-12-30', 25_500)
+      }
+    },
+  }
+
+  await syncOnce('u-mid', pc, wrappedCloud)
+  const afterFirst = pc.getJSON<Day>('dp-2026-12-30')!
+  assert.ok(
+    afterFirst.items.some(i => i.id === 'c'),
+    'Mid-sync task c must survive the in-flight sync without being overwritten',
+  )
+  const { readSyncMeta } = (await import('../src/core/sync.ts')) as typeof import('../src/core/sync')
+  assert.equal(readSyncMeta(pc.backend).localAt?.['dp-2026-12-30'], 25_500)
+
+  // Follow-up sync merges task b (from cloud) and task c (mid-sync edit) cleanly!
+  pc.clock = 26_000
+  await syncOnce('u-mid', pc, cloud)
+  const finalIds = pc
+    .getJSON<Day>('dp-2026-12-30')!
+    .items.map(i => i.id)
+    .sort()
+  assert.deepEqual(finalIds, ['a', 'b', 'c'])
+})
+
 test('cross-tab storage event filter reloads synced keys and ignores local-only keys', () => {
   assert.equal(shouldReloadOnStorageEvent(null), true)
   assert.equal(shouldReloadOnStorageEvent('dp-2026-12-30'), true)
