@@ -25,14 +25,17 @@ import { listDays, saveSet } from '../../core/store'
 import { hmin } from '../../core/time'
 import type { Day } from '../../core/types'
 import { $, esc, q } from '../../core/util'
-import { MAX_LEVEL, effectiveRankTitle, levelFromXP, totalXP } from '../../core/xp'
+import { MAX_LEVEL, levelFromXP, totalXP } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
+import type { TileArt } from '../../fx/tileArt'
 import { slideIn } from '../../fx/slide'
 import { downloadText } from '../io/io'
 import { addInside } from '../levels'
 import { setScreen } from '../screens/screens'
 import { curLang, t, tx } from '../settings/lang'
-import { isUnlockAll, moduleRarityFor } from '../xp/xp'
+import { buttonSays, tile, toggleTile } from '../sheets/tile'
+import { paintLooks, plateHTML } from '../themes/plate'
+import { moduleRarityFor } from '../xp/xp'
 import { emptyHTML } from '../../fx/empty'
 
 export type StatsFocus = 'xp' | 'calendar'
@@ -45,6 +48,13 @@ const CARD_DEFS: readonly [StatsCardId, string][] = [
   ['accuracy', 'Done-by accuracy'],
   ['planVsActual', 'Planned vs actual'],
 ]
+const CARD_ART: Record<StatsCardId, TileArt> = {
+  clock: 'usual',
+  activity: 'acts',
+  streaks: 'one',
+  accuracy: 'tick',
+  planVsActual: 'table',
+}
 const DEFAULT_CARDS: readonly StatsCardId[] = CARD_DEFS.map(c => c[0])
 
 const RANGES: [string, number][] = [
@@ -251,18 +261,12 @@ function drawOverview(ctx: StatsCtx) {
     '<div class="stPickBar" id="stPickBar"' +
     (pickerOpen ? '' : ' hidden') +
     '>' +
-    CARD_DEFS.map(
-      ([id, label]) =>
-        '<button type="button" data-card="' +
-        id +
-        '" aria-pressed="' +
-        shown.has(id) +
-        '">' +
-        esc(tx(label)) +
-        '</button>',
-    ).join('') +
-    '</div>' +
+    CARD_DEFS.map(([id, label]) => toggleTile('stPick-' + id, CARD_ART[id], shown.has(id), tx(label))).join(
+      '',
+    ) +
+    '</div><div class="stBody">' +
     xpCard(ctx.xp) +
+    '<div class="stMain">' +
     (cards.length && cards.every(c => c.includes('stNone'))
       ? // nothing at all yet: said once, not once per card
         emptyHTML('chart', tx('No data yet'))
@@ -273,10 +277,12 @@ function drawOverview(ctx: StatsCtx) {
           cards.join('') +
           '</div>'
         : emptyHTML('chart', tx('No charts chosen'))) +
+    '</div>' +
     (hasExtras ? quietExtrasSection(ctx) : '') +
-    '</div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
+    '</div></div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
 
   bindRangeChips()
+  paintLooks(el!)
   const pickBtn = el!.querySelector<HTMLButtonElement>('#stPickBtn')!
   pickBtn.onclick = () => {
     pickerOpen = !pickerOpen
@@ -286,15 +292,25 @@ function drawOverview(ctx: StatsCtx) {
   }
   el!.querySelectorAll<HTMLButtonElement>('#stPickBar button').forEach(b => {
     b.onclick = () => {
-      const id = b.dataset.card as StatsCardId
+      const id = b.id.slice(7) as StatsCardId
       const cur = visibleCards()
       if (cur.has(id)) cur.delete(id)
       else cur.add(id)
       S.set.statsCards = DEFAULT_CARDS.filter(c => cur.has(c))
       saveSet()
       draw()
+      el!.querySelector<HTMLElement>('#' + b.id)?.focus()
     }
   })
+  bindOpen()
+  bindExports(ctx)
+  bindTips()
+  const d = detailDir
+  detailDir = 0
+  slideIn(el!.querySelector<HTMLElement>('.stw'), d)
+}
+
+function bindOpen() {
   el!.querySelectorAll<HTMLButtonElement>('[data-open-detail]').forEach(btn => {
     btn.onclick = () => {
       activeDetail = btn.dataset.openDetail as StatsCardId
@@ -303,11 +319,6 @@ function drawOverview(ctx: StatsCtx) {
       window.scrollTo({ top: 0, behavior: S.RM ? 'auto' : 'smooth' })
     }
   })
-  bindExports(ctx)
-  bindTips()
-  const d = detailDir
-  detailDir = 0
-  slideIn(el!.querySelector<HTMLElement>('.stw'), d)
 }
 
 function bigCard(id: StatsCardId, kicker: string, headline: string, sub: string, visual: string): string {
@@ -494,29 +505,24 @@ function quietExtrasSection(ctx: StatsCtx): string {
   if (ctx.used.length) parts.push(table(ctx.st))
   if (ctx.used.length || ctx.hasAnyCoffee || ctx.allEvs.length) {
     parts.push(
-      '<div class="opts stExports">' +
-        '<button type="button" id="stCsv">' +
-        esc(sl('Export history (CSV)')) +
-        '<small>' +
-        esc(sl('Excel-ready, UTF-8 with Japanese support')) +
-        '</small></button>' +
-        '<button type="button" id="stCofCsv">' +
-        esc(sl('Export coffee (CSV)')) +
-        '<small>' +
-        esc(sl('all logged cups, cafés and spend')) +
-        '</small></button>' +
+      '<div class="stExports">' +
+        tile('stCsv', 'table', sl('Export history (CSV)'), sl('Excel-ready, UTF-8 with Japanese support')) +
+        tile('stCofCsv', 'coffee', sl('Export coffee (CSV)'), sl('all logged cups, cafés and spend')) +
         (ctx.used.length
-          ? '<button type="button" id="stOut">' +
-            tx('Export these days (.doneby.json)') +
-            '<small>' +
-            tx('plan, log and activities, for an AI or a backup') +
-            '</small></button>'
+          ? tile(
+              'stOut',
+              'file',
+              tx('Export these days (.doneby.json)'),
+              tx('plan, log and activities, for an AI or a backup'),
+            )
           : '') +
         '</div>',
     )
   }
   return (
-    '<details class="stMore"><summary>' +
+    '<details class="stMore"' +
+    (matchMedia('(min-width: 900px)').matches ? ' open' : '') +
+    '><summary>' +
     esc(tx('Details and export')) +
     '</summary><div class="stMoreBody">' +
     parts.join('') +
@@ -543,15 +549,28 @@ function drawDetail(ctx: StatsCtx, id: StatsCardId) {
     esc(tx('Back to Stats')) +
     '</button>' +
     rangeChipsHtml() +
-    '</header>' +
-    '<div class="stDetTitle"><h3>' +
+    '</header><div class="stBody"><div class="stMain"><div class="stDetTitle"><h3>' +
     esc(tx(titleKey)) +
     '</h3></div>' +
     body +
-    '</div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
+    '</div><nav class="stOthers" aria-label="' +
+    esc(tx('Choose charts')) +
+    '">' +
+    CARD_DEFS.map(([c, label]) =>
+      tile(
+        '',
+        CARD_ART[c],
+        tx(label),
+        '',
+        '',
+        ' data-open-detail="' + c + '"' + (c === id ? ' aria-current="true"' : ''),
+      ),
+    ).join('') +
+    '</nav></div></div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
 
   const back = el!.querySelector<HTMLButtonElement>('#stBackBtn')
   if (back) back.onclick = up
+  bindOpen()
   bindRangeChips()
   bindTips()
   const d = detailDir
@@ -799,7 +818,7 @@ function bindExports(ctx: StatsCtx) {
           JSON.stringify(allFile(ds), null, 2),
         )
       )
-        out.innerHTML = tx('Exported') + ' ' + PX_CHECK
+        buttonSays(out, esc(tx('Exported')) + ' ' + PX_CHECK)
     }
   const csvBtn = el!.querySelector<HTMLElement>('#stCsv')
   if (csvBtn)
@@ -809,7 +828,7 @@ function bindExports(ctx: StatsCtx) {
       if (
         await downloadText('doneby-history-' + DATE + '.csv', historyCsv(ds, evs), 'text/csv;charset=utf-8')
       )
-        csvBtn.innerHTML = tx('Exported') + ' ' + PX_CHECK
+        buttonSays(csvBtn, esc(tx('Exported')) + ' ' + PX_CHECK)
     }
   const cofBtn = el!.querySelector<HTMLElement>('#stCofCsv')
   if (cofBtn)
@@ -817,7 +836,7 @@ function bindExports(ctx: StatsCtx) {
       const ds = ctx.dates.map(d => ctx.map.get(d)).filter((d): d is Day => !!d)
       const evs = await listEvents(ctx.dates[0], ctx.dates[ctx.dates.length - 1])
       if (await downloadText('doneby-coffee-' + DATE + '.csv', coffeeCsv(ds, evs), 'text/csv;charset=utf-8'))
-        cofBtn.innerHTML = tx('Exported') + ' ' + PX_CHECK
+        buttonSays(cofBtn, esc(tx('Exported')) + ' ' + PX_CHECK)
     }
 }
 
@@ -887,13 +906,13 @@ function streaksBody(byDate: Map<string, Day>, streaks: ReturnType<typeof comput
     '<div class="stStkStat"><span>' +
     esc(tx('Current streak')) +
     '</span><b>' +
-    streaks.current +
-    'd</b></div>' +
+    esc(tx(streaks.current === 1 ? '{n} day' : '{n} days', { n: streaks.current })) +
+    '</b></div>' +
     '<div class="stStkStat"><span>' +
     esc(tx('Best streak')) +
     '</span><b>' +
-    streaks.longest +
-    'd</b></div>' +
+    esc(tx(streaks.longest === 1 ? '{n} day' : '{n} days', { n: streaks.longest })) +
+    '</b></div>' +
     '<div class="stStkStat"><span>' +
     esc(tx('Active days')) +
     '</span><b>' +
@@ -993,35 +1012,21 @@ function xpCard(xp: ReturnType<typeof levelFromXP>) {
   const inLevel = xp.xp - xp.curLevelXp
   const span = xp.nextLevelXp - xp.curLevelXp
   const toNext = Math.max(0, xp.nextLevelXp - xp.xp)
-  const rTitle = effectiveRankTitle(S.set.rankTitle, xp.level, isUnlockAll())
   return (
-    '<section class="scard xpCard" id="xpCard" tabindex="-1" aria-label="' +
+    '<section class="xpCard" id="xpCard" tabindex="-1" aria-label="' +
     tx('Level and XP') +
     '">' +
-    '<div class="xpTop">' +
-    '<div class="xpBadge">LV ' +
-    xp.level +
-    '/' +
-    MAX_LEVEL +
-    '</div>' +
-    '<div class="xpMain"><b>' +
-    esc(tx(rTitle)) +
-    '</b><small>' +
-    xp.xp +
-    ' XP · ' +
+    plateHTML() +
+    '<p><span>' +
     (xp.level >= MAX_LEVEL
       ? esc(tx('MAX LEVEL'))
-      : tx('{n} XP to level {m}', { n: toNext, m: xp.level + 1 })) +
-    '</small></div>' +
-    '<div class="xpFrac">' +
-    (xp.level >= MAX_LEVEL ? esc(tx('MAX LEVEL')) : inLevel + ' / ' + span + ' XP') +
-    '</div>' +
-    '</div>' +
-    '<div class="xpTrack" role="progressbar" aria-valuenow="' +
-    xp.pct +
-    '" aria-valuemin="0" aria-valuemax="100"><i style="width:' +
-    xp.pct +
-    '%"></i></div>' +
+      : tx('{n} XP to level {m}', { n: toNext, m: xp.level + 1 }) +
+        '</span><span>' +
+        inLevel +
+        ' / ' +
+        span +
+        ' XP') +
+    '</span></p>' +
     '</section>'
   )
 }
@@ -1207,7 +1212,9 @@ function bars(gs: Group[]) {
 }
 
 /** Chart width in CSS pixels, so text in the SVG stays at its real size. */
-const cw = () => Math.max(240, Math.min(880, innerWidth) - 40 - 34)
+const cw = () =>
+  // the page, less the column beside the charts (stats.css) and the card's own edges
+  Math.max(240, (el?.clientWidth || innerWidth) - (matchMedia('(min-width: 900px)').matches ? 392 : 0) - 42)
 
 const svg = (w: number, h: number, body: string, label: string) =>
   '<svg class="sch" width="' +
