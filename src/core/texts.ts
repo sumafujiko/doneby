@@ -2496,6 +2496,29 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   '{n} active days': ['活動日 {n}日', '{n} aktive Tage'],
   less: ['少', 'weniger'],
   Today: ['今日', 'Heute'],
+  // Configurable Stats charts
+  'Time per activity': ['アクティビティ別の時間', 'Zeit pro Aktivität'],
+  'Done-by accuracy': ['完了予定の精度', 'Fertig-um-Genauigkeit'],
+  Streaks: ['連続記録', 'Serien'],
+  'Planned vs actual': ['予定と実績', 'Geplant vs. echt'],
+  'Daily time': ['日別の記録時間', 'Tägliche Zeit'],
+  'Choose charts': ['グラフを選ぶ', 'Diagramme wählen'],
+  'Not enough data yet': ['データがまだ十分ではありません', 'Noch nicht genug Daten'],
+  'No charts selected. Tap Choose charts above to turn them on.': [
+    'グラフが選択されていません。上の「グラフを選ぶ」からオンにしてください。',
+    'Keine Diagramme gewählt. Tippe oben auf Diagramme wählen.',
+  ],
+  'On time': ['予定どおり', 'Pünktlich'],
+  Early: ['早め', 'Früher'],
+  Late: ['遅れ', 'Später'],
+  'Current streak': ['現在の連続', 'Aktuelle Serie'],
+  'Best streak': ['最長連続', 'Längste Serie'],
+  'Active days': ['活動日数', 'Aktive Tage'],
+  'Last 14 days': ['直近14日間', 'Letzte 14 Tage'],
+  Active: ['記録あり', 'Aktiv'],
+  'No activity': ['記録なし', 'Keine Aktivität'],
+  actual: ['実績', 'echt'],
+  'actual {t}': ['実績 {t}', 'echt {t}'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

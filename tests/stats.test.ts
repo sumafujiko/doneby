@@ -6,7 +6,7 @@ import type { DayEvent } from '../src/core/events.ts'
 import type { Day, Item } from '../src/core/types.ts'
 
 const { addEvent } = (await import('../src/core/events.ts')) as typeof import('../src/core/events')
-const { computeStats, realTime } =
+const { computeStats, plannedVsActual, realTime } =
   (await import('../src/core/stats.ts')) as typeof import('../src/core/stats')
 const { computeInsights } = (await import('../src/core/insights.ts')) as typeof import('../src/core/insights')
 const { dayHeat, classifyCalendarDay } =
@@ -147,4 +147,41 @@ test('computeStats with explicit events, computeInsights, and dayHeat exclude pa
   const cal = classifyCalendarDay(date, date, day, 40)
   assert.equal(cal.planned, 1)
   assert.equal(cal.plannedMinutes, 30)
+})
+
+test('plannedVsActual compares measured actual minutes against planned minutes per activity', () => {
+  const rows = plannedVsActual([
+    {
+      date: '2026-05-04',
+      module: 'read',
+      name: 'Reading',
+      status: 'done',
+      plannedMinutes: 25,
+      actualMinutes: 35,
+    },
+    {
+      date: '2026-05-05',
+      module: 'read',
+      name: 'Reading',
+      status: 'done',
+      plannedMinutes: 25,
+      actualMinutes: 20,
+    },
+    {
+      date: '2026-05-05',
+      module: 'walk',
+      name: 'Walk',
+      status: 'done',
+      plannedMinutes: 30,
+      actualMinutes: 25,
+    },
+    { date: '2026-05-05', module: 'untimed', name: 'Shower', status: 'done', plannedMinutes: 10 },
+  ])
+  assert.equal(rows.length, 2)
+  assert.equal(rows[0].key, 'read')
+  assert.equal(rows[0].planned, 50)
+  assert.equal(rows[0].actual, 55)
+  assert.equal(rows[0].diff, 5)
+  assert.equal(rows[1].key, 'walk')
+  assert.equal(rows[1].diff, -5)
 })

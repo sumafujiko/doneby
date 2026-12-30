@@ -682,4 +682,205 @@
   .stExports {
     margin-top: 14px;
   }
+
+  /* Configurable chart chooser, empty states, streaks strip & planned-vs-actual chart */
+  .stPickBtn {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    text-transform: uppercase;
+  }
+  .stPickBtn[aria-expanded='true'] {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .stPickBar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 0 4px;
+  }
+  .stPickBar[hidden] {
+    display: none;
+  }
+  .stPickBar button {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .stPickBar button[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: color-mix(in srgb, var(--acc) 14%, var(--sf));
+    color: var(--ink);
+  }
+  .stNeed {
+    margin: 0;
+    padding: 18px 12px;
+    border: 1px dashed var(--line);
+    background: var(--bg);
+    text-align: center;
+    color: var(--mut);
+    font:
+      400 12px/1.4 'Space Mono',
+      monospace;
+  }
+  .stSub {
+    margin: 14px 0 8px;
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+    text-transform: lowercase;
+  }
+  .stAccSum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-bottom: 10px;
+    font:
+      400 12px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .stAccSum b {
+    color: var(--ink);
+  }
+  .stStreakRow {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stStkStat {
+    display: grid;
+    gap: 3px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .stStkStat span {
+    font:
+      400 11px/1.2 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .stStkStat b {
+    font:
+      700 22px/1 'Space Grotesk',
+      sans-serif;
+  }
+  .stStkStrip {
+    display: grid;
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .stStkCell {
+    display: grid;
+    place-items: center;
+    min-height: 28px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--mut);
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+  }
+  .stStkCell i {
+    font-style: normal;
+  }
+  .stStkCell.on {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .stStkCell.today {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+  .pvaLeg {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 10px;
+    font:
+      400 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .pvaLeg span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pvaLeg i {
+    display: inline-block;
+    width: 12px;
+    height: 8px;
+  }
+  .pvaPl {
+    background: var(--mut);
+  }
+  .pvaAc {
+    background: var(--acc);
+  }
+  .pvaList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .pvaList li {
+    display: grid;
+    grid-template-columns: minmax(0, 32%) minmax(0, 1fr) 52px;
+    align-items: center;
+    gap: 10px;
+  }
+  .pvaLbl {
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pvaBars {
+    display: grid;
+    gap: 3px;
+  }
+  .pvaTrack {
+    display: block;
+    height: 7px;
+    background: color-mix(in srgb, var(--line) 45%, transparent);
+  }
+  .pvaTrack i {
+    display: block;
+    height: 100%;
+  }
+  .pvaDiff {
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    text-align: right;
+    color: var(--mut);
+    font-variant-numeric: tabular-nums;
+  }
+  .pvaDiff.over {
+    color: var(--acc);
+  }
+  .pvaDiff.fast {
+    color: var(--confirm);
+  }
+  .stInsWrap {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+  }
 }

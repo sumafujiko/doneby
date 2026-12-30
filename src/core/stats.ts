@@ -113,6 +113,38 @@ export function rangeDates(today: string, n: number, saved: string[]): string[] 
   return out
 }
 
+export interface PlanVsActualRow {
+  key: string
+  label: string
+  planned: number
+  actual: number
+  runs: number
+  /** actual minus planned in minutes (+ = took longer than planned) */
+  diff: number
+}
+
+/** Compare planned vs actual measured minutes per activity (only entries with measured actualMinutes). */
+export function plannedVsActual(log: LogEntry[]): PlanVsActualRow[] {
+  const by = new Map<string, PlanVsActualRow>()
+  for (const e of log) {
+    if (e.actualMinutes === undefined || e.actualMinutes <= 0 || e.plannedMinutes <= 0) continue
+    const cur = by.get(e.module) || {
+      key: e.module,
+      label: e.name,
+      planned: 0,
+      actual: 0,
+      runs: 0,
+      diff: 0,
+    }
+    cur.planned += e.plannedMinutes
+    cur.actual += e.actualMinutes
+    cur.runs++
+    cur.diff = Math.round(cur.actual - cur.planned)
+    by.set(e.module, cur)
+  }
+  return [...by.values()].sort((a, b) => b.actual - a.actual || b.planned - a.planned)
+}
+
 export function computeStats(
   dates: string[],
   byDate: Map<string, Day>,

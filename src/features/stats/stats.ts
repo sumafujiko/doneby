@@ -1,35 +1,44 @@
-// The stats dashboard: a full-screen view over the page, built from the log (core/stats.ts).
-// One hue (the theme accent) for magnitude, square marks, hairline grids, a tooltip on every mark,
-// and a table of the same numbers for anyone who can't use the charts.
+// The stats dashboard: configurable graphs & trends (time per activity, done-by accuracy, streaks,
+// planned vs actual, daily time), with "Not enough data yet" instead of empty charts.
 import { coffeeCsv, historyCsv } from '../../core/csv'
 import { eventsNow, eventsReady, listEvents } from '../../core/events'
 import { allFile } from '../../core/exchange'
-import {
-  classifyCalendarDay,
-  computeNumericTotals,
-  computeStreaks,
-  monthGrid,
-  shiftDate,
-} from '../../core/history'
+import { computeNumericTotals, computeStreaks, isActiveDay, shiftDate } from '../../core/history'
 import { computeInsights, type InsightsReport, type RankingItem } from '../../core/insights'
-import { valueText } from '../../core/modules'
-import { DATE, isRep, liveDay, title } from '../../core/plan'
-import { S } from '../../core/state'
-import { computeStats, rangeDates, realTime, type DayStat, type Group, type Stats } from '../../core/stats'
-import { listDays } from '../../core/store'
-import { eur, hm, hmin } from '../../core/time'
 import { localeTag } from '../../core/i18n'
-import { curLang, t, tx } from '../settings/lang'
+import { DATE, liveDay } from '../../core/plan'
+import { S } from '../../core/state'
+import {
+  computeStats,
+  plannedVsActual,
+  rangeDates,
+  type DayStat,
+  type Group,
+  type PlanVsActualRow,
+  type Stats,
+} from '../../core/stats'
+import { listDays, saveSet } from '../../core/store'
+import { hmin } from '../../core/time'
 import type { Day } from '../../core/types'
 import { $, esc, q } from '../../core/util'
-import { levelFromXP, totalXP } from '../../core/xp'
+import { MAX_LEVEL, effectiveRankTitle, levelFromXP, totalXP } from '../../core/xp'
 import { PX_CHECK } from '../../fx/icons'
 import { downloadText } from '../io/io'
-import { navigateDay } from '../spine/scale'
 import { setScreen } from '../screens/screens'
-import { moduleRarityFor } from '../xp/xp'
+import { curLang, t, tx } from '../settings/lang'
+import { isUnlockAll, moduleRarityFor } from '../xp/xp'
 
 export type StatsFocus = 'xp' | 'calendar'
+export type StatsCardId = 'activity' | 'accuracy' | 'streaks' | 'planVsActual' | 'trends'
+
+const CARD_DEFS: readonly [StatsCardId, string][] = [
+  ['activity', 'Time per activity'],
+  ['accuracy', 'Done-by accuracy'],
+  ['streaks', 'Streaks'],
+  ['planVsActual', 'Planned vs actual'],
+  ['trends', 'Daily time'],
+]
+const DEFAULT_CARDS: readonly StatsCardId[] = CARD_DEFS.map(c => c[0])
 
 const RANGES: [string, number][] = [
   ['7 days', 7],
@@ -37,11 +46,9 @@ const RANGES: [string, number][] = [
   ['90 days', 90],
   ['all', 0],
 ]
-let range = 30,
-  el: HTMLElement | null = null,
-  calYear = +DATE.slice(0, 4),
-  calMonth = +DATE.slice(5, 7),
-  pickedDate: string | null = DATE
+let range = 30
+let pickerOpen = false
+let el: HTMLElement | null = null
 
 const days = (): Map<string, Day> => {
   const m = new Map(listDays().map(d => [d.date, d] as [string, Day]))
@@ -52,6 +59,13 @@ const days = (): Map<string, Day> => {
   return m
 }
 
+function visibleCards(): Set<StatsCardId> {
+  const saved = S.set.statsCards
+  if (!Array.isArray(saved)) return new Set(DEFAULT_CARDS)
+  const valid = saved.filter((id): id is StatsCardId => DEFAULT_CARDS.includes(id as StatsCardId))
+  return new Set(valid)
+}
+
 /** Open the Stats screen (or Inventory if calendar was asked). */
 export function openStats(focus?: StatsFocus) {
   if (focus === 'calendar') return setScreen('inventory')
@@ -60,7 +74,7 @@ export function openStats(focus?: StatsFocus) {
   setScreen('stats')
 }
 function focusCard() {
-  const c = S.focusStats && el?.querySelector<HTMLElement>(S.focusStats === 'xp' ? '#xpCard' : '#calCard')
+  const c = S.focusStats === 'xp' ? el?.querySelector<HTMLElement>('#xpCard') : null
   S.focusStats = undefined
   if (!c) return
   c.scrollIntoView({ block: 'start' })
@@ -92,6 +106,8 @@ export function hideStats() {
   if (el) el.hidden = true
 }
 
+const notEnough = () => '<p class="stNeed">' + esc(tx('Not enough data yet')) + '</p>'
+
 function draw() {
   const map = days(),
     dates = rangeDates(DATE, range, [...map.keys()]),
@@ -114,9 +130,69 @@ function draw() {
   const ins = computeInsights(dates, map, allEvs)
   const timedModules = st.modules.filter(g => g.minutes > 0)
   const timedDetails = st.details.filter(g => g.minutes > 0)
+  const pva = plannedVsActual(st.log)
+  const shown = visibleCards()
   const hasAnyCoffee = [...map.values()].some(
     d => (d.coffee && d.coffee.length > 0) || d.items?.some(i => i.k === 'coffee' && i.values?.cups),
   )
+
+  const chartSections: string[] = []
+
+  if (shown.has('activity')) {
+    const body = timedModules.length
+      ? bars(timedModules) +
+        (timedDetails.length
+          ? '<div class="stSub">' +
+            esc(tx('by detail · the book, the project…')) +
+            '</div>' +
+            bars(timedDetails)
+          : '')
+      : notEnough()
+    chartSections.push(card(tx('Time per activity'), body))
+  }
+
+  if (shown.has('accuracy')) {
+    const onTime = lates.filter(d => Math.abs(d.late!) <= 10).length
+    const early = lates.filter(d => d.late! < -10).length
+    const over = lates.filter(d => d.late! > 10).length
+    const body =
+      lates.length >= 2
+        ? '<div class="stAccSum">' +
+          '<span>' +
+          esc(tx('On time')) +
+          ': <b>' +
+          onTime +
+          '</b></span><span>' +
+          esc(tx('Early')) +
+          ': <b>' +
+          early +
+          '</b></span><span>' +
+          esc(tx('Late')) +
+          ': <b>' +
+          over +
+          '</b></span>' +
+          '</div>' +
+          lateChart(st.days)
+        : notEnough()
+    chartSections.push(card(tx('Done-by accuracy'), body))
+  }
+
+  if (shown.has('streaks')) {
+    const body = streaks.activeDays > 0 ? streaksBody(map, streaks) : notEnough()
+    chartSections.push(card(tx('Streaks'), body))
+  }
+
+  if (shown.has('planVsActual')) {
+    const body = pva.length ? planVsActualChart(pva) : notEnough()
+    chartSections.push(card(tx('Planned vs actual'), body))
+  }
+
+  if (shown.has('trends')) {
+    const body =
+      timedDays > 0 ? perDay(st.days) + (ins.patterns.length ? insightsSection(ins) : '') : notEnough()
+    chartSections.push(card(tx('Daily time'), body))
+  }
+
   el!.innerHTML =
     '<div class="stw"><header class="sth"><h2><span class="acc">//</span> ' +
     esc(t('statsTitle')) +
@@ -125,78 +201,90 @@ function draw() {
     RANGES.map(
       ([l, n]) => '<button data-n="' + n + '" aria-pressed="' + (n === range) + '">' + tx(l) + '</button>',
     ).join('') +
-    '</div></header>' +
+    '</div>' +
+    '<button type="button" class="stPickBtn" id="stPickBtn" aria-expanded="' +
+    pickerOpen +
+    '" aria-controls="stPickBar">' +
+    esc(tx('Choose charts')) +
+    '</button>' +
+    '</header>' +
+    '<div class="stPickBar" id="stPickBar"' +
+    (pickerOpen ? '' : ' hidden') +
+    '>' +
+    CARD_DEFS.map(
+      ([id, label]) =>
+        '<button type="button" data-card="' +
+        id +
+        '" aria-pressed="' +
+        shown.has(id) +
+        '">' +
+        esc(tx(label)) +
+        '</button>',
+    ).join('') +
+    '</div>' +
     xpCard(xp) +
-    calendarCard(map, streaks) +
-    (pickedDate ? snapshotCard(pickedDate, map.get(pickedDate)) : '') +
-    (used.length || ins.activities.length
-      ? '<div class="tiles4">' +
-        tile(
-          tx('time spent'),
-          st.minutes > 0 ? hmin(st.minutes) : '–',
-          (timedDays > 0
-            ? tx(timedDays === 1 ? 'on {n} day' : 'on {n} days', { n: timedDays })
-            : tx('no timed sessions yet')) +
-            (st.untimed
-              ? ' · ' + tx(st.untimed === 1 ? '{n} task not timed' : '{n} tasks not timed', { n: st.untimed })
-              : ''),
-        ) +
-        tile(
-          tx('tasks done'),
-          String(st.done),
-          total ? tx('{p}% of {n} planned', { p: Math.round((st.done / total) * 100), n: total }) : '',
-        ) +
-        tile(
-          tx('streak'),
-          tx(streaks.current === 1 ? '{n} day' : '{n} days', { n: streaks.current }),
-          tx('best {n}d · {m} days with something done', { n: streaks.longest, m: streaks.activeDays }),
-        ) +
-        tile(
-          tx('finish vs plan'),
-          avgLate === null
-            ? '–'
-            : (avgLate > 0 ? '+' : avgLate < 0 ? '−' : '±') + tx('{n} min', { n: Math.abs(avgLate) }),
-          avgLate === null
-            ? tx('finish a day to see this')
-            : tx(lates.length === 1 ? 'over {n} finished day' : 'on average, over {n} finished days', {
-                n: lates.length,
-              }),
-        ) +
-        '</div>' +
-        insightsSection(ins) +
-        card(tx('time per day'), perDay(st.days)) +
-        (timedModules.length ? card(tx('time by activity'), bars(timedModules, 'mod')) : '') +
-        (numTotals.length
-          ? card(
-              tx('totals of your details'),
-              '<div class="dtot">' +
-                numTotals
-                  .map(
-                    t =>
-                      '<div class="dti"><span>' +
-                      esc(t.label) +
-                      '</span><b>' +
-                      t.total +
-                      '</b><small>' +
-                      t.entries +
-                      ' ' +
-                      (t.entries === 1 ? 'entry' : 'entries') +
-                      '</small></div>',
-                  )
-                  .join('') +
-                '</div>',
-            )
-          : '') +
-        (timedDetails.length
-          ? card(tx('by detail · the book, the project…'), bars(timedDetails, 'det'))
-          : '') +
-        (lates.length
-          ? card(tx('finished vs planned · minutes late (up) or early (down)'), lateChart(st.days))
-          : '') +
-        table(st)
+    '<div class="tiles4">' +
+    tile(
+      tx('time spent'),
+      st.minutes > 0 ? hmin(st.minutes) : '–',
+      (timedDays > 0
+        ? tx(timedDays === 1 ? 'on {n} day' : 'on {n} days', { n: timedDays })
+        : tx('no timed sessions yet')) +
+        (st.untimed
+          ? ' · ' + tx(st.untimed === 1 ? '{n} task not timed' : '{n} tasks not timed', { n: st.untimed })
+          : ''),
+    ) +
+    tile(
+      tx('tasks done'),
+      String(st.done),
+      total
+        ? tx('{p}% of {n} planned', { p: Math.round((st.done / total) * 100), n: total })
+        : tx('Not enough data yet'),
+    ) +
+    tile(
+      tx('streak'),
+      tx(streaks.current === 1 ? '{n} day' : '{n} days', { n: streaks.current }),
+      tx('best {n}d · {m} days with something done', { n: streaks.longest, m: streaks.activeDays }),
+    ) +
+    tile(
+      tx('finish vs plan'),
+      avgLate === null
+        ? '–'
+        : (avgLate > 0 ? '+' : avgLate < 0 ? '−' : '±') + tx('{n} min', { n: Math.abs(avgLate) }),
+      avgLate === null
+        ? tx('Not enough data yet')
+        : tx(lates.length === 1 ? 'over {n} finished day' : 'on average, over {n} finished days', {
+            n: lates.length,
+          }),
+    ) +
+    '</div>' +
+    (chartSections.length
+      ? chartSections.join('')
       : '<p class="hint stEmpty">' +
-        tx('Nothing logged in this range yet. Tick off a few tasks and come back.') +
+        esc(tx('No charts selected. Tap Choose charts above to turn them on.')) +
         '</p>') +
+    (numTotals.length
+      ? card(
+          tx('totals of your details'),
+          '<div class="dtot">' +
+            numTotals
+              .map(
+                t =>
+                  '<div class="dti"><span>' +
+                  esc(t.label) +
+                  '</span><b>' +
+                  t.total +
+                  '</b><small>' +
+                  t.entries +
+                  ' ' +
+                  (t.entries === 1 ? 'entry' : 'entries') +
+                  '</small></div>',
+              )
+              .join('') +
+            '</div>',
+        )
+      : '') +
+    (used.length ? table(st) : '') +
     (used.length || hasAnyCoffee || allEvs.length
       ? '<div class="opts stExports">' +
         '<button type="button" id="stCsv">' +
@@ -219,32 +307,7 @@ function draw() {
         '</div>'
       : '') +
     '</div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
-  q('#calPrev', el!).onclick = () => {
-    calMonth--
-    if (calMonth < 1) {
-      calMonth = 12
-      calYear--
-    }
-    draw()
-  }
-  q('#calNext', el!).onclick = () => {
-    calMonth++
-    if (calMonth > 12) {
-      calMonth = 1
-      calYear++
-    }
-    draw()
-  }
-  el!.querySelectorAll<HTMLElement>('.calday').forEach(
-    b =>
-      (b.onclick = () => {
-        pickedDate = b.dataset.date!
-        const [y, m] = pickedDate.split('-').map(Number)
-        calYear = y
-        calMonth = m
-        draw()
-      }),
-  )
+
   el!.querySelectorAll<HTMLElement>('#stR button').forEach(
     b =>
       (b.onclick = () => {
@@ -253,12 +316,25 @@ function draw() {
         q<HTMLElement>('#stR button[aria-pressed=true]', el!)?.focus()
       }),
   )
-  const so = el!.querySelector<HTMLElement>('#snapOpen')
-  if (so)
-    so.onclick = () => {
-      const dt = so.dataset.date!
-      navigateDay(dt, dt < DATE ? 'up' : 'down')
+  const pickBtn = el!.querySelector<HTMLButtonElement>('#stPickBtn')!
+  pickBtn.onclick = () => {
+    pickerOpen = !pickerOpen
+    pickBtn.setAttribute('aria-expanded', String(pickerOpen))
+    const bar = el!.querySelector<HTMLElement>('#stPickBar')
+    if (bar) bar.hidden = !pickerOpen
+  }
+  el!.querySelectorAll<HTMLButtonElement>('#stPickBar button').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.card as StatsCardId
+      const cur = visibleCards()
+      if (cur.has(id)) cur.delete(id)
+      else cur.add(id)
+      S.set.statsCards = DEFAULT_CARDS.filter(c => cur.has(c))
+      saveSet()
+      draw()
     }
+  })
+
   const out = el!.querySelector<HTMLElement>('#stOut')
   if (out)
     out.onclick = async () => {
@@ -292,7 +368,7 @@ function draw() {
   bindTips()
 }
 
-// Local trilingual strings for new Stats insights & CSV exports (keeps core/texts.ts untouched until job 4)
+// Local trilingual strings for CSV exports & insights
 const SL_MAP: Record<string, [string, string]> = {
   'Export history (CSV)': ['履歴をCSVで書き出す', 'Verlauf exportieren (CSV)'],
   'Excel-ready, UTF-8 with Japanese support': [
@@ -301,23 +377,10 @@ const SL_MAP: Record<string, [string, string]> = {
   ],
   'Export coffee (CSV)': ['コーヒー記録をCSVで書き出す', 'Kaffee-Log exportieren (CSV)'],
   'all logged cups, cafés and spend': ['記録した杯数・カフェ・金額すべて', 'alle Tassen, Cafés und Ausgaben'],
-  patterns: ['傾向と気づき', 'Muster'],
-  rankings: ['ランキング', 'Ranglisten'],
-  'activity insights': ['アクティビティ別の実績', 'Einblicke pro Aktivität'],
   'Most time': ['時間が多い順', 'Meiste Zeit'],
   'Most consistent': ['継続日数が多い順', 'Am beständigsten'],
   'Runs over plan': ['予定より長くなりがち', 'Dauert oft länger'],
   'Most skipped': ['スキップが多い順', 'Am häufigsten übersprungen'],
-  'Not enough timed history yet — press Play on tasks across 3+ days to see patterns.': [
-    '計測データがまだ十分ではありません。3日以上タイマーで記録すると傾向が表示されます。',
-    'Noch nicht genug gemessene Daten — nutze Play an mindestens 3 Tagen für Muster.',
-  ],
-  activity: ['アクティビティ', 'Aktivität'],
-  timed: ['計測回数', 'Gemessen'],
-  'avg real': ['平均実測', 'Ø echt'],
-  'avg plan': ['平均予定', 'Ø Plan'],
-  diff: ['差', 'Diff.'],
-  'done / skip': ['完了 / 飛ばし', 'Erledigt / Skip'],
 }
 
 function sl(en: string): string {
@@ -350,88 +413,117 @@ function rankBox(titleText: string, list: RankingItem[]): string {
 }
 
 function insightsSection(ins: InsightsReport): string {
-  let out = ''
-
-  // 1. Plain-language pattern lines + reliability caveat
-  const patBody =
-    (ins.patterns.length
-      ? '<ul class="insPats">' + ins.patterns.map(p => '<li>' + esc(p.text) + '</li>').join('') + '</ul>'
-      : '<p class="hint insEmpty">' +
-        esc(sl('Not enough timed history yet — press Play on tasks across 3+ days to see patterns.')) +
-        '</p>') + (ins.reliabilityNote ? '<p class="insNote">' + esc(ins.reliabilityNote) + '</p>' : '')
-  out += card(sl('patterns'), patBody)
-
-  // 2. Rankings (only when at least one ranking has trustworthy entries)
+  const pats = ins.patterns.length
+    ? '<ul class="insPats">' + ins.patterns.map(p => '<li>' + esc(p.text) + '</li>').join('') + '</ul>'
+    : ''
   const rankCards = [
     rankBox(sl('Most time'), ins.rankings.mostTime),
     rankBox(sl('Most consistent'), ins.rankings.mostConsistent),
     rankBox(sl('Runs over plan'), ins.rankings.runsOver),
     rankBox(sl('Most skipped'), ins.rankings.mostSkipped),
   ].filter(Boolean)
-  if (rankCards.length) {
-    out += card(sl('rankings'), '<div class="rkGrid">' + rankCards.join('') + '</div>')
-  }
+  const ranks = rankCards.length ? '<div class="rkGrid">' + rankCards.join('') + '</div>' : ''
+  const note = ins.reliabilityNote ? '<p class="insNote">' + esc(ins.reliabilityNote) + '</p>' : ''
+  return '<div class="stInsWrap">' + pats + ranks + note + '</div>'
+}
 
-  // 3. Per-activity insights table
-  if (ins.activities.length) {
-    const rows = ins.activities
-      .slice(0, 15)
-      .map(a => {
-        const diffStr =
-          a.avgDiff === null
-            ? '–'
-            : (a.avgDiff > 0 ? '+' : a.avgDiff < 0 ? '−' : '±') + Math.round(Math.abs(a.avgDiff)) + 'm'
-        const diffCls =
-          a.avgDiff !== null && a.avgDiff >= 5 ? 'over' : a.avgDiff !== null && a.avgDiff <= -5 ? 'fast' : ''
+function streaksBody(byDate: Map<string, Day>, streaks: ReturnType<typeof computeStreaks>): string {
+  const last14 = Array.from({ length: 14 }, (_, i) => shiftDate(DATE, i - 13))
+  return (
+    '<div class="stStreakRow">' +
+    '<div class="stStkStat"><span>' +
+    esc(tx('Current streak')) +
+    '</span><b>' +
+    streaks.current +
+    'd</b></div>' +
+    '<div class="stStkStat"><span>' +
+    esc(tx('Best streak')) +
+    '</span><b>' +
+    streaks.longest +
+    'd</b></div>' +
+    '<div class="stStkStat"><span>' +
+    esc(tx('Active days')) +
+    '</span><b>' +
+    streaks.activeDays +
+    '</b></div>' +
+    '</div>' +
+    '<div class="stStkStrip" aria-label="' +
+    esc(tx('Last 14 days')) +
+    '">' +
+    last14
+      .map(dt => {
+        const on = isActiveDay(byDate.get(dt))
         return (
-          '<tr><td>' +
-          esc(a.label) +
-          (a.unreliableRuns ? ' <small class="insUnrel">(' + a.unreliableRuns + '?)</small>' : '') +
-          '</td><td>' +
-          a.reliableRuns +
-          '</td><td>' +
-          (a.avgReal !== null ? Math.round(a.avgReal) + 'm' : '–') +
-          '</td><td>' +
-          (a.avgPlanned !== null ? Math.round(a.avgPlanned) + 'm' : '–') +
-          '</td><td class="' +
-          diffCls +
-          '">' +
-          diffStr +
-          '</td><td>' +
-          a.doneCount +
-          ' / ' +
-          a.skippedCount +
-          '</td></tr>'
+          '<span class="stStkCell' +
+          (on ? ' on' : '') +
+          (dt === DATE ? ' today' : '') +
+          '" data-tip="' +
+          esc(dlabel(dt) + '|' + tx(on ? 'Active' : 'No activity')) +
+          '" tabindex="0"><i>' +
+          dt.slice(8) +
+          '</i></span>'
         )
       })
-      .join('')
-    out += card(
-      sl('activity insights'),
-      '<div class="tw insTbl"><table><thead><tr><th>' +
-        esc(sl('activity')) +
-        '</th><th>' +
-        esc(sl('timed')) +
-        '</th><th>' +
-        esc(sl('avg real')) +
-        '</th><th>' +
-        esc(sl('avg plan')) +
-        '</th><th>' +
-        esc(sl('diff')) +
-        '</th><th>' +
-        esc(sl('done / skip')) +
-        '</th></tr></thead><tbody>' +
-        rows +
-        '</tbody></table></div>',
-    )
-  }
+      .join('') +
+    '</div>'
+  )
+}
 
-  return out
+function planVsActualChart(rows: PlanVsActualRow[]): string {
+  const top = rows.slice(0, 10)
+  const max = Math.max(1, ...top.flatMap(r => [r.planned, r.actual]))
+  return (
+    '<div class="pvaLeg"><span><i class="pvaPl"></i> ' +
+    esc(tx('planned')) +
+    '</span><span><i class="pvaAc"></i> ' +
+    esc(tx('actual')) +
+    '</span></div>' +
+    '<ol class="pvaList">' +
+    top
+      .map(r => {
+        const pW = Math.max(2, (r.planned / max) * 100).toFixed(1)
+        const aW = Math.max(2, (r.actual / max) * 100).toFixed(1)
+        const diffStr = (r.diff > 0 ? '+' : r.diff < 0 ? '−' : '±') + Math.abs(r.diff) + 'm'
+        const diffCls = r.diff > 5 ? 'over' : r.diff < -5 ? 'fast' : ''
+        return (
+          '<li data-tip="' +
+          esc(
+            r.label +
+              '|' +
+              tx('plan {t}', { t: hmin(r.planned) }) +
+              ' · ' +
+              tx('actual {t}', { t: hmin(r.actual) }) +
+              '|' +
+              diffStr,
+          ) +
+          '" tabindex="0">' +
+          '<span class="pvaLbl">' +
+          esc(r.label) +
+          '</span>' +
+          '<span class="pvaBars">' +
+          '<span class="pvaTrack"><i class="pvaPl" style="width:' +
+          pW +
+          '%"></i></span>' +
+          '<span class="pvaTrack"><i class="pvaAc" style="width:' +
+          aW +
+          '%"></i></span>' +
+          '</span>' +
+          '<span class="pvaDiff ' +
+          diffCls +
+          '">' +
+          esc(diffStr) +
+          '</span></li>'
+        )
+      })
+      .join('') +
+    '</ol>'
+  )
 }
 
 const tile = (lab: string, v: string, sub: string) =>
   '<div class="stile"><span>' + lab + '</span><b>' + esc(v) + '</b><small>' + esc(sub) + '</small></div>'
-const card = (title: string, body: string) =>
-  '<section class="scard"><h3>' + esc(title) + '</h3>' + body + '</section>'
+const card = (titleText: string, body: string) =>
+  '<section class="scard"><h3>' + esc(titleText) + '</h3>' + body + '</section>'
 const dlabel = (date: string) => {
   const [y, m, d] = date.split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString(localeTag(curLang()), {
@@ -445,17 +537,12 @@ const short = (date: string) => {
   return d + '/' + m
 }
 
-/** Mon … Sun in the app's language (4 January 2021 was a Monday). */
-const weekdays = () =>
-  Array.from({ length: 7 }, (_, i) =>
-    new Date(2021, 0, 4 + i).toLocaleDateString(localeTag(curLang()), { weekday: 'short' }),
-  )
-
-/** Crisp Level & XP pixel card at the top of Stats. */
+/** Crisp Level & XP pixel card at the top of Stats (Levels 1-50). */
 function xpCard(xp: ReturnType<typeof levelFromXP>) {
   const inLevel = xp.xp - xp.curLevelXp
   const span = xp.nextLevelXp - xp.curLevelXp
   const toNext = Math.max(0, xp.nextLevelXp - xp.xp)
+  const rTitle = effectiveRankTitle(S.set.rankTitle, xp.level, isUnlockAll())
   return (
     '<section class="scard xpCard" id="xpCard" tabindex="-1" aria-label="' +
     tx('Level and XP') +
@@ -463,240 +550,27 @@ function xpCard(xp: ReturnType<typeof levelFromXP>) {
     '<div class="xpTop">' +
     '<div class="xpBadge">LV ' +
     xp.level +
+    '/' +
+    MAX_LEVEL +
     '</div>' +
     '<div class="xpMain"><b>' +
-    esc(tx(xp.title)) +
+    esc(tx(rTitle)) +
     '</b><small>' +
     xp.xp +
     ' XP · ' +
-    tx('{n} XP to level {m}', { n: toNext, m: xp.level + 1 }) +
+    (xp.level >= MAX_LEVEL
+      ? esc(tx('MAX LEVEL'))
+      : tx('{n} XP to level {m}', { n: toNext, m: xp.level + 1 })) +
     '</small></div>' +
     '<div class="xpFrac">' +
-    inLevel +
-    ' / ' +
-    span +
-    ' XP</div>' +
+    (xp.level >= MAX_LEVEL ? esc(tx('MAX LEVEL')) : inLevel + ' / ' + span + ' XP') +
+    '</div>' +
     '</div>' +
     '<div class="xpTrack" role="progressbar" aria-valuenow="' +
     xp.pct +
     '" aria-valuemin="0" aria-valuemax="100"><i style="width:' +
     xp.pct +
     '%"></i></div>' +
-    '</section>'
-  )
-}
-
-/** Monthly pixel calendar heatmap with streaks and clickable historical days. */
-function calendarCard(byDate: Map<string, Day>, streaks: ReturnType<typeof computeStreaks>) {
-  const monthLabel = new Date(calYear, calMonth - 1, 1).toLocaleDateString(localeTag(curLang()), {
-    month: 'long',
-    year: 'numeric',
-  })
-  const cells = monthGrid(calYear, calMonth)
-  return (
-    '<section class="scard calCard" id="calCard" tabindex="-1"><div class="calHead"><h3>' +
-    esc(t('calendarTitle')) +
-    '</h3>' +
-    '<div class="calNav"><button id="calPrev" aria-label="' +
-    tx('Previous month') +
-    '">&#8249;</button><b>' +
-    esc(monthLabel) +
-    '</b><button id="calNext" aria-label="' +
-    tx('Next month') +
-    '">&#8250;</button></div>' +
-    '<div class="calStreak"><span>' +
-    tx('streak') +
-    ' <b>' +
-    streaks.current +
-    'd</b></span><span>' +
-    tx('best') +
-    ' <b>' +
-    streaks.longest +
-    'd</b></span></div></div>' +
-    '<div class="calDow">' +
-    weekdays()
-      .map(d => '<span>' + d + '</span>')
-      .join('') +
-    '</div><div class="calGrid">' +
-    cells
-      .map(c => {
-        const day = byDate.get(c.date)
-        const s = classifyCalendarDay(c.date, DATE, day, day && realTime(day).total)
-        const h = s.heat
-        const isToday = c.date === DATE
-        const isPicked = c.date === pickedDate
-        const isFuturePlanned = s.kind === 'future-planned'
-        const ariaDesc = s.isFuture
-          ? isFuturePlanned
-            ? ': ' + tx('{n} planned', { n: s.planned })
-            : ': ' + tx('nothing planned')
-          : h.done
-            ? ': ' + tx('{n} done', { n: h.done }) + (h.minutes ? ', ' + hmin(h.minutes) : '')
-            : ': ' + tx('no record')
-        return (
-          '<button class="calday lvl-' +
-          h.level +
-          (c.inMonth ? '' : ' out') +
-          (isToday ? ' today' : '') +
-          (s.isFuture ? ' future' : '') +
-          (isFuturePlanned ? ' planned' : '') +
-          (isPicked ? ' sel' : '') +
-          '" data-date="' +
-          c.date +
-          '" aria-pressed="' +
-          isPicked +
-          '" aria-label="' +
-          esc(dlabel(c.date) + ariaDesc) +
-          '"><span>' +
-          c.day +
-          '</span>' +
-          (isFuturePlanned
-            ? '<i class="calPlan" aria-hidden="true">' + s.planned + 'p</i>'
-            : h.done
-              ? '<i>' + h.done + '</i>'
-              : '') +
-          '</button>'
-        )
-      })
-      .join('') +
-    '</div></section>'
-  )
-}
-
-/** Open the chosen day on the tree: today, any day to come, or a day that is over with something on it (view only). */
-const openDayBtn = (date: string, empty: boolean) =>
-  empty && date < DATE
-    ? ''
-    : '<button type="button" class="snapOpen" id="snapOpen" data-date="' +
-      esc(date) +
-      '">' +
-      (date === DATE ? t('backToToday') : tx(empty ? 'plan this day' : 'open this day')) +
-      ' ›</button>'
-
-/** Read-only snapshot of one selected day (past record or upcoming plan; never mutates saved data). */
-function snapshotCard(date: string, d?: Day) {
-  const real = d ? realTime(d) : null
-  const s = classifyCalendarDay(date, DATE, d, real?.total)
-  const h = s.heat
-  const isTomorrow = date === shiftDate(DATE, 1)
-  const label =
-    dlabel(date) +
-    (date === DATE
-      ? ' · ' + tx('today')
-      : isTomorrow
-        ? ' · ' + t('tomorrow')
-        : s.isFuture
-          ? ' · ' + tx('upcoming')
-          : '')
-  const visibleItems = (d?.items || []).filter(i => !i.draft && (!s.isFuture || i.status !== 'dropped'))
-  const hasRecord =
-    !!d &&
-    (visibleItems.length > 0 || !!d.coffee?.length || !!d.wrap?.note || !!d.wrap?.raw || !!d.wrap?.tidy)
-
-  if (!hasRecord) {
-    return (
-      '<section class="scard snapCard' +
-      (s.isFuture ? ' future' : '') +
-      '" id="snapCard"><div class="snapH"><h3>' +
-      esc(label) +
-      '</h3><span>' +
-      tx(s.isFuture ? 'upcoming' : 'nothing saved') +
-      '</span></div><p class="hint">' +
-      (s.isFuture || date === DATE
-        ? tx('Nothing planned for this day yet.')
-        : tx('Nothing was recorded on this day.')) +
-      '</p>' +
-      openDayBtn(date, true) +
-      '</section>'
-    )
-  }
-
-  const meta = s.isFuture
-    ? [
-        tx('{n} planned', { n: s.planned }),
-        s.plannedMinutes ? hmin(s.plannedMinutes) : '',
-        d!.bed ? tx('bed {t}', { t: hm(d!.bed) }) : '',
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : [
-        d!.wokeAt ? tx('woke {t}', { t: hm(d!.wokeAt) }) : '',
-        d!.startedAt ? t('startedAt', { t: hm(d!.startedAt) }) : '',
-        d!.plannedEnd ? tx('planned end {t}', { t: hm(d!.plannedEnd) }) : '',
-        h.done
-          ? t('doneCount', { n: h.done, m: h.total }) + (h.minutes ? ' · ' + hmin(h.minutes) : '')
-          : tx('{n} planned', { n: h.total }),
-      ]
-        .filter(Boolean)
-        .join(' · ')
-
-  const rows = visibleItems
-    .map(it => {
-      const cls = s.isFuture ? 'sn-planned' : 'sn-' + it.status
-      const mark = s.isFuture
-        ? '□'
-        : it.parent
-          ? '↳'
-          : it.status === 'done'
-            ? PX_CHECK
-            : it.status === 'dropped'
-              ? '×'
-              : '·'
-      // what is over shows its real time; a planned length only stands for what is still planned
-      const took = real?.byItem.get(it.id)
-      const len = it.parent
-        ? ''
-        : !s.isFuture && it.status === 'done'
-          ? took === undefined
-            ? tx('not timed')
-            : hmin(took)
-          : isRep(it)
-            ? s.isFuture
-              ? it.reps + '×' + it.m + 'm'
-              : (it.repsDone || 0) + '/' + it.reps + '×' + it.m + 'm'
-            : it.m + 'm'
-      const val = valueText(it)
-      return (
-        '<li class="' +
-        cls +
-        (it.parent ? ' sn-extra' : '') +
-        '"><span class="snm">' +
-        mark +
-        '</span><span class="snt">' +
-        (it.ic ? esc(it.ic) + ' ' : '') +
-        esc(title(it)) +
-        (val ? ' <em>' + esc(val) + '</em>' : '') +
-        (!s.isFuture && it.reason ? ' <em>(' + esc(it.reason) + ')</em>' : '') +
-        '</span><span class="snl">' +
-        len +
-        (!s.isFuture && !it.parent && it.doneAt ? ' · ' + hm(it.doneAt) : '') +
-        '</span></li>'
-      )
-    })
-    .join('')
-  const cof =
-    !s.isFuture && d!.coffee && d!.coffee.length
-      ? '<p class="snapMeta">' +
-        tx('coffee: {n}', { n: d!.coffee.length }) +
-        ' · ' +
-        eur(d!.coffee.reduce((a, c) => a + (c.p || 0), 0)) +
-        '</p>'
-      : ''
-  const noteText = d!.wrap?.tidy || d!.wrap?.note || d!.wrap?.raw || ''
-  const note = noteText ? '<blockquote class="snapNote">' + esc(noteText) + '</blockquote>' : ''
-  return (
-    '<section class="scard snapCard' +
-    (s.isFuture ? ' future' : '') +
-    '" id="snapCard"><div class="snapH"><h3>' +
-    esc(label) +
-    (s.isFuture ? ' <em class="snapBadge">' + tx('planned') + '</em>' : '') +
-    '</h3><span>' +
-    esc(meta) +
-    '</span></div>' +
-    (rows ? '<ul class="snapList">' + rows + '</ul>' : '') +
-    cof +
-    note +
-    openDayBtn(date, false) +
     '</section>'
   )
 }
@@ -846,7 +720,7 @@ function lateChart(ds: DayStat[]) {
 }
 
 /** Horizontal bars, longest first; the label and value sit outside the bar so they never clip. */
-function bars(gs: Group[], kind: string) {
+function bars(gs: Group[]) {
   const top = gs.slice(0, 12),
     max = Math.max(1, ...top.map(g => g.minutes))
   return (
