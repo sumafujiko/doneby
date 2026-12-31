@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**24 texts, 0 labels, 0 patch notes.**
+**34 texts, 0 labels, 1 patch notes.**
 
 ## built-in names
 
@@ -27,6 +27,18 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `how long it took isn’t known`
 
+## src/features/friends/friends.ts
+
+- `No username yet`
+- `Friends find you by it. 3 to 20 characters: a to z, digits and _.`
+- `This is your current username.`
+- `Taken`
+- `Checking…`
+- `Free`
+- `Saving…`
+- `Username saved.`
+- `Someone just took that name — try another one.`
+
 ## src/features/io/quickAsk.ts
 
 - `How long will {name} take?`
@@ -43,3 +55,11 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Example day: tap a task to finish it`
 - `tap a task → it’s done`
 - `Tap or press Space to finish it.`
+
+## src/features/settings/whatsNew.ts
+
+- `All changes`
+
+## Patch notes (changes/)
+
+- 2026-12-31-antigravity-3.md (ja, de)
