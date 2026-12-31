@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import type { Day, Item } from '../src/core/types.ts'
 
-const { countTrophies, dayCounts, tiersOf, trophies } =
+const { countTrophies, dayCounts, justEarned, standOf, tiersOf, trophies } =
   (await import('../src/core/trophies.ts')) as typeof import('../src/core/trophies')
 const { shiftDate } = (await import('../src/core/history.ts')) as typeof import('../src/core/history')
 const { contrast } = (await import('../src/core/looks.ts')) as typeof import('../src/core/looks')
@@ -88,4 +88,13 @@ test('four different trophies on 12 squares, whose colours show in every theme',
   assert.ok(pairs.length >= 10)
   for (const [tier, [fill]] of Object.entries(TROPHY_FILL))
     for (const ink of pairs) assert.ok(contrast(fill, ink) >= 2, tier + ' inside ' + ink)
+})
+
+test('finishing the last task is a moment, taking the open ones off is not', () => {
+  const open = standOf(day('2026-01-01', [...good(), it('todo')])),
+    all = standOf(day('2026-01-01', [...good(), it('done')]))
+  assert.equal(justEarned(open, all), true)
+  assert.equal(justEarned(open, standOf(day('2026-01-01', good()))), false) // the plan was cleared
+  assert.equal(justEarned(open, standOf(day('2026-01-01', [...good(), it('dropped')]))), false) // removed
+  assert.equal(justEarned(all, all), false) // had it already
 })

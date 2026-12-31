@@ -50,3 +50,16 @@ export function countTrophies(all: Map<string, DayTrophy>): Record<Tier, number>
   for (const t of all.values()) for (const tier of t.tiers) n[tier]++
   return n
 }
+
+/** How a day stands: does it count, and how many tasks are on it. */
+export interface DayStand {
+  counts: boolean
+  tasks: number
+}
+export const standOf = (d: Day): DayStand => ({
+  counts: dayCounts(d),
+  tasks: d.items.filter(i => i.status !== 'dropped').length,
+})
+/** A trophy is for finishing the last task. A day that only counts because the open ones were taken off is no moment. */
+export const justEarned = (was: DayStand, now: DayStand) =>
+  now.counts && !was.counts && now.tasks >= was.tasks

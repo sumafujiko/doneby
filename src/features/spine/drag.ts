@@ -298,7 +298,9 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     const into = bond.get(),
       b = lifted.getBoundingClientRect()
     ghost.classList.toggle('off', !!into)
-    if (into) words.say(insideWords(into), b.top - 34, true, b.left + b.width / 2)
+    if (cz.classList.contains('hot'))
+      words.say(tx('stays where it is'), b.top - 34, false, b.left + b.width / 2)
+    else if (into) words.say(insideWords(into), b.top - 34, true, b.left + b.width / 2)
     else
       words.say(
         moved ? tx('moves here') + (clock ? ' · ' + clock.textContent : '') : tx('stays where it is'),
@@ -320,10 +322,11 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   )
   let detachPointer = () => {}
 
-  // a corner, not the whole bottom edge: that is where you drag to go further down
+  // a corner (on a phone the middle, between the two sides), not the whole bottom edge: that is where you drag to go
+  // further down
   const onCancel = (ev: PointerEvent) => {
     const b = cz.getBoundingClientRect()
-    return ev.clientY > b.top && ev.clientX < b.right
+    return ev.clientY > b.top && ev.clientX < b.right && ev.clientX > (b.left > 20 ? b.left : 0)
   }
   const mv = (ev: PointerEvent) => {
     cz.classList.toggle('hot', onCancel(ev))

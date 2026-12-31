@@ -1002,6 +1002,15 @@
     animation: czin 0.2s ease-out both;
     pointer-events: none;
   }
+  /* while a task is moved the bars at the bottom step aside: they would cover the place to put it back, and where it
+     lands */
+  body.dragging-now :is(#endBar, #editBar),
+  body.dragging-now > .snipToast {
+    visibility: hidden;
+  }
+  .phone .cancelz {
+    left: calc(50% - 66px);
+  }
   .cancelz.hot {
     color: var(--acc-ink);
     border-color: var(--acc);

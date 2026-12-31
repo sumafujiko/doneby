@@ -232,10 +232,20 @@
       font-size: 12px;
     }
     /* a question above the card: the time is in the top bar too, and the main button needs the room */
-    body.focusFit:has(#dayBar) .focusOver,
-    body.focusFit:has(#dayBar) .hero {
+    body.focusFit:has(:is(#dayBar, #qlRow)) :is(.focusOver, .hero) {
       display: none;
     }
+    /* something is being logged: the timer goes on above it, its buttons are back right after */
+    body.focusFit:has(#qlRow) .nowc.focusStage {
+      gap: 4px;
+    }
+    body.focusFit:has(#qlRow) #treePeek {
+      display: none;
+    }
+  }
+  /* the same two at any height: what comes next would be cut in half */
+  body.focusFit:has(:is(#dayBar, #qlRow)) .dirNext {
+    display: none;
   }
 
   /* the way back from the tree stays under the bar, where the pull down starts */

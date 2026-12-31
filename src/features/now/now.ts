@@ -573,7 +573,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
         '<span class="kind">' +
         (r.waiting ? tx('What next?') : over ? tx('READY') : restTitle) +
         '</span><b class="mt">' +
-        (r.kind === 'rep' ? '' : tx('next:') + ' ') +
+        (r.kind === 'rep' || r.waiting ? '' : tx('next:') + ' ') +
         (c.ic ? esc(c.ic) + ' ' : '') +
         esc(i.t) +
         (r.kind === 'rep'

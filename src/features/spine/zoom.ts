@@ -6,7 +6,7 @@ import { quick } from './motion'
 import { render } from '../render'
 import { bindSides } from './dom'
 import { setEditTab } from '../screens/screens'
-import { D, freeShown } from '../../core/plan'
+import { D, freeShown, hasPlan, isViewingToday } from '../../core/plan'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { $ } from '../../core/util'
@@ -32,11 +32,13 @@ function touchDist(a: Touch, b: Touch): number {
 /** Sync `#zoomSw` button pressed/disabled states and `#freeSw` pressed state. */
 export function paintZoomSw(): void {
   const has = D().items.some(i => i.status !== 'dropped')
-  const curLv = level()
+  // a day that hasn't begun and has no plan shows no scale at all: the switch keeps what was picked last
+  const blank = !hasPlan() && !(isViewingToday() && !!D().startedAt)
+  const curLv = blank ? (S.set.zoom ?? 'fit') : level()
   document.querySelectorAll<HTMLButtonElement>('#zoomSw button').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.z === (S.editTab === 'list' ? 'list' : curLv)))
     // Activity spaces the day's activities: with none it has nothing to show
-    if (b.dataset.z === 'fit') b.setAttribute('aria-disabled', String(!has))
+    if (b.dataset.z === 'fit') b.setAttribute('aria-disabled', String(!has && !blank))
   })
   document.getElementById('freeSw')?.setAttribute('aria-pressed', String(freeShown()))
   document.documentElement.classList.toggle('freeOn', freeShown())

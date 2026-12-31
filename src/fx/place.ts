@@ -17,10 +17,10 @@ interface Box {
 }
 
 /** Pure: the best top-left corner for a box of `w` × `h`, from the bottom up, the middle first. */
-export function clearSpot(w: number, h: number, screen: { w: number; h: number }, taken: Box[]) {
+export function clearSpot(w: number, h: number, screen: { w: number; h: number }, taken: Box[], low = 20) {
   const xs = [(screen.w - w) / 2, 12, screen.w - w - 12].map(x => Math.max(4, x))
-  let best = { x: xs[0], y: screen.h - h - 20, cost: Infinity }
-  for (let y = screen.h - h - 20; y >= 8; y -= 8)
+  let best = { x: xs[0], y: screen.h - h - low, cost: Infinity }
+  for (let y = screen.h - h - low; y >= 8; y -= 8)
     for (const x of xs) {
       let cost = 0
       for (const o of taken) {
@@ -74,7 +74,13 @@ export function keepClear(el: HTMLElement) {
     if (!el.offsetWidth) return
     const w = el.offsetWidth,
       h = el.offsetHeight,
-      s = clearSpot(w, h, { w: document.documentElement.clientWidth, h: lowEdge() }, takenBy(el))
+      s = clearSpot(
+        w,
+        h,
+        { w: document.documentElement.clientWidth, h: lowEdge() },
+        takenBy(el),
+        lowEdge() < innerHeight ? 8 : 20,
+      )
     if (s.x + ' ' + s.y === at) return
     at = s.x + ' ' + s.y
     el.style.bottom = 'auto'

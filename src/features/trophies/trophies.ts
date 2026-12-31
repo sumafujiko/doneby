@@ -2,7 +2,15 @@
 import { onStorageChange, dayKey } from '../../core/backend'
 import { DATE, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
-import { TIERS, countTrophies, dayCounts, trophies, type Tier } from '../../core/trophies'
+import {
+  TIERS,
+  countTrophies,
+  justEarned,
+  standOf,
+  trophies,
+  type DayStand,
+  type Tier,
+} from '../../core/trophies'
 import { esc } from '../../core/util'
 import { trophySVG } from '../../fx/trophyArt'
 import { infoIcon } from '../infoTip'
@@ -59,10 +67,10 @@ export function trophiesHTML() {
 }
 
 // ---- the moment ----
-let had = false
+let had: DayStand = { counts: false, tasks: 0 }
 let timer = 0
 const look = () => {
-  had = dayCounts(liveDay())
+  had = standOf(liveDay())
 }
 /**
  * Only a tap here can bring it: a day that arrives finished from another device, or was finished when the page opened,
@@ -78,7 +86,7 @@ export function initTrophies() {
     look()
     clearTimeout(timer)
     // a moment later: unticked again right away, it was none
-    if (had && !before) timer = window.setTimeout(() => had && moment(), 450)
+    if (justEarned(before, had)) timer = window.setTimeout(() => had.counts && moment(), 450)
   })
 }
 function moment() {

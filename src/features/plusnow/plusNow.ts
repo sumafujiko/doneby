@@ -1,6 +1,7 @@
 // "+ Add" in Play: the button under Focus and over the list, and what the Add sheet (sheets/add.ts) does there. A thing
 // that was picked or typed starts now, comes next, or comes later. One line says when it ends and what that does to
 // "done by"; that line is the review. core/nowInsert.ts does the sums and the change.
+import { isPhone } from '../spine/dom'
 import { bundleFromItem, upsertById } from '../../core/plans'
 import { kindOf } from '../../core/filter'
 import { shiftDate } from '../../core/history'
@@ -113,8 +114,9 @@ export function putChoice(c: PlayChoice, how: NowHow) {
     it = items[0],
     f = foresee(items, how),
     name = title(it),
-    // done before under this name, or a known activity: then it is there to pick already
-    offer = !!c.fresh && !recentDays().some(d => d.items.some(i => kindOf(i) === kindOf(it)))
+    // done before under this name, or a known activity: then it is there to pick already. Not on a phone: there the
+    // message would be two rows and lie over + Add, and Add offers what was done lately anyway
+    offer = !!c.fresh && !isPhone() && !recentDays().some(d => d.items.some(i => kindOf(i) === kindOf(it)))
   if (how === 'now') unlockAudio()
   const r = putIn(items, how)
   if (!c.fresh) rememberRecentActivity(c.tpl)
