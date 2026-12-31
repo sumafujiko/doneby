@@ -1,6 +1,7 @@
 // The four screens side by side: Edit, Play, Inventory, Stats. Play is home.
 // Edit has sub-tabs Tree and List; Play has sub-tabs Focus and List.
 // A swipe on a phone, the tabs, Q and E, or a controller's shoulder buttons go one to the side.
+import { treeStep } from '../../core/treeStep'
 import { paintNotify } from '../now/notify'
 import { readKey, writeKey } from '../../core/backend'
 import { LIVE_DATE, hasPlan, isPlay, isViewingToday, viewDate } from '../../core/plan'
@@ -359,8 +360,23 @@ const springBack = () => {
 
 const atTop = () => scrollY <= 2
 const atBottom = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2
-/** Play Focus and today's tree: which way a pull may start here. Up and down both go there, whichever feels right. */
-const canPullV = (dy: number) => (dy > 0 ? atTop() : atBottom()) && !!treeSwipeTo()
+/** Can the part of the page under this finger still move that way? */
+function roomFor(target: EventTarget | null, dy: number) {
+  for (let e = asElement(target); e && e !== document.body; e = e.parentElement) {
+    if (e.scrollHeight <= e.clientHeight + 1) continue
+    const o = getComputedStyle(e).overflowY
+    if (o !== 'auto' && o !== 'scroll') continue
+    if (dy < 0 ? e.scrollTop + e.clientHeight < e.scrollHeight - 1 : e.scrollTop > 0) return true
+  }
+  return false
+}
+const canPullV = (dy: number, target: EventTarget | null) =>
+  !!treeSwipeTo() &&
+  !!treeStep(isTreeOpen(), dy, { top: atTop(), bottom: atBottom() }) &&
+  !roomFor(target, dy)
+/** Focus on a phone is one screen: nothing in it follows a finger up or down, not even for a moment. */
+const stopped = (target: EventTarget | null, dy: number) =>
+  document.body.classList.contains('focusFit') && !isOverlayOpen() && !roomFor(target, dy)
 function goV(dy: number) {
   pullTo(0)
   ghost(null)
@@ -382,11 +398,11 @@ function bindWheel() {
       if (Math.abs(e.deltaY) < 1 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       const now = Date.now(),
         dy = -e.deltaY,
-        edge = canPullV(dy) ? (dy > 0 ? 'up' : 'down') : null
+        edge = canPullV(dy, e.target) ? (dy > 0 ? 'up' : 'down') : null
       push = wheelPush(push, now, edge)
       if (now < rest) return void (rest = Math.max(rest, now + 160)) // the glide of the push that got here
       // down into the tree, up out of it
-      if (!edge || push.edge !== edge || dy > 0 !== isTreeOpen()) return
+      if (!edge || push.edge !== edge) return
       if (Math.sign(sum) !== Math.sign(dy)) sum = 0
       sum += Math.sign(dy) * Math.min(46, Math.abs(dy))
       clearTimeout(back)
@@ -457,15 +473,23 @@ function bindSwipe() {
   document.addEventListener(
     'touchmove',
     e => {
+      const t = e.touches[0]
+      // before the phone scrolls, bounces or reloads the page
+      if (
+        e.touches.length === 1 &&
+        e.cancelable &&
+        Math.abs(t.clientY - y0) > Math.abs(t.clientX - x0) &&
+        stopped(e.target, t.clientY - y0)
+      )
+        e.preventDefault()
       if (axis === 'off') return
       if (e.touches.length !== 1 || S.dragging) return end(false)
-      const t = e.touches[0]
       dx = t.clientX - x0
       dy = t.clientY - y0
       if (!axis) {
         const ax = Math.abs(dx),
           ay = Math.abs(dy)
-        if (upright && ay >= 4 && ay > ax * 1.4 && canPullV(dy)) {
+        if (upright && ay >= 4 && ay > ax * 1.4 && canPullV(dy, e.target)) {
           // taken at once, before the phone starts its own scroll or reload
           if (e.cancelable) e.preventDefault()
           if (ay < 10) return

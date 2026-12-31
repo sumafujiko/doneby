@@ -1,6 +1,7 @@
 // Play Focus: today's real Activity-view tree, strictly view-only.
 // - On desktop (>=900px): the main view across the page, with Focus floating on its left as a panel (todayTree.css).
-// - On phones (<900px): a swipe or scroll down from Focus reveals it full-screen, and back again the same way.
+// - On phones (<900px): Focus is one screen that can't scroll (focusFit.css). The tree is one step below it: a finger
+//   going up opens it, a finger going down at its top comes back. Never the other way round, so it can't go in circles.
 import { topLevel } from '../../core/inside'
 import { D } from '../../core/plan'
 import { S } from '../../core/state'
@@ -20,6 +21,9 @@ let open = false,
   mqBound = false
 
 const desktopWide = () => typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches
+/** A phone held sideways is too low for one screen; there the page scrolls as usual. */
+const FIT = '(max-width: 899px) and (min-height: 480px)'
+const fits = () => typeof matchMedia === 'function' && matchMedia(FIT).matches
 const inFocus = () => S.screen === 'play' && S.playTab === 'focus' && !S.preview && !S.drafting
 const shown = () => topLevel(D().items).filter(i => i.status !== 'dropped' && !i.draft)
 const desktopTreeOn = () => inFocus() && shown().length > 0 && desktopWide()
@@ -90,6 +94,7 @@ function bindViewOnlyGuard() {
 function bindDesktopMedia() {
   if (mqBound || typeof matchMedia !== 'function') return
   mqBound = true
+  matchMedia(FIT).addEventListener('change', () => paintTree())
   matchMedia('(min-width: 900px)').addEventListener('change', () => {
     if (!inFocus()) return
     paintTree()
@@ -123,6 +128,10 @@ export function paintTree() {
   scaleState.viewOnlyFit = open || desk
   document.body.classList.toggle('treeOpen', open)
   document.body.classList.toggle('playDeskTree', desk)
+  const fit = inFocus() && !open && fits(),
+    was = document.body.classList.contains('focusFit')
+  document.body.classList.toggle('focusFit', fit)
+  if (fit && !was) scrollTo(0, 0)
   bindViewOnlyGuard()
   bindDesktopMedia()
   if (!peek) {

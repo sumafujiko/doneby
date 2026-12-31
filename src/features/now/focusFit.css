@@ -1,0 +1,263 @@
+/* Play Focus on a phone: exactly one screen (body.focusFit, set in todayTree.ts). The page itself can't move, so there is
+   nothing to run past; sizes follow the height of the screen. Only a card that is taller than its place (an opened
+   checklist, large letters) scrolls, inside itself. Today's tree is one step below and stops dead at both ends. */
+@layer look {
+  html:has(body:is(.focusFit, .treeOpen)) {
+    overscroll-behavior: none;
+  }
+  html:has(body.focusFit) {
+    height: 100%;
+    overflow: hidden;
+  }
+  body.focusFit {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  body.focusFit > :is(.topbar, .subBar, .hero) {
+    flex: none;
+  }
+  body.focusFit .hero {
+    padding: clamp(2px, 1.2dvh, 14px) 0 0;
+  }
+  body.focusFit .hero .fin {
+    font-size: clamp(54px, min(22vw, 10.4dvh), 104px);
+  }
+  body.focusFit .hero .bar {
+    margin-top: 4px;
+  }
+  body.focusFit > main.wrap {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  body.focusFit #now {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    min-height: 0;
+    margin-block: 0;
+    overflow: hidden auto;
+    overscroll-behavior: none;
+    scrollbar-width: none;
+  }
+  body.focusFit #now::-webkit-scrollbar {
+    display: none;
+  }
+  body.focusFit #now > * {
+    flex: none;
+  }
+  body.focusFit .nowc.focusStage {
+    flex-wrap: nowrap;
+    gap: clamp(7px, 1.9dvh, 18px);
+    padding-block: clamp(4px, 1.4dvh, 20px);
+  }
+  body.focusFit .nowc.focusStage > .mt,
+  body.focusFit .nowc.readyPlay h2 {
+    flex: none;
+    font-size: clamp(23px, min(7.5vw, 3.6dvh), 40px);
+  }
+  body.focusFit .focusClkWrap {
+    gap: clamp(3px, 0.8dvh, 8px);
+    margin: 0;
+  }
+  body.focusFit .nowc.focusStage .focusClk {
+    min-height: 60px;
+    padding-block: 0;
+    font-size: clamp(58px, min(22vw, 10.4dvh), 104px);
+  }
+  body.focusFit .nowc.focusStage .focusMain,
+  body.focusFit .nowc.focusStage > :is(#done, #rGo, #startDayBtn) {
+    min-height: clamp(50px, 7dvh, 58px);
+  }
+  body.focusFit .nowc.readyPlay :is(.rpMain, .rpActs) {
+    flex: none;
+    gap: clamp(6px, 1.2dvh, 10px);
+  }
+  body.focusFit .nowc.focusStage div.focusClk:not(.focusTick) {
+    white-space: nowrap;
+  }
+  body.focusFit .nowc.mini.focusStage div.focusClk:not(.focusTick) {
+    min-height: 0;
+    font-size: clamp(44px, min(15vw, 8dvh), 72px);
+  }
+  body.focusFit .nowc.readyPlay.focusStage:not(.mini):not(.playDone) {
+    border: 0;
+    box-shadow: none;
+  }
+  /* its time is up: the answers first, the side buttons under them */
+  body.focusFit .nowc.ended > .focusSubRow {
+    order: 1;
+  }
+  body.focusFit .nowc.ended > .endActs {
+    margin-top: 0;
+  }
+  /* steps to tick: they scroll in their own place, so Done never leaves the screen */
+  body.focusFit #now > .focusStage:has(> :is(.nchks, .kids)) {
+    flex: 0 1 auto;
+    min-height: 0;
+    & > * {
+      flex: none;
+    }
+    & > :is(.nchks, .kids) {
+      flex: 0 1 auto;
+      min-height: 60px;
+      overflow: hidden auto;
+      overscroll-behavior: none;
+    }
+    & .focusClk {
+      min-height: 0;
+      font-size: clamp(44px, 7dvh, 64px);
+    }
+    & ~ .dirNext,
+    & > .swipeHint {
+      display: none;
+    }
+  }
+  body.focusFit .dirNext {
+    margin: clamp(2px, 1dvh, 14px) 0 0;
+  }
+  body.focusFit .dirNext b {
+    font-size: 19px;
+  }
+  /* what counts itself: one slim line, everything still one tap away */
+  body.focusFit #cofSec {
+    flex: none;
+    margin: 8px 0 0;
+    padding: 0;
+  }
+  body.focusFit #cofSec .sh {
+    display: none;
+  }
+  body.focusFit #cntRows {
+    display: flex;
+    gap: 6px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  body.focusFit #cntRows .cnt {
+    flex: 1 0 128px;
+  }
+  body.focusFit #cntRows .cntRow {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 10px;
+  }
+  body.focusFit #cntRows .cntIc {
+    font-size: 18px;
+  }
+  body.focusFit #cntRows .cntT b {
+    overflow: hidden;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body.focusFit #cntRows small {
+    display: none;
+  }
+  body.focusFit #cntRows .cntN {
+    font-size: 26px;
+  }
+  body.focusFit #cntRows .cntP {
+    width: 48px;
+    min-height: 46px;
+  }
+  body.focusFit .foot {
+    display: none;
+  }
+  body.focusFit #treePeek {
+    flex: none;
+    margin: 0;
+  }
+  /* an empty day has no time to show, and a finished one shows it once */
+  body.focusFit:has(.playEmpty) .hero,
+  body.focusFit .playDone .pdTime {
+    display: none;
+  }
+  body.focusFit .nowc.playEmpty.beginDay {
+    gap: clamp(14px, 3dvh, 28px);
+    padding-block: 8px;
+  }
+  body.focusFit .playEmpty .way {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 14px;
+    padding-block: 14px;
+  }
+  body.focusFit .playEmpty .way > .tlArt {
+    grid-row: span 2;
+    align-self: center;
+  }
+  body.focusFit .nowc.playDone {
+    gap: clamp(8px, 1.6dvh, 14px);
+    padding-block: clamp(4px, 1.4dvh, 18px);
+  }
+  @media (max-height: 800px) {
+    body.focusFit .nowc.focusStage {
+      padding-block: 4px;
+    }
+    body.focusFit .swipeHint {
+      display: none;
+    }
+  }
+  @media (max-height: 700px) {
+    body.focusFit .hero .fin,
+    body.focusFit .nowc.focusStage .focusClk {
+      min-height: 0;
+      font-size: clamp(44px, 8.4dvh, 58px);
+    }
+    body.focusFit .nowc.playEmpty {
+      padding-block: 8px;
+      gap: 8px;
+    }
+    body.focusFit .playEmpty .nothing {
+      padding-block: 8px;
+    }
+    body.focusFit .nowc.focusStage {
+      gap: 6px;
+      padding-block: 0;
+    }
+    body.focusFit .nowc[data-type='counter'] .focusMeta,
+    body.focusFit .nowc.playDone .det {
+      display: none;
+    }
+  }
+  @media (max-height: 760px) {
+    body.focusFit .nowc.focusStage ~ .dirNext,
+    body.focusFit .playEmpty .peHead svg {
+      display: none;
+    }
+    body.focusFit .hero .lbl {
+      font-size: 11px;
+    }
+    body.focusFit .nowc.playDone .pdStat {
+      padding-block: 6px;
+    }
+    body.focusFit .nowc.playDone .pdHeroRow {
+      display: none;
+    }
+  }
+
+  /* the way back from the tree stays under the bar, where the pull down starts */
+  @media (max-width: 899px) {
+    body.treeOpen #treePeek {
+      order: -1;
+      position: sticky;
+      z-index: 12;
+      top: var(--toph, 100px);
+      align-self: stretch;
+      margin: 0;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+  }
+}
