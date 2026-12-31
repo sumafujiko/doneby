@@ -331,7 +331,8 @@ function dayHTML() {
       all.map(n => [n, tx('{n} min', { n }), minutesArt(n)]),
       on,
     )
-  return (
+  const leftCol =
+    '<div class="setCol">' +
     grp(tx('your usual day'), '', '<div id="sDay"></div>') +
     grp(
       tx('nearest city'),
@@ -355,39 +356,37 @@ function dayHTML() {
         ).join('') +
         '</select></label>',
     ) +
+    '</div>'
+  const rightCol =
+    '<div class="setCol">' +
     grp(t('allBreaksLab'), '', mins('gG', GAPS, gap())) +
     grp(t('restBetweenLab'), tx('a task can set its own'), mins('gR', RESTS, restDef())) +
     grp(
       tx('switch on or off'),
       '',
-      '<div class="setTwo">' +
+      stack(
         toggleTileInfo(
           'wNt',
           'bell',
           notifyOn(),
           tx('Done by, now and next as a notification'),
           notifyLimit(),
-        ) +
-        toggleTile('wW', 'wake', S.set.wake !== false, tx('Track my wake-up time')) +
-        toggleTile('wN', 'dusk', S.set.sky !== false, tx('Darken tasks after sunset')) +
-        '</div>',
-      true,
-    )
-  )
+        ),
+        toggleTile('wW', 'wake', S.set.wake !== false, tx('Track my wake-up time')),
+        toggleTile('wN', 'dusk', S.set.sky !== false, tx('Darken tasks after sunset')),
+      ),
+    ) +
+    '</div>'
+  return '<div class="setLookCols wide">' + leftCol + rightCol + '</div>'
 }
 
 function plansHTML(d: Day) {
-  return (
+  const leftCol =
+    '<div class="setCol">' +
     grp(
       tx('plan with an AI'),
       '',
       stack(
-        tileInfo(
-          'mSetup',
-          'robot',
-          sl('Set up your AI'),
-          sl('one-time guide for ChatGPT, Claude, Gemini or Other'),
-        ),
         tileInfo(
           'mAsk',
           'copy',
@@ -395,8 +394,27 @@ function plansHTML(d: Day) {
           tx('with your activities and the plan so far: paste it into any AI'),
         ),
         tileInfo('mImp', 'bring', tx('Import a plan'), tx('an AI’s answer, an exported day or a backup')),
+        tileInfo(
+          'mSetup',
+          'robot',
+          sl('Set up your AI'),
+          sl('one-time guide for ChatGPT, Claude, Gemini or Other'),
+        ),
       ),
     ) +
+    grp(
+      tx('today'),
+      '',
+      stack(
+        ...(d.startedAt
+          ? [tileInfo('mBack', 'back', tx('Back to planning'), tx('stops the clock, keeps what is done'))]
+          : []),
+        tile('mReset', 'reset', tx('Reset today'), tx('starts again empty · coffee and notes stay')),
+      ),
+    ) +
+    '</div>'
+  const rightCol =
+    '<div class="setCol">' +
     grp(
       tx('use again'),
       '',
@@ -418,18 +436,8 @@ function plansHTML(d: Day) {
         tileInfo('mSave', 'usual', tx('Save today as my usual day'), tx('one tap away on an empty day')),
       ),
     ) +
-    grp(
-      tx('today'),
-      '',
-      '<div class="setTwo">' +
-        (d.startedAt
-          ? tileInfo('mBack', 'back', tx('Back to planning'), tx('stops the clock, keeps what is done'))
-          : '') +
-        tile('mReset', 'reset', tx('Reset today'), tx('starts again empty · coffee and notes stay')) +
-        '</div>',
-      true,
-    )
-  )
+    '</div>'
+  return '<div class="setLookCols wide">' + leftCol + rightCol + '</div>'
 }
 
 function dataSectionHTML() {
@@ -442,7 +450,7 @@ function dataSectionHTML() {
         tileInfo('mAI', 'robot', tx('Copy today for an AI'), tx('to talk about how it went')),
         tileInfo('mMd', 'text', tx('Copy today as text'), tx('to paste into a note or a message')),
       ),
-    ) +
+    ).replace('class="setGrp"', 'class="setGrp setDataCopy"') +
     grp(
       tx('help'),
       '',
@@ -456,7 +464,7 @@ function dataSectionHTML() {
           tile('mStarter', 'sample', tx('Load the example day'), tx('replaces today')),
         ) +
         '</details>',
-    )
+    ).replace('class="setGrp"', 'class="setGrp setDataHelp"')
   )
 }
 

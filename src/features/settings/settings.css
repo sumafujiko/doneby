@@ -217,24 +217,35 @@
     }
   }
 
-  /* My data: saving and copying on the left, looking and deleting on the right */
-  @media (min-width: 1024px) {
+  /* My data: two balanced columns (Save + Copy today on left; Look/tidy/delete + Help on right) */
+  @media (min-width: 960px) {
     .setDesk .sec-data {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: auto auto auto 1fr auto;
-    }
-    .sec-data > *,
-    .sec-data #mdSave {
-      grid-column: 1;
+      grid-auto-rows: auto;
+      align-items: start;
     }
     .sec-data #setDataHost {
       display: contents;
     }
+    .sec-data #mdSave {
+      grid-column: 1;
+      grid-row: 1;
+    }
     .sec-data #mdLook {
-      grid-area: 1 / 2 / span 4;
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .sec-data .setDataCopy {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    .sec-data .setDataHelp {
+      grid-column: 2;
+      grid-row: 2;
     }
     .sec-data .mdUndo {
-      grid-area: 5 / 1 / auto / -1;
+      grid-column: 1 / -1;
+      grid-row: 3;
     }
   }
   .mydataInline .scard {
