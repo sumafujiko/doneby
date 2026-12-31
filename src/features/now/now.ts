@@ -769,10 +769,12 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
   $('pAdd').onclick = () => openAdd(spontaneousAfterId(D().items, c.id))
 }
 
-/** The main button, with "Open …" beside it when the task has an app or a page. */
-const withOpen = (it: Item, main: string) => {
-  const open = openHTML(it, 'focusOpen')
-  return open ? '<div class="focusGo">' + open + main + '</div>' : main
+/** Secondary app link on its own line with icon and full name (never truncated). */
+const focusOpenRow = (it: Item) => {
+  const open = openHTML(it, 'focusAppBtn')
+  if (!open) return ''
+  const ic = it.ic ? '<span class="appIc" aria-hidden="true">' + esc(it.ic) + '</span>' : ''
+  return '<div class="focusAppRow">' + (ic ? open.replace('>', '>' + ic) : open) + '</div>'
 }
 /** Opening the app of the task going on is beginning it: its timer runs. */
 function beginNow(c: Item) {
@@ -846,14 +848,29 @@ function renderMiniNow(
             running +
             '"><span class="clkDigits" id="clock">' +
             fmt(rem) +
-            '</span><span class="clkState" aria-hidden="true">' +
-            (running ? PX_PAUSE_ICO : PX_PLAY_ICO) +
             '</span></button>' +
             (over ? '<div class="focusMeta focusOver">' + esc(tx('Overtime')) + '</div>' : '') +
             '<div class="ftrack"><i id="fbar" style="width:' +
             pct.toFixed(1) +
             '%"></i></div>' +
             '</div>'
+
+    const actionsHTML =
+      isCnt || isTick
+        ? '<div class="focusActs single"><button type="button" class="p focusMain" id="done">' +
+          (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
+          '</button></div>'
+        : '<div class="focusActs">' +
+          '<button type="button" class="p focusMain focusPlayBtn" id="tbtn" aria-pressed="' +
+          running +
+          '"><span class="fIco" aria-hidden="true">' +
+          (running ? PX_PAUSE_ICO : PX_PLAY_ICO) +
+          '</span><span>' +
+          esc(tx(running ? 'Stop' : 'Start')) +
+          '</span></button>' +
+          '<button type="button" class="focusSec focusDoneBtn" id="done">' +
+          doneLbl +
+          '</button></div>'
 
     el.innerHTML =
       '<div class="card nowc mini focusStage' +
@@ -871,12 +888,8 @@ function renderMiniNow(
       centerBlock +
       (hasC ? nowChecksHTML(c) : '') +
       insideHTML(c) +
-      withOpen(
-        c,
-        '<button type="button" class="p focusMain" id="done">' +
-          (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
-          '</button>',
-      ) +
+      actionsHTML +
+      focusOpenRow(c) +
       focusSubRowHTML() +
       (swipeHintSeen()
         ? ''
@@ -884,6 +897,8 @@ function renderMiniNow(
       '</div>'
 
     $('done').onclick = finish
+    const playBtn = document.getElementById('tbtn')
+    if (playBtn) playBtn.onclick = toggleTimer
     bindOpen(el, () => beginNow(c))
     const clk = document.getElementById('clockBtn') ?? document.getElementById('clock')
     if (clk && clk.tagName === 'BUTTON') clk.onclick = toggleTimer
@@ -1268,12 +1283,12 @@ export function renderNow() {
         tx('done by {t} if you start now', { t: doneBySpan(finish(p).tasks) }) +
         '</div></div></div>' +
         '<div class="rpActs">' +
-        withOpen(
-          first,
-          '<button type="button" class="p focusMain" id="startDayBtn">▶ ' +
-            (openKey(first) ? esc(tx('Start')) : tx('Start {name}', { name: esc(fi.t) })) +
-            '</button>',
-        ) +
+        '<button type="button" class="p focusMain" id="startDayBtn"><span class="fIco" aria-hidden="true">' +
+        PX_PLAY_ICO +
+        '</span><span>' +
+        tx('Start {name}', { name: esc(fi.t) }) +
+        '</span></button>' +
+        focusOpenRow(first) +
         focusSubRowHTML() +
         '</div>' +
         '</div>'

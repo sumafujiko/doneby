@@ -79,11 +79,7 @@
   body.play .nowc.focusStage > .mt,
   body.play .nowc.readyPlay h2 {
     max-width: 100%;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    overflow: visible;
     white-space: normal;
     overflow-wrap: anywhere;
     margin: 0;
@@ -187,15 +183,99 @@
       700 14px/1 'Space Mono',
       monospace;
   }
+  body.play .nowc.focusStage .focusActs {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 8px;
+    width: min(var(--press), 100%);
+  }
+  body.play .nowc.focusStage .focusActs.single {
+    grid-template-columns: minmax(0, 1fr);
+  }
   body.play .nowc.focusStage .focusMain,
+  body.play .nowc.focusStage .focusSec,
   body.play .nowc.focusStage > :is(#done, #rGo, #startDayBtn) {
     order: 0;
-    width: min(var(--press), 100%);
-    min-height: 58px;
-    padding: 0 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 12px;
+    white-space: normal;
+    overflow: visible;
+    text-align: center;
     font:
-      700 17px/1.1 'Space Mono',
+      700 15px/1.2 'Space Mono',
       monospace;
+  }
+  body.play .nowc.focusStage .focusMain .fIco,
+  body.play .nowc.readyPlay #startDayBtn .fIco {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+  }
+  body.play .nowc.focusStage .focusMain .fIco svg,
+  body.play .nowc.readyPlay #startDayBtn .fIco svg {
+    width: 11px;
+    height: 11px;
+    display: block;
+  }
+  body.play .nowc.focusStage .focusSec {
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+  }
+  body.play .nowc.focusStage .focusSec:hover,
+  body.play .nowc.focusStage .focusSec:focus-visible {
+    border-color: var(--ink);
+  }
+  body.play .nowc.focusStage .focusAppRow {
+    display: flex;
+    justify-content: center;
+    width: min(var(--press), 100%);
+  }
+  body.play .nowc.focusStage .focusAppRow > .openB.focusAppBtn {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+    background: transparent;
+    color: var(--ink);
+    font:
+      600 13px/1.25 'Space Grotesk',
+      sans-serif;
+    white-space: normal;
+    text-align: center;
+  }
+  body.play .nowc.focusStage .focusAppRow > .openB.focusAppBtn > .appIc {
+    flex: none;
+    line-height: 1;
+  }
+  body.play .nowc.focusStage .focusAppRow > .openB.focusAppBtn > .oName {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  body.play .nowc.focusStage .focusAppRow > .openB.focusAppBtn:hover,
+  body.play .nowc.focusStage .focusAppRow > .openB.focusAppBtn:focus-visible {
+    border-color: var(--ink);
+    background: var(--sf2);
+    color: var(--ink);
+  }
+  body.play .nowc.focusStage .focusAppRow > .openB.focusAppBtn:hover > .oGo {
+    color: var(--acc-ink);
+  }
+  body.play .nowc.readyPlay #startDayBtn {
+    width: min(var(--press), 100%);
   }
   body.play .nowc.focusStage .focusIconBtn {
     display: inline-grid;
@@ -419,9 +499,9 @@
   }
   .dirNext b {
     display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
     font:
       700 22px/1.3 'Space Grotesk',
       sans-serif;
@@ -472,6 +552,7 @@
   /* its time is over: the choices take the place of Done and +10 */
   .nowc.ended > #done,
   .nowc.ended > #more10,
+  .nowc.ended > .focusActs,
   .nowc.ended > .acts:not(.endActs) > #done {
     display: none;
   }

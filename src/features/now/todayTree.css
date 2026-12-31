@@ -111,18 +111,18 @@
       align-items: start;
       gap: 0 var(--panel-gap);
     }
-    /* Sticky Focus rail: sits naturally beside the tree without forcing extra height on short days. */
+    /* Sticky Focus rail: sits ~24px under the done-by time near the first leaf, and stays near the top while scrolling. */
     body.playDeskTree .focusRail {
       grid-column: 1;
       grid-row: 1;
       position: sticky;
-      top: calc(var(--toph, 64px) + 12px);
+      top: calc(var(--toph, 64px) + 16px);
       height: auto;
       max-height: calc(100vh - var(--toph, 64px) - 24px);
       display: flex;
       flex-direction: column;
       gap: 12px;
-      padding-block: 16px;
+      padding: 20px 0 12px;
       box-sizing: border-box;
       overflow: hidden auto;
       scrollbar-width: thin;
