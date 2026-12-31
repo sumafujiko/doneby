@@ -48,6 +48,7 @@
 @import '../features/infoTip.css';
 @import '../features/modules/modules.css';
 @import '../features/usual.css';
+@import '../features/appOpen.css';
 @import '../features/times/dayStrip.css';
 @import '../features/list/list.css';
 @import '../fx/empty.css';

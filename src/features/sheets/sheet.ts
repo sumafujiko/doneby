@@ -1,4 +1,5 @@
 // The bottom sheet and the sheets for editing a card, the break before it, and skipping.
+import { bindLink, linkHTML } from '../appOpen'
 import { bindCounted, countedHTML } from '../counters/counters'
 import { dropNote } from '../../fx/place'
 import { isInside } from '../../core/inside'
@@ -369,6 +370,7 @@ function durHTML(it: Item, stH: string, rsH: string) {
     (shows(it, 'details')
       ? '<div class="lab">' + tx('details') + '</div><div class="flds">' + fieldsHTML(it) + '</div>'
       : '') +
+    linkHTML(it) +
     '<div class="lab">' +
     tx('checklist') +
     '</div>' +
@@ -545,6 +547,7 @@ export function openDur(it: Item) {
     render()
   }
   bindDurControls(it, sv)
+  bindLink(box, it, render)
 }
 // checklist editor (alternative to reps) in the edit sheet
 function checksEditorHTML(it: Item) {

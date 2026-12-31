@@ -1,5 +1,6 @@
 // The List screen: the plan as large rows. Each row has one main action (tick it off); a tap on the rest opens
 // everything else in a bottom sheet (editor.ts), and holding a row moves it.
+import { bindOpen, openHTML } from '../appOpen'
 import { bindInside, insideHTML } from '../spine/insideRows'
 import { partName } from '../partOfDay'
 import { topLevel } from '../../core/inside'
@@ -309,6 +310,7 @@ export function renderPlist() {
             ? soft + hm(at)
             : '') +
       '</time></button>' +
+      (playList && today && !dn && !isFree ? openHTML(it) : '') +
       insideHTML(it) +
       '</li>'
     )
@@ -455,6 +457,7 @@ export function renderPlist() {
       const it = D().items.find(i => i.id === b.dataset.gap)
       if (it) b.onclick = () => openGap(it)
     })
+  bindOpen($('plo'))
   $('plo')
     .querySelectorAll<HTMLElement>('li[data-id]')
     .forEach(li => {

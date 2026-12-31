@@ -2729,6 +2729,20 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Push-ups': ['腕立て伏せ', 'Liegestütze'],
   '24h': ['24時間', '24h'],
 
+  // The app or page of a task
+  'app or page': ['アプリ・ページ', 'App oder Seite'],
+  'paste a link': ['リンクを貼り付け', 'Link einfügen'],
+  'Link of {name}': ['{name}のリンク', 'Link von {name}'],
+  'The app didn’t open?': ['アプリが開きませんでしたか？', 'App nicht geöffnet?'],
+  'That is not a web address. It looks like https://example.com': [
+    'ウェブアドレスではありません。例：https://example.com',
+    'Das ist keine Webadresse. Sie sieht aus wie https://example.com',
+  ],
+  'AnkiDroid opens on its list of cards. Your decks are in its menu ☰.': [
+    'AnkiDroidはカード一覧で開きます。デッキはメニュー☰から選べます。',
+    'AnkiDroid öffnet seine Kartenliste. Deine Stapel findest du im Menü ☰.',
+  ],
+
   // Trophies
   Trophies: ['トロフィー', 'Trophäen'],
   Bronze: ['ブロンズ', 'Bronze'],

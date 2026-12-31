@@ -1,0 +1,111 @@
+/* "Open Anki ↗": the way to a task's app or page. */
+@layer look {
+  .openB {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--ink);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 14px/1.1 'Space Grotesk',
+      sans-serif;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .openB > span {
+    flex: none;
+  }
+  .openB > .oName {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .openB > .oGo {
+    margin-left: 3px;
+    color: var(--acc-ink);
+  }
+  .openB:focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .openB:hover {
+      background: var(--ink);
+      color: var(--bg);
+    }
+    .openB:hover > .oGo {
+      color: inherit;
+    }
+  }
+  /* Focus: beside the main button, the same height */
+  body.play .nowc .focusGo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    width: min(var(--press), 100%);
+  }
+  body.play .nowc.focusStage .focusGo > .focusMain {
+    width: 100%;
+    padding-inline: 10px;
+    overflow-wrap: anywhere;
+  }
+  body.play .nowc .focusGo > .openB {
+    font-size: 16px;
+  }
+  .nowc.ended .focusGo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nowc.ended .focusGo > #done {
+    display: none;
+  }
+  /* a row of the list */
+  #plo li.ls > .openB {
+    grid-column: 2;
+    justify-self: start;
+    max-width: calc(100% - 14px);
+    margin: 0 14px 10px 4px;
+  }
+  .linkBox {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .linkBox input {
+    flex: 1 1 180px;
+    min-width: 0;
+    min-height: 50px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      16px 'Space Grotesk',
+      sans-serif;
+  }
+  .linkBox input:focus {
+    border-color: var(--acc);
+    outline: none;
+  }
+  .linkBox .openB {
+    min-height: 50px;
+    max-width: 100%;
+  }
+  .webToast a {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    background: var(--acc);
+    color: var(--on);
+    font-weight: 700;
+    text-decoration: none;
+  }
+}

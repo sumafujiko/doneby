@@ -44,6 +44,7 @@ import { checksDone, hasChecks, toggleCheck } from '../../core/checklist'
 import { autoTimer, render } from '../render'
 import { openAdd } from '../sheets/add'
 import { box, closeSheet, openRestartClock, openSheet, openSkip } from '../sheets/sheet'
+import { bindOpen, openHTML, openKey } from '../appOpen'
 import { openPomodoro } from '../pomodoro/pomodoro'
 import { curLang, t, tx } from '../settings/lang'
 import { wakeTap } from '../times/times'
@@ -361,7 +362,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
       '|' +
       td.length +
       '|' +
-      (first ? first.id + ':' + i0(first) + ':' + first.m : '') +
+      (first ? first.id + ':' + i0(first) + ':' + first.m + ':' + openKey(first) : '') +
       '|' +
       (td.length ? hm(finish().tasks) : '') +
       '|' +
@@ -402,6 +403,8 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     (c.shrunk ? 1 : 0) +
     '|' +
     i0(c) +
+    ':' +
+    openKey(c) +
     '|' +
     (S.timer && S.timer.id === tid(c) ? (S.timer.run ? 'r' : 'p') : '-') +
     '|' +
@@ -720,6 +723,17 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
   $('pAdd').onclick = () => openAdd(spontaneousAfterId(D().items, c.id))
 }
 
+/** The main button, with "Open …" beside it when the task has an app or a page. */
+const withOpen = (it: Item, main: string) => {
+  const open = openHTML(it, 'focusOpen')
+  return open ? '<div class="focusGo">' + open + main + '</div>' : main
+}
+/** Opening the app of the task going on is beginning it: its timer runs. */
+function beginNow(c: Item) {
+  if (cur()?.id !== c.id || typeOf(c) !== 'timer' || (S.timer?.id === tid(c) && S.timer.run)) return
+  toggleTimer()
+}
+
 /** Compact one-line NOW card; the full card (dial, details, skip) opens on request. */
 function renderMiniNow(
   el: HTMLElement,
@@ -818,9 +832,12 @@ function renderMiniNow(
       centerBlock +
       (hasC ? nowChecksHTML(c) : '') +
       insideHTML(c) +
-      '<button type="button" class="p focusMain" id="done">' +
-      (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
-      '</button>' +
+      withOpen(
+        c,
+        '<button type="button" class="p focusMain" id="done">' +
+          (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
+          '</button>',
+      ) +
       '<div class="focusSubRow">' +
       '<button type="button" class="focusAiBtn" id="focusAi" aria-haspopup="dialog">✦ ' +
       esc(tx('Update my day')) +
@@ -835,6 +852,7 @@ function renderMiniNow(
       '</div>'
 
     $('done').onclick = finish
+    bindOpen(el, () => beginNow(c))
     const clk = document.getElementById('clock')
     if (clk && clk.tagName === 'BUTTON') clk.onclick = toggleTimer
     $('focusAi').onclick = () => openTalk('change')
@@ -1093,7 +1111,9 @@ function renderFullNow(
     '<button id="plus" aria-label="' +
     tx('5 minutes more') +
     '">+5</button></div></div></div></div>' +
-    '</div><div class="acts"><button class="w" id="tbtn">' +
+    '</div><div class="acts">' +
+    openHTML(c) +
+    '<button class="w" id="tbtn">' +
     (running ? '❚❚ ' + t('pauseTimer') : own ? '▶ ' + t('resumeTimer') : '▶ ' + t('startTimer')) +
     '</button><button class="p" id="done">' +
     (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
@@ -1116,6 +1136,7 @@ function renderFullNow(
   }
   $('done').onclick = finish
   bindKit(el, c)
+  bindOpen(el, () => beginNow(c))
   bindInside(el)
   if (isPlay()) bindNowSwipe(q('.nowc', el), c, finish)
   el.querySelectorAll<HTMLButtonElement>('.ncntBtns button').forEach(b => {
@@ -1215,9 +1236,12 @@ export function renderNow() {
         tx('done by {t} if you start now', { t: doneBySpan(finish(p).tasks) }) +
         '</div></div></div>' +
         '<div class="rpActs">' +
-        '<button type="button" class="p focusMain" id="startDayBtn">▶ ' +
-        tx('Start {name}', { name: esc(fi.t) }) +
-        '</button>' +
+        withOpen(
+          first,
+          '<button type="button" class="p focusMain" id="startDayBtn">▶ ' +
+            (openKey(first) ? esc(tx('Start')) : tx('Start {name}', { name: esc(fi.t) })) +
+            '</button>',
+        ) +
         '<div class="focusSubRow">' +
         '<button type="button" class="focusAiBtn" id="focusAi" aria-haspopup="dialog">✦ ' +
         esc(tx('Update my day')) +
@@ -1234,6 +1258,7 @@ export function renderNow() {
         autoTimer()
         render()
       }
+      bindOpen(el, () => $('startDayBtn')?.click())
       $('focusAi').onclick = () => openTalk('change')
       $('focusMore').onclick = () => openFocusMenu(first)
       return
