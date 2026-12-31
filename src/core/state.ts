@@ -5,6 +5,7 @@ import type { Pomo } from './pomodoro'
 import type { Day, Settings, Timer } from './types'
 import type { ClaudeDb, ClaudeDictation, ClaudeDownloads, ClaudeSample } from './claudeRuntime'
 import { CAFES } from './content'
+import type { EditDraft } from './editDraft'
 
 /** The settings of a new person. */
 export const newSettings = (): Settings => ({
@@ -43,6 +44,10 @@ export const S = {
   drafting: false,
   /** the draft plan (dates inside it are rebased to draftDate() whenever it is loaded) */
   draft: null as Day | null,
+  /** Edit's own copy of today (core/editDraft.ts): D() hands it out there, and today changes once it is saved */
+  edit: null as EditDraft | null,
+  /** above 0: something is acting on the real today although Edit is open (asLive in store.ts) */
+  live: 0,
   /** a preview of the day is playing (features/now/preview.ts): nothing is saved until it ends */
   preview: false,
   /** non-mutating onboarding replay sandbox: suppresses all storage writes while active */

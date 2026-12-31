@@ -96,7 +96,7 @@ export function renderList() {
   const list = $('list'),
     d = D()
   const rec = reconcileGroups(topLevel(d.items))
-  if (rec.changed) save()
+  if (rec.changed) save(true)
   const p = project(),
     c = cur(),
     play = isPlay(),
@@ -332,10 +332,10 @@ function keepSectionEnds(
 
 export function start() {
   if (!hasTasks()) return openAdd() // nothing to play yet
+  S.screen = 'play'
   const d = D(),
     now = Date.now()
   d.startedAt = now
-  S.screen = 'play'
   d.plannedEnd = finish().end
   save()
   render()

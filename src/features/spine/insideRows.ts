@@ -1,7 +1,7 @@
 // What is done during a task ("Podcast" during "Walk") shows inside it: a box to tick and its name, in the tree, the
 // list, the NOW card and the task's sheet. Its name opens a small sheet of its own.
 import { hostOf, insideOf, tickKid } from '../../core/inside'
-import { D, isViewingPast, isViewingToday, title } from '../../core/plan'
+import { D, editing, isViewingPast, isViewingToday, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import type { Item } from '../../core/types'
@@ -12,8 +12,8 @@ import { tx } from '../settings/lang'
 import { box, closeSheet, openDur, openSheet } from '../sheets/sheet'
 import { showUndoToast } from './rowfx'
 
-/** Ticking is for today; on another day the box only shows how it stands. */
-const canTick = () => isViewingToday() && !S.drafting
+/** Ticking is for today, in Play; in Edit and on another day the box only shows how it stands. */
+const canTick = () => isViewingToday() && !S.drafting && !editing()
 
 /** One line per task inside `host`, or ''. */
 export function insideHTML(host: Item): string {

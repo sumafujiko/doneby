@@ -1,6 +1,16 @@
 // Choosing wake-up and bedtime: the sheet of a day (the nodes at both ends of the tree open it) and the usual day in
 // Settings. Both are the same picture (dayStrip.ts).
-import { D, bedOf, dur, hasPlan, isViewingPast, isViewingToday, project, viewDate } from '../../core/plan'
+import {
+  D,
+  bedOf,
+  dur,
+  editing,
+  hasPlan,
+  isViewingPast,
+  isViewingToday,
+  project,
+  viewDate,
+} from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { atDate, hm, minOfDay, parseClock, today } from '../../core/time'
@@ -114,7 +124,9 @@ export function openTimes(which: Which) {
     opt('tmS', 'Save', '', true) +
     (live && !began
       ? hasPlan()
-        ? opt('tmGo', 'Start now', tx('play mode begins at {t}', { t: hm(Date.now()) }))
+        ? editing()
+          ? ''
+          : opt('tmGo', 'Start now', tx('play mode begins at {t}', { t: hm(Date.now()) }))
         : opt('tmAdd', 'Add your first activity', tx('play starts once there is a plan'))
       : '') +
     (given ? opt('tmWx', live ? 'Clear wake-up' : 'Clear plan start') : '') +

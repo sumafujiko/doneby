@@ -18,7 +18,9 @@ import { countsUp } from './core/kind'
 import { spontaneousAfterId } from './core/play'
 import { S } from './core/state'
 import {
+  asLive,
   lastSaved,
+  loadEdit,
   loadAll,
   loadDay,
   mergeRemoteSettings,
@@ -132,17 +134,26 @@ setInterval(() => {
       if (card) card.classList.toggle('over', rem <= 0)
     }
   }
-  tickNow()
-  tickRest()
-  checkAlertsAndTitle()
+  asLive(() => {
+    tickNow()
+    tickRest()
+    checkAlertsAndTitle()
+  })
   renderHead()
   progBar()
   repTick()
   renderPlist()
-  paintNext()
+  asLive(paintNext)
   paintBackdrop()
   minuteTurn()
 }, 1000)
+// changed in another tab
+window.addEventListener('storage', e => {
+  if (e.key !== 'dp-edit' || S.dragging) return
+  loadEdit()
+  S.rowCache.clear()
+  render()
+})
 /** A tab left open overnight moves on to the new day, unless something is open, being typed or not saved. */
 function newDay() {
   if (openingDate() === LIVE_DATE || S.db || S.dragging || S.preview || S.onboardingReplay) return

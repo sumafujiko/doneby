@@ -3,7 +3,7 @@
 // put on it for you. Wake-up and bedtime are folded away, and only saved when they were set.
 import { D, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
-import { save, saveSet } from '../../core/store'
+import { asLive, save, saveSet } from '../../core/store'
 import { hasPastHistory } from '../now/beginDay'
 import { inAccount } from '../sync/sync'
 import { cityById, guessCity } from '../../core/sun'
@@ -54,11 +54,12 @@ function guideFirstTask(replay: boolean) {
       liveDay().mode = 'edit'
       if (!a) {
         endHints()
+        asLive(save)
         S.screen = 'edit'
-        save()
         return render()
       }
       unlockAudio()
+      S.screen = 'play'
       const it = addTemplate(firstTemplate(a.name, a.minutes, a.pick))
       S.playTab = 'focus'
       start()
@@ -149,7 +150,7 @@ export function openOnboarding(opts?: { replay?: boolean }) {
     }
     liveDay().mode = 'edit'
     S.set.quest = 3
-    save()
+    asLive(save)
     saveSet()
     // the sheet needs a moment to close before the next one opens in its place
     const next = (go: () => void) => setTimeout(go, S.RM ? 0 : 260)

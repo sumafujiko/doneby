@@ -25,6 +25,8 @@ import {
   todo,
   viewDate,
   finish,
+  onEditToday,
+  hasPlan,
 } from '../../core/plan'
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
 import { countsUp, isOptional } from '../../core/kind'
@@ -33,7 +35,7 @@ import { daySessions } from '../../core/learn'
 import { S } from '../../core/state'
 import { quickTagsFor, tagKey, tagOf } from '../../core/tags'
 import { putTag } from '../../core/useTags'
-import { save, saveSet } from '../../core/store'
+import { editDirty, save, saveSet } from '../../core/store'
 import { hm, hmin, pad } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { unlockAudio } from '../../fx/sound'
@@ -72,6 +74,8 @@ import { notifyOn, toggleNotify } from './notify'
 import { planMyself, renderBeginDay, shouldShowBeginDay } from './beginDay'
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
 import { openTalk } from '../io/talk'
+import { openReset } from '../settings/settings'
+import { openReview } from '../edit/review'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { bindNowSwipe, swipeHintSeen } from './swipeDone'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from './undoDone'
@@ -224,6 +228,9 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     (onToday && started
       ? '<button type="button" id="fmRestart">' + esc(tx('Restart clock')) + '</button>'
       : '') +
+    (onToday && !S.drafting && hasPlan()
+      ? '<button type="button" id="fmReset">' + esc(tx('Reset today')) + '</button>'
+      : '') +
     (!started && S.set.wake !== false
       ? '<button type="button" id="fmWake">' + esc(tx('Wake-up time')) + '</button>'
       : '') +
@@ -306,6 +313,8 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     })
   const rstBtn = document.getElementById('fmRestart')
   if (rstBtn) rstBtn.onclick = runAfter(openRestartClock)
+  const clrBtn = document.getElementById('fmReset')
+  if (clrBtn) clrBtn.onclick = runAfter(() => openReset($('focusAi')))
   const aiBtn = document.getElementById('fmAi')
   if (aiBtn) aiBtn.onclick = () => openTalk('change')
   const eBtn = document.getElementById('fmEdit')
@@ -323,7 +332,8 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   const play = isPlay()
   if (play) {
     const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
-    if (playState === 'empty') return 'play-empty|' + vd + '|' + shouldShowBeginDay() + '|' + curLang()
+    if (playState === 'empty')
+      return 'play-empty|' + vd + '|' + shouldShowBeginDay() + '|' + editDirty() + '|' + curLang()
     if (playState === 'completed') {
       const sum = summarizeCompletedDay({
         items: d.items,
@@ -358,7 +368,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
       'pre|' +
       vd +
       '|' +
-      (play ? 'play' : 'edit') +
+      (play ? 'play' : 'edit' + editDirty()) +
       '|' +
       td.length +
       '|' +
@@ -422,22 +432,32 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
 
 /** Play mode Empty Plan State: zero tasks scheduled for today, with direct paths to add tasks or return to Edit mode. */
 function renderPlayEmpty(el: HTMLElement) {
-  if (shouldShowBeginDay()) {
+  if (shouldShowBeginDay() && !editDirty()) {
     renderBeginDay(el)
     return
   }
+  // planned in Edit and not saved: that is why nothing is here
+  const waits = editDirty()
   el.innerHTML =
     '<div class="card nowc playEmpty" role="region" aria-label="' +
     tx('Empty plan in Play mode') +
     '">' +
     '<span class="crn"></span>' +
     '<div class="peHead">' +
-    emptyHTML('tree', tx('Nothing planned today')) +
+    emptyHTML('tree', tx(waits ? 'Your plan in Edit is not saved yet' : 'Nothing planned today')) +
     '</div>' +
+    (waits
+      ? '<button type="button" class="goPlay" id="peReview">' + esc(tx('Review and save')) + ' →</button>'
+      : '') +
     waysHtml('peSelf') +
     pasteLink() +
     '</div>'
   bindWays(el, planMyself)
+  if (waits)
+    $('peReview').onclick = () => {
+      setMode('edit')
+      openReview()
+    }
 }
 
 /** Play mode All Tasks Completed State: final finish time vs. bedtime/target, completed totals, and quick actions. */
@@ -1204,6 +1224,8 @@ export function renderNow() {
       return
     }
   }
+  // Edit plans: the task going on, its clock and its buttons are in Play
+  if (onEditToday() && d.startedAt) return void (el.innerHTML = '')
   if (!d.startedAt) {
     const td = todo()
     if (isPlay()) {
@@ -1263,6 +1285,8 @@ export function renderNow() {
       $('focusMore').onclick = () => openFocusMenu(first)
       return
     }
+    // unsaved changes: saving them comes first (features/edit/editBar.ts)
+    if (editDirty() && onEditToday()) return void (el.innerHTML = '')
     el.innerHTML = td.length
       ? '<button type="button" class="goPlay" id="goPlay">' + esc(tx('Start my day')) + ' →</button>'
       : ''

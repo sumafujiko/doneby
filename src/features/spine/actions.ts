@@ -1,19 +1,34 @@
 // Doing things to cards: done, reps, undo, the timer.
 import { doneWith, finishInside, tickKid } from '../../core/inside'
 import type { Item } from '../../core/types'
-import { D, DATE, cur, gap, isPlay, isRep, isViewingToday, liveDay, rest, tOf, tid } from '../../core/plan'
+import {
+  D,
+  DATE,
+  cur,
+  editing,
+  gap,
+  isPlay,
+  isRep,
+  isViewingToday,
+  liveDay,
+  rest,
+  tOf,
+  tid,
+} from '../../core/plan'
 import { isFreeTime } from '../../core/freetime'
 import { asked, makeBreakRest, makeRepRest, resetDayClock, type RestState } from '../../core/play'
 import { nextRep, tapRep, type RepResult } from '../../core/reps'
 import { S } from '../../core/state'
-import { clearRest, clearTimer, save, writeRest, writeTimer } from '../../core/store'
+import { asLive, clearRest, clearTimer, save, writeRest, writeTimer } from '../../core/store'
 import { autoSideId, completedFlipSide } from '../../core/timeline'
 import { q } from '../../core/util'
 import { celebrateDay, celebrateTask } from '../../fx/celebrate'
 import { unlockAudio } from '../../fx/sound'
 import { render } from '../render'
+import { tx } from '../settings/lang'
 import { syncAlertSchedule, syncTabTitle } from '../now/alerts'
 import { currentXP, popXP, xpForTodayItem } from '../xp/xp'
+import { showNote } from './rowfx'
 import { vibrate } from './dom'
 
 /** Apply auto-side completion flip when a non-alternating auto-side mode is active. */
@@ -56,7 +71,9 @@ function announceXP(it: Item, before: ReturnType<typeof currentXP> | null) {
   if (gained > 0) popXP(gained, after.level > before.level ? after.level : false)
 }
 
+/** The clock belongs to the day as it is lived: nothing in Edit's copy of today starts or stops it. */
 export function stopTimer() {
+  if (editing()) return
   S.timer = null
   clearTimer()
   syncAlertSchedule()
@@ -64,13 +81,15 @@ export function stopTimer() {
 }
 /** Stop any running timer/rest and return today to "not started", keeping all tasks and completed reps. */
 export function restartClock() {
-  stopTimer()
-  stopRest()
-  resetDayClock(liveDay())
-  save()
+  asLive(() => {
+    stopTimer()
+    stopRest()
+    resetDayClock(liveDay())
+    save()
+  })
 }
 export function stopRest() {
-  if (!S.rest) return
+  if (!S.rest || editing()) return
   S.rest = null
   clearRest()
   syncAlertSchedule()
@@ -109,7 +128,15 @@ function allDayTasksDone(): boolean {
   return items.length > 0 && !items.some(i => i.status === 'todo')
 }
 
+/** Edit plans the day; what is done is ticked in Play. Says so, and returns true, when a tick is tried there. */
+export function noTick(): boolean {
+  if (!editing()) return false
+  showNote(tx('Edit is for planning. Tick things off in Play.'))
+  return true
+}
+
 export function markDone(it: Item) {
+  if (noTick()) return
   const before = xpBeforeComplete(it)
   S.justDone.add(it.id)
   const wasCur = cur()?.id === it.id
@@ -140,9 +167,17 @@ export function applyRep(it: Item, r: RepResult) {
   render()
 }
 export function setRep(it: Item, k: number) {
+  if (noTick()) return
   applyRep(it, tapRep(it, k))
 }
 export function finishRead(it: Item) {
+  // fewer sets than are done already: in Edit it only says so, nothing was finished just now
+  if (editing()) {
+    it.repsDone = it.reps
+    it.status = 'done'
+    it.doneAt = Date.now()
+    return
+  }
   const before = xpBeforeComplete(it)
   S.justDone.add(it.id)
   const wasCur = cur()?.id === it.id
@@ -159,6 +194,7 @@ export function finishRead(it: Item) {
   announceXP(it, before)
 }
 export function repDone(it: Item) {
+  if (noTick()) return
   stopTimer()
   const r = nextRep(it)
   if (r === 'none' || r === 'locked') return
@@ -202,6 +238,7 @@ export function refuse(r: HTMLElement, why: string) {
   setTimeout(() => t.remove(), 2600)
 }
 export function undo(it: Item) {
+  if (noTick()) return
   for (const k of doneWith(it, D().items)) tickKid(k, false, 0)
   resetToTodo(it)
   if (S.timer) stopTimer()

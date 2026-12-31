@@ -1,9 +1,10 @@
 // Redraw everything after a change, and start the timer for the current card.
-import { D, LIVE_DATE, cur, isViewingPast, isViewingToday, keepChrono, tid } from '../core/plan'
+import { D, LIVE_DATE, cur, editing, isViewingPast, isViewingToday, keepChrono, tid } from '../core/plan'
 import { S, isListTab } from '../core/state'
-import { save, writeTimer } from '../core/store'
+import { asLive, save, syncEdit, writeTimer } from '../core/store'
 import { $ } from '../core/util'
 import { renderCounters } from './counters/counters'
+import { syncEditBar } from './edit/editBar'
 import { renderHead } from './head/head'
 import { listening } from './notes/notes'
 import { renderNow } from './now/now'
@@ -17,7 +18,7 @@ import { renderMode } from './spine/mode'
 import { applyScale } from './spine/scale'
 
 export function autoTimer() {
-  if (!isViewingToday()) return
+  if (!isViewingToday() || editing()) return
   const d = D(),
     c = cur()
   if (!d.startedAt || !c || (S.timer && S.timer.id === tid(c))) return
@@ -32,6 +33,7 @@ export function drawTree() {
   applyScale()
   progBar()
   playRowFx()
+  syncEditBar()
 }
 export function render() {
   if (!sheet.hidden) {
@@ -39,12 +41,27 @@ export function render() {
     if (isListTab()) syncListEditor()
     return
   }
-  // leaves follow the clock: a pinned leaf never sits after something still going at its time
-  if (!S.dragging && keepChrono()) {
-    S.rowCache.clear()
-    save()
+  // what is on screen is drawn, also when something on the real today asked for it from Edit
+  const live = S.live
+  S.live = 0
+  try {
+    // leaves follow the clock: a pinned leaf never sits after something still going at its time
+    if (!S.dragging) {
+      if (editing()) {
+        asLive(() => keepChrono() && save())
+      }
+      syncEdit()
+      if (keepChrono()) {
+        S.rowCache.clear()
+        save(true)
+      }
+    }
+    // an Undo for a step in Edit makes no sense anywhere else
+    if (!editing()) document.querySelector('#snipToast[data-edit]')?.remove()
+    inOneGo(drawAll)
+  } finally {
+    S.live = live
   }
-  inOneGo(drawAll)
 }
 function drawAll() {
   renderMode()

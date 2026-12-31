@@ -30,7 +30,17 @@ import { learned } from '../../core/learn'
 import { GUIDE_URL, OWN_WORDS, STARTS, changePrompt, planningPrompt } from '../../core/prompt'
 import { readText } from '../../core/repair'
 import { sizeName, valueText, fieldsFor } from '../../core/modules'
-import { D, DATE, LIVE_DATE, isRep, liveDay, title, tomorrowDate, viewDate } from '../../core/plan'
+import {
+  D,
+  DATE,
+  LIVE_DATE,
+  editOwnsToday,
+  isRep,
+  liveDay,
+  title,
+  tomorrowDate,
+  viewDate,
+} from '../../core/plan'
 import { eventsReady, eventsSaved } from '../../core/events'
 import { S } from '../../core/state'
 import { typeOf } from '../../core/taskType'
@@ -42,7 +52,7 @@ import { render } from '../render'
 import { md } from '../settings/settings'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { buttonSays } from '../sheets/tile'
-import { forgetTalk, openTalk } from './talk'
+import { askedInEdit, forgetTalk, openTalk } from './talk'
 import { rarityDef } from '../../core/themes'
 import { leafRarity } from '../themes/rarity'
 import { growTree, treeHTML } from './treePreview'
@@ -238,6 +248,12 @@ export async function pastePlan(clip = readClip()) {
 export function openImport(text?: string, why?: 'refused' | 'empty') {
   if (text && busy()) return whenFree(text)
   if (text) typed = text
+  // it was asked for in Edit, and doneby was opened again since: back to where its answer goes
+  if (text && askedInEdit() && S.screen !== 'edit') {
+    S.screen = 'edit'
+    S.rowCache.clear()
+    render()
+  }
   box.classList.remove('obBox', 'iWide')
   box.innerHTML =
     '<div class="iBox"><h4>' +
@@ -392,6 +408,8 @@ function actions(list: Act[]) {
 }
 
 // ---- import: a plan ----
+/** From Edit a plan for today goes into its copy, to be reviewed and saved there. */
+const draftTarget = (t: Target) => t === LIVE_DATE && editOwnsToday()
 const dayLabel = (t: Target) =>
   t === 'draft'
     ? tx('plan without a date')
@@ -402,7 +420,7 @@ const dayLabel = (t: Target) =>
         : shortDay(parseLocalDate(t))
 
 const sizeWord = (it: Item) => tx(sizeName(it.w))
-const lenText = (it: Item, fill?: number) =>
+export const lenText = (it: Item, fill?: number) =>
   it.kind === 'fill'
     ? fill === undefined
       ? tx('fills the gap')
@@ -468,7 +486,7 @@ const guessText = (all: string[], it?: Item) => {
 }
 
 /** What is different about a changed task: "14:00 → 15:00, 45m → 60m". */
-function differences(was: Item, it: Item, moved = false): string[] {
+export function differences(was: Item, it: Item, moved = false): string[] {
   const out: string[] = [],
     from = (a: string, b: string) => a !== b && out.push(a + ' → ' + b)
   from(title(was), title(it))
@@ -762,7 +780,11 @@ function draw() {
       main: true,
       off: idle,
       label: small ? tx('Make this change') : here ? tx('Update the plan') : tx('Use this plan'),
-      small: here ? tx('what is done stays done') : undefined,
+      small: draftTarget(target)
+        ? tx('today changes when you save')
+        : here
+          ? tx('what is done stays done')
+          : undefined,
       go: go('update'),
     })
     if (here && !small) {
@@ -866,13 +888,22 @@ function finish(target: Target | null, mode: 'update' | 'append' = 'update') {
     mods: Module[] = acts.fresh.concat(pick.mods ? acts.differ : [])
   // worked out again: the clock has moved since the preview was drawn
   const p = target ? previewImport(f, { target, mode, startNow: pick.startNow }) : null
-  const undo = applyImport(target ?? LIVE_DATE, p, mods, navigateDay)
+  const undo = applyImport(target ?? LIVE_DATE, p, mods, navigateDay),
+    draft = !!target && draftTarget(target)
   typed = ''
   forgetTalk()
   redraw()
   closeSheet()
   showUndoToast(
-    p ? tx(f.plan!.change ? 'Plan changed' : 'Plan imported') : tx('Activities saved'),
+    p
+      ? tx(
+          draft
+            ? 'It’s in your changes. Look it over, then save.'
+            : f.plan!.change
+              ? 'Plan changed'
+              : 'Plan imported',
+        )
+      : tx('Activities saved'),
     () => {
       undo()
       redraw()

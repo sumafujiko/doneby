@@ -1,0 +1,319 @@
+/* Edit's unsaved changes: the bar at the bottom, the mark on the tab, and the review with its green, red and amber. */
+@layer look {
+  :root {
+    --ev-add: light-dark(#0b8a50, #19c37d);
+    --ev-del: light-dark(#c4262d, #ff6b6b);
+    --ev-chg: light-dark(#9a6700, #e5a120);
+  }
+  .ev-added {
+    --ev: var(--ev-add);
+  }
+  .ev-removed {
+    --ev: var(--ev-del);
+  }
+  .ev-changed,
+  .ev-moved {
+    --ev: var(--ev-chg);
+  }
+
+  #editBar {
+    position: fixed;
+    z-index: 44;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    width: min(620px, calc(100vw - 16px));
+    box-sizing: border-box;
+    padding: 10px 12px;
+    translate: -50% 0;
+    border: 1px solid var(--ev-chg);
+    background: var(--sf);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+    color: var(--ink);
+  }
+  #editBar p {
+    flex: 1 1 200px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    margin: 0;
+    font:
+      14px/1.35 'Space Grotesk',
+      sans-serif;
+  }
+  #editBar p span {
+    color: var(--mut);
+  }
+  #editBar small {
+    margin-left: auto;
+    font:
+      12px/1.4 'Space Mono',
+      monospace;
+    white-space: nowrap;
+  }
+  #editBar s {
+    color: var(--mut);
+  }
+  #editBar div {
+    flex: 1 1 280px;
+    display: flex;
+    gap: 6px;
+  }
+  #editBar button {
+    flex: 0 1 auto;
+    min-height: 44px;
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 13px/1.15 'Space Grotesk',
+      sans-serif;
+    cursor: pointer;
+  }
+  #editBar button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  #editBar .p {
+    flex: 1 1 auto;
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+  body:has(.tpop, #sheet:not([hidden])) #editBar {
+    display: none;
+  }
+  body.unsaved main {
+    padding-bottom: 170px;
+  }
+  body.unsaved .fab {
+    visibility: hidden;
+  }
+  #scrTabs .unsaved::after {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: 4px;
+    background: var(--ev-chg);
+    vertical-align: 6px;
+  }
+  /* counting and ticking are for Play */
+  body[data-scr='edit'] .subs.cnt .cntBtn {
+    display: none;
+  }
+
+  .aiEdit .aiL {
+    display: none;
+  }
+  .aiEdit {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .aiEdit + .planMoreBtn {
+    margin-left: 0;
+  }
+  .aiEdit[hidden] + .planMoreBtn {
+    margin-left: auto;
+  }
+  @media (min-width: 720px) {
+    .aiEdit .aiL {
+      display: inline;
+    }
+    .aiEdit .aiS {
+      display: none;
+    }
+  }
+
+  /* ---- the review ---- */
+  .evBox {
+    text-align: left;
+  }
+  .evBox h4 {
+    margin: 0 0 8px;
+  }
+  .evTop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 20px;
+  }
+  .evBox .evBy {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    color: var(--ink);
+    font:
+      700 26px/1.1 'Space Mono',
+      monospace;
+  }
+  .evBy small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--mut);
+  }
+  .evBy s {
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--mut);
+  }
+  .evBy i {
+    font-style: normal;
+    font-size: 18px;
+    color: var(--mut);
+  }
+  .evBy em {
+    font-style: normal;
+    font-size: 13px;
+    color: var(--ev-chg);
+  }
+  .evSum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font:
+      700 12px/1.5 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .evS {
+    display: inline-block;
+    width: 18px;
+    margin-right: 4px;
+    font:
+      700 14px/18px 'Space Mono',
+      monospace;
+    text-align: center;
+    color: var(--ev);
+  }
+  .evBox .evLate {
+    margin: 10px 0 0;
+    padding: 8px 10px;
+    border-left: 3px solid var(--ev-del);
+    background: var(--sf2);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .evList {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .evList li {
+    display: grid;
+    grid-template-columns: 18px 46px minmax(0, 1fr) auto;
+    gap: 0 8px;
+    align-items: baseline;
+    margin-bottom: 2px;
+    padding: 8px 10px 8px 6px;
+    border-left: 3px solid var(--ev);
+    background: color-mix(in srgb, var(--ev) 11%, var(--sf));
+    color: var(--ink);
+    font:
+      15px/1.35 'Space Grotesk',
+      sans-serif;
+    overflow-wrap: anywhere;
+  }
+  .evList .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .evList .evS {
+    margin: 0;
+  }
+  .evList :is(.evT, .evL) {
+    font:
+      700 12px/1.6 'Space Mono',
+      monospace;
+    white-space: nowrap;
+  }
+  .evList .evL {
+    color: var(--mut);
+  }
+  .evList .evN {
+    font-weight: 700;
+  }
+  .evList small {
+    display: block;
+    font:
+      12px/1.5 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .evList .ev-removed :is(.evN, .evT, .evL) {
+    text-decoration: line-through;
+  }
+  .evList .ev-removed .evN {
+    font-weight: 400;
+  }
+  /* on the tree: a coloured frame, and the sign on the leaf's outer corner */
+  .ptree .row:is(.ev-added, .ev-removed, .ev-changed, .ev-moved) > .it {
+    outline: 2px solid var(--ev);
+    outline-offset: 0;
+    background: color-mix(in srgb, var(--ev) 13%, var(--sf));
+  }
+  .evSign {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    z-index: 6;
+    width: 18px;
+    height: 18px;
+    background: var(--ev);
+    color: var(--bg);
+    font:
+      700 14px/18px 'Space Mono',
+      monospace;
+    text-align: center;
+  }
+  :where(.duo) .L > .it > .evSign {
+    right: auto;
+    left: -2px;
+  }
+  .ptree .ev-removed > .it {
+    opacity: 0.75;
+  }
+  .ptree .ev-removed :is(.nm, .nm *, .hd, .hd *, .tm) {
+    text-decoration: line-through;
+  }
+  .box.iWide:has(.evBox) {
+    max-width: 760px;
+  }
+  @media (min-width: 1024px) {
+    .box.iWide:has(.evBox) {
+      max-width: 1180px;
+    }
+    .evCols {
+      display: grid;
+      grid-template-columns: minmax(340px, 0.8fr) minmax(0, 1.2fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .evList {
+      position: sticky;
+      top: 0;
+    }
+    .evCols .ptree {
+      margin-inline: 0;
+      border-inline: 1px solid var(--line);
+    }
+  }
+}

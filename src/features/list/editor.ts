@@ -18,6 +18,7 @@ import {
   project,
   title,
   viewDate,
+  editing,
 } from '../../core/plan'
 import { sizeName } from '../../core/modules'
 import { typeOf } from '../../core/taskType'
@@ -87,10 +88,10 @@ export function openListEditor(id: string) {
     esc(tx('Done')) +
     '</button></h4><div class="lsActs">' +
     (done
-      ? lastDone()?.id === it.id
+      ? !editing() && lastDone()?.id === it.id
         ? b('undo', tx('Not done after all'), 'p')
         : ''
-      : (today
+      : (today && !editing()
           ? b(
               'done',
               isRep(it)

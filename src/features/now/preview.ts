@@ -13,6 +13,7 @@ const STEP_MS = 1100
 
 let timer = 0,
   snap = '',
+  back = () => {},
   bar: HTMLElement | null = null
 
 export function startPreview() {
@@ -25,6 +26,12 @@ export function startPreview() {
   D().items.forEach(i => {
     if (plan[i.id] !== undefined) ends[i.id] = plan[i.id] + dur(i) * 60000
   })
+  // a copy is played; the day (in Edit: its copy of today), the timer and the break wait as they are
+  const real = { day: S.day, draft: S.draft, timer: S.timer, rest: S.rest }
+  back = () => Object.assign(S, real)
+  if (S.drafting) S.draft = JSON.parse(snap) as Day
+  else S.day = JSON.parse(snap) as Day
+  S.timer = S.rest = null
   S.preview = true
   document.body.classList.add('previewing')
   const d = D(),
@@ -82,7 +89,7 @@ export function stopPreview(finished = false) {
   const end = () => {
     stopTimer()
     stopRest()
-    S.day = JSON.parse(snap) as Day
+    back()
     S.preview = false
     document.body.classList.remove('previewing')
     bar?.remove()

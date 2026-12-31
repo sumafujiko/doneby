@@ -18,7 +18,18 @@ import { render } from '../render'
 import { tapPrio } from '../themes/rarity'
 import { openDur, openGap, openLeaf } from '../sheets/sheet'
 import { bindPlaySwipe } from '../now/swipeDone'
-import { applyRep, markDone, nope, refuse, repDone, setRep, stopRest, stopTimer, undo } from './actions'
+import {
+  applyRep,
+  markDone,
+  noTick,
+  nope,
+  refuse,
+  repDone,
+  setRep,
+  stopRest,
+  stopTimer,
+  undo,
+} from './actions'
 import { closeShell, openShell, removeDraft, toggleBubble } from './create'
 import { asElement, isPhone, isPhoneTree, isWide, rowEl, vibrate } from './dom'
 import { commit, startDrag } from './drag'
@@ -344,7 +355,7 @@ function bindCounterControls(r: HTMLElement, it: Item) {
   r.querySelectorAll<HTMLButtonElement>('.subs.cnt button.cntBtn').forEach(b => {
     b.onclick = e => {
       e.stopPropagation()
-      if (isViewingPast() || it.status === 'done') return
+      if (isViewingPast() || it.status === 'done' || noTick()) return
       const res = addCount(it, Number(b.dataset.cd || 0))
       if (res === 'completed' && isPlay()) {
         markDone(it)

@@ -25,7 +25,7 @@ import { usualOf } from '../../core/learn'
 import { moduleIdOf } from '../../core/modules'
 import { asked, isRestOver, makeRoundRest, restRemaining } from '../../core/play'
 import { S } from '../../core/state'
-import { writeRest, writeTimer } from '../../core/store'
+import { asLive, writeRest, writeTimer } from '../../core/store'
 import { hm, hmin, pad } from '../../core/time'
 import type { Item } from '../../core/types'
 import { beep, ding, warnChime } from '../../fx/sound'
@@ -124,7 +124,8 @@ function activeLiveTask() {
 }
 
 /** Update `document.title` to `"MM:SS · Task · doneby"` while a rep or rest timer runs, or restore `doneby`. */
-export function syncTabTitle() {
+export const syncTabTitle = () => asLive(paintTitle)
+function paintTitle() {
   if (typeof document === 'undefined') return
   const lc = activeLiveTask()
   const pomo = pomoTitle()
@@ -200,7 +201,8 @@ const softTimes = () => {
 }
 
 /** Re-compute exact alert delays and send them to the background Web Worker when changed. */
-export function syncAlertSchedule() {
+export const syncAlertSchedule = () => asLive(schedule)
+function schedule() {
   const lc = activeLiveTask()
   const delays: number[] = []
   let sig = 'idle'
@@ -273,7 +275,8 @@ export function syncAlertSchedule() {
 }
 
 /** Check whether any 1-minute warning, rep end, or rest end alert is due; fire once each, reschedule, sync title. */
-export function checkAlertsAndTitle() {
+export const checkAlertsAndTitle = () => asLive(checkAlerts)
+function checkAlerts() {
   tickPomodoro()
   const lc = activeLiveTask()
   if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc)) roundTurn(lc)

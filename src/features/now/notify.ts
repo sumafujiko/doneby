@@ -20,7 +20,7 @@ import {
 } from '../../core/plan'
 import { repsDoneOf } from '../../core/reps'
 import { S } from '../../core/state'
-import { loadDay, writeDay } from '../../core/store'
+import { asLive, loadDay, writeDay } from '../../core/store'
 import { hm } from '../../core/time'
 import type { Item } from '../../core/types'
 import { pomoTap, type pomoAsk } from '../pomodoro/pomodoro'
@@ -112,7 +112,8 @@ async function close() {
 }
 
 /** What it says now, or null when there is nothing to say. */
-function content() {
+const content = () => asLive(noteNow)
+function noteNow() {
   const c = cur(),
     m = momentNow()
   if (!m || !c) return null
@@ -222,7 +223,7 @@ export async function takeTaps() {
   let n = 0
   try {
     for (const x of (await takeTapped()) as Tap[]) {
-      apply({ ...x, at: Math.min(x.at, Date.now()) })
+      asLive(() => apply({ ...x, at: Math.min(x.at, Date.now()) }))
       n++
     }
   } finally {
@@ -231,7 +232,7 @@ export async function takeTaps() {
   sig = ''
   if (notifyOn() || !n) return syncNote()
   // only asked because something ended: it stays while there is something to choose, and is gone once time runs again
-  const m = momentNow(),
+  const m = asLive(momentNow),
     state = m && m !== 'run' && m !== 'rest' ? content() : null
   if (state) (await reg())?.active?.postMessage({ type: 'doneby-note', state: { ...state, once: true } })
   else await close()
@@ -274,7 +275,7 @@ export function initNotify() {
   const sw = navigator.serviceWorker
   sw?.addEventListener('message', e => {
     if (e.data?.type === 'doneby-tap') void takeTaps()
-    if (e.data?.type === 'doneby-hush') hushed = isPlay() || isViewingToday() ? (cur()?.id ?? '') : ''
+    if (e.data?.type === 'doneby-hush') hushed = isPlay() || isViewingToday() ? (asLive(cur)?.id ?? '') : ''
   })
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void takeTaps()

@@ -20,7 +20,7 @@ import {
 import { isRestOver } from '../../core/play'
 import { repsDoneOf } from '../../core/reps'
 import { S } from '../../core/state'
-import { save, writeTimer } from '../../core/store'
+import { asLive, save, writeTimer } from '../../core/store'
 import type { Item } from '../../core/types'
 import { esc } from '../../core/util'
 import { pomoAsk } from '../pomodoro/pomodoro'
@@ -64,7 +64,8 @@ export function choiceLabel(a: Choice, c: Item): string {
 }
 
 /** Do what was chosen. `at`: when (a tap on the notification can be older). */
-export function choose(a: Choice, at = Date.now()): void {
+export const choose = (a: Choice, at = Date.now()): void => asLive(() => doChoice(a, at))
+function doChoice(a: Choice, at: number): void {
   const c = cur()
   if (!c) return
   const r = restOf(c)
@@ -132,7 +133,8 @@ export const softNow = () =>
     : undefined
 
 /** Start it right now, before everything else, or leave it where it is. It is never late, and never asked about again. */
-function answerSoft(it: Item, start: boolean) {
+const answerSoft = (it: Item, start: boolean) => asLive(() => doSoft(it, start))
+function doSoft(it: Item, start: boolean) {
   it.nudged = true
   if (start) {
     const d = D(),
@@ -151,7 +153,8 @@ function answerSoft(it: Item, start: boolean) {
 // ---- the bar, wherever the NOW card doesn't ask ----
 let closed = ''
 /** Show, change or take away the bar. Called every second and after each change. */
-export function syncEndBar(): void {
+export const syncEndBar = (): void => asLive(drawEndBar)
+function drawEndBar(): void {
   let el = document.getElementById('endBar')
   const c = cur(),
     m = momentNow(),

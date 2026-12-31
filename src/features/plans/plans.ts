@@ -24,7 +24,19 @@ import {
   type SavedPlan,
   type TreeGroup,
 } from '../../core/plans'
-import { D, dayWord, gap, hasPlan, isViewingToday, mkFrom, restDef, title, viewDate } from '../../core/plan'
+import {
+  D,
+  dayWord,
+  editing,
+  gap,
+  hasPlan,
+  isViewingToday,
+  mkFrom,
+  putDay,
+  restDef,
+  title,
+  viewDate,
+} from '../../core/plan'
 import { askFirstStart } from '../sheets/starter'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, save, saveSet } from '../../core/store'
@@ -91,13 +103,16 @@ function replaceTodayWith(plan: SavedPlan) {
   const d = D(),
     vd = viewDate(),
     keep = { coffee: d.coffee, ...(d.taps ? { taps: d.taps } : {}), wrap: d.wrap, brief: d.brief }
-  S.day = Object.assign({ date: vd }, keep) as Day
-  if (plan.gap != null) S.day.gap = plan.gap
-  const used = new Set<string>()
-  S.day.items = plan.items.map(t => mkFrom(t, used, vd))
-  reconcileGroups(S.day.items)
-  S.days.set(vd, S.day)
-  if (isViewingToday()) {
+  const day = Object.assign({ date: vd }, keep) as Day
+  if (plan.gap != null) day.gap = plan.gap
+  // Edit changes what is still to come: what is done, and the day's own times, stay
+  const done = editing() ? d.items.filter(i => i.status !== 'todo') : []
+  if (editing()) Object.assign(day, { ...d, items: undefined, planStart: undefined, gap: day.gap ?? d.gap })
+  const used = new Set<string>(done.map(i => i.id))
+  day.items = [...done, ...plan.items.map(t => mkFrom(t, used, vd))]
+  reconcileGroups(day.items)
+  putDay(day)
+  if (isViewingToday() && !editing()) {
     stopTimer()
     stopRest()
     clearTimer()

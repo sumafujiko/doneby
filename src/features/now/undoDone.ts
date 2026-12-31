@@ -9,7 +9,7 @@ import { askOverrun, overrunOf } from './overrun'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { render } from '../render'
-import { markDone, stopRest, stopTimer } from '../spine/actions'
+import { markDone, noTick, stopRest, stopTimer } from '../spine/actions'
 import { showUndoToast } from '../spine/rowfx'
 import { tx } from '../settings/lang'
 
@@ -46,6 +46,7 @@ export function snapshotForUndo(it: Item, checksOverride?: CheckItem[]): DoneSna
  * again. The one way to do it, from the tree, the NOW card or the task's sheet, in play and while planning.
  */
 export function tickStep(it: Item, idx: number) {
+  if (noTick()) return 'none' as const
   const before = it.checks?.map(x => ({ ...x })),
     res = toggleCheck(it, idx)
   if (res === 'none') return res

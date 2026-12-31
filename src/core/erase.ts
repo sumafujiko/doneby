@@ -13,7 +13,7 @@ import type { Day, Settings, Timer } from './types'
 import { isAccentUnlocked } from './xp'
 
 const LIVE = ['dp-timer', 'dp-rest', 'dp-pomo']
-const LOCAL_RESET = ['dp-xp-unlock', 'dp-swipe-hint-seen']
+const LOCAL_RESET = ['dp-edit', 'dp-edit-old', 'dp-xp-unlock', 'dp-swipe-hint-seen']
 
 /** What a deletion took away, for undo. Only kept in memory. */
 export interface Erased {
@@ -109,6 +109,9 @@ export async function erase(keys: string[]): Promise<Erased> {
     }
   }
   if (keys.includes('all')) {
+    // what was changed in Edit and not saved comes back with the rest on undo
+    const edit = readJSON('dp-edit')
+    if (edit) out.live['dp-edit'] = edit
     for (const k of LOCAL_RESET) removeKey(k)
   }
   const draft = readJSON<Day>('dp-draft')

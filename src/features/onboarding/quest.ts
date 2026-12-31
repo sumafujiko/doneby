@@ -9,9 +9,9 @@ import {
   isJourneyDone,
   normalizeQuestStep,
 } from '../../core/onboarding'
-import { cur, isPlay, isViewingToday, liveDay } from '../../core/plan'
+import { D, cur, isPlay, isViewingToday, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
-import { save, saveSet } from '../../core/store'
+import { asLive, save, saveSet } from '../../core/store'
 import { esc } from '../../core/util'
 import { render } from '../render'
 import { tx } from '../settings/lang'
@@ -54,7 +54,7 @@ export function syncHints(): void {
   if (!isViewingToday() || S.preview) return closeDock()
   // pressing Play is the end of the first visit, with or without the hint read
   if (isPlay()) return endHints()
-  const hint = hintFor(liveDay().items),
+  const hint = hintFor(D().items),
     step = JOURNEY_STEPS.indexOf(hint) + 1
   if (S.set.quest !== step) {
     S.set.quest = step
@@ -62,7 +62,7 @@ export function syncHints(): void {
   }
   if (hint !== 'finish') return closeDock()
   const line = tx(
-    'The time at the top is when you’ll be done. It moves with every change. Press Play when you’re ready.',
+    'The time at the top is when you’ll be done. It moves with every change. When it looks right, tap Review and save, then Play.',
   )
   show(line, hint, endHints)
 }
@@ -111,6 +111,6 @@ export function resumeQuest(): void {
   if (isJourneyDone(S.set.quest, S.set.onboarded) || typeof S.set.quest !== 'number') return
   const step = normalizeQuestStep(S.set.quest)
   if (step === 'done' || step < FIRST_HINT_STEP) return
-  if (dropSetupActivity(liveDay().items)) save()
+  if (dropSetupActivity(liveDay().items)) asLive(save)
   startHints()
 }

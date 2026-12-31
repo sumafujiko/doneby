@@ -1,0 +1,209 @@
+// The one screen before Edit's changes go on today: what is new, gone, different or somewhere else, as a list and on
+// the real tree at once, with the done-by time before and after. Only "Put it on today" changes the day.
+import { dayChanges, dayFieldChanges, type EditChange } from '../../core/editDraft'
+import { isFreeTime } from '../../core/freetime'
+import { LIVE_DATE, bedOf, dur, liveDay, project, title } from '../../core/plan'
+import { S } from '../../core/state'
+import { asLive, commitEdit, discardEdit, editDirty, editedDay } from '../../core/store'
+import { hm, hmin } from '../../core/time'
+import type { Day, Item } from '../../core/types'
+import { $, esc } from '../../core/util'
+import { differences, lenText } from '../io/io'
+import { EDIT_SIGN, growTree, treeHTML, withDay } from '../io/treePreview'
+import { render } from '../render'
+import { tx } from '../settings/lang'
+import { box, closeSheet, openSheet } from '../sheets/sheet'
+import { showNote, showUndoToast } from '../spine/rowfx'
+import { setMode } from '../spine/mode'
+import { changesText, doneByText } from './editBar'
+
+/** The start times of a day, its done-by time, and its bedtime. */
+const facts = (d: Day) =>
+  withDay(d, LIVE_DATE, () => {
+    const p = project()
+    return {
+      map: p.map,
+      by: doneByText(),
+      bed: bedOf(d),
+      over: d.items.filter(
+        i =>
+          i.status === 'todo' &&
+          i.kind !== 'fill' &&
+          !isFreeTime(i) &&
+          p.map[i.id] &&
+          p.map[i.id] + dur(i) * 6e4 > (bedOf(d) || Infinity),
+      ),
+    }
+  })
+
+const DAY_NAME: Record<string, string> = {
+  wokeAt: 'wake up',
+  planStart: 'start time',
+  bed: 'bedtime',
+  gap: 'breaks',
+  blocks: 'part of the day',
+}
+const dayValue = (d: Day, k: string) => {
+  const v = (d as unknown as Record<string, unknown>)[k]
+  return k === 'gap'
+    ? hmin((v as number) ?? 5)
+    : k === 'blocks'
+      ? ((v as { name: string }[]) || []).map(b => tx(b.name)).join(', ') || '–'
+      : v
+        ? hm(v as number)
+        : '–'
+}
+
+function line(c: EditChange, was: ReturnType<typeof facts>, now: ReturnType<typeof facts>) {
+  const it = c.item,
+    gone = c.kind === 'removed',
+    at = gone ? was.map[it.id] : now.map[it.id],
+    before = was.map[it.id]
+  const more: string[] = []
+  if (c.was && !gone) {
+    more.push(...differences(c.was, it))
+    // it stands somewhere else: when it was, and when it is now
+    if (c.moved && !c.fields.includes('at') && before && at && Math.abs(before - at) >= 6e4)
+      more.push(hm(before) + ' → ' + hm(at))
+    else if (c.moved && !more.length) more.push(tx('other place in the day'))
+    if (c.fields.includes('side')) more.push(tx('other side of the tree'))
+    if (!more.length) more.push(tx('details'))
+  }
+  return (
+    '<li class="ev-' +
+    c.kind +
+    '"><i class="evS" aria-hidden="true">' +
+    EDIT_SIGN[c.kind] +
+    '</i><b class="evT">' +
+    (at ? hm(at) : '') +
+    '</b><span><b class="sr">' +
+    esc(tx(KIND[c.kind])) +
+    ': </b>' +
+    (it.ic ? esc(it.ic) + ' ' : '') +
+    '<b class="evN">' +
+    esc(title(it)) +
+    '</b>' +
+    (more.length ? '<small>' + esc(more.join(' · ')) + '</small>' : '') +
+    '</span><b class="evL">' +
+    esc(lenText(it)) +
+    '</b></li>'
+  )
+}
+const KIND = { added: 'added', removed: 'removed', changed: 'changed', moved: 'moved' } as const
+
+const span = (min: number) => (min > 0 ? '+' : '−') + hmin(Math.abs(min))
+const minOf = (a: string, b: string) => {
+  const m = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3)
+  const d = m(b) - m(a)
+  // across midnight
+  return d > 720 ? d - 1440 : d < -720 ? d + 1440 : d
+}
+
+export function openReview() {
+  if (!editDirty()) return
+  const wasDay = JSON.parse(JSON.stringify(liveDay())) as Day,
+    nowDay = editedDay(),
+    changes = dayChanges(wasDay, nowDay),
+    fields = dayFieldChanges(wasDay, nowDay),
+    was = facts(wasDay),
+    now = facts(nowDay),
+    n = changes.length + fields.length
+  if (!n) {
+    // what was planned here has happened on the day itself meanwhile
+    discardEdit()
+    showNote(tx('Today is already like this.'))
+    return render()
+  }
+  const count = (k: EditChange['kind']) =>
+      changes.filter(c => c.kind === k).length + (k === 'changed' ? fields.length : 0),
+    diff = was.by !== '–' && now.by !== '–' ? minOf(was.by, now.by) : 0,
+    late: Item[] = now.over
+  box.innerHTML =
+    '<div class="evBox"><h4>' +
+    esc(tx('Review your changes')) +
+    '</h4><div class="evTop"><p class="evBy"><small>' +
+    esc(tx('done by')) +
+    '</small> ' +
+    (was.by === now.by ? '' : '<s>' + esc(was.by) + '</s><i aria-hidden="true">→</i>') +
+    '<b>' +
+    esc(now.by) +
+    '</b>' +
+    (diff ? '<em>' + esc(span(diff)) + '</em>' : '') +
+    '</p><ul class="evSum">' +
+    (['added', 'removed', 'changed', 'moved'] as const)
+      .filter(k => count(k))
+      .map(
+        k =>
+          '<li class="ev-' +
+          k +
+          '"><i class="evS" aria-hidden="true">' +
+          EDIT_SIGN[k] +
+          '</i>' +
+          count(k) +
+          ' ' +
+          esc(tx(KIND[k])) +
+          '</li>',
+      )
+      .join('') +
+    '</ul></div>' +
+    (late.length
+      ? '<p class="evLate">! ' +
+        esc(
+          tx(
+            late.length === 1
+              ? '{name} no longer fits before bed.'
+              : '{n} tasks no longer fit before bed: {name}',
+            {
+              n: late.length,
+              name: late.map(title).join(', '),
+            },
+          ),
+        ) +
+        '</p>'
+      : '') +
+    '<div class="evCols"><section class="evCol"><ol class="evList">' +
+    fields
+      .map(
+        k =>
+          '<li class="ev-changed"><i class="evS" aria-hidden="true">~</i><b class="evT"></b><span><b class="evN">' +
+          esc(tx(DAY_NAME[k])) +
+          '</b><small>' +
+          esc(dayValue(wasDay, k) + ' → ' + dayValue(nowDay, k)) +
+          '</small></span></li>',
+      )
+      .join('') +
+    changes.map(c => line(c, was, now)).join('') +
+    '</ol></section><section class="evCol evTree">' +
+    treeHTML({ day: nowDay, changes: [] }, LIVE_DATE, { was: wasDay, changes }) +
+    '</section></div><div class="iActs"><button type="button" class="p" id="evGo">' +
+    esc(tx('Put it on today')) +
+    '</button><button type="button" id="cx">' +
+    esc(tx('Keep editing')) +
+    '</button></div></div>'
+  box.classList.remove('obBox')
+  box.classList.add('iWide')
+  openSheet()
+  box.scrollTop = 0
+  growTree(box)
+  $('cx').onclick = closeSheet
+  $('evGo').onclick = () => {
+    const back = commitEdit()
+    S.rowCache.clear()
+    S.pendingRender = true
+    closeSheet()
+    asLive(() =>
+      showUndoToast(
+        tx('Saved: {changes} on today', { changes: changesText(n) }),
+        () => {
+          back()
+          S.rowCache.clear()
+          render()
+        },
+        'editUndo',
+        15000,
+        { id: 'evPlay', label: tx('Play'), go: () => setMode('play') },
+      ),
+    )
+  }
+  $('evGo').focus({ preventScroll: true })
+}

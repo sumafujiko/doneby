@@ -24,6 +24,8 @@ interface Talk {
   text: string
   /** the text for the AI is on its way: copied, or copying was refused */
   sent: '' | 'yes' | 'failed'
+  /** it was asked for in Edit: the answer goes into its copy of today, also after a reload */
+  edit?: boolean
 }
 const KEY = 'doneby.talk'
 const load = (): Talk => {
@@ -33,6 +35,7 @@ const load = (): Talk => {
       mode: t.mode === 'change' ? 'change' : 'plan',
       text: String(t.text || ''),
       sent: t.sent === 'yes' || t.sent === 'failed' ? t.sent : '',
+      edit: t.edit === true,
     }
   } catch {
     return { mode: 'plan', text: '', sent: '' }
@@ -50,6 +53,9 @@ export function forgetTalk() {
   keep()
 }
 
+/** Was the text for the AI sent from Edit? Then its answer belongs there. */
+export const askedInEdit = () => !!talk.edit && !!talk.sent
+
 const touch = () => matchMedia('(pointer: coarse)').matches
 const canShare = () => touch() && typeof navigator.share === 'function'
 const changing = () => talk.mode === 'change'
@@ -57,13 +63,15 @@ const forAI = () => (changing() ? changeText() : promptText()) + talk.text.trim(
 const heading = () =>
   !changing()
     ? tx('Plan with AI')
-    : !S.drafting && viewDate() === LIVE_DATE
+    : !S.drafting && viewDate() === LIVE_DATE && S.screen !== 'edit'
       ? tx('Update my day')
       : tx('Change with AI')
 
 export function openTalk(mode: Mode = 'plan') {
   // words for a new plan are not words for a change
   if (talk.mode !== mode) talk = { mode, text: '', sent: '' }
+  if (!talk.sent) talk.edit = S.screen === 'edit'
+  keep()
   box.classList.remove('obBox', 'iWide')
   draw()
   openSheet()

@@ -352,7 +352,7 @@ export function renderHead() {
   }
   const rcBtn = document.getElementById('restartClk')
   if (rcBtn) {
-    setHid(rcBtn, !(onToday && !!d.startedAt))
+    setHid(rcBtn, !(onToday && isPlay() && !!d.startedAt))
     if (!rcBtn.onclick) rcBtn.onclick = openRestartClock
   }
   // the next task on its own, on request

@@ -16,6 +16,11 @@ const { atDate, hm } = await load<typeof import('../src/core/time')>('../src/cor
 const { S } = await load<typeof import('../src/core/state')>('../src/core/state.ts')
 
 const D = P.LIVE_DATE
+/** Put a day on screen: Edit shows its own copy of today, made afresh from it. */
+const show = (d: Day) => {
+  S.day = d
+  S.edit = null
+}
 const day = (items: object[] = [], o = {}): Day =>
   ({
     date: D,
@@ -130,7 +135,7 @@ test('a task during another sits inside it and adds no time', () => {
     [hm(by('Laundry').doneAt), by('Laundry').early, by('Laundry').doneAbout],
     ['10:00', true, 'morning'],
   )
-  S.day = d
+  show(d)
   const p = P.project()
   assert.equal(p.map[by('Podcast').id], undefined)
   assert.equal(hm(p.map[by('Dinner').id]), '19:00')
@@ -142,7 +147,7 @@ test('a task during another sits inside it and adds no time', () => {
 })
 test('the preview of a pasted plan says the same times as the plan itself', () => {
   const d = put(CARD + '\n- Desk work · until about 21:30\n- Email · 15 min').day
-  S.day = d
+  show(d)
   const p = P.project(),
     o = X.outlook(d, D, Date.now())
   assert.deepEqual(o.starts, p.map)
@@ -150,14 +155,14 @@ test('the preview of a pasted plan says the same times as the plan itself', () =
 })
 test('a soft time that is over just moves on, and is no problem', () => {
   const d = put('- Report · 20 min\n- Tea · around 10:10 · 10 min').day
-  S.day = d
+  show(d)
   const p = P.project()
   assert.equal(hm(p.map[d.items[1].id]), '10:25')
   assert.deepEqual(P.pinIssues(p), {})
 })
 test('until about: it takes the time until then', () => {
   const d = put('- Desk work · until about 14:00\n- Tea · 10 min').day
-  S.day = d
+  show(d)
   const p = P.project()
   assert.equal(P.dur(d.items[0]), 240)
   assert.equal(hm(p.map[d.items[1].id]), '14:05')

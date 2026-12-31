@@ -3,6 +3,7 @@
 import { topLevel } from '../../core/inside'
 import { spineSVG } from '../../core/branch'
 import type { Change } from '../../core/apply'
+import type { EditChange } from '../../core/editDraft'
 import type { Preview, Target } from '../../core/exchange'
 import { groupPositions } from '../../core/groups'
 import { D, LIVE_DATE, cur, dur, finish, pinIssues, project } from '../../core/plan'
@@ -15,16 +16,18 @@ import { rowHTML } from '../spine/row'
 import { PPM } from '../spine/scaleState'
 
 /** Everything that reads "the day on screen" sees this day while `fn` runs. Nothing is saved, all of it is put back. */
-function withDay<T>(day: Day, target: Target, fn: () => T): T {
+export function withDay<T>(day: Day, target: Target, fn: () => T): T {
   const was = { day: S.day, draft: S.draft, drafting: S.drafting, viewDate: S.viewDate },
     date = target === 'draft' ? '' : target,
     kept = date ? S.days.get(date) : undefined
+  S.live++
   try {
     const d: Day = { ...structuredClone(day), mode: 'edit' }
     if (date) Object.assign(S, { drafting: false, viewDate: date, day: { ...d, date } })
     else Object.assign(S, { drafting: true, draft: d })
     return fn()
   } finally {
+    S.live--
     Object.assign(S, was)
     if (date)
       if (kept) S.days.set(date, kept)
@@ -38,11 +41,12 @@ const CONTROLS =
 
 /** The tree itself. Its list has the plan tree's own id so that every rule for it counts here too; the page's own list
  *  comes first in the document, so nothing that looks it up finds this one. */
-export function treeHTML(p: Preview, target: Target): string {
+export function treeHTML(p: Pick<Preview, 'day' | 'changes'>, target: Target, edit?: EditMarks): string {
   const guessed = new Map(p.changes.map((c: Change) => [c.item.id, !!c.guessed?.length]))
   const body = document.body.classList,
     hour = body.contains('zoomHour'),
     ppm = hour ? PPM : body.contains('zoomDay') ? 0.6 : 0
+  const gone = edit ? goneRows(edit, target) : []
   return withDay(p.day, target, () => {
     const pr = project(),
       c = target === LIVE_DATE ? cur() : null,
@@ -56,9 +60,10 @@ export function treeHTML(p: Preview, target: Target): string {
     // no grip to hold and no box for an icon that isn't there, as in play mode
     box.querySelectorAll('.it > button.h').forEach(e => (e.outerHTML = '<span class="h"></span>'))
     box.querySelectorAll('.icw').forEach(e => e.textContent!.trim() || e.remove())
+    const rows = [...box.children] as HTMLElement[]
     let end = 0
     vis.forEach((it, i) => {
-      const r = box.children[i] as HTMLElement,
+      const r = rows[i],
         t0 = pr.map[it.id]
       if (guessed.get(it.id))
         r.querySelector('.it')!.insertAdjacentHTML('beforeend', '<i class="ptGuess">?</i>')
@@ -75,6 +80,16 @@ export function treeHTML(p: Preview, target: Target): string {
       r.classList.toggle('tightBrk', !!end && ((t0 - end) / 60000) * ppm < 24)
       end = t0 + dur(it) * 60000
     })
+    if (edit) markRows(rows, edit)
+    for (const g of gone) {
+      const at = vis.findIndex(i => i.id === g.after)
+      let to = at < 0 ? null : (rows[at] as Element)
+      // one that went after another one that went stands after it
+      while ((to ? to.nextElementSibling : box.firstElementChild)?.classList.contains('ev-removed'))
+        to = to ? to.nextElementSibling : box.firstElementChild
+      if (to) to.after(g.row)
+      else box.prepend(g.row)
+    }
     return (
       '<div class="ptree" inert><div id="list">' +
       box.innerHTML +
@@ -82,6 +97,44 @@ export function treeHTML(p: Preview, target: Target): string {
       esc(hm(finish(pr).tasks)) +
       '</small></div></div>'
     )
+  })
+}
+
+/** What the review of Edit's changes marks in the tree: the day before them, and what is different. */
+export interface EditMarks {
+  was: Day
+  changes: EditChange[]
+}
+export const EDIT_SIGN = { added: '+', removed: '−', changed: '~', moved: '↕' } as const
+const sign = (row: HTMLElement, kind: EditChange['kind']) => {
+  row.classList.add('ev-' + kind)
+  row.querySelector('.it')?.insertAdjacentHTML('beforeend', '<i class="evSign">' + EDIT_SIGN[kind] + '</i>')
+}
+function markRows(rows: HTMLElement[], e: EditMarks) {
+  for (const c of e.changes) {
+    const r = c.kind !== 'removed' && rows.find(x => x.dataset.id === c.item.id)
+    if (r) sign(r, c.kind)
+  }
+}
+/** What was taken off, as it looked on the day before, and the task it stood after. */
+function goneRows(e: EditMarks, target: Target) {
+  const gone = new Set(e.changes.filter(c => c.kind === 'removed' && !c.item.parent).map(c => c.item.id))
+  if (!gone.size) return []
+  return withDay(e.was, target, () => {
+    const pr = project(),
+      vis = topLevel(D().items).filter(i => i.status !== 'dropped' && !i.draft)
+    let after = ''
+    return vis.flatMap((it, i) => {
+      if (!gone.has(it.id)) return ((after = it.id), [])
+      const tmp = document.createElement('div')
+      tmp.innerHTML = rowHTML(it, pr, null, i)
+      tmp.querySelectorAll(CONTROLS + ', .brk').forEach(x => x.remove())
+      tmp.querySelectorAll('.it > button.h').forEach(x => (x.outerHTML = '<span class="h"></span>'))
+      tmp.querySelectorAll('.icw').forEach(x => x.textContent!.trim() || x.remove())
+      const row = tmp.firstElementChild as HTMLElement
+      sign(row, 'removed')
+      return [{ after, row }]
+    })
   })
 }
 

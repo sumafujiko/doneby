@@ -40,7 +40,7 @@ function renderBanner(play: boolean) {
         ? tx('Today does not change until you use this plan.')
         : tx('Today is still empty. Build a plan here, then use it today.')
       : isViewingToday()
-        ? ''
+        ? tx('Today changes when you save.')
         : tx('You are planning ahead. Today does not change.')
 }
 

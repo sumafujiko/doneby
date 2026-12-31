@@ -11,6 +11,7 @@ import type { Item } from '../../core/types'
 import {
   D,
   LIVE_DATE,
+  editing,
   bedOf,
   clockAtForDay,
   cur,
@@ -99,7 +100,7 @@ export function renderPlist() {
   // never redraw under the user's typing
   if (document.activeElement?.matches('#plo input')) return
   const pastDay = isViewingPast(),
-    today = isViewingToday() && !S.drafting,
+    today = isViewingToday() && !S.drafting && !editing(),
     playList = isPlay() && today,
     editTouch = !isPlay() && !pastDay,
     d = D(),

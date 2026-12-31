@@ -1,8 +1,8 @@
 // Visual effects and feedback for spine rows: pixel dust, sprout boop, FLIP transitions, snip sparks, and undo toast.
 import { keepClear } from '../../fx/place'
 import type { Item } from '../../core/types'
-import { title } from '../../core/plan'
-import { save } from '../../core/store'
+import { editing, title } from '../../core/plan'
+import { asLive, save } from '../../core/store'
 import { esc, q } from '../../core/util'
 import { flipTo } from '../../fx/text'
 import { render } from '../render'
@@ -133,12 +133,14 @@ export function showUndoToast(
   ms = 5000,
   more?: { id: string; label: string; go: () => void },
 ) {
-  document.getElementById('snipToast')?.remove()
-  clearTimeout(snipToastTimer)
+  hideNote()
+  // shown for the real today: undone there too, wherever the person is by then
+  const real = !editing()
   const toast = document.createElement('div')
   toast.id = 'snipToast'
   toast.className = 'snipToast'
   toast.setAttribute('role', 'status')
+  if (!real) toast.dataset.edit = '1'
   toast.innerHTML =
     '<span>' +
     esc(msg) +
@@ -162,7 +164,8 @@ export function showUndoToast(
   toast.querySelector<HTMLElement>('.undo')!.onclick = () => {
     clearTimeout(snipToastTimer)
     toast.remove()
-    undo()
+    if (real) asLive(undo)
+    else undo()
   }
   snipToastTimer = window.setTimeout(() => toast.remove(), ms)
 }

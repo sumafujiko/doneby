@@ -6,10 +6,21 @@
 // Keys never change: dp-YYYY-MM-DD (a day), dp-settings, dp-timer, dp-rest, dp-xp-unlock, dp-draft, dp-pomo.
 import type { RestState } from './play'
 import { pausePomo, pomoRunning, readPomo } from './pomodoro'
-import type { Day, Settings, Timer } from './types'
+import { isFreeTime } from './freetime'
+import type { Day, Item, Settings, Timer } from './types'
 import { S, newSettings } from './state'
-import { D, LIVE_DATE, draftDate, setViewedDay, viewDate } from './plan'
+import { D, LIVE_DATE, draftDate, editCopy, editing, liveDay, setViewedDay, viewDate } from './plan'
 import { rebaseDay } from './draft'
+import {
+  RECORDS,
+  countChanges,
+  finalDay,
+  keepRunningFirst,
+  mergeEdit,
+  pourDay,
+  type EditDraft,
+} from './editDraft'
+import { deepEqual } from './syncMerge'
 import { CAFES } from './content'
 import { ensureGoodreadsLink } from './modules'
 import { isRepCard } from './reps'
@@ -35,7 +46,9 @@ export {
 const SETTINGS = 'dp-settings',
   TIMER = 'dp-timer',
   REST = 'dp-rest',
-  DRAFT = 'dp-draft'
+  DRAFT = 'dp-draft',
+  EDIT = 'dp-edit',
+  OLD_EDIT = 'dp-edit-old'
 /** The Pomodoro timer. Not in backups: a countdown from another time is no use later (its lengths are in settings). */
 export const POMO = 'dp-pomo'
 
@@ -93,6 +106,7 @@ export function loadAll() {
   timerLoaded(S.timer)
   const r = readJSON<RestState>(REST)
   S.rest = r && r.date === LIVE_DATE ? r : null
+  loadEdit()
   const o = readJSON<Settings>(SETTINGS)
   if (o) {
     // what was taken out of the settings elsewhere is gone here too
@@ -197,9 +211,14 @@ export const onSaveStatus = (fn: (t: string) => void) => {
   status = fn
 }
 
-/** Save the currently viewed day (`S.viewDate`): locally at once, then to the synced db if there is one. */
-export function save() {
+/**
+ * Save the currently viewed day (`S.viewDate`): locally at once, then to the synced db if there is one. In Edit, today is
+ * a copy: that is kept instead, and today stays as it is. `quiet`: the app put something in order by itself, so it is no
+ * step to undo.
+ */
+export function save(quiet = false) {
   if (S.preview || S.onboardingReplay) return
+  if (editing()) return saveEdit(quiet)
   if (S.drafting) {
     const all = readJSON<Marks>(DELETED_KEY)?.all
     if (S.draft && all && !((S.draft.since || 0) > all)) S.draft.since = Math.max(Date.now(), all + 1)
@@ -234,6 +253,169 @@ export function save() {
       status('local only')
     })
 }
+
+// ---- Edit's copy of today ----
+/** Do something to the real today although Edit is open: what a timer, a notification or the end bar does. */
+export function asLive<T>(fn: () => T): T {
+  S.live++
+  try {
+    return fn()
+  } finally {
+    S.live--
+  }
+}
+const runningId = () => (S.timer?.run && S.timer.date === LIVE_DATE ? S.timer.id.split('#')[0] : undefined)
+/** The copy as it was at the last step, and when that was: one tap that saves twice is one step. */
+let last = '',
+  stepAt = 0
+const keepEdit = () => {
+  const e = S.edit
+  if (!e) return
+  if (editDirty()) writeJSON(EDIT, e)
+  else {
+    e.undo = []
+    removeKey(EDIT)
+  }
+}
+/** Is there a change to today that isn't saved yet? */
+export const editDirty = () => !!S.edit && countChanges(S.edit.base, S.edit.day) > 0
+/** How many changes to today aren't saved yet. */
+export const editCount = () => (S.edit ? countChanges(S.edit.base, S.edit.day) : 0)
+
+/** Keep the copy: a step to undo, unless `quiet`. */
+export function saveEdit(quiet = false) {
+  const day = editCopy(),
+    e = S.edit!
+  // a coffee or a note is written down, not planned: that doesn't wait
+  const noted = RECORDS.filter(k => !deepEqual(day[k] ?? null, e.base[k] ?? null))
+  if (noted.length) {
+    const to = liveDay() as unknown as Record<string, unknown>,
+      from = day as unknown as Record<string, unknown>
+    for (const k of noted)
+      if (from[k] === undefined) delete to[k]
+      else to[k] = JSON.parse(JSON.stringify(from[k]))
+    asLive(save)
+    syncEdit()
+  }
+  keepRunningFirst(day.items, runningId())
+  const now = JSON.stringify(day)
+  if (now === last) return
+  if (!quiet) {
+    if (!e.undo.length || Date.now() - stepAt > 250)
+      e.undo = [...e.undo, last || JSON.stringify(e.base)].slice(-30)
+    stepAt = Date.now()
+  }
+  last = now
+  keepEdit()
+}
+/** Load what wasn't saved when doneby was closed. A copy of a day that is over is put aside (see oldEdit). */
+export function loadEdit() {
+  const e = readJSON<EditDraft>(EDIT)
+  S.edit = null
+  last = ''
+  if (!e?.day?.items || !e.base?.items) return
+  if (e.date !== LIVE_DATE) {
+    if (countChanges(e.base, e.day)) writeJSON(OLD_EDIT, e)
+    return removeKey(EDIT)
+  }
+  S.edit = { ...e, undo: Array.isArray(e.undo) ? e.undo : [] }
+  last = JSON.stringify(e.day)
+  syncEdit()
+}
+/** Put what happened on the real today since (ticks, times, another device) into the copy, and into its steps. */
+export function syncEdit() {
+  const e = S.edit
+  // a preview plays a copy: nothing of it happened
+  if (!e || S.preview || S.onboardingReplay) return
+  if (e.date !== LIVE_DATE) {
+    S.edit = null
+    last = ''
+    return
+  }
+  const live = JSON.parse(JSON.stringify(liveDay())) as Day
+  if (deepEqual(live, e.base)) {
+    last ||= JSON.stringify(e.day)
+    return
+  }
+  const was = e.base
+  e.undo = e.undo.map(u => JSON.stringify(mergeEdit(was, JSON.parse(u) as Day, live)))
+  pourDay(e.day, mergeEdit(was, e.day, live))
+  e.base = live
+  last = JSON.stringify(e.day)
+  keepEdit()
+}
+/** Changes from an earlier day that were never saved: its date, and the open tasks as they were planned then. */
+export function oldEdit(): { date: string; items: Item[] } | null {
+  const e = readJSON<EditDraft>(OLD_EDIT)
+  if (!e?.day?.items || !e.date) return null
+  const items = rebaseDay({ ...e.day, date: e.date }, LIVE_DATE).items.filter(
+    i => i.status === 'todo' && !i.draft && !isFreeTime(i),
+  )
+  return items.length ? { date: e.date, items } : null
+}
+export const dropOldEdit = () => removeKey(OLD_EDIT)
+/** One step back in the copy. Returns false when there is none. */
+export function undoEdit(): boolean {
+  const e = S.edit,
+    was = e?.undo.pop()
+  if (!e || !was) return false
+  pourDay(e.day, JSON.parse(was) as Day)
+  last = JSON.stringify(e.day)
+  keepEdit()
+  return true
+}
+/** Throw the changes away. Returns what brings them back. */
+export function discardEdit(): () => void {
+  const was = S.edit && JSON.stringify(S.edit)
+  S.edit = null
+  last = ''
+  removeKey(EDIT)
+  return () => {
+    if (!was) return
+    S.edit = JSON.parse(was) as EditDraft
+    last = JSON.stringify(S.edit.day)
+    syncEdit()
+    keepEdit()
+  }
+}
+/** Today as it would be with the changes. */
+export const editedDay = (now = Date.now()): Day => {
+  syncEdit()
+  const live = liveDay()
+  return S.edit ? finalDay(S.edit, live, { now, running: runningId() }) : live
+}
+/** Put the changes on today. Returns what takes them off again, with everything done since kept, as unsaved changes. */
+export function commitEdit(): () => void {
+  const before = JSON.parse(JSON.stringify(liveDay())) as Day,
+    next = JSON.stringify(editedDay()),
+    set = (d: Day) =>
+      asLive(() => {
+        S.days.set(LIVE_DATE, d)
+        if (viewDate() === LIVE_DATE) S.day = d
+        save()
+        // the task being timed is off the day: its clock stops, and its time is written down
+        const id = S.timer?.id.split('#')[0]
+        if (id && !d.items.some(i => i.id === id && i.status === 'todo')) {
+          S.timer = null
+          clearTimer()
+        }
+        if (S.rest && !d.items.some(i => i.id === S.rest!.itemId && i.status === 'todo')) {
+          S.rest = null
+          clearRest()
+        }
+      })
+  discardEdit()
+  set(JSON.parse(next) as Day)
+  return () => {
+    const live = JSON.parse(JSON.stringify(liveDay())) as Day,
+      back = mergeEdit(JSON.parse(next) as Day, before, live)
+    set(back)
+    S.edit = { date: LIVE_DATE, base: JSON.parse(JSON.stringify(back)), day: live, undo: [] }
+    last = JSON.stringify(live)
+    keepEdit()
+  }
+}
+
 export function saveSet() {
   if (S.onboardingReplay) return
   writeSettings(S.set)

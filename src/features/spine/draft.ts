@@ -3,7 +3,7 @@
 // a day changes that day itself.
 import type { Day } from '../../core/types'
 import { applyDraft, rebaseDay } from '../../core/draft'
-import { D, LIVE_DATE, fromTpl, hasPlan, liveDay } from '../../core/plan'
+import { D, LIVE_DATE, editCopy, editOwnsToday, fromTpl, hasPlan, liveDay, putDay } from '../../core/plan'
 import { S } from '../../core/state'
 import { clearDraft, loadDraft, save } from '../../core/store'
 import { hm } from '../../core/time'
@@ -23,11 +23,14 @@ export function enterDraft() {
   window.scrollTo({ top: 0 })
 }
 
-/** Back to today's live day. */
-export function exitDraft() {
+function exitDay() {
   S.drafting = false
   S.viewDate = LIVE_DATE
   S.day = S.days.get(LIVE_DATE) || null
+}
+/** Back to today's live day. */
+export function exitDraft() {
+  exitDay()
   S.rowCache.clear()
   render()
 }
@@ -62,23 +65,22 @@ function sheet(
 }
 
 /** Apply a plan to today (the draft by default, or a saved plan): asks how to merge with today's tasks, then
- * whether to keep the plan's times. Ends in Play mode on today. */
-export function openApply(src?: Day) {
+ * whether to keep the plan's times. From Edit it goes into the copy of today, from Play (`play`) on today itself. */
+export function openApply(src?: Day, play = false) {
   const draft = src || D()
   if ((!src && !S.drafting) || !realTasks(draft).length) {
     sheet(tx('This plan is empty'), tx('Add a task to it first.'), [], {})
     return
   }
-  const today = liveDay()
+  const today = play || !editOwnsToday() ? liveDay() : editCopy()
   const open = today.items.filter(i => i.status === 'todo' && !i.draft).length
   const startAt = rebaseDay(draft, LIVE_DATE).planStart
   const late = !today.startedAt && typeof startAt === 'number' && startAt < Date.now()
   const finish = (how: 'replace' | 'append', timing: 'keep' | 'now') => {
     const next = applyDraft(draft, today, { how, timing, now: Date.now(), newId: uid })
-    S.drafting = false
-    S.viewDate = LIVE_DATE
-    S.day = next
-    S.days.set(LIVE_DATE, next)
+    exitDay()
+    if (play) S.screen = 'play'
+    putDay(next)
     S.rowCache.clear()
     save()
     S.pendingRender = true
@@ -139,12 +141,15 @@ export function openPlayPick() {
       i === 0 ? 'p' : undefined,
     ])
     on['ppS' + i] = () =>
-      openApply({
-        date: LIVE_DATE,
-        brief: {},
-        items: fromTpl(p.items, LIVE_DATE),
-        ...(p.gap != null ? { gap: p.gap } : {}),
-      } as Day)
+      openApply(
+        {
+          date: LIVE_DATE,
+          brief: {},
+          items: fromTpl(p.items, LIVE_DATE),
+          ...(p.gap != null ? { gap: p.gap } : {}),
+        } as Day,
+        true,
+      )
   })
   if (draft) {
     btns.push([
@@ -155,7 +160,7 @@ export function openPlayPick() {
         '</small>',
       plans.length ? undefined : 'p',
     ])
-    on.ppDraft = () => openApply()
+    on.ppDraft = () => openApply(undefined, true)
   }
   if (today) {
     btns.push([

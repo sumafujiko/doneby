@@ -28,6 +28,9 @@ import {
   flowsFromNow,
   isRep,
   liveDay,
+  editCopy,
+  editOwnsToday,
+  putDay,
   rest,
   rounds,
   title,
@@ -69,7 +72,14 @@ const dateOf = (t: Target) => (t === 'draft' ? draftDate() : t)
 /** The day as it is now, without switching to it. */
 export function targetDay(t: Target): Day {
   const date = dateOf(t)
-  const d = t === 'draft' ? S.draft : t === LIVE_DATE ? liveDay() : S.days.get(t) || loadDay(t)
+  const d =
+    t === 'draft'
+      ? S.draft
+      : t === LIVE_DATE
+        ? editOwnsToday()
+          ? editCopy()
+          : liveDay()
+        : S.days.get(t) || loadDay(t)
   return { ...(d ? copy(d) : { items: [], coffee: [], brief: {} }), date } as Day
 }
 
@@ -278,7 +288,9 @@ export function applyImport(
   mods: Module[],
   go: (date: string) => void = switchViewDate,
 ): () => void {
-  const oldMods = copy(userModules()),
+  // from Edit a plan for today goes into its copy: today itself, its timer and its break stay as they are
+  const inEdit = target === LIVE_DATE && editOwnsToday(),
+    oldMods = copy(userModules()),
     was = p && {
       day: targetDay(target),
       raw: target === 'draft' ? null : readKey(dayKey(target)),
@@ -294,7 +306,7 @@ export function applyImport(
   if (p) {
     put(target, p.day, go)
     // the file says the task under way is finished: its timer has nothing left to time
-    const on = target === LIVE_DATE && S.timer?.id.split('#')[0]
+    const on = !inEdit && target === LIVE_DATE && S.timer?.id.split('#')[0]
     if (on && p.day.items.some(i => i.id === on && i.status !== 'todo')) {
       S.timer = null
       writeTimer()
@@ -308,14 +320,16 @@ export function applyImport(
     if (!was) return
     put(target, was.day, go)
     // a day that wasn't saved before isn't afterwards either
-    if (target !== 'draft' && was.raw === null) {
+    if (!inEdit && target !== 'draft' && was.raw === null) {
       removeKey(dayKey(target))
       S.days.delete(target)
       if (S.day?.date === target) S.day = null
     }
-    S.timer = was.timer
-    writeTimer()
-    S.rest = was.rest
+    if (!inEdit) {
+      S.timer = was.timer
+      writeTimer()
+      S.rest = was.rest
+    }
     if (was.drafting) S.drafting = true
     else if (S.drafting || viewDate() !== was.view) show(was.view, go)
     S.rowCache.clear()
@@ -333,8 +347,7 @@ function put(target: Target, day: Day, go: (date: string) => void) {
     S.draft = copy(day)
   } else {
     show(target, go)
-    S.day = copy(day)
-    S.days.set(target, S.day)
+    putDay(copy(day))
   }
   S.rowCache.clear()
   withSource('import', save)

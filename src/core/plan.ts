@@ -215,12 +215,32 @@ function normalizeDay(d: Day, date: string): Day {
   return d
 }
 
-/** The currently viewed day (S.viewDate), always ready: migrated, with items and coffee lists. */
+/** Is Edit open on today? */
+export const onEditToday = () =>
+  S.screen === 'edit' && !S.drafting && !S.preview && !S.onboardingReplay && isViewingToday()
+/** Is what happens now a change to Edit's copy of today (core/editDraft.ts), not to today itself? */
+export const editing = () => !S.live && onEditToday()
+
+/** The currently viewed day (S.viewDate), always ready: migrated, with items and coffee lists. In Edit, today is a copy. */
 export const D = (): Day => {
   if (S.drafting) {
     if (!S.draft) S.draft = { date: draftDate(), brief: {} } as Day
     return normalizeDay(S.draft, draftDate())
   }
+  return editing() ? editCopy() : viewedDay()
+}
+/** Edit's copy of today, made now if there is none yet. */
+export const editCopy = (): Day => {
+  if (S.edit?.date !== LIVE_DATE) {
+    const live = JSON.stringify(liveDay())
+    S.edit = { date: LIVE_DATE, base: JSON.parse(live), day: JSON.parse(live), undo: [] }
+  }
+  return normalizeDay(S.edit.day, LIVE_DATE)
+}
+/** Is a change to today that is made now (a pasted plan, a new activity) one for Edit's copy, whatever day is open? */
+export const editOwnsToday = () => !S.live && S.screen === 'edit' && !S.preview && !S.onboardingReplay
+/** The day on screen itself, never Edit's copy of it. */
+const viewedDay = (): Day => {
   const vd = viewDate()
   if (!S.day) {
     S.day = S.days.get(vd) || emptyDay(vd)
@@ -230,9 +250,22 @@ export const D = (): Day => {
   return S.day
 }
 
-/** Today's live day (LIVE_DATE), regardless of which day the spine is currently viewing. */
+/** Put another day in the place of the one on screen (in Edit: of the copy of today). */
+export function putDay(day: Day) {
+  if (S.drafting) S.draft = day
+  else if (editing()) {
+    D()
+    S.edit!.day = day
+  } else {
+    S.day = day
+    S.days.set(day.date || viewDate(), day)
+  }
+  D()
+}
+
+/** Today's live day (LIVE_DATE) itself, whatever is on screen: never Edit's copy of it. */
 export const liveDay = (): Day => {
-  if (isViewingToday()) return D()
+  if (isViewingToday()) return viewedDay()
   let d = S.days.get(LIVE_DATE)
   if (!d) {
     d = normalizeDay(emptyDay(LIVE_DATE), LIVE_DATE)

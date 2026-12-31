@@ -1,7 +1,7 @@
 // Where a passing message goes: the lowest place on the screen where it covers nothing you could tap. It looks again
 // while it is up, because the page under it scrolls and changes.
 const TAP = 'button,a[href],input,select,textarea,summary,[role="button"],[role="tab"]'
-const BARS = '#endBar,#quest,.suOffer,#padHints,#snipToast,.xpPop'
+const BARS = '#endBar,#editBar,#quest,.suOffer,#padHints,#snipToast,.xpPop'
 /** Better not on these either, when there is a choice: tasks, and what the NOW card says. */
 const SOFT = '.it,.clock,.nowc h2,.nowc .mt'
 const GAP = 6

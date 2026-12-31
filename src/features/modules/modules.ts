@@ -18,9 +18,9 @@ import {
   userModule,
   userModules,
 } from '../../core/modules'
-import { DATE, LIVE_DATE, isViewingToday, liveDay, mkFrom } from '../../core/plan'
+import { DATE, LIVE_DATE, editCopy, editOwnsToday, isViewingToday, liveDay, mkFrom } from '../../core/plan'
 import { S } from '../../core/state'
-import { save, saveSet, writeDay } from '../../core/store'
+import { save, saveEdit, saveSet, writeDay } from '../../core/store'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { downloadText, openImport } from '../io/io'
@@ -929,19 +929,23 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     else openModules()
   }
 
-  // Always adds to TODAY (liveDay), even if the user opened Activities while viewing another day
+  // Always adds to TODAY (Edit: its copy of today), even if the user opened Activities while viewing another day
   $('mdAdd').onclick = () => {
     const out = collect()
     if (!out) return
     store(out)
-    const todayDay = liveDay()
+    const inEdit = editOwnsToday(),
+      todayDay = inEdit ? editCopy() : liveDay()
     const tpl: CardTpl = moduleTemplate(out)
     const it = mkFrom(tpl, new Set(todayDay.items.map(i => i.id)))
     const at = isViewingToday() && opts?.afterId ? todayDay.items.findIndex(i => i.id === opts.afterId) : -1
     if (at >= 0) todayDay.items.splice(at + 1, 0, it)
     else todayDay.items.push(it)
-    S.days.set(LIVE_DATE, todayDay)
-    if (isViewingToday()) {
+    if (!inEdit) S.days.set(LIVE_DATE, todayDay)
+    if (inEdit) {
+      S.justDone.add('')
+      saveEdit()
+    } else if (isViewingToday()) {
       S.justDone.add('')
       save()
     } else {

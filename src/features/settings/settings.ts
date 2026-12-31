@@ -8,7 +8,8 @@ import { AVATARS, avatarSVG, effectiveAvatarId } from '../../core/avatars'
 import { GAPS, RESTS, STARTER } from '../../core/content'
 import { LANGS, type Lang } from '../../core/i18n'
 import { countedOn, counters, moduleIdOf, valueText } from '../../core/modules'
-import { D, DATE, fromTpl, gap, isRep, liveDay, restDef, title, viewDate } from '../../core/plan'
+import { showUndoToast } from '../spine/rowfx'
+import { D, DATE, editing, fromTpl, gap, isRep, liveDay, restDef, title, viewDate } from '../../core/plan'
 import { itemToTemplate } from '../../core/plans'
 import { S } from '../../core/state'
 import { CITIES } from '../../core/sun'
@@ -122,6 +123,22 @@ function resetToday() {
 
 /** Ask first: a reset can't be undone. */
 export function openReset(anchor?: HTMLElement | Event | null) {
+  // in Edit only the plan goes, out of the copy: what is done stays, and one tap brings it back
+  if (editing()) {
+    const d = D(),
+      was = d.items
+    d.items = was.filter(i => i.status !== 'todo')
+    save()
+    S.rowCache.clear()
+    render()
+    showUndoToast(tx('The plan is cleared. What is done stays.'), () => {
+      D().items = was
+      save()
+      S.rowCache.clear()
+      render()
+    })
+    return
+  }
   const target = resolveAnchor(anchor, 'rstT')
   const pop = openPopover(target, {
     id: 'reset-today',

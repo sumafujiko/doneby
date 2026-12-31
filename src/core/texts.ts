@@ -2405,10 +2405,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   // Launch screen & landing page slogan
   // Round planning: one done-by, the first visit
-  'The time at the top is when you’ll be done. It moves with every change. Press Play when you’re ready.': [
-    '一番上の時刻が、今日の終わる時刻です。予定を変えると動きます。準備ができたら「実行」を押してください。',
-    'Die Zeit oben sagt, wann du fertig bist. Sie ändert sich mit jeder Änderung. Drück Play, wenn du so weit bist.',
-  ],
   'just this one: ends {t}': ['これだけなら {t} に終了', 'nur diese: endet {t}'],
   'just this one: ends {t} if you start now': [
     'これだけなら、今始めて {t} に終了',
@@ -2864,6 +2860,69 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Your account and your data are deleted.': [
     'アカウントとデータを削除しました。',
     'Dein Konto und deine Daten sind gelöscht.',
+  ],
+  // Edit as a draft: unsaved changes and their review
+  '1 change': ['変更1件', '1 Änderung'],
+  '{n} changes': ['変更{n}件', '{n} Änderungen'],
+  '{n} not saved': ['{n}件が未保存', '{n} nicht gespeichert'],
+  'not saved yet': ['まだ保存していません', 'noch nicht gespeichert'],
+  Discard: ['破棄', 'Verwerfen'],
+  'Review and save': ['確認して保存', 'Prüfen und speichern'],
+  'Changes from {day} were never saved': [
+    '{day}の変更が保存されていません',
+    'Änderungen vom {day} wurden nie gespeichert',
+  ],
+  'Throw them away': ['捨てる', 'Verwerfen'],
+  'Bring its tasks to today': ['タスクを今日に移す', 'Aufgaben auf heute holen'],
+  'Changes that are not saved yet': ['まだ保存していない変更', 'Noch nicht gespeicherte Änderungen'],
+  'Changes thrown away. Today is as it was.': [
+    '変更を取り消しました。今日は元のままです。',
+    'Änderungen verworfen. Heute ist wie vorher.',
+  ],
+  'They are at the end of today, not saved yet.': [
+    '今日の最後に追加しました。まだ保存していません。',
+    'Sie stehen am Ende von heute, noch nicht gespeichert.',
+  ],
+  'other side of the tree': ['木の反対側', 'andere Seite des Baums'],
+  'Today is already like this.': ['今日はもうこの内容です。', 'Heute ist schon so.'],
+  'Review your changes': ['変更を確認', 'Deine Änderungen prüfen'],
+  '{name} no longer fits before bed.': [
+    '「{name}」は就寝までに終わりません。',
+    '{name} passt nicht mehr vor die Schlafenszeit.',
+  ],
+  '{n} tasks no longer fit before bed: {name}': [
+    '{n}件は就寝までに終わりません：{name}',
+    '{n} Aufgaben passen nicht mehr vor die Schlafenszeit: {name}',
+  ],
+  'Put it on today': ['今日に反映する', 'Auf heute übernehmen'],
+  'Keep editing': ['編集に戻る', 'Weiter bearbeiten'],
+  'Saved: {changes} on today': ['今日に反映しました：{changes}', 'Auf heute übernommen: {changes}'],
+  'today changes when you save': ['保存すると今日が変わります', 'heute ändert sich beim Speichern'],
+  'It’s in your changes. Look it over, then save.': [
+    '変更に加えました。確認してから保存してください。',
+    'Es ist bei deinen Änderungen. Sieh es durch und speichere dann.',
+  ],
+  'The time at the top is when you’ll be done. It moves with every change. When it looks right, tap Review and save, then Play.':
+    [
+      '上の時刻は終わる時刻です。変更するたびに動きます。よければ「確認して保存」を押し、次に「実行」へ。',
+      'Die Zeit oben sagt, wann du fertig bist. Sie ändert sich mit jeder Änderung. Passt alles, tippe auf „Prüfen und speichern“, dann auf „Play“.',
+    ],
+  'The plan is cleared. What is done stays.': [
+    'プランを空にしました。完了したものは残ります。',
+    'Der Plan ist leer. Erledigtes bleibt.',
+  ],
+  'Edit is for planning. Tick things off in Play.': [
+    '編集は計画用です。完了は「実行」でつけます。',
+    'Bearbeiten ist zum Planen. Abhaken kannst du in „Play“.',
+  ],
+  'Today changes when you save.': ['保存すると今日が変わります。', 'Heute ändert sich, wenn du speicherst.'],
+  // the review
+  added: ['追加', 'neu'],
+  moved: ['移動', 'verschoben'],
+  // Play, while Edit has changes
+  'Your plan in Edit is not saved yet': [
+    '編集中のプランはまだ保存していません',
+    'Dein Plan in Bearbeiten ist noch nicht gespeichert',
   ],
 }
 

@@ -25,6 +25,17 @@ export function bindPlanMoreMenu() {
   const play = isPlay()
   const has = hasPlan() || (isViewingToday() && !!D().startedAt)
   btn.hidden = play || (S.drafting && !has)
+  // the other way to change the plan, always in sight
+  const ai = document.getElementById('aiEdit')
+  if (ai) {
+    ai.hidden = play || isViewingPast() || !todo().length
+    const label = tx('Change with AI')
+    if (ai.getAttribute('aria-label') !== label) {
+      ai.setAttribute('aria-label', label)
+      ai.innerHTML = '✦ <span class="aiS">AI</span><span class="aiL">' + esc(label) + '</span>'
+      ai.onclick = () => openTalk('change')
+    }
+  }
   if (planMoreBound) return
   planMoreBound = true
 
@@ -54,7 +65,7 @@ export function bindPlanMoreMenu() {
         },
       })
     }
-    if (onToday && !!D().startedAt) {
+    if (onToday && isPlay() && !!D().startedAt) {
       actions.push({
         id: 'restartClk',
         ico: '↺',
