@@ -158,3 +158,41 @@ function meet(x: Item, k: 's' | 'e', t: number) {
   if (!x.reps) x.m = Math.max(1, Math.round((x.doneAt! - x.startAt!) / MIN))
   x.known = { ...x.known, [k]: ['worked', t], ...(x.reps ? {} : { m: [by, x.m] }) }
 }
+
+/** The person says when a finished task ended. */
+export function tellEnd(items: Item[], it: Item, t: number) {
+  const was = it.doneAt
+  it.doneAt = t
+  delete it.early
+  const known: Known = { ...it.known, e: ['told', t] }
+  if (it.startAt && it.startAt < t && !it.reps) {
+    it.m = Math.max(1, Math.round((t - it.startAt) / MIN))
+    known.m = [knownBy(it, 's') === 'guess' ? 'guess' : 'worked', it.m]
+  }
+  it.known = known
+  const after = items.find(x => x !== it && x.known && x.startAt === was && isGuess(x, 's'))
+  if (after) meet(after, 's', t)
+}
+/** The person says when they got up. What began soon after moves along, and stays a guess. */
+export function tellWake(d: Day, t: number) {
+  const was = d.wokeAt
+  d.wokeAt = t
+  d.wokeBy = ['told', t]
+  const first = d.items.find(x => x.known && x.status === 'done' && x.startAt === was && knownBy(x, 's'))
+  if (!first || !first.doneAt) return
+  const said = knownBy(first, 'm') === 'told',
+    end = first.doneAt
+  if (!said && end <= t) return
+  first.startAt = t
+  const known: Known = { ...first.known, s: ['guess', t] }
+  if (said && isGuess(first, 'e')) {
+    first.doneAt = t + first.m * MIN
+    known.e = ['guess', first.doneAt]
+    const after = d.items.find(x => x !== first && x.known && x.startAt === end && x.known.s?.[1] === end)
+    if (after) meet(after, 's', first.doneAt)
+  } else if (!said && !first.reps) {
+    first.m = Math.max(1, Math.round((end - t) / MIN))
+    known.m = ['guess', first.m]
+  }
+  first.known = known
+}

@@ -501,3 +501,115 @@
     outline-offset: -10px;
   }
 }
+
+/* the quick check above the preview: one question, answers to tap */
+@layer look {
+  .qAsk {
+    margin: 10px 0 12px;
+    padding: 10px 14px 14px;
+    border: 1px solid var(--acc);
+    background: var(--sf2);
+    text-align: left;
+  }
+  .qAskH {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    font:
+      11px/1.4 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .qAskH i {
+    font-style: normal;
+  }
+  .qAskX {
+    min-height: 44px;
+    margin-right: -10px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .qAskQ {
+    margin: 0 0 10px;
+    font-size: 18px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .qAskB {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .qAskB button {
+    flex: 1 0 auto;
+    min-width: 58px;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 14px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .qAskB button:hover,
+  .qAskB button:focus-visible {
+    border-color: var(--acc);
+  }
+  .qAskB .qAskNo {
+    color: var(--mut);
+    font-weight: 400;
+  }
+  .qAskB form {
+    flex: 0 1 76px;
+  }
+  .qAskB input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 8px;
+    border: 1px dashed var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      16px/1 'Space Mono',
+      monospace;
+    text-align: center;
+  }
+  .qAskB input.bad {
+    border: 1px solid var(--acc);
+  }
+  /* while something is asked, the leaf it is about stands right under it */
+  #iAsk:not(:empty) + #iPlan .chgBar,
+  #iAsk:not(:empty) + #iPlan .evTree > .iSum {
+    display: none;
+  }
+  /* the task the question is about, and the one an answer just filled in */
+  .askOn .ptLeaf,
+  .chgList .askOn .chgRow {
+    outline: 2px dashed var(--acc);
+    outline-offset: 3px;
+  }
+  .askOk .ptLeaf,
+  .chgList .askOk .chgRow {
+    animation: askOk 0.9s steps(6) both;
+  }
+  @keyframes askOk {
+    from {
+      outline: 4px solid var(--acc);
+      outline-offset: 6px;
+    }
+    to {
+      outline: 0 solid transparent;
+      outline-offset: 0;
+    }
+  }
+}

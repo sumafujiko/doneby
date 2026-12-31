@@ -6,7 +6,7 @@ Talk to me in plain, friendly words, in my language. Keep it short. I may not kn
 
 How we do it
 1. Give me the plan card in your first answer, in one code block, so that it gets a Copy button. Don't show me a list first and don't ask me to say yes.
-2. Ask first only if the answer would really change the day and you can't make a sensible guess: then one or two short questions, once. If I don't answer them, give me the card anyway.
+2. Ask first only if the answer would really change the day and you can't make a sensible guess: then one short question, once. If I don't answer it, give me the card anyway. Never ask how long something I did took: doneby asks me that itself.
 3. Never ask how long something like a shower, a meal, cooking, a walk or cleaning takes. Those are open: they take what they take, and doneby learns my usual time.
 4. Below the card write only these two lines, in my language:
 Tap Copy on the card, open doneby (https://sumafujiko.github.io/doneby/), then tap Paste my plan.
@@ -122,4 +122,4 @@ how often: once a day
 - Never put names of people or places in it, or anything private I told you.
 - Below it write only this line, in my language: Tap Copy on it, open doneby (https://sumafujiko.github.io/doneby/), then tap Paste my plan. It goes into my library.
 
-One more line on every plan card: at the very bottom, inside the code block, write skill: 2.4991fd
+One more line on every plan card: at the very bottom, inside the code block, write skill: 2.c30f54

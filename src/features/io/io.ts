@@ -54,6 +54,7 @@ import { hm, hmin, parseLocalDate } from '../../core/time'
 import { $, esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { render } from '../render'
+import { askState } from './quickAsk'
 import { md } from '../settings/settings'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { buttonSays } from '../sheets/tile'
@@ -641,6 +642,12 @@ function startPlan() {
     preview.day,
     new Map(preview.changes.flatMap(c => (c.guessed?.length ? [[c.item.id, c.guessed]] : []))),
   )
+  // the plan of a file the app wrote says everything already
+  if (target !== 'draft' && !f.plan!.app)
+    st.ask = askState(
+      preview.changes.flatMap(c => (c.kind === 'new' || c.kind === 'changed' ? [c.item.id] : [])),
+      st.guessed,
+    )
 }
 
 /** On/off line in the preview. */
@@ -702,11 +709,13 @@ function draw() {
     if (f.plan.date && f.plan.date < LIVE_DATE && target !== f.plan.date)
       h += lead(tx('The file says {day}.', { day: esc(shortDay(parseLocalDate(f.plan.date))) }))
     if (small) h += lead(tx('Everything else stays as it is.'))
-    if (f.plan.guessed?.length) h += '<p class="iSum iGuess">' + esc(guessText(f.plan.guessed)) + '</p>'
+    // when I got up is asked below
+    const unsure = f.plan.guessed?.filter(g => !(st!.ask && g === 'wake'))
+    if (unsure?.length) h += '<p class="iSum iGuess">' + esc(guessText(unsure)) + '</p>'
     // what no longer fits is worked out again with every step
     const warn = p.warnings.filter(w => w.text !== NO_FIT && w.text !== NO_FITS)
     if (warn.length) h += '<ul class="iWarn">' + warn.map(noteLine).join('') + '</ul>'
-    h += '<div id="iPlan"></div>'
+    h += '<div id="iAsk"></div><div id="iPlan"></div>'
     const today = target === LIVE_DATE,
       draft = draftTarget(target) && editDirty(),
       unstarted = today && !liveDay().startedAt

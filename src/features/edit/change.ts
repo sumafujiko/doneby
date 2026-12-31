@@ -33,6 +33,7 @@ import { differences, guessText, lenText } from '../io/io'
 import { growTree, treeHTML, withDay } from '../io/treePreview'
 import { render } from '../render'
 import { setScreen } from '../screens/screens'
+import { drawAsk, type AskState } from '../io/quickAsk'
 import { shortDay, tx } from '../settings/lang'
 import { box, closeSheet, openDur, openSheet } from '../sheets/sheet'
 import { suppressNextClick, vibrate } from '../spine/dom'
@@ -47,6 +48,8 @@ export interface ChangeState {
   guessed: Map<string, string[]>
   /** nothing is planned there yet: it is all new, so there is nothing to compare */
   fresh: boolean
+  /** what is still unsure, asked one at a time (io/quickAsk.ts) */
+  ask?: AskState
   /** the task whose tools are open */
   sel: string
 }
@@ -99,10 +102,17 @@ let view: 'tree' | 'list' = 'tree'
 /** Draw it into `root`. `changed` hears after each step how many things are different. */
 export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: number) => void = () => {}) {
   const e = st.edit
-  const act = (fn: (d: Day) => void) => {
+  /** `about`: the task an answer was about, shown for a moment */
+  const act = (fn: (d: Day) => void, about = '') => {
     if (step(e, fn)) vibrate(8)
     paint()
+    const leaf = about && q<HTMLElement>('[data-id="' + CSS.escape(about) + '"]', root)
+    if (leaf) {
+      leaf.classList.add('askOk')
+      if (askEl && !askEl.childElementCount) leaf.scrollIntoView({ block: 'nearest' })
+    }
   }
+  const askEl = st.ask && document.getElementById('iAsk')
   function paint() {
     const now = resultOf(st),
       was = st.fresh ? now : e.base,
@@ -112,7 +122,7 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
       fields = st.fresh ? [] : dayFieldChanges(was, now),
       n = changes.length + fields.length,
       open = now.items.filter(i => i.status === 'todo' && f1.map[i.id]).length,
-      guesses = st.guessed.size > 0
+      guesses = [...st.guessed.values()].some(g => g.length)
     const focus = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-a]')?.dataset.a,
       scroll = box.scrollTop
     root.innerHTML =
@@ -165,11 +175,13 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
         ? treeHTML(
             {
               day: now,
-              changes: [...st.guessed].map(([id, guessed]) => ({
-                kind: 'new',
-                item: { id } as Item,
-                guessed,
-              })),
+              changes: [...st.guessed]
+                .filter(([, g]) => g.length)
+                .map(([id, guessed]) => ({
+                  kind: 'new',
+                  item: { id } as Item,
+                  guessed,
+                })),
             },
             st.target,
             st.fresh ? undefined : { was, changes },
@@ -187,6 +199,8 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
           '</button></form>') +
       '</section></div></div>'
     showTools(now)
+    const asked = askEl && drawAsk(askEl, st.ask!, e.day, act, paint)
+    if (asked) q<HTMLElement>('[data-id="' + CSS.escape(asked) + '"]', root)?.classList.add('askOn')
     if (view === 'tree') growTree(root)
     bind()
     box.scrollTop = scroll
