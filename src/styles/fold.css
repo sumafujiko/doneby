@@ -1,0 +1,31 @@
+/* Universal <details> unfold/fold arrow rotation and border transitions across the whole app.
+   Works with src/fx/fold.ts (`data-fold="opening" | "closing"`) and respects html.calm (unlayered in base.css). */
+@layer look {
+  details {
+    transition: border-color 180ms ease;
+  }
+  /* Help FAQ cards: crisp arrow turns 90deg in sync with unfold and turns back immediately on close */
+  .helpCard[data-fold='closing'] {
+    border-color: var(--line);
+  }
+  .helpCard .helpArr {
+    display: inline-block;
+    transition: transform 210ms cubic-bezier(0.2, 0.85, 0.25, 1);
+  }
+  .helpCard[open]:not([data-fold='closing']) .helpArr {
+    transform: rotate(90deg);
+  }
+
+  /* Smooth rotating arrows on every other <details> across owned and unowned features */
+  :is(.ple-more, .mdMore, .stbl, .invJson, .iFix, .lkDays, .stMore, .addMore) > summary::before {
+    display: inline-block;
+    transition: transform 210ms cubic-bezier(0.2, 0.85, 0.25, 1);
+  }
+  /* Upgrade glyph-swap arrows (▸ -> ▾) to true rotating chevrons so closing turns smoothly too */
+  :is(.ple-more, .mdMore, .stbl)[open] > summary::before {
+    content: '▸';
+  }
+  :is(.ple-more, .mdMore, .stbl)[open]:not([data-fold='closing']) > summary::before {
+    transform: rotate(90deg);
+  }
+}

@@ -403,9 +403,6 @@
     font-style: normal;
     color: var(--acc-ink);
   }
-  .helpCard[open] .helpArr {
-    transform: rotate(45deg);
-  }
   .helpBody {
     display: grid;
     gap: 12px;

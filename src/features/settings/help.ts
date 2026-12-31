@@ -64,7 +64,7 @@ export function helpHTML(): string {
         '<details class="helpCard">' +
         '<summary><span>' +
         esc(tx(item.q)) +
-        '</span><i class="helpArr" aria-hidden="true">+</i></summary>' +
+        '</span><i class="helpArr" aria-hidden="true">▸</i></summary>' +
         '<div class="helpBody"><p>' +
         esc(tx(item.a)) +
         '</p><button type="button" class="helpGo" data-go="' +

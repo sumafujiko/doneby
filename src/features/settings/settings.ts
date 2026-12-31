@@ -482,8 +482,8 @@ const secTile = (id: SetSection, label: string, attrs: string) =>
     ' data-sec="' + id + '"' + attrs,
   )
 
-function animatePane(pane: HTMLElement | null, dir: -1 | 0 | 1) {
-  slideIn(pane, dir)
+function animatePane(pane: HTMLElement | null, dir: -1 | 0 | 1, axis: 'X' | 'Y' = 'X') {
+  slideIn(pane, dir, axis === 'Y' ? 14 : 24, 190, axis)
 }
 
 function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
@@ -826,7 +826,7 @@ function draw() {
   })
   const pane = byId(el, 'setPane')!
   bindSectionContent(pane, curSec, d)
-  animatePane(pane, dir)
+  animatePane(pane, dir, 'Y')
 }
 
 /** Phone: from a section back to the list of sections. */

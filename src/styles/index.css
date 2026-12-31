@@ -67,6 +67,7 @@
 @import '../features/io/io.css';
 @import '../features/edit/edit.css';
 @import '../features/now/newDay.css';
+@import './fold.css';
 
 /* Never seen half drawn (spine/still.ts): blank until the first picture is complete, and nothing glides or grows while
    another one is laid out. Should the app fail to start, the page still shows after a few seconds. */
