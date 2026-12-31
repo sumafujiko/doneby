@@ -206,6 +206,11 @@ export interface CardTpl {
   block?: string
   /** a fixed start time on whatever day it is used: "HH:MM", counting on past 24 after midnight ("25:30") */
   atHm?: string
+  /** its soft times, the same way: see Item.around and Item.until */
+  aroundHm?: string
+  untilHm?: string
+  /** a bundle: what is done during it (Item.parent once it is on a day). One level deep */
+  inside?: CardTpl[]
 }
 
 export interface Cafe {

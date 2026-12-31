@@ -10,7 +10,7 @@ import { LANGS, type Lang } from '../../core/i18n'
 import { countedOn, counters, moduleIdOf, valueText } from '../../core/modules'
 import { showUndoToast } from '../spine/rowfx'
 import { D, DATE, editing, fromTpl, gap, isRep, liveDay, restDef, title, viewDate } from '../../core/plan'
-import { itemToTemplate } from '../../core/plans'
+import { templatesOf } from '../../core/plans'
 import { S } from '../../core/state'
 import { CITIES } from '../../core/sun'
 import { save, saveSet, switchViewDate } from '../../core/store'
@@ -612,9 +612,8 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
     if (mSave)
       mSave.onclick = () => {
         const ld = liveDay()
-        S.set.day = ld.items
-          .filter(i => i.status !== 'dropped' && !i.draft)
-          .map(i => itemToTemplate({ ...i, t: title(i) }, undefined, ld.date))
+        const its = ld.items.map(i => ({ ...i, t: title(i) }))
+        S.set.day = templatesOf(its, its, undefined, ld.date)
         saveSet()
         buttonSays(mSave, esc(tx('Saved as my usual day')) + ' ' + PX_CHECK)
       }

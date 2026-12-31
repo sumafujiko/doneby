@@ -1,6 +1,7 @@
 // Reusable group rules: empty groups, consecutive membership, automatic split/singleton-detach,
 // manual separation/ungrouping, and spine connector positions.
-// Pure, zero-DOM and zero runtime imports so `node --test` runs directly on it.
+// Pure and zero-DOM; imports only what plain Node can load, so `node --test` runs directly on it.
+import { topLevel } from './inside.ts'
 import type { TreeGroup } from './plans'
 import type { CardTpl, Item } from './types'
 
@@ -111,7 +112,8 @@ function collectRuns(items: readonly Item[]): InternalRun[] {
   const runs: InternalRun[] = []
   let cur: InternalRun | null = null
 
-  for (const it of items) {
+  // what is done during a task has no place of its own, so it is never between two others
+  for (const it of topLevel(items as Item[])) {
     if (!isEligible(it)) continue
     const grp = trimmedGroup(it)
     if (!grp) {

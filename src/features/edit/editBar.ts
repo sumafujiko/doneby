@@ -2,6 +2,7 @@
 // one step back, throw away, and the way to the review. Nothing of it is on today before that (core/editDraft.ts).
 import { startsNow } from '../../core/today'
 import { D, LIVE_DATE, editing, finish, mkFrom, onEditToday, project, todo } from '../../core/plan'
+import { keepInside } from '../../core/inside'
 import { S } from '../../core/state'
 import { asLive, discardEdit, dropOldEdit, editCount, oldEdit, save, undoEdit } from '../../core/store'
 import { hm, parseLocalDate } from '../../core/time'
@@ -114,16 +115,16 @@ const ACT = {
     if (!old) return
     const d = D(),
       used = new Set(d.items.map(i => i.id))
-    for (const i of old.items) {
+    const idOf = new Map<string, string>()
+    const fresh = old.items.map(i => {
       const id = used.has(i.id) ? mkFrom({ t: i.t, m: i.m }, used, LIVE_DATE).id : i.id
       used.add(id)
-      const { startAt: _s, repLog: _l, parent: _p, ...rest } = i
-      d.items.push({
-        ...rest,
-        id,
-        ...(i.reps ? { repsDone: 0 } : {}),
-      })
-    }
+      idOf.set(i.id, id)
+      const { startAt: _s, repLog: _l, ...rest } = i
+      return { ...rest, id, ...(i.reps ? { repsDone: 0 } : {}) }
+    })
+    keepInside(fresh, idOf)
+    d.items.push(...fresh)
     // a fixed time that has gone by today is no use any more
     startsNow(d)
     dropOldEdit()

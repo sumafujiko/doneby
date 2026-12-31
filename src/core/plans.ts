@@ -1,6 +1,7 @@
 // Saved reusable plans and tree groups (Phase 7).
 // Pure and zero-DOM, and imports only what plain Node can load, so node --test can run it directly.
-import type { CardTpl, Day, Item, Side } from './types'
+import type { Block, CardTpl, Day, Item, Side } from './types'
+import { hostOf } from './inside.ts'
 import { clockOn, hm } from './time.ts'
 
 export interface SavedPlan {
@@ -9,6 +10,8 @@ export interface SavedPlan {
   icon?: string
   gap?: number
   items: CardTpl[]
+  /** the parts of the day its tasks are in (Day.blocks) */
+  blocks?: Block[]
   createdAt: number
 }
 
@@ -93,7 +96,13 @@ export function uniqueEntryId(name: string, existing: { id: string }[]): string 
   return id
 }
 
-/** Copy a live Item into a clean reusable CardTpl (drops run state like status/doneAt/repsDone, preserves fixed times & tags). */
+/** Fields of an activity that say what happened, not what was planned: how many coffees, where, what they cost. */
+const LOGGED = ['cups', 'where', 'spend']
+
+/**
+ * Copy a live Item into a clean reusable CardTpl: what was planned (length, fixed times, the book, the link, the steps),
+ * not what was recorded (ticks, times, counts, coffees, notes). What is inside it: templatesOf.
+ */
 export function itemToTemplate(it: Item, groupOverride?: string, date?: string): CardTpl {
   const t: CardTpl = {
     k: it.k,
@@ -103,7 +112,6 @@ export function itemToTemplate(it: Item, groupOverride?: string, date?: string):
     ic: it.ic || '',
     side: it.side,
   }
-  if (it.d) t.d = it.d
   const reps = it.shrunk && it.orig && it.orig.reps ? it.orig.reps : it.reps
   if (reps && reps > 0) t.reps = reps
   if (it.rest != null) t.rest = it.rest
@@ -115,15 +123,40 @@ export function itemToTemplate(it: Item, groupOverride?: string, date?: string):
   if (it.tag) t.tag = it.tag
   if (it.tagUrl) t.tagUrl = it.tagUrl
   if (it.tag && it.tagId) t.tagId = it.tagId
-  if (typeof it.at === 'number' && isFinite(it.at)) t.atHm = (date && clockOn(it.at, date)) || hm(it.at)
+  const clock = (x: number) => (date && clockOn(x, date)) || hm(x)
+  if (typeof it.at === 'number' && isFinite(it.at)) t.atHm = clock(it.at)
+  else if (it.around) t.aroundHm = clock(it.around)
+  if (it.until) t.untilHm = clock(it.until)
   if (it.checks && it.checks.length) t.checks = it.checks.map(c => c.t)
-  if (it.values && Object.keys(it.values).length) t.values = JSON.parse(JSON.stringify(it.values))
+  const values = Object.entries(it.values || {}).filter(([k]) => !LOGGED.includes(k))
+  if (values.length) t.values = JSON.parse(JSON.stringify(Object.fromEntries(values)))
+  if (it.kind) t.kind = it.kind
+  if (it.block) t.block = it.block
+  if (it.est !== undefined && it.est === it.m) t.est = it.est
   if (it.type) t.type = it.type
   if (it.goal && it.goal > 0) t.goal = it.goal
   if (it.unit) t.unit = it.unit
   const grp = groupOverride !== undefined ? groupOverride : it.group
   if (grp) t.group = grp
   return t
+}
+
+/**
+ * Tasks of a day as templates, each with what is done during it nested inside. `items`: which ones, `all`: the day they
+ * are from. One whose outer task isn't among them stands on its own, as it does on a day.
+ */
+export function templatesOf(items: Item[], all: Item[], group?: string, date?: string): CardTpl[] {
+  const on = (i: Item) => i.status !== 'dropped' && !i.draft,
+    picked = items.filter(on),
+    outer = (i: Item) => picked.find(h => h === hostOf(i, all))
+  return picked
+    .filter(i => !outer(i))
+    .map(i => {
+      const t = itemToTemplate(i, group, date),
+        kids = all.filter(k => on(k) && hostOf(k, all) === i)
+      if (kids.length) t.inside = kids.map(k => itemToTemplate(k, '', date))
+      return t
+    })
 }
 
 /** Snapshot today's non-dropped items as a named reusable SavedPlan. */
@@ -135,7 +168,7 @@ export function snapshotPlanFromDay(
   now = Date.now(),
 ): SavedPlan {
   const cleanName = name.trim() || 'Saved plan'
-  const items = day.items.filter(i => i.status !== 'dropped').map(i => itemToTemplate(i, undefined, day.date))
+  const items = templatesOf(day.items, day.items, undefined, day.date)
   const match = existing.find(p => p.name.toLowerCase() === cleanName.toLowerCase())
   return {
     id: match ? match.id : uniqueEntryId(cleanName, existing),
@@ -143,6 +176,7 @@ export function snapshotPlanFromDay(
     icon: icon?.trim() || undefined,
     gap: day.gap,
     items,
+    ...(day.blocks?.length ? { blocks: JSON.parse(JSON.stringify(day.blocks)) as Block[] } : {}),
     createdAt: now,
   }
 }
@@ -155,6 +189,7 @@ export function snapshotGroupFromItems(
   icon?: string,
   now = Date.now(),
   date?: string,
+  all = items,
 ): TreeGroup {
   const cleanName = name.trim() || 'Routine'
   const match = existing.find(g => !g.builtin && g.name.toLowerCase() === cleanName.toLowerCase())
@@ -162,7 +197,7 @@ export function snapshotGroupFromItems(
     id: match ? match.id : uniqueEntryId(cleanName, existing.concat(STARTER_GROUPS)),
     name: cleanName,
     icon: icon?.trim() || undefined,
-    items: items.filter(i => i.status !== 'dropped' && !i.draft).map(i => itemToTemplate(i, cleanName, date)),
+    items: templatesOf(items, all, cleanName, date),
     createdAt: now,
   }
 }

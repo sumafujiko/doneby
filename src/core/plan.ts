@@ -123,6 +123,8 @@ export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
     d: t.d || '',
     status: 'todo',
   }
+  // a template without words of its own: what its activity says
+  if (t.d === undefined && !DEF[k]) it.d = findModule(moduleIdOf(it))?.description || ''
   if (t.side) it.side = t.side
   if (!DEF[k] || t.extra) it.extra = !DEF[k]
   if (k === 'read' || t.reps != null) {
@@ -138,6 +140,8 @@ export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
   if (t.tagUrl) it.tagUrl = t.tagUrl
   if (t.tag && t.tagId) it.tagId = t.tagId
   if (t.atHm && date) it.at = timeOn(t.atHm, date)
+  else if (t.aroundHm && date) it.around = timeOn(t.aroundHm, date)
+  if (t.untilHm && date) it.until = timeOn(t.untilHm, date)
   if (t.type && t.type !== 'timer') it.type = t.type
   if (t.goal) {
     it.goal = t.goal
@@ -170,10 +174,13 @@ export function setKind(it: Item, kind: Item['kind'] | null) {
   if (!kind) delete it.kind
   else it.kind = isRepCard(it) ? 'clock' : kind
 }
-export const fromTpl = (tpl: CardTpl[], date?: string) => {
-  const used = new Set<string>()
-  return tpl.map(t => mkFrom(t, used, date))
+/** A template as tasks: itself, then what is inside it. */
+export const mkAll = (t: CardTpl, used: Set<string>, date?: string): Item[] => {
+  const host = mkFrom(t, used, date)
+  return [host, ...(t.inside || []).map(k => ({ ...mkFrom(k, used, date), parent: host.id }))]
 }
+export const fromTpl = (tpl: CardTpl[], date?: string, used = new Set<string>()) =>
+  tpl.flatMap(t => mkAll(t, used, date))
 
 /** The day's bedtime: its own, or the usual one from Settings (supporting past-midnight bedtimes like 01:00/02:00). */
 export const bedOf = (d: Day): number | undefined => {

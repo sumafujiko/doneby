@@ -131,6 +131,7 @@ export function openPlayPick() {
           brief: {},
           items: fromTpl(p.items, LIVE_DATE),
           ...(p.gap != null ? { gap: p.gap } : {}),
+          ...(p.blocks ? { blocks: p.blocks } : {}),
         } as Day,
         true,
       )

@@ -30,16 +30,18 @@ import {
   D,
   dayWord,
   editing,
+  fromTpl,
   gap,
   hasPlan,
   isViewingToday,
-  mkFrom,
+  mkAll,
   putDay,
   restDef,
   title,
   viewDate,
 } from '../../core/plan'
 import { askFirstStart } from '../sheets/starter'
+import { topLevel } from '../../core/inside'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, save, saveSet } from '../../core/store'
 import { hmin } from '../../core/time'
@@ -86,10 +88,10 @@ function insertTemplates(tpls: ExpandedGroupTpl[], afterId?: string) {
   const d = D(),
     vd = viewDate(),
     used = new Set(d.items.map(i => i.id)),
-    made = tpls.map(t => {
-      const it = mkFrom(t, used, vd)
-      if (t.groupId) it.groupId = t.groupId
-      return it
+    made = tpls.flatMap(t => {
+      const its = mkAll(t, used, vd)
+      if (t.groupId) its[0].groupId = t.groupId
+      return its
     }),
     at = afterId ? d.items.findIndex(i => i.id === afterId) : -1
   if (at >= 0) d.items.splice(at + 1, 0, ...made)
@@ -112,7 +114,8 @@ function replaceTodayWith(plan: SavedPlan) {
   const done = editing() ? d.items.filter(i => i.status !== 'todo') : []
   if (editing()) Object.assign(day, { ...d, items: undefined, planStart: undefined, gap: day.gap ?? d.gap })
   const used = new Set<string>(done.map(i => i.id))
-  day.items = [...done, ...plan.items.map(t => mkFrom(t, used, vd))]
+  day.items = [...done, ...fromTpl(plan.items, vd, used)]
+  if (plan.blocks) day.blocks = JSON.parse(JSON.stringify(plan.blocks))
   reconcileGroups(day.items)
   sayPassed(startsNow(day))
   putDay(day)
@@ -127,12 +130,15 @@ function replaceTodayWith(plan: SavedPlan) {
   save()
 }
 
+/** "🚶 Walk (Podcast)": a template and what is inside it. */
+const tplName = (i: CardTpl) =>
+  (i.ic ? esc(i.ic) + ' ' : '') +
+  esc(i.t) +
+  (i.inside?.length ? ' (' + i.inside.map(k => esc(k.t)).join(', ') + ')' : '')
+
 function planCardHTML(p: SavedPlan, gMin: number, rMin: number) {
   const mins = templateMinutes(p.items, p.gap ?? gMin, rMin)
-  const preview = p.items
-    .slice(0, 5)
-    .map(i => (i.ic ? esc(i.ic) + ' ' : '') + esc(i.t))
-    .join(' · ')
+  const preview = p.items.slice(0, 5).map(tplName).join(' · ')
   return (
     '<div class="pcard" data-id="' +
     esc(p.id) +
@@ -165,9 +171,7 @@ function planCardHTML(p: SavedPlan, gMin: number, rMin: number) {
 function groupCardHTML(g: TreeGroup, gMin: number, rMin: number) {
   const mins = templateMinutes(g.items, gMin, rMin)
   const isEmpty = g.items.length === 0
-  const preview = isEmpty
-    ? tx('Empty group. Edit it to add tasks.')
-    : g.items.map(i => (i.ic ? esc(i.ic) + ' ' : '') + esc(i.t)).join(' · ')
+  const preview = isEmpty ? tx('Empty group. Edit it to add tasks.') : g.items.map(tplName).join(' · ')
   const meta = isEmpty
     ? tx('empty')
     : tx(g.items.length === 1 ? '{n} task' : '{n} tasks', { n: g.items.length }) + ' · ' + hmin(mins)
@@ -652,7 +656,7 @@ function bindGroupEditorControls(
       S.set.groups = upsertById(savedGroups(), latest)
       saveSet()
       if (!latest.items.length) return
-      const curVis = D().items.filter(i => i.status !== 'dropped' && !i.draft)
+      const curVis = topLevel(D().items).filter(i => i.status !== 'dropped' && !i.draft)
       const anchor = afterId ? curVis.find(i => i.id === afterId) : curVis[curVis.length - 1]
       insertTemplates(expandGroupTemplates(latest, anchor?.side), afterId)
       S.pendingRender = true
@@ -704,7 +708,7 @@ function bindGroupControls(
     b.onclick = () => {
       const g = allGroups().find(x => x.id === b.dataset.gid)
       if (!g || !g.items.length) return
-      const curVis = D().items.filter(i => i.status !== 'dropped' && !i.draft)
+      const curVis = topLevel(D().items).filter(i => i.status !== 'dropped' && !i.draft)
       const anchor = afterId ? curVis.find(i => i.id === afterId) : curVis[curVis.length - 1]
       insertTemplates(expandGroupTemplates(g, anchor?.side), afterId)
       S.pendingRender = true
@@ -736,7 +740,7 @@ function bindGroupControls(
   const refreshPickValidation = () => {
     if (!pickBox || !hintEl || !grSave) return
     const checkedIds = [...pickBox.querySelectorAll<HTMLInputElement>('input:checked')].map(i => i.value)
-    const v = validateConsecutiveSelection(D().items, checkedIds)
+    const v = validateConsecutiveSelection(topLevel(D().items), checkedIds)
     hintEl.classList.remove('ok', 'err', 'warn')
     if (v.ok) {
       hintEl.classList.add('ok')
@@ -770,7 +774,7 @@ function bindGroupControls(
       const checkedIds = [...root.querySelectorAll<HTMLInputElement>('#gPick input:checked')].map(
         i => i.value,
       )
-      const grouped = groupConsecutiveItems(D().items, checkedIds, nm)
+      const grouped = groupConsecutiveItems(topLevel(D().items), checkedIds, nm)
       if (!grouped.ok) {
         refreshPickValidation()
         return
@@ -782,6 +786,7 @@ function bindGroupControls(
         icEl.value.trim(),
         Date.now(),
         D().date,
+        D().items,
       )
       S.set.groups = upsertById(savedGroups(), g)
       saveSet()
@@ -807,7 +812,7 @@ export function openPlans(
 
   let tab: 'plans' | 'groups' = initialTab
   let editingGroupId: string | null = null
-  const getVis = () => D().items.filter(i => i.status !== 'dropped' && !i.draft)
+  const getVis = () => topLevel(D().items).filter(i => i.status !== 'dropped' && !i.draft)
   const gMin = gap()
   const rMin = restDef()
   const currentEditGroup = () =>

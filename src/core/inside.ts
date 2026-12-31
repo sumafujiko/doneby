@@ -29,6 +29,15 @@ export const insideOf = (host: Item, items: Item[]): Item[] =>
 export const topLevel = (items: Item[]): Item[] =>
   items.some(i => i.parent) ? items.filter(i => !isInside(i, items)) : items
 
+/** Copies of tasks that got new ids: what is inside what stays so. One whose outer task didn't come stands alone. */
+export function keepInside(copies: Item[], idOf: Map<string, string>) {
+  for (const c of copies) {
+    const host = c.parent && idOf.get(c.parent)
+    if (host) c.parent = host
+    else delete c.parent
+  }
+}
+
 /** The outer task is done, and so is what went on during it. Returns what this finished. */
 export function finishInside(host: Item, items: Item[], now: number): Item[] {
   const kids = items.filter(i => i.parent === host.id && i.status === 'todo' && !i.draft)
