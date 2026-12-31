@@ -15,11 +15,16 @@ import {
 } from '../../core/history'
 import { localeTag } from '../../core/i18n'
 import { countedOn, counters } from '../../core/modules'
-import { DATE, isRep, liveDay, title, viewDate } from '../../core/plan'
+import { fitTree, FREE_PX } from '../../core/fitTree'
+import { isFreeTime } from '../../core/freetime'
+import { insideOf, topLevel } from '../../core/inside'
+import { isOptional } from '../../core/kind'
+import { DATE, dur as itemDur, isRep, liveDay, title, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { realTime } from '../../core/stats'
 import { listDays } from '../../core/store'
 import { tagOf } from '../../core/tags'
+import { tierOf } from '../../core/themes'
 import { hm, hmin, pad, parseLocalDate } from '../../core/time'
 import type { Day, Item } from '../../core/types'
 import { esc, q } from '../../core/util'
@@ -224,6 +229,351 @@ function dayPreviewHTML(date: string, day: Day | undefined, evs: DayEvent[]): st
   )
 }
 
+interface DaySlot {
+  it: Item
+  t0: number
+  t1: number
+  min: number
+  actual: boolean
+}
+
+/** Build chronological timed slots for one day (real sessions first, then startAt/doneAt/pinned, then flow). */
+function dayTimelineSlots(
+  day: Day | undefined,
+  items: Item[],
+  sessByItem: Map<string, { minutes: number; start: number; end: number }>,
+  rtByItem: Map<string, number>,
+): { slots: DaySlot[]; untimed: Item[] } {
+  const slots: DaySlot[] = []
+  const untimed: Item[] = []
+  const top = topLevel(items).filter(i => i.status !== 'dropped')
+  const gapMs = (day?.gap ?? 5) * 60_000
+  let cursor = day?.startedAt || day?.planStart || day?.wokeAt || 0
+
+  for (const it of top) {
+    const s = sessByItem.get(it.id)
+    const plannedMin = Math.max(1, itemDur(it))
+    const rtMin = rtByItem.get(it.id)
+    if (s && s.end > s.start) {
+      const m = Math.max(1, Math.round(s.minutes || (s.end - s.start) / 60_000))
+      slots.push({ it, t0: s.start, t1: s.end, min: m, actual: true })
+      cursor = Math.max(cursor, s.end + gapMs)
+      continue
+    }
+    if (it.startAt && it.doneAt && it.doneAt > it.startAt) {
+      const m = Math.max(1, Math.round((it.doneAt - it.startAt) / 60_000))
+      slots.push({ it, t0: it.startAt, t1: it.doneAt, min: m, actual: true })
+      cursor = Math.max(cursor, it.doneAt + gapMs)
+      continue
+    }
+    if (it.doneAt && !it.early) {
+      const m = Math.max(1, rtMin && rtMin > 0 ? Math.round(rtMin) : plannedMin)
+      const t0 = it.doneAt - m * 60_000
+      slots.push({ it, t0, t1: it.doneAt, min: m, actual: true })
+      cursor = Math.max(cursor, it.doneAt + gapMs)
+      continue
+    }
+    if (typeof it.at === 'number' && isFinite(it.at)) {
+      const t1 = it.at + plannedMin * 60_000
+      slots.push({ it, t0: it.at, t1, min: plannedMin, actual: false })
+      cursor = Math.max(cursor, t1 + gapMs)
+      continue
+    }
+    if (it.startAt) {
+      const t1 = it.startAt + plannedMin * 60_000
+      slots.push({ it, t0: it.startAt, t1, min: plannedMin, actual: false })
+      cursor = Math.max(cursor, t1 + gapMs)
+      continue
+    }
+    if (cursor > 0 && !it.doneAbout) {
+      const t0 = cursor
+      const t1 = t0 + plannedMin * 60_000
+      slots.push({ it, t0, t1, min: plannedMin, actual: false })
+      cursor = t1 + gapMs
+      continue
+    }
+    untimed.push(it)
+  }
+  slots.sort((a, b) => a.t0 - b.t0)
+  return { slots, untimed }
+}
+
+/** Render the left-column to-scale timeline list with gaps filled in. */
+function renderScaleListHTML(
+  day: Day | undefined,
+  allItems: Item[],
+  slots: DaySlot[],
+  untimed: Item[],
+): string {
+  if (!slots.length && !untimed.length) return ''
+  // 1.35 px/min keeps 15m readable (~44px floor) and 1h clearly taller (~81px) without endless scroll
+  const PPM = 1.35
+  const taskH = (min: number) => Math.round(Math.max(44, Math.min(180, min * PPM)))
+  const gapH = (min: number) => Math.round(Math.max(28, Math.min(92, 16 + min * 0.65)))
+  const gapBlock = (t0: number, t1: number) => {
+    const mins = Math.round((t1 - t0) / 60_000)
+    if (mins < 5) return ''
+    return (
+      '<li class="invGap" style="min-height:' +
+      gapH(mins) +
+      'px"><span class="invGapT">' +
+      esc(hm(t0)) +
+      '–' +
+      esc(hm(t1)) +
+      '</span><span class="invGapL">' +
+      esc(tx('gap · {t}', { t: hmin(mins) })) +
+      '</span></li>'
+    )
+  }
+
+  let rows = ''
+  if (day?.wokeAt && slots.length) {
+    rows +=
+      '<li class="invCapRow"><span class="invCapDot"></span><b>' +
+      esc(tx('wake up')) +
+      '</b><time>' +
+      esc(hm(day.wokeAt)) +
+      '</time></li>'
+    if (slots[0].t0 - day.wokeAt >= 5 * 60_000) rows += gapBlock(day.wokeAt, slots[0].t0)
+  }
+
+  slots.forEach((sl, idx) => {
+    if (idx > 0 && sl.t0 - slots[idx - 1].t1 >= 5 * 60_000) {
+      rows += gapBlock(slots[idx - 1].t1, sl.t0)
+    }
+    const it = sl.it
+    const done = it.status === 'done'
+    const fill = it.kind === 'fill' || isFreeTime(it)
+    const tier = tierOf(it)
+    const tag = tagOf(S.set.tags, it)?.t
+    const kids = insideOf(it, allItems).filter(k => k.status !== 'dropped' && !k.draft)
+    const kidsHtml = kids.length
+      ? '<div class="invKids">' +
+        kids
+          .map(
+            k =>
+              '<span class="invKid' +
+              (k.status === 'done' ? ' dn' : '') +
+              '">' +
+              (k.ic ? esc(k.ic) + ' ' : '') +
+              esc(title(k)) +
+              '</span>',
+          )
+          .join('') +
+        '</div>'
+      : ''
+    rows +=
+      '<li class="invSlItem' +
+      (done ? ' dn' : ' open') +
+      (fill ? ' fill' : '') +
+      '" data-tier="' +
+      tier +
+      '" style="min-height:' +
+      taskH(sl.min) +
+      'px">' +
+      '<div class="invSlTime"><b>' +
+      esc(hm(sl.t0)) +
+      '</b><small>' +
+      esc(hm(sl.t1)) +
+      '</small></div>' +
+      '<div class="invSlBody">' +
+      '<div class="invSlTop"><span class="invTkM">' +
+      (done ? PX_CHECK : '·') +
+      '</span><b class="invSlName">' +
+      (it.ic ? esc(it.ic) + ' ' : '') +
+      esc(title(it)) +
+      '</b><span class="invSlDur">' +
+      esc(hmin(sl.min)) +
+      '</span></div>' +
+      (tag ? '<div class="invSlTag">' + esc(tag) + '</div>' : '') +
+      kidsHtml +
+      '</div></li>'
+  })
+
+  if (day?.bed && slots.length) {
+    const lastEnd = slots[slots.length - 1].t1
+    if (day.bed - lastEnd >= 5 * 60_000) rows += gapBlock(lastEnd, day.bed)
+    rows +=
+      '<li class="invCapRow bed"><span class="invCapDot"></span><b>☾ ' +
+      esc(tx('bedtime')) +
+      '</b><time>' +
+      esc(hm(day.bed)) +
+      '</time></li>'
+  }
+
+  const untimedHtml = untimed.length
+    ? '<div class="invSubLab">' +
+      esc(tx('Untimed')) +
+      ' (' +
+      untimed.length +
+      ')</div><ul class="invTasks other">' +
+      untimed
+        .map(it => {
+          const done = it.status === 'done'
+          const when = it.doneAbout ? tx(it.doneAbout) : ''
+          const plannedMin = it.m * (isRep(it) ? it.reps || 1 : 1)
+          return (
+            '<li class="invTask' +
+            (done ? ' dn' : ' drop') +
+            '"><span class="invTkM">' +
+            (done ? PX_CHECK : '·') +
+            '</span><span class="invTkN"><b>' +
+            (it.ic ? esc(it.ic) + ' ' : '') +
+            esc(title(it)) +
+            '</b></span><span class="invTkT"><b>' +
+            esc(hmin(plannedMin)) +
+            '</b>' +
+            (when ? '<small>' + esc(when) + '</small>' : '') +
+            '</span></li>'
+          )
+        })
+        .join('') +
+      '</ul>'
+    : ''
+
+  return (
+    '<div class="invColHead"><span>' +
+    esc(tx('Timeline')) +
+    '</span></div>' +
+    (rows
+      ? '<ol class="invScaleList" aria-label="' + esc(tx('Timeline')) + '">' + rows + '</ol>'
+      : '<p class="invQuietNote">' + esc(tx('No timed tasks')) + '</p>') +
+    untimedHtml
+  )
+}
+
+/** Render the right-column read-only Activity view tree using core/fitTree.ts bounds. */
+function renderActivityTreeHTML(
+  day: Day | undefined,
+  allItems: Item[],
+  slots: DaySlot[],
+  untimed: Item[],
+): string {
+  const ordered: { it: Item; min: number; t0?: number; t1?: number }[] = [
+    ...slots.map(s => ({ it: s.it, min: s.min, t0: s.t0, t1: s.t1 })),
+    ...untimed.map(it => ({ it, min: Math.max(1, itemDur(it)) })),
+  ]
+  if (!ordered.length) return ''
+
+  const heights = fitTree(
+    ordered.map(({ it, min }) => ({
+      min,
+      done: it.status === 'done',
+      fill: it.kind === 'fill' && !isFreeTime(it),
+      free: isFreeTime(it),
+    })),
+    560,
+  )
+
+  // Find index of last must-do for the floating done/ sign
+  let lastMustIdx = -1
+  ordered.forEach(({ it }, idx) => {
+    if (!isOptional(it, day?.blocks) && !isFreeTime(it)) lastMustIdx = idx
+  })
+  const doneTimeMs =
+    lastMustIdx >= 0
+      ? ordered[lastMustIdx].t1 || ordered[lastMustIdx].it.doneAt || 0
+      : Math.max(0, ...ordered.map(o => o.t1 || o.it.doneAt || 0))
+
+  const doneSign = (ms: number) =>
+    '<div class="invDoneFloat"><b class="doneMk">done<span class="sl">/</span></b>' +
+    (ms > 0 ? '<small>' + esc(hm(ms)) + '</small>' : '') +
+    '</div>'
+
+  let body = ''
+  if (day?.wokeAt) {
+    body +=
+      '<div class="invTreeCap"><i></i><b>' +
+      esc(tx('wake up')) +
+      '</b><small>' +
+      esc(hm(day.wokeAt)) +
+      '</small></div>'
+  }
+
+  ordered.forEach(({ it, min, t0, t1 }, idx) => {
+    const h = heights[idx]
+    if (isFreeTime(it)) {
+      const fh = Math.max(FREE_PX[0], Math.min(FREE_PX[1], h))
+      body +=
+        '<div class="invAtFree" style="min-height:' +
+        fh +
+        'px"><span>' +
+        esc(title(it)) +
+        (t0 && t1 ? ' · ' + esc(hm(t0)) + '–' + esc(hm(t1)) : ' · ' + esc(hmin(min))) +
+        '</span></div>'
+    } else {
+      const done = it.status === 'done'
+      const fill = it.kind === 'fill'
+      const side = it.side === 'L' || it.side === 'R' ? it.side : idx % 2 === 0 ? 'L' : 'R'
+      const tier = tierOf(it)
+      const kids = insideOf(it, allItems).filter(k => k.status !== 'dropped' && !k.draft)
+      const shownKids = kids.slice(0, 2)
+      const moreKids = kids.length - shownKids.length
+      const kidsHtml = kids.length
+        ? '<div class="invAtKids">' +
+          shownKids
+            .map(k => '<span class="invAtKid">' + (k.ic ? esc(k.ic) + ' ' : '') + esc(title(k)) + '</span>')
+            .join('') +
+          (moreKids > 0 ? '<span class="invAtKid more">+' + moreKids + '</span>' : '') +
+          '</div>'
+        : ''
+      const timeLabel = t0 ? hm(t0) : it.doneAt ? hm(it.doneAt) : it.doneAbout ? tx(it.doneAbout) : ''
+      body +=
+        '<div class="invAtRow ' +
+        side +
+        (done ? ' dn' : '') +
+        (fill ? ' fill' : '') +
+        '" data-tier="' +
+        tier +
+        '">' +
+        '<div class="invAtLeaf" style="min-height:' +
+        h +
+        'px">' +
+        '<div class="invAtMain">' +
+        '<span class="invAtName">' +
+        (it.ic ? '<i class="invAtIc">' + esc(it.ic) + '</i>' : '') +
+        '<b>' +
+        esc(title(it)) +
+        '</b></span>' +
+        '<span class="invAtTime">' +
+        (timeLabel ? '<b>' + esc(timeLabel) + '</b>' : '') +
+        '<small>' +
+        esc(hmin(min)) +
+        '</small></span>' +
+        (done ? '<span class="invAtChk" aria-hidden="true">' + PX_CHECK + '</span>' : '') +
+        '</div>' +
+        kidsHtml +
+        '</div>' +
+        '<span class="invAtBr" aria-hidden="true"></span>' +
+        '<span class="invAtNode" aria-hidden="true"></span>' +
+        '</div>'
+    }
+    if (idx === lastMustIdx) body += doneSign(doneTimeMs)
+  })
+
+  if (lastMustIdx < 0 && ordered.length) body += doneSign(doneTimeMs)
+
+  if (day?.bed) {
+    body +=
+      '<div class="invTreeCap bed"><i></i><b>☾ ' +
+      esc(tx('bedtime')) +
+      '</b><small>' +
+      esc(hm(day.bed)) +
+      '</small></div>'
+  }
+
+  return (
+    '<div class="invColHead"><span>' +
+    esc(tx('Activity')) +
+    '</span></div>' +
+    '<div class="invActTree" aria-label="' +
+    esc(tx('Activity')) +
+    '"><i class="invAtTrunk" aria-hidden="true"></i>' +
+    body +
+    '</div>'
+  )
+}
+
 /** Render the clear inline read-only view of one day inside #inventory (slides in from right). */
 function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[], trophy?: DayTrophy) {
   if (!el) return
@@ -242,51 +592,11 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[], 
   }
   const rt = day ? realTime(day) : { total: 0, byItem: new Map<string, number>() }
   const items = (day?.items || []).filter(i => !i.draft)
-  const doneItems = items.filter(i => i.status === 'done')
-  const openItems = items.filter(i => i.status !== 'done')
   const facts = quickFacts(day, evs)
   const noteText = day?.wrap?.tidy || day?.wrap?.raw || day?.wrap?.note || ''
   const counted = countedFacts(day)
-
-  const rowHTML = (it: Item) => {
-    const s = sessByItem.get(it.id)
-    const realMin = s ? Math.round(s.minutes) : rt.byItem.get(it.id)
-    const plannedMin = it.m * (isRep(it) ? it.reps || 1 : 1)
-    const tag = tagOf(S.set.tags, it)?.t
-    const host = it.parent && day?.items.find(i => i.id === it.parent),
-      when = host
-        ? ''
-        : s
-          ? hm(s.start) + '–' + hm(s.end)
-          : it.doneAbout
-            ? tx(it.doneAbout)
-            : it.doneAt
-              ? hm(it.doneAt)
-              : ''
-    const dur = host
-      ? tx('during {name}', { name: title(host) })
-      : realMin !== undefined && realMin > 0
-        ? hmin(realMin)
-        : it.status === 'done'
-          ? tx('not timed')
-          : hmin(plannedMin)
-    return (
-      '<li class="invTask' +
-      (it.status === 'done' ? ' dn' : ' drop') +
-      '"><span class="invTkM">' +
-      (it.status === 'done' ? PX_CHECK : '·') +
-      '</span><span class="invTkN"><b>' +
-      (it.ic ? esc(it.ic) + ' ' : '') +
-      esc(title(it)) +
-      '</b>' +
-      (tag ? '<small>' + esc(tag) + '</small>' : '') +
-      '</span><span class="invTkT"><b>' +
-      esc(dur) +
-      '</b>' +
-      (when ? '<small>' + esc(when) + '</small>' : '') +
-      '</span></li>'
-    )
-  }
+  const { slots, untimed } = dayTimelineSlots(day, items, sessByItem, rt.byItem)
+  const hasAny = slots.length > 0 || untimed.length > 0
 
   el.innerHTML =
     '<div class="invRoSheet invSubPane">' +
@@ -305,26 +615,18 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[], 
     (facts.length
       ? '<div class="invFacts">' + facts.map(f => '<span>' + esc(f) + '</span>').join('') + '</div>'
       : '') +
-    (doneItems.length
-      ? '<div class="invSubLab">' +
-        esc(tx('Done')) +
-        ' (' +
-        doneItems.length +
-        ')</div><ul class="invTasks">' +
-        doneItems.map(rowHTML).join('') +
-        '</ul>'
-      : '') +
-    (openItems.length
-      ? '<div class="invSubLab">' +
-        esc(tx('Not done')) +
-        ' (' +
-        openItems.length +
-        ')</div><ul class="invTasks other">' +
-        openItems.map(rowHTML).join('') +
-        '</ul>'
-      : '') +
-    (!doneItems.length && !openItems.length ? emptyHTML('day', tx('Nothing recorded')) : '') +
-    (noteText ? '<p class="invNote">' + esc(noteText) + '</p>' : '') +
+    (hasAny
+      ? '<div class="invDaySplit">' +
+        '<div class="invDayList">' +
+        renderScaleListHTML(day, items, slots, untimed) +
+        (noteText ? '<p class="invNote">' + esc(noteText) + '</p>' : '') +
+        '</div>' +
+        '<div class="invDayTree">' +
+        renderActivityTreeHTML(day, items, slots, untimed) +
+        '</div>' +
+        '</div>'
+      : emptyHTML('day', tx('Nothing recorded')) +
+        (noteText ? '<p class="invNote">' + esc(noteText) + '</p>' : '')) +
     '<div class="invRoFoot">' +
     '<button type="button" class="invEditBtn" id="invRoEdit">' +
     esc(tx('Open in Edit')) +
@@ -686,6 +988,7 @@ export function renderInventory() {
   slideTarget = null
   slideDir = 0
   el.classList.toggle('sub', subView !== 'cal')
+  el.classList.toggle('invDayView', subView === 'day')
   if (subView !== 'cal') {
     if (subView === 'day')
       renderDayReadOnly(selectedDate, selDay, selEvs, trophies(map.values(), DATE).get(selectedDate))

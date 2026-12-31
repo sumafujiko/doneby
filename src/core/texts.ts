@@ -2994,6 +2994,11 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '{t}に起床。{names}：時刻を過ぎたので、順番が来たら始めます。',
     'Wach seit {t}. {names}: Die Zeit ist vorbei, also kommt es, wenn es an der Reihe ist.',
   ],
+  // History one-day view
+  Timeline: ['タイムライン', 'Zeitleiste'],
+  Untimed: ['時刻なし', 'Ohne Zeit'],
+  'gap · {t}': ['空き · {t}', 'Lücke · {t}'],
+  'No timed tasks': ['時刻の記録がありません', 'Keine Aufgaben mit Zeit'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */
