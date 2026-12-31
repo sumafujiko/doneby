@@ -14,6 +14,7 @@ title:
 - Opening a day in History now shows a to-scale timeline with gaps alongside its Activity tree.
 - Added What's new and an everyday Help FAQ inside Settings.
 - Added an empty quick-log area under the Focus panel for upcoming trackers.
+- Designed bundle leaves for tasks done inside another activity: small square-pixel blocks inside the outer frame, +N folding for 3+ items, icon folding on phones, calm finished bundles with no second row of ticks, and distinct drag states (.dropInside opens the leaf; .dropBetween opens a gap in the trunk).
 
 ### Better
 - The Focus panel now floats centred beside the tree on desktop with less text, a play/pause symbol, and compact icon buttons.
@@ -32,6 +33,7 @@ title:
 - 記録から1日を開くと、空き時間も含めた実寸タイムラインとアクティビティツリーを並べて見られるようになりました。
 - 設定に「新着情報」と日常の疑問に答える「ヘルプ」を追加しました。
 - 集中パネルの下に、今後のクイック記録用スペースを用意しました。
+- 他の予定の中で行うタスク（バンドル）の葉をデザインしました。外側の枠の中に小さなドットブロックが並び、3件以上は +N にまとまり、スマホではアイコン表示に折り畳めます。完了済みは静かに保ち、中に入れる（.dropInside）と前後に入れる（.dropBetween）のドラッグ表示もはっきり分けました。
 
 ### Better
 - PCの集中パネルがツリーの横で上下中央に浮かぶようになり、不要な文字を減らして再生/一時停止マークと小さなアイコンボタンにしました。
@@ -50,6 +52,7 @@ title:
 - Beim Öffnen eines Tages im Verlauf erscheinen jetzt eine maßstabsgetreue Zeitleiste mit Lücken und der Aktivitätsbaum nebeneinander.
 - „Was ist neu“ und eine kurze Alltags-Hilfe in den Einstellungen hinzugefügt.
 - Leerer Schnell-Log-Bereich unter dem Fokus-Feld für kommende Tracker ergänzt.
+- Bündel-Blätter für Aufgaben innerhalb einer anderen Aktivität gestaltet: kleine Quadratpixel-Blöcke im äußeren Rahmen, +N-Faltung ab 3 Einträgen, Symbol-Faltung am Handy, ruhige erledigte Bündel ohne zweite Hakenreihe sowie klar getrennte Zieh-Zustände (.dropInside öffnet das Blatt, .dropBetween öffnet eine Lücke im Stamm).
 
 ### Better
 - Das Fokus-Feld schwebt am PC mittig neben dem Baum, mit weniger Text, Play/Pause-Symbol und kleinen Symbolknöpfen.
