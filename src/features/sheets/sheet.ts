@@ -56,7 +56,7 @@ import { openModule } from '../modules/modules'
 import { isModuleId } from '../../core/format'
 import { typeOf } from '../../core/taskType'
 import { t, tx } from '../settings/lang'
-import { buttonSays } from './tile'
+import { buttonSays, pickTiles, prioArt, sizeArt, tile, tileInfo } from './tile'
 import { RARITY_IDS, rarityDef, type RarityId } from '../../core/themes'
 import { leafRarity, setPrio } from '../themes/rarity'
 
@@ -298,8 +298,9 @@ const inner = (it: Item) => isInside(it, D().items)
 
 function durHTML(it: Item, stH: string, rsH: string) {
   const isR = isRep(it)
+  const curSize = it.w === 'minor' ? 'small' : it.w === 'mid' ? 'medium' : it.w === 'xl' ? 'anchor' : 'big'
   return (
-    '<h4 class="hdDone">' +
+    '<div class="durSheet"><h4 class="hdDone">' +
     tx('Edit') +
     '<button type="button" class="p" id="cxTop">' +
     tx('Done') +
@@ -325,16 +326,23 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '<div class="lab">' +
     tx('size') +
     '</div>' +
-    chipRow(
+    pickTiles(
       'eW',
-      ['small', 'medium', 'big', 'anchor'],
-      it.w === 'minor' ? 'small' : it.w === 'mid' ? 'medium' : it.w === 'xl' ? 'anchor' : 'big',
-      v => tx(v === 'anchor' ? 'extra big' : String(v)),
+      (['small', 'medium', 'big', 'anchor'] as const).map(v => [
+        v,
+        tx(v === 'anchor' ? 'extra big' : v),
+        sizeArt(v),
+      ]),
+      curSize,
     ) +
     '<div class="lab">' +
     tx('priority') +
     '</div>' +
-    chipRow('eS', RARITY_IDS, leafRarity(it), v => tx(rarityDef(v as RarityId).hint)) +
+    pickTiles(
+      'eS',
+      RARITY_IDS.map(v => [v, tx(rarityDef(v).hint), prioArt(v)]),
+      leafRarity(it),
+    ) +
     '<div id="stp">' +
     stH +
     '</div><div id="eUs"></div>' +
@@ -370,15 +378,15 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '<div class="opts"><button class="p" id="cx">' +
     tx('Done') +
     '</button>' +
-    '<button id="eEditMod">' +
-    tx('Edit activity') +
-    infoIcon(tx('links, details to track, default length & size')) +
-    '</button><button id="eMod">' +
-    tx('Save as an activity') +
-    infoIcon(tx('save this task’s size & length as the template')) +
-    '</button><button id="eDel">' +
-    tx('Remove from {day}', { day: tx(dayWord()) }) +
-    '</button></div>'
+    tileInfo('eEditMod', 'acts', tx('Edit activity'), tx('links, details to track, default length & size')) +
+    tileInfo(
+      'eMod',
+      'saved',
+      tx('Save as an activity'),
+      tx('save this task’s size & length as the template'),
+    ) +
+    tile('eDel', 'bin', tx('Remove from {day}', { day: tx(dayWord()) })) +
+    '</div></div>'
   )
 }
 
@@ -398,13 +406,7 @@ function saveItemAsModule(it: Item) {
     }),
   ])
   saveSet()
-  $('eMod').innerHTML =
-    tx('Saved to your activities') +
-    ' ' +
-    PX_CHECK +
-    '<small>' +
-    tx('it is in Add → Create your own, and in exports') +
-    '</small>'
+  buttonSays($('eMod'), tx('Saved to your activities') + ' ' + PX_CHECK)
 }
 
 function bindDurControls(it: Item, sv: () => void) {

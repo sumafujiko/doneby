@@ -37,6 +37,7 @@ import { tx } from '../settings/lang'
 import { leafRarity, prioSays } from '../themes/rarity'
 import { addTemplate, openAdd } from '../sheets/add'
 import { box, closeSheet, openDur, openGap, openSheet, shake, sheet } from '../sheets/sheet'
+import { pickTiles, prioArt, sizeArt } from '../sheets/tile'
 import { finishRead, markDone, repDone, undo } from '../spine/actions'
 import { showNote } from '../spine/rowfx'
 import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
@@ -192,11 +193,10 @@ const rarChips = (it: Item) =>
   ' <small id="pleRarWhat">' +
   esc(rarSays(it)) +
   '</small></div>' +
-  chips(
+  pickTiles(
     'pleRar',
-    RARITIES.map(r => r.id),
+    RARITIES.map(r => [r.id, tx(rarityDef(r.id).hint), prioArt(r.id)]),
     leafRarity(it),
-    (v: RarityId) => tx(rarityDef(v).hint),
   )
 const bindRar = (e: HTMLElement, it: Item, done: () => void) =>
   e.querySelectorAll<HTMLButtonElement>('#pleRar button').forEach(
@@ -244,11 +244,10 @@ function drawDone(e: HTMLElement, it: Item) {
     '<div class="ple-l">' +
     tx('size') +
     '</div>' +
-    chips(
+    pickTiles(
       'pleW',
-      SIZES.map(s => s[0]),
+      SIZES.map(([v, l]) => [v, tx(l), sizeArt(v)]),
       it.w,
-      (v: Size) => tx(SIZES.find(s => s[0] === v)![1]),
     ) +
     rarChips(it) +
     '<p class="ple-why" id="pleWhy" role="status"></p>'
@@ -376,11 +375,10 @@ function draw() {
     ' <small>' +
     tx('scroll to change') +
     '</small></div>' +
-    chips(
+    pickTiles(
       'pleW',
-      SIZES.map(s => s[0]),
+      SIZES.map(([v, l]) => [v, tx(l), sizeArt(v)]),
       it.w,
-      (v: Size) => tx(SIZES.find(s => s[0] === v)![1]),
     ) +
     '<div class="ple-l">' +
     tx('part of the day') +

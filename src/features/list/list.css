@@ -585,11 +585,19 @@
     min-height: 58px;
     font-size: 17px;
   }
+  .lsSheet {
+    text-align: left;
+  }
   .lsSheet .ple {
     margin: 0;
     padding: 0;
     border: 0;
     gap: 12px;
+  }
+  .lsSheet .picks button {
+    min-height: 66px;
+    gap: 7px;
+    padding: 8px 4px;
   }
   .ple {
     margin: 10px 16px auto;
@@ -612,13 +620,13 @@
     font-weight: 400;
   }
   .ple input {
-    min-height: 32px;
-    padding: 0 8px;
+    min-height: 46px;
+    padding: 0 12px;
     border: 1px solid var(--line);
-    background: none;
+    background: var(--bg);
     color: var(--ink);
     font:
-      500 14px 'Space Grotesk',
+      500 16px 'Space Grotesk',
       sans-serif;
   }
   .ple input:focus {
@@ -628,19 +636,19 @@
   .ple-m {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
   }
   .ple-m input {
-    width: 80px;
+    width: 88px;
   }
   .ple-c {
     flex-wrap: wrap;
-    gap: 3px;
+    gap: 6px;
   }
   .ple-c button {
-    min-height: 26px;
-    padding: 0 7px;
-    font-size: 11px;
+    min-height: 42px;
+    padding: 0 12px;
+    font-size: 13px;
   }
   .ple-c.off {
     opacity: 0.4;
@@ -827,12 +835,13 @@
   }
   .ple-b button {
     flex: 1;
-    min-height: 32px;
+    min-height: 46px;
+    padding: 0 10px;
     border: 1px solid var(--line);
-    background: none;
-    color: var(--mut);
+    background: var(--sf);
+    color: var(--ink);
     font:
-      700 11px 'Space Mono',
+      700 12px 'Space Mono',
       monospace;
   }
   .ple-b button:hover,

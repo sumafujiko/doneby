@@ -119,6 +119,16 @@ export const pickTiles = <T extends string | number>(
 export const minutesArt = (m: number) => ({
   html: '<i class="tlMin" style="--m:' + m + '"></i>',
 })
+/** Task size as a picture: a pixel leaf box scaled to small / medium / big / extra big. */
+export const sizeArt = (w: 'minor' | 'mid' | 'major' | 'xl' | 'small' | 'medium' | 'big' | 'anchor') => {
+  const k =
+    w === 'small' ? 'minor' : w === 'medium' ? 'mid' : w === 'big' ? 'major' : w === 'anchor' ? 'xl' : w
+  return { html: '<i class="tlSize tlSize-' + k + '"></i>' }
+}
+/** Priority colour as a crisp square swatch. */
+export const prioArt = (tier: string) => ({
+  html: '<i class="tlSwatch" data-tier="' + esc(tier) + '"></i>',
+})
 /** A letter as a picture. */
 export const letterArt = (s: string) => ({ html: '<i class="tlLetter">' + esc(s) + '</i>' })
 

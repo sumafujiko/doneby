@@ -28,6 +28,7 @@ import { openModule, openModules } from '../modules/modules'
 import { openPlans } from '../plans/plans'
 import { closePopover, openPopover, visibleAnchor } from './popover'
 import { bindPressGroup, chipRow, closeSheet, sheet, stepper } from './sheet'
+import { pickTiles, sizeArt, tile } from './tile'
 import { t as label, tx } from '../settings/lang'
 
 const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'extra big' }
@@ -291,8 +292,6 @@ function typedLength(text: string): CardTpl {
 }
 
 function addSheetHTML(pool: CardTpl[], gen: CardTpl[], yours: CardTpl[], onDay: Set<string>) {
-  const opt = (id: string, name: string, small: string) =>
-    '<button type="button" id="' + id + '">' + name + '<small>' + small + '</small></button>'
   return (
     '<form class="adQ" id="adQ" novalidate><label for="cT">' +
     esc(tx('What do you want to do?')) +
@@ -310,7 +309,11 @@ function addSheetHTML(pool: CardTpl[], gen: CardTpl[], yours: CardTpl[], onDay: 
     ' <input id="cM" type="number" inputmode="numeric" min="1" step="5" value="30"></label><div class="lab">' +
     esc(tx('size')) +
     '</div>' +
-    chipRow('aW', SIZES, 'mid', v => tx(SIZE_LAB[v as Size])) +
+    pickTiles(
+      'aW',
+      SIZES.map(v => [v, tx(SIZE_LAB[v]), sizeArt(v)]),
+      'mid',
+    ) +
     '<p class="hint" id="aWh">' +
     esc(tx(SIZE_HINT.mid)) +
     '</p></div></details><button type="submit" class="p" id="cA">' +
@@ -318,14 +321,20 @@ function addSheetHTML(pool: CardTpl[], gen: CardTpl[], yours: CardTpl[], onDay: 
     '</button></div></form><div id="aLibList">' +
     buildLibraryListHTML(pool, gen, yours, onDay, '') +
     '</div><div class="opts">' +
-    opt(
+    tile(
       'cGrp',
-      '◫ ' + tx('Drop a group or saved plan'),
+      'saved',
+      tx('Drop a group or saved plan'),
       tx('e.g. Morning routine, Focus block, or your saved plans'),
     ) +
-    opt('cNewMod', tx('+ New activity'), tx('set icon, length, sets, details to track & quick links')) +
-    opt('cAllMods', tx('Edit all activities'), tx('built-in and yours, export or import')) +
-    opt('cImp', tx('Paste my plan'), tx('when your AI has given you one')) +
+    tile(
+      'cNewMod',
+      'pencil',
+      tx('+ New activity'),
+      tx('set icon, length, sets, details to track & quick links'),
+    ) +
+    tile('cAllMods', 'acts', tx('Edit all activities'), tx('built-in and yours, export or import')) +
+    tile('cImp', 'robot', tx('Paste my plan'), tx('when your AI has given you one')) +
     '<button type="button" id="cx">' +
     tx('Cancel') +
     '</button></div>'
@@ -387,7 +396,11 @@ function renderTileDetails(
     '</div><div class="lab">' +
     tx('size') +
     '</div>' +
-    chipRow('tdW', needsReps(t) ? SIZES.slice(1) : SIZES, w, v => tx(SIZE_LAB[v as Size])) +
+    pickTiles(
+      'tdW',
+      (needsReps(t) ? SIZES.slice(1) : SIZES).map(v => [v, tx(SIZE_LAB[v]), sizeArt(v)]),
+      w,
+    ) +
     '<p class="hint">' +
     tx(SIZE_HINT[w]) +
     '</p><div class="tdBtns"><button type="button" class="p" id="tdA">' +
