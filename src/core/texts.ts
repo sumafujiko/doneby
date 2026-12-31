@@ -2733,6 +2733,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Your first task': ['最初のタスク', 'Deine erste Aufgabe'],
   'What do you want to do first?': ['まず何をしますか？', 'Was möchtest du zuerst tun?'],
   'or write your own': ['または自分で書く', 'oder schreib es selbst'],
+  Next: ['次へ', 'Weiter'],
   Cooking: ['料理', 'Kochen'],
   'Step {n} of {m}': ['ステップ {n}/{m}', 'Schritt {n} von {m}'],
   'Your time is running. Press Done when you’re finished.': [
