@@ -24,7 +24,6 @@ import { completedFlipSide } from '../../core/timeline'
 import { esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { flipTo, type AnimEl } from '../../fx/text'
-import { bindSwipe } from '../now/swipeDone'
 import { openOnboarding } from './onboarding'
 import { t, tx } from '../settings/lang'
 
@@ -128,7 +127,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     t('wakeUp') +
     '</b><small id="ldStart"></small></div>' +
     '<div class="ld-list" id="ldTree" role="list" aria-label="' +
-    tx('Example day: swipe a task to finish it') +
+    tx('Example day: tap a task to finish it') +
     '"></div>' +
     '<div class="ld-allDone" id="ldAllDone" hidden role="status">' +
     '<span class="ld-adChk" aria-hidden="true">' +
@@ -144,7 +143,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     '<div class="cap capE" aria-hidden="true"><i></i><b>done/</b><small id="ldEnd"></small></div>' +
     '</div>' +
     '<p class="ld-hint" aria-hidden="true"><span>' +
-    tx('swipe a task → it’s done') +
+    tx('tap a task → it’s done') +
     '</span><span>↺ ' +
     tx('start again') +
     '</span></p>' +
@@ -245,29 +244,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
           '<span class="tick" aria-hidden="true">' +
           PX_CHECK +
           '</span>' +
-          '<span class="ld-how" aria-hidden="true">' +
-          t('swipeCue') +
-          ' →</span>' +
           '</div>'
-        const own = row,
-          leafEl = row.querySelector<HTMLElement>('.it')!,
-          find = () => demo.tasks.find(t => t.id === task.id)
-        bindSwipe(leafEl, own, {
-          list: () => treeEl,
-          can: () => !find()?.done,
-          completes: () => true,
-          target: from => completedFlipSide(from),
-          setSide: side => {
-            demo = { ...demo, tasks: demo.tasks.map(t => (t.id === task.id ? { ...t, side } : t)) }
-          },
-          commit: () => {
-            swipedAt = Date.now()
-            return () => {
-              swipedAt = Date.now()
-              flipDone(task.id, leafEl)
-            }
-          },
-        })
       }
       row.className = [
         'row',
@@ -289,7 +266,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
           ', ' +
           (task.done ? tx('done') : isCur ? tx('now') : tx('starts {t}', { t: tp.startLabel })) +
           '. ' +
-          tx(task.done ? 'Tap or press Space to take it back.' : 'Swipe or press Space to finish it.'),
+          tx(task.done ? 'Tap or press Space to take it back.' : 'Tap or press Space to finish it.'),
       )
       card.setAttribute('aria-pressed', String(task.done))
 
@@ -345,17 +322,11 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     card.style.setProperty('--my', Math.round(e.clientY - r.top) + 'px')
   })
 
-  // A tap never finishes a leaf, as in the app: it shows how to swipe. A tap on a finished one takes it back.
-  let swipedAt = 0
+  // A tap finishes a leaf, a tap on a finished one takes it back.
   treeEl.addEventListener('click', e => {
     const card = (e.target as HTMLElement).closest<HTMLElement>('.it'),
       row = card?.closest<HTMLElement>('.row')
-    if (!card || !row || row.dataset.turning || Date.now() - swipedAt < 500) return
-    if (row.classList.contains('done')) return flipDone(row.dataset.id!, card)
-    card.classList.remove('ld-nudge')
-    void card.offsetWidth
-    card.classList.add('ld-nudge')
-    setTimeout(() => card.classList.remove('ld-nudge'), 1300)
+    if (card && row) flipDone(row.dataset.id!, card)
   })
 
   // Keyboard support: Space/Enter toggles done, ↑/↓ navigates leaves, +/− adjusts unticked length

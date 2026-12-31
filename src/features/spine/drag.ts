@@ -12,13 +12,14 @@ import { render } from '../render'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { nope, resetToTodo, stopTimer } from './actions'
 import { ease, quick } from './motion'
-import { rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
+import { isWide, rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
 import { dust } from './rowfx'
 import { saidUndo } from '../details/details'
 import { dropWords, insideWords, restOn } from '../details/dropInto'
 import { chimeBond } from '../../fx/sound'
 import { timeAt } from './scale'
 import { joinOn, snapOff } from './snap'
+import { commitSide } from './swipe'
 import { tx } from '../settings/lang'
 
 /** Create the open-socket ghost slot where the dragged leaf will land. */
@@ -290,6 +291,9 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   const words = dropWords(),
     fits = !wasDone && !document.body.classList.contains('play')
   ghost.classList.add('dropBetween')
+  // held over the other half of the tree: it lands on that side
+  let side = side0
+  const crosses = isWide() && !wasDone
   const tell = () => {
     const into = bond.get(),
       b = lifted.getBoundingClientRect()
@@ -392,6 +396,20 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
             })
         })
     }
+    if (crosses) {
+      const lb = list.getBoundingClientRect(),
+        off = ev.clientX - (lb.left + lb.width / 2),
+        to = off < -24 ? 'L' : off > 24 ? 'R' : side
+      if (to !== side) {
+        for (const x of [r, ghost]) {
+          x.classList.remove(side)
+          x.classList.add(to)
+        }
+        side = to
+        moved = true
+        vibrate(8)
+      }
+    }
     if (moved) showTime(ev.clientY)
     tell()
     autoScroll(ev.clientY)
@@ -448,6 +466,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     const fin = () => {
       S.dragging = false
       if (!changed) return render()
+      if (it && side !== side0) commitSide(it, side)
       if (wasDone && moved && it) return showUntickSheet(it, ids)
       commit(ids)
     }

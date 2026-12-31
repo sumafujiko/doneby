@@ -770,8 +770,9 @@ export function rowHTML(
         '">' +
         len +
         '</span></div>') +
-    // ticking is a play action (the NOW card); the plan only shows a tick to undo, unless developer ticks are on
-    ((done || dev) && !pastDay
+    // ticking is a play action: an open leaf has an empty box there. The plan only shows a tick to take back, unless
+    // developer ticks are on
+    ((done || dev || (play && it.status === 'todo' && !it.draft && !isFreeTime(it))) && !pastDay
       ? '<button class="tick" aria-label="' +
         tx(
           done

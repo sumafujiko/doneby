@@ -40,7 +40,7 @@ import { hm, hmin, pad } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { unlockAudio } from '../../fx/sound'
 import { PX_CHECK } from '../../fx/icons'
-import { dismissRest, markDone, repDone, stopRest, toggleTimer } from '../spine/actions'
+import { dismissRest, stopRest, toggleTimer } from '../spine/actions'
 import { repsDoneOf } from '../../core/reps'
 import { checksDone, hasChecks, toggleCheck } from '../../core/checklist'
 import { autoTimer, render } from '../render'
@@ -77,8 +77,7 @@ import { openTalk } from '../io/talk'
 import { openReset } from '../settings/settings'
 import { openReview } from '../edit/review'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
-import { bindNowSwipe, swipeHintSeen } from './swipeDone'
-import { showPlayDoneUndo, snapshotForUndo, tickStep } from './undoDone'
+import { finishWithUndo, tickStep } from './undoDone'
 import { emptyHTML } from '../../fx/empty'
 import { companionSVG, effectiveCompanionId, type CompanionMood } from '../../core/companions'
 import { currentXP, isUnlockAll } from '../xp/xp'
@@ -457,7 +456,6 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     curLang() +
     '|' +
     activeCompanion() +
-    (swipeHintSeen() ? '|sh1' : '|sh0') +
     (full() ? '|open' : '|mini')
   )
 }
@@ -800,12 +798,7 @@ function renderMiniNow(
     rn = rounds(c).n,
     cnt = isCnt ? counterOf(c) : null,
     play = isPlay()
-  const finish = () => {
-    const snap = snapshotForUndo(c)
-    if (isR) repDone(c)
-    else markDone(c)
-    showPlayDoneUndo(c, snap)
-  }
+  const finish = () => finishWithUndo(c)
 
   if (play) {
     const over = own && !countsUp(c) && rem <= 0
@@ -891,9 +884,6 @@ function renderMiniNow(
       actionsHTML +
       focusOpenRow(c) +
       focusSubRowHTML() +
-      (swipeHintSeen()
-        ? ''
-        : '<div class="swipeHint" aria-hidden="true">← ' + esc(tx('Swipe task to finish')) + ' →</div>') +
       '</div>'
 
     $('done').onclick = finish
@@ -916,7 +906,6 @@ function renderMiniNow(
     const c5 = document.getElementById('nowCnt5')
     if (c1) c1.onclick = () => stepCnt(1)
     if (c5) c5.onclick = () => stepCnt(5)
-    bindNowSwipe(q('.nowc', el), c, finish)
     return
   }
 
@@ -1175,17 +1164,11 @@ function renderFullNow(
         '</button></div>'
       : '') +
     '</div>'
-  const finish = () => {
-    const snap = snapshotForUndo(c)
-    if (isR) repDone(c)
-    else markDone(c)
-    showPlayDoneUndo(c, snap)
-  }
+  const finish = () => finishWithUndo(c)
   $('done').onclick = finish
   bindKit(el, c)
   bindOpen(el, () => beginNow(c))
   bindInside(el)
-  if (isPlay()) bindNowSwipe(q('.nowc', el), c, finish)
   el.querySelectorAll<HTMLButtonElement>('.ncntBtns button').forEach(b => {
     b.onclick = () => {
       const res = addCount(c, Number(b.dataset.cd || 0))

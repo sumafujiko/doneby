@@ -796,9 +796,7 @@ export function openLeaf(it: Item) {
     (!done && !past
       ? '<button class="p" id="lfD">' +
         (isR ? tx('Set {n} of {m} done', { n: repsDoneOf(it) + 1, m: it.reps! }) : tx('Mark as done')) +
-        '<small>' +
-        tx('or swipe the task sideways') +
-        '</small></button><button id="lfE">' +
+        '</button><button id="lfE">' +
         tx('Change this task') +
         '</button>'
       : '') +

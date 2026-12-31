@@ -167,11 +167,6 @@
     #list .row.sizing > .it > .rsz {
       opacity: 1;
     }
-
-    /* Swipe-to-finish hint is a touch gesture: hide on mouse/trackpad desktop */
-    body.play .swipeHint {
-      display: none;
-    }
   }
 
   /* Calm secondary buttons in Play Focus so timer + primary action hold the eye */

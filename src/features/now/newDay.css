@@ -53,7 +53,7 @@
     background: var(--acc);
     color: var(--on-acc, #fff);
   }
-  body.focusFit:has(#dayBar.asks) :is(.dirNext, .swipeHint) {
+  body.focusFit:has(#dayBar.asks) .dirNext {
     display: none;
   }
   /* beside the tree: over the card and the tree, which move one row down */

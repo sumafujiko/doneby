@@ -111,7 +111,7 @@ const spineX = () => {
 }
 
 /** Save a manual Edit-mode side flip; if auto-side was locking sides, pin existing leaves and return to 'alt'. */
-function commitSide(it: Item, to: 'L' | 'R') {
+export function commitSide(it: Item, to: 'L' | 'R') {
   const prevAuto = autoSideId(S.set.autoSide)
   if (prevAuto !== 'alt') {
     const vis = topLevel(D().items).filter(i => i.status !== 'dropped')

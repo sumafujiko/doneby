@@ -43,7 +43,6 @@ import { isFreeTime } from '../../core/freetime'
 import { repsDoneOf } from '../../core/reps'
 import { countOf, isOpenCounter, typeOf } from '../../core/taskType'
 import { effectiveBreakMinutes } from '../../core/breaks'
-import { bindNowSwipe, swipeHintSeen } from '../now/swipeDone'
 import { summarizeCompletedDay } from '../now/playStates'
 import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
 import { openGap, openLeaf } from '../sheets/sheet'
@@ -128,7 +127,6 @@ export function renderPlist() {
     const dn = it.status === 'done',
       isNow = today && !rest && !!d.startedAt && c?.id === it.id,
       isFree = !dn && isFreeTime(it),
-      canSwipe = playList && !dn && !isFree,
       name = title(it),
       at = dn ? it.doneAt : (it.at ?? p.map[it.id]),
       soft = !dn && !it.at && it.around ? '~' : '',
@@ -283,7 +281,6 @@ export function renderPlist() {
       (dn ? ' dn' : '') +
       (isNow ? ' cur' : '') +
       (isNext ? ' lsNext' : '') +
-      (canSwipe ? ' lsSwipe' : '') +
       (cut ? ' lsCut' : '') +
       (rest ? ' lsRest' : '') +
       (!dn && typeof it.at === 'number' ? ' fx' : '') +
@@ -340,10 +337,6 @@ export function renderPlist() {
     if (!doneItems.length) playDoneOpen = false
     const nextIt = !allDone ? (c && c.status !== 'done' && !isFreeTime(c) ? c : openReal[0]) : undefined
     const playOpen = nextIt ? [nextIt, ...openItems.filter(i => i.id !== nextIt.id)] : openItems
-    const showSwipeHint = !allDone && !swipeHintSeen() && openReal.length > 0
-    const hintRow = showSwipeHint
-      ? '<li class="lsHint swipeHint" aria-hidden="true">← ' + esc(tx('Swipe task to finish')) + ' →</li>'
-      : ''
     const finishedCard = allDone
       ? (() => {
           const sum = summarizeCompletedDay({
@@ -403,9 +396,8 @@ export function renderPlist() {
         (playDoneOpen ? doneItems.map((it, ix) => row(it, ix, doneItems, false)).join('') : '')
       : ''
     h =
-      hintRow +
-      (finishedCard + openHTML + doneFold ||
-        '<li class="lsNone">' + emptyHTML('tree', tx('Nothing planned')) + '</li>')
+      finishedCard + openHTML + doneFold ||
+      '<li class="lsNone">' + emptyHTML('tree', tx('Nothing planned')) + '</li>'
   } else {
     h =
       vis.map((it, ix) => row(it, ix, vis, false)).join('') ||
@@ -540,10 +532,7 @@ export function renderPlist() {
       }
 
       if (pastDay || it.status === 'done') return
-      if (isPlay() && today && !isFreeTime(it)) {
-        bindNowSwipe(li, it, () => tick(it, li))
-        return
-      }
+      if (isPlay() && today && !isFreeTime(it)) return
       if (b) {
         b.onkeydown = e => {
           if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return

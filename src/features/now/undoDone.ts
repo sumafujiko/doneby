@@ -10,7 +10,7 @@ import { askOverrun, overrunOf } from './overrun'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
 import { render } from '../render'
-import { markDone, noTick, stopRest, stopTimer } from '../spine/actions'
+import { markDone, noTick, repDone, stopRest, stopTimer } from '../spine/actions'
 import { showUndoToast } from '../spine/rowfx'
 import { tx } from '../settings/lang'
 
@@ -65,6 +65,14 @@ export function tickStep(it: Item, idx: number) {
   save()
   render()
   return res
+}
+
+/** A tap on Done or on a task's box: the task, or one of its sets, is done, with Undo. */
+export function finishWithUndo(it: Item) {
+  const snap = snapshotForUndo(it)
+  if (isRep(it)) repDone(it)
+  else markDone(it)
+  showPlayDoneUndo(it, snap)
 }
 
 /** Show a 5-second Undo toast when a card finishes in Play mode (`always`: while planning too). */

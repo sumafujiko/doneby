@@ -318,16 +318,18 @@ function ghost(name: string | null, dx = 0, dy = 0) {
   g.style.transform = dy ? '' : `translateX(${dx + (dx < 0 ? innerWidth : -innerWidth)}px)`
 }
 
-/** Things that use a sideways finger themselves. */
+/**
+ * A sideways finger changes the page wherever it starts, tasks included. Only what is itself moved sideways keeps it:
+ * sliders, a grip (on a tablet), what lies over the page, and rows that scroll sideways (below).
+ */
 const OWN =
-  '.it, .nowc, .lsSwipe, .ringbox, .sheet, .tpop, .pop, .bub, .dayNavBanner, .undoToast, [data-noswipe], .h, .rsz'
+  'input[type="range"], .ringbox, .sheet, .tpop, .pop, .bub, [data-noswipe], html:not(.phone) .h, html:not(.phone) .rsz'
 function ownsSwipe(target: EventTarget | null) {
   const el = asElement(target)
   if (!el) return true
-  if (el.closest(OWN) && !(isTreeOpen() && el.closest('.planSec'))) return true
-  // a field keeps its finger, except on the way back out of a section, where fields fill most of the page
-  const field = el.closest('input, textarea, select')
-  if (field && (!depth() || field === document.activeElement)) return true
+  if (el.closest(OWN)) return true
+  // a field somebody is typing in keeps its finger: it moves the cursor
+  if (el.closest('input, textarea, [contenteditable]') === document.activeElement) return true
   for (let e: Element | null = el; e && e !== document.body; e = e.parentElement) {
     if (e.scrollWidth <= e.clientWidth + 2) continue
     const o = getComputedStyle(e).overflowX
@@ -344,6 +346,14 @@ const farEnough = (px: number, ms: number) => {
   const d = Math.abs(px)
   return d > Math.min(innerWidth, 480) * FAR || (d / Math.max(1, ms) > 0.45 && d > 36)
 }
+/** A sideways swipe counts when it was pulled a third of the way, or let go while still moving: a short quick flick. */
+const FLICK = 0.3
+const flung = (dx: number, speed: number) =>
+  Math.sign(speed) === Math.sign(dx) && Math.abs(speed) > FLICK && Math.abs(dx) > 20
+const goesOn = (dx: number, speed: number) =>
+  flung(dx, speed) ||
+  // pulled far, and not on its way back
+  (Math.abs(dx) > Math.min(innerWidth, 480) * 0.33 && !flung(dx, -speed))
 const pullTo = (dx: number, dy = 0) =>
   slab().forEach(
     el => (el.style.transform = dx || dy ? `translate(${Math.round(dx)}px, ${Math.round(dy)}px)` : ''),
@@ -431,11 +441,14 @@ function bindSwipe() {
     side = false,
     up = false,
     upright = false,
+    // where the finger was a moment ago: how fast it is when it lets go
+    seen: { x: number; t: number }[] = [],
     axis: '' | 'h' | 'v' | 'off' = 'off'
-  const end = (commit: boolean) => {
+  /** `then`: when the finger did it, not when the page got to it: a busy phone is late with both */
+  const end = (commit: boolean, then = performance.now()) => {
     if (axis === 'v') {
       axis = 'off'
-      if (commit && farEnough(dy, performance.now() - t0)) return goV(dy)
+      if (commit && farEnough(dy, then - t0)) return goV(dy)
       springBack()
       return pullTo(0)
     }
@@ -443,7 +456,9 @@ function bindSwipe() {
     axis = 'off'
     const dir = dx < 0 ? 1 : -1,
       to = VIEWS[viewAt() + dir],
-      far = farEnough(dx, performance.now() - t0)
+      late = seen.filter(s => then - s.t < 120),
+      from = late[0],
+      far = goesOn(dx, from ? (x0 + dx - from.x) / Math.max(16, then - from.t) : 0)
     if (commit && far && (depth() ? dir < 0 : to)) {
       if (!depth()) return setView(to)
       slab().forEach(e => (e.style.transform = ''))
@@ -465,7 +480,8 @@ function bindSwipe() {
       axis = side || upright ? '' : 'off'
       x0 = t.clientX
       y0 = t.clientY
-      t0 = performance.now()
+      t0 = e.timeStamp
+      seen = [{ x: x0, t: t0 }]
       dx = dy = 0
     },
     { passive: true },
@@ -495,11 +511,13 @@ function bindSwipe() {
           if (ay < 10) return
           axis = 'v'
         } else if (Math.max(ax, ay) < 10) return
-        else if (!side || ax < ay * 1.4) return void (axis = 'off')
+        // a thumb swings: a little up or down on the way is still sideways
+        else if (!side || ax < ay * 1.15) return void (axis = 'off')
         else axis = 'h'
         up = dy > 0
       }
       if (e.cancelable) e.preventDefault()
+      seen = [...seen.slice(-7), { x: t.clientX, t: e.timeStamp }]
       if (axis === 'v') {
         // back past where it began: nothing is pulled
         if (dy > 0 !== up) dy = 0
@@ -519,7 +537,7 @@ function bindSwipe() {
     },
     { passive: false },
   )
-  document.addEventListener('touchend', () => end(true))
+  document.addEventListener('touchend', e => end(true, e.timeStamp))
   document.addEventListener('touchcancel', () => end(false))
 }
 

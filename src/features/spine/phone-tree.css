@@ -113,14 +113,17 @@
       height: 24px;
       min-height: 0;
     }
+    #list > .row:not(.done) > .it > .tick {
+      width: 28px;
+      height: 28px;
+    }
     #list > .row.L > .it > .tick {
       right: auto;
       left: 4px;
     }
 
-    /* one corner to resize by, at the bottom; one-line leaves have no room for it */
-    #list > .row > .it > .rsz.rt,
-    #list > .row.slim > .it > .rsz {
+    /* no corners to resize by: up and down is scrolling there, and a tap on the leaf has its length */
+    #list > .row > .it > .rsz {
       display: none;
     }
 

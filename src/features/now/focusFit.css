@@ -117,8 +117,7 @@
       min-height: 0;
       font-size: clamp(44px, 7dvh, 64px);
     }
-    & ~ .dirNext,
-    & > .swipeHint {
+    & ~ .dirNext {
       display: none;
     }
   }
@@ -204,9 +203,6 @@
   @media (max-height: 800px) {
     body.focusFit .nowc.focusStage {
       padding-block: 4px;
-    }
-    body.focusFit .swipeHint {
-      display: none;
     }
   }
   @media (max-height: 700px) {

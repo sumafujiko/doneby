@@ -73,9 +73,6 @@
     transform: scaleX(0.45) skewY(var(--bskew));
     color: var(--energy);
   }
-  #list .row > .it.swpDone > .lnk {
-    transition: none;
-  }
   /* drawn for a right-hand leaf; a left-hand leaf mirrors the drawing */
   #list .row.L > .it > .lnk svg {
     scale: -1 1;

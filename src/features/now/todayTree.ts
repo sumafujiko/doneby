@@ -36,7 +36,10 @@ export const isTreeOpen = () => open
 export const treeSwipeTo = () =>
   desktopTreeOn() || !inFocus() || !shown().length ? '' : tx(open ? 'Focus' : 'Today')
 
-/** Intercept all editing/ticking/dragging interactions inside `.planSec` while Play Focus's view-only tree is active. */
+/** The box that finishes a leaf, and the leaf itself (a tap shows what can be done with it), work in this tree too. */
+const works = (e: Event) => !!(e.target as Element | null)?.closest('#focusScale, .row > .it')
+
+/** Nothing can be moved or changed inside `.planSec` while Play Focus's own tree is on show. */
 function bindViewOnlyGuard() {
   if (guardBound) return
   const planSec = document.querySelector<HTMLElement>('.planSec')
@@ -70,10 +73,10 @@ function bindViewOnlyGuard() {
     'click',
     e => {
       if (!isViewOnly()) return
-      if ((e.target as Element | null)?.closest('#focusScale')) return
+      if (works(e)) return
       e.preventDefault()
       e.stopPropagation()
-      if ((e.target as Element | null)?.closest('.it, .cap, .brk, .freeW')) {
+      if ((e.target as Element | null)?.closest('.cap, .brk, .freeW, .subs')) {
         showNote(tx('Only to look at. Change it in Edit.'))
       }
     },
@@ -83,7 +86,7 @@ function bindViewOnlyGuard() {
     'keydown',
     e => {
       if (!isViewOnly()) return
-      if ((e.target as Element | null)?.closest('#focusScale')) return
+      if (works(e)) return
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         e.stopPropagation()

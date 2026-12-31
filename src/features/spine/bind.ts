@@ -17,7 +17,6 @@ import { tickStep } from '../now/undoDone'
 import { render } from '../render'
 import { tapPrio } from '../themes/rarity'
 import { openDur, openGap, openLeaf } from '../sheets/sheet'
-import { bindPlaySwipe } from '../now/swipeDone'
 import {
   applyRep,
   canReopen,
@@ -42,6 +41,7 @@ import { showNote, snipSparks } from './rowfx'
 import { bindLeafEdits } from './leafEdit'
 import { openFree } from './freeTime'
 import { startSwipe, turnTo } from './swipe'
+import { finishWithUndo } from '../now/undoDone'
 import { addCount } from '../../core/taskType'
 import { tx } from '../settings/lang'
 
@@ -216,10 +216,7 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
     startDrag(e, r)
   }
   const card = q('.it', r)
-  // Clean up any leftover Play-mode swipe state when transitioning Play -> Edit
-  card.classList.remove('swpDone', 'swpReady', 'swpLeft', 'swpConfirm', 'press')
-  card.style.removeProperty('--swp')
-  card.style.removeProperty('--swx')
+  card.classList.remove('press')
   if (!r.dataset.turning) {
     card.style.rotate = ''
     card.style.translate = ''
@@ -237,9 +234,8 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
   const canSwipe = () => isWide() && !r.classList.contains('done')
   // Inner 30% next to the spine starts a sideways flick immediately; clear horizontal cross-spine swipes
   // started from anywhere on the card body (dx toward spine > 28px and |dx| > |dy| * 1.4) also route into startSwipe.
-  const inner = (x: number, touch = false) => {
-    // a phone's leaves are small: holding anywhere picks one up, and a sideways swipe starts anywhere too
-    if (!canSwipe() || (touch && isPhoneTree())) return false
+  const inner = (x: number) => {
+    if (!canSwipe()) return false
     const b = card.getBoundingClientRect(),
       f = r.classList.contains('R') ? (x - b.left) / b.width : (b.right - x) / b.width
     return f <= 0.3
@@ -258,14 +254,16 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
     if ((bt && bt !== h && !bt.classList.contains('hd')) || (e.pointerType === 'mouse' && e.button !== 0))
       return
     if (!e.isPrimary && e.pointerType !== 'mouse') return
-    if (inner(e.clientX, e.pointerType !== 'mouse')) {
+    // only with a mouse: a sideways finger changes the page. A finger holds the leaf and takes it across (drag.ts)
+    const mouse = e.pointerType === 'mouse'
+    if (mouse && inner(e.clientX)) {
       closeShell(false)
       return startSwipe(e, it, r)
     }
     const y0 = e.clientY,
       x0 = e.clientX,
       pid = e.pointerId,
-      swOk = canSwipe(),
+      swOk = mouse && canSwipe(),
       dir = r.classList.contains('R') ? -1 : 1
     let tmr = 0,
       last = e
@@ -300,7 +298,7 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
         closeShell(false)
         return startSwipe(e, it, r, ev)
       }
-      if (e.pointerType === 'mouse') {
+      if (mouse) {
         // While moving horizontally toward the spine, let the swipe reach 28px instead of hijacking into vertical drag
         if (swOk && toward > 0 && adx > ady * 1.4) return
         if (d > 5) {
@@ -314,15 +312,7 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
           tmr = 0
           card.classList.remove('press')
         }
-        if (!swOk && d > 8 && (isWide() || it.status === 'done' || adx < ady * 1.4)) return off()
-        // phones have one column: the sideways swipe is Play mode's "done", so say so
-        if (!swOk && adx > 48) {
-          off()
-          return showNote(
-            tx('Swiping finishes a task in play mode. Here, tap a task to change it, hold it to move it.'),
-          )
-        }
-        if (swOk && ((ady > 16 && ady > adx) || toward < -16)) off()
+        if (d > 8) off()
       }
     }
     document.addEventListener('pointermove', mm)
@@ -453,7 +443,7 @@ function bindRow(r: HTMLElement) {
   const tk = q('.tick', r)
   if (tk)
     tk.onclick = () => {
-      if (it.status !== 'done') return markDone(it)
+      if (it.status !== 'done') return finishWithUndo(it)
       if (canReopen(it)) undo(it)
       else nope(r)
     }
@@ -514,19 +504,15 @@ function bindRow(r: HTMLElement) {
   }
   bindBreakSnip(r, it)
   const h = q('.h', r)
-  // play mode: no reordering; open tree leaves get the green 3D flip-to-complete gesture
+  // play mode: no reordering; a leaf is finished by its box, or opened with a tap
   if (!h || h.tagName !== 'BUTTON') {
     const cardEl = q<HTMLElement>('.it', r)
     if (cardEl) {
+      cardEl.onpointerdown = null
       cardEl.onpointermove = null
       cardEl.onpointerleave = null
       cardEl.oncontextmenu = null
       r.classList.remove('zin', 'zout')
-    }
-    if (isPlay() && it.status !== 'done' && !it.draft && !isFreeTime(it) && cardEl) {
-      bindPlaySwipe(cardEl, r, it, () => (isRep(it) ? repDone(it) : markDone(it)))
-    } else if (cardEl) {
-      cardEl.onpointerdown = null
     }
     return
   }
