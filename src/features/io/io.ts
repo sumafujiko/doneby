@@ -58,6 +58,8 @@ import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { buttonSays } from '../sheets/tile'
 import { bedTimeFor } from '../../core/usual'
 import { askedFor, askedInEdit, forgetTalk, openTalk } from './talk'
+import { looksShared } from '../../core/share'
+import { openPaste } from '../library/library'
 import { rarityDef } from '../../core/themes'
 import { leafRarity } from '../themes/rarity'
 import { changeState, mountChange, putChange, resultOf, type ChangeState } from '../edit/change'
@@ -86,6 +88,8 @@ export async function downloadText(name: string, text: string, type = 'applicati
     return false
   }
 }
+/** Put a text on the clipboard; false when the browser doesn't allow it. */
+export const copyText = (text: string) => copy(text, null)
 const copy = async (text: string, btn: HTMLElement | null, label = tx('Copied') + ' ' + PX_CHECK) => {
   try {
     await navigator.clipboard.writeText(text)
@@ -289,6 +293,8 @@ export async function pastePlan(clip = readClip()) {
 
 export function openImport(text?: string, why?: 'refused' | 'empty') {
   if (text && busy()) return whenFree(text)
+  // something for the library was pasted where a plan goes
+  if (text && looksShared(text)) return void openPaste(text)
   if (text) typed = text
   // it was asked for in Edit, and doneby was opened again since: back to where its answer goes
   if (text && askedInEdit() && S.screen !== 'edit') {
@@ -364,6 +370,10 @@ function check(text: string) {
   $('iOut').innerHTML = ''
   actions([])
   if (!text.trim()) return
+  if (looksShared(text)) {
+    typed = ''
+    return void openPaste(text)
+  }
   // a whole chat was copied: what comes after the instructions is the answer
   const own = Math.max(...OWN_WORDS.map(w => text.lastIndexOf(w))),
     mine = STARTS.some(s => text.includes(s))

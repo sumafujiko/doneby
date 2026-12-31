@@ -4,6 +4,7 @@ import { S, isListTab } from '../core/state'
 import { asLive, save, syncEdit, writeTimer } from '../core/store'
 import { $ } from '../core/util'
 import { renderCounters } from './counters/counters'
+import { renderQuickLog } from './trackers/quickLog'
 import { syncEditBar } from './edit/editBar'
 import { syncDayBar } from './now/newDay'
 import { renderHead } from './head/head'
@@ -70,6 +71,7 @@ function drawAll() {
   renderHead()
   renderNow()
   renderCounters()
+  renderQuickLog()
   drawTree()
   S.scanNext = false
   renderPlist()

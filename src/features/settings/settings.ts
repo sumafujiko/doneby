@@ -29,6 +29,7 @@ import { copyPlanningPrompt, copyTodayForAI, openImport } from '../io/io'
 import { addInside } from '../levels'
 import { friendsHint, friendsHost, mountFriends } from '../friends/friends'
 import { myName, onSocialChange } from '../friends/social'
+import { openLibrary } from '../library/library'
 import { openModules } from '../modules/modules'
 import { notifyLimit, notifyOn, toggleNotify } from '../now/notify'
 import { openOnboarding } from '../onboarding/onboarding'
@@ -395,6 +396,7 @@ function plansHTML(d: Day) {
           tx('Saved plans and groups'),
           tx('days and bundles of tasks to use again'),
         ),
+        tileInfo('mLib', 'saved', tx('Library'), tx('activities, bundles and trackers: use, make, share')),
         tileInfo('mMods', 'acts', tx('My activities'), tx('length, sets, size, details to track, links')),
         tileInfo(
           'mCount',
@@ -645,6 +647,8 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
     if (mImp) mImp.onclick = () => openImport()
     const mMods = byId(root, 'mMods')
     if (mMods) mMods.onclick = () => openModules()
+    const mLib = byId(root, 'mLib')
+    if (mLib) mLib.onclick = () => openLibrary()
     const mCount = byId(root, 'mCount')
     if (mCount) mCount.onclick = () => openCounters()
     const mPlans = byId(root, 'mPlans')

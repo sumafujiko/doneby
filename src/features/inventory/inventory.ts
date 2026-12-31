@@ -2,7 +2,7 @@
 // them is solid. It opens on this week, Monday to Sunday; month and year are beside it. A day opens as a clear
 // read-only view, with the raw records & export behind one quiet link. On a wide screen the picked day stands beside.
 import { historyCsv } from '../../core/csv'
-import { eventsNow, eventsReady, sessionsFrom, type DayEvent } from '../../core/events'
+import { aboutTasks, eventsNow, eventsReady, sessionsFrom, type DayEvent } from '../../core/events'
 import { dayFile } from '../../core/exchange'
 import {
   classifyCalendarDay,
@@ -977,7 +977,7 @@ export function renderInventory() {
   if (!el || el.hidden) return
   const map = allSavedDays(),
     evsByDate = new Map<string, DayEvent[]>()
-  for (const e of eventsNow()) {
+  for (const e of eventsNow().filter(aboutTasks)) {
     const list = evsByDate.get(e.date)
     if (list) list.push(e)
     else evsByDate.set(e.date, [e])

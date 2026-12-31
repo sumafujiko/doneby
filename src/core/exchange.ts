@@ -549,7 +549,7 @@ export function partFile(p: Part): DonebyFile {
     kind: 'all',
     app: 'doneby',
     created: new Date().toISOString(),
-    ...(p.activity || p.coffee ? { part: true } : {}),
+    ...(p.activity || p.coffee || p.trackers ? { part: true } : {}),
     modules: userModules().filter(m => used.has(m.id)),
     days,
     events,

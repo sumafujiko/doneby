@@ -1,7 +1,7 @@
 // The stats dashboard: inviting summary cards (one thing at a time — tap any card for its detail),
 // including a 0 to 24 hour activity heat map and small graphs per activity.
-import { coffeeCsv, historyCsv } from '../../core/csv'
-import { eventsNow, eventsReady, listEvents } from '../../core/events'
+import { coffeeCsv, historyCsv, trackersCsv } from '../../core/csv'
+import { type DayEvent, aboutTasks, eventsNow, eventsReady, listEvents } from '../../core/events'
 import { allFile } from '../../core/exchange'
 import { computeNumericTotals, computeStreaks, isActiveDay, shiftDate } from '../../core/history'
 import { computeInsights, type InsightsReport, type RankingItem } from '../../core/insights'
@@ -24,7 +24,7 @@ import {
   type Stats,
 } from '../../core/stats'
 import { listDays, saveSet } from '../../core/store'
-import { hmin } from '../../core/time'
+import { hmin, parseLocalDate } from '../../core/time'
 import type { Day } from '../../core/types'
 import { $, esc, q } from '../../core/util'
 import { MAX_LEVEL, levelFromXP, totalXP } from '../../core/xp'
@@ -37,6 +37,7 @@ import { setScreen } from '../screens/screens'
 import { curLang, t, tx } from '../settings/lang'
 import { buttonSays, tile, tileInfo, toggleTile } from '../sheets/tile'
 import { infoIcon } from '../infoTip'
+import { trackerCharts } from '../trackers/charts'
 import { bindLookup, lookupHTML, lookupRange } from './lookup'
 import { paintLooks, plateHTML } from '../themes/plate'
 import { moduleRarityFor } from '../xp/xp'
@@ -235,6 +236,16 @@ function draw() {
   drawOverview(ctx)
 }
 
+/** The days for the trackers' charts: every one of the range, also when nothing was planned on it. */
+function trackerDates(dates: string[], events: DayEvent[]) {
+  if (range) return dates
+  const first = events
+      .filter(e => !aboutTasks(e))
+      .reduce((a, e) => (e.date < a ? e.date : a), dates[0] || DATE),
+    days = Math.round((parseLocalDate(DATE).getTime() - parseLocalDate(first).getTime()) / 864e5) + 1
+  return rangeDates(DATE, Math.min(7300, Math.max(1, days)), [])
+}
+
 function rangeChipsHtml() {
   return (
     '<div class="chips" id="stR">' +
@@ -302,6 +313,12 @@ function drawOverview(ctx: StatsCtx) {
           cards.join('') +
           '</div>'
         : emptyHTML('chart', tx('No charts chosen'))) +
+    trackerCharts(ctx.allEvs, [...ctx.map.values()], {
+      dates: trackerDates(ctx.dates, ctx.allEvs),
+      width: cw(),
+      long: dlabel,
+      short,
+    }) +
     '</div>' +
     lookupHTML([...ctx.map.values()], ctx.allEvs, {
       from: ctx.dates[0] || DATE,
@@ -545,6 +562,9 @@ function quietExtrasSection(ctx: StatsCtx): string {
           sl('Excel-ready, UTF-8 with Japanese support'),
         ) +
         tileInfo('stCofCsv', 'coffee', sl('Export coffee (CSV)'), sl('all logged cups, cafés and spend')) +
+        (ctx.allEvs.some(e => !aboutTasks(e))
+          ? tileInfo('stTrCsv', 'table', tx('Export trackers (CSV)'), tx('one line per value'))
+          : '') +
         (ctx.used.length
           ? tileInfo(
               'stOut',
@@ -866,6 +886,16 @@ function bindExports(ctx: StatsCtx) {
         await downloadText('doneby-history-' + DATE + '.csv', historyCsv(ds, evs), 'text/csv;charset=utf-8')
       )
         buttonSays(csvBtn, esc(tx('Exported')) + ' ' + PX_CHECK)
+    }
+  const trBtn = el!.querySelector<HTMLElement>('#stTrCsv')
+  if (trBtn)
+    trBtn.onclick = async () => {
+      const evs = (await listEvents()).filter(e => !range || e.date >= ctx.dates[0]),
+        ds = ctx.dates.map(d => ctx.map.get(d)).filter((d): d is Day => !!d)
+      if (
+        await downloadText('doneby-trackers-' + DATE + '.csv', trackersCsv(evs, ds), 'text/csv;charset=utf-8')
+      )
+        buttonSays(trBtn, esc(tx('Exported')) + ' ' + PX_CHECK)
     }
   const cofBtn = el!.querySelector<HTMLElement>('#stCofCsv')
   if (cofBtn)

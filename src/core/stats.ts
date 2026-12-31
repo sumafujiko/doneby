@@ -6,7 +6,7 @@
 // A task done inside another one (`parent`) is already part of that one's time: it is left out of every total.
 import type { LogEntry } from './format'
 import type { Day, Settings } from './types'
-import { type DayEvent, eventsNow, sessionsFrom } from './events'
+import { type DayEvent, aboutTasks, eventsNow, sessionsFrom } from './events'
 import { dayToLog } from './exchange'
 import { isFreeTime } from './freetime'
 import { tagOf } from './tags'
@@ -61,7 +61,7 @@ function legacyMinutes(e: LogEntry): number | undefined {
 /** True when the day has no event-history records at all (saved before real times were recorded). */
 function isPreRecordDay(date: string, explicitEvents?: DayEvent[]): boolean {
   const evs = explicitEvents ? explicitEvents.filter(e => e.date === date) : eventsNow(date, date)
-  return evs.length === 0
+  return !evs.some(aboutTasks)
 }
 
 /** The log of a day with, for each task, whether it was done inside another one. */

@@ -3199,6 +3199,177 @@ export const TEXTS: Record<string, readonly [string, string]> = {
 
   // how long something took, when nobody measured it
   'What matters': ['大事なのは', 'Was zählt hier'],
+
+  // optional trackers
+  Trackers: ['トラッカー', 'Tracker'],
+  Log: ['記録する', 'Eintragen'],
+  'Logged: {what}': ['記録しました：{what}', 'Eingetragen: {what}'],
+  Weight: ['体重', 'Gewicht'],
+  'Water and other drinks': ['水などの飲みもの', 'Wasser und andere Getränke'],
+  'nothing logged': ['記録なし', 'nichts eingetragen'],
+  'Nothing logged in these days.': ['この期間の記録はありません。', 'In diesen Tagen nichts eingetragen.'],
+  'days with a yes': ['「はい」の日', 'Tage mit Ja'],
+  'a day, on days with any': ['記録のある日の平均', 'pro Tag mit Eintrag'],
+  latest: ['最新', 'zuletzt'],
+  'since the first here': ['期間の最初から', 'seit dem ersten hier'],
+  Yes: ['はい', 'Ja'],
+  No: ['いいえ', 'Nein'],
+
+  // optional trackers
+  'Export trackers (CSV)': ['トラッカーを書き出す（CSV）', 'Tracker exportieren (CSV)'],
+  'one line per value': ['1行に1つの値', 'eine Zeile pro Wert'],
+  '1 logged value': ['記録した値 1件', '1 eingetragener Wert'],
+  '{n} logged values': ['記録した値 {n}件', '{n} eingetragene Werte'],
+
+  // the library: activities, bundles and trackers
+  Library: ['ライブラリ', 'Bibliothek'],
+  'activities, bundles and trackers: use, make, share': [
+    'アクティビティ・まとめ・トラッカーを使う、作る、共有する',
+    'Aktivitäten, Bündel und Tracker: nutzen, erstellen, teilen',
+  ],
+  'Made by me': ['自作', 'Von mir'],
+  'Built in': ['標準', 'Eingebaut'],
+  'Share {name}': ['{name}を共有', '{name} teilen'],
+  Share: ['共有', 'Teilen'],
+  'a number': ['数値', 'eine Zahl'],
+  'a count': ['回数', 'eine Anzahl'],
+  'yes or no': ['はい・いいえ', 'ja oder nein'],
+  'once a day': ['1日1回', 'einmal am Tag'],
+  'many times a day': ['1日に何度でも', 'mehrmals am Tag'],
+  'Values beside your plan, such as your weight or a habit. Switched on, they wait behind Log in Play.': [
+    '体重や習慣など、予定とは別に残す値です。オンにすると、実行画面の「記録する」から入力できます。',
+    'Werte neben deinem Plan, etwa Gewicht oder eine Gewohnheit. Eingeschaltet warten sie im Spielen-Modus hinter „Eintragen“.',
+  ],
+  'what the app counts already': ['アプリがすでに数えているもの', 'was die App schon zählt'],
+  'nothing inside': ['中身なし', 'nichts drin'],
+  Templates: ['テンプレート', 'Vorlagen'],
+  'My templates': ['自分のテンプレート', 'Meine Vorlagen'],
+  'Nothing of your own yet. Make something below, or describe it to your AI.': [
+    'まだ何もありません。下から作るか、AIに説明してみましょう。',
+    'Noch nichts Eigenes. Erstelle unten etwas oder beschreib es deiner KI.',
+  ],
+  'Make one with AI': ['AIで作る', 'Mit KI erstellen'],
+  'describe it in your own words': ['自分の言葉で説明するだけ', 'beschreib es mit deinen Worten'],
+  Bundle: ['まとめ', 'Bündel'],
+  Tracker: ['トラッカー', 'Tracker'],
+  'Paste something shared': ['共有されたものを貼り付け', 'Etwas Geteiltes einfügen'],
+  'Share it': ['共有する', 'Teilen'],
+  'Send these lines to anybody. They paste them in their library. No people, places, notes or history are in it.':
+    [
+      'この文を送れば、相手のライブラリに貼り付けて使えます。人・場所・メモ・記録は含まれません。',
+      'Schick diese Zeilen an wen du willst; man fügt sie in der eigenen Bibliothek ein. Personen, Orte, Notizen und Verlauf sind nicht dabei.',
+    ],
+  'What is shared': ['共有する内容', 'Was geteilt wird'],
+  Copy: ['コピー', 'Kopieren'],
+  'Say what you want: something you do, a walk with a podcast in it, or something to keep track of.': [
+    'ほしいものを書いてください。することでも、ポッドキャスト付きの散歩でも、記録したいことでも。',
+    'Sag, was du willst: etwas, das du tust, einen Spaziergang mit Podcast oder etwas, das du festhalten möchtest.',
+  ],
+  'e.g. I want to write down my mood every evening': [
+    '例：毎晩、気分を記録したい',
+    'z. B. Ich möchte jeden Abend meine Stimmung notieren',
+  ],
+  'What you want': ['ほしいもの', 'Was du willst'],
+  'Copy for my AI': ['AI用にコピー', 'Für meine KI kopieren'],
+  'paste it into ChatGPT, Claude, Gemini…': [
+    'ChatGPT・Claude・Geminiなどに貼り付けます',
+    'in ChatGPT, Claude, Gemini … einfügen',
+  ],
+  'Paste the answer': ['答えを貼り付け', 'Antwort einfügen'],
+  'Copied: paste it into your AI': [
+    'コピーしました：AIに貼り付けてください',
+    'Kopiert: füg es in deine KI ein',
+  ],
+  'You have {name} already; this one is added beside it.': [
+    '「{name}」はすでにあるので、別のものとして追加します。',
+    '{name} hast du schon; dies kommt daneben dazu.',
+  ],
+  'An AI’s answer, or what somebody sent you. You see what is in it before anything is saved.': [
+    'AIの答えや、送られてきた文です。保存する前に中身を確認できます。',
+    'Die Antwort einer KI oder etwas, das dir jemand geschickt hat. Du siehst den Inhalt, bevor etwas gespeichert wird.',
+  ],
+  'Add to my library': ['ライブラリに追加', 'Zu meiner Bibliothek'],
+  '{n} more could not be read and is left out.': [
+    '読み取れなかった{n}件は除きます。',
+    '{n} weiteres war nicht lesbar und bleibt weg.',
+  ],
+  'That is the text for your AI, not its answer. Paste it into your AI first.': [
+    'これはAIに渡す文で、答えではありません。先にAIに貼り付けてください。',
+    'Das ist der Text für deine KI, nicht ihre Antwort. Füg ihn zuerst in deine KI ein.',
+  ],
+  'Nothing to add in this text. It should begin with “{head}”.': [
+    '追加できるものがありません。「{head}」で始まる文を貼り付けてください。',
+    'In diesem Text ist nichts zum Hinzufügen. Er sollte mit „{head}“ beginnen.',
+  ],
+  'There is no room for more trackers.': [
+    'これ以上トラッカーを追加できません。',
+    'Für weitere Tracker ist kein Platz.',
+  ],
+  '{name} is in your library.': ['{name}をライブラリに追加しました。', '{name} ist in deiner Bibliothek.'],
+  '{n} things are in your library.': [
+    '{n}件をライブラリに追加しました。',
+    '{n} Dinge sind in deiner Bibliothek.',
+  ],
+  'New bundle': ['新しいまとめ', 'Neues Bündel'],
+  'One activity with things inside it. Only the outer one takes time.': [
+    '中にほかのものが入ったアクティビティです。時間がかかるのは外側だけです。',
+    'Eine Aktivität, in der etwas steckt. Nur die äußere kostet Zeit.',
+  ],
+  'podcast, coffee': ['ポッドキャスト、コーヒー', 'Podcast, Kaffee'],
+  minutes: ['分', 'Minuten'],
+  'name of the bundle': ['まとめの名前', 'Name des Bündels'],
+  'the same as the activity': ['アクティビティと同じ', 'wie die Aktivität'],
+  'Say what is inside it, such as a podcast or a coffee.': [
+    'ポッドキャストやコーヒーなど、中に入れるものを書いてください。',
+    'Sag, was drin ist, etwa ein Podcast oder ein Kaffee.',
+  ],
+  'New tracker': ['新しいトラッカー', 'Neuer Tracker'],
+  'Every coffee the app counts: from Log, from a task, or on a walk. Never twice.': [
+    'アプリが数えるすべてのコーヒー（「記録する」、タスク、散歩中）。二重には数えません。',
+    'Jeder Kaffee, den die App zählt: über „Eintragen“, aus einer Aufgabe oder beim Spazieren. Nie doppelt.',
+  ],
+  'Mood, sleep, no sugar…': ['気分、睡眠、砂糖なし…', 'Stimmung, Schlaf, kein Zucker …'],
+  'What you write down': ['記録するもの', 'Was du aufschreibst'],
+  'How often': ['どのくらいの頻度', 'Wie oft'],
+  'A number': ['数値', 'Eine Zahl'],
+  'A count': ['回数', 'Eine Anzahl'],
+  'Yes or no': ['はい・いいえ', 'Ja oder nein'],
+  'Unit, if it has one': ['単位（あれば）', 'Einheit, falls es eine gibt'],
+  'hours, steps, of 10…': ['時間、歩、10点中…', 'Stunden, Schritte, von 10 …'],
+  'In the quick log': ['クイック記録に表示', 'In der Schnelleingabe'],
+  'Bring weights from another app': [
+    'ほかのアプリから体重を取り込む',
+    'Gewichte aus einer anderen App holen',
+  ],
+  'a list with a date and a weight on each line (CSV)': [
+    '1行に日付と体重が並んだリスト（CSV）',
+    'eine Liste mit Datum und Gewicht pro Zeile (CSV)',
+  ],
+  'Delete everything logged': ['記録をすべて削除', 'Alles Eingetragene löschen'],
+  'Delete this tracker': ['このトラッカーを削除', 'Diesen Tracker löschen'],
+  'what was logged stays in your history': [
+    '記録した値は履歴に残ります',
+    'was eingetragen wurde, bleibt im Verlauf',
+  ],
+  'Deleted.': ['削除しました。', 'Gelöscht.'],
+  'This file is too big.': ['ファイルが大きすぎます。', 'Diese Datei ist zu groß.'],
+  '1 day to add': ['追加する日 1件', '1 Tag zum Hinzufügen'],
+  '{n} days to add': ['追加する日 {n}件', '{n} Tage zum Hinzufügen'],
+  'The dates are read as day first, then month.': [
+    '日付は「日・月」の順に読み取っています。',
+    'Die Daten werden als Tag, dann Monat gelesen.',
+  ],
+  'No new weights found in this file.': [
+    'このファイルに新しい体重はありません。',
+    'Keine neuen Gewichte in dieser Datei.',
+  ],
+  '{n} days have a weight already; those stay as they are.': [
+    '{n}日分はすでに記録があるので、そのまま残します。',
+    '{n} Tage haben schon ein Gewicht; die bleiben, wie sie sind.',
+  ],
+  '{n} lines could not be read.': ['{n}行は読み取れませんでした。', '{n} Zeilen waren nicht lesbar.'],
+  'Add them': ['追加する', 'Hinzufügen'],
+  '{n} weights added.': ['体重を{n}件追加しました。', '{n} Gewichte hinzugefügt.'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

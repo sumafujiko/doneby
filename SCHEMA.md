@@ -426,3 +426,38 @@ Removed: Laundry
 - Never remove or change something I've finished.
 ````
 <!-- prompt:end -->
+
+## Sharing an activity, a bundle or a tracker
+
+A few plain lines, first line `doneby share`. Pasted in the library (Settings → Plans & AI → Library), it shows a preview and is saved only after a tap. The words before the colon stay in English.
+
+```
+doneby share
+activity: Planks
+icon: 🧱
+minutes: 5
+size: medium
+sets: 3
+what counts: the time
+details: Variation, Weight (number)
+link: How to = https://example.com/planks
+```
+
+| Line | Meaning |
+| --- | --- |
+| `activity` / `bundle` / `tracker` | What it is, and its name. |
+| `icon` | One emoji. |
+| `minutes` | 1 to 720; for sets, the length of one set. |
+| `size` | `small`, `medium`, `big` or `anchor`. |
+| `sets` | How many sets. |
+| `count to` | A goal and its unit, such as `50 cards`. |
+| `time` | `open` (as long as it takes) or `fills the gap`. |
+| `what counts` | `the time` or `a tick`. |
+| `details` | Up to 8 fields to fill in; `(number)` after one that is a number. |
+| `link` | `Name = https://…`, up to 5. Only http and https. |
+
+A bundle has `activity` (the outer one), `minutes` and `inside` (`Podcast, 2 x Coffee`), one level deep. A tracker has `kind` (`number`, `count`, `yes or no`), `unit` and `how often` (`once a day`, `many times a day`). At most 12 things in one text. Anything else is ignored.
+
+## Trackers in a backup
+
+`settings.trackers` lists them: `id`, `name`, `icon`, `type` (`number`, `count`, `yes`), `per` (`day`, `many`), `unit`, `on`. Each value is an event of type `tracked` with `activity` `tracker:<id>` and `data` `{ "value": 72.4, "unit": "kg" }`; `{ "takes": "<event id>" }` takes one back. The trackers CSV has `date, time, tracker, value, unit, counts, tracker_id`; `counts` is `no` for a value that was corrected later. The history CSV ends with `reported_min`: how long the person said an unmeasured task took.

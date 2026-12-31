@@ -1,0 +1,128 @@
+/* The library (library.ts) and the form of a tracker (trackers/trackerSheet.ts). Rows are the ones of the activity list. */
+@layer look {
+  .addtabs.lbTabs {
+    margin-bottom: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lbBody {
+    max-height: 46vh;
+    overflow: auto;
+    margin-bottom: 12px;
+  }
+  .lbList {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .lbList > li {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+  }
+  .lbRow,
+  .lbSeen {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    text-align: left;
+  }
+  .lbSeen {
+    align-items: flex-start;
+  }
+  :is(.lbRow, .lbSeen) .mi {
+    flex: none;
+    width: 24px;
+    text-align: center;
+    font-size: 18px;
+  }
+  :is(.lbRow, .lbSeen) .mn {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+  :is(.lbRow, .lbSeen) b {
+    font-weight: 600;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  :is(.lbRow, .lbSeen) small,
+  .lbSeen em {
+    font-size: 12px;
+    font-style: normal;
+    color: var(--mut);
+    overflow-wrap: anywhere;
+  }
+  .lbRow small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lbShare,
+  .lbOn {
+    flex: none;
+    min-width: 64px;
+    min-height: 48px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--mut);
+    font-size: 12px;
+  }
+  .lbOn[aria-checked='true'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+  .lbHand {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 6px;
+  }
+  .lbHand button {
+    padding: 0 6px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .lbNone {
+    padding: 18px 0;
+  }
+  .lbTxt {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+  }
+  .lbForm {
+    display: grid;
+    gap: 10px;
+    text-align: left;
+  }
+  .lbForm label {
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--mut);
+  }
+  .lbForm label[hidden] {
+    display: none;
+  }
+  .lbForm .lab,
+  .lbForm .chips {
+    margin: 0;
+    text-align: left;
+    justify-content: flex-start;
+  }
+  .trImp {
+    border: 1px solid var(--line);
+    padding: 12px;
+    margin-top: 10px;
+    text-align: left;
+  }
+}

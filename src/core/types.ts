@@ -137,6 +137,21 @@ export interface Tap {
   since?: number
 }
 
+/** Something logged beside the plan, such as weight (core/trackers.ts); its values are events. */
+export interface Tracker {
+  id: string
+  name: string
+  icon?: string
+  type: 'number' | 'count' | 'yes'
+  /** one value a day (a new one corrects it), or as many as happen */
+  per: 'day' | 'many'
+  unit?: string
+  /** switched on: it is in the quick log */
+  on?: boolean
+  /** its values are what this counts already (core/counters.ts) */
+  counter?: string
+}
+
 export interface Day {
   date: string
   items: Item[]
@@ -286,6 +301,8 @@ export interface Settings {
   listHide?: ('time' | 'len' | 'size')[]
   /** what counts for an activity: its time, or just that it is done. Only what differs from how it starts out */
   effort?: Record<string, 'timed' | 'done'>
+  /** optional trackers: the person's own, and which of the built-in ones are on */
+  trackers?: Tracker[]
   /** user modules (imported or saved), doneby format */
   mods?: Module[]
   /** named reusable day plans (Phase 7) */

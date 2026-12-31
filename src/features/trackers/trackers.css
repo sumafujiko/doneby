@@ -1,0 +1,160 @@
+/* Optional trackers: the quick log under Focus (quickLog.ts), their charts in Stats (charts.ts), and their form in the
+   library (trackerSheet.ts). */
+@layer look {
+  #quickLog {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 10px auto 0;
+    max-width: 720px;
+  }
+  .qlBtn,
+  .qlT {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      500 13px/1 'Space Grotesk',
+      sans-serif;
+  }
+  .qlBtn {
+    color: var(--mut);
+  }
+  .qlBtn[aria-expanded='true'],
+  .qlT[aria-pressed='true'] {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .qlI {
+    width: 11px;
+    height: 11px;
+  }
+  .qlRow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  .qlT small {
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .qlF {
+    flex: 1 0 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .qlF label {
+    font-size: 13px;
+    color: var(--mut);
+  }
+  .qlF .tin {
+    width: 110px;
+    text-align: center;
+    font:
+      700 18px 'Space Mono',
+      monospace;
+  }
+  .qlU:empty {
+    display: none;
+  }
+  .qlF button {
+    min-height: 44px;
+    min-width: 56px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+  }
+  .qlF button.p {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .qlYN {
+    display: flex;
+    gap: 6px;
+  }
+
+  .trCard {
+    border: 1px solid var(--line);
+    background: var(--sf);
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .trCard h3 {
+    margin: 0 0 6px;
+    font-size: 15px;
+  }
+  .trSum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--mut);
+  }
+  .trSum b {
+    color: var(--ink);
+    font-family: 'Space Mono', monospace;
+  }
+  .trLine {
+    fill: none;
+    stroke: var(--acc);
+    stroke-width: 2;
+  }
+  .trDot {
+    stroke: var(--sf);
+    stroke-width: 2;
+    paint-order: stroke;
+  }
+  .trNo {
+    fill: none;
+    stroke: var(--mut);
+    stroke-width: 1;
+  }
+  .trList summary {
+    cursor: pointer;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    color: var(--mut);
+  }
+  .trList ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 240px;
+    overflow: auto;
+  }
+  .trList li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .trList li b {
+    font-weight: 500;
+  }
+}
+@layer look {
+  .stTr {
+    margin-top: 20px;
+    min-width: 0;
+  }
+}

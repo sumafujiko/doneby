@@ -1,10 +1,11 @@
 // What My data shows: every day, activity and tag there is something saved about, also where only the history knows it.
 // Pure.
-import { sessionsFrom, type DayEvent, type Session } from './events'
+import { aboutTasks, sessionsFrom, type DayEvent, type Session } from './events'
 import { PLACE, WHO, peopleOf, placeOf, type NameKind } from './details'
 import { findModule, moduleIdOf } from './modules'
 import { title } from './plan'
 import { entryId, tagInHistory, tagIndex, tagOf } from './tags'
+import { entriesOf, trackerIdOf, trackerOf } from './trackers'
 import type { Day, Item, Settings, Status } from './types'
 
 export interface TaskRow {
@@ -27,6 +28,8 @@ export interface DayRow {
   date: string
   tasks: TaskRow[]
   cups: number
+  /** values of optional trackers: tracker id, its name and the value */
+  logged: { id: string; name: string; value: number | boolean; unit?: string }[]
 }
 export interface ActivityRow {
   id: string
@@ -57,7 +60,7 @@ const namesOf = (tags: Settings['tags'], x: Pick<Item, 'with' | 'place'>): Pick<
 export function dayRows(days: Day[], events: DayEvent[], tags: Settings['tags']): DayRow[] {
   const timed = new Map<string, Session[]>()
   const recordedDates = new Set<string>()
-  for (const e of events) recordedDates.add(e.date)
+  for (const e of events) if (aboutTasks(e)) recordedDates.add(e.date)
   for (const s of sessionsFrom(events)) {
     const k = s.date + '|' + s.itemId
     timed.set(k, [...(timed.get(k) || []), s])
@@ -66,7 +69,7 @@ export function dayRows(days: Day[], events: DayEvent[], tags: Settings['tags'])
   const by = new Map<string, DayRow>()
   const row = (date: string) => {
     let r = by.get(date)
-    if (!r) by.set(date, (r = { date, tasks: [], cups: 0 }))
+    if (!r) by.set(date, (r = { date, tasks: [], cups: 0, logged: [] }))
     return r
   }
   for (const d of days) {
@@ -115,7 +118,19 @@ export function dayRows(days: Day[], events: DayEvent[], tags: Settings['tags'])
       ...namesOf(tags, { with: s[0].with, place: s[0].place || undefined }),
     })
   }
-  return [...by.values()].filter(r => r.tasks.length || r.cups).sort((a, b) => (a.date < b.date ? 1 : -1))
+  for (const id of new Set(events.flatMap(e => trackerIdOf(e) || []))) {
+    const t = trackerOf(id)
+    for (const e of entriesOf({ id, per: t?.per || 'day' }, events))
+      row(e.date).logged.push({
+        id,
+        name: t?.name || e.name,
+        value: e.value,
+        ...(e.unit ? { unit: e.unit } : {}),
+      })
+  }
+  return [...by.values()]
+    .filter(r => r.tasks.length || r.cups || r.logged.length)
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
 }
 
 /** Most used first. */

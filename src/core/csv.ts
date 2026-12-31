@@ -1,7 +1,8 @@
 // Excel-safe CSV export for doneby history and coffee logs (zero DOM).
 // Always writes a UTF-8 BOM (\uFEFF) and CRLF (\r\n) so Excel opens Japanese, German, and emoji text cleanly,
 // and neutralises spreadsheet formula injection (=, +, -, @, tab, CR) on all string cells.
-import { type DayEvent, type Session, sessionsFrom } from './events'
+import { byDay, entriesOf, trackerIdOf, trackerOf, trackersOn } from './trackers'
+import { type DayEvent, type Session, aboutTasks, sessionsFrom } from './events'
 import { dayToLog } from './exchange'
 import { peopleOf, placeOf, thingsOf } from './details'
 import { counterOf, countedOn, counters, moduleIdOf } from './modules'
@@ -51,7 +52,7 @@ function formatDetails(details: Record<string, unknown> | undefined): string {
 function earliestEventDate(events: DayEvent[]): string | null {
   let first: string | null = null
   for (const e of events) {
-    if (e.date && (!first || e.date < first)) first = e.date
+    if (aboutTasks(e) && e.date && (!first || e.date < first)) first = e.date
   }
   return first
 }
@@ -332,4 +333,33 @@ export function coffeeCsv(days: Day[], events: DayEvent[] = []): string {
     r.source,
   ])
   return buildCsv(headers, rows)
+}
+
+/** Every value of the optional trackers, one per line; a corrected one is there too, marked. */
+export function trackersCsv(events: DayEvent[], days: Day[] = []): string {
+  const rows: (CsvCell[] & { 0: string })[] = [],
+    ids = [...new Set(events.flatMap(e => trackerIdOf(e) || []))]
+  for (const id of ids) {
+    const t = trackerOf(id),
+      counts = new Set(entriesOf({ id, per: t?.per || 'day' }, events).map(e => e.id))
+    for (const e of events) {
+      const v = e.data?.value
+      if (trackerIdOf(e) !== id || v === undefined || v === null) continue
+      rows.push([
+        e.date,
+        e.data?.from === 'csv' ? '' : hm(e.at),
+        t?.name || e.name || id,
+        typeof v === 'boolean' ? (v ? 'yes' : 'no') : (v as number),
+        String(e.data?.unit || ''),
+        counts.has(e.id) ? 'yes' : 'no',
+        id,
+      ])
+    }
+  }
+  // what the app counts itself has no events of its own
+  for (const t of trackersOn())
+    if (t.counter)
+      for (const d of byDay(t, events, days)) rows.push([d.date, '', t.name, d.value, '', 'yes', t.id])
+  rows.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+  return buildCsv(['date', 'time', 'tracker', 'value', 'unit', 'counts', 'tracker_id'], rows)
 }

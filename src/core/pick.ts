@@ -10,6 +10,8 @@ export interface Part {
   activity?: string
   /** only the cups, and tasks that log coffee */
   coffee?: boolean
+  /** only the values of optional trackers */
+  trackers?: boolean
 }
 export interface Picked {
   days: Day[]
@@ -23,6 +25,7 @@ export function pickPart(allDays: Day[], allEvents: DayEvent[], p: Part): Picked
     days = allDays.filter(inTime),
     events = allEvents.filter(inTime),
     one = p.coffee ? 'coffee' : p.activity
+  if (p.trackers) return { days: [], events: events.filter(e => e.type === 'tracked'), has: () => false }
   if (!one) return { days, events, has: (date, _id) => inTime({ date }) }
   const tasks = new Set<string>()
   for (const d of days) for (const i of d.items) if (moduleIdOf(i) === one) tasks.add(d.date + '|' + i.id)
@@ -38,7 +41,9 @@ export function pickPart(allDays: Day[], allEvents: DayEvent[], p: Part): Picked
       }))
       .filter(d => d.items.length || d.coffee.length || d.taps?.length),
     events: events.filter(e =>
-      e.itemId ? has(e.date, e.itemId) : p.coffee && (e.type === 'coffee' || e.data?.of === 'coffee'),
+      e.itemId
+        ? has(e.date, e.itemId)
+        : e.activity === one || (p.coffee && (e.type === 'coffee' || e.data?.of === 'coffee')),
     ),
     has,
   }

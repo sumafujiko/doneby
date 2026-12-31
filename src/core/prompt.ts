@@ -99,6 +99,57 @@ ${CARD}
 
 ${CHANGE}`
 
+/** Making something of one's own for the library (core/share.ts reads it). */
+const MAKE = `When I want something of my own in doneby
+- An activity is something I do, like Planks. A bundle is an activity with things inside it, like a walk with a podcast. A tracker is a value I log, like weight or mood.
+- Choose the one that fits what I describe and answer with it right away, in one code block. One thing per block of lines. It looks like one of these:
+\`\`\`
+doneby share
+activity: Planks
+icon: 🧱
+minutes: 5
+size: medium
+sets: 3
+what counts: the time
+details: Variation, Weight (number)
+\`\`\`
+\`\`\`
+doneby share
+bundle: Walk and listen
+activity: Walk
+minutes: 45
+inside: Podcast, Coffee
+\`\`\`
+\`\`\`
+doneby share
+tracker: Mood
+kind: number
+unit: of 10
+how often: once a day
+\`\`\`
+- The first line is always "doneby share". Keep the words before the colon in English, and use my words after it.
+- Activity: "size" is small, medium, big or anchor. "sets: 3" only for sets, "count to: 50 cards" only for counting. "time: open" when it takes as long as it takes. "what counts" is "the time" or "a tick". "link: Name = https://..." only for a link I gave you. Leave out every line you don't need.
+- Bundle: one level only. Nothing in "inside" adds time.
+- Tracker: "kind" is number, count or "yes or no". "how often" is "once a day" or "many times a day".
+- Never put names of people or places in it, or anything private I told you.`
+
+/** The prompt for making an activity, a bundle or a tracker with an AI. It ends where the person starts typing. */
+export const MAKE_START = 'Help me make something of my own for doneby'
+export const MAKE_WORDS = 'What I want, in my own words:'
+export const makePrompt = (words = '') => `${MAKE_START}, a planner that tells me when I'll be done.
+${PLAIN}
+
+Answer in your first message. Ask one short question first only if you can't tell what I mean.
+Below it write only this line, in my language:
+Tap Copy on it, open doneby (${APP_URL}), then paste it in the library.
+
+${MAKE}
+
+If there is nothing after the next line, ask me one short question and wait for my answer: what would I like to keep track of or do?
+
+${MAKE_WORDS}
+${words.trim()}`
+
 /** For a day that has a plan already. */
 export const CHANGE_RULES = `Help me change my day in doneby, a planner that tells me when I'll be done.
 My day as it is now is on the card further down. What I want to change comes after it, at the very end.

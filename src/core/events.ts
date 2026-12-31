@@ -19,6 +19,9 @@ export type EventType =
   | 'coffee'
   // how long it was, as the person said it: `minutes`, null when they don't know; never part of measured time
   | 'reported'
+  // a value of an optional tracker (core/trackers.ts): `activity` is tracker:<id>, `value` a number or yes/no, `unit`;
+  // `takes` instead of a value takes back the entry with that id
+  | 'tracked'
 
 export interface DayEvent {
   id: string
@@ -218,6 +221,8 @@ export function rewriteEvents(gone: string[], changed: DayEvent[] = []) {
   tabs?.postMessage({ gone, changed })
   store(changed, gone)
 }
+/** A logged value says nothing about how a day's tasks were recorded. */
+export const aboutTasks = (e: DayEvent) => e.type !== 'tracked'
 const isEvent = (e: unknown): e is DayEvent => {
   const x = e as DayEvent
   return (
