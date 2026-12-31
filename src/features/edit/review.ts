@@ -1,10 +1,10 @@
 // The one screen before Edit's changes go on today: what is new, gone, different or somewhere else, as a list and on
-// the real tree at once, with the done-by time before and after. Only "Put it on today" changes the day.
+// the real tree at once, with the done-by time before and after. Only "Save" changes the day.
 import { dayChanges, dayFieldChanges, type EditChange } from '../../core/editDraft'
 import { isFreeTime } from '../../core/freetime'
-import { LIVE_DATE, bedOf, dur, fillOf, liveDay, project, title } from '../../core/plan'
+import { LIVE_DATE, bedOf, dur, fillOf, isPlay, liveDay, project, title } from '../../core/plan'
 import { S } from '../../core/state'
-import { asLive, commitEdit, discardEdit, editDirty, editedDay } from '../../core/store'
+import { asLive, commitEdit, discardEdit, editCount, editDirty, editedDay } from '../../core/store'
 import { hm, hmin } from '../../core/time'
 import type { Target } from '../../core/exchange'
 import type { Day, Item } from '../../core/types'
@@ -180,6 +180,29 @@ export const linesHTML = (
   changes.map(c => line(c, was, now)).join('') +
   '</ol>'
 
+/** The copy becomes today, with Undo. The one way it is saved: from the review, and from Play's line about it. */
+export function putOnToday(n = editCount()) {
+  if (!editDirty()) return
+  const back = commitEdit(),
+    again = () => {
+      S.rowCache.clear()
+      render()
+    }
+  again()
+  asLive(() =>
+    showUndoToast(
+      tx('Saved: {changes} on today', { changes: changesText(n) }),
+      () => {
+        back()
+        again()
+      },
+      'editUndo',
+      15000,
+      isPlay() ? undefined : { id: 'evPlay', label: tx('Play'), go: () => setMode('play') },
+    ),
+  )
+}
+
 export function openReview() {
   if (!editDirty()) return
   const wasDay = JSON.parse(JSON.stringify(liveDay())) as Day,
@@ -206,7 +229,7 @@ export function openReview() {
     '</section><section class="evCol evTree">' +
     treeHTML({ day: nowDay, changes: [] }, LIVE_DATE, { was: wasDay, changes }) +
     '</section></div><div class="iActs"><button type="button" class="p" id="evGo">' +
-    esc(tx('Put it on today')) +
+    esc(tx('Save')) +
     '</button><button type="button" id="cx">' +
     esc(tx('Keep editing')) +
     '</button></div></div>'
@@ -217,23 +240,9 @@ export function openReview() {
   growTree(box)
   $('cx').onclick = closeSheet
   $('evGo').onclick = () => {
-    const back = commitEdit()
-    S.rowCache.clear()
     S.pendingRender = true
     closeSheet()
-    asLive(() =>
-      showUndoToast(
-        tx('Saved: {changes} on today', { changes: changesText(n) }),
-        () => {
-          back()
-          S.rowCache.clear()
-          render()
-        },
-        'editUndo',
-        15000,
-        { id: 'evPlay', label: tx('Play'), go: () => setMode('play') },
-      ),
-    )
+    putOnToday(n)
   }
   $('evGo').focus({ preventScroll: true })
 }

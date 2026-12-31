@@ -18,7 +18,7 @@
     min-height: 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  body.focusFit > :is(.topbar, .subBar, .hero) {
+  body.focusFit > :is(.topbar, .subBar, .hero, #playLine) {
     flex: none;
   }
   body.focusFit .hero {

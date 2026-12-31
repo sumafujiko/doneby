@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**101 texts, 0 labels, 1 patch notes.**
+**105 texts, 0 labels, 2 patch notes.**
 
 ## built-in names
 
@@ -61,6 +61,12 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `Your tasks stay as they are.`
 
+## src/features/edit/playLine.ts
+
+- `See it`
+- `1 change not saved`
+- `{n} changes not saved`
+
 ## src/features/friends/friends.ts
 
 - `No username yet`
@@ -113,6 +119,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `Deep focus`
 - `Leave`
+
+## src/features/now/undoDone.ts
+
+- `Set {n} done: {name}`
 
 ## src/features/onboarding/landing.ts
 
@@ -187,3 +197,4 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## Patch notes (changes/)
 
 - 2026-12-31-antigravity-3.md (ja, de)
+- 2026-12-31-claude-2.md (ja, de)

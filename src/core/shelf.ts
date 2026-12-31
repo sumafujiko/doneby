@@ -1,6 +1,7 @@
 // The shelf for planning another day: what is already there to use. The last plan (and today's, for a later day), saved
 // days, what is done often, bundles. Only what was planned is taken over, never ticks, times or what was logged
 // (core/plans.ts templatesOf). Pure: the days come from the caller.
+import { addAtEnd } from './addPlace'
 import { putInto } from './bundle'
 import { oftenDone } from './handover'
 import { mkAll } from './plan'
@@ -113,7 +114,7 @@ export function putOn(
     blocks =
       !d.blocks?.length && x.blocks?.length ? (JSON.parse(JSON.stringify(x.blocks)) as Day['blocks']) : null
   if (ix >= 0) d.items.splice(ix, 0, ...items)
-  else d.items.push(...items)
+  else addAtEnd(d, items)
   if (blocks) d.blocks = blocks
   const out = at.into && single(x) ? putInto(d, items[0].id, at.into) : null
   return {

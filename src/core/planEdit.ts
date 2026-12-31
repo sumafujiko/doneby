@@ -1,5 +1,6 @@
 // Changing a day by hand before it counts: the steps behind the editable tree of a pasted plan and of "Change my plan".
 // Each step works on a copy; the day itself changes only when the person says so (features/edit/change.ts). Pure.
+import { addAtEnd } from './addPlace.ts'
 import { insideOf, topLevel } from './inside.ts'
 import type { Day, Item } from './types'
 
@@ -92,7 +93,7 @@ export function setLength(d: Day, id: string, m: number) {
 export function insert(d: Day, items: Item[], after?: string) {
   const at = after ? d.items.findIndex(i => i.id === after) : -1
   if (at >= 0) d.items.splice(at + 1, 0, ...items)
-  else d.items.push(...items)
+  else addAtEnd(d, items)
 }
 /** On a day that is over: it was done after all, or it wasn't. When exactly isn't known, and nothing pretends it is. */
 export function wasDone(d: Day, id: string, on: boolean) {

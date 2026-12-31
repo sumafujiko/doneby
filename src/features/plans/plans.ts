@@ -1,6 +1,7 @@
 // Saved reusable plans & tree groups popover.
 // Lets the user save/load day plans, create & edit empty reusable tree groups (flat activities only),
 // and group consecutive activities on the current day.
+import { addAtEnd } from '../../core/addPlace'
 import { startsNow } from '../../core/today'
 import { sayPassed } from '../now/passed'
 import { insideText } from '../details/details'
@@ -96,7 +97,7 @@ function insertTemplates(tpls: ExpandedGroupTpl[], afterId?: string) {
     }),
     at = afterId ? d.items.findIndex(i => i.id === afterId) : -1
   if (at >= 0) d.items.splice(at + 1, 0, ...made)
-  else d.items.push(...made)
+  else addAtEnd(d, made, S.timer?.id.split('#')[0])
   reconcileGroups(d.items)
   sayPassed(startsNow(d, new Set(made.map(i => i.id))))
   S.justDone.add('')

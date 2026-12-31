@@ -1,14 +1,14 @@
 // Safe 5-second Undo toast after completing a task in Play mode (reuses the existing snipToast UI).
 import { doneWith, tickKid } from '../../core/inside'
-import type { CheckItem, Item, Side } from '../../core/types'
-import { D, isPlay, isRep, title } from '../../core/plan'
+import type { CheckItem, Item, Side, Timer } from '../../core/types'
+import { D, isPlay, isRep, keepClock, tid, title } from '../../core/plan'
 import { toggleCheck } from '../../core/checklist'
 import { usualOf } from '../../core/learn'
 import { moduleIdOf } from '../../core/modules'
 import { askLength, needsAsking } from '../details/howLong'
 import { askOverrun, overrunOf } from './overrun'
 import { S } from '../../core/state'
-import { save } from '../../core/store'
+import { save, writeTimer } from '../../core/store'
 import { render } from '../render'
 import { markDone, noTick, repDone, stopRest, stopTimer } from '../spine/actions'
 import { showUndoToast } from '../spine/rowfx'
@@ -21,6 +21,8 @@ export interface DoneSnapshot {
   repsDone?: number
   repLog?: number[]
   checks?: CheckItem[]
+  /** the clock that ran, to go on with */
+  clock?: (() => Timer) | null
   /** what this activity usually took before */
   usual?: number
 }
@@ -31,6 +33,7 @@ export function snapshotForUndo(it: Item, checksOverride?: CheckItem[]): DoneSna
     status: it.status,
     startAt: it.startAt,
     side: it.side,
+    clock: S.timer?.id === tid(it) ? keepClock() : null,
     usual: usualOf(moduleIdOf(it))?.usual,
     repsDone: it.repsDone,
     repLog: it.repLog ? [...it.repLog] : undefined,
@@ -77,10 +80,12 @@ export function finishWithUndo(it: Item) {
 
 /** Show a 5-second Undo toast when a card finishes in Play mode (`always`: while planning too). */
 export function showPlayDoneUndo(it: Item, snap: DoneSnapshot, always = false) {
-  if (!(always || isPlay()) || it.status !== 'done') return
+  // a set, with more to come
+  const set = it.status !== 'done' && isRep(it) && (it.repsDone || 0) > (snap.repsDone || 0)
+  if (!(always || isPlay()) || (it.status !== 'done' && !set)) return
   const raw = title(it)
   const label = raw.length > 26 ? raw.slice(0, 25).trimEnd() + '…' : raw
-  const along = doneWith(it, D().items)
+  const along = set ? [] : doneWith(it, D().items)
   const undo = () => {
     for (const k of along) tickKid(k, false, 0)
     it.status = snap.status === 'done' ? 'todo' : snap.status
@@ -98,8 +103,15 @@ export function showPlayDoneUndo(it: Item, snap: DoneSnapshot, always = false) {
     if (S.timer) stopTimer()
     stopRest()
     save()
+    // it was never done, so its clock goes on from there
+    if (snap.clock) {
+      S.timer = snap.clock()
+      writeTimer()
+    }
     render()
   }
+  if (set)
+    return showUndoToast(tx('Set {n} done: {name}', { n: it.repsDone || 0, name: label }), undo, 'doneUndo')
   if (needsAsking(it)) return askLength(it, undo)
   const over = overrunOf(it)
   if (over) return askOverrun(it, over, undo)

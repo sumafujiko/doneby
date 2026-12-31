@@ -140,3 +140,14 @@ test('summarizeCompletedDay falls back to plannedEndMs, then none when no target
   assert.equal(noTarget.badge, 'ALL DONE')
   assert.equal(noTarget.shortDelta, 'complete')
 })
+
+test('a finished task counts for the time it took, not for what was planned', () => {
+  const it = mk({ m: 10, status: 'done', startAt: BASE - 15_000, doneAt: BASE })
+  assert.equal(summarizeCompletedDay({ items: [it] }).totalMinutes, 1)
+  assert.equal(summarizeCompletedDay({ items: [it], tookMin: () => 25 }).totalMinutes, 25)
+  // ticked without a clock: nobody knows, so the plan stands
+  assert.equal(
+    summarizeCompletedDay({ items: [mk({ m: 10, status: 'done', doneAt: BASE })] }).totalMinutes,
+    10,
+  )
+})

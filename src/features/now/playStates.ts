@@ -27,6 +27,8 @@ export interface CompletedSummaryInput {
   bedMs?: number
   /** Planned finish epoch ms (Day.plannedEnd), fallback target when no bedtime is set. */
   plannedEndMs?: number
+  /** How long a finished task really took, where that is known (core/effort.ts). */
+  tookMin?: (it: Item) => number | undefined
   /** Fallback finish timestamp when done items lack `doneAt`. */
   nowMs?: number
 }
@@ -72,6 +74,17 @@ export function itemCompletedMinutes(item: Item, defaultRestMin = 5): number {
 }
 
 /**
+ * What a finished task counts for: the time it took where that is known, else what was planned for it, but never more
+ * than there was between its start and its end.
+ */
+export function spentMinutes(item: Item, defaultRestMin = 5, took?: number): number {
+  if (took !== undefined) return took
+  const plan = itemCompletedMinutes(item, defaultRestMin)
+  if (!item.startAt || !item.doneAt || item.doneAt < item.startAt) return plan
+  return Math.min(plan, Math.max(1, Math.round((item.doneAt - item.startAt) / 60000)))
+}
+
+/**
  * Classify the current PLAY MODE state for Today's `#now` stage:
  * - `'empty'` when zero real (non-draft, non-dropped) tasks exist on the day.
  * - `'completed'` when all real tasks are done (0 open todo tasks, >= 1 done task).
@@ -104,7 +117,7 @@ export function summarizeCompletedDay(input: CompletedSummaryInput): CompletedSu
   let totalMinutes = 0
   let latestDoneAt = 0
   for (const it of doneItems) {
-    totalMinutes += itemCompletedMinutes(it, defaultRest)
+    totalMinutes += spentMinutes(it, defaultRest, input.tookMin?.(it))
     if (typeof it.doneAt === 'number' && Number.isFinite(it.doneAt) && it.doneAt > latestDoneAt) {
       latestDoneAt = it.doneAt
     }

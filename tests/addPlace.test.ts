@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { addAtEnd } from '../src/core/addPlace.ts'
+import type { Item } from '../src/core/types.ts'
+
+const it = (id: string, x: Partial<Item> = {}) =>
+  ({ id, k: 'c', t: id, m: 30, w: 'mid', ic: '', status: 'todo', ...x }) as Item
+const free = { prio: 'routine' } as const
+const after = (items: Item[], add: Item[], running?: string) => {
+  const d = { items }
+  addAtEnd(d, add, running)
+  return d.items.map(i => i.id).join(' ')
+}
+
+test('a new must-do goes before the optional tasks that close the day', () => {
+  assert.equal(after([it('a'), it('game', free)], [it('new')]), 'a new game')
+  assert.equal(after([it('a'), it('game', free), it('film', free)], [it('x'), it('y')]), 'a x y game film')
+})
+
+test('an optional one in the middle stays where it is, and a new optional one goes last', () => {
+  assert.equal(after([it('walk', free), it('a')], [it('new')]), 'walk a new')
+  assert.equal(after([it('a'), it('game', free)], [it('new', free)]), 'a game new')
+})
+
+test('what is under way stays first, with what is inside it', () => {
+  const game = it('game', free)
+  assert.equal(after([game, it('music', { parent: 'game' })], [it('new')], 'game'), 'game music new')
+  assert.equal(after([it('game', { ...free, startAt: 1 }), it('film', free)], [it('new')]), 'game new film')
+})
+
+test('finished and empty days take it at the end', () => {
+  assert.equal(after([it('a', { status: 'done' })], [it('new')]), 'a new')
+  assert.equal(after([], [it('new')]), 'new')
+})

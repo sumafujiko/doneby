@@ -112,7 +112,7 @@ export function loadAll() {
     // what was taken out of the settings elsewhere is gone here too
     if (o.cafesV) S.set = Object.assign(newSettings(), o)
     else S.set.reps = o.reps || 3
-  } else S.set.lang = langId((navigator.language || '').slice(0, 2)) // first visit: the browser's language
+  } else S.set.lang = 'en' // first visit: the other languages miss texts, so nobody gets half of one by surprise
   if (!S.set.goodreadsV) {
     const updated = ensureGoodreadsLink(S.set.mods)
     S.set.goodreadsV = 1

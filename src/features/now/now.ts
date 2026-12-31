@@ -31,6 +31,7 @@ import {
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
 import { countsUp, isOptional } from '../../core/kind'
 import { gapsOf } from '../../core/events'
+import { minutesTaken } from '../../core/effort'
 import { daySessions } from '../../core/learn'
 import { S } from '../../core/state'
 import { quickTagsFor, tagKey, tagOf } from '../../core/tags'
@@ -76,7 +77,7 @@ import { asksWake, planMyself, renderBeginDay, shouldShowBeginDay } from './begi
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
 import { openTalk } from '../io/talk'
 import { openClear } from '../clearDay/clearDay'
-import { openReview } from '../edit/review'
+import { bindWaitActs, waitActs } from '../edit/playLine'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { finishWithUndo, tickStep } from './undoDone'
 import { emptyHTML } from '../../fx/empty'
@@ -382,6 +383,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
       const sum = summarizeCompletedDay({
         items: d.items,
         defaultRestMin: restDef(),
+        tookMin: i => minutesTaken(d.date, i),
         bedMs: bedOf(d),
         plannedEndMs: d.plannedEnd,
       })
@@ -490,18 +492,10 @@ function renderPlayEmpty(el: HTMLElement) {
     '<div class="peHead">' +
     emptyHTML('tree', tx(waits ? 'Your plan in Edit is not saved yet' : 'Nothing planned today')) +
     '</div>' +
-    (waits
-      ? '<button type="button" class="goPlay" id="peReview">' + esc(tx('Review and save')) + ' →</button>'
-      : '') +
-    waysHtml('peSelf') +
-    pasteLink() +
+    (waits ? '<div class="peWait">' + waitActs() + '</div>' : waysHtml('peSelf') + pasteLink()) +
     '</div>'
-  bindWays(el, planMyself)
-  if (waits)
-    $('peReview').onclick = () => {
-      setMode('edit')
-      openReview()
-    }
+  if (waits) bindWaitActs(el)
+  else bindWays(el, planMyself)
 }
 
 /** Play mode All Tasks Completed State: final finish time vs. bedtime/target, completed totals, and quick actions. */
@@ -509,6 +503,7 @@ function renderPlayCompleted(el: HTMLElement, d: Day) {
   const sum = summarizeCompletedDay({
     items: d.items,
     defaultRestMin: restDef(),
+    tookMin: i => minutesTaken(d.date, i),
     bedMs: bedOf(d),
     plannedEndMs: d.plannedEnd,
   })

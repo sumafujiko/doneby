@@ -10,6 +10,7 @@ import { renderQuickLog } from './trackers/quickLog'
 import { renderClearBtn } from './clearDay/clearDay'
 import { renderStateBar } from './states/states'
 import { syncEditBar } from './edit/editBar'
+import { syncPlayLine } from './edit/playLine'
 import { syncDayBar } from './now/newDay'
 import { renderHead } from './head/head'
 import { listening } from './notes/notes'
@@ -40,6 +41,7 @@ export function drawTree() {
   progBar()
   playRowFx()
   syncEditBar()
+  syncPlayLine()
   syncDayBar()
 }
 export function render() {

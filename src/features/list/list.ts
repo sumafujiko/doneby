@@ -44,6 +44,7 @@ import { isFreeTime } from '../../core/freetime'
 import { repsDoneOf } from '../../core/reps'
 import { countOf, isOpenCounter, typeOf } from '../../core/taskType'
 import { effectiveBreakMinutes } from '../../core/breaks'
+import { minutesTaken } from '../../core/effort'
 import { summarizeCompletedDay } from '../now/playStates'
 import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
 import { openGap, openLeaf } from '../sheets/sheet'
@@ -343,6 +344,7 @@ export function renderPlist() {
           const sum = summarizeCompletedDay({
             items: d.items,
             defaultRestMin: restDef(),
+            tookMin: i => minutesTaken(d.date, i),
             bedMs: bedOf(d),
             plannedEndMs: d.plannedEnd,
           })

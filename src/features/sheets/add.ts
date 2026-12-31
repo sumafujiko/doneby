@@ -2,6 +2,7 @@
 // the rest are details nobody has to touch.
 import { bindStateTiles, stateTiles } from '../states/states'
 import { bindTrackerTiles, trackerLabel, trackerTiles } from '../trackers/logIt'
+import { addAtEnd } from '../../core/addPlace'
 import { topLevel } from '../../core/inside'
 import type { Module } from '../../core/format'
 import type { CardTpl, Item, Size } from '../../core/types'
@@ -128,7 +129,9 @@ export function addTemplate(t: CardTpl, afterId?: string) {
   } else {
     const at = afterId ? d.items.findIndex(i => i.id === afterId) : -1
     if (at >= 0) d.items.splice(at + 1, 0, it)
-    else d.items.push(it)
+    // a time that was picked says where it belongs; else before what is optional
+    else if (addAt) d.items.push(it)
+    else addAtEnd(d, [it], S.timer?.id.split('#')[0])
     if (addAt && !afterId) it.at = addAt
     addAt = undefined
   }

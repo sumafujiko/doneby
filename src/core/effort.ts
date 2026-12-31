@@ -72,6 +72,11 @@ export function tookOf(date: string, it: Item): Took {
   if (it.reported) return { how: 'said', min: it.reported }
   return { how: 'tick' }
 }
+/** The minutes a finished task took, when that is known. */
+export function minutesTaken(date: string, it: Item): number | undefined {
+  const t = tookOf(date, it)
+  return t.how === 'tick' ? undefined : t.min
+}
 /** Ask how long it took? Once, for a timed task that was finished without its clock. */
 export const asksLength = (date: string, it: Item) =>
   it.status === 'done' &&

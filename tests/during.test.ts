@@ -222,3 +222,8 @@ test('one that is still open when the outer one is over stands on its own again'
   pod.status = 'done'
   assert.equal(I.isInside(pod, d.items), true)
 })
+test('a length that was given counts, also for what normally takes as long as it takes', () => {
+  const [breakfast, lunch] = put('- Breakfast · 20 min\n- Lunch').day.items
+  assert.deepEqual([breakfast.kind, breakfast.m], [undefined, 20])
+  assert.equal(lunch.kind, 'open')
+})

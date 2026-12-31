@@ -487,6 +487,14 @@ export function settleNew(it: PlanItem, known?: CardOpts['known']): PlanItem {
   // nothing said how long: a task the app doesn't know takes what it takes
   else if (!it.kind && it.status !== 'done' && !it.goal && !known?.(name))
     it.kind = it.minutes || it.reps ? 'clock' : 'open'
+  // "Breakfast 20m" is 20 minutes, also when breakfast normally takes as long as it takes. No kind is a plain countdown:
+  // 'clock' would put focus rounds and their breaks into a meal
+  if (
+    it.kind === undefined &&
+    it.minutes &&
+    !(it.reps || it.until || it.goal || it.status === 'done' || it.guessed?.includes('minutes'))
+  )
+    it.kind = null
   if (it.kind === 'fill' && !mod && !it.minutes) it.minutes = 30
   return it
 }
