@@ -91,7 +91,7 @@ const fin = (date: string, data?: DayEvent['data']): DayEvent =>
     type: 'finished',
     itemId: 'w' + date,
     ...(data ? { data } : {}),
-  }) as DayEvent
+  }) as unknown as DayEvent
 const data = () => ({
   days: [
     { ...day([walk('2026-05-01', { linked: { coffee: { n: 1 } } })]), date: '2026-05-01' },
