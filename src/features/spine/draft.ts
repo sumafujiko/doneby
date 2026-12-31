@@ -1,6 +1,8 @@
 // The plan creator: a dateless draft plan (kept between visits) that is put on today on request. It opens
 // from "+ plan without a date" in Edit mode. It never touches a real day until "apply to today"; Edit mode on
 // a day changes that day itself.
+import { startsNow } from '../../core/today'
+import { sayPassed } from '../now/passed'
 import type { Day } from '../../core/types'
 import { applyDraft, rebaseDay } from '../../core/draft'
 import { D, LIVE_DATE, editCopy, editOwnsToday, fromTpl, hasPlan, liveDay, putDay } from '../../core/plan'
@@ -64,8 +66,8 @@ function sheet(
   $('cx').onclick = closeSheet
 }
 
-/** Apply a plan to today (the draft by default, or a saved plan): asks how to merge with today's tasks, then
- * whether to keep the plan's times. From Edit it goes into the copy of today, from Play (`play`) on today itself. */
+/** Apply a plan to today (the draft by default, or a saved plan): asks how to merge with today's tasks. What
+ * the plan had at a time that has gone by comes now (core/ahead.ts). From Edit it goes into the copy of today, from Play (`play`) on today itself. */
 export function openApply(src?: Day, play = false) {
   const draft = src || D()
   if ((!src && !S.drafting) || !realTasks(draft).length) {
@@ -74,10 +76,10 @@ export function openApply(src?: Day, play = false) {
   }
   const today = play || !editOwnsToday() ? liveDay() : editCopy()
   const open = today.items.filter(i => i.status === 'todo' && !i.draft).length
-  const startAt = rebaseDay(draft, LIVE_DATE).planStart
-  const late = !today.startedAt && typeof startAt === 'number' && startAt < Date.now()
-  const finish = (how: 'replace' | 'append', timing: 'keep' | 'now') => {
-    const next = applyDraft(draft, today, { how, timing, now: Date.now(), newId: uid })
+  const finish = (how: 'replace' | 'append') => {
+    const next = applyDraft(draft, today, { how, timing: 'keep', now: Date.now(), newId: uid }),
+      had = new Set(today.items.map(i => i.id)),
+      passed = startsNow(next, new Set(next.items.filter(i => !had.has(i.id)).map(i => i.id)))
     exitDay()
     if (play) S.screen = 'play'
     putDay(next)
@@ -86,27 +88,9 @@ export function openApply(src?: Day, play = false) {
     S.pendingRender = true
     closeSheet()
     render()
+    sayPassed(passed)
   }
-  const askTiming = (how: 'replace' | 'append') => {
-    if (!late) return finish(how, 'keep')
-    sheet(
-      tx('Your plan starts at {t}', { t: hm(startAt) }),
-      tx('That time has already passed today. Start it now, or keep the plan’s times?'),
-      [
-        [
-          'apNow',
-          tx('Start now') + '<small>' + tx('first task begins at {t}', { t: hm(Date.now()) }) + '</small>',
-          'p',
-        ],
-        [
-          'apKeep',
-          tx('Keep the plan’s times') + '<small>' + tx('starts {t}', { t: hm(startAt) }) + '</small>',
-        ],
-      ],
-      { apNow: () => finish(how, 'now'), apKeep: () => finish(how, 'keep') },
-    )
-  }
-  if (!open) return askTiming('replace')
+  if (!open) return finish('replace')
   sheet(
     tx(open === 1 ? 'Today already has 1 task' : 'Today already has {n} tasks', { n: open }),
     tx('Replace them with this plan, or add the plan after them? Finished tasks stay either way.'),
@@ -114,7 +98,7 @@ export function openApply(src?: Day, play = false) {
       ['apRep', tx('Replace today’s tasks'), 'p'],
       ['apAdd', tx('Add after them')],
     ],
-    { apRep: () => askTiming('replace'), apAdd: () => askTiming('append') },
+    { apRep: () => finish('replace'), apAdd: () => finish('append') },
   )
 }
 

@@ -1,0 +1,68 @@
+/* Play after midnight: one line that says it is still the day before (newDay.ts). */
+@layer look {
+  #dayBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    flex: none;
+    margin: 8px 0 0;
+    padding: 4px 4px 4px 12px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--mut);
+    font-size: 13px;
+  }
+  #dayBar p {
+    flex: 1 1 150px;
+    margin: 0;
+  }
+  #dayBar div {
+    display: flex;
+    gap: 6px;
+  }
+  #dayBar button {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    font: 700 13px/1.2 inherit;
+    font-family: inherit;
+  }
+  /* it asks something: both answers in full width */
+  #dayBar.asks {
+    padding: 12px;
+    border-color: var(--acc);
+    color: var(--ink);
+  }
+  #dayBar.asks p {
+    flex-basis: 100%;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  #dayBar.asks div {
+    flex: 1;
+  }
+  #dayBar.asks button {
+    flex: 1;
+  }
+  #dayBar button.p {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on-acc, #fff);
+  }
+  body.focusFit:has(#dayBar.asks) :is(.dirNext, .swipeHint) {
+    display: none;
+  }
+  /* beside the tree: over the card and the tree, which move one row down */
+  body.playDeskTree #dayBar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  body.playDeskTree:has(#dayBar) #now,
+  body.playDeskTree[data-scr='play'][data-sub='focus']:has(#dayBar) .planSec {
+    grid-row: 2;
+  }
+}

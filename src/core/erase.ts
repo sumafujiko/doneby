@@ -13,7 +13,7 @@ import type { Day, Settings, Timer } from './types'
 import { isAccentUnlocked } from './xp'
 
 const LIVE = ['dp-timer', 'dp-rest', 'dp-pomo']
-const LOCAL_RESET = ['dp-edit', 'dp-edit-old', 'dp-xp-unlock', 'dp-swipe-hint-seen']
+const LOCAL_RESET = ['dp-day', 'dp-edit', 'dp-edit-old', 'dp-xp-unlock', 'dp-swipe-hint-seen']
 
 /** What a deletion took away, for undo. Only kept in memory. */
 export interface Erased {

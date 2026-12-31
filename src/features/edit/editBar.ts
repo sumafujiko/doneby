@@ -1,5 +1,6 @@
 // The bar at the bottom of Edit while today has changes that aren't saved: how many, what they do to the done-by time,
 // one step back, throw away, and the way to the review. Nothing of it is on today before that (core/editDraft.ts).
+import { startsNow } from '../../core/today'
 import { D, LIVE_DATE, editing, finish, mkFrom, onEditToday, project, todo } from '../../core/plan'
 import { S } from '../../core/state'
 import { asLive, discardEdit, dropOldEdit, editCount, oldEdit, save, undoEdit } from '../../core/store'
@@ -116,15 +117,15 @@ const ACT = {
     for (const i of old.items) {
       const id = used.has(i.id) ? mkFrom({ t: i.t, m: i.m }, used, LIVE_DATE).id : i.id
       used.add(id)
-      // a fixed time that has gone by today is no use any more
-      const { at, startAt: _s, repLog: _l, parent: _p, ...rest } = i
+      const { startAt: _s, repLog: _l, parent: _p, ...rest } = i
       d.items.push({
         ...rest,
         id,
-        ...(at && at > Date.now() ? { at } : {}),
         ...(i.reps ? { repsDone: 0 } : {}),
       })
     }
+    // a fixed time that has gone by today is no use any more
+    startsNow(d)
     dropOldEdit()
     save()
     redraw()

@@ -2,6 +2,9 @@
 declare module 'node:test' {
   export function test(name: string, fn: () => void | Promise<void>): void
   export function beforeEach(fn: () => void | Promise<void>): void
+  export const mock: {
+    timers: { enable(o: { apis: string[]; now?: number }): void; setTime(t: number): void }
+  }
   export function after(fn: () => void | Promise<void>): void
 }
 declare module 'node:assert/strict' {
@@ -11,6 +14,7 @@ declare module 'node:assert/strict' {
     deepEqual(actual: unknown, expected: unknown, message?: string): void
     notEqual(actual: unknown, expected: unknown, message?: string): void
     match(value: string, regExp: RegExp, message?: string): void
+    doesNotMatch(value: string, regExp: RegExp, message?: string): void
   }
   export default assert
 }

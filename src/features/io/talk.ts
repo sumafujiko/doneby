@@ -8,7 +8,7 @@ import { tx } from '../settings/lang'
 import { openSetup } from '../setup/setup'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { tile } from '../sheets/tile'
-import { LIVE_DATE, viewDate } from '../../core/plan'
+import { LIVE_DATE, isNight, tomorrowDate, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { changeText, pastePlan, promptText, readClip } from './io'
 
@@ -26,6 +26,8 @@ interface Talk {
   sent: '' | 'yes' | 'failed'
   /** it was asked for in Edit: the answer goes into its copy of today, also after a reload */
   edit?: boolean
+  /** at night: which day the plan was asked for */
+  day?: string
 }
 const KEY = 'doneby.talk'
 const load = (): Talk => {
@@ -36,6 +38,7 @@ const load = (): Talk => {
       text: String(t.text || ''),
       sent: t.sent === 'yes' || t.sent === 'failed' ? t.sent : '',
       edit: t.edit === true,
+      ...(typeof t.day === 'string' ? { day: t.day } : {}),
     }
   } catch {
     return { mode: 'plan', text: '', sent: '' }
@@ -56,10 +59,13 @@ export function forgetTalk() {
 /** Was the text for the AI sent from Edit? Then its answer belongs there. */
 export const askedInEdit = () => !!talk.edit && !!talk.sent
 
+/** Did the person say which day the plan is for, when it was sent to the AI? */
+export const askedFor = () => (talk.sent && talk.day) || ''
+
 const touch = () => matchMedia('(pointer: coarse)').matches
 const canShare = () => touch() && typeof navigator.share === 'function'
 const changing = () => talk.mode === 'change'
-const forAI = () => (changing() ? changeText() : promptText()) + talk.text.trim() + '\n'
+const forAI = () => (changing() ? changeText() : promptText(talk.day)) + talk.text.trim() + '\n'
 const heading = () =>
   !changing()
     ? tx('Plan with AI')
@@ -70,7 +76,10 @@ const heading = () =>
 export function openTalk(mode: Mode = 'plan') {
   // words for a new plan are not words for a change
   if (talk.mode !== mode) talk = { mode, text: '', sent: '' }
-  if (!talk.sent) talk.edit = S.screen === 'edit'
+  if (!talk.sent) {
+    talk.edit = S.screen === 'edit'
+    delete talk.day
+  }
   keep()
   box.classList.remove('obBox', 'iWide')
   draw()
@@ -99,7 +108,9 @@ function draw() {
     talk.text = ta.value
     keep()
   }
-  $('tkSend').onclick = async () => {
+  const send = async (day?: string) => {
+    if (day) talk.day = day
+    else delete talk.day
     const text = forAI(),
       // both in the tap itself: browsers allow neither later
       copied = navigator.clipboard?.writeText(text).then(
@@ -111,7 +122,12 @@ function draw() {
     keep()
     draw()
   }
+  $('tkSend').onclick = () => void send(which() ? LIVE_DATE : undefined)
+  if (which()) $('tkSend2').onclick = () => void send(tomorrowDate())
 }
+
+/** After midnight "today" can be two days: the button that sends it says which. */
+const which = () => !changing() && !S.drafting && viewDate() === LIVE_DATE && isNight()
 
 const ask = () =>
   '<label class="tkQ" for="tkT">' +
@@ -130,12 +146,23 @@ const ask = () =>
   tile(
     'tkSend',
     'send',
-    canShare() ? tx('Send it to my AI') : tx('Copy it for my AI'),
-    changing()
-      ? tx('doneby adds your day as it is now, with what is finished')
-      : tx('doneby adds what the AI needs to know'),
+    which() ? tx('For tonight') : canShare() ? tx('Send it to my AI') : tx('Copy it for my AI'),
+    which()
+      ? tx(canShare() ? 'send it to my AI: from now on' : 'copy it for my AI: from now on')
+      : changing()
+        ? tx('doneby adds your day as it is now, with what is finished')
+        : tx('doneby adds what the AI needs to know'),
     'p',
   ) +
+  (which()
+    ? tile(
+        'tkSend2',
+        'send',
+        tx('For tomorrow'),
+        tx(canShare() ? 'send it to my AI: after sleeping' : 'copy it for my AI: after sleeping'),
+        'p',
+      )
+    : '') +
   tile(
     'tkPaste',
     'bring',

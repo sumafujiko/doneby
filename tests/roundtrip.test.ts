@@ -563,7 +563,7 @@ test('the preview warns about a time that can’t be kept and about bedtime', ()
   const p = X.previewImport(f, { target: tomorrow, mode: 'update' })
   assert.deepEqual(
     p.warnings.map(w => w.text),
-    [X.LATE, X.PAST_BED],
+    [X.LATE, X.NO_FIT],
   )
   assert.equal(p.day.mode, 'edit')
 })

@@ -31,7 +31,7 @@ import { shiftDate } from '../../core/history'
 import { computeSections, type SectionGoal } from '../../core/sections'
 import type { Item } from '../../core/types'
 import { S } from '../../core/state'
-import { dayOffset, hm, hmDay, hmin, parseLocalDate, timeOn } from '../../core/time'
+import { dayOffset, hm, hmDay, hmin, parseLocalDate, timeOn, toldFrom } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { flapIn, flipTo, scan, setText, type AnimEl } from '../../fx/text'
 import { openLanding } from '../onboarding/landing'
@@ -374,7 +374,7 @@ export function renderHead() {
   if (S.solo && one) {
     const se = soloEnd(one)
     then = tx(ends.later.length ? 'all tasks done by {t}' : 'everything done by {t}', {
-      t: hmDay(ends.tasks, d.date || viewDate()),
+      t: hmDay(ends.tasks, toldFrom(d.date || viewDate(), LIVE_DATE)),
     })
     if (ends.later.length) then += ' · ' + thenText(ends.later)
     finLblTxt = title(one) + ' · ' + tx('ends')
@@ -383,7 +383,7 @@ export function renderHead() {
     chip = ''
   }
   const baseDate = d.date || viewDate()
-  const finDays = finMs != null ? dayOffset(finMs, baseDate) : 0
+  const finDays = finMs != null ? dayOffset(finMs, toldFrom(baseDate, LIVE_DATE)) : 0
   if (finDays > 0) {
     const dayCue = finDays === 1 && onToday && !S.drafting ? tx('tomorrow') : '+' + finDays + 'd'
     finLblTxt += ' · ' + dayCue
@@ -466,9 +466,10 @@ export function renderHead() {
 }
 
 /** A done-by time anywhere else on the page. It is painted with the big one, every second, so the two never differ. */
-export const doneBySpan = (ms: number) => '<span data-doneby>' + hmDay(ms, viewDate()) + '</span>'
+export const doneBySpan = (ms: number) =>
+  '<span data-doneby>' + hmDay(ms, toldFrom(viewDate(), LIVE_DATE)) + '</span>'
 function paintDoneBy(ms: number) {
-  const at = hmDay(ms, viewDate())
+  const at = hmDay(ms, toldFrom(viewDate(), LIVE_DATE))
   document.querySelectorAll<HTMLElement>('[data-doneby]').forEach(e => {
     if (e.textContent !== at) e.textContent = at
   })

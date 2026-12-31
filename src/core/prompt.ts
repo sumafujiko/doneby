@@ -121,6 +121,8 @@ export interface PromptInfo {
   day?: string
   /** HH:MM */
   now?: string
+  /** it is after midnight, and the day goes on */
+  night?: boolean
   wake?: string
   bed?: string
   modules: Module[]
@@ -158,11 +160,31 @@ export const OWN_WORDS = ['My day, in my own words:', 'What changes, in my own w
 /** How each prompt begins. */
 export const STARTS = ['Help me plan my day for doneby', 'Help me change my day in doneby'] as const
 
+/** What time it is, and what follows from that: only for a day that is going on. */
+const nowLines = (p: PromptInfo) =>
+  p.now
+    ? [
+        'It is ' +
+          p.now +
+          ' now' +
+          (p.night ? ', after midnight, but for me this day goes on until I sleep.' : '.'),
+        'Plan from now on: nothing I still have to do may be at a time before ' +
+          p.now +
+          (p.night ? ' tonight' : '') +
+          '. If a time I say has gone by, leave the time away and tell me in one short line under the card.',
+        p.bed &&
+          'If something no longer fits before I go to bed, leave it on the card, after what matters more, and tell me which in one short line under the card.',
+      ]
+    : []
+
 /** The prompt for changing a day that has a plan: the card as it is now, with ticks and times. */
 export function changePrompt(p: PromptInfo & { plan: Plan; doing?: string; done?: string }) {
   const about = [
     p.day && 'The card is for ' + p.day + '.',
-    p.now && 'It is ' + p.now + ' now.',
+    ...nowLines(p),
+    p.now &&
+      p.bed &&
+      'I usually go to bed at ' + p.bed + '. That is only for seeing what fits: leave it off the card.',
     p.doing && 'I am doing this right now: ' + plain(p.doing) + '.',
     p.done && 'As it is, doneby says I will be done by ' + p.done + '.',
   ].filter(Boolean)
@@ -182,7 +204,7 @@ export function changePrompt(p: PromptInfo & { plan: Plan; doing?: string; done?
 export function planningPrompt(p: PromptInfo) {
   const about = [
     p.day && 'The plan is for ' + p.day + '.',
-    p.now && 'It is ' + p.now + ' now.',
+    ...nowLines(p),
     (p.wake || p.bed) &&
       'I usually ' +
         [p.wake && 'get up at ' + p.wake, p.bed && 'go to bed at ' + p.bed].filter(Boolean).join(' and ') +

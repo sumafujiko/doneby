@@ -34,6 +34,7 @@ import {
   D,
   DATE,
   LIVE_DATE,
+  isNight,
   editOwnsToday,
   isRep,
   liveDay,
@@ -52,7 +53,8 @@ import { render } from '../render'
 import { md } from '../settings/settings'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { buttonSays } from '../sheets/tile'
-import { askedInEdit, forgetTalk, openTalk } from './talk'
+import { bedTimeFor } from '../../core/usual'
+import { askedFor, askedInEdit, forgetTalk, openTalk } from './talk'
 import { rarityDef } from '../../core/themes'
 import { leafRarity } from '../themes/rarity'
 import { growTree, treeHTML } from './treePreview'
@@ -135,14 +137,15 @@ export const copyTodayForAI = (btn: HTMLElement) => {
 
 /** The day the prompt plans: the one on screen, or today when that is a past day. */
 const promptTarget = (): Target => (S.drafting ? 'draft' : viewDate() > LIVE_DATE ? viewDate() : LIVE_DATE)
-export function promptText() {
-  const target = promptTarget(),
-    date = target === 'draft' ? '' : target
+/** The day a plan is asked for now, given what was said at night ("tonight" or "tomorrow"). */
+export function promptText(target: Target = promptTarget()) {
+  const date = target === 'draft' ? '' : target
   return planningPrompt({
     day: date && parseLocalDate(date).toLocaleDateString('en-GB', { weekday: 'long' }) + ' ' + date,
     now: date === LIVE_DATE ? hm(Date.now()) : '',
+    night: isNight(),
     wake: S.set.wakeTime,
-    bed: S.set.bedtime,
+    bed: bedTimeFor(date || LIVE_DATE),
     modules: planningModules(),
     plan: planForAI(target),
     usual: usualTimes(),
@@ -165,6 +168,8 @@ export function changeText() {
   return changePrompt({
     day: date && parseLocalDate(date).toLocaleDateString('en-GB', { weekday: 'long' }) + ' ' + date,
     now: today ? hm(Date.now()) : '',
+    night: isNight(),
+    bed: bedTimeFor(date || LIVE_DATE),
     doing: doing ? title(doing) : '',
     done: Object.keys(o.starts).length ? hm(o.done) : '',
     modules: planningModules(),
@@ -202,7 +207,7 @@ function skippedLately() {
 /** What is in the box. Kept when the sheet closes by accident, until it is imported. */
 let typed = ''
 /** The choices made in the preview. */
-const pick = { target: null as Target | null, startNow: false, mods: false, days: false, settings: false }
+const pick = { target: null as Target | null, mods: false, days: false, settings: false }
 let file: DonebyFile | null = null
 let backup: Backup | null = null
 let notes: Note[] = []
@@ -315,7 +320,7 @@ const noteLine = (n: Note) => '<li>' + esc(tx(n.text, n.vars)) + '</li>'
 function check(text: string) {
   file = backup = null
   notes = []
-  Object.assign(pick, { target: null, startNow: false, mods: false, days: false, settings: false })
+  Object.assign(pick, { target: null, mods: false, days: false, settings: false })
   $('iClr').hidden = !text
   $('iTalk').hidden = !!text
   $('iT').parentElement!.classList.toggle('ok', false)
@@ -379,8 +384,40 @@ function check(text: string) {
     pick.settings = !allDays().some(d => !isBlankDay(d))
     return drawBackup()
   }
-  if (file.plan) pick.target = likelyTarget(file)
+  if (file.plan) {
+    if (nightAsks(file)) return askNight()
+    pick.target = (!file.plan.change && askedFor()) || likelyTarget(file)
+  }
   draw()
+}
+
+/** After midnight a plan without a date, or with the date of the calendar, may be for tonight or for after sleeping. */
+const nightAsks = (f: DonebyFile) =>
+  isNight() &&
+  !S.drafting &&
+  !f.plan!.change &&
+  f.kind !== 'day' &&
+  viewDate() === LIVE_DATE &&
+  f.plan!.date !== LIVE_DATE &&
+  (!f.plan!.date || f.plan!.date === tomorrowDate()) &&
+  !askedFor()
+/** One question, one tap; the days stay above the plan for changing it. */
+function askNight() {
+  $('iOut').innerHTML = '<p class="iSum">' + esc(tx('Is this plan for tonight or for tomorrow?')) + '</p>'
+  const go = (t: Target) => () => {
+    pick.target = t
+    draw()
+  }
+  actions([
+    { id: 'iTonight', main: true, label: tx('Tonight'), small: tx('from now on'), go: go(LIVE_DATE) },
+    {
+      id: 'iTomorrow',
+      main: true,
+      label: tx('Tomorrow'),
+      small: tx('after sleeping'),
+      go: go(tomorrowDate()),
+    },
+  ])
 }
 
 type Act = { id: string; label: string; small?: string; main?: boolean; off?: boolean; go: () => void }
@@ -414,7 +451,7 @@ const dayLabel = (t: Target) =>
   t === 'draft'
     ? tx('plan without a date')
     : t === LIVE_DATE
-      ? tx('today')
+      ? tx(isNight() ? 'tonight' : 'today')
       : t === tomorrowDate()
         ? tx('tomorrow')
         : shortDay(parseLocalDate(t))
@@ -615,6 +652,7 @@ function row(c: Change, start?: number, fill?: number) {
     it.checks?.length ? it.checks.map(k => (k.ok ? '✓ ' : '') + k.t).join(', ') : '',
     it.tag || '',
     diffs.join(', '),
+    preview?.late.includes(it.id) && c.kind !== 'removed' ? '! ' + tx('after bedtime') : '',
   ].filter(Boolean)
   return (
     '<li class="i-' +
@@ -664,7 +702,7 @@ function draw() {
   const buttons: Act[] = []
   if (f.plan) {
     const target = pick.target!,
-      p = previewImport(f, { target, mode: 'update', startNow: pick.startNow }),
+      p = previewImport(f, { target, mode: 'update' }),
       small = !!f.plan.change,
       touched = p.changes.filter(c => c.kind === 'new' || c.kind === 'changed' || c.kind === 'removed'),
       idle = small && !touched.length && !dayLines(f),
@@ -711,10 +749,6 @@ function draw() {
         tx(n('removed') === 1 ? '1 task will be removed' : '{n} tasks will be removed', { n: n('removed') }),
       )
     if (f.plan.guessed?.length) h += '<p class="iSum iGuess">' + esc(guessText(f.plan.guessed)) + '</p>'
-    // a start that has already gone by
-    const planned = f.plan.start && target === LIVE_DATE && !p.day.startedAt
-    if (planned && (pick.startNow || (p.day.planStart || 0) < Date.now() - 5 * 60000))
-      h += option('iNow', pick.startNow, tx('Start now instead of {t}', { t: esc(f.plan.start!) }))
     if (p.warnings.length) h += '<ul class="iWarn">' + p.warnings.map(noteLine).join('') + '</ul>'
     // kept first, then in the order the day will run, then what goes
     const at = (c: Change): number => {
@@ -788,7 +822,7 @@ function draw() {
       go: go('update'),
     })
     if (here && !small) {
-      const a = previewImport(f, { target, mode: 'append', startNow: pick.startNow })
+      const a = previewImport(f, { target, mode: 'append' })
       buttons.push({
         id: 'iApp',
         label: tx('Add to the end'),
@@ -855,7 +889,6 @@ function draw() {
           ?.focus()
       }
     })
-  bindOption('iNow', on => (pick.startNow = on), draw)
   bindOption('iMods', on => (pick.mods = on), draw)
 }
 function bindOption(id: string, set: (on: boolean) => void, redraw: () => void) {
@@ -887,7 +920,7 @@ function finish(target: Target | null, mode: 'update' | 'append' = 'update') {
     acts = fileActivities(f),
     mods: Module[] = acts.fresh.concat(pick.mods ? acts.differ : [])
   // worked out again: the clock has moved since the preview was drawn
-  const p = target ? previewImport(f, { target, mode, startNow: pick.startNow }) : null
+  const p = target ? previewImport(f, { target, mode }) : null
   const undo = applyImport(target ?? LIVE_DATE, p, mods, navigateDay),
     draft = !!target && draftTarget(target)
   typed = ''

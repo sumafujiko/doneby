@@ -24,10 +24,10 @@ import { ENOUGH, usualOf } from './learn'
 import { bedTimeFor, wakeTimeFor } from './usual'
 import { builtinKind, findModule, moduleIdOf } from './modules'
 import { atDate, pad, resolveClockForDay, today, timeOn } from './time'
-import { dayKey, readJSON } from './backend'
+import { dayKey, readJSON, storedKeys } from './backend'
 import { shiftDate } from './history'
 import { restRemaining } from './play'
-import { carryOver, type RollDay } from './dayroll'
+import { DAY_CHOICE, dayNow, nightEnds, type DayChoice, type RollDay, type RollInfo } from './dayroll'
 import { isRarityId } from './themes'
 import { uid } from './util'
 import { migrate } from './migrate'
@@ -48,22 +48,42 @@ import {
   type TimeSpan,
 } from './timeline'
 
+/** What decides which day the app is on (core/dayroll.ts), read afresh. */
+export function rollInfo(): RollInfo {
+  const now = new Date(),
+    date = today(),
+    y = shiftDate(date, -1),
+    day = (d: string) => readJSON<RollDay>(dayKey(d))
+  return {
+    today: date,
+    yesterday: y,
+    newDay: day(date),
+    oldDay: day(y),
+    used: storedKeys().some(k => /^dp-\d{4}-\d{2}-\d{2}$/.test(k) && k < dayKey(date)),
+    now: now.getTime(),
+    clock: now.getHours() * 60 + now.getMinutes(),
+    wake: S.set.wakeTime,
+    choice: readJSON<DayChoice>(DAY_CHOICE),
+  }
+}
 /**
- * Today's live date: the day this page was opened on, or yesterday's while a plan started then is still under way
- * (nights and late evenings run past midnight; see core/dayroll.ts). The app keeps working on it until reload; app.ts
- * reloads an idle page once this day is over, so a tab left open overnight wakes up on the new day.
+ * Today's live date. It goes on past midnight until you wake up or start a new day (core/dayroll.ts). The app keeps
+ * working on it until reload; app.ts reloads an idle page once this day is over, so a tab left open overnight wakes up
+ * on the new day.
  */
 export const openingDate = (): string => {
-  const d = new Date()
-  d.setDate(d.getDate() - 1)
-  const y = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
   try {
-    if (carryOver(readJSON<RollDay>(dayKey(y)), Date.now())) return y
+    return dayNow(rollInfo())
   } catch {
     /* unreadable: open today */
   }
   return today()
 }
+/** After midnight, before the usual morning: "today" may mean tonight or the day that comes after sleeping. */
+export const isNight = () => LIVE_DATE < today() && rollInfo().clock < nightEnds(S.set.wakeTime)
+/** When this day is over at the latest: the end of the night after it. */
+export const dayEnds = (date: string) =>
+  atDate('00:00', shiftDate(date, 1)) + nightEnds(wakeTimeFor(date)) * 60_000
 export const LIVE_DATE = openingDate()
 
 /** Backwards-compatible alias for today's live date. */

@@ -1,6 +1,7 @@
 // doneby start-up: load saved data, wire up buttons and timers, first render.
 // The code itself lives in src/core (no DOM), src/ui and src/fx.
 import type { Day } from './core/types'
+import { tellNewDay } from './features/now/newDay'
 import {
   D,
   LIVE_DATE,
@@ -264,6 +265,7 @@ bindScaleBtn()
 markOldUsersSeen()
 initScreens()
 render()
+tellNewDay()
 maybeOpenOnboarding()
 resumeQuest()
 initNotify()

@@ -5,6 +5,7 @@ import { asLive, save, syncEdit, writeTimer } from '../core/store'
 import { $ } from '../core/util'
 import { renderCounters } from './counters/counters'
 import { syncEditBar } from './edit/editBar'
+import { syncDayBar } from './now/newDay'
 import { renderHead } from './head/head'
 import { listening } from './notes/notes'
 import { renderNow } from './now/now'
@@ -34,6 +35,7 @@ export function drawTree() {
   progBar()
   playRowFx()
   syncEditBar()
+  syncDayBar()
 }
 export function render() {
   if (!sheet.hidden) {

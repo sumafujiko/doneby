@@ -28,6 +28,7 @@ export const DP_KEY_POLICY: Record<string, { mode: KeySyncMode; why: string }> =
     mode: 'local-only',
     why: 'Changes from a day that is over, until they are used or thrown away.',
   },
+  'dp-day': { mode: 'local-only', why: 'Which day it is after midnight, as chosen on this device.' },
   'dp-edit': { mode: 'local-only', why: 'Changes to today that are not saved yet stay on this device.' },
   'dp-notify': { mode: 'local-only', why: 'The notification is switched on per device.' },
   'dp-device': {

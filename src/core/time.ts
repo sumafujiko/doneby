@@ -30,6 +30,9 @@ export const hmDay = (ms: number | undefined, dateStr: string): string => {
   return off > 0 ? base + ' (+' + off + 'd)' : base
 }
 
+/** The date that times are told from: a day that goes on past midnight says "02:10", not "02:10 (+1d)", once it is night. */
+export const toldFrom = (date: string, live: string) => (date === live && today() > date ? today() : date)
+
 /** Minutes as "1h 05m" / "25m". */
 export const hmin = (m: number) => {
   const h = Math.floor(m / 60),

@@ -28,12 +28,14 @@ export function bindPlanMoreMenu() {
   // the other way to change the plan, always in sight
   const ai = document.getElementById('aiEdit')
   if (ai) {
-    ai.hidden = play || isViewingPast() || !todo().length
-    const label = tx('Change with AI')
+    // with everything done there is nothing to change, but a new plan can come after it
+    const mode = todo().length ? 'change' : 'plan'
+    ai.hidden = play || isViewingPast() || !D().items.some(i => !i.draft && i.status !== 'dropped')
+    const label = tx(mode === 'change' ? 'Change with AI' : 'Plan with AI')
     if (ai.getAttribute('aria-label') !== label) {
       ai.setAttribute('aria-label', label)
       ai.innerHTML = '✦ <span class="aiS">AI</span><span class="aiL">' + esc(label) + '</span>'
-      ai.onclick = () => openTalk('change')
+      ai.onclick = () => openTalk(mode)
     }
   }
   if (planMoreBound) return

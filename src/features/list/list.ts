@@ -33,7 +33,7 @@ import {
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
 import { lenText } from '../timing'
-import { hm, hmDay, hmin, parseClock } from '../../core/time'
+import { hm, hmDay, hmin, parseClock, toldFrom } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { checksDone, hasChecks } from '../../core/checklist'
@@ -403,7 +403,7 @@ export function renderPlist() {
       ? '<span>' +
         tx('tasks done by') +
         ' <b>' +
-        hmDay(fin.tasks, d.date) +
+        hmDay(fin.tasks, toldFrom(d.date, LIVE_DATE)) +
         '</b></span><span>' +
         esc(thenText(fin.later)) +
         '</span>'
@@ -412,7 +412,7 @@ export function renderPlist() {
           tx('done by') +
           ' <b>' +
           // the same number as the big one, which free time and filling tasks never move
-          esc(!pastDay && vis.some(isOpenTask) ? hmDay(fin.tasks, d.date) : endTxt) +
+          esc(!pastDay && vis.some(isOpenTask) ? hmDay(fin.tasks, toldFrom(d.date, LIVE_DATE)) : endTxt) +
           '</b></span>'
         : '') +
     (bedOf(d) ? '<span>' + tx('bed') + ' <b>' + hm(bedOf(d)) + '</b></span>' : '')

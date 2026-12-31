@@ -1,5 +1,6 @@
 // Moving days in and out of the app in the doneby format: which day an import goes to, what it would change, putting
 // it there (and taking it back), and the files the app exports. The conversions are in apply.ts and backup.ts.
+import { comeAhead, hasCome, pastBed, type Passed } from './ahead'
 import { topLevel } from './inside'
 import { applyPlan, dayToPlan, unknownModule, type Change } from './apply'
 import { dayKey, readJSON, readKey, removeKey, writeJSON, writeKey } from './backend'
@@ -21,6 +22,7 @@ import {
   bedOf,
   cur,
   dayAnchor,
+  dayEnds,
   doneByOf,
   draftDate,
   dur,
@@ -104,6 +106,8 @@ export interface Preview {
   fills: Record<string, number>
   /** what to look out for */
   warnings: Note[]
+  /** the tasks that end after bedtime */
+  late: string[]
 }
 
 /** When the tasks of a day start and end, as the tree would show it. */
@@ -191,7 +195,8 @@ export function outlook(day: Day, date: string, now = Date.now()) {
     i => ({ start: map[i.id], end: map[i.id] + minOf(i) * 60000 }),
     end,
   )
-  return { starts: map, end, order, done, fills }
+  const ends = Object.fromEntries(items.map(i => [i.id, map[i.id] + minOf(i) * 60000]))
+  return { starts: map, end, order, done, fills, ends }
 }
 
 export interface PreviewOpts {
@@ -218,9 +223,41 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
     startNow: o.startNow,
   })
   if (o.target !== 'draft' && !day.startedAt && !plan.app) day.mode = 'edit' // look at the plan before it is locked
-  const { starts, end, done, fills } = outlook(day, date, now)
-
   const warnings: Note[] = notes || []
+  // today a plan starts now: what isn't finished never stands at a time that has gone by
+  if (o.target !== 'draft' && !plan.app && date >= LIVE_DATE && hasCome(date, now)) {
+    const mine = changes.filter(c => c.from !== undefined && c.kind !== 'kept'),
+      before = new Map(targetDay(o.target).items.map(i => [i.id, i])),
+      planned = day.planStart,
+      over: Passed[] = []
+    for (const p of comeAhead(day, {
+      now,
+      ends: dayEnds(date),
+      running,
+      only: new Set(mine.map(c => c.item.id)),
+    })) {
+      const c = mine.find(x => x.item.id === p.item.id)
+      if (c?.kind === 'same') Object.assign(c, { kind: 'changed', was: before.get(p.item.id) })
+      if (p.kind === 'left')
+        warnings.push({
+          kind: 'warn',
+          text: UNDER_WAY,
+          vars: { task: title(p.item), t: hhmm(p.at), n: p.min! },
+        })
+      else over.push(p)
+    }
+    if (over.length === 1)
+      warnings.push({ kind: 'warn', text: OVER, vars: { task: title(over[0].item), t: hhmm(over[0].at) } })
+    else if (over.length)
+      warnings.push({ kind: 'warn', text: OVERS, vars: { name: over.map(p => title(p.item)).join(', ') } })
+    if (planned && !day.planStart && plan.start)
+      warnings.push({ kind: 'warn', text: STARTS_NOW, vars: { t: hhmm(planned) } })
+  }
+  const { starts, end, done, fills, ends, order } = outlook(day, date, now)
+  // in the order they will run, so that the tree of the preview says the same as its list
+  const sorted = order.map(id => day.items.find(i => i.id === id)!)
+  day.items = day.items.map(i => (order.includes(i.id) ? sorted.shift()! : i))
+
   if (src.happened && date === LIVE_DATE)
     for (const pi of plan.items)
       if (pi.status === 'done' && !pi.app && pi.doneAt && timeOn(pi.doneAt, date) > now + 60000)
@@ -243,17 +280,27 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
         vars: { task: title(it), t: hhmm(it.at), to: hhmm(starts[it.id]) },
       })
   const bed = bedOf(day)
-  if (bed && done > bed + 60000 && Object.keys(starts).length)
+  if (bed && bed < now && Object.keys(starts).length)
+    warnings.push({ kind: 'warn', text: IS_LATE, vars: { bed: hhmm(bed) } })
+  // kept and named, never dropped
+  const late = bed && bed >= now ? pastBed(day.items, ends, bed) : []
+  if (late.length)
     warnings.push({
       kind: 'warn',
-      text: PAST_BED,
-      vars: { t: hhmm(done), n: Math.round((done - bed) / 60000), bed: hhmm(bed) },
+      text: late.length === 1 ? NO_FIT : NO_FITS,
+      vars: { name: late.map(title).join(', '), n: late.length },
     })
-  return { day, changes, starts, end, done, fills, warnings }
+  return { day, changes, starts, end, done, fills, warnings, late: late.map(i => i.id) }
 }
 export const LATE = '{task} can’t start at {t}: the task before it ends then, so it starts at {to}'
 export const NOT_YET = '{task}: {t} is still to come, so it counts as done now'
-export const PAST_BED = 'This ends at {t}, {n} minutes after your bedtime ({bed})'
+export const OVER = '{task}: {t} is over, so it comes when it is its turn'
+export const OVERS = '{name}: their times are over, so they come when it is their turn'
+export const UNDER_WAY = '{task} began at {t}: it comes first, with the {n} minutes that are left'
+export const STARTS_NOW = 'The plan starts now: {t} is over'
+export const IS_LATE = 'It is after your bedtime ({bed}) already'
+export const NO_FIT = '{name} no longer fits before bed.'
+export const NO_FITS = '{n} tasks no longer fit before bed: {name}'
 const hhmm = (t: number) => {
   const d = new Date(t)
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')

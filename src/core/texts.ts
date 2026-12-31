@@ -1577,10 +1577,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '{task} は {t} に始められません。前のタスクが続くため、{to} からになります',
     '{task} kann nicht um {t} beginnen: Die Aufgabe davor dauert länger, daher beginnt sie um {to}',
   ],
-  'This ends at {t}, {n} minutes after your bedtime ({bed})': [
-    '終わるのは {t} で、就寝時刻（{bed}）を{n}分過ぎます',
-    'Das endet um {t}, {n} Minuten nach deiner Schlafenszeit ({bed})',
-  ],
   'Your plan is kept. It opens after this.': [
     '予定は保存しています。このあとで開きます。',
     'Dein Plan ist gemerkt. Er öffnet sich danach.',
@@ -1650,7 +1646,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   '1 task will be removed': ['1件のタスクが削除されます', '1 Aufgabe wird entfernt'],
   '{n} tasks will be removed': ['{n}件のタスクが削除されます', '{n} Aufgaben werden entfernt'],
-  'Start now instead of {t}': ['{t} ではなく今から始める', 'Jetzt statt um {t} beginnen'],
   'Update the plan': ['予定を更新', 'Plan aktualisieren'],
   'Use this plan': ['この予定を使う', 'Diesen Plan nutzen'],
   'what is done stays done': ['完了したものは残ります', 'Erledigtes bleibt erledigt'],
@@ -2926,6 +2921,64 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   // the tree of Focus
   Hours: ['時間', 'Stunden'],
+  // the time now: plans start now, and a day goes on past midnight
+  '{task}: {t} is over, so it comes when it is its turn': [
+    '{task}：{t}はもう過ぎたので、順番が来たら始めます',
+    '{task}: {t} ist vorbei, also kommt es, wenn es an der Reihe ist',
+  ],
+  '{task} began at {t}: it comes first, with the {n} minutes that are left': [
+    '{task}は{t}に始まっています。残り{n}分を最初に入れました',
+    '{task} hat um {t} begonnen: Es kommt zuerst, mit den {n} Minuten, die noch bleiben',
+  ],
+  'The plan starts now: {t} is over': [
+    'プランは今から始まります（{t}は過ぎました）',
+    'Der Plan beginnt jetzt: {t} ist vorbei',
+  ],
+  'It is after your bedtime ({bed}) already': [
+    'もう就寝時刻（{bed}）を過ぎています',
+    'Deine Schlafenszeit ({bed}) ist schon vorbei',
+  ],
+  'Is this plan for tonight or for tomorrow?': [
+    'このプランは今夜の分ですか、明日の分ですか？',
+    'Ist dieser Plan für heute Nacht oder für morgen?',
+  ],
+  Tonight: ['今夜', 'Heute Nacht'],
+  Tomorrow: ['明日', 'Morgen'],
+  tonight: ['今夜', 'heute Nacht'],
+  'from now on': ['今から', 'ab jetzt'],
+  'after sleeping': ['寝たあと', 'nach dem Schlafen'],
+  'For tonight': ['今夜の分', 'Für heute Nacht'],
+  'For tomorrow': ['明日の分', 'Für morgen'],
+  'send it to my AI: from now on': ['AIに送る：今から', 'an meine KI senden: ab jetzt'],
+  'copy it for my AI: from now on': ['AI用にコピー：今から', 'für meine KI kopieren: ab jetzt'],
+  'send it to my AI: after sleeping': ['AIに送る：寝たあと', 'an meine KI senden: nach dem Schlafen'],
+  'copy it for my AI: after sleeping': ['AI用にコピー：寝たあと', 'für meine KI kopieren: nach dem Schlafen'],
+  'Good morning! You woke up at {t}.': [
+    'おはようございます！起床時刻は{t}です。',
+    'Guten Morgen! Du bist um {t} aufgewacht.',
+  ],
+  'This is {day} now.': ['{day}になりました。', 'Jetzt ist {day}.'],
+  'Did you sleep? This is still {day}.': [
+    '寝ましたか？まだ{day}のままです。',
+    'Hast du geschlafen? Hier ist noch {day}.',
+  ],
+  'It’s past midnight. This is still {day}.': [
+    '0時を過ぎましたが、まだ{day}です。',
+    'Es ist nach Mitternacht. Hier ist noch {day}.',
+  ],
+  'Still {day}': ['まだ{day}', 'Noch {day}'],
+  'I’m awake: start {day}': ['起きました：{day}を始める', 'Ich bin wach: {day} beginnen'],
+  'Start {day}': ['{day}を始める', '{day} beginnen'],
+  '{names}: that time is over, so it comes when it is its turn.': [
+    '{names}：時刻を過ぎたので、順番が来たら始めます。',
+    '{names}: Die Zeit ist vorbei, also kommt es, wenn es an der Reihe ist.',
+  ],
+  // what no longer fits
+  '{name}: their times are over, so they come when it is their turn': [
+    '{name}：時刻を過ぎたので、順番が来たら始めます',
+    '{name}: Ihre Zeiten sind vorbei, also kommen sie, wenn sie an der Reihe sind',
+  ],
+  'after bedtime': ['就寝時刻のあと', 'nach der Schlafenszeit'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */
