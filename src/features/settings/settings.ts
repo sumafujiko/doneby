@@ -98,11 +98,22 @@ let phoneSection: SetSection | null = null
 let pendingDataFocus: 'export' | 'look' = 'look'
 let slideDir: -1 | 0 | 1 = 0
 let syncBound = false
+let lastPhone = false
+let pendingRedraw = false
 
 const byId = <T extends HTMLElement = HTMLElement>(root: ParentNode, id: string) =>
   root.querySelector<T>('#' + id)
 
 const isPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 719px)').matches
+
+const NON_TEXT_INPUTS = new Set(['button', 'submit', 'reset', 'checkbox', 'radio', 'file', 'range', 'color'])
+const isTextField = (node: Element | null): boolean =>
+  !!node &&
+  (node.tagName === 'TEXTAREA' ||
+    (node.tagName === 'INPUT' && !NON_TEXT_INPUTS.has((node as HTMLInputElement).type)) ||
+    (node as HTMLElement).isContentEditable)
+const hasFocusedField = () =>
+  !!el && !el.hidden && isTextField(document.activeElement) && el.contains(document.activeElement)
 
 /** Replace today's live day while preserving coffee, notes, and brief. */
 function replaceToday(items?: Item[]) {
@@ -725,6 +736,8 @@ function draw() {
   unmountData()
   const d = D()
   const phone = isPhone()
+  lastPhone = phone
+  pendingRedraw = false
   const dir = slideDir
   slideDir = 0
 
@@ -849,11 +862,39 @@ export function showSettings() {
     el.className = 'setScr'
     el.setAttribute('aria-label', t('settingsTitle'))
     q('main').prepend(el)
+    lastPhone = isPhone()
     let rt = 0
-    addEventListener('resize', () => {
+    const onBreakpoint = () => {
       clearTimeout(rt)
-      rt = setTimeout(() => el && !el.hidden && draw(), 140)
-    })
+      rt = setTimeout(() => {
+        if (isPhone() === lastPhone) return
+        if (!el || el.hidden) {
+          lastPhone = isPhone()
+          return
+        }
+        if (hasFocusedField()) {
+          pendingRedraw = true
+          return
+        }
+        draw()
+      }, 140)
+    }
+    addEventListener('resize', onBreakpoint)
+    if (typeof matchMedia === 'function') {
+      matchMedia('(max-width: 719px)').addEventListener?.('change', onBreakpoint)
+    }
+    el.addEventListener(
+      'blur',
+      () => {
+        if (!pendingRedraw && isPhone() === lastPhone) return
+        setTimeout(() => {
+          if ((!pendingRedraw && isPhone() === lastPhone) || !el || el.hidden || hasFocusedField()) return
+          pendingRedraw = false
+          draw()
+        }, 0)
+      },
+      true,
+    )
   }
   if (!syncBound) {
     syncBound = true
@@ -863,6 +904,10 @@ export function showSettings() {
         !el.hidden &&
         (isPhone() ? phoneSection === 'account' || phoneSection === null : activeSection === 'account')
       ) {
+        if (hasFocusedField()) {
+          pendingRedraw = true
+          return
+        }
         draw()
       }
     }
