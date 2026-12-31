@@ -28,7 +28,6 @@ import { eur, hm } from '../../core/time'
 import type { Item } from '../../core/types'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { flipTo } from '../../fx/text'
 import { coffeeCSV, dropCup, openCafePick, openNewCafe } from '../coffee/coffee'
 import { render } from '../render'
 import { tx } from '../settings/lang'
@@ -55,58 +54,10 @@ export function detailText(m: Module, v: Record<string, Value>): string {
 const iconOf = (m: Module) => '<span class="cntIc" aria-hidden="true">' + esc(m.icon || '·') + '</span>'
 
 // ---- the rows on the day ----
-let drawn = ''
-export function renderCounters(pop?: boolean) {
-  const sec = $('cofSec'),
-    past = isViewingPast(),
-    rows = counters()
-      .map(m => ({ m, c: countedOn(D(), m) }))
-      .filter(({ m, c }) => c.n > 0 || (!past && hasButton(m)))
-  sec.hidden = !rows.length
-  const sig = JSON.stringify([rows.map(({ m, c }) => [m, c]), past, S.set.lang])
-  if (sig === drawn) return
-  drawn = sig
-  const host = $('cntRows'),
-    was = new Map(
-      [...host.querySelectorAll<HTMLElement>('.cnt')].map(r => [r.dataset.id, q('.cntN', r).textContent]),
-    )
-  host.innerHTML = rows
-    .map(
-      ({ m, c }) =>
-        '<div class="cnt" data-id="' +
-        esc(m.id) +
-        '"><button type="button" class="cntRow" aria-label="' +
-        esc(tx('{name}: {n} today, show details', { name: m.name, n: c.n })) +
-        '">' +
-        iconOf(m) +
-        '<span class="cntT"><b>' +
-        esc(m.name) +
-        '</b><small>' +
-        esc(detailText(m, c.values) || tx(c.n ? 'tap for details' : 'none yet')) +
-        '</small></span><span class="cntN">' +
-        c.n +
-        '</span></button>' +
-        (past
-          ? ''
-          : '<button type="button" class="cntP" aria-label="' +
-            esc(tx('Count one more: {name}', { name: m.name })) +
-            '">+</button>') +
-        '</div>',
-    )
-    .join('')
-  host.querySelectorAll<HTMLElement>('.cnt').forEach(r => {
-    const id = r.dataset.id!,
-      n = q('.cntN', r),
-      now = n.textContent!,
-      old = was.get(id)
-    if (pop && old && old !== now && old.length === now.length) {
-      n.textContent = old
-      flipTo(n, now)
-    }
-    q('.cntRow', r).onclick = () => openCount(id)
-    const p = q('.cntP', r)
-    if (p) p.onclick = () => countOne(id)
-  })
+// Counters are ordinary items on the day (never a separate panel under Play). Counts show in Stats.
+export function renderCounters(_pop?: boolean) {
+  const sec = document.getElementById('cofSec')
+  if (sec && !sec.hidden) sec.hidden = true
 }
 
 /** The + of something that counts. A coffee asks where; anything else counts at once, details can follow. */

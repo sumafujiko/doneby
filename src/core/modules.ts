@@ -33,6 +33,11 @@ export const FIELDS: Record<string, Field[]> = {
   gym: [{ key: 'focus', label: 'Focus', type: 'text' }],
   run: [{ key: 'distance', label: 'Distance', type: 'number', unit: 'km' }],
   coffee: COFFEE_FIELDS,
+  water: [{ key: 'amount', label: 'Amount', type: 'number', unit: 'ml' }],
+  alcohol: [
+    { key: 'where', label: 'Where', type: 'text' },
+    { key: 'spend', label: 'Spent', type: 'number', unit: '€' },
+  ],
   meal: [{ key: 'dish', label: 'Dish', type: 'text' }],
   anki: [{ key: 'deck', label: 'Deck', type: 'text' }],
   'language-output': [

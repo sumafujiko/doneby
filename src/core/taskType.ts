@@ -13,6 +13,9 @@ export function typeOf(it: Item): TaskType {
   return it.type === 'tick' ? 'tick' : 'timer'
 }
 
+/** An unfinished counter item: it can be tapped all day without ever pushing done-by or blocking a finished day. */
+export const isOpenCounter = (it: Item): boolean => it.status === 'todo' && typeOf(it) === 'counter'
+
 /** How far a counter is. A finished counter is never short of its goal. */
 export const countOf = (it: Item) =>
   it.status === 'done' ? Math.max(it.count || 0, it.goal || 0) : it.count || 0

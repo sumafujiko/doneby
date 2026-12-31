@@ -179,3 +179,27 @@ test('words, the + button, corrections and taps survive files and sync', () => {
     b = day([], { taps: [{ t: 2, id: 'tea' }] })
   assert.equal(mergeDay3Way(base, a, b, meta)!.taps!.length, 2, 'taps on two devices both stay')
 })
+
+test('open counter items never block a finished day and their counts show in Stats totals', async () => {
+  const { classifyPlayState } = await import('../src/features/now/playStates.ts')
+  const { computeNumericTotals } = await import('../src/core/history.ts')
+  const openWater = item('water', 'Water', {
+    status: 'todo',
+    type: 'counter',
+    goal: 8,
+    count: 3,
+    unit: 'glasses',
+    doneAt: undefined,
+  })
+  const doneTask = item('walk', 'Walk', { status: 'done' })
+  assert.equal(
+    classifyPlayState({ items: [doneTask, openWater], startedAt: min(0) }),
+    'completed',
+    'an open counter does not block a finished day',
+  )
+  const totals = computeNumericTotals([day([doneTask, openWater])], '2026-06-15')
+  assert.ok(
+    totals.some(t => t.label === 'Water (glasses)' && t.total === 3),
+    'open counter count appears in Stats totals',
+  )
+})

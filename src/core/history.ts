@@ -1,6 +1,7 @@
 // Calendar heatmap, streaks, historical day summaries, and universal numeric detail totals (Phase 9).
 // Pure, zero-DOM and zero runtime imports so node --test can run it directly.
 import { isFreeTime } from './freetime.ts'
+import { countOf, typeOf } from './taskType.ts'
 import type { Day, Item } from './types'
 
 export interface CalCell {
@@ -213,6 +214,14 @@ export function computeNumericTotals(
     for (const it of d.items || []) {
       if (it.status === 'dropped' || it.draft) continue
       if (it.k === 'coffee' || (it.k === 'c' && it.t.trim().toLowerCase() === 'coffee')) hasCoffeeLeaf = true
+      if (!counted?.of(it) && typeOf(it) === 'counter') {
+        const n = countOf(it)
+        if (n > 0) {
+          const modName = it.t || it.k
+          const lbl = it.unit ? modName + ' (' + it.unit + ')' : modName
+          add(modName.toLowerCase() + '|count', lbl, n)
+        }
+      }
       if (!it.values || counted?.of(it)) continue
       const modName = it.t || it.k
       for (const [k, v] of Object.entries(it.values)) {

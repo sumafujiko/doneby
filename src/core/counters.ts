@@ -242,7 +242,10 @@ export function mentionIn(it: Item, m: Module, ownId?: string, name = it.t): Men
     for (const t of [it.d, it.tag])
       if (t) values = join(values, detailsOf(aboutIt(plain(t)), '', m, plain(t)), m, false)
     for (const f of detailFields(m)) if (it.values?.[f.key] != null) values[f.key] = it.values[f.key]
-    const n = given || (m.type === 'counter' && it.count) || Math.max(1, ...said.map(x => x.n))
+    const n =
+      given ||
+      ((m.type === 'counter' || (it.goal || 0) > 0) && it.count) ||
+      Math.max(1, ...said.map(x => x.n))
     return { n, values }
   }
   for (const v of Object.values(it.values || {})) if (typeof v !== 'number') texts.push([v].flat().join(', '))
@@ -272,7 +275,7 @@ const pastOnly = (s = '') =>
 /** Has it happened? A task that is still to come is only planned, except for steps already ticked and what was tapped. */
 const happened = (it: Item, m: Module, own: boolean) => {
   if (it.status === 'done' || it.counted?.[m.id]) return true
-  if (own) return !!Number(it.values?.[countField(m)?.key || ''])
+  if (own) return !!Number(it.values?.[countField(m)?.key || '']) || (it.count || 0) > 0
   return !!it.checks?.some(c => c.ok && readMention(c.t, m))
 }
 
