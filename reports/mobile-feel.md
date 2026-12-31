@@ -131,4 +131,3 @@ Made without asking:
 - **Real phones:** everything here was done with real touch events in Chrome at phone sizes, with a stand-in for the
   keyboard. An iPhone, a real keyboard, vibration, notifications and the phone's own back gesture were not tried.
 - **Signed-in accounts and syncing** between two devices were not tried in this round. That code was not changed.
-- The links at the bottom (*privacy*, *github*) are 32px high.
