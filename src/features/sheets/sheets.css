@@ -492,6 +492,93 @@
   }
 }
 @layer look {
+  .durSheet {
+    text-align: left;
+  }
+  .durSheet .picks button,
+  .tpop .picks button {
+    min-height: 66px;
+    gap: 7px;
+    padding: 8px 4px;
+  }
+  .durSheet .fld input {
+    border: 1px solid var(--line);
+    background: var(--bg);
+    min-height: 50px;
+  }
+  .durSheet .fld input:focus {
+    outline: none;
+    border-color: var(--acc);
+  }
+  .adQ #cLen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+    gap: 6px;
+  }
+  .adQ #cLen button {
+    min-height: 46px;
+    padding: 0 8px;
+  }
+  .adQ #cLen button[data-v='0'] {
+    grid-column: 1 / -1;
+  }
+  .adQ #cA {
+    width: 100%;
+    min-height: 52px;
+    font-weight: 700;
+  }
+  .tiles .tile {
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .tiles .tile:hover {
+    border-color: var(--ink);
+  }
+  .tiles .tile > .ta {
+    min-height: 76px;
+    padding: 12px 46px 12px 12px;
+    background: transparent;
+  }
+  .tiles .tile > .tx,
+  .tiles .tile > .tfav {
+    width: 34px;
+    height: 34px;
+    right: 4px;
+  }
+  .tiles .tile > .tx {
+    top: 4px;
+  }
+  .tiles .tile > .tfav {
+    bottom: 4px;
+    font-size: 16px;
+  }
+  @media (max-width: 719px) {
+    .tiles .tile > .ta {
+      min-height: 82px;
+      padding-right: 48px;
+    }
+    .tiles .tile > .tx,
+    .tiles .tile > .tfav {
+      width: 38px;
+      height: 38px;
+    }
+  }
+  .chkRow {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    min-height: 46px;
+  }
+  .chkDel {
+    min-height: 38px;
+    width: 40px;
+    height: 38px;
+  }
+  .chkAdd {
+    grid-template-columns: minmax(0, 1fr) 48px;
+  }
+  .chkAdd input,
+  .chkAdd button {
+    min-height: 46px;
+  }
   .box {
     border-top: 2px solid var(--acc);
   }
@@ -809,7 +896,8 @@
     color: var(--mut);
   }
   /* a description under a row of buttons (the size hint in Add) sits below them, not tucked up under them */
-  .tpop-body .chips + p {
+  .tpop-body .chips + p,
+  .tpop-body .picks + p {
     margin-top: 8px;
   }
   .tpop-body .lab {
@@ -828,6 +916,7 @@
     font-style: normal;
     color: var(--mut);
     text-transform: uppercase;
+    white-space: nowrap;
   }
   .addMore {
     margin: 8px 0 4px;
