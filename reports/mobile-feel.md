@@ -7,6 +7,14 @@ All days, names and numbers in the pictures are invented.
 
 ![Before](mobile-feel/before.jpg)
 
+**After** (the same five):
+
+![After](mobile-feel/after.jpg)
+
+**In short:** the tabs are at the bottom, Edit shows the plan at once, each screen has one *+ Add* and one main button,
+changes that wait are said where you are, and the six walks were done again on the live site without an open A or B
+problem, except the parts named under *Still open*.
+
 ## What I found
 
 A = blocks or misleads, B = annoys, C = polish. "Seen" = I saw it happen in this round.
@@ -60,3 +68,67 @@ A = blocks or misleads, B = annoys, C = polish. "Seen" = I saw it happen in this
 First setup, Focus while a timer runs, History, reopening in the middle of a timer, the question after midnight and the
 fresh start next morning, moving a task by holding it, clearing a day, half swipes (nothing happens), slanted scrolling,
 20 tasks. No script errors and no sideways scrolling on any screen.
+
+## What was done
+
+| # | Now |
+|---|---|
+| A1, A2 | The second half of a double tap does nothing when the first half put something else there (whole app) |
+| A3 | "Breakfast 20m" keeps its 20 minutes, also with "min", "h" and times beside it |
+| A4 | Deep focus waits while a tip, message or question is showing, and starts its 4 seconds after that |
+| A5 | The end screen shows the time that really ran |
+| A6 | A new must-do goes before the optional tasks at the end, in Edit and in Play |
+| A7 | Play says "not saved yet" with *See it* and *Save* |
+| A8 | New users start in English. A language somebody chose stays |
+| A9 | The date button and the Focus and List tabs have their own places at 360px |
+| B1 | One wide main button: *Done* or *Set done*. *+5 min* and *5 min break* are smaller, below it |
+| B2 | The first task is about 210px from the top (it was 374px). The bar for changes is one line and three buttons |
+| B3, B4 | One *+ Add* per screen. Typing and recent activities first, the rest folded |
+| B5 | With the keyboard open the main button of the sheet stays above it |
+| B6 | *Set done* has an Undo |
+| B7, B15 | The bar "Time's up" is docked on the tabs. Messages always come right above it. *Start my day* is in the line that says where you are |
+| B8 | No scissors over names on a phone (*Remove* is at the top of the task). Short finished tasks show name and start |
+| B9, B10 | Tap areas of 44px or a larger invisible area, text of 12px or more (hour marks 11px) |
+| B11 | −5 and +5 look like buttons |
+| B12 | The tabs are at the bottom |
+| B13 | First script 364 KB instead of 438 KB compressed. Stats and the Japanese and German texts load on their own |
+| B14 | "+8h25m" |
+| B16 | The date is never cut; *Back to today* is in the line below it |
+| C1, C2 | History, Stats and Settings have the word of their tab as title. *Done*, *Set done*, *Save*, *+ Add* are the same everywhere |
+| C4 | The end of the day is one line, with + Add and Log below |
+
+### Found while checking again, and fixed
+
+- **A task let go over a bar at the bottom went back**, although it said "moves here": the place to cancel a move was
+  hidden under the bars. The bars step aside now, and that place is in the middle.
+- Clearing the plan brought the trophy "Every must-do done". It only comes for finishing a task now.
+- The "/" in the logo changed the colour of the app when a thumb touched it. It only does so with a mouse.
+- Log and the question after midnight cut the timer or its button at 360x640. They make room now.
+- Between two sets the card said only "set 3/3". It has the name now.
+- 24h opened in the middle of the night. Another view keeps the time you were looking at.
+- On an empty day the switch said 24h while Activity was picked. "+ bedtime" lay over tasks in Day and 24h.
+
+## Choices
+
+Asked and answered: tabs at the bottom; two slim rows in Edit; *Save* in Play for changes that wait; one *+ Add* in Play.
+
+Made without asking:
+
+- The tabs at the bottom are only for phones. A PC keeps them on top.
+- The AI button of Edit and Focus is in the ⋯ menu.
+- The switch in Edit goes away while scrolling down and comes back when scrolling up, so there is more room for the plan.
+- "Save this for next time" after + Add is only on a PC. On a phone it made the message two rows high, over + Add; what
+  was typed comes back as a recent activity anyway.
+- The end screen has no boxes with numbers any more. They are in Stats.
+- Only Stats and the other languages were split off. The other parts use each other so much that splitting them would
+  save little and risk more.
+
+## Still open
+
+- **C3, "done/" over the last task on a PC:** not seen again. Looked at every frame for the first 0.7 seconds after each
+  change between Activity, Day and 24h, with 3 to 12 tasks, with no breaks and with 5 minute tasks: no overlap. The cause
+  was not found.
+- **Real phones:** everything here was done with real touch events in Chrome at phone sizes, with a stand-in for the
+  keyboard. An iPhone, a real keyboard, vibration, notifications and the phone's own back gesture were not tried.
+- **Signed-in accounts and syncing** between two devices were not tried in this round. That code was not changed.
+- The links at the bottom (*privacy*, *github*) are 32px high.

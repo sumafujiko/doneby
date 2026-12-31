@@ -25,11 +25,13 @@ included), per-activity tags, and an Export Day JSON button.
 Found and decided in `reports/ux-audit.md` and `reports/ux-round.md`:
 
 - One line says where you are (`#editBanner`): Edit or Play, and which day. Never say it in a second place.
-- Edit mode edits the day you are looking at. Today is edited as a draft: only *Review and save* changes the live day, and ticks, timers and logged time are never lost. In Edit (tree and list) one tap unticks any finished task or takes any task off, with Undo; it waits in the draft like every change, is written down as `reopened` or `skipped`, and never erases measured time. New ticks are made in Play. A plan without a date is its own button.
-- `+ add` is in the sticky plan header in every state that can change. There is no button at the bottom.
+- Edit mode edits the day you are looking at. Today is edited as a draft: only *Review and save* changes the live day, and ticks, timers and logged time are never lost. In Edit (tree and list) any finished task can be unticked and any task taken off (*Remove* in its sheet; scissors with a mouse), with Undo; Play says when changes wait, with *Save*; it waits in the draft like every change, is written down as `reopened` or `skipped`, and never erases measured time. New ticks are made in Play. A plan without a date is its own button.
+- **One + Add per screen:** in Edit's sticky header, in Play beside *Log*. The same thing has the same name, look and place everywhere (*Done*, *Set done*, *+ Add*, *Save*), and each screen has one main button.
+- On a phone the main tabs are at the bottom; bars and messages stand right above them, never over a task that is being moved.
+- Tap areas are 44px (or reach further than they look, without touching a neighbour), text is 12px or more. Check 360x640 too: the main button must stay whole.
 - Nothing opens, folds, changes scale or changes day by itself. One deliberate pull at the edge is one day.
 - The scale stays as picked. A leaf keeps its shape in every scale (about four times as wide as tall).
-- Every text a person reads goes through `tx('English')`. A row in `src/core/texts.ts` translates it; without one the app
+- Every text a person reads goes through `tx('English')`. A row in `src/core/texts.ts` (names of activities: `src/core/names.ts`) translates it; without one the app
   shows the English (see "For now" below). Names people typed, files and the AI prompt stay as they are.
 - A tap or swipe that can't work here says why in one line (`showNote` in `spine/rowfx.ts`), never silence.
 - An interrupted drag (Esc, a call, the phone taking over) changes nothing.

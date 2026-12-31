@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**126 texts, 0 labels, 2 patch notes.**
+**126 texts, 0 labels, 3 patch notes.**
 
 ## built-in names
 
@@ -231,3 +231,4 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - 2026-12-31-antigravity-3.md (ja, de)
 - 2026-12-31-claude-2.md (ja, de)
+- 2026-12-31-mobile-feel.md (ja, de)
