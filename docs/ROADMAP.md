@@ -25,16 +25,3 @@ simple ones, then silver and gold, and platinum for the best.
   survive a sync between two devices without being paid twice.
 - To decide then: the prices, whether levels still open anything, and what happens when an old day is corrected and a
   spent trophy is no longer earned (the theme should stay).
-
-## First-impression round — remaining items (carried over)
-
-Steps 0–3 of this round landed cleanly on `main` (`8931466` Translations wait, `490cd11` Swiping on the phone, `4de080b`
-Honest times, `045a228` Quick check after a paste). Steps 4 (States), 5 (Trackers I can find), 6 (Leaves on the tree),
-7 (Clear a day), 8 (Where am I in the month) and 9 (Deep focus) followed on 31 December 2026. What is left:
-
-### Round wrap-up (when steps 4–9 land)
-
-- Write `reports/round-first-impression.md` (done, not done, choices, what to test) with before/after screenshots of the
-  invented test day in Activity and Hours views.
-- Add patch notes in `changes/2026-12-31-claude-2.md` (version `0.2.0` Alder, English only for now, at most three short
-  lines per group).
