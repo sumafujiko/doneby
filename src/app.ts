@@ -62,6 +62,7 @@ import { bindPreview } from './features/now/preview'
 import { bindScaleBtn, refreshSky } from './features/spine/scale'
 import { startDots } from './fx/dots'
 import { openMonth } from './features/times/monthPick'
+import { bindDeep, tickDeep } from './features/now/deepFocus'
 import { initColours, paintBackdrop } from './features/themes/backdrop'
 import { openCollection } from './features/themes/themes'
 import { initImportDrop, openExportDay } from './features/io/io'
@@ -138,6 +139,7 @@ setInterval(() => {
     tickRest()
     checkAlertsAndTitle()
   })
+  tickDeep()
   renderHead()
   progBar()
   repTick()
@@ -259,6 +261,7 @@ bindAccount()
 bindBrandMenu()
 initColours()
 bindPreview()
+bindDeep()
 bindScaleBtn()
 markOldUsersSeen()
 initScreens()

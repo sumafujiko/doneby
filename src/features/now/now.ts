@@ -70,6 +70,7 @@ import {
   runAdjust,
   type AdjustAction,
 } from './adjust'
+import { deepOn } from './deepFocus'
 import { notifyOn, toggleNotify } from './notify'
 import { asksWake, planMyself, renderBeginDay, shouldShowBeginDay } from './beginDay'
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
@@ -281,7 +282,13 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     esc(tx('Timer')) +
     '</div><div class="fmGrid">' +
     timerBtns +
-    '</div></div>' +
+    '<button type="button" id="fmDeep" aria-pressed="' +
+    deepOn() +
+    '">' +
+    esc(tx('Deep focus')) +
+    ' · <b>' +
+    esc(tx(deepOn() ? 'On' : 'Off')) +
+    '</b></button></div></div>' +
     taskBtns +
     nextSec +
     planBtns +
@@ -306,6 +313,13 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
   if (dBtn) dBtn.onclick = runAfter(toggleNow)
   const pBtn = document.getElementById('fmPomo')
   if (pBtn) pBtn.onclick = runAfter(openPomodoro)
+  const deepBtn = $('fmDeep')
+  deepBtn.onclick = () => {
+    S.set.deep = !deepOn()
+    saveSet()
+    deepBtn.setAttribute('aria-pressed', String(deepOn()))
+    deepBtn.querySelector('b')!.textContent = tx(deepOn() ? 'On' : 'Off')
+  }
   const sBtn = document.getElementById('fmSkip')
   if (sBtn) sBtn.onclick = runAfter(openSkip)
   const lBtn = document.getElementById('fmLater')

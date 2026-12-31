@@ -30,14 +30,7 @@ simple ones, then silver and gold, and platinum for the best.
 
 Steps 0–3 of this round landed cleanly on `main` (`8931466` Translations wait, `490cd11` Swiping on the phone, `4de080b`
 Honest times, `045a228` Quick check after a paste). Steps 4 (States), 5 (Trackers I can find), 6 (Leaves on the tree),
-7 (Clear a day) and 8 (Where am I in the month) followed on 31 December 2026. What is left:
-
-### 9. Deep focus
-
-- Starting a timed task (not tick tasks) glides the Focus panel smoothly to the centre after ~4 seconds while the rest
-  fades to dark, leaving only task, time, and slow calm motion (plain fade with reduced motion; no jump on start).
-- Any tap, key, or mouse move softly restores controls; Esc or tapping outside exits; inactivity re-enters; pausing or
-  finishing always exits. Phone and PC, with a toggle in the panel's "more" menu.
+7 (Clear a day), 8 (Where am I in the month) and 9 (Deep focus) followed on 31 December 2026. What is left:
 
 ### Round wrap-up (when steps 4–9 land)
 

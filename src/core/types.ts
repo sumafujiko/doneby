@@ -340,6 +340,8 @@ export interface Settings {
   tz?: string
   /** show leaves after dark as night (needs a city); on unless false */
   sky?: boolean
+  /** Focus goes quiet by itself a while after a timed task was started (features/now/deepFocus.ts); on unless false */
+  deep?: boolean
   /** track the wake-up time (the wake-up header); on unless false */
   wake?: boolean
   /** approximate usual wake-up time, "HH:MM" (pairs with bedtime for Day scale and interactive clock) */

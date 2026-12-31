@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**99 texts, 0 labels, 1 patch notes.**
+**101 texts, 0 labels, 1 patch notes.**
 
 ## built-in names
 
@@ -108,6 +108,11 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/modules/modules.ts
 
 - `weight, coffee, drinks and your own`
+
+## src/features/now/deepFocus.ts
+
+- `Deep focus`
+- `Leave`
 
 ## src/features/onboarding/landing.ts
 
