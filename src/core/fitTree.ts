@@ -32,6 +32,14 @@ export function fitTree(rows: FitRow[], height: number): number[] {
   }
   return lay(lo)
 }
+/**
+ * How high a leaf of the plan is in Activity: more for a longer one, though an hour is not four times a quarter, so that
+ * a long day still fits. Finished ones are there to see.
+ */
+export function planLeafPx(min: number, done = false): number {
+  const px = Math.round(34 + 9.5 * Math.sqrt(Math.max(0, min || 0)))
+  return Math.max(48, Math.min(done ? LEAF_PX.done[1] : LEAF_PX.todo[1], px))
+}
 /** Free time between two leaves: seen, but a long one never leaves a hole. */
 export const gapPx = (min: number) => (min > 0 ? Math.round(Math.min(56, 8 + min * 0.4)) : 0)
 

@@ -79,15 +79,15 @@
     margin-left: 0;
   }
 
-  /* ===== Spine tree bundles: outer activity is the frame; inside tasks sit inside it as square-pixel blocks ===== */
-  #list > .row:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it {
+  /* ===== Spine tree bundles: outer activity is the frame; inside tasks sit inside it as square-pixel blocks (its sets too: sets.css) ===== */
+  #list > .row:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it {
     border-bottom: 1px dashed color-mix(in srgb, var(--line) 75%, transparent);
   }
   /* Keep top corner brackets on the outer frame, remove bottom brackets at the inner seam */
-  #list > .row:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it > .crn {
+  #list > .row:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it > .crn {
     clip-path: inset(0 0 50% 0);
   }
-  #list > .row:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+  #list > .row:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
     position: relative;
     margin-top: 0;
     padding: 7px 8px 8px;
@@ -99,51 +99,57 @@
       padding-bottom 0.16s ease-out,
       width 0.46s cubic-bezier(0.34, 1.45, 0.64, 1);
   }
-  #list > .row.minor:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+  #list > .row.minor:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
     border-color: var(--leaf-sm-edge);
     border-top: 0;
   }
-  #list > .row.big:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs,
-  #list > .row.xl:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+  #list > .row.big:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs,
+  #list > .row.xl:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
     border-color: var(--leaf-lg-edge);
     border-top: 0;
   }
-  #list > .row.leis:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+  #list > .row.leis:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
     background-color: color-mix(in srgb, var(--sf) 58%, transparent);
     border-style: dashed;
     border-top: 0;
   }
   /* Stem collar runs cleanly down the side of the unified outer frame */
-  #list > .row.R:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+  #list > .row.R:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
     border-left-width: 2px;
     border-left-color: var(--stem);
   }
-  #list > .row.L:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+  #list > .row.L:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
     border-right-width: 2px;
     border-right-color: var(--stem);
   }
   :where(.solo) {
-    #list > .row.L:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    #list > .row.L:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
       border-right-width: 1px;
       border-right-color: var(--leaf-md-edge);
       border-left-width: 2px;
       border-left-color: var(--stem);
     }
-    #list > .row.L.minor:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    #list > .row.L.minor:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
       border-right-color: var(--leaf-sm-edge);
     }
-    #list > .row.L.big:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs,
-    #list > .row.L.xl:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    #list > .row.L.big:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs,
+    #list > .row.L.xl:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
       border-right-color: var(--leaf-lg-edge);
     }
   }
   /* Rarity tier border wraps the entire outer bundle frame seamlessly */
   html.rarityOn
     #list
-    > .row:not(.done):not(.cur):not(.dropInside):has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids)
+    > .row:not(.done):not(.cur):not(.dropInside):has(
+      > .subs.sets,
+      > .subs:not(.sets):not(.chks):not(.cnt) > .kids
+    )
     > .subs,
   #list
-    > .row.rar:not(.done):not(.cur):not(.dropInside):has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids)
+    > .row.rar:not(.done):not(.cur):not(.dropInside):has(
+      > .subs.sets,
+      > .subs:not(.sets):not(.chks):not(.cnt) > .kids
+    )
     > .subs {
     border-color: color-mix(in srgb, var(--tier) 84%, var(--line));
     border-top: 0;
@@ -151,11 +157,13 @@
   html.rarityOn
     #list
     > .row[data-tier='anchor']:not(.done):not(.cur):not(.dropInside):has(
+      > .subs.sets,
       > .subs:not(.sets):not(.chks):not(.cnt) > .kids
     )
     > .subs,
   #list
     > .row.rar[data-tier='anchor']:not(.done):not(.cur):not(.dropInside):has(
+      > .subs.sets,
       > .subs:not(.sets):not(.chks):not(.cnt) > .kids
     )
     > .subs {
@@ -165,6 +173,7 @@
   /* Hover/focus highlights the whole outer frame together */
   #list
     > .row:not(.done):not(.drag):not(.cur):not(.dropInside):has(
+      > .subs.sets,
       > .subs:not(.sets):not(.chks):not(.cnt) > .kids
     ):is(:has(> .it:hover), :has(> .subs:hover), :focus-within)
     > :is(.it, .subs) {
@@ -172,13 +181,14 @@
   }
   #list
     > .row:not(.done):not(.drag):not(.cur):not(.dropInside):has(
+      > .subs.sets,
       > .subs:not(.sets):not(.chks):not(.cnt) > .kids
     ):is(:has(> .it:hover), :has(> .subs:hover), :focus-within)
     > .it {
     border-bottom-color: color-mix(in srgb, var(--line) 75%, transparent);
   }
   /* Current (Now) bundle: one seamless energy border around the unified frame */
-  #list > .row.cur:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it {
+  #list > .row.cur:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it {
     border-color: var(--energy);
     border-bottom: 1px dashed color-mix(in srgb, var(--energy) 50%, var(--line));
     box-shadow:
@@ -186,7 +196,7 @@
       1px 0 0 var(--energy),
       0 -1px 0 var(--energy);
   }
-  #list > .row.cur:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+  #list > .row.cur:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
     border-color: var(--energy);
     border-top: 0;
     box-shadow:
@@ -195,10 +205,10 @@
       0 1px 0 var(--energy);
   }
   /* Finished bundle: calm confirm frame, no second row of ticks for each thing inside */
-  #list > .row.done:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it {
+  #list > .row.done:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it {
     border-bottom: 1px dashed color-mix(in srgb, var(--confirm) 42%, var(--line));
   }
-  #list > .row.done:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+  #list > .row.done:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
     background-color: color-mix(in srgb, var(--confirm) 7%, var(--leaf-bg));
     border-color: color-mix(in srgb, var(--confirm) 68%, var(--line));
     border-top: 0;
@@ -353,7 +363,7 @@
     background: var(--energy, var(--acc));
   }
   /* Empty leaf (no kids yet) or direct .it.dropInside: opens downward with an inset dashed receiving pocket */
-  #list > .row.dropInside:not(:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids)) > .it,
+  #list > .row.dropInside:not(:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids)) > .it,
   #list > .row > .it.dropInside {
     border-style: solid;
     border-width: 2px;
@@ -361,7 +371,9 @@
     background-color: color-mix(in srgb, var(--energy, var(--acc)) 8%, var(--leaf-bg));
     padding-bottom: 44px;
   }
-  #list > .row.dropInside:not(:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids)) > .it::after,
+  #list
+    > .row.dropInside:not(:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids))
+    > .it::after,
   #list > .row > .it.dropInside::after {
     content: '+';
     position: absolute;
@@ -384,14 +396,14 @@
     z-index: 2;
   }
   /* Leaf that already holds kids: the whole outer frame highlights and the inner pocket opens further below existing blocks */
-  #list > .row.dropInside:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it {
+  #list > .row.dropInside:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it {
     border-style: solid;
     border-width: 2px;
     border-color: var(--energy, var(--acc));
     border-bottom: 1px dashed color-mix(in srgb, var(--energy, var(--acc)) 55%, var(--line));
     background-color: color-mix(in srgb, var(--energy, var(--acc)) 8%, var(--leaf-bg));
   }
-  #list > .row.dropInside:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+  #list > .row.dropInside:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
     border-style: solid;
     border-width: 2px;
     border-color: var(--energy, var(--acc));
@@ -399,7 +411,7 @@
     background-color: color-mix(in srgb, var(--energy, var(--acc)) 8%, var(--leaf-bg));
     padding-bottom: 44px;
   }
-  #list > .row.dropInside:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs::after {
+  #list > .row.dropInside:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs::after {
     content: '+';
     position: absolute;
     left: 8px;
@@ -546,7 +558,11 @@
     display: none;
   }
   /* Phone Activity view: keep bundle pocket tight and icon-folded inside narrow half-screen leaves */
-  .phoneTree body.zoomFit #list > .row:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+  .phoneTree
+    body.zoomFit
+    #list
+    > .row:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids)
+    > .subs {
     padding: 5px 6px 6px;
   }
   .phoneTree body.zoomFit #list > .row > .subs > .kids {
@@ -563,26 +579,26 @@
   .phoneTree
     body.zoomFit
     #list
-    > .row.dropInside:not(:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids))
+    > .row.dropInside:not(:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids))
     > .it,
   .phoneTree body.zoomFit #list > .row > .it.dropInside,
   .phoneTree
     body.zoomFit
     #list
-    > .row.dropInside:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids)
+    > .row.dropInside:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids)
     > .subs {
     padding-bottom: 36px;
   }
   .phoneTree
     body.zoomFit
     #list
-    > .row.dropInside:not(:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids))
+    > .row.dropInside:not(:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids))
     > .it::after,
   .phoneTree body.zoomFit #list > .row > .it.dropInside::after,
   .phoneTree
     body.zoomFit
     #list
-    > .row.dropInside:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids)
+    > .row.dropInside:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids)
     > .subs::after {
     height: 24px;
     left: 6px;

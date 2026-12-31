@@ -398,6 +398,11 @@ export function renderHead() {
   const fuzzy = off > 0 && td.length > 0 && !S.solo
   if (fuzzy) finSubTxt += ' · ± ' + tx('{n} min', { n: off })
   setTxt($('finLbl'), finLblTxt)
+  // above Focus only one short line, and only when there is something to know: what done-by runs past, or what comes then
+  if (onToday && isPlay() && !!c && !S.solo) {
+    finSubTxt = ''
+    then = chip ? '' : then.split(' · ')[0]
+  }
   setTxt($('finSub'), finSubTxt)
   setTxt($('finThen'), then)
   softTime($('fin'), $('miniT'), fuzzy ? ends.tasks : 0, off)
@@ -406,6 +411,8 @@ export function renderHead() {
   setHid($('chip'), !chip)
   if (chip) setTxt($('chip'), chip)
   renderCaps(p)
+  // the sign in the tree is drawn less often than the clock runs: it always says what the big number says
+  setTxt(document.querySelector('.secEnd.doneAt .seTm b'), hm(ends.tasks))
   const mt = $('miniT')
   const miniVal = hasFin && finDays > 0 ? fin + ' +' + finDays + 'd' : fin
   setHid(mt, !hasFin)

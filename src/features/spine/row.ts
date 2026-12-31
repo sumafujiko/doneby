@@ -36,7 +36,6 @@ import { PX_CHECK } from '../../fx/icons'
 import {
   MAX_REPS,
   canRemoveRep,
-  repRows,
   repStartOffset,
   repsDoneOf,
   restMinutesLeft,
@@ -72,10 +71,6 @@ const SWZ =
 const VWZ =
   '<svg viewBox="0 0 7 4" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="0" width="1" height="1"/><rect x="2" y="1" width="3" height="1"/><rect x="1" y="2" width="2" height="1"/><rect x="4" y="2" width="2" height="1"/><rect x="0" y="3" width="2" height="1"/><rect x="5" y="3" width="2" height="1"/></svg>'
 
-/** A rest between two reps: a tiny chain link joining them. */
-const CHN =
-  '<svg class="hg" viewBox="0 0 9 5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="1" width="1" height="3"/><rect x="1" y="0" width="3" height="1"/><rect x="1" y="4" width="3" height="1"/><rect x="3" y="2" width="3" height="1"/><rect x="5" y="0" width="3" height="1"/><rect x="5" y="4" width="3" height="1"/><rect x="8" y="1" width="1" height="3"/></svg>'
-
 /** Pixel scissors (9 × 7): interactively snips a break or leaf off the spine. */
 export const SCISSORS =
   '<svg viewBox="0 0 9 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
@@ -108,10 +103,6 @@ function gridStyle(it: Item) {
     [c0, r0] = gridForSize(it.w || 'mid')
   return c === c0 && r === r0 ? '' : ' style="--cw:' + GRID_W[c - 1] + ';--ch:' + GRID_H[r - 1] + 'px"'
 }
-
-/** A rest's hover text: the rest after rep k (1-based), before rep k + 1. */
-const restTip = (rs: number, k: number) =>
-  tx('{n} min rest between set {a} and {b}', { n: rs, a: k, b: k + 1 })
 
 /** The last real activity on the plan (it always gets a + underneath). */
 const lastVisId = () => {
@@ -181,69 +172,43 @@ function repSubsHTML(
       '></div></div>'
     )
   }
-  // up to three a row; the last row's blocks share the full width (a 6-column grid: span 6, 3 or 2).
-  // Each gap between reps is a rest: a dotted join with a small chain on it (inside a row), a dotted
-  // strip with the chain (between rows). Hover says what it is; the minutes sit in the summary.
-  const rows = repRows(n)
-  let k = 0,
-    cells = ''
-  rows.forEach((cnt, ri) => {
-    if (ri)
-      cells +=
-        '<i class="rgap">' + (rs ? '<span data-tip="' + restTip(rs, k) + '">' + CHN + '</span>' : '') + '</i>'
-    for (let j = 0; j < cnt; j++, k++) {
-      const st = k < rd ? 'ok' : isC && k === rd ? 'now' : ''
-      const tt =
-        k < rd
-          ? PX_CHECK
-          : isC && k === rd
-            ? t('nowRoot')
-            : t0
-              ? hm(t0 + repStartOffset(it, k, rs, run) * 60000)
-              : ''
-      // the rest after this rep (none after the last): a small chain on the join
-      const rc =
-        k < n - 1 && j < cnt - 1 && rs
-          ? '<i class="rc" data-tip="' + restTip(rs, k + 1) + '">' + CHN + '</i>'
-          : ''
-      cells +=
-        '<' +
-        tag +
-        ' class="set' +
-        (st ? ' ' + st : '') +
-        (j === 0 ? ' rs' : '') +
-        (j === cnt - 1 ? ' re' : '') +
-        '" style="grid-column:span ' +
-        6 / cnt +
-        '" data-k="' +
-        k +
-        '"' +
-        (dev
-          ? ' aria-label="' +
-            tx(k < rd ? 'Undo set {n}' : 'Tick set {n}', { n: k + 1 }) +
-            '"' +
-            (done || k < rd - 1 ? ' disabled' : '')
-          : '') +
-        '><i class="scrn" aria-hidden="true"></i><b>' +
-        (k + 1) +
-        '</b><span>' +
-        tt +
-        '</span>' +
-        rc +
-        '</' +
-        tag +
-        '>'
-    }
-  })
+  // one row of segments in the leaf's own frame, as what is inside a bundle: a finished one is full, the one going on
+  // fills as its time runs (repTick). When each starts, and the rest after it, is its hover note
+  const cells = Array.from({ length: n }, (_, k) => {
+    const st = k < rd ? ' ok' : isC && k === rd ? ' now' : '',
+      at = k >= rd && !(isC && k === rd) && t0 ? hm(t0 + repStartOffset(it, k, rs, run) * 60000) : '',
+      tip =
+        tx('set {n} of {m}', { n: k + 1, m: n }) +
+        (at ? ' · ' + at : '') +
+        (rs && k < n - 1 ? ' · ' + tx('then {n} min rest', { n: rs }) : '')
+    return (
+      '<' +
+      tag +
+      ' class="set' +
+      st +
+      '" data-k="' +
+      k +
+      '" data-tip="' +
+      esc(tip) +
+      '"' +
+      (dev
+        ? ' aria-label="' +
+          tx(k < rd ? 'Undo set {n}' : 'Tick set {n}', { n: k + 1 }) +
+          '"' +
+          (done || k < rd - 1 ? ' disabled' : '')
+        : '') +
+      '><b>' +
+      (k + 1) +
+      '</b></' +
+      tag +
+      '>'
+    )
+  }).join('')
   return (
     '<div class="subs sets"><div class="sgrid' +
-    (rows.length > 1 ? ' multi' : '') +
-    (rs ? '' : ' r0') +
     (play ? ' noctl' : '') +
-    '" aria-label="' +
-    n +
-    ' × ' +
-    tx('{n} min', { n: it.m }) +
+    '" role="group" aria-label="' +
+    tx('{n} of {m} sets done', { n: rd, m: n }) +
     ' · ' +
     tx('{n} min in all', { n: totalMinutes(it, rs) }) +
     '">' +
@@ -539,7 +504,8 @@ export function rowHTML(
       : it.early && !pastDay
         ? tx('earlier')
         : it.doneAt
-          ? about(it, 'e') + hm(it.doneAt)
+          ? // from when to when: an end on its own reads like a start beside the leaves still to do
+            '<span class="from">' + startWords(it) + '–</span>' + about(it, 'e') + hm(it.doneAt)
           : tx('done')
     : pastDay
       ? tx('not done')
@@ -603,9 +569,7 @@ export function rowHTML(
           '/' +
           (it.reps || 0) +
           '</span>'
-        : taskTp === 'tick'
-          ? '<span class="tbadge tb-tick">' + typeMeta.mark + ' ' + esc(tx('tick')) + '</span>'
-          : ''
+        : ''
   const ic = it.ic ? '<span class="ic" aria-hidden="true">' + esc(it.ic) + '</span>' : ''
   // the time's hover note: its length, and its reps and the rest between them
   const tmTip = isR
@@ -806,6 +770,12 @@ export function rowHTML(
     '</div>'
   )
 }
+
+/** When a finished one began, or nothing when nobody knows. */
+const startWords = (it: Item) =>
+  typeof it.startAt === 'number' && it.startAt < it.doneAt! && hm(it.startAt) !== hm(it.doneAt!)
+    ? hm(it.startAt)
+    : ''
 
 /** The first task of a part of the day carries its name. */
 function firstOfBlock(it: Item) {

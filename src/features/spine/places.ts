@@ -7,14 +7,13 @@ import { totalMinutes } from '../../core/reps'
 import { donePlaces, type TimeSpan } from '../../core/timeline'
 import type { Item } from '../../core/types'
 import { isPhone } from './dom'
-import { level, scaleState } from './scaleState'
+import { level } from './scaleState'
 
 /** Is the tree drawn as clean blocks, to scale (phones, Day and 24h)? */
 export const cleanScale = () => isPhone() && level() !== 'fit'
 
-/** Does everything stand at its real time, finished tasks too (24h everywhere, Day on phones and under Focus)? */
-export const clockScale = () =>
-  cleanScale() || level() === 'day' || (scaleState.viewOnly && level() === 'hour')
+/** Does everything stand at its real time, finished tasks too? Wherever there are hours. */
+export const clockScale = () => level() !== 'fit'
 
 /** How much room a finished task gets when nobody knows how long it was. */
 const LOST_MIN = 10

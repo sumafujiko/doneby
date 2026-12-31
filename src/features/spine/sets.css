@@ -1,0 +1,127 @@
+/* What a leaf says at a glance (docs/SPEC.md, the five meanings stay as they are):
+   - its sets are a row of segments in its own frame, as what is inside a bundle (inside.css has the frame);
+   - its priority is the colour of its frame and its icon;
+   - its height is its length (scale.ts sets --lh in Activity and --dh to scale). */
+@layer look {
+  /* ----- sets ----- */
+  #list > .row > .subs.sets,
+  #list > .row > .subs.sets.sq {
+    margin-top: 0;
+    padding: 6px 8px 7px;
+  }
+  #list > .row > .subs.sets > .sgrid {
+    display: flex;
+    gap: 4px;
+  }
+  #list > .row > .subs.sets > .sgrid > .set,
+  body:is(.zoomHour, .zoomDay, .zoomFit) #list > .row:is(.R, .L) > .subs.sets > .sgrid > .set {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    height: 16px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--tier, var(--line)) 55%, var(--line));
+    background: var(--bg);
+    box-shadow: none;
+    color: var(--mut);
+  }
+  #list > .row > .subs.sets > .sgrid > .set::before,
+  #list > .row > .subs.sets > .sgrid > .set::after {
+    display: none;
+  }
+  #list > .row:is(.R, .L) > .subs.sets > .sgrid > .set > b {
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    color: inherit;
+  }
+  body:is(.zoomHour, .zoomDay, .zoomFit) #list > .row:is(.R, .L) > .subs.sets > .sgrid > .set.ok {
+    border-color: var(--confirm);
+    background: color-mix(in srgb, var(--confirm) 42%, var(--bg));
+    color: var(--ink);
+  }
+  body:is(.zoomHour, .zoomDay, .zoomFit) #list > .row:is(.R, .L) > .subs.sets > .sgrid > .set.now {
+    border-color: var(--energy);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--energy) 58%, var(--bg)) var(--p, 0%),
+      var(--bg) var(--p, 0%)
+    );
+    color: var(--ink);
+  }
+  #list#list > .row > .subs.sets > .sgrid > .set:is(.ok, .now) > b {
+    color: var(--ink);
+  }
+  #list > .row > .subs.sets > .sqw > .set.rbar {
+    height: 18px;
+    min-height: 18px;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  /* ----- priority ----- */
+  html.rarityOn #list .row:not(.done):not(.cur):not(.leis) > .it {
+    border-color: var(--tier);
+  }
+  html.rarityOn #list .row > .it .icw {
+    border-color: var(--tier);
+    background: color-mix(in srgb, var(--tier) 26%, var(--bg));
+    color: color-mix(in srgb, var(--tier) 55%, var(--ink));
+  }
+  html.rarityOn #list .row.done > .it .icw {
+    border-color: color-mix(in srgb, var(--tier) 62%, var(--bg));
+    background: color-mix(in srgb, var(--tier) 14%, var(--bg));
+  }
+
+  /* ----- length ----- */
+  /* one shaped by hand keeps its shape */
+  body.zoomFit:not(.treeOpen, .playDeskTree)
+    #list
+    > .row[data-id]:not(.freeRow, .sizing, [style*='--ch'])
+    > .it {
+    min-height: var(--lh, var(--ch));
+  }
+
+  /* ----- a finished one: from when to when ----- */
+  #list#list > .row.done > .it > .tm b {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  body:is(.zoomHour, .zoomDay) #list#list > .row.done > .it > .tm b {
+    font-size: 12px;
+    letter-spacing: -0.4px;
+  }
+  body:is(.zoomHour, .zoomDay) #list#list > .row.done > .it > .tick {
+    width: 22px;
+    height: 22px;
+    min-height: 22px;
+  }
+  /* its tick says that it is done */
+  #list#list > .row.done > .it > .tm .tk0 {
+    display: none;
+  }
+  #list > .row.done > .it > .tm {
+    max-width: none;
+  }
+
+  /* ----- to scale: the break after done/ stands under the sign, never behind it ----- */
+  body.zoomHour #list > .secEnd.doneAt {
+    margin-bottom: 30px;
+  }
+}
+@layer phone {
+  .phoneTree #list#list > .row.done > .it > .tm b {
+    font-size: 14px;
+  }
+  .phoneTree body:is(.zoomHour, .zoomDay) #list#list > .row.done > .it > .tm b {
+    font-size: 13px;
+  }
+  .phoneTree #list#list > .row.done > .it > .tm .ln {
+    display: none;
+  }
+}

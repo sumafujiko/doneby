@@ -2,7 +2,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { FILL_PX, FREE_PX, LEAF_PX, computeSpineSpan, fitTree, gapPx } from '../src/core/fitTree.ts'
+import {
+  FILL_PX,
+  FREE_PX,
+  LEAF_PX,
+  computeSpineSpan,
+  fitTree,
+  gapPx,
+  planLeafPx,
+} from '../src/core/fitTree.ts'
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
 
@@ -73,4 +81,17 @@ test('prog.ts and scale.ts never measure hidden .capE i', () => {
       `${file} must not measure hidden .capE i`,
     )
   }
+})
+
+test('a leaf of the plan is higher the longer it takes, within what reads well', () => {
+  const at = [5, 15, 30, 60, 120].map(m => planLeafPx(m))
+  assert.deepEqual(
+    at,
+    [...at].sort((a, b) => a - b),
+  )
+  assert.equal(new Set(at).size, at.length)
+  assert.equal(planLeafPx(0), 48)
+  assert.equal(planLeafPx(NaN), 48)
+  assert.ok(planLeafPx(600) <= 190)
+  assert.ok(planLeafPx(600, true) <= 96)
 })

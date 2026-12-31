@@ -21,7 +21,7 @@ import {
   wokeOf,
 } from '../../core/plan'
 import { neighbourDays, shiftDate } from '../../core/history'
-import { FREE_PX, fitTree, gapPx } from '../../core/fitTree'
+import { FREE_PX, fitTree, gapPx, planLeafPx } from '../../core/fitTree'
 import { leafSpanPx } from '../../core/size'
 import { S, isListTab } from '../../core/state'
 import { firstDayDate, switchViewDate } from '../../core/store'
@@ -561,6 +561,22 @@ export function applyScale(): void {
       r.classList.remove('slim', 'short')
     }
   })
+  if (fit && !scaleState.viewOnly) {
+    const was = donePlacesOf(d.items)
+    rows.forEach(r => {
+      const it = byId.get(r.dataset.id!)
+      if (!it || isFree(r)) return
+      const at = was[it.id],
+        subs = r.querySelector<HTMLElement>(':scope > .subs')
+      r.style.setProperty(
+        '--lh',
+        Math.max(
+          48,
+          planLeafPx(at ? (at.t1 - at.t0) / 6e4 : dur(it), it.status === 'done') - (subs?.offsetHeight || 0),
+        ) + 'px',
+      )
+    })
+  }
   if (scaleState.viewOnly && fit) focusHeights(rows, timed, span, byId, availH)
   if (!hrs) {
     hrs = document.createElement('div')

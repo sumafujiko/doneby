@@ -229,12 +229,22 @@ function bindGroupActions(list: HTMLElement) {
 function keepDoneMark(list: HTMLElement, p: ReturnType<typeof project>, nodes: HTMLElement[]) {
   const old = q('.doneAt', list),
     f = finish(p),
-    counts = isViewingPast() || f.over || p.end - f.tasks < 60_000 ? [] : D().items.filter(isOpenTask),
-    last = counts.filter(i => p.map[i.id] !== undefined && Math.abs(endOf(i, p) - f.tasks) < 1000).at(-1),
+    // nothing after it: the end of the tree says it itself
+    ends = isViewingPast() || p.end - f.tasks < 60_000 || !D().items.some(isOpenTask),
+    last = ends
+      ? undefined
+      : f.over
+        ? D()
+            .items.filter(i => i.status === 'done' && i.doneAt === f.tasks)
+            .at(-1)
+        : D()
+            .items.filter(isOpenTask)
+            .filter(i => p.map[i.id] !== undefined && Math.abs(endOf(i, p) - f.tasks) < 1000)
+            .at(-1),
     row = last && nodes.find(n => n.dataset.id === last.id)
   if (!row) return old?.remove()
   const el = old ?? document.createElement('div')
-  el.className = 'secEnd doneAt'
+  el.className = 'secEnd doneAt' + (f.over ? ' done' : '')
   const html =
     '<div class="sePill"><b class="doneMk">done<span class="sl">/</span></b><span class="seTm"><b>' +
     hm(f.tasks) +

@@ -29,18 +29,8 @@ simple ones, then silver and gold, and platinum for the best.
 ## First-impression round — remaining items (carried over)
 
 Steps 0–3 of this round landed cleanly on `main` (`8931466` Translations wait, `490cd11` Swiping on the phone, `4de080b`
-Honest times, `045a228` Quick check after a paste). Steps 4 (States), 7 (Clear a day) and 5 (Trackers I can find) followed on 31 December 2026. What is left,
-in the order it is built (6, 8, 9):
-
-### 6. Leaves on the tree
-
-- Redesign sets inside the leaf to match bundles (e.g. a row of filling square segments using the same frame, spacing,
-  and corners) instead of loose hanging boxes.
-- Restore clear visual character: make priority colour (gold, purple, blue, grey) legible in frame and icon, and let
-  height reflect duration (especially in Hours), while keeping the five-meaning rule in `docs/SPEC.md`.
-- Hours view: span each leaf from real start to real end with a readable minimum that never overlaps neighbours; fix
-  `done/` overlapping the `5 min` pill and conflicting `done` vs `done/` timestamps; remove the `TICK` badge.
-- Trim the summary text above the Focus panel to one short line at most.
+Honest times, `045a228` Quick check after a paste). Steps 4 (States), 7 (Clear a day), 5 (Trackers I can find) and 6 (Leaves on the tree) followed on
+31 December 2026. What is left, in the order it is built (8, 9):
 
 ### 8. Where am I in the month (calendar on the date)
 

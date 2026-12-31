@@ -7,7 +7,6 @@ import {
   canRemoveRep,
   removeRep,
   minutesLeft,
-  repRows,
   repStartOffset,
   resize,
   resizeBlock,
@@ -105,19 +104,6 @@ test('the spine finish moves by the rests: the last of three cards ends at 85 + 
     walk = { id: 'w', k: 'walk', t: 'Walk', m: 30, w: 'mid', status: 'todo' } as Item
   const end = minutesLeft(reading, restOf(reading, 5)) + 5 + minutesLeft(walk, 5)
   assert.equal(end, 85 + 5 + 30)
-})
-
-test('rep rows: up to three a row, the rest share the last row', () => {
-  assert.deepEqual(repRows(1), [1])
-  assert.deepEqual(repRows(2), [2])
-  assert.deepEqual(repRows(3), [3])
-  assert.deepEqual(repRows(4), [3, 1])
-  assert.deepEqual(repRows(5), [3, 2])
-  assert.deepEqual(repRows(6), [3, 3])
-  assert.deepEqual(repRows(7), [3, 3, 1])
-  assert.deepEqual(repRows(9), [3, 3, 3])
-  // every row fills the full width of a 6-column grid
-  for (let n = 1; n <= 9; n++) for (const c of repRows(n)) assert.equal((6 / c) * c, 6)
 })
 
 test('sizes: small has no reps, a big card with reps cannot shrink until its reps are gone', () => {

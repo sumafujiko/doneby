@@ -1100,13 +1100,15 @@ function renderFullNow(
           : hasC
             ? ' · ' + checksDone(c) + '/' + c.checks!.length
             : '') +
-    ' <span class="tbadge tb-' +
-    tp +
-    '">' +
-    TYPE_META[tp].mark +
-    ' ' +
-    esc(tx(TYPE_META[tp].label)) +
-    '</span> ' +
+    (tp === 'tick'
+      ? ' '
+      : ' <span class="tbadge tb-' +
+        tp +
+        '">' +
+        TYPE_META[tp].mark +
+        ' ' +
+        esc(tx(TYPE_META[tp].label)) +
+        '</span> ') +
     pips(sizeName(c.w)) +
     (c.extra ? ' <span class="pill">' + tx('bonus') + '</span>' : '') +
     (c.shrunk ? ' <span class="pill">' + tx('small') + '</span>' : '') +

@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**96 texts, 0 labels, 1 patch notes.**
+**97 texts, 0 labels, 1 patch notes.**
 
 ## built-in names
 
@@ -124,6 +124,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/sheets/add.ts
 
 - `How the day is`
+
+## src/features/spine/row.ts
+
+- `then {n} min rest`
 
 ## src/features/states/states.ts
 

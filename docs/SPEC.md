@@ -126,6 +126,8 @@ Past days can't be ticked, moved or edited on the plan itself. **Change this day
 - **night:** one subtle cool tint (`#nightBand`) starting at bedtime, ending strictly at the footer line, no wider than that line, and fading softly at both sides. Never above bedtime, never behind the footer, never a hard box, and absent when no bedtime is set.
 - **lifted:** one soft drop shadow, reserved strictly for dragged leaves (`.row.drag` / `.row.lift`) and floating markers (`done/` sign, resize HUD, undo toast). Resting leaves have no drop shadow, pointer glow, or dot texture.
 
+**What a leaf says at a glance** (`spine/sets.css`): its *priority* is the colour of its frame and icon (grey, blue, purple, gold; a finished one keeps it in the icon, since its frame is green). Its *height* is its length: in Activity more for a longer one (`planLeafPx`), in Day and 24h exactly to scale from its real start to its real end, never lower than one line. A shape made by hand stays. Its *sets* are one row of segments inside its own frame, like what is inside a bundle: a finished one is full, the one going on fills. A finished leaf says from when to when. The `done/` sign always says what the big number says.
+
 **End of the tree:** one sequence — last must-do → floating `done/` sign → free time / optional filling leaves (capped in Activity view; to scale in Hours) → bedtime (with inline `☾` and calm monochrome roots as one simple ending) → night below. When *plan ends* is within 15 minutes of bedtime (or past it), it merges into bedtime.
 
 **Centre spine ("skill tree"):**

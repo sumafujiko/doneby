@@ -211,13 +211,3 @@ export function repStartOffset(it: Item, k: number, rest: number, inRep = false)
   if (k < rd) return 0
   return (rd > 0 && !inRep ? rest : 0) + (k - rd) * (it.m + rest)
 }
-
-/**
- * How rep blocks sit in rows: up to three a row, the last row holds what is left and its blocks share the
- * full width. 1 → [1], 2 → [2], 4 → [3, 1], 5 → [3, 2], 6 → [3, 3], 7 → [3, 3, 1].
- */
-export function repRows(n: number) {
-  const out: number[] = []
-  for (let left = Math.max(0, Math.round(n)); left > 0; left -= 3) out.push(Math.min(3, left))
-  return out
-}
