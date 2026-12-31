@@ -2924,6 +2924,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '編集中のプランはまだ保存していません',
     'Dein Plan in Bearbeiten ist noch nicht gespeichert',
   ],
+  // the tree of Focus
+  Hours: ['時間', 'Stunden'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

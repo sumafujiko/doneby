@@ -1,31 +1,31 @@
-// Today's tree on one screen (src/core/fitTree.ts).
+// The heights in Focus's tree (src/core/fitTree.ts).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fitTree } from '../src/core/fitTree.ts'
+import { LEAF_PX, fitTree, gapPx } from '../src/core/fitTree.ts'
 
-const m = (n: number) => n * 60_000
-const row = (t0: number, t1: number) => ({ t0: m(t0), t1: m(t1), low: 24 })
+const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
 
-test('a day fits the height, to scale', () => {
-  const f = fitTree([row(0, 60), row(60, 180), row(240, 300)], m(300), 600)
-  assert.ok(f.total <= 601)
-  assert.ok(Math.abs(f.y[1].h / f.y[0].h - 2) < 0.01)
-  assert.ok(f.y[2].top - (f.y[1].top + f.y[1].h) > f.y[0].h * 0.9)
-  assert.ok(Math.abs(f.at(m(120)) - (f.y[1].top + f.y[1].h / 2)) < 0.01)
+test('a longer task is higher, and together they fill the screen', () => {
+  const h = fitTree([{ min: 60 }, { min: 120 }, { min: 90 }], 420)
+  assert.ok(h[0] < h[2] && h[2] < h[1])
+  assert.ok(sum(h) > 400 && sum(h) <= 421)
 })
-
-test('short tasks stay readable and nothing overlaps', () => {
-  const f = fitTree([row(0, 2), row(2, 4), row(4, 400)], m(400), 400)
-  assert.equal(f.y[0].h, 24)
-  for (let i = 1; i < 3; i++) assert.ok(f.y[i].top >= f.y[i - 1].top + f.y[i - 1].h)
+test('a very long task has a highest size and a short one a lowest', () => {
+  assert.deepEqual(fitTree([{ min: 600 }, { min: 2 }], 2000), [LEAF_PX.todo[1], LEAF_PX.todo[0]])
 })
-
-test('too many tasks: it grows instead of squashing them; an empty day is no crash', () => {
-  const f = fitTree(
-    Array.from({ length: 40 }, (_, i) => row(i * 10, i * 10 + 10)),
-    m(400),
-    500,
+test('finished tasks stay readable, and smaller than what is to do', () => {
+  const h = fitTree([{ min: 180, done: true }, { min: 5, done: true }, { min: 180 }], 2000)
+  assert.deepEqual(h, [LEAF_PX.done[1], LEAF_PX.done[0], LEAF_PX.todo[1]])
+})
+test('a full day never gets lower than the smallest sizes', () => {
+  assert.ok(
+    fitTree(
+      Array.from({ length: 30 }, () => ({ min: 60 })),
+      500,
+    ).every(h => h === LEAF_PX.todo[0]),
   )
-  assert.ok(f.total >= 40 * 24)
-  assert.equal(fitTree([], 0, 500).total, 500)
+  assert.deepEqual(fitTree([], 500), [])
+})
+test('free time is seen, but never a hole', () => {
+  assert.deepEqual([gapPx(0), gapPx(20), gapPx(600)], [0, 16, 56])
 })

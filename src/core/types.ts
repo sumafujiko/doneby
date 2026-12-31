@@ -298,6 +298,8 @@ export interface Settings {
   bedtime?: string
   /** how the tree is drawn: fit (the overview), hour (true to time), day (24 hours fitted to the screen) */
   zoom?: 'fit' | 'hour' | 'day'
+  /** how the tree beside or under Focus is drawn; its own choice, so Edit keeps the scale it has */
+  focusZoom?: 'fit' | 'hour'
   /** show the free-time filter on the tree (bands over each real free stretch); see freeShown() */
   freeView?: boolean
   /** guided first quest: the step reached; 'done' once finished or skipped */

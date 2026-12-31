@@ -21,6 +21,7 @@ import {
   wokeOf,
 } from '../../core/plan'
 import { neighbourDays, shiftDate } from '../../core/history'
+import { fitTree, gapPx } from '../../core/fitTree'
 import { leafSpanPx } from '../../core/size'
 import { S, isListTab } from '../../core/state'
 import { firstDayDate, switchViewDate } from '../../core/store'
@@ -36,6 +37,7 @@ import {
   dayWindowBounds,
   withinDay,
 } from '../../core/timeline'
+import type { Item } from '../../core/types'
 import { esc } from '../../core/util'
 import { render } from '../render'
 import { t, tx } from '../settings/lang'
@@ -44,7 +46,7 @@ import { resetDayNavPull, shouldShowNowMarker, syncDayNav } from './dayNav'
 import { quick } from './motion'
 import { isPhone } from './dom'
 import { renderEdge, renderFinishCut, renderFreeBands, renderTicks } from './edges'
-import { cleanScale, clockScale, placesOf } from './places'
+import { cleanScale, clockScale, donePlacesOf, placesOf } from './places'
 import { layFree, openWindows, renderDoneWash } from './washes'
 import {
   EDGE_PPM,
@@ -204,6 +206,38 @@ function syncOffDay(later: string[], none: string[]): void {
   ]
     .filter(Boolean)
     .join(' · ')
+}
+
+/** Focus's tree in Activity: every leaf as high as its time, within sizes that read well, so it is never a stub. */
+function focusHeights(
+  rows: HTMLElement[],
+  timed: HTMLElement[],
+  span: (i: number) => [number, number],
+  byId: Map<string, Item>,
+  availH: number,
+): void {
+  const done = donePlacesOf(D().items),
+    leaves = rows.filter(
+      r => !r.classList.contains('freeRow') && !r.classList.contains('leis') && byId.has(r.dataset.id!),
+    ),
+    // breaks and the seams between the leaves take their part of the screen too
+    chrome = leaves.reduce((a, r) => a + (byId.get(r.dataset.id!)!.status === 'done' ? 10 : 44), 0),
+    heights = fitTree(
+      leaves.map(r => {
+        const it = byId.get(r.dataset.id!)!,
+          at = done[it.id]
+        return { min: at ? (at.t1 - at.t0) / 6e4 : dur(it), done: it.status === 'done' }
+      }),
+      availH - chrome,
+    )
+  leaves.forEach((r, i) => {
+    r.style.setProperty('--fh', heights[i] + 'px')
+    const n = timed.indexOf(r)
+    if (n < 0) return
+    const [t0, t1] = span(n),
+      free = (t1 - t0) / 6e4 - dur(byId.get(r.dataset.id!)!) - (D().gap ?? 5)
+    r.style.minHeight = heights[i] + gapPx(n + 1 < timed.length ? free : 0) + 'px'
+  })
 }
 
 /** Lay the rows out for the active timeline scale (Activity, Day wake->bed, or 24h), after every render. */
@@ -403,7 +437,7 @@ export function applyScale(): void {
     if (day || hr) {
       const it = byId.get(r.dataset.id!)!,
         // free time may start inside a task: on phones it lies under it, so the block keeps its own length
-        e = clean || day ? Math.max(t0 + 6e4, place[it.id].t1) : Math.min(t1, t0 + dur(it) * 6e4),
+        e = clean || allPlaces ? Math.max(t0 + 6e4, place[it.id].t1) : Math.min(t1, t0 + dur(it) * 6e4),
         full = ((e - t0) / 6e4) * rowP,
         // its reps hang under it and are part of the same time, so they come off the leaf's own height
         subs = clean ? null : r.querySelector<HTMLElement>(':scope > .subs')
@@ -427,6 +461,7 @@ export function applyScale(): void {
       r.classList.remove('slim', 'short')
     }
   })
+  if (scaleState.viewOnly && fit) focusHeights(rows, timed, span, byId, availH)
   if (!hrs) {
     hrs = document.createElement('div')
     hrs.id = 'hours'

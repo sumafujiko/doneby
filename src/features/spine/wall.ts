@@ -63,6 +63,15 @@ export function nowY(): number | null {
   return yIn(scaleState.page, Date.now())
 }
 
+/** Play opens at its top. After a long morning the finished tasks fill Focus's tree: then now is a little above the middle. */
+const playWall = (y: number) =>
+  scaleState.viewOnly && y > innerHeight * 0.75 ? Math.round(y - innerHeight * 0.4) : 0
+/** Show Focus's tree from there (it was just opened, or drawn in another scale). */
+export function toPlayWall(): void {
+  const y = nowY()
+  jumpTo(y === null ? 0 : playWall(y))
+}
+
 /** Open Today in Play at the top of the page (done by, the NOW card, then the tree); in Edit with NOW just below the
  * sticky header; other days at the top. */
 export function wallAt(): void {
@@ -82,7 +91,7 @@ export function wallAt(): void {
     return
   }
   const y = nowY()
-  wall = y === null ? null : play ? 0 : Math.max(0, Math.round(y - headH() - 8))
+  wall = y === null ? null : play ? playWall(y) : Math.max(0, Math.round(y - headH() - 8))
   // once per day and mode, and again while the first layout settles, unless the person has already scrolled
   if (wall !== null && (placed !== key || (!userScrolled && !open && Date.now() - placedAt < 1500))) {
     if (placed !== key) {
@@ -134,7 +143,10 @@ export function setOpen(v: boolean): void {
 export function syncPastMore(list: HTMLElement, rows: HTMLElement[]): void {
   let b = document.getElementById('pastMore') as HTMLButtonElement | null
   const folded = open || rows.some(r => r.classList.contains('pastFold')),
-    n = isPlay() && !isListTab() && level() !== 'day' && folded ? rows.filter(r => r.dataset.gone).length : 0
+    n =
+      isPlay() && !isListTab() && !scaleState.viewOnly && level() !== 'day' && folded
+        ? rows.filter(r => r.dataset.gone).length
+        : 0
   if (!n) {
     b?.remove()
     return
@@ -189,9 +201,8 @@ export function markPast(rows: HTMLElement[]): boolean {
     now = Date.now(),
     curId = cur()?.id,
     play = isPlay(),
-    // 24h shows the whole day, always, and so does the wide tree of Play once everything is done
-    finished = !curId && document.body.classList.contains('playDeskTree'),
-    fold = play && !open && !finished && level() !== 'day'
+    // 24h shows the whole day, always, and so does the tree of Focus: there finished tasks only get smaller
+    fold = play && !open && !scaleState.viewOnly && level() !== 'day'
   rows.forEach(r => {
     const it = byId.get(r.dataset.id!),
       i = planned.indexOf(r),

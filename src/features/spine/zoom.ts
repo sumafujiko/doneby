@@ -80,7 +80,7 @@ export function bindZoomSw(): void {
 /** Bind resize/ResizeObserver, Ctrl/Cmd+wheel, and mobile 2-finger pinch zoom. */
 export function bindZoomControls(onApply: () => void): void {
   const stepZoom = (deltaDir: 1 | -1, cx: number, cy: number) => {
-    if (scaleState.viewOnlyFit || Date.now() - stepAt < ZOOM_DEBOUNCE_MS) return
+    if (scaleState.viewOnly || Date.now() - stepAt < ZOOM_DEBOUNCE_MS) return
     const i = LEVELS.indexOf(level()) + deltaDir
     if (i < 0 || i >= LEVELS.length) return
     stepAt = Date.now()

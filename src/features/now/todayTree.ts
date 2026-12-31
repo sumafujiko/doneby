@@ -5,15 +5,17 @@
 import { topLevel } from '../../core/inside'
 import { D } from '../../core/plan'
 import { S } from '../../core/state'
+import { saveSet } from '../../core/store'
 import { $, esc, q } from '../../core/util'
 import { slideIn } from '../../fx/slide'
 import { syncBack } from '../backGesture'
 import { addInside } from '../levels'
-import { drawTree } from '../render'
+import { drawTree, render } from '../render'
 import { tx } from '../settings/lang'
 import { syncSides } from '../spine/dom'
 import { showNote } from '../spine/rowfx'
 import { scaleState } from '../spine/scaleState'
+import { toPlayWall } from '../spine/wall'
 
 let open = false,
   peek: HTMLButtonElement | null = null,
@@ -68,7 +70,7 @@ function bindViewOnlyGuard() {
     'click',
     e => {
       if (!isViewOnly()) return
-      if ((e.target as Element | null)?.closest('#pastMore')) return
+      if ((e.target as Element | null)?.closest('#focusScale')) return
       e.preventDefault()
       e.stopPropagation()
       if ((e.target as Element | null)?.closest('.it, .cap, .brk, .freeW')) {
@@ -81,6 +83,7 @@ function bindViewOnlyGuard() {
     'keydown',
     e => {
       if (!isViewOnly()) return
+      if ((e.target as Element | null)?.closest('#focusScale')) return
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         e.stopPropagation()
@@ -103,18 +106,58 @@ function bindDesktopMedia() {
   })
 }
 
+/** Activity or Hours, over the tree. The choice is kept (Settings.focusZoom); Edit keeps its own scale. */
+function paintScale(on: boolean) {
+  let el = document.getElementById('focusScale')
+  if (!on) return el?.remove()
+  if (!el) {
+    el = document.createElement('div')
+    el.id = 'focusScale'
+    el.className = 'zoomSw'
+    el.setAttribute('role', 'group')
+    document.querySelector('.planSec')!.prepend(el)
+  }
+  const at = S.set.focusZoom === 'hour' ? 'hour' : 'fit',
+    html = (
+      [
+        ['fit', 'Activity'],
+        ['hour', 'Hours'],
+      ] as const
+    )
+      .map(
+        ([v, l]) =>
+          `<button type="button" data-fz="${v}" aria-pressed="${v === at}">` + esc(tx(l)) + '</button>',
+      )
+      .join('')
+  if (el.innerHTML === html) return
+  el.setAttribute('aria-label', tx('Scale'))
+  el.innerHTML = html
+  el.querySelectorAll<HTMLButtonElement>('button').forEach(b => {
+    b.onclick = () => {
+      const v = b.dataset.fz as 'fit' | 'hour'
+      if (v === (S.set.focusZoom ?? 'fit')) return
+      S.set.focusZoom = v
+      saveSet()
+      render()
+      if (open) toPlayWall()
+      document.querySelector<HTMLElement>('#focusScale [data-fz=' + v + ']')?.focus({ preventScroll: true })
+    }
+  })
+}
+
 /** `dir`: the side it comes in from: 1 from below, -1 from above (phone swipe-down tree). */
 export function setTree(on: boolean, dir: -1 | 1) {
   if (desktopTreeOn()) return
   if (on === open || (on && !treeSwipeTo())) return
   open = on
-  scaleState.viewOnlyFit = isViewOnly()
+  scaleState.viewOnly = isViewOnly()
   paintTree()
   if (on) {
     syncSides()
     drawTree()
   }
-  scrollTo(0, 0)
+  if (on) toPlayWall()
+  else scrollTo(0, 0)
   const planSec = document.querySelector<HTMLElement>('.planSec')
   for (const e of on ? [planSec] : [$('hero'), $('now')]) slideIn(e, dir, 40, 170, 'Y')
   syncBack()
@@ -125,7 +168,7 @@ addInside('play', { depth: () => (open ? 1 : 0), up: () => setTree(false, -1), n
 export function paintTree() {
   const desk = desktopTreeOn()
   if (!inFocus() || !shown().length || desk) open = false
-  scaleState.viewOnlyFit = open || desk
+  scaleState.viewOnly = open || desk
   document.body.classList.toggle('treeOpen', open)
   document.body.classList.toggle('playDeskTree', desk)
   const fit = inFocus() && !open && fits(),
@@ -134,6 +177,7 @@ export function paintTree() {
   if (fit && !was) scrollTo(0, 0)
   bindViewOnlyGuard()
   bindDesktopMedia()
+  paintScale(open || desk)
   if (!peek) {
     peek = document.createElement('button')
     peek.type = 'button'

@@ -32,6 +32,31 @@
     ) {
     display: none;
   }
+  #focusScale {
+    display: flex;
+    width: min(260px, 100%);
+    margin: 0 auto 14px;
+  }
+  #focusScale button {
+    flex: 1;
+    min-height: 40px;
+  }
+  /* Activity: as high as its time, never a stub and never endless (core/fitTree.ts) */
+  body:is(.treeOpen, .playDeskTree).zoomFit #list > .row[data-id]:not(.freeRow, .leis) > .it {
+    box-sizing: border-box;
+    min-height: var(--fh, 66px);
+  }
+  /* the leaves say their times themselves, and lie over the hours on the spine */
+  body.playDeskTree.zoomFit #hours {
+    display: none;
+  }
+  /* the finished ones stand close together: they are there to see, not to fill the screen */
+  body:is(.treeOpen, .playDeskTree).zoomFit #list > .row.done > .brk.sp {
+    height: 10px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
   body:is(.treeOpen, .playDeskTree) .planSec :is(.it, .cap, .brk .bchip) {
     cursor: default;
   }
