@@ -7,6 +7,7 @@ import { UNREAD, activityFor, settleNew } from './card'
 import { DEF } from './content'
 import { OPEN_MINUTES, cleanBlocks, roleOf } from './kind'
 import { usualOf } from './learn'
+import { withUsual } from './usual'
 import type { Check, Module, Note, Plan, PlanItem, TaskType, Value } from './format'
 import { isItemId, isWebLink } from './format'
 import { reconcileGroups } from './groups'
@@ -55,6 +56,7 @@ const NUMBERS = [
   'droppedAt',
   'goal',
   'count',
+  'est',
 ]
 const TEXTS = [
   'k',
@@ -359,6 +361,11 @@ export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item
   if (it.kind === 'open' && pi.minutes == null)
     it.m = usualOf(moduleIdOf(it))?.usual ?? mod?.minutes ?? OPEN_MINUTES
   else if (pi.minutes != null) it.m = pi.minutes
+  // nor any other: the usual, unless the length is one somebody chose
+  else if (!src.happened && !pi.app) {
+    const u = withUsual({ ...tpl, reps: it.reps, kind: it.kind })
+    if (u.est) it.m = it.est = u.est
+  }
   if (src.happened) setProgress(it, pi, src)
   return pi.app ? overlay(it, pi, src) : it
 }

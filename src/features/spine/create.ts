@@ -8,6 +8,7 @@ import { deriveRecent, filterActivities, groupActivities, templateId } from '../
 import { D, isPlay, mkFrom, viewDate } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { S } from '../../core/state'
+import { isUsual, withUsual } from '../../core/usual'
 import { listDays, save } from '../../core/store'
 import { atDate } from '../../core/time'
 import { autoSideId, sideForItem } from '../../core/timeline'
@@ -188,7 +189,10 @@ const ownSize = (t: CardTpl): CardTpl => {
   return o
 }
 
-const lenOf = (t: CardTpl) => (t.reps && sizeAllowsReps(t.w || 'mid') ? t.reps + '×' : '') + t.m + 'm'
+const lenOf = (t: CardTpl) => {
+  const v = withUsual(ownSize(t))
+  return (v.reps ? v.reps + '×' : '') + (isUsual(v) ? '~' : '') + v.m + 'm'
+}
 
 /** Replace a saved draft item in-place with the chosen template, keeping its position, side, and resized shape. */
 export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl, at?: string) {
@@ -199,7 +203,7 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl, at?: str
   const resized = draft.w !== 'minor' || !!draft.grid
   const sized = ownSize(resized ? Object.assign({}, tpl, { w: draft.w }) : tpl)
   const used = new Set(d.items.filter(i => i.id !== draftId).map(i => i.id))
-  const next = mkFrom(sized, used)
+  const next = mkFrom(withUsual(sized), used)
   next.id = draft.id
   if (draft.side) next.side = draft.side
   if (resized && draft.grid) next.grid = draft.grid

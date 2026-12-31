@@ -2,6 +2,7 @@
 // day navigation.
 // Focused sub-modules: scaleState.ts (state & geometry), sky.ts (sky wash & orb), edges.ts (ticks, day edges,
 // finish cut & free bands), zoom.ts (scale switch, wheel/pinch & transitions), wall.ts (NOW anchoring & scroll).
+import { bedTimeFor, wakeTimeFor } from '../../core/usual'
 import { screenForDay } from '../screens/screens'
 import {
   D,
@@ -181,7 +182,7 @@ function bedtime(after: number, overview = false): number | null {
     dayWakeBedBounds({
       dayStartMs: atDate('00:00', d.date || viewDate()),
       wokeAt: d.wokeAt,
-      wakeTime: S.set.wakeTime,
+      wakeTime: wakeTimeFor(d.date || viewDate()),
       bedtime: '23:00',
     }).bedMs
   if (b > after) return b
@@ -307,9 +308,9 @@ export function applyScale(): void {
   const bounds = dayWakeBedBounds({
     dayStartMs: dayStart,
     wokeAt: wokeOf(d),
-    wakeTime: S.set.wakeTime,
+    wakeTime: wakeTimeFor(d.date || viewDate()),
     bedMs: bedOf(d),
-    bedtime: S.set.bedtime,
+    bedtime: bedTimeFor(d.date || viewDate()),
   })
   const ov = fit
     ? computeOverviewLayout({

@@ -20,7 +20,8 @@ import {
   type Flow,
 } from './kind'
 import { pomoLens } from './pomodoro'
-import { usualOf } from './learn'
+import { ENOUGH, usualOf } from './learn'
+import { bedTimeFor, wakeTimeFor } from './usual'
 import { builtinKind, findModule, moduleIdOf } from './modules'
 import { atDate, pad, resolveClockForDay, today, timeOn } from './time'
 import { dayKey, readJSON } from './backend'
@@ -134,7 +135,12 @@ export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
   it.prio =
     [t.prio, t.rar, findModule(moduleIdOf(it))?.rarity].find(isRarityId) ??
     (it.kind === 'fill' || isFreeTime(it) ? 'routine' : 'steady')
-  if (it.kind === 'open') it.m = usualOf(moduleIdOf(it))?.usual ?? (t.m || OPEN_MINUTES)
+  if (it.kind === 'open') {
+    const u = usualOf(moduleIdOf(it))
+    it.m = u?.usual ?? (t.m || OPEN_MINUTES)
+    if (u && u.times.length >= ENOUGH) it.est = it.m
+  }
+  if (t.est !== undefined && t.est === it.m) it.est = t.est
   used.add(it.id)
   return it
 }
@@ -154,9 +160,9 @@ export const bedOf = (d: Day): number | undefined => {
   let bed = resolveBedtimeMs({
     dayStartMs: atDate('00:00', date),
     bedMs: d.bed || undefined,
-    bedtime: S.set.bedtime,
+    bedtime: bedTimeFor(date),
     wokeAt: d.wokeAt,
-    wakeTime: S.set.wakeTime,
+    wakeTime: wakeTimeFor(date),
   })
   // a plan that starts late (say 11:30, or a night shift) has its bedtime after that start, never before it
   if (bed && !d.wokeAt && d.planStart && bed < d.planStart - 36e5) bed += 864e5
@@ -621,9 +627,9 @@ export function dayFree(): FreeTime & { wakeMs: number; bedMs: number } {
   const bounds = dayWakeBedBounds({
     dayStartMs: atDate('00:00', d.date || viewDate()),
     wokeAt: wokeOf(d),
-    wakeTime: S.set.wakeTime,
+    wakeTime: wakeTimeFor(d.date || viewDate()),
     bedMs: bedOf(d),
-    bedtime: S.set.bedtime,
+    bedtime: bedTimeFor(d.date || viewDate()),
   })
   const busy: TimeSpan[] = [],
     free: TimeSpan[] = []
@@ -639,7 +645,9 @@ export function dayFree(): FreeTime & { wakeMs: number; bedMs: number } {
   // free time starts when the day does. Without a usual wake-up time that is the start shown on the tree, not a guess
   // hours before it
   const up =
-      wokeOf(d) || S.set.wakeTime ? bounds.wakeMs : Math.max(bounds.wakeMs, d.planStart ?? dayAnchor(d, now)),
+      wokeOf(d) || wakeTimeFor(d.date || viewDate())
+        ? bounds.wakeMs
+        : Math.max(bounds.wakeMs, d.planStart ?? dayAnchor(d, now)),
     from = isViewingToday() ? Math.max(bounds.wakeMs, now) : up
   return { ...freeWindows(busy, from, bounds.bedMs, free), wakeMs: bounds.wakeMs, bedMs: bounds.bedMs }
 }

@@ -1,0 +1,32 @@
+/* The line under a length: how long this usually takes, and one tap to use it. */
+@layer base {
+  .usualLn {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin: 14px 0;
+    text-align: left;
+    font:
+      14px/1.4 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+  }
+  .usualLn.on {
+    color: var(--ink);
+  }
+  .usualLn span {
+    flex: 1 1 160px;
+  }
+  .usualLn button {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--ink);
+    background: none;
+    color: var(--ink);
+    font:
+      700 14px/1 'Space Grotesk',
+      sans-serif;
+  }
+}

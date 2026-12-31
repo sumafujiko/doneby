@@ -169,7 +169,10 @@ export const copyPlanningPrompt = (btn: HTMLElement) =>
 /** How long my activities really take, from the times doneby trusts. */
 function usualTimes() {
   const name = new Map(planningModules().map(m => [m.id, m.name]))
-  return [...learned()].map(([k, l]) => ({ name: name.get(k) || k.replace(/^name:/, ''), minutes: l.usual }))
+  return [...learned()].map(([k, l]) => {
+    const [id, set] = k.split('|')
+    return { name: (name.get(id) || id) + (set ? ' (one set)' : ''), minutes: l.usual }
+  })
 }
 /** What was skipped in the last two weeks, most often first. */
 function skippedLately() {

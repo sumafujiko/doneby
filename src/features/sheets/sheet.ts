@@ -26,6 +26,8 @@ import {
   title,
 } from '../../core/plan'
 import { S } from '../../core/state'
+import { isUsual } from '../../core/usual'
+import { mountUsual } from '../usual'
 import { openExtras } from '../now/overrun'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from '../now/undoDone'
 import { isPhone } from '../spine/dom'
@@ -335,7 +337,7 @@ function durHTML(it: Item, stH: string, rsH: string) {
     chipRow('eS', RARITY_IDS, leafRarity(it), v => tx(rarityDef(v as RarityId).hint)) +
     '<div id="stp">' +
     stH +
-    '</div>' +
+    '</div><div id="eUs"></div>' +
     '<div class="lab">' +
     tx('add or remove') +
     '</div>' +
@@ -508,7 +510,9 @@ export function openDur(it: Item) {
   const isR = isRep(it)
   const st = stepper(tx(isR ? 'each set' : 'length'), it.m, MINS, 1, tx('min'), (v: number) => {
     it.m = v
+    paintUsual()
   })
+  let paintUsual = () => {}
   // rest between this card's reps (none after the last); the default is in Settings
   const rs = stepper(t('restBetweenLab'), rest(it), RESTS, 0, tx('min'), (v: number) => {
     if (v === restDef()) delete it.rest
@@ -519,6 +523,19 @@ export function openDur(it: Item) {
   bindCounted(box, it, () => openDur(it))
   st.bind($('stp'))
   rs.bind($('rst'))
+  if (it.kind !== 'fill')
+    paintUsual = mountUsual(
+      $('eUs'),
+      () => ({ activity: moduleIdOf(it), sets: isR, m: it.m, filled: isUsual(it) }),
+      m => {
+        delete it.est
+        it.m = m
+        sv()
+        const y = box.scrollTop
+        openDur(it)
+        box.scrollTop = y
+      },
+    )
   const sv = () => {
     it.t = $('eN').value.trim() || title(it)
     it.ic = $('eI').value.trim()

@@ -1,5 +1,6 @@
 // Continuous real-hour daylight -> golden sunset/twilight -> night wash (`#skyWash`),
 // localized fog mask (`fog.ts`), and on today a faint line of light at NOW.
+import { bedTimeFor, wakeTimeFor } from '../../core/usual'
 import { D, bedOf, isViewingToday, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { cityById, skyGradientStops, syntheticSkyStops } from '../../core/sun'
@@ -31,9 +32,9 @@ export function renderSkyWash(list: HTMLElement): void {
   const bounds = dayWakeBedBounds({
     dayStartMs: dayStart,
     wokeAt: d.wokeAt,
-    wakeTime: S.set.wakeTime,
+    wakeTime: wakeTimeFor(d.date || viewDate()),
     bedMs: bedOf(d),
-    bedtime: S.set.bedtime,
+    bedtime: bedTimeFor(d.date || viewDate()),
   })
   const stops = city
     ? skyGradientStops(t0, t1, city)

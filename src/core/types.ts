@@ -26,6 +26,8 @@ export interface Item {
   k: string // library key, or 'c' for a custom item
   t: string
   m: number // minutes (per rep for rep cards)
+  /** the usual length that was filled in as `m` (core/usual.ts); once `m` is something else, somebody chose it */
+  est?: number
   w: Size
   skin?: 'rarity' // optional look: tier colour by size (small grey, medium blue, big purple)
   dim?: { w: number; h: number } // old fine-tuning (no longer used: the leaf now takes its grid shape)
@@ -195,6 +197,10 @@ export interface CardTpl {
   tag?: string
   tagUrl?: string
   tagId?: string
+  /** see Item.est */
+  est?: number
+  /** somebody chose its length: the usual one never replaces it */
+  typed?: boolean
   /** see Item.kind and Item.block */
   kind?: TimeKind
   block?: string

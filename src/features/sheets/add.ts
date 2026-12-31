@@ -2,7 +2,7 @@
 // the rest are details nobody has to touch.
 import { topLevel } from '../../core/inside'
 import type { Module } from '../../core/format'
-import type { CardTpl, Size } from '../../core/types'
+import type { CardTpl, Item, Size } from '../../core/types'
 import { DEF, EXTRAS, GAPS, GENERAL, MINS, RESTS } from '../../core/content'
 import {
   deriveRecent,
@@ -15,11 +15,13 @@ import {
 import { D, dayWord, dur, gap, isViewingToday, mkFrom, restDef, title, viewDate } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { S } from '../../core/state'
+import { isUsual, lengthOf, withUsual } from '../../core/usual'
+import { mountUsual } from '../usual'
 import { listDays, save, saveSet } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { esc, q } from '../../core/util'
 import { parseQuick } from '../../core/quick'
-import { moduleTemplate, userModule, userModules } from '../../core/modules'
+import { moduleIdOf, moduleTemplate, userModule, userModules } from '../../core/modules'
 import { CORE_ID_SET, TYPE_META, coreModules } from '../taskMeta'
 import { pastePlan, readClip } from '../io/io'
 import { openModule, openModules } from '../modules/modules'
@@ -95,7 +97,7 @@ export function rememberRecentActivity(t: CardTpl) {
 /** Add a leaf from a template, right after afterId (or at the end; ADD_EARLIER prepends and shifts planStart back). */
 export function addTemplate(t: CardTpl, afterId?: string) {
   const d = D(),
-    it = mkFrom(t, new Set(d.items.map(i => i.id)))
+    it = mkFrom(withUsual(t), new Set(d.items.map(i => i.id)))
   // alternating sides come from each leaf's place in the list: pin them first, so adding one doesn't swap the
   // leaves below it over to the other side
   if (!S.set.autoSide || S.set.autoSide === 'alt')
@@ -133,10 +135,10 @@ export function addTemplate(t: CardTpl, afterId?: string) {
 
 const needsReps = (t: CardTpl) => t.k === 'read' // Reading is reps by nature
 const lenAtSize = (t: CardTpl, w: Size) => {
-  const v = t
+  const v = withUsual(t)
   if (v.type === 'counter' && v.goal) return v.goal + (v.unit ? ' ' + tx(v.unit) : '') + ' · ' + t.m + 'm'
   const r = sizeAllowsReps(w) ? t.reps : undefined
-  return (r ? r + '×' : '') + tx('{n} min', { n: t.m })
+  return (r ? r + '×' : '') + tx(isUsual(v) ? 'usually {n} min' : '{n} min', { n: v.m })
 }
 
 /** A template at the chosen size: small drops the reps (it is one task). */
@@ -265,6 +267,7 @@ export function typedTask(
   else if (m) {
     tpl.m = m
     tpl.kind = 'clock'
+    tpl.typed = true
   }
   if (p.reps && sizeAllowsReps(tpl.w!)) tpl.reps = p.reps
   if (!known) {
@@ -276,6 +279,15 @@ export function typedTask(
     tpl.extra = true
   }
   return { tpl, at: p.at }
+}
+
+/** How long what is being typed would get when nobody says: as `typedTask`, without adding or keeping anything. */
+function typedLength(text: string): CardTpl {
+  const p = parseQuick(text, false),
+    { gen, mods, lib } = addChoices(),
+    known = p && gen.concat(mods, lib).find(t => t.t.trim().toLowerCase() === p.t.toLowerCase())
+  if (p?.m) return { t: p.t, m: p.m, typed: true }
+  return withUsual(known ? sizedTemplate(known, ownW(known)) : { t: p?.t || '', m: 30 })
 }
 
 function addSheetHTML(pool: CardTpl[], gen: CardTpl[], yours: CardTpl[], onDay: Set<string>) {
@@ -290,6 +302,7 @@ function addSheetHTML(pool: CardTpl[], gen: CardTpl[], yours: CardTpl[], onDay: 
     esc(tx('How long?')) +
     '</div>' +
     chipRow('cLen', LENGTHS, 30, v => (v ? tx('{n} min', { n: v }) : tx('as long as it takes'))) +
+    '<div id="cUs"></div>' +
     '<details class="addMore"><summary>' +
     esc(tx('More details')) +
     '</summary><div class="adDet"><label class="fld">' +
@@ -333,9 +346,12 @@ function renderTileDetails(
   root.querySelectorAll('.tx').forEach(x => x.setAttribute('aria-expanded', 'false'))
   const el = anchorTile || q('.tile[data-i="' + i + '"]', root)
   if (!el) return
-  const cfg = sizedTemplate(t, w)
+  const cfg = withUsual(sizedTemplate(t, w))
   const modId = templateId(t)
-  const len = stepper(tx(cfg.reps ? 'each set' : 'length'), cfg.m, MINS, 1, tx('min'), v => (cfg.m = v))
+  const len = stepper(tx(cfg.reps ? 'each set' : 'length'), cfg.m, MINS, 1, tx('min'), v => {
+    cfg.m = v
+    cfg.typed = true
+  })
   const rst = stepper(
     label('restBetweenLab'),
     cfg.rest ?? restDef(),
@@ -354,7 +370,7 @@ function renderTileDetails(
     (t.d ? '<p class="hint">' + esc(t.d) + '</p>' : '') +
     '<div id="tdL">' +
     len.h +
-    '</div>' +
+    '</div><div id="tdU"></div>' +
     (sizeAllowsReps(w)
       ? '<div class="lab">' +
         tx('sets · 0 = off') +
@@ -384,6 +400,18 @@ function renderTileDetails(
   el.after(det)
   q('.tx', el).setAttribute('aria-expanded', 'true')
   len.bind(q('#tdL', det))
+  const paintUsual = mountUsual(
+    q('#tdU', det),
+    () => ({
+      activity: moduleIdOf({ k: cfg.k || 'c', t: cfg.t } as Item),
+      sets: !!cfg.reps,
+      m: cfg.m,
+      filled: !cfg.typed && isUsual(cfg),
+    }),
+    v => renderTileDetails(root, { ...t, m: v, typed: true }, i, w, add, onEdit, el),
+  )
+  det.addEventListener('input', paintUsual)
+  det.addEventListener('click', paintUsual)
   brk.bind(q('#tdB', det))
   const sd = q('#tdS', det)
   if (sd) rst.bind(sd)
@@ -398,7 +426,15 @@ function renderTileDetails(
   bindPressGroup(
     '#tdW button',
     b => {
-      renderTileDetails(root, { ...t, m: cfg.m }, i, b.dataset.v as Size, add, onEdit, el)
+      renderTileDetails(
+        root,
+        cfg.typed ? { ...t, m: cfg.m, typed: true } : t,
+        i,
+        b.dataset.v as Size,
+        add,
+        onEdit,
+        el,
+      )
       root.querySelector<HTMLElement>('#tdW [aria-pressed="true"]')?.focus({ preventScroll: true })
     },
     det,
@@ -493,14 +529,32 @@ export function openAdd(afterId?: string, at?: HTMLElement | null) {
   const redraw = () => {
     closeDetails()
     how.hidden = !typed()
+    paintLen()
     list.innerHTML = buildLibraryListHTML(pool, gen, yours, onDay, typed())
     bindTiles()
   }
   inp.oninput = redraw
-  const paintLen = () =>
+  const paintLen = () => {
+    const g = typedLength(typed()),
+      now = m ?? (g.kind === 'open' ? 0 : g.m)
     root
       .querySelectorAll<HTMLElement>('#cLen button')
-      .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v! === (m ?? 30))))
+      .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v! === now)))
+    if (m === undefined) mins.value = String(g.m)
+    // only when there is something to say: most of what is typed here is new
+    const id = moduleIdOf({ k: g.k || 'c', t: g.t } as Item),
+      host = q('#cUs', root)
+    if (now && g.t && lengthOf(id, !!g.reps))
+      mountUsual(
+        host,
+        () => ({ activity: id, sets: !!g.reps, m: m ?? g.m, filled: m === undefined && isUsual(g) }),
+        v => {
+          m = v
+          paintLen()
+        },
+      )
+    else host.innerHTML = ''
+  }
   root.querySelectorAll<HTMLElement>('#cLen button').forEach(
     b =>
       (b.onclick = () => {

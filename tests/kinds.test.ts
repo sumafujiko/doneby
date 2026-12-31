@@ -90,10 +90,12 @@ const shower = (d: number, min: number, data = {}) => {
   return [e('started', 0, { kind: 'open', planned: 10 }), e('paused', min), e('finished', min, data)]
 }
 const usual = (ev: ReturnType<typeof shower>) => L.learnFrom(E.sessionsFrom(ev)).get('shower')
-test('the first time replaces the default, then the last five are averaged', () => {
+test('the first time replaces the default, then the last twelve count, without the shortest and longest', () => {
   assert.equal(usual(shower(1, 25))!.usual, 25)
-  const l = usual([20, 22, 24, 26, 28, 30].flatMap((m, i) => shower(i + 1, m)))!
-  assert.deepEqual([l.times.length, l.usual], [5, 26])
+  const l = usual([20, 22, 24, 26, 28, 60].flatMap((m, i) => shower(i + 1, m)))!
+  assert.deepEqual([l.times.length, l.usual], [6, 25])
+  const many = usual(Array.from({ length: 20 }, (_, i) => shower(i + 1, i < 8 ? 50 : 20)).flat())!
+  assert.deepEqual([many.times.length, many.usual], [12, 20])
 })
 test('taps, doubtful times and times over 3x the usual are not learned from', () => {
   assert.equal(usual(shower(1, 0.1)), undefined)

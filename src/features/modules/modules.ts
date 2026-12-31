@@ -27,6 +27,7 @@ import { downloadText, openImport } from '../io/io'
 import { modulesFile } from '../../core/exchange'
 import { openCounter, openCounters } from '../counters/counters'
 import { box, chipRow, closeSheet, openSheet, stepper } from '../sheets/sheet'
+import { mountUsual } from '../usual'
 import { tx } from '../settings/lang'
 import { CORE_ID_SET, TYPE_META, coreModules, moduleType } from '../taskMeta'
 import { emptyHTML } from '../../fx/empty'
@@ -428,6 +429,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     if (prev) prev.innerHTML = previewHTML(m)
   }
 
+  let paintUsual = () => {}
   const st = stepper(
     tx(m.type === 'sets' ? 'each set' : 'length'),
     m.minutes,
@@ -437,6 +439,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     v => {
       m.minutes = v
       paintLive()
+      paintUsual()
     },
   )
 
@@ -511,7 +514,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     '</p>' +
     '<div id="mdSt">' +
     st.h +
-    '</div>' +
+    '</div><div id="mdUs"></div>' +
     '<div id="mdSetsRow"' +
     (m.type === 'sets' ? '' : ' hidden') +
     '>' +
@@ -636,6 +639,20 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
 
   openSheet()
   st.bind($('mdSt'))
+  const setLen = (min: number) => {
+    m.minutes = min
+    q<HTMLInputElement>('input', $('mdSt')).value = String(min)
+    $('mdSt')
+      .querySelectorAll<HTMLElement>('.pre button')
+      .forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v! === min)))
+    paintLive()
+  }
+  if (!isNew)
+    paintUsual = mountUsual(
+      $('mdUs'),
+      () => ({ activity: m.id, sets: m.type === 'sets', m: m.minutes }),
+      setLen,
+    )
 
   const syncSizeChips = () => {
     box.querySelectorAll<HTMLElement>('#mdS button').forEach(b => {

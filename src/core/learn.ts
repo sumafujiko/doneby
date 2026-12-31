@@ -2,13 +2,17 @@
 import { eventsNow, eventsReady, onErased, onEvent, sessionsFrom, type Session } from './events'
 
 export interface Learned {
-  /** the last trusted times, oldest first (five at most), minutes */
+  /** the last trusted times, oldest first (KEEP at most), minutes */
   times: number[]
-  /** their average, whole minutes */
+  /** their average without the shortest and the longest (from five on), whole minutes */
   usual: number
   /** how far a time usually is from the average, minutes */
   spread: number
 }
+/** From how many times on it counts as usual. */
+export const ENOUGH = 3
+/** More times make it steadier, but what it was like long ago doesn't count. */
+const KEEP = 12
 let rows: Session[] | null = null,
   byDay: Map<string, Session[]> | null = null,
   known: Map<string, Learned> | null = null
@@ -29,7 +33,10 @@ export function daySessions(date: string): Session[] {
   return byDay.get(date) || []
 }
 
-/** Averages from stretches: finished tasks whose whole time is sure, without extras, a minute or longer. */
+/**
+ * Averages from stretches: finished tasks whose whole time is sure, without extras, a minute or longer. A task with
+ * sets is learned per set, under `activity|set`.
+ */
 export function learnFrom(list: Session[]): Map<string, Learned> {
   const tasks = new Map<string, Session[]>()
   for (const r of list) {
@@ -41,12 +48,21 @@ export function learnFrom(list: Session[]): Map<string, Learned> {
     .sort((a, b) => a.at(-1)!.end - b.at(-1)!.end)
   const times = new Map<string, number[]>()
   for (const t of done) {
-    const m = t.reduce((s, r) => s + r.minutes, 0)
-    if (m >= 1) times.set(t[0].activity!, [...(times.get(t[0].activity!) || []), m].slice(-5))
+    const sets = new Set(t.flatMap(r => r.set ?? [])).size,
+      m = t.reduce((s, r) => s + r.minutes, 0) / (sets || 1),
+      k = t[0].activity! + (sets ? '|set' : '')
+    if (m >= 1) times.set(k, [...(times.get(k) || []), m].slice(-KEEP))
   }
   return new Map(
     [...times].map(([k, l]) => {
-      const avg = l.reduce((a, b) => a + b, 0) / l.length,
+      const mid =
+          l.length < 5
+            ? l
+            : l
+                .slice()
+                .sort((a, b) => a - b)
+                .slice(1, -1),
+        avg = mid.reduce((a, b) => a + b, 0) / mid.length,
         dev = l.reduce((a, b) => a + Math.abs(b - avg), 0) / l.length
       return [k, { times: l, usual: Math.max(1, Math.round(avg)), spread: Math.round(dev) }]
     }),

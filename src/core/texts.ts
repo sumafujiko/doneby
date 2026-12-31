@@ -2646,6 +2646,22 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Red Lantern': ['赤いランタン', 'Rote Laterne'],
   'Moon Crest': ['月の紋章', 'Mondwappen'],
   Scale: ['表示スケール', 'Maßstab'],
+  // What is usual (features/usual.ts)
+  'usually {n} min': ['いつも{n}分', 'meist {n} Min.'],
+  'Your usual shows here once you have done it {n} times.': [
+    '{n}回やると、いつもの長さがここに出ます。',
+    'Nach {n} Malen steht hier, wie lange es meist dauert.',
+  ],
+  'Usual: not enough yet, {n} of {of} times.': [
+    'いつもの長さ：まだ足りません（{of}回中{n}回）',
+    'Meist: noch zu wenig, {n} von {of} Malen.',
+  ],
+  'Usually {t} min': ['いつも{t}分', 'Meist {t} Min.'],
+  'Usually {t} min a set': ['いつも1セット{t}分', 'Meist {t} Min. pro Satz'],
+  'from the last {n} times': ['直近{n}回から', 'aus den letzten {n} Malen'],
+  'filled in for you': ['自動で入れました', 'für dich eingetragen'],
+  'same as here': ['ここと同じ', 'wie hier'],
+  'Use {n} min': ['{n}分にする', '{n} Min. nehmen'],
   // Things that count themselves
   'at home': ['家で', 'zu Hause'],
   Cappuccino: ['カプチーノ', 'Cappuccino'],

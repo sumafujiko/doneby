@@ -42,7 +42,7 @@ This is the source of truth for how doneby should behave and look. It was writte
 Past days are read-only: nothing on them can be ticked, moved or edited. The one exception is importing a file for that day (for example a day you exported), which shows its changes first and can be undone.
 
 - **Wake up** records when you woke. Tapping it (any mode, today) fills in the time now, selected and ready to change; Enter or **Save** records it (`wokeAt`), Esc or tapping elsewhere doesn't. A time later than now counts as yesterday's. It moves no task and starts nothing: play mode starts the day (`startedAt`), and `start from now` moves the tasks. **more** opens the sheet with the usual wake-up time and the plan's start (`planStart`). On a day to come, or a plan without a date, the tap sets when the plan starts.
-- The node shows `woke HH:MM`, or `tap to record the time`. It hides after noon on a started day, but only once the time is recorded. The usual time in its sheet is the average of the **last 7 days before today** that have one, read from the days saved on this device.
+- The node shows `woke HH:MM`, or `tap to record the time`. It hides after noon on a started day, but only once the time is recorded. Its sheet shows the usual time (see *What is usual*).
 - The finish node shows the projected end time.
 - A task either **flows** (it starts when the one before it ends, plus the break) or has a **fixed time** (`at`). The app never changes a fixed time by itself. Once today is running, or has no planned start, what flows never starts before now: a fixed time that went by stays where it was and the rest runs on from now. A fixed time that has passed, or that another task is still running into, says so on the leaf and in the list; tapping that on the leaf offers *Let it move* (it flows again) and *Change the time*.
 - **The planning prompt gives the card at once** (`core/prompt.ts`, printed in `SCHEMA.md`): the AI answers a ramble with a **plan card** (`core/card.ts`), plain text that reads like a to-do list. It asks first only when the answer would really change the day. It keeps everything that was said and adds nothing: no wake time, bedtime, title or task of its own. Below the card it says that I can just tell it what to change. It never shows JSON and never asks how long an open task takes.
@@ -148,7 +148,14 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 - It is a timer without a plan. Tasks have their own rounds: a `clock` task longer than one focus round stops after each round and offers the break set here, and those breaks count in the finish time. A task with sets uses its sets as rounds. `open` and `fill` tasks have none.
 - Only one timer runs: starting one pauses the other.
 
-**Kinds of time** (`Item.kind`, `core/kind.ts`): `clock` has a fixed length. `open` counts up, is never late, and learns its length from the last five trusted times (`core/learn.ts`). `fill` takes the time up to the next fixed task, the end of its part of the day, or bed. A task without a kind works as before.
+**What is usual** (`core/usual.ts`, `core/learn.ts`, `features/usual.ts`) is read from the person's own days each time, nothing is saved:
+
+- **Lengths:** the last twelve trusted times of an activity, without the shortest and the longest from five on. A task with sets is learned per set. **Wake-up and bedtime:** the middle half of the last fourteen days that have one (out of six weeks); weekends and the other days are kept apart once there are more than three of the kind.
+- From **three times** on it counts as usual. Below that it is only said how many there are so far. (An `open` task still starts from the one or two times there are, as it has no length of its own.)
+- It fills in what nobody said: a task added without a length (Add, the bubble under *next task*, an AI plan) and the wake-up and bedtime of a day, when Settings has none. `Item.est` marks a length that was filled in; it means nothing once `m` differs.
+- It never replaces a length that was typed: picked in Add, changed in an activity, or given by a plan. There the sheet shows *usually 21 min* with a button to use it. A day that is over is never guessed.
+
+**Kinds of time** (`Item.kind`, `core/kind.ts`): `clock` has a fixed length. `open` counts up, is never late, and learns its length from the last twelve trusted times (`core/learn.ts`). `fill` takes the time up to the next fixed task, the end of its part of the day, or bed. A task without a kind works as before.
 
 **Parts of the day** (`Day.blocks`): each can have its own done-by. Tasks in free time start out grey, so they never move the big number. While open tasks remain the digits are outlined and show a ± range.
 
