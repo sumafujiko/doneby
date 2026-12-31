@@ -29,8 +29,8 @@ simple ones, then silver and gold, and platinum for the best.
 ## First-impression round — remaining items (carried over)
 
 Steps 0–3 of this round landed cleanly on `main` (`8931466` Translations wait, `490cd11` Swiping on the phone, `4de080b`
-Honest times, `045a228` Quick check after a paste). Step 4 (States) followed on 31 December 2026. What is left, in the order
-it is built (7, 5, 6, 8, 9):
+Honest times, `045a228` Quick check after a paste). Steps 4 (States) and 7 (Clear a day) followed on 31 December 2026. What is left, in the order
+it is built (5, 6, 8, 9):
 
 ### 5. Trackers I can find
 
@@ -53,13 +53,6 @@ it is built (7, 5, 6, 8, 9):
 - Hours view: span each leaf from real start to real end with a readable minimum that never overlaps neighbours; fix
   `done/` overlapping the `5 min` pill and conflicting `done` vs `done/` timestamps; remove the `TICK` badge.
 - Trim the summary text above the Focus panel to one short line at most.
-
-### 7. Clear a day fast
-
-- Add one **Clear day** button in List and Edit for any day with two clear choices: **Clear the plan** (keeps what is
-  done) and **Erase the whole day** (ticks, times, and logged entries too).
-- One tap to choose, Undo for at least 10 seconds, powered by `core/erase.ts` and its undo. Must work when everything is
-  ticked, sync cleanly, leave nothing of that day in Stats, and never touch other days.
 
 ### 8. Where am I in the month (calendar on the date)
 

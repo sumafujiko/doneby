@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**60 texts, 0 labels, 1 patch notes.**
+**74 texts, 0 labels, 1 patch notes.**
 
 ## built-in names
 
@@ -22,6 +22,21 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Post`
 - `Podcast`
 - `TV`
+
+## src/features/clearDay/clearDay.ts
+
+- `Erased: {day}`
+- `Clear {day}`
+- `Clear the plan`
+- `Nothing is left to do, so there is no plan to clear.`
+- `What is done stays: 1 task.`
+- `What is done stays: {n} tasks.`
+- `1 task goes.`
+- `{n} tasks go.`
+- `Erase the whole day`
+- `Ticks, times and what you logged go too, on all your devices. Other days stay.`
+- `It happens at once. You can undo it for a few seconds.`
+- `Clear day`
 
 ## src/features/data/data.ts
 
@@ -80,6 +95,11 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/plusnow/plusNow.ts
 
 - `Or note how the day is`
+
+## src/features/settings/settings.ts
+
+- `Clear today`
+- `the plan, or the whole day`
 
 ## src/features/settings/whatsNew.ts
 

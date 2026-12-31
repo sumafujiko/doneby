@@ -2091,10 +2091,6 @@
     border-color: var(--acc);
     color: var(--on);
   }
-  /* reset is about today only */
-  body:is(.futureDay, .pastDay) #rstT {
-    display: none;
-  }
   /* the wake node's time while planning reads like the timeline's clock labels */
   body.drafting .capS small {
     font:
@@ -3878,7 +3874,6 @@
   /* a day that is over: view only on the tree (no adding earlier, no adds under leaves) */
   body.pastDay #preWake,
   body.pastDay #addBtn,
-  body.pastDay #rstT,
   body.pastDay #list .lfoot,
   body.pastDay #list .ins,
   body.pastDay #list .lsnip,

@@ -1,6 +1,7 @@
 // Inventory screen (記録): the days as things kept. One square is one task, filled once it is done; a day with all of
 // them is solid. It opens on this week, Monday to Sunday; month and year are beside it. A day opens as a clear
 // read-only view, with the raw records & export behind one quiet link. On a wide screen the picked day stands beside.
+import { dayHasAny, openClear } from '../clearDay/clearDay'
 import { statesOn, type DayState } from '../../core/states'
 import { stateText } from '../states/states'
 import { historyCsv } from '../../core/csv'
@@ -637,8 +638,13 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[], 
     '<button type="button" class="invQuietLink" id="invRoRaw">' +
     esc(tx('Raw records & export')) +
     '</button>' +
+    (dayHasAny(date)
+      ? '<button type="button" class="invQuietLink" id="invRoClear">' + esc(tx('Clear day')) + '</button>'
+      : '') +
     '</div></div>'
 
+  const clear = el.querySelector<HTMLElement>('#invRoClear')
+  if (clear) clear.onclick = () => openClear(date, () => S.screen === 'inventory' && renderInventory())
   q('#invRoClose', el).onclick = up
   q('#invRoEdit', el).onclick = () => {
     if (date < DATE) return openChange({ target: date })

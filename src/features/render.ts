@@ -7,6 +7,7 @@ import { renderCounters } from './counters/counters'
 import { renderShelf } from './shelf/shelf'
 import { renderPlusNow } from './plusnow/plusNow'
 import { renderQuickLog } from './trackers/quickLog'
+import { renderClearBtn } from './clearDay/clearDay'
 import { renderStateBar } from './states/states'
 import { syncEditBar } from './edit/editBar'
 import { syncDayBar } from './now/newDay'
@@ -77,6 +78,7 @@ function drawAll() {
   renderPlusNow()
   renderQuickLog()
   renderStateBar()
+  renderClearBtn()
   drawTree()
   renderShelf()
   S.scanNext = false

@@ -8,8 +8,8 @@ import { AVATARS, avatarSVG, effectiveAvatarId } from '../../core/avatars'
 import { GAPS, RESTS, STARTER } from '../../core/content'
 import { LANGS, type Lang } from '../../core/i18n'
 import { countedOn, counters, moduleIdOf, valueText } from '../../core/modules'
-import { showUndoToast } from '../spine/rowfx'
-import { D, DATE, editing, fromTpl, gap, isRep, liveDay, restDef, title, viewDate } from '../../core/plan'
+import { openClear } from '../clearDay/clearDay'
+import { D, DATE, fromTpl, gap, isRep, liveDay, restDef, title, viewDate } from '../../core/plan'
 import { templatesOf } from '../../core/plans'
 import { S } from '../../core/state'
 import { CITIES } from '../../core/sun'
@@ -37,7 +37,7 @@ import { openPlans } from '../plans/plans'
 import { drawTree, render } from '../render'
 import { setScreen } from '../screens/screens'
 import { openSetup } from '../setup/setup'
-import { closePopover, openPopover, resolveAnchor } from '../sheets/popover'
+import { closePopover } from '../sheets/popover'
 import { armClick, bindPressGroup, box, closeSheet, swatchRow } from '../sheets/sheet'
 import {
   buttonSays,
@@ -131,55 +131,6 @@ function replaceToday(items?: Item[]) {
   S.pendingRender = true
   closePopover(false)
   render()
-}
-
-function resetToday() {
-  replaceToday()
-}
-
-/** Ask first: a reset can't be undone. */
-export function openReset(anchor?: HTMLElement | Event | null) {
-  // in Edit only the plan goes, out of the copy: what is done stays, and one tap brings it back
-  if (editing()) {
-    const d = D(),
-      was = d.items
-    d.items = was.filter(i => i.status !== 'todo')
-    save()
-    S.rowCache.clear()
-    render()
-    showUndoToast(tx('The plan is cleared. What is done stays.'), () => {
-      D().items = was
-      save()
-      S.rowCache.clear()
-      render()
-    })
-    return
-  }
-  const target = resolveAnchor(anchor, 'rstT')
-  const pop = openPopover(target, {
-    id: 'reset-today',
-    label: tx('Reset today'),
-    width: 340,
-    html:
-      '<h4>' +
-      esc(tx('Reset today?')) +
-      '</h4><p class="hint">' +
-      esc(tx('Today starts again empty: nothing planned, nothing done. This can’t be undone.')) +
-      '</p><p class="hint">' +
-      esc(tx('Coffee, notes, other days and your saved plans stay.')) +
-      '</p><div class="opts"><button type="button" class="p" id="rsGo">' +
-      esc(tx('Reset today')) +
-      '</button><button type="button" id="cx">' +
-      esc(t('cancelBtn')) +
-      '</button></div>',
-  })
-  const rsGo = pop.querySelector<HTMLButtonElement>('#rsGo')
-  const cx = pop.querySelector<HTMLButtonElement>('#cx')
-  if (rsGo) rsGo.onclick = resetToday
-  if (cx) {
-    cx.onclick = () => closePopover(true)
-    cx.focus()
-  }
 }
 
 const lab = (text: string, tip = '') => '<div class="lab">' + esc(text) + infoIcon(tip) + '</div>'
@@ -409,7 +360,7 @@ function plansHTML(d: Day) {
         ...(d.startedAt
           ? [tileInfo('mBack', 'back', tx('Back to planning'), tx('stops the clock, keeps what is done'))]
           : []),
-        tile('mReset', 'reset', tx('Reset today'), tx('starts again empty · coffee and notes stay')),
+        tileInfo('mReset', 'reset', tx('Clear today'), tx('the plan, or the whole day')),
       ),
     ) +
     '</div>'
@@ -648,7 +599,7 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
         draw()
       }
     const mReset = byId(root, 'mReset')
-    if (mReset) armClick(mReset, tx('Tap again to reset today'), resetToday)
+    if (mReset) mReset.onclick = () => openClear(DATE)
     const mSave = byId(root, 'mSave')
     if (mSave)
       mSave.onclick = () => {

@@ -64,8 +64,6 @@ export function applyLang() {
   const backTop = document.getElementById('backTodayTop')
   if (backTop) backTop.textContent = '↑ ' + t('backToToday')
 
-  const rst = $('rstT')
-  if (rst) rst.innerHTML = '&#8634; ' + t('resetToday')
   const add = $('addBtn')
   if (add) add.textContent = t('addShort')
 

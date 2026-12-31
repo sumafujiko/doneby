@@ -56,7 +56,6 @@ import { closeSheet, sheet } from './features/sheets/sheet'
 import { applyTheme } from './features/settings/theme'
 import { openAdd } from './features/sheets/add'
 import { bindAccount } from './features/account/account'
-import { openReset } from './features/settings/settings'
 import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onboarding'
 import { resumeQuest } from './features/onboarding/quest'
 import { bindPreview } from './features/now/preview'
@@ -106,7 +105,6 @@ bindBackGesture()
     wakeTap()
   })
   on($('capE'), () => playCapSprite('finish'))
-  on($('rstT'), openReset)
   on($('fromNow'), startFromNow)
   on($('expT'), openExportDay)
   on($('aplT'), () => openApply())

@@ -128,7 +128,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'Tagesvorschau: spielt den Plan durch, nichts wird gespeichert',
   ],
   preview: ['プレビュー', 'Vorschau'],
-  'Reset today (asks first)': ['今日をリセット（確認あり）', 'Heute zurücksetzen (fragt vorher)'],
   'Earlier today before wake up': ['起床前の時間', 'Heute vor dem Aufwachen'],
   'earlier today · before wake up': ['今日の起床前', 'heute · vor dem Aufwachen'],
   'After 24:00: {names}': ['24:00以降：{names}', 'Nach 24:00: {names}'],
@@ -740,21 +739,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '時計を止めます。完了したものは残ります',
     'hält die Uhr an, Erledigtes bleibt',
   ],
-  'Reset today': ['今日をリセット', 'Heute zurücksetzen'],
-  'Reset today?': ['今日をリセットしますか？', 'Heute zurücksetzen?'],
-  'starts again empty · coffee and notes stay': [
-    '空からやり直し・コーヒーとメモは残ります',
-    'beginnt wieder leer · Kaffee und Notizen bleiben',
-  ],
-  'Today starts again empty: nothing planned, nothing done. This can’t be undone.': [
-    '今日の予定と完了がすべて空になります。元に戻せません。',
-    'Heute beginnt wieder leer: nichts geplant, nichts erledigt. Das lässt sich nicht rückgängig machen.',
-  ],
-  'Coffee, notes, other days and your saved plans stay.': [
-    'コーヒー、メモ、他の日、保存したプランは残ります。',
-    'Kaffee, Notizen, andere Tage und gespeicherte Pläne bleiben.',
-  ],
-  'Tap again to reset today': ['もう一度タップで今日をリセット', 'Nochmal tippen: heute zurücksetzen'],
   'Tap again: this replaces today': ['もう一度タップ：今日が置き換わります', 'Nochmal tippen: ersetzt heute'],
   'Export everything': ['すべて書き出す', 'Alles exportieren'],
   'every day, your activities and settings, as one file': [

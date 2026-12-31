@@ -74,7 +74,7 @@ import { notifyOn, toggleNotify } from './notify'
 import { asksWake, planMyself, renderBeginDay, shouldShowBeginDay } from './beginDay'
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
 import { openTalk } from '../io/talk'
-import { openReset } from '../settings/settings'
+import { openClear } from '../clearDay/clearDay'
 import { openReview } from '../edit/review'
 import { classifyPlayState, summarizeCompletedDay } from './playStates'
 import { finishWithUndo, tickStep } from './undoDone'
@@ -257,7 +257,7 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
       ? '<button type="button" id="fmRestart">' + esc(tx('Restart clock')) + '</button>'
       : '') +
     (onToday && !S.drafting && hasPlan()
-      ? '<button type="button" id="fmReset">' + esc(tx('Reset today')) + '</button>'
+      ? '<button type="button" id="fmReset">' + esc(tx('Clear day')) + '</button>'
       : '') +
     (!started && S.set.wake !== false
       ? '<button type="button" id="fmWake">' + esc(tx('Wake-up time')) + '</button>'
@@ -342,7 +342,7 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
   const rstBtn = document.getElementById('fmRestart')
   if (rstBtn) rstBtn.onclick = runAfter(openRestartClock)
   const clrBtn = document.getElementById('fmReset')
-  if (clrBtn) clrBtn.onclick = runAfter(() => openReset($('focusAi')))
+  if (clrBtn) clrBtn.onclick = runAfter(() => openClear())
   const aiBtn = document.getElementById('fmAi')
   if (aiBtn) aiBtn.onclick = () => openTalk('change')
   const eBtn = document.getElementById('fmEdit')

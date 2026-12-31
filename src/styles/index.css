@@ -66,6 +66,7 @@
 @import '../features/settings/settings.css';
 @import '../features/data/data.css';
 @import '../features/states/states.css';
+@import '../features/clearDay/clearDay.css';
 @import '../features/xp/xp.css';
 @import '../features/io/io.css';
 @import '../features/edit/edit.css';

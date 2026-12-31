@@ -1,0 +1,54 @@
+/* Clear day (features/clearDay): the quiet button at the end of the day, and its two choices. */
+@layer look {
+  .clearDay {
+    display: block;
+    min-height: 44px;
+    margin: 18px auto 0;
+    padding: 0 18px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--mut);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .clearDay[hidden] {
+    display: none;
+  }
+  .clearDay:is(:hover, :focus-visible) {
+    border-color: var(--acc);
+    color: var(--ink);
+  }
+  .clrPick {
+    display: grid;
+    gap: 10px;
+    margin: 14px 0 10px;
+  }
+  .clrPick button {
+    display: grid;
+    gap: 5px;
+    min-height: 64px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    text-align: left;
+  }
+  .clrPick b {
+    font:
+      500 16px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .clrPick small {
+    color: var(--mut);
+    font:
+      400 12px/1.4 'Space Mono',
+      monospace;
+  }
+  .clrPick #clrAll {
+    border-color: color-mix(in srgb, var(--acc) 60%, var(--line));
+  }
+  .clrPick button:disabled {
+    opacity: 0.55;
+  }
+}

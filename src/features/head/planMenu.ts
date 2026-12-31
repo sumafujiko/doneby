@@ -7,7 +7,7 @@ import { canChange, handover } from '../io/io'
 import { openChange } from '../edit/change'
 import { openTalk } from '../io/talk'
 import { t, tx } from '../settings/lang'
-import { openReset } from '../settings/settings'
+import { dayHasAny, openClear } from '../clearDay/clearDay'
 import { openRestartClock } from '../sheets/sheet'
 import { renderHead } from './head'
 import { ADD_EARLIER, openAdd } from '../sheets/add'
@@ -127,14 +127,8 @@ export function bindPlanMoreMenu() {
         run: () => $('expT').click(),
       })
     }
-    if (!past && !S.drafting && hasNow) {
-      actions.push({
-        id: 'rstT',
-        ico: '↺',
-        label: stripMark($('rstT').textContent || t('resetToday')),
-        run: () => openReset(btn),
-      })
-    }
+    if (!S.drafting && dayHasAny(viewDate()))
+      actions.push({ id: 'clearDay', ico: '↺', label: tx('Clear day'), run: () => openClear() })
     const body = togglePopover(btn, {
       id: 'plan-more-menu',
       label: tx('More'),
