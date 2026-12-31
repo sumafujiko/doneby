@@ -3,8 +3,10 @@ import './app'
 import './features/sync/sync.css'
 import './features/setup/setup.css'
 import { initSync } from './features/sync/sync'
+import { initFriends } from './features/friends/friends'
 import { initSetupHooks } from './features/setup/hook'
 
+initFriends()
 initSync()
 initSetupHooks()
 

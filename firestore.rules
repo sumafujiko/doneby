@@ -1,13 +1,36 @@
 rules_version = '2';
 
-// doneby Firestore security rules (reference copy — review and publish in Firebase Console).
-// Limits every signed-in user strictly to their own private documents under users/{uid}/.
+// doneby Firestore security rules (reference copy: review it, then publish it in the Firebase Console).
+// tests/rules/ tries to break every one of them in the emulator: npm run test:rules
+//
+//   users/{uid}/...      everything of one person. Nobody else ever reads or writes it.
+//   names/{name}         which account a username belongs to. Only looked up by the exact name, never listed.
+//   profiles/{uid}       the card friends see: username, icon, theme, level, trophy counts. Nothing else fits in.
+//   links/{a_b}          one document per pair of people: asked, or friends. Only those two see it.
+//   gone/{uid}           an empty mark: this account was deleted, a device that is still signed in writes nothing back.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
     function isOwner(uid) {
-      return request.auth != null && request.auth.uid == uid;
+      return signedIn() && request.auth.uid == uid;
+    }
+    // The owner of an account that has not been deleted.
+    function canWrite(uid) {
+      return isOwner(uid) && !exists(/databases/$(database)/documents/gone/$(uid));
+    }
+    function goodName(n) {
+      return n is string && n.matches('^[a-z0-9_]{3,20}$');
+    }
+    function pairId(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+    function blocks(uid, other) {
+      return exists(/databases/$(database)/documents/users/$(uid)/blocked/$(other));
     }
 
+    // ---- one person's own data ----
     function validCloudDoc() {
       let d = request.resource.data;
       return d.keys().hasAll(['v', 'updatedAt', 'updatedBy', 'json'])
@@ -19,30 +42,131 @@ service cloud.firestore {
     }
 
     match /users/{uid}/state/{docId} {
-      allow read: if isOwner(uid);
-      allow create, update: if isOwner(uid)
+      allow read, delete: if isOwner(uid);
+      allow create, update: if canWrite(uid)
         && docId in ['meta', 'settings', 'draft', 'timer', 'rest', 'pomo', 'deleted']
         && validCloudDoc();
-      allow delete: if isOwner(uid);
     }
 
     match /users/{uid}/days/{date} {
-      allow read: if isOwner(uid);
-      allow create, update: if isOwner(uid)
+      allow read, delete: if isOwner(uid);
+      allow create, update: if canWrite(uid)
         && date.matches('^\\d{4}-\\d{2}-\\d{2}$')
         && validCloudDoc();
-      allow delete: if isOwner(uid);
     }
 
     match /users/{uid}/events/{date} {
-      allow read: if isOwner(uid);
-      allow create, update: if isOwner(uid)
+      allow read, delete: if isOwner(uid);
+      allow create, update: if canWrite(uid)
         && date.matches('^\\d{4}-\\d{2}-\\d{2}$')
         && validCloudDoc();
-      allow delete: if isOwner(uid);
     }
 
-    // Deny everything outside the user's own subcollections.
+    // Who this person blocked. The blocked person can't see it. Blocking somebody ends the link with them.
+    match /users/{uid}/blocked/{other} {
+      allow read, delete: if isOwner(uid);
+      allow create: if canWrite(uid)
+        && other != uid
+        && request.resource.data.keys().hasOnly(['name'])
+        && goodName(request.resource.data.name)
+        && !existsAfter(/databases/$(database)/documents/links/$(pairId(uid, other)));
+    }
+
+    match /gone/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) && request.resource.data.keys().size() == 0;
+    }
+
+    // ---- usernames ----
+    // A name and the card that carries it only ever change together, so a name has one owner and a person one name.
+    match /names/{name} {
+      allow get: if signedIn();
+      allow create: if canWrite(request.resource.data.uid)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && goodName(name)
+        && !(name in ['admin', 'administrator', 'doneby', 'support', 'help', 'official', 'moderator', 'system'])
+        && getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.name == name;
+      allow delete: if isOwner(resource.data.uid)
+        && (!existsAfter(/databases/$(database)/documents/profiles/$(request.auth.uid))
+          || getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.name != name);
+    }
+
+    function validCard(uid) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['name', 'icon', 'theme', 'level', 'bronze', 'silver', 'gold', 'platinum'])
+        && d.keys().hasOnly(['name', 'icon', 'theme', 'level', 'bronze', 'silver', 'gold', 'platinum'])
+        && goodName(d.name)
+        && d.icon is string && d.icon.matches('^[a-z0-9-]{0,24}$')
+        && d.theme is string && d.theme.matches('^[a-z0-9-]{1,24}$')
+        && d.level is int && d.level >= 1 && d.level <= 50
+        && d.bronze is int && d.bronze >= 0 && d.bronze <= 100000
+        && d.silver is int && d.silver >= 0 && d.silver <= 100000
+        && d.gold is int && d.gold >= 0 && d.gold <= 100000
+        && d.platinum is int && d.platinum >= 0 && d.platinum <= 100000
+        && getAfter(/databases/$(database)/documents/names/$(d.name)).data.uid == uid;
+    }
+    function areFriends(uid) {
+      return signedIn()
+        && get(/databases/$(database)/documents/links/$(pairId(uid, request.auth.uid))).data.state == 'friends';
+    }
+
+    match /profiles/{uid} {
+      allow get: if isOwner(uid) || areFriends(uid);
+      allow create: if canWrite(uid) && validCard(uid);
+      allow update: if canWrite(uid) && validCard(uid)
+        && (request.resource.data.name == resource.data.name
+          || !existsAfter(/databases/$(database)/documents/names/$(resource.data.name)));
+      allow delete: if isOwner(uid)
+        && !existsAfter(/databases/$(database)/documents/names/$(resource.data.name));
+    }
+
+    // ---- friends ----
+    function onlyChanges(field) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([field]);
+    }
+    function myName() {
+      return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.name;
+    }
+
+    match /links/{id} {
+      allow get, list: if signedIn() && request.auth.uid in resource.data.users;
+
+      // Asking: only in your own name, only somebody whose exact username you know, and nobody who blocked you.
+      allow create: if canWrite(request.resource.data.from)
+        && request.resource.data.keys().hasAll(['users', 'from', 'to', 'fromName', 'toName', 'state'])
+        && request.resource.data.keys().hasOnly(['users', 'from', 'to', 'fromName', 'toName', 'state'])
+        && request.resource.data.to is string
+        && request.resource.data.to != request.resource.data.from
+        && id == pairId(request.resource.data.from, request.resource.data.to)
+        && (request.resource.data.users == [request.resource.data.from, request.resource.data.to]
+          || request.resource.data.users == [request.resource.data.to, request.resource.data.from])
+        && request.resource.data.state == 'asked'
+        && request.resource.data.fromName == myName()
+        && goodName(request.resource.data.toName)
+        && get(/databases/$(database)/documents/names/$(request.resource.data.toName)).data.uid == request.resource.data.to
+        && !blocks(request.resource.data.to, request.auth.uid)
+        && !blocks(request.auth.uid, request.resource.data.to);
+
+      // Only the one who was asked says yes. Either side may bring its own username up to date.
+      allow update: if canWrite(request.auth.uid) && (
+        (resource.data.to == request.auth.uid
+          && resource.data.state == 'asked'
+          && request.resource.data.state == 'friends'
+          && onlyChanges('state')
+          && !blocks(resource.data.to, resource.data.from)
+          && !blocks(resource.data.from, resource.data.to))
+        || (resource.data.from == request.auth.uid
+          && onlyChanges('fromName')
+          && request.resource.data.fromName == myName())
+        || (resource.data.to == request.auth.uid
+          && onlyChanges('toName')
+          && request.resource.data.toName == myName()));
+
+      // Withdraw, decline or remove: either side, at any time.
+      allow delete: if signedIn() && request.auth.uid in resource.data.users;
+    }
+
+    // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;
     }

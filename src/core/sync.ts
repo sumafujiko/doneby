@@ -71,6 +71,8 @@ export interface SyncBase {
 export interface SyncMeta {
   v: number
   uid?: string
+  /** whose data is on this device: set as soon as an account's data starts to arrive, before `uid` is */
+  owner?: string
   lastSyncAt?: number
   backedUpAt?: number
   /** Per-key local modification timestamps (ms) so conflict resolution knows which side edited later. */
@@ -87,7 +89,7 @@ export interface SyncResult {
   eventsAdded: number
   backedUp: boolean
   error?: string
-  code?: 'version-too-new' | 'cloud-error' | 'join-after-erase'
+  code?: 'version-too-new' | 'cloud-error' | 'join-after-erase' | 'other-account'
 }
 
 export interface SyncOptions {
@@ -124,6 +126,12 @@ export function readSyncMeta(b: Backend): SyncMeta {
 
 export function writeSyncMeta(b: Backend, meta: SyncMeta) {
   b.set(SYNC_META_KEY, JSON.stringify(meta))
+}
+
+/** The account whose data is on this device, also when its first sync broke off halfway. */
+export const ownerHere = (b: Backend) => {
+  const m = readSyncMeta(b)
+  return m.owner || m.uid || ''
 }
 
 /** Record when a local dp-* key changed so three-way conflict tie-breaking uses real edit timestamps. */
@@ -213,8 +221,19 @@ export async function syncOnce(
   const now = device.now ? device.now() : Date.now()
   const b = device.backend
   const meta = readSyncMeta(b)
-  // If switching Google accounts on the same browser, reset the old account's base so we don't delete data
-  const base = meta.uid && meta.uid !== uid ? null : readBase(b)
+  // What is here belongs to somebody else: it never goes into this account (features/sync/aside.ts puts it aside first)
+  if ((meta.owner || meta.uid || uid) !== uid)
+    return {
+      ok: false,
+      pulled: 0,
+      pushed: 0,
+      changedLocal: false,
+      eventsAdded: 0,
+      backedUp: false,
+      code: 'other-account',
+      error: 'This device holds the data of another account.',
+    }
+  const base = readBase(b)
   let localEvents = await device.listEvents()
   const fresh = isFreshDevice(b, localEvents, base)
 
@@ -338,6 +357,8 @@ export async function syncOnce(
         'This account was erased on another device. Choose whether to clear or keep data on this device.',
     }
   }
+  meta.owner = uid
+  writeSyncMeta(b, { ...readSyncMeta(b), owner: uid })
   if (!deepEqual(marks, mergeMarks(cloudMarks))) {
     await cloud.putState(uid, 'deleted', {
       v: SYNC_VERSION,

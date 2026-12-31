@@ -2728,6 +2728,59 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Phone calls': ['電話', 'Telefonate'],
   'Push-ups': ['腕立て伏せ', 'Liegestütze'],
   '24h': ['24時間', '24h'],
+
+  // Account: username, privacy, delete (features/friends)
+  Username: ['ユーザー名', 'Benutzername'],
+  your_name: ['your_name', 'dein_name'],
+  'Take it': ['この名前にする', 'Nehmen'],
+  'Friends find you by it. It has nothing to do with your Google name, which nobody else ever sees.': [
+    '友だちはこの名前であなたを見つけます。Googleの名前とは別で、Googleの名前がほかの人に見えることはありません。',
+    'Freunde finden dich damit. Mit deinem Google-Namen hat er nichts zu tun, den sieht sonst niemand.',
+  ],
+  'Usernames and friends aren’t switched on in the cloud yet.': [
+    'ユーザー名と友だちの機能は、クラウド側でまだ有効になっていません。',
+    'Benutzernamen und Freunde sind in der Cloud noch nicht eingeschaltet.',
+  ],
+  'You need to be online for this.': ['オンラインのときに使えます。', 'Dafür musst du online sein.'],
+  'One moment…': ['お待ちください…', 'Einen Moment…'],
+  '3 to 20 characters: a to z, digits and _': [
+    '3〜20文字：半角のa〜z、数字、_',
+    '3 bis 20 Zeichen: a bis z, Ziffern und _',
+  ],
+  'Only letters a to z, digits and _.': [
+    '使えるのは半角のa〜z、数字、_だけです。',
+    'Nur Buchstaben a bis z, Ziffern und _.',
+  ],
+  'At least 3 characters.': ['3文字以上にしてください。', 'Mindestens 3 Zeichen.'],
+  'At most 20 characters.': ['20文字以内にしてください。', 'Höchstens 20 Zeichen.'],
+  'This name is taken.': ['この名前はもう使われています。', 'Dieser Name ist vergeben.'],
+  Privacy: ['プライバシー', 'Datenschutz'],
+  'Privacy page': ['プライバシーのページ', 'Datenschutz-Seite'],
+  'what doneby keeps, where, and who sees it': [
+    '何をどこに保存し、誰に見えるか',
+    'was doneby speichert, wo, und wer es sieht',
+  ],
+  DELETE: ['削除', 'LÖSCHEN'],
+  'Deleting…': ['削除中…', 'Wird gelöscht…'],
+  'Delete my account and data': ['アカウントとデータを削除', 'Mein Konto und meine Daten löschen'],
+  'This deletes your account, your username, your friends and every day, plan and setting, in the cloud and on this device. It can’t be undone.':
+    [
+      'アカウント、ユーザー名、友だち、すべての日・プラン・設定を、クラウドとこの端末から削除します。元に戻せません。',
+      'Das löscht dein Konto, deinen Benutzernamen, deine Freunde und jeden Tag, jeden Plan und jede Einstellung, in der Cloud und auf diesem Gerät. Es lässt sich nicht rückgängig machen.',
+    ],
+  'Another device of yours keeps its own copy until you erase it there (My data, Everything). Google asks you to sign in once more.':
+    [
+      'ほかの端末に残っているコピーは、その端末の「自分のデータ」→「すべて」で消してください。このあとGoogleのサインインをもう一度求められます。',
+      'Ein anderes Gerät von dir behält seine Kopie, bis du sie dort löschst (Meine Daten, Alles). Google fragt noch einmal nach deiner Anmeldung.',
+    ],
+  'Not everything could be deleted yet. Try again.': [
+    'まだすべては削除できていません。もう一度お試しください。',
+    'Noch nicht alles konnte gelöscht werden. Versuch es noch einmal.',
+  ],
+  'Your account and your data are deleted.': [
+    'アカウントとデータを削除しました。',
+    'Dein Konto und deine Daten sind gelöscht.',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

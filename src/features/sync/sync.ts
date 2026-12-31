@@ -19,6 +19,7 @@ import {
   SYNC_BASE_KEY,
   SYNC_META_KEY,
   SYNC_PREBACKUP_KEY,
+  ownerHere,
   readSyncMeta,
   syncOnce,
   touchLocalKey,
@@ -45,13 +46,14 @@ import {
   signInWithGooglePopup,
   signOutFirebase,
   watchFirebaseAuth,
+  deleteSignIn,
   type SyncUser,
 } from './firebase'
+import { deleteCloud, isGone } from './account'
+import { GONE_KEY, makeRoomFor } from './aside'
+import { BACKUP_ID, deleteKept, readKept, writeKept } from './kept'
 
 const ENABLED_KEY = 'dp-sync-enabled'
-const BACKUP_DB = 'doneby-sync-backup'
-const BACKUP_STORE = 'backups'
-const BACKUP_ID = 'pre-sync'
 
 type SyncPhase = 'signed-out' | 'signing-in' | 'syncing' | 'synced' | 'offline' | 'error'
 
@@ -83,6 +85,8 @@ let debounceTimer = 0
 let dirty = false
 let lastAttemptAt = 0
 let unwatchAuth: (() => void) | null = null
+/** nothing syncs while an account is being deleted, or while the page is about to load again */
+let paused = false
 
 // Trilingual strings (kept local to features/sync so core/texts.ts stays untouched until job 4)
 const L_MAP: Record<string, [string, string]> = {
@@ -115,6 +119,41 @@ const L_MAP: Record<string, [string, string]> = {
       '別の端末でこのアカウントのデータがすべて消去されました。この端末のデータを残しますか？クラウドに合わせて消去しますか？',
       'Dieses Konto wurde auf einem anderen Gerät gelöscht. Daten auf diesem Gerät behalten oder passend zur Cloud löschen?',
     ],
+  'This account was deleted. Its data is still on this device: save a copy or erase it in My data. Signing in again starts empty.':
+    [
+      'このアカウントは削除されました。データはこの端末にまだ残っています。「自分のデータ」でコピーを保存するか、消去してください。もう一度サインインすると空の状態から始まります。',
+      'Dieses Konto wurde gelöscht. Seine Daten sind noch auf diesem Gerät: Sichere eine Kopie oder lösche sie unter Meine Daten. Wer sich neu anmeldet, fängt leer an.',
+    ],
+  'This device holds the data of another account, and this browser can’t keep the two apart. Use another browser or profile.':
+    [
+      'この端末には別のアカウントのデータがあり、このブラウザでは分けて保存できません。別のブラウザかプロフィールを使ってください。',
+      'Auf diesem Gerät liegen Daten eines anderen Kontos, und dieser Browser kann beide nicht trennen. Nimm einen anderen Browser oder ein anderes Profil.',
+    ],
+  'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then tap Sign in again.': [
+    'Googleのサインイン画面がブロックされました。このサイトのポップアップを許可して、もう一度サインインしてください。',
+    'Dein Browser hat das Google-Fenster blockiert. Erlaube Pop-ups für diese Seite und melde dich noch einmal an.',
+  ],
+  'The sign-in window was closed before finishing. Tap Sign in to try again.': [
+    'サインインの途中で画面が閉じられました。もう一度サインインしてください。',
+    'Das Anmeldefenster wurde vorher geschlossen. Tippe noch einmal auf Anmelden.',
+  ],
+  'That was another Google account. Choose the one you are signed in with.': [
+    '別のGoogleアカウントが選ばれました。今サインインしているアカウントを選んでください。',
+    'Das war ein anderes Google-Konto. Wähle das, mit dem du angemeldet bist.',
+  ],
+  'This web address is not allowed for Google sign-in. Open doneby at its live address.': [
+    'このアドレスではGoogleサインインを使えません。donebyの公開アドレスで開いてください。',
+    'Diese Adresse ist für die Google-Anmeldung nicht erlaubt. Öffne doneby unter seiner richtigen Adresse.',
+  ],
+  'The cloud refused this. Your changes stay safe on this device. Sign out and in again; if it stays, tell whoever runs doneby.':
+    [
+      'クラウドに拒否されました。変更はこの端末に残っています。一度サインアウトしてサインインし直してください。続く場合はdonebyの運営者に知らせてください。',
+      'Die Cloud hat das abgelehnt. Deine Änderungen bleiben auf diesem Gerät. Melde dich ab und wieder an; wenn es bleibt, sag es der Person, die doneby betreibt.',
+    ],
+  'Offline — changes stay safe on this device and will sync when you reconnect.': [
+    'オフラインです。変更はこの端末に保存され、接続が戻ると同期されます。',
+    'Offline: Änderungen bleiben auf diesem Gerät und werden später synchronisiert.',
+  ],
   'Clear this device': ['この端末を消去', 'Dieses Gerät löschen'],
   'Keep this device’s data': ['この端末のデータを残す', 'Daten behalten'],
 }
@@ -152,32 +191,13 @@ function updateSaveIndicator() {
 }
 
 // ---- Pre-sync backup storage (IndexedDB with localStorage fallback) ----
-function openBackupDb(): Promise<IDBDatabase> {
-  return new Promise((ok, no) => {
-    const r = indexedDB.open(BACKUP_DB, 1)
-    r.onupgradeneeded = () => {
-      if (!r.result.objectStoreNames.contains(BACKUP_STORE)) r.result.createObjectStore(BACKUP_STORE)
-    }
-    r.onsuccess = () => ok(r.result)
-    r.onerror = () => no(r.error)
-  })
-}
-
 async function savePreBackup(json: string): Promise<void> {
-  if (typeof indexedDB !== 'undefined') {
-    try {
-      const db = await openBackupDb()
-      await new Promise<void>((ok, no) => {
-        const tx = db.transaction(BACKUP_STORE, 'readwrite')
-        tx.objectStore(BACKUP_STORE).put(json, BACKUP_ID)
-        tx.oncomplete = () => ok()
-        tx.onerror = tx.onabort = () => no(tx.error)
-      })
-      ui.hasPreBackup = true
-      return
-    } catch {
-      /* fall back to localStorage */
-    }
+  try {
+    await writeKept(BACKUP_ID, json)
+    ui.hasPreBackup = true
+    return
+  } catch {
+    /* fall back to localStorage */
   }
   try {
     withoutStorageNotify(() => writeKey(SYNC_PREBACKUP_KEY, json))
@@ -187,22 +207,8 @@ async function savePreBackup(json: string): Promise<void> {
   }
 }
 
-async function readPreBackup(): Promise<string | null> {
-  if (typeof indexedDB !== 'undefined') {
-    try {
-      const db = await openBackupDb()
-      const res = await new Promise<string | null>((ok, no) => {
-        const r = db.transaction(BACKUP_STORE).objectStore(BACKUP_STORE).get(BACKUP_ID)
-        r.onsuccess = () => ok((r.result as string) || null)
-        r.onerror = () => no(r.error)
-      })
-      if (res) return res
-    } catch {
-      /* fall back */
-    }
-  }
-  return readKey(SYNC_PREBACKUP_KEY)
-}
+const readPreBackup = async (): Promise<string | null> =>
+  (await readKept(BACKUP_ID).catch(() => null)) || readKey(SYNC_PREBACKUP_KEY)
 
 /** The copy made before the first sync loses what was deleted since; without days and history it goes. */
 async function cleanPreBackup() {
@@ -211,15 +217,7 @@ async function cleanPreBackup() {
   const marks = readMarks()
   if (!marks.all) return savePreBackup(cleanSavedCopy(json, marks))
   withoutStorageNotify(() => browserBackend.remove(SYNC_PREBACKUP_KEY))
-  if (typeof indexedDB !== 'undefined') {
-    const db = await openBackupDb()
-    await new Promise<void>((ok, no) => {
-      const tx = db.transaction(BACKUP_STORE, 'readwrite')
-      tx.objectStore(BACKUP_STORE).delete(BACKUP_ID)
-      tx.oncomplete = () => ok()
-      tx.onerror = tx.onabort = () => no(tx.error)
-    })
-  }
+  await deleteKept(BACKUP_ID)
   ui.hasPreBackup = false
 }
 
@@ -319,7 +317,7 @@ export async function syncNow(
   force = false,
   joinPolicy: SyncOptions['onJoinErased'] = 'ask',
 ): Promise<boolean> {
-  if (!ui.user) return false
+  if (!ui.user || paused) return false
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     ui.phase = 'offline'
     ui.message = l('Offline · waiting to reconnect')
@@ -342,6 +340,10 @@ export async function syncNow(
   inFlight = (async () => {
     try {
       const tc = testCloudConfig()
+      if (!tc && (await isGone(ui.user!.uid))) {
+        await leaveGone()
+        return false
+      }
       const cloud = tc ? makeHttpTestCloud(tc.url) : await getFirestoreCloud()
       let res!: Awaited<ReturnType<typeof syncOnce>>
       const marks = JSON.stringify(readMarks())
@@ -362,8 +364,9 @@ export async function syncNow(
           emit()
           return false
         }
-        ui.phase = 'error'
-        ui.message = res.error || l('Sync issue')
+        const info = res.code === 'cloud-error' ? describeFirebaseError(res.error) : null
+        ui.phase = info?.offline ? 'offline' : 'error'
+        ui.message = l(info?.message || res.error || 'Sync issue')
         emit()
         return false
       }
@@ -379,7 +382,7 @@ export async function syncNow(
     } catch (err) {
       const info = describeFirebaseError(err)
       ui.phase = info.offline ? 'offline' : 'error'
-      ui.message = info.message
+      ui.message = l(info.message)
       emit()
       return false
     } finally {
@@ -445,28 +448,57 @@ function scheduleChangeSync(key?: string) {
   }, 1500)
 }
 
+let entering: Promise<boolean> | null = null
+/** Somebody is signed in: their own data comes, and what another account left on this device makes room. */
+function enter(u: SyncUser): Promise<boolean> {
+  return (entering ||= (async () => {
+    if (ui.user?.uid === u.uid) return true
+    await inFlight
+    let moved: boolean
+    try {
+      moved = await makeRoomFor(u.uid)
+    } catch {
+      await signOutSync()
+      ui.message = l(
+        'This device holds the data of another account, and this browser can’t keep the two apart. Use another browser or profile.',
+      )
+      emit()
+      return false
+    }
+    withoutStorageNotify(() => writeKey(ENABLED_KEY, '1'))
+    if (moved) {
+      paused = true
+      location.reload()
+      return false
+    }
+    ui.user = u
+    const meta = readSyncMeta(browserBackend)
+    ui.lastSyncAt = meta.lastSyncAt || null
+    ui.hasPreBackup = !!meta.backedUpAt
+    emit()
+    return true
+  })().finally(() => {
+    entering = null
+  }))
+}
+
 async function attachAuthWatcher() {
   if (unwatchAuth) return
   try {
     unwatchAuth = await watchFirebaseAuth(u => {
-      ui.user = u
+      if (paused) return
       if (u) {
-        writeKey(ENABLED_KEY, '1')
-        const meta = readSyncMeta(browserBackend)
-        ui.lastSyncAt = meta.lastSyncAt || null
-        ui.hasPreBackup = !!meta.backedUpAt
-        emit()
-        void syncNow(true)
+        void enter(u).then(ok => ok && syncNow(true))
       } else {
+        ui.user = null
         ui.phase = 'signed-out'
-        ui.message = ''
         emit()
       }
     })
   } catch (err) {
     const info = describeFirebaseError(err)
     ui.phase = info.offline ? 'offline' : 'error'
-    ui.message = info.message
+    ui.message = l(info.message)
     emit()
   }
 }
@@ -476,18 +508,29 @@ export async function signInSync(): Promise<void> {
   ui.message = ''
   emit()
   try {
-    const user = await signInWithGooglePopup()
-    ui.user = user
-    withoutStorageNotify(() => writeKey(ENABLED_KEY, '1'))
+    if (!(await enter(await signInWithGooglePopup()))) return
     await attachAuthWatcher()
-    emit()
     await syncNow(true)
   } catch (err) {
     const info = describeFirebaseError(err)
     ui.phase = ui.user ? (info.offline ? 'offline' : 'error') : 'signed-out'
-    ui.message = info.message
+    ui.message = l(info.message)
     emit()
   }
+}
+
+/** This account was deleted, here or on another device: finish what may be left of it, and sign out. */
+async function leaveGone() {
+  const uid = ui.user!.uid
+  await deleteCloud(uid)
+    .then(deleteSignIn)
+    .catch(() => {})
+  withoutStorageNotify(() => writeKey(GONE_KEY, uid))
+  await signOutSync()
+  ui.message = l(
+    'This account was deleted. Its data is still on this device: save a copy or erase it in My data. Signing in again starts empty.',
+  )
+  emit()
 }
 
 export async function signOutSync(): Promise<void> {
@@ -523,6 +566,7 @@ export function initSync(): void {
   })
   // 2b. Keep multiple open tabs in the same browser in sync so a stale tab never overwrites a newer tab's edits.
   // Use a microtask (never throttled to 1s in background tabs like setTimeout) so returning to another tab is already fresh.
+  let owner = ownerHere(browserBackend)
   let storageReloadQueued = false
   const reloadFromOtherTab = () => {
     if (storageReloadQueued) return
@@ -537,6 +581,12 @@ export function initSync(): void {
     })
   }
   window.addEventListener('storage', e => {
+    // another tab changed whose data is here: this one holds the other person's, so it starts afresh
+    if (e.key === SYNC_META_KEY && owner && ownerHere(browserBackend) !== owner) {
+      paused = S.onboardingReplay = true
+      return location.reload()
+    }
+    owner = ownerHere(browserBackend)
     if (shouldReloadOnStorageEvent(e.key)) reloadFromOtherTab()
   })
 
@@ -580,6 +630,16 @@ export function initSync(): void {
 export const inAccount = () => !!ui.user || readKey(ENABLED_KEY) === '1'
 /** Signed out for now: this device still follows its last account at the next sign-in. */
 export const hadAccount = () => !!readSyncMeta(browserBackend).uid
+/** Is somebody signed in whose account the cloud really holds? (Not in the tests' fake cloud.) */
+export const cloudUid = () => (ui.user && !testCloudConfig() ? ui.user.uid : '')
+/** Before the account is deleted: the sync that is on its way ends, and no other one starts. */
+export async function pauseSync(on: boolean) {
+  paused = on
+  if (on) {
+    clearTimeout(debounceTimer)
+    await inFlight
+  }
+}
 /** Something was deleted or put back: show it, and take it to the cloud. */
 export function dataChanged(): Promise<boolean> {
   refreshAppFromStorage()
@@ -613,6 +673,8 @@ export function onSyncChange(fn: () => void) {
     listeners.delete(fn)
   }
 }
+/** One of this file's sentences (what went wrong) in the app's language. */
+export const syncWords = l
 /** Fetch Google's sign-in code ahead of the tap that needs it. */
 export const warmSignIn = () => void loadFirebase().catch(() => {})
 

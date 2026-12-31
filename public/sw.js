@@ -50,15 +50,19 @@ self.addEventListener('fetch', e => {
 
 async function networkFirst(req) {
   const cache = await caches.open(CACHE)
+  // another page (privacy.html) is kept as itself: it must never stand in for the app
+  const page = /\/[^/]+\.html$/.test(new URL(req.url).pathname) && !req.url.includes('index.html')
   try {
     const res = await fetch(req)
     if (res.ok) {
-      await cache.put('./', res.clone())
+      await cache.put(page ? req : './', res.clone())
       return res
     }
+    if (page) return res
     const cached = (await cache.match('./')) || (await caches.match('./'))
     return cached || res
   } catch {
+    if (page) return (await cache.match(req)) || Response.error()
     return (await cache.match('./')) || (await caches.match('./')) || Response.error()
   }
 }

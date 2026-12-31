@@ -8,13 +8,15 @@ import assert from 'node:assert/strict'
 import type { Backend } from '../src/core/backend.ts'
 import type { DayEvent } from '../src/core/events.ts'
 import type { Day, Item, Settings } from '../src/core/types.ts'
+import type { SyncCloud } from '../src/core/sync.ts'
 import { FakeCloud, FakeDevice } from './fakes.ts'
 
 const { onStorageError, setBackend, writeKey } =
   (await import('../src/core/backend.ts')) as typeof import('../src/core/backend')
 const { SYNC_VERSION, classifyKey, shouldReloadOnStorageEvent } =
   (await import('../src/core/syncMerge.ts')) as typeof import('../src/core/syncMerge')
-const { syncOnce, touchLocalKey } = (await import('../src/core/sync.ts')) as typeof import('../src/core/sync')
+const { ownerHere, syncOnce, touchLocalKey } =
+  (await import('../src/core/sync.ts')) as typeof import('../src/core/sync')
 
 const task = (id: string, t: string, extra: Partial<Item> & Record<string, unknown> = {}): Item =>
   ({ id, k: id, t, m: 25, w: 'mid', ic: '', status: 'todo', ...extra }) as Item
@@ -311,6 +313,25 @@ test('backend.ts surfaces storage write failures to registered listeners', () =>
   assert.deepEqual(seen, ['dp-2026-12-30'])
 })
 
+test('the data of one account never goes into another, also when its first sync broke off', async () => {
+  const cloud = new FakeCloud(),
+    dev = new FakeDevice('dev-a', 10_000)
+  dev.setJSON('dp-2026-12-28', day('2026-12-28', [task('d1', 'Read')]))
+  const broken: SyncCloud = {
+    pullAll: u => cloud.pullAll(u),
+    putState: (u, n, d) => cloud.putState(u, n, d),
+    putDay: () => Promise.reject(new Error('unavailable')),
+    putEvents: (u, n, d) => cloud.putEvents(u, n, d),
+  }
+  await syncOnce('u-one', dev, broken).catch(() => {})
+  assert.equal(ownerHere(dev.backend), 'u-one')
+  const res = await syncOnce('u-two', dev, cloud)
+  assert.equal(res.code, 'other-account')
+  assert.equal(res.pushed, 0)
+  assert.deepEqual((await cloud.pullAll('u-two')).days, {})
+  assert.equal((await syncOnce('u-one', dev, cloud)).ok, true)
+})
+
 test('describeFirebaseError explains popup-blocked, disallowed accounts, and offline cleanly', async () => {
   const { describeFirebaseError } =
     (await import('../src/features/sync/firebase.ts')) as typeof import('../src/features/sync/firebase')
@@ -321,7 +342,7 @@ test('describeFirebaseError explains popup-blocked, disallowed accounts, and off
 
   const denied = describeFirebaseError({ code: 'permission-denied' })
   assert.equal(denied.code, 'permission-denied')
-  assert.ok(denied.message.toLowerCase().includes('not allowed'))
+  assert.ok(denied.message.toLowerCase().includes('refused'))
 
   const off = describeFirebaseError({ code: 'unavailable' })
   assert.equal(off.offline, true)

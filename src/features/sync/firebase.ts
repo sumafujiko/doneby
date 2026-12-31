@@ -27,6 +27,23 @@ interface FirebaseHandle {
   fsMod: typeof import('firebase/firestore/lite')
 }
 
+/**
+ * Localhost only (never on the real address): `?emulator=1` talks to the Firebase emulator on this computer, with its
+ * own made-up project and made-up accounts. Nothing of it can reach the real one.
+ */
+export const usesEmulator = () =>
+  typeof location !== 'undefined' &&
+  (location.hostname === 'localhost' || location.hostname === '127.0.0.1') &&
+  new URLSearchParams(location.search).get('emulator') === '1'
+
+/** In the emulator there is no Google window: `&as=ann` signs in a made-up person of that name. */
+const madeUp = (authMod: typeof import('firebase/auth')) => {
+  const who = new URLSearchParams(location.search).get('as') || 'someone'
+  return authMod.GoogleAuthProvider.credential(
+    JSON.stringify({ sub: who, email: who + '@example.com', name: who + ' Realname', email_verified: true }),
+  )
+}
+
 let handlePromise: Promise<FirebaseHandle> | null = null
 
 export async function loadFirebase(): Promise<FirebaseHandle> {
@@ -37,9 +54,15 @@ export async function loadFirebase(): Promise<FirebaseHandle> {
       import('firebase/auth'),
       import('firebase/firestore/lite'),
     ])
-    const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(firebaseConfig)
+    const emu = usesEmulator(),
+      config = emu ? { apiKey: 'fake', projectId: 'demo-doneby' } : firebaseConfig
+    const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(config)
     const auth = authMod.getAuth(app)
     const db = fsMod.getFirestore(app)
+    if (emu) {
+      authMod.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+      fsMod.connectFirestoreEmulator(db, '127.0.0.1', 8080)
+    }
     return { auth, db, authMod, fsMod }
   })()
   return handlePromise
@@ -77,6 +100,12 @@ export function describeFirebaseError(err: unknown): {
       message: 'The sign-in window was closed before finishing. Tap Sign in to try again.',
     }
   }
+  if (code.includes('user-mismatch')) {
+    return {
+      code: 'user-mismatch',
+      message: 'That was another Google account. Choose the one you are signed in with.',
+    }
+  }
   if (code.includes('unauthorized-domain')) {
     return {
       code: 'unauthorized-domain',
@@ -92,7 +121,7 @@ export function describeFirebaseError(err: unknown): {
     return {
       code: 'permission-denied',
       message:
-        'This Google account is not allowed to sync here. Check that you chose the right account, or ask the owner to allow it.',
+        'The cloud refused this. Your changes stay safe on this device. Sign out and in again; if it stays, tell whoever runs doneby.',
     }
   }
   if (
@@ -116,10 +145,25 @@ export function describeFirebaseError(err: unknown): {
 /** Sign in with Google using a pop-up window (never redirect). */
 export async function signInWithGooglePopup(): Promise<SyncUser> {
   const { auth, authMod } = await loadFirebase()
+  if (usesEmulator()) return toUser((await authMod.signInWithCredential(auth, madeUp(authMod))).user)!
   const provider = new authMod.GoogleAuthProvider()
   provider.setCustomParameters({ prompt: 'select_account' })
   const cred = await authMod.signInWithPopup(auth, provider)
   return toUser(cred.user)!
+}
+
+/** Ask Google once more who is there, right before something that can't be undone. The same account, or it fails. */
+export async function confirmWithGoogle(): Promise<void> {
+  const { auth, authMod } = await loadFirebase()
+  if (!auth.currentUser) throw Object.assign(new Error('signed out'), { code: 'signed-out' })
+  if (usesEmulator()) await authMod.reauthenticateWithCredential(auth.currentUser, madeUp(authMod))
+  else await authMod.reauthenticateWithPopup(auth.currentUser, new authMod.GoogleAuthProvider())
+}
+
+/** Remove the sign-in itself. Needs a sign-in from the last minutes. */
+export async function deleteSignIn(): Promise<void> {
+  const { auth, authMod } = await loadFirebase()
+  if (auth.currentUser) await authMod.deleteUser(auth.currentUser)
 }
 
 export async function signOutFirebase(): Promise<void> {

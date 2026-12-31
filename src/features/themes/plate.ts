@@ -6,6 +6,7 @@ import { MAX_LEVEL, effectiveRankTitle } from '../../core/xp'
 import { lookAt, sceneOn } from '../../fx/dots'
 import { backOf, paintBanner } from '../../fx/lookArt'
 import { tx } from '../settings/lang'
+import { myName } from '../friends/social'
 import { syncInfo } from '../sync/sync'
 import { currentXP, isUnlockAll } from '../xp/xp'
 
@@ -23,7 +24,7 @@ export function plateHTML(more = '') {
     '<div class="plate lookHead"><canvas data-art="banner" aria-hidden="true"></canvas><span class="plFace">' +
     face +
     '</span><span class="plWho"><b>' +
-    esc(user ? user.label : tx('Not signed in')) +
+    esc(!user ? tx('Not signed in') : myName() ? '@' + myName() : user.label) +
     '</b><small>' +
     esc(tx(effectiveRankTitle(S.set.rankTitle, xp.level, isUnlockAll()))) +
     '</small></span>' +

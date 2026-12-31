@@ -1,0 +1,89 @@
+/* Settings → Account: username, privacy, delete. */
+@layer look {
+  #friendsHost {
+    display: contents;
+  }
+  .frMe {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 0 0 0 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .frMe b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font:
+      700 16px/1.2 'Space Mono',
+      monospace;
+  }
+  .frBtn {
+    flex: none;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+  }
+  .frMe .frBtn {
+    margin: 2px;
+  }
+  .frBtn.p {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+  .frBtn:disabled {
+    opacity: 0.45;
+  }
+  .frForm {
+    position: relative;
+    display: flex;
+    gap: 6px;
+  }
+  .frForm .tin,
+  #friendsHost .mdConf .tin {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    /* smaller text would make a phone zoom in */
+    font-size: 16px;
+  }
+  .frForm .tin {
+    padding-left: 28px;
+  }
+  .frAt {
+    position: absolute;
+    left: 11px;
+    top: 0;
+    line-height: 44px;
+    color: var(--mut);
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    pointer-events: none;
+  }
+  .frHint,
+  .frSays {
+    margin: 0;
+    color: var(--mut);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .frSays {
+    padding: 8px 10px;
+    border: 1px solid var(--acc);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  a.frLink {
+    color: var(--ink);
+    text-decoration: none;
+  }
+}

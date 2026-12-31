@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>doneby · privacy</title>
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f3ef;
+        --ink: #1b1b1b;
+        --mut: #5b5b57;
+        --line: #c9c7c0;
+        --acc: #c01717;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #161616;
+          --ink: #ededea;
+          --mut: #a5a5a0;
+          --line: #3c3c3a;
+          --acc: #ff6b61;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 24px 20px 64px;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+      }
+      main,
+      nav {
+        max-width: 640px;
+        margin: 0 auto;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 20px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      nav a {
+        padding: 10px 0;
+      }
+      nav a:first-child {
+        margin-right: auto;
+      }
+      a {
+        color: var(--acc);
+      }
+      h1 {
+        margin: 28px 0 8px;
+        font-size: 26px;
+        line-height: 1.25;
+      }
+      h2 {
+        margin: 28px 0 4px;
+        font-size: 17px;
+      }
+      p,
+      ul {
+        margin: 6px 0;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 4px 0;
+      }
+      .when {
+        margin-top: 32px;
+        color: var(--mut);
+        font-size: 14px;
+      }
+      /* the language of the address, #en, #ja or #de; English without one */
+      main {
+        display: none;
+      }
+      main {
+        scroll-margin-top: 140px;
+      }
+      main:target,
+      body:not(:has(main:target)) #en {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="./">‹ doneby</a><a href="#en" lang="en">English</a><a href="#ja" lang="ja">日本語</a
+      ><a href="#de" lang="de">Deutsch</a>
+    </nav>
+
+    <main id="en" lang="en">
+      <h1>Privacy</h1>
+      <p>doneby is a small day planner made by one person. No ads, no tracking, nothing is sold.</p>
+      <h2>Without an account</h2>
+      <p>Everything stays in this browser, on your device.</p>
+      <h2>With an account</h2>
+      <ul>
+        <li>
+          Your days, plans, notes, times and settings are also kept in Google’s cloud (Firebase), so your devices show the
+          same. Only your account can open them in the app, never your friends.
+        </li>
+        <li>
+          Signing in uses Google. Firebase keeps your Google name, email address and photo address for the sign-in. doneby
+          shows them to nobody else.
+        </li>
+        <li>
+          The person who runs doneby manages that cloud and could technically reach what is stored in it. It is not
+          encrypted against them.
+        </li>
+      </ul>
+      <h2>Username and friends</h2>
+      <p>
+        Somebody who types your exact username can send you a request, and you see their username. Only friends you
+        accepted see your card: username, icon, theme, level and how many trophies of each kind you have. Never your tasks,
+        notes, times or history. You can remove or block anyone.
+      </p>
+      <h2>Other services</h2>
+      <p>
+        The site is hosted by GitHub, and its fonts come from Google; both see your internet address, as every website
+        does. When you look for a book, the words you type go to Google Books.
+      </p>
+      <h2>Deleting</h2>
+      <p>
+        Settings → Account → “Delete my account and data” removes your account, username, friends and all your data from the
+        cloud and from that device. Three things can remain: the copy on another device of yours, until you erase it there;
+        your old username in the private block list of somebody who blocked you; and an empty mark with a random number
+        that keeps your old devices from sending data back. Google may keep backups for a while.
+      </p>
+      <p>
+        Signing out leaves a copy in the browser. On a shared computer, erase it too: Settings → My data → Everything, after
+        signing out.
+      </p>
+      <h2>Questions</h2>
+      <p>
+        <a href="https://github.com/sumafujiko/doneby/issues">Write on GitHub</a>. That page is public: leave out anything
+        private.
+      </p>
+      <p class="when">31 December 2026</p>
+    </main>
+
+    <main id="ja" lang="ja">
+      <h1>プライバシー</h1>
+      <p>donebyは個人が作っている小さな1日プランナーです。広告も追跡もなく、データを売ることもありません。</p>
+      <h2>アカウントなしで使う場合</h2>
+      <p>すべてこのブラウザの中、あなたの端末だけに保存されます。</p>
+      <h2>アカウントを使う場合</h2>
+      <ul>
+        <li>
+          日ごとの記録、プラン、メモ、時刻、設定は、どの端末でも同じ内容になるようにGoogleのクラウド（Firebase）にも保存されます。アプリで開けるのはあなたのアカウントだけで、友だちには見えません。
+        </li>
+        <li>
+          サインインにはGoogleを使います。サインインのために、FirebaseがGoogleの名前、メールアドレス、写真のアドレスを保存します。donebyがそれをほかの人に見せることはありません。
+        </li>
+        <li>
+          donebyの運営者はこのクラウドを管理しているため、技術的には保存された内容を見ることができます。運営者に対して暗号化はされていません。
+        </li>
+      </ul>
+      <h2>ユーザー名と友だち</h2>
+      <p>
+        あなたのユーザー名を正確に入力した人は、友だち申請を送れます。そのとき相手のユーザー名があなたに表示されます。あなたのカード（ユーザー名、アイコン、テーマ、レベル、種類ごとのトロフィーの数）が見えるのは、あなたが承認した友だちだけです。タスク、メモ、時刻、記録は見えません。友だちはいつでも削除・ブロックできます。
+      </p>
+      <h2>ほかのサービス</h2>
+      <p>
+        サイトはGitHubに置かれ、文字のフォントはGoogleから読み込まれます。ほかのウェブサイトと同じように、どちらにもあなたのIPアドレスが伝わります。本を検索すると、入力した言葉がGoogle ブックスに送られます。
+      </p>
+      <h2>削除</h2>
+      <p>
+        設定 → アカウント → 「アカウントとデータを削除」で、アカウント、ユーザー名、友だち、すべてのデータがクラウドとその端末から消えます。残る可能性があるのは次の3つです。ほかの端末にあるコピー（その端末で消すまで）、あなたをブロックした人の非公開リストにある以前のユーザー名、そして古い端末がデータを送り返すのを防ぐための、ランダムな番号だけの空の印です。Googleがしばらくバックアップを保持することもあります。
+      </p>
+      <p>
+        サインアウトしても、ブラウザにはコピーが残ります。共用のパソコンでは、サインアウトしたあとに 設定 → 自分のデータ → すべて から消してください。
+      </p>
+      <h2>質問</h2>
+      <p>
+        <a href="https://github.com/sumafujiko/doneby/issues">GitHubで書き込めます</a>。公開のページなので、個人的なことは書かないでください。
+      </p>
+      <p class="when">2026年12月31日</p>
+    </main>
+
+    <main id="de" lang="de">
+      <h1>Datenschutz</h1>
+      <p>
+        doneby ist ein kleiner Tagesplaner, den eine einzelne Person macht. Keine Werbung, kein Tracking, nichts wird
+        verkauft.
+      </p>
+      <h2>Ohne Konto</h2>
+      <p>Alles bleibt in diesem Browser, auf deinem Gerät.</p>
+      <h2>Mit Konto</h2>
+      <ul>
+        <li>
+          Deine Tage, Pläne, Notizen, Zeiten und Einstellungen liegen auch in Googles Cloud (Firebase), damit deine Geräte
+          dasselbe zeigen. In der App kann sie nur dein Konto öffnen, nie deine Freunde.
+        </li>
+        <li>
+          Die Anmeldung läuft über Google. Firebase speichert dafür deinen Google-Namen, deine E-Mail-Adresse und die
+          Adresse deines Fotos. doneby zeigt sie sonst niemandem.
+        </li>
+        <li>
+          Die Person, die doneby betreibt, verwaltet diese Cloud und könnte technisch an das Gespeicherte kommen. Es ist vor
+          ihr nicht verschlüsselt.
+        </li>
+      </ul>
+      <h2>Benutzername und Freunde</h2>
+      <p>
+        Wer deinen genauen Benutzernamen eintippt, kann dir eine Anfrage schicken; du siehst dann den Benutzernamen dieser
+        Person. Nur Freunde, die du angenommen hast, sehen deine Karte: Benutzername, Symbol, Design, Level und wie viele
+        Trophäen jeder Art du hast. Nie deine Aufgaben, Notizen, Zeiten oder deinen Verlauf. Du kannst alle jederzeit
+        entfernen oder blockieren.
+      </p>
+      <h2>Andere Dienste</h2>
+      <p>
+        Die Seite liegt bei GitHub, die Schriften kommen von Google; beide sehen deine Internetadresse, wie bei jeder
+        Website. Wenn du ein Buch suchst, gehen die eingetippten Wörter an Google Books.
+      </p>
+      <h2>Löschen</h2>
+      <p>
+        Optionen → Konto → „Mein Konto und meine Daten löschen“ entfernt Konto, Benutzernamen, Freunde und alle Daten aus
+        der Cloud und von diesem Gerät. Drei Dinge können bleiben: die Kopie auf einem anderen Gerät von dir, bis du sie
+        dort löschst; dein alter Benutzername in der privaten Blockierliste einer Person, die dich blockiert hat; und ein
+        leerer Eintrag mit einer Zufallsnummer, damit alte Geräte nichts zurückschicken. Google kann Backups eine Weile
+        behalten.
+      </p>
+      <p>
+        Nach dem Abmelden bleibt eine Kopie im Browser. Lösche sie an einem gemeinsamen Computer auch: nach dem Abmelden
+        Optionen → Meine Daten → Alles.
+      </p>
+      <h2>Fragen</h2>
+      <p>
+        <a href="https://github.com/sumafujiko/doneby/issues">Schreib auf GitHub</a>. Die Seite ist öffentlich: lass
+        Privates weg.
+      </p>
+      <p class="when">31. Dezember 2026</p>
+    </main>
+  </body>
+</html>

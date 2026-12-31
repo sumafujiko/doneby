@@ -26,6 +26,8 @@ import { detailText, openCounters } from '../counters/counters'
 import { mountData, unmountData } from '../data/data'
 import { copyPlanningPrompt, copyTodayForAI, openImport } from '../io/io'
 import { addInside } from '../levels'
+import { friendsHost, mountFriends } from '../friends/friends'
+import { myName, onSocialChange } from '../friends/social'
 import { openModules } from '../modules/modules'
 import { notifyLimit, notifyOn, toggleNotify } from '../now/notify'
 import { openOnboarding } from '../onboarding/onboarding'
@@ -171,7 +173,9 @@ function accountHTML() {
             tx('your icon, your title and what your level opens'),
           ),
         ),
-    ) + grp('', '', syncSectionHTML())
+    ) +
+    grp('', '', syncSectionHTML()) +
+    friendsHost
   )
 }
 
@@ -424,7 +428,9 @@ function sectionBodyHTML(sec: SetSection, d: Day): string {
 function sectionHint(sec: SetSection): string {
   if (sec === 'account') {
     const { user, status } = syncInfo()
-    return user ? user.label + (status ? ' · ' + status : '') : tx('Not signed in')
+    return user
+      ? (myName() ? '@' + myName() : user.label) + (status ? ' · ' + status : '')
+      : tx('Not signed in')
   }
   if (sec === 'day') return (wakeTimeFor(today()) || '07:00') + ' → ' + (bedTimeFor(today()) || '23:00')
   return ''
@@ -443,6 +449,7 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
     if (!syncInfo().user) warmSignIn()
     requestAnimationFrame(() => paintLooks(root))
     bindSyncSection(root)
+    mountFriends(root)
     const col = byId(root, 'mCol')
     if (col) col.onclick = () => openCollection(col, 'profile')
     return
@@ -785,7 +792,7 @@ export function showSettings() {
   }
   if (!syncBound) {
     syncBound = true
-    onSyncChange(() => {
+    const again = () => {
       if (
         el &&
         !el.hidden &&
@@ -793,7 +800,9 @@ export function showSettings() {
       ) {
         draw()
       }
-    })
+    }
+    onSyncChange(again)
+    onSocialChange(again)
   }
   const wasHidden = el.hidden
   el.hidden = false
