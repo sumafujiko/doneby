@@ -1,5 +1,6 @@
 // The List screen's quick-add line ("gym 45m 9:00 big" + Enter) and the sheet behind a row: done, move, break, remove,
 // then name, start, length, priority, sets and the rest. Every change is saved straight away.
+import { knownBy } from '../../core/honest'
 import { KINDS, guessRole } from '../../core/kind'
 import { setKind } from '../../core/plan'
 import type { TimeKind } from '../../core/format'
@@ -236,7 +237,7 @@ function drawDone(e: HTMLElement, it: Item) {
     '<input id="pleE" ' +
     clockAttrs() +
     ' value="' +
-    (it.doneAt ? hm(it.doneAt) : '') +
+    (it.doneAt && knownBy(it, 'e') !== 'unknown' ? hm(it.doneAt) : '') +
     '"></label></div>' +
     '<div class="ple-l">' +
     tx('length') +

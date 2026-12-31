@@ -1,6 +1,7 @@
 // Changing a plan before it counts, in one sheet: what is different from the day as it is on top (the same review as
 // Edit's), and under it the plan itself, to snip, move, make longer and undo. A pasted plan (io/io.ts), "Change my plan"
 // in Play and a day from History all use it. Nothing is saved until the button is pressed.
+import { about } from '../../core/honest'
 import type { Module } from '../../core/format'
 import type { CardTpl, Day, Item } from '../../core/types'
 import { saidTpl, splitTyped } from '../details/details'
@@ -474,7 +475,7 @@ function listHTML(st: ChangeState, was: Day, now: Day, f0: Facts, f1: Facts, cha
       '">' +
       (done
         ? it.doneAt && !it.early
-          ? hm(it.doneAt)
+          ? about(it, 'e') + hm(it.doneAt)
           : '✓'
         : start
           ? (it.around && !it.at ? '~' : '') + hm(start)

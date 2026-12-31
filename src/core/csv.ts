@@ -1,6 +1,7 @@
 // Excel-safe CSV export for doneby history and coffee logs (zero DOM).
 // Always writes a UTF-8 BOM (\uFEFF) and CRLF (\r\n) so Excel opens Japanese, German, and emoji text cleanly,
 // and neutralises spreadsheet formula injection (=, +, -, @, tab, CR) on all string cells.
+import { isGuess } from './honest'
 import { byDay, entriesOf, trackerIdOf, trackerOf, trackersOn } from './trackers'
 import { type DayEvent, type Session, aboutTasks, sessionsFrom } from './events'
 import { dayToLog } from './exchange'
@@ -175,8 +176,9 @@ export function historyCsv(days: Day[], events: DayEvent[], now?: number, only?:
         if (only && !(rawItem && only(date, rawItem.id))) continue
         if (e.status === 'not reached' && !e.repsDone) continue
 
-        const startStr = rawItem?.startAt && !rawItem.early ? hm(rawItem.startAt) : ''
-        const endStr = rawItem?.doneAt && !rawItem.early ? hm(rawItem.doneAt) : ''
+        const startStr =
+          rawItem?.startAt && !rawItem.early && !isGuess(rawItem, 's') ? hm(rawItem.startAt) : ''
+        const endStr = rawItem?.doneAt && !rawItem.early && !isGuess(rawItem, 'e') ? hm(rawItem.doneAt) : ''
         const source = isPreEvents ? 'pre-events' : 'untimed'
         const trust = 'unreliable'
         const noteParts: string[] = []

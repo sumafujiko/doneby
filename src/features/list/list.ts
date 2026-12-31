@@ -1,5 +1,6 @@
 // The List screen: the plan as large rows. Each row has one main action (tick it off); a tap on the rest opens
 // everything else in a bottom sheet (editor.ts), and holding a row moves it.
+import { wokeGuess } from '../../core/honest'
 import { bindOpen, openHTML } from '../appOpen'
 import { bindInside, insideHTML } from '../spine/insideRows'
 import { canGoIn, putInto } from '../../core/bundle'
@@ -406,7 +407,9 @@ export function renderPlist() {
   const endTxt = ($('capEt').textContent || '').trim()
   const hasEnd = /^\d{2}:\d{2}(?:\s*\(\+\d+d\))?$/.test(endTxt)
   const ft =
-    (d.wokeAt ? '<span>' + tx('woke') + ' <b>' + hm(d.wokeAt) + '</b></span>' : '') +
+    (d.wokeAt
+      ? '<span>' + tx('woke') + ' <b>' + (wokeGuess(d) ? '~' : '') + hm(d.wokeAt) + '</b></span>'
+      : '') +
     (d.startedAt ? '<span>' + tx('start') + ' <b>' + hm(d.startedAt) + '</b></span>' : '') +
     (hasEnd && fin.later.length
       ? '<span>' +

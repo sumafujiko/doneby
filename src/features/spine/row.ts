@@ -5,6 +5,7 @@ import { partName } from '../partOfDay'
 import { topLevel } from '../../core/inside'
 import type { Item } from '../../core/types'
 import type { GroupPos } from '../../core/groups'
+import { about } from '../../core/honest'
 import { lenText } from '../timing'
 import {
   D,
@@ -538,7 +539,7 @@ export function rowHTML(
       : it.early && !pastDay
         ? tx('earlier')
         : it.doneAt
-          ? hm(it.doneAt)
+          ? about(it, 'e') + hm(it.doneAt)
           : tx('done')
     : pastDay
       ? tx('not done')

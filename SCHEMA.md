@@ -36,7 +36,8 @@ FREE TIME
 | `Up 09:00`, `Bed 23:30`, `Start 10:00`, `Breaks 5 min` | `wake`, `bed`, `start`, `gap` |
 | a line in capitals, `· done by 18:00` | a block in `blocks`, with `by` |
 | `- `, `✓ `, `✗ ` | to do, `done`, `dropped` |
-| `finished 09:40`, `finished this morning` | `doneAt`, `doneAbout` |
+| `finished 09:40`, `until now`, `finished this morning` | `doneAt` (`"now"`), `doneAbout` |
+| `✓ Run · since waking up`, `✓ Drawing · since Run` | `since`: when a finished task began |
 | `25 min`, `1 h 30`, `2 x 25 min` | `minutes`, with `reps` |
 | `open`, `fills the gap` | `kind` |
 | `at 14:00`, `14:00-15:30` | `start`, `minutes`: a fixed time |
@@ -175,7 +176,8 @@ understood as after midnight by itself.
 | `guessed` | Names of fields the AI guessed, e.g. `["minutes"]`. Shown in the preview, not saved. |
 | `id` | Written by exports. **Keep it** when changing an exported plan: it is how ticks are matched. |
 | `status`, `setsDone`, `count` | What was done: `todo`, `done` or `dropped`; sets finished; the counter. |
-| `doneAt` | On a done task: roughly when it was finished, `"08:20"`. `start` is then when it began. |
+| `doneAt` | On a done task: when it was finished, `"08:20"`, or `"now"`. `start` is then when it began. |
+| `since` | On a done task: it began right when that one ended (its name, or `previous`), or when I got up (`wake`). |
 | `doneAbout` | On a done task when only the part of the day is known: `morning`, `midday`, `afternoon`, `evening` or `night`. |
 | `parent` | Written by exports: `id` of the task it is done during. |
 | `app` | The app's own bookkeeping (exact times, shape). Leave it as it is. |
@@ -235,11 +237,14 @@ An import never changes one of the user's own activities unless they say so in t
 
 ### Core activities
 
+The default length is a guess for a task that gives none. The sets are only what adding one by hand starts with: a plan has
+the sets it names, or those of an activity the user made.
+
 | Id | Name | Default |
 |---|---|---|
 | `walk` | Walk | timer, 30 min |
 | `shower` | Shower | tick, 10 min |
-| `meal` | Meal or cooking | timer, 30 min · detail `dish` |
+| `meal` | Meal | timer, 30 min · detail `dish` |
 | `med` | Meditation | timer, 15 min |
 | `read` | Reading | sets, 3 × 25 min · detail `book` |
 | `fun-reading` | Fun reading | timer, 30 min · detail `book` |
@@ -271,8 +276,10 @@ A plan made in the middle of the day can say what is done:
 }
 ```
 
-They go before the rest, in the order they were done. Without `doneAt`, the end is worked out from `start` and the
-length; without either, the task is just done. A time that is still to come counts as now. All this only counts on the
+They go before the rest, in the order they were done. Say only what is known. doneby works out what follows (the end from
+the start and the length, the start from `since`) and marks where each time comes from: said, worked out, guessed or
+unknown. A finished task never gets a usual length or sets nobody mentioned: without a time it is just done, and a guess
+is shown with "~" and never counted in Stats. A time that is still to come counts as now. All this only counts on the
 day the plan is for, never on a later one.
 
 ## Changing a plan that is already on the day
@@ -366,8 +373,9 @@ Keep what I said
 - Everything I said I'll do is on the card, small things too. Add nothing I didn't say: no tasks, no steps, no breaks, no getting up or going to bed.
 - "Up" and "Bed" only if I said when, for this day. Never fill them in, not even from my usual times.
 - Titles and names (a book, game, film, course, project or person): keep my own words. Never guess one, complete it, correct it or look it up. If it isn't exactly one of my saved tags and I haven't confirmed the exact title, put "(unconfirmed)" right after it, like "book: the blue one (unconfirmed)".
-- "A set", "a round" or "a session" means one. More only if I say so.
+- Sets only if I say sets. "A set", "a round" or "a session" means one. More only if I say so.
 - What you had to guess gets "(guess)" right after it. Never present a guess as something I said.
+- What you don't know, leave out: how long something took, when it began, when it ended. Never fill it in, never work it out yourself. doneby works out what follows and asks me for the rest with one tap.
 
 The plan card looks like this
 ```
@@ -392,6 +400,12 @@ FREE TIME
 Rules for the card
 - First line: "doneby plan" and the date, as year-month-day.
 - One task per line, in the order I'll do them. "- " is still to do, "✓ " is done, with "finished 09:40" or "finished this morning", as I said it.
+- What I've done already, with only what I said about its time, in these words:
+  "10:30-11:10", "from 10:30", "until 14:00", or "until now" when I'm at it up to this moment;
+  "since Walk" when it began right after another task on the card, "since waking up" when it was the first thing;
+  "40 min" only if I said how long. "I got up around nine I think, went for a run and I've been drawing since" is:
+  "Up 09:00 (guess)", "✓ Run · since waking up", "✓ Drawing · since Run · until now".
+- Names are my own word for it, short and plain: "eat" is "Eat".
 - After the name, separate everything with " · ". Every task still to do gets one of these, unless it has an end or is done during another:
   "25 min" or "2 x 25 min" for a set length (reading, study, focused work, appointments);
   "open" for what takes as long as it takes (shower, meals, cooking, walks, shopping, cleaning);

@@ -1,5 +1,5 @@
 // Activity library helpers: grouping, search, favourites, and recents. Pure, zero DOM.
-import { CATS, DEF, EXTRAS, FREE_TIME_CATS } from './content'
+import { CATS, DEF, EXTRAS, FREE_TIME_CATS, OLD_NAMES } from './content'
 import { moduleIdOf } from './modules'
 import { TEXTS } from './texts'
 import type { CardTpl, Day } from './types'
@@ -10,7 +10,7 @@ const MAX_RECENT = 8
 export function templateId(t: CardTpl): string {
   if (t.k && t.k !== 'c') return t.k
   if (t.id) return t.id
-  const extra = EXTRAS.find(x => x.t === t.t)
+  const extra = EXTRAS.find(x => x.t === t.t || OLD_NAMES[x.id || '']?.includes(t.t))
   if (extra?.id) return extra.id
   return 't:' + t.t.trim().toLowerCase()
 }

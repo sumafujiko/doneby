@@ -1,6 +1,7 @@
 // How a task gets its start time, in one place for every editor: it follows the task before it, or it has a fixed
 // time. And "just this one": when this task alone would be finished.
 import { D, clockAtForDay, fillOf, isRep, isViewingToday, project, soloEnd, viewDate } from '../core/plan'
+import { about, knownBy } from '../core/honest'
 import { daySessions } from '../core/learn'
 import { S } from '../core/state'
 import { save } from '../core/store'
@@ -110,11 +111,12 @@ export function lenText(it: Item): string {
     return (it.status !== 'done' && it.repsDone ? it.repsDone + '/' + it.reps : it.reps) + '×' + it.m + 'm'
   const real = it.kind && it.status === 'done' ? daySessions(viewDate()).filter(r => r.itemId === it.id) : []
   if (real.length) return Math.max(1, Math.round(real.reduce((s, r) => s + r.minutes, 0))) + 'm'
-  if (it.status !== 'todo') return it.m + 'm'
+  if (it.status === 'done' && knownBy(it, 'm') === 'unknown') return ''
+  if (it.status !== 'todo') return about(it, 'm') + it.m + 'm'
   // "until about 14:00": what is left until then
   if (it.until && it.kind !== 'fill' && fillOf(it)) return '~' + hmin(fillOf(it)!.min)
   if (it.kind === 'open') return '~' + it.m + 'm'
-  if (it.kind !== 'fill') return it.m + 'm'
+  if (it.kind !== 'fill') return about(it, 'm') + it.m + 'm'
   const f = fillOf(it)
   if (!f) return tx('fills the gap')
   if (f.end === 'open') return tx('open end')

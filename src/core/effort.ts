@@ -4,6 +4,7 @@
 // (Item.reported), or not at all. What was said is never mixed into what was measured. No DOM.
 import { CATS } from './content'
 import { kindOf } from './filter'
+import { knownBy } from './honest'
 import { daySessions } from './learn'
 import { allModules, findModule, moduleIdOf, userModule } from './modules'
 import { title } from './plan'
@@ -58,10 +59,14 @@ export function setEffort(id: string, v: Effort) {
   else delete S.set.effort
 }
 
-export type Took = { how: 'timed' | 'said'; min: number } | { how: 'tick' }
+/** Measured, said, worked out from what was said, or a guess; 'tick': nobody knows. */
+export type Took = { how: 'timed' | 'said' | 'worked' | 'guess'; min: number } | { how: 'tick' }
 /** What is known about how long a finished task took. */
 export function tookOf(date: string, it: Item): Took {
   const rows = daySessions(date).filter(r => r.itemId === it.id)
+  const by = knownBy(it, 'm')
+  if (by && it.reported === undefined && !rows.some(r => r.trust === 'sure'))
+    return by === 'unknown' ? { how: 'tick' } : { how: by === 'told' ? 'said' : by, min: it.m }
   if (rows.length)
     return { how: 'timed', min: Math.max(1, Math.round(rows.reduce((s, r) => s + r.minutes, 0))) }
   if (it.reported) return { how: 'said', min: it.reported }

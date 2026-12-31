@@ -1,5 +1,6 @@
 // Import and export in the doneby format: the import sheet (paste, open, drop) with its preview, downloads, and the
 // texts for an AI. What an import does is worked out in core/exchange.ts; this file shows it.
+import { about } from '../../core/honest'
 import type { DonebyFile, Module, Note } from '../../core/format'
 import type { Day, Item } from '../../core/types'
 import { checkFile } from '../../core/format'
@@ -537,7 +538,7 @@ export const lenText = (it: Item, fill?: number) =>
       ? '~' + hmin(fill)
       : (it.kind === 'open' ? '~' : '') + plainLen(it)
 const plainLen = (it: Item) =>
-  (isRep(it) ? it.reps + '×' + it.m + 'm' : it.m + 'm') +
+  (isRep(it) ? it.reps + '×' + it.m + 'm' : (it.kind === 'open' ? '' : about(it, 'm')) + it.m + 'm') +
   (typeOf(it) === 'counter' ? ' · ' + it.goal + (it.unit ? ' ' + tx(it.unit) : '') : '')
 
 /** The names of a guessed or changed field, in the app's language. */

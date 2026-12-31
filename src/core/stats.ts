@@ -4,6 +4,7 @@
 // Days saved before real times were recorded (zero events on that date) keep the times they showed before,
 // so older history never turns into "not timed".
 // A task done inside another one (`parent`) is already part of that one's time: it is left out of every total.
+import { unsureTimes } from './honest'
 import type { LogEntry } from './format'
 import type { Day, Settings } from './types'
 import { type DayEvent, aboutTasks, eventsNow, sessionsFrom } from './events'
@@ -207,6 +208,7 @@ export function hourlyHeatmap(
       if (item.draft || item.parent || isFreeTime(item)) continue
       if (item.status !== 'done') continue
       const end = item.doneAt
+      if (unsureTimes(item)) continue
       const start = item.startAt ?? (end ? end - Math.max(1, item.m) * 60000 : undefined)
       if (start && end && end > start) addSpanToHours(mins, counts, start, end)
     }

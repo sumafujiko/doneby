@@ -42,5 +42,6 @@ export function applyRetro(it: Item, fix: RetroFix): Item {
   it.doneAt = start + it.m * MIN
   delete it.early
   delete it.reported
+  delete it.known
   return it
 }

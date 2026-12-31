@@ -676,10 +676,18 @@ export function dayPpm(starts: number[], base: number, linePx: number): number {
 /**
  * Where finished tasks sit on a true time scale. A task ends when it was ticked and starts when its timer did, else its
  * planned length before that. Two ticked together stand one after the other instead of on top of each other.
- * Tasks without a finish time are left out.
+ * Tasks without a finish time are left out; `lost` ones, which were done at some time nobody knows, stand right after
+ * the one before them in the list, or before the one after it.
  */
 export function donePlaces(
-  done: { id: string; doneAt?: number | null; startAt?: number | null; min: number }[],
+  done: {
+    id: string
+    doneAt?: number | null
+    startAt?: number | null
+    min: number
+    lost?: boolean
+    lostAt?: number
+  }[],
 ): Record<string, TimeSpan> {
   const out: Record<string, TimeSpan> = {}
   let next = Infinity
@@ -692,5 +700,21 @@ export function donePlaces(
     out[it.id] = { t0, t1 }
     next = t0
   }
+  done.forEach((it, i) => {
+    if (!it.lost) return
+    const was =
+        out[
+          done
+            .slice(0, i)
+            .reverse()
+            .find(x => out[x.id])?.id ?? ''
+        ],
+      then = out[done.slice(i + 1).find(x => out[x.id])?.id ?? ''],
+      len = it.min * 60_000
+    if (was)
+      out[it.id] = { t0: was.t1, t1: Math.max(was.t1 + 60_000, Math.min(was.t1 + len, then?.t0 ?? Infinity)) }
+    else if (then) out[it.id] = { t0: then.t0 - len, t1: then.t0 }
+    else out[it.id] = { t0: it.lostAt! - len, t1: it.lostAt! }
+  })
   return out
 }

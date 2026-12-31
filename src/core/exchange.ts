@@ -1,5 +1,6 @@
 // Moving days in and out of the app in the doneby format: which day an import goes to, what it would change, putting
 // it there (and taking it back), and the files the app exports. The conversions are in apply.ts and backup.ts.
+import { isGuess, unsureTimes } from './honest'
 import { comeAhead, hasCome, pastBed, type Passed } from './ahead'
 import { topLevel } from './inside'
 import { isOpenCounter } from './taskType'
@@ -266,7 +267,13 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
 
   if (src.happened && date === LIVE_DATE)
     for (const pi of plan.items)
-      if (pi.status === 'done' && !pi.app && pi.doneAt && timeOn(pi.doneAt, date) > now + 60000)
+      if (
+        pi.status === 'done' &&
+        !pi.app &&
+        pi.doneAt &&
+        pi.doneAt !== 'now' &&
+        timeOn(pi.doneAt, date) > now + 60000
+      )
         warnings.push({ kind: 'warn', text: NOT_YET, vars: { task: pi.name || pi.module!, t: pi.doneAt } })
   for (const pi of plan.items)
     if (
@@ -456,15 +463,15 @@ export function dayToLog(d: Day): LogEntry[] {
           e.end = iso(it.status === 'done' && it.doneAt ? it.doneAt : mine.at(-1)!.end)
         } else if (seen.has(it.id)) {
           // ticked off without play: how long it took isn't known
-          if (it.doneAt) e.end = iso(it.doneAt)
+          if (it.doneAt && !isGuess(it, 'e')) e.end = iso(it.doneAt)
         } else {
           // a day from before the record: what was saved then, never used for averages
-          if (it.status === 'done' && it.startAt && it.doneAt && !it.early) {
+          if (it.status === 'done' && it.startAt && it.doneAt && !it.early && !unsureTimes(it)) {
             e.actualMinutes = Math.round((it.doneAt - it.startAt) / 60000)
             e.trust = 'unsure'
           }
-          if (it.startAt) e.start = iso(it.startAt)
-          if (it.doneAt) e.end = iso(it.doneAt)
+          if (it.startAt && !isGuess(it, 's')) e.start = iso(it.startAt)
+          if (it.doneAt && !isGuess(it, 'e')) e.end = iso(it.doneAt)
         }
         if (it.reported && e.actualMinutes === undefined) e.reportedMinutes = it.reported
         if (it.kind) e.kind = it.kind

@@ -72,7 +72,7 @@ export const STARTER_GROUPS: TreeGroup[] = [
     builtin: true,
     createdAt: 0,
     items: [
-      { t: 'Cooking & shopping', m: 45, w: 'minor', ic: '🛒', extra: true },
+      { t: 'Cooking', m: 45, w: 'minor', ic: '🍲', extra: true },
       { t: 'Dinner', m: 30, w: 'minor', ic: '🍝', extra: true },
     ],
   },

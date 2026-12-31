@@ -2,7 +2,7 @@
 import { syncCoffeeLeaf } from './coffee'
 import { normalizeReps } from './reps'
 import type { Day, Item, Side } from './types'
-import { DEF, EXTRAS } from './content'
+import { DEF, EXTRAS, OLD_NAMES } from './content'
 import { uid } from './util'
 
 export function migrate(d: Day) {
@@ -79,7 +79,8 @@ export function migrate(d: Day) {
   }
   // fill in size, icon and title from the library
   d.items.forEach(i => {
-    const df: { w?: Item['w']; ic?: string; t?: string } = DEF[i.k] || EXTRAS.find(x => x.t === i.t) || {}
+    const df: { w?: Item['w']; ic?: string; t?: string } =
+      DEF[i.k] || EXTRAS.find(x => x.t === i.t || OLD_NAMES[x.id || '']?.includes(i.t)) || {}
     if (!i.w) i.w = df.w || 'major'
     if (i.ic == null) i.ic = df.ic || ''
     if (!i.t && !i.draft) i.t = df.t || 'Activity'

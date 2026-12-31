@@ -1,4 +1,5 @@
 // The wake-up, finish and bedtime nodes of the tree. Tapping them: times/times.ts.
+import { wokeGuess } from '../../core/honest'
 import { finishBaseSVG } from '../../core/branch'
 import {
   D,
@@ -116,16 +117,16 @@ export function renderCaps(p = project()) {
     $('capAvg'),
     onToday
       ? d.wokeAt
-        ? tx('woke {t}', { t: hm(d.wokeAt) })
+        ? tx('woke {t}', { t: (wokeGuess(d) ? '~' : '') + hm(d.wokeAt) })
         : S.drafting
           ? ''
           : tx('tap to record the time')
       : isPast
         ? d.wokeAt && d.startedAt
-          ? tx('woke {t}', { t: hm(d.wokeAt) })
+          ? tx('woke {t}', { t: (wokeGuess(d) ? '~' : '') + hm(d.wokeAt) })
           : ''
         : d.wokeAt && d.planStart
-          ? tx('wake up {t}', { t: hm(d.wokeAt) })
+          ? tx('wake up {t}', { t: (wokeGuess(d) ? '~' : '') + hm(d.wokeAt) })
           : '',
   )
 

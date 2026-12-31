@@ -281,8 +281,9 @@ test('a length without sets is one block', () => {
     [
       [0, 50],
       [2, 25],
-      [3, 25],
+      [0, 25],
     ],
+    'and nobody said how many sets, so it is one',
   )
 })
 
@@ -311,7 +312,8 @@ test('core activities have the kinds the format promises', () => {
   })
   assert.deepEqual(
     day.items.map(i => i.type ?? (i.reps ? 'sets' : 'timer')),
-    ['timer', 'tick', 'timer', 'sets', 'sets'],
+    ['timer', 'tick', 'timer', 'timer', 'timer'],
+    'sets are only what the plan says',
   )
   assert.deepEqual([day.items[2].goal, day.items[2].unit], [undefined, undefined])
 })

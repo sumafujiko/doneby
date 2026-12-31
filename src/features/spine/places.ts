@@ -1,4 +1,5 @@
 // Phones, Day and 24h: only clean blocks at their real times. Where finished tasks sit there, and in what order.
+import { knownBy } from '../../core/honest'
 import { topLevel } from '../../core/inside'
 import { isFreeTime } from '../../core/freetime'
 import { dur, isViewingPast, project, rest } from '../../core/plan'
@@ -15,12 +16,21 @@ export const cleanScale = () => isPhone() && level() !== 'fit'
 export const clockScale = () =>
   cleanScale() || level() === 'day' || (scaleState.viewOnly && level() === 'hour')
 
+/** How much room a finished task gets when nobody knows how long it was. */
+const LOST_MIN = 10
 /** When each finished task was, for the clean blocks. */
 export const donePlacesOf = (items: Item[]): Record<string, TimeSpan> =>
   donePlaces(
     topLevel(items)
       .filter(i => i.status === 'done' && !i.draft)
-      .map(i => ({ id: i.id, doneAt: i.doneAt, startAt: i.startAt, min: totalMinutes(i, rest(i)) })),
+      .map(i => ({
+        id: i.id,
+        doneAt: knownBy(i, 'e') === 'unknown' ? null : i.doneAt,
+        startAt: i.startAt,
+        min: knownBy(i, 'm') === 'unknown' ? LOST_MIN : totalMinutes(i, rest(i)),
+        lost: knownBy(i, 'e') === 'unknown',
+        lostAt: i.doneAt,
+      })),
   )
 
 /** Start and end of everything that has a time on the clean blocks. On a day that is over: only what was done. */

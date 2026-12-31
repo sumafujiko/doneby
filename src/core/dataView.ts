@@ -1,5 +1,6 @@
 // What My data shows: every day, activity and tag there is something saved about, also where only the history knows it.
 // Pure.
+import { unsureTimes } from './honest'
 import { aboutTasks, sessionsFrom, type DayEvent, type Session } from './events'
 import { PLACE, WHO, peopleOf, placeOf, type NameKind } from './details'
 import { findModule, moduleIdOf } from './modules'
@@ -83,7 +84,12 @@ export function dayRows(days: Day[], events: DayEvent[], tags: Settings['tags'])
         t = tagOf(tags, it)
       timed.delete(k)
       const legacyMin =
-        it.status === 'done' && it.startAt && it.doneAt && !it.early && it.doneAt > it.startAt
+        it.status === 'done' &&
+        it.startAt &&
+        it.doneAt &&
+        !it.early &&
+        !unsureTimes(it) &&
+        it.doneAt > it.startAt
           ? Math.round((it.doneAt - it.startAt) / 60000)
           : preRecord && it.status === 'done'
             ? it.reps

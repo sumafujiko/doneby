@@ -19,8 +19,9 @@ const KEEP = `Keep what I said
 - Everything I said I'll do is on the card, small things too. Add nothing I didn't say: no tasks, no steps, no breaks, no getting up or going to bed.
 - "Up" and "Bed" only if I said when, for this day. Never fill them in, not even from my usual times.
 - Titles and names (a book, game, film, course, project or person): keep my own words. Never guess one, complete it, correct it or look it up. If it isn't exactly one of my saved tags and I haven't confirmed the exact title, put "(unconfirmed)" right after it, like "book: the blue one (unconfirmed)".
-- "A set", "a round" or "a session" means one. More only if I say so.
-- What you had to guess gets "(guess)" right after it. Never present a guess as something I said.`
+- Sets only if I say sets. "A set", "a round" or "a session" means one. More only if I say so.
+- What you had to guess gets "(guess)" right after it. Never present a guess as something I said.
+- What you don't know, leave out: how long something took, when it began, when it ended. Never fill it in, never work it out yourself. doneby works out what follows and asks me for the rest with one tap.`
 
 const CARD = `The plan card looks like this
 \`\`\`
@@ -45,6 +46,12 @@ FREE TIME
 Rules for the card
 - First line: "doneby plan" and the date, as year-month-day.
 - One task per line, in the order I'll do them. "- " is still to do, "✓ " is done, with "finished 09:40" or "finished this morning", as I said it.
+- What I've done already, with only what I said about its time, in these words:
+  "10:30-11:10", "from 10:30", "until 14:00", or "until now" when I'm at it up to this moment;
+  "since Walk" when it began right after another task on the card, "since waking up" when it was the first thing;
+  "40 min" only if I said how long. "I got up around nine I think, went for a run and I've been drawing since" is:
+  "Up 09:00 (guess)", "✓ Run · since waking up", "✓ Drawing · since Run · until now".
+- Names are my own word for it, short and plain: "eat" is "Eat".
 - After the name, separate everything with " · ". Every task still to do gets one of these, unless it has an end or is done during another:
   "25 min" or "2 x 25 min" for a set length (reading, study, focused work, appointments);
   "open" for what takes as long as it takes (shower, meals, cooking, walks, shopping, cleaning);

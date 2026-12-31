@@ -10,6 +10,7 @@ import {
   tookOf,
   type Effort,
 } from '../../core/effort'
+import { tellLength } from '../../core/honest'
 import { LIVE_DATE, isRep, liveDay, title, viewDate } from '../../core/plan'
 import { totalMinutes } from '../../core/reps'
 import { S } from '../../core/state'
@@ -32,7 +33,7 @@ function say(id: string, min: number) {
   asLive(() => {
     const it = liveDay().items.find(i => i.id === id)
     if (!it || it.status !== 'done') return
-    it.reported = min
+    tellLength(liveDay().items, it, min)
     save()
   })
   syncEdit()
@@ -84,23 +85,30 @@ export function askLength(it: Item, undo: () => void) {
 /** On a finished leaf: its time when there is one, else only that it was ticked. */
 export function tookHTML(it: Item, date = viewDate()) {
   const t = tookOf(date, it)
-  if (t.how === 'tick') return '<i class="took tk0" title="' + esc(tx('ticked, not timed')) + '">✓</i>'
+  if (t.how === 'tick') return '<i class="took tk0" title="' + esc(tookWords(it, date)) + '">✓</i>'
   return (
     '<i class="took ' +
     (t.how === 'timed' ? 'tkT' : 'tkS') +
+    (t.how === 'guess' ? ' tkG' : '') +
     '" title="' +
-    esc(t.how === 'timed' ? tx('timed: {t}', { t: hmin(t.min) }) : tx('you said {t}', { t: hmin(t.min) })) +
+    esc(tookWords(it, date)) +
     '">' +
-    (t.how === 'timed' ? PX_CLOCK : '~') +
+    (t.how === 'timed' ? PX_CLOCK : t.how === 'guess' ? '~' : '') +
     hmin(t.min) +
     '</i>'
   )
 }
+const HOW = {
+  timed: 'timed: {t}',
+  said: 'you said {t}',
+  worked: '{t}, worked out from what you said',
+  guess: 'about {t}: a guess',
+} as const
 export const tookWords = (it: Item, date = viewDate()) => {
   const t = tookOf(date, it)
   return t.how === 'tick'
-    ? tx('ticked, not timed')
-    : tx(t.how === 'timed' ? 'timed: {t}' : 'you said {t}', { t: hmin(t.min) })
+    ? tx(it.known ? 'how long it took isn’t known' : 'ticked, not timed')
+    : tx(HOW[t.how], { t: hmin(t.min) })
 }
 
 /** In a task's sheet: how long it was, when nobody measured it, and what counts for this activity. */

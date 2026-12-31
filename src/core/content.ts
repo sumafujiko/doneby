@@ -63,6 +63,23 @@ export const MINS = [15, 20, 30, 60],
   /** rest between reps, minutes */
   RESTS = [0, 2, 5, 10]
 
+/** What some activities were called before 31 December 2026: days and cards with the old name still find them. */
+export const OLD_NAMES: Record<string, string[]> = {
+  cooking: ['Cooking & shopping'],
+  meal: ['Meal or cooking'],
+  snack: ['Snack or tea'],
+  course: ['Course or lecture'],
+  email: ['Email & messages'],
+  admin: ['Admin & paperwork'],
+  finances: ['Finances & bills'],
+  drawing: ['Drawing or art'],
+  craft: ['Making or craft'],
+  commute: ['Commute or travel'],
+  post: ['Post & packages'],
+  podcast: ['Podcast or audio'],
+  tv: ['TV or film'],
+}
+
 export const EXTRAS: CardTpl[] = [
   // ---- Hygiene ----
   {
@@ -173,7 +190,7 @@ export const EXTRAS: CardTpl[] = [
   },
   {
     id: 'cooking',
-    t: 'Cooking & shopping',
+    t: 'Cooking',
     kind: 'open',
     rar: 'steady',
     m: 45,
@@ -185,7 +202,7 @@ export const EXTRAS: CardTpl[] = [
   {
     id: 'meal',
     k: 'meal',
-    t: 'Meal or cooking',
+    t: 'Meal',
     kind: 'open',
     rar: 'steady',
     m: 30,
@@ -196,7 +213,7 @@ export const EXTRAS: CardTpl[] = [
   {
     id: 'snack',
     k: 'snack',
-    t: 'Snack or tea',
+    t: 'Snack',
     kind: 'open',
     rar: 'steady',
     m: 10,
@@ -340,7 +357,7 @@ export const EXTRAS: CardTpl[] = [
   {
     id: 'course',
     k: 'course',
-    t: 'Course or lecture',
+    t: 'Course',
     kind: 'clock',
     rar: 'steady',
     m: 45,
@@ -410,7 +427,7 @@ export const EXTRAS: CardTpl[] = [
   {
     id: 'email',
     k: 'email',
-    t: 'Email & messages',
+    t: 'Email',
     kind: 'clock',
     rar: 'steady',
     m: 20,
@@ -432,7 +449,7 @@ export const EXTRAS: CardTpl[] = [
   {
     id: 'admin',
     k: 'admin',
-    t: 'Admin & paperwork',
+    t: 'Paperwork',
     kind: 'clock',
     rar: 'steady',
     m: 30,
@@ -443,7 +460,7 @@ export const EXTRAS: CardTpl[] = [
   {
     id: 'finances',
     k: 'finances',
-    t: 'Finances & bills',
+    t: 'Finances',
     kind: 'open',
     rar: 'steady',
     m: 20,
@@ -467,7 +484,7 @@ export const EXTRAS: CardTpl[] = [
   {
     id: 'drawing',
     k: 'drawing',
-    t: 'Drawing or art',
+    t: 'Drawing',
     kind: 'open',
     rar: 'steady',
     m: 45,
@@ -500,7 +517,7 @@ export const EXTRAS: CardTpl[] = [
   {
     id: 'craft',
     k: 'craft',
-    t: 'Making or craft',
+    t: 'Crafts',
     kind: 'open',
     rar: 'steady',
     m: 45,
@@ -593,7 +610,7 @@ export const EXTRAS: CardTpl[] = [
   {
     id: 'commute',
     k: 'commute',
-    t: 'Commute or travel',
+    t: 'Commute',
     kind: 'open',
     rar: 'steady',
     m: 30,
@@ -604,7 +621,7 @@ export const EXTRAS: CardTpl[] = [
   {
     id: 'post',
     k: 'post',
-    t: 'Post & packages',
+    t: 'Post',
     kind: 'open',
     rar: 'steady',
     m: 20,
@@ -640,7 +657,7 @@ export const EXTRAS: CardTpl[] = [
   {
     id: 'podcast',
     k: 'podcast',
-    t: 'Podcast or audio',
+    t: 'Podcast',
     kind: 'open',
     rar: 'routine',
     m: 30,
@@ -661,7 +678,7 @@ export const EXTRAS: CardTpl[] = [
     ic: '🎮',
     d: '',
   },
-  { id: 'tv', k: 'tv', t: 'TV or film', kind: 'fill', rar: 'routine', m: 60, w: 'mid', ic: '📺', d: '' },
+  { id: 'tv', k: 'tv', t: 'TV', kind: 'fill', rar: 'routine', m: 60, w: 'mid', ic: '📺', d: '' },
   {
     id: 'youtube',
     k: 'youtube',

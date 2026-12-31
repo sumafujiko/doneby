@@ -1,5 +1,6 @@
 // "Walks with coffee", "walks without coffee", "walks with Sam": finished tasks of an activity, with or without
 // something, and how long they took. What was never written down is neither: it is counted as not recorded. Pure.
+import { unsureTimes } from './honest'
 import { PLACE, WHO, peopleOf, placeOf, thingsOf } from './details'
 import { sessionsFrom, type DayEvent } from './events'
 import type { Module } from './format'
@@ -155,7 +156,7 @@ export function findTasks(q: Query, x: Data): Found {
       }
       const m =
         real.get(keyOf(d.date, it.id)) ??
-        (it.startAt && it.doneAt && !it.early && !it.doneAbout && it.doneAt > it.startAt
+        (it.startAt && it.doneAt && !it.early && !unsureTimes(it) && !it.doneAbout && it.doneAt > it.startAt
           ? (it.doneAt - it.startAt) / 6e4
           : undefined)
       hits.push({

@@ -1,6 +1,7 @@
 // What is usual for this person, from their own days: when they wake up and go to bed, and how long things take
 // (core/learn.ts). It fills in what nobody said and never replaces what somebody typed. Below ENOUGH it only says that
 // it doesn't know yet. The days are read, nothing is saved.
+import { wokeGuess } from './honest'
 import { dayKey, readJSON } from './backend'
 import { ENOUGH, usualOf, type Learned } from './learn'
 import { shiftDate } from './history'
@@ -67,7 +68,7 @@ function known() {
   for (let i = 1; i <= BACK; i++) {
     const date = shiftDate(on, -i),
       d = readJSON<Day>(dayKey(date))
-    if (typeof d?.wokeAt === 'number') wake.push({ date, min: minutes(d.wokeAt) })
+    if (typeof d?.wokeAt === 'number' && !wokeGuess(d)) wake.push({ date, min: minutes(d.wokeAt) })
     if (typeof d?.bed === 'number') bed.push({ date, min: minutes(d.bed) })
   }
   return (cache = { on, at: Date.now(), wake, bed })

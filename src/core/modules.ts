@@ -4,7 +4,7 @@
 import type { Field, Module, RarityName, SizeName, Value } from './format'
 import type { CardTpl, Day, Item, Size } from './types'
 import { COFFEE_FIELDS, COFFEE_WORDS } from './coffee'
-import { DEF, EXTRAS, KIT } from './content'
+import { DEF, EXTRAS, KIT, OLD_NAMES } from './content'
 import { countDay, tally } from './counters'
 import { S } from './state'
 import { TEXTS } from './texts'
@@ -159,7 +159,10 @@ const LEGACY_EXTRA_NAMES: Record<string, string[]> = {
 }
 const EXTRA_NAMES = EXTRAS.filter(x => !x.k || LEGACY_EXTRA_NAMES[x.id || '']).map(x => ({
   id: x.id,
-  names: [x.t, ...(TEXTS[x.t] || []), ...(LEGACY_EXTRA_NAMES[x.id || ''] || [])],
+  names: [x.t, ...(LEGACY_EXTRA_NAMES[x.id || ''] || []), ...(OLD_NAMES[x.id || ''] || [])].flatMap(n => [
+    n,
+    ...(TEXTS[n] || []),
+  ]),
 }))
 const extraId = (name: string) => EXTRA_NAMES.find(x => x.names.includes(name))?.id
 
@@ -169,6 +172,10 @@ export function moduleIdOf(it: Item): string {
   if (it.k && it.k !== 'c') return it.k
   return extraId(it.t) || userModules().find(m => m.name === title(it))?.id || slug(title(it))
 }
+
+/** The built-in activity that had this name before. */
+export const oldNamed = (name: string) =>
+  Object.entries(OLD_NAMES).find(([, l]) => l.some(n => slug(n) === slug(name)))?.[0]
 
 /** The fields to show for a card: its module's, plus any values it has that no field describes. */
 export function fieldsFor(it: Item): Field[] {

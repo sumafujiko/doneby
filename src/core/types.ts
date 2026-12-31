@@ -1,5 +1,6 @@
 // Data shapes stored in localStorage / the Claude db. Field names never change (see docs/SPEC.md §5).
 import type { BreakKind } from './breaks'
+import type { Known, KnownBy } from './honest'
 import type { Lang } from './i18n'
 import type { Module, TaskType, TimeKind, Value } from './format'
 import type { SavedPlan, TreeGroup } from './plans'
@@ -109,6 +110,8 @@ export interface Item {
   linked?: Linked
   /** how long it took, as the person said it: minutes, 0 when they don't know. Never measured time (core/effort.ts) */
   reported?: number
+  /** where its times come from when they weren't measured: said, worked out, guessed or unknown (core/honest.ts) */
+  known?: Known
   /** added again after something here was deleted, UTC ms (core/deleted.ts) */
   since?: number
 }
@@ -165,6 +168,8 @@ export interface Day {
   startedAt?: number
   plannedEnd?: number
   wokeAt?: number
+  /** how that is known, while it is still this time (core/honest.ts) */
+  wokeBy?: [KnownBy, number]
   /** optional 24-hour plan start time (epoch ms today) for hypothetical/earlier Edit-mode planning */
   planStart?: number
   bed?: number

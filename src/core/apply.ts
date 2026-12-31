@@ -6,6 +6,16 @@ import { changeDay } from './applyChange'
 import { UNREAD, activityFor, settleNew } from './card'
 import { DEF } from './content'
 import { PLACE, WHO, cleanLinked, cleanRefs, setThing, splitName } from './details'
+import {
+  cleanKnown,
+  isGuess,
+  knownBy,
+  unsureTimes,
+  workOut,
+  type Fact,
+  type Known,
+  type Past,
+} from './honest'
 import { known as knownWords, refOf, whereOf, whoOf } from './useDetails'
 import { OPEN_MINUTES, cleanBlocks, roleOf } from './kind'
 import { usualOf } from './learn'
@@ -21,9 +31,11 @@ import {
   isBuiltinExtra,
   moduleIdOf,
   moduleTemplate,
+  oldNamed,
   sizeName,
   sizeOf,
   slug,
+  userModule,
 } from './modules'
 import { LIVE_DATE, mkFrom, setKind, title } from './plan'
 import { isRepCard, normalizeReps, totalMinutes } from './reps'
@@ -117,6 +129,11 @@ export function cleanItem(raw: unknown): Item | null {
   if ('orig' in it && !isObj(it.orig)) delete it.orig
   if ('reported' in it && !(typeof it.reported === 'number' && it.reported >= 0 && it.reported <= 1440))
     delete it.reported
+  if ('known' in it) {
+    const known = cleanKnown(it.known)
+    if (known) it.known = known
+    else delete it.known
+  }
   if ('counted' in it) {
     const ok = Object.entries(isObj(it.counted) ? it.counted : {}).filter(
       ([, v]) => isObj(v) && typeof v.n === 'number' && (v.values === undefined || isObj(v.values)),
@@ -162,6 +179,11 @@ export function cleanDay(raw: unknown): Day | null {
     )
     if (taps.length) d.taps = taps
     else delete d.taps
+  }
+  if ('wokeBy' in d) {
+    const by = cleanKnown({ s: d.wokeBy })
+    if (by) d.wokeBy = by.s
+    else delete d.wokeBy
   }
   for (const k of ['gap', 'startedAt', 'plannedEnd', 'wokeAt', 'planStart', 'bed'])
     if (k in d && typeof d[k] !== 'number') delete d[k]
@@ -218,7 +240,7 @@ const moduleOf = (id: string | undefined, src: Source) => {
 }
 const byName = (name: string, src: Source) => {
   const s = slug(name)
-  return (src.mods || []).concat(allModules()).find(m => slug(m.name) === s)
+  return (src.mods || []).concat(allModules()).find(m => slug(m.name) === s) || findModule(oldNamed(name))
 }
 /** The activity a task is: the one it names, or else one with exactly its name ("Shower"). */
 const modFor = (pi: PlanItem, src: Source) =>
@@ -329,7 +351,11 @@ const isFree = (pi: PlanItem, src: Source) =>
 export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item {
   const mod = modFor(pi, src)
   const name = pi.name || mod?.name || (pi.module ? pi.module.replace(/[-_]/g, ' ') : 'Activity')
-  const own = pi.minutes == null || src.version === 1 // a length without sets means one block (since version 2)
+  // sets are only what the plan says, or what somebody chose for an activity of their own; files of version 1 left the
+  // usual ones out
+  const own =
+    src.version === 1 ||
+    (pi.minutes == null && !!mod && !!(userModule(mod.id) || src.mods?.includes(mod)) && pi.status !== 'done')
   const reps = pi.reps ?? (own && pi.reps !== null ? mod?.reps : undefined) ?? 0
   const k = keyFor(mod, name)
   const tpl: CardTpl = {
@@ -390,7 +416,7 @@ export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item
           ? 'counter'
           : reps
             ? undefined
-            : mod?.type === 'sets'
+            : mod?.type === 'sets' || (mod?.reps && !mod.type)
               ? 'timer'
               : mod?.type),
     mod,
@@ -408,6 +434,14 @@ export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item
     const u = withUsual({ ...tpl, reps: it.reps, kind: it.kind })
     if (u.est) it.m = it.est = u.est
   }
+  // a length nobody gave is a guess, and says so
+  if (
+    !pi.app &&
+    src.version !== 1 &&
+    it.status === 'todo' &&
+    (pi.minutes == null || pi.guessed?.includes('minutes'))
+  )
+    if (it.kind !== 'fill' && !it.reps) it.known = { m: ['guess', it.m] }
   if (src.happened) setProgress(it, pi, src)
   return pi.app ? overlay(it, pi, src) : it
 }
@@ -463,7 +497,12 @@ export function itemToPlan(it: Item, date: string, full: boolean): PlanItem {
   const until = typeof it.until === 'number' && clockOn(it.until, date)
   if (until) p.until = until
   if (it.prioGuess) p.guessed = ['priority']
-  p.minutes = it.m
+  if (it.status === 'done' && !full && done && !isGuess(it, 'e') && it.startAt && !isGuess(it, 's')) {
+    const began = clockOn(it.startAt, date)
+    if (began) p.start = began
+  }
+  if (it.status !== 'done' || knownBy(it, 'm') !== 'unknown') p.minutes = it.m
+  if (knownBy(it, 'm') === 'guess') p.guessed = [...(p.guessed || []), 'minutes']
   if (type === 'sets') {
     p.reps = it.reps
     if (it.repsDone) p.setsDone = it.repsDone
@@ -634,7 +673,10 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
   if (pi.name && pi.name !== title(was)) it.t = pi.name
   if (has('icon')) it.ic = pi.icon || ''
   if (has('description')) it.d = pi.description || ''
-  if (pi.minutes) it.m = pi.minutes
+  if (pi.minutes) {
+    it.m = pi.minutes
+    if (pi.guessed?.includes('minutes')) it.known = { ...it.known, m: ['guess', it.m] }
+  }
   if (it.shrunk && (it.m !== was.m || it.t !== was.t)) {
     delete it.shrunk
     delete it.orig
@@ -772,11 +814,108 @@ function putInside(next: Day, plan: Plan, mine: (Item | undefined)[], changes: C
   })
 }
 
+const lost = (i: Item) => knownBy(i, 'e') === 'unknown'
+/**
+ * The times of what the plan says was done already: said, worked out from what was said, guessed or unknown
+ * (core/honest.ts). Never a default length. What was done on the day before is only something to count from.
+ */
+function settlePast(next: Day, plan: Plan, mine: (Item | undefined)[], was: Day, src: Source) {
+  const before = new Set(was.items.filter(i => i.status === 'done').map(i => i.id)),
+    told = plan.items.flatMap((pi, i) => {
+      const it = mine[i]
+      return it && it.status === 'done' && !before.has(it.id) && began(pi, src) && !it.parent
+        ? [{ pi, it }]
+        : []
+    })
+  if (!told.length) return
+  const now = src.date < LIVE_DATE ? atDate('23:59', src.date) : (src.now ?? Date.now()),
+    others = next.items.filter(i => i.status === 'done' && !i.parent && !told.some(t => t.it === i)),
+    all = [...others, ...told.map(t => t.it)]
+  const fact = (v: number | undefined, guess: boolean): Fact | undefined =>
+    v === undefined ? undefined : { v, by: guess ? 'guess' : 'told' }
+  const wake = plan.wake ? timeOn(plan.wake, src.date) : next.wokeAt,
+    wakeFact = fact(wake || undefined, !!plan.guessed?.includes('wake'))
+  const list: Past[] = [
+    ...others.map((i): Past => {
+      const end = i.early || lost(i) ? undefined : fact(i.doneAt, isGuess(i, 'e')),
+        start = fact(i.startAt ?? undefined, isGuess(i, 's'))
+      return { usual: i.m, fixed: true, ...(end ? { end } : {}), ...(start ? { start } : {}) }
+    }),
+    ...told.map(({ pi, it }, n): Past => {
+      const guess = (k: string) => !!pi.guessed?.includes(k),
+        mod = moduleIdOf(it),
+        // "until about 14:00" on a finished task is when it ended
+        ended = pi.doneAt ?? pi.until ?? undefined
+      let start = pi.start ? timeOn(pi.start, src.date) : undefined,
+        end = ended === 'now' ? now : ended ? timeOn(ended, src.date) : undefined
+      // finished after midnight, or (roughly) a little ahead of the clock
+      if (start && end && end < start) end += 864e5
+      if (end) end = Math.min(end, now)
+      if (start && start > now) start = undefined
+      const key = nameKey(pi.since || ''),
+        named = (x: Item) => nameKey(title(x)).replace(/^(?:the|my|a) /, ''),
+        since = !key
+          ? -1
+          : key === 'previous'
+            ? others.length + n - 1
+            : all.findIndex(
+                x => x !== it && (named(x) === key || named(x).includes(key) || key.includes(named(x))),
+              )
+      let from = fact(start, guess('start'))
+      if (!from && key === 'wake' && wakeFact)
+        from = { v: wakeFact.v, by: wakeFact.by === 'guess' ? 'guess' : 'worked' }
+      const len = pi.minutes ? (isRepCard(it) ? totalMinutes(it, it.rest ?? 5) : pi.minutes) : undefined,
+        upTo = fact(end, guess(pi.doneAt ? 'doneAt' : 'until')),
+        long = fact(len, guess('minutes'))
+      return {
+        usual: usualOf(mod)?.usual ?? findModule(mod)?.minutes ?? OPEN_MINUTES,
+        ...(from ? { start: from } : {}),
+        ...(upTo ? { end: upTo } : {}),
+        // a start and an end say how long it was
+        ...(long && !(from && upTo) ? { len: long } : {}),
+        ...(since >= 0 && since !== others.length + n ? { since } : {}),
+      }
+    }),
+  ]
+  // the first thing after getting up, unless something else was done before it
+  const past = workOut(list, others.length ? undefined : wakeFact).slice(others.length)
+  told.forEach(({ pi, it }, n) => {
+    const { start, end, len } = past[n],
+      known: Known = {}
+    delete it.startAt
+    delete it.early
+    delete it.reported
+    delete it.until
+    if (end) it.doneAt = Math.min(end.v, now)
+    else {
+      if (!pi.doneAbout) it.doneAt = now
+      it.early = true
+    }
+    known.e = [end ? end.by : 'unknown', it.doneAt!]
+    if (start && start.v < (end ? it.doneAt! : now)) known.s = [start.by, (it.startAt = start.v)]
+    if (!isRepCard(it)) {
+      if (len) it.m = Math.max(1, Math.min(1440, Math.round(len.v)))
+      known.m = [len ? len.by : 'unknown', it.m]
+    } else if (pi.minutes == null) known.m = ['unknown', it.m]
+    // a length without a start is what the person said
+    if (len && len.by !== 'guess' && !(start && end)) it.reported = Math.round(len.v)
+    it.known = known
+    finishKids(next, it)
+  })
+}
+/** What went on inside a finished task was done with it. */
+const finishKids = (day: Day, it: Item) => {
+  for (const k of day.items) if (k.parent === it.id && k.status === 'done' && k.early) k.doneAt = it.doneAt
+}
+
 /** Tasks the file says are already done go before the rest, in the order they were done. */
 function doneFirst(day: Day, plan: Plan, src: Source) {
   if (!plan.items.some(pi => began(pi, src))) return
   const done = day.items.filter(i => i.status === 'done')
-  done.sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0))
+  // one nobody knows the time of stays after the one before it
+  let last = -Infinity
+  const at = new Map(done.map(i => [i, (last = lost(i) ? last : i.doneAt || 0)]))
+  done.sort((a, b) => at.get(a)! - at.get(b)!)
   day.items = done.concat(day.items.filter(i => i.status !== 'done'))
 }
 
@@ -828,6 +967,7 @@ export function applyPlan(
       changes.push({ kind: 'new', item: it, guessed: pi.guessed, from: plan.items.indexOf(pi) })
     }
     putInside(next, plan, mine, changes)
+    settlePast(next, plan, mine, day, o)
     doneFirst(next, plan, o)
     reconcileGroups(next.items)
     return { day: next, changes }
@@ -888,6 +1028,7 @@ export function applyPlan(
         moved = prev(day).findIndex(i => i.id === c.item.id) !== prev(next).findIndex(i => i.id === c.item.id)
       if (c.kind === 'changed' && was >= 0 && same(day.items[was], c.item) && !moved) c.kind = 'same'
     }
+  settlePast(next, plan, mine, day, o)
   doneFirst(next, plan, o)
 
   function fullPlan() {
@@ -931,8 +1072,11 @@ export function applyPlan(
   else if (plan.blocks && !plan.change) next.blocks = cleanBlocks(plan.blocks)
   const keepTime = (t: number | undefined, clock: string) => !!t && clockOn(t, o.date) === clock
   if (plan.wake === null) delete next.wokeAt
-  else if (plan.wake && o.happened && !keepTime(next.wokeAt, plan.wake))
+  else if (plan.wake && o.happened && !keepTime(next.wokeAt, plan.wake)) {
     next.wokeAt = timeOn(plan.wake, o.date)
+    if (plan.guessed?.includes('wake')) next.wokeBy = ['guess', next.wokeAt]
+    else delete next.wokeBy
+  }
   if (!next.startedAt) {
     if (plan.start === null || o.startNow) delete next.planStart
     else if (plan.start && !keepTime(next.planStart, plan.start)) next.planStart = timeOn(plan.start, o.date)

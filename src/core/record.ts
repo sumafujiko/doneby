@@ -2,6 +2,7 @@
 // saved before, and every change of the timer with the timer before. So no button can forget to write its event.
 import { addEvent, eventsNow, sessionsFrom, type EventData, type NewEvent, type Session } from './events'
 import { cleanLinked, thingsOf } from './details'
+import { isGuess, unsureTimes } from './honest'
 import { counters, moduleIdOf } from './modules'
 import { title } from './plan'
 import { isRepCard, totalMinutes } from './reps'
@@ -119,7 +120,7 @@ export function dayEvents(was: Day | null, now: Day): NewEvent[] {
           about(date, 'finished', it, {
             planned: totalMinutes(it, restOf(it)),
             ...company(it),
-            ...(it.doneAt ? { doneAt: it.doneAt } : {}),
+            ...(it.doneAt && !isGuess(it, 'e') ? { doneAt: it.doneAt } : {}),
           }),
         )
       else if (it.status === 'dropped')
@@ -129,8 +130,18 @@ export function dayEvents(was: Day | null, now: Day): NewEvent[] {
     if (it.reported !== undefined && it.status === 'done' && !same(old?.reported, it.reported))
       out.push(about(date, 'reported', it, { minutes: it.reported || undefined }))
     // the times of a finished task were put right by hand, or a plan says when it was
-    const told = it.status === 'done' && !it.early && it.startAt && it.doneAt && it.doneAt > it.startAt
-    if (told && s0 === 'done' && (old!.startAt !== it.startAt || old!.doneAt !== it.doneAt))
+    const told =
+      it.status === 'done' &&
+      !it.early &&
+      !unsureTimes(it) &&
+      it.startAt &&
+      it.doneAt &&
+      it.doneAt > it.startAt
+    if (
+      told &&
+      s0 === 'done' &&
+      (old!.startAt !== it.startAt || old!.doneAt !== it.doneAt || unsureTimes(old!))
+    )
       out.push(about(date, 'corrected', it, { start: it.startAt!, end: it.doneAt, trust: 'sure' }))
     else if (told && s0 !== 'done' && source === 'import')
       out.push(about(date, 'corrected', it, { start: it.startAt!, end: it.doneAt, trust: 'unsure' }))

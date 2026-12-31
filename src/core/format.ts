@@ -117,6 +117,8 @@ export interface PlanItem {
   status?: 'todo' | 'done' | 'dropped'
   /** HH:MM, roughly when a done task was finished. `start` on a done task is then when it began. */
   doneAt?: string
+  /** a done task: it began right when that one ended (its name, or "previous"), or when I got up ("wake") */
+  since?: string
   /** done, but only the part of the day is known ("finished this morning") */
   doneAbout?: DayPart
   setsDone?: number
@@ -399,6 +401,7 @@ export const ITEM_KEYS = [
   'guessed',
   'status',
   'doneAt',
+  'since',
   'doneAbout',
   'setsDone',
   'count',
@@ -718,13 +721,18 @@ function checkItem(raw: unknown, n: number, notes: Note[]): PlanItem | null {
   const when = src.doneAt ?? (typeof src.status === 'string' && cleanClock(src.status) ? src.status : null)
   if (when != null && when !== true) {
     src.doneAt = when
-    r.clock('doneAt')
+    if (/^(?:just )?now$/i.test(String(when).trim())) out.doneAt = 'now'
+    else r.clock('doneAt')
   } else if (out.status === 'done' && to) out.doneAt = to
   if (out.doneAt && (when === src.status || out.status === undefined)) out.status = 'done'
+  r.text('since', 200)
   r.pick('doneAbout', DAY_PARTS)
   if (out.doneAbout && out.status === undefined) out.status = 'done'
   if (out.status !== 'done' || out.doneAt) delete out.doneAbout
-  if (out.status !== 'done') delete out.doneAt
+  if (out.status !== 'done') {
+    delete out.doneAt
+    delete out.since
+  }
   r.num('setsDone', 0, 20)
   r.num('count', 0, 1e9)
   if (isObj(src.app)) out.app = src.app

@@ -263,6 +263,49 @@ function piece(raw: string, done: boolean): Piece | null {
   m = DURING.exec(s) || DURING_JP.exec(s)
   if (m)
     return { set: { during: m[1].trim().replace(/^["“„«「『'](.*)["”“»」』']$/, '$1') }, field: 'during' }
+  // what nobody knows is simply not there
+  if (
+    /^(?:\?+\s*(?:min(?:utes?)?|h(?:ours?)?)?|(?:how long|length|time|start|end|since when|until when)\s*(?::\s*)?\?+|(?:length|time) (?:unknown|not known)|don['’]?t know how long)$/i.test(
+      s,
+    )
+  )
+    return { set: {} }
+  if (done) {
+    // it ended just now, or it began when something else ended
+    if (
+      /^(?:(?:up )?(?:until|till|til|to)|finished|ended|bis)\s+(?:just |right )?(?:now|jetzt)$/i.test(s) ||
+      s === '今まで'
+    )
+      return { set: { doneAt: 'now' }, field: 'doneAt' }
+    if (
+      /^(?:since|from|after|right after)\s+(?:i\s+)?(?:woke(?: up)?|waking(?: up)?|got up|getting up|wake[- ]?up)$/i.test(
+        s,
+      )
+    )
+      return { set: { since: 'wake' }, field: 'start' }
+    m =
+      /^(?:ever since|since|(?:right|straight|directly) after|seit|direkt nach)\s+(?:the |my |der |dem )?(.+)$/i.exec(
+        s,
+      )
+    if (m) {
+      const [who, ...more] = m[1].split(/\s*,\s*|\s+(?=(?:until|till|to)\s)/),
+        at = surelyClock(who),
+        then = more.length ? piece(more.join(' '), true) : null
+      return {
+        set: {
+          ...(at ? { start: at } : { since: /^(?:then|that|it|dann|dem)$/i.test(who) ? 'previous' : who }),
+          ...(then?.set.doneAt ? { doneAt: then.set.doneAt } : {}),
+        },
+        field: 'start',
+      }
+    }
+    m = /^(?:until|till|til|up to|bis)\s+(.+)$/i.exec(s)
+    if (m && surelyClock(m[1])) return { set: { doneAt: surelyClock(m[1])! }, field: 'doneAt' }
+    m = /^(?:began|started|begun)\s*(?:at|around|about)?\s+(.+)$/i.exec(s)
+    if (m && surelyClock(m[1])) return { set: { start: surelyClock(m[1])! }, field: 'start' }
+    m = /^(?:from |since )?(.+?)\s*(?:-|–|—|to|until|till)\s*(?:just |right )?now$/i.exec(s)
+    if (m && cardClock(m[1])) return { set: { start: cardClock(m[1])!, doneAt: 'now' }, field: 'start' }
+  }
   // until about 14:00
   m =
     /^(?:(?:goes |lasts |runs )?(?:until|till|til|up to|bis)|(?:ends?|finish(?:es)?|over)(?: at| by)?)\s+(.+)$/i.exec(
@@ -414,6 +457,10 @@ const ACTIVITIES: [string, RegExp][] = [
   ['read', /^(?:read(?:ing)?|lesen|読書)$/i],
   ['lunch', /^(?:lunch|mittagessen|昼食|昼ご(?:はん|飯)|ランチ)$/i],
   ['dinner', /^(?:dinner|supper|abendessen|夕食|夕飯|晩ご(?:はん|飯)|夜ご(?:はん|飯))$/i],
+  [
+    'meal',
+    /^(?:(?:have |get )?(?:something to )?eat(?:ing)?|(?:have |get )?(?:some )?food|meal|essen|食事|ご飯(?:を食べる)?)$/i,
+  ],
   ['cooking', /^(?:cook(?:ing)?(?: dinner| lunch)?|kochen|料理|自炊)$/i],
   ['run', /^(?:run(?:ning)?|go for a run|laufen|joggen|ランニング|ジョギング)$/i],
   ['gym', /^(?:gym|(?:go to the )gym|fitness(?:studio)?|ジム|筋トレ)$/i],
@@ -1110,7 +1157,9 @@ export function writeCard(p: Plan, names: (module: string) => string | undefined
     block = it.block
     const done = it.status === 'done',
       bits = [plain(nameOf(it)!)]
-    if (done) bits.push(it.doneAt ? 'finished ' + it.doneAt : it.doneAbout ? FINISHED[it.doneAbout] : 'done')
+    if (done && it.start && it.doneAt) bits.push(it.start + '-' + it.doneAt)
+    else if (done)
+      bits.push(it.doneAt ? 'finished ' + it.doneAt : it.doneAbout ? FINISHED[it.doneAbout] : 'done')
     if (it.status === 'dropped') bits.push('skipped')
     const host = it.during || (it.parent && nameOf(p.items.find(x => x.id === it.parent)))
     if (host) bits.push('during ' + plain(host))
@@ -1122,7 +1171,11 @@ export function writeCard(p: Plan, names: (module: string) => string | undefined
     if (it.reps) {
       bits.push(it.reps + ' x ' + (it.minutes || 25) + ' min')
       if (it.setsDone && !done) bits.push(it.setsDone + ' of ' + it.reps + ' done')
-    } else if (it.minutes && it.kind !== 'fill') bits.push(span(it.minutes))
+    } else if (it.minutes && it.kind !== 'fill' && !(done && it.start && it.doneAt)) {
+      const guess = it.guessed?.includes('minutes')
+      // open says already that nobody knows
+      if (!guess || it.kind !== 'open') bits.push(span(it.minutes) + (guess ? ' (guess)' : ''))
+    }
     if (it.goal) bits.push((it.count ? it.count + '/' : '') + it.goal + ' ' + (it.unit || 'items'))
     // the colour, where the line doesn't say it already
     const free = it.kind === 'fill' || p.blocks?.find(b => b.name === it.block)?.role === 'free'
