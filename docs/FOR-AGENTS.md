@@ -42,6 +42,11 @@ printed in SCHEMA.md. In short:
 - **A small change is a short card:** `doneby change`, then only `New:`, `Changed:` and `Removed:` lines. Everything it
   doesn't mention stays, and what is finished is never lost. For a big change, give a whole plan card. Either way, keep
   the names: tasks are matched by name.
+- **Adding one thing is one line:** `New: Reading · 60 min · first`. Don't repeat or move the rest.
+- **A bundle** is a task with something `during` it: the outer one owns the time, one level only.
+- **Something of their own to keep** (an activity, a bundle, a tracker such as mood) is a few lines that begin with
+  `doneby share`; SCHEMA.md has them. *Paste my plan* finds those too and shows a preview for the library. Never put
+  names of people or places in it.
 - Leave out waking up, bedtime and breaks as tasks.
 
 If you write files for the user (a script, a coding agent), JSON works too and is exact: `kind`, `blocks`, `guessed`

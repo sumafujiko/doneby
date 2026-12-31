@@ -1,6 +1,8 @@
 // The text doneby hands to an AI: it turns a ramble about a day into a plan card (core/card.ts) in the first answer, or
-// what is different into a short change card (core/changeCard.ts). It works alone, without anything about the user. Pure:
-// the caller passes what it knows. PLAN_RULES is also printed in SCHEMA.md so it can be copied from there
+// what is different into a short change card (core/changeCard.ts), and what somebody wants to keep into a few lines for the
+// library (core/share.ts). It works alone, without anything about the user. Pure:
+// the caller passes what it knows. The skill (scripts/make-skill.mjs) is made of PLAN_RULES too, so the
+// two can't drift apart. PLAN_RULES is also printed in SCHEMA.md so it can be copied from there
 // (tests/format.test.ts keeps the two the same).
 import type { Module, Plan } from './format'
 import { plain, writeCard } from './card.ts'
@@ -51,7 +53,7 @@ Rules for the card
   "at 14:00" only for things that must start then;
   "around 19:00" when I said roughly when;
   "until about 14:00" when I said how long it goes on.
-- "during Walk" for something I do at the same time as another task on the card. It is a line of its own.
+- "during Walk" for something I do at the same time as another task on the card. It is a line of its own. That makes a bundle: Walk is the outer one and owns the time, and what is inside adds none. One level only: nothing goes inside something that is inside.
 - Who comes along, where it is, and a coffee or another drink are details of the task, never a part of its name and never a task of their own: "I'll walk, get a coffee, with Sam" is one line, "Walk · open · with Sam · coffee". Several people: "with Sam, Kim". A place: "place: Old Park". Two coffees: "2 x coffee"; what kind and where: "coffee: Latte, at Old Mill". Leave out what I didn't say. If getting the coffee is all I do, it is a task called Coffee.
 - How much it matters comes next, in one of these words. doneby gives each its colour:
   "main thing" (gold): what I call the main or the big thing today. One task, two at most.
@@ -73,6 +75,8 @@ New: Pharmacy · 15 min · after Walk
 Changed: Dentist · at 17:00
 Removed: Laundry
 \`\`\`
+- If I only add one thing, that is one "New:" line and nothing else. Never repeat, move or shorten the rest: doneby moves it along, and fixed times stay. "Reading for an hour now" is "New: Reading · 60 min · first".
+- Something that goes on during a task that is there already: "New: Podcast · during Walk".
 - Start each line with "New:", "Changed:" or "Removed:". Call the task exactly what my card calls it.
 - After a changed task, write only what is different, in the same words as on a plan card. "no fixed time" takes its time away, "no coffee" takes the coffee off. "with Kim" names everyone who comes along now, "with nobody" means I go alone.
 - Say where a task goes with "after Walk", "before Cooking", "first" or "last", if it matters.
@@ -80,27 +84,8 @@ Removed: Laundry
 - A big change, when most of the day is different: a whole new plan card. Keep my names, and what is finished with its ticks and times.
 - Never remove or change something I've finished.`
 
-export const PLAN_RULES = `Help me plan my day for doneby, a planner that tells me when I'll be done.
-I'll ramble about my day at the end. Turn it into a plan card I can copy.
-${PLAIN}
-
-How we do it
-1. Give me the plan card in your first answer, in one code block, so that it gets a Copy button. Don't show me a list first and don't ask me to say yes.
-2. Ask first only if the answer would really change the day and you can't make a sensible guess: then one or two short questions, once. If I don't answer them, give me the card anyway.
-3. Never ask how long something like a shower, a meal, cooking, a walk or cleaning takes. Those are open: they take what they take, and doneby learns my usual time.
-4. Below the card write only these two lines, in my language:
-Tap Copy on the card, open doneby (${APP_URL}), then tap Paste my plan.
-If something is wrong or changes, just tell me.
-5. When I tell you what to change, answer with a card right away too: a short change card for a small change, a whole plan card for a big one.
-
-${KEEP}
-
-${CARD}
-
-${CHANGE}`
-
 /** Making something of one's own for the library (core/share.ts reads it). */
-const MAKE = `When I want something of my own in doneby
+const MAKE = `When I ask for something of my own in doneby, to use again and again
 - An activity is something I do, like Planks. A bundle is an activity with things inside it, like a walk with a podcast. A tracker is a value I log, like weight or mood.
 - Choose the one that fits what I describe and answer with it right away, in one code block. One thing per block of lines. It looks like one of these:
 \`\`\`
@@ -131,7 +116,29 @@ how often: once a day
 - Activity: "size" is small, medium, big or anchor. "sets: 3" only for sets, "count to: 50 cards" only for counting. "time: open" when it takes as long as it takes. "what counts" is "the time" or "a tick". "link: Name = https://..." only for a link I gave you. Leave out every line you don't need.
 - Bundle: one level only. Nothing in "inside" adds time.
 - Tracker: "kind" is number, count or "yes or no". "how often" is "once a day" or "many times a day".
-- Never put names of people or places in it, or anything private I told you.`
+- Never put names of people or places in it, or anything private I told you.
+- Below it write only this line, in my language: Tap Copy on it, open doneby (${APP_URL}), then tap Paste my plan. It goes into my library.`
+
+export const PLAN_RULES = `Help me plan my day for doneby, a planner that tells me when I'll be done.
+I'll ramble about my day at the end. Turn it into a plan card I can copy.
+${PLAIN}
+
+How we do it
+1. Give me the plan card in your first answer, in one code block, so that it gets a Copy button. Don't show me a list first and don't ask me to say yes.
+2. Ask first only if the answer would really change the day and you can't make a sensible guess: then one or two short questions, once. If I don't answer them, give me the card anyway.
+3. Never ask how long something like a shower, a meal, cooking, a walk or cleaning takes. Those are open: they take what they take, and doneby learns my usual time.
+4. Below the card write only these two lines, in my language:
+Tap Copy on the card, open doneby (${APP_URL}), then tap Paste my plan.
+If something is wrong or changes, just tell me.
+5. When I tell you what to change, answer with a card right away too: a short change card for a small change, a whole plan card for a big one.
+
+${KEEP}
+
+${CARD}
+
+${CHANGE}
+
+${MAKE}`
 
 /** The prompt for making an activity, a bundle or a tracker with an AI. It ends where the person starts typing. */
 export const MAKE_START = 'Help me make something of my own for doneby'
@@ -140,8 +147,6 @@ export const makePrompt = (words = '') => `${MAKE_START}, a planner that tells m
 ${PLAIN}
 
 Answer in your first message. Ask one short question first only if you can't tell what I mean.
-Below it write only this line, in my language:
-Tap Copy on it, open doneby (${APP_URL}), then paste it in the library.
 
 ${MAKE}
 
@@ -166,7 +171,9 @@ ${CHANGE}
 
 ${KEEP}
 
-${CARD}`
+${CARD}
+
+${MAKE}`
 
 export interface PromptInfo {
   /** e.g. "Monday 2026-12-28" */
@@ -184,6 +191,8 @@ export interface PromptInfo {
   usual?: { name: string; minutes: number }[]
   /** the tags I saved, per activity, newest first */
   tags?: { name: string; tags: string[] }[]
+  /** saved bundles: the name, the outer activity and what is inside. No people, no places. */
+  bundles?: { name: string; outer: string; inside: string[]; minutes: number }[]
   /** what I skipped lately, most often first */
   skipped?: string[]
   /** what is being done right now */
@@ -211,10 +220,37 @@ const tagLines = (tags: PromptInfo['tags']) =>
       tags.map(t => '- ' + t.name + ': ' + t.tags.map(x => '"' + plain(x) + '"').join(', ')).join('\n')
     : ''
 
+const bundleLines = (list: PromptInfo['bundles']) =>
+  list?.length
+    ? '\n\nMy saved bundles. When I say the name of one, write its outer activity and what is inside it.\n' +
+      list
+        .map(
+          b =>
+            '- ' +
+            plain(b.name) +
+            ': ' +
+            plain(b.outer) +
+            ' · ' +
+            b.minutes +
+            ' min, with ' +
+            b.inside.map(plain).join(', '),
+        )
+        .join('\n')
+    : ''
+
 /** Where the person's own words start, at the end of each prompt. What is pasted back up to here is no answer. */
 export const OWN_WORDS = ['My day, in my own words:', 'What changes, in my own words:'] as const
 /** How each prompt begins. */
 export const STARTS = ['Help me plan my day for doneby', 'Help me change my day in doneby'] as const
+/**
+ * The answer in what was copied. Somebody may copy a whole chat, or the prompt by mistake: its own examples are no
+ * answer. `prompt`: one of doneby's texts was in it.
+ */
+export function answerIn(text: string): { text: string; prompt: boolean } {
+  if (![...STARTS, MAKE_START].some(s => text.includes(s))) return { text, prompt: false }
+  const at = Math.max(...[...OWN_WORDS, MAKE_WORDS].map(w => text.lastIndexOf(w)))
+  return { text: at < 0 ? '' : text.slice(at), prompt: true }
+}
 
 /** When nothing is written at the end, the AI asks instead of making something up. */
 const IF_EMPTY = [
@@ -252,6 +288,7 @@ export function changePrompt(p: PromptInfo & { plan: Plan; done?: string }) {
   return (
     CHANGE_RULES +
     tagLines(p.tags) +
+    bundleLines(p.bundles) +
     (about.length ? '\n\n' + about.join(' ') : '') +
     '\n\nMy card now\n```\n' +
     writeCard(p.plan, id => p.modules.find(m => m.id === id)?.name) +
@@ -285,6 +322,7 @@ export function planningPrompt(p: PromptInfo) {
         p.usual.map(u => '- ' + u.name + ': ' + u.minutes + ' min').join('\n')
       : '') +
     tagLines(p.tags) +
+    bundleLines(p.bundles) +
     (p.skipped?.length
       ? '\n\nI skipped these lately, so make them optional unless I say otherwise: ' +
         p.skipped.join(', ') +

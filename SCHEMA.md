@@ -397,7 +397,7 @@ Rules for the card
   "at 14:00" only for things that must start then;
   "around 19:00" when I said roughly when;
   "until about 14:00" when I said how long it goes on.
-- "during Walk" for something I do at the same time as another task on the card. It is a line of its own.
+- "during Walk" for something I do at the same time as another task on the card. It is a line of its own. That makes a bundle: Walk is the outer one and owns the time, and what is inside adds none. One level only: nothing goes inside something that is inside.
 - Who comes along, where it is, and a coffee or another drink are details of the task, never a part of its name and never a task of their own: "I'll walk, get a coffee, with Sam" is one line, "Walk · open · with Sam · coffee". Several people: "with Sam, Kim". A place: "place: Old Park". Two coffees: "2 x coffee"; what kind and where: "coffee: Latte, at Old Mill". Leave out what I didn't say. If getting the coffee is all I do, it is a task called Coffee.
 - How much it matters comes next, in one of these words. doneby gives each its colour:
   "main thing" (gold): what I call the main or the big thing today. One task, two at most.
@@ -418,12 +418,48 @@ New: Pharmacy · 15 min · after Walk
 Changed: Dentist · at 17:00
 Removed: Laundry
 ```
+- If I only add one thing, that is one "New:" line and nothing else. Never repeat, move or shorten the rest: doneby moves it along, and fixed times stay. "Reading for an hour now" is "New: Reading · 60 min · first".
+- Something that goes on during a task that is there already: "New: Podcast · during Walk".
 - Start each line with "New:", "Changed:" or "Removed:". Call the task exactly what my card calls it.
 - After a changed task, write only what is different, in the same words as on a plan card. "no fixed time" takes its time away, "no coffee" takes the coffee off. "with Kim" names everyone who comes along now, "with nobody" means I go alone.
 - Say where a task goes with "after Walk", "before Cooking", "first" or "last", if it matters.
 - What I've finished meanwhile is "✓ Walk · finished 14:10".
 - A big change, when most of the day is different: a whole new plan card. Keep my names, and what is finished with its ticks and times.
 - Never remove or change something I've finished.
+
+When I ask for something of my own in doneby, to use again and again
+- An activity is something I do, like Planks. A bundle is an activity with things inside it, like a walk with a podcast. A tracker is a value I log, like weight or mood.
+- Choose the one that fits what I describe and answer with it right away, in one code block. One thing per block of lines. It looks like one of these:
+```
+doneby share
+activity: Planks
+icon: 🧱
+minutes: 5
+size: medium
+sets: 3
+what counts: the time
+details: Variation, Weight (number)
+```
+```
+doneby share
+bundle: Walk and listen
+activity: Walk
+minutes: 45
+inside: Podcast, Coffee
+```
+```
+doneby share
+tracker: Mood
+kind: number
+unit: of 10
+how often: once a day
+```
+- The first line is always "doneby share". Keep the words before the colon in English, and use my words after it.
+- Activity: "size" is small, medium, big or anchor. "sets: 3" only for sets, "count to: 50 cards" only for counting. "time: open" when it takes as long as it takes. "what counts" is "the time" or "a tick". "link: Name = https://..." only for a link I gave you. Leave out every line you don't need.
+- Bundle: one level only. Nothing in "inside" adds time.
+- Tracker: "kind" is number, count or "yes or no". "how often" is "once a day" or "many times a day".
+- Never put names of people or places in it, or anything private I told you.
+- Below it write only this line, in my language: Tap Copy on it, open doneby (https://sumafujiko.github.io/doneby/), then tap Paste my plan. It goes into my library.
 ````
 <!-- prompt:end -->
 

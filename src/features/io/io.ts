@@ -30,7 +30,7 @@ import { known as words } from '../../core/useDetails'
 import { UNREAD, UNSURE, looksLikeCard, readCard } from '../../core/card'
 import { learned } from '../../core/learn'
 import { firstThings, handoverFor, type FirstThing, type Handover } from '../../core/handover'
-import { GUIDE_URL, OWN_WORDS, STARTS, changePrompt, planningPrompt } from '../../core/prompt'
+import { GUIDE_URL, answerIn, changePrompt, planningPrompt } from '../../core/prompt'
 import { readText } from '../../core/repair'
 import { sizeName, fieldsFor } from '../../core/modules'
 import {
@@ -58,7 +58,7 @@ import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { buttonSays } from '../sheets/tile'
 import { bedTimeFor } from '../../core/usual'
 import { askedFor, askedInEdit, forgetTalk, openTalk } from './talk'
-import { looksShared } from '../../core/share'
+import { insideNames, looksShared, withoutNames } from '../../core/share'
 import { openPaste } from '../library/library'
 import { rarityDef } from '../../core/themes'
 import { leafRarity } from '../themes/rarity'
@@ -157,6 +157,7 @@ export function promptText(target: Target = promptTarget()) {
     usual: usualTimes(),
     tags: tagsForAI(),
     skipped: skippedLately(),
+    bundles: bundlesForAI(),
     doing: date === LIVE_DATE ? doingNow() : '',
     first: handover() === 'fresh',
   })
@@ -209,6 +210,7 @@ export function changeText() {
     done: Object.keys(o.starts).length ? hm(o.done) : '',
     modules: planningModules(),
     tags: tagsForAI(),
+    bundles: bundlesForAI(),
     plan,
   })
 }
@@ -224,6 +226,21 @@ function usualTimes() {
     return { name: (name.get(id) || id) + (set ? ' (one set)' : ''), minutes: l.usual }
   })
 }
+/** My saved bundles, without who comes along or where: names of people are never sent by themselves. */
+const bundlesForAI = () =>
+  (S.set.groups || [])
+    .filter(g => g.bundle && g.items.length)
+    .slice(0, 15)
+    .map(g => {
+      const { with: _w, place: _p, ...t } = g.items[0]
+      return {
+        name: withoutNames(g.name) || t.t,
+        outer: withoutNames(t.t),
+        minutes: t.m,
+        inside: insideNames(t).map(withoutNames).filter(Boolean),
+      }
+    })
+    .filter(b => b.outer && b.inside.length)
 /** What was skipped in the last two weeks, most often first. */
 function skippedLately() {
   const n = new Map<string, number>()
@@ -294,7 +311,7 @@ export async function pastePlan(clip = readClip()) {
 export function openImport(text?: string, why?: 'refused' | 'empty') {
   if (text && busy()) return whenFree(text)
   // something for the library was pasted where a plan goes
-  if (text && looksShared(text)) return void openPaste(text)
+  if (text && looksShared(answerIn(text).text)) return void openPaste(text)
   if (text) typed = text
   // it was asked for in Edit, and doneby was opened again since: back to where its answer goes
   if (text && askedInEdit() && S.screen !== 'edit') {
@@ -370,14 +387,13 @@ function check(text: string) {
   $('iOut').innerHTML = ''
   actions([])
   if (!text.trim()) return
-  if (looksShared(text)) {
+  if (looksShared(answerIn(text).text)) {
     typed = ''
     return void openPaste(text)
   }
   // a whole chat was copied: what comes after the instructions is the answer
-  const own = Math.max(...OWN_WORDS.map(w => text.lastIndexOf(w))),
-    mine = STARTS.some(s => text.includes(s))
-  if (mine) text = own < 0 ? '' : text.slice(own)
+  const { text: said, prompt: mine } = answerIn(text)
+  text = said
   const read = readText(text)
   let cardNotes: Note[] = []
   let r = checkFile(read.value)

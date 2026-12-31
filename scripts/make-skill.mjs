@@ -19,13 +19,13 @@ export function skillVersionOf(rules) {
 export function buildSkillMarkdown(rules, version) {
   return `---
 name: doneby-planner
-description: Turn a messy or loose description of a day into a doneby daily plan card, in the first answer. Use whenever the user says "plan my day", "plan today", "plan tomorrow", "help me plan my day", "make a doneby plan", "update my plan", or asks what time they will be done today.
+description: Turn a messy or loose description of a day into a doneby daily plan card, in the first answer; add one thing to a plan with a short change card; or make an activity, a bundle or a tracker for doneby. Use whenever the user says "plan my day", "plan today", "plan tomorrow", "help me plan my day", "make a doneby plan", "update my plan", "add this to my day", "make a tracker for doneby", "make a doneby activity" or "make a doneby bundle", or asks what time they will be done today.
 version: ${version}
 ---
 
 # doneby planner (v${version})
 
-When the user says **"plan my day"** (or describes what they want to do today or tomorrow), follow the rules below and give them the doneby plan card in your first answer.
+When the user says **"plan my day"** (or describes what they want to do today or tomorrow), follow the rules below and give them the doneby plan card in your first answer. When they only add or change something, give them the short change card. When they want an activity, a bundle or a tracker of their own, give them the "doneby share" lines.
 
 ${rules}
 
@@ -34,7 +34,7 @@ One more line on every plan card: at the very bottom, inside the code block, wri
 }
 
 export function buildCopyPasteText(rules, version) {
-  return `When I say "plan my day" (or "plan today", "plan tomorrow", "update my plan"), follow these instructions to build a doneby plan for me.
+  return `When I say "plan my day" (or "plan today", "plan tomorrow", "update my plan"), follow these instructions to build a doneby plan for me. When I only add or change something, use the short change card. When I ask for a doneby activity, bundle or tracker of my own, use the "doneby share" lines.
 
 ${rules}
 

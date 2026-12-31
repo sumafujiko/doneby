@@ -94,15 +94,17 @@ export function shareActivity(m: Module): string {
 /** A built-in activity goes by its id, so it is the same one in every language. */
 const called = (id: string | undefined, name: string) =>
   id && builtinModules().some(b => b.id === id && b.name === name) ? id : withoutNames(one(name))
+/** What is inside a bundle, by name: what goes on meanwhile, and what counts itself. No people, no places. */
+export const insideNames = (t: CardTpl | undefined, name = (_id: string | undefined, n: string) => n) => [
+  ...(t?.inside || []).map(k => name(k.k, k.t)),
+  ...Object.entries(t?.linked || {}).flatMap(([id, x]) => {
+    const m = counterOf(id)
+    return m ? [(x.n > 1 ? x.n + ' x ' : '') + name(id, m.name)] : []
+  }),
+]
 export function shareBundle(g: TreeGroup): string {
   const t = g.items[0],
-    inside = [
-      ...(t?.inside || []).map(k => called(k.k, k.t)),
-      ...Object.entries(t?.linked || {}).map(([id, x]) => {
-        const m = counterOf(id)
-        return m ? (x.n > 1 ? x.n + ' x ' : '') + called(id, m.name) : ''
-      }),
-    ].filter(Boolean)
+    inside = insideNames(t, called).filter(Boolean)
   return [
     HEAD,
     'bundle: ' + (withoutNames(one(g.name)) || 'Bundle'),

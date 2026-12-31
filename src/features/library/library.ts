@@ -5,7 +5,7 @@ import type { Module } from '../../core/format'
 import { groupActivities } from '../../core/library'
 import { allModules, builtinModules, userModule, userModules } from '../../core/modules'
 import { removeById, upsertById, type TreeGroup } from '../../core/plans'
-import { MAKE_START, MAKE_WORDS, makePrompt } from '../../core/prompt'
+import { answerIn, makePrompt } from '../../core/prompt'
 import {
   HEAD,
   keepShared,
@@ -405,7 +405,7 @@ export async function openPaste(text?: string) {
   let given = text ?? ''
   if (text === undefined) {
     const clip = await readClip()
-    if (clip && looksShared(clip)) given = clip
+    if (clip && looksShared(answerIn(clip).text)) given = clip
   }
   box.classList.remove('obBox', 'iWide')
   box.innerHTML =
@@ -426,14 +426,12 @@ export async function openPaste(text?: string) {
   let things: Shared[] = []
   const ta = $('paT') as unknown as HTMLTextAreaElement,
     show = () => {
-      let t = ta.value
       // the instructions were copied back, maybe with the answer after them
-      const own = t.includes(MAKE_START)
-      if (own) t = t.slice(Math.max(0, t.lastIndexOf(MAKE_WORDS)))
-      const r = readShared(t)
+      const { text: t, prompt: own } = answerIn(ta.value),
+        r = readShared(t)
       things = r.things
       $('paS').disabled = !things.length
-      $('paO').innerHTML = !t.trim()
+      $('paO').innerHTML = !ta.value.trim()
         ? ''
         : things.length
           ? '<ul class="lbList">' +
