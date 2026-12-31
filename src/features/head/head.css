@@ -595,14 +595,15 @@
     color: var(--mut);
   }
 
-  /* Stats: how far to the next level, as a thin line under the icon */
+  /* the level: how far to the next one, as a thin line along the bottom of the profile button */
   .xpHudTrack {
     position: absolute;
     left: 7px;
     right: 7px;
-    bottom: 5px;
+    bottom: 4px;
     height: 2px;
     background: var(--line);
+    pointer-events: none;
   }
   .xpHudTrack i {
     display: block;
@@ -611,8 +612,50 @@
     background: var(--acc);
     transition: width 0.45s var(--soft);
   }
-  .xpHud.bump {
+  #menuBtn.bump {
     animation: xpHudBump 0.45s steps(3, end);
+  }
+  /* the two buttons at the top right: big, square, easy for a thumb */
+  .top .tr > .more {
+    min-width: 48px;
+    min-height: 48px;
+    color: var(--ink);
+  }
+  .top .tr > .more > svg {
+    width: 20px;
+    height: 20px;
+  }
+  .top .tr > .more:hover > svg {
+    transform: none;
+  }
+  .top .hdColl {
+    grid-auto-flow: column;
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .top .hdColl .hdName {
+    font:
+      700 13px/1 'Space Grotesk',
+      sans-serif;
+  }
+  #menuBtn #acctFace.avFill,
+  #menuBtn #acctFace:has(img) {
+    width: 30px;
+    height: 30px;
+    margin: -6px;
+  }
+  /* on a phone the label goes; the chest stays the same size */
+  @media (max-width: 719px) {
+    .top .hdColl .hdName {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .top .hdColl {
+      padding: 0 8px;
+    }
   }
   @keyframes xpHudBump {
     0% {
