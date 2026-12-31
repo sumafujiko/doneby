@@ -128,52 +128,46 @@ export const AVATARS: readonly AvatarDef[] = [
   },
   {
     id: 'lk-stitch',
-    name: 'Running Stitch',
+    name: 'Notebook',
     unlockLevel: 7,
-    bg: '#1b2658',
-    // a persimmon flower in white thread
+    bg: '#f7f2e6',
+    // cream ruled A4 page, red margin line, and a blue ink star doodle
     art:
-      r(6, 1, 4, 1, '#f1e9d6') +
-      r(6, 14, 4, 1, '#f1e9d6') +
-      r(1, 6, 1, 4, '#f1e9d6') +
-      r(14, 6, 1, 4, '#f1e9d6') +
-      r(4, 3, 1, 3, '#f1e9d6') +
-      r(11, 3, 1, 3, '#f1e9d6') +
-      r(4, 10, 1, 3, '#f1e9d6') +
-      r(11, 10, 1, 3, '#f1e9d6') +
-      r(3, 4, 3, 1, '#f1e9d6') +
-      r(10, 4, 3, 1, '#f1e9d6') +
-      r(3, 11, 3, 1, '#f1e9d6') +
-      r(10, 11, 3, 1, '#f1e9d6') +
-      r(7, 4, 2, 1, '#ef8a74') +
-      r(7, 11, 2, 1, '#ef8a74') +
-      r(4, 7, 1, 2, '#ef8a74') +
-      r(11, 7, 1, 2, '#ef8a74') +
-      r(7, 7, 2, 2, '#f1e9d6'),
+      r(0, 3, 16, 1, '#c8d6eb') +
+      r(0, 7, 16, 1, '#c8d6eb') +
+      r(0, 11, 16, 1, '#c8d6eb') +
+      r(4, 0, 1, 16, '#d97676') +
+      r(1, 3, 2, 2, '#d9d0bd') +
+      r(1, 11, 2, 2, '#d9d0bd') +
+      r(9, 4, 2, 1, '#1945a8') +
+      r(9, 9, 2, 1, '#1945a8') +
+      r(7, 6, 1, 2, '#1945a8') +
+      r(12, 6, 1, 2, '#1945a8') +
+      r(8, 5, 4, 4, '#1945a8') +
+      r(9, 6, 2, 2, '#f7f2e6') +
+      r(7, 12, 6, 1, '#1945a8') +
+      r(6, 11, 1, 1, '#1945a8') +
+      r(13, 11, 1, 1, '#1945a8'),
   },
   {
     id: 'lk-draft',
-    name: 'Blueprint',
+    name: 'Tree Shade',
     unlockLevel: 12,
-    bg: '#0b3a6e',
-    // a pair of compasses drawing an arc
+    bg: '#0e2436',
+    // sunlit/moonlit tree standing to one side with a crescent star in open sky
     art:
-      r(0, 4, 16, 1, '#17508c') +
-      r(0, 9, 16, 1, '#17508c') +
-      r(4, 0, 1, 16, '#17508c') +
-      r(10, 0, 1, 16, '#17508c') +
-      r(7, 1, 2, 3, '#ffb65c') +
-      r(6, 4, 1, 3, '#eaf4ff') +
-      r(9, 4, 1, 3, '#eaf4ff') +
-      r(5, 7, 1, 3, '#eaf4ff') +
-      r(10, 7, 1, 3, '#eaf4ff') +
-      r(4, 10, 1, 3, '#eaf4ff') +
-      r(11, 10, 1, 3, '#eaf4ff') +
-      r(6, 8, 4, 1, '#eaf4ff') +
-      r(12, 13, 2, 1, '#ffb65c') +
-      r(9, 14, 4, 1, '#ffb65c') +
-      r(5, 14, 2, 1, '#6fb0ec') +
-      r(3, 13, 1, 1, '#6fb0ec'),
+      r(3, 2, 2, 1, '#f4e8b0') +
+      r(2, 3, 1, 2, '#f4e8b0') +
+      r(3, 5, 2, 1, '#f4e8b0') +
+      r(1, 9, 1, 1, '#d8ecff') +
+      r(5, 8, 1, 1, '#7be098') +
+      r(9, 2, 5, 2, '#4ba363') +
+      r(7, 4, 8, 3, '#3b8a52') +
+      r(8, 3, 4, 1, '#7be098') +
+      r(7, 7, 7, 2, '#2d6e42') +
+      r(10, 9, 2, 5, '#6b4f3a') +
+      r(9, 13, 4, 1, '#6b4f3a') +
+      r(0, 14, 16, 2, '#234a36'),
   },
   {
     id: 'lk-rain',
@@ -205,18 +199,23 @@ export const AVATARS: readonly AvatarDef[] = [
     id: 'lk-dawn',
     name: 'First Light',
     unlockLevel: 30,
-    bg: '#3a1420',
-    // half a sun behind its slats
+    bg: '#381326',
+    // glistening big low sun over warm pink-gold horizon
     art:
-      r(6, 2, 4, 1, '#ffb37a') +
-      r(4, 3, 8, 1, '#ffb37a') +
-      r(3, 4, 10, 2, '#ff9a5c') +
-      r(2, 6, 12, 1, '#ff8a4c') +
-      r(2, 8, 12, 1, '#f36f43') +
-      r(2, 10, 12, 1, '#dd5a3a') +
-      r(0, 12, 16, 1, '#8a2f3a') +
-      r(0, 13, 16, 3, '#1a0c12') +
-      r(4, 14, 8, 1, '#8a2f3a'),
+      r(0, 0, 16, 3, '#4c1a36') +
+      r(0, 3, 16, 3, '#6e2342') +
+      r(0, 6, 16, 3, '#9a344c') +
+      r(0, 9, 16, 3, '#cf5258') +
+      r(5, 3, 6, 1, '#ffe484') +
+      r(4, 4, 8, 2, '#ffc95c') +
+      r(3, 6, 10, 2, '#ff9c42') +
+      r(3, 8, 10, 2, '#ff7744') +
+      r(4, 10, 8, 2, '#f45b69') +
+      r(7, 4, 2, 1, '#fff6cc') +
+      r(0, 12, 16, 1, '#ffb65c') +
+      r(0, 13, 16, 3, '#23101c') +
+      r(5, 13, 6, 1, '#ff9a4c') +
+      r(6, 15, 4, 1, '#c95462'),
   },
 
   // ---- Progression unlocks ----

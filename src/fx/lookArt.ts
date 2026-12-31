@@ -205,171 +205,652 @@ function contourBanner(s: Scene, clear: (x: number) => number) {
     }
 }
 
-/* ----- Running Stitch: one-stitch sashiko. Each thread is up on every other step; where it starts makes the figure ----- */
-const FIGURE = [0, 1, 1, 0, 1, 0, 0, 1, 0, 1]
-const figure = (n: number) => FIGURE[n % FIGURE.length]
-function stitches(s: Scene, cell: number, th: number, alpha: (x: number, y: number) => number, col: string) {
-  const { ctx, W, H } = s,
-    gap = Math.max(th, Math.round(cell * 0.2))
+/* ----- Notebook (id: stitch): A4 ruled page, red margin, and quiet pixel pen doodles that draw and fade ----- */
+const DOODLES: readonly (readonly [number, number][])[] = [
+  // steaming coffee cup
+  [
+    [1, 4],
+    [1, 5],
+    [1, 6],
+    [1, 7],
+    [1, 8],
+    [2, 9],
+    [3, 9],
+    [4, 9],
+    [5, 9],
+    [6, 8],
+    [6, 7],
+    [6, 6],
+    [6, 5],
+    [6, 4],
+    [5, 4],
+    [4, 4],
+    [3, 4],
+    [2, 4],
+    [7, 5],
+    [8, 5],
+    [8, 6],
+    [8, 7],
+    [7, 7],
+    [3, 2],
+    [3, 1],
+    [5, 2],
+    [5, 0],
+  ],
+  // 4-point sparkle star
+  [
+    [4, 0],
+    [4, 1],
+    [4, 2],
+    [3, 3],
+    [2, 4],
+    [1, 4],
+    [0, 4],
+    [1, 4],
+    [2, 4],
+    [3, 5],
+    [4, 6],
+    [4, 7],
+    [4, 8],
+    [4, 7],
+    [4, 6],
+    [5, 5],
+    [6, 4],
+    [7, 4],
+    [8, 4],
+    [7, 4],
+    [6, 4],
+    [5, 3],
+    [4, 2],
+    [4, 4],
+  ],
+  // little margin arrow
+  [
+    [0, 6],
+    [1, 5],
+    [2, 4],
+    [3, 4],
+    [4, 4],
+    [5, 4],
+    [6, 4],
+    [7, 4],
+    [8, 4],
+    [7, 3],
+    [6, 2],
+    [7, 5],
+    [6, 6],
+  ],
+  // crisp check / tick mark
+  [
+    [0, 5],
+    [1, 6],
+    [2, 7],
+    [3, 8],
+    [4, 7],
+    [5, 6],
+    [6, 5],
+    [7, 4],
+    [8, 3],
+    [9, 2],
+  ],
+  // tiny bookmark flag
+  [
+    [2, 1],
+    [3, 1],
+    [4, 1],
+    [5, 1],
+    [6, 1],
+    [6, 2],
+    [6, 3],
+    [6, 4],
+    [6, 5],
+    [6, 6],
+    [6, 7],
+    [5, 6],
+    [4, 5],
+    [3, 6],
+    [2, 7],
+    [2, 6],
+    [2, 5],
+    [2, 4],
+    [2, 3],
+    [2, 2],
+  ],
+]
+
+function drawDoodle(
+  ctx: CanvasRenderingContext2D,
+  path: readonly [number, number][],
+  ox: number,
+  oy: number,
+  px: number,
+  count: number,
+  alpha: number,
+  col: string,
+  tipCol?: string,
+) {
   ctx.fillStyle = col
-  for (let i = 0; i * cell <= W; i++)
-    for (let j = 0; j * cell <= H; j++) {
-      const x = i * cell,
-        y = j * cell,
-        a = alpha(x, y)
-      if (a <= 0) continue
-      ctx.globalAlpha = a
-      if ((i + figure(j)) % 2 === 0) ctx.fillRect(x + gap, y, cell - gap * 2 + th, th)
-      if ((j + figure(i)) % 2 === 0) ctx.fillRect(x, y + gap, th, cell - gap * 2 + th)
-    }
-}
-/** The cloth lies still; a coloured thread sews its way through it, one stitch after the other, and fades behind. */
-function stitchBack(s: Scene) {
-  const { ctx, u, dark, ink, W, H } = s,
-    cell = u < 2 ? 9 : W < 720 ? 20 : W < 2200 ? 27 : 36,
-    gap = Math.max(u, Math.round(cell * 0.2)),
-    cloth = still(s, l => stitches(l, cell, u, () => (dark ? 0.17 : 0.2), ink.p1)),
-    threads = W < 720 ? 3 : 5,
-    tail = 18
-  return () => {
-    cloth()
-    for (let n = 0; n < threads; n++) {
-      const across = n % 2 === 0,
-        steps = Math.ceil((across ? W : H) / cell),
-        lines = Math.floor((across ? H : W) / cell),
-        life = steps + tail,
-        gone = s.t * 1.5 + (n / threads) * life + life * 0.35,
-        round = Math.floor(gone / life),
-        head = gone - round * life,
-        line = 1 + Math.floor(hash(n + 1, round + 17) * (lines - 1))
-      ctx.fillStyle = n % 3 === 0 ? ink.p2 : ink.p1
-      for (let i = Math.max(0, Math.floor(head - tail)); i <= head && i < steps; i++) {
-        if ((i + figure(line)) % 2) continue
-        const age = head - i,
-          long = (cell - gap * 2 + u) * Math.min(1, age)
-        ctx.globalAlpha = (dark ? 0.55 : 0.6) * (1 - age / tail)
-        if (across) ctx.fillRect(i * cell + gap, line * cell, long, u)
-        else ctx.fillRect(line * cell, i * cell + gap, u, long)
-      }
-    }
+  ctx.globalAlpha = alpha
+  const n = Math.min(path.length, Math.max(0, count))
+  for (let i = 0; i < n; i++) {
+    const [dx, dy] = path[i]
+    ctx.fillRect(ox + dx * px, oy + dy * px, px, px)
   }
-}
-function stitchBanner(s: Scene, clear: (x: number) => number) {
-  const { ctx, W, H, ink } = s,
-    cell = 10
-  stitches(s, cell, 2, (x, y) => clear(x) * (y > H - 8 ? 0 : 0.62), ink.p1)
-  // the hem: a running stitch along the edge
-  ctx.fillStyle = ink.p2
-  ctx.globalAlpha = 0.95
-  for (let x = 4; x < W; x += 14) ctx.fillRect(x, H - 5, 8, 2)
+  if (tipCol && n > 0 && n < path.length) {
+    const [dx, dy] = path[n - 1]
+    ctx.fillStyle = tipCol
+    ctx.globalAlpha = Math.min(1, alpha * 1.45)
+    ctx.fillRect(ox + dx * px, oy + dy * px, px, px)
+  }
 }
 
-/* ----- Blueprint: grid, arcs, measures; a pencil goes round the big circle and two guide lines follow it ----- */
+function notebookPage(s: Scene) {
+  const { ctx, W, H, u, ink, dark } = s,
+    mini = u < 2,
+    row = mini ? 9 : W < 720 ? 24 : 30,
+    line = 1,
+    marginX = mini ? Math.round(W * 0.19) : W < 720 ? 26 : Math.round(Math.min(96, Math.max(64, W * 0.075)))
+
+  // Faint horizontal ruled lines (always quiet so text on top stays effortless to read)
+  ctx.fillStyle = ink.p1
+  ctx.globalAlpha = dark ? 0.13 : 0.18
+  for (let y = row; y < H; y += row) ctx.fillRect(0, y, W, line)
+
+  // Very faint vertical squared guide marks in the far right margin on wide pages
+  if (!mini && W >= 720) {
+    ctx.globalAlpha = dark ? 0.06 : 0.08
+    for (let x = marginX + row; x < W; x += row) ctx.fillRect(x, 0, 1, H)
+  }
+
+  // Classic red vertical margin rule (double line on full desktop page)
+  ctx.fillStyle = ink.p2
+  ctx.globalAlpha = dark ? 0.24 : 0.34
+  ctx.fillRect(marginX, 0, line, H)
+  if (!mini) {
+    ctx.globalAlpha = dark ? 0.11 : 0.16
+    ctx.fillRect(marginX + 3, 0, line, H)
+  }
+
+  // Quiet square binder punch holes along the far left edge on desktop/previews
+  if (W >= 140) {
+    const holeX = Math.max(4, Math.round(marginX * 0.36)),
+      holeS = mini ? 3 : 8
+    ctx.fillStyle = ink.p1
+    ctx.globalAlpha = dark ? 0.22 : 0.26
+    for (const frac of [0.22, 0.5, 0.78]) {
+      const hy = snap(H * frac, u)
+      ctx.fillRect(holeX, hy, holeS, 1)
+      ctx.fillRect(holeX, hy + holeS - 1, holeS, 1)
+      ctx.fillRect(holeX, hy, 1, holeS)
+      ctx.fillRect(holeX + holeS - 1, hy, 1, holeS)
+    }
+  }
+}
+
+function stitchBack(s: Scene) {
+  const { ctx, W, H, u, ink, dark } = s,
+    mini = u < 2,
+    px = mini ? 2 : Math.max(2, u),
+    marginX = mini ? Math.round(W * 0.19) : W < 720 ? 28 : Math.round(Math.min(96, Math.max(64, W * 0.07))),
+    page = still(s, notebookPage),
+    slots = mini ? 2 : W < 720 ? 2 : 3,
+    cycle = 12
+  return () => {
+    page()
+    for (let k = 0; k < slots; k++) {
+      const phase = s.t + k * (cycle / slots) + 2.4,
+        round = Math.floor(phase / cycle),
+        local = phase - round * cycle,
+        dIdx = (k * 2 + round) % DOODLES.length,
+        doodle = DOODLES[dIdx],
+        drawT = 3.2,
+        holdT = 8.8
+      let count = doodle.length,
+        alpha = dark ? 0.48 : 0.56
+      if (local < drawT) {
+        count = Math.max(1, Math.floor((local / drawT) * doodle.length))
+      } else if (local > holdT) {
+        alpha *= Math.max(0, 1 - (local - holdT) / (cycle - holdT))
+      }
+      if (alpha <= 0.01) continue
+      let ox: number, oy: number
+      if (mini) {
+        // Mini preview card: place two crisp doodles cleanly beside the red margin
+        ox = snap(k === 0 ? marginX + 10 : W - 26, px)
+        oy = snap(k === 0 ? H * 0.24 : H * 0.54, px)
+      } else if (W < 720) {
+        // Phone: tidy left margin well clear of centered content
+        ox = snap(Math.max(4, marginX - 10 * px), px)
+        oy = snap(H * (k === 0 ? 0.17 : 0.72), px)
+      } else if (k < 2) {
+        // Desktop right margin: completely clear of the Focus panel and spine
+        ox = snap(W - 44 - hash(round, k + 3) * 16, px)
+        oy = snap(H * (k === 0 ? 0.22 + hash(round, 11) * 0.14 : 0.58 + hash(round, 17) * 0.18), px)
+      } else {
+        // Desktop lower-left margin: sits below the Focus panel
+        ox = snap(Math.max(14, marginX * 0.48 - 4 * px), px)
+        oy = snap(H * (0.72 + hash(round, 23) * 0.12), px)
+      }
+      drawDoodle(ctx, doodle, ox, oy, px, count, alpha, ink.p3, ink.p2)
+    }
+  }
+}
+
+function stitchBanner(s: Scene, clear: (x: number) => number) {
+  const { ctx, W, H, ink } = s,
+    row = H < 44 ? 6 : 9
+  // Faint ruled lines across the header
+  ctx.fillStyle = ink.p1
+  for (let y = row; y < H - 3; y += row) {
+    for (let x = 0; x < W; x += 6) {
+      const k = clear(x)
+      if (k <= 0.08) continue
+      ctx.globalAlpha = k * 0.34
+      ctx.fillRect(x, y, 6, 1)
+    }
+  }
+  // Red margin line on left & right clear areas + small margin doodles
+  const mx = Math.round(W * 0.24)
+  if (clear(mx) > 0.2) {
+    ctx.fillStyle = ink.p2
+    ctx.globalAlpha = clear(mx) * 0.75
+    ctx.fillRect(mx, 0, 2, H)
+  }
+  const px = H < 44 ? 1 : 2,
+    spots = [
+      [Math.round(W * 0.28), Math.round(H * 0.22), 1],
+      [Math.round(W * 0.74), Math.round(H * 0.2), 0],
+      [Math.round(W * 0.84), Math.round(H * 0.24), 3],
+    ] as const
+  for (const [x, y, idx] of spots) {
+    const k = clear(x + 8)
+    if (k < 0.25) continue
+    drawDoodle(ctx, DOODLES[idx], x, y, px, DOODLES[idx].length, k * 0.8, ink.p3)
+  }
+}
+
+/* ----- Tree Shade (id: draft): handcrafted square-pixel tree swaying at one side, sunlight by day, moonlight & stars at night ----- */
+interface CanopyClump {
+  dx: number
+  dy: number
+  rx: number
+  ry: number
+  seed: number
+  phase: number
+  layer: 0 | 1 | 2
+}
+const CANOPY: readonly CanopyClump[] = [
+  // Deep shadow crown clusters behind the boughs
+  { dx: -0.62, dy: -0.18, rx: 0.46, ry: 0.28, seed: 3, phase: 0.3, layer: 0 },
+  { dx: -0.18, dy: -0.34, rx: 0.52, ry: 0.32, seed: 7, phase: 1.0, layer: 0 },
+  { dx: 0.24, dy: -0.22, rx: 0.44, ry: 0.3, seed: 11, phase: 1.8, layer: 0 },
+  { dx: -0.88, dy: 0.04, rx: 0.34, ry: 0.2, seed: 15, phase: 0.6, layer: 0 },
+  // Mid foliage leaf clusters
+  { dx: -0.78, dy: -0.02, rx: 0.38, ry: 0.22, seed: 21, phase: 0.5, layer: 1 },
+  { dx: -0.42, dy: -0.24, rx: 0.44, ry: 0.26, seed: 29, phase: 1.2, layer: 1 },
+  { dx: -0.04, dy: -0.38, rx: 0.42, ry: 0.24, seed: 37, phase: 1.9, layer: 1 },
+  { dx: 0.16, dy: -0.06, rx: 0.4, ry: 0.24, seed: 43, phase: 2.5, layer: 1 },
+  { dx: -0.32, dy: 0.06, rx: 0.36, ry: 0.2, seed: 51, phase: 1.5, layer: 1 },
+  // Outer sunlit / moonlit crown tufts
+  { dx: -0.96, dy: -0.08, rx: 0.24, ry: 0.14, seed: 61, phase: 0.9, layer: 2 },
+  { dx: -0.56, dy: -0.36, rx: 0.28, ry: 0.16, seed: 67, phase: 1.4, layer: 2 },
+  { dx: -0.14, dy: -0.46, rx: 0.3, ry: 0.16, seed: 73, phase: 2.2, layer: 2 },
+  { dx: 0.22, dy: -0.28, rx: 0.26, ry: 0.16, seed: 79, phase: 2.8, layer: 2 },
+]
+
+/** Draw a crisp notched square-pixel leaf clump (solid organic silhouette + sky-peek flecks + rim highlights). */
+function drawLeafClump(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  u: number,
+  seed: number,
+  bodyCol: string,
+  bodyAlpha: number,
+  rimCol?: string,
+  rimAlpha = 0,
+  dappled = false,
+) {
+  const gx0 = snap(cx, u),
+    gy0 = snap(cy, u),
+    cols = Math.max(2, Math.round(rx / u)),
+    rows = Math.max(2, Math.round(ry / u))
+  for (let iy = -rows; iy <= rows; iy++) {
+    const ny = iy / rows
+    for (let ix = -cols; ix <= cols; ix++) {
+      const nx = ix / cols
+      // Organic ruffled leaf edge using angle harmonics + deterministic pixel jitter
+      const ang = Math.atan2(ny, nx),
+        ruffle = 0.86 + 0.14 * Math.sin(ang * 5 + seed) + 0.08 * Math.cos(ang * 3 - seed * 0.7),
+        d = Math.hypot(nx, ny) / ruffle
+      if (d > 1.0) continue
+      const h = hash(ix + seed * 17, iy + seed * 31)
+      // Jagged leaf edge pixels at the perimeter
+      if (d > 0.82 && h < (d - 0.82) * 5.2) continue
+      // Tiny dappled sky-peek pores inside mid canopy
+      if (dappled && d < 0.72 && h > 0.91) continue
+      // Sunlit / moonlit leaf tips along upper-left rim of the cluster
+      const isRim = rimCol && rimAlpha > 0 && d > 0.56 && nx * 0.75 + ny < -0.25 && h > 0.34
+      ctx.fillStyle = isRim ? rimCol : bodyCol
+      ctx.globalAlpha = isRim ? rimAlpha : bodyAlpha
+      ctx.fillRect(gx0 + ix * u, gy0 + iy * u, u, u)
+    }
+  }
+}
+
+/** Tapered pixel-art branch between two points with gentle upward curve. */
+function drawBranch(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  arch: number,
+  w0: number,
+  w1: number,
+  u: number,
+  col: string,
+  hiCol: string,
+  alpha: number,
+  hiAlpha: number,
+) {
+  const steps = Math.max(4, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / u))
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps,
+      bx = snap(x0 + (x1 - x0) * f, u),
+      by = snap(y0 + (y1 - y0) * f - Math.sin(f * Math.PI) * arch, u),
+      w = snap(Math.max(u, w0 + (w1 - w0) * f), u)
+    ctx.fillStyle = col
+    ctx.globalAlpha = alpha
+    ctx.fillRect(bx, by, w, w)
+    if (i % 2 === 0 && w >= u * 2) {
+      ctx.fillStyle = hiCol
+      ctx.globalAlpha = hiAlpha
+      ctx.fillRect(bx, by, u, u)
+    }
+  }
+}
+
+function treeBackdropStill(s: Scene) {
+  const { ctx, W, H, u, ink, dark } = s,
+    mini = u < 2,
+    tx = snap(W * (mini ? 0.82 : W < 720 ? 0.94 : 0.89), u),
+    crownY = snap(H * (mini ? 0.36 : 0.27), u),
+    span = snap(Math.min(W * (mini ? 0.36 : 0.25), H * (mini ? 0.42 : 0.32)), u)
+
+  if (dark) {
+    // Crisp square-pixel crescent moon placed cleanly in open sky (never colliding with 18:14, tabs, or the tree)
+    const mx = snap(W * (mini ? 0.38 : W < 720 ? 0.14 : 0.46), u),
+      my = snap(H * (mini ? 0.15 : W < 720 ? 0.21 : 0.15), u),
+      mr = snap(Math.max(u * 4, Math.min(W, H) * (mini ? 0.1 : 0.028)), u)
+    // Soft pixel-dithered moonlight halo (no flat concentric rings)
+    ctx.fillStyle = ink.p2
+    const haloR = mr * 2.2
+    for (let y = -haloR; y <= haloR; y += u) {
+      for (let x = -haloR; x <= haloR; x += u) {
+        const d = Math.hypot(x, y) / haloR
+        if (d > 1 || d < 0.42) continue
+        if (hash((mx + x) / u, (my + y) / u) < (1 - d) * 0.42) {
+          ctx.globalAlpha = (1 - d) * 0.2
+          ctx.fillRect(mx + x, my + y, u, u)
+        }
+      }
+    }
+    // Crisp pixel crescent body
+    ctx.globalAlpha = 0.88
+    for (let y = -mr; y <= mr; y += u) {
+      for (let x = -mr; x <= mr; x += u) {
+        const d1 = x * x + y * y,
+          d2 = (x - mr * 0.46) * (x - mr * 0.46) + (y + mr * 0.18) * (y + mr * 0.18)
+        if (d1 <= mr * mr && d2 > mr * mr * 0.74) {
+          ctx.fillRect(mx + x, my + y, u, u)
+        }
+      }
+    }
+    // Quiet distant stars in the open sky
+    const starCount = mini ? 8 : 22
+    for (let i = 0; i < starCount; i++) {
+      const sx = snap(hash(i, 31) * W * 0.72, u),
+        sy = snap(hash(i, 47) * H * 0.58, u)
+      if (Math.hypot(sx - mx, sy - my) < mr * 2.4) continue
+      ctx.globalAlpha = 0.18 + hash(i, 53) * 0.34
+      ctx.fillRect(sx, sy, u, u)
+    }
+  } else {
+    // Sunny day: delicate pixel-dithered diagonal sunbeams filtering through the canopy
+    ctx.fillStyle = ink.p2
+    const beams = mini ? 2 : 4
+    for (let b = 0; b < beams; b++) {
+      const xStart = W * (0.64 + b * 0.085),
+        beamW = snap(W * (0.036 + (b % 2) * 0.018), u)
+      for (let y = 0; y < H * 0.74; y += u * 2) {
+        const x = snap(xStart - y * 0.46, u),
+          fade = Math.max(0, 1 - y / (H * 0.74))
+        ctx.globalAlpha = (mini ? 0.09 : 0.065) * fade
+        ctx.fillRect(x, y, beamW, u * 2)
+      }
+    }
+  }
+
+  // Organic tapering tree trunk with root flare at bottom-right
+  const trunkW = snap(Math.max(u * 4, Math.min(W * 0.04, 34)), u),
+    trunkTop = crownY - u * 2,
+    trunkAlpha = dark ? 0.84 : 0.58,
+    rimAlpha = dark ? 0.24 : 0.3
+  for (let y = trunkTop; y < H; y += u) {
+    const f = (y - trunkTop) / Math.max(1, H - trunkTop),
+      curve = Math.sin(f * Math.PI * 0.85) * trunkW * 0.42 - f * trunkW * 0.15,
+      flare = f > 0.82 ? Math.pow((f - 0.82) / 0.18, 2) * trunkW * 1.15 : 0,
+      w = snap(trunkW * (0.56 + f * 0.55) + flare, u),
+      x = snap(tx + curve - w * 0.5, u)
+    ctx.fillStyle = ink.p3
+    ctx.globalAlpha = trunkAlpha
+    ctx.fillRect(x, y, w, u)
+    // Bark texture notches
+    if (!mini && hash(Math.round(y / u), 91) > 0.62 && w > u * 3) {
+      ctx.fillStyle = ink.bg
+      ctx.globalAlpha = dark ? 0.22 : 0.14
+      ctx.fillRect(x + snap(w * 0.58, u), y, u, u)
+    }
+    // Sunlit / moonlit left rim along the trunk
+    ctx.fillStyle = ink.p2
+    ctx.globalAlpha = rimAlpha
+    ctx.fillRect(x, y, u, u)
+  }
+
+  // Two angled organic boughs forking upward-left into the canopy + a small right branch
+  drawBranch(
+    ctx,
+    tx - trunkW * 0.2,
+    crownY + span * 0.18,
+    tx - span * 0.84,
+    crownY - span * 0.06,
+    u * 3,
+    trunkW * 0.48,
+    u,
+    u,
+    ink.p3,
+    ink.p2,
+    trunkAlpha,
+    rimAlpha,
+  )
+  drawBranch(
+    ctx,
+    tx - trunkW * 0.1,
+    crownY + span * 0.02,
+    tx - span * 0.46,
+    crownY - span * 0.34,
+    u * 2,
+    trunkW * 0.36,
+    u,
+    u,
+    ink.p3,
+    ink.p2,
+    trunkAlpha,
+    rimAlpha,
+  )
+  drawBranch(
+    ctx,
+    tx - span * 0.46,
+    crownY + span * 0.05,
+    tx - span * 0.66,
+    crownY - span * 0.2,
+    u,
+    trunkW * 0.22,
+    u,
+    u,
+    ink.p3,
+    ink.p2,
+    trunkAlpha * 0.9,
+    rimAlpha,
+  )
+
+  // Quiet mossy hill edge tucked under the roots at bottom-right
+  ctx.fillStyle = ink.p1
+  ctx.globalAlpha = dark ? 0.28 : 0.22
+  for (let x = Math.round(W * 0.56); x < W; x += u) {
+    const f = (x - W * 0.56) / (W * 0.44),
+      h = snap(u * (1 + Math.sin(f * Math.PI * 0.6) * (mini ? 3 : 7)), u)
+    ctx.fillRect(x, H - h, u, h)
+  }
+}
+
 function draftBack(s: Scene) {
   const { ctx, W, H, u, ink, dark } = s,
-    g = u < 2 ? 8 : W < 720 ? 18 : W < 2200 ? 24 : 32,
-    line = u < 2 ? 0.5 : 1,
-    // one large part, drawn half off the sheet
-    R = snap(Math.min(W * 0.62, H * 0.44), g),
-    cx = snap(W * (W < 720 ? 0.92 : 0.86), g * 5),
-    cy = snap(H * 0.7, g * 5),
-    sheet = still(s, l => draftSheet(l, g, line, R, cx, cy)),
-    round = Math.PI * 2,
-    dots = Math.ceil((round * R) / u),
-    tail = Math.round(dots * 0.3)
+    mini = u < 2,
+    tx = snap(W * (mini ? 0.82 : W < 720 ? 0.94 : 0.89), u),
+    crownY = snap(H * (mini ? 0.34 : 0.25), u),
+    span = snap(Math.min(W * (mini ? 0.36 : 0.25), H * (mini ? 0.42 : 0.32)), u),
+    base = still(s, treeBackdropStill),
+    leafCount = mini ? 3 : W < 720 ? 4 : 6
+
   return () => {
-    sheet()
-    ctx.fillStyle = ink.p1
-    ctx.globalAlpha = dark ? 0.5 : 0.42
-    ring(s, cx, cy, R * 0.72, 0.55, -s.t * 0.8)
-    // it starts at the upper left, the part of the circle every screen shows
-    const turn = 0.62 + s.t / 80,
-      a = turn * round,
-      x = cx + Math.cos(a) * R,
-      y = cy + Math.sin(a) * R
-    ctx.globalAlpha = dark ? 0.4 : 0.34
-    ctx.fillRect(x, 0, line, H)
-    ctx.fillRect(0, y, W, line)
-    ctx.fillStyle = ink.p2
-    const head = Math.floor(turn * dots)
-    for (let i = 0; i < tail; i++) {
-      const b = ((head - i) / dots) * round
-      ctx.globalAlpha = 0.75 * (1 - i / tail)
-      ctx.fillRect(snap(cx + Math.cos(b) * R, u), snap(cy + Math.sin(b) * R, u), u, u)
-    }
-    ctx.globalAlpha = 0.85
-    ctx.fillStyle = ink.p3
-    ctx.fillRect(x - u, y - u, u * 2 + line, u * 2 + line)
-  }
-}
-function draftSheet(s: Scene, g: number, line: number, R: number, cx: number, cy: number) {
-  const { ctx, W, H, u, ink, dark } = s
-  for (let i = 0; i * g < Math.max(W, H); i++) {
-    const main = i % 5 === 0
-    ctx.fillStyle = ink.p1
-    ctx.globalAlpha = main ? (dark ? 0.36 : 0.34) : dark ? 0.17 : 0.18
-    if (i * g < W) ctx.fillRect(i * g, 0, line, H)
-    if (i * g < H) ctx.fillRect(0, i * g, W, line)
-  }
-  // where the main lines meet
-  ctx.fillStyle = ink.p2
-  ctx.globalAlpha = 0.42
-  for (let x = 0; x < W; x += g * 5)
-    for (let y = 0; y < H; y += g * 5) {
-      ctx.fillRect(x - u * 2, y, u * 4 + line, line)
-      ctx.fillRect(x, y - u * 2, line, u * 4 + line)
-    }
-  // the large part, with its centre lines
-  ctx.fillStyle = ink.p1
-  ctx.globalAlpha = dark ? 0.5 : 0.42
-  ring(s, cx, cy, R)
-  ring(s, cx, cy, R * 0.3)
-  ctx.globalAlpha = 0.32
-  for (let d = -R * 1.12; d < R * 1.12; d += u * 12) {
-    ctx.fillRect(cx + d, cy, u * 7, line)
-    ctx.fillRect(cx, cy + d, line, u * 7)
-    ctx.fillRect(cx + d + u * 9, cy, u, line)
-    ctx.fillRect(cx, cy + d + u * 9, line, u)
-  }
-}
-/** A ruler along the edge, and a part being measured. */
-function draftBanner(s: Scene, clear: (x: number) => number) {
-  const { ctx, W, H, ink } = s
-  for (let i = 0; i * 6 < W; i++) {
-    const h = i % 10 === 0 ? 14 : i % 5 === 0 ? 9 : 5
-    ctx.fillStyle = i % 10 === 0 ? ink.p2 : ink.p1
-    ctx.globalAlpha = i % 10 === 0 ? 0.9 : 0.75
-    ctx.fillRect(i * 6, H - h, i % 10 === 0 ? 2 : 1, h)
-  }
-  const mid = Math.round(H * 0.42),
-    step = 132
-  for (let x0 = 24; x0 < W; x0 += step) {
-    const n = Math.round(x0 / step),
-      w = 60 + Math.round(hash(n, 5) * 36),
-      k = Math.min(clear(x0), clear(x0 + w))
-    if (k <= 0) continue
-    ctx.fillStyle = ink.p1
-    ctx.globalAlpha = k * 0.85
-    if (n % 3 === 1) {
-      const r = Math.min(mid - 4, 20)
-      ring({ ...s, u: 2 }, x0 + w / 2, mid, r)
-      ring({ ...s, u: 2 }, x0 + w / 2, mid, r * 0.45)
-      ctx.fillStyle = ink.p3
-      ctx.fillRect(x0 + w / 2 - r - 8, mid, r * 2 + 18, 1)
-      ctx.fillRect(x0 + w / 2 + 1, mid - r - 5, 1, r * 2 + 12)
-    } else {
-      // <--- 40 --->
-      ctx.fillStyle = ink.p3
-      ctx.fillRect(x0, mid, w, 1)
-      for (let i = 0; i < 4; i++) {
-        ctx.fillRect(x0 + i * 2, mid - i, 2, i * 2 + 1)
-        ctx.fillRect(x0 + w - 2 - i * 2, mid - i, 2, i * 2 + 1)
+    base()
+    // Slow organic breeze gusts
+    const gust = Math.sin(s.t * 0.52) * 0.65 + Math.sin(s.t * 1.12 + 1.1) * 0.35
+
+    // Gently twinkling cross-stars in dark mode
+    if (dark) {
+      ctx.fillStyle = ink.p2
+      const twink = mini ? 3 : 7
+      for (let i = 0; i < twink; i++) {
+        const sx = snap(hash(i + 40, 11) * W * 0.66, u),
+          sy = snap(hash(i + 40, 29) * H * 0.52, u),
+          tw = 0.25 + 0.62 * Math.pow((Math.sin(s.t * 1.25 + i * 2.1) + 1) * 0.5, 2)
+        ctx.globalAlpha = tw
+        ctx.fillRect(sx, sy, u, u)
+        if (!mini && tw > 0.62) {
+          ctx.globalAlpha = tw * 0.42
+          ctx.fillRect(sx - u, sy, u * 3, u)
+          ctx.fillRect(sx, sy - u, u, u * 3)
+        }
       }
-      ctx.fillStyle = ink.p1
-      ctx.fillRect(x0 - 1, mid - 10, 1, 21)
-      ctx.fillRect(x0 + w, mid - 10, 1, 21)
-      ctx.fillRect(x0, mid + 7, w, 2)
     }
+
+    // Layered handcrafted square-pixel foliage canopy (back shade -> mid leafy body -> lit crown tips)
+    for (const c of CANOPY) {
+      const swayScale = c.layer === 0 ? 0.55 : c.layer === 1 ? 1.0 : 1.35,
+        swayX = snap((Math.sin(s.t * 0.8 + c.phase) * 0.85 + gust * 1.15) * swayScale * u, u),
+        swayY = snap(Math.cos(s.t * 0.6 + c.phase) * 0.4 * swayScale * u, u),
+        cx = snap(tx + c.dx * span, u) + swayX,
+        cy = snap(crownY + c.dy * span, u) + swayY,
+        rx = snap(c.rx * span, u),
+        ry = snap(c.ry * span, u)
+
+      if (c.layer === 0) {
+        drawLeafClump(ctx, cx, cy, rx, ry, u, c.seed, ink.p3, dark ? 0.72 : 0.32)
+      } else if (c.layer === 1) {
+        drawLeafClump(
+          ctx,
+          cx,
+          cy,
+          rx,
+          ry,
+          u,
+          c.seed,
+          ink.p1,
+          dark ? 0.68 : 0.56,
+          ink.p2,
+          dark ? 0.28 : 0.44,
+          true,
+        )
+      } else {
+        drawLeafClump(
+          ctx,
+          cx,
+          cy,
+          rx,
+          ry,
+          u,
+          c.seed,
+          ink.p1,
+          dark ? 0.76 : 0.64,
+          ink.p2,
+          dark ? 0.46 : 0.62,
+          false,
+        )
+      }
+    }
+
+    // Hanging leafy twigs swaying softly below the left bough
+    const sprigs = mini ? 2 : 4
+    for (let i = 0; i < sprigs; i++) {
+      const bx = snap(tx - span * (0.34 + i * 0.2), u),
+        by = snap(crownY + span * (0.1 + (i % 2) * 0.08), u),
+        len = mini ? 3 : 5 + (i % 2) * 2
+      for (let k = 0; k < len; k++) {
+        const bend = snap(Math.sin(s.t * 1.1 + i * 1.4 - k * 0.35) * (k * 0.45) * u + gust * k * 0.35 * u, u)
+        ctx.fillStyle = k === len - 1 ? ink.p2 : ink.p1
+        ctx.globalAlpha = (dark ? 0.58 : 0.52) * (1 - k * 0.08)
+        ctx.fillRect(bx + bend, by + k * u, u, u)
+        if (k % 2 === 1) ctx.fillRect(bx + bend - u, by + k * u, u, u)
+      }
+    }
+
+    // A few loose square-pixel leaves drifting quietly on the breeze
+    for (let i = 0; i < leafCount; i++) {
+      const dur = 10 + hash(i, 7) * 5,
+        prog = ((s.t + hash(i, 13) * dur) % dur) / dur,
+        x0 = tx - span * (0.2 + hash(i, 19) * 0.72),
+        y0 = crownY + span * (hash(i, 23) * 0.22),
+        lx = snap(x0 - prog * W * (mini ? 0.56 : 0.48) - Math.sin(prog * 7 + i) * u * 4, u),
+        ly = snap(y0 + prog * H * 0.56 + Math.cos(prog * 5 + i) * u * 3, u),
+        fade = Math.sin(prog * Math.PI)
+      ctx.fillStyle = i % 3 === 0 ? ink.p2 : ink.p1
+      ctx.globalAlpha = (dark ? 0.68 : 0.64) * fade
+      ctx.fillRect(lx, ly, u * 2, u)
+      ctx.fillRect(lx + u, ly - u, u, u)
+    }
+  }
+}
+
+function draftBanner(s: Scene, clear: (x: number) => number) {
+  const { ctx, W, H, ink } = s,
+    u = 2
+  // Crisp pixel-art leafy bough hanging from upper-right + 4 drifting leaves
+  const clumps = [
+    [W - 18, H * 0.26, 30, 14, 11],
+    [W - 58, H * 0.16, 26, 12, 23],
+    [W - 96, H * 0.1, 20, 10, 37],
+    [W - 38, H * 0.54, 18, 9, 49],
+  ] as const
+  for (const [cx, cy, rx, ry, seed] of clumps) {
+    const k = clear(cx)
+    if (k <= 0.1) continue
+    drawLeafClump(ctx, cx, cy, rx, ry, u, seed, ink.p1, k * 0.85, ink.p2, k * 0.75, true)
+  }
+  const leaves = [0.28, 0.36, 0.68, 0.77]
+  for (let i = 0; i < leaves.length; i++) {
+    const lx = snap(W * leaves[i], u),
+      ly = snap(H * (0.26 + (i % 2) * 0.34), u),
+      k = clear(lx)
+    if (k < 0.22) continue
+    ctx.fillStyle = i % 2 === 0 ? ink.p1 : ink.p2
+    ctx.globalAlpha = k * 0.9
+    ctx.fillRect(lx, ly, u * 2, u)
+    ctx.fillRect(lx + u, ly - u, u, u)
   }
 }
 
@@ -455,58 +936,144 @@ function rainBanner(s: Scene, clear: (x: number) => number) {
   roofs(s, H, 3, H * 0.86, 5, 0.95, x => (clear(x) > 0.5 ? 1 : 0))
 }
 
-/* ----- First Light: a low sun cut into slats that slide down it; it stands where the day is ----- */
-function sun(s: Scene, cx: number, cy: number, r: number, alpha: number) {
-  const { ctx, u, t } = s,
-    band = u * 7
-  ctx.fillStyle = s.ink.p1
-  for (let y = -r; y < r; y += u) {
-    // the lower, the wider the gaps
-    const f = (y + r) / (2 * r),
-      gap = f < 0.42 ? 0 : u * (1 + (f - 0.42) * 7),
-      p = (((y + r - t * 1.6) % band) + band) % band,
-      // how much of this row a gap takes: rows fade in and out, so the slats glide
-      open = Math.max(0, Math.min(p + u, gap) - p) + Math.max(0, p + u - band)
-    if (gap && open >= u) continue
-    ctx.globalAlpha = alpha * (gap ? 1 - open / u : 1)
-    const half = snap(Math.sqrt(Math.max(0, r * r - y * y)), u)
-    ctx.fillRect(snap(cx, u) - half, snap(cy + y, u), half * 2, u)
-  }
-}
+/* ----- First Light (id: dawn): big glistening low sun over a warm horizon, following real time of day ----- */
 function dawnBack(s: Scene) {
   const { ctx, W, H, u, ink, dark } = s,
-    R = snap(Math.min(W * 0.46, H * 0.36), u),
-    land = snap(H * 0.78, u)
+    mini = u < 2,
+    horizon = snap(H * 0.78, u),
+    R = snap(Math.min(W * (mini ? 0.3 : 0.23), H * (mini ? 0.32 : 0.27)), u),
+    sunX = snap(W * (mini ? 0.62 : W < 720 ? 0.5 : 0.75), u)
+
   return () => {
-    const arc = Math.sin(Math.min(1, Math.max(0, s.day)) * Math.PI)
-    // the sky: bands that get wider and warmer towards the ground, and a slow light that comes up through them
-    ctx.fillStyle = ink.p3
-    let y = 0
-    for (let i = 0; y < H; i++) {
-      const f = Math.min(1, y / land)
-      ctx.globalAlpha =
-        (dark ? 0.75 : 0.5) * (0.15 + f * 0.85) * (0.78 + 0.32 * Math.sin((y / H) * 7 + s.t * 0.3))
-      ctx.fillRect(0, y, W, u * Math.min(3, 1 + Math.floor(i / 8)))
-      y += Math.max(u * 2, u * (22 - i))
+    const day = Math.min(1, Math.max(0, s.day)),
+      // 0 at sunrise (5:00), 1 at midday (14:00), 0 at sunset (23:00)
+      arc = Math.sin(day * Math.PI),
+      // Dark mode: the last warm glow just after sunset (sun half-dipped at horizon, warm twilight sky, never black)
+      sunY = dark ? horizon + R * 0.26 : snap(horizon - R * 0.14 - arc * H * 0.38, u)
+
+    // 1. Smoothly stepped warm sky glow spreading across the full width (gold -> orange -> pink/rose upward)
+    const bandStep = Math.max(u * 2, snap(H / 34, u))
+    for (let y = 0; y < horizon; y += bandStep) {
+      const f = y / Math.max(1, horizon),
+        shimmer = 0.94 + 0.06 * Math.sin(f * 10 - s.t * 0.55)
+      if (dark) {
+        ctx.fillStyle = f > 0.76 ? ink.p1 : f > 0.46 ? ink.p2 : ink.p3
+        ctx.globalAlpha = (0.12 + f * f * 0.38) * shimmer
+      } else {
+        const warmth = 1 - arc * 0.28
+        ctx.fillStyle = f > 0.74 ? ink.p3 : f > 0.44 ? ink.p1 : ink.p2
+        ctx.globalAlpha = (0.06 + f * f * 0.32) * warmth * shimmer
+      }
+      ctx.fillRect(0, y, W, bandStep)
     }
-    sun(s, W * (W < 720 ? 0.5 : 0.66), land - R * 0.1 - arc * H * 0.28, R, dark ? 0.3 : 0.27)
+
+    // 2. Soft pixel-dithered radial sunlight halo (avoids harsh concentric bullseye rings)
+    const outerR = snap(R * 2.55, u),
+      step = u * 2,
+      pulse = 0.93 + 0.07 * Math.sin(s.t * 0.95)
+    for (let y = -outerR; y <= outerR; y += step) {
+      const py = snap(sunY + y, u)
+      if (py >= horizon || py < 0) continue
+      const t = y / (outerR || 1)
+      if (t * t >= 1) continue
+      const maxX = snap(outerR * Math.sqrt(1 - t * t), step)
+      for (let x = -maxX; x <= maxX; x += step) {
+        const dist = Math.hypot(x, y) / outerR
+        if (dist <= R / outerR || dist >= 1) continue
+        const falloff = Math.pow(1 - (dist - R / outerR) / (1 - R / outerR), 1.45)
+        // Ordered pixel dither so outer halo dissolves naturally into the sky
+        const h = hash((sunX + x) / step, py / step)
+        if (h > falloff * 1.15) continue
+        ctx.fillStyle = dist < 0.55 ? (dark ? ink.p1 : ink.p3) : dist < 0.78 ? ink.p1 : ink.p2
+        ctx.globalAlpha = (dark ? 0.3 : 0.28) * falloff * pulse
+        ctx.fillRect(sunX + x, py, step, step)
+      }
+    }
+
+    // 3. The big glistening pixel sun (gold top -> orange mid -> coral-pink base)
+    for (let y = -R; y <= R; y += u) {
+      const py = snap(sunY + y, u)
+      if (py >= horizon) continue
+      const f = (y + R) / Math.max(1, 2 * R),
+        half = snap(Math.sqrt(Math.max(0, R * R - y * y)), u)
+      if (half <= 0) continue
+      const slat = f > 0.64 && Math.floor((y + R - s.t * 2.2) / (u * 3)) % 3 === 0,
+        baseAlpha = dark ? 0.68 * (1 - f * 0.32) : (0.82 - arc * 0.22) * (slat ? 0.74 : 1)
+      ctx.fillStyle = f < 0.34 ? ink.p3 : f < 0.72 ? ink.p1 : ink.p2
+      ctx.globalAlpha = baseAlpha
+      ctx.fillRect(sunX - half, py, half * 2, u)
+    }
+
+    // 4. Flickering & glistening square-pixel sparkles along the sun rim and horizon
+    const glintCount = mini ? 10 : 24
+    for (let i = 0; i < glintCount; i++) {
+      const ang = hash(i, 71) * Math.PI,
+        rad = R * (0.58 + hash(i, 73) * 0.68),
+        gx = snap(sunX + Math.cos(ang - Math.PI) * rad, u),
+        gy = snap(sunY - Math.sin(ang) * rad, u)
+      if (gy >= horizon) continue
+      const flick = Math.pow((Math.sin(s.t * (1.8 + hash(i, 79) * 1.6) + i * 3.1) + 1) * 0.5, 3)
+      if (flick < 0.22) continue
+      ctx.fillStyle = i % 2 === 0 ? ink.p3 : ink.p1
+      ctx.globalAlpha = (dark ? 0.72 : 0.8) * flick
+      ctx.fillRect(gx, gy, u, u)
+      if (!mini && flick > 0.72) {
+        ctx.globalAlpha *= 0.45
+        ctx.fillRect(gx - u, gy, u * 3, u)
+      }
+    }
+
+    // 5. Crisp horizon line + warm shaded expanse beneath + shimmering reflection streaks
+    ctx.fillStyle = dark ? ink.p3 : ink.p2
+    ctx.globalAlpha = dark ? 0.46 : 0.24
+    ctx.fillRect(0, horizon, W, u)
+    ctx.globalAlpha = dark ? 0.36 : 0.12
+    ctx.fillRect(0, horizon + u, W, H - horizon - u)
+
+    const reflRows = mini ? 5 : 10
+    for (let r = 0; r < reflRows; r++) {
+      const ry = horizon + u * (1 + r * 2),
+        taper = 1 - r / reflRows,
+        rw = snap(R * (1.22 * taper + 0.16) * (0.82 + 0.18 * Math.sin(s.t * 2.0 + r * 1.7)), u),
+        shift = snap(Math.sin(s.t * 1.35 + r * 2.3) * u * 2, u)
+      if (ry >= H || rw <= 0) continue
+      ctx.fillStyle = r < 3 ? ink.p3 : r < 7 ? ink.p1 : ink.p2
+      ctx.globalAlpha = (dark ? 0.56 : 0.58) * taper * (0.72 + 0.28 * Math.sin(s.t * 2.4 + r))
+      ctx.fillRect(sunX - rw + shift, ry, rw * 2, u)
+    }
   }
 }
+
 function dawnBanner(s: Scene, clear: (x: number) => number) {
   const { ctx, W, H, ink } = s,
-    u = 2
-  // the horizon: three bands, dissolving upwards
+    u = 2,
+    cx = snap(W * 0.76, u),
+    R = Math.min(Math.round(H * 0.68), 32)
+  // Quiet warm horizon dither across clear areas of the header
   for (let x = 0; x < W; x += u) {
     const k = clear(x)
-    if (k <= 0) continue
+    if (k <= 0.12) continue
     for (let r = 0; r < H / u; r++) {
-      const f = r / (H / u),
-        d = hash(x / u, r)
-      if (d > f * f * 1.15) continue
-      ctx.globalAlpha = k * (0.35 + f * 0.55)
-      ctx.fillStyle = f > 0.72 ? ink.p2 : ink.p1
+      const f = r / (H / u)
+      if (hash(x / u, r) > f * f * 0.9) continue
+      ctx.globalAlpha = k * (0.22 + f * 0.42)
+      ctx.fillStyle = f > 0.74 ? ink.p3 : f > 0.42 ? ink.p1 : ink.p2
       ctx.fillRect(x, r * u, u, u)
     }
+  }
+  // Big glowing half-sun resting on the bottom of the top bar
+  const kSun = clear(cx)
+  if (kSun > 0.2) {
+    for (let y = -R; y <= 0; y += u) {
+      const f = (y + R) / Math.max(1, R),
+        half = snap(Math.sqrt(Math.max(0, R * R - y * y)), u)
+      ctx.fillStyle = f < 0.45 ? ink.p3 : ink.p1
+      ctx.globalAlpha = kSun * 0.88
+      ctx.fillRect(cx - half, H + y - u, half * 2, u)
+    }
+    ctx.fillStyle = ink.p3
+    ctx.globalAlpha = kSun * 0.92
+    ctx.fillRect(cx - R - 14, H - u, R * 2 + 28, u)
   }
 }
 

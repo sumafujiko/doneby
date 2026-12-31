@@ -2183,6 +2183,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'High Ground': ['稜線', 'Höhenlinien'],
   'Running Stitch': ['刺し子', 'Vorstich'],
   Blueprint: ['青写真', 'Blaupause'],
+  Notebook: ['ノート', 'Notizbuch'],
+  'Tree Shade': ['木かげ', 'Baumschatten'],
   'Late Rain': ['夜の雨', 'Später Regen'],
   'First Light': ['夜明け', 'Erstes Licht'],
   'The original: a slow wave of dots': [
@@ -2192,6 +2194,18 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'A walking map: contour lines and a ridge': [
     '等高線と山の稜線の地図',
     'Eine Wanderkarte: Höhenlinien und ein Grat',
+  ],
+  'Ruled paper, a red margin, and quiet doodles': [
+    '罫線と赤い余白、小さな落書きのノート',
+    'Liniertes Papier, roter Rand und kleine Skizzen',
+  ],
+  'A big tree in the wind, sun by day and stars at night': [
+    '風に揺れる大きな木、昼は木漏れ日、夜は星空',
+    'Ein großer Baum im Wind, Sonne am Tag und Sterne bei Nacht',
+  ],
+  'A glistening sun that follows your day from sunrise to dusk': [
+    '日の出から夕暮れまで1日を追うきらめく太陽',
+    'Eine schimmernde Sonne, die deinem Tag bis zur Dämmerung folgt',
   ],
   'Indigo cloth, mended by hand': ['手で繕った藍染めの布', 'Indigostoff, von Hand geflickt'],
   'A drawing board: grid, arcs and measures': [
