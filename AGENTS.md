@@ -25,7 +25,7 @@ included), per-activity tags, and an Export Day JSON button.
 Found and decided in `reports/ux-audit.md` and `reports/ux-round.md`:
 
 - One line says where you are (`#editBanner`): Edit or Play, and which day. Never say it in a second place.
-- Edit mode edits the day you are looking at. Today is edited as a draft: only *Review and save* changes the live day, and ticks, timers and logged time are never lost. A plan without a date is its own button.
+- Edit mode edits the day you are looking at. Today is edited as a draft: only *Review and save* changes the live day, and ticks, timers and logged time are never lost. In Edit (tree and list) one tap unticks any finished task or takes any task off, with Undo; it waits in the draft like every change, is written down as `reopened` or `skipped`, and never erases measured time. New ticks are made in Play. A plan without a date is its own button.
 - `+ add` is in the sticky plan header in every state that can change. There is no button at the bottom.
 - Nothing opens, folds, changes scale or changes day by itself. One deliberate pull at the edge is one day.
 - The scale stays as picked. A leaf keeps its shape in every scale (about four times as wide as tall).

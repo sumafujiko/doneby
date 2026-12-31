@@ -1,11 +1,9 @@
 // Visual effects and feedback for spine rows: pixel dust, sprout boop, FLIP transitions, snip sparks, and undo toast.
 import { keepClear } from '../../fx/place'
-import type { Item } from '../../core/types'
-import { editing, title } from '../../core/plan'
-import { asLive, save } from '../../core/store'
+import { editing } from '../../core/plan'
+import { asLive } from '../../core/store'
 import { esc, q } from '../../core/util'
 import { flipTo } from '../../fx/text'
-import { render } from '../render'
 import { isPhone, isWide } from './dom'
 import { ease, quick } from './motion'
 import { tx } from '../settings/lang'
@@ -91,19 +89,6 @@ export function snipSparks(
 }
 
 let snipToastTimer = 0
-/** Safe 5-second Undo toast after snipping a leaf off a branch so nothing is ever lost accidentally. */
-export function showSnipUndo(it: Item) {
-  showUndoToast(
-    tx('Removed {name}', { name: title(it) }),
-    () => {
-      it.status = 'todo'
-      save()
-      render()
-    },
-    'snipUndo',
-  )
-}
-
 /** Take the note at the bottom away again. */
 export function hideNote() {
   document.getElementById('snipToast')?.remove()

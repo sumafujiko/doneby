@@ -5,7 +5,7 @@ import { topLevel } from '../../core/inside'
 import type { Item } from '../../core/types'
 import { isBreakSnipped } from '../../core/breaks'
 import { isFreeTime } from '../../core/freetime'
-import { D, gap, isPlay, isRep, isViewingPast, lastDone, project, title, tOf } from '../../core/plan'
+import { D, gap, isPlay, isRep, isViewingPast, project, title } from '../../core/plan'
 import { bindPinWarning } from './fromNow'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
@@ -20,14 +20,14 @@ import { openDur, openGap, openLeaf } from '../sheets/sheet'
 import { bindPlaySwipe } from '../now/swipeDone'
 import {
   applyRep,
+  canReopen,
   markDone,
   noTick,
   nope,
   refuse,
   repDone,
   setRep,
-  stopRest,
-  stopTimer,
+  takeOff,
   undo,
 } from './actions'
 import { closeShell, openShell, removeDraft, toggleBubble } from './create'
@@ -38,7 +38,7 @@ import { quick } from './motion'
 import { startMove } from './move'
 import { cleanScale } from './places'
 import { sizeKey, startResize } from './resize'
-import { showNote, showSnipUndo, snipSparks } from './rowfx'
+import { showNote, snipSparks } from './rowfx'
 import { bindLeafEdits } from './leafEdit'
 import { openFree } from './freeTime'
 import { startSwipe, turnTo } from './swipe'
@@ -159,16 +159,12 @@ function bindLeafSnip(r: HTMLElement, it: Item) {
   lsn.onclick = e => {
     e.stopPropagation()
     if (r.classList.contains('snipping')) return
-    // touch: the scissors are invisible until the leaf is tapped, so the first tap only shows them
-    // (e.detail is 0 for a keyboard press)
-    if (!byMouse && e.detail && pressedBefore !== it.id) return
+    // a tablet: the scissors are invisible until the leaf is tapped, so the first tap only shows them; on a phone they
+    // always show (edit.css). (e.detail is 0 for a keyboard press)
+    if (!isPhone() && !byMouse && e.detail && pressedBefore !== it.id) return
     closeShell(false)
     runSnip(r, q('.it', r) || r, LEAF_SPARKS, 240, () => {
-      it.status = 'dropped'
-      if (tOf(it)) stopTimer()
-      save()
-      render()
-      showSnipUndo(it)
+      takeOff(it)
     })
   }
 }
@@ -458,12 +454,8 @@ function bindRow(r: HTMLElement) {
   if (tk)
     tk.onclick = () => {
       if (it.status !== 'done') return markDone(it)
-      const ld = lastDone()
-      if (ld && ld.id !== it.id) {
-        nope(r)
-        return
-      }
-      undo(it)
+      if (canReopen(it)) undo(it)
+      else nope(r)
     }
   // a tap anywhere on a leaf opens it: its settings while planning, else what can be done with it. The name is the
   // button (for keyboards); a press that moved or was held is a swipe or a drag, not a tap

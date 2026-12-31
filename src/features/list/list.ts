@@ -18,16 +18,15 @@ import {
   dayFree,
   finish,
   gap,
+  isLeisure,
   isOpenTask,
   isPlay,
   isRep,
   isViewingPast,
   isViewingToday,
-  lastDone,
   pinIssues,
   project,
   restDef,
-  tOf,
   title,
 } from '../../core/plan'
 import { S } from '../../core/state'
@@ -45,7 +44,7 @@ import { bindNowSwipe, swipeHintSeen } from '../now/swipeDone'
 import { summarizeCompletedDay } from '../now/playStates'
 import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
 import { openGap, openLeaf } from '../sheets/sheet'
-import { markDone, repDone, stopTimer, undo } from '../spine/actions'
+import { canReopen, markDone, repDone, takeOff, undo } from '../spine/actions'
 import { suppressNextClick, vibrate } from '../spine/dom'
 import { openFree } from '../spine/freeTime'
 import { showNote, showUndoToast } from '../spine/rowfx'
@@ -82,8 +81,8 @@ function tick(it: Item, li: HTMLElement) {
     else markDone(it)
     return showPlayDoneUndo(it, snap, true)
   }
-  if (lastDone()?.id === it.id) return undo(it)
-  showNote(tx('Only the task you finished last can be undone.'))
+  if (canReopen(it)) return undo(it)
+  showNote(tx('Only the task you finished last can be undone here. Any other one: in Edit.'))
   if (!S.RM)
     li.animate([{ translate: '0' }, { translate: '-6px' }, { translate: '5px' }, { translate: '0' }], {
       duration: 300,
@@ -122,9 +121,9 @@ export function renderPlist() {
   const addLbl = tx('+ Add')
   if (qAdd && qAdd.textContent !== addLbl) qAdd.textContent = addLbl
   paintLabelBtn(lbl)
-  const row = (it: Item, ix: number, seq: readonly Item[] = vis, isNext = false) => {
+  const row = (it: Item, ix: number, seq: readonly Item[] = vis, isNext = false, rest = false) => {
     const dn = it.status === 'done',
-      isNow = today && !!d.startedAt && c?.id === it.id,
+      isNow = today && !rest && !!d.startedAt && c?.id === it.id,
       isFree = !dn && isFreeTime(it),
       canSwipe = playList && !dn && !isFree,
       name = title(it),
@@ -180,6 +179,10 @@ export function renderPlist() {
           esc(breakText(it, dayGap)) +
           '</button></li>'
         : ''
+    // Edit: one tap takes a task off the day, a finished one too (with Undo)
+    const cut = editTouch
+      ? '<button type="button" class="lsX" aria-label="' + esc(tx('Remove {name}', { name })) + '">✕</button>'
+      : ''
     const box = isRep(it) && !dn ? '<span>' + repsDoneOf(it) + '/' + it.reps + '</span>' : dn ? PX_CHECK : ''
     if (editTouch && !dn && !isFree) {
       const trayOpen = inlineTray && inlineTray.id === it.id ? inlineTray.kind : null
@@ -260,6 +263,7 @@ export function renderPlist() {
         (at ? soft + hm(at) : '––:––') +
         '</time></button>' +
         '</div>' +
+        cut +
         trayHTML +
         insideHTML(it) +
         '</li>'
@@ -277,9 +281,11 @@ export function renderPlist() {
       (isNow ? ' cur' : '') +
       (isNext ? ' lsNext' : '') +
       (canSwipe ? ' lsSwipe' : '') +
+      (cut ? ' lsCut' : '') +
+      (rest ? ' lsRest' : '') +
       (!dn && typeof it.at === 'number' ? ' fx' : '') +
       '">' +
-      (today && !isFree
+      ((today || (editTouch && dn)) && !isFree
         ? '<button type="button" class="lsK" aria-pressed="' +
           dn +
           '" aria-label="' +
@@ -311,18 +317,23 @@ export function renderPlist() {
             ? soft + hm(at)
             : '') +
       '</time></button>' +
+      cut +
       (playList && today && !dn && !isFree ? openHTML(it) : '') +
       insideHTML(it) +
       '</li>'
     )
   }
-  let h = ''
+  let h = '',
+    quiet = false
   if (playList) {
     const openItems = vis.filter(i => i.status !== 'done'),
       doneItems = vis.filter(i => i.status === 'done'),
-      openReal = openItems.filter(i => !isFreeTime(i) && !isOpenCounter(i)),
+      // free time and its films and games are no must-do: with only those left, the day is done
+      openReal = openItems.filter(i => !isLeisure(i) && !isOpenCounter(i)),
       openCounters = openItems.filter(isOpenCounter),
-      allDone = doneItems.length > 0 && openReal.length === 0
+      allDone = doneItems.length > 0 && openReal.length === 0,
+      leftOver = openItems.filter(i => !isOpenCounter(i) && !isFreeTime(i))
+    quiet = allDone
     if (!doneItems.length) playDoneOpen = false
     const nextIt = !allDone ? (c && c.status !== 'done' && !isFreeTime(c) ? c : openReal[0]) : undefined
     const playOpen = nextIt ? [nextIt, ...openItems.filter(i => i.id !== nextIt.id)] : openItems
@@ -368,7 +379,9 @@ export function renderPlist() {
         })()
       : ''
     const openHTML = allDone
-      ? openCounters.map((it, ix) => row(it, ix, openCounters, false)).join('')
+      ? openCounters.map((it, ix) => row(it, ix, openCounters, false)).join('') +
+        (leftOver.length ? '<li class="lsRestH">' + esc(tx('Only if you feel like it')) + '</li>' : '') +
+        leftOver.map((it, ix) => row(it, ix, leftOver, false, true)).join('')
       : playOpen.map((it, ix) => row(it, ix, playOpen, it.id === nextIt?.id)).join('')
     const doneFold = doneItems.length
       ? '<li class="lsDoneFold' +
@@ -420,6 +433,7 @@ export function renderPlist() {
   const plf = $('plf')
   plf.hidden = !ft
   plf.style.display = ft ? '' : 'none'
+  $('plo').classList.toggle('allDone', quiet)
   if (h + ft === plHTML) return syncListEditor()
   plHTML = h + ft
   const focus = document.activeElement?.closest<HTMLElement>('#plo li[data-id]')?.dataset.id,
@@ -465,6 +479,8 @@ export function renderPlist() {
     .forEach(li => {
       const it = D().items.find(i => i.id === li.dataset.id)
       if (!it) return
+      const x = li.querySelector<HTMLButtonElement>('.lsX')
+      if (x) x.onclick = () => takeOff(it)
       const k = li.querySelector<HTMLButtonElement>('button.lsK'),
         b = li.querySelector<HTMLButtonElement>('.lsB, .lsNameTap')
       if (k) k.onclick = () => tick(it, li)
@@ -687,23 +703,6 @@ function drag(y0: number, li: HTMLElement) {
   document.addEventListener('touchstart', second, { passive: true })
   document.addEventListener('keydown', key, true)
 }
-/** Take a task off the day, with a few seconds to undo. */
-export function removeRow(it: Item) {
-  const at = D().items.indexOf(it)
-  if (at < 0) return
-  D().items.splice(at, 1)
-  if (tOf(it)) stopTimer()
-  save()
-  render()
-  showUndoToast(tx('Removed {name}', { name: title(it) }), () => {
-    const dd = D()
-    if (dd.items.includes(it)) return
-    dd.items.splice(Math.min(at, dd.items.length), 0, it)
-    save()
-    render()
-  })
-}
-
 const LABELS = ['both', 'name', 'icon'] as const
 const LABEL_TXT = { both: 'icon + name', name: 'name', icon: 'icon' }
 const COLS = [
@@ -715,8 +714,13 @@ const COLS = [
  * The list header's "view" button and its small panel: how leaves are labelled (icon + name, name, icon) and which
  * columns show. Saved in Settings.listLabel and Settings.listHide.
  */
+let lblKey = ''
 function paintLabelBtn(lbl: (typeof LABELS)[number]) {
   const hide = S.set.listHide || []
+  // drawn once a second with the list: the open panel must not be rebuilt under a finger
+  const key = [lbl, ...hide, S.set.lang].join()
+  if (key === lblKey && document.getElementById('plLbl')) return
+  lblKey = key
   const ol = $('plo')
   COLS.forEach(([k]) => ol.classList.toggle('no-' + k, hide.includes(k)))
   let b = document.getElementById('plLbl')

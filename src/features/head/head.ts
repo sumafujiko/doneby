@@ -544,14 +544,14 @@ function softTime(f: HTMLElement, mt: HTMLElement, at: number, off: number) {
   soft = { at, off }
   els.forEach(el => el.classList.toggle('fuzzy', !!at))
   els.forEach(el => {
-    if (at) el.setAttribute('role', 'button')
-    else el.removeAttribute('role')
-    el.tabIndex = at ? 0 : -1
+    if (at) setAttr(el, 'role', 'button')
+    else if (el.hasAttribute('role')) el.removeAttribute('role')
+    setAttr(el, 'tabindex', at ? '0' : '-1')
   })
   if (at) {
     const aria = tx('{t}, give or take {n} min', { t: hm(at), n: off })
-    f.setAttribute('aria-label', aria)
-    mt.setAttribute('aria-label', aria)
+    setAttr(f, 'aria-label', aria)
+    setAttr(mt, 'aria-label', aria)
     if (changed) clearSoftSteps(els)
   } else {
     f.removeAttribute('aria-label')

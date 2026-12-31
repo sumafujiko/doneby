@@ -46,7 +46,8 @@ export function paintNext() {
   const el = document.getElementById('nextT'),
     n = adjustable()[1],
     at = n && project().map[n.id]
-  if (el) el.textContent = at ? '· ' + hm(at) : ''
+  const txt = at ? '· ' + hm(at) : ''
+  if (el && el.textContent !== txt) el.textContent = txt
 }
 /** "+10 min" for one task, with its undo. */
 export const moreTime = (it: Item) => ACTIONS.more(it)

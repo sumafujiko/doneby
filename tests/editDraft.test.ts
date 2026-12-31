@@ -166,3 +166,40 @@ test('a coffee written down in Edit is on today at once', () => {
   assert.equal(P.liveDay().coffee.length, 1)
   assert.equal(St.editDirty(), false)
 })
+test('a finished task unticked in Edit is open again only once it is saved, and says so', () => {
+  St.asLive(() => {
+    Object.assign(P.D().items[1], { status: 'done', doneAt: 9, startAt: 5 })
+    St.save()
+  })
+  const b = P.D().items.find((i: Item) => i.id === 'b')!
+  b.status = 'todo'
+  delete b.doneAt
+  b.startAt = null
+  St.save()
+  assert.equal(by(P.liveDay(), 'b').status, 'done')
+  const ch = E.dayChanges(P.liveDay(), St.editedDay())
+  assert.deepEqual(
+    ch.map(c => c.kind + ' ' + c.item.id),
+    ['changed b'],
+  )
+  St.commitEdit()
+  assert.deepEqual([by(P.liveDay(), 'b').status, by(P.liveDay(), 'b').doneAt], ['todo', undefined])
+})
+test('a finished task taken off in Edit is off the day, but not wiped from it', () => {
+  const base = day([it('a', { status: 'done', doneAt: 5, startAt: 2 }), it('b')]),
+    out = final(
+      base,
+      day([it('a', { status: 'dropped', droppedAt: 9, doneAt: 5, startAt: 2 }), it('b')]),
+      copy(base),
+    )
+  assert.deepEqual([by(out, 'a').status, by(out, 'a').startAt], ['dropped', 2])
+  assert.deepEqual(
+    E.dayChanges(base, out).map(c => c.kind + ' ' + c.item.id),
+    ['removed a'],
+  )
+})
+test('added in Edit and taken off again: it was never there', () => {
+  const base = day([it('a')]),
+    out = final(base, day([it('a'), it('n', { status: 'dropped', droppedAt: 9 })]), copy(base))
+  assert.equal(ids(out), 'a')
+})

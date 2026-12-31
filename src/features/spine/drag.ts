@@ -1,5 +1,5 @@
 // Vertical drag-to-reorder on the spine: uproot pop, ghost slot, dust trail, cancel zone, drop graft, and commit.
-import { topLevel } from '../../core/inside'
+import { doneWith, tickKid, topLevel } from '../../core/inside'
 import type { Item } from '../../core/types'
 import { groupByDrop, reconcileGroups } from '../../core/groups'
 import { D, cur, isViewingPast, tOf, tid, startIf, title, validPin } from '../../core/plan'
@@ -100,6 +100,7 @@ function showUntickSheet(it: Item, ids: string[]) {
     '</button></div>'
   openSheet()
   $('uY').onclick = () => {
+    for (const k of doneWith(it, D().items)) tickKid(k, false, 0)
     resetToTodo(it)
     if (tOf(it)) stopTimer()
     commit(ids)

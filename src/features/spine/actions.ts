@@ -1,5 +1,5 @@
 // Doing things to cards: done, reps, undo, the timer.
-import { doneWith, finishInside, tickKid } from '../../core/inside'
+import { doneWith, finishInside, insideOf, tickKid } from '../../core/inside'
 import type { Item } from '../../core/types'
 import {
   D,
@@ -9,11 +9,14 @@ import {
   gap,
   isPlay,
   isRep,
+  isViewingPast,
   isViewingToday,
+  lastDone,
   liveDay,
   rest,
   tOf,
   tid,
+  title,
 } from '../../core/plan'
 import { isFreeTime } from '../../core/freetime'
 import { asked, makeBreakRest, makeRepRest, resetDayClock, type RestState } from '../../core/play'
@@ -28,7 +31,7 @@ import { render } from '../render'
 import { tx } from '../settings/lang'
 import { syncAlertSchedule, syncTabTitle } from '../now/alerts'
 import { currentXP, popXP, xpForTodayItem } from '../xp/xp'
-import { showNote } from './rowfx'
+import { showNote, showUndoToast } from './rowfx'
 import { vibrate } from './dom'
 
 /** Apply auto-side completion flip when a non-alternating auto-side mode is active. */
@@ -128,7 +131,8 @@ function allDayTasksDone(): boolean {
   return items.length > 0 && !items.some(i => i.status === 'todo')
 }
 
-/** Edit plans the day; what is done is ticked in Play. Says so, and returns true, when a tick is tried there. */
+/** Edit plans the day: something new is ticked in Play. Says so, and returns true, when that is tried there. Taking a tick
+ *  back, or a finished task off the day, works in Edit too (undo and takeOff). */
 export function noTick(): boolean {
   if (!editing()) return false
   showNote(tx('Edit is for planning. Tick things off in Play.'))
@@ -237,14 +241,65 @@ export function refuse(r: HTMLElement, why: string) {
   it.appendChild(t)
   setTimeout(() => t.remove(), 2600)
 }
+/** Can this finished task be opened again here? In Edit any one can; in Play only the one finished last. */
+export const canReopen = (it: Item) =>
+  it.status === 'done' && !isViewingPast() && (editing() || lastDone()?.id === it.id)
+
+/** The tasks as they are now, and what puts them back like that again. */
+function before(items: Item[]) {
+  const day = D(),
+    order = day.items.map(i => i.id),
+    was = items.map(i => [i, JSON.stringify(i)] as const)
+  return () => {
+    const now = D().items
+    for (const [i, json] of was) {
+      const it = now.find(x => x.id === i.id) || (now.push(i), i),
+        old = JSON.parse(json) as Item
+      for (const k of Object.keys(it)) if (!(k in old)) delete (it as unknown as Record<string, unknown>)[k]
+      Object.assign(it, old)
+    }
+    const at = new Map(order.map((id, n) => [id, n]))
+    now.sort((a, b) => (at.get(a.id) ?? 1e4) - (at.get(b.id) ?? 1e4))
+    save()
+    S.rowCache.clear()
+    render()
+  }
+}
+
+/** Not done after all: it is open again, and so is what was finished along with it. Its measured time stays in history. */
 export function undo(it: Item) {
-  if (noTick()) return
-  for (const k of doneWith(it, D().items)) tickKid(k, false, 0)
+  const items = D().items,
+    along = doneWith(it, items),
+    back = before([it, ...along])
+  for (const k of along) tickKid(k, false, 0)
   resetToTodo(it)
+  if (editing()) {
+    // finished tasks stand on top: this one is the first of the open ones now
+    const last = items.reduce((at, i, n) => (i.status === 'done' && !i.parent ? n : at), -1),
+      from = items.indexOf(it)
+    if (from < last) items.splice(last, 0, ...items.splice(from, 1))
+    save()
+    render()
+    return showUndoToast(tx('{name} is open again', { name: title(it) }), back, 'reopenUndo')
+  }
   if (S.timer) stopTimer()
   stopRest()
   save()
   render()
+}
+
+/** Take a task off the day in one tap, with what is inside it, and a few seconds to undo. What was timed stays in history. */
+export function takeOff(it: Item) {
+  const inside = insideOf(it, D().items),
+    back = before([it, ...inside])
+  for (const i of [it, ...inside]) {
+    i.status = 'dropped'
+    i.droppedAt = Date.now()
+    if (tOf(i)) stopTimer()
+  }
+  save()
+  render()
+  showUndoToast(tx('Removed {name}', { name: title(it) }), back, 'snipUndo')
 }
 export function toggleTimer() {
   const c = cur()

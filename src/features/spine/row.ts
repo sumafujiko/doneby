@@ -7,6 +7,7 @@ import type { GroupPos } from '../../core/groups'
 import { lenText } from '../timing'
 import {
   D,
+  editing,
   gap,
   inRep,
   info,
@@ -521,7 +522,8 @@ export function rowHTML(
     minor = it.w === 'minor',
     side = sideForItem(it, ix, autoSideId(S.set.autoSide)),
     ld = lastDone(),
-    locked = done && ld && ld.id !== it.id,
+    // in Edit any finished one can be opened again
+    locked = done && ld && ld.id !== it.id && !editing(),
     dev = !!S.set.dev,
     play = isPlay(),
     past = isPastInEdit(it, p.map, Date.now(), play),
@@ -640,7 +642,7 @@ export function rowHTML(
     '<span class="node"></span><div class="it"><span class="lnk">' +
     branchHTML(it.w) +
     '</span>' +
-    (ed
+    (ed || (done && !play && !pastDay)
       ? '<button class="lsnip" aria-label="' +
         tx('Remove {name}', { name: esc(title(it)) }) +
         '" title="' +

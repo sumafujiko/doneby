@@ -118,7 +118,9 @@ export function keepRunningFirst(items: Item[], running?: string): boolean {
 /** The day as it is once the copy is saved. `running`: the task whose timer is going. */
 export function finalDay(e: EditDraft, live: Day, o: { now: number; running?: string }): Day {
   const out = mergeEdit(e.base, e.day, live)
-  out.items = out.items.filter(i => !i.draft)
+  // something added here and taken off again was never planned
+  const real = new Set(live.items.map(i => i.id))
+  out.items = out.items.filter(i => !i.draft && !(i.status === 'dropped' && i.droppedAt && !real.has(i.id)))
   const has = new Set(out.items.map(i => i.id))
   live.items.forEach((i, at) => {
     if (has.has(i.id) || i.draft || !(i.status === 'done' || (isOpen(i) && isBegun(i, o.running)))) return

@@ -542,7 +542,8 @@ export function differences(was: Item, it: Item, moved = false): string[] {
   word(diff('checks'), tx('steps'))
   word(diff('d'), tx('note'))
   word(diff('group'), tx('group'))
-  if (it.status === 'done' || diff('repsDone') || diff('count')) out.push(tx('ticks'))
+  if (was.status === 'done' && it.status === 'todo') out.push(tx('open again'))
+  else if (it.status === 'done' || diff('repsDone') || diff('count')) out.push(tx('ticks'))
   if (moved && !out.length && !diff('parent')) out.push(tx('other place in the day'))
   return out
 }

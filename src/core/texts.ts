@@ -931,10 +931,13 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'recovery type': ['休憩の種類', 'Art der Pause'],
   'removes this break from the spine': ['この休憩を予定からなくします', 'nimmt diese Pause aus dem Plan'],
   'done at {t}': ['{t} に完了', 'erledigt um {t}'],
-  'Only the task you finished last can be undone.': [
-    '取り消せるのは最後に完了したタスクだけです。',
-    'Nur die zuletzt erledigte Aufgabe lässt sich zurücknehmen.',
+  'Only the task you finished last can be undone here. Any other one: in Edit.': [
+    'ここで取り消せるのは最後に完了したタスクだけです。ほかは「編集」でできます。',
+    'Hier lässt sich nur die zuletzt erledigte Aufgabe zurücknehmen. Andere: im Bearbeiten.',
   ],
+  '{name} is open again': ['{name} を未完了に戻しました', '{name} ist wieder offen'],
+  'open again': ['未完了に戻しました', 'wieder offen'],
+  'Only if you feel like it': ['気が向いたら', 'Nur wenn du Lust hast'],
   'Not done after all': ['やっぱり終わっていない', 'Doch nicht erledigt'],
   'Set {n} of {m} done': ['セット {n}/{m} 完了', 'Satz {n} von {m} erledigt'],
   'Mark as done': ['完了にする', 'Als erledigt markieren'],

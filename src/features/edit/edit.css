@@ -317,3 +317,24 @@
     }
   }
 }
+
+/* Phone, Activity: the scissors stand in the leaf's outer top corner, so taking a task off is one tap (with Undo). */
+@layer phone {
+  .phone body.zoomFit:not(.play) #list > .row:not(.draft, .leis) > .it > .lsnip {
+    display: grid;
+    top: 0;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    background: none;
+    opacity: 0.75;
+  }
+  .phone body.zoomFit:not(.play) #list > .row.L > .it > .lsnip {
+    left: 0;
+    right: auto;
+  }
+  .phone body.zoomFit:not(.play) #list > .row.R > .it > .lsnip {
+    left: auto;
+    right: 0;
+  }
+}

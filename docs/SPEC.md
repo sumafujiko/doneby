@@ -8,7 +8,7 @@ This is the source of truth for how doneby should behave and look. It was writte
 - **One question:** "What time will I be done if I do everything I want to do today?" The big number at the top is the projected finish time, labelled *done by HH:MM*. If you haven't started yet, it adds *if you start now*. When an edit changes it (reps, lengths, breaks), it changes digit by digit like a split-flap board, the same way the plan's times do.
 - **One card at a time:** when the day is running, the *NOW* card shows the current activity, a timer and Done / Skip.
 - **Skipping isn't failing:** Skip first offers a smaller version of the activity (for example "2-minute rinse" instead of "Shower"), then *later* (moves it to the end) or *drop*, with an optional reason.
-- **Time moves forward:** finished items sit at the top in the order they were done. Only the most recently finished one can be unticked; trying to untick any other one shakes it. Dragging a finished card down into the plan asks "Untick …?".
+- **Time moves forward:** finished items sit at the top in the order they were done. In Play only the most recently finished one can be unticked (any other one shakes); in Edit any finished one can be unticked or removed, with Undo, as part of the draft. Dragging a finished card down into the plan asks "Untick …?".
 
 ## 2. Two modes
 
@@ -152,7 +152,7 @@ Past days are read-only: nothing on them can be ticked, moved or edited. The one
 - The sticky top bar shows `done/by` plus the finish time once you scroll. The time **flaps into existence** like a departure board: each digit clacks through a couple of random digits and lands, left to right, with **no fade** (`flapIn()`). After that, changes flip only the digits that changed.
 - The `// plan` label sticks under the top bar until the plan ends.
 
-**List:** large rows. The box on the left ticks a task (or its next set); a tap on the rest opens a sheet with move, break, remove and everything that can be changed; holding a row (or pulling it with the mouse) moves it. Only the task finished last can be opened again. *View* hides times, lengths or colours.
+**List:** large rows. The box on the left ticks a task (or its next set); a tap on the rest opens a sheet with move, break, remove and everything that can be changed; holding a row (or pulling it with the mouse) moves it. In Play only the task finished last can be opened again; in Edit any. *View* hides times, lengths or colours.
 
 **Number effects:**
 - The big finish time "scrambles" (terminal decode) when it changes. The scramble is longer the bigger the change.

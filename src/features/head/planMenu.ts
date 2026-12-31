@@ -24,13 +24,17 @@ export function bindPlanMoreMenu() {
   if (!btn) return
   const play = isPlay()
   const has = hasPlan() || (isViewingToday() && !!D().startedAt)
-  btn.hidden = play || (S.drafting && !has)
+  // called every second: only touch the page when something changed
+  const hide = (el: HTMLElement, h: boolean) => {
+    if (el.hidden !== h) el.hidden = h
+  }
+  hide(btn, play || (S.drafting && !has))
   // the other way to change the plan, always in sight
   const ai = document.getElementById('aiEdit')
   if (ai) {
     // with everything done there is nothing to change, but a new plan can come after it
     const mode = todo().length ? 'change' : 'plan'
-    ai.hidden = play || isViewingPast() || !D().items.some(i => !i.draft && i.status !== 'dropped')
+    hide(ai, play || isViewingPast() || !D().items.some(i => !i.draft && i.status !== 'dropped'))
     const label = tx(mode === 'change' ? 'Change with AI' : 'Plan with AI')
     if (ai.getAttribute('aria-label') !== label) {
       ai.setAttribute('aria-label', label)

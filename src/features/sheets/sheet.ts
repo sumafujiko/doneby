@@ -17,9 +17,9 @@ import {
   dayWord,
   gap,
   info,
+  isPlay,
   isRep,
   isViewingPast,
-  lastDone,
   project,
   rest,
   restDef,
@@ -36,7 +36,16 @@ import { save, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { finishRead, markDone, repDone, restartClock, stopTimer, undo } from '../spine/actions'
+import {
+  canReopen,
+  finishRead,
+  markDone,
+  repDone,
+  restartClock,
+  stopTimer,
+  takeOff,
+  undo,
+} from '../spine/actions'
 import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { addCheck, removeCheck } from '../../core/checklist'
 import { render } from '../render'
@@ -701,7 +710,7 @@ export function openLeaf(it: Item) {
   const past = isViewingPast(),
     done = it.status === 'done',
     isR = isRep(it),
-    canUndo = done && !past && lastDone()?.id === it.id,
+    canUndo = canReopen(it),
     at = done ? it.doneAt : project().map[it.id],
     reps = isR ? it.reps + ' × ' : ''
   box.innerHTML =
@@ -726,7 +735,7 @@ export function openLeaf(it: Item) {
     (past
       ? '<br>' + tx('This day is over. History is read-only.')
       : done && !canUndo
-        ? '<br>' + tx('Only the task you finished last can be undone.')
+        ? '<br>' + tx('Only the task you finished last can be undone here. Any other one: in Edit.')
         : '') +
     (soloText(it) ? '<br>' + esc(soloText(it)) : '') +
     '</p>' +
@@ -763,6 +772,7 @@ export function openLeaf(it: Item) {
         tx('Change this task') +
         '</button>'
       : '') +
+    (done && !past && !isPlay() ? '<button id="lfR">' + tx('Remove') + '</button>' : '') +
     (!past && !it.parent && (done || at)
       ? '<button id="lfX">+ ' + tx('Did something else during it') + '</button>'
       : '') +
@@ -782,6 +792,7 @@ export function openLeaf(it: Item) {
   bindInside(box, () => openLeaf(it))
   bindCounted(box, it, () => openLeaf(it))
   act('lfU', () => undo(it))
+  act('lfR', () => takeOff(it))
   act('lfL', () => openListSubTab())
   act('lfD', () => {
     const snap = snapshotForUndo(it)

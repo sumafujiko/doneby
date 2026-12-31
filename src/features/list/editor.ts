@@ -14,7 +14,6 @@ import {
   isRep,
   isViewingPast,
   isViewingToday,
-  lastDone,
   project,
   title,
   viewDate,
@@ -39,11 +38,11 @@ import { leafRarity, prioSays } from '../themes/rarity'
 import { addTemplate, openAdd } from '../sheets/add'
 import { box, closeSheet, openDur, openGap, openSheet, shake, sheet } from '../sheets/sheet'
 import { pickTiles, prioArt, sizeArt } from '../sheets/tile'
-import { finishRead, markDone, repDone, undo } from '../spine/actions'
+import { canReopen, finishRead, markDone, repDone, takeOff, undo } from '../spine/actions'
 import { showNote } from '../spine/rowfx'
 import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
 import { S } from '../../core/state'
-import { moveRow, openRows, removeRow } from './list'
+import { moveRow, openRows } from './list'
 
 const LENS = [5, 10, 15, 30, 45, 60, 90, 120, 240, 480]
 const SIZES: [Size, string][] = [
@@ -88,9 +87,7 @@ export function openListEditor(id: string) {
     esc(tx('Done')) +
     '</button></h4><div class="lsActs">' +
     (done
-      ? !editing() && lastDone()?.id === it.id
-        ? b('undo', tx('Not done after all'), 'p')
-        : ''
+      ? (canReopen(it) ? b('undo', tx('Not done after all'), 'p') : '') + b('del', tx('Remove'))
       : (today && !editing()
           ? b(
               'done',
@@ -121,7 +118,7 @@ export function openListEditor(id: string) {
       showPlayDoneUndo(it, snap, true)
     },
     gap: () => openGap(it),
-    del: () => removeRow(it),
+    del: () => takeOff(it),
   }
   const mark = () => {
     const o = openRows()
