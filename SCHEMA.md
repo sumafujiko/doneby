@@ -344,6 +344,9 @@ The app fixes these and lists what it did. Anything else it can't use is skipped
 and today's plan to this. The text below
 also works alone, with any AI.
 
+The doneby skill for an AI app is built from the same text (`scripts/make-skill.mjs`), with nothing personal in it. Its
+version changes whenever the text does, so an older installed skill has to be replaced.
+
 <!-- prompt:start -->
 ````text
 Help me plan my day for doneby, a planner that tells me when I'll be done.

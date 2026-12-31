@@ -946,7 +946,7 @@ export function initImportDrop() {
     const t = e.target as HTMLElement | null
     if (t && t.closest && t.closest('input,textarea,[contenteditable]')) return
     const text = e.clipboardData?.getData('text') || ''
-    if (looksLikePlan(text) || looksLikeCard(text)) {
+    if (looksLikePlan(text) || looksLikeCard(text) || looksShared(answerIn(text).text)) {
       e.preventDefault()
       openImport(text)
     }

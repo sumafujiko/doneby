@@ -124,6 +124,11 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 | Stats, calendar & history | `features/stats`, `core/stats.ts`, `core/history.ts` |
 | Import, export, AI planning prompt | `features/io`, `core/format.ts` (checks), `core/repair.ts` (finds and mends JSON), `core/apply.ts` (plan ↔ day), `core/exchange.ts`, `core/backup.ts`, `core/prompt.ts`, `core/changeCard.ts` and `core/applyChange.ts` (a small change), `core/card.ts` (plan cards) |
 | Real time, kinds of time, learning | `core/events.ts`, `core/record.ts`, `core/kind.ts`, `core/learn.ts`, `features/now/overrun.ts` |
+| Bundles, people, places, counted details | `core/inside.ts`, `core/counters.ts`, `features/details` |
+| Changing a plan, the review | `features/edit` |
+| + Now, the shelf | `core/nowInsert.ts`, `features/plusnow`; `core/shelf.ts`, `features/shelf` |
+| Optional trackers, library, sharing | `core/trackers.ts`, `features/trackers`; `core/share.ts`, `features/library` |
+| AI skill (made from the prompt's text) | `scripts/make-skill.mjs`, `core/prompt.ts` |
 | Coffee module & legacy log | `core/coffee.ts`, `features/coffee` |
 | Rep rules, rest maths, rep rows | `core/reps.ts` |
 | Leaf sizes, branch shapes | `core/size.ts`, `core/branch.ts` |
