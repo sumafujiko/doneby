@@ -2,6 +2,8 @@
 // Desktop: vertical section rail on the left, content on the right.
 // Phone: vertical list of sections that swishes horizontally into each section.
 // My data lives directly inside the "My data" section (no full-screen overlay underneath).
+import { bedTimeFor, wakeTimeFor } from '../../core/usual'
+import { mountUsualDay } from '../times/times'
 import { AVATARS, avatarSVG, effectiveAvatarId } from '../../core/avatars'
 import { GAPS, RESTS, STARTER } from '../../core/content'
 import { LANGS, type Lang } from '../../core/i18n'
@@ -11,16 +13,15 @@ import { itemToTemplate } from '../../core/plans'
 import { S } from '../../core/state'
 import { CITIES } from '../../core/sun'
 import { save, saveSet, switchViewDate } from '../../core/store'
-import { eur, hm, parseClock } from '../../core/time'
+import { hm, today } from '../../core/time'
 import { AUTO_SIDES, autoSideId, type AutoSide } from '../../core/timeline'
 import type { Day, Item, Settings, SoundPack } from '../../core/types'
 import { $, esc, q } from '../../core/util'
 import { effectiveLook } from '../../core/looks'
 import { PX_CHECK } from '../../fx/icons'
-import { tileArt, type TileArt } from '../../fx/tileArt'
+import { tileArt } from '../../fx/tileArt'
 import { slideIn } from '../../fx/slide'
 import { SOUND_PACKS, activeSoundPack, playTaskDoneSound } from '../../fx/sound'
-import { clockAttrs } from '../clock'
 import { detailText, openCounters } from '../counters/counters'
 import { mountData, unmountData } from '../data/data'
 import { copyPlanningPrompt, copyTodayForAI, openImport } from '../io/io'
@@ -47,7 +48,6 @@ import {
 import { infoIcon } from '../infoTip'
 import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'
-import { showNote } from '../spine/rowfx'
 import { bindSyncSection, onSyncChange, syncInfo, syncSectionHTML, warmSignIn } from '../sync/sync'
 import { backRow, bindBackRow, isBlack } from '../themes/backdrop'
 import { rarityLegend } from '../themes/rarity'
@@ -279,18 +279,6 @@ function lookHTML() {
 }
 
 function dayHTML() {
-  const time = (id: string, art: TileArt, text: string, v?: string) =>
-    '<label class="tlBtn setTime"><span class="tlArt" aria-hidden="true">' +
-    tileArt(art) +
-    '</span><b>' +
-    esc(text) +
-    '</b><input class="tin" id="' +
-    id +
-    '" ' +
-    clockAttrs() +
-    ' value="' +
-    (v || '') +
-    '"></label>'
   const mins = (id: string, all: readonly number[], on: number) =>
     pickTiles(
       id,
@@ -298,14 +286,7 @@ function dayHTML() {
       on,
     )
   return (
-    grp(
-      tx('your usual day'),
-      '',
-      '<div class="setTimes">' +
-        time('sWake', 'wake', tx('usual wake-up'), S.set.wakeTime) +
-        time('sBed', 'dark', tx('usual bedtime'), S.set.bedtime) +
-        '</div>',
-    ) +
+    grp(tx('your usual day'), '', '<div id="sDay"></div>') +
     grp(
       tx('nearest city'),
       tx('for sunrise and sunset'),
@@ -445,7 +426,7 @@ function sectionHint(sec: SetSection): string {
     const { user, status } = syncInfo()
     return user ? user.label + (status ? ' · ' + status : '') : tx('Not signed in')
   }
-  if (sec === 'day') return (S.set.wakeTime || '07:00') + ' → ' + (S.set.bedtime || '23:00')
+  if (sec === 'day') return (wakeTimeFor(today()) || '07:00') + ' → ' + (bedTimeFor(today()) || '23:00')
   return ''
 }
 
@@ -573,42 +554,7 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
       saveSet()
       S.rowCache.clear()
     }
-    const sWake = get<HTMLInputElement>('sWake')
-    sWake.onchange = () => {
-      if (sWake.validity?.badInput) {
-        sWake.value = S.set.wakeTime || ''
-        return showNote(tx('Use a 24h time like 07:30'))
-      }
-      const raw = sWake.value.trim()
-      if (!raw) delete S.set.wakeTime
-      else {
-        const parsed = parseClock(raw)
-        if (!parsed) {
-          sWake.value = S.set.wakeTime || ''
-          return showNote(tx('Use a 24h time like 07:30'))
-        }
-        sWake.value = sWake.defaultValue = S.set.wakeTime = parsed
-      }
-      saveSet()
-    }
-    const sBed = get<HTMLInputElement>('sBed')
-    sBed.onchange = () => {
-      if (sBed.validity?.badInput) {
-        sBed.value = S.set.bedtime || ''
-        return showNote(tx('Use a 24h time like 07:30'))
-      }
-      const raw = sBed.value.trim()
-      if (!raw) delete S.set.bedtime
-      else {
-        const parsed = parseClock(raw)
-        if (!parsed) {
-          sBed.value = S.set.bedtime || ''
-          return showNote(tx('Use a 24h time like 07:30'))
-        }
-        sBed.value = sBed.defaultValue = S.set.bedtime = parsed
-      }
-      saveSet()
-    }
+    mountUsualDay(get('sDay'))
     const wW = get('wW')
     wW.onclick = () => {
       S.set.wake = S.set.wake === false

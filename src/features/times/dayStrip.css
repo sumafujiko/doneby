@@ -1,0 +1,273 @@
+/* The day from night to night, for choosing wake-up and bedtime (times/dayStrip.ts). */
+@layer base {
+  .dStrip {
+    display: grid;
+    gap: 12px;
+    margin: 12px 0 18px;
+    /* the grips hang below the strip, so the thumb is never on the picture */
+    --g: 56px;
+  }
+  .dsT,
+  .dsB {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .dsT label {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    text-align: left;
+    font:
+      700 14px/1.3 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+  }
+  .dsT .bed,
+  .dsT .bed input {
+    text-align: right;
+  }
+  .dsT input {
+    width: 100%;
+    min-width: 0;
+    height: 56px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      900 44px/1 Doto,
+      monospace;
+    text-align: left;
+  }
+  /* fingers: the system's clock picker lies unseen over the time, which is always written the 24-hour way */
+  .dsT b {
+    display: none;
+  }
+  .dsT:has([type='time']) b {
+    display: block;
+    grid-area: 2 / 1;
+    height: 56px;
+    border-bottom: 1px solid var(--line);
+    font:
+      900 48px/56px Doto,
+      monospace;
+  }
+  .dsT input[type='time'] {
+    grid-area: 2 / 1;
+    opacity: 0;
+  }
+  .dsT input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+  }
+  .dsT label {
+    position: relative;
+  }
+  .dsT label:focus-within b {
+    border-color: var(--acc);
+  }
+  .dsT .guess :is(input, b) {
+    color: var(--mut);
+  }
+  .dsT small {
+    min-height: 18px;
+    font:
+      13px/18px 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+  }
+  .dsDay {
+    position: relative;
+    margin: 0 calc(var(--g) / 2);
+    padding-bottom: calc(var(--g) + 10px);
+    touch-action: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .dsDay > svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  .dsDay > svg rect {
+    fill: transparent;
+  }
+  .dsDay > svg .in {
+    fill: color-mix(in srgb, var(--acc) 34%, var(--sf));
+  }
+  .dsDay > svg .top {
+    fill: var(--acc);
+  }
+  .dsDay > svg .zz {
+    fill: color-mix(in srgb, var(--mut) 60%, var(--sf));
+  }
+  .dsTasks {
+    position: relative;
+    height: 6px;
+    margin-top: 3px;
+    background: var(--sf2);
+  }
+  .dsTasks i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    min-width: 2px;
+    box-shadow: inset -1px 0 var(--sf);
+  }
+  .dsH {
+    position: relative;
+    height: 20px;
+  }
+  .dsH span {
+    position: absolute;
+    top: 4px;
+    translate: -50% 0;
+    font:
+      12px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .dsNow {
+    position: absolute;
+    top: 0;
+    bottom: calc(var(--g) + 30px);
+    width: 2px;
+    margin-left: -1px;
+    background: var(--ink);
+  }
+  /* the usual time: a notch at the top and a dotted line down */
+  .dsUs {
+    position: absolute;
+    top: -6px;
+    bottom: calc(var(--g) + 30px);
+    width: 8px;
+    margin-left: -4px;
+    background:
+      linear-gradient(var(--ink), var(--ink)) 0 0 / 8px 4px no-repeat,
+      repeating-linear-gradient(var(--ink) 0 3px, transparent 3px 7px) 50% 0 / 2px 100% no-repeat;
+  }
+  .dsG {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: var(--g);
+    margin-left: calc(var(--g) / -2);
+    cursor: grab;
+    outline: 0;
+  }
+  .dsG::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto calc(var(--g) - 1px) 50%;
+    width: 4px;
+    margin-left: -2px;
+    background: var(--ink);
+    box-shadow: 0 0 0 1px var(--sf);
+  }
+  .dsG span {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--g);
+    display: grid;
+    place-items: center;
+    background: var(--ink);
+    color: var(--sf);
+    border: 2px solid var(--ink);
+  }
+  .dsG svg {
+    width: 33px;
+  }
+  .dsG.guess span {
+    background: var(--sf);
+    color: var(--ink);
+    border-style: dashed;
+  }
+  .dsG.guess::before {
+    background: var(--mut);
+  }
+  .dsG.held {
+    cursor: grabbing;
+    z-index: 1;
+  }
+  .dsG.held span {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on);
+  }
+  .dsG:focus-visible span {
+    outline: 2px solid var(--acc);
+    outline-offset: 2px;
+  }
+  .dStrip .dsSum {
+    margin: 0;
+    text-align: center;
+    font:
+      700 15px/1.4 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+  }
+  .dsB > div {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    min-width: 0;
+  }
+  .dsPm {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .dsPm button,
+  .dsB button.dsU {
+    min-height: 48px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      700 16px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .dsB button.dsU {
+    display: grid;
+    gap: 2px;
+    padding: 7px 8px;
+    background: none;
+    border-color: var(--mut);
+    font-size: 15px;
+  }
+  .dsB button.dsU[aria-pressed='true'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--sf);
+  }
+  .dsU small {
+    font-weight: 400;
+    font-size: 13px;
+    color: inherit;
+  }
+  .dStrip p.dsU {
+    margin: 0;
+    text-align: left;
+    font:
+      13px/1.4 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+  }
+}
+@layer base {
+  .tmAuto {
+    margin-top: 12px;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      700 15px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+}
