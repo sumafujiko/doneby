@@ -3162,6 +3162,24 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '{n} nicht erfasst: von früher, als die App das noch nicht notiert hat',
   ],
   'Show the days': ['日ごとに見る', 'Tage zeigen'],
+
+  // how a day starts, before the AI plans the rest
+  'Plan the rest with AI': ['残りをAIで計画', 'Den Rest mit KI planen'],
+  'How does the day start?': ['一日の始まりは？', 'Wie fängt der Tag an?'],
+  'Tap two or three. They go on your day at once.': [
+    '2つか3つタップ。すぐに今日の予定に入ります。',
+    'Tippe zwei oder drei an. Sie stehen sofort in deinem Tag.',
+  ],
+  'Up at {t}': ['{t}に起床', 'Auf um {t}'],
+  'What else do you want to do?': ['ほかに何をしますか？', 'Was möchtest du sonst noch tun?'],
+  'send it to my AI: it knows how you start': [
+    'AIに送る：始まりは伝わっています',
+    'an meine KI senden: Sie weiß, wie du anfängst',
+  ],
+  'copy it for my AI: it knows how you start': [
+    'AI用にコピー：始まりは伝わっています',
+    'für meine KI kopieren: Sie weiß, wie du anfängst',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

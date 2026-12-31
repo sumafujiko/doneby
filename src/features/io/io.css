@@ -48,6 +48,14 @@
       sans-serif;
     color: var(--ink);
   }
+  .tkHint {
+    margin: 2px 0 8px;
+    font-size: 13px;
+    color: var(--mut);
+  }
+  #tkFirst .chips {
+    margin: 0;
+  }
   .tkT {
     width: 100%;
     box-sizing: border-box;

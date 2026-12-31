@@ -135,6 +135,10 @@ export interface PromptInfo {
   tags?: { name: string; tags: string[] }[]
   /** what I skipped lately, most often first */
   skipped?: string[]
+  /** what is being done right now */
+  doing?: string
+  /** the day hasn't begun: what is on the plan is only how it starts */
+  first?: boolean
 }
 
 const KIND = { clock: '', open: 'open', fill: 'fills the gap' }
@@ -161,6 +165,11 @@ export const OWN_WORDS = ['My day, in my own words:', 'What changes, in my own w
 /** How each prompt begins. */
 export const STARTS = ['Help me plan my day for doneby', 'Help me change my day in doneby'] as const
 
+/** When nothing is written at the end, the AI asks instead of making something up. */
+const IF_EMPTY = [
+  'If there is nothing after the next line, ask me one short question and wait for my answer: what else do I want to do?',
+  'If there is nothing after the next line, ask me one short question and wait for my answer: what has changed?',
+] as const
 /** What time it is, and what follows from that: only for a day that is going on. */
 const nowLines = (p: PromptInfo) =>
   p.now
@@ -179,7 +188,7 @@ const nowLines = (p: PromptInfo) =>
     : []
 
 /** The prompt for changing a day that has a plan: the card as it is now, with ticks and times. */
-export function changePrompt(p: PromptInfo & { plan: Plan; doing?: string; done?: string }) {
+export function changePrompt(p: PromptInfo & { plan: Plan; done?: string }) {
   const about = [
     p.day && 'The card is for ' + p.day + '.',
     ...nowLines(p),
@@ -196,6 +205,8 @@ export function changePrompt(p: PromptInfo & { plan: Plan; doing?: string; done?
     '\n\nMy card now\n```\n' +
     writeCard(p.plan, id => p.modules.find(m => m.id === id)?.name) +
     '\n```\n\n' +
+    IF_EMPTY[1] +
+    '\n\n' +
     OWN_WORDS[1] +
     '\n'
   )
@@ -210,6 +221,7 @@ export function planningPrompt(p: PromptInfo) {
       'I usually ' +
         [p.wake && 'get up at ' + p.wake, p.bed && 'go to bed at ' + p.bed].filter(Boolean).join(' and ') +
         '. That is only for seeing what fits: leave it off the card.',
+    p.doing && 'I am doing this right now: ' + plain(p.doing) + '.',
   ].filter(Boolean)
   const names = (id: string) => p.modules.find(m => m.id === id)?.name
   return (
@@ -228,8 +240,16 @@ export function planningPrompt(p: PromptInfo) {
         '.'
       : '') +
     (p.plan && p.plan.items.length
-      ? '\n\nThe card I have now\n```\n' + writeCard(p.plan, names) + '\n```'
+      ? '\n\n' +
+        (p.first
+          ? 'How my day starts. These are on it already: put them on your card too, first and in this order, and plan the rest after them.'
+          : 'My day so far. Put it on your card too, as it is: what is finished keeps its tick and its time. Plan the rest after it.') +
+        '\n```\n' +
+        writeCard(p.plan, names) +
+        '\n```'
       : '') +
+    '\n\n' +
+    IF_EMPTY[0] +
     '\n\n' +
     OWN_WORDS[0] +
     '\n'

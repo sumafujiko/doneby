@@ -8,10 +8,11 @@ import { tx } from '../settings/lang'
 import { openSetup } from '../setup/setup'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { tile } from '../sheets/tile'
-import { LIVE_DATE, isNight, tomorrowDate, viewDate } from '../../core/plan'
+import { D, LIVE_DATE, isNight, tomorrowDate, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { openChange } from '../edit/change'
-import { changeText, pastePlan, promptText, readClip } from './io'
+import { canChange, changeText, handover, myFirsts, pastePlan, promptText, readClip } from './io'
+import { bindFirsts, firstsHTML, wantsFirsts } from './firsts'
 
 const AIS = [
   ['ChatGPT', 'https://chatgpt.com/'],
@@ -63,18 +64,22 @@ export const askedInEdit = () => !!talk.edit && !!talk.sent
 /** Did the person say which day the plan is for, when it was sent to the AI? */
 export const askedFor = () => (talk.sent && talk.day) || ''
 
+/** Is how the day starts on it already? */
+const begun = () => handover() === 'fresh' && D().items.some(i => i.status === 'todo' && !i.draft)
 const touch = () => matchMedia('(pointer: coarse)').matches
 const canShare = () => touch() && typeof navigator.share === 'function'
 const changing = () => talk.mode === 'change'
 const forAI = () => (changing() ? changeText() : promptText(talk.day)) + talk.text.trim() + '\n'
 const heading = () =>
   !changing()
-    ? tx('Plan with AI')
+    ? tx(handover() === 'rest' || begun() ? 'Plan the rest with AI' : 'Plan with AI')
     : !S.drafting && viewDate() === LIVE_DATE && S.screen !== 'edit'
       ? tx('Update my day')
       : tx('Change with AI')
 
-export function openTalk(mode: Mode = 'plan') {
+/** One button for all of it: the day itself says what the AI has to know (core/handover.ts). */
+export function openTalk(_?: unknown) {
+  const mode: Mode = canChange() ? 'change' : 'plan'
   // words for a new plan are not words for a change
   if (talk.mode !== mode) talk = { mode, text: '', sent: '' }
   if (!talk.sent) {
@@ -104,6 +109,7 @@ function draw() {
     }
     return
   }
+  if (picks()) bindFirsts($('tkFirst'), myFirsts(), draw)
   const ta = $<HTMLTextAreaElement>('tkT')
   ta.oninput = () => {
     talk.text = ta.value
@@ -135,9 +141,16 @@ const which = () => !changing() && !S.drafting && viewDate() === LIVE_DATE && is
 /** Without an AI: today's plan, right here. In Edit that is what the screen is for. */
 const byHand = () => changing() && !S.drafting && S.screen !== 'edit' && viewDate() === LIVE_DATE
 
+const picks = () => !changing() && !which() && handover() === 'fresh' && wantsFirsts()
+
 const ask = () =>
+  (picks() ? '<div id="tkFirst">' + firstsHTML(myFirsts()) + '</div>' : '') +
   '<label class="tkQ" for="tkT">' +
-  esc(changing() ? tx('What do you want to change?') : tx('What do you want to do?')) +
+  esc(
+    changing()
+      ? tx('What do you want to change?')
+      : tx(begun() || handover() === 'rest' ? 'What else do you want to do?' : 'What do you want to do?'),
+  ) +
   '</label><textarea class="tkT" id="tkT" rows="5" placeholder="' +
   esc(
     changing()
@@ -152,12 +165,24 @@ const ask = () =>
   tile(
     'tkSend',
     'send',
-    which() ? tx('For tonight') : canShare() ? tx('Send it to my AI') : tx('Copy it for my AI'),
+    which()
+      ? tx('For tonight')
+      : begun()
+        ? tx('Plan the rest with AI')
+        : canShare()
+          ? tx('Send it to my AI')
+          : tx('Copy it for my AI'),
     which()
       ? tx(canShare() ? 'send it to my AI: from now on' : 'copy it for my AI: from now on')
       : changing()
         ? tx('doneby adds your day as it is now, with what is finished')
-        : tx('doneby adds what the AI needs to know'),
+        : begun()
+          ? tx(
+              canShare()
+                ? 'send it to my AI: it knows how you start'
+                : 'copy it for my AI: it knows how you start',
+            )
+          : tx('doneby adds what the AI needs to know'),
     'p',
   ) +
   (which()

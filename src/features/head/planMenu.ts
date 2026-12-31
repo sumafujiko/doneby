@@ -3,7 +3,7 @@
 import { D, hasPlan, isPlay, isViewingPast, isViewingToday, todo, viewDate } from '../../core/plan'
 import { S, isListTab } from '../../core/state'
 import { $, esc } from '../../core/util'
-import { canChange } from '../io/io'
+import { canChange, handover } from '../io/io'
 import { openChange } from '../edit/change'
 import { openTalk } from '../io/talk'
 import { t, tx } from '../settings/lang'
@@ -33,18 +33,18 @@ export function bindPlanMoreMenu() {
   // the other way to change the plan, always in sight
   const ai = document.getElementById('aiEdit')
   if (ai) {
-    // with everything done there is nothing to change, but a new plan can come after it
-    const mode = todo().length ? 'change' : 'plan',
-      past = isViewingPast()
+    const past = isViewingPast()
     hide(ai, play || !D().items.some(i => !i.draft && i.status !== 'dropped'))
     // a day that is over is put right by hand
-    const label = past ? tx('Change this day') : tx(mode === 'change' ? 'Change with AI' : 'Plan with AI')
+    const label = past
+      ? tx('Change this day')
+      : tx(handover() === 'change' ? 'Change with AI' : 'Plan the rest with AI')
     if (ai.getAttribute('aria-label') !== label) {
       ai.setAttribute('aria-label', label)
       ai.innerHTML = past
         ? esc(label)
         : '✦ <span class="aiS">AI</span><span class="aiL">' + esc(label) + '</span>'
-      ai.onclick = () => (past ? openChange({ target: viewDate() }) : openTalk(mode))
+      ai.onclick = () => (past ? openChange({ target: viewDate() }) : openTalk())
     }
   }
   if (planMoreBound) return
@@ -85,7 +85,7 @@ export function bindPlanMoreMenu() {
       })
     }
     if (!isPlay() && !past && canChange()) {
-      actions.push({ id: 'aiT', ico: '✦', label: tx('Change with AI'), run: () => openTalk('change') })
+      actions.push({ id: 'aiT', ico: '✦', label: tx('Change with AI'), run: () => openTalk() })
     }
     if (!isPlay() && !past && hasNow) {
       actions.push({

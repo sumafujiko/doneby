@@ -29,6 +29,7 @@ import { insideText } from '../details/details'
 import { known as words } from '../../core/useDetails'
 import { UNREAD, UNSURE, looksLikeCard, readCard } from '../../core/card'
 import { learned } from '../../core/learn'
+import { firstThings, handoverFor, type FirstThing, type Handover } from '../../core/handover'
 import { GUIDE_URL, OWN_WORDS, STARTS, changePrompt, planningPrompt } from '../../core/prompt'
 import { readText } from '../../core/repair'
 import { sizeName, fieldsFor } from '../../core/modules'
@@ -152,10 +153,40 @@ export function promptText(target: Target = promptTarget()) {
     usual: usualTimes(),
     tags: tagsForAI(),
     skipped: skippedLately(),
+    doing: date === LIVE_DATE ? doingNow() : '',
+    first: handover() === 'fresh',
   })
 }
+/** What the clock is on, if anything. */
+const doingNow = () => {
+  const it = S.timer && liveDay().items.find(i => i.id === S.timer!.id.split('#')[0])
+  return it ? title(it) : ''
+}
+/** What my days begin with (core/handover.ts), looked up again when the day changes. */
+let firsts: { on: string; list: FirstThing[] } | null = null
+export const myFirsts = () =>
+  (firsts?.on === LIVE_DATE
+    ? firsts
+    : (firsts = {
+        on: LIVE_DATE,
+        list: firstThings(
+          listDays()
+            .filter(d => d.date < LIVE_DATE)
+            .slice(-42),
+        ),
+      })
+  ).list
+/** Which of the three texts the AI gets for the day on screen. Every "with AI" button asks here. */
+export const handover = (): Handover => {
+  const target = promptTarget()
+  return handoverFor(
+    targetDay(target),
+    myFirsts().map(f => f.id),
+    target === LIVE_DATE && (!!S.timer || !!liveDay().startedAt),
+  )
+}
 /** Is there something on this day an AI could change? */
-export const canChange = () => targetDay(promptTarget()).items.some(i => !i.draft && i.status === 'todo')
+export const canChange = () => handover() === 'change'
 /** The day as it is now, as a card with its ticks and times, and how to change it. Ends where the person's words go. */
 export function changeText() {
   const target = promptTarget(),
@@ -164,14 +195,13 @@ export function changeText() {
   if (!plan) return promptText()
   const day = targetDay(target),
     o = outlook(day, day.date),
-    today = date === LIVE_DATE,
-    doing = today && S.timer && day.items.find(i => i.id === S.timer!.id.split('#')[0])
+    today = date === LIVE_DATE
   return changePrompt({
     day: date && parseLocalDate(date).toLocaleDateString('en-GB', { weekday: 'long' }) + ' ' + date,
     now: today ? hm(Date.now()) : '',
     night: isNight(),
     bed: bedTimeFor(date || LIVE_DATE),
-    doing: doing ? title(doing) : '',
+    doing: today ? doingNow() : '',
     done: Object.keys(o.starts).length ? hm(o.done) : '',
     modules: planningModules(),
     tags: tagsForAI(),
@@ -315,7 +345,7 @@ export function openImport(text?: string, why?: 'refused' | 'empty') {
     set('')
     ta.focus()
   }
-  $('iTalk').onclick = () => openTalk(canChange() ? 'change' : 'plan')
+  $('iTalk').onclick = () => openTalk()
   set(typed)
   if (!typed) ta.focus()
 }
@@ -785,7 +815,7 @@ function finish(target: Target | null, how: '' | 'draft' | 'start' = '') {
       15000,
       // not right yet? The next step is to say so
       target && canChange()
-        ? { id: 'iChange', label: tx('Change with AI'), go: () => openTalk('change') }
+        ? { id: 'iChange', label: tx('Change with AI'), go: () => openTalk() }
         : undefined,
     )
   if (draft) say()
