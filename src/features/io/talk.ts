@@ -10,6 +10,7 @@ import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { tile } from '../sheets/tile'
 import { LIVE_DATE, isNight, tomorrowDate, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
+import { openChange } from '../edit/change'
 import { changeText, pastePlan, promptText, readClip } from './io'
 
 const AIS = [
@@ -123,11 +124,16 @@ function draw() {
     draw()
   }
   $('tkSend').onclick = () => void send(which() ? LIVE_DATE : undefined)
+  const hand = document.getElementById('tkHand')
+  if (hand) hand.onclick = () => openChange()
   if (which()) $('tkSend2').onclick = () => void send(tomorrowDate())
 }
 
 /** After midnight "today" can be two days: the button that sends it says which. */
 const which = () => !changing() && !S.drafting && viewDate() === LIVE_DATE && isNight()
+
+/** Without an AI: today's plan, right here. In Edit that is what the screen is for. */
+const byHand = () => changing() && !S.drafting && S.screen !== 'edit' && viewDate() === LIVE_DATE
 
 const ask = () =>
   '<label class="tkQ" for="tkT">' +
@@ -169,6 +175,9 @@ const ask = () =>
     tx('Paste my plan'),
     changing() ? tx('when your AI has answered') : tx('when your AI has given you one'),
   ) +
+  (byHand()
+    ? tile('tkHand', 'acts', tx('Change it by hand'), tx('move, shorten, add or remove tasks'))
+    : '') +
   '<button type="button" id="cx">' +
   esc(tx('Cancel')) +
   '</button></div>'

@@ -1,13 +1,13 @@
 // Import and export in the doneby format: the import sheet (paste, open, drop) with its preview, downloads, and the
 // texts for an AI. What an import does is worked out in core/exchange.ts; this file shows it.
-import type { Change } from '../../core/apply'
-import type { DonebyFile, Module, Note, PlanItem } from '../../core/format'
-import type { Day, Item, Status } from '../../core/types'
+import type { DonebyFile, Module, Note } from '../../core/format'
+import type { Day, Item } from '../../core/types'
 import { checkFile } from '../../core/format'
 import {
   allDays,
+  NO_FIT,
+  NO_FITS,
   allFile,
-  applyImport,
   compareWithDevice,
   dayFile,
   fileActivities,
@@ -29,7 +29,7 @@ import { UNREAD, UNSURE, looksLikeCard, readCard } from '../../core/card'
 import { learned } from '../../core/learn'
 import { GUIDE_URL, OWN_WORDS, STARTS, changePrompt, planningPrompt } from '../../core/prompt'
 import { readText } from '../../core/repair'
-import { sizeName, valueText, fieldsFor } from '../../core/modules'
+import { sizeName, fieldsFor } from '../../core/modules'
 import {
   D,
   DATE,
@@ -45,7 +45,7 @@ import {
 import { eventsReady, eventsSaved } from '../../core/events'
 import { S } from '../../core/state'
 import { typeOf } from '../../core/taskType'
-import { listDays } from '../../core/store'
+import { asLive, editDirty, listDays } from '../../core/store'
 import { hm, hmin, parseLocalDate } from '../../core/time'
 import { $, esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
@@ -57,9 +57,8 @@ import { bedTimeFor } from '../../core/usual'
 import { askedFor, askedInEdit, forgetTalk, openTalk } from './talk'
 import { rarityDef } from '../../core/themes'
 import { leafRarity } from '../themes/rarity'
-import { growTree, treeHTML } from './treePreview'
+import { changeState, mountChange, putChange, resultOf, type ChangeState } from '../edit/change'
 import { showNote, showUndoToast } from '../spine/rowfx'
-import { navigateDay } from '../spine/scale'
 import { shortDay, tx } from '../settings/lang'
 
 /** Save a text file: the Claude artifact's downloads, else a normal browser download. */
@@ -207,7 +206,13 @@ function skippedLately() {
 /** What is in the box. Kept when the sheet closes by accident, until it is imported. */
 let typed = ''
 /** The choices made in the preview. */
-const pick = { target: null as Target | null, mods: false, days: false, settings: false }
+const pick = {
+  target: null as Target | null,
+  mode: 'update' as 'update' | 'append',
+  mods: false,
+  days: false,
+  settings: false,
+}
 let file: DonebyFile | null = null
 let backup: Backup | null = null
 let notes: Note[] = []
@@ -318,9 +323,9 @@ const lead = (s: string) => '<p class="iSum">' + s + '</p>'
 const noteLine = (n: Note) => '<li>' + esc(tx(n.text, n.vars)) + '</li>'
 
 function check(text: string) {
-  file = backup = null
+  file = backup = preview = st = null
   notes = []
-  Object.assign(pick, { target: null, mods: false, days: false, settings: false })
+  Object.assign(pick, { target: null, mode: 'update', mods: false, days: false, settings: false })
   $('iClr').hidden = !text
   $('iTalk').hidden = !!text
   $('iT').parentElement!.classList.toggle('ok', false)
@@ -387,6 +392,7 @@ function check(text: string) {
   if (file.plan) {
     if (nightAsks(file)) return askNight()
     pick.target = (!file.plan.change && askedFor()) || likelyTarget(file)
+    startPlan()
   }
   draw()
 }
@@ -406,6 +412,7 @@ function askNight() {
   $('iOut').innerHTML = '<p class="iSum">' + esc(tx('Is this plan for tonight or for tomorrow?')) + '</p>'
   const go = (t: Target) => () => {
     pick.target = t
+    startPlan()
     draw()
   }
   actions([
@@ -496,7 +503,7 @@ const FIELD_NAMES: Record<string, () => string> = {
   priority: () => tx('how important'),
   block: () => tx('part of the day'),
 }
-const guessText = (all: string[], it?: Item) => {
+export const guessText = (all: string[], it?: Item) => {
   const fields = it ? fieldsFor(it) : [],
     nameOf = (k: string) => {
       const key = k.replace(/^values\./, ''),
@@ -548,141 +555,20 @@ export function differences(was: Item, it: Item, moved = false): string[] {
   return out
 }
 
-const KIND_WORD = { clock: 'fixed length', open: 'open', fill: 'fills the gap' } as const
-const kindWord = (it: Item) => {
-  const k = KIND_WORD[it.kind || 'clock']
-  return tx(k)
-}
-/** What one tap can change on a task of the pasted plan. */
-function tools(c: Change) {
-  const it = c.item
-  const gone = c.kind === 'removed'
-  if (c.from === undefined || (it.status !== 'todo' && !gone)) return ''
-  const b = (a: string, label: string, face: string, cls = '') =>
-    '<button type="button"' +
-    (cls && ' class="' + cls + '"') +
-    ' data-a="' +
-    a +
-    '" data-i="' +
-    c.from +
-    '" aria-label="' +
-    esc(label + ': ' + title(it)) +
-    '">' +
-    face +
-    '</button>'
-  // a change card takes it off the day: one tap leaves it on
-  if (gone) return '<div class="iTools">' + b('drop', tx('Keep it'), esc(tx('Keep it')), 'keep') + '</div>'
-  return (
-    '<div class="iTools">' +
-    (it.at || file?.plan?.change ? '' : b('up', tx('Earlier'), '↑') + b('down', tx('Later'), '↓')) +
-    (it.kind === 'fill' ? '' : b('less', tx('Shorter'), '−') + b('more', tx('Longer'), '+')) +
-    (isRep(it) ? '' : b('kind', tx('length'), esc(kindWord(it)))) +
-    b('drop', tx('Leave it out'), '✕') +
-    '</div>'
-  )
-}
-/** The tasks still to do, in the order the preview shows them: numbers of the plan's tasks. */
-let shown: number[] = []
-let changes: Change[] = []
-/** How the preview shows the plan: the real tree, or the list where it can be trimmed. */
-let view: 'tree' | 'list' = 'tree'
-/** A small change is shown as its lines first; the tree is one tap away. */
-let changeView: 'tree' | 'list' = 'list'
-const viewNow = () => (file?.plan?.change ? changeView : view)
-/** What a change card says about the day itself: "bedtime 23:00". */
-const dayLines = (f: DonebyFile) => {
-  const p = f.plan!,
-    say = (name: string, v: string) =>
-      '<li class="i-changed"><b class="iAt"></b><span>' + esc(name) + '</span><b>' + esc(v) + '</b></li>'
-  return (
-    (p.wake ? say(tx('wake up'), p.wake) : '') +
-    (p.start ? say(tx('start time'), p.start) : '') +
-    (p.bed ? say(tx('bedtime'), p.bed) : '') +
-    (p.gap != null ? say(tx('breaks'), hmin(p.gap)) : '')
-  )
-}
-function trim(act: string, i: number, it: Item) {
-  const items = file!.plan!.items,
-    pi = items[i],
-    set = (p: Partial<PlanItem>) => {
-      items[i] = { ...pi, ...p, guessed: pi.guessed?.filter(g => !['minutes', 'kind', 'reps'].includes(g)) }
-    }
-  if (act === 'drop') items.splice(i, 1)
-  else if (act === 'less' || act === 'more') {
-    const m = act === 'more' ? Math.floor(it.m / 5) * 5 + 5 : Math.ceil(it.m / 5) * 5 - 5
-    set({ minutes: Math.min(600, Math.max(5, m)), ...(isRep(it) ? { reps: it.reps } : {}) })
-  } else if (act === 'kind') {
-    const order = ['clock', 'open', 'fill'] as const
-    set({ kind: order[(order.indexOf(it.kind || 'clock') + 1) % 3], minutes: it.m })
-  } else {
-    const to = shown[shown.indexOf(i) + (act === 'up' ? -1 : 1)]
-    if (to === undefined) return i
-    items.splice(i, 1)
-    items.splice(to, 0, { ...pi, block: file!.plan!.blocks ? items[to - (to > i ? 1 : 0)]?.block : pi.block })
-    return to
-  }
-  return i
-}
-
-/** The day as it would be, for the lines of the list. */
+// ---- the plan in the preview: what can be changed on it is in edit/change.ts ----
+/** The plan as it was read, for the day that is picked, and the steps taken on it since. */
 let preview: Preview | null = null
-
-function row(c: Change, start?: number, fill?: number) {
-  const it = c.item,
-    diffs = c.was ? differences(c.was, it, c.kind === 'changed' && !!file?.plan?.change) : [],
-    done = it.status === 'done',
-    tag =
-      c.kind === 'new'
-        ? tx(done ? 'done' : 'new')
-        : c.kind === 'changed' && diffs.length
-          ? tx(done ? 'done' : 'changed')
-          : c.kind === 'removed'
-            ? tx('removed')
-            : c.kind === 'kept'
-              ? it.status === 'done'
-                ? tx('done')
-                : it.status === 'dropped'
-                  ? tx('skipped')
-                  : tx('kept')
-              : ''
-  const host = it.parent && preview?.day.items.find(i => i.id === it.parent)
-  const more = [
-    host ? tx('during {name}', { name: title(host) }) : '',
-    valueText(it),
-    c.guessed?.includes(UNREAD) ? it.d || '' : '',
-    it.checks?.length ? it.checks.map(k => (k.ok ? '✓ ' : '') + k.t).join(', ') : '',
-    it.tag || '',
-    diffs.join(', '),
-    preview?.late.includes(it.id) && c.kind !== 'removed' ? '! ' + tx('after bedtime') : '',
-  ].filter(Boolean)
-  return (
-    '<li class="i-' +
-    c.kind +
-    '"><b class="iAt' +
-    (it.at ? ' pin' : '') +
-    '">' +
-    (start
-      ? (it.around && !it.at ? '~' : '') + hm(start)
-      : c.kind === 'removed'
-        ? '–'
-        : done
-          ? it.doneAt && !it.early
-            ? hm(it.doneAt)
-            : it.doneAbout
-              ? esc(tx(it.doneAbout))
-              : '✓'
-          : '') +
-    '</b><span>' +
-    (it.ic ? esc(it.ic) + ' ' : '') +
-    esc(title(it)) +
-    (more.length ? '<i>' + esc(more.join(' · ')) + '</i>' : '') +
-    (c.guessed?.length ? '<i class="iGuess">' + esc(guessText(c.guessed, it)) + '</i>' : '') +
-    '</span><b>' +
-    esc(lenText(it, fill)) +
-    (tag ? '<small>' + tag + '</small>' : '') +
-    '</b>' +
-    tools(c) +
-    '</li>'
+let st: ChangeState | null = null
+function startPlan() {
+  const f = file!,
+    target = pick.target!,
+    base = targetDay(target)
+  preview = previewImport(f, { target, mode: pick.mode })
+  st = changeState(
+    target,
+    base,
+    preview.day,
+    new Map(preview.changes.flatMap(c => (c.guessed?.length ? [[c.item.id, c.guessed]] : []))),
   )
 }
 
@@ -703,11 +589,9 @@ function draw() {
   const buttons: Act[] = []
   if (f.plan) {
     const target = pick.target!,
-      p = previewImport(f, { target, mode: 'update' }),
+      p = preview!,
       small = !!f.plan.change,
-      touched = p.changes.filter(c => c.kind === 'new' || c.kind === 'changed' || c.kind === 'removed'),
-      idle = small && !touched.length && !dayLines(f),
-      here = targetDay(target).items.some(i => !i.draft && i.status !== 'dropped')
+      here = !st!.fresh
     const targets = [
       ...new Set(
         [S.drafting ? 'draft' : viewDate(), LIVE_DATE, tomorrowDate(), f.plan.date || LIVE_DATE].filter(
@@ -715,121 +599,66 @@ function draw() {
         ),
       ),
     ].sort()
-    h +=
-      '<div class="chips iDays" role="group" aria-label="' +
-      tx('Which day') +
+    const chips = (cls: string, label: string, list: [string, string][], on: string) =>
+      '<div class="chips ' +
+      cls +
+      '" role="group" aria-label="' +
+      tx(label) +
       '">' +
-      targets
+      list
         .map(
-          t =>
-            '<button data-v="' +
-            t +
-            '" aria-pressed="' +
-            (t === target) +
-            '">' +
-            esc(dayLabel(t)) +
-            '</button>',
+          ([v, name]) =>
+            '<button data-v="' + v + '" aria-pressed="' + (v === on) + '">' + esc(name) + '</button>',
         )
         .join('') +
       '</div>'
+    h += chips(
+      'iDays',
+      'Which day',
+      targets.map(t => [t, dayLabel(t)]),
+      target,
+    )
+    if (here && !small)
+      h += chips(
+        'iDays iMode',
+        'What happens to the plan that is there',
+        [
+          ['update', tx('Replace what is left')],
+          ['append', tx('Add to the end')],
+        ],
+        pick.mode,
+      )
     if (f.plan.date && f.plan.date < LIVE_DATE && target !== f.plan.date)
       h += lead(tx('The file says {day}.', { day: esc(shortDay(parseLocalDate(f.plan.date))) }))
-    const open = Object.keys(p.starts).length,
-      n = (k: Change['kind']) => p.changes.filter(c => c.kind === k).length
-    h += lead(
-      open
-        ? tx(open === 1 ? '1 task to do · done by {t}' : '{n} tasks to do · done by {t}', {
-            n: open,
-            t: '<b>' + hm(p.done) + '</b>',
-          })
-        : tx('Nothing left to do on this day'),
-    )
-    if (small) h += lead(tx(idle ? 'This changes nothing on this day.' : 'Everything else stays as it is.'))
-    else if (here && n('removed'))
-      h += lead(
-        tx(n('removed') === 1 ? '1 task will be removed' : '{n} tasks will be removed', { n: n('removed') }),
-      )
+    if (small) h += lead(tx('Everything else stays as it is.'))
     if (f.plan.guessed?.length) h += '<p class="iSum iGuess">' + esc(guessText(f.plan.guessed)) + '</p>'
-    if (p.warnings.length) h += '<ul class="iWarn">' + p.warnings.map(noteLine).join('') + '</ul>'
-    // kept first, then in the order the day will run, then what goes
-    const at = (c: Change): number => {
-      // what is done during a task comes right under it
-      const host = c.kind !== 'removed' && c.item.parent && p.changes.find(x => x.item.id === c.item.parent)
-      if (host && !host.item.parent) return at(host) + 1e-4
-      return c.kind === 'removed'
-        ? Infinity
-        : c.item.status !== 'todo'
-          ? (c.item.doneAt || 0) / 1e6
-          : (p.starts[c.item.id] ?? 1)
-    }
-    preview = p
-    const sorted = (small ? touched : p.changes).slice().sort((a, b) => at(a) - at(b) || 0)
-    changes = sorted
-    shown = sorted.filter(c => c.item.status === 'todo' && c.from !== undefined).map(c => c.from!)
-    let part: string | undefined
-    const head = (c: Change) => {
-      if (c.kind === 'removed' || (c.item.block || '') === (part || '')) return ''
-      part = c.item.block
-      const by = p.day.blocks?.find(b => b.name === part)?.by
-      return part
-        ? '<li class="iPart">' + esc(tx(part)) + (by ? ' · ' + esc(tx('until {t}', { t: by })) : '') + '</li>'
-        : ''
-    }
-    const guesses = p.changes.some(c => c.guessed?.length)
-    h +=
-      '<div class="chips iView" role="group" aria-label="' +
-      tx('Show the plan as') +
-      '">' +
-      (['tree', 'list'] as const)
-        .map(
-          v =>
-            '<button data-view="' +
-            v +
-            '" aria-pressed="' +
-            (v === viewNow()) +
-            '">' +
-            tx(v === 'tree' ? 'as a tree' : 'as a list') +
-            '</button>',
-        )
-        .join('') +
-      '</div>'
-    if (viewNow() === 'tree')
-      h +=
-        lead(
-          tx('To change a task, use the list.') +
-            (guesses ? ' <span class="iGuess">' + tx('is guessed or not confirmed.') + '</span>' : ''),
-        ) + treeHTML(p, target)
-    else
-      h +=
-        '<ol class="iList">' +
-        (small ? dayLines(f) : '') +
-        sorted
-          .map(
-            c => head(c) + row(c, c.kind === 'removed' ? undefined : p.starts[c.item.id], p.fills[c.item.id]),
-          )
-          .join('') +
-        '</ol>'
-    const go = (mode: 'update' | 'append') => () => finish(target, mode)
-    buttons.push({
-      id: 'iRep',
-      main: true,
-      off: idle,
-      label: small ? tx('Make this change') : here ? tx('Update the plan') : tx('Use this plan'),
-      small: draftTarget(target)
-        ? tx('today changes when you save')
-        : here
-          ? tx('what is done stays done')
-          : undefined,
-      go: go('update'),
-    })
-    if (here && !small) {
-      const a = previewImport(f, { target, mode: 'append' })
+    // what no longer fits is worked out again with every step
+    const warn = p.warnings.filter(w => w.text !== NO_FIT && w.text !== NO_FITS)
+    if (warn.length) h += '<ul class="iWarn">' + warn.map(noteLine).join('') + '</ul>'
+    h += '<div id="iPlan"></div>'
+    const today = target === LIVE_DATE,
+      draft = draftTarget(target) && editDirty(),
+      unstarted = today && !liveDay().startedAt
+    if (draft)
       buttons.push({
-        id: 'iApp',
-        label: tx('Add to the end'),
-        small: tx('done by {t}', { t: hm(a.done) }),
-        go: go('append'),
+        id: 'iRep',
+        main: true,
+        label: tx('Add it to my changes'),
+        small: tx('today changes when you save'),
+        go: () => finish(target, 'draft'),
       })
+    else {
+      if (unstarted)
+        buttons.push({ id: 'iGo', main: true, label: tx('Start now'), go: () => finish(target, 'start') })
+      buttons.push({
+        id: 'iRep',
+        main: !unstarted,
+        label: today ? tx('Put it on today') : here ? tx('Update the plan') : tx('Use this plan'),
+        small: here && today ? tx('what is done stays done') : undefined,
+        go: () => finish(target),
+      })
+      if (draftTarget(target) && here)
+        buttons.push({ id: 'iMore', label: tx('Change more in Edit'), go: () => finish(target, 'draft') })
     }
   }
   if (acts.fresh.length)
@@ -855,38 +684,27 @@ function draw() {
   }
   h += noteList()
   $('iOut').innerHTML = h
-  box.classList.toggle('iWide', !!f.plan && viewNow() === 'tree')
-  growTree($('iOut'))
+  box.classList.toggle('iWide', !!f.plan)
   actions(buttons)
-  $('iOut')
-    .querySelectorAll<HTMLElement>('.iView button')
-    .forEach(b => {
-      b.onclick = () => {
-        if (f.plan?.change) changeView = b.dataset.view as typeof view
-        else view = b.dataset.view as typeof view
-        draw()
-        $('iOut').querySelector<HTMLElement>('.iView [aria-pressed="true"]')?.focus()
+  if (st && f.plan)
+    mountChange($('iPlan'), st, n => {
+      // a change card that changes nothing here can't be put anywhere
+      for (const id of ['iRep', 'iMore']) {
+        const b = document.getElementById(id) as HTMLButtonElement | null
+        if (b) b.disabled = !st!.fresh && !n
       }
     })
   $('iOut')
     .querySelectorAll<HTMLElement>('.iDays button')
     .forEach(b => {
       b.onclick = () => {
-        pick.target = b.dataset.v!
-        draw()
-        $('iOut').querySelector<HTMLElement>('.iDays [aria-pressed="true"]')?.focus()
-      }
-    })
-  $('iOut')
-    .querySelectorAll<HTMLElement>('.iTools button')
-    .forEach(b => {
-      b.onclick = () => {
-        const act = b.dataset.a!,
-          i = +b.dataset.i!,
-          to = trim(act, i, changes.find(c => c.from === i)!.item)
+        const mode = b.parentElement!.classList.contains('iMode')
+        if (mode) pick.mode = b.dataset.v as typeof pick.mode
+        else Object.assign(pick, { target: b.dataset.v!, mode: 'update' })
+        startPlan()
         draw()
         $('iOut')
-          .querySelector<HTMLElement>('[data-a="' + act + '"][data-i="' + to + '"]')
+          .querySelector<HTMLElement>((mode ? '.iMode' : '.iDays') + ' [aria-pressed="true"]')
           ?.focus()
       }
     })
@@ -916,39 +734,48 @@ function noteList() {
   )
 }
 
-function finish(target: Target | null, mode: 'update' | 'append' = 'update') {
+/** Put it where it belongs. `draft`: into Edit's copy of today. `start`: on today, and off it goes. */
+function finish(target: Target | null, how: '' | 'draft' | 'start' = '') {
   const f = file!,
     acts = fileActivities(f),
     mods: Module[] = acts.fresh.concat(pick.mods ? acts.differ : [])
-  // worked out again: the clock has moved since the preview was drawn
-  const p = target ? previewImport(f, { target, mode }) : null
-  const undo = applyImport(target ?? LIVE_DATE, p, mods, navigateDay),
-    draft = !!target && draftTarget(target)
+  // untouched, it is worked out again: the clock has moved since the preview was drawn
+  if (target && !st!.edit.undo.length) startPlan()
+  const draft = how === 'draft',
+    put = () =>
+      putChange(target ?? LIVE_DATE, target ? preview && resultOf(st!) : null, {
+        mods,
+        start: how === 'start',
+      }),
+    undo = draft ? put() : asLive(put)
   typed = ''
   forgetTalk()
   redraw()
   closeSheet()
-  showUndoToast(
-    p
-      ? tx(
-          draft
-            ? 'It’s in your changes. Look it over, then save.'
-            : f.plan!.change
-              ? 'Plan changed'
-              : 'Plan imported',
-        )
-      : tx('Activities saved'),
-    () => {
-      undo()
-      redraw()
-    },
-    'iUndo',
-    15000,
-    // not right yet? The next step is to say so
-    p && canChange()
-      ? { id: 'iChange', label: tx('Change with AI'), go: () => openTalk('change') }
-      : undefined,
-  )
+  const say = () =>
+    showUndoToast(
+      target
+        ? tx(
+            draft
+              ? 'It’s in your changes. Look it over, then save.'
+              : f.plan!.change
+                ? 'Plan changed'
+                : 'Plan imported',
+          )
+        : tx('Activities saved'),
+      () => {
+        undo()
+        redraw()
+      },
+      'iUndo',
+      15000,
+      // not right yet? The next step is to say so
+      target && canChange()
+        ? { id: 'iChange', label: tx('Change with AI'), go: () => openTalk('change') }
+        : undefined,
+    )
+  if (draft) say()
+  else asLive(say)
 }
 function redraw() {
   $('list').innerHTML = ''

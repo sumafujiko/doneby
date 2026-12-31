@@ -41,6 +41,7 @@ import {
 } from './plan'
 import { isRepCard, minutesLeft, totalMinutes } from './reps'
 import { isFreeTime, placeFree } from './freetime'
+import { mergeEdit } from './editDraft'
 import { cleaner, keepAnyway } from './deleted'
 import { readMarks } from './erase'
 import { eventsNow, mergeEvents, type DayEvent } from './events'
@@ -333,9 +334,10 @@ const sorted = (m: Module) => Object.fromEntries(Object.entries(copy(m)).sort(([
 /** Put the previewed day in place and show it. Returns a function that puts everything back. */
 export function applyImport(
   target: Target,
-  p: Preview | null,
+  p: Pick<Preview, 'day'> | null,
   mods: Module[],
   go: (date: string) => void = switchViewDate,
+  why = 'import',
 ): () => void {
   // from Edit a plan for today goes into its copy: today itself, its timer and its break stay as they are
   const inEdit = target === LIVE_DATE && editOwnsToday(),
@@ -346,19 +348,20 @@ export function applyImport(
       view: S.viewDate,
       drafting: S.drafting,
       timer: S.timer,
-      rest: S.rest,
     }
+  let stopped = false
   if (mods.length) {
     saveUserModules(mods)
     saveSet()
   }
   if (p) {
-    put(target, p.day, go)
+    put(target, p.day, go, why)
     // the file says the task under way is finished: its timer has nothing left to time
     const on = !inEdit && target === LIVE_DATE && S.timer?.id.split('#')[0]
     if (on && p.day.items.some(i => i.id === on && i.status !== 'todo')) {
       S.timer = null
       writeTimer()
+      stopped = true
     }
   }
   return () => {
@@ -367,17 +370,22 @@ export function applyImport(
       saveSet()
     }
     if (!was) return
-    put(target, was.day, go)
+    // what was done since stays done
+    put(
+      target,
+      inEdit || target === 'draft' ? was.day : mergeEdit(p!.day, was.day, targetDay(target)),
+      go,
+      why,
+    )
     // a day that wasn't saved before isn't afterwards either
     if (!inEdit && target !== 'draft' && was.raw === null) {
       removeKey(dayKey(target))
       S.days.delete(target)
       if (S.day?.date === target) S.day = null
     }
-    if (!inEdit) {
+    if (stopped && !S.timer) {
       S.timer = was.timer
       writeTimer()
-      S.rest = was.rest
     }
     if (was.drafting) S.drafting = true
     else if (S.drafting || viewDate() !== was.view) show(was.view, go)
@@ -390,7 +398,7 @@ function show(date: string, go: (date: string) => void) {
   if (viewDate() !== date) go(date)
   if (viewDate() !== date || S.day?.date !== date) switchViewDate(date)
 }
-function put(target: Target, day: Day, go: (date: string) => void) {
+function put(target: Target, day: Day, go: (date: string) => void, why: string) {
   if (target === 'draft') {
     S.drafting = true
     S.draft = copy(day)
@@ -399,7 +407,7 @@ function put(target: Target, day: Day, go: (date: string) => void) {
     putDay(copy(day))
   }
   S.rowCache.clear()
-  withSource('import', save)
+  withSource(why, save)
 }
 
 // ---- exports ----

@@ -108,7 +108,7 @@ export function renderEdge(
   el.onclick = e => {
     const r = el!.getBoundingClientRect()
     if (isPhone()) {
-      if (isViewingPast()) return showNote(tx('This day is over. History is read-only.'))
+      if (isViewingPast()) return showNote(tx('This day is over. To correct it, tap Change this day.'))
       const t = tIn(segs, e.clientY - r.top) ?? t0
       // today what is over is over; on another day it moves the start of the plan, like on a PC
       if (!before || (isViewingToday() && !S.drafting)) return addAtTime(t)

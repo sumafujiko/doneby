@@ -25,11 +25,13 @@ import {
   restDef,
   tOf,
   title,
+  viewDate,
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { isUsual } from '../../core/usual'
 import { mountUsual } from '../usual'
 import { openExtras } from '../now/overrun'
+import { openChange } from '../edit/change'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from '../now/undoDone'
 import { isPhone } from '../spine/dom'
 import { save, saveSet } from '../../core/store'
@@ -733,7 +735,7 @@ export function openLeaf(it: Item) {
     reps +
     tx('{n} min', { n: it.m }) +
     (past
-      ? '<br>' + tx('This day is over. History is read-only.')
+      ? '<br>' + tx('This day is over. To correct it, tap Change this day.')
       : done && !canUndo
         ? '<br>' + tx('Only the task you finished last can be undone here. Any other one: in Edit.')
         : '') +
@@ -763,6 +765,7 @@ export function openLeaf(it: Item) {
     countedHTML(it) +
     '<div class="opts">' +
     (canUndo ? '<button class="p" id="lfU">' + tx('Not done after all') + '</button>' : '') +
+    (past ? '<button id="lfP">' + tx('Change this day') + '</button>' : '') +
     (!done && !past
       ? '<button class="p" id="lfD">' +
         (isR ? tx('Set {n} of {m} done', { n: repsDoneOf(it) + 1, m: it.reps! }) : tx('Mark as done')) +
@@ -793,6 +796,8 @@ export function openLeaf(it: Item) {
   bindCounted(box, it, () => openLeaf(it))
   act('lfU', () => undo(it))
   act('lfR', () => takeOff(it))
+  const pd = document.getElementById('lfP')
+  if (pd) pd.onclick = () => openChange({ target: viewDate(), sel: it.id })
   act('lfL', () => openListSubTab())
   act('lfD', () => {
     const snap = snapshotForUndo(it)
@@ -803,7 +808,8 @@ export function openLeaf(it: Item) {
   const x = document.getElementById('lfX')
   if (x) x.onclick = () => openExtras(it)
   const e = document.getElementById('lfE')
-  if (e) e.onclick = () => openDur(it)
+  // in Play the day is running: a change to its plan goes through the review
+  if (e) e.onclick = () => (isPlay() ? openChange({ sel: it.id }) : openDur(it))
   $('cx').onclick = closeSheet
 }
 export function openSkip() {

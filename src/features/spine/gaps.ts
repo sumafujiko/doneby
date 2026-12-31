@@ -37,7 +37,7 @@ export function tapGap(e: MouseEvent): void {
   if (S.dragging || !on) return
   if (on.closest('.it, .subs, .brk > *, .lfoot > *, .freeW, button, a, input, .nowRoot, .secEnd, .empty'))
     return
-  if (isViewingPast()) return showNote(tx('This day is over. History is read-only.'))
+  if (isViewingPast()) return showNote(tx('This day is over. To correct it, tap Change this day.'))
   const list = e.currentTarget as HTMLElement
   // free time lies under the rows of the tasks: a tap beside a leaf can be meant for it
   const free = [...list.querySelectorAll<HTMLElement>(':scope > .freeRow:not([hidden])')].find(r => {

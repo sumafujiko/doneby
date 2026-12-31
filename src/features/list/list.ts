@@ -554,6 +554,8 @@ export function renderPlist() {
 function openRow(it: Item) {
   if (isViewingPast()) return openLeaf(it)
   if (it.status !== 'done' && isFreeTime(it) && D().date === LIVE_DATE) return openFree(it)
+  // in Play an open task is looked at and done; changing the plan goes through the review
+  if (isPlay() && it.status !== 'done') return openLeaf(it)
   openListEditor(it.id)
 }
 /** The tasks still to do, in order: what a row can be moved among. */

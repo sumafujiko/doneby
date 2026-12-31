@@ -1,9 +1,10 @@
 // The ⋯ menu beside the date in Edit: how the tree looks, and everything else that can be done with the plan. The
 // screen itself only keeps the Tree | List switch, the date and + add.
-import { D, hasPlan, isPlay, isViewingPast, isViewingToday, todo } from '../../core/plan'
+import { D, hasPlan, isPlay, isViewingPast, isViewingToday, todo, viewDate } from '../../core/plan'
 import { S, isListTab } from '../../core/state'
 import { $, esc } from '../../core/util'
 import { canChange } from '../io/io'
+import { openChange } from '../edit/change'
 import { openTalk } from '../io/talk'
 import { t, tx } from '../settings/lang'
 import { openReset } from '../settings/settings'
@@ -33,13 +34,17 @@ export function bindPlanMoreMenu() {
   const ai = document.getElementById('aiEdit')
   if (ai) {
     // with everything done there is nothing to change, but a new plan can come after it
-    const mode = todo().length ? 'change' : 'plan'
-    hide(ai, play || isViewingPast() || !D().items.some(i => !i.draft && i.status !== 'dropped'))
-    const label = tx(mode === 'change' ? 'Change with AI' : 'Plan with AI')
+    const mode = todo().length ? 'change' : 'plan',
+      past = isViewingPast()
+    hide(ai, play || !D().items.some(i => !i.draft && i.status !== 'dropped'))
+    // a day that is over is put right by hand
+    const label = past ? tx('Change this day') : tx(mode === 'change' ? 'Change with AI' : 'Plan with AI')
     if (ai.getAttribute('aria-label') !== label) {
       ai.setAttribute('aria-label', label)
-      ai.innerHTML = '✦ <span class="aiS">AI</span><span class="aiL">' + esc(label) + '</span>'
-      ai.onclick = () => openTalk(mode)
+      ai.innerHTML = past
+        ? esc(label)
+        : '✦ <span class="aiS">AI</span><span class="aiL">' + esc(label) + '</span>'
+      ai.onclick = () => (past ? openChange({ target: viewDate() }) : openTalk(mode))
     }
   }
   if (planMoreBound) return

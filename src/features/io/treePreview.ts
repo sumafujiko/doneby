@@ -1,5 +1,5 @@
 // A pasted plan as the real tree, before anything is saved: the same leaves (spine/row.ts), branches, trunk, theme, sizes
-// and scale as the plan has once it is used. Only to look at: trimming is done in the list.
+// and scale as the plan has once it is used. With `hands` it can be changed (features/edit/change.ts), else only looked at.
 import { topLevel } from '../../core/inside'
 import { spineSVG } from '../../core/branch'
 import type { Change } from '../../core/apply'
@@ -12,7 +12,8 @@ import { S } from '../../core/state'
 import { hm } from '../../core/time'
 import type { Day } from '../../core/types'
 import { esc } from '../../core/util'
-import { rowHTML } from '../spine/row'
+import { tx } from '../settings/lang'
+import { SCISSORS, rowHTML } from '../spine/row'
 import { PPM } from '../spine/scaleState'
 
 /** Everything that reads "the day on screen" sees this day while `fn` runs. Nothing is saved, all of it is put back. */
@@ -41,7 +42,12 @@ const CONTROLS =
 
 /** The tree itself. Its list has the plan tree's own id so that every rule for it counts here too; the page's own list
  *  comes first in the document, so nothing that looks it up finds this one. */
-export function treeHTML(p: Pick<Preview, 'day' | 'changes'>, target: Target, edit?: EditMarks): string {
+export function treeHTML(
+  p: Pick<Preview, 'day' | 'changes'>,
+  target: Target,
+  edit?: EditMarks,
+  hands = false,
+): string {
   const guessed = new Map(p.changes.map((c: Change) => [c.item.id, !!c.guessed?.length]))
   const body = document.body.classList,
     hour = body.contains('zoomHour'),
@@ -90,14 +96,41 @@ export function treeHTML(p: Pick<Preview, 'day' | 'changes'>, target: Target, ed
       if (to) to.after(g.row)
       else box.prepend(g.row)
     }
+    if (hands) box.querySelectorAll<HTMLElement>('.row').forEach(giveHands)
     return (
-      '<div class="ptree" inert><div id="list">' +
+      '<div class="ptree' +
+      (hands ? ' ptHands' : '') +
+      '"' +
+      (hands ? '' : ' inert') +
+      '><div id="list">' +
       box.innerHTML +
       '</div><div class="ptEnd"><i></i><b>done<span class="sl">/</span></b><small>' +
       esc(hm(finish(pr).tasks)) +
       '</small></div></div>'
     )
   })
+}
+
+/** One leaf that can be tapped, held and cut; nothing else on it answers. */
+function giveHands(r: HTMLElement) {
+  const it = r.querySelector<HTMLElement>(':scope > .it, :scope > .freeW'),
+    name = r.querySelector('.tn')?.textContent || it?.textContent || ''
+  if (!it) return
+  for (const x of r.children) if (x !== it) x.setAttribute('inert', '')
+  for (const x of it.children) x.setAttribute('inert', '')
+  it.classList.add('ptLeaf')
+  it.tabIndex = 0
+  it.setAttribute('role', 'button')
+  it.setAttribute('aria-label', tx('Change {name}', { name }))
+  if (!r.classList.contains('ev-removed'))
+    it.insertAdjacentHTML(
+      'beforeend',
+      '<button type="button" class="ptCut" aria-label="' +
+        esc(tx('Remove {name}', { name })) +
+        '">' +
+        SCISSORS +
+        '</button>',
+    )
 }
 
 /** What the review of Edit's changes marks in the tree: the day before them, and what is different. */

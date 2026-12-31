@@ -528,6 +528,24 @@ test('an import changes the day it names and undo puts it back', () => {
   )
 })
 
+test('undoing a plan put on today keeps what was ticked after it', () => {
+  P.D().items.push(...update(plainDay(), { items: [{ name: 'Mine' }, { name: 'Other' }] }).day.items)
+  St.save()
+  const f = through({ doneby: 2, plan: { items: [{ name: 'Mine' }, { name: 'New' }] } })
+  const undo = X.applyImport(T, X.previewImport(f, { target: T, mode: 'update' }), [])
+  const mine = P.D().items.find(i => i.t === 'Mine')!
+  mine.status = 'done'
+  mine.doneAt = Date.now()
+  St.save()
+  undo()
+  const now = Object.fromEntries(
+    P.D()
+      .items.filter(i => i.status !== 'dropped')
+      .map(i => [i.t, i.status]),
+  )
+  assert.deepEqual(now, { Mine: 'done', Other: 'todo' })
+})
+
 test('a plan without a date goes to the plan being made, and today stays as it is', () => {
   P.D().items.push(...update(plainDay(), { items: [{ name: 'Mine' }] }).day.items)
   St.save()

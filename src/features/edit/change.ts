@@ -1,0 +1,570 @@
+// Changing a plan before it counts, in one sheet: what is different from the day as it is on top (the same review as
+// Edit's), and under it the plan itself, to snip, move, make longer and undo. A pasted plan (io/io.ts), "Change my plan"
+// in Play and a day from History all use it. Nothing is saved until the button is pressed.
+import type { Module } from '../../core/format'
+import type { Day, Item } from '../../core/types'
+import { dayChanges, dayFieldChanges, finalDay, mergeEdit, type EditChange } from '../../core/editDraft'
+import { applyImport, targetDay, type Target } from '../../core/exchange'
+import { topLevel } from '../../core/inside'
+import { valueText } from '../../core/modules'
+import { D, LIVE_DATE, finish, fromTpl, isRep, title, viewDate } from '../../core/plan'
+import {
+  insert,
+  lengthen,
+  movable,
+  moveTo,
+  planEdit,
+  putBack,
+  setLength,
+  snip,
+  step,
+  stepBack,
+  wasDone,
+  type PlanEdit,
+} from '../../core/planEdit'
+import { parseQuick } from '../../core/quick'
+import { S } from '../../core/state'
+import { asLive, switchViewDate } from '../../core/store'
+import { hm, parseLocalDate, timeOn } from '../../core/time'
+import { $, esc, q } from '../../core/util'
+import { differences, guessText, lenText } from '../io/io'
+import { growTree, treeHTML, withDay } from '../io/treePreview'
+import { render } from '../render'
+import { setScreen } from '../screens/screens'
+import { shortDay, tx } from '../settings/lang'
+import { box, closeSheet, openDur, openSheet } from '../sheets/sheet'
+import { suppressNextClick, vibrate } from '../spine/dom'
+import { showUndoToast } from '../spine/rowfx'
+import { navigateDay } from '../spine/scale'
+import { facts, lateHTML, linesHTML, reviewTop, type Facts } from './review'
+
+export interface ChangeState {
+  target: Target
+  edit: PlanEdit
+  /** what an AI said it guessed, by task */
+  guessed: Map<string, string[]>
+  /** nothing is planned there yet: it is all new, so there is nothing to compare */
+  fresh: boolean
+  /** the task whose tools are open */
+  sel: string
+}
+export const changeState = (
+  target: Target,
+  base: Day,
+  day: Day = base,
+  guessed = new Map<string, string[]>(),
+): ChangeState => ({
+  target,
+  edit: planEdit(base, day),
+  guessed,
+  fresh: !base.items.some(i => !i.draft && i.status !== 'dropped'),
+  sel: '',
+})
+
+const isPast = (t: Target) => t !== 'draft' && t < LIVE_DATE
+const running = (t: Target) =>
+  t === LIVE_DATE && S.timer?.run && S.timer.date === LIVE_DATE ? S.timer.id.split('#')[0] : undefined
+/** The day as it will be: the steps, and everything that was done on it meanwhile. */
+export const resultOf = (st: ChangeState): Day =>
+  finalDay(
+    { date: st.edit.base.date, base: st.edit.base, day: st.edit.day, undo: [] },
+    targetDay(st.target),
+    {
+      now: Date.now(),
+      running: running(st.target),
+    },
+  )
+
+/** Put a changed day in its place. Returns what takes it back, with everything done since kept. */
+export function putChange(
+  target: Target,
+  day: Day | null,
+  o: { mods?: Module[]; start?: boolean; why?: string; go?: (date: string) => void } = {},
+): () => void {
+  if (day && o.start) {
+    day.startedAt = Date.now()
+    day.plannedEnd = withDay(day, target, () => finish().end)
+    delete day.mode
+  }
+  const undo = applyImport(target, day && { day }, o.mods || [], o.go || navigateDay, o.why)
+  if (o.start) setScreen('play')
+  return undo
+}
+
+// ---- the plan, to look at and to change ----
+let view: 'tree' | 'list' = 'tree'
+
+/** Draw it into `root`. `changed` hears after each step how many things are different. */
+export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: number) => void = () => {}) {
+  const e = st.edit
+  const act = (fn: (d: Day) => void) => {
+    if (step(e, fn)) vibrate(8)
+    paint()
+  }
+  function paint() {
+    const now = resultOf(st),
+      was = st.fresh ? now : e.base,
+      f1 = facts(now, st.target),
+      f0 = st.fresh ? f1 : facts(was, st.target),
+      changes = st.fresh ? [] : dayChanges(was, now),
+      fields = st.fresh ? [] : dayFieldChanges(was, now),
+      n = changes.length + fields.length,
+      open = now.items.filter(i => i.status === 'todo' && f1.map[i.id]).length,
+      guesses = st.guessed.size > 0
+    const focus = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-a]')?.dataset.a,
+      scroll = box.scrollTop
+    root.innerHTML =
+      '<div class="chg">' +
+      (st.fresh
+        ? '<p class="iSum">' +
+          (open
+            ? tx(open === 1 ? '1 task to do · done by {t}' : '{n} tasks to do · done by {t}', {
+                n: open,
+                t: '<b>' + esc(f1.by) + '</b>',
+              })
+            : tx('Nothing left to do on this day')) +
+          '</p>'
+        : '<div class="evBox">' + reviewTop(f0, f1, changes, fields) + '</div>') +
+      '<div class="evBox">' +
+      lateHTML(f1.over) +
+      '</div>' +
+      (!st.fresh && !n ? '<p class="iSum">' + esc(tx('Nothing is different yet.')) + '</p>' : '') +
+      '<div class="evCols' +
+      (n ? '' : ' one') +
+      '">' +
+      (n ? '<section class="evCol">' + linesHTML(was, now, f0, f1, changes, fields) + '</section>' : '') +
+      '<section class="evCol evTree"><div class="chgBar"><div class="chips iView" role="group" aria-label="' +
+      esc(tx('Show the plan as')) +
+      '">' +
+      (['tree', 'list'] as const)
+        .map(
+          v =>
+            '<button type="button" data-a="v-' +
+            v +
+            '" data-view="' +
+            v +
+            '" aria-pressed="' +
+            (v === view) +
+            '">' +
+            esc(tx(v === 'tree' ? 'as a tree' : 'as a list')) +
+            '</button>',
+        )
+        .join('') +
+      '</div><button type="button" class="chgUndo" data-a="undo"' +
+      (e.undo.length ? '' : ' disabled') +
+      '>' +
+      esc(tx('Undo')) +
+      '</button></div>' +
+      '<p class="iSum">' +
+      esc(tx('Tap a task to change it. Hold it to move it.')) +
+      (guesses ? ' <span class="iGuess">' + esc(tx('is guessed or not confirmed.')) + '</span>' : '') +
+      '</p>' +
+      (view === 'tree'
+        ? treeHTML(
+            {
+              day: now,
+              changes: [...st.guessed].map(([id, guessed]) => ({
+                kind: 'new',
+                item: { id } as Item,
+                guessed,
+              })),
+            },
+            st.target,
+            st.fresh ? undefined : { was, changes },
+            true,
+          )
+        : listHTML(st, was, now, f0, f1, changes)) +
+      (isPast(st.target)
+        ? ''
+        : '<form class="chgAdd"><input id="chgNew" maxlength="80" autocomplete="off" placeholder="' +
+          esc(tx('Add a task: gym 45m')) +
+          '" aria-label="' +
+          esc(tx('Add a task')) +
+          '"><button type="submit">' +
+          esc(tx('+ Add')) +
+          '</button></form>') +
+      '</section></div></div>'
+    showTools(now)
+    if (view === 'tree') growTree(root)
+    bind()
+    box.scrollTop = scroll
+    if (focus) q<HTMLElement>('[data-a="' + focus + '"]:not(:disabled)', root)?.focus({ preventScroll: true })
+    changed(n)
+  }
+
+  /** The tools of the task that was tapped, right under it. */
+  function showTools(now: Day) {
+    const at = st.sel && q<HTMLElement>('[data-id="' + CSS.escape(st.sel) + '"]', root)
+    if (!at) return
+    const it = now.items.find(i => i.id === st.sel && i.status !== 'dropped'),
+      gone = !it && e.base.items.find(i => i.id === st.sel)
+    if (!it && !gone) return
+    const b = (a: string, face: string, label = face, off = false, cls = '') =>
+      '<button type="button" data-a="' +
+      a +
+      '" class="' +
+      cls +
+      '" aria-label="' +
+      esc(label) +
+      '"' +
+      (off ? ' disabled' : '') +
+      '>' +
+      esc(face) +
+      '</button>'
+    const list = movable(now),
+      ix = it ? list.findIndex(i => i.id === it.id) : -1,
+      todo = it?.status === 'todo',
+      past = isPast(st.target)
+    const h = !it
+      ? b('back', tx('Put it back'), undefined, false, 'w')
+      : (todo && ix >= 0 && !past
+          ? b('up', '↑', tx('Earlier'), ix === 0 || !!it.at) +
+            b('down', '↓', tx('Later'), ix === list.length - 1 || !!it.at)
+          : '') +
+        (todo && it.kind !== 'fill'
+          ? b('less', '−', tx('Shorter')) +
+            '<label class="chgM"><input data-a="m" inputmode="numeric" value="' +
+            it.m +
+            '" aria-label="' +
+            esc(tx('Minutes')) +
+            '"><i>' +
+            esc(isRep(it) ? it.reps + '×' : tx('min')) +
+            '</i></label>' +
+            b('more', '+', tx('Longer'))
+          : '') +
+        (it.status === 'done' ? b('todo', tx('Not done after all'), undefined, false, 'w') : '') +
+        (past && todo ? b('done', tx('It was done'), undefined, false, 'w') : '') +
+        (st.target === LIVE_DATE && todo && !st.fresh
+          ? b('all', tx('Everything about it'), undefined, false, 'w')
+          : '') +
+        b('cut', '✕', tx('Remove {name}', { name: title(it) }))
+    at.insertAdjacentHTML(
+      at.matches('li') ? 'beforeend' : 'afterend',
+      '<div class="chgTools">' + h + '</div>',
+    )
+    at.classList.add('chgSel')
+  }
+
+  function bind() {
+    root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(b => {
+      b.onclick = () => {
+        view = b.dataset.view as typeof view
+        paint()
+      }
+    })
+    q<HTMLButtonElement>('.chgUndo', root).onclick = () => {
+      stepBack(e)
+      paint()
+    }
+    const form = q<HTMLFormElement>('.chgAdd', root)
+    if (form)
+      form.onsubmit = ev => {
+        ev.preventDefault()
+        const inp = q<HTMLInputElement>('input', form),
+          p = parseQuick(inp.value, false)
+        if (!p) return inp.focus()
+        const used = new Set(e.day.items.map(i => i.id)),
+          [it] = fromTpl(
+            [{ k: 'c', t: p.t, m: p.m || 30, w: (p.m || 30) >= 45 ? 'major' : 'mid', reps: p.reps } as never],
+            undefined,
+            used,
+          )
+        if (p.at) it.at = timeOn(p.at, e.day.date)
+        act(d => insert(d, [it], st.sel && movable(d).some(i => i.id === st.sel) ? st.sel : undefined))
+        q<HTMLInputElement>('#chgNew', root)?.focus({ preventScroll: true })
+      }
+    const id = st.sel
+    root.querySelectorAll<HTMLElement>('.chgTools [data-a]').forEach(b => {
+      const a = b.dataset.a!
+      if (a === 'm') {
+        const inp = b as HTMLInputElement
+        inp.onchange = () => act(d => setLength(d, id, parseInt(inp.value, 10)))
+        return
+      }
+      b.onclick = () => {
+        if (a === 'all') return void toEdit(st)
+        act(d => {
+          const at = movable(d).findIndex(i => i.id === id)
+          if (a === 'up') moveTo(d, id, at - 1)
+          else if (a === 'down') moveTo(d, id, at + 1)
+          else if (a === 'less') lengthen(d, id, -1)
+          else if (a === 'more') lengthen(d, id, 1)
+          else if (a === 'cut') snip(d, id, Date.now())
+          else if (a === 'back') putBack(d, e.base, id)
+          else wasDone(d, id, a === 'done')
+        })
+      }
+    })
+    root.querySelectorAll<HTMLElement>('.ptCut').forEach(b => {
+      b.onclick = ev => {
+        ev.stopPropagation()
+        const gone = b.closest<HTMLElement>('.row')!.dataset.id!
+        act(d => snip(d, gone, Date.now()))
+      }
+    })
+    const open = (el: HTMLElement) => {
+      st.sel = st.sel === el.dataset.id ? '' : el.dataset.id!
+      paint()
+    }
+    root.querySelectorAll<HTMLElement>('.ptLeaf, .chgRow').forEach(leaf => {
+      const el = leaf.closest<HTMLElement>('[data-id]')!
+      leaf.onclick = () => open(el)
+      leaf.onkeydown = ev => {
+        if (ev.target !== leaf || (ev.key !== 'Enter' && ev.key !== ' ')) return
+        ev.preventDefault()
+        open(el)
+      }
+      bindMove(
+        leaf,
+        el,
+        root,
+        (id, to) => act(d => moveTo(d, id, to)),
+        () => movable(e.day),
+      )
+    })
+  }
+  paint()
+}
+
+/** Hold a task (or pull it with the mouse) and let go between two others. Esc or a second finger changes nothing. */
+function bindMove(
+  leaf: HTMLElement,
+  el: HTMLElement,
+  root: HTMLElement,
+  go: (id: string, to: number) => void,
+  open: () => Item[],
+) {
+  leaf.oncontextmenu = ev => ev.preventDefault()
+  leaf.onpointerdown = ev => {
+    if (
+      (ev.target as HTMLElement).closest('button:not(.ptLeaf)') ||
+      (ev.pointerType === 'mouse' && ev.button)
+    )
+      return
+    const ids = open().map(i => i.id),
+      id = el.dataset.id!
+    if (!ids.includes(id)) return
+    const mouse = ev.pointerType === 'mouse'
+    let y = ev.clientY,
+      on = false,
+      to = -1
+    const rows = () =>
+      [...root.querySelectorAll<HTMLElement>('[data-id]')].filter(
+        x => ids.includes(x.dataset.id!) && x !== el,
+      )
+    const line = document.createElement('i')
+    line.className = 'chgDrop'
+    const start = () => {
+      on = true
+      vibrate(12)
+      el.classList.add('chgLift')
+    }
+    const place = () => {
+      el.style.translate = '0 ' + (y - ev.clientY + (box.scrollTop - top0)) + 'px'
+      const list = rows(),
+        next = list.find(x => {
+          const r = x.getBoundingClientRect()
+          return y < r.top + r.height / 2
+        })
+      to = next ? list.indexOf(next) : list.length
+      if (next) next.before(line)
+      else list.at(-1)?.after(line)
+    }
+    const top0 = box.scrollTop
+    const mv = (m: PointerEvent) => {
+      y = m.clientY
+      if (!on) {
+        if (Math.hypot(m.clientX - ev.clientX, y - ev.clientY) < 7) return
+        if (!mouse) return end(false)
+        start()
+      }
+      const r = box.getBoundingClientRect()
+      if (y < r.top + 60) box.scrollTop -= 10
+      else if (y > r.bottom - 90) box.scrollTop += 10
+      place()
+    }
+    const block = (t: TouchEvent) => {
+      if (t.touches.length > 1) end(false)
+      else if (on) t.preventDefault()
+    }
+    const key = (k: KeyboardEvent) => {
+      if (k.key !== 'Escape' || !on) return
+      k.preventDefault()
+      k.stopImmediatePropagation()
+      end(false)
+    }
+    const up = () => end(true),
+      lost = () => end(false),
+      tm = mouse ? 0 : window.setTimeout(start, 350)
+    function end(keep: boolean) {
+      clearTimeout(tm)
+      document.removeEventListener('pointermove', mv)
+      document.removeEventListener('pointerup', up)
+      document.removeEventListener('pointercancel', lost)
+      document.removeEventListener('touchmove', block)
+      document.removeEventListener('keydown', key, true)
+      line.remove()
+      el.classList.remove('chgLift')
+      el.style.translate = ''
+      if (!on) return
+      suppressNextClick()
+      if (keep && to >= 0) go(id, to)
+    }
+    document.addEventListener('pointermove', mv)
+    document.addEventListener('pointerup', up)
+    document.addEventListener('pointercancel', lost)
+    document.addEventListener('touchmove', block, { passive: false })
+    document.addEventListener('keydown', key, true)
+  }
+}
+
+/** The same plan as a list, with what a leaf has no room for. */
+function listHTML(st: ChangeState, was: Day, now: Day, f0: Facts, f1: Facts, changes: EditChange[]) {
+  const kind = new Map(changes.map(c => [c.item.id, c])),
+    gone = changes.filter(c => c.kind === 'removed').map(c => c.item),
+    vis = topLevel(now.items).filter(i => i.status !== 'dropped' && !i.draft),
+    order = vis
+      .slice()
+      .sort(
+        (a, b) =>
+          (a.status === 'todo' ? f1.map[a.id] || 0 : 0) - (b.status === 'todo' ? f1.map[b.id] || 0 : 0),
+      )
+  let part: string | undefined
+  const row = (it: Item, off = false): string => {
+    const c = kind.get(it.id),
+      inner = off
+        ? []
+        : now.items.filter(i => i.parent === it.id && i.status !== 'dropped' && !vis.includes(i)),
+      start = (off ? f0 : f1).map[it.id],
+      guess = st.guessed.get(it.id),
+      done = it.status === 'done',
+      more = [
+        valueText(it),
+        it.checks?.length ? it.checks.map(k => (k.ok ? '✓ ' : '') + k.t).join(', ') : '',
+        it.tag || '',
+        c?.was && !off ? differences(c.was, it).join(', ') : '',
+      ].filter(Boolean)
+    const head =
+      !off && (it.block || '') !== (part || '')
+        ? ((part = it.block), part ? '<li class="iPart">' + esc(tx(part)) + '</li>' : '')
+        : ''
+    return (
+      head +
+      '<li data-id="' +
+      esc(it.id) +
+      '" class="' +
+      (c ? 'ev-' + c.kind : '') +
+      '"><div class="chgRow" role="button" tabindex="0"><b class="iAt' +
+      (it.at ? ' pin' : '') +
+      '">' +
+      (done
+        ? it.doneAt && !it.early
+          ? hm(it.doneAt)
+          : '✓'
+        : start
+          ? (it.around && !it.at ? '~' : '') + hm(start)
+          : '–') +
+      '</b><span>' +
+      (it.ic ? esc(it.ic) + ' ' : '') +
+      esc(title(it)) +
+      (more.length ? '<i>' + esc(more.join(' · ')) + '</i>' : '') +
+      (guess ? '<i class="iGuess">' + esc(guessText(guess, it)) + '</i>' : '') +
+      inner.map(k => '<i>' + esc(tx('with {name}', { name: title(k) })) + '</i>').join('') +
+      '</span><b>' +
+      esc(lenText(it, f1.fills[it.id])) +
+      '</b></div></li>'
+    )
+  }
+  return (
+    '<ol class="iList chgList">' +
+    order.map(i => row(i)).join('') +
+    gone.map(i => row(i, true)).join('') +
+    '</ol>'
+  )
+}
+
+// ---- by hand, from Play or from a day that is over ----
+/** Steps that weren't put on the day yet, kept when the sheet closes by accident. */
+let kept: ChangeState | null = null
+
+/** Change the plan of a day by hand. `day`: begin from this version of it; `sel`: with this task's tools open. */
+export function openChange(o: { target?: Target; day?: Day; sel?: string } = {}) {
+  const target = o.target ?? LIVE_DATE
+  asLive(() => {
+    const base = targetDay(target)
+    let st = changeState(target, base, o.day)
+    if (o.day) st.edit.undo = [JSON.stringify(base)]
+    else if (kept?.target === target && kept.edit.undo.length) {
+      const day = mergeEdit(kept.edit.base, kept.edit.day, base)
+      st = changeState(target, base, day)
+      st.edit.undo = [JSON.stringify(base)]
+    }
+    st.sel = o.sel || ''
+    kept = st
+    show(st)
+  })
+}
+function show(st: ChangeState) {
+  const past = isPast(st.target)
+  box.classList.remove('obBox')
+  box.classList.add('iWide')
+  box.innerHTML =
+    '<div class="iBox chgBox"><h4>' +
+    esc(
+      past ? tx('Change {day}', { day: shortDay(parseLocalDate(st.edit.base.date)) }) : tx('Change my plan'),
+    ) +
+    '</h4><div id="chgBody"></div><div class="iActs"><button type="button" class="p" id="chgGo">' +
+    esc(past ? tx('Save this day') : tx('Put it on today')) +
+    '</button><button type="button" id="cx">' +
+    esc(tx('Cancel')) +
+    '</button></div></div>'
+  openSheet()
+  box.scrollTop = 0
+  mountChange($('chgBody'), st, n => (($('chgGo') as HTMLButtonElement).disabled = !n))
+  if (st.sel) q('.chgTools', box)?.scrollIntoView({ block: 'center' })
+  $('cx').onclick = () => {
+    kept = null
+    closeSheet()
+  }
+  $('chgGo').onclick = () => {
+    // a day from History is put right where it is: the day on screen stays the one it was
+    const view = viewDate(),
+      stay = () => viewDate() !== view && switchViewDate(view),
+      undo = asLive(() => putChange(st.target, resultOf(st), { why: '', go: switchViewDate }))
+    stay()
+    kept = null
+    redraw()
+    closeSheet()
+    asLive(() =>
+      showUndoToast(
+        past ? tx('Day changed') : tx('Plan changed'),
+        () => {
+          undo()
+          stay()
+          redraw()
+        },
+        'chgUndo',
+        15000,
+      ),
+    )
+  }
+}
+const redraw = () => {
+  $('list').innerHTML = ''
+  S.rowCache.clear()
+  S.pendingRender = true
+  render()
+}
+/** Everything else about a task is on its sheet in Edit: the steps so far go along, and are saved there. */
+function toEdit(st: ChangeState) {
+  const id = st.sel,
+    day = resultOf(st)
+  kept = null
+  closeSheet()
+  setScreen('edit')
+  // what was already changed there and isn't saved yet stays
+  applyImport(LIVE_DATE, { day: mergeEdit(st.edit.base, day, targetDay(LIVE_DATE)) }, [], navigateDay, '')
+  redraw()
+  const it = D().items.find(i => i.id === id)
+  if (it) setTimeout(() => openDur(it), 350)
+}

@@ -84,7 +84,7 @@ function log(free: Item, tpl: CardTpl, t0: number, min: number) {
 }
 
 export function openFree(it: Item) {
-  if (isViewingPast()) return showNote(tx('This day is over. History is read-only.'))
+  if (isViewingPast()) return showNote(tx('This day is over. To correct it, tap Change this day.'))
   const p = project(),
     t0 = p.map[it.id] ?? Date.now(),
     span = { t0, t1: t0 + dur(it) * 60_000 },

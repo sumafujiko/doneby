@@ -34,7 +34,7 @@ function renderBanner(play: boolean) {
           ? tx('today')
           : (vd === tomorrowDate() ? t('tomorrow') + ', ' : '') + date)
   $('ebS').textContent = past
-    ? tx('This day is over. History is read-only.')
+    ? tx('This day is over. What is wrong on it can still be corrected.')
     : S.drafting
       ? todayHasPlan()
         ? tx('Today does not change until you use this plan.')

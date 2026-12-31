@@ -36,6 +36,7 @@ import { addInside } from '../levels'
 import { curLang, shortDay, tx } from '../settings/lang'
 import { md } from '../settings/settings'
 import { setScreen } from '../screens/screens'
+import { openChange } from '../edit/change'
 import { navigateDay } from '../spine/scale'
 import { emptyHTML } from '../../fx/empty'
 import { companionSVG, effectiveCompanionId } from '../../core/companions'
@@ -629,7 +630,7 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[], 
         (noteText ? '<p class="invNote">' + esc(noteText) + '</p>' : '')) +
     '<div class="invRoFoot">' +
     '<button type="button" class="invEditBtn" id="invRoEdit">' +
-    esc(tx('Open in Edit')) +
+    esc(tx(date < DATE ? 'Change this day' : 'Open in Edit')) +
     '</button>' +
     '<button type="button" class="invQuietLink" id="invRoRaw">' +
     esc(tx('Raw records & export')) +
@@ -638,6 +639,7 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[], 
 
   q('#invRoClose', el).onclick = up
   q('#invRoEdit', el).onclick = () => {
+    if (date < DATE) return openChange({ target: date })
     subView = 'cal'
     if (date !== viewDate()) navigateDay(date)
     if (S.screen !== 'edit') setScreen('edit')

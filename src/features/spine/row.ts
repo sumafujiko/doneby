@@ -74,7 +74,7 @@ const CHN =
   '<svg class="hg" viewBox="0 0 9 5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="1" width="1" height="3"/><rect x="1" y="0" width="3" height="1"/><rect x="1" y="4" width="3" height="1"/><rect x="3" y="2" width="3" height="1"/><rect x="5" y="0" width="3" height="1"/><rect x="5" y="4" width="3" height="1"/><rect x="8" y="1" width="1" height="3"/></svg>'
 
 /** Pixel scissors (9 × 7): interactively snips a break or leaf off the spine. */
-const SCISSORS =
+export const SCISSORS =
   '<svg viewBox="0 0 9 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
   '<rect x="0" y="0" width="3" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="2" y="1" width="1" height="1"/><rect x="0" y="2" width="3" height="1"/>' +
   '<rect x="0" y="4" width="3" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/><rect x="0" y="6" width="3" height="1"/>' +
@@ -535,7 +535,9 @@ export function rowHTML(
       ? partName(it.doneAbout)
       : it.early && !pastDay
         ? tx('earlier')
-        : hm(it.doneAt)
+        : it.doneAt
+          ? hm(it.doneAt)
+          : tx('done')
     : pastDay
       ? tx('not done')
       : isC

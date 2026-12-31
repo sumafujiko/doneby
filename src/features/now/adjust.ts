@@ -1,5 +1,6 @@
 // Changing the plan while playing: more time, later, skip today and optional for the task going on and the next one,
 // and "I'm behind", which suggests what could go and changes nothing until it is accepted. Everything has an Undo.
+import { openChange } from '../edit/change'
 import { suggest, withSteps, type Step } from '../../core/behind'
 import { reconcileGroups } from '../../core/groups'
 import { isOptional } from '../../core/kind'
@@ -274,27 +275,20 @@ export function openBehind() {
   $('cx').onclick = closeSheet
   if (!ok) return $('cx').focus()
   ok.focus()
+  // several tasks at once is a change to the plan: it is reviewed like every other one
   ok.onclick = () => {
     const pick = on(),
-      day = liveDay()
-    closeSheet()
-    change(
-      () =>
-        tx(pick.length === 1 ? '1 task changed' : '{n} tasks changed', { n: pick.length }) +
-        ' · ' +
-        tx('done by {t}', { t: hm(finishIf().tasks) }),
-      () => {
-        const order = withSteps(day.items, pick, day.blocks).map(i => i.id)
-        for (const s of pick) {
-          const it = day.items.find(i => i.id === s.id)
-          if (!it) continue
-          if (s.how === 'skip') {
-            it.status = 'dropped'
-            it.droppedAt = Date.now()
-          } else it.pushed = +(it.pushed || 0) + 1
-        }
-        day.items.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-      },
-    )
+      day = structuredClone(liveDay()),
+      order = withSteps(day.items, pick, day.blocks).map(i => i.id)
+    for (const s of pick) {
+      const it = day.items.find(i => i.id === s.id)
+      if (!it) continue
+      if (s.how === 'skip') {
+        it.status = 'dropped'
+        it.droppedAt = Date.now()
+      } else it.pushed = +(it.pushed || 0) + 1
+    }
+    day.items.sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id))
+    openChange({ day })
   }
 }
