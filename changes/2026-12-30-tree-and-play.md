@@ -11,13 +11,13 @@ title:
 ## en
 
 ### New
-- Wide-screen Play shows today's tree beside the Focus panel so you can see the whole day as you work.
-- Play List now lets you tick tasks off directly with a folded Done section at the top.
-- Things that count themselves (like coffee or your own trackers) count automatically whenever you mention them.
+- Wide-screen Play puts today's tree right beside the Focus panel.
+- Play List lets you tick tasks off directly, with Done folded at the top.
+- Auto-counters track coffee and custom counts whenever you mention them.
 
 ### Better
-- Every theme now has its own fixed colour palette and clearer steps in History.
-- Removed heavy dark shading around leaves on the tree.
+- Clearer theme palettes and History steps.
+- Lighter, cleaner tree leaves without heavy shadows.
 
 ## ja
 

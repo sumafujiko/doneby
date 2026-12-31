@@ -1,76 +1,54 @@
 # Patch Notes (`changes/`)
 
-Every round adds one Markdown file here so **Settings → What's new** can build release notes automatically for users in English, Japanese, and German.
+Every round adds one Markdown file here so **Settings → What's new** stays current.
 
-## Naming
+## Naming & Version Rules
 
-One file per round:
+- **Version numbers:** bump the minor version each round (`0.2`, `0.3`, `0.4`…). Earlier initial rounds stay under `0.1`.
+- **Tree names (A to Z):** every round from `0.2` onward has a tree name in alphabetical order:
+  - `0.2` **Alder**
+  - `0.3` **Birch**
+  - `0.4` **Cedar**
+  - `0.5` **Dogwood**, `0.6` **Elm**, `0.7` **Fir**, …
+  - What's new displays this as `Alder · 0.2`. You may set `codename: Alder` in frontmatter, or leave it out and the app picks the tree name from the version automatically.
+- **File name:** one file per round, `changes/YYYY-MM-DD-<short-name>.md`. If two agents land in the same round, give each file its own short name.
 
-```text
-changes/YYYY-MM-DD-<short-name>.md
-```
+## Writing Rules
 
-Examples: `changes/2026-12-30-planning.md`, `changes/2026-12-31-antigravity.md`, `changes/2026-12-31-claude.md`.
-
-If two rounds land on the same day, give each its own short name so files never overwrite each other.
+- **Three-line highlight limit:** What's new shows each update with one picture/icon, its name, and **at most three short lines**—the first item from `New`, the first from `Better`, and the first from `Fixed`. Put the headline change first in each group; everything else folds cleanly behind **All changes**.
+- **English only for now:** write only `## en` until the next translation pass. Any entry without `## ja` or `## de` automatically displays in English. Don't remove existing Japanese or German sections in older files.
+- **Plain words:** short everyday sentences—no file paths, commit hashes, or code terms. `**bold**` is supported sparingly.
+- **No personal data:** never mention real people, places, cafés, or local paths.
 
 ## Format
-
-Use YAML frontmatter at the top, followed by `## en`, `## ja`, and `## de` sections. Inside each language, group items under `### New`, `### Better`, and `### Fixed` (omit any empty group). Write in plain, everyday words that a non-developer can read quickly—no file names, commit hashes, or code terms.
 
 ```markdown
 ---
 date: 2026-12-31
-version: 0.1.0
-build: 42
+version: 0.2.0
+codename: Alder
+build: 6
 title:
-  en: Cleaner tree and calmer focus
-  ja: ツリーの見直しと集中画面の整理
-  de: Klarerer Baum und ruhigerer Fokus
+  en: Five small fixes
 ---
 
 ## en
 
 ### New
-- Opening a day in History now shows its timeline alongside its tree.
+- Username editing now lives in its own sheet with live availability checks.
 
 ### Better
-- The Focus panel stays centred beside the tree on desktop.
+- Footers stay at the bottom of the window on short pages.
 
 ### Fixed
-- Filling tasks now appear as visible leaves on the tree.
-
-## ja
-
-### New
-- 記録から1日を開くと、タイムラインとツリーを並べて見られるようになりました。
-
-### Better
-- PCでは集中パネルがツリーの横で中央に表示されるようになりました。
-
-### Fixed
-- すき間を埋めるタスクもツリー上で葉として見えるようになりました。
-
-## de
-
-### New
-- Beim Öffnen eines Tages im Verlauf erscheinen Zeitleiste und Baum nebeneinander.
-
-### Better
-- Am PC bleibt das Fokus-Feld mittig neben dem Baum.
-
-### Fixed
-- Füllaufgaben erscheinen im Baum wieder als sichtbare Blätter.
+- Phone keyboards stay open when typing in Settings.
 ```
 
-## Rules
+## Frontmatter Fields
 
-- **Frontmatter fields:**
-  - `date`: `YYYY-MM-DD` (used to sort newest first; files on the same date sort by `build` descending, then filename).
-  - `version`: app semver from `package.json` (e.g. `0.1.0`).
-  - `build`: integer build/round number (monotonically increasing; optional, defaults to `0`).
-  - `title`: short plain title in `en`, `ja`, and `de`.
-- **Languages:** always include `## en`, `## ja`, and `## de`.
-- **Groups:** always keep the exact English headings `### New`, `### Better`, `### Fixed` inside every language section (the app translates the group headers itself).
-- **Bullets:** start each entry with `- ` on a single line. Keep each bullet to one short sentence.
-- **No personal data:** never mention real people, places, cafés, or local paths.
+- `date`: `YYYY-MM-DD`
+- `version`: semver matching `package.json` (e.g. `0.2.0`)
+- `codename`: optional tree name (e.g. `Alder`); inferred from `0.2+` version if omitted
+- `build`: optional integer to order multiple files on the same day
+- `title`: `en` required (`ja` and `de` optional; missing languages fall back to English)
+- Groups inside `## en` must use the exact headings `### New`, `### Better`, `### Fixed` (omit empty groups).

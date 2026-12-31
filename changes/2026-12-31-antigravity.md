@@ -11,21 +11,17 @@ title:
 ## en
 
 ### New
-- Opening a day in History now shows a to-scale timeline with gaps alongside its Activity tree.
-- Added What's new and an everyday Help FAQ inside Settings.
-- Added an empty quick-log area under the Focus panel for upcoming trackers.
-- Designed bundle leaves for tasks done inside another activity: small square-pixel blocks inside the outer frame, +N folding for 3+ items, icon folding on phones, calm finished bundles with no second row of ticks, and distinct drag states (.dropInside opens the leaf; .dropBetween opens a gap in the trunk).
+- Opening a day in History shows its timeline beside its tree.
+- Added What's new and an everyday Help FAQ in Settings.
+- Added a quick-log spot under the Focus panel and designed bundle leaves.
 
 ### Better
-- The Focus panel now floats centred beside the tree on desktop with less text, a play/pause symbol, and compact icon buttons.
-- Redrew the Focus radar sweep in subtle square pixels that reach all four borders and stop when animations are reduced.
-- Cleaned up shadows, glows, and textures across the tree so each effect has one clear meaning.
-- Unified the bottom of the tree: floating done/ sign, capped free time in Activity view, merged bedtime ending, and seamless edge-to-edge night below bedtime.
-- Regrouped Settings → Look into two level columns with no dead space.
-- Quiet automatic sync: a small mark appears on the profile icon only when syncing, offline, or failed, with a plain tappable status line in Account.
+- Calmer Focus panel beside the tree with a square-pixel radar sweep.
+- Cleaner tree shadows, floating done/ sign, and edge-to-edge night below bedtime.
+- Balanced Settings → Look columns and quiet automatic sync status.
 
 ### Fixed
-- Gap-filling tasks (like YouTube) now appear as real, lighter leaves in every view instead of loose text beside a grey band.
+- Gap-filling tasks now appear as real lighter leaves in every view.
 
 ## ja
 

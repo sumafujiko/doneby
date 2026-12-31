@@ -11,17 +11,17 @@ title:
 ## en
 
 ### New
-- Accounts with usernames, Friends, a privacy page, and Bronze, Silver, Gold, and Platinum trophies.
-- One-tap Open buttons for Anki, YouTube, books, and your own links right on each task.
-- A quick guided first visit on phones to start your first task in a few taps.
-- Edit now works on a draft of today with a commit-style review before changes touch your live day.
-- A visual day strip to drag wake-up and bedtime, plus usual times and lengths learned from your days.
-- One big "I'm awake now" button to begin your day, and plans that continue smoothly past midnight.
+- Accounts with usernames, Friends, a privacy page, and four trophy tiers.
+- One-tap Open buttons for Anki, YouTube, books, and your own links.
+- Quick first-visit guide on phones to start your first task in seconds.
+- Draft editing with a clear review before updating today.
+- Visual wake-up and bedtime strip with learned usual times.
+- Big "I'm awake now" start button and plans past midnight.
 
 ### Better
-- Phone Focus fits cleanly on one screen with today's tree one swipe below.
-- The Focus tree keeps finished tasks visible at readable sizes in Activity or Hours view.
-- Counters work as ordinary activities and never push back your done-by time.
+- Phone Focus fits on one screen with today's tree one swipe below.
+- Finished tasks stay readable in Activity and Hours views.
+- Counters never push back your done-by time.
 
 ## ja
 

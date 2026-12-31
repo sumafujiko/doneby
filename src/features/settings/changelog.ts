@@ -1,4 +1,4 @@
-// Pure parser for patch-note files in changes/ (see changes/README.md). No DOM or Vite globals.
+// Pure parser and helpers for patch-note files in changes/ (see changes/README.md). No DOM or Vite globals.
 import type { Lang } from '../../core/i18n'
 
 export type ChangeGroup = 'New' | 'Better' | 'Fixed'
@@ -13,12 +13,101 @@ export interface ChangeEntry {
   id: string
   date: string
   version: string
+  codename: string
   build: number
   title: Record<Lang, string>
   body: Record<Lang, ChangeLangBody>
 }
 
+/** A-to-Z tree codenames for rounds starting at 0.2 (0.2 Alder, 0.3 Birch, 0.4 Cedar, ...). */
+export const TREE_NAMES = [
+  'Alder',
+  'Birch',
+  'Cedar',
+  'Dogwood',
+  'Elm',
+  'Fir',
+  'Ginkgo',
+  'Hazel',
+  'Ivy',
+  'Juniper',
+  'Kauri',
+  'Larch',
+  'Maple',
+  'Nutmeg',
+  'Oak',
+  'Pine',
+  'Quince',
+  'Redwood',
+  'Spruce',
+  'Teak',
+  'Ulmus',
+  'Viburnum',
+  'Willow',
+  'Xylosma',
+  'Yew',
+  'Zelkova',
+] as const
+
 const emptyBody = (): ChangeLangBody => ({ New: [], Better: [], Fixed: [] })
+
+/** Parse major.minor.patch into comparable integers. */
+function verParts(v: string): [number, number, number] {
+  const m = v.match(/(\d+)\.(\d+)(?:\.(\d+))?/)
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3] || 0)] : [0, 0, 0]
+}
+
+/** Short display version: "0.2.0" -> "0.2", "0.2.1" -> "0.2.1". */
+export function shortVersion(v: string): string {
+  const [maj, min, pat] = verParts(v)
+  return pat ? `${maj}.${min}.${pat}` : `${maj}.${min}`
+}
+
+/** Tree name for a round version (0.2 -> Alder, 0.3 -> Birch, ...; 0.1 has none). */
+export function treeNameForVersion(version: string): string {
+  const [maj, min] = verParts(version)
+  if (maj === 0 && min >= 2) return TREE_NAMES[min - 2] || ''
+  if (maj >= 1) return TREE_NAMES[(maj * 10 + min) % TREE_NAMES.length] || ''
+  return ''
+}
+
+/** Release label shown on each What's new card (e.g. "Alder · 0.2" or "0.1"). */
+export function releaseLabel(entry: Pick<ChangeEntry, 'version' | 'codename'>): string {
+  const sv = shortVersion(entry.version)
+  const name = entry.codename || treeNameForVersion(entry.version)
+  return name ? `${name} · ${sv}` : sv
+}
+
+const escHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** Safely render inline **bold** markers in a patch-note line without raw asterisks. */
+export function formatChangeLine(text: string): string {
+  return escHtml(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+}
+
+/** Split an entry's groups into at most 3 short highlights (first New, Better, Fixed) and the rest for "All changes". */
+export function splitChangeLines(body: ChangeLangBody): {
+  highlights: { group: ChangeGroup; text: string }[]
+  rest: { group: ChangeGroup; lines: string[] }[]
+  restCount: number
+} {
+  const groups: readonly ChangeGroup[] = ['New', 'Better', 'Fixed']
+  const highlights: { group: ChangeGroup; text: string }[] = []
+  const rest: { group: ChangeGroup; lines: string[] }[] = []
+  let restCount = 0
+  for (const g of groups) {
+    const lines = body[g]
+    if (!lines.length) continue
+    highlights.push({ group: g, text: lines[0] })
+    if (lines.length > 1) {
+      const more = lines.slice(1)
+      rest.push({ group: g, lines: more })
+      restCount += more.length
+    }
+  }
+  return { highlights, rest, restCount }
+}
 
 /** Parse one changes/YYYY-MM-DD-slug.md file into a structured ChangeEntry. */
 export function parseChangelog(raw: string, filename: string): ChangeEntry | null {
@@ -31,6 +120,7 @@ export function parseChangelog(raw: string, filename: string): ChangeEntry | nul
 
   let date = ''
   let version = '0.1.0'
+  let codename = ''
   let build = 0
   const title: Record<Lang, string> = { en: '', ja: '', de: '' }
   let inTitle = false
@@ -45,14 +135,16 @@ export function parseChangelog(raw: string, filename: string): ChangeEntry | nul
       continue
     }
     inTitle = false
-    const kv = line.match(/^(date|version|build)\s*:\s*(.+)$/)
+    const kv = line.match(/^(date|version|codename|build)\s*:\s*(.+)$/)
     if (!kv) continue
     const val = kv[2].trim().replace(/^["']|["']$/g, '')
     if (kv[1] === 'date') date = val
     else if (kv[1] === 'version') version = val
+    else if (kv[1] === 'codename') codename = val
     else if (kv[1] === 'build') build = Number.parseInt(val, 10) || 0
   }
   if (!date) return null
+  if (!codename) codename = treeNameForVersion(version)
   if (!title.ja) title.ja = title.en
   if (!title.de) title.de = title.en
 
@@ -82,15 +174,21 @@ export function parseChangelog(raw: string, filename: string): ChangeEntry | nul
     id: `${date}:${build}:${base}`,
     date,
     version,
+    codename,
     build,
     title,
     body,
   }
 }
 
-/** Sort patch-note entries newest first (date desc, build desc, id desc). */
+/** Sort patch-note entries newest first (version desc, date desc, build desc, id desc). */
 export function sortChangelogs(entries: ChangeEntry[]): ChangeEntry[] {
   return [...entries].sort((a, b) => {
+    const va = verParts(a.version)
+    const vb = verParts(b.version)
+    for (let i = 0; i < 3; i++) {
+      if (va[i] !== vb[i]) return vb[i] - va[i]
+    }
     if (a.date !== b.date) return a.date < b.date ? 1 : -1
     if (a.build !== b.build) return b.build - a.build
     return a.id < b.id ? 1 : a.id > b.id ? -1 : 0

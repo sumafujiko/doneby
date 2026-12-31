@@ -11,17 +11,16 @@ title:
 ## en
 
 ### New
-- Added two new themes: **Notebook** (ruled cream or dark paper with a red margin and quiet margin doodles) and **Tree Shade** (a calm swaying tree on one side, sunlit by day and moonlit with stars at night), replacing Running Stitch and Blueprint while keeping your saved unlock levels.
-- Refreshed **First Light** with a bigger glistening sun over the horizon that moves from sunrise to midday to sunset, and a warm post-sunset glow in dark mode.
+- Added **Notebook** and **Tree Shade** themes, plus a brighter time-of-day **First Light** sun.
 
 ### Better
-- Boxes, Help questions, and expandable sections now smoothly unfold and fold back with turning arrows, and switching Settings pages or opening a day in History slides cleanly even on quick repeated taps (instant when reduced motion is on).
-- The Focus panel now sits closer under the done-by time near the first task, with a clear Start/Stop button beside Done and a full, uncut app button on its own line below.
-- Bedtime now sits neatly just above the footer line, and the night tint ends cleanly at the footer with soft faded sides and nothing behind the footer links.
+- Smooth unfold motion for Help, boxes, Settings pages, and History days.
+- Closer Focus panel with clear Start/Done buttons and an uncut app link.
+- Bedtime sits cleanly above the footer with soft faded night edges.
 
 ### Fixed
-- Restored the continuous tree spine from the first leaf to bedtime and brought the hour marks in Edit back onto the trunk.
-- Fixed light-mode header text contrast so the top bar always reads clearly across all six themes.
+- Restored the continuous tree spine and Edit hour marks.
+- Fixed light-mode header text contrast across all six themes.
 
 ## ja
 

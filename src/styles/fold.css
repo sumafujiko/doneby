@@ -8,11 +8,13 @@
   .helpCard[data-fold='closing'] {
     border-color: var(--line);
   }
-  .helpCard .helpArr {
+  .helpCard .helpArr,
+  .wnMore .wnArr {
     display: inline-block;
     transition: transform 210ms cubic-bezier(0.2, 0.85, 0.25, 1);
   }
-  .helpCard[open]:not([data-fold='closing']) .helpArr {
+  .helpCard[open]:not([data-fold='closing']) .helpArr,
+  .wnMore[open]:not([data-fold='closing']) .wnArr {
     transform: rotate(90deg);
   }
 
