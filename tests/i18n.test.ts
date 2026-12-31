@@ -3,16 +3,15 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DICTS, LANG_IDS, langId, localeTag, tr, type MsgKey } from '../src/core/i18n.ts'
 
-test('all three locales (en, ja, de) define identical translation keys with non-empty text and matching placeholders', () => {
+test('every translated label has a known key, some text and the same placeholders', () => {
   assert.deepEqual(LANG_IDS, ['en', 'ja', 'de'])
   const keys = (Object.keys(DICTS.en) as MsgKey[]).sort()
   assert.ok(keys.length >= 60)
   const placeholders = (s: string) => [...s.matchAll(/\{[a-zA-Z0-9_]+\}/g)].map(m => m[0]).sort()
   for (const lang of LANG_IDS) {
-    assert.deepEqual(Object.keys(DICTS[lang]).sort(), keys, `${lang} matches exact key set`)
-    for (const key of keys) {
-      const val = DICTS[lang][key]
-      assert.equal(typeof val, 'string', `${lang}.${key} is a string`)
+    for (const key of Object.keys(DICTS[lang]) as MsgKey[]) {
+      assert.ok(keys.includes(key), `${lang}.${key} is a known label`)
+      const val = DICTS[lang][key]!
       assert.ok(val.trim().length > 0, `${lang}.${key} is non-empty`)
       assert.deepEqual(
         placeholders(val),

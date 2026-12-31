@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "make:skill": "node scripts/make-skill.mjs",
-    "build": "node scripts/make-skill.mjs && tsc --noEmit --typeRoots ./src/features/sync/types,./node_modules && vite build",
+    "translate:list": "node scripts/missing-texts.ts",
+    "build": "node scripts/make-skill.mjs && node scripts/missing-texts.ts && tsc --noEmit --typeRoots ./src/features/sync/types,./node_modules && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit --typeRoots ./src/features/sync/types,./node_modules",
     "test": "node --test \"tests/*.test.ts\"",

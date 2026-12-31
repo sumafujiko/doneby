@@ -5,7 +5,6 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { ITEM_KEYS, MODULE_KEYS, NOTES, PLAN_KEYS, checkFile, noteText } from '../src/core/format.ts'
 import { readText } from '../src/core/repair.ts'
-import { TEXTS } from '../src/core/texts.ts'
 import type { Item } from '../src/core/types.ts'
 import { addCount, typeOf } from '../src/core/taskType.ts'
 
@@ -185,12 +184,6 @@ test('the older Export day file imports', () => {
   })
 })
 
-test('every note is translated', () => {
-  assert.deepEqual(
-    Object.values(NOTES).filter(t => !TEXTS[t]),
-    [],
-  )
-})
 /** As it is in git, also where Windows checks it out with its own line ends. */
 const schemaMd = () => readFileSync('SCHEMA.md', 'utf8').replace(/\r\n/g, '\n')
 test('every example in SCHEMA.md and the prompt imports without a single note', () => {
@@ -276,7 +269,6 @@ test('the core activities exist, have a group and match SCHEMA.md', () => {
     EXTRAS.filter(x => x.k && x.k !== x.id),
     [],
   )
-  for (const f of Object.values(M.FIELDS).flat()) assert.ok(TEXTS[f.label] || f.label === 'Book', f.label)
 })
 test('a counter counts, finishes and reopens', () => {
   const it = {

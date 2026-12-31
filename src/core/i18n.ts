@@ -77,7 +77,8 @@ const EN = {
 
 export type MsgKey = keyof typeof EN
 
-const JA: Record<MsgKey, string> = {
+/** Japanese and German may lack a label: `tr` shows the English then (docs/TRANSLATE-LATER.md). */
+const JA: Partial<Record<MsgKey, string>> = {
   doneBy: '完了予定',
   finished: '完了',
   ifStartNow: '今始めると',
@@ -141,7 +142,7 @@ const JA: Record<MsgKey, string> = {
   skipOnboarding: 'ガイドをスキップ',
 }
 
-const DE: Record<MsgKey, string> = {
+const DE: Partial<Record<MsgKey, string>> = {
   doneBy: 'fertig um',
   finished: 'geschafft',
   ifStartNow: 'wenn du jetzt startest',
@@ -205,7 +206,11 @@ const DE: Record<MsgKey, string> = {
   skipOnboarding: 'Einführung überspringen',
 }
 
-export const DICTS: Record<Lang, Record<MsgKey, string>> = { en: EN, ja: JA, de: DE }
+export const DICTS: { en: Record<MsgKey, string> } & Record<'ja' | 'de', Partial<Record<MsgKey, string>>> = {
+  en: EN,
+  ja: JA,
+  de: DE,
+}
 
 export function langId(code?: string): Lang {
   return LANG_IDS.includes(code as Lang) ? (code as Lang) : 'en'
