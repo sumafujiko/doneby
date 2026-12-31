@@ -148,7 +148,7 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 - Not verified on a real phone or with touch drag.
 - Automated tests (`npm test`) cover the rules in `src/core`, the texts in three languages, the six themes and the level unlocks; drag and rendering are checked in a browser.
 - Plan data and live state share one `Item` type. They will need splitting for play mode.
-- No cross-device sync on the web. The 7-day wake average only reads this browser's saved days.
+- Signed out, everything stays in this browser. The 7-day wake average only reads this browser's saved days.
 - No licence yet.
 - Open questions: categories for your own modules. Next roadmap phases (Phases 8–10): `docs/NEXT.md`.
 - Dev server: a newly created CSS file `@import`ed in `styles/index.css` may need a dev server restart before it loads.

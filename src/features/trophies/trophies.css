@@ -1,0 +1,179 @@
+/* Trophies: the totals on the profile, a friend's line, the mark in History, and the moment one is earned. */
+@layer look {
+  .trSvg {
+    display: block;
+    width: 12px;
+    height: 12px;
+  }
+  .trBox {
+    display: grid;
+    gap: 10px;
+  }
+  .trRow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    list-style: none;
+  }
+  .trRow li {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 12px 2px 10px;
+  }
+  .trRow li + li {
+    border-left: 1px solid var(--line);
+  }
+  .trRow .trSvg {
+    width: 36px;
+    height: 36px;
+  }
+  .trRow b {
+    font:
+      700 18px/1 'Space Mono',
+      monospace;
+  }
+  .trRow small {
+    color: var(--mut);
+    font:
+      400 11.5px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .trRow .none .trSvg {
+    opacity: 0.3;
+  }
+  .trRow .none b {
+    color: var(--mut);
+  }
+
+  .trLine {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+  .trLine span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .trLine .trSvg {
+    width: 12px;
+    height: 12px;
+  }
+  .plWho .trLine b {
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+
+  /* the mark at the top right of a day */
+  .trMark {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    display: flex;
+    gap: 2px;
+    pointer-events: none;
+  }
+  @media (max-width: 899px) {
+    /* the week is a line per day: the marks have a place of their own at its right end */
+    .invWeek .invDay {
+      padding-right: 34px;
+    }
+    .invWeek .trMark {
+      flex-direction: column;
+      top: 8px;
+      right: 8px;
+    }
+    .invWeek .trSvg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+  @media (min-width: 900px) {
+    .trMark {
+      top: 6px;
+      right: 6px;
+    }
+    .trMark .trSvg {
+      width: 24px;
+      height: 24px;
+    }
+  }
+  .invRoHead .trMark {
+    position: static;
+    margin-left: auto;
+    gap: 6px;
+  }
+  .invRoHead .trMark .trSvg {
+    width: 36px;
+    height: 36px;
+  }
+
+  .trPop {
+    position: fixed;
+    z-index: 82;
+    left: 50%;
+    top: calc(var(--toph, 90px) + 14px);
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    min-width: 190px;
+    max-width: calc(100vw - 32px);
+    padding: 20px 26px 16px;
+    border: 3px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: 6px 6px 0 var(--acc);
+    text-align: center;
+    pointer-events: none;
+    transform: translateX(-50%);
+    animation: trIn 3.2s steps(24, end) forwards;
+  }
+  .trPopArt {
+    display: flex;
+    gap: 14px;
+  }
+  .trPopArt .trSvg {
+    width: 72px;
+    height: 72px;
+  }
+  .trPop b {
+    white-space: nowrap;
+    font:
+      700 18px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .trPop small {
+    color: var(--mut);
+    font:
+      400 12px/1.2 'Space Mono',
+      monospace;
+  }
+  .trPop.calm,
+  html.calm .trPop {
+    animation: none;
+  }
+  @keyframes trIn {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 24px);
+    }
+    10% {
+      opacity: 1;
+      transform: translate(-50%, -6px);
+    }
+    15%,
+    88% {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -12px);
+    }
+  }
+}

@@ -11,6 +11,7 @@ import { tile } from '../sheets/tile'
 import { showNote } from '../spine/rowfx'
 import { describeFirebaseError } from '../sync/firebase'
 import { cloudUid, onSyncChange, syncWords } from '../sync/sync'
+import { trophyLine } from '../trophies/trophies'
 import { paintLooks } from '../themes/plate'
 import { GONE_NOTE, deleteAccount } from './deleteAccount'
 import {
@@ -116,6 +117,7 @@ function friendHTML(l: Link) {
     '</span><span class="plWho"><b>@' +
     esc(name) +
     '</b>' +
+    (c ? trophyLine(c) : '') +
     '</span><span class="plLv"><b>LV ' +
     (c?.level ?? '–') +
     '</b></span><button type="button" class="frMore" data-fr="open" data-id="' +

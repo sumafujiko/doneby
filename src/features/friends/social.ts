@@ -5,6 +5,7 @@ import { cardOf, newLink, otherOf, sameCard, sortLinks, type Card, type Link } f
 import { effectiveLook } from '../../core/looks'
 import { S } from '../../core/state'
 import { cloudUid, onSyncChange, syncInfo } from '../sync/sync'
+import { trophyCounts } from '../trophies/trophies'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import {
   blockPerson,
@@ -75,6 +76,7 @@ export function myCard(name: string): Card {
     icon: effectiveAvatarId(S.set.avatar, level, all) || '',
     theme: effectiveLook(S.set.look, level, all).id,
     level,
+    ...trophyCounts(),
   })
 }
 

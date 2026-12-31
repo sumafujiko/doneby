@@ -1,6 +1,6 @@
 # Third-party assets and their licences
 
-Everything else (pixel patterns, the dot field, icons in `public/icons/`, made by `scripts/make-icons.mjs`) is drawn in this repo for doneby.
+Everything else (pixel patterns, the dot field, icons in `public/icons/`, made by `scripts/make-icons.mjs`, the four trophies in `src/fx/trophyArt.ts`) is drawn in this repo for doneby.
 
 | Asset | Used for | Source | Licence |
 |---|---|---|---|

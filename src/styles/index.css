@@ -52,6 +52,7 @@
 @import '../fx/empty.css';
 @import '../fx/companions.css';
 @import '../features/friends/friends.css';
+@import '../features/trophies/trophies.css';
 @import '../features/inventory/inventory.css';
 @import '../features/stats/stats.css';
 @import '../features/settings/settings.css';

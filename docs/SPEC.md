@@ -227,9 +227,17 @@ Next, in order:
 - Data only crosses the app's edge (import, export, downloads) in the doneby file format.
 - No browser-only API without a fallback.
 
-## 7. Known gaps
+## 7. Accounts, friends and trophies
 
-- The planning prompt's "recent days" and *Export everything* use the days saved on this device (plus the synced db in the artifact). There is no cross-device sync on the web yet.
+How it is stored and who can read what: `docs/SHARING.md`, `firestore.rules` and `tests/rules/`. Privacy page: `public/privacy.html`.
+
+- **Accounts:** optional, with Google. A person reaches only their own data. Google names and email addresses are never stored or shown to others; people know each other by a username they pick.
+- **Friends:** asked by exact username, never searched or listed. A friend sees a card with username, icon, theme, level and trophy counts, and nothing else.
+- **Trophies** (`src/core/trophies.ts`): a day counts with at least 3 tasks that aren't optional, all done. Drafts and tasks taken off the day are left out. Days 1 to 3 in a row give bronze, 4 and 5 silver, 6 and 7 gold, day 7 a platinum too; then it starts again, as it does after a missed day. Never stored: always worked out from the days, so syncing can't count one twice.
+
+## 8. Known gaps
+
+- The planning prompt's "recent days" and *Export everything* use the days saved on this device (plus the synced db in the artifact, or your account when you are signed in).
 - Touch drag and long-press haven't been verified on a real phone.
 - There is no licence yet; that is the owner's decision.
 - The 7-day wake average only reads days saved in this browser's `localStorage`. In the artifact, days synced from another device through `db` aren't counted unless they were also opened here.

@@ -55,6 +55,7 @@ import { backRow, bindBackRow, isBlack } from '../themes/backdrop'
 import { rarityLegend } from '../themes/rarity'
 import { paintLooks, plateHTML } from '../themes/plate'
 import { openCollection } from '../themes/themes'
+import { trophiesHTML } from '../trophies/trophies'
 import { currentXP, isUnlockAll, setUnlockAll } from '../xp/xp'
 import { curLang, t, tx } from './lang'
 import { applyTheme } from './theme'
@@ -165,6 +166,7 @@ function accountHTML() {
       '',
       '',
       plateHTML() +
+        trophiesHTML() +
         stack(
           tileInfo(
             'mCol',

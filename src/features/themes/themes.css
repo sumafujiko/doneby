@@ -110,6 +110,7 @@
     color: var(--mut);
   }
   .plLv {
+    flex: none;
     display: grid;
     justify-items: end;
     gap: 4px;

@@ -4,10 +4,12 @@ import './features/sync/sync.css'
 import './features/setup/setup.css'
 import { initSync } from './features/sync/sync'
 import { initFriends } from './features/friends/friends'
+import { initTrophies } from './features/trophies/trophies'
 import { initSetupHooks } from './features/setup/hook'
 
 initFriends()
 initSync()
+initTrophies()
 initSetupHooks()
 
 // Offline support for the installed app (built site only). Skipped in dev

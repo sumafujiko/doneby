@@ -34,6 +34,9 @@ import { setScreen } from '../screens/screens'
 import { navigateDay } from '../spine/scale'
 import { emptyHTML } from '../../fx/empty'
 import { companionSVG, effectiveCompanionId } from '../../core/companions'
+import { trophies, type DayTrophy } from '../../core/trophies'
+import { trophySVG } from '../../fx/trophyArt'
+import { tierName } from '../trophies/trophies'
 import { currentXP, isUnlockAll } from '../xp/xp'
 
 /** Quietly paint the equipped companion once in History's header (never covers anything or shifts layout). */
@@ -222,7 +225,7 @@ function dayPreviewHTML(date: string, day: Day | undefined, evs: DayEvent[]): st
 }
 
 /** Render the clear inline read-only view of one day inside #inventory (slides in from right). */
-function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) {
+function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[], trophy?: DayTrophy) {
   if (!el) return
   const dt = parseLocalDate(date)
   const sessions = sessionsFrom(evs)
@@ -295,7 +298,10 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[]) 
     esc(date) +
     (day?.wokeAt ? ' · ' + esc(tx('woke {t}', { t: hm(day.wokeAt) })) : '') +
     esc(counted.map(c => ' · ' + c).join('')) +
-    '</small></div></div>' +
+    esc(trophy ? ' · ' + trophyWords(trophy) : '') +
+    '</small></div>' +
+    trophyMark(trophy) +
+    '</div>' +
     (facts.length
       ? '<div class="invFacts">' + facts.map(f => '<span>' + esc(f) + '</span>').join('') + '</div>'
       : '') +
@@ -438,6 +444,16 @@ function renderRawAndExport(date: string, day: Day | undefined, evs: DayEvent[])
   }
 }
 
+/** The day's trophies: the mark at its top right. */
+const trophyMark = (t: DayTrophy | undefined, best = false) =>
+  t
+    ? '<span class="trMark" aria-hidden="true">' +
+      (best ? t.tiers.slice(-1) : t.tiers).map(trophySVG).join('') +
+      '</span>'
+    : ''
+const trophyWords = (t?: DayTrophy) =>
+  t ? tx('Trophy: {what}', { what: t.tiers.map(tierName).join(' + ') }) : ''
+
 interface DayBox {
   date: string
   done: number
@@ -445,6 +461,7 @@ interface DayBox {
   minutes: number
   level: number
   future: boolean
+  trophy?: DayTrophy
 }
 type Box = (date: string) => DayBox
 
@@ -471,6 +488,7 @@ const boxLabel = (b: DayBox) =>
       b.future ? tx('Open in Edit') : '',
       b.total ? tx('{n}/{m} done', { n: b.done, m: b.total }) : '',
       b.minutes ? hmin(b.minutes) : '',
+      trophyWords(b.trophy),
     ]
       .filter(Boolean)
       .join(' · '),
@@ -501,7 +519,9 @@ function weekHTML(dates: string[], box: Box, locale: string) {
           (b.total ? '<b>' + b.done + '<i>/' + b.total + '</i></b>' : '<b>–</b>') +
           '<small>' +
           (b.minutes ? esc(hmin(b.minutes)) : '') +
-          '</small></span></button>'
+          '</small></span>' +
+          trophyMark(b.trophy) +
+          '</button>'
         )
       })
       .join('') +
@@ -530,6 +550,7 @@ function monthHTML(year: number, month: number, box: Box, locale: string) {
           cell.day +
           '</b>' +
           squares(b, 8) +
+          (cell.inMonth ? trophyMark(b.trophy, true) : '') +
           '</button>'
         )
       })
@@ -666,7 +687,8 @@ export function renderInventory() {
   slideDir = 0
   el.classList.toggle('sub', subView !== 'cal')
   if (subView !== 'cal') {
-    if (subView === 'day') renderDayReadOnly(selectedDate, selDay, selEvs)
+    if (subView === 'day')
+      renderDayReadOnly(selectedDate, selDay, selEvs, trophies(map.values(), DATE).get(selectedDate))
     else renderRawAndExport(selectedDate, selDay, selEvs)
     slideIn(el.querySelector<HTMLElement>('.invSubPane'), dir)
     return
@@ -677,6 +699,7 @@ export function renderInventory() {
   if (el.dataset.lang !== lang) el.innerHTML = ''
   el.dataset.lang = lang
   shell(el)
+  const won = trophies(map.values(), DATE)
   const box: Box = date => {
     const day = map.get(date),
       c = classifyCalendarDay(
@@ -692,6 +715,7 @@ export function renderInventory() {
       minutes: c.heat.minutes,
       level: c.heat.level,
       future: c.isFuture,
+      trophy: won.get(date),
     }
   }
   const { dates, label } = period(locale),

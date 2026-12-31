@@ -2729,6 +2729,20 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Push-ups': ['腕立て伏せ', 'Liegestütze'],
   '24h': ['24時間', '24h'],
 
+  // Trophies
+  Trophies: ['トロフィー', 'Trophäen'],
+  Bronze: ['ブロンズ', 'Bronze'],
+  Silver: ['シルバー', 'Silber'],
+  Platinum: ['プラチナ', 'Platin'],
+  'Trophy: {what}': ['トロフィー：{what}', 'Trophäe: {what}'],
+  'Every must-do done': ['やることをすべて達成', 'Alles Wichtige erledigt'],
+  '{n} days in a row': ['{n}日連続', '{n} Tage in Folge'],
+  'A day counts when it has 3 or more tasks that aren’t optional and all are done. Days in a row: 1 to 3 bronze, 4 and 5 silver, 6 and 7 gold, and day 7 a platinum too. Then it starts again.':
+    [
+      '「任意」以外のタスクが3つ以上あり、すべて終わった日が対象です。連続1〜3日目はブロンズ、4・5日目はシルバー、6・7日目はゴールド、7日目はプラチナも加わります。そのあとは最初からです。',
+      'Ein Tag zählt, wenn er mindestens 3 Aufgaben hat, die nicht optional sind, und alle erledigt sind. Tage in Folge: 1 bis 3 Bronze, 4 und 5 Silber, 6 und 7 Gold, am 7. Tag auch Platin. Dann geht es von vorn los.',
+    ],
+
   // Account: username, privacy, delete (features/friends)
   Username: ['ユーザー名', 'Benutzername'],
   your_name: ['your_name', 'dein_name'],
