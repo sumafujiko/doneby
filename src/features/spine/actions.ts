@@ -2,6 +2,7 @@
 import { doneWith, finishInside, insideOf, tickKid } from '../../core/inside'
 import type { Item } from '../../core/types'
 import {
+  clockFor,
   D,
   DATE,
   cur,
@@ -46,6 +47,7 @@ export function resetToTodo(it: Item) {
   delete it.doneAt
   delete it.early
   delete it.reported
+  delete it.held
   it.startAt = null
   if (isRep(it)) {
     it.repsDone = 0
@@ -112,7 +114,7 @@ export function dismissRest(startNextTimer = false) {
     unlockAudio()
     // after the break between two rounds the same task goes on
     if (S.timer?.id === tid(c)) S.timer.run ||= Date.now()
-    else S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), warned: false, rang: false }
+    else S.timer = clockFor(c)
     writeTimer()
   }
   syncAlertSchedule()
@@ -307,8 +309,7 @@ export function toggleTimer() {
   if (!c) return
   unlockAudio()
   if (S.rest?.itemId === c.id) stopRest()
-  if (!S.timer || S.timer.id !== tid(c))
-    S.timer = { date: DATE, id: tid(c), acc: 0, run: Date.now(), warned: false, rang: false }
+  if (!S.timer || S.timer.id !== tid(c)) S.timer = clockFor(c)
   else if (S.timer.run) {
     S.timer.acc += Date.now() - S.timer.run
     S.timer.run = null

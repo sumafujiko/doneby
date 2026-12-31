@@ -38,6 +38,7 @@
 @import '../features/details/details.css';
 @import '../features/trackers/trackers.css';
 @import '../features/library/library.css';
+@import '../features/plusnow/plusnow.css';
 @import '../features/themes/themes.css';
 @import '../features/plans/plans.css';
 @import '../features/onboarding/onboarding.css';

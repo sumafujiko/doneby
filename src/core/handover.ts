@@ -27,6 +27,18 @@ const template = (id: string): CardTpl | null => {
   if (d) return { k: id, t: d.t, m: d.m ?? 15, w: d.w ?? 'minor', ic: d.ic } as CardTpl
   return x ? { ...x } : null
 }
+/** The activity and how long it is; not that day's book, notes, people or ticks. */
+const plainTpl = (it: Item): CardTpl => ({
+  k: it.k,
+  t: it.t,
+  m: it.m,
+  w: it.w,
+  ic: it.ic || findModule(moduleIdOf(it))?.icon || '',
+  ...(it.kind ? { kind: it.kind } : {}),
+  ...(it.type ? { type: it.type } : {}),
+  ...(it.reps ? { reps: it.reps } : {}),
+  ...(it.prio ? { prio: it.prio } : {}),
+})
 const began = (i: Item) => i.startAt || i.doneAt || Infinity
 
 /**
@@ -57,22 +69,10 @@ export function firstThings(days: Day[], max = FIRSTS): FirstThing[] {
     .sort((a, b) => b[1].score - a[1].score || (a[0] < b[0] ? -1 : 1))
     .slice(0, max)
     .map(([id, { it }]) => {
-      const m = findModule(moduleIdOf(it))
       return {
         id,
         name: title(it),
-        // the activity and how long it is; not that day's book, notes, people or ticks
-        tpl: {
-          k: it.k,
-          t: it.t,
-          m: it.m,
-          w: it.w,
-          ic: it.ic || m?.icon || '',
-          ...(it.kind ? { kind: it.kind } : {}),
-          ...(it.type ? { type: it.type } : {}),
-          ...(it.reps ? { reps: it.reps } : {}),
-          ...(it.prio ? { prio: it.prio } : {}),
-        },
+        tpl: plainTpl(it),
       }
     })
   for (const id of COMMON) {
@@ -90,4 +90,32 @@ export function handoverFor(d: Day, firsts: string[], running = false): Handover
     begun = running || items.some(i => i.status === 'done' || i.repsDone || i.startAt)
   if (!begun && open.length <= FEW && open.every(i => firsts.includes(kindOf(i)))) return 'fresh'
   return open.length ? 'change' : 'rest'
+}
+
+/** What nearly everybody does now and then, until the days say something else. */
+const NOW_AND_THEN = ['walk', 'read', 'study', 'tidy', 'exercise', 'cooking', 'project', 'music']
+/**
+ * What this person finishes most often, as things to pick: twice at least, topped up with common ones. The length is
+ * the one of the last time. What was inside something, free time and what fills a gap are not things to pick.
+ */
+export function oftenDone(days: Day[], max = 8): FirstThing[] {
+  const seen = new Map<string, { n: number; it: Item; date: string }>()
+  for (const d of days)
+    for (const it of topLevel(d.items)) {
+      if (it.status !== 'done' || it.draft || it.kind === 'fill' || isFreeTime(it)) continue
+      const k = kindOf(it),
+        was = seen.get(k)
+      if (!was || d.date > was.date) seen.set(k, { n: (was?.n || 0) + 1, it, date: d.date })
+      else was.n++
+    }
+  const out: FirstThing[] = [...seen]
+    .filter(([, s]) => s.n > 1)
+    .sort((a, b) => b[1].n - a[1].n || (a[0] < b[0] ? -1 : 1))
+    .slice(0, max)
+    .map(([id, { it }]) => ({ id, name: title(it), tpl: plainTpl(it) }))
+  for (const id of NOW_AND_THEN) {
+    const tpl = out.length < max && !out.some(o => o.id === id) ? template(id) : null
+    if (tpl) out.push({ id, name: findModule(id)?.name || tpl.t, tpl })
+  }
+  return out
 }

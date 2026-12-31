@@ -20,7 +20,7 @@ import { mountUsual } from '../usual'
 import { listDays, save, saveSet } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { esc, q } from '../../core/util'
-import { parseQuick } from '../../core/quick'
+import { parseQuick, spokenLength, stemOf } from '../../core/quick'
 import { moduleIdOf, moduleTemplate, userModule, userModules } from '../../core/modules'
 import { CORE_ID_SET, TYPE_META, coreModules } from '../taskMeta'
 import { pastePlan, readClip } from '../io/io'
@@ -282,15 +282,20 @@ const SIZES: Size[] = ['minor', 'mid', 'major', 'xl']
  */
 export function typedTask(
   text: string,
-  o: { m?: number; w?: Size } = {},
-): { tpl: CardTpl; at?: string } | null {
-  const p = parseQuick(text, false)
+  /** `loose`: "+ Now", where "read for an hour" is said as one says it and nothing is kept to pick again. `look` only
+   *  looks: names in it are not remembered yet. */
+  o: { m?: number; w?: Size; loose?: boolean; look?: boolean } = {},
+): { tpl: CardTpl; at?: string; known: boolean; saidLength: boolean } | null {
+  const p = parseQuick(o.loose ? spokenLength(text) : text, false)
   if (!p) return null
   // "Walk with Sam, coffee" is Walk
   const { name, ...said } = splitTyped(p.t)
   p.t = name
   const { gen, mods, lib } = addChoices(),
-    known = gen.concat(mods, lib).find(t => t.t.trim().toLowerCase() === p.t.toLowerCase()),
+    all = gen.concat(mods, lib),
+    known =
+      all.find(t => t.t.trim().toLowerCase() === p.t.toLowerCase()) ||
+      (o.loose ? all.find(t => t.k === p.t.toLowerCase() || stemOf(t.t) === stemOf(p.t)) : undefined),
     m = o.m ?? p.m,
     tpl: CardTpl = known
       ? sizedTemplate(known, o.w || ownW(known))
@@ -302,15 +307,20 @@ export function typedTask(
     tpl.typed = true
   }
   if (p.reps && sizeAllowsReps(tpl.w!)) tpl.reps = p.reps
-  if (!known) {
+  if (!known) tpl.extra = true
+  if (!known && !o.loose) {
     // next time it is there to pick
     S.set.lib = (S.set.lib || [])
       .filter(x => typeof x === 'string' || x.t.toLowerCase() !== tpl.t.toLowerCase())
       .concat([{ ...tpl }])
     saveSet()
-    tpl.extra = true
   }
-  return { tpl: saidTpl(tpl, said), at: p.at }
+  return {
+    tpl: o.look ? tpl : saidTpl(tpl, said),
+    at: p.at,
+    known: !!known,
+    saidLength: m !== undefined && !p.reps,
+  }
 }
 
 /** How long what is being typed would get when nobody says: as `typedTask`, without adding or keeping anything. */

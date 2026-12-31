@@ -50,6 +50,8 @@ export interface Item {
   doneAt?: number
   early?: boolean
   startAt?: number | null
+  /** put aside for something else while its clock had run: how long (ms), in which set, after how many focus rounds */
+  held?: { ms: number; set: number; rounds?: number }
   gb?: number // break before this card, overrides the day's gap
   gbt?: BreakKind // optional recovery/break type before this card (Phase 8)
   rest?: number // minutes of rest between this card's reps, overrides Settings.rest

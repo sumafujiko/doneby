@@ -1,15 +1,11 @@
 /* Optional trackers: the quick log under Focus (quickLog.ts), their charts in Stats (charts.ts), and their form in the
    library (trackerSheet.ts). */
 @layer look {
+  /* one row for both: the button stays beside "+ Now", what it opens goes under them */
   #quickLog {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin: 10px auto 0;
-    max-width: 720px;
+    display: contents;
   }
+  .pnBtn,
   .qlBtn,
   .qlT {
     display: inline-flex;
@@ -37,6 +33,7 @@
     height: 11px;
   }
   .qlRow {
+    flex: 1 0 100%;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;

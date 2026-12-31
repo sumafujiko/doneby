@@ -3370,6 +3370,36 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   '{n} lines could not be read.': ['{n}行は読み取れませんでした。', '{n} Zeilen waren nicht lesbar.'],
   'Add them': ['追加する', 'Hinzufügen'],
   '{n} weights added.': ['体重を{n}件追加しました。', '{n} Gewichte hinzugefügt.'],
+
+  // + Now: one thing on the fly
+  Now: ['今すぐ', 'Jetzt'],
+  'What now?': ['今から何をする？', 'Was jetzt?'],
+  'read for an hour with music': ['1時間読書', 'eine Stunde lesen mit Musik'],
+  'Things I do often': ['よくすること', 'Was ich oft mache'],
+  'Pick something or type it. You see when it ends before you start.': [
+    '選ぶか、書いてください。始める前に終わる時刻がわかります。',
+    'Wähl etwas oder tippe es ein. Du siehst, wann es endet, bevor du anfängst.',
+  ],
+  'Put it next': ['次に入れる', 'Als Nächstes'],
+  '{name} until {t}': ['{name}（{t}まで）', '{name} bis {t}'],
+  '{name} comes next, until {t}': ['次は{name}（{t}まで）', 'Als Nächstes {name}, bis {t}'],
+  '{name} started': ['{name}を始めました', '{name} läuft'],
+  '{name} comes next': ['次は{name}です', '{name} kommt als Nächstes'],
+  'Save this for next time': ['次回のために保存', 'Fürs nächste Mal sichern'],
+  '{name} ends {t}': ['{name}は{t}に終わります', '{name} endet {t}'],
+  '{name}: {a} to {b}': ['{name}：{a}〜{b}', '{name}: {a} bis {b}'],
+  '{name}, as long as it takes': ['{name}（終わるまで）', '{name}, so lange es dauert'],
+  'Put next, it starts {t}': ['次に入れると{t}開始', 'Als Nächstes beginnt es {t}'],
+  'still done by {t}': ['完了予定は{t}のまま', 'weiterhin fertig bis {t}'],
+  'done by {a} → {b}': ['完了予定 {a} → {b}', 'fertig bis {a} → {b}'],
+  '{name} is fixed at {t} and stays there, but what comes before it runs until {u}.': [
+    '{name}は{t}の固定予定でそのままですが、その前の予定が{u}まで続きます。',
+    '{name} ist fest um {t} und bleibt dort, aber was davor kommt, dauert bis {u}.',
+  ],
+  '{name} is saved for next time.': [
+    '{name}を次回のために保存しました。',
+    '{name} ist fürs nächste Mal gesichert.',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

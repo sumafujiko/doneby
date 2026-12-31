@@ -54,3 +54,51 @@ export function parseQuick(text: string, sizes = true, parseTime = true): Quick 
   out.t = out.t[0].toUpperCase() + out.t.slice(1)
   return out
 }
+
+const NUMBERS: Record<string, string> = { a: '1', an: '1', one: '1', two: '2', three: '3', four: '4' }
+/**
+ * A length the way people say it, put as "60m" for parseQuick: "read for an hour with music", "1時間半読書",
+ * "eine halbe Stunde lesen". Everything else stays as it was typed.
+ */
+export function spokenLength(text: string): string {
+  const m = (h: string | number, min: string | number = 0) =>
+    ' ' + Math.round(Number(String(h).replace(',', '.')) * 60 + Number(min)) + 'm '
+  return text
+    .normalize('NFKC')
+    .replace(/(\d+(?:\.\d+)?)\s*時間半(?:だけ|くらい|ぐらい|ほど)?/g, (_, h) => m(h, 30))
+    .replace(/(\d+(?:\.\d+)?)\s*時間(?:\s*(\d+)\s*分)?(?:だけ|くらい|ぐらい|ほど)?/g, (_, h, n) =>
+      m(h, n || 0),
+    )
+    .replace(/(\d+)\s*分(?:間)?(?:だけ|くらい|ぐらい|ほど)?/g, (_, n) => m(0, n))
+    .replace(/\b(?:for\s+)?(?:half an hour|a half hour|half hour)\b/gi, m(0, 30))
+    .replace(/\b(?:for\s+)?(?:a\s+)?quarter of an hour\b/gi, m(0, 15))
+    .replace(
+      /\b(?:for\s+)?(an|a|one|two|three|four)(\s+and\s+a\s+half)?\s+hours?(\s+and\s+a\s+half)?\b/gi,
+      (_, n, a, b) => m(NUMBERS[n.toLowerCase()], a || b ? 30 : 0),
+    )
+    .replace(/(?:\bfür\s+)?\b(?:eine\s+)?halbe\s+stunde\b/gi, m(0, 30))
+    .replace(/(?:\bfür\s+)?\banderthalb\s+stunden\b/gi, m(1, 30))
+    .replace(/(?:\bfür\s+)?\beine\s+stunde\b/gi, m(1))
+    .replace(/(?:\bfür\s+)?(\d+(?:[.,]\d+)?)\s*(?:stunden?|std)\b/gi, (_, h) => m(h))
+    .replace(/(?:\bfür\s+)?(\d+)\s*minuten?\b/gi, (_, n) => m(0, n))
+    .replace(/\bfor\s+(?=\d+(?:\.\d+)?\s*(?:h|m)\w*(?:\s|$))/gi, '')
+    .replace(/(\d+)h\s+(\d+)\s*m(?:in\w*)?(?=\s|$)/gi, (_, h, n) => m(h, n))
+    .replace(/(\d+m\s+)of\s+/i, '$1')
+    .replace(/\s+(?:now|jetzt)\s*$/i, '')
+    .replace(/^(?:今から|いまから)\s*/, '')
+    .replace(/を\s*(?=\d+m\s*$)/, ' ')
+    .replace(/^(\d+m)\s+(.+?)を?(?:聴き|聞き|流し|見|観)ながら\s*(.+)$/, '$3 $1 with $2')
+    .replace(/^(.+?)を?(?:聴き|聞き|流し|見|観)ながら\s*(.+)$/, '$2 with $1')
+    .replace(/^(.+?)と\s*(\d+m)\s+(.+)$/, '$3 $2 with $1')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+/** "read" is Reading and "run" is Running: the word without its ending. */
+export const stemOf = (name: string) =>
+  name
+    .trim()
+    .toLowerCase()
+    .replace(/(?:を?する|をやる)$/, '')
+    .replace(/([a-z]{2,}?)([bdgmnprt])\2ing$/, '$1$2')
+    .replace(/([a-z]{3,})ing$/, '$1')
+    .replace(/([a-z]{3,})e$/, '$1')

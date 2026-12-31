@@ -32,6 +32,7 @@ import {
   fillOpts,
   flowsFromNow,
   isRep,
+  keepClock,
   liveDay,
   editCopy,
   editOwnsToday,
@@ -349,7 +350,7 @@ export function applyImport(
       raw: target === 'draft' ? null : readKey(dayKey(target)),
       view: S.viewDate,
       drafting: S.drafting,
-      timer: S.timer,
+      clock: keepClock(),
     }
   let stopped = false
   if (mods.length) {
@@ -389,7 +390,7 @@ export function applyImport(
       if (S.day?.date === target) S.day = null
     }
     if (stopped && !S.timer) {
-      S.timer = was.timer
+      S.timer = was.clock?.() ?? null
       writeTimer()
     }
     if (was.drafting) S.drafting = true

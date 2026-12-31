@@ -11,6 +11,7 @@ import {
   elapsed,
   finishIf,
   inRep,
+  keepClock,
   isRep,
   liveDay,
   project,
@@ -89,7 +90,8 @@ function change(msg: () => string, fn: () => void) {
   const d = liveDay(),
     order = d.items.map(i => i.id),
     was = new Map(d.items.map(i => [i.id, { ...i }])),
-    timer = S.timer && { ...S.timer },
+    clock = keepClock(),
+    was0 = S.timer?.id,
     rest: RestState | null = S.rest && { ...S.rest },
     first = cur()?.id
   fn()
@@ -114,8 +116,8 @@ function change(msg: () => string, fn: () => void) {
       }
       const at = (i: Item) => (order.includes(i.id) ? order.indexOf(i.id) : order.length)
       now.items.sort((a, b) => at(a) - at(b))
-      if (timer && !S.timer && cur() && tid(cur()) === timer.id) {
-        S.timer = timer
+      if (clock && !S.timer && cur() && tid(cur()) === was0) {
+        S.timer = clock()
         writeTimer()
       }
       if (rest && !S.rest && cur()?.id === rest.itemId) {

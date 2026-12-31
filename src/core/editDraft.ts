@@ -25,6 +25,7 @@ const HAPPENED = [
   'doneAbout',
   'reported',
   'startAt',
+  'held',
   'early',
   'repsDone',
   'repLog',
@@ -154,7 +155,17 @@ export interface EditChange {
   moved?: boolean
 }
 /** Kept up by the app itself: no change anybody made. */
-const QUIET = new Set(['est', 'startAt', 'repLog', 'nudged', 'since', 'groupId', 'early', 'droppedAt'])
+const QUIET = new Set([
+  'est',
+  'startAt',
+  'held',
+  'repLog',
+  'nudged',
+  'since',
+  'groupId',
+  'early',
+  'droppedAt',
+])
 
 /** The fewest tasks that have to move to get from one order to the other. */
 export function movedIds(from: string[], to: string[]): Set<string> {

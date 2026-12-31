@@ -105,6 +105,10 @@ export function cleanItem(raw: unknown): Item | null {
   if ('gbt' in it && !['break', 'stretch', 'water', 'air', 'eyes'].includes(it.gbt as string)) delete it.gbt
   if ('tagUrl' in it && !isWebLink(it.tagUrl)) delete it.tagUrl
   if ('startAt' in it && it.startAt !== null && typeof it.startAt !== 'number') delete it.startAt
+  if ('held' in it) {
+    const h = it.held as Record<string, unknown> | undefined
+    if (!isObj(h) || !(Number(h.ms) > 0 && Number(h.ms) < 864e5) || typeof h.set !== 'number') delete it.held
+  }
   if ('repLog' in it && !(Array.isArray(it.repLog) && it.repLog.every(x => typeof x === 'number')))
     delete it.repLog
   if ('grid' in it && !(Array.isArray(it.grid) && it.grid.length === 2 && it.grid.every(x => Number(x) > 0)))
@@ -174,6 +178,7 @@ const HAPPENED = [
   'doneAt',
   'early',
   'startAt',
+  'held',
   'shrunk',
   'orig',
   'pushed',

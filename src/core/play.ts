@@ -130,7 +130,10 @@ export function resetDayClock(d: Pick<Day, 'startedAt' | 'plannedEnd' | 'planSta
   delete d.plannedEnd
   delete d.planStart
   for (const it of d.items) {
-    if (it.status === 'todo') it.startAt = null
+    if (it.status === 'todo') {
+      it.startAt = null
+      delete it.held
+    }
   }
 }
 

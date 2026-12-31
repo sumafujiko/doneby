@@ -1,9 +1,10 @@
 // Redraw everything after a change, and start the timer for the current card.
-import { D, LIVE_DATE, cur, editing, isViewingPast, isViewingToday, keepChrono, tid } from '../core/plan'
+import { D, clockFor, cur, editing, isViewingPast, isViewingToday, keepChrono, tid } from '../core/plan'
 import { S, isListTab } from '../core/state'
 import { asLive, save, syncEdit, writeTimer } from '../core/store'
 import { $ } from '../core/util'
 import { renderCounters } from './counters/counters'
+import { renderPlusNow } from './plusnow/plusNow'
 import { renderQuickLog } from './trackers/quickLog'
 import { syncEditBar } from './edit/editBar'
 import { syncDayBar } from './now/newDay'
@@ -26,7 +27,7 @@ export function autoTimer() {
   if (!d.startedAt || !c || (S.timer && S.timer.id === tid(c))) return
   // a fixed time that is still to come, or went by, isn't being done now: its timer waits for a tap
   if (typeof c.at === 'number' && Math.abs(Date.now() - c.at) > 5 * 60_000) return
-  S.timer = { date: LIVE_DATE, id: tid(c), acc: 0, run: Date.now(), rang: false }
+  S.timer = clockFor(c)
   writeTimer()
 }
 /** The tree alone, always complete: rows, scale and trunk belong together, so they are never drawn one by one. */
@@ -71,6 +72,7 @@ function drawAll() {
   renderHead()
   renderNow()
   renderCounters()
+  renderPlusNow()
   renderQuickLog()
   drawTree()
   S.scanNext = false

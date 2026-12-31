@@ -2,7 +2,7 @@
 // No DOM here, so it can be tested and reused (play mode, list view, a future app).
 import { isInside, topLevel } from './inside'
 import { isOpenCounter } from './taskType'
-import type { CardTpl, Day, Item } from './types'
+import type { CardTpl, Day, Item, Timer } from './types'
 import { CATS, DEF, FREE_TIME_CATS } from './content'
 import { S } from './state'
 import { langId } from './i18n'
@@ -384,12 +384,15 @@ export const inRep = (it: Item) => isViewingToday() && !!S.timer && S.timer.id =
 export const dur = (it: Item) =>
   (it.kind === 'fill' || it.until || isFreeTime(it)) && it.status === 'todo' && fills.has(it.id)
     ? fills.get(it.id)!.min
-    : minutesLeft(it, rest(it), inRep(it)) + roundBreaks(it)
+    : Math.max(
+        it.status === 'todo' ? 1 : 0,
+        minutesLeft(it, rest(it), inRep(it)) + roundBreaks(it) - Math.floor(heldMs(it) / 60000),
+      )
 
 /** The focus rounds of a task (one, unless it is a clock task longer than a round). */
 export const rounds = (it: Item) => roundsOf(it, pomoLens(S.set.pomo))
 /** Focus rounds of the task under way that are over. */
-export const roundsDone = (it: Item) => (inRep(it) && S.timer!.rounds) || 0
+export const roundsDone = (it: Item) => (inRep(it) ? S.timer!.rounds : heldOf(it)?.rounds) || 0
 /** Minutes of break between the rounds still to come, with what is left of the one going on. */
 function roundBreaks(it: Item) {
   const r = rounds(it)
@@ -399,7 +402,7 @@ function roundBreaks(it: Item) {
 }
 /** What the timer of the task under way shows, ms: counting up (open, filling), or down to the end of the round. */
 export function shownMs(it: Item) {
-  const el = S.timer && S.timer.id === tid(it) ? elapsed() : 0
+  const el = S.timer && S.timer.id === tid(it) ? elapsed() : heldMs(it)
   if (countsUp(it)) return el
   const r = rounds(it)
   return (r.n > 1 ? Math.min(it.m, (roundsDone(it) + 1) * r.focus) : it.m) * 60000 - el
@@ -450,6 +453,29 @@ export const tid = (c: Item | null | undefined) => (c ? c.id + '#' + (isRep(c) ?
 export const tOf = (it: Item) => isViewingToday() && !!S.timer && S.timer.id.split('#')[0] === it.id
 /** Milliseconds on the running timer. */
 export const elapsed = () => (S.timer ? S.timer.acc + (S.timer.run ? Date.now() - S.timer.run : 0) : 0)
+/** What was put aside of the set it is at now; an earlier set's is over. */
+const heldOf = (it: Item) =>
+  it.held && !inRep(it) && it.status === 'todo' && it.held.set === (it.repsDone || 0) ? it.held : undefined
+/** How long its clock had run when it was put aside for something else, ms. */
+export const heldMs = (it: Item) => heldOf(it)?.ms || 0
+/** A running clock for this task: from nothing, or from where it was when something came in between. */
+export function clockFor(it: Item): Timer {
+  const h = heldOf(it)
+  return {
+    date: LIVE_DATE,
+    id: tid(it),
+    acc: h?.ms || 0,
+    run: Date.now(),
+    warned: false,
+    rang: false,
+    ...(h?.rounds ? { rounds: h.rounds } : {}),
+  }
+}
+/** The clock as it is now, to go on with later (an undo): the time in between isn't counted, and none is lost. */
+export function keepClock(): (() => Timer) | null {
+  const t = S.timer && { ...S.timer, acc: elapsed() }
+  return t && (() => ({ ...t, run: t.run ? Date.now() : null }))
+}
 
 /** Date-safe timeline anchor for a day (past & future days default to that day's own date, never today's clock). */
 export const dayAnchor = (d: Day, now = Date.now()) => {
