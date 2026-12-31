@@ -1644,7 +1644,7 @@
   /* ===== sticky plan header, day progress bar, wake / finish / bedtime caps ===== */
   .planSec {
     position: relative;
-    padding-bottom: 72px;
+    padding-bottom: 0;
   }
   /* a sideways move on a leaf is the app's (swipe, or turning it over), never the page's */
   #list > .row > .it {
@@ -1822,11 +1822,13 @@
     color: var(--mut);
   }
   .foot {
+    position: relative;
+    z-index: 2;
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    margin: auto 0 0;
-    padding: 40px 0 28px;
+    margin: 0;
+    padding: 8px 0 24px;
     font:
       12px 'Space Mono',
       monospace;
@@ -1837,8 +1839,8 @@
   }
   @media (min-width: 720px) {
     .foot {
-      margin-top: auto;
-      padding: 44px 0 26px;
+      margin-top: 0;
+      padding: 8px 0 24px;
     }
   }
   .foot > * {

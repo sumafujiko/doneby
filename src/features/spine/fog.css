@@ -1,5 +1,5 @@
-/* Night atmosphere (1 of 5 spine effects): runs strictly edge-to-edge at and below bedtime,
-   never above bedtime and never clipped into a hard-sided box. Managed by spine/scale.ts (`#nightBand`). */
+/* Night atmosphere (1 of 5 spine effects): starts at bedtime, ends strictly at the footer line,
+   never wider than the footer line, and fades softly at both sides (never a hard box). Managed by spine/scale.ts. */
 @layer look {
   #skyWash {
     display: none;
@@ -7,12 +7,11 @@
   #nightBand {
     --night-tint: light-dark(rgb(28 42 86 / 0.085), rgb(26 42 96 / 0.24));
     position: absolute;
-    left: 0;
-    right: 0;
-    width: 100%;
     z-index: 0;
     pointer-events: none;
-    background: linear-gradient(180deg, transparent 0px, var(--night-tint) 36px, var(--night-tint) 100%);
+    background: linear-gradient(180deg, transparent 0px, var(--night-tint) 22px, var(--night-tint) 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
   }
   html[data-back='black'] #nightBand {
     --night-tint: rgb(28 46 110 / 0.2);

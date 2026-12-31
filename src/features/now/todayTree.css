@@ -109,20 +109,18 @@
       display: grid;
       grid-template-columns: var(--panel) minmax(0, 1fr);
       align-items: start;
-      gap: 24px var(--panel-gap);
+      gap: 0 var(--panel-gap);
     }
-    /* Floating Focus rail: vertically centred in the window beside the tree, staying there as the tree scrolls,
-       with generous air around it, never covering a leaf, and scrolling safely in a low window so nothing cuts off. */
+    /* Sticky Focus rail: sits naturally beside the tree without forcing extra height on short days. */
     body.playDeskTree .focusRail {
       grid-column: 1;
       grid-row: 1;
       position: sticky;
       top: calc(var(--toph, 64px) + 12px);
-      height: calc(100vh - var(--toph, 64px) - 24px);
+      height: auto;
       max-height: calc(100vh - var(--toph, 64px) - 24px);
       display: flex;
       flex-direction: column;
-      justify-content: safe center;
       gap: 12px;
       padding-block: 16px;
       box-sizing: border-box;

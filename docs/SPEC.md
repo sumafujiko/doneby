@@ -98,7 +98,7 @@ Past days can't be ticked, moved or edited on the plan itself. **Change this day
 - **now:** solid accent/energy border and trunk energy fill (`var(--energy)` / `var(--acc)`) plus `#nowRoot`. No outer glow or second horizontal line.
 - **done:** calm confirmation-green tint and border (`var(--confirm)`) on finished leaves/sets, or the single `#doneWash` pixel dither on phone past. No stacked dither + scanlines + inset stripes.
 - **free time:** subtle 4px pixel hatch on free-time strips (`.freeRow`) and full-width `#freeBands` when *Show free time* is on. Filling tasks (e.g. YouTube) keep real, lighter dashed leaves instead of grey hatched bands.
-- **night:** one subtle edge-to-edge cool tint (`#nightBand`) starting at bedtime and running to the bottom of the page. Never above bedtime, never clipped into a hard-sided box, and absent when no bedtime is set.
+- **night:** one subtle cool tint (`#nightBand`) starting at bedtime, ending strictly at the footer line, no wider than that line, and fading softly at both sides. Never above bedtime, never behind the footer, never a hard box, and absent when no bedtime is set.
 - **lifted:** one soft drop shadow, reserved strictly for dragged leaves (`.row.drag` / `.row.lift`) and floating markers (`done/` sign, resize HUD, undo toast). Resting leaves have no drop shadow, pointer glow, or dot texture.
 
 **End of the tree:** one sequence — last must-do → floating `done/` sign → free time / optional filling leaves (capped in Activity view; to scale in Hours) → bedtime (with inline `☾` and calm monochrome roots as one simple ending) → night below. When *plan ends* is within 15 minutes of bedtime (or past it), it merges into bedtime.

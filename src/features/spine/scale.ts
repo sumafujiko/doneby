@@ -85,9 +85,9 @@ export function refreshSky(): void {
 }
 
 /**
- * Edge-to-edge night band at and below bedtime (`#nightBand`, direct child of `document.body`).
- * Runs full viewport width so `.planSec`'s `overflow-x: clip` in desktop Focus can never clip it into a box.
- * Shown only when the tree is visible, sky atmosphere is on, and a bedtime is set; removed otherwise.
+ * Soft night tint at and below bedtime (`#nightBand`, direct child of `document.body`).
+ * Bounded strictly to the footer line's width and bottom edge so nothing ever sits behind the footer,
+ * and masked softly on both sides in fog.css so it never reads as a hard box.
  */
 function renderNightBand(list: HTMLElement): void {
   document.getElementById('skyWash')?.remove()
@@ -111,9 +111,20 @@ function renderNightBand(list: HTMLElement): void {
     band?.remove()
     return
   }
+  const foot = document.querySelector<HTMLElement>('footer.foot')
+  const fr = foot ? foot.getBoundingClientRect() : null
+  const footVis = !!(fr && fr.width > 0 && fr.height > 0)
+  const sr = sec.getBoundingClientRect()
+  const left = Math.round((footVis ? fr!.left : sr.left) + scrollX)
+  const width = Math.round(footVis ? fr!.width : sr.width)
+  const footLineEl = footVis ? (foot!.firstElementChild as HTMLElement | null) || foot! : null
+  const bottomY = Math.round((footLineEl ? footLineEl.getBoundingClientRect().top : sr.bottom) + scrollY)
   const top = Math.max(0, Math.round(br.top + scrollY))
-  const docBot = Math.max(document.documentElement.scrollHeight, innerHeight)
-  const h = Math.max(64, docBot - top)
+  const h = Math.max(0, bottomY - top)
+  if (h < 2 || width < 2) {
+    band?.remove()
+    return
+  }
   if (!band) {
     band = document.createElement('div')
     band.id = 'nightBand'
@@ -123,6 +134,8 @@ function renderNightBand(list: HTMLElement): void {
     else document.body.prepend(band)
   }
   band.style.top = top + 'px'
+  band.style.left = left + 'px'
+  band.style.width = width + 'px'
   band.style.height = h + 'px'
 }
 
@@ -605,7 +618,7 @@ export function applyScale(): void {
     night = renderEdge(
       'dayNight',
       ar.night.t0,
-      ar.night.t1,
+      fit ? ar.night.t0 : ar.night.t1,
       false,
       afterP,
       {
