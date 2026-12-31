@@ -243,7 +243,6 @@ $('fab').onclick = () => {
 /* hero dot field: dots swell and turn red near the pointer */
 startDots()
 initImportDrop()
-$('xpHud').onclick = () => openStats()
 $('collectionBtn').onclick = () => openCollection($('collectionBtn'), 'looks')
 bindAccount()
 

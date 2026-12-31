@@ -47,29 +47,21 @@
           <span class="scrKey" id="scrR" aria-hidden="true">E</span>
         </nav>
         <div class="tr">
-          <button type="button" class="more" id="collectionBtn" aria-label="Collection" title="Collection">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="6.7" y="1.5" width="2.6" height="2.6" />
-              <rect x="4.1" y="4.1" width="2.6" height="2.6" />
-              <rect x="9.3" y="4.1" width="2.6" height="2.6" />
-              <rect x="1.5" y="6.7" width="2.6" height="2.6" />
-              <rect x="6.7" y="6.7" width="2.6" height="2.6" />
-              <rect x="11.9" y="6.7" width="2.6" height="2.6" />
-              <rect x="4.1" y="9.3" width="2.6" height="2.6" />
-              <rect x="9.3" y="9.3" width="2.6" height="2.6" />
-              <rect x="6.7" y="11.9" width="2.6" height="2.6" />
+          <button
+            type="button"
+            class="more hdColl"
+            id="collectionBtn"
+            aria-label="Collection"
+            title="Collection"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+              <path fill-rule="evenodd" d="M2 2h12v4H2zM2 7h12v7H2zM7 8h2v3H7z" />
             </svg>
+            <span class="hdName">Collection</span>
           </button>
-          <button type="button" class="more xpHud" id="xpHud">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="2" y="9" width="3" height="5" />
-              <rect x="6.5" y="5" width="3" height="9" />
-              <rect x="11" y="2" width="3" height="12" />
-            </svg>
-            <span class="xpHudTrack" aria-hidden="true"><i id="xpHudFill"></i></span>
-          </button>
-          <button type="button" class="more" id="menuBtn">
+          <button type="button" class="more hdMe" id="menuBtn">
             <span id="acctFace"></span>
+            <span class="xpHudTrack" aria-hidden="true"><i id="xpHudFill"></i></span>
           </button>
         </div>
       </div>

@@ -116,9 +116,9 @@ export function bindBrandMenu() {
   $('brandC').onclick = () => openMenu(el)
 }
 
-/** The Stats button in the top bar carries the level: a thin bar that fills up, the numbers in its label. */
+/** The profile button in the top bar carries the level: a thin bar that fills up, the numbers in its tooltip. */
 export function renderXpHud() {
-  const hud = document.getElementById('xpHud')
+  const hud = document.getElementById('menuBtn')
   if (!hud) return
   const xp = currentXP()
   const key = `${xp.level}:${xp.xp}:${xp.pct}`
@@ -126,14 +126,11 @@ export function renderXpHud() {
   const grew = lastXpTotal >= 0 && xp.xp > lastXpTotal
   lastXpKey = key
   lastXpTotal = xp.xp
-  const inLevel = xp.xp - xp.curLevelXp
-  const span = xp.nextLevelXp - xp.curLevelXp
   const toNext = Math.max(0, xp.nextLevelXp - xp.xp)
   const fillEl = document.getElementById('xpHudFill')
   if (fillEl) fillEl.style.width = xp.pct + '%'
   hud.title =
-    tx('Stats') +
-    ' · LV ' +
+    'LV ' +
     xp.level +
     ' · ' +
     tx(xp.title) +
@@ -141,21 +138,6 @@ export function renderXpHud() {
     xp.xp +
     ' XP · ' +
     tx('{n} XP to level {m}', { n: toNext, m: xp.level + 1 })
-  hud.setAttribute(
-    'aria-label',
-    tx('Stats') +
-      ': ' +
-      tx('Level {n}', { n: xp.level }) +
-      ' ' +
-      tx(xp.title) +
-      ', ' +
-      inLevel +
-      '/' +
-      span +
-      ' XP (' +
-      xp.pct +
-      '%)',
-  )
   if (grew && !S.RM) {
     hud.classList.remove('bump')
     void hud.offsetWidth
