@@ -1,7 +1,7 @@
 // Lazy Firebase Auth (Google signInWithPopup) + Firestore adapter for doneby sync.
 // Firebase SDK chunks are only imported when sync is enabled or the user taps Sign in.
 // All cloud documents live privately under users/{uid}/.
-import type { CloudDoc, CloudSnapshot, SyncCloud } from '../../core/sync'
+import { CloudMoved, stillSeen, type CloudDoc, type CloudSnapshot, type SyncCloud } from '../../core/sync'
 
 /** Public web app identifier (meant to be committed; Firestore rules protect every user's data). */
 export const firebaseConfig = {
@@ -180,7 +180,16 @@ export async function watchFirebaseAuth(cb: (u: SyncUser | null) => void): Promi
 /** Firestore implementation of SyncCloud under users/{uid}/. */
 export async function getFirestoreCloud(): Promise<SyncCloud> {
   const { db, fsMod } = await loadFirebase()
-  const { collection, doc, getDocs, setDoc } = fsMod
+  const { collection, doc, getDocs, runTransaction } = fsMod
+  // read and written in one go, so that nothing another device saved in between is overwritten
+  const put = (uid: string, kind: string, id: string, payload: CloudDoc, seen?: CloudDoc | null) => {
+    const ref = doc(db, 'users', uid, kind, id)
+    return runTransaction(db, async t => {
+      const now = await t.get(ref)
+      if (!stillSeen(seen, now.exists() ? (now.data() as CloudDoc) : null)) throw new CloudMoved()
+      t.set(ref, payload)
+    })
+  }
 
   return {
     async pullAll(uid: string): Promise<CloudSnapshot> {
@@ -211,16 +220,8 @@ export async function getFirestoreCloud(): Promise<SyncCloud> {
       return { meta, state, days, events }
     },
 
-    async putState(uid: string, name: string, payload: CloudDoc): Promise<void> {
-      await setDoc(doc(db, 'users', uid, 'state', name), payload)
-    },
-
-    async putDay(uid: string, date: string, payload: CloudDoc): Promise<void> {
-      await setDoc(doc(db, 'users', uid, 'days', date), payload)
-    },
-
-    async putEvents(uid: string, date: string, payload: CloudDoc): Promise<void> {
-      await setDoc(doc(db, 'users', uid, 'events', date), payload)
-    },
+    putState: (uid, name, payload, seen) => put(uid, 'state', name, payload, seen),
+    putDay: (uid, date, payload, seen) => put(uid, 'days', date, payload, seen),
+    putEvents: (uid, date, payload, seen) => put(uid, 'events', date, payload, seen),
   }
 }

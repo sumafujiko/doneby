@@ -12,6 +12,7 @@ import {
   getDocs,
   getFirestore,
   query,
+  runTransaction,
   setDoc,
   setLogLevel,
   terminate,
@@ -100,6 +101,25 @@ async function friends() {
   await accept()
 }
 const cloudDoc = (json = '{}') => ({ v: 1, updatedAt: 1, updatedBy: 'd1', json })
+
+test('a day is read and written in one go, and only by its owner', async () => {
+  const put = (db: Firestore, json: string, seen: string | null) =>
+    runTransaction(db, async t => {
+      const ref = doc(db, 'users', 'annUid', 'days', '2026-12-16'),
+        now = await t.get(ref)
+      if ((now.exists() ? now.data()!.json : null) !== seen) throw new Error('moved')
+      t.set(ref, cloudDoc(json))
+    })
+  await put(ann, '{"a":1}', null)
+  await put(ann, '{"a":2}', '{"a":1}')
+  const e = await put(ann, '{"a":3}', '{"a":1}').then(
+    () => null,
+    (x: Error) => x.message,
+  )
+  assert.equal(e, 'moved')
+  await no(put(ben, '{"b":1}', '{"a":2}'), 'another person’s day')
+  await no(put(nobody, '{"b":1}', null), 'signed out')
+})
 
 test('a person reaches their own data, and nobody else does, friends included', async () => {
   await friends()

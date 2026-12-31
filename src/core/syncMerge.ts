@@ -95,6 +95,22 @@ function pickWinner<T>(localVal: T, remoteVal: T, meta: MergeMeta): T {
   return meta.remoteDev > meta.localDev ? clone(remoteVal) : clone(localVal)
 }
 
+/** What tells the entries of a list apart: an id, or the word itself. */
+const listKey = (x: unknown) => (isObj(x) ? String(x.id) : typeof x + ':' + String(x))
+const listed = (v: unknown): v is unknown[] =>
+  Array.isArray(v) &&
+  v.every(x => (isObj(x) ? typeof x.id === 'string' : typeof x === 'string')) &&
+  new Set(v.map(listKey)).size === v.length
+
+/** Free text somebody wrote. Changed on two devices, neither version is thrown away. */
+const PROSE = new Set(['note', 'raw', 'tidy', 'd'])
+function bothTexts(l: string, r: string, meta: MergeMeta) {
+  const newer = pickWinner(l, r, meta),
+    older = newer === l ? r : l
+  if (newer.includes(older) || !older.trim()) return newer
+  return older.includes(newer) ? older : newer + '\n' + older
+}
+
 /** Generic three-way merge for plain JSON objects, preserving all unknown keys. */
 export function mergeObject3Way(
   base: Obj | null | undefined,
@@ -129,6 +145,21 @@ export function mergeObject3Way(
       if (merged !== undefined) out[k] = clone(merged)
     } else if (isObj(lv) && isObj(rv)) {
       out[k] = mergeObject3Way(isObj(bv) ? bv : null, lv, rv, meta)
+    } else if (listed(lv) && listed(rv) && (bv === undefined || listed(bv))) {
+      // a list this version may not know yet: what was added on either side stays
+      out[k] = mergeKeyedList3Way(
+        bv as unknown[] | undefined,
+        lv as unknown[],
+        rv as unknown[],
+        listKey,
+        (b1, l1, r1) =>
+          isObj(l1) && isObj(r1)
+            ? mergeObject3Way(isObj(b1) ? b1 : null, l1, r1, meta)
+            : pickWinner(l1, r1, meta),
+        meta,
+      )
+    } else if (typeof lv === 'string' && typeof rv === 'string' && PROSE.has(k)) {
+      out[k] = bothTexts(lv, rv, meta)
     } else {
       const picked = pickWinner(lHas ? lv : undefined, rHas ? rv : undefined, meta)
       if (picked !== undefined) out[k] = picked
@@ -139,19 +170,34 @@ export function mergeObject3Way(
 
 const STATUS_RANK: Record<string, number> = { todo: 0, dropped: 1, done: 2 }
 
-function mergeChecks(l: CheckItem[] | undefined, r: CheckItem[] | undefined): CheckItem[] | undefined {
+/** The steps of a task: one added, taken off, ticked or unticked on either side counts; a tick wins only when unsure. */
+function mergeChecks(
+  base: CheckItem[] | undefined,
+  l: CheckItem[] | undefined,
+  r: CheckItem[] | undefined,
+  meta: MergeMeta,
+): CheckItem[] | undefined {
   if (!l && !r) return undefined
-  const a = l || [],
-    b = r || []
-  const byText = new Map<string, CheckItem>()
-  for (const c of a) byText.set(c.t, { ...c })
-  for (const c of b) {
-    const prev = byText.get(c.t)
-    if (prev) prev.ok = !!(prev.ok || c.ok)
-    else byText.set(c.t, { ...c })
-  }
-  return [...byText.values()]
+  return mergeKeyedList3Way<CheckItem>(
+    base,
+    l,
+    r,
+    c => c.t,
+    (b, x, y) => {
+      const ok = !b ? !!(x.ok || y.ok) : !!x.ok !== !!b.ok ? !!x.ok : !!y.ok
+      return {
+        ...mergeObject3Way(b as unknown as Obj, x as unknown as Obj, y as unknown as Obj, meta),
+        ok,
+      } as CheckItem
+    },
+    meta,
+  )
 }
+/** Counted on both sides since they last met: all of it counts. */
+const bothCounts = (b: unknown, l: unknown, r: unknown) =>
+  typeof b === 'number'
+    ? Math.max(0, Number(l || 0) + Number(r || 0) - b)
+    : Math.max(Number(l || 0), Number(r || 0))
 
 /** Three-way merge for a single task (Item), preserving unknown fields and favouring progress on conflicts. */
 export function mergeItem3Way(base: Item | null, local: Item, remote: Item, meta: MergeMeta): Item {
@@ -173,14 +219,20 @@ export function mergeItem3Way(base: Item | null, local: Item, remote: Item, meta
         if (lr !== rr) return lr > rr ? ls : rs
         return pickWinner(ls, rs, meta)
       },
-      repsDone: (_b, l, r) => Math.max(Number(l || 0), Number(r || 0)),
-      count: (_b, l, r) => Math.max(Number(l || 0), Number(r || 0)),
+      repsDone: bothCounts,
+      count: bothCounts,
       repLog: (_b, l, r) => {
         const a = Array.isArray(l) ? (l as number[]) : []
         const c = Array.isArray(r) ? (r as number[]) : []
         return [...new Set([...a, ...c])].sort((x, y) => x - y)
       },
-      checks: (_b, l, r) => mergeChecks(l as CheckItem[] | undefined, r as CheckItem[] | undefined),
+      checks: (b, l, r) =>
+        mergeChecks(
+          b as CheckItem[] | undefined,
+          l as CheckItem[] | undefined,
+          r as CheckItem[] | undefined,
+          meta,
+        ),
       doneAt: (_b, l, r) => {
         if (typeof l === 'number' && typeof r === 'number') return Math.max(l, r)
         return typeof l === 'number' ? l : r

@@ -120,6 +120,67 @@ export function loadAll() {
   }
 }
 
+/**
+ * Read everything again after a sync or another tab changed it. The tasks stay the same objects: a sheet that is open on
+ * one of them, or a finger on its leaf, goes on with it, and its change is saved.
+ */
+export function reloadAll() {
+  const prev = viewDate(),
+    drafting = S.drafting,
+    days = new Map(S.days),
+    draft = S.draft,
+    set = S.set,
+    edit = S.edit
+  loadAll()
+  loadDraft()
+  loadPomo()
+  const same = (date: string, day: Day | null | undefined) => {
+    const old = days.get(date)
+    if (!old || !day || old === day) return day
+    pourDay(old, day)
+    S.days.set(date, old)
+    return old
+  }
+  S.day = same(LIVE_DATE, S.day) ?? S.day
+  S.set = pourInto(set, S.set)
+  if (draft && S.draft) {
+    pourDay(draft, S.draft)
+    S.draft = draft
+  }
+  // Edit's copy: what isn't saved is in storage; without changes there is only the open one
+  if (edit?.date === LIVE_DATE && (S.edit || !countChanges(edit.base, edit.day))) {
+    if (S.edit) {
+      pourDay(edit.day, S.edit.day)
+      S.edit = Object.assign(edit, { base: S.edit.base, undo: S.edit.undo })
+    } else S.edit = edit
+    last = JSON.stringify(edit.day)
+    syncEdit()
+  }
+  if (drafting && S.draft) S.drafting = true
+  else if (prev && prev !== LIVE_DATE) {
+    const day = loadDay(prev)
+    setViewedDay(prev, same(prev, day) ?? day)
+  }
+}
+/** `to` with what is in `from`; entries with an id stay the same objects. */
+function pourInto<T extends object>(to: T, from: T): T {
+  const a = to as Record<string, unknown>,
+    b = from as Record<string, unknown>
+  for (const k of Object.keys(a)) if (!(k in b)) delete a[k]
+  for (const k of Object.keys(b)) {
+    const was = a[k],
+      now = b[k]
+    if (Array.isArray(was) && Array.isArray(now)) {
+      const ids = new Map(was.filter(x => x?.id).map(x => [x.id, x]))
+      a[k] = now.map(x => {
+        const old = x?.id && ids.get(x.id)
+        return old ? pourInto(old, x) : x
+      })
+    } else a[k] = now
+  }
+  return to
+}
+
 /** Switch the active viewed day (`S.viewDate`) to `date`, loading from storage if not yet in `S.days`. */
 export function switchViewDate(date: string): Day {
   S.drafting = false

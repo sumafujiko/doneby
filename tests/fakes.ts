@@ -4,7 +4,8 @@ import type { Backend } from '../src/core/backend.ts'
 import type { DayEvent } from '../src/core/events.ts'
 import type { CloudDoc, CloudSnapshot, SyncCloud, SyncDevice } from '../src/core/sync.ts'
 
-const { touchLocalKey } = (await import('../src/core/sync.ts')) as typeof import('../src/core/sync')
+const { CloudMoved, stillSeen, touchLocalKey } =
+  (await import('../src/core/sync.ts')) as typeof import('../src/core/sync')
 
 /** In-memory fake Firestore partitioned privately by users/{uid}/. */
 export class FakeCloud implements SyncCloud {
@@ -35,13 +36,16 @@ export class FakeCloud implements SyncCloud {
     for (const [k, v] of b.events) events[k] = JSON.parse(JSON.stringify(v)) as CloudDoc
     return { meta, state, days, events }
   }
-  async putState(uid: string, name: string, doc: CloudDoc): Promise<void> {
+  async putState(uid: string, name: string, doc: CloudDoc, seen?: CloudDoc | null): Promise<void> {
+    if (!stillSeen(seen, this.bucket(uid).state.get(name))) throw new CloudMoved()
     this.bucket(uid).state.set(name, JSON.parse(JSON.stringify(doc)))
   }
-  async putDay(uid: string, date: string, doc: CloudDoc): Promise<void> {
+  async putDay(uid: string, date: string, doc: CloudDoc, seen?: CloudDoc | null): Promise<void> {
+    if (!stillSeen(seen, this.bucket(uid).days.get(date))) throw new CloudMoved()
     this.bucket(uid).days.set(date, JSON.parse(JSON.stringify(doc)))
   }
-  async putEvents(uid: string, date: string, doc: CloudDoc): Promise<void> {
+  async putEvents(uid: string, date: string, doc: CloudDoc, seen?: CloudDoc | null): Promise<void> {
+    if (!stillSeen(seen, this.bucket(uid).events.get(date))) throw new CloudMoved()
     this.bucket(uid).events.set(date, JSON.parse(JSON.stringify(doc)))
   }
 }

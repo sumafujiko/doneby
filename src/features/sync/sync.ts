@@ -2,6 +2,7 @@
 // visible save failures, pre-sync local backup, and the Sync section inside Settings.
 import {
   browserBackend,
+  dayKey,
   onStorageChange,
   onStorageError,
   readKey,
@@ -10,10 +11,10 @@ import {
 } from '../../core/backend'
 import { cleanSavedCopy, readMarks } from '../../core/erase'
 import { deviceId, listEvents, mergeEvents, onErased, onEvent, rewriteEvents } from '../../core/events'
-import { LIVE_DATE, setViewedDay, viewDate } from '../../core/plan'
+import { LIVE_DATE, viewDate } from '../../core/plan'
 import { timerLoaded } from '../../core/record'
 import { S } from '../../core/state'
-import { loadAll, loadDay, loadDraft, loadPomo, saveSet } from '../../core/store'
+import { reloadAll, saveSet } from '../../core/store'
 import { hasPastHistory, todayIsEmpty } from '../now/beginDay'
 import {
   SYNC_BASE_KEY,
@@ -85,6 +86,21 @@ let debounceTimer = 0
 let dirty = false
 let lastAttemptAt = 0
 let unwatchAuth: (() => void) | null = null
+/** how often in a row a sync broke off: the next try waits longer each time */
+let failures = 0
+/** whose data this page has in memory */
+let held = ''
+/** Another tab let somebody else in: what this page has in memory is not theirs, so it starts afresh. */
+function movedOut(): boolean {
+  const now = ownerHere(browserBackend)
+  if (!held || now === held) {
+    held = now
+    return false
+  }
+  paused = S.onboardingReplay = true
+  location.reload()
+  return true
+}
 /** nothing syncs while an account is being deleted, or while the page is about to load again */
 let paused = false
 
@@ -248,17 +264,8 @@ function showStorageErrorBanner(msg: string) {
 
 // ---- Refresh live UI after remote pull or another tab's write ----
 function refreshAppFromStorage(fromOtherTab = false) {
-  const prevView = viewDate()
-  const wasDrafting = S.drafting
-  loadAll()
-  loadDraft()
-  loadPomo()
+  reloadAll()
   timerLoaded(S.timer)
-  if (wasDrafting && S.draft) {
-    S.drafting = true
-  } else if (prevView && prevView !== LIVE_DATE) {
-    setViewedDay(prevView, loadDay(prevView))
-  }
   if (!fromOtherTab && inAccount() && hasPastHistory() && !S.set.onboarded) {
     S.set.landed = true
     S.set.quest = 'done'
@@ -287,6 +294,11 @@ function makeDevice(): SyncDevice {
     mergeEvents: evs => mergeEvents(evs),
     rewriteEvents: (gone, changed) => rewriteEvents(gone, changed),
     savePreSyncBackup: json => savePreBackup(json),
+    // at once, not when the sync is over: a tick in between would save the day as it was before
+    applied: key => {
+      const open = key === dayKey(LIVE_DATE) || key === dayKey(viewDate())
+      if (open || classifyKey(key) !== 'day') withoutStorageNotify(() => refreshAppFromStorage(true))
+    },
   }
 }
 
@@ -326,6 +338,8 @@ export async function syncNow(
   joinPolicy: SyncOptions['onJoinErased'] = 'ask',
 ): Promise<boolean> {
   if (!ui.user || paused) return false
+  if (movedOut()) return false
+  const uid = ui.user.uid
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     ui.phase = 'offline'
     ui.message = l('Offline · waiting to reconnect')
@@ -348,7 +362,7 @@ export async function syncNow(
   inFlight = (async () => {
     try {
       const tc = testCloudConfig()
-      if (!tc && (await isGone(ui.user!.uid))) {
+      if (!tc && (await isGone(uid))) {
         await leaveGone()
         return false
       }
@@ -358,7 +372,7 @@ export async function syncNow(
       await (async () => {
         // Suppress storage-change notifications while sync applies remote data to localStorage
         res = await withoutStorageNotifyAsync(() =>
-          syncOnce(ui.user!.uid, makeDevice(), cloud, { onJoinErased: joinPolicy }),
+          syncOnce(uid, makeDevice(), cloud, { onJoinErased: joinPolicy }),
         )
       })()
 
@@ -372,6 +386,7 @@ export async function syncNow(
           emit()
           return false
         }
+        if (res.code === 'other-account' && movedOut()) return false
         const info = res.code === 'cloud-error' ? describeFirebaseError(res.error) : null
         ui.phase = info?.offline ? 'offline' : 'error'
         ui.message = l(info?.message || res.error || 'Sync issue')
@@ -382,16 +397,24 @@ export async function syncNow(
       if (JSON.stringify(readMarks()) !== marks) await cleanPreBackup().catch(() => {})
       if (res.changedLocal) refreshAppFromStorage()
       const meta = readSyncMeta(browserBackend)
+      held = ownerHere(browserBackend)
+      failures = 0
       ui.lastSyncAt = meta.lastSyncAt || Date.now()
+      if (!ui.user) return true
       ui.phase = 'synced'
       ui.message = ''
       emit()
       return true
     } catch (err) {
+      if (!ui.user) return false
       const info = describeFirebaseError(err)
       ui.phase = info.offline ? 'offline' : 'error'
       ui.message = l(info.message)
       emit()
+      // the connection went in the middle: what is not in the cloud yet is still to be sent
+      dirty = true
+      clearTimeout(debounceTimer)
+      debounceTimer = window.setTimeout(() => void syncNow(true), Math.min(15 * 60e3, 15e3 * 2 ** failures++))
       return false
     } finally {
       inFlight = null
@@ -464,7 +487,8 @@ function enter(u: SyncUser): Promise<boolean> {
     await inFlight
     let moved: boolean
     try {
-      moved = await makeRoomFor(u.uid)
+      if (movedOut()) return false
+      moved = await makeRoomFor(u.uid, held)
     } catch {
       await signOutSync()
       ui.message = l(
@@ -574,7 +598,7 @@ export function initSync(): void {
   })
   // 2b. Keep multiple open tabs in the same browser in sync so a stale tab never overwrites a newer tab's edits.
   // Use a microtask (never throttled to 1s in background tabs like setTimeout) so returning to another tab is already fresh.
-  let owner = ownerHere(browserBackend)
+  held = ownerHere(browserBackend)
   let storageReloadQueued = false
   const reloadFromOtherTab = () => {
     if (storageReloadQueued) return
@@ -590,11 +614,7 @@ export function initSync(): void {
   }
   window.addEventListener('storage', e => {
     // another tab changed whose data is here: this one holds the other person's, so it starts afresh
-    if (e.key === SYNC_META_KEY && owner && ownerHere(browserBackend) !== owner) {
-      paused = S.onboardingReplay = true
-      return location.reload()
-    }
-    owner = ownerHere(browserBackend)
+    if (e.key === SYNC_META_KEY && movedOut()) return
     if (shouldReloadOnStorageEvent(e.key)) reloadFromOtherTab()
   })
 
@@ -662,6 +682,7 @@ export function forgetAccount() {
     browserBackend.remove(SYNC_META_KEY)
     browserBackend.remove(DELETED_KEY)
   })
+  held = ''
   ui.lastSyncAt = null
   ui.joinChoiceNeeded = false
 }
