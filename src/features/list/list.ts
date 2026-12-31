@@ -39,7 +39,7 @@ import { PX_CHECK } from '../../fx/icons'
 import { checksDone, hasChecks } from '../../core/checklist'
 import { isFreeTime } from '../../core/freetime'
 import { repsDoneOf } from '../../core/reps'
-import { countOf, typeOf } from '../../core/taskType'
+import { countOf, isOpenCounter, typeOf } from '../../core/taskType'
 import { effectiveBreakMinutes } from '../../core/breaks'
 import { bindNowSwipe, swipeHintSeen } from '../now/swipeDone'
 import { summarizeCompletedDay } from '../now/playStates'
@@ -320,7 +320,8 @@ export function renderPlist() {
   if (playList) {
     const openItems = vis.filter(i => i.status !== 'done'),
       doneItems = vis.filter(i => i.status === 'done'),
-      openReal = openItems.filter(i => !isFreeTime(i)),
+      openReal = openItems.filter(i => !isFreeTime(i) && !isOpenCounter(i)),
+      openCounters = openItems.filter(isOpenCounter),
       allDone = doneItems.length > 0 && openReal.length === 0
     if (!doneItems.length) playDoneOpen = false
     const nextIt = !allDone ? (c && c.status !== 'done' && !isFreeTime(c) ? c : openReal[0]) : undefined
@@ -367,7 +368,7 @@ export function renderPlist() {
         })()
       : ''
     const openHTML = allDone
-      ? ''
+      ? openCounters.map((it, ix) => row(it, ix, openCounters, false)).join('')
       : playOpen.map((it, ix) => row(it, ix, playOpen, it.id === nextIt?.id)).join('')
     const doneFold = doneItems.length
       ? '<li class="lsDoneFold' +

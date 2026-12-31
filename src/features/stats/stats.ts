@@ -301,6 +301,7 @@ function drawOverview(ctx: StatsCtx) {
           '</div>'
         : emptyHTML('chart', tx('No charts chosen'))) +
     '</div>' +
+    (ctx.numTotals.length ? countsSection(ctx) : '') +
     (hasExtras ? quietExtrasSection(ctx) : '') +
     '</div></div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
 
@@ -501,30 +502,33 @@ function pvaOverviewCard(rows: PlanVsActualRow[]): string {
   return bigCard('planVsActual', tx('Planned vs actual'), headline, sub, preview)
 }
 
+function countsSection(ctx: StatsCtx): string {
+  return (
+    '<section class="stCounts" aria-label="' +
+    esc(tx('Counts')) +
+    '"><div class="stSub">' +
+    esc(tx('Counts')) +
+    '</div><div class="dtot">' +
+    ctx.numTotals
+      .map(
+        nt =>
+          '<div class="dti"><span>' +
+          esc(nt.label) +
+          '</span><b>' +
+          nt.total +
+          '</b><small>' +
+          nt.entries +
+          ' ' +
+          (nt.entries === 1 ? 'entry' : 'entries') +
+          '</small></div>',
+      )
+      .join('') +
+    '</div></section>'
+  )
+}
+
 function quietExtrasSection(ctx: StatsCtx): string {
   const parts: string[] = []
-  if (ctx.numTotals.length) {
-    parts.push(
-      '<div class="stSub">' +
-        esc(tx('totals of your details')) +
-        '</div><div class="dtot">' +
-        ctx.numTotals
-          .map(
-            nt =>
-              '<div class="dti"><span>' +
-              esc(nt.label) +
-              '</span><b>' +
-              nt.total +
-              '</b><small>' +
-              nt.entries +
-              ' ' +
-              (nt.entries === 1 ? 'entry' : 'entries') +
-              '</small></div>',
-          )
-          .join('') +
-        '</div>',
-    )
-  }
   if (ctx.used.length) parts.push(table(ctx.st))
   if (ctx.used.length || ctx.hasAnyCoffee || ctx.allEvs.length) {
     parts.push(

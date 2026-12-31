@@ -1,6 +1,7 @@
 // The day's plan: building today from the template, card lengths, and when each card will start.
 // No DOM here, so it can be tested and reused (play mode, list view, a future app).
 import { isInside, topLevel } from './inside'
+import { isOpenCounter } from './taskType'
 import type { CardTpl, Day, Item } from './types'
 import { CATS, DEF, FREE_TIME_CATS } from './content'
 import { S } from './state'
@@ -426,9 +427,9 @@ export const info = (it: Item) => {
   const d = own || (S.set.desc && S.set.desc[it.k]) || DEF[it.k].d
   return { t: title(it), d }
 }
-/** A real task still to do: not an unfinished draft, not free time (core/freetime.ts), and not inside another one. */
+/** A real task still to do: not an unfinished draft, not free time, not an open counter, and not inside another one. */
 export const isOpenTask = (i: Item, _n?: number, all = D().items) =>
-  i.status === 'todo' && !i.draft && !isFreeTime(i) && !isInside(i, all)
+  i.status === 'todo' && !i.draft && !isFreeTime(i) && !isOpenCounter(i) && !isInside(i, all)
 /** Open real tasks still to do. */
 export const todo = () => D().items.filter(isOpenTask)
 /** The card being done now (only on today once the day has started; never an unfinished draft). */
@@ -453,9 +454,9 @@ export const flowsFromNow = (d: Day) =>
 
 const entryOf = (i: Item): PlanEntry => ({
   id: i.id,
-  min: isFreeTime(i) ? i.m : holds(i),
+  min: isFreeTime(i) ? i.m : isOpenCounter(i) ? 0 : holds(i),
   at: i.at,
-  free: isFreeTime(i),
+  free: isFreeTime(i) || isOpenCounter(i),
   fill: i.kind === 'fill',
 })
 /** Start time (ms) of every card still to do, and when the tasks will be finished (free time doesn't count). */
