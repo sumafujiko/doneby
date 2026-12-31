@@ -69,7 +69,7 @@ settings and activities, and a `log` of what happened. A log entry looks like th
 ```
 
 - `status` is `done`, `dropped` (skipped for the day, with an optional `reason`) or `not reached`.
-- `trust` says how sure `actualMinutes` is: `sure`, `unsure` or `outlier`. No `actualMinutes` means the time is unknown.
+- `trust` says how sure `actualMinutes` is: `sure`, `unsure` or `outlier`. No `actualMinutes` means the time is unknown. `reportedMinutes` is then what the person said it took: use it as a hint, never as a measurement.
 - `kind` and `block` are the kind of time and the part of the day.
 - `smaller: true` means they did the smaller version.
 - Log times are ISO 8601 in UTC; the user's day runs on local time.

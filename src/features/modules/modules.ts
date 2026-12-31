@@ -1,6 +1,7 @@
 // The module editor: every activity you can add (core, yours, built-in), and one activity's details.
 // New blocks start with "What is it?" icons (custom last), sensible defaults, live preview, and extras under "More".
 // Modules can be edited, duplicated, and deleted/reset with two-tap confirmation.
+import { effortFor, setEffort, type Effort } from '../../core/effort'
 import { FORMAT, checkFile } from '../../core/format'
 import type { CardTpl } from '../../core/types'
 import type { Field, FieldType, Module, RarityName, SizeName, TaskType } from '../../core/format'
@@ -515,6 +516,15 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     '<div id="mdSt">' +
     st.h +
     '</div><div id="mdUs"></div>' +
+    '<div id="mdEfRow"' +
+    (m.type === 'counter' ? ' hidden' : '') +
+    '><div class="mdSecLab">' +
+    esc(tx('What matters')) +
+    '</div>' +
+    chipRow('mdEf', ['timed', 'done'], isNew ? '' : effortFor(m.id), v =>
+      tx(v === 'timed' ? 'The time' : 'A tick is enough'),
+    ) +
+    '</div>' +
     '<div id="mdSetsRow"' +
     (m.type === 'sets' ? '' : ' hidden') +
     '>' +
@@ -668,6 +678,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     $('mdTypeHint').textContent = tx(metaT.hint)
     $('mdSetsRow').hidden = tp !== 'sets'
     $('mdCntRow').hidden = tp !== 'counter'
+    $('mdEfRow').hidden = tp === 'counter'
     q('p', $('mdSt')).textContent = tx(tp === 'sets' ? 'each set' : 'length')
     if (tp === 'sets') {
       if (!m.reps || m.reps < 1) m.reps = metaT.defReps || 3
@@ -911,8 +922,16 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     return out
   }
 
+  let effort: Effort | undefined
+  box.querySelectorAll<HTMLElement>('#mdEf button').forEach((b, _, all) => {
+    b.onclick = () => {
+      effort = b.dataset.v as Effort
+      all.forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+    }
+  })
   const store = (out: Module) => {
     saveUserModules([out])
+    if (effort) setEffort(out.id, effort)
     if (isLib && S.set.lib) {
       S.set.lib = S.set.lib.filter((_, idx) => idx !== opts!.libIdx)
     }

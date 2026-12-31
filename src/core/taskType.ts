@@ -36,6 +36,7 @@ export function addCount(it: Item, n: number): CountResult {
     it.status = 'todo'
     delete it.doneAt
     delete it.early
+    delete it.reported
     it.startAt = null
     return 'reopened'
   }

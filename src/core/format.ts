@@ -154,6 +154,8 @@ export interface LogEntry {
   status: 'done' | 'dropped' | 'not reached'
   plannedMinutes: number
   actualMinutes?: number
+  /** nobody measured it; the person said it was about this long */
+  reportedMinutes?: number
   /** can the real time be believed: sure, unsure or outlier (docs/DATA.md) */
   trust?: 'sure' | 'unsure' | 'outlier'
   kind?: TimeKind

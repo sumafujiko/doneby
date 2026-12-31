@@ -1238,6 +1238,9 @@ function bars(gs: Group[]) {
           Math.max(1, (g.minutes / max) * 100).toFixed(1) +
           '%"></i></span><span class="hv">' +
           hmin(g.minutes) +
+          (g.said
+            ? '<small class="saidT">+ ~' + hmin(g.said) + ' ' + esc(tx('(you said)')) + '</small>'
+            : '') +
           '</span></li>',
       )
       .join('') +
@@ -1310,7 +1313,11 @@ function table(st: Stats) {
           '</td><td>' +
           e.plannedMinutes +
           'm</td><td>' +
-          (e.actualMinutes !== undefined ? e.actualMinutes + 'm' : '–') +
+          (e.actualMinutes !== undefined
+            ? e.actualMinutes + 'm'
+            : e.reportedMinutes
+              ? '~' + e.reportedMinutes + 'm ' + esc(tx('(you said)'))
+              : '–') +
           '</td></tr>',
       )
       .join('') +

@@ -31,6 +31,7 @@ import {
 import { S } from '../../core/state'
 import { isUsual } from '../../core/usual'
 import { mountUsual } from '../usual'
+import { bindEffort, effortHTML, tookWords } from '../details/howLong'
 import { openExtras } from '../now/overrun'
 import { openChange } from '../edit/change'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from '../now/undoDone'
@@ -368,6 +369,7 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '<div id="stp">' +
     stH +
     '</div><div id="eUs"></div>' +
+    effortHTML(it) +
     '<div class="lab">' +
     tx('add or remove') +
     '</div>' +
@@ -546,6 +548,12 @@ export function openDur(it: Item) {
   box.innerHTML = durHTML(it, st.h, rs.h)
   openSheet()
   bindCounted(box, it, () => openDur(it))
+  bindEffort(box, it, () => {
+    const y = box.scrollTop
+    sv()
+    openDur(it)
+    box.scrollTop = y
+  })
   bindInside(box, () => openDur(it))
   const inn = document.getElementById('eIn')
   if (inn)
@@ -751,6 +759,7 @@ export function openLeaf(it: Item) {
     ' · ' +
     reps +
     tx('{n} min', { n: it.m }) +
+    (done && !it.parent ? ' · ' + esc(tookWords(it)) : '') +
     (past
       ? '<br>' + tx('This day is over. To correct it, tap Change this day.')
       : done && !canUndo
@@ -780,6 +789,7 @@ export function openLeaf(it: Item) {
       : '') +
     insideHTML(it, false) +
     countedHTML(it) +
+    (done ? effortHTML(it) : '') +
     '<div class="opts">' +
     (canUndo ? '<button class="p" id="lfU">' + tx('Not done after all') + '</button>' : '') +
     (past ? '<button id="lfP">' + tx('Change this day') + '</button>' : '') +
@@ -814,6 +824,7 @@ export function openLeaf(it: Item) {
   if (!done && !past) bindSteps(box, it, () => openLeaf(it))
   bindInside(box, () => openLeaf(it))
   bindCounted(box, it, () => openLeaf(it))
+  bindEffort(box, it, () => openLeaf(it))
   act('lfU', () => undo(it))
   act('lfR', () => takeOff(it))
   const pd = document.getElementById('lfP')

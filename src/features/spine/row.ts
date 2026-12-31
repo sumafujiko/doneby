@@ -52,6 +52,7 @@ import { isRepEditing } from './bind'
 import { typeOf } from '../../core/taskType'
 import { TYPE_META, counterOf } from '../taskMeta'
 import { pinWarningHTML } from './fromNow'
+import { tookHTML } from '../details/howLong'
 
 const TICK = PX_CHECK
 
@@ -753,7 +754,11 @@ export function rowHTML(
         'px"></i>') +
     '</div>' +
     (done || play
-      ? '<div class="tm"><b>' + time + '</b><span class="ln">' + len + '</span></div>'
+      ? '<div class="tm"><b>' +
+        time +
+        '</b><span class="ln">' +
+        (done && !isCnt ? (isR ? len + ' ' : '') + tookHTML(it) : len) +
+        '</span></div>'
       : '<div class="tm" data-tip="' +
         esc(tmTip) +
         '"><b class="tmT" tabindex="0" role="button" aria-label="' +

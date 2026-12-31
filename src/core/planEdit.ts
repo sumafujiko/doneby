@@ -109,6 +109,7 @@ export function wasDone(d: Day, id: string, on: boolean) {
     delete it.doneAt
     delete it.doneAbout
     delete it.early
+    delete it.reported
     if (it.reps) it.repsDone = 0
   }
 }

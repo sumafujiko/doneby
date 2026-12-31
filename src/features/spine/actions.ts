@@ -45,6 +45,7 @@ export function resetToTodo(it: Item) {
   it.status = 'todo'
   delete it.doneAt
   delete it.early
+  delete it.reported
   it.startAt = null
   if (isRep(it)) {
     it.repsDone = 0

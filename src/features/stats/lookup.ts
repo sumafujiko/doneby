@@ -54,7 +54,7 @@ export function lookupHTML(days: Day[], events: DayEvent[], range: { from: strin
       '</b>' +
       (s ? '<small>' + esc(s) + '</small>' : '') +
       '</div>',
-    untimed = r.hits.length - r.timed
+    untimed = r.hits.length - r.timed - r.said.n
   return (
     '<section class="stLook" aria-label="' +
     esc(tx('Look something up')) +
@@ -107,9 +107,11 @@ export function lookupHTML(days: Day[], events: DayEvent[], range: { from: strin
         cell(tx('on average'), r.average === null ? '–' : hmin(r.average)) +
         '</div>'
       : '<p class="hint">' + esc(tx('None in these days.')) + '</p>') +
-    (untimed || r.unknown
+    (untimed || r.unknown || r.said.n
       ? '<p class="hint">' +
         [
+          r.said.n &&
+            tx('{n} more not measured: you said {t} in all', { n: r.said.n, t: hmin(r.said.total) }),
           untimed && tx('{n} only ticked, without a time', { n: untimed }),
           r.unknown && tx('{n} not recorded: from before the app wrote this down', { n: r.unknown }),
         ]
@@ -131,7 +133,11 @@ export function lookupHTML(days: Day[], events: DayEvent[], range: { from: strin
               '</b><span>' +
               esc(h.name) +
               '</span><em>' +
-              (h.minutes === undefined ? '–' : hmin(h.minutes)) +
+              (h.minutes !== undefined
+                ? hmin(h.minutes)
+                : h.said
+                  ? '~' + hmin(h.said) + ' ' + esc(tx('(you said)'))
+                  : '–') +
               '</em></li>',
           )
           .join('') +

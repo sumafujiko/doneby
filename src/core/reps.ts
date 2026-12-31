@@ -33,6 +33,7 @@ function reopen(it: Item) {
   it.status = 'todo'
   delete it.doneAt
   delete it.early
+  delete it.reported
   it.startAt = null
 }
 function trimLog(it: Item) {

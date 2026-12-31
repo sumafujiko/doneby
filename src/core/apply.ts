@@ -111,6 +111,8 @@ export function cleanItem(raw: unknown): Item | null {
     delete it.grid
   if ('values' in it && !isObj(it.values)) delete it.values
   if ('orig' in it && !isObj(it.orig)) delete it.orig
+  if ('reported' in it && !(typeof it.reported === 'number' && it.reported >= 0 && it.reported <= 1440))
+    delete it.reported
   if ('counted' in it) {
     const ok = Object.entries(isObj(it.counted) ? it.counted : {}).filter(
       ([, v]) => isObj(v) && typeof v.n === 'number' && (v.values === undefined || isObj(v.values)),

@@ -29,6 +29,8 @@ export interface Group {
   done: number
   reps: number
   days: number
+  /** minutes the person said, for what nobody measured; never part of `minutes` */
+  said: number
 }
 export interface Stats {
   days: DayStat[]
@@ -38,6 +40,8 @@ export interface Stats {
   dropped: number
   notReached: number
   untimed: number
+  /** see Group.said */
+  said: number
   modules: Group[]
   details: Group[]
 }
@@ -48,6 +52,7 @@ export const spent = (e: LogEntry): number => e.actualMinutes ?? 0
 /** Pre-record fallback for days saved before event history existed: keeps the time Stats showed before. */
 function legacyMinutes(e: LogEntry): number | undefined {
   if (e.actualMinutes !== undefined) return e.actualMinutes
+  if (e.reportedMinutes) return undefined
   if (e.status === 'done') return e.plannedMinutes
   if (e.reps && e.repsDone) return Math.round((e.plannedMinutes / e.reps) * e.repsDone)
   return undefined
@@ -360,10 +365,20 @@ export function computeStats(
   const mod = new Map<string, Group & { dates: Set<string> }>(),
     det = new Map<string, Group & { dates: Set<string> }>()
   const add = (map: typeof mod, key: string, label: string, e: LogEntry, s: number) => {
-    const g = map.get(key) || { key, label, minutes: 0, done: 0, reps: 0, days: 0, dates: new Set<string>() }
+    const g = map.get(key) || {
+      key,
+      label,
+      minutes: 0,
+      done: 0,
+      reps: 0,
+      days: 0,
+      said: 0,
+      dates: new Set<string>(),
+    }
     g.minutes += s
     if (e.status === 'done') g.done++
     g.reps += e.repsDone || 0
+    if (e.actualMinutes === undefined) g.said += e.reportedMinutes || 0
     if (s || e.status === 'done') g.dates.add(e.date)
     map.set(key, g)
   }
@@ -419,6 +434,7 @@ export function computeStats(
     days,
     log,
     minutes: days.reduce((a, d) => a + d.minutes, 0),
+    said: [...mod.values()].reduce((a, g) => a + g.said, 0),
     done: days.reduce((a, d) => a + d.done, 0),
     dropped: days.reduce((a, d) => a + d.dropped, 0),
     notReached: days.reduce((a, d) => a + d.notReached, 0),

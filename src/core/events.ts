@@ -17,6 +17,8 @@ export type EventType =
   | 'reopened'
   | 'corrected'
   | 'coffee'
+  // how long it was, as the person said it: `minutes`, null when they don't know; never part of measured time
+  | 'reported'
 
 export interface DayEvent {
   id: string

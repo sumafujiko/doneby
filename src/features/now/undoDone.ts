@@ -5,6 +5,7 @@ import { D, isPlay, isRep, title } from '../../core/plan'
 import { toggleCheck } from '../../core/checklist'
 import { usualOf } from '../../core/learn'
 import { moduleIdOf } from '../../core/modules'
+import { askLength, needsAsking } from '../details/howLong'
 import { askOverrun, overrunOf } from './overrun'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
@@ -77,6 +78,7 @@ export function showPlayDoneUndo(it: Item, snap: DoneSnapshot, always = false) {
     it.status = snap.status === 'done' ? 'todo' : snap.status
     delete it.doneAt
     delete it.early
+    delete it.reported
     it.startAt = snap.startAt ?? null
     if (snap.side !== undefined) it.side = snap.side
     else delete it.side
@@ -90,6 +92,7 @@ export function showPlayDoneUndo(it: Item, snap: DoneSnapshot, always = false) {
     save()
     render()
   }
+  if (needsAsking(it)) return askLength(it, undo)
   const over = overrunOf(it)
   if (over) return askOverrun(it, over, undo)
   // an open task taught the app something: one quiet line

@@ -13,6 +13,8 @@ export interface TaskRow {
   activity: string
   /** measured minutes; undefined when it was never timed */
   minutes?: number
+  /** not measured: what the person said */
+  said?: number
   status: Status
   /** taken off the day in the app; the history still has its times */
   offDay?: boolean
@@ -90,6 +92,7 @@ export function dayRows(days: Day[], events: DayEvent[], tags: Settings['tags'])
         name: title(it),
         activity: moduleIdOf(it),
         minutes: s ? sum(s) : legacyMin,
+        ...(it.reported && !s && legacyMin === undefined ? { said: it.reported } : {}),
         status: it.status,
         tag: t?.t,
         tagId: t?.id,

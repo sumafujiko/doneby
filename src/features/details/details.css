@@ -333,3 +333,42 @@
     font-style: normal;
   }
 }
+
+/* how long a finished task took: measured, as told, or only ticked */
+@layer look {
+  .took {
+    font-style: normal;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .took svg {
+    width: 9px;
+    height: 9px;
+    flex: none;
+  }
+  .took.tkS,
+  .took.tk0 {
+    opacity: 0.75;
+  }
+  .askLen .oaB button {
+    min-width: 52px;
+  }
+  .effort .chips {
+    margin-top: 0;
+  }
+  .hbars .saidT {
+    display: block;
+    color: var(--mut);
+    font-weight: 400;
+  }
+}
+
+/* phones leave the length off a leaf; how long a finished one took stays, small */
+@layer phone {
+  .phone body:not(.zoomDay, .zoomHour) #list > .row.done > .it > .tm .ln:has(.took) {
+    display: block;
+    font-size: 11px;
+  }
+}

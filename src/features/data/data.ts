@@ -427,7 +427,9 @@ function dayHTML(d: DayRow) {
                 join(
                   t.offDay ? tx('taken off the day') : tx(STATUS[t.status]),
                   t.minutes === undefined
-                    ? t.status === 'done' && tx('not timed')
+                    ? t.said
+                      ? tx('you said {t}', { t: hmin(t.said) })
+                      : t.status === 'done' && tx('not timed')
                     : t.minutes
                       ? hmin(t.minutes)
                       : tx('under a minute'),

@@ -85,6 +85,7 @@ export function historyCsv(days: Day[], events: DayEvent[], now?: number, only?:
     'along_with_it',
     'during',
     'company_recorded',
+    'reported_min',
   ]
 
   const sessions = sessionsFrom(events, now)
@@ -158,6 +159,7 @@ export function historyCsv(days: Day[], events: DayEvent[], now?: number, only?:
         'events',
         note,
         ...company(date, s.itemId, it, s),
+        '',
       ])
     }
 
@@ -179,7 +181,8 @@ export function historyCsv(days: Day[], events: DayEvent[], now?: number, only?:
         const noteParts: string[] = []
         if (e.reason) noteParts.push(e.reason)
         if (isPreEvents) noteParts.push('before event history')
-        else if (e.status === 'done') noteParts.push('ticked without timer')
+        else if (e.status === 'done')
+          noteParts.push(e.reportedMinutes ? 'time as told, not measured' : 'ticked without timer')
 
         rows.push([
           e.date,
@@ -198,6 +201,7 @@ export function historyCsv(days: Day[], events: DayEvent[], now?: number, only?:
           source,
           noteParts.join(' · '),
           ...company(date, rawItem?.id || '', rawItem),
+          e.reportedMinutes ?? '',
         ])
       }
     }

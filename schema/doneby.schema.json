@@ -552,6 +552,10 @@
         "actualMinutes": {
           "type": "number"
         },
+        "reportedMinutes": {
+          "type": "number",
+          "description": "not measured: how long the person said it was"
+        },
         "reps": {
           "type": "integer"
         },

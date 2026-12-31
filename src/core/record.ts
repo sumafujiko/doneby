@@ -126,6 +126,8 @@ export function dayEvents(was: Day | null, now: Day): NewEvent[] {
         out.push(about(date, 'skipped', it, it.reason ? { reason: it.reason } : {}))
       else out.push(about(date, 'reopened', it))
     }
+    if (it.reported !== undefined && it.status === 'done' && !same(old?.reported, it.reported))
+      out.push(about(date, 'reported', it, { minutes: it.reported || undefined }))
     // the times of a finished task were put right by hand, or a plan says when it was
     const told = it.status === 'done' && !it.early && it.startAt && it.doneAt && it.doneAt > it.startAt
     if (told && s0 === 'done' && (old!.startAt !== it.startAt || old!.doneAt !== it.doneAt))

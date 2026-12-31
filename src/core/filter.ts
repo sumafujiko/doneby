@@ -30,6 +30,8 @@ export interface Hit {
   name: string
   /** measured minutes; undefined when it was only ticked */
   minutes?: number
+  /** nobody measured it; this is what the person said */
+  said?: number
 }
 export interface Found {
   hits: Hit[]
@@ -38,6 +40,8 @@ export interface Found {
   total: number
   average: number | null
   timed: number
+  /** the ones only the person knows the length of: how many, and minutes in all */
+  said: { n: number; total: number }
   /** finished tasks of it nobody wrote this down for */
   unknown: number
 }
@@ -158,12 +162,13 @@ export function findTasks(q: Query, x: Data): Found {
         date: d.date,
         id: it.id,
         name: title(it),
-        ...(m !== undefined ? { minutes: Math.round(m) } : {}),
+        ...(m !== undefined ? { minutes: Math.round(m) } : it.reported ? { said: it.reported } : {}),
       })
     }
   }
   hits.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
   const timed = hits.filter(h => h.minutes !== undefined),
+    told = hits.filter(h => h.said),
     total = timed.reduce((a, h) => a + h.minutes!, 0)
   return {
     hits,
@@ -171,6 +176,7 @@ export function findTasks(q: Query, x: Data): Found {
     total,
     average: timed.length ? Math.round(total / timed.length) : null,
     timed: timed.length,
+    said: { n: told.length, total: told.reduce((a, h) => a + h.said!, 0) },
     unknown,
   }
 }

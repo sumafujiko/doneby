@@ -3180,6 +3180,25 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'AI用にコピー：始まりは伝わっています',
     'für meine KI kopieren: Sie weiß, wie du anfängst',
   ],
+
+  // how long something took, when nobody measured it
+  'How long was {name}?': ['{name}はどのくらい？', 'Wie lange war {name}?'],
+  'How long was it?': ['どのくらいかかった？', 'Wie lange war es?'],
+  'I don’t know': ['わからない', 'Weiß ich nicht'],
+  'ticked, not timed': ['チェックのみ（時間の記録なし）', 'abgehakt, keine Zeit'],
+  'timed: {t}': ['計測：{t}', 'gemessen: {t}'],
+  'you said {t}': ['自己申告：{t}', 'geschätzt: {t}'],
+  '(you said)': ['（自己申告）', '(geschätzt)'],
+  'What counts for {name}?': ['{name}で大事なのは？', 'Was zählt bei {name}?'],
+  'The time': ['時間', 'Die Zeit'],
+  'A tick is enough': ['チェックだけでOK', 'Ein Häkchen reicht'],
+  '{n} more not measured: you said {t} in all': [
+    'ほか{n}回は計測なし（自己申告で合計{t}）',
+    '{n} weitere nicht gemessen: geschätzt {t} insgesamt',
+  ],
+
+  // how long something took, when nobody measured it
+  'What matters': ['大事なのは', 'Was zählt hier'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

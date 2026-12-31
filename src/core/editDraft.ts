@@ -23,6 +23,7 @@ const HAPPENED = [
   'status',
   'doneAt',
   'doneAbout',
+  'reported',
   'startAt',
   'early',
   'repsDone',

@@ -465,6 +465,7 @@ export function dayToLog(d: Day): LogEntry[] {
           if (it.startAt) e.start = iso(it.startAt)
           if (it.doneAt) e.end = iso(it.doneAt)
         }
+        if (it.reported && e.actualMinutes === undefined) e.reportedMinutes = it.reported
         if (it.kind) e.kind = it.kind
         if (it.block) e.block = it.block
         if (it.values && Object.keys(it.values).length) e.values = it.values

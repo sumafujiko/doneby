@@ -105,6 +105,8 @@ export interface Item {
   place?: NameRef
   /** things that go with it and count once it is done, such as a coffee: activity id → how many (core/counters.ts) */
   linked?: Linked
+  /** how long it took, as the person said it: minutes, 0 when they don't know. Never measured time (core/effort.ts) */
+  reported?: number
   /** added again after something here was deleted, UTC ms (core/deleted.ts) */
   since?: number
 }
@@ -282,6 +284,8 @@ export interface Settings {
   listLabel?: 'both' | 'name' | 'icon'
   /** list panel columns the user hid: start time, length, size pips */
   listHide?: ('time' | 'len' | 'size')[]
+  /** what counts for an activity: its time, or just that it is done. Only what differs from how it starts out */
+  effort?: Record<string, 'timed' | 'done'>
   /** user modules (imported or saved), doneby format */
   mods?: Module[]
   /** named reusable day plans (Phase 7) */
