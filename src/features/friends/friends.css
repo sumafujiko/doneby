@@ -20,6 +20,65 @@
       700 16px/1.2 'Space Mono',
       monospace;
   }
+  .frNone {
+    color: var(--mut);
+    font:
+      400 14px/1.2 'Space Mono',
+      monospace;
+  }
+  .frSheet {
+    display: grid;
+    gap: 12px;
+    max-width: 440px;
+  }
+  .frSheetHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .frSheetHead h3 {
+    margin: 0;
+    font:
+      700 18px/1.2 'Space Grotesk',
+      system-ui,
+      sans-serif;
+  }
+  .frSheetX {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 20px/1 'Space Mono',
+      monospace;
+  }
+  .frSheetForm {
+    display: grid;
+    gap: 10px;
+  }
+  .frLive {
+    margin: 0;
+    min-height: 20px;
+    font:
+      700 12.5px/1.4 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .frLive.isFree {
+    color: var(--confirm);
+  }
+  .frLive.isBad {
+    color: var(--acc-ink);
+  }
+  .frSheetActs {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+  }
   .frBtn {
     flex: none;
     min-height: 44px;

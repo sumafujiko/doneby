@@ -7,6 +7,7 @@ import { PX_CHECK } from '../../fx/icons'
 import { infoIcon } from '../infoTip'
 import { exportAll } from '../io/io'
 import { curLang, tx } from '../settings/lang'
+import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { tile } from '../sheets/tile'
 import { showNote } from '../spine/rowfx'
 import { describeFirebaseError } from '../sync/firebase'
@@ -18,6 +19,7 @@ import {
   accept,
   ask,
   block,
+  checkName,
   claim,
   end,
   initSocial,
@@ -30,9 +32,6 @@ import {
 
 /** What is open or half typed: kept here, because the page is drawn again whenever syncing says something. */
 const ui = {
-  editName: false,
-  typed: '',
-  nameSays: '',
   busy: '',
   add: '',
   addSays: '',
@@ -61,14 +60,18 @@ function nameHTML() {
       'Friends find you by it. It has nothing to do with your Google name, which nobody else ever sees.',
     )
   let body: string
-  if (name && !ui.editName)
+  if (name || social.state === 'ready')
     body =
-      '<div class="frMe"><b>@' +
-      esc(name) +
-      '</b><button type="button" class="frBtn" data-fr="edit">' +
+      '<div class="frMe">' +
+      (name
+        ? '<b>@' + esc(name) + '</b>'
+        : '<span class="frNone">' + esc(tx('No username yet')) + '</span>') +
+      '<button type="button" class="frBtn" data-fr="edit"' +
+      off(social.state !== 'ready') +
+      '>' +
       esc(tx('Change')) +
       '</button></div>'
-  else if (social.state !== 'ready')
+  else
     body =
       '<p class="frHint">' +
       esc(
@@ -79,26 +82,6 @@ function nameHTML() {
             : tx('One moment…'),
       ) +
       '</p>'
-  else
-    body =
-      '<form class="frForm" data-form="name"><span class="frAt" aria-hidden="true">@</span><input class="tin" id="frName" maxlength="24" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="' +
-      esc(tx('Username')) +
-      '" placeholder="' +
-      esc(tx('your_name')) +
-      '" value="' +
-      esc(ui.typed) +
-      '"><button type="submit" class="frBtn p"' +
-      off(!ui.typed || ui.busy === 'name') +
-      '>' +
-      esc(tx('Take it')) +
-      '</button>' +
-      (name
-        ? '<button type="button" class="frBtn" data-fr="noedit">' + esc(tx('Cancel')) + '</button>'
-        : '') +
-      '</form>' +
-      (ui.nameSays
-        ? says(ui.nameSays)
-        : '<p class="frHint">' + esc(tx('3 to 20 characters: a to z, digits and _')) + '</p>')
   return '<section class="setGrp">' + head(tx('Username'), tip) + body + '</section>'
 }
 
@@ -334,28 +317,143 @@ function focus(id: string, caret: number | null = null) {
 }
 const why = (e: unknown) => syncWords(describeFirebaseError(e).message)
 
-async function takeIt() {
-  const name = cleanName(ui.typed),
-    problem = nameProblem(name)
-  if (name === myName()) {
-    ui.editName = false
-    return draw()
+/** Open a small dedicated sheet to pick or change my username, checking availability after a short pause. */
+export function openNameSheet() {
+  const current = myName()
+  box.className = 'box'
+  box.innerHTML =
+    '<div class="frSheet">' +
+    '<div class="frSheetHead"><h3>' +
+    esc(tx('Username')) +
+    '</h3><button type="button" class="frSheetX" id="frX" aria-label="' +
+    esc(tx('Close')) +
+    '">×</button></div>' +
+    '<p class="frHint">' +
+    esc(tx('Friends find you by it. 3 to 20 characters: a to z, digits and _.')) +
+    '</p>' +
+    '<form class="frSheetForm" id="frNameForm">' +
+    '<div class="frForm"><span class="frAt" aria-hidden="true">@</span>' +
+    '<input class="tin" id="frName" maxlength="24" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="' +
+    esc(tx('Username')) +
+    '" placeholder="' +
+    esc(tx('your_name')) +
+    '" value="' +
+    esc(current) +
+    '"></div>' +
+    '<p class="frLive" id="frLive" role="status" aria-live="polite"></p>' +
+    '<div class="frSheetActs">' +
+    '<button type="submit" class="frBtn p" id="frSave" disabled>' +
+    esc(tx('Save')) +
+    '</button>' +
+    '<button type="button" class="frBtn" id="frCancel">' +
+    esc(tx('Cancel')) +
+    '</button></div></form></div>'
+  openSheet()
+
+  const inp = box.querySelector<HTMLInputElement>('#frName')!
+  const live = box.querySelector<HTMLElement>('#frLive')!
+  const saveBtn = box.querySelector<HTMLButtonElement>('#frSave')!
+  const cancelBtn = box.querySelector<HTMLButtonElement>('#frCancel')!
+  const closeBtn = box.querySelector<HTMLButtonElement>('#frX')!
+  const form = box.querySelector<HTMLFormElement>('#frNameForm')!
+
+  let timer = 0
+  let reqId = 0
+  let saving = false
+  let status: 'idle' | 'checking' | 'free' | 'taken' | 'mine' | 'bad' = 'idle'
+
+  const setLive = (kind: typeof status, msg: string) => {
+    status = kind
+    live.textContent = msg
+    live.className =
+      'frLive' + (kind === 'free' ? ' isFree' : kind === 'taken' || kind === 'bad' ? ' isBad' : '')
+    saveBtn.disabled = saving || kind !== 'free'
   }
-  if (problem) {
-    ui.nameSays = tx(problem)
-    return draw()
+
+  const runCheck = () => {
+    clearTimeout(timer)
+    const id = ++reqId
+    const raw = inp.value
+    const clean = cleanName(raw)
+    if (!raw.trim()) {
+      setLive('idle', tx('3 to 20 characters: a to z, digits and _'))
+      return
+    }
+    if (clean === current) {
+      setLive('mine', tx('This is your current username.'))
+      return
+    }
+    const problem = nameProblem(clean)
+    if (problem) {
+      setLive(
+        problem === 'This name is taken.' ? 'taken' : 'bad',
+        problem === 'This name is taken.' ? tx('Taken') : tx(problem),
+      )
+      return
+    }
+    setLive('checking', tx('Checking…'))
+    timer = window.setTimeout(async () => {
+      try {
+        const res = await checkName(clean)
+        if (id !== reqId || !inp.isConnected) return
+        if (res === 'free') setLive('free', tx('Free'))
+        else if (res === 'mine') setLive('mine', tx('This is your current username.'))
+        else setLive('taken', tx('Taken'))
+      } catch (e) {
+        if (id !== reqId || !inp.isConnected) return
+        setLive('bad', why(e))
+      }
+    }, 360)
   }
-  ui.busy = 'name'
-  ui.nameSays = ''
-  draw()
-  try {
-    if (await claim(name)) Object.assign(ui, { editName: false, typed: '' })
-    else ui.nameSays = tx('This name is taken.')
-  } catch (e) {
-    ui.nameSays = why(e)
+
+  inp.oninput = runCheck
+  cancelBtn.onclick = closeBtn.onclick = () => {
+    clearTimeout(timer)
+    reqId++
+    closeSheet()
   }
-  ui.busy = ''
-  draw()
+  form.onsubmit = async e => {
+    e.preventDefault()
+    if (saving) return
+    clearTimeout(timer)
+    const clean = cleanName(inp.value)
+    if (!clean || clean === current) return
+    const problem = nameProblem(clean)
+    if (problem) {
+      setLive(
+        problem === 'This name is taken.' ? 'taken' : 'bad',
+        problem === 'This name is taken.' ? tx('Taken') : tx(problem),
+      )
+      return
+    }
+    if (status === 'taken') return
+    saving = true
+    saveBtn.disabled = true
+    saveBtn.textContent = tx('Saving…')
+    try {
+      if (await claim(clean)) {
+        closeSheet()
+        draw()
+        showNote(tx('Username saved.'))
+        return
+      }
+      // Someone took it in that exact second: say so kindly and keep what was typed
+      saving = false
+      saveBtn.textContent = tx('Save')
+      setLive('taken', tx('Someone just took that name — try another one.'))
+      inp.focus({ preventScroll: true })
+    } catch (err) {
+      saving = false
+      saveBtn.textContent = tx('Save')
+      setLive('bad', why(err))
+      inp.focus({ preventScroll: true })
+    }
+  }
+
+  if (current) setLive('mine', tx('This is your current username.'))
+  else setLive('idle', tx('3 to 20 characters: a to z, digits and _'))
+  inp.focus({ preventScroll: true })
+  inp.setSelectionRange?.(inp.value.length, inp.value.length)
 }
 /** Do one thing with somebody; what goes wrong is said under the field. */
 async function act(what: () => Promise<unknown>) {
@@ -421,12 +519,7 @@ function onClick(e: Event) {
     case 'unblock':
       return void act(() => unblock(id))
     case 'edit':
-      Object.assign(ui, { editName: true, typed: myName(), nameSays: '' })
-      draw()
-      return focus('frName')
-    case 'noedit':
-      Object.assign(ui, { editName: false, typed: '', nameSays: '' })
-      return draw()
+      return openNameSheet()
     case 'askdelete':
       Object.assign(ui, { deleting: true, word: '', deleteSays: '' })
       draw()
@@ -444,8 +537,8 @@ function onClick(e: Event) {
 }
 function onInput(e: Event) {
   const x = e.target as HTMLInputElement
-  if (x.id === 'frName' || x.id === 'frAdd') {
-    ui[x.id === 'frName' ? 'typed' : 'add'] = x.value
+  if (x.id === 'frAdd') {
+    ui.add = x.value
     x.form!.querySelector<HTMLButtonElement>('[type=submit]')!.disabled = !x.value.trim()
   }
   if (x.id === 'frWord') {
@@ -465,10 +558,10 @@ export function mountFriends(root: HTMLElement) {
   host.oninput = onInput
   host.onsubmit = e => {
     e.preventDefault()
-    void ((e.target as HTMLElement).dataset.form === 'add' ? askThem() : takeIt())
+    if ((e.target as HTMLElement).dataset.form === 'add') void askThem()
   }
   draw()
-  if (['frName', 'frAdd', 'frWord'].includes(had)) focus(had)
+  if (['frAdd', 'frWord'].includes(had)) focus(had)
   // opened again after a while: something may have come in
   if (cloudUid() && Date.now() - asked > 20_000) {
     asked = Date.now()
@@ -484,8 +577,7 @@ export const friendsHint = () => {
 export function initFriends() {
   initSocial()
   onSyncChange(() => {
-    if (!cloudUid())
-      Object.assign(ui, { editName: false, typed: '', nameSays: '', deleting: false, add: '', addSays: '' })
+    if (!cloudUid()) Object.assign(ui, { deleting: false, add: '', addSays: '' })
   })
   const foot = document.getElementById('footPriv') as HTMLAnchorElement | null
   if (foot) {

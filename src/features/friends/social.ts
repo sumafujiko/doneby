@@ -110,6 +110,13 @@ export function loadSocial(): Promise<void> {
   }))
 }
 
+/** Check whether a clean username is free, already yours, or taken by someone else. */
+export async function checkName(name: string): Promise<'free' | 'taken' | 'mine'> {
+  const owner = await whoIs(name)
+  if (!owner) return 'free'
+  return owner === social.uid ? 'mine' : 'taken'
+}
+
 /** Take this username. False when it is somebody else's. */
 export async function claim(name: string): Promise<boolean> {
   const card = myCard(name)
