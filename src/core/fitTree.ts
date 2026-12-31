@@ -34,3 +34,32 @@ export function fitTree(rows: FitRow[], height: number): number[] {
 }
 /** Free time between two leaves: seen, but a long one never leaves a hole. */
 export const gapPx = (min: number) => (min > 0 ? Math.round(Math.min(56, 8 + min * 0.4)) : 0)
+
+export interface SpineGeometryInput {
+  /** Tree centre X (sec-relative), derived from `#list` or a visible diamond — never a hidden marker. */
+  centerX: number
+  /** Top anchor (sec-relative): wake diamond, dayBefore edge, first visible leaf, or list top. */
+  startY: number | null
+  /** Bottom-most visible anchors (bedtime, done/ sign, last leaf diamond, now marker). Hidden markers pass null. */
+  endAnchors: Array<number | null | undefined>
+}
+
+export interface SpineSpan {
+  cx: number
+  top: number
+  height: number
+}
+
+/** One continuous spine span from first visible anchor to the bottom-most visible anchor (done/, last leaf, or bedtime). */
+export function computeSpineSpan(inp: SpineGeometryInput): SpineSpan {
+  const validEnds = inp.endAnchors.filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+  if (inp.startY === null || !Number.isFinite(inp.startY) || !validEnds.length) {
+    return { cx: Math.round(inp.centerX), top: Math.round(inp.startY ?? 0), height: 0 }
+  }
+  const endY = Math.max(...validEnds)
+  return {
+    cx: Math.round(inp.centerX),
+    top: Math.round(inp.startY),
+    height: Math.max(0, Math.round(endY - inp.startY)),
+  }
+}

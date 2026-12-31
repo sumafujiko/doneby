@@ -21,6 +21,7 @@ import { repsDoneOf } from '../../core/reps'
 import { ADD_EARLIER, openAdd } from '../sheets/add'
 import { t, tx } from '../settings/lang'
 import { spineSVG } from '../../core/branch'
+import { computeSpineSpan } from '../../core/fitTree'
 import { nowDividerIndex } from '../../core/timeline'
 import { shouldShowNowMarker } from './dayNav'
 
@@ -61,6 +62,24 @@ const setVar = (el: HTMLElement, name: string, v: string) => {
   if (el.style.getPropertyValue(name) !== v) el.style.setProperty(name, v)
 }
 
+/**
+ * Viewport X of the spine centre, computed from the tree itself (a visible diamond or `#list`),
+ * never from a hidden cap marker like `.capE > i`.
+ */
+export function spineCenterX(list: HTMLElement): number {
+  const node = list.querySelector<HTMLElement>(':scope > .row:not(.pastFold) > .node')
+  if (node) {
+    const nr = node.getBoundingClientRect()
+    if (nr.width > 0 && nr.height > 0) return nr.left + nr.width / 2
+  }
+  const lr = list.getBoundingClientRect()
+  if (document.documentElement.classList.contains('solo')) return lr.left + 15
+  return lr.left + lr.width / 2
+}
+
+/** True when an element has a real on-screen box (not display:none or hidden). */
+const isVisibleBox = (r: DOMRect) => r.width > 0 || r.height > 0
+
 /** Fill the spine progress bar to the current card, creeping through it as its minutes pass. */
 export function progBar() {
   ensureListObserver()
@@ -69,52 +88,135 @@ export function progBar() {
   const onToday = isViewingToday()
   if (!onToday) document.getElementById('nowRoot')?.remove()
   const sec = pg.parentElement!,
-    sr = sec.getBoundingClientRect(),
-    bNode = q('.capE i', sec)
-  if (!bNode) return
-  const b = bNode.getBoundingClientRect()
-  // the spine starts at the wake-up node; when that is hidden (no wake-up tracking, or past the morning), at the
-  // top of the day's earlier hours or of the plan, straight above the finish node
-  let a = q('.capS i', sec).getBoundingClientRect()
-  if (!a.width) {
-    const tTop = (
-      document.querySelector<HTMLElement>('#dayBefore:not([hidden])') || $('list')
-    ).getBoundingClientRect().top
-    a = new DOMRect(b.left, tTop, b.width, 0)
+    list = $('list')
+  if (!list) return
+  const sr = sec.getBoundingClientRect()
+  if (sr.width <= 0) return
+
+  const scaled = document.body.classList.contains('scaled')
+  const cxAbs = spineCenterX(list)
+  const visRows = [...list.querySelectorAll<HTMLElement>(':scope > .row:not(.pastFold)')].filter(r =>
+    isVisibleBox(r.getBoundingClientRect()),
+  )
+  const nrEl = document.getElementById('nowRoot')
+  const nrRect = nrEl ? nrEl.getBoundingClientRect() : null
+  const nrVis = !!(nrRect && nrRect.height > 0)
+
+  // Start Y: wake diamond when visible, else earlier-hours edge, else first visible leaf/now marker, else #list top.
+  const capS = document.getElementById('capS')
+  const capSI =
+    capS && !capS.classList.contains('gone') ? capS.querySelector<HTMLElement>(':scope > i') : null
+  const capSIRect = capSI ? capSI.getBoundingClientRect() : null
+  let startY: number | null = null
+  if (capSIRect && capSIRect.width > 0 && capSIRect.height > 0) {
+    startY = capSIRect.top + capSIRect.height / 2 - sr.top
+  } else {
+    const dayBefore = document.querySelector<HTMLElement>('#dayBefore:not([hidden])')
+    const dbRect = dayBefore ? dayBefore.getBoundingClientRect() : null
+    if (dbRect && dbRect.height > 0) {
+      startY = dbRect.top - sr.top
+    } else if (visRows.length) {
+      const firstNode = visRows[0].querySelector<HTMLElement>(':scope > .node')
+      const fnRect = firstNode ? firstNode.getBoundingClientRect() : null
+      const firstY =
+        fnRect && fnRect.height > 0
+          ? fnRect.top + fnRect.height / 2 - sr.top
+          : visRows[0].getBoundingClientRect().top - sr.top
+      startY = nrVis ? Math.min(firstY, nrRect!.top + nrRect!.height / 2 - sr.top) : firstY
+    } else {
+      startY = list.getBoundingClientRect().top - sr.top
+    }
   }
-  const top = a.top + a.height / 2 - sr.top,
-    h = Math.max(0, b.top + b.height / 2 - sr.top - top),
+
+  // End anchors: collect every visible bottom anchor (bedtime, done/ sign, last leaf diamond, now marker).
+  const endAnchors: Array<number | null> = []
+  const capB = document.getElementById('capB')
+  let bedAnchorY: number | null = null
+  if (capB && !capB.classList.contains('gone')) {
+    const br = capB.getBoundingClientRect()
+    const bi = capB.querySelector<HTMLElement>(':scope > i')
+    const bir = bi ? bi.getBoundingClientRect() : null
+    if (scaled && bir && bir.height > 0) {
+      bedAnchorY = bir.top + bir.height / 2 - sr.top
+    } else if (br.height > 0 || (bir && bir.height > 0)) {
+      bedAnchorY = (br.height > 0 ? br.top + 4 : bir!.top + bir!.height / 2) - sr.top
+    }
+    if (bedAnchorY !== null) endAnchors.push(bedAnchorY)
+  }
+
+  const capE = document.getElementById('capE')
+  let doneAnchorY: number | null = null
+  if (capE && !capE.classList.contains('merged') && !capE.classList.contains('emptyEnd')) {
+    const er = capE.getBoundingClientRect()
+    const ei = capE.querySelector<HTMLElement>(':scope > i')
+    const eir = ei ? ei.getBoundingClientRect() : null
+    if (scaled && eir && eir.height > 0) {
+      doneAnchorY = eir.top + eir.height / 2 - sr.top
+    } else if (er.height > 0) {
+      doneAnchorY = er.top + er.height / 2 - sr.top
+    }
+    if (doneAnchorY !== null) endAnchors.push(doneAnchorY)
+  }
+
+  if (visRows.length) {
+    const lastRow = visRows[visRows.length - 1]
+    const lastNode = lastRow.querySelector<HTMLElement>(':scope > .node')
+    const lnr = lastNode ? lastNode.getBoundingClientRect() : null
+    endAnchors.push(
+      lnr && lnr.height > 0
+        ? lnr.top + lnr.height / 2 - sr.top
+        : lastRow.getBoundingClientRect().bottom - sr.top,
+    )
+  }
+  if (nrVis) endAnchors.push(nrRect!.top + nrRect!.height / 2 - sr.top)
+
+  const span = computeSpineSpan({
+    centerX: cxAbs - sr.left,
+    startY,
+    endAnchors,
+  })
+  const top = span.top,
+    h = span.height,
     d = D(),
     c = cur()
+
   let y = 0
-  if (onToday) {
+  if (onToday && h > 0) {
     if (d.startedAt) {
-      if (!c) y = h
-      else {
+      if (!c) {
+        if (nrVis) {
+          y = Math.max(0, Math.min(h, nrRect!.top + nrRect!.height / 2 - sr.top - top))
+        } else if (doneAnchorY !== null && !capE?.classList.contains('planEnd')) {
+          y = Math.max(0, Math.min(h, doneAnchorY - top))
+        } else {
+          const doneRows = visRows.filter(r => r.classList.contains('done'))
+          const lastDone = doneRows[doneRows.length - 1]
+          const ldn = lastDone?.querySelector<HTMLElement>(':scope > .node')?.getBoundingClientRect()
+          y = ldn && ldn.height > 0 ? Math.max(0, Math.min(h, ldn.top + ldn.height / 2 - sr.top - top)) : h
+        }
+      } else {
         const r = q('.row[data-id="' + c.id + '"]')
-        if (r) {
-          const rr = r.getBoundingClientRect(),
-            run = S.timer && S.timer.id === tid(c) ? elapsed() : c.startAt ? Date.now() - c.startAt : 0
+        const run = S.timer && S.timer.id === tid(c) ? elapsed() : c.startAt ? Date.now() - c.startAt : 0
+        if (run === 0 && nrVis) {
+          y = Math.max(0, Math.min(h, nrRect!.top + nrRect!.height / 2 - sr.top - top))
+        } else if (r) {
+          const rr = r.getBoundingClientRect()
           const f = isRep(c)
             ? Math.min(1, ((c.repsDone || 0) + Math.min(1, run / (c.m * 60000 || 1))) / (c.reps || 1))
             : Math.min(1, run / ((dur(c) || 1) * 60000))
           y = Math.max(0, Math.min(h, rr.top - sr.top - top + f * rr.height))
         }
       }
-    } else {
-      // Edit mode on Today: flow energy down to the live now root (when past hours exist) or the latest done leaf
-      const nr = document.getElementById('nowRoot')
+    } else if (nrVis) {
       const hasPast = !!document.querySelector('#list .row.past, #list .row.done')
-      if (hasPast && nr) {
-        const nb = nr.getBoundingClientRect()
-        y = Math.max(0, Math.min(h, nb.top + nb.height / 2 - sr.top - top))
-      }
+      const nowY = nrRect!.top + nrRect!.height / 2 - sr.top - top
+      if (hasPast || nowY > 2) y = Math.max(0, Math.min(h, nowY))
     }
   }
-  const cx = Math.round(a.left + a.width / 2 - sr.left)
-  const ptStr = Math.round(top) + 'px',
-    phStr = Math.round(h) + 'px',
-    pxStr = cx + 'px',
+
+  const ptStr = top + 'px',
+    phStr = h + 'px',
+    pxStr = span.cx + 'px',
     pfStr = Math.round(y) + 'px',
     isOn = onToday && y > 2
   setVar(pg, '--pt', ptStr)
@@ -123,7 +225,7 @@ export function progBar() {
   setVar(pg, '--pf', pfStr)
   if (pg.classList.contains('on') !== isOn) pg.classList.toggle('on', isOn)
 
-  // the spine, with the energy filling it up to now
+  // One continuous spine from start to bedtime, with energy filling up to now.
   let sp = document.getElementById('spineTrack')
   if (!sp) {
     sp = document.createElement('div')
@@ -143,32 +245,13 @@ export function progBar() {
     sp.dataset.key = spKey
     sp.innerHTML = spineSVG(h)
   }
-  // the same trunk goes on, dimmer, from the finish through the free hours down to the roots at bedtime
-  const bed = q<HTMLElement>('.capB > i', sec)?.getBoundingClientRect(),
-    tailH = bed?.width ? bed.top + bed.height / 2 - (b.top + b.height / 2) : 0
-  // finishing right before (or after) bedtime: the bedtime words go under "done/" instead of over it
-  const capB = document.getElementById('capB'),
-    under = bed?.width && Math.abs(tailH) < 30 ? Math.round(30 - tailH) + 'px' : ''
+  // No separate dim tail needed now that #spineTrack runs continuously to bedtime.
+  document.getElementById('spineTail')?.remove()
+
+  // Finishing right before (or after) bedtime in scaled views: push bedtime text under done/ so they never collide.
+  const gapToBed = bedAnchorY !== null && doneAnchorY !== null ? bedAnchorY - doneAnchorY : null
+  const under = scaled && gapToBed !== null && Math.abs(gapToBed) < 30 ? Math.round(30 - gapToBed) + 'px' : ''
   if (capB && capB.style.getPropertyValue('--under') !== under) capB.style.setProperty('--under', under)
-  let tail = document.getElementById('spineTail')
-  if (tailH < 24) tail?.remove()
-  else {
-    if (!tail) {
-      tail = document.createElement('div')
-      tail.id = 'spineTail'
-      tail.className = 'spineTrack tail'
-      tail.setAttribute('aria-hidden', 'true')
-      sec.insertBefore(tail, pg)
-    }
-    setVar(tail, '--pt', Math.round(top + h) + 'px')
-    setVar(tail, '--ph', Math.round(tailH) + 'px')
-    setVar(tail, '--px', Math.round(b.left + b.width / 2 - sr.left) + 'px')
-    const tailKey = String(Math.round(tailH / 4))
-    if (tail.dataset.key !== tailKey) {
-      tail.dataset.key = tailKey
-      tail.innerHTML = spineSVG(tailH)
-    }
-  }
 
   if (onToday) {
     setTxt(document.getElementById('nrTime'), hm(Date.now()))

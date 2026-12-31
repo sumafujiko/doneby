@@ -1,7 +1,8 @@
 // The heights in Focus's tree (src/core/fitTree.ts).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FILL_PX, FREE_PX, LEAF_PX, fitTree, gapPx } from '../src/core/fitTree.ts'
+import { readFileSync } from 'node:fs'
+import { FILL_PX, FREE_PX, LEAF_PX, computeSpineSpan, fitTree, gapPx } from '../src/core/fitTree.ts'
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
 
@@ -40,4 +41,36 @@ test('filling tasks and free strips stay capped in Activity view', () => {
     2000,
   )
   assert.deepEqual(minH, [FILL_PX[0], FREE_PX[0]])
+})
+
+test('continuous spine spans from first visible anchor to bedtime/done/last leaf even when capE is hidden', () => {
+  // Day with tasks, hidden capE (merged), bedtime at y=680
+  const withBed = computeSpineSpan({ centerX: 420, startY: 40, endAnchors: [680, null, 520] })
+  assert.equal(withBed.cx, 420)
+  assert.equal(withBed.top, 40)
+  assert.ok(withBed.height > 0, 'spine height must never be 0 on a day with tasks')
+  assert.equal(withBed.height, 640)
+
+  // No bedtime set, visible done/ sign at 560, last leaf at 490
+  const noBed = computeSpineSpan({ centerX: 420, startY: 40, endAnchors: [null, 560, 490] })
+  assert.equal(noBed.height, 520)
+
+  // No bedtime and capE hidden: still reaches the last visible leaf
+  const leafOnly = computeSpineSpan({ centerX: 15, startY: 40, endAnchors: [null, null, 490] })
+  assert.equal(leafOnly.cx, 15)
+  assert.equal(leafOnly.height, 450)
+
+  // Empty day with no anchors produces 0 cleanly without NaN
+  const empty = computeSpineSpan({ centerX: 420, startY: 40, endAnchors: [null, null] })
+  assert.equal(empty.height, 0)
+})
+
+test('prog.ts and scale.ts never measure hidden .capE i', () => {
+  for (const file of ['src/features/spine/prog.ts', 'src/features/spine/scale.ts']) {
+    const src = readFileSync(file, 'utf8')
+    assert.ok(
+      !src.includes("'.capE i'") && !src.includes('".capE i"'),
+      `${file} must not measure hidden .capE i`,
+    )
+  }
 })

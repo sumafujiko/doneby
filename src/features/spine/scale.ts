@@ -61,7 +61,7 @@ import {
   type Level,
   type Seg,
 } from './scaleState'
-import { placeNowRoot, progBar } from './prog'
+import { placeNowRoot, progBar, spineCenterX } from './prog'
 import { inOneGo } from './still'
 import {
   bindWall,
@@ -669,21 +669,17 @@ export function applyScale(): void {
       else placeNowRoot(list, rows)
     }
   }
-  // where the spine is, so the ruler sits on it
-  const node = document.querySelector<HTMLElement>('.capE i')
-  if (node) {
-    const nRect = node.getBoundingClientRect(),
-      cx = nRect.left + nRect.width / 2
-    // on phones the tree is wider than the hours around it: each measures from its own edge
-    const sx = (el: HTMLElement) =>
-      el.style.setProperty(
-        '--sx',
-        Math.round(cx - (phone && !el.hidden ? el : list).getBoundingClientRect().left) + 'px',
-      )
-    sx(hrs)
-    document.querySelectorAll<HTMLElement>('.dayEdge').forEach(sx)
-    list.style.setProperty('--sx', Math.round(cx - list.getBoundingClientRect().left) + 'px')
-  }
+  // Where the spine is, measured from the tree itself (never from a hidden .capE i), so the hour ruler sits on the trunk.
+  const cx = spineCenterX(list)
+  // on phones the tree is wider than the hours around it: each measures from its own edge
+  const sx = (el: HTMLElement) =>
+    el.style.setProperty(
+      '--sx',
+      Math.round(cx - (phone && !el.hidden ? el : list).getBoundingClientRect().left) + 'px',
+    )
+  sx(hrs)
+  document.querySelectorAll<HTMLElement>('.dayEdge').forEach(sx)
+  list.style.setProperty('--sx', Math.round(cx - list.getBoundingClientRect().left) + 'px')
   // Merge "plan ends" into bedtime when they are within 15 minutes (or plan runs past bedtime),
   // so the tree ends cleanly: last must-do -> done/ -> free time -> bedtime -> end.
   const capEEl = document.getElementById('capE')
