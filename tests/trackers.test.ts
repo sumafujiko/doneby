@@ -191,3 +191,72 @@ test('nothing logged can be on a friend card', () => {
 test('an older app version leaves logged values alone', () => {
   assert.deepEqual(V.sessionsFrom([ev('weight', D1, { value: 72 })]), [])
 })
+
+test('what counts when it is mentioned is a tracker too, with everything it had', () => {
+  const water = {
+    id: 'water',
+    name: 'Water',
+    icon: '💧',
+    minutes: 5,
+    size: 'small',
+    words: ['water'],
+    button: true,
+  }
+  S.set.mods = [water] as Settings['mods']
+  try {
+    const t = T.trackerOf('counted:water')!
+    assert.deepEqual([t.name, t.type, t.counter, t.on], ['Water', 'count', 'water', true])
+    const old = {
+      date: D1,
+      coffee: [],
+      items: [],
+      taps: [
+        { t: 1, id: 'water' },
+        { t: 2, id: 'water', n: 2 },
+      ],
+    } as Day
+    assert.deepEqual(
+      T.byDay(t, [], [old]).map(d => [d.date, d.value]),
+      [[D1, 3]],
+    )
+    // off and on again stays with the thing itself, where it always was: no copy among the trackers
+    T.switchTracker(t, false)
+    assert.equal(T.trackerOf('counted:water')!.on, false)
+    assert.equal(S.set.trackers, undefined)
+    assert.deepEqual(S.set.mods![0].words, ['water'])
+    assert.equal(T.byDay(T.trackerOf('counted:water')!, [], [old])[0].value, 3)
+    // a tracker of one's own can never get its id
+    assert.equal(T.cleanTracker({ id: 'counted:water', name: 'x', type: 'count' })!.id, 'countedwater')
+  } finally {
+    delete (S.set as Partial<Settings>).mods
+  }
+})
+
+test('Log offers what is on, or the ones that ship while nothing is', () => {
+  assert.deepEqual(
+    T.starters().map(t => t.id),
+    ['weight', 'coffee', 'drinks'],
+  )
+  T.switchTracker(T.trackerOf('weight')!, true)
+  assert.deepEqual(
+    T.starters().map(t => t.id),
+    ['weight'],
+  )
+})
+
+test('a day without a weight is a hole in the line, and the trend is calmer than the days', () => {
+  const v = (d: number, value: number) => ({ date: '2026-05-' + String(d).padStart(2, '0'), value, n: 1 })
+  const vals = [v(1, 70), v(2, 70.4), v(5, 74), v(6, 70.2), v(20, 69)]
+  assert.deepEqual(
+    T.runsOf(vals).map(r => r.length),
+    [2, 2, 1],
+  )
+  const trend = T.trendOf(vals)
+  assert.equal(trend[0].value, 70)
+  assert.ok(trend[2].value < 72 && trend[2].value > 70)
+  assert.ok(Math.abs(trend.at(-1)!.value - 69) < 0.5) // after a long gap the new value says more
+  assert.ok(T.perWeek(trend)! < 0)
+  assert.equal(T.perWeek(trend.slice(0, 4)), null) // under a week: nothing to say
+  // over the change to summer time a day is still a day
+  assert.equal(T.runsOf([{ date: '2026-03-28' }, { date: '2026-03-29' }, { date: '2026-03-30' }]).length, 1)
+})

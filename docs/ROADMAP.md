@@ -29,20 +29,8 @@ simple ones, then silver and gold, and platinum for the best.
 ## First-impression round — remaining items (carried over)
 
 Steps 0–3 of this round landed cleanly on `main` (`8931466` Translations wait, `490cd11` Swiping on the phone, `4de080b`
-Honest times, `045a228` Quick check after a paste). Steps 4 (States) and 7 (Clear a day) followed on 31 December 2026. What is left, in the order
-it is built (5, 6, 8, 9):
-
-### 5. Trackers I can find
-
-- Unify "Things I count" and "Trackers" into one feature called **Trackers**, keeping all saved data and removing the
-  "Things I count" tile and screen.
-- Surface trackers where they are used: always-visible **Log** button in Play (offering Weight, Coffee, and Drinks in one
-  tap when none are enabled yet), a **Trackers** group beside tasks and bundles in Edit's add list and shelf, and a
-  **Trackers** section near the top of Stats with charts (plus an "add a tracker" card when empty). Keep Library for
-  custom trackers.
-- Weight chart: clear line with real gaps on missing days, week / month / year / all ranges, latest value, range change,
-  smoothed trend, data-fitted Y-axis (not starting at 0), and an inline "Import from a file" button on the empty chart
-  (parsed locally on-device, isolated per account — test that one account's weight never appears in another).
+Honest times, `045a228` Quick check after a paste). Steps 4 (States), 7 (Clear a day) and 5 (Trackers I can find) followed on 31 December 2026. What is left,
+in the order it is built (6, 8, 9):
 
 ### 6. Leaves on the tree
 

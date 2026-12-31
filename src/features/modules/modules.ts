@@ -26,7 +26,8 @@ import { $, esc, q } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { downloadText, openImport } from '../io/io'
 import { modulesFile } from '../../core/exchange'
-import { openCounter, openCounters } from '../counters/counters'
+import { openCounter } from '../counters/counters'
+import { openLibrary } from '../library/library'
 import { box, chipRow, closeSheet, openSheet, stepper } from '../sheets/sheet'
 import { mountUsual } from '../usual'
 import { tx } from '../settings/lang'
@@ -199,9 +200,9 @@ export function openModules() {
     '<div class="opts"><button class="p" id="mNew">' +
     tx('+ New activity') +
     '</button><button id="mCnt">' +
-    tx('Things I count') +
+    tx('Trackers') +
     '<small>' +
-    tx('coffee, water and your own, wherever you mention them') +
+    tx('weight, coffee, drinks and your own') +
     '</small></button>' +
     '<button id="mOut">' +
     tx('Export activities (.doneby.json)') +
@@ -276,7 +277,7 @@ export function openModules() {
     if (await downloadText('doneby modules ' + DATE + '.doneby.json', JSON.stringify(modulesFile(), null, 2)))
       $('mOut').innerHTML = tx('Exported') + ' ' + PX_CHECK
   }
-  $('mCnt').onclick = () => openCounters(openModules)
+  $('mCnt').onclick = () => openLibrary('track', openModules)
   $('mIn').onclick = () => openImport()
   $('cx').onclick = closeSheet
 }

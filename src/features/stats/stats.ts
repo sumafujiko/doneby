@@ -38,7 +38,7 @@ import { curLang, t, tx } from '../settings/lang'
 import { buttonSays, tile, tileInfo, toggleTile } from '../sheets/tile'
 import { infoIcon } from '../infoTip'
 import { statesSection } from '../states/statesStats'
-import { trackerCharts } from '../trackers/charts'
+import { bindTrackerCharts, trackerCharts } from '../trackers/charts'
 import { bindLookup, lookupHTML, lookupRange } from './lookup'
 import { paintLooks, plateHTML } from '../themes/plate'
 import { moduleRarityFor } from '../xp/xp'
@@ -304,6 +304,12 @@ function drawOverview(ctx: StatsCtx) {
     '</div><div class="stBody">' +
     xpCard(ctx.xp) +
     '<div class="stMain">' +
+    trackerCharts(ctx.allEvs, [...ctx.map.values()], {
+      dates: trackerDates(ctx.dates, ctx.allEvs),
+      width: cw(),
+      long: dlabel,
+      short,
+    }) +
     (cards.length && cards.every(c => c.includes('stNone'))
       ? // nothing at all yet: said once, not once per card
         emptyHTML('chart', tx('No data yet'))
@@ -314,12 +320,6 @@ function drawOverview(ctx: StatsCtx) {
           cards.join('') +
           '</div>'
         : emptyHTML('chart', tx('No charts chosen'))) +
-    trackerCharts(ctx.allEvs, [...ctx.map.values()], {
-      dates: trackerDates(ctx.dates, ctx.allEvs),
-      width: cw(),
-      long: dlabel,
-      short,
-    }) +
     statesSection(ctx.allEvs, [...ctx.map.values()], trackerDates(ctx.dates, ctx.allEvs)) +
     '</div>' +
     lookupHTML([...ctx.map.values()], ctx.allEvs, {
@@ -353,6 +353,7 @@ function drawOverview(ctx: StatsCtx) {
     }
   })
   bindOpen()
+  bindTrackerCharts(el!, draw)
   bindExports(ctx)
   bindTips()
   const d = detailDir

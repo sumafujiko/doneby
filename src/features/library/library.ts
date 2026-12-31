@@ -19,7 +19,8 @@ import {
 } from '../../core/share'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
-import { saveTracker, trackers } from '../../core/trackers'
+import { switchTracker, trackers } from '../../core/trackers'
+import { addReady, openCounter, readyOnes } from '../counters/counters'
 import type { CardTpl, Tracker } from '../../core/types'
 import { $, esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
@@ -94,7 +95,7 @@ function body(): string {
       '<p class="hint">' +
       esc(
         tx(
-          'Values beside your plan, such as your weight or a habit. Switched on, they wait behind Log in Play.',
+          'Values beside your plan, such as your weight or a habit. The ones that are on wait behind Log in Play.',
         ),
       ) +
       '</p><ul class="lbList">' +
@@ -104,7 +105,7 @@ function body(): string {
             attr: 'data-tr="' + esc(t.id) + '"',
             icon: t.icon,
             name: tx(t.name),
-            small: t.counter ? tx('what the app counts already') : howOften(t),
+            small: t.counter ? tx('counts when you mention it, or from Log') : howOften(t),
             end:
               '<button type="button" class="lbOn" role="switch" data-on="' +
               esc(t.id) +
@@ -118,7 +119,25 @@ function body(): string {
           }),
         )
         .join('') +
-      '</ul>'
+      '</ul>' +
+      '<div class="mlab">' +
+      esc(tx('Counts when I mention it')) +
+      '</div><div class="cntReady">' +
+      readyOnes()
+        .map(
+          r =>
+            '<button type="button" data-ready="' +
+            esc(r.id) +
+            '"><span aria-hidden="true">' +
+            r.icon +
+            '</span><b>+ ' +
+            esc(tx(r.name)) +
+            '</b></button>',
+        )
+        .join('') +
+      '<button type="button" data-ready=""><b>+ ' +
+      esc(tx('Your own')) +
+      '</b></button></div>'
     )
   const built = new Set(builtinModules().map(m => m.id)),
     mine = userModules()
@@ -242,17 +261,25 @@ function draw() {
     b.onclick = () => openBundle(bundles().find(g => g.id === b.dataset.bun))
   })
   box.querySelectorAll<HTMLElement>('[data-tr]').forEach(b => {
-    b.onclick = () =>
-      openTracker(
-        trackers().find(x => x.id === b.dataset.tr),
-        again,
-      )
+    b.onclick = () => {
+      const t = trackers().find(x => x.id === b.dataset.tr)
+      // what counts when it is mentioned has its words to change
+      if (t?.counter && t.counter !== 'coffee') openCounter(t.counter, again)
+      else openTracker(t, again)
+    }
+  })
+  box.querySelectorAll<HTMLElement>('[data-ready]').forEach(b => {
+    b.onclick = () => {
+      if (!b.dataset.ready) return openCounter(undefined, again)
+      addReady(b.dataset.ready)
+      draw()
+    }
   })
   box.querySelectorAll<HTMLElement>('[data-on]').forEach(b => {
     b.onclick = () => {
       const x = trackers().find(y => y.id === b.dataset.on)
       if (!x) return
-      saveTracker({ ...x, on: !x.on })
+      switchTracker(x, !x.on)
       saveSet()
       S.pendingRender = true
       b.setAttribute('aria-checked', String(!x.on))

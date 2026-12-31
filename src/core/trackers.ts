@@ -1,9 +1,10 @@
 // Optional trackers: a value logged beside the plan, such as weight or a habit. All are off until switched on. What a
 // tracker is lives in Settings.trackers; what was logged are `tracked` events in the history (events.ts), so sync, the
 // backup and deleting cover them. Once a day: the last value of a day counts, and the earlier ones stay in the record.
-// Coffee is not logged here: it is what the app counts already (counters.ts), shown among the trackers. No DOM.
+// Coffee is not logged here: it is what the app counts already (counters.ts), shown among the trackers. So is everything
+// else that counts when it is mentioned (water, tea, their own): nothing of it is moved, its values stay on the days. No DOM.
 import { addEvent, eventsNow, type DayEvent } from './events'
-import { countedOn, counterOf } from './modules'
+import { countedOn, counterOf, counters, saveUserModules } from './modules'
 import { S } from './state'
 import type { Day, Tracker } from './types'
 
@@ -29,8 +30,32 @@ export function trackers(): Tracker[] {
         ...(m ? { on: !!m.on, ...(b.id === 'weight' && m.unit === 'lb' ? { unit: 'lb' } : {}) } : {}),
       }
     }),
+    ...counters()
+      .filter(m => m.id !== 'coffee')
+      .map((m): Tracker => ({
+        id: COUNTED + m.id,
+        name: m.name,
+        ...(m.icon ? { icon: m.icon } : {}),
+        type: 'count',
+        per: 'many',
+        counter: m.id,
+        on: !!m.button,
+      })),
     ...mine.filter(t => !isBuiltIn(t.id)).flatMap(t => cleanTracker(t) || []),
   ]
+}
+/** In front of what counts when it is mentioned. No tracker of one's own can have the colon in its id. */
+const COUNTED = 'counted:'
+/** What Log offers: the ones that are on, or while none is, the ones that ship with the app. */
+export const starters = () => {
+  const on = trackersOn()
+  return on.length ? on : trackers().filter(t => isBuiltIn(t.id))
+}
+/** On or off. What counts when it is mentioned keeps that where it always was. */
+export function switchTracker(t: Tracker, on: boolean) {
+  if (!t.id.startsWith(COUNTED)) return saveTracker({ ...t, on })
+  const m = counterOf(t.counter!)
+  if (m) saveUserModules([{ ...m, button: on }])
 }
 export const trackerOf = (id: string) => trackers().find(t => t.id === id)
 export const trackersOn = () => trackers().filter(t => t.on)
@@ -165,6 +190,40 @@ export function byDay(t: Tracker, events?: DayEvent[], days: Day[] = []): DayVal
       value: t.type === 'count' ? sum : t.type === 'yes' ? Math.max(...l) : tidyNumber(sum / l.length),
     }
   })
+}
+
+/**
+ * The values smoothed, so that one odd day doesn't look like a change: each one pulls the line towards itself, the more
+ * the longer ago the last one was.
+ */
+export function trendOf(vals: DayValue[], days = 7): { date: string; value: number }[] {
+  let s = 0,
+    last = 0
+  return vals.map((v, i) => {
+    const t = dayNo(v.date)
+    s = i ? s + (v.value - s) * (1 - Math.exp(-(t - last) / days)) : v.value
+    last = t
+    return { date: v.date, value: s }
+  })
+}
+const dayNo = (date: string) => Math.round(Date.parse(date + 'T00:00:00Z') / 864e5)
+/** How much the trend moves in a week, or null while there is too little to say. */
+export function perWeek(trend: { date: string; value: number }[]): number | null {
+  const a = trend[0],
+    z = trend.at(-1)
+  if (!a || !z || trend.length < 3) return null
+  const n = dayNo(z.date) - dayNo(a.date)
+  return n < 7 ? null : tidyNumber(((z.value - a.value) / n) * 7)
+}
+/** The values in runs of days without a gap: a day with nothing is a hole in the line, never a guess. */
+export function runsOf<T extends { date: string }>(vals: T[]): T[][] {
+  const out: T[][] = []
+  for (const v of vals) {
+    const run = out.at(-1)
+    if (run && dayNo(v.date) - dayNo(run.at(-1)!.date) <= 1) run.push(v)
+    else out.push([v])
+  }
+  return out
 }
 
 /** Write a value down. Once a day, a second one corrects the first; both stay in the record. */

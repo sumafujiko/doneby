@@ -426,72 +426,16 @@ const named = (r: (typeof READY)[number]): Module => ({
   button: true,
 })
 
-/** Everything that counts itself, what can be added with one tap, and the way to an own one. */
-export function openCounters(back?: () => void) {
-  const on = counters(),
-    ids = new Set(allModules().map(m => m.id)),
-    ready = READY.filter(
-      r => !ids.has(r.id) || (!on.some(m => m.id === r.id) && userModules().some(m => m.id === r.id)),
-    )
-  box.innerHTML =
-    '<h4>' +
-    tx('Things I count') +
-    '</h4><p class="hint">' +
-    tx('Mention one anywhere, like “Walk with a coffee”, and it is counted.') +
-    '</p><div class="cntList">' +
-    on
-      .map(
-        m =>
-          '<button type="button" class="cntIn" data-id="' +
-          esc(m.id) +
-          '">' +
-          iconOf(m) +
-          '<span class="cntT"><b>' +
-          esc(m.name) +
-          '</b><small>' +
-          esc(m.words!.slice(0, 4).join(', ')) +
-          '</small></span><i aria-hidden="true">›</i></button>',
-      )
-      .join('') +
-    '</div>' +
-    (ready.length
-      ? '<div class="lab">' +
-        tx('add one') +
-        '</div><div class="cntReady">' +
-        ready
-          .map(
-            r =>
-              '<button type="button" data-r="' +
-              r.id +
-              '"><span aria-hidden="true">' +
-              r.icon +
-              '</span><b>+ ' +
-              esc(tx(r.name)) +
-              '</b></button>',
-          )
-          .join('') +
-        '</div>'
-      : '') +
-    '<div class="opts"><button class="p" id="cntNew">+ ' +
-    tx('Make your own') +
-    '</button><button id="cx">' +
-    tx(back ? 'Back' : 'Close') +
-    '</button></div>'
-  openSheet()
-  const again = () => openCounters(back)
-  box.querySelectorAll<HTMLElement>('.cntList .cntIn').forEach(b => {
-    b.onclick = () => openCounter(b.dataset.id!, again)
-  })
-  box.querySelectorAll<HTMLElement>('.cntReady button').forEach(b => {
-    b.onclick = () => {
-      const r = named(READY.find(x => x.id === b.dataset.r)!),
-        mine = userModules().find(m => m.id === r.id)
-      keep(mine ? { ...mine, words: r.words, button: true } : r)
-      again()
-    }
-  })
-  $('cntNew').onclick = () => openCounter(undefined, again)
-  $('cx').onclick = back || closeSheet
+/** What can be added with one tap: what doesn't count yet, or was stopped before. */
+export const readyOnes = () => {
+  const on = new Set(counters().map(m => m.id))
+  return READY.filter(r => !on.has(r.id))
+}
+export function addReady(id: string) {
+  const r = named(READY.find(x => x.id === id)!),
+    // an activity that is there already (Water ships as one) only gets its words
+    there = allModules().find(m => m.id === r.id)
+  keep(there ? { ...there, words: r.words, button: true } : r)
 }
 function keep(m: Module) {
   saveUserModules([m])
@@ -559,12 +503,15 @@ export function openCounter(id?: string, back: () => void = closeSheet) {
     '<div class="cntTry"><label class="lab" for="cnT">' +
     tx('try it') +
     '</label><input id="cnT" autocomplete="off"><p id="cnO" aria-live="polite"></p></div>' +
-    '<button type="button" class="cntKeep" id="cnB" aria-pressed="' +
+    // coffee is switched on and off with the other trackers
+    '<button type="button" class="cntKeep" id="cnB"' +
+    (id === 'coffee' ? ' hidden' : '') +
+    ' aria-pressed="' +
     !!m.button +
     '"><i aria-hidden="true">' +
     PX_CHECK +
     '</i><span>' +
-    tx('Keep a + button on my day') +
+    tx('Show it behind Log') +
     '</span></button>' +
     '<div id="cnE" class="iOut" aria-live="polite"></div><div class="opts"><button class="p" id="cnS">' +
     tx('Save') +

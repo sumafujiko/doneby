@@ -1,11 +1,25 @@
 // Each tracker's own chart in Stats: a line for a number, bars for a count, a square per day for yes or no. One colour,
-// one scale, and the exact value of a day on hover, focus or tap (stats.ts bindTips).
+// one scale fitted to the values, a quiet trend through a number, and the exact value of a day on hover, focus or tap (stats.ts bindTips).
 import type { DayEvent } from '../../core/events'
-import { byDay, tidyNumber, trackerIdOf, trackers, type DayValue } from '../../core/trackers'
+import { shiftDate } from '../../core/history'
+import {
+  byDay,
+  perWeek,
+  runsOf,
+  tidyNumber,
+  trackerIdOf,
+  trackers,
+  trackersOn,
+  trendOf,
+  type DayValue,
+} from '../../core/trackers'
+import { openLibrary } from '../library/library'
 import type { Day, Tracker } from '../../core/types'
 import { esc } from '../../core/util'
 import { tx } from '../settings/lang'
-import { valueWords } from './quickLog'
+import { closeSheet } from '../sheets/sheet'
+import { bindTrackerTiles, logTracker, trackerTiles, valueWords } from './logIt'
+import { bindWeightFile } from './trackerSheet'
 
 interface Look {
   /** the days on show, oldest first */
@@ -15,7 +29,15 @@ interface Look {
   short: (date: string) => string
 }
 const H = 120,
-  PAD = 34
+  PAD = 38
+/** A number has its own time to look at, whatever the rest of Stats shows; 0 is all of it. */
+const SPANS: [string, number][] = [
+  ['week', 7],
+  ['month', 30],
+  ['year', 365],
+  ['all', 0],
+]
+const span = new Map<string, number>()
 
 /** Round steps that fit a scale from lo to hi in about three. */
 function scale(lo: number, hi: number, whole: boolean) {
@@ -35,7 +57,7 @@ function scale(lo: number, hi: number, whole: boolean) {
   }
 }
 
-function chart(t: Tracker, vals: DayValue[], k: Look): string {
+function chart(t: Tracker, vals: DayValue[], k: Look, trend: { date: string; value: number }[] = []): string {
   const at = new Map(vals.map(v => [v.date, v])),
     W = k.width,
     n = k.dates.length,
@@ -66,7 +88,7 @@ function chart(t: Tracker, vals: DayValue[], k: Look): string {
           '"/>'
     })
   } else {
-    const nums = vals.map(v => v.value),
+    const nums = vals.concat(trend as DayValue[]).map(v => v.value),
       { from, to, ticks } = scale(
         t.type === 'count' ? 0 : Math.min(...nums) - (nums.length > 1 ? 0 : 1),
         Math.max(...nums) + (t.type === 'count' || nums.length > 1 ? 0 : 1),
@@ -105,15 +127,34 @@ function chart(t: Tracker, vals: DayValue[], k: Look): string {
           (H - p.y) +
           '"/>'
     } else {
-      if (pts.length > 1)
-        g +=
-          '<polyline class="trLine" points="' +
-          pts.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ') +
+      const ix = new Map(k.dates.map((d, i) => [d, i])),
+        line = (cls: string, l: { date: string; value: number }[]) =>
+          '<polyline class="' +
+          cls +
+          '" points="' +
+          l.map(p => mid(ix.get(p.date)!).toFixed(1) + ',' + y(p.value).toFixed(1)).join(' ') +
+          '"/>',
+        dot = (v: DayValue, r: number) =>
+          '<rect class="mk trDot" x="' +
+          (mid(ix.get(v.date)!) - r) +
+          '" y="' +
+          (y(v.value) - r) +
+          '" width="' +
+          r * 2 +
+          '" height="' +
+          r * 2 +
           '"/>'
-      const s = pts.length > 60 ? 0 : 8
-      const shown = s ? pts : pts.slice(-1)
-      for (const p of shown)
-        g += '<rect class="mk trDot" x="' + (p.x - 4) + '" y="' + (p.y - 4) + '" width="8" height="8"/>'
+      // a day with nothing is a hole in the line: only days in a row are joined
+      const runs = runsOf(vals)
+      if (trend.length > 2) g += line('trTrend', trend)
+      for (const r of runs) if (r.length > 1) g += line('trLine', r)
+      const few = vals.length <= 60 && bw >= 8
+      if (few) for (const v of vals) g += dot(v, 4)
+      else {
+        // a value on its own would be no line at all
+        for (const r of runs) if (r.length === 1) g += dot(r[0], bw < 2 ? 1 : 2)
+        g += dot(vals.at(-1)!, 4)
+      }
     }
   }
   k.dates.forEach((d, i) => {
@@ -161,7 +202,7 @@ function chart(t: Tracker, vals: DayValue[], k: Look): string {
 }
 
 /** What the days on show come to, in one line. */
-function sums(t: Tracker, vals: DayValue[], days: number): [string, string][] {
+function sums(t: Tracker, vals: DayValue[], days: number, week: number | null = null): [string, string][] {
   const last = vals.at(-1)!,
     total = vals.reduce((a, v) => a + v.value, 0)
   if (t.type === 'yes') return [[tx('days with a yes'), total + ' / ' + days]]
@@ -170,27 +211,104 @@ function sums(t: Tracker, vals: DayValue[], days: number): [string, string][] {
       [tx('in all'), valueWords(t, tidyNumber(total))],
       [tx('a day, on days with any'), String(tidyNumber(total / vals.length))],
     ]
-  const diff = tidyNumber(last.value - vals[0].value)
+  const diff = tidyNumber(last.value - vals[0].value),
+    signed = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '±') + valueWords(t, Math.abs(v))
   return [
     [tx('latest'), valueWords(t, last.value)],
-    ...(vals.length > 1
-      ? ([
-          [
-            tx('since the first here'),
-            (diff > 0 ? '+' : diff < 0 ? '−' : '±') + valueWords(t, Math.abs(diff)),
-          ],
-        ] as [string, string][])
-      : []),
+    ...(vals.length > 1 ? ([[tx('change in this time'), signed(diff)]] as [string, string][]) : []),
+    ...(week === null ? [] : ([[tx('trend'), tx('{v} a week', { v: signed(week) })]] as [string, string][])),
   ]
+}
+
+const daysTo = (today: string, n: number) => Array.from({ length: n }, (_, i) => shiftDate(today, i + 1 - n))
+const between = (vals: DayValue[], dates: string[]) =>
+  vals.filter(v => v.date >= dates[0] && v.date <= dates.at(-1)!)
+const listOf = (t: Tracker, vals: DayValue[], k: Look) =>
+  '<details class="trList"><summary>' +
+  esc(tx('Show the days')) +
+  '</summary><ul>' +
+  vals
+    .slice(-200)
+    .reverse()
+    .map(v => '<li><b>' + esc(k.long(v.date)) + '</b><span>' + esc(valueWords(t, v.value)) + '</span></li>')
+    .join('') +
+  '</ul></details>'
+const sumHTML = (l: [string, string][]) =>
+  '<p class="trSum">' +
+  l.map(([a, b]) => '<span>' + esc(a) + ' <b>' + esc(b) + '</b></span>').join('') +
+  '</p>'
+
+/** A number: its line with its gaps, the trend through it, and its own time to look at. */
+function numberCard(t: Tracker, all: DayValue[], k: Look): string {
+  const today = k.dates.at(-1)!
+  if (!all.length)
+    return (
+      '<p class="hint">' +
+      esc(tx('Nothing logged yet.')) +
+      '</p><div class="trActs"><button type="button" class="p" data-first="' +
+      esc(t.id) +
+      '">' +
+      esc(tx('Log the first one')) +
+      '</button>' +
+      (t.id === 'weight'
+        ? '<button type="button" id="wtIn">' +
+          esc(tx('Import from a file')) +
+          '</button><input type="file" id="wtFi" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden></div>' +
+          '<p class="hint">' +
+          esc(tx('A list with a date and a weight on each line. It is read on this device only.')) +
+          '</p><div id="wtOut" aria-live="polite"></div>'
+        : '</div>')
+    )
+  const n = span.get(t.id) ?? 30,
+    first = Math.round((Date.parse(today) - Date.parse(all[0].date)) / 864e5) + 1,
+    dates = daysTo(today, n || Math.min(7300, Math.max(7, first))),
+    vals = between(all, dates),
+    trend = trendOf(all).filter(v => v.date >= dates[0] && v.date <= today)
+  return (
+    '<div class="chips trSpan" role="group" aria-label="' +
+    esc(tx('Time')) +
+    '">' +
+    SPANS.map(
+      ([l, d]) =>
+        '<button type="button" data-span="' +
+        esc(t.id) +
+        '" data-n="' +
+        d +
+        '" aria-pressed="' +
+        (d === n) +
+        '">' +
+        esc(tx(l)) +
+        '</button>',
+    ).join('') +
+    '</div>' +
+    (vals.length
+      ? sumHTML(sums(t, vals, dates.length, perWeek(trend))) +
+        chart(t, vals, { ...k, dates }, trend) +
+        (trend.length > 2
+          ? '<p class="trKey"><span class="kDay">' +
+            esc(tx('each day')) +
+            '</span><span class="kTrend">' +
+            esc(tx('trend')) +
+            '</span></p>'
+          : '') +
+        listOf(t, vals, k)
+      : sumHTML([[tx('latest'), valueWords(t, all.at(-1)!.value) + ' · ' + k.long(all.at(-1)!.date)]]) +
+        '<p class="hint">' +
+        esc(tx('Nothing logged in these days.')) +
+        '</p>')
+  )
 }
 
 export function trackerCharts(events: DayEvent[], days: Day[], k: Look): string {
   const used = new Set(events.map(trackerIdOf)),
     show = trackers().filter(t => t.on || used.has(t.id))
-  // switched off with nothing logged: not here. Coffee has its count below already, so only when it is on
+  // switched off with nothing logged: not here. What the app counts itself has its count below already, so only when on
   const cards = show.flatMap(t => {
     if (t.counter && !t.on) return []
-    const vals = byDay(t, events, days).filter(v => v.date >= k.dates[0] && v.date <= k.dates.at(-1)!)
+    const all = byDay(t, events, days),
+      vals = between(all, k.dates)
+    // all it had was taken back
+    if (!t.on && !all.length) return []
     return [
       '<section class="trCard" aria-label="' +
         esc(tx(t.name)) +
@@ -198,40 +316,66 @@ export function trackerCharts(events: DayEvent[], days: Day[], k: Look): string 
         (t.icon ? '<span aria-hidden="true">' + esc(t.icon) + '</span> ' : '') +
         esc(tx(t.name)) +
         '</h3>' +
-        (vals.length
-          ? '<p class="trSum">' +
-            sums(t, vals, k.dates.length)
-              .map(([l, v]) => '<span>' + esc(l) + ' <b>' + esc(v) + '</b></span>')
-              .join('') +
-            '</p>' +
-            chart(t, vals, k) +
-            '<details class="trList"><summary>' +
-            esc(tx('Show the days')) +
-            '</summary><ul>' +
-            vals
-              .slice(-200)
-              .reverse()
-              .map(
-                v =>
-                  '<li><b>' +
-                  esc(k.long(v.date)) +
-                  '</b><span>' +
-                  esc(valueWords(t, v.value)) +
-                  '</span></li>',
-              )
-              .join('') +
-            '</ul></details>'
-          : '<p class="hint">' + esc(tx('Nothing logged in these days.')) + '</p>') +
+        (t.type === 'number'
+          ? numberCard(t, all, k)
+          : vals.length
+            ? sumHTML(sums(t, vals, k.dates.length)) + chart(t, vals, k) + listOf(t, vals, k)
+            : '<p class="hint">' + esc(tx('Nothing logged in these days.')) + '</p>') +
         '</section>',
     ]
   })
-  return cards.length
-    ? '<section class="stTr" aria-label="' +
-        esc(tx('Trackers')) +
-        '"><div class="stSub">' +
-        esc(tx('Trackers')) +
-        '</div>' +
-        cards.join('') +
-        '</section>'
-    : ''
+  return (
+    '<section class="stTr" aria-label="' +
+    esc(tx('Trackers')) +
+    '"><div class="stSub">' +
+    esc(tx('Trackers')) +
+    '</div>' +
+    (cards.length
+      ? cards.join('')
+      : '<section class="trCard trNone"><h3>' +
+        esc(tx('Add a tracker')) +
+        '</h3><p class="hint">' +
+        esc(tx('Log one and its chart stands here.')) +
+        '</p>' +
+        trackerTiles() +
+        '</section>') +
+    '<button type="button" class="trMore" id="trMore">+ ' +
+    esc(tx(trackersOn().length ? 'Add or change trackers' : 'All trackers')) +
+    '</button></section>'
+  )
+}
+export function bindTrackerCharts(root: HTMLElement, redraw: () => void) {
+  bindTrackerTiles(root, undefined, redraw)
+  root.querySelectorAll<HTMLElement>('[data-span]').forEach(b => {
+    b.onclick = () => {
+      span.set(b.dataset.span!, +b.dataset.n!)
+      redraw()
+      root
+        .querySelector<HTMLElement>(
+          '[data-span="' + CSS.escape(b.dataset.span!) + '"][data-n="' + b.dataset.n + '"]',
+        )
+        ?.focus({ preventScroll: true })
+    }
+  })
+  root.querySelectorAll<HTMLElement>('[data-first]').forEach(b => {
+    b.onclick = () => {
+      const t = trackers().find(x => x.id === b.dataset.first)
+      if (t) logTracker(t, redraw)
+    }
+  })
+  const more = root.querySelector<HTMLElement>('#trMore')
+  if (more)
+    more.onclick = () =>
+      openLibrary('track', () => {
+        closeSheet()
+        redraw()
+      })
+  const file = root.querySelector<HTMLInputElement>('#wtFi')
+  if (file) {
+    root.querySelector<HTMLElement>('#wtIn')!.onclick = () => file.click()
+    bindWeightFile(file, root.querySelector<HTMLElement>('#wtOut')!, () => {
+      span.set('weight', 0)
+      redraw()
+    })
+  }
 }

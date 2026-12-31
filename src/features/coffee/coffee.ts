@@ -7,7 +7,7 @@ import { coffeeCsv } from '../../core/csv'
 import { eventsNow } from '../../core/events'
 import { D, DATE } from '../../core/plan'
 import { S } from '../../core/state'
-import { listDays, save, saveSet } from '../../core/store'
+import { changeToday, listDays, save, saveSet } from '../../core/store'
 import { eur } from '../../core/time'
 import { $, esc } from '../../core/util'
 import { renderCounters } from '../counters/counters'
@@ -23,9 +23,11 @@ export function dropCup(at: number) {
   if (synced) render()
 }
 export function logCup(c: Cup) {
-  D().coffee.push(c)
-  const synced = syncCoffeeLeaf(D(), true)
-  save()
+  let synced = false
+  changeToday(d => {
+    d.coffee.push(c)
+    synced = syncCoffeeLeaf(d, true)
+  })
   if (synced) render()
   renderCounters(true)
   const btn = document.querySelector<HTMLElement>('.cnt[data-id=coffee] .cntP')

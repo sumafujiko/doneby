@@ -315,6 +315,18 @@ export function save(quiet = false) {
     })
 }
 
+/** Write something down on today, whatever day is on screen. */
+export function changeToday(fn: (d: Day) => void) {
+  if (viewDate() === LIVE_DATE) {
+    fn(D())
+    return save()
+  }
+  const d = liveDay()
+  fn(d)
+  recordDay(loadDay(LIVE_DATE), d)
+  S.days.set(LIVE_DATE, writeDay(LIVE_DATE, d))
+}
+
 // ---- Edit's copy of today ----
 /** Do something to the real today although Edit is open: what a timer, a notification or the end bar does. */
 export function asLive<T>(fn: () => T): T {

@@ -21,6 +21,7 @@ import {
 } from '../../core/trackers'
 import type { Tracker } from '../../core/types'
 import { $, esc } from '../../core/util'
+import { openCounter } from '../counters/counters'
 import { openShare } from '../library/library'
 import { shortDay, tx } from '../settings/lang'
 import { box, chipRow, openSheet } from '../sheets/sheet'
@@ -47,7 +48,9 @@ export function openTracker(t: Tracker | undefined, back: () => void) {
     (t?.counter
       ? '<p class="hint">' +
         esc(tx('Every coffee the app counts: from Log, from a task, or on a walk. Never twice.')) +
-        '</p>'
+        '</p><div class="opts"><button type="button" id="trCo">' +
+        esc(tx('Change what counts')) +
+        '</button></div>'
       : '') +
     '<form id="trF" class="lbForm">' +
     (mine
@@ -192,20 +195,25 @@ export function openTracker(t: Tracker | undefined, back: () => void) {
   })
   on('trIn', () => $('trFi').click())
   const file = document.getElementById('trFi') as HTMLInputElement | null
-  if (file)
-    file.onchange = async () => {
-      const f = file.files?.[0]
-      file.value = ''
-      if (!f || f.size > 5e6) return f && showNote(tx('This file is too big.'))
-      const have = new Set(entriesOf(t!).map(e => e.date))
-      showImport(readWeights(await f.text(), have, LIVE_DATE))
-    }
+  if (file) bindWeightFile(file, $('trOut'), () => openTracker(trackerOf('weight'), back))
+  on('trCo', () => openCounter('coffee', () => openTracker(t, back)))
+}
+
+/** A list of weights from another app: read on this device, shown first, and only then kept. */
+export function bindWeightFile(file: HTMLInputElement, out: HTMLElement, done: () => void) {
+  file.onchange = async () => {
+    const f = file.files?.[0]
+    file.value = ''
+    if (!f || f.size > 5e6) return f && showNote(tx('This file is too big.'))
+    const have = new Set(entriesOf(trackerOf('weight')!).map(e => e.date))
+    showImport(readWeights(await f.text(), have, LIVE_DATE))
+  }
   /** What is in the file, before anything is saved. */
   function showImport(r: Imported) {
     const say = (d: string) => shortDay(parseLocalDate(d)) + ' ' + d.slice(0, 4),
       a = r.rows[0],
       z = r.rows.at(-1)
-    $('trOut').innerHTML =
+    out.innerHTML =
       '<div class="trImp">' +
       (r.rows.length
         ? '<p><b>' +
@@ -231,13 +239,20 @@ export function openTracker(t: Tracker | undefined, back: () => void) {
           '</button></div>'
         : '') +
       '</div>'
-    $('trOut').scrollIntoView({ block: 'nearest' })
-    pick('imU', v => (r.unit = v as 'kg' | 'lb'))
-    on('imOk', () => {
-      addWeights(r)
-      S.pendingRender = true
-      showNote(tx('{n} weights added.', { n: r.rows.length }))
-      openTracker(trackerOf('weight'), back)
+    out.scrollIntoView({ block: 'nearest' })
+    out.querySelectorAll<HTMLElement>('#imU button').forEach((b, _, all) => {
+      b.onclick = () => {
+        all.forEach(o => o.setAttribute('aria-pressed', String(o === b)))
+        r.unit = b.dataset.v as 'kg' | 'lb'
+      }
     })
+    const ok = out.querySelector<HTMLElement>('#imOk')
+    if (ok)
+      ok.onclick = () => {
+        addWeights(r)
+        S.pendingRender = true
+        showNote(tx('{n} weights added.', { n: r.rows.length }))
+        done()
+      }
   }
 }

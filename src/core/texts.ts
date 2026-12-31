@@ -2685,7 +2685,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Espresso: ['エスプレッソ', 'Espresso'],
   Mocha: ['モカ', 'Mokka'],
   'counted today': ['今日のカウント', 'heute gezählt'],
-  'Things I count': ['数えているもの', 'Was ich zähle'],
   'coffee, water and your own, wherever you mention them': [
     'コーヒー、水、自分で決めたもの。どこに書いても数えます',
     'Kaffee, Wasser und Eigenes, egal wo du es erwähnst',

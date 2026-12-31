@@ -17,6 +17,7 @@ import { render } from '../render'
 import { shortDay, tx } from '../settings/lang'
 import { closeSheet } from '../sheets/sheet'
 import { showUndoToast } from '../spine/rowfx'
+import { bindTrackerTiles, trackerLabel, trackerTiles } from '../trackers/logIt'
 
 /** opened or closed by hand; else open while the day is empty */
 let open: boolean | null = null,
@@ -127,6 +128,15 @@ export function renderShelf() {
                 '</div></div>',
             )
             .join('') +
+          (S.drafting
+            ? ''
+            : '<div class="shRow" role="group" aria-label="' +
+              esc(trackerLabel()) +
+              '"><span class="shLab">' +
+              esc(trackerLabel()) +
+              '</span>' +
+              trackerTiles() +
+              '</div>') +
           '<button type="button" class="shLib" id="shLib">' +
           esc(tx('Library')) +
           ' →</button></div>'
@@ -166,6 +176,7 @@ function bind(host: HTMLElement) {
   }
   const lib = document.getElementById('shLib')
   if (lib) lib.onclick = () => openLibrary('mine', closeSheet)
+  bindTrackerTiles(host, undefined, renderShelf)
   const all = rows.flatMap(r => r.things)
   host.querySelectorAll<HTMLElement>('[data-sh]').forEach(b => {
     const x = all.find(y => y.id === b.dataset.sh)

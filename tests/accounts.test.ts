@@ -168,3 +168,23 @@ test('a browser that can’t keep the two apart lets nobody in', async () => {
   assert.equal(ownerHere(B), 'ann')
   assert.deepEqual(names(B.get('dp-' + D)), ['Ann reads'])
 })
+
+test('one account’s weights, also imported ones, never show in another', async () => {
+  const T = await load<typeof import('../src/core/trackers')>('../src/core/trackers.ts')
+  const mine = () => T.entriesOf(T.trackerOf('weight')!).map(e => e.value)
+  await signIn('ann')
+  T.log(T.trackerOf('weight')!, 61.5, D)
+  T.addWeights(T.readWeights('date,kg\n2026-12-01,62.5\n2026-12-02,62.4', new Set(), D))
+  assert.deepEqual(mine(), [62.5, 62.4, 61.5])
+  assert.equal((await syncOnce('ann', device(), cloud)).ok, true)
+
+  await signIn('ben')
+  assert.deepEqual(mine(), [])
+  T.log(T.trackerOf('weight')!, 80, D)
+  assert.equal((await syncOnce('ben', device(), cloud)).ok, true)
+  const cloudOf = (uid: string) => [...cloud.users.get(uid)!.events.values()].map(d => d.json).join()
+  assert.ok(!cloudOf('ben').includes('62.5') && !cloudOf('ann').includes(':80'))
+
+  await signIn('ann')
+  assert.deepEqual(mine(), [62.5, 62.4, 61.5])
+})

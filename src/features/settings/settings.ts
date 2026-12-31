@@ -23,7 +23,7 @@ import { PX_CHECK } from '../../fx/icons'
 import { tileArt } from '../../fx/tileArt'
 import { slideIn } from '../../fx/slide'
 import { SOUND_PACKS, activeSoundPack, playTaskDoneSound } from '../../fx/sound'
-import { detailText, openCounters } from '../counters/counters'
+import { detailText } from '../counters/counters'
 import { mountData, unmountData } from '../data/data'
 import { copyPlanningPrompt, copyTodayForAI, openImport } from '../io/io'
 import { addInside } from '../levels'
@@ -376,14 +376,9 @@ function plansHTML(d: Day) {
           tx('Saved plans and groups'),
           tx('days and bundles of tasks to use again'),
         ),
-        tileInfo('mLib', 'saved', tx('Library'), tx('activities, bundles and trackers: use, make, share')),
+        tileInfo('mLib', 'saved', tx('Library'), tx('activities and bundles: use, make, share')),
         tileInfo('mMods', 'acts', tx('My activities'), tx('length, sets, size, details to track, links')),
-        tileInfo(
-          'mCount',
-          'coffee',
-          tx('Things I count'),
-          tx('coffee, water and your own, wherever you mention them'),
-        ),
+        tileInfo('mCount', 'coffee', tx('Trackers'), tx('weight, coffee, drinks and your own')),
         tileInfo('mSave', 'usual', tx('Save today as my usual day'), tx('one tap away on an empty day')),
       ),
     ) +
@@ -620,7 +615,7 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
     const mLib = byId(root, 'mLib')
     if (mLib) mLib.onclick = () => openLibrary()
     const mCount = byId(root, 'mCount')
-    if (mCount) mCount.onclick = () => openCounters()
+    if (mCount) mCount.onclick = () => openLibrary('track')
     const mPlans = byId(root, 'mPlans')
     if (mPlans) mPlans.onclick = () => openPlans()
     return

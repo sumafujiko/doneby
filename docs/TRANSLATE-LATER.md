@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**74 texts, 0 labels, 1 patch notes.**
+**96 texts, 0 labels, 1 patch notes.**
 
 ## built-in names
 
@@ -37,6 +37,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Ticks, times and what you logged go too, on all your devices. Other days stay.`
 - `It happens at once. You can undo it for a few seconds.`
 - `Clear day`
+
+## src/features/counters/counters.ts
+
+- `Show it behind Log`
 
 ## src/features/data/data.ts
 
@@ -86,6 +90,17 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Another time`
 - `Other length`
 
+## src/features/library/library.ts
+
+- `Values beside your plan, such as your weight or a habit. The ones that are on wait behind Log in Play.`
+- `counts when you mention it, or from Log`
+- `Counts when I mention it`
+- `Your own`
+
+## src/features/modules/modules.ts
+
+- `weight, coffee, drinks and your own`
+
 ## src/features/onboarding/landing.ts
 
 - `Example day: tap a task to finish it`
@@ -100,6 +115,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `Clear today`
 - `the plan, or the whole day`
+- `activities and bundles: use, make, share`
 
 ## src/features/settings/whatsNew.ts
 
@@ -129,6 +145,27 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `Compares once there are {n} days with it and {n} without.`
 - `A pattern in your days, not a cause.`
+
+## src/features/trackers/charts.ts
+
+- `change in this time`
+- `trend`
+- `{v} a week`
+- `Nothing logged yet.`
+- `Log the first one`
+- `Import from a file`
+- `A list with a date and a weight on each line. It is read on this device only.`
+- `Time`
+- `each day`
+- `Add a tracker`
+- `Log one and its chart stands here.`
+- `Add or change trackers`
+- `All trackers`
+
+## src/features/trackers/logIt.ts
+
+- `{name} today`
+- `Trackers · logged for today`
 
 ## Patch notes (changes/)
 
