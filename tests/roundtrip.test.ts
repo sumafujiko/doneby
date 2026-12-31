@@ -243,7 +243,8 @@ test('importing a day over itself changes nothing', () => {
 test('the preview of an exported day is exactly that day, with nothing made up', () => {
   const d = fullDay()
   delete byName(d, 'Reading').startAt
-  const p = X.previewImport(through(X.dayFile(d)), { target: T, mode: 'update' })
+  // at midday: late in the evening the rest no longer fits before 00:30, and the order changes on purpose
+  const p = X.previewImport(through(X.dayFile(d)), { target: T, mode: 'update' }, at('12:00'))
   assert.deepEqual(p.day, d)
 })
 
