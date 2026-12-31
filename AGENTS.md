@@ -75,4 +75,5 @@ Node is installed on Windows (`C:\Program Files\nodejs`). Run `npm run dev` for 
 - Rows are rendered with keyed reconciliation (`renderList` + `rowCache`). Don't replace it with innerHTML rebuilds, because that causes a visible "refresh" flash the owner hates.
 - Any action in a sheet (modal) that changes the day must set `pendingRender=true` before `closeSheet()`.
 - The app has its **own** motion setting (smooth or reduced) and deliberately **ignores the OS reduced-motion setting**. The owner's PC has OS reduced motion turned on, and following it killed every animation. Don't "fix" this.
+- Every round adds a `changes/` file (see `changes/README.md`) so **Settings → What's new** stays current in English, Japanese, and German.
 - Commit messages should be short and in plain English.

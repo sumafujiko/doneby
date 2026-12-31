@@ -60,8 +60,10 @@ import { trophiesHTML } from '../trophies/trophies'
 import { currentXP, isUnlockAll, setUnlockAll } from '../xp/xp'
 import { curLang, t, tx } from './lang'
 import { applyTheme } from './theme'
+import { helpHTML, type HelpTarget } from './help'
+import { hasUnreadChanges, markChangesRead, syncSettingsUnreadDot, whatsNewHTML } from './whatsNew'
 
-export type SetSection = 'account' | 'look' | 'day' | 'plans' | 'data'
+export type SetSection = 'account' | 'look' | 'day' | 'plans' | 'data' | 'news' | 'help'
 
 const SECTIONS: readonly [SetSection, string][] = [
   ['account', 'Account & sync'],
@@ -69,6 +71,8 @@ const SECTIONS: readonly [SetSection, string][] = [
   ['day', 'Day'],
   ['plans', 'Plans & AI'],
   ['data', 'My data'],
+  ['news', 'What’s new'],
+  ['help', 'Help'],
 ]
 
 const SET_L: Record<string, [string, string]> = {
@@ -448,6 +452,8 @@ function sectionBodyHTML(sec: SetSection, d: Day): string {
   if (sec === 'look') return lookHTML()
   if (sec === 'day') return dayHTML()
   if (sec === 'plans') return plansHTML(d)
+  if (sec === 'news') return whatsNewHTML()
+  if (sec === 'help') return helpHTML()
   return dataSectionHTML()
 }
 
@@ -465,7 +471,14 @@ function sectionHint(sec: SetSection): string {
 
 /** A way into a section: the same in the rail of a wide screen and in the list of a phone. */
 const secTile = (id: SetSection, label: string, attrs: string) =>
-  tile('', id, tx(label), sectionHint(id), 'setSec', ' data-sec="' + id + '"' + attrs)
+  tile(
+    '',
+    id,
+    tx(label),
+    sectionHint(id),
+    'setSec' + (id === 'news' && hasUnreadChanges() ? ' hasUnread' : ''),
+    ' data-sec="' + id + '"' + attrs,
+  )
 
 function animatePane(pane: HTMLElement | null, dir: -1 | 0 | 1) {
   slideIn(pane, dir)
@@ -678,6 +691,28 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
     const mStarter = byId(root, 'mStarter')
     if (mStarter)
       armClick(mStarter, tx('Tap again: this replaces today'), () => replaceToday(fromTpl(STARTER)))
+    return
+  }
+
+  if (sec === 'news') {
+    if (hasUnreadChanges()) {
+      markChangesRead()
+      el?.querySelectorAll('[data-sec="news"]').forEach(n => n.classList.remove('hasUnread'))
+    }
+    return
+  }
+
+  if (sec === 'help') {
+    root.querySelectorAll<HTMLButtonElement>('[data-go]').forEach(btn => {
+      btn.onclick = () => {
+        const tgt = btn.dataset.go as HelpTarget
+        if (tgt === 'tour') return openOnboarding({ replay: true })
+        if (tgt === 'edit') return setScreen('edit')
+        if (tgt === 'play') return setScreen('play')
+        if (tgt === 'history') return setScreen('inventory')
+        openSettings(undefined, tgt)
+      }
+    })
   }
 }
 
@@ -832,6 +867,7 @@ export function showSettings() {
   }
   const wasHidden = el.hidden
   el.hidden = false
+  syncSettingsUnreadDot()
   if (wasHidden || !el.innerHTML) draw()
 }
 

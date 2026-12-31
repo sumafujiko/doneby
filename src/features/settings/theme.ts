@@ -7,6 +7,7 @@ import { isAccentUnlocked } from '../../core/xp'
 import { paintAccountFace } from '../account/account'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import { applyLang } from './lang'
+import { syncSettingsUnreadDot } from './whatsNew'
 import { isBlack, paintBackdrop } from '../themes/backdrop'
 import { syncSides } from '../spine/dom'
 
@@ -52,5 +53,6 @@ export function applyTheme() {
   syncSides()
   applyLang()
   paintAccountFace()
+  syncSettingsUnreadDot()
   window.dispatchEvent(new Event('themechange'))
 }

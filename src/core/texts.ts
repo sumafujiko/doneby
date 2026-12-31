@@ -3032,6 +3032,70 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Sync issue': ['同期エラー', 'Sync-Problem'],
   Offline: ['オフライン', 'Offline'],
   'Syncing…': ['同期中…', 'Synchronisiere…'],
+  // Settings -> What's new & Help
+  'What’s new': ['新着情報', 'Was ist neu'],
+  Help: ['ヘルプ', 'Hilfe'],
+  'No updates yet.': ['まだ更新情報はありません。', 'Noch keine Neuigkeiten.'],
+  New: ['新機能', 'Neu'],
+  Better: ['改善', 'Besser'],
+  Fixed: ['修正', 'Behoben'],
+  'How do I change my plan?': ['予定を変えるには？', 'Wie ändere ich meinen Plan?'],
+  'Open Edit to drag, resize, add, or remove tasks on a draft of today, then press Review and save. While playing, tap the sparkle icon under the timer to update your day with an AI.':
+    [
+      '「編集」で今日の下書き上のタスクをドラッグ・サイズ変更・追加・削除し、「確認して保存」を押します。実行中はタイマー下の星アイコンからAIに予定変更を頼めます。',
+      'Öffne „Bearbeiten“, um Aufgaben im Entwurf für heute zu ziehen, anzupassen, hinzuzufügen oder zu entfernen, und tippe dann auf „Prüfen und speichern“. Im Play-Modus öffnet das Funken-Symbol unter dem Timer die KI-Anpassung.',
+    ],
+  'Open Edit': ['編集を開く', 'Bearbeiten öffnen'],
+  'Is my data private?': ['データは安全・非公開ですか？', 'Sind meine Daten privat?'],
+  'Yes. Everything starts on this device only. If you sign in with Google, your days stay private to your own account, and you can export or erase them whenever you like.':
+    [
+      'はい。最初はすべてこの端末だけに保存されます。Googleでサインインしてもデータはあなた専用で非公開のまま、いつでも書き出しや消去ができます。',
+      'Ja. Alles beginnt nur auf diesem Gerät. Wenn du dich mit Google anmeldest, bleiben deine Tage privat in deinem Konto, und du kannst sie jederzeit exportieren oder löschen.',
+    ],
+  'What do the colours mean?': ['色にはどんな意味がありますか？', 'Was bedeuten die Farben?'],
+  'Colours show priority, not length: Gold is your main thing, Purple is important, Blue is a must-do, and Grey is optional or free time. Only non-grey tasks move your done-by time.':
+    [
+      '色は長さではなく優先度を表します。金は今日のメイン、紫は大事、青はやるべきこと、灰は自由・任意です。完了予定時刻を動かすのは灰色以外のタスクだけです。',
+      'Farben zeigen Priorität, nicht Dauer: Gold ist das Wichtigste, Lila ist wichtig, Blau ist ein Muss, Grau ist freiwillig oder Freizeit. Nur nicht-graue Aufgaben verschieben deine Fertig-Zeit.',
+    ],
+  'Open Look': ['見た目を開く', 'Aussehen öffnen'],
+  'How does the done-by time work?': [
+    '完了予定時刻はどう計算されますか？',
+    'Wie funktioniert die Fertig-Zeit?',
+  ],
+  'The big clock at the top adds up your unfinished must-do tasks from now (including breaks and rests) so you always know when your real work ends.':
+    [
+      '上部の大きな時刻は、今この瞬間から未完了の必須タスク（休憩・インターバル含む）を足し上げた時刻です。本来の作業がいつ終わるか一目で分かります。',
+      'Die große Uhr oben zählt deine offenen Pflichtaufgaben ab jetzt zusammen (mit Pausen und Erholungen), damit du immer weißt, wann deine eigentliche Arbeit endet.',
+    ],
+  'Open Play': ['実行を開く', 'Play öffnen'],
+  'How do I set wake-up and bedtime?': [
+    '起床・就寝時刻はどこで設定しますか？',
+    'Wie stelle ich Aufwach- und Schlafenszeit ein?',
+  ],
+  'Tap the wake-up or bedtime marker on the tree for today, or set your usual times once so every new day starts with them.':
+    [
+      '今日のツリー上にある起床や就寝の印をタップするか、「1日」で普段の時刻を設定しておくと毎日そこから始まります。',
+      'Tippe auf die Aufwach- oder Schlafenszeit im heutigen Baum oder lege unter „Tag“ deine üblichen Zeiten einmal fest.',
+    ],
+  'Open Day': ['1日を開く', 'Tag öffnen'],
+  'Where can I see past days?': ['過去の記録はどこで見られますか？', 'Wo sehe ich vergangene Tage?'],
+  'History keeps every day by week, month, or year. Tap any day to inspect its to-scale timeline alongside its Activity tree.':
+    [
+      '「記録」タブに週・月・年単位で残っています。好きな日をタップすると、実寸タイムラインとアクティビティツリーを並べて振り返れます。',
+      'Im Verlauf findest du jeden Tag nach Woche, Monat oder Jahr. Tippe auf einen Tag, um seine maßstabsgetreue Zeitleiste neben dem Aktivitätsbaum zu sehen.',
+    ],
+  'Open History': ['記録を開く', 'Verlauf öffnen'],
+  'How do I save a backup or replay the setup?': [
+    'バックアップや初回ガイドの再表示は？',
+    'Wie sichere ich ein Backup oder starte die Einführung neu?',
+  ],
+  'You can export everything as a file, inspect what is stored, or replay the first-time setup anytime without losing your day.':
+    [
+      '「自分のデータ」から全データをファイルに書き出したり保存内容を確認でき、初回ガイドも今日の記録を消さずに何度でも見直せます。',
+      'Unter „Meine Daten“ kannst du alles als Datei exportieren, gespeicherte Daten prüfen oder die erste Einrichtung jederzeit neu abspielen, ohne deinen Tag zu verlieren.',
+    ],
+  'Open My data': ['自分のデータを開く', 'Meine Daten öffnen'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */
