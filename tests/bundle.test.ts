@@ -128,7 +128,7 @@ test('walks with coffee, walks without coffee, walks with Sam', () => {
 })
 test('a coffee logged while walking is a walk with coffee', () => {
   const x = data()
-  x.days[2].coffee = [{ id: 'c', t: at('2026-05-03', 10) }] as Day['coffee']
+  x.days[2].coffee = [{ t: at('2026-05-03', 10) }] as Day['coffee']
   assert.deepEqual(
     Q.findTasks({ activity: 'walk', detail: { kind: 'thing', id: 'coffee' } }, x).hits.map(h => h.date),
     ['2026-05-03', '2026-05-01'],
@@ -165,7 +165,7 @@ test('two devices: someone added on one and a coffee on the other are both kept'
 
 test('other words for the same thing in a pasted plan', () => {
   const r = F.checkFile({ plan: { items: [{ name: 'Walk', people: ['Sam'], location: 'Park' }] } }),
-    x = r.ok ? r.file.plan!.items[0] : ({} as { with?: string[]; place?: string })
+    x = r.ok ? r.file!.plan!.items[0] : ({} as { with?: string[]; place?: string })
   assert.deepEqual(x.with, ['Sam'])
   assert.equal(x.place, 'Park')
 })
