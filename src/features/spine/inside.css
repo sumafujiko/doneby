@@ -1,5 +1,8 @@
-/* What is done during a task sits inside it: small rows tucked under the task, in the tree, the list, Play and sheets. */
+/* What is done during a task ("Coffee" and "Podcast" during "Walk", Item.parent) sits inside the outer activity's
+   leaf as small square-pixel blocks. In the list (#plo), Play panel (.nowc), and sheets (#sheet), all inside tasks
+   remain full-size touch rows. Also defines the two distinct drag drop states (.dropInside and .dropBetween). */
 @layer look {
+  /* ===== Shared base for inside tasks in list, NOW panel, and task sheets ===== */
   .kids {
     display: grid;
     gap: 2px;
@@ -58,10 +61,9 @@
   }
   .kid.ok .kidN {
     color: var(--confirm);
-    text-decoration: line-through;
   }
-  #list > .row > .subs > .kids > .kid {
-    margin: 0;
+  .kid.ok .kidN > span:not([aria-hidden]) {
+    text-decoration: line-through;
   }
   #plo li > .kids {
     grid-column: 1 / -1;
@@ -76,13 +78,464 @@
     min-height: 44px;
     margin-left: 0;
   }
+
+  /* ===== Spine tree bundles: outer activity is the frame; inside tasks sit inside it as square-pixel blocks ===== */
+  #list > .row:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it {
+    border-bottom: 1px dashed color-mix(in srgb, var(--line) 75%, transparent);
+  }
+  /* Keep top corner brackets on the outer frame, remove bottom brackets at the inner seam */
+  #list > .row:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it > .crn {
+    clip-path: inset(0 0 50% 0);
+  }
+  #list > .row:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    position: relative;
+    margin-top: 0;
+    padding: 7px 8px 8px;
+    background-color: var(--leaf-bg);
+    border: 1px solid var(--leaf-md-edge);
+    border-top: 0;
+    transition:
+      border-color 0.2s,
+      padding-bottom 0.16s ease-out,
+      width 0.46s cubic-bezier(0.34, 1.45, 0.64, 1);
+  }
+  #list > .row.minor:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    border-color: var(--leaf-sm-edge);
+    border-top: 0;
+  }
+  #list > .row.big:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs,
+  #list > .row.xl:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    border-color: var(--leaf-lg-edge);
+    border-top: 0;
+  }
+  #list > .row.leis:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    background-color: color-mix(in srgb, var(--sf) 58%, transparent);
+    border-style: dashed;
+    border-top: 0;
+  }
+  /* Stem collar runs cleanly down the side of the unified outer frame */
+  #list > .row.R:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    border-left-width: 2px;
+    border-left-color: var(--stem);
+  }
+  #list > .row.L:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    border-right-width: 2px;
+    border-right-color: var(--stem);
+  }
+  :where(.solo) {
+    #list > .row.L:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+      border-right-width: 1px;
+      border-right-color: var(--leaf-md-edge);
+      border-left-width: 2px;
+      border-left-color: var(--stem);
+    }
+    #list > .row.L.minor:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+      border-right-color: var(--leaf-sm-edge);
+    }
+    #list > .row.L.big:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs,
+    #list > .row.L.xl:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+      border-right-color: var(--leaf-lg-edge);
+    }
+  }
+  /* Rarity tier border wraps the entire outer bundle frame seamlessly */
+  html.rarityOn
+    #list
+    > .row:not(.done):not(.cur):not(.dropInside):has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids)
+    > .subs,
+  #list
+    > .row.rar:not(.done):not(.cur):not(.dropInside):has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids)
+    > .subs {
+    border-color: color-mix(in srgb, var(--tier) 84%, var(--line));
+    border-top: 0;
+  }
+  html.rarityOn
+    #list
+    > .row[data-tier='anchor']:not(.done):not(.cur):not(.dropInside):has(
+      > .subs:not(.sets):not(.chks):not(.cnt) > .kids
+    )
+    > .subs,
+  #list
+    > .row.rar[data-tier='anchor']:not(.done):not(.cur):not(.dropInside):has(
+      > .subs:not(.sets):not(.chks):not(.cnt) > .kids
+    )
+    > .subs {
+    border-color: var(--tier);
+    border-top: 0;
+  }
+  /* Hover/focus highlights the whole outer frame together */
+  #list
+    > .row:not(.done):not(.drag):not(.cur):not(.dropInside):has(
+      > .subs:not(.sets):not(.chks):not(.cnt) > .kids
+    ):is(:has(> .it:hover), :has(> .subs:hover), :focus-within)
+    > :is(.it, .subs) {
+    border-color: color-mix(in srgb, var(--hi-col, var(--energy, var(--acc))) 85%, var(--ink));
+  }
+  #list
+    > .row:not(.done):not(.drag):not(.cur):not(.dropInside):has(
+      > .subs:not(.sets):not(.chks):not(.cnt) > .kids
+    ):is(:has(> .it:hover), :has(> .subs:hover), :focus-within)
+    > .it {
+    border-bottom-color: color-mix(in srgb, var(--line) 75%, transparent);
+  }
+  /* Current (Now) bundle: one seamless energy border around the unified frame */
+  #list > .row.cur:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it {
+    border-color: var(--energy);
+    border-bottom: 1px dashed color-mix(in srgb, var(--energy) 50%, var(--line));
+    box-shadow:
+      -1px 0 0 var(--energy),
+      1px 0 0 var(--energy),
+      0 -1px 0 var(--energy);
+  }
+  #list > .row.cur:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    border-color: var(--energy);
+    border-top: 0;
+    box-shadow:
+      -1px 0 0 var(--energy),
+      1px 0 0 var(--energy),
+      0 1px 0 var(--energy);
+  }
+  /* Finished bundle: calm confirm frame, no second row of ticks for each thing inside */
+  #list > .row.done:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it {
+    border-bottom: 1px dashed color-mix(in srgb, var(--confirm) 42%, var(--line));
+  }
+  #list > .row.done:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    background-color: color-mix(in srgb, var(--confirm) 7%, var(--leaf-bg));
+    border-color: color-mix(in srgb, var(--confirm) 68%, var(--line));
+    border-top: 0;
+  }
+  #list > .row.done > .subs > .kids > .kid > .kidK {
+    display: none;
+  }
+  #list > .row.done > .subs > .kids > .kid {
+    border-color: color-mix(in srgb, var(--confirm) 34%, var(--line));
+    border-left: 2px solid color-mix(in srgb, var(--confirm) 58%, var(--line));
+    background: color-mix(in srgb, var(--confirm) 4%, var(--bg));
+  }
+  #list > .row.done > .subs > .kids > .kid.ok .kidN,
+  #list > .row.done > .subs > .kids > .kid.ok .kidN > span:not([aria-hidden]) {
+    color: var(--mut);
+    text-decoration: none;
+  }
+  #list > .row.done > .subs > .kids > .kid .kidN {
+    padding-left: 7px;
+  }
+
+  /* Inside blocks tray on the tree: 1-2 show in full, 3+ fold into a crisp "+N" pixel chip */
+  #list > .row > .subs > .kids {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    counter-reset: moreKids 0;
+  }
+  /* If the leaf also has sets/checklist/counter above .kids, give .kids a clean small step */
+  #list > .row > .subs:is(.sets, .chks, .cnt) > .kids {
+    margin-top: 6px;
+  }
+  :where(.duo) {
+    #list > .row.L > .subs > .kids {
+      justify-content: flex-end;
+    }
+  }
+  #list > .row > .subs > .kids > .kid {
+    flex: 0 1 auto;
+    display: inline-flex;
+    align-items: stretch;
+    margin: 0;
+    min-height: 26px;
+    max-width: 100%;
+    border: 1px solid color-mix(in srgb, var(--line) 92%, var(--ink) 8%);
+    border-left: 3px solid var(--tier, var(--acc));
+    background: var(--bg);
+    color: var(--ink);
+  }
+  #list > .row > .subs > .kids > .kid.ok {
+    border-left-color: var(--confirm);
+  }
+  #list > .row > .subs > .kids > .kid > .kidK {
+    width: 24px;
+    padding: 0;
+  }
+  #list > .row > .subs > .kids > .kid > .kidK .cbox {
+    width: 12px;
+    height: 12px;
+  }
+  #list > .row > .subs > .kids > .kid > .kidK .cbox svg {
+    width: 8px;
+    height: 6px;
+  }
+  #list > .row > .subs > .kids > .kid > .kidN {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    min-width: 0;
+    font:
+      500 12px/1.2 'Space Grotesk',
+      sans-serif;
+    overflow-wrap: normal;
+  }
+  #list > .row > .subs > .kids > .kid > .kidK + .kidN {
+    padding-left: 2px;
+  }
+  #list > .row > .subs > .kids > .kid > .kidN > span[aria-hidden] {
+    flex: none;
+    font-size: 13px;
+    line-height: 1;
+  }
+  #list > .row > .subs > .kids > .kid > .kidN > span:not([aria-hidden]) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 132px;
+  }
+  /* Fold 3rd and further inside items while keeping CSS counter counting them */
+  #list > .row > .subs > .kids > .kid:nth-child(n + 3) {
+    counter-increment: moreKids 1;
+    position: absolute;
+    width: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  #list > .row > .subs > .kids:has(> .kid:nth-child(3))::after {
+    content: '+' counter(moreKids);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 26px;
+    padding: 2px 7px;
+    border: 1px dashed var(--line);
+    background: var(--sf2);
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    letter-spacing: 0.4px;
+    pointer-events: none;
+  }
+  #list > .row.done > .subs > .kids:has(> .kid:nth-child(3))::after {
+    border-color: color-mix(in srgb, var(--confirm) 35%, var(--line));
+    background: color-mix(in srgb, var(--confirm) 5%, var(--bg));
+  }
+
+  /* Compact container width (phones in two-sided tree, or narrow minor leaves): fold blocks with icons to crisp icon tiles */
+  @container (max-width: 240px) {
+    #list > .row > .subs > .kids {
+      gap: 4px;
+    }
+    #list > .row > .subs > .kids > .kid > .kidN:has(> span[aria-hidden]) {
+      padding: 3px 6px;
+      gap: 0;
+    }
+    #list > .row > .subs > .kids > .kid > .kidN:has(> span[aria-hidden]) > span:not([aria-hidden]) {
+      display: none;
+    }
+    #list > .row > .subs > .kids > .kid > .kidN:not(:has(> span[aria-hidden])) > span {
+      max-width: 78px;
+      font-size: 11px;
+    }
+  }
+
+  /* ===== Drag target 1: .dropInside — the target leaf opens a square-pixel pocket inside itself ===== */
+  #list > .row.dropInside > .node {
+    --nb: var(--energy, var(--acc));
+    --nf: color-mix(in srgb, var(--energy, var(--acc)) 30%, var(--bg));
+  }
+  #list > .row.dropInside > .node::after {
+    background: var(--energy, var(--acc));
+  }
+  /* Empty leaf (no kids yet) or direct .it.dropInside: opens downward with an inset dashed receiving pocket */
+  #list > .row.dropInside:not(:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids)) > .it,
+  #list > .row > .it.dropInside {
+    border-style: solid;
+    border-width: 2px;
+    border-color: var(--energy, var(--acc));
+    background-color: color-mix(in srgb, var(--energy, var(--acc)) 8%, var(--leaf-bg));
+    padding-bottom: 44px;
+  }
+  #list > .row.dropInside:not(:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids)) > .it::after,
+  #list > .row > .it.dropInside::after {
+    content: '+';
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    top: auto;
+    width: auto;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border: 1px dashed var(--energy, var(--acc));
+    background: color-mix(in srgb, var(--energy, var(--acc)) 10%, var(--bg));
+    color: var(--energy, var(--acc));
+    font:
+      700 16px/1 'Space Mono',
+      monospace;
+    opacity: 1;
+    pointer-events: none;
+    z-index: 2;
+  }
+  /* Leaf that already holds kids: the whole outer frame highlights and the inner pocket opens further below existing blocks */
+  #list > .row.dropInside:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .it {
+    border-style: solid;
+    border-width: 2px;
+    border-color: var(--energy, var(--acc));
+    border-bottom: 1px dashed color-mix(in srgb, var(--energy, var(--acc)) 55%, var(--line));
+    background-color: color-mix(in srgb, var(--energy, var(--acc)) 8%, var(--leaf-bg));
+  }
+  #list > .row.dropInside:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    border-style: solid;
+    border-width: 2px;
+    border-color: var(--energy, var(--acc));
+    border-top: 0;
+    background-color: color-mix(in srgb, var(--energy, var(--acc)) 8%, var(--leaf-bg));
+    padding-bottom: 44px;
+  }
+  #list > .row.dropInside:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs::after {
+    content: '+';
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border: 1px dashed var(--energy, var(--acc));
+    background: color-mix(in srgb, var(--energy, var(--acc)) 10%, var(--bg));
+    color: var(--energy, var(--acc));
+    font:
+      700 16px/1 'Space Mono',
+      monospace;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* ===== Drag target 2: .dropBetween — a clear horizontal gap in the trunk between closed leaves ===== */
+  /* Standalone gap / slot element in #list */
+  #list > .dropBetween:not(.row),
+  #list > .slot.dropBetween {
+    position: relative;
+    height: 38px;
+    min-height: 38px;
+    margin: 4px 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+  #list > .slot.dropBetween > .stub {
+    display: none;
+  }
+  #list > .dropBetween:not(.row)::before,
+  #list > .slot.dropBetween::before {
+    content: '';
+    position: absolute;
+    left: 18%;
+    right: 18%;
+    top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    background: var(--energy, var(--acc));
+    pointer-events: none;
+    z-index: 5;
+  }
+  #list > .dropBetween:not(.row)::after,
+  #list > .slot.dropBetween::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    transform: translate(-50%, -50%);
+    clip-path: none;
+    animation: none;
+    border: 2px solid var(--energy, var(--acc));
+    background: var(--bg);
+    box-shadow: inset 0 0 0 2px var(--bg);
+    pointer-events: none;
+    z-index: 6;
+  }
+  /* Applied directly to a .row: opens a gap in the trunk above (or below with .after) while keeping the leaf closed */
+  #list > .row.dropBetween {
+    margin-top: 38px;
+    transition:
+      margin-top 0.14s ease-out,
+      margin-bottom 0.14s ease-out;
+  }
+  #list > .row.dropBetween.after {
+    margin-top: 0;
+    margin-bottom: 38px;
+  }
+  #list > .row.dropBetween::before {
+    content: '';
+    position: absolute;
+    left: 18%;
+    right: 18%;
+    top: -20px;
+    height: 2px;
+    background: var(--energy, var(--acc));
+    pointer-events: none;
+    z-index: 5;
+  }
+  #list > .row.dropBetween::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -19px;
+    width: 12px;
+    height: 12px;
+    transform: translate(-50%, -50%);
+    border: 2px solid var(--energy, var(--acc));
+    background: var(--bg);
+    pointer-events: none;
+    z-index: 6;
+  }
+  #list > .row.dropBetween.after::before {
+    top: auto;
+    bottom: -20px;
+  }
+  #list > .row.dropBetween.after::after {
+    top: auto;
+    bottom: -19px;
+    transform: translate(-50%, 50%);
+  }
+  :where(.solo) {
+    #list > .dropBetween:not(.row)::before,
+    #list > .slot.dropBetween::before,
+    #list > .row.dropBetween::before {
+      left: 15px;
+      right: 12px;
+    }
+    #list > .dropBetween:not(.row)::after,
+    #list > .slot.dropBetween::after,
+    #list > .row.dropBetween::after {
+      left: 15px;
+    }
+  }
+  html.calm #list > .row:has(> .subs > .kids) > .subs,
+  html.calm #list > .row.dropInside > :is(.it, .subs),
+  html.calm #list > .row.dropBetween {
+    transition: none;
+  }
+
   /* a guessed importance asks for a tap until it is settled */
   #list > .row > .it > .nm > .rtag.guess {
     display: inline-block;
     border-style: dashed;
   }
 }
-/* in the day to scale a small leaf has no room for the mark: there it is in the task's sheet */
+
+/* Phone tree overrides (runs in @layer phone, after @layer look) */
 @layer phone {
   .phoneTree body.zoomFit #list > .row > .it > .nm > .rtag.guess {
     display: inline-block;
@@ -91,5 +544,53 @@
   body.zoomDay #list > .row > .it > .nm > .rtag.guess,
   body.zoomHour #list > .row:is(.slim, .short) > .it > .nm > .rtag.guess {
     display: none;
+  }
+  /* Phone Activity view: keep bundle pocket tight and icon-folded inside narrow half-screen leaves */
+  .phoneTree body.zoomFit #list > .row:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
+    padding: 5px 6px 6px;
+  }
+  .phoneTree body.zoomFit #list > .row > .subs > .kids {
+    gap: 4px;
+  }
+  .phoneTree body.zoomFit #list > .row > .subs > .kids > .kid {
+    min-height: 24px;
+  }
+  .phoneTree body.zoomFit #list > .row > .subs > .kids:has(> .kid:nth-child(3))::after {
+    min-height: 24px;
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+  .phoneTree
+    body.zoomFit
+    #list
+    > .row.dropInside:not(:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids))
+    > .it,
+  .phoneTree body.zoomFit #list > .row > .it.dropInside,
+  .phoneTree
+    body.zoomFit
+    #list
+    > .row.dropInside:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids)
+    > .subs {
+    padding-bottom: 36px;
+  }
+  .phoneTree
+    body.zoomFit
+    #list
+    > .row.dropInside:not(:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids))
+    > .it::after,
+  .phoneTree body.zoomFit #list > .row > .it.dropInside::after,
+  .phoneTree
+    body.zoomFit
+    #list
+    > .row.dropInside:has(> .subs:not(.sets):not(.chks):not(.cnt) > .kids)
+    > .subs::after {
+    height: 24px;
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+  }
+  /* Keep .dropBetween horizontal trunk bar visible even if phone-scale clears .pastWash::before */
+  .phone #list > .row.dropBetween:is(.row, .pastWash)::before {
+    content: '';
   }
 }
