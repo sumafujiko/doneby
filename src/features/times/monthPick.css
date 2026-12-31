@@ -1,0 +1,167 @@
+/* The month behind the date (monthPick.ts), in History's colours: all done is solid, partly done is filled that far up,
+   planned has an outline, today's number is on a plate of the accent, the day on screen has a ring. */
+@layer look {
+  /* ----- the date in Play: beside Focus / List, never in the way of it ----- */
+  .subBar .wrap {
+    position: relative;
+  }
+  .playDate {
+    position: absolute;
+    left: var(--pad, 16px);
+    top: 50%;
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 38px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+    transform: translateY(-50%);
+  }
+  .playDate b {
+    padding: 4px 6px 3px;
+    border-top: 3px solid var(--acc);
+  }
+  .playDate span {
+    display: none;
+  }
+  .playDate:is(:hover, :focus-visible) {
+    border-color: var(--acc);
+    color: var(--acc-ink);
+  }
+  body[data-scr='play']:not(.previewing) .playDate {
+    display: grid;
+  }
+  @media (min-width: 720px) {
+    .playDate {
+      width: auto;
+      padding: 0 12px;
+      font-size: 11px;
+    }
+    .playDate span {
+      display: inline;
+    }
+    .playDate b {
+      display: none;
+    }
+  }
+
+  /* ----- the month ----- */
+  .mpHead {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    margin-bottom: 6px;
+    text-align: center;
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+  }
+  .mpHead button {
+    height: 44px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      700 18px/1 'Space Mono',
+      monospace;
+  }
+  .mpGrid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .mpWd {
+    padding: 4px 0;
+    text-align: center;
+    font-size: 11px;
+    color: var(--mut);
+  }
+  .mpDay {
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    padding: 0;
+    border: 1px solid transparent;
+    background: none;
+    color: var(--mut);
+    font:
+      500 14px/1 'Space Mono',
+      monospace;
+  }
+  .mpDay b {
+    padding: 3px 4px;
+    font-weight: inherit;
+  }
+  .mpDay.planned {
+    border-color: color-mix(in srgb, var(--ink) 55%, var(--bg));
+    color: var(--ink);
+  }
+  .mpDay.part {
+    border-color: color-mix(in srgb, var(--ink) 55%, var(--bg));
+    background: linear-gradient(to top, var(--h2) var(--part), transparent var(--part));
+    color: var(--ink);
+  }
+  .mpDay.done {
+    border-color: var(--h4);
+    background: var(--h4);
+    color: var(--bg);
+  }
+  .mpDay.out {
+    opacity: 0.4;
+  }
+  .mpDay.today b {
+    background: var(--acc);
+    color: var(--on);
+    font-weight: 700;
+  }
+  .mpDay[aria-current] {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+  .mpDay.done[aria-current] {
+    outline-color: var(--acc);
+  }
+  .mpDay:hover,
+  .mpDay:focus-visible {
+    border-color: var(--acc);
+  }
+  .mpKey {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin: 10px 0 8px;
+    font-size: 12px;
+    color: var(--mut);
+  }
+  .mpKey span::before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border: 1px solid color-mix(in srgb, var(--ink) 55%, var(--bg));
+    vertical-align: -1px;
+  }
+  .mpKey .done::before {
+    border-color: var(--h4);
+    background: var(--h4);
+  }
+  .mpFoot {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .mpFoot button {
+    min-height: 44px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      500 13px/1 'Space Grotesk',
+      sans-serif;
+  }
+}

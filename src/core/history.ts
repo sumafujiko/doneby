@@ -154,6 +154,19 @@ export function classifyCalendarDay(date: string, today: string, d?: Day, real?:
   }
 }
 
+/** A day in the month behind the date: all done, partly done (and how far), planned, or nothing there. */
+export function dayMark(
+  date: string,
+  today: string,
+  d?: Day,
+): { kind: 'done' | 'part' | 'planned' | 'empty'; done: number; total: number; part: number } {
+  const { done, total } = dayHeat(d)
+  if (!total) return { kind: 'empty', done: 0, total: 0, part: 0 }
+  // a day to come has nothing done yet, whatever its copy says
+  if (date > today) return { kind: 'planned', done: 0, total, part: 0 }
+  return { kind: done >= total ? 'done' : done ? 'part' : 'planned', done, total, part: done / total }
+}
+
 /** True when a day counts as active for streak tracking (at least one item or rep completed). */
 export function isActiveDay(d?: Day): boolean {
   const h = dayHeat(d)

@@ -135,6 +135,15 @@ export function showInventory() {
   }
 }
 
+/** One day that is over, from anywhere. Back goes to the calendar with that day in it. */
+export function openPastDay(date: string) {
+  setScreen('inventory')
+  viewMode = 'month'
+  selectedDate = date
+  subView = 'day'
+  renderInventory()
+}
+
 export function hideInventory() {
   if (el) el.hidden = true
   subView = 'cal'

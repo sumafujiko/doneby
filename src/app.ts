@@ -61,7 +61,7 @@ import { resumeQuest } from './features/onboarding/quest'
 import { bindPreview } from './features/now/preview'
 import { bindScaleBtn, refreshSky } from './features/spine/scale'
 import { startDots } from './fx/dots'
-import { openStats } from './features/stats/stats'
+import { openMonth } from './features/times/monthPick'
 import { initColours, paintBackdrop } from './features/themes/backdrop'
 import { openCollection } from './features/themes/themes'
 import { initImportDrop, openExportDay } from './features/io/io'
@@ -85,8 +85,8 @@ onSaveStatus(t => {
 const dt = parseLocalDate(LIVE_DATE)
 const dateEl = $('date')
 dateEl.textContent = shortDay(dt)
-dateEl.title = tx('Open calendar & day history')
-dateEl.onclick = () => openStats('calendar')
+dateEl.title = tx('Pick a day')
+for (const b of [dateEl, $('playDate')]) b.onclick = () => openMonth(b)
 bindBackGesture()
 {
   const on = (el: HTMLElement, fn: () => void) => {

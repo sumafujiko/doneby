@@ -57,6 +57,7 @@
 @import '../features/usual.css';
 @import '../features/appOpen.css';
 @import '../features/times/dayStrip.css';
+@import '../features/times/monthPick.css';
 @import '../features/list/list.css';
 @import '../fx/empty.css';
 @import '../fx/companions.css';

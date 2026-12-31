@@ -29,14 +29,8 @@ simple ones, then silver and gold, and platinum for the best.
 ## First-impression round — remaining items (carried over)
 
 Steps 0–3 of this round landed cleanly on `main` (`8931466` Translations wait, `490cd11` Swiping on the phone, `4de080b`
-Honest times, `045a228` Quick check after a paste). Steps 4 (States), 7 (Clear a day), 5 (Trackers I can find) and 6 (Leaves on the tree) followed on
-31 December 2026. What is left, in the order it is built (8, 9):
-
-### 8. Where am I in the month (calendar on the date)
-
-- Tapping the date between the day arrows opens a compact month calendar styled like History: today marked, viewed day
-  marked, finished days filled, planned days outlined, month arrows, tap any day to jump there. Same in Edit, Play, and
-  List on phone and PC.
+Honest times, `045a228` Quick check after a paste). Steps 4 (States), 5 (Trackers I can find), 6 (Leaves on the tree),
+7 (Clear a day) and 8 (Where am I in the month) followed on 31 December 2026. What is left:
 
 ### 9. Deep focus
 

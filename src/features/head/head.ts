@@ -166,18 +166,26 @@ function renderDatePill() {
     vd = viewDate(),
     short = shortDate(vd),
     past = isViewingPast(),
-    isTomorrow = vd === shiftDate(LIVE_DATE, 1),
     lbl = S.drafting ? tx('open a day') : short
   setTxt(dateEl, lbl)
   if (dateEl.classList.contains('future') !== (!onToday && !past))
     dateEl.classList.toggle('future', !onToday && !past)
   if (dateEl.classList.contains('past') !== past) dateEl.classList.toggle('past', past)
-  const dTitle = onToday
+  const dTitle = S.drafting
     ? tx('Open calendar & day history')
-    : past
-      ? tx('A past day · opens the calendar')
-      : tx('{day} · opens the calendar', { day: isTomorrow ? t('tomorrow') : short })
+    : tx('{day}: pick another day', { day: short })
   if (dateEl.title !== dTitle) dateEl.title = dTitle
+  // Play is always today, so its date has no arrows beside it
+  const pd = document.getElementById('playDate')
+  if (pd) {
+    const now = parseLocalDate(LIVE_DATE),
+      name = shortDay(now)
+    if (pd.dataset.d !== name) {
+      pd.dataset.d = name
+      pd.innerHTML = '<span>' + esc(name) + '</span><b>' + now.getDate() + '</b>'
+      pd.setAttribute('aria-label', tx('{day}: pick another day', { day: name }))
+    }
+  }
   // Past days belong to History: Edit steps forward to plan upcoming days and back as far as today.
   const prev = S.drafting || vd <= LIVE_DATE ? null : shiftDate(vd, -1),
     next = S.drafting ? null : shiftDate(vd, 1)

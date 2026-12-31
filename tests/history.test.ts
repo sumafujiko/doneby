@@ -11,6 +11,7 @@ import {
   shiftDate,
   shiftMonth,
   weekDates,
+  dayMark,
 } from '../src/core/history.ts'
 
 const mkItem = (p: Partial<Item> = {}): Item => ({
@@ -157,4 +158,21 @@ test('a month on: the same day, or the last one there is', () => {
   assert.equal(shiftMonth('2027-01-30', 1), '2027-02-28')
   assert.equal(shiftMonth('2027-01-15', -1), '2026-12-15')
   assert.equal(shiftMonth('2028-02-29', 12), '2029-02-28')
+})
+
+test('dayMark: done, partly done, planned or empty, and a day to come is never done', () => {
+  const day = (...status: string[]) =>
+    ({ date: '2026-03-10', items: status.map((st, i) => ({ id: 'a' + i, m: 20, status: st })) }) as any
+  const today = '2026-03-10'
+  assert.equal(dayMark('2026-03-09', today, day('done', 'done')).kind, 'done')
+  assert.deepEqual(dayMark('2026-03-09', today, day('done', 'todo')), {
+    kind: 'part',
+    done: 1,
+    total: 2,
+    part: 0.5,
+  })
+  assert.equal(dayMark(today, today, day('todo')).kind, 'planned')
+  assert.equal(dayMark('2026-03-12', today, day('done')).kind, 'planned')
+  assert.equal(dayMark('2026-03-12', today).kind, 'empty')
+  assert.equal(dayMark('2026-03-09', today, day('dropped')).kind, 'empty')
 })
