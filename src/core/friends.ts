@@ -47,3 +47,35 @@ export function cardOf(x: unknown): Card {
   }
 }
 export const sameCard = (a: Card, b: Card) => (Object.keys(a) as (keyof Card)[]).every(k => a[k] === b[k])
+
+/** One pair of people. Each pair has one document, whoever asked. */
+export interface Link {
+  users: string[]
+  from: string
+  to: string
+  fromName: string
+  toName: string
+  state: 'asked' | 'friends'
+}
+export const pairId = (a: string, b: string) => (a < b ? a + '_' + b : b + '_' + a)
+export const newLink = (from: string, to: string, fromName: string, toName: string): Link => ({
+  users: [from, to].sort(),
+  from,
+  to,
+  fromName,
+  toName,
+  state: 'asked',
+})
+export const otherOf = (l: Link, me: string) => (l.from === me ? l.to : l.from)
+export const otherName = (l: Link, me: string) => (l.from === me ? l.toName : l.fromName)
+
+/** My people: who asks me, my friends, and whom I asked; each by name. */
+export function sortLinks(links: Link[], me: string) {
+  const by = (f: (l: Link) => boolean) =>
+    links.filter(f).sort((a, b) => (otherName(a, me) < otherName(b, me) ? -1 : 1))
+  return {
+    asking: by(l => l.state === 'asked' && l.to === me),
+    friends: by(l => l.state === 'friends'),
+    asked: by(l => l.state === 'asked' && l.from === me),
+  }
+}

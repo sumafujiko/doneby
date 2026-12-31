@@ -1,40 +1,32 @@
-# Sharing with friends (design plan — not built yet)
+# Accounts and friends
 
-doneby keeps your own data private. Everything you sync lives under `users/{uid}/` in Firestore, and Firestore security rules only allow your own signed-in account (`request.auth.uid == uid`) to read or write it.
+Built on 31 December 2026. What holds is `firestore.rules`; the app only makes it pleasant. `npm run test:rules` tries to break the rules in the Firestore emulator with made-up people (needs Java 21 or newer; it is not part of `npm test`).
 
-If a future version adds sharing with friends (for example, showing a friend your Reading streak or Gym sessions), it will follow four strict rules:
+**A change to `firestore.rules` does nothing until it is published in the Firebase Console.** Until then the app works as before: sync goes on, and the account page says that usernames and friends aren't switched on yet.
 
-## 1. Friends never read `users/{uid}/`
-
-Private data and shared data are physically separate in Firestore:
+## Where things are
 
 ```
-users/{uid}/                    <- private forever; only {uid} can read or write
-  state/meta                    <- schema version number (v: 1)
-  state/settings                <- preferences, activities, saved plans
-  state/draft, timer, rest, pomo
-  days/{YYYY-MM-DD}             <- whole day JSON
-  events/{YYYY-MM-DD}           <- history events for that day
-
-shared/{uid}/feeds/{friendUid}/ <- separate shared copy (future)
-  meta                          <- who can read, when updated, schema version
-  entries/{YYYY-MM-DD}          <- ONLY the chosen activities' summary/entries
+users/{uid}/state, days, events   everything of one person. Only that person, friends included.
+users/{uid}/blocked/{otherUid}    { name } whom I blocked. The blocked person can't see it.
+names/{username}                  { uid } one name, one owner. Asked for by its exact name, never listed.
+profiles/{uid}                    the card: name, icon, theme, level, bronze, silver, gold, platinum. No other field fits.
+links/{uidA_uidB}                 one per pair: users, from, to, fromName, toName, state (asked, friends). No times.
+gone/{uid}                        empty. This account was deleted; an old device can't write anything back.
 ```
 
-A friend's read rule only ever grants `get` / `list` access to their specific shared copy (`shared/{ownerUid}/feeds/{friendUid}/...`), never to `users/{ownerUid}/...`. Even a bug in the app UI cannot accidentally expose private tasks, notes, coffee spend, or unshared activities because the database never serves them.
+- **Username:** 3 to 20 of a–z, 0–9 and `_`. It is never made from the Google name. A name and its card only change together (one batch), so nobody has two names or somebody else's.
+- **Google name, email and photo** are only in Firebase Authentication. The app shows them to their owner until there is a username, and writes them nowhere.
+- **Card:** written after a sync when something in it changed (`features/friends/social.ts`). Only accepted friends can read it. The icon is the picked one from the app, never the photo.
+- **Asking:** in your own name, to somebody whose exact username you typed. Only the one who was asked can accept. Either side can end it at any time; the other isn't told.
+- **Blocking** ends the link in the same step and refuses new requests. The refused person reads "This person can't be added".
+- **Two people, one browser:** when another account signs in, what is here is put aside on the device under its owner and comes back with them (`features/sync/aside.ts`). `syncOnce` refuses to mix two accounts.
+- **Deleting an account** (`features/friends/deleteAccount.ts`): Google asks again, then the mark in `gone`, all documents, links, card and name, the sign-in, and this device. It can be run again if it broke off.
 
-## 2. Off by default
+## If more is ever shared
 
-Nothing is shared when you turn on sync. Sharing requires explicitly opting in, choosing who can see it, and choosing which activities to share.
+Friends never read `users/{uid}/`. Anything new gets its own copy with its own rule, is off until the person turns it on, and can be taken back.
 
-## 3. Chosen per activity
+## Trying it on a PC
 
-Sharing is configured per activity (by stable module/activity id, e.g. `read` or `gym`), never "share my whole day" by default. When a day syncs, only completed entries matching the user's explicitly shared activity list are copied into the shared copy — stripping private notes, unrelated tasks, wake/bed times, and unshared details.
-
-## 4. Withdrawable at any time
-
-Because the shared view is a separate copy:
-
-- Turning off sharing for one activity removes its future updates and purges its entries from the shared copy.
-- Removing a friend deletes `shared/{uid}/feeds/{friendUid}/...` immediately, revoking their read access right away.
-- Deleting your account or stopping sync can delete all `shared/{uid}/` documents without touching local data on your device.
+`npx firebase-tools@15 emulators:start --project demo-doneby --only auth,firestore`, then `npm run dev` and open `http://localhost:5173/?emulator=1&as=ann`. Another browser profile with `&as=ben` is a second person. There is no Google window: `as` is who signs in. None of it touches the real project.

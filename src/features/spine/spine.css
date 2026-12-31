@@ -1858,8 +1858,7 @@
       padding: 44px 0 26px;
     }
   }
-  .foot > :first-child,
-  .foot > :last-child {
+  .foot > * {
     padding-top: 14px;
     border-top: 1px solid var(--line);
   }

@@ -26,7 +26,7 @@ import { detailText, openCounters } from '../counters/counters'
 import { mountData, unmountData } from '../data/data'
 import { copyPlanningPrompt, copyTodayForAI, openImport } from '../io/io'
 import { addInside } from '../levels'
-import { friendsHost, mountFriends } from '../friends/friends'
+import { friendsHint, friendsHost, mountFriends } from '../friends/friends'
 import { myName, onSocialChange } from '../friends/social'
 import { openModules } from '../modules/modules'
 import { notifyLimit, notifyOn, toggleNotify } from '../now/notify'
@@ -428,6 +428,7 @@ function sectionBodyHTML(sec: SetSection, d: Day): string {
 function sectionHint(sec: SetSection): string {
   if (sec === 'account') {
     const { user, status } = syncInfo()
+    if (friendsHint()) return friendsHint()
     return user
       ? (myName() ? '@' + myName() : user.label) + (status ? ' · ' + status : '')
       : tx('Not signed in')

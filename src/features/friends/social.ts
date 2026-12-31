@@ -1,12 +1,27 @@
 // What the app knows of my username and card, kept up to date with the cloud. The page is in friends.ts.
 import { effectiveAvatarId } from '../../core/avatars'
 import { readKey, removeKey, writeKey } from '../../core/backend'
-import { cardOf, sameCard, type Card } from '../../core/friends'
+import { cardOf, newLink, otherOf, sameCard, sortLinks, type Card, type Link } from '../../core/friends'
 import { effectiveLook } from '../../core/looks'
 import { S } from '../../core/state'
 import { cloudUid, onSyncChange, syncInfo } from '../sync/sync'
 import { currentXP, isUnlockAll } from '../xp/xp'
-import { readMyCard, refused, takeName, writeCard } from './cloud'
+import {
+  blockPerson,
+  endLink,
+  readBlocked,
+  readCard,
+  readLinks,
+  readMyCard,
+  refused,
+  renameLinks,
+  sayYes,
+  takeName,
+  unblockPerson,
+  whoIs,
+  writeAsk,
+  writeCard,
+} from './cloud'
 
 /** My card as the cloud last had it, so that my username is there offline too. Goes with the account (`dp-sync-*`). */
 const KEY = 'dp-sync-card'
@@ -16,7 +31,12 @@ export const social = {
   state: 'idle' as 'idle' | 'loading' | 'ready' | 'closed' | 'offline',
   uid: '',
   card: null as Card | null,
+  links: [] as Link[],
+  /** my friends' cards, by account */
+  cards: new Map<string, Card>(),
+  blocked: [] as [uid: string, name: string][],
 }
+const empty = () => ({ card: null, links: [], cards: new Map<string, Card>(), blocked: [] })
 const listeners = new Set<() => void>()
 export function onSocialChange(fn: () => void) {
   listeners.add(fn)
@@ -58,17 +78,26 @@ export function myCard(name: string): Card {
   })
 }
 
+async function cardsOf(links: Link[], me: string) {
+  const all = await Promise.all(
+    sortLinks(links, me).friends.map(async l => [otherOf(l, me), await readCard(otherOf(l, me))] as const),
+  )
+  return new Map(all.filter((x): x is [string, Card] => !!x[1]))
+}
+
 let loading: Promise<void> | null = null
-/** Read my card from the cloud. */
+/** Read my card, my links and my friends' cards from the cloud. */
 export function loadSocial(): Promise<void> {
   const uid = cloudUid()
   if (!uid) return Promise.resolve()
   return (loading ||= (async () => {
-    if (social.uid !== uid) Object.assign(social, { uid, card: null, state: 'loading' })
+    if (social.uid !== uid) Object.assign(social, { ...empty(), uid, state: 'loading' })
     try {
-      const card = await readMyCard(uid)
+      const [card, links, blocked] = await Promise.all([readMyCard(uid), readLinks(uid), readBlocked(uid)])
+      const cards = await cardsOf(links, uid)
       if (cloudUid() !== uid) return
       keep(card)
+      Object.assign(social, { links, blocked, cards })
       social.state = 'ready'
     } catch (e) {
       social.state = refused(e) ? 'closed' : 'offline'
@@ -85,8 +114,47 @@ export async function claim(name: string): Promise<boolean> {
   if (!(await takeName(social.uid, card, social.card?.name || ''))) return false
   keep(card)
   tell()
+  await renameLinks(social.uid, social.links, name).catch(() => {})
   return true
 }
+
+// ---- friends ----
+/** How many people wait for my answer. */
+export const requests = () => sortLinks(social.links, social.uid).asking.length
+
+/** After every change the cloud is read again: what it has is what counts. */
+const then = async (p: Promise<unknown>) => {
+  await p
+  await loadSocial()
+}
+/** Ask somebody by their exact username. Returns what is wrong, in words for `tx`, or ''. */
+export async function ask(name: string): Promise<string> {
+  const me = social.uid,
+    mine = social.card!.name
+  if (name === mine) return 'That is your own username.'
+  const uid = await whoIs(name)
+  if (!uid) return 'Nobody has this username. It has to be exact.'
+  if (social.blocked.some(b => b[0] === uid)) return 'You blocked this person. Unblock them first.'
+  // they may have asked, or answered, since this page was read
+  await loadSocial()
+  const there = social.links.find(l => otherOf(l, me) === uid)
+  if (there?.state === 'friends') return 'You are friends already.'
+  if (there?.from === me) return 'You have asked already.'
+  if (there) await then(sayYes(there))
+  else
+    try {
+      await then(writeAsk(newLink(me, uid, mine, name)))
+    } catch (e) {
+      // blocked, but that is not for this person to know
+      if (refused(e)) return 'This person can’t be added.'
+      throw e
+    }
+  return ''
+}
+export const accept = (l: Link) => then(sayYes(l))
+export const end = (l: Link) => then(endLink(l))
+export const block = (l: Link) => then(blockPerson(social.uid, l))
+export const unblock = (uid: string) => then(unblockPerson(social.uid, uid))
 
 /** Friends see the icon, theme and level of now: written only when something of it changed. */
 async function publish() {
@@ -105,7 +173,7 @@ export function initSocial() {
       uid = cloudUid()
     if (!uid) {
       if (!social.uid) return
-      Object.assign(social, { uid: '', card: null, state: 'idle' })
+      Object.assign(social, { ...empty(), uid: '', state: 'idle' })
       return tell()
     }
     if (phase !== 'synced') return

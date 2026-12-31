@@ -57,7 +57,10 @@
     font-size: 16px;
   }
   .frForm .tin {
-    padding-left: 28px;
+    margin: 0;
+    padding: 0 8px 0 28px;
+    font-family: 'Space Mono', monospace;
+    text-align: left;
   }
   .frAt {
     position: absolute;
@@ -68,6 +71,91 @@
     font-family: 'Space Mono', monospace;
     font-size: 16px;
     pointer-events: none;
+  }
+  .frList {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .frAsk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 8px 8px 8px 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .frAsk > span:first-child {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .frAsk b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font:
+      700 15px/1.2 'Space Mono',
+      monospace;
+  }
+  .frAsk small {
+    color: var(--mut);
+    font-size: 12.5px;
+  }
+  .frActs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .frList .frHint {
+    flex: 1 1 100%;
+    padding-bottom: 4px;
+  }
+  li > .frActs {
+    padding-top: 6px;
+  }
+  .setPane .frCard {
+    min-height: 72px;
+    padding: 8px 4px 8px 10px;
+    gap: 12px;
+  }
+  .frCard .plFace {
+    width: 48px;
+    height: 48px;
+  }
+  /* three squares: more */
+  .frMore {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 4px;
+    width: 44px;
+    height: 48px;
+    margin-left: -10px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .frMore i {
+    width: 4px;
+    height: 4px;
+    background: var(--ink);
+  }
+  .frQuiet {
+    justify-self: start;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .frHint,
   .frSays {

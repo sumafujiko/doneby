@@ -152,6 +152,8 @@ test('a person has one username, and it always matches the card', async () => {
     updateDoc(doc(ann, 'profiles', 'annUid'), { name: 'ben_2' }),
     'a card with a name that isn’t yours',
   )
+  await no(setDoc(doc(ben, 'profiles', 'benUid'), cardOf('ann_1')), 'a card with her name')
+  await no(setDoc(doc(ben, 'profiles', 'benUid'), cardOf('nobody')), 'a card with a name you never took')
   await claim(ann, 'annUid', 'second', 'ann_1')
   assert.equal((await getDoc(doc(ann, 'names', 'ann_1'))).exists(), false)
   await claim(ben, 'benUid', 'ann_1')
