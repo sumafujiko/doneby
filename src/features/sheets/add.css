@@ -1,0 +1,181 @@
+/* The Add sheet (add.ts): one field, what is picked often, the rest folded away. How long and the buttons stay at the
+   bottom of the sheet, above the keyboard. */
+@layer look {
+  .adQ {
+    display: grid;
+    gap: 8px;
+  }
+  .adQ #cT {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      16px 'Space Grotesk',
+      sans-serif;
+  }
+  .adQ #cT:focus {
+    outline: none;
+    border-color: var(--acc);
+  }
+  .adDet {
+    padding: 0 10px 8px;
+  }
+  /* what is picked often: small, all in sight */
+  .adPick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .adPick button {
+    max-width: 100%;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      500 14px/1.2 'Space Grotesk',
+      sans-serif;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .adPick button:hover {
+    border-color: var(--ink);
+  }
+  .adPick button small {
+    margin-left: 4px;
+    color: var(--mut);
+    font-size: 12px;
+  }
+  :is(.adPick button, .tiles .ta)[aria-pressed='true'],
+  .adPick button[aria-pressed='true'] small,
+  .tiles .ta[aria-pressed='true'] span {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+  }
+  /* in Play the length is asked at the bottom; the rest is for Edit */
+  .addPlay .tile > .tx {
+    display: none;
+  }
+  .addPlay .tile {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .adQ .addMore > summary {
+    min-height: 44px;
+    align-content: center;
+    font-size: 13px;
+  }
+  .adFold {
+    margin-top: 8px;
+    border: 1px solid var(--line);
+  }
+  .adFold > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 12px;
+    cursor: pointer;
+    font:
+      700 14px/1.2 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+  }
+  .adFold > summary small {
+    margin-left: auto;
+    color: var(--mut);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .adFold > div {
+    padding: 0 10px 10px;
+  }
+  .adFold .opts {
+    margin-top: 0;
+  }
+  /* always in sight: how long, what it does, and the buttons */
+  .adFoot {
+    flex: none;
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .adFoot[hidden] {
+    display: none;
+  }
+  .adFoot #cLen {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 0 -12px;
+    padding: 0 12px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .adFoot #cLen button {
+    flex: 1 0 auto;
+    min-height: 44px;
+    padding: 0 11px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .adSay {
+    min-height: 40px;
+    text-align: left;
+    font:
+      14px/1.35 'Space Grotesk',
+      sans-serif;
+    overflow-wrap: anywhere;
+  }
+  .adSay p {
+    margin: 0;
+    color: var(--mut);
+  }
+  .adSay b {
+    display: block;
+    color: var(--ink);
+    font-size: 15px;
+  }
+  .adSay .adWarn {
+    margin-top: 4px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .adGo {
+    display: flex;
+    gap: 6px;
+  }
+  .adGo button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 15px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .adGo button.p {
+    flex-grow: 1.4;
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+  }
+  .adGo small {
+    display: block;
+    margin-top: 2px;
+    color: var(--mut);
+    font:
+      12px/1 'Space Mono',
+      monospace;
+  }
+}

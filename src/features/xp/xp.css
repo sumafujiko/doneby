@@ -5,7 +5,7 @@
     position: fixed;
     z-index: 80;
     left: 50%;
-    bottom: 24px;
+    bottom: calc(24px + var(--low));
     transform: translateX(-50%);
     padding: 6px 12px;
     border: 2px solid var(--acc);

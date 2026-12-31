@@ -37,54 +37,37 @@
     transition: translate 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
     pointer-events: none;
   }
-  .scrTabs .ink b {
-    display: none;
-  }
-  /* Split active bar for tabs with two sub-tabs (Edit: Tree/List, Play: Focus/List) */
-  .scrTabs .ink.split {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 3px;
-    padding: 0 3px;
-    background: none;
-  }
-  .scrTabs .ink.split b {
-    display: block;
-    height: 100%;
-    background: color-mix(in srgb, var(--acc-ink) 26%, var(--line));
-    transition: background-color 0.12s;
-  }
-  .scrTabs .ink.split[data-half='0'] b:first-child,
-  .scrTabs .ink.split[data-half='1'] b:last-child {
-    background: var(--acc-ink);
-  }
   html.calm .scrTabs .ink,
   html.calm .subTabs .subInk {
     transition: none;
   }
 
-  /* Sub-tabs under the top bar: Tree/List in Edit, Focus/List in Play */
-  /* no bar of its own: the switch sits on the theme */
+  .scrTabs svg {
+    display: none;
+  }
+
+  /* Focus | List under the top bar in Play, the date beside it */
   .subBar[hidden] {
     display: none;
   }
   .subBar .wrap {
     display: flex;
     justify-content: center;
+    gap: 8px;
     padding-block: 6px;
   }
   .subTabs {
     position: relative;
+    flex: 0 1 260px;
     display: grid;
-    grid-template-columns: repeat(2, minmax(92px, 1fr));
-    width: min(260px, 100%);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     border: 1px solid var(--line);
     background: var(--sf);
   }
   .subTabs button {
     position: relative;
     z-index: 1;
-    min-height: 36px;
+    min-height: 42px;
     padding: 0 12px;
     background: none;
     color: var(--mut);
@@ -172,23 +155,51 @@
     gap: 6px;
   }
   @media (max-width: 719px) {
-    .top .wrap {
-      flex-wrap: wrap;
-      row-gap: 0;
-      padding-block: 6px 0;
-    }
+    /* the tabs are where the thumb is; the top keeps the name, the time and two buttons */
     .scrNav {
-      order: 3;
-      flex: 1 0 100%;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--tabh);
+      box-sizing: border-box;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      border-top: 1px solid var(--line);
+      background: var(--hd);
     }
     .scrTabs {
       flex: 1;
+      align-self: stretch;
       grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     }
     .scrTabs button {
-      padding: 0 2px;
-      font-size: 11px;
-      letter-spacing: 0.3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 2px 0 0;
+      font-size: 12px;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    .scrTabs svg {
+      display: block;
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+    .scrTabs button[aria-selected='true'] svg {
+      fill: var(--acc-ink);
+    }
+    .scrTabs .ink {
+      top: -1px;
+      bottom: auto;
+      height: 3px;
+    }
+    /* typing: the room is for the text */
+    html.typing .scrNav {
+      display: none;
     }
   }
   #scrGhost {
@@ -224,9 +235,9 @@
   body[data-scr='settings'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   body[data-scr='edit'][data-sub='list'] :is(#now, .playTools, #capS, #preWake),
   body[data-scr='play'][data-sub='focus'] :is(.planSec, .playTools),
-  body[data-scr='play'][data-sub='list'] :is(#now, .playTools, .planDayBar, .planActs, #capS, #preWake),
+  body[data-scr='play'][data-sub='list'] :is(#now, .playTools, .planActs, #capS, #preWake),
   body[data-scr='edit']:not(.previewing) .playTools,
-  body.play .planDayBar {
+  body.play .planSec > :is(.sh, .planRow) {
     display: none;
   }
   /* the time is in the top bar except in Play Focus */

@@ -350,7 +350,6 @@
     display: contents;
   }
   body:not([data-scr='play']) #quickLog,
-  body[data-sub='list'] #quickLog,
   body.treeOpen #quickLog {
     display: none;
   }

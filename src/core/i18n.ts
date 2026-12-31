@@ -29,7 +29,7 @@ const EN = {
   listBtn: 'list',
   editMode: 'edit mode',
   playMode: 'play mode',
-  addShort: '+ add',
+  addShort: '+ Add',
   addEarlier: '+ Add earlier',
   addNext: '+ Add next',
   editPlan: 'edit plan',

@@ -544,7 +544,7 @@
   /* its time is over: the choices take the place of Done and +10 */
   .nowc.ended > #done,
   .nowc.ended > #more10,
-  .nowc.ended > .focusActs,
+  body.play .nowc.focusStage.ended > .focusActs,
   .nowc.ended > .acts:not(.endActs) > #done {
     display: none;
   }
@@ -554,7 +554,13 @@
     width: 100%;
     margin-top: 10px;
   }
-  .nowc .endActs button:last-child:nth-child(odd) {
+  /* one main answer over the whole width, the others in a row under it */
+  .nowc .endActs button.p {
+    grid-column: 1 / -1;
+    min-height: 56px;
+    font-size: 16px;
+  }
+  .nowc .endActs button:last-child:nth-child(2) {
     grid-column: 1 / -1;
   }
   /* the big card: the choices sit right under the dial, and Pause and Skip under them */
@@ -574,7 +580,7 @@
     position: fixed;
     z-index: 88;
     left: 50%;
-    bottom: 16px;
+    bottom: calc(16px + var(--low));
     display: grid;
     grid-template-columns: minmax(0, 1fr) 44px;
     align-items: center;

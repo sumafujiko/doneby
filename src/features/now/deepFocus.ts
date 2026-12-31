@@ -85,9 +85,9 @@ function open() {
   el.innerHTML =
     '<div class="dpDark"></div><div class="dpBox"><i class="dpBreath" aria-hidden="true"></i><b class="dpName"></b>' +
     '<div class="dpTime"></div><div class="dpActs"><button type="button" class="p" id="dpPause">' +
-    esc(tx('Stop')) +
+    esc(tx('Pause')) +
     '</button><button type="button" id="dpDone">' +
-    esc(isRep(c) && repsDoneOf(c) + 1 < (c.reps || 0) ? tx('Set complete') : tx('Done')) +
+    esc(isRep(c) && repsDoneOf(c) + 1 < (c.reps || 0) ? tx('Set done') : tx('Done')) +
     '</button><button type="button" id="dpLeave">' +
     esc(tx('Leave')) +
     '</button></div></div>'

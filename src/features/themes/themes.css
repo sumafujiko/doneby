@@ -1,20 +1,10 @@
 /* Collection (themes, profile, characters, levels), the nameplate and the legend of the task colours. */
 @layer look {
-  /* allow the plan header bar to wrap cleanly on 390px phones so mode/theme/reset never squish */
-  .planSec > .sh {
-    flex-wrap: wrap;
-    align-items: center;
-    row-gap: 8px;
-  }
-  .planSec > .sh > small {
-    flex: none;
-    white-space: nowrap;
-  }
   /* while a preview plays: a banner, and the plan can't be touched */
   #pvBar {
     position: fixed;
     z-index: 70;
-    bottom: calc(16px + env(safe-area-inset-bottom));
+    bottom: calc(16px + var(--low));
     left: 50%;
     white-space: nowrap;
     translate: -50% 0;

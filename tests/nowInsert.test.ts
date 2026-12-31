@@ -151,3 +151,14 @@ test('what is done often: twice at least, without what was only for that day', (
   assert.ok(!list.some(o => o.name === 'Once'))
   assert.equal(list.length, 8)
 })
+
+test('later: after the must-dos, before what is optional at the end; undo takes it out', () => {
+  const now = Date.now()
+  put([item('walk', 30), item('cook', 30), item('game', 60, { prio: 'routine' })], { startedAt: now })
+  S.timer = { date: P.LIVE_DATE, id: 'walk#0', acc: 0, run: now, rang: false }
+  const r = N.putIn([item('call', 10)], 'later')
+  assert.deepEqual(order(), ['walk', 'cook', 'call', 'game'])
+  assert.equal(S.timer!.id, 'walk#0', 'what is under way goes on')
+  r.undo()
+  assert.deepEqual(order(), ['walk', 'cook', 'game'])
+})

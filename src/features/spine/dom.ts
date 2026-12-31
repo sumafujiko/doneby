@@ -64,6 +64,8 @@ export function asElement(target: EventTarget | null): Element | null {
   return null
 }
 
+export { lowEdge } from '../../fx/place'
+
 /** Trigger subtle haptic feedback when supported, silently ignoring unsupported or blocked environments. */
 export function vibrate(pattern: number | number[]) {
   try {

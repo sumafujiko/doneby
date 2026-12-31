@@ -20,7 +20,7 @@
     position: fixed;
     z-index: 44;
     left: 50%;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(12px + var(--low));
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -86,6 +86,19 @@
     background: var(--acc);
     color: var(--on);
   }
+  /* on a phone the new time is in the top bar already */
+  @media (max-width: 719px) {
+    #editBar {
+      padding: 8px;
+    }
+    #editBar small {
+      display: none;
+    }
+    #editBar p {
+      flex-basis: 100%;
+      padding: 2px 4px 0;
+    }
+  }
   body:has(.tpop, #sheet:not([hidden])) #editBar {
     display: none;
   }
@@ -95,14 +108,17 @@
   body.unsaved .fab {
     visibility: hidden;
   }
+  #scrTabs .unsaved {
+    position: relative;
+  }
   #scrTabs .unsaved::after {
     content: '';
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-left: 4px;
+    position: absolute;
+    top: 7px;
+    right: 6px;
+    width: 7px;
+    height: 7px;
     background: var(--ev-chg);
-    vertical-align: 6px;
   }
   /* in Play: changes in Edit that aren't on today yet */
   #playLine {
@@ -146,31 +162,6 @@
   /* counting and ticking are for Play */
   body[data-scr='edit'] .subs.cnt .cntBtn {
     display: none;
-  }
-
-  .aiEdit .aiL {
-    display: none;
-  }
-  .aiEdit {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 0 10px;
-    font-size: 13px;
-  }
-  .aiEdit + .planMoreBtn {
-    margin-left: 0;
-  }
-  .aiEdit[hidden] + .planMoreBtn {
-    margin-left: auto;
-  }
-  @media (min-width: 720px) {
-    .aiEdit .aiL {
-      display: inline;
-    }
-    .aiEdit .aiS {
-      display: none;
-    }
   }
 
   /* ---- the review ---- */

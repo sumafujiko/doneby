@@ -48,6 +48,7 @@ import { initNotify } from './features/now/notify'
 import { initPomodoro } from './features/pomodoro/pomodoro'
 import { bindBackGesture } from './features/backGesture'
 import { bindGhostTaps } from './features/ghostTaps'
+import { bindKeyboard } from './features/keyboard'
 import { initInfoTips } from './features/infoTip'
 import { renderPlist } from './features/list/list'
 import { drawTree, render } from './features/render'
@@ -75,6 +76,7 @@ import { startFromNow } from './features/spine/fromNow'
 import { shortDay, tx } from './features/settings/lang'
 
 bindGhostTaps()
+bindKeyboard()
 loadAll()
 onEventError(() => showNote(tx('Your history can’t be saved on this device. Keep a backup.')))
 setAlertRenderHook(renderNow)

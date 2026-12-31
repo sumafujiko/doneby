@@ -82,7 +82,7 @@ const state = (o: object = {}) => ({
     n: 10,
     left: 1,
     of: 0,
-    dl: 'Task complete',
+    dl: 'Done',
     brk: 5,
     srest: 0,
   })),
@@ -104,15 +104,12 @@ const labels = (n: { actions: { title: string }[] }) => n.actions.map(a => a.tit
 
 test('the notification asks step by step while doneby is closed', async () => {
   const w = closedWorker()
-  assert.deepEqual(labels(await w.show(state(), { title: 'Time is up', body: '?' })), [
-    'Task complete',
-    '+10 min',
-  ])
+  assert.deepEqual(labels(await w.show(state(), { title: 'Time is up', body: '?' })), ['Done', '+10 min'])
   assert.deepEqual(labels(await w.tap('done')), ['Start next', 'Start break'])
   const rest = await w.tap('break')
   assert.deepEqual(labels(rest), ['Start next', '+10 min'])
   assert.equal(rest.data.m, 'rest')
-  assert.deepEqual(labels(await w.tap('go')), ['Task complete', '+10 min'])
+  assert.deepEqual(labels(await w.tap('go')), ['Done', '+10 min'])
   assert.equal((await w.tap('done')).title, 'closed')
 })
 

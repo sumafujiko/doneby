@@ -97,9 +97,7 @@ export function paintTopBanner() {
   const W = top.clientWidth,
     phone = innerWidth < 720,
     r0 = top.getBoundingClientRect(),
-    nav = $('scrNav').getBoundingClientRect(),
-    // on a phone the tabs have a line of their own: the picture stays above it
-    H = phone ? Math.round(nav.top - r0.top) : top.clientHeight,
+    H = top.clientHeight,
     s = sceneOn(cv, W, H, pixel(W))
   cv.style.height = H + 'px'
   if (!s) return

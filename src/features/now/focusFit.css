@@ -16,7 +16,7 @@
     height: 100vh;
     height: 100dvh;
     min-height: 0;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: var(--low);
   }
   body.focusFit > :is(.topbar, .subBar, .hero, #playLine) {
     flex: none;
@@ -93,10 +93,7 @@
     border: 0;
     box-shadow: none;
   }
-  /* its time is up: the answers first, the side buttons under them */
-  body.focusFit .nowc.ended > .focusSubRow {
-    order: 1;
-  }
+  /* its time is up */
   body.focusFit .nowc.ended > .endActs {
     margin-top: 0;
   }

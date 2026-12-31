@@ -1,20 +1,10 @@
 ﻿// What the plan's header says and offers in Edit (arrange the plan) and Play (live the day): see features/screens.
-import {
-  D,
-  hasPlan,
-  isPlay,
-  isViewingPast,
-  isViewingToday,
-  todo,
-  tomorrowDate,
-  viewDate,
-} from '../../core/plan'
+import { D, hasPlan, isPlay, isViewingPast, isViewingToday, todo } from '../../core/plan'
 import { S } from '../../core/state'
-import { parseLocalDate } from '../../core/time'
 import { $ } from '../../core/util'
 import { todayHasPlan } from './draft'
 import { paintScreen, setScreen } from '../screens/screens'
-import { shortDay, t, tx } from '../settings/lang'
+import { tx } from '../settings/lang'
 
 /** One line that says which day this is and what changing it does. Play has none: it is always today. */
 function renderBanner(play: boolean) {
@@ -22,26 +12,22 @@ function renderBanner(play: boolean) {
   $('editBanner').hidden = play
   $('editBanner').classList.toggle('past', past)
   if (play) return
-  const vd = viewDate(),
-    date = shortDay(parseLocalDate(vd))
   $('ebT').textContent = past
-    ? tx('Past day') + ' · ' + date
-    : t('editMode') +
-      ' · ' +
-      (S.drafting
-        ? tx('plan without a date')
-        : isViewingToday()
-          ? tx('today')
-          : (vd === tomorrowDate() ? t('tomorrow') + ', ' : '') + date)
+    ? tx('Past day.')
+    : S.drafting
+      ? tx('A plan without a date.')
+      : isViewingToday()
+        ? tx('Editing today.')
+        : tx('Planning ahead.')
   $('ebS').textContent = past
-    ? tx('This day is over. What is wrong on it can still be corrected.')
+    ? tx('You can still correct it.')
     : S.drafting
       ? todayHasPlan()
-        ? tx('Today does not change until you use this plan.')
-        : tx('Today is still empty. Build a plan here, then use it today.')
+        ? tx('Today stays as it is.')
+        : tx('Use it today when it is ready.')
       : isViewingToday()
-        ? tx('Today changes when you save.')
-        : tx('You are planning ahead. Today does not change.')
+        ? tx('Nothing changes until you save.')
+        : tx('Today stays as it is.')
 }
 
 export function renderMode() {

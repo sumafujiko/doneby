@@ -1,4 +1,5 @@
-// "+ Now": one thing put into today while it runs, with no plan at all if need be. It starts now or comes next; the
+// "+ Add" in Play: one thing put into today while it runs, with no plan at all if need be. It starts now, comes next or
+// comes later; the
 // rest stays as it is and only moves later. What it would do is worked out on a copy first (`foresee`), so the line on
 // the screen and what happens afterwards are the same sum. Fixed times never move; what they clash with is named.
 import {
@@ -15,17 +16,20 @@ import {
   tid,
   todo,
 } from './plan'
+import { addAtEnd } from './addPlace'
 import { isInside } from './inside'
 import { S } from './state'
 import type { Day, Item } from './types'
 
-export type NowHow = 'now' | 'next'
+export type NowHow = 'now' | 'next' | 'later'
 
 /** Is this one under way: its clock runs or ran, or a part of it is done? */
 const begun = (it: Item) => inRep(it) || !!it.startAt || !!it.held || !!it.repsDone || !!it.count
 
 /** Put it in its place on this day. Changes `d` and the item that has to wait. */
 function place(d: Day, items: Item[], how: NowHow, first: Item | undefined) {
+  // later: at the end, before what is optional; a fixed time finds its own place
+  if (how === 'later') return addAtEnd(d, items, S.timer?.id.split('#')[0])
   if (!first) return void d.items.push(...items)
   let at = d.items.indexOf(first)
   // next: after what is under way, and after what is inside that; before it when it hasn't begun

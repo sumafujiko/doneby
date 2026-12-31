@@ -1,4 +1,4 @@
-/* "+ Now" (plusNow.ts): the button under Focus, beside the quick log, and its sheet. */
+/* "+ Add" in Play (plusNow.ts): the button beside the quick log. The sheet itself is sheets/add.css. */
 @layer look {
   .railRow {
     display: flex;
@@ -14,73 +14,29 @@
   body.treeOpen .railRow {
     display: none;
   }
-  .pnBtn {
+  .pnAdd {
+    border-color: color-mix(in srgb, var(--acc) 70%, var(--line));
     font-weight: 700;
   }
-  #pnT {
-    width: 100%;
-    margin: 0 0 12px;
-    font-size: 16px;
+  #plusNow,
+  #focusMoreBox {
+    display: contents;
   }
-  .pnPick {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 0 0 12px;
+  .focusMoreBtn {
+    order: 1;
+    min-width: 48px;
+    justify-content: center;
   }
-  .pnPick button {
-    min-height: 40px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    background: var(--sf);
-    color: var(--ink);
-    font-size: 14px;
+  .focusMoreBtn svg {
+    width: 14px;
+    height: 14px;
   }
-  .pnPick button[aria-pressed='true'] {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--bg);
+  /* the row that opens under them (quickLog.ts) comes after ⋯ */
+  .railRow .qlRow,
+  .railRow .qlRow ~ * {
+    order: 2;
   }
-  .pnSay {
-    min-height: 74px;
-    margin: 0 0 12px;
-    padding: 10px 12px;
-    border-left: 3px solid var(--acc);
-    background: var(--bg);
-    text-align: left;
-    font-size: 15px;
-    line-height: 1.45;
-    overflow-wrap: anywhere;
-  }
-  .pnSay b {
-    display: block;
-    font-size: 17px;
-  }
-  .pnSay p {
-    margin: 0;
-    color: var(--ink);
-  }
-  .pnSay .pnWarn {
-    margin-top: 6px;
-    font-weight: 600;
-  }
-  .pnSay .hint {
-    color: var(--mut);
-    font-size: 13px;
-  }
-  .pnGo {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-  }
-  .pnGo[data-one] {
-    grid-template-columns: 1fr;
-  }
-  .pnGo button {
-    min-width: 0;
-  }
-  .pnBox .chips {
-    justify-content: flex-start;
-    margin: 0 0 12px;
+  body[data-sub='list'] #focusMoreBox {
+    display: none;
   }
 }

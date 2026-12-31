@@ -8,24 +8,13 @@ import { clockAttrs } from '../clock'
 import { findModule, moduleIdOf } from '../../core/modules'
 import { groupByDrop } from '../../core/groups'
 import { topLevel } from '../../core/inside'
-import { canAddInside, openAddInside, putTyped, splitTyped } from '../details/details'
+import { canAddInside, openAddInside } from '../details/details'
 import { bindInside, insideHTML } from '../spine/insideRows'
 import { openModule } from '../modules/modules'
 import type { Item, Size } from '../../core/types'
-import {
-  D,
-  clockAtForDay,
-  isRep,
-  isViewingPast,
-  isViewingToday,
-  project,
-  title,
-  viewDate,
-  editing,
-} from '../../core/plan'
+import { D, isRep, isViewingPast, isViewingToday, project, title, viewDate, editing } from '../../core/plan'
 import { sizeName } from '../../core/modules'
 import { typeOf } from '../../core/taskType'
-import { parseQuick } from '../../core/quick'
 import { repsDoneOf, resize, resizeBlock, setReps, sizeAllowsReps } from '../../core/reps'
 import { save } from '../../core/store'
 import { atDate, hm } from '../../core/time'
@@ -39,7 +28,6 @@ import { PART_LIST, bindParts, counterHTML, partsHTML, shows } from '../parts'
 import { bindTiming, soloText, syncTiming, timingHTML } from '../timing'
 import { tx } from '../settings/lang'
 import { leafRarity, prioSays } from '../themes/rarity'
-import { addTemplate, openAdd } from '../sheets/add'
 import { box, closeSheet, openDur, openGap, openSheet, shake, sheet } from '../sheets/sheet'
 import { pickTiles, prioArt, sizeArt } from '../sheets/tile'
 import { canReopen, finishRead, markDone, repDone, takeOff, undo } from '../spine/actions'
@@ -158,7 +146,6 @@ export function closeListEditor() {
 
 /** Keep the open sheet and quick add in step with the plan (after every render, and after a change in the sheet). */
 export function syncListEditor() {
-  bindQuick()
   const it = find(),
     e = document.getElementById('ple')
   if (!it || !e || sheet.hidden) return void (sel = null)
@@ -574,69 +561,6 @@ function draw() {
     done()
   })
   syncListEditor()
-}
-
-const QUICK_LEN_CYCLE = [15, 25, 30, 45, 60, 90]
-let quickLen = 30
-
-/** Touch-first quick-add bar: Name + tappable Length + optional Time + Add & Pick buttons. */
-function bindQuick() {
-  const inp = document.getElementById('plQ') as HTMLInputElement | null
-  if (!inp || inp.dataset.bound) return
-  inp.dataset.bound = '1'
-  const lenBtn = document.getElementById('plQLen') as HTMLButtonElement | null
-  const timeInp = document.getElementById('plQTime') as HTMLInputElement | null
-  const addBtn = document.getElementById('plQAdd') as HTMLButtonElement | null
-
-  const submit = () => {
-    const raw = inp.value.trim()
-    if (!raw) {
-      inp.focus()
-      shake(inp)
-      showNote(tx('Type a task name first'))
-      return
-    }
-    const hasExplicitTime = !!timeInp?.value
-    const p = parseQuick(raw, true, !hasExplicitTime)
-    const { name, ...said } = splitTyped(p?.t || raw)
-    const mins = p?.m || quickLen
-    const w: Size = p?.w || (p?.reps ? 'mid' : mins >= 45 ? 'major' : mins >= 25 ? 'mid' : 'minor')
-    const it = addTemplate({
-      k: 'c',
-      t: name,
-      m: mins,
-      w,
-      ic: '',
-      reps: sizeAllowsReps(w) ? p?.reps : undefined,
-    } as never)
-    it.extra = true
-    putTyped(it, said)
-    const fixedTime = timeInp?.value || p?.at
-    if (fixedTime) it.at = clockAtForDay(fixedTime, it.id)
-    S.rowCache.clear()
-    save()
-    render()
-    inp.value = ''
-    if (timeInp) timeInp.value = ''
-    q('#plo li[data-id="' + CSS.escape(it.id) + '"]')?.scrollIntoView({ block: 'center' })
-  }
-
-  inp.onkeydown = e => {
-    if (e.key !== 'Enter') return
-    e.preventDefault()
-    submit()
-  }
-  if (lenBtn) {
-    lenBtn.textContent = quickLen + 'm'
-    lenBtn.onclick = () => {
-      const idx = QUICK_LEN_CYCLE.indexOf(quickLen)
-      quickLen = QUICK_LEN_CYCLE[(idx + 1) % QUICK_LEN_CYCLE.length]
-      lenBtn.textContent = quickLen + 'm'
-    }
-  }
-  if (addBtn) addBtn.onclick = submit
-  const more = document.getElementById('plMore')
-  if (more) more.onclick = () => openAdd(undefined, more)
 }
 
 /** Wheel over an element: up or down steps its value (the page doesn't scroll while over it). */

@@ -275,7 +275,7 @@
     position: fixed;
     left: 12px;
     right: 12px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(16px + var(--low));
     z-index: 45;
     max-width: 520px;
     margin: 0 auto;

@@ -501,32 +501,6 @@
     color: var(--on);
   }
 
-  /* "Update my day" and "more", under the main button */
-  .focusSubRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
-  .focusAiBtn {
-    min-height: 38px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--mut);
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    letter-spacing: 0.2px;
-    cursor: pointer;
-  }
-  .focusAiBtn:hover,
-  .focusAiBtn:focus-visible {
-    border-color: var(--acc);
-    color: var(--acc-ink);
-  }
-
   .nowc.playDone {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -725,7 +699,7 @@
   .snipToast {
     width: max-content;
     max-width: min(520px, calc(100vw - 24px));
-    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(20px + var(--low));
   }
   .snipToast span {
     overflow-wrap: anywhere;

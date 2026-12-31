@@ -6,7 +6,7 @@ import { S } from '../../core/state'
 import type { Item } from '../../core/types'
 import { esc } from '../../core/util'
 import { tx } from '../settings/lang'
-import { suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from '../spine/dom'
+import { lowEdge, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from '../spine/dom'
 
 /** How long to rest on a task before it opens up. Passing over it only moves the others apart. */
 export const REST_MS = 300
@@ -189,7 +189,7 @@ export function dragOut(
       words.say(tx(o.list ? 'goes here' : 'a task of its own, here'), y - 58, false, x)
     }
     const edge = () => {
-      const by = y < 150 ? -8 : y > innerHeight - 70 ? 8 : 0
+      const by = y < 150 ? -8 : y > lowEdge() - 60 ? 8 : 0
       if (by) {
         scrollBy(0, by)
         place()

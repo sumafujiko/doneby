@@ -1,5 +1,6 @@
 // Where a passing message goes: the lowest place on the screen where it covers nothing you could tap. It looks again
 // while it is up, because the page under it scrolls and changes.
+
 const TAP = 'button,a[href],input,select,textarea,summary,[role="button"],[role="tab"]'
 const BARS = '#endBar,#editBar,#quest,.suOffer,#padHints,#snipToast,.xpPop'
 /** Better not on these either, when there is a choice: tasks, and what the NOW card says. */
@@ -54,6 +55,12 @@ function takenBy(el: HTMLElement): Box[] {
   return out
 }
 
+/** Where the page ends at the bottom of the screen: at the tabs on a phone, else at the edge. */
+export const lowEdge = () => {
+  const top = document.getElementById('scrNav')?.getBoundingClientRect().top ?? 0
+  return top > innerHeight / 2 ? top : innerHeight
+}
+
 /** Put a message (centred with translateX(-50%)) where it is in nobody's way, and keep it there while it is up. */
 export function keepClear(el: HTMLElement) {
   let at = ''
@@ -64,7 +71,7 @@ export function keepClear(el: HTMLElement) {
     if (!el.offsetWidth) return
     const w = el.offsetWidth,
       h = el.offsetHeight,
-      s = clearSpot(w, h, { w: document.documentElement.clientWidth, h: innerHeight }, takenBy(el))
+      s = clearSpot(w, h, { w: document.documentElement.clientWidth, h: lowEdge() }, takenBy(el))
     if (s.x + ' ' + s.y === at) return
     at = s.x + ' ' + s.y
     el.style.bottom = 'auto'
@@ -83,8 +90,9 @@ export function keepClear(el: HTMLElement) {
   }, 300)
 }
 
-/** A sheet opens: a note about the last tap goes (it would lie over the sheet). One with an Undo in it stays. */
+/** A sheet opens: a note about the last tap goes (it would lie over the sheet). One with an Undo waits behind it. */
 export function dropNote() {
   const note = document.getElementById('snipToast')
-  if (note && !note.querySelector('.undo')) note.remove()
+  if (note?.querySelector('.undo')) note.classList.add('behind')
+  else note?.remove()
 }

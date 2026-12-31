@@ -985,7 +985,7 @@
   .cancelz {
     position: fixed;
     left: 12px;
-    bottom: 12px;
+    bottom: calc(12px + var(--low));
     width: 132px;
     height: 56px;
     padding: 0 10px;
@@ -1406,40 +1406,6 @@
   /* Activity view: bedtime sits cleanly close under the plan */
   body.zoomFit #capB {
     margin-top: 14px;
-  }
-  /* EDIT MODE banner under the plan header, in the theme accent */
-  .editBanner {
-    margin: 6px 0 10px;
-    padding: 7px 12px;
-    border: 2px solid var(--acc);
-    background: color-mix(in srgb, var(--acc) 14%, transparent);
-    box-shadow: 3px 3px 0 color-mix(in srgb, var(--acc) 35%, transparent);
-    color: color-mix(in srgb, var(--acc-ink) 70%, var(--ink));
-    font:
-      700 12px/1.2 'Space Mono',
-      monospace;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    align-items: baseline;
-  }
-  .editBanner b {
-    letter-spacing: 1px;
-    text-transform: uppercase;
-  }
-  .editBanner span {
-    color: var(--ink);
-    font-weight: 400;
-  }
-  .editBanner[hidden] {
-    display: none;
-  }
-  /* a day that is over: same line, without the edit colour */
-  .editBanner.past {
-    border-color: var(--line);
-    background: var(--sf);
-    box-shadow: none;
-    color: var(--ink);
   }
   /* under the banner: only "use this plan today", for a plan without a date. The rest is in the ⋯ menu */
   .planActs {
@@ -2305,19 +2271,6 @@
     font-weight: 400;
     font-size: 10px;
     color: var(--mut);
-  }
-  /* always in reach, in every mode: the header stays in view (not on a day that is over) */
-  .hdAdd {
-    flex: none;
-    min-height: 28px;
-    padding: 0 10px;
-    background: var(--acc);
-    border: 1px solid var(--acc);
-    color: var(--on);
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    white-space: nowrap;
   }
   .hdAdd:hover,
   .hdAdd:focus-visible {
@@ -3831,42 +3784,6 @@
     }
   }
 
-  @media (max-width: 719px) {
-  }
-
-  /* compact two-row sticky plan header on narrow phones (<= 480px) while keeping all controls & >=36px targets */
-  @media (max-width: 480px) {
-    .planSec > .sh {
-      padding: 8px 0;
-      gap: 6px;
-      row-gap: 6px;
-    }
-    .planSec > .sh h3 {
-      font-size: 16px;
-    }
-    .planSec > .sh > small#planN {
-      flex: 1 1 0;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      text-align: right;
-      font-size: 10px;
-      line-height: 1.2;
-      margin-left: auto;
-    }
-    .planSec > .sh > small:empty {
-      display: none;
-    }
-    .planSec > .sh > .hdAdd {
-      min-height: 36px;
-      margin-left: auto;
-    }
-    .planSec > .sh > small:not(:empty) + .hdAdd {
-      margin-left: 0;
-    }
-  }
-
   /* ===== multi-day vertical spine seams (#nextDaySeam / #prevDaySeam), top-bar date cue & Play-first ready NOW ===== */
   body.futureDay #preWake {
     display: none;
@@ -4027,29 +3944,6 @@
     background: color-mix(in srgb, var(--acc) 10%, var(--sf));
     color: var(--ink);
     font-weight: 700;
-  }
-  .dayBackBtn {
-    min-height: 32px;
-    padding: 0 10px;
-    border: 1px solid var(--acc);
-    border-radius: 0;
-    background: color-mix(in srgb, var(--acc) 12%, var(--sf));
-    color: var(--acc-ink);
-    font:
-      700 11px/1 'Space Mono',
-      monospace;
-    letter-spacing: 0.3px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .dayBackBtn[hidden] {
-    display: none;
-  }
-  .dayBackBtn:hover,
-  .dayBackBtn:focus-visible {
-    background: var(--acc);
-    color: var(--on);
-    outline: none;
   }
   .nowc.readyPlay {
     display: flex;

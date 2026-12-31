@@ -25,7 +25,7 @@ import type { Item } from '../../core/types'
 import { esc } from '../../core/util'
 import { pomoAsk } from '../pomodoro/pomodoro'
 import { render } from '../render'
-import { tx } from '../settings/lang'
+import { t, tx } from '../settings/lang'
 import { dismissRest, markDone, repDone, startRest, stopTimer } from '../spine/actions'
 import { moreTime } from './adjust'
 import { goalMs, rearmRestAfterAdjust } from './alerts'
@@ -51,8 +51,7 @@ export const choicesNow = (m: Moment, c: Item): Choice[] =>
   choicesAt(m, { begun: begun(c), fixed: c.kind === 'fill' })
 
 export function choiceLabel(a: Choice, c: Item): string {
-  if (a === 'done')
-    return isRep(c) && repsDoneOf(c) + 1 < (c.reps || 0) ? tx('Set complete') : tx('Task complete')
+  if (a === 'done') return isRep(c) && repsDoneOf(c) + 1 < (c.reps || 0) ? t('setDoneBtn') : t('doneBtn')
   if (a === 'more') return tx('+{n} min', { n: isRep(c) && !restOf(c) ? 5 : 10 })
   if (a === 'break') return tx('{n} min break', { n: restOf(c)?.minutes ?? breakMin(c) })
   const r = restOf(c)

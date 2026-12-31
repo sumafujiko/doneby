@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**105 texts, 0 labels, 2 patch notes.**
+**124 texts, 0 labels, 2 patch notes.**
 
 ## built-in names
 
@@ -22,6 +22,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Post`
 - `Podcast`
 - `TV`
+
+## index.html
+
+- `How the plan is shown`
 
 ## src/app.ts
 
@@ -82,6 +86,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/head/head.ts
 
 - `{day}: pick another day`
+- `Back to today`
 
 ## src/features/head/planMenu.ts
 
@@ -111,6 +116,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Counts when I mention it`
 - `Your own`
 
+## src/features/list/list.ts
+
+- `What the rows show`
+
 ## src/features/modules/modules.ts
 
 - `weight, coffee, drinks and your own`
@@ -118,6 +127,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/now/deepFocus.ts
 
 - `Deep focus`
+- `Set done`
 - `Leave`
 
 ## src/features/now/undoDone.ts
@@ -132,7 +142,8 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/plusnow/plusNow.ts
 
-- `Or note how the day is`
+- `Add to today`
+- `{name} is on today at {t}`
 
 ## src/features/settings/settings.ts
 
@@ -146,7 +157,24 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/sheets/add.ts
 
+- `Quick pick`
 - `How the day is`
+- `All activities`
+- `Log something`
+- `weight, coffee, how the day is`
+- `More ways to add`
+- `a group, a pasted plan`
+
+## src/features/spine/mode.ts
+
+- `Past day.`
+- `A plan without a date.`
+- `Editing today.`
+- `Planning ahead.`
+- `You can still correct it.`
+- `Today stays as it is.`
+- `Use it today when it is ready.`
+- `Nothing changes until you save.`
 
 ## src/features/spine/row.ts
 

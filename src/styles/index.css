@@ -31,6 +31,7 @@
 @import '../features/spine/themes.css';
 @import '../features/spine/breaks.css';
 @import '../features/spine/calm.css';
+@import '../features/head/planHead.css';
 @import '../features/spine/groups.css';
 @import '../features/spine/phone-tree.css';
 @import '../features/spine/phone-scale.css';
@@ -52,6 +53,7 @@
 @import '../features/counters/counters.css';
 @import '../features/notes/notes.css';
 @import '../features/sheets/sheets.css';
+@import '../features/sheets/add.css';
 @import '../features/sheets/tile.css';
 @import '../features/infoTip.css';
 @import '../features/modules/modules.css';

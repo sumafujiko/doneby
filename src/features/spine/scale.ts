@@ -45,7 +45,7 @@ import { sheet } from '../sheets/sheet'
 import { resetDayNavPull, shouldShowNowMarker, syncDayNav } from './dayNav'
 import { quick } from './motion'
 import { renderStateBands } from '../states/states'
-import { isPhone } from './dom'
+import { isPhone, lowEdge } from './dom'
 import { renderEdge, renderFinishCut, renderFreeBands, renderTicks } from './edges'
 import { cleanScale, clockScale, donePlacesOf, placesOf } from './places'
 import { layFree, openWindows, renderDoneWash } from './washes'
@@ -421,7 +421,7 @@ export function applyScale(): void {
   const firstActiveStart = firstActiveRow ? place[firstActiveRow.dataset.id!].t0 : null
   // bedtime only where it really is after the finish (a plan running past bedtime has no free tail)
   const bed = bedtime(last, true)
-  const availH = Math.max(260, innerHeight - headH() - 120)
+  const availH = Math.max(260, lowEdge() - headH() - 120)
   const bounds = dayWakeBedBounds({
     dayStartMs: dayStart,
     wokeAt: wokeOf(d),
@@ -468,7 +468,7 @@ export function applyScale(): void {
   // Activity (`fit`): planned span; Day (`hour`): wake->bed awake span; 24h (`day`): exactly 00:00-24:00
   const dayP = dayPpm(
       timed.map(r => place[r.dataset.id!].t0),
-      Math.max(clean ? 0.8 : 0.6, (innerHeight - headH() - 90) / ((dayEnd - dayStart) / 6e4)),
+      Math.max(clean ? 0.8 : 0.6, (lowEdge() - headH() - 90) / ((dayEnd - dayStart) / 6e4)),
       BLOCK_MIN,
     ),
     // a quarter of an hour is a block one can read and tap

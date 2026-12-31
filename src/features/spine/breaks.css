@@ -355,10 +355,14 @@
       transform: translateX(-18px) scale(0.92);
     }
   }
+  /* a message from before the sheet: back when the sheet is closed */
+  body:has(.tpop, #sheet:not([hidden])) .snipToast.behind {
+    display: none;
+  }
   .snipToast {
     position: fixed;
     left: 50%;
-    bottom: 20px;
+    bottom: calc(20px + var(--low));
     transform: translateX(-50%);
     z-index: 90;
     display: inline-flex;

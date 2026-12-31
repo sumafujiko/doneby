@@ -9,9 +9,7 @@
     display: block;
     margin-top: 12px;
   }
-  body:is(.treeOpen, .playDeskTree)
-    .planSec
-    :is(.sh, .planDayBar, .editBanner, .planActs, #preWake, #zoomSw, #offDay),
+  body:is(.treeOpen, .playDeskTree) .planSec :is(.sh, .planRow, .planActs, #preWake, #offDay),
   body:is(.treeOpen, .playDeskTree)
     .planSec
     :is(

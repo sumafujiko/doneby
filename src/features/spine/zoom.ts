@@ -5,6 +5,7 @@ import { showNote } from './rowfx'
 import { quick } from './motion'
 import { render } from '../render'
 import { bindSides } from './dom'
+import { setEditTab } from '../screens/screens'
 import { D, freeShown } from '../../core/plan'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
@@ -33,7 +34,7 @@ export function paintZoomSw(): void {
   const has = D().items.some(i => i.status !== 'dropped')
   const curLv = level()
   document.querySelectorAll<HTMLButtonElement>('#zoomSw button').forEach(b => {
-    b.setAttribute('aria-pressed', String(b.dataset.z === curLv))
+    b.setAttribute('aria-pressed', String(b.dataset.z === (S.editTab === 'list' ? 'list' : curLv)))
     // Activity spaces the day's activities: with none it has nothing to show
     if (b.dataset.z === 'fit') b.setAttribute('aria-disabled', String(!has))
   })
@@ -59,10 +60,16 @@ let apply: () => void = () => {}
 /** The scale and free time switches, once the ⋯ menu has drawn them (head/planMenu.ts). */
 export function bindZoomSw(): void {
   document.querySelectorAll<HTMLButtonElement>('#zoomSw button').forEach(b => {
-    b.onclick = () =>
-      b.getAttribute('aria-disabled') === 'true'
-        ? showNote(tx('Add a task first: this view shows tasks by their size'))
-        : setZoomLevel(b.dataset.z as Level, apply)
+    b.onclick = () => {
+      if (b.getAttribute('aria-disabled') === 'true')
+        return showNote(tx('Add a task first: this view shows tasks by their size'))
+      if (b.dataset.z === 'list') setEditTab('list')
+      else {
+        setZoomLevel(b.dataset.z as Level, apply)
+        setEditTab('tree')
+      }
+      paintZoomSw()
+    }
   })
   const fSw = document.getElementById('freeSw')
   if (fSw)

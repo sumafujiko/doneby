@@ -37,12 +37,38 @@
         <nav class="scrNav" id="scrNav">
           <span class="scrKey" id="scrL" aria-hidden="true">Q</span>
           <div class="scrTabs" id="scrTabs" role="tablist" aria-label="Edit, Play, History, Stats, Settings">
-            <button type="button" role="tab" data-s="edit">Edit</button
-            ><button type="button" role="tab" data-s="play">Play</button
-            ><button type="button" role="tab" data-s="inventory">History</button
-            ><button type="button" role="tab" data-s="stats">Stats</button
-            ><button type="button" role="tab" data-s="settings">Settings</button
-            ><i class="ink" id="scrInk" aria-hidden="true"><b></b><b></b></i>
+            <button type="button" role="tab" data-s="edit">
+              <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+                <path
+                  fill-rule="evenodd"
+                  d="M11 2h3v3h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-3v-3h1v-1h1v-1h1v-1h1v-1h1v-1h1v-1h1v-1h1v-1h1v-1z"
+                />
+              </svg>
+              <span>Edit</span></button
+            ><button type="button" role="tab" data-s="play">
+              <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+                <path fill-rule="evenodd" d="M4 2h2v1h2v1h2v1h2v1h1v1h1v2h-1v1h-1v1h-2v1h-2v1h-2v1H4z" />
+              </svg>
+              <span>Play</span></button
+            ><button type="button" role="tab" data-s="inventory">
+              <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+                <path fill-rule="evenodd" d="M4 1h2v2h4V1h2v2h2v11H2V3h2zM4 7v5h8V7z" />
+              </svg>
+              <span>History</span></button
+            ><button type="button" role="tab" data-s="stats">
+              <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+                <path fill-rule="evenodd" d="M2 9h3v5H2zM7 5h3v9H7zM12 2h3v12h-3z" />
+              </svg>
+              <span>Stats</span></button
+            ><button type="button" role="tab" data-s="settings">
+              <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+                <path
+                  fill-rule="evenodd"
+                  d="M1 3h7v2H1zM8 2h4v4H8zM12 3h3v2h-3zM1 11h3v2H1zM4 10h4v4H4zM8 11h7v2H8z"
+                />
+              </svg>
+              <span>Settings</span></button
+            ><i class="ink" id="scrInk" aria-hidden="true"></i>
           </div>
           <span class="scrKey" id="scrR" aria-hidden="true">E</span>
         </nav>
@@ -99,6 +125,7 @@
         <div class="railRow">
           <div id="plusNow"></div>
           <div id="quickLog"></div>
+          <div id="focusMoreBox"></div>
         </div>
       </div>
       <div class="playTools">
@@ -128,33 +155,35 @@
       <section class="sec planSec">
         <div class="sh">
           <h3><span class="sl2">//</span> <span id="planH">plan</span></h3>
-          <div class="zoomSw" id="zoomSw" role="group" aria-label="Scale">
+          <div class="planDayBar" id="planDayBar">
+            <button type="button" class="dayStep" id="dayPrev">&#8249;</button>
+            <button type="button" class="date" id="date" title="Open calendar &amp; day history"></button>
+            <button type="button" class="dayStep" id="dayNext">&#8250;</button>
+            <button
+              type="button"
+              class="planMoreBtn"
+              id="planMoreBtn"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+              aria-label="More"
+            >
+              &#8943;
+            </button>
+          </div>
+          <small id="planN"></small>
+          <button class="hdAdd" id="addBtn" aria-label="Add a task to this day">+ Add</button>
+        </div>
+        <div class="planRow">
+          <div class="zoomSw" id="zoomSw" role="group" aria-label="How the plan is shown">
             <button type="button" data-z="fit" aria-pressed="true">Activity</button>
             <button type="button" data-z="hour" aria-pressed="false">Day</button>
             <button type="button" data-z="day" aria-pressed="false">24h</button>
+            <button type="button" data-z="list" aria-pressed="false">List</button>
           </div>
-          <small id="planN"></small>
-          <button class="hdAdd" id="addBtn" aria-label="Add a task to this day">+ add</button>
-        </div>
-        <div class="planDayBar" id="planDayBar">
-          <button type="button" class="dayStep" id="dayPrev">&#8249;</button>
-          <button type="button" class="date" id="date" title="Open calendar &amp; day history"></button>
-          <button type="button" class="dayStep" id="dayNext">&#8250;</button>
-          <button type="button" class="dayBackBtn" id="dayBackBtn" hidden>&#8593; Back to today</button>
-          <button type="button" class="planMoreBtn aiEdit" id="aiEdit" aria-haspopup="dialog" hidden></button>
-          <button
-            type="button"
-            class="planMoreBtn"
-            id="planMoreBtn"
-            aria-haspopup="dialog"
-            aria-expanded="false"
-            aria-label="More"
-          >
-            &#8943;
-          </button>
-        </div>
-        <div class="editBanner" id="editBanner" role="status" hidden>
-          <b id="ebT"></b><span id="ebS"></span>
+          <div class="editBanner" id="editBanner" role="status" hidden>
+            <b id="ebT"></b><span id="ebS"></span>
+            <button type="button" class="dayBackBtn" id="dayBackBtn" hidden>Back to today</button>
+          </div>
         </div>
         <div class="planActs" id="planActs">
           <button class="rstT aplT" id="aplT" aria-label="Use this plan today">
@@ -202,20 +231,11 @@
           ><span class="zz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>
         </div>
         <aside class="plist" id="plist" hidden aria-label="Plan as a list">
-          <div class="plh"></div>
           <div class="plW" id="plW">
             <ol id="plo"></ol>
-            <div class="plQ">
-              <input id="plQ" placeholder="What do you want to do?" aria-label="What do you want to do?" />
-              <div class="plQRow">
-                <button type="button" class="plQChip" id="plQLen" aria-label="Task length">30m</button>
-                <input type="time" class="plQTime" id="plQTime" aria-label="Optional start time" />
-                <button type="button" class="p plQAdd" id="plQAdd">+ Add</button>
-                <button type="button" id="plMore" aria-label="Pick an activity to add">+ pick</button>
-              </div>
-            </div>
           </div>
           <div class="plf" id="plf"></div>
+          <div class="plh"></div>
         </aside>
         <button type="button" class="clearDay" id="clearDay" hidden>Clear day</button>
       </section>

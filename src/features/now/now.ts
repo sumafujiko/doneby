@@ -105,28 +105,24 @@ const PX_PLAY_ICO =
   '<svg viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="2" height="8"/><rect x="4" y="2" width="2" height="6"/><rect x="6" y="3" width="2" height="4"/><rect x="8" y="4" width="1" height="2"/></svg>'
 const PX_PAUSE_ICO =
   '<svg viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="2" height="8"/><rect x="6" y="1" width="2" height="8"/></svg>'
-const PX_AI_ICO =
-  '<svg viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="6" y="1" width="2" height="4"/><rect x="6" y="9" width="2" height="4"/><rect x="1" y="6" width="4" height="2"/><rect x="9" y="6" width="4" height="2"/><rect x="5" y="5" width="4" height="4"/></svg>'
 const PX_MORE_ICO =
   '<svg viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="6" width="2" height="2"/><rect x="6" y="6" width="2" height="2"/><rect x="11" y="6" width="2" height="2"/></svg>'
 
-const focusSubRowHTML = () =>
-  '<div class="focusSubRow">' +
-  '<button type="button" class="focusAiBtn focusIconBtn" id="focusAi" aria-haspopup="dialog" aria-label="' +
-  esc(tx('Update my day')) +
-  '" title="' +
-  esc(tx('Update my day')) +
-  '">' +
-  PX_AI_ICO +
-  '</button>' +
-  '<button type="button" class="focusMoreBtn focusIconBtn" id="focusMore" aria-haspopup="dialog" aria-label="' +
-  esc(tx('More')) +
-  '" title="' +
-  esc(tx('More')) +
-  '">' +
-  PX_MORE_ICO +
-  '</button>' +
-  '</div>'
+/** ⋯ beside + Add and Log: everything else that can be done with the task going on (drawn by plusNow.ts). */
+export const focusMoreHTML = () =>
+  todo().length
+    ? '<button type="button" class="pnBtn focusMoreBtn" id="focusMore" aria-haspopup="dialog" aria-label="' +
+      esc(tx('More')) +
+      '" title="' +
+      esc(tx('More')) +
+      '">' +
+      PX_MORE_ICO +
+      '</button>'
+    : ''
+export function openFocusMore() {
+  const c = cur() ?? todo()[0] ?? null
+  openFocusMenu(c, { resting: !!S.rest && S.rest.itemId === c?.id })
+}
 
 /**
  * The scan band moves in whole 4px steps: its travel (the panel/card height rounded up to 4px, plus the band) and the
@@ -209,8 +205,6 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
         esc(optNow ? tx('Must-do') : tx('Optional')) +
         '</button><button type="button" id="fmBehind">' +
         esc(tx('I’m behind')) +
-        '</button><button type="button" id="fmAdd">' +
-        esc(t('addNext')) +
         '</button></div></div>'
       : ''
 
@@ -329,8 +323,6 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
   if (oBtn && c) oBtn.onclick = runAfter(() => runAdjust('opt', c))
   const bBtn = document.getElementById('fmBehind')
   if (bBtn) bBtn.onclick = openBehind
-  const aBtn = document.getElementById('fmAdd')
-  if (aBtn && c) aBtn.onclick = runAfter(() => openAdd(spontaneousAfterId(D().items, c.id)))
   const nBtn = document.getElementById('fmNotify')
   if (nBtn)
     nBtn.onclick = () => {
@@ -669,12 +661,9 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
               ? tx(c.reps ? 'Start set {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
               : tx('Start {name}', { name: esc(i.t) })) +
             '</button>') +
-        focusSubRowHTML() +
         '</div>'
       bindChoices(el)
       if ($('rGo')) $('rGo').onclick = () => dismissRest(true)
-      $('focusAi').onclick = () => openTalk('change')
-      $('focusMore').onclick = () => openFocusMenu(c, { resting: true })
       return
     }
     el.innerHTML =
@@ -868,7 +857,7 @@ function renderMiniNow(
           '"><span class="fIco" aria-hidden="true">' +
           (running ? PX_PAUSE_ICO : PX_PLAY_ICO) +
           '</span><span>' +
-          esc(tx(running ? 'Stop' : 'Start')) +
+          esc(tx(running ? 'Pause' : own ? 'Resume' : 'Start')) +
           '</span></button>' +
           '<button type="button" class="focusSec focusDoneBtn" id="done">' +
           doneLbl +
@@ -892,7 +881,6 @@ function renderMiniNow(
       insideHTML(c) +
       actionsHTML +
       focusOpenRow(c) +
-      focusSubRowHTML() +
       '</div>'
 
     $('done').onclick = finish
@@ -901,8 +889,6 @@ function renderMiniNow(
     bindOpen(el, () => beginNow(c))
     const clk = document.getElementById('clockBtn') ?? document.getElementById('clock')
     if (clk && clk.tagName === 'BUTTON') clk.onclick = toggleTimer
-    $('focusAi').onclick = () => openTalk('change')
-    $('focusMore').onclick = () => openFocusMenu(c)
     bindInside(el)
     el.querySelectorAll<HTMLElement>('.nchk').forEach(b => (b.onclick = () => tickStep(c, +b.dataset.ci!)))
     const stepCnt = (delta: number) => {
@@ -1283,7 +1269,6 @@ export function renderNow() {
         tx('Start {name}', { name: esc(fi.t) }) +
         '</span></button>' +
         focusOpenRow(first) +
-        focusSubRowHTML() +
         '</div>' +
         '</div>'
       $('startDayBtn').onclick = () => {
@@ -1293,8 +1278,6 @@ export function renderNow() {
         render()
       }
       bindOpen(el, () => $('startDayBtn')?.click())
-      $('focusAi').onclick = () => openTalk('change')
-      $('focusMore').onclick = () => openFocusMenu(first)
       return
     }
     // unsaved changes: saving them comes first (features/edit/editBar.ts)

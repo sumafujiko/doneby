@@ -12,9 +12,8 @@
   }
   .plh {
     display: flex;
-    justify-content: flex-end;
-    padding: 4px 0;
-    scroll-margin-top: 120px;
+    justify-content: center;
+    padding: 12px 0 4px;
   }
   .plh .plLbl {
     min-height: 44px;
@@ -462,6 +461,30 @@
     padding-right: 10px;
     row-gap: 0;
   }
+  /* on a phone the name has the whole width, its length and time stand under it */
+  @media (max-width: 480px) {
+    #plo li.lsEdit {
+      grid-template-columns: 30px minmax(0, 1fr) auto;
+      padding-block: 0 8px;
+    }
+    #plo li.lsEdit > .lsNameTap {
+      grid-area: 1 / 2;
+      min-height: 48px;
+    }
+    #plo li.lsEdit > .lsPills {
+      grid-area: 2 / 2;
+    }
+    #plo li.lsEdit > .lsGrip {
+      grid-area: 1 / 1 / 3 / 2;
+      align-self: stretch;
+    }
+    #plo li.lsEdit > .lsX {
+      grid-area: 1 / 3 / 3 / 4;
+    }
+    #plo .lsPill {
+      min-height: 44px;
+    }
+  }
   #plo .lsGrip {
     display: grid;
     place-items: center;
@@ -553,61 +576,6 @@
     font:
       700 16px/1 'Space Mono',
       monospace;
-  }
-  .plQ {
-    display: grid;
-    gap: 8px;
-    margin: 14px 0;
-  }
-  .plQ[hidden] {
-    display: none;
-  }
-  .plQ > input {
-    width: 100%;
-    min-height: 48px;
-    padding: 0 14px;
-    border: 1px solid var(--line);
-    background: var(--sf);
-    color: var(--ink);
-    font:
-      600 16px 'Space Grotesk',
-      sans-serif;
-  }
-  .plQ > input:focus {
-    border-color: var(--acc);
-    outline: none;
-  }
-  .plQRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-  }
-  .plQChip,
-  .plQTime,
-  .plQRow button {
-    min-height: 46px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    background: var(--sf);
-    color: var(--ink);
-    font:
-      700 13px/1 'Space Mono',
-      monospace;
-  }
-  .plQTime {
-    font-size: 15px;
-  }
-  .plQRow .plQAdd {
-    flex: 1 1 90px;
-    border-color: var(--acc);
-    background: var(--acc);
-    color: var(--on);
-  }
-  .plQChip:hover,
-  .plQRow button:not(.plQAdd):hover {
-    border-color: var(--acc);
-    color: var(--acc-ink);
   }
   /* the sheet behind a row */
   .lsActs {
@@ -921,13 +889,6 @@
   /* the list stands in the tree's place */
   body.listView .planSec > :is(#list, #prog, #capE, #capB, .dayEdge, #freeBands, #skyWash, .wallFade) {
     display: none;
-  }
-  /* under it, how much there is to do beside + add */
-  @media (max-width: 480px) {
-    body.listView .planSec > .sh > small#planN {
-      flex: 1 0 50%;
-      text-align: left;
-    }
   }
   body.listView .preWake::after {
     display: none;

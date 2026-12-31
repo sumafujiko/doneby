@@ -1,0 +1,189 @@
+/* Edit's header, two slim rows: the day (‹ date › ⋯ + Add), which stays in sight, and how the plan is shown (Activity,
+   Day, 24h, List). Under them one line says what a change does. The first task starts right below. */
+@layer look {
+  .planSec > .sh {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 0;
+  }
+  .planSec > .sh h3 {
+    flex: none;
+  }
+  .planSec > .sh > small#planN {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .planDayBar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .planDayBar .dayStep,
+  .planDayBar .planMoreBtn,
+  .planDayBar .date,
+  .hdAdd {
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+  }
+  .planDayBar .dayStep {
+    padding: 0;
+    font:
+      700 20px/1 'Space Mono',
+      monospace;
+  }
+  .planDayBar .dayStep:hover:not([aria-disabled='true']) {
+    border-color: var(--acc);
+    color: var(--acc-ink);
+  }
+  .planDayBar .dayStep[aria-disabled='true'] {
+    color: var(--mut);
+    opacity: 0.5;
+  }
+  .planDayBar .dayStep[hidden] {
+    display: none;
+  }
+  .planDayBar .date {
+    min-width: 0;
+    padding: 0 12px;
+    overflow: hidden;
+    font:
+      700 14px/1.2 'Space Grotesk',
+      sans-serif;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .planDayBar .date:is(:hover, :focus-visible) {
+    border-color: var(--acc);
+    color: var(--acc-ink);
+  }
+  .planDayBar .date.future {
+    border-color: color-mix(in srgb, var(--acc) 65%, var(--line));
+  }
+  .planDayBar .date.past {
+    border-style: dashed;
+  }
+  .hdAdd {
+    flex: none;
+    padding: 0 14px;
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 14px/1 'Space Grotesk',
+      sans-serif;
+    white-space: nowrap;
+  }
+
+  .planRow {
+    display: flex;
+    align-items: center;
+    gap: 8px 16px;
+    margin: 0 0 12px;
+  }
+  .planRow > .zoomSw {
+    flex: 0 0 auto;
+  }
+  .zoomSw button {
+    min-height: 40px;
+    padding: 0 16px;
+    font-size: 12px;
+  }
+  .editBanner {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 24px;
+    margin: 0;
+    font:
+      13px/1.3 'Space Grotesk',
+      sans-serif;
+    color: var(--mut);
+  }
+  .editBanner[hidden] {
+    display: none;
+  }
+  .editBanner::before {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    background: var(--acc);
+  }
+  .editBanner.past::before {
+    background: var(--mut);
+  }
+  .editBanner b {
+    flex: none;
+    color: var(--ink);
+  }
+  .editBanner span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .editBanner .dayBackBtn {
+    flex: none;
+    min-height: 44px;
+    margin: -10px 0 -10px auto;
+    padding: 0 2px 0 10px;
+    border: 0;
+    background: none;
+    color: var(--acc-ink);
+    font:
+      700 13px/1 'Space Grotesk',
+      sans-serif;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .editBanner .dayBackBtn[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 719px) {
+    .planSec > .sh h3,
+    .planSec > .sh > small#planN {
+      display: none;
+    }
+    .planSec > .sh {
+      gap: 4px;
+    }
+    .planDayBar,
+    .planDayBar .date {
+      flex: 1 1 0;
+    }
+    .planDayBar .dayStep,
+    .planDayBar .planMoreBtn {
+      flex: none;
+    }
+    .planDayBar .date {
+      padding: 0 4px;
+      text-align: center;
+    }
+    .planRow {
+      flex-direction: column;
+      align-items: stretch;
+      margin: 0 0 8px;
+      padding-top: 8px;
+    }
+    .editBanner:has(> .dayBackBtn:not([hidden])) span {
+      display: none;
+    }
+    .planRow > .zoomSw {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .zoomSw button {
+      padding: 0 4px;
+    }
+  }
+}

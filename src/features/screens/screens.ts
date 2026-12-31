@@ -1,5 +1,5 @@
 // The four screens side by side: Edit, Play, Inventory, Stats. Play is home.
-// Edit has sub-tabs Tree and List; Play has sub-tabs Focus and List.
+// Edit shows the plan as a tree or a list (one switch, spine/zoom.ts); Play has the sub-tabs Focus and List.
 // A swipe on a phone, the tabs, Q and E, or a controller's shoulder buttons go one to the side.
 import { treeStep } from '../../core/treeStep'
 import { paintNotify } from '../now/notify'
@@ -103,9 +103,7 @@ const viewAt = () => {
 }
 const viewLabel = (v: ViewStop) => {
   const base = tx(NAMES[v.scr])
-  if (!v.sub) return base
-  const subName = v.sub === 'tree' ? tx('Tree') : v.sub === 'focus' ? tx('Focus') : tx('List')
-  return base + ' · ' + subName
+  return v.sub === 'list' ? base + ' · ' + tx('List') : base
 }
 /** How far the list was scrolled, to come back to the same place. */
 let listY = 0
@@ -114,23 +112,18 @@ function paintSubTabs(scr: Screen) {
   const bar = document.getElementById('subBar')
   const tabs = document.getElementById('subTabs')
   if (!bar || !tabs) return
-  if ((scr !== 'edit' && scr !== 'play') || S.preview) {
+  // Edit has its own switch, with the ways to show the plan (spine/zoom.ts)
+  if (scr !== 'play' || S.preview) {
     bar.hidden = true
     return
   }
   bar.hidden = false
-  const defs: [string, string][] =
-    scr === 'edit'
-      ? [
-          ['tree', tx('Tree')],
-          ['list', tx('List')],
-        ]
-      : [
-          ['focus', tx('Focus')],
-          ['list', tx('List')],
-        ]
-  const activeSub = scr === 'edit' ? S.editTab : S.playTab
-  const key = scr + ':' + defs.map(d => d.join('=')).join('|')
+  const defs: [string, string][] = [
+    ['focus', tx('Focus')],
+    ['list', tx('List')],
+  ]
+  const activeSub = S.playTab
+  const key = defs.map(d => d.join('=')).join('|')
   if (tabs.dataset.key !== key) {
     tabs.dataset.key = key
     tabs.innerHTML =
@@ -138,10 +131,7 @@ function paintSubTabs(scr: Screen) {
         .map(([id, label]) => '<button type="button" role="tab" data-sub="' + id + '">' + label + '</button>')
         .join('') + '<i class="subInk" aria-hidden="true"></i>'
     tabs.querySelectorAll<HTMLButtonElement>('[data-sub]').forEach(btn => {
-      btn.onclick = () => {
-        if (scr === 'edit') setEditTab(btn.dataset.sub as EditTab)
-        else setPlayTab(btn.dataset.sub as PlayTab)
-      }
+      btn.onclick = () => setPlayTab(btn.dataset.sub as PlayTab)
     })
   }
   let activeIdx = 0
@@ -217,16 +207,11 @@ export function paintScreen() {
     t.setAttribute('aria-selected', String(on))
     t.tabIndex = on ? 0 : -1
     const name = tx(NAMES[t.dataset.s as Screen])
-    if (t.textContent !== name) t.textContent = name
+    const word = t.querySelector('span')!
+    if (word.textContent !== name) word.textContent = name
   })
   $('scrTabs').setAttribute('aria-label', tx('Edit, Play, History, Stats, Settings'))
   ink(at())
-  const inkEl = document.getElementById('scrInk')
-  if (inkEl) {
-    const hasSplit = scr === 'edit' || scr === 'play'
-    inkEl.classList.toggle('split', hasSplit)
-    inkEl.dataset.half = hasSplit && sub === 'list' ? '1' : '0'
-  }
   paintSubTabs(scr)
   paintTree()
   if (scr === 'inventory' && !S.preview) showInventory()

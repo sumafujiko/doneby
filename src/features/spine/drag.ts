@@ -12,7 +12,7 @@ import { render } from '../render'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { nope, resetToTodo, stopTimer } from './actions'
 import { ease, quick } from './motion'
-import { isWide, rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
+import { isWide, lowEdge, rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
 import { dust } from './rowfx'
 import { saidUndo } from '../details/details'
 import { dropWords, insideWords, restOn } from '../details/dropInto'
@@ -242,7 +242,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       (document.body.classList.contains('scaled') ? scrollY > 0 : capS.getBoundingClientRect().top < head + 8)
     )
       scrollBy(0, -10)
-    else if (cy > innerHeight - 130 && capB.getBoundingClientRect().bottom > innerHeight - 70) scrollBy(0, 10)
+    else if (cy > lowEdge() - 110 && capB.getBoundingClientRect().bottom > lowEdge() - 60) scrollBy(0, 10)
   }
   const home = r.nextElementSibling
   list.insertBefore(ghost, r)

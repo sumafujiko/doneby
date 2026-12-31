@@ -78,7 +78,7 @@
   .fab {
     position: fixed;
     right: 20px;
-    bottom: calc(20px + env(safe-area-inset-bottom));
+    bottom: calc(20px + var(--low));
     z-index: 6;
     min-height: 52px;
     border-radius: 26px;

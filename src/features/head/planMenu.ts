@@ -1,9 +1,9 @@
 // The ⋯ menu beside the date in Edit: how the tree looks, and everything else that can be done with the plan. The
-// screen itself only keeps the Tree | List switch, the date and + add.
+// screen itself only keeps the date, + Add and how the plan is shown.
 import { D, hasPlan, isPlay, isViewingPast, isViewingToday, todo, viewDate } from '../../core/plan'
 import { S, isListTab } from '../../core/state'
 import { $, esc } from '../../core/util'
-import { canChange, handover } from '../io/io'
+import { handover } from '../io/io'
 import { openChange } from '../edit/change'
 import { openTalk } from '../io/talk'
 import { t, tx } from '../settings/lang'
@@ -31,23 +31,6 @@ export function bindPlanMoreMenu() {
     if (el.hidden !== h) el.hidden = h
   }
   hide(btn, play || (S.drafting && !has))
-  // the other way to change the plan, always in sight
-  const ai = document.getElementById('aiEdit')
-  if (ai) {
-    const past = isViewingPast()
-    hide(ai, play || !D().items.some(i => !i.draft && i.status !== 'dropped'))
-    // a day that is over is put right by hand
-    const label = past
-      ? tx('Change this day')
-      : tx(handover() === 'change' ? 'Change with AI' : 'Plan the rest with AI')
-    if (ai.getAttribute('aria-label') !== label) {
-      ai.setAttribute('aria-label', label)
-      ai.innerHTML = past
-        ? esc(label)
-        : '✦ <span class="aiS">AI</span><span class="aiL">' + esc(label) + '</span>'
-      ai.onclick = () => (past ? openChange({ target: viewDate() }) : openTalk())
-    }
-  }
   if (planMoreBound) return
   planMoreBound = true
 
@@ -57,6 +40,24 @@ export function bindPlanMoreMenu() {
     const td = todo()
     const hasNow = hasPlan() || (onToday && !!D().startedAt)
     const actions: { id: string; ico: string; label: string; run: () => void }[] = []
+
+    if (D().items.some(i => !i.draft && i.status !== 'dropped'))
+      actions.push(
+        // a day that is over is put right by hand
+        past
+          ? {
+              id: 'aiT',
+              ico: '✎',
+              label: tx('Change this day'),
+              run: () => openChange({ target: viewDate() }),
+            }
+          : {
+              id: 'aiT',
+              ico: '✦',
+              label: tx(handover() === 'change' ? 'Change with AI' : 'Plan the rest with AI'),
+              run: () => openTalk(),
+            },
+      )
 
     if (onToday && !S.drafting && !isPlay() && td.length > 0) {
       actions.push({
@@ -84,9 +85,6 @@ export function bindPlanMoreMenu() {
         label: tx('Restart clock'),
         run: () => openRestartClock(),
       })
-    }
-    if (!isPlay() && !past && canChange()) {
-      actions.push({ id: 'aiT', ico: '✦', label: tx('Change with AI'), run: () => openTalk() })
     }
     if (!isPlay() && !past && hasNow) {
       actions.push({

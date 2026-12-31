@@ -169,22 +169,6 @@
     }
   }
 
-  /* Calm secondary buttons in Play Focus so timer + primary action hold the eye */
-  body.play .nowc.focusStage .focusMoreBtn,
-  body.play .nowc.focusStage .focusAiBtn {
-    background: transparent;
-    border-color: color-mix(in srgb, var(--line) 75%, transparent);
-    color: var(--mut);
-  }
-  body.play .nowc.focusStage .focusMoreBtn:hover,
-  body.play .nowc.focusStage .focusMoreBtn:focus-visible,
-  body.play .nowc.focusStage .focusAiBtn:hover,
-  body.play .nowc.focusStage .focusAiBtn:focus-visible {
-    background: var(--sf);
-    border-color: var(--ink);
-    color: var(--ink);
-  }
-
   html.calm #list .row > .it > .nm > button.ttag:not(.on),
   html.calm #list .row > .lfoot .ins,
   html.calm #list .row > .lfoot > .rctl,
@@ -193,12 +177,7 @@
     transition: none;
   }
 
-  /* Always-visible Activity / Day / 24h scale switch in Edit's sticky plan header */
-  .planSec > .sh {
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-  }
+  /* Activity / Day / 24h / List under the day in Edit; two of them over the tree in Focus */
   .zoomSw {
     display: inline-flex;
     align-items: stretch;
@@ -231,22 +210,5 @@
   .zoomSw button[aria-pressed='true'] {
     background: var(--ink);
     color: var(--bg);
-  }
-  @media (max-width: 600px) {
-    .planSec > .sh > .zoomSw {
-      order: 4;
-      flex: 1 0 100%;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .planSec > .sh > .zoomSw button {
-      min-height: 36px;
-      padding: 0 6px;
-      font-size: 11px;
-    }
-  }
-  body.play .planSec > .sh > .zoomSw,
-  body.listView .planSec > .sh > .zoomSw {
-    display: none;
   }
 }

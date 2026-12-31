@@ -166,7 +166,12 @@ function renderDatePill() {
     vd = viewDate(),
     short = shortDate(vd),
     past = isViewingPast(),
-    lbl = S.drafting ? tx('open a day') : short
+    // on a phone there is room for one or the other: "Today" says more than its date
+    lbl = S.drafting
+      ? tx('open a day')
+      : onToday
+        ? tx('Today') + ', ' + short.replace(/^[^,\d]+,?\s*/, '')
+        : short
   setTxt(dateEl, lbl)
   if (dateEl.classList.contains('future') !== (!onToday && !past))
     dateEl.classList.toggle('future', !onToday && !past)
@@ -200,15 +205,8 @@ function renderDatePill() {
     setAttr(b, 'aria-label', to ? tx(word, { day: shortDate(to) }) : tx('Past days are in History'))
     b.onclick = () => (to ? navigateDay(to) : showNote(tx('Past days are in History.')))
   }
-  let back = document.getElementById('dayBackBtn') as HTMLButtonElement | null
-  if (!back) {
-    back = document.createElement('button')
-    back.type = 'button'
-    back.id = 'dayBackBtn'
-    back.className = 'dayBackBtn'
-    dateEl.after(back)
-  }
-  setTxt(back, '↑ ' + t('backToToday'))
+  const back = $('dayBackBtn')
+  setTxt(back, tx('Back to today'))
   back.onclick = () => (S.drafting ? exitDraft() : goToToday())
   setHid(back, !S.drafting && onToday)
 }

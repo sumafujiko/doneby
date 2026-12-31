@@ -22,6 +22,19 @@
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
   }
+  /* what is fixed to the bottom stands on --low: above the tabs on a phone, above the phone's own bar elsewhere */
+  :root {
+    --tabh: 0px;
+    --low: max(var(--tabh), env(safe-area-inset-bottom, 0px));
+  }
+  @media (max-width: 719px) {
+    :root:not(.typing) {
+      --tabh: calc(56px + env(safe-area-inset-bottom, 0px));
+    }
+    body {
+      padding-bottom: var(--tabh);
+    }
+  }
   main.wrap {
     flex: 1 0 auto;
     width: 100%;

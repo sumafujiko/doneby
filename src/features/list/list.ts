@@ -49,7 +49,7 @@ import { summarizeCompletedDay } from '../now/playStates'
 import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
 import { openGap, openLeaf } from '../sheets/sheet'
 import { canReopen, markDone, repDone, takeOff, undo } from '../spine/actions'
-import { suppressNextClick, vibrate } from '../spine/dom'
+import { lowEdge, suppressNextClick, vibrate } from '../spine/dom'
 import { openFree } from '../spine/freeTime'
 import { showNote, showUndoToast } from '../spine/rowfx'
 import { render } from '../render'
@@ -116,14 +116,6 @@ export function renderPlist() {
     free = pastDay ? [] : dayFree().windows,
     fin = finish(p)
   if (inlineTray && !vis.some(i => i.id === inlineTray!.id && i.status !== 'done')) inlineTray = null
-  const plQ = q('.plQ', pl)
-  if (plQ.hidden !== pastDay) plQ.hidden = pastDay
-  const qInp = document.getElementById('plQ') as HTMLInputElement | null
-  const ph = tx('What do you want to do?')
-  if (qInp && qInp.placeholder !== ph) qInp.placeholder = ph
-  const qAdd = document.getElementById('plQAdd')
-  const addLbl = tx('+ Add')
-  if (qAdd && qAdd.textContent !== addLbl) qAdd.textContent = addLbl
   paintLabelBtn(lbl)
   const row = (it: Item, ix: number, seq: readonly Item[] = vis, isNext = false, rest = false) => {
     const dn = it.status === 'done',
@@ -675,7 +667,7 @@ function drag(y0: number, li: HTMLElement) {
       })
   }
   const edge = () => {
-    const by = y < 190 ? -8 : y > innerHeight - 60 ? 8 : 0
+    const by = y < 190 ? -8 : y > lowEdge() - 60 ? 8 : 0
     if (by) {
       scrollBy(0, by)
       place()
@@ -784,7 +776,7 @@ function paintLabelBtn(lbl: (typeof LABELS)[number]) {
     head.append(b)
     head.after(panel)
   }
-  b.textContent = tx('view')
+  b.textContent = tx('What the rows show')
   b.setAttribute('aria-label', tx('List shows: {what}', { what: tx(LABEL_TXT[lbl]) }))
   const panel = $('plOpt')
   panel.innerHTML =

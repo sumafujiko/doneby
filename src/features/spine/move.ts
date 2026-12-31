@@ -9,7 +9,7 @@ import type { Item } from '../../core/types'
 import { q } from '../../core/util'
 import { render } from '../render'
 import { tx } from '../settings/lang'
-import { suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
+import { lowEdge, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
 import { commit } from './drag'
 import { firstQuarter, QUARTER } from './gaps'
 import { placesOf } from './places'
@@ -72,7 +72,7 @@ export function startMove(e: { clientY: number }, it: Item, r: HTMLElement): voi
   }
   const edge = () => {
     const top = (head?.getBoundingClientRect().bottom ?? 0) + 40,
-      low = innerHeight - 90,
+      low = lowEdge() - 80,
       by = y < top ? -Math.min(12, (top - y) / 5) : y > low ? Math.min(12, (y - low) / 5) : 0
     if (by) {
       scrollBy(0, by)
