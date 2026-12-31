@@ -3028,6 +3028,10 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Untimed: ['時刻なし', 'Ohne Zeit'],
   'gap · {t}': ['空き · {t}', 'Lücke · {t}'],
   'No timed tasks': ['時刻の記録がありません', 'Keine Aufgaben mit Zeit'],
+  // Account icon sync state
+  'Sync issue': ['同期エラー', 'Sync-Problem'],
+  Offline: ['オフライン', 'Offline'],
+  'Syncing…': ['同期中…', 'Synchronisiere…'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

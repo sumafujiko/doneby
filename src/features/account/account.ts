@@ -19,19 +19,40 @@ const PERSON_ICON = px([
 ])
 
 let shown = ''
-/** The chosen profile icon, Google photo, or default person icon on the button. */
+/** The chosen profile icon, Google photo, or default person icon on the button, plus a quiet state mark only while syncing, offline, or failed. */
 export function paintAccountFace() {
-  const { user } = syncInfo()
+  const { user, phase, hasError } = syncInfo()
   const xp = currentXP()
   const avId = effectiveAvatarId(S.set.avatar, xp.level, isUnlockAll())
+  const mark =
+    hasError || phase === 'error'
+      ? 'error'
+      : phase === 'offline'
+        ? 'offline'
+        : phase === 'syncing' || phase === 'signing-in'
+          ? 'syncing'
+          : ''
+  const btn = $('menuBtn')
+  if (mark) btn.dataset.sync = mark
+  else delete btn.dataset.sync
+
+  const stateNote =
+    mark === 'error'
+      ? tx('Sync issue')
+      : mark === 'offline'
+        ? tx('Offline')
+        : mark === 'syncing'
+          ? tx('Syncing…')
+          : ''
+  const baseLabel = user ? tx('Your account: {name}', { name: user.label }) : tx('Your account')
+  btn.setAttribute('aria-label', stateNote ? baseLabel + ' · ' + stateNote : baseLabel)
+  if (stateNote) btn.title = stateNote
+  else btn.removeAttribute('title')
+
   const key = (avId || '') + '|' + (user ? user.label + '|' + (user.photo || '') : '-')
   if (key === shown) return
   shown = key
   const face = $('acctFace')
-  $('menuBtn').setAttribute(
-    'aria-label',
-    user ? tx('Your account: {name}', { name: user.label }) : tx('Your account'),
-  )
   if (avId) {
     face.classList.add('avFill')
     face.innerHTML = avatarSVG(avId)

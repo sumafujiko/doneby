@@ -17,6 +17,58 @@
       monospace;
     color: var(--ink);
   }
+  /* Quiet tappable sync status line: "Saved to your account · 2 min ago"; tapping syncs now */
+  .syncLine {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 36px;
+    padding: 4px 6px;
+    margin: -4px -6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    font:
+      400 13px/1.35 'Space Grotesk',
+      sans-serif;
+    cursor: pointer;
+  }
+  .syncLine:hover:not(:disabled),
+  .syncLine:focus-visible {
+    border-color: var(--line);
+    background: var(--sf);
+    outline: none;
+  }
+  .syncLine:disabled {
+    cursor: default;
+    opacity: 0.75;
+  }
+  .syncFoot {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+  .syncOutLink {
+    min-height: 32px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font:
+      400 11px/1 'Space Mono',
+      monospace;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .syncOutLink:hover,
+  .syncOutLink:focus-visible {
+    color: var(--acc-ink);
+  }
   .syncDot {
     width: 8px;
     height: 8px;

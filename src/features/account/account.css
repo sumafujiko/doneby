@@ -24,6 +24,40 @@
   .more:hover #acctFace svg {
     transform: none;
   }
+  /* Small square state mark on the profile icon ONLY while syncing, offline, or failed */
+  #menuBtn {
+    position: relative;
+  }
+  #menuBtn[data-sync]::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 7px;
+    height: 7px;
+    border: 1px solid var(--hd, var(--bg));
+    background: var(--acc);
+    pointer-events: none;
+    z-index: 2;
+  }
+  #menuBtn[data-sync='syncing']::after {
+    background: var(--ink);
+    animation: acctSyncBlink 1s steps(2, end) infinite;
+  }
+  #menuBtn[data-sync='offline']::after {
+    background: var(--now-hot, #e5a120);
+  }
+  #menuBtn[data-sync='error']::after {
+    background: var(--acc);
+  }
+  @keyframes acctSyncBlink {
+    50% {
+      opacity: 0.3;
+    }
+  }
+  html.calm #menuBtn[data-sync='syncing']::after {
+    animation: none;
+  }
   .acctMenu .bmIco svg {
     display: block;
     width: 16px;

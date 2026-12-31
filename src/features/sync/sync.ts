@@ -156,6 +156,13 @@ const L_MAP: Record<string, [string, string]> = {
   ],
   'Clear this device': ['この端末を消去', 'Dieses Gerät löschen'],
   'Keep this device’s data': ['この端末のデータを残す', 'Daten behalten'],
+  'Saved to your account': ['アカウントに保存済み', 'In deinem Konto gespeichert'],
+  'Saving to your account…': ['アカウントに保存中…', 'Speichere in deinem Konto…'],
+  'Could not save to your account': ['アカウントに保存できませんでした', 'Konnte nicht im Konto speichern'],
+  'Tap to sync now': ['タップして今すぐ同期', 'Tippen zum Synchronisieren'],
+  'just now': ['たった今', 'gerade eben'],
+  '{n} min ago': ['{n}分前', 'vor {n} Min.'],
+  '{n}h ago': ['{n}時間前', 'vor {n} Std.'],
 }
 
 function l(en: string): string {
@@ -665,6 +672,7 @@ export const syncInfo = () => ({
   user: ui.user,
   phase: ui.phase,
   message: ui.message,
+  hasError: ui.phase === 'error' || !!ui.storageError,
   status: ui.user ? statusSummary() : '',
 })
 /** Hear about every change of it. */
@@ -680,14 +688,24 @@ export const syncWords = l
 export const warmSignIn = () => void loadFirebase().catch(() => {})
 
 // ---- Settings → Sync UI section ----
+function relativeAgo(ts: number): string {
+  const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000))
+  if (sec < 60) return l('just now')
+  const min = Math.floor(sec / 60)
+  if (min < 60) return l('{n} min ago').replace('{n}', String(min))
+  const hr = Math.floor(min / 60)
+  if (hr < 24) return l('{n}h ago').replace('{n}', String(hr))
+  return hm(ts)
+}
+
 function statusSummary(): string {
   if (ui.phase === 'signing-in') return l('Signing in…')
-  if (ui.phase === 'syncing') return l('Syncing…')
+  if (ui.phase === 'syncing') return l('Saving to your account…')
   if (ui.phase === 'offline') return l('Offline · waiting to reconnect')
-  if (ui.phase === 'error') return l('Sync issue')
+  if (ui.phase === 'error') return l('Could not save to your account')
   if (ui.user) {
-    const when = ui.lastSyncAt ? ' · ' + hm(ui.lastSyncAt) : ''
-    return l('Synced') + when
+    const when = ui.lastSyncAt ? ' · ' + relativeAgo(ui.lastSyncAt) : ''
+    return l('Saved to your account') + when
   }
   return l('Signed out · saved on this device only')
 }
@@ -704,23 +722,39 @@ export function syncSectionHTML(): string {
             ? 'ok'
             : 'off'
 
+  const statusLine = ui.user
+    ? '<button type="button" class="syncLine" id="syNow"' +
+      (ui.phase === 'syncing' ? ' disabled' : '') +
+      ' title="' +
+      esc(l('Tap to sync now')) +
+      '" aria-label="' +
+      esc(statusSummary() + ' — ' + l('Tap to sync now')) +
+      '"><span class="syncDot ' +
+      dotCls +
+      '" aria-hidden="true"></span><span class="syncStat">' +
+      esc(statusSummary()) +
+      '</span></button>'
+    : '<div class="syncHead"><span class="syncDot ' +
+      dotCls +
+      '" aria-hidden="true"></span><span class="syncStat">' +
+      esc(statusSummary()) +
+      '</span>' +
+      infoIcon(l('Keep your phone and PC in sync with Google. Your data stays private and works offline.')) +
+      '</div>'
+
   return (
     '<div class="syncBox" id="syncBox">' +
-    '<div class="syncHead"><span class="syncDot ' +
-    dotCls +
-    '" aria-hidden="true"></span><span class="syncStat">' +
-    esc(statusSummary()) +
-    '</span>' +
-    (!ui.user
-      ? infoIcon(l('Keep your phone and PC in sync with Google. Your data stays private and works offline.'))
-      : '') +
-    '</div>' +
-    (ui.storageError ? '<p class="syncMsg err">' + esc(ui.storageError) + '</p>' : '') +
+    statusLine +
+    (ui.storageError ? '<p class="syncMsg err" role="alert">' + esc(ui.storageError) + '</p>' : '') +
     (ui.message
-      ? '<p class="syncMsg ' + (ui.phase === 'offline' ? 'warn' : 'err') + '">' + esc(ui.message) + '</p>'
+      ? '<p class="syncMsg ' +
+        (ui.phase === 'offline' ? 'warn' : 'err') +
+        '" role="alert">' +
+        esc(ui.message) +
+        '</p>'
       : '') +
     (ui.joinChoiceNeeded
-      ? '<div class="syncRow"><button type="button" class="p" id="syJoinClear">' +
+      ? '<div class="syncRow syncJoin"><button type="button" class="p" id="syJoinClear">' +
         esc(l('Clear this device')) +
         '</button><button type="button" id="syJoinKeep">' +
         esc(l('Keep this device’s data')) +
@@ -732,15 +766,14 @@ export function syncSectionHTML(): string {
         '>' +
         esc(l('Sign in with Google')) +
         '</button></div>'
-      : '<div class="syncRow"><button type="button" class="p" id="syNow"' +
-        (ui.phase === 'syncing' ? ' disabled' : '') +
-        '>' +
-        esc(l('Sync now')) +
-        '</button><button type="button" id="syOut">' +
-        esc(l('Sign out')) +
-        '</button></div>') +
+      : '') +
     (ui.hasPreBackup
       ? '<button type="button" class="syncBak" id="syBak">' + esc(l('Download pre-sync backup')) + '</button>'
+      : '') +
+    (ui.user
+      ? '<div class="syncFoot"><button type="button" class="syncOutLink" id="syOut">' +
+        esc(l('Sign out')) +
+        '</button></div>'
       : '') +
     '</div>'
   )
