@@ -1,7 +1,10 @@
 /* Calm defaults for Edit's tree view and Play Focus: one clear focal point per leaf and per screen,
    with secondary controls quiet until hover/focus or tucked into the ⋯ menu. Every feature stays reachable. */
 @layer look {
-  /* Remove heavy dark/blurred outer shadows around tree leaves while keeping crisp borders and tier stripes */
+  /* Desktop body relative so edge-to-edge #nightBand aligns to document top */
+  body {
+    position: relative;
+  }
   #list .row:not(.drag) > .it {
     box-shadow: none;
   }
@@ -26,8 +29,9 @@
     box-shadow: inset 0 2px 0 var(--hi-col, var(--energy, var(--acc)));
   }
 
-  /* Hide decorative dot noise inside tree leaves */
+  /* Hide decorative dot noise and fade washes inside tree leaves */
   #list .row > .it .nm .dd,
+  #list .row > .it .fade,
   #list .row > .it::after {
     display: none;
   }

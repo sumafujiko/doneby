@@ -1403,18 +1403,9 @@
       right: 12px;
     }
   }
-  /* Activity view still shows bedtime cleanly below done/ so users always see how the day fits */
+  /* Activity view: bedtime sits cleanly close under the plan */
   body.zoomFit #capB {
-    margin-top: 34px;
-  }
-  /* the root artwork at bedtime melts into the page's bottom gradient */
-  .capB > .capRoots {
-    -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
-  }
-  .capB {
-    position: relative;
-    padding-bottom: 54px;
+    margin-top: 14px;
   }
   /* EDIT MODE banner under the plan header, in the theme accent */
   .editBanner {
@@ -1616,15 +1607,7 @@
       opacity: 0.7;
     }
   }
-  /* leaves after dark in the user's city (Settings.city, core/sun.ts): a cool dotted wash on the leaf only */
-  .row.night > .it {
-    background-image: conic-gradient(
-      at 1px 1px,
-      transparent 75%,
-      color-mix(in srgb, #7b8fe0 22%, transparent) 0
-    );
-    background-size: 5px 5px;
-  }
+  /* Night lives edge-to-edge at and below bedtime (#nightBand), never as a wash on leaves */
   /* a sideways swipe (edit mode): only the spot the leaf will land on lights, the leaf's own size, humming */
   .row > .land {
     position: absolute;
@@ -3226,21 +3209,7 @@
   /* quieter than what is still to come, and still easy to read on every theme */
   #list > .row.pastWash > .it {
     opacity: 0.86;
-    filter: grayscale(0.6);
-  }
-  #list > .row.pastWash::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: calc(50% - 50vw);
-    right: calc(50% - 50vw);
-    pointer-events: none;
-    background: repeating-conic-gradient(
-        color-mix(in srgb, var(--mut) 5%, transparent) 0 25%,
-        transparent 0 50%
-      )
-      0 0 / 4px 4px;
+    filter: grayscale(0.45);
   }
   /* the open root at the landing slot while dragging: a dashed branch stub grows from the spine, then hums */
   #list .slot:has(> .stub) {

@@ -204,7 +204,6 @@
   }
   .dayNavBanner.armed .dnFill {
     background: var(--acc);
-    box-shadow: 0 0 12px color-mix(in srgb, var(--acc) 75%, transparent);
   }
 
   /* Honor app's own reduced-motion setting (html.calm); deliberately ignore OS reduced-motion */

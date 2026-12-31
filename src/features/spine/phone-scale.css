@@ -115,11 +115,11 @@
     pointer-events: none;
   }
 
-  /* bedtime: what is free until then goes on a line of its own, so the line fits the screen in every language */
-  .phone.duo body.scaled .capB > b {
+  /* bedtime: what is free until then goes on a line of its own in Hours/24h, so the line fits the screen in every language */
+  .phone.duo body:is(.zoomHour, .zoomDay) .capB > b {
     flex: none;
   }
-  .phone.duo body.scaled .capB > em {
+  .phone.duo body:is(.zoomHour, .zoomDay) .capB > em {
     position: absolute;
     left: calc(50% + 14px);
     top: calc(50% + 9px);

@@ -21,7 +21,7 @@ import {
   wokeOf,
 } from '../../core/plan'
 import { neighbourDays, shiftDate } from '../../core/history'
-import { fitTree, gapPx } from '../../core/fitTree'
+import { FREE_PX, fitTree, gapPx } from '../../core/fitTree'
 import { leafSpanPx } from '../../core/size'
 import { S, isListTab } from '../../core/state'
 import { firstDayDate, switchViewDate } from '../../core/store'
@@ -63,7 +63,6 @@ import {
 } from './scaleState'
 import { placeNowRoot, progBar } from './prog'
 import { inOneGo } from './still'
-import { refreshSky, renderSkyWash } from './sky'
 import {
   bindWall,
   headH,
@@ -76,7 +75,56 @@ import {
 } from './wall'
 import { bindZoomControls, paintZoomSw, setZoomLevel } from './zoom'
 
-export { EDGE_PPM, LENS_PPM, LEVELS, PPM, level, refreshSky, scaled, timeAt, type Level }
+export { EDGE_PPM, LENS_PPM, LEVELS, PPM, level, scaled, timeAt, type Level }
+
+/** Re-position the edge-to-edge night band below bedtime (exported for minute-tick callers). */
+export function refreshSky(): void {
+  const list = document.getElementById('list')
+  if (!list || S.dragging) return
+  renderNightBand(list)
+}
+
+/**
+ * Edge-to-edge night band at and below bedtime (`#nightBand`, direct child of `document.body`).
+ * Runs full viewport width so `.planSec`'s `overflow-x: clip` in desktop Focus can never clip it into a box.
+ * Shown only when the tree is visible, sky atmosphere is on, and a bedtime is set; removed otherwise.
+ */
+function renderNightBand(list: HTMLElement): void {
+  document.getElementById('skyWash')?.remove()
+  let band = document.getElementById('nightBand')
+  const sec = list.parentElement
+  const capB = document.getElementById('capB')
+  const treeVisible =
+    !!sec &&
+    !S.preview &&
+    !isListTab() &&
+    S.screen !== 'inventory' &&
+    S.screen !== 'stats' &&
+    sec.getBoundingClientRect().height > 0
+  const hasBed = !!capB && capB.classList.contains('has') && !capB.classList.contains('gone')
+  if (!treeVisible || !hasBed || S.set.sky === false) {
+    band?.remove()
+    return
+  }
+  const br = capB.getBoundingClientRect()
+  if (br.top === 0 && br.bottom === 0) {
+    band?.remove()
+    return
+  }
+  const top = Math.max(0, Math.round(br.top + scrollY))
+  const docBot = Math.max(document.documentElement.scrollHeight, innerHeight)
+  const h = Math.max(64, docBot - top)
+  if (!band) {
+    band = document.createElement('div')
+    band.id = 'nightBand'
+    band.setAttribute('aria-hidden', 'true')
+    const bg = document.getElementById('backdrop')
+    if (bg && bg.parentElement === document.body) bg.after(band)
+    else document.body.prepend(band)
+  }
+  band.style.top = top + 'px'
+  band.style.height = h + 'px'
+}
 
 const HOUR = 36e5
 /** The lowest a clean block gets on a phone, px: one line of text. */
@@ -217,16 +265,18 @@ function focusHeights(
   availH: number,
 ): void {
   const done = donePlacesOf(D().items),
-    leaves = rows.filter(
-      r => !r.classList.contains('freeRow') && !r.classList.contains('leis') && byId.has(r.dataset.id!),
-    ),
+    leaves = rows.filter(r => !r.classList.contains('freeRow') && byId.has(r.dataset.id!)),
     // breaks and the seams between the leaves take their part of the screen too
     chrome = leaves.reduce((a, r) => a + (byId.get(r.dataset.id!)!.status === 'done' ? 10 : 44), 0),
     heights = fitTree(
       leaves.map(r => {
         const it = byId.get(r.dataset.id!)!,
           at = done[it.id]
-        return { min: at ? (at.t1 - at.t0) / 6e4 : dur(it), done: it.status === 'done' }
+        return {
+          min: at ? (at.t1 - at.t0) / 6e4 : dur(it),
+          done: it.status === 'done',
+          fill: r.classList.contains('leis'),
+        }
       }),
       availH - chrome,
     )
@@ -236,7 +286,18 @@ function focusHeights(
     if (n < 0) return
     const [t0, t1] = span(n),
       free = (t1 - t0) / 6e4 - dur(byId.get(r.dataset.id!)!) - (D().gap ?? 5)
-    r.style.minHeight = heights[i] + gapPx(n + 1 < timed.length ? free : 0) + 'px'
+    const gap = r.classList.contains('leis') ? 0 : gapPx(n + 1 < timed.length ? free : 0)
+    r.style.minHeight = heights[i] + gap + 'px'
+  })
+  // Cap pure free-time rows compactly in Focus Activity so bedtime stays close under the plan
+  rows.forEach(r => {
+    if (!r.classList.contains('freeRow')) return
+    const it = byId.get(r.dataset.id!)
+    const h = it
+      ? Math.max(FREE_PX[0], Math.min(FREE_PX[1], FREE_PX[0] + Math.round(gapPx(dur(it)) * 0.45)))
+      : FREE_PX[0]
+    r.style.minHeight = h + 'px'
+    r.style.setProperty('--dh', h + 'px')
   })
 }
 
@@ -274,9 +335,15 @@ export function applyScale(): void {
     syncOffDay([], [])
     hrs?.remove()
     document.querySelectorAll('.dayEdge, #skyWash, #freeBands, #doneWash').forEach(e => e.remove())
+    const capEEmpty = document.getElementById('capE')
+    if (capEEmpty) {
+      capEEmpty.classList.remove('merged')
+      capEEmpty.classList.toggle('emptyEnd', !rows.length)
+    }
     scaleState.page = []
     if (!S.preview) markPast(rows)
     syncPastMore(list, rows)
+    renderNightBand(list)
     wallAt()
     return
   }
@@ -392,9 +459,15 @@ export function applyScale(): void {
     hourP = ds ? (clean ? Math.max(DAY_SCALE_MAX_PPM, ds.ppm) : ds.ppm) : 0,
     rowP = fit ? ov!.ppm : hr ? hourP : dayP,
     beforeP = fit ? ov!.beforePpm : hr ? hourP : dayP,
-    // Activity runs wake up -> done only: no free stretch, no bedtime. Free time after it gets some room
+    // Activity runs wake up -> done -> capped free time -> bedtime close underneath.
     tailEnd = fit ? Math.max(0, ...over.map(r => place[r.dataset.id!]?.t1 ?? 0)) : 0,
-    afterP = fit ? (tailEnd > last ? (40 * over.length) / ((tailEnd - last) / 6e4) : 0) : hr ? hourP : dayP
+    afterP = fit
+      ? tailEnd > last
+        ? Math.min(48, 40 * over.length) / Math.max(1, (tailEnd - last) / 6e4)
+        : 0
+      : hr
+        ? hourP
+        : dayP
 
   // Collect off-interval clock anchors for dynamic timestamps (markers > tasks > breaks).
   // Omit finish (`last`) and bedtime (`bed`) since #capE and #capB already show their diamond + exact timestamp there.
@@ -431,7 +504,14 @@ export function applyScale(): void {
       px = ((t1 - t0) / 6e4) * rowP
     // 24h: exactly its time, whatever is in it, so that nothing after it is pushed off its own time
     r.style.height = day ? y(t1) - y(t0) + 'px' : ''
-    r.style.minHeight = px > 0 && !day ? Math.round(px) + 'px' : ''
+    // In Activity (`fit`), cap filling tasks and free-time strips so they never stretch bedtime far away.
+    const capPx =
+      fit && isFree(r)
+        ? Math.max(FREE_PX[0], Math.min(FREE_PX[1], Math.round(px)))
+        : fit && r.classList.contains('leis')
+          ? Math.max(52, Math.min(108, Math.round(px)))
+          : Math.round(px)
+    r.style.minHeight = capPx > 0 && !day ? capPx + 'px' : ''
     // Day and 24h: the leaf is as tall as its OWN length (a 7h leaf is 7x a 1h leaf), not the time until the next
     // leaf: the rest of the row is the free gap. Activity keeps size heights.
     if (day || hr) {
@@ -454,10 +534,14 @@ export function applyScale(): void {
       r.classList.toggle('slim', own < 40)
       r.classList.toggle('short', own >= 40 && own < 56)
     } else {
-      // Activity: a band of free time is as long as its time too, and never less than a line to read
-      if (isFree(r) || r.classList.contains('leis'))
-        r.style.setProperty('--dh', Math.max(34, Math.round(dur(byId.get(r.dataset.id!)!) * rowP)) + 'px')
-      else r.style.removeProperty('--dh')
+      // Activity: free-time strips stay compact; filling tasks (.leis) are real leaves sized like other leaves
+      if (isFree(r)) {
+        const fh = Math.max(
+          FREE_PX[0],
+          Math.min(FREE_PX[1], Math.round(dur(byId.get(r.dataset.id!)!) * rowP)),
+        )
+        r.style.setProperty('--dh', fh + 'px')
+      } else r.style.removeProperty('--dh')
       r.classList.remove('slim', 'short')
     }
   })
@@ -600,6 +684,19 @@ export function applyScale(): void {
     document.querySelectorAll<HTMLElement>('.dayEdge').forEach(sx)
     list.style.setProperty('--sx', Math.round(cx - list.getBoundingClientRect().left) + 'px')
   }
+  // Merge "plan ends" into bedtime when they are within 15 minutes (or plan runs past bedtime),
+  // so the tree ends cleanly: last must-do -> done/ -> free time -> bedtime -> end.
+  const capEEl = document.getElementById('capE')
+  const capBEl = document.getElementById('capB')
+  if (capEEl) {
+    capEEl.classList.remove('emptyEnd')
+    const bedMs = bedOf(d) ?? (capBEl?.classList.contains('has') ? bounds.bedMs : null)
+    const planEndCloseToBed =
+      capEEl.classList.contains('planEnd') &&
+      bedMs !== null &&
+      (last >= bedMs || Math.abs(bedMs - last) <= 15 * 60_000)
+    capEEl.classList.toggle('merged', planEndCloseToBed)
+  }
   const pw = document.getElementById('preWake')
   if (pw && !fit) pw.hidden = true
   // measured at once, and again when small movements (a task added or moved) are over
@@ -663,9 +760,18 @@ export function applyScale(): void {
     ]
     const inList = (clean || day) && nr?.parentElement === list ? yAt(segs) : null
     if (inList !== null) nr!.style.top = inList + 'px'
+    const leisSpans = rows
+      .filter(r => r.classList.contains('leis') && place[r.dataset.id!])
+      .map(r => place[r.dataset.id!])
+    const shownOver = over.filter(r => {
+      const at = place[r.dataset.id!]
+      const covered = !!at && leisSpans.some(l => l.t0 <= at.t0 + 6e4 && l.t1 >= at.t1 - 6e4)
+      if (covered) r.hidden = true
+      return !covered
+    })
     layFree(
       list,
-      over.map(r => [r, place[r.dataset.id!]]),
+      shownOver.map(r => [r, place[r.dataset.id!]]),
     )
     renderFreeBands(
       list,
@@ -676,7 +782,7 @@ export function applyScale(): void {
       ),
     )
     renderDoneWash(list, rows)
-    renderSkyWash(list)
+    renderNightBand(list)
     wallAt()
     // after a wheel zoom, keep the time that was under the pointer under it
     if (scaleState.anchor) {

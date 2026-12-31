@@ -17,35 +17,25 @@
     --tier: #e5a120;
   }
 
-  /* active when global rarity is on (html.rarityOn) OR per-leaf rarity is on (.row.rar) */
+  /* active when global rarity is on (html.rarityOn) OR per-leaf rarity is on (.row.rar): crisp border + top trim, no gradient wash or outer glow */
   html.rarityOn #list .row:not(.done) > .it,
   #list .row.rar:not(.done) > .it {
     --hi-col: var(--tier);
     border-color: color-mix(in srgb, var(--tier) 84%, var(--line));
-    background-image: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--tier) 15%, transparent),
-      transparent 58%
-    );
-    box-shadow:
-      inset 0 2px 0 color-mix(in srgb, var(--tier) 90%, transparent),
-      0 0 0 1px color-mix(in srgb, var(--tier) 28%, transparent),
-      0 0 16px -6px color-mix(in srgb, var(--tier) 60%, transparent);
+    background-image: none;
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--tier) 90%, transparent);
   }
   html.rarityOn #list .row:not(.done):not(.drag) > .it:hover,
   html.rarityOn #list .row:not(.done):not(.drag) > .it:focus-within,
   #list .row.rar:not(.done):not(.drag) > .it:hover,
   #list .row.rar:not(.done):not(.drag) > .it:focus-within {
     border-color: var(--tier);
-    box-shadow:
-      inset 0 2px 0 var(--tier),
-      0 0 0 1px color-mix(in srgb, var(--tier) 65%, transparent),
-      0 0 20px -4px color-mix(in srgb, var(--tier) 75%, transparent);
+    box-shadow: inset 0 2px 0 var(--tier);
   }
   html.rarityOn #list .row:not(.done) .icw,
   #list .row.rar:not(.done) .icw {
     border-color: var(--tier);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier) 25%, transparent);
+    box-shadow: none;
   }
   html.rarityOn #list .row:not(.cur):not(.done) > .it:not(:hover) > .crn,
   #list .row.rar:not(.cur):not(.done) > .it:not(:hover) > .crn {
@@ -60,42 +50,22 @@
   html.rarityOn #list .row[data-tier='anchor']:not(.done) > .it,
   #list .row.rar[data-tier='anchor']:not(.done) > .it {
     border-color: var(--tier);
-    box-shadow:
-      inset 0 3px 0 var(--tier),
-      inset 0 -1px 0 color-mix(in srgb, var(--tier) 65%, transparent),
-      0 0 0 1px color-mix(in srgb, var(--tier) 45%, transparent),
-      0 0 22px -6px color-mix(in srgb, var(--tier) 75%, transparent);
+    box-shadow: inset 0 3px 0 var(--tier);
   }
-  /* Mirror mother-card rarity tier styling (surface tint + dither, borders, corner accents, chains) onto rep sub-cards */
+  /* Mirror mother-card rarity tier border cleanly onto rep sub-cards (no scanlines or dither noise) */
   html.rarityOn #list .row:not(.done) > .subs .set:not(.ok),
   #list .row.rar:not(.done) > .subs .set:not(.ok) {
     --hi-col: var(--tier);
     border-color: color-mix(in srgb, var(--tier) 84%, var(--line));
-    background-image:
-      linear-gradient(180deg, color-mix(in srgb, var(--tier) 15%, transparent), transparent 64%),
-      repeating-linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--ink) 2.5%, transparent) 0 1px,
-        transparent 1px 4px
-      ),
-      conic-gradient(at 2px 2px, transparent 75%, var(--leaf-tint) 0);
-    background-size:
-      100% 100%,
-      100% 4px,
-      6px 6px;
-    box-shadow:
-      inset 0 2px 0 color-mix(in srgb, var(--tier) 88%, transparent),
-      0 0 0 1px color-mix(in srgb, var(--tier) 24%, transparent);
+    background-image: none;
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--tier) 88%, transparent);
   }
   html.rarityOn #list .row:not(.done) > .subs .set:not(.ok):hover,
   html.rarityOn #list .row:not(.done) > .subs .set:not(.ok):focus-visible,
   #list .row.rar:not(.done) > .subs .set:not(.ok):hover,
   #list .row.rar:not(.done) > .subs .set:not(.ok):focus-visible {
     border-color: var(--tier);
-    box-shadow:
-      inset 0 2px 0 var(--tier),
-      0 0 0 1px color-mix(in srgb, var(--tier) 55%, transparent),
-      0 0 14px -4px color-mix(in srgb, var(--tier) 70%, transparent);
+    box-shadow: inset 0 2px 0 var(--tier);
   }
   html.rarityOn #list .row:not(.done) > .subs .set:not(.ok) > .scrn,
   #list .row.rar:not(.done) > .subs .set:not(.ok) > .scrn {
@@ -117,10 +87,7 @@
   html.rarityOn #list .row[data-tier='anchor']:not(.done) > .subs .set:not(.ok),
   #list .row.rar[data-tier='anchor']:not(.done) > .subs .set:not(.ok) {
     border-color: var(--tier);
-    box-shadow:
-      inset 0 2px 0 var(--tier),
-      inset 0 -1px 0 color-mix(in srgb, var(--tier) 65%, transparent),
-      0 0 0 1px color-mix(in srgb, var(--tier) 38%, transparent);
+    box-shadow: inset 0 2px 0 var(--tier);
   }
   html.rarityOn #list .row:not(.done) > .subs .set.now,
   #list .row.rar:not(.done) > .subs .set.now {

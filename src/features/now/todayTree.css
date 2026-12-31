@@ -42,7 +42,7 @@
     min-height: 40px;
   }
   /* Activity: as high as its time, never a stub and never endless (core/fitTree.ts) */
-  body:is(.treeOpen, .playDeskTree).zoomFit #list > .row[data-id]:not(.freeRow, .leis) > .it {
+  body:is(.treeOpen, .playDeskTree).zoomFit #list > .row[data-id]:not(.freeRow) > .it {
     box-sizing: border-box;
     min-height: var(--fh, 66px);
   }

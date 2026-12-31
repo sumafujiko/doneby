@@ -165,16 +165,7 @@
     height: 28px;
     padding: 2px 7px;
     background-color: var(--leaf-bg);
-    background-image:
-      repeating-linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--ink) 2.5%, transparent) 0 1px,
-        transparent 1px 4px
-      ),
-      conic-gradient(at 2px 2px, transparent 75%, var(--leaf-tint) 0);
-    background-size:
-      100% 4px,
-      6px 6px;
+    background-image: none;
     border: 1px solid var(--leaf-md-edge);
     color: var(--ink);
   }
@@ -187,7 +178,7 @@
   #list .row.xl > .subs .sgrid > .set,
   #list .row.xl > .subs .sqw > .set.rbar {
     border-color: var(--leaf-lg-edge);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--leaf-lg-edge) 22%, transparent);
+    box-shadow: none;
   }
   /* Spine-facing stem collar on the inner tile of every rep row (matches mother card .it collar) */
   #list .row.R > .subs .sgrid > .set.rs,
@@ -246,26 +237,15 @@
   #list .row > .subs .set:not(.ok):hover,
   #list .row > .subs .set:not(.ok):focus-visible {
     border-color: color-mix(in srgb, var(--hi-col, var(--energy)) 82%, var(--ink));
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--hi-col, var(--energy)) 40%, transparent),
-      0 0 10px -4px color-mix(in srgb, var(--hi-col, var(--energy)) 55%, transparent);
+    box-shadow: none;
   }
-  /* Completed sets match completed leaves (pixel-dithered confirmation green + green corners) */
+  /* Done (1 of 5 spine effects): calm confirm tint + border on completed sets */
   #list .row > .subs .set.ok,
   #list .row.done > .subs .set {
-    background-color: var(--leaf-bg);
-    background-image:
-      repeating-linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--confirm) 5%, transparent) 0 1px,
-        transparent 1px 4px
-      ),
-      conic-gradient(at 2px 2px, transparent 75%, color-mix(in srgb, var(--confirm) 13%, transparent) 0);
-    background-size:
-      100% 4px,
-      6px 6px;
-    border-color: color-mix(in srgb, var(--confirm) 72%, var(--line));
-    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--confirm) 78%, transparent);
+    background-color: color-mix(in srgb, var(--confirm) 7%, var(--leaf-bg));
+    background-image: none;
+    border-color: color-mix(in srgb, var(--confirm) 68%, var(--line));
+    box-shadow: none;
     color: var(--confirm);
   }
   #list .row > .subs .set.ok > .scrn,
@@ -339,8 +319,7 @@
     border-radius: 0;
     border: 1px solid var(--leaf-md-edge);
     background-color: var(--leaf-bg);
-    background-image: conic-gradient(at 2px 2px, transparent 75%, var(--leaf-tint) 0);
-    background-size: 6px 6px;
+    background-image: none;
     color: var(--ink);
     text-align: left;
     font:
@@ -389,13 +368,8 @@
     overflow-wrap: anywhere;
   }
   #list .row > .subs.chks > .chk.ok {
-    background-color: var(--leaf-bg);
-    background-image: conic-gradient(
-      at 2px 2px,
-      transparent 75%,
-      color-mix(in srgb, var(--confirm) 14%, transparent) 0
-    );
-    background-size: 6px 6px;
+    background-color: color-mix(in srgb, var(--confirm) 7%, var(--leaf-bg));
+    background-image: none;
     border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
     color: var(--confirm);
   }

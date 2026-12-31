@@ -1,5 +1,7 @@
-/* The wake-up and finish characters (spine/sprites.ts), finish root/manifold/constellation
-   base art (layered inside the real-hour #skyWash), and the bedtime node below. */
+/* The wake-up, floating done/ sign, and unified bedtime ending on the spine.
+   Every visual effect follows the 5-meaning spine grammar (docs/SPEC.md):
+   - floating done/ sign uses the single "lifted" shadow
+   - bedtime + roots form one calm monochrome ending with no glowing veins or bouncing letters. */
 @layer look {
   .cap.gone {
     display: none;
@@ -14,28 +16,42 @@
     --sp-e: var(--bg);
     --sp-s: light-dark(color-mix(in srgb, var(--acc) 30%, var(--mut)), #f4f4f4);
   }
-  /* Generous breathing room so leaf cards never crowd or overlap the wake or finish caps */
+  /* Generous breathing room so leaf cards never crowd or overlap the wake cap */
   .capS {
     padding: 18px 0 26px;
     margin-bottom: 14px;
   }
-  /* the finish: a compact node exactly where the plan ends (the free stretch to bed hangs below it) */
+  /* Retired: old wake/finish cap sprites no longer appear on the tree */
+  .cap > .spr {
+    display: none;
+  }
+
+  /* ===== Floating done/ sign (lifted effect: own layer, soft shadow, clear space around it) ===== */
   .capE {
+    position: relative;
+    z-index: 6;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    padding: 4px 0 6px;
-    margin-top: 2px;
+    padding: 8px 14px 7px;
+    margin: 20px auto 14px;
+    width: fit-content;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid var(--acc);
+    background: var(--sf);
+    box-shadow:
+      inset 0 2px 0 var(--acc),
+      0 10px 24px -6px rgb(0 0 0 / 0.34);
   }
-  /* a pixel finish flag: a checkered diamond in an accent ring */
-  .capE i {
-    --nb: var(--acc);
-    width: 18px;
-    height: 18px;
+  .capE.merged,
+  .capE.emptyEnd {
+    display: none;
   }
-  .capE i::before {
-    background: repeating-conic-gradient(var(--ink) 0 25%, var(--bg) 0 50%) 0 0 / 4px 4px;
+  .capE > i {
+    display: none;
   }
-  /* done/ : the logo's type, theme colour, and a waiting cursor on the slash */
   .capE > b.doneMk {
     font:
       900 18px/1 Doto,
@@ -48,28 +64,49 @@
   .capE > b.doneMk .sl {
     margin: 0 1px;
     color: var(--acc-ink);
-    /* the landing/onboarding terminal caret (obCaret, stepped), at a slower beat */
     animation: obCaret 1.2s steps(2, end) infinite;
   }
   html.calm .capE > b.doneMk .sl {
     animation: none;
   }
-  /* optional tasks come after the done-by: here the plan ends, and "done/" stands further up (tree.ts keepDoneMark) */
+  .capE > small {
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+    color: var(--acc-ink);
+  }
+  .capE:hover b {
+    color: var(--acc-ink);
+  }
+  .capE:focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: 4px;
+  }
+
+  /* Optional/filling tasks come after done/: "plan ends" is a quiet secondary marker (hidden when merged into bedtime) */
+  .capE.planEnd {
+    z-index: 4;
+    margin: 10px auto 6px;
+    padding: 3px 8px;
+    border: 1px dashed var(--line);
+    background: var(--bg);
+    box-shadow: none;
+  }
   .capE.planEnd > b.doneMk {
     font:
-      700 11px/1 'Space Mono',
+      700 10px/1 'Space Mono',
       monospace;
-    letter-spacing: 0;
+    letter-spacing: 0.4px;
     color: var(--mut);
   }
-  /* Layer order inside .planSec:
-     z-index 0 = spine trunk (#spineTrack)
-     z-index 1 = finish pixel roots / manifold / constellation base (.capRoots) and finish stem
-     z-index 2 = spine progress head (#prog) and junction nodes (.node)
-     z-index 3 = real-hour sky wash (#skyWash) — softly tints trunk & roots inside dusk/night
-     z-index 4 = crisp wake/finish diamonds, labels, sprites (.spr), leaf cards, and NOW root */
+  .capE.planEnd > small {
+    font:
+      700 10px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+
   .capS > :not(.spr),
-  .capE > :not(.spr),
   .capB > :not(.spr):not(.capRoots):not(.zz) {
     position: relative;
     z-index: 4;
@@ -84,95 +121,6 @@
   .capS > em {
     color: color-mix(in srgb, var(--mut) 85%, var(--bg));
   }
-  .capE > b,
-  .capE > small {
-    text-shadow:
-      0 0 8px var(--bg),
-      0 0 3px var(--bg);
-  }
-  /* Theme-colored pixel finish base: sits at z-index 1 so the real-hour #skyWash (z-index 3)
-     softly wraps the roots inside evening/night atmosphere instead of poking starkly above it */
-  .capB > .capRoots {
-    position: absolute;
-    z-index: 1;
-    left: 50%;
-    bottom: 0;
-    top: auto;
-    width: 172px;
-    height: 54px;
-    transform: translateX(-50%);
-    pointer-events: none;
-  }
-  .capB > .capRoots svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  .capRoots .rt-core {
-    fill: var(--trunk);
-  }
-  .capRoots .rt-edge {
-    fill: var(--trunk-edge);
-  }
-  .capRoots .rt-vein {
-    fill: var(--energy);
-    opacity: 0.45;
-    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--energy) 55%, transparent));
-    transition: opacity 0.4s steps(4, end);
-  }
-  .capB.charged .capRoots .rt-vein {
-    opacity: 1;
-    filter: drop-shadow(0 0 6px var(--energy));
-  }
-  .spr {
-    position: absolute;
-    z-index: 4;
-    top: 16px;
-    left: calc(50% + 34px);
-    width: 44px;
-    height: 32px;
-    pointer-events: none;
-  }
-  .spr svg {
-    display: block;
-    width: 44px;
-    height: 32px;
-  }
-  .spr .pk {
-    fill: var(--sp-k);
-  }
-  .spr .pm {
-    fill: var(--sp-m);
-  }
-  .spr .pa {
-    fill: var(--sp-a);
-  }
-  .spr .py {
-    fill: var(--sp-y);
-  }
-  .spr .po {
-    fill: var(--sp-o);
-  }
-  .spr .pp {
-    fill: var(--sp-p);
-  }
-  .spr .pe {
-    fill: var(--sp-e);
-  }
-  .spr .ps {
-    fill: var(--sp-s);
-  }
-  /* Retired: old wake/finish cap sprites no longer appear on the tree */
-  .cap > .spr {
-    display: none;
-  }
-  .capE:hover b {
-    color: var(--acc-ink);
-  }
-  .capE:focus-visible {
-    outline: 2px solid var(--acc);
-    outline-offset: 4px;
-  }
 
   /* Restrict wake breathing pulse strictly to Today; past & future days render statically */
   body.pastDay .capS,
@@ -186,190 +134,234 @@
     box-shadow: none;
     --nb: var(--mut);
   }
-  /* bedtime: sits exactly at its time on the ruler (the free stretch above ends there), with the tree's roots below
-     it and a small sleeping "z z Z" that drifts up ONLY on Today while a bedtime is set */
+
+  /* ===== Unified Bedtime + Roots ending: one calm ground anchor, no bouncing zzz, no red glowing veins ===== */
   .capB {
     position: relative;
-    margin-top: 0;
-    padding: 4px 0 62px;
-    opacity: 0.6;
-    transition: opacity 0.25s steps(3, end);
+    z-index: 4;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 8px;
+    margin-top: 14px;
+    padding: 6px 12px 34px;
+    opacity: 0.72;
+    transition: opacity 0.2s steps(3, end);
   }
   .capB:hover,
   .capB:focus-visible,
   .capB.has {
     opacity: 1;
   }
-  .capB > .zz {
-    display: none;
-    position: absolute;
-    z-index: 4;
-    top: 0;
-    left: calc(50% + 12px);
-    width: 30px;
-    height: 26px;
-    pointer-events: none;
+  .capB > i {
+    --nb: var(--trunk-edge);
+    --nf: var(--bg);
+    width: 10px;
+    height: 10px;
+    margin: 0;
+    flex: none;
   }
-  body:not(.pastDay):not(.futureDay) .capB.liveDay.has > .zz {
-    display: block;
+  .capB.has > i {
+    --nb: var(--mut);
+    --nf: var(--trunk);
   }
-  .capB > .zz i {
-    position: absolute;
-    left: 0;
-    bottom: 0;
+  .capB.over > i {
+    --nb: var(--acc);
+  }
+  .capB > b {
     font:
-      700 9px/1 'Space Mono',
+      700 11px/1 'Space Mono',
+      monospace;
+    color: var(--ink);
+    text-transform: lowercase;
+    letter-spacing: 0.4px;
+  }
+  .capB.has > b::before {
+    content: '☾ ';
+    color: var(--mut);
+  }
+  .capB:not(.has) > b {
+    display: none;
+  }
+  .capB > small {
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+    color: var(--ink);
+  }
+  .capB:not(.has) > small {
+    color: var(--mut);
+  }
+  .capB > em {
+    font:
+      400 10px/1 'Space Mono',
       monospace;
     font-style: normal;
-    color: color-mix(in srgb, #7aa7ff 70%, var(--ink));
-    opacity: 0;
+    color: var(--mut);
   }
-  body:not(.pastDay):not(.futureDay) .capB.liveDay.has > .zz i {
-    animation: capZz 3.6s steps(6, end) infinite;
+  .capB.over > em {
+    color: var(--acc-ink);
+    font-weight: 700;
   }
-  .capB > .zz i:nth-child(2) {
-    animation-delay: 1.2s;
-    font-size: 10px;
+  /* Retire bouncing blue z-z-Z letters; the inline moon + calm monochrome roots form one unified ending */
+  .capB > .zz {
+    display: none;
   }
-  .capB > .zz i:nth-child(3) {
-    animation-delay: 2.4s;
-    font-size: 12px;
+  /* Compact, quiet monochrome roots anchored directly under bedtime */
+  .capB > .capRoots {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    top: 26px;
+    bottom: auto;
+    width: 96px;
+    height: 26px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    opacity: 0.55;
+    -webkit-mask-image: linear-gradient(180deg, #000 35%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 35%, transparent 100%);
   }
-  @keyframes capZz {
-    0% {
-      opacity: 0;
-      translate: 0 0;
-    }
-    20% {
-      opacity: 0.9;
-    }
-    80% {
-      opacity: 0.5;
-    }
-    100% {
-      opacity: 0;
-      translate: 14px -18px;
-    }
+  .capB:not(.has) > .capRoots {
+    opacity: 0.28;
   }
-  html.calm body:not(.pastDay):not(.futureDay) .capB.liveDay.has > .zz i {
-    animation: none;
+  .capB > .capRoots svg {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
-  html.calm body:not(.pastDay):not(.futureDay) .capB.liveDay.has > .zz i:nth-child(3) {
-    opacity: 0.7;
-    translate: 10px -12px;
+  .capRoots .rt-core {
+    fill: var(--trunk);
+  }
+  .capRoots .rt-edge {
+    fill: var(--trunk-edge);
+  }
+  .capRoots .rt-vein {
+    fill: var(--trunk-edge);
+    opacity: 0.5;
+    filter: none;
   }
 
-  /* To scale (any scale with a ruler): the finish and bedtime nodes take no height, so each node sits exactly on
-     its time (finish on the plan's end, bedtime on bedtime) and the ruler has no gap; their labels ride beside them */
-  body.scaled .capE,
-  body.scaled .capB {
-    flex-direction: row;
+  /* ===== Scaled Hours & 24h views: nodes sit at exact timestamps without adding height to the ruler ===== */
+  body:is(.zoomHour, .zoomDay) .capE {
+    height: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
     justify-content: flex-start;
-    align-items: center;
+    padding-left: calc(50% + 14px);
+  }
+  body:is(.zoomHour, .zoomDay) .capE > i {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    translate: -50% -50%;
+    --nb: var(--acc);
+    --nf: var(--bg);
+  }
+  body:is(.zoomHour, .zoomDay) .capE.planEnd > i {
+    width: 8px;
+    height: 8px;
+    --nb: var(--mut);
+  }
+  body:is(.zoomHour, .zoomDay) .capE:not(.planEnd) > b,
+  body:is(.zoomHour, .zoomDay) .capE:not(.planEnd) > small {
+    padding: 4px 8px;
+    background: var(--sf);
+    border: 1px solid var(--acc);
+    box-shadow: 0 8px 20px -6px rgb(0 0 0 / 0.34);
+    white-space: nowrap;
+    line-height: 1;
+    translate: 0 12px;
+  }
+  body:is(.zoomHour, .zoomDay) .capE:not(.planEnd) > b {
+    border-right: 0;
+    padding-right: 4px;
+    margin-right: -8px;
+  }
+  body:is(.zoomHour, .zoomDay) .capE:not(.planEnd) > small {
+    border-left: 0;
+    padding-left: 6px;
+  }
+  body:is(.zoomHour, .zoomDay) .capE.planEnd > b,
+  body:is(.zoomHour, .zoomDay) .capE.planEnd > small {
+    padding: 2px 4px;
+    background: var(--bg);
+    white-space: nowrap;
+    line-height: 1;
+    translate: 0 10px;
+  }
+
+  body:is(.zoomHour, .zoomDay) .capB {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
     gap: 8px;
     height: 0;
     min-height: 0;
     margin: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-left: calc(50% - 9px);
+    padding: 0 0 0 calc(50% - 5px);
     overflow: visible;
   }
-  /* touch: the bedtime node has no height of its own, so its time carries a finger-sized tap area across the label */
+  body:is(.zoomHour, .zoomDay) .capB > b,
+  body:is(.zoomHour, .zoomDay) .capB > small,
+  body:is(.zoomHour, .zoomDay) .capB > em {
+    white-space: nowrap;
+    line-height: 1;
+    padding: 2px 4px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    translate: 0 10px;
+  }
+  body:is(.zoomHour, .zoomDay) .capB > .capRoots {
+    top: 10px;
+    bottom: auto;
+  }
   @media (pointer: coarse) {
-    body.scaled .capB small {
+    body:is(.zoomHour, .zoomDay) .capB small {
       position: relative;
     }
-    body.scaled .capB small::after {
+    body:is(.zoomHour, .zoomDay) .capB small::after {
       content: '';
       position: absolute;
       inset: -14px -100px -14px -90px;
     }
   }
-  /* the roots hang over the night below bedtime instead of adding a gap to the ruler;
-     (.planSec keeps room under them) */
-  body.scaled .capB > .capRoots {
-    top: 8px;
-    bottom: auto;
+
+  /* Activity view: clean spacing between last leaf / free time and bedtime */
+  body.zoomFit .capB {
+    margin-top: 14px;
   }
-  body.scaled .capB > i {
-    margin: 0 0 0 4px;
-  }
-  /* done: a crisp cutoff across the spine. The diamond stays on the trunk at every scale; done/ and its time read off
-     to the right, just under the line, so they never sit on the last leaf (which ends exactly at the line) */
-  body.scaled .capE {
-    padding-left: calc(50% + 14px);
-  }
-  body.scaled .capE > i {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    margin: 0;
-    translate: -50% -50%;
-  }
-  body.scaled .capE::before {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    left: 50%;
-    top: -1px;
-    width: min(132px, 34%);
-    height: 2px;
-    translate: -50% 0;
-    background: linear-gradient(90deg, transparent, var(--acc) 22%, var(--acc) 78%, transparent);
-    pointer-events: none;
-  }
-  body.scaled .capE > b,
-  body.scaled .capE > small,
-  body.scaled .capB > b,
-  body.scaled .capB > small,
-  body.scaled .capB > em {
-    white-space: nowrap;
-    line-height: 1;
-    padding: 2px 4px;
-    background: color-mix(in srgb, var(--bg) 80%, transparent);
-  }
-  /* labels ride just below their line, clear of the hour labels */
-  body.scaled .capE > b,
-  body.scaled .capE > small,
-  body.scaled .capB > b,
-  body.scaled .capB > small,
-  body.scaled .capB > em {
-    translate: 0 calc(12px + var(--under, 0px));
-  }
-  body.scaled .capB:not(.has) > b {
-    display: none;
-  }
-  body.scaled .capB > .zz {
-    top: -28px;
-    left: calc(50% - 34px);
-  }
+
   :where(.solo) {
-    body.scaled .capE,
-    body.scaled .capB {
-      padding-left: 8px;
+    .capE:not(.planEnd) {
+      margin-left: 28px;
+      margin-right: auto;
     }
-    body.scaled .capE {
+    body:is(.zoomHour, .zoomDay) .capE {
       padding-left: 26px;
     }
-    body.scaled .capE > i {
+    body:is(.zoomHour, .zoomDay) .capE > i {
       left: 15px;
     }
-    body.scaled .capE::before {
-      left: 0;
-      translate: 0 0;
+    body:is(.zoomHour, .zoomDay) .capB {
+      padding-left: 10px;
     }
-    body.scaled .capB > .zz {
-      left: 26px;
-      top: -30px;
-    }
-    /* phone: the hour labels and leaves share the left, so the labels start past the hour column */
-    body.scaled .capE > b {
+    body:is(.zoomHour, .zoomDay) .capE > b {
       margin-left: 42px;
     }
-    body.scaled .capB > b,
-    body.scaled .capB:not(.has) > small {
-      margin-left: 60px;
+    body:is(.zoomHour, .zoomDay) .capB > b,
+    body:is(.zoomHour, .zoomDay) .capB:not(.has) > small {
+      margin-left: 56px;
     }
   }
 
@@ -404,7 +396,6 @@
   :where(.solo) body.zoomDay .planSec > .capS {
     padding-left: 8px;
   }
-  /* what is not on this day, named under it */
   #offDay {
     margin: 64px 0 0;
     color: var(--mut);
@@ -500,7 +491,6 @@
     border-color: var(--acc);
     color: var(--acc-ink);
   }
-  /* Keep compact cap spacing in Day (wake->bed) so seams stay cleanly framed */
   body.zoomHour .capS {
     padding: 12px 0 16px;
     margin-bottom: 8px;
@@ -512,20 +502,16 @@
       margin-bottom: 10px;
     }
     .capB {
-      padding-bottom: 44px;
-    }
-    .capB > .zz {
-      left: 2px;
-      top: -18px;
+      justify-content: flex-start;
+      padding-left: 10px;
+      padding-bottom: 34px;
     }
     .capB > .capRoots {
       left: 15px;
-      bottom: 0;
-      top: auto;
-      width: 112px;
-      height: 36px;
+      top: 26px;
+      width: 72px;
+      height: 22px;
       transform: translateX(-50%);
-      opacity: 0.92;
     }
     .pastMore {
       margin: 0 0 12px 2px;
@@ -536,12 +522,6 @@
     }
     .preWake::after {
       left: 15px;
-    }
-    .spr {
-      position: static;
-      margin-left: auto;
-      margin-right: 4px;
-      flex: none;
     }
   }
 }

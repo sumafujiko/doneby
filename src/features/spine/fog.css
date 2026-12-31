@@ -1,18 +1,35 @@
-/* Keep #skyWash as a continuous, barely-there veil without harsh rectangular cutouts that read as dark shadows around leaves. */
+/* Night atmosphere (1 of 5 spine effects): runs strictly edge-to-edge at and below bedtime,
+   never above bedtime and never clipped into a hard-sided box. Managed by spine/scale.ts (`#nightBand`). */
 @layer look {
   #skyWash {
-    -webkit-mask-image: linear-gradient(
-      180deg,
-      transparent 0%,
-      #000 12px,
-      #000 calc(100% - 12px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(180deg, transparent 0%, #000 12px, #000 calc(100% - 12px), transparent 100%);
+    display: none;
   }
-
-  body.zoomDay #skyWash {
-    -webkit-mask-image: none;
-    mask-image: none;
+  #nightBand {
+    --night-tint: light-dark(rgb(28 42 86 / 0.085), rgb(26 42 96 / 0.24));
+    position: absolute;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent 0px, var(--night-tint) 36px, var(--night-tint) 100%);
+  }
+  html[data-back='black'] #nightBand {
+    --night-tint: rgb(28 46 110 / 0.2);
+  }
+  [data-look='contour'] #nightBand {
+    --night-tint: light-dark(rgb(18 42 28 / 0.1), rgb(12 28 24 / 0.3));
+  }
+  [data-look='stitch'] #nightBand {
+    --night-tint: light-dark(rgb(20 30 78 / 0.1), rgb(8 14 48 / 0.32));
+  }
+  [data-look='blueprint'] #nightBand {
+    --night-tint: light-dark(rgb(12 36 82 / 0.1), rgb(6 20 58 / 0.32));
+  }
+  [data-look='rain'] #nightBand {
+    --night-tint: light-dark(rgb(24 38 62 / 0.1), rgb(12 22 42 / 0.32));
+  }
+  [data-look='dawn'] #nightBand {
+    --night-tint: light-dark(rgb(36 28 64 / 0.09), rgb(24 18 52 / 0.3));
   }
 }

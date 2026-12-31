@@ -1,7 +1,7 @@
 // The heights in Focus's tree (src/core/fitTree.ts).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { LEAF_PX, fitTree, gapPx } from '../src/core/fitTree.ts'
+import { FILL_PX, FREE_PX, LEAF_PX, fitTree, gapPx } from '../src/core/fitTree.ts'
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
 
@@ -28,4 +28,16 @@ test('a full day never gets lower than the smallest sizes', () => {
 })
 test('free time is seen, but never a hole', () => {
   assert.deepEqual([gapPx(0), gapPx(20), gapPx(600)], [0, 16, 56])
+})
+test('filling tasks and free strips stay capped in Activity view', () => {
+  const h = fitTree([{ min: 60 }, { min: 360, fill: true }, { min: 480, free: true }], 2000)
+  assert.deepEqual(h, [LEAF_PX.todo[1], FILL_PX[1], FREE_PX[1]])
+  const minH = fitTree(
+    [
+      { min: 2, fill: true },
+      { min: 2, free: true },
+    ],
+    2000,
+  )
+  assert.deepEqual(minH, [FILL_PX[0], FREE_PX[0]])
 })
