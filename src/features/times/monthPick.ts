@@ -12,7 +12,7 @@ import { openPastDay } from '../inventory/inventory'
 import { curLang, shortDay, tx } from '../settings/lang'
 import { closePopover, isPopoverOpen, openPopover } from '../sheets/popover'
 import { navigateDay } from '../spine/scale'
-import { openStats } from '../stats/stats'
+import { openStats } from '../stats/lazy'
 
 const ID = 'monthPick'
 const WORDS = {

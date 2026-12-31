@@ -60,7 +60,6 @@
     font:
       700 15px/1 'Space Mono',
       monospace;
-    text-transform: lowercase;
   }
   .sth .acc {
     color: var(--acc-ink);

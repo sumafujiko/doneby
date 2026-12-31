@@ -52,6 +52,9 @@ const SETTINGS = 'dp-settings',
 /** The Pomodoro timer. Not in backups: a countdown from another time is no use later (its lengths are in settings). */
 export const POMO = 'dp-pomo'
 
+/** The language the app was closed in, before anything else is loaded. */
+export const savedLang = () => langId(readJSON<Settings>(SETTINGS)?.lang)
+
 /** Load the saved draft plan into S.draft, its times moved onto draftDate(). */
 export function loadDraft() {
   const d = readJSON<Day>(DRAFT)

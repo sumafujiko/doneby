@@ -59,7 +59,8 @@ import { paintLooks, plateHTML } from '../themes/plate'
 import { openCollection } from '../themes/themes'
 import { trophiesHTML } from '../trophies/trophies'
 import { currentXP, isUnlockAll, setUnlockAll } from '../xp/xp'
-import { curLang, t, tx } from './lang'
+import { curLang, needTexts, t, tx } from './lang'
+import { showNote } from '../spine/rowfx'
 import { applyTheme } from './theme'
 import { helpHTML, type HelpTarget } from './help'
 import { hasUnreadChanges, markChangesRead, syncSettingsUnreadDot, whatsNewHTML } from './whatsNew'
@@ -465,8 +466,11 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
   if (sec === 'look') {
     root.querySelectorAll<HTMLElement>('#ln button').forEach(
       b =>
-        (b.onclick = () => {
-          S.set.lang = b.dataset.v as Lang
+        (b.onclick = async () => {
+          const lang = b.dataset.v as Lang
+          if (!(await needTexts(lang)))
+            return showNote(tx('This language didn’t load. Check your connection.'))
+          S.set.lang = lang
           applyTheme()
           saveSet()
           S.rowCache.clear()

@@ -6,7 +6,7 @@ import type { CardTpl, Day, Item, Timer } from './types'
 import { CATS, DEF, FREE_TIME_CATS } from './content'
 import { S } from './state'
 import { langId } from './i18n'
-import { txt } from './texts'
+import { txt } from './txt'
 import {
   OPEN_MINUTES,
   breaksLeft,

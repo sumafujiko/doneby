@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**124 texts, 0 labels, 2 patch notes.**
+**126 texts, 0 labels, 2 patch notes.**
 
 ## built-in names
 
@@ -150,6 +150,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Clear today`
 - `the plan, or the whole day`
 - `activities and bundles: use, make, share`
+- `This language didn’t load. Check your connection.`
 
 ## src/features/settings/whatsNew.ts
 
@@ -200,6 +201,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `Compares once there are {n} days with it and {n} without.`
 - `A pattern in your days, not a cause.`
+
+## src/features/stats/lazy.ts
+
+- `Stats didn’t load. Check your connection and tap Stats again.`
 
 ## src/features/trackers/charts.ts
 

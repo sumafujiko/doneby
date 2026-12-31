@@ -12,10 +12,12 @@ import { DEF, EXTRAS, REASONS, STARTER, THEMES } from '../src/core/content.ts'
 import { DICTS, type MsgKey } from '../src/core/i18n.ts'
 import { LOOKS } from '../src/core/looks.ts'
 import { STARTER_GROUPS } from '../src/core/plans.ts'
-import { TEXTS } from '../src/core/texts.ts'
+import { NAMES } from '../src/core/names.ts'
+import { TEXTS as SENTENCES } from '../src/core/texts.ts'
 import { RARITIES } from '../src/core/themes.ts'
 import { LEVEL_UNLOCKS, RANK_TITLES } from '../src/core/xp.ts'
 
+const TEXTS = { ...NAMES, ...SENTENCES }
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (f: string) => readFileSync(resolve(root, f), 'utf8').replace(/\r\n/g, '\n')
 const list = (dir: string) => (readdirSync(resolve(root, dir), { recursive: true }) as string[]).sort()

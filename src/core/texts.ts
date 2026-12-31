@@ -1,8 +1,8 @@
 // The app's sentences in Japanese and German, looked up by their English text (English itself needs no entry).
 // Code writes tx('Load') and this file holds what that says in the other languages, so a new text only needs one
-// line here. tests/texts.test.ts fails when a text in src has no line, or a {placeholder} went missing.
-// Pure, zero-DOM. The older short labels with their own keys live in i18n.ts.
-import type { Lang } from './i18n'
+// line here. tests/texts.test.ts fails when a {placeholder} went missing.
+// Somebody using English never loads this file (features/settings/lang.ts loads it): it must not import anything.
+// Names of activities and groups are in names.ts, the older short labels with their own keys in i18n.ts.
 
 /** English text → [Japanese, German]. Words in {braces} are filled in and stay as they are. */
 export const TEXTS: Record<string, readonly [string, string]> = {
@@ -661,7 +661,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Gym & reading': ['ジムと読書', 'Gym & Lesen'],
   'Light reset': ['ゆったりする日', 'Ruhiger Tag'],
   'Morning setup': ['朝の準備', 'Morgens vorbereiten'],
-  'Deep work': ['集中作業', 'Konzentriert arbeiten'],
   'Lunch & walk': ['昼食と散歩', 'Mittag & Spaziergang'],
   'Review & ship': ['見直しと提出', 'Prüfen & abgeben'],
   'Quick stretch': ['軽いストレッチ', 'Kurz dehnen'],
@@ -669,7 +668,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Shower & meal': ['シャワーと食事', 'Duschen & essen'],
   'Evening walk': ['夕方の散歩', 'Abendspaziergang'],
   'Tidy desk': ['机の片づけ', 'Schreibtisch aufräumen'],
-  Groceries: ['食料品の買い物', 'Einkaufen'],
   'Cook & eat': ['料理と食事', 'Kochen & essen'],
   Unwind: ['くつろぐ', 'Entspannen'],
   Journal: ['日記', 'Tagebuch'],
@@ -777,7 +775,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'NEXT UP': ['次は', 'ALS NÄCHSTES'],
   'Start set {n}': ['セット{n}を始める', 'Satz {n} starten'],
   'Start {name}': ['{name} を始める', '{name} starten'],
-  Rest: ['休憩', 'Pause'],
   Break: ['休憩', 'Pause'],
   READY: ['準備完了', 'BEREIT'],
   // when something ends: the choices
@@ -979,7 +976,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '立って肩を回し、体をほぐす',
     'Aufstehen, Schultern kreisen, locker werden',
   ],
-  Water: ['水分補給', 'Wasser'],
   'Drink a glass of water and refill': ['水を1杯飲んで、つぎ足す', 'Ein Glas Wasser trinken und nachfüllen'],
   'Fresh air': ['外の空気', 'Frische Luft'],
   'Step outside or crack a window for a breath': [
@@ -1048,10 +1044,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'eigener Name, Details, Plan einfügen …',
   ],
   Body: ['からだ', 'Körper'],
-  Mind: ['こころ', 'Geist'],
   Food: ['食事', 'Essen'],
   'Free time': ['自由時間', 'Freizeit'],
-  Other: ['その他', 'Sonstiges'],
   'One more': ['1つ増やす', 'Eine mehr'],
   about: ['約', 'etwa'],
   '// start': ['// 開始', '// Start'],
@@ -1226,20 +1220,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Link address': ['リンクのアドレス', 'Adresse des Links'],
   'Remove link': ['リンクを削除', 'Link entfernen'],
   // Built-in activities
-  Breakfast: ['朝食', 'Frühstück'],
-  Shower: ['シャワー', 'Duschen'],
-  Meditation: ['瞑想', 'Meditation'],
   'Morning walk': ['朝の散歩', 'Morgenrunde'],
-  Walk: ['散歩', 'Spaziergang'],
-  Reading: ['読書', 'Lesen'],
-  Lunch: ['昼食', 'Mittagessen'],
-  Coffee: ['コーヒー', 'Kaffee'],
-  'Cooking & shopping': ['料理と買い物', 'Kochen & einkaufen'],
-  Dinner: ['夕食', 'Abendessen'],
-  Run: ['ランニング', 'Laufen'],
-  Gym: ['ジム', 'Gym'],
   'Free time: games': ['自由時間：ゲーム', 'Freizeit: Spielen'],
-  'Fun reading': ['楽しみの読書', 'Lesen zum Spaß'],
   'Straight out the door.': ['すぐに外へ。', 'Direkt zur Tür raus.'],
   'With a full glass of water.': ['コップ1杯の水と一緒に。', 'Mit einem großen Glas Wasser.'],
   'Focus on your breathing.': ['呼吸に集中。', 'Konzentrier dich auf deinen Atem.'],
@@ -1512,13 +1494,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   nothing: ['なし', 'nichts'],
   list: ['一覧', 'Liste'],
   // ---- import, export and core activities (Claude's section) ----
-  'Meal or cooking': ['食事・料理', 'Essen oder Kochen'],
-  Anki: ['Anki', 'Anki'],
-  'Language output': ['語学のアウトプット', 'Sprache anwenden'],
-  'Project work': ['プロジェクト作業', 'Projektarbeit'],
-  'Job search': ['仕事探し', 'Jobsuche'],
-  Exercise: ['運動', 'Training'],
-  Work: ['仕事', 'Arbeit'],
   cards: ['枚', 'Karten'],
   Dish: ['料理', 'Gericht'],
   Deck: ['デッキ', 'Stapel'],
@@ -1965,10 +1940,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'Fertig. {name} dauert jetzt meist {n} Min.',
   ],
   'Did something else during it': ['その間にほかのこともした', 'Dabei noch etwas anderes gemacht'],
-  'Brush teeth': ['歯みがき', 'Zähne putzen'],
   Shave: ['ひげそり', 'Rasieren'],
   'Wash up': ['洗い物', 'Abwaschen'],
-  'Tidy up': ['片づけ', 'Aufräumen'],
   'Paste my plan': ['プランを貼り付け', 'Meinen Plan einfügen'],
   'Copying didn’t work here. Hold your finger on the text, choose Select all, then Copy.': [
     'ここではコピーできませんでした。文を長押しして「すべて選択」、次に「コピー」を選んでください。',
@@ -2006,62 +1979,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Set up your AI once': ['AIを一度だけ設定する', 'KI einmal einrichten'],
   'no timed sessions yet': ['計測された記録はまだありません', 'noch keine gemessenen Zeiten'],
   // Activity library groups, new defaults, search, recent & favourites
-  Hygiene: ['身支度・衛生', 'Hygiene'],
-  Home: ['家事・住まい', 'Zuhause'],
-  'Food & cooking': ['食事・料理', 'Essen & Kochen'],
-  Movement: ['運動', 'Bewegung'],
-  Study: ['勉強', 'Lernen'],
-  Creative: ['創作', 'Kreatives'],
-  Social: ['人づきあい', 'Soziales'],
-  Errands: ['用事・買い物', 'Erledigungen'],
-  Screens: ['画面・動画', 'Bildschirmzeit'],
-  Skincare: ['スキンケア', 'Hautpflege'],
-  Bath: ['お風呂', 'Bad'],
-  Grooming: ['身だしなみ', 'Pflege'],
-  Dishes: ['皿洗い', 'Abwasch'],
-  Laundry: ['洗濯', 'Wäsche'],
-  Cleaning: ['掃除', 'Putzen'],
-  'Water plants': ['水やり', 'Pflanzen gießen'],
-  'Take out trash': ['ゴミ出し', 'Müll rausbringen'],
-  'Snack or tea': ['おやつ・お茶', 'Snack oder Tee'],
-  'Meal prep': ['作り置き', 'Vorkochen'],
-  Stretching: ['ストレッチ', 'Dehnen'],
-  Yoga: ['ヨガ', 'Yoga'],
-  Cycling: ['サイクリング', 'Radfahren'],
-  Swimming: ['水泳', 'Schwimmen'],
-  Journaling: ['日記・ジャーナル', 'Tagebuch'],
-  Planning: ['計画を立てる', 'Planen'],
-  Breathing: ['深呼吸', 'Atemübung'],
-  Therapy: ['カウンセリング', 'Therapie'],
-  'Study session': ['勉強セッション', 'Lerneinheit'],
-  'Course or lecture': ['講義・コース', 'Kurs oder Vorlesung'],
-  Practice: ['練習', 'Üben'],
-  'Review notes': ['ノートの見直し', 'Notizen durchsehen'],
-  'Email & messages': ['メール・連絡', 'E-Mails & Nachrichten'],
-  Meeting: ['打ち合わせ', 'Termin / Meeting'],
-  'Admin & paperwork': ['事務・手続き', 'Verwaltung & Papierkram'],
-  'Finances & bills': ['家計・支払い', 'Finanzen & Rechnungen'],
-  Writing: ['執筆・文章', 'Schreiben'],
-  'Drawing or art': ['絵・アート', 'Zeichnen & Kunst'],
-  'Instrument practice': ['楽器の練習', 'Instrument üben'],
-  Photography: ['写真', 'Fotografie'],
-  'Making or craft': ['ものづくり・手芸', 'Basteln & Handwerk'],
-  'Phone call': ['電話', 'Telefonat'],
-  'Catch up with a friend': ['友人と話す', 'Freund treffen'],
-  'Family time': ['家族の時間', 'Familienzeit'],
-  'Go out with friends': ['友人と出かける', 'Mit Freunden ausgehen'],
-  'Reply to messages': ['メッセージ返信', 'Nachrichten beantworten'],
-  Appointment: ['予約・通院', 'Termin'],
-  'Commute or travel': ['移動・通勤', 'Wegzeit & Fahrt'],
-  'Post & packages': ['郵便・荷物', 'Post & Pakete'],
-  Nap: ['昼寝', 'Nickerchen'],
-  'Listen to music': ['音楽を聴く', 'Musik hören'],
-  'Podcast or audio': ['ポッドキャスト・音声', 'Podcast oder Hörbuch'],
-  Gaming: ['ゲーム', 'Gaming'],
-  'TV or film': ['テレビ・映画', 'TV oder Film'],
-  YouTube: ['YouTube', 'YouTube'],
-  Doomscrolling: ['ダラダラ閲覧', 'Doomscrolling'],
-  Browsing: ['ネット閲覧', 'Surfen'],
   All: ['すべて', 'Alle'],
   Favourites: ['お気に入り', 'Favoriten'],
   Recent: ['最近使った項目', 'Zuletzt'],
@@ -2744,7 +2661,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Amount: ['量', 'Menge'],
   Tea: ['お茶', 'Tee'],
   Sweets: ['お菓子', 'Süßes'],
-  Alcohol: ['お酒', 'Alkohol'],
   Counts: ['カウント', 'Zähler'],
   glasses: ['杯', 'Gläser'],
   drinks: ['杯', 'Drinks'],
@@ -2757,7 +2673,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'What do you want to do first?': ['まず何をしますか？', 'Was möchtest du zuerst tun?'],
   'or write your own': ['または自分で書く', 'oder schreib es selbst'],
   Next: ['次へ', 'Weiter'],
-  Cooking: ['料理', 'Kochen'],
   'Step {n} of {m}': ['ステップ {n}/{m}', 'Schritt {n} von {m}'],
   'Your time is running. Press Done when you’re finished.': [
     '時間が進んでいます。終わったら「完了」を押してください。',
@@ -3417,12 +3332,4 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'All of it ({n})': ['全部（{n}件）', 'Alles ({n})'],
   'Added: {name}': ['追加：{name}', 'Hinzugefügt: {name}'],
   'goes here': ['ここに入ります', 'kommt hierher'],
-}
-
-/** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */
-export function txt(lang: Lang, en: string, params?: Record<string, string | number>): string {
-  const row = lang === 'en' ? undefined : TEXTS[en]
-  let s = row ? row[lang === 'ja' ? 0 : 1] : en
-  if (params) for (const [k, v] of Object.entries(params)) s = s.replaceAll('{' + k + '}', String(v))
-  return s
 }

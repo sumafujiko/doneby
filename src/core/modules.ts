@@ -7,7 +7,7 @@ import { COFFEE_FIELDS, COFFEE_WORDS } from './coffee'
 import { DEF, EXTRAS, KIT, OLD_NAMES } from './content'
 import { countDay, tally } from './counters'
 import { S } from './state'
-import { TEXTS } from './texts'
+import { NAMES } from './names'
 import { title } from './plan'
 
 export const sizeName = (w?: Size): SizeName =>
@@ -161,7 +161,7 @@ const EXTRA_NAMES = EXTRAS.filter(x => !x.k || LEGACY_EXTRA_NAMES[x.id || '']).m
   id: x.id,
   names: [x.t, ...(LEGACY_EXTRA_NAMES[x.id || ''] || []), ...(OLD_NAMES[x.id || ''] || [])].flatMap(n => [
     n,
-    ...(TEXTS[n] || []),
+    ...(NAMES[n] || []),
   ]),
 }))
 const extraId = (name: string) => EXTRA_NAMES.find(x => x.names.includes(name))?.id

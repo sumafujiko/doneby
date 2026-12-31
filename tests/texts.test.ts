@@ -1,8 +1,16 @@
 // Translations keep their {placeholders} and are safe to show. Missing ones are only listed (scripts/missing-texts.ts).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { TEXTS, txt } from '../src/core/texts.ts'
+import { readdirSync, readFileSync } from 'node:fs'
+import './load.ts'
+import type { Item } from '../src/core/types.ts'
+import { NAMES } from '../src/core/names.ts'
+import { TEXTS } from '../src/core/texts.ts'
 import { laterMd, missingTexts, textsIn } from '../scripts/missing-texts.ts'
+
+const { hasText, txt, useTexts } = await import('../src/core/txt.ts')
+const { EXTRAS } = await import('../src/core/content.ts')
+const { moduleIdOf } = await import('../src/core/modules.ts')
 
 const params = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort()
 
@@ -34,7 +42,7 @@ test('the list finds the texts in the code', () => {
 })
 
 test('translations keep the placeholders and are safe to put in the page', () => {
-  for (const [en, row] of Object.entries(TEXTS)) {
+  for (const [en, row] of [...Object.entries(TEXTS), ...Object.entries(NAMES)]) {
     assert.equal(row.length, 2, en)
     for (const s of row) {
       assert.ok(s.trim(), en)
@@ -44,7 +52,33 @@ test('translations keep the placeholders and are safe to put in the page', () =>
   }
 })
 
+test('activities are known in every language before the sentences are loaded', () => {
+  assert.equal(txt('de', '{n} tasks', { n: 3 }), '3 tasks')
+  assert.ok(!hasText('{n} tasks'))
+  for (const [en, row] of Object.entries(NAMES)) {
+    assert.equal(txt('de', en), row[1])
+    assert.ok(!TEXTS[en], en + ' has two rows')
+  }
+  // a day planned in German belongs to the same activity when the app is in English
+  const x = EXTRAS.find(e => e.id && !e.k && NAMES[e.t])!
+  assert.equal(moduleIdOf({ id: 'a', k: 'c', t: NAMES[x.t][1] } as Item), x.id)
+})
+
+test('texts.ts is on its own, so English never loads it', () => {
+  const src = readFileSync('src/core/texts.ts', 'utf8')
+  assert.ok(!/^import/m.test(src))
+  const app = readdirSync('src', { recursive: true }) as string[]
+  for (const f of app.filter(f => f.endsWith('.ts')))
+    assert.ok(
+      !/^(import|export) .* from '.*\/(texts|stats\/stats|\.\/stats\/stats)'/m.test(
+        readFileSync('src/' + f, 'utf8').replace(/^import type.*$/gm, ''),
+      ),
+      f + ' brings the texts or Stats into the first script',
+    )
+})
+
 test('txt fills in values and falls back to English', () => {
+  useTexts(TEXTS)
   assert.equal(txt('de', '{n} tasks', { n: 3 }), '3 Aufgaben')
   assert.equal(txt('ja', '{n} tasks', { n: 3 }), '3件')
   assert.equal(txt('en', '{n} tasks', { n: 3 }), '3 tasks')

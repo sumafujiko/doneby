@@ -1,7 +1,7 @@
 // Activity library helpers: grouping, search, favourites, and recents. Pure, zero DOM.
 import { CATS, DEF, EXTRAS, FREE_TIME_CATS, OLD_NAMES } from './content'
 import { moduleIdOf } from './modules'
-import { TEXTS } from './texts'
+import { NAMES } from './names'
 import type { CardTpl, Day } from './types'
 
 const MAX_RECENT = 8
@@ -73,11 +73,11 @@ export function deriveRecent(settingsRecent: string[] | undefined, days: Day[], 
 /** Searchable text for an activity: current title, id, English/Japanese/German names, group name, and note. */
 function searchBlob(id: string, title: string, desc?: string): string {
   const group = activityGroup(id)
-  const parts: string[] = [title, id, group, ...(TEXTS[group] || []), desc || '']
+  const parts: string[] = [title, id, group, ...(NAMES[group] || []), desc || '']
   const def = DEF[id]
-  if (def) parts.push(def.t, ...(TEXTS[def.t] || []))
+  if (def) parts.push(def.t, ...(NAMES[def.t] || []))
   const ex = EXTRAS.find(x => x.id === id)
-  if (ex) parts.push(ex.t, ...(TEXTS[ex.t] || []))
+  if (ex) parts.push(ex.t, ...(NAMES[ex.t] || []))
   return parts.join(' ').toLowerCase()
 }
 

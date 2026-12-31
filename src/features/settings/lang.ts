@@ -1,7 +1,8 @@
 // Live UI localisation applier (English, Japanese, German — Phase 10).
 import { langId, localeTag, tr, type Lang, type MsgKey } from '../../core/i18n'
 import { S } from '../../core/state'
-import { TEXTS, txt } from '../../core/texts'
+import { savedLang } from '../../core/store'
+import { hasText, textsLoaded, txt, useTexts } from '../../core/txt'
 import { $, q } from '../../core/util'
 import { localiseBuiltins } from './builtins'
 
@@ -9,6 +10,19 @@ export const curLang = (): Lang => langId(S.set.lang)
 export const t = (key: MsgKey, params?: Record<string, string | number>) => tr(curLang(), key, params)
 /** The app's own sentences, written in English where they are used and translated in core/texts.ts. */
 export const tx = (en: string, params?: Record<string, string | number>) => txt(curLang(), en, params)
+
+/** Load the sentences of a language, once. False when they can't be reached: the app then stays in English. */
+export async function needTexts(lang: Lang): Promise<boolean> {
+  if (lang === 'en' || textsLoaded()) return true
+  try {
+    useTexts((await import('../../core/texts')).TEXTS)
+    return true
+  } catch {
+    return false
+  }
+}
+// the app starts in the language it was closed in: everything that imports this file waits here
+await needTexts(savedLang())
 
 /** A date as "Tue, 15 Dec", in the app's language. */
 export const shortDay = (d: Date) =>
@@ -21,7 +35,7 @@ function collectStatic() {
   const add = (text: string, get: () => string, set: (s: string) => void) => {
     // a leading symbol stays ("✓ use this plan today")
     const [, mark, en] = /^([^\p{L}+]*)(.*)$/su.exec(text.trim())!
-    if (TEXTS[en]) out.push({ en, was: get(), get, set: s => set(mark + s) })
+    if (hasText(en)) out.push({ en, was: get(), get, set: s => set(mark + s) })
   }
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -44,6 +58,7 @@ function collectStatic() {
   return out
 }
 function applyStatic() {
+  if (!textsLoaded()) return // English: the page says it already
   statics ||= collectStatic()
   for (const s of statics) {
     // changed by the app since: it says that itself
@@ -56,6 +71,9 @@ function applyStatic() {
 /** Apply the active language to static shell labels, built-in names and the document's language. */
 export function applyLang() {
   const lang = curLang()
+  // the language came from another device: the app is drawn again once its texts are here
+  if (lang !== 'en' && !textsLoaded())
+    void needTexts(lang).then(ok => ok && dispatchEvent(new Event('textschange')))
   document.documentElement.lang = lang
   localiseBuiltins()
   applyStatic()
