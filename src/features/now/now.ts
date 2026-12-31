@@ -99,9 +99,37 @@ const companionSlotHTML = (mood: CompanionMood) => {
 
 export { setTicks }
 
+/** Square-pixel icon SVGs for Focus Panel icon buttons & play/pause state indicator. */
+const PX_PLAY_ICO =
+  '<svg viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="2" height="8"/><rect x="4" y="2" width="2" height="6"/><rect x="6" y="3" width="2" height="4"/><rect x="8" y="4" width="1" height="2"/></svg>'
+const PX_PAUSE_ICO =
+  '<svg viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="2" height="8"/><rect x="6" y="1" width="2" height="8"/></svg>'
+const PX_AI_ICO =
+  '<svg viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="6" y="1" width="2" height="4"/><rect x="6" y="9" width="2" height="4"/><rect x="1" y="6" width="4" height="2"/><rect x="9" y="6" width="4" height="2"/><rect x="5" y="5" width="4" height="4"/></svg>'
+const PX_MORE_ICO =
+  '<svg viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="6" width="2" height="2"/><rect x="6" y="6" width="2" height="2"/><rect x="11" y="6" width="2" height="2"/></svg>'
+
+const focusSubRowHTML = () =>
+  '<div class="focusSubRow">' +
+  '<button type="button" class="focusAiBtn focusIconBtn" id="focusAi" aria-haspopup="dialog" aria-label="' +
+  esc(tx('Update my day')) +
+  '" title="' +
+  esc(tx('Update my day')) +
+  '">' +
+  PX_AI_ICO +
+  '</button>' +
+  '<button type="button" class="focusMoreBtn focusIconBtn" id="focusMore" aria-haspopup="dialog" aria-label="' +
+  esc(tx('More')) +
+  '" title="' +
+  esc(tx('More')) +
+  '">' +
+  PX_MORE_ICO +
+  '</button>' +
+  '</div>'
+
 /**
- * The scan band moves in whole 4px steps: its travel (the card's height rounded up to 4px, plus the band) and the
- * number of steps follow the card's size. Set on #now, so every NOW card drawn into it inherits them.
+ * The scan band moves in whole 4px steps: its travel (the panel/card height rounded up to 4px, plus the band) and the
+ * number of steps follow the container's size. Set on #now, so both #now and .nowc sweeps align to the 4px pixel grid.
  */
 let scanRO: ResizeObserver | null = null
 function fitScan(el: HTMLElement) {
@@ -109,10 +137,11 @@ function fitScan(el: HTMLElement) {
   scanRO = new ResizeObserver(() => {
     const c = el.querySelector<HTMLElement>('.nowc')
     if (!c) return
-    const b = parseFloat(getComputedStyle(c).getPropertyValue('--scan-b')) || 104,
-      d = Math.ceil(c.offsetHeight / 4) * 4 + b
+    const host = document.body.classList.contains('playDeskTree') ? el : c
+    const b = parseFloat(getComputedStyle(host).getPropertyValue('--scan-b')) || 72,
+      d = Math.ceil(host.offsetHeight / 4) * 4 + b
     el.style.setProperty('--scan-d', d + 'px')
-    el.style.setProperty('--scan-n', String(d / 4))
+    el.style.setProperty('--scan-n', String(Math.max(1, Math.round(d / 4))))
   })
   scanRO.observe(el)
 }
@@ -608,7 +637,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
         (over ? ' over' : '') +
         '"><span class="crn"></span>' +
         companionSlotHTML('rest') +
-        '<span class="kind">&gt; ' +
+        '<span class="kind">' +
         (r.waiting ? tx('What next?') : over ? tx('READY') : restTitle) +
         '</span><b class="mt">' +
         (r.kind === 'rep'
@@ -633,14 +662,8 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
               ? tx(c.reps ? 'Start set {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
               : tx('Start {name}', { name: esc(i.t) })) +
             '</button>') +
-        '<div class="focusSubRow">' +
-        '<button type="button" class="focusAiBtn" id="focusAi" aria-haspopup="dialog">✦ ' +
-        esc(tx('Update my day')) +
-        '</button>' +
-        '<button type="button" class="focusMoreBtn" id="focusMore" aria-haspopup="dialog">⋯ ' +
-        esc(tx('more')) +
-        '</button>' +
-        '</div></div>'
+        focusSubRowHTML() +
+        '</div>'
       bindChoices(el)
       if ($('rGo')) $('rGo').onclick = () => dismissRest(true)
       $('focusAi').onclick = () => openTalk('change')
@@ -785,13 +808,15 @@ function renderMiniNow(
   if (play) {
     const over = own && !countsUp(c) && rem <= 0
     const pct = isCnt && cnt ? cnt.pct : focusPct(c, own)
-    const timerMeta = over
-      ? tx('Overtime')
-      : running
-        ? tx('Tap timer to pause')
-        : own
-          ? tx('Tap timer to resume')
-          : tx('Tap timer to start')
+    const progMeta = isR
+      ? (c.repsDone || 0) + 1 + '/' + c.reps
+      : rn > 1
+        ? roundsDone(c) + 1 + '/' + rn
+        : isCnt && cnt
+          ? cnt.count + '/' + cnt.goal + (cnt.unit ? ' ' + esc(cnt.unit) : '')
+          : hasC
+            ? checksDone(c) + '/' + c.checks!.length
+            : ''
     const centerBlock =
       isCnt && cnt
         ? '<div class="focusClkWrap">' +
@@ -815,15 +840,16 @@ function renderMiniNow(
             TYPE_META.tick.mark +
             '</div></div>'
           : '<div class="focusClkWrap">' +
-            '<button type="button" class="clock focusClk" id="clock" aria-label="' +
+            '<button type="button" class="clock focusClk" id="clockBtn" aria-label="' +
             esc(tx(running ? 'Pause the timer' : own ? 'Resume the timer' : 'Start the timer')) +
-            '">' +
+            '" aria-pressed="' +
+            running +
+            '"><span class="clkDigits" id="clock">' +
             fmt(rem) +
-            '</button>' +
-            '<div class="focusMeta">' +
-            (running ? '▶ ' : own ? '❚❚ ' : '') +
-            esc(timerMeta) +
-            '</div>' +
+            '</span><span class="clkState" aria-hidden="true">' +
+            (running ? PX_PAUSE_ICO : PX_PLAY_ICO) +
+            '</span></button>' +
+            (over ? '<div class="focusMeta focusOver">' + esc(tx('Overtime')) + '</div>' : '') +
             '<div class="ftrack"><i id="fbar" style="width:' +
             pct.toFixed(1) +
             '%"></i></div>' +
@@ -837,18 +863,8 @@ function renderMiniNow(
       tp +
       '"><span class="crn"></span>' +
       companionSlotHTML(running ? 'focus' : 'idle') +
-      '<span class="kind">&gt; ' +
-      t('nowRoot').toUpperCase() +
-      (isR
-        ? ' · ' + ((c.repsDone || 0) + 1) + '/' + c.reps
-        : rn > 1
-          ? ' · ' + (roundsDone(c) + 1) + '/' + rn
-          : isCnt && cnt
-            ? ' · ' + cnt.count + '/' + cnt.goal + (cnt.unit ? ' ' + esc(cnt.unit) : '')
-            : hasC
-              ? ' · ' + checksDone(c) + '/' + c.checks!.length
-              : '') +
-      '</span><b class="mt">' +
+      (progMeta ? '<span class="kind">' + progMeta + '</span>' : '') +
+      '<b class="mt">' +
       (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
       esc(i.t) +
       '</b>' +
@@ -861,14 +877,7 @@ function renderMiniNow(
           (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
           '</button>',
       ) +
-      '<div class="focusSubRow">' +
-      '<button type="button" class="focusAiBtn" id="focusAi" aria-haspopup="dialog">✦ ' +
-      esc(tx('Update my day')) +
-      '</button>' +
-      '<button type="button" class="focusMoreBtn" id="focusMore" aria-haspopup="dialog">⋯ ' +
-      esc(tx('more')) +
-      '</button>' +
-      '</div>' +
+      focusSubRowHTML() +
       (swipeHintSeen()
         ? ''
         : '<div class="swipeHint" aria-hidden="true">← ' + esc(tx('Swipe task to finish')) + ' →</div>') +
@@ -876,7 +885,7 @@ function renderMiniNow(
 
     $('done').onclick = finish
     bindOpen(el, () => beginNow(c))
-    const clk = document.getElementById('clock')
+    const clk = document.getElementById('clockBtn') ?? document.getElementById('clock')
     if (clk && clk.tagName === 'BUTTON') clk.onclick = toggleTimer
     $('focusAi').onclick = () => openTalk('change')
     $('focusMore').onclick = () => openFocusMenu(c)
@@ -1246,10 +1255,7 @@ export function renderNow() {
         '">' +
         '<span class="crn"></span>' +
         companionSlotHTML('idle') +
-        '<div class="rpMain"><div class="kind">' +
-        '&gt; ' +
-        tx('NOW · READY') +
-        '</div>' +
+        '<div class="rpMain">' +
         '<h2>' +
         (first.ic ? '<span class="ic">' + esc(first.ic) + '</span> ' : '') +
         esc(fi.t) +
@@ -1268,14 +1274,7 @@ export function renderNow() {
             (openKey(first) ? esc(tx('Start')) : tx('Start {name}', { name: esc(fi.t) })) +
             '</button>',
         ) +
-        '<div class="focusSubRow">' +
-        '<button type="button" class="focusAiBtn" id="focusAi" aria-haspopup="dialog">✦ ' +
-        esc(tx('Update my day')) +
-        '</button>' +
-        '<button type="button" class="focusMoreBtn" id="focusMore" aria-haspopup="dialog">⋯ ' +
-        esc(tx('more')) +
-        '</button>' +
-        '</div>' +
+        focusSubRowHTML() +
         '</div>' +
         '</div>'
       $('startDayBtn').onclick = () => {

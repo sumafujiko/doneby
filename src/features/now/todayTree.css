@@ -65,8 +65,8 @@
      panel that stays in view. The panel has a column of its own, so it can never lie on a task. */
   @media (min-width: 900px) {
     body.playDeskTree {
-      --panel: clamp(312px, 27vw, 400px);
-      --panel-gap: clamp(20px, 2.4vw, 40px);
+      --panel: clamp(320px, 26vw, 392px);
+      --panel-gap: clamp(36px, 4vw, 64px);
     }
     /* a small window uses its whole width too */
     body.playDeskTree :is(.hero .wrap, main.wrap) {
@@ -111,30 +111,54 @@
       align-items: start;
       gap: 24px var(--panel-gap);
     }
-    body.playDeskTree #now {
+    /* Floating Focus rail: vertically centred in the window beside the tree, staying there as the tree scrolls,
+       with generous air around it, never covering a leaf, and scrolling safely in a low window so nothing cuts off. */
+    body.playDeskTree .focusRail {
       grid-column: 1;
       grid-row: 1;
-      box-sizing: border-box;
-      max-width: 100%;
-      max-height: calc(100vh - var(--toph, 64px) - 28px);
-      margin: 8px 0 0;
-      padding: 4px 18px 18px;
       position: sticky;
-      top: calc(var(--toph, 64px) + 14px);
-      z-index: 4;
+      top: calc(var(--toph, 64px) + 12px);
+      height: calc(100vh - var(--toph, 64px) - 24px);
+      max-height: calc(100vh - var(--toph, 64px) - 24px);
+      display: flex;
+      flex-direction: column;
+      justify-content: safe center;
+      gap: 12px;
+      padding-block: 16px;
+      box-sizing: border-box;
       overflow: hidden auto;
       scrollbar-width: thin;
+      z-index: 4;
+    }
+    body.playDeskTree #now {
+      position: relative;
+      flex: none;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      --scan-b: 72px;
       border: 1px solid var(--line);
       background: var(--sf);
       box-shadow:
         inset 0 3px 0 var(--acc),
         0 14px 34px -18px var(--shadow-pop);
     }
+    body.playDeskTree #now .dirNext {
+      margin: 0;
+      padding: 0 24px 22px;
+    }
     /* the panel is the card: what is in it has no frame of its own */
     body.playDeskTree #now .nowc {
       border: 0;
       background: none;
       box-shadow: none;
+    }
+    body.playDeskTree #now .nowc.playDone {
+      padding: 24px 24px 22px;
+      background-image: none;
     }
     body.playDeskTree #now .nowc .clock {
       box-shadow: none;
@@ -144,15 +168,15 @@
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas: 'nl' 'nr' 'a';
       min-height: 0;
-      padding-inline: 0;
+      padding: 24px;
     }
     body.playDeskTree #now .nowc .ringbox {
       width: min(268px, 100%);
       margin-inline: auto;
     }
     body.playDeskTree #now .nowc.focusStage {
-      gap: 14px;
-      padding: 18px 0 16px;
+      gap: 16px;
+      padding: 26px 24px 20px;
     }
     body.playDeskTree #now .nowc.focusStage > .mt,
     body.playDeskTree #now .nowc.readyPlay h2 {

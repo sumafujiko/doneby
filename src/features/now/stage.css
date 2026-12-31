@@ -63,8 +63,11 @@
     box-shadow: none;
   }
   body.play .nowc.focusStage > .crn,
-  body.play .nowc.focusStage::before,
-  body.play .nowc.focusStage::after {
+  body.play .nowc.focusStage::before {
+    display: none;
+  }
+  /* On phone unboxed stage, hide card sweep (no card border); on PC bordered panel, #now draws it edge-to-edge */
+  body.play:not(.playDeskTree) .nowc.focusStage::after {
     display: none;
   }
   body.play .nowc.focusStage > .kind {
@@ -100,8 +103,10 @@
   }
   body.play .nowc.focusStage .focusClk {
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     min-width: min(var(--press), 100%);
     min-height: 88px;
     padding: 4px 12px;
@@ -118,6 +123,30 @@
     transition:
       color 0.14s,
       transform 0.12s;
+  }
+  body.play .nowc.focusStage .focusClk .clkState {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--line);
+    color: var(--mut);
+    text-indent: 0;
+  }
+  body.play .nowc.focusStage .focusClk .clkState svg {
+    width: 10px;
+    height: 10px;
+    display: block;
+  }
+  body.play .nowc.focusStage.running .focusClk .clkState,
+  body.play .nowc.focusStage .focusClk:hover .clkState,
+  body.play .nowc.focusStage .focusClk:focus-visible .clkState {
+    border-color: var(--acc);
+    color: var(--acc-ink);
+  }
+  body.play .nowc.focusStage .focusOver {
+    color: var(--acc-ink);
+    font-weight: 700;
   }
   body.play .nowc.focusStage .focusClk:hover,
   body.play .nowc.focusStage .focusClk:focus-visible {
@@ -168,23 +197,28 @@
       700 17px/1.1 'Space Mono',
       monospace;
   }
-  body.play .nowc.focusStage .focusMoreBtn,
-  body.play .nowc.focusStage .focusAiBtn {
-    min-width: 0;
-    min-height: 44px;
-    padding: 0 16px;
-    background: var(--sf);
-    border: 1px solid var(--line);
-    color: var(--ink);
-    font:
-      700 13px/1 'Space Grotesk',
-      sans-serif;
+  body.play .nowc.focusStage .focusIconBtn {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+    color: var(--mut);
   }
-  body.play .nowc.focusStage .focusMoreBtn:hover,
-  body.play .nowc.focusStage .focusMoreBtn:focus-visible,
-  body.play .nowc.focusStage .focusAiBtn:hover,
-  body.play .nowc.focusStage .focusAiBtn:focus-visible {
+  body.play .nowc.focusStage .focusIconBtn svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+  }
+  body.play .nowc.focusStage .focusIconBtn:hover,
+  body.play .nowc.focusStage .focusIconBtn:focus-visible {
+    background: var(--sf2);
     border-color: var(--ink);
+    color: var(--ink);
   }
   body.play .nowc.playDone {
     border: 0;

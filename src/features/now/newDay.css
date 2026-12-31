@@ -61,6 +61,7 @@
     grid-column: 1 / -1;
     grid-row: 1;
   }
+  body.playDeskTree:has(#dayBar) .focusRail,
   body.playDeskTree:has(#dayBar) #now,
   body.playDeskTree[data-scr='play'][data-sub='focus']:has(#dayBar) .planSec {
     grid-row: 2;
