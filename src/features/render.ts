@@ -4,6 +4,7 @@ import { S, isListTab } from '../core/state'
 import { asLive, save, syncEdit, writeTimer } from '../core/store'
 import { $ } from '../core/util'
 import { renderCounters } from './counters/counters'
+import { renderShelf } from './shelf/shelf'
 import { renderPlusNow } from './plusnow/plusNow'
 import { renderQuickLog } from './trackers/quickLog'
 import { syncEditBar } from './edit/editBar'
@@ -75,6 +76,7 @@ function drawAll() {
   renderPlusNow()
   renderQuickLog()
   drawTree()
+  renderShelf()
   S.scanNext = false
   renderPlist()
   const past = isViewingPast()

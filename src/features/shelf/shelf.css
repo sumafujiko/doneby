@@ -1,0 +1,135 @@
+/* The shelf in Edit for planning another day (shelf.ts). */
+@layer look {
+  #shelf {
+    /* over the trunk of an empty day */
+    position: relative;
+    z-index: 2;
+    margin: 0 auto 18px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  #shelf[hidden] {
+    display: none;
+  }
+  .shHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 40px 12px 14px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    position: relative;
+  }
+  .shHead b {
+    font-size: 15px;
+  }
+  .shHead small {
+    font-size: 12px;
+    color: var(--mut);
+  }
+  .shHead::after {
+    content: '+';
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    translate: 0 -50%;
+    font:
+      700 18px/1 'Space Mono',
+      monospace;
+  }
+  .shHead[aria-expanded='true']::after {
+    content: '−';
+  }
+  .shBody {
+    display: grid;
+    gap: 14px;
+    padding: 0 14px 14px;
+  }
+  .shBody .hint {
+    margin: 0;
+    text-align: left;
+  }
+  .shHowPc {
+    display: none;
+  }
+  .shRow {
+    align-content: start;
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .shLab {
+    font-size: 12px;
+    color: var(--mut);
+  }
+  .shThings {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .shT {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .shT small {
+    display: block;
+    font-size: 11px;
+    color: var(--mut);
+  }
+  .shT.all {
+    border-color: var(--ink);
+    font-weight: 700;
+  }
+  .shT.lifted {
+    opacity: 0.4;
+  }
+  .shLib {
+    justify-self: start;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* side by side where there is room: the tree stays in sight to drag to */
+  @media (min-width: 900px) {
+    .shBody {
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px 24px;
+    }
+    .shBody > :is(.hint, .shLib) {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .shHow {
+      display: none;
+    }
+    .shHowPc {
+      display: block;
+    }
+    .shT {
+      min-height: 36px;
+      cursor: grab;
+    }
+    .shT:hover {
+      border-color: var(--ink);
+    }
+  }
+}

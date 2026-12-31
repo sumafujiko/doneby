@@ -3,6 +3,7 @@
 import { canGoIn } from '../../core/bundle'
 import { D, title } from '../../core/plan'
 import { S } from '../../core/state'
+import type { Item } from '../../core/types'
 import { esc } from '../../core/util'
 import { tx } from '../settings/lang'
 import { suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from '../spine/dom'
@@ -99,6 +100,9 @@ export function dragOut(
     /** the task it is, when it is one */
     id?: string
     drop: (at: { into?: string; before?: string | null; off?: boolean }) => void
+    /** from somewhere else (the shelf): the list it goes to, and what it may go inside of */
+    list?: () => HTMLElement | null
+    may?: (host: Item) => boolean
   },
 ) {
   btn.style.touchAction = 'pan-y'
@@ -122,12 +126,15 @@ export function dragOut(
     }
   })
   const go = (e0: PointerEvent) => {
-    const list = btn.closest<HTMLElement>('#list, #plo')
+    const list = o.list ? o.list() : btn.closest<HTMLElement>('#list, #plo')
     if (!list) return
     const tree = list.id === 'list',
       sel = tree ? ':scope > .row[data-id]:not(.done)' : ':scope > li[data-id]:not(.dn)',
       rows = () => [...list.querySelectorAll<HTMLElement>(sel)],
-      host = list.querySelector<HTMLElement>('[data-id="' + CSS.escape(o.host) + '"]'),
+      // let go where it came from, nothing changes: on its own task, or on the shelf
+      host = o.list
+        ? btn.closest<HTMLElement>('#shelf')
+        : list.querySelector<HTMLElement>('[data-id="' + CSS.escape(o.host) + '"]'),
       chip = document.createElement('div'),
       line = document.createElement('div'),
       words = dropWords()
@@ -151,6 +158,7 @@ export function dragOut(
         tree ? 'dropInside' : 'lsDropIn',
         id => {
           const h = D().items.find(i => i.id === id)
+          if (o.may) return !!h && o.may(h)
           return id !== o.host && !!h && (it ? canGoIn(it, h, D().items) : h.status === 'todo' && !h.draft)
         },
         () => place(),
@@ -178,7 +186,7 @@ export function dragOut(
           : (all.at(-1)?.getBoundingClientRect().bottom ?? lb.bottom) + 3
       Object.assign(line.style, { left: lb.left + 'px', width: lb.width + 'px', top: ly + 'px' })
       line.hidden = false
-      words.say(tx('a task of its own, here'), y - 58, false, x)
+      words.say(tx(o.list ? 'goes here' : 'a task of its own, here'), y - 58, false, x)
     }
     const edge = () => {
       const by = y < 150 ? -8 : y > innerHeight - 70 ? 8 : 0

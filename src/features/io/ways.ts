@@ -17,24 +17,29 @@ const way = (id: string, art: TileArt, name: string, small: string) =>
   esc(small) +
   '</small></button>'
 
-/** `self` is the id of the first button: what opens next to it is anchored there. */
-export const waysHtml = (self = 'emptyAdd') =>
-  '<div class="ways">' +
-  way(self, 'pencil', tx('Plan it myself'), tx('Add what you want to do, one thing at a time.')) +
-  way(
-    'wayAi',
-    'spark',
-    tx('Plan with AI'),
-    tx('Tell ChatGPT, Claude or Gemini about your day. It makes the plan.'),
-  ) +
-  '</div>'
+/**
+ * `self` is the id of the first button: what opens next to it is anchored there. `aiFirst`: planning another day, where
+ * the AI is the first and biggest choice and the shelf below is for doing it by hand.
+ */
+export const waysHtml = (self = 'emptyAdd', aiFirst = false) => {
+  const mine = way(self, 'pencil', tx('Plan it myself'), tx('Add what you want to do, one thing at a time.')),
+    ai = way(
+      'wayAi',
+      'spark',
+      tx('Plan with AI'),
+      tx('Tell ChatGPT, Claude or Gemini about your day. It makes the plan.'),
+    )
+  return (
+    '<div class="ways' + (aiFirst ? ' aiFirst' : '') + '">' + (aiFirst ? ai + mine : mine + ai) + '</div>'
+  )
+}
 
 /** For someone who comes back from their AI with a plan. */
 export const pasteLink = () =>
   '<button type="button" class="wayPaste" id="wayPaste">' + esc(tx('Paste my plan')) + '</button>'
 
 export function bindWays(root: HTMLElement, self: () => void, ai: () => void = () => openTalk()) {
-  root.querySelector<HTMLElement>('.way')!.onclick = self
+  root.querySelector<HTMLElement>('.way:not(#wayAi)')!.onclick = self
   root.querySelector<HTMLElement>('#wayAi')!.onclick = ai
   const p = root.querySelector<HTMLElement>('#wayPaste')
   if (p) p.onclick = () => void pastePlan(readClip())

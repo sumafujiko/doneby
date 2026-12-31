@@ -39,6 +39,7 @@ import { isStill } from './still'
 import { animateFlipTimes, animateRowSwaps, snipSparks, type SwappedRow } from './rowfx'
 import { commit, startDrag } from './drag'
 import { emptyHTML } from '../../fx/empty'
+import { shelfHere } from '../shelf/shelf'
 
 export { GRIP, repSegs, rowHTML, progBar, repTick, bindRows, commit, startDrag }
 
@@ -53,17 +54,19 @@ function renderEmpty(list: HTMLElement) {
   // nothing planned yet: the two ways to make a plan, and what is already there to use
   list.innerHTML =
     '<div class="empty">' +
-    waysHtml() +
+    waysHtml(undefined, shelfHere()) +
     pasteLink() +
-    (Array.isArray(S.set.day) && S.set.day.length
+    // the shelf below has these too
+    (!shelfHere() && Array.isArray(S.set.day) && S.set.day.length
       ? '<button class="fromDay" id="emptyDay">' + tx('or start from your saved day') + '</button>'
       : '') +
-    '<button class="loadP" id="emptyPlans">&#9707; ' +
-    esc(t('loadPlanOrGroup')) +
-    '</button>' +
+    (shelfHere()
+      ? ''
+      : '<button class="loadP" id="emptyPlans">&#9707; ' + esc(t('loadPlanOrGroup')) + '</button>') +
     '</div>'
   bindWays(list, () => openShell())
-  $('emptyPlans').onclick = () => openPlans(S.set.plans?.length ? 'plans' : 'groups')
+  const load = document.getElementById('emptyPlans')
+  if (load) load.onclick = () => openPlans(S.set.plans?.length ? 'plans' : 'groups')
   const ed0 = document.getElementById('emptyDay')
   if (ed0)
     ed0.onclick = () => {

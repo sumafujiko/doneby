@@ -3400,6 +3400,26 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '{name}を次回のために保存しました。',
     '{name} ist fürs nächste Mal gesichert.',
   ],
+
+  // the shelf for planning another day
+  'Take from the shelf': ['棚から取る', 'Aus dem Regal nehmen'],
+  'your plans, templates and what you do often': [
+    'これまでの予定・テンプレート・よくすること',
+    'deine Pläne, Vorlagen und was du oft machst',
+  ],
+  'Tap to add it at the end.': ['タップすると最後に入ります。', 'Tippen fügt es am Ende ein.'],
+  'Click to add it at the end, or drag it to its place.': [
+    'クリックで最後に追加。ドラッグすれば好きな場所に入ります。',
+    'Klick fügt es am Ende ein, oder zieh es an seinen Platz.',
+  ],
+  'Today’s plan': ['今日の予定', 'Plan von heute'],
+  'Yesterday’s plan': ['昨日の予定', 'Plan von gestern'],
+  'Plan of {day}': ['{day}の予定', 'Plan von {day}'],
+  'My bundles': ['自分のまとめ', 'Meine Bündel'],
+  'My usual day': ['いつもの1日', 'Mein üblicher Tag'],
+  'All of it ({n})': ['全部（{n}件）', 'Alles ({n})'],
+  'Added: {name}': ['追加：{name}', 'Hinzugefügt: {name}'],
+  'goes here': ['ここに入ります', 'kommt hierher'],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */
