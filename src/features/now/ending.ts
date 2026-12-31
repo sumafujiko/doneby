@@ -157,7 +157,7 @@ export function syncEndBar(): void {
     m = momentNow(),
     pomo = pomoAsk(),
     soft = softNow(),
-    hidden = S.preview || S.onboardingReplay || !!document.getElementById('landing')
+    hidden = S.preview || S.onboardingReplay || !!document.querySelector('#landing, #guide')
   let key = '',
     text = '',
     html = ''

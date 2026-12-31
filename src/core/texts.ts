@@ -2729,6 +2729,17 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Push-ups': ['腕立て伏せ', 'Liegestütze'],
   '24h': ['24時間', '24h'],
 
+  // The first visit on a phone
+  'Your first task': ['最初のタスク', 'Deine erste Aufgabe'],
+  'What do you want to do first?': ['まず何をしますか？', 'Was möchtest du zuerst tun?'],
+  'or write your own': ['または自分で書く', 'oder schreib es selbst'],
+  Cooking: ['料理', 'Kochen'],
+  'Step {n} of {m}': ['ステップ {n}/{m}', 'Schritt {n} von {m}'],
+  'Your time is running. Press Done when you’re finished.': [
+    '時間が進んでいます。終わったら「完了」を押してください。',
+    'Deine Zeit läuft. Drück auf „Erledigt“, wenn du fertig bist.',
+  ],
+
   // The app or page of a task
   'app or page': ['アプリ・ページ', 'App oder Seite'],
   'paste a link': ['リンクを貼り付け', 'Link einfügen'],

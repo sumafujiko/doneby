@@ -49,6 +49,26 @@
     outline: 2px dashed var(--acc);
     outline-offset: 6px;
   }
+  /* in Focus everything stays on its one screen: the line is one slim row, its button beside it */
+  body.focusFit:has(#quest) main {
+    padding-bottom: 92px;
+  }
+  body.focusFit #quest {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+  }
+  body.focusFit #quest .ob-dhead {
+    display: none;
+  }
+  body.focusFit #quest .q-b {
+    margin: 0;
+  }
+  body.focusFit #quest .q-b button {
+    min-height: 44px;
+  }
   @keyframes qIn {
     from {
       opacity: 0;

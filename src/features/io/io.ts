@@ -199,7 +199,7 @@ let notes: Note[] = []
 
 /** The welcome page, the first setup or a preview is in the way: importing would happen out of sight. */
 const busy = () =>
-  !!document.getElementById('landing') ||
+  !!document.querySelector('#landing, #guide') ||
   (!sheet.hidden && box.classList.contains('obBox')) ||
   S.onboardingReplay ||
   S.preview

@@ -17,7 +17,7 @@ export const syncBack = () => onScreen()
 
 /** Back inside something open: its own Back button if it has one, else it closes (everything that opens does on Escape). */
 function backInOverlay() {
-  const b = [...document.querySelectorAll<HTMLElement>('#mdBack, #geBack, #suBack')].find(e =>
+  const b = [...document.querySelectorAll<HTMLElement>('#mdBack, #geBack, #suBack, #gdBack')].find(e =>
     e.checkVisibility(),
   )
   if (b) return b.click()
@@ -29,7 +29,9 @@ function backInOverlay() {
 /** 1 when the user is on a non-home screen (so Back returns to Play before leaving the app). */
 const homeDepth = () =>
   !S.preview && S.screen && S.screen !== 'play' && (S.screen !== 'edit' || !!S.set.onboarded) ? 1 : 0
-const wantDepth = () => homeDepth() + depth()
+/** The first visit asks one thing per screen: back is the question before. */
+const guideDepth = () => Math.max(0, (Number(document.getElementById('guide')?.dataset.step) || 1) - 1)
+const wantDepth = () => homeDepth() + depth() + guideDepth()
 
 /** Keeps as many history entries as there are levels; going back in the history goes up as many. */
 function bindHistory() {

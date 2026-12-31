@@ -258,6 +258,7 @@ function refreshAppFromStorage(fromOtherTab = false) {
     S.set.onboarded = true
     saveSet()
     document.getElementById('landing')?.remove()
+    document.getElementById('guide')?.remove()
     if (todayIsEmpty()) {
       S.screen = 'play'
       S.playTab = 'focus'

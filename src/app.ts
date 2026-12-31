@@ -146,7 +146,7 @@ setInterval(() => {
 /** A tab left open overnight moves on to the new day, unless something is open, being typed or not saved. */
 function newDay() {
   if (openingDate() === LIVE_DATE || S.db || S.dragging || S.preview || S.onboardingReplay) return
-  if (!sheet.hidden || isPopoverOpen() || document.getElementById('landing')) return
+  if (!sheet.hidden || isPopoverOpen() || document.querySelector('#landing, #guide')) return
   if (document.activeElement?.closest?.('input, textarea, select, [contenteditable]')) return
   if (!loadDay(LIVE_DATE) && liveDay().items.length) return // storage is blocked: a reload would lose the day
   location.reload()

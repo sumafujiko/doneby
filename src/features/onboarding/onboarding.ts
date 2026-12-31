@@ -1,4 +1,5 @@
-// The first visit's one question: plan it yourself, or tell an AI. Either way you land on your own empty day; nothing is
+// The first visit. On a phone: a first task in three taps (guide.ts), and it runs. On a wide screen one question: plan it
+// yourself, or tell an AI. Either way you land on your own empty day; nothing is
 // put on it for you. Wake-up and bedtime are folded away, and only saved when they were set.
 import { D, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
@@ -9,15 +10,21 @@ import { cityById, guessCity } from '../../core/sun'
 import { $, esc } from '../../core/util'
 import { openTalk } from '../io/talk'
 import { bindWays, waysHtml } from '../io/ways'
-import { render } from '../render'
+import { autoTimer, render } from '../render'
 import { tx } from '../settings/lang'
+import { unlockAudio } from '../../fx/sound'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { showNote } from '../spine/rowfx'
 import { openShell } from '../spine/create'
+import { isPhone } from '../spine/dom'
+import { start } from '../spine/tree'
+import { addTemplate } from '../sheets/add'
+import { firstTemplate } from '../../core/firstTask'
 import { mountWakeBedClock } from './clock'
+import { openGuide } from './guide'
 import { openLanding } from './landing'
 import { mountMascotDialogue } from './mascot'
-import { endHints, startHints } from './quest'
+import { coachFirst, endHints, startHints } from './quest'
 import { enterOnboardingReplay, exitOnboardingReplay } from './replay'
 
 function detectTimeZone(): string {
@@ -28,8 +35,44 @@ function detectTimeZone(): string {
   }
 }
 
+/** The phone's first visit: ends on Focus with the first task running, or on the empty day when it was skipped. */
+function guideFirstTask(replay: boolean) {
+  if (replay) enterOnboardingReplay()
+  openGuide(
+    a => {
+      if (replay) {
+        exitOnboardingReplay()
+        if (a) showNote(tx('That was the first setup. Nothing was changed.'))
+        return
+      }
+      S.set.tz ||= detectTimeZone()
+      if (S.set.city === undefined) {
+        const city = guessCity(S.set.tz)
+        if (city) S.set.city = city.id
+      }
+      saveSet()
+      liveDay().mode = 'edit'
+      if (!a) {
+        endHints()
+        S.screen = 'edit'
+        save()
+        return render()
+      }
+      unlockAudio()
+      const it = addTemplate(firstTemplate(a.name, a.minutes, a.pick))
+      S.playTab = 'focus'
+      start()
+      autoTimer()
+      render()
+      coachFirst(it.id)
+    },
+    { replay },
+  )
+}
+
 export function openOnboarding(opts?: { replay?: boolean }) {
   const replay = !!opts?.replay
+  if (isPhone()) return guideFirstTask(replay)
   if (replay) enterOnboardingReplay()
 
   const tz = S.set.tz || detectTimeZone(),
