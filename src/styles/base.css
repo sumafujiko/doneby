@@ -28,6 +28,9 @@
     display: flex;
     flex-direction: column;
   }
+  body.playDeskTree main.wrap {
+    grid-template-rows: minmax(min-content, 1fr);
+  }
   .dot {
     font-family: Doto, 'Space Mono', monospace;
     font-weight: 900;
