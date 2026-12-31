@@ -226,17 +226,20 @@ function lookHTML() {
   const xp = currentXP(),
     avId = effectiveAvatarId(S.set.avatar, xp.level, isUnlockAll()) || AVATARS[0].id,
     look = effectiveLook(S.set.look, xp.level, isUnlockAll())
-  return (
-    grp('', '', tile('mThemes', { html: avatarSVG(look.avatar) }, tx('Themes'), tx(look.name), 'big')) +
+  const leftCol =
+    '<div class="setCol">' +
     grp(
       '',
       '',
-      tileInfo(
-        'mColl',
-        { html: avatarSVG(avId) },
-        tx('Collection'),
-        tx('your icon, your title and what your level opens'),
-        'big',
+      stack(
+        tile('mThemes', { html: avatarSVG(look.avatar) }, tx('Themes'), tx(look.name), 'big'),
+        tileInfo(
+          'mColl',
+          { html: avatarSVG(avId) },
+          tx('Collection'),
+          tx('your icon, your title and what your level opens'),
+          'big',
+        ),
       ),
     ) +
     grp(
@@ -249,6 +252,10 @@ function lookHTML() {
             '</p>',
     ) +
     grp(tx('background of Play'), tx('only while you play'), backRow('bk')) +
+    grp(tx('What the colours mean'), '', rarityLegend()) +
+    '</div>'
+  const rightCol =
+    '<div class="setCol">' +
     grp(
       t('appearanceLab'),
       '',
@@ -297,8 +304,8 @@ function lookHTML() {
         curLang(),
       ),
     ) +
-    grp(tx('What the colours mean'), '', rarityLegend())
-  )
+    '</div>'
+  return '<div class="setLookCols wide">' + leftCol + rightCol + '</div>'
 }
 
 function dayHTML() {

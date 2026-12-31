@@ -82,6 +82,24 @@
   .setPane > .wide {
     grid-column: 1 / -1;
   }
+  /* Settings > Look: two independent vertical columns so related groups stack tightly with zero dead space */
+  .setLookCols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px 32px;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .setLookCols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .setCol {
+    display: grid;
+    align-content: start;
+    gap: 22px;
+    min-width: 0;
+  }
   .setGrp {
     display: grid;
     align-content: start;
