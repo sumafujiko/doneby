@@ -62,6 +62,47 @@ export function comeAhead(day: Day, o: AheadOpts): Passed[] {
   return out
 }
 
+/**
+ * You woke up at `at`. A day that hasn't been started begins with it: what had a time that has gone by comes in its
+ * turn, and the rest of the plan follows from now. Changes `day`; `undo` puts back only what this changed.
+ */
+export function wakeDay(day: Day, at: number, o: AheadOpts): { passed: Passed[]; undo: (d: Day) => void } {
+  const woke = day.wokeAt,
+    start = day.planStart,
+    had = day.items.map(i => ({ id: i.id, m: i.m, at: i.at, around: i.around, until: i.until }))
+  day.wokeAt = at
+  let passed: Passed[] = []
+  if (!day.startedAt) {
+    delete day.planStart
+    passed = comeAhead(day, o)
+  }
+  const back = <T extends object, K extends keyof T>(x: T, k: K, v: T[K] | undefined) => {
+    if (v === undefined) delete x[k]
+    else x[k] = v
+  }
+  return {
+    passed,
+    undo: d => {
+      back(d, 'wokeAt', woke)
+      if (day.startedAt || d.startedAt) return
+      back(d, 'planStart', start)
+      const place = new Map(had.map((h, i) => [h.id, i]))
+      for (const it of d.items) {
+        const h = had[place.get(it.id) ?? -1]
+        if (!h || it.status !== 'todo') continue
+        it.m = h.m
+        for (const k of ['at', 'around', 'until'] as const) back(it, k, h[k])
+      }
+      // only the order that waking up changed; what was added since stays behind the task it follows
+      if (passed.some(p => p.kind === 'left')) {
+        let last = -1
+        const rank = new Map(d.items.map(i => [i.id, (last = place.get(i.id) ?? last)]))
+        d.items = [...d.items].sort((a, b) => rank.get(a.id)! - rank.get(b.id)!)
+      }
+    },
+  }
+}
+
 /** The tasks that end after bedtime, in the order they run. `ends`: when each one ends. */
 export const pastBed = (items: Item[], ends: Record<string, number>, bed: number | undefined): Item[] =>
   bed

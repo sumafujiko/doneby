@@ -4,12 +4,12 @@ import { readJSON, removeKey, writeJSON } from '../../core/backend'
 import { DAY_CHOICE, maybeSlept, type DayChoice } from '../../core/dayroll'
 import { LIVE_DATE, rollInfo } from '../../core/plan'
 import { S } from '../../core/state'
-import { asLive, loadDay, save, writeDay } from '../../core/store'
-import { hm, parseLocalDate, today } from '../../core/time'
-import type { Day } from '../../core/types'
+import { asLive, save } from '../../core/store'
+import { parseLocalDate, today } from '../../core/time'
 import { esc } from '../../core/util'
 import { render } from '../render'
 import { curLang, tx } from '../settings/lang'
+import { awakeNow } from './beginDay'
 import { stopRest, stopTimer } from '../spine/actions'
 import { showUndoToast } from '../spine/rowfx'
 
@@ -37,43 +37,29 @@ export function startNewDay(awake: boolean) {
     stopRest()
     save()
   })
-  const day = loadDay(date) || ({ date, items: [], coffee: [], brief: {}, v3: 1, v4: 1 } as unknown as Day),
-    woke = day.wokeAt
-  if (awake) writeDay(date, { ...day, date, wokeAt: Date.now() })
   writeJSON(DAY_CHOICE, { date, at: Date.now() })
   try {
-    sessionStorage.setItem(NOTE, JSON.stringify({ date, was, awake, woke }))
+    sessionStorage.setItem(NOTE, JSON.stringify({ date, was, awake }))
   } catch {}
   location.reload()
 }
 
 /** After the reload: say it, with the way back to the day before. */
 export function tellNewDay() {
-  let n: { date: string; was: DayChoice | null; awake: boolean; woke?: number } | null = null
+  let n: { date: string; was: DayChoice | null; awake: boolean } | null = null
   try {
     n = JSON.parse(sessionStorage.getItem(NOTE) || 'null')
     sessionStorage.removeItem(NOTE)
   } catch {}
   if (!n || n.date !== LIVE_DATE) return
-  const day = loadDay(n.date)
-  showUndoToast(
-    n.awake && day?.wokeAt
-      ? tx('Good morning! You woke up at {t}.', { t: hm(day.wokeAt) })
-      : tx('This is {day} now.', { day: weekday(n.date) }),
-    () => {
-      const d = loadDay(n.date)
-      if (n.awake && d) {
-        if (n.woke) d.wokeAt = n.woke
-        else delete d.wokeAt
-        writeDay(n.date, d)
-      }
-      if (n.was) writeJSON(DAY_CHOICE, n.was)
+  const { date, was } = n,
+    back = () => {
+      if (was) writeJSON(DAY_CHOICE, was)
       else removeKey(DAY_CHOICE)
       location.reload()
-    },
-    'newDayUndo',
-    15000,
-  )
+    }
+  if (n.awake) awakeNow(back)
+  else showUndoToast(tx('This is {day} now.', { day: weekday(date) }), back, 'newDayUndo', 15000)
 }
 
 /** The line above the card in Play, while the app is still on the day before. */

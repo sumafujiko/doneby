@@ -1,10 +1,15 @@
-// "Begin your day" for returning signed-in users who have history and no plan today: the two ways to make a plan.
+// "Begin your day": the first thing in Play on a new day. One big button says that you are awake now, and the day
+// follows from it; another time is the smaller choice. Under it the plan that waits, or the ways to make one.
 import { eventsNow } from '../../core/events'
-import { LIVE_DATE, liveDay } from '../../core/plan'
+import { LIVE_DATE, liveDay, title, todo } from '../../core/plan'
 import { S } from '../../core/state'
-import { listDays } from '../../core/store'
-import { parseLocalDate } from '../../core/time'
-import { esc } from '../../core/util'
+import { editDirty, listDays, save } from '../../core/store'
+import { parseClock, parseLocalDate, today } from '../../core/time'
+import { wakeTimeFor } from '../../core/usual'
+import { $, esc } from '../../core/util'
+import { openReview } from '../edit/review'
+import { render } from '../render'
+import { wakeTap, wakeUp } from '../times/times'
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
 import { shortDay, tx } from '../settings/lang'
 import { openShell } from '../spine/create'
@@ -29,9 +34,31 @@ export function todayIsEmpty(): boolean {
   return !d.startedAt && !d.items.some(i => !i.draft && i.status !== 'dropped')
 }
 
-/** True when Play should show the clean "Begin your day" two-choice prompt. */
+/** A plan that waits asks for your wake-up only in the morning: this long after the usual one, minutes. */
+const MORNING = 5 * 60
+/** Should Play ask when you woke up? Not once it is known, the day is under way or it is still the day before. */
+export function asksWake(): boolean {
+  const d = liveDay()
+  if (S.set.wake === false || d.wokeAt || d.startedAt || LIVE_DATE < today() || !hasPastHistory())
+    return false
+  if (todayIsEmpty()) return true
+  const usual = parseClock(wakeTimeFor(LIVE_DATE) || '') || '07:00',
+    now = new Date()
+  return now.getHours() * 60 + now.getMinutes() < +usual.slice(0, 2) * 60 + +usual.slice(3) + MORNING
+}
+
+/** True when Play should show "Begin your day": the wake-up button, and the ways to make a plan while there is none. */
 export function shouldShowBeginDay(): boolean {
-  return inAccount() && hasPastHistory() && todayIsEmpty() && !S.preview && !S.onboardingReplay && !S.drafting
+  if (S.preview || S.onboardingReplay || S.drafting) return false
+  return asksWake() || (inAccount() && todayIsEmpty() && hasPastHistory())
+}
+
+/** You are awake: this moment is your wake-up, and the day follows from it. */
+export function awakeNow(back?: () => void) {
+  wakeUp(Date.now(), back)
+  save()
+  S.rowCache.clear()
+  render()
 }
 
 /** Planning is done in Edit: go there and ask for the first thing. */
@@ -40,10 +67,34 @@ export function planMyself() {
   requestAnimationFrame(() => openShell())
 }
 
+/** What waits under the wake-up button: the plan of today, one that isn't saved yet, or the ways to make one. */
+function restHtml(): string {
+  if (editDirty())
+    return (
+      '<p class="bdPlan">' +
+      esc(tx('Your plan in Edit is not saved yet')) +
+      '</p><button type="button" class="bdOther" id="peReview">' +
+      esc(tx('Review and save')) +
+      ' →</button>'
+    )
+  if (todayIsEmpty()) return waysHtml('peSelf') + pasteLink()
+  const td = todo()
+  return (
+    '<p class="bdPlan">' +
+    esc(tx(td.length === 1 ? '{n} task' : '{n} tasks', { n: td.length })) +
+    ' · ' +
+    esc(tx('first: {name}', { name: title(td[0]) })) +
+    '</p>'
+  )
+}
+
 /** The "Begin your day" card right inside Play's #now container. */
 export function renderBeginDay(el: HTMLElement) {
+  const wake = asksWake()
   el.innerHTML =
-    '<div class="card nowc playEmpty beginDay" role="region" aria-label="' +
+    '<div class="card nowc playEmpty beginDay' +
+    (wake ? ' asksWake' : '') +
+    '" role="region" aria-label="' +
     esc(tx('Begin your day')) +
     '"><div class="bdHead">' +
     '<div class="bdWord" aria-hidden="true">done<span class="sl">/</span>by</div>' +
@@ -52,8 +103,26 @@ export function renderBeginDay(el: HTMLElement) {
     '</div><h2>' +
     esc(tx('Begin your day')) +
     '</h2></div>' +
-    waysHtml('peSelf') +
-    pasteLink() +
+    (wake
+      ? '<div class="bdWake"><button type="button" class="p" id="bdAwake"><b>' +
+        esc(tx('I’m awake now')) +
+        '</b><small>' +
+        esc(tx('Your day starts from this moment')) +
+        '</small></button><button type="button" class="bdOther" id="bdOther">' +
+        esc(tx('I woke up at another time')) +
+        '</button></div>'
+      : '') +
+    restHtml() +
     '</div>'
-  bindWays(el, planMyself)
+  if (wake) {
+    $('bdAwake').onclick = () => awakeNow()
+    $('bdOther').onclick = wakeTap
+  }
+  const review = el.querySelector<HTMLElement>('#peReview')
+  if (review)
+    review.onclick = () => {
+      setMode('edit')
+      openReview()
+    }
+  if (el.querySelector('.ways')) bindWays(el, planMyself)
 }

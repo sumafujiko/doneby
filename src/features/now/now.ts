@@ -71,7 +71,7 @@ import {
   type AdjustAction,
 } from './adjust'
 import { notifyOn, toggleNotify } from './notify'
-import { planMyself, renderBeginDay, shouldShowBeginDay } from './beginDay'
+import { asksWake, planMyself, renderBeginDay, shouldShowBeginDay } from './beginDay'
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
 import { openTalk } from '../io/talk'
 import { openReset } from '../settings/settings'
@@ -333,7 +333,9 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   if (play) {
     const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
     if (playState === 'empty')
-      return 'play-empty|' + vd + '|' + shouldShowBeginDay() + '|' + editDirty() + '|' + curLang()
+      return (
+        'play-empty|' + vd + '|' + shouldShowBeginDay() + asksWake() + '|' + editDirty() + '|' + curLang()
+      )
     if (playState === 'completed') {
       const sum = summarizeCompletedDay({
         items: d.items,
@@ -377,6 +379,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
       (td.length ? hm(finish().tasks) : '') +
       '|' +
       (S.set.wake === false ? 'nw' : 'w') +
+      (play && asksWake()) +
       '|' +
       activeCompanion() +
       '|' +
@@ -432,7 +435,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
 
 /** Play mode Empty Plan State: zero tasks scheduled for today, with direct paths to add tasks or return to Edit mode. */
 function renderPlayEmpty(el: HTMLElement) {
-  if (shouldShowBeginDay() && !editDirty()) {
+  if (shouldShowBeginDay() && (asksWake() || !editDirty())) {
     renderBeginDay(el)
     return
   }
@@ -1230,6 +1233,7 @@ export function renderNow() {
     const td = todo()
     if (isPlay()) {
       const first = td[0]
+      if (first && shouldShowBeginDay()) return renderBeginDay(el)
       if (!first) {
         renderPlayEmpty(el)
         return

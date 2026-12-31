@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import type { Day, Item } from '../src/core/types'
 
 const load = <T>(p: string) => import(p) as Promise<T>
-const { comeAhead, pastBed } = await load<typeof import('../src/core/ahead')>('../src/core/ahead.ts')
+const { comeAhead, pastBed, wakeDay } = await load<typeof import('../src/core/ahead')>('../src/core/ahead.ts')
 const { atDate, hm } = await load<typeof import('../src/core/time')>('../src/core/time.ts')
 
 const D = '2026-03-10',
@@ -68,4 +68,35 @@ test('what ends after bedtime is named, in the order it runs', () => {
     ['b', 'c'],
   )
   assert.deepEqual(pastBed(items, ends, undefined), [])
+})
+
+test('waking up: the day follows from it, and undo puts it back', () => {
+  const d = day(
+      [
+        it('a'),
+        it('call', { at: t('09:00') }),
+        it('work', { at: t('10:00'), m: 120 }),
+        it('film', { at: t('20:00') }),
+      ],
+      { planStart: t('08:00') },
+    ),
+    was = JSON.stringify(d)
+  const { passed, undo } = wakeDay(d, t('10:30'), { now: t('10:30'), ends: t('05:00', N) })
+  assert.deepEqual([hm(d.wokeAt), d.planStart, ids(d)], ['10:30', undefined, 'work a call film'])
+  assert.deepEqual(
+    passed.map(p => p.kind),
+    ['over', 'left'],
+  )
+  d.items.push(it('new'))
+  undo(d)
+  assert.equal(ids(d), 'a call work film new')
+  d.items.pop()
+  assert.deepEqual(JSON.parse(JSON.stringify(d)), JSON.parse(was))
+})
+test('waking up on a day that is under way only writes the time down', () => {
+  const d = day([it('a', { at: t('09:00') })], { startedAt: t('08:30'), planStart: t('08:00') })
+  const { passed, undo } = wakeDay(d, t('08:10'), { now: t('10:30'), ends: t('05:00', N) })
+  assert.deepEqual([passed.length, hm(d.items[0].at), hm(d.planStart)], [0, '09:00', '08:00'])
+  undo(d)
+  assert.equal(d.wokeAt, undefined)
 })

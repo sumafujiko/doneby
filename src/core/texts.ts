@@ -2953,10 +2953,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'copy it for my AI: from now on': ['AI用にコピー：今から', 'für meine KI kopieren: ab jetzt'],
   'send it to my AI: after sleeping': ['AIに送る：寝たあと', 'an meine KI senden: nach dem Schlafen'],
   'copy it for my AI: after sleeping': ['AI用にコピー：寝たあと', 'für meine KI kopieren: nach dem Schlafen'],
-  'Good morning! You woke up at {t}.': [
-    'おはようございます！起床時刻は{t}です。',
-    'Guten Morgen! Du bist um {t} aufgewacht.',
-  ],
   'This is {day} now.': ['{day}になりました。', 'Jetzt ist {day}.'],
   'Did you sleep? This is still {day}.': [
     '寝ましたか？まだ{day}のままです。',
@@ -2979,6 +2975,19 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '{name}: Ihre Zeiten sind vorbei, also kommen sie, wenn sie an der Reihe sind',
   ],
   'after bedtime': ['就寝時刻のあと', 'nach der Schlafenszeit'],
+  // waking up: the big button on "Begin your day"
+  'I’m awake now': ['今起きました', 'Ich bin jetzt wach'],
+  'Your day starts from this moment': ['今この時刻から1日が始まります', 'Dein Tag beginnt in diesem Moment'],
+  'I woke up at another time': ['別の時刻に起きました', 'Ich bin zu einer anderen Zeit aufgewacht'],
+  'first: {name}': ['最初：{name}', 'zuerst: {name}'],
+  'Up at {t}. Your day starts from now.': [
+    '{t}に起床。1日は今から始まります。',
+    'Wach seit {t}. Dein Tag beginnt jetzt.',
+  ],
+  'Up at {t}. {names}: that time is over, so it comes when it is its turn.': [
+    '{t}に起床。{names}：時刻を過ぎたので、順番が来たら始めます。',
+    'Wach seit {t}. {names}: Die Zeit ist vorbei, also kommt es, wenn es an der Reihe ist.',
+  ],
 }
 
 /** An English text in `lang`, with `{param}` tokens filled in. A text without a translation stays English. */

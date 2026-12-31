@@ -136,6 +136,7 @@ docs/           SPEC, ARCHITECTURE, TREE (current roadmap), FOR-AGENTS, ASSETS
 - **Leaf / card:** one activity on the spine.
 - **Module:** a template a leaf is made from: length, reps, size, fields, links. Modules are built-in or the user's own.
 - **Reps (sets):** a card split into repeats, e.g. Reading 3×25 min.
+- **Day on screen after midnight:** the day before, until you wake up or start a new one (`core/dayroll.ts`, `features/now/newDay.ts`). `core/ahead.ts` keeps unfinished tasks out of the past.
 - **Wake node / finish node / awake/by:** the fixed nodes for start, projected end and bedtime.
 - **Break:** the gap between cards.
 - **Rest:** the gap between two reps of one card (drawn as a dotted join between rep blocks).

@@ -1,5 +1,6 @@
 // Choosing wake-up and bedtime: the sheet of a day (the nodes at both ends of the tree open it) and the usual day in
 // Settings. Both are the same picture (dayStrip.ts).
+import { wokeToday } from '../../core/today'
 import {
   D,
   bedOf,
@@ -9,6 +10,7 @@ import {
   isViewingPast,
   isViewingToday,
   project,
+  title,
   viewDate,
 } from '../../core/plan'
 import { S } from '../../core/state'
@@ -44,17 +46,35 @@ function setBed(v: string) {
 }
 /** Record when you woke up today. A time later than now is last night's: nobody wakes up in the future. */
 function recordWake(v: string) {
-  const d = D(),
-    was = d.wokeAt
   let at = atDate(v, viewDate())
   if (at > Date.now() + 60_000) at -= 864e5
-  d.wokeAt = at
-  showUndoToast(tx('Woke up at {t}: recorded', { t: hm(at) }), () => {
-    if (was) d.wokeAt = was
-    else delete d.wokeAt
-    save()
-    render()
-  })
+  wakeUp(at)
+}
+/**
+ * You woke up at `at` (this moment, without it). A day that hasn't been started follows from it; the caller saves and
+ * draws. `back` also runs when it is undone.
+ */
+export function wakeUp(at = Date.now(), back?: () => void) {
+  const d = D(),
+    ready = !d.startedAt && d.items.some(i => i.status === 'todo' && !i.draft),
+    { passed, undo } = wokeToday(d, at),
+    names = passed.map(p => title(p.item)).join(', ')
+  showUndoToast(
+    names
+      ? tx('Up at {t}. {names}: that time is over, so it comes when it is its turn.', { t: hm(at), names })
+      : ready
+        ? tx('Up at {t}. Your day starts from now.', { t: hm(at) })
+        : tx('Woke up at {t}: recorded', { t: hm(at) }),
+    () => {
+      undo(D())
+      save()
+      S.rowCache.clear()
+      render()
+      back?.()
+    },
+    'wakeUndo',
+    names ? 15000 : 8000,
+  )
 }
 /** Today's tasks where they stand, for under the picture. */
 function tasksOf(d = D()) {
@@ -72,7 +92,7 @@ function tasksOf(d = D()) {
 
 /**
  * The day's wake-up and bedtime. The one that was tapped is saved as it is shown; the other only once it is touched.
- * Today the wake-up is recorded (`wokeAt`) and moves no task. On a day to come, or a plan without a date, it is when
+ * Today the wake-up is recorded (`wokeAt`), and a day that hasn't been started follows from it. On a day to come, or a plan without a date, it is when
  * the plan starts (`planStart`).
  */
 export function openTimes(which: Which) {
@@ -151,13 +171,15 @@ export function openTimes(which: Which) {
     now: live ? nowMin : undefined,
   })
   const keep = () => {
-    const g = strip.get()
+    const g = strip.get(),
+      began = d.planStart ? hm(d.planStart) : ''
     if (g.wake && g.wake !== (given ? hm(given) : ''))
       if (live) recordWake(g.wake)
       else d.planStart = atDate(g.wake, vd)
     if (g.bed && g.bed !== (d.bed ? hm(d.bed) : '')) setBed(g.bed)
     const ps = document.getElementById('ps') as HTMLInputElement | null
-    if (ps && ps.value !== (d.planStart ? hm(d.planStart) : ''))
+    // only a start that was typed: waking up may just have taken the old one away
+    if (ps && ps.value !== began)
       if (ps.value) d.planStart = atDate(ps.value, vd)
       else delete d.planStart
   }
