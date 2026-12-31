@@ -40,6 +40,7 @@ the events by comparing each save with the one before, so no button can forget).
 | `reopened`  | back to not done                 |                                                                             |
 | `corrected` | a person said how it really was  | `minutes`, or `start` and `end`, and `trust`, `extras`; `of: "coffee"` with `removed` for a cup taken off |
 | `coffee`    | a cup was logged                 | `where`, `price`, `time`                                                    |
+| `state`     | what a stretch of the day was like | `state` (its id), `icon`, `start`, `end`, `before`, or `takes: true`. The last event about an id counts |
 
 `source: "import"` marks what came from a pasted plan or a file.
 

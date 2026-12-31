@@ -1,5 +1,6 @@
 // Import and export in the doneby format: the import sheet (paste, open, drop) with its preview, downloads, and the
 // texts for an AI. What an import does is worked out in core/exchange.ts; this file shows it.
+import { applyStates, iconFor } from '../../core/states'
 import { about } from '../../core/honest'
 import type { DonebyFile, Module, Note } from '../../core/format'
 import type { Day, Item } from '../../core/types'
@@ -18,6 +19,7 @@ import {
   tagsForAI,
   planningModules,
   previewImport,
+  stateChanges,
   readBackup,
   restoreBackup,
   targetDay,
@@ -709,6 +711,21 @@ function draw() {
     if (f.plan.date && f.plan.date < LIVE_DATE && target !== f.plan.date)
       h += lead(tx('The file says {day}.', { day: esc(shortDay(parseLocalDate(f.plan.date))) }))
     if (small) h += lead(tx('Everything else stays as it is.'))
+    const states = target === 'draft' ? [] : stateChanges(f.plan, target).states || []
+    if (states.length)
+      h += lead(
+        states
+          .map(s =>
+            esc(
+              s.change
+                ? tx('No longer: {what}', { what: tx(s.name) })
+                : ((s.icon || iconFor(s.name) || '') + ' ' + tx(s.name)).trim() +
+                    ' · ' +
+                    (s.start ? tx('from {t}', { t: s.start }) + (s.end ? ' – ' + s.end : '') : tx('all day')),
+            ),
+          )
+          .join('<br>'),
+      )
     // when I got up is asked below
     const unsure = f.plan.guessed?.filter(g => !(st!.ask && g === 'wake'))
     if (unsure?.length) h += '<p class="iSum iGuess">' + esc(guessText(unsure)) + '</p>'
@@ -766,12 +783,15 @@ function draw() {
   $('iOut').innerHTML = h
   box.classList.toggle('iWide', !!f.plan)
   actions(buttons)
+  if (st && f.plan) st.also = !!stateChanges(f.plan, pick.target!).states?.length
   if (st && f.plan)
     mountChange($('iPlan'), st, n => {
       // a change card that changes nothing here can't be put anywhere
       for (const id of ['iRep', 'iMore']) {
         const b = document.getElementById(id) as HTMLButtonElement | null
-        if (b) b.disabled = !st!.fresh && !n
+        if (b)
+          b.disabled =
+            !st!.fresh && !n && !f.plan!.states?.length && stateChanges(f.plan!, pick.target!) === f.plan
       }
     })
   $('iOut')
@@ -827,7 +847,14 @@ function finish(target: Target | null, how: '' | 'draft' | 'start' = '') {
         mods,
         start: how === 'start',
       }),
-    undo = draft ? put() : asLive(put)
+    undoPlan = draft ? put() : asLive(put),
+    // states are no part of the plan: they are written down at once, also from Edit
+    undoStates =
+      target && target !== 'draft' ? applyStates(stateChanges(f.plan!, target).states, target) : () => {},
+    undo = () => {
+      undoStates()
+      undoPlan()
+    }
   typed = ''
   forgetTalk()
   redraw()

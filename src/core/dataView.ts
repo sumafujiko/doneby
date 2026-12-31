@@ -6,6 +6,7 @@ import { PLACE, WHO, peopleOf, placeOf, type NameKind } from './details'
 import { findModule, moduleIdOf } from './modules'
 import { title } from './plan'
 import { entryId, tagInHistory, tagIndex, tagOf } from './tags'
+import { statesFrom, type DayState } from './states'
 import { entriesOf, trackerIdOf, trackerOf } from './trackers'
 import type { Day, Item, Settings, Status } from './types'
 
@@ -31,6 +32,7 @@ export interface DayRow {
   cups: number
   /** values of optional trackers: tracker id, its name and the value */
   logged: { id: string; name: string; value: number | boolean; unit?: string }[]
+  states: DayState[]
 }
 export interface ActivityRow {
   id: string
@@ -70,7 +72,7 @@ export function dayRows(days: Day[], events: DayEvent[], tags: Settings['tags'])
   const by = new Map<string, DayRow>()
   const row = (date: string) => {
     let r = by.get(date)
-    if (!r) by.set(date, (r = { date, tasks: [], cups: 0, logged: [] }))
+    if (!r) by.set(date, (r = { date, tasks: [], cups: 0, logged: [], states: [] }))
     return r
   }
   for (const d of days) {
@@ -134,8 +136,9 @@ export function dayRows(days: Day[], events: DayEvent[], tags: Settings['tags'])
         ...(e.unit ? { unit: e.unit } : {}),
       })
   }
+  for (const s of statesFrom(events)) row(s.date).states.push(s)
   return [...by.values()]
-    .filter(r => r.tasks.length || r.cups || r.logged.length)
+    .filter(r => r.tasks.length || r.cups || r.logged.length || r.states.length)
     .sort((a, b) => (a.date < b.date ? 1 : -1))
 }
 

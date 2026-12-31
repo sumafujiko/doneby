@@ -10,6 +10,7 @@ import { counterOf, countedOn, counters, moduleIdOf } from './modules'
 import { title } from './plan'
 import type { Picked } from './pick'
 import { S } from './state'
+import { statesFrom } from './states'
 import { tagInHistory, tagOf } from './tags'
 import { hm } from './time'
 import type { Day, Item } from './types'
@@ -364,4 +365,18 @@ export function trackersCsv(events: DayEvent[], days: Day[] = []): string {
       for (const d of byDay(t, events, days)) rows.push([d.date, '', t.name, d.value, '', 'yes', t.id])
   rows.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
   return buildCsv(['date', 'time', 'tracker', 'value', 'unit', 'counts', 'tracker_id'], rows)
+}
+
+/** One line per state. */
+export function statesCsv(events: DayEvent[]): string {
+  return buildCsv(
+    ['date', 'state', 'start', 'end', 'whole_day'],
+    statesFrom(events).map(s => [
+      s.date,
+      s.name,
+      s.start === undefined ? '' : hm(s.start),
+      s.end === undefined ? '' : hm(s.end),
+      s.start === undefined ? 'yes' : 'no',
+    ]),
+  )
 }

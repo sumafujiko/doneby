@@ -12,6 +12,7 @@ import { openRestartClock } from '../sheets/sheet'
 import { renderHead } from './head'
 import { ADD_EARLIER, openAdd } from '../sheets/add'
 import { closePopover, togglePopover } from '../sheets/popover'
+import { openState } from '../states/states'
 import { bindSideSw, isPhone } from '../spine/dom'
 import { bindZoomSw } from '../spine/zoom'
 
@@ -103,6 +104,13 @@ export function bindPlanMoreMenu() {
         run: () => openAdd(ADD_EARLIER, btn),
       })
     }
+    if (!S.drafting)
+      actions.push({
+        id: 'state',
+        ico: '◌',
+        label: tx('Note how the day is'),
+        run: () => openState(),
+      })
     if (!(S.drafting && !hasNow)) {
       actions.push({
         id: 'newT',

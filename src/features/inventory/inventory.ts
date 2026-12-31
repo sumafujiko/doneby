@@ -1,6 +1,8 @@
 // Inventory screen (記録): the days as things kept. One square is one task, filled once it is done; a day with all of
 // them is solid. It opens on this week, Monday to Sunday; month and year are beside it. A day opens as a clear
 // read-only view, with the raw records & export behind one quiet link. On a wide screen the picked day stands beside.
+import { statesOn, type DayState } from '../../core/states'
+import { stateText } from '../states/states'
 import { historyCsv } from '../../core/csv'
 import { aboutTasks, eventsNow, eventsReady, sessionsFrom, type DayEvent } from '../../core/events'
 import { dayFile } from '../../core/exchange'
@@ -207,7 +209,7 @@ function miniTreeHTML(day: Day | undefined): string {
 /** Compact tappable preview card under the calendar: mini tree + 2-3 quick facts. */
 function dayPreviewHTML(date: string, day: Day | undefined, evs: DayEvent[]): string {
   const dt = parseLocalDate(date)
-  const facts = quickFacts(day, evs)
+  const facts = statesOn(date).map(stateText).concat(quickFacts(day, evs))
   return (
     '<button type="button" class="invPreview" id="invPreview" aria-label="' +
     esc(tx('Open day view for {day}', { day: shortDay(dt) })) +
@@ -593,7 +595,7 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[], 
   }
   const rt = day ? realTime(day) : { total: 0, byItem: new Map<string, number>() }
   const items = (day?.items || []).filter(i => !i.draft)
-  const facts = quickFacts(day, evs)
+  const facts = statesOn(date).map(stateText).concat(quickFacts(day, evs))
   const noteText = day?.wrap?.tidy || day?.wrap?.raw || day?.wrap?.note || ''
   const counted = countedFacts(day)
   const { slots, untimed } = dayTimelineSlots(day, items, sessByItem, rt.byItem)
@@ -766,7 +768,13 @@ interface DayBox {
   level: number
   future: boolean
   trophy?: DayTrophy
+  states?: DayState[]
 }
+/** What the day was like, as its icons. */
+const stateMark = (b: DayBox) =>
+  b.states?.length
+    ? '<span class="invSt" aria-hidden="true">' + b.states.map(s => esc(s.icon || '◌')).join('') + '</span>'
+    : ''
 type Box = (date: string) => DayBox
 
 /** One square per task: the done ones filled. */
@@ -793,6 +801,7 @@ const boxLabel = (b: DayBox) =>
       b.total ? tx('{n}/{m} done', { n: b.done, m: b.total }) : '',
       b.minutes ? hmin(b.minutes) : '',
       trophyWords(b.trophy),
+      ...(b.states || []).map(stateText),
     ]
       .filter(Boolean)
       .join(' · '),
@@ -817,7 +826,9 @@ function weekHTML(dates: string[], box: Box, locale: string) {
           esc(weekday(date, locale)) +
           '</small><b>' +
           +date.slice(8) +
-          '</b></span>' +
+          '</b>' +
+          stateMark(b) +
+          '</span>' +
           squares(b, 12) +
           '<span class="invNum">' +
           (b.total ? '<b>' + b.done + '<i>/' + b.total + '</i></b>' : '<b>–</b>') +
@@ -853,6 +864,7 @@ function monthHTML(year: number, month: number, box: Box, locale: string) {
           '"><b>' +
           cell.day +
           '</b>' +
+          stateMark(b) +
           squares(b, 8) +
           (cell.inMonth ? trophyMark(b.trophy, true) : '') +
           '</button>'
@@ -1020,6 +1032,7 @@ export function renderInventory() {
       minutes: c.heat.minutes,
       level: c.heat.level,
       future: c.isFuture,
+      states: statesOn(date),
       trophy: won.get(date),
     }
   }

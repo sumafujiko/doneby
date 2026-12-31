@@ -22,6 +22,9 @@ export type EventType =
   // a value of an optional tracker (core/trackers.ts): `activity` is tracker:<id>, `value` a number or yes/no, `unit`;
   // `takes` instead of a value takes back the entry with that id
   | 'tracked'
+  // what a stretch of the day was like (core/states.ts): `state` its id, `start` and `end` (UTC ms) unless it was the
+  // whole day; `takes` takes it back
+  | 'state'
 
 export interface DayEvent {
   id: string
@@ -221,8 +224,8 @@ export function rewriteEvents(gone: string[], changed: DayEvent[] = []) {
   tabs?.postMessage({ gone, changed })
   store(changed, gone)
 }
-/** A logged value says nothing about how a day's tasks were recorded. */
-export const aboutTasks = (e: DayEvent) => e.type !== 'tracked'
+/** A logged value or a state says nothing about how a day's tasks were recorded. */
+export const aboutTasks = (e: DayEvent) => e.type !== 'tracked' && e.type !== 'state'
 const isEvent = (e: unknown): e is DayEvent => {
   const x = e as DayEvent
   return (

@@ -40,6 +40,7 @@ import { animateFlipTimes, animateRowSwaps, snipSparks, type SwappedRow } from '
 import { commit, startDrag } from './drag'
 import { emptyHTML } from '../../fx/empty'
 import { shelfHere } from '../shelf/shelf'
+import { keepStateMarks } from '../states/states'
 
 export { GRIP, repSegs, rowHTML, progBar, repTick, bindRows, commit, startDrag }
 
@@ -168,6 +169,7 @@ export function renderList() {
   keepNowRoot(list, vis, p, nodes, c)
   keepSectionEnds(list, d.items, p, nodes)
   keepDoneMark(list, p, nodes)
+  keepStateMarks(list, p, nodes)
   keepShell()
   if (!isStill())
     rowFx = () => {

@@ -17,6 +17,7 @@ import { render } from '../render'
 import { tx } from '../settings/lang'
 import { box, chipRow, closeSheet, openSheet } from '../sheets/sheet'
 import { showNote, showUndoToast } from '../spine/rowfx'
+import { bindStateTiles, stateTiles } from '../states/states'
 import { syncAlertSchedule, syncTabTitle } from '../now/alerts'
 import { unlockAudio } from '../../fx/sound'
 
@@ -93,7 +94,11 @@ export function openPlusNow() {
       .join('') +
     '</div>' +
     chipRow('pnL', LENGTHS, -1, v => esc(v ? tx('{n} min', { n: v }) : tx('as long as it takes'))) +
-    '<div class="pnSay" id="pnS" aria-live="polite"></div><div class="pnGo" id="pnG"></div><div class="opts"><button type="button" id="cx">' +
+    '<div class="pnSay" id="pnS" aria-live="polite"></div><div class="pnGo" id="pnG"></div><details class="pnSt"><summary>' +
+    esc(tx('Or note how the day is')) +
+    '</summary>' +
+    stateTiles() +
+    '</details><div class="opts"><button type="button" id="cx">' +
     esc(tx('Cancel')) +
     '</button></div></div>'
 
@@ -199,6 +204,7 @@ export function openPlusNow() {
       say()
     }
   })
+  bindStateTiles(box)
   const inp = q<HTMLInputElement>('#pnT', box)
   inp.oninput = () => {
     text = inp.value.trim()

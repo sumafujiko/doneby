@@ -71,6 +71,7 @@ Rules for the card
 - doneby works out when I'll be done from everything that isn't optional. Free time and "fills the gap" are optional already.
 - Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English. What I said about a task and doesn't fit anywhere else goes into its note.
 - Parts of the day are lines in capitals, such as MUST-DOS, WORK or FREE TIME, with "done by 18:00" if they have an end. Leave them out on a simple day.
+- A state is what a stretch of my day is like, not something I do: drinking, ill, travelling, a day off, visitors. It is a line of its own right under the first line and never a task: "State: Ill · all day", "State: Drinking · from 19:00", with "to 23:00" only if I said when it ends. It takes no time from the plan. If the rest should be done before that, add "must-dos before": "State: Drinking · from 19:00 · must-dos before".
 - If I mean one of my saved tags, write it as "tag: " and its exact words. If more than one could be meant, keep my words and mark them "(unconfirmed)".`
 
 /** The short card for a small change (core/changeCard.ts). */
@@ -86,6 +87,7 @@ Removed: Laundry
 - Something that goes on during a task that is there already: "New: Podcast · during Walk".
 - Start each line with "New:", "Changed:" or "Removed:". Call the task exactly what my card calls it.
 - After a changed task, write only what is different, in the same words as on a plan card. "no fixed time" takes its time away, "no coffee" takes the coffee off. "with Kim" names everyone who comes along now, "with nobody" means I go alone.
+- "State: Ill · from 14:00" on a line of its own adds a state or changes its times. "Removed: State: Ill" takes it off.
 - Say where a task goes with "after Walk", "before Cooking", "first" or "last", if it matters.
 - What I've finished meanwhile is "✓ Walk · finished 14:10".
 - A big change, when most of the day is different: a whole new plan card. Keep my names, and what is finished with its ticks and times.

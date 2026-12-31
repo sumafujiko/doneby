@@ -3,6 +3,7 @@ import { isFreeTime } from '../../core/freetime'
 import { topLevel } from '../../core/inside'
 import { bindPlanMoreMenu } from './planMenu'
 import { bindUnsure } from './unsure'
+import { goalLine } from '../states/states'
 import { blocksOf } from '../../core/kind'
 import type { Block, Day } from '../../core/types'
 import {
@@ -371,6 +372,8 @@ export function renderHead() {
   let then = td.length && !isViewingPast() && ends.later.length ? thenText(ends.later) : ''
   const lines = td.length && !isViewingPast() ? blockLines(d, p, parts) : ''
   if (lines) then = then ? then + ' · ' + lines : lines
+  const pastState = td.length && !isViewingPast() ? goalLine(ends.tasks) : ''
+  if (pastState) then = then ? pastState + ' · ' + then : pastState
   if (S.solo && one) {
     const se = soloEnd(one)
     then = tx(ends.later.length ? 'all tasks done by {t}' : 'everything done by {t}', {

@@ -133,6 +133,18 @@ export interface PlanBlock {
   by?: string // HH:MM
 }
 
+/** What a stretch of the day is like: ill, travelling, visitors. Never a task (core/states.ts) */
+export interface PlanState {
+  name: string
+  icon?: string
+  start?: string // HH:MM, 24+ after midnight; without one it is the whole day
+  end?: string // HH:MM
+  /** the must-dos should be done before it begins */
+  before?: boolean
+  /** on a "doneby change" plan: it is taken off the day */
+  change?: 'removed'
+}
+
 export interface Plan {
   /** a small change: `items` has only what is new, different or gone, and everything else stays */
   change?: boolean
@@ -144,6 +156,8 @@ export interface Plan {
   guessed?: string[]
   /** named parts of the day, each with its own done-by */
   blocks?: PlanBlock[] | null
+  /** states of the day, beside the tasks */
+  states?: PlanState[]
   items: PlanItem[]
   app?: Record<string, unknown>
 }
@@ -338,6 +352,7 @@ export const PLAN_KEYS = [
   'bed',
   'guessed',
   'blocks',
+  'states',
   'items',
   'app',
 ]
@@ -915,6 +930,8 @@ export function checkFile(input: unknown): Checked {
     else if (src.items === undefined && Array.isArray(src.blocks)) src.items = src.blocks
     else if (src.blocks !== undefined) p.blocks = cleanBlocks(src.blocks)
     if (!p.blocks && p.blocks !== null) delete p.blocks
+    const states = cleanStates(src.states)
+    if (states.length) p.states = states
     if (isObj(src.app)) p.app = src.app
     const raw = Array.isArray(src.items) ? src.items : []
     const items = raw.flatMap((it, i) => checkItem(it, i + 1, notes) ?? [])
@@ -924,14 +941,45 @@ export function checkFile(input: unknown): Checked {
     p.items = items
     if (items.length || (p.change && Object.keys(p).some(k => !['change', 'items', 'date'].includes(k))))
       file.plan = p as unknown as Plan
-    // an exported day may have no tasks, but still notes or coffee
-    else if (p.app && !raw.length) file.plan = p as unknown as Plan
+    // an exported day may have no tasks, but still notes, coffee or a state
+    else if ((p.app || p.states) && !raw.length) file.plan = p as unknown as Plan
   }
   if (!file.plan && !file.modules && !Array.isArray(file.days)) {
     const why = notes.slice(start)
     return fail(...(why.length ? why : [{ kind: 'warn', text: NOTES.noItems } as Note]))
   }
   return { ok: true, errors: [], problems: [], notes, file }
+}
+
+/** The states of a plan, as far as they can be used. */
+export function cleanStates(x: unknown): PlanState[] {
+  if (!Array.isArray(x)) return []
+  const word = (v: unknown, n: number) =>
+    typeof v === 'string'
+      ? v
+          .replace(/[\p{Cc}<>]/gu, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, n)
+      : ''
+  return x.slice(0, 8).flatMap((raw): PlanState[] => {
+    const o: Obj = typeof raw === 'string' ? { name: raw } : isObj(raw) ? raw : {},
+      name = word(o.name, 40),
+      start = cleanClock(o.start),
+      end = cleanClock(o.end),
+      icon = word(o.icon, 8)
+    if (!name) return []
+    return [
+      {
+        name,
+        ...(icon ? { icon } : {}),
+        ...(start ? { start } : {}),
+        ...(start && end ? { end } : {}),
+        ...(start && o.before === true ? { before: true } : {}),
+        ...(o.change === 'removed' ? { change: 'removed' as const } : {}),
+      },
+    ]
+  })
 }
 
 /** "01:00" after "23:00" in a plan written by an AI means the next morning: say so as 25:00. */

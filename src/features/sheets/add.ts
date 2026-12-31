@@ -1,5 +1,6 @@
 // The Add sheet: "What do you want to do?" and one box. Typing asks how long; below are things to pick instead. Size and
 // the rest are details nobody has to touch.
+import { bindStateTiles, stateTiles } from '../states/states'
 import { topLevel } from '../../core/inside'
 import type { Module } from '../../core/format'
 import type { CardTpl, Item, Size } from '../../core/types'
@@ -229,6 +230,7 @@ function buildLibraryListHTML(
   }
   return (
     bundlesHTML() +
+    (S.drafting ? '' : '<div class="lab libSec">' + esc(tx('How the day is')) + '</div>' + stateTiles()) +
     section('★ ' + esc(tx('Favourites')), byId(favIds)) +
     section(esc(tx('Recent')), byId(deriveRecent(S.set.recent, listDays(), 6))) +
     section(esc(tx('your activities')), yours) +
@@ -639,6 +641,7 @@ export function openAdd(afterId?: string, at?: HTMLElement | null) {
 
   // ---- or pick one ----
   const bindTiles = () => {
+    bindStateTiles(list, () => closePopover(false))
     list.querySelectorAll<HTMLElement>('[data-bun]').forEach(b => {
       b.onclick = () => {
         const g = bundles().find(x => x.id === b.dataset.bun)

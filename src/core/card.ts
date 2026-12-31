@@ -22,6 +22,7 @@ import {
   type Plan,
   type PlanBlock,
   type PlanItem,
+  type PlanState,
 } from './format.ts'
 import { readDetail, splitName, type Known, type Said } from './said.ts'
 import { CHANGE_HEAD, changeHeading, changePiece, changeWord } from './changeCard.ts'
@@ -741,6 +742,46 @@ function meta(raw: string): Meta | null {
   return gap === null || gap === undefined ? null : { gap, guess, key: 'gap' }
 }
 
+/** "State: Ill · from 14:00": what a stretch of the day is like (core/states.ts). Null when the line is no state. */
+function stateLine(s: string): PlanState | null {
+  const m = /^(?:states?|zustand|状態)\s*[:：]\s*(\S.*)$/i.exec(s)
+  if (!m) return null
+  const [first, ...rest] = split(m[1].replace(GUESS, ' ').trim()),
+    icon = EMOJI.exec(first || '')
+  let name = (icon ? first.slice(icon[0].length) : first || '').trim()
+  const st: PlanState = { name }
+  // "Ill from 14:00", "Drinking, all day" without the dot
+  const tail = /^(.+?)[\s,(]+((?:from|since|until|till|at|around|all day|ab|seit|bis)\b.*?)\)?$/i.exec(name)
+  if (tail && timesOf(tail[2])) {
+    name = tail[1]
+    rest.unshift(tail[2])
+  }
+  for (const p of rest) {
+    if (/^(?:(?:the )?must[- ]?dos? (?:(?:done|finished) )?before(?: (?:that|it))?|before that)$/i.test(p))
+      st.before = true
+    else if (/^(?:over|gone|off|no longer|not any ?more|removed)$/i.test(p)) st.change = 'removed'
+    else Object.assign(st, timesOf(p))
+  }
+  st.name = name.replace(/[\s:,;-]+$/, '').slice(0, 40)
+  if (icon) st.icon = icon[1]
+  if (!st.start) delete st.before
+  return st.name ? st : null
+}
+/** "from 14:00 to 18:00", "since 14:00", "until 12:00"; {} for the whole day, null when it says no time. */
+function timesOf(p: string): Pick<PlanState, 'start' | 'end'> | null {
+  if (/^(?:all|the whole|whole) day$|^ganztägig$|^一日中$/i.test(p)) return {}
+  const range = /^(?:from |since |von |ab )?(.+?)\s*(?:-|–|—|~|to|until|till|bis|から)\s*(.+)$/i.exec(p),
+    a = range && cardClock(range[1]),
+    b = range && surelyClock(range[2])
+  if (a && b) return { start: a, end: b }
+  const until = /^(?:until|till|bis)\s+(.+)$/i.exec(p),
+    to = until && cardClock(until[1])
+  if (to) return { start: '00:00', end: to }
+  const from = /^(?:from|since|starts?(?: at)?|at|ab|seit|um)\s+(.+)$/i.exec(p),
+    at = from ? cardClock(from[1]) : surelyClock(p)
+  return at ? { start: at } : null
+}
+
 const HEAD = /^\W*done\s*\/?\s*by[\s-]*(?:plan|day|tagesplan|プラン|の?予定|計画)?\b/i
 const shift = (day: string, n: number) => {
   const [y, m, d] = day.split('-').map(Number),
@@ -863,6 +904,14 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     s = s.replace(/^\*(.+)\*$/, '$1').trim()
     if (!s) continue
 
+    const state = !status && stateLine(s)
+    if (state) {
+      if (op === 'removed' || (!op && section === 'removed')) state.change = 'removed'
+      plan.states = [...(plan.states || []), state]
+      known++
+      last = null
+      continue
+    }
     const parts = split(s)
     // up, bed, breaks
     const metas = parts.map(meta)
@@ -995,7 +1044,7 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     plan.items.push(it)
     last = { pad, it }
   }
-  if (!plan.items.length && !(plan.change && known)) return null
+  if (!plan.items.length && !plan.states && !(plan.change && known)) return null
   // "Podcast during Walk" without the dot, when there is a Walk
   for (const it of plan.items) {
     const m = !it.during && /^(.+?)\s+(?:during|while|während|beim)\s+(?:the |my )?(.+)$/i.exec(it.name || '')
@@ -1024,7 +1073,7 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
   })
   // a shopping list or single unbulleted line is not a plan: something has to look like one
   if (!headed && !known) return null
-  if (!headed && !structured && plan.items.length < 2) return null
+  if (!headed && !structured && !plan.states && plan.items.length < 2) return null
   const used = blocks.filter(b => plan.items.some(i => i.block === b.name))
   if (used.length) plan.blocks = used
   afternoon()
@@ -1091,6 +1140,8 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     for (const it of plan.items)
       if (it.status !== 'done')
         for (const k of ['start', 'around', 'until'] as const) if (it[k]) it[k] = night(later(it[k]!))
+    for (const s of plan.states || [])
+      for (const k of ['start', 'end'] as const) if (s[k] && s[k] !== '00:00') s[k] = night(later(s[k]!))
     if (plan.bed && !plan.bed.startsWith('0') && mins(plan.bed) < 12 * 60 && mins(plan.bed) >= 7 * 60)
       plan.bed = later(plan.bed)
   }
@@ -1147,6 +1198,12 @@ export function writeCard(p: Plan, names: (module: string) => string | undefined
     p.gap != null && p.gap !== 5 && 'Breaks ' + p.gap + ' min',
   ].filter(Boolean)
   if (top.length) out.push(top.join(' · '))
+  for (const s of p.states || [])
+    out.push(
+      ['State: ' + plain(s.name), s.start ? 'from ' + s.start + (s.end ? ' to ' + s.end : '') : 'all day']
+        .concat(s.before ? 'must-dos before' : [])
+        .join(' · '),
+    )
   const nameOf = (it?: PlanItem) => it && (it.name || names(it.module || '') || it.module || 'Task')
   let block: string | null | undefined
   for (const it of p.items) {

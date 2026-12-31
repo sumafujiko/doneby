@@ -351,7 +351,10 @@
         },
         "with": {
           "type": ["array", "null"],
-          "items": { "type": "string", "maxLength": 60 },
+          "items": {
+            "type": "string",
+            "maxLength": 60
+          },
           "maxItems": 20,
           "description": "Who it is done with, by name. In a change: everybody who comes along now."
         },
@@ -364,11 +367,23 @@
           "type": ["object", "null"],
           "additionalProperties": {
             "anyOf": [
-              { "type": "number", "minimum": 0, "maximum": 1000 },
-              { "type": "null" },
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              {
+                "type": "null"
+              },
               {
                 "type": "object",
-                "properties": { "n": { "type": "number", "minimum": 0, "maximum": 1000 } }
+                "properties": {
+                  "n": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000
+                  }
+                }
               }
             ]
           },
@@ -445,11 +460,25 @@
           "description": "Name of the task this one is done during. It is counted on its own and takes no extra time."
         },
         "around": {
-          "anyOf": [{ "$ref": "#/$defs/clock" }, { "type": "null" }],
+          "anyOf": [
+            {
+              "$ref": "#/$defs/clock"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "description": "A soft start time: not before it, never late."
         },
         "until": {
-          "anyOf": [{ "$ref": "#/$defs/clock" }, { "type": "null" }],
+          "anyOf": [
+            {
+              "$ref": "#/$defs/clock"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "description": "A soft end time: the task takes the time until then."
         },
         "doneAbout": {
@@ -529,6 +558,37 @@
               },
               "by": {
                 "$ref": "#/$defs/clock"
+              }
+            }
+          }
+        },
+        "states": {
+          "type": ["array", "null"],
+          "maxItems": 8,
+          "description": "What a stretch of the day is like (ill, travelling, visitors). Not tasks: they take no time and nothing to tick.",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "start": {
+                "$ref": "#/$defs/clock"
+              },
+              "end": {
+                "$ref": "#/$defs/clock"
+              },
+              "before": {
+                "type": "boolean",
+                "description": "The must-dos should be done before it begins."
+              },
+              "change": {
+                "enum": ["removed"],
+                "description": "In a small change: take it off the day."
               }
             }
           }

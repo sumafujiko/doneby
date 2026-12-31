@@ -37,6 +37,7 @@ import { setScreen } from '../screens/screens'
 import { curLang, t, tx } from '../settings/lang'
 import { buttonSays, tile, tileInfo, toggleTile } from '../sheets/tile'
 import { infoIcon } from '../infoTip'
+import { statesSection } from '../states/statesStats'
 import { trackerCharts } from '../trackers/charts'
 import { bindLookup, lookupHTML, lookupRange } from './lookup'
 import { paintLooks, plateHTML } from '../themes/plate'
@@ -319,6 +320,7 @@ function drawOverview(ctx: StatsCtx) {
       long: dlabel,
       short,
     }) +
+    statesSection(ctx.allEvs, [...ctx.map.values()], trackerDates(ctx.dates, ctx.allEvs)) +
     '</div>' +
     lookupHTML([...ctx.map.values()], ctx.allEvs, {
       from: ctx.dates[0] || DATE,

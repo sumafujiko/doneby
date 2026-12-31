@@ -35,6 +35,7 @@ FREE TIME
 |---|---|
 | `Up 09:00`, `Bed 23:30`, `Start 10:00`, `Breaks 5 min` | `wake`, `bed`, `start`, `gap` |
 | a line in capitals, `· done by 18:00` | a block in `blocks`, with `by` |
+| `State: Ill · from 14:00 to 18:00 · must-dos before` | `states`, with `start`, `end`, `before` |
 | `- `, `✓ `, `✗ ` | to do, `done`, `dropped` |
 | `finished 09:40`, `until now`, `finished this morning` | `doneAt` (`"now"`), `doneAbout` |
 | `✓ Run · since waking up`, `✓ Drawing · since Run` | `since`: when a finished task began |
@@ -136,6 +137,7 @@ optional. Something removed that was begun stays in the day as skipped. For a bi
 | `gap` | Minutes of break between tasks, 0 to 120. Default 5. |
 | `change` | `true`: a small change. `items` holds only what is new, changed or removed (see *The change card*). |
 | `blocks` | Parts of the day: `[{ "name": "Must-dos", "role": "must", "by": "18:00" }]`. `role` is `must`, `work` or `free`. Tasks in a `free` part are optional unless they say otherwise. |
+| `states` | What a stretch of the day is like, never a task: `[{ "name": "Drinking", "start": "19:00", "before": true }]`. No `start` means the whole day; `end` is optional. `before`: the must-dos should be done before it begins. In a small change, `"change": "removed"` takes it off. |
 | `guessed` | Names of fields in `plan` the AI guessed, e.g. `["bed"]`. |
 | `app` | Written by exports: the day's notes, coffee and exact times. Leave it as it is. |
 
@@ -425,6 +427,7 @@ Rules for the card
 - doneby works out when I'll be done from everything that isn't optional. Free time and "fills the gap" are optional already.
 - Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English. What I said about a task and doesn't fit anywhere else goes into its note.
 - Parts of the day are lines in capitals, such as MUST-DOS, WORK or FREE TIME, with "done by 18:00" if they have an end. Leave them out on a simple day.
+- A state is what a stretch of my day is like, not something I do: drinking, ill, travelling, a day off, visitors. It is a line of its own right under the first line and never a task: "State: Ill · all day", "State: Drinking · from 19:00", with "to 23:00" only if I said when it ends. It takes no time from the plan. If the rest should be done before that, add "must-dos before": "State: Drinking · from 19:00 · must-dos before".
 - If I mean one of my saved tags, write it as "tag: " and its exact words. If more than one could be meant, keep my words and mark them "(unconfirmed)".
 
 When I change something
@@ -439,6 +442,7 @@ Removed: Laundry
 - Something that goes on during a task that is there already: "New: Podcast · during Walk".
 - Start each line with "New:", "Changed:" or "Removed:". Call the task exactly what my card calls it.
 - After a changed task, write only what is different, in the same words as on a plan card. "no fixed time" takes its time away, "no coffee" takes the coffee off. "with Kim" names everyone who comes along now, "with nobody" means I go alone.
+- "State: Ill · from 14:00" on a line of its own adds a state or changes its times. "Removed: State: Ill" takes it off.
 - Say where a task goes with "after Walk", "before Cooking", "first" or "last", if it matters.
 - What I've finished meanwhile is "✓ Walk · finished 14:10".
 - A big change, when most of the day is different: a whole new plan card. Keep my names, and what is finished with its ticks and times.

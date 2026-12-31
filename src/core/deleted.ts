@@ -106,7 +106,7 @@ export function cleaner(marks: Marks, known: Data): Cleaner {
           marks.all,
           marks['day:' + e.date],
           e.type === 'coffee' || e.data?.of === 'coffee' ? marks.coffee : 0,
-          e.type === 'tracked' ? marks['act:' + e.activity] : 0,
+          e.type === 'tracked' || e.type === 'state' ? marks['act:' + e.activity] : 0,
         )
     if (!t || sinceOf(e) > t) return true
     return e.at > t && (!e.itemId || back(taskKey(e.date, e.itemId)) > t)

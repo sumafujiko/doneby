@@ -44,6 +44,7 @@ import { t, tx } from '../settings/lang'
 import { sheet } from '../sheets/sheet'
 import { resetDayNavPull, shouldShowNowMarker, syncDayNav } from './dayNav'
 import { quick } from './motion'
+import { renderStateBands } from '../states/states'
 import { isPhone } from './dom'
 import { renderEdge, renderFinishCut, renderFreeBands, renderTicks } from './edges'
 import { cleanScale, clockScale, donePlacesOf, placesOf } from './places'
@@ -347,7 +348,9 @@ export function applyScale(): void {
     })
     syncOffDay([], [])
     hrs?.remove()
-    document.querySelectorAll('.dayEdge, #skyWash, #freeBands, #doneWash').forEach(e => e.remove())
+    document
+      .querySelectorAll('.dayEdge, #skyWash, #freeBands, #stateBands, #doneWash')
+      .forEach(e => e.remove())
     const capEEmpty = document.getElementById('capE')
     if (capEEmpty) {
       capEEmpty.classList.remove('merged')
@@ -791,6 +794,7 @@ export function applyScale(): void {
       ),
     )
     renderDoneWash(list, rows)
+    renderStateBands(list)
     renderNightBand(list)
     wallAt()
     // after a wheel zoom, keep the time that was under the pointer under it

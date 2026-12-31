@@ -29,19 +29,8 @@ simple ones, then silver and gold, and platinum for the best.
 ## First-impression round — remaining items (carried over)
 
 Steps 0–3 of this round landed cleanly on `main` (`8931466` Translations wait, `490cd11` Swiping on the phone, `4de080b`
-Honest times, `045a228` Quick check after a paste). Step 4 had not been written to disk before Claude hit its rate limit,
-so steps 4–9 and the round wrap-up wait here:
-
-### 4. States, not tasks
-
-- Represent a state (name, icon, start, optional end, or whole day — e.g. drinking, ill, travelling, day off, visitors)
-  that describes what a stretch of time was like without being a tickable task; the time stays free.
-- On the tree: a calm band or mark along the spine from its start with a small label, never a leaf. Small mark in List
-  and History. Never moves done-by, never shows as "next", earns no XP, and never appears on friend cards.
-- When phrased as "before that", use the state's start time as the goal for must-dos and warn if done-by runs past it.
-- Store as its own event in history with sync, export, delete, and tests. In Stats: compare days with vs without a state
-  against sleep, weight, or tasks done (stated as a pattern, never a cause).
-- Teach prompts, plan card, change card, skill, and `SCHEMA.md` while keeping old cards working.
+Honest times, `045a228` Quick check after a paste). Step 4 (States) followed on 31 December 2026. What is left, in the order
+it is built (7, 5, 6, 8, 9):
 
 ### 5. Trackers I can find
 

@@ -65,6 +65,7 @@ import {
 import { chronoOrder, flowStart, flowStarts } from './timeline'
 import { breaksLeft, fillLen, mustOf } from './kind'
 import { daySessions } from './learn'
+import { goalState, pastGoal, planStates, stateKey, stateToPlan, statesOn } from './states'
 import { asEntry } from './tags'
 import { timeOn } from './time'
 import type { Day, Item } from './types'
@@ -206,6 +207,25 @@ export function outlook(day: Day, date: string, now = Date.now()) {
   return { starts: map, end, order, done, fills, ends }
 }
 
+/** "Removed: Ill" on a change card, where Ill is a state and no task: it is the state that goes. */
+export function stateChanges(plan: Plan, date: string): Plan {
+  if (!plan.change) return plan
+  const have = statesOn(date),
+    gone = plan.items.filter(
+      i =>
+        i.change === 'removed' &&
+        have.some(s => stateKey(s.name) === stateKey(i.name || '')) &&
+        !targetDay(date).items.some(x => title(x).toLowerCase() === i.name!.toLowerCase()),
+    )
+  return gone.length
+    ? {
+        ...plan,
+        items: plan.items.filter(i => !gone.includes(i)),
+        states: [...(plan.states || []), ...gone.map(i => ({ name: i.name!, change: 'removed' as const }))],
+      }
+    : plan
+}
+
 export interface PreviewOpts {
   target: Target
   mode: 'update' | 'append'
@@ -213,8 +233,8 @@ export interface PreviewOpts {
 }
 
 export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): Preview {
-  const plan = f.plan!,
-    date = dateOf(o.target),
+  const date = dateOf(o.target),
+    plan = stateChanges(f.plan!, date),
     running = date === LIVE_DATE && S.timer ? S.timer.id.split('#')[0] : undefined
   const src = {
     date,
@@ -303,6 +323,20 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
       text: late.length === 1 ? NO_FIT : NO_FITS,
       vars: { name: late.map(title).join(', '), n: late.length },
     })
+  // "before that": the must-dos have the start of the state as their goal
+  const have = o.target === 'draft' ? [] : statesOn(date),
+    { put, take } = planStates(plan.states, date, have),
+    goal = goalState([
+      ...have.filter(s => ![...put, ...take].some(x => x.id === s.id)),
+      ...put.map(s => ({ ...s, id: s.id || '' })),
+    ]),
+    past = Object.keys(starts).length ? pastGoal(goal, done) : 0
+  if (past)
+    warnings.push({
+      kind: 'warn',
+      text: PAST_STATE,
+      vars: { t: hhmm(done), n: past, name: goal!.name, s: hhmm(goal!.start) },
+    })
   return { day, changes, starts, end, done, fills, warnings, late: late.map(i => i.id) }
 }
 export const LATE = '{task} can’t start at {t}: the task before it ends then, so it starts at {to}'
@@ -312,6 +346,7 @@ export const OVERS = '{name}: their times are over, so they come when it is thei
 export const UNDER_WAY = '{task} began at {t}: it comes first, with the {n} minutes that are left'
 export const STARTS_NOW = 'The plan starts now: {t} is over'
 export const IS_LATE = 'It is after your bedtime ({bed}) already'
+export const PAST_STATE = 'The must-dos run until {t}, {n} min past {name} at {s}'
 export const NO_FIT = '{name} no longer fits before bed.'
 export const NO_FITS = '{n} tasks no longer fit before bed: {name}'
 const hhmm = (t: number) => {
@@ -497,6 +532,10 @@ export function dayFile(d: Day): DonebyFile {
   const plan = dayToPlan(d, true)
   // the plan without a date sits on a made-up one
   if (draft) delete plan.date
+  else {
+    const states = statesOn(d.date).map(stateToPlan)
+    if (states.length) plan.states = states
+  }
   return {
     doneby: FORMAT,
     kind: draft ? 'plan' : 'day',
@@ -557,7 +596,7 @@ export function partFile(p: Part): DonebyFile {
     kind: 'all',
     app: 'doneby',
     created: new Date().toISOString(),
-    ...(p.activity || p.coffee || p.trackers ? { part: true } : {}),
+    ...(p.activity || p.coffee || p.trackers || p.states ? { part: true } : {}),
     modules: userModules().filter(m => used.has(m.id)),
     days,
     events,
@@ -594,7 +633,11 @@ export const tagsForAI = (saved = S.set.tags): { name: string; tags: string[] }[
 export function planForAI(t: Target): Plan | null {
   const plan = dayToPlan(targetDay(t), false)
   if (t === 'draft') delete plan.date
-  return plan.items.length ? plan : null
+  else {
+    const states = statesOn(dateOf(t)).map(stateToPlan)
+    if (states.length) plan.states = states
+  }
+  return plan.items.length || plan.states ? plan : null
 }
 
 // ---- backups ----

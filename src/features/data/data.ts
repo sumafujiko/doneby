@@ -1,7 +1,7 @@
 // My data: a full-screen page to save a copy of everything or a part, to put tags in order, and to delete. Deleting is
 // always asked right where it was tapped, reaches the cloud and every other device (core/erase.ts, core/sync.ts), and
 // can be undone until the page is closed.
-import { coffeeCsv, historyCsv, trackersCsv } from '../../core/csv'
+import { coffeeCsv, historyCsv, statesCsv, trackersCsv } from '../../core/csv'
 import {
   activityRows,
   dayRows,
@@ -34,8 +34,9 @@ import { localeTag } from '../../core/i18n'
 import { SETUP_DONE_KEY, SETUP_OFFERED_KEY, SKILL_SEEN_KEY } from '../setup/setup'
 import { removeKey } from '../../core/backend'
 import { emptyHTML } from '../../fx/empty'
+import { stateText, stateWhen } from '../states/states'
 
-type What = 'all' | 'dates' | 'activity' | 'coffee' | 'trackers'
+type What = 'all' | 'dates' | 'activity' | 'coffee' | 'trackers' | 'states'
 type Tab = 'days' | 'activities' | 'tags' | 'all'
 const PAGE = 14
 
@@ -73,6 +74,7 @@ const nTasks = (n: number) => tx(n === 1 ? '1 task' : '{n} tasks', { n })
 const nDays = (n: number) => tx(n === 1 ? '1 day' : '{n} days', { n })
 const nCups = (n: number) => tx(n === 1 ? '1 coffee' : '{n} coffees', { n })
 const nValues = (n: number) => tx(n === 1 ? '1 logged value' : '{n} logged values', { n })
+const nStates = (n: number) => tx(n === 1 ? '1 state' : '{n} states', { n })
 const join = (...p: (string | false | 0 | undefined)[]) => p.filter(Boolean).join(' · ')
 
 /** Open My data inside the Settings tab (nothing ever opens underneath the current screen). */
@@ -135,7 +137,9 @@ const part = (): Part =>
         ? { coffee: true }
         : ui.what === 'trackers'
           ? { trackers: true }
-          : {}
+          : ui.what === 'states'
+            ? { states: true }
+            : {}
 function amount() {
   const p = pickPart(allDays(), eventsNow(), part()),
     list = dayRows(p.days, p.events, S.set.tags)
@@ -144,11 +148,12 @@ function amount() {
     tasks: list.reduce((a, d) => a + d.tasks.length, 0),
     cups: list.reduce((a, d) => a + d.cups, 0),
     logged: list.reduce((a, d) => a + d.logged.length, 0),
+    states: list.reduce((a, d) => a + d.states.length, 0),
   }
 }
 function exportCard() {
   const n = amount(),
-    any = n.tasks + n.cups + n.logged > 0
+    any = n.tasks + n.cups + n.logged + n.states > 0
   return (
     '<section class="scard" id="mdSave" tabindex="-1"><h3>' +
     esc(tx('save a copy')) +
@@ -162,6 +167,9 @@ function exportCard() {
         ['coffee', tx('Coffee'), 'coffee'],
         ...(rows.some(d => d.logged.length)
           ? ([['trackers', tx('Trackers'), 'table']] as [What, string, 'table'][])
+          : []),
+        ...(rows.some(d => d.states.length)
+          ? ([['states', tx('States'), 'table']] as [What, string, 'table'][])
           : []),
       ],
       ui.what,
@@ -204,6 +212,7 @@ function exportCard() {
             n.tasks && nTasks(n.tasks),
             n.cups && nCups(n.cups),
             n.logged && nValues(n.logged),
+            n.states && nStates(n.states),
           ),
         ) +
         '</p>'
@@ -226,7 +235,9 @@ function exportCard() {
           ? 'one line per coffee'
           : ui.what === 'trackers'
             ? 'one line per value'
-            : 'one line per task',
+            : ui.what === 'states'
+              ? 'one line per state'
+              : 'one line per task',
       ),
       '',
       ' data-act="csv"' + (any ? '' : ' disabled'),
@@ -253,12 +264,14 @@ async function saveCopy(kind: 'file' | 'csv', btn: HTMLElement | null) {
         ? coffeeCsv(picked.days, picked.events)
         : ui.what === 'trackers'
           ? trackersCsv(events, allDays())
-          : historyCsv(
-              allDays().filter(d => picked.days.some(x => x.date === d.date)),
-              events,
-              undefined,
-              picked.has,
-            ),
+          : ui.what === 'states'
+            ? statesCsv(events)
+            : historyCsv(
+                allDays().filter(d => picked.days.some(x => x.date === d.date)),
+                events,
+                undefined,
+                picked.has,
+              ),
       'text/csv;charset=utf-8',
     )
   }
@@ -291,6 +304,7 @@ function question(key: string): { name: string; text: string; big?: boolean } {
           d.tasks.length && nTasks(d.tasks.length),
           d.cups && nCups(d.cups),
           d.logged.length && nValues(d.logged.length),
+          d.states.length && nStates(d.states.length),
         ),
       }),
     }
@@ -447,6 +461,7 @@ function dayHTML(d: DayRow) {
           .map(v => tx(v.name))
           .filter((x, i, l) => l.indexOf(x) === i)
           .join(', '),
+        d.states.map(stateText).join(', '),
       ),
     ) +
     '</small></button>' +
@@ -491,6 +506,16 @@ function dayHTML(d: DayRow) {
                   ? tx(v.value ? 'Yes' : 'No')
                   : v.value + (v.unit ? ' ' + tx(v.unit) : ''),
               ) +
+              '</small></span></div></li>',
+          )
+          .join('') +
+        d.states
+          .map(
+            s =>
+              '<li><div class="mdLine"><span><b>' +
+              esc(tx(s.name)) +
+              '</b><small>' +
+              esc(stateWhen(s)) +
               '</small></span></div></li>',
           )
           .join('') +

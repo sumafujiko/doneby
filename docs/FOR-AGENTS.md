@@ -47,6 +47,8 @@ printed in SCHEMA.md. In short:
 - **Something of their own to keep** (an activity, a bundle, a tracker such as mood) is a few lines that begin with
   `doneby share`; SCHEMA.md has them. *Paste my plan* finds those too and shows a preview for the library. Never put
   names of people or places in it.
+- **A state is not a task.** Drinking, ill, travelling, a day off, visitors: `State: Ill · all day` or
+  `State: Drinking · from 19:00`, under the first line. Add `· must-dos before` if the rest should be done before it.
 - Leave out waking up, bedtime and breaks as tasks.
 
 If you write files for the user (a script, a coding agent), JSON works too and is exact: `kind`, `blocks`, `guessed`

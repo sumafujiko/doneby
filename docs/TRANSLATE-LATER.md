@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**34 texts, 0 labels, 1 patch notes.**
+**60 texts, 0 labels, 1 patch notes.**
 
 ## built-in names
 
@@ -23,9 +23,20 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Podcast`
 - `TV`
 
+## src/features/data/data.ts
+
+- `1 state`
+- `{n} states`
+- `States`
+- `one line per state`
+
 ## src/features/details/howLong.ts
 
 - `how long it took isn’t known`
+
+## src/features/edit/change.ts
+
+- `Your tasks stay as they are.`
 
 ## src/features/friends/friends.ts
 
@@ -38,6 +49,16 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Saving…`
 - `Username saved.`
 - `Someone just took that name — try another one.`
+
+## src/features/head/planMenu.ts
+
+- `Note how the day is`
+
+## src/features/io/io.ts
+
+- `No longer: {what}`
+- `from {t}`
+- `all day`
 
 ## src/features/io/quickAsk.ts
 
@@ -56,9 +77,38 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `tap a task → it’s done`
 - `Tap or press Space to finish it.`
 
+## src/features/plusnow/plusNow.ts
+
+- `Or note how the day is`
+
 ## src/features/settings/whatsNew.ts
 
 - `All changes`
+
+## src/features/sheets/add.ts
+
+- `How the day is`
+
+## src/features/states/states.ts
+
+- `{n} min past {name} at {t}`
+- `must-dos +{n} min`
+- `other…`
+- `How is {day}?`
+- `A state only says what the time was like. Nothing to tick, and your plan stays as it is.`
+- `or in your own words`
+- `When`
+- `from a time`
+- `to (optional)`
+- `Must-dos done before it`
+- `Take it off`
+- `Noted: {what}`
+- `Taken off: {what}`
+
+## src/features/states/statesStats.ts
+
+- `Compares once there are {n} days with it and {n} without.`
+- `A pattern in your days, not a cause.`
 
 ## Patch notes (changes/)
 

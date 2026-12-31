@@ -50,6 +50,8 @@ export interface ChangeState {
   fresh: boolean
   /** what is still unsure, asked one at a time (io/quickAsk.ts) */
   ask?: AskState
+  /** something beside the tasks changes too, such as a state */
+  also?: boolean
   /** the task whose tools are open */
   sel: string
 }
@@ -140,7 +142,11 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
       '<div class="evBox">' +
       lateHTML(f1.over) +
       '</div>' +
-      (!st.fresh && !n ? '<p class="iSum">' + esc(tx('Nothing is different yet.')) + '</p>' : '') +
+      (!st.fresh && !n
+        ? '<p class="iSum">' +
+          esc(tx(st.also ? 'Your tasks stay as they are.' : 'Nothing is different yet.')) +
+          '</p>'
+        : '') +
       '<div class="evCols' +
       (n ? '' : ' one') +
       '">' +
