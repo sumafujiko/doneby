@@ -29,6 +29,9 @@ printed in SCHEMA.md. In short:
   plan*, and that they can just tell you what to change.
 - **Loose times stay loose:** `around 19:00`, `until about 14:00`, `finished this morning`. Something done at the same
   time as another task is `during Walk`.
+- **Who, where and what goes with it are details,** never part of the name or a line of their own. "A walk, get a coffee,
+  with a friend" is `- Walk · open · coffee · with Sam`; a place is `place: Old Park`. In a file they are `with`, `place`
+  and `counts`. In exported logs, a day without `with` means nobody wrote it down, not that they were alone.
 - **Say what matters.** `main thing`, `important` or `optional` after the length; nothing for an ordinary must-do.
   doneby's done-by time is when the last task that isn't optional ends. Free time is optional already.
   What they call the big thing is the main thing, and a step it needs gets the same word.

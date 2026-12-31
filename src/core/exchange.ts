@@ -15,6 +15,8 @@ import {
   type BackupDiff,
 } from './backup'
 import { KIT } from './content'
+import { PLACE, WHO, isNameKey, unique } from './details'
+import { rememberNames } from './useDetails'
 import { dayPlanExport } from './dayPlan'
 import { FORMAT, NOTES, type DonebyFile, type LogEntry, type Module, type Note, type Plan } from './format'
 import { builtinModules, findModule, moduleIdOf, saveUserModules, userModules } from './modules'
@@ -356,6 +358,9 @@ export function applyImport(
   }
   if (p) {
     put(target, p.day, go, why)
+    // people and places it names are there to pick next time
+    rememberNames(WHO, unique(p.day.items.flatMap(i => i.with || [])).slice(0, 50))
+    rememberNames(PLACE, unique(p.day.items.flatMap(i => i.place || [])).slice(0, 50))
     // the file says the task under way is finished: its timer has nothing left to time
     const on = !inEdit && target === LIVE_DATE && S.timer?.id.split('#')[0]
     if (on && p.day.items.some(i => i.id === on && i.status !== 'todo')) {
@@ -567,6 +572,8 @@ export const planningModules = (): Module[] =>
 /** My saved tags for the prompt: per activity, labels only (no links), without the links that ship with the app. */
 export const tagsForAI = (saved = S.set.tags): { name: string; tags: string[] }[] =>
   Object.entries(saved || {}).flatMap(([key, list]) => {
+    // who somebody was with is nobody else's business: the plan itself says who comes along today
+    if (isNameKey(key)) return []
     const own = key.startsWith('t:') ? '' : key,
       name = own ? planningModules().find(m => m.id === own)?.name || own : key.slice(2),
       shipped = new Set((KIT[own] || []).map(([t]) => t)),

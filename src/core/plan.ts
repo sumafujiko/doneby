@@ -155,6 +155,9 @@ export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
     if (ch.length) it.checks = ch
   }
   if (t.block) it.block = t.block
+  if (t.with?.length) it.with = JSON.parse(JSON.stringify(t.with))
+  if (t.place) it.place = { ...t.place }
+  if (t.linked) it.linked = JSON.parse(JSON.stringify(t.linked))
   setKind(it, t.kind ?? builtinKind(moduleIdOf(it)))
   // its colour: the template's, else the activity's own, else blue (what only fills a gap is optional)
   it.prio =

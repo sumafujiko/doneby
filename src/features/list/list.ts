@@ -2,6 +2,9 @@
 // everything else in a bottom sheet (editor.ts), and holding a row moves it.
 import { bindOpen, openHTML } from '../appOpen'
 import { bindInside, insideHTML } from '../spine/insideRows'
+import { canGoIn, putInto } from '../../core/bundle'
+import { saidUndo } from '../details/details'
+import { dropWords, insideWords, restOn } from '../details/dropInto'
 import { partName } from '../partOfDay'
 import { topLevel } from '../../core/inside'
 import { clockAttrs } from '../clock'
@@ -621,8 +624,37 @@ function drag(y0: number, li: HTMLElement) {
   let y = y0,
     raf = 0,
     moved = false
+  const it = D().items.find(i => i.id === li.dataset.id)!,
+    words = dropWords(),
+    tell = () => {
+      const into = rest.get(),
+        b = li.getBoundingClientRect(),
+        top = b.top - 34,
+        mid = b.left + b.width / 2
+      slot.classList.toggle('off', !!into)
+      if (into) words.say(insideWords(into), top, true, mid)
+      else words.say(tx(moved ? 'moves here' : 'stays where it is'), top, false, mid)
+    },
+    rest = restOn(
+      'lsDropIn',
+      id =>
+        editing() &&
+        canGoIn(
+          it,
+          D().items.find(i => i.id === id),
+          D().items,
+        ),
+      tell,
+    )
   const place = () => {
     li.style.top = y - grab + 'px'
+    if (
+      rest.update(
+        y,
+        [...ol.querySelectorAll<HTMLElement>('li[data-id]:not(.dn)')].filter(x => x !== li),
+      )
+    )
+      return tell()
     const rows = [...ol.querySelectorAll<HTMLElement>('li[data-id]:not(.dn)')].filter(x => x !== li),
       before = rows.find(x => {
         const r = x.getBoundingClientRect()
@@ -631,11 +663,12 @@ function drag(y0: number, li: HTMLElement) {
     const next = [...ol.children]
       .slice([...ol.children].indexOf(slot) + 1)
       .find(x => rows.includes(x as never))
-    if ((before ?? undefined) === next) return
+    if ((before ?? undefined) === next) return tell()
     const pos = new Map(rows.map(x => [x, x.getBoundingClientRect().top]))
     if (before) ol.insertBefore(slot, before)
     else ol.append(slot)
     moved = true
+    tell()
     vibrate(5)
     if (!S.RM)
       rows.forEach(x => {
@@ -671,6 +704,9 @@ function drag(y0: number, li: HTMLElement) {
       end(false)
     }
   const end = (keep: boolean) => {
+    const into = keep ? rest.get() : undefined
+    rest.clear()
+    words.off()
     cancelAnimationFrame(raf)
     document.removeEventListener('pointermove', mv)
     document.removeEventListener('pointerup', up)
@@ -685,9 +721,19 @@ function drag(y0: number, li: HTMLElement) {
     else ol.insertBefore(li, home?.parentNode === ol ? home : null)
     slot.remove()
     dragging = S.dragging = false
+    if (into) {
+      const host = D().items.find(i => i.id === into)!,
+        undo = putInto(D(), it.id, into)
+      if (!undo) return
+      plHTML = ''
+      S.rowCache.clear()
+      save()
+      render()
+      saidUndo(tx('{what} is inside {name}', { what: title(it), name: title(host) }), undo)
+      return
+    }
     if (!keep || !moved) return
-    const ids = [...ol.querySelectorAll<HTMLElement>('li[data-id]')].map(x => x.dataset.id!),
-      it = D().items.find(i => i.id === li.dataset.id)!
+    const ids = [...ol.querySelectorAll<HTMLElement>('li[data-id]')].map(x => x.dataset.id!)
     plHTML = ''
     commit(ids)
     showUndoToast(tx('Moved {name}', { name: title(it) }), () => {

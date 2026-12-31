@@ -14,6 +14,7 @@ const { PLAN_RULES, planningPrompt } =
   (await import('../src/core/prompt.ts')) as typeof import('../src/core/prompt')
 const M = (await import('../src/core/modules.ts')) as typeof import('../src/core/modules')
 const X = (await import('../src/core/exchange.ts')) as typeof import('../src/core/exchange')
+const U = (await import('../src/core/useDetails.ts')) as typeof import('../src/core/useDetails')
 const { CORE_IDS, CATS, EXTRAS } =
   (await import('../src/core/content.ts')) as typeof import('../src/core/content')
 
@@ -196,7 +197,7 @@ test('every example in SCHEMA.md and the prompt imports without a single note', 
   const md = schemaMd()
   const blocks = [...md.matchAll(/```json\n([\s\S]*?)```/g)].map(m => m[1])
   assert.ok(blocks.length >= 5)
-  const card = readCard(/```\n([\s\S]*?)```/.exec(PLAN_RULES)![1])!
+  const card = readCard(/```\n([\s\S]*?)```/.exec(PLAN_RULES)![1], { words: U.known() })!
   assert.ok(!card.plan.items.some(i => i.guessed?.includes(UNREAD)))
   assert.equal(card.plan.items.length, 10)
   for (const b of blocks.concat(JSON.stringify({ doneby: 2, plan: card.plan }))) {

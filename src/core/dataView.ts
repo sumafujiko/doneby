@@ -1,10 +1,11 @@
 // What My data shows: every day, activity and tag there is something saved about, also where only the history knows it.
 // Pure.
 import { sessionsFrom, type DayEvent, type Session } from './events'
+import { PLACE, WHO, peopleOf, placeOf, type NameKind } from './details'
 import { findModule, moduleIdOf } from './modules'
 import { title } from './plan'
 import { entryId, tagInHistory, tagIndex, tagOf } from './tags'
-import type { Day, Settings, Status } from './types'
+import type { Day, Item, Settings, Status } from './types'
 
 export interface TaskRow {
   id: string
@@ -17,6 +18,8 @@ export interface TaskRow {
   offDay?: boolean
   tagId?: string
   tag?: string
+  /** who came along and where it was */
+  names?: { key: NameKind; id: string; t: string }[]
 }
 export interface DayRow {
   date: string
@@ -40,6 +43,14 @@ export interface TagRow {
   minutes: number
 }
 
+const namesOf = (tags: Settings['tags'], x: Pick<Item, 'with' | 'place'>): Pick<TaskRow, 'names'> => {
+  const place = placeOf(tags, x),
+    names = [
+      ...peopleOf(tags, x).map(r => ({ key: WHO as NameKind, ...r })),
+      ...(place ? [{ key: PLACE as NameKind, ...place }] : []),
+    ]
+  return names.length ? { names } : {}
+}
 /** Newest day first. */
 export function dayRows(days: Day[], events: DayEvent[], tags: Settings['tags']): DayRow[] {
   const timed = new Map<string, Session[]>()
@@ -82,6 +93,7 @@ export function dayRows(days: Day[], events: DayEvent[], tags: Settings['tags'])
         status: it.status,
         tag: t?.t,
         tagId: t?.id,
+        ...namesOf(tags, it),
       })
     }
   }
@@ -97,6 +109,7 @@ export function dayRows(days: Day[], events: DayEvent[], tags: Settings['tags'])
       offDay: true,
       tag: t?.t,
       tagId: t?.id,
+      ...namesOf(tags, { with: s[0].with, place: s[0].place || undefined }),
     })
   }
   return [...by.values()].filter(r => r.tasks.length || r.cups).sort((a, b) => (a.date < b.date ? 1 : -1))
@@ -148,6 +161,12 @@ export function tagRows(rows: DayRow[], days: Day[], tags: Settings['tags']): Ta
   )
   for (const d of rows)
     for (const t of d.tasks) {
+      for (const n of t.names || []) {
+        const r = out.get(n.id) || { key: n.key, id: n.id, name: n.t, tasks: 0, minutes: 0 }
+        out.set(n.id, r)
+        r.tasks++
+        r.minutes += t.minutes || 0
+      }
       if (!t.tagId || !t.tag) continue
       let r = out.get(t.tagId)
       if (!r)

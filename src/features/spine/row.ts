@@ -1,5 +1,6 @@
 // Row HTML rendering for leaves on the spine, pixel icon SVGs, and segmented rep progress bars.
 import { insideHTML } from './insideRows'
+import { addInButton } from '../details/details'
 import { partName } from '../partOfDay'
 import { topLevel } from '../../core/inside'
 import type { Item } from '../../core/types'
@@ -791,6 +792,7 @@ export function rowHTML(
         '"><i>+</i> ' +
         esc(tx('next task')) +
         '</button>' +
+        (ed && !kids ? addInButton(it, 'leafIn') : '') +
         (showRepCtl ? repControlsHTML(it, isR, nR, repEd) : '') +
         '</div>'
       : '') +

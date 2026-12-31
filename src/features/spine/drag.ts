@@ -1,7 +1,8 @@
 // Vertical drag-to-reorder on the spine: uproot pop, ghost slot, dust trail, cancel zone, drop graft, and commit.
 import { doneWith, tickKid, topLevel } from '../../core/inside'
 import type { Item } from '../../core/types'
-import { groupByDrop, reconcileGroups } from '../../core/groups'
+import { canGoIn, putInto } from '../../core/bundle'
+import { reconcileGroups } from '../../core/groups'
 import { D, cur, isViewingPast, tOf, tid, startIf, title, validPin } from '../../core/plan'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
@@ -12,7 +13,9 @@ import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { nope, resetToTodo, stopTimer } from './actions'
 import { ease, quick } from './motion'
 import { rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
-import { dust, showUndoToast } from './rowfx'
+import { dust } from './rowfx'
+import { saidUndo } from '../details/details'
+import { dropWords, insideWords, restOn } from '../details/dropInto'
 import { chimeBond } from '../../fx/sound'
 import { timeAt } from './scale'
 import { joinOn, snapOff } from './snap'
@@ -155,52 +158,6 @@ function markNearestToGhost(list: HTMLElement, ghost: HTMLElement, dragged: HTML
   if (next) next.classList.add('near')
 }
 
-/** Find the open leaf whose card's middle half sits under `y` (list coordinates), if any. */
-function openLeafAtY(y: number, rows: HTMLElement[]) {
-  return (
-    rows.find(x => {
-      if (x.classList.contains('done') || !x.dataset.id) return false
-      const c = x.querySelector<HTMLElement>(':scope > .it')
-      if (!c) return false
-      const t = x.offsetTop + c.offsetTop,
-        h = c.offsetHeight
-      return y > t + h * 0.25 && y < t + h * 0.75
-    }) || null
-  )
-}
-
-/** Hold over the middle half of another open leaf for ~300ms to arm a drop-to-group bond. */
-function createBondTracker(r: HTMLElement, enabled: boolean) {
-  let target: HTMLElement | null = null
-  let cand: HTMLElement | null = null
-  let timer = 0
-  const clear = () => {
-    clearTimeout(timer)
-    cand = null
-    if (target) target.classList.remove('bondT')
-    target = null
-    r.classList.remove('bonding')
-  }
-  const update = (y: number, rows: HTMLElement[]) => {
-    if (!enabled) return false
-    const hit = openLeafAtY(y, rows)
-    if (hit !== cand) {
-      clear()
-      if (hit) {
-        cand = hit
-        timer = window.setTimeout(() => {
-          target = hit
-          hit.classList.add('bondT')
-          r.classList.add('bonding')
-          vibrate([10, 30, 10])
-        }, 300)
-      }
-    }
-    return !!target
-  }
-  return { update, clear, getTarget: () => target }
-}
-
 /** The clock time a leaf dropped at `y` (screen) is pinned to, or null where a drop only changes the order. */
 function pinAt(list: HTMLElement, r: HTMLElement, it: Item, y: number): number | null {
   if (!document.body.classList.contains('scaled')) return null
@@ -244,7 +201,8 @@ function applyDropPin(
  */
 export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'preventDefault'>, r: HTMLElement) {
   // a day that is over is view-only on the tree (fix it in the list)
-  if (isViewingPast()) return
+  // the grip and the leaf around it both hear the same press: one drag is enough
+  if (isViewingPast() || S.dragging) return
   e.preventDefault()
   r.classList.remove('zin', 'zout')
   const list = $('list'),
@@ -328,7 +286,34 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   Object.assign(r.style, { position: 'absolute', left: 0, right: 0, top: top0 + 'px' })
   let lastY = e.clientY,
     moved = false
-  const bond = createBondTracker(r, !wasDone && !document.body.classList.contains('play'))
+  // dropped onto a leaf it goes inside, dropped between two it moves there: said and shown before letting go
+  const words = dropWords(),
+    fits = !wasDone && !document.body.classList.contains('play')
+  ghost.classList.add('dropBetween')
+  const tell = () => {
+    const into = bond.get(),
+      b = lifted.getBoundingClientRect()
+    ghost.classList.toggle('off', !!into)
+    if (into) words.say(insideWords(into), b.top - 34, true, b.left + b.width / 2)
+    else
+      words.say(
+        moved ? tx('moves here') + (clock ? ' · ' + clock.textContent : '') : tx('stays where it is'),
+        b.top - 34,
+        false,
+        b.left + b.width / 2,
+      )
+  }
+  const bond = restOn(
+    'dropInside',
+    id =>
+      fits &&
+      canGoIn(
+        dragged,
+        D().items.find(i => i.id === id),
+        D().items,
+      ),
+    tell,
+  )
   let detachPointer = () => {}
 
   // a corner, not the whole bottom edge: that is where you drag to go further down
@@ -370,7 +355,8 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     r.style.top = top + 'px'
     const rows = [...list.querySelectorAll<HTMLElement>('.row')].filter(x => x !== r),
       open = rows.filter(x => !x.classList.contains('done'))
-    if (bond.update(y, rows)) {
+    if (bond.update(ev.clientY, rows)) {
+      tell()
       autoScroll(ev.clientY)
       return
     }
@@ -407,6 +393,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
         })
     }
     if (moved) showTime(ev.clientY)
+    tell()
     autoScroll(ev.clientY)
   }
 
@@ -417,8 +404,9 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     detachPointer()
     document.removeEventListener('touchmove', block)
     document.removeEventListener('keydown', escK, true)
-    const bondTo = cancelled ? null : bond.getTarget()
+    const into = cancelled ? undefined : bond.get()
     bond.clear()
+    words.off()
     list.querySelectorAll<HTMLElement>(':scope > .row.near').forEach(el => el.classList.remove('near'))
     r.classList.remove('detached')
     cz.classList.add('out')
@@ -441,7 +429,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
     }
     lifted.style.scale = ''
     r.classList.remove('gu', 'gd')
-    if (bondTo && bondTo.dataset.id && r.dataset.id) return bondDrop(r, bondTo, kids, ghost, side0)
+    if (into) return dropInside(r, into, kids, ghost, side0)
     const it = D().items.find(i => i.id === r.dataset.id),
       card = q('.it', r),
       from = card.getBoundingClientRect()
@@ -468,18 +456,18 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
   detachPointer = trackPointerDrag(mv, up)
 }
 
-/** Finish a drag that was dropped onto a leaf: group the two (or join the target's group), with Undo. */
-function bondDrop(
+/** Finish a drag that was dropped onto a leaf: it goes inside, with Undo. */
+function dropInside(
   r: HTMLElement,
-  target: HTMLElement,
+  target: string,
   kids: HTMLElement | null,
   ghost: HTMLElement,
   side0: 'L' | 'R',
 ) {
   const list = $('list'),
     d = D(),
-    before = d.items.map(i => ({ id: i.id, group: i.group, groupId: i.groupId, at: i.at, around: i.around })),
-    it = d.items.find(i => i.id === r.dataset.id)
+    it = d.items.find(i => i.id === r.dataset.id),
+    host = d.items.find(i => i.id === target)
   r.removeAttribute('style')
   r.classList.remove('drag', 'L', 'R')
   ghost.remove()
@@ -488,47 +476,27 @@ function bondDrop(
   list.classList.remove('dragging')
   document.body.classList.remove('dragging-now')
   S.dragging = false
-  const res = groupByDrop(d.items, r.dataset.id!, target.dataset.id!)
-  if (!res.ok || !it) {
+  S.rowCache.clear()
+  const undo = it && host && putInto(d, it.id, host.id)
+  if (!undo) {
     nope(r)
-    S.rowCache.clear()
     return render()
   }
-  // a moved leaf flows into its new place (a pin would fight the group's order)
-  delete it.at
-  delete it.around
   chimeBond()
   save()
   render()
-  // the join pop on both leaves of the new bond
+  // the outer leaf takes it in
   if (!S.RM)
-    requestAnimationFrame(() =>
-      [it.id, target.dataset.id!].forEach(id => {
-        const rEl = rowEl(id)
-        const c = rEl ? q<HTMLElement>(':scope > .it', rEl) : null
-        c?.animate([{ scale: '1' }, { scale: '1.06' }, { scale: '0.98' }, { scale: '1' }], {
-          duration: quick(360),
-          easing: ease('steps(4, end)'),
-        })
-      }),
-    )
-  showUndoToast(tx(res.joined ? 'Joined {name}' : 'Grouped into {name}', { name: res.name }), () => {
-    const dd = D(),
-      byId = new Map(dd.items.map(i => [i.id, i]))
-    dd.items = before.map(b => byId.get(b.id)!).filter(Boolean)
-    for (const b of before) {
-      const x = byId.get(b.id)
-      if (!x) continue
-      if (b.group) x.group = b.group
-      else delete x.group
-      if (b.groupId) x.groupId = b.groupId
-      else delete x.groupId
-      if (typeof b.at === 'number') x.at = b.at
-      if (b.around) x.around = b.around
-    }
+    requestAnimationFrame(() => {
+      const card = rowEl(host.id)?.querySelector<HTMLElement>(':scope > .it')
+      card?.animate([{ scale: '1' }, { scale: '1.06' }, { scale: '0.98' }, { scale: '1' }], {
+        duration: quick(360),
+        easing: ease('steps(4, end)'),
+      })
+    })
+  saidUndo(tx('{what} is inside {name}', { what: title(it), name: title(host) }), now => {
+    undo(now)
     chimeBond(true)
-    save()
-    render()
   })
 }
 

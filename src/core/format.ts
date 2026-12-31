@@ -100,6 +100,12 @@ export interface PlanItem {
   checks?: Check[] | null
   tag?: string | null
   link?: string | null
+  /** who it is done with: names. On a change, everybody who comes along */
+  with?: string[] | null
+  /** where it is done */
+  place?: string | null
+  /** what goes with it and counts, such as a coffee: activity id → how many, or with details ({ n, drink, where }) */
+  counts?: Record<string, number | null | ({ n?: number } & Record<string, Value>)> | null
   group?: string | null
   groupId?: string
   /** how much it matters today: anchor (main thing), keystone (important), steady (must-do), routine (optional) */
@@ -382,6 +388,9 @@ export const ITEM_KEYS = [
   'checks',
   'tag',
   'link',
+  'with',
+  'place',
+  'counts',
   'group',
   'groupId',
   'rarity',
@@ -439,6 +448,11 @@ const ITEM_ALIAS: Record<string, string> = {
   assumptions: 'guessed',
   done: 'status',
   completed: 'status',
+  people: 'with',
+  who: 'with',
+  company: 'with',
+  location: 'place',
+  where: 'place',
   repsdone: 'setsDone',
   donetime: 'doneAt',
   finishedat: 'doneAt',
@@ -635,6 +649,39 @@ function checkItem(raw: unknown, n: number, notes: Note[]): PlanItem | null {
   if (src.link === null || src.link === '') out.link = null
   else if (isWebLink(src.link)) out.link = src.link.trim()
   else if (src.link !== undefined) r.drop('link')
+  r.text('place', 60, true)
+  if (src.with === null) out.with = null
+  else if (src.with !== undefined) {
+    const who = (Array.isArray(src.with) ? src.with : String(src.with).split(/\s*[,;、]\s*/))
+      .flatMap(x => text(isObj(x) ? (x.name ?? x.t) : x, 60) ?? [])
+      .slice(0, 20)
+    if (who.length) out.with = who
+    else if (!Array.isArray(src.with)) r.drop('with')
+  }
+  if (src.counts === null) out.counts = null
+  else if (src.counts !== undefined) {
+    const list = Array.isArray(src.counts)
+      ? Object.fromEntries(
+          src.counts.flatMap(x => (typeof x === 'string' && x.trim() ? [[x.trim(), 1]] : [])),
+        )
+      : src.counts
+    if (!isObj(list)) r.drop('counts')
+    else {
+      const all: Obj = {}
+      for (const [k, x] of Object.entries(list)) {
+        if (!isKey(k)) unused.push('counts.' + show(k))
+        else if (x === null || (typeof x === 'number' && x >= 0 && x <= 1000)) all[k] = x
+        else if (typeof x === 'string' && x.trim() && isFinite(+x) && +x >= 0 && +x <= 1000) all[k] = +x
+        else if (isObj(x)) {
+          const v = checkValues(x)!.v,
+            n = Number(x.n ?? 1)
+          if (n >= 0 && n <= 1000)
+            all[k] = { ...Object.fromEntries(Object.entries(v).filter(([, y]) => y !== null)), n }
+        } else unused.push('counts.' + k)
+      }
+      if (Object.keys(all).length) out.counts = all
+    }
+  }
   r.text('group', 100, true)
   if (typeof src.groupId === 'string' && src.groupId.trim()) out.groupId = src.groupId.trim().slice(0, 100)
   r.pick('priority', RARITY_NAMES, false, PRIORITY_WORDS)

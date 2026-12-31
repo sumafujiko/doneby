@@ -6,6 +6,9 @@ import type { TimeKind } from '../../core/format'
 import { clockAttrs } from '../clock'
 import { findModule, moduleIdOf } from '../../core/modules'
 import { groupByDrop } from '../../core/groups'
+import { topLevel } from '../../core/inside'
+import { canAddInside, openAddInside, putTyped, splitTyped } from '../details/details'
+import { bindInside, insideHTML } from '../spine/insideRows'
 import { openModule } from '../modules/modules'
 import type { Item, Size } from '../../core/types'
 import {
@@ -100,8 +103,11 @@ export function openListEditor(id: string) {
         b('up', tx('Move up')) +
         b('down', tx('Move down')) +
         b('gap', tx('Break before it')) +
+        (canAddInside(it) ? b('in', '+ ' + tx('inside')) : '') +
         b('del', tx('Remove'))) +
-    '</div><div class="ple" id="ple"></div><div class="opts"><button type="button" id="cx">' +
+    '</div>' +
+    insideHTML(it, false) +
+    '<div class="ple" id="ple"></div><div class="opts"><button type="button" id="cx">' +
     tx('Close') +
     '</button></div></div>'
   openSheet()
@@ -118,8 +124,10 @@ export function openListEditor(id: string) {
       showPlayDoneUndo(it, snap, true)
     },
     gap: () => openGap(it),
+    in: () => openAddInside(it, () => openListEditor(id)),
     del: () => takeOff(it),
   }
+  bindInside(box, () => openListEditor(id))
   const mark = () => {
     const o = openRows()
     box.querySelectorAll<HTMLButtonElement>('[data-a=up], [data-a=down]').forEach(x => {
@@ -134,7 +142,7 @@ export function openListEditor(id: string) {
         moveRow(it, a === 'up' ? -1 : 1)
         return mark()
       }
-      if (a === 'gap') return act.gap()
+      if (a === 'gap' || a === 'in') return act[a]()
       closeSheet()
       act[a]()
     }
@@ -502,8 +510,9 @@ function draw() {
       }),
   )
   bindRar(e, it, done)
-  // the keyboard way to group (the tree's drag-onto-a-leaf does the same)
-  const open = () => D().items.filter(i => i.status !== 'done' && i.status !== 'dropped' && !i.draft)
+  // grouping: dragging a leaf onto another one puts it inside instead
+  const open = () =>
+    topLevel(D().items).filter(i => i.status !== 'done' && i.status !== 'dropped' && !i.draft)
   const near = (dir: -1 | 1) => {
     const o = open()
     return o[o.indexOf(it) + dir]
@@ -588,7 +597,7 @@ function bindQuick() {
     }
     const hasExplicitTime = !!timeInp?.value
     const p = parseQuick(raw, true, !hasExplicitTime)
-    const name = p?.t || raw
+    const { name, ...said } = splitTyped(p?.t || raw)
     const mins = p?.m || quickLen
     const w: Size = p?.w || (p?.reps ? 'mid' : mins >= 45 ? 'major' : mins >= 25 ? 'mid' : 'minor')
     const it = addTemplate({
@@ -600,6 +609,7 @@ function bindQuick() {
       reps: sizeAllowsReps(w) ? p?.reps : undefined,
     } as never)
     it.extra = true
+    putTyped(it, said)
     const fixedTime = timeInp?.value || p?.at
     if (fixedTime) it.at = clockAtForDay(fixedTime, it.id)
     S.rowCache.clear()

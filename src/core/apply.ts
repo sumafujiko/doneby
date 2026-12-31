@@ -5,6 +5,8 @@
 import { changeDay } from './applyChange'
 import { UNREAD, activityFor, settleNew } from './card'
 import { DEF } from './content'
+import { PLACE, WHO, cleanLinked, cleanRefs, setThing, splitName } from './details'
+import { known as knownWords, refOf, whereOf, whoOf } from './useDetails'
 import { OPEN_MINUTES, cleanBlocks, roleOf } from './kind'
 import { usualOf } from './learn'
 import { withUsual } from './usual'
@@ -14,6 +16,7 @@ import { reconcileGroups } from './groups'
 import { shiftDate } from './history'
 import {
   allModules,
+  counterOf,
   findModule,
   isBuiltinExtra,
   moduleIdOf,
@@ -115,6 +118,21 @@ export function cleanItem(raw: unknown): Item | null {
     if (ok.length) it.counted = Object.fromEntries(ok)
     else delete it.counted
   }
+  if ('with' in it) {
+    const who = cleanRefs(it.with)
+    if (who.length) it.with = who
+    else delete it.with
+  }
+  if ('place' in it) {
+    const [where] = cleanRefs([it.place])
+    if (where) it.place = where
+    else delete it.place
+  }
+  if ('linked' in it) {
+    const linked = cleanLinked(it.linked)
+    if (linked) it.linked = linked
+    else delete it.linked
+  }
   if ('checks' in it) {
     if (!Array.isArray(it.checks)) delete it.checks
     else it.checks = it.checks.filter(c => isObj(c) && typeof c.t === 'string')
@@ -214,6 +232,19 @@ export const unknownModule = (pi: PlanItem, src: Source) =>
 
 const checkItems = (list: Check[], happened: boolean): CheckItem[] =>
   list.map(c => (c.done && happened ? { t: c.text, ok: true } : { t: c.text }))
+
+/** "coffee: 1" and "coffee: { n: 1, drink: … }" as the app keeps them; what is 0 or null is left out. */
+const linkedFrom = (c: PlanItem['counts']) =>
+  cleanLinked(
+    Object.fromEntries(
+      Object.entries(c || {}).flatMap(([id, x]) => {
+        if (!x) return []
+        if (typeof x === 'number') return [[id, { n: x }]]
+        const { n, ...values } = x
+        return [[id, { n: n ?? 1, values }]]
+      }),
+    ),
+  )
 
 /** Sets, goal and kind, once everything else is known. */
 function settleType(it: Item, type: TaskType | undefined, mod?: Module) {
@@ -330,6 +361,10 @@ export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item
   if (pi.checks?.length) it.checks = checkItems(pi.checks, !!src.happened)
   if (pi.tag) it.tag = pi.tag
   if (pi.link) it.tagUrl = pi.link
+  if (pi.with?.length) it.with = pi.with.map(n => refOf(WHO, n))
+  if (pi.place) it.place = refOf(PLACE, pi.place)
+  const linked = linkedFrom(pi.counts)
+  if (linked) it.linked = linked
   if (pi.start && !began(pi, src)) it.at = timeOn(pi.start, src.date)
   if (pi.around && !it.at) it.around = timeOn(pi.around, src.date)
   if (pi.until) it.until = timeOn(pi.until, src.date)
@@ -446,6 +481,14 @@ export function itemToPlan(it: Item, date: string, full: boolean): PlanItem {
   if (it.checks?.length) p.checks = it.checks.map(c => (c.ok ? { text: c.t, done: true } : { text: c.t }))
   if (it.tag) p.tag = it.tag
   if (isWebLink(it.tagUrl)) p.link = it.tagUrl
+  const who = whoOf(it),
+    where = whereOf(it)
+  if (who.length) p.with = who.map(r => r.t)
+  if (where) p.place = where.t
+  if (it.linked)
+    p.counts = Object.fromEntries(
+      Object.entries(it.linked).map(([id, x]) => [id, x.values ? { ...x.values, n: x.n } : x.n]),
+    )
   if (it.group?.trim()) {
     p.group = it.group.trim()
     if (it.groupId?.trim()) p.groupId = it.groupId.trim()
@@ -554,6 +597,9 @@ function match(day: Day, plan: Plan, src: Source): (Item | undefined)[] {
   take((p, it) => !p.name && !!p.module && kindIs(p, it))
   // a one-off task called like an activity: a card can't tell them apart, and the name is the same
   take(nameIs)
+  // "Dinner with Sam" from before people were a detail of their own is "Dinner · with Sam" now
+  const words = knownWords()
+  take((p, it) => !!p.name && nameOf(p) === nameKey(splitName(title(it), words).name))
   return out
 }
 
@@ -610,6 +656,19 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
     delete it.tagId
   }
   if (has('link')) set('tagUrl', pi.link)
+  // who is given is everybody who comes along
+  if (has('with')) set('with', pi.with?.length ? pi.with.map(n => refOf(WHO, n)) : null)
+  if (has('place')) set('place', pi.place ? refOf(PLACE, pi.place) : null)
+  if (pi.counts === null) delete it.linked
+  else if (pi.counts) {
+    const given = linkedFrom(pi.counts) || {}
+    for (const k of Object.keys(pi.counts)) {
+      const m = counterOf(k),
+        x = given[k]
+      if (m) setThing(it, m, x?.n || 0, moduleIdOf(it), x?.values)
+      else set('linked', cleanLinked({ ...it.linked, [k]: x }))
+    }
+  }
   if (pi.priority) {
     it.prio = pi.priority
     if (pi.guessed?.includes('priority')) it.prioGuess = true

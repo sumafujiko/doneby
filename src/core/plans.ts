@@ -22,6 +22,8 @@ export interface TreeGroup {
   items: CardTpl[]
   createdAt: number
   builtin?: boolean
+  /** one activity with things inside it, saved to be used again; its one entry holds them in `inside` */
+  bundle?: boolean
   /** additive metadata reserved for future nested-group support (v1 groups hold flat activities only) */
   parentGroupId?: string
 }
@@ -101,9 +103,10 @@ const LOGGED = ['cups', 'where', 'spend']
 
 /**
  * Copy a live Item into a clean reusable CardTpl: what was planned (length, fixed times, the book, the link, the steps),
- * not what was recorded (ticks, times, counts, coffees, notes). What is inside it: templatesOf.
+ * not what was recorded (ticks, times, counts, coffees, people, places, notes). What is inside it: templatesOf.
+ * `company`: a bundle saved on purpose keeps its people, place and coffee.
  */
-export function itemToTemplate(it: Item, groupOverride?: string, date?: string): CardTpl {
+export function itemToTemplate(it: Item, groupOverride?: string, date?: string, company = false): CardTpl {
   const t: CardTpl = {
     k: it.k,
     t: it.shrunk && it.orig && it.orig.t ? it.orig.t : it.t,
@@ -138,6 +141,11 @@ export function itemToTemplate(it: Item, groupOverride?: string, date?: string):
   if (it.unit) t.unit = it.unit
   const grp = groupOverride !== undefined ? groupOverride : it.group
   if (grp) t.group = grp
+  if (company) {
+    if (it.with?.length) t.with = JSON.parse(JSON.stringify(it.with))
+    if (it.place) t.place = { ...it.place }
+    if (it.linked) t.linked = JSON.parse(JSON.stringify(it.linked))
+  }
   return t
 }
 
@@ -145,16 +153,22 @@ export function itemToTemplate(it: Item, groupOverride?: string, date?: string):
  * Tasks of a day as templates, each with what is done during it nested inside. `items`: which ones, `all`: the day they
  * are from. One whose outer task isn't among them stands on its own, as it does on a day.
  */
-export function templatesOf(items: Item[], all: Item[], group?: string, date?: string): CardTpl[] {
+export function templatesOf(
+  items: Item[],
+  all: Item[],
+  group?: string,
+  date?: string,
+  company = false,
+): CardTpl[] {
   const on = (i: Item) => i.status !== 'dropped' && !i.draft,
     picked = items.filter(on),
     outer = (i: Item) => picked.find(h => h === hostOf(i, all))
   return picked
     .filter(i => !outer(i))
     .map(i => {
-      const t = itemToTemplate(i, group, date),
+      const t = itemToTemplate(i, group, date, company),
         kids = all.filter(k => on(k) && hostOf(k, all) === i)
-      if (kids.length) t.inside = kids.map(k => itemToTemplate(k, '', date))
+      if (kids.length) t.inside = kids.map(k => itemToTemplate(k, '', date, company))
       return t
     })
 }
@@ -202,6 +216,34 @@ export function snapshotGroupFromItems(
   }
 }
 
+/** One activity with what is inside it, its people, place and coffee, as a bundle to use again. */
+export function bundleFromItem(
+  host: Item,
+  all: Item[],
+  name: string,
+  existing: TreeGroup[],
+  now = Date.now(),
+): TreeGroup {
+  const clean = name.trim() || host.t || 'Bundle',
+    match = existing.find(g => g.bundle && g.name.toLowerCase() === clean.toLowerCase()),
+    {
+      atHm: _a,
+      aroundHm: _r,
+      untilHm: _u,
+      block: _b,
+      side: _s,
+      ...t
+    } = templatesOf([host], all, '', undefined, true)[0]
+  return {
+    id: match ? match.id : uniqueEntryId(clean, existing.concat(STARTER_GROUPS)),
+    name: clean,
+    icon: host.ic || undefined,
+    items: [t],
+    createdAt: now,
+    bundle: true,
+  }
+}
+
 /** Approximate total minutes of a plan or group (including rests between reps and breaks between cards). */
 export function templateMinutes(items: CardTpl[], gapMin = 5, restMin = 5): number {
   let total = 0
@@ -239,6 +281,7 @@ export function expandGroupTemplates(
   groupId?: string,
 ): ExpandedGroupTpl[] {
   if (!group.items.length) return []
+  if (group.bundle) return JSON.parse(JSON.stringify(group.items)) as CardTpl[]
   const gid = (groupId && groupId.trim()) || makeGroupInstanceId(group.id || group.name)
   let last: Side | undefined = prevSide
   return group.items.map((raw, i) => {

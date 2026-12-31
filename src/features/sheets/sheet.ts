@@ -4,6 +4,7 @@ import { bindCounted, countedHTML } from '../counters/counters'
 import { dropNote } from '../../fx/place'
 import { isInside } from '../../core/inside'
 import { bindInside, insideHTML } from '../spine/insideRows'
+import { canAddInside, openAddInside } from '../details/details'
 import { partName } from '../partOfDay'
 import { openListSubTab } from '../screens/screens'
 import type { Item, Size } from '../../core/types'
@@ -325,6 +326,15 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '" aria-label="' +
     tx('Name') +
     '"></div>' +
+    // what goes on during it, who comes along and where
+    insideHTML(it, false) +
+    (canAddInside(it)
+      ? '<button type="button" class="addIn addInBig" id="eIn">+ ' +
+        esc(tx('inside')) +
+        '<small>' +
+        esc(tx('a podcast, a coffee, someone, a place')) +
+        '</small></button>'
+      : '') +
     countedHTML(it) +
     (inner(it)
       ? ''
@@ -536,6 +546,13 @@ export function openDur(it: Item) {
   box.innerHTML = durHTML(it, st.h, rs.h)
   openSheet()
   bindCounted(box, it, () => openDur(it))
+  bindInside(box, () => openDur(it))
+  const inn = document.getElementById('eIn')
+  if (inn)
+    inn.onclick = () => {
+      sv()
+      openAddInside(it, () => openDur(it))
+    }
   st.bind($('stp'))
   rs.bind($('rst'))
   if (it.kind !== 'fill')
@@ -761,7 +778,7 @@ export function openLeaf(it: Item) {
           .join('') +
         '</div>'
       : '') +
-    insideHTML(it) +
+    insideHTML(it, false) +
     countedHTML(it) +
     '<div class="opts">' +
     (canUndo ? '<button class="p" id="lfU">' + tx('Not done after all') + '</button>' : '') +
@@ -776,6 +793,9 @@ export function openLeaf(it: Item) {
         '</button>'
       : '') +
     (done && !past && !isPlay() ? '<button id="lfR">' + tx('Remove') + '</button>' : '') +
+    (isPlay() && canAddInside(it)
+      ? '<button id="lfI">+ ' + tx('Someone, a place, a coffee…') + '</button>'
+      : '') +
     (!past && !it.parent && (done || at)
       ? '<button id="lfX">+ ' + tx('Did something else during it') + '</button>'
       : '') +
@@ -805,6 +825,8 @@ export function openLeaf(it: Item) {
     else markDone(it)
     showPlayDoneUndo(it, snap)
   })
+  const inn = document.getElementById('lfI')
+  if (inn) inn.onclick = () => openAddInside(it, () => openLeaf(it))
   const x = document.getElementById('lfX')
   if (x) x.onclick = () => openExtras(it)
   const e = document.getElementById('lfE')

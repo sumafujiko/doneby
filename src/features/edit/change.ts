@@ -2,7 +2,8 @@
 // Edit's), and under it the plan itself, to snip, move, make longer and undo. A pasted plan (io/io.ts), "Change my plan"
 // in Play and a day from History all use it. Nothing is saved until the button is pressed.
 import type { Module } from '../../core/format'
-import type { Day, Item } from '../../core/types'
+import type { CardTpl, Day, Item } from '../../core/types'
+import { saidTpl, splitTyped } from '../details/details'
 import { dayChanges, dayFieldChanges, finalDay, mergeEdit, type EditChange } from '../../core/editDraft'
 import { applyImport, targetDay, type Target } from '../../core/exchange'
 import { topLevel } from '../../core/inside'
@@ -264,13 +265,27 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
           p = parseQuick(inp.value, false)
         if (!p) return inp.focus()
         const used = new Set(e.day.items.map(i => i.id)),
-          [it] = fromTpl(
-            [{ k: 'c', t: p.t, m: p.m || 30, w: (p.m || 30) >= 45 ? 'major' : 'mid', reps: p.reps } as never],
+          { name, ...said } = splitTyped(p.t),
+          [it, ...kids] = fromTpl(
+            [
+              saidTpl(
+                {
+                  k: 'c',
+                  t: name,
+                  m: p.m || 30,
+                  w: (p.m || 30) >= 45 ? 'major' : 'mid',
+                  reps: p.reps,
+                } as CardTpl,
+                said,
+              ),
+            ],
             undefined,
             used,
           )
         if (p.at) it.at = timeOn(p.at, e.day.date)
-        act(d => insert(d, [it], st.sel && movable(d).some(i => i.id === st.sel) ? st.sel : undefined))
+        act(d =>
+          insert(d, [it, ...kids], st.sel && movable(d).some(i => i.id === st.sel) ? st.sel : undefined),
+        )
         q<HTMLInputElement>('#chgNew', root)?.focus({ preventScroll: true })
       }
     const id = st.sel

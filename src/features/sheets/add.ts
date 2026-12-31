@@ -12,7 +12,7 @@ import {
   templateId,
   toggleFavourite,
 } from '../../core/library'
-import { D, dayWord, dur, gap, isViewingToday, mkFrom, restDef, title, viewDate } from '../../core/plan'
+import { D, dayWord, dur, gap, isViewingToday, mkAll, restDef, title, viewDate } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { S } from '../../core/state'
 import { isUsual, lengthOf, withUsual } from '../../core/usual'
@@ -26,6 +26,8 @@ import { CORE_ID_SET, TYPE_META, coreModules } from '../taskMeta'
 import { pastePlan, readClip } from '../io/io'
 import { openModule, openModules } from '../modules/modules'
 import { openPlans } from '../plans/plans'
+import { expandGroupTemplates } from '../../core/plans'
+import { insideText, saidTpl, splitTyped } from '../details/details'
 import { closePopover, openPopover, visibleAnchor } from './popover'
 import { bindPressGroup, chipRow, closeSheet, sheet, stepper } from './sheet'
 import { pickTiles, sizeArt, tile } from './tile'
@@ -98,7 +100,7 @@ export function rememberRecentActivity(t: CardTpl) {
 /** Add a leaf from a template, right after afterId (or at the end; ADD_EARLIER prepends and shifts planStart back). */
 export function addTemplate(t: CardTpl, afterId?: string) {
   const d = D(),
-    it = mkFrom(withUsual(t), new Set(d.items.map(i => i.id)))
+    [it, ...kids] = mkAll(withUsual(t), new Set(d.items.map(i => i.id)))
   // alternating sides come from each leaf's place in the list: pin them first, so adding one doesn't swap the
   // leaves below it over to the other side
   if (!S.set.autoSide || S.set.autoSide === 'alt')
@@ -128,6 +130,7 @@ export function addTemplate(t: CardTpl, afterId?: string) {
     if (addAt && !afterId) it.at = addAt
     addAt = undefined
   }
+  if (kids.length) d.items.splice(d.items.indexOf(it) + 1, 0, ...kids)
   S.justDone.add('')
   rememberRecentActivity(t)
   save()
@@ -225,6 +228,7 @@ function buildLibraryListHTML(
     return section(esc(tx('or one of these')), hits)
   }
   return (
+    bundlesHTML() +
     section('★ ' + esc(tx('Favourites')), byId(favIds)) +
     section(esc(tx('Recent')), byId(deriveRecent(S.set.recent, listDays(), 6))) +
     section(esc(tx('your activities')), yours) +
@@ -234,6 +238,30 @@ function buildLibraryListHTML(
   )
 }
 
+/** What was kept with everything inside it: one tap puts it all on the day. */
+const bundles = () => (S.set.groups || []).filter(g => g.bundle && g.items[0])
+const bundlesHTML = () =>
+  bundles().length
+    ? '<div class="lab libSec">' +
+      esc(tx('Bundles')) +
+      '</div><div class="tiles bunTiles">' +
+      bundles()
+        .map(g => {
+          const t = g.items[0]
+          return (
+            '<button type="button" class="ta bun" data-bun="' +
+            esc(g.id) +
+            '"><b>' +
+            (g.icon ? esc(g.icon) + ' ' : '') +
+            esc(g.name) +
+            '</b><span class="tl">' +
+            esc(insideText(t)) +
+            '</span></button>'
+          )
+        })
+        .join('') +
+      '</div>'
+    : ''
 const matching = (pool: CardTpl[], query: string) =>
   filterActivities(
     pool,
@@ -258,6 +286,9 @@ export function typedTask(
 ): { tpl: CardTpl; at?: string } | null {
   const p = parseQuick(text, false)
   if (!p) return null
+  // "Walk with Sam, coffee" is Walk
+  const { name, ...said } = splitTyped(p.t)
+  p.t = name
   const { gen, mods, lib } = addChoices(),
     known = gen.concat(mods, lib).find(t => t.t.trim().toLowerCase() === p.t.toLowerCase()),
     m = o.m ?? p.m,
@@ -279,13 +310,14 @@ export function typedTask(
     saveSet()
     tpl.extra = true
   }
-  return { tpl, at: p.at }
+  return { tpl: saidTpl(tpl, said), at: p.at }
 }
 
 /** How long what is being typed would get when nobody says: as `typedTask`, without adding or keeping anything. */
 function typedLength(text: string): CardTpl {
-  const p = parseQuick(text, false),
-    { gen, mods, lib } = addChoices(),
+  const p = parseQuick(text, false)
+  if (p) p.t = splitTyped(p.t).name
+  const { gen, mods, lib } = addChoices(),
     known = p && gen.concat(mods, lib).find(t => t.t.trim().toLowerCase() === p.t.toLowerCase())
   if (p?.m) return { t: p.t, m: p.m, typed: true }
   return withUsual(known ? sizedTemplate(known, ownW(known)) : { t: p?.t || '', m: 30 })
@@ -597,7 +629,13 @@ export function openAdd(afterId?: string, at?: HTMLElement | null) {
 
   // ---- or pick one ----
   const bindTiles = () => {
-    list.querySelectorAll<HTMLElement>('.ta').forEach(
+    list.querySelectorAll<HTMLElement>('[data-bun]').forEach(b => {
+      b.onclick = () => {
+        const g = bundles().find(x => x.id === b.dataset.bun)
+        if (g) add(expandGroupTemplates(g)[0])
+      }
+    })
+    list.querySelectorAll<HTMLElement>('.ta[data-i]').forEach(
       b =>
         (b.onclick = () => {
           const t = pool[+b.dataset.i!]

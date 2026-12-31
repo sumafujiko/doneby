@@ -25,6 +25,8 @@ import {
 } from '../../core/exchange'
 import { isBlankDay } from '../../core/backup'
 import type { Preview } from '../../core/exchange'
+import { insideText } from '../details/details'
+import { known as words } from '../../core/useDetails'
 import { UNREAD, UNSURE, looksLikeCard, readCard } from '../../core/card'
 import { learned } from '../../core/learn'
 import { GUIDE_URL, OWN_WORDS, STARTS, changePrompt, planningPrompt } from '../../core/prompt'
@@ -341,7 +343,11 @@ function check(text: string) {
   let r = checkFile(read.value)
   if (!r.ok && !looksLikePlan(text)) {
     const known = planningModules().map(m => m.name.trim().toLowerCase()),
-      card = readCard(text, { today: LIVE_DATE, known: n => known.includes(n.trim().toLowerCase()) })
+      card = readCard(text, {
+        today: LIVE_DATE,
+        known: n => known.includes(n.trim().toLowerCase()),
+        words: words(),
+      })
     if (!card) {
       $('iOut').innerHTML = mine
         ? '<p class="iErr">' +
@@ -546,6 +552,14 @@ export function differences(was: Item, it: Item, moved = false): string[] {
   word(diff('gb') || diff('gbt'), tx('breaks'))
   word(diff('rest'), tx('rest'))
   word(diff('values') || diff('tag') || diff('tagUrl'), tx('details'))
+  // who, where and what else, by name: "+ Sam", "− Coffee"
+  const has = (i: Item) =>
+      insideText({ t: '', m: 0, with: i.with, place: i.place, linked: i.linked }).split(' · '),
+    [old, now] = [has(was), has(it)]
+  out.push(
+    ...now.filter(x => x && !old.includes(x)).map(x => '+ ' + x),
+    ...old.filter(x => x && !now.includes(x)).map(x => '− ' + x),
+  )
   word(diff('checks'), tx('steps'))
   word(diff('d'), tx('note'))
   word(diff('group'), tx('group'))

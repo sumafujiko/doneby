@@ -6,7 +6,7 @@
 import type { DayEvent } from './events'
 import { moduleIdOf } from './modules'
 import { entryId, eventTagIds, itemTagId } from './tags'
-import type { Cup, Day, Item, Settings, TagEntry, Tap } from './types'
+import type { Cup, Day, Item, NameRef, Settings, TagEntry, Tap } from './types'
 
 /**
  * What is deleted → when (UTC ms). The keys: `all`, `day:2026-05-01`, `item:2026-05-01|<task id>`,
@@ -112,9 +112,18 @@ export function cleaner(marks: Marks, known: Data): Cleaner {
   }
   const tagGone = (id: string | undefined) => !!id && !!marks['tag:' + id]
   const untag = (it: Item): Item => {
+    if (it.with?.some(r => tagGone(r.id)) || tagGone(it.place?.id)) it = forget(it)
     if (!it.tag || !tagGone(itemTagId(it))) return it
     const { tag: _t, tagUrl: _u, tagId: _i, ...rest } = it
     return rest
+  }
+  /** a person or a place that was deleted goes from every task and event */
+  const forget = <T extends { with?: NameRef[]; place?: NameRef | null }>(x: T): T => {
+    const out = { ...x }
+    if (x.with) out.with = x.with.filter(r => !tagGone(r.id))
+    if (x.with?.length && !out.with!.length) delete out.with
+    if (tagGone(x.place?.id)) delete out.place
+    return out
   }
   const each = <T>(list: T[], f: (x: T) => T): T[] => {
     const out = list.map(f)
@@ -174,6 +183,8 @@ export function cleaner(marks: Marks, known: Data): Cleaner {
     day,
     events: list =>
       each(only(list, eventStays), e => {
+        if (e.data?.with?.some(r => tagGone(r.id)) || tagGone(e.data?.place?.id))
+          e = { ...e, data: { ...forget(e.data!), with: e.data!.with?.filter(r => !tagGone(r.id)) } }
         if (!e.data?.tag || !eventTagIds(e).some(tagGone)) return e
         const { tag: _t, tagId: _i, ...data } = e.data
         return { ...e, data }
@@ -252,11 +263,16 @@ export function keepAnyway(marks: Marks, p: Pieces, at: number): Pieces {
   const item = (it: Item): Item => {
     const id = itemTagId(it),
       to = id && fresh(id)
-    return since(to && to !== id ? { ...it, tagId: to } : it)
+    return since(refs(to && to !== id ? { ...it, tagId: to } : it))
   }
+  const refs = <T extends { with?: NameRef[]; place?: NameRef | null }>(x: T): T => ({
+    ...x,
+    ...(x.with ? { with: x.with.map(r => ({ ...r, id: fresh(r.id) })) } : {}),
+    ...(x.place ? { place: { ...x.place, id: fresh(x.place.id) } } : {}),
+  })
   const event = (e: DayEvent): DayEvent => {
     const gone = eventTagIds(e).find(id => marks['tag:' + id])
-    return { ...e, data: { ...e.data, ...(gone ? { tagId: fresh(gone) } : {}), since: now } }
+    return { ...e, data: { ...refs(e.data || {}), ...(gone ? { tagId: fresh(gone) } : {}), since: now } }
   }
   const set = p.settings && since(p.settings)
   if (set?.tags)

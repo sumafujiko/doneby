@@ -33,6 +33,7 @@ Found and decided in `reports/ux-audit.md` and `reports/ux-round.md`:
   (`npm test` fails without one). Names people typed, files and the AI prompt stay as they are.
 - A tap or swipe that can't work here says why in one line (`showNote` in `spine/rowfx.ts`), never silence.
 - An interrupted drag (Esc, a call, the phone taking over) changes nothing.
+- Dropped *between* leaves moves, dropped *on* a leaf goes inside, and the label says which before I let go. People, places and coffees are details on a task, never part of its name; a person's name never leaves the user's own data.
 - What a label or a dragged leaf says is what happens. The example on the first page uses the app's own swipe.
 
 ## What this is

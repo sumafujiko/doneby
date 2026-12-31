@@ -3,6 +3,7 @@
 // and group consecutive activities on the current day.
 import { startsNow } from '../../core/today'
 import { sayPassed } from '../now/passed'
+import { insideText } from '../details/details'
 import type { CardTpl, Day, Item, Size } from '../../core/types'
 import { DEF, EXTRAS } from '../../core/content'
 import {
@@ -171,7 +172,11 @@ function planCardHTML(p: SavedPlan, gMin: number, rMin: number) {
 function groupCardHTML(g: TreeGroup, gMin: number, rMin: number) {
   const mins = templateMinutes(g.items, gMin, rMin)
   const isEmpty = g.items.length === 0
-  const preview = isEmpty ? tx('Empty group. Edit it to add tasks.') : g.items.map(tplName).join(' · ')
+  const preview = isEmpty
+    ? tx('Empty group. Edit it to add tasks.')
+    : g.bundle
+      ? esc(insideText(g.items[0]))
+      : g.items.map(tplName).join(' · ')
   const meta = isEmpty
     ? tx('empty')
     : tx(g.items.length === 1 ? '{n} task' : '{n} tasks', { n: g.items.length }) + ' · ' + hmin(mins)
@@ -184,6 +189,7 @@ function groupCardHTML(g: TreeGroup, gMin: number, rMin: number) {
     (g.icon ? esc(g.icon) + ' ' : '') +
     esc(g.name) +
     (g.builtin ? ' <em class="pbi">' + tx('starter') + '</em>' : '') +
+    (g.bundle ? ' <em class="pbi">' + tx('bundle') + '</em>' : '') +
     '</b><span>' +
     meta +
     '</span></div><p class="pcp' +
@@ -200,13 +206,16 @@ function groupCardHTML(g: TreeGroup, gMin: number, rMin: number) {
         '</button>') +
     (g.builtin
       ? ''
-      : '<button class="' +
-        (isEmpty ? 'p ' : '') +
-        'gedit" data-gid="' +
-        esc(g.id) +
-        '">' +
-        tx('Edit') +
-        '</button><button class="gdel" data-gid="' +
+      : (g.bundle
+          ? ''
+          : '<button class="' +
+            (isEmpty ? 'p ' : '') +
+            'gedit" data-gid="' +
+            esc(g.id) +
+            '">' +
+            tx('Edit') +
+            '</button>') +
+        '<button class="gdel" data-gid="' +
         esc(g.id) +
         '" aria-label="' +
         tx('Delete {name}', { name: esc(g.name) }) +

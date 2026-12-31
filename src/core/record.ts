@@ -1,7 +1,9 @@
 // Writes the history record (events.ts) from what the app saves: every save of a day is compared with the day as it was
 // saved before, and every change of the timer with the timer before. So no button can forget to write its event.
 import { addEvent, eventsNow, sessionsFrom, type EventData, type NewEvent, type Session } from './events'
-import { moduleIdOf } from './modules'
+import { cleanLinked, thingsOf } from './details'
+import { counters, moduleIdOf } from './modules'
+import { title } from './plan'
 import { isRepCard, totalMinutes } from './reps'
 import { S } from './state'
 import type { Day, Item, Timer } from './types'
@@ -28,7 +30,27 @@ export function facts(it: Item): EventData {
   if (it.tag) d.tag = it.tag
   if (it.tag && it.tagId) d.tagId = it.tagId
   if (it.values && Object.keys(it.values).length) d.details = it.values
+  if (it.with?.length) d.with = it.with
+  if (it.place) d.place = it.place
+  const linked = cleanLinked(it.linked)
+  if (linked) d.linked = linked
   return d
+}
+/**
+ * Who, where and what else, said outright, also when it is nobody and nothing: that is how a day on which it was never
+ * asked is told apart from one without. A finished task says everything that counts with it, however it was put down.
+ */
+export function company(it: Item): EventData {
+  const linked =
+    it.status === 'done'
+      ? Object.fromEntries(
+          thingsOf(it, counters(), moduleIdOf(it), title(it)).map(x => [
+            x.m.id,
+            { n: x.n, ...(Object.keys(x.values).length ? { values: x.values } : {}) },
+          ]),
+        )
+      : it.linked || {}
+  return { with: it.with || [], place: it.place || null, linked }
 }
 const about = (date: string, type: NewEvent['type'], it: Item, data: EventData = {}): NewEvent => ({
   type,
@@ -70,6 +92,7 @@ export function dayEvents(was: Day | null, now: Day): NewEvent[] {
       out.push(
         about(date, 'planned', it, {
           planned: totalMinutes(it, restOf(it)),
+          ...company(it),
           ...(isRepCard(it) ? { sets: it.reps } : {}),
           ...(it.at ? { fixed: it.at } : {}),
         }),
@@ -78,9 +101,12 @@ export function dayEvents(was: Day | null, now: Day): NewEvent[] {
       const diff: Record<string, unknown> = {}
       for (const k of WATCH) if (!same(old[k], it[k])) diff[k] = [old[k] ?? null, it[k] ?? null]
       if (!same(old.values, it.values) || !same(old.tag, it.tag)) diff.detailsWere = old.values ?? null
+      const others = (['with', 'place', 'linked', 'counted'] as const).filter(k => !same(old[k], it[k]))
+      // names are not repeated here: a person who is deleted has to go from everywhere
+      if (others.length) diff.company = others
       if (Object.keys(diff).length)
         // the facts of the event keep their plain form; what changed is under `changes`
-        out.push(about(date, 'changed', it, { changes: diff }))
+        out.push(about(date, 'changed', it, { changes: diff, ...(others.length ? company(it) : {}) }))
       if (!same(old.at, it.at))
         out.push(about(date, 'moved', it, { from: old.at ?? null, to: it.at ?? null }))
       else if (Number(it.pushed || 0) > Number(old.pushed || 0))
@@ -92,6 +118,7 @@ export function dayEvents(was: Day | null, now: Day): NewEvent[] {
         out.push(
           about(date, 'finished', it, {
             planned: totalMinutes(it, restOf(it)),
+            ...company(it),
             ...(it.doneAt ? { doneAt: it.doneAt } : {}),
           }),
         )

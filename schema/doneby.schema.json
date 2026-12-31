@@ -349,6 +349,31 @@
           "type": ["string", "null"],
           "pattern": "^https?://"
         },
+        "with": {
+          "type": ["array", "null"],
+          "items": { "type": "string", "maxLength": 60 },
+          "maxItems": 20,
+          "description": "Who it is done with, by name. In a change: everybody who comes along now."
+        },
+        "place": {
+          "type": ["string", "null"],
+          "maxLength": 60,
+          "description": "Where it is done."
+        },
+        "counts": {
+          "type": ["object", "null"],
+          "additionalProperties": {
+            "anyOf": [
+              { "type": "number", "minimum": 0, "maximum": 1000 },
+              { "type": "null" },
+              {
+                "type": "object",
+                "properties": { "n": { "type": "number", "minimum": 0, "maximum": 1000 } }
+              }
+            ]
+          },
+          "description": "What goes with it and counts once it is done, such as a coffee: activity id to how many, or an object with n and its details. 0 or null takes it off."
+        },
         "group": {
           "type": ["string", "null"]
         },

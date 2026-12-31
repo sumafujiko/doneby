@@ -230,6 +230,9 @@ function join(a: Values, b: Values, m: Module, add = true): Values {
 
 /** What a task says about the thing, before any correction: `ownId` is the activity the task is of. */
 export function mentionIn(it: Item, m: Module, ownId?: string, name = it.t): Mention | null {
+  // put on the task as a detail of its own: what its words say about it is the same thing
+  const put = ownId !== m.id && it.linked?.[m.id]
+  if (put) return { n: Math.max(0, Number(put.n) || 0), values: put.values || {} }
   if (!m.words?.length && ownId !== m.id) return null
   const texts = [name, it.t !== name ? it.t : '', it.d, it.tag]
   if (ownId === m.id) {
@@ -285,7 +288,12 @@ export function countIn(it: Item, m: Module, ownId?: string, name?: string): Men
   if (fixed) return { n: Math.max(0, Number(fixed.n) || 0), values: fixed.values || {} }
   if (it.status === 'done' || ownId === m.id) return mentionIn(it, m, ownId, name)
   // only its ticked steps have happened
-  return mentionIn({ ...it, t: '', d: undefined, tag: undefined, values: undefined }, m, ownId, '')
+  return mentionIn(
+    { ...it, t: '', d: undefined, tag: undefined, values: undefined, linked: undefined },
+    m,
+    ownId,
+    '',
+  )
 }
 
 /**

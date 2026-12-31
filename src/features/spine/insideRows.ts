@@ -1,5 +1,6 @@
 // What is done during a task ("Podcast" during "Walk") shows inside it: a box to tick and its name, in the tree, the
 // list, the NOW card and the task's sheet. Its name opens a small sheet of its own.
+import { putInto, takeOut } from '../../core/bundle'
 import { hostOf, insideOf, tickKid } from '../../core/inside'
 import { D, editing, isViewingPast, isViewingToday, title } from '../../core/plan'
 import { S } from '../../core/state'
@@ -8,17 +9,24 @@ import type { Item } from '../../core/types'
 import { $, esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { render } from '../render'
+import { addInButton, bindDets, canAddInside, detsHTML, saidUndo } from '../details/details'
+import { dragOut } from '../details/dropInto'
 import { tx } from '../settings/lang'
 import { box, closeSheet, openDur, openSheet } from '../sheets/sheet'
-import { showUndoToast } from './rowfx'
 
 /** Ticking is for today, in Play; in Edit and on another day the box only shows how it stands. */
 const canTick = () => isViewingToday() && !S.drafting && !editing()
 
-/** One line per task inside `host`, or ''. */
-export function insideHTML(host: Item): string {
-  const kids = insideOf(host, D().items)
-  if (!kids.length) return ''
+/**
+ * What is inside `host`, or '': one line per task, then its details as small icons (features/details). In Edit it ends
+ * with a + to put more in. `things` off: the coffee has a row of its own there.
+ */
+export function insideHTML(host: Item, things = true): string {
+  const kids = insideOf(host, D().items),
+    dets = detsHTML(host, things),
+    // a sheet has a button of its own for it
+    more = things && editing() && canAddInside(host)
+  if (!kids.length && !dets) return ''
   const tick = canTick()
   return (
     '<div class="kids" role="group" aria-label="' +
@@ -55,6 +63,7 @@ export function insideHTML(host: Item): string {
         )
       })
       .join('') +
+    (dets || more ? '<div class="dets">' + dets + (more ? addInButton(host) : '') + '</div>' : '') +
     '</div>'
   )
 }
@@ -62,6 +71,7 @@ export function insideHTML(host: Item): string {
 const find = (id?: string) => D().items.find(i => i.id === id)
 
 export function bindInside(root: ParentNode, after: () => void = () => {}) {
+  bindDets(root, after)
   root.querySelectorAll<HTMLElement>('[data-kt]').forEach(b => {
     b.onclick = e => {
       e.stopPropagation()
@@ -79,6 +89,29 @@ export function bindInside(root: ParentNode, after: () => void = () => {}) {
       const k = find(b.dataset.kn)
       if (k) openInside(k)
     }
+    const k = find(b.dataset.kn),
+      host = k && hostOf(k, D().items)
+    if (!k || !host || k.status !== 'todo' || !editing() || !b.closest('#list, #plo')) return
+    dragOut(b, {
+      host: host.id,
+      label: title(k),
+      alone: true,
+      id: k.id,
+      drop: at => {
+        const to = at.into && find(at.into),
+          undo = to ? putInto(D(), k.id, to.id) : takeOut(D(), k.id, at.before)
+        if (!undo) return
+        S.rowCache.clear()
+        save()
+        render()
+        saidUndo(
+          to
+            ? tx('{what} is inside {name}', { what: title(k), name: title(to) })
+            : tx('{name} has its own time now', { name: title(k) }),
+          undo,
+        )
+      },
+    })
   })
 }
 
@@ -122,23 +155,11 @@ function openInside(k: Item) {
     closeSheet()
   })
   on('kiO', () => {
-    const was = k.parent
-    delete k.parent
-    // right after the task it was in
-    const items = D().items,
-      from = items.indexOf(k)
-    if (host) {
-      items.splice(from, 1)
-      items.splice(items.indexOf(host) + 1, 0, k)
-    }
+    const undo = takeOut(D(), k.id)
     save()
     S.pendingRender = true
     closeSheet()
-    showUndoToast(tx('{name} has its own time now', { name: title(k) }), () => {
-      k.parent = was
-      save()
-      render()
-    })
+    if (undo) saidUndo(tx('{name} has its own time now', { name: title(k) }), undo)
   })
   on('kiE', () => openDur(k))
   $('cx').onclick = closeSheet

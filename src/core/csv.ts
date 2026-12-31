@@ -3,12 +3,14 @@
 // and neutralises spreadsheet formula injection (=, +, -, @, tab, CR) on all string cells.
 import { type DayEvent, type Session, sessionsFrom } from './events'
 import { dayToLog } from './exchange'
-import { counterOf, countedOn, moduleIdOf } from './modules'
+import { peopleOf, placeOf, thingsOf } from './details'
+import { counterOf, countedOn, counters, moduleIdOf } from './modules'
+import { title } from './plan'
 import type { Picked } from './pick'
 import { S } from './state'
 import { tagInHistory, tagOf } from './tags'
 import { hm } from './time'
-import type { Day } from './types'
+import type { Day, Item } from './types'
 
 export type CsvCell = string | number | boolean | null | undefined
 
@@ -77,10 +79,38 @@ export function historyCsv(days: Day[], events: DayEvent[], now?: number, only?:
     'trust',
     'source',
     'note',
+    // new columns come last: a sheet built on the old ones keeps working
+    'with',
+    'where',
+    'along_with_it',
+    'during',
+    'company_recorded',
   ]
 
   const sessions = sessionsFrom(events, now)
   const firstEvDate = earliestEventDate(events)
+
+  const written = new Set(
+      events.flatMap(e => (e.itemId && Array.isArray(e.data?.with) ? [e.date + '|' + e.itemId] : [])),
+    ),
+    mods = counters()
+  /** who came along, where, what went with it, inside what, and whether anybody wrote that down */
+  const company = (date: string, id: string, it: Item | undefined, s?: Session): CsvCell[] => {
+    const x = { with: it?.with ?? s?.with, place: it?.place ?? s?.place ?? undefined },
+      host = it?.parent && dayByDate.get(date)?.items.find(i => i.id === it.parent),
+      things = it
+        ? thingsOf(it, mods, moduleIdOf(it), title(it)).map(t => [t.m.name, t.n] as const)
+        : Object.entries(s?.linked || {}).map(([k, v]) => [counterOf(k)?.name || k, v.n] as const)
+    return [
+      peopleOf(S.set.tags, x)
+        .map(r => r.t)
+        .join(', '),
+      placeOf(S.set.tags, x)?.t || '',
+      things.map(([n, c]) => (c > 1 ? c + ' x ' : '') + n).join(', '),
+      host ? title(host) : '',
+      written.has(date + '|' + id) ? 'yes' : 'no',
+    ]
+  }
 
   // Group event sessions by date|itemId so we know which items have real measured stretches
   const sessionsByDayItem = new Map<string, Session[]>()
@@ -127,6 +157,7 @@ export function historyCsv(days: Day[], events: DayEvent[], now?: number, only?:
         s.trust,
         'events',
         note,
+        ...company(date, s.itemId, it, s),
       ])
     }
 
@@ -166,6 +197,7 @@ export function historyCsv(days: Day[], events: DayEvent[], now?: number, only?:
           trust,
           source,
           noteParts.join(' · '),
+          ...company(date, rawItem?.id || '', rawItem),
         ])
       }
     }

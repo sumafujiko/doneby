@@ -46,6 +46,8 @@ FREE TIME
 | `0/50 cards` | `count`, `goal`, `unit` |
 | `rest 5 min`, `break 10 min before` | `rest`, `breakBefore` |
 | `book: Example Book` | `values` |
+| `with Sam, Kim`, `place: Old Park` | `with`, `place`: who comes along and where. They never become a part of the name |
+| `coffee`, `2 x coffee`, `coffee: Latte, at Old Mill` | `counts`: it goes with the task and counts once that is done |
 | `steps: a, b`, `note: …`, `tag: …` | `checks`, `description`, `tag` |
 | `main thing`, `important`, `optional` | `priority`: `anchor`, `keystone`, `routine`. Nothing said: `steady`, a must-do |
 | `(guess)` | `guessed`. A guessed importance keeps a `?` until it is tapped |
@@ -73,6 +75,7 @@ Removed: Laundry
 | `doneby change` | `"change": true` in the plan |
 | `New:`, `Changed:`, `Removed:` | `change` on the task: `new`, `changed`, `removed` |
 | `after Walk`, `before Cooking`, `first`, `last` | `after`, `before`: a task's name, or `*` for all of them |
+| `no coffee`, `with nobody` | `counts` with 0, or an empty `with` |
 | `no fixed time`, `on its own` | `start` and `around`, or `during`, as `null` |
 
 After a changed task comes only what is different. Steps are added to the ones it has. A line without a word changes the
@@ -161,6 +164,9 @@ understood as after midnight by itself.
 | `description` | A short note. |
 | `values` | Details, e.g. `{ "book": "Example Book" }`: text, number or list of text. |
 | `checks` | Steps: `["wash", "hang"]`, or `{ "text": "wash", "done": true }`. Not together with `reps`. |
+| `with` | Who it is done with: a list of names. In a change it names everybody who comes along now; `null` or an empty list means alone. |
+| `place` | Where it is done. |
+| `counts` | What goes with it and counts, once, when the task is done: activity id to how many, `{ "coffee": 1 }`, or with details, `{ "coffee": { "n": 1, "drink": "Latte", "where": "Old Mill" } }`. 0 or `null` takes it off. |
 | `tag`, `link` | A short label and its web address (`https://…`). |
 | `group`, `groupId` | Tasks next to each other with the same group are drawn together. |
 | `priority` | Its colour, and whether it counts: `anchor` (gold, the main thing today), `keystone` (purple, important), `steady` (blue, a must-do, the default) or `routine` (grey, free or optional). The big done-by is when the last task that isn't `routine` ends. |
@@ -370,7 +376,7 @@ MUST-DOS · done by 18:00
 ✓ Breakfast · finished 09:40
 - Desk work · until about 14:00
 - Reading · 2 x 25 min · main thing · book: Example Book
-- Walk · open
+- Walk · open · with Sam · place: Old Park · coffee
 - Podcast · during Walk
 - Dentist · at 16:00 · 45 min (guess) · important (guess)
 - Food shopping · open · steps: milk, rice, onions
@@ -392,6 +398,7 @@ Rules for the card
   "around 19:00" when I said roughly when;
   "until about 14:00" when I said how long it goes on.
 - "during Walk" for something I do at the same time as another task on the card. It is a line of its own.
+- Who comes along, where it is, and a coffee or another drink are details of the task, never a part of its name and never a task of their own: "I'll walk, get a coffee, with Sam" is one line, "Walk · open · with Sam · coffee". Several people: "with Sam, Kim". A place: "place: Old Park". Two coffees: "2 x coffee"; what kind and where: "coffee: Latte, at Old Mill". Leave out what I didn't say. If getting the coffee is all I do, it is a task called Coffee.
 - How much it matters comes next, in one of these words. doneby gives each its colour:
   "main thing" (gold): what I call the main or the big thing today. One task, two at most.
   "important" (purple): it really should happen today.
@@ -412,7 +419,7 @@ Changed: Dentist · at 17:00
 Removed: Laundry
 ```
 - Start each line with "New:", "Changed:" or "Removed:". Call the task exactly what my card calls it.
-- After a changed task, write only what is different, in the same words as on a plan card. "no fixed time" takes its time away.
+- After a changed task, write only what is different, in the same words as on a plan card. "no fixed time" takes its time away, "no coffee" takes the coffee off. "with Kim" names everyone who comes along now, "with nobody" means I go alone.
 - Say where a task goes with "after Walk", "before Cooking", "first" or "last", if it matters.
 - What I've finished meanwhile is "✓ Walk · finished 14:10".
 - A big change, when most of the day is different: a whole new plan card. Keep my names, and what is finished with its ticks and times.

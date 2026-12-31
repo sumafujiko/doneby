@@ -14,6 +14,7 @@ import { erase, putBack, wouldErase, type Erased } from '../../core/erase'
 import { eventsNow, eventsReady } from '../../core/events'
 import { allDays, partFile } from '../../core/exchange'
 import { findModule } from '../../core/modules'
+import { PLACE, WHO } from '../../core/details'
 import { pickPart, type Part } from '../../core/pick'
 import { DATE, LIVE_DATE } from '../../core/plan'
 import { S } from '../../core/state'
@@ -486,9 +487,13 @@ function activitiesHTML() {
   )
 }
 const keyName = (key: string) =>
-  key.startsWith('t:')
-    ? acts.find(a => a.name.toLowerCase() === key.slice(2))?.name || key.slice(2)
-    : findModule(key)?.name || key
+  key === WHO
+    ? tx('People')
+    : key === PLACE
+      ? tx('Places')
+      : key.startsWith('t:')
+        ? acts.find(a => a.name.toLowerCase() === key.slice(2))?.name || key.slice(2)
+        : findModule(key)?.name || key
 function tagsHTML() {
   if (!tags.length) return emptyHTML('tag', tx('No tags yet'))
   return [...new Set(tags.map(t => t.key))]

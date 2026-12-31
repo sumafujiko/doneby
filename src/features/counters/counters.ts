@@ -324,7 +324,7 @@ export function bindCounted(root: HTMLElement, it: Item, back: () => void) {
     }
   })
 }
-function openCountedIn(it: Item, m: Module, back: () => void) {
+export function openCountedIn(it: Item, m: Module, back: () => void) {
   const own = moduleIdOf(it),
     fixed = !!it.counted?.[m.id],
     now = (fixed ? countIn(it, m, own, title(it)) : mentionIn(it, m, own, title(it))) || { n: 0, values: {} }

@@ -3,6 +3,7 @@
 // `corrected` event (only the person can delete, in My data: rewriteEvents), and every total is worked out from the list (sessionsFrom), never stored as the only copy.
 // Only type imports, so `node --test` can run this file as it is.
 import type { Value } from './format'
+import type { Linked, NameRef } from './types'
 
 export type EventType =
   | 'planned'
@@ -52,6 +53,13 @@ export interface EventData {
   /** put back after a deletion, UTC ms (core/deleted.ts) */
   since?: number
   details?: Record<string, Value>
+  /**
+   * Who was there, where, and what went with it (core/details.ts). `with` is always there on `planned` and `finished`,
+   * empty for nobody: a task whose events don't have it is from before this was written down.
+   */
+  with?: NameRef[]
+  place?: NameRef | null
+  linked?: Linked
   trust?: Trust
   /** corrected: the real minutes, or the real start and end (UTC ms) */
   minutes?: number
@@ -78,6 +86,9 @@ export interface Session {
   activity?: string
   name?: string
   details?: Record<string, Value>
+  with?: NameRef[]
+  place?: NameRef | null
+  linked?: Linked
   tag?: string
   tagId?: string
   kind?: string
@@ -327,6 +338,9 @@ export function sessionsFrom(events: DayEvent[], now?: number): Session[] {
     for (const k of ['kind', 'block', 'parent', 'tag', 'tagId'] as const)
       if (k in d) info[k] = (d[k] as string) || undefined
     if ('details' in d) info.details = d.details
+    if ('with' in d) info.with = d.with
+    if ('place' in d) info.place = d.place
+    if ('linked' in d) info.linked = d.linked
     const mine = (open as { task: Task } | null)?.task === t
     if (e.type === 'started' || e.type === 'resumed') {
       // something else was still going: when it really stopped isn't known

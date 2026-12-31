@@ -5,7 +5,7 @@
 import { topLevel } from '../../core/inside'
 import type { CardTpl, Item, Side } from '../../core/types'
 import { deriveRecent, filterActivities, groupActivities, templateId } from '../../core/library'
-import { D, isPlay, mkFrom, viewDate } from '../../core/plan'
+import { D, isPlay, mkAll, viewDate } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
 import { S } from '../../core/state'
 import { isUsual, withUsual } from '../../core/usual'
@@ -203,7 +203,7 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl, at?: str
   const resized = draft.w !== 'minor' || !!draft.grid
   const sized = ownSize(resized ? Object.assign({}, tpl, { w: draft.w }) : tpl)
   const used = new Set(d.items.filter(i => i.id !== draftId).map(i => i.id))
-  const next = mkFrom(withUsual(sized), used)
+  const [next, ...kids] = mkAll(withUsual(sized), used)
   next.id = draft.id
   if (draft.side) next.side = draft.side
   if (resized && draft.grid) next.grid = draft.grid
@@ -212,7 +212,8 @@ export function replaceDraftWithTemplate(draftId: string, tpl: CardTpl, at?: str
   if (at) next.at = atDate(at, viewDate())
   else if (typeof draft.at === 'number') next.at = draft.at
   delete next.draft
-  d.items[idx] = next
+  for (const k of kids) k.parent = next.id
+  d.items.splice(idx, 1, next, ...kids)
   closeBubble(false, false)
   rememberRecentActivity(tpl)
   save()

@@ -145,7 +145,7 @@ test('one line at a time', () => {
   is('- Anki · 12/50 cards · 20 min', { goal: 50, count: 12, unit: 'cards', minutes: 20, type: 'counter' })
   is('- Reading · 1 of 2 done · 25 min', { reps: 2, setsDone: 1, minutes: 25 })
   is('- Cooking · open (usually 50 min)', { kind: 'open', minutes: 50, module: 'cooking' })
-  is('- Rock & roll, with Sam', { name: 'Rock & roll, with Sam' })
+  is('- Rock & roll, with Sam', { name: 'Rock & roll', with: ['Sam'] })
   is('- Buy: milk, eggs', { name: 'Buy: milk, eggs' })
   is('- 🦷 Dentist · 1.5 hours', { icon: '🦷', minutes: 90 })
   is('- Shopping · steps: milk, eggs', { checks: [{ text: 'milk' }, { text: 'eggs' }] })

@@ -1,0 +1,335 @@
+/* What belongs to a task: a coffee, someone, a place, as small square icons; the picker that puts them in; and what is
+   said and shown while something is dragged into a task or out of it. The frame around it is in spine/inside.css. */
+@layer look {
+  .dets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .det,
+  .kids .addIn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 26px;
+    min-width: 26px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      500 12px/1 'Space Grotesk',
+      sans-serif;
+  }
+  .det > svg,
+  .detBig > svg,
+  .inChips svg,
+  .inAsk svg {
+    width: 11px;
+    height: 11px;
+    flex: none;
+  }
+  .detBig > svg {
+    width: 18px;
+    height: 18px;
+    vertical-align: -2px;
+  }
+  .det-who > svg {
+    color: var(--acc-ink);
+  }
+  .det-place > svg {
+    color: var(--energy);
+  }
+  .det > i {
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  .det > b {
+    font-weight: 500;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* on the plan itself the icon is enough; the words are one tap away */
+  :is(#list, #plo) .det > b {
+    display: none;
+  }
+  .kids .addIn {
+    border-style: dashed;
+    color: var(--mut);
+    font:
+      700 11px/1 'Space Mono',
+      monospace;
+  }
+  #list > .row > .subs > .kids > .dets {
+    order: 1;
+  }
+  #list .kids .det,
+  #list .kids .addIn {
+    touch-action: pan-y;
+  }
+  .det:hover,
+  .det:focus-visible,
+  .addIn:hover,
+  .addIn:focus-visible {
+    border-color: var(--acc);
+  }
+  :is(.det, .kidN).lifted {
+    opacity: 0.35;
+  }
+  #list > .row.done .det {
+    border-color: color-mix(in srgb, var(--confirm) 34%, var(--line));
+  }
+  @media (pointer: coarse) {
+    #plo .det,
+    #plo .kids .addIn,
+    .nowc .det,
+    #sheet .det {
+      min-height: 36px;
+      min-width: 36px;
+    }
+    #sheet .det {
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 15px;
+    }
+  }
+  .kids .addIn > i,
+  .leafIn > i {
+    font-style: normal;
+  }
+  @container (max-width: 240px) {
+    #list .kids .addIn > span {
+      display: none;
+    }
+  }
+  /* the mouse gets it with the other things to add, under the leaf; a finger opens the leaf */
+  .leafIn {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #list > .row > .subs > .kids > .kid > .kidN {
+      min-height: 26px;
+    }
+    body:not(.zoomDay, .zoomHour) #list > .row > .lfoot > .leafIn {
+      position: absolute;
+      top: 4px;
+      left: calc(50% + 56px);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 22px;
+      min-height: 0;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--mut);
+      font:
+        700 11px/1 'Space Mono',
+        monospace;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+    /* beside "+ next task", which keeps to the trunk when the set buttons share the row */
+    body:not(.zoomDay, .zoomHour) #list > .row > .lfoot:has(.rctl) > .leafIn {
+      left: 124px;
+    }
+    body:not(.zoomDay, .zoomHour) #list > .row.L > .lfoot:has(.rctl) > .leafIn {
+      left: auto;
+      right: 124px;
+    }
+    body:not(.zoomDay, .zoomHour) #list > .row:is(:hover, :focus-within) > .lfoot > .leafIn {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+  .addInBig {
+    display: grid;
+    gap: 3px;
+    width: 100%;
+    min-height: 48px;
+    margin: 8px 0 4px;
+    padding: 8px 12px;
+    border: 1px dashed var(--line);
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    font:
+      700 14px/1.2 'Space Mono',
+      monospace;
+  }
+  .addInBig small {
+    color: var(--mut);
+    font:
+      13px/1.3 'Space Grotesk',
+      sans-serif;
+  }
+
+  /* ---- the picker ---- */
+  .inF {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    margin: 10px 0;
+  }
+  .inF input {
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 16px;
+  }
+  .inF button {
+    min-height: 48px;
+    padding: 0 18px;
+  }
+  .inChips button,
+  .inAsk button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .inAsk {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--acc);
+    background: var(--sf);
+  }
+  .inAsk p {
+    margin: 0 0 8px;
+    font-weight: 700;
+  }
+  .bunTiles .bun {
+    border: 1px solid var(--line);
+    min-height: 52px;
+    padding: 8px 10px;
+    text-align: left;
+  }
+
+  /* ---- while dragging ---- */
+  .dropSay {
+    position: fixed;
+    z-index: 70;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100vw - 16px);
+    padding: 6px 10px;
+    border: 1px dashed var(--mut);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      700 12px/1.2 'Space Mono',
+      monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+  .dropSay[hidden] {
+    display: none;
+  }
+  .dropSay > i {
+    font-style: normal;
+  }
+  .dropSay.in {
+    border: 1px solid var(--energy);
+    background: var(--energy);
+    color: var(--bg);
+  }
+  .dragChip {
+    position: fixed;
+    z-index: 71;
+    transform: translate(-50%, -50%);
+    padding: 7px 12px;
+    border: 2px solid var(--energy);
+    background: var(--bg);
+    color: var(--ink);
+    font-weight: 700;
+    pointer-events: none;
+  }
+  .dropLine {
+    position: fixed;
+    z-index: 69;
+    height: 2px;
+    background: var(--energy);
+    pointer-events: none;
+  }
+  .dropLine[hidden] {
+    display: none;
+  }
+  /* it goes inside: the place between two tasks closes */
+  #list > .slot.off,
+  #plo > .lsSlot.off {
+    visibility: hidden;
+  }
+  #plo > li.lsDropIn {
+    outline: 2px solid var(--energy);
+    outline-offset: -2px;
+    background: color-mix(in srgb, var(--energy) 12%, var(--sf));
+  }
+
+  /* ---- Stats: look something up ---- */
+  .lkForm {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .lkForm label {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    color: var(--mut);
+    font:
+      12px/1.2 'Space Mono',
+      monospace;
+  }
+  .lkForm :is(select, input) {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      16px/1 'Space Grotesk',
+      sans-serif;
+  }
+  .lkOut h3 {
+    margin: 14px 0 8px;
+    font-size: 16px;
+  }
+  .lkDays summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--mut);
+  }
+  .lkDays ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lkDays li {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+  .lkDays em {
+    font-style: normal;
+  }
+}

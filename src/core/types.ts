@@ -99,9 +99,22 @@ export interface Item {
   prioGuess?: boolean
   /** what it counts as, put right by hand: activity id → how many, with details (core/counters.ts) */
   counted?: Record<string, { n: number; values?: Record<string, Value> }>
+  /** who it is done with, each with a lasting id (core/details.ts); how a name reads now is in Settings.tags */
+  with?: NameRef[]
+  /** where it is done */
+  place?: NameRef
+  /** things that go with it and count once it is done, such as a coffee: activity id → how many (core/counters.ts) */
+  linked?: Linked
   /** added again after something here was deleted, UTC ms (core/deleted.ts) */
   since?: number
 }
+
+/** A person or a place: its lasting id, and its name when it was written down. */
+export interface NameRef {
+  id: string
+  t: string
+}
+export type Linked = Record<string, { n: number; values?: Record<string, Value> }>
 
 export interface Cup {
   t: number
@@ -211,6 +224,10 @@ export interface CardTpl {
   untilHm?: string
   /** a bundle: what is done during it (Item.parent once it is on a day). One level deep */
   inside?: CardTpl[]
+  /** only in a bundle that was saved on purpose: see Item.with, Item.place and Item.linked */
+  with?: NameRef[]
+  place?: NameRef
+  linked?: Linked
 }
 
 export interface Cafe {
@@ -230,7 +247,7 @@ export interface TagEntry {
 
 export interface Settings {
   reps: number
-  /** saved tag labels per activity (tagKey), newest first */
+  /** saved tag labels per activity (tagKey), newest first; people and places under '@who' and '@place' */
   tags?: Record<string, (string | TagEntry)[]>
   /** older switch for free time on the tree; freeView wins when set */
   freeOff?: boolean

@@ -37,6 +37,7 @@ import { setScreen } from '../screens/screens'
 import { curLang, t, tx } from '../settings/lang'
 import { buttonSays, tile, tileInfo, toggleTile } from '../sheets/tile'
 import { infoIcon } from '../infoTip'
+import { bindLookup, lookupHTML, lookupRange } from './lookup'
 import { paintLooks, plateHTML } from '../themes/plate'
 import { moduleRarityFor } from '../xp/xp'
 import { emptyHTML } from '../../fx/empty'
@@ -249,6 +250,7 @@ function bindRangeChips() {
     b =>
       (b.onclick = () => {
         range = +b.dataset.n!
+        lookupRange()
         draw()
         q<HTMLElement>('#stR button[aria-pressed=true]', el!)?.focus()
       }),
@@ -301,11 +303,16 @@ function drawOverview(ctx: StatsCtx) {
           '</div>'
         : emptyHTML('chart', tx('No charts chosen'))) +
     '</div>' +
+    lookupHTML([...ctx.map.values()], ctx.allEvs, {
+      from: ctx.dates[0] || DATE,
+      to: ctx.dates.at(-1) || DATE,
+    }) +
     (ctx.numTotals.length ? countsSection(ctx) : '') +
     (hasExtras ? quietExtrasSection(ctx) : '') +
     '</div></div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
 
   bindRangeChips()
+  bindLookup(el!, draw)
   paintLooks(el!)
   const pickBtn = el!.querySelector<HTMLButtonElement>('#stPickBtn')!
   pickBtn.onclick = () => {
@@ -517,9 +524,7 @@ function countsSection(ctx: StatsCtx): string {
           '</span><b>' +
           nt.total +
           '</b><small>' +
-          nt.entries +
-          ' ' +
-          (nt.entries === 1 ? 'entry' : 'entries') +
+          esc(tx(nt.entries === 1 ? '{n} time' : '{n} times', { n: nt.entries })) +
           '</small></div>',
       )
       .join('') +

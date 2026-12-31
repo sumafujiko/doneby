@@ -23,6 +23,7 @@ import {
   type PlanBlock,
   type PlanItem,
 } from './format.ts'
+import { readDetail, splitName, type Known, type Said } from './said.ts'
 import { CHANGE_HEAD, changeHeading, changePiece, changeWord } from './changeCard.ts'
 import { guessRole } from './kind.ts'
 import type { DayPart } from './types.ts'
@@ -37,6 +38,8 @@ export interface CardOpts {
   today?: string
   /** is this the name of one of the user's activities? Then its own length and kind count. */
   known?: (name: string) => boolean
+  /** the people, places and things the app knows, for "with Sam" and "coffee" */
+  words?: Known
 }
 export interface Card {
   plan: Plan
@@ -114,6 +117,31 @@ interface Piece {
   set: Partial<PlanItem>
   /** which field it was, so "(guess)" can name it */
   field?: string
+  /** something done meanwhile: a task of its own, inside this one */
+  inside?: string[]
+}
+/** What a task has going on inside it, said on its own line. It becomes a line of its own (readCard). */
+const meanwhile = new WeakMap<PlanItem, string[]>()
+const fromSaid = (d: Said): Piece => ({
+  set: {
+    ...(d.with ? { with: d.with } : {}),
+    ...(d.place ? { place: d.place } : {}),
+    ...(d.things
+      ? {
+          counts: Object.fromEntries(
+            Object.entries(d.things).map(([id, x]) => [id, x.values ? { ...x.values, n: x.n } : x.n]),
+          ),
+        }
+      : {}),
+  },
+  field: d.with ? 'with' : d.place ? 'place' : d.things ? 'counts' : 'inside',
+  ...(d.inside ? { inside: d.inside } : {}),
+})
+/** "without coffee", "no coffee": it was planned with one. */
+const without = (s: string, k?: Known): Piece | null => {
+  const m = /^(?:no|without|ohne|kein(?:en?)?)\s+(?:an?\s+)?(.+)$/i.exec(s),
+    x = m && k?.thing?.(m[1])
+  return x ? { set: { counts: { [x.id]: 0 } }, field: 'counts' } : null
 }
 const KEYS: Record<string, string> = {
   buch: 'book',
@@ -395,8 +423,10 @@ const ACTIVITIES: [string, RegExp][] = [
 export const activityFor = (name: string) => ACTIVITIES.find(([, re]) => re.test(name.trim()))?.[0]
 
 const merge = (it: PlanItem, p: Partial<PlanItem>) => {
-  const { values, checks, ...rest } = p
+  const { values, checks, with: who, counts, ...rest } = p
   Object.assign(it, rest)
+  if (who) it.with = [...new Set([...(it.with || []), ...who])]
+  if (counts) it.counts = { ...it.counts, ...counts }
   if (values) it.values = { ...it.values, ...values }
   if (checks) it.checks = [...(it.checks || []), ...checks]
 }
@@ -420,6 +450,7 @@ function task(
   known?: CardOpts['known'],
   bare = false,
   cardNotes?: Note[],
+  words?: Known,
 ): PlanItem {
   const it: PlanItem = {},
     guessed: string[] = [],
@@ -428,6 +459,12 @@ function task(
     zeroLens: string[] = []
   if (status && status !== 'todo') it.status = status
   const done = status === 'done'
+  /** who, where and a coffee first: "with: Sam" is no detail called "with" */
+  const read1 = (s: string): Piece | null => {
+    const d = readDetail(s, words)
+    return d ? fromSaid(d) : without(s, words) || piece(s, done)
+  }
+  const inside: string[] = []
   const icon = EMOJI.exec(line)
   if (icon) {
     it.icon = icon[1]
@@ -476,7 +513,7 @@ function task(
       continue
     }
     const c = /^(.+?)\s*[,;、，:]\s*([^,;、，:]+(?::\d{2})?(?:\s*[ap]m)?)$/i.exec(name)
-    if (c && piece(c[2], done)?.field && !/^\d+$/.test(c[1])) {
+    if (c && read1(c[2])?.field && !/^\d+$/.test(c[1])) {
       name = c[1]
       rest.unshift(c[2])
       continue
@@ -502,6 +539,15 @@ function task(
     }
     if (!hit) break
   }
+  // "Dinner with Sam" is Dinner. On a change card the name only says which task is meant
+  if (!bare) {
+    const { name: short, ...said } = splitName(name, words)
+    if (short !== name && short) {
+      name = short
+      merge(it, fromSaid(said).set)
+      inside.push(...(said.inside || []))
+    }
+  }
   it.name = name
     .replace(/^["“„«「『](.*)["”“»」』]$/, '$1')
     .replace(/[\s:,;-]+$/, '')
@@ -522,9 +568,10 @@ function task(
       continue
     }
     const read = (x: string): boolean => {
-      const p = piece(x, done)
+      const p = read1(x)
       if (!p) return false
       merge(it, p.set)
+      if (p.inside) inside.push(...p.inside)
       if (guess && p.field) guessed.push(p.field)
       const about = p.set.values ? Object.keys(p.set.values)[0] : p.set.tag ? 'tag' : ''
       if (unsure) guessed.push(about ? UNSURE + ':' + about : UNSURE)
@@ -533,14 +580,21 @@ function task(
     if (read(s)) continue
     // "45 min (max)", "open (usually 25 min)", "25 min, book: Example"
     const paren = /^(.+?)\s*\(([^()]+)\)$/.exec(s)
-    if (paren && piece(paren[1], done)) {
+    if (paren && read1(paren[1])) {
       read(paren[1])
       if (!read(paren[2])) odd.push(paren[2])
       continue
     }
     const list = s.split(/\s*[,;、，]\s*/)
-    if (list.length > 1 && piece(list[0], done)) {
+    if (list.length > 1 && read1(list[0])) {
       for (const x of list) if (!read(x)) odd.push(x)
+      continue
+    }
+    // "coffee with Sam"
+    const both = /^(.+?)\s+((?:with|mit)\s+.+)$/i.exec(s)
+    if (both && read1(both[1]) && read1(both[2])) {
+      read(both[1])
+      read(both[2])
       continue
     }
     const badClock = /^(?:(?:at|from|@)\s*)?([-–—−]\d{1,2}[:.]\d{2}|\d{1,2}[:.]\d{2})$/i.exec(s)
@@ -589,6 +643,7 @@ function task(
     guessed.push(UNREAD)
   }
   if (!bare) settleNew(it, known)
+  if (inside.length) meanwhile.set(it, [...new Set(inside)])
   if (guessed.length) it.guessed = [...new Set(guessed)]
   return it
 }
@@ -884,7 +939,7 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
       last = { pad, it }
       continue
     }
-    const it = task(s, status, o.known, false, cardNotes)
+    const it = task(s, status, o.known, false, cardNotes, o.words)
     if (!it.name) continue
     if (parts.length > 1 || status || it.minutes || it.start) known++
     if (block) it.block = block.name
@@ -900,6 +955,26 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     if (m && plan.items.some(o => o !== it && o.name?.toLowerCase() === m[2].toLowerCase()))
       Object.assign(it, { name: m[1], during: m[2] })
   }
+  // "Walk · with a podcast": the podcast is a line of its own
+  plan.items = plan.items.flatMap(it => {
+    const has = (n: string) =>
+      plan.items.some(
+        o => o.name?.toLowerCase() === n.toLowerCase() && o.during?.toLowerCase() === it.name?.toLowerCase(),
+      )
+    return [
+      it,
+      ...(meanwhile.get(it) || [])
+        .filter(n => !has(n))
+        .map((n): PlanItem => ({
+          name: n,
+          module: /music|musik|音楽|playlist|プレイリスト/i.test(n) ? 'music' : 'podcast',
+          during: it.name,
+          ...(plan.change ? { change: 'new' as const } : {}),
+          ...(it.status ? { status: it.status } : {}),
+          ...(it.block ? { block: it.block } : {}),
+        })),
+    ]
+  })
   // a shopping list or single unbulleted line is not a plan: something has to look like one
   if (!headed && !known) return null
   if (!headed && !structured && plan.items.length < 2) return null
@@ -923,18 +998,20 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
       [name = '', ...rest] = split(s),
       kept = rest.filter(p => {
         const set =
-          piece(p, status === 'done') && !/any ?time|no (?:fixed|set) time/i.test(p) ? null : changePiece(p)
+          readDetail(p, o.words) ||
+          (piece(p, status === 'done') && !/any ?time|no (?:fixed|set) time/i.test(p))
+            ? null
+            : changePiece(p)
         if (set) Object.assign(more, set)
         return !set
       })
-    return {
-      ...task([name, ...kept].join(' · '), status, o.known, true),
-      ...more,
-      ...(op ? { change: op } : {}),
-    }
+    const read = task([name, ...kept].join(' · '), status, o.known, op !== 'new', undefined, o.words),
+      it: PlanItem = { ...read, ...more, ...(op ? { change: op } : {}) }
+    if (meanwhile.has(read)) meanwhile.set(it, meanwhile.get(read)!)
+    return it
   }
   function flag(s: string): PlanItem {
-    const it = task(s, undefined, o.known, false, cardNotes)
+    const it = task(s, undefined, o.known, false, cardNotes, o.words)
     it.guessed = [...new Set([...(it.guessed || []), UNREAD])]
     if (block) it.block = block.name
     return it
@@ -996,6 +1073,23 @@ export const plain = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
+/** "coffee", "2 x coffee", "coffee: Latte, at Nero, 3.5 €" */
+function thing(name: string, x: number | ({ n?: number } & Record<string, unknown>)): string {
+  const o: Record<string, unknown> = typeof x === 'number' ? { n: x } : x,
+    { n = 1, drink, where, spend, ...rest } = o,
+    more = [
+      drink,
+      where && 'at ' + where,
+      spend && spend + ' €',
+      ...Object.entries(rest).map(([k, v]) => k + ': ' + [v].flat().join('/')),
+    ].filter(Boolean)
+  return (
+    (n === 1 ? '' : n + ' x ') +
+    plain(name).toLowerCase() +
+    (more.length ? ': ' + plain(more.join(', ')) : '')
+  )
+}
+
 /** A plan as a card: what the app hands to an AI, and what an AI hands back. */
 export function writeCard(p: Plan, names: (module: string) => string | undefined = () => undefined): string {
   const out = ['doneby plan' + (p.date ? ' · ' + p.date : '')]
@@ -1039,6 +1133,9 @@ export function writeCard(p: Plan, names: (module: string) => string | undefined
     if (it.breakBefore != null) bits.push('break ' + it.breakBefore + ' min before')
     for (const [k, v] of Object.entries(it.values || {}))
       if (v != null) bits.push(k + ': ' + plain(Array.isArray(v) ? v.join(', ') : String(v)))
+    if (it.with?.length) bits.push('with ' + it.with.map(plain).join(', '))
+    if (it.place) bits.push('place: ' + plain(it.place))
+    for (const [id, x] of Object.entries(it.counts || {})) if (x) bits.push(thing(names(id) || id, x))
     if (it.tag) bits.push('tag: ' + plain(it.tag))
     if (it.description) bits.push('note: ' + plain(it.description))
     out.push((done ? '✓ ' : it.status === 'dropped' ? '✗ ' : '- ') + bits.join(' · '))
