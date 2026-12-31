@@ -1,6 +1,7 @@
 // A plan that comes onto today starts now: nothing that isn't finished stays at a time that has gone by, and what no
 // longer fits before bed is named. Pure: works on the day it is given.
 import { isRepCard } from './reps'
+import { isOpenCounter } from './taskType'
 import { atDate, today } from './time'
 import type { Day, Item } from './types'
 
@@ -103,10 +104,10 @@ export function wakeDay(day: Day, at: number, o: AheadOpts): { passed: Passed[];
   }
 }
 
-/** The tasks that end after bedtime, in the order they run. `ends`: when each one ends. */
+/** The tasks that end after bedtime, in the order they run (a counter goes on all day, it never has to fit). `ends`: when each one ends. */
 export const pastBed = (items: Item[], ends: Record<string, number>, bed: number | undefined): Item[] =>
   bed
     ? items
-        .filter(i => i.status === 'todo' && !i.draft && ends[i.id] > bed + GRACE)
+        .filter(i => i.status === 'todo' && !i.draft && !isOpenCounter(i) && ends[i.id] > bed + GRACE)
         .sort((a, b) => ends[a.id] - ends[b.id])
     : []

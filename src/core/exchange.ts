@@ -2,6 +2,7 @@
 // it there (and taking it back), and the files the app exports. The conversions are in apply.ts and backup.ts.
 import { comeAhead, hasCome, pastBed, type Passed } from './ahead'
 import { topLevel } from './inside'
+import { isOpenCounter } from './taskType'
 import { applyPlan, dayToPlan, unknownModule, type Change } from './apply'
 import { dayKey, readJSON, readKey, removeKey, writeJSON, writeKey } from './backend'
 import {
@@ -188,9 +189,10 @@ export function outlook(day: Day, date: string, now = Date.now()) {
   // the must-dos decide when the day is done; free time doesn't. The same calculation as the big number
   const items = order.map(id => day.items.find(i => i.id === id)!),
     minOf = (i: Item) => lens[i.id] ?? open.find(o => o.id === i.id)!.min
+  const count = items.filter(i => !isOpenCounter(i))
   const { tasks: done } = doneByOf(
-    mustOf(items, day.blocks),
-    items,
+    mustOf(count, day.blocks),
+    count,
     day.blocks,
     i => ({ start: map[i.id], end: map[i.id] + minOf(i) * 60000 }),
     end,

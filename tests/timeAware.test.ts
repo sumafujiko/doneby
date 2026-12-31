@@ -80,3 +80,10 @@ test('the text for the AI says the time, and to plan from there', () => {
   const plan = { items: [{ name: 'Walk' }] }
   assert.match(R.changePrompt({ now: '15:20', bed: '23:30', modules: [], plan }), /Plan from now on/)
 })
+
+test('a counter never pushes done-by in the preview, as in the day itself', () => {
+  const walk = { id: 'w', k: 'c', t: 'Walk', m: 30, w: 'mid', ic: '', d: '', status: 'todo' },
+    water = { ...walk, id: 'c', t: 'Water', goal: 8 },
+    day = { ...S.day!, items: [walk, water] } as never
+  assert.equal(hm(X.outlook(day, D).done), '15:30')
+})

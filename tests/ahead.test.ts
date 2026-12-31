@@ -100,3 +100,12 @@ test('waking up on a day that is under way only writes the time down', () => {
   undo(d)
   assert.equal(d.wokeAt, undefined)
 })
+
+test('a counter never has to fit before bed', () => {
+  const water = it('water', { type: 'counter', goal: 8 }),
+    ends = { water: t('23:50'), a: t('23:50') }
+  assert.deepEqual(
+    pastBed([water, it('a')], ends, t('23:30')).map(i => i.id),
+    ['a'],
+  )
+})
