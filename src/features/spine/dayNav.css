@@ -113,7 +113,7 @@
   }
   .dayNavBanner .dnBtn {
     font:
-      700 11px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     letter-spacing: 0.6px;
     color: var(--ink);
@@ -143,7 +143,7 @@
     border: 1px solid var(--line);
     background: var(--sf);
     color: var(--mut);
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 1px;
     text-transform: uppercase;
     white-space: nowrap;
@@ -164,7 +164,7 @@
   .dayNavBanner .dnMeta {
     color: var(--mut);
     font-weight: 400;
-    font-size: 11px;
+    font-size: 12px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -177,7 +177,7 @@
     padding: 3px 7px;
     border: 1px dashed var(--line);
     color: var(--mut);
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.5px;
     text-transform: uppercase;
     white-space: nowrap;
@@ -225,7 +225,7 @@
       font-size: 13px;
     }
     .dayNavBanner .dnMeta {
-      font-size: 10px;
+      font-size: 12px;
     }
   }
 }

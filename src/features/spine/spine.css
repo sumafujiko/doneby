@@ -149,7 +149,7 @@
     font-size: 15px;
   }
   .minor .tm .ln {
-    font-size: 11px;
+    font-size: 12px;
   }
   .minor .tick {
     width: 40px;
@@ -337,7 +337,7 @@
   .nm small {
     display: block;
     font:
-      11px 'Space Mono',
+      12px 'Space Mono',
       monospace;
     color: var(--acc-ink);
   }
@@ -692,7 +692,7 @@
     overflow: visible;
     min-height: 28px;
     padding: 0 7px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .sgrid > .set b {
     font:
@@ -711,7 +711,7 @@
   #list .sgrid > .set {
     min-height: 28px;
     padding: 0 7px;
-    font-size: 10px;
+    font-size: 12px;
   }
   #list .sgrid > .set b {
     font:
@@ -846,7 +846,7 @@
     background: color-mix(in srgb, var(--sf) 80%, transparent);
     border: 1px solid var(--line);
     font:
-      10px/1 'Space Mono',
+      12px/1 'Space Mono',
       monospace;
     color: var(--mut);
     transition:
@@ -883,7 +883,7 @@
     background: var(--ink);
     color: var(--bg);
     font:
-      700 10px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     letter-spacing: 0.2px;
     width: max-content;
@@ -1058,7 +1058,7 @@
     background: color-mix(in srgb, var(--now-hot) 16%, var(--sf));
     color: var(--ink);
     font:
-      700 11px/1.3 'Space Mono',
+      700 12px/1.3 'Space Mono',
       monospace;
     text-align: left;
   }
@@ -1216,7 +1216,7 @@
     left: 12px;
     top: -6px;
     font:
-      700 9px/1 'Space Mono',
+      700 11px/1 'Space Mono',
       monospace;
     color: var(--mut);
     white-space: nowrap;
@@ -1315,7 +1315,7 @@
     background: var(--bg);
     color: var(--acc-ink);
     font:
-      700 11px 'Space Mono',
+      700 12px 'Space Mono',
       monospace;
   }
   /* the finish: a cut across the tree, free time below it down to bed */
@@ -1394,7 +1394,7 @@
     background: var(--bg);
     color: var(--confirm);
     font:
-      700 10px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
   }
   :where(.solo) {
@@ -1433,7 +1433,7 @@
     background: var(--acc);
     color: #fff;
     font:
-      700 11px 'Space Mono',
+      700 12px 'Space Mono',
       monospace;
   }
   /* where a branch snaps off or joins: a small pixel flash */
@@ -1521,7 +1521,7 @@
     background: var(--acc);
     color: #fff;
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
   }
   .lensBar.top b {
@@ -1552,7 +1552,7 @@
     background: var(--bg);
     color: var(--acc-ink);
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     opacity: 0;
     pointer-events: none;
@@ -1707,7 +1707,7 @@
   }
   .cap em {
     font-style: normal;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--mut);
     opacity: 0.85;
   }
@@ -1921,7 +1921,7 @@
     background: var(--acc);
     color: var(--on);
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -1978,7 +1978,7 @@
     background: var(--ink);
     color: var(--bg);
     font:
-      700 11px/1.3 'Space Mono',
+      700 12px/1.3 'Space Mono',
       monospace;
     pointer-events: none;
     animation: ltip 2.6s linear both;
@@ -2028,7 +2028,7 @@
     border: 1px solid color-mix(in srgb, var(--acc) 55%, var(--line));
     color: var(--acc-ink);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     white-space: nowrap;
     transition:
@@ -2080,7 +2080,7 @@
     background: none;
     color: var(--mut);
     font:
-      700 10px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     letter-spacing: 0.3px;
     text-transform: lowercase;
@@ -2171,7 +2171,7 @@
   }
   .lfIn-text {
     width: 150px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .lfIn:focus-visible {
     outline: none;
@@ -2199,7 +2199,7 @@
     color: var(--ink);
     text-align: left;
     font:
-      700 11px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
   }
   .tagPick .tpHint {
@@ -2214,7 +2214,7 @@
     background: var(--bg);
     color: var(--ink);
     font:
-      400 10px/1 'Space Mono',
+      400 12px/1 'Space Mono',
       monospace;
   }
   .tagPick .tpUrl:focus-visible {
@@ -2251,7 +2251,7 @@
     flex: none;
     padding: 4px 8px 2px;
     font:
-      700 9px/1.2 'Space Mono',
+      700 11px/1.2 'Space Mono',
       monospace;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -2269,7 +2269,7 @@
   }
   .tagPick .tpBook small {
     font-weight: 400;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--mut);
   }
   .hdAdd:hover,
@@ -2443,7 +2443,7 @@
     }
     #list .row > .it > .tm .ln {
       white-space: normal;
-      font-size: 10px;
+      font-size: 12px;
     }
     #list .row > .it > .tm .rsum {
       display: block;
@@ -2517,7 +2517,7 @@
     font-size: 13px;
   }
   .row.minor .tm .ln {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.1;
   }
   .row.minor > .it > .tm,
@@ -2653,7 +2653,7 @@
     border: 1px solid color-mix(in srgb, var(--acc) 45%, var(--line));
     color: var(--acc-ink);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     white-space: nowrap;
     transition: border-color 0.2s;
@@ -3109,7 +3109,7 @@
   }
   .stTag {
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     letter-spacing: 1.6px;
     text-transform: uppercase;
@@ -3123,7 +3123,7 @@
     align-items: center;
     gap: 8px;
     font:
-      700 10px 'Space Mono',
+      700 12px 'Space Mono',
       monospace;
     letter-spacing: 1px;
     text-transform: uppercase;
@@ -3277,7 +3277,7 @@
     margin-bottom: 1px;
   }
   body.zoomHour #list > .row > .it > .tm .ln {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.1;
     white-space: nowrap;
     overflow: hidden;
@@ -3423,14 +3423,14 @@
     min-height: 22px;
     height: 22px;
     padding: 0 6px;
-    font-size: 9px;
+    font-size: 11px;
   }
   body.zoomHour #list > .row > .subs .sgrid.multi > .set {
     min-height: 20px;
     height: 20px;
   }
   body.zoomHour #list > .row > .subs .sgrid > .set b {
-    font-size: 11px;
+    font-size: 12px;
   }
   body.zoomHour #list > .row > .subs .sgrid .hg {
     width: 7px;
@@ -3591,7 +3591,7 @@
     height: 14px;
   }
   body.zoomDay #list > .row > .subs .sgrid > .set b {
-    font-size: 10px;
+    font-size: 12px;
   }
   body.zoomDay #list > .row > .subs .sgrid > .set > span,
   body.zoomDay #list > .row > .subs .set.rbar > span:not(.sgs) {
@@ -3609,13 +3609,13 @@
     padding: 0 2px;
   }
   body.zoomDay #list > .row > .subs .set.rbar b {
-    font-size: 9px;
+    font-size: 11px;
     padding: 0 4px;
   }
   body.zoomDay #list > .row > .subs.chks > .chk {
     min-height: 18px;
     padding: 1px 5px;
-    font-size: 11px;
+    font-size: 12px;
     gap: 5px;
   }
   body.zoomDay #list > .row > .subs.chks > .chk .cbox {
@@ -3904,7 +3904,7 @@
     background: color-mix(in srgb, var(--bg) 82%, #0a1230);
     color: var(--mut);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     letter-spacing: 0.8px;
     cursor: pointer;
@@ -3927,7 +3927,7 @@
   .daySeam .dsMeta {
     color: var(--mut);
     font-weight: 400;
-    font-size: 10px;
+    font-size: 12px;
   }
   .daySeam .dsFill {
     position: absolute;
@@ -3998,7 +3998,7 @@
     .daySeamBtn {
       gap: 6px;
       padding: 8px 10px;
-      font-size: 11px;
+      font-size: 12px;
     }
     .nowc.readyPlay {
       padding: 14px;
@@ -4034,7 +4034,7 @@
   }
   .cntVal {
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     color: var(--ink);
   }
@@ -4050,7 +4050,7 @@
     background: var(--bg);
     color: var(--ink);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
   }
   .cntBtn.p {

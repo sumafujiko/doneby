@@ -259,6 +259,8 @@ function swap(to: Screen) {
 export function setScreen(to: Screen, from = 0) {
   if (S.preview) return
   if (S.screen === to) {
+    // the tab you are on: back to its start, out of whatever is open in it
+    if (!from) while (depth() > 0 && goUp());
     if (!from) scrollTo({ top: 0, behavior: S.RM ? 'auto' : 'smooth' })
     return
   }

@@ -112,7 +112,7 @@
   .sch .ax {
     fill: var(--mut);
     font:
-      10px 'Space Mono',
+      12px 'Space Mono',
       monospace;
   }
   .sch .mk {
@@ -161,7 +161,7 @@
   }
   .hv {
     font:
-      11px 'Space Mono',
+      12px 'Space Mono',
       monospace;
     color: var(--mut);
     text-align: right;
@@ -242,7 +242,7 @@
     top: 0;
     background: var(--sf);
     font:
-      11px 'Space Mono',
+      12px 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -280,7 +280,7 @@
   }
   .dti span {
     font:
-      400 11px/1.2 'Space Mono',
+      400 12px/1.2 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -292,7 +292,7 @@
   }
   .dti small {
     font:
-      400 11px/1 'Space Mono',
+      400 12px/1 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -320,7 +320,7 @@
     padding: 6px 8px;
     border: 1px dashed var(--line);
     font:
-      400 11px/1.4 'Space Mono',
+      400 12px/1.4 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -337,7 +337,7 @@
   .rkBox h4 {
     margin: 0 0 8px;
     font:
-      700 11px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     color: var(--mut);
     text-transform: uppercase;
@@ -358,7 +358,7 @@
   }
   .rkN {
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     color: var(--acc-ink);
   }
@@ -371,7 +371,7 @@
   .rkBox li small {
     grid-column: 2;
     font:
-      400 11px/1.2 'Space Mono',
+      400 12px/1.2 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -395,7 +395,7 @@
   .insTbl th {
     background: var(--bg);
     font:
-      11px 'Space Mono',
+      12px 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -409,7 +409,7 @@
   }
   .insUnrel {
     font:
-      400 10px/1 'Space Mono',
+      400 12px/1 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -444,7 +444,7 @@
   .stSub {
     margin: 6px 0 2px;
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     color: var(--mut);
     text-transform: lowercase;
@@ -477,7 +477,7 @@
   }
   .stStkStat span {
     font:
-      400 11px/1.2 'Space Mono',
+      400 12px/1.2 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -499,7 +499,7 @@
     background: var(--bg);
     color: var(--mut);
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
   }
   .stStkCell i {
@@ -519,7 +519,7 @@
     gap: 14px;
     margin-bottom: 10px;
     font:
-      400 11px/1 'Space Mono',
+      400 12px/1 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -573,7 +573,7 @@
   }
   .pvaDiff {
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     text-align: right;
     color: var(--mut);
@@ -680,7 +680,7 @@
     justify-content: space-between;
     margin-top: 4px;
     font:
-      400 10px/1 'Space Mono',
+      400 12px/1 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -733,13 +733,13 @@
     background: var(--bg);
     color: var(--mut);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
   }
   .hmTile i {
     font-style: normal;
     font-weight: 400;
-    font-size: 10px;
+    font-size: 12px;
   }
   .hmTile.peak {
     outline: 2px solid var(--acc);
@@ -752,7 +752,7 @@
     gap: 4px;
     margin-top: 8px;
     font:
-      400 10px/1 'Space Mono',
+      400 12px/1 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -801,7 +801,7 @@
   }
   .hmPart span {
     font:
-      700 11px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -818,7 +818,7 @@
   .hmPart em {
     font-style: normal;
     font:
-      400 11px/1 'Space Mono',
+      400 12px/1 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -843,7 +843,7 @@
   }
   .stMiniVal {
     font:
-      400 11px/1 'Space Mono',
+      400 12px/1 'Space Mono',
       monospace;
     color: var(--mut);
     font-variant-numeric: tabular-nums;
@@ -894,7 +894,7 @@
   }
   .spHead span {
     font:
-      400 11px/1.2 'Space Mono',
+      400 12px/1.2 'Space Mono',
       monospace;
     color: var(--mut);
   }

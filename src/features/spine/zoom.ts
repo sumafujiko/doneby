@@ -11,7 +11,7 @@ import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { $ } from '../../core/util'
 import { LEVELS, level, scaleState, tIn, type Level } from './scaleState'
-import { getNowWall, invalidateHeadCache, isNearNowWall, jumpTo } from './wall'
+import { getNowWall, headH, invalidateHeadCache, isNearNowWall, jumpTo } from './wall'
 
 let stepAt = 0
 let pinchD0 = 0
@@ -47,6 +47,12 @@ export function setZoomLevel(l: Level, onApply: () => void): void {
   const prev = level()
   if (l === prev && l === S.set.zoom) return
   const wasAtNow = isNearNowWall()
+  // what is in the upper part of the screen stays there: 24h would else open in the middle of the night
+  if (!wasAtNow && !scaleState.anchor && !scaleState.viewOnly && S.editTab !== 'list') {
+    const cy = headH() + (innerHeight - headH()) / 3,
+      at = tIn(scaleState.page, cy + scrollY)
+    if (at !== null) scaleState.anchor = { t: at, cy }
+  }
   S.set.zoom = l
   saveSet()
   paintZoomSw()

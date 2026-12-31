@@ -79,6 +79,7 @@ export function wallAt(): void {
   const play = isPlay(),
     key = viewDate() + (play ? 'p' : 'e')
   document.body.classList.remove('pastView')
+  if (placed !== key) headCache = null // another page has another header
   if (!isViewingToday()) {
     wall = null
     open = false
@@ -103,6 +104,8 @@ export function wallAt(): void {
   }
 }
 
+const showSwitch = (on: boolean) => document.documentElement.classList.toggle('rowAway', !on)
+
 /** Bind full-width weighted day navigation, and note when the person scrolls (so the page is never re-anchored). */
 export function bindWall(opts: {
   navigateDay: (targetDate: string, dir: 'up' | 'down', pulled?: boolean) => void
@@ -115,10 +118,17 @@ export function bindWall(opts: {
     nextDay: opts.nextDay,
     isBlocked: () => scaleState.pinching || S.dragging || S.preview,
   })
+  let from = 0
   addEventListener(
     'scroll',
     () => {
-      if (Date.now() - lastProgScroll > 120) userScrolled = true
+      const byHand = Date.now() - lastProgScroll > 120
+      if (byHand) userScrolled = true
+      // on a phone the switch under Edit's header makes room while reading on; a scroll up or a jump brings it back
+      if (!byHand || scrollY < 40) showSwitch(true)
+      else if (Math.abs(scrollY - from) < 12) return
+      else showSwitch(scrollY < from)
+      from = scrollY
     },
     { passive: true },
   )

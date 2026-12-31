@@ -3,6 +3,7 @@ import { D, hasPlan, isPlay, isViewingPast, isViewingToday, todo } from '../../c
 import { S } from '../../core/state'
 import { $ } from '../../core/util'
 import { todayHasPlan } from './draft'
+import { editDirty } from '../../core/store'
 import { paintScreen, setScreen } from '../screens/screens'
 import { tx } from '../settings/lang'
 
@@ -12,6 +13,11 @@ function renderBanner(play: boolean) {
   $('editBanner').hidden = play
   $('editBanner').classList.toggle('past', past)
   if (play) return
+  // before the day has begun: the way on to Play. Unsaved changes come first (edit/editBar.ts)
+  const go = $('goPlay')
+  go.hidden = !isViewingToday() || S.drafting || !!D().startedAt || !todo().length || editDirty()
+  go.textContent = tx('Start my day') + ' →'
+  go.onclick = () => setMode('play')
   $('ebT').textContent = past
     ? tx('Past day.')
     : S.drafting

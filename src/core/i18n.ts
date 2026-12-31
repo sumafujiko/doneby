@@ -57,7 +57,7 @@ const EN = {
   swipeDone: 'DONE',
   swipeSetDone: 'SET DONE',
   swipeCue: 'swipe',
-  statsTitle: 'stats & history',
+  statsTitle: 'Stats',
   calendarTitle: 'calendar',
   closeBtn: 'Close',
   cancelBtn: 'Cancel',

@@ -102,7 +102,7 @@
   }
   .ob-spk {
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     color: var(--acc-ink);
     text-transform: uppercase;
@@ -114,7 +114,7 @@
     background: color-mix(in srgb, var(--confirm) 14%, var(--sf));
     color: var(--ink);
     font:
-      700 9px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     letter-spacing: 0.4px;
     text-transform: uppercase;
@@ -188,7 +188,7 @@
   .ob-clkSvg .clk-ql {
     fill: var(--mut);
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     text-anchor: middle;
   }
@@ -236,13 +236,13 @@
   }
   .ob-clkRange {
     font:
-      700 11px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     color: var(--acc-ink);
   }
   .ob-clkSun {
     font:
-      400 9px/1.25 'Space Mono',
+      400 12px/1.25 'Space Mono',
       monospace;
     color: var(--mut);
     max-width: 100%;
@@ -295,7 +295,7 @@
     display: grid;
     gap: 4px;
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     color: var(--mut);
     text-transform: uppercase;
@@ -332,7 +332,7 @@
   }
   .ob-clkSleepT {
     font:
-      700 9px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     color: color-mix(in srgb, #7aa7ff 70%, var(--ink));
     letter-spacing: 0.3px;
@@ -360,7 +360,7 @@
     border-radius: 0;
     color: var(--mut);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
   }
   .ob-foot button:hover {
@@ -517,7 +517,7 @@
     min-height: 30px;
     padding: 0 6px;
     border: 0;
-    font-size: 10px;
+    font-size: 12px;
     opacity: 0.8;
   }
   .obBox .ob-foot button:hover {
@@ -575,7 +575,7 @@
     padding: 8px 10px;
     cursor: pointer;
     font:
-      700 11px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     color: var(--mut);
     display: flex;

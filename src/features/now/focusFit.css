@@ -219,8 +219,7 @@
       gap: 6px;
       padding-block: 0;
     }
-    body.focusFit .nowc[data-type='counter'] .focusMeta,
-    body.focusFit .nowc.playDone .det {
+    body.focusFit .nowc[data-type='counter'] .focusMeta {
       display: none;
     }
   }
@@ -230,12 +229,11 @@
       display: none;
     }
     body.focusFit .hero .lbl {
-      font-size: 11px;
+      font-size: 12px;
     }
-    body.focusFit .nowc.playDone .pdStat {
-      padding-block: 6px;
-    }
-    body.focusFit .nowc.playDone .pdHeroRow {
+    /* a question above the card: the time is in the top bar too, and the main button needs the room */
+    body.focusFit:has(#dayBar) .focusOver,
+    body.focusFit:has(#dayBar) .hero {
       display: none;
     }
   }

@@ -84,7 +84,7 @@ export function syncDayBar() {
       '<button type="button" class="' +
       (asks ? 'p' : '') +
       '" data-d="go">' +
-      esc(asks ? tx('I’m awake: start {day}', { day: fresh }) : tx('Start {day}', { day: fresh })) +
+      esc(tx('Start {day}', { day: fresh })) +
       '</button></div>'
   if (el?.dataset.html === html) return
   if (!el) {

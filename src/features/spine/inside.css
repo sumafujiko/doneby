@@ -326,7 +326,7 @@
     background: var(--sf2);
     color: var(--mut);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     letter-spacing: 0.4px;
     pointer-events: none;
@@ -350,7 +350,7 @@
     }
     #list > .row > .subs > .kids > .kid > .kidN:not(:has(> span[aria-hidden])) > span {
       max-width: 78px;
-      font-size: 11px;
+      font-size: 12px;
     }
   }
 
@@ -574,7 +574,7 @@
   .phoneTree body.zoomFit #list > .row > .subs > .kids:has(> .kid:nth-child(3))::after {
     min-height: 24px;
     padding: 2px 6px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .phoneTree
     body.zoomFit

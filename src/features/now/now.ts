@@ -490,111 +490,45 @@ function renderPlayEmpty(el: HTMLElement) {
   else bindWays(el, planMyself)
 }
 
-/** Play mode All Tasks Completed State: final finish time vs. bedtime/target, completed totals, and quick actions. */
+/** Everything is done: when, how it fits the evening, and what the day was, in one line. + Add stands under it. */
 function renderPlayCompleted(el: HTMLElement, d: Day) {
   const sum = summarizeCompletedDay({
-    items: d.items,
-    defaultRestMin: restDef(),
-    tookMin: i => minutesTaken(d.date, i),
-    bedMs: bedOf(d),
-    plannedEndMs: d.plannedEnd,
-  })
-  const finishTime = hm(sum.finishMs)
-  const side = gapsOf(daySessions(d.date)).sidetracked
-  const taskWord = tx(sum.doneCount === 1 ? 'task' : 'tasks')
-  const subline =
-    tx(sum.doneCount === 1 ? 'Your planned task is finished' : 'All {n} planned tasks finished', {
-      n: sum.doneCount,
-    }) +
-    (side >= 5 ? ' · ' + tx('sidetracked {t}', { t: hmin(side) }) : '') +
-    (sum.droppedCount > 0 ? ' · ' + tx('{n} skipped', { n: sum.droppedCount }) : '')
-  const targetLabel = tx(
-    sum.targetKind === 'bedtime' ? 'bedtime' : sum.targetKind === 'planned' ? 'planned' : 'progress',
-  )
-  const targetVal = sum.targetMs != null ? hm(sum.targetMs) : '100%'
-  const targetUnit = tx(sum.shortDelta, { t: sum.span })
-
+      items: d.items,
+      defaultRestMin: restDef(),
+      tookMin: i => minutesTaken(d.date, i),
+      bedMs: bedOf(d),
+      plannedEndMs: d.plannedEnd,
+    }),
+    side = gapsOf(daySessions(d.date)).sidetracked,
+    time = hm(sum.finishMs),
+    line = [
+      tx(sum.doneCount === 1 ? '{n} task' : '{n} tasks', { n: sum.doneCount }),
+      sum.durationLabel,
+      side >= 5 ? tx('sidetracked {t}', { t: hmin(side) }) : '',
+      sum.droppedCount > 0 ? tx('{n} skipped', { n: sum.droppedCount }) : '',
+    ]
   el.innerHTML =
     '<div class="card nowc playDone status-' +
     sum.status +
     '" role="region" aria-label="' +
     tx('All tasks completed') +
-    '">' +
-    '<span class="crn"></span>' +
+    '"><span class="crn"></span>' +
     companionSlotHTML('done') +
-    '<div class="pdTop">' +
-    '<div class="kind"><span class="pdChk" aria-hidden="true">' +
+    '<div class="pdTop"><span class="pdChk" aria-hidden="true">' +
     PX_CHECK +
-    '</span><span>&gt; ' +
-    esc(tx(sum.badge)) +
-    '</span></div>' +
-    '<div class="pdHeroRow">' +
-    '<div class="pdTime dot" aria-label="' +
-    tx('Finished at {t}', { t: esc(finishTime) }) +
+    '</span><div class="pdTime dot" aria-label="' +
+    tx('Finished at {t}', { t: esc(time) }) +
     '">' +
-    esc(finishTime) +
-    '</div>' +
-    '<span class="pdDelta ' +
-    sum.status +
-    '">' +
-    esc(tx(sum.statusLabel, { t: sum.span })) +
-    '</span>' +
-    '</div>' +
-    '<h2>' +
+    esc(time) +
+    '</div><h2>' +
     esc(t('doneForToday')) +
-    '</h2>' +
-    '<p class="det">' +
-    esc(subline) +
+    '</h2><p class="det">' +
+    esc(line.filter(Boolean).join(' · ')) +
     '</p>' +
-    '</div>' +
-    '<div class="pdStats" aria-label="' +
-    tx('Completed day summary') +
-    '">' +
-    '<div class="pdStat">' +
-    '<span class="pdLbl">' +
-    tx('completed') +
-    '</span>' +
-    '<b class="pdVal dot">' +
-    sum.doneCount +
-    '</b>' +
-    '<span class="pdUnit">' +
-    taskWord +
-    '</span>' +
-    '</div>' +
-    '<div class="pdStat">' +
-    '<span class="pdLbl">' +
-    tx('total time') +
-    '</span>' +
-    '<b class="pdVal dot">' +
-    esc(sum.durationLabel) +
-    '</b>' +
-    '<span class="pdUnit">' +
-    tx('logged') +
-    '</span>' +
-    '</div>' +
-    '<div class="pdStat">' +
-    '<span class="pdLbl">' +
-    targetLabel +
-    '</span>' +
-    '<b class="pdVal dot">' +
-    esc(targetVal) +
-    '</b>' +
-    '<span class="pdUnit">' +
-    esc(targetUnit) +
-    '</span>' +
-    '</div>' +
-    '</div>' +
-    '<div class="pdActs">' +
-    '<button type="button" class="p" id="pdAdd">' +
-    tx('+ Add another task') +
-    '</button>' +
-    '<button type="button" class="pdSubBtn" id="pdEdit">' +
-    esc(t('editPlan')) +
-    '</button>' +
-    '</div>' +
-    '</div>'
-  $('pdAdd').onclick = () => openAdd(undefined)
-  $('pdEdit').onclick = () => setMode('edit')
+    (sum.targetMs != null
+      ? '<span class="pdDelta ' + sum.status + '">' + esc(tx(sum.statusLabel, { t: sum.span })) + '</span>'
+      : '') +
+    '</div></div>'
 }
 
 /** One more minute of rest. */
@@ -639,10 +573,12 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
         '<span class="kind">' +
         (r.waiting ? tx('What next?') : over ? tx('READY') : restTitle) +
         '</span><b class="mt">' +
+        (r.kind === 'rep' ? '' : tx('next:') + ' ') +
+        (c.ic ? esc(c.ic) + ' ' : '') +
+        esc(i.t) +
         (r.kind === 'rep'
-          ? tx(c.reps ? 'set {n}/{m}' : 'round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn })
-          : tx('next:') + ' ') +
-        (r.kind === 'rep' ? '' : (c.ic ? esc(c.ic) + ' ' : '') + esc(i.t)) +
+          ? ' · ' + tx(c.reps ? 'set {n}/{m}' : 'round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn })
+          : '') +
         '</b>' +
         // while it asks, no break is running: nothing to count down
         (r.waiting
@@ -1280,12 +1216,7 @@ export function renderNow() {
       bindOpen(el, () => $('startDayBtn')?.click())
       return
     }
-    // unsaved changes: saving them comes first (features/edit/editBar.ts)
-    if (editDirty() && onEditToday()) return void (el.innerHTML = '')
-    el.innerHTML = td.length
-      ? '<button type="button" class="goPlay" id="goPlay">' + esc(tx('Start my day')) + ' →</button>'
-      : ''
-    if (td.length) $('goPlay').onclick = () => setMode('play')
+    el.innerHTML = '' // Edit's banner offers "Start my day" (spine/mode.ts)
     return
   }
   if (!c) {
@@ -1435,5 +1366,7 @@ export function tickRest() {
 export const fmt = (ms: number) => {
   const neg = ms < 0,
     s = Math.ceil(Math.abs(ms) / 1000)
+  // left running for hours: "+491:06" says nothing
+  if (neg && s >= 3600) return '+' + Math.floor(s / 3600) + 'h' + pad(Math.floor((s % 3600) / 60)) + 'm'
   return (neg ? '+' : '') + pad(Math.floor(s / 60)) + ':' + pad(s % 60)
 }

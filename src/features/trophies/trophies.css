@@ -39,7 +39,7 @@
   .trRow small {
     color: var(--mut);
     font:
-      400 11.5px/1.2 'Space Grotesk',
+      400 12px/1.2 'Space Grotesk',
       sans-serif;
   }
   .trRow .none .trSvg {

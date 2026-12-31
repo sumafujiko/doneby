@@ -1,4 +1,5 @@
-// Where a passing message goes: the lowest place on the screen where it covers nothing you could tap. It looks again
+// Where a passing message goes. On a phone: right above the tabs, or the bar that stands there. On a PC: the lowest
+// place on the screen where it covers nothing you could tap. It looks again
 // while it is up, because the page under it scrolls and changes.
 
 const TAP = 'button,a[href],input,select,textarea,summary,[role="button"],[role="tab"]'
@@ -49,8 +50,10 @@ function takenBy(el: HTMLElement): Box[] {
       if (!always && behind(o, r)) return
       out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, cost })
     })
-  add(TAP, 100)
   add(BARS, 100, true)
+  // on a phone a message always comes at the same place, right above the tabs, and is gone in a few seconds
+  if (lowEdge() < innerHeight) return out
+  add(TAP, 100)
   add(SOFT, 1)
   return out
 }

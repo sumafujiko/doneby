@@ -234,7 +234,7 @@
     background: var(--sf);
     color: var(--mut);
     font:
-      700 9px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     text-transform: lowercase;
     letter-spacing: 0.2px;
@@ -328,7 +328,7 @@
     background: var(--energy, var(--acc));
     color: var(--bg);
     font:
-      700 9px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     letter-spacing: 1px;
     text-transform: uppercase;

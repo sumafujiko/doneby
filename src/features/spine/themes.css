@@ -114,7 +114,7 @@
     color: color-mix(in srgb, var(--tier) 45%, var(--ink));
     overflow: visible;
     font:
-      700 10px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     text-transform: uppercase;
     letter-spacing: 0.4px;

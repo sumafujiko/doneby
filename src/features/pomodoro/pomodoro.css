@@ -86,7 +86,7 @@
     align-content: start;
     gap: 5px;
     font:
-      11px/1.25 'Space Mono',
+      12px/1.25 'Space Mono',
       monospace;
     color: var(--mut);
   }

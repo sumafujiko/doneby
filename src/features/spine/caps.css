@@ -94,14 +94,14 @@
   }
   .capE.planEnd > b.doneMk {
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     letter-spacing: 0.4px;
     color: var(--mut);
   }
   .capE.planEnd > small {
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -172,7 +172,7 @@
   }
   .capB > b {
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     color: var(--ink);
     text-transform: lowercase;
@@ -187,16 +187,21 @@
   }
   .capB > small {
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     color: var(--ink);
+  }
+  /* Day and 24h go by the clock: without a bedtime there is nothing to show, and "+ bedtime" would lie over the tasks and
+     "plan ends" of a late evening. Activity and Settings offer it */
+  body:is(.zoomHour, .zoomDay) .capB:not(.has) {
+    display: none;
   }
   .capB:not(.has) > small {
     color: var(--mut);
   }
   .capB > em {
     font:
-      400 10px/1 'Space Mono',
+      400 12px/1 'Space Mono',
       monospace;
     font-style: normal;
     color: var(--mut);
@@ -441,7 +446,7 @@
     gap: 8px;
     padding: 0;
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     color: var(--mut);
     letter-spacing: 0.3px;
@@ -482,7 +487,7 @@
     background: var(--bg);
     color: var(--mut);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     cursor: pointer;
   }

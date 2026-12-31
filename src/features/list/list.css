@@ -68,7 +68,7 @@
     background: none;
     color: var(--ink);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
   }
   #plo .lsK::before {
@@ -212,7 +212,7 @@
     background: var(--acc);
     color: var(--on);
     font:
-      700 10px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -265,7 +265,7 @@
     border: 1px solid var(--line);
     background: var(--sf);
     color: var(--ink);
-    font-size: 11px;
+    font-size: 12px;
   }
   #plo .lsDoneChev {
     margin-left: auto;
@@ -337,7 +337,7 @@
     background: var(--acc);
     color: var(--on);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -617,7 +617,7 @@
     display: grid;
     gap: 4px;
     font:
-      700 10px 'Space Mono',
+      700 12px 'Space Mono',
       monospace;
     color: var(--mut);
     text-transform: uppercase;
@@ -753,7 +753,7 @@
     cursor: pointer;
     color: var(--mut);
     font:
-      700 11px 'Space Mono',
+      700 12px 'Space Mono',
       monospace;
   }
   .ple-more summary::before {

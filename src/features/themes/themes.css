@@ -281,7 +281,7 @@
     background: var(--acc);
     color: var(--on);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     font-style: normal;
   }
@@ -316,7 +316,7 @@
     background: var(--bg);
     color: var(--mut);
     font:
-      700 11px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     letter-spacing: 0.4px;
     text-transform: uppercase;
@@ -336,7 +336,7 @@
     padding: 3px 3px 2px;
     background: var(--bg);
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     color: var(--ink);
     white-space: nowrap;
@@ -480,6 +480,7 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .addtabs.colTabs [role='tab'] {
+    letter-spacing: -0.3px;
     min-width: 0;
     min-height: 44px;
     padding: 0 2px;
@@ -620,7 +621,7 @@
   }
   .rli-xp {
     font:
-      700 10px/1.1 'Space Mono',
+      700 12px/1.1 'Space Mono',
       monospace;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
@@ -628,7 +629,7 @@
   .rli > small {
     grid-column: 1 / -1;
     font:
-      400 11px/1.25 'Space Grotesk',
+      400 12px/1.25 'Space Grotesk',
       sans-serif;
     color: var(--mut);
   }

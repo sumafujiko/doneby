@@ -34,7 +34,7 @@
   }
   #list > .row:is(.R, .L) > .subs.sets > .sgrid > .set > b {
     font:
-      700 10px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     color: inherit;
   }

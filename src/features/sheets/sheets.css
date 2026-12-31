@@ -84,6 +84,10 @@
     background: var(--sf);
     border-bottom: 1px solid var(--line);
   }
+  .box .hdBtns {
+    display: flex;
+    gap: 8px;
+  }
   .box .hdDone button {
     width: auto;
     min-height: 40px;
@@ -185,8 +189,9 @@
     font:
       700 17px 'Space Mono',
       monospace;
-    background: var(--acc2);
-    color: var(--acc-ink);
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
   }
   .step label {
     display: flex;
@@ -584,7 +589,7 @@
     align-items: center;
     gap: 8px;
     font:
-      11px 'Space Mono',
+      12px 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -596,7 +601,7 @@
     background: none;
     color: var(--mut);
     font:
-      700 11px 'Space Mono',
+      700 12px 'Space Mono',
       monospace;
   }
   .flds input,
@@ -791,7 +796,7 @@
   }
   .tpop-title {
     font:
-      700 11px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     color: var(--mut);
     text-transform: lowercase;
@@ -861,7 +866,7 @@
     padding: 0 4px;
     border: 1px solid var(--line);
     font:
-      700 9px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     font-style: normal;
     color: var(--mut);
@@ -877,7 +882,7 @@
     padding: 8px 10px;
     cursor: pointer;
     font:
-      700 11px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     color: var(--mut);
   }

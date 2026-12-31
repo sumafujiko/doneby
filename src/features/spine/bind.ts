@@ -159,8 +159,8 @@ function bindLeafSnip(r: HTMLElement, it: Item) {
   lsn.onclick = e => {
     e.stopPropagation()
     if (r.classList.contains('snipping')) return
-    // a tablet: the scissors are invisible until the leaf is tapped, so the first tap only shows them; on a phone they
-    // always show (edit.css). (e.detail is 0 for a keyboard press)
+    // a tablet: the scissors are invisible until the leaf is tapped, so the first tap only shows them. A phone has none:
+    // Remove is in the task's sheet. (e.detail is 0 for a keyboard press)
     if (!isPhone() && !byMouse && e.detail && pressedBefore !== it.id) return
     closeShell(false)
     runSnip(r, q('.it', r) || r, LEAF_SPARKS, 240, () => {

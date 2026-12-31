@@ -109,6 +109,7 @@
     border: 0;
     background: transparent;
     color: var(--ink);
+    white-space: nowrap;
     font:
       900 clamp(74px, 22vw, 124px)/1 Doto,
       'Space Mono',
@@ -594,6 +595,19 @@
     font:
       700 13px/1.3 'Space Mono',
       monospace;
+  }
+  @media (max-width: 719px) {
+    #endBar {
+      bottom: var(--low);
+      width: 100vw;
+      padding-inline: 16px;
+      border-width: 1px 0 0;
+      box-shadow: none;
+    }
+    /* one question at a time */
+    body.asking #editBar {
+      display: none;
+    }
   }
   #endBar b {
     overflow-wrap: anywhere;

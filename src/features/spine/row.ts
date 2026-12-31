@@ -505,7 +505,12 @@ export function rowHTML(
         ? tx('earlier')
         : it.doneAt
           ? // from when to when: an end on its own reads like a start beside the leaves still to do
-            '<span class="from">' + startWords(it) + '–</span>' + about(it, 'e') + hm(it.doneAt)
+            '<span class="from">' +
+            startWords(it) +
+            '</span><span class="toT">–' +
+            about(it, 'e') +
+            hm(it.doneAt) +
+            '</span>'
           : tx('done')
     : pastDay
       ? tx('not done')

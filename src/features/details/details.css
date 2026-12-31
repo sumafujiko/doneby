@@ -45,7 +45,7 @@
   }
   .det > i {
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
   }
   .det > b {
@@ -63,7 +63,7 @@
     border-style: dashed;
     color: var(--mut);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
   }
   #list > .row > .subs > .kids > .dets {
@@ -130,7 +130,7 @@
       background: var(--bg);
       color: var(--mut);
       font:
-        700 11px/1 'Space Mono',
+        700 12px/1 'Space Mono',
         monospace;
       white-space: nowrap;
       opacity: 0;
@@ -369,6 +369,6 @@
 @layer phone {
   .phone body:not(.zoomDay, .zoomHour) #list > .row.done > .it > .tm .ln:has(.took) {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
   }
 }

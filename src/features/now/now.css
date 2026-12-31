@@ -72,7 +72,7 @@
     background: var(--ink);
     color: var(--bg);
     font:
-      700 10px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     white-space: nowrap;
     pointer-events: none;
@@ -82,7 +82,7 @@
     justify-content: space-between;
     margin-top: 6px;
     font:
-      11px 'Space Mono',
+      12px 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -167,7 +167,7 @@
     border-radius: 0;
     padding: 4px 8px;
     font:
-      11px 'Space Mono',
+      12px 'Space Mono',
       monospace;
     text-align: center;
     white-space: nowrap;
@@ -408,7 +408,7 @@
   }
   .ringbox .ql {
     font:
-      9px 'Space Mono',
+      12px 'Space Mono',
       monospace;
     fill: var(--mut);
     text-anchor: middle;
@@ -572,7 +572,7 @@
     align-items: center;
     margin-bottom: 2px;
     font:
-      11px 'Space Mono',
+      12px 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -665,7 +665,7 @@
   .ncntTop em {
     margin-left: auto;
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     font-style: normal;
     color: #c88600;

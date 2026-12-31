@@ -49,7 +49,7 @@
     border: 1px solid var(--line);
     color: var(--mut);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     text-transform: lowercase;
   }
@@ -88,7 +88,7 @@
   .paN small {
     color: var(--mut);
     font:
-      400 11px 'Space Mono',
+      400 12px 'Space Mono',
       monospace;
   }
   .paB {
@@ -104,7 +104,7 @@
     border: 1px solid var(--line);
     color: var(--ink);
     font:
-      700 11px/1.1 'Space Mono',
+      700 12px/1.1 'Space Mono',
       monospace;
   }
   #behind {
@@ -280,7 +280,7 @@
     background: var(--now-bg);
     color: var(--now-ink);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     letter-spacing: 0.4px;
     box-shadow:
@@ -481,26 +481,6 @@
       sans-serif;
     letter-spacing: -0.3px;
   }
-  /* Edit, before the day has begun: the way on to Play */
-  .goPlay {
-    display: block;
-    min-height: 44px;
-    margin: 0 auto 8px;
-    padding: 0 20px;
-    border: 1px solid var(--acc);
-    background: none;
-    color: var(--ink);
-    font:
-      700 14px/1 'Space Grotesk',
-      sans-serif;
-    cursor: pointer;
-  }
-  .goPlay:hover,
-  .goPlay:focus-visible {
-    background: var(--acc);
-    color: var(--on);
-  }
-
   .nowc.playDone {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -529,10 +509,9 @@
   }
   .nowc.playDone .pdTop {
     display: grid;
-    gap: 6px;
-  }
-  .nowc.playDone .kind {
-    color: var(--confirm);
+    justify-items: center;
+    gap: 10px;
+    text-align: center;
   }
   .nowc.playDone .pdChk {
     display: inline-grid;
@@ -547,13 +526,6 @@
   .nowc.playDone .pdChk svg {
     width: 10px;
     height: 7px;
-  }
-  .nowc.playDone .pdHeroRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 10px 14px;
-    margin-top: 2px;
   }
   .nowc.playDone .pdTime {
     font:
@@ -572,7 +544,7 @@
     background: color-mix(in srgb, var(--confirm) 14%, var(--bg));
     color: var(--confirm);
     font:
-      700 11px/1.1 'Space Mono',
+      700 12px/1.1 'Space Mono',
       monospace;
     letter-spacing: 0.3px;
   }
@@ -586,78 +558,20 @@
     background: var(--bg);
     color: var(--mut);
   }
+  .nowc.playDone .det {
+    margin: 0;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--mut);
+    font:
+      14px/1.4 'Space Mono',
+      monospace;
+  }
   .nowc.playDone h2 {
     margin: 2px 0 0;
-    font-size: 24px;
+    font-size: clamp(28px, 8vw, 36px);
     line-height: 1.15;
-  }
-  .nowc.playDone .pdStats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .nowc.playDone .pdStat {
-    display: grid;
-    gap: 4px;
-    padding: 10px 12px;
-    border: 1px solid var(--line);
-    background: color-mix(in srgb, var(--bg) 82%, var(--sf));
-  }
-  .nowc.playDone .pdLbl {
-    font:
-      700 10px/1 'Space Mono',
-      monospace;
-    color: var(--mut);
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-  }
-  .nowc.playDone .pdVal {
-    font:
-      900 clamp(18px, 4.5vw, 24px)/1.05 Doto,
-      'Space Mono',
-      monospace;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-  }
-  .nowc.playDone .pdUnit {
-    font:
-      400 11px/1.2 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-  .nowc.playDone.status-early .pdStat:last-child .pdUnit,
-  .nowc.playDone.status-ontime .pdStat:last-child .pdUnit {
-    color: var(--confirm);
-  }
-  .nowc.playDone.status-late .pdStat:last-child .pdUnit {
-    color: var(--acc-ink);
-  }
-  .nowc.playDone .pdActs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px dashed var(--line);
-  }
-  .nowc.playDone .pdActs button {
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 0;
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-    letter-spacing: 0.3px;
-  }
-  .nowc.playDone .pdSubBtn {
-    background: var(--bg);
-    border: 1px solid var(--line);
-    color: var(--ink);
-  }
-  .nowc.playDone .pdSubBtn:hover,
-  .nowc.playDone .pdSubBtn:focus-visible {
-    border-color: var(--confirm);
-    color: var(--confirm);
   }
   html.calm .nowc.playDone::after {
     animation: none;
@@ -668,31 +582,6 @@
     .nowc.playDone {
       padding: 16px 14px;
       gap: 14px;
-    }
-    .nowc.playDone .pdStats {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .nowc.playDone .pdStat {
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-rows: auto auto;
-      align-items: baseline;
-      column-gap: 10px;
-    }
-    .nowc.playDone .pdLbl {
-      grid-column: 1;
-      grid-row: 1;
-    }
-    .nowc.playDone .pdUnit {
-      grid-column: 1;
-      grid-row: 2;
-    }
-    .nowc.playDone .pdVal {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-      align-self: center;
-    }
-    .nowc.playDone .pdActs button {
-      flex: 1 1 auto;
     }
   }
   /* where it goes is worked out when it shows (fx/place.ts) */

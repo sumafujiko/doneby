@@ -19,7 +19,7 @@
     background: var(--bg);
     color: var(--mut);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
   }
   .brk .bchip b {
@@ -116,7 +116,7 @@
     min-height: 18px;
     padding: 1px 7px;
     border-style: dashed;
-    font-size: 10px;
+    font-size: 12px;
     opacity: 0.35;
   }
   .brk.snipped:hover .bchip,
@@ -384,7 +384,7 @@
     background: var(--acc);
     color: var(--on);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     cursor: pointer;
   }

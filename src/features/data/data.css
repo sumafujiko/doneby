@@ -28,7 +28,7 @@
     display: grid;
     gap: 4px;
     font:
-      11px 'Space Mono',
+      12px 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -91,7 +91,7 @@
   .mdRow small,
   .mdLine small {
     font:
-      11px/1.4 'Space Mono',
+      12px/1.4 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -166,7 +166,7 @@
     display: grid;
     gap: 4px;
     font:
-      700 11px 'Space Mono',
+      700 12px 'Space Mono',
       monospace;
     color: var(--ink);
   }

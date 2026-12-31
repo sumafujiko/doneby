@@ -135,7 +135,7 @@
     min-height: 18px;
     padding: 0 5px 0 3px;
     gap: 4px;
-    font-size: 10px;
+    font-size: 12px;
   }
   body.zoomDay #list > .row.draft .pplusIc {
     width: 12px;
@@ -148,7 +148,7 @@
   body.zoomDay #list > .row.draft .px {
     width: 18px;
     height: 18px;
-    font-size: 10px;
+    font-size: 12px;
   }
   :where(.duo) {
     .row.L.draft > .it > .nm {
@@ -291,7 +291,7 @@
   .bcat h5 {
     margin: 0 0 4px;
     font:
-      11px 'Space Mono',
+      12px 'Space Mono',
       monospace;
     color: var(--mut);
     text-transform: uppercase;
@@ -328,7 +328,7 @@
   }
   .bt small {
     font:
-      10px 'Space Mono',
+      12px 'Space Mono',
       monospace;
     color: var(--mut);
   }

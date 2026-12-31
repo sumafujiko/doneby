@@ -316,9 +316,11 @@ function durHTML(it: Item, stH: string, rsH: string) {
   return (
     '<div class="durSheet"><h4 class="hdDone">' +
     tx('Edit') +
-    '<button type="button" class="p" id="cxTop">' +
+    '<span class="hdBtns"><button type="button" id="eDel">' +
+    tx('Remove') +
+    '</button><button type="button" class="p" id="cxTop">' +
     tx('Done') +
-    '</button></h4><div class="fld" style="grid-template-columns:64px minmax(0,1fr)"><input id="eI" maxlength="4" value="' +
+    '</button></span></h4><div class="fld" style="grid-template-columns:64px minmax(0,1fr)"><input id="eI" maxlength="4" value="' +
     esc(it.ic || '') +
     '" aria-label="' +
     tx('Icon (emoji)') +
@@ -410,7 +412,6 @@ function durHTML(it: Item, stH: string, rsH: string) {
       tx('Save as an activity'),
       tx('save this task’s size & length as the template'),
     ) +
-    tile('eDel', 'bin', tx('Remove from {day}', { day: tx(dayWord()) })) +
     '</div></div>'
   )
 }
@@ -476,14 +477,10 @@ function bindDurControls(it: Item, sv: () => void) {
       }),
   )
   bindChecksEditor(it)
-  armClick($('eDel'), tx('Tap again to remove'), () => {
-    const d = D()
-    d.items.splice(d.items.indexOf(it), 1)
-    if (tOf(it)) stopTimer()
-    save()
-    S.pendingRender = true
+  $('eDel').onclick = () => {
     closeSheet()
-  })
+    takeOff(it)
+  }
   if (q('.flds', box)) bindFields(box, it)
   bindParts(
     box,

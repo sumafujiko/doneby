@@ -394,7 +394,7 @@
   }
   .wnHead small {
     font:
-      400 11px/1.2 'Space Mono',
+      400 12px/1.2 'Space Mono',
       monospace;
     color: var(--mut);
   }
@@ -405,7 +405,7 @@
     background: var(--bg);
     color: var(--mut);
     font:
-      700 11px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     white-space: nowrap;
   }
@@ -449,7 +449,7 @@
     background: var(--bg);
     color: var(--ink);
     font:
-      700 9.5px/1.2 'Space Mono',
+      700 12px/1.2 'Space Mono',
       monospace;
     text-transform: uppercase;
     letter-spacing: 0.4px;

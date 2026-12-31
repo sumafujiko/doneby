@@ -193,7 +193,7 @@
     background: transparent;
     color: var(--mut);
     font:
-      700 11px/1 'Space Mono',
+      700 12px/1 'Space Mono',
       monospace;
     white-space: nowrap;
     cursor: pointer;
