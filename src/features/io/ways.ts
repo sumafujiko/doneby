@@ -4,7 +4,7 @@ import { esc } from '../../core/util'
 import { tileArt, type TileArt } from '../../fx/tileArt'
 import { tx } from '../settings/lang'
 import { pastePlan, readClip } from './io'
-import { openTalk } from './talk'
+import { openTalk, waitsForPlan } from './talk'
 
 const way = (id: string, art: TileArt, name: string, small: string) =>
   '<button type="button" class="way" id="' +
@@ -31,11 +31,15 @@ export const waysHtml = (self = 'emptyAdd', aiFirst = false) => {
 
 /** For someone who comes back from their AI with a plan. */
 export const pasteLink = () =>
-  '<button type="button" class="wayPaste" id="wayPaste">' + esc(tx('Paste my plan')) + '</button>'
+  '<button type="button" class="wayPaste' +
+  (waitsForPlan() ? ' waits' : '') +
+  '" id="wayPaste">' +
+  esc(tx('Paste my plan')) +
+  '</button>'
 
 export function bindWays(root: HTMLElement, self: () => void, ai: () => void = () => openTalk()) {
   root.querySelector<HTMLElement>('.way:not(#wayAi)')!.onclick = self
   root.querySelector<HTMLElement>('#wayAi')!.onclick = ai
   const p = root.querySelector<HTMLElement>('#wayPaste')
-  if (p) p.onclick = () => void pastePlan(readClip())
+  if (p) p.onclick = () => void pastePlan()
 }

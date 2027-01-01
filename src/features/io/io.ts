@@ -50,12 +50,14 @@ import {
 } from '../../core/plan'
 import { eventsReady, eventsSaved } from '../../core/events'
 import { S } from '../../core/state'
+import { isNewHere } from '../now/beginDay'
+import { aiLink, firstWords, partOfCard } from '../../core/talk'
 import { typeOf } from '../../core/taskType'
 import { asLive, editDirty, listDays } from '../../core/store'
 import { hm, hmin, parseLocalDate } from '../../core/time'
 import { $, esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
-import { render } from '../render'
+import { autoTimer, render } from '../render'
 import { askState } from './quickAsk'
 import { md } from '../settings/settings'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
@@ -273,6 +275,8 @@ const pick = {
 let file: DonebyFile | null = null
 let backup: Backup | null = null
 let notes: Note[] = []
+/** only a part of the plan was copied */
+let cutOff = false
 
 /** The welcome page, the first setup or a preview is in the way: importing would happen out of sight. */
 const busy = () =>
@@ -309,10 +313,11 @@ export async function pastePlan(clip = readClip()) {
   const text = await clip
   if (text === null) return openImport(undefined, 'refused')
   if (!text.trim()) return openImport(undefined, 'empty')
-  openImport(text)
+  openImport(text, undefined, true)
 }
 
-export function openImport(text?: string, why?: 'refused' | 'empty') {
+/** `clip`: it came with one tap from what was copied, so a wrong text is no one's typing: it isn't kept in the box. */
+export function openImport(text?: string, why?: 'refused' | 'empty', clip = false) {
   if (text && busy()) return whenFree(text)
   // something for the library was pasted where a plan goes
   if (text && looksShared(answerIn(text).text)) return void openPaste(text)
@@ -323,7 +328,7 @@ export function openImport(text?: string, why?: 'refused' | 'empty') {
     S.rowCache.clear()
     render()
   }
-  box.classList.remove('obBox', 'iWide')
+  box.classList.remove('obBox', 'iWide', 'iNew')
   box.innerHTML =
     '<div class="iBox"><h4>' +
     tx('Paste my plan') +
@@ -331,13 +336,9 @@ export function openImport(text?: string, why?: 'refused' | 'empty') {
     (why ? ' why' : '') +
     '">' +
     (why === 'refused'
-      ? matchMedia('(pointer: coarse)').matches
-        ? tx('Your browser won’t let doneby paste by itself. Hold your finger in the box and choose Paste.')
-        : tx('Your browser won’t let doneby paste by itself. Click in the box and press Ctrl+V.')
+      ? tx('Your browser doesn’t let doneby paste by itself.') + ' ' + tx(byHand())
       : why === 'empty'
-        ? tx(
-            'Nothing is copied yet. Go back to your AI, tap Copy on the plan card, then tap Paste my plan again.',
-          )
+        ? tx('Nothing is copied yet. Go back to your AI and tap Copy under its answer.')
         : tx('Paste an AI’s answer, or open a doneby file.')) +
     '</p><textarea class="itx" id="iT" rows="5" spellcheck="false" placeholder="' +
     tx('Paste here') +
@@ -348,7 +349,7 @@ export function openImport(text?: string, why?: 'refused' | 'empty') {
     '</button><button id="iClr" hidden>' +
     tx('Clear') +
     '</button><button id="iTalk">' +
-    tx(canChange() ? 'Change with AI' : 'Plan with AI') +
+    tx(canChange() ? 'Change with AI' : 'Tell an AI about my day') +
     '</button><input type="file" id="iF" accept=".json,.txt,.md,application/json,text/plain" hidden></div>' +
     '<div id="iOut" class="iOut" aria-live="polite"></div><div class="iActs" id="iActs"></div></div>'
   openSheet()
@@ -373,21 +374,46 @@ export function openImport(text?: string, why?: 'refused' | 'empty') {
     ta.focus()
   }
   $('iTalk').onclick = () => openTalk()
-  set(typed)
-  if (!typed) ta.focus()
+  check((ta.value = typed), clip)
+  if (why) again(why === 'empty')
+  // the keyboard would cover what to do; who can only paste by hand needs it
+  if (!typed && (why === 'refused' || !matchMedia('(pointer: coarse)').matches)) ta.focus()
+}
+
+const byHand = () =>
+  matchMedia('(pointer: coarse)').matches
+    ? 'Hold your finger in the box and tap Paste.'
+    : 'Click in the box and press Ctrl+V.'
+/** It didn't work: the one thing to tap next, the AI to go back to, and the box for doing it by hand. */
+function again(tap = true) {
+  const url = aiLink(S.set.ai)
+  box.querySelector('.iBox')!.classList.add('no')
+  $<HTMLTextAreaElement>('iT').placeholder = tap ? tx('Or paste it here') : tx('Paste here')
+  actions([
+    ...(tap ? [{ id: 'iAgain', main: true, label: tx('Paste again'), go: () => void pastePlan() }] : []),
+    ...(url
+      ? [
+          {
+            id: 'iBack',
+            label: tx('Open {name}', { name: S.set.ai! }),
+            go: () => void window.open(url, '_blank', 'noopener'),
+          },
+        ]
+      : []),
+  ])
 }
 
 /** How the copied instructions begin: pasted back here by mistake. */
 const lead = (s: string) => '<p class="iSum">' + s + '</p>'
 const noteLine = (n: Note) => '<li>' + esc(tx(n.text, n.vars)) + '</li>'
 
-function check(text: string) {
+function check(text: string, clip = false) {
   file = backup = preview = st = null
   notes = []
   Object.assign(pick, { target: null, mode: 'update', mods: false, days: false, settings: false })
   $('iClr').hidden = !text
   $('iTalk').hidden = !!text
-  $('iT').parentElement!.classList.toggle('ok', false)
+  $('iT').parentElement!.classList.remove('ok', 'no')
   $('iOut').innerHTML = ''
   actions([])
   if (!text.trim()) return
@@ -409,16 +435,31 @@ function check(text: string) {
         words: words(),
       })
     if (!card) {
-      $('iOut').innerHTML = mine
-        ? '<p class="iErr">' +
-          tx(
-            'That is the text for your AI, not your plan. Paste it into your AI first and tell it about your day.',
-          ) +
-          '</p>'
-        : '<p class="iErr">' +
-          tx('This isn’t a plan yet. In your AI, tap Copy on the plan card, then paste it here.') +
-          '</p>' +
-          lead(tx('No card yet? Tell your AI: “Give me the plan card.”'))
+      const part = partOfCard(text)
+      box.querySelector<HTMLElement>('.iHint')!.hidden = true
+      if (clip) {
+        $<HTMLTextAreaElement>('iT').value = typed = ''
+        $('iClr').hidden = true
+      }
+      $('iOut').innerHTML =
+        '<p class="iErr">' +
+        esc(
+          mine
+            ? tx('This is the text for your AI, not its answer. Paste it there and send it first.')
+            : part
+              ? tx('Only the top of the plan was copied.')
+              : clip
+                ? tx('This is not your plan. You copied: “{text}”', { text: firstWords(text) })
+                : tx('This is not a plan yet.'),
+        ) +
+        '</p>' +
+        (mine
+          ? ''
+          : lead(
+              tx('Go back to your AI and tap Copy under its answer.') +
+                (part ? '' : ' ' + tx('No plan there yet? Tell it: “Give me the plan card.”')),
+            ))
+      again()
       return
     }
     cardNotes = card.notes || []
@@ -439,11 +480,8 @@ function check(text: string) {
     return
   }
   file = r.file!
-  if (read.cut)
-    notes.push({
-      kind: 'warn',
-      text: tx('The answer was cut off: check the last tasks, some may be missing.'),
-    })
+  box.querySelector<HTMLElement>('.iHint')!.hidden = false
+  cutOff = !!read.cut || partOfCard(text) === 'cut'
   if (read.several)
     notes.push({ kind: 'warn', text: tx('There were several plans in the text: this is the last one.') })
   if (read.repaired) notes.push({ kind: 'fix', text: tx('Small mistakes in the file were repaired.') })
@@ -667,6 +705,11 @@ function draw() {
     acts = fileActivities(f)
   let h = f.note ? '<p class="iNote">' + esc(f.note) + '</p>' : ''
   const buttons: Act[] = []
+  if (cutOff)
+    h +=
+      '<p class="iErr">' +
+      esc(tx('The end of the plan is missing. Copy all of it and paste again, or go on with what is here.')) +
+      '</p>'
   if (f.plan) {
     const target = pick.target!,
       p = preview!,
@@ -782,6 +825,9 @@ function draw() {
   h += noteList()
   $('iOut').innerHTML = h
   box.classList.toggle('iWide', !!f.plan)
+  // the first plan ever, for today: no days or views to choose from
+  box.classList.toggle('iNew', isNewHere() && pick.target === LIVE_DATE)
+  if (f.plan) box.querySelector('h4')!.textContent = tx('Your plan')
   actions(buttons)
   if (st && f.plan) st.also = !!stateChanges(f.plan, pick.target!).states?.length
   if (st && f.plan)
@@ -857,6 +903,8 @@ function finish(target: Target | null, how: '' | 'draft' | 'start' = '') {
     }
   typed = ''
   forgetTalk()
+  // one Start is enough: the first task's time runs
+  if (how === 'start') autoTimer()
   redraw()
   closeSheet()
   const say = () =>
@@ -867,7 +915,7 @@ function finish(target: Target | null, how: '' | 'draft' | 'start' = '') {
               ? 'It’s in your changes. Look it over, then save.'
               : f.plan!.change
                 ? 'Plan changed'
-                : 'Plan imported',
+                : 'Your plan is in',
           )
         : tx('Activities saved'),
       () => {

@@ -58,6 +58,7 @@ import { closeSheet, sheet } from './features/sheets/sheet'
 import { applyTheme } from './features/settings/theme'
 import { openAdd } from './features/sheets/add'
 import { bindAccount } from './features/account/account'
+import { resumeTalk } from './features/io/talk'
 import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onboarding'
 import { bindPreview } from './features/now/preview'
 import { bindScaleBtn, refreshSky } from './features/spine/scale'
@@ -276,6 +277,7 @@ initScreens()
 render()
 tellNewDay()
 maybeOpenOnboarding()
+resumeTalk()
 initNotify()
 initPad()
 reveal(render)

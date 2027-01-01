@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**138 texts, 0 labels, 3 patch notes.**
+**157 texts, 0 labels, 3 patch notes.**
 
 ## built-in names
 
@@ -94,9 +94,23 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/io/io.ts
 
+- `Your browser doesn’t let doneby paste by itself.`
+- `Nothing is copied yet. Go back to your AI and tap Copy under its answer.`
+- `Tell an AI about my day`
+- `Or paste it here`
+- `Paste again`
+- `This is the text for your AI, not its answer. Paste it there and send it first.`
+- `Only the top of the plan was copied.`
+- `This is not your plan. You copied: “{text}”`
+- `This is not a plan yet.`
+- `Go back to your AI and tap Copy under its answer.`
+- `No plan there yet? Tell it: “Give me the plan card.”`
+- `The end of the plan is missing. Copy all of it and paste again, or go on with what is here.`
 - `No longer: {what}`
 - `from {t}`
 - `all day`
+- `Your plan`
+- `Your plan is in`
 
 ## src/features/io/quickAsk.ts
 
@@ -109,11 +123,19 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Another time`
 - `Other length`
 
+## src/features/io/talk.ts
+
+- `I have the answer already`
+- `I have a plan already`
+- `Open your AI. Hold your finger in its text box, tap Paste, and send it.`
+- `Open your AI, press Ctrl+V in its text box, and send it.`
+- `Another AI`
+- `Tap Copy under the answer of your AI. Then come back and tap here:`
+
 ## src/features/io/ways.ts
 
 - `Add it myself`
 - `One thing at a time.`
-- `Tell an AI about my day`
 - `ChatGPT, Claude or Gemini makes the plan.`
 
 ## src/features/library/library.ts

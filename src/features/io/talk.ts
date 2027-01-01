@@ -6,56 +6,61 @@ import { PX_CHECK } from '../../fx/icons'
 import { tileArt } from '../../fx/tileArt'
 import { tx } from '../settings/lang'
 import { openSetup } from '../setup/setup'
-import { box, closeSheet, openSheet } from '../sheets/sheet'
+import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { tile } from '../sheets/tile'
 import { D, LIVE_DATE, isNight, tomorrowDate, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
+import { AIS, aiLink, readTalk, type Talk } from '../../core/talk'
+import { saveSet } from '../../core/store'
+import { isNewHere } from '../now/beginDay'
 import { openChange } from '../edit/change'
 import { canChange, changeText, handover, myFirsts, pastePlan, promptText, readClip } from './io'
 import { bindFirsts, firstsHTML, wantsFirsts } from './firsts'
 
-const AIS = [
-  ['ChatGPT', 'https://chatgpt.com/'],
-  ['Claude', 'https://claude.ai/new'],
-  ['Gemini', 'https://gemini.google.com/app'],
-] as const
-
-type Mode = 'plan' | 'change'
-interface Talk {
-  mode: Mode
-  text: string
-  /** the text for the AI is on its way: copied, or copying was refused */
-  sent: '' | 'yes' | 'failed'
-  /** it was asked for in Edit: the answer goes into its copy of today, also after a reload */
-  edit?: boolean
-  /** at night: which day the plan was asked for */
-  day?: string
-}
+type Mode = Talk['mode']
+/** On the device, not only in this tab: a phone closes doneby while the AI is open. */
 const KEY = 'doneby.talk'
-const load = (): Talk => {
+const load = () => {
   try {
-    const t = JSON.parse(sessionStorage.getItem(KEY) || '{}')
-    return {
-      mode: t.mode === 'change' ? 'change' : 'plan',
-      text: String(t.text || ''),
-      sent: t.sent === 'yes' || t.sent === 'failed' ? t.sent : '',
-      edit: t.edit === true,
-      ...(typeof t.day === 'string' ? { day: t.day } : {}),
-    }
+    return readTalk(localStorage.getItem(KEY) ?? sessionStorage.getItem(KEY))
   } catch {
-    return { mode: 'plan', text: '', sent: '' }
+    return readTalk(null)
   }
 }
 let talk = load()
 const keep = () => {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(talk))
+    if (talk.text || talk.sent) localStorage.setItem(KEY, JSON.stringify(talk))
+    else localStorage.removeItem(KEY)
+    sessionStorage.removeItem(KEY)
   } catch {}
 }
 /** A plan is in: the next one starts from an empty box. */
 export function forgetTalk() {
-  talk = { mode: 'plan', text: '', sent: '' }
+  talk = readTalk(null)
   keep()
+}
+/** The AI has the text, and its answer isn't in yet. */
+export const waitsForPlan = () => !!talk.sent
+
+/** Left with this on screen, by the button or by hand: the next thing to do here is to paste. */
+const onScreen = () => !sheet.hidden && !!box.querySelector('.tk')
+document.addEventListener('visibilitychange', () => {
+  if (talk.sent !== 'yes' || !onScreen()) return
+  if (document.hidden) {
+    talk.away = true
+    keep()
+  } else draw()
+})
+/** doneby was closed while the AI was open: the same step is there again. */
+export function resumeTalk() {
+  if (talk.sent && talk.away && !document.querySelector('#landing, #guide')) openTalk()
+}
+/** Closed on purpose: it doesn't come back by itself. What was written stays. */
+function leave() {
+  delete talk.away
+  keep()
+  closeSheet()
 }
 
 /** Was the text for the AI sent from Edit? Then its answer belongs there. */
@@ -67,12 +72,11 @@ export const askedFor = () => (talk.sent && talk.day) || ''
 /** Is how the day starts on it already? */
 const begun = () => handover() === 'fresh' && D().items.some(i => i.status === 'todo' && !i.draft)
 const touch = () => matchMedia('(pointer: coarse)').matches
-const canShare = () => touch() && typeof navigator.share === 'function'
 const changing = () => talk.mode === 'change'
 const forAI = () => (changing() ? changeText() : promptText(talk.day)) + talk.text.trim() + '\n'
 const heading = () =>
   !changing()
-    ? tx(handover() === 'rest' || begun() ? 'Plan the rest with AI' : 'Plan with AI')
+    ? tx(handover() === 'rest' || begun() ? 'Plan the rest with AI' : 'Tell an AI about my day')
     : !S.drafting && viewDate() === LIVE_DATE && S.screen !== 'edit'
       ? tx('Update my day')
       : tx('Change with AI')
@@ -81,32 +85,48 @@ const heading = () =>
 export function openTalk(_?: unknown) {
   const mode: Mode = canChange() ? 'change' : 'plan'
   // words for a new plan are not words for a change
-  if (talk.mode !== mode) talk = { mode, text: '', sent: '' }
+  if (talk.mode !== mode) talk = { ...readTalk(null), mode }
   if (!talk.sent) {
     talk.edit = S.screen === 'edit'
     delete talk.day
   }
   keep()
-  box.classList.remove('obBox', 'iWide')
+  box.classList.remove('obBox', 'iWide', 'iNew')
   draw()
   openSheet()
   if (!talk.sent && !touch()) $('tkT').focus()
 }
 
 function draw() {
-  box.innerHTML = '<div class="tk"><h4>' + esc(heading()) + '</h4>' + (talk.sent ? sent() : ask()) + '</div>'
-  $('tkPaste').onclick = () => void pastePlan(readClip())
-  $('cx').onclick = closeSheet
+  box.innerHTML =
+    '<div class="tk"><h4>' +
+    esc(heading()) +
+    '</h4>' +
+    (!talk.sent ? ask() : talk.away ? back() : sent()) +
+    '</div>'
+  $('cx').onclick = talk.sent ? leave : closeSheet
+  const paste = document.getElementById('tkPaste')
+  if (paste) paste.onclick = () => void pastePlan()
   if (talk.sent) {
     $('tkBack').onclick = () => {
       talk.sent = ''
+      delete talk.away
       keep()
       draw()
     }
-    $('tkSetup').onclick = () => {
-      closeSheet()
-      openSetup()
-    }
+    box.querySelectorAll<HTMLElement>('[data-ai]').forEach(a => (a.onclick = () => opened(a.dataset.ai!)))
+    const other = document.getElementById('tkOther')
+    if (other)
+      other.onclick = () => {
+        delete S.set.ai
+        draw()
+      }
+    const setup = document.getElementById('tkSetup')
+    if (setup)
+      setup.onclick = () => {
+        closeSheet()
+        openSetup()
+      }
     return
   }
   if (picks()) bindFirsts($('tkFirst'), myFirsts(), draw)
@@ -124,8 +144,9 @@ function draw() {
         () => true,
         () => false,
       )
-    if (canShare()) navigator.share({ text }).catch(() => {})
     talk.sent = (await copied) ? 'yes' : 'failed'
+    talk.at = Date.now()
+    delete talk.away
     keep()
     draw()
   }
@@ -141,7 +162,7 @@ const which = () => !changing() && !S.drafting && viewDate() === LIVE_DATE && is
 /** Without an AI: today's plan, right here. In Edit that is what the screen is for. */
 const byHand = () => changing() && !S.drafting && S.screen !== 'edit' && viewDate() === LIVE_DATE
 
-const picks = () => !changing() && !which() && handover() === 'fresh' && wantsFirsts()
+const picks = () => !changing() && !isNewHere() && !which() && handover() === 'fresh' && wantsFirsts()
 
 const ask = () =>
   (picks() ? '<div id="tkFirst">' + firstsHTML(myFirsts()) + '</div>' : '') +
@@ -165,83 +186,89 @@ const ask = () =>
   tile(
     'tkSend',
     'send',
+    which() ? tx('For tonight') : begun() ? tx('Plan the rest with AI') : tx('Copy it for my AI'),
     which()
-      ? tx('For tonight')
-      : begun()
-        ? tx('Plan the rest with AI')
-        : canShare()
-          ? tx('Send it to my AI')
-          : tx('Copy it for my AI'),
-    which()
-      ? tx(canShare() ? 'send it to my AI: from now on' : 'copy it for my AI: from now on')
+      ? tx('copy it for my AI: from now on')
       : changing()
         ? tx('doneby adds your day as it is now, with what is finished')
         : begun()
-          ? tx(
-              canShare()
-                ? 'send it to my AI: it knows how you start'
-                : 'copy it for my AI: it knows how you start',
-            )
+          ? tx('copy it for my AI: it knows how you start')
           : tx('doneby adds what the AI needs to know'),
     'p',
   ) +
-  (which()
-    ? tile(
-        'tkSend2',
-        'send',
-        tx('For tomorrow'),
-        tx(canShare() ? 'send it to my AI: after sleeping' : 'copy it for my AI: after sleeping'),
-        'p',
-      )
-    : '') +
-  tile(
-    'tkPaste',
-    'bring',
-    tx('Paste my plan'),
-    changing() ? tx('when your AI has answered') : tx('when your AI has given you one'),
-  ) +
+  (which() ? tile('tkSend2', 'send', tx('For tomorrow'), tx('copy it for my AI: after sleeping'), 'p') : '') +
   (byHand()
     ? tile('tkHand', 'acts', tx('Change it by hand'), tx('move, shorten, add or remove tasks'))
     : '') +
   '<button type="button" id="cx">' +
   esc(tx('Cancel')) +
-  '</button></div>'
+  '</button></div><button type="button" class="wayPaste" id="tkPaste">' +
+  esc(tx(changing() ? 'I have the answer already' : 'I have a plan already')) +
+  '</button>'
 
+/** An AI was opened: it is the one to offer from now on. The link itself does the opening, so its app can take it. */
+function opened(name: string) {
+  S.set.ai = name
+  saveSet()
+  talk.away = true
+  keep()
+  // when it opens beside this page (a PC), the page goes on to the next step by itself
+  setTimeout(() => onScreen() && talk.sent && draw(), 600)
+}
+const aiTile = (name: string, url: string, main = false) =>
+  '<a class="tlBtn' +
+  (main ? ' p' : '') +
+  '" data-ai="' +
+  name +
+  '" href="' +
+  url +
+  '" target="_blank" rel="noopener"><span class="tlArt" aria-hidden="true">' +
+  tileArt('robot') +
+  '</span><span class="tlTx"><b>' +
+  esc(tx('Open {name}', { name })) +
+  '</b></span><span class="tlGo" aria-hidden="true">›</span></a>'
+const small = (id: string, text: string) => '<button type="button" id="' + id + '">' + esc(text) + '</button>'
+
+/** Copied: now the other app. What to do there is said before leaving. */
 const sent = () =>
   (talk.sent === 'yes'
-    ? '<p class="tkOk" role="status">' +
-      PX_CHECK +
-      ' ' +
-      esc(tx('Copied. Now paste it into your AI:')) +
-      '</p>'
+    ? '<p class="tkOk" role="status">' + PX_CHECK + ' ' + esc(tx('Copied')) + '</p>'
     : '<p class="tkOk" role="status">' +
       esc(tx('Copying didn’t work here. Hold your finger on the text, choose Select all, then Copy.')) +
       '</p><textarea class="itx" readonly rows="4">' +
       esc(forAI()) +
       '</textarea>') +
-  '<div class="stAi">' +
-  AIS.map(
-    ([name, url]) =>
-      '<a href="' +
-      url +
-      '" target="_blank" rel="noopener"><span class="tlArt" aria-hidden="true">' +
-      tileArt('robot') +
-      '</span><b>' +
-      esc(tx('Open {name}', { name })) +
-      '</b></a>',
-  ).join('') +
-  '</div><p class="tkNext">' +
+  '<p class="tkNext">' +
   esc(
-    changing()
-      ? tx('Your AI answers with what changes. Tap Copy on it, then come back here.')
-      : tx('Your AI answers with a plan. Tap Copy on it, then come back here.'),
+    tx(
+      touch()
+        ? 'Open your AI. Hold your finger in its text box, tap Paste, and send it.'
+        : 'Open your AI, press Ctrl+V in its text box, and send it.',
+    ),
   ) +
   '</p><div class="opts">' +
-  tile('tkPaste', 'bring', tx('Paste my plan'), '', 'p') +
-  '<button type="button" id="tkBack">' +
-  esc(tx('Change what I wrote')) +
-  '</button><button type="button" id="cx">' +
-  esc(tx('Close')) +
-  '</button></div><button type="button" class="tkSetup" id="tkSetup">' +
-  esc(tx('Do this often? Set up your AI once')) +
-  ' →</button>'
+  (aiLink(S.set.ai)
+    ? aiTile(S.set.ai!, aiLink(S.set.ai)!, true) + small('tkOther', tx('Another AI'))
+    : AIS.map(([name, url]) => aiTile(name, url)).join('')) +
+  small('tkBack', tx('Change what I wrote')) +
+  small('cx', tx('Close')) +
+  '</div>' +
+  // for someone who does this every day, not on the first one
+  (isNewHere()
+    ? ''
+    : '<button type="button" class="tkSetup" id="tkSetup">' +
+      esc(tx('Do this often? Set up your AI once')) +
+      ' →</button>')
+
+/** Back from the AI: one thing to do. */
+const back = () =>
+  '<p class="tkNext">' +
+  esc(tx('Tap Copy under the answer of your AI. Then come back and tap here:')) +
+  '</p><div class="opts">' +
+  tile('tkPaste', 'bring', tx('Paste my plan'), '', 'p tkBig') +
+  AIS.filter(a => a[0] === S.set.ai)
+    .map(a => aiTile(a[0], a[1]))
+    .join('') +
+  small('tkBack', tx('Change what I wrote')) +
+  small('cx', tx('Close')) +
+  '</div>'
