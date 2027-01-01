@@ -45,8 +45,10 @@ export function watchMarks() {
   const mo = new MutationObserver(syncMarks)
   for (const e of [document.body, document.querySelector('main'), document.getElementById('now')])
     if (e) mo.observe(e, { childList: true })
-  const log = document.getElementById('quickLog')
-  if (log) mo.observe(log, { childList: true })
+  for (const id of ['quickLog', 'trackStrip']) {
+    const log = document.getElementById(id)
+    if (log) mo.observe(log, { childList: true })
+  }
   const sheet = document.getElementById('sheet')
   if (sheet) mo.observe(sheet, { attributes: true, attributeFilter: ['hidden'] })
   syncMarks()

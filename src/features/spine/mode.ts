@@ -4,38 +4,28 @@ import { eveningLine } from '../stats/plannedDone'
 import { S } from '../../core/state'
 import { $ } from '../../core/util'
 import { todayHasPlan } from './draft'
-import { editDirty } from '../../core/store'
 import { paintScreen, setScreen } from '../screens/screens'
 import { tx } from '../settings/lang'
 import { firstEmpty } from '../now/beginDay'
 
-/** One line that says which day this is and what changing it does. Play has none: it is always today. */
+/** One line for a day that isn't today: which one it is, and what changing it does. Today needs none, and Play is always today. */
 function renderBanner(play: boolean) {
   const past = isViewingPast()
-  $('editBanner').hidden = play
+  $('editBanner').hidden = play || (isViewingToday() && !S.drafting)
   $('editBanner').classList.toggle('past', past)
-  if (play) return
-  // before the day has begun: the way on to Play. Unsaved changes come first (edit/editBar.ts)
-  const go = $('goPlay')
-  go.hidden = !isViewingToday() || S.drafting || !!D().startedAt || !todo().length || editDirty()
-  go.textContent = tx('Start my day') + ' →'
-  go.onclick = () => setMode('play')
+  if ($('editBanner').hidden) return
   $('ebT').textContent = past
     ? tx('Past day.')
     : S.drafting
       ? tx('A plan without a date.')
-      : isViewingToday()
-        ? tx('Editing today.')
-        : tx('Planning ahead.')
+      : tx('Planning ahead.')
   $('ebS').textContent = past
     ? tx('You can still correct it.')
     : S.drafting
       ? todayHasPlan()
         ? tx('Today stays as it is.')
         : tx('Use it today when it is ready.')
-      : isViewingToday()
-        ? tx('Nothing changes until you save.')
-        : tx('Today stays as it is.')
+      : tx('Today stays as it is.')
   const line = past || S.drafting ? '' : eveningLine(D(), project().map)
   $('ebP').textContent = line
   $('ebP').hidden = !line

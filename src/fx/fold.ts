@@ -168,3 +168,30 @@ export function installFoldMotion() {
 }
 
 installFoldMotion()
+
+/** What a tap adds below it unfolds, like a <details>, and folds away again: the returned promise says when it is gone. */
+export function unfold(el: HTMLElement | null) {
+  if (!el || isReducedMotion() || typeof el.animate !== 'function') return
+  el.style.overflow = 'hidden'
+  const a = el.animate(
+    [
+      { height: '0px', opacity: 0 },
+      { height: el.offsetHeight + 'px', opacity: 1 },
+    ],
+    { duration: OPEN_MS, easing: EASE },
+  )
+  a.onfinish = a.oncancel = () => (el.style.overflow = '')
+}
+export async function foldAway(el: HTMLElement | null) {
+  if (!el || isReducedMotion() || typeof el.animate !== 'function') return
+  el.style.overflow = 'hidden'
+  await el
+    .animate(
+      [
+        { height: el.offsetHeight + 'px', opacity: 1 },
+        { height: '0px', opacity: 0 },
+      ],
+      { duration: CLOSE_MS, easing: EASE, fill: 'forwards' },
+    )
+    .finished.catch(() => {})
+}

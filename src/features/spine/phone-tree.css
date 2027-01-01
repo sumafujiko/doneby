@@ -21,8 +21,8 @@
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto auto;
       align-content: center;
-      gap: 3px;
-      padding: 6px 8px;
+      gap: 2px;
+      padding: 8px;
       direction: ltr;
     }
     #list > .row > .it > .nm {
@@ -104,22 +104,28 @@
       opacity: 0;
       pointer-events: none;
     }
+    /* in the row of the time, on the outer side: as far from the edge as the icon is from its own */
     #list > .row > .it > .tick {
-      position: absolute;
-      right: 4px;
-      bottom: 4px;
-      left: auto;
+      grid-area: 2 / 1;
+      justify-self: end;
       width: 24px;
       height: 24px;
       min-height: 0;
-    }
-    #list > .row:not(.done) > .it > .tick {
-      width: 28px;
-      height: 28px;
+      margin: 0;
     }
     #list > .row.L > .it > .tick {
-      right: auto;
-      left: 4px;
+      justify-self: start;
+    }
+    #list > .row > .it:has(> .tick) > .tm {
+      min-height: 24px;
+    }
+    /* from when to when, beside the box of the narrowest leaf */
+    #list > .row.minor.done > .it > .tm b {
+      font-size: 15px;
+      letter-spacing: -0.03em;
+    }
+    #list > .row > .it > .lfPx {
+      --pad: 8px;
     }
 
     /* no corners to resize by: up and down is scrolling there, and a tap on the leaf has its length */
@@ -214,7 +220,8 @@
     }
     /* a finished one is a single line: its tick sits in it */
     body:is(.zoomHour, .zoomDay) #list > .row.done > .it > .tick {
-      bottom: auto;
+      position: absolute;
+      right: 4px;
       top: calc(50% - 8px);
       width: 16px;
       height: 16px;

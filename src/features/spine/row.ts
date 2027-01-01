@@ -1,4 +1,5 @@
 // Row HTML rendering for leaves on the spine, pixel icon SVGs, and segmented rep progress bars.
+import { pixelCount, pixelsLit } from '../../core/leafPixels'
 import { breakNow, breakRow } from '../now/breakNow'
 import { insideHTML } from './insideRows'
 import { addInButton } from '../details/details'
@@ -25,6 +26,8 @@ import {
   rest,
   title,
   dur,
+  elapsed,
+  tid,
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { tagOf } from '../../core/tags'
@@ -478,6 +481,22 @@ function freeRowHTML(it: Item, start: number | undefined) {
   )
 }
 
+const pixelsOf = (it: Item) => pixelCount(totalMinutes(it, rest(it)))
+/** How many of a leaf's pixels are lit by now (core/leafPixels.ts). */
+export const litPixels = (it: Item): number =>
+  pixelsLit(
+    (isRep(it) ? repsDoneOf(it) * (it.m + rest(it)) : 0) + (S.timer?.id === tid(it) ? elapsed() : 0) / 60000,
+    totalMinutes(it, rest(it)),
+  )
+const pixelsHTML = (it: Item, done: boolean, now: boolean) =>
+  typeOf(it) === 'counter'
+    ? ''
+    : '<i class="lfPx" aria-hidden="true" style="--n:' +
+      pixelsOf(it) +
+      ';--lit:' +
+      (done ? pixelsOf(it) : now ? litPixels(it) : 0) +
+      '"></i>'
+
 export function rowHTML(
   it: Item,
   p: ReturnType<typeof project>,
@@ -720,12 +739,8 @@ export function rowHTML(
       : '') +
     (vals ? '<small class="tv">' + esc(vals) + '</small>' : '') +
     pinWarningHTML(done ? undefined : warn, ed) +
-    (done || minor
-      ? ''
-      : '<i class="dd" style="width:' +
-        Math.min(36, Math.round(totalMinutes(it, rest(it)) / 5)) * 7 +
-        'px"></i>') +
     '</div>' +
+    pixelsHTML(it, done, isC) +
     (done || play
       ? '<div class="tm"><b>' +
         time +

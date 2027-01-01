@@ -1,4 +1,5 @@
 // The NOW card: current activity, timer ring, Done / Skip.
+import { litPixels } from '../spine/row'
 import { syncTips } from '../onboarding/tips'
 import { insideOf } from '../../core/inside'
 import { bindInside, insideHTML } from '../spine/insideRows'
@@ -1255,7 +1256,7 @@ export function renderNow() {
       bindOpen(el, () => $('startDayBtn')?.click())
       return
     }
-    el.innerHTML = '' // Edit's banner offers "Start my day" (spine/mode.ts)
+    el.innerHTML = ''
     return
   }
   if (!c) {
@@ -1389,6 +1390,9 @@ export function tickNow() {
   const own = !!(S.timer && S.timer.id === tid(c))
   if (typeOf(c) === 'counter') return
   setScale(bar, focusPct(c, own))
+  const px = own ? document.querySelector<HTMLElement>('#list > .row.cur > .it > .lfPx') : null,
+    lit = String(litPixels(c))
+  if (px && px.style.getPropertyValue('--lit') !== lit) px.style.setProperty('--lit', lit)
 }
 
 /** Live 1-second update for an active Play-mode rest countdown. Plays one soft chime at 00:00, never auto-starts. */

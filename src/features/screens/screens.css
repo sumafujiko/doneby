@@ -236,17 +236,18 @@
   body.coming .planSec > :not(.sh, .planRow, .planActs),
   body.noTree :is(#capS, #preWake),
   body[data-scr='play'] :is(.planSec, .playTools),
-  body[data-scr='edit']:not(.previewing) :is(#now, .playTools),
+  /* the time is in the top bar except in Play Focus */
+  body[data-scr='edit']:not(.previewing) :is(#hero, #now, .playTools),
   body.play .planSec > :is(.sh, .planRow) {
     display: none;
   }
-  /* the time is in the top bar except in Play Focus */
-  @media (max-width: 719px) {
-    body[data-scr]:not([data-scr='play']) .hero {
-      display: none;
-    }
-    body[data-scr]:not([data-scr='play']) .planSec {
-      margin-top: 0;
+  body[data-scr='edit'] .planSec {
+    margin-top: 0;
+    padding-top: 0;
+  }
+  @media (min-width: 720px) {
+    body[data-scr='edit'] .planSec > .planRow {
+      margin-top: 12px;
     }
   }
 }

@@ -1,9 +1,9 @@
 /* All of doneby's CSS. Two cascade layers: "base" (layout and behaviour) and "look" (the square, terminal-style
    design on top). "look" always wins over "base", whatever the selector, so no !important is needed. A third,
    "phone", holds only the small leaves of the two-sided tree on phones (spine/phone-tree.css), and "free" the faint bands of
-   free time (spine/free.css).
+   free time (spine/free.css). "leaf" holds the one inner margin of every leaf (spine/leaf.css).
    Each feature keeps its CSS next to its code. Rules: square pixels, no round dots, no rounded corners. */
-@layer base, look, phone, free, still;
+@layer base, look, leaf, phone, free, still;
 @import './tokens.css';
 @import '../features/themes/looks.css';
 @import './base.css';
@@ -28,6 +28,7 @@
 @import '../features/spine/branch.css';
 @import '../features/spine/create.css';
 @import '../features/spine/tree-look.css';
+@import '../features/spine/leaf.css';
 @import '../features/spine/themes.css';
 @import '../features/spine/breaks.css';
 @import '../features/spine/calm.css';

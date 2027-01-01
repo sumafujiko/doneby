@@ -14,9 +14,9 @@ test('a message with two buttons stays one row, so it never reaches up to + Add'
   assert.ok(two.length)
   for (const rule of two) assert.doesNotMatch(rule, /wrap|min-height/)
 })
-test('the NOW card is never in Edit, except while a day is previewed', () => {
+test('the NOW card and the big time are never in Edit, except while a day is previewed', () => {
   assert.match(
     css('features/screens/screens.css'),
-    /body\[data-scr='edit'\]:not\(\.previewing\) :is\(#now, \.playTools\)/,
+    /body\[data-scr='edit'\]:not\(\.previewing\) :is\(#hero, #now, \.playTools\)/,
   )
 })

@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**264 texts, 0 labels, 6 patch notes.**
+**260 texts, 0 labels, 6 patch notes.**
 
 ## built-in names
 
@@ -327,13 +327,11 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/sheets/add.ts
 
-- `Quick pick`
-- `How the day is`
+- `A group or saved plan`
 - `All activities`
 - `Log something`
-- `weight, coffee, how the day is`
-- `More ways to add`
-- `a group, a pasted plan`
+- `How the day is`
+- `Other ways`
 
 ## src/features/sheets/sheet.ts
 
@@ -348,12 +346,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `Past day.`
 - `A plan without a date.`
-- `Editing today.`
 - `Planning ahead.`
 - `You can still correct it.`
 - `Today stays as it is.`
 - `Use it today when it is ready.`
-- `Nothing changes until you save.`
 
 ## src/features/spine/row.ts
 

@@ -2,11 +2,13 @@
    bottom of the sheet, above the keyboard. */
 @layer look {
   .adQ {
-    display: grid;
+    display: flex;
     gap: 8px;
+    margin-bottom: 10px;
   }
   .adQ #cT {
-    width: 100%;
+    flex: 1 1 0;
+    min-width: 0;
     box-sizing: border-box;
     min-height: 48px;
     padding: 0 12px;
@@ -21,8 +23,26 @@
     outline: none;
     border-color: var(--acc);
   }
-  .adDet {
-    padding: 0 10px 8px;
+  .adQ #cA {
+    flex: none;
+    min-width: 84px;
+    padding: 0 16px;
+    border: 1px solid var(--acc);
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 15px/1.2 'Space Grotesk',
+      sans-serif;
+    transition:
+      min-width var(--move) var(--settle),
+      opacity var(--move);
+    @starting-style {
+      min-width: 0;
+      opacity: 0;
+    }
+  }
+  .adQ #cA[hidden] {
+    display: none;
   }
   /* what is picked often: small, all in sight */
   .adPick {
@@ -65,37 +85,55 @@
   .addPlay .tile {
     grid-template-columns: minmax(0, 1fr) 44px;
   }
-  .adQ .addMore > summary {
-    min-height: 44px;
-    align-content: center;
-    font-size: 13px;
-  }
-  .adFold {
-    margin-top: 8px;
-    border: 1px solid var(--line);
-  }
-  .adFold > summary {
+  .adMore {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 48px;
-    padding: 0 12px;
-    cursor: pointer;
+    min-height: 44px;
+    margin-top: 4px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--mut);
     font:
       700 14px/1.2 'Space Grotesk',
       sans-serif;
+  }
+  .adMore:is(:hover, :focus-visible, [aria-expanded='true']) {
     color: var(--ink);
   }
-  .adFold > summary small {
-    margin-left: auto;
+  .adMore svg {
+    display: block;
+    width: 10px;
+    transition: rotate var(--move) var(--settle);
+  }
+  .adMore[aria-expanded='true'] svg {
+    rotate: 180deg;
+  }
+  .adTabs {
+    display: flex;
+    border: 1px solid var(--line);
+  }
+  .adTabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 6px;
+    border: 0;
+    background: none;
     color: var(--mut);
-    font-size: 12px;
-    font-weight: 400;
+    font:
+      700 13px/1.2 'Space Grotesk',
+      sans-serif;
   }
-  .adFold > div {
-    padding: 0 10px 10px;
+  .adTabs button[aria-pressed='true'] {
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--acc);
   }
-  .adFold .opts {
+  .adPart {
+    padding-top: 10px;
+  }
+  .adPart .opts {
     margin-top: 0;
   }
   /* always in sight: how long, what it does, and the buttons */
@@ -177,5 +215,17 @@
     font:
       12px/1 'Space Mono',
       monospace;
+  }
+  .adFoot #cUs:empty {
+    display: none;
+  }
+  @media (min-width: 720px) {
+    .addPop .adFoot #cLen button {
+      padding: 0 8px;
+    }
+    .adPart .opts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
   }
 }

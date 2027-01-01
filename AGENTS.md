@@ -24,7 +24,7 @@ included), per-activity tags, and an Export Day JSON button.
 
 Found and decided in `reports/ux-audit.md` and `reports/ux-round.md`:
 
-- One line says where you are (`#editBanner`): Edit or Play, and which day. Never say it in a second place.
+- The tabs and the day's name say where you are. Only a day that isn't today, or a plan without a date, gets one short line in Edit (`#editBanner`). The time the day is done stands in the logo; only Play Focus shows it large. Never say either in a second place.
 - Edit mode edits the day you are looking at. Today is edited as a draft: only *Review and save* changes the live day, and ticks, timers and logged time are never lost. In Edit (tree and list) any finished task can be unticked and any task taken off (*Remove* in its sheet; scissors with a mouse), with Undo; Play says when changes wait, with *Save*; it waits in the draft like every change, is written down as `reopened` or `skipped`, and never erases measured time. New ticks are made in Play. A plan without a date is its own button.
 - **One + Add per screen:** in Edit's sticky header, in Play beside *Log*. The same thing has the same name, look and place everywhere (*Done*, *Set done*, *+ Add*, *Save*), and each screen has one main button.
 - On a phone the main tabs are at the bottom; bars and messages stand right above them, never over a task that is being moved.

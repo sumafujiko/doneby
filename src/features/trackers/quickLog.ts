@@ -1,11 +1,14 @@
-// The quick log under Focus in Play: one small button that is always there. It opens a short row with the trackers that
-// are on (while none is: weight, coffee and drinks): tap, enter, done, and it closes again.
+// Logging under Focus in Play. Trackers that are on hang under the card as one strip, each with today's value: a tap
+// logs, and a number or a yes/no unfolds its little form below. While none is on, one small Log button opens a row with
+// weight, coffee and drinks instead.
 import { onEvent, eventsReady } from '../../core/events'
-import { starters } from '../../core/trackers'
+import { isViewingToday } from '../../core/plan'
+import { starters, trackersOn } from '../../core/trackers'
 import type { Tracker } from '../../core/types'
-import { esc, q } from '../../core/util'
+import { esc } from '../../core/util'
+import { foldAway, unfold } from '../../fx/fold'
 import { openLibrary } from '../library/library'
-import { tx } from '../settings/lang'
+import { curLang, tx } from '../settings/lang'
 import { bindForm, formHTML, logNow, putValue, todayOf } from './logIt'
 
 const NOTE =
@@ -16,11 +19,75 @@ let open = false,
   /** the tracker whose value is being entered */
   entering = '',
   drawn = '',
+  /** what was open folds away first */
+  closing = false,
   hooked = false
 
+const $id = (id: string) => document.getElementById(id)
+const icon = (t: Tracker) => (t.icon ? '<span aria-hidden="true">' + esc(t.icon) + '</span>' : '')
+
+/** One button for each tracker, its value of today large. */
+const stripHTML = (on: Tracker[], t?: Tracker) =>
+  '<div class="trStrip" role="group" aria-label="' +
+  esc(tx('Trackers')) +
+  '">' +
+  on
+    .map(x => {
+      const v = todayOf(x)
+      return (
+        '<button type="button" class="trT' +
+        (v ? ' on' : '') +
+        '" data-tr="' +
+        esc(x.id) +
+        '" aria-pressed="' +
+        (x === t) +
+        '"><small>' +
+        icon(x) +
+        '<i>' +
+        esc(tx(x.name)) +
+        '</i></small><b>' +
+        esc(v || '–') +
+        '</b></button>'
+      )
+    })
+    .join('') +
+  '</div>' +
+  (t ? '<div class="trForm" id="qlRow">' + formHTML(t) + '</div>' : '')
+
+/** The small Log button, and the row it opens. */
+const buttonHTML = (on: Tracker[], t?: Tracker) =>
+  '<button type="button" class="qlBtn" id="qlBtn" aria-expanded="' +
+  open +
+  '" aria-controls="qlRow">' +
+  NOTE +
+  esc(tx('Log')) +
+  '</button>' +
+  (open
+    ? '<div class="qlRow" id="qlRow">' +
+      on
+        .map(
+          x =>
+            '<button type="button" class="qlT" data-tr="' +
+            esc(x.id) +
+            '" aria-pressed="' +
+            (x === t) +
+            '">' +
+            icon(x) +
+            esc(tx(x.name)) +
+            '</button>',
+        )
+        .join('') +
+      '<button type="button" class="qlMore" id="qlMore">' +
+      esc(tx('more…')) +
+      '</button>' +
+      (t ? formHTML(t) : '') +
+      '</div>'
+    : '')
+
 export function renderQuickLog() {
-  const host = document.getElementById('quickLog')
-  if (!host) return
+  const small = $id('quickLog'),
+    strip = $id('trackStrip')
+  if (!small || !strip || closing) return
   if (!hooked) {
     hooked = true
     // a list of weights brings hundreds at once: drawn once for all of them
@@ -35,71 +102,55 @@ export function renderQuickLog() {
     })
     void eventsReady.then(() => renderQuickLog())
   }
-  const on = starters()
-  const t = open ? on.find(x => x.id === entering) : undefined,
-    html =
-      '<button type="button" class="qlBtn" id="qlBtn" aria-expanded="' +
-      open +
-      '" aria-controls="qlRow">' +
-      NOTE +
-      esc(tx('Log')) +
-      '</button>' +
-      (open
-        ? '<div class="qlRow" id="qlRow">' +
-          on
-            .map(x => {
-              const v = todayOf(x)
-              return (
-                '<button type="button" class="qlT' +
-                (v ? ' on' : '') +
-                '" data-tr="' +
-                esc(x.id) +
-                '" aria-pressed="' +
-                (x.id === entering) +
-                '">' +
-                (x.icon ? '<span aria-hidden="true">' + esc(x.icon) + '</span>' : '') +
-                esc(tx(x.name)) +
-                (v ? '<small>' + esc(v) + '</small>' : '') +
-                '</button>'
-              )
-            })
-            .join('') +
-          '<button type="button" class="qlMore" id="qlMore">' +
-          esc(tx('more…')) +
-          '</button></div>' +
-          (t ? formHTML(t) : '')
-        : '')
+  const mine = trackersOn(),
+    on = mine.length ? mine : starters(),
+    t = on.find(x => x.id === entering),
+    host = mine.length ? strip : small,
+    html = !isViewingToday() ? '' : mine.length ? stripHTML(on, t) : buttonHTML(on, t),
+    key = curLang() + html
   // only when something changed: a value that is being typed stays
-  if (html === drawn && host.childElementCount) return
-  host.innerHTML = drawn = html
-  bind(host, on, t)
+  if (key === drawn && (host.childElementCount || !html)) return
+  drawn = key
+  ;(mine.length ? small : strip).innerHTML = ''
+  host.innerHTML = html
+  if (html) bind(host, on, t)
 }
 
-function shut() {
-  open = false
+/** Fold away what is open, then draw it without. */
+async function shut() {
+  if (closing) return
+  closing = true
+  await foldAway($id('qlRow'))
+  closing = open = false
   entering = ''
   renderQuickLog()
 }
-const logged = () => {
-  shut()
-  document.getElementById('qlBtn')?.focus({ preventScroll: true })
-}
+const logged = (id: string) => () =>
+  void shut().then(() => (focusOn(id) || $id('qlBtn'))?.focus({ preventScroll: true }))
+const focusOn = (id: string) =>
+  document.querySelector<HTMLElement>('.trStrip [data-tr="' + CSS.escape(id) + '"]')
 
 function bind(host: HTMLElement, on: Tracker[], t?: Tracker) {
-  q<HTMLButtonElement>('#qlBtn', host).onclick = () => {
-    open = !open
-    entering = ''
-    renderQuickLog()
-    host.querySelector<HTMLElement>(open ? '.qlT' : '#qlBtn')?.focus({ preventScroll: true })
-  }
-  host.querySelectorAll<HTMLButtonElement>('.qlT').forEach(b => {
+  const btn = host.querySelector<HTMLButtonElement>('#qlBtn')
+  if (btn)
+    btn.onclick = () => {
+      if (open) return logged('')()
+      open = true
+      renderQuickLog()
+      unfold($id('qlRow'))
+      host.querySelector<HTMLElement>('.qlT')?.focus({ preventScroll: true })
+    }
+  host.querySelectorAll<HTMLButtonElement>('[data-tr]').forEach(b => {
     b.onclick = () => {
       const x = on.find(y => y.id === b.dataset.tr)
       if (!x) return
-      if (x.counter === 'coffee') shut()
-      if (logNow(x, logged)) return
-      entering = entering === x.id ? '' : x.id
+      if (entering === x.id) return logged(x.id)()
+      const was = entering
+      if (x.counter === 'coffee' && $id('qlRow')) void shut()
+      if (logNow(x, logged(x.id))) return
+      entering = x.id
       renderQuickLog()
+      if (!was) unfold(host.querySelector<HTMLElement>('.trForm, .qlF'))
       const inp = host.querySelector<HTMLInputElement>('#qlV')
       if (inp) {
         inp.focus({ preventScroll: true })
@@ -108,16 +159,15 @@ function bind(host: HTMLElement, on: Tracker[], t?: Tracker) {
     }
   })
   host.onkeydown = e => {
-    if (e.key !== 'Escape' || !open) return
+    if (e.key !== 'Escape' || !$id('qlRow')) return
     e.stopPropagation()
-    shut()
-    document.getElementById('qlBtn')?.focus({ preventScroll: true })
+    logged(entering)()
   }
   const more = host.querySelector<HTMLElement>('#qlMore')
   if (more)
     more.onclick = () => {
-      shut()
+      void shut()
       openLibrary('track')
     }
-  if (t) bindForm(host, v => putValue(t, v, logged), t)
+  if (t) bindForm(host, v => putValue(t, v, logged(t.id)), t)
 }

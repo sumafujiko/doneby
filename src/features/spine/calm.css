@@ -30,7 +30,6 @@
   }
 
   /* Hide decorative dot noise and fade washes inside tree leaves */
-  #list .row > .it .nm .dd,
   #list .row > .it .fade,
   #list .row > .it::after {
     display: none;
