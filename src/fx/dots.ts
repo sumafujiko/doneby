@@ -1,24 +1,17 @@
 // The background of the whole app and the banner in the top bar, in the theme that is on (core/looks.ts). The original
-// theme is a slow wave of dots, strongest behind the done-by time and quiet everywhere else, with a ripple on a tap or
-// a swipe. The others move in their own way (fx/lookArt.ts). The banner never moves.
+// theme is a slow wave of dots, strongest behind the done-by time and quiet everywhere else. A click on the background
+// itself (fx/ground.ts) sends a wave through them (fx/water.ts). The others move in their own way (fx/lookArt.ts). The banner never moves.
 // Respects doneby's own reduced-motion setting (S.RM / html.calm) and stops while the page is hidden.
 import type { LookId } from '../core/looks'
 import { S } from '../core/state'
 import { $ } from '../core/util'
+import { watchGround } from './ground'
 import { backOf, dotWave, paintBanner, pixel, type Ink, type Scene } from './lookArt'
-
-interface Ripple {
-  x: number
-  y: number
-  born: number
-  strength: number
-}
+import { water, type Water } from './water'
 
 const G = 14
 const R0 = 1.1
 const REACH = 130
-const RIPPLE_MS = 1050
-const MAX_RIPPLES = 8
 /** Dots away from the big time: there, but never in the way of words. */
 const QUIET = 0.4
 /** Redraw at most this often (ms): slow things need no more, and a phone's battery lasts longer. */
@@ -29,13 +22,6 @@ const FRAME: Record<LookId, number> = {
   stitch: 160,
   draft: 160,
   dawn: 200,
-}
-
-let emitRipple: ((clientX?: number, clientY?: number, strength?: number) => void) | null = null
-
-/** Trigger a wave ripple across the dots (e.g. from a tap or swipe). */
-export function pulseDots(clientX?: number, clientY?: number, strength = 1) {
-  emitRipple?.(clientX, clientY, strength)
 }
 
 let hushDots: ((ms: number) => void) | null = null
@@ -148,11 +134,10 @@ export function startDots() {
     inside = false,
     phase = 2,
     lastFrame = 0,
-    lastTrail = 0,
     drawnDay = 0,
     quietTill = 0,
     quiet = 0
-  const ripples: Ripple[] = []
+  let pool: Water | null = null
 
   const isCalm = () => S.RM || document.documentElement.classList.contains('calm')
   /** Moving only while it can be looked at: not in another tab, behind a sheet, or while the page itself moves. */
@@ -170,15 +155,11 @@ export function startDots() {
     lastFrame = 0
   }
 
-  const drawDots = (animated: boolean, now: number) => {
+  const drawDots = (animated: boolean) => {
     if (!s) return
     const { ctx, W, H, ink } = s
     ctx.clearRect(0, 0, W, H)
-    for (let i = ripples.length - 1; i >= 0; i--) if (now - ripples[i].born >= RIPPLE_MS) ripples.splice(i, 1)
-
-    const maxR = Math.max(W, H) * 0.72 + 80,
-      bandW = 46,
-      hr = hero.getBoundingClientRect(),
+    const hr = hero.getBoundingClientRect(),
       // only behind the big time of Play; the small line of other screens gets no more than the rest
       big = hr.height > 120
     for (let y = G / 2; y < H; y += G) {
@@ -191,38 +172,46 @@ export function startDots() {
           e = k * k * (3 - 2 * k)
         let ox = d && e > 0 ? ((x - px) / d) * e * 4 : 0,
           oy = (wave - 0.5) * 3.2 + (d && e > 0 ? ((y - py) / d) * e * 4 : 0),
-          rip = 0
-        if (animated)
-          for (const rp of ripples) {
-            const prog = (now - rp.born) / RIPPLE_MS
-            if (prog <= 0 || prog >= 1) continue
-            const rx = x - rp.x,
-              ry = y - rp.y,
-              dist = Math.hypot(rx, ry),
-              diff = Math.abs(dist - prog * maxR)
-            if (diff >= bandW) continue
-            const band = 1 - diff / bandW,
-              strength = band * band * (1 - prog) * rp.strength
-            if (strength > rip) rip = strength
-            if (dist > 0.5) {
-              ox += (rx / dist) * strength * 4.5
-              oy += (ry / dist) * strength * 4.5
-            }
+          // how high the water stands here
+          up = 0,
+          down = 0
+        if (animated && pool) {
+          const c = (x - G / 2) / G,
+            n = (y - G / 2) / G,
+            h = pool.at(c, n)
+          if (h) {
+            const [lx, ly] = pool.lean(c, n)
+            up = Math.max(0, h)
+            down = Math.max(0, -h)
+            ox += lx * 6
+            oy += ly * 3 - h * 7
           }
-        const energy = Math.min(1, Math.max(e, rip)),
-          r = R0 + wave * 0.85 + energy * 2.4 * level,
-          alpha = energy > 0.05 ? 0.4 + energy * 0.58 : 0.22 + wave * 0.24
-        ctx.globalAlpha = level * Math.min(1, alpha)
-        ctx.fillStyle = energy > 0.14 || wave > 0.88 ? ink.acc : ink.p1
-        const q = Math.max(2, Math.round(r * 2))
-        ctx.fillRect(Math.round(x + ox - q / 2), Math.round(y + oy - q / 2), q, q)
+        }
+        const r = (R0 + wave * 0.85) * (1 - down * 0.5) + e * 2.4 * level + up * 2.9,
+          alpha = (e > 0.05 ? 0.4 + e * 0.58 : 0.22 + wave * 0.24) * (1 - down * 0.7) + up * 1.1,
+          lit = e > 0.14 || wave > 0.88 ? 1 : Math.min(1, Math.max(0, (up - 0.12) * 3.4)),
+          q = Math.max(down ? 1 : 2, Math.round(r * 2)),
+          a = Math.min(1, level + up * 0.75) * Math.min(1, alpha),
+          left = Math.round(x + ox - q / 2),
+          top = Math.round(y + oy - q / 2)
+        // the accent runs along the crest and fades with it
+        if (lit < 1) {
+          ctx.globalAlpha = a * (1 - lit)
+          ctx.fillStyle = ink.p1
+          ctx.fillRect(left, top, q, q)
+        }
+        if (lit > 0) {
+          ctx.globalAlpha = a * lit
+          ctx.fillStyle = ink.acc
+          ctx.fillRect(left, top, q, q)
+        }
       }
     }
     ctx.globalAlpha = 1
   }
-  const draw = (animated: boolean, now = performance.now()) => {
+  const draw = (animated: boolean) => {
     if (!s) return
-    if (look === 'doneby') return drawDots(animated, now)
+    if (look === 'doneby') return drawDots(animated)
     s.ctx.clearRect(0, 0, s.W, s.H)
     s.t = phase
     s.day = drawnDay = dayPart()
@@ -231,6 +220,8 @@ export function startDots() {
 
   const loop = (t: number) => {
     if (!canRun()) {
+      // under a sheet a wave is over
+      if (performance.now() > quietTill) pool = null
       stop()
       return
     }
@@ -241,13 +232,14 @@ export function startDots() {
         wait = 0
         raf = requestAnimationFrame(loop)
       },
-      (ripples.length || act ? 33 : FRAME[look]) - 10,
+      pool ? 0 : (act ? 33 : FRAME[look]) - 10,
     )
     const dt = lastFrame ? Math.min(0.15, Math.max(0, (t - lastFrame) / 1000)) : 0.016
     lastFrame = t
     phase += dt * (look === 'doneby' ? 1.15 : 1)
     act = inside ? Math.min(1, act + dt * 4.5) : act > 0.005 ? Math.max(0, act - dt * 2.8) : 0
-    draw(true, t)
+    if (pool && !pool.run(dt)) pool = null
+    draw(true)
   }
   const syncLoop = () => {
     if (canRun()) {
@@ -273,6 +265,7 @@ export function startDots() {
 
   /** Everything again: another size, theme, light or dark. */
   const reset = () => {
+    pool = null
     look = lookAt(cv)
     s = sceneOn(cv, cv.offsetWidth, cv.offsetHeight, pixel(cv.offsetWidth))
     paint = s && look !== 'doneby' ? backOf(look, s) : null
@@ -282,11 +275,14 @@ export function startDots() {
     paintTopBanner()
   }
 
-  emitRipple = (clientX = innerWidth / 2, clientY = innerHeight / 2, strength = 1) => {
-    if (look !== 'doneby' || !canRun()) return
-    ripples.push({ x: clientX, y: clientY, born: performance.now(), strength })
-    if (ripples.length > MAX_RIPPLES) ripples.shift()
-  }
+  watchGround((x, y) => {
+    if (look !== 'doneby' || !s || !canRun() || !cv.offsetWidth) return
+    pool ||= water(Math.ceil(s.W / G), Math.ceil(s.H / G), G, Math.random() * 20)
+    pool.drop((x - G / 2) / G, (y - G / 2) / G)
+    // the first one doesn't wait for the next slow picture
+    stop()
+    syncLoop()
+  })
 
   hero.addEventListener(
     'pointermove',
@@ -294,10 +290,6 @@ export function startDots() {
       px = e.clientX
       py = e.clientY
       inside = true
-      if ((e.buttons > 0 || e.pointerType === 'touch') && performance.now() - lastTrail > 120) {
-        lastTrail = performance.now()
-        emitRipple?.(px, py, 0.55)
-      }
     },
     { passive: true },
   )
@@ -307,32 +299,6 @@ export function startDots() {
   hero.addEventListener('pointerup', e => {
     if (e.pointerType !== 'mouse') inside = false
   })
-
-  // a tap or a swipe anywhere sends a ripple through the dots
-  let swipeX = 0,
-    swipeY = 0,
-    swiped = false
-  document.addEventListener(
-    'pointerdown',
-    e => {
-      swipeX = e.clientX
-      swipeY = e.clientY
-      swiped = false
-      emitRipple?.(e.clientX, e.clientY, hero.contains(e.target as Node) ? 1 : 0.65)
-    },
-    { passive: true },
-  )
-  document.addEventListener(
-    'pointermove',
-    e => {
-      if (swiped || (e.pointerType === 'mouse' && e.buttons === 0)) return
-      if (Math.hypot(e.clientX - swipeX, e.clientY - swipeY) > 32) {
-        swiped = true
-        emitRipple?.(e.clientX, e.clientY, 0.9)
-      }
-    },
-    { passive: true },
-  )
 
   document.addEventListener('visibilitychange', syncLoop)
   // the sun moves with the clock, also when the animations are reduced

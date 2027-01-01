@@ -7,6 +7,7 @@ import { saveSet } from '../../core/store'
 import { $, esc } from '../../core/util'
 import { backUnlockLevel, isAccentUnlocked, isBackUnlocked } from '../../core/xp'
 import { tx } from '../settings/lang'
+import { SPEED } from '../../fx/move'
 import { applyTheme } from '../settings/theme'
 import { bindPressGroup, withLocked } from '../sheets/sheet'
 import { showNote } from '../spine/rowfx'
@@ -145,7 +146,31 @@ export function bindBackRow(id: string, root: ParentNode) {
   )
 }
 
-/** The next unlocked accent, with a short sweep in the new colour. */
+/** One heartbeat of the slash: a little bigger and quickly back, while its new colour leaves it once. */
+function beat() {
+  const mark = $('mark')
+  // a fast second click starts it again
+  for (const a of mark.getAnimations({ subtree: true })) a.cancel()
+  mark.querySelector('.pulse')?.remove()
+  if (S.RM) return
+  mark.animate([{ scale: '1' }, { scale: '1.28', offset: 0.3 }, { scale: '1' }], {
+    duration: SPEED.move,
+    easing: 'ease-out',
+  })
+  const p = document.createElement('i')
+  p.className = 'pulse'
+  p.setAttribute('aria-hidden', 'true')
+  mark.append(p)
+  p.animate(
+    [
+      { scale: '0.2', opacity: 1 },
+      { scale: '1', opacity: 0 },
+    ],
+    { duration: SPEED.long + 80, easing: 'ease-out' },
+  ).onfinish = () => p.remove()
+}
+
+/** The next unlocked accent. */
 function nextAccent() {
   const look = effectiveLook(S.set.look, currentXP().level, isUnlockAll())
   if (look.id !== 'doneby')
@@ -158,28 +183,7 @@ function nextAccent() {
   S.set.theme = pool[(i + 1) % pool.length][0]
   applyTheme()
   saveSet()
-  if (S.RM) return
-  $('mark').animate(
-    [
-      { transform: 'none' },
-      { transform: 'scale(1.7) rotate(-90deg)', offset: 0.35 },
-      { transform: 'scale(1.7) rotate(-180deg)', offset: 0.6 },
-      { transform: 'rotate(-180deg)' },
-    ],
-    { duration: 300, easing: 'steps(8)' },
-  )
-  document.getElementById('accSweep')?.remove()
-  const s = document.createElement('i')
-  s.id = 'accSweep'
-  document.querySelector('.top')!.append(s)
-  s.animate(
-    [
-      { transform: 'scaleX(0)', opacity: 1 },
-      { transform: 'scaleX(1)', opacity: 1, offset: 0.7 },
-      { transform: 'scaleX(1)', opacity: 0 },
-    ],
-    { duration: 360, easing: 'ease-out' },
-  ).onfinish = () => s.remove()
+  beat()
 }
 
 export function initColours() {

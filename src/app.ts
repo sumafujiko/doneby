@@ -228,7 +228,8 @@ document.addEventListener(
   'pointerdown',
   e => {
     const b = (e.target as HTMLElement).closest('button')
-    if (!b || S.RM || b.classList.contains('h')) return
+    // the slash has a beat of its own
+    if (!b || S.RM || b.classList.contains('h') || b.id === 'mark') return
     const r = b.getBoundingClientRect(),
       d = Math.max(r.width, r.height) * 2.2,
       s = document.createElement('span')

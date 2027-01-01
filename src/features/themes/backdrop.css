@@ -66,14 +66,16 @@
     background: #000;
   }
 
-  .top #accSweep {
+  /* the new colour leaves the slash (themes/backdrop.ts) */
+  #mark .pulse {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -3px;
-    height: 5px;
-    background: var(--acc);
-    transform-origin: 0 50%;
+    top: 50%;
+    left: 50%;
+    width: 132px;
+    height: 132px;
+    margin: -66px;
+    background: radial-gradient(closest-side, transparent 30%, var(--acc-ink) 62%, transparent);
+    mask: conic-gradient(at 2px 2px, transparent 75%, #000 0) 0 0 / 4px 4px;
     pointer-events: none;
   }
   .sw.backs {
