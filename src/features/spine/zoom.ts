@@ -131,8 +131,11 @@ export function bindZoomControls(onApply: () => void): void {
   let lastW = 0
   new ResizeObserver(([e]) => {
     const w = Math.round(e.contentRect.width)
-    if (w === lastW) return
+    // hidden and there again is not another width: it was drawn as it came up
+    if (!w || w === lastW) return
+    const first = !lastW
     lastW = w
+    if (first) return
     cancelAnimationFrame(raf)
     raf = requestAnimationFrame(onApply)
   }).observe($('list'))

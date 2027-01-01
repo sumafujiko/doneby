@@ -104,7 +104,6 @@
   .row.cur .node {
     border-color: var(--acc);
     box-shadow: 0 0 0 5px var(--acc2);
-    animation: railp 1.8s ease-in-out infinite;
   }
   .row.done .node {
     background: var(--acc);
@@ -252,7 +251,6 @@
   }
   .row.cur .it .rail {
     opacity: 1;
-    animation: railp 1.8s ease-in-out infinite;
   }
   .rail {
     position: absolute;
@@ -1743,8 +1741,7 @@
   }
   @keyframes wakeP {
     50% {
-      border-color: var(--acc);
-      box-shadow: 0 0 14px color-mix(in srgb, var(--acc) 55%, transparent);
+      opacity: 0.45;
     }
   }
   html.calm .capS:not(.on) i {
@@ -2901,19 +2898,10 @@
   .capS:not(.on) i {
     --nb: var(--acc);
   }
-  .row.cur > .node {
-    animation: npx 1.2s steps(1, end) infinite;
-  }
   .row.done > .node,
   .capS.on i {
     --nb: var(--acc);
     --nf: var(--acc);
-  }
-  @keyframes npx {
-    50% {
-      --nf: var(--acc2, var(--bg));
-      scale: 1.15;
-    }
   }
   .row.connect > .node {
     animation: lock 0.5s 0.45s steps(4, end);

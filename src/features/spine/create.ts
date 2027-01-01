@@ -2,6 +2,7 @@
 // draft leaf (Item with draft: true) right in the day's items and opens a speech bubble of activity choices
 // anchored to it. Closing the bubble without a choice (outside, Esc, ✕) takes the leaf away again, so no nameless leaf
 // is left taking up time. A leaf that was resized, or is being dragged, stays until it is filled in or removed.
+import { syncMarks } from '../../fx/marks'
 import { topLevel } from '../../core/inside'
 import type { CardTpl, Item, Side } from '../../core/types'
 import { deriveRecent, filterActivities, groupActivities, templateId } from '../../core/library'
@@ -317,6 +318,7 @@ export function openBubble(draftId: string) {
   bub.innerHTML = bubbleHTML(pool)
 
   row.appendChild(bub)
+  syncMarks()
   row.classList.add('bubOpen')
   openBub = { draftId, el: bub }
   const plus = q<HTMLElement>('.pplus', row)

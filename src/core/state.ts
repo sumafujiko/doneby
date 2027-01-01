@@ -46,6 +46,8 @@ export const S = {
   draft: null as Day | null,
   /** Edit's own copy of today (core/editDraft.ts): D() hands it out there, and today changes once it is saved */
   edit: null as EditDraft | null,
+  /** only the frame of the next screen is being drawn; what is in it follows right after (screens.ts) */
+  frame: false,
   /** above 0: something is acting on the real today although Edit is open (asLive in store.ts) */
   live: 0,
   /** a preview of the day is playing (features/now/preview.ts): nothing is saved until it ends */

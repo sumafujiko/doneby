@@ -7,6 +7,7 @@ import { D } from '../../core/plan'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { $, esc, q } from '../../core/util'
+import { syncMarks } from '../../fx/marks'
 import { slideIn } from '../../fx/slide'
 import { syncBack } from '../backGesture'
 import { addInside } from '../levels'
@@ -177,6 +178,7 @@ export function paintTree() {
   const fit = inFocus() && !open && fits(),
     was = document.body.classList.contains('focusFit')
   document.body.classList.toggle('focusFit', fit)
+  syncMarks()
   if (fit && !was) scrollTo(0, 0)
   bindViewOnlyGuard()
   bindDesktopMedia()

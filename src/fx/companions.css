@@ -39,10 +39,10 @@
     z-index: 1;
     opacity: 0.92;
   }
-  .compSlot[data-mood='focus'] .compSvg {
+  .compSlot[data-mood='focus'] {
     animation: compStep 1.6s steps(2, end) infinite;
   }
-  .compSlot[data-mood='done'] .compSvg {
+  .compSlot[data-mood='done'] {
     animation: compHop 1.2s steps(2, end) infinite;
   }
   @keyframes compStep {
@@ -55,7 +55,7 @@
       transform: translateY(-3px);
     }
   }
-  html.calm .compSlot .compSvg {
+  html.calm .compSlot {
     animation: none;
   }
 

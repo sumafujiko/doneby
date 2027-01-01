@@ -23,12 +23,10 @@
   @keyframes draftBreath {
     0%,
     100% {
-      border-color: color-mix(in srgb, var(--acc) 62%, transparent);
-      box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 0%, transparent);
+      opacity: 1;
     }
     50% {
-      border-color: var(--acc);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 18%, transparent);
+      opacity: 0.78;
     }
   }
   .row.draft > .it > .lnk {

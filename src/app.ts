@@ -17,6 +17,7 @@ import {
   shownMs,
   tid,
   isOpenTask,
+  inOneDrawing,
 } from './core/plan'
 import { countsUp } from './core/kind'
 import { spontaneousAfterId } from './core/play'
@@ -54,7 +55,7 @@ import { bindGhostTaps } from './features/ghostTaps'
 import { bindKeyboard } from './features/keyboard'
 import { initInfoTips } from './features/infoTip'
 import { renderPlist } from './features/list/list'
-import { drawTree, render } from './features/render'
+import { drawTree, render, treeShown } from './features/render'
 import { isPopoverOpen } from './features/sheets/popover'
 import './features/sheets/swatch'
 import { closeSheet, sheet } from './features/sheets/sheet'
@@ -66,6 +67,7 @@ import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onb
 import { bindPreview } from './features/now/preview'
 import { bindScaleBtn, refreshSky } from './features/spine/scale'
 import { startDots } from './fx/dots'
+import { watchMarks } from './fx/marks'
 import { openMonth } from './features/times/monthPick'
 import { bindDeep, tickDeep } from './features/now/deepFocus'
 import { initColours, paintBackdrop } from './features/themes/backdrop'
@@ -133,7 +135,9 @@ window.addEventListener('resize', () => {
     progBar()
   })
 })
-setInterval(() => {
+let ticks = 0
+setInterval(() => inOneDrawing(everySecond), 1000)
+function everySecond() {
   const ld = liveDay()
   const lc = ld.startedAt ? ld.items.find(isOpenTask) || null : null
   if (lc && S.timer && S.timer.date === LIVE_DATE && S.timer.id === tid(lc)) {
@@ -152,14 +156,17 @@ setInterval(() => {
     checkAlertsAndTitle()
   })
   tickDeep()
-  renderHead()
-  progBar()
   repTick()
+  minuteTurn()
+  // all of this is told in minutes: a few seconds late is soon enough, and a phone in a pocket stays cool
+  if (S.timer?.run) renderPlist()
+  if (++ticks % 5) return
+  renderHead()
+  if (treeShown()) progBar()
   renderPlist()
   asLive(paintNext)
   paintBackdrop()
-  minuteTurn()
-}, 1000)
+}
 // changed in another tab
 window.addEventListener('storage', e => {
   if (e.key !== 'dp-edit' || S.dragging) return
@@ -278,6 +285,8 @@ initColours()
 bindPreview()
 bindDeep()
 bindScaleBtn()
+document.documentElement.classList.add('runs')
+watchMarks()
 markOldUsersSeen()
 initScreens()
 render()

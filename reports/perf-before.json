@@ -1,0 +1,91 @@
+{
+  "first": 971,
+  "tabs": {
+    "Edit": {
+      "first": 698,
+      "firstFull": 1187,
+      "again": 508,
+      "againFull": 911
+    },
+    "Play": {
+      "first": null,
+      "firstFull": null,
+      "again": 224,
+      "againFull": 445
+    },
+    "History": {
+      "first": 282,
+      "firstFull": 282,
+      "again": 184,
+      "againFull": 184
+    },
+    "Stats": {
+      "first": 467,
+      "firstFull": 468,
+      "again": 356,
+      "againFull": 357
+    },
+    "Settings": {
+      "first": 257,
+      "firstFull": 441,
+      "again": 308,
+      "againFull": 496
+    }
+  },
+  "rest": {
+    "Edit": {
+      "still": {
+        "busy": 31.7,
+        "styles": 234
+      },
+      "timer": {
+        "busy": 29.4,
+        "styles": 233
+      }
+    },
+    "Play": {
+      "still": {
+        "busy": 3.8,
+        "styles": 0
+      },
+      "timer": {
+        "busy": 12.4,
+        "styles": 70
+      }
+    },
+    "History": {
+      "still": {
+        "busy": 3.8,
+        "styles": 0
+      },
+      "timer": {
+        "busy": 4.9,
+        "styles": 1
+      }
+    },
+    "Stats": {
+      "still": {
+        "busy": 4.4,
+        "styles": 0
+      },
+      "timer": {
+        "busy": 5.7,
+        "styles": 1
+      }
+    },
+    "Settings": {
+      "still": {
+        "busy": 3.9,
+        "styles": 0
+      },
+      "timer": {
+        "busy": 5.1,
+        "styles": 1
+      }
+    }
+  },
+  "visit": {
+    "busy": 22.9,
+    "styles": 240
+  }
+}

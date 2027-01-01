@@ -6,6 +6,14 @@ export const q = <T extends HTMLElement = HTMLElement>(sel: string, root: Parent
   root.querySelector(sel) as T
 
 /** Escape text before it goes into an HTML string. */
+const written = new WeakMap<Element, string>()
+/** Fill an element, unless this is what it was filled with last time. Nothing else may change what is in it. */
+export function setHTML(el: Element, html: string) {
+  if (written.get(el) === html && el.childNodes.length) return false
+  written.set(el, html)
+  el.innerHTML = html
+  return true
+}
 export const esc = (s: unknown) =>
   String(s ?? '').replace(
     /[&<>"']/g,

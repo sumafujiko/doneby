@@ -22,7 +22,14 @@ const MAX_RIPPLES = 8
 /** Dots away from the big time: there, but never in the way of words. */
 const QUIET = 0.4
 /** Redraw at most this often (ms): slow things need no more, and a phone's battery lasts longer. */
-const FRAME: Record<LookId, number> = { doneby: 50, rain: 60, contour: 100, stitch: 66, draft: 66, dawn: 80 }
+const FRAME: Record<LookId, number> = {
+  doneby: 130,
+  rain: 120,
+  contour: 200,
+  stitch: 160,
+  draft: 160,
+  dawn: 200,
+}
 
 let emitRipple: ((clientX?: number, clientY?: number, strength?: number) => void) | null = null
 
@@ -31,12 +38,27 @@ export function pulseDots(clientX?: number, clientY?: number, strength = 1) {
   emitRipple?.(clientX, clientY, strength)
 }
 
+let hushDots: ((ms: number) => void) | null = null
+/** The background holds still for a moment: something else is moving and needs the phone for itself. */
+export const calmDots = (ms: number) => hushDots?.(ms)
+
 /** The theme whose colours count at `el` (previews carry their own). */
 export const lookAt = (el: Element) =>
   (el.closest<HTMLElement>('[data-look]')?.dataset.look || 'doneby') as LookId
 
+type Colours = { ink: Ink; dark: boolean }
+/** Asking for colours makes the browser work out the whole page's style, so each answer is kept until they can change. */
+const inks = new Map<string, Colours>()
 /** Read the pattern colours as they are at `el`, light or dark. */
-export function inkAt(el: HTMLElement): { ink: Ink; dark: boolean } {
+export function inkAt(el: HTMLElement): Colours {
+  const own = el.closest<HTMLElement>('[data-look]'),
+    key =
+      (document.documentElement.dataset.back ?? '') +
+      (own && own !== document.documentElement
+        ? '|' + own.dataset.look + '|' + own.getAttribute('style')
+        : '')
+  const had = inks.get(key)
+  if (had) return had
   const probe = document.createElement('i')
   probe.style.display = 'none'
   el.appendChild(probe)
@@ -54,6 +76,7 @@ export function inkAt(el: HTMLElement): { ink: Ink; dark: boolean } {
     },
     dark = res('light-dark(#fff, #000)').replace(/\s/g, '').startsWith('rgb(0,0,0')
   probe.remove()
+  inks.set(key, { ink, dark })
   return { ink, dark }
 }
 
@@ -126,11 +149,19 @@ export function startDots() {
     phase = 2,
     lastFrame = 0,
     lastTrail = 0,
-    drawnDay = 0
+    drawnDay = 0,
+    quietTill = 0,
+    quiet = 0
   const ripples: Ripple[] = []
 
   const isCalm = () => S.RM || document.documentElement.classList.contains('calm')
-  const canRun = () => !isCalm() && !document.hidden && !!s && cv.offsetWidth > 0
+  /** Moving only while it can be looked at: not in another tab, behind a sheet, or while the page itself moves. */
+  const canRun = () =>
+    !isCalm() &&
+    !document.hidden &&
+    !!s &&
+    !document.documentElement.classList.contains('m-sheet') &&
+    performance.now() > quietTill
 
   const stop = () => {
     clearTimeout(wait)
@@ -227,6 +258,19 @@ export function startDots() {
     } else stop()
   }
 
+  const hush = (ms: number) => {
+    quietTill = performance.now() + ms
+    stop()
+    clearTimeout(quiet)
+    quiet = window.setTimeout(syncLoop, ms + 20)
+  }
+  hushDots = hush
+  addEventListener('scroll', () => hush(200), { passive: true })
+  new MutationObserver(syncLoop).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class'],
+  })
+
   /** Everything again: another size, theme, light or dark. */
   const reset = () => {
     look = lookAt(cv)
@@ -296,8 +340,12 @@ export function startDots() {
     if (look === 'dawn' && !document.hidden && Math.abs(dayPart() - drawnDay) > 0.009) draw(false)
   }, 60_000)
 
-  window.addEventListener('themechange', reset)
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', reset)
+  const recolour = () => {
+    inks.clear()
+    reset()
+  }
+  window.addEventListener('themechange', recolour)
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolour)
   new ResizeObserver(reset).observe(cv)
   const bar = new ResizeObserver(paintTopBanner)
   bar.observe($('banner').parentElement!)

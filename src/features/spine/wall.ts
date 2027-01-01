@@ -173,12 +173,13 @@ export function syncPastMore(list: HTMLElement, rows: HTMLElement[]): void {
   if (b.nextElementSibling !== list) list.before(b)
 }
 
+/** What can stay stuck at the top over the whole width. Named, so that not every element of the page is asked. */
+const BARS = '.top, #subBar, #editBar, .planSec > .sh, .planSec > .planRow'
 /** The height of what stays stuck at the top of the screen once scrolled (header, plan bar). */
 export function headH(): number {
   if (headCache && Date.now() - headCache[1] < 2000) return headCache[0]
   const bars: [number, number][] = []
-  document.querySelectorAll<HTMLElement>('body *').forEach(e => {
-    if (e.closest('.dayNavBanner, #pastVeil, #quest, .zoomPulse, #list, .dayEdge, #skyWash')) return
+  document.querySelectorAll<HTMLElement>(BARS).forEach(e => {
     const cs = getComputedStyle(e)
     if (cs.position !== 'sticky' && cs.position !== 'fixed') return
     const r = e.getBoundingClientRect(),

@@ -27,7 +27,7 @@
     --line: light-dark(#0000003d, #ffffff3d);
     background: transparent;
   }
-  html[data-back]:has(body.play) {
+  html[data-back].m-play {
     background: var(--bg);
   }
   html[data-back] body.play #backdrop {

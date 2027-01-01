@@ -233,6 +233,8 @@
   body[data-scr='stats'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   body[data-scr='inventory'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   body[data-scr='settings'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
+  /* its frame is up, the tree comes with the next picture (render.ts drawFrame) */
+  body.coming .planSec > :not(.sh, .planRow, .planActs),
   body[data-scr='edit'][data-sub='list'] :is(#now, .playTools, #capS, #preWake),
   body[data-scr='play'][data-sub='focus'] :is(.planSec, .playTools),
   body[data-scr='play'][data-sub='list'] :is(#now, .playTools, .planActs, #capS, #preWake),

@@ -99,7 +99,7 @@
       padding: 2px 4px 0;
     }
   }
-  body:has(.tpop, #sheet:not([hidden])) #editBar {
+  body:is(.m-pop, .m-sheet, #m.m) #editBar {
     display: none;
   }
   body.unsaved main {

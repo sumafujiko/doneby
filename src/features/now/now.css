@@ -220,9 +220,6 @@
     background: var(--acc2);
     color: var(--acc-ink);
   }
-  .running .ringbox {
-    animation: pulse 2.4s ease-in-out infinite;
-  }
   .over .clock {
     color: var(--acc-ink);
     animation: blink 1s steps(2) infinite;
@@ -234,7 +231,7 @@
   }
   @keyframes pulse {
     50% {
-      filter: drop-shadow(0 0 14px color-mix(in srgb, var(--acc) 45%, transparent));
+      opacity: 0.6;
     }
   }
   .acts {
@@ -515,6 +512,7 @@
   .nowc.mini .mbar i {
     display: block;
     height: 100%;
+    transform-origin: 0 0;
     background: var(--acc);
   }
   .nowc.mini:not(.focusStage) #tbtn {

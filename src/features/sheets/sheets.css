@@ -1,9 +1,7 @@
 /* Bottom sheets: edit, add, skip, settings, chips and steppers. */
 @layer base {
   /* an open sheet, mobile bottom-sheet popover, or list drawer holds the page still behind it */
-  html:has(#sheet:not([hidden])),
-  html:has(#pscrim:not([hidden])),
-  html:has(.tpop.tpop-mobile) {
+  html:is(.m-sheet, .m-popm, #m.m) {
     overflow: hidden;
     scrollbar-gutter: stable;
   }

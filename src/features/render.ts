@@ -1,5 +1,18 @@
 // Redraw everything after a change, and start the timer for the current card.
-import { D, clockFor, cur, editing, isViewingPast, isViewingToday, keepChrono, tid } from '../core/plan'
+import {
+  D,
+  clockFor,
+  cur,
+  editing,
+  inOneDrawing,
+  isPlay,
+  isViewingPast,
+  isViewingToday,
+  keepChrono,
+  tid,
+} from '../core/plan'
+import { reconcileGroups } from '../core/groups'
+import { topLevel } from '../core/inside'
 import { replaced } from '../core/fresh'
 import { S, isListTab } from '../core/state'
 import { asLive, save, syncEdit, writeTimer } from '../core/store'
@@ -19,11 +32,12 @@ import { renderNow } from './now/now'
 import { renderPlist } from './list/list'
 import { syncListEditor } from './list/editor'
 import { syncTips } from './onboarding/tips'
+import { syncMarks } from '../fx/marks'
 import { sheet } from './sheets/sheet'
-import { inOneGo } from './spine/still'
+import { inOneGo, isFramed } from './spine/still'
 import { playRowFx, progBar, renderList } from './spine/tree'
 import { renderMode } from './spine/mode'
-import { applyScale } from './spine/scale'
+import { applyScale, leaveScale } from './spine/scale'
 
 export function autoTimer() {
   if (!isViewingToday() || editing()) return
@@ -35,17 +49,46 @@ export function autoTimer() {
   S.timer = clockFor(c)
   writeTimer()
 }
+/** Is the tree somewhere to be seen? In Play only under Focus (now/todayTree.ts), and never behind the list. */
+export const treeShown = () =>
+  S.preview ||
+  (S.screen === 'edit'
+    ? S.editTab !== 'list'
+    : isPlay() && S.playTab === 'focus' && /\b(treeOpen|playDeskTree)\b/.test(document.body.className))
 /** The tree alone, always complete: rows, scale and trunk belong together, so they are never drawn one by one. */
-export function drawTree() {
-  renderList()
-  applyScale()
-  progBar()
-  playRowFx()
+export const drawTree = () => inOneDrawing(drawTreeNow)
+function drawTreeNow() {
+  if (treeShown()) {
+    renderList()
+    applyScale()
+    progBar()
+    playRowFx()
+  } else {
+    // nobody sees it: it is drawn when it comes up. What it puts right in the plan is put right all the same
+    if (!S.dragging && reconcileGroups(topLevel(D().items)).changed) save(true)
+    leaveScale()
+  }
   syncEditBar()
   syncPlayLine()
   syncDayBar()
 }
+/** The next screen at once, without what takes longer: its frame, and what was on it last time. render() fills it. */
+export function drawFrame() {
+  S.frame = true
+  document.body.classList.toggle('coming', treeShown())
+  inOneDrawing(() => {
+    renderMode()
+    syncMarks()
+    if (S.screen === 'edit') renderHead()
+  })
+  S.frame = false
+  frameOf = S.screen || ''
+  isFramed()
+}
+/** The screen whose frame is up and waits for what is in it. */
+let frameOf = ''
 export function render() {
+  document.body.classList.remove('coming')
   if (!sheet.hidden) {
     S.pendingRender = true
     if (isListTab()) syncListEditor()
@@ -68,19 +111,26 @@ export function render() {
     }
     // an Undo for a step in Edit makes no sense anywhere else
     if (!editing()) document.querySelector('#snipToast[data-edit]')?.remove()
-    inOneGo(drawAll)
+    const head = frameOf === S.screen && S.screen === 'edit'
+    frameOf = ''
+    inOneGo(() => inOneDrawing(() => drawAll(head)))
   } finally {
     S.live = live
   }
 }
-function drawAll() {
+/** `framed`: the frame of this screen was drawn a moment ago, so only what is in it is left. */
+function drawAll(framed = false) {
   if (replaced(D().items)) S.rowCache.clear()
-  renderMode()
-  renderHead()
+  if (!framed) {
+    renderMode()
+    syncMarks()
+    renderHead()
+  }
   renderNow()
   renderCounters()
   renderPlusNow()
   renderQuickLog()
+  syncMarks()
   renderStateBar()
   renderClearBtn()
   drawTree()

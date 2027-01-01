@@ -2,10 +2,10 @@
    nothing to run past; sizes follow the height of the screen. Only a card that is taller than its place (an opened
    checklist, large letters) scrolls, inside itself. Today's tree is one step below and stops dead at both ends. */
 @layer look {
-  html:has(body:is(.focusFit, .treeOpen)) {
+  html:is(.m-fit, .m-tree) {
     overscroll-behavior: none;
   }
-  html:has(body.focusFit) {
+  html.m-fit {
     height: 100%;
     overflow: hidden;
   }
@@ -183,7 +183,7 @@
     margin: 0;
   }
   /* an empty day has no time to show, and a finished one shows it once */
-  body.focusFit:has(.playEmpty) .hero,
+  body.focusFit.m-empty .hero,
   body.focusFit .playDone .pdTime {
     display: none;
   }
@@ -256,19 +256,19 @@
       font-size: 12px;
     }
     /* a question above the card: the time is in the top bar too, and the main button needs the room */
-    body.focusFit:has(:is(#dayBar, #qlRow)) :is(.focusOver, .hero) {
+    body.focusFit:is(.m-daybar, .m-ql, #m) :is(.focusOver, .hero) {
       display: none;
     }
     /* something is being logged: the timer goes on above it, its buttons are back right after */
-    body.focusFit:has(#qlRow) .nowc.focusStage {
+    body.focusFit:is(.m-ql, #m) .nowc.focusStage {
       gap: 4px;
     }
-    body.focusFit:has(#qlRow) #treePeek {
+    body.focusFit:is(.m-ql, #m) #treePeek {
       display: none;
     }
   }
   /* the same two at any height: what comes next would be cut in half */
-  body.focusFit:has(:is(#dayBar, #qlRow)) .dirNext {
+  body.focusFit:is(.m-daybar, .m-ql, #m) .dirNext {
     display: none;
   }
 

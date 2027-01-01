@@ -138,6 +138,9 @@ const hasDb = typeof indexedDB !== 'undefined'
 const db = hasDb ? openDb() : null
 db?.catch(() => {}) // reported by whoever uses it
 
+let inMemory = false
+/** Is the saved history in memory already (or never coming)? */
+export const eventsIn = () => inMemory || !db
 /** Settles once the saved history is in memory. False when it could not be read. */
 export const eventsReady: Promise<boolean> = (async () => {
   if (!db) return false
@@ -156,6 +159,8 @@ export const eventsReady: Promise<boolean> = (async () => {
     return false
   }
 })()
+
+void eventsReady.then(() => (inMemory = true))
 
 let writing: Promise<boolean> = Promise.resolve(true)
 function store(list: DayEvent[], gone: string[] = []) {

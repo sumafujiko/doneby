@@ -53,7 +53,7 @@
     background: var(--acc);
     color: var(--on-acc, #fff);
   }
-  body.focusFit:has(#dayBar.asks) .dirNext {
+  body.focusFit:is(.m-asks, #m.m) .dirNext {
     display: none;
   }
   /* beside the tree: over the card and the tree, which move one row down */
@@ -61,18 +61,18 @@
     grid-column: 1 / -1;
     grid-row: 1;
   }
-  body.playDeskTree:has(#dayBar) .focusRail,
-  body.playDeskTree:has(#dayBar) #now,
-  body.playDeskTree[data-scr='play'][data-sub='focus']:has(#dayBar) .planSec {
+  body.playDeskTree:is(.m-daybar, #m) .focusRail,
+  body.playDeskTree:is(.m-daybar, #m) #now,
+  body.playDeskTree[data-scr='play'][data-sub='focus']:is(.m-daybar, #m) .planSec {
     grid-row: 2;
   }
-  body.playDeskTree:has(#dayBar) .foot {
+  body.playDeskTree:is(.m-daybar, #m) .foot {
     grid-row: 9;
   }
 }
 @layer phone {
   /* answer this first: nothing else to press below it */
-  body:has(#dayBar.asks) :is(#now :is(.focusActs, .acts), #endBar) {
+  body:is(.m-asks, #m.m) :is(#now :is(.focusActs, .acts), #endBar) {
     display: none;
   }
 }

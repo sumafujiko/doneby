@@ -7,6 +7,7 @@ import { isPhone, isWide } from './dom'
 import { level } from './scaleState'
 
 const FADE_MS = 120
+let off = 0
 let shown = '',
   scale = '',
   drawing = false
@@ -24,6 +25,7 @@ export function inOneGo(draw: () => void): void {
   shown = key
   scale = lv
   drawing = true
+  clearTimeout(off)
   root.classList.add('still')
   try {
     draw()
@@ -31,15 +33,21 @@ export function inOneGo(draw: () => void): void {
     void document.body.offsetHeight
   } finally {
     drawing = false
-    root.classList.remove('still')
+    // taking this off makes the browser look at every element again: that waits until the picture is on the screen
+    off = window.setTimeout(() => root.classList.remove('still'), 160)
   }
+  const inFrame = framed
+  framed = false
   if (first || S.RM) return
-  const parts = onlyScale ? '.planSec' : '#hero, main'
+  const parts = onlyScale || inFrame ? '.planSec, .invBody, .stBody' : '#hero, main'
   document.querySelectorAll<HTMLElement>(parts).forEach(e => {
     fades.get(e)?.cancel()
     fades.set(e, e.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: FADE_MS, easing: 'linear' }))
   })
 }
+let framed = false
+/** The frame of this screen is up already: only what is in it fades in. */
+export const isFramed = () => (framed = true)
 const fades = new WeakMap<HTMLElement, Animation>()
 
 /** The page stays blank (html.boot) until the first picture is complete, its fonts included, unless they are slow. */
@@ -63,7 +71,13 @@ export function reveal(redraw: () => void): void {
     document.documentElement.classList.remove('boot')
     if (!S.RM) document.body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS })
   }
-  if (!document.fonts || document.fonts.status === 'loaded') return show()
-  document.fonts.ready.then(() => (up ? again() : show()))
-  setTimeout(show, 500)
+  const link = document.getElementById('letters') as HTMLLinkElement | null,
+    there = () => !link || link.media === 'all'
+  if (!document.fonts || (there() && document.fonts.status === 'loaded')) return show()
+  const ready = () => document.fonts.ready.then(() => (up ? again() : show()))
+  if (there()) void ready()
+  // laid out once with them, so that the browser knows which ones it needs
+  else link!.addEventListener('load', () => (void document.body.offsetHeight, ready()), { once: true })
+  // slow letters come in later: the day is there first
+  setTimeout(show, 250)
 }

@@ -38,7 +38,7 @@ import {
   withinDay,
 } from '../../core/timeline'
 import type { Item } from '../../core/types'
-import { esc } from '../../core/util'
+import { esc, setHTML } from '../../core/util'
 import { render } from '../render'
 import { t, tx } from '../settings/lang'
 import { sheet } from '../sheets/sheet'
@@ -315,6 +315,17 @@ function focusHeights(
   })
 }
 
+/** The tree went off the screen: what it had put outside itself goes too. Its rows stay as they are, for the next time. */
+export function leaveScale(): void {
+  syncDayNav()
+  paintZoomSw()
+  if (isListTab()) document.body.classList.remove('scaled', 'zoomFit', 'zoomHour', 'zoomDay')
+  syncOffDay([], [])
+  clearTimeout(settle)
+  scaleState.page = []
+  document.querySelectorAll('#skyWash, #nightBand').forEach(e => e.remove())
+}
+
 /** Lay the rows out for the active timeline scale (Activity, Day wake->bed, or 24h), after every render. */
 export function applyScale(): void {
   const list = document.getElementById('list')
@@ -421,7 +432,15 @@ export function applyScale(): void {
   const firstActiveStart = firstActiveRow ? place[firstActiveRow.dataset.id!].t0 : null
   // bedtime only where it really is after the finish (a plan running past bedtime has no free tail)
   const bed = bedtime(last, true)
-  const availH = Math.max(260, lowEdge() - headH() - 120)
+  const low = lowEdge(),
+    head = headH(),
+    availH = Math.max(260, low - head - 120)
+  // everything that can be read now is read now: each look at the page after a change lays it all out again
+  const subHs = new Map(
+      rows.map(r => [r, r.querySelector<HTMLElement>(':scope > .subs')?.offsetHeight || 0] as const),
+    ),
+    trunkX = () => Math.round(spineCenterX(list) - list.getBoundingClientRect().left) + 'px'
+  list.style.setProperty('--sx', trunkX())
   const bounds = dayWakeBedBounds({
     dayStartMs: dayStart,
     wokeAt: wokeOf(d),
@@ -468,7 +487,7 @@ export function applyScale(): void {
   // Activity (`fit`): planned span; Day (`hour`): wake->bed awake span; 24h (`day`): exactly 00:00-24:00
   const dayP = dayPpm(
       timed.map(r => place[r.dataset.id!].t0),
-      Math.max(clean ? 0.8 : 0.6, (lowEdge() - headH() - 90) / ((dayEnd - dayStart) / 6e4)),
+      Math.max(clean ? 0.8 : 0.6, (low - head - 90) / ((dayEnd - dayStart) / 6e4)),
       BLOCK_MIN,
     ),
     // a quarter of an hour is a block one can read and tap
@@ -566,13 +585,12 @@ export function applyScale(): void {
     rows.forEach(r => {
       const it = byId.get(r.dataset.id!)
       if (!it || isFree(r)) return
-      const at = was[it.id],
-        subs = r.querySelector<HTMLElement>(':scope > .subs')
+      const at = was[it.id]
       r.style.setProperty(
         '--lh',
         Math.max(
           48,
-          planLeafPx(at ? (at.t1 - at.t0) / 6e4 : dur(it), it.status === 'done') - (subs?.offsetHeight || 0),
+          planLeafPx(at ? (at.t1 - at.t0) / 6e4 : dur(it), it.status === 'done') - (subHs.get(r) || 0),
         ) + 'px',
       )
     })
@@ -716,7 +734,8 @@ export function applyScale(): void {
     )
   sx(hrs)
   document.querySelectorAll<HTMLElement>('.dayEdge').forEach(sx)
-  list.style.setProperty('--sx', Math.round(cx - list.getBoundingClientRect().left) + 'px')
+  const sxNow = Math.round(cx - list.getBoundingClientRect().left) + 'px'
+  if (list.style.getPropertyValue('--sx') !== sxNow) list.style.setProperty('--sx', sxNow)
   // Merge "plan ends" into bedtime when they are within 15 minutes (or plan runs past bedtime),
   // so the tree ends cleanly: last must-do -> done/ -> free time -> bedtime -> end.
   const capEEl = document.getElementById('capE')
@@ -771,14 +790,17 @@ export function applyScale(): void {
       const [t0, t1] = span(i)
       return { t0, t1, y0: r.offsetTop, y1: r.offsetTop + r.offsetHeight }
     })
-    hrs!.innerHTML = renderTicks(segs, first, last, {
-      ...baseTickOpts,
-      excludeStart: false,
-      // a plan up to midnight or over it: the day still ends with its 24:00
-      excludeEnd: hasPlanSegs && !(day && last >= dayEnd),
-      hasBefore: hasBeforeEdge,
-      hasAfter: hasAfterEdge || hasNightEdge,
-    })
+    setHTML(
+      hrs!,
+      renderTicks(segs, first, last, {
+        ...baseTickOpts,
+        excludeStart: false,
+        // a plan up to midnight or over it: the day still ends with its 24:00
+        excludeEnd: hasPlanSegs && !(day && last >= dayEnd),
+        hasBefore: hasBeforeEdge,
+        hasAfter: hasAfterEdge || hasNightEdge,
+      }),
+    )
     const at = (el: HTMLElement | null, ss: Seg[]) => {
       if (!el || el.hidden || !ss.length) return []
       const top = el.getBoundingClientRect().top + scrollY

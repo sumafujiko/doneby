@@ -30,7 +30,7 @@ import { tagOf } from '../../core/tags'
 import { tierOf } from '../../core/themes'
 import { hm, hmin, pad, parseLocalDate } from '../../core/time'
 import type { Day, Item } from '../../core/types'
-import { esc, q } from '../../core/util'
+import { esc, q, setHTML } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { slideIn } from '../../fx/slide'
 import { openData } from '../data/data'
@@ -126,6 +126,10 @@ export function showInventory() {
     q('main').prepend(el)
   }
   el.hidden = false
+  if (S.frame) {
+    if (!el.childElementCount) shell(el)
+    return
+  }
   renderInventory()
   if (!loadedEvents) {
     loadedEvents = true
@@ -145,7 +149,11 @@ export function openPastDay(date: string) {
 }
 
 export function hideInventory() {
-  if (el) el.hidden = true
+  if (el && !el.hidden) {
+    el.hidden = true
+    // it stays built for the next time, unless it was on something else than what opens then
+    if (subView !== 'cal' || viewMode !== 'week' || selectedDate !== DATE) el.innerHTML = ''
+  }
   subView = 'cal'
   // it always opens on this week
   viewMode = 'week'
@@ -1055,10 +1063,9 @@ export function renderInventory() {
   const none = !evsByDate.size && ![...map.values()].some(d => d.items.some(i => !i.draft))
   el.classList.toggle('invNone', none)
   if (none) {
-    q('.invBody', el).innerHTML = soonHTML(
-      'day',
-      tx('Every day you plan stays here, with what you got done.'),
-      tx('Plan today'),
+    setHTML(
+      q('.invBody', el),
+      soonHTML('day', tx('Every day you plan stays here, with what you got done.'), tx('Plan today')),
     )
     return
   }
@@ -1082,30 +1089,32 @@ export function renderInventory() {
     b.setAttribute('aria-pressed', String(b.dataset.im === viewMode)),
   )
   const body = q('.invBody', el)
-  body.innerHTML =
+  setHTML(
+    body,
     '<div class="invMain"><div class="invSum">' +
-    (done || total || minutes
-      ? '<b>' +
-        done +
-        '<i>/' +
-        total +
-        '</i></b><span>' +
-        esc(tx('Done')) +
-        '</span><b>' +
-        esc(hmin(minutes)) +
-        '</b>'
-      : emptyHTML('day', tx('Nothing recorded'), true)) +
-    '</div>' +
-    (viewMode === 'week'
-      ? weekHTML(dates, box, locale)
-      : viewMode === 'month'
-        ? monthHTML(+selectedDate.slice(0, 4), +selectedDate.slice(5, 7), box, locale)
-        : yearHTML(+selectedDate.slice(0, 4), box, locale)) +
-    '</div><div class="invSide">' +
-    dayPreviewHTML(selectedDate, selDay, selEvs) +
-    '<button type="button" class="invQuietLink" id="invRawLink">' +
-    esc(tx('Raw records & export')) +
-    '</button></div>'
+      (done || total || minutes
+        ? '<b>' +
+          done +
+          '<i>/' +
+          total +
+          '</i></b><span>' +
+          esc(tx('Done')) +
+          '</span><b>' +
+          esc(hmin(minutes)) +
+          '</b>'
+        : emptyHTML('day', tx('Nothing recorded'), true)) +
+      '</div>' +
+      (viewMode === 'week'
+        ? weekHTML(dates, box, locale)
+        : viewMode === 'month'
+          ? monthHTML(+selectedDate.slice(0, 4), +selectedDate.slice(5, 7), box, locale)
+          : yearHTML(+selectedDate.slice(0, 4), box, locale)) +
+      '</div><div class="invSide">' +
+      dayPreviewHTML(selectedDate, selDay, selEvs) +
+      '<button type="button" class="invQuietLink" id="invRawLink">' +
+      esc(tx('Raw records & export')) +
+      '</button></div>',
+  )
 
   const open = (to: 'day' | 'raw') => {
     if (to === 'raw') rawReturn = 'cal'

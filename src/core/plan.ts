@@ -240,11 +240,29 @@ export const isLeisure = (it: Item, blocks = D().blocks) =>
 
 const emptyDay = (date: string): Day => ({ date, items: [], coffee: [], brief: {} })
 
+/** What was made ready in the drawing that is going on: the day, its list of tasks and how long that was. */
+let drawn: Map<Day, [Item[], number]> | null = null
+/**
+ * Everything `fn` draws looks at the same day, so the day is made ready once, not for each of the hundreds of times it is
+ * asked for. Only for drawing: what changes tasks runs outside it.
+ */
+export function inOneDrawing<T>(fn: () => T): T {
+  if (drawn) return fn()
+  drawn = new Map()
+  try {
+    return fn()
+  } finally {
+    drawn = null
+  }
+}
 function normalizeDay(d: Day, date: string): Day {
+  const was = drawn?.get(d)
+  if (was && was[0] === d.items && was[1] === d.items.length) return d
   if (!d.date) d.date = date
   if (!d.items) d.items = []
   migrate(d)
   if (!d.coffee) d.coffee = []
+  drawn?.set(d, [d.items, d.items.length])
   return d
 }
 

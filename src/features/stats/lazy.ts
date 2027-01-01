@@ -30,7 +30,8 @@ const wanted = () => S.screen === 'stats' && !S.preview
 
 /** Put the stats on the page (features/screens calls this while Stats is the screen). */
 export function showStats() {
-  if (page) return page.showStats()
+  if (page) return page.showStats(S.frame)
+  if (S.frame) return
   const el = document.getElementById('stats'),
     slow = window.setTimeout(() => {
       if (!el || page || !wanted()) return

@@ -8,12 +8,13 @@ import { LIVE_DATE, hasPlan, isPlay, isViewingToday, viewDate } from '../../core
 import { S, isListTab, type EditTab, type PlayTab, type Screen } from '../../core/state'
 import { $ } from '../../core/util'
 import { slideIn } from '../../fx/slide'
+import { calmDots } from '../../fx/dots'
 import { syncBack } from '../backGesture'
 import { countTab } from '../onboarding/tips'
 import { isTreeOpen, paintTree, setTree, treeSwipeTo } from '../now/todayTree'
 import { hideInventory, showInventory } from '../inventory/inventory'
 import { depth, goUp, upName } from '../levels'
-import { render } from '../render'
+import { drawFrame, render } from '../render'
 import { tx } from '../settings/lang'
 import { closePopover } from '../sheets/popover'
 import { box, closeSheet } from '../sheets/sheet'
@@ -164,7 +165,6 @@ export function setEditTab(tab: EditTab) {
   dismissSheet()
   S.screen = 'edit'
   S.editTab = tab
-  S.rowCache.clear()
   render()
   comeBack()
   slideIn(tab === 'list' ? $('plist') : document.querySelector<HTMLElement>('.planSec'), dir)
@@ -183,7 +183,6 @@ export function setPlayTab(tab: PlayTab) {
   S.screen = 'play'
   S.playTab = tab
   const dir: -1 | 1 = viewAt() >= prevIdx ? 1 : -1
-  S.rowCache.clear()
   render()
   comeBack()
   slideIn(tab === 'list' ? $('plist') : $('now'), dir)
@@ -229,7 +228,16 @@ export function paintScreen() {
 }
 const ink = (n: number) => $('scrTabs').style.setProperty('--tab', String(n))
 
+/** What is in the screen, once its frame has been seen. */
+function fill() {
+  const y = scrollY
+  render()
+  if (Math.abs(scrollY - y) < 2) comeBack()
+}
+const afterPaint = (fn: () => void) => requestAnimationFrame(() => setTimeout(fn))
+
 function swap(to: Screen) {
+  calmDots(500)
   const prevIdx = at()
   leave()
   closePopover(false)
@@ -237,13 +245,15 @@ function swap(to: Screen) {
   S.screen = to
   const nextIdx = at()
   const dir: -1 | 0 | 1 = nextIdx > prevIdx ? 1 : nextIdx < prevIdx ? -1 : 0
-  S.rowCache.clear()
   if (to === 'play') {
     if (S.drafting) exitDraft()
     if (!isViewingToday()) goToToday()
   }
-  render()
+  const soon = to === 'inventory' || to === 'stats' || (to === 'edit' && S.editTab === 'tree')
+  if (soon) drawFrame()
+  else render()
   comeBack()
+  if (soon) afterPaint(() => S.screen === to && fill())
   const target =
     to === 'inventory'
       ? document.getElementById('inventory')

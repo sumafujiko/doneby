@@ -134,19 +134,6 @@
       40% 20%
     );
     box-shadow: none;
-    animation: energyTip 0.9s steps(2, end) infinite;
-  }
-  @keyframes energyTip {
-    0%,
-    100% {
-      scale: 1;
-    }
-    50% {
-      scale: 1.25;
-    }
-  }
-  html.calm .prog i::after {
-    animation: none;
   }
 
   /* ===== detailed 3-layer pixel diamond junctions (Organic) & hex-bolt valve junctions (Mechanical) ===== */

@@ -15,8 +15,7 @@
     box-shadow: 4px 4px 0 color-mix(in srgb, var(--acc) 38%, transparent);
     animation: qIn 0.28s steps(4, end);
   }
-  body:has(.bub, .tpop, #sheet:not([hidden]), #stats:not([hidden])) #quest,
-  body:not(.listView):has(#plist:not([hidden])) #quest {
+  body:is(.m-bub, .m-pop, .m-sheet, #m.m) #quest {
     display: none;
   }
   #quest .ob-dlg {
@@ -60,7 +59,7 @@
     outline-offset: 6px;
   }
   /* in Focus everything stays on its one screen: the line is one slim row, its button beside it */
-  body.focusFit:has(#quest) main {
+  body.focusFit:is(.m-quest, #m) main {
     padding-bottom: 92px;
   }
   body.focusFit #quest {

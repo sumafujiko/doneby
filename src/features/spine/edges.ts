@@ -5,7 +5,7 @@ import { S } from '../../core/state'
 import { buildClockTicks, type TickAnchor } from '../../core/ticks'
 import { hm } from '../../core/time'
 import type { TimeSpan } from '../../core/timeline'
-import { $ } from '../../core/util'
+import { $, setHTML } from '../../core/util'
 import { ADD_EARLIER, openAdd, setAddAt } from '../sheets/add'
 import { isPhone } from './dom'
 import { addAtTime } from './gaps'
@@ -179,7 +179,7 @@ export function renderFreeBands(list: HTMLElement, windows: TimeSpan[]): void {
       }))
     : []
   host.style.setProperty('--fb-x', Math.max(12, Math.round(sr.left - hr.left + 8)) + 'px')
-  host.innerHTML = windows
+  const html = windows
     .map(w => {
       let y0 = yIn(page, w.t0)
       const y1 = yIn(page, w.t1)
@@ -199,4 +199,5 @@ export function renderFreeBands(list: HTMLElement, windows: TimeSpan[]): void {
       )
     })
     .join('')
+  setHTML(host, html)
 }

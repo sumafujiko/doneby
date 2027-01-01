@@ -356,7 +356,7 @@
     }
   }
   /* a message from before the sheet: back when the sheet is closed */
-  body:has(.tpop, #sheet:not([hidden])) .snipToast.behind {
+  body:is(.m-pop, .m-sheet, #m.m) .snipToast.behind {
     display: none;
   }
   .snipToast {

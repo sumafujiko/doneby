@@ -7,12 +7,14 @@ import { initFriends } from './features/friends/friends'
 import { initTrophies } from './features/trophies/trophies'
 import { initSetupHooks } from './features/setup/hook'
 import { warmStats } from './features/stats/lazy'
+import { warmLetters } from './fx/warm'
 
 initFriends()
 initSync()
 initTrophies()
 initSetupHooks()
 warmStats()
+warmLetters()
 
 // Offline support for the installed app (built site only). Skipped in dev
 // and inside the Claude artifact, which has its own runtime.

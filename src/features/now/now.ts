@@ -147,6 +147,12 @@ function fitScan(el: HTMLElement) {
 const i0 = (c: Item) => info(c).t + '|' + valueText(c) + '|' + (tagOf(S.set.tags, c)?.t || '')
 const restPct = (r: RestState, rem: number) =>
   Math.max(0, Math.min(100, (1 - Math.max(0, rem) / (r.minutes * 60000 || 1)) * 100))
+/** How long a bar is: it is scaled, not made wider, so the page isn't laid out again every second. */
+const barAt = (pct: number) => (pct / 100).toFixed(3)
+const setScale = (bar: HTMLElement, pct: number) => {
+  const v = barAt(pct) + ' 1'
+  if (bar.style.scale !== v) bar.style.scale = v
+}
 const focusPct = (c: Item, own: boolean) =>
   own ? Math.max(0, Math.min(100, (elapsed() / (c.m * 60000 || 1)) * 100)) : 0
 
@@ -586,9 +592,9 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
           ? ''
           : '<div class="focusClkWrap"><span class="clock focusClk" id="rclock">' +
             fmt(rRem) +
-            '</span><div class="ftrack"><i id="rbar" style="width:' +
-            pct.toFixed(1) +
-            '%"></i></div></div>') +
+            '</span><div class="ftrack"><i id="rbar" style="scale:' +
+            barAt(pct) +
+            ' 1"></i></div></div>') +
         (ask
           ? '<div class="acts endActs">' + acts + '</div>'
           : '<button class="p focusMain" id="rGo" aria-label="' +
@@ -632,9 +638,9 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
       '<button class="nowT" id="nowT" aria-expanded="false" aria-label="' +
       tx('Show the full card') +
       '">▾</button>' +
-      '<i class="mbar"><i id="rbar" style="width:' +
-      pct.toFixed(1) +
-      '%"></i></i></div>'
+      '<i class="mbar"><i id="rbar" style="scale:' +
+      barAt(pct) +
+      ' 1"></i></i></div>'
     bindChoices(el)
     if ($('rGo')) $('rGo').onclick = () => dismissRest(true)
     if ($('rPlus')) $('rPlus').onclick = longerRest
@@ -673,9 +679,9 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
       ? ''
       : '<div class="clock" id="rclock">' +
         fmt(rRem) +
-        '</div><div class="rtrack"><i id="rbar" style="width:' +
-        pct.toFixed(1) +
-        '%"></i></div>') +
+        '</div><div class="rtrack"><i id="rbar" style="scale:' +
+        barAt(pct) +
+        ' 1"></i></div>') +
     (ask
       ? '</div><div class="acts">' + acts
       : '<div class="adj"><button id="rPlus" aria-label="' +
@@ -756,9 +762,9 @@ function renderMiniNow(
           cnt.goal +
           '</div>' +
           (cnt.unit ? '<div class="focusMeta">' + esc(cnt.unit) + '</div>' : '') +
-          '<div class="ftrack"><i id="fbar" style="width:' +
-          pct.toFixed(1) +
-          '%"></i></div>' +
+          '<div class="ftrack"><i id="fbar" style="scale:' +
+          barAt(pct) +
+          ' 1"></i></div>' +
           '<div class="focusCntRow"><button type="button" id="nowCnt1" aria-label="' +
           tx('Plus 1') +
           '">+1</button><button type="button" id="nowCnt5" aria-label="' +
@@ -782,9 +788,9 @@ function renderMiniNow(
             (!own && c.at && c.at > Date.now() + 60_000
               ? '<div class="focusMeta">' + esc(tx('starts at {t}', { t: hm(c.at) })) + '</div>'
               : '') +
-            '<div class="ftrack"><i id="fbar" style="width:' +
-            pct.toFixed(1) +
-            '%"></i></div>' +
+            '<div class="ftrack"><i id="fbar" style="scale:' +
+            barAt(pct) +
+            ' 1"></i></div>' +
             '</div>'
 
     const actionsHTML =
@@ -1355,7 +1361,7 @@ export function tickNow() {
   if (!bar) return
   const own = !!(S.timer && S.timer.id === tid(c))
   if (typeOf(c) === 'counter') return
-  bar.style.width = focusPct(c, own).toFixed(1) + '%'
+  setScale(bar, focusPct(c, own))
 }
 
 /** Live 1-second update for an active Play-mode rest countdown. Plays one soft chime at 00:00, never auto-starts. */
@@ -1366,7 +1372,7 @@ export function tickRest() {
     ck = $('rclock'),
     bar = $('rbar')
   if (ck) ck.textContent = fmt(rem)
-  if (bar) bar.style.width = restPct(r, rem).toFixed(1) + '%'
+  if (bar) setScale(bar, restPct(r, rem))
 }
 
 export const fmt = (ms: number) => {

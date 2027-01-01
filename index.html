@@ -12,6 +12,10 @@
       html.boot.sun {
         background: #efefef;
       }
+      /* until the app runs there is nothing to show, so nothing is laid out either (app.ts takes this off) */
+      html.boot:not(.runs) body {
+        display: none;
+      }
     </style>
     <script>
       try {
@@ -19,6 +23,9 @@
         if (scheme === 'light' || (scheme !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches))
           document.documentElement.classList.add('sun')
       } catch (e) {}
+      setTimeout(function () {
+        document.documentElement.classList.add('runs')
+      }, 6000)
       // an iPhone zooms in when a field is tapped; this stops only that, two fingers still zoom
       if (
         /iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -44,6 +51,9 @@
     <link
       href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
+      id="letters"
+      media="print"
+      onload="this.media = 'all'"
     />
     <link rel="stylesheet" href="/src/styles/index.css" />
   </head>

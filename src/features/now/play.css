@@ -216,10 +216,7 @@
     display: block;
     height: 100%;
     background: var(--acc);
-    transition: width 0.5s linear;
-  }
-  html.calm .rtrack > i {
-    transition: none;
+    transform-origin: 0 0;
   }
   .nowc.resting .acts {
     margin-top: 4px;
@@ -315,7 +312,7 @@
       linear-gradient(135deg, color-mix(in srgb, var(--now-hot) 35%, var(--now-ink)) 0 35%, transparent 35%),
       linear-gradient(315deg, color-mix(in srgb, var(--now-hot) 55%, #000) 0 35%, transparent 35%),
       var(--now-hot);
-    animation: gemPulse 1.4s steps(2) infinite;
+    animation: gemPulse 2s steps(2) infinite;
   }
   .nowRoot .nrPill i.gem b {
     position: absolute;
@@ -324,28 +321,10 @@
     width: 2px;
     height: 2px;
     background: var(--now-ink);
-    animation: gemGlint 2.8s steps(1) infinite;
   }
   @keyframes gemPulse {
     50% {
-      filter: brightness(1.35);
-    }
-  }
-  @keyframes gemGlint {
-    0%,
-    60% {
-      opacity: 0;
-    }
-    65% {
-      opacity: 1;
-      translate: 0 0;
-    }
-    75% {
-      opacity: 1;
-      translate: 2px 2px;
-    }
-    85% {
-      opacity: 0;
+      opacity: 0.72;
     }
   }
   html.calm .nowRoot .nrPill i.gem::before,
@@ -410,7 +389,7 @@
     line-height: 1.15;
   }
   /* Returning signed-in user: unboxed launch-screen simplicity for "Begin your day" */
-  body:has(.beginDay) #hero {
+  body.m-begin #hero {
     display: none;
   }
   .nowc.playEmpty.beginDay {
@@ -607,7 +586,7 @@
       .stateBar,
       .planSec > .sh
     ),
-  body:is(.firstDay, :has(.firstDone)) :is(.subBar, .hero, .railRow, #treePeek, .playTools) {
+  body:is(.firstDay, .m-first) :is(.subBar, .hero, .railRow, #treePeek, .playTools) {
     display: none;
   }
   .emptyQ,

@@ -1,7 +1,7 @@
 // The stats dashboard: inviting summary cards (one thing at a time — tap any card for its detail),
 // including a 0 to 24 hour activity heat map and small graphs per activity.
 import { coffeeCsv, historyCsv, trackersCsv } from '../../core/csv'
-import { type DayEvent, aboutTasks, eventsNow, eventsReady, listEvents } from '../../core/events'
+import { type DayEvent, aboutTasks, eventsNow, eventsIn, eventsReady, listEvents } from '../../core/events'
 import { allFile } from '../../core/exchange'
 import { computeNumericTotals, computeStreaks, isActiveDay, shiftDate } from '../../core/history'
 import { computeInsights, type InsightsReport, type RankingItem } from '../../core/insights'
@@ -108,8 +108,10 @@ function focusCard() {
   c.focus({ preventScroll: true })
 }
 /** Put the stats on the page (features/screens calls this while Stats is the screen). */
-export function showStats() {
-  if (el && !el.hidden) return
+let due = true
+/** `frame`: only what was there last time, or the headline; the numbers come with the next picture. */
+export function showStats(frame = false) {
+  if (el && !el.hidden && !due) return
   if (!el) {
     el = document.createElement('section')
     el.id = 'stats'
@@ -123,14 +125,26 @@ export function showStats() {
     })
   }
   el.hidden = false
+  due = frame
+  if (frame) {
+    if (!el.childElementCount)
+      el.innerHTML =
+        '<div class="stw"><header class="sth"><h2><span class="acc">//</span> ' +
+        esc(t('statsTitle')) +
+        '</h2></header></div>'
+    return
+  }
   draw()
-  void eventsReady.then(() => {
-    if (el && !el.hidden) draw()
-  })
+  if (!eventsIn())
+    void eventsReady.then(() => {
+      if (el && !el.hidden) draw()
+    })
   if (S.focusStats) requestAnimationFrame(focusCard)
 }
 export function hideStats() {
   if (el) el.hidden = true
+  // it stays built for the next time; a single chart isn't what opens then
+  if (el && activeDetail) el.innerHTML = ''
   activeDetail = null
 }
 
@@ -345,7 +359,7 @@ function drawOverview(ctx: StatsCtx) {
 
   bindRangeChips()
   bindLookup(el!, draw)
-  paintLooks(el!)
+  requestAnimationFrame(() => el && paintLooks(el))
   const pickBtn = el!.querySelector<HTMLButtonElement>('#stPickBtn')!
   pickBtn.onclick = () => {
     pickerOpen = !pickerOpen
