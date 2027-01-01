@@ -8,7 +8,7 @@ import { AVATARS } from '../src/core/avatars.ts'
 import { BREAK_KINDS } from '../src/core/breaks.ts'
 import { COFFEE_FIELDS } from '../src/core/coffee.ts'
 import { COMPANIONS } from '../src/core/companions.ts'
-import { DEF, EXTRAS, REASONS, STARTER, THEMES } from '../src/core/content.ts'
+import { DEF, EXTRAS, STARTER, THEMES } from '../src/core/content.ts'
 import { DICTS, type MsgKey } from '../src/core/i18n.ts'
 import { LOOKS } from '../src/core/looks.ts'
 import { STARTER_GROUPS } from '../src/core/plans.ts'
@@ -62,7 +62,6 @@ function builtIn(): string[] {
       's' in c && c.s ? String(c.s[0]) : '',
     ]),
     ...STARTER_GROUPS.map(g => g.name),
-    ...(REASONS as string[]),
     ...THEMES.map(t => String(t[0])),
     ...COFFEE_FIELDS.map(f => f.label),
     ...BREAK_KINDS.flatMap(b => [b.name, b.prompt]),

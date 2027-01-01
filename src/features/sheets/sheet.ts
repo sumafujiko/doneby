@@ -10,7 +10,7 @@ import { partName } from '../partOfDay'
 import { openListSubTab } from '../screens/screens'
 import type { Item, Size } from '../../core/types'
 import { BREAK_KINDS, setBreakNode, snipBreak, type BreakKind } from '../../core/breaks'
-import { DEF, GAPS, MINS, REASONS, RESTS, THEMES } from '../../core/content'
+import { DEF, GAPS, MINS, RESTS, THEMES } from '../../core/content'
 import { accentUnlockLevel, isAccentUnlocked } from '../../core/xp'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import {

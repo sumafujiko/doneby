@@ -750,7 +750,6 @@ export const CATS: [string, string[]][] = [
 /** Groups treated as free-time activities (default rarity 'routine'; all other built-ins default to 'steady'). */
 export const FREE_TIME_CATS = new Set<string>(['Rest', 'Screens'])
 
-export const REASONS: string[] = ['Tired', 'No time', 'Not feeling it', 'Something came up']
 export const CAFES: Cafe[] = [{ n: 'Home', p: 0 }]
 export const DRINKS: string[] = ['Cappuccino', 'Flat white', 'Latte', 'Americano', 'Espresso', 'Mocha']
 /** [name, accent colour, text-on-accent colour] — first 8 are Lv 1 starters; rest unlock across Levels 11-47. */
