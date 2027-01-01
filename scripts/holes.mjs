@@ -15,7 +15,10 @@ const args = process.argv.slice(2),
   pick = (...l) => l.filter(x => args.includes(x)),
   LOOK = readFileSync(new URL('./holes-page.js', import.meta.url), 'utf8')
 const FORMS = { phone: [360, 390], pc: [768, 1280, 1440, 1920] }
-const SCREENS = ['play', 'edit', 'inventory', 'stats', 'settings'].filter(s => !opt('at') || opt('at') === s)
+// My day is what Play shows until today has begun
+const SCREENS = ['play', 'myday', 'edit', 'inventory', 'stats', 'settings'].filter(
+  s => !opt('at') || opt('at') === s,
+)
 
 const PART = opt('part')?.split('-')
 // one Chrome draws everything of all its pages one after the other: so each form and amount has a Chrome of its own
@@ -41,8 +44,18 @@ const LONG = [
   '長い散歩と写真の整理',
   '日本語の音読と単語カード',
 ]
-function seed(how) {
+function seed(how, screen) {
   if (how === 'new') return {}
+  if (screen === 'myday') {
+    const all = seed(how)
+    delete all[
+      Object.keys(all)
+        .filter(k => /^dp-\d/.test(k))
+        .sort()
+        .at(-1)
+    ]
+    return all
+  }
   const all = days(),
     keys = Object.keys(all).sort()
   if (how === 'few') {
@@ -79,7 +92,7 @@ function seed(how) {
   }
 }
 
-async function open(form, how) {
+async function open(form, how, screen) {
   const { browserContextId } = await send('Target.createBrowserContext'),
     { targetId } = await send('Target.createTarget', {
       url: 'about:blank',
@@ -103,7 +116,7 @@ async function open(form, how) {
     source: `(()=>{const R=Date,off=${now.getTime()}-R.now()
       window.Date=class extends R{constructor(...a){a.length?super(...a):super(R.now()+off)}static now(){return R.now()+off}}
       window.open=()=>null;window.print=()=>{};HTMLAnchorElement.prototype.click=()=>{};HTMLInputElement.prototype.showPicker=()=>{}
-      const s=${JSON.stringify(seed(how))};window.__seed=()=>{localStorage.clear();for(const k in s)localStorage.setItem(k,JSON.stringify(s[k]))}
+      const s=${JSON.stringify(seed(how, screen))};window.__seed=()=>{localStorage.clear();for(const k in s)localStorage.setItem(k,JSON.stringify(s[k]))}
       __seed()
       window.__up=()=>[...document.querySelectorAll('#landing,#guide,.tpop,#sheet:not([hidden]) .box')].pop()
       window.__ready=()=>document.readyState==='complete'&&!document.documentElement.classList.contains('boot')&&!!document.body.dataset.scr})();${LOOK}`,
@@ -152,7 +165,7 @@ const found = new Map(),
 let states = 0
 /** One form and one amount of things: from each screen, everything that opens, two taps deep. */
 async function walk(form, how, screen) {
-  const p = await open(form, how),
+  const p = await open(form, how, screen),
     tag = form + '/' + how,
     done = new Set()
   const SIG = `(()=>{const u=__up();return (u?'up ':'')+document.body.dataset.scr+' '+[...(u||document.body).querySelectorAll('*')].filter(e=>e.checkVisibility()).map(e=>e.className&&e.className.baseVal===undefined?e.className:'').filter((c,i,l)=>c&&l.indexOf(c)===i).sort().join()})()`
@@ -165,7 +178,9 @@ async function walk(form, how, screen) {
       from = now && path.length && was.get(id(path.slice(0, -1))) === now ? path.length - 1 : 0
     if (!now || (!from && was.get('') !== now)) {
       await p.load()
-      await p.ev(`document.querySelector('#scrTabs [data-s=${screen}]')?.click()`)
+      await p.ev(
+        `document.querySelector('#scrTabs [data-s=${screen === 'myday' ? 'play' : screen}]')?.click()`,
+      )
       if (screen === 'stats') await sleep(120)
       else await p.frame()
       if (!was.has('')) was.set('', await p.ev(START))

@@ -40,7 +40,7 @@ export const scaleState = {
 
 /** Active timeline scale: the one last picked (Settings.zoom), whatever the day or mode. */
 export const level = (): Level =>
-  scaleState.viewOnly
+  scaleState.viewOnly || S.myDay
     ? 'fit'
     : resolveScaleLevel({ saved: S.set.zoom, hasItems: D().items.some(i => i.status !== 'dropped') })
 

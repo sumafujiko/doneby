@@ -14,8 +14,7 @@ import { AIS, aiLink, readTalk, type Talk } from '../../core/talk'
 import { saveSet } from '../../core/store'
 import { isNewHere } from '../now/beginDay'
 import { openChange } from '../edit/change'
-import { canChange, changeText, handover, myFirsts, pastePlan, promptText } from './io'
-import { bindFirsts, firstsHTML, hasStart, wantsFirsts } from './firsts'
+import { canChange, changeText, handover, pastePlan, promptText } from './io'
 
 type Mode = Talk['mode']
 /** On the device, not only in this tab: a phone closes doneby while the AI is open. */
@@ -60,7 +59,7 @@ document.addEventListener('visibilitychange', () => {
 })
 /** doneby was closed while the AI was open: the same step is there again. */
 export function resumeTalk() {
-  if (talk.sent && talk.away && !document.querySelector('#landing, #guide')) openTalk()
+  if (talk.sent && talk.away && !document.querySelector('#landing')) openTalk()
 }
 /** Closed on purpose: it doesn't come back by itself. What was written stays. */
 function leave() {
@@ -77,14 +76,12 @@ export const askedInEdit = () => !!talk.edit && !!talk.sent
 /** Did the person say which day the plan is for, when it was sent to the AI? */
 export const askedFor = () => (talk.sent && talk.day) || ''
 
-/** Is how the day starts on it already? */
-const begun = () => handover() === 'fresh' && wantsFirsts() && hasStart()
 const touch = () => matchMedia('(pointer: coarse)').matches
 const changing = () => talk.mode === 'change'
 const forAI = () => (changing() ? changeText() : promptText(talk.day)) + talk.text.trim() + '\n'
 const heading = () =>
   !changing()
-    ? tx(handover() === 'rest' || begun() ? 'Plan the rest with AI' : 'Tell an AI about my day')
+    ? tx(handover() === 'rest' ? 'Plan the rest with AI' : 'Tell an AI about my day')
     : !S.drafting && viewDate() === LIVE_DATE && S.screen !== 'edit'
       ? tx('Update my day')
       : tx('Change with AI')
@@ -137,7 +134,6 @@ function draw() {
       }
     return
   }
-  if (picks()) bindFirsts($('tkFirst'), myFirsts(), draw)
   const ta = $<HTMLTextAreaElement>('tkT')
   ta.oninput = () => {
     talk.text = ta.value
@@ -170,15 +166,12 @@ const which = () => !changing() && !S.drafting && viewDate() === LIVE_DATE && is
 /** Without an AI: today's plan, right here. In Edit that is what the screen is for. */
 const byHand = () => changing() && !S.drafting && S.screen !== 'edit' && viewDate() === LIVE_DATE
 
-const picks = () => !changing() && !isNewHere() && !which() && handover() === 'fresh' && wantsFirsts()
-
 const ask = () =>
-  (picks() ? '<div id="tkFirst">' + firstsHTML(myFirsts()) + '</div>' : '') +
   '<label class="tkQ" for="tkT">' +
   esc(
     changing()
       ? tx('What do you want to change?')
-      : tx(begun() || handover() === 'rest' ? 'What else do you want to do?' : 'What do you want to do?'),
+      : tx(handover() === 'rest' ? 'What else do you want to do?' : 'What do you want to do?'),
   ) +
   '</label><textarea class="tkT" id="tkT" rows="5" placeholder="' +
   esc(
@@ -194,14 +187,12 @@ const ask = () =>
   tile(
     'tkSend',
     'send',
-    which() ? tx('For tonight') : begun() ? tx('Plan the rest with AI') : tx('Copy it for my AI'),
+    which() ? tx('For tonight') : tx('Copy it for my AI'),
     which()
       ? tx('copy it for my AI: from now on')
       : changing()
         ? tx('doneby adds your day as it is now, with what is finished')
-        : begun()
-          ? tx('copy it for my AI: it knows how you start')
-          : tx('doneby adds what the AI needs to know'),
+        : tx('doneby adds what the AI needs to know'),
     'p',
   ) +
   (which() ? tile('tkSend2', 'send', tx('For tomorrow'), tx('copy it for my AI: after sleeping'), 'p') : '') +

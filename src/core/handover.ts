@@ -21,14 +21,14 @@ const FEW = 3
 /** What nearly everybody begins with, until the days say something else. */
 const COMMON = ['shower', 'teeth', 'brk', 'coffee', 'walk', 'stretch']
 
-const template = (id: string): CardTpl | null => {
+export const template = (id: string): CardTpl | null => {
   const d = DEF[id],
     x = d ? null : EXTRAS.find(e => e.id === id)
   if (d) return { k: id, t: d.t, m: d.m ?? 15, w: d.w ?? 'minor', ic: d.ic } as CardTpl
   return x ? { ...x } : null
 }
 /** The activity and how long it is; not that day's book, notes, people or ticks. */
-const plainTpl = (it: Item): CardTpl => ({
+export const plainTpl = (it: Item): CardTpl => ({
   k: it.k,
   t: it.t,
   m: it.m,

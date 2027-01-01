@@ -74,6 +74,7 @@ export const OLD_NAMES: Record<string, string[]> = {
   drawing: ['Drawing or art'],
   craft: ['Making or craft'],
   commute: ['Commute or travel'],
+  groceries: ['Groceries'],
   post: ['Post & packages'],
   podcast: ['Podcast or audio'],
   tv: ['TV or film'],
@@ -388,6 +389,17 @@ export const EXTRAS: CardTpl[] = [
 
   // ---- Work ----
   {
+    id: 'work',
+    k: 'work',
+    t: 'Work',
+    kind: 'open',
+    rar: 'steady',
+    m: 480,
+    w: 'major',
+    ic: '💼',
+    d: '',
+  },
+  {
     id: 'project-work',
     k: 'project-work',
     t: 'Project work',
@@ -573,7 +585,7 @@ export const EXTRAS: CardTpl[] = [
   {
     id: 'groceries',
     k: 'groceries',
-    t: 'Groceries',
+    t: 'Shopping',
     kind: 'open',
     rar: 'steady',
     m: 45,
@@ -739,7 +751,7 @@ export const CATS: [string, string[]][] = [
   ['Movement', ['walk', 'run', 'gym', 'exercise', 'stretch', 'yoga', 'cycling', 'swim']],
   ['Mind', ['med', 'journal', 'plan-day', 'breathing', 'therapy']],
   ['Study', ['read', 'anki', 'language-output', 'study', 'course', 'practice', 'notes']],
-  ['Work', ['project-work', 'job-search', 'deep-work', 'email', 'meeting', 'admin', 'finances']],
+  ['Work', ['work', 'project-work', 'job-search', 'deep-work', 'email', 'meeting', 'admin', 'finances']],
   ['Creative', ['writing', 'drawing', 'music-practice', 'photo', 'craft']],
   ['Social', ['call', 'catch-up', 'family', 'hangout', 'messages']],
   ['Errands', ['groceries', 'errands', 'appointment', 'commute', 'post']],
@@ -843,6 +855,7 @@ export const SUGGESTED_TAGS: Record<string, { t: string; u?: string }[]> = {
   'project-work': [{ t: 'Lo-fi', u: LOFI_URL }, { t: 'Ambient', u: AMBIENT_URL }, { t: 'Deep focus' }],
   'job-search': [{ t: 'Applications' }, { t: 'CV & portfolio' }, { t: 'Follow-ups' }],
   'deep-work': [{ t: 'Lo-fi', u: LOFI_URL }, { t: 'Ambient', u: AMBIENT_URL }, { t: 'No notifications' }],
+  work: [{ t: 'Office' }, { t: 'From home' }, { t: 'Shift' }],
   email: [{ t: 'Inbox zero' }, { t: 'Replies' }, { t: 'Quick check' }],
   meeting: [{ t: 'Call' }, { t: 'In person' }, { t: 'Prep notes' }],
   admin: [{ t: 'Paperwork' }, { t: 'Forms' }, { t: 'Organising' }],

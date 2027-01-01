@@ -100,6 +100,8 @@ export function timelineEntries(
     now?: number
     /** the planned break before a task, minutes */
     breakOf?: (it: Item) => number
+    /** now always has a line of its own between what is done and what is to come */
+    split?: boolean
   } = {},
 ): Entry[] {
   const out: Entry[] = []
@@ -129,7 +131,13 @@ export function timelineEntries(
   }
   for (const slot of slots) {
     if (bed && slot.t0 >= bed) sleep()
-    const inIt = now >= slot.t0 && now < slot.t1
+    if (o.split && now && slot.it.status !== 'done' && slot.t0 <= now) {
+      gap(at, now)
+      out.push({ k: 'now', t: now })
+      at = Math.max(at, now)
+      now = 0
+    }
+    const inIt = !o.split && now >= slot.t0 && now < slot.t1
     if (!inIt) gap(at, slot.t0, slot.it)
     else if (at && slot.t0 - at >= GAP) out.push({ k: 'gap', t0: at, t1: slot.t0, soon: false, brk: false })
     out.push({ k: 'task', slot, ...(inIt ? { now: (now - slot.t0) / (slot.t1 - slot.t0) } : {}) })

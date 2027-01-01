@@ -10,6 +10,7 @@ import { $, esc, q } from '../../core/util'
 import { syncMarks } from '../../fx/marks'
 import { slideIn } from '../../fx/slide'
 import { syncBack } from '../backGesture'
+import { showLanding } from '../myday/myDay'
 import { addInside } from '../levels'
 import { render } from '../render'
 import { tx } from '../settings/lang'
@@ -31,7 +32,7 @@ const FIT = '(max-width: 899px) and (min-height: 480px)'
 const fits = () => typeof matchMedia === 'function' && matchMedia(FIT).matches
 const inFocus = () => S.screen === 'play' && !S.preview && !S.drafting
 const shown = () => topLevel(D().items).filter(i => i.status !== 'dropped' && !i.draft)
-const desktopTreeOn = () => inFocus() && shown().length > 0 && desktopWide()
+const desktopTreeOn = () => !S.myDay && inFocus() && shown().length > 0 && desktopWide()
 /** The head of the plan is no part of the tree: it can be used. */
 const inHead = (e: Event) => !!(e.target as Element | null)?.closest('.planRow')
 const isViewOnly = () => planView() === 'tree' && (open || desktopTreeOn())
@@ -39,7 +40,7 @@ const isViewOnly = () => planView() === 'tree' && (open || desktopTreeOn())
 export const isTreeOpen = () => open
 /** Where a swipe up or down goes from here (its name), or '': there is nothing that way. */
 export const treeSwipeTo = () =>
-  desktopTreeOn() || !inFocus() || !shown().length ? '' : tx(open ? 'Focus' : 'Today')
+  S.myDay || desktopTreeOn() || !inFocus() || !shown().length ? '' : tx(open ? 'Focus' : 'Today')
 
 /** The box that finishes a leaf, and the leaf itself (a tap shows what can be done with it), work in this tree too. */
 const works = (e: Event) => !!(e.target as Element | null)?.closest('.row > .it')
@@ -115,6 +116,7 @@ function bindDesktopMedia() {
 
 /** From where the plan is looked at: now in view, in whatever way it is shown. */
 export function toNow() {
+  if (S.myDay) return showLanding()
   const v = planView()
   if (v === 'tree') toPlayWall()
   else if (v === 'timeline') toTimelineNow()
@@ -138,12 +140,13 @@ addInside('play', { depth: () => (open ? 1 : 0), up: () => setTree(false, -1), n
 /** Called on every render: keeps Focus and today's plan in sync on phone and desktop. */
 export function paintTree() {
   const desk = desktopTreeOn()
-  if (!inFocus() || !shown().length || desk) open = false
+  if (S.myDay || !inFocus() || !shown().length || desk) open = false
   S.planUp = open || desk
   scaleState.viewOnly = isViewOnly()
   document.body.classList.toggle('treeOpen', open)
   document.body.classList.toggle('playDeskTree', desk)
-  const fit = inFocus() && !open && fits(),
+  document.body.classList.toggle('myDay', S.myDay)
+  const fit = inFocus() && !S.myDay && !open && fits(),
     was = document.body.classList.contains('focusFit')
   document.body.classList.toggle('focusFit', fit)
   syncMarks()

@@ -25,7 +25,6 @@ import { completedFlipSide } from '../../core/timeline'
 import { esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { flipTo, type AnimEl } from '../../fx/text'
-import { openOnboarding } from './onboarding'
 import { t, tx } from '../settings/lang'
 
 /** The done/by wordmark using the Doto dot-matrix font and accented `/` (matching the app header's .brand). */
@@ -102,7 +101,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     tx('See an example') +
     ' ↓</button>' +
     (revisit
-      ? '<button type="button" class="ld-link" id="ldReplay">' + tx('Replay the first setup') + '</button>'
+      ? ''
       : '<button type="button" class="ld-link" id="ldIn">' + tx('I have an account') + '</button>') +
     '</div>' +
     '</div>' +
@@ -157,7 +156,6 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
   syncSides()
 
   const go = el.querySelector<HTMLButtonElement>('#ldGo')!
-  const replay = el.querySelector<HTMLButtonElement>('#ldReplay')
   const finEl = el.querySelector<AnimEl>('#ldFin')!
   const chipEl = el.querySelector<HTMLElement>('#ldChip')!
   const startEl = el.querySelector<HTMLElement>('#ldStart')!
@@ -398,5 +396,4 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
   el.querySelector<HTMLButtonElement>('#ldGo2')!.onclick = begin
   el.querySelector<HTMLButtonElement>('#ldMore')!.onclick = () =>
     el.querySelector('.ld-ex')!.scrollIntoView({ block: 'start', behavior: S.RM ? 'auto' : 'smooth' })
-  if (replay) replay.onclick = () => dismiss(() => openOnboarding({ replay: true }))
 }

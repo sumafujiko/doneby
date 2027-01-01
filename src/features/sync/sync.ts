@@ -288,7 +288,6 @@ function refreshAppFromStorage(fromOtherTab = false) {
     saveSet()
     document.getElementById('landing')?.remove()
     document.body.classList.remove('landing')
-    document.getElementById('guide')?.remove()
     if (todayIsEmpty()) S.screen = 'play'
   }
   applyTheme()

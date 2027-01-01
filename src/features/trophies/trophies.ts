@@ -70,7 +70,8 @@ export function trophiesHTML() {
 let had: DayStand = { counts: false, tasks: 0 }
 let timer = 0
 const look = () => {
-  had = standOf(liveDay())
+  // while a day is tapped together it isn't lived yet: what was done counts when it is kept
+  had = S.myDay ? { counts: false, tasks: 0 } : standOf(liveDay())
 }
 /**
  * Only a tap here can bring it: a day that arrives finished from another device, or was finished when the page opened,

@@ -3,7 +3,7 @@ import { esc } from '../../core/util'
 import { tx } from './lang'
 
 export type HelpTarget =
-  'edit' | 'play' | 'history' | 'look' | 'day' | 'account' | 'plans' | 'data' | 'tour' | 'tips' | 'think'
+  'edit' | 'play' | 'history' | 'look' | 'day' | 'account' | 'plans' | 'data' | 'tips' | 'think'
 
 interface FaqItem {
   q: string
@@ -51,7 +51,7 @@ const FAQ: readonly FaqItem[] = [
   },
   {
     q: 'How do I save a backup?',
-    a: 'You can save everything as a file, or see what is stored. The first setup is at the end of this page.',
+    a: 'You can save everything as a file, or see what is stored.',
     linkLabel: 'Open My data',
     target: 'data',
   },
@@ -79,9 +79,7 @@ export function helpHTML(): string {
     esc(tx('Tell us what you think')) +
     '</button><button type="button" class="helpTourBtn" data-go="tips">' +
     esc(tx('Show tips again')) +
-    '</button><button type="button" class="helpTourBtn" data-go="tour">' +
-    esc(tx('Replay the first setup')) +
-    ' →</button></div>' +
+    '</button></div>' +
     '</div>'
   )
 }

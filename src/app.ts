@@ -65,7 +65,6 @@ import { closeSheet, sheet } from './features/sheets/sheet'
 import { applyTheme } from './features/settings/theme'
 import { openAdd } from './features/sheets/add'
 import { bindAccount } from './features/account/account'
-import { tickWake } from './features/now/beginDay'
 import { resumeTalk } from './features/io/talk'
 import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onboarding'
 import { bindPreview } from './features/now/preview'
@@ -162,7 +161,6 @@ function everySecond() {
   })
   tickDeep()
   tickBreak()
-  tickWake()
   repTick()
   minuteTurn()
   // all of this is told in minutes: a few seconds late is soon enough, and a phone in a pocket stays cool
@@ -185,7 +183,7 @@ window.addEventListener('storage', e => {
 /** A tab left open overnight moves on to the new day, unless something is open, being typed or not saved. */
 function newDay() {
   if (openingDate() === LIVE_DATE || S.db || S.dragging || S.preview || S.onboardingReplay) return
-  if (!sheet.hidden || isPopoverOpen() || document.querySelector('#landing, #guide')) return
+  if (!sheet.hidden || isPopoverOpen() || document.querySelector('#landing')) return
   if (document.activeElement?.closest?.('input, textarea, select, [contenteditable]')) return
   if (!loadDay(LIVE_DATE) && liveDay().items.length) return // storage is blocked: a reload would lose the day
   location.reload()

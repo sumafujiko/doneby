@@ -39,7 +39,7 @@ export const pasteLink = () =>
     : '<button type="button" class="wayPaste" id="wayPaste">' + esc(tx('Paste my plan')) + '</button>'
 
 /** The AI has the text: its answer is what comes next, here too when the sheet was closed or the page opened again. */
-const waitHtml = () =>
+export const waitHtml = () =>
   '<div class="wayWait"><p>' +
   esc(tx('Copy the answer of your AI, then:')) +
   '</p><button type="button" class="p" id="wayPaste">' +
@@ -58,8 +58,9 @@ export function syncWaitBar() {
   const old = document.getElementById('waitBar'),
     on =
       waitsForPlan() &&
+      !S.myDay &&
       (S.screen === 'play' || S.screen === 'edit') &&
-      !document.querySelector('#landing, #guide, #now .wayWait, #list .wayWait')
+      !document.querySelector('#landing, #now .wayWait, #list .wayWait')
   if (!on) {
     if (old) goOut(old)
     return
@@ -72,7 +73,7 @@ export function syncWaitBar() {
   bindWait(bar)
   slideIn(bar, 1, 40, undefined, 'Y')
 }
-function bindWait(root: HTMLElement) {
+export function bindWait(root: HTMLElement) {
   root.querySelector<HTMLElement>('#wayPaste')!.onclick = () => void pastePlan()
   root.querySelector<HTMLElement>('#wayBack')!.onclick = () => openTalk()
   root.querySelector<HTMLElement>('#wayStop')!.onclick = () => {

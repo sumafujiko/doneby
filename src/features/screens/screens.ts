@@ -35,6 +35,8 @@ import { isOverlayOpen, wheelPush } from '../spine/dayNav'
 import { asElement } from '../spine/dom'
 import { exitDraft, openPlayPick, todayHasPlan } from '../spine/draft'
 import { morph } from '../timeline/morph'
+import { hasPastHistory } from '../now/beginDay'
+import { isMyDay } from '../myday/state'
 import { planPane, planY, scrollPlan } from '../spine/pane'
 import { goToToday } from '../spine/scale'
 import { bindZoomSw } from '../spine/zoom'
@@ -76,6 +78,7 @@ function bindInputHints() {
     typeof matchMedia === 'function' &&
     matchMedia('(hover: hover) and (pointer: fine) and (min-width: 900px)').matches &&
     readKey(KB_HINT_KEY) !== '1' &&
+    hasPastHistory() &&
     S.set.onboarded
   ) {
     writeKey(KB_HINT_KEY, '1')
@@ -169,6 +172,7 @@ export function paintScreen() {
   const scr = S.screen || 'play',
     b = document.body
   if (b.dataset.scr !== scr) b.dataset.scr = scr
+  S.myDay = isMyDay()
   paintTree()
   const listOn = !S.preview && isListTab()
   b.classList.toggle('play', S.preview || (isPlay() && scr === 'play'))

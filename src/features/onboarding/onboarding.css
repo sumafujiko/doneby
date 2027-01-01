@@ -2,24 +2,6 @@
    fixed commitments picker, and safe replay sandbox cues.
    Square pixels only, zero rounded corners, layered look overrides, light & dark support, respects html.calm (S.RM). */
 @layer look {
-  .ob {
-    display: grid;
-    gap: 12px;
-  }
-  .ob-city {
-    margin: 10px 0 0;
-    color: var(--mut);
-    font-size: 12px;
-    text-align: center;
-  }
-  .ob h4 {
-    margin: 0;
-    font:
-      700 18px/1.2 'Space Grotesk',
-      sans-serif;
-    color: var(--ink);
-  }
-
   /* ===== JRPG / Balatro-inspired pixel mascot dialogue box ===== */
   .ob-dlg {
     display: grid;
@@ -138,234 +120,10 @@
       opacity: 0;
     }
   }
-
-  /* ===== Game-like interactive 24-hour pixel Wake/Bed clock ===== */
-  .ob-clkWrap {
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-    padding: 12px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    --clk-night: light-dark(
-      color-mix(in srgb, #2b3556 36%, var(--line)),
-      color-mix(in srgb, #2e3d75 55%, var(--sf2))
-    );
-    --clk-day: light-dark(
-      color-mix(in srgb, #f2b749 52%, var(--sf)),
-      color-mix(in srgb, #f0a830 46%, var(--sf2))
-    );
-    --clk-twi: light-dark(
-      color-mix(in srgb, #e27f42 52%, var(--sf)),
-      color-mix(in srgb, #d46d34 52%, var(--sf2))
-    );
-  }
-  .ob-clkDial {
-    position: relative;
-    width: min(256px, 74vw);
-    aspect-ratio: 1;
-    touch-action: none;
-    user-select: none;
-    cursor: pointer;
-  }
-  .ob-clkSvg {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  .ob-clkSvg .clk-tk {
-    fill: var(--line);
-  }
-  .ob-clkSvg .clk-tk.hr {
-    fill: var(--mut);
-  }
-  .ob-clkSvg .clk-tk.q {
-    fill: var(--ink);
-  }
-  .ob-clkSvg .clk-ql.q {
-    fill: var(--ink);
-  }
-  .ob-clkSvg .clk-ql {
-    fill: var(--mut);
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-    text-anchor: middle;
-  }
-  .ob-clkSvg .clk-night {
-    fill: none;
-    stroke: var(--clk-night);
-    stroke-width: 10;
-  }
-  .ob-clkSvg .clk-twi {
-    fill: none;
-    stroke: var(--clk-twi);
-    stroke-width: 10;
-    stroke-linecap: butt;
-  }
-  .ob-clkSvg .clk-day {
-    fill: none;
-    stroke: var(--clk-day);
-    stroke-width: 10;
-    stroke-linecap: butt;
-  }
-  .ob-clkSvg .clk-awake {
-    fill: none;
-    stroke: var(--acc);
-    stroke-width: 6;
-    stroke-linecap: butt;
-  }
-  .ob-clkCenter {
-    position: absolute;
-    inset: 24%;
-    word-break: keep-all;
-    display: grid;
-    place-content: center;
-    text-align: center;
-    gap: 3px;
-    pointer-events: none;
-  }
-  .ob-clkSpan {
-    max-width: 96px;
-    margin: 0 auto;
-    font:
-      900 19px/1.05 'Doto',
-      'Space Mono',
-      monospace;
-    color: var(--ink);
-  }
-  .ob-clkRange {
-    font:
-      700 12px/1.2 'Space Mono',
-      monospace;
-    color: var(--acc-ink);
-  }
-  .ob-clkSun {
-    font:
-      400 12px/1.25 'Space Mono',
-      monospace;
-    color: var(--mut);
-    max-width: 100%;
-    overflow-wrap: anywhere;
-  }
-  .ob-clkH {
-    position: absolute;
-    transform: translate(-50%, -50%);
-    width: 28px;
-    height: 28px;
-    min-height: 28px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    border: 2px solid var(--ink);
-    border-radius: 0;
-    background: var(--sf);
-    color: var(--ink);
-    font:
-      700 13px/1 'Space Mono',
-      monospace;
-    cursor: grab;
-    box-shadow: 2px 2px 0 var(--ink);
-  }
-  .ob-clkH.wake {
-    border-color: var(--acc);
-    color: var(--acc-ink);
-  }
-  .ob-clkH.bed {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--bg);
-  }
-  .ob-clkH.active,
-  .ob-clkH:focus-visible {
-    outline: 2px solid var(--acc);
-    outline-offset: 2px;
-    cursor: grabbing;
-  }
-  .ob-clkH:active {
-    transform: translate(-50%, -50%);
-  }
-  .ob-clkInputs {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .ob-clkFld {
-    display: grid;
-    gap: 4px;
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-    color: var(--mut);
-    text-transform: uppercase;
-  }
-  .ob-clkFld input {
-    width: 100%;
-    border-radius: 0;
-    text-align: center;
-  }
-
-  /* the estimated sleep: a dim crackling arc of electric pixels (static with reduced motion) */
-  .ob-clkSvg .clk-sleep {
-    fill: none;
-    stroke: color-mix(in srgb, #7aa7ff 70%, var(--ink));
-    stroke-width: 4;
-    stroke-dasharray: 2 3 1 4;
-    opacity: 0.75;
-    animation: clkZap 1.2s steps(4, end) infinite;
-  }
   @keyframes clkZap {
     to {
       stroke-dashoffset: -20;
     }
-  }
-  .ob-clkDial.short .clk-sleep {
-    stroke: var(--acc);
-  }
-  /* the line joining sun and moon across the dial */
-  .ob-clkSvg .clk-chord {
-    stroke: var(--mut);
-    stroke-width: 1;
-    stroke-dasharray: 3 3;
-    opacity: 0.6;
-  }
-  .ob-clkSleepT {
-    font:
-      700 12px/1.2 'Space Mono',
-      monospace;
-    color: color-mix(in srgb, #7aa7ff 70%, var(--ink));
-    letter-spacing: 0.3px;
-  }
-  .ob-clkFld.wake span {
-    color: var(--acc-ink);
-  }
-  .ob-clkFld input.bad {
-    outline: 2px solid var(--acc);
-  }
-
-  /* ===== Footer controls ===== */
-  .ob-foot {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .ob-foot button {
-    min-height: 34px;
-    padding: 0 12px;
-    background: none;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    color: var(--mut);
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-  }
-  .ob-foot button:hover {
-    border-color: var(--acc);
-    color: var(--acc-ink);
   }
 
   @media (max-width: 520px) {
@@ -387,55 +145,6 @@
     #obCTitle {
       grid-column: 1 / -1;
     }
-  }
-
-  /* ===== Round 2: the guide beside one persistent panel ===== */
-  /* the sheet box becomes a transparent stage; the panel itself carries the box look */
-  .box.obBox {
-    max-width: 700px;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    overflow: visible;
-    text-align: left;
-  }
-  .ob-stage {
-    display: grid;
-    grid-template-columns: 176px minmax(0, 1fr);
-    gap: 14px;
-    align-items: start;
-  }
-  .obBox .ob {
-    position: relative;
-    gap: 12px;
-    padding: 18px 18px 14px;
-    border: 1px solid var(--line);
-    border-top: 2px solid var(--acc);
-    background: var(--sf);
-    box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.55);
-    max-height: 86vh;
-    overflow: auto;
-  }
-  .obBox .ob.sizing {
-    overflow: clip;
-  }
-  .ob-body {
-    display: grid;
-    gap: 12px;
-    min-width: 0;
-  }
-  /* the panel stays anchored at the top while it grows or shrinks between steps (no re-centring jump) */
-  .sheet:has(.obBox) {
-    align-items: flex-start;
-    padding-top: max(16px, 8vh);
-  }
-  /* the guide moves beside whatever the current step is about */
-  .ob-guide {
-    position: sticky;
-    top: 0;
-    padding-top: var(--gy, 18px);
-    transition: padding-top var(--move) var(--settle);
   }
   /* side guide: portrait on top, speech bubble below pointing right at the panel */
   .ob-dlg--side {
@@ -499,43 +208,9 @@
   .ob-dlg--corner .ob-line {
     min-height: 0;
   }
-  /* city: a search box and a short list that never takes over the panel */
-  .obBox .tin {
-    width: 100%;
-    min-height: 38px;
-    padding: 6px 10px;
-    border-radius: 0;
-    font:
-      600 14px/1.2 'Space Mono',
-      monospace;
-    letter-spacing: 0;
-    text-align: left;
-  }
-
-  /* footer: back/skip are small text buttons, Next is the one main action */
-  .obBox .ob-foot button {
-    min-height: 30px;
-    padding: 0 6px;
-    border: 0;
-    font-size: 12px;
-    opacity: 0.8;
-  }
-  .obBox .ob-foot button:hover {
-    opacity: 1;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 
   /* phones: the guide becomes a small corner strip above the panel */
   @media (max-width: 640px) {
-    .ob-stage {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 8px;
-    }
-    .ob-guide {
-      position: static;
-      --gy: 0px;
-    }
     .ob-dlg--side {
       grid-template-columns: 48px minmax(0, 1fr);
       align-items: center;
@@ -560,34 +235,5 @@
         linear-gradient(var(--ink) 0 0) 2px 2px / 2px 4px no-repeat,
         linear-gradient(var(--ink) 0 0) 0 3px / 2px 2px no-repeat;
     }
-    .obBox .ob {
-      padding: 14px 12px 10px;
-    }
-  }
-
-  /* wake-up and bedtime, folded away */
-  .ob-clkDet {
-    border: 1px solid var(--line);
-    background: var(--bg);
-    margin: 4px 0 8px;
-  }
-  .ob-clkDet > summary {
-    padding: 8px 10px;
-    cursor: pointer;
-    font:
-      700 12px/1.2 'Space Mono',
-      monospace;
-    color: var(--mut);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    list-style: none;
-  }
-  .ob-clkDet > summary span {
-    color: var(--ink);
-  }
-  .ob-clkDet .ob-clkWrap {
-    border: 0;
-    border-top: 1px solid var(--line);
   }
 }

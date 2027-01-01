@@ -1,0 +1,440 @@
+/* My day (myDay.ts): one screen that fills the window. The timeline and the tiles each scroll in their own part, the day
+   stands over them and the one bar with the main button under them. */
+@layer look {
+  body:not(.myDay) :is(#myHead, #myBar) {
+    display: none;
+  }
+  body.myDay > :is(#hero, #playLine, .fab),
+  body.myDay main.wrap > :not(#myHead, .planSec, .focusRail, #myBar),
+  body.myDay .planSec > :not(#tline),
+  body.myDay .focusRail > :not(#now, #trackStrip, #dayBar) {
+    display: none;
+  }
+  body.myDay main.wrap {
+    display: grid;
+    gap: 8px;
+    padding-bottom: 8px;
+    box-sizing: border-box;
+    grid-template: 'head' 'plan' 'tiles' 'bar' / minmax(0, 1fr);
+  }
+  #myHead {
+    grid-area: head;
+  }
+  body.myDay .planSec {
+    grid-area: plan;
+  }
+  body.myDay .focusRail {
+    display: block;
+    grid-area: tiles;
+  }
+  #myBar {
+    grid-area: bar;
+  }
+  /* while somebody searches, what was found stands right over the field */
+  .my.seek .myCats {
+    display: none;
+  }
+  #myHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+  }
+  #myHead h2 {
+    margin: 0;
+    font:
+      700 18px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  #myUndo {
+    min-height: 44px;
+    padding: 0 4px 0 12px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font:
+      700 14px/1 'Space Grotesk',
+      sans-serif;
+  }
+  body.myDay .planSec {
+    display: block;
+    margin: 0;
+    padding: 0;
+  }
+  body.myDay #now {
+    display: block;
+    max-width: none;
+    margin: 0;
+  }
+
+  /* ----- what it needs in the timeline ----- */
+  body.myDay .tl.live {
+    max-width: none;
+    margin: 0;
+  }
+  body.myDay .tl.live .tlItem {
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: 0;
+    padding: 0 10px 0 0;
+  }
+  .tl.live button.tlTime {
+    align-self: stretch;
+    align-items: flex-start;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 0 0 9px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+  }
+  .tl.live button.tlTime b {
+    font-size: 13px;
+  }
+  /* a guess: quieter, until somebody says it */
+  .tl.live button.tlTime.soft b {
+    border-bottom: 1px dashed currentColor;
+    color: var(--mut);
+    font-weight: 400;
+  }
+  .tl.live button.tlTime[aria-expanded='true'] b {
+    color: var(--acc-ink);
+  }
+  body.myDay .tl.live button.tlTick {
+    margin-left: -4px;
+  }
+  .tl.live .tlUp .tlTick {
+    width: 24px;
+    margin-inline: 6px;
+  }
+  .tlUp {
+    cursor: default;
+  }
+  .tlLand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px dashed var(--acc);
+    color: var(--acc-ink);
+    font:
+      500 13px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .tlPick {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.5fr 1fr 1fr;
+    gap: 4px;
+  }
+  .tlPick button,
+  .tlClk {
+    min-height: 48px;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      700 15px/1 'Space Mono',
+      monospace;
+  }
+  .tlClk {
+    display: grid;
+    border-color: var(--acc);
+    background: var(--sf);
+  }
+  .tlClk :is(input, b) {
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font:
+      700 18px/46px 'Space Mono',
+      monospace;
+    text-align: center;
+  }
+  /* with a finger the whole field opens the clock of the phone; what it says is drawn by us */
+  .tlClk input[type='text'] + b {
+    display: none;
+  }
+  .tlClk input[type='time'] {
+    opacity: 0;
+  }
+  .tlClk input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+  }
+
+  /* ----- the tiles ----- */
+  .my {
+    display: grid;
+    gap: 8px;
+  }
+  /* where the next tap goes: the two halves of the day */
+  .myQ {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .myQ button {
+    min-height: 44px;
+    padding: 4px 8px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--mut);
+    font:
+      700 14px/1.15 'Space Grotesk',
+      sans-serif;
+  }
+  .myQ button[aria-pressed='true'] {
+    border-bottom-color: var(--acc);
+    color: var(--ink);
+  }
+  .myTiles {
+    --fw: 74px;
+    gap: 6px;
+  }
+  .myT {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 74px;
+    padding: 6px 4px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    touch-action: manipulation;
+  }
+  .myT:active {
+    border-color: var(--acc);
+  }
+  .myT b {
+    font:
+      700 13px/1.15 'Space Grotesk',
+      sans-serif;
+    overflow-wrap: anywhere;
+  }
+  .myIc {
+    font-size: 26px;
+    line-height: 1.1;
+  }
+  .myT.on {
+    border-color: color-mix(in srgb, var(--confirm) 62%, var(--line));
+  }
+  .myT > i {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    color: var(--confirm-ink);
+    font:
+      700 13px/1 'Space Mono',
+      monospace;
+  }
+  .myNew {
+    border-style: dashed;
+  }
+  .myCats {
+    --fw: 62px;
+    gap: 6px;
+  }
+  .myCats button {
+    display: grid;
+    gap: 2px;
+    place-content: center;
+    justify-items: center;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--mut);
+    font:
+      500 13px/1.1 'Space Grotesk',
+      sans-serif;
+  }
+  .myCats button[aria-pressed='true'] {
+    border-color: var(--acc);
+    color: var(--ink);
+  }
+  .myFind input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      400 16px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .myWait p {
+    margin: 0 0 6px;
+  }
+  .myFly {
+    position: fixed;
+    z-index: 50;
+    font-size: 26px;
+    line-height: 1.1;
+    pointer-events: none;
+  }
+
+  body.myDay #trackStrip:not(:empty) {
+    margin: 8px 0 0;
+  }
+  body.myDay #trackStrip small {
+    font-size: 13px;
+  }
+
+  /* ----- the bar ----- */
+  #myBar {
+    display: grid;
+    gap: 6px;
+  }
+  .myGo {
+    min-height: 52px;
+    border: 0;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 18px/1 'Space Grotesk',
+      sans-serif;
+  }
+  .myMore {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 6px;
+  }
+  .myMore button {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      500 14px/1.1 'Space Grotesk',
+      sans-serif;
+  }
+  .myMore #myPaste {
+    color: var(--mut);
+  }
+  #myBar .wayWait {
+    margin: 0;
+  }
+
+  /* ----- one window: nothing but the two parts scrolls ----- */
+  @media (min-height: 480px) {
+    html.m-my {
+      overflow: hidden;
+    }
+    body.myDay {
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
+      padding-bottom: var(--low);
+    }
+    body.myDay > :not(main) {
+      flex: none;
+    }
+    body.myDay main.wrap {
+      flex: 1 1 0;
+      width: 100%;
+      min-height: 0;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+    }
+    body.myDay .planSec {
+      max-height: 36dvh;
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+    body.myDay .focusRail {
+      min-height: 0;
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+    body.myDay :is(.planSec, .focusRail)::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  /* a phone on its side */
+  @media (min-width: 600px) and (max-height: 479px) {
+    body.myDay main.wrap {
+      grid-template:
+        'head head' auto
+        'plan tiles' auto
+        'bar bar' auto / minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+  @media (min-width: 900px) and (min-height: 480px) {
+    body.myDay main.wrap {
+      gap: 12px clamp(24px, 3vw, 48px);
+      padding-bottom: 20px;
+      grid-template:
+        'head head' auto
+        'plan tiles' minmax(0, 1fr)
+        'bar bar' auto / minmax(0, 1fr) minmax(0, 1fr);
+    }
+    body.myDay .planSec {
+      max-height: none;
+    }
+    #myHead h2 {
+      font-size: 26px;
+    }
+    /* big tiles: they use the height there is */
+    body.myDay .focusRail {
+      display: grid;
+      grid-template-rows: minmax(min-content, 1fr) auto;
+    }
+    .my {
+      height: 100%;
+      grid-template-rows: auto 1fr;
+      align-content: start;
+    }
+    .myTiles {
+      --fw: 124px;
+      gap: 8px;
+      grid-auto-rows: minmax(92px, 150px);
+      align-content: start;
+    }
+    .myT {
+      min-height: 92px;
+    }
+    .myT b {
+      font-size: 15px;
+    }
+    .myCats button {
+      grid-auto-flow: column;
+      gap: 6px;
+      padding: 0 4px;
+      font-size: 14px;
+    }
+    #myBar {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0 clamp(24px, 3vw, 48px);
+    }
+    #myBar > :only-child {
+      grid-column: 1 / -1;
+    }
+    .myMore button {
+      min-height: 52px;
+    }
+  }
+}

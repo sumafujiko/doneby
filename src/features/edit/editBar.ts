@@ -47,7 +47,7 @@ function markTab(n: number) {
 /** Show, change or take away the bar. Called whenever the tree is drawn. */
 export function syncEditBar() {
   const n = editCount(),
-    here = onEditToday() && !document.querySelector('#landing, #guide')
+    here = onEditToday() && !document.querySelector('#landing')
   markTab(n)
   document.body.classList.toggle('unsaved', here && n > 0)
   let el = document.getElementById('editBar'),

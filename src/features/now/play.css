@@ -385,86 +385,6 @@
     font-size: 24px;
     line-height: 1.15;
   }
-  /* Returning signed-in user: unboxed launch-screen simplicity for "Begin your day" */
-  body.m-begin #hero {
-    display: none;
-  }
-  .nowc.playEmpty.beginDay {
-    gap: 28px;
-    padding: clamp(44px, 12vh, 96px) 12px 32px;
-    text-align: center;
-    border: 0;
-    background: transparent;
-    background-image: none;
-    box-shadow: none;
-  }
-  .beginDay .bdHead {
-    display: grid;
-    gap: 10px;
-    justify-items: center;
-  }
-  .beginDay .kind {
-    color: var(--mut);
-    font-size: 12px;
-  }
-  .beginDay h2 {
-    margin: 0;
-    font:
-      700 clamp(26px, 7.4vw, 34px)/1.15 'Space Grotesk',
-      sans-serif;
-    letter-spacing: -0.3px;
-  }
-  .beginDay .bdDid {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 2px 12px;
-    margin: 0;
-    color: var(--mut);
-    font-size: 14px;
-  }
-  /* waking up: one quiet line (beginDay.ts) */
-  .bdWake {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0 4px;
-  }
-  .bdWake button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 10px;
-    border: 0;
-    background: none;
-    color: var(--mut);
-    font:
-      400 14px/1.2 'Space Grotesk',
-      sans-serif;
-  }
-  .bdWake #bdAwake {
-    color: var(--ink);
-  }
-  .bdWake b {
-    font:
-      700 14px/1 'Space Mono',
-      monospace;
-  }
-  .bdWake svg {
-    width: 14px;
-  }
-  .bdWake #bdOther {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  .bdWake button:is(:hover, :focus-visible) {
-    color: var(--acc-ink);
-  }
-  /* nothing to log beside an empty day: + Add and Log come with the plan */
-  body.m-begin .railRow {
-    display: none;
-  }
   .nowc.playDone {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -583,67 +503,15 @@
       .stateBar,
       .planSec > .sh
     ),
-  body:is(.firstDay, .m-first) :is(.hero, .railRow, #treePeek, .playTools) {
+  body.firstDay :is(.hero, .railRow, #treePeek, .playTools) {
     display: none;
   }
-  .emptyQ,
-  .nowc.playEmpty:is(.firstDone, :not(.beginDay)) h2 {
+  .emptyQ {
     margin: 0 0 4px;
     text-align: center;
     font:
       700 clamp(24px, 7vw, 30px)/1.2 'Space Grotesk',
       sans-serif;
-  }
-  .firstDone .fdTop {
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-    margin-bottom: clamp(8px, 4dvh, 36px);
-    text-align: center;
-  }
-  .firstDone .pdChk {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 2px solid var(--confirm);
-    color: var(--confirm-ink);
-  }
-  .firstDone .pdChk svg {
-    width: 20px;
-    height: 14px;
-  }
-  /* a small phone: the message with Undo needs room under "That's all" */
-  @media (max-height: 700px) {
-    .nowc.playEmpty.firstDone {
-      gap: 8px;
-      padding-top: 14px;
-    }
-    .firstDone .fdTop {
-      gap: 6px;
-      margin: 0;
-    }
-    .firstDone .pdChk {
-      width: 32px;
-      height: 32px;
-    }
-    .firstDone .way#wayAi,
-    .firstDone .way {
-      min-height: 72px;
-      padding-block: 10px;
-    }
-  }
-  .firstDone p {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-  }
-  .firstDone p b {
-    font-size: 18px;
-  }
-  .firstDone p span {
-    color: var(--mut);
-    font-size: 15px;
   }
   /* where it goes is worked out when it shows (fx/place.ts) */
   .snipToast {

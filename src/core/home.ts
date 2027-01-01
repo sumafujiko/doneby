@@ -15,6 +15,9 @@ export type HomeWay = 'prompt' | 'iphone' | 'menu' | null
 export const isApple = (ua: string, touch: boolean) =>
   /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch)
 
+/** Is this an iPhone or an iPad? */
+export const onApple = () => isApple(navigator.userAgent, navigator.maxTouchPoints > 1)
+
 export function homeWay(now: HomeNow): HomeWay {
   if (now.installed) return null
   if (now.prompt) return 'prompt'

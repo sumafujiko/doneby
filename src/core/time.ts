@@ -140,3 +140,12 @@ export const parseLocalDate = (dateStr: string) => {
 }
 
 export const eur = (n: number) => '€' + (Math.round(n * 100) / 100).toFixed(2)
+
+/** The next whole hour or quarter after `t`, or the one before it. */
+export function stepTime(t: number, by: number): number {
+  const d = new Date(t),
+    min = d.getHours() * 60 + d.getMinutes(),
+    size = Math.abs(by),
+    to = by > 0 ? (Math.floor(min / size) + 1) * size : (Math.ceil(min / size) - 1) * size
+  return t - (t % 60_000) + (to - min) * 60_000
+}

@@ -27,12 +27,16 @@ export interface TimelineParts {
   box?: (it: Item) => string
   /** its name as a button */
   name?: (it: Item, html: string) => string
+  /** its times as a button, or said otherwise; also those of waking up */
+  time?: (e: Entry & ({ k: 'task' } | { k: 'cap' })) => string | undefined
   /** the gap as a button */
   gap?: (e: Entry & { k: 'gap' }, html: string) => string
   /** what stands for now, when it is more than the time: a break that is running */
   now?: () => string
   /** what is over takes less room, so that now is near */
   short?: boolean
+  /** how high a task is, when not as high as its time */
+  high?: (s: DaySlot) => number
   /** true to scale: where a row stands, or undefined when it isn't on the scale (rowsToScale in core/daySlots.ts) */
   place?: (e: Entry) => RowPlace | undefined
 }
@@ -56,17 +60,18 @@ const trueTime = (e: Entry, o: TimelineParts) => {
 
 const CAPS = { wake: 'wake up', bed: 'bedtime' } as const
 const capHTML = (e: Entry & { k: 'cap' }, o: TimelineParts) =>
+  (e.what === 'wake' && o.time?.(e)) ||
   '<li class="tlCap ' +
-  e.what +
-  '"' +
-  (o.place ? ' style="' + size(e, o, 0) + '"' : '') +
-  '><span class="tlDot"></span><b>' +
-  (e.what === 'done'
-    ? 'done<span class="sl">/</span>'
-    : (e.what === 'bed' ? '☾ ' : '') + esc(tx(CAPS[e.what]))) +
-  '</b><time>' +
-  esc(hm(e.t)) +
-  '</time></li>'
+    e.what +
+    '"' +
+    (o.place ? ' style="' + size(e, o, 0) + '"' : '') +
+    '><span class="tlDot"></span><b>' +
+    (e.what === 'done'
+      ? 'done<span class="sl">/</span>'
+      : (e.what === 'bed' ? '☾ ' : '') + esc(tx(CAPS[e.what]))) +
+    '</b><time>' +
+    esc(hm(e.t)) +
+    '</time></li>'
 
 function gapHTML(e: Entry & { k: 'gap' }, o: TimelineParts) {
   const min = Math.round((e.t1 - e.t0) / 60_000)
@@ -112,17 +117,23 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
     '" data-tier="' +
     tierOf(it) +
     '" style="' +
-    size(e, o, on ? Math.max(66, taskH(sl.min)) : o.short && done ? 44 : taskH(sl.min)) +
+    size(
+      e,
+      o,
+      o.high ? o.high(sl) : on ? Math.max(66, taskH(sl.min)) : o.short && done ? 44 : taskH(sl.min),
+    ) +
     (on ? ';--at:' + e.now!.toFixed(2) : '') +
     '">' +
     trueTime(e, o) +
-    '<div class="tlTime"><b>' +
-    esc(hm(sl.t0)) +
-    '</b>' +
-    (on ? '<em>' + esc(tx('now')) + '</em>' : '') +
-    '<small>' +
-    esc(hm(sl.t1)) +
-    '</small></div><div class="tlBody"><div class="tlTop">' +
+    (o.time?.(e) ??
+      '<div class="tlTime"><b>' +
+        esc(hm(sl.t0)) +
+        '</b>' +
+        (on ? '<em>' + esc(tx('now')) + '</em>' : '') +
+        '<small>' +
+        esc(hm(sl.t1)) +
+        '</small></div>') +
+    '<div class="tlBody"><div class="tlTop">' +
     (o.box?.(it) ?? (done ? '<span class="tlTick">' + PX_CHECK + '</span>' : '')) +
     (o.name?.(it, name) ?? '<b class="tlName">' + name + '</b>') +
     '<span class="tlDur">' +

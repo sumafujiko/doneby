@@ -28,6 +28,9 @@ await needTexts(savedLang())
 export const shortDay = (d: Date) =>
   d.toLocaleDateString(localeTag(curLang()), { weekday: 'short', day: 'numeric', month: 'short' })
 
+export const longDay = (d: Date) =>
+  d.toLocaleDateString(localeTag(curLang()), { weekday: 'long', day: 'numeric', month: 'long' })
+
 /** The page's own labels (index.html): each keeps its English, so it can change language and back. */
 let statics: { en: string; was: string; get: () => string; set: (s: string) => void }[] | null = null
 function collectStatic() {

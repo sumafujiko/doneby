@@ -467,7 +467,7 @@ function isModalOrOverlayOpen(): boolean {
   if (sheet && !sheet.hidden) return true
   if (
     document.querySelector(
-      '.pop:not([hidden]), .tpop, .bub, .ld-root, .ob-root, #landing:not([hidden]), #aiSetup:not([hidden])',
+      '.pop:not([hidden]), .tpop, .bub, .ld-root, #landing:not([hidden]), #aiSetup:not([hidden])',
     )
   )
     return true

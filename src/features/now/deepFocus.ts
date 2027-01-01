@@ -44,7 +44,7 @@ function free(): boolean {
   if (document.body.dataset.sub === 'list' || !sheet.hidden || isPopoverOpen() || momentNow() !== 'run')
     return false
   // a tip or a message is there to be read, and to be answered: the dark waits until it is gone
-  if (document.querySelector('#landing, #guide, .bub, .ob-root, #quest, #snipToast, .suOffer')) return false
+  if (document.querySelector('#landing, .bub, #quest, #snipToast, .suOffer')) return false
   if (document.activeElement?.closest('input, textarea, select, [contenteditable]')) return false
   if (document.getElementById('endBar')?.offsetHeight) return false
   if (el) return true

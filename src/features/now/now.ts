@@ -78,17 +78,8 @@ import {
 } from './adjust'
 import { deepOn } from './deepFocus'
 import { notifyOn, toggleNotify } from './notify'
-import {
-  asksWake,
-  bindWake,
-  firstEmpty,
-  isNewHere,
-  onlyBegun,
-  planMyself,
-  renderBeginDay,
-  shouldShowBeginDay,
-  wakeLine,
-} from './beginDay'
+import { planMyself } from './beginDay'
+import { renderMyDay } from '../myday/myDay'
 import { waitsForPlan } from '../io/talk'
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
 import { openTalk } from '../io/talk'
@@ -365,24 +356,12 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   const play = isPlay()
   if (play) {
     const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
-    if (playState === 'empty' || (playState === 'completed' && onlyBegun()))
-      return [
-        'play-empty',
-        vd,
-        shouldShowBeginDay(),
-        asksWake(),
-        d.wokeAt,
-        d.items.length,
-        waitsForPlan(),
-        editDirty(),
-        curLang(),
-      ].join('|')
+    if (playState === 'empty')
+      return ['play-empty', vd, d.items.length, waitsForPlan(), editDirty(), curLang()].join('|')
     if (playState === 'completed') {
       const sum = summaryOf(d)
       return (
         'play-done|' +
-        asksMore(d) +
-        '|' +
         vd +
         '|' +
         sum.doneCount +
@@ -401,29 +380,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
       )
     }
   }
-  if (!d.startedAt) {
-    const td = todo(),
-      first = td[0]
-    return (
-      'pre|' +
-      vd +
-      '|' +
-      (play ? 'play' : 'edit' + editDirty()) +
-      '|' +
-      td.length +
-      '|' +
-      (first ? first.id + ':' + i0(first) + ':' + first.m + ':' + openKey(first) : '') +
-      '|' +
-      (td.length ? hm(finish().tasks) : '') +
-      '|' +
-      (S.set.wake === false ? 'nw' : 'w') +
-      (play && asksWake()) +
-      '|' +
-      activeCompanion() +
-      '|' +
-      curLang()
-    )
-  }
+  if (!d.startedAt) return 'pre|' + vd
   if (!c) {
     const state = classifyPlayState({ items: d.items, startedAt: d.startedAt })
     return 'end|' + state + '|' + vd + '|' + curLang()
@@ -472,10 +429,6 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
 
 /** Play mode Empty Plan State: zero tasks scheduled for today, with direct paths to add tasks or return to Edit mode. */
 function renderPlayEmpty(el: HTMLElement) {
-  if (shouldShowBeginDay() || onlyBegun()) {
-    renderBeginDay(el)
-    return
-  }
   // planned in Edit and not saved: that is why nothing is here
   const waits = editDirty()
   el.innerHTML =
@@ -484,9 +437,7 @@ function renderPlayEmpty(el: HTMLElement) {
     '">' +
     '<span class="crn"></span>' +
     '<div class="peHead">' +
-    (firstEmpty()
-      ? '<h2>' + esc(tx('What is on today?')) + '</h2>'
-      : emptyHTML('tree', tx(waits ? 'Your plan in Edit is not saved yet' : 'Nothing planned today'))) +
+    emptyHTML('tree', tx(waits ? 'Your plan in Edit is not saved yet' : 'Nothing planned today')) +
     '</div>' +
     (waits ? '<div class="peWait">' + waitActs() + '</div>' : waysHtml('peSelf') + pasteLink()) +
     '</div>'
@@ -494,39 +445,8 @@ function renderPlayEmpty(el: HTMLElement) {
   else bindWays(el, planMyself)
 }
 
-/** The very first task is done and nothing else is planned: a warm word, and what comes next. Asked until it is answered. */
-const asksMore = (d: Day) =>
-  isNewHere() && !S.set.tips?.more && d.items.filter(i => i.status !== 'dropped' && !i.draft).length === 1
-
-function renderFirstDone(el: HTMLElement, d: Day) {
-  const it = d.items.find(i => i.status === 'done')!
-  el.innerHTML =
-    '<div class="card nowc playEmpty firstDone" role="region" aria-label="' +
-    esc(tx('What else is on today?')) +
-    '"><div class="fdTop"><span class="pdChk" aria-hidden="true">' +
-    PX_CHECK +
-    '</span><p><b>' +
-    esc(tx('That’s your first one done.')) +
-    '</b><span>' +
-    esc([it.ic, title(it)].filter(Boolean).join(' ')) +
-    '</span></p></div><h2>' +
-    esc(tx('What else is on today?')) +
-    '</h2>' +
-    waysHtml('fdSelf') +
-    '<button type="button" class="wayPaste" id="fdEnd">' +
-    esc(tx('That’s all')) +
-    '</button></div>'
-  bindWays(el, planMyself)
-  $('fdEnd').onclick = () => {
-    S.set.tips = { ...S.set.tips, more: Date.now() }
-    saveSet()
-    render()
-  }
-}
-
 /** Everything is done: when, how it fits the evening, and what the day was, in one line. + Add stands under it. */
 function renderPlayCompleted(el: HTMLElement, d: Day) {
-  if (asksMore(d)) return renderFirstDone(el, d)
   const sum = summaryOf(d),
     side = gapsOf(daySessions(d.date)).sidetracked,
     time = hm(sum.finishMs),
@@ -1178,6 +1098,11 @@ function renderFullNow(
 
 export function renderNow() {
   syncTabTitle()
+  if (S.myDay) {
+    $('now').dataset.key = ''
+    syncEndBar()
+    return renderMyDay($('now'))
+  }
   const d = D(),
     el = $('now'),
     c = cur(),
@@ -1187,7 +1112,7 @@ export function renderNow() {
   const key = nowRenderKey(d, c, resting) + '|' + freshness()
   syncEndBar()
   syncTips()
-  if (el.dataset.key === key && !key.startsWith('pre|')) return paintNext()
+  if (el.dataset.key === key) return paintNext()
   el.dataset.key = key
   fitScan(el)
   // another day, or the plan creator: nothing runs there, and the banner under the plan header says where you are
@@ -1197,7 +1122,7 @@ export function renderNow() {
   }
   if (isPlay()) {
     const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
-    if (playState === 'empty' || (playState === 'completed' && onlyBegun())) {
+    if (playState === 'empty') {
       renderPlayEmpty(el)
       return
     }
@@ -1208,57 +1133,7 @@ export function renderNow() {
   }
   // Edit plans: the task going on, its clock and its buttons are in Play
   if (onEditToday() && d.startedAt) return void (el.innerHTML = '')
-  if (!d.startedAt) {
-    const td = todo()
-    if (isPlay()) {
-      const first = td[0]
-      if (!first) {
-        renderPlayEmpty(el)
-        return
-      }
-      const fi = info(first),
-        p = project()
-      el.innerHTML =
-        '<div class="card nowc readyPlay focusStage" role="region" aria-label="' +
-        tx('Ready to start your day') +
-        '">' +
-        '<span class="crn"></span>' +
-        companionSlotHTML('idle') +
-        '<div class="rpMain">' +
-        '<h2>' +
-        (first.ic ? '<span class="ic">' + esc(first.ic) + '</span> ' : '') +
-        esc(fi.t) +
-        '</h2>' +
-        '<div class="focusClkWrap"><div class="clock focusClk">' +
-        fmt(first.m * 60000) +
-        '</div><div class="focusMeta">' +
-        tx(td.length === 1 ? '{n} task' : '{n} tasks', { n: td.length }) +
-        ' · ' +
-        tx('done by {t} if you start now', { t: doneBySpan(finish(p).tasks) }) +
-        '</div></div></div>' +
-        '<div class="rpActs">' +
-        '<button type="button" class="p focusMain" id="startDayBtn"><span class="fIco" aria-hidden="true">' +
-        PX_PLAY_ICO +
-        '</span><span>' +
-        tx('Start {name}', { name: esc(fi.t) }) +
-        '</span></button>' +
-        focusOpenRow(first) +
-        '</div>' +
-        wakeLine() +
-        '</div>'
-      bindWake(el)
-      $('startDayBtn').onclick = () => {
-        unlockAudio()
-        start()
-        autoTimer()
-        render()
-      }
-      bindOpen(el, () => $('startDayBtn')?.click())
-      return
-    }
-    el.innerHTML = ''
-    return
-  }
+  if (!d.startedAt) return void (el.innerHTML = '')
   if (!c) {
     const state = classifyPlayState({ items: d.items, startedAt: d.startedAt })
     el.innerHTML =

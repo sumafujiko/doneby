@@ -4,7 +4,9 @@ import { S } from '../../core/state'
 import { headH, jumpTo } from './wall'
 
 export const planPane = () =>
-  document.body.classList.contains('playDeskTree') ? document.querySelector<HTMLElement>('.planSec') : null
+  document.body.classList.contains('playDeskTree') || S.myDay
+    ? document.querySelector<HTMLElement>('.planSec')
+    : null
 
 /** How far the plan is scrolled. */
 export const planY = () => planPane()?.scrollTop ?? scrollY

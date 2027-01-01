@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**282 texts, 0 labels, 7 patch notes.**
+**289 texts, 0 labels, 7 patch notes.**
 
 ## built-in names
 
@@ -142,13 +142,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Every day you plan stays here, with what you got done.`
 - `Plan today`
 
-## src/features/io/firsts.ts
-
-- `When: {name}`
-- `{name}: done`
-- `Move {name} (drag, or use the arrow keys)`
-- `Woke up`
-
 ## src/features/io/io.ts
 
 - `Your browser doesn’t let doneby paste by itself.`
@@ -212,6 +205,16 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `weight, coffee, drinks and your own`
 
+## src/features/myday/myDay.ts
+
+- `Where the next tap goes`
+- `More to choose from`
+- `Something else…`
+- `Find an activity or add a new one`
+- `Save my day`
+- `Plan it with AI`
+- `Fill in details with AI`
+
 ## src/features/now/adjust.ts
 
 - `Past bedtime. What can go?`
@@ -219,11 +222,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Skipped: {name}`
 - `Stop here`
 - `Done by {t} now. Your bedtime is {bed}.`
-
-## src/features/now/beginDay.ts
-
-- `another time`
-- `What comes next?`
 
 ## src/features/now/breakNow.ts
 
@@ -244,10 +242,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/now/now.ts
 
-- `What is on today?`
-- `What else is on today?`
-- `That’s your first one done.`
-- `That’s all`
 - `{t} for other things`
 - `Free until {t}`
 - `Start early`
@@ -365,6 +359,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `Undone`
 
+## src/features/spine/tree.ts
+
+- `What is on today?`
+
 ## src/features/spine/zoom.ts
 
 - `How big an hour is`
@@ -445,6 +443,17 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/timeline/live.ts
 
 - `Add a task at {t}`
+- `Woke up`
+- `{name}: {t}. Change the time`
+- `the next one goes here`
+- `Tap below. It goes here.`
+
+## src/features/timeline/pick.ts
+
+- `{n} h`
+- `{t} earlier`
+- `{t} later`
+- `When: {name}`
 
 ## src/features/timeline/timeline.ts
 
@@ -474,6 +483,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `{name} today`
 - `Trackers · logged for today`
+
+## src/features/trackers/quickLog.ts
+
+- `{name} today?`
 
 ## src/fx/feel.ts
 

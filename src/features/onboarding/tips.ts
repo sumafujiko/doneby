@@ -43,7 +43,7 @@ document.addEventListener('visibilitychange', () => {
 export const countTab = () => void tabs++
 
 const BUSY =
-  '#sheet:not([hidden]), #landing, #guide, .ob-root, .bub, .tpop, #snipToast, #endBar, #editBar:not([hidden]), .suOffer, .deepOn, .firstDone'
+  '#sheet:not([hidden]), #landing, .bub, .tpop, #snipToast, #endBar, #editBar:not([hidden]), .suOffer, .deepOn'
 /** Counted once a day: this runs after every render. */
 let days = { on: '', n: 0 }
 const daysBefore = () => {
@@ -78,11 +78,15 @@ export function syncTips(): void {
   if (on) {
     // the time is up: the card says what to do now
     const late = on.id === 'run' && !!cur() && elapsed() >= (goalMs(cur()!) ?? Infinity)
-    if (on.screen !== (S.screen || 'play') || (on.task && (!isPlay() || cur()?.id !== on.task || late)))
+    if (
+      S.myDay ||
+      on.screen !== (S.screen || 'play') ||
+      (on.task && (!isPlay() || cur()?.id !== on.task || late))
+    )
       closeTip()
     return
   }
-  if (had || !S.set.onboarded || S.preview || S.onboardingReplay || wait) return
+  if (had || !S.set.onboarded || S.preview || S.onboardingReplay || S.myDay || wait) return
   if (pick()) wait = window.setTimeout(look, 1200)
 }
 function look() {

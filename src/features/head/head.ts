@@ -37,7 +37,6 @@ import { dayOffset, hm, hmDay, hmin, parseLocalDate, timeOn, toldFrom } from '..
 import { $, esc, q } from '../../core/util'
 import { flapIn, flipTo, setText, type AnimEl } from '../../fx/text'
 import { openLanding } from '../onboarding/landing'
-import { openOnboarding } from '../onboarding/onboarding'
 import { shortDay, t, tx } from '../settings/lang'
 import { closePopover, togglePopover } from '../sheets/popover'
 import { openRestartClock } from '../sheets/sheet'
@@ -81,12 +80,6 @@ export function bindBrandMenu() {
       tx('Welcome page') +
       '</b></span>' +
       '</button>' +
-      '<button type="button" class="bmItem" data-act="intro">' +
-      '<span class="bmIco" aria-hidden="true">☀</span>' +
-      '<span class="bmTxt"><b>' +
-      tx('Replay the first setup') +
-      '</b></span>' +
-      '</button>' +
       '<button type="button" class="bmItem" data-act="now">' +
       '<span class="bmIco" aria-hidden="true">▸</span>' +
       '<span class="bmTxt"><b>' +
@@ -98,10 +91,6 @@ export function bindBrandMenu() {
     body.querySelector<HTMLButtonElement>('[data-act="welcome"]')!.onclick = () => {
       closePopover(false)
       openLanding(() => {}, { revisit: true })
-    }
-    body.querySelector<HTMLButtonElement>('[data-act="intro"]')!.onclick = () => {
-      closePopover(false)
-      openOnboarding({ replay: true })
     }
     body.querySelector<HTMLButtonElement>('[data-act="now"]')!.onclick = () => {
       closePopover(true)

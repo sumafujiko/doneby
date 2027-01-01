@@ -29,6 +29,8 @@ export const PLAN_VIEWS: readonly PlanView[] = ['timeline', 'list', 'tree']
 export const S = {
   /** the screen on show; null until the app has started (and in tests: the day's own mode decides then) */
   screen: null as Screen | null,
+  /** Play is My day: today hasn't begun (features/myday). */
+  myDay: false,
   /** Play shows today's plan too: under Focus on a phone, beside it on a PC (features/now/todayTree.ts) */
   planUp: false,
   /** what the Stats screen should scroll to once it is there */
@@ -88,6 +90,6 @@ export const planView = (): PlanView => S.set.planView ?? (S.screen === 'edit' ?
 /** Is the plan on the screen, in whatever way? */
 const planShown = () => S.screen === 'edit' || (S.screen === 'play' && S.planUp)
 export const isListTab = () => planShown() && planView() === 'list'
-export const isTimeline = () => planShown() && planView() === 'timeline'
+export const isTimeline = () => S.myDay || (planShown() && planView() === 'timeline')
 /** Something else stands in the tree's place. */
 export const noTree = () => isListTab() || isTimeline()

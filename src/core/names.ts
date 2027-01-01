@@ -66,6 +66,7 @@ export const NAMES: Record<string, readonly [string, string]> = {
   'Go out with friends': ['友人と出かける', 'Mit Freunden ausgehen'],
   'Reply to messages': ['メッセージ返信', 'Nachrichten beantworten'],
   Groceries: ['食料品の買い物', 'Einkaufen'],
+  Shopping: ['食料品の買い物', 'Einkaufen'],
   Appointment: ['予約・通院', 'Termin'],
   Nap: ['昼寝', 'Nickerchen'],
   'Fun reading': ['楽しみの読書', 'Lesen zum Spaß'],

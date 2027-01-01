@@ -187,10 +187,6 @@
   body.focusFit .playDone .pdTime {
     display: none;
   }
-  body.focusFit .nowc.playEmpty.beginDay {
-    gap: clamp(14px, 3dvh, 28px);
-    padding-block: 8px;
-  }
   body.focusFit .playEmpty .way {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 4px 14px;
@@ -220,14 +216,6 @@
       gap: 8px;
     }
     body.focusFit .playEmpty .nothing {
-      padding-block: 8px;
-    }
-    body.focusFit .nowc.playEmpty.beginDay {
-      gap: 8px;
-      padding-block: 0;
-    }
-    body.focusFit .beginDay .way {
-      min-height: 58px;
       padding-block: 8px;
     }
     body.focusFit .nowc.focusStage {

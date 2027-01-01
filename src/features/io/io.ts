@@ -284,7 +284,7 @@ let cutOff = false
 
 /** The welcome page, the first setup or a preview is in the way: importing would happen out of sight. */
 const busy = () =>
-  !!document.querySelector('#landing, #guide') ||
+  !!document.querySelector('#landing') ||
   (!sheet.hidden && box.classList.contains('obBox')) ||
   S.onboardingReplay ||
   S.preview

@@ -158,7 +158,7 @@ function drawEndBar(): void {
     free = m === 'choose' && !!freeUntil(c),
     pomo = pomoAsk(),
     soft = softNow(),
-    hidden = S.preview || S.onboardingReplay || !!document.querySelector('#landing, #guide')
+    hidden = S.preview || S.onboardingReplay || !!document.querySelector('#landing')
   // its time has come: the card, the list and the tree say so
   const came = wasFree && !free
   wasFree = free

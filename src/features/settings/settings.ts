@@ -34,7 +34,6 @@ import { myName, onSocialChange } from '../friends/social'
 import { openLibrary } from '../library/library'
 import { openModules } from '../modules/modules'
 import { notifyLimit, notifyOn, toggleNotify } from '../now/notify'
-import { openOnboarding } from '../onboarding/onboarding'
 import { openPlans } from '../plans/plans'
 import { drawTree, render } from '../render'
 import { setScreen } from '../screens/screens'
@@ -393,8 +392,7 @@ function dataSectionHTML() {
     grp(
       tx('help'),
       '',
-      stack(tileInfo('mTour', 'play', tx('Replay the first setup'), tx('just to look: nothing is saved'))) +
-        '<details class="setDev"><summary>' +
+      '<details class="setDev"><summary>' +
         esc(tx('For testing')) +
         '</summary>' +
         stack(
@@ -641,8 +639,6 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
           buttonSays(mMd, esc(tx('Copied')) + ' ' + PX_CHECK)
         } catch {}
       }
-    const mTour = byId(root, 'mTour')
-    if (mTour) mTour.onclick = () => openOnboarding({ replay: true })
     const wD = byId(root, 'wD')
     if (wD)
       wD.onclick = () => {
@@ -681,7 +677,6 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
     root.querySelectorAll<HTMLButtonElement>('[data-go]').forEach(btn => {
       btn.onclick = () => {
         const tgt = btn.dataset.go as HelpTarget
-        if (tgt === 'tour') return openOnboarding({ replay: true })
         if (tgt === 'think') return openFeedback()
         if (tgt === 'tips') {
           tipsAgain()

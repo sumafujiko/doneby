@@ -86,7 +86,7 @@ export function shrinkOut(panel: HTMLElement): Animation | null {
 /** Call before a list is drawn again; what it returns, after. Rows are known by their `data-id`. */
 export function keepPlaces(list: HTMLElement, sel = '[data-id]') {
   if (S.RM) return () => {}
-  const key = (e: HTMLElement) => e.dataset.id || '',
+  const key = (e: HTMLElement) => e.dataset.id || e.classList[0] || '',
     was = new Map(
       [...list.querySelectorAll<HTMLElement>(sel)].map(e => [key(e), e.getBoundingClientRect().top]),
     )

@@ -35,7 +35,7 @@
   /* trackers that are on: one strip, as wide as the card it hangs under */
   #trackStrip:empty,
   body:not([data-scr='play']) #trackStrip,
-  body:is(.treeOpen, .m-begin) #trackStrip {
+  body.treeOpen #trackStrip {
     display: none;
   }
   #trackStrip {

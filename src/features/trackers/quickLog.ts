@@ -3,6 +3,7 @@
 // weight, coffee and drinks instead.
 import { onEvent, eventsReady } from '../../core/events'
 import { isViewingToday } from '../../core/plan'
+import { S } from '../../core/state'
 import { starters, trackersOn } from '../../core/trackers'
 import type { Tracker } from '../../core/types'
 import { esc } from '../../core/util'
@@ -44,7 +45,7 @@ const stripHTML = (on: Tracker[], t?: Tracker) =>
         '"><small>' +
         icon(x) +
         '<i>' +
-        esc(tx(x.name)) +
+        esc(S.myDay && !v ? tx('{name} today?', { name: tx(x.name) }) : tx(x.name)) +
         '</i></small><b>' +
         esc(v || '–') +
         '</b></button>'
@@ -102,11 +103,12 @@ export function renderQuickLog() {
     })
     void eventsReady.then(() => renderQuickLog())
   }
+  // My day asks only for what the person switched on
   const mine = trackersOn(),
-    on = mine.length ? mine : starters(),
+    on = mine.length || S.myDay ? mine : starters(),
     t = on.find(x => x.id === entering),
     host = mine.length ? strip : small,
-    html = !isViewingToday() ? '' : mine.length ? stripHTML(on, t) : buttonHTML(on, t),
+    html = !isViewingToday() || !on.length ? '' : mine.length ? stripHTML(on, t) : buttonHTML(on, t),
     key = curLang() + html
   // only when something changed: a value that is being typed stays
   if (key === drawn && (host.childElementCount || !html)) return
@@ -156,6 +158,7 @@ function bind(host: HTMLElement, on: Tracker[], t?: Tracker) {
         inp.focus({ preventScroll: true })
         inp.select()
       } else host.querySelector<HTMLElement>('[data-yn]')?.focus({ preventScroll: true })
+      if (S.myDay) host.querySelector('.trForm')?.scrollIntoView({ block: 'nearest' })
     }
   })
   host.onkeydown = e => {

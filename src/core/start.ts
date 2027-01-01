@@ -1,6 +1,7 @@
 // How the day started, tapped together in a few seconds: waking up, a shower, breakfast. What was done has a time the
 // person set, or one worked out from the order and how long such a thing takes, which is a guess. Pure.
 import { knownBy, wokeGuess } from './honest'
+import { doneWith, finishInside, insideOf, tickKid, topLevel } from './inside'
 import type { Day, Item } from './types'
 
 const MIN = 60_000
@@ -44,15 +45,26 @@ export function layStart(items: Item[], o: { wake?: number; now: number }) {
 const clear = (it: Item) => {
   for (const k of ['startAt', 'doneAt', 'doneAbout', 'known', 'at'] as const) delete it[k]
 }
-export function setDone(it: Item, on: boolean) {
+/** Done, or still to come, with what goes on during it. A start that was set and has gone by is when it began. */
+export function setDone(items: Item[], it: Item, on: boolean, now: number) {
+  const began = on && it.at && it.at <= now ? it.at : 0,
+    with_ = on ? [] : doneWith(it, items)
   clear(it)
   it.status = on ? 'done' : 'todo'
+  if (it.reps) it.repsDone = on ? it.reps : 0
+  if (began) {
+    it.startAt = began
+    it.known = { s: ['told', began] }
+  }
+  if (on) finishInside(it, items, now)
+  else for (const k of with_) tickKid(k, false, now)
 }
 /** "At 08:10": that was it, or that is when it is planned. It goes to its place among the others. */
 export function setStart(d: Day, it: Item, at: number, now: number) {
+  const over = at <= now
+  if ((it.status === 'done') !== over) setDone(d.items, it, over, now)
   clear(it)
-  it.status = at <= now ? 'done' : 'todo'
-  if (at <= now) {
+  if (over) {
     it.startAt = at
     it.known = { s: ['told', at] }
   } else it.at = at
@@ -66,7 +78,7 @@ export function setStart(d: Day, it: Item, at: number, now: number) {
   d.items = rest
 }
 /** In another order. A time that no longer fits the order is worked out again. */
-export function reorder(d: Day, id: string, to: number) {
+export function reorder(d: Day, id: string, to: number, now: number) {
   const from = d.items.findIndex(x => x.id === id)
   if (from < 0) return
   const [it] = d.items.splice(from, 1)
@@ -75,16 +87,22 @@ export function reorder(d: Day, id: string, to: number) {
     before = d.items[i - 1],
     after = d.items[i + 1]
   // what is done comes before what isn't
-  if (it.status === 'todo' && after?.status === 'done') setDone(it, true)
-  else if (it.status === 'done' && before?.status === 'todo') setDone(it, false)
+  if (it.status === 'todo' && after?.status === 'done') setDone(d.items, it, true, now)
+  else if (it.status === 'done' && before?.status === 'todo') setDone(d.items, it, false, now)
   else clear(it)
 }
 /** Put back together: what is done first, each with a time. */
 export function tidyStart(d: Day, now: number) {
-  d.items = [...d.items.filter(i => i.status === 'done'), ...d.items.filter(i => i.status !== 'done')]
+  // what goes on during a task stays with it, and has no time of its own
+  const top = topLevel(d.items),
+    kids = new Map(top.map(i => [i, insideOf(i, d.items)])),
+    placed = new Set([...top, ...[...kids.values()].flat()]),
+    rest = d.items.filter(i => !placed.has(i)),
+    all = top.filter(i => i.status === 'done')
+  d.items = [...all, ...top.filter(i => i.status !== 'done')].flatMap(i => [i, ...kids.get(i)!]).concat(rest)
   // a wake-up nobody set the time of was early enough for what came after it
   if (d.wokeAt && wokeGuess(d)) {
-    const done = d.items.filter(i => i.status === 'done'),
+    const done = all,
       n = done.findIndex(told),
       need = (n < 0 ? done : done.slice(0, n)).reduce((a, x) => a + x.m * MIN, 0),
       at = (n < 0 ? now : done[n].startAt!) - need
@@ -93,5 +111,6 @@ export function tidyStart(d: Day, now: number) {
       d.wokeBy = ['guess', d.wokeAt]
     }
   }
-  layStart(d.items, { wake: d.wokeAt, now })
+  layStart(all, { wake: d.wokeAt, now })
+  for (const i of all) for (const k of kids.get(i)!) if (k.early) k.doneAt = i.doneAt
 }
