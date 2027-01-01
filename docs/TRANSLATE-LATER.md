@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**246 texts, 0 labels, 5 patch notes.**
+**248 texts, 0 labels, 5 patch notes.**
 
 ## built-in names
 
@@ -65,6 +65,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/edit/change.ts
 
 - `Your tasks stay as they are.`
+- `I did this`
 
 ## src/features/edit/playLine.ts
 
@@ -133,11 +134,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/inventory/inventory.ts
 
 - `optional`
-- `{n} of {m} sets`
+- `{n} of {m} rounds`
 - `{n} of {m} steps`
 - `{n} of {m}`
 - `{n} of {m} min`
-- `I did this`
 - `{name} is done`
 - `Skipped`
 - `Every day you plan stays here, with what you got done.`
@@ -209,12 +209,14 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `Past bedtime. What can go?`
 - `then`
+- `Skipped: {name}`
+- `Stop here`
 - `Done by {t} now. Your bedtime is {bed}.`
 
 ## src/features/now/deepFocus.ts
 
 - `Deep focus`
-- `Set done`
+- `Round done`
 - `Leave`
 
 ## src/features/now/newDay.ts
@@ -251,7 +253,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/now/undoDone.ts
 
-- `Set {n} done: {name}`
+- `Round {n} done: {name}`
 
 ## src/features/onboarding/landing.ts
 
@@ -307,7 +309,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/sheets/sheet.ts
 
 - `the next one opens at level {n}`
-- `The timer stops and the day starts over. Your tasks and finished sets stay.`
+- `The timer stops and the day starts over. Your tasks and finished rounds stay.`
 
 ## src/features/sheets/starter.ts
 

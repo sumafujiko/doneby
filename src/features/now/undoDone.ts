@@ -19,6 +19,7 @@ export interface DoneSnapshot {
   startAt?: number | null
   side?: Side
   repsDone?: number
+  reps?: number
   repLog?: number[]
   checks?: CheckItem[]
   /** the clock that ran, to go on with */
@@ -36,6 +37,7 @@ export function snapshotForUndo(it: Item, checksOverride?: CheckItem[]): DoneSna
     clock: S.timer?.id === tid(it) ? keepClock() : null,
     usual: usualOf(moduleIdOf(it))?.usual,
     repsDone: it.repsDone,
+    reps: it.reps,
     repLog: it.repLog ? [...it.repLog] : undefined,
     checks: checksOverride
       ? checksOverride.map(x => ({ ...x }))
@@ -78,6 +80,15 @@ export function finishWithUndo(it: Item) {
   showPlayDoneUndo(it, snap)
 }
 
+/** Enough of it: what was done of its rounds counts, and the task is finished with that. With Undo. */
+export function stopHere(it: Item) {
+  const snap = snapshotForUndo(it)
+  it.reps = it.repsDone
+  it.stoppedEarly = true
+  markDone(it)
+  showPlayDoneUndo(it, snap, true)
+}
+
 /** Show a 5-second Undo toast when a card finishes in Play mode (`always`: while planning too). */
 export function showPlayDoneUndo(it: Item, snap: DoneSnapshot, always = false) {
   // a set, with more to come
@@ -96,6 +107,8 @@ export function showPlayDoneUndo(it: Item, snap: DoneSnapshot, always = false) {
     if (snap.side !== undefined) it.side = snap.side
     else delete it.side
     if (isRep(it)) {
+      if (it.reps !== snap.reps) delete it.stoppedEarly
+      it.reps = snap.reps
       it.repsDone = snap.repsDone ?? 0
       it.repLog = snap.repLog ? [...snap.repLog] : []
     }
@@ -111,7 +124,7 @@ export function showPlayDoneUndo(it: Item, snap: DoneSnapshot, always = false) {
     render()
   }
   if (set)
-    return showUndoToast(tx('Set {n} done: {name}', { n: it.repsDone || 0, name: label }), undo, 'doneUndo')
+    return showUndoToast(tx('Round {n} done: {name}', { n: it.repsDone || 0, name: label }), undo, 'doneUndo')
   if (needsAsking(it)) return askLength(it, undo)
   const over = overrunOf(it)
   if (over) return askOverrun(it, over, undo)

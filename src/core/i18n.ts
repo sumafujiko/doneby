@@ -37,7 +37,7 @@ const EN = {
   pauseTimer: 'Pause',
   resumeTimer: 'Resume',
   doneBtn: 'Done',
-  setDoneBtn: 'Set done',
+  setDoneBtn: 'Round done',
   skipBtn: 'Skip',
   stopHere: 'Stop here',
   doneForToday: 'Done for today',

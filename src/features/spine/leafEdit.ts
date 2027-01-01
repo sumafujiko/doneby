@@ -123,7 +123,7 @@ function editLength(label: HTMLElement, it: Item) {
   inlineField(label, {
     type: 'number',
     value: String(it.m),
-    label: tx(it.reps ? 'Minutes per set of {name}' : 'Minutes of {name}', { name: title(it) }),
+    label: tx(it.reps ? 'Minutes per round of {name}' : 'Minutes of {name}', { name: title(it) }),
     step: 5,
     commit: v => {
       const m = Math.round(+v)

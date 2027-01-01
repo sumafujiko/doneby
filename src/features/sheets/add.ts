@@ -54,9 +54,9 @@ import { t as label, tx } from '../settings/lang'
 
 const SIZE_LAB: Record<Size, string> = { minor: 'small', mid: 'medium', major: 'big', xl: 'extra big' }
 const SIZE_HINT: Record<Size, string> = {
-  minor: 'small · a quick thing, no sets',
+  minor: 'small · a quick thing, no rounds',
   mid: 'medium · the usual',
-  major: 'big · one of the main things today, can have sets',
+  major: 'big · one of the main things today, can have rounds',
   xl: 'anchor · the one thing the day is about',
 }
 /** A pixel chevron: open the details. */
@@ -443,7 +443,7 @@ const waysHTML = () =>
   tile(
     'cGrp',
     'saved',
-    tx('Drop a group or saved plan'),
+    tx('Add a group or saved plan'),
     tx('e.g. Morning routine, Focus block, or your saved plans'),
   ) +
   tile('cImp', 'robot', tx('Paste my plan'), tx('when your AI has given you one')) +
@@ -451,7 +451,7 @@ const waysHTML = () =>
     'cNewMod',
     'pencil',
     tx('+ New activity'),
-    tx('set icon, length, sets, details to track & quick links'),
+    tx('set icon, length, rounds, details to track & quick links'),
   ) +
   tile('cAllMods', 'acts', tx('Edit all activities'), tx('built-in and yours, export or import')) +
   '</div>'
@@ -472,7 +472,7 @@ function renderTileDetails(
   if (!el) return
   const cfg = withUsual(sizedTemplate(t, w))
   const modId = templateId(t)
-  const len = stepper(tx(cfg.reps ? 'each set' : 'length'), cfg.m, MINS, 1, tx('min'), v => {
+  const len = stepper(tx(cfg.reps ? 'each round' : 'length'), cfg.m, MINS, 1, tx('min'), v => {
     cfg.m = v
     cfg.typed = true
   })
@@ -497,7 +497,7 @@ function renderTileDetails(
     '</div><div id="tdU"></div>' +
     (sizeAllowsReps(w)
       ? '<div class="lab">' +
-        tx('sets · 0 = off') +
+        tx('rounds · 0 = off') +
         '</div>' +
         chipRow('tdR', needsReps(t) ? [1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6], cfg.reps || 0) +
         '<div id="tdS"' +
@@ -505,7 +505,7 @@ function renderTileDetails(
         '>' +
         rst.h +
         '</div>'
-      : '<p class="hint">' + tx('small: one task, no sets') + '</p>') +
+      : '<p class="hint">' + tx('small: one task, no rounds') + '</p>') +
     '<div id="tdB">' +
     brk.h +
     '</div><div class="lab">' +

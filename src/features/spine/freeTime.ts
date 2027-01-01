@@ -146,7 +146,7 @@ export function openFree(it: Item) {
     '<div id="frLen">' +
     len.h +
     '</div><div class="opts"><button id="cx">' +
-    tx('Done') +
+    tx('OK') +
     '</button><button id="frE">' +
     tx('Make it a task') +
     '<small>' +

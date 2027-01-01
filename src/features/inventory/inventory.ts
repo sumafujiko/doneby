@@ -204,7 +204,7 @@ function endingWords(day: Day | undefined, it: Item, minutes = 0): string {
   const f = howFar(it, minutes)
   return tx(
     f.of === 'sets'
-      ? '{n} of {m} sets'
+      ? '{n} of {m} rounds'
       : f.of === 'steps'
         ? '{n} of {m} steps'
         : f.of === 'count'
@@ -281,8 +281,9 @@ function bindDid(date: string, day: Day | undefined) {
   )
 }
 /** What was taken out of the day on purpose: said, quietly, under the rest. */
-function skippedHTML(items: Item[]): string {
-  const gone = topLevel(items).filter(i => i.status === 'dropped')
+function skippedHTML(items: Item[], date: string): string {
+  const from = parseLocalDate(date).getTime(),
+    gone = topLevel(items).filter(i => endingOf(i, {}) === 'skipped' && (i.droppedAt || 0) >= from)
   return gone.length
     ? '<p class="invSkipped"><b>' +
         esc(tx('Skipped')) +
@@ -438,7 +439,7 @@ function renderScaleListHTML(
   untimed: Item[],
   minutes: Map<string, number>,
 ): string {
-  if (!slots.length && !untimed.length) return skippedHTML(allItems)
+  if (!slots.length && !untimed.length) return skippedHTML(allItems, day?.date || DATE)
   // 1.35 px/min keeps 15m readable (~44px floor) and 1h clearly taller (~81px) without endless scroll
   const PPM = 1.35
   const taskH = (min: number) => Math.round(Math.max(44, Math.min(180, min * PPM)))
@@ -577,7 +578,7 @@ function renderScaleListHTML(
       ? '<ol class="invScaleList" aria-label="' + esc(tx('Timeline')) + '">' + rows + '</ol>'
       : '<p class="invQuietNote">' + esc(tx('No timed tasks')) + '</p>') +
     untimedHtml +
-    skippedHTML(allItems)
+    skippedHTML(allItems, day?.date || DATE)
   )
 }
 

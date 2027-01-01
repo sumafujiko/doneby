@@ -48,7 +48,7 @@ import { repsDoneOf } from '../../core/reps'
 import { checksDone, hasChecks, toggleCheck } from '../../core/checklist'
 import { autoTimer, render } from '../render'
 import { openAdd } from '../sheets/add'
-import { box, closeSheet, openRestartClock, openSheet, openSkip } from '../sheets/sheet'
+import { box, closeSheet, openRestartClock, openSheet } from '../sheets/sheet'
 import { bindOpen, openHTML, openKey } from '../appOpen'
 import { openPomodoro } from '../pomodoro/pomodoro'
 import { bindRounds, roundsHTML } from './rounds'
@@ -72,6 +72,7 @@ import {
   openBehind,
   paintNext,
   runAdjust,
+  skipWord,
 } from './adjust'
 import { deepOn } from './deepFocus'
 import { notifyOn, toggleNotify } from './notify'
@@ -207,7 +208,7 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
         roundsHTML(c, '') +
         '<div class="fmGrid">' +
         '<button type="button" id="fmSkip">' +
-        esc(isR && c.repsDone ? t('stopHere') : t('skipBtn')) +
+        esc(skipWord(c)) +
         '</button><button type="button" id="fmLater">' +
         esc(tx('Later')) +
         '</button><button type="button" id="fmOpt">' +
@@ -305,7 +306,7 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
   const fm = document.getElementById('fmSkip')?.closest('.fmSec')
   if (c && fm) bindRounds(c, fm)
   const sBtn = document.getElementById('fmSkip')
-  if (sBtn) sBtn.onclick = runAfter(openSkip)
+  if (sBtn) sBtn.onclick = runAfter(() => runAdjust('skip', c!))
   const lBtn = document.getElementById('fmLater')
   if (lBtn && c) lBtn.onclick = runAfter(() => runAdjust('later', c))
   const oBtn = document.getElementById('fmOpt')
@@ -570,7 +571,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
   const goLbl =
     '▶ ' +
     (r.kind === 'rep'
-      ? tx(c.reps ? 'Start set {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
+      ? tx(c.reps ? 'Start round {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
       : tx('Start {name}', { name: esc(i.t) }))
   const restTitle = tx(r.kind === 'rep' ? 'Rest' : bDef?.name || 'Break').toUpperCase()
   // the rest is one compact line too, like the NOW line: kind, what's next, countdown, Go and Skip
@@ -606,7 +607,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
             goLbl.replace('▶ ', '') +
             '">▶ ' +
             (r.kind === 'rep'
-              ? tx(c.reps ? 'Start set {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
+              ? tx(c.reps ? 'Start round {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
               : tx('Start {name}', { name: esc(i.t) })) +
             '</button>') +
         '</div>'
@@ -632,7 +633,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
           goLbl.replace('▶ ', '') +
           '">▶ ' +
           (r.kind === 'rep'
-            ? tx(c.reps ? 'Start set {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
+            ? tx(c.reps ? 'Start round {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
             : tx('Start')) +
           '</button>' +
           '<button class="w" id="rPlus" aria-label="' +
@@ -675,7 +676,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     (over
       ? tx('Break is over')
       : r.kind === 'rep'
-        ? tx(c.reps ? '{n} min rest between sets' : '{n} min break between rounds', { n: r.minutes })
+        ? tx(c.reps ? '{n} min rest between rounds' : '{n} min break between rounds', { n: r.minutes })
         : (bDef && r.breakKind && r.breakKind !== 'break' ? tx(bDef.prompt) + ' · ' : '') +
           tx('{n} min break before this task', { n: r.minutes })) +
     '</p></div>' +
@@ -801,7 +802,7 @@ function renderMiniNow(
     const actionsHTML =
       isCnt || isTick
         ? '<div class="focusActs single"><button type="button" class="p focusMain" id="done">' +
-          (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
+          (isTick ? '✓ ' + tx('Done') : doneLbl) +
           '</button></div>'
         : '<div class="focusActs">' +
           '<button type="button" class="p focusMain focusPlayBtn" id="tbtn" aria-pressed="' +
@@ -892,7 +893,7 @@ function renderMiniNow(
           (running ? '❚❚' : '▶') +
           '</button>') +
     '<button class="p" id="done">' +
-    (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
+    (isTick ? '✓ ' + tx('Done') : doneLbl) +
     '</button>' +
     '<button class="nowT" id="nowT" aria-expanded="false" aria-label="' +
     tx('Show the full card') +
@@ -920,13 +921,13 @@ function repBarHTML(c: Item) {
     rd = repsDoneOf(c)
   return (
     '<div class="rprog" role="progressbar" aria-label="' +
-    tx('Sets done') +
+    tx('Rounds done') +
     '" aria-valuemin="0" aria-valuemax="' +
     rn +
     '" aria-valuenow="' +
     rd +
     '" aria-valuetext="' +
-    tx('{n} of {m} sets done', { n: rd, m: rn }) +
+    tx('{n} of {m} rounds done', { n: rd, m: rn }) +
     '">' +
     repSegs(rn, rd, rd, inRep(c) ? Math.min(100, (elapsed() / (c.m * 60000 || 1)) * 100) : 0) +
     '</div><div class="rprogl"><span>' +
@@ -1101,9 +1102,9 @@ function renderFullNow(
     '<button class="w" id="tbtn">' +
     (running ? '❚❚ ' + t('pauseTimer') : own ? '▶ ' + t('resumeTimer') : '▶ ' + t('startTimer')) +
     '</button><button class="p" id="done">' +
-    (isTick ? '✓ ' + tx('Tick done') : doneLbl) +
+    (isTick ? '✓ ' + tx('Done') : doneLbl) +
     '</button><button id="skip">' +
-    (isR && c.repsDone ? t('stopHere') : t('skipBtn')) +
+    esc(skipWord(c)) +
     '</button></div>' +
     (play
       ? '<div class="playFoot"><button id="pEdit">' +
@@ -1136,7 +1137,7 @@ function renderFullNow(
   if ($('pAdd')) $('pAdd').onclick = () => openAdd(spontaneousAfterId(D().items, c.id))
   bindRing(c)
   setTicks(countsUp(c) ? c.m * 60000 : rem)
-  $('skip').onclick = openSkip
+  $('skip').onclick = () => runAdjust('skip', c)
   $('tbtn').onclick = toggleTimer
   $('minus').onclick = () => {
     c.m = Math.max(5, c.m - 5)

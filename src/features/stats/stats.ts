@@ -1328,7 +1328,7 @@ function bars(gs: Group[]) {
               hmin(g.minutes) +
               '|' +
               tx('{n} done', { n: g.done }) +
-              (g.reps ? ' · ' + tx('{n} sets', { n: g.reps }) : '') +
+              (g.reps ? ' · ' + tx('{n} rounds', { n: g.reps }) : '') +
               ' · ' +
               tx(g.days === 1 ? '{n} day' : '{n} days', { n: g.days }),
           ) +

@@ -151,7 +151,7 @@ function noteNow() {
       rest: tx('Break until {t}'),
       go: choiceLabel('go', c),
       goNext: tx('Start next'),
-      goSet: tx('Start next set'),
+      goSet: tx('Start next round'),
       brk: tx('Start break'),
       what: tx('What next?'),
       more: tx('+{n} min'),

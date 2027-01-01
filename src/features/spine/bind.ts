@@ -392,7 +392,7 @@ function bindRepControls(r: HTMLElement, it: Item) {
           it.status === 'done'
             ? tx('finished: undo it first to change its sets')
             : (it.reps || 0) >= MAX_REPS
-              ? tx('{n} sets is the most for one task', { n: MAX_REPS })
+              ? tx('{n} rounds is the most for one task', { n: MAX_REPS })
               : tx('finished sets stay'),
         )
       : applyRep(it, res)

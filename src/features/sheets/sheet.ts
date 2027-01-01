@@ -35,7 +35,7 @@ import { mountUsual } from '../usual'
 import { bindEffort, effortHTML, tookWords } from '../details/howLong'
 import { openExtras } from '../now/overrun'
 import { bindRounds, roundsHTML } from '../now/rounds'
-import { runAdjust, type AdjustAction } from '../now/adjust'
+import { runAdjust, skipWord, type AdjustAction } from '../now/adjust'
 import { isOptional } from '../../core/kind'
 import { openChange } from '../edit/change'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from '../now/undoDone'
@@ -382,7 +382,7 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '<span class="hdBtns"><button type="button" id="eDel">' +
     tx('Remove') +
     '</button><button type="button" class="p" id="cxTop">' +
-    tx('Done') +
+    tx('OK') +
     '</button></span></h4><div class="fld" style="grid-template-columns:64px minmax(0,1fr)"><input id="eI" maxlength="4" value="' +
     esc(it.ic || '') +
     '" aria-label="' +
@@ -467,7 +467,7 @@ function durHTML(it: Item, stH: string, rsH: string) {
     checksEditorHTML(it) +
     '</div>' +
     '<div class="opts"><button class="p" id="cx">' +
-    tx('Done') +
+    tx('OK') +
     '</button>' +
     tileInfo('eEditMod', 'acts', tx('Edit activity'), tx('links, details to track, default length & size')) +
     tileInfo(
@@ -597,7 +597,7 @@ function bindDurControls(it: Item, sv: () => void) {
 
 export function openDur(it: Item) {
   const isR = isRep(it)
-  const st = stepper(tx(isR ? 'each set' : 'length'), it.m, MINS, 1, tx('min'), (v: number) => {
+  const st = stepper(tx(isR ? 'each round' : 'length'), it.m, MINS, 1, tx('min'), (v: number) => {
     it.m = v
     paintUsual()
   })
@@ -768,7 +768,7 @@ export function openGap(it: Item) {
     ).join('') +
     '</div>' +
     '<div class="opts"><button class="p" id="cx">' +
-    tx('Done') +
+    tx('OK') +
     '</button>' +
     (mins > 0
       ? '<button id="bkSnip">' +
@@ -860,7 +860,7 @@ export function openLeaf(it: Item) {
     (past ? '<button id="lfP">' + tx('Change this day') + '</button>' : '') +
     (!done && !past
       ? '<button class="p" id="lfD">' +
-        (isR ? tx('Set {n} of {m} done', { n: repsDoneOf(it) + 1, m: it.reps! }) : tx('Mark as done')) +
+        (isR ? tx('Round {n} of {m} done', { n: repsDoneOf(it) + 1, m: it.reps! }) : tx('Done')) +
         '</button><button id="lfE">' +
         tx('Change this task') +
         '</button>'
@@ -871,7 +871,7 @@ export function openLeaf(it: Item) {
           [
             ['more', tx('+{n} min', { n: isR ? 5 : 10 })],
             ['later', tx('Later')],
-            ['skip', tx('Skip today')],
+            ['skip', skipWord(it)],
             ['opt', tx(isOptional(it, D().blocks) ? 'Must-do' : 'Optional')],
           ] as const
         )
@@ -929,110 +929,6 @@ export function openLeaf(it: Item) {
   if (e) e.onclick = () => (isPlay() ? openChange({ sel: it.id }) : openDur(it))
   $('cx').onclick = closeSheet
 }
-export function openSkip() {
-  const c = cur()
-  if (!c) return
-  const isR = isRep(c),
-    um = userModule(moduleIdOf(c)),
-    s: [string, number] | null = c.shrunk
-      ? null
-      : um
-        ? um.smaller
-          ? [um.smaller.name, um.smaller.minutes]
-          : null
-        : (!c.extra && DEF[c.k] && DEF[c.k].s) || null
-  let reason = ''
-  box.innerHTML =
-    '<h4>' +
-    tx(isR && c.repsDone ? 'Stop {name} here?' : 'Skip {name}?', { name: esc(info(c).t) }) +
-    '</h4>' +
-    '<div class="chips" id="rs">' +
-    REASONS.map(r => '<button data-r="' + esc(r) + '" aria-pressed="false">' + esc(tx(r)) + '</button>').join(
-      '',
-    ) +
-    '</div><div class="opts">' +
-    (isR && c.repsDone
-      ? '<button class="p" id="fin2">' + tx('Finish at {n}/{m}', { n: c.repsDone, m: c.reps! }) + '</button>'
-      : '') +
-    (s && !(isR && c.repsDone)
-      ? '<button class="p" id="sm">' +
-        tx('Smaller: {name}', { name: esc(s[0]) }) +
-        '<small>' +
-        tx('{n} min', { n: s[1] }) +
-        '</small></button>'
-      : '') +
-    '<button id="lt">' +
-    tx('Later today') +
-    '</button><button id="dr">' +
-    tx('Drop for today') +
-    '</button><button id="cx">' +
-    tx('Cancel') +
-    '</button></div>'
-  openSheet()
-  box.querySelectorAll<HTMLElement>('#rs button').forEach(
-    b =>
-      (b.onclick = () => {
-        reason = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.r || ''
-        box
-          .querySelectorAll<HTMLElement>('#rs button')
-          .forEach(x => x.setAttribute('aria-pressed', String(x.dataset.r === reason)))
-      }),
-  )
-  const fin = $('fin2')
-  if (fin)
-    fin.onclick = () => {
-      c.reps = c.repsDone
-      c.stoppedEarly = true
-      c.status = 'done'
-      c.doneAt = Date.now()
-      c.reason = reason || c.reason
-      stopTimer()
-      save()
-      S.pendingRender = true
-      closeSheet()
-    }
-  const sm = $('sm')
-  if (sm)
-    sm.onclick = () => {
-      c.orig = { t: c.t, m: c.m, reps: c.reps }
-      c.t = s![0]
-      c.m = s![1]
-      if (isR) {
-        c.reps = 1
-        c.repsDone = 0
-      }
-      c.shrunk = true
-      c.reason = reason || c.reason
-      stopTimer()
-      save()
-      S.pendingRender = true
-      closeSheet()
-    }
-  $('lt').onclick = () => {
-    const d = D()
-    d.items.splice(d.items.indexOf(c), 1)
-    d.items.push(c)
-    c.pushed = +(c.pushed || 0) + 1
-    c.reason = reason || c.reason
-    c.startAt = null
-    stopTimer()
-    save()
-    S.pendingRender = true
-    closeSheet()
-  }
-  $('dr').onclick = () => {
-    c.status = 'dropped'
-    c.droppedAt = Date.now()
-    c.reason = reason || c.reason
-    stopTimer()
-    save()
-    S.pendingRender = true
-    closeSheet()
-  }
-  $('cx').onclick = closeSheet
-  ;(fin || sm || $('lt')).focus()
-}
-
 /** Confirm sheet for returning today's clock to "not started" while keeping all tasks and completed reps. */
 export function openRestartClock() {
   box.innerHTML =
@@ -1040,7 +936,7 @@ export function openRestartClock() {
     tx('Restart clock?') +
     '</h2>' +
     '<p>' +
-    tx('The timer stops and the day starts over. Your tasks and finished sets stay.') +
+    tx('The timer stops and the day starts over. Your tasks and finished rounds stay.') +
     '</p>' +
     '<div class="acts"><button type="button" class="p" id="rcOk">' +
     tx('Restart clock') +

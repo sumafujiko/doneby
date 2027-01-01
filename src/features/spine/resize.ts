@@ -191,7 +191,7 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
       g.cols,
       g.rows,
       target,
-      no ? tx('{size}: take the sets off first', { size: tx(SIZE_NAME[wanted]) }) : '',
+      no ? tx('{size}: take the rounds off first', { size: tx(SIZE_NAME[wanted]) }) : '',
     )
   }
 

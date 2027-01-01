@@ -204,7 +204,7 @@ function editMention(
       ? '<div class="flds">' + fields.map(f => inputHTML(f, was.values[f.key])).join('') + '</div>'
       : '') +
     '<div class="opts"><button class="p" id="cntOk">' +
-    tx('Done') +
+    tx('OK') +
     '</button>' +
     (reset ? '<button id="cntRe">' + tx('Read it from the task again') + '</button>' : '') +
     '<button id="cx">' +

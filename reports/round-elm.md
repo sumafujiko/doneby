@@ -40,24 +40,24 @@ people. **A** is wrong or loses trust, **B** gets in the way, **C** is polish. F
 
 **A**
 
-- [ ] A1. "Write the report, 2 h" became a task of 30 minutes called "Write the report, 2 h". The comma and the space hid the length.
-- [ ] A2. Late in the evening *done by* forgot a task whose fixed time was over but which was still open: 23:32, with a dinner of 45 minutes still to come.
+- [x] A1. "Write the report, 2 h" became a task of 30 minutes called "Write the report, 2 h". The comma and the space hid the length.
+- [x] A2. Late in the evening *done by* forgot a task whose fixed time was over but which was still open: 23:32, with a dinner of 45 minutes still to come.
 
 **B**
 
-- [ ] B1. *Skip* did two things: one tap with Undo in the list, and in Focus a sheet that asked why, without Undo.
-- [ ] B2. *Later* put a task after the next one, *Later today* (in that sheet) at the end of the day.
-- [ ] B3. *Stop here* (some rounds are done) was only in Focus. In the list, *Skip today* threw the finished rounds away.
-- [ ] B4. *Done* also closed a sheet in Edit. In an app about being done, one word can't do both.
-- [ ] B5. Finishing a task was called *Done*, *Mark as done*, *Tick done* and *Set done*.
-- [ ] B6. A part of a long task was a *set* in some places and a *round* in others.
-- [ ] B7. A past day: *It was done* in one place, *I did this* in another.
-- [ ] B8. History called a task *skipped* when it was only taken out while planning, before that day began.
-- [ ] B9. On PC the strip beside an open sheet stayed bright in light mode, and the new chart left a hole in Stats.
-- [ ] B10. The *now* mark slid over the view buttons in Edit when the page scrolled by itself after saving.
-- [ ] B11. White writing on the pale accents of the dark themes (*New day*, the *past* band, a small label).
+- [x] B1. *Skip* did two things: one tap with Undo in the list, and in Focus a sheet that asked why, without Undo.
+- [x] B2. *Later* put a task after the next one, *Later today* (in that sheet) at the end of the day.
+- [x] B3. *Stop here* (some rounds are done) was only in Focus. In the list, *Skip today* threw the finished rounds away.
+- [x] B4. *Done* also closed a sheet in Edit. In an app about being done, one word can't do both.
+- [x] B5. Finishing a task was called *Done*, *Mark as done*, *Tick done* and *Set done*.
+- [x] B6. A part of a long task was a *set* in some places and a *round* in others.
+- [x] B7. A past day: *It was done* in one place, *I did this* in another.
+- [x] B8. History called a task *skipped* when it was only taken out while planning, before that day began.
+- [x] B9. On PC the strip beside an open sheet stayed bright in light mode, and the new chart left a hole in Stats.
+- [x] B10. The *now* mark slid over the view buttons in Edit when the page scrolled by itself after saving.
+- [x] B11. White writing on the pale accents of the dark themes (*New day*, the *past* band, a small label).
 
 **C**
 
-- [ ] C1. *Drop for today*, *Drop a group*: "drop" is not a word everybody knows for this.
-- [ ] C2. "Planned vs actual" in Stats is now "Planned and real length".
+- [x] C1. *Drop for today*, *Drop a group*: "drop" is not a word everybody knows for this.
+- [x] C2. "Planned vs actual" in Stats is now "Planned and real length".

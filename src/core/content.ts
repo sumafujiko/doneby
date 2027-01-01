@@ -52,7 +52,7 @@ export const DEF: Record<string, CardDef> = {
     rar: 'steady',
     ic: '📖',
     d: 'Phone away.',
-    s: ['One 10-minute set', 10],
+    s: ['One 10-minute round', 10],
   },
 }
 export const GENERAL: string[] = ['brk', 'shower', 'med', 'walk', 'read']

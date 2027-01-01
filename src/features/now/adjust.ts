@@ -1,6 +1,10 @@
 // Changing the plan while playing: more time, later, skip today and optional for the task going on and the next one,
 // and "I'm behind", which suggests what could go and changes nothing until it is accepted. Everything has an Undo.
 import { openChange } from '../edit/change'
+import { DEF } from '../../core/content'
+import { moduleIdOf, userModule } from '../../core/modules'
+import { repsDoneOf } from '../../core/reps'
+import { stopHere } from './undoDone'
 import { suggest, withSteps, type Step } from '../../core/behind'
 import { reconcileGroups } from '../../core/groups'
 import { isOptional } from '../../core/kind'
@@ -108,7 +112,7 @@ function redraw() {
   syncTabTitle()
   render()
 }
-function change(msg: () => string, fn: () => void) {
+function change(msg: () => string, fn: () => void, also: (keyof Item)[] = []) {
   const d = liveDay(),
     order = d.items.map(i => i.id),
     was = new Map(d.items.map(i => [i.id, { ...i }])),
@@ -132,7 +136,7 @@ function change(msg: () => string, fn: () => void) {
         const old = was.get(i.id) as Record<string, unknown> | undefined
         // finished since then: that stays
         if (!old || i.status === 'done') continue
-        for (const f of FIELDS)
+        for (const f of [...FIELDS, ...also])
           if (old[f] === undefined) delete i[f]
           else (i as unknown as Record<string, unknown>)[f] = old[f]
       }
@@ -152,13 +156,68 @@ function change(msg: () => string, fn: () => void) {
   )
 }
 
+const skipNow = (it: Item) =>
+  change(
+    () => tx('Skipped: {name}', { name: title(it) }),
+    () => {
+      it.status = 'dropped'
+      it.droppedAt = Date.now()
+    },
+  )
+/** What the button says. */
+export const skipWord = (it: Item) => tx(isRep(it) && repsDoneOf(it) ? 'Stop here' : 'Skip today')
+
+/** The smaller version an activity has for a day without much time: its name and minutes. */
+function smallerOf(it: Item): [string, number] | null {
+  if (it.shrunk) return null
+  const um = userModule(moduleIdOf(it))
+  if (um) return um.smaller ? [um.smaller.name, um.smaller.minutes] : null
+  return (!it.extra && DEF[it.k]?.s) || null
+}
+function askSmaller(it: Item, [name, n]: [string, number]) {
+  box.innerHTML =
+    '<h4>' +
+    esc(tx('Skip {name}?', { name: title(it) })) +
+    '</h4><div class="opts"><button class="p" id="sm">' +
+    esc(tx('Smaller: {name}', { name })) +
+    '<small>' +
+    esc(tx('{n} min', { n })) +
+    '</small></button><button id="dr">' +
+    esc(tx('Skip today')) +
+    '</button><button id="cx">' +
+    esc(tx('Cancel')) +
+    '</button></div>'
+  openSheet()
+  const then = (fn: () => void) => () => {
+    closeSheet()
+    fn()
+  }
+  $('sm').onclick = then(() =>
+    change(
+      () => tx('Smaller: {name}', { name }),
+      () => {
+        stopTimer()
+        it.orig = { t: it.t, m: it.m, reps: it.reps }
+        it.t = name
+        it.m = n
+        if (isRep(it)) it.reps = 1
+        it.shrunk = true
+      },
+      ['t', 'reps', 'orig', 'shrunk'],
+    ),
+  )
+  $('dr').onclick = then(() => skipNow(it))
+  $('cx').onclick = closeSheet
+  $('sm').focus()
+}
+
 const ACTIONS = {
   more(it: Item) {
     if (it.kind === 'fill') return showNote(tx('It already takes all the time until the next thing.'))
     const n = isRep(it) ? 5 : 10
     change(
       () =>
-        tx(isRep(it) ? '{name}: {n} min more a set' : '{name}: {n} min more', { name: title(it), n }) +
+        tx(isRep(it) ? '{name}: {n} min more a round' : '{name}: {n} min more', { name: title(it), n }) +
         ' · ' +
         tx('done by {t}', { t: finishIf().by }),
       () => {
@@ -187,14 +246,11 @@ const ACTIONS = {
       },
     )
   },
+  /** Off today, in one tap. Some of its rounds done: it ends there. It has a smaller version: that is offered first. */
   skip(it: Item) {
-    change(
-      () => tx('Not today: {name}', { name: title(it) }),
-      () => {
-        it.status = 'dropped'
-        it.droppedAt = Date.now()
-      },
-    )
+    if (isRep(it) && repsDoneOf(it)) return stopHere(it)
+    const small = smallerOf(it)
+    return small ? askSmaller(it, small) : skipNow(it)
   },
   opt(it: Item) {
     const to = isOptional(it, D().blocks) ? 'steady' : 'routine'

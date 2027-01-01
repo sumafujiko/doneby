@@ -433,7 +433,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
 
   let paintUsual = () => {}
   const st = stepper(
-    tx(m.type === 'sets' ? 'each set' : 'length'),
+    tx(m.type === 'sets' ? 'each round' : 'length'),
     m.minutes,
     [10, 15, 25, 30, 45, 60],
     1,
@@ -564,7 +564,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     '</div>' +
     chipRow('mdS', SIZES, m.size || 'medium', v => tx(v === 'anchor' ? 'extra big' : String(v))) +
     '<p class="hint mdSmallWarn" id="mdSmallWarn" hidden>' +
-    esc(tx('Small tasks have no sets; switched size to medium.')) +
+    esc(tx('Small tasks have no rounds; switched size to medium.')) +
     '</p>' +
     '<div class="mdSecLab">' +
     esc(tx('colour of its new tasks · auto is blue, a must-do')) +
@@ -680,7 +680,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     $('mdSetsRow').hidden = tp !== 'sets'
     $('mdCntRow').hidden = tp !== 'counter'
     $('mdEfRow').hidden = tp === 'counter'
-    q('p', $('mdSt')).textContent = tx(tp === 'sets' ? 'each set' : 'length')
+    q('p', $('mdSt')).textContent = tx(tp === 'sets' ? 'each round' : 'length')
     if (tp === 'sets') {
       if (!m.reps || m.reps < 1) m.reps = metaT.defReps || 3
       delete m.goal

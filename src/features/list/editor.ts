@@ -77,16 +77,14 @@ export function openListEditor(id: string) {
     '</span><button type="button" id="cxTop" aria-label="' +
     esc(tx('Close')) +
     '">' +
-    esc(tx('Done')) +
+    esc(tx('OK')) +
     '</button></h4><div class="lsActs">' +
     (done
       ? (canReopen(it) ? b('undo', tx('Not done after all'), 'p') : '') + b('del', tx('Remove'))
       : (today && !editing()
           ? b(
               'done',
-              isRep(it)
-                ? tx('Set {n} of {m} done', { n: repsDoneOf(it) + 1, m: it.reps! })
-                : tx('Mark as done'),
+              isRep(it) ? tx('Round {n} of {m} done', { n: repsDoneOf(it) + 1, m: it.reps! }) : tx('Done'),
               'p',
             )
           : '') +

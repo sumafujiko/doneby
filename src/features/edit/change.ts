@@ -260,7 +260,7 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
             b('more', '+', tx('Longer'))
           : '') +
         (it.status === 'done' ? b('todo', tx('Not done after all'), undefined, false, 'w') : '') +
-        (past && todo ? b('done', tx('It was done'), undefined, false, 'w') : '') +
+        (past && todo ? b('done', tx('I did this'), undefined, false, 'w') : '') +
         (st.target === LIVE_DATE && todo && !st.fresh
           ? b('all', tx('Everything about it'), undefined, false, 'w')
           : '') +

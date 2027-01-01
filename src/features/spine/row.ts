@@ -156,10 +156,10 @@ function repSubsHTML(
       '"' +
       (dev
         ? ' aria-label="' +
-          (done ? tx('{n} of {m} sets done', { n, m: n }) : tx('Tick set {n}', { n: rd + 1 })) +
+          (done ? tx('{n} of {m} rounds done', { n, m: n }) : tx('Tick round {n}', { n: rd + 1 })) +
           '"' +
           (done ? ' disabled' : '')
-        : ' role="img" aria-label="' + tx('{n} of {m} sets done', { n: rd, m: n }) + '"') +
+        : ' role="img" aria-label="' + tx('{n} of {m} rounds done', { n: rd, m: n }) + '"') +
       '><i class="scrn" aria-hidden="true"></i><span class="sgs">' +
       repSegs(n, rd, isC ? rd : -1) +
       '</span><b>' +
@@ -194,7 +194,7 @@ function repSubsHTML(
       '"' +
       (dev
         ? ' aria-label="' +
-          tx(k < rd ? 'Undo set {n}' : 'Tick set {n}', { n: k + 1 }) +
+          tx(k < rd ? 'Undo round {n}' : 'Tick round {n}', { n: k + 1 }) +
           '"' +
           (done || k < rd - 1 ? ' disabled' : '')
         : '') +
@@ -209,7 +209,7 @@ function repSubsHTML(
     '<div class="subs sets"><div class="sgrid' +
     (play ? ' noctl' : '') +
     '" role="group" aria-label="' +
-    tx('{n} of {m} sets done', { n: rd, m: n }) +
+    tx('{n} of {m} rounds done', { n: rd, m: n }) +
     ' · ' +
     tx('{n} min in all', { n: totalMinutes(it, rs) }) +
     '">' +
@@ -356,11 +356,11 @@ function repControlsHTML(it: Item, isR: boolean, nR: number, active: boolean) {
           'rrem',
           tx('− set'),
           nR === 1
-            ? tx('Take the set off {name}: back to one task', { name })
-            : tx('Take a set off {name}', { name }),
+            ? tx('Take the round off {name}: back to one task', { name })
+            : tx('Take a round off {name}', { name }),
           !canRemoveRep(it),
-        ) + btn('radd', tx('+ set'), tx('Add a set to {name}', { name }), nR >= MAX_REPS)
-      : btn('radd', tx('+ sets'), tx('Split {name} into sets', { name }), false)) +
+        ) + btn('radd', tx('+ set'), tx('Add a round to {name}', { name }), nR >= MAX_REPS)
+      : btn('radd', tx('+ sets'), tx('Split {name} into rounds', { name }), false)) +
     '</span>'
   )
 }
@@ -582,7 +582,7 @@ export function rowHTML(
     ? nR +
       ' × ' +
       tx('{n} min', { n: it.m }) +
-      (nR > 1 && rsAll ? ' · ' + tx('{n} min rest between sets', { n: rsAll }) : '') +
+      (nR > 1 && rsAll ? ' · ' + tx('{n} min rest between rounds', { n: rsAll }) : '') +
       ' · ' +
       tx('{n} min in all', { n: totalMinutes(it, rsAll) })
     : tx('{n} min', { n: it.m })

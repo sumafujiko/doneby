@@ -58,7 +58,7 @@ export function choiceLabel(a: Choice, c: Item): string {
   const r = restOf(c)
   if (r?.kind === 'rep')
     return isRep(c)
-      ? tx('Start set {n}', { n: repsDoneOf(c) + 1 })
+      ? tx('Start round {n}', { n: repsDoneOf(c) + 1 })
       : tx('Start round {n}', { n: Math.min(roundsDone(c) + 1, rounds(c).n) })
   return begun(c) ? tx('Resume') : tx('Start next')
 }

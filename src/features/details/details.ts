@@ -416,7 +416,7 @@ export function openAddInside(it: Item, back?: () => void) {
         open.map(i => chip('plan', i.id, title(i), em(i.ic), false)),
       ) +
       '<div class="opts"><button class="p" id="inOk">' +
-      esc(tx('Done')) +
+      esc(tx('OK')) +
       '</button>' +
       (isBundle(it, D().items)
         ? '<button id="inSave"' +

@@ -23,7 +23,7 @@ export function usualHTML(o: UsualLine): string {
   else if (n < ENOUGH) text = tx('Usual: not enough yet, {n} of {of} times.', { n, of: ENOUGH })
   else {
     text =
-      tx(o.sets ? 'Usually {t} min a set' : 'Usually {t} min', { t: u.usual }) +
+      tx(o.sets ? 'Usually {t} min a round' : 'Usually {t} min', { t: u.usual }) +
       ' · ' +
       tx('from the last {n} times', { n })
     if (u.usual === o.m) text += ' · ' + tx(o.filled ? 'filled in for you' : 'same as here')

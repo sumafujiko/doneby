@@ -45,3 +45,16 @@ test('"at 12" is a time, the next one the clock will show', () => {
   assert.deepEqual(say('Look at 3 flats', nine), { t: 'Look at 3 flats' })
   assert.deepEqual(say('Look at 25', nine), { t: 'Look at 25' })
 })
+
+test('a length after a comma, with or without a space', () => {
+  for (const s of [
+    'Write the report, 2 h',
+    'Write the report 2 h',
+    'Write the report, 2h',
+    'Write the report, 120 min',
+  ])
+    assert.deepEqual(parseQuick(s), { t: 'Write the report', m: 120 }, s)
+  assert.deepEqual(parseQuick('Call Robin, 20:00'), { t: 'Call Robin', at: '20:00' })
+  // a comma inside the name stays
+  assert.deepEqual(parseQuick('Milk, bread and 2 apples'), { t: 'Milk, bread and 2 apples' })
+})
