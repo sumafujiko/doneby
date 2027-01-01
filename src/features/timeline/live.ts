@@ -50,7 +50,7 @@ import { emptySlot, fillEmpty } from '../spine/tree'
 import { insideChips, timelineHTML } from './timeline'
 import { change, side, wake } from '../myday/state'
 import { setDone } from '../../core/start'
-import { knownBy } from '../../core/honest'
+import { isGuess, knownBy, wokeGuess } from '../../core/honest'
 
 let drawn = '',
   /** the scale it was drawn in */
@@ -213,6 +213,7 @@ function html(): string {
         '</b></li>'
       : '') +
     drawRows(sc ? entries.filter(e => e.k !== 'now') : entries, {
+      wokeGuess: wokeGuess(D()),
       ...(canMove() ? { time: e => timeHTML(e, !!up?.guess), len: lenHTML, caps: true } : {}),
       ...(at ? { place: e => at.get(e) } : {}),
       short: today,
@@ -266,7 +267,14 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
   if (e.k === 'cap' && !S.myDay) return
   const id = e.k === 'cap' ? UP : e.slot.it.id,
     it = e.k === 'task' ? e.slot.it : null,
-    soft = !S.myDay ? false : !it ? guess : it.status === 'done' ? knownBy(it, 's') !== 'told' : !it.at,
+    // elsewhere what is to come has its time from the plan; what is over and was only guessed still says so
+    soft = !it
+      ? guess
+      : !S.myDay
+        ? it.status === 'done' && isGuess(it, 's')
+        : it.status === 'done'
+          ? knownBy(it, 's') !== 'told'
+          : !it.at,
     t = hm(e.k === 'cap' ? e.t : e.slot.t0),
     name = it ? title(it) : tx('Woke up'),
     b =

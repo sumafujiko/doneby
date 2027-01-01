@@ -44,7 +44,7 @@ import { setScreen } from '../screens/screens'
 import { openChange, putChange } from '../edit/change'
 import { endingOf, howFar, type Ending } from '../../core/notDone'
 import { lengthChoices } from '../../core/effort'
-import { tellLength } from '../../core/honest'
+import { tellLength, wokeGuess } from '../../core/honest'
 import { wasDone } from '../../core/planEdit'
 import { totalMinutes } from '../../core/reps'
 import { showUndoToast } from '../spine/rowfx'
@@ -371,6 +371,7 @@ function renderScaleListHTML(
 ): string {
   if (!slots.length && !untimed.length) return skippedHTML(allItems, day?.date || DATE)
   const rows = timelineHTML(timelineEntries(slots, { wokeAt: day?.wokeAt, bed: day?.bed }), {
+    wokeGuess: wokeGuess(day),
     words: sl => {
       const it = sl.it
       return (

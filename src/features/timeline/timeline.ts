@@ -2,6 +2,7 @@
 // add what can be done with them (live.ts).
 import type { DaySlot, Entry, RowPlace } from '../../core/daySlots'
 import { isFreeTime } from '../../core/freetime'
+import { isGuess } from '../../core/honest'
 import { insideOf } from '../../core/inside'
 import { title } from '../../core/plan'
 import { S } from '../../core/state'
@@ -18,6 +19,8 @@ const taskH = (min: number) => Math.round(Math.max(44, Math.min(180, min * 1.35)
 const gapH = (min: number) => Math.round(Math.max(28, Math.min(92, 16 + min * 0.65)))
 
 export interface TimelineParts {
+  /** when they got up is only a guess */
+  wokeGuess?: boolean
   /** at the right of the name, instead of how long it is */
   words?: (s: DaySlot) => string
   /** what is inside a task, and what stands under it */
@@ -75,6 +78,7 @@ const capHTML = (e: Entry & { k: 'cap' }, o: TimelineParts) =>
       ? 'done<span class="sl">/</span>'
       : (e.what === 'bed' ? '☾ ' : '') + esc(tx(CAPS[e.what]))) +
     '</b><time>' +
+    (e.what === 'wake' && o.wokeGuess ? '~' : '') +
     esc(hm(e.t)) +
     '</time></li>'
 
@@ -132,6 +136,8 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
     trueTime(e, o) +
     (o.time?.(e) ??
       '<div class="tlTime"><b>' +
+        // nobody said when it was: it says so, wherever it is shown
+        (done && isGuess(it, 's') ? '~' : '') +
         esc(hm(sl.t0)) +
         '</b>' +
         (on ? '<em>' + esc(tx('now')) + '</em>' : '') +

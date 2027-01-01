@@ -541,9 +541,6 @@
     background: var(--bg);
   }
   #plo .lsTrayRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
     gap: 6px;
   }
   #plo .lsTrayRow button {

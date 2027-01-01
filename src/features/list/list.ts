@@ -198,7 +198,7 @@ export function renderPlist() {
         trayOpen === 'len'
           ? '<div class="lsTray" data-tray="' +
             esc(it.id) +
-            '"><div class="lsTrayRow">' +
+            '"><div class="lsTrayRow fg">' +
             '<button type="button" data-step="-5">−5</button>' +
             QUICK_LENS.map(
               m =>
@@ -215,7 +215,7 @@ export function renderPlist() {
           : trayOpen === 'time'
             ? '<div class="lsTray" data-tray="' +
               esc(it.id) +
-              '"><div class="lsTrayRow">' +
+              '"><div class="lsTrayRow fg">' +
               '<button type="button" data-tmode="auto" aria-pressed="' +
               (typeof it.at !== 'number') +
               '">' +

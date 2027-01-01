@@ -1050,7 +1050,7 @@ const fieldRow = (f: Field, i: number) =>
         '" placeholder="a, b, c" aria-label="' +
         tx('Choices, comma separated') +
         '">'
-      : '<span></span>') +
+      : '') +
   '<button type="button" class="mx" aria-label="' +
   tx('Remove detail') +
   '">×</button></div>'
