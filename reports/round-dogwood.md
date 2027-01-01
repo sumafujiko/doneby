@@ -41,3 +41,33 @@ while changes wait in Edit keeps both.
 
 The small "NOW" player above the day bar in Edit > Day: tried by tab, swipe, *edit plan*, after a reload, during a
 break, with a running timer and with an old day. It never came. A guard is added anyway.
+
+## View 2: the designer
+
+All screens and sheets side by side, and measured: button heights, text sizes, how fast a tap answers, and what moves
+while a screen opens.
+
+### A: broken or misleading
+
+- [ ] A1. The done-by time flickers between three values while a length is uncertain. No way to tell which one is true.
+      Header, Focus, and the phone's Edit. The tree's sign and the "if you start now" lines show it as if it were certain.
+- [ ] A2. Two sets of names for the same four priorities (Anchor, Keystone, Steady, Routine against Main thing,
+      Important, Must-do, Free or optional).
+- [ ] A3. Edit > List: finished tasks are as loud as open ones, with filled red ticks.
+- [ ] A4. PC: opening History makes the whole page jump up 50px.
+
+### B: annoying
+
+- [ ] B1. Look on the phone: 32 colour and background tiles, half of them locked.
+- [ ] B2. PC, History: the lower half is empty while the picked day sits in a small box and hides tasks behind "+4".
+- [ ] B3. Sheets have five kinds of header: *// add to today* with a boxed ✕, centred titles with no ✕ at all, a bare ×, a
+      title with buttons beside it, and bold text at the left.
+- [ ] B4. Opening Edit answers after about 200ms the first time, twice as slow as any other screen.
+- [ ] B5. Focus > ⋯: *Deep focus · On* is red on white, the only one of its kind, and hard to read.
+
+### C: polish
+
+- [ ] C1. Small headings in Settings come in two styles (bold, and small grey letters in My data).
+- [ ] C2. The list of motion times is long: 30 different ones for the same few kinds of movement.
+- [ ] C3. Edit > ⋯: some entries start with a capital letter, some don't (*start from now*, *Clear day*).
+- [ ] C4. *Raw records & export* and *Choose charts*: small links 40px high, everything else is 44px.
