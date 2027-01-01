@@ -1,18 +1,19 @@
 // One short line above the tabs, when something first matters (core/tips.ts). One per visit at most, each only once,
 // gone with a tap or when you go elsewhere. It waits while anything else asks or lies over the page.
-import { tipFor, TIPS, type TipId } from '../../core/tips'
+import { ASKS, TIPS, askFor, tipFor, type AskId, type TipId } from '../../core/tips'
 import { D, LIVE_DATE, cur, finish, isPlay, isViewingToday, project, todo } from '../../core/plan'
 import { S } from '../../core/state'
 import { listDays, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
 import { esc } from '../../core/util'
+import { openFeedback } from '../feedback/feedback'
 import { tx } from '../settings/lang'
 import { mountMascotDialogue, type MascotDialogueHandle } from './mascot'
 
 let dock: HTMLElement | null = null,
   dialogue: MascotDialogueHandle | null = null,
   /** the tip on screen, where it belongs, and the task it is about */
-  on: { id: TipId; screen: string; task?: string } | null = null,
+  on: { id: TipId | AskId; screen: string; task?: string } | null = null,
   /** this visit has had its tip */
   had = false,
   tabs = 0,
@@ -41,20 +42,27 @@ export const countTab = () => void tabs++
 
 const BUSY =
   '#sheet:not([hidden]), #landing, #guide, .ob-root, .bub, .tpop, #snipToast, #endBar, #editBar:not([hidden]), .suOffer, .deepOn, .firstDone'
-const daysBefore = () =>
-  listDays().filter(d => d.date < LIVE_DATE && d.items.some(i => i.status === 'done')).length
-const pick = () =>
-  tipFor(
-    {
-      screen: S.screen || 'play',
-      tree: S.editTab !== 'list',
-      open: isViewingToday() ? todo().length : 0,
-      running: !!S.timer?.run,
-      daysBefore: S.set.tips && !S.set.tips.history ? daysBefore() : S.set.tips ? 1 : 0,
-      tabs,
-    },
-    S.set.tips,
-  )
+/** Counted once a day: this runs after every render. */
+let days = { on: '', n: 0 }
+const daysBefore = () => {
+  if (days.on !== LIVE_DATE)
+    days = {
+      on: LIVE_DATE,
+      n: listDays().filter(d => d.date < LIVE_DATE && d.items.some(i => i.status === 'done')).length,
+    }
+  return days.n
+}
+const pick = (): TipId | AskId | null => {
+  const now = {
+    screen: S.screen || 'play',
+    tree: S.editTab !== 'list',
+    open: isViewingToday() ? todo().length : 0,
+    running: !!S.timer?.run,
+    daysBefore: daysBefore(),
+    tabs,
+  }
+  return askFor(now, S.set.asked) || tipFor(now, S.set.tips)
+}
 
 /** Called after every render: takes a line away that no longer fits, and looks for the next one once it is calm. */
 export function syncTips(): void {
@@ -62,7 +70,7 @@ export function syncTips(): void {
     if (on.screen !== (S.screen || 'play') || (on.task && (!isPlay() || cur()?.id !== on.task))) closeTip()
     return
   }
-  if (had || !S.set.tips || S.preview || S.onboardingReplay || wait) return
+  if (had || !S.set.onboarded || S.preview || S.onboardingReplay || wait) return
   if (pick()) wait = window.setTimeout(look, 1200)
 }
 function look() {
@@ -89,11 +97,16 @@ function closeTip() {
   delete document.body.dataset.hint
 }
 
-function show(id: TipId, task?: string) {
+const YES: Record<AskId, () => void> = { think: () => openFeedback() }
+
+function show(id: TipId | AskId, task?: string) {
   closeTip()
   had = true
   on = { id, screen: S.screen || 'play', task }
-  S.set.tips = { ...S.set.tips, [id]: Date.now() }
+  const ask = id in ASKS ? ASKS[id as AskId] : null
+  // said or asked: never again, whatever the answer
+  if (ask) S.set.asked = { ...S.set.asked, [id]: Date.now() }
+  else S.set.tips = { ...S.set.tips, [id]: Date.now() }
   saveSet()
   dock = document.createElement('aside')
   dock.id = 'quest'
@@ -101,13 +114,24 @@ function show(id: TipId, task?: string) {
   document.body.append(dock)
   document.body.dataset.hint = id
   dock.innerHTML =
-    '<div class="q-mascot"></div><div class="q-b"><button type="button" class="q-go">' +
-    esc(tx('Got it')) +
+    '<div class="q-mascot"></div><div class="q-b">' +
+    (ask
+      ? '<button type="button" class="q-no" aria-label="' + esc(tx('No, thanks')) + '">' + '✕' + '</button>'
+      : '') +
+    '<button type="button" class="q-go">' +
+    esc(tx(ask ? ask.yes : 'Got it')) +
     '</button></div>'
   dialogue = mountMascotDialogue(dock.querySelector<HTMLElement>('.q-mascot')!, {
     mood: 'cheer',
-    text: tx(TIPS[id], { t: D().items.length ? hm(finish(project()).tasks) : '' }),
+    text: ask
+      ? tx(ask.text)
+      : tx(TIPS[id as TipId], { t: D().items.length ? hm(finish(project()).tasks) : '' }),
     placement: 'corner',
   })
-  dock.querySelector<HTMLButtonElement>('.q-go')!.onclick = closeTip
+  dock.querySelector<HTMLButtonElement>('.q-go')!.onclick = () => {
+    closeTip()
+    if (ask) YES[id as AskId]()
+  }
+  const no = dock.querySelector<HTMLButtonElement>('.q-no')
+  if (no) no.onclick = closeTip
 }

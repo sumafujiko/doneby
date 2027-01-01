@@ -39,3 +39,21 @@ export function tipFor(now: TipNow, seen: Record<string, number> | undefined): T
   ]
   return fits.find(([id, ok]) => ok && !seen[id])?.[0] ?? null
 }
+
+/** What is asked once in the same place, of everybody: a yes or a no, and never again. */
+export type AskId = 'think'
+export const ASKS: Record<AskId, { text: string; yes: string }> = {
+  think: { text: 'You have used doneby for a few days. What do you think?', yes: 'Tell us' },
+}
+/** After this many days on which something was finished. */
+const THINK_AFTER = 3
+
+/** `asked`: what was asked already (Settings.asked). Not in the middle of a task. */
+export function askFor(
+  now: Pick<TipNow, 'screen' | 'running' | 'daysBefore'>,
+  asked: Record<string, number> = {},
+): AskId | null {
+  if (now.screen !== 'play' || now.running) return null
+  if (now.daysBefore >= THINK_AFTER && !asked.think) return 'think'
+  return null
+}

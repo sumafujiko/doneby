@@ -3,7 +3,7 @@ import { esc } from '../../core/util'
 import { tx } from './lang'
 
 export type HelpTarget =
-  'edit' | 'play' | 'history' | 'look' | 'day' | 'account' | 'plans' | 'data' | 'tour' | 'tips'
+  'edit' | 'play' | 'history' | 'look' | 'day' | 'account' | 'plans' | 'data' | 'tour' | 'tips' | 'think'
 
 interface FaqItem {
   q: string
@@ -75,7 +75,9 @@ export function helpHTML(): string {
         ' →</button></div>' +
         '</details>',
     ).join('') +
-    '<div class="helpFoot"><button type="button" class="helpTourBtn" data-go="tips">' +
+    '<div class="helpFoot"><button type="button" class="helpTourBtn" data-go="think">' +
+    esc(tx('Tell us what you think')) +
+    '</button><button type="button" class="helpTourBtn" data-go="tips">' +
     esc(tx('Show tips again')) +
     '</button><button type="button" class="helpTourBtn" data-go="tour">' +
     esc(tx('Replay the first setup')) +

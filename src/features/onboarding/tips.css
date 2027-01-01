@@ -1,4 +1,4 @@
-/* The two short hints on the first plan (quest.ts): a small card above the thumb zone. It never dims the page, and
+/* The one short line of a visit (tips.ts): a small card above the thumb zone. It never dims the page, and
    steps aside while a picker, sheet or menu is open. */
 @layer look {
   #quest {
@@ -44,6 +44,16 @@
       monospace;
     cursor: pointer;
   }
+  .q-b .q-no {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-color: var(--line);
+    background: none;
+    color: var(--ink);
+  }
   /* what the hint talks about */
   body[data-hint='doneby'] #finrow {
     outline: 2px dashed var(--acc);
@@ -62,6 +72,16 @@
   }
   body.focusFit #quest .ob-dhead {
     display: none;
+  }
+  /* a question: its words, a cross and the yes, still one row */
+  body.focusFit #quest:has(.q-no) .ob-port {
+    display: none;
+  }
+  body.focusFit #quest:has(.q-no) .ob-dlg {
+    display: block;
+  }
+  body.focusFit #quest .q-b {
+    flex-wrap: nowrap;
   }
   body.focusFit #quest .q-b {
     margin: 0;

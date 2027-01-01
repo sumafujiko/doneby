@@ -51,6 +51,8 @@ This is the source of truth for how doneby should behave and look. It was writte
 - After the very first task, with nothing else planned: a warm word and *What else is on today?* with the two ways. *That's all* is small and ends it for good.
 - **Tips** (`core/tips.ts`, `features/onboarding/tips.ts`): done by, the tree, swiping, Log and History are explained in one line when they first matter. One per visit at most, each once, always closable; *Show tips again* is in Help. Someone who was here before gets none. What's new counts from the first day on, so there is no dot for a new user.
 
+**Feedback** (`core/feedback.ts`, `features/feedback/`): *Tell us what you think* in Help and on the profile page, and asked once, between tasks, after three days on which something was finished (`Settings.asked`). Good, confusing or broken, and a few words. There is no server: it makes a short text, shows all of it, and opens the phone's share sheet, with *Copy* beside it. doneby adds only its version, the tab, phone or PC, and the browser's name. *Something's wrong* on the message that saving failed opens it with *broken* chosen.
+
 **Praise is only said when it is true** (`now/playStates.ts` `planHolds`). The end of a day is compared with its plan only if the plan was 20 minutes or longer, nothing was skipped, nothing was added on top, and at least half of it was really worked. *On plan* means within 5 minutes, and within a tenth of a short plan. Stats says *Right on plan* only if more than half of the days were.
 
 **Focus rounds** are for what one concentrates on. Lunch or a walk with a set length is one countdown, and up to 5 minutes more than a round don't make a second one.

@@ -48,6 +48,7 @@
 @import '../features/onboarding/onboarding.css';
 @import '../features/onboarding/landing.css';
 @import '../features/onboarding/tips.css';
+@import '../features/feedback/feedback.css';
 @import '../features/onboarding/guide.css';
 @import '../features/coffee/coffee.css';
 @import '../features/counters/counters.css';

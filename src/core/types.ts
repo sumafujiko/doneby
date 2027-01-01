@@ -354,6 +354,8 @@ export interface Settings {
   focusZoom?: 'fit' | 'hour'
   /** show the free-time filter on the tree (bands over each real free stretch); see freeShown() */
   freeView?: boolean
+  /** what was asked once and never again, and when: 'think' (feedback), 'home' (the home screen) */
+  asked?: Record<string, number>
   /** the AI that was opened last from the plan sheet (core/talk.ts) */
   ai?: string
   /** what a new user was told so far, and when (core/tips.ts); unset for someone who was here before */

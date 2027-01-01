@@ -62,6 +62,7 @@ import { currentXP, isUnlockAll, setUnlockAll } from '../xp/xp'
 import { curLang, needTexts, t, tx } from './lang'
 import { showNote } from '../spine/rowfx'
 import { tipsAgain } from '../onboarding/tips'
+import { openFeedback } from '../feedback/feedback'
 import { applyTheme } from './theme'
 import { helpHTML, type HelpTarget } from './help'
 import { hasUnreadChanges, markChangesRead, syncSettingsUnreadDot, whatsNewHTML } from './whatsNew'
@@ -163,7 +164,8 @@ function accountHTML() {
         ),
     ) +
     grp('', '', syncSectionHTML()) +
-    friendsHost
+    friendsHost +
+    stack(tile('mThink', 'text', tx('Tell us what you think'), tx('good, confusing or broken')))
   )
 }
 
@@ -461,6 +463,8 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
     mountFriends(root)
     const col = byId(root, 'mCol')
     if (col) col.onclick = () => openCollection(col, 'profile')
+    const think = byId(root, 'mThink')
+    if (think) think.onclick = () => openFeedback()
     return
   }
 
@@ -681,6 +685,7 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
       btn.onclick = () => {
         const tgt = btn.dataset.go as HelpTarget
         if (tgt === 'tour') return openOnboarding({ replay: true })
+        if (tgt === 'think') return openFeedback()
         if (tgt === 'tips') {
           tipsAgain()
           return showNote(tx('Tips will show again, one at a time.'))

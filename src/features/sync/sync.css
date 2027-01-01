@@ -146,8 +146,9 @@
     margin: 0 auto;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px 12px;
     padding: 10px 12px;
     border: 2px solid var(--acc);
     background: var(--sf);
@@ -156,9 +157,12 @@
       400 12px/1.4 'Space Mono',
       monospace;
   }
+  .syncErrBar span {
+    flex: 1 1 200px;
+  }
   .syncErrBar button {
     flex: none;
-    min-height: 32px;
+    min-height: 44px;
     padding: 4px 10px;
     border: 1px solid var(--line);
     background: var(--bg);

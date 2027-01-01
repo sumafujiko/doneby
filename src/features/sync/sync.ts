@@ -257,7 +257,18 @@ function showStorageErrorBanner(msg: string) {
     document.body.appendChild(bar)
   }
   bar.innerHTML =
-    '<span>' + esc(msg) + '</span><button type="button" id="saveErrClose">' + esc(l('Dismiss')) + '</button>'
+    '<span>' +
+    esc(msg) +
+    '</span><button type="button" id="saveErrTell">' +
+    esc(l('Something’s wrong')) +
+    '</button><button type="button" id="saveErrClose">' +
+    esc(l('Dismiss')) +
+    '</button>'
+  bar.querySelector<HTMLButtonElement>('#saveErrTell')!.onclick = () => {
+    bar?.remove()
+    // loaded only now: it is needed once in a blue moon
+    void import('../feedback/feedback').then(m => m.openFeedback('broken'))
+  }
   const close = bar.querySelector<HTMLButtonElement>('#saveErrClose')
   if (close) close.onclick = () => bar?.remove()
 }

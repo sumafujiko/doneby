@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**157 texts, 0 labels, 3 patch notes.**
+**172 texts, 0 labels, 3 patch notes.**
 
 ## built-in names
 
@@ -70,6 +70,22 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `See it`
 - `1 change not saved`
 - `{n} changes not saved`
+
+## src/features/feedback/feedback.ts
+
+- `Tell us what you think`
+- `good`
+- `confusing`
+- `broken`
+- `How is it?`
+- `In your own words`
+- `What do you like?`
+- `What did you do, and what happened?`
+- `What did you look for?`
+- `This is all that is sent, and only by you:`
+- `Send it to someone`
+- `Hold your finger on the text to copy it`
+- `Thank you.`
 
 ## src/features/friends/friends.ts
 
@@ -176,6 +192,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `tap a task → it’s done`
 - `Tap or press Space to finish it.`
 
+## src/features/onboarding/tips.ts
+
+- `No, thanks`
+
 ## src/features/plusnow/plusNow.ts
 
 - `Add to today`
@@ -188,6 +208,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/settings/settings.ts
 
+- `good, confusing or broken`
 - `Clear today`
 - `the plan, or the whole day`
 - `activities and bundles: use, make, share`

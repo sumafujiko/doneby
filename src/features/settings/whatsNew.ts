@@ -67,6 +67,9 @@ function artFor(entry: ChangeEntry, idx: number): string {
   return RELEASE_ART[(idx % (RELEASE_ART.length - 1)) + 1]
 }
 
+/** "0.4 Cedar": what runs here. */
+export const releaseName = () => (ENTRIES[0] ? releaseLabel(ENTRIES[0]) : '')
+
 export function latestChangeId(): string {
   return ENTRIES[0]?.id || ''
 }
