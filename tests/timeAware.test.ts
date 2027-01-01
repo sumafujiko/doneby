@@ -40,6 +40,7 @@ test('nothing that is not finished is put in the past, and it says so', () => {
     p.warnings.map(w => w.text),
     [X.OVER],
   )
+  assert.deepEqual(p.over, [p.day.items[0].id])
   assert.ok(Object.values(p.starts).every(t => t >= at(15)))
 })
 test('a task that is under way keeps what is left of it', () => {

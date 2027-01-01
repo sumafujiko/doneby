@@ -66,4 +66,13 @@
   body.playDeskTree[data-scr='play'][data-sub='focus']:has(#dayBar) .planSec {
     grid-row: 2;
   }
+  body.playDeskTree:has(#dayBar) .foot {
+    grid-row: 9;
+  }
+}
+@layer phone {
+  /* answer this first: nothing else to press below it */
+  body:has(#dayBar.asks) :is(#now :is(.focusActs, .acts), #endBar) {
+    display: none;
+  }
 }

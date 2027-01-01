@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addAtEnd } from '../src/core/addPlace.ts'
+import { addAtEnd, roomBefore } from '../src/core/addPlace.ts'
 import type { Item } from '../src/core/types.ts'
 
 const it = (id: string, x: Partial<Item> = {}) =>
@@ -31,4 +31,22 @@ test('what is under way stays first, with what is inside it', () => {
 test('finished and empty days take it at the end', () => {
   assert.equal(after([it('a', { status: 'done' })], [it('new')]), 'a new')
   assert.equal(after([], [it('new')]), 'new')
+})
+
+test('what fits before a fixed time goes there, and only then', () => {
+  const H = 3_600_000,
+    now = 9.5 * H,
+    o = { now, gap: 5, mins: (t: Item) => t.m },
+    lunch = it('lunch', { at: 12 * H })
+  assert.equal(roomBefore({ items: [lunch] }, it('bank'), o), 0)
+  assert.equal(roomBefore({ items: [it('a'), lunch] }, it('bank'), o), 1)
+  // no room any more: after it
+  assert.equal(roomBefore({ items: [it('a', { m: 120 }), lunch] }, it('bank'), o), -1)
+  assert.equal(roomBefore({ items: [lunch] }, it('long', { m: 180 }), o), -1)
+  // between two fixed times
+  const dentist = it('dentist', { m: 45, at: 15 * H })
+  assert.equal(roomBefore({ items: [it('b', { m: 130 }), lunch, dentist] }, it('bank'), o), 2)
+  // it runs already, or the new one has a time of its own
+  assert.equal(roomBefore({ items: [lunch] }, it('bank'), { ...o, running: 'lunch' }), -1)
+  assert.equal(roomBefore({ items: [lunch] }, it('tea', { at: 10 * H }), o), -1)
 })

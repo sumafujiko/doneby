@@ -4,6 +4,7 @@
 // the screen and what happens afterwards are the same sum. Fixed times never move; what they clash with is named.
 import {
   clockFor,
+  dur,
   elapsed,
   endOf,
   finish,
@@ -16,7 +17,7 @@ import {
   tid,
   todo,
 } from './plan'
-import { addAtEnd } from './addPlace'
+import { addAtEnd, roomBefore } from './addPlace'
 import { isInside } from './inside'
 import { S } from './state'
 import type { Day, Item } from './types'
@@ -29,7 +30,11 @@ const begun = (it: Item) => inRep(it) || !!it.startAt || !!it.held || !!it.repsD
 /** Put it in its place on this day. Changes `d` and the item that has to wait. */
 function place(d: Day, items: Item[], how: NowHow, first: Item | undefined) {
   // later: at the end, before what is optional; a fixed time finds its own place
-  if (how === 'later') return addAtEnd(d, items, S.timer?.id.split('#')[0])
+  if (how === 'later') {
+    const running = S.timer?.id.split('#')[0],
+      at = items[0] ? roomBefore(d, items[0], { now: Date.now(), gap: d.gap ?? 5, mins: dur, running }) : -1
+    return at < 0 ? addAtEnd(d, items, running) : void d.items.splice(at, 0, ...items)
+  }
   if (!first) return void d.items.push(...items)
   let at = d.items.indexOf(first)
   // next: after what is under way, and after what is inside that; before it when it hasn't begun

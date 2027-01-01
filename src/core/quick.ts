@@ -23,6 +23,27 @@ const SIZE_WORDS: Record<string, Size> = {
   a: 'xl',
 }
 
+/**
+ * "Lunch with Maria at 12", "dentist at 3", "call mum at 7 pm": the clock time as one word for parseQuick. Without am or
+ * pm it is the next time the clock says so (`now`, minutes since midnight): at 9 in the morning "at 3" is 15:00. Only
+ * where a time can stand: "look at 3 flats" stays as it is.
+ */
+export function spokenTime(text: string, now: number): string {
+  return text.replace(
+    /(^|\s)at\s+(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.|o[’']?clock)?(?=$|[,.!]|\s+(?:with|for|in|and|then|to|on|today|until|\d+\s*(?:m|h)))/gi,
+    (all: string, gap: string, hour: string, min: string | undefined, half: string | undefined) => {
+      let h = +hour
+      const m = +(min || 0)
+      if (h > 23 || m > 59) return all
+      if (/^p/i.test(half || '') && h < 12) h += 12
+      else if (/^a/i.test(half || '') && h === 12) h = 0
+      else if (!/^[ap]/i.test(half || '') && h > 0 && h < 12 && h * 60 + m < now && !hour.startsWith('0'))
+        h += 12
+      return gap + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0')
+    },
+  )
+}
+
 /** `sizes` off: "big" and "small" stay part of the name ("Big shop"). `parseTime` off: leave clock text in the name. */
 export function parseQuick(text: string, sizes = true, parseTime = true): Quick | null {
   const out: Quick = { t: '' }

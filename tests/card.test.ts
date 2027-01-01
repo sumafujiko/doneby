@@ -261,3 +261,16 @@ test('clean 2-line and 3-line plain schedules are accepted, while 1-line chat is
   assert.equal(three.plan.items.length, 3)
   assert.equal(C.readCard('Wait 10m'), null)
 })
+
+test('a time with am or pm at the start of a line', () => {
+  const one = (l: string) => {
+    const i = read('doneby plan\n- ' + l).plan.items[0]
+    return [i.start, i.name || i.module, i.minutes].join(' | ')
+  }
+  assert.equal(one('4:30 pm – Call the bank (10 min)'), '16:30 | Call the bank | 10')
+  assert.equal(one('4:30pm Call the bank, 10 min'), '16:30 | Call the bank | 10')
+  assert.equal(one('4:30 p.m. - Call the bank'), one('16:30 - Call the bank'))
+  assert.equal(one('9 am: Call the bank'), one('09:00 Call the bank'))
+  assert.equal(one('16:30 - 17:15 · Call the bank'), '16:30 | Call the bank | 45')
+  assert.equal(one('4:30 pm - 5:15 pm · Call the bank'), one('16:30-17:15 · Call the bank'))
+})

@@ -9,6 +9,8 @@ import {
   allDays,
   NO_FIT,
   NO_FITS,
+  OVER,
+  OVERS,
   allFile,
   compareWithDevice,
   dayFile,
@@ -56,6 +58,8 @@ import { typeOf } from '../../core/taskType'
 import { asLive, editDirty, listDays } from '../../core/store'
 import { hm, hmin, parseLocalDate } from '../../core/time'
 import { $, esc } from '../../core/util'
+import { snip, step } from '../../core/planEdit'
+import { feel } from '../../fx/feel'
 import { PX_CHECK } from '../../fx/icons'
 import { autoTimer, render } from '../render'
 import { askState } from './quickAsk'
@@ -774,7 +778,14 @@ function draw() {
     if (unsure?.length) h += '<p class="iSum iGuess">' + esc(guessText(unsure)) + '</p>'
     // what no longer fits is worked out again with every step
     const warn = p.warnings.filter(w => w.text !== NO_FIT && w.text !== NO_FITS)
-    if (warn.length) h += '<ul class="iWarn">' + warn.map(noteLine).join('') + '</ul>'
+    const over = p.over.filter(id => st!.edit.day.items.some(i => i.id === id && i.status === 'todo')),
+      lines = warn.filter(w => over.length || (w.text !== OVER && w.text !== OVERS))
+    if (lines.length) h += '<ul class="iWarn">' + lines.map(noteLine).join('') + '</ul>'
+    if (over.length)
+      h +=
+        '<button type="button" class="iLeave" id="iLeave">' +
+        esc(tx(over.length === 1 ? 'Leave it out' : 'Leave them out')) +
+        '</button>'
     h += '<div id="iAsk"></div><div id="iPlan"></div>'
     const today = target === LIVE_DATE,
       draft = draftTarget(target) && editDirty(),
@@ -829,6 +840,13 @@ function draw() {
   box.classList.toggle('iNew', isNewHere() && pick.target === LIVE_DATE)
   if (f.plan) box.querySelector('h4')!.textContent = tx('Your plan')
   actions(buttons)
+  const leave = document.getElementById('iLeave')
+  if (leave)
+    leave.onclick = () => {
+      step(st!.edit, d => preview!.over.forEach(id => snip(d, id, Date.now())))
+      feel('saved')
+      draw()
+    }
   if (st && f.plan) st.also = !!stateChanges(f.plan, pick.target!).states?.length
   if (st && f.plan)
     mountChange($('iPlan'), st, n => {

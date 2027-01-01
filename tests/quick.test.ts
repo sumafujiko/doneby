@@ -1,7 +1,7 @@
 // Quick add (src/core/quick.ts). Run: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseQuick } from '../src/core/quick.ts'
+import { parseQuick, spokenTime } from '../src/core/quick.ts'
 
 test('name, length, pinned time and size in any order', () => {
   assert.deepEqual(parseQuick('gym 45m 9:00 big'), { t: 'Gym', m: 45, at: '09:00', w: 'major' })
@@ -27,4 +27,21 @@ test('lengths with a space, and sizes left in the name when asked', () => {
 test('clock text stays in the name when parseTime is false', () => {
   assert.deepEqual(parseQuick('Late night 23:55', true, false), { t: 'Late night 23:55' })
   assert.deepEqual(parseQuick('Midnight 00:00 20m', true, false), { t: 'Midnight 00:00', m: 20 })
+})
+
+test('"at 12" is a time, the next one the clock will show', () => {
+  const say = (t: string, now: number) => parseQuick(spokenTime(t, now), false),
+    nine = 9 * 60 + 20
+  assert.deepEqual(say('Lunch with Maria at 12', nine), { t: 'Lunch with Maria', at: '12:00' })
+  assert.deepEqual(say('dentist at 3', nine), { t: 'Dentist', at: '15:00' })
+  assert.deepEqual(say('dentist at 3 for 45 min', nine)?.at, '15:00')
+  assert.deepEqual(say('Call mum at 7 pm', nine), { t: 'Call mum', at: '19:00' })
+  assert.deepEqual(say('breakfast at 10.30', nine), { t: 'Breakfast', at: '10:30' })
+  // in the afternoon, "at 5" is this evening, and at night nothing is made up
+  assert.equal(say('tea at 5', 16 * 60)?.at, '17:00')
+  assert.equal(say('dinner at 19:00', nine)?.at, '19:00')
+  assert.equal(say('wake up at 07:00', nine)?.at, '07:00')
+  // a number that is no time
+  assert.deepEqual(say('Look at 3 flats', nine), { t: 'Look at 3 flats' })
+  assert.deepEqual(say('Look at 25', nine), { t: 'Look at 25' })
 })

@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**194 texts, 0 labels, 3 patch notes.**
+**199 texts, 0 labels, 3 patch notes.**
 
 ## built-in names
 
@@ -145,6 +145,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `No longer: {what}`
 - `from {t}`
 - `all day`
+- `Leave them out`
 - `Your plan`
 - `Your plan is in`
 
@@ -195,12 +196,19 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Set done`
 - `Leave`
 
+## src/features/now/newDay.ts
+
+- `Good morning. “{name}” was still running. Did you finish it?`
+- `Yes, finished`
+- `Good morning. This is still {day}.`
+
 ## src/features/now/now.ts
 
 - `What is on today?`
 - `What else is on today?`
 - `That’s your first one done.`
 - `That’s all`
+- `starts at {t}`
 
 ## src/features/now/undoDone.ts
 

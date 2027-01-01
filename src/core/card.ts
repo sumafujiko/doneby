@@ -445,6 +445,11 @@ const clean = (s: string) =>
 /** The pieces of a line. A comma only splits where what follows is something the card can say. */
 const split = (s: string) =>
   s
+    // "16:30 - 17:15" is one piece
+    .replace(
+      /(\d[:.]\d{2}(?:\s?[ap]\.?m\.?)?|\d\s?[ap]m)\s+[–—-]\s+(?=\d{1,2}(?:[:.]\d{2}|\s?[ap]m))/gi,
+      '$1-',
+    )
     .split(/\s*[·•|‧∙⋅]\s*|\s+・\s+|\s*・\s*(?=[\d~約]|open|offen)|\s+[–—-]{1,2}\s+/u)
     .map(x => x.trim())
     .filter(Boolean)
@@ -535,7 +540,7 @@ function task(
   }
   // "14:00 Dentist", "14:00-15:00 · Dentist": the time came first
   const lead =
-    /^((?:\d{1,2}[:.]\d{2}|\d{1,2}\s?[ap]m|\d{1,2}時(?:\d{1,2}分|半)?)(?:\s*[-–—]\s*(?:\d{1,2}[:.]\d{2}|\d{1,2}\s?[ap]m))?)\s*:?\s+(.+)$/i.exec(
+    /^((?:\d{1,2}(?:[:.]\d{2})?\s?[ap]\.?m\b\.?|\d{1,2}[:.]\d{2}|\d{1,2}時(?:\d{1,2}分|半)?)(?:\s*[-–—]\s*(?:\d{1,2}(?:[:.]\d{2})?\s?[ap]\.?m\b\.?|\d{1,2}[:.]\d{2}))?)\s*:?\s+(?![ap]\.?m\b)(.+)$/i.exec(
       parts[0] || '',
     )
   if (lead) parts = [lead[2], ...parts.slice(1), lead[1]]

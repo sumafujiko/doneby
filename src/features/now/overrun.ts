@@ -1,5 +1,6 @@
 // After a task that ran well past its length: one line asks what happened. It never holds anything up; ignored, the
 // time stays "unsure" and out of the averages. Also the small things done along the way (brushing teeth in the shower).
+import { goalMs } from './alerts'
 import { keepClear } from '../../fx/place'
 import { addEvent, eventsNow } from '../../core/events'
 import { moduleIdOf } from '../../core/modules'
@@ -30,6 +31,10 @@ const correct = (it: Item, data: Record<string, unknown>) =>
     name: it.t,
     data,
   })
+
+/** Its clock ran on with nobody there: it took as long as planned. */
+export const tookAsPlanned = (it: Item) =>
+  correct(it, { minutes: Math.round((goalMs(it) ?? 0) / 60_000) || it.m, trust: 'sure' })
 
 let timer = 0
 export function askOverrun(it: Item, m: { real: number; plan: number }, undo: () => void) {

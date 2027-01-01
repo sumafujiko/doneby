@@ -115,6 +115,8 @@ export interface Preview {
   warnings: Note[]
   /** the tasks that end after bedtime */
   late: string[]
+  /** the tasks whose time is over: they can be left out with one tap */
+  over: string[]
 }
 
 /** When the tasks of a day start and end, as the tree would show it. */
@@ -250,7 +252,8 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
     startNow: o.startNow,
   })
   if (o.target !== 'draft' && !day.startedAt && !plan.app) day.mode = 'edit' // look at the plan before it is locked
-  const warnings: Note[] = notes || []
+  const warnings: Note[] = notes || [],
+    gone: string[] = []
   // today a plan starts now: what isn't finished never stands at a time that has gone by
   if (o.target !== 'draft' && !plan.app && date >= LIVE_DATE && hasCome(date, now)) {
     const mine = changes.filter(c => c.from !== undefined && c.kind !== 'kept'),
@@ -273,6 +276,7 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
         })
       else over.push(p)
     }
+    gone.push(...over.map(p => p.item.id))
     if (over.length === 1)
       warnings.push({ kind: 'warn', text: OVER, vars: { task: title(over[0].item), t: hhmm(over[0].at) } })
     else if (over.length)
@@ -337,7 +341,7 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
       text: PAST_STATE,
       vars: { t: hhmm(done), n: past, name: goal!.name, s: hhmm(goal!.start) },
     })
-  return { day, changes, starts, end, done, fills, warnings, late: late.map(i => i.id) }
+  return { day, changes, starts, end, done, fills, warnings, late: late.map(i => i.id), over: gone }
 }
 export const LATE = '{task} can’t start at {t}: the task before it ends then, so it starts at {to}'
 export const NOT_YET = '{task}: {t} is still to come, so it counts as done now'

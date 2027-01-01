@@ -1,4 +1,5 @@
 // The NOW card: current activity, timer ring, Done / Skip.
+import { syncTips } from '../onboarding/tips'
 import { insideOf } from '../../core/inside'
 import { bindInside, insideHTML } from '../spine/insideRows'
 import type { Day, Item } from '../../core/types'
@@ -800,6 +801,10 @@ function renderMiniNow(
             fmt(rem) +
             '</span></button>' +
             (over ? '<div class="focusMeta focusOver">' + esc(tx('Overtime')) + '</div>' : '') +
+            // a fixed time that is still to come: it is not its turn yet
+            (!own && c.at && c.at > Date.now() + 60_000
+              ? '<div class="focusMeta">' + esc(tx('starts at {t}', { t: hm(c.at) })) + '</div>'
+              : '') +
             '<div class="ftrack"><i id="fbar" style="width:' +
             pct.toFixed(1) +
             '%"></i></div>' +
@@ -1171,6 +1176,7 @@ export function renderNow() {
   const resting = !!(onToday && isPlay() && S.rest && c && S.rest.itemId === c.id)
   const key = nowRenderKey(d, c, resting)
   syncEndBar()
+  syncTips()
   if (el.dataset.key === key && !key.startsWith('pre|')) return paintNext()
   el.dataset.key = key
   fitScan(el)

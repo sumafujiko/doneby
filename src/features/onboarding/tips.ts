@@ -1,7 +1,8 @@
 // One short line above the tabs, when something first matters (core/tips.ts). One per visit at most, each only once,
 // gone with a tap or when you go elsewhere. It waits while anything else asks or lies over the page.
+import { goalMs } from '../now/alerts'
 import { ASKS, TIPS, askFor, tipFor, type AskId, type TipId } from '../../core/tips'
-import { D, LIVE_DATE, cur, finish, isPlay, isViewingToday, project, todo } from '../../core/plan'
+import { D, LIVE_DATE, cur, elapsed, finish, isPlay, isViewingToday, project, todo } from '../../core/plan'
 import { S } from '../../core/state'
 import { listDays, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
@@ -76,7 +77,10 @@ const pick = (): TipId | AskId | null => {
 /** Called after every render: takes a line away that no longer fits, and looks for the next one once it is calm. */
 export function syncTips(): void {
   if (on) {
-    if (on.screen !== (S.screen || 'play') || (on.task && (!isPlay() || cur()?.id !== on.task))) closeTip()
+    // the time is up: the card says what to do now
+    const late = on.id === 'run' && !!cur() && elapsed() >= (goalMs(cur()!) ?? Infinity)
+    if (on.screen !== (S.screen || 'play') || (on.task && (!isPlay() || cur()?.id !== on.task || late)))
+      closeTip()
     return
   }
   if (had || !S.set.onboarded || S.preview || S.onboardingReplay || wait) return

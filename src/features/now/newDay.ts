@@ -1,8 +1,11 @@
 // Going on to the next day after midnight: a day lasts until you wake up or start a new one (core/dayroll.ts). One line
 // in Play says that it is still the day before, with one tap to begin the new one; in the morning it asks.
+import { goalMs } from './alerts'
 import { readJSON, removeKey, writeJSON } from '../../core/backend'
 import { DAY_CHOICE, maybeSlept, type DayChoice } from '../../core/dayroll'
-import { LIVE_DATE, rollInfo } from '../../core/plan'
+import { LIVE_DATE, cur, elapsed, rollInfo, tid, title } from '../../core/plan'
+import type { Item } from '../../core/types'
+import { tookAsPlanned } from './overrun'
 import { S } from '../../core/state'
 import { asLive, save } from '../../core/store'
 import { parseLocalDate, today } from '../../core/time'
@@ -10,7 +13,7 @@ import { esc } from '../../core/util'
 import { render } from '../render'
 import { curLang, tx } from '../settings/lang'
 import { awakeNow } from './beginDay'
-import { stopRest, stopTimer } from '../spine/actions'
+import { markDone, stopRest, stopTimer } from '../spine/actions'
 import { showUndoToast } from '../spine/rowfx'
 
 const NOTE = 'doneby.newday'
@@ -62,6 +65,23 @@ export function tellNewDay() {
   else showUndoToast(tx('This is {day} now.', { day: weekday(date) }), back, 'newDayUndo', 15000)
 }
 
+const goalOf = (c: Item) => goalMs(c) ?? 0
+/** The task whose clock ran on through the night, if one did: longer than three hours past its time. */
+function leftRunning() {
+  const c = S.timer?.run ? cur() : null
+  return c && S.timer!.id === tid(c) && elapsed() - goalOf(c) > 3 * 3_600_000 ? c : null
+}
+/** Forgotten, but done: finished when its time was up, not this morning. */
+function finishedThen(c: Item) {
+  asLive(() => {
+    const from = S.timer?.run ? Date.now() - elapsed() : c.startAt
+    markDone(c)
+    tookAsPlanned(c)
+    if (from) c.doneAt = from + goalOf(c)
+    save()
+  })
+}
+
 /** The line above the card in Play, while the app is still on the day before. */
 export function syncDayBar() {
   let el = document.getElementById('dayBar')
@@ -70,22 +90,31 @@ export function syncDayBar() {
   const asks = maybeSlept(rollInfo()),
     old = weekday(LIVE_DATE),
     fresh = weekday(today()),
-    html =
-      '<p>' +
-      esc(
-        asks
-          ? tx('Did you sleep? This is still {day}.', { day: old })
-          : tx('It’s past midnight. This is still {day}.', { day: old }),
-      ) +
-      '</p><div>' +
-      (asks
-        ? '<button type="button" data-d="stay">' + esc(tx('Still {day}', { day: old })) + '</button>'
-        : '') +
-      '<button type="button" class="' +
-      (asks ? 'p' : '') +
-      '" data-d="go">' +
-      esc(tx('Start {day}', { day: fresh })) +
-      '</button></div>'
+    left = asks ? leftRunning() : null,
+    html = left
+      ? // one question, and its answer starts the new day too
+        '<p>' +
+        esc(tx('Good morning. “{name}” was still running. Did you finish it?', { name: title(left) })) +
+        '</p><div><button type="button" data-d="no">' +
+        esc(tx('No')) +
+        '</button><button type="button" class="p" data-d="yes">' +
+        esc(tx('Yes, finished')) +
+        '</button></div>'
+      : '<p>' +
+        esc(
+          asks
+            ? tx('Good morning. This is still {day}.', { day: old })
+            : tx('It’s past midnight. This is still {day}.', { day: old }),
+        ) +
+        '</p><div>' +
+        (asks
+          ? '<button type="button" data-d="stay">' + esc(tx('Still {day}', { day: old })) + '</button>'
+          : '') +
+        '<button type="button" class="' +
+        (asks ? 'p' : '') +
+        '" data-d="go">' +
+        esc(tx('Start {day}', { day: fresh })) +
+        '</button></div>'
   if (el?.dataset.html === html) return
   if (!el) {
     el = document.createElement('div')
@@ -95,7 +124,13 @@ export function syncDayBar() {
   el.dataset.html = html
   el.classList.toggle('asks', asks)
   el.innerHTML = html
-  el.querySelector<HTMLElement>('[data-d=go]')!.onclick = () => startNewDay(asks)
+  el.querySelectorAll<HTMLElement>('[data-d=go], [data-d=no], [data-d=yes]').forEach(
+    b =>
+      (b.onclick = () => {
+        if (left && b.dataset.d === 'yes') finishedThen(left)
+        startNewDay(asks)
+      }),
+  )
   const stay = el.querySelector<HTMLElement>('[data-d=stay]')
   if (stay)
     stay.onclick = () => {

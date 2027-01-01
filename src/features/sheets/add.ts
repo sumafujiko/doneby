@@ -39,7 +39,7 @@ import { mountUsual } from '../usual'
 import { listDays, save, saveSet } from '../../core/store'
 import { atDate, hm } from '../../core/time'
 import { esc, q } from '../../core/util'
-import { parseQuick, spokenLength, stemOf } from '../../core/quick'
+import { parseQuick, spokenLength, spokenTime, stemOf } from '../../core/quick'
 import { moduleIdOf, moduleTemplate, userModule, userModules } from '../../core/modules'
 import { CORE_ID_SET, TYPE_META, coreModules } from '../taskMeta'
 import { pastePlan, readClip } from '../io/io'
@@ -342,7 +342,8 @@ export function typedTask(
    *  looks: names in it are not remembered yet. */
   o: { m?: number; w?: Size; loose?: boolean; look?: boolean } = {},
 ): { tpl: CardTpl; at?: string; known: boolean; saidLength: boolean } | null {
-  const p = parseQuick(o.loose ? spokenLength(text) : text, false)
+  const at = spokenTime(text, clockMin()),
+    p = parseQuick(o.loose ? spokenLength(at) : at, false)
   if (!p) return null
   // "Walk with Sam, coffee" is Walk
   const { name, ...said } = splitTyped(p.t)
@@ -379,9 +380,13 @@ export function typedTask(
   }
 }
 
+const clockMin = () => {
+  const d = new Date()
+  return d.getHours() * 60 + d.getMinutes()
+}
 /** How long what is being typed would get when nobody says: as `typedTask`, without adding or keeping anything. */
 function typedLength(text: string): CardTpl {
-  const p = parseQuick(text, false)
+  const p = parseQuick(spokenTime(text, clockMin()), false)
   if (p) p.t = splitTyped(p.t).name
   const { gen, mods, lib } = addChoices(),
     known = p && gen.concat(mods, lib).find(t => t.t.trim().toLowerCase() === p.t.toLowerCase())
