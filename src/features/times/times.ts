@@ -61,7 +61,7 @@ export function wakeUp(at = Date.now(), back?: () => void) {
     names = passed.map(p => title(p.item)).join(', ')
   showUndoToast(
     names
-      ? tx('Up at {t}. {names}: that time is over, so it comes when it is its turn.', { t: hm(at), names })
+      ? tx('Up at {t}. The time for {names} is over, so it comes in order now.', { t: hm(at), names })
       : ready
         ? tx('Up at {t}. Your day starts from now.', { t: hm(at) })
         : tx('Woke up at {t}: recorded', { t: hm(at) }),

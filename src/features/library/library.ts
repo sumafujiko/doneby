@@ -93,11 +93,7 @@ function body(): string {
   if (tab === 'track')
     return (
       '<p class="hint">' +
-      esc(
-        tx(
-          'Values beside your plan, such as your weight or a habit. The ones that are on wait behind Log in Play.',
-        ),
-      ) +
+      esc(tx('Things to keep track of, such as your weight. Turn one on and you find it under Log.')) +
       '</p><ul class="lbList">' +
       trackers()
         .map(t =>

@@ -958,11 +958,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Something came up': ['用事ができた', 'Etwas kam dazwischen'],
   'Restart clock': ['時計をやり直す', 'Uhr neu starten'],
   'Restart clock?': ['時計をやり直しますか？', 'Uhr neu starten?'],
-  'The timer stops and today goes back to not started. Your tasks and finished sets stay. Press play mode to start again.':
-    [
-      'タイマーを止めて、今日を開始前に戻します。タスクと完了したセットは残ります。「実行モード」でもう一度始められます。',
-      'Der Timer stoppt und heute gilt wieder als nicht gestartet. Aufgaben und erledigte Sätze bleiben. Mit Play-Modus startest du neu.',
-    ],
   'Pause and reset before the next activity': ['次の前にひと息つく', 'Durchatmen vor der nächsten Aufgabe'],
   Stretch: ['ストレッチ', 'Dehnen'],
   'Stand up, roll your shoulders, loosen up': [
@@ -1125,10 +1120,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'z. B. Morgenroutine, Lernsprint',
   ],
   'Group & save': ['グループにして保存', 'Gruppieren & speichern'],
-  'Add at least 2 activities to today to group tasks in a row on the spine.': [
-    'グループにするには、今日のタスクが2件以上必要です。',
-    'Zum Gruppieren brauchst du heute mindestens 2 Aufgaben.',
-  ],
   'Saved: {name}': ['保存しました：{name}', 'Gespeichert: {name}'],
   '{n} tasks ready to group.': ['{n}件をグループにできます。', '{n} Aufgaben bereit zum Gruppieren.'],
   'Grouped tasks must be next to each other.': [
@@ -1921,10 +1912,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Did other things too': ['ほかのこともした', 'Auch anderes gemacht'],
   'Counted as {t}': ['{t}として記録', 'Zählt als {t}'],
   'What else did you do?': ['ほかに何をしましたか？', 'Was hast du noch gemacht?'],
-  'During {name}. The longer time then doesn’t change how long it usually takes.': [
-    '{name}の間のこと。長くなった分は「いつもの長さ」に影響しません。',
-    'Während {name}. Die längere Zeit ändert dann nichts an der üblichen Dauer.',
-  ],
   'something else': ['ほかのこと', 'etwas anderes'],
   'Done. {name} now usually {n}m': [
     '完了。{name}はいつも約{n}分',
@@ -2349,10 +2336,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'When does your first activity start?': [
     '最初のタスクは何時に始めますか？',
     'Wann startet deine erste Aufgabe?',
-  ],
-  'Asked once for this day. The rest follow on from each activity’s length and breaks.': [
-    'この日は一度だけ聞きます。残りは長さと休憩に合わせて続きます。',
-    'Wird für diesen Tag nur einmal gefragt. Der Rest ergibt sich aus Dauer und Pausen.',
   ],
   'First activity start (24h)': ['最初のタスクの開始（24時間表記）', 'Start der ersten Aufgabe (24 Std.)'],
   'Set start': ['開始を決める', 'Start festlegen'],
@@ -2922,10 +2905,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '{t}に起床。1日は今から始まります。',
     'Wach seit {t}. Dein Tag beginnt jetzt.',
   ],
-  'Up at {t}. {names}: that time is over, so it comes when it is its turn.': [
-    '{t}に起床。{names}：時刻を過ぎたので、順番が来たら始めます。',
-    'Wach seit {t}. {names}: Die Zeit ist vorbei, also kommt es, wenn es an der Reihe ist.',
-  ],
   // History one-day view
   Timeline: ['タイムライン', 'Zeitleiste'],
   Untimed: ['時刻なし', 'Ohne Zeit'],
@@ -3295,10 +3274,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Put next, it starts {t}': ['次に入れると{t}開始', 'Als Nächstes beginnt es {t}'],
   'still done by {t}': ['完了予定は{t}のまま', 'weiterhin fertig bis {t}'],
   'done by {a} → {b}': ['完了予定 {a} → {b}', 'fertig bis {a} → {b}'],
-  '{name} is fixed at {t} and stays there, but what comes before it runs until {u}.': [
-    '{name}は{t}の固定予定でそのままですが、その前の予定が{u}まで続きます。',
-    '{name} ist fest um {t} und bleibt dort, aber was davor kommt, dauert bis {u}.',
-  ],
   '{name} is saved for next time.': [
     '{name}を次回のために保存しました。',
     '{name} ist fürs nächste Mal gesichert.',

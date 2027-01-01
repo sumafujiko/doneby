@@ -183,7 +183,7 @@ const clashHTML = (f: Foresight) =>
   f.clash
     ? '<p class="adWarn">' +
       esc(
-        tx('{name} is fixed at {t} and stays there, but what comes before it runs until {u}.', {
+        tx('{name} stays at {t}, but what comes before it takes until {u}.', {
           name: title(f.clash.it),
           t: hm(f.clash.at),
           u: hm(f.clash.until),

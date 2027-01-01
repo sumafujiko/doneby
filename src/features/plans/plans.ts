@@ -456,9 +456,7 @@ function groupsTabHTML(
         '<div class="opts"><button class="p" id="grSave">' +
         tx('Group & save') +
         '</button></div>'
-      : '<p class="hint">' +
-        tx('Add at least 2 activities to today to group tasks in a row on the spine.') +
-        '</p>') +
+      : '<p class="hint">' + tx('Put at least 2 tasks on today first. Then you can group them.') + '</p>') +
     '</div>'
   )
 }

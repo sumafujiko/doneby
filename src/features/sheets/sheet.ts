@@ -1019,9 +1019,7 @@ export function openRestartClock() {
     tx('Restart clock?') +
     '</h2>' +
     '<p>' +
-    tx(
-      'The timer stops and today goes back to not started. Your tasks and finished sets stay. Press play mode to start again.',
-    ) +
+    tx('The timer stops and the day starts over. Your tasks and finished sets stay.') +
     '</p>' +
     '<div class="acts"><button type="button" class="p" id="rcOk">' +
     tx('Restart clock') +

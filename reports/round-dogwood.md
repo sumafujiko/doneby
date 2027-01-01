@@ -1,5 +1,38 @@
 # Round 0.5 "Dogwood"
 
+Good morning. Version 0.5.0 is live, and all tests pass.
+
+## What changed, in five lines
+
+1. **Done works after an AI change.** When you pasted a change while a task was running, *Done* said "Done" and gave XP, but
+   the task stayed open. This was the worst bug of the night. Fixed in Focus, the list and the tree.
+2. **Save in Edit is always there.** The *What next?* question used to lie on top of it.
+3. **Done by is one steady time**, with a "~" when it isn't certain. It no longer switches between two times.
+4. **Nothing is called "now" hours too early.** Focus says *Free until 18:00*. The dentist no longer gets breaks.
+5. **Calmer to look at, and a way out at night:** the same title and ✕ on every sheet, calm green for finished, and *Past
+   bedtime. What can go?* under the timer.
+
+## Questions for you
+
+1. **Should a long task cut itself into 25-minute rounds?** *Write the report, 2 h* starts as "1/5, 25:00". I left it. My
+   suggestion: keep it for learning and reading, and make it a choice for everything else.
+2. **What should happen to tasks you didn't do?** I found no way to move a task to tomorrow. My suggestion: one question the
+   next morning, "Bring these along?". It is a new feature, so I didn't build it.
+3. **One change in Edit now saves without the review** (two or more still show it). Is that all right? My suggestion: keep it,
+   because Undo is there for 15 seconds.
+4. **Should a half-typed task survive Back?** It is thrown away now. My suggestion: leave it.
+5. **Is the phone on its side important to you?** Focus shows only the done-by time there. My suggestion: leave it.
+
+## Five things to try on your phone
+
+1. Start a task, change your plan with your AI, paste it, then press **Done**. The task must really be gone.
+2. Shorten a task in Edit right after another one has ended. **Save** must be there.
+3. Plan something for this evening, finish everything before it, and look at Focus: *Free until …*.
+4. Open doneby after your bedtime with tasks left, and tap **Past bedtime. What can go?**
+5. Tap the name of the next task under the timer: *+10 min*, *Later*, *Skip today*.
+
+---
+
 Overnight review and repair. Walked with real touch events in a clean headless Chrome at 390x844 and 360x640, then at
 1440x900. All days and names are invented. No real phone was used.
 
@@ -63,8 +96,8 @@ while a screen opens.
 - [x] B2. PC, History: the lower half is empty while the picked day sits in a small box and hides tasks behind "+4".
 - [x] B3. Sheets have five kinds of header: *// add to today* with a boxed ✕, centred titles with no ✕ at all, a bare ×, a
       title with buttons beside it, and bold text at the left.
-- [x] B4. Opening Edit answers after about 200ms the first time. *Alone it is 110 to 140ms the first time and 60 to 100ms
-      after that, and the tab itself reacts to the finger at once. Left.*
+- [ ] B4. Opening Edit answers after about 200ms the first time. *Measured again at the end: about 180ms the first time and
+      105 to 135ms after that, so still over the 100ms we want. The tab itself reacts to the finger at once. Not done.*
 - [x] B5. Focus > ⋯: *Deep focus · On* is red on white, the only one of its kind, and hard to read.
 - [x] B6. PC: the first tip about the keys is cut off at the left edge of the window.
 
@@ -120,25 +153,73 @@ with a break." **Would have given up:** looking for Save.
 
 ### A: broken or misleading
 
-- [ ] A1. Edit: while a task has ended or waits to start, the *What next?* bar lies on top of the bar with *Review and save*.
+- [x] A1. Edit: while a task has ended or waits to start, the *What next?* bar lies on top of the bar with *Review and save*.
       The line above says "Nothing changes until you save", and there is no Save.
-- [ ] A2. A task with a fixed time hours away is called NOW in the list and the tree, and Focus asks to start it without
+- [x] A2. A task with a fixed time hours away is called NOW in the list and the tree, and Focus asks to start it without
       saying when it is.
-- [ ] A3. An appointment (dentist at 15:00, 45 min) is cut into focus rounds of 25 minutes with a break.
+- [x] A3. An appointment (dentist at 15:00, 45 min) is cut into focus rounds of 25 minutes with a break.
+
+- [x] A4. *Found while walking the days again.* After an AI change is pasted while a task runs, *Done* ticks an old copy: it
+      says "Done" and gives XP, and the task stays open. The same could happen in the list and the tree, and after a change
+      from another device.
 
 ### B: annoying
 
-- [ ] B1. Late at night with tasks left, Focus only moves done by into tomorrow. *I'm behind* exists, but behind ⋯.
-- [ ] B2. Changing a task later today takes six taps (see above).
-- [ ] B3. Focus > ⋯ has eighteen buttons, four of them about another task.
-- [ ] B4. Tell an AI: after *Copied* there is no *Paste my plan* until one of the three AI links was tapped. Who opens their
+- [x] B1. Late at night with tasks left, Focus only moves done by into tomorrow. *I'm behind* exists, but behind ⋯.
+- [x] B2. Changing a task later today takes six taps (see above).
+- [x] B3. Focus > ⋯ has eighteen buttons, four of them about another task.
+- [x] B4. Tell an AI: after *Copied* there is no *Paste my plan* until one of the three AI links was tapped. Who opens their
       AI from the home screen finds no way on.
-- [ ] B5. The end of the day: "sidetracked 1h 07m" sounds like blame, and "plan 08:41" is the plan from before the other tasks
+- [x] B5. The end of the day: "sidetracked 1h 07m" sounds like blame, and "plan 08:41" is the plan from before the other tasks
       were added.
-- [ ] B6. The empty morning offers *Add it myself* and *+ Add* on one screen.
+- [x] B6. The empty morning offers *Add it myself* and *+ Add* on one screen.
 
 ### C: polish
 
-- [ ] C1. The first guide's "done by 08:25" stands still while the clock goes on.
-- [ ] C2. Sheets that now have a ✕ still end with a *Close* button.
-- [ ] C3. Sentences that are hard to read: "Log one and its chart stands here", "just this one: ends 14:42 if you start now".
+- [x] C1. The first guide's "done by 08:25" stands still while the clock goes on. *Not a bug: it moves every 5 seconds. My
+      test clock jumped faster than that.*
+- [x] C2. Sheets that now have a ✕ still end with a *Close* button.
+- [x] C3. Sentences that are hard to read: "Log one and its chart stands here", "just this one: ends 14:42 if you start now".
+
+### The same three days again
+
+**Someone who has never planned a day: 4 stars.** "Four taps to the first task, still lovely. Now it says *Free until 18:00*
+and leaves me alone. At six it asked. I still don't know what the level and the trophies are for." **Nearly gave up:** the
+next morning, when yesterday was simply gone and I had to think of everything again.
+
+**Someone busy, five seconds at a time: 4 stars.** "I moved the kitchen to later with two taps. At night it offered to drop
+three things, and I agreed with one look. But it still wants my reading at midnight, and that question stays there."
+**Nearly gave up:** not this time.
+
+**Plans with AI, changes it twice, reads with the timer: 4 stars.** "Save is where I look for it, the dentist is one visit, and
+Done is done. Changing the length of a task is still five taps." **Nearly gave up:** when Done didn't work after my AI change.
+That one is fixed.
+
+### Taps, after
+
+| What                                          | Before | After |
+| --------------------------------------------- | ------ | ----- |
+| More time, later or skip for the next task    | 2      | 2     |
+| The same for any other task today             | 6      | 3     |
+| Set any other length for a task later today   | 6      | 5     |
+
+The other nine actions stay at one to three taps.
+
+## Before and after
+
+| Before                                                | After                                               |
+| ----------------------------------------------------- | --------------------------------------------------- |
+| ![](round-dogwood/newcomer-before.jpg)                | ![](round-dogwood/newcomer-after.jpg)               |
+| ![](round-dogwood/planner-before.jpg)                 | ![](round-dogwood/planner-after.jpg)                |
+| ![](round-dogwood/done-by-before.jpg)                 | ![](round-dogwood/done-by-after.jpg)                |
+| ![](round-dogwood/sheets-before.jpg)                  | ![](round-dogwood/sheets-after.jpg)                 |
+| ![](round-dogwood/pc-history-before.jpg)              | ![](round-dogwood/pc-history-after.jpg)             |
+|                                                       | ![](round-dogwood/busy-after.jpg)                   |
+
+## Not done
+
+- Opening Edit is still slower than 100ms (View 2, B4).
+- An exact new length for a later task takes five taps.
+- The half-typed task on Back, and the phone on its side (questions 4 and 5).
+- The change to summer time was only tried by opening the app that day, not by living through it.
+- Nothing was tried on a real phone, and sync between two real devices wasn't tried either.

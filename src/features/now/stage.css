@@ -462,7 +462,7 @@
   /* next: a tap opens it. A long name wraps, and never makes the page wider than the screen */
   .dirNext {
     display: block;
-    max-width: 100%;
+    width: 100%;
     min-height: 44px;
     margin: 14px auto 4px;
     border: 0;
@@ -474,7 +474,7 @@
   .tooMuch {
     display: block;
     min-height: 44px;
-    margin: 14px auto 0;
+    margin: 14px auto 12px;
     padding: 0 16px;
     border: 1px solid var(--acc);
     background: none;

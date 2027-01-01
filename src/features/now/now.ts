@@ -34,6 +34,7 @@ import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '.
 import { countsUp, isOptional } from '../../core/kind'
 import { gapsOf } from '../../core/events'
 import { daySessions } from '../../core/learn'
+import { freshness } from '../../core/fresh'
 import { S } from '../../core/state'
 import { quickTagsFor, tagKey, tagOf } from '../../core/tags'
 import { putTag } from '../../core/useTags'
@@ -1150,7 +1151,7 @@ export function renderNow() {
     onToday = isViewingToday()
   if (onToday && S.rest && (!c || S.rest.itemId !== c.id || !d.startedAt)) stopRest()
   const resting = !!(onToday && isPlay() && S.rest && c && S.rest.itemId === c.id)
-  const key = nowRenderKey(d, c, resting)
+  const key = nowRenderKey(d, c, resting) + '|' + freshness()
   syncEndBar()
   syncTips()
   if (el.dataset.key === key && !key.startsWith('pre|')) return paintNext()

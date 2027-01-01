@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**208 texts, 0 labels, 4 patch notes.**
+**214 texts, 0 labels, 5 patch notes.**
 
 ## built-in names
 
@@ -183,7 +183,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/library/library.ts
 
-- `Values beside your plan, such as your weight or a habit. The ones that are on wait behind Log in Play.`
+- `Things to keep track of, such as your weight. Turn one on and you find it under Log.`
 - `counts when you mention it, or from Log`
 - `Counts when I mention it`
 - `Your own`
@@ -224,6 +224,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Start early`
 - `starts at {t}`
 
+## src/features/now/overrun.ts
+
+- `This was during {name}, so it doesn’t count as its usual length.`
+
 ## src/features/now/undoDone.ts
 
 - `Set {n} done: {name}`
@@ -238,11 +242,16 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `No, thanks`
 
+## src/features/plans/plans.ts
+
+- `Put at least 2 tasks on today first. Then you can group them.`
+
 ## src/features/plusnow/plusNow.ts
 
 - `Add to today`
 - `That’s my day`
 - `{name} is on today at {t}`
+- `{name} stays at {t}, but what comes before it takes until {u}.`
 
 ## src/features/settings/help.ts
 
@@ -277,6 +286,11 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/sheets/sheet.ts
 
 - `the next one opens at level {n}`
+- `The timer stops and the day starts over. Your tasks and finished sets stay.`
+
+## src/features/sheets/starter.ts
+
+- `You say this once a day. All other times follow from it.`
 
 ## src/features/spine/mode.ts
 
@@ -303,7 +317,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `must-dos +{n} min`
 - `other…`
 - `How is {day}?`
-- `A state only says what the time was like. Nothing to tick, and your plan stays as it is.`
+- `Just a note on how the time was. Your plan stays as it is.`
 - `or in your own words`
 - `When`
 - `from a time`
@@ -331,6 +345,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/sync/sync.ts
 
 - `You are offline. doneby works as usual.`
+
+## src/features/times/times.ts
+
+- `Up at {t}. The time for {names} is over, so it comes in order now.`
 
 ## src/features/trackers/charts.ts
 
@@ -363,3 +381,4 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - 2026-12-31-claude-2.md (ja, de)
 - 2026-12-31-mobile-feel.md (ja, de)
 - 2027-01-01-cedar.md (ja, de)
+- 2027-01-01-dogwood.md (ja, de)

@@ -7,6 +7,7 @@ import type { Day, Item } from '../src/core/types'
 
 const load = <T>(p: string) => import(p) as Promise<T>
 const P = await load<typeof import('../src/core/plan')>('../src/core/plan.ts')
+const F = await load<typeof import('../src/core/fresh')>('../src/core/fresh.ts')
 const { S } = await load<typeof import('../src/core/state')>('../src/core/state.ts')
 
 const D = P.LIVE_DATE,
@@ -47,6 +48,20 @@ test('an appointment is one countdown; what one concentrates on keeps its rounds
   ) as Item[]
   assert.equal(P.rounds(dentist).n, 1)
   assert.ok(P.rounds(report).n > 1)
+})
+
+test('a plan that was replaced is drawn again, so no button ticks a task that is gone', () => {
+  const [a] = show({ t: 'Shower', m: 10 })
+  F.replaced([a])
+  const was = F.freshness()
+  assert.equal(F.replaced([a]), false)
+  a.status = 'done'
+  assert.equal(F.replaced([a]), false, 'the same task, only changed')
+  assert.equal(F.freshness(), was)
+  assert.equal(F.replaced([{ ...a }]), true, 'looks the same, is another one')
+  assert.notEqual(F.freshness(), was)
+  for (const f of ['now/now.ts', 'list/list.ts'])
+    assert.match(readFileSync('src/features/' + f, 'utf8'), /freshness\(\)/, f)
 })
 
 test('in Edit the bar with Save is never hidden by the question about the next task', () => {

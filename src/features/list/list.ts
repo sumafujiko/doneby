@@ -1,6 +1,7 @@
 // The List screen: the plan as large rows. Each row has one main action (tick it off); a tap on the rest opens
 // everything else in a bottom sheet (editor.ts), and holding a row moves it.
 import { feel } from '../../fx/feel'
+import { freshness } from '../../core/fresh'
 import { wokeGuess } from '../../core/honest'
 import { bindOpen, openHTML } from '../appOpen'
 import { bindInside, insideHTML } from '../spine/insideRows'
@@ -427,8 +428,9 @@ export function renderPlist() {
   plf.hidden = !ft
   plf.style.display = ft ? '' : 'none'
   $('plo').classList.toggle('allDone', quiet)
-  if (h + ft === plHTML) return syncListEditor()
-  plHTML = h + ft
+  const sig = h + ft + freshness()
+  if (sig === plHTML) return syncListEditor()
+  plHTML = sig
   const focus = document.activeElement?.closest<HTMLElement>('#plo li[data-id]')?.dataset.id,
     focusFold = document.activeElement?.id === 'plDoneFold',
     cls = document.activeElement?.classList[0]

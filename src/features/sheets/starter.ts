@@ -26,7 +26,7 @@ export function askFirstStart() {
     tx('When does your first activity start?') +
     '</h4>' +
     '<p class="hint">' +
-    tx('Asked once for this day. The rest follow on from each activity’s length and breaks.') +
+    tx('You say this once a day. All other times follow from it.') +
     '</p></div>' +
     '<label class="stAt first big">' +
     tx('starts') +

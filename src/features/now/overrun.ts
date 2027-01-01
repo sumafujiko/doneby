@@ -168,7 +168,7 @@ export function openExtras(it: Item) {
       '<h4>' +
       tx('What else did you do?') +
       '</h4><p class="hint">' +
-      tx('During {name}. The longer time then doesn’t change how long it usually takes.', {
+      tx('This was during {name}, so it doesn’t count as its usual length.', {
         name: esc(title(it)),
       }) +
       '</p><div class="chips" id="exS">' +

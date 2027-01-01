@@ -201,7 +201,7 @@ export function openState(was?: DayState, name = was?.name || '') {
     '<form class="stBox" id="stF" novalidate><h4>' +
     esc(tx('How is {day}?', { day: tx(dayWord()) })) +
     '</h4><p class="hint">' +
-    esc(tx('A state only says what the time was like. Nothing to tick, and your plan stays as it is.')) +
+    esc(tx('Just a note on how the time was. Your plan stays as it is.')) +
     '</p><div class="stPick" id="stP">' +
     STATES.map(
       s =>

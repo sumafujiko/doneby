@@ -1,5 +1,6 @@
 // Redraw everything after a change, and start the timer for the current card.
 import { D, clockFor, cur, editing, isViewingPast, isViewingToday, keepChrono, tid } from '../core/plan'
+import { replaced } from '../core/fresh'
 import { S, isListTab } from '../core/state'
 import { asLive, save, syncEdit, writeTimer } from '../core/store'
 import { $ } from '../core/util'
@@ -73,6 +74,7 @@ export function render() {
   }
 }
 function drawAll() {
+  if (replaced(D().items)) S.rowCache.clear()
   renderMode()
   renderHead()
   renderNow()
