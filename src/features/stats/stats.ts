@@ -292,6 +292,8 @@ function bindRangeChips() {
 // OVERVIEW: inviting big cards — tap any card for its single detail view
 // =========================================================================
 
+/** What the overview was last drawn from, and its page: another view puts another one there. */
+let built: { html: string; page: Element | null } | null = null
 function drawOverview(ctx: StatsCtx) {
   const shown = visibleCards()
   const cards: string[] = []
@@ -317,7 +319,7 @@ function drawOverview(ctx: StatsCtx) {
   }
   const hasExtras = ctx.used.length || ctx.hasAnyCoffee || ctx.allEvs.length || ctx.numTotals.length
 
-  el!.innerHTML =
+  const html =
     '<div class="stw"><header class="sth"><h2><span class="acc">//</span> ' +
     esc(t('statsTitle')) +
     '</h2>' +
@@ -360,6 +362,12 @@ function drawOverview(ctx: StatsCtx) {
     statesSection(ctx.allEvs, [...ctx.map.values()], trackerDates(ctx.dates, ctx.allEvs)) +
     (hasExtras ? quietExtrasSection(ctx) : '') +
     '</div></div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
+
+  // opened again and nothing is different: what stands there stays, and only its buttons get the newest days
+  if (built?.html !== html || built.page !== el!.firstElementChild) {
+    el!.innerHTML = html
+    built = { html, page: el!.firstElementChild }
+  }
 
   bindRangeChips()
   bindLookup(el!, draw)

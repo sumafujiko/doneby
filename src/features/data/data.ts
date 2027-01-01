@@ -156,7 +156,7 @@ function exportCard() {
   const n = amount(),
     any = n.tasks + n.cups + n.logged + n.states > 0
   return (
-    '<section class="scard" id="mdSave" tabindex="-1"><h3>' +
+    '<section class="scard wide" id="mdSave" tabindex="-1"><h3>' +
     esc(tx('save a copy')) +
     '</h3>' +
     pickTiles<What>(

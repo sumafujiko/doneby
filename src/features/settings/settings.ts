@@ -147,6 +147,8 @@ const grp = (name: string, more: string, body: string, wide = false) =>
   (name ? lab(name, more) : '') +
   body +
   '</section>'
+/** Side by side where there is room. */
+const pair = (...tiles: string[]) => '<div class="setStack fg">' + tiles.join('') + '</div>'
 const stack = (...tiles: string[]) => '<div class="setStack">' + tiles.join('') + '</div>'
 
 function accountHTML() {
@@ -380,15 +382,16 @@ function plansHTML(d: Day) {
 
 function dataSectionHTML() {
   return (
+    // what it shows changes its height with every choice, so nothing stands beside it
     '<div id="setDataHost" class="colsIn"></div>' +
     grp(
       tx('copy today'),
       '',
-      stack(
+      pair(
         tileInfo('mAI', 'robot', tx('Copy today for an AI'), tx('to talk about how it went')),
         tileInfo('mMd', 'text', tx('Copy today as text'), tx('to paste into a note or a message')),
       ),
-    ).replace('class="setGrp"', 'class="setGrp setDataCopy"') +
+    ).replace('class="setGrp"', 'class="setGrp setDataCopy wide"') +
     grp(
       tx('help'),
       '',
@@ -401,7 +404,7 @@ function dataSectionHTML() {
           tile('mStarter', 'sample', tx('Load the example day'), tx('replaces today')),
         ) +
         '</details>',
-    ).replace('class="setGrp"', 'class="setGrp setDataHelp"')
+    ).replace('class="setGrp"', 'class="setGrp setDataHelp wide"')
   )
 }
 
