@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**180 texts, 0 labels, 3 patch notes.**
+**194 texts, 0 labels, 3 patch notes.**
 
 ## built-in names
 
@@ -107,6 +107,21 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/head/planMenu.ts
 
 - `Note how the day is`
+
+## src/features/home/home.ts
+
+- `doneby is on your home screen now.`
+- `Tap Share`
+- `At the bottom or the top of the screen. Maybe behind •••`
+- `Tap Add to Home Screen`
+- `You may have to scroll down a little`
+- `Tap Add`
+- `Then open doneby from your home screen`
+- `Open the browser’s menu`
+- `Three dots, at the top or the bottom`
+- `Tap Add to Home screen`
+- `Some browsers call it Install`
+- `doneby on your home screen`
 
 ## src/features/inventory/inventory.ts
 
@@ -220,6 +235,8 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `activities and bundles: use, make, share`
 - `This language didn’t load. Check your connection.`
 - `Tips will show again, one at a time.`
+- `Put doneby on your home screen`
+- `it opens like an app`
 
 ## src/features/settings/whatsNew.ts
 

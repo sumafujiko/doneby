@@ -318,40 +318,6 @@ export function openPopover(anchor: HTMLElement | null, opts: PopoverOpts): HTML
     if (back?.isConnected) back.focus({ preventScroll: true })
   }
 
-  // Mobile bottom-sheet swipe down on the grab bar / header closes smoothly
-  const head = el.querySelector<HTMLElement>('.tpop-head')!
-  const grab = el.querySelector<HTMLElement>('.tpop-grab')!
-  let sy = 0
-  let dy = 0
-  let swiping = false
-  const onTouchStart = (e: TouchEvent) => {
-    if (!active?.mobile || e.touches.length !== 1) return
-    if ((e.target as Element | null)?.closest('button')) return
-    sy = e.touches[0].clientY
-    dy = 0
-    swiping = true
-  }
-  const onTouchMove = (e: TouchEvent) => {
-    if (!swiping) return
-    dy = Math.max(0, e.touches[0].clientY - sy)
-    if (dy > 4) {
-      e.preventDefault()
-      el.style.transform = 'translateY(' + Math.round(dy) + 'px)'
-    }
-  }
-  const onTouchEnd = () => {
-    if (!swiping) return
-    swiping = false
-    el.style.transform = ''
-    if (dy > 72) closePopover(true)
-  }
-  for (const h of [grab, head]) {
-    h.addEventListener('touchstart', onTouchStart, { passive: true })
-    h.addEventListener('touchmove', onTouchMove, { passive: false })
-    h.addEventListener('touchend', onTouchEnd)
-    h.addEventListener('touchcancel', onTouchEnd)
-  }
-
   document.body.appendChild(scrim)
   document.body.appendChild(el)
 

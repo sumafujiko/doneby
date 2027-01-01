@@ -68,6 +68,15 @@ This is the source of truth for how doneby should behave and look. It was writte
 
 Nothing that moves ever takes a tap away. *Vibrate* in Settings, Look, switches it off (`Settings.buzz`); it is only shown where the device can vibrate. A screen that is still empty says in one line what will be here and has one button (`soonHTML`).
 
+**Like an app on a phone.**
+- *Home screen* (`core/home.ts`, `features/home/`): asked once, on a phone, after the first finished day, and always in Settings while doneby is not installed. Chrome's own prompt where there is one; on an iPhone three pictures of what to tap. Shown is asked: it never comes again (`Settings.asked.home`).
+- *Start*: dark before anything has loaded (`index.html`, the manifest), and nothing is shown until the first picture is complete.
+- *Header*: one line of 48px on every tab. In Focus the done-by time stands only once, large.
+- *Sheets* follow the finger down from anywhere on them, once what scrolls in them is at its top (`sheets/pull.ts`). 90px or a quick flick closes, less springs back.
+- *Tabs* keep the place where they were left. A tap on the tab you are on goes to its top.
+- *Back* closes what lies over the page, then goes up a level, then to Play. Only from Play with nothing open does it leave.
+- Nothing is selected by a long finger except text somebody wrote, pulling down at the top loads nothing again, and a tapped field doesn't zoom.
+
 **Praise is only said when it is true** (`now/playStates.ts` `planHolds`). The end of a day is compared with its plan only if the plan was 20 minutes or longer, nothing was skipped, nothing was added on top, and at least half of it was really worked. *On plan* means within 5 minutes, and within a tenth of a short plan. Stats says *Right on plan* only if more than half of the days were.
 
 **Focus rounds** are for what one concentrates on. Lunch or a walk with a set length is one countdown, and up to 5 minutes more than a round don't make a second one.

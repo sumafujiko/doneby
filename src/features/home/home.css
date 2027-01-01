@@ -1,0 +1,48 @@
+/* What to tap, as pictures (home.ts): each sign as the phone draws it. */
+@layer look {
+  .homeUp ol {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .homeUp li {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    min-height: 72px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    text-align: left;
+  }
+  .homeUp li > span:last-child {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px 10px 0;
+  }
+  .homeUp li b {
+    font-size: 17px;
+    line-height: 1.3;
+  }
+  .homeUp small {
+    color: var(--mut);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .homeArt {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .homeArt svg {
+    width: 32px;
+    height: 32px;
+  }
+  .homeUp .opts {
+    margin-top: 16px;
+  }
+}

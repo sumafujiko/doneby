@@ -76,7 +76,10 @@ import { leafRarity, setPrio } from '../themes/rarity'
 
 export const sheet = $('sheet'),
   box = $('box')
-export function closeSheet() {
+export const closeSheet = () => shut(false)
+/** It was pulled off the screen already: nothing moves any more. */
+export const dropSheet = () => shut(true)
+function shut(now: boolean) {
   if (sheet.hidden || sheet.classList.contains('out')) return
   const fin = () => {
     sheet.hidden = true
@@ -90,7 +93,7 @@ export function closeSheet() {
       render()
     }
   }
-  if (S.RM) return fin()
+  if (now || S.RM) return fin()
   sheet.classList.add('out')
   setTimeout(fin, 200)
 }

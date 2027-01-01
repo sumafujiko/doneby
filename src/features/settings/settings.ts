@@ -2,6 +2,7 @@
 // Desktop: vertical section rail on the left, content on the right.
 // Phone: vertical list of sections that swishes horizontally into each section.
 // My data lives directly inside the "My data" section (no full-screen overlay underneath).
+import { addHome, wayHome } from '../home/home'
 import { canBuzz, feel, working } from '../../fx/feel'
 import { bedTimeFor, wakeTimeFor } from '../../core/usual'
 import { mountUsualDay } from '../times/times'
@@ -730,8 +731,13 @@ function draw() {
       esc(tx('Settings')) +
       '">' +
       SECTIONS.map(([id, label]) => secTile(id, label, '')).join('') +
+      (wayHome()
+        ? tileInfo('setHome', 'send', tx('Put doneby on your home screen'), tx('it opens like an app'))
+        : '') +
       '</nav></div>'
 
+    const up = el.querySelector<HTMLElement>('#setHome')
+    if (up) up.onclick = addHome
     el.querySelectorAll<HTMLButtonElement>('[data-sec]').forEach(btn => {
       btn.onclick = () => {
         if (!box.classList.contains('obBox')) closeSheet()

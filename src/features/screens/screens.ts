@@ -107,7 +107,12 @@ const viewLabel = (v: ViewStop) => {
   return v.sub === 'list' ? base + ' · ' + tx('List') : base
 }
 /** How far the list was scrolled, to come back to the same place. */
-let listY = 0
+/** where each page was left: it is there again when you come back to it */
+const places = new Map<string, number>()
+const page = () =>
+  (S.screen || 'play') + '/' + (S.screen === 'edit' ? S.editTab : S.screen === 'play' ? S.playTab : '')
+const leave = () => void places.set(page(), scrollY)
+const comeBack = () => scrollTo(0, places.get(page()) ?? 0)
 
 function paintSubTabs(scr: Screen) {
   const bar = document.getElementById('subBar')
@@ -154,14 +159,14 @@ const dismissSheet = () => {
 export function setEditTab(tab: EditTab) {
   if (S.screen === 'edit' && S.editTab === tab) return
   const dir: -1 | 1 = S.screen === 'edit' ? (tab === 'list' ? 1 : -1) : -1
-  if (isListTab()) listY = scrollY
+  leave()
   closePopover(false)
   dismissSheet()
   S.screen = 'edit'
   S.editTab = tab
   S.rowCache.clear()
   render()
-  if (tab === 'list') scrollTo(0, listY)
+  comeBack()
   slideIn(tab === 'list' ? $('plist') : document.querySelector<HTMLElement>('.planSec'), dir)
   syncBack()
 }
@@ -170,7 +175,7 @@ export function setEditTab(tab: EditTab) {
 export function setPlayTab(tab: PlayTab) {
   if (S.screen === 'play' && S.playTab === tab) return
   const prevIdx = viewAt()
-  if (isListTab()) listY = scrollY
+  leave()
   closePopover(false)
   dismissSheet()
   if (S.drafting) exitDraft()
@@ -180,7 +185,7 @@ export function setPlayTab(tab: PlayTab) {
   const dir: -1 | 1 = viewAt() >= prevIdx ? 1 : -1
   S.rowCache.clear()
   render()
-  scrollTo(0, tab === 'list' ? listY : 0)
+  comeBack()
   slideIn(tab === 'list' ? $('plist') : $('now'), dir)
   syncBack()
 }
@@ -226,7 +231,7 @@ const ink = (n: number) => $('scrTabs').style.setProperty('--tab', String(n))
 
 function swap(to: Screen) {
   const prevIdx = at()
-  if (isListTab()) listY = scrollY
+  leave()
   closePopover(false)
   dismissSheet()
   S.screen = to
@@ -238,8 +243,7 @@ function swap(to: Screen) {
     if (!isViewingToday()) goToToday()
   }
   render()
-  if (to === 'play' || to === 'stats' || to === 'inventory' || to === 'settings') scrollTo(0, 0)
-  if (isListTab()) scrollTo(0, listY)
+  comeBack()
   const target =
     to === 'inventory'
       ? document.getElementById('inventory')

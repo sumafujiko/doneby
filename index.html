@@ -2,8 +2,30 @@
 <html lang="en" class="boot">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>doneby</title>
+    <!-- the start is dark before anything has loaded: no white frame -->
+    <style>
+      html.boot {
+        background: #000;
+      }
+      html.boot.sun {
+        background: #efefef;
+      }
+    </style>
+    <script>
+      try {
+        var scheme = JSON.parse(localStorage.getItem('dp-settings') || '{}').scheme
+        if (scheme === 'light' || (scheme !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches))
+          document.documentElement.classList.add('sun')
+      } catch (e) {}
+      // an iPhone zooms in when a field is tapped; this stops only that, two fingers still zoom
+      if (
+        /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+      )
+        document.querySelector('meta[name=viewport]').content += ',maximum-scale=1'
+    </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -12,12 +34,13 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="doneby" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta
       name="claude:search"
       content="doneby: a day planner built around one number, the time you will be done if you do everything you planned. A one-card-at-a-time daily routine app in a monochrome, dot-matrix style with a red accent. Tick off and drag cards, change lengths and the breaks between them, and see when the day will be finished. Japanese reading is split into Pomodoro reps, there is a ring timer and a coffee log for home or café cups, plus voice notes tidied automatically."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"

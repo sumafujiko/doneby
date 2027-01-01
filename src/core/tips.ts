@@ -41,8 +41,9 @@ export function tipFor(now: TipNow, seen: Record<string, number> | undefined): T
 }
 
 /** What is asked once in the same place, of everybody: a yes or a no, and never again. */
-export type AskId = 'think'
+export type AskId = 'home' | 'think'
 export const ASKS: Record<AskId, { text: string; yes: string }> = {
+  home: { text: 'Put doneby on your home screen? It opens like an app.', yes: 'Show me' },
   think: { text: 'You have used doneby for a few days. What do you think?', yes: 'Tell us' },
 }
 /** After this many days on which something was finished. */
@@ -50,10 +51,16 @@ const THINK_AFTER = 3
 
 /** `asked`: what was asked already (Settings.asked). Not in the middle of a task. */
 export function askFor(
-  now: Pick<TipNow, 'screen' | 'running' | 'daysBefore'>,
+  now: Pick<TipNow, 'screen' | 'running' | 'daysBefore'> & {
+    /** everything planned for today is done */
+    dayDone?: boolean
+    /** a phone where doneby is not on the home screen yet, and can be */
+    canHome?: boolean
+  },
   asked: Record<string, number> = {},
 ): AskId | null {
   if (now.screen !== 'play' || now.running) return null
+  if (now.canHome && (now.dayDone || now.daysBefore >= 1) && !asked.home) return 'home'
   if (now.daysBefore >= THINK_AFTER && !asked.think) return 'think'
   return null
 }

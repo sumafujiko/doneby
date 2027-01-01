@@ -1,5 +1,7 @@
 // doneby start-up: load saved data, wire up buttons and timers, first render.
 // The code itself lives in src/core (no DOM), src/ui and src/fx.
+import { bindPull } from './features/sheets/pull'
+import { watchHome } from './features/home/home'
 import type { Day } from './core/types'
 import { watchPresses } from './fx/press'
 import { tellNewDay } from './features/now/newDay'
@@ -269,6 +271,8 @@ $('collectionBtn').onclick = () => openCollection($('collectionBtn'), 'looks')
 bindAccount()
 
 watchPresses()
+watchHome()
+bindPull()
 bindBrandMenu()
 initColours()
 bindPreview()

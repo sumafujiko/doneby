@@ -55,4 +55,52 @@
       background-position-x: 16px;
     }
   }
+
+  /* like an app: no grey flash, nothing selected by a long finger, and pulling down at the top loads nothing again */
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (pointer: coarse) {
+    html {
+      overscroll-behavior-y: contain;
+    }
+    body {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    :is(input, textarea, [contenteditable], pre, .invNote, .fbSee) {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+  }
+  /* the notch, upright and on its side */
+  .top {
+    padding-top: env(safe-area-inset-top);
+  }
+  body {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  @media (max-width: 719px) {
+    /* one slim line on every page */
+    .top .wrap {
+      min-height: 48px;
+      padding-block: 2px;
+    }
+    .top .tr > .more {
+      min-width: 44px;
+      min-height: 44px;
+    }
+    /* Focus says it big, right below */
+    body.focusFit .brand b {
+      display: none;
+    }
+    /* what can be pulled down has a handle */
+    .box:not(.obBox) {
+      background-image: linear-gradient(var(--line), var(--line));
+      background-position: 50% 7px;
+      background-size: 36px 4px;
+      background-repeat: no-repeat;
+    }
+  }
 }

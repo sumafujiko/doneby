@@ -7,6 +7,8 @@ import { listDays, saveSet } from '../../core/store'
 import { hm } from '../../core/time'
 import { esc } from '../../core/util'
 import { openFeedback } from '../feedback/feedback'
+import { addHome, wayHome } from '../home/home'
+import { isPhone } from '../spine/dom'
 import { tx } from '../settings/lang'
 import { mountMascotDialogue, type MascotDialogueHandle } from './mascot'
 
@@ -52,6 +54,11 @@ const daysBefore = () => {
     }
   return days.n
 }
+/** A whole day, not one thing tried out. */
+const dayDone = () => {
+  const items = isViewingToday() ? D().items.filter(i => !i.draft) : []
+  return items.filter(i => i.status === 'done').length > 1 && !items.some(i => i.status === 'todo')
+}
 const pick = (): TipId | AskId | null => {
   const now = {
     screen: S.screen || 'play',
@@ -60,6 +67,8 @@ const pick = (): TipId | AskId | null => {
     running: !!S.timer?.run,
     daysBefore: daysBefore(),
     tabs,
+    dayDone: dayDone(),
+    canHome: isPhone() && !!wayHome(),
   }
   return askFor(now, S.set.asked) || tipFor(now, S.set.tips)
 }
@@ -97,7 +106,7 @@ function closeTip() {
   delete document.body.dataset.hint
 }
 
-const YES: Record<AskId, () => void> = { think: () => openFeedback() }
+const YES: Record<AskId, () => void> = { home: addHome, think: () => openFeedback() }
 
 function show(id: TipId | AskId, task?: string) {
   closeTip()

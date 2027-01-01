@@ -31,7 +31,9 @@ const homeDepth = () =>
   !S.preview && S.screen && S.screen !== 'play' && (S.screen !== 'edit' || !!S.set.onboarded) ? 1 : 0
 /** The first visit asks one thing per screen: back is the question before. */
 const guideDepth = () => Math.max(0, (Number(document.getElementById('guide')?.dataset.step) || 1) - 1)
-const wantDepth = () => homeDepth() + depth() + guideDepth()
+/** Something lies over the page: back closes that first, and never the app under it. */
+const overDepth = () => (isOverlayOpen() ? 1 : 0)
+const wantDepth = () => homeDepth() + depth() + guideDepth() + overDepth()
 
 /** Keeps as many history entries as there are levels; going back in the history goes up as many. */
 function bindHistory() {
@@ -52,8 +54,11 @@ function bindHistory() {
     have = n()
     if (going) going = false
     else if (wantDepth() > have) {
-      if (isOverlayOpen()) backInOverlay()
-      else {
+      if (isOverlayOpen()) {
+        backInOverlay()
+        // closing takes a moment; if it only went a step back inside, it stays one level
+        return void setTimeout(sync, 400)
+      } else {
         while (wantDepth() > have && depth() > 0 && goUp());
         if (wantDepth() > have && homeDepth() > 0) setScreen('play')
       }
@@ -100,7 +105,10 @@ export function bindBackGesture() {
     'click',
     () => {
       setTimeout(hist)
-      setTimeout(watch, 400)
+      setTimeout(() => {
+        hist()
+        watch()
+      }, 400)
     },
     true,
   )
