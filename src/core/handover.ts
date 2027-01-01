@@ -15,7 +15,7 @@ export interface FirstThing {
   name: string
   tpl: CardTpl
 }
-/** How many are offered, and how many of them still count as "only how it begins". */
+/** How many are offered, and so how many things can be only "how it begins"; how many of a day count as its first. */
 export const FIRSTS = 6
 const FEW = 3
 /** What nearly everybody begins with, until the days say something else. */
@@ -87,8 +87,9 @@ export function firstThings(days: Day[], max = FIRSTS): FirstThing[] {
 export function handoverFor(d: Day, firsts: string[], running = false): Handover {
   const items = d.items.filter(i => !i.draft && i.status !== 'dropped'),
     open = items.filter(i => i.status === 'todo' && !isInside(i, d.items)),
-    begun = running || items.some(i => i.status === 'done' || i.repsDone || i.startAt)
-  if (!begun && open.length <= FEW && open.every(i => firsts.includes(kindOf(i)))) return 'fresh'
+    // going on: something else than how it began
+    begun = running || items.some(i => i.repsDone || (i.status !== 'done' && i.startAt))
+  if (!begun && items.length <= FIRSTS && items.every(i => firsts.includes(kindOf(i)))) return 'fresh'
   return open.length ? 'change' : 'rest'
 }
 

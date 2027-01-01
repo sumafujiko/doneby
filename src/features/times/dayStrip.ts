@@ -1,7 +1,18 @@
-// The day drawn from night to night, with a sun and a moon to drag: wake-up and bedtime at a glance. Each also has its
-// time to type, 5 minutes less or more, and the usual time to take with one tap.
-import { COLS, ROWS, awakeMin, dayArc, dragTo, placeOn, stripFrom, timeAt } from '../../core/dayStrip'
-import { ENOUGH, type UsualTime } from '../../core/usual'
+// The day drawn from night to night, with a sun and a moon to drag: wake-up and bedtime at a glance. The two times above
+// it can be tapped and typed. Dragged past an edge, the strip comes along: every time can be reached.
+import {
+  COLS,
+  ROWS,
+  awakeMin,
+  dayArc,
+  dragTo,
+  nudge,
+  placeOn,
+  slideTo,
+  stripFrom,
+  timeAt,
+} from '../../core/dayStrip'
+import { S } from '../../core/state'
 import { hmin, parseClock } from '../../core/time'
 import { esc } from '../../core/util'
 import { clockAttrs } from '../clock'
@@ -14,7 +25,6 @@ export interface StripTime {
   min: number
   known: boolean
   label: string
-  usual: UsualTime | null
 }
 export interface StripOptions {
   wake: StripTime
@@ -75,33 +85,6 @@ const ICON: Record<Which, string> = {
 }
 const BOTH: Which[] = ['wake', 'bed']
 
-function usualBit(which: Which, u: UsualTime | null): string {
-  if (!u?.enough)
-    return (
-      '<p class="dsU">' +
-      esc(tx('usual: not enough yet, {n} of {of} days', { n: u?.n ?? 0, of: ENOUGH })) +
-      '</p>'
-    )
-  return (
-    '<button type="button" class="dsU" data-u="' +
-    which +
-    '"><b>' +
-    esc(tx('usually {t}', { t: hhmm(u.min) })) +
-    '</b><small>' +
-    esc(
-      tx(
-        u.kind === 'weekend'
-          ? 'from {n} weekend days'
-          : u.kind === 'week'
-            ? 'from {n} weekdays'
-            : 'from {n} days',
-        { n: u.n },
-      ),
-    ) +
-    '</small></button>'
-  )
-}
-
 export function mountDayStrip(host: HTMLElement, o: StripOptions): Strip {
   const time = { wake: o.wake.min, bed: o.bed.min },
     known = { wake: o.wake.known, bed: o.bed.known }
@@ -133,7 +116,6 @@ export function mountDayStrip(host: HTMLElement, o: StripOptions): Strip {
       return `<rect x="${c + 0.08}" y="${ROWS - 1 - r + 0.08}" width=".84" height=".84"/>`
     }).join('') +
     '</svg><div class="dsTasks"></div><div class="dsH" aria-hidden="true"></div>' +
-    BOTH.map(w => '<i class="dsUs ' + w + '" hidden></i>').join('') +
     '<i class="dsNow" hidden></i>' +
     BOTH.map(
       w =>
@@ -147,31 +129,7 @@ export function mountDayStrip(host: HTMLElement, o: StripOptions): Strip {
         ICON[w] +
         '</span></div>',
     ).join('') +
-    '</div><p class="dsSum" aria-live="polite"></p><div class="dsB">' +
-    BOTH.map(
-      w =>
-        '<div class="' +
-        w +
-        '"><div class="dsPm">' +
-        [-5, 5]
-          .map(
-            d =>
-              '<button type="button" data-w="' +
-              w +
-              '" data-d="' +
-              d +
-              '" aria-label="' +
-              esc(o[w].label + ', ' + tx(d < 0 ? '5 less' : '5 more')) +
-              '">' +
-              (d < 0 ? '−5' : '+5') +
-              '</button>',
-          )
-          .join('') +
-        '</div>' +
-        usualBit(w, o[w].usual) +
-        '</div>',
-    ).join('') +
-    '</div></div>'
+    '</div><p class="dsSum" aria-live="polite"></p></div>'
   const $$ = <T extends Element = HTMLElement>(s: string) => [...host.querySelectorAll<T>(s)],
     one = <T extends Element = HTMLElement>(s: string) => host.querySelector<T>(s)!
   const day = one('.dsDay'),
@@ -179,28 +137,45 @@ export function mountDayStrip(host: HTMLElement, o: StripOptions): Strip {
     cells = $$<SVGRectElement>('.dsDay > svg rect'),
     was: string[] = []
 
-  /** What stays where it is until the strip itself moves: hours, tasks, now, the usual times. */
+  /** What stays where it is until the strip itself moves: hours, tasks, now. */
   const ground = () => {
-    one('.dsH').innerHTML = Array.from({ length: 24 }, (_, h) => h)
-      .filter(h => timeAt(h * 60, from) % 180 === 0)
-      .map(h => '<span style="left:' + pct(h * 60) + '">' + timeAt(h * 60, from) / 60 + '</span>')
+    one('.dsH').innerHTML = Array.from({ length: 8 }, (_, i) => i * 180)
+      .map(t => '<span style="left:' + pct(placeOn(t, from)) + '">' + t / 60 + '</span>')
       .join('')
     one('.dsTasks').innerHTML = (o.tasks || [])
-      .map(t => {
+      .flatMap(t => {
         const a = placeOn(t.from, from),
-          len = Math.min(t.to - t.from, 1440 - a)
-        return '<i style="left:' + pct(a) + ';width:' + pct(len) + ';background:' + esc(t.color) + '"></i>'
+          len = Math.min(t.to - t.from, 1440),
+          // one that runs over the edge goes on at the other side
+          parts = [[a, Math.min(len, 1440 - a)]]
+        if (a + len > 1440) parts.push([0, a + len - 1440])
+        return parts.map(
+          ([l, w]) =>
+            '<i style="left:' + pct(l) + ';width:' + pct(w) + ';background:' + esc(t.color) + '"></i>',
+        )
       })
       .join('')
     const now = one('.dsNow')
     now.hidden = o.now === undefined
     if (o.now !== undefined) now.style.left = pct(placeOn(o.now, from))
-    for (const w of BOTH) {
-      const u = o[w].usual,
-        el = one('.dsUs.' + w)
-      el.hidden = !u?.enough
-      if (u?.enough) el.style.left = pct(placeOn(u.min, from))
-    }
+  }
+  /** The strip in another place: it slides there, so that nothing jumps. */
+  let gliding = 0
+  const glide = (to: number) => {
+    cancelAnimationFrame(gliding)
+    const way = ((to - from + 2160) % 1440) - 720,
+      start = from,
+      t0 = performance.now(),
+      step = (t: number) => {
+        if (!host.isConnected) return
+        const x = S.RM ? 1 : Math.min(1, Math.max(0, (t - t0) / 320)),
+          e = 1 - (1 - x) ** 3
+        from = x < 1 ? timeAt(Math.round(start + way * e), 0) : to
+        ground()
+        paint()
+        if (x < 1) gliding = requestAnimationFrame(step)
+      }
+    if (way) step(t0)
   }
   const paint = () => {
     const arc = dayArc(time.wake, time.bed, from)
@@ -211,49 +186,74 @@ export function mountDayStrip(host: HTMLElement, o: StripOptions): Strip {
         cls = h ? (r < h - 1 ? 'in' : r === h - 1 ? 'top' : '') : r < 3 && (c + r) % 2 === 0 ? 'zz' : ''
       if (was[i] !== cls) el.setAttribute('class', (was[i] = cls))
     })
+    const wide = day.clientWidth || 1,
+      apart = (nudge({ ...time, from }, (60 / wide) * 1440) / 1440) * wide
     for (const w of BOTH) {
       const v = hhmm(time[w]),
         inp = one<HTMLInputElement>('input[data-w="' + w + '"]'),
         g = one('.dsG.' + w),
-        lab = one('.dsT .' + w),
-        u = o[w].usual
+        lab = one('.dsT .' + w)
       // what a typed text that is no time goes back to (clock.ts)
       inp.defaultValue = v
       if (document.activeElement !== inp || inp.value === '') inp.value = v
       lab.querySelector('b')!.textContent = v
       g.style.left = pct(placeOn(time[w], from))
+      g.style.setProperty('--dx', (w === 'wake' ? -1 : 1) * apart + 'px')
       g.setAttribute('aria-valuenow', String(time[w]))
       g.setAttribute('aria-valuetext', v)
       g.classList.toggle('guess', !known[w])
       lab.classList.toggle('guess', !known[w])
-      lab.querySelector('small')!.textContent = known[w]
-        ? ''
-        : tx(u?.enough && u.min === time[w] ? 'your usual, not set' : 'not set yet')
-      host
-        .querySelector('[data-u="' + w + '"]')
-        ?.setAttribute('aria-pressed', String(known[w] && u?.min === time[w]))
+      lab.querySelector('small')!.textContent = known[w] ? '' : tx('not set yet')
     }
     const up = awakeMin(time.wake, time.bed)
     one('.dsSum').textContent = tx('{t} awake · {s} asleep', { t: hmin(up), s: hmin(1440 - up) })
+  }
+  /** Back to the middle of the night when one of them stands at an edge. */
+  const settle = () => {
+    const a = placeOn(time.wake, from),
+      b = placeOn(time.bed, from)
+    if (a >= b || a < 60 || b > 1380) glide(stripFrom(time.wake, time.bed))
   }
   const set = (w: Which, min: number, live = false) => {
     if (time[w] === min && known[w] && live) return
     time[w] = min
     known[w] = true
-    // a typed or tapped time may lie past the edge of the strip: then the strip moves, never under a finger
-    if (!live && placeOn(time.wake, from) >= placeOn(time.bed, from)) {
-      from = stripFrom(time.wake, time.bed)
-      ground()
-    }
     paint()
+    if (!live) settle()
     o.onChange?.(w, hhmm(min), live)
   }
 
   // ---- dragging: anywhere on the strip takes the nearer one, and it follows the finger from where it was ----
-  let held: { w: Which; x: number; place: number; id: number } | null = null
+  let held: { w: Which; x: number; place: number; id: number } | null = null,
+    /** how far past an edge the finger is, minutes; while it is, the strip goes on moving */
+    over = 0,
+    pulling = 0,
+    last = 0
+  const moveTo = (w: Which, place: number) => {
+    const min = dragTo(w, place, { ...time, from }),
+      to = slideTo(w, min, { ...time, from })
+    if (to !== from) {
+      from = to
+      ground()
+      paint()
+    }
+    set(w, min, true)
+  }
+  const pull = (t: number) => {
+    pulling = 0
+    if (!held || !over || !host.isConnected) return
+    // the further past the edge, the faster: from 5 minutes to an hour at a time, ten times a second
+    if (t - last > 100) {
+      last = t
+      const by = Math.max(5, Math.min(60, Math.round(Math.abs(over) / 15) * 5))
+      moveTo(held.w, placeOn(time[held.w], from) + (over < 0 ? -by : by))
+    }
+    pulling = requestAnimationFrame(pull)
+  }
   const px = () => svg.getBoundingClientRect()
   day.onpointerdown = e => {
     if (e.button) return
+    cancelAnimationFrame(gliding)
     const r = px(),
       at = ((e.clientX - r.left) / r.width) * 1440,
       grip = (e.target as Element).closest<HTMLElement>('.dsG'),
@@ -263,18 +263,22 @@ export function mountDayStrip(host: HTMLElement, o: StripOptions): Strip {
     day.setPointerCapture(e.pointerId)
     one('.dsG.' + w).classList.add('held')
     if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
-    if (!grip) set(w, dragTo(w, at, { ...time, from }), true)
+    if (!grip) moveTo(w, Math.max(0, Math.min(1435, at)))
   }
   day.onpointermove = e => {
     if (!held || e.pointerId !== held.id) return
     const to = held.place + ((e.clientX - held.x) / px().width) * 1440
-    set(held.w, dragTo(held.w, to, { ...time, from }), true)
+    over = to < 0 ? to : to > 1435 ? to - 1435 : 0
+    if (over) pulling ||= requestAnimationFrame(pull)
+    else moveTo(held.w, to)
   }
   const drop = (e: PointerEvent) => {
     if (!held || e.pointerId !== held.id) return
     const { w } = held
     held = null
+    over = 0
     one('.dsG.' + w).classList.remove('held')
+    settle()
     if (known[w]) o.onChange?.(w, hhmm(time[w]), false)
   }
   day.onpointerup = day.onpointercancel = drop
@@ -286,10 +290,6 @@ export function mountDayStrip(host: HTMLElement, o: StripOptions): Strip {
       const w = g.dataset.w as Which
       set(w, timeAt(time[w] + d, 0))
     }
-  for (const b of $$('.dsPm button'))
-    b.onclick = () => set(b.dataset.w as Which, timeAt(time[b.dataset.w as Which] + +b.dataset.d!, 0))
-  for (const b of $$('button.dsU'))
-    b.onclick = () => set(b.dataset.u as Which, o[b.dataset.u as Which].usual!.min)
   for (const inp of $$<HTMLInputElement>('input')) {
     const w = inp.dataset.w as Which,
       take = () => {

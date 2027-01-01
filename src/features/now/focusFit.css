@@ -222,11 +222,6 @@
     body.focusFit .playEmpty .nothing {
       padding-block: 8px;
     }
-    /* a small phone: both ways to make a plan are on the first screen (the logo is in the header too) */
-    body.focusFit .beginDay .bdWord,
-    body.focusFit .beginDay .way small {
-      display: none;
-    }
     body.focusFit .nowc.playEmpty.beginDay {
       gap: 8px;
       padding-block: 0;
@@ -234,10 +229,6 @@
     body.focusFit .beginDay .way {
       min-height: 58px;
       padding-block: 8px;
-    }
-    body.focusFit .beginDay #bdAwake {
-      min-height: 84px;
-      padding: 10px;
     }
     body.focusFit .nowc.focusStage {
       gap: 6px;

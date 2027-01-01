@@ -14,8 +14,8 @@ import { AIS, aiLink, readTalk, type Talk } from '../../core/talk'
 import { saveSet } from '../../core/store'
 import { isNewHere } from '../now/beginDay'
 import { openChange } from '../edit/change'
-import { canChange, changeText, handover, myFirsts, pastePlan, promptText, readClip } from './io'
-import { bindFirsts, firstsHTML, wantsFirsts } from './firsts'
+import { canChange, changeText, handover, myFirsts, pastePlan, promptText } from './io'
+import { bindFirsts, firstsHTML, hasStart, wantsFirsts } from './firsts'
 
 type Mode = Talk['mode']
 /** On the device, not only in this tab: a phone closes doneby while the AI is open. */
@@ -42,6 +42,12 @@ export function forgetTalk() {
 }
 /** The AI has the text, and its answer isn't in yet. */
 export const waitsForPlan = () => !!talk.sent
+/** No answer is coming after all. What was written stays. */
+export function stopWaiting() {
+  talk.sent = ''
+  delete talk.away
+  keep()
+}
 
 /** Left with this on screen, by the button or by hand: the next thing to do here is to paste. */
 const onScreen = () => !sheet.hidden && !!box.querySelector('.tk')
@@ -60,6 +66,8 @@ export function resumeTalk() {
 function leave() {
   delete talk.away
   keep()
+  // the page under it asks for the answer now (ways.ts)
+  S.pendingRender = true
   closeSheet()
 }
 
@@ -70,7 +78,7 @@ export const askedInEdit = () => !!talk.edit && !!talk.sent
 export const askedFor = () => (talk.sent && talk.day) || ''
 
 /** Is how the day starts on it already? */
-const begun = () => handover() === 'fresh' && D().items.some(i => i.status === 'todo' && !i.draft)
+const begun = () => handover() === 'fresh' && wantsFirsts() && hasStart()
 const touch = () => matchMedia('(pointer: coarse)').matches
 const changing = () => talk.mode === 'change'
 const forAI = () => (changing() ? changeText() : promptText(talk.day)) + talk.text.trim() + '\n'

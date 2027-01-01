@@ -406,67 +406,67 @@
     gap: 10px;
     justify-items: center;
   }
-  .beginDay .bdWord {
-    font:
-      900 clamp(54px, 17vw, 84px)/0.9 Doto,
-      'Space Mono',
-      monospace;
-    letter-spacing: -1.5px;
-    color: var(--ink);
-  }
-  .beginDay .bdWord .sl {
-    color: var(--acc-ink);
-  }
   .beginDay .kind {
     color: var(--mut);
     font-size: 12px;
   }
-  .beginDay .bdWake {
-    display: grid;
-    gap: 4px;
-  }
-  #bdAwake {
-    display: grid;
-    gap: 6px;
-    align-content: center;
-    justify-items: center;
-    min-height: 112px;
-    padding: 16px;
-    border: 0;
-    background: var(--acc);
-    color: var(--on);
-  }
-  #bdAwake b {
+  .beginDay h2 {
+    margin: 0;
     font:
-      700 clamp(24px, 7vw, 30px)/1.15 'Space Grotesk',
+      700 clamp(26px, 7.4vw, 34px)/1.15 'Space Grotesk',
       sans-serif;
+    letter-spacing: -0.3px;
   }
-  #bdAwake small {
-    font-size: 13px;
-  }
-  .beginDay .bdOther {
-    min-height: 44px;
-    border: 0;
-    background: transparent;
-    color: var(--ink);
-    font-size: 14px;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  .beginDay .bdPlan {
+  .beginDay .bdDid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 12px;
     margin: 0;
     color: var(--mut);
     font-size: 14px;
   }
-  .beginDay.asksWake .bdWord {
-    font-size: clamp(40px, 12vw, 64px);
+  /* waking up: one quiet line (beginDay.ts) */
+  .bdWake {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 4px;
   }
-  .beginDay h2 {
-    margin: 2px 0 0;
+  .bdWake button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    color: var(--mut);
     font:
-      700 clamp(22px, 6vw, 28px)/1.15 'Space Grotesk',
+      400 14px/1.2 'Space Grotesk',
       sans-serif;
-    letter-spacing: -0.3px;
+  }
+  .bdWake #bdAwake {
+    color: var(--ink);
+  }
+  .bdWake b {
+    font:
+      700 14px/1 'Space Mono',
+      monospace;
+  }
+  .bdWake svg {
+    width: 14px;
+  }
+  .bdWake #bdOther {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .bdWake button:is(:hover, :focus-visible) {
+    color: var(--acc-ink);
+  }
+  /* nothing to log beside an empty day: + Add and Log come with the plan */
+  body.m-begin .railRow {
+    display: none;
   }
   .nowc.playDone {
     display: grid;
@@ -630,7 +630,7 @@
       width: 32px;
       height: 32px;
     }
-    .firstDone .aiFirst .way#wayAi,
+    .firstDone .way#wayAi,
     .firstDone .way {
       min-height: 72px;
       padding-block: 10px;

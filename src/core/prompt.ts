@@ -324,6 +324,8 @@ export function planningPrompt(p: PromptInfo) {
       'I usually ' +
         [p.wake && 'get up at ' + p.wake, p.bed && 'go to bed at ' + p.bed].filter(Boolean).join(' and ') +
         '. That is only for seeing what fits: leave it off the card.',
+    // without a task there is no card to read it from
+    p.plan?.wake && !p.plan.items.length && 'I woke up at ' + p.plan.wake + ' today.',
     p.doing && 'I am doing this right now: ' + plain(p.doing) + '.',
   ].filter(Boolean)
   const names = (id: string) => p.modules.find(m => m.id === id)?.name
@@ -346,7 +348,7 @@ export function planningPrompt(p: PromptInfo) {
     (p.plan && p.plan.items.length
       ? '\n\n' +
         (p.first
-          ? 'How my day starts. These are on it already: put them on your card too, first and in this order, and plan the rest after them.'
+          ? 'How my day starts. These are on it already: put each of them on your card once, first and in this order, with its tick and its time as they are. Plan the rest after them. If I talk about one of them again below, it is the same one.'
           : 'My day so far. Put it on your card too, as it is: what is finished keeps its tick and its time. Plan the rest after it.') +
         '\n```\n' +
         writeCard(p.plan, names) +

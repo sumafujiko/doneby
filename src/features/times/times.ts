@@ -5,7 +5,6 @@ import {
   D,
   bedOf,
   dur,
-  editing,
   hasPlan,
   isViewingPast,
   isViewingToday,
@@ -25,7 +24,6 @@ import { tx } from '../settings/lang'
 import { openAdd } from '../sheets/add'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { showUndoToast } from '../spine/rowfx'
-import { start } from '../spine/tree'
 import { mountDayStrip, type Which } from './dayStrip'
 
 const minutesOf = (v: string | undefined) => {
@@ -41,7 +39,8 @@ function setBed(v: string) {
   const ref = isViewingToday()
     ? d.wokeAt || d.startedAt || d.planStart || Date.now()
     : d.wokeAt || d.planStart || atDate('09:00', vd)
-  if (at < ref - 36e5) at += 864e5
+  // bed comes after waking up, however short the day was
+  if (d.wokeAt ? at <= ref : at < ref - 36e5) at += 864e5
   d.bed = at
 }
 /** Record when you woke up today. A time later than now is last night's: nobody wakes up in the future. */
@@ -112,21 +111,20 @@ export function openTimes(which: Which) {
         ? nowMin
         : (minutesOf(S.set.wakeTime) ??
           (uW?.enough ? uW.min : !live ? 540 : which === 'wake' ? nowMin : 420)),
-    opt = (id: string, name: string, small = '', main = false) =>
-      '<button type="button"' +
-      (main ? ' class="p"' : '') +
-      ' id="' +
-      id +
-      '">' +
-      esc(tx(name)) +
-      (small ? '<small>' + esc(small) + '</small>' : '') +
-      '</button>'
+    opt = (id: string, name: string, main = false) =>
+      '<button type="button"' + (main ? ' class="p"' : '') + ' id="' + id + '">' + esc(tx(name)) + '</button>'
   box.innerHTML =
     '<h4>' +
     esc(tx('Wake-up and bedtime')) +
-    '</h4><p class="hint">' +
-    esc(tx(live ? 'Drag the sun and the moon, or tap a time.' : 'The plan starts when you wake up.')) +
-    '</p><div id="tmDay"></div>' +
+    '</h4>' +
+    (live ? '' : '<p class="hint">' + esc(tx('The plan starts when you wake up.')) + '</p>') +
+    '<div id="tmDay"></div>' +
+    '<div class="opts">' +
+    opt('tmS', 'Save', true) +
+    (given ? opt('tmWx', live ? 'Clear wake-up' : 'Clear plan start') : '') +
+    (d.bed ? opt('tmBx', S.set.bedtime || uB?.enough ? 'Back to my usual bedtime' : 'Clear bedtime') : '') +
+    opt('cx', 'Cancel') +
+    '</div>' +
     (live && !began
       ? '<details class="addMore"><summary>' +
         esc(tx('Plan start')) +
@@ -139,33 +137,18 @@ export function openTimes(which: Which) {
         '" aria-label="' +
         esc(tx('Plan start time')) +
         '"></details>'
-      : '') +
-    '<div class="opts">' +
-    opt('tmS', 'Save', '', true) +
-    (live && !began
-      ? hasPlan()
-        ? editing()
-          ? ''
-          : opt('tmGo', 'Start now', tx('play mode begins at {t}', { t: hm(Date.now()) }))
-        : opt('tmAdd', 'Add your first activity', tx('play starts once there is a plan'))
-      : '') +
-    (given ? opt('tmWx', live ? 'Clear wake-up' : 'Clear plan start') : '') +
-    (d.bed ? opt('tmBx', S.set.bedtime || uB?.enough ? 'Back to my usual bedtime' : 'Clear bedtime') : '') +
-    opt('cx', 'Cancel') +
-    '</div>'
+      : '')
   openSheet()
   const strip = mountDayStrip($('tmDay'), {
     wake: {
       min: given ? minOfDay(given) : guess,
       known: !!given || which === 'wake',
       label: tx(live ? 'I woke up at' : 'Wake up'),
-      usual: uW,
     },
     bed: {
       min: bed ? minOfDay(bed) : uB?.enough ? uB.min : 1380,
       known: !!d.bed || which === 'bed',
       label: tx('To bed at'),
-      usual: uB,
     },
     tasks: tasksOf(),
     now: live ? nowMin : undefined,
@@ -199,8 +182,6 @@ export function openTimes(which: Which) {
   on('tmS', keep, () => {
     if (!live && which === 'wake' && !hasPlan()) openAdd()
   })
-  on('tmGo', keep, () => void start())
-  on('tmAdd', keep, () => openAdd())
   on('tmWx', () => {
     if (live) delete d.wokeAt
     else delete d.planStart
@@ -244,13 +225,11 @@ export function mountUsualDay(host: HTMLElement) {
       min: minutesOf(S.set.wakeTime) ?? (uW?.enough ? uW.min : 420),
       known: !!S.set.wakeTime,
       label: tx('usual wake-up'),
-      usual: uW,
     },
     bed: {
       min: minutesOf(S.set.bedtime) ?? (uB?.enough ? uB.min : 1380),
       known: !!S.set.bedtime,
       label: tx('usual bedtime'),
-      usual: uB,
     },
     onChange(w, v, moving) {
       if (moving) return

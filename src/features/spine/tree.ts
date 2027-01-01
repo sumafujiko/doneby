@@ -60,7 +60,7 @@ function renderEmpty(list: HTMLElement) {
   list.innerHTML =
     '<div class="empty">' +
     (first ? '<h2 class="emptyQ">' + esc(tx('What is on today?')) + '</h2>' : '') +
-    waysHtml(undefined, shelfHere() || first) +
+    waysHtml() +
     pasteLink() +
     // the shelf below has these too
     (!shelfHere() && Array.isArray(S.set.day) && S.set.day.length

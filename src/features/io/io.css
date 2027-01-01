@@ -48,13 +48,137 @@
       sans-serif;
     color: var(--ink);
   }
-  .tkHint {
-    margin: 2px 0 8px;
-    font-size: 13px;
-    color: var(--mut);
+  #tkFirst {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 6px;
   }
-  #tkFirst .chips {
+  #tkFirst .chips button {
+    padding: 0 12px;
+  }
+  /* how the day started: Edit, but tiny (firsts.ts) */
+  .fsL {
+    display: grid;
     margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  .fsL li {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    background: var(--sf);
+    border-left: 3px solid var(--tier-steady);
+  }
+  .fsL li + li {
+    border-top: 1px solid var(--line);
+  }
+  .fsL li.dn {
+    border-left-color: var(--confirm);
+  }
+  .fsL li:not(.up) {
+    transition: translate var(--quick) var(--settle);
+  }
+  .fsL li.up {
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 0 0 1px var(--acc);
+  }
+  .fsT {
+    display: grid;
+    flex: none;
+    width: 68px;
+    height: 44px;
+  }
+  .fsT :is(input, b) {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 44px;
+    min-width: 0;
+    padding: 0 0 0 10px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font:
+      700 16px/44px 'Space Mono',
+      monospace;
+    text-align: left;
+  }
+  .fsT b {
+    display: none;
+  }
+  .fsT:has([type='time']) b {
+    display: block;
+  }
+  .fsT input[type='time'] {
+    opacity: 0;
+  }
+  .fsT input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+  }
+  .fsT.soft :is(input, b) {
+    color: var(--mut);
+    font-weight: 400;
+  }
+  .fsT:focus-within {
+    box-shadow: inset 0 0 0 2px var(--acc);
+  }
+  .fsN {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font:
+      700 15px/1.3 'Space Grotesk',
+      sans-serif;
+    color: var(--ink);
+  }
+  .fsL button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font-size: 18px;
+  }
+  .fsL button:is(:hover, :focus-visible) {
+    color: var(--ink);
+  }
+  .fsD span {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--mut);
+  }
+  .fsD svg {
+    width: 14px;
+    opacity: 0;
+  }
+  .fsD[aria-pressed='true'] span {
+    border-color: var(--confirm);
+    color: var(--confirm-ink);
+  }
+  .fsD[aria-pressed='true'] svg {
+    opacity: 1;
+  }
+  .fsL .fsG {
+    width: 36px;
+    touch-action: none;
+    cursor: grab;
+  }
+  .fsG svg {
+    width: 16px;
   }
   .tkT {
     width: 100%;
@@ -96,11 +220,9 @@
   .wayPaste:focus-visible {
     color: var(--ink);
   }
-  /* the two ways to make a plan: the same size, neither one pushed */
+  /* the two ways to make a plan: the AI, and by hand */
   .ways {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 1fr;
     gap: 12px;
     width: 100%;
     max-width: 520px;
@@ -108,10 +230,12 @@
   }
   .way {
     display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-content: center;
-    gap: 8px;
-    min-height: 116px;
-    padding: 16px;
+    align-items: center;
+    gap: 2px 16px;
+    min-height: 64px;
+    padding: 12px 16px;
     border: 1px solid var(--line);
     background: var(--sf);
     color: var(--ink);
@@ -119,53 +243,45 @@
     cursor: pointer;
   }
   .way .tlArt {
-    justify-self: start;
+    grid-area: 1 / 1 / span 2;
+  }
+  .way :is(b, small) {
+    grid-column: 2;
   }
   .way b {
+    align-self: end;
     font:
-      700 18px/1.2 'Space Grotesk',
+      700 16px/1.25 'Space Grotesk',
       sans-serif;
   }
+  .way b:last-child {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+  }
   .way small {
+    align-self: start;
     font:
-      400 13px/1.45 'Space Grotesk',
+      400 13px/1.4 'Space Grotesk',
       sans-serif;
     color: var(--mut);
   }
   .way:is(:hover, :focus-visible) {
     border-color: var(--ink);
   }
-  @media (max-width: 560px) {
-    .ways {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .way {
-      min-height: 92px;
-    }
+  #wayAi {
+    min-height: 108px;
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--on);
   }
-  .ways.aiFirst {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: auto;
+  :is(#wayAi, .wayWait > .p) .hot {
+    fill: currentColor;
   }
-  .aiFirst #wayAi {
-    min-height: 132px;
-    border-color: var(--ink);
+  #wayAi b {
+    font-size: 21px;
   }
-  .aiFirst #wayAi b {
-    font-size: 22px;
-  }
-  .aiFirst .way:not(#wayAi) {
-    grid-template-columns: auto 1fr;
-    min-height: 0;
-    gap: 2px 14px;
-    padding: 12px 16px;
-  }
-  .aiFirst .way:not(#wayAi) .tlArt {
-    grid-row: 1 / 3;
-    align-self: center;
-  }
-  .aiFirst .way:not(#wayAi) b {
-    font-size: 16px;
+  #wayAi small {
+    color: inherit;
   }
   .tk .opts a {
     text-decoration: none;
@@ -177,15 +293,76 @@
   .tk .tkBig b {
     font-size: 20px;
   }
-  /* the AI has the text: its plan is what comes next */
-  .wayPaste.waits {
-    justify-self: stretch;
-    min-height: 56px;
-    border: 1px solid var(--acc);
+  /* the AI has the text: pasting its answer is the one thing to do (ways.ts) */
+  .wayWait {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .wayWait p {
+    margin: 0;
+    color: var(--ink);
+    font-size: 15px;
+    text-align: center;
+  }
+  .wayWait > .p {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 96px;
+    border: 0;
     background: var(--acc);
     color: var(--on);
-    font-size: 16px;
-    text-decoration: none;
+  }
+  .wayWait > .p b {
+    font:
+      700 22px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .wayWait > div {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
+  .wayWait > div button {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .wayWait > div button:is(:hover, :focus-visible) {
+    color: var(--ink);
+  }
+  /* over a day that has a plan */
+  #waitBar,
+  .going:has(> .wayWait) {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + var(--low));
+    z-index: 45;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 12px 12px 4px;
+    border: 2px solid var(--acc);
+    background: var(--sf);
+    box-shadow: 0 8px 24px var(--shadow-md);
+  }
+  #waitBar .wayWait > .p {
+    min-height: 64px;
+  }
+  body.unsaved #waitBar {
+    bottom: calc(88px + var(--low));
+  }
+  body:is(.m-pop, .m-sheet, #m.m) #waitBar {
+    display: none;
   }
   .iBox {
     text-align: left;

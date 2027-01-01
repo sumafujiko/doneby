@@ -56,8 +56,12 @@ test('the app picks the handover', () => {
   assert.equal(of(day([it('teeth', 'Brush teeth'), it('walk', 'Walk')])), 'fresh')
   assert.equal(of(day([it('teeth', 'Brush teeth'), it('gym', 'Gym')])), 'change')
   assert.equal(of(day([it('teeth', 'Brush teeth')]), true), 'change')
-  assert.equal(of(day([it('teeth', 'Brush teeth', { status: 'done' })])), 'rest')
-  assert.equal(of(day([it('teeth', 'Brush teeth', { status: 'done' }), it('walk', 'Walk')])), 'change')
+  // what was done first is still how the day starts, until it is under way
+  assert.equal(of(day([it('teeth', 'Brush teeth', { status: 'done' })])), 'fresh')
+  assert.equal(of(day([it('teeth', 'Brush teeth', { status: 'done' }), it('walk', 'Walk')])), 'fresh')
+  assert.equal(of(day([it('teeth', 'Brush teeth', { status: 'done' })]), true), 'rest')
+  assert.equal(of(day([it('teeth', 'Brush teeth', { status: 'done' }), it('walk', 'Walk')]), true), 'change')
+  assert.equal(of(day([it('gym', 'Gym', { status: 'done' })])), 'rest')
 })
 test('starting fresh: the first things are in the text, and it asks what else', () => {
   const plan = A.dayToPlan(day([it('teeth', 'Brush teeth'), it('walk', 'Walk', { kind: 'open' })]), false),
@@ -91,4 +95,38 @@ test('"the gym is closed" is a short change card', () => {
   const c = C.readCard('doneby change · ' + DATE + '\nRemoved: Gym')!
   assert.equal(c.plan.change, true)
   assert.equal(c.plan.items.length, 1)
+})
+test('how the day started goes along with its ticks and times, and comes back once', () => {
+  const t = T.parseLocalDate(DATE).getTime() + 8 * 36e5,
+    d = day([
+      it('shower', 'Shower', {
+        status: 'done',
+        startAt: t,
+        doneAt: t + 6e5,
+        known: { s: ['guess', t], e: ['guess', t + 6e5] },
+      }),
+      it('brk', 'Breakfast', { m: 20 }),
+    ])
+  d.wokeAt = t - 6e5
+  const p = P.planningPrompt({ modules: [], plan: A.dayToPlan(d, false), first: true, now: '08:20' })
+  assert.match(p, /Up 07:50/)
+  assert.match(p, /✓ Shower[^\n]*finished 08:10/)
+  assert.match(p, /- Breakfast/)
+  // an AI that follows it: nothing is there twice, and the finished one keeps its time
+  const card = C.readCard(
+      'doneby plan · ' +
+        DATE +
+        '\nUp 07:50\n✓ Shower · finished 08:10\n- Breakfast · 20 min\n- Reading · 60 min',
+    )!,
+    next = A.applyPlan(d, card.plan, { date: DATE, now: t + 12e5, mode: 'update', happened: true }).day
+  assert.deepEqual(
+    next.items.map(i => (i.status === 'done' ? '✓ ' : '') + i.t),
+    ['✓ Shower', 'Breakfast', 'Reading'],
+  )
+  assert.equal(next.items[0].doneAt, t + 6e5)
+  // only the wake-up: said in words, as there is no card to read it from
+  assert.match(
+    P.planningPrompt({ modules: [], plan: A.dayToPlan({ ...day([]), wokeAt: t }, false), first: true }),
+    /I woke up at 08:00 today\./,
+  )
 })

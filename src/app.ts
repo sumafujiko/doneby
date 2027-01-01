@@ -64,6 +64,7 @@ import { closeSheet, sheet } from './features/sheets/sheet'
 import { applyTheme } from './features/settings/theme'
 import { openAdd } from './features/sheets/add'
 import { bindAccount } from './features/account/account'
+import { tickWake } from './features/now/beginDay'
 import { resumeTalk } from './features/io/talk'
 import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onboarding'
 import { bindPreview } from './features/now/preview'
@@ -160,6 +161,7 @@ function everySecond() {
   })
   tickDeep()
   tickBreak()
+  tickWake()
   repTick()
   minuteTurn()
   // all of this is told in minutes: a few seconds late is soon enough, and a phone in a pocket stays cool

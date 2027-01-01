@@ -1,4 +1,5 @@
 // Redraw everything after a change, and start the timer for the current card.
+import { syncWaitBar } from './io/ways'
 import {
   D,
   clockFor,
@@ -153,4 +154,5 @@ function drawAll(framed = false) {
   tidyEl.readOnly = past
   if (document.activeElement !== tidyEl) tidyEl.value = t || ''
   syncTips()
+  syncWaitBar()
 }

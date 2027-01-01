@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**257 texts, 0 labels, 6 patch notes.**
+**264 texts, 0 labels, 6 patch notes.**
 
 ## built-in names
 
@@ -142,6 +142,13 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Every day you plan stays here, with what you got done.`
 - `Plan today`
 
+## src/features/io/firsts.ts
+
+- `When: {name}`
+- `{name}: done`
+- `Move {name} (drag, or use the arrow keys)`
+- `Woke up`
+
 ## src/features/io/io.ts
 
 - `Your browser doesn’t let doneby paste by itself.`
@@ -185,9 +192,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/io/ways.ts
 
-- `Add it myself`
-- `One thing at a time.`
 - `ChatGPT, Claude or Gemini makes the plan.`
+- `Add it myself`
+- `Copy the answer of your AI, then:`
+- `Back to my AI`
 
 ## src/features/library/library.ts
 
@@ -211,6 +219,11 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Skipped: {name}`
 - `Stop here`
 - `Done by {t} now. Your bedtime is {bed}.`
+
+## src/features/now/beginDay.ts
+
+- `another time`
+- `What comes next?`
 
 ## src/features/now/breakNow.ts
 

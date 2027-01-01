@@ -32,3 +32,19 @@ export function slideIn(
     if (running.get(el) === anim) running.delete(el)
   }
 }
+
+/** Take `el` away the way it came, then off the page. Its id goes at once, so that a new one can come. */
+export function goOut(el: HTMLElement, distance = 24, axis: 'X' | 'Y' = 'Y') {
+  el.removeAttribute('id')
+  el.classList.add('going')
+  el.inert = true
+  if (S.RM || typeof el.animate !== 'function') return el.remove()
+  el.animate([{ opacity: 1 }, { transform: `translate${axis}(${distance}px)`, opacity: 0 }], {
+    duration: SPEED.quick,
+    easing: SETTLE,
+    fill: 'forwards',
+  }).finished.then(
+    () => el.remove(),
+    () => el.remove(),
+  )
+}

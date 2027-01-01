@@ -77,7 +77,18 @@ import {
 } from './adjust'
 import { deepOn } from './deepFocus'
 import { notifyOn, toggleNotify } from './notify'
-import { asksWake, firstEmpty, isNewHere, planMyself, renderBeginDay, shouldShowBeginDay } from './beginDay'
+import {
+  asksWake,
+  bindWake,
+  firstEmpty,
+  isNewHere,
+  onlyBegun,
+  planMyself,
+  renderBeginDay,
+  shouldShowBeginDay,
+  wakeLine,
+} from './beginDay'
+import { waitsForPlan } from '../io/talk'
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
 import { openTalk } from '../io/talk'
 import { openClear } from '../clearDay/clearDay'
@@ -353,10 +364,18 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   const play = isPlay()
   if (play) {
     const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
-    if (playState === 'empty')
-      return (
-        'play-empty|' + vd + '|' + shouldShowBeginDay() + asksWake() + '|' + editDirty() + '|' + curLang()
-      )
+    if (playState === 'empty' || (playState === 'completed' && onlyBegun()))
+      return [
+        'play-empty',
+        vd,
+        shouldShowBeginDay(),
+        asksWake(),
+        d.wokeAt,
+        d.items.length,
+        waitsForPlan(),
+        editDirty(),
+        curLang(),
+      ].join('|')
     if (playState === 'completed') {
       const sum = summaryOf(d)
       return (
@@ -452,7 +471,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
 
 /** Play mode Empty Plan State: zero tasks scheduled for today, with direct paths to add tasks or return to Edit mode. */
 function renderPlayEmpty(el: HTMLElement) {
-  if (shouldShowBeginDay() && (asksWake() || !editDirty())) {
+  if (shouldShowBeginDay() || onlyBegun()) {
     renderBeginDay(el)
     return
   }
@@ -492,7 +511,7 @@ function renderFirstDone(el: HTMLElement, d: Day) {
     '</span></p></div><h2>' +
     esc(tx('What else is on today?')) +
     '</h2>' +
-    waysHtml('fdSelf', true) +
+    waysHtml('fdSelf') +
     '<button type="button" class="wayPaste" id="fdEnd">' +
     esc(tx('That’s all')) +
     '</button></div>'
@@ -1177,7 +1196,7 @@ export function renderNow() {
   }
   if (isPlay()) {
     const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
-    if (playState === 'empty') {
+    if (playState === 'empty' || (playState === 'completed' && onlyBegun())) {
       renderPlayEmpty(el)
       return
     }
@@ -1192,7 +1211,6 @@ export function renderNow() {
     const td = todo()
     if (isPlay()) {
       const first = td[0]
-      if (first && shouldShowBeginDay()) return renderBeginDay(el)
       if (!first) {
         renderPlayEmpty(el)
         return
@@ -1225,7 +1243,9 @@ export function renderNow() {
         '</span></button>' +
         focusOpenRow(first) +
         '</div>' +
+        wakeLine() +
         '</div>'
+      bindWake(el)
       $('startDayBtn').onclick = () => {
         unlockAudio()
         start()

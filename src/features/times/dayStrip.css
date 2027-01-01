@@ -7,15 +7,14 @@
     /* the grips hang below the strip, so the thumb is never on the picture */
     --g: 56px;
   }
-  .dsT,
-  .dsB {
+  .dsT {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
   }
   .dsT label {
     display: grid;
-    gap: 2px;
+    gap: 4px;
     min-width: 0;
     text-align: left;
     font:
@@ -30,11 +29,10 @@
   .dsT input {
     width: 100%;
     min-width: 0;
-    height: 56px;
-    padding: 0;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    background: none;
+    height: 64px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
     color: var(--ink);
     font:
       900 44px/1 Doto,
@@ -48,10 +46,12 @@
   .dsT:has([type='time']) b {
     display: block;
     grid-area: 2 / 1;
-    height: 56px;
-    border-bottom: 1px solid var(--line);
+    height: 64px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
     font:
-      900 48px/56px Doto,
+      900 44px/62px Doto,
       monospace;
   }
   .dsT input[type='time'] {
@@ -70,11 +70,13 @@
   .dsT label:focus-within b {
     border-color: var(--acc);
   }
+  .dsT label:is(:hover, :focus-within) :is(input, b) {
+    border-color: var(--acc);
+  }
   .dsT .guess :is(input, b) {
     color: var(--mut);
   }
   .dsT small {
-    min-height: 18px;
     font:
       13px/18px 'Space Grotesk',
       sans-serif;
@@ -139,17 +141,6 @@
     margin-left: -1px;
     background: var(--ink);
   }
-  /* the usual time: a notch at the top and a dotted line down */
-  .dsUs {
-    position: absolute;
-    top: -6px;
-    bottom: calc(var(--g) + 30px);
-    width: 8px;
-    margin-left: -4px;
-    background:
-      linear-gradient(var(--ink), var(--ink)) 0 0 / 8px 4px no-repeat,
-      repeating-linear-gradient(var(--ink) 0 3px, transparent 3px 7px) 50% 0 / 2px 100% no-repeat;
-  }
   .dsG {
     position: absolute;
     top: 0;
@@ -170,6 +161,7 @@
   }
   .dsG span {
     position: absolute;
+    translate: var(--dx, 0) 0;
     inset: auto 0 0;
     height: var(--g);
     display: grid;
@@ -209,53 +201,6 @@
       700 15px/1.4 'Space Grotesk',
       sans-serif;
     color: var(--ink);
-  }
-  .dsB > div {
-    display: grid;
-    gap: 8px;
-    align-content: start;
-    min-width: 0;
-  }
-  .dsPm {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .dsPm button,
-  .dsB button.dsU {
-    min-height: 48px;
-    border: 1px solid var(--line);
-    background: var(--sf2);
-    color: var(--ink);
-    font:
-      700 16px/1.2 'Space Grotesk',
-      sans-serif;
-  }
-  .dsB button.dsU {
-    display: grid;
-    gap: 2px;
-    padding: 7px 8px;
-    background: none;
-    border-color: var(--mut);
-    font-size: 15px;
-  }
-  .dsB button.dsU[aria-pressed='true'] {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--sf);
-  }
-  .dsU small {
-    font-weight: 400;
-    font-size: 13px;
-    color: inherit;
-  }
-  .dStrip p.dsU {
-    margin: 0;
-    text-align: left;
-    font:
-      13px/1.4 'Space Grotesk',
-      sans-serif;
-    color: var(--mut);
   }
 }
 @layer base {
