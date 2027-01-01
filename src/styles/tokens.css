@@ -20,6 +20,9 @@
     /* the same green as writing or a tick on the page: dark enough by day */
     --confirm-ink: light-dark(#08633c, #19c37d);
     --warn-ink: light-dark(#7a4c00, #e5a120);
+    /* a break that is running: calm, and like nothing else in the app */
+    --rest: light-dark(#4b8f97, #4f9aa3);
+    --rest-ink: light-dark(#1b5860, #93d3da);
     /* how everything moves (fx/move.ts has the same): an answer, a movement, a longer one; fast, then it settles */
     --quick: 120ms;
     --move: 200ms;

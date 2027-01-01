@@ -409,7 +409,7 @@
       monospace;
     text-align: center;
   }
-  body.listView #offDay {
+  body.noTree #offDay {
     display: none;
   }
 

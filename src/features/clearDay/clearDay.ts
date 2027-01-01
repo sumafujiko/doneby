@@ -6,7 +6,7 @@ import { erase, putBack } from '../../core/erase'
 import { aboutTasks, eventsNow } from '../../core/events'
 import { D, LIVE_DATE, dayWord, liveDay, viewDate } from '../../core/plan'
 import { recordDay } from '../../core/record'
-import { S, isListTab } from '../../core/state'
+import { S, noTree } from '../../core/state'
 import { statesOn } from '../../core/states'
 import { asLive, loadDay, save, writeDay, writeTimer } from '../../core/store'
 import { parseLocalDate } from '../../core/time'
@@ -180,7 +180,7 @@ export function openClear(date = viewDate(), after?: () => void) {
   openSheet()
 }
 
-/** The button at the end of the day, in Edit and List. */
+/** The button at the end of the day, in Edit, and in Play's timeline and list. */
 export function renderClearBtn() {
   const b = document.getElementById('clearDay') as HTMLButtonElement | null
   if (!b) return
@@ -188,7 +188,7 @@ export function renderClearBtn() {
     S.preview ||
     S.drafting ||
     S.onboardingReplay ||
-    !(S.screen === 'edit' || isListTab()) ||
+    !(S.screen === 'edit' || noTree()) ||
     !dayHasAny(viewDate())
   b.textContent = tx('Clear day')
   b.onclick = () => openClear()

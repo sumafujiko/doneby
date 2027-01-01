@@ -176,39 +176,4 @@
   html.calm #list .row > .it > .rsz {
     transition: none;
   }
-
-  /* Activity / Day / 24h / List under the day in Edit; two of them over the tree in Focus */
-  .zoomSw {
-    display: inline-flex;
-    align-items: stretch;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    flex: none;
-  }
-  .zoomSw button {
-    min-height: 30px;
-    padding: 0 10px;
-    border: 0;
-    border-right: 1px solid var(--line);
-    background: transparent;
-    color: var(--mut);
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .zoomSw button:last-child {
-    border-right: 0;
-  }
-  .zoomSw button:hover,
-  .zoomSw button:focus-visible {
-    color: var(--ink);
-    background: var(--sf2);
-    outline: none;
-  }
-  .zoomSw button[aria-pressed='true'] {
-    background: var(--ink);
-    color: var(--bg);
-  }
 }

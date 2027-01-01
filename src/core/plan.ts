@@ -549,6 +549,11 @@ export function project() {
     play = isPlay(),
     onToday = isViewingToday(),
     live = flowsFromNow(d),
+    r = S.rest,
+    resting =
+      onToday && r?.kind === 'break' && !r.waiting && r.date === LIVE_DATE
+        ? { itemId: r.itemId, end: r.startedAt + r.minutes * 60000 }
+        : null,
     out: Record<string, number> = {}
   let t = anchor
   // In Edit mode, unfinished draft leaves reserve their placeholder slot in the timeline; in Play mode, skip them.
@@ -579,6 +584,10 @@ export function project() {
       const el = elapsed()
       start = now - el
       end = now + Math.max(0, dur(it) * 60000 - el)
+    } else if (resting && it.id === resting.itemId && start < resting.end) {
+      // the break before it is still running
+      start = resting.end
+      end = start + dur(it) * 60000
     }
     out[it.id] = start
     t = end

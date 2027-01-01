@@ -287,10 +287,7 @@ function refreshAppFromStorage(fromOtherTab = false) {
     saveSet()
     document.getElementById('landing')?.remove()
     document.getElementById('guide')?.remove()
-    if (todayIsEmpty()) {
-      S.screen = 'play'
-      S.playTab = 'focus'
-    }
+    if (todayIsEmpty()) S.screen = 'play'
   }
   applyTheme()
   S.rowCache.clear()

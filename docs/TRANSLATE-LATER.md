@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**252 texts, 0 labels, 6 patch notes.**
+**257 texts, 0 labels, 6 patch notes.**
 
 ## built-in names
 
@@ -23,10 +23,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Post`
 - `Podcast`
 - `TV`
-
-## index.html
-
-- `How the plan is shown`
 
 ## src/app.ts
 
@@ -216,6 +212,11 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Stop here`
 - `Done by {t} now. Your bedtime is {bed}.`
 
+## src/features/now/breakNow.ts
+
+- `then {name}`
+- `is over`
+
 ## src/features/now/deepFocus.ts
 
 - `Deep focus`
@@ -254,6 +255,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `in one go`
 - `rounds of {n} min`
 
+## src/features/now/todayTree.ts
+
+- `See today’s plan`
+
 ## src/features/now/undoDone.ts
 
 - `Round {n} done: {name}`
@@ -282,6 +287,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `That’s my day`
 - `{name} is on today at {t}`
 - `{name} stays at {t}, but what comes before it takes until {u}.`
+
+## src/features/screens/screens.ts
+
+- `How the plan is shown`
 
 ## src/features/settings/help.ts
 
@@ -392,6 +401,14 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/sync/sync.ts
 
 - `You are offline. doneby works as usual.`
+
+## src/features/timeline/live.ts
+
+- `Add a task at {t}`
+
+## src/features/timeline/timeline.ts
+
+- `free · {t}`
 
 ## src/features/times/times.ts
 

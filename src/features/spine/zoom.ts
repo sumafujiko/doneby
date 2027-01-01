@@ -5,9 +5,8 @@ import { showNote } from './rowfx'
 import { quick } from './motion'
 import { render } from '../render'
 import { bindSides } from './dom'
-import { setEditTab } from '../screens/screens'
 import { D, freeShown, hasPlan, isViewingToday } from '../../core/plan'
-import { S } from '../../core/state'
+import { S, noTree } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { $ } from '../../core/util'
 import { opensAtNow } from '../../core/timeline'
@@ -37,7 +36,7 @@ export function paintZoomSw(): void {
   const blank = !hasPlan() && !(isViewingToday() && !!D().startedAt)
   const curLv = blank ? (S.set.zoom ?? 'fit') : level()
   document.querySelectorAll<HTMLButtonElement>('#zoomSw button').forEach(b => {
-    b.setAttribute('aria-pressed', String(b.dataset.z === (S.editTab === 'list' ? 'list' : curLv)))
+    b.setAttribute('aria-pressed', String(b.dataset.z === curLv))
     // Activity spaces the day's activities: with none it has nothing to show
     if (b.dataset.z === 'fit') b.setAttribute('aria-disabled', String(!has && !blank))
   })
@@ -51,7 +50,7 @@ export function setZoomLevel(l: Level, onApply: () => void): void {
   if (l === prev && l === S.set.zoom) return
   let toNow = isNearNowWall()
   // today opens at now, never on hours of empty past; what is still to come stays in the upper part of the screen
-  if (!toNow && !scaleState.anchor && !scaleState.viewOnly && S.editTab !== 'list') {
+  if (!toNow && !scaleState.anchor && !scaleState.viewOnly && !noTree()) {
     const cy = headH() + (innerHeight - headH()) / 3,
       at = tIn(scaleState.page, cy + scrollY)
     toNow = opensAtNow(isViewingToday(), at, Date.now())
@@ -73,15 +72,7 @@ export function bindZoomSw(): void {
     b.onclick = () => {
       if (b.getAttribute('aria-disabled') === 'true')
         return showNote(tx('Add a task first: this view shows tasks by their size'))
-      if (b.dataset.z === 'list') setEditTab('list')
-      else {
-        const other = S.editTab === 'list' && level() !== b.dataset.z
-        setZoomLevel(b.dataset.z as Level, apply)
-        setEditTab('tree')
-        // from the list into another view: there is no place to go back to
-        const w = getNowWall()
-        if (other && isViewingToday() && w !== null) jumpTo(w)
-      }
+      setZoomLevel(b.dataset.z as Level, apply)
       paintZoomSw()
     }
   })

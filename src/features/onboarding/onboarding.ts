@@ -73,7 +73,6 @@ function guideFirstTask(replay: boolean) {
       const it = addTemplate(firstTemplate(a.name, a.minutes, a.pick))
       // the first clock counts down what was picked, without focus rounds and their breaks
       delete it.kind
-      S.playTab = 'focus'
       start()
       autoTimer(false)
       render()

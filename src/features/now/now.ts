@@ -4,6 +4,7 @@ import { insideOf } from '../../core/inside'
 import { bindInside, insideHTML } from '../spine/insideRows'
 import type { Day, Item } from '../../core/types'
 import { breakDef } from '../../core/breaks'
+import { breakWord } from './breakNow'
 import { doneBySpan } from '../head/head'
 import { KIT } from '../../core/content'
 import {
@@ -572,6 +573,10 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
       ? tx('Start round {n}', { n: Math.min(rd + 1, rn) })
       : tx('Start {name}', { name: esc(i.t) }))
   const restTitle = tx(r.kind === 'rep' ? 'Rest' : bDef?.name || 'Break').toUpperCase()
+  const nextName =
+    (c.ic ? esc(c.ic) + ' ' : '') +
+    esc(i.t) +
+    (r.kind === 'rep' ? ' · ' + tx('round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn }) : '')
   // the rest is one compact line too, like the NOW line: kind, what's next, countdown, Go and Skip
   if (!full()) {
     const play = isPlay()
@@ -579,16 +584,16 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
       el.innerHTML =
         '<div class="card nowc mini resting focusStage' +
         (over ? ' over' : '') +
+        (r.waiting ? '' : ' onbrk') +
         '"><span class="crn"></span>' +
         companionSlotHTML('rest') +
-        '<span class="kind">' +
-        (r.waiting ? asks : over ? tx('READY') : restTitle) +
-        '</span><b class="mt">' +
-        (r.kind === 'rep' || r.waiting ? '' : tx('next:') + ' ') +
-        (c.ic ? esc(c.ic) + ' ' : '') +
-        esc(i.t) +
-        (r.kind === 'rep' ? ' · ' + tx('round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn }) : '') +
-        '</b>' +
+        // while it runs the break is what is going on, and the task is what comes after it
+        (r.waiting
+          ? '<span class="kind">' + asks + '</span><b class="mt">' + nextName + '</b>'
+          : '<b class="mt restWord">' +
+            breakDef(r.breakKind).icon +
+            esc(over ? tx('Break is over') : breakWord(r)) +
+            '</b>') +
         // while it asks, no break is running: nothing to count down
         (r.waiting
           ? ''
@@ -596,7 +601,9 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
             fmt(rRem) +
             '</span><div class="ftrack"><i id="rbar" style="scale:' +
             barAt(pct) +
-            ' 1"></i></div></div>') +
+            ' 1"></i></div></div><p class="restNext">' +
+            tx('then {name}', { name: '<b>' + nextName + '</b>' }) +
+            '</p>') +
         (ask
           ? '<div class="acts endActs">' + acts + '</div>'
           : '<button class="p focusMain" id="rGo" aria-label="' +

@@ -773,3 +773,20 @@ test('Edit mode disables edge scroll/swipe day navigation by default', async () 
     (await import('../src/features/spine/dayNav.ts')) as typeof import('../src/features/spine/dayNav')
   assert.equal(EDIT_EDGE_DAY_NAV_DEFAULT, false)
 })
+
+test('while a break runs, the task after it starts when it is over, and only then', () => {
+  resetState(makeMemoryBackend())
+  const it = mkItem({ id: 'a', t: 'Reading', m: 30, reps: undefined, repsDone: undefined })
+  D().items = [it]
+  D().startedAt = Date.now() - 3_600_000
+  const startsIn = () => Math.abs(Math.round((project().map.a - Date.now()) / 60_000))
+  assert.equal(startsIn(), 0)
+  const rest = { date: LIVE_DATE, kind: 'break' as const, itemId: 'a', minutes: 10, startedAt: Date.now() }
+  S.rest = rest
+  assert.equal(startsIn(), 10)
+  S.rest = { ...rest, waiting: true }
+  assert.equal(startsIn(), 0, 'only asked about, not running')
+  S.rest = { ...rest, startedAt: Date.now() - 15 * 60_000 }
+  assert.equal(startsIn(), 0, 'over')
+  S.rest = null
+})

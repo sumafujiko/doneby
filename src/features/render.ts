@@ -14,7 +14,7 @@ import {
 import { reconcileGroups } from '../core/groups'
 import { topLevel } from '../core/inside'
 import { replaced } from '../core/fresh'
-import { S, isListTab } from '../core/state'
+import { S, isListTab, planView } from '../core/state'
 import { asLive, save, syncEdit, writeTimer } from '../core/store'
 import { $ } from '../core/util'
 import { renderCounters } from './counters/counters'
@@ -30,6 +30,8 @@ import { renderHead } from './head/head'
 import { listening } from './notes/notes'
 import { renderNow } from './now/now'
 import { renderPlist } from './list/list'
+import { renderTimeline } from './timeline/live'
+import { tickBreak } from './now/breakNow'
 import { syncListEditor } from './list/editor'
 import { syncTips } from './onboarding/tips'
 import { syncMarks } from '../fx/marks'
@@ -53,12 +55,9 @@ export function autoTimer(ask = true) {
   // what started it closes and draws first
   if (ask) setTimeout(() => S.timer?.id === tid(c) && askRounds(c))
 }
-/** Is the tree somewhere to be seen? In Play only under Focus (now/todayTree.ts), and never behind the list. */
+/** Is the tree somewhere to be seen? In Play only under or beside Focus (now/todayTree.ts). */
 export const treeShown = () =>
-  S.preview ||
-  (S.screen === 'edit'
-    ? S.editTab !== 'list'
-    : isPlay() && S.playTab === 'focus' && /\b(treeOpen|playDeskTree)\b/.test(document.body.className))
+  S.preview || (planView() === 'tree' && (S.screen === 'edit' || (isPlay() && S.planUp)))
 /** The tree alone, always complete: rows, scale and trunk belong together, so they are never drawn one by one. */
 export const drawTree = () => inOneDrawing(drawTreeNow)
 function drawTreeNow() {
@@ -72,6 +71,7 @@ function drawTreeNow() {
     if (!S.dragging && reconcileGroups(topLevel(D().items)).changed) save(true)
     leaveScale()
   }
+  tickBreak()
   syncEditBar()
   syncPlayLine()
   syncDayBar()
@@ -141,6 +141,8 @@ function drawAll(framed = false) {
   renderShelf()
   S.scanNext = false
   renderPlist()
+  renderTimeline()
+  tickBreak()
   const past = isViewingPast()
   const w = $('wrapNote') as HTMLTextAreaElement
   w.readOnly = past

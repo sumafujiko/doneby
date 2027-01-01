@@ -1,7 +1,7 @@
 // Initial NOW scroll anchoring, sticky header measurement (headH), past-row folding/washing,
 // the "earlier today" button that unfolds them in Play, and day-nav scroll hookup.
 import { D, cur, dur, isPlay, isViewingToday, project, viewDate } from '../../core/plan'
-import { S, isListTab } from '../../core/state'
+import { S, noTree } from '../../core/state'
 import { render } from '../render'
 import { t } from '../settings/lang'
 import { bindDayNav } from './dayNav'
@@ -75,7 +75,7 @@ export function toPlayWall(): void {
 /** Open Today in Play at the top of the page (done by, the NOW card, then the tree); in Edit with NOW just below the
  * sticky header; other days at the top. */
 export function wallAt(): void {
-  if (isListTab() || S.screen === 'inventory' || S.screen === 'stats') return
+  if (noTree() || S.screen === 'inventory' || S.screen === 'stats') return
   const play = isPlay(),
     key = viewDate() + (play ? 'p' : 'e')
   document.body.classList.remove('pastView')
@@ -154,7 +154,7 @@ export function syncPastMore(list: HTMLElement, rows: HTMLElement[]): void {
   let b = document.getElementById('pastMore') as HTMLButtonElement | null
   const folded = open || rows.some(r => r.classList.contains('pastFold')),
     n =
-      isPlay() && !isListTab() && !scaleState.viewOnly && level() !== 'day' && folded
+      isPlay() && !noTree() && !scaleState.viewOnly && level() !== 'day' && folded
         ? rows.filter(r => r.dataset.gone).length
         : 0
   if (!n) {

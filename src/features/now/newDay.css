@@ -63,7 +63,7 @@
   }
   body.playDeskTree:is(.m-daybar, #m) .focusRail,
   body.playDeskTree:is(.m-daybar, #m) #now,
-  body.playDeskTree[data-scr='play'][data-sub='focus']:is(.m-daybar, #m) .planSec {
+  body.playDeskTree[data-scr='play']:is(.m-daybar, #m) .planSec {
     grid-row: 2;
   }
   body.playDeskTree:is(.m-daybar, #m) .foot {

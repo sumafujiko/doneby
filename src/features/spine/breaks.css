@@ -411,4 +411,17 @@
     grid-row: 5;
     grid-column: 1 / -1;
   }
+
+  /* the break that is running (now/breakNow.ts): across the trunk, not beside it */
+  #list .brk.on {
+    display: flex;
+    justify-content: center;
+    height: auto;
+    padding: 10px 0;
+  }
+  .brk.on .onBreak {
+    position: relative;
+    z-index: 3;
+    width: min(420px, 100%);
+  }
 }

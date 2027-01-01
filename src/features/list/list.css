@@ -885,11 +885,19 @@
       font-size: 12px;
     }
   }
-  /* the list stands in the tree's place */
-  body.listView .planSec > :is(#list, #prog, #capE, #capB, .dayEdge, #freeBands, #skyWash, .wallFade) {
+  /* the timeline or the list stands in the tree's place */
+  body.noTree .planSec > :is(#list, #prog, #capE, #capB, .dayEdge, #freeBands, #skyWash, .wallFade) {
     display: none;
   }
-  body.listView .preWake::after {
+  body.noTree .preWake::after {
     display: none;
+  }
+
+  /* beside Focus on a PC, which says so itself */
+  body.playDeskTree #plo li.lsAllDone {
+    display: none;
+  }
+  .lsBreak {
+    margin-block: 4px;
   }
 }

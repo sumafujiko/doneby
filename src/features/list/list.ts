@@ -58,6 +58,7 @@ import { showNote, showUndoToast } from '../spine/rowfx'
 import { render } from '../render'
 import { openListEditor, syncListEditor } from './editor'
 import { breakText } from '../spine/row'
+import { breakNow, breakRow, tickBreak } from '../now/breakNow'
 import { commit } from '../spine/tree'
 import { thenText } from '../head/head'
 import { issueText } from '../spine/fromNow'
@@ -82,7 +83,7 @@ const extras = (it: Item) =>
     .join(' · ')
 
 /** Tick a row: the next set, or the whole task. A finished one opens again (only the last, as everywhere). */
-function tick(it: Item, li: HTMLElement) {
+export function tick(it: Item, li: HTMLElement) {
   if (it.status !== 'done') {
     const snap = snapshotForUndo(it)
     if (isRep(it)) repDone(it)
@@ -118,12 +119,13 @@ export function renderPlist() {
     dayGap = gap(),
     warn = pinIssues(p),
     free = pastDay ? [] : dayFree().windows,
-    fin = finish(p)
+    fin = finish(p),
+    resting = breakNow()?.itemId
   if (inlineTray && !vis.some(i => i.id === inlineTray!.id && i.status !== 'done')) inlineTray = null
   paintLabelBtn(lbl)
   const row = (it: Item, ix: number, seq: readonly Item[] = vis, isNext = false, rest = false) => {
     const dn = it.status === 'done',
-      isNow = today && !rest && !!d.startedAt && c?.id === it.id && !freeUntil(it),
+      isNow = today && !rest && !!d.startedAt && c?.id === it.id && resting !== it.id && !freeUntil(it),
       isFree = !dn && isFreeTime(it),
       name = title(it),
       at = dn ? it.doneAt : (it.at ?? p.map[it.id]),
@@ -157,27 +159,30 @@ export function renderPlist() {
     // free time before this one, or its break, as a quiet line of its own (omitted in Play's tick-off list)
     const fr = playList || dn ? undefined : free.find(w => Math.abs(w.t1 - p.map[it.id]) < 60_000),
       brk = !playList && !dn && ix > 0 && prev.status !== 'done' && effectiveBreakMinutes(it, dayGap) > 0
-    const between = fr
-      ? '<li class="lsGap free">' +
-        esc(tx('free time')) +
-        ' <b>' +
-        hmin(Math.round((fr.t1 - fr.t0) / 60_000)) +
-        '</b> · ' +
-        hm(fr.t0) +
-        '–' +
-        hm(fr.t1) +
-        '</li>'
-      : brk
-        ? '<li class="lsGap"><button type="button" data-gap="' +
-          esc(it.id) +
-          '"' +
-          (pastDay ? ' disabled' : '') +
-          ' aria-label="' +
-          esc(tx('Break') + ': ' + breakText(it, dayGap)) +
-          '">' +
-          esc(breakText(it, dayGap)) +
-          '</button></li>'
-        : ''
+    const between =
+      resting === it.id
+        ? '<li class="lsBreak">' + breakRow() + '</li>'
+        : fr
+          ? '<li class="lsGap free">' +
+            esc(tx('free time')) +
+            ' <b>' +
+            hmin(Math.round((fr.t1 - fr.t0) / 60_000)) +
+            '</b> · ' +
+            hm(fr.t0) +
+            '–' +
+            hm(fr.t1) +
+            '</li>'
+          : brk
+            ? '<li class="lsGap"><button type="button" data-gap="' +
+              esc(it.id) +
+              '"' +
+              (pastDay ? ' disabled' : '') +
+              ' aria-label="' +
+              esc(tx('Break') + ': ' + breakText(it, dayGap)) +
+              '">' +
+              esc(breakText(it, dayGap)) +
+              '</button></li>'
+            : ''
     // Edit: one tap takes a task off the day, a finished one too (with Undo)
     const cut = editTouch
       ? '<button type="button" class="lsX" aria-label="' + esc(tx('Remove {name}', { name })) + '">✕</button>'
@@ -439,6 +444,7 @@ export function renderPlist() {
   $('plo').innerHTML = h
   settle()
   plf.innerHTML = ft
+  tickBreak()
   if (focusFold) document.getElementById('plDoneFold')?.focus({ preventScroll: true })
   else if (focus) q('#plo li[data-id="' + CSS.escape(focus) + '"] .' + cls)?.focus({ preventScroll: true })
   syncListEditor()
@@ -568,7 +574,7 @@ export function moveRow(it: Item, dir: number) {
 
 /** Hold a row (or pull it with the mouse) to move it. A finger that moves first scrolls or changes screen. */
 const HOLD_MS = 380
-function bindHold(li: HTMLElement) {
+export function bindHold(li: HTMLElement) {
   li.oncontextmenu = e => {
     if (dragging || S.dragging) e.preventDefault()
   }
@@ -601,7 +607,7 @@ function bindHold(li: HTMLElement) {
 /** Drag a row to a new place among the tasks still to do. Esc, a second finger or a call changes nothing. */
 function drag(y0: number, li: HTMLElement) {
   if (!li.isConnected) return
-  const ol = $('plo'),
+  const ol = li.parentElement!,
     rb = li.getBoundingClientRect(),
     grab = y0 - rb.top,
     home = li.nextElementSibling,

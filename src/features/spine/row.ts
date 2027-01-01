@@ -1,4 +1,5 @@
 // Row HTML rendering for leaves on the spine, pixel icon SVGs, and segmented rep progress bars.
+import { breakNow, breakRow } from '../now/breakNow'
 import { insideHTML } from './insideRows'
 import { addInButton } from '../details/details'
 import { partName } from '../partOfDay'
@@ -294,6 +295,7 @@ export const breakText = (it: Item, dayGap: number) => {
 /** Break chip (and snip scissors in edit mode) sitting above a leaf. */
 function breakHTML(it: Item, done: boolean, play: boolean) {
   if (done) return '<div class="brk sp"></div>'
+  if (breakNow()?.itemId === it.id) return '<div class="brk on">' + breakRow() + '</div>'
   const brkSnipped = isBreakSnipped(it, gap()),
     brkDef = breakDef(it.gbt),
     brkText = breakText(it, gap())
@@ -515,7 +517,7 @@ export function rowHTML(
           : tx('done')
     : pastDay
       ? tx('not done')
-      : isC && !freeUntil(it)
+      : isC && !freeUntil(it) && breakNow()?.itemId !== it.id
         ? t('nowRoot')
         : (it.around && !it.at ? '~' : '') + hm(it.at ?? p.map[it.id]) // a fixed time shows as it is; `warn` says when it can't be kept
   const tier = tierOf(it, findModule(moduleIdOf(it))?.rarity)

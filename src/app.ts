@@ -55,6 +55,8 @@ import { bindGhostTaps } from './features/ghostTaps'
 import { bindKeyboard } from './features/keyboard'
 import { initInfoTips } from './features/infoTip'
 import { renderPlist } from './features/list/list'
+import { renderTimeline } from './features/timeline/live'
+import { tickBreak } from './features/now/breakNow'
 import { drawTree, render, treeShown } from './features/render'
 import { isPopoverOpen } from './features/sheets/popover'
 import './features/sheets/swatch'
@@ -157,6 +159,7 @@ function everySecond() {
     checkAlertsAndTitle()
   })
   tickDeep()
+  tickBreak()
   repTick()
   minuteTurn()
   // all of this is told in minutes: a few seconds late is soon enough, and a phone in a pocket stays cool
@@ -165,6 +168,7 @@ function everySecond() {
   renderHead()
   if (treeShown()) progBar()
   renderPlist()
+  renderTimeline()
   asLive(paintNext)
   paintBackdrop()
 }

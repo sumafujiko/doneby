@@ -34,16 +34,14 @@ export const scaleState = {
   anchor: null as { t: number; cy: number } | null,
   /** True while a 2-finger pinch gesture is active over the spine. */
   pinching: false,
-  /** True while Play Focus's view-only tree is open: it has a scale of its own (Settings.focusZoom). */
+  /** True while Play's view-only tree is open: it is always Activity. */
   viewOnly: false,
 }
 
 /** Active timeline scale: the one last picked (Settings.zoom), whatever the day or mode. */
 export const level = (): Level =>
   scaleState.viewOnly
-    ? S.set.focusZoom === 'hour'
-      ? 'hour'
-      : 'fit'
+    ? 'fit'
     : resolveScaleLevel({ saved: S.set.zoom, hasItems: D().items.some(i => i.status !== 'dropped') })
 
 export const scaled = () => level() !== 'fit'

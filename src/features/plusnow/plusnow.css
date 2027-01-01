@@ -36,7 +36,4 @@
   .railRow .qlRow ~ * {
     order: 2;
   }
-  body[data-sub='list'] #focusMoreBox {
-    display: none;
-  }
 }

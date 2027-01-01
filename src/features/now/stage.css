@@ -641,4 +641,48 @@
   body.asking .fab {
     visibility: hidden;
   }
+
+  /* a break: calm, and not to be taken for a task */
+  body.play .nowc.focusStage.onbrk {
+    padding-inline: 16px;
+    border: 1px solid var(--rest);
+    background: color-mix(in srgb, var(--rest) 16%, var(--sf));
+  }
+  body.play .nowc.focusStage.onbrk > .restWord {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .restWord svg {
+    flex: none;
+    width: 0.8em;
+    height: 0.8em;
+    color: var(--rest-ink);
+  }
+  body.play .nowc.focusStage.onbrk .focusClk {
+    color: var(--rest-ink);
+    cursor: default;
+  }
+  body.play .nowc.focusStage.onbrk .ftrack i {
+    background: var(--rest);
+  }
+  .restNext {
+    margin: 0;
+    color: var(--mut);
+    font-size: 16px;
+  }
+  body.play .restNext b {
+    color: var(--ink);
+    font:
+      700 17px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  body.playDeskTree #now:has(> .onbrk) {
+    border-color: var(--rest);
+    background: color-mix(in srgb, var(--rest) 16%, var(--sf));
+    box-shadow: inset 0 3px 0 var(--rest);
+  }
+  body.playDeskTree #now:has(> .onbrk)::after {
+    display: none;
+  }
 }

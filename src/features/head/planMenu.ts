@@ -1,7 +1,7 @@
 // The ⋯ menu beside the date in Edit: how the tree looks, and everything else that can be done with the plan. The
 // screen itself only keeps the date, + Add and how the plan is shown.
 import { D, hasPlan, isPlay, isViewingPast, isViewingToday, todo, viewDate } from '../../core/plan'
-import { S, isListTab } from '../../core/state'
+import { S, noTree } from '../../core/state'
 import { $, esc } from '../../core/util'
 import { handover } from '../io/io'
 import { openChange } from '../edit/change'
@@ -16,6 +16,12 @@ import { openState } from '../states/states'
 import { bindSideSw, isPhone } from '../spine/dom'
 import { bindZoomSw } from '../spine/zoom'
 
+/** The tree's scales: one task after another, or true to the clock. */
+const SCALES = [
+  ['fit', 'Activity'],
+  ['hour', 'Day'],
+  ['day', '24h'],
+] as const
 let planMoreBound = false
 
 /** Clean leading symbol characters ("↓ ", "▶ ", "+ ", "↺ ") from a button label for menu rows. */
@@ -137,10 +143,12 @@ export function bindPlanMoreMenu() {
     const press = (v: string, attr: string, label: string) =>
       '<button type="button" ' + attr + '="' + v + '" aria-pressed="false">' + esc(label) + '</button>'
     body.innerHTML =
-      (isListTab()
+      (noTree()
         ? ''
         : '<div class="lab">' +
           esc(tx('How the tree looks')) +
+          '</div><div class="chips" id="zoomSw" role="group">' +
+          SCALES.map(([v, l]) => press(v, 'data-z', tx(l))).join('') +
           '</div>' +
           (isPhone()
             ? '<div class="chips" id="sideSw" role="group">' +

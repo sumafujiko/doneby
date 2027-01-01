@@ -3,7 +3,7 @@
 import { goalMs } from '../now/alerts'
 import { ASKS, TIPS, askFor, tipFor, type AskId, type TipId } from '../../core/tips'
 import { D, LIVE_DATE, cur, elapsed, isPlay, isViewingToday, todo, doneByAt } from '../../core/plan'
-import { S } from '../../core/state'
+import { S, planView } from '../../core/state'
 import { listDays, saveSet } from '../../core/store'
 import { esc } from '../../core/util'
 import { openFeedback } from '../feedback/feedback'
@@ -62,7 +62,7 @@ const dayDone = () => {
 const pick = (): TipId | AskId | null => {
   const now = {
     screen: S.screen || 'play',
-    tree: S.editTab !== 'list',
+    tree: planView() === 'tree',
     open: isViewingToday() ? todo().length : 0,
     running: !!S.timer?.run,
     daysBefore: daysBefore(),

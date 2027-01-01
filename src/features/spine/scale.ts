@@ -23,7 +23,7 @@ import {
 import { neighbourDays, shiftDate } from '../../core/history'
 import { FREE_PX, fitTree, gapPx, planLeafPx } from '../../core/fitTree'
 import { leafSpanPx } from '../../core/size'
-import { S, isListTab } from '../../core/state'
+import { S, noTree } from '../../core/state'
 import { firstDayDate, switchViewDate } from '../../core/store'
 import type { TickAnchor } from '../../core/ticks'
 import { atDate, hm } from '../../core/time'
@@ -98,7 +98,7 @@ function renderNightBand(list: HTMLElement): void {
   const treeVisible =
     !!sec &&
     !S.preview &&
-    !isListTab() &&
+    !noTree() &&
     S.screen !== 'inventory' &&
     S.screen !== 'stats' &&
     sec.getBoundingClientRect().height > 0
@@ -319,7 +319,7 @@ function focusHeights(
 export function leaveScale(): void {
   syncDayNav()
   paintZoomSw()
-  if (isListTab()) document.body.classList.remove('scaled', 'zoomFit', 'zoomHour', 'zoomDay')
+  if (noTree()) document.body.classList.remove('scaled', 'zoomFit', 'zoomHour', 'zoomDay')
   syncOffDay([], [])
   clearTimeout(settle)
   scaleState.page = []
@@ -335,7 +335,7 @@ export function applyScale(): void {
   // (nor while the list stands in the tree's place: there is nothing to measure)
   const on =
     !S.preview &&
-    !isListTab() &&
+    !noTree() &&
     S.screen !== 'inventory' &&
     S.screen !== 'stats' &&
     !!list.querySelector(':scope > .row[data-id]')

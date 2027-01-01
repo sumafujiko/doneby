@@ -1,18 +1,28 @@
-// The four screens side by side: Edit, Play, Inventory, Stats. Play is home.
-// Edit shows the plan as a tree or a list (one switch, spine/zoom.ts); Play has the sub-tabs Focus and List.
+// The five screens side by side: Edit, Play, History, Stats, Settings. Play is home.
+// Play and Edit show the plan as a tree, a timeline or a list: one switch, one choice, remembered (setPlanView).
 // A swipe on a phone, the tabs, Q and E, or a controller's shoulder buttons go one to the side.
 import { treeStep } from '../../core/treeStep'
 import { paintNotify } from '../now/notify'
 import { readKey, writeKey } from '../../core/backend'
 import { LIVE_DATE, hasPlan, isPlay, isViewingToday, viewDate } from '../../core/plan'
-import { S, isListTab, type EditTab, type PlayTab, type Screen } from '../../core/state'
-import { $ } from '../../core/util'
+import {
+  PLAN_VIEWS,
+  S,
+  isListTab,
+  isTimeline,
+  noTree,
+  planView,
+  type PlanView,
+  type Screen,
+} from '../../core/state'
+import { saveSet } from '../../core/store'
+import { $, esc } from '../../core/util'
 import { slideIn } from '../../fx/slide'
 import { SETTLE, SPEED, endSlide, slidePage } from '../../fx/move'
 import { calmDots } from '../../fx/dots'
 import { syncBack } from '../backGesture'
 import { countTab } from '../onboarding/tips'
-import { isTreeOpen, paintTree, setTree, treeSwipeTo } from '../now/todayTree'
+import { isTreeOpen, paintTree, setTree, toNow, treeSwipeTo } from '../now/todayTree'
 import { hideInventory, showInventory } from '../inventory/inventory'
 import { depth, goUp, upName } from '../levels'
 import { drawFrame, render } from '../render'
@@ -73,20 +83,6 @@ function bindInputHints() {
 }
 
 export const SCREENS: readonly Screen[] = ['edit', 'play', 'inventory', 'stats', 'settings']
-export interface ViewStop {
-  scr: Screen
-  sub?: EditTab | PlayTab
-}
-/** Ordered 7-view sequence stepped through by Q/E, L1/R1, and swipe. */
-export const VIEWS: readonly ViewStop[] = [
-  { scr: 'edit', sub: 'tree' },
-  { scr: 'edit', sub: 'list' },
-  { scr: 'play', sub: 'focus' },
-  { scr: 'play', sub: 'list' },
-  { scr: 'inventory' },
-  { scr: 'stats' },
-  { scr: 'settings' },
-]
 const NAMES: Record<Screen, string> = {
   edit: 'Edit',
   play: 'Play',
@@ -96,60 +92,45 @@ const NAMES: Record<Screen, string> = {
 }
 const slab = () => [$('hero'), document.querySelector<HTMLElement>('main')!]
 const at = () => Math.max(0, SCREENS.indexOf(S.screen || 'play'))
-const viewAt = () => {
-  const scr = S.screen || 'play'
-  if (scr === 'edit') return S.editTab === 'list' ? 1 : 0
-  if (scr === 'play') return S.playTab === 'list' ? 3 : 2
-  if (scr === 'inventory') return 4
-  if (scr === 'stats') return 5
-  return 6
-}
-const viewLabel = (v: ViewStop) => {
-  const base = tx(NAMES[v.scr])
-  return v.sub === 'list' ? base + ' · ' + tx('List') : base
-}
 /** How far the list was scrolled, to come back to the same place. */
 /** where each page was left: it is there again when you come back to it */
 const places = new Map<string, number>()
-const page = () =>
-  (S.screen || 'play') + '/' + (S.screen === 'edit' ? S.editTab : S.screen === 'play' ? S.playTab : '')
+const page = () => (S.screen || 'play') + '/' + (S.screen === 'edit' || S.planUp ? planView() : '')
 const leave = () => void places.set(page(), scrollY)
-const comeBack = () => scrollTo(0, places.get(page()) ?? 0)
+const comeBack = () => {
+  const y = places.get(page())
+  if (y === undefined && isTimeline()) toNow()
+  else scrollTo(0, y ?? 0)
+}
 
-function paintSubTabs(scr: Screen) {
-  const bar = document.getElementById('subBar')
-  const tabs = document.getElementById('subTabs')
-  if (!bar || !tabs) return
-  // Edit has its own switch, with the ways to show the plan (spine/zoom.ts)
-  if (scr !== 'play' || S.preview) {
-    bar.hidden = true
-    return
-  }
-  bar.hidden = false
-  const defs: [string, string][] = [
-    ['focus', tx('Focus')],
-    ['list', tx('List')],
-  ]
-  const activeSub = S.playTab
-  const key = defs.map(d => d.join('=')).join('|')
-  if (tabs.dataset.key !== key) {
-    tabs.dataset.key = key
-    tabs.innerHTML =
-      defs
-        .map(([id, label]) => '<button type="button" role="tab" data-sub="' + id + '">' + label + '</button>')
-        .join('') + '<i class="subInk" aria-hidden="true"></i>'
-    tabs.querySelectorAll<HTMLButtonElement>('[data-sub]').forEach(btn => {
-      btn.onclick = () => setPlayTab(btn.dataset.sub as PlayTab)
+const VIEW_NAMES: Record<PlanView, string> = { tree: 'Tree', timeline: 'Timeline', list: 'List' }
+/** Tree, Timeline or List: the same switch wherever the plan stands, under the day in Edit and over it in Play. */
+function paintViews(scr: Screen) {
+  $('subBar').hidden = scr !== 'play' || S.preview || !S.planUp
+  const at = planView(),
+    html =
+      PLAN_VIEWS.map(
+        v =>
+          '<button type="button" data-view="' +
+          v +
+          '" aria-pressed="' +
+          (v === at) +
+          '">' +
+          esc(tx(VIEW_NAMES[v])) +
+          '</button>',
+      ).join('') + '<i aria-hidden="true"></i>'
+  document.querySelectorAll<HTMLElement>('[data-views]').forEach(el => {
+    el.style.setProperty('--sub', String(PLAN_VIEWS.indexOf(at)))
+    if (el.dataset.key === tx('List') + at) return
+    const first = !el.dataset.key
+    el.dataset.key = tx('List') + at
+    el.setAttribute('aria-label', tx('How the plan is shown'))
+    if (first || el.querySelector('button')?.textContent !== tx(VIEW_NAMES.tree)) el.innerHTML = html
+    el.querySelectorAll<HTMLButtonElement>('button').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.view === at))
+      b.onclick = () => setPlanView(b.dataset.view as PlanView)
     })
-  }
-  let activeIdx = 0
-  tabs.querySelectorAll<HTMLButtonElement>('[data-sub]').forEach((btn, i) => {
-    const on = btn.dataset.sub === activeSub
-    if (on) activeIdx = i
-    btn.setAttribute('aria-selected', String(on))
-    btn.tabIndex = on ? 0 : -1
   })
-  tabs.style.setProperty('--sub', String(activeIdx))
 }
 
 /** Dismiss any non-onboarding bottom sheet when navigating between tabs or views. */
@@ -157,56 +138,39 @@ const dismissSheet = () => {
   if (!box.classList.contains('obBox')) closeSheet()
 }
 
-/** Switch sub-tab inside Edit (Tree or List). */
-export function setEditTab(tab: EditTab) {
-  if (S.screen === 'edit' && S.editTab === tab) return
-  const dir: -1 | 1 = S.screen === 'edit' ? (tab === 'list' ? 1 : -1) : -1
+const planEl = () =>
+  isListTab() ? $('plist') : isTimeline() ? $('tline') : document.querySelector<HTMLElement>('.planSec')
+
+/** Shows the plan in another way, in Play and in Edit, and remembers it. */
+export function setPlanView(v: PlanView) {
+  const was = planView()
+  // on a phone the plan is one step below Focus
+  const below = S.screen === 'play' && !S.planUp
+  if (v === was && !below) return
   leave()
   closePopover(false)
   dismissSheet()
-  S.screen = 'edit'
-  S.editTab = tab
+  S.set.planView = v
+  saveSet()
+  if (below) return setTree(true, 1)
   render()
-  comeBack()
-  slideIn(tab === 'list' ? $('plist') : document.querySelector<HTMLElement>('.planSec'), dir)
+  const y = places.get(page())
+  if (y === undefined) toNow()
+  else scrollTo(0, y)
+  slideIn(planEl(), PLAN_VIEWS.indexOf(v) > PLAN_VIEWS.indexOf(was) ? 1 : -1)
   syncBack()
-}
-
-/** Switch sub-tab inside Play (Focus or List). */
-export function setPlayTab(tab: PlayTab) {
-  if (S.screen === 'play' && S.playTab === tab) return
-  const prevIdx = viewAt()
-  leave()
-  closePopover(false)
-  dismissSheet()
-  if (S.drafting) exitDraft()
-  if (!isViewingToday()) goToToday()
-  S.screen = 'play'
-  S.playTab = tab
-  const dir: -1 | 1 = viewAt() >= prevIdx ? 1 : -1
-  render()
-  comeBack()
-  slideIn(tab === 'list' ? $('plist') : $('now'), dir)
-  syncBack()
-}
-
-/** Open the List sub-tab of the current mode (Edit → List if in Edit, else Play → List). */
-export function openListSubTab() {
-  if (S.screen === 'edit') setEditTab('list')
-  else setPlayTab('list')
 }
 
 /** Show what belongs to the screen (called on every render). */
 export function paintScreen() {
   paintNotify()
   const scr = S.screen || 'play',
-    sub = scr === 'edit' ? S.editTab : scr === 'play' ? S.playTab : '',
-    listOn = !S.preview && isListTab(),
     b = document.body
   if (b.dataset.scr !== scr) b.dataset.scr = scr
-  if (b.dataset.sub !== sub) b.dataset.sub = sub
+  paintTree()
+  const listOn = !S.preview && isListTab()
   b.classList.toggle('play', S.preview || (isPlay() && scr === 'play'))
-  b.classList.toggle('listView', listOn)
+  b.classList.toggle('noTree', !S.preview && noTree())
   $('plist').hidden = !listOn
   document.querySelectorAll<HTMLElement>('#scrTabs [data-s]').forEach(t => {
     const on = t.dataset.s === scr
@@ -218,8 +182,7 @@ export function paintScreen() {
   })
   $('scrTabs').setAttribute('aria-label', tx('Edit, Play, History, Stats, Settings'))
   ink(at())
-  paintSubTabs(scr)
-  paintTree()
+  paintViews(scr)
   if (scr === 'inventory' && !S.preview) showInventory()
   else hideInventory()
   if (scr === 'stats' && !S.preview) showStats()
@@ -250,7 +213,7 @@ function swap(to: Screen) {
     if (S.drafting) exitDraft()
     if (!isViewingToday()) goToToday()
   }
-  const soon = to === 'inventory' || to === 'stats' || (to === 'edit' && S.editTab === 'tree')
+  const soon = to === 'inventory' || to === 'stats' || (to === 'edit' && planView() === 'tree')
   if (soon) drawFrame()
   else render()
   comeBack()
@@ -262,11 +225,9 @@ function swap(to: Screen) {
         ? document.getElementById('stats')
         : to === 'settings'
           ? document.getElementById('settingsScreen')
-          : isListTab()
-            ? $('plist')
-            : to === 'play'
-              ? $('now')
-              : document.querySelector<HTMLElement>('.planSec')
+          : to === 'play'
+            ? $('now')
+            : planEl()
   slideIn(target, dir)
   syncBack()
 }
@@ -287,20 +248,10 @@ export function setScreen(to: Screen, from = 0) {
   ghost(null)
   swap(to)
 }
-/** Jump directly to one of the 6 ordered views (Edit Tree/List, Play Focus/List, Inventory, Stats). */
-export function setView(v: ViewStop) {
-  if (S.preview) return
-  if (v.scr === 'play' && S.drafting && !todayHasPlan() && hasPlan()) return openPlayPick()
-  slab().forEach(e => (e.style.transform = ''))
-  ghost(null)
-  if (v.scr === 'edit' && v.sub) return setEditTab(v.sub as EditTab)
-  if (v.scr === 'play' && v.sub) return setPlayTab(v.sub as PlayTab)
-  setScreen(v.scr)
-}
-/** Step one view to the left (-1) or right (1) across Edit Tree, Edit List, Play Focus, Play List, Inventory, Stats. */
+/** The screen to the left (-1) or right (1). */
 export function stepScreen(dir: -1 | 1) {
-  const to = VIEWS[viewAt() + dir]
-  if (to) setView(to)
+  const to = SCREENS[at() + dir]
+  if (to) setScreen(to)
 }
 
 /** The neighbour's name, waiting at the side while the finger pulls. */
@@ -458,14 +409,14 @@ function bindSwipe() {
     if (axis !== 'h') return
     axis = 'off'
     const dir = dx < 0 ? 1 : -1,
-      to = VIEWS[viewAt() + dir],
+      to = SCREENS[at() + dir],
       late = seen.filter(s => then - s.t < 120),
       from = late[0],
       far = goesOn(dx, from ? (x0 + dx - from.x) / Math.max(16, then - from.t) : 0)
     if (commit && far && (depth() ? dir < 0 : to)) {
       if (!depth()) {
         const last = from ? (x0 + dx - from.x) / Math.max(16, then - from.t) : 0
-        return slidePage(() => setView(to), dx, dir, last)
+        return slidePage(() => setScreen(to, dx), dx, dir, last)
       }
       slab().forEach(e => (e.style.transform = ''))
       ghost(null)
@@ -534,13 +485,13 @@ function bindSwipe() {
       }
       // inside a section there is only the way back up, not the tab beside it
       const deep = depth() > 0,
-        to = deep ? undefined : VIEWS[viewAt() + (dx < 0 ? 1 : -1)],
+        to = deep ? undefined : SCREENS[at() + (dx < 0 ? 1 : -1)],
         back = deep && dx > 0
       if (!to && !back) dx *= 0.2 // nothing there: it gives a little and comes back
       if (S.RM) return
       slab().forEach(el => (el.style.transform = `translateX(${Math.round(dx)}px)`))
-      ghost(back ? upName() : to ? viewLabel(to) : null, dx)
-      ink(at() - (to && to.scr !== S.screen ? dx / innerWidth : 0))
+      ghost(back ? upName() : to ? tx(NAMES[to]) : null, dx)
+      ink(at() - (to ? dx / innerWidth : 0))
     },
     { passive: false },
   )
@@ -551,8 +502,6 @@ function bindSwipe() {
 export function initScreens() {
   // Play is home
   S.screen = 'play'
-  S.editTab = 'tree'
-  S.playTab = 'focus'
   document.querySelectorAll<HTMLElement>('#scrTabs [data-s]').forEach(t => {
     t.onclick = () => {
       countTab()

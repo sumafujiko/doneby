@@ -5,7 +5,7 @@
   body.treeOpen :is(#hero, #now, #cofSec, #notesSec, .fab) {
     display: none;
   }
-  body.treeOpen[data-scr='play'][data-sub='focus'] .planSec {
+  body.treeOpen[data-scr='play'] .planSec {
     display: block;
     margin-top: 12px;
   }
@@ -29,15 +29,6 @@
       .swz
     ) {
     display: none;
-  }
-  #focusScale {
-    display: flex;
-    width: min(260px, 100%);
-    margin: 0 auto 14px;
-  }
-  #focusScale button {
-    flex: 1;
-    min-height: 40px;
   }
   /* Activity: as high as its time, never a stub and never endless (core/fitTree.ts) */
   body:is(.treeOpen, .playDeskTree).zoomFit #list > .row[data-id]:not(.freeRow) > .it {
@@ -189,7 +180,7 @@
       font-size: clamp(44px, 4vw, 60px);
       white-space: nowrap;
     }
-    body.playDeskTree[data-scr='play'][data-sub='focus'] .planSec {
+    body.playDeskTree[data-scr='play'] .planSec {
       grid-column: 2;
       grid-row: 1;
       display: block;
@@ -246,10 +237,10 @@
   }
   /* on a phone nothing else is under Focus */
   @media (max-width: 719px) {
-    body[data-scr='play'][data-sub='focus'] .foot {
+    body[data-scr='play'] .foot {
       display: none;
     }
-    body[data-scr='play'][data-sub='focus'] #treePeek {
+    body[data-scr='play'] #treePeek {
       margin-bottom: 6px;
     }
   }

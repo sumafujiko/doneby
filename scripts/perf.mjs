@@ -49,10 +49,19 @@ const CHROME = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ].find(p => p && existsSync(p))
 if (!CHROME) throw new Error('No Chrome found. Set CHROME_PATH.')
+// in a container everything runs as root, where Chrome refuses its sandbox
+const ROOT = process.getuid?.() === 0 ? ['--no-sandbox'] : []
 const dir = mkdtempSync(join(tmpdir(), 'doneby-perf-'))
 const chrome = spawn(
   CHROME,
-  ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', 'about:blank'],
+  [
+    '--headless=new',
+    '--remote-debugging-port=0',
+    '--user-data-dir=' + dir,
+    '--no-first-run',
+    ...ROOT,
+    'about:blank',
+  ],
   { stdio: ['ignore', 'ignore', 'pipe'] },
 )
 const ws = await new Promise((ok, no) => {

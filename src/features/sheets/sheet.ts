@@ -7,7 +7,7 @@ import { isInside } from '../../core/inside'
 import { bindInside, insideHTML } from '../spine/insideRows'
 import { canAddInside, openAddInside } from '../details/details'
 import { partName } from '../partOfDay'
-import { openListSubTab } from '../screens/screens'
+import { setPlanView } from '../screens/screens'
 import type { Item, Size } from '../../core/types'
 import { BREAK_KINDS, setBreakNode, snipBreak, type BreakKind } from '../../core/breaks'
 import { DEF, GAPS, MINS, RESTS, THEMES } from '../../core/content'
@@ -906,7 +906,7 @@ export function openLeaf(it: Item) {
   act('lfR', () => takeOff(it))
   const pd = document.getElementById('lfP')
   if (pd) pd.onclick = () => openChange({ target: viewDate(), sel: it.id })
-  act('lfL', () => openListSubTab())
+  act('lfL', () => setPlanView('list'))
   if (!done && !past) bindRounds(it, box)
   act('lfD', () => {
     const snap = snapshotForUndo(it)

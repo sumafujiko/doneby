@@ -38,7 +38,7 @@
     pointer-events: none;
   }
   html.calm .scrTabs .ink,
-  html.calm .subTabs .subInk {
+  html.calm .viewSw > i {
     transition: none;
   }
 
@@ -46,7 +46,7 @@
     display: none;
   }
 
-  /* Focus | List under the top bar in Play, the date beside it */
+  /* how the plan is shown, under the top bar in Play, the date beside it */
   .subBar[hidden] {
     display: none;
   }
@@ -56,39 +56,38 @@
     gap: 8px;
     padding-block: 6px;
   }
-  .subTabs {
+  /* Tree, Timeline, List: the same switch in Play and in Edit */
+  .viewSw {
     position: relative;
-    flex: 0 1 260px;
+    flex: 0 1 340px;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     border: 1px solid var(--line);
     background: var(--sf);
   }
-  .subTabs button {
+  .viewSw button {
     position: relative;
     z-index: 1;
     min-height: 42px;
-    padding: 0 12px;
+    padding: 0 6px;
     background: none;
     color: var(--mut);
     font:
       700 12px/1 'Space Mono',
       monospace;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
     white-space: nowrap;
   }
-  .subTabs button[aria-selected='true'] {
+  .viewSw button[aria-pressed='true'] {
     color: var(--ink);
   }
-  .subTabs button:hover {
+  .viewSw button:hover {
     color: var(--acc-ink);
   }
-  .subTabs .subInk {
+  .viewSw > i {
     position: absolute;
     left: 0;
     bottom: 0;
-    width: 50%;
+    width: calc(100% / 3);
     height: 2px;
     background: var(--acc);
     translate: calc(var(--sub, 0) * 100%) 0;
@@ -235,21 +234,18 @@
   body[data-scr='settings'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   /* its frame is up, the tree comes with the next picture (render.ts drawFrame) */
   body.coming .planSec > :not(.sh, .planRow, .planActs),
-  body[data-scr='edit'][data-sub='list'] :is(#now, .playTools, #capS, #preWake),
-  body[data-scr='play'][data-sub='focus'] :is(.planSec, .playTools),
-  body[data-scr='play'][data-sub='list'] :is(#now, .playTools, .planActs, #capS, #preWake),
+  body.noTree :is(#capS, #preWake),
+  body[data-scr='play'] :is(.planSec, .playTools),
   body[data-scr='edit']:not(.previewing) :is(#now, .playTools),
   body.play .planSec > :is(.sh, .planRow) {
     display: none;
   }
   /* the time is in the top bar except in Play Focus */
   @media (max-width: 719px) {
-    body[data-scr]:not([data-scr='play']) .hero,
-    body[data-scr='play'][data-sub='list'] .hero {
+    body[data-scr]:not([data-scr='play']) .hero {
       display: none;
     }
-    body[data-scr]:not([data-scr='play']) .planSec,
-    body[data-scr='play'][data-sub='list'] .planSec {
+    body[data-scr]:not([data-scr='play']) .planSec {
       margin-top: 0;
     }
   }

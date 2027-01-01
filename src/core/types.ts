@@ -300,8 +300,8 @@ export interface Settings {
   day?: CardTpl[]
   desc?: Record<string, string>
   listOpen?: boolean
-  /** Edit mode on small screens: the list (default) or the tree */
-  editView?: 'list' | 'tree'
+  /** how the plan is shown, in Play and in Edit: as a tree (default), a timeline or a list */
+  planView?: 'tree' | 'timeline' | 'list'
   /** the tree on phones: two-sided like on a PC (default), or compact, every leaf on one side */
   phoneTree?: 'tree' | 'compact'
   /** how leaves are labelled in the list panel: icon + name (default), name only, or icon only */
@@ -352,7 +352,7 @@ export interface Settings {
   bedtime?: string
   /** how the tree is drawn: fit (the overview), hour (true to time), day (24 hours fitted to the screen) */
   zoom?: 'fit' | 'hour' | 'day'
-  /** how the tree beside or under Focus is drawn; its own choice, so Edit keeps the scale it has */
+  /** older choice of a scale for the tree of Focus: the timeline took its place */
   focusZoom?: 'fit' | 'hour'
   /** show the free-time filter on the tree (bands over each real free stretch); see freeShown() */
   freeView?: boolean

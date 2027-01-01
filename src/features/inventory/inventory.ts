@@ -1,6 +1,8 @@
 // Inventory screen (記録): the days as things kept. One square is one task, filled once it is done; a day with all of
 // them is solid. It opens on this week, Monday to Sunday; month and year are beside it. A day opens as a clear
 // read-only view, with the raw records & export behind one quiet link. On a wide screen the picked day stands beside.
+import { insideChips, timelineHTML } from '../timeline/timeline'
+import { dayTimelineSlots, timelineEntries, type DaySlot } from '../../core/daySlots'
 import { dayHasAny, openClear } from '../clearDay/clearDay'
 import { statesOn, type DayState } from '../../core/states'
 import { stateText } from '../states/states'
@@ -358,80 +360,7 @@ function dayPreviewHTML(date: string, day: Day | undefined, evs: DayEvent[]): st
   )
 }
 
-interface DaySlot {
-  it: Item
-  t0: number
-  t1: number
-  min: number
-  actual: boolean
-}
-
-/** Build chronological timed slots for one day (real sessions first, then startAt/doneAt/pinned, then flow). */
-function dayTimelineSlots(
-  day: Day | undefined,
-  items: Item[],
-  sessByItem: Map<string, { minutes: number; start: number; end: number }>,
-  rtByItem: Map<string, number>,
-): { slots: DaySlot[]; untimed: Item[] } {
-  const slots: DaySlot[] = []
-  const untimed: Item[] = []
-  const top = topLevel(items).filter(i => i.status !== 'dropped')
-  const gapMs = (day?.gap ?? 5) * 60_000
-  let cursor = day?.startedAt || day?.planStart || day?.wokeAt || 0
-
-  for (const it of top) {
-    const s = sessByItem.get(it.id)
-    // done without its clock: what was said, else what was planned
-    const plannedMin = Math.max(
-      1,
-      it.status === 'done' ? it.reported || totalMinutes(it, it.rest ?? 5) : itemDur(it),
-    )
-    const rtMin = rtByItem.get(it.id)
-    if (s && s.end > s.start) {
-      const m = Math.max(1, Math.round(s.minutes || (s.end - s.start) / 60_000))
-      slots.push({ it, t0: s.start, t1: s.end, min: m, actual: true })
-      cursor = Math.max(cursor, s.end + gapMs)
-      continue
-    }
-    if (it.startAt && it.doneAt && it.doneAt > it.startAt) {
-      const m = Math.max(1, Math.round((it.doneAt - it.startAt) / 60_000))
-      slots.push({ it, t0: it.startAt, t1: it.doneAt, min: m, actual: true })
-      cursor = Math.max(cursor, it.doneAt + gapMs)
-      continue
-    }
-    if (it.doneAt && !it.early) {
-      const m = Math.max(1, rtMin && rtMin > 0 ? Math.round(rtMin) : plannedMin)
-      const t0 = it.doneAt - m * 60_000
-      slots.push({ it, t0, t1: it.doneAt, min: m, actual: true })
-      cursor = Math.max(cursor, it.doneAt + gapMs)
-      continue
-    }
-    if (typeof it.at === 'number' && isFinite(it.at)) {
-      const t1 = it.at + plannedMin * 60_000
-      slots.push({ it, t0: it.at, t1, min: plannedMin, actual: false })
-      cursor = Math.max(cursor, t1 + gapMs)
-      continue
-    }
-    if (it.startAt) {
-      const t1 = it.startAt + plannedMin * 60_000
-      slots.push({ it, t0: it.startAt, t1, min: plannedMin, actual: false })
-      cursor = Math.max(cursor, t1 + gapMs)
-      continue
-    }
-    if (cursor > 0 && !it.doneAbout) {
-      const t0 = cursor
-      const t1 = t0 + plannedMin * 60_000
-      slots.push({ it, t0, t1, min: plannedMin, actual: false })
-      cursor = t1 + gapMs
-      continue
-    }
-    untimed.push(it)
-  }
-  slots.sort((a, b) => a.t0 - b.t0)
-  return { slots, untimed }
-}
-
-/** Render the left-column to-scale timeline list with gaps filled in. */
+/** The day as it went: real times, gaps and what was inside (features/timeline). */
 function renderScaleListHTML(
   day: Day | undefined,
   allItems: Item[],
@@ -440,104 +369,17 @@ function renderScaleListHTML(
   minutes: Map<string, number>,
 ): string {
   if (!slots.length && !untimed.length) return skippedHTML(allItems, day?.date || DATE)
-  // 1.35 px/min keeps 15m readable (~44px floor) and 1h clearly taller (~81px) without endless scroll
-  const PPM = 1.35
-  const taskH = (min: number) => Math.round(Math.max(44, Math.min(180, min * PPM)))
-  const gapH = (min: number) => Math.round(Math.max(28, Math.min(92, 16 + min * 0.65)))
-  const gapBlock = (t0: number, t1: number) => {
-    const mins = Math.round((t1 - t0) / 60_000)
-    if (mins < 5) return ''
-    return (
-      '<li class="invGap" style="min-height:' +
-      gapH(mins) +
-      'px"><span class="invGapT">' +
-      esc(hm(t0)) +
-      '–' +
-      esc(hm(t1)) +
-      '</span><span class="invGapL">' +
-      esc(tx('gap · {t}', { t: hmin(mins) })) +
-      '</span></li>'
-    )
-  }
-
-  let rows = ''
-  if (day?.wokeAt && slots.length) {
-    rows +=
-      '<li class="invCapRow"><span class="invCapDot"></span><b>' +
-      esc(tx('wake up')) +
-      '</b><time>' +
-      esc(hm(day.wokeAt)) +
-      '</time></li>'
-    if (slots[0].t0 - day.wokeAt >= 5 * 60_000) rows += gapBlock(day.wokeAt, slots[0].t0)
-  }
-
-  slots.forEach((sl, idx) => {
-    if (idx > 0 && sl.t0 - slots[idx - 1].t1 >= 5 * 60_000) {
-      rows += gapBlock(slots[idx - 1].t1, sl.t0)
-    }
-    const it = sl.it
-    const done = it.status === 'done'
-    const fill = it.kind === 'fill' || isFreeTime(it)
-    const tier = tierOf(it)
-    const real = minutes.get(it.id) || 0
-    const end = endingWords(day, it, real)
-    const tag = tagOf(S.set.tags, it)?.t
-    const kids = insideOf(it, allItems).filter(k => k.status !== 'dropped' && !k.draft)
-    const kidsHtml = kids.length
-      ? '<div class="invKids">' +
-        kids
-          .map(
-            k =>
-              '<span class="invKid' +
-              (k.status === 'done' ? ' dn' : '') +
-              '">' +
-              (k.ic ? esc(k.ic) + ' ' : '') +
-              esc(title(k)) +
-              '</span>',
-          )
-          .join('') +
-        '</div>'
-      : ''
-    rows +=
-      '<li class="invSlItem' +
-      (done ? ' dn' : ' open') +
-      (fill ? ' fill' : '') +
-      '" data-tier="' +
-      tier +
-      '" style="min-height:' +
-      taskH(sl.min) +
-      'px">' +
-      '<div class="invSlTime"><b>' +
-      esc(hm(sl.t0)) +
-      '</b><small>' +
-      esc(hm(sl.t1)) +
-      '</small></div>' +
-      '<div class="invSlBody">' +
-      '<div class="invSlTop"><span class="invTkM">' +
-      (done ? PX_CHECK : '') +
-      '</span><b class="invSlName">' +
-      (it.ic ? esc(it.ic) + ' ' : '') +
-      esc(title(it)) +
-      '</b><span class="invSlDur">' +
-      esc(end || (done && it.reported ? hmin(it.reported) : hmin(sl.min))) +
-      '</span></div>' +
-      (tag ? '<div class="invSlTag">' + esc(tag) + '</div>' : '') +
-      kidsHtml +
-      didHTML(day, it, real) +
-      '</div></li>'
+  const rows = timelineHTML(timelineEntries(slots, { wokeAt: day?.wokeAt, bed: day?.bed }), {
+    words: sl => {
+      const it = sl.it
+      return (
+        endingWords(day, it, minutes.get(it.id) || 0) ||
+        hmin(it.status === 'done' && it.reported ? it.reported : sl.min)
+      )
+    },
+    inside: it => insideChips(it, allItems),
+    under: it => didHTML(day, it, minutes.get(it.id) || 0),
   })
-
-  if (day?.bed && slots.length) {
-    const lastEnd = slots[slots.length - 1].t1
-    if (day.bed - lastEnd >= 5 * 60_000) rows += gapBlock(lastEnd, day.bed)
-    rows +=
-      '<li class="invCapRow bed"><span class="invCapDot"></span><b>☾ ' +
-      esc(tx('bedtime')) +
-      '</b><time>' +
-      esc(hm(day.bed)) +
-      '</time></li>'
-  }
-
   const untimedHtml = untimed.length
     ? '<div class="invSubLab">' +
       esc(tx('Untimed')) +
@@ -552,7 +394,7 @@ function renderScaleListHTML(
           return (
             '<li class="invTask' +
             (done ? ' dn' : ' drop') +
-            '"><span class="invTkM">' +
+            '"><span class="tlTick">' +
             (done ? PX_CHECK : '') +
             '</span><span class="invTkN"><b>' +
             (it.ic ? esc(it.ic) + ' ' : '') +
@@ -574,8 +416,8 @@ function renderScaleListHTML(
     '<div class="invColHead"><span>' +
     esc(tx('Timeline')) +
     '</span></div>' +
-    (rows
-      ? '<ol class="invScaleList" aria-label="' + esc(tx('Timeline')) + '">' + rows + '</ol>'
+    (slots.length
+      ? '<ol class="tl" aria-label="' + esc(tx('Timeline')) + '">' + rows + '</ol>'
       : '<p class="invQuietNote">' + esc(tx('No timed tasks')) + '</p>') +
     untimedHtml +
     skippedHTML(allItems, day?.date || DATE)

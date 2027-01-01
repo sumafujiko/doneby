@@ -87,14 +87,6 @@
     gap: 8px 16px;
     margin: 0 0 12px;
   }
-  .planRow > .zoomSw {
-    flex: 0 0 auto;
-  }
-  .zoomSw button {
-    min-height: 40px;
-    padding: 0 16px;
-    font-size: 12px;
-  }
   .editBanner {
     flex: 1 1 auto;
     display: flex;
@@ -211,12 +203,8 @@
     .editBanner:has(> .bnBtn:not([hidden])) span {
       display: none;
     }
-    .planRow > .zoomSw {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .zoomSw button {
-      padding: 0 4px;
+    .planRow > .viewSw {
+      flex: none;
     }
   }
 }

@@ -134,7 +134,7 @@
     <div class="subBar" id="subBar" hidden>
       <div class="wrap">
         <button type="button" class="playDate" id="playDate" aria-haspopup="dialog"></button>
-        <div class="subTabs" id="subTabs" role="tablist" aria-label="View mode"></div>
+        <div class="viewSw" data-views role="group"></div>
       </div>
     </div>
 
@@ -212,12 +212,7 @@
           <button class="hdAdd" id="addBtn" aria-label="Add a task to this day">+ Add</button>
         </div>
         <div class="planRow">
-          <div class="zoomSw" id="zoomSw" role="group" aria-label="How the plan is shown">
-            <button type="button" data-z="fit" aria-pressed="true">Activity</button>
-            <button type="button" data-z="hour" aria-pressed="false">Day</button>
-            <button type="button" data-z="day" aria-pressed="false">24h</button>
-            <button type="button" data-z="list" aria-pressed="false">List</button>
-          </div>
+          <div class="viewSw" data-views role="group"></div>
           <div class="editBanner" id="editBanner" role="status" hidden>
             <b id="ebT"></b><span id="ebS"></span><small id="ebP" hidden></small>
             <button type="button" class="bnBtn" id="dayBackBtn" hidden>Back to today</button>
@@ -269,6 +264,7 @@
           <i></i><b>bedtime</b><small id="capBt"></small><em id="capBf"></em
           ><span class="zz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>
         </div>
+        <ol class="tl live" id="tline" hidden></ol>
         <aside class="plist" id="plist" hidden aria-label="Plan as a list">
           <div class="plW" id="plW">
             <ol id="plo"></ol>

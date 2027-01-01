@@ -22,16 +22,15 @@ export const newSettings = (): Settings => ({
 
 /** Which of the five screens is up (features/screens). */
 export type Screen = 'edit' | 'play' | 'inventory' | 'stats' | 'settings'
-export type EditTab = 'tree' | 'list'
-export type PlayTab = 'focus' | 'list'
+/** How the plan is shown, in Play and in Edit: one choice for both (Settings.planView). */
+export type PlanView = 'tree' | 'timeline' | 'list'
+export const PLAN_VIEWS: readonly PlanView[] = ['tree', 'timeline', 'list']
 
 export const S = {
   /** the screen on show; null until the app has started (and in tests: the day's own mode decides then) */
   screen: null as Screen | null,
-  /** active sub-tab inside Edit (Tree or List) */
-  editTab: 'tree' as EditTab,
-  /** active sub-tab inside Play (Focus or List) */
-  playTab: 'focus' as PlayTab,
+  /** Play shows today's plan too: under Focus on a phone, beside it on a PC (features/now/todayTree.ts) */
+  planUp: false,
   /** what the Stats screen should scroll to once it is there */
   focusStats: undefined as 'xp' | 'calendar' | undefined,
   /** the currently viewed day (see D() for the always-ready version and liveDay() for today) */
@@ -84,6 +83,11 @@ export const S = {
   sample: null as ClaudeSample | null,
 }
 
-/** True whenever the active screen is displaying its List sub-tab (Edit → List or Play → List). */
-export const isListTab = () =>
-  (S.screen === 'edit' && S.editTab === 'list') || (S.screen === 'play' && S.playTab === 'list')
+/** The way the plan is shown that was picked last. */
+export const planView = (): PlanView => S.set.planView ?? 'tree'
+/** Is the plan on the screen, in whatever way? */
+const planShown = () => S.screen === 'edit' || (S.screen === 'play' && S.planUp)
+export const isListTab = () => planShown() && planView() === 'list'
+export const isTimeline = () => planShown() && planView() === 'timeline'
+/** Something else stands in the tree's place. */
+export const noTree = () => isListTab() || isTimeline()

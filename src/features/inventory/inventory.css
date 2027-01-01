@@ -742,15 +742,6 @@
     border: 1px solid var(--line);
     background: var(--bg);
   }
-  .invTkM {
-    display: grid;
-    place-items: center;
-    color: var(--acc-ink);
-  }
-  .invTkM svg {
-    width: 12px;
-    height: 12px;
-  }
   .invTkN {
     display: grid;
     gap: 2px;
@@ -842,90 +833,6 @@
       monospace;
   }
 
-  /* Left column: to-scale timeline list */
-  .invScaleList {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 4px;
-  }
-  .invCapRow {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-  .invCapRow time {
-    margin-left: auto;
-    color: var(--ink);
-  }
-  .invCapDot {
-    width: 8px;
-    height: 8px;
-    border: 2px solid var(--trunk-edge, var(--mut));
-    background: var(--bg);
-    flex: none;
-  }
-  .invGap {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 4px 10px;
-    border: 1px dashed color-mix(in srgb, var(--line) 80%, transparent);
-    background: repeating-conic-gradient(
-        color-mix(in srgb, var(--mut) 11%, transparent) 0 25%,
-        transparent 0 50%
-      )
-      0 0 / 4px 4px;
-    color: var(--mut);
-    font:
-      400 12px/1.2 'Space Mono',
-      monospace;
-  }
-  .invSlItem {
-    --tier: var(--mut);
-    display: grid;
-    grid-template-columns: 54px minmax(0, 1fr);
-    gap: 10px;
-    align-items: stretch;
-    padding: 8px 10px;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--tier);
-    background: var(--sf);
-    color: var(--ink);
-  }
-  .invSlItem[data-tier='routine'] {
-    --tier: var(--tier-routine);
-  }
-  .invSlItem[data-tier='steady'] {
-    --tier: var(--tier-steady);
-  }
-  .invSlItem[data-tier='keystone'] {
-    --tier: var(--tier-keystone);
-  }
-  .invSlItem[data-tier='anchor'] {
-    --tier: var(--tier-anchor);
-  }
-  .invSlItem.dn {
-    border-color: color-mix(in srgb, var(--confirm) 62%, var(--line));
-    border-left-color: var(--confirm);
-    background: color-mix(in srgb, var(--confirm) 7%, var(--sf));
-  }
-  .invSlItem.fill:not(.dn) {
-    border-style: dashed;
-    border-left-style: solid;
-    background: color-mix(in srgb, var(--sf) 72%, var(--bg));
-  }
-  /* not done: an outline, nothing more */
-  .invSlItem.open:not(.fill) {
-    background: none;
-  }
   .invDid,
   .invHow button {
     min-height: 44px;
@@ -967,79 +874,6 @@
   .invSkipped b {
     color: var(--ink);
   }
-  .invSlTime {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    font:
-      700 12px/1.1 'Space Mono',
-      monospace;
-    font-variant-numeric: tabular-nums;
-  }
-  .invSlTime small {
-    font-weight: 400;
-    font-size: 12px;
-    color: var(--mut);
-  }
-  .invSlBody {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    min-width: 0;
-  }
-  .invSlTop {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-  .invSlItem.dn .invTkM {
-    color: var(--confirm-ink);
-  }
-  .invSlName {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font:
-      700 14px/1.2 'Space Grotesk',
-      sans-serif;
-  }
-  .invSlDur {
-    flex: none;
-    font:
-      700 12px/1 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-  .invSlTag {
-    font:
-      400 12px/1.2 'Space Mono',
-      monospace;
-    color: var(--mut);
-  }
-  .invKids {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 2px;
-  }
-  .invKid {
-    padding: 2px 6px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--mut);
-    font:
-      600 12px/1.2 'Space Grotesk',
-      sans-serif;
-  }
-  .invKid.dn {
-    border-color: color-mix(in srgb, var(--confirm) 55%, var(--line));
-    color: var(--confirm-ink);
-  }
-
   /* Right column: read-only Activity view tree */
   .invActTree {
     position: relative;
