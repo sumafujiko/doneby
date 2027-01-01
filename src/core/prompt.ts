@@ -38,9 +38,10 @@ MUST-DOS · done by 18:00
 - Podcast · during Walk
 - Dentist · at 16:00 · 45 min (guess) · important (guess)
 - Food shopping · open · steps: milk, rice, onions
-- Cooking · around 19:00 · open · dish: curry
+- Clean the kitchen · open · steps: dishes, counter, floor
 
 FREE TIME
+- Dinner · around 19:00 · open · dish: curry
 - Gaming · fills the gap
 \`\`\`
 
@@ -70,8 +71,12 @@ Rules for the card
   Nothing for every other must-do (blue). Don't call something important because it is long. If I didn't say it but you think so, write "important (guess)".
 - If one thing I said needs another first (cooking needs the shopping), put that one first and give it the same word: a step the main thing needs is a main thing too.
 - doneby works out when I'll be done from everything that isn't optional. Free time and "fills the gap" are optional already.
+- When I name my task or my tasks for the day, I am done after those. What comes after them for living or for fun (meals, videos, films, games, relaxing) goes under FREE TIME. Chores, errands and appointments stay must-dos, wherever they come. What I only tell you as a record of what I did gets its "✓" and never decides when I'm done. "Two hours of reading is my main thing, then dinner, a few videos and a game" is:
+  "MUST-DOS", "- Reading · 2 h · main thing", "FREE TIME", "- Dinner · open", "- Videos · open", "- Gaming · fills the gap".
+- Going somewhere and what I did there are one task, named after what I did, with the place as its detail: "I went to a burger place and ate there" is "✓ Eat · place: Burger place". Never one line for the place and another for the eating. If I did several things there, the visit is the task and they go on "during" it.
+- Small things that belong together are one task with steps: "did the dishes, wiped the counter and mopped" is "✓ Clean the kitchen · steps: dishes, counter, floor". Things that only come one after the other stay apart: "a shower, then breakfast" is two lines.
 - Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English. What I said about a task and doesn't fit anywhere else goes into its note.
-- Parts of the day are lines in capitals, such as MUST-DOS, WORK or FREE TIME, with "done by 18:00" if they have an end. Leave them out on a simple day.
+- Parts of the day are lines in capitals, such as MUST-DOS, WORK or FREE TIME, with "done by 18:00" if they have an end. On a simple day leave them out, except FREE TIME when something belongs there.
 - A state is what a stretch of my day is like, not something I do: drinking, ill, travelling, a day off, visitors. It is a line of its own right under the first line and never a task: "State: Ill · all day", "State: Drinking · from 19:00", with "to 23:00" only if I said when it ends. It takes no time from the plan. If the rest should be done before that, add "must-dos before": "State: Drinking · from 19:00 · must-dos before".
 - If I mean one of my saved tags, write it as "tag: " and its exact words. If more than one could be meant, keep my words and mark them "(unconfirmed)".`
 

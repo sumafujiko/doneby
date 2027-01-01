@@ -7,8 +7,10 @@ import type { Module } from '../../core/format'
 import type { CardTpl, Day, Item } from '../../core/types'
 import { saidTpl, splitTyped } from '../details/details'
 import { dayChanges, dayFieldChanges, finalDay, mergeEdit, type EditChange } from '../../core/editDraft'
-import { applyImport, targetDay, type Target } from '../../core/exchange'
+import { applyImport, targetDay, type JoinedTask, type Target } from '../../core/exchange'
+import { isFreeTime } from '../../core/freetime'
 import { topLevel } from '../../core/inside'
+import { endsWith } from '../../core/leisure'
 import { valueText } from '../../core/modules'
 import { D, LIVE_DATE, finish, fromTpl, isRep, title, viewDate } from '../../core/plan'
 import {
@@ -52,6 +54,8 @@ export interface ChangeState {
   fresh: boolean
   /** what is still unsure, asked one at a time (io/quickAsk.ts) */
   ask?: AskState
+  /** what was made one task when the plan was read, until it is taken apart */
+  joined?: JoinedTask[]
   /** something beside the tasks changes too, such as a state */
   also?: boolean
   /** the task whose tools are open */
@@ -69,6 +73,59 @@ export const changeState = (
   fresh: !base.items.some(i => !i.draft && i.status !== 'dropped'),
   sel: '',
 })
+
+/** The tasks still to come, in the order they are done: one of them is the last that counts. */
+const inOrder = (d: Day, f: Facts) =>
+  topLevel(d.items)
+    .filter(i => i.status === 'todo' && !i.draft && !isFreeTime(i) && f.map[i.id])
+    .sort((a, b) => f.map[a.id] - f.map[b.id])
+/** "done by 17:30 · after Reading": what decides the time. It opens to the other tasks, and a tap picks one. */
+function lastHTML(d: Day, f: Facts, by: boolean) {
+  const it = d.items.find(i => i.id === f.last)
+  if (!it) return ''
+  return (
+    '<details class="chgLast"><summary data-a="last">' +
+    (by ? esc(tx('done by')) + ' <b>' + esc(f.by) + '</b> · ' : '') +
+    esc(tx('after {task}', { task: title(it) })) +
+    '</summary><div class="chips" role="group" aria-label="' +
+    esc(tx('Done after which task?')) +
+    '">' +
+    inOrder(d, f)
+      .map(
+        i =>
+          '<button type="button" data-last="' +
+          esc(i.id) +
+          '" aria-pressed="' +
+          (i === it) +
+          '">' +
+          (i.ic ? '<span aria-hidden="true">' + esc(i.ic) + '</span> ' : '') +
+          esc(title(i)) +
+          '</button>',
+      )
+      .join('') +
+    '</div></details>'
+  )
+}
+/** "Eat is at Burger place now": said once, with Undo. */
+const joinedHTML = (st: ChangeState, d: Day) =>
+  (st.joined || [])
+    .filter(j => d.items.some(i => i.id === j.id) && !d.items.some(i => i.id === j.alone))
+    .map(
+      j =>
+        '<p class="iSum chgJoin"><span>' +
+        esc(
+          tx('One task now: {task}, at {place}', {
+            task: title(d.items.find(i => i.id === j.id)!),
+            place: j.place,
+          }),
+        ) +
+        '</span><button type="button" data-apart="' +
+        esc(j.id) +
+        '">' +
+        esc(tx('Undo')) +
+        '</button></p>',
+    )
+    .join('')
 
 const isPast = (t: Target) => t !== 'draft' && t < LIVE_DATE
 const running = (t: Target) =>
@@ -134,15 +191,12 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
     root.innerHTML =
       '<div class="chg">' +
       (st.fresh
-        ? '<p class="iSum">' +
-          (open
-            ? tx(open === 1 ? '1 task to do · done by {t}' : '{n} tasks to do · done by {t}', {
-                n: open,
-                t: '<b>' + esc(f1.by) + '</b>',
-              })
-            : tx('Nothing left to do on this day')) +
-          '</p>'
+        ? open
+          ? ''
+          : '<p class="iSum">' + esc(tx('Nothing left to do on this day')) + '</p>'
         : '<div class="evBox">' + reviewTop(f0, f1, changes, fields) + '</div>') +
+      lastHTML(now, f1, st.fresh) +
+      joinedHTML(st, now) +
       '<div class="evBox">' +
       lateHTML(f1.over) +
       (quiet ? '<p class="iSum">' + esc(quiet) + '</p>' : '') +
@@ -314,6 +368,22 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
         )
         q<HTMLInputElement>('#chgNew', root)?.focus({ preventScroll: true })
       }
+    root.querySelectorAll<HTMLElement>('[data-last]').forEach(b => {
+      b.onclick = () => {
+        const d = resultOf(st),
+          order = inOrder(d, facts(d, st.target)).map(i => i.id)
+        // picked by hand: how much these matter is no guess any more
+        for (const k of order.slice(order.indexOf(b.dataset.last!))) {
+          const left = (st.guessed.get(k) || []).filter(g => g !== 'priority')
+          if (left.length) st.guessed.set(k, left)
+          else st.guessed.delete(k)
+        }
+        act(x => endsWith(x, b.dataset.last!, order))
+      }
+    })
+    root.querySelectorAll<HTMLElement>('[data-apart]').forEach(b => {
+      b.onclick = () => act(x => st.joined!.find(j => j.id === b.dataset.apart)!.apart(x))
+    })
     const id = st.sel
     root.querySelectorAll<HTMLElement>('.chgTools [data-a]').forEach(b => {
       const a = b.dataset.a!

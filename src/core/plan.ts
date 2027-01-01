@@ -625,6 +625,16 @@ export function finish(p = project()): { tasks: number; later: Item[]; end: numb
   }
 }
 
+/** The task whose end is the done-by time. None when nothing is left to do. */
+export function decides(p = project()): Item | undefined {
+  const f = finish(p)
+  if (f.over) return
+  return mustOf(
+    D().items.filter(i => isOpenTask(i) && p.map[i.id] !== undefined),
+    D().blocks,
+  ).find(i => endOf(i, p) === f.tasks)
+}
+
 /**
  * The one done-by calculation. Every "done by" in the app comes from here: the big number, the Play card, the end of
  * the tree, the list, the notification and the import preview. `open`: the tasks that decide it, in plan order;

@@ -35,6 +35,10 @@ printed in SCHEMA.md. In short:
 - **Say what matters.** `main thing`, `important` or `optional` after the length; nothing for an ordinary must-do.
   doneby's done-by time is when the last task that isn't optional ends. Free time is optional already.
   What they call the big thing is the main thing, and a step it needs gets the same word.
+- **Done by is the end of what they named as their task.** What comes after it for living or fun (meals, videos, games,
+  relaxing) goes under `FREE TIME`; chores, errands and appointments stay must-dos.
+- **One thing they did is one line.** "I went to a burger place and ate there" is `✓ Eat · place: Burger place`. Several
+  bits of cleaning are one task with `steps:`.
 - **Never hide a guess.** Write `(guess)` after it.
 - **Never guess or complete a title.** Keep the user's words and write `(unconfirmed)` after them, unless they are exactly
   one of the saved tags in the copied instructions or the user confirmed the exact title.

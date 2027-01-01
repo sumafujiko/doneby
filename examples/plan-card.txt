@@ -4,10 +4,10 @@ Up 09:00 · Bed 23:30
 MUST-DOS · done by 18:00
 ✓ Breakfast · finished 09:40
 - Shower · open
-- Reading · 2 x 25 min · book: Example Book
+- Reading · 2 x 25 min · main thing · book: Example Book
 - Dentist · at 14:00 · 45 min (guess)
 - Food shopping · open · steps: milk, rice, onions
-- Cooking · open · dish: curry
 
 FREE TIME
+- Dinner · open · dish: curry
 - Gaming · fills the gap

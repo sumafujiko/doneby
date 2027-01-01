@@ -686,6 +686,7 @@ function startPlan() {
     preview.day,
     new Map(preview.changes.flatMap(c => (c.guessed?.length ? [[c.item.id, c.guessed]] : []))),
   )
+  st.joined = preview.joined
   // the plan of a file the app wrote says everything already
   if (target !== 'draft' && !f.plan!.app)
     st.ask = askState(

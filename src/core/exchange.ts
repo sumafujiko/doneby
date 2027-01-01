@@ -63,12 +63,15 @@ import {
   writeTimer,
 } from './store'
 import { chronoOrder, flowStart, flowStarts } from './timeline'
+import { joinOutings } from './join'
 import { breaksLeft, fillLen, mustOf } from './kind'
 import { daySessions } from './learn'
+import { guessFree } from './leisure'
 import { goalState, pastGoal, planStates, stateKey, stateToPlan, statesOn } from './states'
 import { asEntry } from './tags'
 import { timeOn } from './time'
 import type { Day, Item } from './types'
+import { uid } from './util'
 
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T
 
@@ -117,6 +120,7 @@ export interface Preview {
   late: string[]
   /** the tasks whose time is over: they can be left out with one tap */
   over: string[]
+  joined: JoinedTask[]
 }
 
 /** When the tasks of a day start and end, as the tree would show it. */
@@ -228,7 +232,18 @@ export function stateChanges(plan: Plan, date: string): Plan {
     : plan
 }
 
+/** An outing and what was done there, made one task (core/join.ts), and how to have them apart again. */
+export interface JoinedTask {
+  id: string
+  place: string
+  /** the id the outing gets on its own: once it is on the day, they are apart */
+  alone: string
+  apart: (day: Day) => void
+}
+
 export interface PreviewOpts {
+  /** leave an outing and what was done there as two tasks */
+  apart?: boolean
   target: Target
   mode: 'update' | 'append'
   startNow?: boolean
@@ -236,7 +251,10 @@ export interface PreviewOpts {
 
 export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): Preview {
   const date = dateOf(o.target),
-    plan = stateChanges(f.plan!, date),
+    read = stateChanges(f.plan!, date),
+    { items, joined: joins } =
+      o.apart || read.app ? { items: read.items, joined: [] } : joinOutings(read.items),
+    plan = joins.length ? { ...read, items } : read,
     running = date === LIVE_DATE && S.timer ? S.timer.id.split('#')[0] : undefined
   const src = {
     date,
@@ -250,6 +268,27 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
     mode: o.mode,
     running,
     startNow: o.startNow,
+  })
+  if (!plan.app) guessFree(day, plan.items, changes)
+  const joined = joins.flatMap((j): JoinedTask[] => {
+    const it = changes.find(c => c.from === j.into && (c.kind === 'new' || c.kind === 'changed'))?.item
+    if (!it) return []
+    const alone = uid()
+    return [
+      {
+        id: it.id,
+        place: j.place,
+        alone,
+        apart: on => {
+          const two = previewImport(f, { ...o, apart: true }, now).changes,
+            [trip, act] = j.was.map(n => two.find(c => c.from === n)?.item).map(x => x && copy(x)),
+            at = on.items.findIndex(i => i.id === it.id)
+          if (at < 0 || !trip || !act) return
+          if (act.parent === trip.id) act.parent = alone
+          on.items.splice(at, 1, { ...trip, id: alone }, { ...act, id: it.id })
+        },
+      },
+    ]
   })
   if (o.target !== 'draft' && !day.startedAt && !plan.app) day.mode = 'edit' // look at the plan before it is locked
   const warnings: Note[] = notes || [],
@@ -341,7 +380,7 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
       text: PAST_STATE,
       vars: { t: hhmm(done), n: past, name: goal!.name, s: hhmm(goal!.start) },
     })
-  return { day, changes, starts, end, done, fills, warnings, late: late.map(i => i.id), over: gone }
+  return { day, changes, starts, end, done, fills, warnings, late: late.map(i => i.id), over: gone, joined }
 }
 export const LATE = '{task} can’t start at {t}: the task before it ends then, so it starts at {to}'
 export const NOT_YET = '{task}: {t} is still to come, so it counts as done now'

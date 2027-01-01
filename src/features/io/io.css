@@ -482,6 +482,61 @@
   .iSum b {
     color: var(--ink);
   }
+  /* "done by 17:30 · after Reading": opens to the other tasks */
+  .chgLast > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0 6px;
+    min-height: 44px;
+    list-style: none;
+    color: var(--ink);
+    font:
+      13px/1.4 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .chgLast > summary b {
+    font-size: 18px;
+  }
+  .chgLast > summary::-webkit-details-marker {
+    display: none;
+  }
+  .chgLast > summary::after {
+    content: '›';
+    margin-left: 2px;
+    color: var(--acc-ink);
+    font-weight: 700;
+    rotate: 90deg;
+    transition: rotate var(--move) var(--settle);
+  }
+  .chgLast[open]:not([data-fold='closing']) > summary::after {
+    rotate: -90deg;
+  }
+  .chgLast > .chips {
+    margin: 2px 0 10px;
+  }
+  .iBox .chgJoin {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin: 0 0 6px;
+    padding-left: 10px;
+    border-left: 2px solid var(--acc);
+    color: var(--ink);
+  }
+  .chgJoin button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+    cursor: pointer;
+  }
   .iOpt {
     display: flex;
     align-items: center;

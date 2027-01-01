@@ -2,7 +2,7 @@
 // the real tree at once, with the done-by time before and after. Only "Save" changes the day.
 import { dayChanges, dayFieldChanges, type EditChange } from '../../core/editDraft'
 import { isFreeTime } from '../../core/freetime'
-import { LIVE_DATE, bedOf, dur, fillOf, isPlay, liveDay, project, title } from '../../core/plan'
+import { LIVE_DATE, bedOf, decides, dur, fillOf, isPlay, liveDay, project, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { asLive, commitEdit, discardEdit, editCount, editDirty, editedDay } from '../../core/store'
 import { hm, hmin } from '../../core/time'
@@ -33,6 +33,8 @@ export const facts = (d: Day, target: Target = LIVE_DATE) =>
         string,
         number
       >,
+      // the task whose end it is
+      last: target !== 'draft' && target < LIVE_DATE ? undefined : decides(p)?.id,
       by: last ? hm(last) : target !== 'draft' && target < LIVE_DATE ? '–' : doneByText(),
       bed: bedOf(d),
       over: d.items.filter(
