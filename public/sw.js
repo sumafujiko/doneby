@@ -138,7 +138,7 @@ function showNote(state, alert) {
     const after = state.tasks[1]
     if (after && !ahead) lines.push(w.next + ': ' + after.t + (state.guess ? '' : ' ' + clock(after.at)))
   }
-  const by = state && w.by.replace('{t}', (state.guess ? '~' : '') + clock(state.fin))
+  const by = state && w.by.replace('{t}', (state.guess || state.soft ? '~' : '') + clock(state.fin))
   if (alert) lines.unshift(...[alert.body, by].filter(Boolean))
   const label = a =>
     a === 'done'

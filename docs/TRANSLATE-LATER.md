@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**199 texts, 0 labels, 4 patch notes.**
+**203 texts, 0 labels, 4 patch notes.**
 
 ## built-in names
 
@@ -103,10 +103,16 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `{day}: pick another day`
 - `Back to today`
+- `about {t}, {range}`
 
 ## src/features/head/planMenu.ts
 
 - `Note how the day is`
+
+## src/features/head/unsure.ts
+
+- `between {a} and {b}`
+- `Done {range}. It depends on: {list}.`
 
 ## src/features/home/home.ts
 
@@ -259,6 +265,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `weight, coffee, how the day is`
 - `More ways to add`
 - `a group, a pasted plan`
+
+## src/features/sheets/sheet.ts
+
+- `the next one opens at level {n}`
 
 ## src/features/spine/mode.ts
 

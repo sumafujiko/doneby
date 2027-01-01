@@ -160,7 +160,7 @@ export function bindPlanMoreMenu() {
             '"><span class="bmIco" aria-hidden="true">' +
             esc(a.ico) +
             '</span><span class="bmTxt"><b>' +
-            esc(a.label) +
+            esc(a.label[0].toUpperCase() + a.label.slice(1)) +
             '</b></span></button>',
         )
         .join('') +

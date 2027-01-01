@@ -189,7 +189,7 @@ const rarChips = (it: Item) =>
   '</small></div>' +
   pickTiles(
     'pleRar',
-    RARITIES.map(r => [r.id, tx(rarityDef(r.id).hint), prioArt(r.id)]),
+    RARITIES.map(r => [r.id, tx(rarityDef(r.id).name), prioArt(r.id)]),
     leafRarity(it),
   )
 const bindRar = (e: HTMLElement, it: Item, done: () => void) =>

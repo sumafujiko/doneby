@@ -33,6 +33,7 @@ import {
   project,
   restDef,
   title,
+  unsureBy,
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
@@ -403,6 +404,7 @@ export function renderPlist() {
       ? '<span>' +
         tx('tasks done by') +
         ' <b>' +
+        (unsureBy(p) ? '~' : '') +
         hmDay(fin.tasks, toldFrom(d.date, LIVE_DATE)) +
         '</b></span><span>' +
         esc(thenText(fin.later)) +
@@ -412,7 +414,11 @@ export function renderPlist() {
           tx('done by') +
           ' <b>' +
           // the same number as the big one, which free time and filling tasks never move
-          esc(!pastDay && vis.some(isOpenTask) ? hmDay(fin.tasks, toldFrom(d.date, LIVE_DATE)) : endTxt) +
+          esc(
+            !pastDay && vis.some(isOpenTask)
+              ? (unsureBy(p) ? '~' : '') + hmDay(fin.tasks, toldFrom(d.date, LIVE_DATE))
+              : endTxt,
+          ) +
           '</b></span>'
         : '') +
     (bedOf(d) ? '<span>' + tx('bed') + ' <b>' + hm(bedOf(d)) + '</b></span>' : '')

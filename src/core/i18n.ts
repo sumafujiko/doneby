@@ -25,7 +25,7 @@ const EN = {
   finish: 'finish',
   bedtime: 'bedtime',
   addBedtime: '+ bedtime',
-  planTitle: 'plan',
+  planTitle: 'Plan',
   listBtn: 'list',
   editMode: 'edit mode',
   playMode: 'play mode',

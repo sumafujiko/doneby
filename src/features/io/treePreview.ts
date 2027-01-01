@@ -6,10 +6,9 @@ import type { Change } from '../../core/apply'
 import type { EditChange } from '../../core/editDraft'
 import type { Preview, Target } from '../../core/exchange'
 import { groupPositions } from '../../core/groups'
-import { D, LIVE_DATE, cur, dur, finish, pinIssues, project } from '../../core/plan'
+import { D, LIVE_DATE, cur, dur, pinIssues, project, doneByAt } from '../../core/plan'
 import { leafSpanPx } from '../../core/size'
 import { S } from '../../core/state'
-import { hm } from '../../core/time'
 import type { Day } from '../../core/types'
 import { esc } from '../../core/util'
 import { tx } from '../settings/lang'
@@ -105,7 +104,7 @@ export function treeHTML(
       '><div id="list">' +
       box.innerHTML +
       '</div><div class="ptEnd"><i></i><b>done<span class="sl">/</span></b><small>' +
-      esc(hm(finish(pr).tasks)) +
+      esc(doneByAt(pr)) +
       '</small></div></div>'
     )
   })

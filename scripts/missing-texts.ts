@@ -66,7 +66,7 @@ function builtIn(): string[] {
     ...THEMES.map(t => String(t[0])),
     ...COFFEE_FIELDS.map(f => f.label),
     ...BREAK_KINDS.flatMap(b => [b.name, b.prompt]),
-    ...RARITIES.flatMap(t => [t.name, t.hint]),
+    ...RARITIES.map(t => t.name),
     ...[...LOOKS, ...COMPANIONS].flatMap(t => [t.name, t.blurb]),
     ...[...AVATARS, ...RANK_TITLES].map(t => t.name),
     ...LEVEL_UNLOCKS.flatMap(u => u.items),

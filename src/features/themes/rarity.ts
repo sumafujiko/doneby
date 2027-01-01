@@ -33,15 +33,13 @@ export const rarityLegend = (now?: RarityId) =>
         esc(tx(r.name)) +
         '</b><span class="rli-xp">+' +
         RARITY_XP[r.id] +
-        ' XP</span><small>' +
-        esc(tx(r.hint)) +
-        '</small></div>',
+        ' XP</span></div>',
     )
     .join('') +
   '</div>'
 
-/** What a colour is and does, in a few words: "Keystone: Important". */
-export const prioSays = (id: RarityId) => tx(rarityDef(id).name) + ': ' + tx(rarityDef(id).hint)
+/** What a colour means: "Important". */
+export const prioSays = (id: RarityId) => tx(rarityDef(id).name)
 
 /** One tap on a task's colour gives it the next one. On a finished task it only says what the colours mean. */
 export function tapPrio(anchor: HTMLElement, it: Item) {
@@ -61,7 +59,7 @@ export function tapPrio(anchor: HTMLElement, it: Item) {
     // the first tap says the guess is right; only the next one changes it
     setPrio(it, leafRarity(it))
     return showNote(
-      tx('Settled: {name}', { name: tx(rarityDef(leafRarity(it)).hint) }) +
+      tx('Settled: {name}', { name: tx(rarityDef(leafRarity(it)).name) }) +
         ' · ' +
         tx('tap again for the next colour'),
     )

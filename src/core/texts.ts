@@ -363,9 +363,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   '{name}: change the colour': ['{name}：色を変える', '{name}: Farbe ändern'],
   priority: ['優先度', 'Priorität'],
   Routine: ['ルーティン', 'Routine'],
-  Steady: ['定番', 'Solide'],
-  Keystone: ['要', 'Schlüssel'],
-  Anchor: ['柱', 'Anker'],
   'Free or optional': ['自由・やらなくてもいい', 'Frei oder freiwillig'],
   'Must-do': ['やるべきこと', 'Muss sein'],
   Important: ['大事', 'Wichtig'],
@@ -558,10 +555,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Done by, now and next as a notification': [
     '完了予定・現在・次を通知に表示',
     'Fertig um, jetzt und danach als Benachrichtigung',
-  ],
-  'Fog ahead: nobody knows yet how long {list} will take.': [
-    'この先は霧の中。{list}にかかる時間はまだ誰にも分かりません。',
-    'Nebel voraus: Wie lange {list} dauert, weiß noch niemand.',
   ],
   Plain: ['無地', 'Schlicht'],
   'Time of day': ['時間帯', 'Tageszeit'],
@@ -1899,7 +1892,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'must-dos were done at': ['やることの終了', 'Pflicht war fertig um'],
   'must-dos done by': ['やることの終了予定', 'Pflicht fertig um'],
   'until {t}': ['{t}まで', 'bis {t}'],
-  '{t}, give or take {n} min': ['{t}（前後{n}分）', '{t}, etwa ± {n} Min.'],
   'Must-dos': ['やること', 'Pflicht'],
   'part of the day': ['時間帯', 'Tagesteil'],
   none: ['なし', 'keiner'],

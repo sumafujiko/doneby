@@ -683,13 +683,13 @@ export function rowHTML(
     '" aria-label="' +
     esc(
       guess
-        ? tx('{name}, guessed by the AI: tap if that is right', { name: tx(rarityDef(tier).hint) })
-        : tx('{name}: change the colour', { name: tx(rarityDef(tier).hint) }),
+        ? tx('{name}, guessed by the AI: tap if that is right', { name: tx(rarityDef(tier).name) })
+        : tx('{name}: change the colour', { name: tx(rarityDef(tier).name) }),
     ) +
     '" title="' +
-    esc(tx(rarityDef(tier).hint)) +
+    esc(tx(rarityDef(tier).name)) +
     '">' +
-    esc(guess ? tx(rarityDef(tier).hint) + '?' : tx(rarityDef(tier).name)) +
+    esc(tx(rarityDef(tier).name) + (guess ? '?' : '')) +
     '</button>' +
     typeTag +
     (firstOfBlock(it) ? '<span class="gtag btag">' + esc(it.block!) + '</span>' : '') +

@@ -402,24 +402,8 @@
     display: grid;
     gap: 14px;
   }
-  .fmHead {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .fmHead h4 {
-    margin: 0;
-    font:
-      700 18px/1.2 'Space Grotesk',
-      sans-serif;
-  }
-  .fmHead .x {
-    min-width: 44px;
-    min-height: 44px;
-    background: none;
-    color: var(--mut);
-    font-size: 20px;
+  .focusSheet > .shTitle {
+    margin-bottom: 0;
   }
   .fmSec {
     display: grid;
@@ -449,10 +433,6 @@
     border-color: var(--ink);
     background: var(--ink);
     color: var(--bg);
-  }
-  .fmGrid button[aria-pressed='true'] {
-    border-color: var(--acc);
-    color: var(--acc-ink);
   }
   .fmGrid button:last-child:nth-child(odd) {
     grid-column: 1 / -1;

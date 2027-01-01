@@ -5,7 +5,7 @@ import { isPhone } from '../spine/dom'
 import { bundleFromItem, upsertById } from '../../core/plans'
 import { kindOf } from '../../core/filter'
 import { shiftDate } from '../../core/history'
-import { D, LIVE_DATE, finish, isViewingToday, mkAll, project, title, todo } from '../../core/plan'
+import { D, LIVE_DATE, isViewingToday, mkAll, title, todo, doneByAt } from '../../core/plan'
 import { foresee, putIn, type Foresight, type NowHow } from '../../core/nowInsert'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, listDays, save, saveSet, writeRest, writeTimer } from '../../core/store'
@@ -115,7 +115,7 @@ export const plannedHTML = (names: string[]) =>
   '<div class="adSay"><p><b>' +
   esc(names.join(', ')) +
   '</b> ' +
-  esc(tx('done by {t} if you start now', { t: hm(finish(project()).tasks) })) +
+  esc(tx('done by {t} if you start now', { t: doneByAt() })) +
   '</p></div><div class="adGo"><button type="button" id="cBack">' +
   esc(tx('Undo')) +
   '</button><button type="button" class="p" id="cShow">' +
@@ -175,8 +175,8 @@ const doneBy = (f: Foresight) =>
   f.was === undefined
     ? ''
     : hm(f.was) === hm(f.then)
-      ? tx('still done by {t}', { t: hm(f.then) })
-      : tx('done by {a} → {b}', { a: hm(f.was), b: hm(f.then) })
+      ? tx('still done by {t}', { t: f.guess + hm(f.then) })
+      : tx('done by {a} → {b}', { a: hm(f.was), b: f.guess + hm(f.then) })
 const clashHTML = (f: Foresight) =>
   f.clash
     ? '<p class="adWarn">' +

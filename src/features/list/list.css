@@ -92,12 +92,12 @@
   #plo button.lsK:hover::before {
     border-color: var(--acc);
   }
+  /* finished: a quiet green tick in a thin box, the same calm as a finished leaf in the tree */
   #plo .dn .lsK::before {
-    background: var(--acc);
-    border: 0;
+    border: 1px solid color-mix(in srgb, var(--confirm) 45%, transparent);
   }
   #plo .dn .lsK {
-    color: var(--on);
+    color: var(--confirm);
   }
   #plo .dn .lsK > svg {
     position: relative;
@@ -247,8 +247,8 @@
     place-items: center;
     width: 20px;
     height: 20px;
-    background: var(--acc);
-    color: var(--on);
+    border: 1px solid color-mix(in srgb, var(--confirm) 45%, transparent);
+    color: var(--confirm);
   }
   #plo .lsDoneChk > svg {
     width: 12px;
@@ -315,10 +315,6 @@
       400 12px/1.3 'Space Mono',
       monospace;
   }
-  #plo.allDone .dn .lsK::before,
-  #plo.allDone .lsDoneChk {
-    background: var(--mut);
-  }
   /* Play List: all-done finished state */
   #plo li.lsAllDone {
     display: grid;
@@ -376,14 +372,17 @@
   }
   #plo li.dn {
     min-height: 52px;
-    opacity: 0.85;
+  }
+  #plo li.dn :is(.lsI, .lsB time) {
+    opacity: 0.7;
   }
   #plo li.dn .lsB {
     min-height: 54px;
   }
   #plo li.dn .lsN b {
     font-size: 15px;
-    text-decoration: line-through;
+    font-weight: 500;
+    color: var(--mut);
   }
   /* what lies between two tasks: a break to tap, or free time */
   #plo .lsGap {

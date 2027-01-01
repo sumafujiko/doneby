@@ -8,7 +8,7 @@ import { $, esc } from '../../core/util'
 import { backUnlockLevel, isAccentUnlocked, isBackUnlocked } from '../../core/xp'
 import { tx } from '../settings/lang'
 import { applyTheme } from '../settings/theme'
-import { bindPressGroup } from '../sheets/sheet'
+import { bindPressGroup, withLocked } from '../sheets/sheet'
 import { showNote } from '../spine/rowfx'
 import { currentXP, isUnlockAll } from '../xp/xp'
 
@@ -101,29 +101,34 @@ export const backRow = (id: string) => {
     '<div class="sw backs" id="' +
     id +
     '">' +
-    BACKS.map(([k, name, c]) => {
-      const p = k === 'sky' ? skyNow() : c
-      const req = backUnlockLevel(k)
-      const unlocked = isBackUnlocked(k, xp.level, unlockAll)
-      return (
-        '<button type="button" data-b="' +
-        k +
-        '"' +
-        (unlocked ? '' : ' class="locked" data-lv="' + req + '" aria-disabled="true"') +
-        ' aria-pressed="' +
-        (k === active) +
-        '" aria-label="' +
-        esc(tx(name)) +
-        '"><i style="background:' +
-        (p
-          ? 'linear-gradient(' + p.join(',') + ')'
-          : // the dots of the page itself, so it can't be taken for the black one
-            'conic-gradient(at 2px 2px, transparent 75%, var(--mut) 0) 0 0 / 8px 8px') +
-        '"></i>' +
-        (unlocked ? '' : '<span class="swLv">LV ' + req + '</span>') +
-        '</button>'
-      )
-    }).join('') +
+    withLocked(
+      BACKS.map(([k, name, c]) => {
+        const p = k === 'sky' ? skyNow() : c
+        const req = backUnlockLevel(k)
+        const unlocked = isBackUnlocked(k, xp.level, unlockAll)
+        return {
+          open: unlocked,
+          lv: req,
+          html:
+            '<button type="button" data-b="' +
+            k +
+            '"' +
+            (unlocked ? '' : ' class="locked" data-lv="' + req + '" aria-disabled="true"') +
+            ' aria-pressed="' +
+            (k === active) +
+            '" aria-label="' +
+            esc(tx(name)) +
+            '"><i style="background:' +
+            (p
+              ? 'linear-gradient(' + p.join(',') + ')'
+              : // the dots of the page itself, so it can't be taken for the black one
+                'conic-gradient(at 2px 2px, transparent 75%, var(--mut) 0) 0 0 / 8px 8px') +
+            '"></i>' +
+            (unlocked ? '' : '<span class="swLv">LV ' + req + '</span>') +
+            '</button>',
+        }
+      }),
+    ) +
     '</div>'
   )
 }

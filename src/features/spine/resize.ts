@@ -1,6 +1,6 @@
 // Floaty 4×4 pixel-grid resize (edit mode): drag either outer corner to float smoothly under the pointer (±10%
 // fine-tune) while a live 4×4 pixel grid lights up the highlighted squares:
-//   1–4 sq = small (Routine) · 5–8 sq = medium (Steady) · 9–12 sq = big (Keystone) · 13–16 sq = anchor (Anchor).
+//   1–4 sq = small · 5–8 sq = medium · 9–12 sq = big · 13–16 sq = extra big.
 // Crossing a grid tier pops the leaf; arrow keys step across all 4 sizes.
 import { feel } from '../../fx/feel'
 import type { Item, Size } from '../../core/types'

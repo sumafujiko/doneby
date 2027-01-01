@@ -1,9 +1,15 @@
-// The flickering done-by time: a tap (or the mouse over it) says why in one line, and shows the tasks it is about.
-import { D, title, unsure } from '../../core/plan'
+// The uncertain done-by time ("~16:02"): a tap (or the mouse over it) says between which times it may be and why, in one
+// line, and shows the tasks it is about.
+import { D, finish, title, unsure, unsureBy } from '../../core/plan'
+import { hm } from '../../core/time'
 import { tx } from '../settings/lang'
 import { hideNote, showNote } from '../spine/rowfx'
 
 let timer = 0
+
+/** "between 15:42 and 16:22" */
+export const rangeText = (at: number, off: number) =>
+  tx('between {a} and {b}', { a: hm(at - off * 60_000), b: hm(at + off * 60_000) })
 
 function mark(ids: Set<string>) {
   document.querySelectorAll('.unsure').forEach(e => e.classList.remove('unsure'))
@@ -23,13 +29,14 @@ function say(hold: boolean) {
       .slice(0, 2)
       .map(i => title(i))
       .join(', ') + (l.length > 2 ? ' +' + (l.length - 2) : '')
-  showNote(tx('Fog ahead: nobody knows yet how long {list} will take.', { list }))
+  const range = rangeText(finish().tasks, unsureBy())
+  showNote(tx('Done {range}. It depends on: {list}.', { range, list }))
   mark(new Set(l.map(i => i.id)))
   clearTimeout(timer)
   if (!hold) timer = window.setTimeout(() => mark(new Set()), 3500)
 }
 
-/** `el` shows the time; it is a button only while it flickers. */
+/** `el` shows the time; it is a button only while it is uncertain. */
 export function bindUnsure(el: HTMLElement) {
   const on = () => el.classList.contains('fuzzy')
   el.addEventListener('click', e => {

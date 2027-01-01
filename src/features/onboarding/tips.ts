@@ -2,10 +2,9 @@
 // gone with a tap or when you go elsewhere. It waits while anything else asks or lies over the page.
 import { goalMs } from '../now/alerts'
 import { ASKS, TIPS, askFor, tipFor, type AskId, type TipId } from '../../core/tips'
-import { D, LIVE_DATE, cur, elapsed, finish, isPlay, isViewingToday, project, todo } from '../../core/plan'
+import { D, LIVE_DATE, cur, elapsed, isPlay, isViewingToday, todo, doneByAt } from '../../core/plan'
 import { S } from '../../core/state'
 import { listDays, saveSet } from '../../core/store'
-import { hm } from '../../core/time'
 import { esc } from '../../core/util'
 import { openFeedback } from '../feedback/feedback'
 import { addHome, wayHome } from '../home/home'
@@ -136,9 +135,7 @@ function show(id: TipId | AskId, task?: string) {
     '</button></div>'
   dialogue = mountMascotDialogue(dock.querySelector<HTMLElement>('.q-mascot')!, {
     mood: 'cheer',
-    text: ask
-      ? tx(ask.text)
-      : tx(TIPS[id as TipId], { t: D().items.length ? hm(finish(project()).tasks) : '' }),
+    text: ask ? tx(ask.text) : tx(TIPS[id as TipId], { t: D().items.length ? doneByAt() : '' }),
     placement: 'corner',
   })
   dock.querySelector<HTMLButtonElement>('.q-go')!.onclick = () => {

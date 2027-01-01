@@ -13,6 +13,7 @@ import {
   project,
   todo,
   viewDate,
+  doneByAt,
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { hm } from '../../core/time'
@@ -135,7 +136,7 @@ export function renderCaps(p = project()) {
   const capEt = document.getElementById('capEt')
   // what is left after the done-by is optional: the end of the tree is then where the plan ends, not "done"
   const past = doneBy !== undefined && endT - doneBy >= 60_000
-  const nextEt = doneBy !== undefined && !past ? hm(doneBy) : cap.finishText
+  const nextEt = doneBy !== undefined && !past ? doneByAt(p) : cap.finishText
   const etChanged = capEt && capEt.textContent !== nextEt
   if (capEt) {
     if (etChanged) {

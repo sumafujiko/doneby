@@ -16,6 +16,7 @@ import {
   isViewingPast,
   pinIssues,
   project,
+  doneByAt,
 } from '../../core/plan'
 import { computeSections } from '../../core/sections'
 import { S } from '../../core/state'
@@ -256,7 +257,7 @@ function keepDoneMark(list: HTMLElement, p: ReturnType<typeof project>, nodes: H
   el.className = 'secEnd doneAt' + (f.over ? ' done' : '')
   const html =
     '<div class="sePill"><b class="doneMk">done<span class="sl">/</span></b><span class="seTm"><b>' +
-    hm(f.tasks) +
+    doneByAt(p) +
     '</b></span></div>'
   if (el.dataset.html !== html) {
     el.dataset.html = html

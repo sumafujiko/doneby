@@ -66,8 +66,8 @@
   .setStageHead h3 {
     margin: 0;
     font:
-      700 22px/28px 'Space Grotesk',
-      sans-serif;
+      700 15px/28px 'Space Mono',
+      monospace;
   }
 
   /* what is in a section: questions in one column, or two where they fit */
@@ -191,8 +191,12 @@
   .setDetHead h2 {
     margin: 0;
     font:
-      700 19px/1.2 'Space Grotesk',
-      sans-serif;
+      700 15px/1.3 'Space Mono',
+      monospace;
+  }
+  .setDetHead h2::before {
+    content: '// ';
+    color: var(--acc-ink);
   }
   .setBackBtn {
     min-height: 44px;

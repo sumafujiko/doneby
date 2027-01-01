@@ -645,7 +645,7 @@ export function differences(was: Item, it: Item, moved = false): string[] {
   const when = (i: Item) => (i.at ? hm(i.at) : i.around ? '~' + hm(i.around) : tx('no fixed time'))
   from(when(was), when(it))
   if ((was.until || 0) !== (it.until || 0) && it.until) out.push(tx('until {t}', { t: '~' + hm(it.until) }))
-  from(tx(rarityDef(leafRarity(was)).hint), tx(rarityDef(leafRarity(it)).hint))
+  from(tx(rarityDef(leafRarity(was)).name), tx(rarityDef(leafRarity(it)).name))
   if (was.block !== it.block) from(was.block ? tx(was.block) : '–', it.block ? tx(it.block) : '–')
   from(lenText(was), lenText(it))
   from(sizeWord(was), sizeWord(it))

@@ -76,6 +76,20 @@ import { leafRarity, setPrio } from '../themes/rarity'
 
 export const sheet = $('sheet'),
   box = $('box')
+/** Every sheet has the same header, made here: its title at the left and a ✕ at the right. */
+function dressSheet() {
+  const h = box.querySelector<HTMLElement>('h4')
+  if (!h || h.querySelector('button') || box.classList.contains('obBox')) return
+  h.classList.add('shTitle')
+  const x = document.createElement('button')
+  x.type = 'button'
+  x.className = 'shX'
+  x.textContent = '✕'
+  x.setAttribute('aria-label', tx('Close'))
+  x.onclick = closeSheet
+  h.append(x)
+}
+new MutationObserver(dressSheet).observe(box, { childList: true })
 export const closeSheet = () => shut(false)
 /** It was pulled off the screen already: nothing moves any more. */
 export const dropSheet = () => shut(true)
@@ -124,6 +138,25 @@ export const chipRow = (
     )
     .join('') +
   '</div>'
+/** What can be used, then one row for what a higher level opens. */
+export const withLocked = (tiles: { html: string; lv: number; open: boolean }[]) => {
+  const shut = tiles.filter(x => !x.open)
+  return (
+    tiles
+      .filter(x => x.open)
+      .map(x => x.html)
+      .join('') +
+    (shut.length
+      ? '<details class="swMore"><summary>' +
+        esc(tx('{n} more', { n: shut.length })) +
+        '<small>' +
+        esc(tx('the next one opens at level {n}', { n: Math.min(...shut.map(x => x.lv)) })) +
+        '</small></summary><div>' +
+        shut.map(x => x.html).join('') +
+        '</div></details>'
+      : '')
+  )
+}
 /** Render the app accent-colour tiles. Their names show on hover or a long press (swatch.ts). */
 export const swatchRow = (id: string, active = S.set.theme) => {
   const xp = currentXP()
@@ -132,25 +165,30 @@ export const swatchRow = (id: string, active = S.set.theme) => {
     '<div class="sw" id="' +
     id +
     '">' +
-    THEMES.map(t => {
-      const req = accentUnlockLevel(t[0])
-      const unlocked = isAccentUnlocked(t[0], xp.level, unlockAll)
-      return (
-        '<button type="button" data-t="' +
-        t[0] +
-        '"' +
-        (unlocked ? '' : ' class="locked" data-lv="' + req + '" aria-disabled="true"') +
-        ' aria-pressed="' +
-        (t[0] === active) +
-        '" aria-label="' +
-        tx(t[0]) +
-        '" style="--c:' +
-        t[1] +
-        '"><i></i>' +
-        (unlocked ? '' : '<span class="swLv">LV ' + req + '</span>') +
-        '</button>'
-      )
-    }).join('') +
+    withLocked(
+      THEMES.map(t => {
+        const req = accentUnlockLevel(t[0])
+        const unlocked = isAccentUnlocked(t[0], xp.level, unlockAll)
+        return {
+          open: unlocked,
+          lv: req,
+          html:
+            '<button type="button" data-t="' +
+            t[0] +
+            '"' +
+            (unlocked ? '' : ' class="locked" data-lv="' + req + '" aria-disabled="true"') +
+            ' aria-pressed="' +
+            (t[0] === active) +
+            '" aria-label="' +
+            tx(t[0]) +
+            '" style="--c:' +
+            t[1] +
+            '"><i></i>' +
+            (unlocked ? '' : '<span class="swLv">LV ' + req + '</span>') +
+            '</button>',
+        }
+      }),
+    ) +
     '</div>'
   )
 }
@@ -368,7 +406,7 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '</div>' +
     pickTiles(
       'eS',
-      RARITY_IDS.map(v => [v, tx(rarityDef(v).hint), prioArt(v)]),
+      RARITY_IDS.map(v => [v, tx(rarityDef(v).name), prioArt(v)]),
       leafRarity(it),
     ) +
     '<div id="stp">' +

@@ -17,11 +17,11 @@ import {
   rest,
   title,
   todo,
+  unsureBy,
 } from '../../core/plan'
 import { repsDoneOf } from '../../core/reps'
 import { S } from '../../core/state'
 import { asLive, loadDay, writeDay } from '../../core/store'
-import { hm } from '../../core/time'
 import type { Item } from '../../core/types'
 import { pomoTap, type pomoAsk } from '../pomodoro/pomodoro'
 import { tx } from '../settings/lang'
@@ -123,6 +123,8 @@ function noteNow() {
   return {
     date: LIVE_DATE,
     fin: finishIf().tasks,
+    /** a length is uncertain: the time gets a "~" */
+    soft: unsureBy(p) > 0,
     m,
     rest: m === 'rest' ? S.rest!.startedAt + S.rest!.minutes * 60_000 : 0,
     /** what can be chosen: now, and at the moments a tap may lead to while doneby is closed */

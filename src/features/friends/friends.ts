@@ -323,11 +323,9 @@ export function openNameSheet() {
   box.className = 'box'
   box.innerHTML =
     '<div class="frSheet">' +
-    '<div class="frSheetHead"><h3>' +
+    '<h4>' +
     esc(tx('Username')) +
-    '</h3><button type="button" class="frSheetX" id="frX" aria-label="' +
-    esc(tx('Close')) +
-    '">×</button></div>' +
+    '</h4>' +
     '<p class="frHint">' +
     esc(tx('Friends find you by it. 3 to 20 characters: a to z, digits and _.')) +
     '</p>' +
@@ -354,7 +352,6 @@ export function openNameSheet() {
   const live = box.querySelector<HTMLElement>('#frLive')!
   const saveBtn = box.querySelector<HTMLButtonElement>('#frSave')!
   const cancelBtn = box.querySelector<HTMLButtonElement>('#frCancel')!
-  const closeBtn = box.querySelector<HTMLButtonElement>('#frX')!
   const form = box.querySelector<HTMLFormElement>('#frNameForm')!
 
   let timer = 0
@@ -407,7 +404,7 @@ export function openNameSheet() {
   }
 
   inp.oninput = runCheck
-  cancelBtn.onclick = closeBtn.onclick = () => {
+  cancelBtn.onclick = () => {
     clearTimeout(timer)
     reqId++
     closeSheet()

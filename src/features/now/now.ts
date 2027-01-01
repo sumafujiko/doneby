@@ -268,11 +268,9 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
 
   box.innerHTML =
     '<div class="focusSheet">' +
-    '<div class="fmHead"><h4>' +
+    '<h4>' +
     head +
-    '</h4><button type="button" class="x" id="fmClose" aria-label="' +
-    esc(tx('Close')) +
-    '">×</button></div>' +
+    '</h4>' +
     (c ? kit(c) : '') +
     '<div class="fmSec"><div class="lab">' +
     esc(tx('Timer')) +
@@ -292,7 +290,6 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
 
   openSheet()
   if (c) bindKit(box, c)
-  $('fmClose').onclick = closeSheet
   const runAfter = (fn: () => void) => () => {
     closeSheet()
     fn()

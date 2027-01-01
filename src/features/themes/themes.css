@@ -626,13 +626,6 @@
     color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
-  .rli > small {
-    grid-column: 1 / -1;
-    font:
-      400 12px/1.25 'Space Grotesk',
-      sans-serif;
-    color: var(--mut);
-  }
   @media (max-width: 440px) {
     .sprGrid,
     .rleg {

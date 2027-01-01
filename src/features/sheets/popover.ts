@@ -234,7 +234,7 @@ export function closePopover(anim = true) {
   cur.el.style.pointerEvents = 'none'
   if (cur.scrim) {
     cur.scrim.style.pointerEvents = 'none'
-    cur.scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' })
+    cur.scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' })
   }
   const frames = cur.mobile
     ? [
@@ -246,7 +246,7 @@ export function closePopover(anim = true) {
         { transform: 'scale(0.92) translateY(' + (cur.up ? '4px' : '-4px') + ')', opacity: 0 },
       ]
   const a = cur.el.animate(frames, {
-    duration: cur.mobile ? 180 : 130,
+    duration: 120,
     easing: 'cubic-bezier(0.4, 0, 1, 1)',
     fill: 'forwards',
   })
@@ -335,13 +335,14 @@ export function openPopover(anchor: HTMLElement | null, opts: PopoverOpts): HTML
 
   if (!S.RM) {
     if (active.mobile) {
-      scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 })
+      scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 })
       el.animate(
         [
           { transform: 'translateY(36px)', opacity: 0 },
           { transform: 'translateY(0)', opacity: 1 },
         ],
-        { duration: 240, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)' },
+        // as fast as every other sheet (sheets.css, bsIn)
+        { duration: 160, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)' },
       )
     } else {
       const d = active.up ? '6px' : '-6px'
@@ -350,7 +351,7 @@ export function openPopover(anchor: HTMLElement | null, opts: PopoverOpts): HTML
           { transform: 'scale(0.88) translateY(' + d + ')', opacity: 0 },
           { transform: 'scale(1) translateY(0)', opacity: 1 },
         ],
-        { duration: 220, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
+        { duration: 180, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
       )
     }
   }

@@ -1,11 +1,11 @@
 // The bar at the bottom of Edit while today has changes that aren't saved: how many, what they do to the done-by time,
 // one step back, throw away, and the way to the review. Nothing of it is on today before that (core/editDraft.ts).
 import { startsNow } from '../../core/today'
-import { D, LIVE_DATE, editing, finish, mkFrom, onEditToday, project, todo } from '../../core/plan'
+import { D, LIVE_DATE, doneByAt, editing, mkFrom, onEditToday, todo } from '../../core/plan'
 import { keepInside } from '../../core/inside'
 import { S } from '../../core/state'
 import { asLive, discardEdit, dropOldEdit, editCount, oldEdit, save, undoEdit } from '../../core/store'
-import { hm, parseLocalDate } from '../../core/time'
+import { parseLocalDate } from '../../core/time'
 import { esc } from '../../core/util'
 import { render } from '../render'
 import { shortDay, tx } from '../settings/lang'
@@ -13,7 +13,7 @@ import { showNote, showUndoToast } from '../spine/rowfx'
 import { openReview } from './review'
 
 /** When the day is done, or '–' when nothing is left to do. */
-export const doneByText = () => (todo().length ? hm(finish(project()).tasks) : '–')
+export const doneByText = () => (todo().length ? doneByAt() : '–')
 
 const redraw = () => {
   S.rowCache.clear()

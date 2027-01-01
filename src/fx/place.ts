@@ -81,8 +81,10 @@ export function keepClear(el: HTMLElement) {
         takenBy(el),
         lowEdge() < innerHeight ? 8 : 20,
       )
-    if (s.x + ' ' + s.y === at) return
-    at = s.x + ' ' + s.y
+    // its width counts too: it grows when the font arrives
+    const key = [s.x, s.y, w].join(' ')
+    if (key === at) return
+    at = key
     el.style.bottom = 'auto'
     el.style.top = s.y + 'px'
     el.style.left = s.x + w / 2 + 'px'

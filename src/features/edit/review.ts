@@ -104,7 +104,7 @@ const KIND = { added: 'added', removed: 'removed', changed: 'changed', moved: 'm
 
 const span = (min: number) => (min > 0 ? '+' : '−') + hmin(Math.abs(min))
 const minOf = (a: string, b: string) => {
-  const m = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3)
+  const m = (t: string) => +t.slice(-5, -3) * 60 + +t.slice(-2)
   const d = m(b) - m(a)
   // across midnight
   return d > 720 ? d - 1440 : d < -720 ? d + 1440 : d

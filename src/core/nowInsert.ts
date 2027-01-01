@@ -16,6 +16,7 @@ import {
   project,
   tid,
   todo,
+  unsureBy,
 } from './plan'
 import { addAtEnd, roomBefore } from './addPlace'
 import { isInside } from './inside'
@@ -61,6 +62,8 @@ export interface Foresight {
   /** done by, before and after; none before when nothing was left to do */
   was?: number
   then: number
+  /** "~" while a length is uncertain, else nothing */
+  guess: string
   /** a fixed time that can't be kept any more: something is still going then */
   clash?: { it: Item; at: number; until: number }
 }
@@ -95,6 +98,7 @@ export function foresee(items: Item[], how: NowHow): Foresight {
       ...(mine[0].kind === 'open' ? {} : { ends: endOf(mine[0], p) }),
       was,
       then: finish(p).tasks,
+      guess: unsureBy(p) ? '~' : '',
       ...(w && w.kind === 'clash' ? { clash: { it: hit, at: w.at, until: w.until } } : {}),
     }
   } finally {

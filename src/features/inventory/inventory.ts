@@ -173,7 +173,7 @@ function quickFacts(day: Day | undefined, evs: DayEvent[]): string[] {
   const facts: string[] = []
   if (tally.total) facts.push(tx('{n}/{m} done', { n: tally.done, m: tally.total }))
   if (totalMin > 0) facts.push(hmin(totalMin))
-  if (lastDoneAt > 0) facts.push(tx('done at {t}', { t: hm(lastDoneAt) }))
+  if (lastDoneAt > 0 && tally.done === tally.total) facts.push(tx('done at {t}', { t: hm(lastDoneAt) }))
   return facts.concat(countedFacts(day)).slice(0, 5)
 }
 
@@ -183,7 +183,9 @@ function miniTreeHTML(day: Day | undefined): string {
   if (!items.length) {
     return emptyHTML('day', tx('Nothing recorded'))
   }
-  const shown = items.slice(0, 6)
+  // on a PC the card stands beside the calendar and has the height of the window
+  const room = innerWidth < 900 ? 6 : Math.max(6, Math.floor((innerHeight - 420) / 32)),
+    shown = items.length <= room + 1 ? items : items.slice(0, room)
   const extra = items.length - shown.length
   return (
     '<div class="invMiniTree" aria-hidden="true">' +
@@ -227,9 +229,7 @@ function dayPreviewHTML(date: string, day: Day | undefined, evs: DayEvent[]): st
     '<div class="invPrevHead">' +
     '<div><b>' +
     esc(shortDay(dt)) +
-    '</b> <small>' +
-    esc(date) +
-    '</small></div>' +
+    '</b></div>' +
     '<span class="invOpenCue">' +
     esc(tx('View day')) +
     ' ›</span>' +

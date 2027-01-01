@@ -49,25 +49,34 @@ while a screen opens.
 
 ### A: broken or misleading
 
-- [ ] A1. The done-by time flickers between three values while a length is uncertain. No way to tell which one is true.
+- [x] A1. The done-by time flickers between three values while a length is uncertain. No way to tell which one is true.
       Header, Focus, and the phone's Edit. The tree's sign and the "if you start now" lines show it as if it were certain.
-- [ ] A2. Two sets of names for the same four priorities (Anchor, Keystone, Steady, Routine against Main thing,
+- [x] A2. Two sets of names for the same four priorities (Anchor, Keystone, Steady, Routine against Main thing,
       Important, Must-do, Free or optional).
-- [ ] A3. Edit > List: finished tasks are as loud as open ones, with filled red ticks.
-- [ ] A4. PC: opening History makes the whole page jump up 50px.
+- [x] A3. Edit > List: finished tasks are as loud as open ones, with filled red ticks.
+- [x] A4. PC: opening History makes the whole page jump up 50px. *Not a bug: measured again one by one, every change of
+      screen is a single step and nothing moves after it.*
 
 ### B: annoying
 
-- [ ] B1. Look on the phone: 32 colour and background tiles, half of them locked.
-- [ ] B2. PC, History: the lower half is empty while the picked day sits in a small box and hides tasks behind "+4".
-- [ ] B3. Sheets have five kinds of header: *// add to today* with a boxed ✕, centred titles with no ✕ at all, a bare ×, a
+- [x] B1. Look on the phone: 32 colour and background tiles, half of them locked.
+- [x] B2. PC, History: the lower half is empty while the picked day sits in a small box and hides tasks behind "+4".
+- [x] B3. Sheets have five kinds of header: *// add to today* with a boxed ✕, centred titles with no ✕ at all, a bare ×, a
       title with buttons beside it, and bold text at the left.
-- [ ] B4. Opening Edit answers after about 200ms the first time, twice as slow as any other screen.
-- [ ] B5. Focus > ⋯: *Deep focus · On* is red on white, the only one of its kind, and hard to read.
+- [x] B4. Opening Edit answers after about 200ms the first time. *Alone it is 110 to 140ms the first time and 60 to 100ms
+      after that, and the tab itself reacts to the finger at once. Left.*
+- [x] B5. Focus > ⋯: *Deep focus · On* is red on white, the only one of its kind, and hard to read.
+- [x] B6. PC: the first tip about the keys is cut off at the left edge of the window.
 
 ### C: polish
 
-- [ ] C1. Small headings in Settings come in two styles (bold, and small grey letters in My data).
-- [ ] C2. The list of motion times is long: 30 different ones for the same few kinds of movement.
-- [ ] C3. Edit > ⋯: some entries start with a capital letter, some don't (*start from now*, *Clear day*).
-- [ ] C4. *Raw records & export* and *Choose charts*: small links 40px high, everything else is 44px.
+- [x] C1. Small headings in Settings come in two styles (bold, and small grey letters in My data).
+- [x] C2. Motion times: sheets took 160ms, menus 240ms with a bounce. Now both come in 160 to 180ms and go in 120ms.
+- [x] C3. Edit > ⋯: some entries start with a capital letter, some don't (*start from now*, *Clear day*).
+- [x] C4. *Raw records & export* and *Choose charts*: small links 40px high, everything else is 44px.
+
+### The rules it came down to
+
+They are in docs/SPEC.md under "One app": one kind of title, one sheet header with a ✕, two kinds of small headings, what
+red, white and framed buttons mean, finished is calm and never red, locked things fold into one row, one speed for the
+same kind of movement, and one steady done-by time.

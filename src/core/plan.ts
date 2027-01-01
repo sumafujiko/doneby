@@ -24,7 +24,7 @@ import { pomoLens } from './pomodoro'
 import { ENOUGH, usualOf } from './learn'
 import { bedTimeFor, wakeTimeFor } from './usual'
 import { builtinKind, findModule, moduleIdOf } from './modules'
-import { atDate, pad, resolveClockForDay, today, timeOn } from './time'
+import { atDate, pad, resolveClockForDay, today, timeOn, hm } from './time'
 import { dayKey, readJSON, storedKeys } from './backend'
 import { shiftDate } from './history'
 import { restRemaining } from './play'
@@ -619,13 +619,13 @@ interface TaskSpan {
 }
 
 /** When the tasks would be done, and when the last one of all ends, if the day's tasks were these. Changes nothing. */
-export function finishIf(items?: Item[]): { tasks: number; last: number } {
+export function finishIf(items?: Item[]): { tasks: number; last: number; by: string } {
   const d = D(),
     was = d.items
   try {
     if (items) d.items = items
     const p = project()
-    return { tasks: finish(p).tasks, last: p.end }
+    return { tasks: finish(p).tasks, last: p.end, by: doneByAt(p) }
   } finally {
     d.items = was
     project()
@@ -775,6 +775,12 @@ export function fuzz(p = project()): number {
   }
   return sum ? Math.max(1, Math.round(Math.sqrt(sum))) : 0
 }
+
+/** How unsure the done-by time still is, minutes either way. 0: certain, or the day is over. */
+export const unsureBy = (p = project()) => (isViewingPast() || finish(p).over ? 0 : fuzz(p))
+
+/** The done-by time in words: "~16:02" while a length is uncertain, "16:02" once it isn't. The same sign everywhere. */
+export const doneByAt = (p = project()) => (unsureBy(p) ? '~' : '') + hm(finish(p).tasks)
 
 /** The tasks that make it uncertain: open ones still to come, whose length nobody can say. */
 export const unsure = (p = project()): Item[] =>

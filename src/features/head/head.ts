@@ -2,7 +2,7 @@
 import { isFreeTime } from '../../core/freetime'
 import { topLevel } from '../../core/inside'
 import { bindPlanMoreMenu } from './planMenu'
-import { bindUnsure } from './unsure'
+import { bindUnsure, rangeText } from './unsure'
 import { goalLine } from '../states/states'
 import { blocksOf } from '../../core/kind'
 import type { Block, Day } from '../../core/types'
@@ -22,10 +22,11 @@ import {
   soloEnd,
   endOf,
   fillOf,
-  fuzz,
   title,
   todo,
   viewDate,
+  unsureBy,
+  doneByAt,
 } from '../../core/plan'
 import { totalMinutes } from '../../core/reps'
 import { shiftDate } from '../../core/history'
@@ -241,7 +242,7 @@ export function renderHead() {
       : split
         ? tx('must-dos done by')
         : tx(ends.later.length ? 'tasks done by' : 'done by'),
-    off = !isViewingPast() && !ends.over ? fuzz(p) : 0
+    off = unsureBy(p)
   const brief = d.brief && d.brief.note
   setHid($('brief'), !brief)
   setTxt($('brief'), brief || '')
@@ -402,23 +403,24 @@ export function renderHead() {
     }
   }
   const fuzzy = off > 0 && td.length > 0 && !S.solo
-  if (fuzzy) finSubTxt += ' · ± ' + tx('{n} min', { n: off })
+  const range = fuzzy ? rangeText(ends.tasks, off) : ''
+  if (range) finSubTxt += ' · ' + range
   setTxt($('finLbl'), finLblTxt)
   // above Focus only one short line, and only when there is something to know: what done-by runs past, or what comes then
   if (onToday && isPlay() && !!c && !S.solo) {
-    finSubTxt = ''
+    finSubTxt = range
     then = chip ? '' : then.split(' · ')[0]
   }
   setTxt($('finSub'), finSubTxt)
   setTxt($('finThen'), then)
-  softTime($('fin'), $('miniT'), fuzzy ? ends.tasks : 0, off)
+  softTime([$('fin'), $('miniT')], fuzzy ? ends.tasks : 0, off)
   setHid($('finThen'), !then)
   const hasFin = HAS_TIME.test(fin)
   setHid($('chip'), !chip)
   if (chip) setTxt($('chip'), chip)
   renderCaps(p)
   // the sign in the tree is drawn less often than the clock runs: it always says what the big number says
-  setTxt(document.querySelector('.secEnd.doneAt .seTm b'), hm(ends.tasks))
+  setTxt(document.querySelector('.secEnd.doneAt .seTm b'), doneByAt(p))
   const mt = $('miniT')
   const miniVal = hasFin && finDays > 0 ? fin + ' +' + finDays + 'd' : fin
   setHid(mt, !hasFin)
@@ -449,7 +451,7 @@ export function renderHead() {
   }
   renderSectionGoals(computeSections(d.items, p.map, dur))
   const showPlaceholder = !hasFin && !isViewingPast()
-  if (onToday && td.length) paintDoneBy(ends.tasks)
+  if (onToday && td.length) paintDoneBy(ends.tasks, !!off)
   const f = $('fin')
   const finLbl = $('finLbl')
   const finrow = document.getElementById('finrow')
@@ -482,10 +484,10 @@ export function renderHead() {
 }
 
 /** A done-by time anywhere else on the page. It is painted with the big one, every second, so the two never differ. */
-export const doneBySpan = (ms: number) =>
-  '<span data-doneby>' + hmDay(ms, toldFrom(viewDate(), LIVE_DATE)) + '</span>'
-function paintDoneBy(ms: number) {
-  const at = hmDay(ms, toldFrom(viewDate(), LIVE_DATE))
+const spanText = (ms: number, soft: boolean) => (soft ? '~' : '') + hmDay(ms, toldFrom(viewDate(), LIVE_DATE))
+export const doneBySpan = (ms: number) => '<span data-doneby>' + spanText(ms, unsureBy() > 0) + '</span>'
+function paintDoneBy(ms: number, soft: boolean) {
+  const at = spanText(ms, soft)
   document.querySelectorAll<HTMLElement>('[data-doneby]').forEach(e => {
     if (e.textContent !== at) e.textContent = at
   })
@@ -517,67 +519,22 @@ function blockLines(d: Day, p: ReturnType<typeof project>, parts: Block[]): stri
 }
 
 /**
- * While open tasks remain, the done-by time (both hero and compact header) is outlined and periodically
- * flickers to its ± uncertainty bounds, holding for ~4 seconds before reverting cleanly.
+ * While a length is uncertain the done-by time is outlined and has a "~" in front, in Focus and in the header. It stands
+ * still: how far off it may be is one small line in Focus, and what a tap says (unsure.ts).
  */
-let soft = { at: 0, off: 0 },
-  softTimer = 0,
-  softInitTimer = 0,
-  softStepTimers: number[] = []
-function clearSoftSteps(els: HTMLElement[]) {
-  softStepTimers.forEach(id => clearTimeout(id))
-  softStepTimers = []
-  els.forEach(el => delete el.dataset.g)
-}
-function runSoftCycle(els: HTMLElement[]) {
-  if (!soft.at || S.RM || document.hidden || S.dragging) return
-  clearSoftSteps(els)
-  const setG = (k: number) => {
-    if (!soft.at || !k) {
-      els.forEach(el => delete el.dataset.g)
+function softTime(els: HTMLElement[], at: number, off: number) {
+  const aria = at ? tx('about {t}, {range}', { t: hm(at), range: rangeText(at, off) }) : ''
+  for (const el of els) {
+    el.classList.toggle('fuzzy', !!at)
+    setAttr(el, 'tabindex', at ? '0' : '-1')
+    if (at) {
+      setAttr(el, 'role', 'button')
+      setAttr(el, 'aria-label', aria)
     } else {
-      const val = hm(soft.at + k * soft.off * 60000)
-      els.forEach(el => {
-        // the top bar says the day too ("00:25 +1d")
-        el.dataset.g = val + (el.dataset.v || '').slice(5)
-      })
+      el.removeAttribute('role')
+      el.removeAttribute('aria-label')
     }
   }
-  const atMs = (k: number, ms: number) => {
-    softStepTimers.push(window.setTimeout(() => setG(k), ms))
-  }
-  // Quick terminal glitch-in, then hold +off for 2s and -off for 2s (~4s total) before reverting.
-  atMs(1, 0)
-  atMs(0, 85)
-  atMs(1, 150)
-  atMs(0, 2150)
-  atMs(-1, 2230)
-  atMs(0, 4230)
-}
-function softTime(f: HTMLElement, mt: HTMLElement, at: number, off: number) {
-  const els = [f, mt]
-  const changed = (soft.at ? hm(soft.at) : '') !== (at ? hm(at) : '') || soft.off !== off
-  soft = { at, off }
-  els.forEach(el => el.classList.toggle('fuzzy', !!at))
-  els.forEach(el => {
-    if (at) setAttr(el, 'role', 'button')
-    else if (el.hasAttribute('role')) el.removeAttribute('role')
-    setAttr(el, 'tabindex', at ? '0' : '-1')
-  })
-  if (at) {
-    const aria = tx('{t}, give or take {n} min', { t: hm(at), n: off })
-    setAttr(f, 'aria-label', aria)
-    setAttr(mt, 'aria-label', aria)
-    if (changed) clearSoftSteps(els)
-  } else {
-    f.removeAttribute('aria-label')
-    mt.removeAttribute('aria-label')
-    clearSoftSteps(els)
-  }
-  if (softTimer) return
-  softInitTimer = window.setTimeout(() => runSoftCycle(els), 3500)
-  softTimer = window.setInterval(() => runSoftCycle(els), 11500)
-  void softInitTimer
 }
 
 /** Lazy horizontal strip of section done-by pills right below .barl inside .hero .wrap. */

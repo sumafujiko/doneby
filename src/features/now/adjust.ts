@@ -138,7 +138,7 @@ const ACTIONS = {
       () =>
         tx(isRep(it) ? '{name}: {n} min more a set' : '{name}: {n} min more', { name: title(it), n }) +
         ' · ' +
-        tx('done by {t}', { t: hm(finishIf().tasks) }),
+        tx('done by {t}', { t: finishIf().by }),
       () => {
         // its time is over already: the minutes count from now
         if (S.timer && S.timer.id === tid(it)) it.m = Math.max(it.m, Math.ceil(elapsed() / 60_000))
@@ -180,7 +180,7 @@ const ACTIONS = {
       () =>
         tx(to === 'routine' ? '{name} is optional now' : '{name} is a must-do now', { name: title(it) }) +
         ' · ' +
-        tx('done by {t}', { t: hm(finishIf().tasks) }),
+        tx('done by {t}', { t: finishIf().by }),
       () => {
         it.prio = to
         delete it.prioGuess

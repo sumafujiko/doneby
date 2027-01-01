@@ -15,7 +15,10 @@ test('four original rarity tiers exist with unique colours and names', () => {
   assert.equal(new Set(RARITIES.map(r => r.color)).size, 4)
   assert.equal(isRarityId('anchor'), true)
   assert.equal(isRarityId('legendary'), false)
-  assert.equal(rarityDef('anchor').name, 'Anchor')
+  assert.deepEqual(
+    RARITIES.map(r => r.name),
+    ['Free or optional', 'Must-do', 'Important', 'Main thing today'],
+  )
 })
 
 test('rarity defaults by leaf size and respects valid per-module overrides', () => {

@@ -9,38 +9,33 @@ export interface RarityDef {
   name: string
   color: string
   pips: 1 | 2 | 3
-  hint: string
 }
 
-/** The four colours (names not copied from any game). They say how much a task matters today, not how big it is. */
+/** The four colours (the ids are older than the names and stay, they are saved). They say how much a task matters today, not how big it is. */
 export const RARITIES: RarityDef[] = [
   {
     id: 'routine',
-    name: 'Routine',
+    name: 'Free or optional',
     color: '#8a96a3',
     pips: 1,
-    hint: 'Free or optional',
   },
   {
     id: 'steady',
-    name: 'Steady',
+    name: 'Must-do',
     color: '#3b8eea',
     pips: 2,
-    hint: 'Must-do',
   },
   {
     id: 'keystone',
-    name: 'Keystone',
+    name: 'Important',
     color: '#9f6eff',
     pips: 3,
-    hint: 'Important',
   },
   {
     id: 'anchor',
-    name: 'Anchor',
+    name: 'Main thing today',
     color: '#e5a120',
     pips: 3,
-    hint: 'Main thing today',
   },
 ]
 

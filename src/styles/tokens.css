@@ -65,7 +65,7 @@
       color-mix(in srgb, #443b84 36%, transparent)
     );
 
-    /* rarity tier colours (Routine, Steady, Keystone, Anchor) */
+    /* rarity tier colours (optional, must-do, important, main thing) */
     --tier-routine: #8a96a3;
     --tier-steady: #3b8eea;
     --tier-keystone: #9f6eff;

@@ -90,7 +90,7 @@
     letter-spacing: inherit;
   }
   /* a finger's worth of room around small targets */
-  .brand :is(button, #brandC, b.fuzzy)::before {
+  .brand :is(button, #brandC)::before {
     content: '';
     position: absolute;
     inset: -14px 0;
@@ -140,20 +140,6 @@
   }
   .brand b.fuzzy {
     color: color-mix(in srgb, var(--ink) 78%, transparent);
-  }
-  .brand b.fuzzy[data-g] {
-    color: transparent;
-  }
-  .brand b.fuzzy[data-g] span {
-    opacity: 0;
-  }
-  .brand b.fuzzy[data-g]::after {
-    content: attr(data-g);
-    position: absolute;
-    left: 0;
-    top: 0;
-    color: var(--acc-ink);
-    white-space: nowrap;
   }
   .top.stuck .brand b {
     max-width: 8em;
@@ -298,7 +284,16 @@
     position: relative;
     padding-left: var(--mid);
   }
-  /* open tasks still to come: the time is a good guess, so its dots are only outlined */
+  /* a length is uncertain: the time is a good guess, so its dots are only outlined and it says "~" */
+  .fuzzy:is(.fin, .brand b)::before {
+    content: '~';
+    position: static;
+    margin-right: 0.06em;
+  }
+  .fin.fuzzy::before {
+    font-size: 0.6em;
+    vertical-align: 0.16em;
+  }
   .fin.fuzzy {
     color: color-mix(in srgb, var(--ink) 14%, transparent);
     -webkit-text-stroke: 1.2px var(--ink);
@@ -306,18 +301,6 @@
   body:not(.play) .hero .fin.fuzzy {
     color: color-mix(in srgb, var(--ink) 72%, transparent);
     -webkit-text-stroke: 0;
-  }
-  .fin.fuzzy[data-g] {
-    color: transparent;
-    -webkit-text-stroke-color: transparent;
-  }
-  .fin.fuzzy[data-g]::after {
-    content: attr(data-g);
-    position: absolute;
-    left: var(--mid);
-    top: 0;
-    color: color-mix(in srgb, var(--ink) 30%, transparent);
-    -webkit-text-stroke: 1.2px var(--acc);
   }
   .fin.finEmpty {
     color: var(--mut);
@@ -728,13 +711,10 @@
       color: color-mix(in srgb, var(--ink) 14%, transparent);
       -webkit-text-stroke: 1.2px var(--ink);
     }
-    body:not(.play) .hero .fin.fuzzy[data-g] {
-      color: transparent;
-      -webkit-text-stroke-color: transparent;
-    }
     /* Drop extra lines and controls around the hero time on phones */
     .hero .lbl,
-    .hero .subrow,
+    .hero .subrow > :not(#finSub),
+    body:not(.play) .hero .subrow,
     .hero .finThen,
     .hero .bar,
     .hero .barl,
