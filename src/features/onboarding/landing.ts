@@ -105,7 +105,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
       : '') +
     '</div>' +
     '</div>' +
-    '<div class="ld-r" aria-label="' +
+    '<div class="ld-ex"><div class="ld-r" aria-label="' +
     tx('Example day') +
     '">' +
     '<div class="ld-bar">' +
@@ -147,7 +147,9 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     '</span><span>↺ ' +
     tx('start again') +
     '</span></p>' +
-    '</div></div>'
+    '</div><button type="button" class="ld-go" id="ldGo2">' +
+    tx(revisit ? 'Back to my day' : 'Get started') +
+    ' <span aria-hidden="true">→</span></button></div></div>'
 
   document.body.appendChild(el)
   document.body.classList.add('landing')
@@ -381,14 +383,16 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
   }
   if (revisit) document.addEventListener('keydown', onKey, true)
   go.focus()
-  go.onclick = () => {
+  const begin = () => {
     if (!revisit) {
       S.set.landed = true
       saveSet()
     }
     dismiss(onStart)
   }
+  go.onclick = begin
+  el.querySelector<HTMLButtonElement>('#ldGo2')!.onclick = begin
   el.querySelector<HTMLButtonElement>('#ldMore')!.onclick = () =>
-    el.querySelector('.ld-r')!.scrollIntoView({ block: 'start', behavior: S.RM ? 'auto' : 'smooth' })
+    el.querySelector('.ld-ex')!.scrollIntoView({ block: 'start', behavior: S.RM ? 'auto' : 'smooth' })
   if (replay) replay.onclick = () => dismiss(() => openOnboarding({ replay: true }))
 }

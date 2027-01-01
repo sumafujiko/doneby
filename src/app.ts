@@ -59,7 +59,6 @@ import { applyTheme } from './features/settings/theme'
 import { openAdd } from './features/sheets/add'
 import { bindAccount } from './features/account/account'
 import { markOldUsersSeen, maybeOpenOnboarding } from './features/onboarding/onboarding'
-import { resumeQuest } from './features/onboarding/quest'
 import { bindPreview } from './features/now/preview'
 import { bindScaleBtn, refreshSky } from './features/spine/scale'
 import { startDots } from './fx/dots'
@@ -277,7 +276,6 @@ initScreens()
 render()
 tellNewDay()
 maybeOpenOnboarding()
-resumeQuest()
 initNotify()
 initPad()
 reveal(render)

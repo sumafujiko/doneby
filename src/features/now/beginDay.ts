@@ -1,7 +1,7 @@
 // "Begin your day": the first thing in Play on a new day. One big button says that you are awake now, and the day
 // follows from it; another time is the smaller choice. Under it the plan that waits, or the ways to make one.
 import { eventsNow } from '../../core/events'
-import { LIVE_DATE, liveDay, title, todo } from '../../core/plan'
+import { LIVE_DATE, isViewingToday, liveDay, title, todo } from '../../core/plan'
 import { S } from '../../core/state'
 import { editDirty, listDays, save } from '../../core/store'
 import { parseClock, parseLocalDate, today } from '../../core/time'
@@ -12,7 +12,9 @@ import { render } from '../render'
 import { wakeTap, wakeUp } from '../times/times'
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
 import { shortDay, tx } from '../settings/lang'
+import { openAdd } from '../sheets/add'
 import { openShell } from '../spine/create'
+import { isPhone } from '../spine/dom'
 import { setMode } from '../spine/mode'
 import { inAccount } from '../sync/sync'
 
@@ -27,6 +29,20 @@ export function hasPastHistory(): boolean {
   }
   return eventsNow().some(e => e.date < LIVE_DATE)
 }
+
+let old = false
+/** Nothing from before today: this is somebody's first day here. */
+export const isNewHere = () => !(old ||= hasPastHistory())
+
+/** The first day and nothing on it yet: the two ways to plan, and nothing else on the page (body.firstDay). */
+export const firstEmpty = () =>
+  (S.screen === 'play' || S.screen === 'edit') &&
+  isViewingToday() &&
+  !S.drafting &&
+  !S.preview &&
+  todayIsEmpty() &&
+  !editDirty() &&
+  isNewHere()
 
 /** True when today has no scheduled tasks and has not been started yet. */
 export function todayIsEmpty(): boolean {
@@ -61,8 +77,9 @@ export function awakeNow(back?: () => void) {
   render()
 }
 
-/** Planning is done in Edit: go there and ask for the first thing. */
+/** One thing after the other: on a phone right here, in one sheet; on a PC in the tree of Edit. */
 export function planMyself() {
+  if (isPhone()) return openAdd(undefined, null, true)
   setMode('edit')
   requestAnimationFrame(() => openShell())
 }

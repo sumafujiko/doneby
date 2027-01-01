@@ -61,6 +61,7 @@ import { trophiesHTML } from '../trophies/trophies'
 import { currentXP, isUnlockAll, setUnlockAll } from '../xp/xp'
 import { curLang, needTexts, t, tx } from './lang'
 import { showNote } from '../spine/rowfx'
+import { tipsAgain } from '../onboarding/tips'
 import { applyTheme } from './theme'
 import { helpHTML, type HelpTarget } from './help'
 import { hasUnreadChanges, markChangesRead, syncSettingsUnreadDot, whatsNewHTML } from './whatsNew'
@@ -680,6 +681,10 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
       btn.onclick = () => {
         const tgt = btn.dataset.go as HelpTarget
         if (tgt === 'tour') return openOnboarding({ replay: true })
+        if (tgt === 'tips') {
+          tipsAgain()
+          return showNote(tx('Tips will show again, one at a time.'))
+        }
         if (tgt === 'edit') return setScreen('edit')
         if (tgt === 'play') return setScreen('play')
         if (tgt === 'history') return setScreen('inventory')

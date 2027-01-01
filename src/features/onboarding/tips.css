@@ -45,7 +45,7 @@
     cursor: pointer;
   }
   /* what the hint talks about */
-  body[data-hint='finish'] #finrow {
+  body[data-hint='doneby'] #finrow {
     outline: 2px dashed var(--acc);
     outline-offset: 6px;
   }

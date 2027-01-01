@@ -6,6 +6,7 @@ import { todayHasPlan } from './draft'
 import { editDirty } from '../../core/store'
 import { paintScreen, setScreen } from '../screens/screens'
 import { tx } from '../settings/lang'
+import { firstEmpty } from '../now/beginDay'
 
 /** One line that says which day this is and what changing it does. Play has none: it is always today. */
 function renderBanner(play: boolean) {
@@ -48,6 +49,8 @@ export function renderMode() {
       ? tx('Start a blank plan (clears the one here, asks first)')
       : tx('Make a plan without a date, to use on any day (today stays as it is)'),
   )
+  // the first day, still empty: only how to begin
+  document.body.classList.toggle('firstDay', firstEmpty())
   renderBanner(play)
   $('fromNow').hidden = !onToday || S.drafting || play || !todo().length
   // nothing to reset, export or use yet

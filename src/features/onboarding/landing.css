@@ -145,6 +145,11 @@
     color: var(--ink);
   }
 
+  /* under the example on a phone, where the first one is out of sight */
+  .ld-ex .ld-go {
+    display: none;
+  }
+
   /* ===== Right column: live PLAY MODE miniature of the app ===== */
   .ld-r {
     position: relative;
@@ -749,13 +754,13 @@
       gap: 32px;
       align-items: start;
     }
+    /* the example begins right under the words, and fills one screen of its own once you go there */
     .ld-l {
-      min-height: 100dvh;
       align-content: center;
       justify-items: center;
       text-align: center;
-      gap: 22px;
-      padding: 40px 0 32px;
+      gap: 20px;
+      padding: clamp(28px, 9dvh, 84px) 0 0;
     }
     .ld-logo {
       font-size: clamp(68px, 21vw, 104px);
@@ -778,6 +783,21 @@
     }
     .ld-quiet {
       justify-content: center;
+    }
+    .ld-link {
+      min-height: 44px;
+    }
+    .ld-ex {
+      display: grid;
+      align-content: center;
+      gap: 20px;
+      box-sizing: border-box;
+      min-height: 100dvh;
+      padding: 12px 0;
+    }
+    .ld-ex .ld-go {
+      display: block;
+      justify-self: center;
     }
     .ld-more {
       display: inline-block;

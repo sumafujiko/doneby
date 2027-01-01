@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**126 texts, 0 labels, 3 patch notes.**
+**138 texts, 0 labels, 3 patch notes.**
 
 ## built-in names
 
@@ -109,6 +109,13 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Another time`
 - `Other length`
 
+## src/features/io/ways.ts
+
+- `Add it myself`
+- `One thing at a time.`
+- `Tell an AI about my day`
+- `ChatGPT, Claude or Gemini makes the plan.`
+
 ## src/features/library/library.ts
 
 - `Values beside your plan, such as your weight or a habit. The ones that are on wait behind Log in Play.`
@@ -130,6 +137,13 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Set done`
 - `Leave`
 
+## src/features/now/now.ts
+
+- `What is on today?`
+- `What else is on today?`
+- `That’s your first one done.`
+- `That’s all`
+
 ## src/features/now/undoDone.ts
 
 - `Set {n} done: {name}`
@@ -143,7 +157,12 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/plusnow/plusNow.ts
 
 - `Add to today`
+- `That’s my day`
 - `{name} is on today at {t}`
+
+## src/features/settings/help.ts
+
+- `Show tips again`
 
 ## src/features/settings/settings.ts
 
@@ -151,6 +170,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `the plan, or the whole day`
 - `activities and bundles: use, make, share`
 - `This language didn’t load. Check your connection.`
+- `Tips will show again, one at a time.`
 
 ## src/features/settings/whatsNew.ts
 
@@ -205,6 +225,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/stats/lazy.ts
 
 - `Stats didn’t load. Check your connection and tap Stats again.`
+
+## src/features/stats/stats.ts
+
+- `Sometimes early, sometimes late`
 
 ## src/features/trackers/charts.ts
 

@@ -119,13 +119,14 @@ test('summarizeCompletedDay compares finish time vs bedtime across early, on-tim
 test('summarizeCompletedDay falls back to plannedEndMs, then none when no target is set', () => {
   const items = [mk({ id: 'a', m: 50, status: 'done', doneAt: BASE })]
 
-  const earlyPlan = summarizeCompletedDay({ items, plannedEndMs: BASE + 20 * MIN })
+  const startedAtMs = BASE - 80 * MIN
+  const earlyPlan = summarizeCompletedDay({ items, startedAtMs, plannedEndMs: BASE + 20 * MIN })
   assert.equal(earlyPlan.targetKind, 'planned')
   assert.equal(earlyPlan.status, 'early')
   assert.equal(earlyPlan.badge, 'FINISHED EARLY')
   assert.equal(earlyPlan.span + '|' + earlyPlan.statusLabel, '20m|{t} ahead of plan')
 
-  const latePlan = summarizeCompletedDay({ items, plannedEndMs: BASE - 25 * MIN })
+  const latePlan = summarizeCompletedDay({ items, startedAtMs, plannedEndMs: BASE - 25 * MIN })
   assert.equal(latePlan.targetKind, 'planned')
   assert.equal(latePlan.status, 'late')
   assert.equal(latePlan.badge, 'LATER THAN PLANNED')
@@ -139,6 +140,33 @@ test('summarizeCompletedDay falls back to plannedEndMs, then none when no target
   assert.equal(noTarget.finishMs, BASE)
   assert.equal(noTarget.badge, 'ALL DONE')
   assert.equal(noTarget.shortDelta, 'complete')
+})
+
+test('the end is held against the plan only when that says something true', () => {
+  const plan = (min: number, after: number, items: Item[]) =>
+    summarizeCompletedDay({
+      items,
+      gapMin: 5,
+      startedAtMs: BASE - after * MIN,
+      plannedEndMs: BASE - after * MIN + min * MIN,
+    })
+  const one = (m: number, p: Partial<Item> = {}) => mk({ m, status: 'done', doneAt: BASE, ...p })
+  // five minutes planned and ended after one: nothing was "right on plan"
+  assert.equal(plan(5, 1, [one(5)]).status, 'none')
+  // an hour planned, done within a few minutes of it
+  assert.equal(plan(60, 57, [one(60)]).status, 'ontime')
+  assert.equal(plan(60, 40, [one(60)]).status, 'early')
+  // ticked off long before its time: nothing to praise the plan for
+  assert.equal(plan(60, 2, [one(60, { startAt: BASE - 2 * MIN })]).status, 'none')
+  // half an hour planned: five minutes off is not on plan any more
+  assert.equal(plan(30, 35, [one(30)]).status, 'late')
+  // something skipped, or added later: the plan it began with is not what was done
+  assert.equal(plan(60, 60, [one(30), mk({ id: 'x', status: 'dropped' })]).status, 'none')
+  assert.equal(plan(30, 90, [one(30), one(40, { id: 'b' })]).status, 'none')
+  // breaks are part of the plan
+  assert.equal(plan(65, 64, [one(30), one(30, { id: 'b' })]).status, 'ontime')
+  // never begun: there is nothing to compare with
+  assert.equal(summarizeCompletedDay({ items: [one(60)], plannedEndMs: BASE }).status, 'none')
 })
 
 test('a finished task counts for the time it took, not for what was planned', () => {

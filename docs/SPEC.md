@@ -42,7 +42,18 @@ This is the source of truth for how doneby should behave and look. It was writte
 
 ## 3. Default plan for a new user
 
-`wake up` (a fixed node at the top of the spine) → `finish` (a fixed node at the bottom). Every new day starts with nothing on it, the first one too: doneby never puts a task there by itself. An empty day shows **two equal choices** (`features/io/ways.ts`), the same in the first setup, in Edit and in Play: **Plan it myself** asks for the first task, **Plan with AI** opens one box to say what you want to do (`features/io/talk.ts`). Below them, quietly: *Paste my plan*, saved plans, and `or start from your saved day` if a day is saved. The launch page says in plain words that doneby is a daily planner and doesn't mention AI.
+`wake up` (a fixed node at the top of the spine) → `finish` (a fixed node at the bottom). Every new day starts with nothing on it, the first one too: doneby never puts a task there by itself. An empty day shows **two equal choices** (`features/io/ways.ts`), the same in the first setup, in Edit and in Play: **Add it myself** asks for the first task, **Tell an AI about my day** opens one box to say what you want to do (`features/io/talk.ts`). Below them, quietly: *Paste my plan*, saved plans, and `or start from your saved day` if a day is saved. The launch page says in plain words that doneby is a daily planner and doesn't mention AI.
+
+**The first day** (nothing from before today on the device, `now/beginDay.ts` `isNewHere`):
+
+- While it is empty, Play and Edit show the question *What is on today?* and the two ways, nothing else (`body.firstDay`). Views, shelf and the save line come with the first task.
+- On a phone *Add it myself* plans in one sheet in Play: it stays open for the next thing, lists what was added with the done-by time, and closes with *That's my day*. Nothing has to be saved.
+- After the very first task, with nothing else planned: a warm word and *What else is on today?* with the two ways. *That's all* is small and ends it for good.
+- **Tips** (`core/tips.ts`, `features/onboarding/tips.ts`): done by, the tree, swiping, Log and History are explained in one line when they first matter. One per visit at most, each once, always closable; *Show tips again* is in Help. Someone who was here before gets none. What's new counts from the first day on, so there is no dot for a new user.
+
+**Praise is only said when it is true** (`now/playStates.ts` `planHolds`). The end of a day is compared with its plan only if the plan was 20 minutes or longer, nothing was skipped, nothing was added on top, and at least half of it was really worked. *On plan* means within 5 minutes, and within a tenth of a short plan. Stats says *Right on plan* only if more than half of the days were.
+
+**Focus rounds** are for what one concentrates on. Lunch or a walk with a set length is one countdown, and up to 5 minutes more than a round don't make a second one.
 
 Past days can't be ticked, moved or edited on the plan itself. **Change this day** (History, the plan menu, or a task's sheet) opens the change sheet for that day: *It was done* / *Not done after all*, remove, put back, with the review on top and undo after it. A task ticked there has no time (*not timed*). Importing a file for a past day goes through the same review.
 

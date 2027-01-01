@@ -22,13 +22,8 @@ const way = (id: string, art: TileArt, name: string, small: string) =>
  * the AI is the first and biggest choice and the shelf below is for doing it by hand.
  */
 export const waysHtml = (self = 'emptyAdd', aiFirst = false) => {
-  const mine = way(self, 'pencil', tx('Plan it myself'), tx('Add what you want to do, one thing at a time.')),
-    ai = way(
-      'wayAi',
-      'spark',
-      tx('Plan with AI'),
-      tx('Tell ChatGPT, Claude or Gemini about your day. It makes the plan.'),
-    )
+  const mine = way(self, 'pencil', tx('Add it myself'), tx('One thing at a time.')),
+    ai = way('wayAi', 'spark', tx('Tell an AI about my day'), tx('ChatGPT, Claude or Gemini makes the plan.'))
   return (
     '<div class="ways' + (aiFirst ? ' aiFirst' : '') + '">' + (aiFirst ? ai + mine : mine + ai) + '</div>'
   )

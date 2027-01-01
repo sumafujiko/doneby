@@ -9,6 +9,7 @@ import { S, isListTab, type EditTab, type PlayTab, type Screen } from '../../cor
 import { $ } from '../../core/util'
 import { slideIn } from '../../fx/slide'
 import { syncBack } from '../backGesture'
+import { countTab } from '../onboarding/tips'
 import { isTreeOpen, paintTree, setTree, treeSwipeTo } from '../now/todayTree'
 import { hideInventory, showInventory } from '../inventory/inventory'
 import { depth, goUp, upName } from '../levels'
@@ -529,12 +530,15 @@ function bindSwipe() {
 }
 
 export function initScreens() {
-  // Play is home; someone still being shown around starts in Edit, with the first task
-  S.screen = S.set.onboarded ? 'play' : 'edit'
+  // Play is home
+  S.screen = 'play'
   S.editTab = 'tree'
   S.playTab = 'focus'
   document.querySelectorAll<HTMLElement>('#scrTabs [data-s]').forEach(t => {
-    t.onclick = () => setScreen(t.dataset.s as Screen)
+    t.onclick = () => {
+      countTab()
+      setScreen(t.dataset.s as Screen)
+    }
   })
   $('scrTabs').addEventListener('keydown', e => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return

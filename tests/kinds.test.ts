@@ -63,6 +63,11 @@ test('clock tasks over one round get breaks, others don’t', () => {
     ],
     [1, 3, 1, 1, 1],
   )
+  // five minutes over a round: no break for that, they belong to the last one
+  assert.deepEqual(
+    [n({ kind: 'clock', m: 30 }), n({ kind: 'clock', m: 31 }), n({ kind: 'clock', m: 55 })],
+    [1, 2, 2],
+  )
   const r = K.roundsOf(it({ kind: 'clock', m: 125 }), lens)
   assert.equal(r.n, 5)
   assert.equal(K.breaksLeft(r, 0), 5 + 5 + 5 + 15)

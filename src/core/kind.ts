@@ -22,7 +22,9 @@ export interface Rounds {
   breakAfter: (k: number) => number
 }
 export function roundsOf(it: Pick<Item, 'kind' | 'reps' | 'k' | 'm'>, lens: PomoLens): Rounds {
-  const n = it.kind === 'clock' && !isRepCard(it as Item) ? Math.max(1, Math.ceil(it.m / lens.focus)) : 1
+  // a few minutes more than a round are not worth a break: the last round takes them along
+  const over = Math.max(1, it.m - lens.short),
+    n = it.kind === 'clock' && !isRepCard(it as Item) ? Math.max(1, Math.ceil(over / lens.focus)) : 1
   return { n, focus: lens.focus, breakAfter: k => (k % lens.every ? lens.short : lens.long) }
 }
 /** Minutes of break still to come once `done` rounds are over (the break after the last of them has begun). */

@@ -12,6 +12,8 @@ export type TargetKind = 'bedtime' | 'planned' | 'none'
 
 /** Within ±5 minutes of bedtime or planned finish counts as "on time". */
 export const ON_TIME_TOLERANCE_MIN = 5
+/** A plan shorter than this says nothing about planning well. */
+const SHORT_PLAN_MIN = 20
 
 export interface PlayStateInput {
   items: readonly Item[]
@@ -23,10 +25,14 @@ export interface CompletedSummaryInput {
   items: readonly Item[]
   /** Default rest between reps in minutes (Settings.rest ?? 5). */
   defaultRestMin?: number
+  /** The day's usual break between tasks, minutes. */
+  gapMin?: number
   /** Bedtime epoch ms for the day, preferred target when set. */
   bedMs?: number
   /** Planned finish epoch ms (Day.plannedEnd), fallback target when no bedtime is set. */
   plannedEndMs?: number
+  /** When the day began: how long the plan was. Without it the plan isn't judged. */
+  startedAtMs?: number
   /** How long a finished task really took, where that is known (core/effort.ts). */
   tookMin?: (it: Item) => number | undefined
   /** Fallback finish timestamp when done items lack `doneAt`. */
@@ -106,6 +112,24 @@ export function classifyPlayState(input: PlayStateInput): PlayEdgeKind {
 }
 
 /**
+ * May the end of the day be held against the plan it began with? Only when that plan is what was done: long enough to
+ * say something, nothing skipped, and nothing added on top later. Else "right on plan" would not be true.
+ */
+function planHolds(input: CompletedSummaryInput, done: readonly Item[], dropped: number): boolean {
+  const { startedAtMs: from, plannedEndMs: to } = input
+  if (!from || !to || dropped) return false
+  const long = (to - from) / 60000
+  if (long < SHORT_PLAN_MIN) return false
+  const work = done.reduce(
+    (m, i, n) => m + itemCompletedMinutes(i, input.defaultRestMin) + (n ? (i.gb ?? input.gapMin ?? 0) : 0),
+    0,
+  )
+  // ticked off after a minute of an hour: done, but not "ahead of plan"
+  const spent = done.reduce((m, i) => m + spentMinutes(i, input.defaultRestMin, input.tookMin?.(i)), 0)
+  return work <= long + ON_TIME_TOLERANCE_MIN && spent >= long / 2
+}
+
+/**
  * Compute the completion summary shown in PLAY MODE once every scheduled task for the day is finished.
  * Compares final finish time against bedtime when configured, else against `plannedEndMs`.
  */
@@ -125,8 +149,7 @@ export function summarizeCompletedDay(input: CompletedSummaryInput): CompletedSu
 
   const finishMs = latestDoneAt > 0 ? latestDoneAt : (input.nowMs ?? Date.now())
   const hasBed = typeof input.bedMs === 'number' && Number.isFinite(input.bedMs) && input.bedMs > 0
-  const hasPlanEnd =
-    typeof input.plannedEndMs === 'number' && Number.isFinite(input.plannedEndMs) && input.plannedEndMs > 0
+  const hasPlanEnd = Number.isFinite(input.plannedEndMs) && planHolds(input, doneItems, droppedCount)
 
   const targetKind: TargetKind = hasBed ? 'bedtime' : hasPlanEnd ? 'planned' : 'none'
   const targetMs = hasBed ? input.bedMs! : hasPlanEnd ? input.plannedEndMs! : null
@@ -139,14 +162,18 @@ export function summarizeCompletedDay(input: CompletedSummaryInput): CompletedSu
   let span = ''
 
   if (deltaMin != null) {
-    const abs = Math.abs(deltaMin)
+    const abs = Math.abs(deltaMin),
+      // of a short plan five minutes are a lot
+      near = hasBed
+        ? ON_TIME_TOLERANCE_MIN
+        : Math.min(ON_TIME_TOLERANCE_MIN, (targetMs! - input.startedAtMs!) / 600000)
     span = formatPlayDuration(abs)
-    if (deltaMin < -ON_TIME_TOLERANCE_MIN) {
+    if (deltaMin < -near) {
       status = 'early'
       badge = targetKind === 'bedtime' ? 'BEFORE BED' : 'FINISHED EARLY'
       statusLabel = targetKind === 'bedtime' ? '{t} before bedtime' : '{t} ahead of plan'
       shortDelta = '{t} early'
-    } else if (deltaMin > ON_TIME_TOLERANCE_MIN) {
+    } else if (deltaMin > near) {
       status = 'late'
       badge = targetKind === 'bedtime' ? 'PAST BEDTIME' : 'LATER THAN PLANNED'
       statusLabel = targetKind === 'bedtime' ? '{t} past bedtime' : '{t} past plan'

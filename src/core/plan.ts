@@ -389,8 +389,14 @@ export const dur = (it: Item) =>
         minutesLeft(it, rest(it), inRep(it)) + roundBreaks(it) - Math.floor(heldMs(it) / 60000),
       )
 
-/** The focus rounds of a task (one, unless it is a clock task longer than a round). */
-export const rounds = (it: Item) => roundsOf(it, pomoLens(S.set.pomo))
+/**
+ * The focus rounds of a task (one, unless it is a clock task longer than a round). Lunch or a walk with a set length is
+ * one countdown: rounds are for what one concentrates on.
+ */
+export const rounds = (it: Item) => {
+  const own = builtinKind(moduleIdOf(it))
+  return roundsOf(own && own !== 'clock' ? { ...it, kind: own } : it, pomoLens(S.set.pomo))
+}
 /** Focus rounds of the task under way that are over. */
 export const roundsDone = (it: Item) => (inRep(it) ? S.timer!.rounds : heldOf(it)?.rounds) || 0
 /** Minutes of break between the rounds still to come, with what is left of the one going on. */
@@ -405,7 +411,8 @@ export function shownMs(it: Item) {
   const el = S.timer && S.timer.id === tid(it) ? elapsed() : heldMs(it)
   if (countsUp(it)) return el
   const r = rounds(it)
-  return (r.n > 1 ? Math.min(it.m, (roundsDone(it) + 1) * r.focus) : it.m) * 60000 - el
+  const at = roundsDone(it) + 1
+  return (at < r.n ? at * r.focus : it.m) * 60000 - el
 }
 /** How much room each filling task has right now, as project() last worked it out. */
 const fills = new Map<string, { min: number; end: FillEnd }>()

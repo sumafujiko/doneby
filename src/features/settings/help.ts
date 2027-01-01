@@ -2,7 +2,8 @@
 import { esc } from '../../core/util'
 import { tx } from './lang'
 
-export type HelpTarget = 'edit' | 'play' | 'history' | 'look' | 'day' | 'account' | 'plans' | 'data' | 'tour'
+export type HelpTarget =
+  'edit' | 'play' | 'history' | 'look' | 'day' | 'account' | 'plans' | 'data' | 'tour' | 'tips'
 
 interface FaqItem {
   q: string
@@ -14,7 +15,7 @@ interface FaqItem {
 const FAQ: readonly FaqItem[] = [
   {
     q: 'How do I change my plan?',
-    a: 'Open Edit to drag, resize, add, or remove tasks on a draft of today, then press Review and save. While playing, tap the sparkle icon under the timer to update your day with an AI.',
+    a: 'Open Edit to drag, resize, add, or remove tasks on a draft of today, then press Save. In Play, + Add puts something on today at once, and ⋯ has Update my day, for telling an AI what changed.',
     linkLabel: 'Open Edit',
     target: 'edit',
   },
@@ -32,25 +33,25 @@ const FAQ: readonly FaqItem[] = [
   },
   {
     q: 'How does the done-by time work?',
-    a: 'The big clock at the top adds up your unfinished must-do tasks from now (including breaks and rests) so you always know when your real work ends.',
+    a: 'It adds up what is left to do, breaks included, from now on. Optional (grey) tasks don’t count.',
     linkLabel: 'Open Play',
     target: 'play',
   },
   {
     q: 'How do I set wake-up and bedtime?',
-    a: 'Tap the wake-up or bedtime marker on the tree for today, or set your usual times once so every new day starts with them.',
+    a: 'Tap wake up or bedtime in Edit for today, or set your usual times once so every new day starts with them.',
     linkLabel: 'Open Day',
     target: 'day',
   },
   {
     q: 'Where can I see past days?',
-    a: 'History keeps every day by week, month, or year. Tap any day to inspect its to-scale timeline alongside its Activity tree.',
+    a: 'History keeps every day by week, month, or year. Tap a day to see what you did and when.',
     linkLabel: 'Open History',
     target: 'history',
   },
   {
-    q: 'How do I save a backup or replay the setup?',
-    a: 'You can export everything as a file, inspect what is stored, or replay the first-time setup anytime without losing your day.',
+    q: 'How do I save a backup?',
+    a: 'You can save everything as a file, or see what is stored. The first setup is at the end of this page.',
     linkLabel: 'Open My data',
     target: 'data',
   },
@@ -74,7 +75,9 @@ export function helpHTML(): string {
         ' →</button></div>' +
         '</details>',
     ).join('') +
-    '<div class="helpFoot"><button type="button" class="helpTourBtn" data-go="tour">' +
+    '<div class="helpFoot"><button type="button" class="helpTourBtn" data-go="tips">' +
+    esc(tx('Show tips again')) +
+    '</button><button type="button" class="helpTourBtn" data-go="tour">' +
     esc(tx('Replay the first setup')) +
     ' →</button></div>' +
     '</div>'

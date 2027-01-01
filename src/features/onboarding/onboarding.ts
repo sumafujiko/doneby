@@ -1,7 +1,8 @@
 // The first visit. On a phone: a first task in three taps (guide.ts), and it runs. On a wide screen one question: plan it
 // yourself, or tell an AI. Either way you land on your own empty day; nothing is
 // put on it for you. Wake-up and bedtime are folded away, and only saved when they were set.
-import { D, liveDay } from '../../core/plan'
+import { dropSetupActivity, pastSetup } from '../../core/onboarding'
+import { D, isViewingToday, liveDay } from '../../core/plan'
 import { S } from '../../core/state'
 import { asLive, save, saveSet } from '../../core/store'
 import { hasPastHistory } from '../now/beginDay'
@@ -12,11 +13,13 @@ import { openTalk } from '../io/talk'
 import { bindWays, waysHtml } from '../io/ways'
 import { autoTimer, render } from '../render'
 import { tx } from '../settings/lang'
+import { markChangesRead } from '../settings/whatsNew'
 import { unlockAudio } from '../../fx/sound'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { showNote } from '../spine/rowfx'
 import { openShell } from '../spine/create'
 import { isPhone } from '../spine/dom'
+import { goToToday } from '../spine/scale'
 import { start } from '../spine/tree'
 import { addTemplate } from '../sheets/add'
 import { firstTemplate } from '../../core/firstTask'
@@ -24,7 +27,7 @@ import { mountWakeBedClock } from './clock'
 import { openGuide } from './guide'
 import { openLanding } from './landing'
 import { mountMascotDialogue } from './mascot'
-import { coachFirst, endHints, startHints } from './quest'
+import { tipFirst, tipsFromNow } from './tips'
 import { enterOnboardingReplay, exitOnboardingReplay } from './replay'
 
 function detectTimeZone(): string {
@@ -33,6 +36,14 @@ function detectTimeZone(): string {
   } catch {
     return ''
   }
+}
+
+/** The first visit is over, whichever way it went. */
+function visitDone() {
+  tipsFromNow()
+  S.set.onboarded = true
+  S.set.quest = 'done'
+  saveSet()
 }
 
 /** The phone's first visit: ends on Focus with the first task running, or on the empty day when it was skipped. */
@@ -50,22 +61,23 @@ function guideFirstTask(replay: boolean) {
         const city = guessCity(S.set.tz)
         if (city) S.set.city = city.id
       }
-      saveSet()
+      visitDone()
       liveDay().mode = 'edit'
+      S.screen = 'play'
+      // skipped: today, with the two ways to plan it and nothing else
       if (!a) {
-        endHints()
         asLive(save)
-        S.screen = 'edit'
         return render()
       }
       unlockAudio()
-      S.screen = 'play'
       const it = addTemplate(firstTemplate(a.name, a.minutes, a.pick))
+      // the first clock counts down what was picked, without focus rounds and their breaks
+      delete it.kind
       S.playTab = 'focus'
       start()
       autoTimer()
       render()
-      coachFirst(it.id)
+      tipFirst(it.id)
     },
     { replay },
   )
@@ -149,20 +161,15 @@ export function openOnboarding(opts?: { replay?: boolean }) {
       S.set.bedtime = bed
     }
     liveDay().mode = 'edit'
-    S.set.quest = 3
     asLive(save)
-    saveSet()
+    visitDone()
     // the sheet needs a moment to close before the next one opens in its place
     const next = (go: () => void) => setTimeout(go, S.RM ? 0 : 260)
-    if (how === 'self') {
-      startHints()
-      next(() => openShell())
-    } else {
-      endHints()
-      S.screen = 'edit'
-      render()
-      if (how === 'ai') next(openTalk)
-    }
+    if (!isViewingToday()) goToToday()
+    S.screen = 'edit'
+    render()
+    if (how === 'self') next(() => openShell())
+    else if (how === 'ai') next(openTalk)
   }
 
   const watch = new MutationObserver(() => {
@@ -179,10 +186,18 @@ export function openOnboarding(opts?: { replay?: boolean }) {
   if (x) x.onclick = () => leave('close')
 }
 
-/** First visit: the landing page, then the setup screen. Hints already on the plan are picked up by resumeQuest(). */
+/** First visit: the landing page, then the setup screen. */
 export function maybeOpenOnboarding() {
-  if (S.set.onboarded || S.set.quest === 'done') return
-  if (typeof S.set.quest === 'number' && S.set.quest >= 3) return
+  if (pastSetup(S.set.quest, S.set.onboarded)) {
+    // a first visit an older version left half way
+    if (typeof S.set.quest === 'number' && !S.set.onboarded) {
+      if (dropSetupActivity(liveDay().items)) asLive(save)
+      visitDone()
+    }
+    return
+  }
+  // what's new counts from today on
+  markChangesRead()
   if (!S.set.landed) return openLanding(() => openOnboarding())
   openOnboarding()
 }
@@ -196,8 +211,7 @@ export function markOldUsersSeen() {
     (S.set.plans && S.set.plans.length > 0) ||
     (S.set.day && S.set.day.length > 0) ||
     (inAccount() && hasPastHistory())
-  // hints that were interrupted by a reload carry on instead
-  if (!hasAnything || S.set.onboarded || (typeof S.set.quest === 'number' && S.set.quest >= 3)) return
+  if (!hasAnything || pastSetup(S.set.quest, S.set.onboarded)) return
   S.set.landed = true
   S.set.quest = 'done'
   S.set.onboarded = true

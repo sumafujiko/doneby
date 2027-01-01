@@ -354,7 +354,9 @@ export interface Settings {
   focusZoom?: 'fit' | 'hour'
   /** show the free-time filter on the tree (bands over each real free stretch); see freeShown() */
   freeView?: boolean
-  /** guided first quest: the step reached; 'done' once finished or skipped */
+  /** what a new user was told so far, and when (core/tips.ts); unset for someone who was here before */
+  tips?: Record<string, number>
+  /** the first visit: 'done' once finished or skipped (older versions saved a step) */
   quest?: number | 'done'
   /** play mode shows the spine to scale (edit mode always does); off: the compact overview */
   playScale?: boolean

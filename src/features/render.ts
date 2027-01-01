@@ -17,7 +17,7 @@ import { listening } from './notes/notes'
 import { renderNow } from './now/now'
 import { renderPlist } from './list/list'
 import { syncListEditor } from './list/editor'
-import { syncHints } from './onboarding/quest'
+import { syncTips } from './onboarding/tips'
 import { sheet } from './sheets/sheet'
 import { inOneGo } from './spine/still'
 import { playRowFx, progBar, renderList } from './spine/tree'
@@ -94,5 +94,5 @@ function drawAll() {
   tidyEl.hidden = !t
   tidyEl.readOnly = past
   if (document.activeElement !== tidyEl) tidyEl.value = t || ''
-  syncHints()
+  syncTips()
 }

@@ -44,8 +44,7 @@ import { isFreeTime } from '../../core/freetime'
 import { repsDoneOf } from '../../core/reps'
 import { countOf, isOpenCounter, typeOf } from '../../core/taskType'
 import { effectiveBreakMinutes } from '../../core/breaks'
-import { minutesTaken } from '../../core/effort'
-import { summarizeCompletedDay } from '../now/playStates'
+import { summaryOf } from '../now/summary'
 import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
 import { openGap, openLeaf } from '../sheets/sheet'
 import { canReopen, markDone, repDone, takeOff, undo } from '../spine/actions'
@@ -333,13 +332,7 @@ export function renderPlist() {
     const playOpen = nextIt ? [nextIt, ...openItems.filter(i => i.id !== nextIt.id)] : openItems
     const finishedCard = allDone
       ? (() => {
-          const sum = summarizeCompletedDay({
-            items: d.items,
-            defaultRestMin: restDef(),
-            tookMin: i => minutesTaken(d.date, i),
-            bedMs: bedOf(d),
-            plannedEndMs: d.plannedEnd,
-          })
+          const sum = summaryOf(d)
           const countLine = tx(
             sum.doneCount === 1 ? 'Your planned task is finished' : 'All {n} planned tasks finished',
             { n: sum.doneCount },

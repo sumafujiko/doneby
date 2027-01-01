@@ -31,7 +31,6 @@ import {
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
 import { countsUp, isOptional } from '../../core/kind'
 import { gapsOf } from '../../core/events'
-import { minutesTaken } from '../../core/effort'
 import { daySessions } from '../../core/learn'
 import { S } from '../../core/state'
 import { quickTagsFor, tagKey, tagOf } from '../../core/tags'
@@ -73,12 +72,13 @@ import {
 } from './adjust'
 import { deepOn } from './deepFocus'
 import { notifyOn, toggleNotify } from './notify'
-import { asksWake, planMyself, renderBeginDay, shouldShowBeginDay } from './beginDay'
+import { asksWake, firstEmpty, isNewHere, planMyself, renderBeginDay, shouldShowBeginDay } from './beginDay'
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
 import { openTalk } from '../io/talk'
 import { openClear } from '../clearDay/clearDay'
 import { bindWaitActs, waitActs } from '../edit/playLine'
-import { classifyPlayState, summarizeCompletedDay } from './playStates'
+import { classifyPlayState } from './playStates'
+import { summaryOf } from './summary'
 import { finishWithUndo, tickStep } from './undoDone'
 import { emptyHTML } from '../../fx/empty'
 import { companionSVG, effectiveCompanionId, type CompanionMood } from '../../core/companions'
@@ -372,15 +372,11 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
         'play-empty|' + vd + '|' + shouldShowBeginDay() + asksWake() + '|' + editDirty() + '|' + curLang()
       )
     if (playState === 'completed') {
-      const sum = summarizeCompletedDay({
-        items: d.items,
-        defaultRestMin: restDef(),
-        tookMin: i => minutesTaken(d.date, i),
-        bedMs: bedOf(d),
-        plannedEndMs: d.plannedEnd,
-      })
+      const sum = summaryOf(d)
       return (
         'play-done|' +
+        asksMore(d) +
+        '|' +
         vd +
         '|' +
         sum.doneCount +
@@ -482,7 +478,9 @@ function renderPlayEmpty(el: HTMLElement) {
     '">' +
     '<span class="crn"></span>' +
     '<div class="peHead">' +
-    emptyHTML('tree', tx(waits ? 'Your plan in Edit is not saved yet' : 'Nothing planned today')) +
+    (firstEmpty()
+      ? '<h2>' + esc(tx('What is on today?')) + '</h2>'
+      : emptyHTML('tree', tx(waits ? 'Your plan in Edit is not saved yet' : 'Nothing planned today'))) +
     '</div>' +
     (waits ? '<div class="peWait">' + waitActs() + '</div>' : waysHtml('peSelf') + pasteLink()) +
     '</div>'
@@ -490,15 +488,40 @@ function renderPlayEmpty(el: HTMLElement) {
   else bindWays(el, planMyself)
 }
 
+/** The very first task is done and nothing else is planned: a warm word, and what comes next. Asked until it is answered. */
+const asksMore = (d: Day) =>
+  isNewHere() && !S.set.tips?.more && d.items.filter(i => i.status !== 'dropped' && !i.draft).length === 1
+
+function renderFirstDone(el: HTMLElement, d: Day) {
+  const it = d.items.find(i => i.status === 'done')!
+  el.innerHTML =
+    '<div class="card nowc playEmpty firstDone" role="region" aria-label="' +
+    esc(tx('What else is on today?')) +
+    '"><div class="fdTop"><span class="pdChk" aria-hidden="true">' +
+    PX_CHECK +
+    '</span><p><b>' +
+    esc(tx('That’s your first one done.')) +
+    '</b><span>' +
+    esc([it.ic, title(it)].filter(Boolean).join(' ')) +
+    '</span></p></div><h2>' +
+    esc(tx('What else is on today?')) +
+    '</h2>' +
+    waysHtml('fdSelf', true) +
+    '<button type="button" class="wayPaste" id="fdEnd">' +
+    esc(tx('That’s all')) +
+    '</button></div>'
+  bindWays(el, planMyself)
+  $('fdEnd').onclick = () => {
+    S.set.tips = { ...S.set.tips, more: Date.now() }
+    saveSet()
+    render()
+  }
+}
+
 /** Everything is done: when, how it fits the evening, and what the day was, in one line. + Add stands under it. */
 function renderPlayCompleted(el: HTMLElement, d: Day) {
-  const sum = summarizeCompletedDay({
-      items: d.items,
-      defaultRestMin: restDef(),
-      tookMin: i => minutesTaken(d.date, i),
-      bedMs: bedOf(d),
-      plannedEndMs: d.plannedEnd,
-    }),
+  if (asksMore(d)) return renderFirstDone(el, d)
+  const sum = summaryOf(d),
     side = gapsOf(daySessions(d.date)).sidetracked,
     time = hm(sum.finishMs),
     line = [

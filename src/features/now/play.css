@@ -584,6 +584,83 @@
       gap: 14px;
     }
   }
+  /* the first day while it is empty, and after its very first task: one question with two answers, nothing else */
+  body.firstDay
+    :is(
+      .planRow,
+      .planActs,
+      #shelf,
+      #capS,
+      #capB,
+      #capE,
+      .preWake,
+      .clearDay,
+      #prog,
+      .stateBar,
+      .planSec > .sh
+    ),
+  body:is(.firstDay, :has(.firstDone)) :is(.subBar, .hero, .railRow, #treePeek, .playTools) {
+    display: none;
+  }
+  .emptyQ,
+  .nowc.playEmpty:is(.firstDone, :not(.beginDay)) h2 {
+    margin: 0 0 4px;
+    text-align: center;
+    font:
+      700 clamp(24px, 7vw, 30px)/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .firstDone .fdTop {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    margin-bottom: clamp(8px, 4dvh, 36px);
+    text-align: center;
+  }
+  .firstDone .pdChk {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--confirm);
+    color: var(--confirm);
+  }
+  .firstDone .pdChk svg {
+    width: 20px;
+    height: 14px;
+  }
+  /* a small phone: the message with Undo needs room under "That's all" */
+  @media (max-height: 700px) {
+    .nowc.playEmpty.firstDone {
+      gap: 8px;
+      padding-top: 14px;
+    }
+    .firstDone .fdTop {
+      gap: 6px;
+      margin: 0;
+    }
+    .firstDone .pdChk {
+      width: 32px;
+      height: 32px;
+    }
+    .firstDone .aiFirst .way#wayAi,
+    .firstDone .way {
+      min-height: 72px;
+      padding-block: 10px;
+    }
+  }
+  .firstDone p {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  .firstDone p b {
+    font-size: 18px;
+  }
+  .firstDone p span {
+    color: var(--mut);
+    font-size: 15px;
+  }
   /* where it goes is worked out when it shows (fx/place.ts) */
   .snipToast {
     width: max-content;

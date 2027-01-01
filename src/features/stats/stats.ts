@@ -477,7 +477,10 @@ function accuracyOverviewCard(lates: DayStat[], avgLate: number | null, daysArr:
   const onTime = lates.filter(d => Math.abs(d.late!) <= 10).length
   const headline =
     Math.abs(avgLate) <= 5
-      ? tx('Right on plan')
+      ? // early on some days and late on others also makes an average of zero
+        onTime * 2 > lates.length
+        ? tx('Right on plan')
+        : tx('Sometimes early, sometimes late')
       : avgLate < 0
         ? tx('Usually {n}m early', { n: Math.abs(avgLate) })
         : tx('Usually {n}m late', { n: avgLate })

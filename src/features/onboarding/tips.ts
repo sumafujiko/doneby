@@ -1,0 +1,113 @@
+// One short line above the tabs, when something first matters (core/tips.ts). One per visit at most, each only once,
+// gone with a tap or when you go elsewhere. It waits while anything else asks or lies over the page.
+import { tipFor, TIPS, type TipId } from '../../core/tips'
+import { D, LIVE_DATE, cur, finish, isPlay, isViewingToday, project, todo } from '../../core/plan'
+import { S } from '../../core/state'
+import { listDays, saveSet } from '../../core/store'
+import { hm } from '../../core/time'
+import { esc } from '../../core/util'
+import { tx } from '../settings/lang'
+import { mountMascotDialogue, type MascotDialogueHandle } from './mascot'
+
+let dock: HTMLElement | null = null,
+  dialogue: MascotDialogueHandle | null = null,
+  /** the tip on screen, where it belongs, and the task it is about */
+  on: { id: TipId; screen: string; task?: string } | null = null,
+  /** this visit has had its tip */
+  had = false,
+  tabs = 0,
+  wait = 0
+
+/** A new user from here on: the tips may come. */
+export function tipsFromNow() {
+  if (S.set.tips) return
+  S.set.tips = {}
+  saveSet()
+}
+/** Help → Show tips again. */
+export function tipsAgain() {
+  S.set.tips = {}
+  had = false
+  saveSet()
+}
+/** An app on the home screen is never loaded again: after a longer time away it is a new visit. */
+let left = 0
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) left = Date.now()
+  else if (left && Date.now() - left > 30 * 60_000) had = false
+})
+/** The page was changed with a tap. */
+export const countTab = () => void tabs++
+
+const BUSY =
+  '#sheet:not([hidden]), #landing, #guide, .ob-root, .bub, .tpop, #snipToast, #endBar, #editBar:not([hidden]), .suOffer, .deepOn, .firstDone'
+const daysBefore = () =>
+  listDays().filter(d => d.date < LIVE_DATE && d.items.some(i => i.status === 'done')).length
+const pick = () =>
+  tipFor(
+    {
+      screen: S.screen || 'play',
+      tree: S.editTab !== 'list',
+      open: isViewingToday() ? todo().length : 0,
+      running: !!S.timer?.run,
+      daysBefore: S.set.tips && !S.set.tips.history ? daysBefore() : S.set.tips ? 1 : 0,
+      tabs,
+    },
+    S.set.tips,
+  )
+
+/** Called after every render: takes a line away that no longer fits, and looks for the next one once it is calm. */
+export function syncTips(): void {
+  if (on) {
+    if (on.screen !== (S.screen || 'play') || (on.task && (!isPlay() || cur()?.id !== on.task))) closeTip()
+    return
+  }
+  if (had || !S.set.tips || S.preview || S.onboardingReplay || wait) return
+  if (pick()) wait = window.setTimeout(look, 1200)
+}
+function look() {
+  wait = 0
+  const id = pick()
+  if (!id || had || on) return
+  // something else is being said or done: a little later
+  if (S.dragging || document.querySelector(BUSY)) wait = window.setTimeout(look, 1500)
+  else show(id)
+}
+
+/** The first task is running: what comes next. */
+export function tipFirst(task: string) {
+  tipsFromNow()
+  show('run', task)
+}
+
+function closeTip() {
+  on = null
+  dialogue?.dispose()
+  dialogue = null
+  dock?.remove()
+  dock = null
+  delete document.body.dataset.hint
+}
+
+function show(id: TipId, task?: string) {
+  closeTip()
+  had = true
+  on = { id, screen: S.screen || 'play', task }
+  S.set.tips = { ...S.set.tips, [id]: Date.now() }
+  saveSet()
+  dock = document.createElement('aside')
+  dock.id = 'quest'
+  dock.setAttribute('aria-live', 'polite')
+  document.body.append(dock)
+  document.body.dataset.hint = id
+  dock.innerHTML =
+    '<div class="q-mascot"></div><div class="q-b"><button type="button" class="q-go">' +
+    esc(tx('Got it')) +
+    '</button></div>'
+  dialogue = mountMascotDialogue(dock.querySelector<HTMLElement>('.q-mascot')!, {
+    mood: 'cheer',
+    text: tx(TIPS[id], { t: D().items.length ? hm(finish(project()).tasks) : '' }),
+    placement: 'corner',
+  })
+  dock.querySelector<HTMLButtonElement>('.q-go')!.onclick = closeTip
+}

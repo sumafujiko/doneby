@@ -5,7 +5,7 @@ import { bindStateTiles, stateTiles } from '../states/states'
 import { bindTrackerTiles, trackerTiles } from '../trackers/logIt'
 import { oftenDone } from '../../core/handover'
 import type { NowHow } from '../../core/nowInsert'
-import { makeChoice, playFoot, putChoice, recentDays, type PlayChoice } from '../plusnow/plusNow'
+import { makeChoice, plannedHTML, playFoot, putChoice, recentDays, type PlayChoice } from '../plusnow/plusNow'
 import { lowEdge } from '../spine/dom'
 import { addAtEnd } from '../../core/addPlace'
 import { topLevel } from '../../core/inside'
@@ -585,9 +585,13 @@ function defaultAddAnchor(afterId?: string): HTMLElement | null {
   return visibleAnchor(document.getElementById('addBtn'))
 }
 
-/** The Add box. With `afterId`, the new leaf goes right after that one. */
-export function openAdd(afterId?: string, at?: HTMLElement | null) {
-  const play = isPlay() && isViewingToday()
+/**
+ * The Add box. With `afterId`, the new leaf goes right after that one. `plan` (in Play): the day is being planned, so the
+ * sheet stays open for the next thing until it is closed.
+ */
+export function openAdd(afterId?: string, at?: HTMLElement | null, planning = false) {
+  const play = isPlay() && isViewingToday(),
+    plan = planning && play
   // in Play the sheet asks when
   if (play) afterId = undefined
   const anchor = at === undefined ? defaultAddAnchor(afterId) : visibleAnchor(at)
@@ -681,25 +685,45 @@ export function openAdd(afterId?: string, at?: HTMLElement | null) {
   }
   const paintPlay = () => {
     const c = choice(true)
-    foot.hidden = !c
+    foot.hidden = !c && !added.length
+    q('#cLen', foot).hidden = !c
     root
       .querySelectorAll<HTMLElement>('[data-q], .ta[data-i]')
       .forEach(b => b.setAttribute('aria-pressed', String(!!picked && keyAt(b) === picked.key)))
-    if (!c) return
+    if (!c) return added.length ? paintAdded() : undefined
     const items = makeChoice(c),
       own = items[0].reps ? null : items[0].kind === 'open' ? 0 : items[0].m
     foot
       .querySelectorAll<HTMLElement>('#cLen button')
       .forEach(b => b.setAttribute('aria-pressed', String(own !== null && +b.dataset.v! === own)))
-    q('#cPlay', foot).innerHTML = playFoot(items)
+    q('#cPlay', foot).innerHTML = playFoot(items, plan)
     foot.querySelectorAll<HTMLElement>('[data-how]').forEach(b => {
       b.onclick = () => {
         const last = choice(false)
         if (!last) return
+        if (plan && b.dataset.how === 'later') return putNext(last)
         closePopover()
         putChoice(last, b.dataset.how as NowHow)
       }
     })
+  }
+  // ---- planning the day: one thing after the other ----
+  const added: { name: string; undo: () => void }[] = []
+  const putNext = (c: PlayChoice) => {
+    const r = putChoice(c, 'later', true)
+    if (r) added.push(r)
+    picked = null
+    m = undefined
+    inp.value = ''
+    redraw()
+  }
+  const paintAdded = () => {
+    q('#cPlay', foot).innerHTML = plannedHTML(added.map(a => a.name))
+    q('#cShow', foot).onclick = () => closePopover()
+    q('#cBack', foot).onclick = () => {
+      added.pop()!.undo()
+      redraw()
+    }
   }
   const keyAt = (b: HTMLElement) => (b.dataset.q ? 'q' + b.dataset.q : 'i' + b.dataset.i)
   /** A tap on something to pick: on the day in Edit, chosen in Play. */
@@ -766,6 +790,10 @@ export function openAdd(afterId?: string, at?: HTMLElement | null) {
   q<HTMLFormElement>('#adQ', root).onsubmit = e => {
     e.preventDefault()
     // in Play Enter only closes the keyboard: when it comes is a tap of its own, after the line was read
+    if (plan) {
+      const next = choice(false)
+      return next ? putNext(next) : inp.blur()
+    }
     if (play) return inp.blur()
     const r = typedTask(typed(), { m, w })
     if (r) add(r.tpl, r.at)
@@ -797,8 +825,8 @@ export function openAdd(afterId?: string, at?: HTMLElement | null) {
       ? buildLibraryListHTML(pool, gen, yours, onDay, typed())
       : quickHTML(quick) +
         fold('all', tx('All activities'), String(pool.length)) +
-        (S.drafting ? '' : fold('log', tx('Log something'), tx('weight, coffee, how the day is'))) +
-        fold('ways', tx('More ways to add'), tx('a group, a pasted plan'))
+        (S.drafting || plan ? '' : fold('log', tx('Log something'), tx('weight, coffee, how the day is'))) +
+        (plan ? '' : fold('ways', tx('More ways to add'), tx('a group, a pasted plan')))
     list.querySelectorAll<HTMLDetailsElement>('.adFold').forEach(d => {
       d.ontoggle = () => fill(d)
       if (unfolded.has(d.dataset.f!)) {

@@ -270,6 +270,8 @@ function refreshAppFromStorage(fromOtherTab = false) {
     S.set.landed = true
     S.set.quest = 'done'
     S.set.onboarded = true
+    // knows doneby already, from another device
+    delete S.set.tips
     saveSet()
     document.getElementById('landing')?.remove()
     document.getElementById('guide')?.remove()

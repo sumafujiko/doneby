@@ -5,7 +5,7 @@ import { isPhone } from '../spine/dom'
 import { bundleFromItem, upsertById } from '../../core/plans'
 import { kindOf } from '../../core/filter'
 import { shiftDate } from '../../core/history'
-import { D, LIVE_DATE, isViewingToday, mkAll, title, todo } from '../../core/plan'
+import { D, LIVE_DATE, finish, isViewingToday, mkAll, project, title, todo } from '../../core/plan'
 import { foresee, putIn, type Foresight, type NowHow } from '../../core/nowInsert'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, listDays, save, saveSet, writeRest, writeTimer } from '../../core/store'
@@ -84,8 +84,10 @@ function ways(items: Item[]): [NowHow, Foresight][] {
 }
 
 /** The line that says what happens, and the buttons. */
-export function playFoot(items: Item[]): string {
-  const w = ways(items)
+export function playFoot(items: Item[], plan = false): string {
+  const all = ways(items),
+    // planning the day: nothing has to start, so it goes on the day first of all
+    w = plan ? all.filter(([how]) => how !== 'next').reverse() : all
   return (
     '<div class="adSay" aria-live="polite">' +
     sayHTML(title(items[0]), w[0][1], w[0][0]) +
@@ -98,9 +100,9 @@ export function playFoot(items: Item[]): string {
           '"' +
           (i ? '' : ' class="p"') +
           '>' +
-          esc(tx(items[0].at ? 'Add to today' : HOW[how])) +
+          esc(tx(items[0].at ? 'Add to today' : plan && how === 'later' ? 'Add' : HOW[how])) +
           // when the others would start
-          (i && f.starts ? '<small>' + hm(f.starts) + '</small>' : '') +
+          (!plan && i && f.starts ? '<small>' + hm(f.starts) + '</small>' : '') +
           '</button>',
       )
       .join('') +
@@ -108,8 +110,20 @@ export function playFoot(items: Item[]): string {
   )
 }
 
-/** Put it in and say so, with Undo. */
-export function putChoice(c: PlayChoice, how: NowHow) {
+/** What was put on the day while planning, and what it makes of it. */
+export const plannedHTML = (names: string[]) =>
+  '<div class="adSay"><p><b>' +
+  esc(names.join(', ')) +
+  '</b> ' +
+  esc(tx('done by {t} if you start now', { t: hm(finish(project()).tasks) })) +
+  '</p></div><div class="adGo"><button type="button" id="cBack">' +
+  esc(tx('Undo')) +
+  '</button><button type="button" class="p" id="cShow">' +
+  esc(tx('That’s my day')) +
+  '</button></div>'
+
+/** Put it in and say so, with Undo. `quiet`: the sheet stays open and says it itself. */
+export function putChoice(c: PlayChoice, how: NowHow, quiet = false) {
   const items = makeChoice(c),
     it = items[0],
     f = foresee(items, how),
@@ -121,16 +135,18 @@ export function putChoice(c: PlayChoice, how: NowHow) {
   const r = putIn(items, how)
   if (!c.fresh) rememberRecentActivity(c.tpl)
   write()
+  const undo = () => {
+    r.undo()
+    write()
+  }
+  if (quiet) return { name, undo }
   showUndoToast(
     how === 'later'
       ? tx('{name} is on today at {t}', { name, t: hm(f.starts) })
       : f.ends
         ? tx(how === 'now' ? '{name} until {t}' : '{name} comes next, until {t}', { name, t: hm(f.ends) })
         : tx(how === 'now' ? '{name} started' : '{name} comes next', { name }),
-    () => {
-      r.undo()
-      write()
-    },
+    undo,
     'pnUndo',
     8000,
     offer ? { id: 'pnKeep', label: tx('Save this for next time'), go: () => keep(it) } : undefined,

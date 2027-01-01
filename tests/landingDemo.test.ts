@@ -33,10 +33,10 @@ test('provides 3 generic presets with valid baseline finish-time projections', (
     ['focus', 'gym', 'reset'],
   )
 
-  // Focus day: 09:00 + 20m + 10m + (3*60 + 2*10 = 200m) + 10m + 45m + 10m + 90m = 09:00 + 385m = 15:25
+  // An ordinary day: 09:00 + 20m + 10m + 60m + 10m + 45m + 10m + 90m = 09:00 + 245m = 13:05
   const focus = createDemoState('focus')
   const fp = projectDemo(focus)
-  assert.equal(fp.doneBy, '15:25')
+  assert.equal(fp.doneBy, '13:05')
   assert.equal(fp.deltaMin, 0)
   assert.equal(fp.progressPct, 0)
   assert.equal(fp.doneCount, 0)
@@ -44,10 +44,10 @@ test('provides 3 generic presets with valid baseline finish-time projections', (
   assert.equal(fp.allDone, false)
   assert.equal(fp.tasks['f-setup'].startLabel, '09:00')
   assert.equal(fp.tasks['f-deep'].startLabel, '09:30')
-  assert.equal(fp.tasks['f-deep'].durLabel, '3×60m')
-  assert.equal(fp.tasks['f-lunch'].startLabel, '13:00')
-  assert.equal(fp.tasks['f-ship'].startLabel, '13:55')
-  assert.equal(fp.tasks['f-ship'].endLabel, '15:25')
+  assert.equal(fp.tasks['f-deep'].durLabel, '1h')
+  assert.equal(fp.tasks['f-lunch'].startLabel, '10:40')
+  assert.equal(fp.tasks['f-ship'].startLabel, '11:35')
+  assert.equal(fp.tasks['f-ship'].endLabel, '13:05')
 
   // Gym & reading: 09:30 + 20 + 10 + (3*20 + 2*5 = 70) + 10 + 45 + 10 + 60 = 09:30 + 225m = 13:15
   const gym = createDemoState('gym')
@@ -77,12 +77,12 @@ test('duration tweaks ±15m update finish time, deltaMin, and clamp safely to [5
   assert.ok(plus !== base)
   assert.equal(base.tasks[0].minutes, 20)
   assert.equal(plus.tasks[0].minutes, 35)
-  assert.equal(projectDemo(plus).doneBy, '15:40')
+  assert.equal(projectDemo(plus).doneBy, '13:20')
   assert.equal(projectDemo(plus).deltaMin, 15)
 
   const minus = adjustTaskDuration(base, 'f-setup', -15)
   assert.equal(minus.tasks[0].minutes, 5)
-  assert.equal(projectDemo(minus).doneBy, '15:10')
+  assert.equal(projectDemo(minus).doneBy, '12:50')
   assert.equal(projectDemo(minus).deltaMin, -15)
 
   // Clamping at lower and upper bounds
@@ -94,9 +94,9 @@ test('duration tweaks ±15m update finish time, deltaMin, and clamp safely to [5
   assert.equal(capped.tasks[3].minutes, DEMO_MAX_TASK_MIN)
 
   // Multi-rep task multiplies per-set delta across all reps
-  const moreDeep = adjustTaskDuration(base, 'f-deep', 15)
-  assert.equal(taskTotalMin(moreDeep.tasks[1]), 3 * 75 + 2 * 10)
-  assert.equal(projectDemo(moreDeep).deltaMin, 45)
+  const moreGym = adjustTaskDuration(createDemoState('gym'), 'g-gym', 15)
+  assert.equal(taskTotalMin(moreGym.tasks[1]), 3 * 35 + 2 * 5)
+  assert.equal(projectDemo(moreGym).deltaMin, 45)
 })
 
 test('toggling bonus sample activity adds and removes it while preserving other edits', () => {

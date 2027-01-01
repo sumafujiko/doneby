@@ -24,12 +24,14 @@ import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { openPlans } from '../plans/plans'
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
+import { firstEmpty, planMyself } from '../now/beginDay'
+import { setMode } from './mode'
 import { render } from '../render'
 import { t, tx } from '../settings/lang'
 import { openAdd } from '../sheets/add'
 import { bindRows } from './bind'
 import { keepShell, openShell } from './create'
-import { rowEl } from './dom'
+import { isPhone, rowEl } from './dom'
 import { morph } from './morph'
 import { keepNowRoot, progBar, repTick } from './prog'
 import { quick } from './motion'
@@ -53,19 +55,26 @@ function renderEmpty(list: HTMLElement) {
     return
   }
   // nothing planned yet: the two ways to make a plan, and what is already there to use
+  const first = firstEmpty()
   list.innerHTML =
     '<div class="empty">' +
-    waysHtml(undefined, shelfHere()) +
+    (first ? '<h2 class="emptyQ">' + esc(tx('What is on today?')) + '</h2>' : '') +
+    waysHtml(undefined, shelfHere() || first) +
     pasteLink() +
     // the shelf below has these too
     (!shelfHere() && Array.isArray(S.set.day) && S.set.day.length
       ? '<button class="fromDay" id="emptyDay">' + tx('or start from your saved day') + '</button>'
       : '') +
-    (shelfHere()
+    (shelfHere() || first
       ? ''
       : '<button class="loadP" id="emptyPlans">&#9707; ' + esc(t('loadPlanOrGroup')) + '</button>') +
     '</div>'
-  bindWays(list, () => openShell())
+  // the first time, on a phone: in Play, where there is nothing to save afterwards
+  bindWays(list, () => {
+    if (!first || !isPhone()) return openShell()
+    setMode('play')
+    planMyself()
+  })
   const load = document.getElementById('emptyPlans')
   if (load) load.onclick = () => openPlans(S.set.plans?.length ? 'plans' : 'groups')
   const ed0 = document.getElementById('emptyDay')

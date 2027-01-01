@@ -44,7 +44,8 @@ test('nothing that is not finished is put in the past, and it says so', () => {
 })
 test('a task that is under way keeps what is left of it', () => {
   const p = paste('- Walk · 30 min\n- Workshop · at 14:00 · 90 min')
-  assert.equal(starts(p), 'Workshop 15:00, Walk 15:40')
+  // the half hour left is one round: no break inside it
+  assert.equal(starts(p), 'Workshop 15:00, Walk 15:35')
   assert.equal(p.day.items[0].m, 30)
   assert.equal(p.warnings[0].text, X.UNDER_WAY)
 })

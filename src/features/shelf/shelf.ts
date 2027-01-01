@@ -12,6 +12,7 @@ import { esc } from '../../core/util'
 import { dragOut } from '../details/dropInto'
 import { insideText } from '../details/details'
 import { openLibrary } from '../library/library'
+import { firstEmpty } from '../now/beginDay'
 import { sayPassed } from '../now/passed'
 import { render } from '../render'
 import { shortDay, tx } from '../settings/lang'
@@ -32,6 +33,7 @@ const wanted = () =>
   !isPlay() &&
   !isViewingPast() &&
   !S.onboardingReplay &&
+  !firstEmpty() &&
   (!isViewingToday() || empty())
 export const shelfHere = () => wanted()
 
