@@ -30,3 +30,34 @@ On a very first visit: 22.9% busy on every tab, 240 styles a second, with nobody
 - The day was checked and repaired hundreds of times in one drawing. Now once.
 - Five endless small movements in the tree ran on every frame, and the background 20 times a second.
 - The page was laid out once before the app had even started, and waited for the letters.
+
+## 5. Bugs, logic and feel
+
+Walked with real touch at 390x844 and 360x640 and with a mouse at 1440x900, in light and in dark, with three invented
+people. **A** is wrong or loses trust, **B** gets in the way, **C** is polish. Fixed ones get a tick.
+
+### First walk
+
+**A**
+
+- [ ] A1. "Write the report, 2 h" became a task of 30 minutes called "Write the report, 2 h". The comma and the space hid the length.
+- [ ] A2. Late in the evening *done by* forgot a task whose fixed time was over but which was still open: 23:32, with a dinner of 45 minutes still to come.
+
+**B**
+
+- [ ] B1. *Skip* did two things: one tap with Undo in the list, and in Focus a sheet that asked why, without Undo.
+- [ ] B2. *Later* put a task after the next one, *Later today* (in that sheet) at the end of the day.
+- [ ] B3. *Stop here* (some rounds are done) was only in Focus. In the list, *Skip today* threw the finished rounds away.
+- [ ] B4. *Done* also closed a sheet in Edit. In an app about being done, one word can't do both.
+- [ ] B5. Finishing a task was called *Done*, *Mark as done*, *Tick done* and *Set done*.
+- [ ] B6. A part of a long task was a *set* in some places and a *round* in others.
+- [ ] B7. A past day: *It was done* in one place, *I did this* in another.
+- [ ] B8. History called a task *skipped* when it was only taken out while planning, before that day began.
+- [ ] B9. On PC the strip beside an open sheet stayed bright in light mode, and the new chart left a hole in Stats.
+- [ ] B10. The *now* mark slid over the view buttons in Edit when the page scrolled by itself after saving.
+- [ ] B11. White writing on the pale accents of the dark themes (*New day*, the *past* band, a small label).
+
+**C**
+
+- [ ] C1. *Drop for today*, *Drop a group*: "drop" is not a word everybody knows for this.
+- [ ] C2. "Planned vs actual" in Stats is now "Planned and real length".

@@ -52,7 +52,9 @@ export function parseQuick(text: string, sizes = true, parseTime = true): Quick 
   const words = text
     .trim()
     .replace(/(^|\s)(\d+)\s+(?:m|mins?|minutes?)(?=\s|$)/gi, '$1$2m')
-    .replace(/(^|\s)(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)(?=\s|$)/gi, '$1$2h')
+    .replace(/(^|\s)(\d+(?:\.\d+)?)\s*(?:h|hrs?|hours?)(?=\s|$)/gi, '$1$2h')
+    // "Write the report, 2 h"
+    .replace(/[,;:]\s+(?=(?:\d+m|\d+(?:\.\d+)?h(?:\d+m?)?|\d{1,2}:\d{2})(?=\s|$))/gi, ' ')
   for (const raw of words.split(/\s+/)) {
     const w = raw.toLowerCase()
     let m: RegExpMatchArray | null

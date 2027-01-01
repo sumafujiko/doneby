@@ -561,19 +561,19 @@ export function project() {
   open.forEach((it, i) => {
     const timed = onToday && !!c && it.id === c.id && !!S.timer && S.timer.id === tid(c)
     if (it.kind === 'fill') {
-      const at = timed ? now - elapsed() : flowStart(it, i === 0 ? null : t, anchor, gap(), live)
+      const at = timed ? now - elapsed() : flowStart(it, i === 0 ? null : t, anchor, gap(), live, dur(it))
       fills.set(it.id, fillLen(flow, i, at, fo))
     }
     if (it.until) {
       // "until about 14:00": the time from its start until then, or its usual length once that is over
-      const at = timed ? now - elapsed() : flowStart(it, i === 0 ? null : t, anchor, gap(), live),
+      const at = timed ? now - elapsed() : flowStart(it, i === 0 ? null : t, anchor, gap(), live, dur(it)),
         room = Math.floor((it.until - at) / 60000),
         own = fills.get(it.id)
       if (room > 0) fills.set(it.id, { min: own ? Math.min(own.min, room) : room, end: 'by' })
       else if (own && it.kind !== 'fill') fills.delete(it.id)
     }
     // a pinned leaf keeps its clock time (until it is the one running)
-    let start = flowStart(it, i === 0 ? null : t, anchor, gap(), live),
+    let start = flowStart(it, i === 0 ? null : t, anchor, gap(), live, dur(it)),
       end = start + dur(it) * 60000
     if (timed) {
       const el = elapsed()

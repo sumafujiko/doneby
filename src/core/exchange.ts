@@ -161,7 +161,7 @@ export function outlook(day: Day, date: string, now = Date.now()) {
     let prev: number | null = null
     map = {}
     list.forEach((o, i) => {
-      const s = flowStart(o, prev, anchor, gap, fromNow)
+      const s = flowStart(o, prev, anchor, gap, fromNow, o.min)
       if (o.kind === 'fill') {
         const f = fillLen(list, i, s, opts)
         lens[o.id] = f.min

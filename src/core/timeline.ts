@@ -117,7 +117,7 @@ export const pinnedStart = (at: number, prevEnd: number | null) =>
  * Start times along the plan. Unpinned leaves flow one after another (a break between each); a pinned leaf
  * (`at`) starts at its own clock time, but never underneath the one before it, and the ones after it flow on from
  * its end. With `live` the anchor is the present moment: what flows never starts before it, so a fixed time that has
- * passed doesn't pull the rest of the plan into the past with it. Returns each start and the finish.
+ * passed doesn't pull the rest of the plan into the past with it, and one whose whole time is over comes now. Returns each start and the finish.
  */
 export function flowStarts(
   items: { id: string; min: number; gb?: number; at?: number; around?: number }[],
@@ -128,7 +128,7 @@ export function flowStarts(
   const map: Record<string, number> = {}
   let t = anchor
   items.forEach((it, i) => {
-    const start = flowStart(it, i === 0 ? null : t, anchor, gapMin, live)
+    const start = flowStart(it, i === 0 ? null : t, anchor, gapMin, live, it.min)
     map[it.id] = start
     t = start + it.min * 60000
   })
@@ -141,8 +141,13 @@ export function flowStart(
   anchor: number,
   gapMin: number,
   live = false,
+  len = 0,
 ): number {
-  if (typeof it.at === 'number' && isFinite(it.at)) return pinnedStart(it.at, prevEnd)
+  if (typeof it.at === 'number' && isFinite(it.at)) {
+    const pin = pinnedStart(it.at, prevEnd)
+    // all of its time is over and it isn't done: it can only still be done from now on, and it counts
+    return live && len && pin + len * 60000 <= anchor ? anchor : pin
+  }
   // a soft time waits for its hour; once that is over it is simply next
   const soft = it.around ?? -Infinity
   if (prevEnd === null) return Math.max(anchor, soft)
