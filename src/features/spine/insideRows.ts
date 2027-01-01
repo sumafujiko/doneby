@@ -91,7 +91,7 @@ export function bindInside(root: ParentNode, after: () => void = () => {}) {
     }
     const k = find(b.dataset.kn),
       host = k && hostOf(k, D().items)
-    if (!k || !host || k.status !== 'todo' || !editing() || !b.closest('#list, #plo')) return
+    if (!k || !host || !editing() || !b.closest('#list, #plo')) return
     dragOut(b, {
       host: host.id,
       label: title(k),

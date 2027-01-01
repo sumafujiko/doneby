@@ -60,7 +60,7 @@ export function syncWaitBar() {
       waitsForPlan() &&
       !S.myDay &&
       (S.screen === 'play' || S.screen === 'edit') &&
-      !document.querySelector('#landing, #now .wayWait, #list .wayWait')
+      !document.querySelector('#landing, #now .wayWait, .planSec .wayWait')
   if (!on) {
     if (old) goOut(old)
     return

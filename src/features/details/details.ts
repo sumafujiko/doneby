@@ -276,6 +276,11 @@ const names = (kind: NameKind) =>
 
 /** Everything that can go inside, in one sheet. Tapping something puts it in, tapping it again takes it out. */
 export function openAddInside(it: Item, back?: () => void) {
+  mountInside(box, it, { back })
+  openSheet()
+}
+/** The same in place, without a head and buttons of its own, in My day's timeline. */
+export function mountInside(host: HTMLElement, it: Item, sheet?: { back?: () => void }) {
   let ask = '',
     saved = ''
   const add = (fn: () => Undo | null) => {
@@ -320,14 +325,14 @@ export function openAddInside(it: Item, back?: () => void) {
     draw(!ask)
   }
   const draw = (focus = false) => {
-    const y = box.scrollTop,
+    const y = host.scrollTop,
       kids = insideOf(it, D().items),
       who = new Set(whoOf(it).map(r => r.id)),
       at = whereOf(it)?.id,
       things = new Map(thingsOn(it).map(x => [x.m.id, x.n])),
       own = moduleIdOf(it),
       mean = oftenInside().filter(x => x.t.toLowerCase() !== title(it).toLowerCase()),
-      open = editing() ? topLevel(D().items).filter(i => canGoIn(i, it, D().items)) : []
+      open = sheet && editing() ? topLevel(D().items).filter(i => canGoIn(i, it, D().items)) : []
     const chip = (kind: string, id: string, label: string, ic: string, on: boolean) =>
         '<button type="button" data-ik="' +
         kind +
@@ -350,12 +355,15 @@ export function openAddInside(it: Item, back?: () => void) {
             '</div>'
           : ''
     const extra = kids.filter(k => !mean.some(x => same(k, x)))
-    box.innerHTML =
-      '<h4>' +
-      esc(tx('Inside {name}', { name: title(it) })) +
-      '</h4><p class="hint">' +
-      esc(tx('What goes on during it, or belongs to it. It takes no extra time.')) +
-      '</p><form class="inF" novalidate><input id="inQ" type="text" autocomplete="off" enterkeyhint="done" maxlength="120" placeholder="' +
+    host.innerHTML =
+      (sheet
+        ? '<h4>' +
+          esc(tx('Inside {name}', { name: title(it) })) +
+          '</h4><p class="hint">' +
+          esc(tx('What goes on during it, or belongs to it. It takes no extra time.')) +
+          '</p>'
+        : '') +
+      '<form class="inF" novalidate><input id="inQ" type="text" autocomplete="off" enterkeyhint="done" maxlength="120" placeholder="' +
       esc(tx('e.g. a podcast, coffee, with a friend')) +
       '" aria-label="' +
       esc(tx('Put something inside {name}', { name: title(it) })) +
@@ -419,26 +427,28 @@ export function openAddInside(it: Item, back?: () => void) {
         tx('From the plan'),
         open.map(i => chip('plan', i.id, title(i), em(i.ic), false)),
       ) +
-      '<div class="fg opts"><button class="p" id="inOk">' +
-      esc(tx('OK')) +
-      '</button>' +
-      (isBundle(it, D().items)
-        ? '<button id="inSave"' +
-          (saved ? ' disabled' : '') +
-          '>' +
-          esc(saved || tx('Save as a bundle')) +
-          (saved ? '' : '<small>' + esc(tx('to add again with one tap')) + '</small>') +
-          '</button>'
-        : '') +
-      '</div>'
-    if (focus) box.scrollTop = y
-    const inp = box.querySelector<HTMLInputElement>('#inQ')!
-    box.querySelector<HTMLFormElement>('.inF')!.onsubmit = e => {
+      (sheet
+        ? '<div class="fg opts"><button class="p" id="inOk">' +
+          esc(tx('OK')) +
+          '</button>' +
+          (isBundle(it, D().items)
+            ? '<button id="inSave"' +
+              (saved ? ' disabled' : '') +
+              '>' +
+              esc(saved || tx('Save as a bundle')) +
+              (saved ? '' : '<small>' + esc(tx('to add again with one tap')) + '</small>') +
+              '</button>'
+            : '') +
+          '</div>'
+        : '')
+    if (focus) host.scrollTop = y
+    const inp = host.querySelector<HTMLInputElement>('#inQ')!
+    host.querySelector<HTMLFormElement>('.inF')!.onsubmit = e => {
       e.preventDefault()
       if (!inp.value.trim()) return inp.focus()
       typed(inp.value)
     }
-    box.querySelectorAll<HTMLElement>('[data-ask]').forEach(b => {
+    host.querySelectorAll<HTMLElement>('[data-ask]').forEach(b => {
       b.onclick = () => {
         const w = ask
         add(() =>
@@ -448,7 +458,7 @@ export function openAddInside(it: Item, back?: () => void) {
         )
       }
     })
-    box.querySelectorAll<HTMLElement>('[data-ik]').forEach(b => {
+    host.querySelectorAll<HTMLElement>('[data-ik]').forEach(b => {
       b.onclick = () => {
         const on = b.getAttribute('aria-pressed') === 'true',
           v = b.dataset.iv!,
@@ -479,23 +489,22 @@ export function openAddInside(it: Item, back?: () => void) {
         })
       }
     })
-    const sv = box.querySelector<HTMLElement>('#inSave')
+    const sv = host.querySelector<HTMLElement>('#inSave')
     if (sv)
       sv.onclick = () => {
         saveBundle(it)
         saved = tx('Saved')
         draw(true)
       }
-    box.querySelector<HTMLElement>('#inOk')!.onclick = () => {
-      if (back) {
+    const ok = host.querySelector<HTMLElement>('#inOk')
+    if (ok)
+      ok.onclick = () => {
         closeSheet()
-        back()
-      } else closeSheet()
-    }
-    if (!matchMedia('(pointer: coarse)').matches) inp.focus({ preventScroll: true })
+        sheet?.back?.()
+      }
+    if (sheet && !matchMedia('(pointer: coarse)').matches) inp.focus({ preventScroll: true })
   }
   draw()
-  openSheet()
 }
 const unionBy = (a: { id: string; t: string }[], b: { id: string; t: string }[]) => [
   ...a,

@@ -119,9 +119,20 @@ export const firstSide = (d: Day, now: number): Side =>
     ? 'next'
     : 'done'
 
+/** Is it an optional thing anyway, without anybody saying so? */
+const freeByName = (it: Item) => {
+  const t = template(kindOf(it))
+  return !!t && mkAll(t, new Set())[0].prio === 'routine'
+}
 /** Puts a thing on the day: the last of what is done, or the last of what is to come. Returns the task. */
 export function addThing(d: Day, t: CardTpl, side: Side, now: number): Item {
-  const add = mkAll(plainThing(t), new Set(d.items.map(i => i.id)), d.date)
+  const add = mkAll(plainThing(t), new Set(d.items.map(i => i.id)), d.date),
+    last = topLevel(d.items)
+      .filter(i => i.status === 'todo' && !i.draft)
+      .at(-1)
+  // somebody put the done/ mark further up: what comes after it is free time
+  if (side === 'next' && last?.prio === 'routine' && !last.prioGuess && !freeByName(last))
+    add[0].prio = 'routine'
   d.items.push(...add)
   if (side === 'done') setDone(d.items, add[0], true, now)
   tidyStart(d, now)

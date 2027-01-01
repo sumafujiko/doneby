@@ -8,7 +8,7 @@ import type { CardTpl, Item, Side } from '../../core/types'
 import { deriveRecent, filterActivities, groupActivities, templateId } from '../../core/library'
 import { D, isPlay, mkAll, viewDate } from '../../core/plan'
 import { sizeAllowsReps } from '../../core/reps'
-import { S } from '../../core/state'
+import { S, noTree } from '../../core/state'
 import { isUsual, withUsual } from '../../core/usual'
 import { listDays, save } from '../../core/store'
 import { atDate } from '../../core/time'
@@ -27,8 +27,8 @@ export function openShell(afterId = '') {
   const left = openBub?.draftId
   closeBubble(false, false)
   if (isPlay()) return
-  // phones: pick what it is in the sheet first, instead of shaping an empty leaf in the tree
-  if (isPhone()) return openAdd(afterId || undefined)
+  // phones, and where there is no tree: pick what it is in the sheet first, instead of shaping an empty leaf
+  if (isPhone() || noTree()) return openAdd(afterId || undefined)
   // an empty leaf still waiting for a choice gives way to the new one, so asking twice never leaves two
   if (left && left !== afterId) {
     const all = D().items,

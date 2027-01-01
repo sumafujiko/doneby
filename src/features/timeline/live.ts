@@ -32,18 +32,21 @@ import { PX_CHECK } from '../../fx/icons'
 import { emptyHTML } from '../../fx/empty'
 import { keepPlaces } from '../../fx/move'
 import { lenText } from '../timing'
-import { bindHold, tick } from '../list/list'
+import { tick } from '../list/list'
 import { breakRow, tickBreak } from '../now/breakNow'
 import { tx } from '../settings/lang'
 import { openDur, openLeaf } from '../sheets/sheet'
 import { openFree } from '../spine/freeTime'
+import { bedTap, wakeTap } from '../times/times'
 import { issueText } from '../spine/fromNow'
 import { addAtTime } from '../spine/gaps'
 import { bindInside, insideHTML } from '../spine/insideRows'
 import { placesOf } from '../spine/places'
 import { keepSpot, planPane, planSeen, showAt } from '../spine/pane'
 import { level, type Level } from '../spine/scaleState'
-import { bindPick, closePick, pickHTML, pickOpen, togglePick, UP } from './pick'
+import { bindDrag, canMove } from './drag'
+import { END, UP, bindPick, closePick, pickHTML, pickOpen, togglePick, type Part } from './pick'
+import { emptySlot, fillEmpty } from '../spine/tree'
 import { insideChips, timelineHTML } from './timeline'
 import { change, side, wake } from '../myday/state'
 import { setDone } from '../../core/start'
@@ -53,7 +56,13 @@ let drawn = '',
   /** the scale it was drawn in */
   drawnAs: Level | '' = '',
   /** how high it is when it is to scale, else 0 */
-  size = 0
+  size = 0,
+  /** the time at a height of it, in Hours and 24h */
+  timeAt: (y: number) => number = () => 0
+/** The time at a height of the screen. */
+export const timeAtY = (y: number) => timeAt(y - $('tline').getBoundingClientRect().top)
+/** The next render draws it anew, also when nothing changed. */
+export const redrawTimeline = () => void (drawn &&= '-')
 
 /** A row one can read and touch, however short the task was; what is done during it needs a line of its own. */
 const LINE = 44,
@@ -139,7 +148,9 @@ function html(): string {
     today = isViewingToday() && !S.drafting,
     { slots, rest } = slotsNow(p)
   if (!slots.length && !rest.length && !S.myDay)
-    return '<li class="lsNone">' + emptyHTML('tree', tx('Nothing planned')) + '</li>'
+    return !isPlay() && !past
+      ? emptySlot()
+      : '<li class="lsNone">' + emptyHTML('tree', tx('Nothing planned')) + '</li>'
   const fin = finish(p),
     last = decides(p)?.id ?? (fin.over ? slots.filter(s => s.it.status === 'done').at(-1)?.it.id : undefined),
     warn = pinIssues(p),
@@ -186,6 +197,9 @@ function html(): string {
   const lv = level(),
     sc = lv !== 'fit' && date && slots.length ? toScale(lv, entries, slots, date) : null,
     at = sc && new Map(sc.rows.map(r => [r.e, r] as const))
+  timeAt = sc
+    ? y => sc.from + ((y - sc.y(sc.from)) / (sc.y(sc.from + 60_000) - sc.y(sc.from))) * 60_000
+    : () => 0
   size = sc ? Math.ceil(sc.height + 12 + rest.length * 52) : 0
   return (
     (sc ? hoursHTML(sc.from, sc.to, sc.y) : '') +
@@ -199,7 +213,7 @@ function html(): string {
         '</b></li>'
       : '') +
     drawRows(sc ? entries.filter(e => e.k !== 'now') : entries, {
-      ...(S.myDay ? { time: e => timeHTML(e, !!up?.guess) } : {}),
+      ...(canMove() ? { time: e => timeHTML(e, !!up?.guess), len: lenHTML, caps: true } : {}),
       ...(at ? { place: e => at.get(e) } : {}),
       short: today,
       ...(S.myDay ? { high: s => Math.round(44 + Math.min(28, s.min / 12)) } : {}),
@@ -249,9 +263,10 @@ function html(): string {
 const noBreaks = (l: Entry[]) => l.filter(e => e.k !== 'gap' || !e.brk)
 /** In My day a time is a button; one that nobody set looks like a guess. */
 function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
+  if (e.k === 'cap' && !S.myDay) return
   const id = e.k === 'cap' ? UP : e.slot.it.id,
     it = e.k === 'task' ? e.slot.it : null,
-    soft = !it ? guess : it.status === 'done' ? knownBy(it, 's') !== 'told' : !it.at,
+    soft = !S.myDay ? false : !it ? guess : it.status === 'done' ? knownBy(it, 's') !== 'told' : !it.at,
     t = hm(e.k === 'cap' ? e.t : e.slot.t0),
     name = it ? title(it) : tx('Woke up'),
     b =
@@ -260,13 +275,14 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
       '" data-tm="' +
       esc(id) +
       '" aria-expanded="' +
-      (pickOpen() === id) +
+      (pickOpen()?.id === id && pickOpen()!.part === 'time') +
       '" aria-label="' +
       esc(tx('{name}: {t}. Change the time', { name, t })) +
       '"><b>' +
       (soft ? '~' : '') +
       t +
       '</b>' +
+      (e.k === 'task' && e.now !== undefined ? '<em>' + esc(tx('now')) + '</em>' : '') +
       (e.k === 'task' ? '<small>' + esc(hm(e.slot.t1)) + '</small>' : '') +
       '</button>'
   return it
@@ -279,9 +295,36 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
         esc(name) +
         '</span></div></div></li>'
 }
+/** Its length as a button. Free time and what fills a gap have none of their own. */
+const lenHTML = (s: DaySlot, words: string) =>
+  s.it.kind === 'fill' || isFreeTime(s.it)
+    ? '<span class="tlDur">' + esc(words) + '</span>'
+    : '<button type="button" class="tlDur" data-ln="' +
+      esc(s.it.id) +
+      '" aria-expanded="' +
+      (pickOpen()?.id === s.it.id && pickOpen()!.part === 'len') +
+      '" aria-label="' +
+      esc(tx('{name}: {t}. Change how long', { name: title(s.it), t: hmin(s.min) })) +
+      '">' +
+      esc(words || hmin(s.min)) +
+      '</button>'
+/** What opens under a row: for the task, or for what goes on inside it. */
+const pickUnder = (e: Entry, o: Parameters<typeof timelineHTML>[1]) => {
+  const p = o?.place?.(e),
+    // to scale there is no room between the rows: it lies over the next ones
+    at = p ? 'top:' + Math.round(p.top + p.h + 2) + 'px' : ''
+  return e.k === 'task'
+    ? pickHTML(e.slot.it.id, at) +
+        insideOf(e.slot.it, D().items)
+          .map(k => pickHTML(k.id, at))
+          .join('')
+    : e.k === 'cap' && e.what !== 'bed'
+      ? pickHTML(e.what === 'wake' ? UP : END, at)
+      : ''
+}
 /** The rows; in My day with the place of the next one, and the clock under the time that was tapped. */
 function drawRows(entries: Entry[], o: Parameters<typeof timelineHTML>[1]) {
-  if (!S.myDay) return timelineHTML(entries, o)
+  if (!S.myDay) return entries.map(e => timelineHTML([e], o) + pickUnder(e, o)).join('')
   const s = side(),
     before = (e: Entry) =>
       e.k === 'task'
@@ -296,14 +339,7 @@ function drawRows(entries: Entry[], o: Parameters<typeof timelineHTML>[1]) {
       '</li>'
   return (
     (last < 0 ? land : '') +
-    entries
-      .map(
-        (e, i) =>
-          timelineHTML([e], o) +
-          (e.k === 'task' ? pickHTML(e.slot.it.id) : e.k === 'cap' && e.what === 'wake' ? pickHTML(UP) : '') +
-          (i === last ? land : ''),
-      )
-      .join('')
+    entries.map((e, i) => timelineHTML([e], o) + pickUnder(e, o) + (i === last ? land : '')).join('')
   )
 }
 
@@ -339,7 +375,9 @@ export function renderTimeline() {
       along = !!planPane() && !first && nowSeen()
     const on = document.activeElement as HTMLElement | null,
       back =
-        on && ol.contains(on) ? (['tk', 'open', 'tm', 'step'] as const).find(k => on.dataset[k]) : undefined,
+        on && ol.contains(on)
+          ? (['tk', 'open', 'tm', 'step', 'ln', 'len', 'do'] as const).find(k => on.dataset[k])
+          : undefined,
       id = back && on!.dataset[back],
       // another scale: every row goes to its new place, and what was looked at stays where it is
       moved = !!drawn && drawnAs !== level(),
@@ -362,8 +400,17 @@ export function renderTimeline() {
   tickBreak()
 }
 
+function toggle(id: string, part: Part) {
+  togglePick(id, part)
+  renderTimeline()
+  document
+    .querySelector('#tline .tlPick')
+    ?.scrollIntoView({ block: 'nearest', behavior: S.RM ? 'auto' : 'smooth' })
+}
 function bind(ol: HTMLElement) {
   ol.setAttribute('aria-label', tx('Timeline'))
+  const none = ol.querySelector<HTMLElement>('[data-empty]')
+  if (none) return fillEmpty(none)
   bindInside(ol)
   ol.querySelectorAll<HTMLElement>('li[data-id]').forEach(li => {
     const it = find(li.dataset.id)
@@ -373,19 +420,33 @@ function bind(ol: HTMLElement) {
       if (at.closest('[data-tk]'))
         return S.myDay ? change(d => setDone(d.items, it, it.status !== 'done', Date.now())) : tick(it, li)
       if (at.closest('button:not(.tlName), a, input')) return
+      if (S.myDay) return toggle(it.id, 'all')
       open(it)
     }
-    if (!isPlay() && !isViewingPast() && it.status === 'todo' && !isFreeTime(it) && level() === 'fit')
-      bindHold(li)
   })
   ol.querySelectorAll<HTMLElement>('[data-tm]').forEach(
-    b =>
-      (b.onclick = () => {
-        togglePick(b.dataset.tm!)
-        renderTimeline()
-        ol.querySelector('.tlPick')?.scrollIntoView({ block: 'nearest' })
-      }),
+    b => (b.onclick = () => toggle(b.dataset.tm!, 'time')),
   )
+  ol.querySelectorAll<HTMLElement>('[data-ln]').forEach(b => (b.onclick = () => toggle(b.dataset.ln!, 'len')))
+  ol.querySelectorAll<HTMLElement>('[data-cap]').forEach(b => {
+    const go = () =>
+      b.dataset.cap === 'done' ? toggle(END, 'all') : b.dataset.cap === 'wake' ? wakeTap() : bedTap()
+    b.onclick = go
+    b.onkeydown = e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return
+      e.preventDefault()
+      go()
+    }
+  })
+  if (S.myDay)
+    ol.querySelectorAll<HTMLElement>('[data-kn]').forEach(
+      b =>
+        (b.onclick = e => {
+          e.stopPropagation()
+          toggle(b.dataset.kn!, 'all')
+        }),
+    )
+  bindDrag(ol)
   bindPick(ol)
   ol.querySelectorAll<HTMLElement>('[data-at]').forEach(b => (b.onclick = () => addAtTime(+b.dataset.at!)))
 }

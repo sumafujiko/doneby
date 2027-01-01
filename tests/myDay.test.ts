@@ -132,3 +132,13 @@ test('in My day now always has a line of its own, between what is done and what 
     ['task', 'now', 'task'],
   )
 })
+test('under a done/ mark that was put further up, the next thing is free time too', () => {
+  const d = day()
+  put(d, 'read', 'next', at(9))
+  put(d, 'dinner', 'next', at(9))
+  assert.notEqual(d.items[1].prio, 'routine')
+  d.items[1].prio = 'routine'
+  delete d.items[1].prioGuess
+  put(d, 'walk', 'next', at(9))
+  assert.equal(d.items[2].prio, 'routine')
+})

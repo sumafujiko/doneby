@@ -27,6 +27,10 @@ export interface TimelineParts {
   box?: (it: Item) => string
   /** its name as a button */
   name?: (it: Item, html: string) => string
+  /** how long it is, as a button */
+  len?: (s: DaySlot, words: string) => string
+  /** waking up, done by and bedtime can be tapped */
+  caps?: boolean
   /** its times as a button, or said otherwise; also those of waking up */
   time?: (e: Entry & ({ k: 'task' } | { k: 'cap' })) => string | undefined
   /** the gap as a button */
@@ -65,6 +69,7 @@ const capHTML = (e: Entry & { k: 'cap' }, o: TimelineParts) =>
     e.what +
     '"' +
     (o.place ? ' style="' + size(e, o, 0) + '"' : '') +
+    (o.caps ? ' data-cap="' + e.what + '" role="button" tabindex="0"' : '') +
     '><span class="tlDot"></span><b>' +
     (e.what === 'done'
       ? 'done<span class="sl">/</span>'
@@ -136,9 +141,9 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
     '<div class="tlBody"><div class="tlTop">' +
     (o.box?.(it) ?? (done ? '<span class="tlTick">' + PX_CHECK + '</span>' : '')) +
     (o.name?.(it, name) ?? '<b class="tlName">' + name + '</b>') +
-    '<span class="tlDur">' +
-    esc(o.words?.(sl) ?? hmin(sl.min)) +
-    '</span></div>' +
+    (o.len?.(sl, o.words?.(sl) ?? hmin(sl.min)) ??
+      '<span class="tlDur">' + esc(o.words?.(sl) ?? hmin(sl.min)) + '</span>') +
+    '</div>' +
     (tag ? '<div class="tlTag">' + esc(tag) + '</div>' : '') +
     (o.inside?.(it) ?? '') +
     (o.under?.(it) ?? '') +

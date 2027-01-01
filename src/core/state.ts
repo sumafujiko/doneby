@@ -86,7 +86,7 @@ export const S = {
 }
 
 /** The way the plan is shown that was picked last, else the timeline (in Edit the tree, where tasks can be dragged). */
-export const planView = (): PlanView => S.set.planView ?? (S.screen === 'edit' ? 'tree' : 'timeline')
+export const planView = (): PlanView => S.set.planView ?? 'timeline'
 /** Is the plan on the screen, in whatever way? */
 const planShown = () => S.screen === 'edit' || (S.screen === 'play' && S.planUp)
 export const isListTab = () => planShown() && planView() === 'list'

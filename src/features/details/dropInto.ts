@@ -12,7 +12,7 @@ import { lowEdge, suppressNextClick, trackPointerDrag, wasCancelled } from '../s
 /** How long to rest on a task before it opens up. Passing over it only moves the others apart. */
 export const REST_MS = 300
 
-/** The words by the finger: "goes inside Walk", "moves here · 14:20". */
+/** The words by the finger: "during Walk", "moves here · 14:20". */
 export function dropWords() {
   const el = document.createElement('div')
   el.className = 'dropSay'
@@ -84,7 +84,7 @@ export function restOn(cls: string, may: (id: string) => boolean, tell: (id: str
 }
 export const insideWords = (id: string) => {
   const it = D().items.find(i => i.id === id)
-  return it ? tx('goes inside {name}', { name: title(it) }) : ''
+  return it ? tx('during {name}', { name: title(it) }) : ''
 }
 
 /**

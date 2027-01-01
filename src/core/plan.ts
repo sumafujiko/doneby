@@ -722,6 +722,18 @@ export function startIf(order: string[], id: string, at?: number): number | unde
   }
 }
 
+/** When task `id` would start with these tasks on the day. Nothing is changed. */
+export function startWith(items: Item[], id: string): number | undefined {
+  const d = D(),
+    was = d.items
+  try {
+    d.items = items
+    return project().map[id]
+  } finally {
+    d.items = was
+  }
+}
+
 /**
  * Keep the viewed day's leaves in time order (core/timeline.ts chronoOrder): a pinned leaf moves up past anything still
  * going at its time. The running leaf stays first. Its fixed time itself never changes: when the plan can't hold it,

@@ -41,6 +41,41 @@ test('dropping something into a task: a podcast stays a task inside it, a coffee
   u1(d)
   assert.deepEqual(d, before)
 })
+test('finished inside planned, or the other way round: it takes the side of the outer one', () => {
+  const now = new Date(DATE + 'T10:00').getTime(),
+    over = { status: 'done', startAt: now - 9e5, doneAt: now - 3e5 } as Partial<Item>
+  // brushed teeth in a shower that is over, whether it was ticked or not
+  for (const mine of [{ ...over }, {}]) {
+    const d = day([it('shower', 'Shower', over), it('teeth', 'Brush teeth', mine)]),
+      before = structuredClone(d),
+      undo = B.putInto(d, 'teeth', 'shower', now)!
+    assert.equal(d.items[1].status, 'done')
+    assert.equal(d.items[1].doneAt, d.items[0].doneAt)
+    assert.equal(d.items[1].startAt, null)
+    undo(d)
+    assert.deepEqual(d, before)
+  }
+  // something nobody has begun: what is done during it is still to come
+  const e = day([it('walk', 'Walk'), it('pod', 'Podcast', over)])
+  B.putInto(e, 'pod', 'walk', now)
+  assert.equal(e.items[1].status, 'todo')
+  assert.equal(e.items[1].doneAt, undefined)
+  // while it is going on, either can be true
+  const f = day([it('walk', 'Walk', { startAt: now - 6e5 }), it('pod', 'Podcast', over), it('call', 'Call')])
+  assert.equal(B.statusIn(f.items[1], f.items[0]), 'done')
+  assert.equal(B.statusIn(f.items[2], f.items[0]), 'todo')
+})
+test('something finished comes out again with a time after the outer one', () => {
+  const now = new Date(DATE + 'T10:00').getTime(),
+    d = day([
+      it('shower', 'Shower', { status: 'done', startAt: now - 36e5, doneAt: now - 3e6 }),
+      it('teeth', 'Brush teeth', { m: 5, status: 'done', doneAt: now - 3e6, early: true, parent: 'shower' }),
+    ])
+  B.takeOut(d, 'teeth', undefined, now)
+  const t = d.items.find(i => i.id === 'teeth')!
+  assert.deepEqual([t.parent, t.startAt, t.doneAt, t.early], [undefined, now - 3e6, now - 27e5, undefined])
+  assert.equal(t.known?.s?.[0], 'guess')
+})
 test('one level deep: what was inside moves along, and nothing goes into something inside', () => {
   const d = day([it('walk', 'Walk'), it('read', 'Reading'), it('music', 'Music', { parent: 'read' })])
   B.putInto(d, 'read', 'walk')

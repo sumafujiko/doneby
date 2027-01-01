@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**289 texts, 0 labels, 7 patch notes.**
+**294 texts, 0 labels, 7 patch notes.**
 
 ## built-in names
 
@@ -440,20 +440,28 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `You are offline. doneby works as usual.`
 
+## src/features/timeline/drag.ts
+
+- `still to do`
+
 ## src/features/timeline/live.ts
 
 - `Add a task at {t}`
 - `Woke up`
 - `{name}: {t}. Change the time`
+- `{name}: {t}. Change how long`
 - `the next one goes here`
 - `Tap below. It goes here.`
 
 ## src/features/timeline/pick.ts
 
 - `{n} h`
-- `{t} earlier`
-- `{t} later`
 - `When: {name}`
+- `Starts at`
+- `How long: {name}`
+- `Mark done`
+- `Do it during`
+- `What comes after it is free time.`
 
 ## src/features/timeline/timeline.ts
 

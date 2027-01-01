@@ -1,7 +1,8 @@
 // How the day started, tapped together in a few seconds: waking up, a shower, breakfast. What was done has a time the
 // person set, or one worked out from the order and how long such a thing takes, which is a guess. Pure.
+import { takeOut } from './bundle'
 import { knownBy, wokeGuess } from './honest'
-import { doneWith, finishInside, insideOf, tickKid, topLevel } from './inside'
+import { doneWith, finishInside, hostOf, insideOf, setDoneAt, tickKid, topLevel } from './inside'
 import type { Day, Item } from './types'
 
 const MIN = 60_000
@@ -77,19 +78,82 @@ export function setStart(d: Day, it: Item, at: number, now: number) {
   rest.splice(later >= 0 ? later : earlier >= 0 ? earlier + 1 : i, 0, it)
   d.items = rest
 }
-/** In another order. A time that no longer fits the order is worked out again. */
-export function reorder(d: Day, id: string, to: number, now: number) {
-  const from = d.items.findIndex(x => x.id === id)
-  if (from < 0) return
-  const [it] = d.items.splice(from, 1)
-  d.items.splice(Math.max(0, Math.min(to, d.items.length)), 0, it)
-  const i = d.items.indexOf(it),
-    before = d.items[i - 1],
-    after = d.items[i + 1]
-  // what is done comes before what isn't
-  if (it.status === 'todo' && after?.status === 'done') setDone(d.items, it, true, now)
-  else if (it.status === 'done' && before?.status === 'todo') setDone(d.items, it, false, now)
+/** Where something is put down: above or below now, before which other one (null: as the last one there), and whether
+ *  that is under the done/ mark. */
+export interface Spot {
+  side: 'done' | 'next'
+  before: string | null
+  under?: boolean
+}
+/**
+ * Puts a task somewhere else on the day, out of another one too. Above now it is done, below it is to come, and its time
+ * follows from its new place. Under the done/ mark it is free time.
+ */
+export function place(d: Day, id: string, to: Spot, now: number) {
+  const it = d.items.find(x => x.id === id)
+  if (!it) return
+  if (hostOf(it, d.items)) takeOut(d, id, undefined, now)
+  const done = to.side === 'done'
+  if (d.startedAt && done && it.status === 'done') return relay(d.items, id, to.before)
+  const kids = insideOf(it, d.items)
+  d.items = d.items.filter(x => x !== it && !kids.includes(x))
+  const at = to.before
+    ? d.items.findIndex(x => x.id === to.before)
+    : done
+      ? topLevel(d.items).reduce((n, x) => (x.status === 'done' ? d.items.indexOf(x) + 1 : n), 0)
+      : d.items.length
+  d.items.splice(at < 0 ? d.items.length : at, 0, it, ...kids)
+  if ((it.status === 'done') !== done) setDone(d.items, it, done, now)
   else clear(it)
+  delete it.around
+  if (!done && to.under !== undefined) {
+    if (to.under) it.prio = 'routine'
+    else if (it.prio === 'routine') it.prio = 'steady'
+    delete it.prioGuess
+  }
+}
+/**
+ * Another order for what is over on a day that is under way, where the times were measured: the ones between its old and
+ * its new place are laid out again over the same stretch. Each keeps its length, and nothing around them moves.
+ */
+function relay(items: Item[], id: string, before: string | null) {
+  const was = topLevel(items)
+      .filter(i => i.status === 'done' && i.startAt && i.doneAt)
+      .sort((a, b) => a.startAt! - b.startAt!),
+    from = was.findIndex(i => i.id === id)
+  if (from < 0) return
+  const spans = was.map(i => [i.startAt!, i.doneAt!] as const),
+    order = was.filter((_, i) => i !== from),
+    i = before ? order.findIndex(x => x.id === before) : -1,
+    to = i < 0 ? order.length : i
+  order.splice(to, 0, was[from])
+  let t = spans[Math.min(from, to)][0]
+  for (let k = Math.min(from, to); k <= Math.max(from, to); k++) {
+    const it = order[k],
+      len = it.doneAt! - it.startAt!
+    it.startAt = t
+    setDoneAt(it, items, t + len)
+    delete it.doneAbout
+    it.known = { s: ['guess', t], e: ['guess', t + len] }
+    t += len + (spans[k + 1] ? Math.max(0, spans[k + 1][0] - spans[k][1]) : 0)
+  }
+}
+/** How long it takes, or took. What is over keeps when it began, and never ends after now. */
+export function setLen(d: Day, it: Item, min: number, now: number) {
+  min = Math.max(1, Math.min(960, Math.round(min)))
+  delete it.est
+  if (it.status === 'done' && d.startedAt && it.startAt) {
+    setDoneAt(it, d.items, Math.min(now, it.startAt + min * MIN))
+    it.known = { ...it.known, e: ['told', it.doneAt!] }
+  } else it.m = min
+}
+/** What is over on a day under way began at another time: its length stays. */
+export function setBegan(d: Day, it: Item, at: number, now: number) {
+  const len = (it.doneAt || at) - (it.startAt || at)
+  it.startAt = Math.min(at, now)
+  setDoneAt(it, d.items, Math.min(now, it.startAt + len))
+  delete it.doneAbout
+  it.known = { s: ['told', it.startAt], e: ['guess', it.doneAt!] }
 }
 /** Put back together: what is done first, each with a time. */
 export function tidyStart(d: Day, now: number) {

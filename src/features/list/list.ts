@@ -62,6 +62,7 @@ import { breakText } from '../spine/row'
 import { breakNow, breakRow, tickBreak } from '../now/breakNow'
 import { commit } from '../spine/tree'
 import { thenText } from '../head/head'
+import { emptySlot, fillEmpty } from '../spine/tree'
 import { issueText } from '../spine/fromNow'
 import { t, tx } from '../settings/lang'
 import { emptyHTML } from '../../fx/empty'
@@ -401,6 +402,7 @@ export function renderPlist() {
   } else {
     h =
       vis.map((it, ix) => row(it, ix, vis, false)).join('') ||
+      (editTouch && emptySlot()) ||
       '<li class="lsNone">' + emptyHTML('tree', tx('Nothing planned')) + '</li>'
   }
   const endTxt = ($('capEt').textContent || '').trim()
@@ -445,6 +447,8 @@ export function renderPlist() {
   const settle = keepPlaces($('plo'), 'li[data-id]')
   $('plo').innerHTML = h
   settle()
+  const none = q('#plo [data-empty]')
+  if (none) fillEmpty(none)
   plf.innerHTML = ft
   tickBreak()
   if (focusFold) document.getElementById('plDoneFold')?.focus({ preventScroll: true })
@@ -576,12 +580,12 @@ export function moveRow(it: Item, dir: number) {
 
 /** Hold a row (or pull it with the mouse) to move it. A finger that moves first scrolls or changes screen. */
 const HOLD_MS = 380
-export function bindHold(li: HTMLElement) {
+export function bindHold(li: HTMLElement, lift: (y: number, li: HTMLElement) => void = drag) {
   li.oncontextmenu = e => {
     if (dragging || S.dragging) e.preventDefault()
   }
   li.onpointerdown = e => {
-    if (dragging || (e.pointerType === 'mouse' && e.button !== 0)) return
+    if (dragging || S.dragging || (e.pointerType === 'mouse' && e.button !== 0)) return
     const mouse = e.pointerType === 'mouse',
       far = (ev: PointerEvent) => Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 8
     const off = () => {
@@ -593,7 +597,7 @@ export function bindHold(li: HTMLElement) {
     const go = () => {
       off()
       feel('hold')
-      drag(e.clientY, li)
+      lift(e.clientY, li)
     }
     const mv = (ev: PointerEvent) => {
       if (!far(ev)) return

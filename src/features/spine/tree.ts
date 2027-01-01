@@ -24,6 +24,7 @@ import { save } from '../../core/store'
 import { hm } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { openPlans } from '../plans/plans'
+import { waitsForPlan } from '../io/talk'
 import { bindWays, pasteLink, waysHtml } from '../io/ways'
 import { firstEmpty, planMyself } from '../now/beginDay'
 import { setMode } from './mode'
@@ -49,6 +50,15 @@ export { GRIP, repSegs, rowHTML, progBar, repTick, bindRows, commit, startDrag }
 
 /** Empty day state inside #list: stay in edit mode with quick paths to start a plan. */
 function renderEmpty(list: HTMLElement) {
+  fillEmpty(list)
+  S.rowCache.clear()
+  keepShell()
+}
+/** Where it stands in the timeline and the list: drawn anew when what it says changes. */
+export const emptySlot = () =>
+  '<li class="lsNone" data-empty="' + [waitsForPlan(), firstEmpty(), shelfHere()].join() + '"></li>'
+/** An empty day in Edit, the same in every view. */
+export function fillEmpty(list: HTMLElement) {
   const d = D()
   // a day that is over with nothing on it: a quiet note, nothing to add (past days are view-only)
   if (isViewingPast()) {
@@ -85,8 +95,6 @@ function renderEmpty(list: HTMLElement) {
       save()
       render()
     }
-  S.rowCache.clear()
-  keepShell()
 }
 
 const UNBIND_SPARKS = [

@@ -77,28 +77,6 @@
     gap: 0;
     padding: 0 10px 0 0;
   }
-  .tl.live button.tlTime {
-    align-self: stretch;
-    align-items: flex-start;
-    min-width: 0;
-    min-height: 44px;
-    padding: 0 0 0 9px;
-    border: 0;
-    background: none;
-    color: var(--ink);
-  }
-  .tl.live button.tlTime b {
-    font-size: 13px;
-  }
-  /* a guess: quieter, until somebody says it */
-  .tl.live button.tlTime.soft b {
-    border-bottom: 1px dashed currentColor;
-    color: var(--mut);
-    font-weight: 400;
-  }
-  .tl.live button.tlTime[aria-expanded='true'] b {
-    color: var(--acc-ink);
-  }
   body.myDay .tl.live button.tlTick {
     margin-left: -4px;
   }
@@ -121,56 +99,6 @@
       500 13px/1.2 'Space Grotesk',
       sans-serif;
   }
-  .tlPick {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1.5fr 1fr 1fr;
-    gap: 4px;
-  }
-  .tlPick button,
-  .tlClk {
-    min-height: 48px;
-    padding: 0;
-    border: 1px solid var(--line);
-    background: var(--sf2);
-    color: var(--ink);
-    font:
-      700 15px/1 'Space Mono',
-      monospace;
-  }
-  .tlClk {
-    display: grid;
-    border-color: var(--acc);
-    background: var(--sf);
-  }
-  .tlClk :is(input, b) {
-    grid-area: 1 / 1;
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    height: 46px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--ink);
-    font:
-      700 18px/46px 'Space Mono',
-      monospace;
-    text-align: center;
-  }
-  /* with a finger the whole field opens the clock of the phone; what it says is drawn by us */
-  .tlClk input[type='text'] + b {
-    display: none;
-  }
-  .tlClk input[type='time'] {
-    opacity: 0;
-  }
-  .tlClk input::-webkit-calendar-picker-indicator {
-    position: absolute;
-    inset: 0;
-    width: auto;
-    height: auto;
-  }
-
   /* ----- the tiles ----- */
   .my {
     display: grid;
@@ -364,6 +292,10 @@
       overscroll-behavior: contain;
       scrollbar-width: none;
     }
+    /* a row is open: it needs the room more than the tiles do */
+    body.myDay .planSec:has(.tlDo) {
+      max-height: 62dvh;
+    }
     body.myDay .focusRail {
       min-height: 0;
       overflow: hidden auto;
@@ -392,7 +324,8 @@
         'plan tiles' minmax(0, 1fr)
         'bar bar' auto / minmax(0, 1fr) minmax(0, 1fr);
     }
-    body.myDay .planSec {
+    body.myDay .planSec,
+    body.myDay .planSec:has(.tlDo) {
       max-height: none;
     }
     #myHead h2 {

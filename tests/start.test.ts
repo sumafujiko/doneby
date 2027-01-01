@@ -62,13 +62,73 @@ test('a time still to come is a plan, one that has gone by is done', () => {
 })
 test('a new order gives new times, and what is done stays before what isn’t', () => {
   const d = day([it('Shower', 10), it('Breakfast', 20), it('Walk', 30, 'todo')], at(7))
-  S.reorder(d, 'Breakfast', 0, at(9))
+  S.place(d, 'Breakfast', { side: 'done', before: 'Shower' }, at(9))
   S.tidyStart(d, at(9))
   assert.deepEqual(say(d), ['Breakfast 07:00-07:20', 'Shower 07:20-07:30', 'Walk -'])
-  S.reorder(d, 'Shower', 2, at(9))
+  S.place(d, 'Shower', { side: 'next', before: null }, at(9))
   S.tidyStart(d, at(9))
   assert.deepEqual(say(d), ['Breakfast 07:00-07:20', 'Walk -', 'Shower -'])
-  S.reorder(d, 'Shower', 0, at(9))
+  S.place(d, 'Shower', { side: 'done', before: 'Breakfast' }, at(9))
   S.tidyStart(d, at(9))
   assert.deepEqual(say(d), ['Shower 07:00-07:10', 'Breakfast 07:10-07:30', 'Walk -'])
+})
+test('dragged over the now line it is done or to come, and it goes among the others where it was dropped', () => {
+  const d = day([it('Shower', 10), it('Walk', 30, 'todo'), it('Dinner', 40, 'todo')], at(7))
+  S.setStart(d, d.items[2], at(19), at(9))
+  S.place(d, 'Dinner', { side: 'done', before: null }, at(9))
+  S.tidyStart(d, at(9))
+  // its own time belonged to the old place
+  assert.deepEqual(say(d), ['Shower 07:00-07:10', 'Dinner 07:10-07:50', 'Walk -'])
+  S.place(d, 'Shower', { side: 'next', before: 'Walk' }, at(9))
+  S.tidyStart(d, at(9))
+  assert.deepEqual(say(d), ['Dinner 07:00-07:40', 'Shower -', 'Walk -'])
+})
+test('under the done/ mark it is free time, above it it counts', () => {
+  const d = day([it('Read', 25, 'todo'), it('Game', 60, 'todo')])
+  S.place(d, 'Read', { side: 'next', before: null, under: true }, at(9))
+  assert.equal(d.items[1].prio, 'routine')
+  S.place(d, 'Read', { side: 'next', before: 'Game', under: false }, at(9))
+  assert.equal(d.items[0].prio, 'steady')
+})
+test('out of a task that is over: done, right after it, or to come', () => {
+  const inside = () =>
+    day([it('Shower', 10), { ...it('Teeth', 5), parent: 'Shower' }, it('Breakfast', 20)], at(7))
+  const a = inside()
+  S.tidyStart(a, at(9))
+  S.place(a, 'Teeth', { side: 'done', before: 'Breakfast' }, at(9))
+  S.tidyStart(a, at(9))
+  assert.deepEqual(say(a), ['Shower 07:00-07:10', 'Teeth 07:10-07:15', 'Breakfast 07:15-07:35'])
+  const b = inside()
+  S.tidyStart(b, at(9))
+  S.place(b, 'Teeth', { side: 'next', before: null }, at(9))
+  assert.deepEqual(say(b), ['Shower 07:00-07:10', 'Breakfast 07:10-07:30', 'Teeth -'])
+  assert.equal(b.items[2].parent, undefined)
+})
+test('a day under way: what is over swaps places over the same stretch, each as long as it was', () => {
+  const done = (id: string, a: number, b: number) => ({ ...it(id, 10), startAt: a, doneAt: b }) as Item,
+    d = day([
+      done('Shower', at(8), at(8, 10)),
+      done('Breakfast', at(9), at(9, 20)),
+      done('Work', at(10), at(11, 30)),
+      done('Lunch', at(12), at(12, 30)),
+    ])
+  d.startedAt = at(7, 45)
+  S.place(d, 'Work', { side: 'done', before: 'Breakfast' }, at(14))
+  const l = [...d.items].sort((a, b) => a.startAt! - b.startAt!)
+  assert.deepEqual(
+    l.map(i => i.id + ' ' + hm(i.startAt) + '-' + hm(i.doneAt)),
+    ['Shower 08:00-08:10', 'Work 09:00-10:30', 'Breakfast 11:10-11:30', 'Lunch 12:00-12:30'],
+  )
+})
+test('a length keeps the start, and nothing ends after now', () => {
+  const d = day([it('Shower', 10), it('Breakfast', 20)], at(7))
+  S.setLen(d, d.items[0], 30, at(9))
+  S.tidyStart(d, at(9))
+  assert.deepEqual(say(d), ['Shower 07:00-07:30', 'Breakfast 07:30-07:50'])
+  const e = day([{ ...it('Lunch', 30), startAt: at(12), doneAt: at(12, 30) } as Item])
+  e.startedAt = at(8)
+  S.setLen(e, e.items[0], 240, at(13))
+  assert.deepEqual(say(e), ['Lunch 12:00-13:00'])
+  S.setBegan(e, e.items[0], at(11, 30), at(13))
+  assert.deepEqual(say(e), ['Lunch 11:30-12:30'])
 })

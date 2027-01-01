@@ -509,4 +509,195 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  /* ----- a time and a length as buttons, and what opens under a row (pick.ts) ----- */
+  .tl.live button.tlTime {
+    align-self: stretch;
+    align-items: flex-start;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 0 0 9px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+  }
+  .tl.live button.tlTime b {
+    font-size: 13px;
+  }
+  /* a guess: quieter, until somebody says it */
+  .tl.live button.tlTime.soft b {
+    border-bottom: 1px dashed currentColor;
+    color: var(--mut);
+    font-weight: 400;
+  }
+  .tl.live button.tlTime[aria-expanded='true'] b {
+    color: var(--acc-ink);
+  }
+  .tlPick {
+    display: grid;
+    gap: 6px;
+    padding: 6px 0 10px;
+  }
+  .tl.toScale .tlPick {
+    position: absolute;
+    z-index: 6;
+    right: 0;
+    left: 0;
+    padding: 8px;
+    border: 1px solid var(--acc);
+    background: var(--sf);
+  }
+  .tlSteps {
+    display: grid;
+    grid-template-columns: 1fr 1fr 2fr 1fr 1fr;
+    gap: 4px;
+  }
+  .tlPick :is(.tlSteps, .tlDo) button,
+  .tlWide,
+  .tlClk,
+  .tlLen {
+    min-height: 48px;
+    padding: 0 4px;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+    color: var(--ink);
+    font:
+      700 15px/1.1 'Space Mono',
+      monospace;
+  }
+  .tlPick .tlDo button,
+  .tlWide {
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .tlWide {
+    background: none;
+    color: var(--mut);
+  }
+  .tlPick .tlDo .on {
+    border-color: var(--confirm);
+    color: var(--confirm-ink);
+  }
+  .tlPick .tlDo button:disabled {
+    opacity: 0.4;
+  }
+  .tlLen {
+    display: grid;
+    align-content: center;
+    gap: 3px;
+    border-color: var(--acc);
+    background: var(--sf);
+    text-align: center;
+  }
+  .tlLen small {
+    color: var(--mut);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .tlPick .lab {
+    margin: 6px 0 0;
+  }
+  .tlPick .hint {
+    margin: 0;
+  }
+  .tlPick .chips button {
+    min-height: 44px;
+  }
+  .tlPick .addf {
+    display: none;
+  }
+  .tl.live button.tlDur {
+    align-self: stretch;
+    min-width: 54px;
+    min-height: 44px;
+    margin: -1px -10px -1px 0;
+    padding: 0 10px 0 4px;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    text-align: right;
+  }
+  .tl.live button.tlDur[aria-expanded='true'] {
+    color: var(--acc-ink);
+  }
+  .tl.live .tlCap[data-cap] {
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  /* ----- holding a row and dragging it ----- */
+  .tl.live :is(.tlItem, .kid, .tlCap, button) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tl.live :is(.tlItem, .kid, .tlCap) {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .tl.live > li.lsLift.tlItem,
+  .tl.live > li.lsLift.tlCap {
+    position: fixed;
+    right: auto;
+    z-index: 40;
+    margin: 0;
+    outline: 2px solid var(--acc);
+    box-shadow: 0 10px 24px var(--shadow-sm);
+    background-color: var(--sf);
+    pointer-events: none;
+  }
+  .tl.moving :is(.tlLand, .tlPick) {
+    display: none;
+  }
+  .tl.live.moving li.tlItem button:is(.tlName, .tlTime, .tlDur):nth-child(n) {
+    background: none;
+  }
+  .tl > .tlSlot {
+    box-sizing: border-box;
+    border: 2px dashed color-mix(in srgb, var(--acc) 60%, transparent);
+  }
+  .tl > .tlSlot.off {
+    visibility: hidden;
+  }
+  .tl > li.lsDropIn {
+    outline: 2px solid var(--energy);
+    outline-offset: -2px;
+    background: color-mix(in srgb, var(--energy) 14%, var(--sf));
+  }
+  .tl .kid.lifted {
+    opacity: 0.35;
+  }
+
+  .tlClk {
+    display: grid;
+    padding: 0;
+    border-color: var(--acc);
+    background: var(--sf);
+  }
+  .tlClk :is(input, b) {
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font:
+      700 18px/46px 'Space Mono',
+      monospace;
+    text-align: center;
+  }
+  /* with a finger the whole field opens the clock of the phone; what it says is drawn by us */
+  .tlClk input[type='text'] + b {
+    display: none;
+  }
+  .tlClk input[type='time'] {
+    opacity: 0;
+  }
+  .tlClk input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+  }
 }
