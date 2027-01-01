@@ -80,3 +80,65 @@ while a screen opens.
 They are in docs/SPEC.md under "One app": one kind of title, one sheet header with a ✕, two kinds of small headings, what
 red, white and framed buttons mean, finished is calm and never red, locked things fold into one row, one speed for the
 same kind of movement, and one steady done-by time.
+
+## View 3: the user
+
+Three invented people, a whole day each, by touch only, at 390x844. *The reviews are my own guesses. Nobody real said
+any of this.*
+
+### The reviews, before
+
+**Someone who has never planned a day: 3 stars.** "I had my first task running after four taps, and that was lovely. Then I
+added *Call mum* for six in the evening. At ten in the morning the app said *What next? Call mum, Start next*, and the list
+had it marked NOW. So I pressed Start, and it thought I was calling my mum. At the end it told me I was *sidetracked* for an
+hour. I wasn't, I was living." **Would have given up:** at ten in the morning, at that red button.
+
+**Someone busy, five seconds at a time: 3 stars.** "Start and Done are one tap and exactly where my thumb is. But I skipped
+the afternoon, and at one in the morning it still wanted set 2 of my reading and said I'd be done at *01:57 tomorrow*. It
+never offered to let things go. That is somewhere behind three dots, in a list of eighteen buttons." **Would have given up:**
+that night.
+
+**Plans with AI, changes it twice, reads with the timer: 4 stars.** "Pasting a plan is two taps and the preview of a change is
+the best part of the app: what goes, what comes, the new time. Then I made a task shorter in Edit. It said *nothing changes
+until you save*, and there was no Save, because *What next?* sat on top of it. And my dentist has two rounds of 25 minutes,
+with a break." **Would have given up:** looking for Save.
+
+### Taps for ten everyday actions, before
+
+| What                                          | Taps |
+| --------------------------------------------- | ---- |
+| Start the next task                           | 1    |
+| Finish it                                     | 1    |
+| Take a break when something ends              | 1    |
+| Undo                                          | 1    |
+| Tick something in the list                    | 2    |
+| More time for the task that runs              | 2    |
+| Put in a pasted plan                          | 2    |
+| Add a task by typing                          | 3    |
+| Log a coffee at home                          | 3    |
+| Change, move or skip a task later today       | 6    |
+
+### A: broken or misleading
+
+- [ ] A1. Edit: while a task has ended or waits to start, the *What next?* bar lies on top of the bar with *Review and save*.
+      The line above says "Nothing changes until you save", and there is no Save.
+- [ ] A2. A task with a fixed time hours away is called NOW in the list and the tree, and Focus asks to start it without
+      saying when it is.
+- [ ] A3. An appointment (dentist at 15:00, 45 min) is cut into focus rounds of 25 minutes with a break.
+
+### B: annoying
+
+- [ ] B1. Late at night with tasks left, Focus only moves done by into tomorrow. *I'm behind* exists, but behind ⋯.
+- [ ] B2. Changing a task later today takes six taps (see above).
+- [ ] B3. Focus > ⋯ has eighteen buttons, four of them about another task.
+- [ ] B4. Tell an AI: after *Copied* there is no *Paste my plan* until one of the three AI links was tapped. Who opens their
+      AI from the home screen finds no way on.
+- [ ] B5. The end of the day: "sidetracked 1h 07m" sounds like blame, and "plan 08:41" is the plan from before the other tasks
+      were added.
+- [ ] B6. The empty morning offers *Add it myself* and *+ Add* on one screen.
+
+### C: polish
+
+- [ ] C1. The first guide's "done by 08:25" stands still while the clock goes on.
+- [ ] C2. Sheets that now have a ✕ still end with a *Close* button.
+- [ ] C3. Sentences that are hard to read: "Log one and its chart stands here", "just this one: ends 14:42 if you start now".
