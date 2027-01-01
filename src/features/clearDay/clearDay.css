@@ -3,7 +3,7 @@
   .clearDay {
     display: block;
     min-height: 44px;
-    margin: 18px auto 0;
+    margin: 42px auto 0; /* under the bedtime label of a day that runs past it */
     padding: 0 18px;
     border: 1px solid var(--line);
     background: none;

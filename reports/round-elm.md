@@ -64,3 +64,16 @@ people. **A** is wrong or loses trust, **B** gets in the way, **C** is polish. F
 - [x] C3. "Past bedtime. What can go?" also came for two minutes over, right after you had changed the plan. Now from 15 minutes.
 - [x] C4. The big timer in a break said the same thing three times.
 - [x] C5. "Runs −50m vs plan" is now "Usually −50m against the plan".
+
+### Second walk
+
+No A, no script errors in 250 random taps on phone and PC, and every text in six themes, light and dark, passes the contrast measure.
+
+**B**
+
+- [x] B12. "Past bedtime. What can go?" stayed when only dinner at a fixed time was left, and nothing could go.
+- [x] B13. On a day that runs past bedtime the bedtime label lay on *Clear day*.
+
+**C**
+
+- [x] C6. The hours of the night were a little too pale in light (3.5:1).

@@ -1352,7 +1352,7 @@
   }
   /* after bedtime (24h and Day margins): the night, a fainter trunk */
   #dayNight {
-    opacity: 0.55;
+    opacity: 0.75;
     background-image: repeating-linear-gradient(180deg, var(--line) 0 2px, transparent 2px 8px);
   }
   /* the free-time highlight: a full-width light hatched band over each real free stretch */

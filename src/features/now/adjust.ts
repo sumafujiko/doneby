@@ -46,7 +46,7 @@ export const adjustKey = () =>
   adjustable()
     .map(i => [i.id, title(i), i.ic, leafRarity(i), i.kind].join(':'))
     .join('|') +
-  (pastBed() ? '|late' : '') +
+  (askBed() ? '|late' : '') +
   (freeUntil(cur()) ? '|free' : '')
 
 /** When the next task starts moves with the clock, without drawing the card again. */
@@ -71,9 +71,24 @@ const pastBed = () => {
   const bed = bedOf(D())
   return !!bed && !!cur() && finishIf().tasks > bed + LATE
 }
+/** What could go today, so the rest fits. */
+const couldGo = (goal?: number) => {
+  const d = D(),
+    c = cur()
+  return suggest(d.items, {
+    blocks: d.blocks,
+    doneBy: l => finishIf(l).tasks,
+    over: l => finishIf(l).last,
+    goal,
+    bed: bedOf(d),
+    busy: c && S.timer?.id === tid(c) ? c.id : undefined,
+  })
+}
+/** The button is there only when something can go: with an appointment left, asking would help nobody. */
+const askBed = () => pastBed() && couldGo().length > 0
 export const adjustHTML = () => {
   const l = adjustable(),
-    out = pastBed()
+    out = askBed()
       ? '<button type="button" class="tooMuch" id="tooMuch">' +
         esc(tx('Past bedtime. What can go?')) +
         '</button>'
@@ -282,14 +297,7 @@ export function openBehind() {
     past = pastBed() ? bed : undefined,
     goal = past && !(plan && plan < past) ? past : plan,
     late = goal ? Math.round((was - goal) / 60000) : 0,
-    steps = suggest(items, {
-      blocks: d.blocks,
-      doneBy: l => finishIf(l).tasks,
-      over: l => finishIf(l).last,
-      goal,
-      bed,
-      busy: S.timer?.id === tid(c) ? c.id : undefined,
-    })
+    steps = couldGo(goal)
   const by = (id: string) => items.find(i => i.id === id)!
   const on = () => steps.filter(s => s.on),
     then = () => finishIf(withSteps(items, on(), d.blocks)).tasks
