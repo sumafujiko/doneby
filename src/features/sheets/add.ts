@@ -1,7 +1,7 @@
 // The Add sheet, the one way to add: one field, what is picked often, and everything else folded away. In Edit a tap puts
 // a thing on the day; in Play it first asks when: now, next or later (plusnow/plusNow.ts). How long and the buttons stand
 // at the bottom of the sheet, above the keyboard.
-import { foldAway, unfold } from '../../fx/fold'
+import { show, foldAway, unfold } from '../../fx/fold'
 import { slideIn } from '../../fx/slide'
 import { bindStateTiles, stateTiles } from '../states/states'
 import { bindTrackerTiles, trackerTiles } from '../trackers/logIt'
@@ -508,7 +508,7 @@ function renderTileDetails(
     '#tdR button',
     b => {
       cfg.reps = +b.dataset.v! || undefined
-      q('#tdS', det).hidden = !cfg.reps
+      show(q('#tdS', det), !!cfg.reps)
     },
     det,
   )

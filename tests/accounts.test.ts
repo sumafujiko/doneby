@@ -10,7 +10,7 @@ const load = <T>(p: string) => import(p) as Promise<T>
 const { browserBackend: B } = await load<typeof import('../src/core/backend')>('../src/core/backend.ts')
 const E = await load<typeof import('../src/core/events')>('../src/core/events.ts')
 const { ownerHere, syncOnce } = await load<typeof import('../src/core/sync')>('../src/core/sync.ts')
-const { makeRoomFor } = await load<typeof import('../src/features/sync/aside')>(
+const { bringBack, makeRoomFor, putAside } = await load<typeof import('../src/features/sync/aside')>(
   '../src/features/sync/aside.ts',
 )
 const { S } = await load<typeof import('../src/core/state')>('../src/core/state.ts')
@@ -92,6 +92,67 @@ test('signing out and in with the same account keeps everything, also what was d
   B.set('dp-' + D, day('Read', 'Signed out'))
   assert.equal(await signIn('ann'), false)
   assert.deepEqual(names(cloud.users.get('ann')!.days.get(D)!.json), ['Read', 'Signed out'])
+})
+
+/** Signing out with the app: put aside, signed out, and the page loads again. */
+const signOut = async (uid: string) => {
+  let out = false
+  await putAside(uid, async () => void (out = true))
+  S.onboardingReplay = false
+  assert.ok(out)
+}
+
+test('signing out leaves an empty app, and the same account finds everything again, also what was never sent', async () => {
+  B.set('dp-' + D, day('Cleo reads'))
+  wrote('Cleo reads')
+  await signIn('cleo')
+  B.set('dp-' + D, day('Cleo reads', 'Cleo late'))
+  B.set('dp-edit', '{"date":"x"}')
+  await signOut('cleo')
+  assert.equal(ownerHere(B), '')
+  assert.equal(B.get('dp-' + D), null)
+  assert.equal(B.get('dp-edit'), null)
+  assert.deepEqual(await E.listEvents(), [])
+
+  assert.equal(await signIn('dora'), false)
+  assert.equal(B.get('dp-' + D), null, 'nothing of hers for somebody else')
+  await signOut('dora')
+
+  assert.equal(await signIn('cleo'), true)
+  assert.deepEqual(names(B.get('dp-' + D)), ['Cleo late', 'Cleo reads'])
+  assert.deepEqual(names(cloud.users.get('cleo')!.days.get(D)!.json), ['Cleo late', 'Cleo reads'])
+  assert.ok(B.get('dp-edit'))
+  assert.equal(cloud.users.get('dora')!.days.size, 0)
+})
+
+test('what was done signed out and what was put aside both end up in the account', async () => {
+  B.set('dp-' + D, day('Read'))
+  await signIn('cleo')
+  B.set('dp-' + D, day('Read', 'Never sent'))
+  wrote('Never sent')
+  await signOut('cleo')
+  B.set('dp-' + D, day('Signed out'))
+  wrote('Signed out')
+  // it joins first, then the rest comes back
+  assert.equal(await signIn('cleo'), false)
+  assert.equal(await bringBack('cleo', () => false), false, 'something changed meanwhile: later')
+  assert.equal(await bringBack('cleo', () => true), true)
+  S.onboardingReplay = false
+  assert.equal((await syncOnce('cleo', device(), cloud)).ok, true)
+  assert.deepEqual(names(B.get('dp-' + D)), ['Never sent', 'Read', 'Signed out'])
+  assert.deepEqual(names(cloud.users.get('cleo')!.days.get(D)!.json), ['Never sent', 'Read', 'Signed out'])
+  assert.deepEqual(history(cloud, 'cleo').sort(), ['Never sent', 'Signed out'])
+  assert.equal(await bringBack('cleo', () => true), false, 'only once')
+})
+
+test('a browser that can’t put it away signs nobody out', async () => {
+  B.set('dp-' + D, day('Ann reads'))
+  await signIn('ann')
+  disk.full = true
+  let out = false
+  await assert.rejects(putAside('ann', async () => void (out = true)))
+  assert.equal(out, false)
+  assert.deepEqual(names(B.get('dp-' + D)), ['Ann reads'])
 })
 
 test('two tabs hear of the same sign-in: the second one moves nothing', async () => {

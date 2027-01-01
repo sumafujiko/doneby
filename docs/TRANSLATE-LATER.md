@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**260 texts, 0 labels, 6 patch notes.**
+**281 texts, 0 labels, 7 patch notes.**
 
 ## built-in names
 
@@ -278,6 +278,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/onboarding/landing.ts
 
+- `I have an account`
 - `Example day: tap a task to finish it`
 - `tap a task → it’s done`
 - `Tap or press Space to finish it.`
@@ -341,6 +342,11 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/sheets/starter.ts
 
 - `You say this once a day. All other times follow from it.`
+
+## src/features/shelf/shelf.ts
+
+- `From my library`
+- `Open the library`
 
 ## src/features/spine/mode.ts
 
@@ -407,6 +413,27 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Sometimes early, sometimes late`
 - `Planned and real length`
 
+## src/features/sync/signDialog.ts
+
+- `Sign in`
+- `Your phone and PC stay the same. What is on this device joins your account. Only you can see it.`
+- `Your phone and PC stay the same. Only you can see your days.`
+- `Waiting for Google…`
+- `Bringing your days…`
+- `Go on meanwhile`
+- `Signed in`
+- `That did not work.`
+- `Try again`
+- `Stay signed in`
+- `Signing out…`
+- `This browser can’t put your days away. If you sign out now, they stay visible here.`
+- `Sign out and leave them here`
+- `Saving the last changes…`
+- `Not everything is in your account yet.`
+- `If you sign out now, the rest waits in this browser and is sent when you sign in here again.`
+- `Sign out anyway`
+- `doneby starts empty on this device. Your days stay in your account, with a copy in this browser, and come back when you sign in again.`
+
 ## src/features/sync/sync.ts
 
 - `You are offline. doneby works as usual.`
@@ -456,3 +483,4 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - 2027-01-01-cedar.md (ja, de)
 - 2027-01-01-dogwood.md (ja, de)
 - 2027-01-01-elm.md (ja, de)
+- 2027-01-01-fir.md (ja, de)

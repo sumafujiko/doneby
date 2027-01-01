@@ -24,6 +24,8 @@ export interface PopoverOpts {
   className?: string
   /** Optional callback fired when this popover closes. */
   onClose?: () => void
+  /** a panel along the right edge, as high as the screen, on a phone and a PC; it comes and goes sideways */
+  side?: boolean
 }
 
 interface ActivePopover {
@@ -137,8 +139,15 @@ export function repositionPopover() {
   const mobile = vw <= MOBILE_MAX
   active.mobile = mobile
   el.classList.toggle('tpop-mobile', mobile)
-  if (active.scrim) active.scrim.hidden = !mobile
+  if (active.scrim) active.scrim.hidden = !mobile && !opts.side
 
+  if (opts.side) {
+    active.up = false
+    el.classList.remove('up')
+    el.classList.add('no-tail')
+    el.style.setProperty('--side-w', (opts.width ?? 560) + 'px')
+    return
+  }
   if (mobile) {
     active.up = false
     el.classList.remove('up')
@@ -237,17 +246,24 @@ export function closePopover(anim = true) {
     cur.scrim.style.pointerEvents = 'none'
     cur.scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SPEED.quick, fill: 'forwards' })
   }
-  const frames = cur.mobile
-    ? [
-        { transform: 'translateY(0)', opacity: 1 },
-        { transform: 'translateY(32px)', opacity: 0 },
-      ]
-    : [
-        { transform: 'scale(1) translateY(0)', opacity: 1 },
-        { transform: 'scale(0.92) translateY(' + (cur.up ? '4px' : '-4px') + ')', opacity: 0 },
-      ]
+  const frames = cur.opts.side
+    ? [{ transform: 'none' }, { transform: 'translateX(100%)' }]
+    : cur.mobile
+      ? [
+          { transform: 'translateY(0)', opacity: 1 },
+          { transform: 'translateY(32px)', opacity: 0 },
+        ]
+      : [
+          { transform: 'scale(1) translateY(0)', opacity: 1 },
+          { transform: 'scale(0.92) translateY(' + (cur.up ? '4px' : '-4px') + ')', opacity: 0 },
+        ]
   const a =
-    shrinkOut(cur.el) ?? cur.el.animate(frames, { duration: SPEED.quick, easing: SETTLE, fill: 'forwards' })
+    shrinkOut(cur.el) ??
+    cur.el.animate(frames, {
+      duration: cur.opts.side ? SPEED.move : SPEED.quick,
+      easing: SETTLE,
+      fill: 'forwards',
+    })
   a.onfinish = finish
   a.oncancel = () => {
     if (exiting === cur.el) exiting = null
@@ -280,7 +296,7 @@ export function openPopover(anchor: HTMLElement | null, opts: PopoverOpts): HTML
   scrim.onclick = () => closePopover(true)
 
   const el = document.createElement('div')
-  el.className = 'tpop'
+  el.className = opts.side ? 'tpop tpop-side' : 'tpop'
   if (opts.className) {
     opts.className
       .split(/\s+/)
@@ -331,7 +347,13 @@ export function openPopover(anchor: HTMLElement | null, opts: PopoverOpts): HTML
   repositionPopover()
   attachListeners()
 
-  if (!S.RM) {
+  if (!S.RM && opts.side) {
+    scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SPEED.move })
+    el.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], {
+      duration: SPEED.long,
+      easing: SETTLE,
+    })
+  } else if (!S.RM) {
     if (active.mobile) {
       scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SPEED.quick })
       if (!growIn(el))

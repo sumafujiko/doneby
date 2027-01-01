@@ -1,5 +1,6 @@
 // The stats dashboard: inviting summary cards (one thing at a time — tap any card for its detail),
 // including a 0 to 24 hour activity heat map and small graphs per activity.
+import { show } from '../../fx/fold'
 import { coffeeCsv, historyCsv, trackersCsv } from '../../core/csv'
 import { type DayEvent, aboutTasks, eventsNow, eventsIn, eventsReady, listEvents } from '../../core/events'
 import { allFile } from '../../core/exchange'
@@ -293,15 +294,17 @@ function bindRangeChips() {
 
 function drawOverview(ctx: StatsCtx) {
   const shown = visibleCards()
-  const cards: string[] = []
+  const cards: string[] = [],
+    // beside the others on a PC, so that both columns are about as long
+    small: string[] = []
   if (shown.has('planned')) cards.push(plannedOverviewCard(readPlanned(ctx.map.values())))
   if (shown.has('clock')) cards.push(clockOverviewCard(ctx.heatmap))
   if (shown.has('activity')) cards.push(activityOverviewCard(ctx.sparks))
   if (shown.has('streaks')) cards.push(streaksOverviewCard(ctx.map, ctx.streaks, ctx.st))
-  if (shown.has('accuracy')) cards.push(accuracyOverviewCard(ctx.lates, ctx.avgLate, ctx.st.days))
-  if (shown.has('planVsActual')) cards.push(pvaOverviewCard(ctx.pva))
+  if (shown.has('accuracy')) small.push(accuracyOverviewCard(ctx.lates, ctx.avgLate, ctx.st.days))
+  if (shown.has('planVsActual')) small.push(pvaOverviewCard(ctx.pva))
 
-  if (!ctx.allEvs.length && cards.every(c => c.includes('stNone'))) {
+  if (!ctx.allEvs.length && [...cards, ...small].every(c => c.includes('stNone'))) {
     el!.innerHTML =
       '<div class="stw"><header class="sth"><h2><span class="acc">//</span> ' +
       esc(t('statsTitle')) +
@@ -334,7 +337,6 @@ function drawOverview(ctx: StatsCtx) {
       '',
     ) +
     '</div><div class="stBody">' +
-    xpCard(ctx.xp) +
     '<div class="stMain">' +
     trackerCharts(ctx.allEvs, [...ctx.map.values()], {
       dates: trackerDates(ctx.dates, ctx.allEvs),
@@ -342,7 +344,7 @@ function drawOverview(ctx: StatsCtx) {
       long: dlabel,
       short,
     }) +
-    (cards.length && cards.every(c => c.includes('stNone'))
+    (cards.length + small.length && [...cards, ...small].every(c => c.includes('stNone'))
       ? // nothing at all yet: said once, not once per card
         emptyHTML('chart', tx('Your charts appear here after a few timed tasks'))
       : cards.length
@@ -351,14 +353,21 @@ function drawOverview(ctx: StatsCtx) {
           '">' +
           cards.join('') +
           '</div>'
-        : emptyHTML('chart', tx('No charts chosen'))) +
+        : small.length
+          ? ''
+          : emptyHTML('chart', tx('No charts chosen'))) +
     statesSection(ctx.allEvs, [...ctx.map.values()], trackerDates(ctx.dates, ctx.allEvs)) +
-    '</div>' +
+    '</div><div class="stSide">' +
+    xpCard(ctx.xp) +
+    (small.length && ![...cards, ...small].every(c => c.includes('stNone'))
+      ? '<div class="stCardGrid stSmall">' + small.join('') + '</div>'
+      : '') +
     lookupHTML([...ctx.map.values()], ctx.allEvs, {
       from: ctx.dates[0] || DATE,
       to: ctx.dates.at(-1) || DATE,
     }) +
     (ctx.numTotals.length ? countsSection(ctx) : '') +
+    '</div>' +
     (hasExtras ? quietExtrasSection(ctx) : '') +
     '</div></div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
 
@@ -370,7 +379,7 @@ function drawOverview(ctx: StatsCtx) {
     pickerOpen = !pickerOpen
     pickBtn.setAttribute('aria-expanded', String(pickerOpen))
     const bar = el!.querySelector<HTMLElement>('#stPickBar')
-    if (bar) bar.hidden = !pickerOpen
+    show(bar, pickerOpen)
   }
   el!.querySelectorAll<HTMLButtonElement>('#stPickBar button').forEach(b => {
     b.onclick = () => {
@@ -647,9 +656,7 @@ function quietExtrasSection(ctx: StatsCtx): string {
     )
   }
   return (
-    '<details class="stMore"' +
-    (matchMedia('(min-width: 900px)').matches ? ' open' : '') +
-    '><summary>' +
+    '<details class="stMore"><summary>' +
     esc(tx('Details and export')) +
     '</summary><div class="stMoreBody">' +
     parts.join('') +

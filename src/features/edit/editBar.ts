@@ -7,6 +7,8 @@ import { S } from '../../core/state'
 import { asLive, discardEdit, editCount, undoEdit } from '../../core/store'
 import { parseLocalDate } from '../../core/time'
 import { esc } from '../../core/util'
+import { SPEED } from '../../fx/move'
+import { slideIn } from '../../fx/slide'
 import { render } from '../render'
 import { shortDay, tx } from '../settings/lang'
 import { showNote, showUndoToast } from '../spine/rowfx'
@@ -14,6 +16,18 @@ import { openReview, putOnToday } from './review'
 
 /** When the day is done, or '–' when nothing is left to do. */
 export const doneByText = () => (todo().length ? doneByAt() : '–')
+
+/** It sinks away. */
+function leave(el: HTMLElement | null) {
+  if (!el || el.inert) return
+  el.inert = true
+  if (S.RM || typeof el.animate !== 'function') return el.remove()
+  el.animate([{ opacity: 1 }, { transform: 'translateY(40px)', opacity: 0 }], {
+    duration: SPEED.quick,
+    easing: 'ease-in',
+    fill: 'forwards',
+  }).onfinish = () => el.remove()
+}
 
 const redraw = () => {
   S.rowCache.clear()
@@ -36,8 +50,14 @@ export function syncEditBar() {
     here = onEditToday() && !document.querySelector('#landing, #guide')
   markTab(n)
   document.body.classList.toggle('unsaved', here && n > 0)
-  let el = document.getElementById('editBar')
-  if (!here || !n) return el?.remove()
+  let el = document.getElementById('editBar'),
+    came = false
+  if (!here || !n) return leave(el)
+  // it comes back while the old one still goes
+  if (el?.inert) {
+    el.remove()
+    el = null
+  }
   const now = editing() ? doneByText() : '',
     was = asLive(doneByText),
     html = n
@@ -68,6 +88,7 @@ export function syncEditBar() {
     el.id = 'editBar'
     el.setAttribute('role', 'region')
     document.body.append(el)
+    came = true
   }
   el.setAttribute('aria-label', tx('Changes that are not saved yet'))
   // a keyboard stays on the button it was on
@@ -76,6 +97,7 @@ export function syncEditBar() {
   el.dataset.html = html
   el.innerHTML = html
   if (on) el.querySelector<HTMLElement>('[data-e="' + on + '"]')?.focus()
+  if (came) slideIn(el, 1, 40, undefined, 'Y')
   el.querySelectorAll<HTMLElement>('[data-e]').forEach(
     b => (b.onclick = ACT[b.dataset.e as keyof typeof ACT]),
   )

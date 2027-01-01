@@ -25,12 +25,15 @@
     text-align: left;
     position: relative;
   }
+  /* a heading like every other one */
   .shHead b {
-    font-size: 15px;
+    font:
+      700 15px/1.3 'Space Mono',
+      monospace;
   }
-  .shHead small {
-    font-size: 12px;
-    color: var(--mut);
+  .shHead b::before {
+    content: '// ';
+    color: var(--acc-ink);
   }
   .shHead::after {
     content: '+';
@@ -49,13 +52,6 @@
     display: grid;
     gap: 14px;
     padding: 0 14px 14px;
-  }
-  .shBody .hint {
-    margin: 0;
-    text-align: left;
-  }
-  .shHowPc {
-    display: none;
   }
   .shRow {
     align-content: start;
@@ -84,6 +80,15 @@
     text-align: left;
     overflow-wrap: anywhere;
   }
+  /* the trackers are the same kind of button here */
+  #shelf .trPick button {
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+  }
   .shT small {
     display: block;
     font-size: 12px;
@@ -107,23 +112,31 @@
     text-decoration: underline;
     text-underline-offset: 3px;
   }
+  /* on a phone a row is one line to pull along, so that all of them are in sight */
+  @media (max-width: 719px) {
+    .shThings {
+      flex-wrap: nowrap;
+      margin: 0 -14px;
+      padding: 0 14px;
+      overflow: auto hidden;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    .shT {
+      flex: none;
+    }
+  }
   /* side by side where there is room: the tree stays in sight to drag to */
   @media (min-width: 900px) {
     .shBody {
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 14px 24px;
     }
-    .shBody > :is(.hint, .shLib) {
+    .shBody > .shLib {
       grid-column: 1 / -1;
     }
   }
   @media (hover: hover) and (pointer: fine) {
-    .shHow {
-      display: none;
-    }
-    .shHowPc {
-      display: block;
-    }
     .shT {
       min-height: 36px;
       cursor: grab;

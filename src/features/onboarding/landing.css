@@ -280,6 +280,10 @@
     pointer-events: none;
     z-index: 0;
   }
+  /* signing in from here */
+  body.landing .sheet {
+    z-index: 95;
+  }
   /* Compact production caps (.capS / .capE) scaled cleanly for the landing stage */
   #landing .ld-stage .cap {
     padding: 2px 0;

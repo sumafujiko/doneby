@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import {
   formatChangeLine,
+  mergeDays,
   parseChangelog,
   releaseLabel,
   sortChangelogs,
@@ -75,4 +76,37 @@ title:
   const { highlights, restCount } = splitChangeLines(parsed.body.en)
   assert.equal(highlights.length, 3)
   assert.equal(restCount, 2)
+})
+
+test('several updates on one day are one card: newest version on it, nothing left out', () => {
+  const file = (date: string, version: string, build: number, en: string, ja = '') =>
+    parseChangelog(
+      `---\ndate: ${date}\nversion: ${version}\nbuild: ${build}\ntitle:\n  en: Round ${build}\n---\n\n## en\n\n${en}\n${ja}`,
+      `changes/${date}-${build}.md`,
+    )!
+  const days = mergeDays([
+    file('2031-05-01', '0.8.0', 20, '### New\n- Old day'),
+    file(
+      '2031-05-02',
+      '0.8.1',
+      21,
+      '### New\n- First\n- First too\n### Fixed\n- A fix',
+      '## ja\n### New\n- 最初',
+    ),
+    file('2031-05-02', '0.9.0', 22, '### New\n- Second\n### Better\n- Smoother'),
+  ])
+  assert.deepEqual(
+    days.map(d => [d.date, d.version, d.title.en]),
+    [
+      ['2031-05-02', '0.9.0', 'Round 22'],
+      ['2031-05-01', '0.8.0', 'Round 20'],
+    ],
+  )
+  const { highlights, restCount } = splitChangeLines(days[0].body.en)
+  assert.deepEqual(
+    highlights.map(h => h.text),
+    ['Second', 'Smoother', 'A fix'],
+  )
+  assert.equal(restCount, 2)
+  assert.deepEqual(days[0].body.ja.New, ['Second', '最初'])
 })

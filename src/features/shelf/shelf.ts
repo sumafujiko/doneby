@@ -11,6 +11,7 @@ import { parseLocalDate } from '../../core/time'
 import { esc } from '../../core/util'
 import { dragOut } from '../details/dropInto'
 import { insideText } from '../details/details'
+import { foldAway, unfold } from '../../fx/fold'
 import { openLibrary } from '../library/library'
 import { firstEmpty } from '../now/beginDay'
 import { sayPassed } from '../now/passed'
@@ -93,16 +94,10 @@ export function renderShelf() {
       '<button type="button" class="shHead" id="shHead" aria-expanded="' +
       on +
       '" aria-controls="shBody"><b>' +
-      esc(tx('Take from the shelf')) +
-      '</b><small>' +
-      esc(tx('your plans, templates and what you do often')) +
-      '</small></button>' +
+      esc(tx('From my library')) +
+      '</b></button>' +
       (on
-        ? '<div class="shBody" id="shBody"><p class="hint shHow">' +
-          esc(tx('Tap to add it at the end.')) +
-          '</p><p class="hint shHowPc">' +
-          esc(tx('Click to add it at the end, or drag it to its place.')) +
-          '</p>' +
+        ? '<div class="shBody" id="shBody">' +
           rows
             .map(
               r =>
@@ -140,8 +135,8 @@ export function renderShelf() {
               trackerTiles() +
               '</div>') +
           '<button type="button" class="shLib" id="shLib">' +
-          esc(tx('Library')) +
-          ' →</button></div>'
+          esc(tx('Open the library')) +
+          '</button></div>'
         : '')
   if (html === drawn && host.childElementCount) return
   host.innerHTML = drawn = html
@@ -171,9 +166,12 @@ function add(x: ShelfThing, at: { before?: string | null; into?: string } = {}) 
 }
 
 function bind(host: HTMLElement) {
-  document.getElementById('shHead')!.onclick = () => {
-    open = !(open ?? empty())
+  document.getElementById('shHead')!.onclick = async () => {
+    const was = open ?? empty()
+    if (was) await foldAway(document.getElementById('shBody'))
+    open = !was
     renderShelf()
+    if (!was) unfold(document.getElementById('shBody'))
     document.getElementById('shHead')?.focus({ preventScroll: true })
   }
   const lib = document.getElementById('shLib')

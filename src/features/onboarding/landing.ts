@@ -2,6 +2,7 @@
 // production timeline markup (.row, .it, .node, .crn, .tm, .nm, .nowRoot, .capS/.capE, PX_CHECK) and theme tokens.
 // Shown on a first visit until Get started is pressed (Settings.landed), or when revisited from the done/by menu.
 // Interacting with the demo never touches localStorage or live app state.
+import { openSignIn } from '../sync/signDialog'
 import { syncSides } from '../spine/dom'
 import {
   DEMO_STEP_MIN,
@@ -102,7 +103,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     ' ↓</button>' +
     (revisit
       ? '<button type="button" class="ld-link" id="ldReplay">' + tx('Replay the first setup') + '</button>'
-      : '') +
+      : '<button type="button" class="ld-link" id="ldIn">' + tx('I have an account') + '</button>') +
     '</div>' +
     '</div>' +
     '<div class="ld-ex"><div class="ld-r" aria-label="' +
@@ -391,6 +392,9 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     dismiss(onStart)
   }
   go.onclick = begin
+  const signIn = el.querySelector<HTMLButtonElement>('#ldIn')
+  // the sheet lies under this page; who comes in loads their own days, and this page goes (sync.ts)
+  if (signIn) signIn.onclick = openSignIn
   el.querySelector<HTMLButtonElement>('#ldGo2')!.onclick = begin
   el.querySelector<HTMLButtonElement>('#ldMore')!.onclick = () =>
     el.querySelector('.ld-ex')!.scrollIntoView({ block: 'start', behavior: S.RM ? 'auto' : 'smooth' })

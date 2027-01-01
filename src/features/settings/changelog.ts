@@ -194,3 +194,19 @@ export function sortChangelogs(entries: ChangeEntry[]): ChangeEntry[] {
     return a.id < b.id ? 1 : a.id > b.id ? -1 : 0
   })
 }
+
+/** One entry per day, newest day first: what came on the same day is told together, under its newest version. */
+export function mergeDays(entries: ChangeEntry[]): ChangeEntry[] {
+  const days = new Map<string, ChangeEntry[]>()
+  for (const e of sortChangelogs(entries)) days.set(e.date, [...(days.get(e.date) || []), e])
+  return [...days.values()]
+    .map(list => {
+      const body = { en: emptyBody(), ja: emptyBody(), de: emptyBody() }
+      for (const lang of ['en', 'ja', 'de'] as const)
+        for (const g of ['New', 'Better', 'Fixed'] as const)
+          // a part that isn't translated is told in English, not left out
+          body[lang][g] = list.flatMap(e => (e.body[lang][g].length ? e.body[lang][g] : e.body.en[g]))
+      return { ...list[0], body }
+    })
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+}

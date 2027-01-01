@@ -1,5 +1,6 @@
 // One tracker: what it is, switched on or off, its values as a file, and for weight a list from another app. Saving a
 // tracker never touches what was logged; deleting its values asks first and reaches every device (core/erase.ts).
+import { show } from '../../fx/fold'
 import { erase } from '../../core/erase'
 import { eventsNow } from '../../core/events'
 import { LIVE_DATE } from '../../core/plan'
@@ -139,7 +140,7 @@ export function openTracker(t: Tracker | undefined, back: () => void) {
     })
   pick('trK', v => {
     x.type = v as Tracker['type']
-    $('trUw').hidden = v === 'yes'
+    show($('trUw'), v !== 'yes')
   })
   pick('trP', v => (x.per = v as Tracker['per']))
   pick('trW', v => (x.unit = v))

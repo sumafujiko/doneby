@@ -301,8 +301,8 @@ function miniTreeHTML(day: Day | undefined): string {
   if (!items.length) {
     return emptyHTML('day', tx('Nothing recorded'))
   }
-  // on a PC the card stands beside the calendar and has the height of the window
-  const room = innerWidth < 900 ? 6 : Math.max(6, Math.floor((innerHeight - 420) / 32)),
+  // on a PC the card stands beside the calendar and is as high as it, or as the window
+  const room = innerWidth < 900 ? 6 : Math.max(6, Math.floor((innerHeight - 330) / 30)),
     shown = items.length <= room + 1 ? items : items.slice(0, room)
   const extra = items.length - shown.length
   return (
@@ -327,6 +327,7 @@ function miniTreeHTML(day: Day | undefined): string {
           '<span class="invNode' +
           (done ? ' dn' : '') +
           '"></span>' +
+          (done && it.startAt ? '<time>' + hm(it.startAt) + '</time>' : '') +
           '</div>'
         )
       })

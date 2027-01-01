@@ -1,52 +1,46 @@
-// Makes the app icons in public/icons/: a red square with a white tick
-// drawn as blocky dots, to match the app's dot-matrix style.
+// Makes the app icons in public/icons/: the red slash of done/by on black, in the square dots the logo is set in.
+// It is steeper and three dots wide, so that it still reads as a slash at 16 pixels and inside a round mask.
 // Run with: node scripts/make-icons.mjs
 // No dependencies: the PNGs are written by hand with Node's zlib.
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 
-const RED = [0xd7, 0x19, 0x21]
-const WHITE = [0xff, 0xff, 0xff]
+const RED = [0xe5, 0x22, 0x2b]
+const BLACK = [0, 0, 0]
 
-// The tick, as cells on a 7x7 grid (column, row), counted from the top left.
-const TICK = [
-  [0, 3],
-  [1, 4],
-  [2, 5], // short stroke, down to the bottom point
-  [3, 4],
-  [4, 3],
-  [5, 2],
-  [6, 1], // long stroke, up to the right
-]
-const GRID = 7
+// From the top: in which column each row of dots begins. Every row is WIDE dots long.
+const SLASH = [4, 4, 3, 3, 2, 2, 1, 1, 0, 0]
+const WIDE = 3
 
-// pad = share of the icon left empty on each side around the 7x7 grid.
-// Maskable icons get more padding so the tick stays inside the safe zone.
-function cells(size, pad) {
-  const area = size * (1 - 2 * pad)
-  const cell = area / GRID
-  const off = size * pad
-  const gap = cell * 0.06
-  return TICK.map(([c, r]) => ({
-    x: off + c * cell + gap,
-    y: off + r * cell + gap,
-    w: cell - 2 * gap,
-  }))
+// dots = how many of them fit along the icon. More of them: a smaller slash, with room around it for a mask.
+function cells(size, dots) {
+  const cell = size / dots,
+    gap = cell * 0.05,
+    left = (dots - SLASH[0] - WIDE) / 2,
+    top = (dots - SLASH.length) / 2
+  return SLASH.flatMap((from, row) =>
+    Array.from({ length: WIDE }, (_, i) => ({
+      x: (left + from + i) * cell + gap,
+      y: (top + row) * cell + gap,
+      w: cell - 2 * gap,
+    })),
+  )
 }
 
-function svg(size, pad) {
-  const rects = cells(size, pad)
+const hex = c => '#' + c.map(n => n.toString(16).padStart(2, '0')).join('')
+function svg(size, dots) {
+  const rects = cells(size, dots)
     .map(
       b =>
-        `<rect x="${b.x.toFixed(2)}" y="${b.y.toFixed(2)}" width="${b.w.toFixed(2)}" height="${b.w.toFixed(2)}"/>`,
+        `<rect x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" width="${b.w.toFixed(1)}" height="${b.w.toFixed(1)}"/>`,
     )
     .join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#d71921"/><g fill="#fff">${rects}</g></svg>\n`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="${hex(BLACK)}"/><g fill="${hex(RED)}">${rects}</g></svg>\n`
 }
 
 // Rasterise the same shapes, with 4x4 supersampling for smooth edges.
-function png(size, pad) {
-  const blocks = cells(size, pad)
+function png(size, dots) {
+  const blocks = cells(size, dots)
   const raw = Buffer.alloc(size * (size * 3 + 1))
   const S = 4
   for (let y = 0; y < size; y++) {
@@ -61,7 +55,7 @@ function png(size, pad) {
         }
       const t = hit / (S * S)
       const o = y * (size * 3 + 1) + 1 + x * 3
-      for (let i = 0; i < 3; i++) raw[o + i] = Math.round(RED[i] + (WHITE[i] - RED[i]) * t)
+      for (let i = 0; i < 3; i++) raw[o + i] = Math.round(BLACK[i] + (RED[i] - BLACK[i]) * t)
     }
   }
   const ihdr = Buffer.alloc(13)
@@ -99,11 +93,11 @@ function chunk(type, data) {
 const dir = new URL('../public/icons/', import.meta.url)
 mkdirSync(dir, { recursive: true })
 const out = [
-  ['icon-192.png', 192, 0.1],
-  ['icon-512.png', 512, 0.1],
-  ['icon-maskable-512.png', 512, 0.2],
-  ['apple-touch-icon.png', 180, 0.12],
+  ['icon-192.png', 192, 13],
+  ['icon-512.png', 512, 13],
+  ['icon-maskable-512.png', 512, 16],
+  ['apple-touch-icon.png', 180, 14],
 ]
-for (const [name, size, pad] of out) writeFileSync(new URL(name, dir), png(size, pad))
-writeFileSync(new URL('icon.svg', dir), svg(512, 0.1))
+for (const [name, size, dots] of out) writeFileSync(new URL(name, dir), png(size, dots))
+writeFileSync(new URL('icon.svg', dir), svg(512, 12.5))
 console.log('icons written to public/icons/')

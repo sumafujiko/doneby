@@ -405,9 +405,21 @@
       grid-template-columns: minmax(0, 1fr) 360px;
       gap: 32px;
     }
+    /* the day beside the calendar grows down to its end, and never past the window */
     .invSide {
       position: sticky;
       top: calc(var(--toph, 60px) + 16px);
+      grid-template-rows: minmax(0, 1fr) auto;
+      height: min(100%, 100dvh - var(--toph, 60px) - 32px);
+      min-height: min-content;
+    }
+    .invSide .invPreview {
+      grid-template-rows: auto auto minmax(0, 1fr);
+      align-self: stretch;
+    }
+    .invSide .invMiniTree {
+      grid-auto-rows: minmax(26px, 52px);
+      align-content: stretch;
     }
     .invSum {
       margin-bottom: 16px;
@@ -583,6 +595,19 @@
     grid-row: 1;
     grid-column: 3;
     justify-self: start;
+  }
+  .invTrRow time {
+    grid-row: 1;
+    grid-column: 3;
+    justify-self: start;
+    font:
+      400 12px/1 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .invTrRow.R time {
+    grid-column: 1;
+    justify-self: end;
   }
   .invLeaf.dn {
     border-color: var(--ink);

@@ -1,6 +1,7 @@
 // The library: everything reusable in one place. Made by me, built in, and the optional trackers. Opened from Settings
 // and from the shelf for planning another day. Make something by hand or with an AI, share it as a few plain lines, or
 // paste what somebody shared (core/share.ts). The full editor of an activity is modules/modules.ts.
+import { show } from '../../fx/fold'
 import type { Module } from '../../core/format'
 import { groupActivities } from '../../core/library'
 import { allModules, builtinModules, userModule, userModules } from '../../core/modules'
@@ -29,7 +30,8 @@ import { copyText, readClip } from '../io/io'
 import { openModule } from '../modules/modules'
 import { openPlans } from '../plans/plans'
 import { tx } from '../settings/lang'
-import { box, closeSheet, openSheet } from '../sheets/sheet'
+import { box, closeSheet, openSide } from '../sheets/sheet'
+import { slideIn } from '../../fx/slide'
 import { showNote } from '../spine/rowfx'
 import { openTracker } from '../trackers/trackerSheet'
 
@@ -38,6 +40,15 @@ let tab: Tab = 'mine',
   /** where "Back" goes: the sheet this was opened from */
   from: (() => void) | undefined
 
+/** Another page in the panel: it comes from the right, and going back from the left. */
+function page(dir: 1 | -1 = 1) {
+  if (!openSide()) return
+  box.scrollTop = 0
+  for (const e of box.children) if (!e.matches('h4')) slideIn(e as HTMLElement, dir)
+}
+
+const SHARE =
+  '<svg viewBox="0 0 12 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="1" width="2" height="7"/><rect x="4" y="2" width="4" height="1"/><rect x="3" y="3" width="6" height="1"/><rect x="1" y="6" width="1" height="5"/><rect x="10" y="6" width="1" height="5"/><rect x="1" y="10" width="10" height="1"/></svg>'
 const row = (o: { attr: string; icon?: string; name: string; small: string; share?: string; end?: string }) =>
   '<li><button type="button" class="lbRow" ' +
   o.attr +
@@ -45,9 +56,9 @@ const row = (o: { attr: string; icon?: string; name: string; small: string; shar
   esc(o.icon || '·') +
   '</span><span class="mn"><b>' +
   esc(o.name) +
-  '</b><small>' +
-  esc(o.small) +
-  '</small></span></button>' +
+  '</b>' +
+  (o.small ? '<small>' + esc(o.small) + '</small>' : '') +
+  '</span></button>' +
   (o.end || '') +
   (o.share
     ? '<button type="button" class="lbShare" ' +
@@ -55,7 +66,7 @@ const row = (o: { attr: string; icon?: string; name: string; small: string; shar
       ' aria-label="' +
       esc(tx('Share {name}', { name: o.name })) +
       '">' +
-      esc(tx('Share')) +
+      SHARE +
       '</button>'
     : '') +
   '</li>'
@@ -68,7 +79,7 @@ const activityRow = (m: Module) =>
     attr: 'data-act="' + esc(m.id) + '"',
     icon: m.icon,
     name: m.name,
-    small: m.kind === 'open' ? tx('open') : (m.reps ? m.reps + ' × ' : '') + tx('{n} min', { n: m.minutes }),
+    small: m.kind === 'open' ? '' : (m.reps ? m.reps + ' × ' : '') + tx('{n} min', { n: m.minutes }),
     share: 'data-share="activity:' + esc(m.id) + '"',
   })
 export const howOften = (t: Tracker) =>
@@ -173,6 +184,7 @@ function body(): string {
           ? [
               row({
                 attr: 'id="lbPlans"',
+                icon: '🗂️',
                 name: tx('My templates'),
                 small: plans.map(p => p.name).join(', '),
               }),
@@ -191,7 +203,7 @@ export function openLibrary(at?: Tab, back?: () => void) {
   if (at) tab = at
   from = back
   draw()
-  openSheet()
+  page()
   box.scrollTop = 0
 }
 function draw() {
@@ -207,9 +219,9 @@ function draw() {
     '</button>'
   box.classList.remove('obBox', 'iWide')
   box.innerHTML =
-    '<div class="lib"><h4>' +
+    '<h4>' +
     esc(tx('Library')) +
-    '</h4><div class="addtabs lbTabs" role="tablist" aria-label="' +
+    '</h4><div class="lib"><div class="addtabs lbTabs" role="tablist" aria-label="' +
     esc(tx('Library')) +
     '">' +
     t('mine', 'Made by me') +
@@ -217,25 +229,26 @@ function draw() {
     t('track', 'Trackers') +
     '</div><div class="lbBody" id="lbBody" role="tabpanel">' +
     body() +
-    '</div><div class="opts lbNew"><button type="button" class="p" id="lbAi">' +
-    esc(tx('Make one with AI')) +
-    '<small>' +
-    esc(tx('describe it in your own words')) +
-    '</small></button><div class="lbHand"><button type="button" id="lbA">+ ' +
+    '</div><div class="lbNew"><div class="lbHand"><button type="button" id="lbA">+ ' +
     esc(tx('Activity')) +
     '</button><button type="button" id="lbB">+ ' +
     esc(tx('Bundle')) +
     '</button><button type="button" id="lbT">+ ' +
     esc(tx('Tracker')) +
-    '</button></div><button type="button" id="lbPaste">' +
+    '</button></div><div class="opts"><button type="button" class="p" id="lbAi">' +
+    esc(tx('Make one with AI')) +
+    '</button><button type="button" id="lbPaste">' +
     esc(tx('Paste something shared')) +
-    '</button><button type="button" id="cx">' +
-    esc(tx(from ? 'Back' : 'Close')) +
-    '</button></div></div>'
+    '</button>' +
+    (from ? '<button type="button" id="cx">' + esc(tx('Back')) + '</button>' : '') +
+    '</div></div></div>'
   const tabs = [...box.querySelectorAll<HTMLElement>('.lbTabs [role="tab"]')],
     go = (next: HTMLElement) => {
+      const order: Tab[] = ['mine', 'built', 'track'],
+        was = order.indexOf(tab)
       tab = next.dataset.tab as Tab
       draw()
+      slideIn($('lbBody'), Math.sign(order.indexOf(tab) - was) as -1 | 0 | 1)
       box.querySelector<HTMLElement>('.lbTabs [aria-selected="true"]')?.focus({ preventScroll: true })
     }
   tabs.forEach((b, i) => {
@@ -246,10 +259,7 @@ function draw() {
       go(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length])
     }
   })
-  const again = () => {
-    draw()
-    openSheet()
-  }
+  const again = back
   box.querySelectorAll<HTMLElement>('[data-act]').forEach(b => {
     b.onclick = () => openModule(b.dataset.act!, { onBack: again, onSaved: again })
   })
@@ -305,11 +315,11 @@ function draw() {
   $('lbB').onclick = () => openBundle()
   $('lbT').onclick = () => openTracker(undefined, again)
   $('lbPaste').onclick = () => void openPaste()
-  $('cx').onclick = () => (from ? from() : closeSheet())
+  if (from) $('cx').onclick = from
 }
 const back = () => {
   draw()
-  openSheet()
+  page(-1)
 }
 
 // ---- sharing ----
@@ -335,7 +345,7 @@ export function openShare(text: string, done: () => void) {
     '</button><button type="button" id="cx">' +
     esc(tx('Back')) +
     '</button></div>'
-  openSheet()
+  page()
   $('shC').onclick = async () => {
     if (await copyText(text)) $('shC').innerHTML = esc(tx('Copied')) + ' ' + PX_CHECK
     else {
@@ -370,7 +380,7 @@ function openMake() {
     '</button><button type="button" id="cx">' +
     esc(tx('Back')) +
     '</button></div>'
-  openSheet()
+  page()
   $('mkT').focus()
   $('mkC').onclick = async () => {
     const ok = await copyText(makePrompt($('mkT').value))
@@ -445,7 +455,7 @@ export async function openPaste(text?: string) {
     '</button><button type="button" id="cx">' +
     esc(tx('Back')) +
     '</button></div>'
-  openSheet()
+  page()
   let things: Shared[] = []
   const ta = $('paT') as unknown as HTMLTextAreaElement,
     show = () => {
@@ -551,7 +561,7 @@ function openBundle(g?: TreeGroup) {
     '<button type="button" id="cx">' +
     esc(tx('Back')) +
     '</button></div></form>'
-  openSheet()
+  page()
   if (!g) $('buA').focus()
   ;($('buF') as unknown as HTMLFormElement).onsubmit = e => {
     e.preventDefault()
@@ -570,7 +580,7 @@ function openBundle(g?: TreeGroup) {
         ].join('\n'),
       ).things[0]
     if (made?.kind !== 'bundle') {
-      $('buE').hidden = false
+      show($('buE'), true)
       $('buE').textContent = tx('Say what is inside it, such as a podcast or a coffee.')
       return $('buI').focus()
     }

@@ -96,7 +96,7 @@
       display: none;
     }
     /* what can be pulled down has a handle */
-    .box:not(.obBox) {
+    .sheet:not(.side) .box:not(.obBox) {
       background-image: linear-gradient(var(--line), var(--line));
       background-position: 50% 7px;
       background-size: 36px 4px;

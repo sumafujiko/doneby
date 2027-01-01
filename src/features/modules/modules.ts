@@ -1,6 +1,7 @@
 // The module editor: every activity you can add (core, yours, built-in), and one activity's details.
 // New blocks start with "What is it?" icons (custom last), sensible defaults, live preview, and extras under "More".
 // Modules can be edited, duplicated, and deleted/reset with two-tap confirmation.
+import { show } from '../../fx/fold'
 import { effortFor, setEffort, type Effort } from '../../core/effort'
 import { FORMAT, checkFile } from '../../core/format'
 import type { CardTpl } from '../../core/types'
@@ -677,9 +678,9 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     m.type = tp
     const metaT = TYPE_META[tp]
     $('mdTypeHint').textContent = tx(metaT.hint)
-    $('mdSetsRow').hidden = tp !== 'sets'
-    $('mdCntRow').hidden = tp !== 'counter'
-    $('mdEfRow').hidden = tp === 'counter'
+    show($('mdSetsRow'), tp === 'sets')
+    show($('mdCntRow'), tp === 'counter')
+    show($('mdEfRow'), tp !== 'counter')
     q('p', $('mdSt')).textContent = tx(tp === 'sets' ? 'each round' : 'length')
     if (tp === 'sets') {
       if (!m.reps || m.reps < 1) m.reps = metaT.defReps || 3
@@ -687,7 +688,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
       delete m.unit
       if (m.size === 'small') {
         m.size = 'medium'
-        $('mdSmallWarn').hidden = false
+        show($('mdSmallWarn'), true)
       }
       box
         .querySelectorAll<HTMLElement>('#mdR button')
@@ -698,12 +699,12 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
       if (!m.unit) m.unit = metaT.defUnit || 'cards'
       ;($('mdGoal') as HTMLInputElement).value = String(m.goal)
       ;($('mdUnit') as HTMLInputElement).value = m.unit
-      $('mdSmallWarn').hidden = true
+      show($('mdSmallWarn'), false)
     } else {
       delete m.reps
       delete m.goal
       delete m.unit
-      $('mdSmallWarn').hidden = true
+      show($('mdSmallWarn'), false)
     }
     if (applyDefaults) {
       m.minutes = metaT.defMin
@@ -795,11 +796,11 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
   chips('mdS', v => {
     const next = v as SizeName
     if (next === 'small' && m.type === 'sets') {
-      $('mdSmallWarn').hidden = false
+      show($('mdSmallWarn'), true)
       syncSizeChips()
       return
     }
-    $('mdSmallWarn').hidden = true
+    show($('mdSmallWarn'), false)
     m.size = next
     paintLive()
   })

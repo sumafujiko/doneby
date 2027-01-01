@@ -202,13 +202,10 @@ const afterPaint = (fn: () => void) => requestAnimationFrame(() => setTimeout(fn
 
 function swap(to: Screen) {
   calmDots(500)
-  const prevIdx = at()
   leave()
   closePopover(false)
   dismissSheet()
   S.screen = to
-  const nextIdx = at()
-  const dir: -1 | 0 | 1 = nextIdx > prevIdx ? 1 : nextIdx < prevIdx ? -1 : 0
   if (to === 'play') {
     if (S.drafting) exitDraft()
     if (!isViewingToday()) goToToday()
@@ -218,17 +215,6 @@ function swap(to: Screen) {
   else render()
   comeBack()
   if (soon) afterPaint(() => S.screen === to && fill())
-  const target =
-    to === 'inventory'
-      ? document.getElementById('inventory')
-      : to === 'stats'
-        ? document.getElementById('stats')
-        : to === 'settings'
-          ? document.getElementById('settingsScreen')
-          : to === 'play'
-            ? $('now')
-            : planEl()
-  slideIn(target, dir)
   syncBack()
 }
 
@@ -243,10 +229,14 @@ export function setScreen(to: Screen, from = 0) {
   }
   // a plan without a date can't be played: pick what to play, unless today has its own
   if (to === 'play' && S.drafting && !todayHasPlan() && hasPlan()) return openPlayPick()
-  // wherever a finger had pulled the page to: the next screen is there at once, complete (spine/still.ts fades it in)
+  // wherever a finger had pulled the page to: the next screen is there at once, complete
   slab().forEach(e => (e.style.transform = ''))
   ghost(null)
+  const dir = SCREENS.indexOf(to) > at() ? 1 : -1
   swap(to)
+  // the whole page comes from the side of its tab, as one piece (after a swipe it follows the finger: slidePage)
+  const far = Math.min(160, Math.round(innerWidth * 0.25))
+  for (const e of [$('subBar'), ...slab()]) slideIn(e, dir, far, SPEED.move)
 }
 /** The screen to the left (-1) or right (1). */
 export function stepScreen(dir: -1 | 1) {

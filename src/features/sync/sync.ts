@@ -52,7 +52,7 @@ import {
   type SyncUser,
 } from './firebase'
 import { deleteCloud, isGone } from './account'
-import { GONE_KEY, makeRoomFor } from './aside'
+import { GONE_KEY, bringBack, makeRoomFor, putAside } from './aside'
 import { BACKUP_ID, deleteKept, readKept, writeKept } from './kept'
 
 const ENABLED_KEY = 'dp-sync-enabled'
@@ -89,6 +89,7 @@ let lastAttemptAt = 0
 let unwatchAuth: (() => void) | null = null
 /** how often in a row a sync broke off: the next try waits longer each time */
 let failures = 0
+let broughtBack = false
 /** whose data this page has in memory */
 let held = ''
 /** Another tab let somebody else in: what this page has in memory is not theirs, so it starts afresh. */
@@ -286,6 +287,7 @@ function refreshAppFromStorage(fromOtherTab = false) {
     delete S.set.tips
     saveSet()
     document.getElementById('landing')?.remove()
+    document.body.classList.remove('landing')
     document.getElementById('guide')?.remove()
     if (todayIsEmpty()) S.screen = 'play'
   }
@@ -410,6 +412,16 @@ export async function syncNow(
       const meta = readSyncMeta(browserBackend)
       held = ownerHere(browserBackend)
       failures = 0
+      // what was put aside at the last sign-out, when something else was done here in between
+      if (!broughtBack && !dirty) {
+        broughtBack = true
+        if (await bringBack(uid, () => !dirty && ui.user?.uid === uid)) {
+          paused = true
+          location.reload()
+          return false
+        }
+        if (dirty) broughtBack = false
+      }
       ui.lastSyncAt = meta.lastSyncAt || Date.now()
       if (!ui.user) return true
       ui.phase = 'synced'
@@ -576,6 +588,44 @@ async function leaveGone() {
   emit()
 }
 
+/** Before signing out: everything goes to the account. False when it didn't get there; it gives up after a while. */
+export async function syncLast(): Promise<boolean> {
+  clearTimeout(debounceTimer)
+  const all = async () => {
+    for (let i = 0; i < 4; i++) {
+      await inFlight
+      if (!(await syncNow(true))) return false
+      // something was changed while it ran
+      if (!dirty && !inFlight) return true
+    }
+    return false
+  }
+  return Promise.race([all(), new Promise<boolean>(ok => setTimeout(ok, 25e3, false))])
+}
+
+/** Signs out and puts everything of this person aside (aside.ts); the page loads again, empty. False: it could not. */
+export async function leaveDevice(): Promise<boolean> {
+  const uid = ui.user?.uid
+  if (!uid) return false
+  clearTimeout(debounceTimer)
+  paused = true
+  const test = testCloudConfig()
+  try {
+    await putAside(uid, test ? async () => {} : signOutFirebase)
+  } catch {
+    paused = false
+    return false
+  }
+  withoutStorageNotify(() => browserBackend.remove(ENABLED_KEY))
+  if (test) location.href = location.pathname
+  else location.reload()
+  return true
+}
+
+/** Is there something of the person's own here that a sign-in would take along? */
+export const hasOwnData = () => !ownerHere(browserBackend) && (hasPastHistory() || !todayIsEmpty())
+
+/** Signed out, with the data left where it is: for an account that is gone or can't come in. */
 export async function signOutSync(): Promise<void> {
   try {
     await signOutFirebase()
@@ -656,10 +706,7 @@ export function initSync(): void {
   ui.hasPreBackup = !!meta.backedUpAt
   const tc = testCloudConfig()
   if (tc) {
-    ui.user = { uid: tc.uid, label: 'Test User' }
-    withoutStorageNotify(() => writeKey(ENABLED_KEY, '1'))
-    emit()
-    void syncNow(true)
+    void enter({ uid: tc.uid, label: 'Test User' }).then(ok => ok && syncNow(true))
     return
   }
   if (readKey(ENABLED_KEY) === '1') {
@@ -814,16 +861,17 @@ export function syncSectionHTML(): string {
   )
 }
 
-export function bindSyncSection(pop: HTMLElement): () => void {
+/** `openIn` and `openOut`: the sheets of signDialog.ts, which needs this file itself. */
+export function bindSyncSection(pop: HTMLElement, openIn: () => void, openOut: () => void): () => void {
   const wire = () => {
     const box = pop.querySelector<HTMLElement>('#syncBox')
     if (!box) return
     const inBtn = box.querySelector<HTMLButtonElement>('#syIn')
-    if (inBtn) inBtn.onclick = () => void signInSync()
+    if (inBtn) inBtn.onclick = openIn
     const nowBtn = box.querySelector<HTMLButtonElement>('#syNow')
     if (nowBtn) nowBtn.onclick = () => void syncNow(true)
     const outBtn = box.querySelector<HTMLButtonElement>('#syOut')
-    if (outBtn) outBtn.onclick = () => void signOutSync()
+    if (outBtn) outBtn.onclick = openOut
     const jcBtn = box.querySelector<HTMLButtonElement>('#syJoinClear')
     if (jcBtn) jcBtn.onclick = () => void syncNow(true, 'clear')
     const jkBtn = box.querySelector<HTMLButtonElement>('#syJoinKeep')

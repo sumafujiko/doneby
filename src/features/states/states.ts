@@ -1,5 +1,6 @@
 // States on the page: a line of small marks above the plan (List and tree), a mark and a calm band on the tree, and the
 // sheet that writes one down. A state is no task: nothing here ticks, times or moves the plan (core/states.ts).
+import { show } from '../../fx/fold'
 import { onErased, onEvent, eventsReady } from '../../core/events'
 import { D, dayWord, finish, hasPlan, isViewingPast, project, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
@@ -270,7 +271,7 @@ export function openState(was?: DayState, name = was?.name || '') {
   box.querySelectorAll<HTMLElement>('#stW button').forEach(b => {
     b.onclick = () => {
       press('#stW button', x => x === b)
-      q('#stT', box).hidden = isWhole()
+      show(q('#stT', box), !isWhole())
     }
   })
   /** A clock time on this day; an hour of the night belongs to the end of it. */

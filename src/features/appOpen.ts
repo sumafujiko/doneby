@@ -1,4 +1,5 @@
 // The "Open" button of a task: one tap to its app or page. What it opens and how is worked out in core/appLinks.ts.
+import { show } from '../fx/fold'
 import { launch, openFor, platformOf, toLink, type Launch } from '../core/appLinks'
 import { KIT } from '../core/content'
 import { moduleIdOf, userModule } from '../core/modules'
@@ -132,14 +133,14 @@ export function bindLink(root: HTMLElement, it: Item, changed: () => void) {
     bindOpen(at)
     const anki = targetOf(it)?.app === 'anki' && platform === 'android'
     why.textContent = anki ? tx('AnkiDroid opens on its list of cards. Your decks are in its menu ☰.') : ''
-    why.hidden = !anki
+    show(why, anki)
   }
   inp.onchange = () => {
     const v = inp.value.trim(),
       u = toLink(v)
     if (v && !u) {
       why.textContent = tx('That is not a web address. It looks like https://example.com')
-      why.hidden = false
+      show(why, true)
       return
     }
     const tag = tagOf(S.set.tags, it)

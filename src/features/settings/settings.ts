@@ -54,6 +54,7 @@ import {
 import { infoIcon } from '../infoTip'
 import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'
+import { openSignIn, openSignOut } from '../sync/signDialog'
 import { bindSyncSection, onSyncChange, syncInfo, syncSectionHTML, warmSignIn } from '../sync/sync'
 import { backRow, bindBackRow, isBlack } from '../themes/backdrop'
 import { rarityLegend } from '../themes/rarity'
@@ -462,7 +463,7 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
   if (sec === 'account') {
     if (!syncInfo().user) warmSignIn()
     requestAnimationFrame(() => paintLooks(root))
-    bindSyncSection(root)
+    bindSyncSection(root, openSignIn, openSignOut)
     mountFriends(root)
     const col = byId(root, 'mCol')
     if (col) col.onclick = () => openCollection(col, 'profile')

@@ -1,4 +1,5 @@
 // The bottom sheet and the sheets for editing a card, the break before it, and skipping.
+import { slideIn } from '../../fx/slide'
 import { bindLink, linkHTML } from '../appOpen'
 import { bindCounted, countedHTML } from '../counters/counters'
 import { dropNote } from '../../fx/place'
@@ -109,7 +110,7 @@ function shut(now: boolean) {
     going = null
     back?.cancel()
     sheet.hidden = true
-    sheet.classList.remove('out')
+    sheet.classList.remove('out', 'side')
     // a pasted plan's tree: nothing may take its leaves for the real ones
     box.querySelector('.ptree')?.remove()
     box.classList.remove('iWide')
@@ -123,7 +124,14 @@ function shut(now: boolean) {
   if (now || S.RM) return fin()
   going = fin
   sheet.classList.add('out')
-  t = window.setTimeout(fin, SPEED.quick)
+  t = window.setTimeout(fin, sheet.classList.contains('side') ? SPEED.move : SPEED.quick)
+}
+/** The sheet as a panel from the right, like Collection: for what is a place of its own. It stays one until it closes. */
+export function openSide() {
+  const was = !sheet.hidden && !going && sheet.classList.contains('side')
+  openSheet()
+  sheet.classList.add('side')
+  return was
 }
 export function openSheet() {
   // the one before is still on its way out: this one is the sheet now
@@ -236,12 +244,15 @@ export function bindPressGroup(
 export function bindSheetTabs<T extends string>(onPick: (tab: T) => void, root: ParentNode = box) {
   const tabs = [...root.querySelectorAll<HTMLElement>('.addtabs [role="tab"]')]
   const pick = (next: T, focusTab = false) => {
+    const was = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true')
     onPick(next)
     tabs.forEach(t => {
       const on = t.dataset.tab === next
       t.setAttribute('aria-selected', String(on))
       t.tabIndex = on ? 0 : -1
-      q('#' + t.getAttribute('aria-controls')!, root).hidden = !on
+      const page = q('#' + t.getAttribute('aria-controls')!, root)
+      page.hidden = !on
+      if (on) slideIn(page, Math.sign(tabs.indexOf(t) - was) as -1 | 0 | 1)
       if (on && focusTab) t.focus()
     })
   }

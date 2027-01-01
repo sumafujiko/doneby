@@ -69,6 +69,26 @@
   .syncOutLink:focus-visible {
     color: var(--acc-ink);
   }
+  /* signing in and out (signDialog.ts) */
+  .sgBox {
+    text-align: left;
+    min-height: 52px;
+  }
+  .sgBox p {
+    margin: 0 0 8px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .sgBad {
+    font-weight: 700;
+  }
+  .sgBox .workingLine {
+    padding: 10px 0 12px;
+    justify-items: stretch;
+  }
+  .sgBox .workingLine > i {
+    width: auto;
+  }
   .syncDot {
     width: 8px;
     height: 8px;

@@ -1,5 +1,6 @@
 // Free time, tapped: say what it was (gaming, a film …), which goes into the stats with its real time, or change when
 // and how long it is. It is not a task: nothing here starts a timer or gives points for finishing it.
+import { show } from '../../fx/fold'
 import { CATS, FREE_TIME_CATS } from '../../core/content'
 import { addEvent } from '../../core/events'
 import { freeLeft, isFreeTime, suggestLog } from '../../core/freetime'
@@ -181,7 +182,7 @@ export function openFree(it: Item) {
   took.bind($('frM'))
   const name = $('frN') as unknown as HTMLInputElement
   let pick: CardTpl | null = null
-  const ready = () => ($('frMore').hidden = !pick && !name.value.trim())
+  const ready = () => show($('frMore'), !!pick || !!name.value.trim())
   bindPressGroup('#frI button', b => {
     pick = list[+b.dataset.i!]
     name.value = ''

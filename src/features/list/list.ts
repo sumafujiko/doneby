@@ -1,5 +1,6 @@
 // The List screen: the plan as large rows. Each row has one main action (tick it off); a tap on the rest opens
 // everything else in a bottom sheet (editor.ts), and holding a row moves it.
+import { show } from '../../fx/fold'
 import { feel } from '../../fx/feel'
 import { freshness } from '../../core/fresh'
 import { wokeGuess } from '../../core/honest'
@@ -781,8 +782,9 @@ function paintLabelBtn(lbl: (typeof LABELS)[number]) {
     panel.className = 'plOpt'
     panel.hidden = true
     b.onclick = () => {
-      panel.hidden = !panel.hidden
-      b!.setAttribute('aria-expanded', String(!panel.hidden))
+      const on = b!.getAttribute('aria-expanded') !== 'true'
+      show(panel, on)
+      b!.setAttribute('aria-expanded', String(on))
     }
     const head = q('.plh', $('plist'))
     head.append(b)

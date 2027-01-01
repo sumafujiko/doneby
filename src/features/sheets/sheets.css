@@ -772,6 +772,76 @@
       0 20px 40px -18px rgba(0, 0, 0, 0.55);
     outline: none;
   }
+  /* long words without spaces: they stay on one line in a narrow tab */
+  html:lang(ja) .tpop-side .addtabs [role='tab'] {
+    padding-inline: 2px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  /* the sheet as the same panel (openSide in sheet.ts) */
+  .sheet.side.side {
+    align-items: stretch;
+    justify-content: flex-end;
+    padding: 0 0 var(--kb, 0px);
+    animation-duration: var(--move);
+    > .box {
+      width: min(560px, 100vw - 28px);
+      max-width: none;
+      max-height: none;
+      padding: calc(22px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
+      border: 0;
+      border-left: 2px solid var(--acc);
+      box-shadow: -16px 0 40px -12px rgb(0 0 0 / 0.5);
+      text-align: left;
+      overscroll-behavior: contain;
+      animation: sideIn var(--long) var(--settle) both;
+    }
+    &.out > .box {
+      animation: sideOut var(--move) ease-in both;
+    }
+    .shTitle {
+      margin: -22px -20px 16px;
+      padding: 20px 64px 19px 20px;
+    }
+    .shX {
+      top: 8px;
+    }
+  }
+  @keyframes sideIn {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes sideOut {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  /* a panel along the right edge (Collection, Library): a strip of the page stays in sight to tap on */
+  .tpop.tpop-side.tpop-side {
+    inset: 0 0 0 auto;
+    width: min(var(--side-w, 560px), 100vw - 28px);
+    max-width: none;
+    max-height: none;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+    border: 0;
+    border-left: 2px solid var(--acc);
+    box-shadow: -16px 0 40px -12px rgb(0 0 0 / 0.5);
+  }
+  .tpop.tpop-side.tpop-side .tpop-grab {
+    display: none;
+  }
+  .tpop-side .tpop-head {
+    min-height: 60px;
+    padding-inline: 16px 12px;
+  }
+  .tpop-side .tpop-x {
+    width: 44px;
+    height: 44px;
+  }
+  .tpop-side .tpop-body {
+    padding: 16px 16px 24px;
+  }
   .tpop-tail {
     position: absolute;
     inset: 0;

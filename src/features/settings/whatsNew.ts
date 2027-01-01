@@ -1,11 +1,11 @@
-// Settings -> What's new: loads changes/*.md at build time, shows at most 3 highlight lines per card, tracks unread dot.
+// Settings -> What's new: loads changes/*.md at build time, one card per day with at most 3 highlight lines, tracks unread dot.
 import { esc } from '../../core/util'
 import { curLang, tx } from './lang'
 import {
   formatChangeLine,
+  mergeDays,
   parseChangelog,
   releaseLabel,
-  sortChangelogs,
   splitChangeLines,
   type ChangeEntry,
   type ChangeLangBody,
@@ -19,7 +19,7 @@ const RAW_FILES = import.meta.glob('../../../changes/*.md', {
   eager: true,
 }) as Record<string, string>
 
-const ENTRIES: ChangeEntry[] = sortChangelogs(
+const ENTRIES: ChangeEntry[] = mergeDays(
   Object.entries(RAW_FILES)
     .filter(([path]) => !/readme\.md$/i.test(path))
     .map(([path, raw]) => parseChangelog(raw, path))
@@ -103,16 +103,7 @@ export function syncSettingsUnreadDot(): void {
 }
 
 function pickBody(entry: ChangeEntry): ChangeLangBody {
-  const lang = curLang()
-  const b = entry.body[lang]
-  const en = entry.body.en
-  const hasAny = b.New.length + b.Better.length + b.Fixed.length > 0
-  if (!hasAny) return en
-  return {
-    New: b.New.length ? b.New : en.New,
-    Better: b.Better.length ? b.Better : en.Better,
-    Fixed: b.Fixed.length ? b.Fixed : en.Fixed,
-  }
+  return entry.body[curLang()]
 }
 
 function renderCard(entry: ChangeEntry, idx: number): string {

@@ -1,6 +1,7 @@
 // My data: a full-screen page to save a copy of everything or a part, to put tags in order, and to delete. Deleting is
 // always asked right where it was tapped, reaches the cloud and every other device (core/erase.ts, core/sync.ts), and
 // can be undone until the page is closed.
+import { unfold } from '../../fx/fold'
 import { coffeeCsv, historyCsv, statesCsv, trackersCsv } from '../../core/csv'
 import {
   activityRows,
@@ -770,7 +771,8 @@ function onClick(e: Event) {
     ui.edit = ''
     ui.confirmWord = ''
     ui.freshDone = ''
-    return drawTo(ui.ask === 'all' ? '#mdConfirmWord' : '.mdAsk')
+    drawTo(ui.ask === 'all' ? '#mdConfirmWord' : '.mdAsk')
+    return unfold(el!.querySelector<HTMLElement>('.mdAsk'))
   }
   if (d.edit) {
     ui.edit = ui.edit === d.edit ? '' : d.edit

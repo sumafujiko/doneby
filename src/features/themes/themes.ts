@@ -359,8 +359,8 @@ export function openCollection(anchor?: HTMLElement | null, tab: CollectionTab =
   const pop = togglePopover(resolveAnchor(anchor, 'collectionBtn'), {
     id: 'collection',
     label: tx('Collection'),
-    width: 760,
-    maxHeight: 820,
+    width: 720,
+    side: true,
     className: 'tpop-collection',
     html: collectionHTML(tab),
   })

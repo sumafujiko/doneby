@@ -182,6 +182,25 @@ export function unfold(el: HTMLElement | null) {
   )
   a.onfinish = a.oncancel = () => (el.style.overflow = '')
 }
+const turning = new WeakMap<HTMLElement, number>()
+/** `hidden` with movement: what comes unfolds, what goes folds away. The last call wins. */
+export function show(el: HTMLElement | null, on: boolean) {
+  if (!el) return
+  const turn = (turning.get(el) || 0) + 1,
+    there = !el.hidden
+  turning.set(el, turn)
+  for (const a of el.getAnimations?.() || []) a.cancel()
+  if (on) {
+    el.hidden = false
+    if (!there) unfold(el)
+  } else if (there)
+    void foldAway(el).then(() => {
+      if (turning.get(el) !== turn) return
+      el.hidden = true
+      el.style.overflow = ''
+      for (const a of el.getAnimations?.() || []) a.cancel()
+    })
+}
 export async function foldAway(el: HTMLElement | null) {
   if (!el || isReducedMotion() || typeof el.animate !== 'function') return
   el.style.overflow = 'hidden'
