@@ -34,6 +34,8 @@ Found and decided in `reports/ux-audit.md` and `reports/ux-round.md`:
 - Every text a person reads goes through `tx('English')`. A row in `src/core/texts.ts` (names of activities: `src/core/names.ts`) translates it; without one the app
   shows the English (see "For now" below). Names people typed, files and the AI prompt stay as they are.
 - A tap or swipe that can't work here says why in one line (`showNote` in `spine/rowfx.ts`), never silence.
+- Every touch answers within 100ms with one of the app's answers (`feel()` in `fx/feel.ts`, table in `docs/SPEC.md`). Never call `vibrate()` directly.
+- Praise is only said when it is true. A question to the person comes once, and never beside another one.
 - An interrupted drag (Esc, a call, the phone taking over) changes nothing.
 - Dropped *between* leaves moves, dropped *on* a leaf goes inside, and the label says which before I let go. People, places and coffees are details on a task, never part of its name; a person's name never leaves the user's own data.
 - What a label or a dragged leaf says is what happens. A sideways swipe always changes the page, wherever it starts; finishing a task is a tap (gesture table in `docs/SPEC.md`).
