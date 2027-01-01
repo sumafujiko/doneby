@@ -233,8 +233,15 @@ function bindGrid(grid: HTMLElement) {
     }
 }
 
+/** The second half of a double tap is no second shower. */
+const DOUBLE_MS = 450
+let last = { id: '', at: 0 }
 /** One tap: it flies to its place on the day. */
 function put(tpl: CardTpl, from: HTMLElement, id?: string) {
+  const at = performance.now(),
+    double = !!id && last.id === id && at - last.at < DOUBLE_MS
+  last = { id: id ?? '', at }
+  if (double) return
   const there = id && alreadyThere(D(), id)
   feel('step')
   if (there) return showRow(there.id, true)

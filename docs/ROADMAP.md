@@ -31,15 +31,42 @@ Tap a friend and see their level, trophies and theme as a record, in the style o
 - Is there anything to compare, side by side, or does that turn a calm app into a race?
 - What does a friend see of a person who hasn't opened the app for weeks?
 
-## Making a whole plan by hand
+## Edit as My day
 
-Round 0.7 made adding one task quick (type, Enter). Making a whole day without an AI is still one task after the other.
+My day (round 0.8) makes a whole plan with tiles. Edit is still the tree or timeline with an Add sheet. It could become the
+same screen, starting with its tiles.
 
-- Is it one text field where each line becomes a task, or the tree with an open place under every leaf?
-- How much is guessed from the days before: a start from "a usual Tuesday", with things to take out instead of to put in?
-- Where are times set: while typing ("Lunch 12:30"), by dragging, or not at all until the day runs?
-- Does it replace the library part in Edit (*From my library*), or stand beside it?
-- What is the smallest plan that is worth making by hand? Three tasks may not need a screen of their own.
+- What happens to the tree? Does it stay as a third view, or only for looking?
+- Edit works on a draft with *Save*; My day changes the day at once. Which of the two stays, and what does somebody see who changed half a plan and left?
+- Where do the parts of the day, breaks and the history of changes go?
+- Is a day that is under way changed on the same screen, with the running task in it?
+
+## "Same as last time"
+
+One tap brings back the things of a similar day.
+
+- Which day counts as similar: the same weekday, the last work day, or the one with the most in common after two taps?
+- What is left out: things done only once, appointments with a fixed time, people and places, free time?
+- Do the times come along, or only the things in their order?
+- What happens to what is on the day already?
+
+## Exact activities
+
+Breakfast as making it and eating it, each with its own time.
+
+- Are they steps with a length of their own, or tasks inside a task? Today what is inside takes no time of its own.
+- What does a tile put on the day for somebody who wants it exact, and who decides that: a setting, or the activity itself?
+- What is learned from the times: each part, or the whole?
+- How does one row show two parts without getting tall on a phone?
+
+## Pulling a row longer
+
+Pulling the lower edge of a row to change its length, above all in Hours and 24h.
+
+- The edge has to be big enough for a thumb without being in the way of scrolling and of holding a row to move it. Only on a row that was tapped?
+- Steps of 5 or 15 minutes, and do the rows after it move along while it is pulled?
+- What happens at a task with a fixed time, and at bedtime?
+- Is there anything to pull in Activity, where the height says nothing about the time?
 
 ## Trackers: more than the strip
 
