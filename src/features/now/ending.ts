@@ -99,11 +99,7 @@ function doChoice(a: Choice, at: number): void {
     if (isRestOver(S.rest!) && at < Date.now() - 60_000) S.rest!.warned = S.rest!.rang = true
     return render()
   }
-  dismissRest(true)
-  if (S.timer?.run && at < S.timer.run) {
-    S.timer.run = at
-    writeTimer()
-  }
+  dismissRest(true, at)
 }
 
 /** The buttons for this moment, the first one filled. */

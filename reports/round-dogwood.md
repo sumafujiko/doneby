@@ -5,7 +5,8 @@ Good morning. Version 0.5.0 is live, and all tests pass.
 ## What changed, in five lines
 
 1. **Done works after an AI change.** When you pasted a change while a task was running, *Done* said "Done" and gave XP, but
-   the task stayed open. This was the worst bug of the night. Fixed in Focus, the list and the tree.
+   the task stayed open. Fixed in Focus, the list and the tree. And about every second **Start next** lost the task's time:
+   20 minutes of work counted as 1. Fixed too.
 2. **Save in Edit is always there.** The *What next?* question used to lie on top of it.
 3. **Done by is one steady time**, with a "~" when it isn't certain. It no longer switches between two times.
 4. **Nothing is called "now" hours too early.** Focus says *Free until 18:00*. The dentist no longer gets breaks.
@@ -204,6 +205,27 @@ That one is fixed.
 | Set any other length for a task later today   | 6      | 5     |
 
 The other nine actions stay at one to three taps.
+
+## Second walk
+
+Random taps on three screen sizes (168 taps) gave no errors and nothing wider than the screen. Then the edges of what
+changed tonight.
+
+### A: broken or misleading
+
+- [x] A1. **Start next** and **Start early** sometimes wrote two starts into the history, a thousandth of a second apart. The
+      whole task then counted as 1 minute in the finished line, and the same log feeds Stats and the usual times. *The clock
+      is now set once. Test added. Times that were already lost this way stay as they are: the real end is in the history,
+      but repairing it means changing saved data, and that is yours to decide.*
+
+### B: annoying
+
+Nothing new.
+
+### Looked wrong, but isn't
+
+- *Done* didn't react after a quiet while: deep focus had come up, and it has its own *Done*.
+- No *Past bedtime* at 00:55: my test day had "woken up" at 23:10, so its bedtime was the next night.
 
 ## Before and after
 

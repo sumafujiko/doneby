@@ -8,6 +8,8 @@ import type { Day, Item } from '../src/core/types'
 const load = <T>(p: string) => import(p) as Promise<T>
 const P = await load<typeof import('../src/core/plan')>('../src/core/plan.ts')
 const F = await load<typeof import('../src/core/fresh')>('../src/core/fresh.ts')
+const R = await load<typeof import('../src/core/record')>('../src/core/record.ts')
+const E = await load<typeof import('../src/core/events')>('../src/core/events.ts')
 const { S } = await load<typeof import('../src/core/state')>('../src/core/state.ts')
 
 const D = P.LIVE_DATE,
@@ -48,6 +50,20 @@ test('an appointment is one countdown; what one concentrates on keeps its rounds
   ) as Item[]
   assert.equal(P.rounds(dentist).n, 1)
   assert.ok(P.rounds(report).n > 1)
+})
+
+test('the next task starts once in the log, and the one before stops before it', () => {
+  const [a, b] = show({ t: 'Tidy up', m: 5 }, { t: 'Dentist', m: 45 }),
+    from = Date.now() - 20 * MIN,
+    clock = (id: string, run: number) => ({ date: D, id: id + '#0', acc: 0, run, warned: false, rang: false })
+  R.recordTimer(clock(a.id, from), S.day!)
+  R.recordTimer(clock(b.id, Date.now() - 1), S.day!)
+  const [one] = E.sessionsFrom(E.eventsNow(D, D)).filter(s => s.itemId === a.id)
+  assert.equal(Math.round(one.minutes), 20)
+  assert.equal(one.trust, 'sure')
+  const go = readFileSync('src/features/now/ending.ts', 'utf8')
+  assert.match(go, /dismissRest\(true, at\)/)
+  assert.doesNotMatch(go, /S\.timer\.run = at/, 'never set back after it was written down')
 })
 
 test('a plan that was replaced is drawn again, so no button ticks a task that is gone', () => {

@@ -210,7 +210,15 @@ export function recordTimer(now: Timer | null, day: Day | undefined) {
     !(was.run && now.run && was.run !== now.run && !now.acc)
   if (was?.run && !(same && now!.run)) {
     const it = itemOf(was, day)
-    addEvent({ type: 'paused', date: was.date, itemId: was.id.split('#')[0], ...(it ? { name: it.t } : {}) })
+    // what goes on now began a moment ago: this one stopped just before it, or the log reads the pause as the new one's
+    const at = now?.run && Date.now() - now.run < 1000 ? Math.max(was.run, now.run - 1) : Date.now()
+    addEvent({
+      type: 'paused',
+      date: was.date,
+      itemId: was.id.split('#')[0],
+      ...(it ? { name: it.t } : {}),
+      at,
+    })
   }
   if (!now?.run || (same && was!.run)) return
   const it = itemOf(now, day)

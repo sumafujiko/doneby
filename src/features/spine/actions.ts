@@ -109,14 +109,15 @@ export function startRest(r: RestState | null) {
   syncAlertSchedule()
   syncTabTitle()
 }
-export function dismissRest(startNextTimer = false) {
+/** The break is over. The next one begins at `at`, in one go: a clock that is set twice is two starts in the log. */
+export function dismissRest(startNextTimer = false, at = Date.now()) {
   stopRest()
   const c = cur()
   if (startNextTimer && c) {
     unlockAudio()
     // after the break between two rounds the same task goes on
-    if (S.timer?.id === tid(c)) S.timer.run ||= Date.now()
-    else S.timer = clockFor(c)
+    if (S.timer?.id === tid(c)) S.timer.run ||= at
+    else S.timer = { ...clockFor(c), run: at }
     writeTimer()
   }
   syncAlertSchedule()
