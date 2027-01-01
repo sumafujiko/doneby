@@ -10,6 +10,7 @@ import {
   D,
   bedOf,
   cur,
+  freeUntil,
   elapsed,
   inRep,
   rounds,
@@ -69,7 +70,6 @@ import {
   openBehind,
   paintNext,
   runAdjust,
-  type AdjustAction,
 } from './adjust'
 import { deepOn } from './deepFocus'
 import { notifyOn, toggleNotify } from './notify'
@@ -159,9 +159,7 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     isTimed = !!c && tp !== 'counter' && !(tp === 'tick' && !countsUp(c)),
     own = !!(c && S.timer && S.timer.id === tid(c)),
     running = own && !!S.timer!.run,
-    next = started ? adjustable()[1] : undefined,
     optNow = !!(c && isOptional(c, d.blocks)),
-    optNext = !!(next && isOptional(next, d.blocks)),
     notOn = notifyOn()
 
   const head = c ? (c.ic ? esc(c.ic) + ' ' : '') + esc(info(c).t) : esc(tx('More actions'))
@@ -208,24 +206,6 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
         esc(tx('I’m behind')) +
         '</button></div></div>'
       : ''
-
-  const nextSec = next
-    ? '<div class="fmSec"><div class="lab">' +
-      esc(tx('next')) +
-      ' · ' +
-      (next.ic ? esc(next.ic) + ' ' : '') +
-      esc(title(next)) +
-      '</div><div class="fmGrid">' +
-      '<button type="button" data-na="more">' +
-      esc(tx('+{n} min', { n: isRep(next) ? 5 : 10 })) +
-      '</button><button type="button" data-na="later">' +
-      esc(tx('Later')) +
-      '</button><button type="button" data-na="skip">' +
-      esc(tx('Skip today')) +
-      '</button><button type="button" data-na="opt">' +
-      esc(optNext ? tx('Must-do') : tx('Optional')) +
-      '</button></div></div>'
-    : ''
 
   const onToday = isViewingToday(),
     tdLen = todo().length,
@@ -284,7 +264,6 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     esc(tx(deepOn() ? 'On' : 'Off')) +
     '</b></button></div></div>' +
     taskBtns +
-    nextSec +
     planBtns +
     '</div>'
 
@@ -352,11 +331,6 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
   if (aiBtn) aiBtn.onclick = () => openTalk('change')
   const eBtn = document.getElementById('fmEdit')
   if (eBtn) eBtn.onclick = runAfter(() => setMode('edit'))
-  if (next) {
-    box.querySelectorAll<HTMLButtonElement>('[data-na]').forEach(btn => {
-      btn.onclick = runAfter(() => runAdjust(btn.dataset.na as AdjustAction, next))
-    })
-  }
 }
 
 function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
@@ -525,7 +499,7 @@ function renderPlayCompleted(el: HTMLElement, d: Day) {
     line = [
       tx(sum.doneCount === 1 ? '{n} task' : '{n} tasks', { n: sum.doneCount }),
       sum.durationLabel,
-      side >= 5 ? tx('sidetracked {t}', { t: hmin(side) }) : '',
+      side >= 5 ? tx('{t} for other things', { t: hmin(side) }) : '',
       sum.droppedCount > 0 ? tx('{n} skipped', { n: sum.droppedCount }) : '',
     ]
   el.innerHTML =
@@ -567,7 +541,12 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     over = isRestOver(r),
     // nothing runs: the person chooses what comes next
     ask = !!r.waiting || over,
-    acts = choicesHTML(over ? 'over' : 'choose', c),
+    // the next thing has a fixed time hours away: the time until then is the person's own
+    free = r.waiting ? freeUntil(c) : undefined,
+    asks = free ? tx('Free until {t}', { t: hm(free) }) : tx('What next?'),
+    acts = free
+      ? '<button type="button" data-ch="go" data-free>' + esc(tx('Start early')) + '</button>'
+      : choicesHTML(over ? 'over' : 'choose', c),
     pct = restPct(r, rRem),
     rn = c.reps || rounds(c).n,
     rd = c.reps ? repsDoneOf(c) : roundsDone(c)
@@ -592,7 +571,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
         '"><span class="crn"></span>' +
         companionSlotHTML('rest') +
         '<span class="kind">' +
-        (r.waiting ? tx('What next?') : over ? tx('READY') : restTitle) +
+        (r.waiting ? asks : over ? tx('READY') : restTitle) +
         '</span><b class="mt">' +
         (r.kind === 'rep' || r.waiting ? '' : tx('next:') + ' ') +
         (c.ic ? esc(c.ic) + ' ' : '') +
@@ -627,7 +606,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
       '<div class="card nowc mini resting' +
       (over ? ' over' : '') +
       '"><span class="crn"></span><span class="kind">&gt; ' +
-      (r.waiting ? tx('What next?') : over ? tx('READY') : restTitle) +
+      (r.waiting ? asks : over ? tx('READY') : restTitle) +
       '</span><b class="mt">' +
       (r.kind === 'rep'
         ? tx(c.reps ? 'set {n}/{m}' : 'round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn })
@@ -671,7 +650,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     nextLbl +
     '</div><div class="setHero dot">' +
     (r.waiting
-      ? tx('What next?')
+      ? asks
       : over
         ? tx('READY')
         : r.kind === 'rep'

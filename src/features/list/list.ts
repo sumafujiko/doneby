@@ -22,6 +22,7 @@ import {
   cur,
   dayFree,
   finish,
+  freeUntil,
   gap,
   isLeisure,
   isOpenTask,
@@ -120,7 +121,7 @@ export function renderPlist() {
   paintLabelBtn(lbl)
   const row = (it: Item, ix: number, seq: readonly Item[] = vis, isNext = false, rest = false) => {
     const dn = it.status === 'done',
-      isNow = today && !rest && !!d.startedAt && c?.id === it.id,
+      isNow = today && !rest && !!d.startedAt && c?.id === it.id && !freeUntil(it),
       isFree = !dn && isFreeTime(it),
       name = title(it),
       at = dn ? it.doneAt : (it.at ?? p.map[it.id]),

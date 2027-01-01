@@ -250,6 +250,7 @@ const sent = () =>
   (aiLink(S.set.ai)
     ? aiTile(S.set.ai!, aiLink(S.set.ai)!, true) + small('tkOther', tx('Another AI'))
     : AIS.map(([name, url]) => aiTile(name, url)).join('')) +
+  small('tkPaste', tx('I have the answer already')) +
   small('tkBack', tx('Change what I wrote')) +
   small('cx', tx('Close')) +
   '</div>' +

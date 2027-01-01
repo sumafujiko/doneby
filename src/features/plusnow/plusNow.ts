@@ -28,11 +28,13 @@ export function renderPlusNow() {
     more = document.getElementById('focusMoreBox')
   if (!host || !more) return
   const today = isViewingToday(),
-    add = today
-      ? '<button type="button" class="pnBtn pnAdd" id="pnBtn" aria-haspopup="dialog">' +
-        esc(tx('+ Add')) +
-        '</button>'
-      : '',
+    // an empty day has "Add it myself" in its card
+    add =
+      today && D().items.length
+        ? '<button type="button" class="pnBtn pnAdd" id="pnBtn" aria-haspopup="dialog">' +
+          esc(tx('+ Add')) +
+          '</button>'
+        : '',
     dots = today ? focusMoreHTML() : ''
   if (add + dots === drawn && !!host.childElementCount === !!add) return
   drawn = add + dots

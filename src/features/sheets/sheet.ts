@@ -33,6 +33,8 @@ import { isUsual } from '../../core/usual'
 import { mountUsual } from '../usual'
 import { bindEffort, effortHTML, tookWords } from '../details/howLong'
 import { openExtras } from '../now/overrun'
+import { runAdjust, type AdjustAction } from '../now/adjust'
+import { isOptional } from '../../core/kind'
 import { openChange } from '../edit/change'
 import { showPlayDoneUndo, snapshotForUndo, tickStep } from '../now/undoDone'
 import { isPhone } from '../spine/dom'
@@ -88,6 +90,9 @@ function dressSheet() {
   x.setAttribute('aria-label', tx('Close'))
   x.onclick = closeSheet
   h.append(x)
+  // one way to close is enough
+  const cx = box.querySelector<HTMLElement>('#cx')
+  if (cx && cx.textContent!.trim() === tx('Close')) cx.hidden = true
 }
 new MutationObserver(dressSheet).observe(box, { childList: true })
 export const closeSheet = () => shut(false)
@@ -777,6 +782,8 @@ export function openLeaf(it: Item) {
     isR = isRep(it),
     canUndo = canReopen(it),
     at = done ? it.doneAt : project().map[it.id],
+    // while the day runs, the small changes go on at once, with Undo
+    quick = !done && !past && isPlay() && !it.parent && !!cur(),
     reps = isR ? it.reps + ' × ' : ''
   box.innerHTML =
     '<h4>' +
@@ -838,11 +845,25 @@ export function openLeaf(it: Item) {
         tx('Change this task') +
         '</button>'
       : '') +
+    (quick
+      ? '<div class="fmGrid lfQuick">' +
+        (
+          [
+            ['more', tx('+{n} min', { n: isR ? 5 : 10 })],
+            ['later', tx('Later')],
+            ['skip', tx('Skip today')],
+            ['opt', tx(isOptional(it, D().blocks) ? 'Must-do' : 'Optional')],
+          ] as const
+        )
+          .map(([a, l]) => '<button type="button" data-na="' + a + '">' + esc(l) + '</button>')
+          .join('') +
+        '</div>'
+      : '') +
     (done && !past && !isPlay() ? '<button id="lfR">' + tx('Remove') + '</button>' : '') +
     (isPlay() && canAddInside(it)
       ? '<button id="lfI">+ ' + tx('Someone, a place, a coffee…') + '</button>'
       : '') +
-    (!past && !it.parent && (done || at)
+    (!past && !it.parent && (done || tOf(it))
       ? '<button id="lfX">+ ' + tx('Did something else during it') + '</button>'
       : '') +
     '<button id="cx">' +
@@ -871,6 +892,12 @@ export function openLeaf(it: Item) {
     if (isR) repDone(it)
     else markDone(it)
     showPlayDoneUndo(it, snap)
+  })
+  box.querySelectorAll<HTMLElement>('[data-na]').forEach(b => {
+    b.onclick = () => {
+      closeSheet()
+      runAdjust(b.dataset.na as AdjustAction, it)
+    }
   })
   const inn = document.getElementById('lfI')
   if (inn) inn.onclick = () => openAddInside(it, () => openLeaf(it))

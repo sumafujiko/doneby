@@ -10,6 +10,7 @@ import { lenText } from '../timing'
 import {
   D,
   editing,
+  freeUntil,
   gap,
   inRep,
   info,
@@ -514,7 +515,7 @@ export function rowHTML(
           : tx('done')
     : pastDay
       ? tx('not done')
-      : isC
+      : isC && !freeUntil(it)
         ? t('nowRoot')
         : (it.around && !it.at ? '~' : '') + hm(it.at ?? p.map[it.id]) // a fixed time shows as it is; `warn` says when it can't be kept
   const tier = tierOf(it, findModule(moduleIdOf(it))?.rarity)

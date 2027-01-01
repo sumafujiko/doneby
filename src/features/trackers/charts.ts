@@ -335,7 +335,7 @@ export function trackerCharts(events: DayEvent[], days: Day[], k: Look): string 
       : '<section class="trCard trNone"><h3>' +
         esc(tx('Add a tracker')) +
         '</h3><p class="hint">' +
-        esc(tx('Log one and its chart stands here.')) +
+        esc(tx('Log one to see its chart here.')) +
         '</p>' +
         trackerTiles() +
         '</section>') +

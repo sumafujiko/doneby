@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**203 texts, 0 labels, 4 patch notes.**
+**208 texts, 0 labels, 4 patch notes.**
 
 ## built-in names
 
@@ -196,6 +196,11 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `weight, coffee, drinks and your own`
 
+## src/features/now/adjust.ts
+
+- `Past bedtime. What can go?`
+- `Done by {t} now. Your bedtime is {bed}.`
+
 ## src/features/now/deepFocus.ts
 
 - `Deep focus`
@@ -214,6 +219,9 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `What else is on today?`
 - `That’s your first one done.`
 - `That’s all`
+- `{t} for other things`
+- `Free until {t}`
+- `Start early`
 - `starts at {t}`
 
 ## src/features/now/undoDone.ts
@@ -336,7 +344,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Time`
 - `each day`
 - `Add a tracker`
-- `Log one and its chart stands here.`
+- `Log one to see its chart here.`
 - `Add or change trackers`
 - `All trackers`
 

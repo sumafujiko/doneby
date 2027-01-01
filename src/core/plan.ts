@@ -396,7 +396,8 @@ export const dur = (it: Item) =>
  * one countdown: rounds are for what one concentrates on.
  */
 export const rounds = (it: Item) => {
-  const own = builtinKind(moduleIdOf(it))
+  // something nobody knows with a fixed time is an appointment: the dentist makes no break after 25 minutes
+  const own = builtinKind(moduleIdOf(it)) ?? (typeof it.at === 'number' ? 'open' : undefined)
   return roundsOf(own && own !== 'clock' ? { ...it, kind: own } : it, pomoLens(S.set.pomo))
 }
 /** Focus rounds of the task under way that are over. */
@@ -460,6 +461,16 @@ export const cur = () => (isViewingToday() && D().startedAt ? todo()[0] : null)
 /** Timer id: card id plus rep number, so each rep has its own timer. */
 export const tid = (c: Item | null | undefined) => (c ? c.id + '#' + (isRep(c) ? c.repsDone || 0 : 0) : '')
 export const tOf = (it: Item) => isViewingToday() && !!S.timer && S.timer.id.split('#')[0] === it.id
+/** The fixed time of a task that isn't begun and is more than 5 minutes off: until then there is nothing to do, so it isn't "now". */
+export const freeUntil = (it: Item | null | undefined, now = Date.now()) =>
+  it?.status === 'todo' &&
+  typeof it.at === 'number' &&
+  it.at - now > 5 * 60_000 &&
+  !it.startAt &&
+  !it.repsDone &&
+  !tOf(it)
+    ? it.at
+    : undefined
 /** Milliseconds on the running timer. */
 export const elapsed = () => (S.timer ? S.timer.acc + (S.timer.run ? Date.now() - S.timer.run : 0) : 0)
 /** What was put aside of the set it is at now; an earlier set's is over. */

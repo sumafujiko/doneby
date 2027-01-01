@@ -263,10 +263,9 @@
   }
   .sh h3 {
     font:
-      700 13px 'Space Mono',
+      700 15px 'Space Mono',
       monospace;
-    text-transform: lowercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0;
   }
   .sl2 {
     color: var(--acc-ink);

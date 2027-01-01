@@ -330,11 +330,7 @@ export function renderHead() {
     finLblTxt = t('finished')
     fin = hm(last)
     finMs = last
-    finSubTxt =
-      t('startedAt', { t: hm(d.startedAt) }) +
-      (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)
-        ? ' · ' + t('planAt', { t: hm(d.plannedEnd) })
-        : '')
+    finSubTxt = t('startedAt', { t: hm(d.startedAt) })
   } else {
     finLblTxt = doneBy
     fin = hm(ends.tasks)

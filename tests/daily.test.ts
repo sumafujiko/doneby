@@ -1,0 +1,56 @@
+// What stopped three people in a day of using it: "now" hours too early, a dentist with breaks, and no way to Save.
+import './load.ts'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import type { Day, Item } from '../src/core/types'
+
+const load = <T>(p: string) => import(p) as Promise<T>
+const P = await load<typeof import('../src/core/plan')>('../src/core/plan.ts')
+const { S } = await load<typeof import('../src/core/state')>('../src/core/state.ts')
+
+const D = P.LIVE_DATE,
+  MIN = 60_000
+const show = (...items: object[]) => {
+  S.viewDate = D
+  S.timer = null
+  S.edit = null
+  S.day = {
+    date: D,
+    items: items.map((i, n) => ({ id: 'a' + n, k: 'c', status: 'todo', prio: 'steady', ...i })),
+    coffee: [],
+    brief: {},
+    v3: 1,
+    v4: 1,
+  } as unknown as Day
+  return S.day.items
+}
+
+test('a fixed time hours away is not "now" yet, until it comes or somebody begins early', () => {
+  const now = Date.now(),
+    [it] = show({ t: 'Call', m: 30, at: now + 480 * MIN })
+  assert.equal(P.freeUntil(it, now), it.at)
+  assert.equal(P.freeUntil(it, it.at! - 4 * MIN), undefined, 'its time has nearly come')
+  S.timer = { id: P.tid(it), run: now, acc: 0 } as typeof S.timer
+  assert.equal(P.freeUntil(it, now), undefined, 'begun early')
+  S.timer = null
+  const [loose] = show({ t: 'Call', m: 30 })
+  assert.equal(P.freeUntil(loose, now), undefined, 'no fixed time: it is its turn')
+  assert.equal(P.freeUntil(null, now), undefined)
+})
+
+test('an appointment is one countdown; what one concentrates on keeps its rounds', () => {
+  const at = Date.now() + 60 * MIN
+  const [dentist, report] = show(
+    { t: 'Dentist', m: 45, kind: 'clock', at },
+    { t: 'Write the report', m: 120, kind: 'clock' },
+  ) as Item[]
+  assert.equal(P.rounds(dentist).n, 1)
+  assert.ok(P.rounds(report).n > 1)
+})
+
+test('in Edit the bar with Save is never hidden by the question about the next task', () => {
+  const css = readFileSync('src/features/now/stage.css', 'utf8')
+  assert.ok(!/asking\s+#editBar/.test(css))
+  assert.match(css, /body\.unsaved #endBar\s*\{\s*display: none/)
+})

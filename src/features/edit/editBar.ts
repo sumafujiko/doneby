@@ -10,7 +10,7 @@ import { esc } from '../../core/util'
 import { render } from '../render'
 import { shortDay, tx } from '../settings/lang'
 import { showNote, showUndoToast } from '../spine/rowfx'
-import { openReview } from './review'
+import { openReview, putOnToday } from './review'
 
 /** When the day is done, or '–' when nothing is left to do. */
 export const doneByText = () => (todo().length ? doneByAt() : '–')
@@ -59,7 +59,8 @@ export function syncEditBar() {
         '</button><button type="button" data-e="drop">' +
         esc(tx('Discard')) +
         '</button><button type="button" class="p" data-e="go">' +
-        esc(tx('Review and save')) +
+        // one change stands on the screen already: nothing to look over
+        esc(tx(n === 1 ? 'Save' : 'Review and save')) +
         '</button></div>'
       : '<p><b>' +
         esc(tx('Changes from {day} were never saved', { day: shortDay(parseLocalDate(old!.date)) })) +
@@ -104,7 +105,7 @@ const ACT = {
       15000,
     )
   },
-  go: () => openReview(),
+  go: () => (editCount() === 1 ? putOnToday() : openReview()),
   dropOld() {
     dropOldEdit()
     redraw()

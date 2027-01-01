@@ -9,6 +9,7 @@ import {
   D,
   cur,
   elapsed,
+  freeUntil,
   gap,
   isRep,
   isViewingToday,
@@ -150,16 +151,22 @@ function doSoft(it: Item, start: boolean) {
 }
 
 // ---- the bar, wherever the NOW card doesn't ask ----
-let closed = ''
+let closed = '',
+  wasFree = false
 /** Show, change or take away the bar. Called every second and after each change. */
 export const syncEndBar = (): void => asLive(drawEndBar)
 function drawEndBar(): void {
   let el = document.getElementById('endBar')
   const c = cur(),
     m = momentNow(),
+    free = m === 'choose' && !!freeUntil(c),
     pomo = pomoAsk(),
     soft = softNow(),
     hidden = S.preview || S.onboardingReplay || !!document.querySelector('#landing, #guide')
+  // its time has come: the card, the list and the tree say so
+  const came = wasFree && !free
+  wasFree = free
+  if (came) return render()
   let key = '',
     text = '',
     html = ''
@@ -178,7 +185,14 @@ function drawEndBar(): void {
       '</button><button type="button">' +
       esc(tx('Later')) +
       '</button>'
-  } else if (!hidden && c && m && S.screen !== 'play' && (m === 'up' || (restOf(c) && m !== 'rest'))) {
+  } else if (
+    !hidden &&
+    c &&
+    m &&
+    !free &&
+    S.screen !== 'play' &&
+    (m === 'up' || (restOf(c) && m !== 'rest'))
+  ) {
     key = [m, tid(c), S.rest?.startedAt, c.m].join('|')
     text =
       m === 'up'

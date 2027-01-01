@@ -1910,7 +1910,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '終わったら完了をタップ。遅れてはいません。',
     'Tippe auf Fertig, wenn du so weit bist. Nichts ist zu spät.',
   ],
-  'sidetracked {t}': ['寄り道 {t}', 'abgelenkt {t}'],
   'NEXT: ROUND {n}/{m}': ['次：{n}/{m}回目', 'NÄCHSTE: RUNDE {n}/{m}'],
   'Start round {n}': ['{n}回目を始める', 'Runde {n} starten'],
   'round {n}/{m}': ['{n}/{m}回目', 'Runde {n}/{m}'],
@@ -2339,8 +2338,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   // Launch screen & landing page slogan
   // Round planning: one done-by, the first visit
-  'just this one: ends {t}': ['これだけなら {t} に終了', 'nur diese: endet {t}'],
-  'just this one: ends {t} if you start now': [
+  'this one ends {t}': ['これだけなら {t} に終了', 'nur diese: endet {t}'],
+  'this one ends {t} if you start now': [
     'これだけなら、今始めて {t} に終了',
     'nur diese: endet {t}, wenn du jetzt startest',
   ],

@@ -10,6 +10,7 @@ import {
   cur,
   elapsed,
   finishIf,
+  freeUntil,
   inRep,
   keepClock,
   isRep,
@@ -29,7 +30,7 @@ import type { Item } from '../../core/types'
 import { $, esc } from '../../core/util'
 import { render } from '../render'
 import { tx } from '../settings/lang'
-import { box, closeSheet, openSheet } from '../sheets/sheet'
+import { box, closeSheet, openLeaf, openSheet } from '../sheets/sheet'
 import { stopRest, stopTimer } from '../spine/actions'
 import { showNote, showUndoToast } from '../spine/rowfx'
 import { leafRarity } from '../themes/rarity'
@@ -41,7 +42,9 @@ export const adjustable = (): Item[] => (cur() ? todo().slice(0, 2) : [])
 export const adjustKey = () =>
   adjustable()
     .map(i => [i.id, title(i), i.ic, leafRarity(i), i.kind].join(':'))
-    .join('|')
+    .join('|') +
+  (pastBed() ? '|late' : '') +
+  (freeUntil(cur()) ? '|free' : '')
 
 /** When the next task starts moves with the clock, without drawing the card again. */
 export function paintNext() {
@@ -58,21 +61,40 @@ export const moreTime = (it: Item) => ACTIONS.more(it)
 export type AdjustAction = keyof typeof ACTIONS
 export const runAdjust = (action: AdjustAction, it: Item) => ACTIONS[action](it)
 
+/** The day runs past bedtime: a way out stands right under the timer. */
+const pastBed = () => {
+  const bed = bedOf(D())
+  return !!bed && !!cur() && finishIf().last > bed + 60_000
+}
 export const adjustHTML = () => {
-  const l = adjustable()
-  if (!l[1]) return ''
+  const l = adjustable(),
+    out = pastBed()
+      ? '<button type="button" class="tooMuch" id="tooMuch">' +
+        esc(tx('Past bedtime. What can go?')) +
+        '</button>'
+      : ''
+  if (!l[1]) return out
   return (
-    '<p class="dirNext"><small>' +
+    out +
+    '<button type="button" class="dirNext" id="nextBtn"><small>' +
     esc(tx('next')) +
     ' <span id="nextT"></span></small><b>' +
     (l[1].ic ? esc(l[1].ic) + ' ' : '') +
     esc(title(l[1])) +
-    '</b></p>'
+    '</b></button>'
   )
 }
 
-export function bindAdjust(_el: HTMLElement) {
-  // Plan adjustment controls now live inside the one-tap Focus More sheet.
+/** The next task opens its own sheet: more time, later, skip. */
+export function bindAdjust(el: HTMLElement) {
+  const next = el.querySelector<HTMLElement>('#nextBtn'),
+    out = el.querySelector<HTMLElement>('#tooMuch')
+  if (next)
+    next.onclick = () => {
+      const it = adjustable()[1]
+      if (it) openLeaf(it)
+    }
+  if (out) out.onclick = openBehind
 }
 
 // ---- one change, with its undo ----
@@ -196,14 +218,18 @@ export function openBehind() {
   if (!c) return
   const items = d.items,
     was = finishIf().tasks,
-    goal = typeof d.plannedEnd === 'number' ? d.plannedEnd : undefined,
+    plan = typeof d.plannedEnd === 'number' ? d.plannedEnd : undefined,
+    bed = bedOf(d),
+    // past bedtime is late too, also on a day without a planned end
+    past = pastBed() ? bed : undefined,
+    goal = past && !(plan && plan < past) ? past : plan,
     late = goal ? Math.round((was - goal) / 60000) : 0,
     steps = suggest(items, {
       blocks: d.blocks,
       doneBy: l => finishIf(l).tasks,
       over: l => finishIf(l).last,
       goal,
-      bed: bedOf(d),
+      bed,
       busy: S.timer?.id === tid(c) ? c.id : undefined,
     })
   const by = (id: string) => items.find(i => i.id === id)!
@@ -233,9 +259,11 @@ export function openBehind() {
     esc(tx('I’m behind')) +
     '</h4><p>' +
     esc(
-      late > 0
-        ? tx('Done by {t} now, {n} later than planned.', { t: hm(was), n: hmin(late) })
-        : tx('Done by {t} now, as planned or earlier.', { t: hm(was) }),
+      past
+        ? tx('Done by {t} now. Your bedtime is {bed}.', { t: hm(was), bed: hm(past) })
+        : late > 0
+          ? tx('Done by {t} now, {n} later than planned.', { t: hm(was), n: hmin(late) })
+          : tx('Done by {t} now, as planned or earlier.', { t: hm(was) }),
     ) +
     '</p>' +
     (steps.length
