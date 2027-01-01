@@ -131,13 +131,6 @@
       </div>
     </div>
 
-    <div class="subBar" id="subBar" hidden>
-      <div class="wrap">
-        <button type="button" class="playDate" id="playDate" aria-haspopup="dialog"></button>
-        <div class="viewSw" data-views role="group"></div>
-      </div>
-    </div>
-
     <section class="hero" id="hero">
       <div class="wrap">
         <div class="lbl" id="finLbl">done by</div>
@@ -213,7 +206,11 @@
           <button class="hdAdd" id="addBtn" aria-label="Add a task to this day">+ Add</button>
         </div>
         <div class="planRow">
-          <div class="viewSw" data-views role="group"></div>
+          <div class="planSw">
+            <button type="button" class="playDate" id="playDate" aria-haspopup="dialog"></button>
+            <div class="viewSw" id="viewSw" role="group"></div>
+            <div class="viewSw scaleSw" id="zoomSw" role="group" hidden></div>
+          </div>
           <div class="editBanner" id="editBanner" role="status" hidden>
             <b id="ebT"></b><span id="ebS"></span><small id="ebP" hidden></small>
             <button type="button" class="bnBtn" id="dayBackBtn" hidden>Back to today</button>

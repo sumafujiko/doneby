@@ -78,7 +78,7 @@ export function openListEditor(id: string) {
     esc(tx('Close')) +
     '">' +
     esc(tx('OK')) +
-    '</button></h4><div class="lsActs">' +
+    '</button></h4><div class="fg lsActs">' +
     (done
       ? (canReopen(it) ? b('undo', tx('Not done after all'), 'p') : '') + b('del', tx('Remove'))
       : (today && !editing()

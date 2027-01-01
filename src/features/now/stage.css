@@ -44,6 +44,96 @@
   body.play #capS {
     display: none;
   }
+  /* Done by is the star of the page: the time in the middle, what is done on its left, what is left on its right, and
+     under all three one line that fills as the day goes on. */
+  @media (min-width: 720px) {
+    body.play .hero {
+      padding: 10px 0 16px;
+    }
+    body.play .hero .wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      justify-items: center;
+      gap: 0 clamp(16px, 3vw, 48px);
+    }
+    body.play .hero .wrap > * {
+      grid-column: 1 / -1;
+    }
+    body.play .hero .lbl {
+      letter-spacing: 0.3em;
+      text-indent: 0.3em;
+    }
+    body.play .hero .finrow {
+      grid-column: 2;
+      grid-row: 2;
+    }
+    body.play .hero .fin {
+      font-size: clamp(88px, min(10.5vw, 17vh), 168px);
+      line-height: 0.88;
+    }
+    body.play .hero .barl {
+      display: contents;
+      color: var(--ink);
+      font:
+        900 clamp(20px, 2.6vw, 38px)/1 Doto,
+        'Space Mono',
+        monospace;
+    }
+    body.play .hero .barl span {
+      grid-row: 2;
+      white-space: nowrap;
+    }
+    body.play .hero #barA {
+      grid-column: 1;
+    }
+    body.play .hero #barB {
+      grid-column: 3;
+    }
+    body.play .hero .bar {
+      grid-row: 3;
+      width: 100%;
+      margin-top: 10px;
+    }
+  }
+
+  /* the same on a phone, where there is no room beside the time: all of it in the line under it */
+  @media (max-width: 719px) {
+    body.play .hero .wrap {
+      display: grid;
+      grid-template-columns: auto minmax(40px, 1fr) auto;
+      align-items: center;
+      justify-items: center;
+      gap: 6px 10px;
+    }
+    body.play .hero .wrap > * {
+      grid-column: 1 / -1;
+    }
+    body.play .hero .barl {
+      display: contents;
+      color: var(--ink);
+      font:
+        700 12px/1 'Space Mono',
+        monospace;
+    }
+    body.play .hero .bar {
+      display: block;
+      grid-column: 2;
+      grid-row: 5;
+      width: 100%;
+      margin: 0;
+    }
+    body.play .hero .barl span {
+      grid-row: 5;
+      white-space: nowrap;
+    }
+    body.play .hero #barA {
+      grid-column: 1;
+    }
+    body.play .hero #barB {
+      grid-column: 3;
+    }
+  }
 
   /* now: airy, unboxed Pomodoro center stage with room and character */
   body.play #now {

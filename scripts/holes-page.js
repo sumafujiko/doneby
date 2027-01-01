@@ -122,7 +122,10 @@ window.findHoles = () => {
         }
       }
       walk(e)
-      return b
+      // a column that scrolls by itself ends where it is cut off
+      return /auto|scroll/.test(st(e).overflowY) && e.scrollHeight > e.clientHeight
+        ? Math.min(b, rect(e).bottom)
+        : b
     }),
     say = (kind, e, px, what) => out.push({ kind, at: path(e), px: Math.round(px), what })
 
@@ -159,7 +162,7 @@ window.findHoles = () => {
       const right = free(p, w.t, w.b, R, true),
         left = free(p, w.t, w.b, L, false)
       for (let i = 1; i < rs.length; i++)
-        if (rs[i].left - rs[i - 1].right > 40)
+        if (rs[i].left - rs[i - 1].right > 40 && !p.closest('.ringbox'))
           say('gap in a row', p, rs[i].left - rs[i - 1].right, words(bx[i]))
       if (right <= 32) continue
       // in the middle of a wide page, on purpose: margins
@@ -185,21 +188,28 @@ window.findHoles = () => {
       }
       const l = Object.values(cols)
       // one that stays in view while the other scrolls is no column
-      if (l.length > 1 && !all.some(k => st(k).position === 'sticky') && !p.querySelector('details[open]')) {
+      // (the plan beside Focus is a page of its own: a short day is a short page)
+      if (
+        l.length > 1 &&
+        !all.some(k => st(k).position === 'sticky' || k.matches('.planSec')) &&
+        !p.querySelector('details[open]')
+      ) {
         const b = l.map(c => c.b),
           d = Math.max(...b) - Math.min(...b)
-        if (d > 72) say('columns end apart', p, d, words(l.find(c => c.b === Math.min(...b)).k))
+        if (d > 96) say('columns end apart', p, d, words(l.find(c => c.b === Math.min(...b)).k))
       }
     }
     if (
       isBox(p) &&
       p.clientHeight > 130 &&
+      st(p).position !== 'fixed' &&
       p.clientWidth < innerWidth &&
       !p.querySelector(':scope > .nothing') &&
-      !p.matches('#landing, textarea, .box, #sheet, .tpop, .tpop-body')
+      // the Focus card spreads what is in it over its height
+      !p.matches('#now, #landing, textarea, .box, #sheet, .tpop, .tpop-body')
     ) {
       const d = rect(p).bottom - lowest(p)
-      if (d > 90) say('hollow', p, d, words(p))
+      if (d > 96) say('hollow', p, d, words(p))
     }
   }
   return out

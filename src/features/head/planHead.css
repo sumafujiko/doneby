@@ -87,6 +87,11 @@
     gap: 8px 16px;
     margin: 0 0 12px;
   }
+  /* as wide as the rows under it */
+  body.noTree[data-scr='edit'] .planRow {
+    max-width: 760px;
+    margin-inline: auto;
+  }
   .editBanner {
     flex: 1 1 auto;
     display: flex;
@@ -180,7 +185,7 @@
       padding: 8px 0;
     }
     /* it steps back while the plan is read, and comes with a scroll up (spine/wall.ts) */
-    body:not(.play) .planSec > .planRow {
+    .planSec > .planRow {
       position: sticky;
       top: calc(var(--toph) + 60px);
       /* over the now mark (5) and everything else on the tree */
@@ -193,7 +198,10 @@
         transform var(--quick) linear,
         visibility 0s;
     }
-    .rowAway body:not(.play) .planSec > .planRow {
+    body[data-scr='play'] .planSec > .planRow {
+      top: calc(var(--toph) + 45px);
+    }
+    .rowAway .planSec > .planRow {
       visibility: hidden;
       transform: translateY(-100%);
       transition:
@@ -203,7 +211,7 @@
     .editBanner:has(> .bnBtn:not([hidden])) span {
       display: none;
     }
-    .planRow > .viewSw {
+    .planRow > .planSw {
       flex: none;
     }
   }

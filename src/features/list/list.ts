@@ -102,6 +102,7 @@ export function tick(it: Item, li: HTMLElement) {
 export function renderPlist() {
   const pl = $('plist')
   if (pl.hidden) {
+    if (plHTML) $('plo').innerHTML = ''
     plHTML = ''
     return
   }

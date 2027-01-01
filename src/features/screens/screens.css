@@ -10,7 +10,7 @@
   }
   .scrTabs button {
     min-height: 44px;
-    padding: 0 6px;
+    padding: 0 4px;
     background: none;
     color: var(--mut);
     font:
@@ -46,22 +46,38 @@
     display: none;
   }
 
-  /* how the plan is shown, under the top bar in Play, the date beside it */
-  .subBar[hidden] {
+  /* the head of the plan, in Play and in Edit: the date (Play), the views, and the scale where there is one */
+  .planSw {
+    display: flex;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+    container-type: inline-size;
+  }
+  .planSw > .viewSw {
+    flex: 3 1 0;
+  }
+  .planSw > .scaleSw {
+    flex: 2 1 0;
+  }
+  .scaleSw[hidden] {
     display: none;
   }
-  .subBar .wrap {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    padding-block: 6px;
+  .scaleSw button {
+    color: var(--mut);
+    font-weight: 400;
   }
-  /* Tree, Timeline, List: the same switch in Play and in Edit */
+  .scaleSw button[aria-pressed='true'] {
+    font-weight: 700;
+  }
+  .scaleSw button[aria-disabled='true'] {
+    opacity: 0.45;
+  }
   .viewSw {
     position: relative;
     flex: 0 1 340px;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
     border: 1px solid var(--line);
     background: var(--sf);
   }
@@ -69,7 +85,7 @@
     position: relative;
     z-index: 1;
     min-height: 42px;
-    padding: 0 6px;
+    padding: 0 4px;
     background: none;
     color: var(--mut);
     font:
@@ -93,6 +109,32 @@
     translate: calc(var(--sub, 0) * 100%) 0;
     transition: translate var(--quick) var(--settle);
     pointer-events: none;
+  }
+  /* no room for three: the one on show, and a tap goes on to the next (spine/zoom.ts) */
+  @container (max-width: 519px) {
+    .planSw > .scaleSw {
+      flex: none;
+      min-width: 74px;
+      grid-template-columns: 1fr;
+    }
+    .scaleSw > :is(button:not([aria-pressed='true']), i) {
+      display: none;
+    }
+    .scaleSw button[aria-pressed='true'] {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 8px;
+    }
+    .scaleSw button[aria-pressed='true']::after {
+      content: '';
+      width: 7px;
+      height: 13px;
+      background:
+        conic-gradient(from 135deg at 50% 0, currentColor 25%, transparent 0) 0 0 / 7px 4px no-repeat,
+        conic-gradient(from -45deg at 50% 100%, currentColor 25%, transparent 0) 0 100% / 7px 4px no-repeat;
+    }
   }
   /* Q/E and L1/R1 hints show only while a keyboard or controller is in use, plus once for new desktop users */
   .scrKey {
@@ -238,7 +280,8 @@
   body[data-scr='play'] :is(.planSec, .playTools),
   /* the time is in the top bar except in Play Focus */
   body[data-scr='edit']:not(.previewing) :is(#hero, #now, .playTools),
-  body.play .planSec > :is(.sh, .planRow) {
+  body.previewing .planSec > .planRow,
+  body.play .planSec > .sh {
     display: none;
   }
   body[data-scr='edit'] .planSec {

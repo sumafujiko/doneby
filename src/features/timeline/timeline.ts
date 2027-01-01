@@ -1,6 +1,6 @@
 // The rows of a day's timeline (core/daySlots.ts says what stands where). History shows them as they are; Play and Edit
 // add what can be done with them (live.ts).
-import type { DaySlot, Entry } from '../../core/daySlots'
+import type { DaySlot, Entry, RowPlace } from '../../core/daySlots'
 import { isFreeTime } from '../../core/freetime'
 import { insideOf } from '../../core/inside'
 import { title } from '../../core/plan'
@@ -33,13 +33,34 @@ export interface TimelineParts {
   now?: () => string
   /** what is over takes less room, so that now is near */
   short?: boolean
+  /** true to scale: where a row stands, or undefined when it isn't on the scale (rowsToScale in core/daySlots.ts) */
+  place?: (e: Entry) => RowPlace | undefined
+}
+const px = (n: number) => Math.round(n * 10) / 10 + 'px'
+/** How high a row is: as high as it needs, or exactly its time. */
+const size = (e: Entry, o: TimelineParts, least: number) => {
+  const p = o.place?.(e)
+  return p ? 'top:' + px(p.top) + ';height:' + px(p.h) : 'min-height:' + least + 'px'
+}
+/** To scale a short task may be drawn longer than it was: this says at the side how long it really was. */
+const trueTime = (e: Entry, o: TimelineParts) => {
+  const p = o.place?.(e)
+  return p
+    ? '<i class="tlTrue" aria-hidden="true" style="top:' +
+        px(p.y0 - p.top) +
+        ';height:' +
+        px(Math.max(3, p.y1 - p.y0)) +
+        '"></i>'
+    : ''
 }
 
 const CAPS = { wake: 'wake up', bed: 'bedtime' } as const
-const capHTML = (e: Entry & { k: 'cap' }) =>
+const capHTML = (e: Entry & { k: 'cap' }, o: TimelineParts) =>
   '<li class="tlCap ' +
   e.what +
-  '"><span class="tlDot"></span><b>' +
+  '"' +
+  (o.place ? ' style="' + size(e, o, 0) + '"' : '') +
+  '><span class="tlDot"></span><b>' +
   (e.what === 'done'
     ? 'done<span class="sl">/</span>'
     : (e.what === 'bed' ? '☾ ' : '') + esc(tx(CAPS[e.what]))) +
@@ -49,7 +70,14 @@ const capHTML = (e: Entry & { k: 'cap' }) =>
 
 function gapHTML(e: Entry & { k: 'gap' }, o: TimelineParts) {
   const min = Math.round((e.t1 - e.t0) / 60_000)
-  if (e.brk) return '<li class="tlBrk">' + esc(tx('{n} min', { n: min })) + '</li>'
+  if (e.brk)
+    return (
+      '<li class="tlBrk"' +
+      (o.place ? ' style="' + size(e, o, 0) + '"' : '') +
+      '>' +
+      esc(tx('{n} min', { n: min })) +
+      '</li>'
+    )
   const html =
     '<span class="tlGapT">' +
     esc(hm(e.t0)) +
@@ -59,9 +87,9 @@ function gapHTML(e: Entry & { k: 'gap' }, o: TimelineParts) {
     esc(tx(e.soon ? 'free · {t}' : 'gap · {t}', { t: hmin(min) })) +
     '</span>'
   return (
-    '<li class="tlGap" style="min-height:' +
-    (o.short && !e.soon ? 28 : gapH(min)) +
-    'px">' +
+    '<li class="tlGap" style="' +
+    size(e, o, o.short && !e.soon ? 28 : gapH(min)) +
+    '">' +
     (o.gap?.(e, html) ?? html) +
     '</li>'
   )
@@ -83,11 +111,12 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
     (it.kind === 'fill' || isFreeTime(it) ? ' fill' : '') +
     '" data-tier="' +
     tierOf(it) +
-    '" style="min-height:' +
-    (on ? Math.max(66, taskH(sl.min)) : o.short && done ? 44 : taskH(sl.min)) +
-    'px' +
+    '" style="' +
+    size(e, o, on ? Math.max(66, taskH(sl.min)) : o.short && done ? 44 : taskH(sl.min)) +
     (on ? ';--at:' + e.now!.toFixed(2) : '') +
-    '"><div class="tlTime"><b>' +
+    '">' +
+    trueTime(e, o) +
+    '<div class="tlTime"><b>' +
     esc(hm(sl.t0)) +
     '</b>' +
     (on ? '<em>' + esc(tx('now')) + '</em>' : '') +
@@ -109,13 +138,14 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
 /** The rows, one `li` each. */
 export const timelineHTML = (entries: Entry[], o: TimelineParts = {}) =>
   entries
+    .filter(e => !o.place || e.k === 'now' || o.place(e))
     .map(e =>
       e.k === 'task'
         ? taskHTML(e, o)
         : e.k === 'gap'
           ? gapHTML(e, o)
           : e.k === 'cap'
-            ? capHTML(e)
+            ? capHTML(e, o)
             : o.now?.() ||
               '<li class="tlNow"><b>' + esc(tx('now')) + '</b><time>' + esc(hm(e.t)) + '</time></li>',
     )

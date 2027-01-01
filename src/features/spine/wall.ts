@@ -5,6 +5,7 @@ import { S, noTree } from '../../core/state'
 import { render } from '../render'
 import { t } from '../settings/lang'
 import { bindDayNav } from './dayNav'
+import { showAt } from './pane'
 import { level, scaleState, yIn } from './scaleState'
 
 let wall: number | null = null,
@@ -63,13 +64,10 @@ export function nowY(): number | null {
   return yIn(scaleState.page, Date.now())
 }
 
-/** Play opens at its top. After a long morning the finished tasks fill Focus's tree: then now is a little above the middle. */
-const playWall = (y: number) =>
-  scaleState.viewOnly && y > innerHeight * 0.75 ? Math.round(y - innerHeight * 0.4) : 0
-/** Show Focus's tree from there (it was just opened, or drawn in another scale). */
+/** Show Focus's tree from now (it was just opened, or drawn in another scale). */
 export function toPlayWall(): void {
   const y = nowY()
-  jumpTo(y === null ? 0 : playWall(y))
+  showAt(y === null ? null : y - scrollY)
 }
 
 /** Open Today in Play at the top of the page (done by, the NOW card, then the tree); in Edit with NOW just below the
@@ -92,7 +90,7 @@ export function wallAt(): void {
     return
   }
   const y = nowY()
-  wall = y === null ? null : play ? playWall(y) : Math.max(0, Math.round(y - headH() - 8))
+  wall = y === null ? null : play ? 0 : Math.max(0, Math.round(y - headH() - 8))
   // once per day and mode, and again while the first layout settles, unless the person has already scrolled
   if (wall !== null && (placed !== key || (!userScrolled && !open && Date.now() - placedAt < 1500))) {
     if (placed !== key) {
@@ -100,7 +98,8 @@ export function wallAt(): void {
       userScrolled = false
     }
     placed = key
-    jumpTo(wall)
+    if (play) toPlayWall()
+    else jumpTo(wall)
   }
 }
 
@@ -174,7 +173,7 @@ export function syncPastMore(list: HTMLElement, rows: HTMLElement[]): void {
 }
 
 /** What can stay stuck at the top over the whole width. Named, so that not every element of the page is asked. */
-const BARS = '.top, #subBar, #editBar, .planSec > .sh, .planSec > .planRow'
+const BARS = '.top, #editBar, .planSec > .sh, .planSec > .planRow'
 /** The height of what stays stuck at the top of the screen once scrolled (header, plan bar). */
 export function headH(): number {
   if (headCache && Date.now() - headCache[1] < 2000) return headCache[0]

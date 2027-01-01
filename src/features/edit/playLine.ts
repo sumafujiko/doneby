@@ -34,7 +34,7 @@ export function syncPlayLine() {
     el = document.createElement('div')
     el.id = 'playLine'
     el.setAttribute('role', 'status')
-    document.getElementById('subBar')!.after(el)
+    document.getElementById('hero')!.before(el)
   }
   el.dataset.t = text
   el.innerHTML = '<div class="wrap"><b>' + esc(text) + '</b>' + waitActs() + '</div>'

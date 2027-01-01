@@ -190,14 +190,13 @@
     font-size: 20px;
   }
   .cntWords {
-    display: flex;
-    flex-wrap: wrap;
     gap: 6px;
     margin-bottom: 6px;
   }
   .cntWords span {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
     min-height: 40px;
     padding-left: 12px;
     background: var(--sf2);

@@ -118,7 +118,6 @@ const LOOK = `
 html { view-transition-name: none }
 #hero { view-transition-name: hero }
 main { view-transition-name: page }
-#subBar { view-transition-name: sub }
 .top { view-transition-name: bar }
 #scrNav { view-transition-name: tabs }
 #editBar { view-transition-name: editbar }
@@ -145,11 +144,10 @@ export function slidePage(change: () => void, dx: number, dir: -1 | 1, speed: nu
   const d = doc()
   if (S.RM || typeof d.startViewTransition !== 'function') return change()
   const root = document.documentElement,
-    parts = ['hero', 'page', 'sub'] as const,
+    parts = ['hero', 'page'] as const,
     el = {
       hero: document.getElementById('hero')!,
       page: document.querySelector('main')!,
-      sub: document.getElementById('subBar')!,
     },
     top = () => parts.map(p => el[p].getBoundingClientRect().top),
     before = top(),

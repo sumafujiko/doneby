@@ -24,7 +24,7 @@ export const newSettings = (): Settings => ({
 export type Screen = 'edit' | 'play' | 'inventory' | 'stats' | 'settings'
 /** How the plan is shown, in Play and in Edit: one choice for both (Settings.planView). */
 export type PlanView = 'tree' | 'timeline' | 'list'
-export const PLAN_VIEWS: readonly PlanView[] = ['tree', 'timeline', 'list']
+export const PLAN_VIEWS: readonly PlanView[] = ['timeline', 'list', 'tree']
 
 export const S = {
   /** the screen on show; null until the app has started (and in tests: the day's own mode decides then) */
@@ -83,8 +83,8 @@ export const S = {
   sample: null as ClaudeSample | null,
 }
 
-/** The way the plan is shown that was picked last. */
-export const planView = (): PlanView => S.set.planView ?? 'tree'
+/** The way the plan is shown that was picked last, else the timeline (in Edit the tree, where tasks can be dragged). */
+export const planView = (): PlanView => S.set.planView ?? (S.screen === 'edit' ? 'tree' : 'timeline')
 /** Is the plan on the screen, in whatever way? */
 const planShown = () => S.screen === 'edit' || (S.screen === 'play' && S.planUp)
 export const isListTab = () => planShown() && planView() === 'list'

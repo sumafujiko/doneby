@@ -245,7 +245,7 @@ function numberCard(t: Tracker, all: DayValue[], k: Look): string {
     return (
       '<p class="hint">' +
       esc(tx('Nothing logged yet.')) +
-      '</p><div class="trActs"><button type="button" class="p" data-first="' +
+      '</p><div class="fg trActs"><button type="button" class="p fgAll" data-first="' +
       esc(t.id) +
       '">' +
       esc(tx('Log the first one')) +

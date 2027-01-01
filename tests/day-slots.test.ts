@@ -64,3 +64,50 @@ test('bedtime keeps its place when the plan runs on after it, and now after ever
   const es = timelineEntries([slot('Read', 22, 0, 60), slot('Game', 25, 0, 30)], { bed: at(24), now: at(26) })
   assert.deepEqual(say(es), ['Read', 'gap 60', 'bed', 'gap 60', 'Game', 'now'])
 })
+
+// ----- true to scale -----
+const { rowsToScale } = await import('../src/core/daySlots.ts')
+const scale = (slots: Slot[], o = {}, more = {}) =>
+  rowsToScale(timelineEntries(slots, o), { from: at(8), to: at(23), ppm: 2, line: 44, ...more })
+test('to scale: an hour is the same height everywhere and a gap as big as it was', () => {
+  const r = scale([slot('A', 8, 0, 60), slot('B', 11, 0, 60), slot('C', 20, 0, 90)])
+  const row = (id: string) => r.rows.find(x => x.e.k === 'task' && x.e.slot.it.id === id)!
+  assert.deepEqual([row('A').top, row('A').h], [0, 120])
+  assert.deepEqual([row('B').top, row('B').h], [360, 120])
+  assert.deepEqual([row('C').top, row('C').h], [1440, 180])
+  const gaps = r.rows.filter(x => x.e.k === 'gap')
+  assert.deepEqual(
+    gaps.map(g => [g.top, g.h]),
+    [
+      [120, 240],
+      [480, 960],
+    ],
+  )
+  assert.equal(r.y(at(12)), 480)
+  assert.equal(r.height, 15 * 120)
+})
+test('to scale: short tasks stay readable, never cover each other, and the next long gap puts it right', () => {
+  const r = scale([
+    slot('A', 8, 0, 5),
+    slot('B', 8, 5, 5),
+    slot('C', 8, 10, 5),
+    slot('D', 8, 15, 60),
+    slot('E', 12, 0, 10),
+  ])
+  const t = r.rows.filter(x => x.e.k === 'task')
+  t.forEach((x, i) => {
+    assert.ok(x.h >= 44)
+    if (i) assert.ok(x.top >= t[i - 1].top + t[i - 1].h)
+  })
+  // where each of them really was is still known
+  assert.deepEqual([t[2].y0, t[2].y1], [20, 30])
+  // the long one gives the room back: it ends when it ended
+  assert.equal(t[3].top + t[3].h, Math.max(r.y(at(9, 15)), t[3].top + 44))
+  assert.equal(t[4].top, r.y(at(12)))
+})
+test('to scale: 24 hours are cut at midnight', () => {
+  const r = scale([slot('A', 7, 0, 90), slot('B', 23, 30, 60), slot('C', 25, 0, 30)], { bed: at(26) })
+  const t = r.rows.filter(x => x.e.k === 'task')
+  assert.equal(t.length, 1)
+  assert.deepEqual([t[0].top, t[0].h], [0, 60])
+})

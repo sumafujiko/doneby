@@ -28,7 +28,7 @@ const icon = (t: Tracker) => (t.icon ? '<span aria-hidden="true">' + esc(t.icon)
 
 /** One button for each tracker, its value of today large. */
 const stripHTML = (on: Tracker[], t?: Tracker) =>
-  '<div class="trStrip" role="group" aria-label="' +
+  '<div class="fg trStrip" role="group" aria-label="' +
   esc(tx('Trackers')) +
   '">' +
   on

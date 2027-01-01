@@ -44,8 +44,7 @@
     background: var(--sf);
   }
   .trStrip {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+    --fw: 78px;
     gap: 1px;
     background: var(--line);
   }
@@ -195,8 +194,6 @@
     margin: 0 0 10px;
   }
   .trActs {
-    display: flex;
-    flex-wrap: wrap;
     gap: 8px;
     margin: 10px 0;
   }

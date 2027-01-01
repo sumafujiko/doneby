@@ -16,12 +16,6 @@ import { openState } from '../states/states'
 import { bindSideSw, isPhone } from '../spine/dom'
 import { bindZoomSw } from '../spine/zoom'
 
-/** The tree's scales: one task after another, or true to the clock. */
-const SCALES = [
-  ['fit', 'Activity'],
-  ['hour', 'Day'],
-  ['day', '24h'],
-] as const
 let planMoreBound = false
 
 /** Clean leading symbol characters ("↓ ", "▶ ", "+ ", "↺ ") from a button label for menu rows. */
@@ -147,8 +141,6 @@ export function bindPlanMoreMenu() {
         ? ''
         : '<div class="lab">' +
           esc(tx('How the tree looks')) +
-          '</div><div class="fg chips" id="zoomSw" role="group">' +
-          SCALES.map(([v, l]) => press(v, 'data-z', tx(l))).join('') +
           '</div>' +
           (isPhone()
             ? '<div class="fg chips" id="sideSw" role="group">' +

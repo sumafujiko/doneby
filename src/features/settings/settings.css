@@ -391,6 +391,12 @@
     letter-spacing: 0.4px;
     margin-top: 2px;
   }
+  /* over a list it is a heading */
+  .wnGrp > .wnGrpTag {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
   .wnGrpTag.wn-new {
     border-color: color-mix(in srgb, var(--acc) 65%, var(--line));
     color: var(--acc-ink);

@@ -141,3 +141,53 @@ export function timelineEntries(
   if (now) out.push({ k: 'now', t: now })
   return out
 }
+
+/** A row of the timeline drawn true to scale. */
+export interface RowPlace {
+  e: Entry
+  /** where it stands, px from the top */
+  top: number
+  h: number
+  /** the stretch of time it really is, in the same px */
+  y0: number
+  y1: number
+}
+const CAP = 26
+/**
+ * The same rows at their true place between `from` and `to`. An hour is the same height everywhere and a gap as big as it
+ * was. What is shorter than a line can be still gets one (`line`): it keeps its place as long as the row before it leaves
+ * room, and moves down a little where it doesn't, so that no row ever covers another. `pad`: room above `from`.
+ */
+export function rowsToScale(
+  entries: Entry[],
+  o: { from: number; to: number; ppm: number; line: number | ((s: DaySlot) => number); pad?: number },
+): { rows: RowPlace[]; height: number; y: (t: number) => number } {
+  const y = (t: number) => (o.pad ?? 0) + ((t - o.from) / MIN) * o.ppm,
+    rows: RowPlace[] = []
+  let end = 0
+  const add = (e: Entry, t0: number, t1: number, top: number, least: number) => {
+    const y0 = y(Math.max(t0, o.from)),
+      y1 = y(Math.min(t1, o.to)),
+      at = Math.max(top, end),
+      h = Math.max(least, y1 - at)
+    end = at + h
+    rows.push({ e, top: at, h, y0, y1 })
+  }
+  for (const e of entries) {
+    if (e.k === 'now') continue
+    const t0 = e.k === 'task' ? e.slot.t0 : e.k === 'gap' ? e.t0 : e.t,
+      t1 = e.k === 'task' ? e.slot.t1 : e.k === 'gap' ? e.t1 : e.t
+    // what lies wholly outside the day
+    if (t1 < o.from || t0 > o.to || (e.k !== 'cap' && (t1 === o.from || t0 === o.to))) continue
+    if (e.k === 'task')
+      add(e, t0, t1, y(Math.max(t0, o.from)), typeof o.line === 'number' ? o.line : o.line(e.slot))
+    // waking up stands over its time, the others under it
+    else if (e.k === 'cap') add(e, t0, t0, y(t0) - (e.what === 'wake' ? CAP : 0), CAP)
+    else {
+      const top = Math.max(end, y(Math.max(t0, o.from))),
+        h = y(Math.min(t1, o.to)) - top
+      if (h > 0) rows.push({ e, top, h, y0: y(Math.max(t0, o.from)), y1: y(Math.min(t1, o.to)) })
+    }
+  }
+  return { rows, height: Math.max(end, y(o.to)), y }
+}

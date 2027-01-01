@@ -484,7 +484,7 @@ export function openCounter(id?: string, back: () => void = closeSheet) {
         '</div>') +
     '<div class="lab">' +
     tx('counts when I mention') +
-    '</div><div class="cntWords" id="cnW"></div><div class="chkAdd"><input id="cnWi" placeholder="' +
+    '</div><div class="fg cntWords" id="cnW"></div><div class="chkAdd"><input id="cnWi" placeholder="' +
     tx('another word…') +
     '" aria-label="' +
     tx('Another word that counts') +

@@ -25,6 +25,7 @@ const { URL_, days, end, send, sleep } = PART ? await import('./chrome.mjs') : {
 const now = new Date()
 now.setHours(14, 32, 0, 0)
 const set = {
+  cafesV: 1,
   onboarded: true,
   scheme: 'dark',
   motion: 'reduced',

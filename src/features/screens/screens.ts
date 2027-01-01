@@ -1,5 +1,5 @@
 // The five screens side by side: Edit, Play, History, Stats, Settings. Play is home.
-// Play and Edit show the plan as a tree, a timeline or a list: one switch, one choice, remembered (setPlanView).
+// Play and Edit show the plan as a timeline, a list or a tree: one switch, one choice, remembered (setPlanView).
 // A swipe on a phone, the tabs, Q and E, or a controller's shoulder buttons go one to the side.
 import { treeStep } from '../../core/treeStep'
 import { paintNotify } from '../now/notify'
@@ -34,7 +34,10 @@ import { hideSettings, showSettings } from '../settings/settings'
 import { isOverlayOpen, wheelPush } from '../spine/dayNav'
 import { asElement } from '../spine/dom'
 import { exitDraft, openPlayPick, todayHasPlan } from '../spine/draft'
+import { morph } from '../timeline/morph'
+import { planPane, planY, scrollPlan } from '../spine/pane'
 import { goToToday } from '../spine/scale'
+import { bindZoomSw } from '../spine/zoom'
 import { showNote } from '../spine/rowfx'
 
 const KB_HINT_KEY = 'dp-kb-hint-seen'
@@ -96,41 +99,35 @@ const at = () => Math.max(0, SCREENS.indexOf(S.screen || 'play'))
 /** where each page was left: it is there again when you come back to it */
 const places = new Map<string, number>()
 const page = () => (S.screen || 'play') + '/' + (S.screen === 'edit' || S.planUp ? planView() : '')
-const leave = () => void places.set(page(), scrollY)
+const leave = () => void places.set(page(), planY())
 const comeBack = () => {
   const y = places.get(page())
-  if (y === undefined && isTimeline()) toNow()
-  else scrollTo(0, y ?? 0)
+  if (y === undefined && (isTimeline() || planPane())) toNow()
+  else scrollPlan(y ?? 0)
 }
 
 const VIEW_NAMES: Record<PlanView, string> = { tree: 'Tree', timeline: 'Timeline', list: 'List' }
-/** Tree, Timeline or List: the same switch wherever the plan stands, under the day in Edit and over it in Play. */
-function paintViews(scr: Screen) {
-  $('subBar').hidden = scr !== 'play' || S.preview || !S.planUp
+/** Timeline, List or Tree: the head of the plan, in Edit and in Play. */
+function paintViews() {
   const at = planView(),
-    html =
-      PLAN_VIEWS.map(
-        v =>
-          '<button type="button" data-view="' +
-          v +
-          '" aria-pressed="' +
-          (v === at) +
-          '">' +
-          esc(tx(VIEW_NAMES[v])) +
-          '</button>',
-      ).join('') + '<i aria-hidden="true"></i>'
-  document.querySelectorAll<HTMLElement>('[data-views]').forEach(el => {
-    el.style.setProperty('--sub', String(PLAN_VIEWS.indexOf(at)))
-    if (el.dataset.key === tx('List') + at) return
-    const first = !el.dataset.key
-    el.dataset.key = tx('List') + at
+    el = $('viewSw'),
+    key = PLAN_VIEWS.map(v => tx(VIEW_NAMES[v])).join()
+  if (el.dataset.key !== key) {
+    el.dataset.key = key
     el.setAttribute('aria-label', tx('How the plan is shown'))
-    if (first || el.querySelector('button')?.textContent !== tx(VIEW_NAMES.tree)) el.innerHTML = html
-    el.querySelectorAll<HTMLButtonElement>('button').forEach(b => {
-      b.setAttribute('aria-pressed', String(b.dataset.view === at))
-      b.onclick = () => setPlanView(b.dataset.view as PlanView)
-    })
-  })
+    el.innerHTML =
+      PLAN_VIEWS.map(
+        v => '<button type="button" data-view="' + v + '">' + esc(tx(VIEW_NAMES[v])) + '</button>',
+      ).join('') + '<i aria-hidden="true"></i>'
+    el.querySelectorAll<HTMLButtonElement>('button').forEach(
+      b => (b.onclick = () => setPlanView(b.dataset.view as PlanView)),
+    )
+  }
+  el.style.setProperty('--sub', String(PLAN_VIEWS.indexOf(at)))
+  el.querySelectorAll<HTMLButtonElement>('button').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.view === at)),
+  )
+  bindZoomSw()
 }
 
 /** Dismiss any non-onboarding bottom sheet when navigating between tabs or views. */
@@ -153,10 +150,15 @@ export function setPlanView(v: PlanView) {
   S.set.planView = v
   saveSet()
   if (below) return setTree(true, 1)
+  // Timeline and List have the same rows: one turns into the other, in the same place
+  if (was !== 'tree' && v !== 'tree') {
+    morph(render)
+    return syncBack()
+  }
   render()
   const y = places.get(page())
   if (y === undefined) toNow()
-  else scrollTo(0, y)
+  else scrollPlan(y)
   slideIn(planEl(), PLAN_VIEWS.indexOf(v) > PLAN_VIEWS.indexOf(was) ? 1 : -1)
   syncBack()
 }
@@ -182,7 +184,7 @@ export function paintScreen() {
   })
   $('scrTabs').setAttribute('aria-label', tx('Edit, Play, History, Stats, Settings'))
   ink(at())
-  paintViews(scr)
+  paintViews()
   if (scr === 'inventory' && !S.preview) showInventory()
   else hideInventory()
   if (scr === 'stats' && !S.preview) showStats()
@@ -236,7 +238,7 @@ export function setScreen(to: Screen, from = 0) {
   swap(to)
   // the whole page comes from the side of its tab, as one piece (after a swipe it follows the finger: slidePage)
   const far = Math.min(160, Math.round(innerWidth * 0.25))
-  for (const e of [$('subBar'), ...slab()]) slideIn(e, dir, far, SPEED.move)
+  for (const e of slab()) slideIn(e, dir, far, SPEED.move)
 }
 /** The screen to the left (-1) or right (1). */
 export function stepScreen(dir: -1 | 1) {

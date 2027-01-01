@@ -575,8 +575,6 @@
   }
   /* the sheet behind a row */
   .lsActs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin: 12px 0 16px;
   }
@@ -642,7 +640,8 @@
     gap: 8px;
   }
   .ple-m input {
-    width: 88px;
+    flex: 1;
+    min-width: 88px;
   }
   .ple-c {
     flex-wrap: wrap;

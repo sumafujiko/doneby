@@ -66,8 +66,8 @@
   body.playDeskTree[data-scr='play']:is(.m-daybar, #m) .planSec {
     grid-row: 2;
   }
-  body.playDeskTree:is(.m-daybar, #m) .foot {
-    grid-row: 9;
+  body.playDeskTree:is(.m-daybar, #m) main.wrap {
+    grid-template-rows: auto minmax(0, 1fr);
   }
 }
 @layer phone {

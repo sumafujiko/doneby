@@ -6,9 +6,9 @@ import { quick } from './motion'
 import { render } from '../render'
 import { bindSides } from './dom'
 import { D, freeShown, hasPlan, isViewingToday } from '../../core/plan'
-import { S, noTree } from '../../core/state'
+import { S, isListTab, isTimeline, noTree } from '../../core/state'
 import { saveSet } from '../../core/store'
-import { $ } from '../../core/util'
+import { $, esc } from '../../core/util'
 import { opensAtNow } from '../../core/timeline'
 import { LEVELS, level, scaleState, tIn, type Level } from './scaleState'
 import { getNowWall, headH, invalidateHeadCache, isNearNowWall, jumpTo } from './wall'
@@ -35,7 +35,11 @@ export function paintZoomSw(): void {
   // a day that hasn't begun and has no plan shows no scale at all: the switch keeps what was picked last
   const blank = !hasPlan() && !(isViewingToday() && !!D().startedAt)
   const curLv = blank ? (S.set.zoom ?? 'fit') : level()
-  document.querySelectorAll<HTMLButtonElement>('#zoomSw button').forEach(b => {
+  const sw = document.getElementById('zoomSw')!
+  // only where it does something: never for the list, for the tree of Play, or for a timeline with nothing on it
+  sw.hidden = isListTab() || scaleState.viewOnly || (isTimeline() && !has)
+  sw.style.setProperty('--sub', String(LEVELS.indexOf(curLv)))
+  sw.querySelectorAll<HTMLButtonElement>('button').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.z === curLv))
     // Activity spaces the day's activities: with none it has nothing to show
     if (b.dataset.z === 'fit') b.setAttribute('aria-disabled', String(!has && !blank))
@@ -48,7 +52,7 @@ export function paintZoomSw(): void {
 export function setZoomLevel(l: Level, onApply: () => void): void {
   const prev = level()
   if (l === prev && l === S.set.zoom) return
-  let toNow = isNearNowWall()
+  let toNow = !noTree() && isNearNowWall()
   // today opens at now, never on hours of empty past; what is still to come stays in the upper part of the screen
   if (!toNow && !scaleState.anchor && !scaleState.viewOnly && !noTree()) {
     const cy = headH() + (innerHeight - headH()) / 3,
@@ -66,16 +70,34 @@ export function setZoomLevel(l: Level, onApply: () => void): void {
 }
 
 let apply: () => void = () => {}
-/** The scale and free time switches, once the ⋯ menu has drawn them (head/planMenu.ts). */
+const NAMES: Record<Level, string> = { fit: 'Activity', hour: 'Hours', day: '24h' }
+/**
+ * The scales beside the views, and the free time switch, once the ⋯ menu has drawn it (head/planMenu.ts). Where there is
+ * no room for three, only the one on show is there, and a tap goes on to the next.
+ */
 export function bindZoomSw(): void {
-  document.querySelectorAll<HTMLButtonElement>('#zoomSw button').forEach(b => {
-    b.onclick = () => {
-      if (b.getAttribute('aria-disabled') === 'true')
-        return showNote(tx('Add a task first: this view shows tasks by their size'))
-      setZoomLevel(b.dataset.z as Level, apply)
-      paintZoomSw()
-    }
-  })
+  const sw = document.getElementById('zoomSw')!,
+    key = LEVELS.map(l => tx(NAMES[l])).join()
+  if (sw.dataset.key !== key) {
+    sw.dataset.key = key
+    sw.setAttribute('aria-label', tx('How big an hour is'))
+    sw.innerHTML =
+      LEVELS.map(
+        l =>
+          '<button type="button" data-z="' + l + '" aria-pressed="false">' + esc(tx(NAMES[l])) + '</button>',
+      ).join('') + '<i aria-hidden="true"></i>'
+    const all = [...sw.querySelectorAll<HTMLButtonElement>('button')]
+    all.forEach((b, i) => {
+      b.onclick = () => {
+        const alone = all.filter(x => x.offsetWidth).length === 1,
+          to = alone ? all[(i + 1) % all.length] : b
+        if (to.getAttribute('aria-disabled') === 'true' && !alone)
+          return showNote(tx('Add a task first: this view shows tasks by their size'))
+        setZoomLevel(to.dataset.z as Level, apply)
+        paintZoomSw()
+      }
+    })
+  }
   const fSw = document.getElementById('freeSw')
   if (fSw)
     fSw.onclick = () => {
@@ -92,11 +114,11 @@ export function bindZoomSw(): void {
 /** Bind resize/ResizeObserver, Ctrl/Cmd+wheel, and mobile 2-finger pinch zoom. */
 export function bindZoomControls(onApply: () => void): void {
   const stepZoom = (deltaDir: 1 | -1, cx: number, cy: number) => {
-    if (scaleState.viewOnly || Date.now() - stepAt < ZOOM_DEBOUNCE_MS) return
+    if (scaleState.viewOnly || isListTab() || Date.now() - stepAt < ZOOM_DEBOUNCE_MS) return
     const i = LEVELS.indexOf(level()) + deltaDir
     if (i < 0 || i >= LEVELS.length) return
     stepAt = Date.now()
-    const t = tIn(scaleState.page, cy + scrollY)
+    const t = noTree() ? null : tIn(scaleState.page, cy + scrollY)
     if (t !== null) scaleState.anchor = { t, cy }
     pulse(cx, cy, deltaDir < 0)
     setZoomLevel(LEVELS[i], onApply)

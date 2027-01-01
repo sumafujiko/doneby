@@ -233,6 +233,110 @@
     max-width: 760px;
     margin: 4px auto 0;
   }
+  /* ----- true to scale: an hour is the same height everywhere (rowsToScale in core/daySlots.ts) ----- */
+  .tl.toScale {
+    --side: 46px;
+    position: relative;
+    display: block;
+  }
+  .tl.toScale > li {
+    position: absolute;
+    left: var(--side);
+    right: 0;
+    box-sizing: border-box;
+    margin: 0;
+  }
+  .tl.toScale > .tlHour {
+    left: 0;
+    height: 0;
+    border-top: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+    color: var(--mut);
+    pointer-events: none;
+  }
+  .tlHour span {
+    position: absolute;
+    top: -7px;
+    left: 0;
+    padding-right: 6px;
+    background: var(--bg);
+    font:
+      400 12px/14px 'Space Mono',
+      monospace;
+  }
+  .tl.toScale > .tlItem {
+    min-height: 0;
+    overflow: visible;
+  }
+  .tl.toScale .tlTime {
+    justify-content: center;
+    padding-block: 0;
+  }
+  .tl.toScale .tlTime em {
+    display: none;
+  }
+  body.playDeskTree .tl.live {
+    max-width: none;
+  }
+  .tl.toScale .tlItem:not(.cur) {
+    box-shadow: 0 0 0 1px var(--bg);
+  }
+  .tl.toScale > .tlGap {
+    align-items: flex-start;
+    padding-top: 6px;
+    border: 0;
+    background: none;
+    overflow: hidden;
+  }
+  .tl.toScale > .tlGap > button {
+    align-items: flex-start;
+    min-height: 0;
+    margin: -6px -10px -4px;
+    padding-top: 6px;
+  }
+  .tl.toScale > .tlBrk {
+    min-height: 0;
+    overflow: hidden;
+    font-size: 0;
+  }
+  .tl.toScale > .tlCap {
+    padding-block: 0;
+  }
+  /* how long it really was, where the hours are */
+  .tlTrue {
+    position: absolute;
+    left: -12px;
+    width: 4px;
+    background: var(--tier);
+  }
+  .tl.toScale .dn > .tlTrue {
+    background: var(--confirm);
+  }
+  /* now, at its true place: under the rows, its time on the hours */
+  .tl.toScale > .tlNow {
+    left: 0;
+    z-index: 1;
+    height: 0;
+    min-height: 0;
+    padding: 0;
+    pointer-events: none;
+  }
+  .tl.toScale > .tlNow::after {
+    position: absolute;
+    inset: -1px 0 auto 40px;
+    height: 2px;
+  }
+  .tl.toScale > .tlNow time {
+    position: absolute;
+    top: -10px;
+    left: 0;
+    z-index: 2;
+    padding: 4px 3px;
+    background: var(--warn-ink);
+    color: var(--bg);
+  }
+  .tl.toScale > .tlItem {
+    z-index: 2;
+  }
   .tl.live[hidden] {
     display: none;
   }
@@ -320,6 +424,42 @@
   }
   .tl .lsSlot {
     border: 2px dashed color-mix(in srgb, var(--acc) 60%, transparent);
+  }
+
+  /* ----- Timeline and List turn into each other (morph.ts) ----- */
+  li.morph,
+  #plo li.morph {
+    position: relative;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+  .tl.toScale > li.morph {
+    position: absolute;
+  }
+  li.morph > :not(.mBox, .tlTrue) {
+    position: relative;
+  }
+  li.morph :is(button, .lsB, .tlTop, .lsN) {
+    overflow: visible;
+    background: none;
+  }
+  .mBox {
+    position: absolute;
+    box-sizing: border-box;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  .tl.live.mOver {
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 8;
+    display: block;
+    max-width: none;
+    margin: 0;
+    overflow: hidden;
+    pointer-events: none;
   }
 
   /* ----- a break that is running: one calm colour and one line, in the tree, the timeline and the list ----- */

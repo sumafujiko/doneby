@@ -16,14 +16,15 @@ import {
   title,
   wokeOf,
 } from '../../core/plan'
-import { timelineEntries, type DaySlot } from '../../core/daySlots'
+import { rowsToScale, timelineEntries, type DaySlot, type Entry } from '../../core/daySlots'
 import { effectiveBreakMinutes } from '../../core/breaks'
 import { isFreeTime } from '../../core/freetime'
-import { topLevel } from '../../core/inside'
+import { insideOf, topLevel } from '../../core/inside'
 import { repsDoneOf } from '../../core/reps'
 import { S, isTimeline } from '../../core/state'
-import { bedTimeFor } from '../../core/usual'
-import { dayWakeBedBounds } from '../../core/timeline'
+import { bedTimeFor, wakeTimeFor } from '../../core/usual'
+import { DAY_SCALE_MAX_PPM, dayPpm, dayWakeBedBounds } from '../../core/timeline'
+import { shiftDate } from '../../core/history'
 import { atDate, hm } from '../../core/time'
 import type { Item } from '../../core/types'
 import { $, esc } from '../../core/util'
@@ -40,10 +41,77 @@ import { issueText } from '../spine/fromNow'
 import { addAtTime } from '../spine/gaps'
 import { bindInside, insideHTML } from '../spine/insideRows'
 import { placesOf } from '../spine/places'
-import { headH, jumpTo } from '../spine/wall'
-import { timelineHTML } from './timeline'
+import { keepSpot, planPane, planSeen, showAt } from '../spine/pane'
+import { level, type Level } from '../spine/scaleState'
+import { insideChips, timelineHTML } from './timeline'
 
-let drawn = ''
+let drawn = '',
+  /** the scale it was drawn in */
+  drawnAs: Level | '' = '',
+  /** how high it is when it is to scale, else 0 */
+  size = 0
+
+/** A row one can read and touch, however short the task was; what is done during it needs a line of its own. */
+const LINE = 44,
+  KIDS = 30
+/** Hours: a quarter of an hour can be read. 24h: lower, the whole day is long enough. */
+const DAY_PPM = 1.15
+/**
+ * Hours (waking up to bedtime) and 24h (midnight to midnight): an hour is the same height everywhere. The scale is the one
+ * picked for the tree, with its calculations (core/timeline.ts).
+ */
+function toScale(lv: Exclude<Level, 'fit'>, entries: Entry[], slots: DaySlot[], date: string) {
+  const d = D(),
+    t0 = atDate('00:00', date),
+    t24 = atDate('00:00', shiftDate(date, 1)),
+    b = dayWakeBedBounds({
+      dayStartMs: t0,
+      wokeAt: wokeOf(d),
+      wakeTime: wakeTimeFor(date),
+      bedMs: bedOf(d),
+      bedtime: bedTimeFor(date),
+    }),
+    from = lv === 'day' ? t0 : Math.min(b.wakeMs, ...slots.map(s => s.t0)),
+    to = lv === 'day' ? t24 : Math.max(b.bedMs, ...slots.map(s => s.t1)),
+    seen = planSeen(),
+    ppm =
+      lv === 'day'
+        ? Math.max(DAY_PPM, (seen.bottom - seen.top) / 1440)
+        : dayPpm(
+            slots.map(s => s.t0),
+            DAY_SCALE_MAX_PPM,
+            LINE,
+          )
+  return {
+    from,
+    to,
+    ...rowsToScale(entries, {
+      from,
+      to,
+      ppm,
+      line: s =>
+        LINE +
+        (insideOf(s.it, d.items).some(k => k.status !== 'dropped') ? KIDS : 0) +
+        (pinIssues()[s.it.id] ? 18 : 0),
+      pad: lv === 'hour' ? 30 : 10,
+    }),
+  }
+}
+/** The hours at the side, each with its line. */
+function hoursHTML(from: number, to: number, y: (t: number) => number): string {
+  const HOUR = 3_600_000,
+    d0 = new Date(from)
+  d0.setMinutes(0, 0, 0)
+  let h = ''
+  for (let t = +d0 < from ? +d0 + HOUR : +d0; t <= to; t += HOUR)
+    h +=
+      '<li class="tlHour" role="presentation" aria-hidden="true" style="top:' +
+      y(t).toFixed(1) +
+      'px"><span>' +
+      (t === to && !new Date(t).getHours() ? '24' : String(new Date(t).getHours()).padStart(2, '0')) +
+      '</span></li>'
+  return h
+}
 
 /** When everything is, in the order of the clock; what has no time comes last. */
 function slotsNow(p: ReturnType<typeof project>): { slots: DaySlot[]; rest: Item[] } {
@@ -105,11 +173,26 @@ function html(): string {
     ...(today ? { now: Date.now() } : {}),
     breakOf: it => effectiveBreakMinutes(it, gapMin),
   })
+  const lv = level(),
+    sc = lv !== 'fit' && date && slots.length ? toScale(lv, entries, slots, date) : null,
+    at = sc && new Map(sc.rows.map(r => [r.e, r] as const))
+  size = sc ? Math.ceil(sc.height + 12 + rest.length * 52) : 0
   return (
-    timelineHTML(entries, {
+    (sc ? hoursHTML(sc.from, sc.to, sc.y) : '') +
+    (sc && today && Date.now() >= sc.from && Date.now() <= sc.to
+      ? '<li class="tlNow" style="top:' +
+        sc.y(Date.now()).toFixed(1) +
+        'px"><time>' +
+        esc(hm(Date.now())) +
+        '</time><b class="sr">' +
+        esc(tx('now')) +
+        '</b></li>'
+      : '') +
+    timelineHTML(sc ? entries.filter(e => e.k !== 'now') : entries, {
+      ...(at ? { place: e => at.get(e) } : {}),
       short: today,
       words: s => (s.it.status === 'done' ? '' : lenText(s.it)),
-      inside: it => insideHTML(it),
+      inside: it => (sc ? insideChips(it, d.items) : insideHTML(it)),
       under: it => (warn[it.id] ? '<em class="tlWarn">' + esc(issueText(warn[it.id])) + '</em>' : ''),
       box,
       name: (it, h) =>
@@ -129,14 +212,16 @@ function html(): string {
                 : h,
           }
         : {}),
-      ...(brk ? { now: () => '<li class="tlBreak">' + brk + '</li>' } : {}),
+      ...(brk && !sc ? { now: () => '<li class="tlBreak">' + brk + '</li>' } : {}),
     }) +
     rest
       .map(
-        it =>
+        (it, i) =>
           '<li class="tlItem fill" data-id="' +
           esc(it.id) +
-          '"><div class="tlTime"></div><div class="tlBody"><div class="tlTop">' +
+          '"' +
+          (sc ? ' style="top:' + (sc.height + 12 + i * 52).toFixed(1) + 'px;height:44px"' : '') +
+          '><div class="tlTime"></div><div class="tlBody"><div class="tlTop">' +
           box(it) +
           '<button type="button" class="tlName" data-open="' +
           esc(it.id) +
@@ -158,26 +243,46 @@ function open(it: Item) {
   openDur(it)
 }
 
+const rowTops = (ol: HTMLElement) =>
+  [...ol.querySelectorAll<HTMLElement>('li[data-id]')].map(e => ({
+    id: e.dataset.id!,
+    y: e.getBoundingClientRect().top,
+  }))
+
 /** Draws the timeline if it is the one on show. Called on every render and as the minutes pass. */
 export function renderTimeline() {
   const ol = $('tline')
   ol.hidden = !isTimeline()
-  if (ol.hidden) return void (drawn = '')
+  if (ol.hidden) {
+    if (drawn) ol.innerHTML = drawn = ''
+    return
+  }
   if (S.dragging) return
   const h = html()
   if (h !== drawn) {
+    const first = !drawn,
+      // beside Focus the plan goes along as the day goes on, for as long as nobody has scrolled it away from now
+      along = !!planPane() && !first && nowSeen()
     const on = document.activeElement as HTMLElement | null,
       back = on && ol.contains(on) ? (['tk', 'open'] as const).find(k => on.dataset[k]) : undefined,
       id = back && on!.dataset[back],
+      // another scale: every row goes to its new place, and what was looked at stays where it is
+      moved = !!drawn && drawnAs !== level(),
+      spot = moved && keepSpot(() => rowTops(ol)),
       settle = keepPlaces(ol, 'li[data-id]')
     drawn = h
+    drawnAs = level()
+    ol.classList.toggle('toScale', !!size)
+    ol.style.height = size ? size + 'px' : ''
     ol.innerHTML = h
+    if (spot) spot()
     settle()
     if (id)
       ol.querySelector<HTMLElement>('[data-' + back + '="' + CSS.escape(id) + '"]')?.focus({
         preventScroll: true,
       })
     bind(ol)
+    if (planPane() && (first || (along && !moved && !nowSeen()))) toTimelineNow()
   }
   tickBreak()
 }
@@ -194,18 +299,25 @@ function bind(ol: HTMLElement) {
       if (at.closest('button:not(.tlName), a, input')) return
       open(it)
     }
-    if (!isPlay() && !isViewingPast() && it.status === 'todo' && !isFreeTime(it)) bindHold(li)
+    if (!isPlay() && !isViewingPast() && it.status === 'todo' && !isFreeTime(it) && level() === 'fit')
+      bindHold(li)
   })
   ol.querySelectorAll<HTMLElement>('[data-at]').forEach(b => (b.onclick = () => addAtTime(+b.dataset.at!)))
 }
 
-/** Where now is on the page, or null. */
-const nowTop = () => {
-  const e = isViewingToday() && $('tline').querySelector<HTMLElement>('.tlBreak, .tlNow, .tlItem.cur')
-  return e ? e.getBoundingClientRect().top + scrollY : null
+/** Where now is on the screen. */
+function nowAt(): number | null {
+  const ol = $('tline'),
+    // the one going on, or to scale the line itself
+    e =
+      isViewingToday() &&
+      ol.querySelector(ol.classList.contains('toScale') ? '.tlNow' : '.tlBreak, .tlNow, .tlItem.cur')
+  return e ? e.getBoundingClientRect().top : null
 }
-/** Shows now in the upper part of the screen, when it isn't there anyway. */
-export function toTimelineNow() {
-  const y = nowTop()
-  jumpTo(y === null || y < innerHeight * 0.7 ? 0 : Math.round(y - headH() - innerHeight * 0.2))
+const nowSeen = () => {
+  const y = nowAt(),
+    { top, bottom } = planSeen()
+  return y !== null && y >= top && y < bottom - 40
 }
+/** Shows now in the upper part of the plan, when it isn't there anyway. */
+export const toTimelineNow = () => showAt(nowAt())

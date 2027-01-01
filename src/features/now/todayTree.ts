@@ -1,6 +1,6 @@
 // Play: today's plan with Focus, as a tree, a timeline or a list (planView in core/state.ts). The tree is the real one,
 // strictly view-only.
-// - On desktop (>=900px): the main view across the page, with Focus floating on its left as a panel (todayTree.css).
+// - On desktop (>=900px): done by across the top, under it Focus and the plan side by side (todayTree.css).
 // - On phones (<900px): Focus is one screen that can't scroll (focusFit.css). The plan is one step below it: a finger
 //   going up opens it, a finger going down at its top comes back. Never the other way round, so it can't go in circles.
 import { topLevel } from '../../core/inside'
@@ -15,6 +15,7 @@ import { render } from '../render'
 import { tx } from '../settings/lang'
 import { syncSides } from '../spine/dom'
 import { showNote } from '../spine/rowfx'
+import { scrollPlan } from '../spine/pane'
 import { scaleState } from '../spine/scaleState'
 import { toPlayWall } from '../spine/wall'
 import { toTimelineNow } from '../timeline/live'
@@ -31,6 +32,8 @@ const fits = () => typeof matchMedia === 'function' && matchMedia(FIT).matches
 const inFocus = () => S.screen === 'play' && !S.preview && !S.drafting
 const shown = () => topLevel(D().items).filter(i => i.status !== 'dropped' && !i.draft)
 const desktopTreeOn = () => inFocus() && shown().length > 0 && desktopWide()
+/** The head of the plan is no part of the tree: it can be used. */
+const inHead = (e: Event) => !!(e.target as Element | null)?.closest('.planRow')
 const isViewOnly = () => planView() === 'tree' && (open || desktopTreeOn())
 
 export const isTreeOpen = () => open
@@ -48,7 +51,7 @@ function bindViewOnlyGuard() {
   if (!planSec) return
   guardBound = true
   const stop = (e: Event) => {
-    if (!isViewOnly()) return
+    if (!isViewOnly() || inHead(e)) return
     e.stopPropagation()
   }
   planSec.addEventListener('pointerdown', stop, true)
@@ -56,7 +59,7 @@ function bindViewOnlyGuard() {
   planSec.addEventListener(
     'dragstart',
     e => {
-      if (!isViewOnly()) return
+      if (!isViewOnly() || inHead(e)) return
       e.preventDefault()
       e.stopPropagation()
     },
@@ -65,7 +68,7 @@ function bindViewOnlyGuard() {
   planSec.addEventListener(
     'contextmenu',
     e => {
-      if (!isViewOnly()) return
+      if (!isViewOnly() || inHead(e)) return
       e.preventDefault()
       e.stopPropagation()
     },
@@ -74,7 +77,7 @@ function bindViewOnlyGuard() {
   planSec.addEventListener(
     'click',
     e => {
-      if (!isViewOnly()) return
+      if (!isViewOnly() || inHead(e)) return
       if (works(e)) return
       e.preventDefault()
       e.stopPropagation()
@@ -87,7 +90,7 @@ function bindViewOnlyGuard() {
   planSec.addEventListener(
     'keydown',
     e => {
-      if (!isViewOnly()) return
+      if (!isViewOnly() || inHead(e)) return
       if (works(e)) return
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
@@ -115,7 +118,7 @@ export function toNow() {
   const v = planView()
   if (v === 'tree') toPlayWall()
   else if (v === 'timeline') toTimelineNow()
-  else scrollTo(0, 0)
+  else scrollPlan(0)
 }
 /** `dir`: the side it comes in from: 1 from below, -1 from above (phone swipe-down tree). */
 export function setTree(on: boolean, dir: -1 | 1) {

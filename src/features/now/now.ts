@@ -551,7 +551,7 @@ function renderPlayCompleted(el: HTMLElement, d: Day) {
     esc(time) +
     '</div><h2>' +
     esc(t('doneForToday')) +
-    '</h2><p class="det">' +
+    '</h2><p class="saying">' +
     esc(line.filter(Boolean).join(' · ')) +
     '</p>' +
     (sum.targetMs != null
@@ -691,7 +691,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     '</div><h2>' +
     (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
     esc(i.t) +
-    '</h2><p class="det">' +
+    '</h2><p class="saying">' +
     (r.waiting
       ? ''
       : over
@@ -722,7 +722,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
         tx('End rest, start later') +
         '</button>') +
     '</div>' +
-    '<div class="playFoot"><button id="pEdit">' +
+    '<div class="playFoot fg"><button id="pEdit">' +
     tx('edit plan') +
     '</button><button id="pAdd">' +
     tx('+ Add next') +
@@ -1098,7 +1098,7 @@ function renderFullNow(
         '</div>'
       : '') +
     (valueText(c) ? '<p class="tv">' + esc(valueText(c)) + '</p>' : '') +
-    '<p class="det">' +
+    '<p class="saying">' +
     esc(i.d) +
     '</p>' +
     (isR ? repBarHTML(c) : isCnt ? nowCounterHTML(c) : hasC ? nowChecksHTML(c) : '') +
@@ -1128,7 +1128,7 @@ function renderFullNow(
     esc(skipWord(c)) +
     '</button></div>' +
     (play
-      ? '<div class="playFoot"><button id="pEdit">' +
+      ? '<div class="playFoot fg"><button id="pEdit">' +
         esc(t('editPlan')) +
         '</button><button id="pAdd">' +
         esc(t('addNext')) +
