@@ -52,6 +52,11 @@ test('an appointment is one countdown; what one concentrates on keeps its rounds
   assert.ok(P.rounds(report).n > 1)
 })
 
+test('"Past bedtime" looks at the done by on screen, not at free time after it', () => {
+  const src = readFileSync('src/features/now/adjust.ts', 'utf8')
+  assert.match(src, /finishIf\(\)\.tasks > bed/)
+})
+
 test('the next task starts once in the log, and the one before stops before it', () => {
   const [a, b] = show({ t: 'Tidy up', m: 5 }, { t: 'Dentist', m: 45 }),
     from = Date.now() - 20 * MIN,

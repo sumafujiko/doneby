@@ -220,7 +220,12 @@ changed tonight.
 
 ### B: annoying
 
-Nothing new.
+- [x] B1. *Past bedtime. What can go?* came at 20:00 although done by was 23:10 and bedtime 23:30: it counted the gaming after
+      the last task. My own mistake from earlier tonight. *It uses the done by on screen now. Test added.*
+
+### C: polish
+
+- [x] C1. In a break "next" stood on the card twice. *The second one says "then".*
 
 ### Looked wrong, but isn't
 

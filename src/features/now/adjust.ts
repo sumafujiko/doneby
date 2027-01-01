@@ -64,7 +64,7 @@ export const runAdjust = (action: AdjustAction, it: Item) => ACTIONS[action](it)
 /** The day runs past bedtime: a way out stands right under the timer. */
 const pastBed = () => {
   const bed = bedOf(D())
-  return !!bed && !!cur() && finishIf().last > bed + 60_000
+  return !!bed && !!cur() && finishIf().tasks > bed + 60_000
 }
 export const adjustHTML = () => {
   const l = adjustable(),
@@ -77,7 +77,8 @@ export const adjustHTML = () => {
   return (
     out +
     '<button type="button" class="dirNext" id="nextBtn"><small>' +
-    esc(tx('next')) +
+    // in a break the card above is already the next one
+    esc(S.rest ? tx('then') : tx('next')) +
     ' <span id="nextT"></span></small><b>' +
     (l[1].ic ? esc(l[1].ic) + ' ' : '') +
     esc(title(l[1])) +
