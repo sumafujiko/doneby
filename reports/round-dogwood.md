@@ -5,8 +5,8 @@ Good morning. Version 0.5.0 is live, and all tests pass.
 ## What changed, in five lines
 
 1. **Done works after an AI change.** When you pasted a change while a task was running, *Done* said "Done" and gave XP, but
-   the task stayed open. Fixed in Focus, the list and the tree. And about every second **Start next** lost the task's time:
-   20 minutes of work counted as 1. Fixed too.
+   the task stayed open. Fixed in Focus, the list and the tree. Also, in about half of my test runs **Start next**
+   lost the task's time: 20 minutes counted as 1. Fixed too.
 2. **Save in Edit is always there.** The *What next?* question used to lie on top of it.
 3. **Done by is one steady time**, with a "~" when it isn't certain. It no longer switches between two times.
 4. **Nothing is called "now" hours too early.** Focus says *Free until 18:00*. The dentist no longer gets breaks.
@@ -231,6 +231,11 @@ changed tonight.
 
 - *Done* didn't react after a quiet while: deep focus had come up, and it has its own *Done*.
 - No *Past bedtime* at 00:55: my test day had "woken up" at 23:10, so its bedtime was the next night.
+
+## Third walk
+
+Every main screen at 390x844 or 360x640 once more, and 196 random taps on the two phone sizes and the PC: no errors, no A and
+no B. This walk was shorter than the first one. I stopped here, as agreed.
 
 ## Before and after
 
