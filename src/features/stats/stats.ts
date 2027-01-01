@@ -40,24 +40,28 @@ import { infoIcon } from '../infoTip'
 import { statesSection } from '../states/statesStats'
 import { bindTrackerCharts, trackerCharts } from '../trackers/charts'
 import { bindLookup, lookupHTML, lookupRange } from './lookup'
+import { activityBars, partBars, plannedSentence, readPlanned, weekdayBars } from './plannedDone'
+import { WEEKS, type PlannedDone } from '../../core/notDone'
 import { paintLooks, plateHTML } from '../themes/plate'
 import { moduleRarityFor } from '../xp/xp'
 import { emptyHTML, soonHTML } from '../../fx/empty'
 
 export type StatsFocus = 'xp' | 'calendar'
-export type StatsCardId = 'clock' | 'activity' | 'streaks' | 'accuracy' | 'planVsActual'
+export type StatsCardId = 'planned' | 'clock' | 'activity' | 'streaks' | 'accuracy' | 'planVsActual'
 
 const CARD_DEFS: readonly [StatsCardId, string][] = [
+  ['planned', 'Planned and done'],
   ['clock', 'When you do things'],
   ['activity', 'Activities'],
   ['streaks', 'Streaks'],
   ['accuracy', 'Done-by accuracy'],
-  ['planVsActual', 'Planned vs actual'],
+  ['planVsActual', 'Planned and real length'],
 ]
 const CARD_ART: Record<StatsCardId, TileArt> = {
+  planned: 'one',
   clock: 'usual',
   activity: 'acts',
-  streaks: 'one',
+  streaks: 'acts',
   accuracy: 'tick',
   planVsActual: 'table',
 }
@@ -290,6 +294,7 @@ function bindRangeChips() {
 function drawOverview(ctx: StatsCtx) {
   const shown = visibleCards()
   const cards: string[] = []
+  if (shown.has('planned')) cards.push(plannedOverviewCard(readPlanned(ctx.map.values())))
   if (shown.has('clock')) cards.push(clockOverviewCard(ctx.heatmap))
   if (shown.has('activity')) cards.push(activityOverviewCard(ctx.sparks))
   if (shown.has('streaks')) cards.push(streaksOverviewCard(ctx.map, ctx.streaks, ctx.st))
@@ -430,6 +435,36 @@ const emptyCard = (id: StatsCardId, kicker: string) =>
   emptyHTML('chart', tx('No data yet'), true) +
   '</div>'
 
+function plannedOverviewCard(p: PlannedDone): string {
+  const name = tx('Planned and done')
+  if (!p.days) return emptyCard('planned', name)
+  return bigCard(
+    'planned',
+    name,
+    tx('{n} of {m} done', { n: p.done, m: p.planned }),
+    plannedSentence(p),
+    partBars(p),
+  )
+}
+function plannedDetail(p: PlannedDone): string {
+  if (!p.days) return card(tx('Planned and done'), notEnough())
+  return (
+    '<p class="pdSay">' +
+    esc(plannedSentence(p)) +
+    '</p>' +
+    card(tx('By time of day'), partBars(p)) +
+    card(tx('By weekday'), weekdayBars(p)) +
+    card(tx('By activity'), p.activities.length ? activityBars(p) : notEnough()) +
+    '<p class="hint">' +
+    esc(
+      tx('The last {n} weeks, without today. Free and optional tasks and what you skipped are not in it.', {
+        n: WEEKS,
+      }),
+    ) +
+    '</p>'
+  )
+}
+
 function clockOverviewCard(hm: HourlyHeatmap): string {
   if (hm.totalMinutes <= 0 || hm.peakWindow === null) return emptyCard('clock', tx('When you do things'))
   const a = fmtHour(hm.peakWindow.start),
@@ -529,7 +564,7 @@ function accuracyOverviewCard(lates: DayStat[], avgLate: number | null, daysArr:
 
 function pvaOverviewCard(rows: PlanVsActualRow[]): string {
   if (!rows.length) {
-    return emptyCard('planVsActual', tx('Planned vs actual'))
+    return emptyCard('planVsActual', tx('Planned and real length'))
   }
   const biggest = [...rows].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0]
   const diffStr = (biggest.diff > 0 ? '+' : biggest.diff < 0 ? '−' : '±') + Math.abs(biggest.diff) + 'm'
@@ -556,7 +591,7 @@ function pvaOverviewCard(rows: PlanVsActualRow[]): string {
       })
       .join('') +
     '</div>'
-  return bigCard('planVsActual', tx('Planned vs actual'), headline, sub, preview)
+  return bigCard('planVsActual', tx('Planned and real length'), headline, sub, preview)
 }
 
 function countsSection(ctx: StatsCtx): string {
@@ -627,7 +662,8 @@ function quietExtrasSection(ctx: StatsCtx): string {
 function drawDetail(ctx: StatsCtx, id: StatsCardId) {
   const titleKey = CARD_DEFS.find(c => c[0] === id)?.[1] || 'Stats'
   let body = ''
-  if (id === 'clock') body = clockDetail(ctx.heatmap)
+  if (id === 'planned') body = plannedDetail(readPlanned(ctx.map.values()))
+  else if (id === 'clock') body = clockDetail(ctx.heatmap)
   else if (id === 'activity') body = activityDetail(ctx.sparks, ctx.timedDetails)
   else if (id === 'streaks') body = streaksDetail(ctx)
   else if (id === 'accuracy') body = accuracyDetail(ctx.lates, ctx.st.days)
@@ -638,7 +674,8 @@ function drawDetail(ctx: StatsCtx, id: StatsCardId) {
     '<button type="button" class="stBackBtn" id="stBackBtn">‹ ' +
     esc(tx('Back to Stats')) +
     '</button>' +
-    rangeChipsHtml() +
+    // it always looks at the last weeks
+    (id === 'planned' ? '' : rangeChipsHtml()) +
     '</header><div class="stBody"><div class="stMain"><div class="stDetTitle"><h3>' +
     esc(tx(titleKey)) +
     '</h3></div>' +
@@ -892,8 +929,8 @@ function accuracyDetail(lates: DayStat[], daysArr: DayStat[]): string {
 }
 
 function pvaDetail(rows: PlanVsActualRow[]): string {
-  if (!rows.length) return card(tx('Planned vs actual'), notEnough())
-  return card(tx('Planned vs actual'), planVsActualChart(rows))
+  if (!rows.length) return card(tx('Planned and real length'), notEnough())
+  return card(tx('Planned and real length'), planVsActualChart(rows))
 }
 
 function bindExports(ctx: StatsCtx) {

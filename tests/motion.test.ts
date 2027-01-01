@@ -45,6 +45,10 @@ test('an animation without an end only changes how see-through or where somethin
       }
 })
 
+test('no stylesheet names a view transition: every other change on the page would take twice as long', () => {
+  for (const { f, s } of css) assert.ok(!s.includes('view-transition'), f)
+})
+
 test('one set of speeds: the styles and the code say the same', () => {
   const move = String(readFileSync('src/fx/move.ts', 'utf8')),
     tokens = String(readFileSync('src/styles/tokens.css', 'utf8'))

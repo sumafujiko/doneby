@@ -922,10 +922,50 @@
     border-left-style: solid;
     background: color-mix(in srgb, var(--sf) 72%, var(--bg));
   }
+  /* not done: an outline, nothing more */
   .invSlItem.open:not(.fill) {
-    border-style: dashed;
-    border-left-style: solid;
-    color: color-mix(in srgb, var(--ink) 80%, var(--mut));
+    background: none;
+  }
+  .invDid,
+  .invHow button {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      700 12px 'Space Mono',
+      monospace;
+  }
+  .invDid {
+    justify-self: start;
+    align-self: flex-start;
+    margin-top: 4px;
+  }
+  .invTask .invDid {
+    grid-column: 1 / -1;
+  }
+  .invHow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .invHow span {
+    flex-basis: 100%;
+    font:
+      400 12px 'Space Mono',
+      monospace;
+    color: var(--mut);
+  }
+  .invSkipped {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--mut);
+  }
+  .invSkipped b {
+    color: var(--ink);
   }
   .invSlTime {
     display: flex;

@@ -27,6 +27,7 @@ import {
 } from '../../core/planEdit'
 import { parseQuick } from '../../core/quick'
 import { S } from '../../core/state'
+import { eveningLine } from '../stats/plannedDone'
 import { asLive, switchViewDate } from '../../core/store'
 import { hm, parseLocalDate, timeOn } from '../../core/time'
 import { $, esc, q } from '../../core/util'
@@ -125,7 +126,9 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
       fields = st.fresh ? [] : dayFieldChanges(was, now),
       n = changes.length + fields.length,
       open = now.items.filter(i => i.status === 'todo' && f1.map[i.id]).length,
-      guesses = [...st.guessed.values()].some(g => g.length)
+      guesses = [...st.guessed.values()].some(g => g.length),
+      quiet =
+        st.target === 'draft' || isPast(st.target) ? '' : eveningLine({ ...now, date: st.target }, f1.map)
     const focus = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-a]')?.dataset.a,
       scroll = box.scrollTop
     root.innerHTML =
@@ -142,6 +145,7 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
         : '<div class="evBox">' + reviewTop(f0, f1, changes, fields) + '</div>') +
       '<div class="evBox">' +
       lateHTML(f1.over) +
+      (quiet ? '<p class="iSum">' + esc(quiet) + '</p>' : '') +
       '</div>' +
       (!st.fresh && !n
         ? '<p class="iSum">' +

@@ -1014,6 +1014,47 @@
   .stBackBtn:is(:hover, :focus-visible) {
     border-color: var(--ink);
   }
+  /* planned and done: an outline for what was planned, filled as far as it got done */
+  .pdRows {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+  }
+  .pdRow {
+    display: grid;
+    grid-template-columns: minmax(0, 36%) minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 10px;
+    font:
+      400 12px/1.2 'Space Mono',
+      monospace;
+    color: var(--ink);
+    text-align: left;
+  }
+  .pdName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pdBar {
+    height: 12px;
+  }
+  .pdBar i {
+    display: block;
+    height: 100%;
+    border: 1px solid var(--mut);
+    background: linear-gradient(var(--ink), var(--ink)) 0 0 / calc(var(--d) * 100%) 100% no-repeat;
+  }
+  .pdN {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .pdSay {
+    margin: 0 0 16px;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
   .stDetTitle {
     margin: 4px 0 16px;
   }

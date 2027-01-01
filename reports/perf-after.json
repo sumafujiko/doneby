@@ -1,91 +1,91 @@
 {
-  "first": 879,
+  "first": 970,
   "tabs": {
     "Edit": {
-      "first": 88,
-      "firstFull": 369,
-      "again": 42,
-      "againFull": 42
+      "first": 117,
+      "firstFull": 483,
+      "again": 56,
+      "againFull": 56
     },
     "Play": {
       "first": null,
       "firstFull": null,
-      "again": 82,
-      "againFull": 82
+      "again": 103,
+      "againFull": 103
     },
     "History": {
-      "first": 194,
-      "firstFull": 378,
-      "again": 121,
-      "againFull": 212
+      "first": 265,
+      "firstFull": 534,
+      "again": 194,
+      "againFull": 340
     },
     "Stats": {
-      "first": 118,
-      "firstFull": 419,
-      "again": 136,
-      "againFull": 306
+      "first": 192,
+      "firstFull": 574,
+      "again": 217,
+      "againFull": 469
     },
     "Settings": {
-      "first": 172,
-      "firstFull": 172,
-      "again": 140,
-      "againFull": 140
+      "first": 225,
+      "firstFull": 225,
+      "again": 202,
+      "againFull": 202
     }
   },
   "rest": {
     "Edit": {
       "still": {
-        "busy": 1.8,
+        "busy": 2.4,
         "styles": 4
+      },
+      "timer": {
+        "busy": 2,
+        "styles": 3
+      }
+    },
+    "Play": {
+      "still": {
+        "busy": 1.8,
+        "styles": 0
+      },
+      "timer": {
+        "busy": 2.4,
+        "styles": 5
+      }
+    },
+    "History": {
+      "still": {
+        "busy": 1.7,
+        "styles": 3
+      },
+      "timer": {
+        "busy": 2.3,
+        "styles": 4
+      }
+    },
+    "Stats": {
+      "still": {
+        "busy": 1.9,
+        "styles": 3
       },
       "timer": {
         "busy": 2,
         "styles": 4
       }
     },
-    "Play": {
-      "still": {
-        "busy": 1.3,
-        "styles": 0
-      },
-      "timer": {
-        "busy": 2.2,
-        "styles": 5
-      }
-    },
-    "History": {
-      "still": {
-        "busy": 1.5,
-        "styles": 3
-      },
-      "timer": {
-        "busy": 1.9,
-        "styles": 4
-      }
-    },
-    "Stats": {
-      "still": {
-        "busy": 1.3,
-        "styles": 3
-      },
-      "timer": {
-        "busy": 1.9,
-        "styles": 3
-      }
-    },
     "Settings": {
       "still": {
         "busy": 1.5,
-        "styles": 2
+        "styles": 3
       },
       "timer": {
-        "busy": 2.1,
+        "busy": 2.2,
         "styles": 3
       }
     }
   },
   "visit": {
-    "busy": 0.9,
-    "styles": 2
+    "busy": 1.2,
+    "styles": 3
   }
 }

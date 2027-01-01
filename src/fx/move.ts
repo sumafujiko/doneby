@@ -108,6 +108,27 @@ export function keepPlaces(list: HTMLElement, sel = '[data-id]') {
 type Slide = { ready: Promise<void>; finished: Promise<void>; skipTransition(): void }
 const doc = () => document as unknown as { startViewTransition?: (change: () => void) => Slide } & Document
 let sliding: Slide | null = null
+/**
+ * Only the two pages move, the bars stay. These styles are on the page for the length of a slide and no longer: as soon
+ * as a stylesheet names a view transition, Chrome takes about twice as long for every other change on the page.
+ */
+const LOOK = `
+html { view-transition-name: none }
+#hero { view-transition-name: hero }
+main { view-transition-name: page }
+.top { view-transition-name: bar }
+#scrNav { view-transition-name: tabs }
+#editBar { view-transition-name: editbar }
+::view-transition { pointer-events: none }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none }
+::view-transition-old(*), ::view-transition-new(*) { width: auto; height: auto; mix-blend-mode: normal }
+::view-transition-old(bar), ::view-transition-old(tabs), ::view-transition-old(editbar) { display: none }`
+let look: CSSStyleSheet | undefined
+function dress(on: boolean) {
+  if (!look) (look = new CSSStyleSheet()).replaceSync(LOOK)
+  const all = document.adoptedStyleSheets.filter(s => s !== look)
+  document.adoptedStyleSheets = on ? [...all, look] : all
+}
 /** The next touch counts at once: the page is where it is going. */
 export const endSlide = () => sliding?.skipTransition()
 /** True while the next page is drawn for a slide: it comes in with that, and in no other way. */
@@ -128,7 +149,7 @@ export function slidePage(change: () => void, dx: number, dir: -1 | 1, speed: nu
     W = innerWidth,
     how = { duration: carry(W - Math.abs(dx), speed), easing: SETTLE, fill: 'both' as const }
   let after = before
-  root.classList.add('sliding')
+  dress(true)
   const t = d.startViewTransition(() => {
     change()
     after = top()
@@ -149,7 +170,7 @@ export function slidePage(change: () => void, dx: number, dir: -1 | 1, speed: nu
   const end = () => {
     if (sliding !== t) return
     sliding = null
-    root.classList.remove('sliding')
+    dress(false)
   }
   t.finished.then(end, end)
 }

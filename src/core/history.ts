@@ -1,6 +1,7 @@
 // Calendar heatmap, streaks, historical day summaries, and universal numeric detail totals (Phase 9).
 // Pure, zero-DOM and zero runtime imports so node --test can run it directly.
 import { isFreeTime } from './freetime.ts'
+import { isOptional } from './kind.ts'
 import { countOf, typeOf } from './taskType.ts'
 import type { Day, Item } from './types'
 
@@ -96,7 +97,13 @@ export function dayHeat(d?: Day, real?: number): DayHeat {
     total = 0,
     plannedDoneMin = 0
   for (const it of d.items || []) {
-    if (it.status === 'dropped' || it.draft || (it.status === 'todo' && isFreeTime(it))) continue
+    // free and optional tasks that were left are not missing
+    if (
+      it.status === 'dropped' ||
+      it.draft ||
+      (it.status === 'todo' && (isFreeTime(it) || (isOptional(it, d.blocks) && !it.repsDone)))
+    )
+      continue
     total++
     if (it.status === 'done') done++
     if (it.parent) continue

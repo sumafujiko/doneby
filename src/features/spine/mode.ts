@@ -1,5 +1,6 @@
 ﻿// What the plan's header says and offers in Edit (arrange the plan) and Play (live the day): see features/screens.
-import { D, hasPlan, isPlay, isViewingPast, isViewingToday, todo } from '../../core/plan'
+import { D, hasPlan, isPlay, isViewingPast, isViewingToday, project, todo } from '../../core/plan'
+import { eveningLine } from '../stats/plannedDone'
 import { S } from '../../core/state'
 import { $ } from '../../core/util'
 import { todayHasPlan } from './draft'
@@ -35,6 +36,9 @@ function renderBanner(play: boolean) {
       : isViewingToday()
         ? tx('Nothing changes until you save.')
         : tx('Today stays as it is.')
+  const line = past || S.drafting ? '' : eveningLine(D(), project().map)
+  $('ebP').textContent = line
+  $('ebP').hidden = !line
 }
 
 export function renderMode() {

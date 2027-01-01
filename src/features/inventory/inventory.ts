@@ -39,7 +39,13 @@ import { addInside } from '../levels'
 import { curLang, shortDay, tx } from '../settings/lang'
 import { md } from '../settings/settings'
 import { setScreen } from '../screens/screens'
-import { openChange } from '../edit/change'
+import { openChange, putChange } from '../edit/change'
+import { endingOf, howFar, type Ending } from '../../core/notDone'
+import { lengthChoices } from '../../core/effort'
+import { tellLength } from '../../core/honest'
+import { wasDone } from '../../core/planEdit'
+import { totalMinutes } from '../../core/reps'
+import { showUndoToast } from '../spine/rowfx'
 import { navigateDay } from '../spine/scale'
 import { emptyHTML, soonHTML } from '../../fx/empty'
 import { companionSVG, effectiveCompanionId } from '../../core/companions'
@@ -149,6 +155,7 @@ export function openPastDay(date: string) {
 }
 
 export function hideInventory() {
+  asking = ''
   if (el && !el.hidden) {
     el.hidden = true
     // it stays built for the next time, unless it was on something else than what opens then
@@ -185,7 +192,107 @@ function quickFacts(day: Day | undefined, evs: DayEvent[]): string[] {
   return facts.concat(countedFacts(day)).slice(0, 5)
 }
 
-/** Small visual tree preview for the tapped day: solid leaves for done, muted dashed leaves for not done. */
+/** What a task of a day that is over came to (core/notDone.ts); undefined while its day goes on. */
+const overEnding = (day: Day | undefined, it: Item, minutes = 0): Ending | undefined =>
+  day && day.date < DATE ? endingOf(it, day, minutes) : undefined
+/** "not done", "25 of 60 min", "1 of 3 sets"; what was free and left is only "optional". Nothing for what was done. */
+function endingWords(day: Day | undefined, it: Item, minutes = 0): string {
+  const e = overEnding(day, it, minutes)
+  if (e === 'not') return tx('not done')
+  if (e === 'left') return tx('optional')
+  if (e !== 'part') return ''
+  const f = howFar(it, minutes)
+  return tx(
+    f.of === 'sets'
+      ? '{n} of {m} sets'
+      : f.of === 'steps'
+        ? '{n} of {m} steps'
+        : f.of === 'count'
+          ? '{n} of {m}'
+          : '{n} of {m} min',
+    { n: f.n, m: f.m },
+  )
+}
+/** The task that was just put right, while its "how long?" is still open. */
+let asking = ''
+/** Under a task that wasn't finished: it was done after all, only the clock was forgotten. */
+function didHTML(day: Day | undefined, it: Item, minutes = 0): string {
+  const e = overEnding(day, it, minutes)
+  if (e === 'done' && asking === it.id)
+    return (
+      '<div class="invHow"><span>' +
+      esc(tx('How long was it?')) +
+      '</span>' +
+      lengthChoices(isRep(it) ? totalMinutes(it, 0) : it.m)
+        .map(n => '<button type="button" data-how="' + n + '">' + esc(hmin(n)) + '</button>')
+        .join('') +
+      '<button type="button" data-how="0">' +
+      esc(tx('I don’t know')) +
+      '</button></div>'
+    )
+  return e === 'not' || e === 'part'
+    ? '<button type="button" class="invDid" data-did="' +
+        esc(it.id) +
+        '" aria-label="' +
+        esc(tx('I did this') + ': ' + title(it)) +
+        '">' +
+        esc(tx('I did this')) +
+        '</button>'
+    : ''
+}
+function bindDid(date: string, day: Day | undefined) {
+  if (!el || !day) return
+  const change = (fn: (d: Day) => void) => {
+    const d: Day = JSON.parse(JSON.stringify(day))
+    fn(d)
+    const back = putChange(date, d, { why: 'history', go: () => {} })
+    renderInventory()
+    return back
+  }
+  el.querySelectorAll<HTMLElement>('[data-did]').forEach(
+    b =>
+      (b.onclick = () => {
+        const id = b.dataset.did!,
+          it = day.items.find(i => i.id === id)!
+        asking = id
+        const back = change(d => wasDone(d, id, true))
+        showUndoToast(
+          tx('{name} is done', { name: title(it) }),
+          () => {
+            asking = ''
+            back()
+            renderInventory()
+          },
+          'didUndo',
+        )
+      }),
+  )
+  el.querySelectorAll<HTMLElement>('[data-how]').forEach(
+    b =>
+      (b.onclick = () => {
+        const id = asking,
+          n = Number(b.dataset.how)
+        asking = ''
+        change(d => {
+          const it = d.items.find(i => i.id === id)
+          if (it) tellLength(d.items, it, n)
+        })
+      }),
+  )
+}
+/** What was taken out of the day on purpose: said, quietly, under the rest. */
+function skippedHTML(items: Item[]): string {
+  const gone = topLevel(items).filter(i => i.status === 'dropped')
+  return gone.length
+    ? '<p class="invSkipped"><b>' +
+        esc(tx('Skipped')) +
+        '</b> ' +
+        gone.map(i => esc((i.ic ? i.ic + ' ' : '') + title(i))).join(' · ') +
+        '</p>'
+    : ''
+}
+
+/** Small visual tree preview for the tapped day: solid leaves for done, an outline for the rest. */
 function miniTreeHTML(day: Day | undefined): string {
   const items = (day?.items || []).filter(i => !i.draft)
   if (!items.length) {
@@ -273,7 +380,11 @@ function dayTimelineSlots(
 
   for (const it of top) {
     const s = sessByItem.get(it.id)
-    const plannedMin = Math.max(1, itemDur(it))
+    // done without its clock: what was said, else what was planned
+    const plannedMin = Math.max(
+      1,
+      it.status === 'done' ? it.reported || totalMinutes(it, it.rest ?? 5) : itemDur(it),
+    )
     const rtMin = rtByItem.get(it.id)
     if (s && s.end > s.start) {
       const m = Math.max(1, Math.round(s.minutes || (s.end - s.start) / 60_000))
@@ -325,8 +436,9 @@ function renderScaleListHTML(
   allItems: Item[],
   slots: DaySlot[],
   untimed: Item[],
+  minutes: Map<string, number>,
 ): string {
-  if (!slots.length && !untimed.length) return ''
+  if (!slots.length && !untimed.length) return skippedHTML(allItems)
   // 1.35 px/min keeps 15m readable (~44px floor) and 1h clearly taller (~81px) without endless scroll
   const PPM = 1.35
   const taskH = (min: number) => Math.round(Math.max(44, Math.min(180, min * PPM)))
@@ -366,6 +478,8 @@ function renderScaleListHTML(
     const done = it.status === 'done'
     const fill = it.kind === 'fill' || isFreeTime(it)
     const tier = tierOf(it)
+    const real = minutes.get(it.id) || 0
+    const end = endingWords(day, it, real)
     const tag = tagOf(S.set.tags, it)?.t
     const kids = insideOf(it, allItems).filter(k => k.status !== 'dropped' && !k.draft)
     const kidsHtml = kids.length
@@ -399,15 +513,16 @@ function renderScaleListHTML(
       '</small></div>' +
       '<div class="invSlBody">' +
       '<div class="invSlTop"><span class="invTkM">' +
-      (done ? PX_CHECK : '·') +
+      (done ? PX_CHECK : '') +
       '</span><b class="invSlName">' +
       (it.ic ? esc(it.ic) + ' ' : '') +
       esc(title(it)) +
       '</b><span class="invSlDur">' +
-      esc(hmin(sl.min)) +
+      esc(end || (done && it.reported ? hmin(it.reported) : hmin(sl.min))) +
       '</span></div>' +
       (tag ? '<div class="invSlTag">' + esc(tag) + '</div>' : '') +
       kidsHtml +
+      didHTML(day, it, real) +
       '</div></li>'
   })
 
@@ -437,15 +552,17 @@ function renderScaleListHTML(
             '<li class="invTask' +
             (done ? ' dn' : ' drop') +
             '"><span class="invTkM">' +
-            (done ? PX_CHECK : '·') +
+            (done ? PX_CHECK : '') +
             '</span><span class="invTkN"><b>' +
             (it.ic ? esc(it.ic) + ' ' : '') +
             esc(title(it)) +
             '</b></span><span class="invTkT"><b>' +
-            esc(hmin(plannedMin)) +
+            esc(endingWords(day, it) || hmin(plannedMin)) +
             '</b>' +
             (when ? '<small>' + esc(when) + '</small>' : '') +
-            '</span></li>'
+            '</span>' +
+            didHTML(day, it) +
+            '</li>'
           )
         })
         .join('') +
@@ -459,7 +576,8 @@ function renderScaleListHTML(
     (rows
       ? '<ol class="invScaleList" aria-label="' + esc(tx('Timeline')) + '">' + rows + '</ol>'
       : '<p class="invQuietNote">' + esc(tx('No timed tasks')) + '</p>') +
-    untimedHtml
+    untimedHtml +
+    skippedHTML(allItems)
   )
 }
 
@@ -617,7 +735,7 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[], 
   const noteText = day?.wrap?.tidy || day?.wrap?.raw || day?.wrap?.note || ''
   const counted = countedFacts(day)
   const { slots, untimed } = dayTimelineSlots(day, items, sessByItem, rt.byItem)
-  const hasAny = slots.length > 0 || untimed.length > 0
+  const hasAny = slots.length > 0 || untimed.length > 0 || items.length > 0
 
   el.innerHTML =
     '<div class="invRoSheet invSubPane">' +
@@ -639,7 +757,13 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[], 
     (hasAny
       ? '<div class="invDaySplit">' +
         '<div class="invDayList">' +
-        renderScaleListHTML(day, items, slots, untimed) +
+        renderScaleListHTML(
+          day,
+          items,
+          slots,
+          untimed,
+          new Map([...sessByItem].map(([id, s]) => [id, s.minutes])),
+        ) +
         (noteText ? '<p class="invNote">' + esc(noteText) + '</p>' : '') +
         '</div>' +
         '<div class="invDayTree">' +
@@ -660,6 +784,7 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[], 
       : '') +
     '</div></div>'
 
+  bindDid(date, day)
   const clear = el.querySelector<HTMLElement>('#invRoClear')
   if (clear) clear.onclick = () => openClear(date, () => S.screen === 'inventory' && renderInventory())
   q('#invRoClose', el).onclick = up

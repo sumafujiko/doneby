@@ -233,44 +233,6 @@
   body[data-scr='stats'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   body[data-scr='inventory'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   body[data-scr='settings'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
-  /* two pages side by side under a finger (fx/move.ts slidePage): only they move, the bars stay */
-  html.sliding {
-    view-transition-name: none;
-  }
-  html.sliding #hero {
-    view-transition-name: hero;
-  }
-  html.sliding main {
-    view-transition-name: page;
-  }
-  html.sliding .top {
-    view-transition-name: bar;
-  }
-  html.sliding #scrNav {
-    view-transition-name: tabs;
-  }
-  html.sliding #editBar:not([hidden]) {
-    view-transition-name: editbar;
-  }
-  ::view-transition {
-    pointer-events: none;
-  }
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none;
-  }
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    width: auto;
-    height: auto;
-    mix-blend-mode: normal;
-  }
-  ::view-transition-old(bar),
-  ::view-transition-old(tabs),
-  ::view-transition-old(editbar) {
-    display: none;
-  }
   /* its frame is up, the tree comes with the next picture (render.ts drawFrame) */
   body.coming .planSec > :not(.sh, .planRow, .planActs),
   body[data-scr='edit'][data-sub='list'] :is(#now, .playTools, #capS, #preWake),

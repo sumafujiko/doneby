@@ -4,7 +4,7 @@ import { startsNow } from '../../core/today'
 import { D, LIVE_DATE, doneByAt, editing, mkFrom, onEditToday, todo } from '../../core/plan'
 import { keepInside } from '../../core/inside'
 import { S } from '../../core/state'
-import { asLive, discardEdit, dropOldEdit, editCount, oldEdit, save, undoEdit } from '../../core/store'
+import { asLive, discardEdit, editCount, undoEdit } from '../../core/store'
 import { parseLocalDate } from '../../core/time'
 import { esc } from '../../core/util'
 import { render } from '../render'
@@ -33,12 +33,11 @@ function markTab(n: number) {
 /** Show, change or take away the bar. Called whenever the tree is drawn. */
 export function syncEditBar() {
   const n = editCount(),
-    here = onEditToday() && !document.querySelector('#landing, #guide'),
-    old = here && !n ? oldEdit() : null
+    here = onEditToday() && !document.querySelector('#landing, #guide')
   markTab(n)
-  document.body.classList.toggle('unsaved', here && (n > 0 || !!old))
+  document.body.classList.toggle('unsaved', here && n > 0)
   let el = document.getElementById('editBar')
-  if (!here || (!n && !old)) return el?.remove()
+  if (!here || !n) return el?.remove()
   const now = editing() ? doneByText() : '',
     was = asLive(doneByText),
     html = n
@@ -62,13 +61,7 @@ export function syncEditBar() {
         // one change stands on the screen already: nothing to look over
         esc(tx(n === 1 ? 'Save' : 'Review and save')) +
         '</button></div>'
-      : '<p><b>' +
-        esc(tx('Changes from {day} were never saved', { day: shortDay(parseLocalDate(old!.date)) })) +
-        '</b></p><div><button type="button" data-e="dropOld">' +
-        esc(tx('Throw them away')) +
-        '</button><button type="button" class="p" data-e="bring">' +
-        esc(tx('Bring its tasks to today')) +
-        '</button></div>'
+      : ''
   if (el?.dataset.html === html) return
   if (!el) {
     el = document.createElement('div')
@@ -106,31 +99,4 @@ const ACT = {
     )
   },
   go: () => (editCount() === 1 ? putOnToday() : openReview()),
-  dropOld() {
-    dropOldEdit()
-    redraw()
-  },
-  /** Yesterday's open tasks, as they were planned, after today's: in the copy, to be looked over like every change. */
-  bring() {
-    const old = oldEdit()
-    if (!old) return
-    const d = D(),
-      used = new Set(d.items.map(i => i.id))
-    const idOf = new Map<string, string>()
-    const fresh = old.items.map(i => {
-      const id = used.has(i.id) ? mkFrom({ t: i.t, m: i.m }, used, LIVE_DATE).id : i.id
-      used.add(id)
-      idOf.set(i.id, id)
-      const { startAt: _s, repLog: _l, ...rest } = i
-      return { ...rest, id, ...(i.reps ? { repsDone: 0 } : {}) }
-    })
-    keepInside(fresh, idOf)
-    d.items.push(...fresh)
-    // a fixed time that has gone by today is no use any more
-    startsNow(d)
-    dropOldEdit()
-    save()
-    redraw()
-    showNote(tx('They are at the end of today, not saved yet.'))
-  },
 }

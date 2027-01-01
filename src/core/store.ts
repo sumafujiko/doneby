@@ -384,14 +384,16 @@ export function saveEdit(quiet = false) {
   last = now
   keepEdit()
 }
-/** Load what wasn't saved when doneby was closed. A copy of a day that is over is put aside (see oldEdit). */
+/**
+ * Load what wasn't saved when doneby was closed. What wasn't saved for a day that is over is gone with it:
+ * a task belongs to its day, and nothing is carried to the next (docs/SPEC.md). */
 export function loadEdit() {
   const e = readJSON<EditDraft>(EDIT)
   S.edit = null
   last = ''
   if (!e?.day?.items || !e.base?.items) return
   if (e.date !== LIVE_DATE) {
-    if (countChanges(e.base, e.day)) writeJSON(OLD_EDIT, e)
+    removeKey(OLD_EDIT)
     return removeKey(EDIT)
   }
   S.edit = { ...e, undo: Array.isArray(e.undo) ? e.undo : [] }
@@ -420,16 +422,6 @@ export function syncEdit() {
   last = JSON.stringify(e.day)
   keepEdit()
 }
-/** Changes from an earlier day that were never saved: its date, and the open tasks as they were planned then. */
-export function oldEdit(): { date: string; items: Item[] } | null {
-  const e = readJSON<EditDraft>(OLD_EDIT)
-  if (!e?.day?.items || !e.date) return null
-  const items = rebaseDay({ ...e.day, date: e.date }, LIVE_DATE).items.filter(
-    i => i.status === 'todo' && !i.draft && !isFreeTime(i),
-  )
-  return items.length ? { date: e.date, items } : null
-}
-export const dropOldEdit = () => removeKey(OLD_EDIT)
 /** One step back in the copy. Returns false when there is none. */
 export function undoEdit(): boolean {
   const e = S.edit,

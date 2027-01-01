@@ -131,6 +131,18 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* once, when a full evening is planned (stats/plannedDone.ts) */
+  .editBanner:has(> small:not([hidden])) {
+    flex-wrap: wrap;
+  }
+  .editBanner small {
+    flex: 1 0 100%;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .editBanner small[hidden] {
+    display: none;
+  }
   .editBanner .bnBtn {
     flex: none;
     min-height: 44px;

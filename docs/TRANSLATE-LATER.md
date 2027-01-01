@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**224 texts, 0 labels, 5 patch notes.**
+**246 texts, 0 labels, 5 patch notes.**
 
 ## built-in names
 
@@ -132,6 +132,14 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/inventory/inventory.ts
 
+- `optional`
+- `{n} of {m} sets`
+- `{n} of {m} steps`
+- `{n} of {m}`
+- `{n} of {m} min`
+- `I did this`
+- `{name} is done`
+- `Skipped`
 - `Every day you plan stays here, with what you got done.`
 - `Plan today`
 
@@ -349,11 +357,28 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `Stats didn’t load. Check your connection and tap Stats again.`
 
+## src/features/stats/plannedDone.ts
+
+- `One more planned day, and you see it here.`
+- `{n} more planned days, and you see it here.`
+- `You finish about {n} of 10 things you plan.`
+- `You plan about {n} things after {t} and finish {m}.`
+- `You plan about {n} things before {t} and finish {m}.`
+- `You plan about {n} things from {t} to {u} and finish {m}.`
+- `After {t} you usually finish about {m} of {n} things. This plan has {k}.`
+
 ## src/features/stats/stats.ts
 
 - `Finish a few tasks, and you will see here where your time goes.`
 - `Your charts appear here after a few timed tasks`
+- `Planned and done`
+- `{n} of {m} done`
+- `By time of day`
+- `By weekday`
+- `By activity`
+- `The last {n} weeks, without today. Free and optional tasks and what you skipped are not in it.`
 - `Sometimes early, sometimes late`
+- `Planned and real length`
 
 ## src/features/sync/sync.ts
 

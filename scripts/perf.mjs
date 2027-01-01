@@ -1,6 +1,7 @@
 // npm run perf: how fast the built app is, measured in a headless Chrome at 390x780 with the processor slowed 4x.
 // Run `npm run build` first. It serves dist/ itself, fills in invented days and prints one table.
 //   npm run perf -- quick       one round instead of three
+//   npm run perf -- tabs        only how fast the tabs open, one round: about 20 seconds
 //   npm run perf -- save=name   also writes reports/perf-name.json
 // Needs Chrome; another path can be given in CHROME_PATH.
 import { spawn } from 'node:child_process'
@@ -11,7 +12,8 @@ import { extname, join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 const args = process.argv.slice(2),
-  rounds = args.includes('quick') ? 1 : 3,
+  onlyTabs = args.includes('tabs'),
+  rounds = onlyTabs || args.includes('quick') ? 1 : 3,
   name = args.find(a => a.startsWith('save='))?.slice(5),
   SLOW = 4
 const sleep = ms => new Promise(r => setTimeout(r, ms))
@@ -241,7 +243,7 @@ for (let r = 0; r < rounds; r++) {
   await p.close()
 }
 // at rest: one page after the other, so they don't take time from each other
-for (const timer of [false, true]) {
+for (const timer of onlyTabs ? [] : [false, true]) {
   const p = await open(timer)
   for (const [n, s] of Object.entries(TABS)) {
     await p.ev(`document.querySelector('${tab(s)}').click()`)
@@ -251,7 +253,7 @@ for (const timer of [false, true]) {
   }
   await p.close()
 }
-{
+if (!onlyTabs) {
   const p = await open(false, true)
   out.visit = await rest(p)
   await p.close()
@@ -276,11 +278,12 @@ console.log(
 )
 for (const n in TABS) {
   const t = out.tabs[n],
-    r = out.rest[n]
+    r = out.rest[n] || { still: { busy: 0, styles: 0 }, timer: { busy: 0 } }
   console.log(
     `| ${n.padEnd(8)} |  ${ms(t.first)} | ${ms(t.firstFull)} | ${ms(t.again)} | ${ms(t.againFull)} | ${(r.still.busy + '%').padStart(7)} | ${(r.timer.busy + '%').padStart(12)} | ${String(r.still.styles).padStart(8)} |`,
   )
 }
-console.log(`\nFirst visit ever, nobody touches it: ${out.visit.busy}%, ${out.visit.styles} styles/s`)
+if (!onlyTabs)
+  console.log(`\nFirst visit ever, nobody touches it: ${out.visit.busy}%, ${out.visit.styles} styles/s`)
 if (name) writeFileSync(`reports/perf-${name}.json`, JSON.stringify(out, null, 2) + '\n')
 process.exit(0)

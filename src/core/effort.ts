@@ -67,6 +67,8 @@ export function tookOf(date: string, it: Item): Took {
   const by = knownBy(it, 'm')
   if (by && it.reported === undefined && !rows.some(r => r.trust === 'sure'))
     return by === 'unknown' ? { how: 'tick' } : { how: by === 'told' ? 'said' : by, min: it.m }
+  // begun with the clock, and said afterwards to have been done: what was said is the whole of it
+  if (rows.length && it.reported && it.early) return { how: 'said', min: it.reported }
   if (rows.length)
     return { how: 'timed', min: Math.max(1, Math.round(rows.reduce((s, r) => s + r.minutes, 0))) }
   if (it.reported) return { how: 'said', min: it.reported }
