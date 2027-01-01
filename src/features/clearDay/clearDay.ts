@@ -165,7 +165,7 @@ export function openClear(date = viewDate(), after?: () => void) {
     ) +
     '</div><p class="hint">' +
     esc(tx('It happens at once. You can undo it for a few seconds.')) +
-    '</p><div class="opts"><button type="button" id="cx">' +
+    '</p><div class="fg opts"><button type="button" id="cx">' +
     esc(tx('Cancel')) +
     '</button></div>'
   const go = (id: string, fn: () => void) => {

@@ -1,8 +1,5 @@
 /* Settings → Account: username, privacy, delete. */
 @layer look {
-  #friendsHost {
-    display: contents;
-  }
   .frMe {
     display: flex;
     align-items: center;

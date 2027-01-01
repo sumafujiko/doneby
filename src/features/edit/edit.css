@@ -353,6 +353,11 @@
   .chg {
     text-align: left;
   }
+  /* what changes stays in sight beside a long plan */
+  .evCols:not(.one) > .evCol:first-child {
+    position: sticky;
+    top: 0;
+  }
   .evCols.one {
     display: block;
   }
@@ -364,6 +369,7 @@
     margin-top: 12px;
   }
   .chgBar .iView {
+    flex: 1;
     margin: 0;
   }
   .chgUndo {
@@ -444,7 +450,7 @@
     background: var(--sf);
   }
   .chgTools button {
-    flex: 0 0 44px;
+    flex: 1 0 44px;
     min-height: 44px;
     padding: 0 4px;
     border: 1px solid var(--line);
@@ -455,15 +461,12 @@
       monospace;
   }
   .chgTools button.w {
-    flex: 0 1 auto;
+    flex: 2 1 auto;
     padding: 0 12px;
     font-size: 12px;
   }
   .chgTools button:disabled {
     opacity: 0.35;
-  }
-  .chgTools [data-a='cut'] {
-    margin-left: auto;
   }
   .chgM {
     display: flex;

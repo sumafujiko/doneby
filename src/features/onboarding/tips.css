@@ -26,14 +26,12 @@
   }
   .q-b {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
     gap: 8px;
     margin-top: 8px;
   }
   .q-b button {
-    min-height: 40px;
+    flex: 1;
+    min-height: 44px;
     padding: 0 14px;
     border: 1px solid var(--acc);
     background: var(--acc);
@@ -46,8 +44,8 @@
   .q-b .q-no {
     display: grid;
     place-items: center;
+    flex: none;
     width: 44px;
-    min-height: 44px;
     padding: 0;
     border-color: var(--line);
     background: none;

@@ -22,6 +22,10 @@
     margin: 12px 0 14px;
   }
   .stBody {
+    --cgap: 16px;
+    column-gap: 16px;
+  }
+  .stDet {
     display: grid;
     align-items: start;
     gap: 20px;
@@ -32,35 +36,10 @@
   .stOthers {
     display: none;
   }
-  /* one under the other on a phone: who, the charts, then what is beside them on a PC */
-  .stSide {
-    display: contents;
-    > * {
-      order: 2;
-    }
-    > :first-child {
-      order: -1;
-    }
-  }
-  .stBody > .stMore {
-    order: 3;
-  }
   @media (min-width: 900px) {
-    .stBody {
+    .stDet {
       grid-template-columns: minmax(0, 1fr) 360px;
       gap: 24px 32px;
-    }
-    .stSide {
-      display: grid;
-      align-content: start;
-      gap: 24px;
-      min-width: 0;
-    }
-    .stSide .stCardGrid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .stBody > .stMore {
-      grid-column: 1 / -1;
     }
     .stOthers {
       position: sticky;
@@ -87,14 +66,13 @@
     color: var(--acc-ink);
   }
   .sth .chips {
+    flex: 0 1 420px;
     margin: 0;
   }
   @media (max-width: 899px) {
     .sth .chips {
       order: 3;
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      flex: 1 0 100%;
       gap: 6px;
     }
     .sth .chips button {
@@ -214,7 +192,7 @@
     font-size: 13px;
   }
   .stbl summary {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 8px;
     min-height: 44px;
@@ -291,8 +269,7 @@
     color: var(--mut);
   }
   .dtot {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    --fw: 130px;
     gap: 8px;
   }
   .dti {
@@ -438,7 +415,7 @@
     color: var(--mut);
   }
   .stExports {
-    display: grid;
+    --fw: 260px;
     gap: 8px;
   }
 
@@ -457,13 +434,9 @@
     border-color: var(--ink);
   }
   .stPickBar {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    --fw: 230px;
     gap: 8px;
     padding: 0 0 20px;
-  }
-  .stPickBar[hidden] {
-    display: none;
   }
   .stSub {
     margin: 6px 0 10px;
@@ -616,16 +589,6 @@
   }
 
   /* ===== Inviting Stats cards (one thing at a time), 0-24h heat map, per-activity graphs ===== */
-  .stCardGrid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-  @media (max-width: 719px) {
-    .stCardGrid {
-      grid-template-columns: 1fr;
-    }
-  }
   .stBigCard {
     display: grid;
     grid-template-rows: auto auto auto 1fr;
@@ -646,13 +609,6 @@
   .stBigCard:hover,
   .stBigCard:focus-visible {
     border-color: var(--ink);
-  }
-  .stBigCard:is([data-open-detail='clock'], [data-open-detail='planned']) {
-    grid-column: 1 / -1;
-  }
-  /* nothing in it yet: no taller than what it says */
-  .stSmall .stBigCard:not(:has(.stBigVal)) {
-    min-height: 0;
   }
   .stCardTop {
     display: flex;
@@ -689,6 +645,10 @@
   .stCardViz {
     align-self: end;
     margin-top: 12px;
+  }
+
+  .stBigCard.stNone {
+    min-height: 0;
   }
 
   /* 0-24h heat map (mini card + full detail) */
@@ -1081,15 +1041,12 @@
     font-weight: 600;
     line-height: 1.35;
   }
-  .stDetTitle {
-    margin: 4px 0 16px;
-  }
-  .stDetTitle h3 {
+  .stDetHead h3 {
+    flex: 1;
     margin: 0;
     font:
-      700 24px/1.2 'Space Grotesk',
+      700 20px/1.2 'Space Grotesk',
       sans-serif;
-    color: var(--ink);
   }
   /* one closed row like the rows in Settings; it opens in place, as wide as the page */
   .stMore {
@@ -1120,8 +1077,6 @@
     transform: rotate(90deg);
   }
   .stExports {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
     gap: 8px;
   }
   .stMoreBody {

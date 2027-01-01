@@ -85,7 +85,7 @@ Nothing that moves ever takes a tap away. *Vibrate* in Settings, Look, switches 
 
 - **Three endings:** *done*, *not done* (planned, and the day ended) and *skipped* (taken out on purpose). Nothing new is saved for it: *not done* is a task still open on a day that is over. A task that was begun says how far it got ("25 of 60 min", "1 of 3 sets"). Free and optional tasks, and counters that were never touched, are never *not done* and don't count in a day's total.
 - **History** shows *not done* as an outline, never in red, and skipped tasks in one line under the rest. *I did this* makes it done with one tap, for when only the clock was forgotten; then it asks *How long was it?* and keeps the answer as the person's own words (`Item.reported`), never as measured time.
-- **Stats on a PC** has two columns of about the same length: the big charts, and beside them the level, the small charts, the look-up and the counts. *Details and export* is one closed row under both.
+- **Stats on a PC** has up to three columns that end together (`.cols`): the level, the trackers, the charts, the look-up and the counts. *Details and export* is one closed row under both.
 - **Stats → Planned and done** (the last 8 weeks, without today, only days doneby was used on): by time of day, weekday and activity, with one sentence, such as "You plan about 4 things after 19:00 and finish 1". Under 7 planned days it says how many are missing. A loose task's planned time is worked out from the order it was planned in, not from when it was finished. It says what happened, never why, and never tells anybody off.
 - **While planning** the same is said at most once per planned day, and only if the plan has a full evening and the evenings before went otherwise: one quiet line in Edit or in the review of a pasted plan.
 
@@ -180,6 +180,11 @@ Past days can't be ticked, moved or edited on the plan itself. **Change this day
 **Art direction:** Nothing OS × Marathon (Bungie) × Destiny × ASCII terminal. That means blocky square shapes, square corner brackets on cards, the dot-matrix font **Doto** for big numbers, **Space Mono** for labels, `// section` headers, a red accent by default, and no rounded corners.
 
 **Square pixels:** dots are square pixels, never circles. This covers dot patterns, the dot field, nodes, toggles and swatches. It gives the numeric terminal/ASCII look. Keep to it in everything new.
+
+**No holes** (`core/fill.ts`, `fx/fill.ts`, `styles/fill.css`): a standard for every screen and sheet.
+- `.fg` is a group of tiles, chips, swatches, cards or fields. Its columns are equal and every row is full: the layout takes the number of columns that fits the words (measured, or `--fw` as the least width), and when the number doesn't divide evenly, fewer columns or wider last ones. A child with `.fgAll` takes a whole row; a useful last tile (*All trackers*) belongs into the group.
+- `.cols` holds sections. They go into one to three columns (`--cw`, at least 380px each) that end at the same height: a section moves to the shorter column, the last ones grow by up to 64px each, and what can't be evened out goes across under the others (`.wide` always does). On a phone they stand one under the other.
+- `npm run holes` opens every screen and sheet, with few and many things, at 360, 390, 768, 1280, 1440 and 1920, and names every row that ends early, thing alone on its row, hollow card and uneven column.
 
 **Spine visual effects (keep to these five meanings; never use two effects for one meaning):**
 - **now:** solid accent/energy border and trunk energy fill (`var(--energy)` / `var(--acc)`) plus `#nowRoot`. No outer glow or second horizontal line.

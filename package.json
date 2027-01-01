@@ -13,6 +13,7 @@
     "test": "node --test \"tests/*.test.ts\"",
     "test:rules": "npx --yes firebase-tools@15 emulators:exec --only firestore --project demo-doneby \"node --test tests/rules/*.test.ts\"",
     "check:examples": "node scripts/check-examples.mjs",
+    "holes": "node scripts/holes.mjs",
     "perf": "node scripts/perf.mjs",
     "format": "prettier --write src scripts tests index.html schema examples",
     "format:check": "prettier --check src scripts tests index.html schema examples"

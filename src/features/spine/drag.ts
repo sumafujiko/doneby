@@ -98,7 +98,7 @@ function showUntickSheet(it: Item, ids: string[]) {
     tx('Undo {name}', { name: esc(title(it)) }) +
     '?</h4><p>' +
     tx('it moves back into your plan') +
-    '</p><div class="opts"><button class="p" id="uY">' +
+    '</p><div class="fg opts"><button class="p" id="uY">' +
     tx('Untick') +
     '</button><button id="uN">' +
     tx('Keep it done') +

@@ -190,7 +190,7 @@ const ask = () =>
   ) +
   '">' +
   esc(talk.text) +
-  '</textarea><div class="opts">' +
+  '</textarea><div class="fg opts">' +
   tile(
     'tkSend',
     'send',
@@ -254,7 +254,7 @@ const sent = () =>
         : 'Open your AI, press Ctrl+V in its text box, and send it.',
     ),
   ) +
-  '</p><div class="opts">' +
+  '</p><div class="fg opts">' +
   (aiLink(S.set.ai)
     ? aiTile(S.set.ai!, aiLink(S.set.ai)!, true) + small('tkOther', tx('Another AI'))
     : AIS.map(([name, url]) => aiTile(name, url)).join('')) +
@@ -273,7 +273,7 @@ const sent = () =>
 const back = () =>
   '<p class="tkNext">' +
   esc(tx('Tap Copy under the answer of your AI. Then come back and tap here:')) +
-  '</p><div class="opts">' +
+  '</p><div class="fg opts">' +
   tile('tkPaste', 'bring', tx('Paste my plan'), '', 'p tkBig') +
   AIS.filter(a => a[0] === S.set.ai)
     .map(a => aiTile(a[0], a[1]))

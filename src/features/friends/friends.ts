@@ -276,7 +276,7 @@ function privacyHTML() {
               'Another device of yours keeps its own copy until you erase it there (My data, Everything). Google asks you to sign in once more.',
             ),
           ) +
-          '</p><div class="mdBtns"><button type="button" data-fr="backup">' +
+          '</p><div class="fg mdBtns"><button type="button" data-fr="backup">' +
           esc(tx('Download a backup first')) +
           '</button></div><label class="mdConf">' +
           esc(tx('Type {word} to confirm', { word: tx('DELETE') })) +
@@ -286,7 +286,7 @@ function privacyHTML() {
           esc(ui.word) +
           '"></label>' +
           says(ui.deleteSays) +
-          '<div class="mdBtns"><button type="button" class="mdDel" data-fr="delete"' +
+          '<div class="fg mdBtns"><button type="button" class="mdDel" data-fr="delete"' +
           off(!wordOk() || ui.busy === 'delete') +
           '>' +
           esc(ui.busy === 'delete' ? tx('Deleting…') : tx('Delete my account and data')) +
@@ -545,7 +545,7 @@ function onInput(e: Event) {
 }
 
 /** Where the account page draws all this (settings.ts). */
-export const friendsHost = '<div id="friendsHost"></div>'
+export const friendsHost = '<div id="friendsHost" class="colsIn"></div>'
 export function mountFriends(root: HTMLElement) {
   const fresh = root.querySelector<HTMLElement>('#friendsHost')
   if (!fresh) return

@@ -198,7 +198,7 @@ export function openModules() {
     '<div class="mlistWrap" id="mListWrap">' +
     renderListHTML('') +
     '</div>' +
-    '<div class="opts"><button class="p" id="mNew">' +
+    '<div class="fg opts"><button class="p" id="mNew">' +
     tx('+ New activity') +
     '</button><button id="mCnt">' +
     tx('Trackers') +
@@ -618,7 +618,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
         '</button>') +
     '</div></details>' +
     '<div id="mdE" class="iOut" aria-live="polite"></div>' +
-    '<div class="opts"><button type="button" class="p" id="mdSave">' +
+    '<div class="fg opts"><button type="button" class="p" id="mdSave">' +
     tx('Save') +
     '</button>' +
     '<button type="button" id="mdAdd">' +

@@ -119,7 +119,7 @@ export function openTimes(which: Which) {
     '</h4>' +
     (live ? '' : '<p class="hint">' + esc(tx('The plan starts when you wake up.')) + '</p>') +
     '<div id="tmDay"></div>' +
-    '<div class="opts">' +
+    '<div class="fg opts">' +
     opt('tmS', 'Save', true) +
     (given ? opt('tmWx', live ? 'Clear wake-up' : 'Clear plan start') : '') +
     (d.bed ? opt('tmBx', S.set.bedtime || uB?.enough ? 'Back to my usual bedtime' : 'Clear bedtime') : '') +

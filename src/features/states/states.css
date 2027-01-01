@@ -98,8 +98,6 @@
   }
 
   .stPick {
-    display: flex;
-    flex-wrap: wrap;
     gap: 6px;
     margin: 0 0 12px;
   }
@@ -163,9 +161,6 @@
     font-size: 12px;
     white-space: nowrap;
   }
-  .stStates {
-    margin: 22px 0 0;
-  }
   .stSt {
     margin: 10px 0 0;
     padding: 12px 14px;
@@ -182,7 +177,6 @@
   }
   .stSt table {
     width: 100%;
-    max-width: 460px;
     border-collapse: collapse;
     font-size: 14px;
   }

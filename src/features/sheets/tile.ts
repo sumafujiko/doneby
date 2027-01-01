@@ -91,12 +91,10 @@ export const pickTiles = <T extends string | number>(
   attr = 'v',
   label = '',
 ) =>
-  '<div class="picks"' +
+  '<div class="fg picks"' +
   (label ? ' role="group" aria-label="' + esc(label) + '"' : '') +
   (id ? ' id="' + id + '"' : '') +
-  ' style="--n:' +
-  choices.length +
-  '">' +
+  '>' +
   choices
     .map(
       ([v, name, art]) =>

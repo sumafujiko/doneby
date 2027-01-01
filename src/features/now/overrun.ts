@@ -171,7 +171,7 @@ export function openExtras(it: Item) {
       tx('This was during {name}, so it doesn’t count as its usual length.', {
         name: esc(title(it)),
       }) +
-      '</p><div class="chips" id="exS">' +
+      '</p><div class="fg chips" id="exS">' +
       names
         .map(n => '<button type="button" aria-pressed="' + on.includes(n) + '">' + esc(n) + '</button>')
         .join('') +
@@ -181,7 +181,7 @@ export function openExtras(it: Item) {
       tx('something else') +
       '"><button>' +
       tx('Add') +
-      '</button></form><div class="opts"><button class="p" id="cx">' +
+      '</button></form><div class="fg opts"><button class="p" id="cx">' +
       tx('OK') +
       '</button></div>'
     box.querySelectorAll<HTMLElement>('#exS button').forEach(b => (b.onclick = () => add(b.textContent!)))

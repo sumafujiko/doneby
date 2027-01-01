@@ -1341,7 +1341,7 @@ const kit = (c: Item) => {
   const L = kitEntries(c)
   if (!L.length) return ''
   return (
-    '<div class="kit">' +
+    '<div class="fg kit">' +
     L.map((x, i) =>
       x.u
         ? '<a href="' +

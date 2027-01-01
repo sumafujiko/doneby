@@ -97,7 +97,7 @@ function guide(way: 'iphone' | 'menu') {
           '</small></span></li>',
       )
       .join('') +
-    '</ol><div class="opts"><button type="button" class="p" id="homeOk">' +
+    '</ol><div class="fg opts"><button type="button" class="p" id="homeOk">' +
     esc(tx('Got it')) +
     '</button></div></div>'
   openSheet()

@@ -51,7 +51,7 @@ function sheet(
     title +
     '</h4><p class="hint">' +
     hint +
-    '</p><div class="opts">' +
+    '</p><div class="fg opts">' +
     buttons
       .map(
         ([id, label, cls]) =>

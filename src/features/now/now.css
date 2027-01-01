@@ -87,9 +87,7 @@
     color: var(--mut);
   }
   .kit {
-    display: flex;
     gap: 8px;
-    flex-wrap: wrap;
     margin-top: 14px;
   }
   .kit a,

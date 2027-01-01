@@ -1,0 +1,75 @@
+/* No holes: every group of tiles, chips, swatches, cards or fields fills its whole width in every row, and sections side
+   by side end at the same height. fx/fill.ts says how many columns; the rules are in core/fill.ts. */
+@layer base {
+  /* in the lowest layer, so that a screen can put them away */
+  .fg,
+  .cols {
+    display: grid;
+  }
+  .colsIn,
+  .fgIn {
+    display: contents;
+  }
+  :is(.fg, .cols, .colsIn, .fgIn)[hidden],
+  .fgIn:empty {
+    display: none;
+  }
+}
+@layer fill {
+  .fg {
+    grid-template-columns: repeat(var(--fc, 2), minmax(0, 1fr));
+    grid-auto-flow: row;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+  .fg > *,
+  .fgIn > * {
+    min-width: 0;
+    max-width: none;
+    width: auto;
+    margin-inline: 0;
+  }
+  .fg .fgAll {
+    grid-column: 1 / -1;
+  }
+  /* while they are measured: as narrow as their longest word, or as long as their words on one line */
+  .fg:is(.fgWord, .fgLine) {
+    grid-template-columns: repeat(1, max-content);
+    justify-content: start;
+  }
+  .fg:is(.fgWord, .fgLine) > :not(.fgAll) {
+    grid-column: 1;
+    justify-self: start;
+  }
+  .fg.fgWord > * {
+    width: min-content;
+    white-space: normal;
+  }
+  .fg.fgLine > * {
+    width: max-content;
+    white-space: nowrap;
+  }
+  .fg.fgTwo > * {
+    white-space: normal;
+  }
+  html:lang(ja) .fg > * {
+    word-break: auto-phrase;
+  }
+
+  .cols {
+    grid-template-columns: repeat(var(--cc, 1), minmax(0, 1fr));
+    grid-auto-rows: 4px;
+    row-gap: 0;
+    align-items: start;
+  }
+  .cols.one {
+    grid-auto-rows: auto;
+    row-gap: var(--cgap, 24px);
+  }
+  .cols > *,
+  .colsIn > * {
+    min-width: 0;
+    margin-block: 0;
+    box-sizing: border-box;
+  }
+}

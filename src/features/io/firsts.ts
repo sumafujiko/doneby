@@ -140,7 +140,7 @@ export function firstsHTML(list: FirstThing[]) {
     esc(tx('How does the day start?')) +
     '</p>' +
     (rows ? '<ol class="fsL" aria-labelledby="tkF">' + rows + '</ol>' : '') +
-    (chips ? '<div class="chips" role="group" aria-labelledby="tkF">' + chips + '</div>' : '')
+    (chips ? '<div class="fg chips" role="group" aria-labelledby="tkF">' + chips + '</div>' : '')
   )
 }
 

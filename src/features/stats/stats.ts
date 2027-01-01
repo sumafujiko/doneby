@@ -268,7 +268,7 @@ function trackerDates(dates: string[], events: DayEvent[]) {
 
 function rangeChipsHtml() {
   return (
-    '<div class="chips" id="stR">' +
+    '<div class="fg chips" id="stR">' +
     RANGES.map(
       ([l, n]) => '<button data-n="' + n + '" aria-pressed="' + (n === range) + '">' + tx(l) + '</button>',
     ).join('') +
@@ -294,17 +294,15 @@ function bindRangeChips() {
 
 function drawOverview(ctx: StatsCtx) {
   const shown = visibleCards()
-  const cards: string[] = [],
-    // beside the others on a PC, so that both columns are about as long
-    small: string[] = []
+  const cards: string[] = []
   if (shown.has('planned')) cards.push(plannedOverviewCard(readPlanned(ctx.map.values())))
   if (shown.has('clock')) cards.push(clockOverviewCard(ctx.heatmap))
   if (shown.has('activity')) cards.push(activityOverviewCard(ctx.sparks))
   if (shown.has('streaks')) cards.push(streaksOverviewCard(ctx.map, ctx.streaks, ctx.st))
-  if (shown.has('accuracy')) small.push(accuracyOverviewCard(ctx.lates, ctx.avgLate, ctx.st.days))
-  if (shown.has('planVsActual')) small.push(pvaOverviewCard(ctx.pva))
+  if (shown.has('accuracy')) cards.push(accuracyOverviewCard(ctx.lates, ctx.avgLate, ctx.st.days))
+  if (shown.has('planVsActual')) cards.push(pvaOverviewCard(ctx.pva))
 
-  if (!ctx.allEvs.length && [...cards, ...small].every(c => c.includes('stNone'))) {
+  if (!ctx.allEvs.length && cards.every(c => c.includes('stNone'))) {
     el!.innerHTML =
       '<div class="stw"><header class="sth"><h2><span class="acc">//</span> ' +
       esc(t('statsTitle')) +
@@ -330,44 +328,36 @@ function drawOverview(ctx: StatsCtx) {
     esc(tx('Choose charts')) +
     '</button>' +
     '</header>' +
-    '<div class="stPickBar" id="stPickBar"' +
+    '<div class="stPickBar fg" id="stPickBar"' +
     (pickerOpen ? '' : ' hidden') +
     '>' +
     CARD_DEFS.map(([id, label]) => toggleTile('stPick-' + id, CARD_ART[id], shown.has(id), tx(label))).join(
       '',
     ) +
-    '</div><div class="stBody">' +
-    '<div class="stMain">' +
+    '</div><div class="stBody cols">' +
+    xpCard(ctx.xp) +
     trackerCharts(ctx.allEvs, [...ctx.map.values()], {
       dates: trackerDates(ctx.dates, ctx.allEvs),
       width: cw(),
       long: dlabel,
       short,
     }) +
-    (cards.length + small.length && [...cards, ...small].every(c => c.includes('stNone'))
+    (cards.length && cards.every(c => c.includes('stNone'))
       ? // nothing at all yet: said once, not once per card
         emptyHTML('chart', tx('Your charts appear here after a few timed tasks'))
       : cards.length
-        ? '<div class="stCardGrid" aria-label="' +
+        ? '<div class="colsIn" aria-label="' +
           esc(tx('Tap any card for details')) +
           '">' +
           cards.join('') +
           '</div>'
-        : small.length
-          ? ''
-          : emptyHTML('chart', tx('No charts chosen'))) +
-    statesSection(ctx.allEvs, [...ctx.map.values()], trackerDates(ctx.dates, ctx.allEvs)) +
-    '</div><div class="stSide">' +
-    xpCard(ctx.xp) +
-    (small.length && ![...cards, ...small].every(c => c.includes('stNone'))
-      ? '<div class="stCardGrid stSmall">' + small.join('') + '</div>'
-      : '') +
+        : emptyHTML('chart', tx('No charts chosen'))) +
     lookupHTML([...ctx.map.values()], ctx.allEvs, {
       from: ctx.dates[0] || DATE,
       to: ctx.dates.at(-1) || DATE,
     }) +
     (ctx.numTotals.length ? countsSection(ctx) : '') +
-    '</div>' +
+    statesSection(ctx.allEvs, [...ctx.map.values()], trackerDates(ctx.dates, ctx.allEvs)) +
     (hasExtras ? quietExtrasSection(ctx) : '') +
     '</div></div><div class="sttip" id="stTip" role="tooltip" hidden></div>'
 
@@ -611,7 +601,7 @@ function countsSection(ctx: StatsCtx): string {
     esc(tx('Counts')) +
     '"><div class="stSub">' +
     esc(tx('Counts')) +
-    '</div><div class="dtot">' +
+    '</div><div class="dtot fg">' +
     ctx.numTotals
       .map(
         nt =>
@@ -633,7 +623,7 @@ function quietExtrasSection(ctx: StatsCtx): string {
   if (ctx.used.length) parts.push(table(ctx.st))
   if (ctx.used.length || ctx.hasAnyCoffee || ctx.allEvs.length) {
     parts.push(
-      '<div class="stExports">' +
+      '<div class="stExports fg">' +
         tileInfo(
           'stCsv',
           'table',
@@ -656,7 +646,7 @@ function quietExtrasSection(ctx: StatsCtx): string {
     )
   }
   return (
-    '<details class="stMore"><summary>' +
+    '<details class="stMore wide"><summary>' +
     esc(tx('Details and export')) +
     '</summary><div class="stMoreBody">' +
     parts.join('') +
@@ -682,12 +672,12 @@ function drawDetail(ctx: StatsCtx, id: StatsCardId) {
     '<div class="stw"><header class="sth stDetHead">' +
     '<button type="button" class="stBackBtn" id="stBackBtn">‹ ' +
     esc(tx('Back to Stats')) +
-    '</button>' +
+    '</button><h3>' +
+    esc(tx(titleKey)) +
+    '</h3>' +
     // it always looks at the last weeks
     (id === 'planned' ? '' : rangeChipsHtml()) +
-    '</header><div class="stBody"><div class="stMain"><div class="stDetTitle"><h3>' +
-    esc(tx(titleKey)) +
-    '</h3></div>' +
+    '</header><div class="stDet"><div class="stMain">' +
     body +
     '</div><nav class="stOthers" aria-label="' +
     esc(tx('Choose charts')) +
@@ -1361,9 +1351,15 @@ function bars(gs: Group[]) {
 }
 
 /** Chart width in CSS pixels, so text in the SVG stays at its real size. */
-const cw = () =>
-  // the page, less the column beside the charts (stats.css) and the card's own edges
-  Math.max(240, (el?.clientWidth || innerWidth) - (matchMedia('(min-width: 900px)').matches ? 392 : 0) - 42)
+const cw = () => {
+  const w = el?.clientWidth || innerWidth,
+    EDGES = 42
+  // one chart alone has the page, less the column beside it (stats.css); the others stand in the columns of .cols
+  if (activeDetail) return Math.max(240, w - (matchMedia('(min-width: 900px)').matches ? 392 : 0) - EDGES)
+  const gap = 16,
+    cols = Math.max(1, Math.min(3, Math.floor((w + gap) / (380 + gap))))
+  return Math.max(240, Math.floor((w - gap * (cols - 1)) / cols) - EDGES)
+}
 
 const svg = (w: number, h: number, body: string, label: string) =>
   '<svg class="sch" width="' +

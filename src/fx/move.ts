@@ -1,6 +1,7 @@
 // How everything in the app moves: three speeds and one way to settle, the same in the styles (styles/tokens.css).
 // Only `transform` and `opacity` move, every movement can be cut short by the next touch, and nothing waits for one.
 import { S } from '../core/state'
+import { fillNow } from './fill'
 
 export const SPEED = {
   /** an answer to a touch, and everything that goes away */
@@ -50,6 +51,7 @@ export function growIn(panel: HTMLElement): boolean {
   const from = tapped
   tapped = null
   if (S.RM || !from || !from.el.isConnected || performance.now() - from.at > 900) return false
+  fillNow(panel)
   const k = between(from.el, panel)
   if (!k) return false
   home.set(panel, from.el)

@@ -16,7 +16,7 @@ export const leafRarity = (it: Item): RarityId => tierOf(it, findModule(moduleId
 
 /** The four colours with their meaning and XP; `now` marks the one a task has. */
 export const rarityLegend = (now?: RarityId) =>
-  '<div class="rleg" role="list">' +
+  '<div class="fg rleg" role="list">' +
   [...RARITIES]
     .reverse()
     .map(

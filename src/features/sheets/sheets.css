@@ -117,7 +117,6 @@
     margin: 16px 0 8px;
   }
   .opts {
-    display: grid;
     gap: 8px;
     margin-top: 14px;
   }
@@ -165,9 +164,7 @@
     opacity: 0.75;
   }
   .chips {
-    display: flex;
     gap: 6px;
-    flex-wrap: wrap;
   }
   .chips button {
     min-height: 44px;
@@ -270,8 +267,7 @@
   }
   /* colour tiles: the colour is the button; its name shows on hover or a long press (swatch.ts) */
   .sw {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    --fw: 44px;
     gap: 6px;
   }
   .sw button {
@@ -300,9 +296,6 @@
     background: none;
     box-shadow: inset 0 0 0 1px var(--ink);
   }
-  .swMore {
-    grid-column: 1 / -1;
-  }
   .swMore summary {
     display: flex;
     align-items: center;
@@ -325,13 +318,8 @@
       monospace;
   }
   .swMore > div {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
     gap: 6px;
     margin-top: 6px;
-  }
-  .backs .swMore > div {
-    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
   }
   .swTip {
     position: fixed;
@@ -346,8 +334,7 @@
     pointer-events: none;
   }
   .tiles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --fw: 200px;
     gap: 8px;
   }
   .tiles .tile > .ta {
@@ -379,9 +366,6 @@
     opacity: 0.7;
   }
   /* Add: each tile has a details chevron in its top-right corner; details open full width under it */
-  .tiles {
-    grid-auto-flow: row dense;
-  }
   .tile {
     position: relative;
     display: grid;
@@ -1154,7 +1138,7 @@
 
     /* Activity picker: single-column mobile rows with big 44px favourite & details buttons (zero tiny icons) */
     .tiles {
-      grid-template-columns: 1fr;
+      --fw: 300px;
       gap: 6px;
     }
     .tile {

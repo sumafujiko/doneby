@@ -129,7 +129,7 @@ function openInside(k: Item) {
     (done ? ' · ' + esc(tx('done')) : '') +
     '<br>' +
     esc(tx('It counts as a task of its own and takes no extra time.')) +
-    '</p><div class="opts">' +
+    '</p><div class="fg opts">' +
     (canTick()
       ? '<button class="p" id="kiD">' + esc(tx(done ? 'Not done after all' : 'Done')) + '</button>'
       : '') +

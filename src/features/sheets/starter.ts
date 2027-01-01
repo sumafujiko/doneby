@@ -37,7 +37,7 @@ export function askFirstStart() {
     '" aria-label="' +
     tx('First activity start (24h)') +
     '"></label>' +
-    '<div class="opts"><button class="p" id="fsGo">' +
+    '<div class="fg opts"><button class="p" id="fsGo">' +
     tx('Set start') +
     '</button><button id="fsX">' +
     tx('Later') +

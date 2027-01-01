@@ -116,7 +116,7 @@ function profileHTML(level: number, unlockAll: boolean) {
   const avId = effectiveAvatarId(S.set.avatar, level, unlockAll)
   return (
     lab('profile icons · replaces Google photo') +
-    '<div class="avGrid" id="avGrid">' +
+    '<div class="fg avGrid" id="avGrid">' +
     '<button type="button" class="avCard" data-av="google" aria-pressed="' +
     !avId +
     '"><span class="avCircle avDef" aria-hidden="true">' +
@@ -148,7 +148,7 @@ function profileHTML(level: number, unlockAll: boolean) {
     }).join('') +
     '</div>' +
     lab('rank titles') +
-    '<div class="titleGrid" id="titleGrid">' +
+    '<div class="fg titleGrid" id="titleGrid">' +
     RANK_TITLES.map(rt => {
       const unlocked = isRankTitleUnlocked(rt.id, level, unlockAll)
       const active = S.set.rankTitle === rt.id || (!S.set.rankTitle && rt.id === 'starter' && level < 5)

@@ -59,7 +59,7 @@ const FAQ: readonly FaqItem[] = [
 
 export function helpHTML(): string {
   return (
-    '<div class="helpList wide">' +
+    '<div class="helpList cols wide">' +
     FAQ.map(
       item =>
         '<details class="helpCard">' +
@@ -75,7 +75,7 @@ export function helpHTML(): string {
         ' →</button></div>' +
         '</details>',
     ).join('') +
-    '<div class="helpFoot"><button type="button" class="helpTourBtn" data-go="think">' +
+    '<div class="helpFoot fg wide"><button type="button" class="helpTourBtn" data-go="think">' +
     esc(tx('Tell us what you think')) +
     '</button><button type="button" class="helpTourBtn" data-go="tips">' +
     esc(tx('Show tips again')) +

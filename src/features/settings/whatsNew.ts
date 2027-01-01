@@ -186,7 +186,7 @@ export function whatsNewHTML(): string {
     '<div class="wnList wide">' +
     latest +
     (older.length
-      ? '<div class="wnGrid">' + older.map((e, i) => renderCard(e, i + 1)).join('') + '</div>'
+      ? '<div class="wnGrid cols">' + older.map((e, i) => renderCard(e, i + 1)).join('') + '</div>'
       : '') +
     '</div>'
   )

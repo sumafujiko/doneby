@@ -15,7 +15,6 @@
     resize: vertical;
   }
   .iRow {
-    display: flex;
     gap: 8px;
     margin: 8px 0;
   }
@@ -766,7 +765,7 @@
       flex-basis: 100%;
     }
     .chgUndo:disabled {
-      visibility: hidden;
+      display: none;
     }
     /* the first plan: how else it could be drawn is for another day */
     .iNew :is(.iView, .iDays) {

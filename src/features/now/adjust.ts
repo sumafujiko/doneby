@@ -195,7 +195,7 @@ function askSmaller(it: Item, [name, n]: [string, number]) {
   box.innerHTML =
     '<h4>' +
     esc(tx('Skip {name}?', { name: title(it) })) +
-    '</h4><div class="opts"><button class="p" id="sm">' +
+    '</h4><div class="fg opts"><button class="p" id="sm">' +
     esc(tx('Smaller: {name}', { name })) +
     '<small>' +
     esc(tx('{n} min', { n })) +
@@ -345,7 +345,7 @@ export function openBehind() {
           tx('What is left is important, has a fixed time or can’t save any time. There is nothing to move.'),
         ) +
         '</p>') +
-    '<div class="opts">' +
+    '<div class="fg opts">' +
     (steps.length
       ? '<button type="button" class="p" id="bhOk">' + esc(tx('Change my plan')) + '</button>'
       : '') +

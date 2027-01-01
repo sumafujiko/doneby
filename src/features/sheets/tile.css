@@ -128,8 +128,6 @@
   }
   /* pick one */
   .picks {
-    display: grid;
-    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     gap: 6px;
   }
   .picks button {

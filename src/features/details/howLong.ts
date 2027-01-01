@@ -123,7 +123,7 @@ export function effortHTML(it: Item) {
     (asks
       ? '<div class="lab">' +
         esc(tx('How long was it?')) +
-        '</div><div class="chips">' +
+        '</div><div class="fg chips">' +
         lengthChoices(isRep(it) ? totalMinutes(it, 0) : it.m)
           .concat(it.reported ? [it.reported] : [])
           .filter((n, i, l) => l.indexOf(n) === i)
@@ -135,7 +135,7 @@ export function effortHTML(it: Item) {
       : '') +
     '<div class="lab">' +
     esc(tx('What counts for {name}?', { name: title(it) })) +
-    '</div><div class="chips">' +
+    '</div><div class="fg chips">' +
     chip('data-effort="timed"', v === 'timed', tx('The time')) +
     chip('data-effort="done"', v === 'done', tx('A tick is enough')) +
     '</div></div>'

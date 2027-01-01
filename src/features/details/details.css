@@ -281,8 +281,7 @@
 
   /* ---- Stats: look something up ---- */
   .lkForm {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    --fw: 150px;
     gap: 8px;
   }
   .lkForm label {

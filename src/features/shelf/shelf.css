@@ -49,8 +49,9 @@
     content: '−';
   }
   .shBody {
-    display: grid;
-    gap: 14px;
+    --cw: 260px;
+    --cgap: 14px;
+    column-gap: 24px;
     padding: 0 14px 14px;
   }
   .shRow {
@@ -64,9 +65,6 @@
     color: var(--mut);
   }
   .shThings {
-    align-items: flex-start;
-    display: flex;
-    flex-wrap: wrap;
     gap: 6px;
   }
   .shT {
@@ -111,30 +109,6 @@
     font-size: 13px;
     text-decoration: underline;
     text-underline-offset: 3px;
-  }
-  /* on a phone a row is one line to pull along, so that all of them are in sight */
-  @media (max-width: 719px) {
-    .shThings {
-      flex-wrap: nowrap;
-      margin: 0 -14px;
-      padding: 0 14px;
-      overflow: auto hidden;
-      overscroll-behavior-x: contain;
-      scrollbar-width: none;
-    }
-    .shT {
-      flex: none;
-    }
-  }
-  /* side by side where there is room: the tree stays in sight to drag to */
-  @media (min-width: 900px) {
-    .shBody {
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px 24px;
-    }
-    .shBody > .shLib {
-      grid-column: 1 / -1;
-    }
   }
   @media (hover: hover) and (pointer: fine) {
     .shT {

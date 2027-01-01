@@ -92,7 +92,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
       tx('Write down what you want to do today. doneby shows what to do now, and when you’ll be finished.'),
     ) +
     '</p>' +
-    '<div class="ld-acts">' +
+    '<div class="fg ld-acts">' +
     '<button type="button" class="ld-go" id="ldGo">' +
     tx(revisit ? 'Back to my day' : 'Get started') +
     ' <span aria-hidden="true">→</span></button>' +

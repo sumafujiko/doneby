@@ -354,7 +354,7 @@ function dayPreviewHTML(date: string, day: Day | undefined, evs: DayEvent[]): st
     ' ›</span>' +
     '</div>' +
     (facts.length
-      ? '<div class="invFacts">' + facts.map(f => '<span>' + esc(f) + '</span>').join('') + '</div>'
+      ? '<div class="fg invFacts">' + facts.map(f => '<span>' + esc(f) + '</span>').join('') + '</div>'
       : '') +
     miniTreeHTML(day) +
     '</button>'
@@ -596,7 +596,7 @@ function renderDayReadOnly(date: string, day: Day | undefined, evs: DayEvent[], 
     trophyMark(trophy) +
     '</div>' +
     (facts.length
-      ? '<div class="invFacts">' + facts.map(f => '<span>' + esc(f) + '</span>').join('') + '</div>'
+      ? '<div class="fg invFacts">' + facts.map(f => '<span>' + esc(f) + '</span>').join('') + '</div>'
       : '') +
     (hasAny
       ? '<div class="invDaySplit">' +
@@ -682,7 +682,7 @@ function renderRawAndExport(date: string, day: Day | undefined, evs: DayEvent[])
     '</h4><small>' +
     esc(shortDay(dt) + ' · ' + date) +
     '</small></div></div>' +
-    '<div class="invActs">' +
+    '<div class="fg invActs">' +
     '<button type="button" id="invExpJson">' +
     esc(tx('Export day (.json)')) +
     '</button>' +
@@ -706,7 +706,7 @@ function renderRawAndExport(date: string, day: Day | undefined, evs: DayEvent[])
     '</summary><pre>' +
     esc(rawJson) +
     '</pre></details>' +
-    '<div class="invFoot">' +
+    '<div class="fg invFoot">' +
     '<button type="button" id="invExpAll">' +
     esc(tx('Export everything')) +
     '</button>' +

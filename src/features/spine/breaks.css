@@ -227,8 +227,7 @@
 
   /* recovery kind selector in the Break sheet */
   .bkgrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    --fw: 112px;
     gap: 6px;
     margin: 6px 0 12px;
   }

@@ -238,7 +238,7 @@ function buildLibraryListHTML(
   const favIds = S.set.favs || []
   const favSet = new Set(favIds)
   const tiles = (l: CardTpl[]) =>
-    '<div class="tiles">' +
+    '<div class="fg tiles">' +
     l.map(t => addTileHTML(t, indexById.get(templateId(t))!, onDay, favSet)).join('') +
     '</div>'
   const byId = (ids: string[]) =>
@@ -303,7 +303,7 @@ function quickPicks(pool: CardTpl[]): Quick[] {
   return out
 }
 const quickHTML = (l: Quick[]) =>
-  '<div class="adPick">' +
+  '<div class="fg adPick">' +
   l
     .map(
       (x, i) =>
@@ -410,7 +410,7 @@ const footHTML = (play: boolean) =>
   (play ? '<div id="cPlay"></div>' : '<div id="cUs"></div>')
 /** The rarely used ways: whole groups, activities of one's own, a pasted plan. */
 const waysHTML = () =>
-  '<div class="opts">' +
+  '<div class="fg opts">' +
   tile('cGrp', 'saved', tx('A group or saved plan'), '') +
   tile('cImp', 'robot', tx('Paste my plan'), '') +
   tile('cNewMod', 'pencil', tx('New activity'), '') +

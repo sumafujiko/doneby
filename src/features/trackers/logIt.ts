@@ -90,7 +90,7 @@ export function logNow(t: Tracker, after?: () => void): boolean {
 }
 
 export const formHTML = (t: Tracker) =>
-  '<form class="qlF" id="qlF"><label for="qlV">' +
+  '<form class="qlF fgAll" id="qlF"><label for="qlV">' +
   esc(tx(t.name)) +
   '</label>' +
   (t.type === 'yes'
@@ -130,7 +130,7 @@ export function logTracker(t: Tracker, after?: () => void) {
     esc(tx('{name} today', { name: tx(t.name) })) +
     '</h4>' +
     formHTML(t) +
-    '<div class="opts"><button type="button" id="cx">' +
+    '<div class="fg opts"><button type="button" id="cx">' +
     esc(tx('Cancel')) +
     '</button></div>'
   q('#cx', box).onclick = closeSheet
@@ -149,8 +149,9 @@ export function logTracker(t: Tracker, after?: () => void) {
 }
 
 /** The trackers as tiles, for the lists of things to add. */
-export const trackerTiles = () =>
-  '<div class="stPick trPick">' +
+/** `more`: a last tile, for what is not among them. */
+export const trackerTiles = (more = '') =>
+  '<div class="fg stPick trPick">' +
   starters()
     .map(t => {
       const v = todayOf(t)
@@ -165,6 +166,7 @@ export const trackerTiles = () =>
       )
     })
     .join('') +
+  more +
   '</div>'
 export const trackerLabel = () => tx(isViewingToday() ? 'Trackers' : 'Trackers · logged for today')
 export function bindTrackerTiles(root: ParentNode, before: () => void = () => {}, after?: () => void) {

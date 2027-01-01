@@ -1,15 +1,12 @@
 /* Optional trackers: the quick log under Focus (quickLog.ts), their charts in Stats (charts.ts), and their form in the
    library (trackerSheet.ts). */
 @layer look {
-  /* one row for both: the button stays beside "+ Now", what it opens goes under them */
-  #quickLog {
-    display: contents;
-  }
   .pnBtn,
   .qlBtn,
   .qlT {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
     min-height: 44px;
     padding: 0 14px;
@@ -33,10 +30,6 @@
     height: 11px;
   }
   .qlRow {
-    flex: 1 0 100%;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
     gap: 6px;
   }
   /* trackers that are on: one strip, as wide as the card it hangs under */
@@ -148,7 +141,6 @@
     border: 1px solid var(--line);
     background: var(--sf);
     padding: 14px 16px;
-    margin-bottom: 12px;
     min-width: 0;
     overflow: hidden;
   }
@@ -227,7 +219,7 @@
   }
   .trMore {
     display: block;
-    margin: 0 0 20px;
+    width: 100%;
     color: var(--mut);
   }
   .qlMore {
@@ -279,11 +271,5 @@
   }
   .trList li b {
     font-weight: 500;
-  }
-}
-@layer look {
-  .stTr {
-    margin-top: 0;
-    min-width: 0;
   }
 }

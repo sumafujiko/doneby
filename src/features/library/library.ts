@@ -129,7 +129,7 @@ function body(): string {
       '</ul>' +
       '<div class="mlab">' +
       esc(tx('Counts when I mention it')) +
-      '</div><div class="cntReady">' +
+      '</div><div class="fg cntReady">' +
       readyOnes()
         .map(
           r =>
@@ -235,7 +235,7 @@ function draw() {
     esc(tx('Bundle')) +
     '</button><button type="button" id="lbT">+ ' +
     esc(tx('Tracker')) +
-    '</button></div><div class="opts"><button type="button" class="p" id="lbAi">' +
+    '</button></div><div class="fg opts"><button type="button" class="p" id="lbAi">' +
     esc(tx('Make one with AI')) +
     '</button><button type="button" id="lbPaste">' +
     esc(tx('Paste something shared')) +
@@ -340,7 +340,7 @@ export function openShare(text: string, done: () => void) {
     esc(tx('What is shared')) +
     '">' +
     esc(text) +
-    '</textarea><div class="opts"><button type="button" class="p" id="shC">' +
+    '</textarea><div class="fg opts"><button type="button" class="p" id="shC">' +
     esc(tx('Copy')) +
     '</button><button type="button" id="cx">' +
     esc(tx('Back')) +
@@ -371,7 +371,7 @@ function openMake() {
     esc(tx('e.g. I want to write down my mood every evening')) +
     '" aria-label="' +
     esc(tx('What you want')) +
-    '"></textarea><div class="opts"><button type="button" class="p" id="mkC">' +
+    '"></textarea><div class="fg opts"><button type="button" class="p" id="mkC">' +
     esc(tx('Copy for my AI')) +
     '<small>' +
     esc(tx('paste it into ChatGPT, Claude, Gemini…')) +
@@ -450,7 +450,7 @@ export async function openPaste(text?: string) {
     esc(tx('Paste here')) +
     '" aria-label="' +
     esc(tx('Paste something shared')) +
-    '"></textarea><div id="paO" aria-live="polite"></div><div class="opts"><button type="button" class="p" id="paS" disabled>' +
+    '"></textarea><div id="paO" aria-live="polite"></div><div class="fg opts"><button type="button" class="p" id="paS" disabled>' +
     esc(tx('Add to my library')) +
     '</button><button type="button" id="cx">' +
     esc(tx('Back')) +
@@ -548,7 +548,7 @@ function openBundle(g?: TreeGroup) {
     esc(g?.name || '') +
     '" placeholder="' +
     esc(tx('the same as the activity')) +
-    '"></label><p class="iErr" id="buE" hidden></p><div class="opts"><button class="p" type="submit">' +
+    '"></label><p class="iErr" id="buE" hidden></p><div class="fg opts"><button class="p" type="submit">' +
     esc(tx('Save')) +
     '</button>' +
     (g

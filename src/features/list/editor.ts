@@ -53,7 +53,7 @@ let moreOpen = false
 const find = () => (sel ? D().items.find(i => i.id === sel && i.status !== 'dropped') : undefined)
 
 const chips = <T extends string | number>(id: string, vals: readonly T[], on: T, label: (v: T) => string) =>
-  '<div class="chips ple-c" id="' +
+  '<div class="fg chips ple-c" id="' +
   id +
   '">' +
   vals
@@ -95,7 +95,7 @@ export function openListEditor(id: string) {
         b('del', tx('Remove'))) +
     '</div>' +
     insideHTML(it, false) +
-    '<div class="ple" id="ple"></div><div class="opts"><button type="button" id="cx">' +
+    '<div class="ple" id="ple"></div><div class="fg opts"><button type="button" id="cx">' +
     tx('Close') +
     '</button></div></div>'
   openSheet()

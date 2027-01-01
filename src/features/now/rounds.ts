@@ -39,7 +39,7 @@ export function askRounds(it: Item) {
     esc(tx('In one go, or in rounds of {n} minutes with short breaks?', { n })) +
     '</p><p class="hint">' +
     esc(tx('Short breaks make it easier to stay focused for a long time.')) +
-    '</p><div class="opts"><button type="button" id="rnOne">' +
+    '</p><div class="fg opts"><button type="button" id="rnOne">' +
     esc(tx('In one go')) +
     '</button><button type="button" id="rnMany">' +
     esc(tx('In rounds')) +

@@ -178,7 +178,7 @@ function exportCard() {
       tx('What to save'),
     ) +
     (ui.what === 'dates'
-      ? '<div class="mdDates"><label>' +
+      ? '<div class="fg mdDates"><label>' +
         esc(tx('from')) +
         '<input class="tin" type="date" id="mdFrom" value="' +
         ui.from +
@@ -377,7 +377,7 @@ function askBox(key: string) {
       esc(q.text) +
       '</p><p class="mdWhere">' +
       esc(where(key)) +
-      '</p><div class="mdBtns"><button type="button" data-act="backup">' +
+      '</p><div class="fg mdBtns"><button type="button" data-act="backup">' +
       esc(tx('Download a backup first')) +
       '</button></div><label class="mdConf">' +
       esc(tx('Type {word} to confirm', { word })) +
@@ -385,7 +385,7 @@ function askBox(key: string) {
       esc(word) +
       '" value="' +
       esc(ui.confirmWord) +
-      '"></label><div class="mdBtns"><button type="button" class="mdDel" id="mdEraseAllGo" data-do="all"' +
+      '"></label><div class="fg mdBtns"><button type="button" class="mdDel" id="mdEraseAllGo" data-do="all"' +
       (ready ? '' : ' disabled') +
       '>' +
       esc(tx('Erase everything and start over')) +
@@ -401,7 +401,7 @@ function askBox(key: string) {
     esc(q.text) +
     '</p><p class="mdWhere">' +
     esc(where(key)) +
-    '</p><div class="mdBtns"><button type="button" class="mdDel" data-do="' +
+    '</p><div class="fg mdBtns"><button type="button" class="mdDel" data-do="' +
     esc(key) +
     '">' +
     esc(tx('Delete')) +
@@ -433,7 +433,7 @@ function daysHTML() {
     list.map(dayHTML).join('') +
     '</ul>' +
     (rows.length > list.length
-      ? '<div class="opts"><button type="button" data-act="more">' +
+      ? '<div class="fg opts"><button type="button" data-act="more">' +
         esc(tx('Show older days')) +
         '</button></div>'
       : '')
@@ -624,7 +624,7 @@ function tagHTML(t: TagRow, list: TagRow[]) {
             others.map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>').join('') +
             '</select></label>'
           : '') +
-        '<div class="mdBtns"><button type="submit" class="p">' +
+        '<div class="fg mdBtns"><button type="submit" class="p">' +
         esc(tx('Save')) +
         '</button><button type="button" data-no>' +
         esc(tx('Cancel')) +
@@ -654,7 +654,7 @@ function draw() {
   const none = !rows.length && !tags.length
   el.innerHTML =
     exportCard() +
-    '<section class="scard" id="mdLook"><h3>' +
+    '<section class="scard wide" id="mdLook"><h3>' +
     esc(tx('look, tidy and delete')) +
     '</h3>' +
     pickTiles<Tab>(

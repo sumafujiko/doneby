@@ -87,7 +87,7 @@ function lastHTML(d: Day, f: Facts, by: boolean) {
     '<details class="chgLast"><summary data-a="last">' +
     (by ? esc(tx('done by')) + ' <b>' + esc(f.by) + '</b> · ' : '') +
     esc(tx('after {task}', { task: title(it) })) +
-    '</summary><div class="chips" role="group" aria-label="' +
+    '</summary><div class="fg chips" role="group" aria-label="' +
     esc(tx('Done after which task?')) +
     '">' +
     inOrder(d, f)
@@ -210,7 +210,7 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
       (n ? '' : ' one') +
       '">' +
       (n ? '<section class="evCol">' + linesHTML(was, now, f0, f1, changes, fields) + '</section>' : '') +
-      '<section class="evCol evTree"><div class="chgBar"><div class="chips iView" role="group" aria-label="' +
+      '<section class="evCol evTree"><div class="chgBar"><div class="fg chips iView" role="group" aria-label="' +
       esc(tx('Show the plan as')) +
       '">' +
       (['tree', 'list'] as const)

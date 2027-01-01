@@ -60,7 +60,7 @@ export function lookupHTML(days: Day[], events: DayEvent[], range: { from: strin
     esc(tx('Look something up')) +
     '"><div class="stSub">' +
     esc(tx('Look something up')) +
-    '</div><div class="lkForm"><label><span>' +
+    '</div><div class="lkForm fg"><label class="fgAll"><span>' +
     esc(tx('activity')) +
     '</span><select id="lkA">' +
     c.activities.map(a => opt(a.id, a.name, a.id === ask.activity)).join('') +
@@ -100,7 +100,7 @@ export function lookupHTML(days: Day[], events: DayEvent[], range: { from: strin
     esc(head) +
     '</h3>' +
     (r.hits.length
-      ? '<div class="dtot">' +
+      ? '<div class="dtot fg">' +
         cell(tx('days'), String(r.days)) +
         cell(tx('how often'), times(r.hits.length)) +
         cell(tx('in all'), r.timed ? hmin(r.total) : '–') +

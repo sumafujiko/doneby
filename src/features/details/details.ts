@@ -226,7 +226,7 @@ function openDet(it: Item, k: DetailKind, id: string, back: () => void) {
     esc(wordsOf(d)) +
     '</h4><p class="hint">' +
     esc(tx('Belongs to {name}', { name: title(it) })) +
-    '</p><div class="opts">' +
+    '</p><div class="fg opts">' +
     (past ? '' : k === 'thing' ? row('dtC', tx('How many and which')) : '') +
     (past ? '' : row('dtX', tx('Take it out'))) +
     (!past && k === 'thing' && editing() ? row('dtO', tx('Do it at its own time')) : '') +
@@ -343,7 +343,11 @@ export function openAddInside(it: Item, back?: () => void) {
       em = (ic?: string) => (ic ? '<span aria-hidden="true">' + esc(ic) + '</span>' : ''),
       part = (lab: string, chips: string[]) =>
         chips.length
-          ? '<div class="lab">' + esc(lab) + '</div><div class="chips inChips">' + chips.join('') + '</div>'
+          ? '<div class="lab">' +
+            esc(lab) +
+            '</div><div class="fg chips inChips">' +
+            chips.join('') +
+            '</div>'
           : ''
     const extra = kids.filter(k => !mean.some(x => same(k, x)))
     box.innerHTML =
@@ -363,7 +367,7 @@ export function openAddInside(it: Item, back?: () => void) {
           esc(ask) +
           '"><p>' +
           esc(tx('What is “{word}”?', { word: ask })) +
-          '</p><div class="chips"><button type="button" data-ask="who">' +
+          '</p><div class="fg chips"><button type="button" data-ask="who">' +
           PX_WHO +
           ' ' +
           esc(tx('Someone')) +
@@ -415,7 +419,7 @@ export function openAddInside(it: Item, back?: () => void) {
         tx('From the plan'),
         open.map(i => chip('plan', i.id, title(i), em(i.ic), false)),
       ) +
-      '<div class="opts"><button class="p" id="inOk">' +
+      '<div class="fg opts"><button class="p" id="inOk">' +
       esc(tx('OK')) +
       '</button>' +
       (isBundle(it, D().items)

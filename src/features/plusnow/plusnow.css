@@ -1,14 +1,9 @@
 /* "+ Add" in Play (plusNow.ts): the button beside the quick log. The sheet itself is sheets/add.css. */
 @layer look {
   .railRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
     gap: 8px;
-    margin: 10px auto 0;
+    margin: 10px 0 0;
     padding-bottom: 12px;
-    max-width: 720px;
   }
   body:not([data-scr='play']) .railRow,
   body.treeOpen .railRow {
@@ -18,10 +13,6 @@
     border-color: color-mix(in srgb, var(--acc) 70%, var(--line));
     font-weight: 700;
   }
-  #plusNow,
-  #focusMoreBox {
-    display: contents;
-  }
   .focusMoreBtn {
     order: 1;
     min-width: 48px;
@@ -30,10 +21,5 @@
   .focusMoreBtn svg {
     width: 14px;
     height: 14px;
-  }
-  /* the row that opens under them (quickLog.ts) comes after ⋯ */
-  .railRow .qlRow,
-  .railRow .qlRow ~ * {
-    order: 2;
   }
 }

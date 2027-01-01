@@ -343,7 +343,7 @@ function groupEditorHTML(g: TreeGroup, gMin: number, rMin: number) {
     tx('+ Add') +
     '</button>' +
     '</div>' +
-    '<div class="opts">' +
+    '<div class="fg opts">' +
     (g.items.length
       ? '<button type="button" class="p" id="geDrop">+ ' +
         tx('Add to {day}', { day: tx(dayWord()) }) +
@@ -371,7 +371,7 @@ function plansTabHTML(vis: Item[], plans: SavedPlan[], gMin: number, rMin: numbe
         '" aria-label="' +
         tx('Plan name') +
         '"></div>' +
-        '<div class="opts"><button class="p" id="plSave">' +
+        '<div class="fg opts"><button class="p" id="plSave">' +
         tx('Save today ({n})', { n: vis.length }) +
         '</button></div>'
       : emptyHTML('tree', tx('Nothing planned today'), true)) +
@@ -436,7 +436,7 @@ function groupsTabHTML(
         '" aria-label="' +
         tx('Group name') +
         '"></div>' +
-        '<div class="gpick" id="gPick">' +
+        '<div class="fg gpick" id="gPick">' +
         vis
           .map(
             (it, idx) =>
@@ -453,7 +453,7 @@ function groupsTabHTML(
           )
           .join('') +
         '</div><p class="gpickHint" id="gPickHint" role="status" aria-live="polite"></p>' +
-        '<div class="opts"><button class="p" id="grSave">' +
+        '<div class="fg opts"><button class="p" id="grSave">' +
         tx('Group & save') +
         '</button></div>'
       : '<p class="hint">' + tx('Put at least 2 tasks on today first. Then you can group them.') + '</p>') +
@@ -496,7 +496,7 @@ function plansSheetHTML(
     '</div>' +
     plansTabHTML(vis, plans, gMin, rMin, tab === 'plans') +
     groupsTabHTML(vis, groups, gMin, rMin, tab === 'groups', editGroup) +
-    '<div class="opts"><button id="cx">' +
+    '<div class="fg opts"><button id="cx">' +
     tx(hasBack ? '‹ Back' : 'Close') +
     '</button></div>'
   )

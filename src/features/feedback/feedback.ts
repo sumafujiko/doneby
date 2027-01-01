@@ -66,7 +66,7 @@ export function openFeedback(how?: Mood) {
       esc(words) +
       '</textarea><div class="fbSee"><span>' +
       esc(tx('This is all that is sent, and only by you:')) +
-      '</span><pre id="fbText"></pre></div><div class="opts"><button type="button" class="p" id="fbGo">' +
+      '</span><pre id="fbText"></pre></div><div class="fg opts"><button type="button" class="p" id="fbGo">' +
       esc(tx(canShare() ? 'Send it to someone' : 'Copy')) +
       '</button>' +
       (canShare() ? '<button type="button" id="fbCopy">' + esc(tx('Copy')) + '</button>' : '') +

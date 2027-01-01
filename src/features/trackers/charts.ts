@@ -265,7 +265,7 @@ function numberCard(t: Tracker, all: DayValue[], k: Look): string {
     vals = between(all, dates),
     trend = trendOf(all).filter(v => v.date >= dates[0] && v.date <= today)
   return (
-    '<div class="chips trSpan" role="group" aria-label="' +
+    '<div class="fg chips trSpan" role="group" aria-label="' +
     esc(tx('Time')) +
     '">' +
     SPANS.map(
@@ -324,24 +324,24 @@ export function trackerCharts(events: DayEvent[], days: Day[], k: Look): string 
         '</section>',
     ]
   })
+  const more =
+    '<button type="button" class="trMore" id="trMore">+ ' +
+    esc(tx(trackersOn().length ? 'Add or change trackers' : 'All trackers')) +
+    '</button>'
   return (
-    '<section class="stTr" aria-label="' +
+    '<section class="stTr colsIn" aria-label="' +
     esc(tx('Trackers')) +
-    '"><div class="stSub">' +
-    esc(tx('Trackers')) +
-    '</div>' +
+    '">' +
     (cards.length
-      ? cards.join('')
+      ? cards.join('') + more
       : '<section class="trCard trNone"><h3>' +
         esc(tx('Add a tracker')) +
         '</h3><p class="hint">' +
         esc(tx('Log one to see its chart here.')) +
         '</p>' +
-        trackerTiles() +
+        trackerTiles(more) +
         '</section>') +
-    '<button type="button" class="trMore" id="trMore">+ ' +
-    esc(tx(trackersOn().length ? 'Add or change trackers' : 'All trackers')) +
-    '</button></section>'
+    '</section>'
   )
 }
 export function bindTrackerCharts(root: HTMLElement, redraw: () => void) {

@@ -200,8 +200,7 @@ function lookHTML() {
   const xp = currentXP(),
     avId = effectiveAvatarId(S.set.avatar, xp.level, isUnlockAll()) || AVATARS[0].id,
     look = effectiveLook(S.set.look, xp.level, isUnlockAll())
-  const leftCol =
-    '<div class="setCol">' +
+  return (
     grp(
       '',
       '',
@@ -227,9 +226,6 @@ function lookHTML() {
     ) +
     grp(tx('background of Play'), tx('only while you play'), backRow('bk')) +
     grp(tx('What the colours mean'), '', rarityLegend()) +
-    '</div>'
-  const rightCol =
-    '<div class="setCol">' +
     grp(
       t('appearanceLab'),
       '',
@@ -278,9 +274,8 @@ function lookHTML() {
         LANGS.map(l => [l.id, l.label, letterArt(LETTER[l.id])]),
         curLang(),
       ),
-    ) +
-    '</div>'
-  return '<div class="setLookCols wide">' + leftCol + rightCol + '</div>'
+    )
+  )
 }
 
 function dayHTML() {
@@ -290,8 +285,7 @@ function dayHTML() {
       all.map(n => [n, tx('{n} min', { n }), minutesArt(n)]),
       on,
     )
-  const leftCol =
-    '<div class="setCol">' +
+  return (
     grp(tx('your usual day'), '', '<div id="sDay"></div>') +
     grp(
       tx('nearest city'),
@@ -315,9 +309,6 @@ function dayHTML() {
         ).join('') +
         '</select></label>',
     ) +
-    '</div>'
-  const rightCol =
-    '<div class="setCol">' +
     grp(t('allBreaksLab'), '', mins('gG', GAPS, gap())) +
     grp(t('restBetweenLab'), tx('a task can set its own'), mins('gR', RESTS, restDef())) +
     grp(
@@ -334,14 +325,12 @@ function dayHTML() {
         toggleTile('wW', 'wake', S.set.wake !== false, tx('Track my wake-up time')),
         toggleTile('wN', 'dusk', S.set.sky !== false, tx('Darken tasks after sunset')),
       ),
-    ) +
-    '</div>'
-  return '<div class="setLookCols wide">' + leftCol + rightCol + '</div>'
+    )
+  )
 }
 
 function plansHTML(d: Day) {
-  const leftCol =
-    '<div class="setCol">' +
+  return (
     grp(
       tx('plan with an AI'),
       '',
@@ -371,9 +360,6 @@ function plansHTML(d: Day) {
         tileInfo('mReset', 'reset', tx('Clear today'), tx('the plan, or the whole day')),
       ),
     ) +
-    '</div>'
-  const rightCol =
-    '<div class="setCol">' +
     grp(
       tx('use again'),
       '',
@@ -389,14 +375,13 @@ function plansHTML(d: Day) {
         tileInfo('mCount', 'coffee', tx('Trackers'), tx('weight, coffee, drinks and your own')),
         tileInfo('mSave', 'usual', tx('Save today as my usual day'), tx('one tap away on an empty day')),
       ),
-    ) +
-    '</div>'
-  return '<div class="setLookCols wide">' + leftCol + rightCol + '</div>'
+    )
+  )
 }
 
 function dataSectionHTML() {
   return (
-    '<div id="setDataHost" class="wide"></div>' +
+    '<div id="setDataHost" class="colsIn"></div>' +
     grp(
       tx('copy today'),
       '',
@@ -769,7 +754,7 @@ function draw() {
       esc(tx(curLabel)) +
       '</h2>' +
       '</header>' +
-      '<div class="setPane sec-' +
+      '<div class="setPane cols sec-' +
       curSec +
       '" id="setPane">' +
       sectionBodyHTML(curSec, d) +
@@ -805,7 +790,7 @@ function draw() {
     '<header class="setStageHead"><h3>' +
     esc(tx(curLabel)) +
     '</h3></header>' +
-    '<div class="setPane sec-' +
+    '<div class="setPane cols sec-' +
     curSec +
     '" id="setPane">' +
     sectionBodyHTML(curSec, d) +

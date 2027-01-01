@@ -8,7 +8,7 @@
   @media (min-width: 720px) {
     body.play {
       --stage: min(920px, 82vw);
-      --press: 480px;
+      --press: 100%;
     }
   }
   body.play .hero {
@@ -534,9 +534,6 @@
     font-size: clamp(30px, 8.5vw, 44px);
   }
   body.play .nowc.readyPlay .rpActs {
-    justify-content: center;
-  }
-  body.play .nowc.readyPlay .kit {
     justify-content: center;
   }
 

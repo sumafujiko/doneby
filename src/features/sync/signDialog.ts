@@ -36,7 +36,7 @@ function say({ title, text, bad, busy, buttons = [] }: Say, again = false) {
     (bad ? '<p class="sgBad">' + esc(bad) + '</p>' : '') +
     (text ? '<p>' + esc(text) + '</p>' : '') +
     (busy ? '<p>' + esc(busy) + '</p><div class="workingLine"><i></i></div>' : '') +
-    '</div><div class="opts">' +
+    '</div><div class="fg opts">' +
     buttons
       .map(
         (b, i) =>

@@ -4,6 +4,7 @@ import { bindPull } from './features/sheets/pull'
 import { watchHome } from './features/home/home'
 import type { Day } from './core/types'
 import { watchPresses } from './fx/press'
+import { watchFill } from './fx/fill'
 import { tellNewDay } from './features/now/newDay'
 import {
   D,
@@ -284,6 +285,7 @@ initImportDrop()
 $('collectionBtn').onclick = () => openCollection($('collectionBtn'), 'looks')
 bindAccount()
 
+watchFill()
 watchPresses()
 watchHome()
 bindPull()

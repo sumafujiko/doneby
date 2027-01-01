@@ -63,7 +63,7 @@ const buttonHTML = (on: Tracker[], t?: Tracker) =>
   esc(tx('Log')) +
   '</button>' +
   (open
-    ? '<div class="qlRow" id="qlRow">' +
+    ? '<div class="qlRow fg fgAll" id="qlRow">' +
       on
         .map(
           x =>

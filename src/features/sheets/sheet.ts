@@ -152,7 +152,7 @@ export const chipRow = (
   on: string | number,
   lab?: (v: string | number) => string,
 ) =>
-  '<div class="chips" id="' +
+  '<div class="fg chips" id="' +
   id +
   '">' +
   vals
@@ -177,11 +177,11 @@ export const withLocked = (tiles: { html: string; lv: number; open: boolean }[])
       .map(x => x.html)
       .join('') +
     (shut.length
-      ? '<details class="swMore"><summary>' +
+      ? '<details class="swMore fgAll"><summary>' +
         esc(tx('{n} more', { n: shut.length })) +
         '<small>' +
         esc(tx('the next one opens at level {n}', { n: Math.min(...shut.map(x => x.lv)) })) +
-        '</small></summary><div>' +
+        '</small></summary><div class="fg">' +
         shut.map(x => x.html).join('') +
         '</div></details>'
       : '')
@@ -192,7 +192,7 @@ export const swatchRow = (id: string, active = S.set.theme) => {
   const xp = currentXP()
   const unlockAll = isUnlockAll()
   return (
-    '<div class="sw" id="' +
+    '<div class="fg sw" id="' +
     id +
     '">' +
     withLocked(
@@ -304,7 +304,7 @@ export function stepper(
     '</span></label><button data-d="5" aria-label="' +
     tx('5 more') +
     '">+5</button></div>' +
-    '<div class="chips pre">' +
+    '<div class="fg chips pre">' +
     presets
       .map(
         p =>
@@ -477,7 +477,7 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '<div class="chkEd" id="chkEd">' +
     checksEditorHTML(it) +
     '</div>' +
-    '<div class="opts"><button class="p" id="cx">' +
+    '<div class="fg opts"><button class="p" id="cx">' +
     tx('OK') +
     '</button>' +
     tileInfo('eEditMod', 'acts', tx('Edit activity'), tx('links, details to track, default length & size')) +
@@ -764,7 +764,7 @@ export function openGap(it: Item) {
     '</div>' +
     '<div class="lab">' +
     tx('recovery type') +
-    '</div><div class="bkgrid" id="bkGrid">' +
+    '</div><div class="fg bkgrid" id="bkGrid">' +
     BREAK_KINDS.map(
       b =>
         '<button class="bkbtn" data-k="' +
@@ -778,7 +778,7 @@ export function openGap(it: Item) {
         '</span></button>',
     ).join('') +
     '</div>' +
-    '<div class="opts"><button class="p" id="cx">' +
+    '<div class="fg opts"><button class="p" id="cx">' +
     tx('OK') +
     '</button>' +
     (mins > 0
@@ -866,7 +866,7 @@ export function openLeaf(it: Item) {
     countedHTML(it) +
     (done || past ? '' : roundsHTML(it)) +
     (done ? effortHTML(it) : '') +
-    '<div class="opts">' +
+    '<div class="fg opts">' +
     (canUndo ? '<button class="p" id="lfU">' + tx('Not done after all') + '</button>' : '') +
     (past ? '<button id="lfP">' + tx('Change this day') + '</button>' : '') +
     (!done && !past

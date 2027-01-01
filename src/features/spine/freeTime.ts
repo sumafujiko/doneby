@@ -110,7 +110,7 @@ export function openFree(it: Item) {
     (today
       ? '<div class="lab">' +
         tx('What did you do?') +
-        '</div><div class="chips" id="frI">' +
+        '</div><div class="fg chips" id="frI">' +
         list
           .map(
             (x, i) =>
@@ -134,7 +134,7 @@ export function openFree(it: Item) {
         hm(from) +
         '"></label><div id="frM">' +
         took.h +
-        '</div><div class="opts"><button type="button" class="p" id="frL">' +
+        '</div><div class="fg opts"><button type="button" class="p" id="frL">' +
         tx('Log it') +
         '<small>' +
         tx('counts in your stats') +
@@ -146,7 +146,7 @@ export function openFree(it: Item) {
     timingHTML(it, 'frAt') +
     '<div id="frLen">' +
     len.h +
-    '</div><div class="opts"><button id="cx">' +
+    '</div><div class="fg opts"><button id="cx">' +
     tx('OK') +
     '</button><button id="frE">' +
     tx('Make it a task') +

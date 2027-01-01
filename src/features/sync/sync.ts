@@ -843,7 +843,7 @@ export function syncSectionHTML(): string {
         '</button></div>'
       : '') +
     (!ui.user
-      ? '<div class="opts"><button type="button" id="syIn"' +
+      ? '<div class="fg opts"><button type="button" id="syIn"' +
         (ui.phase === 'signing-in' ? ' class="p working" disabled' : ' class="p"') +
         '>' +
         esc(l('Sign in with Google')) +

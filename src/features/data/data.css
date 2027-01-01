@@ -17,8 +17,6 @@
     color: var(--mut);
   }
   .mdDates {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
     gap: 10px;
     margin-bottom: 12px;
   }
@@ -33,7 +31,6 @@
     color: var(--mut);
   }
   .mdGo {
-    max-width: 190px;
     margin-bottom: 12px;
   }
   .mydata .tin {
@@ -179,8 +176,6 @@
     line-height: 1.45;
   }
   .mdBtns {
-    display: flex;
-    flex-wrap: wrap;
     gap: 8px;
   }
   .mdBtns .mdDel,

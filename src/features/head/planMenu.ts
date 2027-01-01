@@ -147,16 +147,16 @@ export function bindPlanMoreMenu() {
         ? ''
         : '<div class="lab">' +
           esc(tx('How the tree looks')) +
-          '</div><div class="chips" id="zoomSw" role="group">' +
+          '</div><div class="fg chips" id="zoomSw" role="group">' +
           SCALES.map(([v, l]) => press(v, 'data-z', tx(l))).join('') +
           '</div>' +
           (isPhone()
-            ? '<div class="chips" id="sideSw" role="group">' +
+            ? '<div class="fg chips" id="sideSw" role="group">' +
               press('tree', 'data-v', tx('Two sides')) +
               press('compact', 'data-v', tx('One side')) +
               '</div>'
             : '') +
-          '<div class="chips"><button type="button" id="freeSw" aria-pressed="false">' +
+          '<div class="fg chips"><button type="button" id="freeSw" aria-pressed="false">' +
           esc(tx('Show free time')) +
           '</button></div>') +
       '<div class="bmList">' +

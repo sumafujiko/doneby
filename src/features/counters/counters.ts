@@ -126,7 +126,7 @@ export function openCount(id: string) {
       : '') +
     '<p class="hint">' +
     esc(tx('Counted when you mention it: in a task, its steps or your notes.')) +
-    '</p><div class="opts">' +
+    '</p><div class="fg opts">' +
     (past ? '' : '<button class="p" id="cntAdd">+ ' + esc(tx('One more')) + '</button>') +
     '<button id="cntEd">' +
     tx('Change what counts') +
@@ -203,7 +203,7 @@ function editMention(
     (fields.length
       ? '<div class="flds">' + fields.map(f => inputHTML(f, was.values[f.key])).join('') + '</div>'
       : '') +
-    '<div class="opts"><button class="p" id="cntOk">' +
+    '<div class="fg opts"><button class="p" id="cntOk">' +
     tx('OK') +
     '</button>' +
     (reset ? '<button id="cntRe">' + tx('Read it from the task again') + '</button>' : '') +
@@ -493,7 +493,7 @@ export function openCounter(id?: string, back: () => void = closeSheet) {
     '">+</button></div>' +
     '<div class="lab">' +
     tx('also remember') +
-    '</div><div class="chips" id="cnF"></div><div class="chkAdd"><input id="cnFi" placeholder="' +
+    '</div><div class="fg chips" id="cnF"></div><div class="chkAdd"><input id="cnFi" placeholder="' +
     tx('something else, e.g. With whom') +
     '" aria-label="' +
     tx('Something else to remember') +
@@ -513,7 +513,7 @@ export function openCounter(id?: string, back: () => void = closeSheet) {
     '</i><span>' +
     tx('Show it behind Log') +
     '</span></button>' +
-    '<div id="cnE" class="iOut" aria-live="polite"></div><div class="opts"><button class="p" id="cnS">' +
+    '<div id="cnE" class="iOut" aria-live="polite"></div><div class="fg opts"><button class="p" id="cnS">' +
     tx('Save') +
     '</button>' +
     (id === 'coffee'

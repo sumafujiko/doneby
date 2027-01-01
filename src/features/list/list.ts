@@ -250,7 +250,7 @@ export function renderPlist() {
         (extras(it) ? '<small>' + esc(extras(it)) + '</small>' : '') +
         (warn[it.id] ? '<em>' + esc(issueText(warn[it.id])) + '</em>' : '') +
         '</span></button>' +
-        '<div class="lsPills">' +
+        '<div class="fg lsPills">' +
         '<button type="button" class="lsPill lsLenTap" data-tray-btn="len" aria-expanded="' +
         (trayOpen === 'len') +
         '" aria-label="' +
@@ -794,13 +794,13 @@ function paintLabelBtn(lbl: (typeof LABELS)[number]) {
   b.setAttribute('aria-label', tx('List shows: {what}', { what: tx(LABEL_TXT[lbl]) }))
   const panel = $('plOpt')
   panel.innerHTML =
-    '<div class="chips" role="group" aria-label="' +
+    '<div class="fg chips" role="group" aria-label="' +
     tx('Labels') +
     '">' +
     LABELS.map(
       v => '<button data-l="' + v + '" aria-pressed="' + (v === lbl) + '">' + tx(LABEL_TXT[v]) + '</button>',
     ).join('') +
-    '</div><div class="chips" role="group" aria-label="' +
+    '</div><div class="fg chips" role="group" aria-label="' +
     tx('Columns') +
     '">' +
     COLS.map(

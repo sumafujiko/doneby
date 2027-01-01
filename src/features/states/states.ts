@@ -168,7 +168,7 @@ export function renderStateBands(list: HTMLElement) {
 // ---- picking one ----
 /** The states as tiles, for the lists of things to add. */
 export const stateTiles = () =>
-  '<div class="stPick">' +
+  '<div class="fg stPick">' +
   STATES.map(
     s =>
       '<button type="button" data-newstate="' +
@@ -203,7 +203,7 @@ export function openState(was?: DayState, name = was?.name || '') {
     esc(tx('How is {day}?', { day: tx(dayWord()) })) +
     '</h4><p class="hint">' +
     esc(tx('Just a note on how the time was. Your plan stays as it is.')) +
-    '</p><div class="stPick" id="stP">' +
+    '</p><div class="fg stPick" id="stP">' +
     STATES.map(
       s =>
         '<button type="button" data-v="' +
@@ -222,7 +222,7 @@ export function openState(was?: DayState, name = was?.name || '') {
     esc(name) +
     '" placeholder="' +
     esc(tx('or in your own words')) +
-    '"></label><div class="chips" id="stW" role="group" aria-label="' +
+    '"></label><div class="fg chips" id="stW" role="group" aria-label="' +
     esc(tx('When')) +
     '"><button type="button" data-v="1" aria-pressed="' +
     whole +
@@ -250,7 +250,7 @@ export function openState(was?: DayState, name = was?.name || '') {
     (was?.before ? ' checked' : '') +
     '><span>' +
     esc(tx('Must-dos done before it')) +
-    '</span></label></div><div class="opts"><button type="submit" class="p" id="stS">' +
+    '</span></label></div><div class="fg opts"><button type="submit" class="p" id="stS">' +
     esc(tx('Save')) +
     '</button>' +
     (was ? '<button type="button" id="stX">' + esc(tx('Take it off')) + '</button>' : '') +

@@ -348,7 +348,7 @@ export function openImport(text?: string, why?: 'refused' | 'empty', clip = fals
     tx('Paste here') +
     '" aria-label="' +
     tx('An AI’s answer or a doneby file') +
-    '"></textarea><div class="iRow"><button id="iOpen">' +
+    '"></textarea><div class="fg iRow"><button id="iOpen">' +
     tx('Open a file…') +
     '</button><button id="iClr" hidden>' +
     tx('Clear') +
@@ -728,7 +728,7 @@ function draw() {
       ),
     ].sort()
     const chips = (cls: string, label: string, list: [string, string][], on: string) =>
-      '<div class="chips ' +
+      '<div class="fg chips ' +
       cls +
       '" role="group" aria-label="' +
       tx(label) +
@@ -1066,7 +1066,7 @@ export function openExportDay() {
     '</h4><p class="hint">' +
     (S.drafting ? '' : esc(shortDay(parseLocalDate(d.date))) + '. ') +
     tx('Everything on it. Import the file to get it back, here or on another device.') +
-    '</p><div class="opts"><button class="p" id="xdDl">' +
+    '</p><div class="fg opts"><button class="p" id="xdDl">' +
     tx('Download the file') +
     '</button><button id="xdCp">' +
     tx('Copy it instead') +

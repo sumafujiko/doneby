@@ -11,11 +11,10 @@
     display: none;
   }
   .plh {
-    display: flex;
-    justify-content: center;
     padding: 12px 0 4px;
   }
   .plh .plLbl {
+    width: 100%;
     min-height: 44px;
     padding: 0 14px;
     border: 1px solid var(--line);
@@ -507,8 +506,6 @@
     cursor: pointer;
   }
   #plo .lsPills {
-    display: flex;
-    align-items: center;
     gap: 6px;
     flex: none;
   }

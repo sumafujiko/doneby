@@ -461,10 +461,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `A list with a date and a weight on each line. It is read on this device only.`
 - `Time`
 - `each day`
-- `Add a tracker`
-- `Log one to see its chart here.`
 - `Add or change trackers`
 - `All trackers`
+- `Add a tracker`
+- `Log one to see its chart here.`
 
 ## src/features/trackers/logIt.ts
 

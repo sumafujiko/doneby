@@ -417,8 +417,12 @@
       grid-template-rows: auto auto minmax(0, 1fr);
       align-self: stretch;
     }
+    /* an empty day: what it says stands in the middle */
+    .invSide .invPreview > .nothing:last-child {
+      align-self: center;
+    }
     .invSide .invMiniTree {
-      grid-auto-rows: minmax(26px, 52px);
+      grid-auto-rows: minmax(26px, 1fr);
       align-content: stretch;
     }
     .invSum {
@@ -524,11 +528,10 @@
     white-space: nowrap;
   }
   .invFacts {
-    display: flex;
-    flex-wrap: wrap;
     gap: 6px;
   }
   .invFacts span {
+    text-align: center;
     padding: 3px 8px;
     border: 1px solid var(--line);
     background: var(--bg);
@@ -825,6 +828,11 @@
     .invDaySplit {
       grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
       gap: 36px;
+    }
+    /* the list stays in sight while the tree beside it goes on */
+    .invDayList {
+      position: sticky;
+      top: calc(var(--toph, 60px) + 16px);
     }
   }
   .invDayList,
@@ -1230,8 +1238,6 @@
   }
   .invActs,
   .invFoot {
-    display: flex;
-    flex-wrap: wrap;
     gap: 8px;
   }
   .invActs button,

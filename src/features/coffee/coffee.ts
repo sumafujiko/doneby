@@ -74,7 +74,7 @@ export function openCafePick() {
     '</button></div>' +
     '<div class="lab">' +
     tx('drink') +
-    '</div><div class="chips" id="dk">' +
+    '</div><div class="fg chips" id="dk">' +
     DRINKS.map(
       x => '<button data-v="' + esc(x) + '" aria-pressed="' + (x === drink) + '">' + esc(tx(x)) + '</button>',
     ).join('') +
@@ -86,7 +86,7 @@ export function openCafePick() {
     '" aria-label="' +
     tx('Price in euro') +
     '" style="text-align:center;font:700 20px Space Mono,monospace"></div>' +
-    '<div class="opts"><button class="p" id="logC"' +
+    '<div class="fg opts"><button class="p" id="logC"' +
     (sel ? '' : ' disabled') +
     '>' +
     tx('Log coffee') +
@@ -129,20 +129,20 @@ export function openNewCafe(back: () => void = openCafePick) {
     '"><input id="kP" type="number" inputmode="decimal" step="0.05" min="0" placeholder="€" aria-label="' +
     tx('Cappuccino price in euro') +
     '"></div>' +
-    '<div class="opts"><button class="p" id="kA">' +
+    '<div class="fg opts"><button class="p" id="kA">' +
     tx('Add') +
     '</button></div>' +
     (S.set.cafes.length > 1
       ? '<div class="lab">' +
         tx('remove') +
-        '</div><div class="chips" id="kR">' +
+        '</div><div class="fg chips" id="kR">' +
         S.set.cafes
           .filter(c => c.n !== 'Home')
           .map(c => '<button data-n="' + esc(c.n) + '">✕ ' + esc(c.n) + '</button>')
           .join('') +
         '</div>'
       : '') +
-    '<div class="opts"><button id="cx">' +
+    '<div class="fg opts"><button id="cx">' +
     tx('Back') +
     '</button></div>'
   $('kN').focus()

@@ -49,7 +49,7 @@ export function openTracker(t: Tracker | undefined, back: () => void) {
     (t?.counter
       ? '<p class="hint">' +
         esc(tx('Every coffee the app counts: from Log, from a task, or on a walk. Never twice.')) +
-        '</p><div class="opts"><button type="button" id="trCo">' +
+        '</p><div class="fg opts"><button type="button" id="trCo">' +
         esc(tx('Change what counts')) +
         '</button></div>'
       : '') +
@@ -99,7 +99,7 @@ export function openTracker(t: Tracker | undefined, back: () => void) {
     esc(tx('In the quick log')) +
     '</div>' +
     chipRow('trO', ['on', 'off'], x.on ? 'on' : 'off', v => esc(tx(v === 'on' ? 'On' : 'Off'))) +
-    '<div class="opts"><button class="p" type="submit">' +
+    '<div class="fg opts"><button class="p" type="submit">' +
     esc(tx('Save')) +
     '</button>' +
     (t?.id === 'weight'
@@ -235,7 +235,7 @@ export function bindWeightFile(file: HTMLInputElement, out: HTMLElement, done: (
         : '') +
       (r.bad ? '<p class="hint">' + esc(tx('{n} lines could not be read.', { n: r.bad })) + '</p>' : '') +
       (r.rows.length
-        ? '<div class="opts"><button type="button" class="p" id="imOk">' +
+        ? '<div class="fg opts"><button type="button" class="p" id="imOk">' +
           esc(tx('Add them')) +
           '</button></div>'
         : '') +

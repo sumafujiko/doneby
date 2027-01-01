@@ -98,7 +98,7 @@ export const backRow = (id: string) => {
   const unlockAll = isUnlockAll()
   const active = backOf()[0]
   return (
-    '<div class="sw backs" id="' +
+    '<div class="fg sw backs" id="' +
     id +
     '">' +
     withLocked(

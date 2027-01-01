@@ -97,7 +97,7 @@ export function renderShelf() {
       esc(tx('From my library')) +
       '</b></button>' +
       (on
-        ? '<div class="shBody" id="shBody">' +
+        ? '<div class="shBody cols" id="shBody">' +
           rows
             .map(
               r =>
@@ -105,7 +105,7 @@ export function renderShelf() {
                 esc(rowName(r)) +
                 '"><span class="shLab">' +
                 esc(rowName(r)) +
-                '</span><div class="shThings">' +
+                '</span><div class="fg shThings">' +
                 r.things
                   .map(x => {
                     const sub = x.tpls.length === 1 && x.tpls[0].inside?.length ? insideText(x.tpls[0]) : ''
@@ -134,7 +134,7 @@ export function renderShelf() {
               '</span>' +
               trackerTiles() +
               '</div>') +
-          '<button type="button" class="shLib" id="shLib">' +
+          '<button type="button" class="shLib wide" id="shLib">' +
           esc(tx('Open the library')) +
           '</button></div>'
         : '')
