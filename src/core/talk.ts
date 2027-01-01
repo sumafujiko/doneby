@@ -12,6 +12,8 @@ export interface Talk {
   away?: boolean
   /** it was asked for in Edit: the answer goes into its copy of today, also after a reload */
   edit?: boolean
+  /** from My day: nothing was typed here, the day itself goes to the AI */
+  tapped?: boolean
   /** at night: which day the plan was asked for */
   day?: string
 }
@@ -30,6 +32,7 @@ export function readTalk(raw: string | null, now = Date.now()): Talk {
       edit: t.edit === true,
       ...(typeof t.at === 'number' ? { at: t.at } : {}),
       ...(t.away === true ? { away: true } : {}),
+      ...(t.tapped === true ? { tapped: true } : {}),
       ...(typeof t.day === 'string' ? { day: t.day } : {}),
     }
   } catch {

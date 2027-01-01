@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**294 texts, 0 labels, 7 patch notes.**
+**298 texts, 0 labels, 7 patch notes.**
 
 ## built-in names
 
@@ -60,6 +60,9 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/edit/change.ts
 
+- `Not in the answer, so it stays: {what}`
+- `Take it off my day`
+- `Take them off my day`
 - `after {task}`
 - `Done after which task?`
 - `One task now: {task}, at {place}`
@@ -146,6 +149,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `Your browser doesn’t let doneby paste by itself.`
 - `Nothing is copied yet. Go back to your AI and tap Copy under its answer.`
+- `Fill in details with AI`
 - `Tell an AI about my day`
 - `Or paste it here`
 - `Paste again`
@@ -176,10 +180,12 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/io/talk.ts
 
+- `Plan it with AI`
 - `I have the answer already`
 - `I have a plan already`
 - `Open your AI. Hold your finger in its text box, tap Paste, and send it.`
 - `Open your AI, press Ctrl+V in its text box, and send it.`
+- `Say the rest there, or let it ask you.`
 - `Another AI`
 - `Tap Copy under the answer of your AI. Then come back and tap here:`
 
@@ -212,8 +218,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Something else…`
 - `Find an activity or add a new one`
 - `Save my day`
-- `Plan it with AI`
-- `Fill in details with AI`
 
 ## src/features/now/adjust.ts
 

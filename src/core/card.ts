@@ -1205,7 +1205,7 @@ function thing(name: string, x: number | ({ n?: number } & Record<string, unknow
 export function writeCard(p: Plan, names: (module: string) => string | undefined = () => undefined): string {
   const out = ['doneby plan' + (p.date ? ' · ' + p.date : '')]
   const top = [
-    p.wake && 'Up ' + p.wake,
+    p.wake && 'Up ' + p.wake + (p.guessed?.includes('wake') ? ' (guess)' : ''),
     p.start && 'Start ' + p.start,
     p.bed && 'Bed ' + p.bed,
     p.gap != null && p.gap !== 5 && 'Breaks ' + p.gap + ' min',
@@ -1227,7 +1227,8 @@ export function writeCard(p: Plan, names: (module: string) => string | undefined
     block = it.block
     const done = it.status === 'done',
       bits = [plain(nameOf(it)!)]
-    if (done && it.start && it.doneAt) bits.push(it.start + '-' + it.doneAt)
+    if (done && it.start && it.doneAt)
+      bits.push(it.start + '-' + it.doneAt + (it.guessed?.includes('start') ? ' (guess)' : ''))
     else if (done)
       bits.push(it.doneAt ? 'finished ' + it.doneAt : it.doneAbout ? FINISHED[it.doneAbout] : 'done')
     if (it.status === 'dropped') bits.push('skipped')

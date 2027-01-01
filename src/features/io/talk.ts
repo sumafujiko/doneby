@@ -8,13 +8,13 @@ import { tx } from '../settings/lang'
 import { openSetup } from '../setup/setup'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { tile } from '../sheets/tile'
-import { LIVE_DATE, isNight, tomorrowDate, viewDate } from '../../core/plan'
+import { LIVE_DATE, isNight, liveDay, tomorrowDate, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { AIS, aiLink, readTalk, type Talk } from '../../core/talk'
 import { saveSet } from '../../core/store'
 import { isNewHere } from '../now/beginDay'
 import { openChange } from '../edit/change'
-import { canChange, changeText, handover, pastePlan, promptText } from './io'
+import { canChange, changeText, fillText, handover, pastePlan, promptText } from './io'
 
 type Mode = Talk['mode']
 /** On the device, not only in this tab: a phone closes doneby while the AI is open. */
@@ -78,28 +78,46 @@ export const askedFor = () => (talk.sent && talk.day) || ''
 
 const touch = () => matchMedia('(pointer: coarse)').matches
 const changing = () => talk.mode === 'change'
-const forAI = () => (changing() ? changeText() : promptText(talk.day)) + talk.text.trim() + '\n'
+/** What was tapped goes to the AI, to be filled in. */
+const filling = () => !!talk.tapped && liveDay().items.some(i => !i.draft)
+const forAI = () =>
+  (changing() ? changeText() : filling() ? fillText() : promptText(talk.day)) + talk.text.trim() + '\n'
 const heading = () =>
   !changing()
-    ? tx(handover() === 'rest' ? 'Plan the rest with AI' : 'Tell an AI about my day')
+    ? tx(
+        filling()
+          ? 'Fill in details with AI'
+          : talk.tapped
+            ? 'Plan it with AI'
+            : handover() === 'rest'
+              ? 'Plan the rest with AI'
+              : 'Tell an AI about my day',
+      )
     : !S.drafting && viewDate() === LIVE_DATE && S.screen !== 'edit'
       ? tx('Update my day')
       : tx('Change with AI')
 
-/** One button for all of it: the day itself says what the AI has to know (core/handover.ts). */
+/**
+ * One button for all of it: the day itself says what the AI has to know (core/handover.ts). From My day there is nothing
+ * to type: people talk in their AI app.
+ */
 export function openTalk(_?: unknown) {
   const mode: Mode = canChange() ? 'change' : 'plan'
   // words for a new plan are not words for a change
-  if (talk.mode !== mode) talk = { ...readTalk(null), mode }
+  if (!talk.sent && talk.mode !== mode) talk = { ...readTalk(null), mode }
   if (!talk.sent) {
     talk.edit = S.screen === 'edit'
+    talk.tapped = S.myDay
     delete talk.day
   }
+  if (talk.tapped) talk.text = ''
   keep()
   box.classList.remove('obBox', 'iWide', 'iNew')
+  // at night it has to be said which day is meant
+  if (!talk.sent && talk.tapped && !which()) return void send().then(openSheet)
   draw()
   openSheet()
-  if (!talk.sent && !touch()) $('tkT').focus()
+  if (!talk.sent && !talk.tapped && !touch()) $('tkT').focus()
 }
 
 function draw() {
@@ -113,12 +131,14 @@ function draw() {
   const paste = document.getElementById('tkPaste')
   if (paste) paste.onclick = () => void pastePlan()
   if (talk.sent) {
-    $('tkBack').onclick = () => {
-      talk.sent = ''
-      delete talk.away
-      keep()
-      draw()
-    }
+    const again = document.getElementById('tkBack')
+    if (again)
+      again.onclick = () => {
+        talk.sent = ''
+        delete talk.away
+        keep()
+        draw()
+      }
     box.querySelectorAll<HTMLElement>('[data-ai]').forEach(a => (a.onclick = () => opened(a.dataset.ai!)))
     const other = document.getElementById('tkOther')
     if (other)
@@ -134,39 +154,43 @@ function draw() {
       }
     return
   }
-  const ta = $<HTMLTextAreaElement>('tkT')
-  ta.oninput = () => {
-    talk.text = ta.value
-    keep()
-  }
-  const send = async (day?: string) => {
-    if (day) talk.day = day
-    else delete talk.day
-    const text = forAI(),
-      // both in the tap itself: browsers allow neither later
-      copied = navigator.clipboard?.writeText(text).then(
-        () => true,
-        () => false,
-      )
-    talk.sent = (await copied) ? 'yes' : 'failed'
-    talk.at = Date.now()
-    delete talk.away
-    keep()
-    draw()
-  }
+  const ta = document.getElementById('tkT') as HTMLTextAreaElement | null
+  if (ta)
+    ta.oninput = () => {
+      talk.text = ta.value
+      keep()
+    }
   $('tkSend').onclick = () => void send(which() ? LIVE_DATE : undefined)
   const hand = document.getElementById('tkHand')
   if (hand) hand.onclick = () => openChange()
   if (which()) $('tkSend2').onclick = () => void send(tomorrowDate())
 }
 
+/** The text goes to the clipboard, and the next step is the AI. */
+async function send(day?: string) {
+  if (day) talk.day = day
+  else delete talk.day
+  const text = forAI(),
+    // both in the tap itself: browsers allow neither later
+    copied = navigator.clipboard?.writeText(text).then(
+      () => true,
+      () => false,
+    )
+  talk.sent = (await copied) ? 'yes' : 'failed'
+  talk.at = Date.now()
+  delete talk.away
+  keep()
+  draw()
+}
+
 /** After midnight "today" can be two days: the button that sends it says which. */
-const which = () => !changing() && !S.drafting && viewDate() === LIVE_DATE && isNight()
+const which = () => !changing() && !filling() && !S.drafting && viewDate() === LIVE_DATE && isNight()
 
 /** Without an AI: today's plan, right here. In Edit that is what the screen is for. */
 const byHand = () => changing() && !S.drafting && S.screen !== 'edit' && viewDate() === LIVE_DATE
 
-const ask = () =>
+/** What they want, in their own words. Not from My day. */
+const words = () =>
   '<label class="tkQ" for="tkT">' +
   esc(
     changing()
@@ -183,7 +207,10 @@ const ask = () =>
   ) +
   '">' +
   esc(talk.text) +
-  '</textarea><div class="fg opts">' +
+  '</textarea>'
+const ask = () =>
+  (talk.tapped ? '' : words()) +
+  '<div class="fg opts">' +
   tile(
     'tkSend',
     'send',
@@ -243,14 +270,16 @@ const sent = () =>
       touch()
         ? 'Open your AI. Hold your finger in its text box, tap Paste, and send it.'
         : 'Open your AI, press Ctrl+V in its text box, and send it.',
-    ),
+    ) +
+      // what to say there, as nothing was asked here
+      (talk.tapped ? ' ' + tx('Say the rest there, or let it ask you.') : ''),
   ) +
   '</p><div class="fg opts">' +
   (aiLink(S.set.ai)
     ? aiTile(S.set.ai!, aiLink(S.set.ai)!, true) + small('tkOther', tx('Another AI'))
     : AIS.map(([name, url]) => aiTile(name, url)).join('')) +
   small('tkPaste', tx('I have the answer already')) +
-  small('tkBack', tx('Change what I wrote')) +
+  (talk.tapped ? '' : small('tkBack', tx('Change what I wrote'))) +
   small('cx', tx('Close')) +
   '</div>' +
   // for someone who does this every day, not on the first one
@@ -269,6 +298,6 @@ const back = () =>
   AIS.filter(a => a[0] === S.set.ai)
     .map(a => aiTile(a[0], a[1]))
     .join('') +
-  small('tkBack', tx('Change what I wrote')) +
+  (talk.tapped ? '' : small('tkBack', tx('Change what I wrote'))) +
   small('cx', tx('Close')) +
   '</div>'

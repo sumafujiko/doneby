@@ -1,6 +1,7 @@
 // Edit works on a copy of today, not on today itself. This file is the thinking behind it, without storage or DOM:
 // putting what happened live since the copy was made into it (ticks, timers, extra time are never lost), and saying what
 // is different, for the review before it is saved. The copy itself is S.edit; D() hands it out while Edit is open.
+import { knownBy } from './honest'
 import { canonical, deepEqual, mergeKeyedList3Way, mergeObject3Way, type MergeMeta } from './syncMerge.ts'
 import type { CheckItem, Day, Item } from './types'
 
@@ -218,9 +219,12 @@ export function dayChanges(was: Day, now: Day): EditChange[] {
     }
     const x = b as unknown as Record<string, unknown>,
       y = i as unknown as Record<string, unknown>,
+      // worked out again around another one: nobody changed that time
+      guessed = [b, i].every(t => t.status === 'done' && knownBy(t, 's') === 'guess'),
       fields = [...new Set([...Object.keys(x), ...Object.keys(y)])].filter(
         k =>
           !QUIET.has(k) &&
+          !(guessed && (k === 'doneAt' || k === 'known')) &&
           // a side that is only written down now is the one it had already
           (k === 'side'
             ? !!i.side && sideWas.get(i.id) !== sideNow.get(i.id)

@@ -58,9 +58,21 @@ export interface ChangeState {
   joined?: JoinedTask[]
   /** something beside the tasks changes too, such as a state */
   also?: boolean
+  /** what an answer forgot: it stays, unless it is taken off here */
+  left?: Item[]
   /** the task whose tools are open */
   sel: string
 }
+const leftOn = (st: ChangeState) =>
+  (st.left || []).filter(m => st.edit.day.items.some(i => i.id === m.id && i.status !== 'dropped'))
+const leftHTML = (l: Item[]) =>
+  l.length
+    ? '<p class="iSum">' +
+      esc(tx('Not in the answer, so it stays: {what}', { what: l.map(title).join(', ') })) +
+      '</p><button type="button" class="iLeave" data-a="left">' +
+      esc(tx(l.length === 1 ? 'Take it off my day' : 'Take them off my day')) +
+      '</button>'
+    : ''
 export const changeState = (
   target: Target,
   base: Day,
@@ -206,10 +218,16 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
           esc(tx(st.also ? 'Your tasks stay as they are.' : 'Nothing is different yet.')) +
           '</p>'
         : '') +
+      (n ? '' : leftHTML(leftOn(st))) +
       '<div class="evCols' +
       (n ? '' : ' one') +
       '">' +
-      (n ? '<section class="evCol">' + linesHTML(was, now, f0, f1, changes, fields) + '</section>' : '') +
+      (n
+        ? '<section class="evCol">' +
+          linesHTML(was, now, f0, f1, changes, fields) +
+          leftHTML(leftOn(st)) +
+          '</section>'
+        : '') +
       '<section class="evCol evTree"><div class="chgBar"><div class="fg chips iView" role="group" aria-label="' +
       esc(tx('Show the plan as')) +
       '">' +
@@ -337,6 +355,8 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
       stepBack(e)
       paint()
     }
+    const left = root.querySelector<HTMLButtonElement>('.iLeave')
+    if (left) left.onclick = () => act(d => leftOn(st).forEach(i => snip(d, i.id, Date.now())))
     const form = q<HTMLFormElement>('.chgAdd', root)
     if (form)
       form.onsubmit = ev => {

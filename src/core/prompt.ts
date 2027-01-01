@@ -190,6 +190,46 @@ ${CARD}
 
 ${MAKE}`
 
+/** For a day that was tapped together in My day: the AI only adds what is missing. */
+export const FILL_RULES = `Help me fill in my day in doneby, a planner that tells me when I'll be done.
+I tapped my day together. It is on the card further down. What I say about it comes after the card, at the very end.
+${PLAIN}
+
+How we do it
+1. If I said something at the end, answer with my whole card right away, in one code block, so that it gets a Copy button. Don't ask first.
+2. If I said nothing, ask me for the missing details that matter: one short message, everything at once, at most five questions. Then give me the card, also if I answer only some of them.
+3. Below the card write only these two lines, in my language:
+Tap Copy on the card, open doneby (${APP_URL}), then tap Paste my plan.
+If something is wrong or changes, just tell me.
+4. When I tell you more, give me the whole card again with that in it.
+
+What is on my card stays
+- Every line stays, once, with its name, its tick, its order and its details. Never double, rename, join, split or remove anything unless I say so.
+- "✓" is done, "- " is still to come. Change that only if I say so.
+- A time without "(guess)" is mine and stays. "(guess)" means doneby worked it out: copy it as it is, or write the time I say, without "(guess)". A line without a time comes right after the one before it.
+- "during Shower" goes on inside Shower and takes no time of its own.
+- If I talk about something that is on the card, it is that line. The same activity twice happened twice: put what I say on the one it fits.
+- If I say that something isn't happening, put "✗ " in front of its line: "✗ Gym".
+- Only if I ask for a different day, change what I ask for. Everything else still stays.
+
+What you add
+- Only what I said. Never invent a detail, a time or a task. What you don't know, leave out.
+- Details go at the end of the line, each after " · ": "with Sam, Kim", "place: Old Park", "coffee", "book: Example Book", "film: Example Film", "dish: curry", "project: Website", "note: bring the letter". Keep the word before the colon in English, and my own words after it. A person or a place is never part of the name.
+- Never guess or correct a title. If it isn't one of my saved tags and I wasn't sure, put "(unconfirmed)" after it.
+- Times: "from 08:00 · 30 min" or "08:00-08:30" for what is done, "at 14:00" for what must start then, "around 19:00" if I said roughly. A new length is "45 min". Use 24-hour times.
+- Something I forgot to tap is a new line where it belongs in the order: "✓ Call the bank · 10 min", "- Laundry · open". "open" means it takes as long as it takes. "during Walk" if it happens at the same time.
+- "optional" is free time: it comes after I'm done. "main thing" and "important" only if I say so.
+
+It looks like this, before and after I said "I walked with Sam in the old park, and I'm reading the example book":
+\`\`\`
+✓ Walk · 08:00-08:30 (guess)
+- Reading · 25 min
+\`\`\`
+\`\`\`
+✓ Walk · 08:00-08:30 (guess) · with Sam · place: old park
+- Reading · 25 min · book: example book
+\`\`\``
+
 export interface PromptInfo {
   /** e.g. "Monday 2026-12-28" */
   day?: string
@@ -212,8 +252,6 @@ export interface PromptInfo {
   skipped?: string[]
   /** what is being done right now */
   doing?: string
-  /** the day hasn't begun: what is on the plan is only how it starts */
-  first?: boolean
 }
 
 const KIND = { clock: '', open: 'open', fill: 'fills the gap' }
@@ -254,9 +292,17 @@ const bundleLines = (list: PromptInfo['bundles']) =>
     : ''
 
 /** Where the person's own words start, at the end of each prompt. What is pasted back up to here is no answer. */
-export const OWN_WORDS = ['My day, in my own words:', 'What changes, in my own words:'] as const
+export const OWN_WORDS = [
+  'My day, in my own words:',
+  'What changes, in my own words:',
+  'What I want to say about it, in my own words:',
+] as const
 /** How each prompt begins. */
-export const STARTS = ['Help me plan my day for doneby', 'Help me change my day in doneby'] as const
+export const STARTS = [
+  'Help me plan my day for doneby',
+  'Help me change my day in doneby',
+  'Help me fill in my day in doneby',
+] as const
 /**
  * The answer in what was copied. Somebody may copy a whole chat, or the prompt by mistake: its own examples are no
  * answer. `prompt`: one of doneby's texts was in it.
@@ -271,6 +317,7 @@ export function answerIn(text: string): { text: string; prompt: boolean } {
 const IF_EMPTY = [
   'If there is nothing after the next line, ask me one short question and wait for my answer: what else do I want to do?',
   'If there is nothing after the next line, ask me one short question and wait for my answer: what has changed?',
+  'If there is nothing after the next line, ask me for the missing details as in step 2, and wait for my answer.',
 ] as const
 /** What time it is, and what follows from that: only for a day that is going on. */
 const nowLines = (p: PromptInfo) =>
@@ -315,6 +362,51 @@ export function changePrompt(p: PromptInfo & { plan: Plan; done?: string }) {
   )
 }
 
+/**
+ * The prompt for a day that was tapped together: its card, where done by stands and what is missing.
+ * `done`: when it is done, and after which task.
+ */
+export function fillPrompt(
+  p: PromptInfo & {
+    plan: Plan
+    done?: { at: string; after: string }
+    missing?: [task: string, what: string[]][]
+  },
+) {
+  const about = [
+    p.day && 'My card is for ' + p.day + '.',
+    p.now &&
+      'It is ' +
+        p.now +
+        ' now' +
+        (p.night ? ', after midnight, but for me this day goes on until I sleep.' : '.') +
+        ' Nothing that is still to come starts before that.',
+    p.done &&
+      'I am done by ' +
+        p.done.at +
+        ', after ' +
+        plain(p.done.after) +
+        '. What comes after that is free time and says "optional".',
+  ].filter(Boolean)
+  return (
+    FILL_RULES +
+    tagLines(p.tags) +
+    (about.length ? '\n\n' + about.join(' ') : '') +
+    '\n\nMy card now\n```\n' +
+    writeCard(p.plan, id => p.modules.find(m => m.id === id)?.name) +
+    '\n```' +
+    (p.missing?.length
+      ? '\n\nDetails that are still missing\n' +
+        p.missing.map(([t, what]) => '- ' + plain(t) + ': ' + what.join(', ')).join('\n')
+      : '') +
+    '\n\n' +
+    IF_EMPTY[2] +
+    '\n\n' +
+    OWN_WORDS[2] +
+    '\n'
+  )
+}
+
 /** The whole prompt. It ends where the user starts typing. */
 export function planningPrompt(p: PromptInfo) {
   const about = [
@@ -347,9 +439,7 @@ export function planningPrompt(p: PromptInfo) {
       : '') +
     (p.plan && p.plan.items.length
       ? '\n\n' +
-        (p.first
-          ? 'How my day starts. These are on it already: put each of them on your card once, first and in this order, with its tick and its time as they are. Plan the rest after them. If I talk about one of them again below, it is the same one.'
-          : 'My day so far. Put it on your card too, as it is: what is finished keeps its tick and its time. Plan the rest after it.') +
+        'My day so far. Put it on your card too, as it is: what is finished keeps its tick and its time. Plan the rest after it.' +
         '\n```\n' +
         writeCard(p.plan, names) +
         '\n```'

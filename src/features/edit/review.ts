@@ -118,15 +118,20 @@ export function reviewTop(was: Facts, now: Facts, changes: EditChange[], fields:
       changes.filter(c => c.kind === k).length + (k === 'changed' ? fields.length : 0),
     diff = was.by !== '–' && now.by !== '–' ? minOf(was.by, now.by) : 0
   return (
-    '<div class="evTop"><p class="evBy"><small>' +
-    esc(tx('done by')) +
-    '</small> ' +
-    (was.by === now.by ? '' : '<s>' + esc(was.by) + '</s><i aria-hidden="true">→</i>') +
-    '<b>' +
-    esc(now.by) +
-    '</b>' +
-    (diff ? '<em>' + esc(span(diff)) + '</em>' : '') +
-    '</p><ul class="evSum">' +
+    '<div class="evTop">' +
+    // nothing is to come: there is no time to say
+    (now.by === '–' && was.by === '–'
+      ? ''
+      : '<p class="evBy"><small>' +
+        esc(tx('done by')) +
+        '</small> ' +
+        (was.by === now.by || was.by === '–' ? '' : '<s>' + esc(was.by) + '</s><i aria-hidden="true">→</i>') +
+        '<b>' +
+        esc(now.by) +
+        '</b>' +
+        (diff ? '<em>' + esc(span(diff)) + '</em>' : '') +
+        '</p>') +
+    '<ul class="evSum">' +
     (['added', 'removed', 'changed', 'moved'] as const)
       .filter(k => count(k))
       .map(

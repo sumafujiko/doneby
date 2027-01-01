@@ -1,6 +1,6 @@
-// Which text the AI gets, and what a day usually begins with. One button, three handovers: a day that hasn't begun
-// ('fresh'), the rest of a day that is under way with nothing left on it ('rest'), and a plan to change ('change').
-// The app picks; nobody is asked. Pure: the days and "today" come from the caller.
+// Which text the AI gets, and what this person does often. One button, four handovers: nothing planned yet ('fresh'), a day
+// that was tapped together in My day and gets its details ('fill'), the rest of a day that is under way with nothing left
+// on it ('rest'), and a plan to change ('change'). The app picks; nobody is asked. Pure: the days come from the caller.
 import { DEF, EXTRAS } from './content'
 import { kindOf } from './filter'
 import { isFreeTime } from './freetime'
@@ -9,18 +9,12 @@ import { findModule, moduleIdOf } from './modules'
 import { title } from './plan'
 import type { CardTpl, Day, Item } from './types'
 
-export type Handover = 'fresh' | 'rest' | 'change'
+export type Handover = 'fresh' | 'fill' | 'rest' | 'change'
 export interface FirstThing {
   id: string
   name: string
   tpl: CardTpl
 }
-/** How many are offered, and so how many things can be only "how it begins"; how many of a day count as its first. */
-export const FIRSTS = 6
-const FEW = 3
-/** What nearly everybody begins with, until the days say something else. */
-const COMMON = ['shower', 'teeth', 'brk', 'coffee', 'walk', 'stretch']
-
 export const template = (id: string): CardTpl | null => {
   const d = DEF[id],
     x = d ? null : EXTRAS.find(e => e.id === id)
@@ -39,58 +33,13 @@ export const plainTpl = (it: Item): CardTpl => ({
   ...(it.reps ? { reps: it.reps } : {}),
   ...(it.prio ? { prio: it.prio } : {}),
 })
-const began = (i: Item) => i.startAt || i.doneAt || Infinity
 
-/**
- * What this person's days begin with: the first things finished on each day, the usual ones first. Topped up with what
- * nearly everybody does. `days`: any order; only finished tasks count.
- */
-export function firstThings(days: Day[], max = FIRSTS): FirstThing[] {
-  const seen = new Map<string, { n: number; score: number; it: Item; date: string }>()
-  for (const d of days)
-    topLevel(d.items)
-      .filter(i => i.status === 'done' && !i.draft && !i.at && i.kind !== 'fill' && !isFreeTime(i))
-      .sort((a, b) => began(a) - began(b))
-      .slice(0, FEW)
-      .forEach((it, ix) => {
-        const k = kindOf(it),
-          was = seen.get(k),
-          newer = !was || d.date > was.date
-        seen.set(k, {
-          n: (was?.n || 0) + 1,
-          score: (was?.score || 0) + FEW - ix,
-          it: newer ? it : was.it,
-          date: newer ? d.date : was.date,
-        })
-      })
-  const out: FirstThing[] = [...seen]
-    // once is no habit
-    .filter(([, s]) => s.n > 1)
-    .sort((a, b) => b[1].score - a[1].score || (a[0] < b[0] ? -1 : 1))
-    .slice(0, max)
-    .map(([id, { it }]) => {
-      return {
-        id,
-        name: title(it),
-        tpl: plainTpl(it),
-      }
-    })
-  for (const id of COMMON) {
-    if (out.length >= max) break
-    const tpl = template(id)
-    if (tpl && !out.some(o => o.id === id)) out.push({ id, name: tpl.t, tpl })
-  }
-  return out
-}
-
-/** Which of the three this day needs. `running`: a clock is on, or was. */
-export function handoverFor(d: Day, firsts: string[], running = false): Handover {
-  const items = d.items.filter(i => !i.draft && i.status !== 'dropped'),
-    open = items.filter(i => i.status === 'todo' && !isInside(i, d.items)),
-    // going on: something else than how it began
-    begun = running || items.some(i => i.repsDone || (i.status !== 'done' && i.startAt))
-  if (!begun && items.length <= FIRSTS && items.every(i => firsts.includes(kindOf(i)))) return 'fresh'
-  return open.length ? 'change' : 'rest'
+/** Which of them this day needs. `running`: it has begun. `tapping`: My day is on show. */
+export function handoverFor(d: Day, o: { running?: boolean; tapping?: boolean } = {}): Handover {
+  const items = d.items.filter(i => !i.draft && i.status !== 'dropped')
+  if (!items.length && !o.running) return 'fresh'
+  if (o.tapping) return 'fill'
+  return items.some(i => i.status === 'todo' && !isInside(i, d.items)) ? 'change' : 'rest'
 }
 
 /** What nearly everybody does now and then, until the days say something else. */

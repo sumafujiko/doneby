@@ -29,6 +29,8 @@
     width: auto;
     margin-inline: 0;
   }
+  /* an only one needs no measuring */
+  .fg > :only-child,
   .fg .fgAll {
     grid-column: 1 / -1;
   }

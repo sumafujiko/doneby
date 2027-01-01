@@ -4,7 +4,7 @@ import { isGuess, unsureTimes } from './honest'
 import { comeAhead, hasCome, pastBed, type Passed } from './ahead'
 import { topLevel } from './inside'
 import { isOpenCounter } from './taskType'
-import { applyPlan, dayToPlan, unknownModule, type Change } from './apply'
+import { applyPlan, dayToPlan, tappedPlan, unknownModule, type Change } from './apply'
 import { dayKey, readJSON, readKey, removeKey, writeJSON, writeKey } from './backend'
 import {
   EXTRA_KEYS,
@@ -121,6 +121,8 @@ export interface Preview {
   /** the tasks whose time is over: they can be left out with one tap */
   over: string[]
   joined: JoinedTask[]
+  /** what is on the day and wasn't in the answer; it stays (only when a day is filled in) */
+  missing: Item[]
 }
 
 /** When the tasks of a day start and end, as the tree would show it. */
@@ -245,7 +247,7 @@ export interface PreviewOpts {
   /** leave an outing and what was done there as two tasks */
   apart?: boolean
   target: Target
-  mode: 'update' | 'append'
+  mode: 'update' | 'append' | 'fill'
   startNow?: boolean
 }
 
@@ -263,13 +265,14 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
     happened: (!plan.date || plan.date === date) && date <= LIVE_DATE && o.target !== 'draft',
     now,
   }
-  const { day, changes, notes } = applyPlan(targetDay(o.target), plan, {
+  const { day, changes, notes, missing } = applyPlan(targetDay(o.target), plan, {
     ...src,
     mode: o.mode,
     running,
     startNow: o.startNow,
   })
-  if (!plan.app) guessFree(day, plan.items, changes)
+  // where done by stands was said by hand in a day that is filled in
+  if (!plan.app && o.mode !== 'fill') guessFree(day, plan.items, changes)
   const joined = joins.flatMap((j): JoinedTask[] => {
     const it = changes.find(c => c.from === j.into && (c.kind === 'new' || c.kind === 'changed'))?.item
     if (!it) return []
@@ -290,7 +293,7 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
       },
     ]
   })
-  if (o.target !== 'draft' && !day.startedAt && !plan.app) day.mode = 'edit' // look at the plan before it is locked
+  if (o.target !== 'draft' && o.mode !== 'fill' && !day.startedAt && !plan.app) day.mode = 'edit' // look at the plan before it is locked
   const warnings: Note[] = notes || [],
     gone: string[] = []
   // today a plan starts now: what isn't finished never stands at a time that has gone by
@@ -380,7 +383,19 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
       text: PAST_STATE,
       vars: { t: hhmm(done), n: past, name: goal!.name, s: hhmm(goal!.start) },
     })
-  return { day, changes, starts, end, done, fills, warnings, late: late.map(i => i.id), over: gone, joined }
+  return {
+    day,
+    changes,
+    starts,
+    end,
+    done,
+    fills,
+    warnings,
+    late: late.map(i => i.id),
+    over: gone,
+    joined,
+    missing: missing || [],
+  }
 }
 export const LATE = '{task} can’t start at {t}: the task before it ends then, so it starts at {to}'
 export const NOT_YET = '{task}: {t} is still to come, so it counts as done now'
@@ -673,8 +688,9 @@ export const tagsForAI = (saved = S.set.tags): { name: string; tags: string[] }[
   })
 
 /** What is on the day now, short enough for a prompt. Null when there is nothing. */
-export function planForAI(t: Target): Plan | null {
-  const plan = dayToPlan(targetDay(t), false)
+/** `tapped`: with the times doneby worked out, marked as guesses. */
+export function planForAI(t: Target, tapped = false): Plan | null {
+  const plan = tapped ? tappedPlan(targetDay(t)) : dayToPlan(targetDay(t), false)
   if (t === 'draft') delete plan.date
   else {
     const states = statesOn(dateOf(t)).map(stateToPlan)

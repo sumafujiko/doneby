@@ -3,6 +3,8 @@
 //    building the task back and comparing, so a field added to the app later is carried along by itself.
 //  - applyPlan puts a plan on a day: new tasks are added, known ones updated, and what was done always stays.
 import { changeDay } from './applyChange'
+import { fillDay } from './fillDay'
+import { setStart, tidyStart } from './start'
 import { UNREAD, activityFor, settleNew } from './card'
 import { DEF } from './content'
 import { PLACE, WHO, cleanLinked, cleanRefs, setThing, splitName } from './details'
@@ -11,6 +13,7 @@ import {
   isGuess,
   knownBy,
   unsureTimes,
+  wokeGuess,
   workOut,
   type Fact,
   type Known,
@@ -489,6 +492,52 @@ function overlay(it: Item, pi: PlanItem, src: Source): Item {
 
 // ---- a task to the format ----
 /** `full`: everything, so it can be put back exactly. Otherwise what an AI needs to change the plan. */
+/**
+ * A task that was tapped, with what the answer adds: who, where, what, another time. Its name and what the answer leaves
+ * out stay. What is done gets details like anything else.
+ */
+function fillIn(was: Item, pi: PlanItem, src: Source): Item {
+  const p: PlanItem = { ...pi },
+    done = was.status === 'done',
+    clock = (t?: number | null) => (t ? clockOn(t, src.date) : null),
+    guess = (k: string) => !!pi.guessed?.includes(k),
+    // a book or a film the answer put into the name
+    extra = nameKey(pi.name || '') !== nameKey(title(was)) && pi.name && !activityFor(pi.name) ? pi.name : ''
+  // no word about how it goes on, how much it matters or how big it is: then that stays
+  if (p.kind !== 'open' && p.kind !== 'fill') delete p.kind
+  if (p.minutes === was.m || guess('minutes')) delete p.minutes
+  else if (p.minutes) p.kind = 'clock'
+  if (p.kind === (was.kind ?? 'clock')) delete p.kind
+  delete p.size
+  delete p.type
+  if (p.reps === was.reps) delete p.reps
+  for (const k of ['around', 'until', 'start'] as const) if (guess(k)) delete p[k]
+  if (p.priority === (was.prio ?? 'steady') || guess('priority')) delete p.priority
+  if (p.description && was.d?.includes(p.description)) delete p.description
+  else if (p.description && was.d) p.description = was.d + ' · ' + p.description
+  // the answer may name only the new ones: nobody who was there is sent home
+  if (p.with?.length) p.with = [...new Set([...whoOf(was).map(r => r.t), ...p.with])]
+  const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []
+  if (extra && words(extra).length > words(title(was)).length && !was.d?.includes(extra))
+    p.description = [p.description ?? was.d, extra].filter(Boolean).join(' · ')
+  const start = p.start,
+    end = guess('doneAt') ? undefined : p.doneAt
+  if (!done) return updateChanged(was, p, src)
+  for (const k of ['status', 'start', 'around', 'until', 'doneAt', 'doneAbout', 'since'] as const) delete p[k]
+  const it = updateChanged({ ...copy(was), status: 'todo' }, p, src)
+  it.status = 'done'
+  const from = start && start !== clock(was.startAt) ? timeOn(start, src.date) : undefined,
+    to = end && end !== 'now' && end !== clock(was.doneAt) ? timeOn(end, src.date) : undefined,
+    now = src.now ?? Date.now()
+  if ((!from && !to) || (from ?? to!) > now || it.parent) return it
+  const a = from ?? to! - it.m * 60_000
+  // from when to when says how long it was
+  if (from && to && to > from) it.m = Math.round((to - from) / 60_000)
+  it.startAt = a
+  it.known = { s: ['told', a] }
+  return it
+}
+
 export function itemToPlan(it: Item, date: string, full: boolean): PlanItem {
   const mod = findModule(moduleIdOf(it)),
     type = typeOf(it),
@@ -597,6 +646,29 @@ export function dayToPlan(d: Day, full: boolean): Plan {
   return p
 }
 
+/**
+ * A day that was tapped together, for an AI that fills in the details: every time is there, and one that doneby worked
+ * out says so. Only for reading (`start` and `doneAt` of what is done are `guessed`).
+ */
+export function tappedPlan(d: Day): Plan {
+  const p = dayToPlan(d, false)
+  p.items = p.items.map(pi => {
+    const it = d.items.find(i => i.id === pi.id)!
+    if (it.status !== 'done' || it.parent || !it.startAt || !it.doneAt) return pi
+    const out = {
+        ...pi,
+        start: clockOn(it.startAt, d.date) ?? undefined,
+        doneAt: clockOn(it.doneAt, d.date),
+      },
+      told = knownBy(it, 's') === 'told'
+    // from when to when says it all
+    delete out.kind
+    return { ...out, guessed: [...(pi.guessed || []), ...(told ? [] : ['start'])] } as PlanItem
+  })
+  if (d.wokeAt && wokeGuess(d)) p.guessed = ['wake']
+  return p
+}
+
 // ---- a plan onto a day ----
 export interface Change {
   kind: 'new' | 'changed' | 'same' | 'kept' | 'removed'
@@ -608,8 +680,11 @@ export interface Change {
   from?: number
 }
 export interface ApplyOpts extends Source {
-  /** update: the day becomes the plan. append: the plan's tasks go after what is there. */
-  mode: 'update' | 'append'
+  /**
+   * update: the day becomes the plan. append: the plan's tasks go after what is there. fill: the plan fills in a day
+   * that hasn't begun, and everything on it stays (core/fillDay.ts).
+   */
+  mode: 'update' | 'append' | 'fill'
   /** the task whose timer is running stays, and stays first */
   running?: string
   /** forget the plan's start time: begin now */
@@ -814,6 +889,9 @@ function putInside(next: Day, plan: Plan, mine: (Item | undefined)[], changes: C
       by(n => n.includes(key) || key.includes(n))
     // one level: inside the outermost task
     if (host?.parent) host = others.find(x => x.id === host!.parent) || host
+    // two of that name: it is in one of them already
+    const has = others.find(x => x.id === it.parent)
+    if (has && host && nameKey(title(has)) === nameKey(title(host))) host = has
     if (host && host.parent !== it.id) it.parent = host.id
     else {
       it.d = [it.d, 'during ' + pi.during].filter(Boolean).join(' · ')
@@ -952,7 +1030,7 @@ export function applyPlan(
   day: Day,
   plan: Plan,
   opts: ApplyOpts,
-): { day: Day; changes: Change[]; notes?: Note[] } {
+): { day: Day; changes: Change[]; notes?: Note[]; missing?: Item[] } {
   const recheck = (c: Change) => {
     const was = day.items.find(i => i.id === c.item.id)
     if (was && was.parent !== c.item.parent) Object.assign(c, { kind: 'changed', was })
@@ -983,6 +1061,45 @@ export function applyPlan(
   }
 
   let notes: Note[] | undefined
+  if (o.mode === 'fill') {
+    const free = (pi: PlanItem) => plan.blocks?.find(b => b.name === pi.block)?.role === 'free',
+      // parts of the day are the AI's own idea here, except what it puts in free time
+      plainly = (pi: PlanItem): PlanItem => ({
+        ...pi,
+        block: undefined,
+        ...(free(pi) && !pi.priority ? { priority: 'routine' as const } : {}),
+      })
+    const r = fillDay(next, plan, {
+      make: pi => itemFromPlan(plainly(pi), { ...o, blocks: undefined }, used),
+      update: (was, pi) => fillIn(was, plainly(pi), o),
+      alike: (name, it) => (byName(name, o)?.id ?? activityFor(name)) === moduleIdOf(it),
+      same,
+      date: o.date,
+      ...(o.now ? { now: clockOn(o.now, o.date) ?? undefined } : {}),
+    })
+    putInside(next, plan, r.mine, r.changes)
+    for (const c of r.changes) if (c.kind === 'same') recheck(c)
+    settlePast(next, plan, r.mine, day, o)
+    // a time that was said holds, and the others go around it
+    const now = o.now ?? Date.now(),
+      done = (i: Item) => i.status === 'done' && !i.parent
+    next.items = [...next.items.filter(done), ...next.items.filter(i => !done(i))]
+    for (const it of next.items.filter(done)) {
+      const was = day.items.find(x => x.id === it.id),
+        at = it.startAt
+      if (!at || was?.startAt === at) continue
+      if ([knownBy(it, 's'), knownBy(it, 'e')].includes('told')) setStart(next, it, at, now)
+    }
+    if (plan.wake && o.happened && clockOn(next.wokeAt ?? 0, o.date) !== plan.wake) {
+      const at = timeOn(plan.wake, o.date)
+      if (!plan.guessed?.includes('wake')) Object.assign(next, { wokeAt: at }, { wokeBy: undefined })
+      else if (!next.wokeAt) Object.assign(next, { wokeAt: at, wokeBy: ['guess', at] })
+      if (!next.wokeBy) delete next.wokeBy
+    }
+    tidyStart(next, now)
+    reconcileGroups(next.items)
+    return { day: next, changes: r.changes, missing: r.missing }
+  }
   if (plan.change) {
     // a part of the day the card names is the one that is there
     const parts = cleanBlocks(

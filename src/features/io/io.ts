@@ -1,7 +1,7 @@
 // Import and export in the doneby format: the import sheet (paste, open, drop) with its preview, downloads, and the
 // texts for an AI. What an import does is worked out in core/exchange.ts; this file shows it.
 import { applyStates, iconFor } from '../../core/states'
-import { about } from '../../core/honest'
+import { about, knownBy } from '../../core/honest'
 import type { DonebyFile, Module, Note } from '../../core/format'
 import type { Day, Item } from '../../core/types'
 import { checkFile } from '../../core/format'
@@ -34,14 +34,17 @@ import { insideText } from '../details/details'
 import { known as words } from '../../core/useDetails'
 import { UNREAD, UNSURE, looksLikeCard, readCard } from '../../core/card'
 import { learned } from '../../core/learn'
-import { firstThings, handoverFor, type FirstThing, type Handover } from '../../core/handover'
-import { GUIDE_URL, answerIn, changePrompt, planningPrompt } from '../../core/prompt'
+import { handoverFor, type Handover } from '../../core/handover'
+import { missingOf } from '../../core/missing'
+import { GUIDE_URL, answerIn, changePrompt, fillPrompt, planningPrompt } from '../../core/prompt'
 import { readText } from '../../core/repair'
 import { sizeName, fieldsFor } from '../../core/modules'
 import {
   D,
   DATE,
   LIVE_DATE,
+  decides,
+  finish as dayFinish,
   isNight,
   editOwnsToday,
   isRep,
@@ -169,7 +172,6 @@ export function promptText(target: Target = promptTarget()) {
     skipped: skippedLately(),
     bundles: bundlesForAI(),
     doing: date === LIVE_DATE ? doingNow() : '',
-    first: handover() === 'fresh',
   })
 }
 /** What the clock is on, if anything. */
@@ -177,28 +179,30 @@ const doingNow = () => {
   const it = S.timer && liveDay().items.find(i => i.id === S.timer!.id.split('#')[0])
   return it ? title(it) : ''
 }
-/** What my days begin with (core/handover.ts), looked up again when the day changes. */
-let firsts: { on: string; list: FirstThing[] } | null = null
-export const myFirsts = () =>
-  (firsts?.on === LIVE_DATE
-    ? firsts
-    : (firsts = {
-        on: LIVE_DATE,
-        list: firstThings(
-          listDays()
-            .filter(d => d.date < LIVE_DATE)
-            .slice(-42),
-        ),
-      })
-  ).list
-/** Which of the three texts the AI gets for the day on screen. Every "with AI" button asks here. */
+/** Which of the texts the AI gets for the day on screen. Every "with AI" button asks here. */
 export const handover = (): Handover => {
   const target = promptTarget()
-  return handoverFor(
-    targetDay(target),
-    myFirsts().map(f => f.id),
-    target === LIVE_DATE && (!!S.timer || !!liveDay().startedAt),
-  )
+  return handoverFor(targetDay(target), {
+    running: target === LIVE_DATE && (!!S.timer || !!liveDay().startedAt),
+    tapping: S.myDay,
+  })
+}
+/** The day that was tapped together, and what is still missing on it. Ends where the person's words go. */
+export function fillText() {
+  const plan = planForAI(LIVE_DATE, true),
+    d = liveDay(),
+    last = decides()
+  if (!plan) return promptText()
+  return fillPrompt({
+    day: parseLocalDate(LIVE_DATE).toLocaleDateString('en-GB', { weekday: 'long' }) + ' ' + LIVE_DATE,
+    now: hm(Date.now()),
+    night: isNight(),
+    modules: planningModules(),
+    tags: tagsForAI(),
+    plan,
+    missing: missingOf(d.items),
+    ...(last ? { done: { at: hm(dayFinish().tasks), after: title(last) } } : {}),
+  })
 }
 /** Is there something on this day an AI could change? */
 export const canChange = () => handover() === 'change'
@@ -353,7 +357,13 @@ export function openImport(text?: string, why?: 'refused' | 'empty', clip = fals
     '</button><button id="iClr" hidden>' +
     tx('Clear') +
     '</button><button id="iTalk">' +
-    tx(canChange() ? 'Change with AI' : 'Tell an AI about my day') +
+    tx(
+      canChange()
+        ? 'Change with AI'
+        : handover() === 'fill'
+          ? 'Fill in details with AI'
+          : 'Tell an AI about my day',
+    ) +
     '</button><input type="file" id="iF" accept=".json,.txt,.md,application/json,text/plain" hidden></div>' +
     '<div id="iOut" class="iOut" aria-live="polite"></div><div class="iActs" id="iActs"></div></div>'
   openSheet()
@@ -644,6 +654,9 @@ export function differences(was: Item, it: Item, moved = false): string[] {
   from(title(was), title(it))
   const when = (i: Item) => (i.at ? hm(i.at) : i.around ? '~' + hm(i.around) : tx('no fixed time'))
   from(when(was), when(it))
+  // what is over: when it really was
+  if (was.status === 'done' && it.status === 'done' && knownBy(it, 's') === 'told')
+    from('~' + hm(was.startAt ?? 0), hm(it.startAt ?? 0))
   if ((was.until || 0) !== (it.until || 0) && it.until) out.push(tx('until {t}', { t: '~' + hm(it.until) }))
   from(tx(rarityDef(leafRarity(was)).name), tx(rarityDef(leafRarity(it)).name))
   if (was.block !== it.block) from(was.block ? tx(was.block) : '–', it.block ? tx(it.block) : '–')
@@ -653,7 +666,12 @@ export function differences(was: Item, it: Item, moved = false): string[] {
   const diff = (k: keyof Item) => JSON.stringify(was[k]) !== JSON.stringify(it[k])
   word(diff('gb') || diff('gbt'), tx('breaks'))
   word(diff('rest'), tx('rest'))
-  word(diff('values') || diff('tag') || diff('tagUrl'), tx('details'))
+  // the book, the film, the dish by name; for everything else the word is enough
+  const said = Object.entries(it.values || {}).flatMap(([k, v]) =>
+    typeof v === 'string' && v && v !== was.values?.[k] ? ['+ ' + v] : [],
+  )
+  out.push(...said)
+  word(!said.length && (diff('values') || diff('tag') || diff('tagUrl')), tx('details'))
   // who, where and what else, by name: "+ Sam", "− Coffee"
   const has = (i: Item) =>
       insideText({ t: '', m: 0, with: i.with, place: i.place, linked: i.linked }).split(' · '),
@@ -666,12 +684,19 @@ export function differences(was: Item, it: Item, moved = false): string[] {
   word(diff('d'), tx('note'))
   word(diff('group'), tx('group'))
   if (was.status === 'done' && it.status === 'todo') out.push(tx('open again'))
-  else if (it.status === 'done' || diff('repsDone') || diff('count')) out.push(tx('ticks'))
+  else if (diff('status') || diff('repsDone') || diff('count')) out.push(tx('ticks'))
   if (moved && !out.length && !diff('parent')) out.push(tx('other place in the day'))
   return out
 }
 
 // ---- the plan in the preview: what can be changed on it is in edit/change.ts ----
+/** A day that hasn't begun is filled in: what is on it stays, also what the answer forgot (core/fillDay.ts). */
+const fills = (t: Target) =>
+  t === LIVE_DATE &&
+  !S.drafting &&
+  !file!.plan!.app &&
+  !liveDay().startedAt &&
+  targetDay(t).items.some(i => !i.draft && i.status !== 'dropped')
 /** The plan as it was read, for the day that is picked, and the steps taken on it since. */
 let preview: Preview | null = null
 let st: ChangeState | null = null
@@ -679,7 +704,7 @@ function startPlan() {
   const f = file!,
     target = pick.target!,
     base = targetDay(target)
-  preview = previewImport(f, { target, mode: pick.mode })
+  preview = previewImport(f, { target, mode: fills(target) ? 'fill' : pick.mode })
   st = changeState(
     target,
     base,
@@ -687,8 +712,9 @@ function startPlan() {
     new Map(preview.changes.flatMap(c => (c.guessed?.length ? [[c.item.id, c.guessed]] : []))),
   )
   st.joined = preview.joined
+  st.left = preview.missing
   // the plan of a file the app wrote says everything already
-  if (target !== 'draft' && !f.plan!.app)
+  if (target !== 'draft' && !f.plan!.app && !fills(target))
     st.ask = askState(
       preview.changes.flatMap(c => (c.kind === 'new' || c.kind === 'changed' ? [c.item.id] : [])),
       st.guessed,
@@ -746,7 +772,7 @@ function draw() {
       targets.map(t => [t, dayLabel(t)]),
       target,
     )
-    if (here && !small)
+    if (here && !small && !fills(target))
       h += chips(
         'iDays iMode',
         'What happens to the plan that is there',
@@ -758,7 +784,7 @@ function draw() {
       )
     if (f.plan.date && f.plan.date < LIVE_DATE && target !== f.plan.date)
       h += lead(tx('The file says {day}.', { day: esc(shortDay(parseLocalDate(f.plan.date))) }))
-    if (small) h += lead(tx('Everything else stays as it is.'))
+    if (small && !fills(target)) h += lead(tx('Everything else stays as it is.'))
     const states = target === 'draft' ? [] : stateChanges(f.plan, target).states || []
     if (states.length)
       h += lead(
@@ -774,8 +800,8 @@ function draw() {
           )
           .join('<br>'),
       )
-    // when I got up is asked below
-    const unsure = f.plan.guessed?.filter(g => !(st!.ask && g === 'wake'))
+    // when I got up is asked below, or was a guess before
+    const unsure = f.plan.guessed?.filter(g => !((st!.ask || fills(target)) && g === 'wake'))
     if (unsure?.length) h += '<p class="iSum iGuess">' + esc(guessText(unsure)) + '</p>'
     // what no longer fits is worked out again with every step
     const warn = p.warnings.filter(w => w.text !== NO_FIT && w.text !== NO_FITS)
@@ -790,7 +816,8 @@ function draw() {
     h += '<div id="iAsk"></div><div id="iPlan"></div>'
     const today = target === LIVE_DATE,
       draft = draftTarget(target) && editDirty(),
-      unstarted = today && !liveDay().startedAt
+      unstarted =
+        today && !liveDay().startedAt && st!.edit.day.items.some(i => i.status === 'todo' && !i.draft)
     if (draft)
       buttons.push({
         id: 'iRep',
@@ -806,7 +833,7 @@ function draw() {
         id: 'iRep',
         main: !unstarted,
         label: today ? tx('Put it on today') : here ? tx('Update the plan') : tx('Use this plan'),
-        small: here && today ? tx('what is done stays done') : undefined,
+        small: here && today && !fills(target) ? tx('what is done stays done') : undefined,
         go: () => finish(target),
       })
       if (draftTarget(target) && here)
