@@ -54,10 +54,10 @@
       monospace;
     cursor: pointer;
     transition:
-      border-color 0.16s ease,
-      background-color 0.16s ease,
-      color 0.16s ease,
-      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      border-color var(--quick) ease,
+      background-color var(--quick) ease,
+      color var(--quick) ease,
+      transform var(--quick) var(--settle);
   }
   .row.draft .pplusIc {
     flex: none;
@@ -101,9 +101,9 @@
       monospace;
     cursor: pointer;
     transition:
-      color 0.15s ease,
-      border-color 0.15s ease,
-      background-color 0.15s ease;
+      color var(--quick) ease,
+      border-color var(--quick) ease,
+      background-color var(--quick) ease;
   }
   .row.draft .px:hover,
   .row.draft .px:focus-visible {
@@ -251,8 +251,8 @@
     border: 1px solid var(--line);
     color: var(--mut);
     transition:
-      border-color 0.14s ease,
-      color 0.14s ease;
+      border-color var(--quick) ease,
+      color var(--quick) ease;
   }
   .bubt .bx:hover,
   .bubt .bx:focus-visible {
@@ -313,9 +313,9 @@
     border: 1px solid var(--line);
     color: var(--ink);
     transition:
-      border-color 0.14s ease,
-      translate 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 0.14s ease;
+      border-color var(--quick) ease,
+      translate var(--quick) var(--settle),
+      box-shadow var(--quick) ease;
   }
   .bt b {
     font-size: 13px;
@@ -352,8 +352,8 @@
       700 12px 'Space Mono',
       monospace;
     transition:
-      border-color 0.14s ease,
-      color 0.14s ease;
+      border-color var(--quick) ease,
+      color var(--quick) ease;
   }
   .bmore small {
     font-weight: 400;

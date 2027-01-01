@@ -100,7 +100,7 @@
     height: 24px;
     border: 1px solid var(--mut);
     background: var(--sf2);
-    transition: background-color 0.15s steps(3);
+    transition: background-color var(--quick) steps(3);
   }
   .tlOn i::after {
     content: '';
@@ -110,7 +110,7 @@
     width: 16px;
     height: 16px;
     background: var(--mut);
-    transition: translate 0.15s steps(4);
+    transition: translate var(--quick) steps(4);
   }
   .tlSw[aria-pressed='true'] .tlOn {
     color: var(--ink);

@@ -199,10 +199,10 @@
     flex: none;
     cursor: pointer;
     transition:
-      opacity 0.14s,
-      border-color 0.14s,
-      color 0.14s,
-      background 0.14s;
+      opacity var(--quick),
+      border-color var(--quick),
+      color var(--quick),
+      background var(--quick);
   }
   .gsep .gunl {
     width: 9px;
@@ -249,13 +249,13 @@
 
   /* ===== Stepped square-pixel Join Pulse & Unbind Spark animations ===== */
   #list .row.g-join > .grail {
-    animation: grpJoinRail 480ms steps(4, end);
+    animation: grpJoinRail var(--long) steps(4, end);
   }
   #list .row.g-join > .it {
-    animation: grpJoinCard 480ms steps(4, end);
+    animation: grpJoinCard var(--long) steps(4, end);
   }
   #list .row.g-unbind > .it {
-    animation: grpUnbindCard 400ms steps(4, end);
+    animation: grpUnbindCard var(--long) steps(4, end);
   }
 
   @keyframes grpJoinRail {
@@ -347,7 +347,7 @@
     height: 0;
     margin-left: -2px;
     background: repeating-linear-gradient(180deg, var(--energy, var(--acc)) 0 4px, transparent 4px 8px);
-    animation: bondLink 0.3s steps(4, end) forwards;
+    animation: bondLink var(--move) steps(4, end) forwards;
   }
   @keyframes bondGlow {
     50% {

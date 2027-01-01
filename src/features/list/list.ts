@@ -63,6 +63,7 @@ import { thenText } from '../head/head'
 import { issueText } from '../spine/fromNow'
 import { t, tx } from '../settings/lang'
 import { emptyHTML } from '../../fx/empty'
+import { keepPlaces } from '../../fx/move'
 
 let plHTML = '',
   dragging = false,
@@ -434,7 +435,9 @@ export function renderPlist() {
   const focus = document.activeElement?.closest<HTMLElement>('#plo li[data-id]')?.dataset.id,
     focusFold = document.activeElement?.id === 'plDoneFold',
     cls = document.activeElement?.classList[0]
+  const settle = keepPlaces($('plo'), 'li[data-id]')
   $('plo').innerHTML = h
+  settle()
   plf.innerHTML = ft
   if (focusFold) document.getElementById('plDoneFold')?.focus({ preventScroll: true })
   else if (focus) q('#plo li[data-id="' + CSS.escape(focus) + '"] .' + cls)?.focus({ preventScroll: true })

@@ -190,7 +190,7 @@
   }
   .phone #list > .row.lift {
     z-index: 5;
-    transition: translate 0.09s ease-out;
+    transition: translate var(--quick) ease-out;
     > .it {
       opacity: 1;
       outline: 2px solid var(--acc);
@@ -214,12 +214,12 @@
   .phone .prog i::after,
   .phone .sp-energy,
   .phone .it > .lnk {
-    transition-duration: 0.16s;
+    transition-duration: var(--quick);
     transition-delay: 0s;
     transition-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   .phone #list > .slot > .stub {
-    animation-duration: 0.16s, 0.6s;
+    animation-duration: var(--quick), var(--long);
     animation-delay: 0s, 0.16s;
   }
   .phone #list > .row:is(.connect, .g-join, .g-unbind, .snipping) > :is(.it, .node, .grail),
@@ -229,7 +229,7 @@
   .phone #list > .just > .it > .tick svg,
   .phone .brk.snipping,
   .phone .zoomPulse > * {
-    animation-duration: 0.18s;
+    animation-duration: var(--move);
     animation-delay: 0s;
   }
 

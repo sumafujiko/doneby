@@ -479,7 +479,7 @@
     background: var(--sf);
     color: var(--ink);
     text-align: left;
-    transition: border-color 0.14s;
+    transition: border-color var(--quick);
   }
   .invPreview:hover,
   .invPreview:focus-visible {

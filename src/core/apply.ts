@@ -347,6 +347,14 @@ const isFree = (pi: PlanItem, src: Source) =>
   (pi.kind ?? modFor(pi, src)?.kind) === 'fill' ||
   roleOf(cleanBlocks(src.blocks), pi.block ?? undefined) === 'free'
 
+/** What these came with when a file of version 1 was written, which left the usual numbers out: sets, and minutes each. */
+const V1_SETS: Record<string, [number, number]> = {
+  read: [3, 25],
+  study: [2, 25],
+  'project-work': [2, 45],
+  'deep-work': [2, 45],
+}
+
 /** A new task from the format. */
 export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item {
   const mod = modFor(pi, src)
@@ -356,12 +364,13 @@ export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item
   const own =
     src.version === 1 ||
     (pi.minutes == null && !!mod && !!(userModule(mod.id) || src.mods?.includes(mod)) && pi.status !== 'done')
-  const reps = pi.reps ?? (own && pi.reps !== null ? mod?.reps : undefined) ?? 0
+  const was = src.version === 1 && mod && !userModule(mod.id) ? V1_SETS[mod.id] : undefined
+  const reps = pi.reps ?? (own && pi.reps !== null ? (was?.[0] ?? mod?.reps) : undefined) ?? 0
   const k = keyFor(mod, name)
   const tpl: CardTpl = {
     k: k === 'c' ? undefined : k,
     t: name,
-    m: pi.minutes ?? mod?.minutes ?? 30,
+    m: pi.minutes ?? was?.[1] ?? mod?.minutes ?? 30,
     w: sizeOf(pi.size ?? mod?.size) || 'mid',
     ic: (pi.icon === undefined ? mod?.icon : pi.icon) ?? '',
     d: (pi.description === undefined ? mod?.description : pi.description) ?? '',

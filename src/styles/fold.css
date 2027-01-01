@@ -2,7 +2,7 @@
    Works with src/fx/fold.ts (`data-fold="opening" | "closing"`) and respects html.calm (unlayered in base.css). */
 @layer look {
   details {
-    transition: border-color 180ms ease;
+    transition: border-color var(--move) ease;
   }
   /* Help FAQ cards: crisp arrow turns 90deg in sync with unfold and turns back immediately on close */
   .helpCard[data-fold='closing'] {
@@ -11,7 +11,7 @@
   .helpCard .helpArr,
   .wnMore .wnArr {
     display: inline-block;
-    transition: transform 210ms cubic-bezier(0.2, 0.85, 0.25, 1);
+    transition: transform var(--move) var(--settle);
   }
   .helpCard[open]:not([data-fold='closing']) .helpArr,
   .wnMore[open]:not([data-fold='closing']) .wnArr {
@@ -21,7 +21,7 @@
   /* Smooth rotating arrows on every other <details> across owned and unowned features */
   :is(.ple-more, .mdMore, .stbl, .invJson, .iFix, .lkDays, .stMore, .addMore) > summary::before {
     display: inline-block;
-    transition: transform 210ms cubic-bezier(0.2, 0.85, 0.25, 1);
+    transition: transform var(--move) var(--settle);
   }
   /* Upgrade glyph-swap arrows (▸ -> ▾) to true rotating chevrons so closing turns smoothly too */
   :is(.ple-more, .mdMore, .stbl)[open] > summary::before {

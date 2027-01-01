@@ -35,7 +35,7 @@ const starts = (p: ReturnType<typeof paste>) =>
 
 test('nothing that is not finished is put in the past, and it says so', () => {
   const p = paste('Up 09:00\n- Dentist · at 10:00 · 45 min\n- Walk · 30 min\n- Film · at 20:00 · 60 min')
-  assert.equal(starts(p), 'Dentist 15:00, Walk 15:55, Film 20:00')
+  assert.equal(starts(p), 'Dentist 15:00, Walk 15:50, Film 20:00')
   assert.deepEqual(
     p.warnings.map(w => w.text),
     [X.OVER],

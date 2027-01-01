@@ -118,8 +118,8 @@
     text-indent: 0.07em;
     cursor: pointer;
     transition:
-      color 0.14s,
-      transform 0.12s;
+      color var(--quick),
+      transform var(--quick);
   }
   body.play .nowc.focusStage .focusClk .clkState {
     display: inline-grid;
@@ -323,7 +323,7 @@
     position: absolute;
     display: block;
     transform: translate(-50%, -50%);
-    animation: celPop 560ms cubic-bezier(0.16, 0.88, 0.3, 1) var(--del, 0ms) forwards;
+    animation: celPop var(--long) var(--settle) var(--del, 0ms) forwards;
   }
   .celBig .celPx {
     animation-duration: 780ms;
@@ -334,7 +334,7 @@
     height: 24px;
     border: 2px solid var(--acc);
     transform: translate(-50%, -50%) scale(0.5);
-    animation: celRingOut 480ms cubic-bezier(0.16, 0.88, 0.3, 1) forwards;
+    animation: celRingOut var(--long) var(--settle) forwards;
   }
   .celStamp {
     position: absolute;
@@ -349,7 +349,7 @@
       monospace;
     letter-spacing: 0.08em;
     white-space: nowrap;
-    animation: celStampPop 900ms cubic-bezier(0.16, 0.88, 0.3, 1) forwards;
+    animation: celStampPop 900ms var(--settle) forwards;
   }
   @keyframes celPop {
     0% {

@@ -20,9 +20,9 @@
     cursor: pointer;
     user-select: none;
     transition:
-      border-color 0.14s ease,
-      color 0.14s ease,
-      background-color 0.14s ease;
+      border-color var(--quick) ease,
+      color var(--quick) ease,
+      background-color var(--quick) ease;
   }
   .infoI:hover,
   .infoI:focus-visible,

@@ -6,10 +6,11 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**215 texts, 0 labels, 5 patch notes.**
+**224 texts, 0 labels, 5 patch notes.**
 
 ## built-in names
 
+- `Phone away.`
 - `Meal`
 - `Snack`
 - `Course`
@@ -228,6 +229,17 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/now/overrun.ts
 
 - `This was during {name}, so it doesn’t count as its usual length.`
+
+## src/features/now/rounds.ts
+
+- `In one go, or in rounds of {n} minutes with short breaks?`
+- `Short breaks make it easier to stay focused for a long time.`
+- `In one go`
+- `In rounds`
+- `The clock is running. Your answer also counts for the next time, and you can change it in the task.`
+- `how`
+- `in one go`
+- `rounds of {n} min`
 
 ## src/features/now/undoDone.ts
 

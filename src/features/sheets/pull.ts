@@ -1,6 +1,7 @@
 // A sheet at the bottom of a phone follows the finger down and closes: from anywhere on it, once what scrolls in it is at
 // its top. A slow short pull springs back.
 import { S } from '../../core/state'
+import { SETTLE, SPEED, carry } from '../../fx/move'
 import { syncBack } from '../backGesture'
 import { isPhone } from '../spine/dom'
 import { closePopover } from './popover'
@@ -41,8 +42,9 @@ export function bindPull() {
     }
     if (S.RM) return go ? shut() : undefined
     const a = it.animate([{ transform: from }, { transform: go ? 'translateY(100%)' : 'none' }], {
-      duration: go ? 130 : 180,
-      easing: 'cubic-bezier(.2,.8,.3,1)',
+      // it goes on as fast as the finger was
+      duration: go ? carry(it.offsetHeight - dy, dy / Math.max(1, e.timeStamp - at)) : SPEED.move,
+      easing: SETTLE,
       fill: go ? 'forwards' : 'none',
     })
     if (go)

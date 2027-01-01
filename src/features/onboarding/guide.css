@@ -22,7 +22,7 @@
     color: var(--ink);
   }
   #guide.in {
-    animation: gdIn 0.24s steps(5, end);
+    animation: gdIn var(--move) steps(5, end);
   }
   @keyframes gdIn {
     from {

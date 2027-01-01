@@ -5,7 +5,8 @@ import { isPhone } from '../spine/dom'
 import { bundleFromItem, upsertById } from '../../core/plans'
 import { kindOf } from '../../core/filter'
 import { shiftDate } from '../../core/history'
-import { D, LIVE_DATE, isViewingToday, mkAll, title, todo, doneByAt } from '../../core/plan'
+import { D, LIVE_DATE, isViewingToday, mkAll, tid, title, todo, doneByAt } from '../../core/plan'
+import { askRounds } from '../now/rounds'
 import { foresee, putIn, type Foresight, type NowHow } from '../../core/nowInsert'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, listDays, save, saveSet, writeRest, writeTimer } from '../../core/store'
@@ -137,6 +138,8 @@ export function putChoice(c: PlayChoice, how: NowHow, quiet = false) {
   const r = putIn(items, how)
   if (!c.fresh) rememberRecentActivity(c.tpl)
   write()
+  // what started it closes first
+  if (how === 'now') setTimeout(() => S.timer?.id === tid(it) && askRounds(it))
   const undo = () => {
     r.undo()
     write()

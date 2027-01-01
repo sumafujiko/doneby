@@ -51,6 +51,7 @@ import { openAdd } from '../sheets/add'
 import { box, closeSheet, openRestartClock, openSheet, openSkip } from '../sheets/sheet'
 import { bindOpen, openHTML, openKey } from '../appOpen'
 import { openPomodoro } from '../pomodoro/pomodoro'
+import { bindRounds, roundsHTML } from './rounds'
 import { curLang, t, tx } from '../settings/lang'
 import { wakeTap } from '../times/times'
 import { setMode } from '../spine/mode'
@@ -202,7 +203,9 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     started && c
       ? '<div class="fmSec"><div class="lab">' +
         esc(tx('Task')) +
-        '</div><div class="fmGrid">' +
+        '</div>' +
+        roundsHTML(c, '') +
+        '<div class="fmGrid">' +
         '<button type="button" id="fmSkip">' +
         esc(isR && c.repsDone ? t('stopHere') : t('skipBtn')) +
         '</button><button type="button" id="fmLater">' +
@@ -299,6 +302,8 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
     deepBtn.setAttribute('aria-pressed', String(deepOn()))
     deepBtn.querySelector('b')!.textContent = tx(deepOn() ? 'On' : 'Off')
   }
+  const fm = document.getElementById('fmSkip')?.closest('.fmSec')
+  if (c && fm) bindRounds(c, fm)
   const sBtn = document.getElementById('fmSkip')
   if (sBtn) sBtn.onclick = runAfter(openSkip)
   const lBtn = document.getElementById('fmLater')

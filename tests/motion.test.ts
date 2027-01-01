@@ -44,3 +44,16 @@ test('an animation without an end only changes how see-through or where somethin
           assert.match(p, /^(opacity|transform|translate|scale|rotate)$/, `${f}: ${name} changes ${p}`)
       }
 })
+
+test('one set of speeds: the styles and the code say the same', () => {
+  const move = String(readFileSync('src/fx/move.ts', 'utf8')),
+    tokens = String(readFileSync('src/styles/tokens.css', 'utf8'))
+  for (const k of ['quick', 'move', 'long']) {
+    const ms = move.match(new RegExp(`\\n  ${k}: (\\d+)`))?.[1]
+    assert.ok(ms && tokens.includes(`--${k}: ${ms}ms;`), k)
+  }
+  for (const { f, s } of css)
+    for (const m of s.matchAll(/transition: ([^;]*);/g))
+      for (const t of m[1].matchAll(/(?<![\w.-])(\d*\.?\d+)s\b/g))
+        assert.ok(+t[1] <= 0.06 || /linear/.test(m[1]) || /var\(--/.test(m[1]), `${f}: ${m[1]}`)
+})

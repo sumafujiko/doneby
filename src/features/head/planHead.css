@@ -185,14 +185,14 @@
       box-shadow: 0 0 0 100vmax var(--bg);
       clip-path: inset(0 -100vmax);
       transition:
-        transform 0.12s linear,
+        transform var(--quick) linear,
         visibility 0s;
     }
     .rowAway body:not(.play) .planSec > .planRow {
       visibility: hidden;
       transform: translateY(-100%);
       transition:
-        transform 0.12s linear,
+        transform var(--quick) linear,
         visibility 0s 0.12s;
     }
     .editBanner:has(> .bnBtn:not([hidden])) span {

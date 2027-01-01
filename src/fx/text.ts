@@ -3,6 +3,7 @@
 import { S } from '../core/state'
 import { esc } from '../core/util'
 import { eur } from '../core/time'
+import { SETTLE, SPEED } from './move'
 
 export type AnimEl = HTMLElement & {
   _scan?: number
@@ -11,7 +12,6 @@ export type AnimEl = HTMLElement & {
   _flipTo?: string
   _flips?: Animation[]
 }
-const GLY = '0123456789#%&@$*+=?'
 
 /** Set the text now, stopping a scramble that is still running (it would otherwise finish later with old text). */
 export function setText(el: AnimEl, to: string) {
@@ -19,72 +19,6 @@ export function setText(el: AnimEl, to: string) {
   el._scan = 0
   el.classList.remove('scan')
   el.textContent = to
-}
-
-/** Scramble the characters, then lock them in left to right. `mag` (size of the change) sets the duration. */
-export function scan(el: AnimEl, to: string, delay?: number, mag?: number) {
-  const from = el.textContent || ''
-  if (S.RM || from === to || !from) {
-    setText(el, to)
-    return
-  }
-  if (el._scan) cancelAnimationFrame(el._scan)
-  el.classList.add('scan')
-  el.classList.remove('glow')
-  const n = to.length,
-    chars: HTMLSpanElement[] = []
-  el.textContent = ''
-  for (let i = 0; i < n; i++) {
-    const c = document.createElement('span')
-    c.textContent = to[i]
-    el.appendChild(c)
-    chars.push(c)
-  }
-  const fixed = (ch: string) => /[\s:.,·\/€]/.test(ch)
-  const m = mag ?? 20,
-    t0 = performance.now() + (delay ?? 250),
-    SCR = Math.min(520, 140 + m * 5),
-    LOCK = Math.min(1600, Math.max(320, 240 + m * 14)),
-    lockAt = (i: number) => SCR + ((i + 1) * LOCK) / n
-  let last = 0
-  const step = (t: number) => {
-    const e = t - t0
-    if (e >= SCR + LOCK + 40) {
-      el._scan = 0
-      chars.forEach((c, i) => {
-        c.className = ''
-        c.textContent = to[i]
-      })
-      el.textContent = to
-      void el.offsetWidth
-      el.classList.add('glow')
-      return
-    }
-    const re = t - last > 55
-    if (re) last = t
-    chars.forEach((c, i) => {
-      const ch = to[i]
-      if (e < 0) {
-        c.textContent = from[i] ?? ch
-        return
-      }
-      if (fixed(ch)) {
-        c.textContent = ch
-        return
-      }
-      if (e >= lockAt(i)) {
-        if (c.className !== 'lk') {
-          c.className = 'lk'
-          c.textContent = ch
-        }
-      } else if (re) {
-        c.className = 'sc'
-        c.textContent = GLY[(Math.random() * GLY.length) | 0]
-      }
-    })
-    el._scan = requestAnimationFrame(step)
-  }
-  el._scan = requestAnimationFrame(step)
 }
 
 /** Split-flap entrance: each digit clacks through a couple of random digits, then lands; left to right, no fade.
@@ -96,8 +30,8 @@ export function flapIn(el: AnimEl) {
   const sp = [...el.children] as HTMLElement[]
   sp.forEach((s, i) => {
     const isD = /\d/.test(s.textContent || ''),
-      n = isD ? 3 : 1
-    let t = 60 + i * 55
+      n = isD ? 2 : 1
+    let t = 20 + i * 24
     for (let j = 0; j < n; j++) {
       const last = j === n - 1,
         at = t
@@ -106,8 +40,8 @@ export function flapIn(el: AnimEl) {
           const fin = (el.dataset.v || '')[i] ?? s.textContent
           s.textContent = last ? fin : String(Math.floor(Math.random() * 10))
           s.animate([{ transform: 'perspective(220px) rotateX(-90deg)' }, { transform: 'none' }], {
-            duration: last ? 280 : 80,
-            easing: last ? 'cubic-bezier(.34,1.56,.64,1)' : 'linear',
+            duration: last ? SPEED.move : 80,
+            easing: last ? SETTLE : 'linear',
           })
         }, at),
       )
@@ -165,13 +99,13 @@ export function flipTo(el: AnimEl, to: string, quiet?: boolean) {
     const s = sp[i]
     if (s.textContent === c) return
     s.style.display = 'inline-block'
-    const d = k++ * 70
+    const d = k++ * 24
     const a = s.animate(
       [
         { transform: 'perspective(240px) rotateX(0)' },
         { transform: 'perspective(240px) rotateX(88deg)', opacity: 0.6 },
       ],
-      { duration: 150, delay: d, fill: 'forwards' },
+      { duration: 90, delay: d, fill: 'forwards' },
     )
     el._flips!.push(a)
     a.onfinish = () => {
@@ -187,7 +121,7 @@ export function flipTo(el: AnimEl, to: string, quiet?: boolean) {
           },
           { transform: 'none', opacity: 1 },
         ],
-        { duration: 200 },
+        { duration: SPEED.quick, easing: SETTLE },
       )
     }
   })
@@ -202,7 +136,7 @@ export function countUp(el: HTMLElement, to: number) {
     return
   }
   const t0 = performance.now(),
-    D0 = 1100
+    D0 = SPEED.long
   const step = (t: number) => {
     const p = Math.min(1, (t - t0) / D0),
       e = 1 - Math.pow(1 - p, 3)

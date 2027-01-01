@@ -49,8 +49,8 @@
     background: var(--sf);
     box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
     transition:
-      transform 0.5s var(--soft),
-      width 0.5s var(--soft);
+      transform var(--long) var(--settle),
+      width var(--long) var(--settle);
   }
   .seg button {
     position: relative;
@@ -114,7 +114,7 @@
   .unsure {
     outline: 2px dashed var(--acc);
     outline-offset: 3px;
-    animation: unsure 0.5s steps(2) 4;
+    animation: unsure var(--long) steps(2) 4;
   }
   @keyframes unsure {
     50% {
@@ -132,8 +132,8 @@
     overflow: hidden;
     margin-left: 0;
     transition:
-      max-width 0.55s var(--soft),
-      margin 0.45s var(--soft);
+      max-width var(--long) var(--settle),
+      margin var(--long) var(--settle);
   }
   .brand b[hidden] {
     display: none;
@@ -160,7 +160,7 @@
     width: 16px;
     height: 16px;
     fill: currentColor;
-    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition: transform var(--long) var(--settle);
   }
   .more:hover svg {
     transform: rotate(90deg);
@@ -183,7 +183,7 @@
     position: absolute;
     inset: 3px;
     border: 1px solid transparent;
-    transition: border-color 0.2s;
+    transition: border-color var(--move);
   }
   .more:hover::after,
   .more[aria-expanded='true']::after {
@@ -386,7 +386,7 @@
     width: 0;
     background-image: conic-gradient(at 4px 4px, transparent 75%, var(--acc) 0);
     background-size: 8px 8px;
-    transition: width 0.8s var(--soft);
+    transition: width var(--long) var(--settle);
   }
   .barl {
     display: flex;
@@ -417,7 +417,7 @@
     transform: perspective(220px) rotateX(-90deg);
     transform-origin: 50% 50%;
     backface-visibility: hidden;
-    transition: transform 0.15s ease-in;
+    transition: transform var(--quick) ease-in;
   }
   .top.stuck .brand b span {
     transform: none;
@@ -454,9 +454,9 @@
     letter-spacing: 0.2px;
     box-shadow: inset 0 2px 0 var(--energy, var(--acc));
     transition:
-      border-color 0.2s,
-      background 0.2s,
-      transform 0.25s var(--spring);
+      border-color var(--move),
+      background var(--move),
+      transform var(--move) var(--settle);
   }
   .secGoals .sgPill:hover {
     border-color: var(--energy, var(--acc));
@@ -513,8 +513,8 @@
     border-radius: 0;
     user-select: none;
     transition:
-      border-color 0.18s,
-      background 0.18s;
+      border-color var(--move),
+      background var(--move);
   }
   .brand[role='button']:hover,
   .brand[role='button'][aria-expanded='true'] {
@@ -547,8 +547,8 @@
     border-radius: 0;
     color: var(--ink);
     transition:
-      border-color 0.15s,
-      background 0.15s;
+      border-color var(--quick),
+      background var(--quick);
   }
   .bmItem:hover,
   .bmItem:focus-visible {
@@ -593,10 +593,10 @@
     height: 100%;
     width: 0;
     background: var(--acc);
-    transition: width 0.45s var(--soft);
+    transition: width var(--long) var(--settle);
   }
   #menuBtn.bump {
-    animation: xpHudBump 0.45s steps(3, end);
+    animation: xpHudBump var(--long) steps(3, end);
   }
   /* the two buttons at the top right: big, square, easy for a thumb */
   .top .tr > .more {

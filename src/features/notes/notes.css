@@ -70,7 +70,7 @@
     border-left: 3px solid var(--acc);
     border-radius: 8px;
     padding: 12px 14px;
-    animation: up 0.35s both;
+    animation: up var(--move) both;
   }
   .tidy[hidden] {
     display: none;
@@ -91,8 +91,8 @@
     font-weight: 700;
     box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--acc) 70%, transparent);
     transition:
-      transform 0.45s var(--spring),
-      opacity 0.25s;
+      transform var(--long) var(--settle),
+      opacity var(--move);
   }
   .fab svg {
     width: 18px;
@@ -115,8 +115,8 @@
       monospace;
     color: var(--mut);
     transition:
-      opacity 0.3s,
-      transform 0.45s var(--spring);
+      opacity var(--move),
+      transform var(--long) var(--settle);
   }
   .mini b {
     font:
@@ -145,8 +145,8 @@
   }
   .lft > * {
     transition:
-      opacity 0.3s,
-      transform 0.45s var(--spring);
+      opacity var(--move),
+      transform var(--long) var(--settle);
   }
   .lft .mini {
     position: absolute;

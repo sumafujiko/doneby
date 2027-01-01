@@ -32,6 +32,7 @@ import { q } from '../../core/util'
 import { celebrateDay, celebrateTask } from '../../fx/celebrate'
 import { unlockAudio } from '../../fx/sound'
 import { render } from '../render'
+import { askRounds } from '../now/rounds'
 import { tx } from '../settings/lang'
 import { syncAlertSchedule, syncTabTitle } from '../now/alerts'
 import { currentXP, popXP, xpForTodayItem } from '../xp/xp'
@@ -112,7 +113,8 @@ export function startRest(r: RestState | null) {
 /** The break is over. The next one begins at `at`, in one go: a clock that is set twice is two starts in the log. */
 export function dismissRest(startNextTimer = false, at = Date.now()) {
   stopRest()
-  const c = cur()
+  const c = cur(),
+    fresh = startNextTimer && c && S.timer?.id !== tid(c) && !c.held
   if (startNextTimer && c) {
     unlockAudio()
     // after the break between two rounds the same task goes on
@@ -123,6 +125,7 @@ export function dismissRest(startNextTimer = false, at = Date.now()) {
   syncAlertSchedule()
   syncTabTitle()
   render()
+  if (fresh) askRounds(c)
 }
 /** A task of the running day is finished: ask whether to take the break or start the next one. Nothing starts by itself. */
 function askNext() {
@@ -327,6 +330,7 @@ export function takeOff(it: Item) {
 export function toggleTimer() {
   const c = cur()
   if (!c) return
+  const fresh = S.timer?.id !== tid(c) && !c.held
   unlockAudio()
   if (S.rest?.itemId === c.id) stopRest()
   if (!S.timer || S.timer.id !== tid(c)) S.timer = clockFor(c)
@@ -338,4 +342,5 @@ export function toggleTimer() {
   syncAlertSchedule()
   syncTabTitle()
   render()
+  if (fresh) askRounds(c)
 }

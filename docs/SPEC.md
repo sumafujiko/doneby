@@ -81,7 +81,7 @@ Nothing that moves ever takes a tap away. *Vibrate* in Settings, Look, switches 
 
 **Praise is only said when it is true** (`now/playStates.ts` `planHolds`). The end of a day is compared with its plan only if the plan was 20 minutes or longer, nothing was skipped, nothing was added on top, and at least half of it was really worked. *On plan* means within 5 minutes, and within a tenth of a short plan. Stats says *Right on plan* only if more than half of the days were.
 
-**Focus rounds** are for what one concentrates on. Lunch or a walk with a set length is one countdown, and up to 5 minutes more than a round don't make a second one. A task doneby doesn't know that has a fixed time is an appointment and is one countdown too.
+**Rounds are a choice.** A long task is one block: "Write the report, 2 h" is 2 hours, whether typed, pasted or made by an AI. The first time a task of 50 minutes or more begins, doneby asks *In one go, or in rounds of 25 minutes with short breaks?* The clock runs already, so nothing waits. The answer is kept for that activity (`Settings.inRounds`), and one tap in the task changes it. Closed without an answer, it is one go this time and asked again the next. Meals, walks and appointments are never asked about. Sets written in a plan (`4 x 25 min`) stay as they are, and so does a task that has finished a round already. Built-in activities come as one block too, except Exercise, where sets are the point.
 
 Past days can't be ticked, moved or edited on the plan itself. **Change this day** (History, the plan menu, or a task's sheet) opens the change sheet for that day: *It was done* / *Not done after all*, remove, put back, with the review on top and undo after it. A task ticked there has no time (*not timed*). Importing a file for a past day goes through the same review.
 
@@ -239,7 +239,7 @@ Past days can't be ticked, moved or edited on the plan itself. **Change this day
 **Timer:** a HUD dial with a 60-minute face. Clicking the dial sets the length but **does not start** the timer; a separate button starts it.
 
 **Pomodoro:** the button on Play opens it, with or without a plan. 25 minutes of focus, 5 of break, and a long break of 15 after 4 rounds; all four numbers are editable (`Settings.pomo`).
-- It is a timer without a plan. Tasks have their own rounds: a `clock` task longer than one focus round stops after each round and offers the break set here, and those breaks count in the finish time. A task with sets uses its sets as rounds. `open` and `fill` tasks have none.
+- It is a timer without a plan. Tasks can have rounds of their own, if that was chosen: the task stops after each round and offers the break set here, and those breaks count in the finish time. A task with sets uses its sets as rounds. `open` and `fill` tasks have none.
 - Only one timer runs: starting one pauses the other.
 
 **What is usual** (`core/usual.ts`, `core/learn.ts`, `features/usual.ts`) is read from the person's own days each time, nothing is saved:

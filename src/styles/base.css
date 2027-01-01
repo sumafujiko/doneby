@@ -64,9 +64,9 @@
     font-weight: 500;
     -webkit-tap-highlight-color: transparent;
     transition:
-      transform 0.18s var(--spring),
-      background 0.12s,
-      color 0.12s;
+      transform var(--move) var(--settle),
+      background var(--quick),
+      color var(--quick);
   }
   button:active {
     transform: scale(0.95);
@@ -102,7 +102,7 @@
     opacity: 0.16;
     transform: translate(-50%, -50%) scale(0);
     pointer-events: none;
-    animation: rip 0.28s ease-out forwards;
+    animation: rip var(--move) ease-out forwards;
   }
   @keyframes rip {
     to {
@@ -147,7 +147,7 @@
     --scc: color-mix(in srgb, var(--acc) 62%, var(--bg));
   }
   .scan .lk {
-    animation: lk 0.45s ease-out;
+    animation: lk var(--long) ease-out;
   }
   @keyframes lk {
     0% {
@@ -172,7 +172,7 @@
     pointer-events: none;
   }
   .glow {
-    animation: glow 0.7s ease-out;
+    animation: glow var(--long) ease-out;
   }
   @keyframes glow {
     0% {
@@ -241,8 +241,8 @@
     background-repeat: no-repeat;
     opacity: 0.85;
     transition:
-      opacity 0.2s,
-      filter 0.2s;
+      opacity var(--move),
+      filter var(--move);
   }
   .it:hover .crn,
   .it:focus-within .crn,

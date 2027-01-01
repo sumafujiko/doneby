@@ -663,7 +663,7 @@
   .timing {
     display: grid;
     grid-template-columns: 1fr 1fr 0;
-    transition: grid-template-columns 0.2s;
+    transition: grid-template-columns var(--move);
   }
   .timing.fixed {
     grid-template-columns: 1fr 1fr 124px;
@@ -822,7 +822,7 @@
     outline-offset: 2px;
   }
   .ple .dial.tick {
-    animation: dialTick 0.16s steps(2, end);
+    animation: dialTick var(--quick) steps(2, end);
   }
   @keyframes dialTick {
     50% {

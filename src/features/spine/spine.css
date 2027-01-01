@@ -59,8 +59,8 @@
     border-radius: 0;
     background: var(--sf2);
     transition:
-      background 0.2s,
-      color 0.2s;
+      background var(--move),
+      color var(--move);
   }
   .brk:hover b {
     background: var(--ink);
@@ -97,9 +97,9 @@
     background: var(--bg);
     z-index: 3;
     transition:
-      background 0.3s,
-      border-color 0.3s,
-      transform 0.4s var(--spring);
+      background var(--move),
+      border-color var(--move),
+      transform var(--long) var(--settle);
   }
   .row.cur .node {
     border-color: var(--acc);
@@ -212,9 +212,9 @@
       inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent),
       0 1px 0 rgba(0, 0, 0, 0.25);
     transition:
-      transform 0.45s var(--spring),
-      box-shadow 0.35s var(--soft),
-      border-color 0.2s;
+      transform var(--long) var(--settle),
+      box-shadow var(--move) var(--settle),
+      border-color var(--move);
   }
   .it > .nm,
   .it > .tm,
@@ -238,7 +238,7 @@
     opacity: 0.6;
     pointer-events: none;
     z-index: 0;
-    transition: opacity 0.3s;
+    transition: opacity var(--move);
   }
   .it:hover .fade {
     opacity: 1;
@@ -326,7 +326,7 @@
     background-image: conic-gradient(at 3px 3px, transparent 75%, var(--mut) 0);
     background-size: 7px 5px;
     opacity: 0.55;
-    transition: width 0.6s var(--soft);
+    transition: width var(--long) var(--settle);
   }
   .row.cur .dd {
     background-image: conic-gradient(at 3px 3px, transparent 75%, var(--acc) 0);
@@ -359,7 +359,7 @@
   }
   .tm[data-tip] b,
   .tm[data-tip] .ln {
-    transition: color 0.2s;
+    transition: color var(--move);
   }
   .tm[data-tip]:hover b {
     color: color-mix(in srgb, var(--ink) 78%, var(--acc));
@@ -432,14 +432,14 @@
   }
   .just .it {
     animation:
-      fillin 0.5s cubic-bezier(0.65, 0, 0.35, 1),
-      bump 0.6s 0.35s var(--spring);
+      fillin var(--long) var(--settle),
+      bump var(--long) 0.35s var(--settle);
   }
   .just .tick {
-    animation: tickpop 0.6s 0.3s var(--spring) both;
+    animation: tickpop var(--long) 0.3s var(--settle) both;
   }
   .just .tick svg {
-    animation: draw 0.3s 0.35s both;
+    animation: draw var(--move) 0.35s both;
   }
   @keyframes fillin {
     from {
@@ -513,7 +513,7 @@
     background-image: conic-gradient(at 2px 2px, transparent 75%, var(--line) 0);
     background-size: 10px 10px;
     opacity: 0.9;
-    transition: height 0.3s var(--soft);
+    transition: height var(--move) var(--settle);
   }
   @media (hover: hover) and (pointer: fine) {
     .row:not(.done):not(.drag) .it:hover {
@@ -739,7 +739,7 @@
       linear-gradient(var(--sk) 0 0) 100% 100% / 1px var(--scl);
     background-repeat: no-repeat;
     opacity: 0.72;
-    transition: opacity 0.18s steps(2, end);
+    transition: opacity var(--move) steps(2, end);
   }
   .sgrid > .set:not(.re)::after {
     content: '';
@@ -823,7 +823,7 @@
     width: var(--p, 0%);
     background: var(--energy);
     pointer-events: none;
-    transition: width 0.8s var(--soft);
+    transition: width var(--long) var(--settle);
   }
   .sgrid > .set.ok::before {
     width: 100%;
@@ -848,13 +848,13 @@
       monospace;
     color: var(--mut);
     transition:
-      height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
-      min-height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
-      padding 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
-      border-color 0.2s,
-      background-color 0.2s,
-      color 0.2s,
-      box-shadow 0.2s;
+      height var(--move) var(--settle),
+      min-height var(--move) var(--settle),
+      padding var(--move) var(--settle),
+      border-color var(--move),
+      background-color var(--move),
+      color var(--move),
+      box-shadow var(--move);
   }
   .set b {
     font:
@@ -912,7 +912,7 @@
     background:
       linear-gradient(var(--energy), var(--energy)) no-repeat 0 0 / var(--p, 0%) 100%,
       color-mix(in srgb, var(--sf) 90%, var(--bg));
-    transition: background-size 0.8s var(--soft);
+    transition: background-size var(--long) var(--settle);
   }
   .sgs > i.now {
     box-shadow: inset 0 0 0 1px var(--energy);
@@ -962,9 +962,9 @@
   }
   .sqw > .rbar {
     transition:
-      opacity 0.15s,
-      height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
-      min-height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+      opacity var(--quick),
+      height var(--move) var(--settle),
+      min-height var(--move) var(--settle);
   }
   /* the reps are part of the leaf: joined straight onto its bottom edge */
   .row > .subs.sets {
@@ -997,7 +997,7 @@
       12px 'Space Mono',
       monospace;
     color: var(--mut);
-    animation: czin 0.2s ease-out both;
+    animation: czin var(--move) ease-out both;
     pointer-events: none;
   }
   /* while a task is moved the bars at the bottom step aside: they would cover the place to put it back, and where it
@@ -1015,7 +1015,7 @@
     background: color-mix(in srgb, var(--acc) 18%, var(--bg));
   }
   .cancelz.out {
-    animation: czin 0.2s reverse both;
+    animation: czin var(--move) reverse both;
   }
   @keyframes czin {
     from {
@@ -1169,7 +1169,6 @@
       light-dark(rgb(242 178 48 / 0.24), rgb(255 214 120 / 0.2)) 2px 4px,
       transparent 4px 6px
     );
-    transition: top 1.2s steps(6, end);
   }
   html.calm #skyWash > .skyNow {
     transition: none;
@@ -1241,7 +1240,7 @@
   }
   /* outside the zoom lens, leaves shrink toward the spine */
   body.lensed #list > .row > .it {
-    transition: scale 0.3s steps(4, end);
+    transition: scale var(--move) steps(4, end);
   }
   body.lensed #list > .row.far > .it {
     scale: 0.72;
@@ -1312,8 +1311,8 @@
     height: 140px;
     opacity: 1;
     transition:
-      height 0.4s steps(5, end),
-      opacity 0.4s steps(5, end);
+      height var(--long) steps(5, end),
+      opacity var(--long) steps(5, end);
   }
   #pastVeil span {
     position: relative;
@@ -1472,16 +1471,16 @@
     background: var(--acc);
   }
   .zoomPulse.in .n {
-    animation: zpN 0.42s steps(6, end) both;
+    animation: zpN var(--long) steps(6, end) both;
   }
   .zoomPulse.in .s {
-    animation: zpS 0.42s steps(6, end) both;
+    animation: zpS var(--long) steps(6, end) both;
   }
   .zoomPulse.out .n {
-    animation: zpS 0.42s steps(6, end) reverse both;
+    animation: zpS var(--long) steps(6, end) reverse both;
   }
   .zoomPulse.out .s {
-    animation: zpN 0.42s steps(6, end) reverse both;
+    animation: zpN var(--long) steps(6, end) reverse both;
   }
   @keyframes zpN {
     from {
@@ -1519,7 +1518,7 @@
     height: 2px;
     pointer-events: none;
     background: repeating-linear-gradient(90deg, var(--acc) 0 6px, transparent 6px 10px);
-    animation: lensIn 0.3s steps(4, end);
+    animation: lensIn var(--move) steps(4, end);
   }
   .lensBar b {
     position: absolute;
@@ -1597,7 +1596,7 @@
       color-mix(in srgb, var(--acc) 26%, transparent) 0
     );
     background-size: 6px 6px;
-    transition: opacity 0.12s;
+    transition: opacity var(--quick);
   }
   .row > .land.on {
     opacity: 1;
@@ -1667,7 +1666,7 @@
     );
     opacity: 0.9;
     clip-path: inset(0 0 calc(100% - var(--pf, 0px)) 0);
-    transition: clip-path 0.8s var(--soft);
+    transition: clip-path var(--long) var(--settle);
   }
   .prog i::after {
     content: '';
@@ -1679,7 +1678,7 @@
     margin-top: -2px;
     background: var(--acc);
     box-shadow: 0 0 10px 2px color-mix(in srgb, var(--acc) 70%, transparent);
-    transition: top 0.8s var(--soft);
+    transition: top var(--long) var(--settle);
   }
   .prog:not(.on) i::after {
     display: none;
@@ -1752,7 +1751,7 @@
   .capB {
     opacity: 0.5;
     margin-top: 6px;
-    transition: opacity 0.3s;
+    transition: opacity var(--move);
   }
   .capB:hover,
   .capB.has {
@@ -1866,7 +1865,7 @@
     width: 3px;
     height: 3px;
     background: var(--mut);
-    transition: background 0.2s;
+    transition: background var(--move);
   }
   /* three square dots on the diagonal of the corner */
   .rsz i:nth-child(1) {
@@ -2040,8 +2039,8 @@
       monospace;
     white-space: nowrap;
     transition:
-      color 0.2s,
-      border-color 0.2s;
+      color var(--move),
+      border-color var(--move);
   }
   .rstT:hover,
   .rstT:focus-visible {
@@ -2314,7 +2313,7 @@
     background-size: 4px 4px;
     -webkit-mask-image: linear-gradient(90deg, #000, transparent);
     mask-image: linear-gradient(90deg, #000, transparent);
-    transition: opacity 0.18s;
+    transition: opacity var(--move);
   }
   .swz svg {
     width: 18px;
@@ -2378,7 +2377,7 @@
   .row > .subs {
     width: calc(100% * var(--cw));
     max-width: 100%;
-    transition: width 0.46s cubic-bezier(0.34, 1.45, 0.64, 1);
+    transition: width var(--long) var(--settle);
   }
   .row.R > .it,
   .row.R > .subs {
@@ -2386,27 +2385,27 @@
   }
   .row:not(.drag) > .it {
     transition:
-      transform 0.45s var(--spring),
-      box-shadow 0.35s var(--soft),
-      border-color 0.2s,
-      width 0.46s cubic-bezier(0.34, 1.45, 0.64, 1),
-      min-height 0.46s cubic-bezier(0.34, 1.45, 0.64, 1);
+      transform var(--long) var(--settle),
+      box-shadow var(--move) var(--settle),
+      border-color var(--move),
+      width var(--long) var(--settle),
+      min-height var(--long) var(--settle);
   }
   /* touch press feedback before drag starts (replaces legacy @layer base !important) */
   .row:not(.drag) > .it.press {
     transform: scale(0.98);
-    transition-duration: 0.3s;
+    transition-duration: var(--move);
   }
   /* while resizing: a small playful wobble, like a character picked up */
   .row.sizing > .it {
     animation: wob 0.46s ease-in-out infinite alternate;
     user-select: none;
     transition:
-      width 0.12s,
-      min-height 0.12s;
+      width var(--quick),
+      min-height var(--quick);
   }
   .row.sizing > .subs {
-    transition: width 0.12s;
+    transition: width var(--quick);
   }
   /* what is inside a leaf follows the leaf's own width (it changes with its size and fine-tuning) */
   .row > .it,
@@ -2554,7 +2553,7 @@
     pointer-events: none;
     color: var(--acc-ink);
     opacity: 0;
-    transition: opacity 0.18s;
+    transition: opacity var(--move);
   }
   .vwz svg {
     width: 10px;
@@ -2664,7 +2663,7 @@
       700 12px/1 'Space Mono',
       monospace;
     white-space: nowrap;
-    transition: border-color 0.2s;
+    transition: border-color var(--move);
   }
   .lfoot .ins i {
     display: inline-block;
@@ -2751,8 +2750,8 @@
     opacity: 0;
     scale: 0.6;
     transition:
-      opacity 0.15s,
-      scale 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      opacity var(--quick),
+      scale var(--move) var(--settle);
   }
   button.hd:hover .icw,
   button.hd:focus-visible .icw {
@@ -2904,7 +2903,7 @@
     --nf: var(--acc);
   }
   .row.connect > .node {
-    animation: lock 0.5s 0.45s steps(4, end);
+    animation: lock var(--long) 0.45s steps(4, end);
   }
   @keyframes lock {
     0%,
@@ -3175,7 +3174,7 @@
     transform-origin: 0 50%;
     background: repeating-linear-gradient(90deg, var(--energy, var(--acc)) 0 4px, transparent 4px 8px);
     animation:
-      stubGrow 0.3s steps(5, end) both,
+      stubGrow var(--move) steps(5, end) both,
       stubHum 0.6s 0.3s steps(2, end) infinite;
   }
   #list .slot.L > .stub {
@@ -3252,8 +3251,8 @@
     padding-bottom: 2px;
     overflow: visible;
     transition:
-      height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
-      width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+      height var(--move) var(--settle),
+      width var(--move) var(--settle);
   }
   body.zoomHour #list > .row > .it > .nm {
     overflow: hidden;
@@ -4069,7 +4068,7 @@
     display: block;
     height: 100%;
     background: #e5a120;
-    transition: width 0.2s steps(4, end);
+    transition: width var(--move) steps(4, end);
   }
   .row.done .cntTrack i {
     background: var(--confirm);

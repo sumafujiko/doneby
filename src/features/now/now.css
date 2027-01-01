@@ -53,7 +53,7 @@
     background:
       linear-gradient(var(--acc), var(--acc)) no-repeat 0 0 / var(--p, 0%) 100%,
       var(--sf2);
-    transition: background-size 0.6s var(--soft);
+    transition: background-size var(--long) var(--settle);
   }
   .rprog > i.now {
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 70%, transparent);
@@ -107,9 +107,9 @@
       13px 'Space Mono',
       monospace;
     transition:
-      background 0.2s,
-      border-color 0.2s,
-      color 0.2s;
+      background var(--move),
+      border-color var(--move),
+      color var(--move);
   }
   .kit a:hover,
   .kit .qkTag:hover {
@@ -151,8 +151,8 @@
     stroke-width: 3;
     opacity: 0;
     transition:
-      opacity 0.2s,
-      r 0.3s var(--spring);
+      opacity var(--move),
+      r var(--move) var(--settle);
   }
   .ringbox.scrub .hv {
     opacity: 1;
@@ -172,8 +172,8 @@
     text-align: center;
     white-space: nowrap;
     transition:
-      opacity 0.15s,
-      transform 0.25s var(--spring);
+      opacity var(--quick),
+      transform var(--move) var(--settle);
     z-index: 2;
   }
   .tip b {
@@ -421,7 +421,7 @@
   }
   .ringbox .tk {
     fill: color-mix(in srgb, var(--mut) 45%, transparent);
-    transition: fill 0.3s;
+    transition: fill var(--move);
   }
   .ringbox .tk.q {
     fill: var(--mut);
@@ -441,7 +441,7 @@
   .ringbox .hv {
     fill: var(--ink);
     opacity: 0;
-    transition: opacity 0.2s;
+    transition: opacity var(--move);
   }
   .ringbox.scrub .hv {
     opacity: 1;
@@ -591,9 +591,9 @@
       sans-serif;
     cursor: pointer;
     transition:
-      border-color 0.15s steps(2, end),
-      background-color 0.15s steps(2, end),
-      color 0.15s steps(2, end);
+      border-color var(--quick) steps(2, end),
+      background-color var(--quick) steps(2, end),
+      color var(--quick) steps(2, end);
   }
   .nchk:hover,
   .nchk:focus-visible {

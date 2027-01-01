@@ -19,7 +19,8 @@ const KEEP = `Keep what I said
 - Everything I said I'll do is on the card, small things too. Add nothing I didn't say: no tasks, no steps, no breaks, no getting up or going to bed.
 - "Up" and "Bed" only if I said when, for this day. Never fill them in, not even from my usual times.
 - Titles and names (a book, game, film, course, project or person): keep my own words. Never guess one, complete it, correct it or look it up. If it isn't exactly one of my saved tags and I haven't confirmed the exact title, put "(unconfirmed)" right after it, like "book: the blue one (unconfirmed)".
-- Sets only if I say sets. "A set", "a round" or "a session" means one. More only if I say so.
+- A long task is one line with its whole length: "write the report, two hours" is "Write the report · 2 h". Never cut it into pieces of 25 minutes or any other length, and never add breaks to it.
+- Sets only if I say sets or rounds. "A set", "a round" or "a session" means one. More only if I say so.
 - What you had to guess gets "(guess)" right after it. Never present a guess as something I said.
 - What you don't know, leave out: how long something took, when it began, when it ended. Never fill it in, never work it out yourself. doneby works out what follows and asks me for the rest with one tap.`
 

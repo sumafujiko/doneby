@@ -13,7 +13,7 @@
     background: var(--sf);
     color: var(--ink);
     box-shadow: 4px 4px 0 color-mix(in srgb, var(--acc) 38%, transparent);
-    animation: qIn 0.28s steps(4, end);
+    animation: qIn var(--move) steps(4, end);
   }
   body:is(.m-bub, .m-pop, .m-sheet, #m.m) #quest {
     display: none;

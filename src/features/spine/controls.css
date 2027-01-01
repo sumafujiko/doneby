@@ -26,12 +26,12 @@
     border: 1px solid transparent;
     box-shadow: 0 0 0 0 transparent;
     transition:
-      top 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-      padding 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-      gap 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 0.18s ease,
-      border-color 0.18s ease,
-      box-shadow 0.18s ease;
+      top var(--move) var(--settle),
+      padding var(--move) var(--settle),
+      gap var(--move) var(--settle),
+      background-color var(--move) ease,
+      border-color var(--move) ease,
+      box-shadow var(--move) ease;
   }
   .row.L > .lfoot > .rctl {
     left: 0;
@@ -73,9 +73,9 @@
     white-space: nowrap;
     cursor: pointer;
     transition:
-      border-color 0.16s ease,
-      color 0.16s ease,
-      background-color 0.16s ease;
+      border-color var(--quick) ease,
+      color var(--quick) ease,
+      background-color var(--quick) ease;
   }
   .rctl .rrem + .radd {
     border-left-width: 0;
@@ -327,9 +327,9 @@
       sans-serif;
     cursor: pointer;
     transition:
-      border-color 0.15s steps(2, end),
-      background-color 0.15s steps(2, end),
-      color 0.15s steps(2, end);
+      border-color var(--quick) steps(2, end),
+      background-color var(--quick) steps(2, end),
+      color var(--quick) steps(2, end);
   }
   #list .row.big > .subs.chks > .chk,
   #list .row.xl > .subs.chks > .chk {

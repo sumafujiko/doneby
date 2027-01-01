@@ -23,8 +23,8 @@
     background-size: 10px 10px;
     color: var(--ink);
     transition:
-      opacity 0.36s,
-      translate 0.36s;
+      opacity var(--long),
+      translate var(--long);
   }
   #landing.out {
     opacity: 0;
@@ -110,8 +110,8 @@
     cursor: pointer;
     box-shadow: 4px 4px 0 var(--ink);
     transition:
-      translate 0.12s,
-      box-shadow 0.12s;
+      translate var(--quick),
+      box-shadow var(--quick);
   }
   .ld-go:hover {
     translate: -2px -2px;
@@ -430,9 +430,9 @@
     overflow: hidden;
     box-shadow: none;
     transition:
-      border-color 0.16s steps(3, end),
-      box-shadow 0.16s steps(3, end),
-      background-color 0.16s steps(3, end);
+      border-color var(--quick) steps(3, end),
+      box-shadow var(--quick) steps(3, end),
+      background-color var(--quick) steps(3, end);
   }
   #landing .ld-list .row.big > .it {
     width: 100%;
@@ -576,9 +576,9 @@
     background: var(--bg);
     color: transparent;
     transition:
-      border-color 0.15s steps(2, end),
-      background-color 0.15s steps(2, end),
-      color 0.15s steps(2, end);
+      border-color var(--quick) steps(2, end),
+      background-color var(--quick) steps(2, end),
+      color var(--quick) steps(2, end);
   }
   #landing .ld-list .row > .it:hover > .tick {
     border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
@@ -714,7 +714,7 @@
     height: 4px;
     background: var(--confirm);
     pointer-events: none;
-    animation: ldSpark 0.42s steps(4, end) forwards;
+    animation: ldSpark var(--long) steps(4, end) forwards;
   }
   .ld-spk.alt {
     background: var(--acc);

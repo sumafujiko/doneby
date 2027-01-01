@@ -259,7 +259,10 @@ for (const timer of [false, true]) {
 await send('Browser.close').catch(() => {})
 site.close()
 await sleep(500)
-rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+// Chrome may still hold its folder for a moment: the numbers count, the folder is only a leftover in the temp folder
+try {
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+} catch {}
 
 out.first = middle(out.first)
 for (const t of Object.values(out.tabs)) for (const k in t) t[k] = t[k].length ? middle(t[k]) : null

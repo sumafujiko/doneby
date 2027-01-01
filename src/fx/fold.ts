@@ -1,10 +1,11 @@
 // Universal smooth unfold / fold-back motion for every <details> in the app (including features outside our files).
 // Uses doneby's own reduced-motion setting (S.RM / html.calm), never the OS setting. Rapid-tap safe.
 import { S } from '../core/state'
+import { SETTLE, SPEED } from './move'
 
-const OPEN_MS = 210
-const CLOSE_MS = 195
-const EASE = 'cubic-bezier(0.2, 0.85, 0.25, 1)'
+const OPEN_MS = SPEED.move
+const CLOSE_MS = SPEED.quick
+const EASE = SETTLE
 
 interface ActiveFold {
   closing: boolean

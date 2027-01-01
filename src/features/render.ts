@@ -38,8 +38,10 @@ import { inOneGo, isFramed } from './spine/still'
 import { playRowFx, progBar, renderList } from './spine/tree'
 import { renderMode } from './spine/mode'
 import { applyScale, leaveScale } from './spine/scale'
+import { askRounds } from './now/rounds'
 
-export function autoTimer() {
+/** The clock of the task whose turn it is begins. `ask`: a long one may ask how it goes on (now/rounds.ts). */
+export function autoTimer(ask = true) {
   if (!isViewingToday() || editing()) return
   const d = D(),
     c = cur()
@@ -48,6 +50,8 @@ export function autoTimer() {
   if (typeof c.at === 'number' && Math.abs(Date.now() - c.at) > 5 * 60_000) return
   S.timer = clockFor(c)
   writeTimer()
+  // what started it closes and draws first
+  if (ask) setTimeout(() => S.timer?.id === tid(c) && askRounds(c))
 }
 /** Is the tree somewhere to be seen? In Play only under Focus (now/todayTree.ts), and never behind the list. */
 export const treeShown = () =>

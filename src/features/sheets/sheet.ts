@@ -2,6 +2,7 @@
 import { bindLink, linkHTML } from '../appOpen'
 import { bindCounted, countedHTML } from '../counters/counters'
 import { dropNote } from '../../fx/place'
+import { SETTLE, SPEED, growIn, shrinkOut } from '../../fx/move'
 import { isInside } from '../../core/inside'
 import { bindInside, insideHTML } from '../spine/insideRows'
 import { canAddInside, openAddInside } from '../details/details'
@@ -33,6 +34,7 @@ import { isUsual } from '../../core/usual'
 import { mountUsual } from '../usual'
 import { bindEffort, effortHTML, tookWords } from '../details/howLong'
 import { openExtras } from '../now/overrun'
+import { bindRounds, roundsHTML } from '../now/rounds'
 import { runAdjust, type AdjustAction } from '../now/adjust'
 import { isOptional } from '../../core/kind'
 import { openChange } from '../edit/change'
@@ -98,9 +100,14 @@ new MutationObserver(dressSheet).observe(box, { childList: true })
 export const closeSheet = () => shut(false)
 /** It was pulled off the screen already: nothing moves any more. */
 export const dropSheet = () => shut(true)
+let going: (() => void) | null = null
 function shut(now: boolean) {
-  if (sheet.hidden || sheet.classList.contains('out')) return
+  if (sheet.hidden || going) return
+  let t = 0
   const fin = () => {
+    clearTimeout(t)
+    going = null
+    back?.cancel()
     sheet.hidden = true
     sheet.classList.remove('out')
     // a pasted plan's tree: nothing may take its leaves for the real ones
@@ -112,14 +119,24 @@ function shut(now: boolean) {
       render()
     }
   }
+  const back = now ? null : shrinkOut(box)
   if (now || S.RM) return fin()
+  going = fin
   sheet.classList.add('out')
-  setTimeout(fin, 200)
+  t = window.setTimeout(fin, SPEED.quick)
 }
 export function openSheet() {
+  // the one before is still on its way out: this one is the sheet now
+  if (going) {
+    const pending = S.pendingRender
+    S.pendingRender = false
+    going()
+    S.pendingRender = pending
+  }
   sheet.classList.remove('out')
   sheet.hidden = false
   dropNote()
+  growIn(box)
 }
 export const chipRow = (
   id: string,
@@ -304,7 +321,7 @@ export function stepper(
             { transform: 'translateY(' + dir * -22 + 'px)', opacity: 0 },
             { transform: 'none', opacity: 1 },
           ],
-          { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' },
+          { duration: SPEED.move, easing: SETTLE },
         )
       chips.forEach(c => c.setAttribute('aria-pressed', String(+c.dataset.v! === v)))
       onSet(v)
@@ -394,6 +411,7 @@ function durHTML(it: Item, stH: string, rsH: string) {
         '<p class="hint" id="eSolo">' +
         esc(soloText(it)) +
         '</p>') +
+    roundsHTML(it) +
     '<div class="lab">' +
     tx('size') +
     '</div>' +
@@ -485,6 +503,7 @@ function bindDurControls(it: Item, sv: () => void) {
   $('eN').onchange = sv
   $('eI').onchange = sv
   if (!inner(it)) bindTiming(it, 'eAt')
+  bindRounds(it, box)
   bindPressGroup('#eS button', b => {
     setPrio(it, b.dataset.v as RarityId)
   })
@@ -834,6 +853,7 @@ export function openLeaf(it: Item) {
       : '') +
     insideHTML(it, false) +
     countedHTML(it) +
+    (done || past ? '' : roundsHTML(it)) +
     (done ? effortHTML(it) : '') +
     '<div class="opts">' +
     (canUndo ? '<button class="p" id="lfU">' + tx('Not done after all') + '</button>' : '') +
@@ -887,6 +907,7 @@ export function openLeaf(it: Item) {
   const pd = document.getElementById('lfP')
   if (pd) pd.onclick = () => openChange({ target: viewDate(), sel: it.id })
   act('lfL', () => openListSubTab())
+  if (!done && !past) bindRounds(it, box)
   act('lfD', () => {
     const snap = snapshotForUndo(it)
     if (isR) repDone(it)

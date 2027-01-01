@@ -380,6 +380,8 @@ export interface Settings {
   statsCards?: string[]
   /** one-time migration flag for adding Goodreads to saved Reading module links */
   goodreadsV?: number
+  /** activity id → its long tasks go in focus rounds (true) or in one go (false); unset was never asked */
+  inRounds?: Record<string, boolean>
   /** Pomodoro lengths in minutes, and rounds before the long break; 25/5/15 after 4 if unset */
   pomo?: Partial<PomoLens>
   /** started afresh after everything was deleted, UTC ms (core/deleted.ts) */

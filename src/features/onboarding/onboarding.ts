@@ -75,7 +75,7 @@ function guideFirstTask(replay: boolean) {
       delete it.kind
       S.playTab = 'focus'
       start()
-      autoTimer()
+      autoTimer(false)
       render()
       tipFirst(it.id)
     },

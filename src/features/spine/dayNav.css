@@ -90,9 +90,9 @@
   .dayNavBanner {
     background: var(--sf);
     transition:
-      transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1),
-      border-color 0.16s steps(2, end),
-      background-color 0.16s steps(2, end);
+      transform var(--move) var(--settle),
+      border-color var(--quick) steps(2, end),
+      background-color var(--quick) steps(2, end);
   }
   .dayNavBanner.top {
     border-bottom: 1px solid var(--line);
@@ -196,7 +196,7 @@
   }
   .dayNavBanner .dnFill {
     background: var(--acc);
-    transition: transform 0.24s cubic-bezier(0.2, 0.85, 0.25, 1);
+    transition: transform var(--move) var(--settle);
   }
   .dayNavBanner.pulling .dnFill,
   .dayNavBanner.instant .dnFill {

@@ -95,9 +95,9 @@
     border: 1px solid var(--leaf-md-edge);
     border-top: 0;
     transition:
-      border-color 0.2s,
-      padding-bottom 0.16s ease-out,
-      width 0.46s cubic-bezier(0.34, 1.45, 0.64, 1);
+      border-color var(--move),
+      padding-bottom var(--quick) ease-out,
+      width var(--long) var(--settle);
   }
   #list > .row.minor:has(> .subs.sets, > .subs:not(.sets):not(.chks):not(.cnt) > .kids) > .subs {
     border-color: var(--leaf-sm-edge);
@@ -481,8 +481,8 @@
   #list > .row.dropBetween {
     margin-top: 38px;
     transition:
-      margin-top 0.14s ease-out,
-      margin-bottom 0.14s ease-out;
+      margin-top var(--quick) ease-out,
+      margin-bottom var(--quick) ease-out;
   }
   #list > .row.dropBetween.after {
     margin-top: 0;

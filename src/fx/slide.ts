@@ -1,6 +1,7 @@
 // Shared quick directional slide for sub-view and screen transitions.
 // Respects doneby's own reduced-motion setting (S.RM), never the OS setting. Cancels prior animations on rapid taps.
 import { S } from '../core/state'
+import { SETTLE, SPEED, isSliding } from './move'
 import './fold'
 
 const running = new WeakMap<HTMLElement, Animation>()
@@ -10,10 +11,10 @@ export function slideIn(
   el: HTMLElement | null | undefined,
   dir: -1 | 0 | 1,
   distance = 22,
-  duration = 190,
+  duration = SPEED.move,
   axis: 'X' | 'Y' = 'X',
 ) {
-  if (!el || !dir || S.RM || typeof el.animate !== 'function') return
+  if (!el || !dir || S.RM || isSliding() || typeof el.animate !== 'function') return
   const prev = running.get(el)
   if (prev) prev.cancel()
   const anim = el.animate(
@@ -21,7 +22,7 @@ export function slideIn(
       { transform: `translate${axis}(${dir > 0 ? distance : -distance}px)`, opacity: 0.25 },
       { transform: 'none', opacity: 1 },
     ],
-    { duration, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)' },
+    { duration, easing: SETTLE },
   )
   running.set(el, anim)
   anim.onfinish = () => {

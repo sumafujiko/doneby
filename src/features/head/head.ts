@@ -35,7 +35,7 @@ import type { Item } from '../../core/types'
 import { S } from '../../core/state'
 import { dayOffset, hm, hmDay, hmin, parseLocalDate, timeOn, toldFrom } from '../../core/time'
 import { $, esc, q } from '../../core/util'
-import { flapIn, flipTo, scan, setText, type AnimEl } from '../../fx/text'
+import { flapIn, flipTo, setText, type AnimEl } from '../../fx/text'
 import { openLanding } from '../onboarding/landing'
 import { openOnboarding } from '../onboarding/onboarding'
 import { shortDay, t, tx } from '../settings/lang'
@@ -470,7 +470,6 @@ export function renderHead() {
       mag = a != null && b != null ? Math.min(Math.abs(b - a), 1440 - Math.abs(b - a)) : 20
     // a change from editing the plan flips over like the plan's own times (split-flap), digit by digit
     if (lastFin && S.scanNext && !S.RM && lastFin.length === fin.length) flipTo(f, fin)
-    else if (lastFin && S.scanNext) scan(f, fin, 250, mag)
     else {
       ;(f as AnimEl)._flips?.forEach(a => a.cancel())
       setText(f, fin)

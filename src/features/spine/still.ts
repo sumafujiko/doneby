@@ -3,10 +3,11 @@
 // Changes inside the same picture (a task added, moved, finished) keep their own small movements.
 import { viewDate } from '../../core/plan'
 import { S } from '../../core/state'
+import { SPEED, isSliding } from '../../fx/move'
 import { isPhone, isWide } from './dom'
 import { level } from './scaleState'
 
-const FADE_MS = 120
+const FADE_MS = SPEED.quick
 let off = 0
 let shown = '',
   scale = '',
@@ -38,7 +39,7 @@ export function inOneGo(draw: () => void): void {
   }
   const inFrame = framed
   framed = false
-  if (first || S.RM) return
+  if (first || S.RM || isSliding()) return
   const parts = onlyScale || inFrame ? '.planSec, .invBody, .stBody' : '#hero, main'
   document.querySelectorAll<HTMLElement>(parts).forEach(e => {
     fades.get(e)?.cancel()

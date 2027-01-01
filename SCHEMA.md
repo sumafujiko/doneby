@@ -40,6 +40,7 @@ FREE TIME
 | `finished 09:40`, `until now`, `finished this morning` | `doneAt` (`"now"`), `doneAbout` |
 | `✓ Run · since waking up`, `✓ Drawing · since Run` | `since`: when a finished task began |
 | `25 min`, `1 h 30`, `2 x 25 min` | `minutes`, with `reps` |
+| `Write the report · 2 h` | one task of 120 `minutes`. A long task is never cut into rounds by a plan; doneby asks the person when it begins |
 | `open`, `fills the gap` | `kind` |
 | `at 14:00`, `14:00-15:30` | `start`, `minutes`: a fixed time |
 | `around 19:00` | `around`: a soft time, never late |
@@ -248,11 +249,11 @@ the sets it names, or those of an activity the user made.
 | `shower` | Shower | tick, 10 min |
 | `meal` | Meal | timer, 30 min · detail `dish` |
 | `med` | Meditation | timer, 15 min |
-| `read` | Reading | sets, 3 × 25 min · detail `book` |
+| `read` | Reading | timer, 25 min · detail `book` |
 | `fun-reading` | Fun reading | timer, 30 min · detail `book` |
 | `anki` | Anki | counter, 50 cards, 20 min · detail `deck` |
 | `language-output` | Language output | timer, 25 min · details `language`, `topic` |
-| `project-work` | Project work | sets, 2 × 45 min · detail `project` |
+| `project-work` | Project work | timer, 90 min · detail `project` |
 | `job-search` | Job search | timer, 45 min · detail `applications` |
 | `exercise` | Exercise | sets, 3 × 15 min · detail `focus` |
 | `custom` | Your own | give it a `name` |
@@ -375,7 +376,8 @@ Keep what I said
 - Everything I said I'll do is on the card, small things too. Add nothing I didn't say: no tasks, no steps, no breaks, no getting up or going to bed.
 - "Up" and "Bed" only if I said when, for this day. Never fill them in, not even from my usual times.
 - Titles and names (a book, game, film, course, project or person): keep my own words. Never guess one, complete it, correct it or look it up. If it isn't exactly one of my saved tags and I haven't confirmed the exact title, put "(unconfirmed)" right after it, like "book: the blue one (unconfirmed)".
-- Sets only if I say sets. "A set", "a round" or "a session" means one. More only if I say so.
+- A long task is one line with its whole length: "write the report, two hours" is "Write the report · 2 h". Never cut it into pieces of 25 minutes or any other length, and never add breaks to it.
+- Sets only if I say sets or rounds. "A set", "a round" or "a session" means one. More only if I say so.
 - What you had to guess gets "(guess)" right after it. Never present a guess as something I said.
 - What you don't know, leave out: how long something took, when it began, when it ended. Never fill it in, never work it out yourself. doneby works out what follows and asks me for the rest with one tap.
 

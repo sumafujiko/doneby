@@ -25,6 +25,7 @@ import { $, esc, q } from '../../core/util'
 import { render } from '../render'
 import { bindFields, fieldsHTML } from '../fields'
 import { PART_LIST, bindParts, counterHTML, partsHTML, shows } from '../parts'
+import { bindRounds, roundsHTML } from '../now/rounds'
 import { bindTiming, soloText, syncTiming, timingHTML } from '../timing'
 import { tx } from '../settings/lang'
 import { leafRarity, prioSays } from '../themes/rarity'
@@ -342,6 +343,7 @@ function draw() {
     tx('min') +
     '</span></div>' +
     chips('pleL', LENS, it.m, (v: number) => (v < 60 ? v + 'm' : v / 60 + 'h')) +
+    roundsHTML(it, '') +
     chips('pleK', KINDS, it.kind || 'clock', (v: TimeKind) => tx(KIND_NAMES[v])) +
     rarChips(it) +
     '<div class="ple-l">' +
@@ -421,6 +423,7 @@ function draw() {
     done()
   }
   bindTiming(it, 'pleAt')
+  bindRounds(it, $('pleN').closest('li') ?? document)
   $('pleM').onchange = () => {
     const inp = $('pleM') as HTMLInputElement
     const raw = Math.round(+inp.value)

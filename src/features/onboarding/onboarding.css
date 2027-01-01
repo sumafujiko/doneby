@@ -435,7 +435,7 @@
     position: sticky;
     top: 0;
     padding-top: var(--gy, 18px);
-    transition: padding-top 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: padding-top var(--move) var(--settle);
   }
   /* side guide: portrait on top, speech bubble below pointing right at the panel */
   .ob-dlg--side {

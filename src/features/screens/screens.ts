@@ -8,6 +8,7 @@ import { LIVE_DATE, hasPlan, isPlay, isViewingToday, viewDate } from '../../core
 import { S, isListTab, type EditTab, type PlayTab, type Screen } from '../../core/state'
 import { $ } from '../../core/util'
 import { slideIn } from '../../fx/slide'
+import { SETTLE, SPEED, endSlide, slidePage } from '../../fx/move'
 import { calmDots } from '../../fx/dots'
 import { syncBack } from '../backGesture'
 import { countTab } from '../onboarding/tips'
@@ -365,7 +366,7 @@ const springBack = () => {
     const was = e.style.transform
     e.style.transform = ''
     if (!S.RM && was)
-      e.animate([{ transform: was }, { transform: 'none' }], { duration: 120, easing: 'ease-out' })
+      e.animate([{ transform: was }, { transform: 'none' }], { duration: SPEED.move, easing: SETTLE })
   })
   ghost(null)
 }
@@ -462,7 +463,10 @@ function bindSwipe() {
       from = late[0],
       far = goesOn(dx, from ? (x0 + dx - from.x) / Math.max(16, then - from.t) : 0)
     if (commit && far && (depth() ? dir < 0 : to)) {
-      if (!depth()) return setView(to)
+      if (!depth()) {
+        const last = from ? (x0 + dx - from.x) / Math.max(16, then - from.t) : 0
+        return slidePage(() => setView(to), dx, dir, last)
+      }
       slab().forEach(e => (e.style.transform = ''))
       ghost(null)
       goUp()
@@ -474,6 +478,7 @@ function bindSwipe() {
   document.addEventListener(
     'touchstart',
     e => {
+      endSlide()
       if (axis === 'h' || axis === 'v') end(false)
       const t = e.touches[0]
       const free = e.touches.length === 1 && !S.dragging && !S.preview && !isOverlayOpen()

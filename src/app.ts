@@ -68,6 +68,7 @@ import { bindPreview } from './features/now/preview'
 import { bindScaleBtn, refreshSky } from './features/spine/scale'
 import { startDots } from './fx/dots'
 import { watchMarks } from './fx/marks'
+import { watchTaps } from './fx/move'
 import { openMonth } from './features/times/monthPick'
 import { bindDeep, tickDeep } from './features/now/deepFocus'
 import { initColours, paintBackdrop } from './features/themes/backdrop'
@@ -287,6 +288,7 @@ bindDeep()
 bindScaleBtn()
 document.documentElement.classList.add('runs')
 watchMarks()
+watchTaps()
 markOldUsersSeen()
 initScreens()
 render()

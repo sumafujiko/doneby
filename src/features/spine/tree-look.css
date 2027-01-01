@@ -63,7 +63,7 @@
   .spineTrack .sp-energy {
     opacity: 0;
     clip-path: inset(0 0 calc(100% - var(--pf, 0px)) 0);
-    transition: clip-path 0.8s var(--soft);
+    transition: clip-path var(--long) var(--settle);
   }
   .spineTrack.on .sp-energy {
     opacity: 1;
@@ -160,8 +160,8 @@
     transform: none;
     background-image: none;
     transition:
-      background 0.2s steps(2, end),
-      scale 0.2s steps(2, end);
+      background var(--move) steps(2, end),
+      scale var(--move) steps(2, end);
   }
   #list .row.minor > .node::after {
     width: 2px;
@@ -246,8 +246,8 @@
   /* Floaty smooth corner resizing + live 4×4 pixel grid HUD */
   #list .row.sizing > .it {
     transition:
-      width 0.08s ease-out,
-      min-height 0.08s ease-out;
+      width var(--quick) ease-out,
+      min-height var(--quick) ease-out;
   }
   html.calm #list .row.sizing > .it {
     transition: none;

@@ -34,7 +34,7 @@
     height: 3px;
     background: var(--acc-ink);
     translate: calc(var(--tab, 1) * 100%) 0;
-    transition: translate 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: translate var(--quick) var(--settle);
     pointer-events: none;
   }
   html.calm .scrTabs .ink,
@@ -92,7 +92,7 @@
     height: 2px;
     background: var(--acc);
     translate: calc(var(--sub, 0) * 100%) 0;
-    transition: translate 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: translate var(--quick) var(--settle);
     pointer-events: none;
   }
   /* Q/E and L1/R1 hints show only while a keyboard or controller is in use, plus once for new desktop users */
@@ -233,6 +233,44 @@
   body[data-scr='stats'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   body[data-scr='inventory'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
   body[data-scr='settings'] :is(#hero, #now, .playTools, .planSec, #cofSec, #notesSec, .fab, #quest),
+  /* two pages side by side under a finger (fx/move.ts slidePage): only they move, the bars stay */
+  html.sliding {
+    view-transition-name: none;
+  }
+  html.sliding #hero {
+    view-transition-name: hero;
+  }
+  html.sliding main {
+    view-transition-name: page;
+  }
+  html.sliding .top {
+    view-transition-name: bar;
+  }
+  html.sliding #scrNav {
+    view-transition-name: tabs;
+  }
+  html.sliding #editBar:not([hidden]) {
+    view-transition-name: editbar;
+  }
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    width: auto;
+    height: auto;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(bar),
+  ::view-transition-old(tabs),
+  ::view-transition-old(editbar) {
+    display: none;
+  }
   /* its frame is up, the tree comes with the next picture (render.ts drawFrame) */
   body.coming .planSec > :not(.sh, .planRow, .planActs),
   body[data-scr='edit'][data-sub='list'] :is(#now, .playTools, #capS, #preWake),

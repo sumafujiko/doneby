@@ -42,14 +42,24 @@ test('a fixed time hours away is not "now" yet, until it comes or somebody begin
   assert.equal(P.freeUntil(null, now), undefined)
 })
 
-test('an appointment is one countdown; what one concentrates on keeps its rounds', () => {
+test('a long task is one block; rounds are only what somebody chose, and never for an appointment', () => {
   const at = Date.now() + 60 * MIN
   const [dentist, report] = show(
     { t: 'Dentist', m: 45, kind: 'clock', at },
     { t: 'Write the report', m: 120, kind: 'clock' },
   ) as Item[]
-  assert.equal(P.rounds(dentist).n, 1)
+  assert.equal(P.rounds(report).n, 1)
+  assert.equal(P.dur(report), 120, 'no breaks were put into it')
+  S.set.inRounds = { 'write-the-report': true, dentist: true }
   assert.ok(P.rounds(report).n > 1)
+  assert.ok(P.dur(report) > 120, 'its breaks count')
+  assert.equal(P.rounds(dentist).n, 1)
+  S.set.inRounds = { 'write-the-report': false }
+  assert.equal(P.rounds(report).n, 1)
+  S.timer = { id: P.tid(report), run: null, acc: 25 * MIN, rounds: 1 } as typeof S.timer
+  assert.ok(P.rounds(report).n > 1, 'one that has finished a round goes on that way')
+  S.timer = null
+  delete S.set.inRounds
 })
 
 test('"Past bedtime" looks at the done by on screen, not at free time after it', () => {

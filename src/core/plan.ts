@@ -410,14 +410,21 @@ export const dur = (it: Item) =>
       )
 
 /**
- * The focus rounds of a task (one, unless it is a clock task longer than a round). Lunch or a walk with a set length is
- * one countdown: rounds are for what one concentrates on.
+ * Long enough for focus rounds, and something one concentrates on. Lunch or a walk with a set length is one countdown,
+ * and something nobody knows with a fixed time is an appointment: the dentist makes no break after 25 minutes.
  */
-export const rounds = (it: Item) => {
-  // something nobody knows with a fixed time is an appointment: the dentist makes no break after 25 minutes
-  const own = builtinKind(moduleIdOf(it)) ?? (typeof it.at === 'number' ? 'open' : undefined)
-  return roundsOf(own && own !== 'clock' ? { ...it, kind: own } : it, pomoLens(S.set.pomo))
-}
+export const canRound = (it: Item) =>
+  !countsUp(it) &&
+  !it.until &&
+  !it.parent &&
+  (it.type === undefined || (it.type as string) === 'timer') &&
+  (builtinKind(moduleIdOf(it)) ?? (typeof it.at === 'number' ? 'open' : 'clock')) === 'clock' &&
+  roundsOf({ ...it, kind: 'clock' }, pomoLens(S.set.pomo)).n > 1
+/** Did the person choose rounds for this activity? One that has finished a round already goes on that way. */
+export const inRounds = (it: Item) => roundsDone(it) > 0 || S.set.inRounds?.[moduleIdOf(it)] === true
+/** The focus rounds of a task: one, unless somebody chose rounds for it. A long task is never cut up by itself. */
+export const rounds = (it: Item) =>
+  roundsOf({ ...it, kind: inRounds(it) && canRound(it) ? 'clock' : 'open' }, pomoLens(S.set.pomo))
 /** Focus rounds of the task under way that are over. */
 export const roundsDone = (it: Item) => (inRep(it) ? S.timer!.rounds : heldOf(it)?.rounds) || 0
 /** Minutes of break between the rounds still to come, with what is left of the one going on. */

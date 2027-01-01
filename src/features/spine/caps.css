@@ -148,7 +148,7 @@
     margin-top: 14px;
     padding: 6px 12px 24px;
     opacity: 0.72;
-    transition: opacity 0.2s steps(3, end);
+    transition: opacity var(--move) steps(3, end);
   }
   .capB:hover,
   .capB:focus-visible,
