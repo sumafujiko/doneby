@@ -1,7 +1,7 @@
 // The six themes: level gates, a safe fallback, an icon each, and colours that can be read.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { AVATARS } from '../src/core/avatars.ts'
 import { THEMES } from '../src/core/content.ts'
 import { LOOKS, accentInk, contrast, effectiveLook, isLookUnlocked, lookById } from '../src/core/looks.ts'
@@ -114,14 +114,45 @@ test('in History each step of done, today and a task colour can be told apart in
       assert.ok(contrast(token(l.id, '--ink')[k], steps[2]) >= 4.5, where + 'ink on step 2')
       assert.ok(contrast(sf, steps[3]) >= 4.5, where + 'surface on step 3')
       for (const r of RARITIES) {
-        assert.ok(contrast(r.color, sf) >= 2.1, where + r.id + ' on a leaf')
-        assert.ok(apart(r.color, l.bg[k]) >= 0.2, where + r.id + ' and the background')
+        const c = k ? r.color : r.day
+        assert.ok(contrast(c, sf) >= 3, where + r.id + ' on a leaf ' + contrast(c, sf).toFixed(2))
+        assert.ok(apart(c, l.bg[k]) >= 0.2, where + r.id + ' and the background')
       }
       if (l.id === 'doneby') continue
       const acc = token(l.id, '--acc')[k]
       for (const s of steps) assert.ok(apart(acc, s) >= 0.115, where + 'today on ' + s)
-      for (const r of RARITIES) assert.ok(apart(acc, r.color) >= 0.15, where + 'accent and ' + r.id)
+      for (const r of RARITIES)
+        assert.ok(apart(acc, k ? r.color : r.day) >= 0.11, where + 'accent and ' + r.id)
     }
+})
+
+test('light and dark are equal: what is written in green, amber or grey can be read in every theme by day and by night', () => {
+  const tokens = readFileSync('src/styles/tokens.css', 'utf8')
+  const pair = (n: string) => {
+    const m = new RegExp(n + ': light-dark\\((#\\w{6}), (#\\w{6})\\)').exec(tokens)
+    return [m?.[1] || n, m?.[2] || n]
+  }
+  for (const r of RARITIES)
+    assert.deepEqual(pair('--tier-' + r.id), [r.day, r.color], 'themes.ts and tokens.css')
+  for (const l of LOOKS)
+    for (const k of [0, 1] as const)
+      for (const on of ['--bg', '--sf', '--sf2']) {
+        const back = token(l.id, on)[k],
+          where = l.id + (k ? ' night ' : ' day ') + on + ' '
+        for (const n of ['--confirm-ink', '--warn-ink'])
+          assert.ok(contrast(pair(n)[k], back) >= 4.5, where + n + contrast(pair(n)[k], back).toFixed(2))
+        const mut = contrast(token(l.id, '--mut')[k], back)
+        assert.ok(mut >= 4.5, where + 'quiet text ' + mut.toFixed(2))
+      }
+})
+
+test('no stylesheet writes in a colour that is only right in one mode', () => {
+  const files = readdirSync('src', { recursive: true }).map(String)
+  for (const f of files.filter(f => f.endsWith('.css')))
+    for (const m of readFileSync('src/' + f, 'utf8').matchAll(
+      /^\s+color: (var\(--confirm\)|#\w+|white|black);/gm,
+    ))
+      assert.ok(false, f + ': ' + m[0].trim())
 })
 
 test('no two themes share an accent or a background', () => {

@@ -139,7 +139,7 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
   hud.setAttribute('aria-live', 'polite')
   const paintHud = (cols: number, rows: number, w: Size, blocked: string) => {
     const tier = rarityDef(leafRarity(it))
-    hud.style.setProperty('--gcol', tier.color)
+    hud.style.setProperty('--gcol', 'var(--tier-' + tier.id + ')')
     hud.classList.toggle('no', !!blocked)
     hud.innerHTML =
       '<span class="szm" aria-hidden="true">' +

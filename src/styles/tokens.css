@@ -6,7 +6,7 @@
     --sf: light-dark(#fff, #0e0e0e);
     --sf2: light-dark(#e6e6e6, #1a1a1a);
     --ink: light-dark(#0a0a0a, #f4f4f4);
-    --mut: light-dark(#696969, #8f8f8f);
+    --mut: light-dark(#656565, #949494);
     --line: light-dark(#d6d6d6, #262626);
     --dot: light-dark(#cfcfcf, #222);
     --acc: #d71921;
@@ -17,6 +17,9 @@
     --ok: light-dark(#0a0a0a, #f4f4f4);
     --confirm: #19c37d;
     --confirm-on: #04170d;
+    /* the same green as writing or a tick on the page: dark enough by day */
+    --confirm-ink: light-dark(#08633c, #19c37d);
+    --warn-ink: light-dark(#7a4c00, #e5a120);
     /* how everything moves (fx/move.ts has the same): an answer, a movement, a longer one; fast, then it settles */
     --quick: 120ms;
     --move: 200ms;
@@ -69,10 +72,10 @@
     );
 
     /* rarity tier colours (optional, must-do, important, main thing) */
-    --tier-routine: #8a96a3;
-    --tier-steady: #3b8eea;
-    --tier-keystone: #9f6eff;
-    --tier-anchor: #e5a120;
+    --tier-routine: light-dark(#6d7985, #8a96a3);
+    --tier-steady: light-dark(#2276d2, #3b8eea);
+    --tier-keystone: light-dark(#8247f0, #9f6eff);
+    --tier-anchor: light-dark(#b87700, #e5a120);
 
     /* real-hour sky wash, horizon ray, sun orb, and after-dark leaf tint */
     --sky-day: transparent;
@@ -91,6 +94,9 @@
     --sprite-orange: #ffae00;
     --sprite-pale: light-dark(color-mix(in srgb, #e0b000 45%, var(--mut)), #efe6c0);
     --sprite-shine: light-dark(color-mix(in srgb, var(--acc) 30%, var(--mut)), #f4f4f4);
+
+    /* what dims the page behind a sheet: less is enough on a bright page */
+    --scrim: light-dark(rgb(24 20 16 / 0.4), rgb(0 0 0 / 0.55));
 
     /* elevation shadows & pure highlight white */
     --shadow-sm: rgba(0, 0, 0, 0.25);

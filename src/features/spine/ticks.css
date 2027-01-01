@@ -31,8 +31,7 @@
     width: 14px;
     height: 2px;
     translate: -50% -1px;
-    background: var(--ink);
-    opacity: 0.72;
+    background: color-mix(in srgb, var(--ink) 72%, var(--bg));
   }
   #hours .tk-major b,
   .dayEdge .hrs .tk-major b {

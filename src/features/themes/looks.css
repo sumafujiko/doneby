@@ -26,13 +26,18 @@
     --sf: light-dark(#fff, #0e0e0e);
     --sf2: light-dark(#e6e6e6, #1a1a1a);
     --ink: light-dark(#0a0a0a, #f4f4f4);
-    --mut: light-dark(#696969, #8f8f8f);
+    --mut: light-dark(#656565, #949494);
     --line: light-dark(#d6d6d6, #262626);
   }
 
   .lookHead {
     color-scheme: dark;
     --ink: #f4f4f4;
+    /* said again here: the build works a light-dark() out on <html>, not on this dark band */
+    --sf: color-mix(in srgb, var(--hd) 45%, #000);
+    --sf2: color-mix(in srgb, var(--hd) 70%, #000);
+    --confirm-ink: var(--confirm);
+    --warn-ink: #e5a120;
     --mut: color-mix(in srgb, var(--ink) 74%, var(--hd));
     --line: color-mix(in srgb, var(--ink) 30%, var(--hd));
     --acc-ink: var(--acc-head, var(--acc));

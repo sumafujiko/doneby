@@ -24,7 +24,6 @@ import {
 import type { RestState } from '../../core/play'
 import { S } from '../../core/state'
 import { save, writeRest, writeTimer } from '../../core/store'
-import { rarityDef } from '../../core/themes'
 import { hm, hmin } from '../../core/time'
 import type { Item } from '../../core/types'
 import { $, esc } from '../../core/util'
@@ -243,9 +242,9 @@ export function openBehind() {
       esc(s.id) +
       '" aria-pressed="' +
       s.on +
-      '" style="--tier:' +
-      rarityDef(leafRarity(it)).color +
-      '"><i class="bhBox" aria-hidden="true"></i><span><b>' +
+      '" style="--tier:var(--tier-' +
+      leafRarity(it) +
+      ')"><i class="bhBox" aria-hidden="true"></i><span><b>' +
       (it.ic ? esc(it.ic) + ' ' : '') +
       esc(title(it)) +
       '</b><small>' +

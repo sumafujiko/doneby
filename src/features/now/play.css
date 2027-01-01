@@ -434,7 +434,7 @@
     padding: 16px;
     border: 0;
     background: var(--acc);
-    color: var(--on-acc, #fff);
+    color: var(--on);
   }
   #bdAwake b {
     font:
@@ -507,7 +507,7 @@
     height: 18px;
     border: 1px solid var(--confirm);
     background: color-mix(in srgb, var(--confirm) 18%, var(--bg));
-    color: var(--confirm);
+    color: var(--confirm-ink);
     flex: none;
   }
   .nowc.playDone .pdChk svg {
@@ -529,7 +529,7 @@
     padding: 4px 8px;
     border: 1px solid var(--confirm);
     background: color-mix(in srgb, var(--confirm) 14%, var(--bg));
-    color: var(--confirm);
+    color: var(--confirm-ink);
     font:
       700 12px/1.1 'Space Mono',
       monospace;
@@ -610,7 +610,7 @@
     width: 44px;
     height: 44px;
     border: 2px solid var(--confirm);
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   .firstDone .pdChk svg {
     width: 20px;

@@ -374,7 +374,7 @@
     opacity: 0.85;
   }
   #list .row.done > .it > .lnk {
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   #list .row.done > .it .nm,
   #list .row.done > .it .tm {
@@ -542,7 +542,7 @@
   .secEnd.done .seMk,
   .secEnd.done .seTm b,
   .secEnd.done .seCnt {
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   :where(.solo) {
     .secEnd {

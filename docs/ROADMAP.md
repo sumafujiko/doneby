@@ -7,11 +7,6 @@ Written down only. Nothing here is built, and none of it should be started witho
 Japanese and German for everything new, in one round. `docs/TRANSLATE-LATER.md` has the list; `npm run translate:list`
 brings it up to date.
 
-## Light mode
-
-New screens are designed and checked in dark only for now. Light mode still works and stays; one round goes through every
-screen and fixes what looks wrong.
-
 ## Themes bought with trophies
 
 Today a theme opens at an XP level (`core/looks.ts`, `unlockLevel`). Instead, a theme costs trophies: bronze for the

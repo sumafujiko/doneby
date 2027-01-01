@@ -84,7 +84,7 @@
     color: var(--stem-active);
   }
   #list .row.done > .it > .lnk {
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   /* dropped into place: the branch grows/bolts cleanly back into the node */
   #list .row.connect > .it > .lnk {

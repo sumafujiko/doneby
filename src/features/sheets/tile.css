@@ -212,15 +212,15 @@
     border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   }
   .tlSwatch[data-tier='routine'] {
-    --tier: #8a96a3;
+    --tier: var(--tier-routine);
   }
   .tlSwatch[data-tier='steady'] {
-    --tier: #3b8eea;
+    --tier: var(--tier-steady);
   }
   .tlSwatch[data-tier='keystone'] {
-    --tier: #9f6eff;
+    --tier: var(--tier-keystone);
   }
   .tlSwatch[data-tier='anchor'] {
-    --tier: #e5a120;
+    --tier: var(--tier-anchor);
   }
 }

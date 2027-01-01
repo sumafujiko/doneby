@@ -246,7 +246,7 @@
     background-image: none;
     border-color: color-mix(in srgb, var(--confirm) 68%, var(--line));
     box-shadow: none;
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   #list .row > .subs .set.ok > .scrn,
   #list .row.done > .subs .set > .scrn {
@@ -257,7 +257,7 @@
   #list .row > .subs .set.ok span,
   #list .row.done > .subs .set b,
   #list .row.done > .subs .set span {
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   #list .row > .subs .set.now {
     border-color: var(--energy);
@@ -303,7 +303,7 @@
   }
   #list .row .ctag.ok {
     border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   #list .row > .subs.chks {
     display: grid;
@@ -356,7 +356,7 @@
     place-items: center;
     border: 1px solid var(--line);
     background: var(--bg);
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   #list .row > .subs.chks > .chk .cbox svg {
     width: 9px;
@@ -371,7 +371,7 @@
     background-color: color-mix(in srgb, var(--confirm) 7%, var(--leaf-bg));
     background-image: none;
     border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   #list .row > .subs.chks > .chk.ok .cbox {
     border-color: var(--confirm);

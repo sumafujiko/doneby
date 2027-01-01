@@ -11,6 +11,9 @@ import { syncSettingsUnreadDot } from './whatsNew'
 import { isBlack, paintBackdrop } from '../themes/backdrop'
 import { syncSides } from '../spine/dom'
 
+// the phone went from day to night, or back, while the app is open
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme())
+
 export let RETRO = false
 export function applyTheme() {
   if (!S.set.motion || S.set.motion === 'full' || S.set.motion === 'retro') S.set.motion = 'smooth'
@@ -43,6 +46,15 @@ export function applyTheme() {
     delete root.dataset.theme
     r.colorScheme = ''
   }
+  // the first frame of the next start, before anything has loaded (index.html)
+  const first = JSON.stringify([
+    look.bg[0],
+    isBlack() ? '#000000' : look.bg[1],
+    scheme === 'system' ? '' : scheme,
+  ])
+  try {
+    if (localStorage.getItem('doneby.start') !== first) localStorage.setItem('doneby.start', first)
+  } catch {}
   // the phone's own status bar takes the colour of the top bar
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(m => {
     m.content = getComputedStyle(document.querySelector('.top')!).backgroundColor

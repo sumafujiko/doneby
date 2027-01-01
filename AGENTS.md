@@ -34,6 +34,9 @@ Found and decided in `reports/ux-audit.md` and `reports/ux-round.md`:
 - Every text a person reads goes through `tx('English')`. A row in `src/core/texts.ts` (names of activities: `src/core/names.ts`) translates it; without one the app
   shows the English (see "For now" below). Names people typed, files and the AI prompt stay as they are.
 - A tap or swipe that can't work here says why in one line (`showNote` in `spine/rowfx.ts`), never silence.
+- **Light and dark are equal.** Look at every new screen in both, side by side, on a phone and a PC. Colours come from `styles/tokens.css` or `themes/looks.css`, each with a day and a night value. Text needs a contrast of 4.5:1, large text and icons 3:1, in all six themes (`tests/looks.test.ts`). Green or amber writing uses `--confirm-ink` and `--warn-ink`, never `--confirm`.
+- **Fast is a rule.** Run `npm run perf` after changing a screen, its background or its animations: a tab shows its frame within 100ms on a slowed-down phone, and the page is quiet at rest. Never `body:has()` or `html:has()` (use the `m-…` classes from `fx/marks.ts`). Endless animations change only opacity, transform, translate, scale or rotate. Read the layout first, then write. No stylesheet names a view transition.
+- **One set of speeds** (`fx/move.ts`, `--quick`, `--move`, `--long`, `--settle`). Every movement can be interrupted, and none makes anybody wait.
 - Every touch answers within 100ms with one of the app's answers (`feel()` in `fx/feel.ts`, table in `docs/SPEC.md`). Never call `vibrate()` directly.
 - Praise is only said when it is true. A question to the person comes once, and never beside another one.
 - An interrupted drag (Esc, a call, the phone taking over) changes nothing.
@@ -45,7 +48,6 @@ Found and decided in `reports/ux-audit.md` and `reports/ux-round.md`:
 - **English only.** Don't write Japanese or German, and don't remove what exists. `npm run translate:list` (part of the
   build) puts every text without a translation into `docs/TRANSLATE-LATER.md`, for one later round. Patch notes need
   only English.
-- **Dark mode only.** Don't design or check light mode, but don't break or remove it.
 - **The repo is public.** The owner's weight, days, people and places live only on his device and in his own account:
   never in code, tests, examples, pictures, reports or commits. Use invented values.
 
@@ -66,7 +68,7 @@ The owner is GitHub user `sumafujiko`. He is not a professional developer (a beg
 - **Never delete data or make irreversible changes without explaining and asking first.**
 - **Say which parts he can do himself** with a script or by hand, and which parts need an agent.
 - **Keep reports short.** Say what changed, how it was checked, and one next step. No recaps.
-- **Test before saying something is done.** Use a headless browser with screenshots at a phone size (390px) and a PC size (1280px), in dark (light waits, see "For now"). Say plainly what you couldn't test, for example touch drag on a real phone.
+- **Test before saying something is done.** Use a headless browser with screenshots at a phone size (390px) and a PC size (1280px), in light and in dark. Say plainly what you couldn't test, for example touch drag on a real phone.
 
 ## Repo layout
 

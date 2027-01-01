@@ -901,16 +901,16 @@
     color: var(--ink);
   }
   .invSlItem[data-tier='routine'] {
-    --tier: #8a96a3;
+    --tier: var(--tier-routine);
   }
   .invSlItem[data-tier='steady'] {
-    --tier: #3b8eea;
+    --tier: var(--tier-steady);
   }
   .invSlItem[data-tier='keystone'] {
-    --tier: #9f6eff;
+    --tier: var(--tier-keystone);
   }
   .invSlItem[data-tier='anchor'] {
-    --tier: #e5a120;
+    --tier: var(--tier-anchor);
   }
   .invSlItem.dn {
     border-color: color-mix(in srgb, var(--confirm) 62%, var(--line));
@@ -995,7 +995,7 @@
     min-width: 0;
   }
   .invSlItem.dn .invTkM {
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   .invSlName {
     flex: 1;
@@ -1037,7 +1037,7 @@
   }
   .invKid.dn {
     border-color: color-mix(in srgb, var(--confirm) 55%, var(--line));
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
 
   /* Right column: read-only Activity view tree */
@@ -1091,16 +1091,16 @@
     align-items: center;
   }
   .invAtRow[data-tier='routine'] {
-    --tier: #8a96a3;
+    --tier: var(--tier-routine);
   }
   .invAtRow[data-tier='steady'] {
-    --tier: #3b8eea;
+    --tier: var(--tier-steady);
   }
   .invAtRow[data-tier='keystone'] {
-    --tier: #9f6eff;
+    --tier: var(--tier-keystone);
   }
   .invAtRow[data-tier='anchor'] {
-    --tier: #e5a120;
+    --tier: var(--tier-anchor);
   }
   .invAtNode {
     grid-column: 2;
@@ -1222,7 +1222,7 @@
     height: 22px;
     border: 1px solid var(--confirm);
     background: color-mix(in srgb, var(--confirm) 16%, var(--bg));
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   .invAtChk svg {
     width: 10px;

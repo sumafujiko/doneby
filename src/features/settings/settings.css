@@ -465,7 +465,7 @@
   }
   .wnGrpTag.wn-fixed {
     border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   .wnMore {
     margin-top: 2px;

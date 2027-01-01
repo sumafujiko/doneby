@@ -34,7 +34,7 @@
     place-items: center;
     width: 10px;
     height: 10px;
-    color: var(--stem);
+    color: var(--mut);
     flex: none;
   }
   .brk .bic svg {

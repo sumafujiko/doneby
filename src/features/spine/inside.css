@@ -34,7 +34,7 @@
     height: 16px;
     border: 1px solid var(--mut);
     background: var(--bg);
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   .kid .cbox svg {
     width: 10px;
@@ -60,7 +60,7 @@
     background: color-mix(in srgb, var(--acc) 10%, transparent);
   }
   .kid.ok .kidN {
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   .kid.ok .kidN > span:not([aria-hidden]) {
     text-decoration: line-through;

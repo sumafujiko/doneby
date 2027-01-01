@@ -20,7 +20,7 @@
     background: var(--acc);
   }
   .pips.r-anchor b {
-    background: #e5a120;
+    background: var(--tier-anchor);
   }
 
   /* task-type pill shared across spine, NOW, and module preview */
@@ -41,7 +41,7 @@
   }
   .tbadge.tb-tick {
     border-color: color-mix(in srgb, var(--confirm) 60%, var(--line));
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   .tbadge.tb-timer {
     border-color: color-mix(in srgb, var(--ink) 35%, var(--line));
@@ -52,8 +52,8 @@
     color: var(--acc-ink);
   }
   .tbadge.tb-counter {
-    border-color: color-mix(in srgb, #e5a120 70%, var(--line));
-    color: #c88600;
+    border-color: color-mix(in srgb, var(--tier-anchor) 70%, var(--line));
+    color: var(--warn-ink);
   }
 
   /* the list of modules */
@@ -235,7 +235,7 @@
     border-left: 4px solid var(--acc);
   }
   .mdPrevCard[data-type='counter'] {
-    border-left: 4px solid #e5a120;
+    border-left: 4px solid var(--tier-anchor);
   }
   .mdPrevTop {
     display: flex;
@@ -307,7 +307,7 @@
     border: 1px solid var(--line);
     background: repeating-linear-gradient(
       90deg,
-      color-mix(in srgb, #e5a120 35%, transparent) 0 18%,
+      color-mix(in srgb, var(--tier-anchor) 35%, transparent) 0 18%,
       transparent 18% 100%
     );
   }

@@ -9,6 +9,10 @@
     /* room for the scrollbar on every page, so the header never moves sideways */
     scrollbar-gutter: stable;
   }
+  /* behind a sheet the strip kept for the scrollbar is as dim as the rest */
+  html.m-sheet {
+    background: linear-gradient(var(--scrim), var(--scrim)) var(--bg);
+  }
   body {
     margin: 0;
     min-height: 100vh;

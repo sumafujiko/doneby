@@ -3,7 +3,7 @@
   :root {
     --ev-add: light-dark(#0b8a50, #19c37d);
     --ev-del: light-dark(#c4262d, #ff6b6b);
-    --ev-chg: light-dark(#9a6700, #e5a120);
+    --ev-chg: light-dark(#9a6700, var(--tier-anchor));
   }
   .ev-added {
     --ev: var(--ev-add);

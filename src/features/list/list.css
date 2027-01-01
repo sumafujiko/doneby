@@ -97,7 +97,7 @@
     border: 1px solid color-mix(in srgb, var(--confirm) 45%, transparent);
   }
   #plo .dn .lsK {
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   #plo .dn .lsK > svg {
     position: relative;
@@ -248,7 +248,7 @@
     width: 20px;
     height: 20px;
     border: 1px solid color-mix(in srgb, var(--confirm) 45%, transparent);
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   #plo .lsDoneChk > svg {
     width: 12px;
@@ -782,29 +782,29 @@
     gap: 8px;
   }
   #plo li[data-tier='routine'] {
-    --tier: #8a96a3;
+    --tier: var(--tier-routine);
   }
   #plo li[data-tier='steady'] {
-    --tier: #3b8eea;
+    --tier: var(--tier-steady);
   }
   #plo li[data-tier='keystone'] {
-    --tier: #9f6eff;
+    --tier: var(--tier-keystone);
   }
   #plo li[data-tier='anchor'] {
-    --tier: #e5a120;
+    --tier: var(--tier-anchor);
   }
   /* rarity chips: each in its tier colour */
   #pleRar button[data-v='routine'] {
-    --tier: #8a96a3;
+    --tier: var(--tier-routine);
   }
   #pleRar button[data-v='steady'] {
-    --tier: #3b8eea;
+    --tier: var(--tier-steady);
   }
   #pleRar button[data-v='keystone'] {
-    --tier: #9f6eff;
+    --tier: var(--tier-keystone);
   }
   #pleRar button[data-v='anchor'] {
-    --tier: #e5a120;
+    --tier: var(--tier-anchor);
   }
   #pleRar button[data-v]:not([data-v='']) {
     box-shadow: inset 3px 0 0 var(--tier);

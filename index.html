@@ -4,13 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>doneby</title>
-    <!-- the start is dark before anything has loaded: no white frame -->
+    <!-- the very first frame is already in the person's own light or dark, and in their theme (settings/theme.ts) -->
     <style>
       html.boot {
-        background: #000;
+        color-scheme: dark;
+        background: var(--start, #000);
       }
       html.boot.sun {
-        background: #efefef;
+        color-scheme: light;
+        background: var(--start, #efefef);
       }
       /* until the app runs there is nothing to show, so nothing is laid out either (app.ts takes this off) */
       html.boot:not(.runs) body {
@@ -19,9 +21,12 @@
     </style>
     <script>
       try {
-        var scheme = JSON.parse(localStorage.getItem('dp-settings') || '{}').scheme
-        if (scheme === 'light' || (scheme !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches))
-          document.documentElement.classList.add('sun')
+        var start = JSON.parse(localStorage.getItem('doneby.start') || '[]'),
+          scheme = start[2] || JSON.parse(localStorage.getItem('dp-settings') || '{}').scheme,
+          sun =
+            scheme === 'light' || (scheme !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches)
+        if (sun) document.documentElement.classList.add('sun')
+        if (start[0]) document.documentElement.style.setProperty('--start', start[sun ? 0 : 1])
       } catch (e) {}
       setTimeout(function () {
         document.documentElement.classList.add('runs')

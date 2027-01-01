@@ -191,7 +191,8 @@
     body:not(.play) .planSec > .planRow {
       position: sticky;
       top: calc(var(--toph) + 60px);
-      z-index: 5;
+      /* over the now mark (5) and everything else on the tree */
+      z-index: 9;
       background: var(--bg);
       /* as wide as the screen */
       box-shadow: 0 0 0 100vmax var(--bg);

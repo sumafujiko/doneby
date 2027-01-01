@@ -51,7 +51,7 @@
   #dayBar button.p {
     border-color: var(--acc);
     background: var(--acc);
-    color: var(--on-acc, #fff);
+    color: var(--on);
   }
   body.focusFit:is(.m-asks, #m.m) .dirNext {
     display: none;

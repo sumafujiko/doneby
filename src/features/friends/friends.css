@@ -44,7 +44,7 @@
     color: var(--mut);
   }
   .frLive.isFree {
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   .frLive.isBad {
     color: var(--acc-ink);

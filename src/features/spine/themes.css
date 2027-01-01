@@ -2,19 +2,19 @@
 @layer look {
   .row[data-tier='routine'],
   .tp-leaf[data-tier='routine'] {
-    --tier: #8a96a3;
+    --tier: var(--tier-routine);
   }
   .row[data-tier='steady'],
   .tp-leaf[data-tier='steady'] {
-    --tier: #3b8eea;
+    --tier: var(--tier-steady);
   }
   .row[data-tier='keystone'],
   .tp-leaf[data-tier='keystone'] {
-    --tier: #9f6eff;
+    --tier: var(--tier-keystone);
   }
   .row[data-tier='anchor'],
   .tp-leaf[data-tier='anchor'] {
-    --tier: #e5a120;
+    --tier: var(--tier-anchor);
   }
 
   /* active when global rarity is on (html.rarityOn) OR per-leaf rarity is on (.row.rar): crisp border + top trim, no gradient wash or outer glow */

@@ -25,9 +25,9 @@ export const rarityLegend = (now?: RarityId) =>
         (r.id === now ? ' on' : '') +
         '" role="listitem"' +
         (r.id === now ? ' aria-current="true"' : '') +
-        ' style="--tier:' +
-        r.color +
-        '"><span class="rlp" aria-hidden="true">' +
+        ' style="--tier:var(--tier-' +
+        r.id +
+        ')"><span class="rlp" aria-hidden="true">' +
         '<b></b>'.repeat(r.pips) +
         '</span><b>' +
         esc(tx(r.name)) +

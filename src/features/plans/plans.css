@@ -131,7 +131,7 @@
   }
   .gpickHint.ok {
     border-color: color-mix(in srgb, var(--confirm) 65%, var(--line));
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   .gpickHint.err {
     border-color: var(--acc);

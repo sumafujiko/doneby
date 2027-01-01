@@ -200,7 +200,7 @@
     color: var(--acc-ink);
   }
   .ld-chip.ok {
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   .ld-mode {
     margin-left: auto;
@@ -316,7 +316,7 @@
   }
   #landing .ld-stage.allDone .capE b,
   #landing .ld-stage.allDone .capE small {
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
 
   /* Live NOW root inside the demo: centered cleanly on the pixel trunk */
@@ -623,12 +623,12 @@
     opacity: 0.8;
   }
   #landing .ld-list .row.done > .it .tm b {
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   #landing .ld-list .row.done > .it > .tick {
     border-color: var(--confirm);
     background: color-mix(in srgb, var(--confirm) 18%, var(--bg));
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
 
   /* the dotted leaf */
@@ -663,7 +663,7 @@
     font:
       700 12px/1 'Space Mono',
       monospace;
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   .ld-allDone[hidden] {
     display: none;

@@ -7,7 +7,9 @@ export type RarityId = 'routine' | 'steady' | 'keystone' | 'anchor'
 export interface RarityDef {
   id: RarityId
   name: string
+  /** by night, and by day: --tier-… in styles/tokens.css */
   color: string
+  day: string
   pips: 1 | 2 | 3
 }
 
@@ -17,24 +19,28 @@ export const RARITIES: RarityDef[] = [
     id: 'routine',
     name: 'Free or optional',
     color: '#8a96a3',
+    day: '#6d7985',
     pips: 1,
   },
   {
     id: 'steady',
     name: 'Must-do',
     color: '#3b8eea',
+    day: '#2276d2',
     pips: 2,
   },
   {
     id: 'keystone',
     name: 'Important',
     color: '#9f6eff',
+    day: '#8247f0',
     pips: 3,
   },
   {
     id: 'anchor',
     name: 'Main thing today',
     color: '#e5a120',
+    day: '#b87700',
     pips: 3,
   },
 ]

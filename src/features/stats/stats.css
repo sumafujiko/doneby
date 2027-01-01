@@ -406,7 +406,7 @@
     font-weight: 700;
   }
   .insTbl td.fast {
-    color: var(--confirm);
+    color: var(--confirm-ink);
     font-weight: 700;
   }
   .insUnrel {
@@ -585,7 +585,7 @@
     color: var(--acc-ink);
   }
   .pvaDiff.fast {
-    color: var(--confirm);
+    color: var(--confirm-ink);
   }
   .stInsWrap {
     display: grid;
@@ -624,7 +624,7 @@
   .stBigCard:focus-visible {
     border-color: var(--ink);
   }
-  .stBigCard[data-open-detail='clock'] {
+  .stBigCard:is([data-open-detail='clock'], [data-open-detail='planned']) {
     grid-column: 1 / -1;
   }
   .stCardTop {
@@ -809,7 +809,6 @@
   }
   .hmPart span small {
     font-weight: 400;
-    opacity: 0.8;
   }
   .hmPart b {
     font:

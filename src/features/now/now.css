@@ -608,7 +608,7 @@
     place-items: center;
     border: 1px solid var(--line);
     background: var(--bg);
-    color: var(--confirm, var(--acc));
+    color: var(--confirm-ink);
   }
   .nchk .cbox svg {
     width: 10px;
@@ -622,7 +622,7 @@
   .nchk.ok {
     border-color: color-mix(in srgb, var(--confirm, var(--acc)) 65%, var(--line));
     background: color-mix(in srgb, var(--confirm, var(--acc)) 12%, var(--sf2));
-    color: var(--confirm, var(--acc));
+    color: var(--confirm-ink);
   }
   .nchk.ok .cbox {
     border-color: var(--confirm, var(--acc));
@@ -666,7 +666,7 @@
       700 12px/1 'Space Mono',
       monospace;
     font-style: normal;
-    color: #c88600;
+    color: var(--warn-ink);
   }
   .ncntBtns {
     display: flex;

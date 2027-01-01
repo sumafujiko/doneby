@@ -45,7 +45,7 @@
     animation: acctSyncBlink 1s steps(2, end) infinite;
   }
   #menuBtn[data-sync='offline']::after {
-    background: var(--now-hot, #e5a120);
+    background: var(--now-hot, var(--tier-anchor));
   }
   #menuBtn[data-sync='error']::after {
     background: var(--acc);
