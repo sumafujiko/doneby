@@ -65,6 +65,13 @@
     flex: none;
     font-size: clamp(23px, min(7.5vw, 3.6dvh), 40px);
   }
+  /* a very long name never pushes the next task off the screen; a tap on it shows all of it */
+  body.focusFit .nowc.focusStage > .mt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
   body.focusFit .focusClkWrap {
     gap: clamp(3px, 0.8dvh, 8px);
     margin: 0;
@@ -214,6 +221,23 @@
     }
     body.focusFit .playEmpty .nothing {
       padding-block: 8px;
+    }
+    /* a small phone: both ways to make a plan are on the first screen (the logo is in the header too) */
+    body.focusFit .beginDay .bdWord,
+    body.focusFit .beginDay .way small {
+      display: none;
+    }
+    body.focusFit .nowc.playEmpty.beginDay {
+      gap: 8px;
+      padding-block: 0;
+    }
+    body.focusFit .beginDay .way {
+      min-height: 58px;
+      padding-block: 8px;
+    }
+    body.focusFit .beginDay #bdAwake {
+      min-height: 84px;
+      padding: 10px;
     }
     body.focusFit .nowc.focusStage {
       gap: 6px;

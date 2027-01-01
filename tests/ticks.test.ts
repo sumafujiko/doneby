@@ -28,6 +28,18 @@ test('isMajorHour identifies every 3-hour clock mark (00, 03, 06, 09, 12, 15, 18
   assert.equal(isMajorHour(DAY0 + 9 * H + 30 * M, DAY0), false)
 })
 
+test('an hour mark under a sign on the spine (now, where the plan ends) keeps its line and loses its label', () => {
+  const segs: TickSeg[] = [{ t0: DAY0, t1: DAY1, y0: 0, y1: 1440 }] // 1px a minute
+  const at = (signs: number[], h: number) =>
+    buildClockTicks({ segs, from: DAY0, to: DAY1, dayStartMs: DAY0, dayEndMs: DAY1, signs }).find(
+      t => t.t === DAY0 + h * H,
+    )
+  assert.equal(at([DAY0 + 15 * H - 10 * M], 15)?.label, '')
+  assert.equal(at([DAY0 + 15 * H - 28 * M], 15)?.label, '15:00')
+  assert.equal(at([DAY0 + 20 * H + 50 * M], 21)?.label, '')
+  assert.equal(at([], 21)?.label, '21:00')
+})
+
 test('sparse 24h day emits exactly 9 major labeled 3h ticks and 16 subtle unlabeled minor ticks', () => {
   // 24h fitted into 720px (30px/hour, 0.5px/min)
   const segs: TickSeg[] = [{ t0: DAY0, t1: DAY1, y0: 0, y1: 720 }]

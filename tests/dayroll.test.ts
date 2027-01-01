@@ -21,6 +21,18 @@ test('a finished, untouched or never started day does not', () => {
   assert.equal(carryOver(null, now), false)
 })
 
+test('a clock left running keeps its day open until somebody said how it ended', () => {
+  const y = { startedAt: now - 20 * H, items: [{ status: 'done', doneAt: now - 14 * H }, { status: 'todo' }] }
+  assert.equal(carryOver(y, now), false)
+  assert.equal(carryOver(y, now, true), true)
+  assert.equal(carryOver({ ...y, items: [{ status: 'done', doneAt: now - 14 * H }] }, now, true), false)
+  const morning = at(8, { oldDay: y, running: now - 3 * H }) // started at 23:00, opened at 8:00
+  assert.equal(dayNow(morning), 'old')
+  assert.equal(maybeSlept(morning), true)
+  assert.equal(maybeSlept(at(8, { oldDay: y, running: now + 4 * H })), false) // started two hours ago
+  assert.equal(dayNow({ ...morning, newDay: { wokeAt: now } }), 'new')
+})
+
 const at = (hour: number, o: Partial<RollInfo> = {}): RollInfo => ({
   today: 'new',
   yesterday: 'old',

@@ -257,6 +257,14 @@
     padding: 0;
     translate: -50% -50%;
   }
+  :where(.duo) {
+    .nowRoot.inBand.toR {
+      translate: 20px -50%;
+    }
+    .nowRoot.inBand.toL {
+      translate: calc(-100% - 20px) -50%;
+    }
+  }
   /* phone: the spine is at the left edge, so the pill starts there instead of being centred on it */
   :where(.solo) {
     .nowRoot.inBand {
@@ -673,13 +681,9 @@
   .snipToast button {
     flex: none;
   }
-  /* two buttons on a phone: the words above them */
+  /* two buttons: closer together, so it stays one row and as high as every other message */
   .snipToast:has(.more) {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .snipToast:has(.more) button {
-    min-height: 40px;
+    gap: 6px;
   }
   .snipToast.overAsk {
     flex-direction: column;

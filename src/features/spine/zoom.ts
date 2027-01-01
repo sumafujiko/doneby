@@ -10,6 +10,7 @@ import { D, freeShown, hasPlan, isViewingToday } from '../../core/plan'
 import { S } from '../../core/state'
 import { saveSet } from '../../core/store'
 import { $ } from '../../core/util'
+import { opensAtNow } from '../../core/timeline'
 import { LEVELS, level, scaleState, tIn, type Level } from './scaleState'
 import { getNowWall, headH, invalidateHeadCache, isNearNowWall, jumpTo } from './wall'
 
@@ -48,12 +49,13 @@ export function paintZoomSw(): void {
 export function setZoomLevel(l: Level, onApply: () => void): void {
   const prev = level()
   if (l === prev && l === S.set.zoom) return
-  const wasAtNow = isNearNowWall()
-  // what is in the upper part of the screen stays there: 24h would else open in the middle of the night
-  if (!wasAtNow && !scaleState.anchor && !scaleState.viewOnly && S.editTab !== 'list') {
+  let toNow = isNearNowWall()
+  // today opens at now, never on hours of empty past; what is still to come stays in the upper part of the screen
+  if (!toNow && !scaleState.anchor && !scaleState.viewOnly && S.editTab !== 'list') {
     const cy = headH() + (innerHeight - headH()) / 3,
       at = tIn(scaleState.page, cy + scrollY)
-    if (at !== null) scaleState.anchor = { t: at, cy }
+    toNow = opensAtNow(isViewingToday(), at, Date.now())
+    if (!toNow && at !== null) scaleState.anchor = { t: at, cy }
   }
   S.set.zoom = l
   saveSet()
@@ -61,7 +63,7 @@ export function setZoomLevel(l: Level, onApply: () => void): void {
   invalidateHeadCache()
   onApply()
   const w = getNowWall()
-  if (!scaleState.anchor && wasAtNow && w !== null) jumpTo(w)
+  if (!scaleState.anchor && toNow && w !== null) jumpTo(w)
 }
 
 let apply: () => void = () => {}
@@ -73,8 +75,12 @@ export function bindZoomSw(): void {
         return showNote(tx('Add a task first: this view shows tasks by their size'))
       if (b.dataset.z === 'list') setEditTab('list')
       else {
+        const other = S.editTab === 'list' && level() !== b.dataset.z
         setZoomLevel(b.dataset.z as Level, apply)
         setEditTab('tree')
+        // from the list into another view: there is no place to go back to
+        const w = getNowWall()
+        if (other && isViewingToday() && w !== null) jumpTo(w)
       }
       paintZoomSw()
     }

@@ -3,6 +3,8 @@
 
 const HOUR_MS = 3_600_000
 const MIN_MS = 60_000
+/** half a sign on the spine and half a label */
+const SIGN_PX = 18
 
 export interface TickSeg {
   t0: number
@@ -44,6 +46,8 @@ export interface BuildTicksOptions {
   dayEndMs?: number
   /** Off-interval timestamps where tasks, breaks, or active markers sit. */
   anchors?: TickAnchor[]
+  /** Times with a sign of their own on the spine (now, where the plan ends): an hour mark under one has no label. */
+  signs?: number[]
   /** Minimum pixel spacing between labeled ticks (default: 20). */
   minLabelGapPx?: number
   /** Minimum pixel spacing between a minor tick and any major/dynamic tick (default: 4). */
@@ -184,6 +188,7 @@ export function buildClockTicks(opts: BuildTicksOptions): ClockTick[] {
     dayStartMs,
     dayEndMs = dayStartMs + 24 * HOUR_MS,
     anchors = [],
+    signs = [],
     minLabelGapPx = 20,
     minMinorGapPx = 4,
     includeMinor = true,
@@ -206,6 +211,8 @@ export function buildClockTicks(opts: BuildTicksOptions): ClockTick[] {
   const majors: ClockTick[] = []
   const minors: ClockTick[] = []
 
+  const signYs = signs.map(t => yInTickSegs(segs, t)).filter(y => y !== null)
+
   // Pass 1: Major 3-hour ticks
   let lastMajorY = -Infinity
   for (const t of hours) {
@@ -217,7 +224,7 @@ export function buildClockTicks(opts: BuildTicksOptions): ClockTick[] {
       t,
       y,
       kind: 'major',
-      label: formatTickLabel(t, dayStartMs, dayEndMs),
+      label: signYs.some(s => Math.abs(s - y) < SIGN_PX) ? '' : formatTickLabel(t, dayStartMs, dayEndMs),
     })
     lastMajorY = y
   }

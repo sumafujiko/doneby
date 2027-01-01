@@ -377,7 +377,14 @@
       monospace;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   }
+  .snipToast button::after {
+    /* as easy to hit as any other button */
+    content: '';
+    position: absolute;
+    inset: -9px -3px;
+  }
   .snipToast button {
+    position: relative;
     min-height: 28px;
     padding: 0 10px;
     border: 1px solid var(--acc);

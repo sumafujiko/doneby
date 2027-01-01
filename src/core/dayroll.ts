@@ -27,10 +27,11 @@ const SLEPT_MS = 4 * 36e5
 
 const lastTouch = (d: RollDay) => Math.max(d.startedAt || 0, ...(d.items || []).map(i => i.doneAt || 0))
 
-export function carryOver(yesterday: RollDay | null, now: number): boolean {
+/** `running`: a clock started on that day still runs. Then the day stays open, so that Play can ask about it. */
+export function carryOver(yesterday: RollDay | null, now: number, running = false): boolean {
   if (!yesterday?.startedAt || !yesterday.items) return false
   if (!yesterday.items.some(i => i.status === 'todo' && !isFreeTime(i))) return false
-  return now - lastTouch(yesterday) < CARRY_MS
+  return running || now - lastTouch(yesterday) < CARRY_MS
 }
 
 /** When the night is over, minutes after midnight: two hours before the usual wake-up, between 4:00 and 10:00. */
@@ -54,6 +55,8 @@ export interface RollInfo {
   /** the usual wake-up time, HH:MM */
   wake?: string
   choice?: DayChoice | null
+  /** the clock of a task of the day before still runs, since then (ms) */
+  running?: number
 }
 const begun = (d: RollDay | null) => !!d && !!(d.startedAt || d.wokeAt)
 
@@ -62,7 +65,7 @@ export function dayNow(o: RollInfo): string {
   if (o.choice?.date === o.today || begun(o.newDay)) return o.today
   if (o.clock < nightEnds(o.wake) && o.used) return o.yesterday
   if (o.choice?.date === o.yesterday && o.now - o.choice.at < CARRY_MS) return o.yesterday
-  return carryOver(o.oldDay, o.now) ? o.yesterday : o.today
+  return carryOver(o.oldDay, o.now, !!o.running) ? o.yesterday : o.today
 }
 
 /** In the morning on the day before, after a long time without a touch: was that a night's sleep? Then it asks. */
@@ -71,4 +74,4 @@ export const maybeSlept = (o: RollInfo): boolean =>
   o.clock >= nightEnds(o.wake) &&
   o.choice?.date !== o.yesterday &&
   !!o.oldDay &&
-  o.now - lastTouch(o.oldDay) >= SLEPT_MS
+  o.now - Math.max(lastTouch(o.oldDay), o.running || 0) >= SLEPT_MS

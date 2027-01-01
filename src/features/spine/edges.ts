@@ -17,6 +17,7 @@ export interface TickRenderOpts {
   dayStartMs: number
   dayEndMs: number
   anchors: TickAnchor[]
+  signs?: number[]
   excludeStart?: boolean
   excludeEnd?: boolean
   hasBefore?: boolean
@@ -32,6 +33,7 @@ export function renderTicks(segs: Seg[], from: number, to: number, opts: TickRen
     dayStartMs: opts.dayStartMs,
     dayEndMs: opts.dayEndMs,
     anchors: opts.anchors,
+    signs: opts.signs,
     excludeStart: opts.excludeStart,
     excludeEnd: opts.excludeEnd,
     hasBefore: opts.hasBefore,
@@ -41,7 +43,8 @@ export function renderTicks(segs: Seg[], from: number, to: number, opts: TickRen
   for (const tk of list) {
     const y = Math.round(tk.y)
     if (tk.kind === 'major') {
-      h += '<i class="tk tk-major" style="top:' + y + 'px"><b>' + tk.label + '</b></i>'
+      h +=
+        '<i class="tk tk-major" style="top:' + y + 'px">' + (tk.label && '<b>' + tk.label + '</b>') + '</i>'
     } else if (tk.kind === 'minor') {
       h += '<i class="tk tk-minor" style="top:' + y + 'px"></i>'
     } else {

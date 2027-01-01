@@ -6,6 +6,8 @@
   }
   html {
     overflow-x: clip;
+    /* room for the scrollbar on every page, so the header never moves sideways */
+    scrollbar-gutter: stable;
   }
   body {
     margin: 0;

@@ -12,24 +12,24 @@ from Log, states.
 
 ### A: broken or misleading
 
-- [ ] A1. A timer left running overnight is dropped without a question when nothing was ticked in the 12 hours before the
+- [x] A1. A timer left running overnight is dropped without a question when nothing was ticked in the 12 hours before the
       morning. doneby just starts the new day. (*Did you finish it?* only came when a task was ticked late.)
-- [ ] A2. PC: the header jumps 7px sideways when you go to History and back (space for the scrollbar only there).
-- [ ] A3. Phone, Edit > 24h: the "now" label lies over the 15:00 mark and the corner of the running task.
-- [ ] A4. Phone, Edit > Day and 24h: switching the view from the top of the page opens on hours of empty past, now is out
+- [x] A2. PC: the header jumps 7px sideways when you go to History and back (space for the scrollbar only there).
+- [x] A3. Phone, Edit > 24h: the "now" label lies over the 15:00 mark and the corner of the running task.
+- [x] A4. Phone, Edit > Day and 24h: switching the view from the top of the page opens on hours of empty past, now is out
       of sight.
-- [ ] A5. "Your plan is in" covers the lower edge of *+ Add*.
+- [x] A5. "Your plan is in" covers the lower edge of *+ Add*.
 
 ### B: annoying
 
-- [ ] B1. A very long name in Focus pushes the line about the next task under *+ Add*, where it is cut off.
-- [ ] B2. 360x640, empty day: *Tell an AI about my day* is out of sight behind *+ Add* and *Log*.
-- [ ] B3. Edit > 24h: "plan ends 20:50" is printed over the 21:00 mark.
-- [ ] B4. Half a typed task is gone when the Add sheet is closed with Back.
+- [x] B1. A very long name in Focus pushes the line about the next task under *+ Add*, where it is cut off.
+- [x] B2. 360x640, empty day: *Tell an AI about my day* is out of sight behind *+ Add* and *Log*.
+- [x] B3. Edit > 24h: "plan ends 20:50" is printed over the 21:00 mark.
+- [ ] B4. Half a typed task is gone when the Add sheet is closed with Back. *Left: closing means closing.*
 
 ### C: polish
 
-- [ ] C1. Phone on its side: the first screen of Focus shows only the done-by time.
+- [ ] C1. Phone on its side: the first screen of Focus shows only the done-by time. *Left.*
 
 ### Looked at and fine
 

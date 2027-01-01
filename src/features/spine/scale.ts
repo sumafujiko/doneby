@@ -601,7 +601,12 @@ export function applyScale(): void {
     hasPlanSegs = timed.length > 0,
     hasAfterEdge = ar.toBed.t1 > ar.toBed.t0 && afterP > 0,
     hasNightEdge = ar.night.t1 > ar.night.t0 && afterP > 0,
-    baseTickOpts = { dayStartMs: dayStart, dayEndMs: dayEnd, anchors: tickAnchors },
+    baseTickOpts = {
+      dayStartMs: dayStart,
+      dayEndMs: dayEnd,
+      anchors: tickAnchors,
+      signs: fit ? [] : onToday ? [now, last] : [last],
+    },
     before = renderEdge('dayBefore', win.viewStart, split ? wk! : win.beforeEnd, true, beforeP, {
       ...baseTickOpts,
       excludeStart: false,
@@ -787,7 +792,18 @@ export function applyScale(): void {
       ...at(document.getElementById('dayNight'), night),
     ]
     const inList = (clean || day) && nr?.parentElement === list ? yAt(segs) : null
-    if (inList !== null) nr!.style.top = inList + 'px'
+    if (inList !== null) {
+      nr!.style.top = inList + 'px'
+      // on the side of the spine that is free then, so it covers neither the task going on nor an hour mark
+      const at0 = list.getBoundingClientRect().top + inList,
+        taken = (side: string) =>
+          rows.some(r => {
+            const box = r.classList.contains(side) && r.querySelector(':scope > .it')?.getBoundingClientRect()
+            return !!box && box.height > 0 && box.top < at0 + 14 && box.bottom > at0 - 14
+          })
+      nr!.classList.toggle('toR', taken('L') && !taken('R'))
+      nr!.classList.toggle('toL', taken('R') && !taken('L'))
+    }
     const leisSpans = rows
       .filter(r => r.classList.contains('leis') && place[r.dataset.id!])
       .map(r => place[r.dataset.id!])

@@ -54,7 +54,8 @@ export function rollInfo(): RollInfo {
   const now = new Date(),
     date = today(),
     y = shiftDate(date, -1),
-    day = (d: string) => readJSON<RollDay>(dayKey(d))
+    day = (d: string) => readJSON<RollDay>(dayKey(d)),
+    clock = readJSON<Timer>('dp-timer')
   return {
     today: date,
     yesterday: y,
@@ -65,6 +66,7 @@ export function rollInfo(): RollInfo {
     clock: now.getHours() * 60 + now.getMinutes(),
     wake: S.set.wakeTime,
     choice: readJSON<DayChoice>(DAY_CHOICE),
+    running: clock?.date === y && clock.run ? clock.run : undefined,
   }
 }
 /**

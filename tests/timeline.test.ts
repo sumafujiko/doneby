@@ -23,6 +23,7 @@ import {
   resolveScaleLevel,
   sideForItem,
   timelineAnchor,
+  opensAtNow,
 } from '../src/core/timeline.ts'
 
 test('sideForItem organizes done vs open cards cleanly for done-left, done-right, and alt', () => {
@@ -516,4 +517,12 @@ test('24h: only the part of a task on this day is drawn, and close starts get ro
   assert.equal(dayPpm([0, H / 4], 0.8, 20), 20 / 15)
   assert.equal(dayPpm([0, H / 60], 0.8, 20), 2)
   assert.equal(dayPpm([], 0.8, 20), 0.8)
+})
+
+test('another view of today opens at now, not on hours of empty past', () => {
+  const now = 1000
+  assert.equal(opensAtNow(true, 400, now), true)
+  assert.equal(opensAtNow(true, null, now), true)
+  assert.equal(opensAtNow(true, 1600, now), false) // looking at this evening: it stays there
+  assert.equal(opensAtNow(false, 400, now), false)
 })

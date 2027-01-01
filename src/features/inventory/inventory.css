@@ -16,10 +16,6 @@
   .inv.sub.invDayView {
     max-width: max(var(--wrap-w, 1080px), 1200px);
   }
-  /* the week, month and year are of different heights: the page never gets a scrollbar that shifts the controls */
-  html:has(body[data-scr='inventory']) {
-    scrollbar-gutter: stable;
-  }
   /* the days come first: what moves behind them is only faint here */
   body[data-scr='inventory'] #dots {
     opacity: 0.45;

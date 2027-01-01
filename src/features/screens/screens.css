@@ -236,7 +236,7 @@
   body[data-scr='edit'][data-sub='list'] :is(#now, .playTools, #capS, #preWake),
   body[data-scr='play'][data-sub='focus'] :is(.planSec, .playTools),
   body[data-scr='play'][data-sub='list'] :is(#now, .playTools, .planActs, #capS, #preWake),
-  body[data-scr='edit']:not(.previewing) .playTools,
+  body[data-scr='edit']:not(.previewing) :is(#now, .playTools),
   body.play .planSec > :is(.sh, .planRow) {
     display: none;
   }

@@ -2,6 +2,10 @@
 // Pure, zero-DOM and zero runtime imports so node --test can run it directly.
 import type { Day, Item, Side } from './types'
 
+/** Does another view of the plan open at now? Today's does, unless one was looking at something still to come. */
+export const opensAtNow = (today: boolean, looking: number | null, now: number) =>
+  today && (looking === null || looking < now)
+
 export type AutoSide = 'alt' | 'done-left' | 'done-right'
 
 export const AUTO_SIDES: { id: AutoSide; label: string }[] = [
