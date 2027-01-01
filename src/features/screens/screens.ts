@@ -206,6 +206,7 @@ function fill() {
 }
 const afterPaint = (fn: () => void) => requestAnimationFrame(() => setTimeout(fn))
 
+let editSeen = false
 function swap(to: Screen) {
   calmDots(500)
   leave()
@@ -216,10 +217,13 @@ function swap(to: Screen) {
     if (S.drafting) exitDraft()
     if (!isViewingToday()) goToToday()
   }
-  const soon = to === 'inventory' || to === 'stats' || (to === 'edit' && planView() === 'tree')
+  // rows are quick, but not the very first time
+  const soon = to === 'inventory' || to === 'stats' || (to === 'edit' && (planView() === 'tree' || !editSeen))
+  if (to === 'edit') editSeen = true
   if (soon) drawFrame()
   else render()
-  comeBack()
+  // without its rows there is nothing to come back to yet (fill)
+  if (!soon || to !== 'edit') comeBack()
   if (soon) afterPaint(() => S.screen === to && fill())
   syncBack()
 }

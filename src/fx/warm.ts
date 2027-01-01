@@ -8,6 +8,7 @@ const SIZES: [string, number, number][] = [
   ['Space Grotesk', 700, 17],
   ['Space Grotesk', 700, 15],
   ['Space Grotesk', 500, 14],
+  ['Space Grotesk', 400, 14],
   ['Space Mono', 400, 12],
   ['Space Mono', 700, 12],
   ['Space Mono', 400, 13],

@@ -22,35 +22,74 @@ const put = (el: HTMLElement, k: string, v: string) => {
   if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v)
 }
 
-function layGroup(el: HTMLElement) {
+const keyOf = (kids: HTMLElement[]) => kids.length + '|' + kids.map(k => k.textContent).join('|')
+const tilesOf = (kids: HTMLElement[]) => kids.filter(k => !k.matches('.fgAll'))
+
+/** What the widest of a group needs, by its words: on one line, and broken where they can be. */
+interface Fit {
+  key: string
+  fit: [number, number]
+}
+const fits = new WeakMap<Element, Fit>()
+/** The same group drawn again (a screen that is opened a second time) needs no measuring. */
+const known = new Map<string, Fit>()
+const sameAs = (el: Element, key: string) =>
+  [el.id, el.className.replace(/ ?fgTwo/, ''), el.parentElement?.className, innerWidth, key].join('\n')
+/**
+ * Measures many groups together: all of them are made narrow, then all are read. One after the other the browser would
+ * lay out the whole page again for each of them.
+ */
+function measure(groups: HTMLElement[]) {
+  const all = groups.flatMap(el => {
+    const kids = shown(el)
+    if (!kids.length || !el.clientWidth) return []
+    const key = keyOf(kids)
+    if (was.get(el)?.key === key && was.get(el)!.fit) return []
+    const had = known.get(sameAs(el, key))
+    if (had) {
+      fits.set(el, had)
+      return []
+    }
+    return [{ el, key, tiles: tilesOf(kids), least: px(getComputedStyle(el).getPropertyValue('--fw')) }]
+  })
+  const need = (cls: string, of: typeof all) => {
+    of.forEach(g => g.el.classList.add(cls))
+    const n = of.map(g => Math.max(0, ...g.tiles.map(k => k.offsetWidth)))
+    of.forEach(g => g.el.classList.remove(cls))
+    return n
+  }
+  if (!all.length) return
+  const word = need('fgWord', all),
+    free = all.filter(g => !g.least),
+    line = need('fgLine', free)
+  all.forEach((g, i) => {
+    const n = free.indexOf(g),
+      w = Math.max(g.least, word[i])
+    const f: Fit = { key: g.key, fit: n < 0 ? [w, w] : [line[n], Math.max(word[i], line[n] * 0.56)] }
+    fits.set(g.el, f)
+    if (known.size > 300) known.clear()
+    known.set(sameAs(g.el, g.key), f)
+  })
+}
+
+/** Works out the columns of a group, and hands back what has to be written for them. */
+function layGroup(el: HTMLElement): (() => void) | undefined {
   const kids = shown(el),
     w = el.clientWidth
   if (!kids.length || !w) return
   const had = was.get(el),
-    key = kids.length + '|' + kids.map(k => k.textContent).join('|') + (document.fonts?.status ?? '')
+    key = keyOf(kids)
   if (had && had.w === w && had.key === key && kids.every(k => k.style.gridColumn || k.matches('.fgAll')))
     return
+  let fit = had?.key === key ? had.fit : undefined
+  if (!fit) {
+    if (fits.get(el)?.key !== key) measure([el])
+    fit = fits.get(el)?.fit
+    if (!fit) return
+  }
   const css = getComputedStyle(el),
     gap = px(css.columnGap),
-    room = w - px(css.paddingLeft) - px(css.paddingRight),
-    least = px(css.getPropertyValue('--fw')),
-    tiles = kids.filter(k => !k.matches('.fgAll'))
-  let fit = had?.key === key ? had.fit! : undefined
-  if (!fit) {
-    /** What the widest of them needs, its words on one line or broken where they can be. */
-    const need = (cls: string) => {
-      el.classList.add(cls)
-      const n = Math.max(0, ...tiles.map(k => k.offsetWidth))
-      el.classList.remove(cls)
-      return n
-    }
-    const word = need('fgWord')
-    if (least) fit = [Math.max(least, word), Math.max(least, word)]
-    else {
-      const line = need('fgLine')
-      fit = [line, Math.max(word, line * 0.56)]
-    }
-  }
+    room = w - px(css.paddingLeft) - px(css.paddingRight)
   was.set(el, { w, key, fit })
   const many = (x: number) => Math.max(1, Math.floor((room + gap) / (Math.ceil(x) + gap))),
     parts: HTMLElement[][] = [[]]
@@ -64,11 +103,14 @@ function layGroup(el: HTMLElement) {
       many(fit[0]),
       many(fit[1]),
     )
-  put(el, '--fc', String(cols))
-  el.classList.toggle('fgTwo', cols > many(fit[0]))
-  for (const p of groups) {
-    const s = spans(p.length, cols)
-    p.forEach((k, i) => (k.style.gridColumn = 'span ' + s[i]))
+  const two = cols > many(fit[0])
+  return () => {
+    put(el, '--fc', String(cols))
+    el.classList.toggle('fgTwo', two)
+    for (const p of groups) {
+      const s = spans(p.length, cols)
+      p.forEach((k, i) => (k.style.gridColumn = 'span ' + s[i]))
+    }
   }
 }
 
@@ -164,10 +206,6 @@ function layCols(el: HTMLElement) {
 const opened = (el: HTMLElement) => !!el.querySelector('details[open]')
 
 const SEL = '.fg, .cols'
-const lay = (el: HTMLElement) => {
-  if (el.matches('.fg')) layGroup(el)
-  else layCols(el)
-}
 let size: ResizeObserver | null = null
 const seen = new WeakSet<Element>()
 /** The sections of columns change their height by themselves (something in them opens). */
@@ -199,8 +237,13 @@ function layAll(list: Iterable<Element>) {
     if (el.matches('.cols')) el.querySelectorAll<HTMLElement>(SEL).forEach(g => all.add(g))
   }
   const order = [...all].sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1))
-  order.forEach(lay)
-  for (const el of order.reverse()) if (el.matches('.cols') && el.querySelector(SEL)) lay(el)
+  const groups = order.filter(el => el.matches('.fg')),
+    cols = order.filter(el => !el.matches('.fg'))
+  cols.forEach(layCols)
+  measure(groups)
+  // first all that is read, then all that is written; a group inside another one is asked again by its new width
+  for (const write of groups.map(layGroup)) write?.()
+  for (const el of cols.reverse()) if (el.querySelector(SEL)) layCols(el)
 }
 /** Right now, for who wants to measure what stands around it (a sheet that grows in). */
 export const fillNow = (root: ParentNode & Node) => layAll(groupsIn(root))
@@ -234,6 +277,19 @@ export function watchFill() {
     attributeFilter: ['hidden'],
   })
   groupsIn(document.body).forEach(watch)
-  // other letters, other widths
-  document.fonts?.addEventListener?.('loadingdone', () => groupsIn(document.body).forEach(watch))
+  // other letters, other widths: only for the groups that are written in them
+  document.fonts?.addEventListener?.('loadingdone', e => {
+    const faces = e.fontfaces.map(f => f.family.replace(/["']/g, '') + f.weight),
+      uses = (el: Element) => {
+        const c = getComputedStyle(el)
+        return faces.includes(c.fontFamily.split(',')[0].replace(/["']/g, '') + c.fontWeight)
+      }
+    known.clear()
+    for (const g of groupsIn(document.body)) {
+      if (g.matches('.fg') && ![...g.querySelectorAll('*')].some(uses)) continue
+      was.delete(g)
+      fits.delete(g)
+      watch(g)
+    }
+  })
 }

@@ -80,7 +80,7 @@ function drawTreeNow() {
 /** The next screen at once, without what takes longer: its frame, and what was on it last time. render() fills it. */
 export function drawFrame() {
   S.frame = true
-  document.body.classList.toggle('coming', treeShown())
+  document.body.classList.toggle('coming', S.screen === 'edit')
   inOneDrawing(() => {
     renderMode()
     syncMarks()
