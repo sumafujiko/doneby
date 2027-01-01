@@ -157,6 +157,9 @@
     overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
+  .adFoot #cLen[hidden] {
+    display: none;
+  }
   .adFoot #cLen button {
     flex: 1 0 auto;
     min-height: 44px;

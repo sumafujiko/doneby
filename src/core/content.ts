@@ -194,7 +194,7 @@ export const EXTRAS: CardTpl[] = [
     rar: 'steady',
     m: 45,
     w: 'minor',
-    ic: '🛒',
+    ic: '🍳',
     d: 'Check the fridge first.',
   },
   { id: 'dinner', t: 'Dinner', kind: 'open', rar: 'steady', m: 30, w: 'minor', ic: '🍝', d: '' },
