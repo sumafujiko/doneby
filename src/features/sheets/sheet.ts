@@ -444,11 +444,11 @@ function durHTML(it: Item, stH: string, rsH: string) {
     '<div' +
     (isR ? '' : ' hidden') +
     '><div class="lab">' +
-    tx('sets') +
+    tx('rounds') +
     (it.status === 'done'
       ? ' · ' + tx('undo it first to change')
       : repsDoneOf(it)
-        ? ' · ' + tx('finished sets stay')
+        ? ' · ' + tx('finished rounds stay')
         : '') +
     infoIcon(tx('no rest after the last set · usually {n} min (Settings)', { n: restDef() })) +
     '</div>' +
@@ -526,10 +526,10 @@ function bindDurControls(it: Item, sv: () => void) {
           return showSheetNote(
             '#dr',
             it.status === 'done'
-              ? tx('finished: undo it first to change its sets')
+              ? tx('finished: undo it first to change its rounds')
               : !sizeAllowsReps(it.w)
-                ? tx('small tasks have no sets: make it medium or bigger')
-                : tx('finished sets stay'),
+                ? tx('small tasks have no rounds: make it medium or bigger')
+                : tx('finished rounds stay'),
           )
         if (r === 'completed') finishRead(it)
         $('chkEd').innerHTML = checksEditorHTML(it)
@@ -649,7 +649,7 @@ export function openDur(it: Item) {
 }
 // checklist editor (alternative to reps) in the edit sheet
 function checksEditorHTML(it: Item) {
-  if (isRep(it)) return '<p class="hint">' + tx('remove the sets to use a checklist instead') + '</p>'
+  if (isRep(it)) return '<p class="hint">' + tx('remove the rounds to use a checklist instead') + '</p>'
   const list = it.checks || []
   return (
     (list.length

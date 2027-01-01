@@ -61,3 +61,6 @@ people. **A** is wrong or loses trust, **B** gets in the way, **C** is polish. F
 
 - [x] C1. *Drop for today*, *Drop a group*: "drop" is not a word everybody knows for this.
 - [x] C2. "Planned vs actual" in Stats is now "Planned and real length".
+- [x] C3. "Past bedtime. What can go?" also came for two minutes over, right after you had changed the plan. Now from 15 minutes.
+- [x] C4. The big timer in a break said the same thing three times.
+- [x] C5. "Runs −50m vs plan" is now "Usually −50m against the plan".

@@ -384,7 +384,7 @@ function plansHTML(d: Day) {
           tx('days and bundles of tasks to use again'),
         ),
         tileInfo('mLib', 'saved', tx('Library'), tx('activities and bundles: use, make, share')),
-        tileInfo('mMods', 'acts', tx('My activities'), tx('length, sets, size, details to track, links')),
+        tileInfo('mMods', 'acts', tx('My activities'), tx('length, rounds, size, details to track, links')),
         tileInfo('mCount', 'coffee', tx('Trackers'), tx('weight, coffee, drinks and your own')),
         tileInfo('mSave', 'usual', tx('Save today as my usual day'), tx('one tap away on an empty day')),
       ),

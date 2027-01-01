@@ -10,7 +10,7 @@ import { render } from './render'
 import { tx } from './settings/lang'
 import { showUndoToast } from './spine/rowfx'
 
-const NAMES: Record<Part, string> = { sets: 'sets', counter: 'counter', details: 'details' }
+const NAMES: Record<Part, string> = { sets: 'rounds', counter: 'counter', details: 'details' }
 export const PART_LIST: Part[] = ['sets', 'counter', 'details']
 /** the task whose empty details are open, waiting for a first one */
 let detailsFor = ''
@@ -70,7 +70,7 @@ export function bindParts(
       }
       const m = findModule(moduleIdOf(it)),
         r = had ? removePart(it, p) : addPart(it, p as 'sets' | 'counter', m)
-      if (r === 'ticked') return why(tx('finished sets stay'))
+      if (r === 'ticked') return why(tx('finished rounds stay'))
       if (r === 'finished') return why(tx('finished: undo it first to change it'))
       if (r === 'none') return
       detailsFor = ''

@@ -211,7 +211,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   name: ['名前', 'Name'],
   size: ['サイズ', 'Größe'],
   length: ['長さ', 'Dauer'],
-  sets: ['セット', 'Sätze'],
+  rounds: ['セット', 'Sätze'],
   small: ['小', 'klein'],
   medium: ['中', 'mittel'],
   big: ['大', 'groß'],
@@ -243,9 +243,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   // Plan tree
   'next task': ['次のタスク', 'nächste Aufgabe'],
   'new task': ['新しいタスク', 'neue Aufgabe'],
-  '+ set': ['+ セット', '+ Satz'],
-  '− set': ['− セット', '− Satz'],
-  '+ sets': ['+ セット', '+ Sätze'],
+  '+ round': ['+ セット', '+ Satz'],
+  '− round': ['− セット', '− Satz'],
+  '+ rounds': ['+ セット', '+ Sätze'],
   'Add a round to {name}': ['{name} にセットを追加', '{name}: Satz hinzufügen'],
   'Take a round off {name}': ['{name} のセットを1つ減らす', '{name}: einen Satz entfernen'],
   'Take the round off {name}: back to one task': [
@@ -265,8 +265,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'セット{a}と{b}の間に{n}分休憩',
     '{n} Min. Pause zwischen Satz {a} und {b}',
   ],
-  'set {n} of {m}': ['セット {n}/{m}', 'Satz {n} von {m}'],
-  'set {n}/{m}': ['セット {n}/{m}', 'Satz {n}/{m}'],
+  'round {n} of {m}': ['セット {n}/{m}', 'Satz {n} von {m}'],
+  'round {n}/{m}': ['セット {n}/{m}', 'Satz {n}/{m}'],
   '{n} of {m} rounds done': ['{m}セット中{n}セット完了', '{n} von {m} Sätzen erledigt'],
   'Tick round {n}': ['セット{n}をチェック', 'Satz {n} abhaken'],
   'Undo round {n}': ['セット{n}を戻す', 'Satz {n} zurücknehmen'],
@@ -301,8 +301,8 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   '+ tag': ['+ タグ', '+ Tag'],
   'Separate from group': ['グループから外す', 'Aus Gruppe lösen'],
   'Length: type a new one': ['長さ：入力して変更', 'Dauer: neu eingeben'],
-  'finished sets stay': ['完了したセットは変えられません', 'erledigte Sätze bleiben'],
-  'finished: undo it first to change its sets': [
+  'finished rounds stay': ['完了したセットは変えられません', 'erledigte Sätze bleiben'],
+  'finished: undo it first to change its rounds': [
     '完了済みです。セットを変えるには先に未完了に戻してください',
     'erledigt: erst zurücknehmen, dann Sätze ändern',
   ],
@@ -311,19 +311,19 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '1つのタスクは最大{n}セットです',
     'höchstens {n} Sätze pro Aufgabe',
   ],
-  'small tasks have no sets: make it medium or bigger': [
+  'small tasks have no rounds: make it medium or bigger': [
     '小さいタスクにはセットがありません。中以上にしてください',
     'kleine Aufgaben haben keine Sätze: mach sie mittel oder größer',
   ],
-  'small tasks have no sets: take its sets off first': [
+  'small tasks have no rounds: take its rounds off first': [
     '小さいタスクにはセットがありません。先にセットを外してください',
     'kleine Aufgaben haben keine Sätze: entferne sie zuerst',
   ],
-  'a big task with sets can’t shrink: take its sets off first': [
+  'a big task with rounds can’t shrink: take its rounds off first': [
     'セットのある大きいタスクは小さくできません。先にセットを外してください',
     'große Aufgabe mit Sätzen: entferne erst die Sätze, dann verkleinern',
   ],
-  'an anchor task with sets can’t shrink below big: take its sets off first': [
+  'an anchor task with rounds can’t shrink below big: take its rounds off first': [
     'セットのある柱タスクは大より小さくできません。先にセットを外してください',
     'Anker mit Sätzen: entferne erst die Sätze, dann kleiner als groß',
   ],
@@ -705,7 +705,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'Tage und Aufgabenpakete zum Wiederverwenden',
   ],
   'My activities': ['自分のアクティビティ', 'Meine Aktivitäten'],
-  'length, sets, size, details to track, links': [
+  'length, rounds, size, details to track, links': [
     '長さ、セット、サイズ、記録する項目、リンク',
     'Dauer, Sätze, Größe, Details, Links',
   ],
@@ -767,7 +767,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'total time': ['合計時間', 'Gesamtzeit'],
   logged: ['記録', 'erfasst'],
   '+ Add another task': ['+ タスクをもう1つ追加', '+ Weitere Aufgabe'],
-  'NEXT: SET {n}/{m}': ['次：セット {n}/{m}', 'NÄCHSTER: SATZ {n}/{m}'],
   'NEXT UP': ['次は', 'ALS NÄCHSTES'],
   'Start round {n}': ['セット{n}を始める', 'Satz {n} starten'],
   'Start {name}': ['{name} を始める', '{name} starten'],
@@ -801,7 +800,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Fold to one line': ['1行にたたむ', 'Auf eine Zeile einklappen'],
   'Rounds done': ['完了したセット', 'Erledigte Sätze'],
   bonus: ['おまけ', 'Bonus'],
-  SET: ['セット', 'SATZ'],
+  ROUND: ['セット', 'SATZ'],
   '5 minutes less': ['5分短く', '5 Minuten weniger'],
   '5 minutes more': ['5分長く', '5 Minuten mehr'],
   'Ready to start your day': ['1日を始める準備ができました', 'Bereit, den Tag zu starten'],
@@ -872,7 +871,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '最後のセットの後は休憩なし・標準は{n}分（設定）',
     'keine Pause nach dem letzten Satz · sonst {n} Min. (Optionen)',
   ],
-  '· alternative to sets': ['・セットの代わりに', '· statt Sätzen'],
+  '· alternative to rounds': ['・セットの代わりに', '· statt Sätzen'],
   'links, details to track, default length & size': [
     'リンク、記録する項目、標準の長さとサイズ',
     'Links, Details, übliche Dauer und Größe',
@@ -892,7 +891,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'tap again to remove': ['もう一度タップで削除', 'nochmal tippen zum Entfernen'],
   'Tap again to reset': ['もう一度タップでリセット', 'Nochmal tippen zum Zurücksetzen'],
   'Tap again to delete': ['もう一度タップで削除', 'Nochmal tippen zum Löschen'],
-  'turn sets off (0) to use a checklist instead': [
+  'turn rounds off (0) to use a checklist instead': [
     'チェックリストを使うにはセットを0にしてください',
     'Sätze auf 0 stellen, um eine Checkliste zu nutzen',
   ],
@@ -1744,7 +1743,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'How you track it': ['記録のしかた', 'Wie du es festhältst'],
   Tick: ['チェック', 'Abhaken'],
   Timer: ['タイマー', 'Timer'],
-  Sets: ['セット', 'Sätze'],
+  Rounds: ['セット', 'Sätze'],
   Counter: ['カウンター', 'Zähler'],
   'Do it, tick it off': ['やったらチェックする', 'Erledigen und abhaken'],
   'One stretch of time': ['まとまった時間で取り組む', 'Ein Zeitblock am Stück'],
@@ -1806,7 +1805,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   focus: ['集中', 'Fokus'],
   break: ['休憩', 'Pause'],
   'long break': ['長い休憩', 'lange Pause'],
-  rounds: ['回数', 'Runden'],
   'minutes, and rounds before the long break': [
     '長さ（分）と、長い休憩までの回数',
     'Minuten, und Runden bis zur langen Pause',
@@ -1856,7 +1854,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '完了済み：変えるには先に取り消してください',
     'erledigt: erst rückgängig machen, dann ändern',
   ],
-  'remove the sets to use a checklist instead': [
+  'remove the rounds to use a checklist instead': [
     'チェックリストを使うにはセットを外してください',
     'Sätze entfernen, um eine Checkliste zu nutzen',
   ],
@@ -1887,7 +1885,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Must-dos': ['やること', 'Pflicht'],
   'part of the day': ['時間帯', 'Tagesteil'],
   none: ['なし', 'keiner'],
-  'a task with sets has a fixed length': [
+  'a task with rounds has a fixed length': [
     'セットのあるタスクは長さが決まっています',
     'Aufgaben mit Sätzen haben eine feste Länge',
   ],
@@ -1903,9 +1901,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'Tippe auf Fertig, wenn du so weit bist. Nichts ist zu spät.',
   ],
   'NEXT: ROUND {n}/{m}': ['次：{n}/{m}回目', 'NÄCHSTE: RUNDE {n}/{m}'],
-  'round {n}/{m}': ['{n}/{m}回目', 'Runde {n}/{m}'],
   '{n} min break between rounds': ['間に{n}分休憩', '{n} Min. Pause zwischen den Runden'],
-  'round {n} of {m}': ['{m}回中{n}回目', 'Runde {n} von {m}'],
   '{name}: {t}, planned {p}': ['{name}：{t}（予定 {p}）', '{name}: {t}, geplant {p}'],
   'Forgot to stop': ['止め忘れた', 'Stoppen vergessen'],
   'Really took that long': ['本当にかかった', 'Hat wirklich so lange gedauert'],
@@ -2269,7 +2265,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Usually {n}m late': ['平均{n}分遅め', 'Meist {n} Min. später'],
   'Right on plan': ['ほぼ予定どおり', 'Genau nach Plan'],
   '{n} of {m} days on plan': ['{m}日中{n}日が予定どおり', '{n} von {m} Tagen nach Plan'],
-  'Runs {d} vs plan': ['予定より {d}', 'Weicht {d} vom Plan ab'],
+  'Usually {d} against the plan': ['予定より {d}', 'Weicht {d} vom Plan ab'],
   'On track with your estimates': ['見積もりどおりに進んでいます', 'Gut im Rahmen deiner Schätzung'],
   'Back to Stats': ['統計に戻る', 'Zurück zur Statistik'],
   '0 to 24 hour heat map': ['0〜24時のヒートマップ', '0-bis-24-Uhr-Heatmap'],

@@ -283,7 +283,7 @@ export function repTick() {
   const p = inRep(c) ? Math.min(100, (elapsed() / (c.m * 60000 || 1)) * 100) : 0,
     pStr = p.toFixed(1) + '%',
     k = repsDoneOf(c),
-    tip = tx('set {n} of {m}', { n: k + 1, m: c.reps || 0 }) + ' · ' + Math.round(p) + '%'
+    tip = tx('round {n} of {m}', { n: k + 1, m: c.reps || 0 }) + ' · ' + Math.round(p) + '%'
   const b = q('.row[data-id="' + CSS.escape(c.id) + '"] .sgrid > .set.now')
   if (b) setVar(b, '--p', pStr)
   // segmented bars (10+ reps on the leaf, and the NOW card): the current segment fills, and its hover says how far

@@ -570,7 +570,9 @@ function pvaOverviewCard(rows: PlanVsActualRow[]): string {
   const diffStr = (biggest.diff > 0 ? '+' : biggest.diff < 0 ? '−' : '±') + Math.abs(biggest.diff) + 'm'
   const headline = biggest.label + ' ' + diffStr
   const sub =
-    Math.abs(biggest.diff) <= 5 ? tx('On track with your estimates') : tx('Runs {d} vs plan', { d: diffStr })
+    Math.abs(biggest.diff) <= 5
+      ? tx('On track with your estimates')
+      : tx('Usually {d} against the plan', { d: diffStr })
   const top = rows.slice(0, 2)
   const max = Math.max(1, ...top.flatMap(r => [r.planned, r.actual]))
   const preview =

@@ -122,7 +122,7 @@ export function repSegs(n: number, rd: number, now: number, pNow = 0) {
       '" style="--p:' +
       p +
       '%" data-tip="' +
-      tx('set {n} of {m}', { n: k + 1, m: n }) +
+      tx('round {n} of {m}', { n: k + 1, m: n }) +
       ' · ' +
       Math.round(p) +
       '%"></i>'
@@ -167,7 +167,7 @@ function repSubsHTML(
       '/' +
       n +
       '</b><span>' +
-      tx('sets') +
+      tx('rounds') +
       '</span></' +
       tag +
       '></div></div>'
@@ -179,7 +179,7 @@ function repSubsHTML(
     const st = k < rd ? ' ok' : isC && k === rd ? ' now' : '',
       at = k >= rd && !(isC && k === rd) && t0 ? hm(t0 + repStartOffset(it, k, rs, run) * 60000) : '',
       tip =
-        tx('set {n} of {m}', { n: k + 1, m: n }) +
+        tx('round {n} of {m}', { n: k + 1, m: n }) +
         (at ? ' · ' + at : '') +
         (rs && k < n - 1 ? ' · ' + tx('then {n} min rest', { n: rs }) : '')
     return (
@@ -354,13 +354,13 @@ function repControlsHTML(it: Item, isR: boolean, nR: number, active: boolean) {
     (isR
       ? btn(
           'rrem',
-          tx('− set'),
+          tx('− round'),
           nR === 1
             ? tx('Take the round off {name}: back to one task', { name })
             : tx('Take a round off {name}', { name }),
           !canRemoveRep(it),
-        ) + btn('radd', tx('+ set'), tx('Add a round to {name}', { name }), nR >= MAX_REPS)
-      : btn('radd', tx('+ sets'), tx('Split {name} into rounds', { name }), false)) +
+        ) + btn('radd', tx('+ round'), tx('Add a round to {name}', { name }), nR >= MAX_REPS)
+      : btn('radd', tx('+ rounds'), tx('Split {name} into rounds', { name }), false)) +
     '</span>'
   )
 }

@@ -390,10 +390,10 @@ function bindRepControls(r: HTMLElement, it: Item) {
       ? refuse(
           r,
           it.status === 'done'
-            ? tx('finished: undo it first to change its sets')
+            ? tx('finished: undo it first to change its rounds')
             : (it.reps || 0) >= MAX_REPS
               ? tx('{n} rounds is the most for one task', { n: MAX_REPS })
-              : tx('finished sets stay'),
+              : tx('finished rounds stay'),
         )
       : applyRep(it, res)
   // + under a big leaf: starts reps (2, the default rest), or adds one more

@@ -351,7 +351,7 @@ function draw() {
     '<p class="ple-why" id="pleWhy" role="status"></p>' +
     (shows(it, 'sets')
       ? '<div class="ple-l">' +
-        tx('sets') +
+        tx('rounds') +
         '</div>' +
         chips('pleR', [1, 2, 3, 4, 5, 6], it.reps || 0, (v: number) => String(v))
       : '') +
@@ -451,7 +451,7 @@ function draw() {
     b =>
       (b.onclick = () => {
         if (b.dataset.v !== 'clock' && isRep(it))
-          return why(tx('a task with sets has a fixed length'), 'pleK')
+          return why(tx('a task with rounds has a fixed length'), 'pleK')
         setKind(it, b.dataset.v as TimeKind)
         done()
         draw()
@@ -490,8 +490,8 @@ function draw() {
         if (r === 'locked')
           return why(
             !sizeAllowsReps(it.w)
-              ? tx('small tasks have no sets: make it medium or bigger')
-              : tx('finished sets stay'),
+              ? tx('small tasks have no rounds: make it medium or bigger')
+              : tx('finished rounds stay'),
             'pleR',
           )
         if (r === 'completed') finishRead(it)

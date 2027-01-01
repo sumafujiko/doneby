@@ -565,13 +565,11 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     rd = c.reps ? repsDoneOf(c) : roundsDone(c)
   const bDef = r.kind === 'break' ? breakDef(r.breakKind) : null
   const nextLbl =
-    r.kind === 'rep'
-      ? tx(c.reps ? 'NEXT: SET {n}/{m}' : 'NEXT: ROUND {n}/{m}', { n: Math.min(rd + 1, rn), m: rn })
-      : tx('NEXT UP')
+    r.kind === 'rep' ? tx('NEXT: ROUND {n}/{m}', { n: Math.min(rd + 1, rn), m: rn }) : tx('NEXT UP')
   const goLbl =
     '▶ ' +
     (r.kind === 'rep'
-      ? tx(c.reps ? 'Start round {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
+      ? tx('Start round {n}', { n: Math.min(rd + 1, rn) })
       : tx('Start {name}', { name: esc(i.t) }))
   const restTitle = tx(r.kind === 'rep' ? 'Rest' : bDef?.name || 'Break').toUpperCase()
   // the rest is one compact line too, like the NOW line: kind, what's next, countdown, Go and Skip
@@ -589,9 +587,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
         (r.kind === 'rep' || r.waiting ? '' : tx('next:') + ' ') +
         (c.ic ? esc(c.ic) + ' ' : '') +
         esc(i.t) +
-        (r.kind === 'rep'
-          ? ' · ' + tx(c.reps ? 'set {n}/{m}' : 'round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn })
-          : '') +
+        (r.kind === 'rep' ? ' · ' + tx('round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn }) : '') +
         '</b>' +
         // while it asks, no break is running: nothing to count down
         (r.waiting
@@ -607,7 +603,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
             goLbl.replace('▶ ', '') +
             '">▶ ' +
             (r.kind === 'rep'
-              ? tx(c.reps ? 'Start round {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
+              ? tx('Start round {n}', { n: Math.min(rd + 1, rn) })
               : tx('Start {name}', { name: esc(i.t) })) +
             '</button>') +
         '</div>'
@@ -621,9 +617,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
       '"><span class="crn"></span><span class="kind">&gt; ' +
       (r.waiting ? asks : over ? tx('READY') : restTitle) +
       '</span><b class="mt">' +
-      (r.kind === 'rep'
-        ? tx(c.reps ? 'set {n}/{m}' : 'round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn })
-        : tx('next:') + ' ') +
+      (r.kind === 'rep' ? tx('round {n}/{m}', { n: Math.min(rd + 1, rn), m: rn }) : tx('next:') + ' ') +
       (r.kind === 'rep' ? '' : (c.ic ? esc(c.ic) + ' ' : '') + esc(i.t)) +
       '</b>' +
       (r.waiting ? '' : '<span class="clock" id="rclock">' + fmt(rRem) + '</span>') +
@@ -632,9 +626,7 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
         : '<button class="p" id="rGo" aria-label="' +
           goLbl.replace('▶ ', '') +
           '">▶ ' +
-          (r.kind === 'rep'
-            ? tx(c.reps ? 'Start round {n}' : 'Start round {n}', { n: Math.min(rd + 1, rn) })
-            : tx('Start')) +
+          (r.kind === 'rep' ? tx('Start round {n}', { n: Math.min(rd + 1, rn) }) : tx('Start')) +
           '</button>' +
           '<button class="w" id="rPlus" aria-label="' +
           tx('Add 1 minute of rest') +
@@ -658,8 +650,8 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     (over ? ' over' : '') +
     '"><span class="crn"></span>' +
     '<div class="restTop"><div class="kind">&gt; ' +
-    restTitle +
-    ' · ' +
+    // while it asks, no break is running
+    (r.waiting ? '' : restTitle + ' · ') +
     nextLbl +
     '</div><div class="setHero dot">' +
     (r.waiting
@@ -673,12 +665,14 @@ function renderRestCard(el: HTMLElement, c: Item, r: RestState) {
     (c.ic ? '<span class="ic">' + esc(c.ic) + '</span> ' : '') +
     esc(i.t) +
     '</h2><p class="det">' +
-    (over
-      ? tx('Break is over')
-      : r.kind === 'rep'
-        ? tx(c.reps ? '{n} min rest between rounds' : '{n} min break between rounds', { n: r.minutes })
-        : (bDef && r.breakKind && r.breakKind !== 'break' ? tx(bDef.prompt) + ' · ' : '') +
-          tx('{n} min break before this task', { n: r.minutes })) +
+    (r.waiting
+      ? ''
+      : over
+        ? tx('Break is over')
+        : r.kind === 'rep'
+          ? tx(c.reps ? '{n} min rest between rounds' : '{n} min break between rounds', { n: r.minutes })
+          : (bDef && r.breakKind && r.breakKind !== 'break' ? tx(bDef.prompt) + ' · ' : '') +
+            tx('{n} min break before this task', { n: r.minutes })) +
     '</p></div>' +
     '<div class="restDial">' +
     (r.waiting
@@ -931,7 +925,7 @@ function repBarHTML(c: Item) {
     '">' +
     repSegs(rn, rd, rd, inRep(c) ? Math.min(100, (elapsed() / (c.m * 60000 || 1)) * 100) : 0) +
     '</div><div class="rprogl"><span>' +
-    tx('set {n} of {m}', { n: Math.min(rd + 1, rn), m: rn }) +
+    tx('round {n} of {m}', { n: Math.min(rd + 1, rn), m: rn }) +
     '</span><span>' +
     tx('{n}/{m} done', { n: rd, m: rn }) +
     '</span></div>'
@@ -1067,9 +1061,9 @@ function renderFullNow(
     '</h2>' +
     (isR
       ? '<div class="setHero dot" aria-label="' +
-        tx('set {n} of {m}', { n: Math.min(rd + 1, rn), m: rn }) +
+        tx('round {n} of {m}', { n: Math.min(rd + 1, rn), m: rn }) +
         '">' +
-        tx('SET') +
+        tx('ROUND') +
         ' ' +
         Math.min(rd + 1, rn) +
         '/' +

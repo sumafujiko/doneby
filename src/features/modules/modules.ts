@@ -530,7 +530,7 @@ export function openModule(id?: string, opts?: ModuleEditorOpts) {
     (m.type === 'sets' ? '' : ' hidden') +
     '>' +
     '<div class="mdSecLab">' +
-    esc(tx('sets')) +
+    esc(tx('rounds')) +
     '</div>' +
     chipRow('mdR', [2, 3, 4, 5, 6, 8, 10, 12], m.reps || 3) +
     '</div>' +

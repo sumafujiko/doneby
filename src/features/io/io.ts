@@ -591,7 +591,7 @@ const FIELD_NAMES: Record<string, () => string> = {
   minutes: () => tx('length'),
   start: () => tx('start time'),
   doneat: () => tx('when it was done'),
-  reps: () => tx('sets'),
+  reps: () => tx('rounds'),
   bed: () => tx('bedtime'),
   gap: () => tx('breaks'),
   breakbefore: () => tx('breaks'),

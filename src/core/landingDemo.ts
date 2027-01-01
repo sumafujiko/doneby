@@ -108,7 +108,7 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
   {
     id: 'gym',
     label: 'Gym & reading',
-    tagline: 'Training sets + calm afternoon',
+    tagline: 'Training rounds + calm afternoon',
     startMin: 9 * 60 + 30,
     gapMin: 10,
     tasks: [

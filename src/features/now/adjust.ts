@@ -64,10 +64,12 @@ export const moreTime = (it: Item) => ACTIONS.more(it)
 export type AdjustAction = keyof typeof ACTIONS
 export const runAdjust = (action: AdjustAction, it: Item) => ACTIONS[action](it)
 
+/** A few minutes over is nothing to ask about. */
+const LATE = 15 * 60_000
 /** The day runs past bedtime: a way out stands right under the timer. */
 const pastBed = () => {
   const bed = bedOf(D())
-  return !!bed && !!cur() && finishIf().tasks > bed + 60_000
+  return !!bed && !!cur() && finishIf().tasks > bed + LATE
 }
 export const adjustHTML = () => {
   const l = adjustable(),

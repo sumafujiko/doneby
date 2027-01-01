@@ -41,7 +41,7 @@ export const TYPE_META: Record<
     defSize: 'medium',
   },
   sets: {
-    label: 'Sets',
+    label: 'Rounds',
     mark: '▤',
     hint: 'Rounds with rests between',
     defMin: 25,

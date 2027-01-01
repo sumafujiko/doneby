@@ -90,10 +90,10 @@ export const sizeAllowsReps = (w?: Size) => w !== 'minor'
 export function resizeBlock(it: Item, w: Size) {
   if (w === it.w || !isRepCard(it)) return ''
   if (it.w === 'major' && RANK[w] < RANK.major)
-    return 'a big task with sets can’t shrink: take its sets off first'
+    return 'a big task with rounds can’t shrink: take its rounds off first'
   if (it.w === 'xl' && RANK[w] < RANK.major)
-    return 'an anchor task with sets can’t shrink below big: take its sets off first'
-  if (w === 'minor') return 'small tasks have no sets: take its sets off first'
+    return 'an anchor task with rounds can’t shrink below big: take its rounds off first'
+  if (w === 'minor') return 'small tasks have no rounds: take its rounds off first'
   return ''
 }
 
