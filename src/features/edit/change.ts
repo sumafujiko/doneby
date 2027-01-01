@@ -1,6 +1,7 @@
 // Changing a plan before it counts, in one sheet: what is different from the day as it is on top (the same review as
 // Edit's), and under it the plan itself, to snip, move, make longer and undo. A pasted plan (io/io.ts), "Change my plan"
 // in Play and a day from History all use it. Nothing is saved until the button is pressed.
+import { feel } from '../../fx/feel'
 import { about } from '../../core/honest'
 import type { Module } from '../../core/format'
 import type { CardTpl, Day, Item } from '../../core/types'
@@ -36,7 +37,7 @@ import { setScreen } from '../screens/screens'
 import { drawAsk, type AskState } from '../io/quickAsk'
 import { shortDay, tx } from '../settings/lang'
 import { box, closeSheet, openDur, openSheet } from '../sheets/sheet'
-import { suppressNextClick, vibrate } from '../spine/dom'
+import { suppressNextClick } from '../spine/dom'
 import { showUndoToast } from '../spine/rowfx'
 import { navigateDay } from '../spine/scale'
 import { facts, lateHTML, linesHTML, reviewTop, type Facts } from './review'
@@ -106,7 +107,7 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
   const e = st.edit
   /** `about`: the task an answer was about, shown for a moment */
   const act = (fn: (d: Day) => void, about = '') => {
-    if (step(e, fn)) vibrate(8)
+    if (step(e, fn)) feel('saved')
     paint()
     const leaf = about && q<HTMLElement>('[data-id="' + CSS.escape(about) + '"]', root)
     if (leaf) {
@@ -392,7 +393,7 @@ function bindMove(
     line.className = 'chgDrop'
     const start = () => {
       on = true
-      vibrate(12)
+      feel('hold')
       el.classList.add('chgLift')
     }
     const place = () => {

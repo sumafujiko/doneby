@@ -1,5 +1,6 @@
 // Event binding for spine rows: ticks, rep controls (with 4s grace box), resize handles, scissor snips,
 // insert +, draft leaf controls, and drag/swipe gestures.
+import { feel } from '../../fx/feel'
 import { bindInside } from './insideRows'
 import { topLevel } from '../../core/inside'
 import type { Item } from '../../core/types'
@@ -30,7 +31,7 @@ import {
   undo,
 } from './actions'
 import { closeShell, openShell, removeDraft, toggleBubble } from './create'
-import { asElement, isPhone, isPhoneTree, isWide, rowEl, vibrate } from './dom'
+import { asElement, isPhone, isPhoneTree, isWide, rowEl } from './dom'
 import { commit, startDrag } from './drag'
 import { tapGap } from './gaps'
 import { quick } from './motion'
@@ -325,7 +326,7 @@ function bindEditGestures(r: HTMLElement, h: HTMLElement, it: Item) {
       tmr = window.setTimeout(() => {
         off()
         closeShell(false)
-        vibrate(15)
+        feel('hold')
         if (cleanScale()) {
           if (it.status === 'done') return showNote(tx('It is done: its time stays where it was.'))
           return startMove(last, it, r)

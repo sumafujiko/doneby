@@ -177,3 +177,30 @@
     }
   }
 }
+@layer phone {
+  @media (max-width: 719px) {
+    /* a row on the header, so that what comes next can be tapped at once */
+    .trPop {
+      top: calc(4px + env(safe-area-inset-top));
+      grid-template-columns: auto minmax(0, 1fr);
+      justify-items: start;
+      align-items: center;
+      column-gap: 14px;
+      row-gap: 0;
+      width: calc(100vw - 20px);
+      padding: 6px 12px;
+      box-shadow: 4px 4px 0 var(--acc);
+      text-align: left;
+    }
+    .trPopArt {
+      grid-row: span 2;
+    }
+    .trPopArt .trSvg {
+      width: 40px;
+      height: 40px;
+    }
+    .trPop b {
+      font-size: 16px;
+    }
+  }
+}

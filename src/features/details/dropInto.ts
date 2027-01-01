@@ -1,12 +1,13 @@
 // Dropping onto a task or between two: which of the two will happen is said and shown before letting go. Used by the
 // tree and the list, for whole tasks and for what is dragged out of one.
+import { feel } from '../../fx/feel'
 import { canGoIn } from '../../core/bundle'
 import { D, title } from '../../core/plan'
 import { S } from '../../core/state'
 import type { Item } from '../../core/types'
 import { esc } from '../../core/util'
 import { tx } from '../settings/lang'
-import { lowEdge, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from '../spine/dom'
+import { lowEdge, suppressNextClick, trackPointerDrag, wasCancelled } from '../spine/dom'
 
 /** How long to rest on a task before it opens up. Passing over it only moves the others apart. */
 export const REST_MS = 300
@@ -73,7 +74,7 @@ export function restOn(cls: string, may: (id: string) => boolean, tell: (id: str
         timer = window.setTimeout(() => {
           target = hit
           hit.classList.add(cls)
-          vibrate([10, 30, 10])
+          feel('saved')
           tell(hit.dataset.id!)
         }, REST_MS)
       }
@@ -139,7 +140,7 @@ export function dragOut(
       line = document.createElement('div'),
       words = dropWords()
     S.dragging = true
-    vibrate(12)
+    feel('hold')
     chip.className = 'dragChip'
     chip.textContent = o.label
     line.className = 'dropLine'

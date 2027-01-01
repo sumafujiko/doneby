@@ -1,5 +1,6 @@
 // Stats is a large page that is rarely opened first, so it loads on its own: right after the start, once the app has
 // nothing else to do, or at once when somebody opens it. The service worker keeps it for use without a connection.
+import { workingHTML } from '../../fx/feel'
 import { S } from '../../core/state'
 import { tx } from '../settings/lang'
 import { setScreen } from '../screens/screens'
@@ -30,10 +31,18 @@ const wanted = () => S.screen === 'stats' && !S.preview
 /** Put the stats on the page (features/screens calls this while Stats is the screen). */
 export function showStats() {
   if (page) return page.showStats()
-  load().then(
-    m => wanted() && m.showStats(),
-    () => wanted() && showNote(tx('Stats didn’t load. Check your connection and tap Stats again.')),
-  )
+  const el = document.getElementById('stats'),
+    slow = window.setTimeout(() => {
+      if (!el || page || !wanted()) return
+      el.hidden = false
+      el.innerHTML = workingHTML()
+    }, 400)
+  load()
+    .finally(() => clearTimeout(slow))
+    .then(
+      m => wanted() && m.showStats(),
+      () => wanted() && showNote(tx('Stats didn’t load. Check your connection and tap Stats again.')),
+    )
 }
 export const hideStats = () => page?.hideStats()
 /** Open the Stats screen (or History if calendar was asked). */

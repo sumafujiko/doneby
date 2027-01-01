@@ -1,4 +1,5 @@
 // Vertical drag-to-reorder on the spine: uproot pop, ghost slot, dust trail, cancel zone, drop graft, and commit.
+import { feel } from '../../fx/feel'
 import { doneWith, tickKid, topLevel } from '../../core/inside'
 import type { Item } from '../../core/types'
 import { canGoIn, putInto } from '../../core/bundle'
@@ -12,7 +13,7 @@ import { render } from '../render'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { nope, resetToTodo, stopTimer } from './actions'
 import { ease, quick } from './motion'
-import { isWide, lowEdge, rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
+import { isWide, lowEdge, rowEl, suppressNextClick, trackPointerDrag, wasCancelled } from './dom'
 import { dust } from './rowfx'
 import { saidUndo } from '../details/details'
 import { dropWords, insideWords, restOn } from '../details/dropInto'
@@ -144,7 +145,7 @@ function animateDrop(list: HTMLElement, r: HTMLElement, card: HTMLElement, from:
   )
   r.classList.add('connect')
   setTimeout(() => r.classList.remove('connect'), quick(700, 200))
-  vibrate([6, 40, 12])
+  feel('saved')
   setTimeout(fin, quick(560))
 }
 
@@ -388,7 +389,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
       else list.appendChild(ghost)
       moved = true
       markNearestToGhost(list, ghost, r)
-      vibrate(8)
+      feel('step')
       if (!S.RM)
         rows.forEach(x => {
           const d = pos.get(x)! - x.getBoundingClientRect().top
@@ -410,7 +411,7 @@ export function startDrag(e: Pick<PointerEvent, 'clientX' | 'clientY' | 'prevent
         }
         side = to
         moved = true
-        vibrate(8)
+        feel('step')
       }
     }
     if (moved) showTime(ev.clientY)

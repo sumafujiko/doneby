@@ -2,6 +2,7 @@
 // Desktop: vertical section rail on the left, content on the right.
 // Phone: vertical list of sections that swishes horizontally into each section.
 // My data lives directly inside the "My data" section (no full-screen overlay underneath).
+import { canBuzz, feel, working } from '../../fx/feel'
 import { bedTimeFor, wakeTimeFor } from '../../core/usual'
 import { mountUsualDay } from '../times/times'
 import { AVATARS, avatarSVG, effectiveAvatarId } from '../../core/avatars'
@@ -253,6 +254,7 @@ function lookHTML() {
       ),
     ) +
     grp(tx('Sound'), '', soundRow()) +
+    (canBuzz() ? stack(toggleTile('wBuzz', 'bell', S.set.buzz !== false, tx('Vibrate'))) : '') +
     grp(
       t('cardSidesLab'),
       '',
@@ -473,7 +475,7 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
       b =>
         (b.onclick = async () => {
           const lang = b.dataset.v as Lang
-          if (!(await needTexts(lang)))
+          if (!(await working(b, needTexts(lang))))
             return showNote(tx('This language didn’t load. Check your connection.'))
           S.set.lang = lang
           applyTheme()
@@ -483,6 +485,14 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
           draw()
         }),
     )
+    const wBuzz = root.querySelector<HTMLElement>('#wBuzz')
+    if (wBuzz)
+      wBuzz.onclick = () => {
+        S.set.buzz = S.set.buzz === false
+        wBuzz.setAttribute('aria-pressed', String(S.set.buzz))
+        saveSet()
+        feel('done')
+      }
     bindPressGroup(
       '#sw button',
       b => {

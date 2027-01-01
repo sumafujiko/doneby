@@ -1356,3 +1356,9 @@
     color: var(--acc-ink);
   }
 }
+@layer look {
+  /* nothing recorded yet: no week, month or year to move through */
+  .invNone :is(.invModeSw, .invNav, .invTodayBtn) {
+    display: none;
+  }
+}

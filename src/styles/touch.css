@@ -1,0 +1,58 @@
+/* One answer for every finger, in every part of the app (docs/SPEC.md, "Answers"): what is pressed goes lighter at once,
+   and a button also gives way a little. Last, so that no feature forgets it. */
+@layer phone {
+  .pressed:not(button) {
+    background-color: color-mix(in srgb, var(--ink) 14%, var(--sf));
+  }
+  button.pressed {
+    transform: scale(0.96);
+    transition-duration: 0.04s;
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  /* large ones and those at the edge only go lighter */
+  button:is(.stBigCard, .invDay, .tt, #scrTabs *).pressed {
+    transform: none;
+  }
+  /* a task is pressed as a whole, not only its name */
+  .it:has(.tt.pressed) {
+    background-color: color-mix(in srgb, var(--ink) 12%, var(--sf));
+  }
+  a[href],
+  summary,
+  label,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* it works on it: a bar that runs along the button */
+  .working::before,
+  .workingLine > i {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 4px;
+    background: repeating-linear-gradient(90deg, currentColor 0 8px, transparent 8px 16px);
+    animation: workRun 0.5s steps(4) infinite;
+  }
+  .workingLine {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 64px 12px;
+    color: var(--mut);
+    font:
+      700 13px/1.3 'Space Mono',
+      monospace;
+  }
+  .workingLine > i {
+    position: static;
+    width: 96px;
+    color: var(--acc);
+  }
+  @keyframes workRun {
+    to {
+      background-position-x: 16px;
+    }
+  }
+}

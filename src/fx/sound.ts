@@ -1,6 +1,7 @@
 // Original Web Audio sounds for doneby: 3 selectable packs (Glass, Arcade, Marimba) + Mute,
 // distinct task-done and day-done moments, plus UI micro-sounds and timer alarms.
 // Browsers only allow audio after a tap, so unlockAudio() runs on every pointerdown.
+import { feel } from './feel'
 import { S } from '../core/state'
 import type { SoundPack } from '../core/types'
 
@@ -215,11 +216,7 @@ export function beep(times?: number) {
       /* no audio */
     }
   }
-  try {
-    navigator.vibrate && navigator.vibrate([300, 120, 300, 120, 300])
-  } catch (e) {
-    /* no vibration */
-  }
+  feel('alarm')
 }
 
 /** Crisp chip-style rising arpeggio for onboarding/mascot step transitions; quiet in reduced motion (`S.RM`). */

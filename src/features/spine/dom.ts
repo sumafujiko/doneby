@@ -66,15 +66,6 @@ export function asElement(target: EventTarget | null): Element | null {
 
 export { lowEdge } from '../../fx/place'
 
-/** Trigger subtle haptic feedback when supported, silently ignoring unsupported or blocked environments. */
-export function vibrate(pattern: number | number[]) {
-  try {
-    navigator.vibrate && navigator.vibrate(pattern)
-  } catch {
-    /* ignore unsupported/blocked vibration */
-  }
-}
-
 /**
  * Absorb the synthetic click fired immediately after a pointer drag or swipe commits so the release
  * never activates a button sitting under the pointer.

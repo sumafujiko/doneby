@@ -41,7 +41,7 @@ import { md } from '../settings/settings'
 import { setScreen } from '../screens/screens'
 import { openChange } from '../edit/change'
 import { navigateDay } from '../spine/scale'
-import { emptyHTML } from '../../fx/empty'
+import { emptyHTML, soonHTML } from '../../fx/empty'
 import { companionSVG, effectiveCompanionId } from '../../core/companions'
 import { trophies, type DayTrophy } from '../../core/trophies'
 import { trophySVG } from '../../fx/trophyArt'
@@ -1050,6 +1050,17 @@ export function renderInventory() {
       states: statesOn(date),
       trophy: won.get(date),
     }
+  }
+  // nothing at all yet: what will be here, instead of a week of empty boxes
+  const none = !evsByDate.size && ![...map.values()].some(d => d.items.some(i => !i.draft))
+  el.classList.toggle('invNone', none)
+  if (none) {
+    q('.invBody', el).innerHTML = soonHTML(
+      'day',
+      tx('Every day you plan stays here, with what you got done.'),
+      tx('Plan today'),
+    )
+    return
   }
   const { dates, label } = period(locale),
     boxes = dates.map(box),

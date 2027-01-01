@@ -292,6 +292,8 @@ export interface Settings {
   motion?: 'smooth' | 'reduced' | 'full' | 'retro' // full/retro: old values, read as smooth
   /** completion sound pack: chime (Glass), pixel (Arcade), wood (Marimba), or mute */
   sound?: SoundPack
+  /** false: doneby never vibrates */
+  buzz?: boolean
   widgets: { coffee?: boolean; links?: boolean }
   lib: CardTpl[]
   libV?: number

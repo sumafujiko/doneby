@@ -2,6 +2,7 @@
 // fine-tune) while a live 4×4 pixel grid lights up the highlighted squares:
 //   1–4 sq = small (Routine) · 5–8 sq = medium (Steady) · 9–12 sq = big (Keystone) · 13–16 sq = anchor (Anchor).
 // Crossing a grid tier pops the leaf; arrow keys step across all 4 sizes.
+import { feel } from '../../fx/feel'
 import type { Item, Size } from '../../core/types'
 import { resize, resizeBlock } from '../../core/reps'
 import { GRID_H, GRID_W, SIZES, gridFromPointer, leafGrid } from '../../core/size'
@@ -13,7 +14,7 @@ import { q } from '../../core/util'
 import { render } from '../render'
 import { refuse } from './actions'
 import { ease, quick } from './motion'
-import { isWide, rowEl, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
+import { isWide, rowEl, suppressNextClick, trackPointerDrag, wasCancelled } from './dom'
 import { tx } from '../settings/lang'
 
 const ORDER = SIZES
@@ -181,7 +182,7 @@ export function startResize(e: PointerEvent, it: Item, r: HTMLElement, fromTop =
         target = g.w
         setCls(r, target)
         pop(card)
-        vibrate(6)
+        feel('step')
       }
     }
     if (fromTop) card.style.translate = '0 ' + Math.round(hStart - card.offsetHeight) + 'px'

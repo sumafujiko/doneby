@@ -1,5 +1,6 @@
 // Phones, Day and 24h: hold a block, then move it to another time. It steps in quarters of an hour and says where it
 // lands; nothing else moves until it is let go. (In Activity and on a PC a leaf is dragged by spine/drag.ts.)
+import { feel } from '../../fx/feel'
 import { isFreeTime } from '../../core/freetime'
 import { D, dur, project, title, validPin } from '../../core/plan'
 import { S } from '../../core/state'
@@ -9,7 +10,7 @@ import type { Item } from '../../core/types'
 import { q } from '../../core/util'
 import { render } from '../render'
 import { tx } from '../settings/lang'
-import { lowEdge, suppressNextClick, trackPointerDrag, vibrate, wasCancelled } from './dom'
+import { lowEdge, suppressNextClick, trackPointerDrag, wasCancelled } from './dom'
 import { commit } from './drag'
 import { firstQuarter, QUARTER } from './gaps'
 import { placesOf } from './places'
@@ -68,7 +69,7 @@ export function startMove(e: { clientY: number }, it: Item, r: HTMLElement): voi
     to = land
     r.style.translate = '0 ' + Math.round((yIn(page, land) ?? y0) - y0) + 'px'
     if (clock) clock.textContent = hm(land)
-    vibrate(6)
+    feel('step')
   }
   const edge = () => {
     const top = (head?.getBoundingClientRect().bottom ?? 0) + 40,

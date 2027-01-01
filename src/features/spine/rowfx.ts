@@ -1,4 +1,5 @@
 // Visual effects and feedback for spine rows: pixel dust, sprout boop, FLIP transitions, snip sparks, and undo toast.
+import { feel } from '../../fx/feel'
 import { keepClear } from '../../fx/place'
 import { editing } from '../../core/plan'
 import { asLive } from '../../core/store'
@@ -96,7 +97,7 @@ export function hideNote() {
 }
 
 /** A short note at the bottom of the screen: why a tap or a swipe did nothing here. */
-export function showNote(msg: string) {
+export function showNote(msg: string, ms = 3500) {
   document.getElementById('snipToast')?.remove()
   clearTimeout(snipToastTimer)
   const toast = document.createElement('div')
@@ -106,7 +107,7 @@ export function showNote(msg: string) {
   toast.textContent = msg
   document.body.appendChild(toast)
   keepClear(toast)
-  snipToastTimer = window.setTimeout(() => toast.remove(), 3500)
+  snipToastTimer = window.setTimeout(() => toast.remove(), ms)
 }
 
 /** A toast with an Undo button for 5 seconds, or `ms` (the same look as the snip toast): `undo` puts things back. */
@@ -140,6 +141,8 @@ export function showUndoToast(
     '</button>'
   document.body.appendChild(toast)
   keepClear(toast)
+  // finishing has its own, stronger answer
+  if (btnId !== 'doneUndo') feel('saved')
   if (more)
     toast.querySelector<HTMLElement>('.more')!.onclick = () => {
       clearTimeout(snipToastTimer)
@@ -151,6 +154,9 @@ export function showUndoToast(
     toast.remove()
     if (real) asLive(undo)
     else undo()
+    feel('undone')
+    // unless it had something of its own to say
+    if (!document.getElementById('snipToast')) showNote(tx('Undone'), 1600)
   }
   snipToastTimer = window.setTimeout(() => toast.remove(), ms)
 }

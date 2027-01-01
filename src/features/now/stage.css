@@ -326,7 +326,7 @@
     animation: celPop 560ms cubic-bezier(0.16, 0.88, 0.3, 1) var(--del, 0ms) forwards;
   }
   .celBig .celPx {
-    animation-duration: 980ms;
+    animation-duration: 780ms;
   }
   .celRing {
     position: absolute;
@@ -349,7 +349,7 @@
       monospace;
     letter-spacing: 0.08em;
     white-space: nowrap;
-    animation: celStampPop 1150ms cubic-bezier(0.16, 0.88, 0.3, 1) forwards;
+    animation: celStampPop 900ms cubic-bezier(0.16, 0.88, 0.3, 1) forwards;
   }
   @keyframes celPop {
     0% {

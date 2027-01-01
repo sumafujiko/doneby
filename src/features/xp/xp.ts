@@ -7,6 +7,7 @@ import { listDays, readKey, removeKey, writeKey } from '../../core/store'
 import type { Day, Item } from '../../core/types'
 import { levelFromXP, totalXP, unlockForLevel, xpForItem, type LevelInfo } from '../../core/xp'
 import { esc } from '../../core/util'
+import { isPhone } from '../spine/dom'
 import { tx } from '../settings/lang'
 
 const UNLOCK_KEY = 'dp-xp-unlock'
@@ -78,7 +79,8 @@ export function popXP(xp: number, leveledUp?: boolean | number): void {
     el.textContent = '+' + xp + ' XP'
   }
   document.body.appendChild(el)
-  keepClear(el)
+  // on a phone it lies on the header, off everything that is tapped next (xp.css)
+  if (!isPhone()) keepClear(el)
   const ttl = isMilestone ? 3000 : isLvl ? 2400 : 1400
   setTimeout(() => el.remove(), ttl)
 }

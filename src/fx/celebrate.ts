@@ -1,5 +1,6 @@
 // Non-blocking pixel celebration moments when finishing a task or finishing the whole day.
 // Uses pointer-events: none so it never blocks the next tap, and respects S.RM.
+import { feel } from './feel'
 import { S } from '../core/state'
 import { playDayDoneSound, playTaskDoneSound } from './sound'
 
@@ -34,7 +35,7 @@ function spawnBurst(count: number, big: boolean) {
     p.style.background = colors[i % colors.length]
     p.style.setProperty('--dx', dx + 'px')
     p.style.setProperty('--dy', dy + 'px')
-    p.style.setProperty('--del', Math.round(big ? i * 10 : i * 6) + 'ms')
+    p.style.setProperty('--del', Math.round(big ? i * 5 : i * 3) + 'ms')
     host.appendChild(p)
   }
 
@@ -53,17 +54,19 @@ function spawnBurst(count: number, big: boolean) {
   }
 
   document.body.appendChild(host)
-  setTimeout(() => host.remove(), big ? 1250 : 620)
+  setTimeout(() => host.remove(), big ? 960 : 600)
 }
 
 /** Satisfying, instant, non-blocking moment when finishing one task. */
 export function celebrateTask() {
+  feel('done')
   playTaskDoneSound()
   spawnBurst(14, false)
 }
 
-/** Bigger, richer non-blocking celebration when the whole day is finished. */
+/** Bigger, when the last must-do is finished. Under a second too. */
 export function celebrateDay() {
+  feel('big')
   playDayDoneSound()
   spawnBurst(32, true)
 }

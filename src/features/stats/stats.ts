@@ -42,7 +42,7 @@ import { bindTrackerCharts, trackerCharts } from '../trackers/charts'
 import { bindLookup, lookupHTML, lookupRange } from './lookup'
 import { paintLooks, plateHTML } from '../themes/plate'
 import { moduleRarityFor } from '../xp/xp'
-import { emptyHTML } from '../../fx/empty'
+import { emptyHTML, soonHTML } from '../../fx/empty'
 
 export type StatsFocus = 'xp' | 'calendar'
 export type StatsCardId = 'clock' | 'activity' | 'streaks' | 'accuracy' | 'planVsActual'
@@ -282,6 +282,19 @@ function drawOverview(ctx: StatsCtx) {
   if (shown.has('accuracy')) cards.push(accuracyOverviewCard(ctx.lates, ctx.avgLate, ctx.st.days))
   if (shown.has('planVsActual')) cards.push(pvaOverviewCard(ctx.pva))
 
+  if (!ctx.allEvs.length && cards.every(c => c.includes('stNone'))) {
+    el!.innerHTML =
+      '<div class="stw"><header class="sth"><h2><span class="acc">//</span> ' +
+      esc(t('statsTitle')) +
+      '</h2></header>' +
+      soonHTML(
+        'chart',
+        tx('Finish a few tasks, and you will see here where your time goes.'),
+        tx('Plan today'),
+      ) +
+      '</div>'
+    return
+  }
   const hasExtras = ctx.used.length || ctx.hasAnyCoffee || ctx.allEvs.length || ctx.numTotals.length
 
   el!.innerHTML =
@@ -312,7 +325,7 @@ function drawOverview(ctx: StatsCtx) {
     }) +
     (cards.length && cards.every(c => c.includes('stNone'))
       ? // nothing at all yet: said once, not once per card
-        emptyHTML('chart', tx('No data yet'))
+        emptyHTML('chart', tx('Your charts appear here after a few timed tasks'))
       : cards.length
         ? '<div class="stCardGrid" aria-label="' +
           esc(tx('Tap any card for details')) +

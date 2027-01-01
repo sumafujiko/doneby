@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**172 texts, 0 labels, 3 patch notes.**
+**180 texts, 0 labels, 3 patch notes.**
 
 ## built-in names
 
@@ -107,6 +107,11 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/head/planMenu.ts
 
 - `Note how the day is`
+
+## src/features/inventory/inventory.ts
+
+- `Every day you plan stays here, with what you got done.`
+- `Plan today`
 
 ## src/features/io/io.ts
 
@@ -209,6 +214,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/settings/settings.ts
 
 - `good, confusing or broken`
+- `Vibrate`
 - `Clear today`
 - `the plan, or the whole day`
 - `activities and bundles: use, make, share`
@@ -244,6 +250,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `then {n} min rest`
 
+## src/features/spine/rowfx.ts
+
+- `Undone`
+
 ## src/features/states/states.ts
 
 - `{n} min past {name} at {t}`
@@ -271,7 +281,13 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/stats/stats.ts
 
+- `Finish a few tasks, and you will see here where your time goes.`
+- `Your charts appear here after a few timed tasks`
 - `Sometimes early, sometimes late`
+
+## src/features/sync/sync.ts
+
+- `You are offline. doneby works as usual.`
 
 ## src/features/trackers/charts.ts
 
@@ -293,6 +309,10 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `{name} today`
 - `Trackers · logged for today`
+
+## src/fx/feel.ts
+
+- `Working…`
 
 ## Patch notes (changes/)
 

@@ -540,6 +540,10 @@ export function initScreens() {
       setScreen(t.dataset.s as Screen)
     }
   })
+  // an empty screen offers the one thing that fills it (fx/empty.ts)
+  document.addEventListener('click', e => {
+    if ((e.target as Element).closest?.('[data-today]')) setScreen('play')
+  })
   $('scrTabs').addEventListener('keydown', e => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     e.preventDefault()

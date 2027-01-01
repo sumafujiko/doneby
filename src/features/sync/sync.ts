@@ -37,8 +37,9 @@ import { esc } from '../../core/util'
 import { renderCounters } from '../counters/counters'
 import { downloadText } from '../io/io'
 import { render } from '../render'
-import { curLang } from '../settings/lang'
+import { curLang, tx } from '../settings/lang'
 import { infoIcon } from '../infoTip'
+import { showNote } from '../spine/rowfx'
 import { applyTheme } from '../settings/theme'
 import {
   describeFirebaseError,
@@ -641,7 +642,10 @@ export function initSync(): void {
   window.addEventListener('online', () => {
     if (ui.user) void syncNow(true)
   })
+  let told = false
   window.addEventListener('offline', () => {
+    if (!told) showNote(tx('You are offline. doneby works as usual.'))
+    told = true
     if (ui.user) {
       ui.phase = 'offline'
       ui.message = l('Offline · waiting to reconnect')
@@ -795,8 +799,8 @@ export function syncSectionHTML(): string {
         '</button></div>'
       : '') +
     (!ui.user
-      ? '<div class="opts"><button type="button" class="p" id="syIn"' +
-        (ui.phase === 'signing-in' ? ' disabled' : '') +
+      ? '<div class="opts"><button type="button" id="syIn"' +
+        (ui.phase === 'signing-in' ? ' class="p working" disabled' : ' class="p"') +
         '>' +
         esc(l('Sign in with Google')) +
         '</button></div>'

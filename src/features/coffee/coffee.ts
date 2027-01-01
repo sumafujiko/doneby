@@ -1,5 +1,6 @@
 // Logging a coffee by hand: at home or at one of the cafés, which have their prices. What is counted, and where it shows,
 // is features/counters.
+import { feel } from '../../fx/feel'
 import type { Cafe, Cup, Day } from '../../core/types'
 import { DRINKS } from '../../core/content'
 import { syncCoffeeLeaf } from '../../core/coffee'
@@ -38,9 +39,7 @@ export function logCup(c: Cup) {
     btn.append(f)
     setTimeout(() => f.remove(), 950)
   }
-  try {
-    navigator.vibrate && navigator.vibrate(10)
-  } catch (e) {}
+  feel('saved')
 }
 export function openCafePick() {
   const cafes = S.set.cafes.filter(c => c.n !== 'Home')

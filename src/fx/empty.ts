@@ -95,6 +95,16 @@ const icon = (art: EmptyArt) =>
     .join('') +
   '</svg>'
 
+/** A screen that fills with time: what will be here, in one line, and the one thing that gets it going. */
+export const soonHTML = (art: EmptyArt, words: string, go: string) =>
+  '<div class="soon">' +
+  icon(art) +
+  '<p>' +
+  esc(words) +
+  '</p><button type="button" class="p" data-today>' +
+  esc(go) +
+  '</button></div>'
+
 /** `words` is plain text, already in the reader's language. `line`: icon and words beside each other, for a small place. */
 export const emptyHTML = (art: EmptyArt, words: string, line = false) =>
   '<p class="nothing' + (line ? ' line' : '') + '">' + icon(art) + '<span>' + esc(words) + '</span></p>'

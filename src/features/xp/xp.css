@@ -73,3 +73,19 @@
     }
   }
 }
+@layer phone {
+  @media (max-width: 719px) {
+    /* one line on the header: the next button is never under it */
+    .xpPop,
+    .xpPop.lvl {
+      top: calc(10px + env(safe-area-inset-top));
+      bottom: auto;
+      padding: 9px 14px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .xpPopSub {
+      display: none;
+    }
+  }
+}

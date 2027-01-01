@@ -1,5 +1,6 @@
 // The List screen: the plan as large rows. Each row has one main action (tick it off); a tap on the rest opens
 // everything else in a bottom sheet (editor.ts), and holding a row moves it.
+import { feel } from '../../fx/feel'
 import { wokeGuess } from '../../core/honest'
 import { bindOpen, openHTML } from '../appOpen'
 import { bindInside, insideHTML } from '../spine/insideRows'
@@ -48,7 +49,7 @@ import { summaryOf } from '../now/summary'
 import { showPlayDoneUndo, snapshotForUndo } from '../now/undoDone'
 import { openGap, openLeaf } from '../sheets/sheet'
 import { canReopen, markDone, repDone, takeOff, undo } from '../spine/actions'
-import { lowEdge, suppressNextClick, vibrate } from '../spine/dom'
+import { lowEdge, suppressNextClick } from '../spine/dom'
 import { openFree } from '../spine/freeTime'
 import { showNote, showUndoToast } from '../spine/rowfx'
 import { render } from '../render'
@@ -571,7 +572,7 @@ function bindHold(li: HTMLElement) {
     }
     const go = () => {
       off()
-      vibrate(12)
+      feel('hold')
       drag(e.clientY, li)
     }
     const mv = (ev: PointerEvent) => {
@@ -648,7 +649,7 @@ function drag(y0: number, li: HTMLElement) {
     else ol.append(slot)
     moved = true
     tell()
-    vibrate(5)
+    feel('step')
     if (!S.RM)
       rows.forEach(x => {
         const dy = pos.get(x)! - x.getBoundingClientRect().top

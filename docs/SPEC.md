@@ -53,6 +53,21 @@ This is the source of truth for how doneby should behave and look. It was writte
 
 **Feedback** (`core/feedback.ts`, `features/feedback/`): *Tell us what you think* in Help and on the profile page, and asked once, between tasks, after three days on which something was finished (`Settings.asked`). Good, confusing or broken, and a few words. There is no server: it makes a short text, shows all of it, and opens the phone's share sheet, with *Copy* beside it. doneby adds only its version, the tab, phone or PC, and the browser's name. *Something's wrong* on the message that saving failed opens it with *broken* chosen.
 
+**Answers.** Every touch is answered within a tenth of a second, and the same thing is answered the same way everywhere (`core/answers.ts` has the vibrations, `fx/feel.ts` plays them, `fx/press.ts` and `styles/touch.css` are the press).
+
+| What | Looks like | Says | Vibration (ms) |
+| --- | --- | --- | --- |
+| Pressed | lighter at once, buttons give way a little | nothing | none |
+| Done | squares fly off, the done-by time rolls | *Done: name*, with Undo | 18 · 45 · 28 |
+| Last must-do | more squares and a stamp, under a second | the same | 22 · 50 · 22 · 50 · 70 |
+| Saved, added, moved | one line at the bottom, or the button itself with a tick | *Saved*, *Added: name* | 8 |
+| Undone | things go back | *Undone* | 8 · 60 · 8 |
+| Not possible | the thing shakes, or one line | why, and what works instead | 30 · 40 · 30 |
+| Working | after 0.4 s: squares run along the button, or *Working…* on an empty place | nothing before that | none |
+| Offline | one line, once per visit | *You are offline. doneby works as usual.* | none |
+
+Nothing that moves ever takes a tap away. *Vibrate* in Settings, Look, switches it off (`Settings.buzz`); it is only shown where the device can vibrate. A screen that is still empty says in one line what will be here and has one button (`soonHTML`).
+
 **Praise is only said when it is true** (`now/playStates.ts` `planHolds`). The end of a day is compared with its plan only if the plan was 20 minutes or longer, nothing was skipped, nothing was added on top, and at least half of it was really worked. *On plan* means within 5 minutes, and within a tenth of a short plan. Stats says *Right on plan* only if more than half of the days were.
 
 **Focus rounds** are for what one concentrates on. Lunch or a walk with a set length is one countdown, and up to 5 minutes more than a round don't make a second one.

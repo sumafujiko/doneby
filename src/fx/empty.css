@@ -16,6 +16,30 @@
     width: 33px;
     height: 33px;
   }
+  .soon {
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+    padding: clamp(40px, 14dvh, 120px) 12px;
+    color: var(--mut);
+    text-align: center;
+  }
+  .soon svg {
+    width: 44px;
+    height: 44px;
+  }
+  .soon p {
+    max-width: 300px;
+    margin: 0;
+    color: var(--ink);
+    font:
+      500 17px/1.45 'Space Grotesk',
+      sans-serif;
+  }
+  .soon button {
+    min-height: 52px;
+    padding: 0 28px;
+  }
   .nothing.line {
     grid-template-columns: auto minmax(0, 1fr);
     justify-items: start;

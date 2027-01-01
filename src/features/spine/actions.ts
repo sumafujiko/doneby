@@ -1,4 +1,7 @@
 // Doing things to cards: done, reps, undo, the timer.
+import { isOptional } from '../../core/kind'
+import { lastMustDo } from '../../core/answers'
+import { feel } from '../../fx/feel'
 import { doneWith, finishInside, insideOf, tickKid } from '../../core/inside'
 import type { Item } from '../../core/types'
 import {
@@ -33,7 +36,6 @@ import { tx } from '../settings/lang'
 import { syncAlertSchedule, syncTabTitle } from '../now/alerts'
 import { currentXP, popXP, xpForTodayItem } from '../xp/xp'
 import { showNote, showUndoToast } from './rowfx'
-import { vibrate } from './dom'
 
 /** Apply auto-side completion flip when a non-alternating auto-side mode is active. */
 function applyDoneSide(it: Item) {
@@ -128,16 +130,26 @@ function askNext() {
     startRest(asked(makeBreakRest(DATE, c, gap()) ?? makeBreakRest(DATE, { ...c, gb: 5 }, 5)))
   else stopRest()
 }
-/** True when no required open task remains on today's day (the whole day is done). */
-function allDayTasksDone(): boolean {
-  const items = D().items.filter(i => !i.draft && !isFreeTime(i))
-  return items.length > 0 && !items.some(i => i.status === 'todo')
+/** Finishing is felt at once; the last must-do of the day is felt more (core/answers.ts). */
+function celebrate(it: Item) {
+  const as = (i: Item) => ({ optional: isOptional(i) || isFreeTime(i), status: i.status })
+  if (
+    lastMustDo(
+      as(it),
+      D()
+        .items.filter(i => !i.draft && !i.parent)
+        .map(as),
+    )
+  )
+    celebrateDay()
+  else celebrateTask()
 }
 
 /** Edit plans the day: something new is ticked in Play. Says so, and returns true, when that is tried there. Taking a tick
  *  back, or a finished task off the day, works in Edit too (undo and takeOff). */
 export function noTick(): boolean {
   if (!editing()) return false
+  feel('no')
   showNote(tx('Edit is for planning. Tick things off in Play.'))
   return true
 }
@@ -161,8 +173,7 @@ export function markDone(it: Item) {
   else stopRest()
   save()
   render()
-  if (allDayTasksDone()) celebrateDay()
-  else celebrateTask()
+  celebrate(it)
   announceXP(it, before)
 }
 /** After any rep change from core/reps.ts: finish the card if it's complete, then save and redraw. */
@@ -175,7 +186,14 @@ export function applyRep(it: Item, r: RepResult) {
 }
 export function setRep(it: Item, k: number) {
   if (noTick()) return
-  applyRep(it, tapRep(it, k))
+  const had = it.repsDone || 0,
+    r = tapRep(it, k)
+  // the last set is the task itself: finishRead answers for it
+  if (r === 'changed') {
+    if ((it.repsDone || 0) > had) celebrateTask()
+    else feel('undone')
+  }
+  applyRep(it, r)
 }
 export function finishRead(it: Item) {
   // fewer sets than are done already: in Edit it only says so, nothing was finished just now
@@ -196,8 +214,7 @@ export function finishRead(it: Item) {
   if (!D().startedAt || !wasCur) {
     it.early = !wasCur
   }
-  if (allDayTasksDone()) celebrateDay()
-  else celebrateTask()
+  celebrate(it)
   announceXP(it, before)
 }
 export function repDone(it: Item) {
@@ -205,6 +222,8 @@ export function repDone(it: Item) {
   stopTimer()
   const r = nextRep(it)
   if (r === 'none' || r === 'locked') return
+  // the last set is the task itself: finishRead answers for it
+  if (r !== 'completed') celebrateTask()
   if (r === 'completed') {
     finishRead(it)
     askNext()
@@ -229,7 +248,7 @@ export function nope(r: HTMLElement) {
     ],
     { duration: 360, easing: 'ease-out' },
   )
-  vibrate([30, 40, 30])
+  feel('no')
 }
 /** Refuse an edit on a leaf: shake it and say why in a short note on the card. */
 export function refuse(r: HTMLElement, why: string) {
