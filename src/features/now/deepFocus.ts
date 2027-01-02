@@ -1,13 +1,14 @@
-// Deep focus: a while after a timed task was started, its name and time glide to the middle and the rest goes dark.
-// It lies over the page and takes over the name and the time where they stand, so nothing in the page itself moves.
+// Deep focus: a while after a timed task was started the rest goes dark, its name stands there large for a second, and
+// then its time fills the screen, in a field of dots that breathes and fills up as the time passes. It lies over the page.
 // When to come and go is in core/deepFocus.ts.
 import { deepInput, deepStart, deepTick } from '../../core/deepFocus'
 import { countsUp } from '../../core/kind'
-import { cur, isPlay, isRep, isViewingToday, LIVE_DATE, tid } from '../../core/plan'
+import { cur, isPlay, isRep, isViewingToday, LIVE_DATE, tid, title } from '../../core/plan'
 import { repsDoneOf } from '../../core/reps'
 import { S } from '../../core/state'
 import { asLive } from '../../core/store'
 import { typeOf } from '../../core/taskType'
+import { hm } from '../../core/time'
 import type { Item } from '../../core/types'
 import { esc } from '../../core/util'
 import { tx } from '../settings/lang'
@@ -17,7 +18,9 @@ import { toggleTimer } from '../spine/actions'
 import { momentNow } from './ending'
 import { finishWithUndo } from './undoDone'
 
-const GLIDE = 'cubic-bezier(0.45, 0, 0.2, 1)'
+const CALM = 'cubic-bezier(0.45, 0, 0.2, 1)'
+/** The way in: it goes dark, the name stands there, then the time grows into its place (ms). */
+const IN = { dark: 700, name: 1900, time: 900 }
 let d = deepStart()
 let el: HTMLElement | null = null
 /** what was put to sleep behind it, and where the keyboard was */
@@ -29,7 +32,6 @@ let mouse = { x: -1, y: -1 }
 export const deepOn = () => S.set.deep !== false
 const timed = (c: Item) => typeOf(c) !== 'counter' && !(typeOf(c) === 'tick' && !countsUp(c))
 const inPage = (sel: string) => document.querySelector<HTMLElement>('#now ' + sel)
-const nameEl = () => inPage(':is(.mt, h2)')
 const timeEl = () => inPage('#clock')
 
 function runningNow(): string | null {
@@ -52,52 +54,110 @@ function free(): boolean {
   return !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight
 }
 
-/** The same words in the same letters, so taking over from the page can't be seen. */
-function likeIn(to: HTMLElement, from: HTMLElement) {
-  const c = getComputedStyle(from)
-  for (const p of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'color'] as const)
-    to.style[p] = c[p]
+const reps = (c: Item) => (isRep(c) && (c.reps || 0) > 1 ? repsDoneOf(c) + 1 + ' / ' + c.reps : '')
+/** When this round ends, or nothing while it stands still. */
+function endsAt(): string {
+  const m = /^(\d+):(\d\d)$/.exec(timeEl()?.textContent ?? ''),
+    c = cur()
+  return m && c && !countsUp(c) && S.timer?.run
+    ? tx('until {t}', { t: hm(Date.now() + (+m[1] * 60 + +m[2]) * 1000) })
+    : ''
 }
-const middle = (e: Element) => {
-  const r = e.getBoundingClientRect()
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
-}
-/** From where it stands in the page to where it stands here. */
-function away(here: HTMLElement, page: HTMLElement | null): string {
-  if (!page) return 'none'
-  const a = middle(here),
-    b = middle(page)
-  return 'translate(' + (b.x - a.x).toFixed(1) + 'px,' + (b.y - a.y).toFixed(1) + 'px)'
+function paint() {
+  const c = cur()
+  if (!el || !c) return
+  const words: Record<string, string> = {
+    '.dpTime': timeEl()?.textContent ?? '',
+    '.dpWhat': title(c),
+    '.dpRound': reps(c),
+    '.dpEnds': endsAt(),
+  }
+  for (const [sel, text] of Object.entries(words)) {
+    const e = el.querySelector<HTMLElement>(sel)!
+    if (!text && sel === '.dpTime') continue
+    if (e.textContent !== text) e.textContent = text
+  }
+  el.style.setProperty('--n', String(Math.max(5, words['.dpTime'].length)))
 }
 
+/* ----- the field: square dots that breathe, filled from the ground up as the time passes ----- */
+const STEP = 18
+let breathing = 0
+function field() {
+  const cv = el?.querySelector('canvas'),
+    time = el?.querySelector<HTMLElement>('.dpTime')
+  if (!cv || !time || !el) return
+  const W = innerWidth,
+    H = innerHeight,
+    x = cv.getContext('2d')!
+  if (cv.width !== W || cv.height !== H) {
+    cv.width = W
+    cv.height = H
+  }
+  const acc = getComputedStyle(el.querySelector('#dpPause')!).backgroundColor,
+    ink = getComputedStyle(time).color,
+    full = Math.max(0, Math.min(1, parseFloat(document.getElementById('fbar')?.style.scale || '0') || 0)),
+    t = S.RM ? 0 : performance.now() / 1000,
+    rx = time.offsetWidth / 2 + 30,
+    ry = time.offsetHeight / 2 + 20,
+    breath = 0.5 + 0.5 * Math.sin((t * 2 * Math.PI) / 9)
+  x.clearRect(0, 0, W, H)
+  for (let j = 0, y = (H % STEP) / 2; y < H; y += STEP, j++)
+    for (let i = 0, px = (W % STEP) / 2; px < W; px += STEP, i++) {
+      const dx = (px - W / 2) / rx,
+        dy = (y - H / 2) / ry,
+        // quiet behind the time, strongest right around it, gone at the edge
+        out = Math.hypot(dx, dy)
+      if (out < 0.95) continue
+      const h = Math.abs(Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1,
+        on = 1 - y / H < full + (h - 0.5) * 0.1,
+        wave = 0.5 + 0.5 * Math.sin(t * 0.7 - out * 3 + h * 1.5),
+        // it breathes out to the edge of the screen and back
+        fade = Math.max(0, 1.1 - Math.hypot(px / W - 0.5, y / H - 0.5) * (1.5 - 0.4 * breath)),
+        a = fade * (on ? 0.45 + 0.55 * wave : 0.08 + 0.2 * wave)
+      if (a < 0.02) continue
+      const s = on ? 3 + 3 * wave * (0.5 + breath / 2) : 2 + 1.5 * wave
+      x.globalAlpha = a
+      x.fillStyle = on ? acc : ink
+      x.fillRect(px - s / 2, y - s / 2, s, s)
+    }
+}
+function breathe() {
+  clearTimeout(breathing)
+  if (!el) return
+  field()
+  breathing = window.setTimeout(breathe, S.RM ? 1000 : 110)
+}
+
+/** The way in is over at once when somebody touches something. */
+const hurry = () =>
+  el
+    ?.querySelectorAll('.dpBig, .dpTime, .dpDark, canvas')
+    .forEach(e => e.getAnimations().forEach(a => a.finish()))
+
 function open() {
-  const c = cur(),
-    name = nameEl(),
-    time = timeEl()
-  if (!c || !name || !time) return
+  const c = cur()
+  if (!c || !timeEl()) return
   drop()
   el = document.createElement('div')
   el.id = 'deep'
   el.setAttribute('role', 'dialog')
   el.setAttribute('aria-modal', 'true')
-  el.setAttribute('aria-label', tx('Deep focus'))
+  el.setAttribute('aria-label', tx('Deep focus') + ': ' + title(c))
   el.tabIndex = -1
   el.innerHTML =
-    '<div class="dpDark"></div><div class="dpBox"><i class="dpBreath" aria-hidden="true"></i><b class="dpName"></b>' +
-    '<div class="dpTime"></div><div class="dpActs"><button type="button" class="p" id="dpPause">' +
+    '<div class="dpDark"></div><canvas aria-hidden="true"></canvas><b class="dpBig" aria-hidden="true">' +
+    esc(title(c)) +
+    '</b><div class="dpBox"><div class="dpTime" role="timer"></div>' +
+    '<div class="dpInfo"><b class="dpWhat"></b><span class="dpRound"></span><span class="dpEnds"></span></div>' +
+    '<div class="dpActs"><button type="button" class="p" id="dpPause">' +
     esc(tx('Pause')) +
     '</button><button type="button" id="dpDone">' +
     esc(isRep(c) && repsDoneOf(c) + 1 < (c.reps || 0) ? tx('Round done') : tx('Done')) +
     '</button><button type="button" id="dpLeave">' +
     esc(tx('Leave')) +
     '</button></div></div>'
-  const nm = el.querySelector<HTMLElement>('.dpName')!,
-    tm = el.querySelector<HTMLElement>('.dpTime')!
-  nm.innerHTML = name.innerHTML
-  tm.textContent = time.textContent
-  likeIn(nm, name)
-  likeIn(tm, time)
-  nm.style.maxWidth = Math.ceil(name.getBoundingClientRect().width) + 2 + 'px'
+  paint()
   document.body.appendChild(el)
   document.body.classList.add('deepOn')
   back = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -121,18 +181,36 @@ function open() {
     if ((e.target as HTMLElement).closest('button')) return
     // the first tap only brings the buttons back, wherever it lands
     input(d.on === 'awake' && !(e.target as HTMLElement).closest('.dpBox'))
+    el?.classList.add('tell')
   }
   // the page behind stays where it is
   el.addEventListener('wheel', e => e.preventDefault(), { passive: false })
 
-  const dark = el.querySelector<HTMLElement>('.dpDark')!
-  const ms = S.RM ? 400 : 1600
-  dark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-in-out' })
-  if (S.RM) for (const x of [nm, tm]) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms })
-  else {
-    nm.animate([{ transform: away(nm, name) }, { transform: 'none' }], { duration: ms, easing: GLIDE })
-    tm.animate([{ transform: away(tm, time) }, { transform: 'none' }], { duration: ms, easing: GLIDE })
+  const part = (sel: string) => el!.querySelector<HTMLElement>(sel)!,
+    how = { easing: CALM, fill: 'backwards' } as const
+  breathe()
+  if (S.RM) {
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 })
+    return
   }
+  part('.dpDark').animate([{ opacity: 0 }, { opacity: 1 }], { ...how, duration: IN.dark })
+  part('.dpBig').animate(
+    [
+      { opacity: 0, transform: 'scale(0.94)' },
+      { opacity: 1, transform: 'none', offset: 0.25 },
+      { opacity: 1, transform: 'scale(1.01)', offset: 0.78 },
+      { opacity: 0, transform: 'scale(1.12)' },
+    ],
+    { duration: IN.name, delay: 250, easing: 'linear' },
+  )
+  part('.dpTime').animate(
+    [
+      { opacity: 0, transform: 'scale(0.35)' },
+      { opacity: 1, transform: 'none' },
+    ],
+    { ...how, duration: IN.time, delay: IN.name + 50 },
+  )
+  part('canvas').animate([{ opacity: 0 }, { opacity: 1 }], { ...how, duration: 1400, delay: IN.name + 200 })
 }
 
 /** Gone at once, without a trace. */
@@ -142,32 +220,45 @@ function drop() {
   document.body.classList.remove('deepOn')
 }
 
+/** The same way back, quicker: the time goes, the name stands there once more, the page is there again. */
 function close() {
   const e = el
   if (!e) return
+  hurry()
   el = null
+  clearTimeout(breathing)
   for (const x of asleep) x.inert = false
   asleep = []
   if (back?.isConnected && back !== document.body) back.focus({ preventScroll: true })
   back = null
-  e.classList.remove('awake')
+  e.classList.remove('awake', 'tell')
   e.classList.add('going')
-  const ms = S.RM ? 200 : 500,
-    nm = e.querySelector<HTMLElement>('.dpName')!,
-    tm = e.querySelector<HTMLElement>('.dpTime')!,
-    // Focus may show something else by now; then it only fades
-    home = !S.RM && !!nameEl() && nameEl()!.textContent === nm.textContent && !!timeEl(),
-    how = { duration: ms, easing: GLIDE, fill: 'forwards' } as const
-  e.querySelector('.dpDark')!.animate([{ opacity: 1 }, { opacity: 0 }], how)
-  for (const [x, page] of [
-    [nm, nameEl()],
-    [tm, timeEl()],
-  ] as const)
-    x.animate(
-      home ? [{ transform: 'none' }, { transform: away(x, page) }] : [{ opacity: 1 }, { opacity: 0 }],
-      how,
+  const ms = S.RM ? 200 : 900,
+    out = (sel: string, k: Keyframe[], duration: number, delay = 0) =>
+      e.querySelector(sel)!.animate(k, { duration, delay, easing: CALM, fill: 'both' })
+  if (S.RM) e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' })
+  else {
+    out('canvas', [{ opacity: 1 }, { opacity: 0 }], 350)
+    out(
+      '.dpTime',
+      [
+        { opacity: 1, transform: 'none' },
+        { opacity: 0, transform: 'scale(0.35)' },
+      ],
+      350,
     )
-  if (!home) document.body.classList.remove('deepOn')
+    out(
+      '.dpBig',
+      [
+        { opacity: 0, transform: 'scale(1.12)' },
+        { opacity: 1, transform: 'none', offset: 0.45 },
+        { opacity: 0, transform: 'scale(0.94)' },
+      ],
+      650,
+      200,
+    )
+    out('.dpDark', [{ opacity: 1 }, { opacity: 0 }], 450, 420)
+  }
   going = window.setTimeout(drop, ms)
 }
 
@@ -182,7 +273,9 @@ function draw(was: string) {
     d = { ...d, on: 'off' }
     return
   }
+  if (d.on === 'awake') hurry()
   el.classList.toggle('awake', d.on === 'awake')
+  if (d.on !== 'awake') el.classList.remove('tell')
 }
 
 function input(leave = false) {
@@ -198,9 +291,7 @@ export function tickDeep() {
     d = deepTick(d, Date.now(), runningNow(), free())
     if (d.on !== was) draw(was)
   })
-  const tm = el?.querySelector('.dpTime'),
-    now = timeEl()?.textContent
-  if (tm && now && tm.textContent !== now) tm.textContent = now
+  paint()
 }
 
 export function bindDeep() {
@@ -216,6 +307,7 @@ export function bindDeep() {
       const quiet = d.on === 'quiet'
       input()
       // the first key only brings the buttons back, it presses nothing
+      el.classList.add('tell')
       if (!quiet) return
       e.preventDefault()
       e.stopImmediatePropagation()

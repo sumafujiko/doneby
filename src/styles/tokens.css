@@ -78,6 +78,10 @@
     --tier-routine: light-dark(#6d7985, #8a96a3);
     --tier-steady: light-dark(#2276d2, #3b8eea);
     --tier-keystone: light-dark(#8247f0, #9f6eff);
+    /* deep focus is dark by day too */
+    --deep-ink: #f4f4f4;
+    --deep-line: #4a4a4a;
+    --deep-sf: #111;
     /* writing on gold, the same by day and by night */
     --gold-on: #140c00;
     --tier-anchor: light-dark(#b87700, #e5a120);

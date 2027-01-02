@@ -35,6 +35,7 @@ import { render } from '../render'
 import { curLang, tx } from '../settings/lang'
 import { addChoices, rememberRecentActivity, typedTask } from '../sheets/add'
 import { planPane } from '../spine/pane'
+import { dayBegins } from '../now/moments'
 import { closePick } from '../timeline/pick'
 import { begun, canUndo, change, layAgain, layDay, setStep, side, step, undo, wake, type Step } from './state'
 import { newsHTML } from './answer'
@@ -447,7 +448,7 @@ function paintFrame() {
   }
   on('myNext', () => goStep(around(step(), 1)))
   on('myBack', () => goStep(around(step(), -1)))
-  on('myGo', mainStep(D()) === 'start' ? startDay : saveDay)
+  on('myGo', mainStep(D()) === 'start' ? () => dayBegins(startDay) : saveDay)
   on('myAi', () => openTalk())
   on('myPaste', () => void pastePlan())
 }

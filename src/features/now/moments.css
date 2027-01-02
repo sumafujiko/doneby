@@ -1,0 +1,32 @@
+/* What lies over the page for a moment when the day or a task begins (moments.ts). */
+@layer look {
+  .litUp,
+  .goGhost {
+    position: fixed;
+    z-index: 60;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+  .litUp {
+    border: 3px solid var(--acc);
+    background: color-mix(in srgb, var(--acc) 16%, transparent);
+    box-shadow:
+      0 0 34px -2px var(--acc),
+      inset 0 0 26px -6px var(--acc);
+  }
+  .goGhost {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 21px/1 'Space Grotesk',
+      sans-serif;
+  }
+  .goGhost svg {
+    width: 22px;
+    height: 22px;
+  }
+}

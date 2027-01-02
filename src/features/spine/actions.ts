@@ -1,4 +1,5 @@
 // Doing things to cards: done, reps, undo, the timer.
+import { taskBegins } from '../now/moments'
 import { closePick } from '../timeline/pick'
 import { isOptional } from '../../core/kind'
 import { lastMustDo } from '../../core/answers'
@@ -375,6 +376,7 @@ export function runClock(c: Item) {
   if (S.rest?.itemId === c.id) stopRest()
   S.timer = clockFor(c)
   clockChanged()
+  taskBegins()
 }
 export function toggleTimer() {
   const c = cur()
@@ -387,6 +389,10 @@ export function toggleTimer() {
     S.timer.run = null
   } else S.timer.run = Date.now()
   clockChanged()
+  if (S.timer?.run) {
+    closePick()
+    taskBegins()
+  }
 }
 function clockChanged() {
   writeTimer()
