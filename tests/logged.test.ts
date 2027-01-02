@@ -101,6 +101,7 @@ test('logging earns no trophy, no streak and no full day, but stays in History',
   // three that were planned first count, whatever was logged beside them
   const plan = ['x', 'y', 'z'].map((id): Item => ({
     id,
+    ic: '',
     k: 'c',
     t: id,
     m: 20,

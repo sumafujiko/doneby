@@ -6,7 +6,7 @@ import { bundleFromItem, upsertById } from '../../core/plans'
 import { kindOf } from '../../core/filter'
 import { shiftDate } from '../../core/history'
 import { D, LIVE_DATE, dayGoesOn, isViewingToday, mkAll, tid, title, todo, doneByAt } from '../../core/plan'
-import { askRounds } from '../now/rounds'
+import { beforeClock, mustAsk } from '../now/rounds'
 import { foresee, putIn, type Foresight, type NowHow } from '../../core/nowInsert'
 import { S } from '../../core/state'
 import { clearRest, clearTimer, listDays, save, saveSet, writeRest, writeTimer } from '../../core/store'
@@ -125,6 +125,12 @@ export const plannedHTML = (names: string[]) =>
   esc(tx('That’s my day')) +
   '</button></div>'
 
+/** Put it in and start it. A long task is asked about first, when the sheet it was picked in has closed. */
+export function startChoice(c: PlayChoice) {
+  const it = makeChoice(c)[0]
+  if (mustAsk(it)) setTimeout(() => beforeClock(it, () => void putChoice(c, 'now')))
+  else putChoice(c, 'now')
+}
 /** Put it in and say so, with Undo. `quiet`: the sheet stays open and says it itself. */
 export function putChoice(c: PlayChoice, how: NowHow, quiet = false) {
   const items = makeChoice(c),
@@ -138,8 +144,6 @@ export function putChoice(c: PlayChoice, how: NowHow, quiet = false) {
   const r = putIn(items, how)
   if (!c.fresh) rememberRecentActivity(c.tpl)
   write()
-  // what started it closes first
-  if (how === 'now') setTimeout(() => S.timer?.id === tid(it) && askRounds(it))
   const undo = () => {
     r.undo()
     write()

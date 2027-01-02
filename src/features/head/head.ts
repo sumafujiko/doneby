@@ -28,6 +28,7 @@ import {
   unsureBy,
   doneByAt,
   dayGoesOn,
+  waitsForStart,
 } from '../../core/plan'
 import { lastEnd, startGuess } from '../../core/honest'
 import { totalMinutes } from '../../core/reps'
@@ -249,7 +250,7 @@ export function renderHead() {
     leftM = td.reduce((a, i) => a + (i.kind === 'fill' ? 0 : dur(i)), 0)
   const itemPct = doneM + leftM ? (doneM / (doneM + leftM)) * 100 : 0
   const timePct =
-    isPlay() && d.startedAt && c && p.end > d.startedAt
+    isPlay() && d.startedAt && c && !waitsForStart(d) && p.end > d.startedAt
       ? Math.max(0, Math.min(100, ((Date.now() - d.startedAt) / (p.end - d.startedAt)) * 100))
       : 0
   const barW = Math.round(Math.max(itemPct, timePct)) + '%'
@@ -331,16 +332,16 @@ export function renderHead() {
     finLblTxt = doneBy
     fin = hm(ends.tasks)
     finMs = ends.tasks
-    if (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)) {
-      const diff = Math.round((ends.end - d.plannedEnd) / 60000)
+    // nothing has run yet: there is no plan to be late for
+    const plan = waitsForStart(d) ? undefined : d.plannedEnd
+    if (typeof plan === 'number' && isFinite(plan)) {
+      const diff = Math.round((ends.end - plan) / 60000)
       if (diff >= 3) chip = '+' + tx('{n} min', { n: diff })
       if ($('chip').classList.contains('bad') !== diff > 0) $('chip').classList.toggle('bad', diff > 0)
     }
     finSubTxt =
       t('startedAt', { t: startText(d) }) +
-      (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)
-        ? ' · ' + t('planAt', { t: hm(d.plannedEnd) })
-        : '')
+      (typeof plan === 'number' && isFinite(plan) ? ' · ' + t('planAt', { t: hm(plan) }) : '')
   }
   if (!isViewingPast() && td.length > 0) {
     const bed = bedOf(d)

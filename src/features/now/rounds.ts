@@ -1,6 +1,6 @@
 // In one go, or in rounds of focus with short breaks: the person's choice, never the app's. Asked the first time a long
 // task of an activity begins; the answer is kept for that activity (Settings.inRounds) and changed with one tap in the task.
-import { canRound, inRounds, info } from '../../core/plan'
+import { canRound, inRounds, info, roundsOpen } from '../../core/plan'
 import { moduleIdOf } from '../../core/modules'
 import { pomoLens } from '../../core/pomodoro'
 import { S } from '../../core/state'
@@ -13,9 +13,6 @@ import { tx } from '../settings/lang'
 import { stopRest } from '../spine/actions'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 
-/** From this many minutes on it is worth asking. */
-export const LONG = 50
-
 function keep(it: Item, yes: boolean) {
   S.set.inRounds = { ...S.set.inRounds, [moduleIdOf(it)]: yes }
   // taken out of its rounds while it runs: the clock goes on as one
@@ -27,9 +24,15 @@ function keep(it: Item, yes: boolean) {
   syncAlertSchedule()
 }
 
-/** A long task has just begun: its clock runs already, so nothing waits for the answer. Closed, it is asked next time. */
-export function askRounds(it: Item) {
-  if (it.m < LONG || !canRound(it) || S.set.inRounds?.[moduleIdOf(it)] !== undefined || S.edit) return
+/** Nobody can answer from a notification, in another app or in deep focus: then it just begins, and it is asked next time. */
+const canAnswer = () => !S.edit && !document.hidden && !document.body.classList.contains('deepOn')
+export const mustAsk = (it: Item) => roundsOpen(it) && canAnswer()
+/**
+ * Start was pressed: `go` lets the clock run. A long task is asked about first, and its clock starts with the answer.
+ * Closed without one, nothing has started.
+ */
+export function beforeClock(it: Item, go: () => void) {
+  if (!mustAsk(it)) return go()
   const n = pomoLens(S.set.pomo).focus
   box.innerHTML =
     '<h4>' +
@@ -46,13 +49,14 @@ export function askRounds(it: Item) {
     '</button></div><p class="hint">' +
     esc(
       tx(
-        'The clock is running. Your answer also counts for the next time, and you can change it in the task.',
+        'The clock starts with your answer. It also counts for the next time, and you can change it in the task.',
       ),
     ) +
     '</p>'
   openSheet()
   const pick = (yes: boolean) => () => {
     keep(it, yes)
+    go()
     S.pendingRender = true
     closeSheet()
   }

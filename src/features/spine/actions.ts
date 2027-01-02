@@ -10,6 +10,7 @@ import {
   DATE,
   cur,
   editing,
+  finish,
   gap,
   isPlay,
   isRep,
@@ -21,6 +22,7 @@ import {
   tOf,
   tid,
   title,
+  waitsForStart,
 } from '../../core/plan'
 import { isFreeTime } from '../../core/freetime'
 import { asked, makeBreakRest, makeRepRest, resetDayClock, type RestState } from '../../core/play'
@@ -32,7 +34,7 @@ import { q } from '../../core/util'
 import { celebrateDay, celebrateTask } from '../../fx/celebrate'
 import { unlockAudio } from '../../fx/sound'
 import { render } from '../render'
-import { askRounds } from '../now/rounds'
+import { beforeClock } from '../now/rounds'
 import { tx } from '../settings/lang'
 import { syncAlertSchedule, syncTabTitle } from '../now/alerts'
 import { currentXP, popXP, xpForTodayItem } from '../xp/xp'
@@ -113,11 +115,21 @@ export function startRest(r: RestState | null) {
 }
 /** The break is over. The next one begins at `at`, in one go: a clock that is set twice is two starts in the log. */
 export function dismissRest(startNextTimer = false, at = Date.now()) {
+  const c = cur()
+  if (startNextTimer && c && S.timer?.id !== tid(c)) {
+    const from = Date.now()
+    unlockAudio()
+    // answered later than it was tapped: the clock runs from the answer on
+    return beforeClock(c, () => endRest(true, at + Date.now() - from))
+  }
+  endRest(startNextTimer, at)
+}
+function endRest(startNextTimer: boolean, at: number) {
   stopRest()
-  const c = cur(),
-    fresh = startNextTimer && c && S.timer?.id !== tid(c) && !c.held
+  const c = cur()
   if (startNextTimer && c) {
     unlockAudio()
+    planHolds()
     // after the break between two rounds the same task goes on
     if (S.timer?.id === tid(c)) S.timer.run ||= at
     else S.timer = { ...clockFor(c), run: at }
@@ -126,7 +138,6 @@ export function dismissRest(startNextTimer = false, at = Date.now()) {
   syncAlertSchedule()
   syncTabTitle()
   render()
-  if (fresh) askRounds(c)
 }
 /** A task of the running day is finished: ask whether to take the break or start the next one. Nothing starts by itself. */
 function askNext() {
@@ -328,20 +339,35 @@ export function takeOff(it: Item) {
   render()
   showUndoToast(tx('Removed {name}', { name: title(it) }), back, 'snipUndo')
 }
+/** Until the first clock of the day runs the plan moves along with the time. From then on it is the one to hold to. */
+function planHolds() {
+  const d = D()
+  if (waitsForStart(d) && d.plannedEnd) d.plannedEnd = finish().end
+}
+/** The clock of the task whose turn it is begins now. */
+export function runClock(c: Item) {
+  if (cur()?.id !== c.id || S.timer?.id === tid(c)) return
+  unlockAudio()
+  planHolds()
+  if (S.rest?.itemId === c.id) stopRest()
+  S.timer = clockFor(c)
+  clockChanged()
+}
 export function toggleTimer() {
   const c = cur()
   if (!c) return
-  const fresh = S.timer?.id !== tid(c) && !c.held
   unlockAudio()
+  if (S.timer?.id !== tid(c)) return beforeClock(c, () => runClock(c))
   if (S.rest?.itemId === c.id) stopRest()
-  if (!S.timer || S.timer.id !== tid(c)) S.timer = clockFor(c)
-  else if (S.timer.run) {
+  if (S.timer.run) {
     S.timer.acc += Date.now() - S.timer.run
     S.timer.run = null
   } else S.timer.run = Date.now()
+  clockChanged()
+}
+function clockChanged() {
   writeTimer()
   syncAlertSchedule()
   syncTabTitle()
   render()
-  if (fresh) askRounds(c)
 }

@@ -7,7 +7,15 @@ import { bindStateTiles, stateTiles } from '../states/states'
 import { bindTrackerTiles, trackerTiles } from '../trackers/logIt'
 import { oftenDone } from '../../core/handover'
 import type { NowHow } from '../../core/nowInsert'
-import { makeChoice, plannedHTML, playFoot, putChoice, recentDays, type PlayChoice } from '../plusnow/plusNow'
+import {
+  makeChoice,
+  plannedHTML,
+  playFoot,
+  putChoice,
+  recentDays,
+  startChoice,
+  type PlayChoice,
+} from '../plusnow/plusNow'
 import { lowEdge } from '../spine/dom'
 import { addAtEnd } from '../../core/addPlace'
 import { topLevel } from '../../core/inside'
@@ -668,7 +676,8 @@ export function openAdd(afterId?: string, at?: HTMLElement | null, planning = fa
         if (!last) return
         if (plan && b.dataset.how === 'later') return putNext(last)
         closePopover()
-        putChoice(last, b.dataset.how as NowHow)
+        if (b.dataset.how === 'now') startChoice(last)
+        else putChoice(last, b.dataset.how as NowHow)
       }
     })
   }

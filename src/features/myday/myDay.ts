@@ -29,7 +29,7 @@ import { bindWaitActs, waitActs } from '../edit/playLine'
 import { pastePlan } from '../io/io'
 import { openTalk, waitsForPlan } from '../io/talk'
 import { bindWait, waitHtml } from '../io/ways'
-import { autoTimer, render } from '../render'
+import { render } from '../render'
 import { curLang, longDay, tx } from '../settings/lang'
 import { addChoices, rememberRecentActivity, typedTask } from '../sheets/add'
 import { planPane } from '../spine/pane'
@@ -350,6 +350,7 @@ function keepWake() {
     d.wokeBy = ['guess', w.at]
   }
 }
+/** Play opens with the first task ready. Its clock waits for Start. */
 function startDay() {
   unlockAudio()
   keepWake()
@@ -358,8 +359,6 @@ function startDay() {
   d.startedAt = Date.now()
   d.plannedEnd = finish().end
   save()
-  render()
-  autoTimer()
   render()
   scrollTo(0, 0)
 }

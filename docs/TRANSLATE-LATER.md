@@ -262,7 +262,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Short breaks make it easier to stay focused for a long time.`
 - `In one go`
 - `In rounds`
-- `The clock is running. Your answer also counts for the next time, and you can change it in the task.`
+- `The clock starts with your answer. It also counts for the next time, and you can change it in the task.`
 - `how`
 - `in one go`
 - `rounds of {n} min`

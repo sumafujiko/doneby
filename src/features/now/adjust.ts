@@ -24,6 +24,7 @@ import {
   tid,
   title,
   todo,
+  waitsForStart,
 } from '../../core/plan'
 import type { RestState } from '../../core/play'
 import { S } from '../../core/state'
@@ -291,7 +292,7 @@ export function openBehind() {
   if (!c) return
   const items = d.items,
     was = finishIf().tasks,
-    plan = typeof d.plannedEnd === 'number' ? d.plannedEnd : undefined,
+    plan = typeof d.plannedEnd === 'number' && !waitsForStart(d) ? d.plannedEnd : undefined,
     bed = bedOf(d),
     // past bedtime is late too, also on a day without a planned end
     past = pastBed() ? bed : undefined,

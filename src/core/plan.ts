@@ -209,6 +209,13 @@ export const dayGoesOn = (d = D()) => {
   return isViewingToday() && !todo().length && goesOn(d, bed ? Date.now() >= bed : LIVE_DATE < today())
 }
 
+/** The day has begun, but no clock ran on it yet: the first task is ready and waits for Start. */
+export const waitsForStart = (d = D()) =>
+  !!d.startedAt &&
+  isViewingToday() &&
+  !S.timer &&
+  !d.items.some(i => (i.startAt ?? 0) >= d.startedAt! || (i.doneAt ?? 0) > d.startedAt!)
+
 /** When the day begins for framing it. In the plan creator the wake-up node sets the plan's start, so that is it. */
 export const wokeOf = (d: Day) => d.wokeAt || (S.drafting ? d.planStart : undefined)
 
@@ -429,6 +436,11 @@ export const canRound = (it: Item) =>
   roundsOf({ ...it, kind: 'clock' }, pomoLens(S.set.pomo)).n > 1
 /** Did the person choose rounds for this activity? One that has finished a round already goes on that way. */
 export const inRounds = (it: Item) => roundsDone(it) > 0 || S.set.inRounds?.[moduleIdOf(it)] === true
+/** From this many minutes on it is worth asking how it goes on. */
+const LONG = 50
+/** A long task that never said whether it goes on in one go or in rounds. One that was begun before isn't asked about. */
+export const roundsOpen = (it: Item) =>
+  it.m >= LONG && canRound(it) && S.set.inRounds?.[moduleIdOf(it)] === undefined && !it.held
 /** The focus rounds of a task: one, unless somebody chose rounds for it. A long task is never cut up by itself. */
 export const rounds = (it: Item) =>
   roundsOf({ ...it, kind: inRounds(it) && canRound(it) ? 'clock' : 'open' }, pomoLens(S.set.pomo))

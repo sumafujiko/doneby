@@ -2,7 +2,6 @@
 import { syncWaitBar } from './io/ways'
 import {
   D,
-  clockFor,
   cur,
   editing,
   inOneDrawing,
@@ -16,7 +15,7 @@ import { reconcileGroups } from '../core/groups'
 import { topLevel } from '../core/inside'
 import { replaced } from '../core/fresh'
 import { S, isListTab, planView } from '../core/state'
-import { asLive, save, syncEdit, writeTimer } from '../core/store'
+import { asLive, save, syncEdit } from '../core/store'
 import { $ } from '../core/util'
 import { renderCounters } from './counters/counters'
 import { renderShelf } from './shelf/shelf'
@@ -41,9 +40,10 @@ import { inOneGo, isFramed } from './spine/still'
 import { playRowFx, progBar, renderList } from './spine/tree'
 import { renderMode } from './spine/mode'
 import { applyScale, leaveScale } from './spine/scale'
-import { askRounds } from './now/rounds'
+import { beforeClock, mustAsk } from './now/rounds'
+import { runClock } from './spine/actions'
 
-/** The clock of the task whose turn it is begins. `ask`: a long one may ask how it goes on (now/rounds.ts). */
+/** The clock of the task whose turn it is begins. `ask`: a long one asks first how it goes on (now/rounds.ts). */
 export function autoTimer(ask = true) {
   if (!isViewingToday() || editing()) return
   const d = D(),
@@ -51,10 +51,9 @@ export function autoTimer(ask = true) {
   if (!d.startedAt || !c || (S.timer && S.timer.id === tid(c))) return
   // a fixed time that is still to come, or went by, isn't being done now: its timer waits for a tap
   if (typeof c.at === 'number' && Math.abs(Date.now() - c.at) > 5 * 60_000) return
-  S.timer = clockFor(c)
-  writeTimer()
   // what started it closes and draws first
-  if (ask) setTimeout(() => S.timer?.id === tid(c) && askRounds(c))
+  if (ask && mustAsk(c)) setTimeout(() => beforeClock(c, () => runClock(c)))
+  else runClock(c)
 }
 /** Is the tree somewhere to be seen? In Play only under or beside Focus (now/todayTree.ts). */
 export const treeShown = () =>

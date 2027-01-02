@@ -46,7 +46,7 @@ import { hm, hmin, pad } from '../../core/time'
 import { $, esc, q } from '../../core/util'
 import { unlockAudio } from '../../fx/sound'
 import { PX_CHECK } from '../../fx/icons'
-import { dismissRest, stopRest, toggleTimer } from '../spine/actions'
+import { dismissRest, runClock, stopRest, toggleTimer } from '../spine/actions'
 import { repsDoneOf } from '../../core/reps'
 import { checksDone, hasChecks, toggleCheck } from '../../core/checklist'
 import { autoTimer, render } from '../render'
@@ -724,8 +724,10 @@ const focusOpenRow = (it: Item) => {
 }
 /** Opening the app of the task going on is beginning it: its timer runs. */
 function beginNow(c: Item) {
-  if (cur()?.id !== c.id || typeOf(c) !== 'timer' || (S.timer?.id === tid(c) && S.timer.run)) return
-  toggleTimer()
+  if (cur()?.id !== c.id || typeOf(c) !== 'timer') return
+  // somebody who opens its app is on the way there: no question now
+  if (S.timer?.id !== tid(c)) runClock(c)
+  else if (!S.timer.run) toggleTimer()
 }
 
 /** Compact one-line NOW card; the full card (dial, details, skip) opens on request. */
@@ -1311,7 +1313,7 @@ function bindKit(el: HTMLElement, c: Item) {
       const isRunning = !!(S.timer && S.timer.id === tid(c) && S.timer.run)
       if (!isRunning) {
         if (S.timer && S.timer.id === tid(c)) toggleTimer()
-        else autoTimer()
+        else autoTimer(false)
       }
       render()
     }
