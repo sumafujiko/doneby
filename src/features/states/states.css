@@ -13,6 +13,11 @@
   .duo:not(.phone) .stateBar {
     justify-content: center;
   }
+  .solo .stChip,
+  .phone .stChip {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
   .stateBar[hidden] {
     display: none;
   }

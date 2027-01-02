@@ -18,15 +18,24 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json',
   '.woff2': 'font/woff2',
 }
+// each file is read and packed once: the checks load the page hundreds of times
+const files = new Map()
 const site = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname),
     file = join(process.env.DIST || 'dist', path === '/' ? 'index.html' : path)
-  if (!existsSync(file)) return res.writeHead(404).end()
-  const type = TYPES[extname(file)] || 'application/octet-stream',
-    pack = /text|json|svg/.test(type),
-    body = readFileSync(file)
-  res.writeHead(200, { 'content-type': type, ...(pack ? { 'content-encoding': 'gzip' } : {}) })
-  res.end(pack ? gzipSync(body) : body)
+  if (!files.has(file)) {
+    if (!existsSync(file)) return res.writeHead(404).end()
+    const type = TYPES[extname(file)] || 'application/octet-stream',
+      pack = /text|json|svg/.test(type),
+      body = readFileSync(file)
+    files.set(file, [
+      { 'content-type': type, ...(pack ? { 'content-encoding': 'gzip' } : {}) },
+      pack ? gzipSync(body) : body,
+    ])
+  }
+  const [head, body] = files.get(file)
+  res.writeHead(200, head)
+  res.end(body)
 })
 await new Promise(r => site.listen(0, r))
 export const URL_ = 'http://localhost:' + site.address().port + '/'
@@ -55,6 +64,8 @@ const chrome = spawn(
     '--disable-background-timer-throttling',
     '--disable-backgrounding-occluded-windows',
     ...ROOT,
+    // only to look at pages, not to time them: no waiting for the next frame of a screen
+    ...(process.env.NO_VSYNC ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : []),
     'about:blank',
   ],
   { stdio: ['ignore', 'ignore', 'pipe'] },

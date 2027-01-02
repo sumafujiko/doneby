@@ -1,19 +1,24 @@
 // npm run holes: opens every screen and sheet of the built app in Chrome, on phones and PCs (360 to 1920 wide), with few
 // things and with many, and reports every row that leaves a hole (what counts as one: scripts/holes-page.js).
-// Run `npm run build` first. It finds the sheets by itself: it taps everything that can be tapped, and what opens there.
+// Run `npm run build` first. It finds the sheets by itself: it taps everything that can be tapped, and what opens there,
+// and opens each different sheet once. It fails when there is a hole, and also when it didn't get to see everything.
 //   npm run holes -- phone | pc | few | many | new     only that part
 //   npm run holes -- at=settings                       only what starts on that screen
 //   npm run holes -- save=file.json                    the findings as a file
+//   npm run holes -- limit=60                          stop each part after so many seconds (that fails too)
 import { spawn } from 'node:child_process'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { availableParallelism, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { report } from './holes-report.ts'
 
 const args = process.argv.slice(2),
   opt = k => args.find(a => a.startsWith(k + '='))?.slice(k.length + 1),
   pick = (...l) => l.filter(x => args.includes(x)),
   LOOK = readFileSync(new URL('./holes-page.js', import.meta.url), 'utf8')
+/** Pages that work side by side in one Chrome. */
+const PAGES = 2
 const FORMS = { phone: [360, 390], pc: [768, 1280, 1440, 1920] }
 // My day is what Play shows until today has begun
 const SCREENS = ['play', 'myday', 'edit', 'inventory', 'stats', 'settings'].filter(
@@ -22,6 +27,7 @@ const SCREENS = ['play', 'myday', 'edit', 'inventory', 'stats', 'settings'].filt
 
 const PART = opt('part')?.split('-')
 // one Chrome draws everything of all its pages one after the other: so each form and amount has a Chrome of its own
+if (PART) process.env.NO_VSYNC = '1'
 const { URL_, days, end, send, sleep } = PART ? await import('./chrome.mjs') : {}
 
 // ---- few things and many, all invented ----
@@ -45,7 +51,8 @@ const LONG = [
   '日本語の音読と単語カード',
 ]
 function seed(how, screen) {
-  if (how === 'new') return {}
+  // the welcome covers everything: it is looked at on Play, and on the other screens somebody has just left it
+  if (how === 'new') return screen === 'play' ? {} : { 'dp-settings': set }
   if (screen === 'myday') {
     const all = seed(how)
     delete all[
@@ -116,9 +123,10 @@ async function open(form, how, screen) {
     source: `(()=>{const R=Date,off=${now.getTime()}-R.now()
       window.Date=class extends R{constructor(...a){a.length?super(...a):super(R.now()+off)}static now(){return R.now()+off}}
       window.open=()=>null;window.print=()=>{};HTMLAnchorElement.prototype.click=()=>{};HTMLInputElement.prototype.showPicker=()=>{}
-      const s=${JSON.stringify(seed(how, screen))};window.__seed=()=>{localStorage.clear();for(const k in s)localStorage.setItem(k,JSON.stringify(s[k]))}
-      __seed()
-      window.__up=()=>[...document.querySelectorAll('#landing,#guide,.tpop,#sheet:not([hidden]) .box')].pop()
+      const s=${JSON.stringify(seed(how, screen))},snap=sessionStorage.getItem('__snap')
+      localStorage.clear()
+      if(snap){const o=JSON.parse(snap);for(const k in o)localStorage.setItem(k,o[k])}
+      else for(const k in s)localStorage.setItem(k,JSON.stringify(s[k]))
       window.__ready=()=>document.readyState==='complete'&&!document.documentElement.classList.contains('boot')&&!!document.body.dataset.scr})();${LOOK}`,
   })
   const ev = async x => {
@@ -127,28 +135,37 @@ async function open(form, how, screen) {
     return r.result.value
   }
   const frame = () => ev('new Promise(r=>requestAnimationFrame(()=>setTimeout(r)))')
-  const load = async () => {
+  /** The page with the days it starts with, or with what was saved at another moment. */
+  const load = async (snap = '') => {
+    await ev(
+      snap
+        ? `sessionStorage.setItem('__snap',${JSON.stringify(snap)})`
+        : "sessionStorage.removeItem('__snap')",
+    ).catch(() => {})
     await c('Page.navigate', { url: URL_ })
     for (let i = 0; i < 200; i++)
       if (await ev('window.__ready?.()').catch(() => 0)) break
       else await sleep(8)
     await frame()
   }
-  return { ev, load, frame, size, close: () => send('Target.disposeBrowserContext', { browserContextId }) }
+  /** What a tap does is over: the page is there (a tap may have loaded it again) and nothing on it changes any more. */
+  const ready = async () => {
+    for (let i = 0; i < 200; i++) {
+      if (await ev('window.__ready?.()&&__calm()').catch(() => 0)) return
+      await sleep(10)
+    }
+    throw new Error('the page did not come back')
+  }
+  return {
+    ev,
+    load,
+    ready,
+    frame,
+    size,
+    quit: () => send('Target.disposeBrowserContext', { browserContextId }),
+  }
 }
 
-/** What can be tapped here: of things that are many of a kind only the first ones. In the page. */
-const TAPS = `(()=>{const root=__up()||document.body,n={},out=[]
-  for(const e of root.querySelectorAll('button,summary,[role=button],[role=tab],li[data-id],.it')){
-    if(!e.checkVisibility({checkVisibilityCSS:true})||e.disabled||e.closest('.top,[aria-disabled=true],#landing~*'))continue
-    if(e.closest('#backdrop,.rstBtn')||/^(mark|cx)$/.test(e.id)||/shX|tpop-x/.test(e.className))continue
-    const data=Object.keys(e.dataset).sort().join(),kind=e.id||e.tagName+'.'+[...e.classList].filter(c=>!/^(on|p|locked)$/.test(c)).join('.')+'['+data+']'+(e.closest('[id]')?.id||'')
-    n[kind]=(n[kind]||0)+1
-    const max=e.id?1:e.getAttribute('role')==='tab'||/^(tab|sec|view|cat|mode)$/.test(data)?9:/li|DIV/i.test(e.tagName)?1:2
-    if(n[kind]>max)continue
-    const all=[...document.querySelectorAll(e.id?'#'+CSS.escape(e.id):e.tagName)]
-    out.push({key:kind+'#'+n[kind],sel:e.id?'#'+CSS.escape(e.id):e.tagName,i:all.indexOf(e),t:(e.textContent||e.getAttribute('aria-label')||'').trim().slice(0,24)})}
-  return out})()`
 const found = new Map(),
   note = (l, place, w, tag) => {
     for (const f of l) {
@@ -163,124 +180,244 @@ const found = new Map(),
     }
   }
 let states = 0
-/** One form and one amount of things: from each screen, everything that opens, two taps deep. */
-async function walk(form, how, screen) {
-  const p = await open(form, how, screen),
-    tag = form + '/' + how,
-    done = new Set()
-  const SIG = `(()=>{const u=__up();return (u?'up ':'')+document.body.dataset.scr+' '+[...(u||document.body).querySelectorAll('*')].filter(e=>e.checkVisibility()).map(e=>e.className&&e.className.baseVal===undefined?e.className:'').filter((c,i,l)=>c&&l.indexOf(c)===i).sort().join()})()`
-  /** What is saved and what is on the screen: the same as at the start means that nothing has to be loaded again. */
-  const START = `(()=>{for(let i=0;i<3&&__up();i++)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return __up()?'':JSON.stringify(localStorage)+${SIG}})()`
-  const was = new Map(),
-    id = path => path.map(s => s.key + s.i).join('>')
-  const go = async path => {
-    const now = await p.ev(START).catch(() => ''),
-      from = now && path.length && was.get(id(path.slice(0, -1))) === now ? path.length - 1 : 0
-    if (!now || (!from && was.get('') !== now)) {
-      await p.load()
-      await p.ev(
-        `document.querySelector('#scrTabs [data-s=${screen === 'myday' ? 'play' : screen}]')?.click()`,
+/** What was found but never looked at, with the reason. Anything in here makes the check fail. */
+const unseen = []
+
+/**
+ * One form and one amount of things. Every kind of thing that can be tapped goes on one list, whatever screen or sheet it
+ * was found on, and is tapped once: so each different sheet is opened once, not once for every way that leads to it. The
+ * walk goes on from where it stands, as a person would, and the list is worked off to its end.
+ */
+async function walk(form, how) {
+  const tag = form + '/' + how,
+    known = new Set(),
+    shown = new Set(),
+    /** key → what is still to be tapped, and how to get there */
+    todo = new Map(SCREENS.map(screen => ['screen ' + screen, { screen, path: [], did: [] }])),
+    limit = Date.now() + 1000 * (+opt('limit') || 900)
+  let busy = 0
+  const name = j =>
+    (j.from?.scr ?? j.screen) +
+    [...(j.since ?? j.path), ...(j.t === undefined ? [] : [j])].map(s => ' › ' + s.t).join('')
+
+  /**
+   * One page. `path` leads to what is open; `last` is what was saved when no sheet was open, and `since.slice(low)` the taps
+   * after that; `from` the same for when its days or its screen last changed, and `since`; `did` is everything that was done since it was loaded.
+   */
+  const pageFor = async screen => {
+    const p = { ...(await open(form, how, screen)), screen }
+    const see = () =>
+      p.ev(
+        `(()=>{const up=!!__up();return{sig:__sig(),up,days:__days(),scr:document.body.dataset.scr,store:up?'':JSON.stringify(localStorage)}})()`,
       )
-      if (screen === 'stats') await sleep(120)
-      else await p.frame()
-      if (!was.has('')) was.set('', await p.ev(START))
+    const mark = () => {
+      if (p.now.up) return
+      p.last = { store: p.now.store, scr: p.now.scr }
+      if (p.from?.days === p.now.days && p.from.scr === p.now.scr) return
+      p.from = { store: p.now.store, days: p.now.days, scr: p.now.scr }
+      p.since = []
+      p.low = 0
     }
-    for (const s of path.slice(from)) {
-      if (
-        !(await p.ev(
-          `(()=>{const e=document.querySelectorAll('${s.sel}')[${s.i}];if(!e)return 0;e.click();return 1})()`,
-        ))
-      )
-        return false
-      await p.frame()
-      await sleep(20)
+    const start = async (to, snap) => {
+      await p.load(snap)
+      await p.ev(`document.querySelector('#scrTabs [data-s=${to === 'myday' ? 'play' : to}]')?.click()`)
+      if (to === 'stats') await sleep(120)
+      await p.ready()
+      Object.assign(p, { screen: to, path: [], did: [], base: 0, now: await see() })
+      const { store, days, scr } = p.now
+      Object.assign(p, {
+        at0: { to, snap },
+        from: { store, days, scr },
+        last: { store, scr },
+        since: [],
+        low: 0,
+      })
     }
-    return true
-  }
-  const look = async place => {
-    states++
-    for (const w of FORMS[form]) {
-      await p.size(w)
-      note(
-        await p.ev('new Promise(r=>requestAnimationFrame(()=>setTimeout(()=>r(findHoles()))))'),
-        place,
-        w,
-        tag,
-      )
+    /** Taps it, and keeps how one gets to what is there then. */
+    p.tap = async s => {
+      if (!(await p.ev(`__tap(${JSON.stringify(s.key)})`))) return false
+      await p.ready()
+      const was = p.now
+      p.now = await see()
+      p.did = [...p.did, s]
+      // closed again: back where the sheet was opened
+      if (was.up && !p.now.up) back()
+      if (p.now.sig !== was.sig) {
+        p.path = [...p.path, s]
+        p.since = [...p.since, s]
+      }
+      mark()
+      if (!p.now.up) {
+        p.base = p.path.length
+        p.low = p.since.length
+      }
+      return true
     }
-    await p.size(FORMS[form][0])
-  }
-  const queue = [[]]
-  const limit = Date.now() + 1000 * (+opt('limit') || 75)
-  while (queue.length && Date.now() < limit) {
-    const path = queue.shift()
-    try {
-      if (!(await go(path))) continue
-      const sig = await p.ev(SIG)
-      if (!sig.startsWith('up ') && path.length) was.set(id(path), await p.ev(START))
-      if (done.has(sig)) continue
-      done.add(sig)
-      await look(screen + path.map(s => ' › ' + s.t).join(''))
-      if (path.length < 2 || (sig.startsWith('up ') && path.length < 3))
-        for (const s of await p.ev(TAPS)) {
-          if (done.has('tap ' + s.key)) continue
-          done.add('tap ' + s.key)
-          queue.push([...path, s])
+    const back = () => {
+      p.path = p.path.slice(0, p.base)
+      p.since = p.since.slice(0, p.low)
+    }
+    p.close = async () => {
+      await p.ev('__close()')
+      await p.ready()
+      p.did = [...p.did, null]
+      p.now = await see()
+      back()
+      mark()
+    }
+    /** To where `j` is: from here if it can be tapped here, else from what was saved then, else by doing it all again. */
+    p.go = async j => {
+      p.lost = ''
+      if (j.key && p.now && (await p.ev(`__can(${JSON.stringify(j.key)})`))) return true
+      const ways = j.from
+        ? [
+            [j.last.scr, j.last.store, j.since.slice(j.low)],
+            [j.from.scr, j.from.store, j.since],
+            [j.load.to, j.load.snap, j.path],
+            [j.load.to, j.load.snap, j.did],
+          ]
+        : [[j.screen, '', []]]
+      for (const [to, snap, way] of ways) {
+        await start(to, snap)
+        let ok = true
+        for (const s of way) {
+          if (s) ok = await p.tap(s)
+          else await p.close()
+          if (!ok) {
+            p.lost = s.t
+            break
+          }
         }
-    } catch (e) {
-      if (!/Inspected target|navigat|context/i.test(e.message))
-        console.log('  ' + screen + path.map(s => ' › ' + s.t).join('') + ': ' + e.message.split('\n')[0])
+        if (ok && (!j.key || (await p.ev(`__wait(${JSON.stringify(j.key)}).then(Boolean)`)))) return true
+      }
+      return false
     }
+    return p
   }
-  if (queue.length) console.log('  ' + tag + ' ' + screen + ': stopped with ' + queue.length + ' left')
-  await p.close()
+  /** Looks at what is there now if it wasn't seen yet, and puts what can be tapped there on the list. */
+  const look = async p => {
+    if (!shown.has(p.now.sig)) {
+      shown.add(p.now.sig)
+      states++
+      for (const w of FORMS[form]) {
+        await p.size(w)
+        note(
+          await p.ev('new Promise(r=>requestAnimationFrame(()=>setTimeout(()=>r(findHoles()))))'),
+          name(p),
+          w,
+          tag,
+        )
+      }
+      await p.size(FORMS[form][0])
+    }
+    const taps = await p.ev('__taps().map(({key,t})=>({key,t}))')
+    for (const s of taps)
+      if (!known.has(s.key)) {
+        known.add(s.key)
+        todo.set(s.key, {
+          ...s,
+          screen: p.screen,
+          path: p.path,
+          did: p.did,
+          from: p.from,
+          since: p.since,
+          last: p.last,
+          low: p.low,
+          load: p.at0,
+        })
+      }
+    return taps
+  }
+  const worker = async () => {
+    const pages = new Map()
+    while ((todo.size || busy) && Date.now() < limit) {
+      const [key, j] = todo.entries().next().value ?? []
+      // another page may still find something
+      if (!j) {
+        await sleep(20)
+        continue
+      }
+      todo.delete(key)
+      busy++
+      // My day and the welcome have saved days of their own; all other screens start from the same ones
+      const k = j.screen === 'myday' ? 'myday' : how === 'new' && j.screen === 'play' ? 'welcome' : ''
+      let now = j
+      try {
+        if (!pages.has(k)) pages.set(k, await pageFor(j.screen))
+        const p = pages.get(k)
+        if (!(await p.go(j)) || (j.key && !(await p.tap(j))))
+          throw new Error(
+            'it was there once and not again' + (p.lost ? ', nor was “' + p.lost + '” on the way' : ''),
+          )
+        if (!j.key && p.now.scr !== (j.screen === 'myday' ? 'play' : j.screen))
+          throw new Error('it did not open')
+        // and on from here, as long as there is something new
+        while (Date.now() < limit) {
+          const taps = await look(p)
+          const next = taps.find(s => todo.has(s.key))
+          if (next) {
+            now = todo.get(next.key)
+            todo.delete(next.key)
+            await p.tap(next)
+          } else if (p.now.up) {
+            const was = p.now.sig
+            await p.close()
+            // the welcome has its own way out, which is on the list like everything else
+            if (p.now.sig === was) break
+          } else break
+        }
+      } catch (e) {
+        unseen.push({ place: name(now), in: tag, why: e.message.split('\n')[0] })
+        await pages.get(k)?.quit()
+        pages.delete(k)
+      }
+      busy--
+    }
+    for (const p of pages.values()) await p.quit()
+  }
+  await Promise.all(Array.from({ length: PAGES }, worker))
+  for (const j of todo.values()) unseen.push({ place: name(j), in: tag, why: 'no time left' })
 }
 const t1 = Date.now()
 if (PART) {
-  const jobs = SCREENS.slice()
-  await Promise.all(
-    Array.from({ length: 2 }, async () => {
-      for (let j; (j = jobs.shift());) await walk(...PART, j)
-    }),
-  )
+  await walk(...PART)
   await end()
   const list = [...found.values()].map(f => ({ ...f, w: [...f.w], in: [...f.in] }))
-  writeFileSync(opt('to'), JSON.stringify({ list, states }))
+  writeFileSync(opt('to'), JSON.stringify({ list, states, unseen }))
   process.exit(0)
 }
 const or = (l, all) => (l.length ? l : all),
   parts = or(pick('phone', 'pc'), ['phone', 'pc']).flatMap(f =>
     or(pick('few', 'many', 'new'), ['many', 'few', 'new']).map(h => f + '-' + h),
   )
+// every page draws on a core of its own; more of them at once only wait for each other
+const todo = parts.slice()
+const run = part =>
+  new Promise((ok, no) => {
+    const to = join(tmpdir(), 'doneby-holes-' + process.pid + '-' + part + '.json')
+    spawn(process.execPath, [fileURLToPath(import.meta.url), ...args, 'part=' + part, 'to=' + to], {
+      stdio: 'inherit',
+    }).on('exit', code => {
+      if (code) return no(new Error(part + ' ended with ' + code))
+      const r = JSON.parse(readFileSync(to, 'utf8'))
+      rmSync(to)
+      states += r.states
+      unseen.push(...r.unseen)
+      for (const f of r.list) for (const w of f.w) note([f], f.place, w, f.in[0])
+      ok()
+    })
+  })
 await Promise.all(
-  parts.map(
-    part =>
-      new Promise((ok, no) => {
-        const to = join(tmpdir(), 'doneby-holes-' + process.pid + '-' + part + '.json')
-        spawn(process.execPath, [fileURLToPath(import.meta.url), ...args, 'part=' + part, 'to=' + to], {
-          stdio: 'inherit',
-        }).on('exit', code => {
-          if (code) return no(new Error(part + ' ended with ' + code))
-          const r = JSON.parse(readFileSync(to, 'utf8'))
-          rmSync(to)
-          states += r.states
-          for (const f of r.list) for (const w of f.w) note([f], f.place, w, f.in[0])
-          ok()
-        })
-      }),
-  ),
+  Array.from({ length: Math.max(1, Math.floor(availableParallelism() / PAGES)) }, async () => {
+    for (let p; (p = todo.shift());) await run(p)
+  }),
 )
 
-const list = [...found.values()].sort((a, b) => a.place.localeCompare(b.place))
-for (const f of list)
-  console.log(
-    `${f.kind.padEnd(18)} ${String(f.px).padStart(4)}px  ${[...f.w]
-      .sort((a, b) => a - b)
-      .join(',')
-      .padEnd(24)} ${f.place}\n${' '.repeat(26)}${f.at}  "${f.what}"  (${[...f.in].join(' ')})`,
-  )
+const list = [...found.values()].sort((a, b) => a.place.localeCompare(b.place)),
+  { text, code } = report(list, unseen, states)
+console.log(text)
 console.log(
-  `\n${list.length ? list.length + ' holes' : 'No holes'}: ${states} screens and sheets, each at ${FORMS.phone.length} or ${FORMS.pc.length} widths, in ${Math.round((Date.now() - t1) / 1000)} s`,
+  `Each at ${FORMS.phone.length} or ${FORMS.pc.length} widths, in ${Math.round((Date.now() - t1) / 1000)} s`,
 )
 if (opt('save'))
   writeFileSync(
@@ -291,4 +428,4 @@ if (opt('save'))
       1,
     ),
   )
-process.exit(list.length ? 1 : 0)
+process.exit(code)

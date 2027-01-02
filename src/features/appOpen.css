@@ -78,7 +78,7 @@
     gap: 8px;
   }
   .linkBox input {
-    flex: 1 1 180px;
+    flex: 999 1 180px;
     min-width: 0;
     min-height: 50px;
     padding: 0 12px;
@@ -94,7 +94,15 @@
     border-color: var(--acc);
     outline: none;
   }
+  /* under the link it is as wide as that */
+  .linkBox > span {
+    flex: 1 1 auto;
+  }
+  .linkBox > span:empty {
+    display: none;
+  }
   .linkBox .openB {
+    width: 100%;
     min-height: 50px;
     max-width: 100%;
   }

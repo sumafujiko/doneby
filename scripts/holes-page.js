@@ -97,11 +97,18 @@ window.findHoles = () => {
             if (!right && r.right <= x + 1 && !k.contains(p)) return x - r.right
           }
           if (isBox(a) || a.matches('main, .wrap, .box, .tpop-body')) break
-          // a column beside another one ends where the column ends
+          // a column in the middle of a wide page ends where the column ends
+          const box = rect(a),
+            all = inner(a.parentElement),
+            side = box.left - all.l
+          if (side > 20 && Math.abs(side - (all.r - box.right)) < 4) break
+          // and so does a column beside another one
           const up = st(a.parentElement)
           if (up.display === 'grid' && up.gridTemplateColumns.includes(' ')) break
         }
       }
+      // a head with nothing at its right edge today is no row of things
+      if (right && p.closest('.sh, header')) return 0
       return edge === null ? 0 : right ? edge - x : x - edge
     },
     lowest = keep(e => {
@@ -182,11 +189,12 @@ window.findHoles = () => {
       for (const k of all) {
         const r = rect(k)
         if (r.width < 220 || r.width > p.clientWidth * 0.8) continue
-        const c = (cols[Math.round(r.left)] ||= { b: 0, k })
+        const c = (cols[Math.round(r.left)] ||= { b: 0, t: r.top, k })
         const b = lowest(k)
         if (b > c.b) Object.assign(c, { b, k })
       }
-      const l = Object.values(cols)
+      // what stands under each other, each in the middle, is no row of columns
+      const l = Object.values(cols).filter((c, i, all) => all.some(o => o !== c && o.t < c.b && c.t < o.b))
       // one that stays in view while the other scrolls is no column
       // (the plan beside Focus is a page of its own: a short day is a short page)
       if (
@@ -213,4 +221,119 @@ window.findHoles = () => {
     }
   }
   return out
+}
+
+/** The sheet or the popover on top. */
+window.__up = () =>
+  [...document.querySelectorAll('#landing,#guide,#aiSetup,.tpop,.bub,#sheet:not([hidden]) .box')].pop()
+/** What is on show, by its parts: two sheets with the same parts are the same sheet. */
+window.__sig = () => {
+  const up = __up(),
+    seen = new Set()
+  for (const e of (up || document.body).querySelectorAll('*'))
+    if (typeof e.className === 'string' && e.className && e.checkVisibility()) seen.add(e.className)
+  return (up ? 'up ' : document.body.dataset.scr + ' ') + [...seen].sort().join()
+}
+/** How many tasks there are on the saved days, and how they stand. */
+window.__days = () =>
+  Object.keys(localStorage)
+    .filter(k => /^dp-\d|^dp-edit/.test(k))
+    .sort()
+    .map(k => localStorage[k].match(/"status":"\w+"|"startedAt"/g)?.join().length)
+    .join()
+/** Closes every sheet, and says what is left. */
+window.__close = () => {
+  for (let i = 0; i < 3 && __up(); i++)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  return __sig()
+}
+/** Waits until nothing was added, taken away or renamed for a moment (the clock may tick). */
+window.__calm = (quiet = 30, max = 600) =>
+  new Promise(done => {
+    const t0 = performance.now()
+    let last = t0
+    const see = new MutationObserver(l => {
+      if (l.some(m => m.type === 'attributes' || [...m.addedNodes].some(n => n.nodeType === 1)))
+        last = performance.now()
+    })
+    see.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['class', 'hidden'],
+    })
+    const look = () => {
+      const now = performance.now()
+      if (now - last < quiet && now - t0 < max) return setTimeout(look, 10)
+      see.disconnect()
+      done(true)
+    }
+    setTimeout(look, quiet)
+  })
+/**
+ * Everything that can be tapped here, each with a key that says what kind of thing it is: where it stands, its name in
+ * the page, and its words when nothing else tells it apart. Of many of a kind only the first ones.
+ */
+window.__taps = () => {
+  const up = __up(),
+    n = {},
+    out = [],
+    // its name, without how it stands right now
+    plain = e =>
+      [...e.classList]
+        .filter(
+          c =>
+            !/^(on|p|w|R|L|dn|no|locked|open|sel|full|live|pinned|seek|fgTwo|wide|chgSel|lsCut|up|later|slim|tightBrk|pastWash|out|hasUnread|future|today|ev-.*)$/.test(
+              c,
+            ),
+        )
+        .join('.')
+  for (const e of (up || document.body).querySelectorAll(
+    'button,summary,[role=button],[role=tab],li[data-id],.it',
+  )) {
+    if (!e.checkVisibility({ checkVisibilityCSS: true }) || e.disabled) continue
+    if (e.closest('.top,[aria-disabled=true],#landing~*,#backdrop,.rstBtn')) continue
+    if (/^(mark|cx)$/.test(e.id) || /shX|tpop-x/.test(e.className)) continue
+    // the preview plays by itself, screen after screen that Play has too: it is looked at and stopped
+    if (document.body.classList.contains('previewing') && e.id !== 'pvStop') continue
+    const data = Object.keys(e.dataset).sort().join(),
+      words = (e.textContent || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' '),
+      cls = plain(e),
+      kind = e.id
+        ? '#' + e.id
+        : [
+            up ? 'up' : document.body.dataset.scr,
+            // a task has another id each time it is made
+            e.closest('[id]:not([data-id],.row,li)')?.id || '',
+            plain(e.parentElement),
+            e.tagName + '.' + cls + '[' + data + ']',
+            // 5 min and 10 min, or two names of the same list, are one kind
+            cls || data ? '' : words.replace(/[\d:.,]+/g, '0'),
+          ].join('/')
+    n[kind] = (n[kind] || 0) + 1
+    const max = e.id
+      ? 1
+      : e.getAttribute('role') === 'tab' || /^(tab|sec|view|cat|mode)$/.test(data)
+        ? 9
+        : /li|DIV/i.test(e.tagName)
+          ? 1
+          : 2
+    if (n[kind] <= max) out.push({ key: kind + ' ' + n[kind], e, t: words.slice(0, 24) })
+  }
+  // a message or a tip is gone in a moment, and what can be undone is forgotten when the page is loaded again: these come first
+  const first = x => !!x.e.closest('#snipToast,#suOffer,#quest') || /^\W*(Undo|元に戻す)/u.test(x.t)
+  return out.sort((a, b) => first(b) - first(a))
+}
+window.__can = key => __taps().some(x => x.key === key)
+/** Some things come a moment later, such as what is read from the history. */
+window.__wait = async (key, max = 500) => {
+  for (const t0 = performance.now(); ; await new Promise(r => setTimeout(r, 20))) {
+    const x = __taps().find(x => x.key === key)
+    if (x || performance.now() - t0 > max) return x?.e
+  }
+}
+window.__tap = async key => {
+  const e = await __wait(key)
+  e?.click()
+  return !!e
 }
