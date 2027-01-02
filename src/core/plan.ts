@@ -31,6 +31,7 @@ import { kindOf } from './filter'
 import { atDate, pad, resolveClockForDay, today, timeOn, hm } from './time'
 import { dayKey, readJSON, storedKeys } from './backend'
 import { shiftDate } from './history'
+import { newGap } from './rests'
 import { restRemaining } from './play'
 import { DAY_CHOICE, dayNow, nightEnds, type DayChoice, type RollDay, type RollInfo } from './dayroll'
 import { goesOn } from './logged'
@@ -257,7 +258,14 @@ export const isLeisure = (it: Item, blocks = D().blocks) =>
   (!it.prio || isOptional(it)) &&
   (freeByNature(it) || roleOf(blocks, it.block) === 'free')
 
-const emptyDay = (date: string): Day => ({ date, items: [], coffee: [], brief: {} })
+/** A day nobody has touched. Breaks are off by themselves (core/rests.ts); a day from before keeps what it had. */
+const emptyDay = (date: string): Day => ({
+  date,
+  items: [],
+  coffee: [],
+  brief: {},
+  ...(date >= LIVE_DATE ? { gap: newGap(S.set.gap) } : {}),
+})
 
 /** What was made ready in the drawing that is going on: the day, its list of tasks and how long that was. */
 let drawn: Map<Day, [Item[], number]> | null = null

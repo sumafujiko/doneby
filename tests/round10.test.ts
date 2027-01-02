@@ -1,0 +1,117 @@
+// 0.10: values for trackers in an AI's answer, words that say nothing, places in the order, and breaks.
+import './load.ts'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import type { Day, Item } from '../src/core/types'
+
+const load = <T>(p: string) => import(p) as Promise<T>
+const C = await load<typeof import('../src/core/card')>('../src/core/card.ts')
+const A = await load<typeof import('../src/core/apply')>('../src/core/apply.ts')
+const R = await load<typeof import('../src/core/rests')>('../src/core/rests.ts')
+const P = await load<typeof import('../src/core/prompt')>('../src/core/prompt.ts')
+const { trackers } = await load<typeof import('../src/core/trackers')>('../src/core/trackers.ts')
+
+const DATE = '2031-05-06',
+  NOW = new Date(2031, 4, 6, 12, 47).getTime()
+const read = (lines: string) =>
+  C.readCard(`doneby plan · ${DATE}\n${lines}`, { today: DATE, trackers: trackers() })!
+const names = (l: { name?: string }[]) => l.map(i => i.name)
+
+test('a weight is a value of the tracker and no task, however it is written', () => {
+  for (const line of [
+    '✓ Weigh myself · 70 kg',
+    '- Weight · 70 kg',
+    'Weight · 70 kg',
+    'Weight: 70 kg',
+    '✓ Weighed myself · finished 09:00 · 70 kg',
+    '- Weight · 70',
+  ]) {
+    const c = read(line + '\n- Anki · 20 min')
+    assert.deepEqual(c.tracked, [{ id: 'weight', value: 70 }], line)
+    assert.deepEqual(names(c.plan.items), ['Anki'], line)
+  }
+  assert.deepEqual(read('- Weight · 70,4 kg').tracked, [{ id: 'weight', value: 70.4 }])
+  assert.deepEqual(read('- Weight · 154 lb').tracked, [{ id: 'weight', value: 69.9 }])
+})
+test('without a value, or with one of something else, it stays a task', () => {
+  const c = read('- Weigh myself\n- Weights · 30 min\n- Weigh the parcel · 2 kg\n- Anki · 20 min')
+  assert.equal(c.tracked, undefined)
+  assert.equal(c.plan.items.length, 4)
+})
+test('words that say nothing are never kept', () => {
+  const c = read(
+    [
+      '- Reading · 25 min · book: [not specified] · place: unknown',
+      '- Anki · 20 min · [not specified] · n/a',
+      '- Language output · open · later · note: unknown',
+      '- Dinner · later',
+    ].join('\n'),
+  )
+  for (const i of c.plan.items)
+    assert.deepEqual([i.values, i.description, i.place], [undefined, undefined, undefined], i.name)
+  assert.equal(c.plan.items[3].around, '19:00')
+  assert.equal(c.plan.items[2].around, undefined)
+})
+test('"after Reading" is a place in the order', () => {
+  const c = read('- Language output · 25 min · after Reading\n- Anki · at 13:30 · 20 min\n- Reading · 25 min')
+  assert.deepEqual(names(c.plan.items), ['Anki', 'Reading', 'Language output'])
+  assert.ok(c.plan.items.every(i => !i.description && !i.after))
+  const two = read('- A · after Reading\n- B · after Reading\n- Reading · 25 min')
+  assert.deepEqual(names(two.plan.items), ['Reading', 'A', 'B'])
+})
+test('the AI can set breaks', () => {
+  for (const c of [
+    read('- Anki · 20 min · 10 min break after\n- Reading · 25 min'),
+    read('- Anki · 20 min\n- Reading · 25 min\n10 min break after Anki'),
+    read('- Anki · 20 min\n- Break · 10 min · after Anki\n- Reading · 25 min'),
+  ]) {
+    assert.deepEqual(names(c.plan.items), ['Anki', 'Reading'])
+    assert.equal(c.plan.items[1].breakBefore, 10)
+  }
+  assert.equal(read('no breaks\n- Anki · 20 min').plan.gap, 0)
+})
+
+const item = (id: string, k: string, o: Partial<Item> = {}) =>
+  ({ id, k, t: id, m: 20, w: 'mid', status: 'todo', ...o }) as Item
+const day = (items: Item[], gap?: number) =>
+  ({ date: DATE, items, coffee: [], ...(gap === undefined ? {} : { gap }) }) as unknown as Day
+const gbs = (d: Day) => d.items.map(i => i.gb)
+
+test('a new day has a break only between two things that take effort', () => {
+  const d = day(
+    [item('a', 'anki'), item('r', 'read'), item('b', 'brk'), item('g', 'gym'), item('w', 'walk')],
+    0,
+  )
+  R.setRests(d)
+  assert.deepEqual(gbs(d), [undefined, 5, undefined, undefined, undefined])
+  // moved away it goes, and what a person set stays
+  d.items = [d.items[1], d.items[2], { ...d.items[0], gb: 10 }, d.items[3]]
+  R.setRests(d)
+  assert.deepEqual(gbs(d), [undefined, undefined, 10, 5])
+  R.setRests(d, 15)
+  assert.deepEqual(gbs(d), [undefined, undefined, 10, undefined])
+})
+test('a day from before, and one with a length of its own, stays as it is', () => {
+  for (const gap of [undefined, 10]) {
+    const d = day([item('a', 'anki'), item('r', 'read')], gap)
+    R.setRests(d)
+    assert.deepEqual(gbs(d), [undefined, undefined])
+    assert.equal(d.gap, gap)
+  }
+})
+test('"no breaks" and "Breaks 10 min" hold for the day that is filled in', () => {
+  const put = (top: string) => {
+    const d = day([item('Anki', 'anki'), item('Reading', 'read')], 0),
+      plan = read(top + '\n- Anki · 20 min\n- Reading · 25 min').plan,
+      out = A.applyPlan(d, plan, { date: DATE, happened: true, now: NOW, mode: 'fill' }).day
+    R.setRests(out)
+    return [out.gap, ...gbs(out)]
+  }
+  assert.deepEqual(put('no breaks'), [0, 0, 0])
+  assert.deepEqual(put('Breaks 10 min'), [10, undefined, undefined])
+  assert.deepEqual(put(''), [0, undefined, 5])
+})
+test('the prompt names the trackers and never a value', () => {
+  const t = P.fillPrompt({ modules: [], plan: { items: [] }, trackers: [{ name: 'Weight', unit: 'kg' }] })
+  assert.match(t, /My trackers[\s\S]*- Weight · kg/)
+})

@@ -41,6 +41,20 @@ export interface CardOpts {
   known?: (name: string) => boolean
   /** the people, places and things the app knows, for "with Sam" and "coffee" */
   words?: Known
+  /** the trackers there are, switched on or not */
+  trackers?: CardTracker[]
+}
+export interface CardTracker {
+  id: string
+  name: string
+  type: 'number' | 'count' | 'yes'
+  unit?: string
+  /** counted where it is mentioned: no value is written down for it */
+  counter?: string
+}
+export interface Logged {
+  id: string
+  value: number | boolean
 }
 export interface Card {
   plan: Plan
@@ -49,6 +63,8 @@ export interface Card {
   notes?: Note[]
   /** skill version footer line (e.g. `skill: 2.1717a8`), if present */
   skillVersion?: string
+  /** values for trackers: they are written down and are no tasks */
+  tracked?: Logged[]
   /** more than one card was in the text: the last one was used */
   several: boolean
 }
@@ -112,6 +128,82 @@ export function cardClock(raw: string): string | null {
 }
 /** Written out as a time, not just a number. */
 const surelyClock = (s: string) => (/^\s*\d+\s*$/.test(s) ? null : cardClock(s))
+
+/** An AI that fills in a form: these words say nothing, and "later" only says that it comes later. */
+const LATER = /^(?:later(?: on| today)?|sometime later|später|後で|あとで)$/i
+const SAYS_NOTHING =
+  /^(?:not (?:specified|known|sure|given|stated|set|provided|mentioned|decided)(?: yet)?|unspecified|unknown|n\.?\/?a\.?|tb[ad]|to be (?:decided|determined|confirmed)|null|undefined|unbekannt|keine angabe|nicht angegeben|不明|指定なし)$/i
+/** "book: [unknown]" and "with n/a" are as empty as "[unknown]". */
+const emptyWords = (s: string) => {
+  const v = s
+    .trim()
+    .replace(/^(?:[^:：]{1,30}[:：]|(?:with|at|around|until|for|from|mit)(?=\s))\s*/i, '')
+    .replace(/^[[({（【]\s*(.*?)\s*[\])}）】]$/, '$1')
+    .replace(/[.。]$/, '')
+    .trim()
+  return LATER.test(v) ? 'later' : SAYS_NOTHING.test(v) ? 'nothing' : null
+}
+
+// ---- trackers ----
+const WEIGHT =
+  /^(?:(?:my )?(?:body )?weight|weigh(?:ed|ing)?(?:[- ]?(?:myself|me|in))?|(?:körper)?gewicht|wiegen|体重(?:測定|を(?:測る|量る))?)$/i
+/** "✓ Weigh myself · 83 kg", "Mood · 7 of 10", "Flossed · yes": a value for a tracker, or null. */
+function trackedIn(parts: string[], all: CardTracker[] = []): Logged | null {
+  const bits = parts.map(p => p.replace(GUESS, ' ').trim()).filter(Boolean),
+    low = (s: string) => s.trim().toLowerCase(),
+    called = (t: CardTracker, name: string) =>
+      low(t.name) === low(name) || (t.id === 'weight' && WEIGHT.test(name.trim())),
+    valueOf = (t: CardTracker, s: string): number | boolean | null => {
+      if (t.type === 'yes')
+        return /^(?:yes|ja|はい|true)$/i.test(s) ? true : /^(?:no|nein|いいえ|false)$/i.test(s) ? false : null
+      const m = /^(-?\d+(?:[.,]\d+)?)\s*(.*)$/.exec(s),
+        unit = m && low(m[2]).replace(/\.$/, '')
+      if (!m) return null
+      const v = Number(m[1].replace(',', '.'))
+      if (t.id === 'weight') {
+        const lb = /^(?:lbs?|pounds?|pfund)$/.test(unit!),
+          kg = /^(?:kgs?|kilos?|kilograms?|キロ)$/.test(unit!)
+        if (!(v > 0) || (unit && !lb && !kg)) return null
+        const to = t.unit === 'lb'
+        return !unit || lb === to ? v : Math.round((lb ? v * 0.45359237 : v / 0.45359237) * 10) / 10
+      }
+      return !unit || unit === low(t.unit || '') || (t.type === 'count' && /^(?:x|×|times?)$/.test(unit))
+        ? v
+        : null
+    }
+  for (const t of all) {
+    if (t.counter) continue
+    if (bits.length > 1 && called(t, bits[0]))
+      for (const b of bits.slice(1)) {
+        const v = valueOf(t, b)
+        if (v !== null) return { id: t.id, value: v }
+      }
+    // "Weight: 83 kg", "Weight 83 kg"
+    const m = /^(.+?)(?:\s*[:：=,]\s*|\s+)(-?\d.*|yes|no)$/i.exec(bits[0] || '')
+    if (m && called(t, m[1])) {
+      const v = valueOf(t, m[2])
+      if (v !== null) return { id: t.id, value: v }
+    }
+  }
+  return null
+}
+
+// ---- breaks and places that lean on another line ----
+/** "10 min break after Anki": how long, and after what; without a name it is the task itself. */
+function breakAfter(raw: string): { min: number; who?: string } | null {
+  const s = raw.replace(GUESS, ' ').trim(),
+    m =
+      /^(?:an? )?(.+?)\s*(?:break|rest|pause|休憩)\s*(?:after(?:wards)?|danach|nach)(?:\s+(?:the |my )?(.+))?$/i.exec(
+        s,
+      ) ||
+      /^(?:break|rest|pause|休憩)\s*(?:of\s*|:\s*)?(.+?)\s*(?:after(?:wards)?|danach|nach)(?:\s+(?:the |my )?(.+))?$/i.exec(
+        s,
+      ),
+    min = m && cardMinutes(m[1])
+  return m && min !== null && min !== undefined ? { min, ...(m[2] ? { who: m[2].trim() } : {}) } : null
+}
+/** What a line of a whole plan says about its neighbours, settled once all lines are read. */
+const leans = new WeakMap<PlanItem, { to?: { after?: string; before?: string }; rest?: number }>()
 
 // ---- one piece of a line ----
 interface Piece {
@@ -650,6 +742,27 @@ function task(
       if (unsure) guessed.push(UNSURE)
       continue
     }
+    const says = emptyWords(s)
+    if (says) {
+      // dinner later is dinner in the evening; for anything else the order says it
+      if (says === 'later' && activityFor(it.name) === 'dinner' && !rest.some(x => /\d/.test(x))) {
+        it.around = '19:00'
+        guessed.push('around')
+      }
+      continue
+    }
+    if (!bare) {
+      const brk = breakAfter(s),
+        to = changePiece(s)
+      if (brk && !brk.who) {
+        leans.set(it, { ...leans.get(it), rest: brk.min })
+        continue
+      }
+      if (((to?.after && to.after !== '*') || (to?.before && to.before !== '*')) && !piece(s, done)) {
+        leans.set(it, { ...leans.get(it), to: to as { after?: string; before?: string } })
+        continue
+      }
+    }
     const read = (x: string): boolean => {
       const p = read1(x)
       if (!p) return false
@@ -771,6 +884,8 @@ function meta(raw: string): Meta | null {
   if (bed) return { bed, guess, key: 'bed' }
   const start = one(/^(?:starts?|starting|begin|los|beginn|開始)\s*(?:at|um|ab|:)?\s*(.+)$/i)
   if (start) return { start, guess, key: 'start' }
+  if (/^(?:no|without(?: any)?|keine|ohne) (?:breaks?|gaps?|pausen?)$|^休憩なし$/i.test(s))
+    return { gap: 0, guess, key: 'gap' }
   const m = /^(?:breaks?|gaps?|pausen?|休憩)\s*(?:between tasks|dazwischen)?\s*(?:of|von|:)?\s*(.+)$/i.exec(
       s,
     ),
@@ -930,6 +1045,8 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     cardNotes: Note[] = []
   let note: string | undefined,
     skillVersion: string | undefined,
+    tracked: Logged[] = [],
+    rests: { min: number; who: string }[] = [],
     block: PlanBlock | null = null,
     headed = false,
     structured = false,
@@ -1005,6 +1122,22 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
       continue
     }
     const parts = split(s)
+    // a value for a tracker is written down, and nothing to do
+    const value =
+      status !== 'dropped' && op !== 'removed' && section !== 'removed' && trackedIn(parts, o.trackers)
+    if (value) {
+      tracked = tracked.filter(x => x.id !== value.id).concat(value)
+      last = null
+      continue
+    }
+    // "10 min break after Anki" on a line of its own, and "Break · 10 min · after Anki"
+    const pause = !status && !plan.change ? breakAfter(parts.join(' ')) : null
+    if (pause) {
+      const who = pause.who ?? last?.it.name
+      if (who) rests.push({ min: pause.min, who })
+      known++
+      continue
+    }
     // up, bed, breaks
     const metas = parts.map(meta)
     if (!status && metas.every(Boolean)) {
@@ -1148,7 +1281,8 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     plan.items.push(it)
     last = { pad, it, line }
   }
-  if (!plan.items.length && !plan.states && !(plan.change && known)) return null
+  if (!plan.items.length && !plan.states && !(plan.change && known) && !tracked.length) return null
+  if (!plan.change) settleLeans()
   // "Podcast during Walk" without the dot, when there is a Walk
   for (const it of plan.items) {
     const m = !it.during && /^(.+?)\s+(?:during|while|während|beim)\s+(?:the |my )?(.+)$/i.exec(it.name || '')
@@ -1176,8 +1310,8 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     ]
   })
   // a shopping list or single unbulleted line is not a plan: something has to look like one
-  if (!headed && !known) return null
-  if (!headed && !structured && !plan.states && plan.items.length < 2) return null
+  if (!headed && !known && !tracked.length) return null
+  if (!headed && !structured && !plan.states && !tracked.length && plan.items.length < 2) return null
   const used = blocks.filter(b => plan.items.some(i => i.block === b.name))
   if (used.length) plan.blocks = used
   afternoon()
@@ -1187,7 +1321,44 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     ...(note ? { note } : {}),
     ...(cardNotes.length ? { notes: cardNotes } : {}),
     ...(skillVersion ? { skillVersion } : {}),
+    ...(tracked.length ? { tracked } : {}),
     several,
+  }
+
+  /** "after Reading" is a place in the order, and a break after something stands before what comes next. */
+  function settleLeans() {
+    const key = (x?: string) => (x || '').trim().toLowerCase(),
+      find = (name: string, not?: PlanItem) =>
+        plan.items.find(i => i !== not && key(i.name) === key(name)) ??
+        plan.items.find(
+          i => i !== not && !!activityFor(name) && activityFor(i.name || '') === activityFor(name),
+        ),
+      put = new Map<PlanItem, PlanItem>()
+    for (const it of [...plan.items]) {
+      const to = leans.get(it)?.to,
+        name = to?.after ?? to?.before
+      if (!name) continue
+      const at = find(name, it)
+      if (!at) {
+        // nothing of that name is here: the words are kept
+        it.description = [it.description, (to!.after ? 'after ' : 'before ') + name]
+          .filter(Boolean)
+          .join(' · ')
+        continue
+      }
+      if (it.status === 'done') continue
+      plan.items.splice(plan.items.indexOf(it), 1)
+      // two things after the same one keep the order they were written in
+      const host = to!.after ? (put.get(at) ?? at) : at
+      plan.items.splice(plan.items.indexOf(host) + (to!.after ? 1 : 0), 0, it)
+      if (to!.after) put.set(at, it)
+    }
+    const restAfter = (it: PlanItem | undefined, min: number) => {
+      const next = it && plan.items.slice(plan.items.indexOf(it) + 1).find(i => !i.during && !i.parent)
+      if (next) next.breakBefore = min
+    }
+    for (const it of plan.items) if (leans.get(it)?.rest !== undefined) restAfter(it, leans.get(it)!.rest!)
+    for (const r of rests) restAfter(find(r.who), r.min)
   }
 
   /** One line of a change card. Only what it says is set: the rest of the task stays as it is on the day. */
@@ -1304,7 +1475,7 @@ export function writeCard(
     p.wake && 'Up ' + p.wake + (p.guessed?.includes('wake') ? ' (guess)' : ''),
     p.start && 'Start ' + p.start,
     p.bed && 'Bed ' + p.bed,
-    p.gap != null && p.gap !== 5 && 'Breaks ' + p.gap + ' min',
+    !!p.gap && 'Breaks ' + p.gap + ' min',
   ].filter(Boolean)
   if (top.length) out.push(top.join(' · '))
   for (const s of p.states || [])

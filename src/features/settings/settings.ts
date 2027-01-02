@@ -545,9 +545,13 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
     bindPressGroup(
       '#gG button',
       b => {
-        d.gap = +b.dataset.v!
-        d.items.forEach(i => delete i.gb)
+        d.gap = S.set.gap = +b.dataset.v!
+        d.items.forEach(i => {
+          delete i.gb
+          delete i.gbl
+        })
         save()
+        saveSet()
         render()
       },
       root,

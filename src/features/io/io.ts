@@ -32,7 +32,9 @@ import { isBlankDay } from '../../core/backup'
 import type { Preview } from '../../core/exchange'
 import { insideText } from '../details/details'
 import { known as words } from '../../core/useDetails'
-import { UNREAD, UNSURE, looksLikeCard, readCard } from '../../core/card'
+import { UNREAD, UNSURE, looksLikeCard, readCard, type Logged } from '../../core/card'
+import { isBuiltIn, trackers } from '../../core/trackers'
+import { writeValues } from '../trackers/logIt'
 import { learned } from '../../core/learn'
 import { handoverFor, type Handover } from '../../core/handover'
 import { titlesOn } from '../../core/titles'
@@ -203,6 +205,9 @@ export function fillText() {
     night: isNight(),
     modules: planningModules(),
     titles: titlesOn(liveDay().items, lately(), S.set.tags),
+    trackers: trackers()
+      .filter(t => !t.counter && (t.on || isBuiltIn(t.id)))
+      .map(t => ({ name: t.name, ...(t.unit ? { unit: t.unit } : {}) })),
     plan,
   })
 }
@@ -431,6 +436,7 @@ function readIn(all: string) {
   const { text, prompt: mine } = answerIn(all),
     read = readText(text),
     said: Note[] = []
+  let tracked: Logged[] = []
   let r: ReturnType<typeof checkFile> | undefined = checkFile(read.value)
   if (!r.ok && !looksLikePlan(text)) {
     const known = planningModules().map(m => m.name.trim().toLowerCase()),
@@ -438,7 +444,9 @@ function readIn(all: string) {
         today: LIVE_DATE,
         known: n => known.includes(n.trim().toLowerCase()),
         words: words(),
+        trackers: trackers(),
       })
+    tracked = card?.tracked ?? []
     r = card
       ? checkFile({ doneby: 2, plan: card.plan, ...(card.note ? { note: card.note } : {}) })
       : undefined
@@ -452,6 +460,9 @@ function readIn(all: string) {
     text,
     mine,
     r,
+    tracked,
+    /** nothing but values for trackers */
+    onlyValues: !!tracked.length && !!r?.ok && !r.file?.plan?.items.length && !r.file?.plan?.states,
     empty: read.value === undefined,
     cut: !!read.cut || partOfCard(text) === 'cut',
     notes: [
@@ -483,14 +494,22 @@ function calm() {
 function intoMyDay(text: string): boolean {
   if (!S.myDay || looksShared(answerIn(text).text)) return false
   const x = readIn(text)
+  if (x.onlyValues) {
+    writeValues(x.tracked)
+    if (!sheet.hidden) closeSheet()
+    return true
+  }
   if (!x.r?.ok || !x.r.file!.plan || nightAsks(x.r.file!)) return false
   file = x.r.file!
   cutOff = x.cut
+  values = x.tracked
   pick.target = (!file.plan!.change && askedFor()) || likelyTarget(file)
   if (!calm()) return false
   toMyDay()
   return true
 }
+/** What the card says for trackers, written down when its plan is taken. */
+let values: Logged[] = []
 function toMyDay() {
   const plan = file!.plan!,
     p = previewImport(file!, { target: LIVE_DATE, mode: fills(LIVE_DATE) ? 'fill' : 'update' }),
@@ -499,7 +518,12 @@ function toMyDay() {
   forgetTalk()
   S.pendingRender = true
   if (!sheet.hidden) closeSheet()
-  takeAnswer(p.day, guessed, applyStates(stateChanges(plan, LIVE_DATE).states, LIVE_DATE))
+  const states = applyStates(stateChanges(plan, LIVE_DATE).states, LIVE_DATE),
+    logged = writeValues(values)
+  takeAnswer(p.day, guessed, () => {
+    states()
+    logged()
+  })
 }
 
 function check(text: string, clip = false) {
@@ -517,6 +541,12 @@ function check(text: string, clip = false) {
     return void openPaste(text)
   }
   const x = readIn(text)
+  values = x.tracked
+  if (x.onlyValues) {
+    typed = ''
+    writeValues(values)
+    return closeSheet()
+  }
   if (!x.r) {
     const part = partOfCard(x.text)
     box.querySelector<HTMLElement>('.iHint')!.hidden = true
@@ -1003,8 +1033,13 @@ function finish(target: Target | null, how: '' | 'draft' | 'start' = '') {
       }),
     undoPlan = draft ? put() : asLive(put),
     // states are no part of the plan: they are written down at once, also from Edit
-    undoStates =
+    backStates =
       target && target !== 'draft' ? applyStates(stateChanges(f.plan!, target).states, target) : () => {},
+    backValues = f.plan ? writeValues(values) : () => {},
+    undoStates = () => {
+      backStates()
+      backValues()
+    },
     undo = () => {
       undoStates()
       undoPlan()
