@@ -1,6 +1,7 @@
 // Saved reusable plans and tree groups (Phase 7).
 // Pure and zero-DOM, and imports only what plain Node can load, so node --test can run it directly.
 import type { Block, CardTpl, Day, Item, Side } from './types'
+import { isLaid } from './honest.ts'
 import { hostOf } from './inside.ts'
 import { clockOn, hm } from './time.ts'
 
@@ -128,7 +129,7 @@ export function itemToTemplate(it: Item, groupOverride?: string, date?: string, 
   if (it.tag && it.tagId) t.tagId = it.tagId
   const clock = (x: number) => (date && clockOn(x, date)) || hm(x)
   if (typeof it.at === 'number' && isFinite(it.at)) t.atHm = clock(it.at)
-  else if (it.around) t.aroundHm = clock(it.around)
+  else if (it.around && !isLaid(it)) t.aroundHm = clock(it.around)
   if (it.until) t.untilHm = clock(it.until)
   if (it.checks && it.checks.length) t.checks = it.checks.map(c => c.t)
   const values = Object.entries(it.values || {}).filter(([k]) => !LOGGED.includes(k))

@@ -368,6 +368,7 @@ function pin(it: Item, want: number) {
   feel('saved')
   edit(d => {
     it.at = t
+    delete d.tapped
     delete it.around
     const rest = d.items.filter(x => x !== it),
       k = i < 0 ? rest.length : rest.indexOf(open[i])

@@ -13,7 +13,7 @@ import { esc } from '../../core/util'
 import { clockAttrs } from '../clock'
 import { mountInside } from '../details/details'
 import { bindFields, fieldsHTML } from '../fields'
-import { change, momentOf, wake, wakeMoment } from '../myday/state'
+import { change, momentOf, settle, wake, wakeMoment } from '../myday/state'
 import { tx } from '../settings/lang'
 import { canMove, doneAfter, edit, endAfter, goInside, toCome } from './drag'
 
@@ -196,8 +196,10 @@ function setTime(id: string, at: number, clock = false) {
   edit(d => {
     const it = d.items.find(i => i.id === id)
     if (!it) return
-    if (began && done) setBegan(d, it, at, now)
-    else setStart(d, it, at, now)
+    if (began && done) return setBegan(d, it, at, now)
+    setStart(d, it, at, now)
+    if (S.myDay && it.at) settle(d, id, 'time' + id)
+    else delete d.tapped
   }, 'time' + id)
 }
 export function bindPick(root: HTMLElement) {
@@ -254,6 +256,7 @@ export function bindPick(root: HTMLElement) {
       const a = d.items.indexOf(it),
         b2 = d.items.indexOf(other)
       ;[d.items[a], d.items[b2]] = [other, it]
+      delete d.tapped
       // its place says when, no longer a time of its own
       for (const k of ['at', 'around', 'known'] as const) delete it[k]
     })

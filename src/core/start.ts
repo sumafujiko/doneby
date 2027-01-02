@@ -92,6 +92,7 @@ export interface Spot {
 export function place(d: Day, id: string, to: Spot, now: number) {
   const it = d.items.find(x => x.id === id)
   if (!it) return
+  delete d.tapped
   if (hostOf(it, d.items)) takeOut(d, id, undefined, now)
   const done = to.side === 'done'
   if (d.startedAt && done && it.status === 'done') return relay(d.items, id, to.before)

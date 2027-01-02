@@ -24,6 +24,9 @@ export const about = (it: Item, k: keyof Known) => (knownBy(it, k) === 'guess' ?
 export const wokeGuess = (d: Pick<Day, 'wokeAt' | 'wokeBy'> | null | undefined) =>
   !!d?.wokeBy && d.wokeBy[1] === d.wokeAt && d.wokeBy[0] === 'guess'
 
+/** A soft time only the app gave it (core/sense.ts), and nobody said. */
+export const isLaid = (it: Pick<Item, 'around' | 'laid'>) => it.laid !== undefined && it.laid === it.around
+
 /** When the last finished task ended, and whether that is only a guess. */
 export function lastEnd(items: readonly Item[]): { t: number; guess: boolean } | null {
   let last: { t: number; guess: boolean } | null = null

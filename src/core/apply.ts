@@ -66,6 +66,7 @@ const NUMBERS = [
   'm',
   'at',
   'around',
+  'laid',
   'until',
   'reps',
   'repsDone',
@@ -1036,6 +1037,8 @@ export interface Applied {
 }
 export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
   const r = putPlan(day, plan, opts)
+  // a plan is somebody's own order
+  if (plan.items.length) delete r.day.tapped
   // what a plan says was done and was never on the day is logged, not planned. An export of the app says it itself
   if (!plan.items.some(pi => pi.app)) markLogged(r.day.items, new Set(day.items.map(i => i.id)))
   return r

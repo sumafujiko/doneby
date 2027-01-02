@@ -6,6 +6,7 @@ import { isFreeTime } from './freetime'
 import { plainTpl, template, type FirstThing } from './handover'
 import { topLevel } from './inside'
 import { mkAll, title } from './plan'
+import { fitIn, type LayDay } from './sense'
 import { setDone, tidyStart } from './start'
 import type { CardTpl, Day, Item } from './types'
 
@@ -120,12 +121,12 @@ export const firstSide = (d: Day, now: number): Side =>
     : 'done'
 
 /** Is it an optional thing anyway, without anybody saying so? */
-const freeByName = (it: Item) => {
+export const freeByName = (it: Item) => {
   const t = template(kindOf(it))
   return !!t && mkAll(t, new Set())[0].prio === 'routine'
 }
 /** Puts a thing on the day: the last of what is done, or the last of what is to come. Returns the task. */
-export function addThing(d: Day, t: CardTpl, side: Side, now: number): Item {
+export function addThing(d: Day, t: CardTpl, side: Side, now: number, lay?: LayDay): Item {
   const add = mkAll(plainThing(t), new Set(d.items.map(i => i.id)), d.date),
     last = topLevel(d.items)
       .filter(i => i.status === 'todo' && !i.draft)
@@ -138,6 +139,8 @@ export function addThing(d: Day, t: CardTpl, side: Side, now: number): Item {
     setDone(d.items, add[0], true, now)
     for (const it of add) it.logged = true
   }
+  // in an order of their own it goes where it belongs; a day nobody has put in order is laid out as a whole
+  else if (lay && !d.tapped) fitIn(d, add[0].id, lay)
   tidyStart(d, now)
   return add[0]
 }

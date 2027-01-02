@@ -34,6 +34,7 @@ import { isRarityId } from './themes'
 import { uid } from './util'
 import { migrate } from './migrate'
 import { isRepCard, minutesLeft, repsDoneOf, restOf } from './reps'
+import { isLaid } from './honest'
 import { isFreeTime, orderFree, placeFree, type PlanEntry } from './freetime'
 import {
   chronoOrder,
@@ -506,15 +507,18 @@ export const cur = () => (isViewingToday() && D().startedAt ? todo()[0] : null)
 export const tid = (c: Item | null | undefined) => (c ? c.id + '#' + (isRep(c) ? c.repsDone || 0 : 0) : '')
 export const tOf = (it: Item) => isViewingToday() && !!S.timer && S.timer.id.split('#')[0] === it.id
 /** The fixed time of a task that isn't begun and is more than 5 minutes off: until then there is nothing to do, so it isn't "now". */
-export const freeUntil = (it: Item | null | undefined, now = Date.now()) =>
-  it?.status === 'todo' &&
-  typeof it.at === 'number' &&
-  it.at - now > 5 * 60_000 &&
-  !it.startAt &&
-  !it.repsDone &&
-  !tOf(it)
-    ? it.at
+export const freeUntil = (it: Item | null | undefined, now = Date.now()) => {
+  // dinner that waits for the evening is not "now" either
+  const at = it && (it.at ?? (isLaid(it) ? it.around : undefined))
+  return it?.status === 'todo' &&
+    typeof at === 'number' &&
+    at - now > 5 * 60_000 &&
+    !it.startAt &&
+    !it.repsDone &&
+    !tOf(it)
+    ? at
     : undefined
+}
 /** Milliseconds on the running timer. */
 export const elapsed = () => (S.timer ? S.timer.acc + (S.timer.run ? Date.now() - S.timer.run : 0) : 0)
 /** What was put aside of the set it is at now; an earlier set's is over. */

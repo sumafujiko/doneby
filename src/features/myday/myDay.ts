@@ -33,7 +33,7 @@ import { render } from '../render'
 import { curLang, longDay, tx } from '../settings/lang'
 import { addChoices, rememberRecentActivity, typedTask } from '../sheets/add'
 import { planPane } from '../spine/pane'
-import { begun, canUndo, change, setSide, side, undo, wake } from './state'
+import { begun, canUndo, change, layDay, setSide, side, undo, wake } from './state'
 
 /** The group of tiles on show: '' is the first one. */
 let group = '',
@@ -249,7 +249,7 @@ function put(tpl: CardTpl, from: HTMLElement, id?: string) {
   const a = from.querySelector('.myIc')!.getBoundingClientRect(),
     ic = tpl.ic || '•'
   let row = ''
-  change(d => void (row = addThing(d, tpl, side(), Date.now()).id))
+  change(d => void (row = addThing(d, tpl, side(), Date.now(), layDay(d)).id))
   rememberRecentActivity(tpl)
   if (query) {
     query = ''
@@ -357,6 +357,7 @@ function startDay() {
   keepWake()
   begun()
   const d = D()
+  delete d.tapped
   d.startedAt = Date.now()
   d.plannedEnd = finish().end
   save()
@@ -371,6 +372,7 @@ function saveDay() {
     done = d.items.flatMap(i => (i.status === 'done' && i.startAt ? [i.startAt] : []))
   d.startedAt = Math.min(Date.now(), d.wokeAt ?? Date.now(), ...done)
   S.myDay = false
+  delete d.tapped
   save()
   render()
   scrollTo(0, 0)

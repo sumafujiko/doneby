@@ -165,6 +165,7 @@ const QUIET = new Set([
   'held',
   'repLog',
   'nudged',
+  'laid',
   'since',
   'groupId',
   'early',

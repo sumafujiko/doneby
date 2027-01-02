@@ -92,6 +92,9 @@ export interface Item {
   parent?: string
   /** a soft start time (ms), "around 19:00": never earlier, never late; it moves on with the plan */
   around?: number
+  /** the soft start time the app gave it because such a thing waits for its hour (core/sense.ts); once `around` is
+   *  something else, somebody said it */
+  laid?: number
   /** a soft end (ms), "until about 14:00": it takes the time until then */
   until?: number
   /** the soft time has come and was offered once */
@@ -183,6 +186,8 @@ export interface Day {
   v4?: number
   /** the parts of the day with their own done-by; unset: the day is one part, as before */
   blocks?: Block[]
+  /** tapped together and not put in order by anybody yet: the app may lay it out (core/sense.ts) */
+  tapped?: boolean
   /** see Item.since */
   since?: number
 }

@@ -1,5 +1,6 @@
 // A task done during another one ("Podcast, during Walk") sits inside it (`Item.parent`). It is ticked, counted and
 // found on its own, but takes no time of its own: the time is the outer task's. Pure.
+import { isLaid } from './honest.ts'
 import type { Item } from './types'
 
 /** The task this one is done during, if that one is on the day too. Only one level deep. */
@@ -79,6 +80,8 @@ export const softDue = (items: Item[], now: number, goingId?: string): Item | un
       i.status === 'todo' &&
       !i.draft &&
       !i.nudged &&
+      // a time nobody said is nothing to be reminded of
+      !isLaid(i) &&
       i.id !== goingId &&
       i.around <= now &&
       !isInside(i, items),

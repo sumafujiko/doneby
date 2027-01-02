@@ -1,11 +1,22 @@
 // My day: is it on show, where the next tap lands, and the steps back. What can be done on it: myDay.ts.
 import { wokeGuess } from '../../core/honest'
 import { markLogged } from '../../core/logged'
-import { firstSide, type Side } from '../../core/myDay'
-import { D, LIVE_DATE, clockAtForDay, isNight, isPlay, isViewingToday } from '../../core/plan'
+import { firstSide, freeByName, type Side } from '../../core/myDay'
+import {
+  D,
+  LIVE_DATE,
+  bedOf,
+  clockAtForDay,
+  dur,
+  gap,
+  isNight,
+  isPlay,
+  isViewingToday,
+} from '../../core/plan'
+import { fitTime, habitsOf, layOut, type Habits, type LayDay } from '../../core/sense'
 import { tidyStart } from '../../core/start'
 import { S } from '../../core/state'
-import { save } from '../../core/store'
+import { listDays, save } from '../../core/store'
 import { atDate, minOfDay, today } from '../../core/time'
 import type { Day } from '../../core/types'
 import { usualWake } from '../../core/usual'
@@ -48,11 +59,45 @@ export const wakeMoment = (clock: string) => {
 }
 export const momentOf = (clock: string, id?: string) => clockAtForDay(clock, id)
 
+/* ----- where things go by themselves (core/sense.ts) ----- */
+/** How far back the days are looked at for what this person usually does when. */
+const BACK = 28
+let usual: { on: string; habits: Habits } | null = null
+const habits = () =>
+  (usual?.on === LIVE_DATE
+    ? usual
+    : (usual = {
+        on: LIVE_DATE,
+        habits: habitsOf(
+          listDays()
+            .filter(d => d.date < LIVE_DATE)
+            .slice(-BACK),
+        ),
+      })
+  ).habits
+export const layDay = (d = D()): LayDay => ({
+  now: Date.now(),
+  wake: d.wokeAt ?? wake()?.at,
+  bed: bedOf(d),
+  habits: habits(),
+  gap: gap(),
+  len: it => (it.kind === 'fill' ? it.m : dur(it)),
+  leisure: freeByName,
+})
+/** A time was set for it. The day is laid out around that one last time; from then on the order is the person's own. */
+export function settle(d: Day, id: string, key: string) {
+  const s = steps.at(-1)
+  // the steps of one time belong together
+  if (d.tapped || (s?.key === key && (JSON.parse(s.was) as Day).tapped)) layOut(d, layDay(d))
+  else fitTime(d, id, layDay(d))
+  delete d.tapped
+}
+
 /* ----- every change can be taken back ----- */
 /** What was on the day before this sitting: done, it was planned first. Everything else that is done was only logged. */
 let had: { date: string; ids: Set<string> } | null = null
 let steps: { date: string; was: string; key: string }[] = []
-const KEEP = ['items', 'wokeAt', 'wokeBy', 'blocks'] as const
+const KEEP = ['items', 'wokeAt', 'wokeBy', 'blocks', 'tapped'] as const
 export const canUndo = () => steps.some(s => s.date === LIVE_DATE)
 /** Changes the day and lays its times out again. `key`: taps that belong together are one step back. */
 export function change(fn: (d: Day) => void, key = '') {
@@ -66,7 +111,10 @@ export function change(fn: (d: Day) => void, key = '') {
   }
   if (had?.date !== LIVE_DATE)
     had = { date: LIVE_DATE, ids: new Set(d.items.filter(i => !i.logged).map(i => i.id)) }
+  // nothing is on it yet: whatever comes now has no order of its own
+  if (!d.items.some(i => !i.draft && i.status !== 'dropped')) d.tapped = true
   fn(d)
+  if (d.tapped) layOut(d, layDay(d))
   markLogged(d.items, had.ids)
   tidyStart(d, Date.now())
   save()
