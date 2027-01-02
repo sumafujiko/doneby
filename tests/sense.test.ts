@@ -12,6 +12,10 @@ const { topLevel } = await (import('../src/core/inside.ts') as Promise<typeof im
 const { kindOf } = await (import('../src/core/filter.ts') as Promise<typeof import('../src/core/filter')>)
 const { mkAll } = await (import('../src/core/plan.ts') as Promise<typeof import('../src/core/plan')>)
 
+const { place, setDone, tidyStart } = await (import('../src/core/start.ts') as Promise<
+  typeof import('../src/core/start')
+>)
+
 const DATE = '2031-05-06'
 const at = (h: number, m = 0) => new Date(2031, 4, 6, h, m).getTime()
 const hm = (t: number) => new Date(t).toTimeString().slice(0, 5)
@@ -357,4 +361,33 @@ test('a plan from outside is an order of its own', async () => {
     r = applyPlan(d, { items: [{ name: 'Walk' }] } as never, { mode: 'append', date: DATE })
   assert.equal(d.tapped, true)
   assert.equal(r.day.tapped, undefined)
+})
+test('what was done without a time was at its usual time, never after now', () => {
+  const log = (now: number) => {
+      const d = { date: DATE, coffee: [], items: [], tapped: true, wokeAt: at(7) } as unknown as Day
+      for (const id of ['dinner', 'lunch', 'teeth', 'brk']) {
+        setDone(d.items, thing(d, id), true, now)
+        N.layOut(d, o({ now, wake: at(7) }))
+        tidyStart(d, now)
+      }
+      return d
+    },
+    say = (d: Day) => d.items.map(i => hm(i.startAt!) + ' ' + kindOf(i)).join()
+  assert.equal(say(log(at(22))), '07:05 teeth,07:30 brk,12:30 lunch,19:00 dinner')
+  // somebody had dinner by three: before now, and after lunch
+  const early = log(at(15))
+  assert.equal(say(early), '07:05 teeth,07:30 brk,12:30 lunch,14:30 dinner')
+  assert.ok(early.items.every(i => i.doneAt! <= at(15)))
+  // put somewhere else by hand, its new place says when
+  place(early, early.items[3].id, { side: 'done', before: early.items[2].id }, at(15))
+  tidyStart(early, at(15))
+  assert.match(say(early), /^07:05 teeth,07:30 brk,07:45 dinner,12:30 lunch$/)
+})
+test('breakfast comes first on a day like the others, whatever else usually comes early', () => {
+  const habits = new Map([
+      ['brk', { min: 90, awake: true, n: 9 }],
+      ['project-work', { min: 150, awake: true, n: 9 }],
+    ]),
+    d = tap('project-work brk', { now: at(8, 5), wake: at(8, 5), habits })
+  assert.equal(order(d), 'brk project-work')
 })

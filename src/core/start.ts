@@ -34,8 +34,13 @@ export function layStart(items: Item[], o: { wake?: number; now: number }) {
       end = j < done.length ? done[j].startAt! : o.now,
       from = prev !== undefined && prev <= end ? prev : end - need,
       share = Math.min(1, (end - from) / need)
-    let t = from
+    let t = from,
+      // what still has to fit in after it
+      rest = need
     for (const it of run) {
+      // at its usual time when nothing else is known, and early enough for the rest
+      if (share === 1 && it.laid) t = Math.max(t, Math.min(it.laid, end - rest))
+      rest -= it.m * MIN
       it.startAt = Math.round(t / MIN) * MIN
       it.doneAt = Math.round((t += it.m * MIN * share) / MIN) * MIN
       it.known = { s: ['guess', it.startAt], e: ['guess', it.doneAt] }
@@ -111,6 +116,8 @@ export function place(d: Day, id: string, to: Spot, now: number) {
   if (!it) return
   delete d.tapped
   if (hostOf(it, d.items)) takeOut(d, id, undefined, now)
+  // its new place says when
+  delete it.laid
   const done = to.side === 'done'
   if (d.startedAt && done && it.status === 'done') return relay(d.items, id, to.before)
   const kids = insideOf(it, d.items)

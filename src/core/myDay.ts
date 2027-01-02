@@ -7,7 +7,7 @@ import { plainTpl, template, type FirstThing } from './handover'
 import { topLevel } from './inside'
 import { isOptional, setOptional } from './kind'
 import { mkAll, title } from './plan'
-import { fitIn, type LayDay } from './sense'
+import { fitDone, fitIn, type LayDay } from './sense'
 import { setDone, tidyStart } from './start'
 import type { CardTpl, Day, Item } from './types'
 
@@ -181,6 +181,7 @@ export function addThing(d: Day, t: CardTpl, side: Side, now: number, lay?: LayD
   if (side === 'done') {
     setDone(d.items, add[0], true, now)
     for (const it of add) it.logged = true
+    if (lay && !d.tapped) fitDone(d, add[0].id, lay)
   }
   // in an order of their own it goes where it belongs; a day nobody has put in order is laid out as a whole
   else if (lay && !d.tapped) fitIn(d, add[0].id, lay)

@@ -146,7 +146,8 @@ export function wantOf(id: string, nth: number, o: SenseDay, leisure = false): W
     const at = own.awake ? wake + own.min * MIN : day + own.min * MIN,
       // somebody up much later than usual has breakfast later too
       least = wake + (meal === 3 ? 360 : meal === 2 ? 180 : 0) * MIN
-    return { at: cap(Math.max(at, least)), waits: true, slack: meal ? 15 : 150, ...which }
+    // breakfast is fine from getting up on: nothing that usually comes after it goes first
+    return { at: cap(Math.max(at, least)), waits: true, slack: meal === 1 ? 120 : meal ? 15 : 150, ...which }
   }
   if (TWICE.has(id) && (nth || o.now > wake + 360 * MIN))
     return { at: bed - 20 * MIN, waits: true, slack: 10 }
@@ -306,6 +307,16 @@ function reorder(d: Day, ids: string[]) {
 }
 const openOf = (d: Day) => topLevel(d.items).filter(i => i.status === 'todo' && !i.draft)
 
+/** What was done without a word about when was most likely at its usual time (layStart in core/start.ts). */
+const layDone = (i: Item, w?: Want) => {
+  if (w && !told(i)) i.laid = w.at
+}
+/** One thing that was done, added to a day somebody put in order. */
+export const fitDone = (d: Day, id: string, o: LayDay) => {
+  const i = d.items.find(x => x.id === id)
+  if (i) layDone(i, wantsOf(d, o).get(id))
+}
+
 /** Lays out a day nobody has put in order yet. Changes the tasks' order and the times the app gave them. */
 export function layOut(d: Day, o: LayDay) {
   const want = wantsOf(d, o)
@@ -319,6 +330,7 @@ export function layOut(d: Day, o: LayDay) {
         .sort((a, b) => want.get(a.id)!.at - want.get(b.id)!.at)
         .map(i => i.id),
     )
+  for (const i of done) layDone(i, want.get(i.id))
   const open = openOf(d),
     { order, waits } = arrange(
       open.map(i =>
