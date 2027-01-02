@@ -10,7 +10,6 @@ import { $, esc, q } from '../../core/util'
 import { syncMarks } from '../../fx/marks'
 import { slideIn } from '../../fx/slide'
 import { syncBack } from '../backGesture'
-import { showLanding } from '../myday/myDay'
 import { addInside } from '../levels'
 import { render } from '../render'
 import { tx } from '../settings/lang'
@@ -116,7 +115,7 @@ function bindDesktopMedia() {
 
 /** From where the plan is looked at: now in view, in whatever way it is shown. */
 export function toNow() {
-  if (S.myDay) return showLanding()
+  if (S.myDay) return
   const v = planView()
   if (v === 'tree') toPlayWall()
   else if (v === 'timeline') toTimelineNow()

@@ -1,170 +1,188 @@
-// My day: what Play is until the day has begun. The timeline of today, tiles that put things on it with one tap, and the
-// button that starts it. The timeline is the one of Play and Edit (features/timeline/live.ts); what goes where and when is
-// in core/myDay.ts and core/start.ts.
+// My day: what Play is until the day has begun. Four small steps on one screen, one question each: what was done, what is
+// to come, which one is the big one, and whether the day looks right. The list in the centre is steps.ts, and in the last
+// step the timeline of Play and Edit (features/timeline/live.ts). What goes where and when: core/myDay.ts, core/sense.ts.
 import {
   GROUP_WORDS,
   addThing,
   alreadyThere,
   groupIds,
   mainStep,
-  usualTiles,
-  type Side,
+  plainThing,
+  tilesFor,
 } from '../../core/myDay'
 import { kindOf } from '../../core/filter'
-import type { FirstThing } from '../../core/handover'
+import { plainTpl, type FirstThing } from '../../core/handover'
 import { filterActivities } from '../../core/library'
 import { findModule, moduleTemplate } from '../../core/modules'
 import { D, LIVE_DATE, finish } from '../../core/plan'
 import { S } from '../../core/state'
 import { editDirty, listDays, save } from '../../core/store'
-import { parseLocalDate } from '../../core/time'
-import type { CardTpl } from '../../core/types'
+import type { CardTpl, Item } from '../../core/types'
 import { withUsual } from '../../core/usual'
 import { $, esc } from '../../core/util'
 import { feel } from '../../fx/feel'
 import { fillNow } from '../../fx/fill'
-import { SETTLE, SPEED } from '../../fx/move'
+import { SETTLE, SPEED, keepPlaces } from '../../fx/move'
+import { slideIn } from '../../fx/slide'
 import { unlockAudio } from '../../fx/sound'
 import { bindWaitActs, waitActs } from '../edit/playLine'
 import { pastePlan } from '../io/io'
 import { openTalk, waitsForPlan } from '../io/talk'
 import { bindWait, waitHtml } from '../io/ways'
 import { render } from '../render'
-import { curLang, longDay, tx } from '../settings/lang'
+import { curLang, tx } from '../settings/lang'
 import { addChoices, rememberRecentActivity, typedTask } from '../sheets/add'
 import { planPane } from '../spine/pane'
-import { begun, canUndo, change, layDay, setSide, side, undo, wake } from './state'
+import { begun, canUndo, change, layAgain, layDay, setStep, side, step, undo, wake, type Step } from './state'
+import { forgetSaid, rowsNow, suggestBig } from './steps'
 
-/** The group of tiles on show: '' is the first one. */
-let group = '',
+export const QUESTIONS: Record<Step, string> = {
+  1: 'What have you done?',
+  2: 'What will you do?',
+  3: 'What’s the big one today?',
+  4: 'Does this look right?',
+}
+
+/** Everything there is to choose from is open, in groups. */
+let all = false,
   query = '',
   mine: { on: string; list: FirstThing[] } | null = null
-/** The first tiles, looked up again when the day changes: they don't move while somebody taps. */
-const firstTiles = () =>
-  (mine?.on === LIVE_DATE
-    ? mine
-    : (mine = {
-        on: LIVE_DATE,
-        list: usualTiles(
-          listDays()
-            .filter(d => d.date < LIVE_DATE)
-            .slice(-28),
-        ),
-      })
+const isOn = (i: Item, id: string) => !i.draft && i.status !== 'dropped' && kindOf(i) === id
+/** The first tiles, looked up again when a step is opened: they don't change while somebody taps. */
+const firstTiles = () => {
+  const s = side(),
+    other = D().items.filter(i => (i.status === 'done') !== (s === 'done')),
+    w = wake(),
+    known = w && !w.guess ? w.at : undefined,
+    on = LIVE_DATE + s + other.map(kindOf).sort().join()
+  return (
+    mine?.on === on
+      ? mine
+      : (mine = {
+          on,
+          list: tilesFor(
+            listDays()
+              .filter(d => d.date < LIVE_DATE)
+              .slice(-28),
+            {
+              side: s,
+              now: Date.now(),
+              wake: known,
+              there: id => other.filter(i => isOn(i, id)).length,
+            },
+          ),
+        })
   ).list
+}
+const id = (t: CardTpl) => kindOf({ k: t.k || 'c', t: t.t } as never)
 const ofGroup = (g: string): FirstThing[] =>
-  groupIds(g).flatMap(id => {
-    const m = findModule(id)
-    return m ? [{ id, name: m.name, tpl: moduleTemplate(m) }] : []
+  groupIds(g).flatMap(x => {
+    const m = findModule(x)
+    return m ? [{ id: x, name: m.name, tpl: moduleTemplate(m) }] : []
   })
+/** Once each. */
+const things = (l: CardTpl[]): FirstThing[] => {
+  const seen = new Set<string>()
+  return l.filter(t => !seen.has(id(t)) && seen.add(id(t))).map(t => ({ id: id(t), name: t.t, tpl: t }))
+}
+/** What somebody added of their own. */
+const own = () => {
+  const { mods, lib } = addChoices()
+  return things(mods.concat(lib))
+}
 /** What the words in the search field find, the own activities too. */
 function found(): FirstThing[] {
-  const { gen, mods, lib } = addChoices(),
-    id = (t: CardTpl) => kindOf({ k: t.k || 'c', t: t.t } as never),
-    seen = new Set<string>()
-  return filterActivities(mods.concat(lib, gen), id, t => tx(t.t), query)
-    .filter(t => !seen.has(id(t)) && seen.add(id(t)))
-    .slice(0, 7)
-    .map(t => ({ id: id(t), name: t.t, tpl: t }))
+  const { gen, mods, lib } = addChoices()
+  return things(filterActivities(mods.concat(lib, gen), id, t => tx(t.t), query)).slice(0, 8)
 }
-const tiles = () => (query.trim() ? found() : group ? ofGroup(group) : firstTiles())
+const thing = (x: string) =>
+  (query.trim()
+    ? found()
+    : all
+      ? Object.keys(GROUP_WORDS).flatMap(ofGroup).concat(own())
+      : firstTiles()
+  ).find(f => f.id === x)
 
-const count = (id: string) =>
-  D().items.filter(i => !i.draft && i.status !== 'dropped' && kindOf(i) === id).length
 /** A long Japanese name breaks between its two parts, not in the middle of a word. */
 const inPieces = (s: string) => s.replace(/([ァ-ヶー]{4,})(?=[一-龠])/g, '$1<wbr>')
-const tileHTML = (f: FirstThing) => {
-  const n = count(f.id)
-  return (
-    '<button type="button" class="myT' +
-    (n ? ' on' : '') +
-    '" data-add="' +
-    esc(f.id) +
-    '"><span class="myIc" aria-hidden="true">' +
-    esc(f.tpl.ic || '•') +
-    '</span><b>' +
-    inPieces(esc(tx(f.name))) +
-    '</b>' +
-    (n ? '<i>' + (n > 1 ? n : '✓') + '</i>' : '') +
-    '</button>'
-  )
-}
-const chip = (g: string, name: string, ic: string) =>
-  '<button type="button" data-g="' +
-  esc(g) +
-  '" aria-pressed="' +
-  (group === g && !query) +
-  '"><span aria-hidden="true">' +
-  ic +
-  '</span><span>' +
-  esc(name) +
-  '</span></button>'
-
-const sidesHTML = () => {
-  const at = side()
-  return (
-    '<div class="myQ" role="group" aria-label="' +
-    esc(tx('Where the next tap goes')) +
-    '">' +
-    (['done', 'next'] as const)
-      .map(
-        s =>
-          '<button type="button" data-side="' +
-          s +
-          '" aria-pressed="' +
-          (s === at) +
-          '">' +
-          esc(tx(s === 'done' ? 'What have you done so far?' : 'What’s next?')) +
-          '</button>',
-      )
-      .join('') +
-    '</div>'
-  )
+const tileHTML = (f: FirstThing) =>
+  '<button type="button" class="myT" data-add="' +
+  esc(f.id) +
+  '"><span class="myIc" aria-hidden="true">' +
+  esc(f.tpl.ic || '•') +
+  '</span><b>' +
+  inPieces(esc(tx(f.name))) +
+  '</b></button>'
+/** What is in the list is no tile any more. */
+const left = (l: FirstThing[]) => l.filter(f => !rowsNow().some(i => kindOf(i) === f.id))
+const groupHTML = (ic: string, name: string, l: FirstThing[]) => {
+  const t = left(l)
+  return t.length
+    ? '<h3><span aria-hidden="true">' +
+        ic +
+        '</span> ' +
+        esc(name) +
+        '</h3><div class="fg myTiles">' +
+        t.map(tileHTML).join('') +
+        '</div>'
+    : ''
 }
 const gridHTML = () =>
-  tiles().map(tileHTML).join('') +
-  (query.trim()
-    ? '<button type="button" class="myT myNew" data-new><span class="myIc" aria-hidden="true">+</span><b>' +
+  query.trim()
+    ? '<div class="fg myTiles">' +
+      found().map(tileHTML).join('') +
+      '<button type="button" class="myT myNew" data-new><span class="myIc" aria-hidden="true">+</span><b>' +
       esc(query.trim()) +
-      '</b></button>'
-    : '')
+      '</b></button></div>'
+    : all
+      ? groupHTML('★', tx('Mine'), own()) +
+        Object.entries(GROUP_WORDS)
+          .map(([g, w]) => groupHTML(w.ic, tx(w.name), ofGroup(g)))
+          .join('')
+      : '<div class="fg myTiles" style="--rows:' +
+        Math.ceil((left(firstTiles()).length + 1) / (innerWidth < 600 ? 3 : 5)) +
+        '">' +
+        left(firstTiles()).map(tileHTML).join('') +
+        '<button type="button" class="myT myAllT" id="myAll" data-add="+"><span class="myIc" aria-hidden="true">⋯</span><b>' +
+        esc(tx('more…')) +
+        '</b></button></div>'
 
-/** The tiles: beside the timeline on a PC, under it on a phone. Drawn again only when something on them changed. */
+/** What can be chosen, under the list. Drawn again only when something on it changed. */
 export function renderMyDay(el: HTMLElement) {
   paintFrame()
-  const old = el.querySelector<HTMLElement>('.my')
-  const key = [
-    LIVE_DATE,
-    curLang(),
-    editDirty(),
-    group,
-    side(),
-    query,
-    D()
-      .items.map(i => i.k + i.t + i.status)
-      .join(),
-  ].join('|')
+  const n = step(),
+    old = el.querySelector<HTMLElement>('.my'),
+    key = [
+      LIVE_DATE,
+      curLang(),
+      editDirty(),
+      n,
+      all,
+      query,
+      n < 3 &&
+        rowsNow()
+          .map(i => i.k + i.t)
+          .join(),
+    ].join('|')
   if (old?.dataset.key === key) return
-  old?.classList.toggle('seek', !!query.trim())
-  const grid = old?.querySelector<HTMLElement>('.myTiles')
+  const grid = old?.querySelector<HTMLElement>('.myGrid'),
+    frame = [curLang(), editDirty(), n < 3 && n, all].join('|')
   // while somebody writes, the field stays as it is
-  if (grid && old!.dataset.lang === curLang() && old!.dataset.dirty === String(editDirty())) {
+  if (grid && old!.dataset.frame === frame) {
+    const settle = keepPlaces(grid, '.myT')
     grid.innerHTML = gridHTML()
-    for (const b of old!.querySelectorAll<HTMLElement>('[data-side]'))
-      b.setAttribute('aria-pressed', String(b.dataset.side === side()))
-    for (const b of old!.querySelectorAll<HTMLElement>('[data-g]'))
-      b.setAttribute('aria-pressed', String(b.dataset.g === group && !query))
     old!.dataset.key = key
     bindGrid(grid)
-    return
+    fillNow(grid)
+    return settle()
   }
   el.innerHTML =
-    '<div class="my" data-key="' +
+    '<div class="my' +
+    (all ? ' all' : '') +
+    '" data-key="' +
     esc(key) +
-    '" data-lang="' +
-    curLang() +
-    '" data-dirty="' +
-    editDirty() +
+    '" data-frame="' +
+    esc(frame) +
     '">' +
     (editDirty()
       ? '<div class="myWait"><p>' +
@@ -173,83 +191,103 @@ export function renderMyDay(el: HTMLElement) {
         waitActs() +
         '</div></div>'
       : '') +
-    sidesHTML() +
-    '<div class="fg myTiles">' +
-    gridHTML() +
-    '</div><div class="fg myCats" role="group" aria-label="' +
-    esc(tx('More to choose from')) +
-    '">' +
-    chip('', tx('Often'), '★') +
-    Object.entries(GROUP_WORDS)
-      .map(([g, w]) => chip(g, tx(w.name), w.ic))
-      .join('') +
-    '</div><form class="myFind"><input id="myF" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" value="' +
-    esc(query) +
-    '" placeholder="' +
-    esc(tx('Something else…')) +
-    '" aria-label="' +
-    esc(tx('Find an activity or add a new one')) +
-    '"></form></div>'
+    (n > 2
+      ? ''
+      : (all
+          ? '<form class="myFind"><input id="myF" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" value="' +
+            esc(query) +
+            '" placeholder="' +
+            esc(tx('Search or add')) +
+            '" aria-label="' +
+            esc(tx('Find an activity or add a new one')) +
+            '"><button type="button" id="myLess" aria-label="' +
+            esc(tx('Close')) +
+            '">✕</button></form>'
+          : '') +
+        '<div class="myGrid">' +
+        gridHTML() +
+        '</div>') +
+    '</div>'
   if (editDirty()) bindWaitActs(el)
-  bindGrid(el.querySelector('.myTiles')!)
-  for (const b of el.querySelectorAll<HTMLElement>('[data-side]'))
-    b.onclick = () => {
-      setSide(b.dataset.side as Side)
-      feel('step')
-      render()
-      showLanding()
-    }
-  for (const b of el.querySelectorAll<HTMLElement>('[data-g]'))
-    b.onclick = () => {
-      group = b.dataset.g === group ? '' : b.dataset.g!
-      query = $<HTMLInputElement>('myF').value = ''
-      renderMyDay(el)
-      const rail = el.parentElement!
-      if (rail.scrollTop > 0) rail.scrollTo({ top: 0, behavior: S.RM ? 'auto' : 'smooth' })
-      if (!S.RM)
-        el.querySelector('.myTiles')!.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: SPEED.move,
-          easing: SETTLE,
-        })
-    }
-  const f = $<HTMLInputElement>('myF')
+  const g = el.querySelector<HTMLElement>('.myGrid')
+  if (!g) return
+  bindGrid(g)
+  const f = document.getElementById('myF') as HTMLInputElement | null
+  if (!f) return
+  $('myLess').onclick = () => openAll(false)
   f.oninput = () => {
     query = f.value
     renderMyDay(el)
-    f.scrollIntoView({ block: 'nearest' })
   }
   f.form!.onsubmit = e => {
     e.preventDefault()
-    if (query.trim()) el.querySelector<HTMLElement>('.myTiles .myT')?.click()
+    if (query.trim()) el.querySelector<HTMLElement>('.myGrid .myT')?.click()
   }
 }
+function openAll(on: boolean) {
+  all = on
+  query = ''
+  feel('step')
+  render()
+  slideIn(document.querySelector<HTMLElement>('#now .my'), on ? 1 : -1, 40, undefined, 'Y')
+}
 
+const DOUBLE_MS = 350
+let last = { x: -99, y: 0, at: 0 }
 function bindGrid(grid: HTMLElement) {
   for (const b of grid.querySelectorAll<HTMLElement>('.myT'))
-    b.onclick = () => {
-      const f = b.hasAttribute('data-new') ? null : tiles().find(x => x.id === b.dataset.add),
+    b.onclick = e => {
+      // the tiles move up: the second half of a double tap would hit the next one
+      const same = Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30
+      if (e.detail && same && performance.now() - last.at < DOUBLE_MS) return
+      last = { x: e.clientX, y: e.clientY, at: performance.now() }
+      if (b.id === 'myAll') return openAll(true)
+      const f = b.hasAttribute('data-new') ? undefined : thing(b.dataset.add!),
         tpl = f ? withUsual(f.tpl) : typedTask(query.trim())?.tpl
-      if (!tpl) return
-      put(tpl, b, f?.id)
+      if (tpl) put(tpl, b, f?.id)
     }
 }
 
-/** The second half of a double tap is no second shower. */
-const DOUBLE_MS = 450
-let last = { id: '', at: 0 }
-/** One tap: it flies to its place on the day. */
+const iconBox = (e: Element | null) => e?.querySelector('.myIc, .stIc')?.getBoundingClientRect()
+/** An icon goes from a tile to its row, or back. */
+function fly(ic: string, a: DOMRect | undefined, to: Element | null) {
+  const b = iconBox(to)
+  if (S.RM || !a || !b) return
+  const f = document.createElement('span')
+  f.className = 'myFly'
+  f.setAttribute('aria-hidden', 'true')
+  f.textContent = ic
+  f.style.left = a.left + 'px'
+  f.style.top = a.top + 'px'
+  f.style.width = a.width + 'px'
+  document.body.append(f)
+  f.animate(
+    [
+      { transform: 'none' },
+      {
+        transform:
+          'translate(' +
+          (b.left + b.width / 2 - a.left - a.width / 2) +
+          'px,' +
+          (b.top + b.height / 2 - a.top - a.height / 2) +
+          'px) scale(.8)',
+      },
+    ],
+    { duration: SPEED.move, easing: SETTLE },
+  ).finished.finally(() => f.remove())
+}
+/** One tap: the tile leaves the grid and is a row of the list. */
 function put(tpl: CardTpl, from: HTMLElement, id?: string) {
-  const at = performance.now(),
-    double = !!id && last.id === id && at - last.at < DOUBLE_MS
-  last = { id: id ?? '', at }
-  if (double) return
   const there = id && alreadyThere(D(), id)
   feel('step')
-  if (there) return showRow(there.id, true)
-  const a = from.querySelector('.myIc')!.getBoundingClientRect(),
-    ic = tpl.ic || '•'
+  // breakfast is there once: on the other half of the day it changes sides
+  if (there && rowsNow().includes(there)) return void showRow(there.id)
+  const a = iconBox(from)
   let row = ''
-  change(d => void (row = addThing(d, tpl, side(), Date.now(), layDay(d)).id))
+  change(d => {
+    if (there) d.items = d.items.filter(i => i !== there && i.parent !== there.id)
+    row = addThing(d, tpl, side(), Date.now(), layDay(d)).id
+  })
   rememberRecentActivity(tpl)
   if (query) {
     query = ''
@@ -258,88 +296,137 @@ function put(tpl: CardTpl, from: HTMLElement, id?: string) {
     f.blur()
     render()
   }
-  const to = showRow(row)
-  if (!to || S.RM) return
-  const b = (to.querySelector('.tlName') ?? to).getBoundingClientRect(),
-    fly = document.createElement('span')
-  fly.className = 'myFly'
-  fly.setAttribute('aria-hidden', 'true')
-  fly.textContent = ic
-  fly.style.left = a.left + 'px'
-  fly.style.top = a.top + 'px'
-  document.body.append(fly)
-  fly
-    .animate(
-      [
-        { translate: '0 0', scale: '1' },
-        {
-          translate: b.left - a.left + 'px ' + (b.top + b.height / 2 - a.top - a.height / 2) + 'px',
-          scale: '.6',
-        },
-      ],
-      { duration: SPEED.long, easing: SETTLE },
-    )
-    .finished.finally(() => fly.remove())
+  fly(tpl.ic || '•', a, showRow(row))
+}
+/** A tap on its row: back among the tiles. */
+export function takeOff(it: Item, from: HTMLElement) {
+  const a = iconBox(from)
+  feel('undone')
+  change(d => (d.items = d.items.filter(i => i !== it && i.parent !== it.id)))
+  fly(it.ic || '•', a, document.querySelector('.myGrid [data-add="' + CSS.escape(kindOf(it)) + '"]'))
+}
+/** The same once more. */
+export function putAgain(it: Item) {
+  let row = ''
+  feel('step')
+  change(d => void (row = addThing(d, plainThing(plainTpl(it)), side(), Date.now(), layDay(d)).id))
+  showRow(row)
 }
 
-/** Scrolls the timeline so that this row, or the place for the next one, is seen. */
-function showRow(id: string, look = false): HTMLElement | null {
-  const li = document.querySelector<HTMLElement>('#tline [data-id="' + CSS.escape(id) + '"]')
-  if (li) into(li)
-  if (li && look && !S.RM)
-    li.animate([{ scale: '1' }, { scale: '1.03' }, { scale: '1' }], { duration: SPEED.long, easing: SETTLE })
-  return li
-}
-export const showLanding = () => {
-  const li = document.querySelector<HTMLElement>('#tline .tlLand')
-  if (li) into(li)
-}
-function into(li: HTMLElement) {
-  const p = planPane()
-  if (!p) return
+/** Scrolls the list so that this row is seen. */
+function showRow(id: string): HTMLElement | null {
+  const li = document.querySelector<HTMLElement>('#tline [data-id="' + CSS.escape(id) + '"]'),
+    p = planPane()
+  if (!li || !p) return li
   const a = li.getBoundingClientRect(),
     b = p.getBoundingClientRect(),
     // its neighbours are seen too
     by = a.top - 50 < b.top ? a.top - 50 - b.top : a.bottom + 50 > b.bottom ? a.bottom + 50 - b.bottom : 0
   if (by) p.scrollTop += by
+  return li
 }
 
-/* ----- the day over it, and the one bar under it ----- */
+/* ----- the question over it, and the buttons under it ----- */
+/** With nothing to come there is no big one to choose. */
+const around = (n: Step, by: 1 | -1): Step => {
+  const to = Math.max(1, Math.min(4, n + by)) as Step,
+    open = D().items.some(i => i.status === 'todo' && !i.draft)
+  return to === 3 && !open ? ((3 + by) as Step) : to
+}
+export function goStep(n: Step) {
+  const was = step()
+  if (n === was) return
+  setStep(n)
+  all = false
+  query = ''
+  forgetSaid()
+  feel('step')
+  if (n === 3) suggestBig()
+  if (n === 4) {
+    layAgain()
+    save()
+  }
+  const p = planPane()
+  render()
+  if (p) p.scrollTop = 0
+  const dir = n > was ? 1 : -1
+  slideIn($('myHead').querySelector('h2'), dir, 40)
+  slideIn(document.querySelector<HTMLElement>('#now .my'), dir, 40)
+}
+
+const btn = (id: string, words: string, cls = '') =>
+  '<button type="button" id="' + id + '"' + (cls && ' class="' + cls + '"') + '>' + esc(words) + '</button>'
+/** The one that goes on is always in the same place. */
+function barHTML(n: Step) {
+  if (waitsForPlan()) return waitHtml()
+  const main = mainStep(D()),
+    back = n > 1 ? btn('myBack', tx('Back')) : ''
+  if (n < 4)
+    return (
+      (n < 3 ? btn('myPaste', tx('Paste my plan'), 'myLink') : '') +
+      '<div class="myRow">' +
+      back +
+      btn('myNext', tx('Next'), 'p myGo') +
+      '</div>'
+    )
+  return main === 'none'
+    ? '<div class="myRow">' + back + '</div>' + btn('myAi', tx('Tell an AI about my day'), 'p myGo')
+    : '<div class="myRow">' +
+        back +
+        btn('myAi', tx('Tell an AI the rest')) +
+        '</div>' +
+        btn('myGo', tx(main === 'start' ? 'Start my day' : 'Save my day'), 'p myGo')
+}
 function paintFrame() {
   const head = $('myHead'),
     bar = $('myBar'),
-    day = longDay(parseLocalDate(LIVE_DATE)),
+    n = step(),
+    body = document.body.dataset,
     h =
+      '<nav class="myDots" aria-label="' +
+      esc(tx('Steps')) +
+      '">' +
+      ([1, 2, 3, 4] as const)
+        .map(
+          i =>
+            '<button type="button" data-step-to="' +
+            i +
+            '"' +
+            (i === n ? ' aria-current="step"' : '') +
+            ' aria-label="' +
+            i +
+            ': ' +
+            esc(tx(QUESTIONS[i])) +
+            '"><i></i></button>',
+        )
+        .join('') +
+      '</nav>' +
+      (canUndo() ? '<button type="button" id="myUndo" aria-label="' + esc(tx('Undo')) + '">↶</button>' : '') +
       '<h2>' +
-      esc(day) +
-      '</h2>' +
-      (canUndo() ? '<button type="button" id="myUndo">↶ ' + esc(tx('Undo')) + '</button>' : ''),
-    step = mainStep(D()),
-    b = waitsForPlan()
-      ? waitHtml()
-      : (step === 'none'
-          ? ''
-          : '<button type="button" class="p myGo" id="myGo">' +
-            esc(tx(step === 'start' ? 'Start my day' : 'Save my day')) +
-            '</button>') +
-        '<div class="myMore"><button type="button" id="myAi">✦ ' +
-        esc(tx(step === 'none' ? 'Plan it with AI' : 'Fill in details with AI')) +
-        '</button><button type="button" id="myPaste">' +
-        esc(tx('Paste my plan')) +
-        '</button></div>'
+      esc(tx(n === 4 && mainStep(D()) === 'none' ? 'Nothing planned yet' : QUESTIONS[n])) +
+      '</h2>',
+    b = barHTML(n)
+  if (body.step !== (all ? 'more' : String(n))) body.step = all ? 'more' : String(n)
   if (head.dataset.html !== h) {
     head.dataset.html = head.innerHTML = h
     const u = document.getElementById('myUndo')
     if (u) u.onclick = undo
+    for (const x of head.querySelectorAll<HTMLElement>('[data-step-to]'))
+      x.onclick = () => goStep(+x.dataset.stepTo! as Step)
   }
   if (bar.dataset.html === b) return
   bar.dataset.html = bar.innerHTML = b
   fillNow(bar)
   if (waitsForPlan()) return bindWait(bar)
-  const go = document.getElementById('myGo')
-  if (go) go.onclick = step === 'start' ? startDay : saveDay
-  $('myAi').onclick = () => openTalk()
-  $('myPaste').onclick = () => void pastePlan()
+  const on = (id: string, fn: () => void) => {
+    const x = document.getElementById(id)
+    if (x) x.onclick = fn
+  }
+  on('myNext', () => goStep(around(step(), 1)))
+  on('myBack', () => goStep(around(step(), -1)))
+  on('myGo', mainStep(D()) === 'start' ? startDay : saveDay)
+  on('myAi', () => openTalk())
+  on('myPaste', () => void pastePlan())
 }
 
 /** The wake-up that was only on show is kept with the day. */
@@ -352,7 +439,7 @@ function keepWake() {
   }
 }
 /** Play opens with the first task ready. Its clock waits for Start. */
-function startDay() {
+export function startDay() {
   unlockAudio()
   keepWake()
   begun()

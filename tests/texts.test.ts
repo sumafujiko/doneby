@@ -94,11 +94,12 @@ test('every text of My day, and of what opens from it, is there in Japanese', ()
     [],
   )
 })
-test('My day says the same on a phone and on a PC, where the tiles are beside the timeline', () => {
-  const src = ['myday/myDay', 'timeline/live', 'timeline/pick'].map(f =>
-    readFileSync('src/features/' + f + '.ts', 'utf8'),
-  )
+test('My day says the same on a phone and on a PC, and every question is there in Japanese', () => {
+  const read = (f: string) => readFileSync('src/features/' + f + '.ts', 'utf8'),
+    src = ['myday/myDay', 'myday/steps', 'timeline/live', 'timeline/pick', 'details/signs'].map(read)
   for (const t of src.flatMap(textsIn))
     assert.doesNotMatch(t, /\b(below|above|beside|left|right|under)\b/i, t)
-  assert.ok(src.flatMap(textsIn).includes('Tap an activity. It goes here.'))
+  const asked = /QUESTIONS[^=]*= \{([\s\S]*?)\n\}/.exec(src[0])![1].match(/'[^']+'/g)!
+  assert.equal(asked.length, 4)
+  for (const q of asked) assert.ok(TEXTS[q.slice(1, -1)], q)
 })

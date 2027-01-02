@@ -30,6 +30,8 @@ export interface TimelineParts {
   box?: (it: Item) => string
   /** its name as a button */
   name?: (it: Item, html: string) => string
+  /** small signs for its details, before its length */
+  signs?: (it: Item) => string
   /** how long it is, as a button */
   len?: (s: DaySlot, words: string) => string
   /** waking up, done by and bedtime can be tapped */
@@ -40,6 +42,8 @@ export interface TimelineParts {
   gap?: (e: Entry & { k: 'gap' }, html: string) => string
   /** what stands for now, when it is more than the time: a break that is running */
   now?: () => string
+  /** a gap says only how long it is */
+  bare?: boolean
   /** what is over takes less room, so that now is near */
   short?: boolean
   /** how high a task is, when not as high as its time */
@@ -93,11 +97,8 @@ function gapHTML(e: Entry & { k: 'gap' }, o: TimelineParts) {
       '</li>'
     )
   const html =
-    '<span class="tlGapT">' +
-    esc(hm(e.t0)) +
-    '–' +
-    esc(hm(e.t1)) +
-    '</span><span class="tlGapL">' +
+    (o.bare ? '' : '<span class="tlGapT">' + esc(hm(e.t0)) + '–' + esc(hm(e.t1)) + '</span>') +
+    '<span class="tlGapL">' +
     esc(tx(e.soon ? 'free · {t}' : 'gap · {t}', { t: hmin(min) })) +
     '</span>'
   return (
@@ -107,6 +108,14 @@ function gapHTML(e: Entry & { k: 'gap' }, o: TimelineParts) {
     (o.gap?.(e, html) ?? html) +
     '</li>'
   )
+}
+
+/** Now, among the times of the task that is going on. */
+export function nowIn(e: Entry & { k: 'task' }) {
+  const t = hm(e.slot.t0 + (e.now ?? 0) * (e.slot.t1 - e.slot.t0)),
+    word = '<span class="sr">' + esc(tx('now')) + '</span>'
+  // it has just begun or is just over: the same time twice says nothing
+  return t === hm(e.slot.t0) || t === hm(e.slot.t1) ? word : '<em>' + word + ' ' + t + '</em>'
 }
 
 function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
@@ -140,7 +149,7 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
         (done && isGuess(it, 's') ? '~' : '') +
         esc(hm(sl.t0)) +
         '</b>' +
-        (on ? '<em>' + esc(tx('now')) + '</em>' : '') +
+        (on ? nowIn(e) : '') +
         '<small>' +
         (done && isGuess(it, 'e') ? '~' : '') +
         esc(hm(sl.t1)) +
@@ -148,10 +157,11 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
     '<div class="tlBody"><div class="tlTop">' +
     (o.box?.(it) ?? (done ? '<span class="tlTick">' + PX_CHECK + '</span>' : '')) +
     (o.name?.(it, name) ?? '<b class="tlName">' + name + '</b>') +
+    (o.signs?.(it) ?? '') +
     (o.len?.(sl, o.words?.(sl) ?? hmin(sl.min)) ??
       '<span class="tlDur">' + esc(o.words?.(sl) ?? hmin(sl.min)) + '</span>') +
     '</div>' +
-    (tag ? '<div class="tlTag">' + esc(tag) + '</div>' : '') +
+    (tag && !o.signs ? '<div class="tlTag">' + esc(tag) + '</div>' : '') +
     (o.inside?.(it) ?? '') +
     (o.under?.(it) ?? '') +
     '</div></li>'
@@ -170,7 +180,7 @@ export const timelineHTML = (entries: Entry[], o: TimelineParts = {}) =>
           : e.k === 'cap'
             ? capHTML(e, o)
             : o.now?.() ||
-              '<li class="tlNow"><b>' + esc(tx('now')) + '</b><time>' + esc(hm(e.t)) + '</time></li>',
+              '<li class="tlNow"><time>' + esc(hm(e.t)) + '</time><b>' + esc(tx('now')) + '</b></li>',
     )
     .join('')
 

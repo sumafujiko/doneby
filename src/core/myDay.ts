@@ -14,37 +14,42 @@ import type { CardTpl, Day, Item } from './types'
 /** Where the next tap lands: above the now line (done) or below it (to come). */
 export type Side = 'done' | 'next'
 
-/** What nearly everybody does, in the order of a day; the minute says where one stands among a person's own things. */
+/** What nearly everybody does, the most usual first, each with the minute of the day it is usually done at. */
 export const EVERYBODY: readonly [id: string, minute: number][] = [
-  ['shower', 450],
   ['teeth', 465],
+  ['shower', 450],
   ['brk', 480],
-  ['work', 540],
   ['lunch', 750],
-  ['walk', 900],
-  ['gym', 1050],
-  ['groceries', 1080],
-  ['cooking', 1110],
   ['dinner', 1140],
-  ['clean', 1200],
+  ['work', 540],
+  ['walk', 900],
   ['read', 1290],
+  ['groceries', 1080],
+  ['tv', 1260],
+  ['clean', 1110],
+  ['gym', 1050],
+  ['cooking', 1095],
+  ['teeth', 1370],
+  ['coffee', 510],
+  ['shower', 1350],
+  ['youtube', 1275],
+  ['games', 1265],
 ]
-/** How many tiles the first group has, and after how many days it is the person's own. */
-export const TILES = 12
-const DAYS = 3
+/** How many tiles there are at once. */
+export const TILES = 8
 
-/** The groups of activities in simple words. Each has its activities in CATS. */
+/** The groups of activities in simple words, in the order they are offered in. Each has its activities in CATS. */
 export const GROUP_WORDS: Record<string, { name: string; ic: string }> = {
-  Hygiene: { name: 'Wash', ic: '🚿' },
-  Home: { name: 'Home', ic: '🏠' },
-  'Food & cooking': { name: 'Food', ic: '🍎' },
-  Movement: { name: 'Move', ic: '🏃' },
-  Mind: { name: 'Mind', ic: '🧘' },
   Study: { name: 'Learn', ic: '📚' },
   Work: { name: 'Work', ic: '💼' },
-  Creative: { name: 'Make', ic: '🎨' },
-  Social: { name: 'People', ic: '💬' },
+  Movement: { name: 'Move', ic: '🏃' },
+  'Food & cooking': { name: 'Food', ic: '🍎' },
+  Home: { name: 'Home', ic: '🏠' },
+  Hygiene: { name: 'Wash', ic: '🚿' },
   Errands: { name: 'Errands', ic: '🛍️' },
+  Social: { name: 'People', ic: '💬' },
+  Creative: { name: 'Make', ic: '🎨' },
+  Mind: { name: 'Mind', ic: '🧘' },
   Rest: { name: 'Rest', ic: '🛋️' },
   Screens: { name: 'Screens', ic: '📺' },
 }
@@ -63,50 +68,99 @@ const minuteOf = (t: number) => {
   // past midnight is late, not early
   return m < 240 ? m + 1440 : m
 }
+/** Getting up is at seven for the times in EVERYBODY. */
+const WAKE = 420
+export interface TileAsk {
+  side: Side
+  now: number
+  wake?: number
+  /** how often it is on the other half of the day already */
+  there?: (id: string) => number
+}
+/** How far from now something may usually be done and still be offered: before it in what is to come, after it in what is over. */
+const LATE = 90,
+  EARLY = 30
+/** Early in the day little was done: the first things of a morning are there all the same. */
+const LEAST = 3
+/** So many of the tiles are for what was only chosen last time. */
+const NEW = 4
 /**
- * The first group of tiles: what this person finished on two days at least, the most usual ones, topped up with what
- * nearly everybody does, in the order of their day. Until there are a few days it is the same for everybody.
+ * The tiles of one step: what this person does most at this time of day, topped up with what nearly everybody does, in
+ * the order of a day. Something chosen once from further down is among them the next time.
  */
-export function usualTiles(days: Day[], max = TILES): FirstThing[] {
-  const seen = new Map<string, { n: number; at: number[]; it: Item; date: string }>()
-  let whole = 0
+export function tilesFor(days: Day[], o: TileAsk, max = TILES): FirstThing[] {
+  type Seen = { id: string; min: number; n: number; f: () => FirstThing | null; last: boolean }
+  const seen = new Map<string, { n: number; at: number[]; it: Item; date: string; nth: number }>()
+  let lastDay = ''
   for (const d of days) {
-    const here = new Set<string>()
+    const times = new Map<string, number>()
     for (const it of d.items) {
-      if (it.status !== 'done' || it.draft || it.kind === 'fill' || isFreeTime(it)) continue
-      const k = kindOf(it),
-        was = seen.get(k) ?? { n: 0, at: [], it, date: '' }
+      if (it.draft || it.kind === 'fill' || isFreeTime(it)) continue
+      const id = kindOf(it),
+        nth = (times.get(id) ?? 0) + 1
+      if (nth > 2) continue
+      times.set(id, nth)
+      const k = id + '#' + nth,
+        was = seen.get(k) ?? { n: 0, at: [], it, date: '', nth }
       seen.set(k, was)
       if (d.date >= was.date) Object.assign(was, { it, date: d.date })
-      if (!here.has(k)) was.n++
-      here.add(k)
-      const at = it.startAt || (it.early ? 0 : it.doneAt)
+      was.n++
+      const at = it.startAt || it.at || (it.early ? 0 : it.doneAt)
       if (at) was.at.push(minuteOf(at))
     }
-    if (here.size) whole++
+    if (times.size && d.date > lastDay) lastDay = d.date
   }
-  const mine =
-      whole < DAYS
-        ? []
-        : [...seen]
-            .filter(([, s]) => s.n > 1)
-            .sort((a, b) => b[1].n - a[1].n || (a[0] < b[0] ? -1 : 1))
-            .slice(0, max),
-    usual = new Map(EVERYBODY),
-    at = (id: string, l: number[]) => {
-      const v = l.slice().sort((a, b) => a - b)
-      return v.length ? v[v.length >> 1] : (usual.get(id) ?? 720)
-    },
-    out = mine.map(([id, s]) => ({
-      min: at(id, s.at),
-      f: { id, name: title(s.it), tpl: plainThing(plainTpl(s.it)) },
-    }))
+  const clock = minuteOf(o.now),
+    // somebody who got up late is still at the beginning of their day
+    since = o.wake ? Math.min(clock, WAKE + Math.round((o.now - o.wake) / 60_000)) : clock,
+    fits = (min: number, now: number) =>
+      o.side === 'done' ? min <= now + EARLY : now < 720 || min >= now - LATE,
+    usual = (id: string) => EVERYBODY.find(([x]) => x === id)?.[1],
+    mid = (l: number[], id: string) => l.sort((a, b) => a - b)[l.length >> 1] ?? usual(id) ?? 720,
+    mine: Seen[] = [...seen]
+      .map(([k, s]) => {
+        const id = k.slice(0, k.lastIndexOf('#'))
+        return {
+          id,
+          nth: s.nth,
+          min: mid(s.at, id),
+          n: s.n,
+          last: s.date === lastDay,
+          f: () => ({ id, name: title(s.it), tpl: plainThing(plainTpl(s.it)) }),
+        }
+      })
+      .filter(
+        x => (o.there?.(x.id) ?? 0) < x.nth && (fits(x.min, clock) || (since < clock && fits(x.min, since))),
+      )
+      .sort((a, b) => b.n - a.n || +b.last - +a.last || (a.id < b.id ? -1 : 1)),
+    out = new Map<string, Seen>()
+  for (const x of mine) if (!out.has(x.id)) out.set(x.id, x)
+  // the most usual ones, and a few places for what was new last time
+  const all = [...out.values()],
+    top = all.slice(0, max),
+    fresh = all
+      .slice(max)
+      .filter(x => x.last)
+      .slice(0, NEW)
+  const list: { id: string; min: number; f: FirstThing }[] = []
+  for (const x of top.slice(0, max - fresh.length).concat(fresh)) {
+    const f = x.f()
+    if (f) list.push({ id: x.id, min: x.min, f })
+  }
+  const nth = new Map<string, number>()
   for (const [id, min] of EVERYBODY) {
-    if (out.length >= max) break
-    const f = out.some(o => o.f.id === id) ? null : thingOf(id)
-    if (f) out.push({ min, f })
+    nth.set(id, (nth.get(id) ?? 0) + 1)
+    if (list.length >= max) break
+    if (list.some(x => x.id === id) || (o.there?.(id) ?? 0) >= nth.get(id)! || !fits(min, since)) continue
+    const f = thingOf(id)
+    if (f) list.push({ id, min, f })
   }
-  return out.sort((a, b) => a.min - b.min).map(o => o.f)
+  for (const [id, min] of EVERYBODY) {
+    if (list.length >= LEAST) break
+    const f = list.some(x => x.id === id) || o.there?.(id) ? null : thingOf(id)
+    if (f) list.push({ id, min, f })
+  }
+  return list.sort((a, b) => a.min - b.min).map(x => x.f)
 }
 
 /** One of these a day is enough: a second tap shows where it is. Everything else may be there twice. */
@@ -114,12 +168,6 @@ const ONCE = new Set(['brk', 'lunch', 'dinner'])
 /** What is on the day already, when another one of it makes no sense. */
 export const alreadyThere = (d: Day, id: string) =>
   ONCE.has(id) ? d.items.find(i => !i.draft && i.status !== 'dropped' && kindOf(i) === id) : undefined
-
-/** In the morning the day is still to come; later it begins with what was done so far, unless something is planned. */
-export const firstSide = (d: Day, now: number): Side =>
-  new Date(now).getHours() < 12 || topLevel(d.items).some(i => i.status === 'todo' && !i.draft)
-    ? 'next'
-    : 'done'
 
 /** Is it an optional thing anyway, without anybody saying so? */
 export const freeByName = (it: Item) => {
@@ -142,6 +190,10 @@ export function addThing(d: Day, t: CardTpl, side: Side, now: number, lay?: LayD
   tidyStart(d, now)
   return add[0]
 }
+
+/** The step the day opens with: a plan made elsewhere only has to be looked at. */
+export const firstStep = (d: Day): 1 | 4 =>
+  !d.tapped && topLevel(d.items).some(i => i.status === 'todo' && !i.draft) ? 4 : 1
 
 /** What the main button does: nothing yet, start the day, or keep a day on which everything is done. */
 export function mainStep(d: Day): 'none' | 'start' | 'save' {

@@ -97,6 +97,9 @@ const wordsOf = (d: Det) =>
       ? tx('at: {place}', { place: d.t })
       : (d.n! > 1 ? d.n + ' × ' : '') + d.t
 
+/** Its details as signs with their words. */
+export const signsOf = (it: Item) => detsOf(it).map(d => ({ ic: d.ic, t: wordsOf(d) }))
+
 /** The details of a task as small icons, or ''. `things` off where the counted ones have rows of their own. */
 export function detsHTML(it: Item, things = true): string {
   return detsOf(it, things)

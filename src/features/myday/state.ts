@@ -1,7 +1,7 @@
 // My day: is it on show, where the next tap lands, and the steps back. What can be done on it: myDay.ts.
 import { wokeGuess } from '../../core/honest'
 import { markLogged } from '../../core/logged'
-import { firstSide, freeByName, type Side } from '../../core/myDay'
+import { firstStep, freeByName, type Side } from '../../core/myDay'
 import {
   D,
   LIVE_DATE,
@@ -32,10 +32,35 @@ export const isMyDay = () =>
   !S.onboardingReplay &&
   !D().startedAt
 
-/** What was chosen, for this day; until then the hour and the day say it. */
-let chosen: { date: string; side: Side } | null = null
-export const side = (): Side => (chosen?.date === LIVE_DATE ? chosen.side : firstSide(D(), Date.now()))
-export const setSide = (s: Side) => void (chosen = { date: LIVE_DATE, side: s })
+/* ----- the four steps ----- */
+export type Step = 1 | 2 | 3 | 4
+const KEY = 'doneby.step'
+/** Kept on the device: leaving or reloading comes back to the same step. `big`: the big one was suggested once. */
+let at: { date: string; n: Step; big?: boolean } | null = null
+const load = () => {
+  try {
+    const x = JSON.parse(localStorage.getItem(KEY) || 'null')
+    return x && typeof x.date === 'string' && [1, 2, 3, 4].includes(x.n) ? x : null
+  } catch {
+    return null
+  }
+}
+const keep = (x: typeof at) => {
+  at = x
+  try {
+    localStorage.setItem(KEY, JSON.stringify(x))
+  } catch {}
+}
+const now = () => {
+  at ??= load()
+  return at?.date === LIVE_DATE ? at : (at = { date: LIVE_DATE, n: firstStep(D()) })
+}
+export const step = (): Step => now().n
+export const setStep = (n: Step) => keep({ ...now(), n })
+/** True the first time on a day. */
+export const suggestOnce = () => !now().big && (keep({ ...now(), big: true }), true)
+/** Where the next tap goes: what was done in the first step, what is to come after it. */
+export const side = (): Side => (step() === 1 ? 'done' : 'next')
 
 /* ----- waking up ----- */
 /** Is waking up on it? Not when it is switched off, and not in the middle of the night, before anybody slept. */
@@ -97,7 +122,7 @@ export function settle(d: Day, id: string, key: string) {
 /** What was on the day before this sitting: done, it was planned first. Everything else that is done was only logged. */
 let had: { date: string; ids: Set<string> } | null = null
 let steps: { date: string; was: string; key: string }[] = []
-const KEEP = ['items', 'wokeAt', 'wokeBy', 'blocks', 'tapped'] as const
+const KEEP = ['items', 'wokeAt', 'wokeBy', 'blocks', 'tapped', 'doneAfter'] as const
 export const canUndo = () => steps.some(s => s.date === LIVE_DATE)
 /** Changes the day and lays its times out again. `key`: taps that belong together are one step back. */
 export function change(fn: (d: Day) => void, key = '') {
@@ -121,6 +146,13 @@ export function change(fn: (d: Day) => void, key = '') {
   S.rowCache.clear()
   render()
 }
+/** Time has gone by since it was laid out: again, from now. */
+export function layAgain() {
+  const d = D()
+  if (!d.tapped) return
+  layOut(d, layDay(d))
+  tidyStart(d, Date.now())
+}
 export function undo() {
   const s = steps.pop()
   if (!s || s.date !== LIVE_DATE) return
@@ -137,5 +169,5 @@ export function undo() {
 /** The day has begun, or another one is here: nothing to take back any more. */
 export function begun() {
   steps = []
-  chosen = had = null
+  had = null
 }

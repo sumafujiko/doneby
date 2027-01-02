@@ -40,9 +40,9 @@ export const pasteLink = () =>
 
 /** The AI has the text: its answer is what comes next, here too when the sheet was closed or the page opened again. */
 export const waitHtml = () =>
-  '<div class="wayWait"><p>' +
-  esc(tx('Copy the answer of your AI, then:')) +
-  '</p><button type="button" class="p" id="wayPaste">' +
+  '<div class="wayWait">' +
+  (S.myDay ? '' : '<p>' + esc(tx('Copy the answer of your AI, then:')) + '</p>') +
+  '<button type="button" class="p" id="wayPaste">' +
   '<span class="tlArt" aria-hidden="true">' +
   tileArt('bring') +
   '</span><b>' +

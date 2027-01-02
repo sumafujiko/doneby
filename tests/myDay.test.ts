@@ -37,29 +37,71 @@ const past = (n: number, things: [k: string, t: string, h: number][]) =>
     })),
   })) as unknown as Day[]
 
-test('everybody begins with the same twelve, Work among them, and every group has words', () => {
-  const l = M.usualTiles([])
-  assert.deepEqual(
-    l.map(f => f.name),
-    'Shower,Brush teeth,Breakfast,Work,Lunch,Walk,Gym,Shopping,Cooking,Dinner,Cleaning,Reading'.split(','),
+const names = (l: { name: string }[]) => l.map(f => f.name).join()
+const ask = (side: 'done' | 'next', h: number, o = {}) => ({ side, now: at(h), wake: at(7), ...o })
+test('a new person gets eight tiles that fit the hour, and every group has words', () => {
+  assert.equal(
+    names(M.tilesFor([], ask('next', 9))),
+    'Shower,Brush teeth,Breakfast,Work,Lunch,Walk,Dinner,Reading',
   )
+  assert.equal(names(M.tilesFor([], ask('done', 8))), 'Shower,Brush teeth,Breakfast,Coffee')
+  // at four the morning is no longer to come
+  assert.equal(names(M.tilesFor([], ask('next', 16))), 'Walk,Gym,Shopping,Cooking,Cleaning,Dinner,TV,Reading')
+  assert.ok(!names(M.tilesFor([], ask('done', 16))).includes('Dinner'))
+  const late = names(M.tilesFor([], ask('next', 22, { there: (id: string) => +(id === 'teeth') })))
+  assert.match(late, /Reading.*Brush teeth/)
+  // somebody who got up at two in the afternoon is at the beginning of their day
+  assert.match(names(M.tilesFor([], ask('next', 15, { wake: at(14) }))), /^Shower,Brush teeth,Breakfast/)
   for (const [g, ids] of CATS) {
     assert.ok(M.GROUP_WORDS[g], g)
     assert.deepEqual(M.groupIds(g), ids)
   }
 })
-test('after a few days it is what this person does, in the order of their day', () => {
+test('the tiles are what this person does most at this time of day', () => {
   const things: [string, string, number][] = [
     ['coffee', 'Coffee', 7],
     ['c', 'Feed the cat', 6],
     ['walk', 'Walk', 21],
   ]
-  // two days say nothing yet
-  assert.ok(!M.usualTiles(past(2, things)).some(f => f.name === 'Feed the cat'))
-  const l = M.usualTiles(past(4, things)).map(f => f.name)
+  const l = M.tilesFor(past(4, things), ask('next', 8)).map(f => f.name)
   assert.equal(l.length, M.TILES)
   assert.deepEqual(l.slice(0, 2), ['Feed the cat', 'Coffee'])
   assert.ok(l.indexOf('Walk') > l.indexOf('Dinner'))
+  const eve = names(M.tilesFor(past(4, things), ask('next', 19)))
+  assert.ok(!/cat|Coffee/.test(eve) && /Walk/.test(eve), eve)
+  // what is on the other half of the day isn't offered again
+  assert.ok(
+    !names(
+      M.tilesFor(past(4, things), ask('next', 8, { there: (id: string) => +(id === 'coffee') })),
+    ).includes('Coffee'),
+  )
+})
+test('something chosen once from further down is among the tiles the next time', () => {
+  const usual: [string, string, number][] = [
+      'shower',
+      'teeth',
+      'brk',
+      'work',
+      'lunch',
+      'walk',
+      'dinner',
+      'read',
+      'tv',
+    ].map((k, i) => [k, k, 8 + i]),
+    days = past(6, usual)
+  days.at(-1)!.items.push({ id: 'x', k: 'anki', t: 'Anki', m: 20, status: 'todo' } as Item)
+  const l = names(M.tilesFor(days, ask('next', 8)))
+  assert.match(l, /Anki/)
+  assert.equal(l.split(',').length, M.TILES)
+})
+test('a plan made elsewhere opens with the last step', () => {
+  const d = day()
+  assert.equal(M.firstStep(d), 1)
+  d.tapped = true
+  put(d, 'read', 'next', at(9))
+  assert.equal(M.firstStep(d), 1)
+  delete d.tapped
+  assert.equal(M.firstStep(d), 4)
 })
 test('a tap in the morning is planned, one under what was done is done and never ends after now', () => {
   const d = day([], at(7, 30))
@@ -77,14 +119,6 @@ test('two walks are two walks, breakfast is there once', () => {
   assert.equal(new Set(d.items.map(i => i.id)).size, 3)
   assert.equal(M.alreadyThere(d, 'walk'), undefined)
   assert.equal(M.alreadyThere(d, 'brk')?.t, 'Breakfast')
-})
-test('in the morning the day is to come; later it begins with what was done, until something is planned', () => {
-  assert.equal(M.firstSide(day(), at(8)), 'next')
-  assert.equal(M.firstSide(day(), at(15)), 'done')
-  assert.equal(M.firstSide(day(), at(22)), 'done')
-  const d = day()
-  put(d, 'read', 'next', at(15))
-  assert.equal(M.firstSide(d, at(15)), 'next')
 })
 test('the button starts a day with something to come, and keeps one that is over', () => {
   const d = day()

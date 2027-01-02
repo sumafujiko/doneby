@@ -86,19 +86,22 @@ export function shrinkOut(panel: HTMLElement): Animation | null {
 /** Call before a list is drawn again; what it returns, after. Rows are known by their `data-id`. */
 export function keepPlaces(list: HTMLElement, sel = '[data-id]') {
   if (S.RM) return () => {}
-  const key = (e: HTMLElement) => e.dataset.id || e.classList[0] || '',
-    was = new Map(
-      [...list.querySelectorAll<HTMLElement>(sel)].map(e => [key(e), e.getBoundingClientRect().top]),
-    )
+  const key = (e: HTMLElement) =>
+      e.dataset.id || e.dataset.add || e.className + (e.matches('.tlGap') ? e.textContent : ''),
+    at = (e: HTMLElement) => {
+      const r = e.getBoundingClientRect()
+      return [r.left, r.top]
+    },
+    was = new Map([...list.querySelectorAll<HTMLElement>(sel)].map(e => [key(e), at(e)]))
   return () => {
     if (!was.size) return
     for (const e of list.querySelectorAll<HTMLElement>(sel)) {
-      const top = was.get(key(e)),
-        now = e.getBoundingClientRect().top
-      if (top === undefined)
-        e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SPEED.move, easing: SETTLE })
-      else if (Math.abs(top - now) > 1)
-        e.animate([{ transform: `translateY(${top - now}px)` }, { transform: 'none' }], {
+      const old = was.get(key(e)),
+        now = at(e),
+        [x, y] = old ? [old[0] - now[0], old[1] - now[1]] : [0, 0]
+      if (!old) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SPEED.move, easing: SETTLE })
+      else if (Math.abs(x) > 1 || Math.abs(y) > 1)
+        e.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], {
           duration: SPEED.move,
           easing: SETTLE,
         })

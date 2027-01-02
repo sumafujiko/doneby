@@ -7,6 +7,20 @@
 /** English text → [Japanese, German]. Words in {braces} are filled in and stay as they are. */
 export const TEXTS: Record<string, readonly [string, string]> = {
   // Header, day bar, general words
+  // My day, its four steps
+  'What have you done?': ['もうしたことは？', 'Was hast du schon gemacht?'],
+  'What will you do?': ['これからすることは？', 'Was machst du noch?'],
+  'What’s the big one today?': ['今日の一番は？', 'Was ist heute das Große?'],
+  'Does this look right?': ['これで合ってる？', 'Passt das so?'],
+  'Nothing planned yet': ['まだ予定がありません', 'Noch nichts geplant'],
+  'Tell an AI the rest': ['残りはAIに話す', 'Den Rest einer KI sagen'],
+  'Search or add': ['検索・追加', 'Suchen oder hinzufügen'],
+  Steps: ['ステップ', 'Schritte'],
+  Mine: ['自分の', 'Meine'],
+  'Take off {name}': ['{name}を外す', '{name} wegnehmen'],
+  '{name} once more': ['{name}をもう一度', '{name} noch einmal'],
+  '{name}: {colour}. Change the colour': ['{name}：{colour}。色を変える', '{name}: {colour}. Farbe ändern'],
+  '{name}: {value}. Change it': ['{name}：{value}。変更する', '{name}: {value}. Ändern'],
   Stats: ['統計', 'Statistik'],
   Settings: ['設定', 'Optionen'],
   Account: ['アカウント', 'Konto'],

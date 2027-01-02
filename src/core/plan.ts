@@ -651,7 +651,7 @@ export function finish(p = project()): { tasks: number; later: Item[]; end: numb
   let open = by.open
   if (!open.length && (all.length || free)) {
     // only free time is left, or what comes after: the number stays at the last thing done
-    const last = Math.max(0, ...d.items.filter(i => i.status === 'done').map(i => i.doneAt || 0))
+    const last = by.at || Math.max(0, ...d.items.filter(i => i.status === 'done').map(i => i.doneAt || 0))
     if (last) return { tasks: last, later: [], end: last, over: true }
     open = all
   }
@@ -662,7 +662,7 @@ export function finish(p = project()): { tasks: number; later: Item[]; end: numb
   }
 }
 /** The open tasks done by is about. A day from before tasks had colours that say something is read as it was then. */
-export const decidingNow = (open: Item[], d = D()) =>
+export const decidingNow = (open: Item[], d = D()): ReturnType<typeof deciding> =>
   open.length && !open.some(i => i.prio)
     ? { open: mustOf(open, d.blocks), over: false }
     : deciding(d.items, open, d)

@@ -175,26 +175,59 @@
   .tlCap.done .tlDot {
     border-color: var(--acc);
   }
+  /* now: a row like the others, its time in their column and its colour on their edge, lit where the time is */
   .tlNow {
-    display: flex;
+    position: relative;
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 10px;
     align-items: center;
-    gap: 8px;
     min-height: 28px;
-    padding: 0 8px;
-    color: var(--warn-ink);
+    padding-left: 10px;
+    border-left: 3px solid var(--acc);
+    color: var(--ink);
     font:
-      700 12px/1 'Space Mono',
+      700 12px/1.1 'Space Mono',
       monospace;
+    font-variant-numeric: tabular-nums;
   }
-  .tlNow::after {
+  .tlNow b {
+    color: var(--mut);
+    font-weight: 400;
+  }
+  .tlNow::before,
+  .tlItem.cur::after {
     content: '';
-    flex: 1;
-    order: 1;
-    height: 1px;
-    background: currentColor;
+    position: absolute;
+    z-index: -1;
+    inset: 0 40% 0 0;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 30%, transparent), transparent);
+    animation: nowBeat 2.4s var(--settle) infinite alternate;
   }
-  .tlNow time {
-    order: 2;
+  .tlItem.cur::after {
+    z-index: 1;
+    inset: calc(var(--at) * 100% - 4px) auto auto -6px;
+    width: 9px;
+    height: 9px;
+    background: var(--acc);
+  }
+  :is(.tlNow, .tlTime) .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .calm :is(.tlNow::before, .tlItem.cur::after) {
+    animation: none;
+  }
+  @keyframes nowBeat {
+    from {
+      opacity: 0.55;
+    }
+    to {
+      opacity: 1;
+    }
   }
   /* a planned break: no more than its length */
   .tlBrk {
@@ -312,8 +345,13 @@
     background: var(--confirm);
   }
   /* now, at its true place: under the rows, its time on the hours */
+  .tl.toScale > .tlNow::before {
+    display: none;
+  }
   .tl.toScale > .tlNow {
     left: 0;
+    display: block;
+    border: 0;
     z-index: 1;
     height: 0;
     min-height: 0;
@@ -321,9 +359,11 @@
     pointer-events: none;
   }
   .tl.toScale > .tlNow::after {
+    content: '';
     position: absolute;
-    inset: -1px 0 auto 40px;
+    inset: -1px 0 auto 46px;
     height: 2px;
+    background: var(--acc);
   }
   .tl.toScale > .tlNow time {
     position: absolute;
@@ -331,8 +371,8 @@
     left: 0;
     z-index: 2;
     padding: 4px 3px;
-    background: var(--warn-ink);
-    color: var(--bg);
+    background: var(--bg);
+    color: var(--ink);
   }
   .tl.toScale > .tlItem {
     z-index: 2;

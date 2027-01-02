@@ -11,6 +11,8 @@ import { hm, hmin, parseClock, stepTime } from '../../core/time'
 import type { Item } from '../../core/types'
 import { esc } from '../../core/util'
 import { clockAttrs } from '../clock'
+import { wordsHTML } from '../details/signs'
+import { bindInside, insideHTML } from '../spine/insideRows'
 import { mountInside } from '../details/details'
 import { bindFields, fieldsHTML } from '../fields'
 import { change, momentOf, settle, wake, wakeMoment } from '../myday/state'
@@ -116,6 +118,8 @@ function allHTML(it: Item, more: boolean) {
     mates = topLevel(D().items).filter(i => i.status === it.status),
     at = mates.indexOf(it)
   return (
+    insideHTML(it) +
+    wordsHTML(it) +
     '<div class="fg tlDo">' +
     btn(
       'data-do="tick" aria-pressed="' + done + '"',
@@ -226,6 +230,15 @@ export function bindPick(root: HTMLElement) {
     closePick()
     endAfter(b.dataset.end!)
   })
+  bindInside(li)
+  li.querySelectorAll<HTMLElement>('[data-kn]').forEach(
+    b =>
+      (b.onclick = e => {
+        e.stopPropagation()
+        togglePick(b.dataset.kn!, 'all')
+        edit(() => {}, 'open')
+      }),
+  )
   all('[data-into]', b => {
     closePick()
     goInside(id, b.dataset.into!)

@@ -1,5 +1,5 @@
-/* My day (myDay.ts): one screen that fills the window. The timeline and the tiles each scroll in their own part, the day
-   stands over them and the one bar with the main button under them. */
+/* My day (myDay.ts): one screen that fills the window. Four dots and the question over it, the list in the centre, what
+   can be chosen under it, and the buttons at the thumb. */
 @layer look {
   body:not(.myDay) :is(#myHead, #myBar) {
     display: none;
@@ -7,140 +7,319 @@
   body.myDay > :is(#hero, #playLine, .fab),
   body.myDay main.wrap > :not(#myHead, .planSec, .focusRail, #myBar),
   body.myDay .planSec > :not(#tline),
-  body.myDay .focusRail > :not(#now, #trackStrip, #dayBar) {
+  body.myDay .focusRail > :not(#now, #trackStrip, #dayBar),
+  body.myDay:not([data-step='1']) #trackStrip,
+  body.myDay:is([data-step='3'], [data-step='4']) .focusRail:not(:has(.myWait)) {
     display: none;
   }
   body.myDay main.wrap {
     display: grid;
-    gap: 8px;
-    padding-bottom: 8px;
+    gap: 12px;
+    padding-bottom: 12px;
     box-sizing: border-box;
     grid-template: 'head' 'plan' 'tiles' 'bar' / minmax(0, 1fr);
   }
   #myHead {
     grid-area: head;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    justify-items: center;
   }
-  body.myDay .planSec {
-    grid-area: plan;
-  }
-  body.myDay .focusRail {
-    display: block;
-    grid-area: tiles;
-  }
-  #myBar {
-    grid-area: bar;
-  }
-  /* while somebody searches, what was found stands right over the field */
-  .my.seek .myCats {
-    display: none;
-  }
-  #myHead {
+  .myDots {
+    grid-area: 1 / 2;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
   }
-  #myHead h2 {
-    margin: 0;
-    font:
-      700 18px/1.2 'Space Grotesk',
-      sans-serif;
+  .myDots button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .myDots i {
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--mut);
+    transition: scale var(--move) var(--settle);
+  }
+  .myDots [aria-current] i {
+    border-color: var(--acc);
+    background: var(--acc);
+    scale: 1.3;
   }
   #myUndo {
-    min-height: 44px;
-    padding: 0 4px 0 12px;
+    grid-area: 1 / 3;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border: 0;
     background: none;
     color: var(--ink);
+    font-size: 20px;
+  }
+  #myHead h2 {
+    grid-area: 2 / 1 / auto / -1;
+    margin: 0;
     font:
-      700 14px/1 'Space Grotesk',
+      700 24px/1.2 'Space Grotesk',
       sans-serif;
+    text-align: center;
   }
   body.myDay .planSec {
+    grid-area: plan;
     display: block;
     margin: 0;
     padding: 0;
   }
+  body.myDay .focusRail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    grid-area: tiles;
+  }
   body.myDay #now {
     display: block;
+    flex: 1;
     max-width: none;
+    min-height: 0;
     margin: 0;
   }
+  body.myDay #trackStrip:not(:empty) {
+    order: -1;
+    margin: 0;
+  }
+  body.myDay #trackStrip small {
+    font-size: 13px;
+  }
+  #myBar {
+    grid-area: bar;
+  }
 
-  /* ----- what it needs in the timeline ----- */
+  /* ----- the list ----- */
   body.myDay .tl.live {
     max-width: none;
     margin: 0;
   }
+  .stRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--line);
+    background: var(--sf);
+  }
+  .stRow:not(:has(> :nth-child(2))) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stRow button {
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    touch-action: manipulation;
+  }
+  .stName {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 0 0 12px;
+    text-align: left;
+    font:
+      700 16px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .stName b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stIc {
+    flex: none;
+    width: 24px;
+    font-size: 19px;
+    line-height: 1.1;
+    text-align: center;
+  }
+  .stName time {
+    margin-left: auto;
+    padding-right: 14px;
+    font:
+      700 15px/1 'Space Mono',
+      monospace;
+  }
+  .stName time.soft {
+    color: var(--mut);
+    font-weight: 400;
+  }
+  .stRow .stMore {
+    padding: 0;
+    color: var(--mut);
+    font:
+      400 20px/1 'Space Mono',
+      monospace;
+  }
+  .stRow[data-tier] {
+    --tier: var(--tier-steady);
+    border-left-color: var(--tier);
+  }
+  .stRow[data-tier='routine'] {
+    --tier: var(--tier-routine);
+  }
+  .stRow[data-tier='keystone'] {
+    --tier: var(--tier-keystone);
+  }
+  .stRow[data-tier='anchor'] {
+    --tier: var(--tier-anchor);
+    border-color: var(--tier);
+    background: color-mix(in srgb, var(--tier) 16%, var(--sf));
+  }
+  .stRow .stCol {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 0 16px 0 0;
+  }
+  .stRow:has(em) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .stCol > i {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background: var(--tier);
+  }
+  .stCol em {
+    color: var(--mut);
+    font:
+      500 13px/1 'Space Grotesk',
+      sans-serif;
+  }
+  .stDone {
+    flex: none;
+    margin-left: auto;
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .stDone i {
+    color: var(--acc-ink);
+    font-style: normal;
+  }
+
+  /* the time it will be done comes with the big one */
+  body.myDay:is([data-step='1'], [data-step='2'], [data-step='more']) #miniT {
+    display: none;
+  }
+
+  /* ----- the timeline of the last step ----- */
   body.myDay .tl.live .tlItem {
     grid-template-columns: 62px minmax(0, 1fr);
     gap: 0;
     padding: 0 10px 0 0;
   }
-  body.myDay .tl.live button.tlTick {
-    margin-left: -4px;
+  body.myDay .tl.live button.tlTime {
+    padding-left: 12px;
   }
-  .tl.live .tlUp .tlTick {
-    width: 24px;
-    margin-inline: 6px;
+  body.myDay .tl.live button.tlTime.soft b {
+    border: 0;
   }
-  .tlUp {
+  body.myDay .tl.live .tlName {
+    font-size: 15px;
+  }
+  body.myDay .tl.live .tlUp {
+    border-color: transparent;
+    background: none;
     cursor: default;
   }
-  .tlLand {
+  body.myDay .tlNow {
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: 0;
+    padding-left: 12px;
+  }
+  body.myDay .tl.live .tlCap {
+    padding-inline: 12px 10px;
+  }
+  body.myDay .tlGap {
+    justify-content: center;
+  }
+  .tlSigns {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 30px;
-    padding: 0 10px;
-    border: 1px dashed var(--acc);
-    color: var(--acc-ink);
+    flex: none;
+    gap: 5px;
+    font-size: 14px;
+    line-height: 1;
+  }
+  .tlSigns i {
+    display: grid;
+    place-items: center;
+    font-style: normal;
+  }
+  .tlSigns svg {
+    width: 12px;
+    height: 12px;
+    color: var(--mut);
+  }
+  .tlWord {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    text-align: left;
     font:
-      500 13px/1.2 'Space Grotesk',
+      500 14px/1.2 'Space Grotesk',
       sans-serif;
   }
+  .tlNote {
+    margin: 0;
+    padding: 4px 12px;
+    color: var(--mut);
+    font-size: 14px;
+  }
+  .tlPick .kids {
+    gap: 6px;
+    margin: 0;
+  }
+  .tlPick .kid {
+    min-height: 44px;
+    margin: 0;
+  }
+  .tlPick .dets {
+    gap: 6px;
+  }
+  .tlPick .det {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
   /* ----- the tiles ----- */
   .my {
     display: grid;
-    gap: 8px;
+    gap: 12px;
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr);
   }
-  /* where the next tap goes: the two halves of the day */
-  .myQ {
-    position: sticky;
-    top: 0;
-    z-index: 3;
+  .my.all {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .myGrid {
     display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    border: 1px solid var(--line);
-    background: var(--sf);
-  }
-  .myQ button {
-    min-height: 44px;
-    padding: 4px 8px;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: none;
-    color: var(--mut);
-    font:
-      700 14px/1.15 'Space Grotesk',
-      sans-serif;
-  }
-  .myQ button[aria-pressed='true'] {
-    border-bottom-color: var(--acc);
-    color: var(--ink);
   }
   .myTiles {
-    --fw: 74px;
+    --fw: 100px;
     gap: 6px;
   }
   .myT {
-    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    min-height: 74px;
+    gap: 6px;
+    min-height: 68px;
     padding: 6px 4px;
     border: 1px solid var(--line);
     background: var(--sf);
@@ -152,69 +331,73 @@
   }
   .myT b {
     font:
-      700 13px/1.15 'Space Grotesk',
+      700 14px/1.15 'Space Grotesk',
       sans-serif;
     overflow-wrap: anywhere;
   }
-  /* six wide letters (プロジェクト) fit on one line of a phone's tile */
-  .phone:lang(ja) .myT {
-    padding-inline: 0;
-  }
   .phone:lang(ja) .myT b {
-    font-size: 12px;
+    font-size: 13px;
   }
   .myIc {
-    font-size: 26px;
+    font-size: 30px;
     line-height: 1.1;
   }
-  .myT.on {
-    border-color: color-mix(in srgb, var(--confirm) 62%, var(--line));
+  .myAllT b::first-letter {
+    text-transform: uppercase;
   }
-  .myT > i {
-    position: absolute;
-    top: 4px;
-    right: 6px;
-    color: var(--confirm-ink);
-    font:
-      700 13px/1 'Space Mono',
-      monospace;
+  .myAllT b {
+    display: block;
+  }
+  .myAllT {
+    background: none;
+    color: var(--mut);
   }
   .myNew {
     border-style: dashed;
   }
-  .myCats {
-    --fw: 62px;
-    gap: 6px;
+  .my.all .myGrid {
+    display: block;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
   }
-  .myCats button {
-    display: grid;
-    gap: 2px;
-    place-content: center;
-    justify-items: center;
-    min-height: 44px;
-    padding: 0 8px;
-    border: 1px solid var(--line);
-    background: none;
+  .my.all .myT {
+    min-height: 74px;
+  }
+  .myGrid h3 {
+    margin: 14px 0 6px;
     color: var(--mut);
     font:
-      500 13px/1.1 'Space Grotesk',
+      700 14px/1.2 'Space Grotesk',
       sans-serif;
   }
-  .myCats button[aria-pressed='true'] {
-    border-color: var(--acc);
-    color: var(--ink);
+  .myGrid h3:first-child {
+    margin-top: 0;
+  }
+  .myFind {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    border: 1px solid var(--line);
+    background: var(--sf);
   }
   .myFind input {
     box-sizing: border-box;
-    width: 100%;
+    min-width: 0;
     min-height: 44px;
     padding: 0 12px;
-    border: 1px solid var(--line);
-    background: var(--sf);
+    border: 0;
+    background: none;
     color: var(--ink);
     font:
       400 16px/1.2 'Space Grotesk',
       sans-serif;
+  }
+  .myFind button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font-size: 16px;
   }
   .myWait p {
     margin: 0 0 6px;
@@ -222,24 +405,36 @@
   .myFly {
     position: fixed;
     z-index: 50;
-    font-size: 26px;
+    font-size: 24px;
     line-height: 1.1;
+    text-align: center;
     pointer-events: none;
   }
 
-  body.myDay #trackStrip:not(:empty) {
-    margin: 8px 0 0;
-  }
-  body.myDay #trackStrip small {
-    font-size: 13px;
-  }
-
-  /* ----- the bar ----- */
+  /* ----- the buttons ----- */
   #myBar {
     display: grid;
-    gap: 6px;
+    gap: 8px;
   }
-  .myGo {
+  .myRow {
+    display: flex;
+    gap: 8px;
+  }
+  .myRow button {
+    flex: 1 1 0;
+    min-height: 48px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font:
+      700 15px/1.1 'Space Grotesk',
+      sans-serif;
+  }
+  .myRow > :nth-child(2) {
+    flex-grow: 2;
+  }
+  #myBar .myGo {
     min-height: 52px;
     border: 0;
     background: var(--acc);
@@ -248,30 +443,22 @@
       700 18px/1 'Space Grotesk',
       sans-serif;
   }
-  .myMore {
-    display: flex;
-    gap: 6px;
-  }
-  .myMore button {
-    flex: 1 1 auto;
+  #myBar .myLink {
     min-height: 44px;
-    padding: 0 8px;
-    border: 1px solid var(--line);
+    margin-block: -6px;
+    border: 0;
     background: none;
-    color: var(--ink);
-    font:
-      500 14px/1.1 'Space Grotesk',
-      sans-serif;
-  }
-  .myMore #myPaste {
     color: var(--mut);
+    font:
+      500 14px/1 'Space Grotesk',
+      sans-serif;
   }
   #myBar .wayWait {
     max-width: none;
     margin: 0;
   }
 
-  /* ----- one window: nothing but the two parts scrolls ----- */
+  /* ----- one window: only the list and everything there is to choose from scroll ----- */
   @media (min-height: 480px) {
     html.m-my {
       overflow: hidden;
@@ -292,90 +479,71 @@
       flex: 1 1 0;
       width: 100%;
       min-height: 0;
-      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      grid-template-rows: auto minmax(0, max-content) minmax(min-content, 1fr) auto;
+    }
+    body.myDay[data-step='more'] main.wrap {
+      grid-template-rows: auto minmax(0, 1fr) minmax(0, 2.4fr) auto;
+    }
+    body.myDay:is([data-step='3'], [data-step='4']) main.wrap {
+      grid-template-rows: auto minmax(0, 1fr) auto auto;
     }
     body.myDay .planSec {
-      max-height: 36dvh;
-      overflow: hidden auto;
-      overscroll-behavior: contain;
-      scrollbar-width: none;
-    }
-    /* a row is open: it needs the room more than the tiles do */
-    body.myDay .planSec:has(.tlDo) {
-      max-height: 62dvh;
-    }
-    body.myDay .focusRail {
       min-height: 0;
       overflow: hidden auto;
       overscroll-behavior: contain;
       scrollbar-width: none;
     }
-    body.myDay :is(.planSec, .focusRail)::-webkit-scrollbar {
+    body.myDay .focusRail {
+      min-height: 0;
+    }
+    body.myDay :is(.planSec, .myGrid)::-webkit-scrollbar {
       display: none;
     }
+    .myTiles {
+      height: 100%;
+      max-height: calc(var(--rows) * 180px);
+      align-self: center;
+      grid-auto-rows: minmax(68px, 1fr);
+    }
+    .my.all .myTiles {
+      height: auto;
+      max-height: none;
+      grid-auto-rows: auto;
+    }
+    body.myDay[data-step='3'] .planSec {
+      display: grid;
+      grid-template-rows: minmax(min-content, 1fr);
+      align-items: center;
+    }
+    body.myDay[data-step='3'] .tl.live {
+      min-height: min(100%, calc(var(--rows) * 66px));
+      grid-auto-rows: minmax(46px, 1fr);
+    }
   }
-  /* a phone on its side */
-  @media (min-width: 600px) and (max-height: 479px) {
-    body.myDay main.wrap {
-      grid-template:
-        'head head' auto
-        'plan tiles' auto
-        'bar bar' auto / minmax(0, 1fr) minmax(0, 1fr);
+  @media (min-width: 600px) {
+    .myTiles {
+      --fw: 130px;
     }
   }
   @media (min-width: 900px) and (min-height: 480px) {
     body.myDay main.wrap {
-      gap: 12px clamp(24px, 3vw, 48px);
-      padding-bottom: 20px;
-      grid-template:
-        'head head' auto
-        'plan tiles' minmax(0, 1fr)
-        'bar bar' auto / minmax(0, 1fr) minmax(0, 1fr);
-    }
-    body.myDay .planSec,
-    body.myDay .planSec:has(.tlDo) {
-      max-height: none;
+      gap: 20px;
+      padding-bottom: 24px;
     }
     #myHead h2 {
-      font-size: 26px;
+      font-size: 32px;
     }
-    /* big tiles: they use the height there is */
-    body.myDay .focusRail {
-      display: grid;
-      grid-template-rows: minmax(min-content, 1fr) auto;
-    }
-    .my {
-      height: 100%;
-      grid-template-rows: auto 1fr;
-      align-content: start;
-    }
-    .myTiles {
-      --fw: 124px;
-      gap: 8px;
-      grid-auto-rows: minmax(92px, 150px);
-      align-content: start;
-    }
-    .myT {
-      min-height: 92px;
+    body.myDay main.wrap > * {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 720px;
+      margin-inline: auto;
     }
     .myT b {
-      font-size: 15px;
+      font-size: 16px;
     }
-    .myCats button {
-      grid-auto-flow: column;
-      gap: 6px;
-      padding: 0 4px;
-      font-size: 14px;
-    }
-    #myBar {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 0 clamp(24px, 3vw, 48px);
-    }
-    #myBar > :only-child {
-      grid-column: 1 / -1;
-    }
-    .myMore button {
-      min-height: 52px;
+    .myIc {
+      font-size: 32px;
     }
   }
 }

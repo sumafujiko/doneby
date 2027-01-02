@@ -48,8 +48,10 @@ import { level, type Level } from '../spine/scaleState'
 import { bindDrag, canMove } from './drag'
 import { END, UP, bindPick, closePick, pickHTML, pickOpen, togglePick, type Part } from './pick'
 import { emptySlot, fillEmpty } from '../spine/tree'
-import { insideChips, timelineHTML } from './timeline'
-import { change, side, wake } from '../myday/state'
+import { signsHTML } from '../details/signs'
+import { insideChips, nowIn, timelineHTML } from './timeline'
+import { change, wake } from '../myday/state'
+import { bindSteps, isCalm, stepHTML } from '../myday/steps'
 import { setDone } from '../../core/start'
 import { isGuess, knownBy, wokeGuess } from '../../core/honest'
 
@@ -149,6 +151,10 @@ function slotsNow(p: ReturnType<typeof project>): { slots: DaySlot[]; rest: Item
 }
 
 function html(): string {
+  if (isCalm()) {
+    size = 0
+    return stepHTML(pickHTML(UP))
+  }
   const d = D(),
     p = project(),
     past = isViewingPast(),
@@ -168,7 +174,8 @@ function html(): string {
       (usual && date
         ? dayWakeBedBounds({ dayStartMs: atDate('00:00', date), wokeAt: wokeOf(d), bedtime: usual }).bedMs
         : null),
-    ticks = today && !editing(),
+    // in My day it is ticked where it is opened
+    ticks = today && !editing() && !S.myDay,
     gapMin = gap(),
     brk = today ? breakRow() : ''
   const box = (it: Item) => {
@@ -224,9 +231,11 @@ function html(): string {
       ...(canMove() ? { time: e => timeHTML(e, !!up?.guess), len: lenHTML, caps: true } : {}),
       ...(at ? { place: e => at.get(e) } : {}),
       short: today,
+      bare: S.myDay,
       ...(S.myDay ? { high: s => Math.round(44 + Math.min(28, s.min / 12)) } : {}),
       words: s => (S.myDay ? hmin(s.min) : s.it.status === 'done' ? '' : lenText(s.it)),
-      inside: it => (sc ? insideChips(it, d.items) : insideHTML(it)),
+      inside: it => (S.myDay ? '' : sc ? insideChips(it, d.items) : insideHTML(it)),
+      ...(S.myDay ? { signs: it => signsHTML(it, d.items) } : {}),
       under: it => (warn[it.id] ? '<em class="tlWarn">' + esc(issueText(warn[it.id])) + '</em>' : ''),
       box,
       name: (it, h) =>
@@ -283,6 +292,8 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
         : it.status === 'done'
           ? knownBy(it, 's') !== 'told'
           : !it.at,
+    // in My day a guess is quiet, without signs
+    about = soft && !S.myDay ? '~' : '',
     t = hm(e.k === 'cap' ? e.t : e.slot.t0),
     name = it ? title(it) : tx('Woke up'),
     b =
@@ -295,11 +306,11 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
       '" aria-label="' +
       esc(tx('{name}: {t}. Change the time', { name, t })) +
       '"><b>' +
-      (soft ? '~' : '') +
+      about +
       t +
       '</b>' +
-      (e.k === 'task' && e.now !== undefined ? '<em>' + esc(tx('now')) + '</em>' : '') +
-      (e.k === 'task'
+      (e.k === 'task' && e.now !== undefined ? nowIn(e) : '') +
+      (e.k === 'task' && !S.myDay
         ? '<small>' +
           (e.slot.it.status === 'done' && isGuess(e.slot.it, 'e') ? '~' : '') +
           esc(hm(e.slot.t1)) +
@@ -312,7 +323,7 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
         UP +
         '">' +
         b +
-        '<div class="tlBody"><div class="tlTop"><span class="tlTick" aria-hidden="true">☀️</span><span class="tlName">' +
+        '<div class="tlBody"><div class="tlTop"><span class="tlName">☀️ ' +
         esc(name) +
         '</span></div></div></li>'
 }
@@ -343,28 +354,8 @@ const pickUnder = (e: Entry, o: Parameters<typeof timelineHTML>[1]) => {
       ? pickHTML(e.what === 'wake' ? UP : END, at)
       : ''
 }
-/** The rows; in My day with the place of the next one, and the clock under the time that was tapped. */
-function drawRows(entries: Entry[], o: Parameters<typeof timelineHTML>[1]) {
-  if (!S.myDay) return entries.map(e => timelineHTML([e], o) + pickUnder(e, o)).join('')
-  const s = side(),
-    before = (e: Entry) =>
-      e.k === 'task'
-        ? s === 'next' || e.slot.it.status === 'done'
-        : s === 'next'
-          ? e.k === 'now'
-          : e.k === 'cap' && e.what === 'wake',
-    last = entries.reduce((n, e, i) => (before(e) ? i : n), -1),
-    land =
-      '<li class="tlLand"><b aria-hidden="true">+</b> ' +
-      esc(
-        tx(entries.some(e => e.k === 'task') ? 'the next one goes here' : 'Tap an activity. It goes here.'),
-      ) +
-      '</li>'
-  return (
-    (last < 0 ? land : '') +
-    entries.map((e, i) => timelineHTML([e], o) + pickUnder(e, o) + (i === last ? land : '')).join('')
-  )
-}
+const drawRows = (entries: Entry[], o: Parameters<typeof timelineHTML>[1]) =>
+  entries.map(e => timelineHTML([e], o) + pickUnder(e, o)).join('')
 
 const find = (id?: string) => D().items.find(i => i.id === id)
 
@@ -423,7 +414,7 @@ export function renderTimeline() {
       // another scale: every row goes to its new place, and what was looked at stays where it is
       moved = !first && drawnAs !== level(),
       spot = moved && keepSpot(() => rowTops(ol)),
-      settle = keepPlaces(ol, 'li[data-id], .tlLand, .tlNow')
+      settle = keepPlaces(ol, 'li[data-id], .tlNow, .tlCap, .tlGap')
     drawn = h
     draws++
     of = items.slice()
@@ -455,6 +446,11 @@ function bind(ol: HTMLElement) {
   ol.setAttribute('aria-label', tx('Timeline'))
   const none = ol.querySelector<HTMLElement>('[data-empty]')
   if (none) return fillEmpty(none)
+  if (isCalm()) {
+    bindSteps(ol)
+    ol.querySelectorAll<HTMLElement>('[data-tm]').forEach(b => (b.onclick = () => toggle(UP, 'time')))
+    return bindPick(ol)
+  }
   bindInside(ol)
   ol.querySelectorAll<HTMLElement>('li[data-id]').forEach(li => {
     const it = find(li.dataset.id)

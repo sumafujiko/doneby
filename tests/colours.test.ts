@@ -128,6 +128,10 @@ test('when the big one is done, what comes after it changes nothing', () => {
       },
     )
   assert.equal(by(d), '11:00 over')
+  // and what was done after it doesn't either
+  const e = structuredClone(d)
+  e.items.splice(1, 0, { ...it('Lunch', 'steady'), status: 'done', startAt: at, doneAt: at + 18e5 })
+  assert.equal(by(e), '11:00 over')
   // one that was only logged was never what the day was for
   d.items[0].logged = true
   assert.match(by(d), /Laundry$/)

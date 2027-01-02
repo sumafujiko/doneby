@@ -5,7 +5,7 @@ import { keepColour } from '../../core/colours'
 import { paint } from '../../core/doneBy'
 import { D, isViewingPast } from '../../core/plan'
 import { RARITIES, nextPrio, rarityDef, tierOf, type RarityId } from '../../core/themes'
-import { save } from '../../core/store'
+import { save, saveSet } from '../../core/store'
 import { esc } from '../../core/util'
 import { RARITY_XP } from '../../core/xp'
 import { render } from '../render'
@@ -74,6 +74,7 @@ export function tapPrio(anchor: HTMLElement, it: Item) {
 export function choose(it: Item, id: RarityId) {
   paint(D(), it, id)
   keepColour(it, id)
+  saveSet()
 }
 export function setPrio(it: Item, id: RarityId) {
   choose(it, id)

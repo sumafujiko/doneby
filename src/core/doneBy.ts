@@ -16,9 +16,13 @@ export const isAside = (it: Item, d: Pick<Day, 'blocks'>) =>
 
 /**
  * Which open tasks the done-by time is about, in the order of the day; the last of them decides it. `items`: the day's
- * tasks in order, `open`: those that are still to do. `over`: what it was about is done.
+ * tasks in order, `open`: those that are still to do. `over`: what it was about is done, `at`: when.
  */
-export function deciding(items: Item[], open: Item[], d: Marked): { open: Item[]; over: boolean } {
+export function deciding(
+  items: Item[],
+  open: Item[],
+  d: Marked,
+): { open: Item[]; over: boolean; at?: number } {
   const all = items.filter(i => !i.draft && !i.parent && !isFreeTime(i)),
     isOpen = new Set(open),
     // logged afterwards, it was never what the day was for
@@ -29,7 +33,9 @@ export function deciding(items: Item[], open: Item[], d: Marked): { open: Item[]
     big = mark >= 0 ? mark : last(i => i.prio === 'anchor' && (isOpen.has(i) || was(i)))
   if (big >= 0) {
     const l = upTo(big)
-    return { open: l, over: !l.length }
+    return l.length
+      ? { open: l, over: false }
+      : { open: l, over: true, at: Math.max(0, ...all.slice(0, big + 1).map(i => i.doneAt || 0)) }
   }
   const real = last(i => isOpen.has(i) && !isAside(i, d))
   if (real >= 0) return { open: upTo(real), over: false }
