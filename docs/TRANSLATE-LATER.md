@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**182 texts, 0 labels, 9 patch notes.**
+**182 texts, 0 labels, 10 patch notes.**
 
 ## src/app.ts
 
@@ -333,3 +333,4 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - 2027-01-01-fir.md (ja, de)
 - 2027-01-01-ginkgo.md (ja, de)
 - 2027-01-02-ginkgo-fixes.md (ja, de)
+- 2027-01-02-hazel.md (ja, de)
