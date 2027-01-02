@@ -10,7 +10,7 @@ import { dayChanges, dayFieldChanges, finalDay, mergeEdit, type EditChange } fro
 import { applyImport, targetDay, type JoinedTask, type Target } from '../../core/exchange'
 import { isFreeTime } from '../../core/freetime'
 import { topLevel } from '../../core/inside'
-import { endsWith } from '../../core/leisure'
+import { markAfter } from '../../core/doneBy'
 import { valueText } from '../../core/modules'
 import { D, LIVE_DATE, finish, fromTpl, isRep, title, viewDate } from '../../core/plan'
 import {
@@ -400,7 +400,7 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
           if (left.length) st.guessed.set(k, left)
           else st.guessed.delete(k)
         }
-        act(x => endsWith(x, b.dataset.last!, order))
+        act(x => markAfter(x, b.dataset.last!, order))
       }
     })
     root.querySelectorAll<HTMLElement>('[data-apart]').forEach(b => {

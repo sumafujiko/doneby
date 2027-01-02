@@ -5,6 +5,7 @@ import { reconcileGroups } from './groups'
 import { hostOf, isInside, tickKid, topLevel } from './inside'
 import { PLACE, cleanLinked, setThing, type NameKind } from './details'
 import { isFreeTime } from './freetime'
+import { isOptional, setOptional } from './kind'
 import { counterOf, moduleIdOf } from './modules'
 import { mkFrom } from './plan'
 import { insideTask, refOf, rememberNames, thingsOn } from './useDetails'
@@ -19,6 +20,7 @@ const FIELDS = [
   'counted',
   'parent',
   'prio',
+  'free',
   'at',
   'around',
   'group',
@@ -95,7 +97,7 @@ export function putInto(d: Day, id: string, hostId: string, now = Date.now()): U
     d.items = d.items.filter(i => i !== it)
   } else {
     it.parent = host.id
-    if (host.prio === 'routine') it.prio = 'routine'
+    if (isOptional(host, d.blocks)) setOptional(it, true, d.blocks)
     // it has no time of its own: it was done when the outer one was
     for (const k of [it, ...kids]) {
       const s = statusIn(k, host)

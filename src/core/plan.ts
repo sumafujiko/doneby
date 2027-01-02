@@ -3,7 +3,7 @@
 import { isInside, topLevel } from './inside'
 import { isOpenCounter } from './taskType'
 import type { CardTpl, Day, Item, Timer } from './types'
-import { CATS, DEF, FREE_TIME_CATS } from './content'
+import { DEF } from './content'
 import { S } from './state'
 import { langId } from './i18n'
 import { txt } from './txt'
@@ -13,6 +13,7 @@ import {
   countsUp,
   fillLen,
   isOptional,
+  setOptional,
   mustOf,
   roleOf,
   roundsOf,
@@ -23,7 +24,10 @@ import {
 import { pomoLens } from './pomodoro'
 import { ENOUGH, usualOf } from './learn'
 import { bedTimeFor, wakeTimeFor } from './usual'
-import { builtinKind, findModule, moduleIdOf } from './modules'
+import { builtinKind, builtinModules, findModule, freeByNature, moduleIdOf } from './modules'
+import { colourOf } from './colours'
+import { deciding } from './doneBy'
+import { kindOf } from './filter'
 import { atDate, pad, resolveClockForDay, today, timeOn, hm } from './time'
 import { dayKey, readJSON, storedKeys } from './backend'
 import { shiftDate } from './history'
@@ -163,10 +167,12 @@ export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
   if (t.place) it.place = { ...t.place }
   if (t.linked) it.linked = JSON.parse(JSON.stringify(t.linked))
   setKind(it, t.kind ?? builtinKind(moduleIdOf(it)))
-  // its colour: the template's, else the activity's own, else blue (what only fills a gap is optional)
-  it.prio =
-    [t.prio, t.rar, findModule(moduleIdOf(it))?.rarity].find(isRarityId) ??
-    (it.kind === 'fill' || isFreeTime(it) ? 'routine' : 'steady')
+  const free = freeByNature(it),
+    rar = t.rar !== builtinRarity(moduleIdOf(it)) ? t.rar : undefined
+  // its colour: the template's, else the activity's own (core/colours.ts), else blue
+  it.prio = [t.prio, rar, colourOf(kindOf(it))].find(isRarityId) ?? (free || t.free ? 'routine' : 'steady')
+  // a grey one from a time when grey was free or optional stays that
+  setOptional(it, t.free ?? (free || (t.prio ?? rar) === 'routine'))
   if (it.kind === 'open') {
     const u = usualOf(moduleIdOf(it))
     it.m = u?.usual ?? (t.m || OPEN_MINUTES)
@@ -176,6 +182,7 @@ export const mkFrom = (t: CardTpl, used: Set<string>, date?: string): Item => {
   used.add(it.id)
   return it
 }
+const builtinRarity = (id: string) => builtinModules().find(m => m.id === id)?.rarity
 /** Give a task a kind of time. Open and filling tasks have no sets, so a task with sets keeps to the clock. */
 export function setKind(it: Item, kind: Item['kind'] | null) {
   if (!kind) delete it.kind
@@ -242,16 +249,13 @@ export function clockAtForDay(clock: string, excludeId?: string): number {
 export const freeShown = () => S.set.freeView === true
 /**
  * Free time of any kind: "Free time" itself, and what one does in it (gaming, a film, whatever fills a gap or sits in
- * a free part of the day). The tree draws it as a faint band. Given a colour that says it matters, it is a task.
+ * a free part of the day). The tree draws it as a faint band. Said to be a must-do, it is a task.
  */
 export const isLeisure = (it: Item, blocks = D().blocks) =>
   !it.draft &&
   !isRep(it) &&
-  (it.prio ?? 'routine') === 'routine' &&
-  (isFreeTime(it) ||
-    it.kind === 'fill' ||
-    roleOf(blocks, it.block) === 'free' ||
-    CATS.some(([cat, ids]) => FREE_TIME_CATS.has(cat) && ids.includes(moduleIdOf(it))))
+  (!it.prio || isOptional(it)) &&
+  (freeByNature(it) || roleOf(blocks, it.block) === 'free')
 
 const emptyDay = (date: string): Day => ({ date, items: [], coffee: [], brief: {} })
 
@@ -635,7 +639,7 @@ export const soloEnd = (it: Item) =>
   cur()?.id === it.id && S.timer?.id === tid(it) ? endOf(it) : Date.now() + dur(it) * 60000
 
 /**
- * When the last task that isn't optional is done, and the fixed items that come after that (see splitFinish). `end`: when everything that isn't free time is over. `over`: the must-dos are done already.
+ * When what the day is about is done (core/doneBy.ts), and the fixed items that come after that. `end`: when everything that isn't free time is over. `over`: the must-dos are done already.
  */
 export function finish(p = project()): { tasks: number; later: Item[]; end: number; over: boolean } {
   const d = D(),
@@ -643,9 +647,10 @@ export function finish(p = project()): { tasks: number; later: Item[]; end: numb
     free = d.items.some(i => i.status === 'todo' && isFreeTime(i)),
     real = all.filter(i => !isOptional(i, d.blocks)),
     end = real.length === all.length ? p.end : Math.max(0, ...real.map(i => endOf(i, p)))
-  let open = mustOf(all, d.blocks)
+  const by = decidingNow(all, d)
+  let open = by.open
   if (!open.length && (all.length || free)) {
-    // only free time is left: the number stays at the last thing done
+    // only free time is left, or what comes after: the number stays at the last thing done
     const last = Math.max(0, ...d.items.filter(i => i.status === 'done').map(i => i.doneAt || 0))
     if (last) return { tasks: last, later: [], end: last, over: true }
     open = all
@@ -656,21 +661,27 @@ export function finish(p = project()): { tasks: number; later: Item[]; end: numb
     over: false,
   }
 }
+/** The open tasks done by is about. A day from before tasks had colours that say something is read as it was then. */
+export const decidingNow = (open: Item[], d = D()) =>
+  open.length && !open.some(i => i.prio)
+    ? { open: mustOf(open, d.blocks), over: false }
+    : deciding(d.items, open, d)
+/** The tasks that are still to do and have a place on the plan. */
+const onPlan = (p: ReturnType<typeof project>) =>
+  D().items.filter(i => isOpenTask(i) && p.map[i.id] !== undefined)
 
 /** The task whose end is the done-by time. None when nothing is left to do. */
 export function decides(p = project()): Item | undefined {
   const f = finish(p)
   if (f.over) return
-  return mustOf(
-    D().items.filter(i => isOpenTask(i) && p.map[i.id] !== undefined),
-    D().blocks,
-  ).find(i => endOf(i, p) === f.tasks)
+  const l = decidingNow(onPlan(p)).open
+  return l.find(i => endOf(i, p) === f.tasks) ?? l.at(-1)
 }
 
 /**
  * The one done-by calculation. Every "done by" in the app comes from here: the big number, the Play card, the end of
- * the tree, the list, the notification and the import preview. `open`: the tasks that decide it, in plan order;
- * `all`: every task still to do. `later`: the fixed ones that come after it.
+ * the tree, the list, the notification and the import preview. `open`: the tasks that decide it, in plan order
+ * (core/doneBy.ts); `all`: every task still to do. `later`: the fixed ones that come after it.
  */
 export function doneByOf(
   open: Item[],
@@ -680,7 +691,7 @@ export function doneByOf(
   planEnd: number,
 ): { tasks: number; later: Item[] } {
   const last = Math.max(0, ...open.map(i => span(i).end)) || planEnd
-  // colours mean priority: the last task that isn't grey decides. An optional one at a fixed time later is only named
+  // what has a fixed time later is only named
   if (open.some(i => i.prio))
     return {
       tasks: last,
@@ -847,10 +858,7 @@ export function dayFree(): FreeTime & { wakeMs: number; bedMs: number } {
  */
 export function fuzz(p = project()): number {
   const d = D()
-  const list = mustOf(
-    d.items.filter(i => isOpenTask(i) && p.map[i.id] !== undefined),
-    d.blocks,
-  ).sort((a, b) => p.map[a.id] - p.map[b.id])
+  const list = decidingNow(onPlan(p), d).open.sort((a, b) => p.map[a.id] - p.map[b.id])
   let sum = 0,
     before = 0
   for (const i of list) {
@@ -873,8 +881,4 @@ export const unsureBy = (p = project()) => (isViewingPast() || finish(p).over ? 
 export const doneByAt = (p = project()) => (unsureBy(p) ? '~' : '') + hm(finish(p).tasks)
 
 /** The tasks that make it uncertain: open ones still to come, whose length nobody can say. */
-export const unsure = (p = project()): Item[] =>
-  mustOf(
-    D().items.filter(i => i.kind === 'open' && isOpenTask(i) && p.map[i.id] !== undefined),
-    D().blocks,
-  )
+export const unsure = (p = project()): Item[] => decidingNow(onPlan(p)).open.filter(i => i.kind === 'open')

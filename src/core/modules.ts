@@ -4,8 +4,9 @@
 import type { Field, Module, RarityName, SizeName, Value } from './format'
 import type { CardTpl, Day, Item, Size } from './types'
 import { COFFEE_FIELDS, COFFEE_WORDS } from './coffee'
-import { DEF, EXTRAS, KIT, OLD_NAMES } from './content'
+import { CATS, DEF, EXTRAS, FREE_TIME_CATS, KIT, OLD_NAMES } from './content'
 import { countDay, tally } from './counters'
+import { isFreeTime } from './freetime'
 import { S } from './state'
 import { NAMES } from './names'
 import { title } from './plan'
@@ -147,6 +148,12 @@ export const moduleTemplate = (m: Module): CardTpl => ({
 
 /** The kind of time a built-in activity has. */
 export const builtinKind = (id: string) => builtinModules().find(m => m.id === id)?.kind
+
+/** Something for the free time anyway: what fills a gap, resting, and everything on a screen. */
+export const freeByNature = (it: Item) =>
+  it.kind === 'fill' ||
+  isFreeTime(it) ||
+  CATS.some(([cat, ids]) => FREE_TIME_CATS.has(cat) && ids.includes(moduleIdOf(it)))
 
 /** Remove a user module (a built-in it overrode comes back). */
 export function removeUserModule(id: string) {

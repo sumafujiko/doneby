@@ -22,6 +22,7 @@ import { dayPlanExport } from './dayPlan'
 import { FORMAT, NOTES, type DonebyFile, type LogEntry, type Module, type Note, type Plan } from './format'
 import { builtinModules, findModule, moduleIdOf, saveUserModules, userModules } from './modules'
 import {
+  decidingNow,
   LIVE_DATE,
   bedOf,
   cur,
@@ -64,7 +65,7 @@ import {
 } from './store'
 import { chronoOrder, flowStart, flowStarts } from './timeline'
 import { joinOutings } from './join'
-import { breaksLeft, fillLen, mustOf } from './kind'
+import { breaksLeft, fillLen } from './kind'
 import { daySessions } from './learn'
 import { guessFree } from './leisure'
 import { goalState, pastGoal, planStates, stateKey, stateToPlan, statesOn } from './states'
@@ -205,7 +206,7 @@ export function outlook(day: Day, date: string, now = Date.now()) {
     minOf = (i: Item) => lens[i.id] ?? open.find(o => o.id === i.id)!.min
   const count = items.filter(i => !isOpenCounter(i))
   const { tasks: done } = doneByOf(
-    mustOf(count, day.blocks),
+    decidingNow(count, day).open,
     count,
     day.blocks,
     i => ({ start: map[i.id], end: map[i.id] + minOf(i) * 60000 }),

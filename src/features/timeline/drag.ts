@@ -3,8 +3,19 @@
 // dropped at. What will happen is said before letting go. What it does to the day: core/start.ts and core/bundle.ts.
 import { canGoIn, putInto, statusIn } from '../../core/bundle'
 import { isInside, topLevel } from '../../core/inside'
-import { endsWith } from '../../core/leisure'
-import { D, finishIf, isPlay, isViewingPast, project, startWith, title, validPin } from '../../core/plan'
+import { markAfter } from '../../core/doneBy'
+import { isOptional } from '../../core/kind'
+import {
+  D,
+  decides,
+  finishIf,
+  isPlay,
+  isViewingPast,
+  project,
+  startWith,
+  title,
+  validPin,
+} from '../../core/plan'
 import { place, tidyStart, type Spot } from '../../core/start'
 import { S } from '../../core/state'
 import { save } from '../../core/store'
@@ -47,7 +58,7 @@ export const toCome = (): Item[] => {
 /** When the day is done if it ends after this task. */
 export const doneAfter = (id: string) => {
   const d = structuredClone(D())
-  endsWith(
+  markAfter(
     d,
     id,
     toCome().map(i => i.id),
@@ -56,7 +67,7 @@ export const doneAfter = (id: string) => {
 }
 export const endAfter = (id: string) => {
   const order = toCome().map(i => i.id)
-  edit(d => endsWith(d, id, order))
+  edit(d => markAfter(d, id, order))
 }
 /** Into another task, with the words for Undo where there is no step back. */
 export function goInside(id: string, hostId: string) {
@@ -159,7 +170,7 @@ function lift(ol: HTMLElement, y0: number, el: HTMLElement, it: Item | null) {
     return {
       side: done ? 'done' : 'next',
       before: (before as HTMLElement | null)?.dataset.id ?? null,
-      ...(!done && markAt >= 0 ? { under: at > markAt } : {}),
+      ...(!done && markAt >= 0 ? { under: at > markAt, mark: decides()?.id } : {}),
     }
   }
   /** The last thing above the mark. */
@@ -236,7 +247,7 @@ function lift(ol: HTMLElement, y0: number, el: HTMLElement, it: Item | null) {
     said =
       (done !== (it.status === 'done')
         ? tx(done ? 'done' : 'still to do')
-        : to.under && it.prio !== 'routine'
+        : to.under && !isOptional(it, D().blocks)
           ? tx('free time')
           : tx('moves here')) + when
   }

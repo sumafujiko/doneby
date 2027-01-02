@@ -5,6 +5,8 @@ import assert from 'node:assert/strict'
 import type { Day, Item } from '../src/core/types'
 const M = await (import('../src/core/myDay.ts') as Promise<typeof import('../src/core/myDay')>)
 const S = await (import('../src/core/start.ts') as Promise<typeof import('../src/core/start')>)
+const B = await (import('../src/core/doneBy.ts') as Promise<typeof import('../src/core/doneBy')>)
+const { isOptional } = await (import('../src/core/kind.ts') as Promise<typeof import('../src/core/kind')>)
 const { CATS } = await (import('../src/core/content.ts') as Promise<typeof import('../src/core/content')>)
 const { stepTime } = await (import('../src/core/time.ts') as Promise<typeof import('../src/core/time')>)
 const { timelineEntries } = await (import('../src/core/daySlots.ts') as Promise<
@@ -132,13 +134,22 @@ test('in My day now always has a line of its own, between what is done and what 
     ['task', 'now', 'task'],
   )
 })
-test('under a done/ mark that was put further up, the next thing is free time too', () => {
+test('under a done/ mark that was put further up, the next thing is optional too', () => {
   const d = day()
   put(d, 'read', 'next', at(9))
   put(d, 'dinner', 'next', at(9))
-  assert.notEqual(d.items[1].prio, 'routine')
-  d.items[1].prio = 'routine'
-  delete d.items[1].prioGuess
+  put(d, 'laundry', 'next', at(9))
+  const [read] = d.items
+  B.markAfter(
+    d,
+    read.id,
+    d.items.map(i => i.id),
+  )
+  assert.deepEqual(
+    d.items.map(i => isOptional(i)),
+    [false, true, true],
+  )
   put(d, 'walk', 'next', at(9))
-  assert.equal(d.items[2].prio, 'routine')
+  assert.ok(isOptional(d.items[3]))
+  assert.equal(d.items[3].prio, 'steady')
 })

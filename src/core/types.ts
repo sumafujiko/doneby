@@ -78,6 +78,9 @@ export interface Item {
   /** its priority and colour: anchor (main thing today), keystone (important), steady (must-do) or routine (free or
    *  optional). Unset on tasks from before 30 December 2026: they keep the look and the finish time they had. */
   prio?: string
+  /** optional, or not, where its colour says otherwise: the colour it had when that was said comes along. Another colour
+   *  since then (an older doneby gave it one) means what colours meant there: grey is optional (core/kind.ts) */
+  free?: [on: boolean, prio: string]
   /** tick or counter (core/taskType.ts typeOf); sets come from `reps`, and unset is a timer */
   type?: TaskType
   /** a counter's goal, what it counts, and how far it is: 50 cards, 12 done */
@@ -186,6 +189,8 @@ export interface Day {
   v4?: number
   /** the parts of the day with their own done-by; unset: the day is one part, as before */
   blocks?: Block[]
+  /** the task the done/ mark was put after by hand (core/doneBy.ts) */
+  doneAfter?: string
   /** tapped together and not put in order by anybody yet: the app may lay it out (core/sense.ts) */
   tapped?: boolean
   /** see Item.since */
@@ -236,6 +241,8 @@ export interface CardTpl {
   /** see Item.rar and Item.prio */
   rar?: string
   prio?: string
+  /** optional, where the colour says otherwise: see Item.free */
+  free?: boolean
   /** see Item.type */
   type?: TaskType
   goal?: number
@@ -319,6 +326,8 @@ export interface Settings {
   listHide?: ('time' | 'len' | 'size')[]
   /** what counts for an activity: its time, or just that it is done. Only what differs from how it starts out */
   effort?: Record<string, 'timed' | 'done'>
+  /** the colour somebody gave an activity; only what differs from how it starts out (core/colours.ts) */
+  colours?: Record<string, string>
   /** optional trackers: the person's own, and which of the built-in ones are on */
   trackers?: Tracker[]
   /** user modules (imported or saved), doneby format */

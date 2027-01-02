@@ -28,7 +28,7 @@ import { PART_LIST, bindParts, counterHTML, partsHTML, shows } from '../parts'
 import { bindRounds, roundsHTML } from '../now/rounds'
 import { bindTiming, soloText, syncTiming, timingHTML } from '../timing'
 import { tx } from '../settings/lang'
-import { leafRarity, prioSays } from '../themes/rarity'
+import { choose, leafRarity, prioSays } from '../themes/rarity'
 import { box, closeSheet, openDur, openGap, openSheet, shake, sheet } from '../sheets/sheet'
 import { pickTiles, prioArt, sizeArt } from '../sheets/tile'
 import { canReopen, finishRead, markDone, repDone, takeOff, undo } from '../spine/actions'
@@ -195,7 +195,7 @@ const bindRar = (e: HTMLElement, it: Item, done: () => void) =>
   e.querySelectorAll<HTMLButtonElement>('#pleRar button').forEach(
     b =>
       (b.onclick = () => {
-        it.prio = b.dataset.v
+        choose(it, b.dataset.v as RarityId)
         done()
       }),
   )

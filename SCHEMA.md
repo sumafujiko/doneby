@@ -52,7 +52,7 @@ FREE TIME
 | `with Sam, Kim`, `place: Old Park` | `with`, `place`: who comes along and where. They never become a part of the name |
 | `coffee`, `2 x coffee`, `coffee: Latte, at Old Mill` | `counts`: it goes with the task and counts once that is done |
 | `steps: a, b`, `note: …`, `tag: …` | `checks`, `description`, `tag` |
-| `main thing`, `important`, `optional` | `priority`: `anchor`, `keystone`, `routine`. Nothing said: `steady`, a must-do. After a main thing, an unmarked meal, video or game outside a part of the day is read as `routine`, a guess |
+| `main thing`, `important`, `optional` | `priority`: `anchor`, `keystone`, `routine`. Nothing said: `steady`, a must-do. Done by follows the main thing |
 | `(guess)` | `guessed`. A guessed importance keeps a `?` until it is tapped |
 | `(unconfirmed)` after a title | `guessed`, as `unconfirmed:book`: my own words, not a checked title |
 
@@ -173,7 +173,8 @@ understood as after midnight by itself.
 | `counts` | What goes with it and counts, once, when the task is done: activity id to how many, `{ "coffee": 1 }`, or with details, `{ "coffee": { "n": 1, "drink": "Latte", "where": "Old Mill" } }`. 0 or `null` takes it off. |
 | `tag`, `link` | A short label and its web address (`https://…`). |
 | `group`, `groupId` | Tasks next to each other with the same group are drawn together. |
-| `priority` | Its colour, and whether it counts: `anchor` (gold, the main thing today), `keystone` (purple, important), `steady` (blue, a must-do, the default) or `routine` (grey, free or optional). The big done-by is when the last task that isn't `routine` ends. |
+| `priority` | Its colour, which says how big a deal it is: `anchor` (gold, the big one today), `keystone` (purple, bigger), `steady` (blue, normal) or `routine` (grey, everyday). Left out: the activity's own colour. Done by is the end of the big one and of everything before it; without one, of the last thing that is no meal or leisure. |
+| `optional` | `true`: nobody misses it when it is left. Left out, a `routine` task is optional, as it was before colours said how big a deal a task is. |
 | `side` | `left` or `right`. |
 | `rarity` | A look from before colours meant priority. Read as `priority` when there is none. |
 | `guessed` | Names of fields the AI guessed, e.g. `["minutes"]`. Shown in the preview, not saved. |

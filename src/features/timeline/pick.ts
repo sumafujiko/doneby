@@ -4,7 +4,7 @@ import { canGoIn, takeOut } from '../../core/bundle'
 import { onApple } from '../../core/home'
 import { hostOf, isInside, tickKid, topLevel } from '../../core/inside'
 import { fieldsFor } from '../../core/modules'
-import { D, dur, isRep, project, title } from '../../core/plan'
+import { D, decides, dur, isRep, project, title } from '../../core/plan'
 import { setBegan, setDone, setLen, setStart } from '../../core/start'
 import { S } from '../../core/state'
 import { hm, hmin, parseClock, stepTime } from '../../core/time'
@@ -152,12 +152,12 @@ function allHTML(it: Item, more: boolean) {
 /** The done/ mark: after which task the day is done. */
 function endHTML() {
   const l = toCome(),
-    last = l.filter(i => i.prio !== 'routine').at(-1)
+    last = decides()
   return (
     '<div class="lab">' +
     esc(tx('Done after which task?')) +
     '</div><div class="fg chips">' +
-    l.map(i => chip('data-end', i.id, i, i === last)).join('') +
+    l.map(i => chip('data-end', i.id, i, i.id === last?.id)).join('') +
     '</div><p class="hint">' +
     esc(tx('What comes after it is free time.')) +
     '</p>'

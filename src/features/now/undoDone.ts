@@ -1,4 +1,5 @@
 // Safe 5-second Undo toast after completing a task in Play mode (reuses the existing snipToast UI).
+import { takeMark } from '../../core/doneBy'
 import { doneWith, tickKid } from '../../core/inside'
 import type { CheckItem, Item, Side, Timer } from '../../core/types'
 import { D, isPlay, isRep, keepClock, tid, title } from '../../core/plan'
@@ -58,6 +59,7 @@ export function tickStep(it: Item, idx: number) {
   if (res === 'none') return res
   if (res === 'completed') {
     it.status = 'todo'
+    takeMark(D(), it)
     const snap = snapshotForUndo(it, before)
     markDone(it)
     showPlayDoneUndo(it, snap, true)

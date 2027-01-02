@@ -2,6 +2,7 @@
 // (core/ending.ts). Opt-in, per device; when a task or a break ends the choices come without it too. The service worker (public/sw.js) shows the taps: it writes each one down first, then tells an open doneby.
 // If none answers, it updates the notification by itself, and what was written down is applied here at the next open,
 // at the time of the tap.
+import { passMark } from '../../core/doneBy'
 import { finishInside } from '../../core/inside'
 import { takeTapped } from '../../core/noteQueue'
 import { CHOICES, type Choice, type Moment } from '../../core/ending'
@@ -257,6 +258,7 @@ function apply(x: Tap) {
         it.status = 'done'
         it.doneAt = x.at
         finishInside(it, d.items, x.at)
+        passMark(d, it)
       }
       if (S.timer?.id.startsWith(it.id)) S.timer = null
       if (today) stopRest()

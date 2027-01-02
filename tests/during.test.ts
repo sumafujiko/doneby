@@ -139,7 +139,8 @@ test('a task during another sits inside it and adds no time', () => {
   const p = P.project()
   assert.equal(p.map[by('Podcast').id], undefined)
   assert.equal(hm(p.map[by('Dinner').id]), '19:00')
-  assert.equal(hm(P.finish(p).tasks), '19:45')
+  // dinner is a meal: the day is done before it
+  assert.equal(hm(P.finish(p).tasks), hm(P.endOf(by('Walk'), p)))
   assert.deepEqual(
     P.todo().map(i => i.t),
     ['Walk', 'Dinner'],

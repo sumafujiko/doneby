@@ -9,9 +9,11 @@ import {
   D,
   DATE,
   cur,
+  decidingNow,
   editing,
   finish,
   gap,
+  isOpenTask,
   isPlay,
   isRep,
   isViewingPast,
@@ -24,6 +26,7 @@ import {
   title,
   waitsForStart,
 } from '../../core/plan'
+import { passMark, takeMark } from '../../core/doneBy'
 import { isFreeTime } from '../../core/freetime'
 import { asked, makeBreakRest, makeRepRest, resetDayClock, type RestState } from '../../core/play'
 import { nextRep, tapRep, type RepResult } from '../../core/reps'
@@ -54,6 +57,7 @@ export function resetToTodo(it: Item) {
   delete it.reported
   delete it.held
   delete it.logged
+  takeMark(D(), it)
   it.startAt = null
   if (isRep(it)) {
     it.repsDone = 0
@@ -148,7 +152,18 @@ function askNext() {
 }
 /** Finishing is felt at once; the last must-do of the day is felt more (core/answers.ts). */
 function celebrate(it: Item) {
-  const as = (i: Item) => ({ optional: isOptional(i) || isFreeTime(i), status: i.status })
+  const d = D(),
+    // after the big one nothing decides any more when the day is done
+    past = (i: Item) =>
+      i.prio !== 'anchor' &&
+      d.doneAfter !== i.id &&
+      d.items.some(x => x !== i && x.prio === 'anchor' && x.status === 'done' && !x.logged),
+    counts = new Set(decidingNow(d.items.filter(i => isOpenTask(i))).open),
+    as = (i: Item) => ({
+      optional:
+        isOptional(i) || isFreeTime(i) || (i.status === 'todo' ? !counts.has(i) : i === it && past(i)),
+      status: i.status,
+    })
   if (
     lastMustDo(
       as(it),
@@ -178,6 +193,7 @@ export function markDone(it: Item) {
   it.status = 'done'
   it.doneAt = Date.now()
   finishInside(it, D().items, it.doneAt)
+  passMark(D(), it)
   applyDoneSide(it)
   if (isRep(it)) it.repsDone = it.reps
   if (!D().startedAt || !wasCur) {
@@ -226,6 +242,7 @@ export function finishRead(it: Item) {
   it.status = 'done'
   it.doneAt = Date.now()
   finishInside(it, D().items, it.doneAt)
+  passMark(D(), it)
   applyDoneSide(it)
   if (!D().startedAt || !wasCur) {
     it.early = !wasCur

@@ -108,8 +108,11 @@ export interface PlanItem {
   counts?: Record<string, number | null | ({ n?: number } & Record<string, Value>)> | null
   group?: string | null
   groupId?: string
-  /** how much it matters today: anchor (main thing), keystone (important), steady (must-do), routine (optional) */
+  /** how big a deal it is: anchor (the big one today), keystone (bigger), steady (normal), routine (everyday). Without a
+   *  word about `optional`, routine means optional too, as it always did in files */
   priority?: RarityName
+  /** nobody misses it when it is left. Says it whatever the colour is */
+  optional?: boolean
   /** only a look, from before colours meant priority; read as the priority when there is none */
   rarity?: RarityName | null
   /** names of the fields the AI guessed: shown in the preview, never saved */
@@ -383,6 +386,7 @@ export const ITEM_KEYS = [
   'icon',
   'size',
   'priority',
+  'optional',
   'type',
   'kind',
   'block',
@@ -705,6 +709,7 @@ function checkItem(raw: unknown, n: number, notes: Note[]): PlanItem | null {
   r.text('group', 100, true)
   if (typeof src.groupId === 'string' && src.groupId.trim()) out.groupId = src.groupId.trim().slice(0, 100)
   r.pick('priority', RARITY_NAMES, false, PRIORITY_WORDS)
+  if (typeof src.optional === 'boolean') out.optional = src.optional
   r.pick('rarity', RARITY_NAMES, true)
   if (src.values === null) out.values = null
   else if (src.values !== undefined) {

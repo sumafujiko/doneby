@@ -7,7 +7,7 @@ import { repsDoneOf } from '../../core/reps'
 import { stopHere } from './undoDone'
 import { suggest, withSteps, type Step } from '../../core/behind'
 import { reconcileGroups } from '../../core/groups'
-import { isOptional } from '../../core/kind'
+import { isOptional, setOptional } from '../../core/kind'
 import {
   D,
   bedOf,
@@ -121,7 +121,7 @@ export function bindAdjust(el: HTMLElement) {
 
 // ---- one change, with its undo ----
 /** What a change here may touch. Undo puts back only these, so nothing done in the meantime is lost. */
-const FIELDS = ['status', 'droppedAt', 'm', 'prio', 'pushed', 'group', 'groupId', 'startAt'] as const
+const FIELDS = ['status', 'droppedAt', 'm', 'prio', 'free', 'pushed', 'group', 'groupId', 'startAt'] as const
 
 function redraw() {
   save()
@@ -271,15 +271,14 @@ const ACTIONS = {
     return small ? askSmaller(it, small) : skipNow(it)
   },
   opt(it: Item) {
-    const to = isOptional(it, D().blocks) ? 'steady' : 'routine'
+    const to = !isOptional(it, D().blocks)
     change(
       () =>
-        tx(to === 'routine' ? '{name} is optional now' : '{name} is a must-do now', { name: title(it) }) +
+        tx(to ? '{name} is optional now' : '{name} is a must-do now', { name: title(it) }) +
         ' · ' +
         tx('done by {t}', { t: finishIf().by }),
       () => {
-        it.prio = to
-        delete it.prioGuess
+        setOptional(it, to, D().blocks)
       },
     )
   },

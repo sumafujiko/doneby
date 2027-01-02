@@ -21,7 +21,7 @@ export const template = (id: string): CardTpl | null => {
   if (d) return { k: id, t: d.t, m: d.m ?? 15, w: d.w ?? 'minor', ic: d.ic } as CardTpl
   return x ? { ...x } : null
 }
-/** The activity and how long it is; not that day's book, notes, people or ticks. */
+/** The activity and how long it is; not that day's book, notes, people or ticks, and not how big a deal it was then. */
 export const plainTpl = (it: Item): CardTpl => ({
   k: it.k,
   t: it.t,
@@ -31,7 +31,6 @@ export const plainTpl = (it: Item): CardTpl => ({
   ...(it.kind ? { kind: it.kind } : {}),
   ...(it.type ? { type: it.type } : {}),
   ...(it.reps ? { reps: it.reps } : {}),
-  ...(it.prio ? { prio: it.prio } : {}),
 })
 
 /** Which of them this day needs. `running`: it has begun. `tapping`: My day is on show. */

@@ -1,9 +1,9 @@
-// What a day's task is done for, and what only comes after it. "My main thing is reading, then dinner, YouTube and a
-// game": done by is the end of Reading. An AI says so with FREE TIME on its card; when it forgot, the app makes the same
-// guess from the names and says that it is one. An explicit word always wins. Pure.
+// What somebody lives or relaxes with, by its name: a meal, a film, a game. Without a big one done by ends before it
+// (core/doneBy.ts), and after the main thing of a plan it is optional. An explicit word always wins. Pure.
 import { activityFor } from './card.ts'
 import type { Change } from './apply'
 import type { PlanItem } from './format'
+import { setOptional } from './kind'
 import { moduleIdOf } from './modules'
 import { title } from './plan'
 import type { Day, Item } from './types'
@@ -11,6 +11,7 @@ import type { Day, Item } from './types'
 /** Built-in activities one lives or relaxes with. Chores, errands, sport, work and appointments are not in here. */
 const MODULES = new Set([
   'brk',
+  'coffee',
   'lunch',
   'dinner',
   'meal',
@@ -60,7 +61,7 @@ const unsaid = (pi: PlanItem) =>
 
 /**
  * After a plan was put on a day: what came new with it, stands after the day's main thing and is for living or fun, is
- * free time, marked as a guess. Tasks that were there before are never touched. Returns the ids it guessed.
+ * optional. Tasks that were there before are never touched. Returns the ids it guessed.
  */
 export function guessFree(day: Day, plan: PlanItem[], changes: Change[]): string[] {
   const at = (test: (i: Item) => boolean) => day.items.reduce((n, i, k) => (test(i) ? k : n), -1),
@@ -70,27 +71,11 @@ export function guessFree(day: Day, plan: PlanItem[], changes: Change[]): string
   for (const c of changes) {
     const pi = c.from === undefined ? undefined : plan[c.from],
       it = c.item
-    if (c.kind !== 'new' || !pi || !unsaid(pi) || it.status !== 'todo' || it.prio !== 'steady') continue
+    if (c.kind !== 'new' || !pi || !unsaid(pi) || it.status !== 'todo' || it.prio === 'anchor') continue
     if (day.items.indexOf(it) < main || it.block || it.parent) continue
     if (!isLeisureName(title(it), moduleIdOf(it))) continue
-    it.prio = 'routine'
-    it.prioGuess = true
-    c.guessed = [...(c.guessed || []), 'priority']
+    setOptional(it, true, day.blocks)
     out.push(it.id)
   }
   return out
-}
-
-/** The task that decides when the day is done is this one: it counts, and what comes after it is free time. */
-export function endsWith(day: Day, id: string, order: string[]) {
-  const it = day.items.find(i => i.id === id),
-    from = order.indexOf(id)
-  if (!it || from < 0) return
-  for (const later of day.items)
-    if (later.status === 'todo' && order.indexOf(later.id) > from) {
-      later.prio = 'routine'
-      delete later.prioGuess
-    }
-  if (it.prio === 'routine' || !it.prio) it.prio = 'steady'
-  delete it.prioGuess
 }

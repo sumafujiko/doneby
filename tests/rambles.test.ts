@@ -12,7 +12,9 @@ const C = await load<typeof import('../src/core/card')>('../src/core/card.ts')
 const F = await load<typeof import('../src/core/format')>('../src/core/format.ts')
 const X = await load<typeof import('../src/core/exchange')>('../src/core/exchange.ts')
 const P = await load<typeof import('../src/core/plan')>('../src/core/plan.ts')
+const B = await load<typeof import('../src/core/doneBy')>('../src/core/doneBy.ts')
 const L = await load<typeof import('../src/core/leisure')>('../src/core/leisure.ts')
+const { isOptional } = await load<typeof import('../src/core/kind')>('../src/core/kind.ts')
 const { PLAN_RULES } = await load<typeof import('../src/core/prompt')>('../src/core/prompt.ts')
 const { S } = await load<typeof import('../src/core/state')>('../src/core/state.ts')
 const D = P.LIVE_DATE
@@ -39,7 +41,7 @@ const ends = (p: Seen) => {
   return P.decides()?.t
 }
 const names = (p: Seen) => p.day.items.map(i => i.t)
-const free = (p: Seen) => p.day.items.filter(i => i.prio === 'routine').map(i => i.t)
+const free = (p: Seen) => p.day.items.filter(i => isOptional(i, p.day.blocks)).map(i => i.t)
 
 const DAYS: { id: string; said: string; good?: boolean; card: string; end: string; tasks?: string[] }[] = [
   {
@@ -83,19 +85,19 @@ const DAYS: { id: string; said: string; good?: boolean; card: string; end: strin
     said: 'uhm so yeah today is um I need to finish the slides, that’s THE task, no wait first I have to call the landlord, ten minutes, then slides maybe 90 minutes, and uh at six there’s the dentist no sorry at five the dentist, and then pizza and netflix I guess',
     good: true,
     card: 'MUST-DOS\n- Call the landlord · 10 min\n- Finish the slides · 1 h 30 min · main thing\n- Dentist · at 17:00 · important (guess)\n\nFREE TIME\n- Pizza · open\n- Netflix · fills the gap',
-    end: 'Dentist',
+    end: 'Finish the slides',
   },
   {
-    id: 'the same, nothing marked after the slides: the appointment still counts',
+    id: 'the same, nothing marked after the slides: the big one still decides',
     said: 'call the landlord, then slides, THE task, at five the dentist, and then pizza and netflix I guess',
     card: '- Call the landlord · 10 min\n- Finish the slides · 90 min · main thing\n- Dentist · at 17:00 · 30 min\n- Pizza · open\n- Netflix · 2 h',
-    end: 'Dentist',
+    end: 'Finish the slides',
   },
   {
     id: 'two tasks, with a chore after lunch',
     said: 'my two tasks today are the cover letter, one hour, and going for a run. After that lunch, then laundry needs doing, then relaxing with a series.',
     card: '- Write the cover letter · 1 h · main thing\n- Run · open · main thing\n- Lunch · open\n- Laundry · open\n- Relaxing with a series · open',
-    end: 'Laundry',
+    end: 'Run',
   },
   {
     id: 'the library is only where it happens',
@@ -115,20 +117,20 @@ const DAYS: { id: string; said: string; good?: boolean; card: string; end: strin
     id: 'a day out: several things at one place stay inside it',
     said: 'going to the mall later, buy shoes there and get a haircut there, then eat there too. before that work until about two. evening is free, probably some gaming',
     card: '- Work · until about 14:00 · main thing\n- Mall · open\n- Buy shoes · during Mall\n- Haircut · during Mall\n- Gaming · open',
-    end: 'Mall',
+    end: 'Work',
     tasks: ['Work', 'Mall', 'Buy shoes', 'Haircut', 'Gaming'],
   },
   {
     id: 'chores after dinner',
     said: 'main thing is the presentation, 90 min. then dinner, then I have to take out the trash and pack my bag for tomorrow, and then youtube',
     card: '- Presentation · 90 min · main thing\n- Dinner · open\n- Take out the trash · 5 min\n- Pack my bag · 10 min\n- YouTube · 1 h',
-    end: 'Pack my bag',
+    end: 'Presentation',
   },
   {
     id: 'nobody named a main thing: everything he listed is a task',
     said: 'today: shower, breakfast, tidy up my room, groceries, gym, dinner',
     card: '- Shower · open\n- Breakfast · open\n- Tidy up my room · open\n- Groceries · open\n- Gym · 60 min\n- Dinner · open',
-    end: 'Dinner',
+    end: 'Gym',
   },
 ]
 for (const d of DAYS)
@@ -138,14 +140,12 @@ for (const d of DAYS)
     if (d.tasks) assert.deepEqual(names(p).sort(), d.tasks.slice().sort())
   })
 
-test('what the app takes for free time is marked as a guess, and a word of the card always wins', () => {
+test('after the main thing nothing moves done by, and a word of the card says what is optional', () => {
   const p = paste(
     '- Reading · 2 h · main thing\n- Dinner · open · must-do\n- Watch a show · 2 h\n- Film · 2 h · important',
   )
   assert.deepEqual(free(p), ['Watch a show'])
-  assert.ok(p.day.items.find(i => i.t === 'Watch a show')!.prioGuess)
-  assert.ok(p.changes.find(c => c.item.t === 'Watch a show')!.guessed!.includes('priority'))
-  assert.equal(ends(p), 'Film')
+  assert.equal(ends(p), 'Reading')
   // a part of the day says it too
   assert.deepEqual(free(paste('MUST-DOS\n- Reading · 2 h · main thing\n- Dinner · open')), [])
   // before the main thing it is on the way to it
@@ -163,18 +163,18 @@ test('a change card: what is new after the main thing follows the same rule', ()
   S.day = first.day
   S.days.set(D, first.day)
   assert.equal(ends(paste('New: Dinner · open', 'change')), 'Reading')
-  assert.equal(ends(paste('New: Pharmacy · 10 min', 'change')), 'Pharmacy')
+  assert.equal(ends(paste('New: Pharmacy · 10 min', 'change')), 'Reading')
 })
 test('one tap picks another last task', () => {
   const p = paste('- Reading · 2 h · main thing\n- Dinner · open\n- Gaming · 2 h'),
     id = (t: string) => p.day.items.find(i => i.t === t)!.id
-  L.endsWith(
+  B.markAfter(
     p.day,
     id('Dinner'),
     p.day.items.map(i => i.id),
   )
   assert.equal(ends(p), 'Dinner')
-  L.endsWith(
+  B.markAfter(
     p.day,
     id('Reading'),
     p.day.items.map(i => i.id),

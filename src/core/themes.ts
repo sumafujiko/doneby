@@ -13,32 +13,32 @@ export interface RarityDef {
   pips: 1 | 2 | 3
 }
 
-/** The four colours (the ids are older than the names and stay, they are saved). They say how much a task matters today, not how big it is. */
+/** The four colours (the ids are older than the names and stay, they are saved). They say how big a deal a task is, and nothing else. */
 export const RARITIES: RarityDef[] = [
   {
     id: 'routine',
-    name: 'Free or optional',
+    name: 'Everyday',
     color: '#8a96a3',
     day: '#6d7985',
     pips: 1,
   },
   {
     id: 'steady',
-    name: 'Must-do',
+    name: 'Normal',
     color: '#3b8eea',
     day: '#2276d2',
     pips: 2,
   },
   {
     id: 'keystone',
-    name: 'Important',
+    name: 'Bigger',
     color: '#9f6eff',
     day: '#8247f0',
     pips: 3,
   },
   {
     id: 'anchor',
-    name: 'Main thing today',
+    name: 'The big one',
     color: '#e5a120',
     day: '#b87700',
     pips: 3,
@@ -74,7 +74,7 @@ export const prioOf = (it: { prio?: string }): RarityId | undefined =>
 export const tierOf = (it: { prio?: string; rar?: string; w?: Size }, moduleRarity?: string): RarityId =>
   prioOf(it) ?? rarityOf(it.w, moduleRarity, it.rar)
 
-/** The next colour when a task's colour is tapped: must-do, important, main thing, optional, and round again. */
+/** The next colour when a task's colour is tapped: normal, bigger, the big one, everyday, and round again. */
 export const nextPrio = (now: RarityId): RarityId =>
   RARITY_IDS[(RARITY_IDS.indexOf(now) + 1) % RARITY_IDS.length]
 

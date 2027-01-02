@@ -1,7 +1,9 @@
-// The colours of tasks: what they mean (main thing, important, must-do, optional), and changing one with a tap.
+// The colours of tasks: how big a deal one is (everyday, normal, bigger, the big one), and changing one with a tap.
 import type { Item } from '../../core/types'
 import { findModule, moduleIdOf } from '../../core/modules'
-import { isViewingPast } from '../../core/plan'
+import { keepColour } from '../../core/colours'
+import { paint } from '../../core/doneBy'
+import { D, isViewingPast } from '../../core/plan'
 import { RARITIES, nextPrio, rarityDef, tierOf, type RarityId } from '../../core/themes'
 import { save } from '../../core/store'
 import { esc } from '../../core/util'
@@ -51,7 +53,7 @@ export function tapPrio(anchor: HTMLElement, it: Item) {
       width: 340,
       html:
         '<p class="hint rlegT">' +
-        esc(tx('Your done-by time is when the last task that isn’t grey ends.')) +
+        esc(tx('Done by is when the big one ends, with everything before it.')) +
         '</p>' +
         rarityLegend(leafRarity(it)),
     })
@@ -68,9 +70,13 @@ export function tapPrio(anchor: HTMLElement, it: Item) {
   showNote(prioSays(leafRarity(it)) + ' · ' + tx('tap again for the next colour'))
 }
 
+/** Somebody chose this colour: the next one of its kind starts with it, unless it is the big one. */
+export function choose(it: Item, id: RarityId) {
+  paint(D(), it, id)
+  keepColour(it, id)
+}
 export function setPrio(it: Item, id: RarityId) {
-  it.prio = id
-  delete it.prioGuess
+  choose(it, id)
   save()
   render()
 }

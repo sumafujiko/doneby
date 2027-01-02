@@ -354,9 +354,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Group: ['グループ', 'Gruppe'],
   'New group': ['新しいグループ', 'Neue Gruppe'],
   'What the colours mean': ['色の意味', 'Was die Farben bedeuten'],
-  'Your done-by time is when the last task that isn’t grey ends.': [
-    '終わる時刻は、灰色以外の最後のタスクが終わる時刻です。',
-    'Fertig bist du, wenn die letzte Aufgabe endet, die nicht grau ist.',
+  'Done by is when the big one ends, with everything before it.': [
+    'done/byは、メインと、その前のすべてが終わる時刻です。',
+    'Fertig bist du, wenn das Große endet, mit allem davor.',
   ],
   'tap again for the next colour': ['もう一度タップで次の色', 'nochmal tippen für die nächste Farbe'],
   'This day is over. Its colours stay as they were.': [
@@ -366,10 +366,11 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   '{name}: change the colour': ['{name}：色を変える', '{name}: Farbe ändern'],
   priority: ['優先度', 'Priorität'],
   Routine: ['ルーティン', 'Routine'],
-  'Free or optional': ['自由・やらなくてもいい', 'Frei oder freiwillig'],
+  Everyday: ['いつものこと', 'Alltag'],
+  Normal: ['ふつう', 'Normal'],
+  Bigger: ['大きめ', 'Größer'],
+  'The big one': ['今日のメイン', 'Das Große heute'],
   'Must-do': ['やるべきこと', 'Muss sein'],
-  Important: ['大事', 'Wichtig'],
-  'Main thing today': ['今日のメイン', 'Hauptsache heute'],
   rarity: ['レア度', 'Seltenheit'],
   auto: ['自動', 'auto'],
   plain: ['標準', 'schlicht'],
@@ -2937,10 +2938,10 @@ export const TEXTS: Record<string, readonly [string, string]> = {
       'Ja. Alles beginnt nur auf diesem Gerät. Wenn du dich mit Google anmeldest, bleiben deine Tage privat in deinem Konto, und du kannst sie jederzeit exportieren oder löschen.',
     ],
   'What do the colours mean?': ['色にはどんな意味がありますか？', 'Was bedeuten die Farben?'],
-  'Colours show priority, not length: Gold is your main thing, Purple is important, Blue is a must-do, and Grey is optional or free time. Only non-grey tasks move your done-by time.':
+  'A colour says how big a deal a task is, and nothing else: Grey is everyday, Blue is normal, Purple is bigger, and Gold is the big one today. Your done-by time is when the big one ends, with everything before it.':
     [
-      '色は長さではなく優先度を表します。金は今日のメイン、紫は大事、青はやるべきこと、灰は自由・任意です。完了予定時刻を動かすのは灰色以外のタスクだけです。',
-      'Farben zeigen Priorität, nicht Dauer: Gold ist das Wichtigste, Lila ist wichtig, Blau ist ein Muss, Grau ist freiwillig oder Freizeit. Nur nicht-graue Aufgaben verschieben deine Fertig-Zeit.',
+      '色はタスクの大きさだけを表します。灰はいつものこと、青はふつう、紫は大きめ、金は今日のメインです。完了予定時刻は、メインと、その前のすべてが終わる時刻です。',
+      'Eine Farbe sagt nur, wie groß eine Aufgabe ist: Grau ist Alltag, Blau normal, Lila größer und Gold das Große heute. Fertig bist du, wenn das Große endet, mit allem davor.',
     ],
   'Open Look': ['見た目を開く', 'Aussehen öffnen'],
   'How does the done-by time work?': [

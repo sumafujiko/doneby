@@ -5,6 +5,7 @@ import { kindOf } from './filter'
 import { isFreeTime } from './freetime'
 import { plainTpl, template, type FirstThing } from './handover'
 import { topLevel } from './inside'
+import { isOptional, setOptional } from './kind'
 import { mkAll, title } from './plan'
 import { fitIn, type LayDay } from './sense'
 import { setDone, tidyStart } from './start'
@@ -123,17 +124,11 @@ export const firstSide = (d: Day, now: number): Side =>
 /** Is it an optional thing anyway, without anybody saying so? */
 export const freeByName = (it: Item) => {
   const t = template(kindOf(it))
-  return !!t && mkAll(t, new Set())[0].prio === 'routine'
+  return !!t && isOptional(mkAll(t, new Set())[0])
 }
 /** Puts a thing on the day: the last of what is done, or the last of what is to come. Returns the task. */
 export function addThing(d: Day, t: CardTpl, side: Side, now: number, lay?: LayDay): Item {
-  const add = mkAll(plainThing(t), new Set(d.items.map(i => i.id)), d.date),
-    last = topLevel(d.items)
-      .filter(i => i.status === 'todo' && !i.draft)
-      .at(-1)
-  // somebody put the done/ mark further up: what comes after it is free time
-  if (side === 'next' && last?.prio === 'routine' && !last.prioGuess && !freeByName(last))
-    add[0].prio = 'routine'
+  const add = mkAll(plainThing(t), new Set(d.items.map(i => i.id)), d.date)
   d.items.push(...add)
   if (side === 'done') {
     setDone(d.items, add[0], true, now)
@@ -141,6 +136,9 @@ export function addThing(d: Day, t: CardTpl, side: Side, now: number, lay?: LayD
   }
   // in an order of their own it goes where it belongs; a day nobody has put in order is laid out as a whole
   else if (lay && !d.tapped) fitIn(d, add[0].id, lay)
+  // somebody put the done/ mark further up: what comes after it is optional
+  const mark = d.items.findIndex(i => i.id === d.doneAfter)
+  if (side === 'next' && mark >= 0 && d.items.indexOf(add[0]) > mark) setOptional(add[0], true)
   tidyStart(d, now)
   return add[0]
 }

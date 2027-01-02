@@ -27,7 +27,7 @@ const FAQ: readonly FaqItem[] = [
   },
   {
     q: 'What do the colours mean?',
-    a: 'Colours show priority, not length: Gold is your main thing, Purple is important, Blue is a must-do, and Grey is optional or free time. Only non-grey tasks move your done-by time.',
+    a: 'A colour says how big a deal a task is, and nothing else: Grey is everyday, Blue is normal, Purple is bigger, and Gold is the big one today. Your done-by time is when the big one ends, with everything before it.',
     linkLabel: 'Open Look',
     target: 'look',
   },

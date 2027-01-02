@@ -28,7 +28,7 @@ beforeEach(() => {
 })
 
 test('a grey task moves behind the must-dos, and only as much goes as it takes', () => {
-  const items = [it('gold', 'anchor'), it('grey', 'routine'), it('blue', 'steady'), it('last', 'keystone')]
+  const items = [it('grey', 'routine'), it('blue', 'steady'), it('last', 'keystone'), it('gold', 'anchor')]
   set(items)
   assert.equal(hm(P.finishIf().tasks), '14:00')
   const before = JSON.stringify(items)
@@ -51,7 +51,7 @@ test('a grey task moves behind the must-dos, and only as much goes as it takes',
     then = B.withSteps(items, steps)
   assert.deepEqual(
     then.filter(i => i.status === 'todo').map(i => i.id),
-    ['gold', 'last', 'grey'],
+    ['last', 'gold', 'grey'],
   )
   assert.equal(hm(P.finishIf(then).tasks), '12:00')
 })

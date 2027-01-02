@@ -71,7 +71,7 @@
     },
     "priority": {
       "enum": ["routine", "steady", "keystone", "anchor"],
-      "description": "How much it matters today: anchor (gold, the main thing), keystone (purple, important), steady (blue, a must-do) or routine (grey, free or optional). The done-by time counts everything but routine."
+      "description": "How big a deal it is: anchor (gold, the big one today), keystone (purple, bigger), steady (blue, normal) or routine (grey, everyday). Done by is the end of the big one. Without a word in `optional`, routine means optional too."
     },
     "values": {
       "type": "object",
@@ -394,6 +394,10 @@
         },
         "priority": {
           "$ref": "#/$defs/priority"
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "Nobody misses it when it is left. It has nothing to do with the colour."
         },
         "groupId": {
           "type": "string"

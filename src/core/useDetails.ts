@@ -17,6 +17,7 @@ import {
   type Said,
   type Thing,
 } from './details'
+import { setOptional } from './kind'
 import { counterOf, counters, findModule, moduleIdOf } from './modules'
 import { mkFrom, title } from './plan'
 import { S } from './state'
@@ -112,7 +113,7 @@ export function insideTask(
     used,
   )
   it.parent = host.id
-  if (host.prio) it.prio = 'routine'
+  if (host.prio) setOptional(it, true)
   return it
 }
 /** Put what was said on a task. Things done meanwhile become tasks inside it; the caller adds them to the day. */

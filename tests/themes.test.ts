@@ -17,7 +17,7 @@ test('four original rarity tiers exist with unique colours and names', () => {
   assert.equal(isRarityId('legendary'), false)
   assert.deepEqual(
     RARITIES.map(r => r.name),
-    ['Free or optional', 'Must-do', 'Important', 'Main thing today'],
+    ['Everyday', 'Normal', 'Bigger', 'The big one'],
   )
 })
 

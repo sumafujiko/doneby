@@ -123,6 +123,7 @@ export function itemToTemplate(it: Item, groupOverride?: string, date?: string, 
   if (it.gbt) t.gbt = it.gbt
   if (it.extra) t.extra = true
   if (it.prio) t.prio = it.prio
+  if (it.free && it.free[1] === it.prio) t.free = it.free[0]
   else if (it.rar) t.rar = it.rar
   if (it.tag) t.tag = it.tag
   if (it.tagUrl) t.tagUrl = it.tagUrl

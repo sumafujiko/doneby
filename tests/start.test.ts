@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Day, Item } from '../src/core/types'
 const S = await (import('../src/core/start.ts') as Promise<typeof import('../src/core/start')>)
+const { isOptional } = await (import('../src/core/kind.ts') as Promise<typeof import('../src/core/kind')>)
 
 const at = (h: number, m = 0) => new Date(2031, 4, 6, h, m).getTime()
 const it = (id: string, m: number, status: 'done' | 'todo' = 'done'): Item =>
@@ -83,12 +84,12 @@ test('dragged over the now line it is done or to come, and it goes among the oth
   S.tidyStart(d, at(9))
   assert.deepEqual(say(d), ['Dinner 07:00-07:40', 'Shower -', 'Walk -'])
 })
-test('under the done/ mark it is free time, above it it counts', () => {
+test('under the done/ mark it is optional, above it it counts, and its colour stays', () => {
   const d = day([it('Read', 25, 'todo'), it('Game', 60, 'todo')])
   S.place(d, 'Read', { side: 'next', before: null, under: true }, at(9))
-  assert.equal(d.items[1].prio, 'routine')
+  assert.deepEqual([d.items[1].prio, isOptional(d.items[1])], [undefined, true])
   S.place(d, 'Read', { side: 'next', before: 'Game', under: false }, at(9))
-  assert.equal(d.items[0].prio, 'steady')
+  assert.deepEqual([d.items[0].prio, isOptional(d.items[0])], [undefined, false])
 })
 test('out of a task that is over: done, right after it, or to come', () => {
   const inside = () =>

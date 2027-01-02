@@ -21,7 +21,7 @@ import {
   type Past,
 } from './honest'
 import { known as knownWords, refOf, whereOf, whoOf } from './useDetails'
-import { OPEN_MINUTES, cleanBlocks, roleOf } from './kind'
+import { OPEN_MINUTES, cleanBlocks, roleOf, setOptional } from './kind'
 import { usualOf } from './learn'
 import { withUsual } from './usual'
 import type { Check, Module, Note, Plan, PlanItem, TaskType, Value } from './format'
@@ -118,6 +118,11 @@ export function cleanItem(raw: unknown): Item | null {
   if ('kind' in it && !['clock', 'open', 'fill'].includes(it.kind as string)) delete it.kind
   if ('side' in it && it.side !== 'L' && it.side !== 'R') delete it.side
   if ('doneAbout' in it && !((it.doneAbout as string) in ROUGHLY)) delete it.doneAbout
+  if (
+    'free' in it &&
+    !(Array.isArray(it.free) && typeof it.free[0] === 'boolean' && typeof it.free[1] === 'string')
+  )
+    delete it.free
   for (const k of ['nudged', 'prioGuess', 'logged']) if (k in it && it[k] !== true) delete it[k]
   if ('gbt' in it && !['break', 'stretch', 'water', 'air', 'eyes'].includes(it.gbt as string)) delete it.gbt
   if ('tagUrl' in it && !isWebLink(it.tagUrl)) delete it.tagUrl
@@ -388,12 +393,15 @@ export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item
   if (pi.breakKind) tpl.gbt = pi.breakKind
   if (pi.rest != null) tpl.rest = pi.rest
   if (pi.group) tpl.group = pi.group
-  const prio = pi.priority ?? (pi.app ? undefined : pi.rarity) ?? (isFree(pi, src) ? 'routine' : undefined)
+  const prio = pi.priority ?? (pi.app ? undefined : pi.rarity)
   if (prio) tpl.prio = prio
+  else if (isFree(pi, src)) tpl.free = true
+  if (pi.optional !== undefined) tpl.free = pi.optional
   const it = mkFrom(tpl, used)
   // from a day of before colours meant priority: it stays as it was
   if (pi.app && !pi.priority) {
     delete it.prio
+    delete it.free
     if (pi.rarity) it.rar = pi.rarity
   }
   if (pi.id && !used.has(pi.id)) {
@@ -576,6 +584,7 @@ export function itemToPlan(it: Item, date: string, full: boolean): PlanItem {
   }
   if (it.kind) p.kind = it.kind
   if (isRarityId(it.prio)) p.priority = it.prio
+  if (it.free && it.free[1] === it.prio) p.optional = it.free[0]
   else if (full && isRarityId(it.rar)) p.rarity = it.rar
   if (it.block) p.block = it.block
   if (it.parent) p.parent = it.parent
@@ -807,9 +816,10 @@ function updateItem(was: Item, pi: PlanItem, src: Source): Item {
   }
   if (pi.priority) {
     it.prio = pi.priority
+    setOptional(it, pi.optional ?? pi.priority === 'routine')
     if (pi.guessed?.includes('priority')) it.prioGuess = true
     else delete it.prioGuess
-  }
+  } else if (pi.optional !== undefined) setOptional(it, pi.optional)
   if (!pi.priority && pi.rarity && !pi.app) it.prio = pi.rarity
   if (has('side')) it.side = pi.side === 'left' ? 'L' : 'R'
   if (has('group')) {
@@ -1039,6 +1049,8 @@ export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
   const r = putPlan(day, plan, opts)
   // a plan is somebody's own order
   if (plan.items.length) delete r.day.tapped
+  // done by follows the big one it names
+  if (plan.items.some(pi => !pi.app && pi.priority === 'anchor')) delete r.day.doneAfter
   // what a plan says was done and was never on the day is logged, not planned. An export of the app says it itself
   if (!plan.items.some(pi => pi.app)) markLogged(r.day.items, new Set(day.items.map(i => i.id)))
   return r
@@ -1080,7 +1092,7 @@ function putPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
       plainly = (pi: PlanItem): PlanItem => ({
         ...pi,
         block: undefined,
-        ...(free(pi) && !pi.priority ? { priority: 'routine' as const } : {}),
+        ...(free(pi) ? { optional: true } : {}),
       })
     const r = fillDay(next, plan, {
       make: pi => itemFromPlan(plainly(pi), { ...o, blocks: undefined }, used),

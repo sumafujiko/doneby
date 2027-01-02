@@ -2,6 +2,8 @@
 // person set, or one worked out from the order and how long such a thing takes, which is a guess. Pure.
 import { takeOut } from './bundle'
 import { knownBy, wokeGuess } from './honest'
+import { isOptional, setOptional } from './kind'
+import { freeByNature } from './modules'
 import { doneWith, finishInside, hostOf, insideOf, setDoneAt, tickKid, topLevel } from './inside'
 import type { Day, Item } from './types'
 
@@ -78,16 +80,31 @@ export function setStart(d: Day, it: Item, at: number, now: number) {
   rest.splice(later >= 0 ? later : earlier >= 0 ? earlier + 1 : i, 0, it)
   d.items = rest
 }
+/** Put down above or under the done/ mark: it counts, or it doesn't. The mark stays where it was seen. */
+function putBy(d: Day, it: Item, to: Spot) {
+  const top = topLevel(d.items).filter(i => i.status === 'todo' && !i.draft)
+  if (to.under) {
+    if (d.doneAfter === it.id) delete d.doneAfter
+    if (it.prio !== 'anchor') setOptional(it, true, d.blocks)
+  } else {
+    if (isOptional(it, d.blocks) && !freeByNature(it)) setOptional(it, false, d.blocks)
+    // between the one that decided and the mark: now it is this one
+    const was = top.findIndex(i => i.id === to.mark)
+    if (to.mark && was >= 0 && top.indexOf(it) > was) d.doneAfter = it.id
+  }
+}
 /** Where something is put down: above or below now, before which other one (null: as the last one there), and whether
  *  that is under the done/ mark. */
 export interface Spot {
   side: 'done' | 'next'
   before: string | null
   under?: boolean
+  /** the task the mark stood after */
+  mark?: string
 }
 /**
  * Puts a task somewhere else on the day, out of another one too. Above now it is done, below it is to come, and its time
- * follows from its new place. Under the done/ mark it is free time.
+ * follows from its new place. Under the done/ mark it is optional.
  */
 export function place(d: Day, id: string, to: Spot, now: number) {
   const it = d.items.find(x => x.id === id)
@@ -107,11 +124,7 @@ export function place(d: Day, id: string, to: Spot, now: number) {
   if ((it.status === 'done') !== done) setDone(d.items, it, done, now)
   else clear(it)
   delete it.around
-  if (!done && to.under !== undefined) {
-    if (to.under) it.prio = 'routine'
-    else if (it.prio === 'routine') it.prio = 'steady'
-    delete it.prioGuess
-  }
+  if (!done && to.under !== undefined) putBy(d, it, to)
 }
 /**
  * Another order for what is over on a day that is under way, where the times were measured: the ones between its old and
