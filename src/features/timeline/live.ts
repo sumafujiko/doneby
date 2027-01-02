@@ -16,6 +16,7 @@ import {
   project,
   title,
   wokeOf,
+  rough,
 } from '../../core/plan'
 import { rowsToScale, timelineEntries, type DaySlot, type Entry } from '../../core/daySlots'
 import { effectiveBreakMinutes } from '../../core/breaks'
@@ -296,7 +297,7 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
           ? knownBy(it, 's') !== 'told'
           : !it.at,
     // in My day a guess is quiet, without signs
-    about = soft && !S.myDay ? '~' : '',
+    about = soft && !S.myDay ? rough() : '',
     t = hm(e.k === 'cap' ? e.t : e.slot.t0),
     name = it ? title(it) : tx('Woke up'),
     b =
@@ -315,7 +316,7 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
       (e.k === 'task' && e.now !== undefined ? nowIn(e) : '') +
       (e.k === 'task' && !S.myDay
         ? '<small>' +
-          (e.slot.it.status === 'done' && isGuess(e.slot.it, 'e') ? '~' : '') +
+          (e.slot.it.status === 'done' && isGuess(e.slot.it, 'e') ? rough() : '') +
           esc(hm(e.slot.t1)) +
           '</small>'
         : '') +

@@ -49,15 +49,12 @@
     cursor: default;
   }
 
-  /* Desktop Play Focus (>=900px): done by goes across the top, under it Focus and the plan side by side. The page is as
-     high as the window and the plan scrolls in its own column (spine/pane.ts), so done by, the timer and Start stay. */
+  /* Desktop Play Focus (>=900px): done by goes across the top, under it Focus and the plan side by side. It is one page
+     that scrolls as a whole; Focus stays, and the header has the small done by. */
   @media (min-width: 900px) {
     body.playDeskTree {
       --panel: clamp(330px, 30vw, 420px);
       --panel-gap: clamp(24px, 3vw, 48px);
-      height: 100vh;
-      height: 100dvh;
-      min-height: 0;
     }
     body.playDeskTree > :not(main) {
       flex: none;
@@ -67,12 +64,10 @@
       max-width: max(var(--wrap-w), 1200px);
     }
     body.playDeskTree main.wrap {
-      flex: 1 1 0;
-      min-height: 420px;
+      flex: 1 0 auto;
       padding-bottom: 0;
       display: grid;
       grid-template-columns: var(--panel) minmax(0, 1fr);
-      grid-template-rows: minmax(0, 1fr);
       gap: 0 var(--panel-gap);
     }
     /* a hint or a question lies over the foot of the plan, never on Focus, and takes nothing from the page */
@@ -92,14 +87,15 @@
     body.playDeskTree .focusRail {
       grid-column: 1;
       grid-row: 1;
-      min-height: 0;
+      /* it stays beside the plan; a column higher than the window goes along until its end is seen (todayTree.ts) */
+      position: sticky;
+      top: var(--rail-top, calc(var(--toph) + 12px));
+      align-self: start;
       display: flex;
       flex-direction: column;
       gap: 10px;
       padding: 0 0 12px;
       box-sizing: border-box;
-      overflow: hidden auto;
-      scrollbar-width: thin;
       z-index: 4;
     }
     /* the card is as high as its column, so both columns end together */
@@ -174,18 +170,13 @@
       grid-row: 1;
       display: block;
       min-width: 0;
-      min-height: 0;
       margin-top: 0;
       padding: 0 0 24px;
-      overflow: hidden auto;
-      overscroll-behavior: contain;
-      scrollbar-width: thin;
-      scrollbar-gutter: stable;
     }
     /* its head stays while the plan moves under it */
     body.playDeskTree .planSec > .planRow {
       position: sticky;
-      top: 0;
+      top: var(--toph);
       z-index: 9;
       margin: 0 0 8px;
       padding: 0 0 8px;

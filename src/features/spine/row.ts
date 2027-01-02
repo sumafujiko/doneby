@@ -28,6 +28,7 @@ import {
   dur,
   elapsed,
   tid,
+  rough,
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { tagOf } from '../../core/tags'
@@ -538,7 +539,7 @@ export function rowHTML(
       ? tx('not done')
       : isC && !freeUntil(it) && breakNow()?.itemId !== it.id
         ? t('nowRoot')
-        : (it.around && !it.at ? '~' : '') + hm(it.at ?? p.map[it.id]) // a fixed time shows as it is; `warn` says when it can't be kept
+        : (it.around && !it.at ? rough() : '') + hm(it.at ?? p.map[it.id]) // a fixed time shows as it is; `warn` says when it can't be kept
   const tier = tierOf(it, findModule(moduleIdOf(it))?.rarity)
 
   if (!done && isFreeTime(it)) return freeRowHTML(it, p.map[it.id])

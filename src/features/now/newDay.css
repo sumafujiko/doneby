@@ -67,7 +67,7 @@
     grid-row: 2;
   }
   body.playDeskTree:is(.m-daybar, #m) main.wrap {
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
   }
 }
 @layer phone {

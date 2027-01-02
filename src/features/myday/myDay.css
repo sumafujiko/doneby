@@ -77,6 +77,36 @@
     color: var(--mut);
     font-size: 14px;
   }
+  .myRough,
+  .myAsk {
+    grid-area: 4 / 1 / auto / -1;
+    justify-self: center;
+  }
+  .myRough {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font: inherit;
+    font-size: 14px;
+    text-decoration: underline dotted;
+    text-underline-offset: 4px;
+  }
+  .myAsk {
+    display: grid;
+    gap: 6px;
+    width: min(360px, 100%);
+    padding: 6px 0;
+  }
+  .myAsk p {
+    margin: 0;
+    text-align: center;
+    font-size: 15px;
+  }
+  .myAsk button {
+    min-height: 44px;
+  }
   .myNews i,
   .tlNews {
     color: var(--acc);

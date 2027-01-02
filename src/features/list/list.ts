@@ -38,6 +38,7 @@ import {
   title,
   unsureBy,
   dayGoesOn,
+  rough,
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
@@ -133,7 +134,7 @@ export function renderPlist() {
       isFree = !dn && isFreeTime(it),
       name = title(it),
       at = dn ? it.doneAt : (it.at ?? p.map[it.id]),
-      soft = !dn && !it.at && it.around ? '~' : '',
+      soft = !dn && !it.at && it.around ? rough() : '',
       prev = seq[ix - 1],
       b =
         !playList && it.block && it.block !== prev?.block
@@ -410,10 +411,10 @@ export function renderPlist() {
   const hasEnd = /^\d{2}:\d{2}(?:\s*\(\+\d+d\))?$/.test(endTxt)
   const ft =
     (d.wokeAt
-      ? '<span>' + tx('woke') + ' <b>' + (wokeGuess(d) ? '~' : '') + hm(d.wokeAt) + '</b></span>'
+      ? '<span>' + tx('woke') + ' <b>' + (wokeGuess(d) ? rough() : '') + hm(d.wokeAt) + '</b></span>'
       : '') +
     (d.startedAt
-      ? '<span>' + tx('start') + ' <b>' + (startGuess(d) ? '~' : '') + hm(d.startedAt) + '</b></span>'
+      ? '<span>' + tx('start') + ' <b>' + (startGuess(d) ? rough() : '') + hm(d.startedAt) + '</b></span>'
       : '') +
     (hasEnd && fin.later.length
       ? '<span>' +

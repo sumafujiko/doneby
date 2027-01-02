@@ -144,6 +144,7 @@ export function paintTree() {
   scaleState.viewOnly = isViewOnly()
   document.body.classList.toggle('treeOpen', open)
   document.body.classList.toggle('playDeskTree', desk)
+  if (desk) keepRail()
   document.body.classList.toggle('myDay', S.myDay)
   const fit = inFocus() && !S.myDay && !open && fits(),
     was = document.body.classList.contains('focusFit')
@@ -164,4 +165,19 @@ export function paintTree() {
   const label = '<i aria-hidden="true"></i>' + esc(tx(open ? 'Focus' : 'Today'))
   if (peek.innerHTML !== label) peek.innerHTML = label
   peek.setAttribute('aria-label', open ? tx('Back to Focus') : tx('See today’s plan'))
+}
+
+let railSeen: ResizeObserver | null = null
+/** Focus stays under the header. When it is higher than the window it stops where its end is seen, so nothing of it is out of reach. */
+function keepRail() {
+  if (railSeen) return
+  const rail = $('focusRail'),
+    fit = () => {
+      const top = document.querySelector<HTMLElement>('.top')!.offsetHeight + 12
+      rail.style.setProperty('--rail-top', Math.min(top, innerHeight - rail.offsetHeight) + 'px')
+    }
+  railSeen = new ResizeObserver(() => requestAnimationFrame(fit))
+  railSeen.observe(rail)
+  addEventListener('resize', fit)
+  fit()
 }

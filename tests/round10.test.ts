@@ -115,3 +115,69 @@ test('the prompt names the trackers and never a value', () => {
   const t = P.fillPrompt({ modules: [], plan: { items: [] }, trackers: [{ name: 'Weight', unit: 'kg' }] })
   assert.match(t, /My trackers[\s\S]*- Weight · kg/)
 })
+
+const { S } = await load<typeof import('../src/core/state')>('../src/core/state.ts')
+const PL = await load<typeof import('../src/core/plan')>('../src/core/plan.ts')
+const EA = await load<typeof import('../src/core/early')>('../src/core/early.ts')
+const RO = await load<typeof import('../src/core/rough')>('../src/core/rough.ts')
+const MIN = 60_000,
+  T0 = Date.now()
+const task = (id: string, o: Partial<Item> = {}) =>
+  ({ id, k: id, t: id, ic: '', m: 20, w: 'mid', status: 'todo', kind: 'clock', prio: 'steady', ...o }) as Item
+/** Anki in 43 minutes, and Reading, the big one, 5 minutes after it. */
+function testDay(o: Partial<Item> = {}) {
+  S.day = {
+    date: PL.LIVE_DATE,
+    gap: 0,
+    startedAt: T0 - MIN,
+    coffee: [],
+    brief: {},
+    items: [task('anki', { at: T0 + 43 * MIN }), task('read', { m: 25, gb: 5, prio: 'anchor', ...o })],
+  } as unknown as Day
+  S.viewDate = PL.LIVE_DATE
+  S.screen = 'play'
+  S.timer = S.rest = null
+  return S.day!
+}
+const inMin = (t: number) => Math.round((t - T0) / MIN)
+
+test('until the first fixed time it is free, to the minute', () => {
+  const d = testDay()
+  assert.equal(EA.freeTill(T0), d.items[0].at)
+  assert.equal(EA.freeTill(T0 + 42 * MIN), d.items[0].at)
+  assert.equal(EA.freeTill(T0 + 43 * MIN), undefined)
+})
+test('beginning early: the next one moves up, or stays where it is, and both times are true', () => {
+  const d = testDay(),
+    c = EA.earlyChoice()!
+  assert.deepEqual([c.next.id, inMin(c.stays), inMin(c.up), inMin(c.only)], ['read', 68, 50, 93])
+  assert.equal(S.timer, null)
+  assert.equal(d.items[1].around, undefined)
+  EA.keepPlace(c)
+  assert.equal(inMin(PL.project().map.read), 68)
+})
+test('another fixed time never moves, and then there is nothing to ask', () => {
+  testDay({ at: T0 + 70 * MIN })
+  assert.equal(EA.earlyChoice(), null)
+})
+test('rough times are asked one at a time, with the one of now among the answers', () => {
+  const d = testDay({ kind: 'open' })
+  d.wokeAt = T0 - 200 * MIN
+  d.wokeBy = ['guess', d.wokeAt]
+  const l = RO.roughTimes(d, T0)
+  assert.deepEqual(
+    l.map(r => r.id + r.ask),
+    ['@upup', 'readlen'],
+  )
+  assert.ok(l.every(r => r.answers.length === 3 && new Set(r.answers).size === 3))
+  RO.tellRough(d, l[0], l[0].answers[0])
+  RO.tellRough(d, l[1], 35)
+  assert.deepEqual([RO.roughTimes(d, T0).length, d.items[1].m, d.wokeBy![0]], [0, 35, 'told'])
+})
+test('after the start Play says plain times, and the day still knows what was a guess', () => {
+  const d = testDay({ kind: 'open' })
+  assert.deepEqual([PL.rough(), PL.unsureBy()], ['', 0])
+  delete d.startedAt
+  assert.equal(PL.rough(), '~')
+  assert.ok(PL.unsureBy() > 0)
+})

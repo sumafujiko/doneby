@@ -3422,6 +3422,18 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'from {t}': ['{t}から', 'ab {t}'],
   'all day': ['一日中', 'den ganzen Tag'],
   '{t} for other things': ['ほかのことに{t}', '{t} für anderes'],
+  'Start {name} now': ['{name}を今始める', '{name} jetzt anfangen'],
+  'Move {name} up too · done by {t}': ['{name}も早める・{t}に終了', '{name} auch vorziehen · fertig um {t}'],
+  'Only {name}, {next} stays {at} · done by {t}': [
+    '{name}だけ、{next}は{at}のまま・{t}に終了',
+    'Nur {name}, {next} bleibt um {at} · fertig um {t}',
+  ],
+  '1 time is rough': ['おおよその時刻が1つ', '1 Zeit ist ungefähr'],
+  '{n} times are rough': ['おおよその時刻が{n}つ', '{n} Zeiten sind ungefähr'],
+  'Done by {t}. Show how much is done': [
+    '{t}に終了。進み具合を見る',
+    'Fertig um {t}. Zeigen, wie viel erledigt ist',
+  ],
   'Free until {t}': ['{t}まで空き', 'Frei bis {t}'],
   'Start early': ['早めに始める', 'Früher anfangen'],
   'starts at {t}': ['{t}開始', 'beginnt um {t}'],

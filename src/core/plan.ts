@@ -39,7 +39,7 @@ import { isRarityId } from './themes'
 import { uid } from './util'
 import { migrate } from './migrate'
 import { isRepCard, minutesLeft, repsDoneOf, restOf } from './reps'
-import { isLaid } from './honest'
+import { isLaid, knownBy } from './honest'
 import { isFreeTime, orderFree, placeFree, type PlanEntry } from './freetime'
 import {
   chronoOrder,
@@ -519,12 +519,12 @@ export const cur = () => (isViewingToday() && D().startedAt ? todo()[0] : null)
 export const tid = (c: Item | null | undefined) => (c ? c.id + '#' + (isRep(c) ? c.repsDone || 0 : 0) : '')
 export const tOf = (it: Item) => isViewingToday() && !!S.timer && S.timer.id.split('#')[0] === it.id
 /** The fixed time of a task that isn't begun and is more than 5 minutes off: until then there is nothing to do, so it isn't "now". */
-export const freeUntil = (it: Item | null | undefined, now = Date.now()) => {
+export const freeUntil = (it: Item | null | undefined, now = Date.now(), least = 5 * 60_000) => {
   // dinner that waits for the evening is not "now" either
   const at = it && (it.at ?? (isLaid(it) ? it.around : undefined))
   return it?.status === 'todo' &&
     typeof at === 'number' &&
-    at - now > 5 * 60_000 &&
+    at - now > least &&
     !it.startAt &&
     !it.repsDone &&
     !tOf(it)
@@ -872,7 +872,8 @@ export function fuzz(p = project()): number {
   for (const i of list) {
     if (typeof i.at === 'number' && before)
       sum = Math.max(0, Math.sqrt(sum) - Math.max(0, (p.map[i.id] - before) / 60000)) ** 2
-    if (i.kind === 'open') {
+    // a length somebody said is no guess
+    if (i.kind === 'open' && knownBy(i, 'm') !== 'told') {
       const u = usualOf(moduleIdOf(i)),
         off = u && u.times.length > 2 ? Math.max(1, u.spread) : (u?.usual ?? i.m) * 0.4
       sum += off * off
@@ -883,10 +884,15 @@ export function fuzz(p = project()): number {
 }
 
 /** How unsure the done-by time still is, minutes either way. 0: certain, or the day is over. */
-export const unsureBy = (p = project()) => (isViewingPast() || finish(p).over ? 0 : fuzz(p))
+/** Once the day has begun Play says plain times. What was only a guess is still kept with the day. */
+const plainTimes = () => S.screen === 'play' && isPlay() && !!D().startedAt
+/** The "~" in front of a guess, where there is one. */
+export const rough = () => (plainTimes() ? '' : '~')
+export const unsureBy = (p = project()) => (plainTimes() || isViewingPast() || finish(p).over ? 0 : fuzz(p))
 
 /** The done-by time in words: "~16:02" while a length is uncertain, "16:02" once it isn't. The same sign everywhere. */
 export const doneByAt = (p = project()) => (unsureBy(p) ? '~' : '') + hm(finish(p).tasks)
 
 /** The tasks that make it uncertain: open ones still to come, whose length nobody can say. */
-export const unsure = (p = project()): Item[] => decidingNow(onPlan(p)).open.filter(i => i.kind === 'open')
+export const unsure = (p = project()): Item[] =>
+  decidingNow(onPlan(p)).open.filter(i => i.kind === 'open' && knownBy(i, 'm') !== 'told')

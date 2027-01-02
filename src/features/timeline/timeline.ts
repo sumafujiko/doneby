@@ -4,7 +4,7 @@ import type { DaySlot, Entry, RowPlace } from '../../core/daySlots'
 import { isFreeTime } from '../../core/freetime'
 import { isGuess } from '../../core/honest'
 import { insideOf } from '../../core/inside'
-import { title } from '../../core/plan'
+import { title, rough } from '../../core/plan'
 import { S } from '../../core/state'
 import { tagOf } from '../../core/tags'
 import { tierOf } from '../../core/themes'
@@ -82,7 +82,7 @@ const capHTML = (e: Entry & { k: 'cap' }, o: TimelineParts) =>
       ? 'done<span class="sl">/</span>'
       : (e.what === 'bed' ? '☾ ' : '') + esc(tx(CAPS[e.what]))) +
     '</b><time>' +
-    (e.what === 'wake' && o.wokeGuess ? '~' : '') +
+    (e.what === 'wake' && o.wokeGuess ? rough() : '') +
     esc(hm(e.t)) +
     '</time></li>'
 
@@ -146,12 +146,12 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
     (o.time?.(e) ??
       '<div class="tlTime"><b>' +
         // nobody said when it was: it says so, wherever it is shown
-        (done && isGuess(it, 's') ? '~' : '') +
+        (done && isGuess(it, 's') ? rough() : '') +
         esc(hm(sl.t0)) +
         '</b>' +
         (on ? nowIn(e) : '') +
         '<small>' +
-        (done && isGuess(it, 'e') ? '~' : '') +
+        (done && isGuess(it, 'e') ? rough() : '') +
         esc(hm(sl.t1)) +
         '</small></div>') +
     '<div class="tlBody"><div class="tlTop">' +
