@@ -773,9 +773,8 @@
   }
   /* free until the first fixed time: a calm line, what comes, and one button */
   .nowc.freeCard > .mt,
-  body.playDeskTree #now .nowc.freeCard > .mt {
-    padding-inline: 44px;
-    font-size: clamp(20px, 5.6vw, 24px);
+  body.playDeskTree #now .nowc.focusStage.freeCard > .mt {
+    font-size: 24px;
   }
   .freeCard .freeFor {
     white-space: nowrap;

@@ -311,6 +311,9 @@
   body.myDay .tlGap {
     justify-content: center;
   }
+  body.myDay .tlGap.now {
+    justify-content: flex-end;
+  }
   .tlSigns {
     display: flex;
     flex: none;

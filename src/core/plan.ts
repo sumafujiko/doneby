@@ -674,6 +674,26 @@ export const decidingNow = (open: Item[], d = D()): ReturnType<typeof deciding> 
   open.length && !open.some(i => i.prio)
     ? { open: mustOf(open, d.blocks), over: false }
     : deciding(d.items, open, d)
+/** What the day was done with, once it is: the big one, or where the mark was put. */
+export const finishedWith = (d = D()): string | undefined =>
+  d.items.find(i => i.id === d.doneAfter && i.status === 'done')?.id ??
+  d.items.filter(i => i.prio === 'anchor' && i.status === 'done' && !i.logged).at(-1)?.id
+/** What comes after done by: it is no part of the progress, and not doing it is never a miss. */
+export function afterDone(p = project()): Set<string> {
+  const d = D(),
+    open = onPlan(p),
+    { open: counts, over } = decidingNow(open, d),
+    out = new Set<string>()
+  if (!over && !counts.length) return out
+  for (const i of open) if (!counts.includes(i)) out.add(i.id)
+  for (const i of d.items) if (i.status === 'done' && i.aft) out.add(i.id)
+  for (const i of d.items) if (i.parent && out.has(i.parent)) out.add(i.id)
+  return out
+}
+/** Before it is ticked: finished tasks stand on top, so it keeps that it came after done by. */
+export const keepAfter = (it: Item) => {
+  if (afterDone().has(it.id)) it.aft = 1
+}
 /** The tasks that are still to do and have a place on the plan. */
 const onPlan = (p: ReturnType<typeof project>) =>
   D().items.filter(i => isOpenTask(i) && p.map[i.id] !== undefined)

@@ -331,10 +331,9 @@ function bindCollection(pop: HTMLElement) {
   )
 }
 
-/** Put a theme on: background and header. The profile icon is the person's own choice and stays. A background of Play picked before gives way to it. */
+/** Put a theme on: background and header. The profile icon is the person's own choice and stays. */
 function pickLook(l: LookDef) {
   S.set.look = l.id
-  delete S.set.playBg
   applyTheme()
   saveSet()
 }

@@ -38,6 +38,10 @@ export interface TimelineParts {
   caps?: boolean
   /** its times as a button, or said otherwise; also those of waking up */
   time?: (e: Entry & ({ k: 'task' } | { k: 'cap' })) => string | undefined
+  /** it comes after done by: a note of the day, no part of the plan */
+  after?: (it: Item) => boolean
+  /** the day is done: the finish line is full */
+  reached?: boolean
   /** the gap as a button */
   gap?: (e: Entry & { k: 'gap' }, html: string) => string
   /** what stands for now, when it is more than the time: a break that is running */
@@ -74,12 +78,13 @@ const capHTML = (e: Entry & { k: 'cap' }, o: TimelineParts) =>
   (e.what === 'wake' && o.time?.(e)) ||
   '<li class="tlCap ' +
     e.what +
+    (e.what === 'done' && o.reached ? ' reached' : '') +
     '"' +
     (o.place ? ' style="' + size(e, o, 0) + '"' : '') +
     (o.caps ? ' data-cap="' + e.what + '" role="button" tabindex="0"' : '') +
     '><span class="tlDot"></span><b>' +
     (e.what === 'done'
-      ? 'done<span class="sl">/</span>'
+      ? 'done<span class="sl">/</span>by'
       : (e.what === 'bed' ? '☾ ' : '') + esc(tx(CAPS[e.what]))) +
     '</b><time>' +
     (e.what === 'wake' && o.wokeGuess ? rough() : '') +
@@ -88,6 +93,30 @@ const capHTML = (e: Entry & { k: 'cap' }, o: TimelineParts) =>
 
 function gapHTML(e: Entry & { k: 'gap' }, o: TimelineParts) {
   const min = Math.round((e.t1 - e.t0) / 60_000)
+  if (e.now !== undefined) {
+    const left = Math.max(1, Math.ceil((e.t1 - e.now) / 60_000)),
+      words =
+        '<span class="tlGapL">' +
+        esc(
+          tx('free until {t} · {n}', {
+            t: hm(e.t1),
+            n: left < 60 ? tx('{n} min', { n: left }) : hmin(left),
+          }),
+        ) +
+        '</span>'
+    return (
+      '<li class="tlGap now" style="' +
+      size(e, o, Math.max(56, gapH(min))) +
+      ';--at:' +
+      ((e.now - e.t0) / (e.t1 - e.t0)).toFixed(2) +
+      '">' +
+      (o.place
+        ? ''
+        : '<span class="tlAt"><time>' + esc(hm(e.now)) + '</time><b>' + esc(tx('now')) + '</b></span>') +
+      (o.gap?.(e, words) ?? words) +
+      '</li>'
+    )
+  }
   if (e.brk)
     return (
       '<li class="tlBrk"' +
@@ -132,6 +161,7 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
     (done ? ' dn' : ' open') +
     (on ? ' cur' : '') +
     (it.kind === 'fill' || isFreeTime(it) ? ' fill' : '') +
+    (o.after?.(it) ? ' aft' : '') +
     '" data-tier="' +
     tierOf(it) +
     '" style="' +

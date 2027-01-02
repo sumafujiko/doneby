@@ -9,7 +9,7 @@ export const TIPS: Record<TipId, string> = {
   doneby: '{t} is when you’ll be done with everything. It moves with every change.',
   tree: 'Each box is a task, from top to bottom. Tap one to change it. Hold it to move it.',
   swipe: 'You can also swipe sideways to change the page.',
-  log: 'Had a coffee, or weighed yourself? Log writes it down.',
+  log: 'Had a coffee, or weighed yourself? One tap under the card writes it down.',
   history: 'Your days are kept. History, at the bottom, shows them.',
 }
 
@@ -59,8 +59,10 @@ export function askFor(
   },
   asked: Record<string, number> = {},
 ): AskId | null {
-  if (now.screen !== 'play' || now.running) return null
+  if (now.running) return null
+  // it lies over the foot of the page, and that is never the plan
+  if (now.screen === 'stats') return now.daysBefore >= THINK_AFTER && !asked.think ? 'think' : null
+  if (now.screen !== 'play') return null
   if (now.canHome && (now.dayDone || now.daysBefore >= 1) && !asked.home) return 'home'
-  if (now.daysBefore >= THINK_AFTER && !asked.think) return 'think'
   return null
 }

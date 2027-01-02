@@ -78,6 +78,7 @@ const NUMBERS = [
   'doneAt',
   'gb',
   'gbl',
+  'aft',
   'rest',
   'droppedAt',
   'goal',

@@ -56,6 +56,8 @@ export interface Item {
   gb?: number // break before this card, overrides the day's gap
   gbt?: BreakKind // optional recovery/break type before this card (Phase 8)
   /** the break the app itself put before it (core/rests.ts) */
+  /** 1: it came after done by when it was ticked, so it is no part of the progress */
+  aft?: number
   gbl?: number
   rest?: number // minutes of rest between this card's reps, overrides Settings.rest
   shrunk?: boolean
@@ -297,7 +299,7 @@ export interface Settings {
   cafesV?: number
   lastCafe: string
   theme: string
-  /** the background of Play (features/themes/backdrop.ts); 'black' makes the whole app true black */
+  /** the background of Play until 0.9: kept where it was saved, and not read any more */
   playBg?: string
   /** the theme: background, header and profile icon in one (core/looks.ts) */
   look?: string

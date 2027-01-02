@@ -13,9 +13,6 @@
     -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
     mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
   }
-  html[data-back='black'] #nightBand {
-    --night-tint: rgb(28 46 110 / 0.2);
-  }
   [data-look='contour'] #nightBand {
     --night-tint: light-dark(rgb(18 42 28 / 0.1), rgb(12 28 24 / 0.3));
   }

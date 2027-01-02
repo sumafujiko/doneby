@@ -9,6 +9,7 @@ import type { Block, Day } from '../../core/types'
 import {
   D,
   LIVE_DATE,
+  afterDone,
   bedOf,
   cur,
   dur,
@@ -258,13 +259,15 @@ export function renderHead() {
   const brief = d.brief && d.brief.note
   setHid($('brief'), !brief)
   setTxt($('brief'), brief || '')
-  const all = topLevel(d.items).filter(i => i.status !== 'dropped' && !i.draft)
+  // what comes after done by doesn't count
+  const aft = onToday && isPlay() ? afterDone(p) : new Set<string>(),
+    all = topLevel(d.items).filter(i => i.status !== 'dropped' && !i.draft && !aft.has(i.id))
   const doneM = all.reduce(
       (a, i) =>
         a + (i.status === 'done' ? totalMinutes(i, rest(i)) : Math.max(0, totalMinutes(i, rest(i)) - dur(i))),
       0,
     ),
-    leftM = td.reduce((a, i) => a + (i.kind === 'fill' ? 0 : dur(i)), 0)
+    leftM = td.reduce((a, i) => a + (i.kind === 'fill' || aft.has(i.id) ? 0 : dur(i)), 0)
   const itemPct = doneM + leftM ? (doneM / (doneM + leftM)) * 100 : 0
   const timePct =
     isPlay() && d.startedAt && c && !waitsForStart(d) && p.end > d.startedAt
@@ -273,8 +276,8 @@ export function renderHead() {
   const barW = Math.round(Math.max(itemPct, timePct)) + '%'
   if ($('barI').style.width !== barW) $('barI').style.width = barW
   // what is done during another task counts as one of its own
-  const nd = d.items.filter(i => i.status === 'done').length,
-    open = d.items.filter(i => i.status === 'todo' && !i.draft && !isFreeTime(i)).length
+  const nd = d.items.filter(i => i.status === 'done' && !aft.has(i.id)).length,
+    open = d.items.filter(i => i.status === 'todo' && !i.draft && !isFreeTime(i) && !aft.has(i.id)).length
   setTxt($('barA'), t('doneCount', { n: nd, m: nd + open }))
   setTxt($('barB'), td.length ? t('leftTime', { t: hmin(leftM) }) : '')
   setTxt(

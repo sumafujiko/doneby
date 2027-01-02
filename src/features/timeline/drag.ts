@@ -147,14 +147,14 @@ function lift(ol: HTMLElement, y0: number, el: HTMLElement, it: Item | null) {
       it
         ? [
             ...ol.querySelectorAll<HTMLElement>(
-              ':scope > :is(li.tlItem[data-id]:not(.tlUp), .tlNow, .tlCap.done)',
+              ':scope > :is(li.tlItem[data-id]:not(.tlUp), .tlNow, .tlGap.now, .tlCap.done)',
             ),
           ].filter(x => x !== el)
         : taskRows().filter(isOpen)
   const spot = (): Spot => {
     const all = [...ol.children].filter(x => x !== el),
       at = all.indexOf(slot),
-      nowAt = all.findIndex(x => x.matches('.tlNow')),
+      nowAt = all.findIndex(x => x.matches('.tlNow, .tlGap.now')),
       markAt = all.findIndex(x => x.matches('.tlCap.done')),
       prev = all.slice(0, at).filter(x => x.matches('.tlItem[data-id]:not(.tlUp)')),
       next = all.slice(at + 1).filter(x => x.matches('.tlItem[data-id]')),

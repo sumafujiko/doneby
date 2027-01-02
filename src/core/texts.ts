@@ -3342,6 +3342,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'そのあとは自由時間になります。',
     'Was danach kommt, ist freie Zeit.',
   ],
+  'free until {t} · {n}': ['{t}まで空き・{n}', 'frei bis {t} · {n}'],
   'free · {t}': ['空き・{t}', 'frei · {t}'],
   'after {task}': ['{task}のあと', 'nach {task}'],
   'still to do': ['これから', 'noch offen'],
@@ -3433,6 +3434,13 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Done by {t}. Show how much is done': [
     '{t}に終了。進み具合を見る',
     'Fertig um {t}. Zeigen, wie viel erledigt ist',
+  ],
+  'Turn on trackers': ['記録する項目をオンにする', 'Tracker einschalten'],
+  'Trackers and states': ['記録と体調', 'Tracker und Zustände'],
+  'How are you?': ['調子はどう？', 'Wie geht es dir?'],
+  'Had a coffee, or weighed yourself? One tap under the card writes it down.': [
+    'コーヒーを飲んだ、体重を量った？カードの下を1回タップで記録できます。',
+    'Kaffee getrunken oder dich gewogen? Ein Tipp unter der Karte hält es fest.',
   ],
   'Free until {t}': ['{t}まで空き', 'Frei bis {t}'],
   'Start early': ['早めに始める', 'Früher anfangen'],

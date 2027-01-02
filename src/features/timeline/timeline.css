@@ -165,15 +165,99 @@
     color: var(--confirm-ink);
   }
 
-  /* done by: the sign of the tree */
+  /* done by: the finish line, and the strongest thing in the list */
   .tlCap.done {
+    min-height: 56px;
+    box-sizing: border-box;
+    margin-block: 10px;
+    padding: 6px 14px;
+    border: 2px solid var(--acc);
+    background: linear-gradient(var(--acc), var(--acc)) no-repeat 0 0 / 0% 100%
+      color-mix(in srgb, var(--acc) 12%, var(--sf));
     color: var(--ink);
+    font:
+      900 28px/1 Doto,
+      'Space Mono',
+      monospace;
+    letter-spacing: -0.5px;
   }
-  .tlCap.done .sl {
+  .tlCap.done :is(.sl, time) {
     color: var(--acc-ink);
   }
+  .tlCap.done b {
+    font-weight: 900;
+  }
   .tlCap.done .tlDot {
-    border-color: var(--acc);
+    display: none;
+  }
+  .tlCap.done.reached {
+    background-size: 100% 100%;
+  }
+  .tlCap.done.reached :is(b, .sl, time) {
+    color: var(--on);
+  }
+  .tl.toScale > .tlCap.done {
+    min-height: 0;
+    margin: 0;
+    padding-inline: 10px;
+    border-width: 1px;
+    font-size: 18px;
+  }
+  /* what comes after it: notes of the day, with no box, a little smaller, and its colour at the side */
+  .tl .tlItem.aft,
+  .tl.live .tlItem.aft:not(.cur, .dn) {
+    border-color: transparent;
+    border-left: 2px solid color-mix(in srgb, var(--tier) 70%, transparent);
+    background: none;
+  }
+  .tl.live .tlItem.aft.dn {
+    border-left-color: var(--tier);
+    background: none;
+  }
+  .tl .aft .tlName {
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .tl.live .aft :is(.tlTime b, button.tlTime b, .tlDur) {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--mut);
+  }
+  .tl.live .aft button.tlTick > span {
+    width: 20px;
+    height: 20px;
+    border-width: 1px;
+    border-color: var(--tier);
+  }
+  /* free time with now in it: one stretch, and a mark where the time is */
+  .tlGap.now {
+    position: relative;
+    justify-content: flex-end;
+    color: var(--ink);
+  }
+  .tl.live .tlGap.now > button {
+    justify-content: flex-end;
+  }
+  .tlAt {
+    position: absolute;
+    top: clamp(14px, var(--at) * 100%, 100% - 14px);
+    left: -1px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    height: 20px;
+    margin-top: -10px;
+    padding-left: 10px;
+    border-left: 3px solid var(--acc);
+    font-size: 12px;
+    pointer-events: none;
+  }
+  .tlAt time {
+    font-weight: 700;
+  }
+  .tlAt b {
+    color: var(--acc-ink);
+    font-weight: 400;
   }
   /* now: a row like the others, its time in their column and its colour on their edge, lit where the time is */
   .tlNow {

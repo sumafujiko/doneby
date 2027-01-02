@@ -7,6 +7,7 @@ import {
   decides,
   editing,
   finish,
+  finishedWith,
   gap,
   isPlay,
   isRep,
@@ -32,7 +33,7 @@ import type { Item } from '../../core/types'
 import { $, esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
 import { emptyHTML } from '../../fx/empty'
-import { keepPlaces } from '../../fx/move'
+import { SETTLE, SPEED, keepPlaces } from '../../fx/move'
 import { lenText } from '../timing'
 import { tick } from '../list/list'
 import { breakRow, tickBreak } from '../now/breakNow'
@@ -57,6 +58,8 @@ import { bindSteps, isCalm, stepHTML } from '../myday/steps'
 import { setDone } from '../../core/start'
 import { isGuess, knownBy, wokeGuess } from '../../core/honest'
 
+/** Was the day done when it was last drawn? */
+let reachedOn: boolean | undefined
 let drawn = '',
   /** the tasks its rows were bound to */
   of: Item[] = [],
@@ -167,7 +170,9 @@ function html(): string {
       ? emptySlot()
       : '<li class="lsNone">' + emptyHTML('tree', tx('Nothing planned')) + '</li>'
   const fin = finish(p),
-    last = decides(p)?.id ?? (fin.over ? slots.filter(s => s.it.status === 'done').at(-1)?.it.id : undefined),
+    last =
+      decides(p)?.id ??
+      (fin.over ? (finishedWith() ?? slots.filter(s => s.it.status === 'done').at(-1)?.it.id) : undefined),
     warn = pinIssues(p),
     date = d.date || '',
     usual = bedTimeFor(date),
@@ -205,11 +210,14 @@ function html(): string {
       // the evening is there once something is planned
       bed: S.myDay && !slots.some(s => s.it.status === 'todo') ? null : bed,
       split: S.myDay,
+      apart: !!brk,
       ...(last && !past ? { done: { after: last, t: fin.tasks } } : {}),
       ...(today ? { now: Date.now() } : {}),
       breakOf: it => effectiveBreakMinutes(it, gapMin),
     }),
   )
+  const mark = entries.findIndex(e => e.k === 'cap' && e.what === 'done'),
+    after = new Set(mark < 0 ? [] : entries.slice(mark).flatMap(e => (e.k === 'task' ? [e.slot.it.id] : [])))
   const lv = level(),
     sc = lv !== 'fit' && date && slots.length ? toScale(lv, entries, slots, date) : null,
     at = sc && new Map(sc.rows.map(r => [r.e, r] as const))
@@ -233,6 +241,8 @@ function html(): string {
       ...(canMove() ? { time: e => timeHTML(e, !!up?.guess), len: lenHTML, caps: true } : {}),
       ...(at ? { place: e => at.get(e) } : {}),
       short: today,
+      after: it => after.has(it.id),
+      reached: fin.over,
       bare: S.myDay,
       ...(S.myDay ? { high: s => Math.round(44 + Math.min(28, s.min / 12)) } : {}),
       words: s => (S.myDay ? hmin(s.min) : s.it.status === 'done' ? '' : lenText(s.it)),
@@ -251,9 +261,9 @@ function html(): string {
             gap: (e, h) =>
               e.soon || !today
                 ? '<button type="button" data-at="' +
-                  (Math.floor(e.t0 / 60_000) + 1) * 60_000 +
+                  (Math.floor((e.now ?? e.t0) / 60_000) + 1) * 60_000 +
                   '" aria-label="' +
-                  esc(tx('Add a task at {t}', { t: hm(e.t0) })) +
+                  esc(tx('Add a task at {t}', { t: hm(e.now ?? e.t0) })) +
                   '">' +
                   h +
                   '</button>'
@@ -419,6 +429,7 @@ export function renderTimeline() {
       moved = !first && drawnAs !== level(),
       spot = moved && keepSpot(() => rowTops(ol)),
       settle = keepPlaces(ol, 'li[data-id], .tlNow, .tlCap, .tlGap')
+    const over = h.includes('tlCap done reached')
     drawn = h
     draws++
     of = items.slice()
@@ -429,6 +440,13 @@ export function renderTimeline() {
     ol.innerHTML = h
     if (spot) spot()
     settle()
+    // the line is reached: it fills, once
+    if (over && reachedOn === false && !S.RM)
+      ol.querySelector('.tlCap.done')?.animate(
+        [{ backgroundSize: '0% 100%' }, { backgroundSize: '100% 100%' }],
+        { duration: SPEED.long * 2, easing: SETTLE },
+      )
+    reachedOn = over
     if (id)
       ol.querySelector<HTMLElement>('[data-' + back + '="' + CSS.escape(id) + '"]')?.focus({
         preventScroll: true,
@@ -502,7 +520,7 @@ function nowAt(): number | null {
     // the one going on, or to scale the line itself
     e =
       isViewingToday() &&
-      ol.querySelector(ol.classList.contains('toScale') ? '.tlNow' : '.tlBreak, .tlNow, .tlItem.cur')
+      ol.querySelector(ol.classList.contains('toScale') ? '.tlNow' : '.tlBreak, .tlNow, .tlAt, .tlItem.cur')
   return e ? e.getBoundingClientRect().top : null
 }
 const nowSeen = () => {

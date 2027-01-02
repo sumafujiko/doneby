@@ -86,7 +86,8 @@ export type Entry =
   | { k: 'cap'; what: 'wake' | 'done' | 'bed'; t: number }
   | { k: 'now'; t: number }
   /** `next`: the task after it; `soon`: it is still to come; `brk`: it is no more than the planned break */
-  | { k: 'gap'; t0: number; t1: number; next?: Item; soon: boolean; brk: boolean }
+  /** `now`: it is now during it, and what is left of it is free */
+  | { k: 'gap'; t0: number; t1: number; next?: Item; soon: boolean; brk: boolean; now?: number }
   /** `now`: how far into it we are, 0 to 1 */
   | { k: 'task'; slot: DaySlot; now?: number }
 
@@ -102,6 +103,8 @@ export function timelineEntries(
     breakOf?: (it: Item) => number
     /** now always has a line of its own between what is done and what is to come */
     split?: boolean
+    /** now has a row of its own in a gap too: a break runs there */
+    apart?: boolean
   } = {},
 ): Entry[] {
   const out: Entry[] = []
@@ -111,9 +114,12 @@ export function timelineEntries(
   if (o.wokeAt) out.push({ k: 'cap', what: 'wake', t: o.wokeAt })
   const gap = (t0: number, t1: number, next?: Item) => {
     if (now && now < t1) {
-      // now stands in the gap: what is over above it, what is to come below
       const t = now
       now = 0
+      // one stretch of free time stays one, and now is a mark in it
+      if (!o.apart && t1 - (t0 || t) >= GAP)
+        return void out.push({ k: 'gap', t0: t0 || t, t1, next, soon: true, brk: false, now: t })
+      // a break runs: what is over above it, what is to come below
       if (t0) gap(t0, t)
       out.push({ k: 'now', t })
       return gap(t, t1, next)

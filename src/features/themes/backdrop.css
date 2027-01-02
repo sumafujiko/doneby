@@ -1,71 +1,5 @@
-/* The background of Play: three colours of the chosen one, mixed with white or black so that text stays readable. */
+/* The mark in the logo, when it takes the next colour. */
 @layer look {
-  #backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    display: none;
-    pointer-events: none;
-    background:
-      conic-gradient(at 2px 2px, transparent 75%, light-dark(#ffffff66, #00000059) 0) 0 0 / 4px 4px,
-      linear-gradient(180deg, var(--b1), var(--b2) 52%, var(--b3));
-  }
-  html[data-back] body.play {
-    --b1: light-dark(
-      color-mix(in oklab, var(--back1) 46%, #fff),
-      color-mix(in oklab, var(--back1) 46%, #000)
-    );
-    --b2: light-dark(
-      color-mix(in oklab, var(--back2) 42%, #fff),
-      color-mix(in oklab, var(--back2) 38%, #000)
-    );
-    --b3: light-dark(
-      color-mix(in oklab, var(--back3) 46%, #fff),
-      color-mix(in oklab, var(--back3) 46%, #000)
-    );
-    --mut: light-dark(#2e2e33, #d6d6dc);
-    --line: light-dark(#0000003d, #ffffff3d);
-    background: transparent;
-  }
-  html[data-back].m-play {
-    background: var(--bg);
-  }
-  html[data-back] body.play #backdrop {
-    display: block;
-  }
-  /* what sticks under the top bar takes the colour of the sky behind it, never the page's own black or white */
-  html[data-back] body.play {
-    --bar: var(--b1);
-  }
-  html[data-back] body.play #dots {
-    display: none;
-  }
-  /* what sits straight on the background gets a plate of its own */
-  html[data-back] body.play :is(.playTools .more, .paActs button, .padj .paB button) {
-    background: color-mix(in srgb, var(--sf) 78%, transparent);
-  }
-
-  /* true black, everywhere: only what carries meaning is lit */
-  html[data-back='black'] {
-    --bg: #000;
-    --sf: #000;
-    --sf2: #121212;
-    --bar: #000;
-  }
-  html[data-back='black'] body.play {
-    --mut: #9a9a9a;
-    --line: #2e2e2e;
-  }
-  html[data-back='black'] body.play #backdrop {
-    display: none;
-  }
-  html[data-back='black'] body.play #dots {
-    display: block;
-  }
-  html[data-back='black'] body.play .nowc:not(.focusStage, .playDone) {
-    background: #000;
-  }
-
   /* the new colour leaves the slash (themes/backdrop.ts) */
   #mark .pulse {
     position: absolute;
@@ -77,8 +11,5 @@
     background: radial-gradient(closest-side, transparent 30%, var(--acc-ink) 62%, transparent);
     mask: conic-gradient(at 2px 2px, transparent 75%, #000 0) 0 0 / 4px 4px;
     pointer-events: none;
-  }
-  .sw.backs {
-    --fw: 76px;
   }
 }

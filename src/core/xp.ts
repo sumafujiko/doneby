@@ -63,25 +63,6 @@ export const ACCENT_UNLOCK_LEVEL: Record<string, number> = {
   Infrared: 47,
 }
 
-/** Level required to unlock each Play background (all 7 original backgrounds remain Lv 1). */
-export const BACK_UNLOCK_LEVEL: Record<string, number> = {
-  plain: 1,
-  sky: 1,
-  aurora: 1,
-  ember: 1,
-  ocean: 1,
-  bloom: 1,
-  black: 1,
-  dusk: 13,
-  forest: 19,
-  cyber: 25,
-  desert: 29,
-  arctic: 35,
-  volcanic: 41,
-  nebula: 45,
-  prism: 49,
-}
-
 export interface RankTitleDef {
   id: string
   name: string
@@ -114,7 +95,7 @@ export const RANK_TITLES: readonly RankTitleDef[] = [
   { id: 'doneby-master', name: 'Doneby Master', unlockLevel: 50 },
 ]
 
-export type UnlockKind = 'starter' | 'theme' | 'companion' | 'avatar' | 'colour' | 'background' | 'title'
+export type UnlockKind = 'starter' | 'theme' | 'companion' | 'avatar' | 'colour' | 'title'
 
 export interface LevelUnlock {
   level: number
@@ -124,7 +105,7 @@ export interface LevelUnlock {
   items: readonly string[]
 }
 
-/** One entry for every level from 1 to 50; every multiple of 5 is a bigger milestone. */
+/** What opens at which level, from 1 to 50 (a few open nothing); every multiple of 5 is a bigger milestone. */
 export const LEVEL_UNLOCKS: readonly LevelUnlock[] = [
   { level: 1, milestone: false, kind: 'starter', items: ['Starter kit & 4 profile icons'] },
   { level: 2, milestone: false, kind: 'title', items: ['Early Bird'] },
@@ -138,43 +119,38 @@ export const LEVEL_UNLOCKS: readonly LevelUnlock[] = [
   { level: 10, milestone: true, kind: 'title', items: ['Vanguard', 'Moon Crest'] },
   { level: 11, milestone: false, kind: 'colour', items: ['Coral'] },
   { level: 12, milestone: false, kind: 'theme', items: ['Tree Shade', 'Glass Prism'] },
-  { level: 13, milestone: false, kind: 'background', items: ['Twilight'] },
   { level: 14, milestone: false, kind: 'colour', items: ['Lime'] },
   { level: 15, milestone: true, kind: 'avatar', items: ['Ice Comet', 'Pathfinder'] },
   { level: 16, milestone: false, kind: 'title', items: ['Dawnbreaker'] },
   { level: 17, milestone: false, kind: 'colour', items: ['Indigo'] },
   { level: 18, milestone: false, kind: 'avatar', items: ['Ronin Visor'] },
-  { level: 19, milestone: false, kind: 'background', items: ['Pine Mist'] },
   { level: 20, milestone: true, kind: 'theme', items: ['Late Rain', 'Clockwork Bot', 'Architect'] },
   { level: 21, milestone: false, kind: 'title', items: ['Steady Hand'] },
   { level: 22, milestone: false, kind: 'colour', items: ['Gold'] },
   { level: 23, milestone: false, kind: 'avatar', items: ['North Star'] },
   { level: 24, milestone: false, kind: 'title', items: ['Night Owl'] },
-  { level: 25, milestone: true, kind: 'background', items: ['Neon Grid', 'Chronomancer'] },
+  { level: 25, milestone: true, kind: 'title', items: ['Chronomancer'] },
   { level: 26, milestone: false, kind: 'avatar', items: ['Deep Whale'] },
   { level: 27, milestone: false, kind: 'colour', items: ['Teal'] },
   { level: 28, milestone: false, kind: 'title', items: ['Ironclad'] },
-  { level: 29, milestone: false, kind: 'background', items: ['Dune Glow'] },
   { level: 30, milestone: true, kind: 'theme', items: ['First Light', 'Neon Skull', 'Apex Runner'] },
   { level: 31, milestone: false, kind: 'colour', items: ['Crimson'] },
   { level: 32, milestone: false, kind: 'title', items: ['Momentum'] },
   { level: 33, milestone: false, kind: 'avatar', items: ['Paper Crane'] },
   { level: 34, milestone: false, kind: 'colour', items: ['Mint'] },
-  { level: 35, milestone: true, kind: 'background', items: ['Frostline', 'Starweaver'] },
+  { level: 35, milestone: true, kind: 'title', items: ['Starweaver'] },
   { level: 36, milestone: false, kind: 'avatar', items: ['Lunar Lynx'] },
   { level: 37, milestone: false, kind: 'title', items: ['Relentless'] },
   { level: 38, milestone: false, kind: 'colour', items: ['Orchid'] },
   { level: 39, milestone: false, kind: 'title', items: ['Horizon'] },
   { level: 40, milestone: true, kind: 'avatar', items: ['Iron Helm', 'Sovereign'] },
-  { level: 41, milestone: false, kind: 'background', items: ['Magma Veil'] },
   { level: 42, milestone: false, kind: 'colour', items: ['Cobalt'] },
   { level: 43, milestone: false, kind: 'avatar', items: ['Ember Wing'] },
   { level: 44, milestone: false, kind: 'title', items: ['Timeless'] },
-  { level: 45, milestone: true, kind: 'background', items: ['Starfield', 'Ascendant'] },
+  { level: 45, milestone: true, kind: 'title', items: ['Ascendant'] },
   { level: 46, milestone: false, kind: 'avatar', items: ['Core Matrix'] },
   { level: 47, milestone: false, kind: 'colour', items: ['Infrared'] },
   { level: 48, milestone: false, kind: 'title', items: ['Unbroken'] },
-  { level: 49, milestone: false, kind: 'background', items: ['Chromatic'] },
   { level: 50, milestone: true, kind: 'avatar', items: ['Solar Crown', 'Doneby Master'] },
 ]
 
@@ -372,18 +348,6 @@ export function accentUnlockLevel(name: string): number {
 export function isAccentUnlocked(name: string, level: number, unlockAll = false): boolean {
   if (unlockAll) return true
   const req = accentUnlockLevel(name)
-  if (req <= 1) return true
-  return level >= req
-}
-
-/** Level required to unlock a Play background (1 for all 7 original backgrounds). */
-export function backUnlockLevel(id: string): number {
-  return BACK_UNLOCK_LEVEL[id] ?? 1
-}
-
-export function isBackUnlocked(id: string, level: number, unlockAll = false): boolean {
-  if (unlockAll) return true
-  const req = backUnlockLevel(id)
   if (req <= 1) return true
   return level >= req
 }

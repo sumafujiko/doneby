@@ -33,9 +33,18 @@ test('a day that is over: gaps, wake-up and bedtime, no now', () => {
   })
   assert.deepEqual(say(es), ['wake', 'gap 60', 'Read', 'Cook', 'gap 777', 'bed'])
 })
-test('now stands in the gap it is in, and splits it', () => {
-  const es = timelineEntries([slot('Read', 9, 0, 30, true), slot('Cook', 12, 0, 30)], { now: at(10) })
-  assert.deepEqual(say(es), ['Read', 'gap 30', 'now', 'free 120', 'Cook'])
+test('now is a mark inside the free time; only while a break runs does it split it', () => {
+  const l = [slot('Read', 9, 0, 30, true), slot('Cook', 12, 0, 30)],
+    es = timelineEntries(l, { now: at(10) })
+  assert.deepEqual(say(es), ['Read', 'free 150', 'Cook'])
+  assert.equal(es[1].k === 'gap' && es[1].now, at(10))
+  assert.deepEqual(say(timelineEntries(l, { now: at(10), apart: true })), [
+    'Read',
+    'gap 30',
+    'now',
+    'free 120',
+    'Cook',
+  ])
 })
 test('now inside a task is how far it is, and stands nowhere else', () => {
   const es = timelineEntries([slot('Read', 9, 0, 60), slot('Cook', 12, 0, 30)], {
@@ -58,7 +67,7 @@ test('done by comes right after the task that decides it, free time follows', ()
     done: { after: 'Read', t: at(10) },
     breakOf: () => 5,
   })
-  assert.deepEqual(say(es), ['now', 'free 60', 'Read', 'done', 'break 5', 'Game', 'free 715', 'bed'])
+  assert.deepEqual(say(es), ['free 60', 'Read', 'done', 'break 5', 'Game', 'free 715', 'bed'])
 })
 test('bedtime keeps its place when the plan runs on after it, and now after everything is last', () => {
   const es = timelineEntries([slot('Read', 22, 0, 60), slot('Game', 25, 0, 30)], { bed: at(24), now: at(26) })

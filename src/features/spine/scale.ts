@@ -130,9 +130,7 @@ function renderNightBand(list: HTMLElement): void {
     band = document.createElement('div')
     band.id = 'nightBand'
     band.setAttribute('aria-hidden', 'true')
-    const bg = document.getElementById('backdrop')
-    if (bg && bg.parentElement === document.body) bg.after(band)
-    else document.body.prepend(band)
+    document.body.prepend(band)
   }
   band.style.top = top + 'px'
   band.style.left = left + 'px'

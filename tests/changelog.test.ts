@@ -110,3 +110,16 @@ test('several updates on one day are one card: newest version on it, nothing lef
   assert.equal(restCount, 2)
   assert.deepEqual(days[0].body.ja.New, ['Second', '最初'])
 })
+
+test('0.10 is newer than 0.9', () => {
+  const file = (version: string) =>
+    parseChangelog(
+      `---\ndate: 2031-05-02\nversion: ${version}\nbuild: 1\ntitle:\n  en: x\n---\n\n## en\n\n### New\n- ${version}\n`,
+      version + '.md',
+    )!
+  assert.deepEqual(
+    sortChangelogs(['0.9.0', '0.10.0', '0.9.1', '0.2.0'].map(file)).map(e => e.version),
+    ['0.10.0', '0.9.1', '0.9.0', '0.2.0'],
+  )
+  assert.equal(releaseLabel({ version: '0.10.0', codename: '' }), 'Ivy · 0.10')
+})

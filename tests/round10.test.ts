@@ -174,6 +174,20 @@ test('rough times are asked one at a time, with the one of now among the answers
   RO.tellRough(d, l[1], 35)
   assert.deepEqual([RO.roughTimes(d, T0).length, d.items[1].m, d.wokeBy![0]], [0, 35, 'told'])
 })
+test('what comes after done by is no part of the progress, done or not', () => {
+  const d = testDay()
+  d.items.push(task('lang'), task('tea'))
+  assert.deepEqual([...PL.afterDone()].sort(), ['lang', 'tea'])
+  PL.keepAfter(d.items[3])
+  Object.assign(d.items[3], { status: 'done', doneAt: T0 })
+  assert.deepEqual([...PL.afterDone()].sort(), ['lang', 'tea'])
+  // the big one is done: what is left still doesn't count
+  for (const i of d.items.filter(x => x.id === 'anki' || x.id === 'read'))
+    Object.assign(i, { status: 'done', doneAt: T0 })
+  assert.equal(PL.finish().over, true)
+  assert.equal(PL.finishedWith(), 'read')
+  assert.deepEqual([...PL.afterDone()].sort(), ['lang', 'tea'])
+})
 test('after the start Play says plain times, and the day still knows what was a guess', () => {
   const d = testDay({ kind: 'open' })
   assert.deepEqual([PL.rough(), PL.unsureBy()], ['', 0])

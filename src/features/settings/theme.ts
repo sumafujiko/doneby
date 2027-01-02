@@ -8,7 +8,6 @@ import { paintAccountFace } from '../account/account'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import { applyLang } from './lang'
 import { syncSettingsUnreadDot } from './whatsNew'
-import { isBlack, paintBackdrop } from '../themes/backdrop'
 import { syncSides } from '../spine/dom'
 
 // the phone went from day to night, or back, while the app is open
@@ -36,9 +35,7 @@ export function applyTheme() {
   const own = LOOKS[0]
   r.setProperty('--own-ink', 'light-dark(' + own.bg.map(b => accentInk(t[1], b, 5.4)).join(',') + ')')
   r.setProperty('--own-head', accentInk(t[1], own.head, 5))
-  paintBackdrop()
-  // true black is a dark look, whatever the time or the system says
-  const scheme = isBlack() ? 'dark' : S.set.scheme
+  const scheme = S.set.scheme
   if (scheme === 'light' || scheme === 'dark') {
     root.dataset.theme = scheme
     r.colorScheme = scheme
@@ -47,11 +44,7 @@ export function applyTheme() {
     r.colorScheme = ''
   }
   // the first frame of the next start, before anything has loaded (index.html)
-  const first = JSON.stringify([
-    look.bg[0],
-    isBlack() ? '#000000' : look.bg[1],
-    scheme === 'system' ? '' : scheme,
-  ])
+  const first = JSON.stringify([look.bg[0], look.bg[1], scheme === 'system' ? '' : scheme])
   try {
     if (localStorage.getItem('doneby.start') !== first) localStorage.setItem('doneby.start', first)
   } catch {}

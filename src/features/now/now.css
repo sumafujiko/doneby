@@ -337,16 +337,8 @@
     position: relative;
     z-index: 1;
   }
-  /* Slot under the Focus panel for quick logging (takes zero space while empty) */
-  #quickLog:empty {
-    display: none;
-  }
   .focusRail {
     display: contents;
-  }
-  body:not([data-scr='play']) #quickLog,
-  body.treeOpen #quickLog {
-    display: none;
   }
   .nowc > .crn {
     position: absolute;
