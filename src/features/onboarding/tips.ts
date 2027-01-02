@@ -2,7 +2,17 @@
 // gone with a tap or when you go elsewhere. It waits while anything else asks or lies over the page.
 import { goalMs } from '../now/alerts'
 import { ASKS, TIPS, askFor, tipFor, type AskId, type TipId } from '../../core/tips'
-import { D, LIVE_DATE, cur, elapsed, isPlay, isViewingToday, todo, doneByAt } from '../../core/plan'
+import {
+  D,
+  LIVE_DATE,
+  cur,
+  dayGoesOn,
+  elapsed,
+  isPlay,
+  isViewingToday,
+  todo,
+  doneByAt,
+} from '../../core/plan'
 import { S, planView } from '../../core/state'
 import { listDays, saveSet } from '../../core/store'
 import { esc } from '../../core/util'
@@ -57,7 +67,9 @@ const daysBefore = () => {
 /** A whole day, not one thing tried out. */
 const dayDone = () => {
   const items = isViewingToday() ? D().items.filter(i => !i.draft) : []
-  return items.filter(i => i.status === 'done').length > 1 && !items.some(i => i.status === 'todo')
+  return (
+    items.filter(i => i.status === 'done').length > 1 && !items.some(i => i.status === 'todo') && !dayGoesOn()
+  )
 }
 const pick = (): TipId | AskId | null => {
   const now = {

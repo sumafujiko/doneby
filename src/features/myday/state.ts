@@ -1,5 +1,6 @@
 // My day: is it on show, where the next tap lands, and the steps back. What can be done on it: myDay.ts.
 import { wokeGuess } from '../../core/honest'
+import { markLogged } from '../../core/logged'
 import { firstSide, type Side } from '../../core/myDay'
 import { D, LIVE_DATE, clockAtForDay, isNight, isPlay, isViewingToday } from '../../core/plan'
 import { tidyStart } from '../../core/start'
@@ -48,6 +49,8 @@ export const wakeMoment = (clock: string) => {
 export const momentOf = (clock: string, id?: string) => clockAtForDay(clock, id)
 
 /* ----- every change can be taken back ----- */
+/** What was on the day before this sitting: done, it was planned first. Everything else that is done was only logged. */
+let had: { date: string; ids: Set<string> } | null = null
 let steps: { date: string; was: string; key: string }[] = []
 const KEEP = ['items', 'wokeAt', 'wokeBy', 'blocks'] as const
 export const canUndo = () => steps.some(s => s.date === LIVE_DATE)
@@ -61,7 +64,10 @@ export function change(fn: (d: Day) => void, key = '') {
     d.wokeAt = w.at
     d.wokeBy = ['guess', w.at]
   }
+  if (had?.date !== LIVE_DATE)
+    had = { date: LIVE_DATE, ids: new Set(d.items.filter(i => !i.logged).map(i => i.id)) }
   fn(d)
+  markLogged(d.items, had.ids)
   tidyStart(d, Date.now())
   save()
   S.rowCache.clear()
@@ -83,5 +89,5 @@ export function undo() {
 /** The day has begun, or another one is here: nothing to take back any more. */
 export function begun() {
   steps = []
-  chosen = null
+  chosen = had = null
 }

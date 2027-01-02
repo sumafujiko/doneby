@@ -25,7 +25,7 @@ const FIELDS = [
   'groupId',
 ] as const
 /** And when putting it in or taking it out makes it done, or no longer done. */
-const STATE = ['status', 'startAt', 'doneAt', 'doneAbout', 'known', 'early', 'repsDone'] as const
+const STATE = ['status', 'startAt', 'doneAt', 'doneAbout', 'known', 'early', 'repsDone', 'logged'] as const
 
 /** Remember these tasks as they stand; the result puts them, and what left the list, back. */
 function remember(d: Day, items: Item[], state: Item[] = []): Undo {

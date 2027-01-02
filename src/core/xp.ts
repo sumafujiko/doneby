@@ -238,11 +238,12 @@ export function xpForItem(
   return base + reps * REP_XP + checkBonus
 }
 
-/** True when a day has at least one active (non-dropped, non-draft) leaf and all active leaves are done. */
+/** True when a day has at least one active (non-dropped, non-draft) leaf and all active leaves are done. What was only logged
+ *  afterwards (Item.logged) makes no full day. */
 export function isFullDayComplete(day?: Pick<Day, 'items'> | null): boolean {
   if (!day || !Array.isArray(day.items)) return false
   const active = day.items.filter(
-    it => it.status !== 'dropped' && !it.draft && (it.status === 'done' || !isFreeTime(it)),
+    it => it.status !== 'dropped' && !it.draft && !it.logged && (it.status === 'done' || !isFreeTime(it)),
   )
   return active.length > 0 && active.every(it => it.status === 'done')
 }

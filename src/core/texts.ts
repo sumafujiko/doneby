@@ -773,6 +773,12 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Break: ['休憩', 'Pause'],
   READY: ['準備完了', 'BEREIT'],
   // when something ends: the choices
+  '{n} thing logged': ['{n}件を記録しました', '{n} Sache eingetragen'],
+  '{n} things logged': ['{n}件を記録しました', '{n} Sachen eingetragen'],
+  'Logged so far': ['ここまでの記録', 'Bisher eingetragen'],
+  'logged until': ['記録はここまで', 'eingetragen bis'],
+  'That’s it for today': ['今日はここまで', 'Das war’s für heute'],
+  'about {t}': ['{t}ごろ', 'etwa {t}'],
   'What next?': ['次はどうしますか？', 'Was jetzt?'],
   'Time’s up: {name}': ['時間です：{name}', 'Zeit um: {name}'],
   'Task complete': ['タスク完了', 'Aufgabe fertig'],
@@ -2671,10 +2677,10 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Trophy: {what}': ['トロフィー：{what}', 'Trophäe: {what}'],
   'Every must-do done': ['やることをすべて達成', 'Alles Wichtige erledigt'],
   '{n} days in a row': ['{n}日連続', '{n} Tage in Folge'],
-  'A day counts when it has 3 or more tasks that aren’t optional and all are done. Days in a row: 1 to 3 bronze, 4 and 5 silver, 6 and 7 gold, and day 7 a platinum too. Then it starts again.':
+  'A day counts when it has 3 or more tasks that aren’t optional, planned before they were done, and all are done. Days in a row: 1 to 3 bronze, 4 and 5 silver, 6 and 7 gold, and day 7 a platinum too. Then it starts again.':
     [
-      '「任意」以外のタスクが3つ以上あり、すべて終わった日が対象です。連続1〜3日目はブロンズ、4・5日目はシルバー、6・7日目はゴールド、7日目はプラチナも加わります。そのあとは最初からです。',
-      'Ein Tag zählt, wenn er mindestens 3 Aufgaben hat, die nicht optional sind, und alle erledigt sind. Tage in Folge: 1 bis 3 Bronze, 4 und 5 Silber, 6 und 7 Gold, am 7. Tag auch Platin. Dann geht es von vorn los.',
+      '前もって予定した「任意」以外のタスクが3つ以上あり、すべて終わった日が対象です。連続1〜3日目はブロンズ、4・5日目はシルバー、6・7日目はゴールド、7日目はプラチナも加わります。そのあとは最初からです。',
+      'Ein Tag zählt, wenn er mindestens 3 Aufgaben hat, die nicht optional und vorher geplant sind, und alle erledigt sind. Tage in Folge: 1 bis 3 Bronze, 4 und 5 Silber, 6 und 7 Gold, am 7. Tag auch Platin. Dann geht es von vorn los.',
     ],
 
   // Account: username, privacy, delete (features/friends)

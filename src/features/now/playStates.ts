@@ -1,10 +1,11 @@
 // Pure zero-DOM helpers for PLAY MODE edge states (Empty Plan & All Tasks Completed).
 // Zero runtime imports so `node --test` can run this file directly without browser globals.
 import { isFreeTime } from '../../core/freetime.ts'
+import { lastEnd, unsureTimes } from '../../core/honest.ts'
 import { isOpenCounter } from '../../core/taskType.ts'
 import type { Item } from '../../core/types'
 
-export type PlayEdgeKind = 'empty' | 'ready' | 'active' | 'resting' | 'completed'
+export type PlayEdgeKind = 'empty' | 'ready' | 'active' | 'resting' | 'logged' | 'completed'
 
 export type TargetStatus = 'early' | 'ontime' | 'late' | 'none'
 
@@ -19,6 +20,8 @@ export interface PlayStateInput {
   items: readonly Item[]
   startedAt?: number
   hasRest?: boolean
+  /** nothing is open, but the day was only logged and goes on (core/logged.ts) */
+  goesOn?: boolean
 }
 
 export interface CompletedSummaryInput {
@@ -45,6 +48,8 @@ export interface CompletedSummary {
   totalMinutes: number
   durationLabel: string
   finishMs: number
+  /** nobody said when that was */
+  finishGuess: boolean
   targetKind: TargetKind
   targetMs: number | null
   /** Signed difference in whole minutes: finishMs - targetMs (< 0 early, > 0 past target). */
@@ -94,6 +99,7 @@ export function spentMinutes(item: Item, defaultRestMin = 5, took?: number): num
  * Classify the current PLAY MODE state for Today's `#now` stage:
  * - `'empty'` when zero real (non-draft, non-dropped) tasks exist on the day.
  * - `'completed'` when all real tasks are done (0 open todo tasks, >= 1 done task).
+ * - `'logged'` when that is so because it was only logged, and the day goes on.
  * - `'ready'` when open tasks exist but the day has not started yet.
  * - `'resting'` when an active rest countdown is running between reps or cards.
  * - `'active'` when a started task is currently in progress.
@@ -105,7 +111,7 @@ export function classifyPlayState(input: PlayStateInput): PlayEdgeKind {
   if (!real.length) return 'empty'
   const open = real.filter(i => i.status === 'todo')
   const done = real.filter(i => i.status === 'done')
-  if (!open.length && done.length > 0) return 'completed'
+  if (!open.length && done.length > 0) return input.goesOn ? 'logged' : 'completed'
   if (!input.startedAt) return 'ready'
   if (input.hasRest) return 'resting'
   return 'active'
@@ -139,15 +145,15 @@ export function summarizeCompletedDay(input: CompletedSummaryInput): CompletedSu
   const droppedCount = input.items.filter(i => i.status === 'dropped' && !i.draft).length
 
   let totalMinutes = 0
-  let latestDoneAt = 0
+  let about = false
   for (const it of doneItems) {
-    totalMinutes += spentMinutes(it, defaultRest, input.tookMin?.(it))
-    if (typeof it.doneAt === 'number' && Number.isFinite(it.doneAt) && it.doneAt > latestDoneAt) {
-      latestDoneAt = it.doneAt
-    }
+    const took = input.tookMin?.(it)
+    totalMinutes += spentMinutes(it, defaultRest, took)
+    about ||= took === undefined && unsureTimes(it)
   }
 
-  const finishMs = latestDoneAt > 0 ? latestDoneAt : (input.nowMs ?? Date.now())
+  const last = lastEnd(doneItems),
+    finishMs = last?.t ?? input.nowMs ?? Date.now()
   const hasBed = typeof input.bedMs === 'number' && Number.isFinite(input.bedMs) && input.bedMs > 0
   const hasPlanEnd = Number.isFinite(input.plannedEndMs) && planHolds(input, doneItems, droppedCount)
 
@@ -190,8 +196,9 @@ export function summarizeCompletedDay(input: CompletedSummaryInput): CompletedSu
     doneCount: doneItems.length,
     droppedCount,
     totalMinutes,
-    durationLabel: formatPlayDuration(totalMinutes),
+    durationLabel: (about ? '~' : '') + formatPlayDuration(totalMinutes),
     finishMs,
+    finishGuess: !!last?.guess,
     targetKind,
     targetMs,
     deltaMin,

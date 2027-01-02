@@ -383,6 +383,8 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
             used,
           )
         if (p.at) it.at = timeOn(p.at, e.day.date)
+        // that day is over: this was never planned for it
+        if (isPast(st.target)) it.logged = true
         act(d =>
           insert(d, [it, ...kids], st.sel && movable(d).some(i => i.id === st.sel) ? st.sel : undefined),
         )

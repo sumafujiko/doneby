@@ -4,6 +4,7 @@
 // smoothly springs back on early release, and preserves keyboard/a11y navigation.
 import type { Day } from '../../core/types'
 import { isFreeTime } from '../../core/freetime'
+import { lastEnd, startGuess } from '../../core/honest'
 import { LIVE_DATE, isOpenTask, liveDay, title, tomorrowDate } from '../../core/plan'
 import { S } from '../../core/state'
 import { loadDay } from '../../core/store'
@@ -160,19 +161,17 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
   const items = (day.items || []).filter(i => i.status !== 'dropped' && !i.draft)
   const openItems = items.filter(i => i.status === 'todo' && !isFreeTime(i))
   const doneItems = items.filter(i => i.status === 'done')
-  const doneAts = doneItems
-    .map(i => i.doneAt)
-    .filter((n): n is number => typeof n === 'number' && isFinite(n))
+  const last = lastEnd(doneItems)
 
   let finishMs: number | null = null
   if (kind === 'past') {
-    if (doneAts.length > 0) finishMs = Math.max(day.startedAt || 0, ...doneAts)
+    if (last) finishMs = Math.max(day.startedAt || 0, last.t)
     else if (typeof day.plannedEnd === 'number' && isFinite(day.plannedEnd)) finishMs = day.plannedEnd
   } else if (kind === 'future') {
     if (openItems.length > 0 && isFinite(projectedEndMs)) finishMs = projectedEndMs
   } else {
     if (day.startedAt && !hasCurrentTask) {
-      finishMs = doneAts.length > 0 ? Math.max(day.startedAt, ...doneAts) : day.startedAt
+      finishMs = Math.max(day.startedAt, last?.t ?? 0)
     } else if (items.length > 0 && isFinite(projectedEndMs)) {
       finishMs = projectedEndMs
     }
@@ -180,7 +179,7 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
 
   let finishText: string
   if (finishMs !== null) {
-    finishText = hm(finishMs)
+    finishText = (last?.guess && last.t === finishMs ? '~' : '') + hm(finishMs)
   } else if (kind === 'past') {
     finishText = items.length ? t('doneCount', { n: doneItems.length, m: items.length }) : tx('no record')
   } else if (kind === 'future') {
@@ -192,7 +191,7 @@ export function resolveDayCapState(input: DayCapStateInput): DayCapState {
   let wakeSubText = ''
   if (kind === 'past') {
     wakeSubText = day.startedAt
-      ? t('startedAt', { t: hm(day.startedAt) })
+      ? t('startedAt', { t: (startGuess(day) ? '~' : '') + hm(day.startedAt) })
       : day.wokeAt
         ? tx('woke {t}', { t: hm(day.wokeAt) })
         : day.planStart

@@ -142,6 +142,7 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
         '</b>' +
         (on ? '<em>' + esc(tx('now')) + '</em>' : '') +
         '<small>' +
+        (done && isGuess(it, 'e') ? '~' : '') +
         esc(hm(sl.t1)) +
         '</small></div>') +
     '<div class="tlBody"><div class="tlTop">' +

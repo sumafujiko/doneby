@@ -38,7 +38,7 @@ function say(hold: boolean) {
 
 /** `el` shows the time; it is a button only while it is uncertain. */
 export function bindUnsure(el: HTMLElement) {
-  const on = () => el.classList.contains('fuzzy')
+  const on = () => el.classList.contains('fuzzy') && el.getAttribute('role') === 'button'
   el.addEventListener('click', e => {
     if (!on()) return
     e.stopPropagation()

@@ -38,6 +38,7 @@ const HAPPENED = [
   'shrunk',
   'orig',
   'nudged',
+  'logged',
 ] as const
 /** What is only written down on a day, never planned: it goes to the live day at once (store.ts save). */
 export const RECORDS = ['coffee', 'taps', 'wrap', 'brief'] as const
@@ -94,7 +95,9 @@ export function mergeEdit(base: Day, mine: Day, live: Day): Day {
     { ...mine, items: undefined },
     { ...live, items: undefined },
     META,
-    Object.fromEntries([...RECORDS, 'startedAt', 'plannedEnd', 'mode', 'wokeAt'].map(k => [k, live1])),
+    Object.fromEntries(
+      [...RECORDS, 'startedAt', 'plannedEnd', 'endedAt', 'mode', 'wokeAt'].map(k => [k, live1]),
+    ),
   ) as unknown as Day
   out.items = mergeKeyedList3Way(base.items, mine.items, liveItems, i => i.id, mergeTask, META)
   out.coffee ||= []

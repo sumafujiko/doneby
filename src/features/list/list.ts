@@ -3,7 +3,7 @@
 import { show } from '../../fx/fold'
 import { feel } from '../../fx/feel'
 import { freshness } from '../../core/fresh'
-import { wokeGuess } from '../../core/honest'
+import { startGuess, wokeGuess } from '../../core/honest'
 import { bindOpen, openHTML } from '../appOpen'
 import { bindInside, insideHTML } from '../spine/insideRows'
 import { canGoIn, putInto } from '../../core/bundle'
@@ -37,6 +37,7 @@ import {
   restDef,
   title,
   unsureBy,
+  dayGoesOn,
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { save, saveSet } from '../../core/store'
@@ -337,7 +338,7 @@ export function renderPlist() {
       // free time and its films and games are no must-do: with only those left, the day is done
       openReal = openItems.filter(i => !isLeisure(i) && !isOpenCounter(i)),
       openCounters = openItems.filter(isOpenCounter),
-      allDone = doneItems.length > 0 && openReal.length === 0,
+      allDone = doneItems.length > 0 && openReal.length === 0 && !dayGoesOn(d),
       leftOver = openItems.filter(i => !isOpenCounter(i) && !isFreeTime(i))
     quiet = allDone
     if (!doneItems.length) playDoneOpen = false
@@ -363,7 +364,7 @@ export function renderPlist() {
             esc(t('doneForToday')) +
             '</h3>' +
             '<div class="lsDoneTime">' +
-            esc(hm(sum.finishMs)) +
+            esc((sum.finishGuess ? '~' : '') + hm(sum.finishMs)) +
             '</div>' +
             '<p class="lsDoneSub">' +
             esc(countLine) +
@@ -411,7 +412,9 @@ export function renderPlist() {
     (d.wokeAt
       ? '<span>' + tx('woke') + ' <b>' + (wokeGuess(d) ? '~' : '') + hm(d.wokeAt) + '</b></span>'
       : '') +
-    (d.startedAt ? '<span>' + tx('start') + ' <b>' + hm(d.startedAt) + '</b></span>' : '') +
+    (d.startedAt
+      ? '<span>' + tx('start') + ' <b>' + (startGuess(d) ? '~' : '') + hm(d.startedAt) + '</b></span>'
+      : '') +
     (hasEnd && fin.later.length
       ? '<span>' +
         tx('tasks done by') +

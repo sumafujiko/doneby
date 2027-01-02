@@ -291,7 +291,12 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
       t +
       '</b>' +
       (e.k === 'task' && e.now !== undefined ? '<em>' + esc(tx('now')) + '</em>' : '') +
-      (e.k === 'task' ? '<small>' + esc(hm(e.slot.t1)) + '</small>' : '') +
+      (e.k === 'task'
+        ? '<small>' +
+          (e.slot.it.status === 'done' && isGuess(e.slot.it, 'e') ? '~' : '') +
+          esc(hm(e.slot.t1)) +
+          '</small>'
+        : '') +
       '</button>'
   return it
     ? b

@@ -4,6 +4,7 @@
 //  - applyPlan puts a plan on a day: new tasks are added, known ones updated, and what was done always stays.
 import { changeDay } from './applyChange'
 import { fillDay } from './fillDay'
+import { markLogged } from './logged'
 import { setStart, tidyStart } from './start'
 import { UNREAD, activityFor, settleNew } from './card'
 import { DEF } from './content'
@@ -116,7 +117,7 @@ export function cleanItem(raw: unknown): Item | null {
   if ('kind' in it && !['clock', 'open', 'fill'].includes(it.kind as string)) delete it.kind
   if ('side' in it && it.side !== 'L' && it.side !== 'R') delete it.side
   if ('doneAbout' in it && !((it.doneAbout as string) in ROUGHLY)) delete it.doneAbout
-  for (const k of ['nudged', 'prioGuess']) if (k in it && it[k] !== true) delete it[k]
+  for (const k of ['nudged', 'prioGuess', 'logged']) if (k in it && it[k] !== true) delete it[k]
   if ('gbt' in it && !['break', 'stretch', 'water', 'air', 'eyes'].includes(it.gbt as string)) delete it.gbt
   if ('tagUrl' in it && !isWebLink(it.tagUrl)) delete it.tagUrl
   if ('startAt' in it && it.startAt !== null && typeof it.startAt !== 'number') delete it.startAt
@@ -188,7 +189,7 @@ export function cleanDay(raw: unknown): Day | null {
     if (by) d.wokeBy = by.s
     else delete d.wokeBy
   }
-  for (const k of ['gap', 'startedAt', 'plannedEnd', 'wokeAt', 'planStart', 'bed'])
+  for (const k of ['gap', 'startedAt', 'plannedEnd', 'endedAt', 'wokeAt', 'planStart', 'bed'])
     if (k in d && typeof d[k] !== 'number') delete d[k]
   return d as unknown as Day
 }
@@ -211,6 +212,7 @@ const HAPPENED = [
   'stoppedEarly',
   'droppedAt',
   'doneAbout',
+  'logged',
 ]
 
 export interface Source {
@@ -1026,11 +1028,19 @@ function updateChanged(was: Item, pi: PlanItem, src: Source): Item {
   return updateItem(was, p, src)
 }
 
-export function applyPlan(
-  day: Day,
-  plan: Plan,
-  opts: ApplyOpts,
-): { day: Day; changes: Change[]; notes?: Note[]; missing?: Item[] } {
+export interface Applied {
+  day: Day
+  changes: Change[]
+  notes?: Note[]
+  missing?: Item[]
+}
+export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
+  const r = putPlan(day, plan, opts)
+  // what a plan says was done and was never on the day is logged, not planned. An export of the app says it itself
+  if (!plan.items.some(pi => pi.app)) markLogged(r.day.items, new Set(day.items.map(i => i.id)))
+  return r
+}
+function putPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
   const recheck = (c: Change) => {
     const was = day.items.find(i => i.id === c.item.id)
     if (was && was.parent !== c.item.parent) Object.assign(c, { kind: 'changed', was })

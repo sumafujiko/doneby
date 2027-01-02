@@ -44,7 +44,7 @@ import { setScreen } from '../screens/screens'
 import { openChange, putChange } from '../edit/change'
 import { endingOf, howFar, type Ending } from '../../core/notDone'
 import { lengthChoices } from '../../core/effort'
-import { tellLength, wokeGuess } from '../../core/honest'
+import { lastEnd, tellLength, wokeGuess } from '../../core/honest'
 import { wasDone } from '../../core/planEdit'
 import { totalMinutes } from '../../core/reps'
 import { showUndoToast } from '../spine/rowfx'
@@ -186,11 +186,12 @@ function quickFacts(day: Day | undefined, evs: DayEvent[]): string[] {
   const rt = day ? realTime(day) : { total: 0, byItem: new Map<string, number>() }
   const totalMin =
     evs.length > 0 ? Math.round(sessions.reduce((a, s) => a + (s.parent ? 0 : s.minutes), 0)) : rt.total
-  const lastDoneAt = Math.max(0, ...doneItems.map(i => i.doneAt || 0))
+  const last = lastEnd(doneItems)
   const facts: string[] = []
   if (tally.total) facts.push(tx('{n}/{m} done', { n: tally.done, m: tally.total }))
   if (totalMin > 0) facts.push(hmin(totalMin))
-  if (lastDoneAt > 0 && tally.done === tally.total) facts.push(tx('done at {t}', { t: hm(lastDoneAt) }))
+  if (last && tally.done === tally.total)
+    facts.push(tx('done at {t}', { t: (last.guess ? '~' : '') + hm(last.t) }))
   return facts.concat(countedFacts(day)).slice(0, 5)
 }
 

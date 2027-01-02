@@ -46,7 +46,7 @@ export function trophiesHTML() {
     esc(tx('Trophies')) +
     infoIcon(
       tx(
-        'A day counts when it has 3 or more tasks that aren’t optional and all are done. Days in a row: 1 to 3 bronze, 4 and 5 silver, 6 and 7 gold, and day 7 a platinum too. Then it starts again.',
+        'A day counts when it has 3 or more tasks that aren’t optional, planned before they were done, and all are done. Days in a row: 1 to 3 bronze, 4 and 5 silver, 6 and 7 gold, and day 7 a platinum too. Then it starts again.',
       ),
     ) +
     '</div><ul class="trRow">' +

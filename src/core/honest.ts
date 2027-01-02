@@ -24,6 +24,22 @@ export const about = (it: Item, k: keyof Known) => (knownBy(it, k) === 'guess' ?
 export const wokeGuess = (d: Pick<Day, 'wokeAt' | 'wokeBy'> | null | undefined) =>
   !!d?.wokeBy && d.wokeBy[1] === d.wokeAt && d.wokeBy[0] === 'guess'
 
+/** When the last finished task ended, and whether that is only a guess. */
+export function lastEnd(items: readonly Item[]): { t: number; guess: boolean } | null {
+  let last: { t: number; guess: boolean } | null = null
+  for (const it of items) {
+    if (it.status !== 'done' || !it.doneAt) continue
+    const guess = isGuess(it, 'e') || !!it.doneAbout
+    if (!last || it.doneAt > last.t || (it.doneAt === last.t && !guess)) last = { t: it.doneAt, guess }
+  }
+  return last
+}
+/** Did the day begin at a time nobody said? A day that was only logged began with the first thing on it. */
+export const startGuess = (d: Pick<Day, 'startedAt' | 'wokeAt' | 'wokeBy' | 'items'>) =>
+  !!d.startedAt &&
+  ((d.startedAt === d.wokeAt && wokeGuess(d)) ||
+    d.items.some(i => i.status === 'done' && i.startAt === d.startedAt && isGuess(i, 's')))
+
 /** Only what has the right shape. */
 export function cleanKnown(x: unknown): Known | undefined {
   if (!x || typeof x !== 'object') return undefined

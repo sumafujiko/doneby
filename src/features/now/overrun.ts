@@ -151,6 +151,7 @@ export function openExtras(it: Item) {
         status: 'done',
         doneAt: it.doneAt ?? now,
         early: true,
+        logged: true,
         kind: 'open',
         parent: it.id,
         ...(it.block ? { block: it.block } : {}),

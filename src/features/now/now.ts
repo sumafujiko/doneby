@@ -1,7 +1,7 @@
 // The NOW card: current activity, timer ring, Done / Skip.
 import { litPixels } from '../spine/row'
 import { syncTips } from '../onboarding/tips'
-import { insideOf } from '../../core/inside'
+import { insideOf, topLevel } from '../../core/inside'
 import { bindInside, insideHTML } from '../spine/insideRows'
 import type { Day, Item } from '../../core/types'
 import { breakDef } from '../../core/breaks'
@@ -31,6 +31,7 @@ import {
   finish,
   onEditToday,
   hasPlan,
+  dayGoesOn,
 } from '../../core/plan'
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
 import { countsUp, isOptional } from '../../core/kind'
@@ -88,6 +89,7 @@ import { bindWaitActs, waitActs } from '../edit/playLine'
 import { classifyPlayState } from './playStates'
 import { summaryOf } from './summary'
 import { finishWithUndo, tickStep } from './undoDone'
+import { showUndoToast } from '../spine/rowfx'
 import { emptyHTML } from '../../fx/empty'
 import { companionSVG, effectiveCompanionId, type CompanionMood } from '../../core/companions'
 import { currentXP, isUnlockAll } from '../xp/xp'
@@ -350,18 +352,28 @@ function openFocusMenu(c: Item | null, opts?: { resting?: boolean }) {
   if (eBtn) eBtn.onclick = runAfter(() => setMode('edit'))
 }
 
+const playStateOf = (d: Day, resting = false) =>
+  classifyPlayState({
+    items: d.items,
+    startedAt: d.startedAt,
+    hasRest: resting,
+    goesOn: dayGoesOn(d),
+  })
+
 function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   const vd = viewDate()
   if (!isViewingToday()) return 'other-day'
   const play = isPlay()
   if (play) {
-    const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
+    const playState = playStateOf(d, resting)
     if (playState === 'empty')
       return ['play-empty', vd, d.items.length, waitsForPlan(), editDirty(), curLang()].join('|')
-    if (playState === 'completed') {
+    if (playState === 'completed' || playState === 'logged') {
       const sum = summaryOf(d)
       return (
-        'play-done|' +
+        'play-' +
+        playState +
+        '|' +
         vd +
         '|' +
         sum.doneCount +
@@ -371,6 +383,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
         sum.totalMinutes +
         '|' +
         sum.finishMs +
+        (sum.finishGuess ? '~' : '') +
         '|' +
         (sum.targetMs ?? '') +
         '|' +
@@ -382,7 +395,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   }
   if (!d.startedAt) return 'pre|' + vd
   if (!c) {
-    const state = classifyPlayState({ items: d.items, startedAt: d.startedAt })
+    const state = playStateOf(d)
     return 'end|' + state + '|' + vd + '|' + curLang()
   }
   return (
@@ -449,7 +462,7 @@ function renderPlayEmpty(el: HTMLElement) {
 function renderPlayCompleted(el: HTMLElement, d: Day) {
   const sum = summaryOf(d),
     side = gapsOf(daySessions(d.date)).sidetracked,
-    time = hm(sum.finishMs),
+    time = (sum.finishGuess ? '~' : '') + hm(sum.finishMs),
     line = [
       tx(sum.doneCount === 1 ? '{n} task' : '{n} tasks', { n: sum.doneCount }),
       sum.durationLabel,
@@ -478,6 +491,53 @@ function renderPlayCompleted(el: HTMLElement, d: Day) {
       ? '<span class="pdDelta ' + sum.status + '">' + esc(tx(sum.statusLabel, { t: sum.span })) + '</span>'
       : '') +
     '</div></div>'
+}
+
+/** Only logged so far, and the day goes on: what is written down, what comes next, and the way to end the day. */
+const NAMES = 4
+function renderPlayLogged(el: HTMLElement, d: Day) {
+  const sum = summaryOf(d),
+    done = topLevel(d.items).filter(i => i.status === 'done' && !i.draft),
+    more = done.length - NAMES
+  el.innerHTML =
+    '<div class="card nowc playDone playLogged" role="region" aria-label="' +
+    esc(tx('Logged so far')) +
+    '"><span class="crn"></span>' +
+    companionSlotHTML('idle') +
+    '<div class="pdTop"><h2>' +
+    esc(tx(done.length === 1 ? '{n} thing logged' : '{n} things logged', { n: done.length })) +
+    '</h2><p class="saying">' +
+    esc(
+      done
+        .slice(-NAMES)
+        .map(i => title(i))
+        .join(' · ') + (more > 0 ? ' · +' + more : ''),
+    ) +
+    '</p><p class="saying">' +
+    esc(sum.durationLabel) +
+    '</p></div><div class="fg plActs"><button type="button" class="p" id="plNext" aria-haspopup="dialog">' +
+    esc(tx('What’s next?')) +
+    '</button><button type="button" id="plEnd">' +
+    esc(tx('That’s it for today')) +
+    '</button></div></div>'
+  $('plNext').onclick = () => openAdd(undefined, $('plNext'))
+  $('plEnd').onclick = endDay
+}
+/** The person says that the day is over, with a way back. */
+function endDay() {
+  const d = D()
+  d.endedAt = Date.now()
+  save()
+  render()
+  showUndoToast(
+    t('doneForToday'),
+    () => {
+      delete d.endedAt
+      save()
+      render()
+    },
+    'endUndo',
+  )
 }
 
 /** One more minute of rest. */
@@ -1121,11 +1181,12 @@ export function renderNow() {
     return
   }
   if (isPlay()) {
-    const playState = classifyPlayState({ items: d.items, startedAt: d.startedAt, hasRest: resting })
+    const playState = playStateOf(d, resting)
     if (playState === 'empty') {
       renderPlayEmpty(el)
       return
     }
+    if (playState === 'logged') return renderPlayLogged(el, d)
     if (playState === 'completed') {
       renderPlayCompleted(el, d)
       return
@@ -1135,9 +1196,10 @@ export function renderNow() {
   if (onEditToday() && d.startedAt) return void (el.innerHTML = '')
   if (!d.startedAt) return void (el.innerHTML = '')
   if (!c) {
-    const state = classifyPlayState({ items: d.items, startedAt: d.startedAt })
     el.innerHTML =
-      state === 'empty' ? '' : '<div class="card end"><h2>' + esc(t('doneForToday')) + '</h2></div>'
+      playStateOf(d) !== 'completed'
+        ? ''
+        : '<div class="card end"><h2>' + esc(t('doneForToday')) + '</h2></div>'
     return
   }
   if (resting && S.rest) {

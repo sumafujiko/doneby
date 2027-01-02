@@ -29,6 +29,7 @@ import { dayKey, readJSON, storedKeys } from './backend'
 import { shiftDate } from './history'
 import { restRemaining } from './play'
 import { DAY_CHOICE, dayNow, nightEnds, type DayChoice, type RollDay, type RollInfo } from './dayroll'
+import { goesOn } from './logged'
 import { isRarityId } from './themes'
 import { uid } from './util'
 import { migrate } from './migrate'
@@ -200,6 +201,12 @@ export const bedOf = (d: Day): number | undefined => {
   // a plan that starts late (say 11:30, or a night shift) has its bedtime after that start, never before it
   if (bed && !d.wokeAt && d.planStart && bed < d.planStart - 36e5) bed += 864e5
   return bed
+}
+
+/** Nothing is open on today, but it was only logged and goes on (core/logged.ts). It is over at bedtime, or at midnight. */
+export const dayGoesOn = (d = D()) => {
+  const bed = bedOf(d)
+  return isViewingToday() && !todo().length && goesOn(d, bed ? Date.now() >= bed : LIVE_DATE < today())
 }
 
 /** When the day begins for framing it. In the plan creator the wake-up node sets the plan's start, so that is it. */

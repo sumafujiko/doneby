@@ -180,10 +180,14 @@ export function isActiveDay(d?: Day): boolean {
   return h.done > 0 || h.minutes > 0
 }
 
+/** Does the day keep a streak going? Only with something that was planned before it was done. */
+export const keepsStreak = (d?: Day): boolean =>
+  isActiveDay(d && d.items.some(i => i.logged) ? { ...d, items: d.items.filter(i => !i.logged) } : d)
+
 /** Compute current and longest consecutive active-day streaks up to `today` (YYYY-MM-DD). */
 export function computeStreaks(byDate: Map<string, Day>, today: string): StreakInfo {
   const active = [...byDate.entries()]
-    .filter(([dt, d]) => dt <= today && isActiveDay(d))
+    .filter(([dt, d]) => dt <= today && keepsStreak(d))
     .map(([dt]) => dt)
     .sort()
   if (!active.length) return { current: 0, longest: 0, activeDays: 0 }

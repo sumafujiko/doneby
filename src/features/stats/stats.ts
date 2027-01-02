@@ -4,7 +4,7 @@ import { show } from '../../fx/fold'
 import { coffeeCsv, historyCsv, trackersCsv } from '../../core/csv'
 import { type DayEvent, aboutTasks, eventsNow, eventsIn, eventsReady, listEvents } from '../../core/events'
 import { allFile } from '../../core/exchange'
-import { computeNumericTotals, computeStreaks, isActiveDay, shiftDate } from '../../core/history'
+import { computeNumericTotals, computeStreaks, keepsStreak, shiftDate } from '../../core/history'
 import { computeInsights, type InsightsReport, type RankingItem } from '../../core/insights'
 import { localeTag } from '../../core/i18n'
 import { detailFields } from '../../core/counters'
@@ -531,7 +531,7 @@ function streaksOverviewCard(
     '<div class="stStkMini" aria-hidden="true">' +
     last14
       .map(dt => {
-        const on = isActiveDay(byDate.get(dt))
+        const on = keepsStreak(byDate.get(dt))
         return '<span class="stStkDot' + (on ? ' on' : '') + (dt === DATE ? ' today' : '') + '"></span>'
       })
       .join('') +
@@ -1068,7 +1068,7 @@ function streaksBody(byDate: Map<string, Day>, streaks: ReturnType<typeof comput
     '">' +
     last14
       .map(dt => {
-        const on = isActiveDay(byDate.get(dt))
+        const on = keepsStreak(byDate.get(dt))
         return (
           '<span class="stStkCell' +
           (on ? ' on' : '') +

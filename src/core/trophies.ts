@@ -1,7 +1,8 @@
 // Trophies, worked out from the saved days each time and never stored: two devices that have the same days have the
 // same trophies, and syncing can't count one twice. Pure, zero-DOM.
 //
-// A day counts when at least 3 of its tasks are not optional and all of those are done. Days in a row that count make a
+// A day counts when at least 3 of its tasks are not optional and all of those are done. Only tasks that were planned
+// before they were done count (Item.logged); days from before that mark was there keep what they earned. Days in a row that count make a
 // streak of up to 7: days 1 to 3 give bronze, 4 and 5 silver, 6 and 7 gold, and day 7 a platinum on top. After day 7 it
 // starts again, and so it does after a day that doesn't count.
 import { shiftDate } from './history'
@@ -18,7 +19,10 @@ type Dayish = Pick<Day, 'items' | 'blocks'> & { date?: string }
 export function dayCounts(day?: Dayish | null): boolean {
   if (!Array.isArray(day?.items)) return false
   // a task taken off the day is no longer part of it
-  const real = day.items.filter(i => !i.draft && i.status !== 'dropped' && !isOptional(i, day.blocks))
+  // and what was only logged afterwards was never one to finish
+  const real = day.items.filter(
+    i => !i.draft && !i.logged && i.status !== 'dropped' && !isOptional(i, day.blocks),
+  )
   return real.length >= MIN_TASKS && real.every(i => i.status === 'done')
 }
 

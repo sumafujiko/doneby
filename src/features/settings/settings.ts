@@ -591,6 +591,7 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
       bk.onclick = () => {
         delete d.startedAt
         delete d.plannedEnd
+        delete d.endedAt
         delete d.mode
         d.items.forEach(i => {
           if (i.status === 'todo') i.startAt = null

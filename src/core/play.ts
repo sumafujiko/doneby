@@ -125,9 +125,12 @@ export function spontaneousAfterId(items: Item[], currentId?: string): string | 
 export const asked = (r: RestState | null): RestState | null => r && { ...r, waiting: true }
 
 /** Reset today's start/plan clock back to "not started", keeping all tasks, done items, and completed reps. */
-export function resetDayClock(d: Pick<Day, 'startedAt' | 'plannedEnd' | 'planStart' | 'items'>): void {
+export function resetDayClock(
+  d: Pick<Day, 'startedAt' | 'plannedEnd' | 'endedAt' | 'planStart' | 'items'>,
+): void {
   delete d.startedAt
   delete d.plannedEnd
+  delete d.endedAt
   delete d.planStart
   for (const it of d.items) {
     if (it.status === 'todo') {

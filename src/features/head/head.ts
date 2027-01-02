@@ -27,7 +27,9 @@ import {
   viewDate,
   unsureBy,
   doneByAt,
+  dayGoesOn,
 } from '../../core/plan'
+import { lastEnd, startGuess } from '../../core/honest'
 import { totalMinutes } from '../../core/reps'
 import { shiftDate } from '../../core/history'
 import { computeSections, type SectionGoal } from '../../core/sections'
@@ -211,6 +213,9 @@ export const thenText = (later: Item[]) =>
         .join(', ') + (later.length > 2 ? ' +' + (later.length - 2) : ''),
   })
 
+/** When the day began; "~" when nobody said so. */
+const startText = (d: Day) => (startGuess(d) ? '~' : '') + hm(d.startedAt)
+
 export function renderHead() {
   bindBrandMenu()
   bindPlanMoreMenu()
@@ -261,7 +266,7 @@ export function renderHead() {
         ? hm(d.planStart)
         : tx('tap to set')
       : d.startedAt
-        ? t('startedAt', { t: hm(d.startedAt) })
+        ? t('startedAt', { t: startText(d) })
         : d.planStart
           ? t('planStartAt', { t: hm(d.planStart) })
           : '',
@@ -278,14 +283,15 @@ export function renderHead() {
     finMs: number | undefined,
     chip = '',
     finLblTxt = '',
+    guess = false,
     finSubTxt = ''
   if (isViewingPast()) {
     // a day that is over: when it really finished (the last tick), and how much got done
-    const dn = d.items.filter(i => i.status === 'done' && i.doneAt)
-    const last = dn.reduce((a, i) => Math.max(a, i.doneAt!), 0)
+    const last = lastEnd(d.items)
     finLblTxt = t('finished')
-    fin = last ? hm(last) : ''
-    finMs = last || undefined
+    fin = last ? hm(last.t) : ''
+    finMs = last?.t
+    guess = !!last?.guess
     finSubTxt = all.length ? t('doneCount', { n: nd, m: all.length }) : tx('no record for this day')
   } else if (S.drafting) {
     // the plan creator: no date, just the plan's own clock
@@ -315,11 +321,12 @@ export function renderHead() {
         ? t('ifStartNow')
         : t('emptyHeroHint')
   } else if (!c) {
-    const last = Math.max(d.startedAt, ...d.items.filter(i => i.doneAt).map(i => i.doneAt!))
-    finLblTxt = t('finished')
-    fin = hm(last)
-    finMs = last
-    finSubTxt = t('startedAt', { t: hm(d.startedAt) })
+    const last = lastEnd(d.items)
+    finLblTxt = dayGoesOn(d) ? tx('logged until') : t('finished')
+    finMs = Math.max(d.startedAt, last?.t ?? 0)
+    fin = hm(finMs)
+    guess = !!last?.guess && last.t === finMs
+    finSubTxt = t('startedAt', { t: startText(d) })
   } else {
     finLblTxt = doneBy
     fin = hm(ends.tasks)
@@ -330,7 +337,7 @@ export function renderHead() {
       if ($('chip').classList.contains('bad') !== diff > 0) $('chip').classList.toggle('bad', diff > 0)
     }
     finSubTxt =
-      t('startedAt', { t: hm(d.startedAt) }) +
+      t('startedAt', { t: startText(d) }) +
       (typeof d.plannedEnd === 'number' && isFinite(d.plannedEnd)
         ? ' · ' + t('planAt', { t: hm(d.plannedEnd) })
         : '')
@@ -398,7 +405,7 @@ export function renderHead() {
   }
   setTxt($('finSub'), finSubTxt)
   setTxt($('finThen'), then)
-  softTime([$('fin'), $('miniT')], fuzzy ? ends.tasks : 0, off)
+  softTime([$('fin'), $('miniT')], fuzzy ? ends.tasks : guess && finMs ? finMs : 0, fuzzy ? off : 0)
   setHid($('finThen'), !then)
   const hasFin = HAS_TIME.test(fin)
   setHid($('chip'), !chip)
@@ -507,12 +514,17 @@ function blockLines(d: Day, p: ReturnType<typeof project>, parts: Block[]): stri
  * still: how far off it may be is one small line in Focus, and what a tap says (unsure.ts).
  */
 function softTime(els: HTMLElement[], at: number, off: number) {
-  const aria = at ? tx('about {t}, {range}', { t: hm(at), range: rangeText(at, off) }) : ''
+  // what is over and was only guessed says so too; there is nothing to open then
+  const aria = !at
+    ? ''
+    : off
+      ? tx('about {t}, {range}', { t: hm(at), range: rangeText(at, off) })
+      : tx('about {t}', { t: hm(at) })
   for (const el of els) {
     el.classList.toggle('fuzzy', !!at)
-    setAttr(el, 'tabindex', at ? '0' : '-1')
+    setAttr(el, 'tabindex', at && off ? '0' : '-1')
     if (at) {
-      setAttr(el, 'role', 'button')
+      setAttr(el, 'role', off ? 'button' : 'text')
       setAttr(el, 'aria-label', aria)
     } else {
       el.removeAttribute('role')

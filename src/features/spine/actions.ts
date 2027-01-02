@@ -51,6 +51,7 @@ export function resetToTodo(it: Item) {
   delete it.early
   delete it.reported
   delete it.held
+  delete it.logged
   it.startAt = null
   if (isRep(it)) {
     it.repsDone = 0

@@ -31,6 +31,7 @@ export function withoutPlan(d: Day, now = Date.now()): Day {
     items: items.map(it => (it.parent && !has.has(it.parent) ? { ...it, parent: undefined } : it)),
   }
   delete out.plannedEnd
+  delete out.endedAt
   if (!items.length) {
     // nothing happened yet, so the day hasn't begun
     delete out.startedAt

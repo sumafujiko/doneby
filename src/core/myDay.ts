@@ -134,7 +134,10 @@ export function addThing(d: Day, t: CardTpl, side: Side, now: number): Item {
   if (side === 'next' && last?.prio === 'routine' && !last.prioGuess && !freeByName(last))
     add[0].prio = 'routine'
   d.items.push(...add)
-  if (side === 'done') setDone(d.items, add[0], true, now)
+  if (side === 'done') {
+    setDone(d.items, add[0], true, now)
+    for (const it of add) it.logged = true
+  }
   tidyStart(d, now)
   return add[0]
 }

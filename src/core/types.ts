@@ -112,6 +112,8 @@ export interface Item {
   reported?: number
   /** where its times come from when they weren't measured: said, worked out, guessed or unknown (core/honest.ts) */
   known?: Known
+  /** written down after it was done, not planned before: no trophy and no streak comes from it (core/logged.ts) */
+  logged?: boolean
   /** added again after something here was deleted, UTC ms (core/deleted.ts) */
   since?: number
 }
@@ -167,6 +169,8 @@ export interface Day {
   gap?: number
   startedAt?: number
   plannedEnd?: number
+  /** the person said that this is it for today (core/logged.ts) */
+  endedAt?: number
   wokeAt?: number
   /** how that is known, while it is still this time (core/honest.ts) */
   wokeBy?: [KnownBy, number]

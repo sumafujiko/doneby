@@ -477,6 +477,24 @@
     font-size: clamp(28px, 8vw, 36px);
     line-height: 1.15;
   }
+  /* only logged, and the day goes on: nothing is celebrated */
+  .nowc.playLogged {
+    border-color: var(--line);
+    background-image: none;
+    box-shadow: none;
+  }
+  .nowc.playLogged::after {
+    display: none;
+  }
+  .nowc.playLogged > .crn {
+    --k: var(--line);
+  }
+  .nowc.playLogged h2 {
+    font-size: clamp(22px, 6vw, 30px);
+  }
+  .plActs {
+    width: 100%;
+  }
   html.calm .nowc.playDone::after {
     animation: none;
     display: none;

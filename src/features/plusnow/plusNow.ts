@@ -5,7 +5,7 @@ import { isPhone } from '../spine/dom'
 import { bundleFromItem, upsertById } from '../../core/plans'
 import { kindOf } from '../../core/filter'
 import { shiftDate } from '../../core/history'
-import { D, LIVE_DATE, isViewingToday, mkAll, tid, title, todo, doneByAt } from '../../core/plan'
+import { D, LIVE_DATE, dayGoesOn, isViewingToday, mkAll, tid, title, todo, doneByAt } from '../../core/plan'
 import { askRounds } from '../now/rounds'
 import { foresee, putIn, type Foresight, type NowHow } from '../../core/nowInsert'
 import { S } from '../../core/state'
@@ -29,9 +29,9 @@ export function renderPlusNow() {
     more = document.getElementById('focusMoreBox')
   if (!host || !more) return
   const today = isViewingToday(),
-    // an empty day has "Add it myself" in its card
+    // an empty day has "Add it myself" in its card, and one that was only logged "What's next?"
     add =
-      today && D().items.length
+      today && D().items.length && !dayGoesOn()
         ? '<button type="button" class="pnBtn pnAdd" id="pnBtn" aria-haspopup="dialog">' +
           esc(tx('+ Add')) +
           '</button>'
