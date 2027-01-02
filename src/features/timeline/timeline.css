@@ -404,6 +404,10 @@
     background: none;
     overflow: hidden;
   }
+  /* the line of now runs through its upper end */
+  .tl.toScale > .tlGap.now {
+    align-items: flex-end;
+  }
   .tl.toScale > .tlGap > button {
     align-items: flex-start;
     min-height: 0;
