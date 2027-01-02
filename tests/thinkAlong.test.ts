@@ -363,6 +363,10 @@ test('a time in words is a time, and one part that can’t be read takes no othe
       ['cooked', 10],
     ],
   )
+  const was = tapped('dinner lunch'),
+    after = put(was, 'doneby plan\n- Lunch · takeaway\n- Dinner · cooking 20 min').day
+  assert.equal(get(after, 'Lunch').made, 'takeaway')
+  assert.equal(after.items.find(i => i.parent === get(after, 'Dinner').id)?.lead, 20)
   const back = read(C.writeCard({ date: DATE, items: m } as Parameters<typeof C.writeCard>[0])).items
   assert.deepEqual(
     back.map(i => [i.made, i.cook]),

@@ -64,7 +64,10 @@ export function setMade(d: Day, id: string, m?: Made, min?: number) {
     return
   }
   const t = template('cooking')!,
-    c = mkFrom({ ...t, k: 'cooking', m: min || t.m }, new Set(d.items.map(i => i.id)))
+    c = mkFrom(
+      { ...t, k: 'cooking', m: min || (kindOf(meal) === 'brk' ? 10 : t.m) },
+      new Set(d.items.map(i => i.id)),
+    )
   c.status = meal.status
   if (meal.logged) c.logged = true
   d.items.push(c)

@@ -416,6 +416,22 @@
     flex: 1 1 auto;
   }
 
+  /* several tags take a line of their own where there is no room beside the name */
+  @media (max-width: 599px) {
+    body.myDay .tl.live .tlItem:has(.tlInC:nth-child(2)) .tlTags {
+      order: 1;
+      flex: 1 0 100%;
+      padding-bottom: 6px;
+    }
+    body.myDay .tl.live .tlItem:has(.tlInC:nth-child(2)) .tlName {
+      flex: 1 1 0;
+    }
+    body.myDay .tl.live .tlItem:has(.tlInC:nth-child(2)) .tlTime {
+      justify-content: flex-start;
+      padding-top: 15px;
+    }
+  }
+
   /* ----- before the first step: like the title of a game ----- */
   .myTitle {
     display: grid;

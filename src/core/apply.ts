@@ -31,7 +31,7 @@ import type { Check, Module, Note, Plan, PlanItem, TaskType, Value } from './for
 import { isItemId, isWebLink } from './format'
 import { reconcileGroups } from './groups'
 import { cookOf } from './inside'
-import { isMeal, joinMeals, madeOf, makeQuick } from './meal'
+import { isMeal, joinMeals, madeOf, makeQuick, setMade } from './meal'
 import { movedIn } from './news'
 import { shiftDate } from './history'
 import {
@@ -1173,7 +1173,7 @@ function putPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
     for (const c of r.changes) if (c.kind === 'same') recheck(c)
     settlePast(next, plan, r.mine, day, o)
     for (const c of r.changes) if (c.kind === 'new') changes.push(c)
-    join()
+    join(r.mine)
     // a time that was said holds, and the others go around it
     const now = o.now ?? Date.now(),
       done = (i: Item) => i.status === 'done' && !i.parent
@@ -1271,9 +1271,15 @@ function putPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
   doneFirst(next, plan, o)
 
   /** Cooking right before a meal belongs to it. A file that was saved by doneby stays as it is. */
-  function join() {
-    if (!plan.items.some(pi => pi.app) && o.version !== 1)
-      joinMeals(next, new Set(changes.flatMap(c => (c.kind === 'new' ? [c.item] : []))))
+  function join(of = mine) {
+    if (plan.items.some(pi => pi.app) || o.version === 1) return
+    // what was there already hears how it was made, too
+    plan.items.forEach((pi, n) => {
+      const it = of[n]
+      if (pi.made && it && !it.made && isMeal(it) && day.items.some(i => i.id === it.id))
+        setMade(next, it.id, pi.made, pi.cook)
+    })
+    joinMeals(next, new Set(changes.flatMap(c => (c.kind === 'new' ? [c.item] : []))))
   }
   function fullPlan() {
     const found = match(next, plan, o),

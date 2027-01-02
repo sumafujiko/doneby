@@ -715,6 +715,8 @@ function checkItem(raw: unknown, n: number, notes: Note[]): PlanItem | null {
   if (typeof src.groupId === 'string' && src.groupId.trim()) out.groupId = src.groupId.trim().slice(0, 100)
   r.pick('priority', RARITY_NAMES, false, PRIORITY_WORDS)
   if (typeof src.optional === 'boolean') out.optional = src.optional
+  if (src.made === 'cooked' || src.made === 'takeaway' || src.made === 'out') out.made = src.made
+  if (typeof src.cook === 'number' && src.cook > 0 && src.cook <= 600) out.cook = Math.round(src.cook)
   r.pick('rarity', RARITY_NAMES, true)
   if (src.values === null) out.values = null
   else if (src.values !== undefined) {
