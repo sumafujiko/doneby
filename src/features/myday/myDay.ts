@@ -36,6 +36,7 @@ import { addChoices, rememberRecentActivity, typedTask } from '../sheets/add'
 import { planPane } from '../spine/pane'
 import { begun, canUndo, change, layAgain, layDay, setStep, side, step, undo, wake, type Step } from './state'
 import { newsHTML } from './answer'
+import { bindRough, roughHTML, stopRough } from './rough'
 import { forgetSaid, rowsNow, suggestBig } from './steps'
 
 export const QUESTIONS: Record<Step, string> = {
@@ -342,6 +343,7 @@ export function goStep(n: Step) {
   all = false
   query = ''
   forgetSaid()
+  stopRough()
   feel('step')
   if (n === 3) suggestBig()
   if (n === 4) {
@@ -407,13 +409,15 @@ function paintFrame() {
       '<h2>' +
       esc(tx(n === 4 && mainStep(D()) === 'none' ? 'Nothing planned yet' : QUESTIONS[n])) +
       '</h2>' +
-      newsHTML(),
+      newsHTML() +
+      (waitsForPlan() ? '' : roughHTML()),
     b = barHTML(n)
   if (body.step !== (all ? 'more' : String(n))) body.step = all ? 'more' : String(n)
   if (head.dataset.html !== h) {
     head.dataset.html = head.innerHTML = h
     const u = document.getElementById('myUndo')
     if (u) u.onclick = undo
+    bindRough(head)
     for (const x of head.querySelectorAll<HTMLElement>('[data-step-to]'))
       x.onclick = () => goStep(+x.dataset.stepTo! as Step)
   }

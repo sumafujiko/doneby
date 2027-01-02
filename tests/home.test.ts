@@ -27,5 +27,7 @@ test('asked once, after the first finished day, on a phone that can', () => {
   assert.equal(askFor(t, { home: 1 }), null)
   // both fit: one now, the other on another visit
   assert.equal(askFor({ ...t, daysBefore: 4 }), 'home')
-  assert.equal(askFor({ ...t, daysBefore: 4 }, { home: 1 }), 'think')
+  // what people think is asked in Stats: in Play it would lie over the plan
+  assert.equal(askFor({ ...t, daysBefore: 4 }, { home: 1 }), null)
+  assert.equal(askFor({ ...t, screen: 'stats', daysBefore: 4 }, { home: 1 }), 'think')
 })

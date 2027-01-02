@@ -15,6 +15,7 @@ import {
   isViewingToday,
 } from '../../core/plan'
 import { fitTime, habitsOf, layOut, type Habits, type LayDay } from '../../core/sense'
+import { setRests } from '../../core/rests'
 import { tidyStart } from '../../core/start'
 import { S } from '../../core/state'
 import { listDays, save } from '../../core/store'
@@ -161,6 +162,7 @@ export function change(fn: (d: Day) => void, key = '', back?: () => void) {
   if (!d.items.some(i => !i.draft && i.status !== 'dropped')) d.tapped = true
   fn(d)
   if (d.tapped) layOut(d, layDay(d))
+  setRests(d, S.set.gap)
   markLogged(d.items, had.ids)
   tidyStart(d, Date.now())
   save()
@@ -172,6 +174,7 @@ export function layAgain() {
   const d = D()
   if (!d.tapped) return
   layOut(d, layDay(d))
+  setRests(d, S.set.gap)
   tidyStart(d, Date.now())
 }
 export function undo() {

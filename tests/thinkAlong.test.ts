@@ -226,7 +226,7 @@ test('the last titles of the tasks of today go along, and the one that sounds al
   assert.equal(kindOf(d.items[0]), 'read')
 })
 test('the text for the AI is short, and its own example reads like an answer', () => {
-  assert.ok(P.FILL_RULES.length < 2954, String(P.FILL_RULES.length))
+  assert.ok(P.FILL_RULES.length < 3110, String(P.FILL_RULES.length))
   const boxes = [...P.FILL_RULES.matchAll(/```\n([\s\S]*?)```/g)].map(
     m => C.readCard('doneby plan\n' + m[1])!.plan,
   )

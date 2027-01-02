@@ -31,6 +31,7 @@ import { kindOf } from './filter'
 import { atDate, pad, resolveClockForDay, today, timeOn, hm } from './time'
 import { dayKey, readJSON, storedKeys } from './backend'
 import { shiftDate } from './history'
+import { newGap } from './rests'
 import { restRemaining } from './play'
 import { DAY_CHOICE, dayNow, nightEnds, type DayChoice, type RollDay, type RollInfo } from './dayroll'
 import { goesOn } from './logged'
@@ -38,7 +39,7 @@ import { isRarityId } from './themes'
 import { uid } from './util'
 import { migrate } from './migrate'
 import { isRepCard, minutesLeft, repsDoneOf, restOf } from './reps'
-import { isLaid } from './honest'
+import { isLaid, knownBy } from './honest'
 import { isFreeTime, orderFree, placeFree, type PlanEntry } from './freetime'
 import {
   chronoOrder,
@@ -257,7 +258,14 @@ export const isLeisure = (it: Item, blocks = D().blocks) =>
   (!it.prio || isOptional(it)) &&
   (freeByNature(it) || roleOf(blocks, it.block) === 'free')
 
-const emptyDay = (date: string): Day => ({ date, items: [], coffee: [], brief: {} })
+/** A day nobody has touched. Breaks are off by themselves (core/rests.ts); a day from before keeps what it had. */
+const emptyDay = (date: string): Day => ({
+  date,
+  items: [],
+  coffee: [],
+  brief: {},
+  ...(date >= LIVE_DATE ? { gap: newGap(S.set.gap) } : {}),
+})
 
 /** What was made ready in the drawing that is going on: the day, its list of tasks and how long that was. */
 let drawn: Map<Day, [Item[], number]> | null = null
@@ -511,12 +519,12 @@ export const cur = () => (isViewingToday() && D().startedAt ? todo()[0] : null)
 export const tid = (c: Item | null | undefined) => (c ? c.id + '#' + (isRep(c) ? c.repsDone || 0 : 0) : '')
 export const tOf = (it: Item) => isViewingToday() && !!S.timer && S.timer.id.split('#')[0] === it.id
 /** The fixed time of a task that isn't begun and is more than 5 minutes off: until then there is nothing to do, so it isn't "now". */
-export const freeUntil = (it: Item | null | undefined, now = Date.now()) => {
+export const freeUntil = (it: Item | null | undefined, now = Date.now(), least = 5 * 60_000) => {
   // dinner that waits for the evening is not "now" either
   const at = it && (it.at ?? (isLaid(it) ? it.around : undefined))
   return it?.status === 'todo' &&
     typeof at === 'number' &&
-    at - now > 5 * 60_000 &&
+    at - now > least &&
     !it.startAt &&
     !it.repsDone &&
     !tOf(it)
@@ -666,6 +674,26 @@ export const decidingNow = (open: Item[], d = D()): ReturnType<typeof deciding> 
   open.length && !open.some(i => i.prio)
     ? { open: mustOf(open, d.blocks), over: false }
     : deciding(d.items, open, d)
+/** What the day was done with, once it is: the big one, or where the mark was put. */
+export const finishedWith = (d = D()): string | undefined =>
+  d.items.find(i => i.id === d.doneAfter && i.status === 'done')?.id ??
+  d.items.filter(i => i.prio === 'anchor' && i.status === 'done' && !i.logged).at(-1)?.id
+/** What comes after done by: it is no part of the progress, and not doing it is never a miss. */
+export function afterDone(p = project()): Set<string> {
+  const d = D(),
+    open = onPlan(p),
+    { open: counts, over } = decidingNow(open, d),
+    out = new Set<string>()
+  if (!over && !counts.length) return out
+  for (const i of open) if (!counts.includes(i)) out.add(i.id)
+  for (const i of d.items) if (i.status === 'done' && i.aft) out.add(i.id)
+  for (const i of d.items) if (i.parent && out.has(i.parent)) out.add(i.id)
+  return out
+}
+/** Before it is ticked: finished tasks stand on top, so it keeps that it came after done by. */
+export const keepAfter = (it: Item) => {
+  if (afterDone().has(it.id)) it.aft = 1
+}
 /** The tasks that are still to do and have a place on the plan. */
 const onPlan = (p: ReturnType<typeof project>) =>
   D().items.filter(i => isOpenTask(i) && p.map[i.id] !== undefined)
@@ -864,7 +892,8 @@ export function fuzz(p = project()): number {
   for (const i of list) {
     if (typeof i.at === 'number' && before)
       sum = Math.max(0, Math.sqrt(sum) - Math.max(0, (p.map[i.id] - before) / 60000)) ** 2
-    if (i.kind === 'open') {
+    // a length somebody said is no guess
+    if (i.kind === 'open' && knownBy(i, 'm') !== 'told') {
       const u = usualOf(moduleIdOf(i)),
         off = u && u.times.length > 2 ? Math.max(1, u.spread) : (u?.usual ?? i.m) * 0.4
       sum += off * off
@@ -875,10 +904,15 @@ export function fuzz(p = project()): number {
 }
 
 /** How unsure the done-by time still is, minutes either way. 0: certain, or the day is over. */
-export const unsureBy = (p = project()) => (isViewingPast() || finish(p).over ? 0 : fuzz(p))
+/** Once the day has begun Play says plain times. What was only a guess is still kept with the day. */
+const plainTimes = () => S.screen === 'play' && isPlay() && !!D().startedAt
+/** The "~" in front of a guess, where there is one. */
+export const rough = () => (plainTimes() ? '' : '~')
+export const unsureBy = (p = project()) => (plainTimes() || isViewingPast() || finish(p).over ? 0 : fuzz(p))
 
 /** The done-by time in words: "~16:02" while a length is uncertain, "16:02" once it isn't. The same sign everywhere. */
 export const doneByAt = (p = project()) => (unsureBy(p) ? '~' : '') + hm(finish(p).tasks)
 
 /** The tasks that make it uncertain: open ones still to come, whose length nobody can say. */
-export const unsure = (p = project()): Item[] => decidingNow(onPlan(p)).open.filter(i => i.kind === 'open')
+export const unsure = (p = project()): Item[] =>
+  decidingNow(onPlan(p)).open.filter(i => i.kind === 'open' && knownBy(i, 'm') !== 'told')

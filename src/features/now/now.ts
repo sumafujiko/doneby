@@ -32,6 +32,7 @@ import {
   onEditToday,
   hasPlan,
   dayGoesOn,
+  rough,
 } from '../../core/plan'
 import { isRestOver, restRemaining, spontaneousAfterId, type RestState } from '../../core/play'
 import { countsUp, isOptional } from '../../core/kind'
@@ -77,7 +78,9 @@ import {
   runAdjust,
   skipWord,
 } from './adjust'
+import { freeTill } from '../../core/early'
 import { deepOn } from './deepFocus'
+import { freeKey, renderFree } from './freeCard'
 import { notifyOn, toggleNotify } from './notify'
 import { planMyself } from './beginDay'
 import { renderMyDay } from '../myday/myDay'
@@ -360,6 +363,9 @@ const playStateOf = (d: Day, resting = false) =>
     goesOn: dayGoesOn(d),
   })
 
+/** Nothing to do before the first fixed time. A break that runs is shown as a break. */
+const freeNow = () => isPlay() && !!freeTill() && (!S.rest || !!S.rest.waiting)
+
 function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
   const vd = viewDate()
   if (!isViewingToday()) return 'other-day'
@@ -431,7 +437,7 @@ function nowRenderKey(d: Day, c: Item | null, resting: boolean) {
     '|' +
     (resting ? 'rest:' + S.rest!.kind + ':' + S.rest!.minutes + ':' : 'act:') +
     momentNow() +
-    (play ? '|play|' + adjustKey() : '|edit') +
+    (play ? '|play|' + adjustKey() + (freeNow() ? freeKey() : '') : '|edit') +
     '|' +
     curLang() +
     '|' +
@@ -1095,7 +1101,7 @@ function renderFullNow(
     '</div><div class="adj"><button id="minus" aria-label="' +
     tx('5 minutes less') +
     '">−5</button>' +
-    (countsUp(c) ? '~' : '') +
+    (countsUp(c) ? rough() : '') +
     tx('{n} min', { n: c.m }) +
     '<button id="plus" aria-label="' +
     tx('5 minutes more') +
@@ -1204,6 +1210,7 @@ export function renderNow() {
         : '<div class="card end"><h2>' + esc(t('doneForToday')) + '</h2></div>'
     return
   }
+  if (freeNow()) return renderFree(el, c, companionSlotHTML('rest'), renderNow)
   if (resting && S.rest) {
     renderRestCard(el, c, S.rest)
     return addAdjust(el)

@@ -74,7 +74,7 @@ import { watchMarks } from './fx/marks'
 import { watchTaps } from './fx/move'
 import { openMonth } from './features/times/monthPick'
 import { bindDeep, tickDeep } from './features/now/deepFocus'
-import { initColours, paintBackdrop } from './features/themes/backdrop'
+import { initColours } from './features/themes/backdrop'
 import { openCollection } from './features/themes/themes'
 import { initImportDrop, openExportDay } from './features/io/io'
 import { openApply, openNewPlan } from './features/spine/draft'
@@ -171,7 +171,6 @@ function everySecond() {
   renderPlist()
   renderTimeline()
   asLive(paintNext)
-  paintBackdrop()
 }
 // changed in another tab
 window.addEventListener('storage', e => {

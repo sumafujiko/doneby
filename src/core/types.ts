@@ -55,6 +55,10 @@ export interface Item {
   held?: { ms: number; set: number; rounds?: number }
   gb?: number // break before this card, overrides the day's gap
   gbt?: BreakKind // optional recovery/break type before this card (Phase 8)
+  /** the break the app itself put before it (core/rests.ts) */
+  /** 1: it came after done by when it was ticked, so it is no part of the progress */
+  aft?: number
+  gbl?: number
   rest?: number // minutes of rest between this card's reps, overrides Settings.rest
   shrunk?: boolean
   orig?: Partial<Item>
@@ -295,7 +299,7 @@ export interface Settings {
   cafesV?: number
   lastCafe: string
   theme: string
-  /** the background of Play (features/themes/backdrop.ts); 'black' makes the whole app true black */
+  /** the background of Play until 0.9: kept where it was saved, and not read any more */
   playBg?: string
   /** the theme: background, header and profile icon in one (core/looks.ts) */
   look?: string
@@ -346,6 +350,8 @@ export interface Settings {
   leafPlus?: 'menu' | 'minutes' | 'rep' | 'after' // no longer used (the leaf + menu was removed); kept for old data
   /** default minutes of rest between a card's reps (a card's own `rest` overrides it); 5 if unset */
   rest?: number
+  /** minutes between tasks on a new day, when somebody chose a length; without it there are none (core/rests.ts) */
+  gap?: number
   /** the NOW card is shown full size (it starts as one compact line while planning) */
   nowOpen?: boolean
   /** developer ticks: tick cards and reps straight from the plan and the list, for testing */

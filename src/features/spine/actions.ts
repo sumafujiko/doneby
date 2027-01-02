@@ -9,6 +9,7 @@ import {
   D,
   DATE,
   cur,
+  keepAfter,
   decidingNow,
   editing,
   finish,
@@ -54,6 +55,7 @@ export function resetToTodo(it: Item) {
   it.status = 'todo'
   delete it.doneAt
   delete it.early
+  delete it.aft
   delete it.reported
   delete it.held
   delete it.logged
@@ -188,6 +190,7 @@ export function noTick(): boolean {
 export function markDone(it: Item) {
   if (noTick()) return
   const before = xpBeforeComplete(it)
+  keepAfter(it)
   S.justDone.add(it.id)
   const wasCur = cur()?.id === it.id
   it.status = 'done'
@@ -236,6 +239,7 @@ export function finishRead(it: Item) {
     return
   }
   const before = xpBeforeComplete(it)
+  keepAfter(it)
   S.justDone.add(it.id)
   const wasCur = cur()?.id === it.id
   it.repsDone = it.reps

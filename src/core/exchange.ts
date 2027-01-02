@@ -53,6 +53,7 @@ import { eventsNow, mergeEvents, type DayEvent } from './events'
 import { pickPart, type Part } from './pick'
 import { withSource } from './record'
 import { S } from './state'
+import { newGap, setRests } from './rests'
 import {
   listDays,
   loadDay,
@@ -93,7 +94,7 @@ export function targetDay(t: Target): Day {
           ? editCopy()
           : liveDay()
         : S.days.get(t) || loadDay(t)
-  return { ...(d ? copy(d) : { items: [], coffee: [], brief: {} }), date } as Day
+  return { ...(d ? copy(d) : { items: [], coffee: [], brief: {}, gap: newGap(S.set.gap) }), date } as Day
 }
 
 /** The day an import most likely is for: the one the file names, else the one being planned, else today. */
@@ -272,6 +273,7 @@ export function previewImport(f: DonebyFile, o: PreviewOpts, now = Date.now()): 
     running,
     startNow: o.startNow,
   })
+  setRests(day, S.set.gap)
   // where done by stands was said by hand in a day that is filled in
   if (!plan.app && o.mode !== 'fill') guessFree(day, plan.items, changes)
   const joined = joins.flatMap((j): JoinedTask[] => {

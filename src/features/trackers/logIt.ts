@@ -11,7 +11,9 @@ import {
   switchTracker,
   takeBack,
   tidyNumber,
+  trackers,
 } from '../../core/trackers'
+import type { Logged } from '../../core/card'
 import type { Tracker } from '../../core/types'
 import { esc, q } from '../../core/util'
 import { openCafePick } from '../coffee/coffee'
@@ -55,6 +57,36 @@ export function putValue(t: Tracker, v: number | boolean, after?: () => void) {
     () => void takeBack(t, e),
     after,
   )
+}
+
+/**
+ * Values an AI's answer had for trackers. One that is off is switched on by it. The same card pasted again changes
+ * nothing. Returns what takes it back.
+ */
+export function writeValues(list: Logged[]): () => void {
+  const back: (() => void)[] = [],
+    names: string[] = []
+  for (const { id, value } of list) {
+    const t = trackers().find(x => x.id === id),
+      had = t ? entriesOf(t).filter(e => e.date === LIVE_DATE) : []
+    if (!t || (t.per === 'many' ? had : had.slice(-1)).some(e => e.value === value)) continue
+    const e = log(t, value, LIVE_DATE, { from: 'card' })
+    if (!e) continue
+    if (!t.on) turn(t, true)
+    names.push(tx(t.name) + ' ' + valueWords(t, Number(value)))
+    back.push(() => {
+      takeBack(t, e)
+      if (!t.on) turn(t, false)
+    })
+  }
+  let over = false
+  const undo = () => {
+    if (over) return
+    over = true
+    for (const b of back) b()
+  }
+  if (names.length) showUndoToast(tx('Logged: {what}', { what: names.join(', ') }), undo)
+  return undo
 }
 
 /** What needs no question is written down at once: true. A number or a yes/no needs its little form: false. */

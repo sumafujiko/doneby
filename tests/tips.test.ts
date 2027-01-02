@@ -30,7 +30,10 @@ test('every tip is one short line', () => {
 })
 
 test('what somebody thinks is asked once, after three days of use, between tasks', () => {
-  const at = (now: object, asked?: Record<string, number>) => askFor({ ...calm, ...now }, asked)
+  // in Stats: in Play it would lie over the plan
+  const at = (now: object, asked?: Record<string, number>) =>
+    askFor({ ...calm, screen: 'stats', ...now }, asked)
+  assert.equal(at({ daysBefore: 3, screen: 'play' }), null)
   assert.equal(at({ daysBefore: 2 }), null)
   assert.equal(at({ daysBefore: 3 }), 'think')
   assert.equal(at({ daysBefore: 9 }, { think: 1 }), null)

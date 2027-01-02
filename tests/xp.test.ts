@@ -1,14 +1,12 @@
 // Unit tests for Weighted XP Economy, Streaks, Levels 1-50, 20 Avatars & Progression Unlock rules.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { LOOKS } from '../src/core/looks.ts'
 import { COMPANIONS } from '../src/core/companions.ts'
 import { AVATARS, avatarSVG, effectiveAvatarId, isAvatarUnlocked } from '../src/core/avatars.ts'
 import { THEMES } from '../src/core/content.ts'
 import {
   ACCENT_UNLOCK_LEVEL,
-  BACK_UNLOCK_LEVEL,
   BASE_XP,
   CHECK_XP,
   CHECK_XP_CAP,
@@ -22,7 +20,6 @@ import {
   STREAK_DAY_XP,
   effectiveRankTitle,
   isAccentUnlocked,
-  isBackUnlocked,
   isFullDayComplete,
   isRankTitleUnlocked,
   levelFromXP,
@@ -258,10 +255,15 @@ test('50-level XP curve gives a few levels on day 1 and reaches Level 50 in abou
   assert.equal(levelFromXP(Number.NaN).level, 1)
 })
 
-test('every level 1..50 has an unlock, milestones occur every 5 levels, and starter items are never locked', () => {
-  assert.equal(LEVEL_UNLOCKS.length, 50)
+test('every level 1..50 but five has an unlock, milestones occur every 5 levels, and starter items are never locked', () => {
+  assert.equal(LEVEL_UNLOCKS.length, 45)
   for (let lv = 1; lv <= 50; lv++) {
     const u = unlockForLevel(lv)
+    // these had only a background of Play, and there is none any more
+    if ([13, 19, 29, 41, 49].includes(lv)) {
+      assert.equal(u, undefined)
+      continue
+    }
     assert.ok(u, `Missing unlock for Lv ${lv}`)
     if (!u) continue
     assert.ok(u.items.length > 0, `Empty items at Lv ${lv}`)
@@ -271,7 +273,7 @@ test('every level 1..50 has an unlock, milestones occur every 5 levels, and star
   assert.equal(nextUnlockAfter(49)?.level, 50)
   assert.equal(nextUnlockAfter(50), undefined)
 
-  // All 8 original accents and 7 original Play backgrounds stay unlocked at Level 1
+  // All 8 original accents stay unlocked at Level 1
   for (const name of ['Red', 'Mono', 'Blue', 'Violet', 'Green', 'Amber', 'Pink', 'Cyan']) {
     assert.equal(ACCENT_UNLOCK_LEVEL[name], 1)
     assert.equal(isAccentUnlocked(name, 1, false), true)
@@ -279,14 +281,8 @@ test('every level 1..50 has an unlock, milestones occur every 5 levels, and star
   for (const t of THEMES) {
     assert.ok(ACCENT_UNLOCK_LEVEL[t[0]] >= 1, `Missing accent unlock for ${t[0]}`)
   }
-  for (const bg of ['plain', 'sky', 'aurora', 'ember', 'ocean', 'bloom', 'black']) {
-    assert.equal(BACK_UNLOCK_LEVEL[bg], 1)
-    assert.equal(isBackUnlocked(bg, 1, false), true)
-  }
   assert.equal(isAccentUnlocked('Coral', 10, false), false)
   assert.equal(isAccentUnlocked('Coral', 11, false), true)
-  assert.equal(isBackUnlocked('cyber', 24, false), false)
-  assert.equal(isBackUnlocked('cyber', 25, false), true)
 
   // Titles unlock cleanly
   assert.ok(RANK_TITLES.length >= 15)
@@ -309,11 +305,6 @@ test('every level 1..50 has an unlock, milestones occur every 5 levels, and star
   assert.ok(avatarSVG('fox').startsWith('<svg '))
 })
 
-// the backgrounds of Play that open by level (features/themes/backdrop.ts)
-const BACKS_NAMES = [
-  ...readFileSync('src/features/themes/backdrop.ts', 'utf8').matchAll(/\['(\w+)', '([^']+)', \[/g),
-].map(m => [m[1], m[2]])
-
 test('every level opens something that exists, and nothing opens twice', () => {
   const things = new Map<string, number>()
   const add = (name: string, level: number) => level > 1 && things.set(name, level)
@@ -322,7 +313,6 @@ test('every level opens something that exists, and nothing opens twice', () => {
   RANK_TITLES.forEach(t => add(t.name, t.unlockLevel))
   AVATARS.filter(a => !a.id.startsWith('lk-')).forEach(a => add(a.name, a.unlockLevel))
   Object.entries(ACCENT_UNLOCK_LEVEL).forEach(([n, lv]) => add(n, lv))
-  BACKS_NAMES.forEach(([id, name]) => add(name, BACK_UNLOCK_LEVEL[id]))
   const listed = LEVEL_UNLOCKS.slice(1).flatMap(u => u.items.map(n => [n, u.level] as const))
   assert.equal(new Set(listed.map(l => l[0])).size, listed.length, 'each once')
   for (const [name, level] of listed) assert.equal(things.get(name), level, name)

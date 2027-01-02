@@ -66,6 +66,9 @@
     font-size: clamp(23px, min(7.5vw, 3.6dvh), 40px);
   }
   /* a very long name never pushes the next task off the screen; a tap on it shows all of it */
+  body.focusFit .nowc.focusStage.freeCard > .mt {
+    font-size: clamp(17px, 5vw, 24px);
+  }
   body.focusFit .nowc.focusStage > .mt {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -247,6 +250,8 @@
     }
   }
   /* the same two at any height: what comes next would be cut in half */
+  /* the button stays in sight while trackers are chosen */
+  body.focusFit:is(.m-ql, #m) .freeNext,
   body.focusFit:is(.m-daybar, .m-ql, #m) .dirNext {
     display: none;
   }

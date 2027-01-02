@@ -77,6 +77,8 @@ const NUMBERS = [
   'repsDone',
   'doneAt',
   'gb',
+  'gbl',
+  'aft',
   'rest',
   'droppedAt',
   'goal',
@@ -1075,6 +1077,10 @@ export function applyPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
   if (plan.items.length) delete r.day.tapped
   // done by follows the big one it names
   if (plan.items.some(pi => !pi.app && pi.priority === 'anchor')) delete r.day.doneAfter
+  if (plan.gap != null && opts.mode === 'fill') r.day.gap = plan.gap
+  // "no breaks": not the short ones of the app either
+  if (plan.gap === 0 && !plan.items.some(pi => pi.app))
+    for (const it of r.day.items) if (it.status === 'todo') it.gb ??= 0
   // what a plan says was done and was never on the day is logged, not planned. An export of the app says it itself
   if (!plan.items.some(pi => pi.app)) markLogged(r.day.items, new Set(day.items.map(i => i.id)))
   return r

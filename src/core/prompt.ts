@@ -211,6 +211,8 @@ The card
 - "at 14:00" must start then, "around 19:00" is roughly. Without a time it comes right after the line before it. Done: "08:00-08:30". Length: "45 min".
 - "the big one" is the one thing I really want to get done today: I'm done after it, and after all that stands before it. "bigger" is work, sports, study. "everyday" is small stuff. "optional" is what I may leave out.
 - "with Sam, Kim", "place: Old Park", "coffee", "book: Example Book", "film: …", "dish: …", "project: …", "note: …". Keep the word before the colon in English.
+- Breaks only if I ask: a line "Breaks 10 min", "no breaks" or "10 min break after Anki".
+- Leave out what I didn't say. Never write "not specified" or "unknown".
 - "during Walk" goes on at the same time as Walk. What I forgot to tap is a new line, but only if nothing on the card is it: a film is TV.
 
 For example, at 09:05 my card says
@@ -363,10 +365,19 @@ export function changePrompt(p: PromptInfo & { plan: Plan; done?: string }) {
 
 /** The prompt for a day that was tapped together: its card, and the titles I had lately for what is on it. */
 export function fillPrompt(
-  p: PromptInfo & { plan: Plan; titles?: { name: string; field: string; titles: string[] }[] },
+  p: PromptInfo & {
+    plan: Plan
+    titles?: { name: string; field: string; titles: string[] }[]
+    /** what there is to log: names and units, never a value */
+    trackers?: { name: string; unit?: string }[]
+  },
 ) {
   return (
     FILL_RULES +
+    (p.trackers?.length
+      ? '\n\nMy trackers\nA value I tell you for one of these is a line of its own and no task, like "Weight · 70 kg".\n' +
+        p.trackers.map(t => '- ' + plain(t.name) + (t.unit ? ' · ' + plain(t.unit) : '')).join('\n')
+      : '') +
     (p.titles?.length
       ? '\n\nMy titles lately\n' +
         p.titles

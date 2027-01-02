@@ -9,6 +9,7 @@ import type { Block, Day } from '../../core/types'
 import {
   D,
   LIVE_DATE,
+  afterDone,
   bedOf,
   cur,
   dur,
@@ -29,6 +30,7 @@ import {
   doneByAt,
   dayGoesOn,
   waitsForStart,
+  rough,
 } from '../../core/plan'
 import { lastEnd, startGuess } from '../../core/honest'
 import { totalMinutes } from '../../core/reps'
@@ -55,6 +57,21 @@ let brandBound = false
 let lastXpKey = ''
 let lastXpTotal = -1
 
+/** In Play the big time is enough. How much is done and left is one tap on it away. */
+function bindTold() {
+  const f = $('fin'),
+    flip = () => {
+      if (!isPlay()) return false
+      const on = $('hero').classList.toggle('told')
+      f.setAttribute('aria-expanded', String(on))
+      return true
+    }
+  f.addEventListener('click', flip)
+  f.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && flip()) e.preventDefault()
+  })
+}
+
 /** Make the done/by logo clickable to open an anchored thinking-box menu. */
 export function bindBrandMenu() {
   if (brandBound) return
@@ -63,6 +80,7 @@ export function bindBrandMenu() {
   brandBound = true
   bindUnsure($('fin'))
   bindUnsure($('miniT'))
+  bindTold()
   el.setAttribute('aria-haspopup', 'dialog')
   el.setAttribute('aria-expanded', 'false')
   el.setAttribute('aria-label', tx('done/by menu'))
@@ -215,7 +233,7 @@ export const thenText = (later: Item[]) =>
   })
 
 /** When the day began; "~" when nobody said so. */
-const startText = (d: Day) => (startGuess(d) ? '~' : '') + hm(d.startedAt)
+const startText = (d: Day) => (startGuess(d) ? rough() : '') + hm(d.startedAt)
 
 export function renderHead() {
   bindBrandMenu()
@@ -241,13 +259,15 @@ export function renderHead() {
   const brief = d.brief && d.brief.note
   setHid($('brief'), !brief)
   setTxt($('brief'), brief || '')
-  const all = topLevel(d.items).filter(i => i.status !== 'dropped' && !i.draft)
+  // what comes after done by doesn't count
+  const aft = onToday && isPlay() ? afterDone(p) : new Set<string>(),
+    all = topLevel(d.items).filter(i => i.status !== 'dropped' && !i.draft && !aft.has(i.id))
   const doneM = all.reduce(
       (a, i) =>
         a + (i.status === 'done' ? totalMinutes(i, rest(i)) : Math.max(0, totalMinutes(i, rest(i)) - dur(i))),
       0,
     ),
-    leftM = td.reduce((a, i) => a + (i.kind === 'fill' ? 0 : dur(i)), 0)
+    leftM = td.reduce((a, i) => a + (i.kind === 'fill' || aft.has(i.id) ? 0 : dur(i)), 0)
   const itemPct = doneM + leftM ? (doneM / (doneM + leftM)) * 100 : 0
   const timePct =
     isPlay() && d.startedAt && c && !waitsForStart(d) && p.end > d.startedAt
@@ -256,8 +276,8 @@ export function renderHead() {
   const barW = Math.round(Math.max(itemPct, timePct)) + '%'
   if ($('barI').style.width !== barW) $('barI').style.width = barW
   // what is done during another task counts as one of its own
-  const nd = d.items.filter(i => i.status === 'done').length,
-    open = d.items.filter(i => i.status === 'todo' && !i.draft && !isFreeTime(i)).length
+  const nd = d.items.filter(i => i.status === 'done' && !aft.has(i.id)).length,
+    open = d.items.filter(i => i.status === 'todo' && !i.draft && !isFreeTime(i) && !aft.has(i.id)).length
   setTxt($('barA'), t('doneCount', { n: nd, m: nd + open }))
   setTxt($('barB'), td.length ? t('leftTime', { t: hmin(leftM) }) : '')
   setTxt(
@@ -523,6 +543,15 @@ function softTime(els: HTMLElement[], at: number, off: number) {
       : tx('about {t}', { t: hm(at) })
   for (const el of els) {
     el.classList.toggle('fuzzy', !!at)
+    // in Play a tap on it shows how much is done
+    if (!at && el.id === 'fin' && isPlay() && !S.myDay) {
+      setAttr(el, 'role', 'button')
+      setAttr(el, 'tabindex', '0')
+      setAttr(el, 'aria-label', tx('Done by {t}. Show how much is done', { t: lastFin }))
+      setAttr(el, 'aria-expanded', String($('hero').classList.contains('told')))
+      continue
+    }
+    el.removeAttribute('aria-expanded')
     setAttr(el, 'tabindex', at && off ? '0' : '-1')
     if (at) {
       setAttr(el, 'role', off ? 'button' : 'text')

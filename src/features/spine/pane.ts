@@ -1,12 +1,8 @@
-// Where the plan scrolls: with the page, or on a PC in Play in a column of its own beside Focus (now/todayTree.css), so
-// that the done-by time above it stays where it is.
+// Where the plan scrolls: with the page, or in My day in its own place between the question and the buttons.
 import { S } from '../../core/state'
 import { headH, jumpTo } from './wall'
 
-export const planPane = () =>
-  document.body.classList.contains('playDeskTree') || S.myDay
-    ? document.querySelector<HTMLElement>('.planSec')
-    : null
+export const planPane = () => (S.myDay ? document.querySelector<HTMLElement>('.planSec') : null)
 
 /** How far the plan is scrolled. */
 export const planY = () => planPane()?.scrollTop ?? scrollY

@@ -55,7 +55,6 @@ import { stopRest, stopTimer } from '../spine/actions'
 import { renderCaps, syncCapSprites } from '../spine/caps'
 import { openSignIn, openSignOut } from '../sync/signDialog'
 import { bindSyncSection, onSyncChange, syncInfo, syncSectionHTML, warmSignIn } from '../sync/sync'
-import { backRow, bindBackRow, isBlack } from '../themes/backdrop'
 import { rarityLegend } from '../themes/rarity'
 import { paintLooks, plateHTML } from '../themes/plate'
 import { openCollection } from '../themes/themes'
@@ -225,7 +224,6 @@ function lookHTML() {
             esc(tx('{theme} has its own colours. With done/by you choose one.', { theme: tx(look.name) })) +
             '</p>',
     ) +
-    grp(tx('background of Play'), tx('only while you play'), backRow('bk')) +
     grp(tx('What the colours mean'), '', rarityLegend()) +
     grp(
       t('appearanceLab'),
@@ -490,7 +488,6 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
       },
       root,
     )
-    bindBackRow('bk', root)
     bindPressGroup(
       '#mo button',
       b => {
@@ -525,7 +522,6 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
       '#sc button',
       b => {
         S.set.scheme = b.dataset.v as Settings['scheme']
-        if (isBlack() && S.set.scheme !== 'dark') delete S.set.playBg
         applyTheme()
         saveSet()
       },
@@ -545,9 +541,13 @@ function bindSectionContent(root: HTMLElement, sec: SetSection, d: Day) {
     bindPressGroup(
       '#gG button',
       b => {
-        d.gap = +b.dataset.v!
-        d.items.forEach(i => delete i.gb)
+        d.gap = S.set.gap = +b.dataset.v!
+        d.items.forEach(i => {
+          delete i.gb
+          delete i.gbl
+        })
         save()
+        saveSet()
         render()
       },
       root,

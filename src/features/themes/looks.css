@@ -242,7 +242,4 @@
   .top .more {
     background: var(--hd);
   }
-  html[data-back='black'] :is(#dots, #banner) {
-    opacity: 0.6;
-  }
 }

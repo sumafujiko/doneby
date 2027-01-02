@@ -14,6 +14,7 @@ import {
   todo,
   viewDate,
   doneByAt,
+  rough,
 } from '../../core/plan'
 import { S } from '../../core/state'
 import { hm } from '../../core/time'
@@ -118,16 +119,16 @@ export function renderCaps(p = project()) {
     $('capAvg'),
     onToday
       ? d.wokeAt
-        ? tx('woke {t}', { t: (wokeGuess(d) ? '~' : '') + hm(d.wokeAt) })
+        ? tx('woke {t}', { t: (wokeGuess(d) ? rough() : '') + hm(d.wokeAt) })
         : S.drafting
           ? ''
           : tx('tap to record the time')
       : isPast
         ? d.wokeAt && d.startedAt
-          ? tx('woke {t}', { t: (wokeGuess(d) ? '~' : '') + hm(d.wokeAt) })
+          ? tx('woke {t}', { t: (wokeGuess(d) ? rough() : '') + hm(d.wokeAt) })
           : ''
         : d.wokeAt && d.planStart
-          ? tx('wake up {t}', { t: (wokeGuess(d) ? '~' : '') + hm(d.wokeAt) })
+          ? tx('wake up {t}', { t: (wokeGuess(d) ? rough() : '') + hm(d.wokeAt) })
           : '',
   )
 
