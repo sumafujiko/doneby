@@ -1,5 +1,6 @@
 // The stats dashboard: inviting summary cards (one thing at a time — tap any card for its detail),
 // including a 0 to 24 hour activity heat map and small graphs per activity.
+import { restLater } from '../../fx/fill'
 import { show } from '../../fx/fold'
 import { coffeeCsv, historyCsv, trackersCsv } from '../../core/csv'
 import { type DayEvent, aboutTasks, eventsNow, eventsIn, eventsReady, listEvents } from '../../core/events'
@@ -137,6 +138,8 @@ export function showStats(frame = false) {
         '<div class="stw"><header class="sth"><h2><span class="acc">//</span> ' +
         esc(t('statsTitle')) +
         '</h2></header></div>'
+    // asked once the frame has been seen: then it costs nothing, and after the next change a whole layout
+    requestAnimationFrame(() => setTimeout(() => (wide = el?.clientWidth || 0)))
     return
   }
   draw()
@@ -247,7 +250,14 @@ function buildCtx(): StatsCtx {
   }
 }
 
+/** How wide the page is, for the charts that are drawn now. */
+let wide = 0
+const pageWidth = () => (wide ||= el?.clientWidth || innerWidth)
 function draw() {
+  drawNow()
+  wide = 0
+}
+function drawNow() {
   const ctx = buildCtx()
   if (activeDetail) {
     drawDetail(ctx, activeDetail)
@@ -365,8 +375,10 @@ function drawOverview(ctx: StatsCtx) {
 
   // opened again and nothing is different: what stands there stays, and only its buttons get the newest days
   if (built?.html !== html || built.page !== el!.firstElementChild) {
+    const first = !built && oneColumn()
     el!.innerHTML = html
     built = { html, page: el!.firstElementChild }
+    if (first) restLater(el!.querySelector<HTMLElement>('.cols')!)
   }
 
   bindRangeChips()
@@ -1359,14 +1371,16 @@ function bars(gs: Group[]) {
 }
 
 /** Chart width in CSS pixels, so text in the SVG stays at its real size. */
+const GAP = 16
+const columnsIn = (w: number) => Math.max(1, Math.min(3, Math.floor((w + GAP) / (380 + GAP))))
+const oneColumn = () => columnsIn(pageWidth()) === 1
 const cw = () => {
-  const w = el?.clientWidth || innerWidth,
+  const w = pageWidth(),
     EDGES = 42
   // one chart alone has the page, less the column beside it (stats.css); the others stand in the columns of .cols
   if (activeDetail) return Math.max(240, w - (matchMedia('(min-width: 900px)').matches ? 392 : 0) - EDGES)
-  const gap = 16,
-    cols = Math.max(1, Math.min(3, Math.floor((w + gap) / (380 + gap))))
-  return Math.max(240, Math.floor((w - gap * (cols - 1)) / cols) - EDGES)
+  const cols = columnsIn(w)
+  return Math.max(240, Math.floor((w - GAP * (cols - 1)) / cols) - EDGES)
 }
 
 const svg = (w: number, h: number, body: string, label: string) =>

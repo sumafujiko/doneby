@@ -34,6 +34,7 @@ import { hideSettings, showSettings } from '../settings/settings'
 import { isOverlayOpen, wheelPush } from '../spine/dayNav'
 import { asElement } from '../spine/dom'
 import { exitDraft, openPlayPick, todayHasPlan } from '../spine/draft'
+import { draws, isKept } from '../timeline/live'
 import { morph } from '../timeline/morph'
 import { hasPastHistory } from '../now/beginDay'
 import { isMyDay } from '../myday/state'
@@ -198,18 +199,33 @@ export function paintScreen() {
 }
 const ink = (n: number) => $('scrTabs').style.setProperty('--tab', String(n))
 
+/** A page of its own that was never left further down, opened from the top of another one: it stands right already. */
+const standsRight = () => !fromDown && !places.get(page()) && S.screen !== 'edit' && S.screen !== 'play'
+let editSeen = false
+/** The screen before this one was scrolled down. */
+let fromDown = false
+
 /** What is in the screen, once its frame has been seen. */
-function fill() {
+function fill(whole: boolean) {
+  // asking where it stands makes the browser lay out the whole page one more time
+  if (standsRight()) return render()
+  if (whole) {
+    const before = draws
+    render()
+    // something was done meanwhile, so now is at another place
+    if (draws !== before) comeBack()
+    return
+  }
   const y = scrollY
   render()
   if (Math.abs(scrollY - y) < 2) comeBack()
 }
 const afterPaint = (fn: () => void) => requestAnimationFrame(() => setTimeout(fn))
 
-let editSeen = false
 function swap(to: Screen) {
   calmDots(500)
   leave()
+  fromDown = scrollY > 0
   closePopover(false)
   dismissSheet()
   S.screen = to
@@ -217,14 +233,17 @@ function swap(to: Screen) {
     if (S.drafting) exitDraft()
     if (!isViewingToday()) goToToday()
   }
-  // rows are quick, but not the very first time
-  const soon = to === 'inventory' || to === 'stats' || (to === 'edit' && (planView() === 'tree' || !editSeen))
+  // rows are quick, but not the very first time; those that were kept are in the first picture already
+  const soon =
+      to === 'inventory' ||
+      to === 'stats' ||
+      (to === 'edit' && (planView() === 'tree' || !editSeen || isKept())),
+    whole = soon && drawFrame()
   if (to === 'edit') editSeen = true
-  if (soon) drawFrame()
-  else render()
+  if (!soon) render()
   // without its rows there is nothing to come back to yet (fill)
-  if (!soon || to !== 'edit') comeBack()
-  if (soon) afterPaint(() => S.screen === to && fill())
+  if ((whole || to !== 'edit') && !standsRight()) comeBack()
+  if (soon) afterPaint(() => S.screen === to && fill(whole))
   syncBack()
 }
 

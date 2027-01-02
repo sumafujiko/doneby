@@ -75,7 +75,10 @@ async function tap(p, sel) {
     const was=document.body.dataset.scr;window.__t={t0:0,frame:0,last:0}
     addEventListener('touchend',e=>{__t.t0=e.timeStamp;const see=()=>{if(document.body.dataset.scr!==was)return setTimeout(()=>{__t.frame=performance.now()-__t.t0});requestAnimationFrame(see)};requestAnimationFrame(see)},{once:true,capture:true})
     window.__mo?.disconnect();window.__mo=new MutationObserver(l=>{if(l.some(m=>[...m.addedNodes].some(n=>n.nodeType===1)&&!m.target.closest?.('.top,#snipToast')&&!m.target.closest?.('button')))requestAnimationFrame(()=>setTimeout(()=>{__t.last=performance.now()-__t.t0}))})
-    __mo.observe(document.body,{childList:true,subtree:true});return [r.x+r.width/2,r.y+r.height/2]})()`)
+    __mo.observe(document.body,{childList:true,subtree:true})
+    // Edit shows its frame first and hides its rows until they are right (body.coming): that is the last piece too
+    window.__mc?.disconnect();let hid=false;window.__mc=new MutationObserver(()=>{const c=document.body.classList.contains('coming');if(hid&&!c)requestAnimationFrame(()=>setTimeout(()=>{__t.last=performance.now()-__t.t0}));hid=c})
+    __mc.observe(document.body,{attributes:true,attributeFilter:['class']});return [r.x+r.width/2,r.y+r.height/2]})()`)
   await p.c('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at[0], y: at[1] }] })
   await sleep(30)
   await p.c('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })

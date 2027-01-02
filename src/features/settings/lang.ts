@@ -25,11 +25,24 @@ export async function needTexts(lang: Lang): Promise<boolean> {
 await needTexts(savedLang())
 
 /** A date as "Tue, 15 Dec", in the app's language. */
+/** Making one of these takes far longer than using it, and a page of charts writes hundreds of dates. */
+const formats = new Map<string, Intl.DateTimeFormat>()
+const dayIn = (d: Date, tag: string, o: Intl.DateTimeFormatOptions) => {
+  // what isn't a day says so, and doesn't stop the page
+  if (isNaN(+d)) return String(d)
+  const k = tag + JSON.stringify(o)
+  let f = formats.get(k)
+  if (!f) formats.set(k, (f = new Intl.DateTimeFormat(tag, o)))
+  return f.format(d)
+}
 export const shortDay = (d: Date) =>
-  d.toLocaleDateString(localeTag(curLang()), { weekday: 'short', day: 'numeric', month: 'short' })
+  dayIn(d, localeTag(curLang()), { weekday: 'short', day: 'numeric', month: 'short' })
 
 export const longDay = (d: Date) =>
-  d.toLocaleDateString(localeTag(curLang()), { weekday: 'long', day: 'numeric', month: 'long' })
+  dayIn(d, localeTag(curLang()), { weekday: 'long', day: 'numeric', month: 'long' })
+
+/** Only the name of the day, short. */
+export const dayName = (d: Date, tag = localeTag(curLang())) => dayIn(d, tag, { weekday: 'short' })
 
 /** The page's own labels (index.html): each keeps its English, so it can change language and back. */
 let statics: { en: string; was: string; get: () => string; set: (s: string) => void }[] | null = null

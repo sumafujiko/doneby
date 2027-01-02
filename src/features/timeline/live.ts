@@ -1,6 +1,7 @@
 // The plan as a timeline, one of the three ways to see it in Play and Edit (planView in core/state.ts). The same rows as a day in
 // History, with the real times so far and the planned ones to come. Ticking and opening a task are those of the tree.
 import {
+  viewDate,
   D,
   bedOf,
   decides,
@@ -53,6 +54,12 @@ import { setDone } from '../../core/start'
 import { isGuess, knownBy, wokeGuess } from '../../core/honest'
 
 let drawn = '',
+  /** the tasks its rows were bound to */
+  of: Item[] = [],
+  /** another screen is on show: the rows are kept for coming back */
+  away = false,
+  /** what it was drawn for */
+  drawnFor = '',
   /** the scale it was drawn in */
   drawnAs: Level | '' = '',
   /** how high it is when it is to scale, else 0 */
@@ -227,10 +234,11 @@ function html(): string {
       // a gap of a plan being made is a place to put something
       ...(!isPlay() && !past
         ? {
+            // to the minute: with its seconds the whole timeline would be another one each time it is drawn
             gap: (e, h) =>
               e.soon || !today
                 ? '<button type="button" data-at="' +
-                  (e.t0 + 60_000) +
+                  (Math.floor(e.t0 / 60_000) + 1) * 60_000 +
                   '" aria-label="' +
                   esc(tx('Add a task at {t}', { t: hm(e.t0) })) +
                   '">' +
@@ -348,7 +356,9 @@ function drawRows(entries: Entry[], o: Parameters<typeof timelineHTML>[1]) {
     last = entries.reduce((n, e, i) => (before(e) ? i : n), -1),
     land =
       '<li class="tlLand"><b aria-hidden="true">+</b> ' +
-      esc(tx(entries.some(e => e.k === 'task') ? 'the next one goes here' : 'Tap an activity. It goes here.')) +
+      esc(
+        tx(entries.some(e => e.k === 'task') ? 'the next one goes here' : 'Tap an activity. It goes here.'),
+      ) +
       '</li>'
   return (
     (last < 0 ? land : '') +
@@ -371,19 +381,37 @@ const rowTops = (ol: HTMLElement) =>
     y: e.getBoundingClientRect().top,
   }))
 
+const place = () => [S.screen, viewDate(), !!S.drafting, level()].join()
+/** The rows of the screen that is opened are still there from before. */
+export const isKept = () => !!drawn && away && !S.myDay && isTimeline() && drawnFor === place()
+/** Shows them at once. render() checks them, and draws them again when something has changed. */
+export function keptTimeline(): boolean {
+  if (!isKept()) return false
+  $('tline').hidden = false
+  return true
+}
+/** How often the rows were drawn. */
+export let draws = 0
+const sameTasks = (a: Item[], b: Item[]) => a.length === b.length && a.every((it, i) => it === b[i])
 /** Draws the timeline if it is the one on show. Called on every render and as the minutes pass. */
 export function renderTimeline() {
   const ol = $('tline')
   ol.hidden = !isTimeline()
   if (ol.hidden) {
-    if (drawn) ol.innerHTML = drawn = ''
+    // My day draws its own
+    if (drawn && S.myDay) ol.innerHTML = drawn = ''
+    away = true
     closePick()
     return
   }
   if (S.dragging) return
-  const h = html()
-  if (h !== drawn) {
-    const first = !drawn,
+  const h = html(),
+    items = D().items,
+    cameBack = away
+  away = false
+  if (h !== drawn || !sameTasks(items, of)) {
+    if (cameBack) ol.innerHTML = ''
+    const first = !drawn || cameBack,
       // beside Focus the plan goes along as the day goes on, for as long as nobody has scrolled it away from now
       along = !!planPane() && !first && nowSeen()
     const on = document.activeElement as HTMLElement | null,
@@ -393,10 +421,13 @@ export function renderTimeline() {
           : undefined,
       id = back && on!.dataset[back],
       // another scale: every row goes to its new place, and what was looked at stays where it is
-      moved = !!drawn && drawnAs !== level(),
+      moved = !first && drawnAs !== level(),
       spot = moved && keepSpot(() => rowTops(ol)),
       settle = keepPlaces(ol, 'li[data-id], .tlLand, .tlNow')
     drawn = h
+    draws++
+    of = items.slice()
+    drawnFor = place()
     drawnAs = level()
     ol.classList.toggle('toScale', !!size)
     ol.style.height = size ? size + 'px' : ''
@@ -409,7 +440,7 @@ export function renderTimeline() {
       })
     bind(ol)
     if (planPane() && !S.myDay && (first || (along && !moved && !nowSeen()))) toTimelineNow()
-  }
+  } else if (cameBack && planPane() && !S.myDay) toTimelineNow()
   tickBreak()
 }
 

@@ -18,6 +18,9 @@ const px = (v: string) => parseFloat(v) || 0
 const inside = (el: Element, flat: string): HTMLElement[] =>
   [...el.children].flatMap(c => (c.matches(flat) ? inside(c, flat) : [c as HTMLElement]))
 const shown = (el: HTMLElement) => inside(el, '.fgIn').filter(c => c.offsetWidth > 0)
+/** In a part of the page that waits (restLater): it is asked once that is laid out. */
+const waits = (el: HTMLElement) =>
+  !!el.closest('.later') && el.checkVisibility?.({ contentVisibilityAuto: true } as never) === false
 const put = (el: HTMLElement, k: string, v: string) => {
   if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v)
 }
@@ -181,7 +184,14 @@ function layCols(el: HTMLElement) {
       all.push(shareOut(n))
       if (all.at(-1)!.apart < 8) break
     }
-    best = all.reduce((a, b) => (b.apart < a.apart ? b : a))
+    let least = all.reduce((a, b) => (b.apart < a.apart ? b : a))
+    // two that can't end together stand better under each other
+    if (least.apart > APART) {
+      for (const k of kids) k.style.gridArea = ''
+      columns(1)
+      return void was.set(el, { w, key: '' })
+    }
+    best = least
     columns(best.cols)
   }
   const { cols, h, at, grow } = best
@@ -206,6 +216,8 @@ function layCols(el: HTMLElement) {
 const opened = (el: HTMLElement) => !!el.querySelector('details[open]')
 
 const SEL = '.fg, .cols'
+/** Columns that end further apart than this (px) leave a hole. */
+const APART = 96
 let size: ResizeObserver | null = null
 const seen = new WeakSet<Element>()
 /** The sections of columns change their height by themselves (something in them opens). */
@@ -236,7 +248,7 @@ function layAll(list: Iterable<Element>) {
     all.add(el as HTMLElement)
     if (el.matches('.cols')) el.querySelectorAll<HTMLElement>(SEL).forEach(g => all.add(g))
   }
-  const order = [...all].sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1))
+  const order = [...all].filter(el => !waits(el)).sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1))
   const groups = order.filter(el => el.matches('.fg')),
     cols = order.filter(el => !el.matches('.fg'))
   cols.forEach(layCols)
@@ -245,6 +257,24 @@ function layAll(list: Iterable<Element>) {
   for (const write of groups.map(layGroup)) write?.()
   for (const el of cols.reverse()) if (el.querySelector(SEL)) layCols(el)
 }
+const LATER = 'later'
+const idle = (fn: () => void) =>
+  'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200)
+/**
+ * A long page that is opened for the first time, in one column: what is below the screen is laid out right after it has
+ * been seen, one section at a time, or at once when somebody scrolls there (styles/fill.css). In more columns all
+ * sections are needed to say where each of them stands. Nothing may be measured between drawing the page and this.
+ */
+export function restLater(el: HTMLElement) {
+  const all = sections(el)
+  for (const k of all) k.classList.add(LATER)
+  const next = () => {
+    all.shift()?.classList.remove(LATER)
+    if (all.length) idle(next)
+  }
+  requestAnimationFrame(() => setTimeout(() => idle(next)))
+}
+
 /** Right now, for who wants to measure what stands around it (a sheet that grows in). */
 export const fillNow = (root: ParentNode & Node) => layAll(groupsIn(root))
 

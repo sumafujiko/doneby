@@ -30,7 +30,7 @@ import { renderHead } from './head/head'
 import { listening } from './notes/notes'
 import { renderNow } from './now/now'
 import { renderPlist } from './list/list'
-import { renderTimeline } from './timeline/live'
+import { keptTimeline, renderTimeline } from './timeline/live'
 import { tickBreak } from './now/breakNow'
 import { syncListEditor } from './list/editor'
 import { syncTips } from './onboarding/tips'
@@ -76,18 +76,21 @@ function drawTreeNow() {
   syncPlayLine()
   syncDayBar()
 }
-/** The next screen at once, without what takes longer: its frame, and what was on it last time. render() fills it. */
-export function drawFrame() {
+/** The next screen at once, without what takes longer: its frame, and what was on it last time. render() fills it. True: nothing is missing. */
+export function drawFrame(): boolean {
   S.frame = true
-  document.body.classList.toggle('coming', S.screen === 'edit')
+  let whole = false
   inOneDrawing(() => {
     renderMode()
+    whole = S.screen === 'edit' && keptTimeline()
     syncMarks()
     if (S.screen === 'edit') renderHead()
   })
+  document.body.classList.toggle('coming', S.screen === 'edit' && !whole)
   S.frame = false
   frameOf = S.screen || ''
   isFramed()
+  return whole
 }
 /** The screen whose frame is up and waits for what is in it. */
 let frameOf = ''

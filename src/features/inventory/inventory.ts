@@ -38,7 +38,7 @@ import { slideIn } from '../../fx/slide'
 import { openData } from '../data/data'
 import { downloadText, exportAll } from '../io/io'
 import { addInside } from '../levels'
-import { curLang, shortDay, tx } from '../settings/lang'
+import { curLang, dayName, shortDay, tx } from '../settings/lang'
 import { md } from '../settings/settings'
 import { setScreen } from '../screens/screens'
 import { openChange, putChange } from '../edit/change'
@@ -800,8 +800,7 @@ const boxLabel = (b: DayBox) =>
       .filter(Boolean)
       .join(' · '),
   )
-const weekday = (date: string, locale: string) =>
-  parseLocalDate(date).toLocaleDateString(locale, { weekday: 'short' })
+const weekday = (date: string, locale: string) => dayName(parseLocalDate(date), locale)
 
 function weekHTML(dates: string[], box: Box, locale: string) {
   return (
