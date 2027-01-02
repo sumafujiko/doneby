@@ -36,8 +36,11 @@ export function paintZoomSw(): void {
   const blank = !hasPlan() && !(isViewingToday() && !!D().startedAt)
   const curLv = blank ? (S.set.zoom ?? 'fit') : level()
   const sw = document.getElementById('zoomSw')!
-  // only where it does something: never for the list, for the tree of Play, or for a timeline with nothing on it
-  sw.hidden = isListTab() || scaleState.viewOnly || (isTimeline() && !has)
+  // it always keeps its place beside the views; where it does nothing it is dimmed
+  const idle = isListTab() || scaleState.viewOnly || (isTimeline() && !has)
+  sw.hidden = false
+  sw.classList.toggle('idle', idle)
+  sw.inert = idle
   sw.style.setProperty('--sub', String(LEVELS.indexOf(curLv)))
   sw.querySelectorAll<HTMLButtonElement>('button').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.z === curLv))

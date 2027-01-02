@@ -9,7 +9,7 @@ import { fillDay } from './fillDay'
 import { markLogged } from './logged'
 import { setStart, tidyStart } from './start'
 import { UNREAD, activityFor, settleNew } from './card'
-import { DEF } from './content'
+import { DEF, ownNote } from './content'
 import { PLACE, WHO, cleanLinked, cleanRefs, setThing, splitName } from './details'
 import {
   cleanKnown,
@@ -616,7 +616,7 @@ export function itemToPlan(it: Item, date: string, full: boolean): PlanItem {
   p.size = sizeName(it.w)
   if (it.gb != null) p.breakBefore = it.gb
   if (it.gbt) p.breakKind = it.gbt
-  if ((it.d || '') !== (mod?.description || '')) p.description = it.d || null
+  if (ownNote(it.d) !== ownNote(mod?.description)) p.description = ownNote(it.d) || null
   if (it.values && Object.keys(it.values).length) p.values = copy(it.values)
   if (it.checks?.length) p.checks = it.checks.map(c => (c.ok ? { text: c.t, done: true } : { text: c.t }))
   if (it.tag) p.tag = it.tag

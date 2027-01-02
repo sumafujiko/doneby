@@ -53,6 +53,7 @@
     flex: 1 1 auto;
     min-width: 0;
     container-type: inline-size;
+    overflow-anchor: none;
   }
   .planSw > .viewSw {
     flex: 3 1 0;
@@ -60,8 +61,8 @@
   .planSw > .scaleSw {
     flex: 2 1 0;
   }
-  .scaleSw[hidden] {
-    display: none;
+  .scaleSw.idle {
+    opacity: 0.4;
   }
   .scaleSw button {
     color: var(--mut);

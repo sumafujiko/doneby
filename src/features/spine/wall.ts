@@ -42,6 +42,12 @@ export function resetWallForDayNav(): void {
   headCache = null
 }
 
+/** The view was changed where somebody is looking: the plan doesn't go to now by itself. */
+export function keepWall(): void {
+  placed = viewDate() + (isPlay() ? 'p' : 'e')
+  userScrolled = true
+}
+
 /** Mark today's earlier hours open when arriving at Today from below (scrolling up from tomorrow). */
 export function openPastOnArrival(): void {
   open = true

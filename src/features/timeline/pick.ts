@@ -5,6 +5,7 @@ import { onApple } from '../../core/home'
 import { hostOf, isInside, tickKid, topLevel } from '../../core/inside'
 import { fieldsFor } from '../../core/modules'
 import { D, decides, dur, isRep, project, title } from '../../core/plan'
+import { MAX_REPS, repsDoneOf, roundsShown, stepRounds } from '../../core/reps'
 import { setBegan, setDone, setLen, setStart } from '../../core/start'
 import { S } from '../../core/state'
 import { hm, hmin, parseClock, stepTime } from '../../core/time'
@@ -16,6 +17,9 @@ import { bindInside, insideHTML } from '../spine/insideRows'
 import { mountInside } from '../details/details'
 import { bindFields, fieldsHTML } from '../fields'
 import { change, momentOf, settle, wake, wakeMoment } from '../myday/state'
+import { feel } from '../../fx/feel'
+import { SETTLE, SPEED } from '../../fx/move'
+import { render } from '../render'
 import { tx } from '../settings/lang'
 import { canMove, doneAfter, edit, endAfter, goInside, toCome } from './drag'
 
@@ -29,6 +33,28 @@ export const pickOpen = () => open
 export const closePick = () => void (open = null)
 export const togglePick = (id: string, part: Part) =>
   void (open = open?.id === id && (open.part === part || part === 'all') ? null : { id, part })
+
+/** The time that is being changed closes by itself after a while. */
+let shut = 0
+/** One became three: the parts fly apart from where the whole one was. */
+function burst(root: HTMLElement, id: string, was: number) {
+  const box = root.querySelector<HTMLElement>('li[data-id="' + CSS.escape(id) + '"] .tlParts'),
+    parts = box ? [...box.children] : [],
+    w = box?.offsetWidth ?? 0
+  if (S.RM || !w || parts.length === was) return
+  parts.forEach((p, i) => {
+    const old = Math.min(i, was - 1),
+      from = (old * w) / was - (i * w) / parts.length
+    p.animate(
+      [
+        { transformOrigin: '0 50%', transform: `translateX(${from}px) scaleX(${parts.length / was})` },
+        { transformOrigin: '0 50%', transform: 'translateX(0) scale(0.94, 1.5)', offset: 0.55 },
+        { transformOrigin: '0 50%', transform: 'none' },
+      ],
+      { duration: SPEED.long, easing: SETTLE },
+    )
+  })
+}
 
 const find = (id: string) => D().items.find(i => i.id === id)
 const startOf = (id: string): number | undefined => {
@@ -46,56 +72,80 @@ const endOf = (it: Item) => {
   return !at ? '' : hm(it.status === 'done' ? it.doneAt! : at + dur(it) * MIN)
 }
 
-const say = (by: number) => (Math.abs(by) % 60 ? String(Math.abs(by)) : tx('{n} h', { n: Math.abs(by) / 60 }))
-const stepBtn = (attr: string, by: number, lab: string) =>
+const sgn = (attr: string, by: number, lab: string, off = false) =>
   '<button type="button" ' +
   attr +
   '="' +
   by +
   '" aria-label="' +
   esc(lab) +
-  '">' +
+  '"' +
+  (off ? ' disabled' : '') +
+  '>' +
   (by < 0 ? '−' : '+') +
-  esc(say(by)) +
   '</button>'
-const row = (lab: string, steps: number[], mid: string, btn: (by: number) => string) =>
-  '<div class="tlSteps" role="group" aria-label="' +
-  esc(lab) +
-  '">' +
-  steps.slice(0, 2).map(btn).join('') +
-  mid +
-  steps.slice(2).map(btn).join('') +
-  '</div>'
-const timeRow = (id: string) => {
+/** The time, small, where it stands: a quarter of an hour either way, or the clock itself. */
+const timeSet = (id: string) => {
   const t = startOf(id)
   if (!t) return ''
-  return row(
-    tx('When: {name}', { name: id === UP ? tx('Woke up') : title(find(id)!) }),
-    [-60, -15, 15, 60],
+  return (
+    '<span class="tlSet" data-pick="' +
+    esc(id) +
+    '" role="group" aria-label="' +
+    esc(tx('When: {name}', { name: id === UP ? tx('Woke up') : title(find(id)!) })) +
+    '">' +
+    sgn('data-step', -15, tx('{t} earlier', { t: hmin(15) })) +
     '<label class="tlClk"><input data-clk ' +
-      clockAttrs() +
-      ' value="' +
-      hm(t) +
-      '" aria-label="' +
-      esc(tx('Starts at')) +
-      '"><b aria-hidden="true">' +
-      hm(t) +
-      '</b></label>',
-    by => stepBtn('data-step', by, tx(by < 0 ? '{t} earlier' : '{t} later', { t: hmin(Math.abs(by)) })),
+    clockAttrs() +
+    ' value="' +
+    hm(t) +
+    '" aria-label="' +
+    esc(tx('Starts at')) +
+    '"><b aria-hidden="true">' +
+    hm(t) +
+    '</b></label>' +
+    sgn('data-step', 15, tx('{t} later', { t: hmin(15) })) +
+    '</span>'
   )
 }
-const lenRow = (it: Item) =>
-  row(
-    tx('How long: {name}', { name: title(it) }),
-    lenOf(it) > 90 ? [-60, -15, 15, 60] : [-15, -5, 5, 15],
-    '<output class="tlLen"><b>' +
-      (isRep(it) ? it.reps + ' × ' : '') +
-      esc(hmin(lenOf(it))) +
-      '</b><small>' +
-      esc(endOf(it) && tx('until {t}', { t: endOf(it) })) +
-      '</small></output>',
-    by => stepBtn('data-len', by, tx(by < 0 ? '{t} shorter' : '{t} longer', { t: hmin(Math.abs(by)) })),
+/** Stands in the place of the time while that is being changed. */
+export const timeHere = (id: string) => (open?.id === id && open.part === 'time' ? timeSet(id) : '')
+
+const lenStep = (it: Item) => (lenOf(it) > 60 ? 15 : 5)
+/** "3 × 25 min", with − and + for both. */
+const sizeRow = (it: Item) => {
+  const n = roundsShown(it),
+    by = lenStep(it),
+    done = it.status === 'done'
+  return (
+    '<div class="tlTimes">' +
+    (done
+      ? ''
+      : '<div class="tlNum" role="group" aria-label="' +
+        esc(tx('Rounds')) +
+        '">' +
+        sgn('data-rounds', -1, tx('One round fewer'), !canFewer(it)) +
+        '<output><b>' +
+        n +
+        '</b></output>' +
+        sgn('data-rounds', 1, tx('One round more'), n >= MAX_REPS) +
+        '</div><i aria-hidden="true">×</i>') +
+    '<div class="tlNum" role="group" aria-label="' +
+    esc(tx('How long: {name}', { name: title(it) })) +
+    '">' +
+    sgn('data-len', -by, tx('{t} shorter', { t: hmin(by) })) +
+    '<output><b>' +
+    lenOf(it) +
+    '</b> ' +
+    esc(tx('min')) +
+    '</output>' +
+    sgn('data-len', by, tx('{t} longer', { t: hmin(by) })) +
+    '</div></div>' +
+    (endOf(it) ? '<small class="tlTill">' + esc(tx('until {t}', { t: endOf(it) })) + '</small>' : '')
   )
+}
+/** A − that does nothing is not offered. */
+const canFewer = (it: Item) => roundsShown(it) > Math.max(1, repsDoneOf(it) + 1)
 const chip = (attr: string, id: string, it: Item, on = false) =>
   '<button type="button" ' +
   attr +
@@ -118,24 +168,23 @@ function allHTML(it: Item, more: boolean) {
     mates = topLevel(D().items).filter(i => i.status === it.status),
     at = mates.indexOf(it)
   return (
+    (kid ? btn('data-do="out"', esc(tx('Do it at its own time')), 'tlWide') : sizeRow(it)) +
     insideHTML(it) +
     wordsHTML(it) +
-    '<div class="fg tlDo">' +
+    '<div class="tlSmall">' +
     btn(
       'data-do="tick" aria-pressed="' + done + '"',
       esc(tx(done ? 'Done' : 'Mark done')),
       done ? 'on' : '',
     ) +
     btn('data-do="del"', esc(tx('Remove'))) +
+    btn('data-do="more" aria-expanded="' + more + '"', esc(tx('More details')) + (more ? ' ▴' : ' ▾')) +
     '</div>' +
-    (kid ? btn('data-do="out"', esc(tx('Do it at its own time')), 'tlWide') : timeRow(it.id) + lenRow(it)) +
-    btn(
-      'data-do="more" aria-expanded="' + more + '"',
-      esc(tx('More details')) + (more ? ' ▴' : ' ▾'),
-      'tlWide',
-    ) +
     (more
-      ? (kid || mates.length < 2
+      ? (kid
+          ? ''
+          : '<div class="tlWhen"><span>' + esc(tx('Starts at')) + '</span>' + timeSet(it.id) + '</div>') +
+        (kid || mates.length < 2
           ? ''
           : '<div class="fg tlDo">' +
             btn('data-do="-1"' + (at ? '' : ' disabled'), '↑ ' + esc(tx('Move earlier'))) +
@@ -175,9 +224,9 @@ export function pickHTML(id: string, style = ''): string {
       id === END
         ? endHTML()
         : open.part === 'time' || !it
-          ? timeRow(id)
+          ? ''
           : open.part === 'len'
-            ? lenRow(it)
+            ? sizeRow(it)
             : allHTML(it, open.part === 'more')
   return (
     h &&
@@ -207,7 +256,8 @@ function setTime(id: string, at: number, clock = false) {
   }, 'time' + id)
 }
 export function bindPick(root: HTMLElement) {
-  const li = root.querySelector<HTMLElement>('.tlPick')
+  clearTimeout(shut)
+  const li = root.querySelector<HTMLElement>('.tlPick, .tlSet')
   if (!li || !canMove()) return
   const id = li.dataset.pick!,
     it = find(id),
@@ -225,6 +275,16 @@ export function bindPick(root: HTMLElement) {
       was = lenOf(it),
       to = by > 0 ? (Math.floor(was / size) + 1) * size : (Math.ceil(was / size) - 1) * size
     edit(d => setLen(d, it, Math.max(to, Math.min(was, 5)), now), 'len' + id)
+  })
+  all('[data-rounds]', b => {
+    if (!it) return
+    const was = roundsShown(it)
+    feel('step')
+    edit(d => {
+      const x = d.items.find(i => i.id === id)
+      if (x) stepRounds(x, +b.dataset.rounds! as 1 | -1)
+    }, 'len' + id)
+    burst(root, id, was)
   })
   all('[data-end]', b => {
     closePick()
@@ -283,6 +343,27 @@ export function bindPick(root: HTMLElement) {
   if (it && inn) mountInside(inn, it)
   const inp = li.querySelector<HTMLInputElement>('[data-clk]')
   if (!inp) return
+  // the small one closes again by itself, and as soon as something else is tapped
+  if (li.matches('.tlSet')) {
+    const close = () => {
+      if (!li.isConnected) return
+      if (li.contains(document.activeElement) && document.activeElement === inp) return wait()
+      closePick()
+      render()
+    }
+    const wait = () => {
+      clearTimeout(shut)
+      shut = window.setTimeout(close, 4000)
+    }
+    wait()
+    inp.addEventListener('blur', wait)
+    li.onkeydown = e => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      closePick()
+      render()
+    }
+  }
   const take = () => {
     const v = parseClock(inp.value)
     if (v && v !== hm(startOf(id)!)) setTime(id, id === UP ? wakeMoment(v) : momentOf(v, id), true)

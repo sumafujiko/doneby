@@ -87,10 +87,14 @@
     gap: 8px 16px;
     margin: 0 0 12px;
   }
-  /* as wide as the rows under it */
-  body.noTree[data-scr='edit'] .planRow {
+  /* the same place and width in all three views */
+  body[data-scr='edit'] .planRow {
     max-width: 760px;
     margin-inline: auto;
+  }
+  body[data-scr] .planSw > .viewSw {
+    flex: 3 1 0;
+    min-width: 0;
   }
   .editBanner {
     flex: 1 1 auto;
@@ -158,6 +162,15 @@
     display: none;
   }
 
+  /* it stays in reach in Edit on a PC too, right under the head of the plan */
+  @media (min-width: 720px) {
+    body[data-scr='edit'] .planSec > .planRow {
+      position: sticky;
+      top: calc(var(--toph) + 58px);
+      z-index: 9;
+      background: var(--bg);
+    }
+  }
   @media (max-width: 719px) {
     .planSec > .sh h3,
     .planSec > .sh > small#planN {

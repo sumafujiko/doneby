@@ -10,6 +10,7 @@ import {
   plainThing,
   tilesFor,
 } from '../../core/myDay'
+import { putInto } from '../../core/bundle'
 import { kindOf } from '../../core/filter'
 import { plainTpl, type FirstThing } from '../../core/handover'
 import { filterActivities } from '../../core/library'
@@ -34,6 +35,7 @@ import { render } from '../render'
 import { curLang, tx } from '../settings/lang'
 import { addChoices, rememberRecentActivity, typedTask } from '../sheets/add'
 import { planPane } from '../spine/pane'
+import { closePick } from '../timeline/pick'
 import { begun, canUndo, change, layAgain, layDay, setStep, side, step, undo, wake, type Step } from './state'
 import { newsHTML } from './answer'
 import { bindRough, roughHTML, stopRough } from './rough'
@@ -279,18 +281,24 @@ function fly(ic: string, a: DOMRect | undefined, to: Element | null) {
     { duration: SPEED.move, easing: SETTLE },
   ).finished.finally(() => f.remove())
 }
+/** The last thing that was tapped together. */
+let lastPut = ''
 /** One tap: the tile leaves the grid and is a row of the list. */
 function put(tpl: CardTpl, from: HTMLElement, id?: string) {
   const there = id && alreadyThere(D(), id)
   feel('step')
   // breakfast is there once: on the other half of the day it changes sides
   if (there && rowsNow().includes(there)) return void showRow(there.id)
-  const a = iconBox(from)
+  const a = iconBox(from),
+    // a coffee right after the walk was had on the way
+    walk = id === 'coffee' && !there && D().items.find(i => i.id === lastPut && kindOf(i) === 'walk')
   let row = ''
   change(d => {
     if (there) d.items = d.items.filter(i => i !== there && (i.parent !== there.id || isPutIn(i)))
     row = addThing(d, tpl, side(), Date.now(), layDay(d)).id
+    if (walk && putInto(d, row, walk.id)) row = walk.id
   })
+  lastPut = row
   rememberRecentActivity(tpl)
   if (query) {
     query = ''
@@ -339,6 +347,8 @@ const around = (n: Step, by: 1 | -1): Step => {
 export function goStep(n: Step) {
   const was = step()
   if (n === was) return
+  closePick()
+  lastPut = ''
   setStep(n)
   all = false
   query = ''
@@ -360,6 +370,9 @@ export function goStep(n: Step) {
 
 const btn = (id: string, words: string, cls = '') =>
   '<button type="button" id="' + id + '"' + (cls && ' class="' + cls + '"') + '>' + esc(words) + '</button>'
+/** The sign of a game's start, in square dots. */
+const PLAY_SIGN =
+  '<svg viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h2v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1h-2z"/></svg>'
 /** The one that goes on is always in the same place. */
 function barHTML(n: Step) {
   if (waitsForPlan()) return waitHtml()
@@ -375,11 +388,14 @@ function barHTML(n: Step) {
     )
   return main === 'none'
     ? '<div class="myRow">' + back + '</div>' + btn('myAi', tx('Tell an AI about my day'), 'p myGo')
-    : '<div class="myRow">' +
+    : btn('myAi', tx('Tell an AI the rest'), 'myLink') +
+        '<div class="myStart">' +
         back +
-        btn('myAi', tx('Tell an AI the rest')) +
-        '</div>' +
-        btn('myGo', tx(main === 'start' ? 'Start my day' : 'Save my day'), 'p myGo')
+        '<button type="button" id="myGo" class="p myGo">' +
+        (main === 'start' ? PLAY_SIGN : '') +
+        '<span>' +
+        esc(tx(main === 'start' ? 'Start my day' : 'Save my day')) +
+        '</span></button></div>'
 }
 function paintFrame() {
   const head = $('myHead'),
@@ -448,6 +464,7 @@ function keepWake() {
 /** Play opens with the first task ready. Its clock waits for Start. */
 export function startDay() {
   unlockAudio()
+  closePick()
   keepWake()
   begun()
   const d = D()
@@ -460,6 +477,7 @@ export function startDay() {
 }
 /** Everything is done already: the day began with the first of it. */
 function saveDay() {
+  closePick()
   keepWake()
   begun()
   const d = D(),

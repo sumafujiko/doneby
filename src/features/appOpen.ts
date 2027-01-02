@@ -26,7 +26,7 @@ export function targetOf(it: Item) {
       .toLowerCase()
   return openFor({
     title: title(it),
-    note: it.d || info(it).d,
+    note: info(it).d,
     activity: id,
     link: ownLink(it),
     linkName: tagOf(S.set.tags, it)?.t,

@@ -1,5 +1,6 @@
 // What an AI's answer did to a day: which tasks changed places, which are new, and how many details came. For the one line
 // over the calm list of My day, and the marks in its rows. Pure.
+import { ownNote } from './content'
 import { isLaid, knownBy } from './honest'
 import { topLevel } from './inside'
 import type { Day, Item } from './types'
@@ -51,7 +52,7 @@ const details = (it: Item) =>
       .map(([k, v]) => k + ':' + v),
     ...(it.checks || []).map(c => '- ' + c.t),
     it.tag && '#' + it.tag,
-    it.d && it.d,
+    ownNote(it.d),
   ].filter((x): x is string => !!x)
 const clock = (it: Item) =>
   it.status === 'done'

@@ -10,7 +10,7 @@ export const DEF: Record<string, CardDef> = {
     kind: 'open',
     rar: 'steady',
     ic: '🚶',
-    d: 'Straight out the door.',
+    d: '',
     s: ['10-minute walk round the block', 10],
   },
   brk: {
@@ -20,7 +20,7 @@ export const DEF: Record<string, CardDef> = {
     kind: 'open',
     rar: 'steady',
     ic: '🍳',
-    d: 'With a full glass of water.',
+    d: '',
     s: ['Just a glass of water and something quick', 5],
   },
   shower: {
@@ -41,7 +41,7 @@ export const DEF: Record<string, CardDef> = {
     kind: 'clock',
     rar: 'steady',
     ic: '🧘',
-    d: 'Focus on your breathing.',
+    d: '',
     s: ['5 minutes of breathing', 5],
   },
   read: {
@@ -51,7 +51,7 @@ export const DEF: Record<string, CardDef> = {
     kind: 'clock',
     rar: 'steady',
     ic: '📖',
-    d: 'Phone away.',
+    d: '',
     s: ['One 10-minute round', 10],
   },
 }
@@ -196,7 +196,7 @@ export const EXTRAS: CardTpl[] = [
     m: 45,
     w: 'minor',
     ic: '🍳',
-    d: 'Check the fridge first.',
+    d: '',
   },
   { id: 'dinner', t: 'Dinner', kind: 'open', rar: 'steady', m: 30, w: 'minor', ic: '🍝', d: '' },
   {
@@ -649,7 +649,7 @@ export const EXTRAS: CardTpl[] = [
     m: 30,
     w: 'major',
     ic: '📚',
-    d: 'Whatever you feel like reading.',
+    d: '',
   },
   {
     id: 'music',
@@ -923,3 +923,19 @@ export function ensureGoodreadsLink(
   }
   return changed
 }
+
+/** What the app itself once wrote on tasks. Saved days still have it; it is shown nowhere, and only the person's own words are. */
+const OWN_LINES = new Set([
+  'Straight out the door.',
+  'With a full glass of water.',
+  'Focus on your breathing.',
+  'Phone away.',
+  'Phone away. One round at a time.',
+  'Check the fridge first.',
+  'Whatever you feel like reading.',
+])
+export const ownNote = (d?: string): string =>
+  (d || '')
+    .split(' · ')
+    .filter(x => !OWN_LINES.has(x))
+    .join(' · ')

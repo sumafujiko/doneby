@@ -4,7 +4,7 @@
 import type { Field, Module, RarityName, SizeName, Value } from './format'
 import type { CardTpl, Day, Item, Size } from './types'
 import { COFFEE_FIELDS, COFFEE_WORDS } from './coffee'
-import { CATS, DEF, EXTRAS, FREE_TIME_CATS, KIT, OLD_NAMES } from './content'
+import { ownNote, CATS, DEF, EXTRAS, FREE_TIME_CATS, KIT, OLD_NAMES } from './content'
 import { countDay, tally } from './counters'
 import { isFreeTime } from './freetime'
 import { S } from './state'
@@ -142,7 +142,7 @@ export const moduleTemplate = (m: Module): CardTpl => ({
   kind: m.kind ?? builtinKind(m.id),
   goal: m.goal,
   unit: m.unit,
-  d: m.description || '',
+  d: ownNote(m.description),
   extra: !DEF[m.id],
 })
 

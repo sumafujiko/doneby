@@ -615,4 +615,77 @@
       font-size: 32px;
     }
   }
+
+  /* ----- the last step: Start my day is pressed like play on a game ----- */
+  .myStart {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  .myStart #myBack {
+    justify-self: start;
+    min-height: 44px;
+    padding: 0 12px 0 0;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font:
+      500 14px/1 'Space Grotesk',
+      sans-serif;
+  }
+  #myBar .myStart .myGo {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-width: 220px;
+    min-height: 66px;
+    margin-bottom: 6px;
+    padding: 0 30px;
+    box-shadow:
+      0 6px 0 color-mix(in srgb, var(--acc) 55%, #000),
+      0 14px 34px -10px var(--acc);
+    font-size: 21px;
+    transition:
+      translate var(--quick) var(--settle),
+      box-shadow var(--quick) var(--settle);
+  }
+  #myBar .myStart .myGo:hover {
+    translate: 0 -2px;
+    box-shadow:
+      0 8px 0 color-mix(in srgb, var(--acc) 55%, #000),
+      0 18px 40px -8px var(--acc);
+  }
+  #myBar .myStart .myGo:is(:active, .pressed) {
+    translate: 0 6px;
+    box-shadow: 0 0 0 color-mix(in srgb, var(--acc) 55%, #000);
+  }
+  .myGo svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+  }
+  @media (max-width: 420px) {
+    #myBar .myStart .myGo {
+      min-width: 0;
+      padding: 0 20px;
+      font-size: 19px;
+    }
+  }
+  @media (min-width: 1200px) and (min-height: 480px) {
+    /* beside the list */
+    body.myDay[data-step='4'] #myBar #myAi.myLink {
+      position: fixed;
+      top: 45%;
+      left: calc(50% + 360px + 28px);
+      width: 150px;
+      min-height: 64px;
+      padding: 0 0 0 14px;
+      border-left: 2px solid var(--line);
+      text-align: left;
+      line-height: 1.35;
+    }
+  }
 }

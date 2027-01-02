@@ -78,6 +78,8 @@
     --tier-routine: light-dark(#6d7985, #8a96a3);
     --tier-steady: light-dark(#2276d2, #3b8eea);
     --tier-keystone: light-dark(#8247f0, #9f6eff);
+    /* writing on gold, the same by day and by night */
+    --gold-on: #140c00;
     --tier-anchor: light-dark(#b87700, #e5a120);
 
     /* real-hour sky wash, horizon ray, sun orb, and after-dark leaf tint */

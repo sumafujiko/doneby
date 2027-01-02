@@ -40,6 +40,10 @@ export interface TimelineParts {
   time?: (e: Entry & ({ k: 'task' } | { k: 'cap' })) => string | undefined
   /** it comes after done by: a note of the day, no part of the plan */
   after?: (it: Item) => boolean
+  /** the day is done once this one is: done by is the lower part of its card */
+  holds?: (it: Item) => boolean
+  /** its rounds as parts of the card */
+  parts?: (it: Item) => string
   /** the day is done: the finish line is full */
   reached?: boolean
   /** the gap as a button */
@@ -74,6 +78,37 @@ const trueTime = (e: Entry, o: TimelineParts) => {
 }
 
 const CAPS = { wake: 'wake up', bed: 'bedtime' } as const
+/** The two ends of the day, in the app's own dots. */
+const dots = (rows: string[]) =>
+  '<svg class="tlEnd" viewBox="0 0 9 9" aria-hidden="true" shape-rendering="crispEdges"><path d="' +
+  rows
+    .flatMap((r, y) => [...r].flatMap((c, x) => (c === '#' ? 'M' + x + ' ' + y + 'h1v1h-1z' : [])))
+    .join('') +
+  '"/></svg>'
+const SUN = dots([
+  '....#....',
+  '.#.....#.',
+  '...###...',
+  '..#####..',
+  '#.#####.#',
+  '..#####..',
+  '...###...',
+  '.#.....#.',
+  '....#....',
+])
+const MOON = dots([
+  '...###...',
+  '..##.....',
+  '.##....#.',
+  '.##......',
+  '.##......',
+  '.###...#.',
+  '..######.',
+  '...####..',
+  '.........',
+])
+export const endSign = (what: 'wake' | 'bed') => (what === 'wake' ? SUN : MOON)
+
 const capHTML = (e: Entry & { k: 'cap' }, o: TimelineParts) =>
   (e.what === 'wake' && o.time?.(e)) ||
   '<li class="tlCap ' +
@@ -82,10 +117,10 @@ const capHTML = (e: Entry & { k: 'cap' }, o: TimelineParts) =>
     '"' +
     (o.place ? ' style="' + size(e, o, 0) + '"' : '') +
     (o.caps ? ' data-cap="' + e.what + '" role="button" tabindex="0"' : '') +
-    '><span class="tlDot"></span><b>' +
-    (e.what === 'done'
-      ? 'done<span class="sl">/</span>by'
-      : (e.what === 'bed' ? '☾ ' : '') + esc(tx(CAPS[e.what]))) +
+    '>' +
+    (e.what === 'done' ? '' : endSign(e.what)) +
+    '<b>' +
+    (e.what === 'done' ? 'done<span class="sl">/</span>by' : esc(tx(CAPS[e.what]))) +
     '</b><time>' +
     (e.what === 'wake' && o.wokeGuess ? rough() : '') +
     esc(hm(e.t)) +
@@ -162,6 +197,7 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
     (on ? ' cur' : '') +
     (it.kind === 'fill' || isFreeTime(it) ? ' fill' : '') +
     (o.after?.(it) ? ' aft' : '') +
+    (o.holds?.(it) ? ' holds' + (o.reached ? ' reached' : '') : '') +
     '" data-tier="' +
     tierOf(it) +
     '" style="' +
@@ -192,6 +228,7 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
       '<span class="tlDur">' + esc(o.words?.(sl) ?? hmin(sl.min)) + '</span>') +
     '</div>' +
     (tag && !o.signs ? '<div class="tlTag">' + esc(tag) + '</div>' : '') +
+    (o.parts?.(it) ?? '') +
     (o.inside?.(it) ?? '') +
     (o.under?.(it) ?? '') +
     '</div></li>'

@@ -35,6 +35,8 @@ import { isOverlayOpen, wheelPush } from '../spine/dayNav'
 import { asElement } from '../spine/dom'
 import { exitDraft, openPlayPick, todayHasPlan } from '../spine/draft'
 import { draws, isKept } from '../timeline/live'
+import { closePick } from '../timeline/pick'
+import { jumpTo, keepWall } from '../spine/wall'
 import { morph } from '../timeline/morph'
 import { hasPastHistory } from '../now/beginDay'
 import { isMyDay } from '../myday/state'
@@ -142,6 +144,29 @@ const dismissSheet = () => {
 const planEl = () =>
   isListTab() ? $('plist') : isTimeline() ? $('tline') : document.querySelector<HTMLElement>('.planSec')
 
+/** Another view changes only what is under the switch: the page stays where it is, also when what comes is shorter. */
+function stay(change: () => void) {
+  const y = scrollY,
+    sec = document.querySelector<HTMLElement>('.planSec')!,
+    back = () => {
+      if (Math.abs(scrollY - y) > 0.5) jumpTo(y)
+    }
+  sec.style.minHeight = ''
+  const top = sec.getBoundingClientRect().top + y
+  if (y > 0) sec.style.minHeight = Math.ceil(y + innerHeight - top) + 'px'
+  held = true
+  keepWall()
+  change()
+  back()
+  requestAnimationFrame(back)
+}
+/** The plan is held as high as the window for as long as its view was only just changed. */
+let held = false
+function letGo() {
+  if (held) document.querySelector<HTMLElement>('.planSec')!.style.minHeight = ''
+  held = false
+}
+
 /** Shows the plan in another way, in Play and in Edit, and remembers it. */
 export function setPlanView(v: PlanView) {
   const was = planView()
@@ -149,6 +174,7 @@ export function setPlanView(v: PlanView) {
   const below = S.screen === 'play' && !S.planUp
   if (v === was && !below) return
   leave()
+  closePick()
   closePopover(false)
   dismissSheet()
   S.set.planView = v
@@ -156,13 +182,10 @@ export function setPlanView(v: PlanView) {
   if (below) return setTree(true, 1)
   // Timeline and List have the same rows: one turns into the other, in the same place
   if (was !== 'tree' && v !== 'tree') {
-    morph(render)
+    stay(() => morph(render))
     return syncBack()
   }
-  render()
-  const y = places.get(page())
-  if (y === undefined) toNow()
-  else scrollPlan(y)
+  stay(render)
   slideIn(planEl(), PLAN_VIEWS.indexOf(v) > PLAN_VIEWS.indexOf(was) ? 1 : -1)
   syncBack()
 }
@@ -223,6 +246,8 @@ function fill(whole: boolean) {
 const afterPaint = (fn: () => void) => requestAnimationFrame(() => setTimeout(fn))
 
 function swap(to: Screen) {
+  letGo()
+  closePick()
   calmDots(500)
   leave()
   fromDown = scrollY > 0

@@ -3,7 +3,7 @@
 import { isInside, topLevel } from './inside'
 import { isOpenCounter } from './taskType'
 import type { CardTpl, Day, Item, Timer } from './types'
-import { DEF } from './content'
+import { DEF, ownNote } from './content'
 import { S } from './state'
 import { langId } from './i18n'
 import { txt } from './txt'
@@ -500,11 +500,11 @@ export const title = (it: Item) =>
   it.t || (DEF[it.k] && DEF[it.k].t) || txt(langId(S.set.lang), it.draft ? 'New task' : 'Activity')
 /** Title and description to show for a card. */
 export const info = (it: Item) => {
-  if (it.extra || !DEF[it.k]) return { t: title(it), d: it.d || '' }
+  if (it.extra || !DEF[it.k]) return { t: title(it), d: ownNote(it.d) }
   if (it.shrunk) return { t: it.t, d: DEF[it.k].t + ' → ' + it.t }
   // a description of the card's own (from an edited module or an imported plan) wins over the built-in one
-  const own = it.d && it.d !== DEF[it.k].d ? it.d : ''
-  const d = own || (S.set.desc && S.set.desc[it.k]) || DEF[it.k].d
+  const own = ownNote(it.d)
+  const d = own || ownNote(S.set.desc?.[it.k])
   return { t: title(it), d }
 }
 /** A real task still to do: not an unfinished draft, not free time, not an open counter, and not inside another one. */

@@ -2,6 +2,9 @@
 // Icon and name, nothing more; the times come in the fourth step, where the list is the timeline (timeline/live.ts).
 import { kindOf } from '../../core/filter'
 import { keepColour, ownColour } from '../../core/colours'
+import { thingOut } from '../../core/bundle'
+import { setDone } from '../../core/start'
+import { thingsOn } from '../../core/useDetails'
 import { paint, setBig, usualBig } from '../../core/doneBy'
 import { isInside } from '../../core/inside'
 import { D, LIVE_DATE, decides, title } from '../../core/plan'
@@ -14,6 +17,8 @@ import type { Item } from '../../core/types'
 import { esc } from '../../core/util'
 import { feel } from '../../fx/feel'
 import { tx } from '../settings/lang'
+import { timeHere } from '../timeline/pick'
+import { endSign } from '../timeline/timeline'
 import { putAgain, takeOff } from './myDay'
 import { change, step, suggestOnce, wake } from './state'
 
@@ -85,7 +90,17 @@ function rowHTML(it: Item, last: string | undefined) {
 const wakeHTML = () => {
   const w = step() === 1 && wake()
   return w
-    ? '<li class="stRow stWake" data-id="@up"><button type="button" class="stName" data-tm="@up"><span class="stIc" aria-hidden="true">☀️</span><b>' +
+    ? timeHere('@up')
+      ? '<li class="stRow stWake" data-id="@up"><span class="stName"><span class="stIc" aria-hidden="true">' +
+        endSign('wake') +
+        '</span><b>' +
+        esc(tx('Woke up')) +
+        '</b>' +
+        timeHere('@up') +
+        '</span></li>'
+      : '<li class="stRow stWake" data-id="@up"><button type="button" class="stName" data-tm="@up"><span class="stIc" aria-hidden="true">' +
+        endSign('wake') +
+        '</span><b>' +
         esc(tx('Woke up')) +
         '</b><time' +
         (w.guess ? ' class="soft"' : '') +
@@ -95,6 +110,41 @@ const wakeHTML = () => {
         '</time></button></li>'
     : ''
 }
+/** A coffee had on the way: it stands with the walk, and one tap takes it out. It counts like every coffee. */
+export const inHTML = (it: Item) =>
+  thingsOn(it)
+    .filter(t => t.m.id === 'coffee')
+    .map(
+      t =>
+        '<button type="button" class="tlInC" data-outof="' +
+        esc(it.id) +
+        '" data-thing="' +
+        esc(t.m.id) +
+        '" aria-label="' +
+        esc(tx('Take {what} out of {name}', { what: tx(t.m.name), name: title(it) })) +
+        '"><span aria-hidden="true">' +
+        esc(t.m.icon || '☕') +
+        '</span> ' +
+        esc(tx('during {name}', { name: title(it) })) +
+        '<i aria-hidden="true">✕</i></button>',
+    )
+    .join('')
+export function bindIn(ol: HTMLElement) {
+  ol.querySelectorAll<HTMLElement>('[data-outof]').forEach(b => {
+    b.onclick = e => {
+      e.stopPropagation()
+      feel('undone')
+      change(d => {
+        const host = d.items.find(i => i.id === b.dataset.outof),
+          had = new Set(d.items)
+        if (!host || !thingOut(d, host, b.dataset.thing!)) return
+        // had during something that is over, so it is over too
+        const it = d.items.find(i => !had.has(i))
+        if (it && host.status === 'done') setDone(d.items, it, true, Date.now())
+      })
+    }
+  })
+}
 /** `under`: what opens under waking up. */
 export function stepHTML(under: string): string {
   const last = step() === 3 ? decides()?.id : undefined
@@ -102,7 +152,10 @@ export function stepHTML(under: string): string {
     wakeHTML() +
     under +
     rowsNow()
-      .map(it => rowHTML(it, last))
+      .map(
+        it =>
+          rowHTML(it, last) + (inHTML(it) && step() < 3 ? '<li class="stIn">' + inHTML(it) + '</li>' : ''),
+      )
       .join('')
   )
 }
@@ -130,6 +183,7 @@ export function bindSteps(ol: HTMLElement) {
           if (it) fn(it, b)
         }
       })
+  bindIn(ol)
   all('[data-off]', (it, b) => takeOff(it, b))
   all('[data-again]', it => putAgain(it))
   all('[data-big]', it => {

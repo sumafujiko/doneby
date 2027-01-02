@@ -833,4 +833,255 @@
     width: auto;
     height: auto;
   }
+
+  /* ----- done by and the task that decides it: one card, gold, its lower part says when ----- */
+  .tl.live .tlItem.holds:not(#m),
+  .tl.live .tlItem.holds + .tlPick,
+  .tl.live .tlCap.done {
+    border: 2px solid var(--tier-anchor);
+  }
+  .tl.live .tlItem.holds:not(#m) {
+    border-bottom: 0;
+    background: color-mix(in srgb, var(--tier-anchor) 9%, var(--sf));
+  }
+  .tl.live .tlItem.holds + .tlPick {
+    margin-top: -4px;
+    padding: 6px 10px 10px;
+    border-block: 0;
+    background: color-mix(in srgb, var(--tier-anchor) 9%, var(--sf));
+  }
+  .tl.live .tlCap.done {
+    min-height: 52px;
+    margin-block: 0;
+    padding: 6px 12px;
+    background: linear-gradient(var(--tier-anchor), var(--tier-anchor)) no-repeat 0 0 / 0% 100%
+      color-mix(in srgb, var(--tier-anchor) 18%, var(--sf));
+  }
+  .tl.live :is(.tlItem.holds, .tlItem.holds + .tlPick) + .tlCap.done {
+    margin-top: -4px;
+    border-top: 1px solid color-mix(in srgb, var(--tier-anchor) 55%, transparent);
+  }
+  .tl.live .tlCap.done :is(.sl, time) {
+    color: var(--warn-ink);
+  }
+  .tl.live .tlCap.done.reached {
+    background-size: 100% 100%;
+  }
+  .tl.live .tlItem.holds.reached:not(#m) {
+    background: var(--tier-anchor);
+  }
+  .tl.live .tlCap.done.reached :is(b, .sl, time),
+  .tl.live
+    .tlItem.holds.reached
+    :is(.tlName, .tlTime, .tlTime b, .tlTime small, .tlDur, .tlTick, .tlTick > span) {
+    border-color: var(--gold-on);
+    color: var(--gold-on);
+  }
+  .tl.live.toScale > .tlCap.done {
+    min-height: 0;
+    margin: 0;
+    padding-block: 0;
+  }
+
+  /* ----- its rounds: the card in parts ----- */
+  .tlParts {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 6px;
+  }
+  .tlParts i {
+    display: grid;
+    flex: 1 1 0;
+    place-items: center;
+    min-width: 0;
+    height: 24px;
+    border: 1px solid var(--tier);
+    background: color-mix(in srgb, var(--tier) 22%, var(--sf));
+    color: var(--ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
+  }
+  .tlParts i.on {
+    background: var(--tier);
+  }
+
+  /* ----- the two ends of the day: sun and moon, and a line that fades ----- */
+  .tlEnd {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: var(--warn-ink);
+  }
+  .tlCap.bed .tlEnd {
+    fill: var(--tier-steady);
+  }
+  .tlCap:is(.wake, .bed) {
+    display: grid;
+    grid-template-columns: 54px 18px auto minmax(0, 1fr);
+    gap: 10px;
+    padding-left: 13px;
+    color: var(--mut);
+  }
+  .tlCap:is(.wake, .bed) time {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+  .tlCap:is(.wake, .bed)::after,
+  .tl.live .tlUp .tlTop::after {
+    content: '';
+    flex: 1;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--warn-ink) 0 2px, transparent 2px 8px);
+    opacity: 0.45;
+    mask: linear-gradient(90deg, #000, transparent);
+  }
+  .tlCap.bed::after {
+    background: repeating-linear-gradient(90deg, var(--tier-steady) 0 2px, transparent 2px 8px);
+  }
+  .tl.live .tlUp .tlName {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    color: var(--mut);
+    font-weight: 500;
+  }
+
+  /* ----- a time that is being changed: small, in its own line ----- */
+  .tlSet {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+  }
+  .tl .tlSet button {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font:
+      700 18px/1 'Space Mono',
+      monospace;
+  }
+  .tl .tlSet .tlClk {
+    width: 56px;
+    min-height: 32px;
+    padding: 0;
+    border: 1px solid var(--acc);
+  }
+  .tl .tlSet .tlClk :is(input, b) {
+    height: 30px;
+    font:
+      700 14px/30px 'Space Mono',
+      monospace;
+  }
+  .tl.live .tlItem:not(#m):has(> .tlSet) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .stName > .tlSet {
+    margin-left: auto;
+  }
+
+  /* ----- an open task: 3 × 25 min ----- */
+  .tlTimes {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .tlTimes > i {
+    color: var(--mut);
+    font-style: normal;
+  }
+  .tlNum {
+    display: flex;
+    flex: 0 1 190px;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid var(--line);
+    background: var(--sf2);
+  }
+  .tlNum output {
+    font:
+      400 14px/1 'Space Mono',
+      monospace;
+    white-space: nowrap;
+  }
+  .tlNum b {
+    font-size: 22px;
+  }
+  .tlPick .tlNum button {
+    width: 44px;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font:
+      700 20px/1 'Space Mono',
+      monospace;
+  }
+  .tlPick .tlNum button:disabled {
+    opacity: 0.3;
+  }
+  .tlTill {
+    color: var(--mut);
+    font-size: 12px;
+    text-align: center;
+  }
+  .tlSmall {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 6px;
+  }
+  .tlPick .tlSmall button {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font:
+      500 13px/1 'Space Grotesk',
+      sans-serif;
+  }
+  .tlPick .tlSmall button:is(:hover, :focus-visible) {
+    color: var(--ink);
+  }
+  .tlPick .tlSmall .on {
+    color: var(--confirm-ink);
+  }
+  .tlWhen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--mut);
+    font-size: 14px;
+  }
+
+  /* a coffee had on the way: a tap takes it out */
+  .tl .tlInC {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font:
+      500 13px/1 'Space Grotesk',
+      sans-serif;
+  }
+  .tlInC i {
+    font-style: normal;
+    font-size: 11px;
+  }
+  .stIn {
+    margin: -4px 0 0 24px;
+    border-left: 2px solid var(--line);
+  }
 }

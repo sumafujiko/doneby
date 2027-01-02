@@ -804,6 +804,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Round {n} of {m} done': ['{m}回中{n}回目が終わりました', 'Runde {n} von {m} fertig'],
   'next:': ['次：', 'danach:'],
   Start: ['始める', 'Start'],
+  'One round fewer': ['1セット減らす', 'Eine Runde weniger'],
+  'One round more': ['1セット増やす', 'Eine Runde mehr'],
+  'Take {what} out of {name}': ['{name}から{what}を出す', '{what} aus {name} nehmen'],
   start: ['開始', 'Start'],
   'Add 1 minute of rest': ['休憩を1分延ばす', '1 Minute Pause mehr'],
   'Rest is over. Start when you’re ready.': [

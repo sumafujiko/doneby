@@ -211,3 +211,17 @@ export function repStartOffset(it: Item, k: number, rest: number, inRep = false)
   if (k < rd) return 0
   return (rd > 0 && !inRep ? rest : 0) + (k - rd) * (it.m + rest)
 }
+
+/** How many rounds it is, one for a plain task. */
+export const roundsShown = (it: Item) => (isRepCard(it) ? Math.max(1, it.reps || 0) : 1)
+/** One round more or fewer, from a plain task on. A small one becomes a normal one: small tasks have no rounds. */
+export function stepRounds(it: Item, by: 1 | -1): RepResult {
+  const n = roundsShown(it) + by
+  if (n < 1 || it.status === 'done') return 'none'
+  if (n > 1 && !sizeAllowsReps(it.w)) {
+    it.w = 'mid'
+    delete it.grid
+    delete it.dim
+  }
+  return setReps(it, n)
+}

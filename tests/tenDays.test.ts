@@ -318,7 +318,7 @@ test('11, another walk this evening is a new one', () => {
       'doneby plan · 2031-05-06\n- Lunch · 30 min\n- Walk · at 18:00 · with Sam',
     )
   nothingLost(d, r.day, ['Walk'])
-  assert.deepEqual(say(r.day), ['✓ Walk', '- Lunch', '- Walk +Sam (Straight out the door.)'])
+  assert.deepEqual(say(r.day), ['✓ Walk', '- Lunch', '- Walk +Sam'])
   // and one that only says more than the first is no mistake either
   const two = way(d, '12:00', '', 'doneby plan · 2031-05-06\n✓ Walk\n✓ Walk · with Kim\n- Lunch')
   nothingLost(d, two.day, ['Walk'])

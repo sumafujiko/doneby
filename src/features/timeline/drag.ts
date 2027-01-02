@@ -225,6 +225,7 @@ function lift(ol: HTMLElement, y0: number, el: HTMLElement, it: Item | null) {
   const tell = () => {
     if (!it) {
       after = above()
+      for (const x of taskRows()) x.classList.toggle('holds', x.dataset.id === after)
       said = after
         ? tx('done by') +
           ' ' +

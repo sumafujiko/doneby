@@ -1,5 +1,6 @@
 // The List screen's quick-add line ("gym 45m 9:00 big" + Enter) and the sheet behind a row: done, move, break, remove,
 // then name, start, length, priority, sets and the rest. Every change is saved straight away.
+import { ownNote } from '../../core/content'
 import { knownBy } from '../../core/honest'
 import { KINDS, guessRole } from '../../core/kind'
 import { setKind } from '../../core/plan'
@@ -532,7 +533,7 @@ function draw() {
             minutes: it.m,
             size: sizeName(it.w),
             reps: isRep(it) ? it.reps : undefined,
-            description: it.d || undefined,
+            description: ownNote(it.d) || undefined,
             type: typeOf(it),
             goal: it.goal,
             unit: it.unit,

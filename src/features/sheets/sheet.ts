@@ -11,7 +11,7 @@ import { partName } from '../partOfDay'
 import { setPlanView } from '../screens/screens'
 import type { Item, Size } from '../../core/types'
 import { BREAK_KINDS, setBreakNode, snipBreak, type BreakKind } from '../../core/breaks'
-import { DEF, GAPS, MINS, RESTS, THEMES } from '../../core/content'
+import { ownNote, DEF, GAPS, MINS, RESTS, THEMES } from '../../core/content'
 import { accentUnlockLevel, isAccentUnlocked } from '../../core/xp'
 import { currentXP, isUnlockAll } from '../xp/xp'
 import {
@@ -583,7 +583,7 @@ function bindDurControls(it: Item, sv: () => void) {
             minutes: it.m,
             size: sizeName(it.w),
             reps: isRep(it) ? it.reps : undefined,
-            description: it.d || undefined,
+            description: ownNote(it.d) || undefined,
             type: typeOf(it),
             goal: it.goal,
             unit: it.unit,

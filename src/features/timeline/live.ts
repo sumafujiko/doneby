@@ -23,7 +23,7 @@ import { rowsToScale, timelineEntries, type DaySlot, type Entry } from '../../co
 import { effectiveBreakMinutes } from '../../core/breaks'
 import { isFreeTime } from '../../core/freetime'
 import { insideOf, topLevel } from '../../core/inside'
-import { repsDoneOf } from '../../core/reps'
+import { repsDoneOf, roundsShown } from '../../core/reps'
 import { S, isTimeline } from '../../core/state'
 import { bedTimeFor, wakeTimeFor } from '../../core/usual'
 import { DAY_SCALE_MAX_PPM, dayPpm, dayWakeBedBounds } from '../../core/timeline'
@@ -48,13 +48,13 @@ import { placesOf } from '../spine/places'
 import { keepSpot, planPane, planSeen, showAt } from '../spine/pane'
 import { level, type Level } from '../spine/scaleState'
 import { bindDrag, canMove } from './drag'
-import { END, UP, bindPick, closePick, pickHTML, pickOpen, togglePick, type Part } from './pick'
+import { END, UP, bindPick, closePick, timeHere, pickHTML, pickOpen, togglePick, type Part } from './pick'
 import { emptySlot, fillEmpty } from '../spine/tree'
 import { signsHTML } from '../details/signs'
-import { insideChips, nowIn, timelineHTML } from './timeline'
+import { endSign, insideChips, nowIn, timelineHTML } from './timeline'
 import { askHTML, bindAsk, markHTML } from '../myday/answer'
 import { change, wake } from '../myday/state'
-import { bindSteps, isCalm, stepHTML } from '../myday/steps'
+import { bindIn, bindSteps, inHTML, isCalm, stepHTML } from '../myday/steps'
 import { setDone } from '../../core/start'
 import { isGuess, knownBy, wokeGuess } from '../../core/honest'
 
@@ -243,14 +243,18 @@ function html(): string {
       short: today,
       after: it => after.has(it.id),
       reached: fin.over,
+      holds: it => mark >= 0 && it.id === last,
+      ...(sc ? {} : { parts: partsHTML }),
       bare: S.myDay,
-      ...(S.myDay ? { high: s => Math.round(44 + Math.min(28, s.min / 12)) } : {}),
+      ...(S.myDay
+        ? { high: s => Math.round(44 + Math.min(28, s.min / 12) + (roundsShown(s.it) > 1 ? 30 : 0)) }
+        : {}),
       words: s => (S.myDay ? hmin(s.min) : s.it.status === 'done' ? '' : lenText(s.it)),
       inside: it => (S.myDay ? '' : sc ? insideChips(it, d.items) : insideHTML(it)),
       ...(S.myDay ? { signs: it => markHTML(it) + signsHTML(it, d.items) } : {}),
       under: it =>
         (warn[it.id] ? '<em class="tlWarn">' + esc(issueText(warn[it.id])) + '</em>' : '') +
-        (S.myDay ? askHTML(it) : ''),
+        (S.myDay ? inHTML(it) + askHTML(it) : ''),
       box,
       name: (it, h) =>
         '<button type="button" class="tlName" data-open="' + esc(it.id) + '">' + h + '</button>',
@@ -292,6 +296,19 @@ function html(): string {
   )
 }
 
+/** One part for each round, the finished ones full. */
+const partsHTML = (it: Item) => {
+  const n = roundsShown(it),
+    done = it.status === 'done' ? n : repsDoneOf(it)
+  return n < 2 || it.status === 'done'
+    ? ''
+    : '<div class="tlParts" aria-hidden="true">' +
+        Array.from(
+          { length: n },
+          (_, i) => '<i' + (i < done ? ' class="on"' : '') + '>' + (n < 9 ? it.m : '') + '</i>',
+        ).join('') +
+        '</div>'
+}
 const noBreaks = (l: Entry[]) => l.filter(e => e.k !== 'gap' || !e.brk)
 /** In My day a time is a button; one that nobody set looks like a guess. */
 function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
@@ -311,33 +328,35 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
     t = hm(e.k === 'cap' ? e.t : e.slot.t0),
     name = it ? title(it) : tx('Woke up'),
     b =
+      timeHere(id) ||
       '<button type="button" class="tlTime' +
-      (soft ? ' soft' : '') +
-      '" data-tm="' +
-      esc(id) +
-      '" aria-expanded="' +
-      (pickOpen()?.id === id && pickOpen()!.part === 'time') +
-      '" aria-label="' +
-      esc(tx('{name}: {t}. Change the time', { name, t })) +
-      '"><b>' +
-      about +
-      t +
-      '</b>' +
-      (e.k === 'task' && e.now !== undefined ? nowIn(e) : '') +
-      (e.k === 'task' && !S.myDay
-        ? '<small>' +
-          (e.slot.it.status === 'done' && isGuess(e.slot.it, 'e') ? rough() : '') +
-          esc(hm(e.slot.t1)) +
-          '</small>'
-        : '') +
-      '</button>'
+        (soft ? ' soft' : '') +
+        '" data-tm="' +
+        esc(id) +
+        '" aria-expanded="' +
+        (pickOpen()?.id === id && pickOpen()!.part === 'time') +
+        '" aria-label="' +
+        esc(tx('{name}: {t}. Change the time', { name, t })) +
+        '"><b>' +
+        about +
+        t +
+        '</b>' +
+        (e.k === 'task' && e.now !== undefined ? nowIn(e) : '') +
+        (e.k === 'task' && !S.myDay
+          ? '<small>' +
+            (e.slot.it.status === 'done' && isGuess(e.slot.it, 'e') ? rough() : '') +
+            esc(hm(e.slot.t1)) +
+            '</small>'
+          : '') +
+        '</button>'
   return it
     ? b
     : '<li class="tlItem tlUp dn" data-id="' +
         UP +
         '">' +
         b +
-        '<div class="tlBody"><div class="tlTop"><span class="tlName">☀️ ' +
+        '<div class="tlBody"><div class="tlTop"><span class="tlName">' +
+        endSign('wake') +
         esc(name) +
         '</span></div></div></li>'
 }
@@ -460,9 +479,13 @@ export function renderTimeline() {
 function toggle(id: string, part: Part) {
   togglePick(id, part)
   renderTimeline()
-  document
-    .querySelector('#tline .tlPick')
-    ?.scrollIntoView({ block: 'nearest', behavior: S.RM ? 'auto' : 'smooth' })
+  const li = document.querySelector('#tline .tlPick'),
+    next = li?.nextElementSibling
+  // done by is the lower part of its card, so it is seen with it
+  ;(next?.matches('.tlCap.done') ? next : li)?.scrollIntoView({
+    block: 'nearest',
+    behavior: S.RM ? 'auto' : 'smooth',
+  })
 }
 function bind(ol: HTMLElement) {
   ol.setAttribute('aria-label', tx('Timeline'))
@@ -509,6 +532,7 @@ function bind(ol: HTMLElement) {
         }),
     )
   if (S.myDay) bindAsk(ol)
+  if (S.myDay) bindIn(ol)
   bindDrag(ol)
   bindPick(ol)
   ol.querySelectorAll<HTMLElement>('[data-at]').forEach(b => (b.onclick = () => addAtTime(+b.dataset.at!)))

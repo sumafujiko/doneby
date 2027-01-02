@@ -1,5 +1,6 @@
 // The details of a task as small signs in its row, without a word, and as words when it is open: what goes on during it,
 // what goes along with it, with whom, where, which book.
+import { ownNote } from '../../core/content'
 import { insideOf } from '../../core/inside'
 import { S } from '../../core/state'
 import { tagOf } from '../../core/tags'
@@ -36,7 +37,10 @@ const valuesOf = (it: Item) =>
 /** What somebody wrote about it: the activity's own line, "Check the fridge first.", is no news. */
 const noteOf = (it: Item) => {
   const own = findModule(moduleIdOf(it))?.description
-  return (own ? (it.d || '').split(' · ').filter(x => x !== own) : [it.d || '']).join(' · ')
+  return ownNote(it.d)
+    .split(' · ')
+    .filter(x => x !== own)
+    .join(' · ')
 }
 /** Small signs for its row, or ''. */
 export function signsHTML(it: Item, all: Item[]): string {
@@ -76,5 +80,5 @@ export const wordsHTML = (it: Item): string =>
         '</button>',
     )
     .concat(tagOf(S.set.tags, it)?.t ? '<p class="tlNote">🔖 ' + esc(tagOf(S.set.tags, it)!.t) + '</p>' : [])
-    .concat(it.d ? '<p class="tlNote">' + esc(it.d) + '</p>' : [])
+    .concat(noteOf(it) ? '<p class="tlNote">' + esc(noteOf(it)) + '</p>' : [])
     .join('')

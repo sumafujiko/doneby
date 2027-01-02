@@ -1,4 +1,5 @@
 // Doing things to cards: done, reps, undo, the timer.
+import { closePick } from '../timeline/pick'
 import { isOptional } from '../../core/kind'
 import { lastMustDo } from '../../core/answers'
 import { feel } from '../../fx/feel'
@@ -369,6 +370,7 @@ function planHolds() {
 export function runClock(c: Item) {
   if (cur()?.id !== c.id || S.timer?.id === tid(c)) return
   unlockAudio()
+  closePick()
   planHolds()
   if (S.rest?.itemId === c.id) stopRest()
   S.timer = clockFor(c)
