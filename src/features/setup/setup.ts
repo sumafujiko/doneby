@@ -26,23 +26,23 @@ const STEPS: Record<AiChoice, StepDef[]> = {
   chatgpt: [
     {
       title: 'Copy the instructions',
-      body: 'Tap the button below to copy the doneby planner instructions. You will paste them into a ChatGPT Project so ChatGPT remembers them.',
+      body: 'Tap the button below to copy the done/by planner instructions. You will paste them into a ChatGPT Project so ChatGPT remembers them.',
       note: 'On eligible Business, Enterprise or Edu plans, you can also download the skill ZIP and upload it under Plugins → Skills.',
       action: 'both',
     },
     {
       title: 'Create a Project in ChatGPT',
-      body: 'Open chatgpt.com. In the left sidebar, find Projects and click + (New project). Name it doneby and click Create project.',
+      body: 'Open chatgpt.com. In the left sidebar, find Projects and click + (New project). Name it done/by and click Create project.',
       note: 'Fallback: if you do not see Projects, open Settings → Personalization → Custom Instructions (or Settings → Customize ChatGPT on mobile).',
     },
     {
       title: 'Paste the instructions',
-      body: 'Open your doneby project, choose Project Instructions, paste the instructions you copied, and save.',
-      note: 'Every new chat started inside your doneby project will now know how to plan your day.',
+      body: 'Open your done/by project, choose Project Instructions, paste the instructions you copied, and save.',
+      note: 'Every new chat started inside your done/by project will now know how to plan your day.',
     },
     {
       title: 'Now say: plan my day',
-      body: 'Start a new chat inside your doneby project and say "plan my day" followed by your day in your own words. When ChatGPT gives you the plan card, tap Copy on the card and paste it into doneby.',
+      body: 'Start a new chat inside your done/by project and say "plan my day" followed by your day in your own words. When ChatGPT gives you the plan card, tap Copy on the card and paste it into done/by.',
       final: true,
     },
   ],
@@ -65,7 +65,7 @@ const STEPS: Record<AiChoice, StepDef[]> = {
     },
     {
       title: 'Now say: plan my day',
-      body: 'Open a new chat in Claude and say "plan my day" followed by your day in your own words. When Claude gives you the plan card, tap Copy on the card and paste it into doneby.',
+      body: 'Open a new chat in Claude and say "plan my day" followed by your day in your own words. When Claude gives you the plan card, tap Copy on the card and paste it into done/by.',
       final: true,
     },
   ],
@@ -82,12 +82,12 @@ const STEPS: Record<AiChoice, StepDef[]> = {
     },
     {
       title: 'Name it and paste',
-      body: 'Name it "doneby planner", paste the instructions you copied into the Instructions box, and click Save.',
+      body: 'Name it "done/by planner", paste the instructions you copied into the Instructions box, and click Save.',
       note: 'You can test it right away in the preview panel if you like.',
     },
     {
       title: 'Now say: plan my day',
-      body: 'Open a new chat in Gemini (or open your doneby planner skill) and say "plan my day" with your day in your own words. Tap Copy on the plan card and paste it into doneby.',
+      body: 'Open a new chat in Gemini (or open your done/by planner skill) and say "plan my day" with your day in your own words. Tap Copy on the plan card and paste it into done/by.',
       final: true,
     },
   ],
@@ -99,7 +99,7 @@ const STEPS: Record<AiChoice, StepDef[]> = {
     },
     {
       title: 'Now say: plan my day',
-      body: 'Paste the instructions into your AI, then say "plan my day" and describe your day in your own words. Tap Copy on the plan card and paste it into doneby.',
+      body: 'Paste the instructions into your AI, then say "plan my day" and describe your day in your own words. Tap Copy on the plan card and paste it into done/by.',
       final: true,
     },
   ],
@@ -202,7 +202,7 @@ function chooserHTML(): string {
     esc(lt('Just copy the instructions each time')) +
     '</small></button>' +
     '</div>' +
-    '<footer class="suFoot"><small class="suVer">doneby planner v' +
+    '<footer class="suFoot"><small class="suVer">done/by planner v' +
     esc(SKILL_VERSION) +
     '</small></footer>' +
     '</div>'

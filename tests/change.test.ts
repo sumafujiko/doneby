@@ -231,8 +231,8 @@ test('“Update my day” hands over the card with ticks and times, the short ca
     plan: A.dayToPlan(day(), false),
   })
   for (const w of [
-    'Help me change my day in doneby',
-    'doneby change',
+    'Help me change my day in done/by',
+    'done/by change',
     "Everything you don't mention stays as it is",
     'most of the day is different: a whole new plan card',
     "Never remove or change something I've finished",
@@ -259,5 +259,5 @@ test('“Update my day” hands over the card with ticks and times, the short ca
     [],
   )
   // both ways to answer are in the first instructions too
-  assert.ok(R.PLAN_RULES.includes('doneby change · '))
+  assert.ok(R.PLAN_RULES.includes('done/by change · '))
 })

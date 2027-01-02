@@ -2,7 +2,7 @@
 
 **What time will I be done if I do everything I want to do today?**
 
-doneby is a one-page daily planner built around that question. You line up what you want to do today, and it tells you when you'll finish. Then you work through it one card at a time.
+done/by is a one-page daily planner built around that question. You line up what you want to do today, and it tells you when you'll finish. Then you work through it one card at a time.
 
 **Try it live:** https://sumafujiko.github.io/doneby/
 
@@ -25,7 +25,7 @@ have the same days on your phone and PC.
 - **Coffee log** (optional): home coffee is free, and you add your own cafés and prices.
 - **Themes and appearance:** 8 colour themes, light/dark/system, and smooth or reduced motion.
 - **Details on cards:** modules have fields, such as the book you're reading, shown on the card and kept in the log.
-- **Plan with an AI:** copy a planning prompt and describe your day to any AI. It asks what is unclear, shows you the plan as a list, and writes the file once you say yes. Paste that back; tasks you have already done come in with their times. doneby shows what it would change and what the AI guessed before you use it. The file format is open: see [SCHEMA.md](SCHEMA.md), [docs/FOR-AGENTS.md](docs/FOR-AGENTS.md), [the schema](schema/doneby.schema.json) and [examples](examples).
+- **Plan with an AI:** copy a planning prompt and describe your day to any AI. It asks what is unclear, shows you the plan as a list, and writes the file once you say yes. Paste that back; tasks you have already done come in with their times. done/by shows what it would change and what the AI guessed before you use it. The file format is open: see [SCHEMA.md](SCHEMA.md), [docs/FOR-AGENTS.md](docs/FOR-AGENTS.md), [the schema](schema/doneby.schema.json) and [examples](examples).
 - **Export and backup:** a day or everything as a `.doneby.json` file you can import again, or as Markdown or CSV.
 - **Installable:** add it to your phone's home screen; it works offline.
 

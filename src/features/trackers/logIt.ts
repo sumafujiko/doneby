@@ -16,7 +16,7 @@ import {
 import type { Logged } from '../../core/card'
 import type { Tracker } from '../../core/types'
 import { esc, q } from '../../core/util'
-import { openCafePick } from '../coffee/coffee'
+import { dropLastCup, openCafePick } from '../coffee/coffee'
 import { tx } from '../settings/lang'
 import { box, closeSheet, openSheet } from '../sheets/sheet'
 import { showUndoToast } from '../spine/rowfx'
@@ -119,6 +119,51 @@ export function logNow(t: Tracker, after?: () => void): boolean {
   // a count goes up by one; once a day, that is the day's own number
   putValue(t, t.per === 'many' ? 1 : (byDay(t).find(d => d.date === LIVE_DATE)?.value || 0) + 1, after)
   return true
+}
+
+/** What is counted during the day: it has a minus and a plus. */
+export const isCounted = (t: Tracker) => !!t.counter || (t.type === 'count' && t.per === 'many')
+/** What a minus takes back: the last one logged by hand today. Null when there is none (a done task counts by itself). */
+function lastOne(t: Tracker): (() => () => void) | null {
+  if (t.counter === 'coffee') {
+    const at = liveDay().coffee.length - 1
+    return at < 0 ? null : () => dropLastCup()
+  }
+  if (t.counter) {
+    const id = t.counter,
+      tap = liveDay()
+        .taps?.filter(x => x.id === id)
+        .at(-1)
+    return tap
+      ? () => {
+          changeToday(d => {
+            d.taps = d.taps?.filter(x => x.t !== tap.t || x.id !== id)
+            if (!d.taps?.length) delete d.taps
+          })
+          return () => changeToday(d => void (d.taps = (d.taps || []).concat(tap)))
+        }
+      : null
+  }
+  const e = entriesOf(t)
+    .filter(x => x.date === LIVE_DATE)
+    .at(-1)
+  return e
+    ? () => {
+        takeBack(t, e)
+        return () => void log(t, e.value, LIVE_DATE)
+      }
+    : null
+}
+export const canLess = (t: Tracker) => !!lastOne(t)
+/** One fewer, with Undo. */
+export function oneLess(t: Tracker, after: () => void) {
+  const undo = lastOne(t)?.()
+  if (!undo) return
+  after()
+  showUndoToast(tx('Taken off: {what}', { what: tx(t.name) }), () => {
+    undo()
+    after()
+  })
 }
 
 export const formHTML = (t: Tracker) =>

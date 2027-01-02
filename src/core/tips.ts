@@ -43,8 +43,8 @@ export function tipFor(now: TipNow, seen: Record<string, number> | undefined): T
 /** What is asked once in the same place, of everybody: a yes or a no, and never again. */
 export type AskId = 'home' | 'think'
 export const ASKS: Record<AskId, { text: string; yes: string }> = {
-  home: { text: 'Put doneby on your home screen? It opens like an app.', yes: 'Show me' },
-  think: { text: 'You have used doneby for a few days. What do you think?', yes: 'Tell us' },
+  home: { text: 'Put done/by on your home screen? It opens like an app.', yes: 'Show me' },
+  think: { text: 'You have used done/by for a few days. What do you think?', yes: 'Tell us' },
 }
 /** After this many days on which something was finished. */
 const THINK_AFTER = 3

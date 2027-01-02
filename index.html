@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>doneby</title>
+    <title>done/by</title>
     <!-- the very first frame is already in the person's own light or dark, and in their theme (settings/theme.ts) -->
     <style>
       html.boot {
@@ -45,11 +45,11 @@
     <meta name="theme-color" content="#2a2a2a" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="doneby" />
+    <meta name="apple-mobile-web-app-title" content="done/by" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta
       name="claude:search"
-      content="doneby: a day planner built around one number, the time you will be done if you do everything you planned. A one-card-at-a-time daily routine app in a monochrome, dot-matrix style with a red accent. Tick off and drag cards, change lengths and the breaks between them, and see when the day will be finished. Japanese reading is split into Pomodoro reps, there is a ring timer and a coffee log for home or café cups, plus voice notes tidied automatically."
+      content="done/by: a day planner built around one number, the time you will be done if you do everything you planned. A one-card-at-a-time daily routine app in a monochrome, dot-matrix style with a red accent. Tick off and drag cards, change lengths and the breaks between them, and see when the day will be finished. Japanese reading is split into Pomodoro reps, there is a ring timer and a coffee log for home or café cups, plus voice notes tidied automatically."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -209,6 +209,7 @@
             <button type="button" class="playDate" id="playDate" aria-haspopup="dialog"></button>
             <div class="viewSw" id="viewSw" role="group"></div>
             <div class="viewSw scaleSw" id="zoomSw" role="group" hidden></div>
+            <button type="button" class="clearDay" id="clearDay"></button>
           </div>
           <div class="editBanner" id="editBanner" role="status" hidden>
             <b id="ebT"></b><span id="ebS"></span><small id="ebP" hidden></small>
@@ -268,7 +269,6 @@
           <div class="plf" id="plf"></div>
           <div class="plh"></div>
         </aside>
-        <button type="button" class="clearDay" id="clearDay" hidden>Clear day</button>
       </section>
       <section class="sec" id="cofSec" hidden>
         <div class="sh">

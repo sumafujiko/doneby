@@ -37,7 +37,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Dates: ['期間', 'Zeitraum'],
   'One activity': ['1つの活動', 'Eine Aktivität'],
   'Backup file': ['バックアップファイル', 'Backup-Datei'],
-  'doneby can bring it back': ['donebyで元に戻せます', 'doneby kann sie zurückholen'],
+  'done/by can bring it back': ['done/byで元に戻せます', 'done/by kann sie zurückholen'],
   'Table for Excel (CSV)': ['Excel用の表（CSV）', 'Tabelle für Excel (CSV)'],
   'one line per coffee': ['コーヒー1杯につき1行', 'eine Zeile pro Kaffee'],
   'one line per task': ['タスク1つにつき1行', 'eine Zeile pro Aufgabe'],
@@ -179,7 +179,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'local only': ['この端末のみに保存', 'nur lokal'],
   'done/by menu': ['done/by メニュー', 'done/by-Menü'],
   'Welcome page': ['はじめのページ', 'Startseite'],
-  'what doneby is, in one page': ['doneby の紹介', 'was doneby ist, auf einer Seite'],
+  'what done/by is, in one page': ['done/by の紹介', 'was done/by ist, auf einer Seite'],
   'Jump to NOW': ['現在へ移動', 'Zu jetzt springen'],
   'back to the current time': ['今の時刻に戻る', 'zurück zur aktuellen Zeit'],
   'open a day': ['日を開く', 'Tag öffnen'],
@@ -493,7 +493,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   'Make a new plan': ['新しいプランを作る', 'Neuen Plan machen'],
   // First visit
-  'Welcome to doneby': ['doneby へようこそ', 'Willkommen bei doneby'],
+  'Welcome to done/by': ['done/by へようこそ', 'Willkommen bei done/by'],
   'Know {when}, then {done}.': ['{when}がわかる。だから{done}。', 'Wisse, {when}, und {done}.'],
   'when you’ll be done': ['終わる時刻', 'wann du fertig bist'],
   'get it done': ['やりきれる', 'zieh es durch'],
@@ -501,7 +501,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '1日をピクセルの木で計画。タスク、セット、休憩を合計して、終わる時刻をいつも表示します。',
     'Plane deinen Tag als Pixelbaum. Aufgaben, Sätze und Pausen ergeben zusammen eine Endzeit, die immer stimmt.',
   ],
-  'How doneby works': ['doneby の使い方', 'So funktioniert doneby'],
+  'How done/by works': ['done/by の使い方', 'So funktioniert done/by'],
   'add tasks': ['タスクを追加', 'Aufgaben hinzufügen'],
   'see when you’re done': ['終わる時刻を見る', 'Endzeit sehen'],
   'Back to my day': ['自分の1日に戻る', 'Zurück zu meinem Tag'],
@@ -533,7 +533,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   'done/by // guide': ['done/by // ガイド', 'done/by // Hilfe'],
   'Onboarding guide': ['ガイド', 'Hilfe für den Einstieg'],
-  'Poke doneby companion': ['doneby の相棒をつつく', 'Den doneby-Begleiter anstupsen'],
+  'Poke done/by companion': ['done/by の相棒をつつく', 'Den done/by-Begleiter anstupsen'],
   'When does your day run?': ['1日は何時から何時まで？', 'Von wann bis wann geht dein Tag?'],
   'Sunrise and sunset for {city}, from your time zone.': [
     '日の出と日の入りは{city}のものです（タイムゾーンから推定）。',
@@ -551,17 +551,17 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'not confirmed': ['未確認', 'nicht bestätigt'],
   // Changing the plan in play mode
   next: ['次', 'danach'],
-  'Alerts may not arrive if the phone has put doneby to sleep.': [
-    'スマホがdonebyを休止させると、通知が届かないことがあります。',
-    'Hinweise kommen vielleicht nicht an, wenn das Handy doneby schlafen gelegt hat.',
+  'Alerts may not arrive if the phone has put done/by to sleep.': [
+    'スマホがdone/byを休止させると、通知が届かないことがあります。',
+    'Hinweise kommen vielleicht nicht an, wenn das Handy done/by schlafen gelegt hat.',
   ],
-  'This browser can’t show it. Install doneby from Chrome’s menu first.': [
-    'このブラウザでは表示できません。まずChromeのメニューからdonebyをインストールしてください。',
-    'Dieser Browser kann das nicht zeigen. Installiere doneby zuerst über das Chrome-Menü.',
+  'This browser can’t show it. Install done/by from Chrome’s menu first.': [
+    'このブラウザでは表示できません。まずChromeのメニューからdone/byをインストールしてください。',
+    'Dieser Browser kann das nicht zeigen. Installiere done/by zuerst über das Chrome-Menü.',
   ],
-  'Notifications are blocked. Allow them for doneby in the browser’s site settings.': [
-    '通知がブロックされています。ブラウザのサイト設定でdonebyの通知を許可してください。',
-    'Benachrichtigungen sind blockiert. Erlaube sie für doneby in den Website-Einstellungen des Browsers.',
+  'Notifications are blocked. Allow them for done/by in the browser’s site settings.': [
+    '通知がブロックされています。ブラウザのサイト設定でdone/byの通知を許可してください。',
+    'Benachrichtigungen sind blockiert. Erlaube sie für done/by in den Website-Einstellungen des Browsers.',
   ],
   'It appears once you start the day.': [
     '一日を始めると表示されます。',
@@ -596,6 +596,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Moved {name}': ['{name}を移動しました', '{name} verschoben'],
   'Change the plan': ['予定を変える', 'Plan ändern'],
   '+{n} min': ['+{n}分', '+{n} Min.'],
+  'More trackers': ['ほかの記録', 'Weitere Tracker'],
   'More time': ['時間を増やす', 'Mehr Zeit'],
   'Move later': ['あとに回す', 'Später machen'],
   'Skip today': ['今日はなし', 'Heute nicht'],
@@ -1257,12 +1258,12 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Spent: ['金額', 'Ausgegeben'],
   // Files
   'now paste it into your AI': ['AIに貼り付けてください', 'jetzt in deine KI einfügen'],
-  'Paste a doneby file from an AI, or open one.': [
-    'AIが作った doneby ファイルを貼り付けるか、開いてください。',
-    'Füge eine doneby-Datei einer KI ein oder öffne eine.',
+  'Paste a done/by file from an AI, or open one.': [
+    'AIが作った done/by ファイルを貼り付けるか、開いてください。',
+    'Füge eine done/by-Datei einer KI ein oder öffne eine.',
   ],
   'How to ask an AI': ['AIへの頼み方', 'So fragst du eine KI'],
-  'doneby file': ['doneby ファイル', 'doneby-Datei'],
+  'done/by file': ['done/by ファイル', 'done/by-Datei'],
   'Open a file…': ['ファイルを開く…', 'Datei öffnen …'],
   'Replace today': ['今日を置き換える', 'Heute ersetzen'],
   'coffee and notes stay': ['コーヒーとメモは残ります', 'Kaffee und Notizen bleiben'],
@@ -1511,9 +1512,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Project: ['プロジェクト', 'Projekt'],
   Applications: ['応募数', 'Bewerbungen'],
   'There is no plan in this text': ['この文章には予定がありません', 'In diesem Text ist kein Plan'],
-  'This file was made by a newer version of doneby: update the app first': [
-    '新しいバージョンの doneby で作られたファイルです。先にアプリを更新してください',
-    'Diese Datei stammt aus einer neueren doneby-Version: Aktualisiere zuerst die App',
+  'This file was made by a newer version of done/by: update the app first': [
+    '新しいバージョンの done/by で作られたファイルです。先にアプリを更新してください',
+    'Diese Datei stammt aus einer neueren done/by-Version: Aktualisiere zuerst die App',
   ],
   'The plan has no tasks': ['予定にタスクがありません', 'Der Plan hat keine Aufgaben'],
   '{task}: {field} “{from}” was read as {to}': [
@@ -1528,9 +1529,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '{n}番目のタスクは名前がないため、省きました',
     'Aufgabe {n} hat keinen Namen und wurde weggelassen',
   ],
-  '{task}: doneby has no use for {fields}': [
-    '{task}：{fields} は doneby では使いません',
-    '{task}: doneby kann {fields} nicht verwenden',
+  '{task}: done/by has no use for {fields}': [
+    '{task}：{fields} は done/by では使いません',
+    '{task}: done/by kann {fields} nicht verwenden',
   ],
   '{task}: there is no activity called “{from}”, so it is a one-off task': [
     '{task}：「{from}」という活動はないため、単発のタスクにしました',
@@ -1581,9 +1582,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     '予定は保存しています。このあとで開きます。',
     'Dein Plan ist gemerkt. Er öffnet sich danach.',
   ],
-  'Paste an AI’s answer, or open a doneby file.': [
-    'AIの回答を貼り付けるか、doneby のファイルを開いてください。',
-    'Füge die Antwort einer KI ein oder öffne eine doneby-Datei.',
+  'Paste an AI’s answer, or open a done/by file.': [
+    'AIの回答を貼り付けるか、done/by のファイルを開いてください。',
+    'Füge die Antwort einer KI ein oder öffne eine done/by-Datei.',
   ],
   'Copy the prompt and paste it into any AI.': [
     'プロンプトをコピーして、好きなAIに貼り付けます。',
@@ -1595,9 +1596,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   'Copy the prompt': ['プロンプトをコピー', 'Prompt kopieren'],
   'Paste here': ['ここに貼り付け', 'Hier einfügen'],
-  'An AI’s answer or a doneby file': [
-    'AIの回答または doneby のファイル',
-    'Antwort einer KI oder eine doneby-Datei',
+  'An AI’s answer or a done/by file': [
+    'AIの回答または done/by のファイル',
+    'Antwort einer KI oder eine done/by-Datei',
   ],
   Clear: ['消去', 'Leeren'],
   'This can’t be imported yet.': ['まだ読み込めません。', 'Das lässt sich noch nicht importieren.'],
@@ -1686,9 +1687,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   OK: ['OK', 'OK'],
   'Bring it back': ['元に戻す', 'Zurückholen'],
-  'doneby can only open .json and text files': [
-    'doneby で開けるのは .json とテキストのファイルだけです',
-    'doneby kann nur .json- und Textdateien öffnen',
+  'done/by can only open .json and text files': [
+    'done/by で開けるのは .json とテキストのファイルだけです',
+    'done/by kann nur .json- und Textdateien öffnen',
   ],
   'Everything on it. Import the file to get it back, here or on another device.': [
     'この日のすべてです。ファイルを読み込めば、ここでも別の端末でも元に戻せます。',
@@ -1945,13 +1946,13 @@ export const TEXTS: Record<string, readonly [string, string]> = {
     'ここではコピーできませんでした。文を長押しして「すべて選択」、次に「コピー」を選んでください。',
     'Kopieren ging hier nicht. Halte den Finger auf den Text, wähle Alles auswählen und dann Kopieren.',
   ],
-  'Your browser won’t let doneby paste by itself. Hold your finger in the box and choose Paste.': [
+  'Your browser won’t let done/by paste by itself. Hold your finger in the box and choose Paste.': [
     'ブラウザの設定で自動では貼り付けられません。下の枠を長押しして「ペースト」を選んでください。',
-    'Dein Browser lässt doneby nicht selbst einfügen. Halte den Finger ins Feld und wähle Einfügen.',
+    'Dein Browser lässt done/by nicht selbst einfügen. Halte den Finger ins Feld und wähle Einfügen.',
   ],
-  'Your browser won’t let doneby paste by itself. Click in the box and press Ctrl+V.': [
+  'Your browser won’t let done/by paste by itself. Click in the box and press Ctrl+V.': [
     'ブラウザの設定で自動では貼り付けられません。下の枠をクリックして Ctrl+V を押してください。',
-    'Dein Browser lässt doneby nicht selbst einfügen. Klicke ins Feld und drücke Strg+V.',
+    'Dein Browser lässt done/by nicht selbst einfügen. Klicke ins Feld und drücke Strg+V.',
   ],
   'Nothing is copied yet. Go back to your AI, tap Copy on the plan card, then tap Paste my plan again.': [
     'まだ何もコピーされていません。AIに戻り、プランカードの「コピー」をタップしてから、もう一度「プランを貼り付け」をタップしてください。',
@@ -2200,7 +2201,7 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   Timeless: ['時を超えて', 'Zeitlos'],
   Ascendant: ['昇華者', 'Aufsteiger'],
   Unbroken: ['途切れぬ者', 'Ungebrochen'],
-  'Doneby Master': ['donebyマスター', 'Doneby-Meister'],
+  'done/by Master': ['done/byマスター', 'done/by-Meister'],
   // Inventory drilldown
   'plan {t}': ['予定 {t}', 'Plan {t}'],
   '{n} records': ['記録 {n}件', '{n} Einträge'],
@@ -2362,9 +2363,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Copy the instructions': ['説明をコピー', 'Anleitung kopieren'],
   // Round planning: the two ways to plan
   'Your simple daily planner.': ['毎日の予定をかんたんに。', 'Dein einfacher Tagesplaner.'],
-  'Write down what you want to do today. doneby shows what to do now, and when you’ll be finished.': [
+  'Write down what you want to do today. done/by shows what to do now, and when you’ll be finished.': [
     '今日やりたいことを書くだけ。今やることと、終わる時刻がわかります。',
-    'Schreib auf, was du heute tun willst. doneby zeigt, was jetzt dran ist und wann du fertig bist.',
+    'Schreib auf, was du heute tun willst. done/by zeigt, was jetzt dran ist und wann du fertig bist.',
   ],
   'See an example': ['例を見る', 'Beispiel ansehen'],
   'How do you want to plan your day?': ['1日の予定をどう立てますか？', 'Wie möchtest du deinen Tag planen?'],
@@ -2392,9 +2393,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   ],
   'Send it to my AI': ['AIに送る', 'An meine KI senden'],
   'Copy it for my AI': ['AI用にコピー', 'Für meine KI kopieren'],
-  'doneby adds what the AI needs to know': [
-    'AIに必要な説明はdonebyが付けます',
-    'doneby ergänzt, was die KI wissen muss',
+  'done/by adds what the AI needs to know': [
+    'AIに必要な説明はdone/byが付けます',
+    'done/by ergänzt, was die KI wissen muss',
   ],
   'when your AI has given you one': ['AIからもらったら', 'wenn deine KI dir einen gegeben hat'],
   'Copied. Now paste it into your AI:': [
@@ -2499,9 +2500,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
       '入力でも音声でも大丈夫です。例：歯医者が5時になった、今日は洗濯をしない、あと買い物にも行きたい。',
       'Tippe oder sprich. Zum Beispiel: Zahnarzt ist jetzt um 5, heute keine Wäsche, und ich muss noch einkaufen.',
     ],
-  'doneby adds your day as it is now, with what is finished': [
-    '今の予定と、終わったことをdonebyが付け加えます',
-    'doneby fügt deinen Tag hinzu, wie er jetzt ist, mit allem Erledigten',
+  'done/by adds your day as it is now, with what is finished': [
+    '今の予定と、終わったことをdone/byが付け加えます',
+    'done/by fügt deinen Tag hinzu, wie er jetzt ist, mit allem Erledigten',
   ],
   'when your AI has answered': ['AIが答えたら', 'wenn deine KI geantwortet hat'],
   'Your AI answers with what changes. Tap Copy on it, then come back here.': [
@@ -2772,9 +2773,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   '{n} friend requests': ['友だち申請 {n}件', '{n} Freundschaftsanfragen'],
   Privacy: ['プライバシー', 'Datenschutz'],
   'Privacy page': ['プライバシーのページ', 'Datenschutz-Seite'],
-  'what doneby keeps, where, and who sees it': [
+  'what done/by keeps, where, and who sees it': [
     '何をどこに保存し、誰に見えるか',
-    'was doneby speichert, wo, und wer es sieht',
+    'was done/by speichert, wo, und wer es sieht',
   ],
   DELETE: ['削除', 'LÖSCHEN'],
   'Deleting…': ['削除中…', 'Wird gelöscht…'],
@@ -3384,9 +3385,9 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Another time': ['ほかの時刻', 'Andere Uhrzeit'],
   'Other length': ['ほかの長さ', 'Andere Dauer'],
   'Quick check': ['かんたんな確認', 'Kurze Nachfrage'],
-  'Your browser doesn’t let doneby paste by itself.': [
+  'Your browser doesn’t let done/by paste by itself.': [
     'このブラウザでは自動で貼り付けできません。',
-    'Dein Browser lässt doneby nicht von selbst einfügen.',
+    'Dein Browser lässt done/by nicht von selbst einfügen.',
   ],
   'Nothing is copied yet. Go back to your AI and tap Copy under its answer.': [
     'まだ何もコピーされていません。AIに戻り、答えの下のコピーを押してください。',

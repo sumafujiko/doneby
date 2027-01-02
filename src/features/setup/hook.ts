@@ -32,10 +32,10 @@ function decoratePlanCard() {
       esc(tx('Update your AI helper')) +
       '</button>'
   } else if (info.found) {
-    bar.innerHTML = '<span>doneby planner v' + esc(info.found) + '</span>'
+    bar.innerHTML = '<span>done/by planner v' + esc(info.found) + '</span>'
   } else {
     bar.innerHTML =
-      '<span>doneby planner v' +
+      '<span>done/by planner v' +
       esc(info.current) +
       '</span>' +
       (readKey(SETUP_DONE_KEY) !== '1'

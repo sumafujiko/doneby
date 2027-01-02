@@ -20,22 +20,22 @@ const fmt = (ms: number) => {
 test('formatTabTitle shows countdown and task for running timer and rest', () => {
   assert.equal(
     formatTabTitle({ kind: 'timer', remMs: (24 * 60 + 43) * 1000, taskTitle: 'Reading', fmt }),
-    '24:43 · Reading · doneby',
+    '24:43 · Reading · done/by',
   )
   assert.equal(
     formatTabTitle({ kind: 'rest', remMs: (4 * 60 + 12) * 1000, taskTitle: 'Reading', fmt }),
-    '04:12 · Reading · doneby',
+    '04:12 · Reading · done/by',
   )
   assert.equal(
     formatTabTitle({ kind: 'timer', remMs: 12000, taskTitle: '   ', fmt }),
-    '00:12 · Activity · doneby',
+    '00:12 · Activity · done/by',
   )
 })
 
 test('formatTabTitle restores base title when idle or missing remaining time', () => {
   assert.equal(formatTabTitle({ kind: 'idle', fmt }), BASE_TAB_TITLE)
   assert.equal(formatTabTitle({ kind: 'timer', fmt }), BASE_TAB_TITLE)
-  assert.equal(BASE_TAB_TITLE, 'doneby')
+  assert.equal(BASE_TAB_TITLE, 'done/by')
 })
 
 test('computeAlertTargets schedules 1-min warning and end only while running', () => {

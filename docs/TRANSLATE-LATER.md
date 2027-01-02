@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**182 texts, 0 labels, 11 patch notes.**
+**182 texts, 0 labels, 12 patch notes.**
 
 ## src/app.ts
 
@@ -96,18 +96,18 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/home/home.ts
 
-- `doneby is on your home screen now.`
+- `done/by is on your home screen now.`
 - `Tap Share`
 - `At the bottom or the top of the screen. Maybe behind •••`
 - `Tap Add to Home Screen`
 - `You may have to scroll down a little`
 - `Tap Add`
-- `Then open doneby from your home screen`
+- `Then open done/by from your home screen`
 - `Open the browser’s menu`
 - `Three dots, at the top or the bottom`
 - `Tap Add to Home screen`
 - `Some browsers call it Install`
-- `doneby on your home screen`
+- `done/by on your home screen`
 
 ## src/features/inventory/inventory.ts
 
@@ -211,7 +211,7 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `activities and bundles: use, make, share`
 - `This language didn’t load. Check your connection.`
 - `Tips will show again, one at a time.`
-- `Put doneby on your home screen`
+- `Put done/by on your home screen`
 - `it opens like an app`
 
 ## src/features/settings/whatsNew.ts
@@ -300,11 +300,11 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Not everything is in your account yet.`
 - `If you sign out now, the rest waits in this browser and is sent when you sign in here again.`
 - `Sign out anyway`
-- `doneby starts empty on this device. Your days stay in your account, with a copy in this browser, and come back when you sign in again.`
+- `done/by starts empty on this device. Your days stay in your account, with a copy in this browser, and come back when you sign in again.`
 
 ## src/features/sync/sync.ts
 
-- `You are offline. doneby works as usual.`
+- `You are offline. done/by works as usual.`
 
 ## src/features/trackers/charts.ts
 
@@ -335,3 +335,4 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - 2027-01-02-ginkgo-fixes.md (ja, de)
 - 2027-01-02-hazel.md (ja, de)
 - 2027-01-02-ivy.md (ja, de)
+- 2027-01-02-juniper.md (ja, de)

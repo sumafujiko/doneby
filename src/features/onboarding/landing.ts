@@ -77,7 +77,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
 
   const el = document.createElement('section')
   el.id = 'landing'
-  el.setAttribute('aria-label', tx('Welcome to doneby'))
+  el.setAttribute('aria-label', tx('Welcome to done/by'))
   el.innerHTML =
     '<div class="ld-in">' +
     '<div class="ld-l">' +
@@ -88,7 +88,7 @@ export function openLanding(onStart: () => void, opts?: { revisit?: boolean }) {
     esc(tx('Your simple daily planner.')) +
     '</p><p class="ld-sub">' +
     esc(
-      tx('Write down what you want to do today. doneby shows what to do now, and when you’ll be finished.'),
+      tx('Write down what you want to do today. done/by shows what to do now, and when you’ll be finished.'),
     ) +
     '</p>' +
     '<div class="fg ld-acts">' +

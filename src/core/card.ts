@@ -1161,7 +1161,7 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
       note = said[1]
       continue
     }
-    const sk = /^(?:skill|skillversion|doneby\s+planner)\s*[:：v]\s*v?([0-9]+\.[a-z0-9._-]+)$/i.exec(s)
+    const sk = /^(?:skill|skillversion|done\/?by\s+planner)\s*[:：v]\s*v?([0-9]+\.[a-z0-9._-]+)$/i.exec(s)
     if (sk && !bullet) {
       skillVersion = sk[1]
       continue
@@ -1470,7 +1470,7 @@ export function writeCard(
   names: (module: string) => string | undefined = () => undefined,
   tapped = false,
 ): string {
-  const out = ['doneby plan' + (p.date ? ' · ' + p.date : '')]
+  const out = ['done/by plan' + (p.date ? ' · ' + p.date : '')]
   const top = [
     p.wake && 'Up ' + p.wake + (p.guessed?.includes('wake') ? ' (guess)' : ''),
     p.start && 'Start ' + p.start,

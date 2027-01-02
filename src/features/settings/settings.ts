@@ -717,7 +717,7 @@ function draw() {
       '">' +
       SECTIONS.map(([id, label]) => secTile(id, label, '')).join('') +
       (wayHome()
-        ? tileInfo('setHome', 'send', tx('Put doneby on your home screen'), tx('it opens like an app'))
+        ? tileInfo('setHome', 'send', tx('Put done/by on your home screen'), tx('it opens like an app'))
         : '') +
       '</nav></div>'
 
@@ -927,7 +927,7 @@ const vt = (i: Item) => (valueText(i) ? ' [' + valueText(i) + ']' : '')
 export function md(d: Day = liveDay()) {
   const it = d.items,
     L = [
-      '# ' + d.date + ' doneby',
+      '# ' + d.date + ' done/by',
       '',
       d.startedAt ? 'Started ' + hm(d.startedAt) + ' · Planned finish ' + hm(d.plannedEnd) : ' · Not started',
       '',

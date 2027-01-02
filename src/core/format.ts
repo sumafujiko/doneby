@@ -219,12 +219,12 @@ export interface Checked {
 /** Every text a note can have (tests check that each one is translated). */
 export const NOTES = {
   notAFile: 'There is no plan in this text',
-  newer: 'This file was made by a newer version of doneby: update the app first',
+  newer: 'This file was made by a newer version of done/by: update the app first',
   noItems: 'The plan has no tasks',
   changed: '{task}: {field} “{from}” was read as {to}',
   unused: '{task}: {field} “{from}” can’t be used, so it was left out',
   noName: 'Task {n} has no name, so it was left out',
-  notUsed: '{task}: doneby has no use for {fields}',
+  notUsed: '{task}: done/by has no use for {fields}',
   unknown: '{task}: there is no activity called “{from}”, so it is a one-off task',
   smallSets: '{task}: a small task can’t have rounds, so it is medium now',
   checksSets: '{task}: a task with rounds can’t have steps too, so the steps were left out',

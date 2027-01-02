@@ -1,6 +1,6 @@
-# doneby for AI agents
+# done/by for AI agents
 
-doneby is a one-page day planner. The user lines up tasks on a vertical spine. doneby works out the time they'll be
+done/by is a one-page day planner. The user lines up tasks on a vertical spine. done/by works out the time they'll be
 **done by**, runs a timer for the current task, and records what happened. There is no server or API: a plan goes in as a **plan
 card**, plain text the user copies and pastes; exports and backups are one JSON file.
 
@@ -23,7 +23,7 @@ printed in SCHEMA.md. In short:
 - **Plain words.** Never show JSON or say file, format or import to someone who is planning a day.
 - **Give the plan card in the first answer.** Ask first only if the answer would really change the day: one or two short
   questions, once.
-- Never ask how long a shower, a meal or a walk takes. Those are `open`, and doneby learns the usual time.
+- Never ask how long a shower, a meal or a walk takes. Those are `open`, and done/by learns the usual time.
 - **Keep everything they said, add nothing.** No invented tasks, wake time, bedtime or title. "A set" means one.
 - Below the card say only: tap Copy on the card, open [doneby](https://sumafujiko.github.io/doneby/), tap *Paste my
   plan*, and that they can just tell you what to change.
@@ -41,14 +41,14 @@ printed in SCHEMA.md. In short:
 - **Never hide a guess.** Write `(guess)` after it.
 - **Never guess or complete a title.** Keep the user's words and write `(unconfirmed)` after them, unless they are exactly
   one of the saved tags in the copied instructions or the user confirmed the exact title.
-- Use `at 14:00` only for things that must start then. doneby works out the rest.
-- **A small change is a short card:** `doneby change`, then only `New:`, `Changed:` and `Removed:` lines. Everything it
+- Use `at 14:00` only for things that must start then. done/by works out the rest.
+- **A small change is a short card:** `done/by change`, then only `New:`, `Changed:` and `Removed:` lines. Everything it
   doesn't mention stays, and what is finished is never lost. For a big change, give a whole plan card. Either way, keep
   the names: tasks are matched by name.
 - **Adding one thing is one line:** `New: Reading · 60 min · first`. Don't repeat or move the rest.
 - **A bundle** is a task with something `during` it: the outer one owns the time, one level only.
 - **Something of their own to keep** (an activity, a bundle, a tracker such as mood) is a few lines that begin with
-  `doneby share`; SCHEMA.md has them. *Paste my plan* finds those too and shows a preview for the library. Never put
+  `done/by share`; SCHEMA.md has them. *Paste my plan* finds those too and shows a preview for the library. Never put
   names of people or places in it.
 - **A state is not a task.** Drinking, ill, travelling, a day off, visitors: `State: Ill · all day` or
   `State: Drinking · from 19:00`, under the first line. Add `· must-dos before` if the rest should be done before it.
@@ -57,10 +57,10 @@ printed in SCHEMA.md. In short:
 If you write files for the user (a script, a coding agent), JSON works too and is exact: `kind`, `blocks`, `guessed`
 and everything else in SCHEMA.md.
 
-## Getting it into doneby
+## Getting it into done/by
 
 *Paste my plan* reads the clipboard in one tap. The user can also paste anywhere on the page outside a text box, or
-drop or open a `.json` or text file. Your whole answer is fine: doneby finds the card or the JSON in it, repairs small
+drop or open a `.json` or text file. Your whole answer is fine: done/by finds the card or the JSON in it, repairs small
 mistakes and shows a preview, where each task can be moved, made shorter or longer, or left out with one tap. They then
 choose **Update the plan** (what is done stays done) or **Add to the end**, and can undo it.
 

@@ -223,7 +223,7 @@ function exportCard() {
       '',
       'file',
       tx('Backup file'),
-      tx('doneby can bring it back'),
+      tx('done/by can bring it back'),
       'p',
       ' data-act="file"' + (any || ui.what === 'all' ? '' : ' disabled'),
     ) +

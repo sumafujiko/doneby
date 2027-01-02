@@ -113,7 +113,7 @@
   }
   /* no room for three: the one on show, and a tap goes on to the next (spine/zoom.ts) */
   @container (max-width: 519px) {
-    .planSw > .scaleSw {
+    body[data-scr] .planSw > .scaleSw.viewSw {
       flex: none;
       min-width: 74px;
       grid-template-columns: 1fr;

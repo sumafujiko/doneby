@@ -151,7 +151,7 @@ export function openSignOut() {
   say({
     title,
     text: tx(
-      'doneby starts empty on this device. Your days stay in your account, with a copy in this browser, and come back when you sign in again.',
+      'done/by starts empty on this device. Your days stay in your account, with a copy in this browser, and come back when you sign in again.',
     ),
     buttons: [[tx('Sign out'), () => void start(), true], stay],
   })

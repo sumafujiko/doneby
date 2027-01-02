@@ -1,6 +1,6 @@
 {
-  "name": "doneby",
-  "short_name": "doneby",
+  "name": "done/by",
+  "short_name": "done/by",
   "description": "A daily planner built around one question: what time will I be done?",
   "id": "./",
   "start_url": "./",

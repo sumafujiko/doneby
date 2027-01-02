@@ -148,7 +148,7 @@ export const copyTodayForAI = (btn: HTMLElement) => {
   const d = liveDay()
   return copy(
     md(d) +
-      '\n\nThe same day as a doneby file (format: ' +
+      '\n\nThe same day as a done/by file (format: ' +
       GUIDE_URL +
       '):\n```json\n' +
       JSON.stringify(dayFile(d), null, 1) +
@@ -353,14 +353,14 @@ export function openImport(text?: string, why?: 'refused' | 'empty', clip = fals
     (why ? ' why' : '') +
     '">' +
     (why === 'refused'
-      ? tx('Your browser doesn’t let doneby paste by itself.') + ' ' + byHand()
+      ? tx('Your browser doesn’t let done/by paste by itself.') + ' ' + byHand()
       : why === 'empty'
         ? tx('Nothing is copied yet. Go back to your AI and tap Copy under its answer.')
-        : tx('Paste an AI’s answer, or open a doneby file.')) +
+        : tx('Paste an AI’s answer, or open a done/by file.')) +
     '</p><textarea class="itx" id="iT" rows="5" spellcheck="false" placeholder="' +
     tx('Paste here') +
     '" aria-label="' +
-    tx('An AI’s answer or a doneby file') +
+    tx('An AI’s answer or a done/by file') +
     '"></textarea><div class="fg iRow"><button id="iOpen">' +
     tx('Open a file…') +
     '</button><button id="iClr" hidden>' +
@@ -1167,7 +1167,7 @@ export function initImportDrop() {
     if (!f) return
     e.preventDefault()
     if (!/\.(json|txt|md)$/i.test(f.name) && !/json|^text\//i.test(f.type))
-      return showNote(tx('doneby can only open .json and text files'))
+      return showNote(tx('done/by can only open .json and text files'))
     openImport(await f.text())
   })
   document.addEventListener('paste', e => {

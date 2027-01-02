@@ -159,14 +159,14 @@ const L_MAP: Record<string, [string, string]> = {
     '別のGoogleアカウントが選ばれました。今サインインしているアカウントを選んでください。',
     'Das war ein anderes Google-Konto. Wähle das, mit dem du angemeldet bist.',
   ],
-  'This web address is not allowed for Google sign-in. Open doneby at its live address.': [
-    'このアドレスではGoogleサインインを使えません。donebyの公開アドレスで開いてください。',
-    'Diese Adresse ist für die Google-Anmeldung nicht erlaubt. Öffne doneby unter seiner richtigen Adresse.',
+  'This web address is not allowed for Google sign-in. Open done/by at its live address.': [
+    'このアドレスではGoogleサインインを使えません。done/byの公開アドレスで開いてください。',
+    'Diese Adresse ist für die Google-Anmeldung nicht erlaubt. Öffne done/by unter seiner richtigen Adresse.',
   ],
-  'The cloud refused this. Your changes stay safe on this device. Sign out and in again; if it stays, tell whoever runs doneby.':
+  'The cloud refused this. Your changes stay safe on this device. Sign out and in again; if it stays, tell whoever runs done/by.':
     [
-      'クラウドに拒否されました。変更はこの端末に残っています。一度サインアウトしてサインインし直してください。続く場合はdonebyの運営者に知らせてください。',
-      'Die Cloud hat das abgelehnt. Deine Änderungen bleiben auf diesem Gerät. Melde dich ab und wieder an; wenn es bleibt, sag es der Person, die doneby betreibt.',
+      'クラウドに拒否されました。変更はこの端末に残っています。一度サインアウトしてサインインし直してください。続く場合はdone/byの運営者に知らせてください。',
+      'Die Cloud hat das abgelehnt. Deine Änderungen bleiben auf diesem Gerät. Melde dich ab und wieder an; wenn es bleibt, sag es der Person, die done/by betreibt.',
     ],
   'Offline — changes stay safe on this device and will sync when you reconnect.': [
     'オフラインです。変更はこの端末に保存され、接続が戻ると同期されます。',
@@ -690,7 +690,7 @@ export function initSync(): void {
   })
   let told = false
   window.addEventListener('offline', () => {
-    if (!told) showNote(tx('You are offline. doneby works as usual.'))
+    if (!told) showNote(tx('You are offline. done/by works as usual.'))
     told = true
     if (ui.user) {
       ui.phase = 'offline'

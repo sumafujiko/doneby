@@ -118,8 +118,8 @@ test('0.10 is newer than 0.9', () => {
       version + '.md',
     )!
   assert.deepEqual(
-    sortChangelogs(['0.9.0', '0.10.0', '0.9.1', '0.2.0'].map(file)).map(e => e.version),
-    ['0.10.0', '0.9.1', '0.9.0', '0.2.0'],
+    sortChangelogs(['0.9.0', '0.10.0', '0.9.1', '0.11.0', '0.2.0'].map(file)).map(e => e.version),
+    ['0.11.0', '0.10.0', '0.9.1', '0.9.0', '0.2.0'],
   )
   assert.equal(releaseLabel({ version: '0.10.0', codename: '' }), 'Ivy · 0.10')
 })

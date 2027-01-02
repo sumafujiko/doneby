@@ -23,13 +23,27 @@ export function dropCup(at: number) {
   save()
   if (synced) render()
 }
+/** Today's last cup, whatever day is on screen. Returns what puts it back. */
+export function dropLastCup(): () => void {
+  const change = (fn: (d: Day) => void) => {
+    changeToday(d => {
+      fn(d)
+      syncCoffeeLeaf(d, true)
+    })
+    render()
+  }
+  let cup: Cup | undefined
+  change(d => void (cup = d.coffee.pop()))
+  return () => {
+    if (cup) change(d => void d.coffee.push(cup!))
+  }
+}
 export function logCup(c: Cup) {
-  let synced = false
   changeToday(d => {
     d.coffee.push(c)
-    synced = syncCoffeeLeaf(d, true)
+    syncCoffeeLeaf(d, true)
   })
-  if (synced) render()
+  render()
   renderCounters(true)
   const btn = document.querySelector<HTMLElement>('.cnt[data-id=coffee] .cntP')
   if (!S.RM && btn) {

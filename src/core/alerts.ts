@@ -1,7 +1,7 @@
 // Pure tab-title formatting and timer/rest alert evaluation helpers.
 // Zero-DOM so node --test can run it directly.
 
-export const BASE_TAB_TITLE = 'doneby'
+export const BASE_TAB_TITLE = 'done/by'
 export const WARN_MS = 60_000
 
 export interface TabTitleInput {

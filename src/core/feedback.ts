@@ -38,7 +38,7 @@ export function browserName(ua: string): string {
 
 export function feedbackText(mood: Mood, words: string, app: AboutApp, label = (s: string) => s): string {
   return [
-    label('doneby feedback') + ': ' + label(mood),
+    label('done/by feedback') + ': ' + label(mood),
     words.trim(),
     '(' + [app.version, app.screen, app.phone ? label('phone') : 'PC', app.browser].join(' · ') + ')',
   ]

@@ -1,11 +1,11 @@
-# doneby
+# done/by
 
-> A one-page day planner. You line up activities on a spine; doneby tells you when you'll be done by, runs a timer for the current card, and logs what happened. AI agents can plan a day with the user and hand back a plan card, plain text that doneby turns into the spine.
+> A one-page day planner. You line up activities on a spine; done/by tells you when you'll be done by, runs a timer for the current card, and logs what happened. AI agents can plan a day with the user and hand back a plan card, plain text that done/by turns into the spine.
 
 To plan a day for a user, talk in plain words and never mention JSON or files. Ask one round of at most five short questions, only about what is missing. Never ask how long a shower, a meal or a walk takes: those are "open". Then say "Here's what I think your plan is", list it by part of the day with guesses marked, and offer Yes / Change something / More detail. Only after a yes, write the plan card in one code block:
 
 ```
-doneby plan · 2026-12-30
+done/by plan · 2026-12-30
 Up 09:00 · Bed 23:30
 
 MUST-DOS · done by 18:00
@@ -21,7 +21,7 @@ FREE TIME
 
 Say what matters: "main thing", "important" or "optional", nothing for an ordinary must-do. The done-by time counts everything that isn't optional: meals, videos and games after the main thing go under FREE TIME. A visit and what was done there are one task (`Eat · place: Burger place`). Never guess or complete a title: keep the user's words and write "(unconfirmed)" after them.
 
-Below it, only this: tap Copy on the card, open doneby (https://sumafujiko.github.io/doneby/), then tap Paste my plan. What is already done stays done. JSON still imports and is the format for exports and backups.
+Below it, only this: tap Copy on the card, open done/by (https://sumafujiko.github.io/doneby/), then tap Paste my plan. What is already done stays done. JSON still imports and is the format for exports and backups.
 
 ## Docs
 

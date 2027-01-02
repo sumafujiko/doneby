@@ -26,7 +26,7 @@ test('both prompts and the skill know bundles, adding one thing, and making some
       'One level only',
       'If I only add one thing',
       'New: Podcast · during Walk',
-      'doneby share',
+      'done/by share',
       'tracker: Mood',
       'Never put names of people or places in it',
     ])

@@ -8,11 +8,11 @@ const app = { version: '0.4 Cedar', screen: 'Play', phone: true, browser: 'Chrom
 test('the text says how it was, in their words, and about the app', () => {
   assert.equal(
     feedbackText('confusing', '  I did not find the timer \n', app),
-    'doneby feedback: confusing\n\nI did not find the timer\n\n(0.4 Cedar · Play · phone · Chrome 143, Android)',
+    'done/by feedback: confusing\n\nI did not find the timer\n\n(0.4 Cedar · Play · phone · Chrome 143, Android)',
   )
   assert.equal(
     feedbackText('good', '', { ...app, phone: false }),
-    'doneby feedback: good\n\n(0.4 Cedar · Play · PC · Chrome 143, Android)',
+    'done/by feedback: good\n\n(0.4 Cedar · Play · PC · Chrome 143, Android)',
   )
 })
 test('the browser is a name and a number, without what else its text says', () => {

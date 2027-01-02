@@ -1,21 +1,42 @@
-/* Clear day (features/clearDay): the quiet button at the end of the day, and its two choices. */
+/* Clear day (features/clearDay): the button beside the views, and its two choices. */
 @layer look {
   .clearDay {
-    display: block;
+    flex: none;
+    display: grid;
+    place-items: center;
+    min-width: 44px;
     min-height: 44px;
-    margin: 42px auto 0; /* under the bedtime label of a day that runs past it */
-    padding: 0 18px;
+    padding: 0 12px;
     border: 1px solid var(--line);
-    background: none;
+    background: var(--sf);
     color: var(--mut);
     font:
       700 12px/1 'Space Mono',
       monospace;
+    white-space: nowrap;
   }
-  .clearDay[hidden] {
+  .clearDay svg {
     display: none;
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
   }
-  .clearDay:is(:hover, :focus-visible) {
+  /* no room for the words: a sign */
+  @container (max-width: 639px) {
+    .clearDay {
+      padding: 0;
+    }
+    .clearDay svg {
+      display: block;
+    }
+    .clearDay span {
+      display: none;
+    }
+  }
+  .clearDay:disabled {
+    opacity: 0.4;
+  }
+  .clearDay:is(:hover, :focus-visible):not(:disabled) {
     border-color: var(--acc);
     color: var(--ink);
   }

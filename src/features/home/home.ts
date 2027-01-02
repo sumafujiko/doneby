@@ -36,7 +36,7 @@ export function watchHome() {
     done = true
     waiting = null
     never()
-    showNote(tx('doneby is on your home screen now.'))
+    showNote(tx('done/by is on your home screen now.'))
   })
 }
 
@@ -75,7 +75,7 @@ function guide(way: 'iphone' | 'menu') {
       ? [
           [SHARE, tx('Tap Share'), tx('At the bottom or the top of the screen. Maybe behind •••')],
           [PLUS, tx('Tap Add to Home Screen'), tx('You may have to scroll down a little')],
-          ['<b>' + esc(tx('Add')) + '</b>', tx('Tap Add'), tx('Then open doneby from your home screen')],
+          ['<b>' + esc(tx('Add')) + '</b>', tx('Tap Add'), tx('Then open done/by from your home screen')],
         ]
       : [
           [DOTS, tx('Open the browser’s menu'), tx('Three dots, at the top or the bottom')],
@@ -83,7 +83,7 @@ function guide(way: 'iphone' | 'menu') {
         ]
   box.innerHTML =
     '<div class="homeUp"><h4>' +
-    esc(tx('doneby on your home screen')) +
+    esc(tx('done/by on your home screen')) +
     '</h4><ol>' +
     steps
       .map(

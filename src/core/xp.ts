@@ -92,7 +92,7 @@ export const RANK_TITLES: readonly RankTitleDef[] = [
   { id: 'timeless', name: 'Timeless', unlockLevel: 44 },
   { id: 'ascendant', name: 'Ascendant', unlockLevel: 45 },
   { id: 'unbroken', name: 'Unbroken', unlockLevel: 48 },
-  { id: 'doneby-master', name: 'Doneby Master', unlockLevel: 50 },
+  { id: 'doneby-master', name: 'done/by Master', unlockLevel: 50 },
 ]
 
 export type UnlockKind = 'starter' | 'theme' | 'companion' | 'avatar' | 'colour' | 'title'
@@ -151,7 +151,7 @@ export const LEVEL_UNLOCKS: readonly LevelUnlock[] = [
   { level: 46, milestone: false, kind: 'avatar', items: ['Core Matrix'] },
   { level: 47, milestone: false, kind: 'colour', items: ['Infrared'] },
   { level: 48, milestone: false, kind: 'title', items: ['Unbroken'] },
-  { level: 50, milestone: true, kind: 'avatar', items: ['Solar Crown', 'Doneby Master'] },
+  { level: 50, milestone: true, kind: 'avatar', items: ['Solar Crown', 'done/by Master'] },
 ]
 
 /** Tier titles across Levels 1-50 (10 original rank tiers, 5 levels each). */

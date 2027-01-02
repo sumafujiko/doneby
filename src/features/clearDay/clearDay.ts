@@ -6,7 +6,7 @@ import { erase, putBack } from '../../core/erase'
 import { aboutTasks, eventsNow } from '../../core/events'
 import { D, LIVE_DATE, dayWord, liveDay, viewDate } from '../../core/plan'
 import { recordDay } from '../../core/record'
-import { S, noTree } from '../../core/state'
+import { S } from '../../core/state'
 import { statesOn } from '../../core/states'
 import { asLive, loadDay, save, writeDay, writeTimer } from '../../core/store'
 import { parseLocalDate } from '../../core/time'
@@ -180,16 +180,19 @@ export function openClear(date = viewDate(), after?: () => void) {
   openSheet()
 }
 
-/** The button at the end of the day, in Edit, and in Play's timeline and list. */
+/** The button beside the views, in Edit and in Play. It keeps its place on a day with nothing to clear. */
 export function renderClearBtn() {
   const b = document.getElementById('clearDay') as HTMLButtonElement | null
   if (!b) return
-  b.hidden =
-    S.preview ||
-    S.drafting ||
-    S.onboardingReplay ||
-    !(S.screen === 'edit' || noTree()) ||
-    !dayHasAny(viewDate())
-  b.textContent = tx('Clear day')
+  b.disabled = S.preview || S.drafting || S.onboardingReplay || !dayHasAny(viewDate())
+  const name = tx('Clear day')
+  if (b.getAttribute('aria-label') !== name) {
+    b.setAttribute('aria-label', name)
+    b.title = name
+    b.innerHTML =
+      '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5 1h4v1H5zM1 3h12v2H1zM2 6h2v7H2zM6 6h2v7H6zM10 6h2v7h-2zM4 12h6v1H4z"/></svg><span>' +
+      esc(name) +
+      '</span>'
+  }
   b.onclick = () => openClear()
 }

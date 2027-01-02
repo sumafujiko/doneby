@@ -55,7 +55,7 @@ export const notifyOn = () => {
   }
 }
 /** Said wherever it can be switched on: a web app can promise no more than this. */
-export const notifyLimit = () => tx('Alerts may not arrive if the phone has put doneby to sleep.')
+export const notifyLimit = () => tx('Alerts may not arrive if the phone has put done/by to sleep.')
 
 const reg = async () => {
   try {
@@ -75,7 +75,7 @@ export async function toggleNotify(): Promise<string | null> {
     return null
   }
   if (typeof Notification === 'undefined' || !(await reg())?.showNotification) {
-    const msg = tx('This browser can’t show it. Install doneby from Chrome’s menu first.')
+    const msg = tx('This browser can’t show it. Install done/by from Chrome’s menu first.')
     showNote(msg)
     return msg
   }
@@ -88,7 +88,7 @@ export async function toggleNotify(): Promise<string | null> {
     }
   }
   if (p !== 'granted') {
-    const msg = tx('Notifications are blocked. Allow them for doneby in the browser’s site settings.')
+    const msg = tx('Notifications are blocked. Allow them for done/by in the browser’s site settings.')
     showNote(msg)
     return msg
   }

@@ -255,7 +255,7 @@ function privacyHTML() {
     '<a class="tlBtn frLink" href="' +
     privacyPage() +
     '" target="_blank" rel="noopener">' +
-    tile('', 'text', tx('Privacy page'), tx('what doneby keeps, where, and who sees it'))
+    tile('', 'text', tx('Privacy page'), tx('what done/by keeps, where, and who sees it'))
       .replace(/^<button[^>]*>/, '')
       .replace(/<\/button>$/, '') +
     '</a>' +

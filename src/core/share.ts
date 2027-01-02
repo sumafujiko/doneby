@@ -23,7 +23,9 @@ export type Shared =
   | { kind: 'activity'; name: string; module: Module; counts?: Effort }
   | { kind: 'bundle'; name: string; icon?: string; tpl: CardTpl }
   | { kind: 'tracker'; name: string; tracker: Tracker }
-export const HEAD = 'doneby share'
+export const HEAD = 'done/by share'
+/** the reader takes the name without its slash too, for good */
+const HEADS = 'done/?by share'
 const MAX_TEXT = 20000,
   MAX_THINGS = 12,
   MAX_LINES = 40
@@ -126,7 +128,7 @@ export const shareTracker = (t: Tracker): string =>
 
 // ---- reading ----
 export const looksShared = (text: string) =>
-  new RegExp('^[\\s>*`#-]*' + HEAD + '\\b', 'im').test(text.slice(0, MAX_TEXT))
+  new RegExp('^[\\s>*`#-]*' + HEADS + '\\b', 'im').test(text.slice(0, MAX_TEXT))
 
 const plainText = (v: string, n: number) =>
   v
@@ -149,7 +151,7 @@ function blocks(text: string): Raw[] {
     begun = false
   for (const l of text.slice(0, MAX_TEXT).split(/\r?\n/)) {
     const clean = l.replace(/^[\s>*#-]+/, '').replace(/\*\*/g, '')
-    if (clean.toLowerCase().startsWith(HEAD)) {
+    if (new RegExp('^' + HEADS, 'i').test(clean)) {
       begun = true
       cur = null
       continue

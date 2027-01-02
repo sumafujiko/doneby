@@ -60,7 +60,7 @@ export function firstWords(text: string, max = 40): string {
  */
 export function partOfCard(text: string): '' | 'top' | 'cut' {
   const lines = text.split(/\r?\n/).map(l => l.replace(/[`*_]/g, '').trim())
-  const head = lines.map(l => /^#*\s*doneby plan\b/i.test(l)).lastIndexOf(true)
+  const head = lines.map(l => /^#*\s*done\/?by plan\b/i.test(l)).lastIndexOf(true)
   if (head < 0) return ''
   const rest = lines.slice(head + 1).filter(Boolean)
   if (!rest.some(l => /^([-•✓☐]|\[)/.test(l))) return 'top'

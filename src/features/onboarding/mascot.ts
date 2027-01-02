@@ -55,7 +55,7 @@ export function mountMascotDialogue(host: HTMLElement, opts: MascotDialogueOptio
     tx('Onboarding guide') +
     '">' +
     '<button type="button" class="ob-port" aria-label="' +
-    tx('Poke doneby companion') +
+    tx('Poke done/by companion') +
     '">' +
     '<span class="ob-portSpr"></span>' +
     '</button>' +

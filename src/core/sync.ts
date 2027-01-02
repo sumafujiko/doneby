@@ -342,7 +342,7 @@ async function syncPass(
       ok: false,
       ...sum,
       code: 'version-too-new',
-      error: `Cloud data uses a newer format (v${newerV}). Update doneby before syncing.`,
+      error: `Cloud data uses a newer format (v${newerV}). Update done/by before syncing.`,
     }
   }
 

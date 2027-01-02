@@ -109,7 +109,7 @@ export function describeFirebaseError(err: unknown): {
   if (code.includes('unauthorized-domain')) {
     return {
       code: 'unauthorized-domain',
-      message: 'This web address is not allowed for Google sign-in. Open doneby at its live address.',
+      message: 'This web address is not allowed for Google sign-in. Open done/by at its live address.',
     }
   }
   if (
@@ -121,7 +121,7 @@ export function describeFirebaseError(err: unknown): {
     return {
       code: 'permission-denied',
       message:
-        'The cloud refused this. Your changes stay safe on this device. Sign out and in again; if it stays, tell whoever runs doneby.',
+        'The cloud refused this. Your changes stay safe on this device. Sign out and in again; if it stays, tell whoever runs done/by.',
     }
   }
   if (

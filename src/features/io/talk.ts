@@ -219,8 +219,8 @@ const ask = () =>
     which()
       ? tx('copy it for my AI: from now on')
       : changing()
-        ? tx('doneby adds your day as it is now, with what is finished')
-        : tx('doneby adds what the AI needs to know'),
+        ? tx('done/by adds your day as it is now, with what is finished')
+        : tx('done/by adds what the AI needs to know'),
     'p',
   ) +
   (which() ? tile('tkSend2', 'send', tx('For tomorrow'), tx('copy it for my AI: after sleeping'), 'p') : '') +

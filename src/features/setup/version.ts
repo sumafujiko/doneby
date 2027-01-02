@@ -13,7 +13,7 @@ export function inspectSkillVersion(rawText: string, current = SKILL_VERSION): S
   let found: string | null = null
   const jsonMatch = rawText.match(/["“”]skillVersion["“”]\s*:\s*["“”]([^"“”\r\n]+)["“”]/)
   const textMatch = rawText.match(
-    /(?:^|\n)\s*(?:skill|skillVersion|doneby\s+planner)\s*[:v]\s*v?([0-9]+\.[a-z0-9._-]+)/i,
+    /(?:^|\n)\s*(?:skill|skillVersion|done\/?by\s+planner)\s*[:v]\s*v?([0-9]+\.[a-z0-9._-]+)/i,
   )
   if (jsonMatch && jsonMatch[1]) {
     found = jsonMatch[1].trim()
