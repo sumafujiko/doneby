@@ -317,8 +317,8 @@ export function mountChange(root: HTMLElement, st: ChangeState, changed: (n: num
     const h = !it
       ? b('back', tx('Put it back'), undefined, false, 'w')
       : (todo && ix >= 0 && !past
-          ? b('up', '↑', tx('Earlier'), ix === 0 || !!it.at) +
-            b('down', '↓', tx('Later'), ix === list.length - 1 || !!it.at)
+          ? b('up', '↑', tx('Move earlier'), ix === 0 || !!it.at) +
+            b('down', '↓', tx('Move later'), ix === list.length - 1 || !!it.at)
           : '') +
         (todo && it.kind !== 'fill'
           ? b('less', '−', tx('Shorter')) +

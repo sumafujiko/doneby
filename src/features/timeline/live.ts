@@ -348,7 +348,7 @@ function drawRows(entries: Entry[], o: Parameters<typeof timelineHTML>[1]) {
     last = entries.reduce((n, e, i) => (before(e) ? i : n), -1),
     land =
       '<li class="tlLand"><b aria-hidden="true">+</b> ' +
-      esc(tx(entries.some(e => e.k === 'task') ? 'the next one goes here' : 'Tap below. It goes here.')) +
+      esc(tx(entries.some(e => e.k === 'task') ? 'the next one goes here' : 'Tap an activity. It goes here.')) +
       '</li>'
   return (
     (last < 0 ? land : '') +

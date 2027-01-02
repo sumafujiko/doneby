@@ -156,6 +156,13 @@
       sans-serif;
     overflow-wrap: anywhere;
   }
+  /* six wide letters (プロジェクト) fit on one line of a phone's tile */
+  .phone:lang(ja) .myT {
+    padding-inline: 0;
+  }
+  .phone:lang(ja) .myT b {
+    font-size: 12px;
+  }
   .myIc {
     font-size: 26px;
     line-height: 1.1;
@@ -242,11 +249,11 @@
       sans-serif;
   }
   .myMore {
-    display: grid;
-    grid-template-columns: 1.6fr 1fr;
+    display: flex;
     gap: 6px;
   }
   .myMore button {
+    flex: 1 1 auto;
     min-height: 44px;
     padding: 0 8px;
     border: 1px solid var(--line);
@@ -260,6 +267,7 @@
     color: var(--mut);
   }
   #myBar .wayWait {
+    max-width: none;
     margin: 0;
   }
 

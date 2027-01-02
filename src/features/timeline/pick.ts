@@ -51,7 +51,7 @@ const stepBtn = (attr: string, by: number, lab: string) =>
   '="' +
   by +
   '" aria-label="' +
-  esc(tx(lab, { t: say(by) })) +
+  esc(lab) +
   '">' +
   (by < 0 ? '−' : '+') +
   esc(say(by)) +
@@ -79,7 +79,7 @@ const timeRow = (id: string) => {
       '"><b aria-hidden="true">' +
       hm(t) +
       '</b></label>',
-    by => stepBtn('data-step', by, by < 0 ? '{t} earlier' : '{t} later'),
+    by => stepBtn('data-step', by, tx(by < 0 ? '{t} earlier' : '{t} later', { t: hmin(Math.abs(by)) })),
   )
 }
 const lenRow = (it: Item) =>
@@ -92,7 +92,7 @@ const lenRow = (it: Item) =>
       '</b><small>' +
       esc(endOf(it) && tx('until {t}', { t: endOf(it) })) +
       '</small></output>',
-    by => stepBtn('data-len', by, by < 0 ? '{t} shorter' : '{t} longer'),
+    by => stepBtn('data-len', by, tx(by < 0 ? '{t} shorter' : '{t} longer', { t: hmin(Math.abs(by)) })),
   )
 const chip = (attr: string, id: string, it: Item, on = false) =>
   '<button type="button" ' +
@@ -134,8 +134,8 @@ function allHTML(it: Item, more: boolean) {
       ? (kid || mates.length < 2
           ? ''
           : '<div class="fg tlDo">' +
-            btn('data-do="-1"' + (at ? '' : ' disabled'), '↑ ' + esc(tx('Earlier'))) +
-            btn('data-do="1"' + (at < mates.length - 1 ? '' : ' disabled'), '↓ ' + esc(tx('Later'))) +
+            btn('data-do="-1"' + (at ? '' : ' disabled'), '↑ ' + esc(tx('Move earlier'))) +
+            btn('data-do="1"' + (at < mates.length - 1 ? '' : ' disabled'), '↓ ' + esc(tx('Move later'))) +
             '</div>') +
         (hosts.length
           ? '<div class="lab">' +

@@ -6,23 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**299 texts, 0 labels, 8 patch notes.**
-
-## built-in names
-
-- `Phone away.`
-- `Meal`
-- `Snack`
-- `Course`
-- `Email`
-- `Paperwork`
-- `Finances`
-- `Drawing`
-- `Crafts`
-- `Commute`
-- `Post`
-- `Podcast`
-- `TV`
+**207 texts, 0 labels, 8 patch notes.**
 
 ## src/app.ts
 
@@ -63,17 +47,9 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Not in the answer, so it stays: {what}`
 - `Take it off my day`
 - `Take them off my day`
-- `after {task}`
-- `Done after which task?`
 - `One task now: {task}, at {place}`
 - `Your tasks stay as they are.`
 - `I did this`
-
-## src/features/edit/playLine.ts
-
-- `See it`
-- `1 change not saved`
-- `{n} changes not saved`
 
 ## src/features/feedback/feedback.ts
 
@@ -145,57 +121,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Every day you plan stays here, with what you got done.`
 - `Plan today`
 
-## src/features/io/io.ts
-
-- `Your browser doesn’t let doneby paste by itself.`
-- `Nothing is copied yet. Go back to your AI and tap Copy under its answer.`
-- `Fill in details with AI`
-- `Tell an AI about my day`
-- `Or paste it here`
-- `Paste again`
-- `This is the text for your AI, not its answer. Paste it there and send it first.`
-- `Only the top of the plan was copied.`
-- `This is not your plan. You copied: “{text}”`
-- `This is not a plan yet.`
-- `Go back to your AI and tap Copy under its answer.`
-- `No plan there yet? Tell it: “Give me the plan card.”`
-- `The end of the plan is missing. Copy all of it and paste again, or go on with what is here.`
-- `No longer: {what}`
-- `from {t}`
-- `all day`
-- `Leave them out`
-- `Your plan`
-- `Your plan is in`
-
-## src/features/io/quickAsk.ts
-
-- `How long will {name} take?`
-- `When did {name} end?`
-- `When is {name}?`
-- `When did you get up?`
-- `Quick check`
-- `Skip all`
-- `Another time`
-- `Other length`
-
-## src/features/io/talk.ts
-
-- `Plan it with AI`
-- `I have the answer already`
-- `I have a plan already`
-- `Open your AI. Hold your finger in its text box, tap Paste, and send it.`
-- `Open your AI, press Ctrl+V in its text box, and send it.`
-- `Say the rest there, or let it ask you.`
-- `Another AI`
-- `Tap Copy under the answer of your AI. Then come back and tap here:`
-
-## src/features/io/ways.ts
-
-- `ChatGPT, Claude or Gemini makes the plan.`
-- `Add it myself`
-- `Copy the answer of your AI, then:`
-- `Back to my AI`
-
 ## src/features/library/library.ts
 
 - `Things to keep track of, such as your weight. Turn one on and you find it under Log.`
@@ -211,14 +136,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `weight, coffee, drinks and your own`
 
-## src/features/myday/myDay.ts
-
-- `Where the next tap goes`
-- `More to choose from`
-- `Something else…`
-- `Find an activity or add a new one`
-- `Save my day`
-
 ## src/features/now/adjust.ts
 
 - `Past bedtime. What can go?`
@@ -229,7 +146,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 ## src/features/now/breakNow.ts
 
-- `then {name}`
 - `is over`
 
 ## src/features/now/deepFocus.ts
@@ -244,28 +160,9 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Yes, finished`
 - `Good morning. This is still {day}.`
 
-## src/features/now/now.ts
-
-- `{t} for other things`
-- `What’s next?`
-- `Free until {t}`
-- `Start early`
-- `starts at {t}`
-
 ## src/features/now/overrun.ts
 
 - `This was during {name}, so it doesn’t count as its usual length.`
-
-## src/features/now/rounds.ts
-
-- `In one go, or in rounds of {n} minutes with short breaks?`
-- `Short breaks make it easier to stay focused for a long time.`
-- `In one go`
-- `In rounds`
-- `The clock starts with your answer. It also counts for the next time, and you can change it in the task.`
-- `how`
-- `in one go`
-- `rounds of {n} min`
 
 ## src/features/now/todayTree.ts
 
@@ -368,10 +265,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `What is on today?`
 
-## src/features/spine/zoom.ts
-
-- `How big an hour is`
-
 ## src/features/states/states.ts
 
 - `{n} min past {name} at {t}`
@@ -444,33 +337,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 ## src/features/sync/sync.ts
 
 - `You are offline. doneby works as usual.`
-
-## src/features/timeline/drag.ts
-
-- `still to do`
-
-## src/features/timeline/live.ts
-
-- `Add a task at {t}`
-- `Woke up`
-- `{name}: {t}. Change the time`
-- `{name}: {t}. Change how long`
-- `the next one goes here`
-- `Tap below. It goes here.`
-
-## src/features/timeline/pick.ts
-
-- `{n} h`
-- `When: {name}`
-- `Starts at`
-- `How long: {name}`
-- `Mark done`
-- `Do it during`
-- `What comes after it is free time.`
-
-## src/features/timeline/timeline.ts
-
-- `free · {t}`
 
 ## src/features/times/times.ts
 

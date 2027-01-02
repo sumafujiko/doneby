@@ -85,3 +85,20 @@ test('txt fills in values and falls back to English', () => {
   assert.equal(txt('de', 'no such text'), 'no such text')
   assert.equal(txt('ja', 'no {n} text', { n: 2 }), 'no 2 text')
 })
+
+test('every text of My day, and of what opens from it, is there in Japanese', () => {
+  const MY_DAY =
+    /^src\/(core\/(myDay|handover|ask|exchange)|features\/(myday|timeline)\/\w+|features\/io\/(talk|ways|io|quickAsk)|features\/edit\/playLine|features\/now\/rounds|features\/spine\/zoom)\.ts$|^built-in/
+  assert.deepEqual(
+    [...missingTexts().texts].filter(([, where]) => MY_DAY.test(where)),
+    [],
+  )
+})
+test('My day says the same on a phone and on a PC, where the tiles are beside the timeline', () => {
+  const src = ['myday/myDay', 'timeline/live', 'timeline/pick'].map(f =>
+    readFileSync('src/features/' + f + '.ts', 'utf8'),
+  )
+  for (const t of src.flatMap(textsIn))
+    assert.doesNotMatch(t, /\b(below|above|beside|left|right|under)\b/i, t)
+  assert.ok(src.flatMap(textsIn).includes('Tap an activity. It goes here.'))
+})

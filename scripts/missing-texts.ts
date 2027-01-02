@@ -103,6 +103,11 @@ export function missingTexts(): Missing {
   for (const m of read('src/core/format.ts').matchAll(/^export const NOTES = \{([\s\S]*?)^\}/gm))
     for (const l of m[1].matchAll(/:\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g))
       need((l[1] ?? l[2]).replace(/\\(['"])/g, '$1'), 'src/core/format.ts')
+  // the groups of My day in simple words
+  const groups = /GROUP_WORDS[^=]*= \{([\s\S]*?)^\}/m.exec(read('src/core/myDay.ts'))![1]
+  for (const l of groups.matchAll(/name: '([^']+)'/g)) need(l[1], 'src/core/myDay.ts')
+  for (const l of read('src/core/exchange.ts').matchAll(/^export const [A-Z_]+ = '((?:[^'\\]|\\.)*)'$/gm))
+    need(l[1].replace(/\\(['"])/g, '$1'), 'src/core/exchange.ts')
   const labels = (['ja', 'de'] as const).flatMap(lang =>
     (Object.keys(DICTS.en) as MsgKey[])
       .filter(k => !DICTS[lang][k])

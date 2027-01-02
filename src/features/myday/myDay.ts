@@ -71,6 +71,8 @@ const tiles = () => (query.trim() ? found() : group ? ofGroup(group) : firstTile
 
 const count = (id: string) =>
   D().items.filter(i => !i.draft && i.status !== 'dropped' && kindOf(i) === id).length
+/** A long Japanese name breaks between its two parts, not in the middle of a word. */
+const inPieces = (s: string) => s.replace(/([ァ-ヶー]{4,})(?=[一-龠])/g, '$1<wbr>')
 const tileHTML = (f: FirstThing) => {
   const n = count(f.id)
   return (
@@ -81,7 +83,7 @@ const tileHTML = (f: FirstThing) => {
     '"><span class="myIc" aria-hidden="true">' +
     esc(f.tpl.ic || '•') +
     '</span><b>' +
-    esc(tx(f.name)) +
+    inPieces(esc(tx(f.name))) +
     '</b>' +
     (n ? '<i>' + (n > 1 ? n : '✓') + '</i>' : '') +
     '</button>'
@@ -95,10 +97,9 @@ const chip = (g: string, name: string, ic: string) =>
   '"><span aria-hidden="true">' +
   ic +
   '</span><span>' +
-  esc(tx(name)) +
+  esc(name) +
   '</span></button>'
 
-const QUESTION: Record<Side, string> = { done: 'What have you done so far?', next: 'What’s next?' }
 const sidesHTML = () => {
   const at = side()
   return (
@@ -113,7 +114,7 @@ const sidesHTML = () => {
           '" aria-pressed="' +
           (s === at) +
           '">' +
-          esc(tx(QUESTION[s])) +
+          esc(tx(s === 'done' ? 'What have you done so far?' : 'What’s next?')) +
           '</button>',
       )
       .join('') +
@@ -178,9 +179,9 @@ export function renderMyDay(el: HTMLElement) {
     '</div><div class="fg myCats" role="group" aria-label="' +
     esc(tx('More to choose from')) +
     '">' +
-    chip('', 'Often', '★') +
+    chip('', tx('Often'), '★') +
     Object.entries(GROUP_WORDS)
-      .map(([g, w]) => chip(g, w.name, w.ic))
+      .map(([g, w]) => chip(g, tx(w.name), w.ic))
       .join('') +
     '</div><form class="myFind"><input id="myF" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" value="' +
     esc(query) +

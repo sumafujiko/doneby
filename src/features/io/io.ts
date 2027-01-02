@@ -344,7 +344,7 @@ export function openImport(text?: string, why?: 'refused' | 'empty', clip = fals
     (why ? ' why' : '') +
     '">' +
     (why === 'refused'
-      ? tx('Your browser doesn’t let doneby paste by itself.') + ' ' + tx(byHand())
+      ? tx('Your browser doesn’t let doneby paste by itself.') + ' ' + byHand()
       : why === 'empty'
         ? tx('Nothing is copied yet. Go back to your AI and tap Copy under its answer.')
         : tx('Paste an AI’s answer, or open a doneby file.')) +
@@ -394,10 +394,10 @@ export function openImport(text?: string, why?: 'refused' | 'empty', clip = fals
   if (!typed && (why === 'refused' || !matchMedia('(pointer: coarse)').matches)) ta.focus()
 }
 
-const byHand = () =>
-  matchMedia('(pointer: coarse)').matches
-    ? 'Hold your finger in the box and tap Paste.'
-    : 'Click in the box and press Ctrl+V.'
+const byHand = () => {
+  const finger = matchMedia('(pointer: coarse)').matches
+  return tx(finger ? 'Hold your finger in the box and tap Paste.' : 'Click in the box and press Ctrl+V.')
+}
 /** It didn't work: the one thing to tap next, the AI to go back to, and the box for doing it by hand. */
 function again(tap = true) {
   const url = aiLink(S.set.ai)
