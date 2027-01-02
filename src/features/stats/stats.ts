@@ -378,7 +378,7 @@ function drawOverview(ctx: StatsCtx) {
     const first = !built && oneColumn()
     el!.innerHTML = html
     built = { html, page: el!.firstElementChild }
-    if (first) restLater(el!.querySelector<HTMLElement>('.cols')!)
+    if (first) restLater(el!.querySelector<HTMLElement>('.cols')!, 130)
   }
 
   bindRangeChips()

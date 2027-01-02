@@ -70,8 +70,8 @@
   }
   /* below the screen on a page that has just been opened (restLater) */
   .later {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 300px;
+    content-visibility: hidden;
+    contain-intrinsic-size: auto 210px;
   }
   .cols > *,
   .colsIn > * {

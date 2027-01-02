@@ -262,16 +262,20 @@ const idle = (fn: () => void) =>
   'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200)
 /**
  * A long page that is opened for the first time, in one column: what is below the screen is laid out right after it has
- * been seen, one section at a time, or at once when somebody scrolls there (styles/fill.css). In more columns all
- * sections are needed to say where each of them stands. Nothing may be measured between drawing the page and this.
+ * been seen, one section at a time, or at once when somebody scrolls (styles/fill.css). In more columns all sections are
+ * needed to say where each of them stands. `least` is the height (px) of the lowest section: so many of them as could be
+ * on the screen don't wait. Nothing may be measured between drawing the page and this.
  */
-export function restLater(el: HTMLElement) {
-  const all = sections(el)
+export function restLater(el: HTMLElement, least: number) {
+  // (innerHeight would lay out the whole page to answer)
+  const all = sections(el).slice(Math.ceil(screen.height / least))
   for (const k of all) k.classList.add(LATER)
   const next = () => {
     all.shift()?.classList.remove(LATER)
     if (all.length) idle(next)
   }
+  const now = () => all.splice(0).forEach(k => k.classList.remove(LATER))
+  addEventListener('scroll', now, { once: true, passive: true })
   requestAnimationFrame(() => setTimeout(() => idle(next)))
 }
 
