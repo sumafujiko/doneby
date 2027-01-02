@@ -159,10 +159,38 @@ test('between two fixed times it is filled too', () => {
     '11:45 laundry',
   ])
 })
-test('a long day of work is not put off for lunch', () => {
+test('on a long day of work lunch is had during it', () => {
   const x = { now: at(8), wake: at(7, 30) },
-    d = tap('lunch work brk dinner teeth', x)
-  assert.equal(order(d), 'teeth brk work lunch dinner')
+    d = tap('lunch work brk dinner teeth', x),
+    get = (id: string) => d.items.find(i => kindOf(i) === id)!
+  assert.equal(order(d), 'teeth brk work dinner')
+  assert.equal(get('lunch').parent, get('work').id)
+  // a short one isn't: lunch comes after it
+  assert.equal(order(tap('lunch work:200 brk', x)), 'brk work lunch')
+  // the work is off again, or lunch has a time: it stands on its own
+  const off = structuredClone(d)
+  off.items = off.items.filter(i => kindOf(i) !== 'work')
+  N.layOut(off, o(x))
+  assert.equal(order(off), 'teeth brk lunch dinner')
+  get('lunch').at = at(13)
+  N.layOut(d, o(x))
+  assert.equal(get('lunch').parent, undefined)
+})
+test('the same when it is over', () => {
+  const now = at(18),
+    d = { date: DATE, coffee: [], items: [], tapped: true, wokeAt: at(7) } as unknown as Day
+  for (const id of ['brk', 'work', 'lunch']) {
+    setDone(d.items, thing(d, id), true, now)
+    N.layOut(d, o({ now, wake: at(7) }))
+    tidyStart(d, now)
+  }
+  assert.equal(order(d), 'brk work')
+  const lunch = d.items.find(i => kindOf(i) === 'lunch')!
+  assert.deepEqual([lunch.status, !!lunch.parent, lunch.early], ['done', true, true])
+  d.items = d.items.filter(i => kindOf(i) !== 'work')
+  N.layOut(d, o({ now, wake: at(7) }))
+  tidyStart(d, now)
+  assert.deepEqual([hm(lunch.startAt!), lunch.early, lunch.parent], ['12:30', undefined, undefined])
 })
 test('a film and a game wait for the evening, after dinner', () => {
   const x = { now: at(11), wake: at(8) }

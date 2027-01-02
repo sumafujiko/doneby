@@ -184,6 +184,16 @@ export function moduleIdOf(it: Item): string {
 export const oldNamed = (name: string) =>
   Object.entries(OLD_NAMES).find(([, l]) => l.some(n => slug(n) === slug(name)))?.[0]
 
+const ANY_NAMES = [
+  ...Object.entries(DEF).map(([id, d]) => ({ id, t: d.t })),
+  ...EXTRAS.map(x => ({ id: x.k || x.id || '', t: x.t })),
+]
+/** The built-in activity with this name in any of the app's languages: an answer in English to a Japanese day. */
+export function builtInNamed(name: string) {
+  const s = slug(name)
+  return ANY_NAMES.find(x => [x.t, ...(NAMES[x.t] || [])].some(n => slug(n) === s))?.id
+}
+
 /** The fields to show for a card: its module's, plus any values it has that no field describes. */
 export function fieldsFor(it: Item): Field[] {
   const f = (findModule(moduleIdOf(it))?.fields || []).slice()
@@ -210,6 +220,11 @@ export function valueText(it: Item): string {
 
 /** Add or replace user modules (by id). */
 export function saveUserModules(mods: Module[]) {
+  // a colour that is chosen here counts, and not the one that was remembered before
+  const was = (id: string) => userModules().find(m => m.id === id)?.rarity,
+    chosen = mods.filter(m => m.rarity && m.rarity !== was(m.id)).map(m => m.id)
+  if (S.set.colours && chosen.some(id => id in S.set.colours!))
+    S.set.colours = Object.fromEntries(Object.entries(S.set.colours).filter(([id]) => !chosen.includes(id)))
   const have = userModules().filter(m => !mods.some(n => n.id === m.id))
   S.set.mods = have.concat(mods.map(m => JSON.parse(JSON.stringify(m))))
 }

@@ -18,6 +18,7 @@ const { kindOf } = await load<typeof import('../src/core/filter')>('../src/core/
 const { isOptional } = await load<typeof import('../src/core/kind')>('../src/core/kind.ts')
 const { setBig, deciding } = await load<typeof import('../src/core/doneBy')>('../src/core/doneBy.ts')
 
+const { NAMES } = await load<typeof import('../src/core/names')>('../src/core/names.ts')
 const DATE = '2031-05-06'
 const at = (h: number, m = 0) => new Date(2031, 4, 6, h, m).getTime()
 const hm = (t?: number | null) => (t ? new Date(t).toTimeString().slice(0, 5) : '')
@@ -297,4 +298,11 @@ test('an appointment that got its name is still one task; a forgotten one is not
   // the laundry was only left out: both are there
   const e = put(tapped('walk laundry dinner'), 'doneby plan\n- Walk\n- Call the bank\n- Dinner').day
   assert.equal(e.items.length, 4)
+})
+
+test('an answer in English to a Japanese day doubles nothing', () => {
+  const was = tapped('teeth language-output gym')
+  for (const it of was.items) it.t = NAMES[it.t][0]
+  const { day } = put(was, 'doneby plan\n- Brush teeth\n- Gym\n- Language output')
+  assert.equal(day.items.length, 3)
 })

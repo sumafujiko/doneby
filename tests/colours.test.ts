@@ -15,7 +15,8 @@ const M = await load<typeof import('../src/core/syncMerge')>('../src/core/syncMe
 const H = await load<typeof import('../src/core/history')>('../src/core/history.ts')
 const { kindOf } = await load<typeof import('../src/core/filter')>('../src/core/filter.ts')
 const { CATS } = await load<typeof import('../src/core/content')>('../src/core/content.ts')
-const { builtinModules } = await load<typeof import('../src/core/modules')>('../src/core/modules.ts')
+const { builtinModules, saveUserModules } =
+  await load<typeof import('../src/core/modules')>('../src/core/modules.ts')
 const { thingOf } = await load<typeof import('../src/core/myDay')>('../src/core/myDay.ts')
 const { xpForItem } = await load<typeof import('../src/core/xp')>('../src/core/xp.ts')
 const { itemToTemplate } = await load<typeof import('../src/core/plans')>('../src/core/plans.ts')
@@ -66,6 +67,9 @@ test('what somebody changes is remembered for that activity, gold is not', () =>
   assert.equal(tap('walk').prio, 'keystone')
   C.keepColour(a, 'anchor')
   assert.equal(tap('walk').prio, 'keystone')
+  // the activity's own editor says something else later: that holds
+  saveUserModules([{ id: 'walk', name: 'Walk', rarity: 'routine', minutes: 30 }])
+  assert.equal(tap('walk').prio, 'routine')
   const own = it('Feed the cat', 'steady')
   C.keepColour(own, 'routine')
   assert.equal(P.mkFrom({ t: 'Feed the cat', m: 5 }, new Set()).prio, 'routine')

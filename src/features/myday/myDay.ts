@@ -15,6 +15,7 @@ import { plainTpl, type FirstThing } from '../../core/handover'
 import { filterActivities } from '../../core/library'
 import { findModule, moduleTemplate } from '../../core/modules'
 import { D, LIVE_DATE, finish } from '../../core/plan'
+import { isPutIn } from '../../core/sense'
 import { S } from '../../core/state'
 import { editDirty, listDays, save } from '../../core/store'
 import type { CardTpl, Item } from '../../core/types'
@@ -286,7 +287,7 @@ function put(tpl: CardTpl, from: HTMLElement, id?: string) {
   const a = iconBox(from)
   let row = ''
   change(d => {
-    if (there) d.items = d.items.filter(i => i !== there && i.parent !== there.id)
+    if (there) d.items = d.items.filter(i => i !== there && (i.parent !== there.id || isPutIn(i)))
     row = addThing(d, tpl, side(), Date.now(), layDay(d)).id
   })
   rememberRecentActivity(tpl)
@@ -303,7 +304,7 @@ function put(tpl: CardTpl, from: HTMLElement, id?: string) {
 export function takeOff(it: Item, from: HTMLElement) {
   const a = iconBox(from)
   feel('undone')
-  change(d => (d.items = d.items.filter(i => i !== it && i.parent !== it.id)))
+  change(d => (d.items = d.items.filter(i => i !== it && (i.parent !== it.id || isPutIn(i)))))
   fly(it.ic || '•', a, document.querySelector('.myGrid [data-add="' + CSS.escape(kindOf(it)) + '"]'))
 }
 /** The same once more. */

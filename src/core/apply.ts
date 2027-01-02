@@ -34,6 +34,7 @@ import { movedIn } from './news'
 import { shiftDate } from './history'
 import {
   allModules,
+  builtInNamed,
   counterOf,
   findModule,
   isBuiltinExtra,
@@ -257,6 +258,9 @@ const byName = (name: string, src: Source) => {
   const s = slug(name)
   return (src.mods || []).concat(allModules()).find(m => slug(m.name) === s) || findModule(oldNamed(name))
 }
+/** The activity somebody means by this name, in whatever language. */
+const activityOf = (name: string, src: Source) =>
+  byName(name, src)?.id ?? activityFor(name) ?? builtInNamed(name)
 /** The activity a task is: the one it names, or else one with exactly its name ("Shower"). */
 const modFor = (pi: PlanItem, src: Source) =>
   pi.module ? moduleOf(pi.module, src) : pi.name ? byName(pi.name, src) : undefined
@@ -1117,10 +1121,10 @@ function putPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
     const r = fillDay(next, plan, {
       make: pi => itemFromPlan(plainly(pi), { ...o, blocks: undefined }, used),
       update: (was, pi) => fillIn(was, plainly(pi), o),
-      alike: (name, it) => (byName(name, o)?.id ?? activityFor(name)) === moduleIdOf(it),
+      alike: (name, it) => activityOf(name, o) === moduleIdOf(it),
       same,
       vague: it => VAGUE.has(moduleIdOf(it) ?? ''),
-      known: name => !!(byName(name, o) ?? activityFor(name)),
+      known: name => !!activityOf(name, o),
       date: o.date,
       ...(o.now ? { now: clockOn(o.now, o.date) ?? undefined } : {}),
     })
@@ -1193,7 +1197,7 @@ function putPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
           ),
         update: (was, pi) => updateChanged(was, pi, src),
         begun: hasProgress,
-        alike: (name, it) => (byName(name, o)?.id ?? activityFor(name)) === moduleIdOf(it),
+        alike: (name, it) => activityOf(name, o) === moduleIdOf(it),
         running: o.running,
         now: o.now ?? Date.now(),
       },

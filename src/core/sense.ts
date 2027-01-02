@@ -317,11 +317,54 @@ export const fitDone = (d: Day, id: string, o: LayDay) => {
   if (i) layDone(i, wantsOf(d, o).get(id))
 }
 
+/** Lunch on a long day of work is had during it. The app put it there, and can take it out again. */
+export const isPutIn = (it: Item) => !!it.parent && it.laid !== undefined
+function takeOut(d: Day) {
+  for (const i of d.items)
+    if (isPutIn(i)) {
+      delete i.parent
+      delete i.laid
+      delete i.early
+    }
+}
+/** `from`: when each begins, as far as it is known. More than an hour late or not at all: then rather during it. */
+function putIn(list: Item[], want: Map<string, Want>, from: (i: Item) => number, len: (i: Item) => number) {
+  const meal = list.find(
+      i => want.get(i.id)?.meal === 2 && typeof i.at !== 'number' && (!i.around || isLaid(i)),
+    ),
+    due = meal && want.get(meal.id)!.at,
+    host =
+      due &&
+      list.find(
+        i =>
+          i !== meal &&
+          !isFreeTime(i) &&
+          len(i) >= LONG &&
+          from(i) < due &&
+          from(i) + len(i) * MIN > due + 60 * MIN,
+      )
+  if (!host || (meal.status === 'done' && told(meal))) return
+  delete meal.around
+  meal.parent = host.id
+  meal.laid = due
+  if (meal.status !== 'done') return
+  meal.early = true
+  meal.startAt = null
+}
+
 /** Lays out a day nobody has put in order yet. Changes the tasks' order and the times the app gave them. */
 export function layOut(d: Day, o: LayDay) {
-  const want = wantsOf(d, o)
+  takeOut(d)
+  const want = wantsOf(d, o),
+    isDone = (i: Item) => i.status === 'done' && !i.draft
+  putIn(
+    topLevel(d.items).filter(isDone),
+    want,
+    i => (told(i) ? i.startAt! : want.get(i.id)!.at),
+    i => i.m,
+  )
   // what is over, in the order people do such things
-  const done = topLevel(d.items).filter(i => i.status === 'done' && !i.draft)
+  const done = topLevel(d.items).filter(isDone)
   if (done.length > 1 && !done.some(told))
     reorder(
       d,
@@ -331,6 +374,12 @@ export function layOut(d: Day, o: LayDay) {
       ).order,
     )
   for (const i of done) layDone(i, want.get(i.id))
+  layOpen(d, o, want)
+  const at = flow(d, openOf(d), o)
+  putIn(openOf(d), want, i => at[i.id], o.len)
+  if (d.items.some(i => i.status === 'todo' && isPutIn(i))) layOpen(d, o, want)
+}
+function layOpen(d: Day, o: LayDay, want: Map<string, Want>) {
   const open = openOf(d),
     { order, waits } = arrange(
       open.map(i =>

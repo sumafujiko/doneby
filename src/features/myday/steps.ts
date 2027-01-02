@@ -5,6 +5,7 @@ import { keepColour, ownColour } from '../../core/colours'
 import { paint, setBig, usualBig } from '../../core/doneBy'
 import { isInside } from '../../core/inside'
 import { D, LIVE_DATE, decides, title } from '../../core/plan'
+import { isPutIn } from '../../core/sense'
 import { S } from '../../core/state'
 import { listDays, saveSet } from '../../core/store'
 import { tierOf } from '../../core/themes'
@@ -29,7 +30,9 @@ let said = ''
 
 /** What stands in the list of this step. */
 export const rowsNow = (): Item[] => {
-  const all = D().items.filter(i => !i.draft && i.status !== 'dropped' && !isInside(i, D().items)),
+  const all = D().items.filter(
+      i => !i.draft && i.status !== 'dropped' && (!isInside(i, D().items) || isPutIn(i)),
+    ),
     open = all.filter(i => i.status === 'todo'),
     done = all.filter(i => i.status === 'done')
   // with nothing to come the big one was one of those that are done
