@@ -13,4 +13,4 @@
 - done/by is dragged in My day and Edit, as before. In Play it can't be dragged.
 - "Never a miss" is done for the progress. The day summary and the statistics were not checked.
 - The new texts have Japanese, but it was not looked at on the screen.
-- My day on a phone once logged "ResizeObserver loop" when done/by was tapped. It worked; the cause was not looked for.
+- Tapping done/by in My day logs "ResizeObserver loop" in the console, in 0.9 too. The list still opens, so it was left alone.
