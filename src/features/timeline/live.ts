@@ -22,7 +22,7 @@ import {
 import { rowsToScale, timelineEntries, type DaySlot, type Entry } from '../../core/daySlots'
 import { effectiveBreakMinutes } from '../../core/breaks'
 import { isFreeTime } from '../../core/freetime'
-import { insideOf, topLevel } from '../../core/inside'
+import { insideOf, leadOf, topLevel } from '../../core/inside'
 import { repsDoneOf, roundsShown } from '../../core/reps'
 import { S, isTimeline } from '../../core/state'
 import { bedTimeFor, wakeTimeFor } from '../../core/usual'
@@ -53,10 +53,11 @@ import { emptySlot, fillEmpty } from '../spine/tree'
 import { signsHTML } from '../details/signs'
 import { endSign, insideChips, nowIn, timelineHTML } from './timeline'
 import { askHTML, bindAsk, markHTML } from '../myday/answer'
-import { change, wake } from '../myday/state'
+import { change, step, wake } from '../myday/state'
 import { bindIn, bindSteps, inHTML, isCalm, stepHTML } from '../myday/steps'
 import { setDone } from '../../core/start'
-import { isGuess, knownBy, wokeGuess } from '../../core/honest'
+import { isQuick } from '../../core/meal'
+import { timeState, wokeGuess } from '../../core/honest'
 
 /** Was the day done when it was last drawn? */
 let reachedOn: boolean | undefined
@@ -249,12 +250,19 @@ function html(): string {
       ...(S.myDay
         ? { high: s => Math.round(44 + Math.min(28, s.min / 12) + (roundsShown(s.it) > 1 ? 30 : 0)) }
         : {}),
-      words: s => (S.myDay ? hmin(s.min) : s.it.status === 'done' ? '' : lenText(s.it)),
+      words: s =>
+        isQuick(s.it)
+          ? ''
+          : S.myDay
+            ? cookWords(s.it) || hmin(s.min)
+            : s.it.status === 'done'
+              ? ''
+              : lenText(s.it),
       inside: it => (S.myDay ? '' : sc ? insideChips(it, d.items) : insideHTML(it)),
-      ...(S.myDay ? { signs: it => markHTML(it) + signsHTML(it, d.items) } : {}),
+      ...(S.myDay ? { signs: it => inHTML(it) + markHTML(it) + signsHTML(it, d.items, true) } : {}),
       under: it =>
         (warn[it.id] ? '<em class="tlWarn">' + esc(issueText(warn[it.id])) + '</em>' : '') +
-        (S.myDay ? inHTML(it) + askHTML(it) : ''),
+        (S.myDay ? askHTML(it) : ''),
       box,
       name: (it, h) =>
         '<button type="button" class="tlName" data-open="' + esc(it.id) + '">' + h + '</button>',
@@ -296,6 +304,24 @@ function html(): string {
   )
 }
 
+/** "cooking 45m + 30m": a meal says both. */
+export const cookWords = (it: Item) => {
+  const n = leadOf(it, D().items)
+  return n ? tx('cooking {a} + {b}', { a: hmin(n), b: hmin(it.m) }) : ''
+}
+/** Small things one ticks stand two and two; one that is left over takes the whole row. */
+function pairQuick(ol: HTMLElement) {
+  let run: Element[] = []
+  const close = () => {
+    if (run.length % 2) run.at(-1)!.classList.add('alone')
+    run = []
+  }
+  for (const li of ol.children) {
+    if (li.classList.contains('quick')) run.push(li)
+    else close()
+  }
+  close()
+}
 /** One part for each round, the finished ones full. */
 const partsHTML = (it: Item) => {
   const n = roundsShown(it),
@@ -315,20 +341,15 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
   if (e.k === 'cap' && !S.myDay) return
   const id = e.k === 'cap' ? UP : e.slot.it.id,
     it = e.k === 'task' ? e.slot.it : null,
-    // elsewhere what is to come has its time from the plan; what is over and was only guessed still says so
-    soft = !it
-      ? guess
-      : !S.myDay
-        ? it.status === 'done' && isGuess(it, 's')
-        : it.status === 'done'
-          ? knownBy(it, 's') !== 'told'
-          : !it.at,
-    // in My day a guess is quiet, without signs
-    about = soft && !S.myDay ? rough() : '',
+    state = it ? timeState(it, 's', !!D().startedAt) : guess ? 'rough' : 'sure',
+    soft = state === 'rough',
     t = hm(e.k === 'cap' ? e.t : e.slot.t0),
     name = it ? title(it) : tx('Woke up'),
+    // not known, or only ticked: no number
+    bare = state === 'none' || (!!it && isQuick(it) && soft),
     b =
       timeHere(id) ||
+      (bare && '<div class="tlTime"></div>') ||
       '<button type="button" class="tlTime' +
         (soft ? ' soft' : '') +
         '" data-tm="' +
@@ -338,13 +359,13 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
         '" aria-label="' +
         esc(tx('{name}: {t}. Change the time', { name, t })) +
         '"><b>' +
-        about +
         t +
         '</b>' +
         (e.k === 'task' && e.now !== undefined ? nowIn(e) : '') +
         (e.k === 'task' && !S.myDay
-          ? '<small>' +
-            (e.slot.it.status === 'done' && isGuess(e.slot.it, 'e') ? rough() : '') +
+          ? '<small' +
+            (timeState(e.slot.it, 'e', !!D().startedAt) === 'rough' ? ' class="soft"' : '') +
+            '>' +
             esc(hm(e.slot.t1)) +
             '</small>'
           : '') +
@@ -362,17 +383,19 @@ function timeHTML(e: Entry & ({ k: 'task' } | { k: 'cap' }), guess: boolean) {
 }
 /** Its length as a button. Free time and what fills a gap have none of their own. */
 const lenHTML = (s: DaySlot, words: string) =>
-  s.it.kind === 'fill' || isFreeTime(s.it)
-    ? '<span class="tlDur">' + esc(words) + '</span>'
-    : '<button type="button" class="tlDur" data-ln="' +
-      esc(s.it.id) +
-      '" aria-expanded="' +
-      (pickOpen()?.id === s.it.id && pickOpen()!.part === 'len') +
-      '" aria-label="' +
-      esc(tx('{name}: {t}. Change how long', { name: title(s.it), t: hmin(s.min) })) +
-      '">' +
-      esc(words || hmin(s.min)) +
-      '</button>'
+  isQuick(s.it)
+    ? ''
+    : s.it.kind === 'fill' || isFreeTime(s.it)
+      ? '<span class="tlDur">' + esc(words) + '</span>'
+      : '<button type="button" class="tlDur" data-ln="' +
+        esc(s.it.id) +
+        '" aria-expanded="' +
+        (pickOpen()?.id === s.it.id && pickOpen()!.part === 'len') +
+        '" aria-label="' +
+        esc(tx('{name}: {t}. Change how long', { name: title(s.it), t: hmin(s.min) })) +
+        '">' +
+        esc(words || hmin(s.min)) +
+        '</button>'
 /** What opens under a row: for the task, or for what goes on inside it. */
 const pickUnder = (e: Entry, o: Parameters<typeof timelineHTML>[1]) => {
   const p = o?.place?.(e),
@@ -457,6 +480,7 @@ export function renderTimeline() {
     ol.classList.toggle('toScale', !!size)
     ol.style.height = size ? size + 'px' : ''
     ol.innerHTML = h
+    pairQuick(ol)
     if (spot) spot()
     settle()
     // the line is reached: it fills, once
@@ -493,6 +517,7 @@ function bind(ol: HTMLElement) {
   if (none) return fillEmpty(none)
   if (isCalm()) {
     bindSteps(ol)
+    if (step() > 0) bindDrag(ol)
     ol.querySelectorAll<HTMLElement>('[data-tm]').forEach(b => (b.onclick = () => toggle(UP, 'time')))
     return bindPick(ol)
   }

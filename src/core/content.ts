@@ -95,6 +95,18 @@ export const EXTRAS: CardTpl[] = [
     d: '',
   },
   {
+    id: 'vitamins',
+    k: 'vitamins',
+    t: 'Vitamins',
+    type: 'tick',
+    kind: 'open',
+    rar: 'steady',
+    m: 1,
+    w: 'minor',
+    ic: '💊',
+    d: '',
+  },
+  {
     id: 'skincare',
     k: 'skincare',
     t: 'Skincare',
@@ -742,7 +754,7 @@ export const CORE_IDS: string[] = [
  * modules are grouped as yours. A built-in not listed here shows under "Other".
  */
 export const CATS: [string, string[]][] = [
-  ['Hygiene', ['shower', 'teeth', 'skincare', 'bath', 'grooming']],
+  ['Hygiene', ['shower', 'teeth', 'vitamins', 'skincare', 'bath', 'grooming']],
   ['Home', ['tidy', 'dishes', 'laundry', 'clean', 'plants', 'trash']],
   [
     'Food & cooking',
@@ -803,6 +815,7 @@ export const SUGGESTED_TAGS: Record<string, { t: string; u?: string }[]> = {
   // Hygiene
   shower: [{ t: 'Quick rinse' }, { t: 'Full shower' }, { t: 'Music' }],
   teeth: [{ t: 'Morning' }, { t: 'Night' }, { t: 'Floss' }],
+  vitamins: [{ t: 'Morning' }, { t: 'With food' }, { t: 'Evening' }],
   skincare: [{ t: 'Morning' }, { t: 'Evening' }],
   bath: [{ t: 'Relaxing' }, { t: 'Rain sounds', u: RAIN_URL }, { t: 'Podcast' }],
   grooming: [{ t: 'Shave' }, { t: 'Hair' }, { t: 'Nails' }],

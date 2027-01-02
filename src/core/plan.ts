@@ -1,6 +1,6 @@
 // The day's plan: building today from the template, card lengths, and when each card will start.
 // No DOM here, so it can be tested and reused (play mode, list view, a future app).
-import { isInside, topLevel } from './inside'
+import { isInside, leadOf, topLevel } from './inside'
 import { isOpenCounter } from './taskType'
 import type { CardTpl, Day, Item, Timer } from './types'
 import { DEF, ownNote } from './content'
@@ -431,10 +431,20 @@ export const inRep = (it: Item) => isViewingToday() && !!S.timer && S.timer.id =
 export const dur = (it: Item) =>
   (it.kind === 'fill' || it.until || isFreeTime(it)) && it.status === 'todo' && fills.has(it.id)
     ? fills.get(it.id)!.min
-    : Math.max(
-        it.status === 'todo' ? 1 : 0,
-        minutesLeft(it, rest(it), inRep(it)) + roundBreaks(it) - Math.floor(heldMs(it) / 60000),
-      )
+    : it.quick
+      ? 0
+      : Math.max(
+          it.status === 'todo' ? 1 : 0,
+          minutesLeft(it, rest(it), inRep(it)) +
+            leadLeft(it) +
+            roundBreaks(it) -
+            Math.floor(heldMs(it) / 60000),
+        )
+/** What of the cooking before a meal is still to come. */
+const leadLeft = (it: Item) =>
+  it.status !== 'todo'
+    ? 0
+    : Math.max(0, leadOf(it, D().items) - (it.startAt ? (Date.now() - it.startAt) / 60_000 : 0))
 
 /**
  * Long enough for focus rounds, and something one concentrates on. Lunch or a walk with a set length is one countdown,

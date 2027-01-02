@@ -68,7 +68,7 @@ export function fillEmpty(list: HTMLElement) {
   // nothing planned yet: the two ways to make a plan, and what is already there to use
   const first = firstEmpty()
   list.innerHTML =
-    '<div class="empty">' +
+    '<div class="empty emptyDay">' +
     (first ? '<h2 class="emptyQ">' + esc(tx('What is on today?')) + '</h2>' : '') +
     waysHtml() +
     pasteLink() +

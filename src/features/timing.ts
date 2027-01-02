@@ -1,5 +1,6 @@
 // How a task gets its start time, in one place for every editor: it follows the task before it, or it has a fixed
 // time. And "just this one": when this task alone would be finished.
+import { leadOf } from '../core/inside'
 import {
   D,
   clockAtForDay,
@@ -116,7 +117,9 @@ export function soloText(it: Item) {
 
 /** A task's length in short: "25m", "3×25m", "~15m" for an open one, and what a filling one has room for. */
 export function lenText(it: Item): string {
-  if (it.parent) return ''
+  if (it.parent || it.quick) return ''
+  const lead = leadOf(it, D().items)
+  if (lead && it.status === 'todo') return tx('cooking {a} + {b}', { a: hmin(lead), b: hmin(it.m) })
   if (isRep(it))
     return (it.status !== 'done' && it.repsDone ? it.repsDone + '/' + it.reps : it.reps) + '×' + it.m + 'm'
   const real = it.kind && it.status === 'done' ? daySessions(viewDate()).filter(r => r.itemId === it.id) : []

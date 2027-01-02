@@ -23,6 +23,10 @@ export function allDaysWithToday(): Day[] {
   return [...map.values()]
 }
 
+/** For XP: as long as a day is only being put together, nothing on it was earned. It counts once it has begun. */
+export const earnedDays = (): Day[] =>
+  allDaysWithToday().map(d => (d.date === DATE && !d.startedAt && d.items.length ? { ...d, items: [] } : d))
+
 /** Resolve a leaf's explicit module rarity override (e.g. 'anchor') from `S.set.mods`. */
 export function moduleRarityFor(it: Item): string | undefined {
   return findModule(moduleIdOf(it))?.rarity
@@ -35,7 +39,7 @@ export function xpForTodayItem(it: Item): number {
 
 /** Live XP & Level info across all saved days plus today (including module rarity overrides & streaks). */
 export function currentXP(): LevelInfo {
-  return levelFromXP(totalXP(allDaysWithToday(), moduleRarityFor))
+  return levelFromXP(totalXP(earnedDays(), moduleRarityFor))
 }
 
 /** Whether the user has toggled "Unlock all skins" to preview/use locked bonus skins & sprites. */

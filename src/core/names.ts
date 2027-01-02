@@ -21,6 +21,7 @@ export const NAMES: Record<string, readonly [string, string]> = {
   Meditation: ['瞑想', 'Meditation'],
   Reading: ['読書', 'Lesen'],
   'Brush teeth': ['歯みがき', 'Zähne putzen'],
+  Vitamins: ['ビタミン', 'Vitamine'],
   Skincare: ['スキンケア', 'Hautpflege'],
   Bath: ['お風呂', 'Bad'],
   Grooming: ['身だしなみ', 'Pflege'],

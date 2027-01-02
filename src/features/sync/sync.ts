@@ -11,7 +11,7 @@ import {
 } from '../../core/backend'
 import { cleanSavedCopy, readMarks } from '../../core/erase'
 import { deviceId, listEvents, mergeEvents, onErased, onEvent, rewriteEvents } from '../../core/events'
-import { LIVE_DATE, viewDate } from '../../core/plan'
+import { LIVE_DATE, liveDay, viewDate } from '../../core/plan'
 import { timerLoaded } from '../../core/record'
 import { S } from '../../core/state'
 import { reloadAll, saveSet } from '../../core/store'
@@ -34,6 +34,8 @@ import { DELETED_KEY } from '../../core/deleted'
 import { classifyKey, shouldReloadOnStorageEvent } from '../../core/syncMerge'
 import { hm } from '../../core/time'
 import { esc } from '../../core/util'
+import { watchPlan } from '../io/talk'
+import { setStep } from '../myday/state'
 import { renderCounters } from '../counters/counters'
 import { downloadText } from '../io/io'
 import { render } from '../render'
@@ -277,8 +279,11 @@ function showStorageErrorBanner(msg: string) {
 
 // ---- Refresh live UI after remote pull or another tab's write ----
 function refreshAppFromStorage(fromOtherTab = false) {
+  const answered = watchPlan()
   reloadAll()
   timerLoaded(S.timer)
+  // the plan was pasted on another device: here it is looked at now
+  if (answered() && !liveDay().startedAt && !todayIsEmpty()) setStep(4)
   if (!fromOtherTab && inAccount() && hasPastHistory() && !S.set.onboarded) {
     S.set.landed = true
     S.set.quest = 'done'

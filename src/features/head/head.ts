@@ -436,8 +436,10 @@ export function renderHead() {
   setTxt(document.querySelector('.secEnd.doneAt .seTm b'), doneByAt(p))
   const mt = $('miniT')
   const miniVal = hasFin && finDays > 0 ? fin + ' +' + finDays + 'd' : fin
-  setHid(mt, !hasFin)
-  if (!hasFin) {
+  // before today has begun there is no time beside the name
+  const shown = hasFin && !(onToday && !S.drafting && !d.startedAt && !isViewingPast())
+  setHid(mt, !shown)
+  if (!shown) {
     if (mt.dataset.v || mt.textContent) {
       mt.dataset.v = ''
       flapIn.stop(mt)

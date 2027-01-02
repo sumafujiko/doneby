@@ -399,6 +399,14 @@
           "type": "boolean",
           "description": "Nobody misses it when it is left. It has nothing to do with the colour."
         },
+        "made": {
+          "enum": ["cooked", "takeaway", "out"],
+          "description": "How a meal comes about."
+        },
+        "cook": {
+          "type": "number",
+          "description": "Minutes of cooking before a cooked meal is eaten."
+        },
         "groupId": {
           "type": "string"
         },

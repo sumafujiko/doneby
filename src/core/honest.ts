@@ -17,6 +17,12 @@ export function knownBy(it: Pick<Item, 'm' | 'startAt' | 'doneAt' | 'known'>, k:
 const vague = (by?: KnownBy) => by === 'guess' || by === 'unknown'
 /** Nobody said this time, so it must not be counted as if they had. */
 export const isGuess = (it: Item, k: keyof Known) => vague(knownBy(it, k))
+/** What a time is worth: set or measured, only estimated, or not known at all. `begun`: what is over was measured. */
+export function timeState(it: Item, k: 's' | 'e', begun: boolean): 'sure' | 'rough' | 'none' {
+  if (it.status !== 'done') return k === 's' && it.at ? 'sure' : 'rough'
+  const by = knownBy(it, k)
+  return by === 'unknown' ? 'none' : by === 'told' || (by !== 'guess' && begun) ? 'sure' : 'rough'
+}
 /** One of a finished task's times is a guess or missing. */
 export const unsureTimes = (it: Item) => isGuess(it, 's') || isGuess(it, 'e') || isGuess(it, 'm')
 /** "~" in front of a guess. */

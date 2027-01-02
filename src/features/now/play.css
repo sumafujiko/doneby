@@ -531,6 +531,46 @@
       700 clamp(24px, 7vw, 30px)/1.2 'Space Grotesk',
       sans-serif;
   }
+  /* the same start as in Play: in the middle, two strong buttons side by side */
+  .emptyDay {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 14px;
+    min-height: 40vh;
+  }
+  .emptyDay .ways {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+  }
+  .emptyDay .way,
+  .emptyDay #wayAi {
+    display: flex;
+    flex: 0 1 190px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    min-height: 132px;
+    padding: 16px 14px;
+    text-align: center;
+  }
+  .emptyDay .way b {
+    align-self: auto;
+    font-size: 17px;
+  }
+  .emptyDay .way small {
+    display: none;
+  }
+  .emptyDay #wayAi {
+    box-shadow:
+      0 6px 0 color-mix(in srgb, var(--acc) 55%, #000),
+      0 16px 36px -12px var(--acc);
+  }
+  .emptyDay #emptyAdd {
+    box-shadow: 0 6px 0 var(--line);
+  }
   /* where it goes is worked out when it shows (fx/place.ts) */
   .snipToast {
     width: max-content;

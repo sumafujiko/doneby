@@ -4,7 +4,7 @@
 import { kindOf } from './filter'
 import { isFreeTime } from './freetime'
 import { isGuess, isLaid, wokeGuess } from './honest'
-import { insideOf, topLevel } from './inside'
+import { insideOf, spanOf, topLevel } from './inside'
 import { chronoOrder, flowStarts } from './timeline'
 import type { Day, Item } from './types'
 
@@ -369,7 +369,7 @@ export function layOut(d: Day, o: LayDay) {
     reorder(
       d,
       arrange(
-        done.map(i => ({ id: i.id, min: i.m, ...want.get(i.id)! })),
+        done.map(i => ({ id: i.id, min: spanOf(i, d.items), ...want.get(i.id)! })),
         { now: Math.min(o.wake ?? o.now, o.now), gap: 0 },
       ).order,
     )

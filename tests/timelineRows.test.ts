@@ -14,16 +14,16 @@ const row = (it: Partial<Item>) => {
 }
 
 test('a finished task whose time was only guessed says so', () => {
-  assert.match(row({ known: { s: ['guess', at] } }), /~07:00/)
-  assert.doesNotMatch(row({ known: { s: ['told', at] } }), /~/)
-  assert.doesNotMatch(row({}), /~/)
+  assert.match(row({ known: { s: ['guess', at] } }), /"soft">07:00/)
+  assert.doesNotMatch(row({ known: { s: ['told', at] } }), /soft">07:00/)
   // set by hand afterwards: the guess no longer counts
-  assert.doesNotMatch(row({ known: { s: ['guess', at - 60_000] } }), /~/)
-  assert.doesNotMatch(row({ status: 'todo', known: { s: ['guess', at] } }), /~/)
+  assert.doesNotMatch(row({ known: { s: ['guess', at - 60_000] } }), /soft">07:00/)
+  // the plan only estimates when something will begin
+  assert.match(row({ status: 'todo' }), /soft">07:00/)
 })
 
 test('so does a wake-up nobody set', () => {
   const wake = [{ k: 'cap', what: 'wake', t: at } as Entry]
-  assert.match(timelineHTML(wake, { wokeGuess: true }), /~07:00/)
+  assert.match(timelineHTML(wake, { wokeGuess: true }), /"soft">07:00/)
   assert.doesNotMatch(timelineHTML(wake, {}), /~/)
 })

@@ -13,6 +13,16 @@ const { timelineEntries } = await (import('../src/core/daySlots.ts') as Promise<
   typeof import('../src/core/daySlots')
 >)
 
+const { madeOf, outOf, setMade } = await (import('../src/core/meal.ts') as Promise<
+  typeof import('../src/core/meal')
+>)
+const { finishInside, spanOf } = await (import('../src/core/inside.ts') as Promise<
+  typeof import('../src/core/inside')
+>)
+const { answeredElsewhere, planSign } = await (import('../src/core/talk.ts') as Promise<
+  typeof import('../src/core/talk')
+>)
+
 const at = (h: number, m = 0) => new Date(2031, 4, 6, h, m).getTime()
 const hm = (t?: number | null) => (t ? new Date(t).toTimeString().slice(0, 5) : '-')
 const day = (items: Item[] = [], wokeAt?: number) =>
@@ -39,23 +49,25 @@ const past = (n: number, things: [k: string, t: string, h: number][]) =>
 
 const names = (l: { name: string }[]) => l.map(f => f.name).join()
 const ask = (side: 'done' | 'next', h: number, o = {}) => ({ side, now: at(h), wake: at(7), ...o })
-test('a new person gets eight tiles that fit the hour, and every group has words', () => {
+test('a new person gets tiles that fit the hour, and every group has words', () => {
   assert.equal(
-    names(M.tilesFor([], ask('next', 9))),
+    names(M.tilesFor([], ask('next', 9), 8)),
     'Shower,Brush teeth,Breakfast,Work,Lunch,Walk,Dinner,Reading',
   )
-  assert.equal(names(M.tilesFor([], ask('done', 8))), 'Shower,Brush teeth,Breakfast,Coffee')
+  assert.equal(names(M.tilesFor([], ask('done', 8), 4)), 'Shower,Brush teeth,Breakfast,Coffee')
   // at four the morning is no longer to come
-  assert.equal(names(M.tilesFor([], ask('next', 16))), 'Walk,Gym,Shopping,Cooking,Cleaning,Dinner,TV,Reading')
+  assert.equal(
+    names(M.tilesFor([], ask('next', 16), 8)),
+    'Walk,Gym,Shopping,Cooking,Cleaning,Dinner,TV,Reading',
+  )
   assert.ok(!names(M.tilesFor([], ask('done', 16))).includes('Dinner'))
   const late = names(M.tilesFor([], ask('next', 22, { there: (id: string) => +(id === 'teeth') })))
   assert.match(late, /Reading.*Brush teeth/)
   // somebody who got up at two in the afternoon is at the beginning of their day
   assert.match(names(M.tilesFor([], ask('next', 15, { wake: at(14) }))), /^Shower,Brush teeth,Breakfast/)
-  for (const [g, ids] of CATS) {
-    assert.ok(M.GROUP_WORDS[g], g)
-    assert.deepEqual(M.groupIds(g), ids)
-  }
+  // every activity is in one of the groups
+  const all = Object.keys(M.GROUPS).flatMap(g => M.groupIds(g))
+  assert.deepEqual(all.sort(), CATS.flatMap(([, ids]) => ids).sort())
 })
 test('the tiles are what this person does most at this time of day', () => {
   const things: [string, string, number][] = [
@@ -96,7 +108,7 @@ test('something chosen once from further down is among the tiles the next time',
 })
 test('a plan made elsewhere opens with the last step', () => {
   const d = day()
-  assert.equal(M.firstStep(d), 1)
+  assert.equal(M.firstStep(d), 0)
   d.tapped = true
   put(d, 'read', 'next', at(9))
   assert.equal(M.firstStep(d), 1)
@@ -186,4 +198,54 @@ test('under a done/ mark that was put further up, the next thing is optional too
   put(d, 'walk', 'next', at(9))
   assert.ok(isOptional(d.items[3]))
   assert.equal(d.items[3].prio, 'steady')
+})
+
+test('a day that was emptied begins again, one in the middle of the steps does not', () => {
+  const d = day()
+  assert.equal(M.stepFor(d, null), 0)
+  // tapped nothing yet, or took it all off again in the steps
+  assert.equal(M.stepFor(d, { n: 1, full: false }), 1)
+  assert.equal(M.stepFor(d, { n: 2, full: false }), 2)
+  // "Clear day", here or elsewhere
+  for (const n of [1, 2, 3, 4] as const) assert.equal(M.stepFor(d, { n, full: true }), 0)
+  assert.equal(M.stepFor(d, { n: 4 }), 0)
+  put(d, 'read', 'next', at(9))
+  assert.equal(M.stepFor(d, { n: 2, full: true }), 2)
+  assert.equal(M.stepFor(d, { n: 0, full: false }), 4)
+})
+test('a small thing takes no time, and cooking goes into the meal', () => {
+  const d = day()
+  put(d, 'teeth', 'next', at(17))
+  assert.equal(d.items[0].quick, true)
+  put(d, 'dinner', 'next', at(17))
+  put(d, 'cooking', 'next', at(17))
+  const meal = d.items.find(i => i.t === 'Dinner')!,
+    cook = d.items.find(i => i.t === 'Cooking')!
+  assert.equal(cook.parent, meal.id)
+  assert.equal(spanOf(meal, d.items), meal.m + cook.m)
+  assert.equal(madeOf(meal, d.items), 'cooked')
+  outOf(d, cook)
+  assert.ok(!cook.parent && !cook.lead)
+  assert.equal(madeOf(meal, d.items), undefined)
+  setMade(d, meal.id, 'takeaway')
+  assert.equal(madeOf(meal, d.items), 'takeaway')
+})
+test('the record knows when it was cooked and when it was eaten', () => {
+  const d = day()
+  put(d, 'dinner', 'next', at(17))
+  const meal = d.items[0]
+  setMade(d, meal.id, 'cooked', 45)
+  Object.assign(meal, { status: 'done', m: 30, startAt: at(18), doneAt: at(19, 15) })
+  finishInside(meal, d.items, at(19, 15))
+  const cook = d.items.find(i => i.lead)!
+  assert.deepEqual([cook.status, cook.startAt, cook.doneAt], ['done', at(18), at(18, 45)])
+})
+test('the plan pasted on another device ends the wait', () => {
+  const d = day(),
+    was = planSign(d),
+    waiting = { mode: 'plan', text: 'x', sent: 'yes' } as const
+  assert.equal(answeredElsewhere(waiting, was, planSign(d)), false)
+  put(d, 'read', 'next', at(9))
+  assert.equal(answeredElsewhere(waiting, was, planSign(d)), true)
+  assert.equal(answeredElsewhere({ ...waiting, sent: '' }, was, planSign(d)), false)
 })

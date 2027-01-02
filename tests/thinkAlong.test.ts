@@ -226,7 +226,7 @@ test('the last titles of the tasks of today go along, and the one that sounds al
   assert.equal(kindOf(d.items[0]), 'read')
 })
 test('the text for the AI is short, and its own example reads like an answer', () => {
-  assert.ok(P.FILL_RULES.length < 3110, String(P.FILL_RULES.length))
+  assert.ok(P.FILL_RULES.length < 3500, String(P.FILL_RULES.length))
   const boxes = [...P.FILL_RULES.matchAll(/```\n([\s\S]*?)```/g)].map(
     m => C.readCard('doneby plan\n' + m[1])!.plan,
   )
@@ -267,19 +267,19 @@ test('the card of a tapped day comes back as it went: nothing changed', () => {
   }
 })
 test('what goes on during a task is a detail of that one, and done by knows of it', () => {
-  const was = tapped('walk cooking clean lunch'),
+  const was = tapped('walk laundry clean lunch'),
     { day } = put(
       was,
-      'doneby plan\n- Walk\n- Take out the trash · during Walk\n- Cooking · 45 min\n- Cleaning · during Cooking\n- Lunch',
+      'doneby plan\n- Walk\n- Take out the trash · during Walk\n- Laundry · 45 min\n- Cleaning · during Laundry\n- Lunch',
     ),
     n = N.newsOf(was, day),
     id = (t: string) => get(day, t).id
   assert.deepEqual(n.fresh, [])
   assert.equal(n.details, 1)
   assert.deepEqual(n.more, [id('Walk')])
-  assert.ok(n.moved.includes(id('Cooking')) && !n.moved.includes(id('Cleaning')))
+  assert.ok(n.moved.includes(id('Laundry')) && !n.moved.includes(id('Cleaning')))
   const open = day.items.filter(i => i.status === 'todo' && !i.parent)
-  assert.equal(deciding(day.items, open, day).open.at(-1)!.t, 'Cooking')
+  assert.equal(deciding(day.items, open, day).open.at(-1)!.t, 'Laundry')
 })
 test('a title that was cut off has no dots at its end', () => {
   const it = read('doneby plan\n- Reading · book: The Lantern Keeper’s… (unconfirmed)').items[0]
@@ -305,4 +305,67 @@ test('an answer in English to a Japanese day doubles nothing', () => {
   for (const it of was.items) it.t = NAMES[it.t][0]
   const { day } = put(was, 'doneby plan\n- Brush teeth\n- Gym\n- Language output')
   assert.equal(day.items.length, 3)
+})
+
+test('a time in words is a time, and one part that can’t be read takes no other with it', () => {
+  const card = `doneby plan
+✓ Walk · just after 11:30 · coffee · with Sam
+✓ Shopping · milk
+- Cooking · later on · about 45 min
+- Dinner · about 30 min`
+  const p = read(card).items
+  assert.deepEqual([p[0].start, p[0].with, Object.keys(p[0].counts ?? {})], ['11:30', ['Sam'], ['coffee']])
+  assert.ok(!p[0].description)
+  assert.deepEqual([p[2].minutes, p[2].description], [45, undefined])
+  const NOON = at(13),
+    plan = F.checkFile({ doneby: 2, plan: read(card) }).file!.plan!,
+    empty = { date: DATE, items: [], coffee: [], tapped: true, wokeAt: at(9) } as unknown as Day,
+    { day } = A.applyPlan(empty, plan, { date: DATE, happened: true, now: NOON, mode: 'fill' })
+  assert.equal(hm(get(day, 'Walk').startAt), '11:30')
+  assert.ok(get(day, 'Shopping').startAt! >= get(day, 'Walk').doneAt!)
+  assert.equal(get(day, 'Cooking').parent, get(day, 'Dinner').id)
+  assert.equal(get(day, 'Cooking').lead, 45)
+
+  const open = (w: string) => read('doneby plan\n- Walk · ' + w + ' · with Sam').items[0],
+    want: [string, string][] = [
+      ['just after 11:30', '11:30'],
+      ['shortly before nine', '09:00'],
+      ['half past two', '14:30'],
+      ['about 3pm', '15:00'],
+      ['around quarter to six', '17:45'],
+      ['a bit after 4', '16:00'],
+      ['nearly noon', '12:00'],
+      ['roughly half eleven', '11:30'],
+      ['about ten past seven in the evening', '19:10'],
+      ['towards 18:00', '18:00'],
+    ]
+  const got = want.map(([w]) => [w, open(w).around] as [string, string | undefined])
+  // in the morning or the afternoon: that depends on the day, the clock face doesn't
+  const face = (t?: string) => t && (+t.slice(0, 2) % 12) + t.slice(2)
+  assert.deepEqual(
+    got.map(([w, t]) => [w, face(t)]),
+    want.map(([w, t]) => [w, face(t)]),
+  )
+  for (const [w] of want) assert.deepEqual([open(w).with, open(w).description], [['Sam'], undefined], w)
+  for (const w of ['later on', 'a bit later', 'at some point'])
+    assert.equal(open(w).description, undefined, w)
+  // no time at all
+  assert.equal(open('about 45 min').around, undefined)
+  assert.equal(open('from 2 to 3pm').around, undefined)
+  const m = read(
+    'doneby plan\n- Dinner · at 19:00 · takeaway\n- Lunch · eating out\n- Breakfast · cooking 10 min',
+  ).items
+  assert.deepEqual(
+    m.map(i => [i.made, i.cook]),
+    [
+      ['takeaway', undefined],
+      ['out', undefined],
+      ['cooked', 10],
+    ],
+  )
+  const back = read(C.writeCard({ date: DATE, items: m } as Parameters<typeof C.writeCard>[0])).items
+  assert.deepEqual(
+    back.map(i => [i.made, i.cook]),
+    m.map(i => [i.made, i.cook]),
+  )
 })

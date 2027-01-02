@@ -40,6 +40,17 @@ export function readTalk(raw: string | null, now = Date.now()): Talk {
   }
 }
 
+/** What today's plan is, in one word: another device may have brought the answer. */
+export const planSign = (d: { items: unknown[]; startedAt?: number }) =>
+  JSON.stringify([
+    d.startedAt ?? 0,
+    (d.items as { id: string; t: string; status: string; m: number; draft?: boolean }[])
+      .filter(i => !i.draft)
+      .map(i => [i.id, i.t, i.status, i.m]),
+  ])
+/** Today's plan came from elsewhere while this device was waiting for the AI: there is nothing to wait for any more. */
+export const answeredElsewhere = (t: Talk, was: string, now: string) => !!t.sent && was !== now
+
 /** The AIs to open. The one that was used last is offered alone. */
 export const AIS = [
   ['ChatGPT', 'https://chatgpt.com/'],

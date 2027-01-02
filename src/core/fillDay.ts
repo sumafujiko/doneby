@@ -169,7 +169,7 @@ export function fillDay(
       .reverse()
       .find(x => list.some(l => l.id === x.id))
     list.splice(before ? list.findIndex(l => l.id === before.id) + 1 : 0, 0, it)
-    if (it.draft || it.status === 'dropped') return
+    if (it.draft || it.status === 'dropped' || it.lead) return
     missing.push(it)
     changes.push({ kind: 'same', item: it })
   })

@@ -2,13 +2,13 @@
 // add what can be done with them (live.ts).
 import type { DaySlot, Entry, RowPlace } from '../../core/daySlots'
 import { isFreeTime } from '../../core/freetime'
-import { isGuess } from '../../core/honest'
+import { timeState } from '../../core/honest'
 import { insideOf } from '../../core/inside'
-import { title, rough } from '../../core/plan'
+import { D, LIVE_DATE, title } from '../../core/plan'
 import { S } from '../../core/state'
 import { tagOf } from '../../core/tags'
 import { tierOf } from '../../core/themes'
-import { hm, hmin } from '../../core/time'
+import { atDate, hm, hmin } from '../../core/time'
 import type { Item } from '../../core/types'
 import { esc } from '../../core/util'
 import { PX_CHECK } from '../../fx/icons'
@@ -121,8 +121,9 @@ const capHTML = (e: Entry & { k: 'cap' }, o: TimelineParts) =>
     (e.what === 'done' ? '' : endSign(e.what)) +
     '<b>' +
     (e.what === 'done' ? 'done<span class="sl">/</span>by' : esc(tx(CAPS[e.what]))) +
-    '</b><time>' +
-    (e.what === 'wake' && o.wokeGuess ? rough() : '') +
+    '</b><time' +
+    (e.what === 'wake' && o.wokeGuess ? ' class="soft"' : '') +
+    '>' +
     esc(hm(e.t)) +
     '</time></li>'
 
@@ -182,6 +183,25 @@ export function nowIn(e: Entry & { k: 'task' }) {
   return t === hm(e.slot.t0) || t === hm(e.slot.t1) ? word : '<em>' + word + ' ' + t + '</em>'
 }
 
+/** From when to when: what is set or measured is clear, an estimate is soft, and what nobody knows has no number. */
+function timeCell(e: Entry & { k: 'task' }) {
+  const sl = e.slot,
+    begun = !!D().startedAt || sl.t0 < atDate('00:00', LIVE_DATE),
+    one = (k: 's' | 'e', tag: string, t: number) => {
+      const s = timeState(sl.it, k, begun)
+      return s === 'none' || (sl.it.quick && s === 'rough')
+        ? ''
+        : '<' + tag + (s === 'rough' ? ' class="soft"' : '') + '>' + esc(hm(t)) + '</' + tag + '>'
+    }
+  return (
+    '<div class="tlTime">' +
+    one('s', 'b', sl.t0) +
+    (e.now !== undefined ? nowIn(e) : '') +
+    (sl.it.quick ? '' : one('e', 'small', sl.t1)) +
+    '</div>'
+  )
+}
+
 function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
   const sl = e.slot,
     it = sl.it,
@@ -195,6 +215,7 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
     '" class="tlItem' +
     (done ? ' dn' : ' open') +
     (on ? ' cur' : '') +
+    (it.quick ? ' quick' : '') +
     (it.kind === 'fill' || isFreeTime(it) ? ' fill' : '') +
     (o.after?.(it) ? ' aft' : '') +
     (o.holds?.(it) ? ' holds' + (o.reached ? ' reached' : '') : '') +
@@ -209,17 +230,7 @@ function taskHTML(e: Entry & { k: 'task' }, o: TimelineParts) {
     (on ? ';--at:' + e.now!.toFixed(2) : '') +
     '">' +
     trueTime(e, o) +
-    (o.time?.(e) ??
-      '<div class="tlTime"><b>' +
-        // nobody said when it was: it says so, wherever it is shown
-        (done && isGuess(it, 's') ? rough() : '') +
-        esc(hm(sl.t0)) +
-        '</b>' +
-        (on ? nowIn(e) : '') +
-        '<small>' +
-        (done && isGuess(it, 'e') ? rough() : '') +
-        esc(hm(sl.t1)) +
-        '</small></div>') +
+    (o.time?.(e) ?? timeCell(e)) +
     '<div class="tlBody"><div class="tlTop">' +
     (o.box?.(it) ?? (done ? '<span class="tlTick">' + PX_CHECK + '</span>' : '')) +
     (o.name?.(it, name) ?? '<b class="tlName">' + name + '</b>') +

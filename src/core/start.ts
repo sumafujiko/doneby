@@ -4,7 +4,17 @@ import { takeOut } from './bundle'
 import { knownBy, wokeGuess } from './honest'
 import { isOptional, setOptional } from './kind'
 import { freeByNature } from './modules'
-import { doneWith, finishInside, hostOf, insideOf, setDoneAt, tickKid, topLevel } from './inside'
+import {
+  doneWith,
+  finishInside,
+  hostOf,
+  insideOf,
+  layCook,
+  setDoneAt,
+  spanOf,
+  tickKid,
+  topLevel,
+} from './inside'
 import type { Day, Item } from './types'
 
 const MIN = 60_000
@@ -15,14 +25,15 @@ const told = (it: Item) => knownBy(it, 's') === 'told'
  * Times for what is done, in its order: after waking up (or what was done before), or back from now when nothing says
  * when it began. Never past now: when there is less time than the things take, they share it. Changes the tasks.
  */
-export function layStart(items: Item[], o: { wake?: number; now: number }) {
-  const done = items.filter(i => i.status === 'done')
+export function layStart(items: Item[], o: { wake?: number; now: number }, all: Item[] = items) {
+  const done = items.filter(i => i.status === 'done'),
+    len = (i: Item) => spanOf(i, all)
   let prev = o.wake !== undefined && o.wake <= o.now ? o.wake : undefined
   for (let i = 0; i < done.length;) {
     if (told(done[i])) {
       const it = done[i++],
         next = done[i] && told(done[i]) ? done[i].startAt! : o.now
-      it.doneAt = Math.max(it.startAt!, Math.min(it.startAt! + it.m * MIN, next, o.now))
+      it.doneAt = Math.max(it.startAt!, Math.min(it.startAt! + len(it) * MIN, next, o.now))
       it.known = { s: ['told', it.startAt!], e: ['guess', it.doneAt] }
       prev = it.doneAt
       continue
@@ -30,24 +41,25 @@ export function layStart(items: Item[], o: { wake?: number; now: number }) {
     let j = i
     while (j < done.length && !told(done[j])) j++
     const run = done.slice(i, j),
-      need = run.reduce((a, x) => a + x.m * MIN, 0),
+      need = run.reduce((a, x) => a + len(x) * MIN, 0),
       end = j < done.length ? done[j].startAt! : o.now,
       from = prev !== undefined && prev <= end ? prev : end - need,
-      share = Math.min(1, (end - from) / need)
+      share = need ? Math.min(1, (end - from) / need) : 1
     let t = from,
       // what still has to fit in after it
       rest = need
     for (const it of run) {
       // at its usual time when nothing else is known, and early enough for the rest
       if (share === 1 && it.laid) t = Math.max(t, Math.min(it.laid, end - rest))
-      rest -= it.m * MIN
+      rest -= len(it) * MIN
       it.startAt = Math.round(t / MIN) * MIN
-      it.doneAt = Math.round((t += it.m * MIN * share) / MIN) * MIN
+      it.doneAt = Math.round((t += len(it) * MIN * share) / MIN) * MIN
       it.known = { s: ['guess', it.startAt], e: ['guess', it.doneAt] }
     }
     prev = t
     i = j
   }
+  for (const it of done) layCook(it, all)
 }
 
 const clear = (it: Item) => {
@@ -163,6 +175,8 @@ function relay(items: Item[], id: string, before: string | null) {
 export function setLen(d: Day, it: Item, min: number, now: number) {
   min = Math.max(1, Math.min(960, Math.round(min)))
   delete it.est
+  // who gives it a time wants it to have one
+  delete it.quick
   if (it.status === 'done' && d.startedAt && it.startAt) {
     setDoneAt(it, d.items, Math.min(now, it.startAt + min * MIN))
     it.known = { ...it.known, e: ['told', it.doneAt!] }
@@ -189,13 +203,13 @@ export function tidyStart(d: Day, now: number) {
   if (d.wokeAt && wokeGuess(d)) {
     const done = all,
       n = done.findIndex(told),
-      need = (n < 0 ? done : done.slice(0, n)).reduce((a, x) => a + x.m * MIN, 0),
+      need = (n < 0 ? done : done.slice(0, n)).reduce((a, x) => a + spanOf(x, d.items) * MIN, 0),
       at = (n < 0 ? now : done[n].startAt!) - need
     if (at < d.wokeAt) {
       d.wokeAt = Math.round(at / MIN) * MIN
       d.wokeBy = ['guess', d.wokeAt]
     }
   }
-  layStart(all, { wake: d.wokeAt, now })
+  layStart(all, { wake: d.wokeAt, now }, d.items)
   for (const i of all) for (const k of kids.get(i)!) if (k.early) k.doneAt = i.doneAt
 }

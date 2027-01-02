@@ -42,13 +42,13 @@ const noteOf = (it: Item) => {
     .filter(x => x !== own)
     .join(' · ')
 }
-/** Small signs for its row, or ''. */
-export function signsHTML(it: Item, all: Item[]): string {
+/** Small signs for its row, or ''. `tags`: what is inside stands there already, with its name. */
+export function signsHTML(it: Item, all: Item[], tags = false): string {
   const l = [
     ...insideOf(it, all)
-      .filter(k => k.status !== 'dropped' && !k.draft)
+      .filter(k => !tags && k.status !== 'dropped' && !k.draft)
       .map(k => ({ ic: esc(k.ic || '▪️'), t: title(k) })),
-    ...signsOf(it),
+    ...signsOf(it, !tags),
     ...valuesOf(it).map(v => ({ ic: esc(v.ic), t: v.t })),
     ...(noteOf(it) ? [{ ic: '✏️', t: noteOf(it) }] : []),
     ...[tagOf(S.set.tags, it)?.t].flatMap(t => (t ? [{ ic: '🔖', t }] : [])),

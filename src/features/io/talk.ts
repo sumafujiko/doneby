@@ -10,7 +10,7 @@ import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { tile } from '../sheets/tile'
 import { LIVE_DATE, isNight, liveDay, tomorrowDate, viewDate } from '../../core/plan'
 import { S } from '../../core/state'
-import { AIS, aiLink, readTalk, type Talk } from '../../core/talk'
+import { AIS, aiLink, answeredElsewhere, planSign, readTalk, type Talk } from '../../core/talk'
 import { saveSet } from '../../core/store'
 import { isNewHere } from '../now/beginDay'
 import { openChange } from '../edit/change'
@@ -46,6 +46,20 @@ export function stopWaiting() {
   talk.sent = ''
   delete talk.away
   keep()
+}
+
+/** Around what sync brings: the plan may have been pasted on another device. True: the wait is over. */
+export function watchPlan(): () => boolean {
+  const was = planSign(liveDay())
+  return () => {
+    // a plan that is made in Edit or for another day has nothing to do with today's
+    if (talk.day && talk.day !== LIVE_DATE) return false
+    if (!answeredElsewhere(talk, was, planSign(liveDay()))) return false
+    const open = onScreen()
+    forgetTalk()
+    if (open) closeSheet()
+    return true
+  }
 }
 
 /** Left with this on screen, by the button or by hand: the next thing to do here is to paste. */

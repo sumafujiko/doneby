@@ -26,7 +26,7 @@ export function roughTimes(d: Day, now = Date.now()): Rough[] {
       t + by * MIN <= now ? [t - by * MIN, t, t + by * MIN] : [t - 2 * by * MIN, t - by * MIN, t]
   if (d.wokeAt && wokeGuess(d)) out.push({ id: '@up', ask: 'up', answers: around(d.wokeAt, 30) })
   for (const i of topLevel(d.items)) {
-    if (i.draft || told(i)) continue
+    if (i.draft || i.quick || told(i)) continue
     if (i.status === 'done' && unsureTimes(i)) {
       if (i.doneAt && isGuess(i, 'e')) out.push({ id: i.id, ask: 'end', answers: around(i.doneAt, 15) })
       else if (!i.reps) out.push({ id: i.id, ask: 'len', answers: lengths(i.m) })

@@ -126,11 +126,94 @@ export function cardClock(raw: string): string | null {
   // a bare number is only a time next to a word that says so; the callers see to that
   return /^\d{1,2}(?:[:.h]\d{2})?\s*(?:[ap]\.?m?\.?)?$|^noon$|^midnight$/.test(s) ? cleanClock(s) : null
 }
+const HOURS = 'one two three four five six seven eight nine ten eleven twelve'.split(' ')
+const PAST: Record<string, number> = {
+  five: 5,
+  ten: 10,
+  quarter: 15,
+  'a quarter': 15,
+  twenty: 20,
+  'twenty-five': 25,
+  half: 30,
+}
+/** "half past two", "quarter to nine", "nine thirty", "half eleven" (11:30), "nine". */
+function wordClock(raw: string): string | null {
+  const s = raw
+      .trim()
+      .toLowerCase()
+      .replace(/[\s,]*o['’]?clock$/, '')
+      .replace(/\s+(?:ish|sharp)$/, ''),
+    half = /\s*(?:([ap])\.?m\.?|in the (morning|afternoon|evening)|at night)$/.exec(s),
+    t = half ? s.slice(0, half.index) : s,
+    hour = (x: string) => HOURS.indexOf(x) + 1 || (/^\d{1,2}$/.test(x) && +x < 24 ? +x : 0),
+    m =
+      /^(?:(a quarter|quarter|half|five|ten|twenty|twenty-five|\d{1,2})(?: minutes?)? (past|after|to|before) )?([a-z]+|\d{1,2})$/.exec(
+        t,
+      ),
+    say = (h: number, min: number) => {
+      if (half && !/^a|morning/.test(half[1] || half[2] || 'p') && h < 12) h += 12
+      return cleanClock(h + ':' + String(min).padStart(2, '0'))
+    }
+  const short = /^half ([a-z]+)$/.exec(t),
+    long = /^([a-z]+) (thirty|fifteen|forty-five)$/.exec(t)
+  if (short && hour(short[1])) return say(hour(short[1]), 30)
+  if (long && hour(long[1]))
+    return say(hour(long[1]), { thirty: 30, fifteen: 15, 'forty-five': 45 }[long[2]]!)
+  if (!m || !hour(m[3]) || (!m[1] && /^\d/.test(m[3]))) return null
+  if (!m[1]) return say(hour(m[3]), 0)
+  // "2 to 3" is from when to when
+  if (/^\d/.test(m[1]) && /to|before/.test(m[2]) && !/minutes?/.test(t)) return null
+  const min = PAST[m[1]] ?? +m[1]
+  return min > 59
+    ? null
+    : /past|after/.test(m[2])
+      ? say(hour(m[3]), min)
+      : say((hour(m[3]) + 11) % 12 || 12, 60 - min)
+}
+/** Roughly then: "just after 11:30", "shortly before nine", "half past two", "about 3pm". */
+function roughClock(raw: string): string | null {
+  const s = raw.trim().replace(/[.!]$/, '')
+  if (/^from .+ (?:to|till|until|-|–) /i.test(s)) return null
+  const m =
+      /^(?:at |from |starting )?(?:(?:just|shortly|right|soon|a (?:bit|little|few minutes)|a little bit|sometime|some time)\s+(?:after|before|past|around|about|gone)|(?:a )?little (?:after|before)|(?:at )?(?:about|around|roughly|approximately|approx\.?|circa|ca\.?|towards?|near(?:ly)?|almost|~))\s*(?:at |around |about )?(.+)$/i.exec(
+        s,
+      ),
+    at = (m ? m[1] : s.replace(/^(?:at|from)\s+/i, '')).replace(/\s+(?:or so|ish|-ish)$/i, '')
+  // without a word that says so, only a time in words: "9:40" alone is read as it always was
+  return m
+    ? (cardClock(at) ?? wordClock(at))
+    : /^[a-z]/i.test(at) && !/^(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)$/i.test(at)
+      ? wordClock(at)
+      : /^(?:at|from)\s/i.test(s)
+        ? wordClock(at)
+        : null
+}
+const COOKED =
+  /^(?:(?:home[- ]?)?cook(?:ed|ing)(?: (?:it )?(?:at home|myself))?|self[- ]?made|home[- ]?made|selbst gekocht|自炊)\s*(?:for |: ?|,? ?)(.*)$/i
+/** "cooked", "cooking 45 min", "takeaway", "eating out": how a meal comes about. */
+function madeIn(s: string): Pick<PlanItem, 'made' | 'cook'> | null {
+  if (
+    /^(?:take[- ]?(?:away|out)|delivery|delivered|ordered(?: in)?|to go|bestellt|lieferung|テイクアウト|出前)$/i.test(
+      s,
+    )
+  )
+    return { made: 'takeaway' }
+  if (
+    /^(?:eat(?:ing)?|ate|dining|dine) out$|^(?:at|in) a restaurant$|^restaurant$|^auswärts(?: essen)?$|^外食$/i.test(
+      s,
+    )
+  )
+    return { made: 'out' }
+  const m = COOKED.exec(s),
+    min = m?.[1] ? cardMinutes(m[1].replace(/^about |^~/i, '')) : 0
+  return m && min !== null ? { made: 'cooked', ...(min ? { cook: min } : {}) } : null
+}
 /** Written out as a time, not just a number. */
 const surelyClock = (s: string) => (/^\s*\d+\s*$/.test(s) ? null : cardClock(s))
 
 /** An AI that fills in a form: these words say nothing, and "later" only says that it comes later. */
-const LATER = /^(?:later(?: on| today)?|sometime later|später|後で|あとで)$/i
+const LATER =
+  /^(?:(?:a bit |some ?time )?later(?: on)?(?: today)?|at some point|in a (?:bit|while)|sometime later|später|後で|あとで)$/i
 const SAYS_NOTHING =
   /^(?:not (?:specified|known|sure|given|stated|set|provided|mentioned|decided)(?: yet)?|unspecified|unknown|n\.?\/?a\.?|tb[ad]|to be (?:decided|determined|confirmed)|null|undefined|unbekannt|keine angabe|nicht angegeben|不明|指定なし)$/i
 /** "book: [unknown]" and "with n/a" are as empty as "[unknown]". */
@@ -355,7 +438,13 @@ function piece(raw: string, done: boolean): Piece | null {
   if (SIZE[low]) return { set: { size: SIZE[low] }, field: 'size' }
   if (/^(?:fixed(?: length| time)?|feste? (?:länge|zeit)|固定)$/i.test(s))
     return { set: { kind: 'clock' }, field: 'kind' }
+  const made = madeIn(s)
+  if (made) return { set: made, field: 'made' }
   let m: RegExpExecArray | null
+  const rough = roughClock(s)
+  // the person said about when: that is where it belongs
+  if (rough)
+    return done ? { set: { start: rough }, field: 'start' } : { set: { around: rough }, field: 'around' }
   // done, and when
   m =
     /^(?:already )?(?:finished|done|completed|ended|over|fertig|erledigt|beendet|終了|完了|終わった|済み?)\s*(?:at|by|um|gegen|:|：)?\s*(.*)$/i.exec(
@@ -1413,8 +1502,10 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
       mins(t) < Math.min(300, from || 300) ? +t.split(':')[0] + 24 + ':' + t.split(':')[1] : t
     for (const b of blocks) if (b.by) b.by = night(later(b.by))
     for (const it of plan.items)
-      if (it.status !== 'done')
-        for (const k of ['start', 'around', 'until'] as const) if (it[k]) it[k] = night(later(it[k]!))
+      if (it.status === 'done') {
+        // "half past two" on a day that began at ten was in the afternoon
+        if (it.start && from) it.start = later(it.start)
+      } else for (const k of ['start', 'around', 'until'] as const) if (it[k]) it[k] = night(later(it[k]!))
     for (const s of plan.states || [])
       for (const k of ['start', 'end'] as const) if (s[k] && s[k] !== '00:00') s[k] = night(later(s[k]!))
     if (plan.bed && !plan.bed.startsWith('0') && mins(plan.bed) < 12 * 60 && mins(plan.bed) >= 7 * 60)
@@ -1519,6 +1610,16 @@ export function writeCard(
         bits.push((guess || it.kind === 'open' || it.kind === 'fill' ? 'about ' : '') + span(it.minutes))
       else if (!guess || it.kind !== 'open') bits.push(span(it.minutes) + (guess ? ' (guess)' : ''))
     }
+    if (it.made)
+      bits.push(
+        it.made === 'cooked'
+          ? it.cook
+            ? 'cooking ' + span(it.cook)
+            : 'cooked'
+          : it.made === 'out'
+            ? 'eating out'
+            : 'takeaway',
+      )
     if (it.goal) bits.push((it.count ? it.count + '/' : '') + it.goal + ' ' + (it.unit || 'items'))
     // the colour, and whether it is optional, where the line doesn't say it already
     const free = it.kind === 'fill' || p.blocks?.find(b => b.name === it.block)?.role === 'free',

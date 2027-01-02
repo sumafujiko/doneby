@@ -126,7 +126,16 @@ export interface Item {
   logged?: boolean
   /** added again after something here was deleted, UTC ms (core/deleted.ts) */
   since?: number
+  /** ticked, and without a length in the plan: brushing teeth, the bin (core/meal.ts) */
+  quick?: boolean
+  /** a meal that was not cooked: takeaway or eating out. Cooked is the cooking inside it */
+  made?: Made
+  /** inside a meal: so many minutes of cooking before it is eaten */
+  lead?: number
 }
+
+/** How a meal came about (core/meal.ts). Unset: nobody said. */
+export type Made = 'cooked' | 'takeaway' | 'out'
 
 /** A person or a place: its lasting id, and its name when it was written down. */
 export interface NameRef {

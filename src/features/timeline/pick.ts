@@ -1,3 +1,4 @@
+import { outOf } from '../../core/meal'
 // Changing things right in the timeline: under the row that was tapped opens what was tapped, its time or its length,
 // with big steps, or in My day the whole task. The steps go to whole hours and quarters, so 9:00 is never far away.
 import { canGoIn, takeOut } from '../../core/bundle'
@@ -20,6 +21,7 @@ import { change, momentOf, settle, wake, wakeMoment } from '../myday/state'
 import { feel } from '../../fx/feel'
 import { SETTLE, SPEED } from '../../fx/move'
 import { render } from '../render'
+import { bindMade, madeHTML } from '../myday/made'
 import { tx } from '../settings/lang'
 import { canMove, doneAfter, edit, endAfter, goInside, toCome } from './drag'
 
@@ -64,9 +66,11 @@ const startOf = (id: string): number | undefined => {
 }
 /** How long it is: for sets one of them. */
 const lenOf = (it: Item) =>
-  it.status === 'done' && !isRep(it) && it.startAt && it.doneAt
-    ? Math.max(1, Math.round((it.doneAt - it.startAt) / MIN))
-    : it.m
+  it.quick
+    ? 0
+    : it.status === 'done' && !isRep(it) && it.startAt && it.doneAt
+      ? Math.max(1, Math.round((it.doneAt - it.startAt) / MIN))
+      : it.m
 const endOf = (it: Item) => {
   const at = startOf(it.id)
   return !at ? '' : hm(it.status === 'done' ? it.doneAt! : at + dur(it) * MIN)
@@ -119,7 +123,7 @@ const sizeRow = (it: Item) => {
     done = it.status === 'done'
   return (
     '<div class="tlTimes">' +
-    (done
+    (done || it.quick
       ? ''
       : '<div class="tlNum" role="group" aria-label="' +
         esc(tx('Rounds')) +
@@ -133,9 +137,9 @@ const sizeRow = (it: Item) => {
     '<div class="tlNum" role="group" aria-label="' +
     esc(tx('How long: {name}', { name: title(it) })) +
     '">' +
-    sgn('data-len', -by, tx('{t} shorter', { t: hmin(by) })) +
+    sgn('data-len', -by, tx('{t} shorter', { t: hmin(by) }), !!it.quick) +
     '<output><b>' +
-    lenOf(it) +
+    (lenOf(it) || '–') +
     '</b> ' +
     esc(tx('min')) +
     '</output>' +
@@ -169,6 +173,7 @@ function allHTML(it: Item, more: boolean) {
     at = mates.indexOf(it)
   return (
     (kid ? btn('data-do="out"', esc(tx('Do it at its own time')), 'tlWide') : sizeRow(it)) +
+    madeHTML(it) +
     insideHTML(it) +
     wordsHTML(it) +
     '<div class="tlSmall">' +
@@ -291,6 +296,7 @@ export function bindPick(root: HTMLElement) {
     endAfter(b.dataset.end!)
   })
   bindInside(li)
+  bindMade(li)
   li.querySelectorAll<HTMLElement>('[data-kn]').forEach(
     b =>
       (b.onclick = e => {
@@ -315,7 +321,13 @@ export function bindPick(root: HTMLElement) {
       closePick()
       return change(d => (d.items = d.items.filter(i => i !== it && i.parent !== it.id)))
     }
-    if (w === 'out') return change(d => void takeOut(d, id))
+    if (w === 'out')
+      return change(d =>
+        outOf(
+          d,
+          d.items.find(i => i.id === id)!,
+        ),
+      )
     if (w === 'tick')
       return change(d =>
         hostOf(it, d.items)

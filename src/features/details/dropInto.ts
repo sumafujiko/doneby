@@ -53,6 +53,8 @@ export function restOn(cls: string, may: (id: string) => boolean, tell: (id: str
   return {
     clear,
     get: () => target?.dataset.id,
+    /** over the middle of one that could take it: the rows stay where they are, so that it can be met */
+    near: () => !!cand,
     /** true while it goes inside: then nothing else may move */
     update(y: number, rows: HTMLElement[]) {
       if (target) {

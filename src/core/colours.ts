@@ -8,7 +8,19 @@ import type { Item } from './types'
 
 /** Everyday things and bigger ones; whatever isn't here is normal. */
 const EVERYDAY = [
-    ...['teeth', 'skincare', 'grooming', 'dishes', 'plants', 'trash', 'coffee', 'water', 'alcohol', 'snack'],
+    ...[
+      'teeth',
+      'vitamins',
+      'skincare',
+      'grooming',
+      'dishes',
+      'plants',
+      'trash',
+      'coffee',
+      'water',
+      'alcohol',
+      'snack',
+    ],
     ...[
       'plan-day',
       'breathing',

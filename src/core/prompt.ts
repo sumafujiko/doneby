@@ -208,12 +208,15 @@ Only if I said nothing at the end, ask first, in one message: what has a fixed t
 The card
 - One line for each task with everything on it, in the order of the day: name, times, size, details, with " · " between them.
 - "✓" is done, "-" still to come, "✗" not happening.
-- "at 14:00" must start then, "around 19:00" is roughly. Without a time it comes right after the line before it. Done: "08:00-08:30". Length: "45 min".
+- "at 14:00" must start then, "around 19:00" is roughly. Write a time only like these two, also for what is done: never "just after 11:30" or "later on". Without a time it comes right after the line before it. Done: "08:00-08:30". Length: "45 min".
 - "the big one" is the one thing I really want to get done today: I'm done after it, and after all that stands before it. "bigger" is work, sports, study. "everyday" is small stuff. "optional" is what I may leave out.
 - "with Sam, Kim", "place: Old Park", "coffee", "book: Example Book", "film: …", "dish: …", "project: …", "note: …". Keep the word before the colon in English.
 - Breaks only if I ask: a line "Breaks 10 min", "no breaks" or "10 min break after Anki".
 - Leave out what I didn't say. Never write "not specified" or "unknown".
-- "during Walk" goes on at the same time as Walk. What I forgot to tap is a new line, but only if nothing on the card is it: a film is TV.
+- "during Walk" goes on at the same time as Walk. So is an errand or a coffee on a walk: "Shopping · during Walk".
+- A meal is one line with its cooking. Only if I said so: "cooked" or "cooking 45 min", "takeaway", "eating out".
+- Small things one only ticks (teeth, vitamins, the bin) have no length.
+- What I forgot to tap is a new line, but only if nothing on the card is it: a film is TV.
 
 For example, at 09:05 my card says
 \`\`\`

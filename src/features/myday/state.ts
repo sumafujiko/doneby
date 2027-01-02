@@ -2,7 +2,7 @@
 import { wokeGuess } from '../../core/honest'
 import { markLogged } from '../../core/logged'
 import type { News } from '../../core/news'
-import { firstStep, freeByName, type Side } from '../../core/myDay'
+import { freeByName, isBare, stepFor, type Side, type Step } from '../../core/myDay'
 import {
   D,
   LIVE_DATE,
@@ -13,6 +13,7 @@ import {
   isNight,
   isPlay,
   isViewingToday,
+  liveDay,
 } from '../../core/plan'
 import { fitTime, habitsOf, layOut, type Habits, type LayDay } from '../../core/sense'
 import { setRests } from '../../core/rests'
@@ -35,15 +36,15 @@ export const isMyDay = () =>
   !D().startedAt
 
 /* ----- the four steps ----- */
-export type Step = 1 | 2 | 3 | 4
+export type { Step }
 const KEY = 'doneby.step'
 /** Kept on the device: leaving or reloading comes back to the same step. `big`: the big one was suggested once. */
 /** `news`: what the answer of an AI did, until the day begins. */
-let at: { date: string; n: Step; big?: boolean; news?: News } | null = null
+let at: { date: string; n: Step; big?: boolean; news?: News; full?: boolean } | null = null
 const load = () => {
   try {
     const x = JSON.parse(localStorage.getItem(KEY) || 'null')
-    return x && typeof x.date === 'string' && [1, 2, 3, 4].includes(x.n) ? x : null
+    return x && typeof x.date === 'string' && [0, 1, 2, 3, 4].includes(x.n) ? x : null
   } catch {
     return null
   }
@@ -56,8 +57,17 @@ const keep = (x: typeof at) => {
 }
 const now = () => {
   at ??= load()
-  return at?.date === LIVE_DATE ? at : (at = { date: LIVE_DATE, n: firstStep(D()) })
+  const d = liveDay(),
+    was = at?.date === LIVE_DATE ? at : null,
+    n = stepFor(d, was),
+    full = !isBare(d)
+  if (!was || was.n !== n || (full && !was.full))
+    // a day that begins again has nothing of the one before
+    keep({ ...(was && (n || !was.n) ? was : {}), date: LIVE_DATE, n, full })
+  return at!
 }
+/** Taken off one by one, in the steps themselves: that is no day that was cleared. */
+const stillHere = () => keep({ ...at!, full: !isBare(D()) })
 export const step = (): Step => now().n
 export const setStep = (n: Step) => keep({ ...now(), n })
 /** True the first time on a day. */
@@ -160,7 +170,9 @@ export function change(fn: (d: Day) => void, key = '', back?: () => void) {
     had = { date: LIVE_DATE, ids: new Set(d.items.filter(i => !i.logged).map(i => i.id)) }
   // nothing is on it yet: whatever comes now has no order of its own
   if (!d.items.some(i => !i.draft && i.status !== 'dropped')) d.tapped = true
+  now()
   fn(d)
+  stillHere()
   if (d.tapped) layOut(d, layDay(d))
   setRests(d, S.set.gap)
   markLogged(d.items, had.ids)
@@ -186,6 +198,7 @@ export function undo() {
     if (was[k] === undefined) delete d[k]
     else Object.assign(d, { [k]: was[k] })
   }
+  stillHere()
   s.back?.()
   setNews(s.news)
   save()

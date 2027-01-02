@@ -134,7 +134,6 @@ export function renderPlist() {
       isFree = !dn && isFreeTime(it),
       name = title(it),
       at = dn ? it.doneAt : (it.at ?? p.map[it.id]),
-      soft = !dn && !it.at && it.around ? rough() : '',
       prev = seq[ix - 1],
       b =
         !playList && it.block && it.block !== prev?.block
@@ -269,7 +268,7 @@ export function renderPlist() {
         '" aria-label="' +
         esc(tx('Start time for {name}', { name })) +
         '"><time>' +
-        (at ? soft + hm(at) : '––:––') +
+        (at ? hm(at) : '––:––') +
         '</time></button>' +
         '</div>' +
         cut +
@@ -322,7 +321,7 @@ export function renderPlist() {
         : dn && it.doneAbout
           ? esc(partName(it.doneAbout))
           : at
-            ? soft + hm(at)
+            ? hm(at)
             : '') +
       '</time></button>' +
       cut +

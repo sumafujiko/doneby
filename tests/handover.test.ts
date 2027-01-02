@@ -114,11 +114,13 @@ test('ramble 4, dinner plus gaming', () => {
   )
   assert.deepEqual(brief(d), [
     'Food shopping open Must-dos',
-    'Cooking open Must-dos',
     'Dinner open Must-dos',
+    'Cooking open Must-dos',
     'Gaming fill Free time',
   ])
-  assert.equal(d.items[2].at, at('20:00'))
+  // the cooking is part of the dinner, which is eaten at eight
+  assert.equal(d.items[2].parent, d.items[1].id)
+  assert.equal(d.items[1].at! + d.items[2].lead! * 60_000, at('20:00'))
 })
 
 test('a changed card for the same day keeps the ticks', () => {

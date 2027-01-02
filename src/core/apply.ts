@@ -30,6 +30,8 @@ import { withUsual } from './usual'
 import type { Check, Module, Note, Plan, PlanItem, TaskType, Value } from './format'
 import { isItemId, isWebLink } from './format'
 import { reconcileGroups } from './groups'
+import { cookOf } from './inside'
+import { isMeal, joinMeals, madeOf, makeQuick } from './meal'
 import { movedIn } from './news'
 import { shiftDate } from './history'
 import {
@@ -84,6 +86,7 @@ const NUMBERS = [
   'goal',
   'count',
   'est',
+  'lead',
 ]
 const TEXTS = [
   'k',
@@ -130,7 +133,8 @@ export function cleanItem(raw: unknown): Item | null {
     !(Array.isArray(it.free) && typeof it.free[0] === 'boolean' && typeof it.free[1] === 'string')
   )
     delete it.free
-  for (const k of ['nudged', 'prioGuess', 'logged']) if (k in it && it[k] !== true) delete it[k]
+  if ('made' in it && !['takeaway', 'out'].includes(it.made as string)) delete it.made
+  for (const k of ['nudged', 'prioGuess', 'logged', 'quick']) if (k in it && it[k] !== true) delete it[k]
   if ('gbt' in it && !['break', 'stretch', 'water', 'air', 'eyes'].includes(it.gbt as string)) delete it.gbt
   if ('tagUrl' in it && !isWebLink(it.tagUrl)) delete it.tagUrl
   if ('startAt' in it && it.startAt !== null && typeof it.startAt !== 'number') delete it.startAt
@@ -376,6 +380,12 @@ const V1_SETS: Record<string, [number, number]> = {
   'deep-work': [2, 45],
 }
 
+/** Cooked becomes the cooking inside it once all tasks are there (joinMeals). */
+function saidMade(it: Item, pi: PlanItem) {
+  if (!isMeal(it)) return
+  it.made = pi.made
+  if (pi.made === 'cooked' && pi.cook) it.lead = pi.cook
+}
 /** A new task from the format. */
 export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item {
   const mod = modFor(pi, src)
@@ -475,6 +485,14 @@ export function itemFromPlan(pi: PlanItem, src: Source, used: Set<string>): Item
     (pi.minutes == null || pi.guessed?.includes('minutes'))
   )
     if (it.kind !== 'fill' && !it.reps) it.known = { m: ['guess', it.m] }
+  if (!pi.app && src.version !== 1) {
+    if (pi.made) saidMade(it, pi)
+    // brushing teeth is only ticked, unless the plan gives it a length
+    if (pi.minutes == null && !pi.reps && !(pi.start && pi.doneAt)) {
+      makeQuick(it)
+      if (it.quick) delete it.known
+    }
+  }
   if (src.happened) setProgress(it, pi, src)
   return pi.app ? overlay(it, pi, src) : it
 }
@@ -600,6 +618,10 @@ export function itemToPlan(it: Item, date: string, full: boolean): PlanItem {
     p.reps = it.reps
     if (it.repsDone) p.setsDone = it.repsDone
   } else if (type !== 'timer' || (mod?.type && mod.type !== 'timer')) p.type = type
+  if (it.quick) {
+    delete p.minutes
+    delete p.guessed
+  }
   if (type === 'counter') {
     p.goal = it.goal
     if (it.unit) p.unit = it.unit
@@ -665,8 +687,20 @@ export function dayToPlan(d: Day, full: boolean): Plan {
   if (d.gap != null) p.gap = d.gap
   if (d.blocks?.length) p.blocks = copy(d.blocks)
   p.items = d.items
-    .filter(i => !i.draft && (full || i.status !== 'dropped'))
-    .map(i => itemToPlan(i, date, full))
+    // for reading, a cooked meal is one line
+    .filter(i => !i.draft && (full || (i.status !== 'dropped' && !(i.lead && i.parent))))
+    .map(i => {
+      const pi = itemToPlan(i, date, full),
+        made = full ? undefined : madeOf(i, d.items)
+      if (!made) return pi
+      const cook = made === 'cooked' ? cookOf(i, d.items)!.lead! : 0
+      // said is when it is eaten
+      if (cook && i.status === 'todo') {
+        if (pi.start && i.at) pi.start = clockOn(i.at + cook * 60_000, date)
+        if (pi.around && i.around) pi.around = clockOn(i.around + cook * 60_000, date)
+      }
+      return { ...pi, made, ...(cook ? { cook } : {}) }
+    })
   if (!full) return p
   const back = applyPlan({ date, items: [], coffee: [], brief: {} }, copy(p), {
       date,
@@ -1110,6 +1144,7 @@ function putPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
     }
     putInside(next, plan, mine, changes)
     settlePast(next, plan, mine, day, o)
+    join()
     doneFirst(next, plan, o)
     reconcileGroups(next.items)
     return { day: next, changes }
@@ -1137,6 +1172,8 @@ function putPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
     putInside(next, plan, r.mine, r.changes)
     for (const c of r.changes) if (c.kind === 'same') recheck(c)
     settlePast(next, plan, r.mine, day, o)
+    for (const c of r.changes) if (c.kind === 'new') changes.push(c)
+    join()
     // a time that was said holds, and the others go around it
     const now = o.now ?? Date.now(),
       done = (i: Item) => i.status === 'done' && !i.parent
@@ -1230,8 +1267,14 @@ function putPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
       if (c.kind === 'changed' && was >= 0 && same(day.items[was], c.item) && !moved) c.kind = 'same'
     }
   settlePast(next, plan, mine, day, o)
+  join()
   doneFirst(next, plan, o)
 
+  /** Cooking right before a meal belongs to it. A file that was saved by doneby stays as it is. */
+  function join() {
+    if (!plan.items.some(pi => pi.app) && o.version !== 1)
+      joinMeals(next, new Set(changes.flatMap(c => (c.kind === 'new' ? [c.item] : []))))
+  }
   function fullPlan() {
     const found = match(next, plan, o),
       known = new Set(found.filter(Boolean)),

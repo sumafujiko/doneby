@@ -6,6 +6,7 @@ import { isFreeTime } from './freetime'
 import { plainTpl, template, type FirstThing } from './handover'
 import { topLevel } from './inside'
 import { isOptional, setOptional } from './kind'
+import { joinNew, makeQuick } from './meal'
 import { mkAll, title } from './plan'
 import { fitDone, fitIn, type LayDay } from './sense'
 import { setDone, tidyStart } from './start'
@@ -35,25 +36,44 @@ export const EVERYBODY: readonly [id: string, minute: number][] = [
   ['youtube', 1275],
   ['games', 1265],
 ]
-/** How many tiles there are at once. */
-export const TILES = 8
+/** What fits at any hour, when there is room for more tiles. */
+const ANYTIME = [
+  'vitamins',
+  'med',
+  'stretch',
+  'tidy',
+  'dishes',
+  'laundry',
+  'messages',
+  'email',
+  'anki',
+  'study',
+  'water',
+  'trash',
+  'journal',
+  'skincare',
+  'plants',
+  'music',
+  'call',
+  'errands',
+]
+/** How many tiles there are at once, where nobody says otherwise. */
+export const TILES = 12
 
-/** The groups of activities in simple words, in the order they are offered in. Each has its activities in CATS. */
-export const GROUP_WORDS: Record<string, { name: string; ic: string }> = {
-  Study: { name: 'Learn', ic: '📚' },
-  Work: { name: 'Work', ic: '💼' },
-  Movement: { name: 'Move', ic: '🏃' },
-  'Food & cooking': { name: 'Food', ic: '🍎' },
-  Home: { name: 'Home', ic: '🏠' },
-  Hygiene: { name: 'Wash', ic: '🚿' },
-  Errands: { name: 'Errands', ic: '🛍️' },
-  Social: { name: 'People', ic: '💬' },
-  Creative: { name: 'Make', ic: '🎨' },
-  Mind: { name: 'Mind', ic: '🧘' },
-  Rest: { name: 'Rest', ic: '🛋️' },
-  Screens: { name: 'Screens', ic: '📺' },
+/** The groups of tiles in simple words, in the order they are offered in, and what of CATS is in each. */
+export const GROUPS: Record<string, { name: string; ic: string; of: string[] }> = {
+  Morning: { name: 'Morning', ic: '☀️', of: ['Hygiene', 'Mind'] },
+  Food: { name: 'Food', ic: '🍎', of: ['Food & cooking'] },
+  Move: { name: 'Move', ic: '🏃', of: ['Movement'] },
+  Learn: { name: 'Learn', ic: '📚', of: ['Study'] },
+  Work: { name: 'Work', ic: '💼', of: ['Work'] },
+  Home: { name: 'Home', ic: '🏠', of: ['Home', 'Errands'] },
+  People: { name: 'People', ic: '💬', of: ['Social'] },
+  Make: { name: 'Make', ic: '🎨', of: ['Creative'] },
+  Free: { name: 'Free time', ic: '🎮', of: ['Rest', 'Screens'] },
 }
-export const groupIds = (group: string) => CATS.find(([g]) => g === group)?.[1] ?? []
+export const groupIds = (group: string) =>
+  CATS.flatMap(([g, ids]) => (GROUPS[group]?.of.includes(g) ? ids : []))
 
 /** One plain thing: reading is one sitting here, not three rounds. */
 export const plainThing = (t: CardTpl): CardTpl => (t.k === 'read' && t.reps == null ? { ...t, reps: 0 } : t)
@@ -160,7 +180,13 @@ export function tilesFor(days: Day[], o: TileAsk, max = TILES): FirstThing[] {
     const f = list.some(x => x.id === id) || o.there?.(id) ? null : thingOf(id)
     if (f) list.push({ id, min, f })
   }
-  return list.sort((a, b) => a.min - b.min).map(x => x.f)
+  list.sort((a, b) => a.min - b.min)
+  for (const id of ANYTIME) {
+    if (list.length >= max) break
+    const f = list.some(x => x.id === id) || o.there?.(id) ? null : thingOf(id)
+    if (f) list.push({ id, min: 0, f })
+  }
+  return list.map(x => x.f)
 }
 
 /** One of these a day is enough: a second tap shows where it is. Everything else may be there twice. */
@@ -178,6 +204,7 @@ export const freeByName = (it: Item) => {
 export function addThing(d: Day, t: CardTpl, side: Side, now: number, lay?: LayDay): Item {
   const add = mkAll(plainThing(t), new Set(d.items.map(i => i.id)), d.date)
   d.items.push(...add)
+  makeQuick(add[0])
   if (side === 'done') {
     setDone(d.items, add[0], true, now)
     for (const it of add) it.logged = true
@@ -188,13 +215,24 @@ export function addThing(d: Day, t: CardTpl, side: Side, now: number, lay?: LayD
   // somebody put the done/ mark further up: what comes after it is optional
   const mark = d.items.findIndex(i => i.id === d.doneAfter)
   if (side === 'next' && mark >= 0 && d.items.indexOf(add[0]) > mark) setOptional(add[0], true)
+  joinNew(d, add[0])
   tidyStart(d, now)
   return add[0]
 }
 
+/** Nothing is on it, neither done nor to come. */
+export const isBare = (d: Pick<Day, 'items'>) => !d.items.some(i => !i.draft && i.status !== 'dropped')
+/** 0 is the start screen, before the four steps. */
+export type Step = 0 | 1 | 2 | 3 | 4
 /** The step the day opens with: a plan made elsewhere only has to be looked at. */
-export const firstStep = (d: Day): 1 | 4 =>
-  !d.tapped && topLevel(d.items).some(i => i.status === 'todo' && !i.draft) ? 4 : 1
+export const firstStep = (d: Day): 0 | 1 | 4 =>
+  isBare(d) ? 0 : !d.tapped && topLevel(d.items).some(i => i.status === 'todo' && !i.draft) ? 4 : 1
+/**
+ * The step this device was on, if it still fits the day. `full`: there was something on the day then. A day that was
+ * emptied since, here or on another device, begins again.
+ */
+export const stepFor = (d: Day, was?: { n: Step; full?: boolean } | null): Step =>
+  !was ? firstStep(d) : isBare(d) && (was.full || was.n > 2) ? 0 : was.n || (isBare(d) ? 0 : firstStep(d))
 
 /** What the main button does: nothing yet, start the day, or keep a day on which everything is done. */
 export function mainStep(d: Day): 'none' | 'start' | 'save' {

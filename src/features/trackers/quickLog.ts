@@ -25,8 +25,7 @@ let open = false,
 const $id = (id: string) => document.getElementById(id)
 const icon = (t: Tracker) => (t.icon ? '<span aria-hidden="true">' + esc(t.icon) + '</span>' : '')
 
-const nameHTML = (x: Tracker, ask = false) =>
-  icon(x) + '<i>' + esc(ask ? tx('{name} today?', { name: tx(x.name) }) : tx(x.name)) + '</i>'
+const nameHTML = (x: Tracker) => icon(x) + '<i>' + esc(tx(x.name)) + '</i>'
 const formOf = (x: Tracker) => '<div class="trForm" id="qlRow">' + formHTML(x) + '</div>'
 /** Counted during the day: its name, a minus, the number of today, a plus. */
 const countHTML = (x: Tracker) => {
@@ -67,7 +66,7 @@ const lineHTML = (x: Tracker, small: boolean, t?: Tracker) => {
     '">' +
     (small ? '<em aria-hidden="true">✓</em>' : '') +
     '<span class="qlName">' +
-    nameHTML(x, S.myDay && !v) +
+    nameHTML(x) +
     '</span><b>' +
     esc(v || (small ? '' : tx('Log'))) +
     '</b></button>'
@@ -125,7 +124,7 @@ const offHTML = () =>
   '<button type="button" class="trOn" id="qlBtn" aria-controls="qlRow" aria-expanded="' +
   open +
   '">' +
-  esc(tx('Turn on trackers')) +
+  esc(tx(S.myDay ? 'Trackers' : 'Turn on trackers')) +
   '</button>'
 
 export function renderQuickLog() {
@@ -152,9 +151,7 @@ export function renderQuickLog() {
       ? ''
       : on.length
         ? stripHTML(on, t) + (open ? choiceHTML() : '')
-        : S.myDay
-          ? ''
-          : offHTML() + (open ? choiceHTML() : ''),
+        : offHTML() + (open ? choiceHTML() : ''),
     key = curLang() + html
   // only when something changed: a value that is being typed stays
   if (key === drawn && (strip.childElementCount || !html)) return

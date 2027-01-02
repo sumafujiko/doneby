@@ -9,6 +9,7 @@
   body.myDay .planSec > :not(#tline),
   body.myDay .focusRail > :not(#now, #trackStrip, #dayBar),
   body.myDay:not([data-step='1']) #trackStrip,
+  body.myDay[data-step='0'] main.wrap > :is(#myHead, .planSec, #myBar),
   body.myDay:is([data-step='3'], [data-step='4']) .focusRail:not(:has(.myWait)) {
     display: none;
   }
@@ -153,8 +154,9 @@
     margin: 0;
   }
   body.myDay #trackStrip:not(:empty) {
-    order: -1;
     margin: 0;
+    border: 0;
+    background: none;
   }
   body.myDay #trackStrip small {
     font-size: 13px;
@@ -215,10 +217,6 @@
       700 15px/1 'Space Mono',
       monospace;
   }
-  .stName time.soft {
-    color: var(--mut);
-    font-weight: 400;
-  }
   .stRow .stMore {
     padding: 0;
     color: var(--mut);
@@ -275,8 +273,230 @@
     font-style: normal;
   }
 
+  /* ----- woken up: the sun and the time in the middle, a thing to tap ----- */
+  .stWake {
+    justify-self: center;
+    margin-bottom: 8px;
+  }
+  .stWake > * {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1px solid var(--acc);
+    background: color-mix(in srgb, var(--acc) 9%, var(--sf));
+    color: var(--ink);
+    font:
+      500 14px/1.2 'Space Grotesk',
+      sans-serif;
+  }
+  .stWake > span {
+    padding: 0 0 0 14px;
+  }
+  .stWake > button:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--acc) 20%, var(--sf));
+  }
+  .stWake .tlEnd {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  .stWake time {
+    font:
+      700 20px/1 'Space Mono',
+      monospace;
+  }
+  .stName .tlTags {
+    flex: none;
+    max-width: 62%;
+  }
+  .stRow.quick .stName {
+    font-weight: 500;
+    font-size: 14px;
+  }
+  .stTick {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--mut);
+    color: var(--confirm-ink);
+  }
+  .stTick svg {
+    width: 10px;
+    height: 10px;
+  }
+  .stRow .stHow {
+    flex: none;
+    margin-left: auto;
+    padding: 0 6px;
+    color: var(--mut);
+    font:
+      500 13px/1 'Space Grotesk',
+      sans-serif;
+    text-decoration: underline dotted;
+    text-underline-offset: 4px;
+  }
+  .stHowTo {
+    display: grid;
+    gap: 6px;
+    padding: 2px 0 6px;
+  }
+  .tlMade {
+    --fw: 96px;
+    gap: 6px;
+  }
+  .tlMade button {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--ink);
+    font:
+      500 14px/1.1 'Space Grotesk',
+      sans-serif;
+  }
+  .tlMade [aria-pressed='true'] {
+    border-color: var(--acc);
+    background: color-mix(in srgb, var(--acc) 14%, var(--sf));
+  }
+  /* trackers: each the same, small and side by side */
+  body.myDay .qlLines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  body.myDay .qlDone {
+    display: contents;
+  }
+  body.myDay .qlLines :is(.qlLine, .qlOk) {
+    flex: 1 1 150px;
+    width: auto;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+  }
+  body.myDay .qlLines .qlCount button {
+    width: 36px;
+  }
+  body.myDay .qlLines .qlCount b {
+    min-width: 18px;
+  }
+  body.myDay .qlLines .qlName {
+    gap: 5px;
+    font-size: 13px;
+  }
+  body.myDay .qlLines .qlLine {
+    gap: 2px;
+    padding-left: 8px;
+  }
+  body.myDay .qlLines .trForm {
+    flex: 1 0 100%;
+  }
+  body.myDay #trackStrip .trOn {
+    display: block;
+    min-height: 44px;
+    margin: 0 auto;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font-size: 13px;
+  }
+  body.myDay .tl.live .tlTop {
+    flex-wrap: wrap;
+  }
+  body.myDay .tl.live .tlItem:has(.tlTags) .tlName {
+    flex: 0 1 auto;
+  }
+  body.myDay .tl.live .tlTags {
+    flex: 1 1 auto;
+  }
+
+  /* ----- before the first step: like the title of a game ----- */
+  .myTitle {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    text-align: center;
+  }
+  .myTitle p {
+    margin: 0;
+  }
+  .myWeek {
+    color: var(--acc-ink);
+    font:
+      700 15px/1.2 'Space Mono',
+      monospace;
+  }
+  .myDate {
+    font:
+      700 clamp(40px, 11vw, 72px)/1.05 'Space Grotesk',
+      sans-serif;
+  }
+  #myBegin,
+  .myPop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 78px;
+    padding: 0 38px;
+    border: 0;
+    background: var(--acc);
+    color: var(--on);
+    font:
+      700 23px/1 'Space Grotesk',
+      sans-serif;
+  }
+  #myBegin {
+    margin: 34px 0 18px;
+    box-shadow:
+      0 7px 0 color-mix(in srgb, var(--acc) 55%, #000),
+      0 20px 44px -12px var(--acc);
+    transition:
+      translate var(--quick) var(--settle),
+      box-shadow var(--quick) var(--settle);
+  }
+  #myBegin:hover {
+    translate: 0 -2px;
+  }
+  #myBegin:active {
+    translate: 0 7px;
+    box-shadow: 0 0 0 color-mix(in srgb, var(--acc) 55%, #000);
+  }
+  :is(#myBegin, .myPop) svg {
+    width: 26px;
+    height: 26px;
+  }
+  .myPop {
+    position: fixed;
+    z-index: 50;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+  .myTitle .myLink {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    background: none;
+    color: var(--mut);
+    font:
+      500 14px/1 'Space Grotesk',
+      sans-serif;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .myTitle .wayWait {
+    margin-top: 26px;
+    width: min(360px, 88vw);
+  }
+
   /* the time it will be done comes with the big one */
-  body.myDay:is([data-step='1'], [data-step='2'], [data-step='more']) #miniT {
+  body.myDay:is([data-step='1'], [data-step='2']) #miniT {
     display: none;
   }
 
@@ -288,9 +508,6 @@
   }
   body.myDay .tl.live button.tlTime {
     padding-left: 12px;
-  }
-  body.myDay .tl.live button.tlTime.soft b {
-    border: 0;
   }
   body.myDay .tl.live .tlName {
     font-size: 15px;
@@ -368,27 +585,61 @@
   /* ----- the tiles ----- */
   .my {
     display: grid;
-    gap: 12px;
-    height: 100%;
-    grid-template-rows: minmax(0, 1fr);
+    gap: 10px;
+    align-content: start;
   }
-  .my.all {
-    grid-template-rows: auto minmax(0, 1fr);
+  body.myDay[data-step='0'] .my {
+    height: 100%;
+    align-content: center;
+  }
+  .myGroups {
+    --fw: 62px;
+    gap: 4px;
+  }
+  .myGroups button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 46px;
+    padding: 4px 2px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--mut);
+    touch-action: manipulation;
+  }
+  .myGroups span {
+    font-size: 17px;
+    line-height: 1.1;
+  }
+  .myGroups b {
+    font:
+      500 12px/1.1 'Space Grotesk',
+      sans-serif;
+  }
+  .myGroups [aria-pressed='true'] {
+    border-color: var(--acc);
+    color: var(--ink);
+  }
+  .myGroups [aria-pressed='true'] b {
+    font-weight: 700;
   }
   .myGrid {
     display: grid;
   }
   .myTiles {
-    --fw: 100px;
-    gap: 6px;
+    --fw: 78px;
+    gap: 5px;
   }
   .myT {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    min-height: 68px;
+    gap: 3px;
+    position: relative;
+    min-height: 58px;
     padding: 6px 4px;
     border: 1px solid var(--line);
     background: var(--sf);
@@ -400,7 +651,7 @@
   }
   .myT b {
     font:
-      700 14px/1.15 'Space Grotesk',
+      600 12.5px/1.15 'Space Grotesk',
       sans-serif;
     overflow-wrap: anywhere;
   }
@@ -408,44 +659,40 @@
     font-size: 13px;
   }
   .myIc {
-    font-size: 30px;
+    font-size: 22px;
     line-height: 1.1;
   }
-  .myAllT b::first-letter {
-    text-transform: uppercase;
+  .myT.in {
+    border-color: var(--acc);
+    background: color-mix(in srgb, var(--acc) 12%, var(--sf));
   }
-  .myAllT b {
-    display: block;
+  .myIn {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    color: var(--acc-ink);
+    font:
+      700 12px/1 'Space Mono',
+      monospace;
   }
-  .myAllT {
-    background: none;
-    color: var(--mut);
+  .myIn .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .myIn svg {
+    width: 11px;
+    height: 11px;
   }
   .myNew {
     border-style: dashed;
   }
-  .my.all .myGrid {
-    display: block;
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-  }
-  .my.all .myT {
-    min-height: 74px;
-  }
-  .myGrid h3 {
-    margin: 14px 0 6px;
-    color: var(--mut);
-    font:
-      700 14px/1.2 'Space Grotesk',
-      sans-serif;
-  }
-  .myGrid h3:first-child {
-    margin-top: 0;
-  }
   .myFind {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
+    justify-self: center;
+    width: min(260px, 100%);
     border: 1px solid var(--line);
     background: var(--sf);
   }
@@ -460,13 +707,6 @@
     font:
       400 16px/1.2 'Space Grotesk',
       sans-serif;
-  }
-  .myFind button {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--mut);
-    font-size: 16px;
   }
   .myWait p {
     margin: 0 0 6px;
@@ -550,8 +790,8 @@
       min-height: 0;
       grid-template-rows: auto minmax(0, max-content) minmax(min-content, 1fr) auto;
     }
-    body.myDay[data-step='more'] main.wrap {
-      grid-template-rows: auto minmax(0, 1fr) minmax(0, 2.4fr) auto;
+    body.myDay[data-step='0'] main.wrap {
+      grid-template: 'tiles' minmax(0, 1fr) / minmax(0, 1fr);
     }
     body.myDay:is([data-step='3'], [data-step='4']) main.wrap {
       grid-template-rows: auto minmax(0, 1fr) auto auto;
@@ -568,30 +808,10 @@
     body.myDay :is(.planSec, .myGrid)::-webkit-scrollbar {
       display: none;
     }
-    .myTiles {
-      height: 100%;
-      max-height: calc(var(--rows) * 180px);
-      align-self: center;
-      grid-auto-rows: minmax(68px, 1fr);
-    }
-    .my.all .myTiles {
-      height: auto;
-      max-height: none;
-      grid-auto-rows: auto;
-    }
-    body.myDay[data-step='3'] .planSec {
-      display: grid;
-      grid-template-rows: minmax(min-content, 1fr);
-      align-items: center;
-    }
-    body.myDay[data-step='3'] .tl.live {
-      min-height: min(100%, calc(var(--rows) * 66px));
-      grid-auto-rows: minmax(46px, 1fr);
-    }
   }
   @media (min-width: 600px) {
     .myTiles {
-      --fw: 130px;
+      --fw: 104px;
     }
   }
   @media (min-width: 900px) and (min-height: 480px) {
@@ -609,10 +829,7 @@
       margin-inline: auto;
     }
     .myT b {
-      font-size: 16px;
-    }
-    .myIc {
-      font-size: 32px;
+      font-size: 13.5px;
     }
   }
 

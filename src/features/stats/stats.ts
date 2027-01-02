@@ -45,7 +45,7 @@ import { bindLookup, lookupHTML, lookupRange } from './lookup'
 import { activityBars, partBars, plannedSentence, readPlanned, weekdayBars } from './plannedDone'
 import { WEEKS, type PlannedDone } from '../../core/notDone'
 import { paintLooks, plateHTML } from '../themes/plate'
-import { moduleRarityFor } from '../xp/xp'
+import { earnedDays, moduleRarityFor } from '../xp/xp'
 import { emptyHTML, soonHTML } from '../../fx/empty'
 
 export type StatsFocus = 'xp' | 'calendar'
@@ -191,12 +191,7 @@ function buildCtx(): StatsCtx {
   const lates = st.days.filter(d => d.late !== undefined)
   const avgLate = lates.length ? Math.round(lates.reduce((a, d) => a + d.late!, 0) / lates.length) : null
   const streaks = computeStreaks(map, DATE)
-  const xp = levelFromXP(
-    totalXP(
-      [...map.values()].filter(d => d.date <= DATE),
-      moduleRarityFor,
-    ),
-  )
+  const xp = levelFromXP(totalXP(earnedDays(), moduleRarityFor))
   const rangeDays = dates.map(dt => map.get(dt)).filter((d): d is Day => !!d)
   const cs = counters()
   const numTotals = computeNumericTotals(rangeDays, DATE, {

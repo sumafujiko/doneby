@@ -2,6 +2,8 @@
 // inside a task comes out the same way, and so does the done/ mark. In Hours and 24h a planned task gets the time it is
 // dropped at. What will happen is said before letting go. What it does to the day: core/start.ts and core/bundle.ts.
 import { canGoIn, putInto, statusIn } from '../../core/bundle'
+import { kindOf } from '../../core/filter'
+import { cookInto, isMeal } from '../../core/meal'
 import { isInside, topLevel } from '../../core/inside'
 import { markAfter } from '../../core/doneBy'
 import { isOptional } from '../../core/kind'
@@ -22,6 +24,7 @@ import { save } from '../../core/store'
 import { hm } from '../../core/time'
 import type { Day, Item } from '../../core/types'
 import { feel } from '../../fx/feel'
+import { SETTLE, SPEED } from '../../fx/move'
 import { chimeBond } from '../../fx/sound'
 import { saidUndo } from '../details/details'
 import { dropWords, insideWords, restOn } from '../details/dropInto'
@@ -69,15 +72,39 @@ export const endAfter = (id: string) => {
   const order = toCome().map(i => i.id)
   edit(d => markAfter(d, id, order))
 }
+/** It is in: the row closes around it, and its tag clicks into place. */
+function snapIn(id: string) {
+  const li = document.querySelector<HTMLElement>('#tline > li[data-id="' + CSS.escape(id) + '"]')
+  if (!li || S.RM) return
+  li.animate([{ scale: '1.03' }, { scale: '.985', offset: 0.5 }, { scale: '1' }], {
+    duration: SPEED.long,
+    easing: SETTLE,
+  })
+  ;[...li.querySelectorAll<HTMLElement>('.tlInC, .kid')]
+    .at(-1)
+    ?.animate([{ scale: '1.5', opacity: 0.2 }, { scale: '.9', opacity: 1, offset: 0.6 }, { scale: '1' }], {
+      duration: SPEED.long,
+      easing: SETTLE,
+    })
+}
 /** Into another task, with the words for Undo where there is no step back. */
 export function goInside(id: string, hostId: string) {
   const it = D().items.find(i => i.id === id),
     host = D().items.find(i => i.id === hostId)
   if (!it || !host) return
   chimeBond()
-  if (S.myDay) return change(d => void putInto(d, id, hostId))
+  // cooking is the first part of the meal
+  const cook = kindOf(it) === 'cooking' && isMeal(host)
+  if (S.myDay || cook) {
+    edit(d => {
+      if (cook) cookInto(d, it, host)
+      else putInto(d, id, hostId)
+    })
+    return snapIn(hostId)
+  }
   const undo = putInto(D(), id, hostId)
   edit(() => {})
+  snapIn(hostId)
   if (undo)
     saidUndo(tx('{what} is inside {name}', { what: title(it), name: title(host) }), now => {
       undo(now)
@@ -88,14 +115,14 @@ export function goInside(id: string, hostId: string) {
 export function bindDrag(ol: HTMLElement) {
   if (!canMove()) return
   const find = (id?: string) => D().items.find(i => i.id === id)
-  ol.querySelectorAll<HTMLElement>('li.tlItem[data-id]').forEach(li => {
+  ol.querySelectorAll<HTMLElement>('li:is(.tlItem, .stRow)[data-id]').forEach(li => {
     const it = find(li.dataset.id)
     if (!it || it.draft) return
     bindHold(li, (y, el) => lift(ol, y, el, it))
     // what is inside is held by itself
     const hold = li.onpointerdown!
     li.onpointerdown = e => {
-      if (!(e.target as Element).closest('.kid, input')) hold.call(li, e)
+      if (!(e.target as Element).closest('.kid, input, .tlInC')) hold.call(li, e)
     }
   })
   ol.querySelectorAll<HTMLElement>('.kid').forEach(k => {
@@ -140,14 +167,16 @@ function lift(ol: HTMLElement, y0: number, el: HTMLElement, it: Item | null) {
     Object.assign(el.style, { left: began.left + 'px', width: began.width + 'px', top: began.top + 'px' })
   }
   const taskRows = () =>
-      [...ol.querySelectorAll<HTMLElement>(':scope > li.tlItem[data-id]:not(.tlUp)')].filter(x => x !== el),
+      [...ol.querySelectorAll<HTMLElement>(':scope > li:is(.tlItem, .stRow)[data-id]:not(.tlUp)')].filter(
+        x => x !== el,
+      ),
     isOpen = (x: Element) => x.classList.contains('open'),
     /** Everything it can be dropped between. */
     marks = () =>
       it
         ? [
             ...ol.querySelectorAll<HTMLElement>(
-              ':scope > :is(li.tlItem[data-id]:not(.tlUp), .tlNow, .tlGap.now, .tlCap.done)',
+              ':scope > :is(li:is(.tlItem, .stRow)[data-id]:not(.tlUp), .tlNow, .tlGap.now, .tlCap.done)',
             ),
           ].filter(x => x !== el)
         : taskRows().filter(isOpen)
@@ -156,8 +185,8 @@ function lift(ol: HTMLElement, y0: number, el: HTMLElement, it: Item | null) {
       at = all.indexOf(slot),
       nowAt = all.findIndex(x => x.matches('.tlNow, .tlGap.now')),
       markAt = all.findIndex(x => x.matches('.tlCap.done')),
-      prev = all.slice(0, at).filter(x => x.matches('.tlItem[data-id]:not(.tlUp)')),
-      next = all.slice(at + 1).filter(x => x.matches('.tlItem[data-id]')),
+      prev = all.slice(0, at).filter(x => x.matches(':is(.tlItem, .stRow)[data-id]:not(.tlUp)')),
+      next = all.slice(at + 1).filter(x => x.matches(':is(.tlItem, .stRow)[data-id]')),
       done =
         nowAt >= 0
           ? at < nowAt
@@ -255,7 +284,7 @@ function lift(ol: HTMLElement, y0: number, el: HTMLElement, it: Item | null) {
   const put = () => {
     up.style.top = y - (kid ? 0 : grab) + 'px'
     const rows = taskRows()
-    if (it && rest.update(y, rows)) return say()
+    if (it && (rest.update(y, rows) || rest.near())) return say()
     if (still) {
       said = tx('stays where it is')
       return say()

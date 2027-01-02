@@ -175,6 +175,8 @@ understood as after midnight by itself.
 | `tag`, `link` | A short label and its web address (`https://…`). |
 | `group`, `groupId` | Tasks next to each other with the same group are drawn together. |
 | `priority` | Its colour, which says how big a deal it is: `anchor` (gold, the big one today), `keystone` (purple, bigger), `steady` (blue, normal) or `routine` (grey, everyday). Left out: the activity's own colour. Done by is the end of the big one and of everything before it; without one, of the last thing that is no meal or leisure. |
+| `made` | For a meal: `cooked`, `takeaway` or `out`. Left out: nobody said. |
+| `cook` | For a cooked meal: minutes of cooking before it is eaten. Its time is when it is eaten. |
 | `optional` | `true`: nobody misses it when it is left. Left out, a `routine` task is optional, as it was before colours said how big a deal a task is. |
 | `side` | `left` or `right`. |
 | `rarity` | A look from before colours meant priority. Read as `priority` when there is none. |

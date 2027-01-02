@@ -100,6 +100,9 @@ export interface PlanItem {
   checks?: Check[] | null
   tag?: string | null
   link?: string | null
+  /** how a meal comes about, and how long the cooking before it takes (minutes) */
+  made?: 'cooked' | 'takeaway' | 'out'
+  cook?: number
   /** who it is done with: names. On a change, everybody who comes along */
   with?: string[] | null
   /** where it is done */
@@ -387,6 +390,8 @@ export const ITEM_KEYS = [
   'size',
   'priority',
   'optional',
+  'made',
+  'cook',
   'type',
   'kind',
   'block',
