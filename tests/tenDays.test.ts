@@ -14,8 +14,8 @@ const C = await load<typeof import('../src/core/card')>('../src/core/card.ts')
 const F = await load<typeof import('../src/core/format')>('../src/core/format.ts')
 const A = await load<typeof import('../src/core/apply')>('../src/core/apply.ts')
 const P = await load<typeof import('../src/core/prompt')>('../src/core/prompt.ts')
-const X = await load<typeof import('../src/core/missing')>('../src/core/missing.ts')
 const E = await load<typeof import('../src/core/editDraft')>('../src/core/editDraft.ts')
+const { isOptional } = await load<typeof import('../src/core/kind')>('../src/core/kind.ts')
 
 const { known: words } = await load<typeof import('../src/core/useDetails')>('../src/core/useDetails.ts')
 
@@ -65,7 +65,6 @@ function way(d: Day, now: string, spoken: string, answer: string) {
     now,
     modules: [],
     plan: A.tappedPlan(d),
-    missing: X.missingOf(d.items),
   })
   assert.ok(sent.endsWith(P.OWN_WORDS[2] + '\n'))
   // every thing of the day is on the card that goes out
@@ -209,7 +208,7 @@ FREE TIME
   nothingLost(d, r.day)
   assert.deepEqual(say(r.day), ['✓ Shower', '- Work', '- Gym', '- Reading Example Book'])
   assert.equal(r.day.blocks, undefined)
-  assert.equal(r.day.items[3].prio, 'routine')
+  assert.ok(isOptional(r.day.items[3]))
 })
 test('6, things that were forgotten are added where they belong, done and to come', () => {
   const d = tapped('15:00', '09:00', 'shower lunch', 'dinner'),
@@ -267,10 +266,9 @@ test('8, times: mine stay, guesses give way to what I say', () => {
 })
 test('9, nothing was said and the AI asked; only one question got an answer', () => {
   const d = tapped('22:00', '09:00', 'shower brk walk tv'),
-    sent = P.fillPrompt({ modules: [], plan: A.tappedPlan(d), missing: X.missingOf(d.items), now: '22:00' })
-  assert.match(sent, /Details that are still missing\n(?:- .+\n?)+/)
-  assert.match(sent, /- Walk: with whom, place/)
-  assert.match(sent, /at most five questions/)
+    sent = P.fillPrompt({ modules: [], plan: A.tappedPlan(d), now: '22:00' })
+  assert.match(sent, /Only if I said nothing at the end, ask first/)
+  assert.doesNotMatch(sent, /missing details/)
   const r = way(
     d,
     '22:00',

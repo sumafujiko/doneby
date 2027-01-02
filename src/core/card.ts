@@ -5,7 +5,7 @@
 //   MUST-DOS · done by 18:00
 //   ✓ Breakfast · finished 09:40
 //   - Shower · open
-//   - Reading · 2 x 25 min · main thing · book: Example Book
+//   - Reading · 2 x 25 min · the big one · book: Example Book
 //   FREE TIME
 //   - Gaming · fills the gap
 //
@@ -121,6 +121,17 @@ interface Piece {
   /** something done meanwhile: a task of its own, inside this one */
   inside?: string[]
 }
+/** Which detail nobody is sure of: "unconfirmed:book". */
+const unsureOf = ({ set, field }: Piece) => {
+  const about = set.values
+    ? Object.keys(set.values)[0]
+    : set.tag || field === 'with' || field === 'place'
+      ? set.tag
+        ? 'tag'
+        : field
+      : ''
+  return about ? UNSURE + ':' + about : UNSURE
+}
 /** What a task has going on inside it, said on its own line. It becomes a line of its own (readCard). */
 const meanwhile = new WeakMap<PlanItem, string[]>()
 const fromSaid = (d: Said): Piece => ({
@@ -185,15 +196,24 @@ const SIZE: Record<string, PlanItem['size']> = {
 const PRIORITY: [NonNullable<PlanItem['priority']>, RegExp][] = [
   [
     'anchor',
-    /^(?:(?:the |my )?(?:main|most important|number one|top) (?:thing|task|priority|goal)(?: (?:today|of the day))?|(?:the )?one thing|top priority|hauptsache|das wichtigste(?: heute)?|wichtigste aufgabe|一番大事(?:なこと)?|最重要|メイン)$/i,
+    /^(?:(?:the |my )?(?:main|most important|number one|top|big(?:gest)?) (?:one|thing|task|priority|goal)(?: (?:today|of the day))?|(?:the )?one thing|gold|top priority|hauptsache|das wichtigste(?: heute)?|wichtigste aufgabe|一番大事(?:なこと)?|最重要|メイン)$/i,
   ],
-  ['keystone', /^(?:(?:very )?important|high(?: priority)?|(?:sehr )?wichtig|重要|大事)$/i],
-  ['steady', /^(?:must(?:[- ]?do)?|has to be done|normal(?: priority)?|pflicht|muss(?: sein)?|必須|必ず)$/i],
+  [
+    'keystone',
+    /^(?:bigger|größer|大きめ|(?:very )?important|high(?: priority)?|(?:sehr )?wichtig|重要|大事)$/i,
+  ],
+  [
+    'steady',
+    /^(?:blue|must(?:[- ]?do)?|has to be done|normal(?: priority)?|pflicht|muss(?: sein)?|必須|必ず)$/i,
+  ],
   [
     'routine',
-    /^(?:optional|free time|if (?:there(?:['’]s| is)|i have) time(?: left)?|nice to have|low(?: priority)?|freiwillig|freizeit|wenn zeit (?:ist|bleibt)|任意|自由時間|余裕があれば|時間があれば)$/i,
+    /^(?:every ?day(?: (?:thing|stuff))?|small stuff|low(?: priority)?|alltäglich|日常|いつもの)$/i,
   ],
 ]
+/** Nobody misses it when it is left, whatever its colour. */
+const OPTIONAL =
+  /^(?:optional|free time|if (?:there(?:['’]s| is)|i have) time(?: left)?|nice to have|freiwillig|freizeit|wenn zeit (?:ist|bleibt)|任意|自由時間|余裕があれば|時間があれば)$/i
 /** Said loosely: "around 19:00", "19:00ish", "19時ごろ". */
 const LOOSE = (s: string) =>
   APPROX.test(s.trim()) || /(?:頃|ごろ|くらい|ぐらい|ish)(?:から|まで|に)?$/i.test(s.trim())
@@ -239,6 +259,7 @@ function piece(raw: string, done: boolean): Piece | null {
   if (FILL.test(s)) return { set: { kind: 'fill' }, field: 'kind' }
   const matters = PRIORITY.find(([, re]) => re.test(s))
   if (matters) return { set: { priority: matters[0] }, field: 'priority' }
+  if (OPTIONAL.test(s)) return { set: { optional: true }, field: 'priority' }
   if (SIZE[low]) return { set: { size: SIZE[low] }, field: 'size' }
   if (/^(?:fixed(?: length| time)?|feste? (?:länge|zeit)|固定)$/i.test(s))
     return { set: { kind: 'clock' }, field: 'kind' }
@@ -416,7 +437,8 @@ function piece(raw: string, done: boolean): Piece | null {
     if (/^(?:link|url)$/.test(k) && isWebLink(v)) return { set: { link: v } }
     if (/^(?:icon|emoji)$/.test(k)) return { set: { icon: v } }
     const key = (KEYS[k] || k).replace(/["<>]/g, '')
-    return { set: { values: { [key]: v } }, field: key }
+    // a title that was cut off: "The Lantern Keeper's…"
+    return { set: { values: { [key]: v.replace(/\s*(?:\.{2,}|…)$/, '') || v } }, field: key }
   }
   return null
 }
@@ -634,8 +656,7 @@ function task(
       merge(it, p.set)
       if (p.inside) inside.push(...p.inside)
       if (guess && p.field) guessed.push(p.field)
-      const about = p.set.values ? Object.keys(p.set.values)[0] : p.set.tag ? 'tag' : ''
-      if (unsure) guessed.push(about ? UNSURE + ':' + about : UNSURE)
+      if (unsure) guessed.push(unsureOf(p))
       return true
     }
     if (read(s)) continue
@@ -687,6 +708,8 @@ function task(
     }
   }
   if (it.reps && it.kind) delete it.kind
+  // everyday is a size: it counts like any other
+  if (it.priority === 'routine') it.optional ??= false
   if (badTimes.length || zeroLens.length) {
     guessed.push(UNREAD)
     const label = it.name || 'Task'
@@ -841,6 +864,47 @@ function cardLines(text: string): { lines: string[]; several: boolean; boxed: bo
   return { lines: lines.slice(heads.at(-1) ?? 0), several: heads.length > 1, boxed: false }
 }
 
+/** What a line can say about the task above it. Anything else with a colon may be a task of its own. */
+const DETAIL_KEYS =
+  /^(?:book|title|film|movie|series|show|video|game|project|dish|food|topic|course|podcast|album|deck|language|subject|focus|distance|exercise|notes?|notiz|steps?|checklist|tag|link|with|mit|who|place|ort|where|size|length|time|drink|amount|buch|projekt|gericht|thema|sprache|spiel|本|書籍|料理|メニュー|プロジェクト|テーマ|言語|ゲーム|メモ|場所|手順)$/i
+interface Extra {
+  p: Piece
+  unsure: boolean
+}
+/** The details of a line that has nothing but details, or null: then it is a task, or words. */
+function detailsOnly(
+  line: string,
+  parts: string[],
+  last: { it: PlanItem; line: string } | null,
+  o: CardOpts,
+): Extra[] | null {
+  // "· coffee" goes on with the line above, unless every line of the card begins like that
+  const goesOn = /^[·・]/.test(line) && !/^[·・]/.test(last?.line ?? '·'),
+    done = last?.it.status === 'done',
+    out: Extra[] = []
+  for (const raw of parts) {
+    UNSURE_MARK.lastIndex = 0
+    const unsure = UNSURE_MARK.test(raw),
+      s = raw.replace(UNSURE_MARK, ' ').replace(GUESS, ' ').trim(),
+      said = readDetail(s, o.words),
+      p = said ? fromSaid(said) : piece(s, !!done)
+    if (!p || !s) return null
+    if (goesOn) {
+      out.push({ p, unsure })
+      continue
+    }
+    // a coffee, or "the rest of the evening", can be a task
+    const named = /^([^:：]{1,20})\s*[:：]/.exec(s)?.[1].trim()
+    if (named ? !DETAIL_KEYS.test(named) && p.field !== 'start' : !p.field || p.set.counts || p.inside)
+      return null
+    if (p.set.kind === 'fill' || (p.field === 'size' && !p.set.optional && parts.length < 2 && !last))
+      return null
+    if (o.known?.(s) || activityFor(s)) return null
+    out.push({ p, unsure })
+  }
+  return out.length ? out : null
+}
+
 /** Read a card, or null when the text doesn't look like one. */
 export function readCard(text: string, o: CardOpts = {}): Card | null {
   const { lines: raw, several, boxed } = cardLines(text)
@@ -851,6 +915,14 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     )
     // a table: its rows are tasks, its first row only names the columns
     .filter((l, i, all) => !(/^\s*\|/.test(l) && !/^\s*\|/.test(all[i - 1] || '')))
+    // broken after a dot: the next line goes on with it
+    .reduce<string[]>((all, l) => {
+      const was = all.at(-1)
+      if (was && /\s·$/.test(was) && !HEAD.test(was))
+        all[all.length - 1] = was + ' ' + l.trim().replace(/^[·・]\s*/, '')
+      else all.push(l)
+      return all
+    }, [])
     .map(l => ({ pad: /^\s*/.exec(l)![0].length, s: l.trim() }))
   const plan: Plan = { items: [] },
     blocks: PlanBlock[] = [],
@@ -863,7 +935,12 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     structured = false,
     known = 0,
     section: PlanItem['change'],
-    last: { pad: number; it: PlanItem } | null = null
+    last: { pad: number; it: PlanItem; line: string } | null = null
+  const add = (it: PlanItem, { p, unsure }: Extra) => {
+    merge(it, p.set)
+    if (p.inside) meanwhile.set(it, [...(meanwhile.get(it) || []), ...p.inside])
+    if (unsure) it.guessed = [...new Set([...(it.guessed || []), unsureOf(p)])]
+  }
   const marked = (s: string) => DONE.test(s) || TODO.test(s) || GONE.test(s) || BULLET.test(s)
 
   for (const [i, { pad, s: line }] of lines.entries()) {
@@ -895,6 +972,8 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
       }
     }
     for (let k = 0; k < 3; k++) {
+      // in italics
+      s = s.replace(/^\*(\S.*)\*$/, '$1')
       if (DONE.test(s)) {
         s = s.replace(DONE, '')
         status = 'done'
@@ -1010,6 +1089,17 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
         ]
       continue
     }
+    // "optional", "· with Sam", "book: …": a line that holds only details belongs to the task above it
+    if (!op && !(status === 'done' && parts.length === 1 && o.known?.(s))) {
+      const more = detailsOnly(line, parts, last, o)
+      if (more) {
+        if (last) for (const p of more) add(last.it, p)
+        continue
+      }
+    }
+    // a sentence about the card with a dash in front of it
+    if (bullet && !boxed && !status && parts.length < 2 && plan.items.length && /[.!。！]$/.test(s))
+      if (s.split(/\s+/).length > 4 || /。$/.test(s)) continue
     if (!bullet && !status && !op) {
       // words around the card, or a task that lost its bullet
       const talk = /[.!?。！？]["”)]?$/.test(s) || s.split(/\s+/).length > 9 || s.length > 90
@@ -1045,7 +1135,7 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
       if (block) it.block = block.name
       plan.items.push(it)
       known++
-      last = { pad, it }
+      last = { pad, it, line }
       continue
     }
     const it = task(s, status, o.known, false, cardNotes, o.words)
@@ -1053,9 +1143,10 @@ export function readCard(text: string, o: CardOpts = {}): Card | null {
     if (parts.length > 1 || status || it.minutes || it.start) known++
     if (block) it.block = block.name
     // what only fills time, or sits in free time, is optional unless the card says otherwise
-    if (it.kind === 'fill' || block?.role === 'free') it.priority ??= 'routine'
+    if ((it.kind === 'fill' || block?.role === 'free') && (!it.priority || it.priority === 'routine'))
+      it.optional = true
     plan.items.push(it)
-    last = { pad, it }
+    last = { pad, it, line }
   }
   if (!plan.items.length && !plan.states && !(plan.change && known)) return null
   // "Podcast during Walk" without the dot, when there is a Walk
@@ -1168,7 +1259,7 @@ export const looksLikeCard = (text: string) =>
   !!readCard(text)
 
 // ---- writing one ----
-const MATTERS = { anchor: 'main thing', keystone: 'important', steady: 'must-do', routine: 'optional' }
+const MATTERS = { anchor: 'the big one', keystone: 'bigger', steady: 'normal', routine: 'everyday' }
 const FINISHED: Record<DayPart, string> = {
   morning: 'finished this morning',
   midday: 'finished at midday',
@@ -1202,7 +1293,12 @@ function thing(name: string, x: number | ({ n?: number } & Record<string, unknow
 }
 
 /** A plan as a card: what the app hands to an AI, and what an AI hands back. */
-export function writeCard(p: Plan, names: (module: string) => string | undefined = () => undefined): string {
+/** `tapped`: for a day that was tapped together, where the app knows how long open tasks usually take. */
+export function writeCard(
+  p: Plan,
+  names: (module: string) => string | undefined = () => undefined,
+  tapped = false,
+): string {
   const out = ['doneby plan' + (p.date ? ' · ' + p.date : '')]
   const top = [
     p.wake && 'Up ' + p.wake + (p.guessed?.includes('wake') ? ' (guess)' : ''),
@@ -1235,24 +1331,36 @@ export function writeCard(p: Plan, names: (module: string) => string | undefined
     const host = it.during || (it.parent && nameOf(p.items.find(x => x.id === it.parent)))
     if (host) bits.push('during ' + plain(host))
     if (it.start && !done) bits.push('at ' + it.start)
-    if (it.around && !it.start && !done) bits.push('around ' + it.around)
-    if (it.kind === 'fill') bits.push('fills the gap')
-    else if (it.kind === 'open') bits.push('open')
+    if (it.around && !it.start && !done)
+      bits.push('around ' + it.around + (it.guessed?.includes('around') ? ' (guess)' : ''))
+    // what was tapped has a length, and an AI that only sees this card knows nothing of gaps
+    const gap = it.kind === 'fill' && !(tapped && it.minutes)
+    if (gap) bits.push('fills the gap')
+    else if (it.kind === 'open' && !(tapped && it.minutes)) bits.push('open')
     if (it.until && !done) bits.push('until about ' + it.until)
     if (it.reps) {
       bits.push(it.reps + ' x ' + (it.minutes || 25) + ' min')
       if (it.setsDone && !done) bits.push(it.setsDone + ' of ' + it.reps + ' done')
-    } else if (it.minutes && it.kind !== 'fill' && !(done && it.start && it.doneAt)) {
+    } else if (it.minutes && !gap && !(done && it.start && it.doneAt)) {
       const guess = it.guessed?.includes('minutes')
       // open says already that nobody knows
-      if (!guess || it.kind !== 'open') bits.push(span(it.minutes) + (guess ? ' (guess)' : ''))
+      if (tapped)
+        bits.push((guess || it.kind === 'open' || it.kind === 'fill' ? 'about ' : '') + span(it.minutes))
+      else if (!guess || it.kind !== 'open') bits.push(span(it.minutes) + (guess ? ' (guess)' : ''))
     }
     if (it.goal) bits.push((it.count ? it.count + '/' : '') + it.goal + ' ' + (it.unit || 'items'))
-    // the colour, where the line doesn't say it already
-    const free = it.kind === 'fill' || p.blocks?.find(b => b.name === it.block)?.role === 'free'
-    const unsure = it.guessed?.includes('priority')
-    if (it.priority && (unsure || it.priority !== (free ? 'routine' : 'steady')))
+    // the colour, and whether it is optional, where the line doesn't say it already
+    const free = it.kind === 'fill' || p.blocks?.find(b => b.name === it.block)?.role === 'free',
+      unsure = it.guessed?.includes('priority'),
+      // without a word about it grey is optional, as it always was in files
+      bare = it.priority === 'routine' && it.optional === undefined
+    if (
+      it.priority &&
+      !bare &&
+      (unsure || (it.priority === 'steady' ? free && !it.optional : it.priority !== 'routine' || !free))
+    )
       bits.push(MATTERS[it.priority] + (unsure ? ' (guess)' : ''))
+    if ((it.optional || bare) && !free) bits.push('optional')
     if (it.rest != null) bits.push('rest ' + it.rest + ' min')
     if (it.breakBefore != null) bits.push('break ' + it.breakBefore + ' min before')
     for (const [k, v] of Object.entries(it.values || {}))

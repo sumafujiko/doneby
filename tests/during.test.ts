@@ -175,7 +175,7 @@ test('the card written back says the same, and reads the same again', () => {
     'during Walk',
     'around 19:00',
     'finished this morning',
-    'important (guess)',
+    'bigger (guess)',
     'until about 21:30',
   ])
     assert.ok(card.includes(s), s + '\n' + card)

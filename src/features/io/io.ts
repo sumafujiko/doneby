@@ -35,7 +35,7 @@ import { known as words } from '../../core/useDetails'
 import { UNREAD, UNSURE, looksLikeCard, readCard } from '../../core/card'
 import { learned } from '../../core/learn'
 import { handoverFor, type Handover } from '../../core/handover'
-import { missingOf } from '../../core/missing'
+import { titlesOn } from '../../core/titles'
 import { GUIDE_URL, answerIn, changePrompt, fillPrompt, planningPrompt } from '../../core/prompt'
 import { readText } from '../../core/repair'
 import { sizeName, fieldsFor } from '../../core/modules'
@@ -67,6 +67,7 @@ import { PX_CHECK } from '../../fx/icons'
 import { autoTimer, render } from '../render'
 import { askState } from './quickAsk'
 import { md } from '../settings/settings'
+import { takeAnswer } from '../myday/answer'
 import { box, closeSheet, openSheet, sheet } from '../sheets/sheet'
 import { buttonSays } from '../sheets/tile'
 import { bedTimeFor } from '../../core/usual'
@@ -187,21 +188,22 @@ export const handover = (): Handover => {
     tapping: S.myDay,
   })
 }
-/** The day that was tapped together, and what is still missing on it. Ends where the person's words go. */
+/** Days that are looked at for the titles I had lately. */
+export const lately = () =>
+  listDays()
+    .filter(d => d.date < LIVE_DATE)
+    .slice(-60)
+/** The day that was tapped together, and my last titles for what is on it. Ends where the person's words go. */
 export function fillText() {
-  const plan = planForAI(LIVE_DATE, true),
-    d = liveDay(),
-    last = decides()
+  const plan = planForAI(LIVE_DATE, true)
   if (!plan) return promptText()
   return fillPrompt({
     day: parseLocalDate(LIVE_DATE).toLocaleDateString('en-GB', { weekday: 'long' }) + ' ' + LIVE_DATE,
     now: hm(Date.now()),
     night: isNight(),
     modules: planningModules(),
-    tags: tagsForAI(),
+    titles: titlesOn(liveDay().items, lately(), S.set.tags),
     plan,
-    missing: missingOf(d.items),
-    ...(last ? { done: { at: hm(dayFinish().tasks), after: title(last) } } : {}),
   })
 }
 /** Is there something on this day an AI could change? */
@@ -327,6 +329,8 @@ export async function pastePlan(clip = readClip()) {
 /** `clip`: it came with one tap from what was copied, so a wrong text is no one's typing: it isn't kept in the box. */
 export function openImport(text?: string, why?: 'refused' | 'empty', clip = false) {
   if (text && busy()) return whenFree(text)
+  // in My day a plan goes straight onto the calm list: that is where it is looked over
+  if (text && intoMyDay(text)) return
   // something for the library was pasted where a plan goes
   if (text && looksShared(answerIn(text).text)) return void openPaste(text)
   if (text) typed = text
@@ -361,7 +365,7 @@ export function openImport(text?: string, why?: 'refused' | 'empty', clip = fals
       canChange()
         ? 'Change with AI'
         : handover() === 'fill'
-          ? 'Fill in details with AI'
+          ? 'Tell an AI the rest'
           : 'Tell an AI about my day',
     ) +
     '</button><input type="file" id="iF" accept=".json,.txt,.md,application/json,text/plain" hidden></div>' +
@@ -421,6 +425,83 @@ function again(tap = true) {
 const lead = (s: string) => '<p class="iSum">' + s + '</p>'
 const noteLine = (n: Note) => '<li>' + esc(tx(n.text, n.vars)) + '</li>'
 
+/** What is in the text: a file, a card of an AI, or (`r` is missing) neither. */
+function readIn(all: string) {
+  // a whole chat was copied: what comes after the instructions is the answer
+  const { text, prompt: mine } = answerIn(all),
+    read = readText(text),
+    said: Note[] = []
+  let r: ReturnType<typeof checkFile> | undefined = checkFile(read.value)
+  if (!r.ok && !looksLikePlan(text)) {
+    const known = planningModules().map(m => m.name.trim().toLowerCase()),
+      card = readCard(text, {
+        today: LIVE_DATE,
+        known: n => known.includes(n.trim().toLowerCase()),
+        words: words(),
+      })
+    r = card
+      ? checkFile({ doneby: 2, plan: card.plan, ...(card.note ? { note: card.note } : {}) })
+      : undefined
+    read.cut = read.repaired = false
+    if (card) {
+      said.push(...(card.notes || []))
+      read.several = card.several
+    }
+  }
+  return {
+    text,
+    mine,
+    r,
+    empty: read.value === undefined,
+    cut: !!read.cut || partOfCard(text) === 'cut',
+    notes: [
+      ...(read.several
+        ? [{ kind: 'warn', text: tx('There were several plans in the text: this is the last one.') } as Note]
+        : []),
+      ...(read.repaired
+        ? [{ kind: 'fix', text: tx('Small mistakes in the file were repaired.') } as Note]
+        : []),
+      ...said,
+      ...(r?.ok ? r.notes : []),
+    ],
+  }
+}
+/** Is there nothing to ask about this plan? Then My day takes it, and shows what it did in its list. */
+function calm() {
+  const acts = fileActivities(file!)
+  return (
+    S.myDay &&
+    pick.target === LIVE_DATE &&
+    !file!.days &&
+    !file!.plan!.app &&
+    !cutOff &&
+    !editDirty() &&
+    !acts.fresh.length &&
+    !acts.differ.length
+  )
+}
+function intoMyDay(text: string): boolean {
+  if (!S.myDay || looksShared(answerIn(text).text)) return false
+  const x = readIn(text)
+  if (!x.r?.ok || !x.r.file!.plan || nightAsks(x.r.file!)) return false
+  file = x.r.file!
+  cutOff = x.cut
+  pick.target = (!file.plan!.change && askedFor()) || likelyTarget(file)
+  if (!calm()) return false
+  toMyDay()
+  return true
+}
+function toMyDay() {
+  const plan = file!.plan!,
+    p = previewImport(file!, { target: LIVE_DATE, mode: fills(LIVE_DATE) ? 'fill' : 'update' }),
+    guessed = new Map(p.changes.flatMap(c => (c.guessed?.length ? [[c.item.id, c.guessed] as const] : [])))
+  typed = ''
+  forgetTalk()
+  S.pendingRender = true
+  if (!sheet.hidden) closeSheet()
+  takeAnswer(p.day, guessed, applyStates(stateChanges(plan, LIVE_DATE).states, LIVE_DATE))
+}
+
 function check(text: string, clip = false) {
   file = backup = preview = st = null
   notes = []
@@ -435,71 +516,51 @@ function check(text: string, clip = false) {
     typed = ''
     return void openPaste(text)
   }
-  // a whole chat was copied: what comes after the instructions is the answer
-  const { text: said, prompt: mine } = answerIn(text)
-  text = said
-  const read = readText(text)
-  let cardNotes: Note[] = []
-  let r = checkFile(read.value)
-  if (!r.ok && !looksLikePlan(text)) {
-    const known = planningModules().map(m => m.name.trim().toLowerCase()),
-      card = readCard(text, {
-        today: LIVE_DATE,
-        known: n => known.includes(n.trim().toLowerCase()),
-        words: words(),
-      })
-    if (!card) {
-      const part = partOfCard(text)
-      box.querySelector<HTMLElement>('.iHint')!.hidden = true
-      if (clip) {
-        $<HTMLTextAreaElement>('iT').value = typed = ''
-        $('iClr').hidden = true
-      }
-      $('iOut').innerHTML =
-        '<p class="iErr">' +
-        esc(
-          mine
-            ? tx('This is the text for your AI, not its answer. Paste it there and send it first.')
-            : part
-              ? tx('Only the top of the plan was copied.')
-              : clip
-                ? tx('This is not your plan. You copied: “{text}”', { text: firstWords(text) })
-                : tx('This is not a plan yet.'),
-        ) +
-        '</p>' +
-        (mine
-          ? ''
-          : lead(
-              tx('Go back to your AI and tap Copy under its answer.') +
-                (part ? '' : ' ' + tx('No plan there yet? Tell it: “Give me the plan card.”')),
-            ))
-      again()
-      return
+  const x = readIn(text)
+  if (!x.r) {
+    const part = partOfCard(x.text)
+    box.querySelector<HTMLElement>('.iHint')!.hidden = true
+    if (clip) {
+      $<HTMLTextAreaElement>('iT').value = typed = ''
+      $('iClr').hidden = true
     }
-    cardNotes = card.notes || []
-    r = checkFile({ doneby: 2, plan: card.plan, ...(card.note ? { note: card.note } : {}) })
-    read.cut = read.repaired = false
-    read.several = card.several
+    $('iOut').innerHTML =
+      '<p class="iErr">' +
+      esc(
+        x.mine
+          ? tx('This is the text for your AI, not its answer. Paste it there and send it first.')
+          : part
+            ? tx('Only the top of the plan was copied.')
+            : clip
+              ? tx('This is not your plan. You copied: “{text}”', { text: firstWords(x.text) })
+              : tx('This is not a plan yet.'),
+      ) +
+      '</p>' +
+      (x.mine
+        ? ''
+        : lead(
+            tx('Go back to your AI and tap Copy under its answer.') +
+              (part ? '' : ' ' + tx('No plan there yet? Tell it: “Give me the plan card.”')),
+          ))
+    again()
+    return
   }
-  if (!r.ok) {
+  if (!x.r.ok) {
     $('iOut').innerHTML =
       '<p class="iErr">' +
       tx('This can’t be imported yet.') +
       '</p><ul class="iErrs">' +
-      r.problems.slice(0, 12).map(noteLine).join('') +
+      x.r.problems.slice(0, 12).map(noteLine).join('') +
       '</ul>' +
-      (r.problems.length && read.value !== undefined
+      (x.r.problems.length && !x.empty
         ? lead(tx('Tell the AI what is missing and paste its new answer.'))
         : lead(tx('A plan starts with { and ends with }. Copy the AI’s whole answer.')))
     return
   }
-  file = r.file!
+  file = x.r.file!
   box.querySelector<HTMLElement>('.iHint')!.hidden = false
-  cutOff = !!read.cut || partOfCard(text) === 'cut'
-  if (read.several)
-    notes.push({ kind: 'warn', text: tx('There were several plans in the text: this is the last one.') })
-  if (read.repaired) notes.push({ kind: 'fix', text: tx('Small mistakes in the file were repaired.') })
-  notes.push(...cardNotes, ...r.notes)
+  cutOff = x.cut
+  notes = x.notes
   $('iT').parentElement!.classList.toggle('ok', true)
   if (Array.isArray(file.days)) {
     backup = readBackup(file)
@@ -510,6 +571,7 @@ function check(text: string, clip = false) {
   if (file.plan) {
     if (nightAsks(file)) return askNight()
     pick.target = (!file.plan.change && askedFor()) || likelyTarget(file)
+    if (calm()) return toMyDay()
     startPlan()
   }
   draw()

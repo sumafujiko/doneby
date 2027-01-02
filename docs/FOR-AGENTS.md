@@ -32,11 +32,10 @@ printed in SCHEMA.md. In short:
 - **Who, where and what goes with it are details,** never part of the name or a line of their own. "A walk, get a coffee,
   with a friend" is `- Walk · open · coffee · with Sam`; a place is `place: Old Park`. In a file they are `with`, `place`
   and `counts`. In exported logs, a day without `with` means nobody wrote it down, not that they were alone.
-- **Say what matters.** `main thing`, `important` or `optional` after the length; nothing for an ordinary must-do.
-  doneby's done-by time is when the last task that isn't optional ends. Free time is optional already.
-  What they call the big thing is the main thing, and a step it needs gets the same word.
-- **Done by is the end of what they named as their task.** What comes after it for living or fun (meals, videos, games,
-  relaxing) goes under `FREE TIME`; chores, errands and appointments stay must-dos.
+- **Say how big a deal it is.** `the big one` (gold, what they really want to get done today, normally one), `bigger`
+  (purple: work, the gym, study) or `everyday` (grey: brushing teeth) after the length; nothing for anything else.
+- **Done by is the end of the big one, and of everything that stands before it.** What comes after it never counts.
+  What is only for living or fun after that goes under `FREE TIME`, and `optional` is what may be left out.
 - **One thing they did is one line.** "I went to a burger place and ate there" is `✓ Eat · place: Burger place`. Several
   bits of cleaning are one task with `steps:`.
 - **Never hide a guess.** Write `(guess)` after it.

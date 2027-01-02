@@ -40,7 +40,7 @@ test('the card from the instructions reads completely', () => {
       block: 'Must-dos',
     },
     { name: 'Dentist', start: '14:00', minutes: 45, kind: 'clock', guessed: ['minutes'], block: 'Must-dos' },
-    { name: 'Gaming', kind: 'fill', module: 'games', block: 'Free time', priority: 'routine' },
+    { name: 'Gaming', kind: 'fill', module: 'games', block: 'Free time', optional: true },
   ])
   assert.ok(F.checkFile({ doneby: 2, plan: p }).ok)
 })

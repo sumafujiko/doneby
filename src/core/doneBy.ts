@@ -37,7 +37,10 @@ export function deciding(
       ? { open: l, over: false }
       : { open: l, over: true, at: Math.max(0, ...all.slice(0, big + 1).map(i => i.doneAt || 0)) }
   }
-  const real = last(i => isOpen.has(i) && !isAside(i, d))
+  // cooking is a meal, but the kitchen that is cleaned meanwhile is not
+  const inside = (i: Item) =>
+      items.some(c => c.parent === i.id && c.status === 'todo' && !c.draft && !isAside(c, d)),
+    real = last(i => isOpen.has(i) && (!isAside(i, d) || inside(i)))
   if (real >= 0) return { open: upTo(real), over: false }
   if (d.startedAt && all.some(i => was(i) && !isAside(i, d))) return { open: [], over: true }
   // nothing but meals: the last of them

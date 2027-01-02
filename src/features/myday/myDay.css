@@ -67,6 +67,42 @@
       sans-serif;
     text-align: center;
   }
+  .myNews {
+    grid-area: 3 / 1 / auto / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 14px;
+    margin: 6px 0 0;
+    color: var(--mut);
+    font-size: 14px;
+  }
+  .myNews i,
+  .tlNews {
+    color: var(--acc);
+    font-style: normal;
+    font-weight: 700;
+  }
+  /* the time stays beside the name, not beside the question */
+  body.myDay .tl.live .tlItem:has(.tlAsk) .tlTime {
+    justify-content: flex-start;
+    padding-top: 15px;
+  }
+  .tlAsk {
+    display: grid;
+    gap: 6px;
+    padding: 2px 0 10px;
+  }
+  .tlAsk p {
+    margin: 0;
+    font-size: 14px;
+  }
+  .tlAsk button {
+    min-height: 44px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+  }
   body.myDay .planSec {
     grid-area: plan;
     display: block;

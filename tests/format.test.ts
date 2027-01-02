@@ -111,9 +111,9 @@ test('the prompt gives the card in the first answer, keeps what was said, and ne
     'Add nothing I didn',
     'means one',
     'Never fill them in',
-    'the main or the big thing',
+    'what I call the main thing',
     'If I say the rest of the day is free',
-    'give it the same word',
+    'put that one first',
     'just tell me',
     'https://sumafujiko.github.io/doneby/',
   ])

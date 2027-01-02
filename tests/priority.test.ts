@@ -119,7 +119,11 @@ test('the card says what matters, and free time is grey', () => {
   const plan = C.readCard(CARD)!.plan
   assert.deepEqual(
     plan.items.map(i => i.priority),
-    ['anchor', 'keystone', undefined, 'routine', 'routine', 'steady'],
+    ['anchor', 'keystone', undefined, undefined, undefined, 'steady'],
+  )
+  assert.deepEqual(
+    plan.items.map(i => !!i.optional),
+    [false, false, false, true, true, false],
   )
   // written and read again, it is the same
   assert.deepEqual(C.readCard(C.writeCard(plan))!.plan.items, plan.items)
@@ -133,8 +137,8 @@ test('the card says what matters, and free time is grey', () => {
     'doneby plan\n- Bericht · 30 min · Hauptsache\n- Arzt · 30 min · wichtig\n- 掃除 · 30分 · 任意',
   )!
   assert.deepEqual(
-    de.plan.items.map(i => i.priority),
-    ['anchor', 'keystone', 'routine'],
+    de.plan.items.map(i => i.priority ?? i.optional),
+    ['anchor', 'keystone', true],
   )
 })
 test('a file may say priority in other words, and free time in a file is grey too', () => {

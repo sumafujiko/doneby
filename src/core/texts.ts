@@ -3322,8 +3322,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Something else…': ['ほかのこと…', 'Etwas anderes …'],
   'Find an activity or add a new one': ['活動を探す・新しく追加', 'Aktivität suchen oder neue anlegen'],
   'Save my day': ['今日を記録する', 'Meinen Tag speichern'],
-  'Fill in details with AI': ['AIで詳しく', 'Details mit KI ergänzen'],
-  'Plan it with AI': ['AIで計画', 'Mit KI planen'],
   'Tap an activity. It goes here.': [
     '活動を選ぶと、ここに入ります。',
     'Wähle eine Aktivität. Sie kommt hierhin.',
@@ -3368,10 +3366,6 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   'Open your AI, press Ctrl+V in its text box, and send it.': [
     'AIを開き、入力欄でCtrl+Vを押して送信してください。',
     'Öffne deine KI, drücke Strg+V in ihrem Textfeld und sende es ab.',
-  ],
-  'Say the rest there, or let it ask you.': [
-    '残りはそこで伝えるか、AIの質問に答えてください。',
-    'Sag den Rest dort oder lass dich fragen.',
   ],
   'Another AI': ['別のAI', 'Andere KI'],
   'Tap Copy under the answer of your AI. Then come back and tap here:': [
@@ -3504,4 +3498,21 @@ export const TEXTS: Record<string, readonly [string, string]> = {
   '{name} today?': ['今日の{name}は？', '{name} heute?'],
   'Trackers · logged for today': ['今日の記録', 'Tracker · für heute eingetragen'],
   'Working…': ['処理中…', 'Moment…'],
+  '1 moved': ['1件を移動', '1 verschoben'],
+  '{n} moved': ['{n}件を移動', '{n} verschoben'],
+  '1 new task': ['新しいタスク1件', '1 neue Aufgabe'],
+  '{n} new tasks': ['新しいタスク{n}件', '{n} neue Aufgaben'],
+  '1 detail added': ['詳細を1件追加', '1 Angabe dazu'],
+  '{n} details added': ['詳細を{n}件追加', '{n} Angaben dazu'],
+  '1 taken off': ['1件を削除', '1 entfernt'],
+  '{n} taken off': ['{n}件を削除', '{n} entfernt'],
+  '1 changed': ['1件を変更', '1 geändert'],
+  'Nothing had to change': ['変更はありません', 'Es musste nichts geändert werden'],
+  '{n} changed': ['{n}件を変更', '{n} geändert'],
+  '“{t}”?': ['「{t}」？', '„{t}“?'],
+  'That’s right': ['このままでOK', 'Stimmt so'],
+  'Paste it into your AI and just talk.': [
+    'AIに貼り付けて、そのまま話してください。',
+    'Füge es bei deiner KI ein und erzähl einfach.',
+  ],
 }

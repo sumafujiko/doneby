@@ -37,6 +37,8 @@
     margin: 0;
   }
   .tk .opts {
+    --fw: 200px;
+
     margin: 0;
   }
   .tkQ,

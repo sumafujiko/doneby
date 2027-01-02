@@ -50,6 +50,7 @@ import { END, UP, bindPick, closePick, pickHTML, pickOpen, togglePick, type Part
 import { emptySlot, fillEmpty } from '../spine/tree'
 import { signsHTML } from '../details/signs'
 import { insideChips, nowIn, timelineHTML } from './timeline'
+import { askHTML, bindAsk, markHTML } from '../myday/answer'
 import { change, wake } from '../myday/state'
 import { bindSteps, isCalm, stepHTML } from '../myday/steps'
 import { setDone } from '../../core/start'
@@ -235,8 +236,10 @@ function html(): string {
       ...(S.myDay ? { high: s => Math.round(44 + Math.min(28, s.min / 12)) } : {}),
       words: s => (S.myDay ? hmin(s.min) : s.it.status === 'done' ? '' : lenText(s.it)),
       inside: it => (S.myDay ? '' : sc ? insideChips(it, d.items) : insideHTML(it)),
-      ...(S.myDay ? { signs: it => signsHTML(it, d.items) } : {}),
-      under: it => (warn[it.id] ? '<em class="tlWarn">' + esc(issueText(warn[it.id])) + '</em>' : ''),
+      ...(S.myDay ? { signs: it => markHTML(it) + signsHTML(it, d.items) } : {}),
+      under: it =>
+        (warn[it.id] ? '<em class="tlWarn">' + esc(issueText(warn[it.id])) + '</em>' : '') +
+        (S.myDay ? askHTML(it) : ''),
       box,
       name: (it, h) =>
         '<button type="button" class="tlName" data-open="' + esc(it.id) + '">' + h + '</button>',
@@ -486,6 +489,7 @@ function bind(ol: HTMLElement) {
           toggle(b.dataset.kn!, 'all')
         }),
     )
+  if (S.myDay) bindAsk(ol)
   bindDrag(ol)
   bindPick(ol)
   ol.querySelectorAll<HTMLElement>('[data-at]').forEach(b => (b.onclick = () => addAtTime(+b.dataset.at!)))

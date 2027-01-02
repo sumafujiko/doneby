@@ -3,7 +3,7 @@
 import { insideOf } from '../../core/inside'
 import { S } from '../../core/state'
 import { tagOf } from '../../core/tags'
-import { fieldsFor } from '../../core/modules'
+import { fieldsFor, findModule, moduleIdOf } from '../../core/modules'
 import { title } from '../../core/plan'
 import type { Item } from '../../core/types'
 import { esc } from '../../core/util'
@@ -33,15 +33,20 @@ const valuesOf = (it: Item) =>
       name: fieldsFor(it).find(f => f.key === k)?.label ?? k,
     }))
 
+/** What somebody wrote about it: the activity's own line, "Check the fridge first.", is no news. */
+const noteOf = (it: Item) => {
+  const own = findModule(moduleIdOf(it))?.description
+  return (own ? (it.d || '').split(' · ').filter(x => x !== own) : [it.d || '']).join(' · ')
+}
 /** Small signs for its row, or ''. */
 export function signsHTML(it: Item, all: Item[]): string {
   const l = [
     ...insideOf(it, all)
       .filter(k => k.status !== 'dropped' && !k.draft)
-      .map(k => ({ ic: esc(k.ic || '•'), t: title(k) })),
+      .map(k => ({ ic: esc(k.ic || '▪️'), t: title(k) })),
     ...signsOf(it),
     ...valuesOf(it).map(v => ({ ic: esc(v.ic), t: v.t })),
-    ...(it.d ? [{ ic: '✏️', t: it.d }] : []),
+    ...(noteOf(it) ? [{ ic: '✏️', t: noteOf(it) }] : []),
     ...[tagOf(S.set.tags, it)?.t].flatMap(t => (t ? [{ ic: '🔖', t }] : [])),
   ]
   const seen = new Set<string>()

@@ -325,10 +325,10 @@ export function layOut(d: Day, o: LayDay) {
   if (done.length > 1 && !done.some(told))
     reorder(
       d,
-      done
-        .slice()
-        .sort((a, b) => want.get(a.id)!.at - want.get(b.id)!.at)
-        .map(i => i.id),
+      arrange(
+        done.map(i => ({ id: i.id, min: i.m, ...want.get(i.id)! })),
+        { now: Math.min(o.wake ?? o.now, o.now), gap: 0 },
+      ).order,
     )
   for (const i of done) layDone(i, want.get(i.id))
   const open = openOf(d),
@@ -393,6 +393,33 @@ export function fitIn(d: Day, id: string, o: LayDay) {
   const ids = rest.map(i => i.id)
   ids.splice(p, 0, id)
   reorder(d, ids)
+}
+
+/**
+ * The order of an answer stays, except where it would make something with a fixed time late: what doesn't fit before it
+ * comes right after it. Fixed times among themselves go by the clock.
+ */
+export function unblock(d: Day, o: LayDay) {
+  const pin = (i: Item) => typeof i.at === 'number',
+    byClock = openOf(d)
+      .filter(pin)
+      .sort((a, b) => a.at! - b.at!),
+    list = openOf(d).map(i => (pin(i) ? byClock.shift()! : i))
+  for (let n = list.length * list.length; n > 0; n--) {
+    const at = flow(d, list, o),
+      late = list.findIndex(
+        (i, k) => k > 0 && pin(i) && !pin(list[k - 1]) && i.at! >= o.now && at[i.id] > i.at! + MIN,
+      ),
+      // two fixed times that clash are nobody's fault but their own
+      from = late - 1
+    if (late < 0) break
+    // behind the one that is late, and in front of what was behind it already
+    list.splice(late, 0, ...list.splice(from, 1))
+  }
+  reorder(
+    d,
+    list.map(i => i.id),
+  )
 }
 
 /** A time was set: it goes where that time is, and what fits stays before it. */

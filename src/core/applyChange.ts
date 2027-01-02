@@ -187,7 +187,7 @@ export function changeDay(
       const at = last(i => i.block === pi.block)
       return { at: at < 0 ? items.length : at + 1 }
     }
-    if (it ? isOptional(it, next.blocks) : pi.priority === 'routine' || pi.kind === 'fill')
+    if (it ? isOptional(it, next.blocks) : (pi.optional ?? pi.priority === 'routine') || pi.kind === 'fill')
       return { at: items.length }
     const must = last(i => !isOptional(i, next.blocks))
     return must < 0 ? { at: start } : { at: must + 1, block: items[must].block }

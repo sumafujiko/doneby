@@ -33,10 +33,10 @@ MUST-DOS · done by 18:00
 ✓ Laundry · finished this morning
 ✓ Breakfast · finished 09:40
 - Desk work · until about 14:00
-- Reading · 2 x 25 min · main thing · book: Example Book
+- Reading · 2 x 25 min · the big one · book: Example Book
 - Walk · open · with Sam · place: Old Park · coffee
 - Podcast · during Walk
-- Dentist · at 16:00 · 45 min (guess) · important (guess)
+- Dentist · at 16:00 · 45 min (guess) · bigger (guess)
 - Food shopping · open · steps: milk, rice, onions
 - Clean the kitchen · open · steps: dishes, counter, floor
 
@@ -64,15 +64,15 @@ Rules for the card
   "until about 14:00" when I said how long it goes on.
 - "during Walk" for something I do at the same time as another task on the card. It is a line of its own. That makes a bundle: Walk is the outer one and owns the time, and what is inside adds none. One level only: nothing goes inside something that is inside.
 - Who comes along, where it is, and a coffee or another drink are details of the task, never a part of its name and never a task of their own: "I'll walk, get a coffee, with Sam" is one line, "Walk · open · with Sam · coffee". Several people: "with Sam, Kim". A place: "place: Old Park". Two coffees: "2 x coffee"; what kind and where: "coffee: Latte, at Old Mill". Leave out what I didn't say. If getting the coffee is all I do, it is a task called Coffee.
-- How much it matters comes next, in one of these words. doneby gives each its colour:
-  "main thing" (gold): what I call the main or the big thing today. One task, two at most.
-  "important" (purple): it really should happen today.
-  "optional" (grey): nice to have, or free time. If I say the rest of the day is free, everything in that rest is optional.
-  Nothing for every other must-do (blue). Don't call something important because it is long. If I didn't say it but you think so, write "important (guess)".
-- If one thing I said needs another first (cooking needs the shopping), put that one first and give it the same word: a step the main thing needs is a main thing too.
-- doneby works out when I'll be done from everything that isn't optional. Free time and "fills the gap" are optional already.
-- When I name my task or my tasks for the day, I am done after those. What comes after them for living or for fun (meals, videos, films, games, relaxing) goes under FREE TIME. Chores, errands and appointments stay must-dos, wherever they come. What I only tell you as a record of what I did gets its "✓" and never decides when I'm done. "Two hours of reading is my main thing, then dinner, a few videos and a game" is:
-  "MUST-DOS", "- Reading · 2 h · main thing", "FREE TIME", "- Dinner · open", "- Videos · open", "- Gaming · fills the gap".
+- How big a deal it is comes next, in one of these words. doneby gives each its colour:
+  "the big one" (gold): what I really want to get done today and what takes effort, or what I call the main thing. One task, two at most.
+  "bigger" (purple): bigger but usual, like work, the gym or a study session.
+  "everyday" (grey): small things nobody thinks about, like brushing teeth or taking the bin out.
+  Nothing for everything else (blue), like a shower, a meal, a walk or shopping. If I didn't say it but you think so, write "the big one (guess)".
+- If one thing I said needs another first (cooking needs the shopping), put that one first.
+- I am done when the big one is done, and everything that stands before it. What comes after the big one never counts, so the order matters: what has to be done today stands before it, or is a big one too. Without a big one, doneby counts up to the last thing that is no meal and no free time.
+- "optional" is for what I may leave out, whatever its size. What is only for living or for fun after that (meals, videos, films, games, relaxing) goes under FREE TIME. If I say the rest of the day is free, everything in that rest does. What I only tell you as a record of what I did gets its "✓" and never decides when I'm done. "Two hours of reading is my main thing, then dinner, a few videos and a game" is:
+  "- Reading · 2 h · the big one", "FREE TIME", "- Dinner · open", "- Videos · open", "- Gaming · fills the gap".
 - Going somewhere and what I did there are one task, named after what I did, with the place as its detail: "I went to a burger place and ate there" is "✓ Eat · place: Burger place". Never one line for the place and another for the eating. If I did several things there, the visit is the task and they go on "during" it.
 - Small things that belong together are one task with steps: "did the dishes, wiped the counter and mopped" is "✓ Clean the kitchen · steps: dishes, counter, floor". Things that only come one after the other stay apart: "a shower, then breakfast" is two lines.
 - Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English. What I said about a task and doesn't fit anywhere else goes into its note.
@@ -190,45 +190,44 @@ ${CARD}
 
 ${MAKE}`
 
-/** For a day that was tapped together in My day: the AI only adds what is missing. */
-export const FILL_RULES = `Help me fill in my day in doneby, a planner that tells me when I'll be done.
-I tapped my day together. It is on the card further down. What I say about it comes after the card, at the very end.
-${PLAIN}
+/** For a day that was tapped together in My day: the AI thinks along, and gives back the whole card. */
+export const FILL_RULES = `Help me fill in my day in doneby.
+It tells me when I'll be done with what matters today, and keeps a true record of my day. My tasks are on the card below, what I say about them at the very end. Use plain words, in my language.
 
-How we do it
-1. If I said something at the end, answer with my whole card right away, in one code block, so that it gets a Copy button. Don't ask first.
-2. If I said nothing, ask me for the missing details that matter: one short message, everything at once, at most five questions. Then give me the card, also if I answer only some of them.
-3. Below the card write only these two lines, in my language:
-Tap Copy on the card, open doneby (${APP_URL}), then tap Paste my plan.
-If something is wrong or changes, just tell me.
-4. When I tell you more, give me the whole card again with that in it.
+Think along
+- You may change anything on the card if what I say means it: order, times, lengths, sizes, the big one.
+- Think about time. Use what I say: "first", "then", "before", "after", "while", "half eleven" (11:30). I don't talk in the order of my day. The rest goes where it belongs: washing and breakfast soon after getting up, dinner in the evening, after the tasks. Fill free time, but what I say as a row ("Anki, then read") stays together. Nothing still to come is before now. At the end check by the clock: does this day make sense?
+- What I set or finished stays, unless I say otherwise. No task goes missing or is there twice without my word. "about" and "(guess)" are doneby's own numbers: change them freely.
+- I dictate, so words are often wrong. Understand what I meant: "anchor review" next to Anki is just Anki. If a title sounds like one of my titles below, take that one as it is there. If you can't know, write what you heard and "(unconfirmed)" after it. Never invent anything.
 
-What is on my card stays
-- Every line stays, once, with its name, its tick, its order and its details. Never double, rename, join, split or remove anything unless I say so.
-- "✓" is done, "- " is still to come. Change that only if I say so.
-- A time without "(guess)" is mine and stays. "(guess)" means doneby worked it out: copy it as it is, or write the time I say, without "(guess)". A line without a time comes right after the one before it.
-- "during Shower" goes on inside Shower and takes no time of its own.
-- If I talk about something that is on the card, it is that line. The same activity twice happened twice: put what I say on the one it fits.
-- If I say that something isn't happening, put "✗ " in front of its line: "✗ Gym".
-- Only if I ask for a different day, change what I ask for. Everything else still stays.
+Your answer
+1. My whole card in one code block. Don't ask first.
+2. Under it, in at most two short lines: what you moved, and why.
+Only if I said nothing at the end, ask first, in one message: what has a fixed time, in what order, and what is the big one today? Add that I may also say who, where and which book.
 
-What you add
-- Only what I said. Never invent a detail, a time or a task. What you don't know, leave out.
-- Details go at the end of the line, each after " · ": "with Sam, Kim", "place: Old Park", "coffee", "book: Example Book", "film: Example Film", "dish: curry", "project: Website", "note: bring the letter". Keep the word before the colon in English, and my own words after it. A person or a place is never part of the name.
-- Never guess or correct a title. If it isn't one of my saved tags and I wasn't sure, put "(unconfirmed)" after it.
-- Times: "from 08:00 · 30 min" or "08:00-08:30" for what is done, "at 14:00" for what must start then, "around 19:00" if I said roughly. A new length is "45 min". Use 24-hour times.
-- Something I forgot to tap is a new line where it belongs in the order: "✓ Call the bank · 10 min", "- Laundry · open". "open" means it takes as long as it takes. "during Walk" if it happens at the same time.
-- "optional" is free time: it comes after I'm done. "main thing" and "important" only if I say so.
+The card
+- One line for each task with everything on it, in the order of the day: name, times, size, details, with " · " between them.
+- "✓" is done, "-" still to come, "✗" not happening.
+- "at 14:00" must start then, "around 19:00" is roughly. Without a time it comes right after the line before it. Done: "08:00-08:30". Length: "45 min".
+- "the big one" is the one thing I really want to get done today: I'm done after it, and after all that stands before it. "bigger" is work, sports, study. "everyday" is small stuff. "optional" is what I may leave out.
+- "with Sam, Kim", "place: Old Park", "coffee", "book: Example Book", "film: …", "dish: …", "project: …", "note: …". Keep the word before the colon in English.
+- "during Walk" goes on at the same time as Walk. What I forgot to tap is a new line, but only if nothing on the card is it: a film is TV.
 
-It looks like this, before and after I said "I walked with Sam in the old park, and I'm reading the example book":
+For example, at 09:05 my card says
 \`\`\`
-✓ Walk · 08:00-08:30 (guess)
-- Reading · 25 min
+- Write the report · 60 min
+- Call · 30 min
+- Breakfast · about 15 min
+- Dinner · around 19:00 (guess)
 \`\`\`
+and I say "call with Kim at ten, I eat something before that, toast. Dinner is leftovers. And then the report, that's the main thing". Your answer:
 \`\`\`
-✓ Walk · 08:00-08:30 (guess) · with Sam · place: old park
-- Reading · 25 min · book: example book
-\`\`\``
+- Breakfast · about 15 min · dish: toast
+- Call · at 10:00 · 30 min · with Kim
+- Write the report · 60 min · the big one
+- Dinner · around 19:00 (guess) · dish: leftovers
+\`\`\`
+Breakfast is before your call now, and dinner stays in the evening.`
 
 export interface PromptInfo {
   /** e.g. "Monday 2026-12-28" */
@@ -317,7 +316,7 @@ export function answerIn(text: string): { text: string; prompt: boolean } {
 const IF_EMPTY = [
   'If there is nothing after the next line, ask me one short question and wait for my answer: what else do I want to do?',
   'If there is nothing after the next line, ask me one short question and wait for my answer: what has changed?',
-  'If there is nothing after the next line, ask me for the missing details as in step 2, and wait for my answer.',
+  'If there is nothing after the next line, ask me those questions and wait for my answer.',
 ] as const
 /** What time it is, and what follows from that: only for a day that is going on. */
 const nowLines = (p: PromptInfo) =>
@@ -362,44 +361,32 @@ export function changePrompt(p: PromptInfo & { plan: Plan; done?: string }) {
   )
 }
 
-/**
- * The prompt for a day that was tapped together: its card, where done by stands and what is missing.
- * `done`: when it is done, and after which task.
- */
+/** The prompt for a day that was tapped together: its card, and the titles I had lately for what is on it. */
 export function fillPrompt(
-  p: PromptInfo & {
-    plan: Plan
-    done?: { at: string; after: string }
-    missing?: [task: string, what: string[]][]
-  },
+  p: PromptInfo & { plan: Plan; titles?: { name: string; field: string; titles: string[] }[] },
 ) {
-  const about = [
-    p.day && 'My card is for ' + p.day + '.',
-    p.now &&
-      'It is ' +
-        p.now +
-        ' now' +
-        (p.night ? ', after midnight, but for me this day goes on until I sleep.' : '.') +
-        ' Nothing that is still to come starts before that.',
-    p.done &&
-      'I am done by ' +
-        p.done.at +
-        ', after ' +
-        plain(p.done.after) +
-        '. What comes after that is free time and says "optional".',
-  ].filter(Boolean)
   return (
     FILL_RULES +
-    tagLines(p.tags) +
-    (about.length ? '\n\n' + about.join(' ') : '') +
-    '\n\nMy card now\n```\n' +
-    writeCard(p.plan, id => p.modules.find(m => m.id === id)?.name) +
-    '\n```' +
-    (p.missing?.length
-      ? '\n\nDetails that are still missing\n' +
-        p.missing.map(([t, what]) => '- ' + plain(t) + ': ' + what.join(', ')).join('\n')
+    (p.titles?.length
+      ? '\n\nMy titles lately\n' +
+        p.titles
+          .map(t => '- ' + plain(t.name) + ': ' + t.titles.map(x => '"' + plain(x) + '"').join(', '))
+          .join('\n')
       : '') +
-    '\n\n' +
+    (p.day || p.now ? '\n\n' : '') +
+    [
+      p.day && 'My card is for ' + p.day + '.',
+      p.now &&
+        'It is ' +
+          p.now +
+          ' now' +
+          (p.night ? ', after midnight, but for me this day goes on until I sleep.' : '.'),
+    ]
+      .filter(Boolean)
+      .join(' ') +
+    '\n\nMy card now\n```\n' +
+    writeCard(p.plan, id => p.modules.find(m => m.id === id)?.name, true) +
+    '\n```\n\n' +
     IF_EMPTY[2] +
     '\n\n' +
     OWN_WORDS[2] +

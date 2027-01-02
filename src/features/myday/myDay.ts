@@ -34,6 +34,7 @@ import { curLang, tx } from '../settings/lang'
 import { addChoices, rememberRecentActivity, typedTask } from '../sheets/add'
 import { planPane } from '../spine/pane'
 import { begun, canUndo, change, layAgain, layDay, setStep, side, step, undo, wake, type Step } from './state'
+import { newsHTML } from './answer'
 import { forgetSaid, rowsNow, suggestBig } from './steps'
 
 export const QUESTIONS: Record<Step, string> = {
@@ -404,7 +405,8 @@ function paintFrame() {
       (canUndo() ? '<button type="button" id="myUndo" aria-label="' + esc(tx('Undo')) + '">↶</button>' : '') +
       '<h2>' +
       esc(tx(n === 4 && mainStep(D()) === 'none' ? 'Nothing planned yet' : QUESTIONS[n])) +
-      '</h2>',
+      '</h2>' +
+      newsHTML(),
     b = barHTML(n)
   if (body.step !== (all ? 'more' : String(n))) body.step = all ? 'more' : String(n)
   if (head.dataset.html !== h) {

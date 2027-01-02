@@ -16,6 +16,10 @@ export interface FillTools {
   /** is it the same activity, whatever it is called? */
   alike: (name: string, it: Item) => boolean
   same: (a: Item, b: Item) => boolean
+  /** a name that says nothing much, like Appointment: the answer may have said which one */
+  vague: (it: Item) => boolean
+  /** the name of some activity */
+  known: (name: string) => boolean
   date: string
   /** HH:MM, when it is that day */
   now?: string
@@ -40,7 +44,12 @@ function said(pi: PlanItem) {
 }
 
 /** Which task of the day each line is about: each of them once, the surest first. */
-function match(day: Day, lines: PlanItem[], t: FillTools): (Item | undefined)[] {
+function match(
+  day: Day,
+  lines: PlanItem[],
+  t: FillTools,
+  change = false,
+): { found: (Item | undefined)[]; named?: number } {
   const free = new Set(day.items.filter(i => !i.draft && i.status !== 'dropped')),
     out: (Item | undefined)[] = lines.map(() => undefined),
     // all the ticks are gone: the answer forgot them, they say nothing
@@ -77,7 +86,17 @@ function match(day: Day, lines: PlanItem[], t: FillTools): (Item | undefined)[] 
   take((p, i) => near(p, i) && side(p, i) && when(p, i))
   take((p, i) => near(p, i) && side(p, i))
   take(near)
-  return out
+  // "Dentist" stands where the Appointment was: that one has a name now, it isn't a second one
+  const left = [...free].filter(i => i.status === 'todo' && !i.parent && t.vague(i)),
+    extra = lines.flatMap((p, n) =>
+      out[n] || p.during || p.parent || p.change || (p.status && p.status !== 'todo') ? [] : [n],
+    ),
+    n = extra[0]
+  if (!change && left.length === 1 && extra.length === 1 && lines[n].name && !t.known(lines[n].name!)) {
+    out[n] = left[0]
+    return { found: out, named: n }
+  }
+  return { found: out }
 }
 
 /** A line that says nothing the other one doesn't: the same thing, written twice by mistake. */
@@ -92,10 +111,11 @@ export function fillDay(
   t: FillTools,
 ): { changes: Change[]; mine: (Item | undefined)[]; missing: Item[] } {
   const lines = plan.items.map(said),
-    found = match(
+    { found, named } = match(
       next,
       lines.map(l => l.pi),
       t,
+      !!plan.change,
     ),
     mine: (Item | undefined)[] = plan.items.map(() => undefined),
     changes: Change[] = [],
@@ -120,6 +140,7 @@ export function fillDay(
     )
       return
     const it = was ? t.update(was, pi) : t.make({ ...pi, id: undefined })
+    if (from === named) it.t = pi.name!
     mine[from] = it
     list.push(it)
     if (!was) changes.push({ kind: 'new', item: it, guessed: pi.guessed, from })

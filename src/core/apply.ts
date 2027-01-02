@@ -3,6 +3,8 @@
 //    building the task back and comparing, so a field added to the app later is carried along by itself.
 //  - applyPlan puts a plan on a day: new tasks are added, known ones updated, and what was done always stays.
 import { changeDay } from './applyChange'
+import { ownColour } from './colours'
+import { paint } from './doneBy'
 import { fillDay } from './fillDay'
 import { markLogged } from './logged'
 import { setStart, tidyStart } from './start'
@@ -12,6 +14,7 @@ import { PLACE, WHO, cleanLinked, cleanRefs, setThing, splitName } from './detai
 import {
   cleanKnown,
   isGuess,
+  isLaid,
   knownBy,
   unsureTimes,
   wokeGuess,
@@ -27,6 +30,7 @@ import { withUsual } from './usual'
 import type { Check, Module, Note, Plan, PlanItem, TaskType, Value } from './format'
 import { isItemId, isWebLink } from './format'
 import { reconcileGroups } from './groups'
+import { movedIn } from './news'
 import { shiftDate } from './history'
 import {
   allModules,
@@ -501,6 +505,18 @@ function overlay(it: Item, pi: PlanItem, src: Source): Item {
   return kept
 }
 
+/** Activities whose name says little: what it was about comes with the details, "Dentist" for Appointment. */
+const VAGUE = new Set([
+  'appointment',
+  'errands',
+  'meeting',
+  'call',
+  'email',
+  'admin',
+  'project-work',
+  'practice',
+])
+
 // ---- a task to the format ----
 /** `full`: everything, so it can be put back exactly. Otherwise what an AI needs to change the plan. */
 /**
@@ -516,14 +532,16 @@ function fillIn(was: Item, pi: PlanItem, src: Source): Item {
     extra = nameKey(pi.name || '') !== nameKey(title(was)) && pi.name && !activityFor(pi.name) ? pi.name : ''
   // no word about how it goes on, how much it matters or how big it is: then that stays
   if (p.kind !== 'open' && p.kind !== 'fill') delete p.kind
-  if (p.minutes === was.m || guess('minutes')) delete p.minutes
-  else if (p.minutes) p.kind = 'clock'
+  if (p.minutes === was.m || guess('minutes') || (p.kind === 'fill' && was.kind === 'fill')) delete p.minutes
+  else if (p.minutes) p.kind = was.kind === 'open' ? 'open' : 'clock'
   if (p.kind === (was.kind ?? 'clock')) delete p.kind
   delete p.size
   delete p.type
   if (p.reps === was.reps) delete p.reps
-  for (const k of ['around', 'until', 'start'] as const) if (guess(k)) delete p[k]
-  if (p.priority === (was.prio ?? 'steady') || guess('priority')) delete p.priority
+  for (const k of ['until', 'start'] as const) if (guess(k)) delete p[k]
+  if (guess('around') && (done || !isLaid(was))) delete p.around
+  if (p.priority === (was.prio ?? 'steady') || (guess('priority') && p.priority !== 'anchor'))
+    delete p.priority
   if (p.description && was.d?.includes(p.description)) delete p.description
   else if (p.description && was.d) p.description = was.d + ' · ' + p.description
   // the answer may name only the new ones: nobody who was there is sent home
@@ -666,6 +684,8 @@ export function tappedPlan(d: Day): Plan {
   const p = dayToPlan(d, false)
   p.items = p.items.map(pi => {
     const it = d.items.find(i => i.id === pi.id)!
+    // a time the app chose can be changed by anybody
+    if (isLaid(it)) return { ...pi, guessed: [...(pi.guessed || []), 'around'] }
     if (it.status !== 'done' || it.parent || !it.startAt || !it.doneAt) return pi
     const out = {
         ...pi,
@@ -1099,6 +1119,8 @@ function putPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
       update: (was, pi) => fillIn(was, plainly(pi), o),
       alike: (name, it) => (byName(name, o)?.id ?? activityFor(name)) === moduleIdOf(it),
       same,
+      vague: it => VAGUE.has(moduleIdOf(it) ?? ''),
+      known: name => !!(byName(name, o) ?? activityFor(name)),
       date: o.date,
       ...(o.now ? { now: clockOn(o.now, o.date) ?? undefined } : {}),
     })
@@ -1109,6 +1131,24 @@ function putPlan(day: Day, plan: Plan, opts: ApplyOpts): Applied {
     const now = o.now ?? Date.now(),
       done = (i: Item) => i.status === 'done' && !i.parent
     next.items = [...next.items.filter(done), ...next.items.filter(i => !done(i))]
+    // the big one is another one now: the one before has its own colour again
+    const gold = r.mine.filter((it, i) => it && plan.items[i].priority === 'anchor')
+    if (gold.length)
+      for (const it of next.items)
+        if (it.prio === 'anchor' && !gold.includes(it)) paint(next, it, ownColour(it))
+    // what the app laid out waits for its hour only where it stood
+    const open = (d: Day) => d.items.filter(i => i.status === 'todo' && !i.draft && !i.parent).map(i => i.id),
+      moved = new Set(movedIn(open(day), open(next)))
+    r.mine.forEach((it, i) => {
+      const pi = plan.items[i]
+      if (!it || it.status !== 'todo') return
+      if (pi.around && pi.guessed?.includes('around') && it.around) it.laid = it.around
+      else if (pi.around || it.at) delete it.laid
+      else if (isLaid(it) && moved.has(it.id)) {
+        delete it.around
+        delete it.laid
+      }
+    })
     for (const it of next.items.filter(done)) {
       const was = day.items.find(x => x.id === it.id),
         at = it.startAt

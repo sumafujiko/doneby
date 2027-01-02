@@ -31,10 +31,10 @@ MUST-DOS · done by 18:00
 ✓ Laundry · finished this morning
 ✓ Breakfast · finished 09:40
 - Desk work · until about 14:00
-- Reading · 2 x 25 min · main thing · book: Example Book
+- Reading · 2 x 25 min · the big one · book: Example Book
 - Walk · open · with Sam · place: Old Park · coffee
 - Podcast · during Walk
-- Dentist · at 16:00 · 45 min (guess) · important (guess)
+- Dentist · at 16:00 · 45 min (guess) · bigger (guess)
 - Food shopping · open · steps: milk, rice, onions
 - Clean the kitchen · open · steps: dishes, counter, floor
 
@@ -62,15 +62,15 @@ Rules for the card
   "until about 14:00" when I said how long it goes on.
 - "during Walk" for something I do at the same time as another task on the card. It is a line of its own. That makes a bundle: Walk is the outer one and owns the time, and what is inside adds none. One level only: nothing goes inside something that is inside.
 - Who comes along, where it is, and a coffee or another drink are details of the task, never a part of its name and never a task of their own: "I'll walk, get a coffee, with Sam" is one line, "Walk · open · with Sam · coffee". Several people: "with Sam, Kim". A place: "place: Old Park". Two coffees: "2 x coffee"; what kind and where: "coffee: Latte, at Old Mill". Leave out what I didn't say. If getting the coffee is all I do, it is a task called Coffee.
-- How much it matters comes next, in one of these words. doneby gives each its colour:
-  "main thing" (gold): what I call the main or the big thing today. One task, two at most.
-  "important" (purple): it really should happen today.
-  "optional" (grey): nice to have, or free time. If I say the rest of the day is free, everything in that rest is optional.
-  Nothing for every other must-do (blue). Don't call something important because it is long. If I didn't say it but you think so, write "important (guess)".
-- If one thing I said needs another first (cooking needs the shopping), put that one first and give it the same word: a step the main thing needs is a main thing too.
-- doneby works out when I'll be done from everything that isn't optional. Free time and "fills the gap" are optional already.
-- When I name my task or my tasks for the day, I am done after those. What comes after them for living or for fun (meals, videos, films, games, relaxing) goes under FREE TIME. Chores, errands and appointments stay must-dos, wherever they come. What I only tell you as a record of what I did gets its "✓" and never decides when I'm done. "Two hours of reading is my main thing, then dinner, a few videos and a game" is:
-  "MUST-DOS", "- Reading · 2 h · main thing", "FREE TIME", "- Dinner · open", "- Videos · open", "- Gaming · fills the gap".
+- How big a deal it is comes next, in one of these words. doneby gives each its colour:
+  "the big one" (gold): what I really want to get done today and what takes effort, or what I call the main thing. One task, two at most.
+  "bigger" (purple): bigger but usual, like work, the gym or a study session.
+  "everyday" (grey): small things nobody thinks about, like brushing teeth or taking the bin out.
+  Nothing for everything else (blue), like a shower, a meal, a walk or shopping. If I didn't say it but you think so, write "the big one (guess)".
+- If one thing I said needs another first (cooking needs the shopping), put that one first.
+- I am done when the big one is done, and everything that stands before it. What comes after the big one never counts, so the order matters: what has to be done today stands before it, or is a big one too. Without a big one, doneby counts up to the last thing that is no meal and no free time.
+- "optional" is for what I may leave out, whatever its size. What is only for living or for fun after that (meals, videos, films, games, relaxing) goes under FREE TIME. If I say the rest of the day is free, everything in that rest does. What I only tell you as a record of what I did gets its "✓" and never decides when I'm done. "Two hours of reading is my main thing, then dinner, a few videos and a game" is:
+  "- Reading · 2 h · the big one", "FREE TIME", "- Dinner · open", "- Videos · open", "- Gaming · fills the gap".
 - Going somewhere and what I did there are one task, named after what I did, with the place as its detail: "I went to a burger place and ate there" is "✓ Eat · place: Burger place". Never one line for the place and another for the eating. If I did several things there, the visit is the task and they go on "during" it.
 - Small things that belong together are one task with steps: "did the dishes, wiped the counter and mopped" is "✓ Clean the kitchen · steps: dishes, counter, floor". Things that only come one after the other stay apart: "a shower, then breakfast" is two lines.
 - Details go last, like "book: Example Book", "project: Website", "steps: wash, hang" or "note: bring the letter". Keep the word before the colon in English. What I said about a task and doesn't fit anywhere else goes into its note.
@@ -130,4 +130,4 @@ how often: once a day
 - Never put names of people or places in it, or anything private I told you.
 - Below it write only this line, in my language: Tap Copy on it, open doneby (https://sumafujiko.github.io/doneby/), then tap Paste my plan. It goes into my library.
 
-One more line on every plan card: at the very bottom, inside the code block, write skill: 2.a89880
+One more line on every plan card: at the very bottom, inside the code block, write skill: 2.87b48a

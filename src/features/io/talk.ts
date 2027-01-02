@@ -55,18 +55,17 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     talk.away = true
     keep()
-  } else draw()
+  } else if (talk.tapped) leave()
+  else draw()
 })
 /** doneby was closed while the AI was open: the same step is there again. */
 export function resumeTalk() {
-  if (talk.sent && talk.away && !document.querySelector('#landing')) openTalk()
+  if (talk.sent && talk.away && !talk.tapped && !document.querySelector('#landing')) openTalk()
 }
 /** Closed on purpose: it doesn't come back by itself. What was written stays. */
 function leave() {
   delete talk.away
   keep()
-  // the page under it asks for the answer now (ways.ts)
-  S.pendingRender = true
   closeSheet()
 }
 
@@ -86,9 +85,9 @@ const heading = () =>
   !changing()
     ? tx(
         filling()
-          ? 'Fill in details with AI'
+          ? 'Tell an AI the rest'
           : talk.tapped
-            ? 'Plan it with AI'
+            ? 'Tell an AI about my day'
             : handover() === 'rest'
               ? 'Plan the rest with AI'
               : 'Tell an AI about my day',
@@ -127,6 +126,8 @@ function draw() {
     '</h4>' +
     (!talk.sent ? ask() : talk.away ? back() : sent()) +
     '</div>'
+  // however this is closed, the page under it asks for the answer then (ways.ts)
+  if (talk.sent) S.pendingRender = true
   $('cx').onclick = talk.sent ? leave : closeSheet
   const paste = document.getElementById('tkPaste')
   if (paste) paste.onclick = () => void pastePlan()
@@ -239,7 +240,7 @@ function opened(name: string) {
   talk.away = true
   keep()
   // when it opens beside this page (a PC), the page goes on to the next step by itself
-  setTimeout(() => onScreen() && talk.sent && draw(), 600)
+  setTimeout(() => onScreen() && talk.sent && (talk.tapped ? leave() : draw()), 600)
 }
 const aiTile = (name: string, url: string, main = false) =>
   '<a class="tlBtn' +
@@ -267,23 +268,25 @@ const sent = () =>
   '<p class="tkNext">' +
   esc(
     tx(
-      touch()
-        ? 'Open your AI. Hold your finger in its text box, tap Paste, and send it.'
-        : 'Open your AI, press Ctrl+V in its text box, and send it.',
-    ) +
-      // what to say there, as nothing was asked here
-      (talk.tapped ? ' ' + tx('Say the rest there, or let it ask you.') : ''),
+      // nothing was asked here: what to say there
+      talk.tapped
+        ? 'Paste it into your AI and just talk.'
+        : touch()
+          ? 'Open your AI. Hold your finger in its text box, tap Paste, and send it.'
+          : 'Open your AI, press Ctrl+V in its text box, and send it.',
+    ),
   ) +
   '</p><div class="fg opts">' +
   (aiLink(S.set.ai)
     ? aiTile(S.set.ai!, aiLink(S.set.ai)!, true) + small('tkOther', tx('Another AI'))
     : AIS.map(([name, url]) => aiTile(name, url)).join('')) +
-  small('tkPaste', tx('I have the answer already')) +
-  (talk.tapped ? '' : small('tkBack', tx('Change what I wrote'))) +
+  (talk.tapped
+    ? ''
+    : small('tkPaste', tx('I have the answer already')) + small('tkBack', tx('Change what I wrote'))) +
   small('cx', tx('Close')) +
   '</div>' +
   // for someone who does this every day, not on the first one
-  (isNewHere()
+  (talk.tapped || isNewHere()
     ? ''
     : '<button type="button" class="tkSetup" id="tkSetup">' +
       esc(tx('Do this often? Set up your AI once')) +

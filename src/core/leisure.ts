@@ -57,7 +57,7 @@ export const isLeisureName = (name: string, module?: string) =>
 
 /** Nobody said how much it matters, and not which part of the day it belongs to. */
 const unsaid = (pi: PlanItem) =>
-  !pi.priority && !pi.rarity && !pi.block && !pi.app && !pi.parent && !pi.during
+  !pi.priority && pi.optional === undefined && !pi.rarity && !pi.block && !pi.app && !pi.parent && !pi.during
 
 /**
  * After a plan was put on a day: what came new with it, stands after the day's main thing and is for living or fun, is

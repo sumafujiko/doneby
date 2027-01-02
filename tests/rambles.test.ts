@@ -268,7 +268,7 @@ test('Undo takes them apart again, as they were on the card', () => {
 test('the text for the AI says both, with an example', () => {
   for (const w of [
     'goes under FREE TIME',
-    'Chores, errands and appointments stay must-dos',
+    'everything that stands before it',
     "never decides when I'm done",
     '✓ Eat · place: Burger place',
     'one task with steps',
