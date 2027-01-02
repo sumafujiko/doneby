@@ -6,7 +6,7 @@ Written by `npm run translate:list` (also part of `npm run build`); don't edit i
 To translate: add a row `'English': ['Japanese', 'German']` to `src/core/texts.ts`, keep every `{placeholder}`, and run
 the script again. Labels go into `src/core/i18n.ts`, patch notes into their own file in `changes/`.
 
-**207 texts, 0 labels, 8 patch notes.**
+**182 texts, 0 labels, 9 patch notes.**
 
 ## src/app.ts
 
@@ -164,10 +164,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `This was during {name}, so it doesn’t count as its usual length.`
 
-## src/features/now/todayTree.ts
-
-- `See today’s plan`
-
 ## src/features/now/undoDone.ts
 
 - `Round {n} done: {name}`
@@ -222,14 +218,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `All changes`
 
-## src/features/sheets/add.ts
-
-- `A group or saved plan`
-- `All activities`
-- `Log something`
-- `How the day is`
-- `Other ways`
-
 ## src/features/sheets/sheet.ts
 
 - `the next one opens at level {n}`
@@ -257,29 +245,9 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `then {n} min rest`
 
-## src/features/spine/rowfx.ts
-
-- `Undone`
-
 ## src/features/spine/tree.ts
 
 - `What is on today?`
-
-## src/features/states/states.ts
-
-- `{n} min past {name} at {t}`
-- `must-dos +{n} min`
-- `other…`
-- `How is {day}?`
-- `Just a note on how the time was. Your plan stays as it is.`
-- `or in your own words`
-- `When`
-- `from a time`
-- `to (optional)`
-- `Must-dos done before it`
-- `Take it off`
-- `Noted: {what}`
-- `Taken off: {what}`
 
 ## src/features/states/statesStats.ts
 
@@ -338,10 +306,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 
 - `You are offline. doneby works as usual.`
 
-## src/features/times/times.ts
-
-- `Up at {t}. The time for {names} is over, so it comes in order now.`
-
 ## src/features/trackers/charts.ts
 
 - `change in this time`
@@ -358,19 +322,6 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - `Add a tracker`
 - `Log one to see its chart here.`
 
-## src/features/trackers/logIt.ts
-
-- `{name} today`
-- `Trackers · logged for today`
-
-## src/features/trackers/quickLog.ts
-
-- `{name} today?`
-
-## src/fx/feel.ts
-
-- `Working…`
-
 ## Patch notes (changes/)
 
 - 2026-12-31-antigravity-3.md (ja, de)
@@ -381,3 +332,4 @@ the script again. Labels go into `src/core/i18n.ts`, patch notes into their own 
 - 2027-01-01-elm.md (ja, de)
 - 2027-01-01-fir.md (ja, de)
 - 2027-01-01-ginkgo.md (ja, de)
+- 2027-01-02-ginkgo-fixes.md (ja, de)

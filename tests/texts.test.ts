@@ -88,7 +88,7 @@ test('txt fills in values and falls back to English', () => {
 
 test('every text of My day, and of what opens from it, is there in Japanese', () => {
   const MY_DAY =
-    /^src\/(core\/(myDay|handover|ask|exchange)|features\/(myday|timeline)\/\w+|features\/io\/(talk|ways|io|quickAsk)|features\/edit\/playLine|features\/now\/rounds|features\/spine\/zoom)\.ts$|^built-in/
+    /^src\/(core\/(myDay|handover|ask|exchange)|features\/(myday|timeline)\/\w+|features\/io\/(talk|ways|io|quickAsk)|features\/edit\/playLine|features\/now\/(rounds|todayTree)|features\/states\/states|features\/trackers\/(logIt|quickLog)|features\/sheets\/add|features\/times\/times|features\/spine\/zoom)\.ts$|^built-in/
   assert.deepEqual(
     [...missingTexts().texts].filter(([, where]) => MY_DAY.test(where)),
     [],

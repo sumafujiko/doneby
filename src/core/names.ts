@@ -100,4 +100,9 @@ export const NAMES: Record<string, readonly [string, string]> = {
   Post: ['郵便', 'Post'],
   Podcast: ['ポッドキャスト', 'Podcast'],
   TV: ['テレビ', 'TV'],
+  Drinking: ['お酒', 'Trinken'],
+  Ill: ['体調不良', 'Krank'],
+  Travelling: ['旅行中', 'Auf Reisen'],
+  'Day off': ['休みの日', 'Freier Tag'],
+  Visitors: ['来客', 'Besuch'],
 }

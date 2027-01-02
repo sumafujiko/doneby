@@ -191,6 +191,11 @@ export function bindStateTiles(root: ParentNode, before: () => void = () => {}) 
   })
 }
 
+/** What was typed; one of the usual ones keeps its own name, in whatever language it was written. */
+const named = (v: string) => {
+  const is = (x: string) => x.toLowerCase() === v.trim().toLowerCase()
+  return STATES.find(s => is(s.name) || is(tx(s.name)))?.name ?? v.trim()
+}
 /** Write a state down, or change one that is there. */
 export function openState(was?: DayState, name = was?.name || '') {
   const date = was?.date || viewDate(),
@@ -219,7 +224,7 @@ export function openState(was?: DayState, name = was?.name || '') {
     '</div><label class="stN">' +
     esc(tx('Name')) +
     '<input class="tin" id="stN" maxlength="40" autocomplete="off" enterkeyhint="done" value="' +
-    esc(name) +
+    esc(tx(name)) +
     '" placeholder="' +
     esc(tx('or in your own words')) +
     '"></label><div class="fg chips" id="stW" role="group" aria-label="' +
@@ -263,11 +268,11 @@ export function openState(was?: DayState, name = was?.name || '') {
     isWhole = () => !!box.querySelector('#stW [data-v="1"][aria-pressed="true"]')
   box.querySelectorAll<HTMLElement>('#stP button').forEach(b => {
     b.onclick = () => {
-      inp.value = b.dataset.v!
+      inp.value = tx(b.dataset.v!)
       press('#stP button', x => x === b)
     }
   })
-  inp.oninput = () => press('#stP button', x => x.dataset.v!.toLowerCase() === inp.value.trim().toLowerCase())
+  inp.oninput = () => press('#stP button', x => x.dataset.v === named(inp.value))
   box.querySelectorAll<HTMLElement>('#stW button').forEach(b => {
     b.onclick = () => {
       press('#stW button', x => x === b)
@@ -286,7 +291,7 @@ export function openState(was?: DayState, name = was?.name || '') {
   }
   q<HTMLFormElement>('#stF', box).onsubmit = e => {
     e.preventDefault()
-    const n = inp.value.trim(),
+    const n = named(inp.value),
       start = isWhole() ? undefined : at('#stA')
     if (!n) return inp.focus()
     if (!isWhole() && start === undefined) return q('#stA', box).focus()
